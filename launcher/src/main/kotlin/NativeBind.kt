@@ -32,7 +32,7 @@ fun projectBinder(s: Settings, version: String, classpath: String, project: Reso
 }
 
 /** The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources. */
-fun compiledSources(project: ResolvedProject): List<String> = project.mainSources + project.testSources + project.libraries.flatMap { it.sources }
+fun compiledSources(project: ResolvedProject): List<String> = project.mainSources + project.fixtureSources + project.testSources + project.libraries.flatMap { it.sources }
 
 /** True when the tests that this build does not compile need Go packages or extensions that the sources do not (P-173); false when that cannot be told. */
 private fun testsBindMore(binder: GoBinder, sources: List<String>, tests: List<String>): Boolean {

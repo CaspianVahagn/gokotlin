@@ -2,8 +2,8 @@
 
 package util
 
-//line Util.kt:3:1
+//line ../Util.kt:3:1
 func Twice(n int) int {
-//line Util.kt:3:31
+//line ../Util.kt:3:31
 	return n * 2
 }

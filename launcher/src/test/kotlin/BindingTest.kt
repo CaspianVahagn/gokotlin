@@ -143,7 +143,8 @@ class BindingTest {
     /** The declarations `fun <name>(...): <type>` (the type is not nullable) of a stub. */
     private fun declared(stub: String, name: String, type: String): Int = stub.lines().count { it.contains("fun $name(") && it.trimEnd().endsWith("): $type") }
 
-    private fun stubOf(files: List<StubFile>, path: String): String = files.single { it.path == "go/$path.kt" }.text
+    /** The stub of [path] without its qualifier object (P-295), which repeats the package's functions, variables and constants. */
+    private fun stubOf(files: List<StubFile>, path: String): String = files.single { it.path == "go/$path.kt" }.text.substringBefore("\n/** The members of the qualifier ")
 
     @Test
     fun `the P-278 defaults make the results of slog and sql non-null in the stubs`() {

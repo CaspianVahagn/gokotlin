@@ -14,75 +14,75 @@ import (
 
 // An error that ends `gokt` with a message and an exit code (1: the project or the machine is wrong, 2: usage).
 //
-//line src/main/kotlin/Main.kt:11:1
+//line ../../../src/main/kotlin/Main.kt:11:1
 type GoktException struct {
 	rt.ExceptionBase
 	ExitCode int
 }
 
-//line src/main/kotlin/Main.kt:11:20
+//line ../../../src/main/kotlin/Main.kt:11:20
 func NewGoktException(message string, exitCode int) *GoktException {
-//line src/main/kotlin/Main.kt:11:20
+//line ../../../src/main/kotlin/Main.kt:11:20
 	g := &GoktException{}
-//line src/main/kotlin/Main.kt:11:1
+//line ../../../src/main/kotlin/Main.kt:11:1
 	rt.InitThrowable(&g.ThrowableBase, g, rt.Ptr(message), nil)
-//line src/main/kotlin/Main.kt:11:38
+//line ../../../src/main/kotlin/Main.kt:11:38
 	g.ExitCode = exitCode
-//line src/main/kotlin/Main.kt:11:20
+//line ../../../src/main/kotlin/Main.kt:11:20
 	return g
 }
 
-//line src/main/kotlin/Main.kt:11:1
+//line ../../../src/main/kotlin/Main.kt:11:1
 func (g *GoktException) Kind() string {
-//line src/main/kotlin/Main.kt:11:1
+//line ../../../src/main/kotlin/Main.kt:11:1
 	return "GoktException"
 }
 
 // Prints [line] on stderr.
 //
-//line src/main/kotlin/Main.kt:14:1
+//line ../../../src/main/kotlin/Main.kt:14:1
 func Eprintln(line string) {
 	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), line))
 }
 
 // Prints `gokt: <message>` on stderr.
 //
-//line src/main/kotlin/Main.kt:19:1
+//line ../../../src/main/kotlin/Main.kt:19:1
 func Note(message string) {
 	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), "gokt: "+message))
 }
 
 // `GOKT_VERBOSE=1` (shared with the JVM compiler, P-87): the per-file lines of the toolchain download (P-88). The phase and summary lines are always shown.
 //
-//line src/main/kotlin/Main.kt:24:1
+//line ../../../src/main/kotlin/Main.kt:24:1
 func VerboseOutput() bool {
-//line src/main/kotlin/Main.kt:24:61
+//line ../../../src/main/kotlin/Main.kt:24:61
 	return os.Getenv("GOKT_VERBOSE") == "1"
 }
 
 // A byte count for a message: `190 MB`.
 //
-//line src/main/kotlin/Main.kt:27:1
+//line ../../../src/main/kotlin/Main.kt:27:1
 func Megabytes(bytes int64) string {
-//line src/main/kotlin/Main.kt:27:72
+//line ../../../src/main/kotlin/Main.kt:27:72
 	return strconv.FormatInt((bytes+500000)/1000000, 10) + " MB"
 }
 
 // The native `gokt` (P-51, ADR-0033): `init`, `clean`, `doctor`, `setup`, `--version` and `--help` run here, every other command goes to the JVM compiler
 // (`java -cp <jars> gokotlin.cli.MainKt`) with the arguments, the stdio and the exit code unchanged. Written in gokotlin, compiled by the JVM compiler at release time.
 //
-//line src/main/kotlin/Main.kt:33:1
+//line ../../../src/main/kotlin/Main.kt:33:1
 func main() {
-//line src/main/kotlin/Main.kt:33:1
+//line ../../../src/main/kotlin/Main.kt:33:1
 	defer rt.Uncaught()
-//line src/main/kotlin/Main.kt:33:1
+//line ../../../src/main/kotlin/Main.kt:33:1
 	args := os.Args[1:]
 	os.Exit(Run(append([]string{}, args...)))
 }
 
 // The switches before the command (`gokt --plain --yes build`): they belong to the front end, the command and its arguments reach the JVM compiler unchanged.
 //
-//line src/main/kotlin/Main.kt:38:1
+//line ../../../src/main/kotlin/Main.kt:38:1
 type GlobalFlags struct {
 	NoDownload bool
 	Ui         *tui.UiFlags
@@ -90,16 +90,16 @@ type GlobalFlags struct {
 	Verbose    bool
 }
 
-//line src/main/kotlin/Main.kt:38:18
+//line ../../../src/main/kotlin/Main.kt:38:18
 func NewGlobalFlags(noDownload bool, ui *tui.UiFlags, rest []string, verbose bool) *GlobalFlags {
-//line src/main/kotlin/Main.kt:38:18
+//line ../../../src/main/kotlin/Main.kt:38:18
 	return &GlobalFlags{NoDownload: noDownload, Ui: ui, Rest: rest, Verbose: verbose}
 }
 
 // Takes `--no-download`, `--plain`, `--yes` / `-y`, `--accessible` and `--verbose` off the front of [argv], in any order. `--verbose` (P-132, Q423) is also taken from
 // anywhere before a `--` (`gokt build --verbose`): it is `GOKT_VERBOSE=1`, which the JVM compiler reads, so it is not passed on.
 //
-//line src/main/kotlin/Main.kt:44:1
+//line ../../../src/main/kotlin/Main.kt:44:1
 func ParseGlobalFlags(argv []string) *GlobalFlags {
 	noDownload := false
 	plain := false
@@ -110,191 +110,191 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 	for i < len(argv) {
 		a := argv[i]
 		if a == "--no-download" {
-//line src/main/kotlin/Main.kt:53:35
+//line ../../../src/main/kotlin/Main.kt:53:35
 			noDownload = true
 		} else if a == "--plain" {
-//line src/main/kotlin/Main.kt:54:34
+//line ../../../src/main/kotlin/Main.kt:54:34
 			plain = true
 		} else if a == "--yes" || a == "-y" {
-//line src/main/kotlin/Main.kt:55:45
+//line ../../../src/main/kotlin/Main.kt:55:45
 			yes = true
 		} else if a == "--accessible" {
-//line src/main/kotlin/Main.kt:56:39
+//line ../../../src/main/kotlin/Main.kt:56:39
 			accessible = true
 		} else if a == "--verbose" {
-//line src/main/kotlin/Main.kt:57:36
+//line ../../../src/main/kotlin/Main.kt:57:36
 			verbose = true
 		} else {
-//line src/main/kotlin/Main.kt:58:14
+//line ../../../src/main/kotlin/Main.kt:58:14
 			break
 		}
-//line src/main/kotlin/Main.kt:59:9
+//line ../../../src/main/kotlin/Main.kt:59:9
 		i++
 	}
 	var start int
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 	if i < 0 {
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 		start = 0
 	} else if i < len(argv) {
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 		start = i
 	} else {
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 		start = len(argv)
 	}
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 	tail := make([]string, 0, len(argv)-start)
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 	_t1 := len(argv)
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 	for i_1 := start; i_1 < _t1; i_1++ {
-//line src/main/kotlin/Main.kt:61:21
+//line ../../../src/main/kotlin/Main.kt:61:21
 		tail = append(tail, argv[i_1])
 	}
-//line src/main/kotlin/Main.kt:62:5
+//line ../../../src/main/kotlin/Main.kt:62:5
 	dashes := slices.Index(tail, "--")
 	var options []string
-//line src/main/kotlin/Main.kt:63:23
+//line ../../../src/main/kotlin/Main.kt:63:23
 	if dashes >= 0 {
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 		var end int
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 		if dashes < 0 {
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 			end = 0
 		} else if dashes < len(tail) {
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 			end = dashes
 		} else {
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 			end = len(tail)
 		}
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 		result_1 := make([]string, 0, end)
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 		for i_2 := 0; i_2 < end; i_2++ {
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 			result_1 = append(result_1, tail[i_2])
 		}
-//line src/main/kotlin/Main.kt:63:41
+//line ../../../src/main/kotlin/Main.kt:63:41
 		options = result_1
 	} else {
-//line src/main/kotlin/Main.kt:63:59
+//line ../../../src/main/kotlin/Main.kt:63:59
 		options = tail
 	}
-//line src/main/kotlin/Main.kt:64:9
+//line ../../../src/main/kotlin/Main.kt:64:9
 	if slices.Contains(options, "--verbose") {
-//line src/main/kotlin/Main.kt:64:33
+//line ../../../src/main/kotlin/Main.kt:64:33
 		verbose = true
 	}
-//line src/main/kotlin/Main.kt:65:24
+//line ../../../src/main/kotlin/Main.kt:65:24
 	result_2 := []string{}
-//line src/main/kotlin/Main.kt:65:24
+//line ../../../src/main/kotlin/Main.kt:65:24
 	for _, it := range options {
-//line src/main/kotlin/Main.kt:65:24
+//line ../../../src/main/kotlin/Main.kt:65:24
 		if it != "--verbose" {
-//line src/main/kotlin/Main.kt:65:24
+//line ../../../src/main/kotlin/Main.kt:65:24
 			result_2 = append(result_2, it)
 		}
 	}
-//line src/main/kotlin/Main.kt:65:56
+//line ../../../src/main/kotlin/Main.kt:65:56
 	var _t2 []string
-//line src/main/kotlin/Main.kt:65:60
+//line ../../../src/main/kotlin/Main.kt:65:60
 	if dashes >= 0 {
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		var start_1 int
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		if dashes < 0 {
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 			start_1 = 0
 		} else if dashes < len(tail) {
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 			start_1 = dashes
 		} else {
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 			start_1 = len(tail)
 		}
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		result_3 := make([]string, 0, len(tail)-start_1)
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		_t3 := len(tail)
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		for i_3 := start_1; i_3 < _t3; i_3++ {
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 			result_3 = append(result_3, tail[i_3])
 		}
-//line src/main/kotlin/Main.kt:65:78
+//line ../../../src/main/kotlin/Main.kt:65:78
 		_t2 = result_3
 	} else {
-//line src/main/kotlin/Main.kt:65:96
+//line ../../../src/main/kotlin/Main.kt:65:96
 		_t2 = []string{}
 	}
-//line src/main/kotlin/Main.kt:65:16
+//line ../../../src/main/kotlin/Main.kt:65:16
 	rest := make([]string, 0, len(result_2)+len(_t2))
-//line src/main/kotlin/Main.kt:65:16
+//line ../../../src/main/kotlin/Main.kt:65:16
 	for _, x := range result_2 {
-//line src/main/kotlin/Main.kt:65:16
+//line ../../../src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x)
 	}
-//line src/main/kotlin/Main.kt:65:16
+//line ../../../src/main/kotlin/Main.kt:65:16
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/Main.kt:65:16
+//line ../../../src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x_1)
 	}
-//line src/main/kotlin/Main.kt:66:5
+//line ../../../src/main/kotlin/Main.kt:66:5
 	return NewGlobalFlags(noDownload, tui.NewUiFlags(plain, yes, accessible), rest, verbose)
 }
 
-//line src/main/kotlin/Main.kt:69:1
+//line ../../../src/main/kotlin/Main.kt:69:1
 func Run(argv []string) (result int) {
 	defer func() {
-//line src/main/kotlin/Main.kt:70:5
+//line ../../../src/main/kotlin/Main.kt:70:5
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Main.kt:70:5
+//line ../../../src/main/kotlin/Main.kt:70:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *GoktException:
-//line src/main/kotlin/Main.kt:76:14
+//line ../../../src/main/kotlin/Main.kt:76:14
 				_t2 := e.Message()
-//line src/main/kotlin/Main.kt:76:14
+//line ../../../src/main/kotlin/Main.kt:76:14
 				var _t3 string
-//line src/main/kotlin/Main.kt:76:14
+//line ../../../src/main/kotlin/Main.kt:76:14
 				if _t2 == nil {
-//line src/main/kotlin/Main.kt:76:27
+//line ../../../src/main/kotlin/Main.kt:76:27
 					_t3 = "failed"
 				} else {
-//line src/main/kotlin/Main.kt:76:14
+//line ../../../src/main/kotlin/Main.kt:76:14
 					_t3 = *_t2
 				}
-//line src/main/kotlin/Main.kt:76:9
+//line ../../../src/main/kotlin/Main.kt:76:9
 				Note(_t3)
 				result = e.ExitCode
 			case *tui.TuiException:
-//line src/main/kotlin/Main.kt:80:14
+//line ../../../src/main/kotlin/Main.kt:80:14
 				_t4 := e.Message()
-//line src/main/kotlin/Main.kt:80:14
+//line ../../../src/main/kotlin/Main.kt:80:14
 				var _t5 string
-//line src/main/kotlin/Main.kt:80:14
+//line ../../../src/main/kotlin/Main.kt:80:14
 				if _t4 == nil {
-//line src/main/kotlin/Main.kt:80:27
+//line ../../../src/main/kotlin/Main.kt:80:27
 					_t5 = "cancelled"
 				} else {
-//line src/main/kotlin/Main.kt:80:14
+//line ../../../src/main/kotlin/Main.kt:80:14
 					_t5 = *_t4
 				}
-//line src/main/kotlin/Main.kt:80:9
+//line ../../../src/main/kotlin/Main.kt:80:9
 				Note(_t5)
 				result = 130
 			default:
-//line src/main/kotlin/Main.kt:70:5
+//line ../../../src/main/kotlin/Main.kt:70:5
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Main.kt:70:5
+//line ../../../src/main/kotlin/Main.kt:70:5
 	}()
 	flags := ParseGlobalFlags(argv)
 	if flags.Verbose {
-//line src/main/kotlin/Main.kt:72:28
+//line ../../../src/main/kotlin/Main.kt:72:28
 		rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 	}
 	return NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr"))).Execute(flags.Rest)

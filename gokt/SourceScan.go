@@ -26,7 +26,7 @@ import (
 // Positions are 1-based lines and columns counted in UTF-16 code units, as the JVM counts them. cli/.../NativeSourceScanTest.kt holds this scan and `SourceNames` together
 // over the repository's Kotlin sources.
 //
-//line src/main/kotlin/SourceScan.kt:17:1
+//line ../../../src/main/kotlin/SourceScan.kt:17:1
 type ScanName struct {
 	Names    []string
 	Line     int
@@ -35,49 +35,49 @@ type ScanName struct {
 	AllUnder bool
 }
 
-//line src/main/kotlin/SourceScan.kt:17:15
+//line ../../../src/main/kotlin/SourceScan.kt:17:15
 func NewScanName(names []string, line int, column int, alias *string, allUnder bool) *ScanName {
-//line src/main/kotlin/SourceScan.kt:17:15
+//line ../../../src/main/kotlin/SourceScan.kt:17:15
 	return &ScanName{Names: names, Line: line, Column: column, Alias: alias, AllUnder: allUnder}
 }
 
-//line src/main/kotlin/SourceScan.kt:18:14
+//line ../../../src/main/kotlin/SourceScan.kt:18:14
 func (s *ScanName) String() string {
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 	_t1 := s.Names
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 	result := ""
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 	_t2 := len(_t1)
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 	for i := 0; i < _t2; i++ {
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 		if i > 0 {
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 			result += "."
 		}
-//line src/main/kotlin/SourceScan.kt:18:45
+//line ../../../src/main/kotlin/SourceScan.kt:18:45
 		result += _t1[i]
 	}
-//line src/main/kotlin/SourceScan.kt:18:62
+//line ../../../src/main/kotlin/SourceScan.kt:18:62
 	return result
 }
 
 // An argument of a file annotation: its [name] when named, its [string] value when it is one string literal without templates (escapes decoded), else null.
 //
-//line src/main/kotlin/SourceScan.kt:22:1
+//line ../../../src/main/kotlin/SourceScan.kt:22:1
 type ScanArgument struct {
 	Name   *string
 	String *string
 }
 
-//line src/main/kotlin/SourceScan.kt:22:19
+//line ../../../src/main/kotlin/SourceScan.kt:22:19
 func NewScanArgument(name *string, string_ *string) *ScanArgument {
-//line src/main/kotlin/SourceScan.kt:22:19
+//line ../../../src/main/kotlin/SourceScan.kt:22:19
 	return &ScanArgument{Name: name, String: string_}
 }
 
-//line src/main/kotlin/SourceScan.kt:24:1
+//line ../../../src/main/kotlin/SourceScan.kt:24:1
 type ScanAnnotation struct {
 	Type      []string
 	Arguments []*ScanArgument
@@ -85,55 +85,55 @@ type ScanAnnotation struct {
 	Column    int
 }
 
-//line src/main/kotlin/SourceScan.kt:24:21
+//line ../../../src/main/kotlin/SourceScan.kt:24:21
 func NewScanAnnotation(type_ []string, arguments []*ScanArgument, line int, column int) *ScanAnnotation {
-//line src/main/kotlin/SourceScan.kt:24:21
+//line ../../../src/main/kotlin/SourceScan.kt:24:21
 	return &ScanAnnotation{Type: type_, Arguments: arguments, Line: line, Column: column}
 }
 
-//line src/main/kotlin/SourceScan.kt:26:1
+//line ../../../src/main/kotlin/SourceScan.kt:26:1
 type SourceScan struct {
 	Imports         []*ScanName
 	Qualified       []*ScanName
 	FileAnnotations []*ScanAnnotation
 }
 
-//line src/main/kotlin/SourceScan.kt:26:17
+//line ../../../src/main/kotlin/SourceScan.kt:26:17
 func NewSourceScan(imports []*ScanName, qualified []*ScanName, fileAnnotations []*ScanAnnotation) *SourceScan {
-//line src/main/kotlin/SourceScan.kt:26:17
+//line ../../../src/main/kotlin/SourceScan.kt:26:17
 	return &SourceScan{Imports: imports, Qualified: qualified, FileAnnotations: fileAnnotations}
 }
 
 // The roots of the names: Go packages (`go.<path>`) and the gokotlin library (`gokotlin.<name>`).
 //
-//line src/main/kotlin/SourceScan.kt:29:1
+//line ../../../src/main/kotlin/SourceScan.kt:29:1
 var SCAN_ROOTS = []string{"go", "gokotlin"}
 
 const tK_IDENT = 1
 
-//line src/main/kotlin/SourceScan.kt:32:15
+//line ../../../src/main/kotlin/SourceScan.kt:32:15
 const tK_KEYWORD = 2
 
-//line src/main/kotlin/SourceScan.kt:33:15
+//line ../../../src/main/kotlin/SourceScan.kt:33:15
 const tK_OP = 3
 
-//line src/main/kotlin/SourceScan.kt:34:15
+//line ../../../src/main/kotlin/SourceScan.kt:34:15
 const tK_STRING = 4
 
-//line src/main/kotlin/SourceScan.kt:35:15
+//line ../../../src/main/kotlin/SourceScan.kt:35:15
 const tK_STRING_END = 5
 
-//line src/main/kotlin/SourceScan.kt:36:15
+//line ../../../src/main/kotlin/SourceScan.kt:36:15
 const tK_LITERAL = 6
 
 // The hard keywords of Kotlin: never a name.
 //
-//line src/main/kotlin/SourceScan.kt:39:9
+//line ../../../src/main/kotlin/SourceScan.kt:39:9
 var hARD_KEYWORDS = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while"}
 
 // A token: [text] is the name (backticks removed) of an identifier, the keyword, or the operator; [value] the decoded text of a string without templates.
 //
-//line src/main/kotlin/SourceScan.kt:45:1
+//line ../../../src/main/kotlin/SourceScan.kt:45:1
 type ScanToken struct {
 	Kind          int
 	Text          string
@@ -143,15 +143,15 @@ type ScanToken struct {
 	Value         *string
 }
 
-//line src/main/kotlin/SourceScan.kt:45:16
+//line ../../../src/main/kotlin/SourceScan.kt:45:16
 func NewScanToken(kind int, text string, start int, quoted bool, newlineBefore bool) *ScanToken {
-//line src/main/kotlin/SourceScan.kt:45:16
+//line ../../../src/main/kotlin/SourceScan.kt:45:16
 	return &ScanToken{Kind: kind, Text: text, Start: start, Quoted: quoted, NewlineBefore: newlineBefore, Value: nil}
 }
 
 // One open string or template of the lexer: a string ([dollars]: the `$` that start a template in it, [raw]), or the code of a `${...}` template ([braces] open).
 //
-//line src/main/kotlin/SourceScan.kt:50:1
+//line ../../../src/main/kotlin/SourceScan.kt:50:1
 type lexFrame struct {
 	IsString bool
 	Raw      bool
@@ -162,75 +162,75 @@ type lexFrame struct {
 	Text     *strings.Builder
 }
 
-//line src/main/kotlin/SourceScan.kt:50:23
+//line ../../../src/main/kotlin/SourceScan.kt:50:23
 func newLexFrame(isString bool, raw bool, dollars int, token *ScanToken) *lexFrame {
-//line src/main/kotlin/SourceScan.kt:50:23
+//line ../../../src/main/kotlin/SourceScan.kt:50:23
 	l := &lexFrame{IsString: isString, Raw: raw, Dollars: dollars, Token: token, Braces: 0, Valid: true}
-//line src/main/kotlin/SourceScan.kt:53:5
+//line ../../../src/main/kotlin/SourceScan.kt:53:5
 	l.Text = new(strings.Builder)
-//line src/main/kotlin/SourceScan.kt:50:23
+//line ../../../src/main/kotlin/SourceScan.kt:50:23
 	return l
 }
 
-//line src/main/kotlin/SourceScan.kt:50:1
+//line ../../../src/main/kotlin/SourceScan.kt:50:1
 func init() {
-//line src/main/kotlin/SourceScan.kt:50:1
+//line ../../../src/main/kotlin/SourceScan.kt:50:1
 	rt.RegisterClassName(new(lexFrame), "LexFrame")
 }
 
-//line src/main/kotlin/SourceScan.kt:56:9
+//line ../../../src/main/kotlin/SourceScan.kt:56:9
 func isNameStart(c rune) bool {
-//line src/main/kotlin/SourceScan.kt:56:69
+//line ../../../src/main/kotlin/SourceScan.kt:56:69
 	return c == '_' || unicode.IsLetter(c)
 }
 
-//line src/main/kotlin/SourceScan.kt:58:9
+//line ../../../src/main/kotlin/SourceScan.kt:58:9
 func isNamePart(c rune) bool {
-//line src/main/kotlin/SourceScan.kt:58:44
+//line ../../../src/main/kotlin/SourceScan.kt:58:44
 	if c == '_' {
-//line src/main/kotlin/SourceScan.kt:58:44
+//line ../../../src/main/kotlin/SourceScan.kt:58:44
 		return true
 	}
-//line src/main/kotlin/SourceScan.kt:58:58
+//line ../../../src/main/kotlin/SourceScan.kt:58:58
 	return unicode.IsLetter(c) || unicode.IsDigit(c)
 }
 
-//line src/main/kotlin/SourceScan.kt:60:9
+//line ../../../src/main/kotlin/SourceScan.kt:60:9
 func isHexDigit(c rune) bool {
-//line src/main/kotlin/SourceScan.kt:60:118
+//line ../../../src/main/kotlin/SourceScan.kt:60:118
 	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
 }
 
 // The Kotlin tokens of [text] that the scan reads: names, keywords, operators, string literals (start and end), other literals; whitespace and comments dropped.
 //
-//line src/main/kotlin/SourceScan.kt:63:1
+//line ../../../src/main/kotlin/SourceScan.kt:63:1
 func ScanTokens(text string) []*ScanToken {
 	out := &[]*ScanToken{}
 	n := len(text)
 	i := 0
 	if strings.HasPrefix(text, "\ufeff") {
-//line src/main/kotlin/SourceScan.kt:67:31
+//line ../../../src/main/kotlin/SourceScan.kt:67:31
 		i = 3
 	}
-//line src/main/kotlin/SourceScan.kt:68:9
+//line ../../../src/main/kotlin/SourceScan.kt:68:9
 	if i+1 < n && strutil.CharAt(text, i) == '#' && strutil.CharAt(text, i+1) == '!' {
-//line src/main/kotlin/SourceScan.kt:68:60
+//line ../../../src/main/kotlin/SourceScan.kt:68:60
 		for i < n && strutil.CharAt(text, i) != '\n' {
-//line src/main/kotlin/SourceScan.kt:68:93
+//line ../../../src/main/kotlin/SourceScan.kt:68:93
 			i++
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:69:5
+//line ../../../src/main/kotlin/SourceScan.kt:69:5
 	frames := &[]*lexFrame{}
 	newline := false
 	for i < n {
 		var frame *lexFrame
-//line src/main/kotlin/SourceScan.kt:72:25
+//line ../../../src/main/kotlin/SourceScan.kt:72:25
 		if len(*frames) != 0 {
-//line src/main/kotlin/SourceScan.kt:72:53
+//line ../../../src/main/kotlin/SourceScan.kt:72:53
 			frame = (*frames)[len(*frames)-1]
 		}
-//line src/main/kotlin/SourceScan.kt:73:13
+//line ../../../src/main/kotlin/SourceScan.kt:73:13
 		if frame != nil && frame.IsString {
 			i = lexStringPart(text, i, frame, frames, out)
 			continue
@@ -243,24 +243,24 @@ func ScanTokens(text string) []*ScanToken {
 		}
 		if c == ' ' || c == '\t' || c == '\r' || int(c) == 12 || int(c) == 65279 {
 			var _t1 int
-//line src/main/kotlin/SourceScan.kt:84:22
+//line ../../../src/main/kotlin/SourceScan.kt:84:22
 			if int(c) == 65279 {
-//line src/main/kotlin/SourceScan.kt:84:40
+//line ../../../src/main/kotlin/SourceScan.kt:84:40
 				_t1 = 3
 			} else {
-//line src/main/kotlin/SourceScan.kt:84:47
+//line ../../../src/main/kotlin/SourceScan.kt:84:47
 				_t1 = 1
 			}
-//line src/main/kotlin/SourceScan.kt:84:13
+//line ../../../src/main/kotlin/SourceScan.kt:84:13
 			i += _t1
 			continue
 		}
 		if c == '/' && i+1 < n && strutil.CharAt(text, i+1) == '/' {
 			for i < n && strutil.CharAt(text, i) != '\n' {
-//line src/main/kotlin/SourceScan.kt:88:46
+//line ../../../src/main/kotlin/SourceScan.kt:88:46
 				i++
 			}
-//line src/main/kotlin/SourceScan.kt:89:13
+//line ../../../src/main/kotlin/SourceScan.kt:89:13
 			continue
 		}
 		if c == '/' && i+1 < n && strutil.CharAt(text, i+1) == '*' {
@@ -273,16 +273,16 @@ func ScanTokens(text string) []*ScanToken {
 					depth--
 					i += 2
 					if depth == 0 {
-//line src/main/kotlin/SourceScan.kt:100:37
+//line ../../../src/main/kotlin/SourceScan.kt:100:37
 						break
 					}
 				} else {
-//line src/main/kotlin/SourceScan.kt:102:25
+//line ../../../src/main/kotlin/SourceScan.kt:102:25
 					if strutil.CharAt(text, i) == '\n' {
-//line src/main/kotlin/SourceScan.kt:102:42
+//line ../../../src/main/kotlin/SourceScan.kt:102:42
 						newline = true
 					}
-//line src/main/kotlin/SourceScan.kt:103:21
+//line ../../../src/main/kotlin/SourceScan.kt:103:21
 					i++
 				}
 			}
@@ -294,16 +294,16 @@ func ScanTokens(text string) []*ScanToken {
 		if c == '`' {
 			i++
 			for i < n && strutil.CharAt(text, i) != '`' && strutil.CharAt(text, i) != '\n' {
-//line src/main/kotlin/SourceScan.kt:113:64
+//line ../../../src/main/kotlin/SourceScan.kt:113:64
 				i++
 			}
-//line src/main/kotlin/SourceScan.kt:114:13
+//line ../../../src/main/kotlin/SourceScan.kt:114:13
 			name := text[start+1 : i]
 			if i < n && strutil.CharAt(text, i) == '`' {
-//line src/main/kotlin/SourceScan.kt:115:42
+//line ../../../src/main/kotlin/SourceScan.kt:115:42
 				i++
 			}
-//line src/main/kotlin/SourceScan.kt:116:17
+//line ../../../src/main/kotlin/SourceScan.kt:116:17
 			*out = append(*out, NewScanToken(tK_IDENT, name, start, true, nl))
 			continue
 		}
@@ -311,15 +311,15 @@ func ScanTokens(text string) []*ScanToken {
 			i = nameEnd(text, i)
 			name := text[start:i]
 			var _t2 int
-//line src/main/kotlin/SourceScan.kt:122:35
+//line ../../../src/main/kotlin/SourceScan.kt:122:35
 			if slices.Contains(hARD_KEYWORDS, name) {
-//line src/main/kotlin/SourceScan.kt:122:58
+//line ../../../src/main/kotlin/SourceScan.kt:122:58
 				_t2 = tK_KEYWORD
 			} else {
-//line src/main/kotlin/SourceScan.kt:122:74
+//line ../../../src/main/kotlin/SourceScan.kt:122:74
 				_t2 = tK_IDENT
 			}
-//line src/main/kotlin/SourceScan.kt:122:17
+//line ../../../src/main/kotlin/SourceScan.kt:122:17
 			*out = append(*out, NewScanToken(_t2, name, start, false, nl))
 			continue
 		}
@@ -331,97 +331,97 @@ func ScanTokens(text string) []*ScanToken {
 		if c == '\'' {
 			i++
 			for i < n && strutil.CharAt(text, i) != '\'' && strutil.CharAt(text, i) != '\n' {
-//line src/main/kotlin/SourceScan.kt:132:70
+//line ../../../src/main/kotlin/SourceScan.kt:132:70
 				var _t3 int
-//line src/main/kotlin/SourceScan.kt:132:74
+//line ../../../src/main/kotlin/SourceScan.kt:132:74
 				if strutil.CharAt(text, i) == '\\' {
-//line src/main/kotlin/SourceScan.kt:132:91
+//line ../../../src/main/kotlin/SourceScan.kt:132:91
 					_t3 = 2
 				} else {
-//line src/main/kotlin/SourceScan.kt:132:98
+//line ../../../src/main/kotlin/SourceScan.kt:132:98
 					_t3 = 1
 				}
-//line src/main/kotlin/SourceScan.kt:132:65
+//line ../../../src/main/kotlin/SourceScan.kt:132:65
 				i += _t3
 			}
-//line src/main/kotlin/SourceScan.kt:133:17
+//line ../../../src/main/kotlin/SourceScan.kt:133:17
 			if i < n && strutil.CharAt(text, i) == '\'' {
-//line src/main/kotlin/SourceScan.kt:133:43
+//line ../../../src/main/kotlin/SourceScan.kt:133:43
 				i++
 			}
-//line src/main/kotlin/SourceScan.kt:134:17
+//line ../../../src/main/kotlin/SourceScan.kt:134:17
 			*out = append(*out, NewScanToken(tK_LITERAL, "'", start, false, nl))
 			continue
 		}
-//line src/main/kotlin/SourceScan.kt:138:9
+//line ../../../src/main/kotlin/SourceScan.kt:138:9
 		dollars := 0
 		for i+dollars < n && strutil.CharAt(text, i+dollars) == '$' {
-//line src/main/kotlin/SourceScan.kt:139:61
+//line ../../../src/main/kotlin/SourceScan.kt:139:61
 			dollars++
 		}
-//line src/main/kotlin/SourceScan.kt:140:13
+//line ../../../src/main/kotlin/SourceScan.kt:140:13
 		if i+dollars < n && strutil.CharAt(text, i+dollars) == '"' {
 			q := i + dollars
 			raw := q+2 < n && strutil.CharAt(text, q+1) == '"' && strutil.CharAt(text, q+2) == '"'
 			token := NewScanToken(tK_STRING, `"`, start, false, nl)
 			*out = append(*out, token)
 			var _t4 int
-//line src/main/kotlin/SourceScan.kt:145:48
+//line ../../../src/main/kotlin/SourceScan.kt:145:48
 			if dollars == 0 {
-//line src/main/kotlin/SourceScan.kt:145:62
+//line ../../../src/main/kotlin/SourceScan.kt:145:62
 				_t4 = 1
 			} else {
-//line src/main/kotlin/SourceScan.kt:145:69
+//line ../../../src/main/kotlin/SourceScan.kt:145:69
 				_t4 = dollars
 			}
-//line src/main/kotlin/SourceScan.kt:145:20
+//line ../../../src/main/kotlin/SourceScan.kt:145:20
 			*frames = append(*frames, newLexFrame(true, raw, _t4, token))
 			var _t5 int
-//line src/main/kotlin/SourceScan.kt:146:26
+//line ../../../src/main/kotlin/SourceScan.kt:146:26
 			if raw {
-//line src/main/kotlin/SourceScan.kt:146:31
+//line ../../../src/main/kotlin/SourceScan.kt:146:31
 				_t5 = 3
 			} else {
-//line src/main/kotlin/SourceScan.kt:146:38
+//line ../../../src/main/kotlin/SourceScan.kt:146:38
 				_t5 = 1
 			}
-//line src/main/kotlin/SourceScan.kt:146:13
+//line ../../../src/main/kotlin/SourceScan.kt:146:13
 			i = q + _t5
 			continue
 		}
 		if c == '{' {
 			if frame != nil {
-//line src/main/kotlin/SourceScan.kt:150:32
+//line ../../../src/main/kotlin/SourceScan.kt:150:32
 				_t6 := frame
-//line src/main/kotlin/SourceScan.kt:150:32
+//line ../../../src/main/kotlin/SourceScan.kt:150:32
 				_t7 := _t6.Braces
-//line src/main/kotlin/SourceScan.kt:150:38
+//line ../../../src/main/kotlin/SourceScan.kt:150:38
 				_t6.Braces = _t7 + 1
 			}
-//line src/main/kotlin/SourceScan.kt:151:17
+//line ../../../src/main/kotlin/SourceScan.kt:151:17
 			*out = append(*out, NewScanToken(tK_OP, "{", start, false, nl))
 			i++
 			continue
 		}
 		if c == '}' {
 			if frame != nil && frame.Braces == 0 {
-//line src/main/kotlin/SourceScan.kt:158:33
+//line ../../../src/main/kotlin/SourceScan.kt:158:33
 				_t8 := len(*frames) - 1
-//line src/main/kotlin/SourceScan.kt:158:24
+//line ../../../src/main/kotlin/SourceScan.kt:158:24
 				*frames = slices.Delete(*frames, _t8, _t8+1)
 				*out = append(*out, NewScanToken(tK_OP, "}", start, false, nl))
 				i++
 				continue
 			}
 			if frame != nil {
-//line src/main/kotlin/SourceScan.kt:163:32
+//line ../../../src/main/kotlin/SourceScan.kt:163:32
 				_t9 := frame
-//line src/main/kotlin/SourceScan.kt:163:32
+//line ../../../src/main/kotlin/SourceScan.kt:163:32
 				_t10 := _t9.Braces
-//line src/main/kotlin/SourceScan.kt:163:38
+//line ../../../src/main/kotlin/SourceScan.kt:163:38
 				_t9.Braces = _t10 - 1
 			}
-//line src/main/kotlin/SourceScan.kt:164:17
+//line ../../../src/main/kotlin/SourceScan.kt:164:17
 			*out = append(*out, NewScanToken(tK_OP, "}", start, false, nl))
 			i++
 			continue
@@ -433,41 +433,41 @@ func ScanTokens(text string) []*ScanToken {
 	return *out
 }
 
-//line src/main/kotlin/SourceScan.kt:175:9
+//line ../../../src/main/kotlin/SourceScan.kt:175:9
 func nameEnd(text string, from int) int {
 	i := from
 	for i < len(text) && isNamePart(strutil.CharAt(text, i)) {
-//line src/main/kotlin/SourceScan.kt:177:52
+//line ../../../src/main/kotlin/SourceScan.kt:177:52
 		i += utf8Length(strutil.CharAt(text, i))
 	}
-//line src/main/kotlin/SourceScan.kt:178:5
+//line ../../../src/main/kotlin/SourceScan.kt:178:5
 	return i
 }
 
 // The UTF-8 length of the code point [c] (strings are indexed by byte).
 //
-//line src/main/kotlin/SourceScan.kt:182:9
+//line ../../../src/main/kotlin/SourceScan.kt:182:9
 func utf8Length(c rune) int {
-//line src/main/kotlin/SourceScan.kt:182:44
+//line ../../../src/main/kotlin/SourceScan.kt:182:44
 	if int(c) < 128 {
-//line src/main/kotlin/SourceScan.kt:182:59
+//line ../../../src/main/kotlin/SourceScan.kt:182:59
 		return 1
 	}
-//line src/main/kotlin/SourceScan.kt:182:70
+//line ../../../src/main/kotlin/SourceScan.kt:182:70
 	if int(c) < 2048 {
-//line src/main/kotlin/SourceScan.kt:182:86
+//line ../../../src/main/kotlin/SourceScan.kt:182:86
 		return 2
 	}
-//line src/main/kotlin/SourceScan.kt:182:97
+//line ../../../src/main/kotlin/SourceScan.kt:182:97
 	if int(c) < 65536 {
-//line src/main/kotlin/SourceScan.kt:182:115
+//line ../../../src/main/kotlin/SourceScan.kt:182:115
 		return 3
 	}
-//line src/main/kotlin/SourceScan.kt:182:122
+//line ../../../src/main/kotlin/SourceScan.kt:182:122
 	return 4
 }
 
-//line src/main/kotlin/SourceScan.kt:184:9
+//line ../../../src/main/kotlin/SourceScan.kt:184:9
 func numberEnd(text string, from int) int {
 	n := len(text)
 	i := from
@@ -478,7 +478,7 @@ func numberEnd(text string, from int) int {
 		} else if c == '.' && i+1 < n && strutil.CharAt(text, i+1) >= '0' && strutil.CharAt(text, i+1) <= '9' {
 			i++
 		} else if (c == '+' || c == '-') && (strutil.CharAt(text, i-1) == 'e' || strutil.CharAt(text, i-1) == 'E') && !strings.HasPrefix(text[from:i], "0x") && !strings.HasPrefix(text[from:i], "0X") && i+1 < n && strutil.CharAt(text, i+1) >= '0' && strutil.CharAt(text, i+1) <= '9' {
-//line src/main/kotlin/SourceScan.kt:196:13
+//line ../../../src/main/kotlin/SourceScan.kt:196:13
 			i++
 		} else {
 			break
@@ -489,17 +489,17 @@ func numberEnd(text string, from int) int {
 
 // The operators whose spelling decides a chain (`.` against `..`, `?.`, `::`, `->`), and every other character on its own.
 //
-//line src/main/kotlin/SourceScan.kt:205:9
+//line ../../../src/main/kotlin/SourceScan.kt:205:9
 func operatorAt(text string, i int) string {
 	ops := []string{"..<", "?.", "?:", "::", "..", "!!", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "++", "--"}
 	for _, op := range ops {
-//line src/main/kotlin/SourceScan.kt:207:25
+//line ../../../src/main/kotlin/SourceScan.kt:207:25
 		if strutil.HasPrefixFrom(text, op, i) {
-//line src/main/kotlin/SourceScan.kt:207:49
+//line ../../../src/main/kotlin/SourceScan.kt:207:49
 			return op
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:208:5
+//line ../../../src/main/kotlin/SourceScan.kt:208:5
 	c := strutil.CharAt(text, i)
 	return text[i : i+utf8Length(c)]
 }
@@ -507,14 +507,14 @@ func operatorAt(text string, i int) string {
 // The part of a string literal at [from] in [frame]: text up to an escape, a template, the end of the string (a [TK_STRING_END] token) or the start of a `${...}` template
 // (a frame of code). Returns where it stopped.
 //
-//line src/main/kotlin/SourceScan.kt:216:9
+//line ../../../src/main/kotlin/SourceScan.kt:216:9
 func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken) int {
 	n := len(text)
 	i := from
 	for i < n {
 		c := strutil.CharAt(text, i)
 		if !frame.Raw && c == '\n' {
-//line src/main/kotlin/SourceScan.kt:223:13
+//line ../../../src/main/kotlin/SourceScan.kt:223:13
 			close(frame, frames, out, i)
 			return i
 		}
@@ -525,26 +525,26 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 		if frame.Raw && c == '"' {
 			j := i
 			for j < n && strutil.CharAt(text, j) == '"' {
-//line src/main/kotlin/SourceScan.kt:232:45
+//line ../../../src/main/kotlin/SourceScan.kt:232:45
 				j++
 			}
-//line src/main/kotlin/SourceScan.kt:233:17
+//line ../../../src/main/kotlin/SourceScan.kt:233:17
 			if j-i >= 3 {
 				_t1 := j - i - 3
-//line src/main/kotlin/SourceScan.kt:234:17
+//line ../../../src/main/kotlin/SourceScan.kt:234:17
 				for k := 0; k < _t1; k++ {
-//line src/main/kotlin/SourceScan.kt:234:57
+//line ../../../src/main/kotlin/SourceScan.kt:234:57
 					frame.Text.WriteRune('"')
 				}
-//line src/main/kotlin/SourceScan.kt:235:17
+//line ../../../src/main/kotlin/SourceScan.kt:235:17
 				close(frame, frames, out, j-3)
 				return j
 			}
 			for k := i; k < j; k++ {
-//line src/main/kotlin/SourceScan.kt:238:45
+//line ../../../src/main/kotlin/SourceScan.kt:238:45
 				frame.Text.WriteRune('"')
 			}
-//line src/main/kotlin/SourceScan.kt:239:13
+//line ../../../src/main/kotlin/SourceScan.kt:239:13
 			i = j
 			continue
 		}
@@ -555,10 +555,10 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 		if c == '$' {
 			j := i
 			for j < n && strutil.CharAt(text, j) == '$' {
-//line src/main/kotlin/SourceScan.kt:248:45
+//line ../../../src/main/kotlin/SourceScan.kt:248:45
 				j++
 			}
-//line src/main/kotlin/SourceScan.kt:249:13
+//line ../../../src/main/kotlin/SourceScan.kt:249:13
 			run := j - i
 			if run >= frame.Dollars && j < n && strutil.CharAt(text, j) == '{' {
 				frame.Valid = false
@@ -567,29 +567,29 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 				return j + 1
 			}
 			if run >= frame.Dollars && j < n && (isNameStart(strutil.CharAt(text, j)) || strutil.CharAt(text, j) == '`') {
-//line src/main/kotlin/SourceScan.kt:258:23
+//line ../../../src/main/kotlin/SourceScan.kt:258:23
 				frame.Valid = false
 				if strutil.CharAt(text, j) == '`' {
 					j++
 					for j < n && strutil.CharAt(text, j) != '`' && strutil.CharAt(text, j) != '\n' {
-//line src/main/kotlin/SourceScan.kt:261:72
+//line ../../../src/main/kotlin/SourceScan.kt:261:72
 						j++
 					}
-//line src/main/kotlin/SourceScan.kt:262:25
+//line ../../../src/main/kotlin/SourceScan.kt:262:25
 					if j < n && strutil.CharAt(text, j) == '`' {
-//line src/main/kotlin/SourceScan.kt:262:50
+//line ../../../src/main/kotlin/SourceScan.kt:262:50
 						j++
 					}
-//line src/main/kotlin/SourceScan.kt:263:21
+//line ../../../src/main/kotlin/SourceScan.kt:263:21
 					return j
 				}
 				return nameEnd(text, j)
 			}
 			for k := 0; k < run; k++ {
-//line src/main/kotlin/SourceScan.kt:267:47
+//line ../../../src/main/kotlin/SourceScan.kt:267:47
 				frame.Text.WriteRune('$')
 			}
-//line src/main/kotlin/SourceScan.kt:268:13
+//line ../../../src/main/kotlin/SourceScan.kt:268:13
 			i = j
 			continue
 		}
@@ -601,27 +601,27 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 	return n
 }
 
-//line src/main/kotlin/SourceScan.kt:279:9
+//line ../../../src/main/kotlin/SourceScan.kt:279:9
 func close(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
 	_t1 := len(*frames) - 1
-//line src/main/kotlin/SourceScan.kt:280:12
+//line ../../../src/main/kotlin/SourceScan.kt:280:12
 	*frames = slices.Delete(*frames, _t1, _t1+1)
 	_t2 := rt.NotNil(frame.Token)
-//line src/main/kotlin/SourceScan.kt:281:27
+//line ../../../src/main/kotlin/SourceScan.kt:281:27
 	var _t3 *string
-//line src/main/kotlin/SourceScan.kt:281:31
+//line ../../../src/main/kotlin/SourceScan.kt:281:31
 	if frame.Valid {
-//line src/main/kotlin/SourceScan.kt:281:55
+//line ../../../src/main/kotlin/SourceScan.kt:281:55
 		_t3 = rt.Ptr(frame.Text.String())
 	}
-//line src/main/kotlin/SourceScan.kt:281:19
+//line ../../../src/main/kotlin/SourceScan.kt:281:19
 	_t2.Value = _t3
 	*out = append(*out, NewScanToken(tK_STRING_END, `"`, at, false, false))
 }
 
 // The escape at [from] (a backslash) of a plain string, decoded into [frame] (`SourceNames.unescape`); an escape the lexer does not accept makes the value null.
 //
-//line src/main/kotlin/SourceScan.kt:286:9
+//line ../../../src/main/kotlin/SourceScan.kt:286:9
 func escape(text string, from int, frame *lexFrame) int {
 	n := len(text)
 	if from+1 >= n || strutil.CharAt(text, from+1) == '\n' {
@@ -632,7 +632,7 @@ func escape(text string, from int, frame *lexFrame) int {
 	if e == 'u' && from+5 < n && isHexDigit(strutil.CharAt(text, from+2)) && isHexDigit(strutil.CharAt(text, from+3)) && isHexDigit(strutil.CharAt(text, from+4)) && isHexDigit(strutil.CharAt(text, from+5)) {
 		code := strutil.AtoiRadix(text[from+2:from+6], 16)
 		end := from + 6
-//line src/main/kotlin/SourceScan.kt:297:13
+//line ../../../src/main/kotlin/SourceScan.kt:297:13
 		if code >= 55296 && code < 56320 && end+5 < n && strutil.CharAt(text, end) == '\\' && strutil.CharAt(text, end+1) == 'u' {
 			low := strutil.ToIntOrNilRadix(text[end+2:end+6], 16)
 			if low != nil && *low >= 56320 && *low < 57344 {
@@ -644,53 +644,53 @@ func escape(text string, from int, frame *lexFrame) int {
 		return end
 	}
 	var decoded *string
-//line src/main/kotlin/SourceScan.kt:307:23
+//line ../../../src/main/kotlin/SourceScan.kt:307:23
 	if e == 't' {
-//line src/main/kotlin/SourceScan.kt:307:33
+//line ../../../src/main/kotlin/SourceScan.kt:307:33
 		decoded = rt.Ptr("\t")
 	} else if e == 'b' {
-//line src/main/kotlin/SourceScan.kt:307:57
+//line ../../../src/main/kotlin/SourceScan.kt:307:57
 		decoded = rt.Ptr("\x08")
 	} else if e == 'n' {
-//line src/main/kotlin/SourceScan.kt:307:81
+//line ../../../src/main/kotlin/SourceScan.kt:307:81
 		decoded = rt.Ptr("\n")
 	} else if e == 'r' {
-//line src/main/kotlin/SourceScan.kt:307:105
+//line ../../../src/main/kotlin/SourceScan.kt:307:105
 		decoded = rt.Ptr("\r")
 	} else if e == '\'' {
-//line src/main/kotlin/SourceScan.kt:307:130
+//line ../../../src/main/kotlin/SourceScan.kt:307:130
 		decoded = rt.Ptr("'")
 	} else if e == '"' {
-//line src/main/kotlin/SourceScan.kt:307:153
+//line ../../../src/main/kotlin/SourceScan.kt:307:153
 		decoded = rt.Ptr(`"`)
 	} else if e == '\\' {
-//line src/main/kotlin/SourceScan.kt:307:178
+//line ../../../src/main/kotlin/SourceScan.kt:307:178
 		decoded = rt.Ptr("\\")
 	} else if e == '$' {
-//line src/main/kotlin/SourceScan.kt:307:202
+//line ../../../src/main/kotlin/SourceScan.kt:307:202
 		decoded = rt.Ptr("$")
 	}
-//line src/main/kotlin/SourceScan.kt:308:9
+//line ../../../src/main/kotlin/SourceScan.kt:308:9
 	if decoded == nil {
-//line src/main/kotlin/SourceScan.kt:308:32
+//line ../../../src/main/kotlin/SourceScan.kt:308:32
 		frame.Valid = false
 	} else {
-//line src/main/kotlin/SourceScan.kt:308:62
+//line ../../../src/main/kotlin/SourceScan.kt:308:62
 		frame.Text.WriteString(*decoded)
 	}
-//line src/main/kotlin/SourceScan.kt:309:5
+//line ../../../src/main/kotlin/SourceScan.kt:309:5
 	return from + 1 + utf8Length(e)
 }
 
 // The scan of [text], one `.kt` file; see [SourceScan].
 //
-//line src/main/kotlin/SourceScan.kt:313:1
+//line ../../../src/main/kotlin/SourceScan.kt:313:1
 func ScanSource(text string) *SourceScan {
-//line src/main/kotlin/SourceScan.kt:313:87
+//line ../../../src/main/kotlin/SourceScan.kt:313:87
 	return newSourceScanner(text, ScanTokens(text)).Run()
 }
 
-//line src/main/kotlin/SourceScan.kt:315:1
+//line ../../../src/main/kotlin/SourceScan.kt:315:1
 type sourceScanner struct {
 	Text        string
 	Tokens      []*ScanToken
@@ -703,75 +703,75 @@ type sourceScanner struct {
 	LineStarts []int
 }
 
-//line src/main/kotlin/SourceScan.kt:315:28
+//line ../../../src/main/kotlin/SourceScan.kt:315:28
 func newSourceScanner(text string, tokens []*ScanToken) *sourceScanner {
-//line src/main/kotlin/SourceScan.kt:315:28
+//line ../../../src/main/kotlin/SourceScan.kt:315:28
 	s := &sourceScanner{Text: text, Tokens: tokens}
 	s.Imports = &[]*ScanName{}
 	s.Qualified = &[]*ScanName{}
 	s.Annotations = &[]*ScanAnnotation{}
-//line src/main/kotlin/SourceScan.kt:321:5
+//line ../../../src/main/kotlin/SourceScan.kt:321:5
 	s.Directive = make([]bool, len(s.Tokens))
-//line src/main/kotlin/SourceScan.kt:325:9
+//line ../../../src/main/kotlin/SourceScan.kt:325:9
 	starts := []int{0}
 	_t1 := len(s.Text)
-//line src/main/kotlin/SourceScan.kt:326:9
+//line ../../../src/main/kotlin/SourceScan.kt:326:9
 	for k := 0; k < _t1; k++ {
-//line src/main/kotlin/SourceScan.kt:326:44
+//line ../../../src/main/kotlin/SourceScan.kt:326:44
 		if strutil.CharAt(s.Text, k) == '\n' {
-//line src/main/kotlin/SourceScan.kt:326:68
+//line ../../../src/main/kotlin/SourceScan.kt:326:68
 			starts = append(starts, k+1)
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:324:5
+//line ../../../src/main/kotlin/SourceScan.kt:324:5
 	s.LineStarts = starts
-//line src/main/kotlin/SourceScan.kt:315:28
+//line ../../../src/main/kotlin/SourceScan.kt:315:28
 	return s
 }
 
-//line src/main/kotlin/SourceScan.kt:330:5
+//line ../../../src/main/kotlin/SourceScan.kt:330:5
 func (s *sourceScanner) Tok(k int) *ScanToken {
-//line src/main/kotlin/SourceScan.kt:330:39
+//line ../../../src/main/kotlin/SourceScan.kt:330:39
 	if k >= 0 && k < len(s.Tokens) {
-//line src/main/kotlin/SourceScan.kt:330:66
+//line ../../../src/main/kotlin/SourceScan.kt:330:66
 		return s.Tokens[k]
 	}
-//line src/main/kotlin/SourceScan.kt:330:81
+//line ../../../src/main/kotlin/SourceScan.kt:330:81
 	return nil
 }
 
-//line src/main/kotlin/SourceScan.kt:332:5
+//line ../../../src/main/kotlin/SourceScan.kt:332:5
 func (s *sourceScanner) IsOp(k int, op string) bool {
 	_t1 := s.Tok(k)
-//line src/main/kotlin/SourceScan.kt:333:17
+//line ../../../src/main/kotlin/SourceScan.kt:333:17
 	if _t1 == nil {
-//line src/main/kotlin/SourceScan.kt:333:27
+//line ../../../src/main/kotlin/SourceScan.kt:333:27
 		return false
 	}
-//line src/main/kotlin/SourceScan.kt:333:9
+//line ../../../src/main/kotlin/SourceScan.kt:333:9
 	t := _t1
 	return t.Kind == tK_OP && t.Text == op
 }
 
-//line src/main/kotlin/SourceScan.kt:337:5
+//line ../../../src/main/kotlin/SourceScan.kt:337:5
 func (s *sourceScanner) IsIdent(k int) bool {
-//line src/main/kotlin/SourceScan.kt:337:36
+//line ../../../src/main/kotlin/SourceScan.kt:337:36
 	_t1 := s.Tok(k)
-//line src/main/kotlin/SourceScan.kt:337:44
+//line ../../../src/main/kotlin/SourceScan.kt:337:44
 	var _t2 *int
-//line src/main/kotlin/SourceScan.kt:337:44
+//line ../../../src/main/kotlin/SourceScan.kt:337:44
 	if _t1 != nil {
-//line src/main/kotlin/SourceScan.kt:337:44
+//line ../../../src/main/kotlin/SourceScan.kt:337:44
 		_t2 = rt.Ptr(_t1.Kind)
 	}
-//line src/main/kotlin/SourceScan.kt:337:60
+//line ../../../src/main/kotlin/SourceScan.kt:337:60
 	return rt.EqVal(_t2, tK_IDENT)
 }
 
-//line src/main/kotlin/SourceScan.kt:339:5
+//line ../../../src/main/kotlin/SourceScan.kt:339:5
 func (s *sourceScanner) Run() *SourceScan {
 	s.Header()
-//line src/main/kotlin/SourceScan.kt:342:9
+//line ../../../src/main/kotlin/SourceScan.kt:342:9
 	declaration := -1
 	k := 0
 	for k < len(s.Tokens) {
@@ -783,17 +783,17 @@ func (s *sourceScanner) Run() *SourceScan {
 		if t.Kind == tK_KEYWORD && (t.Text == "fun" || t.Text == "val" || t.Text == "var") {
 			j := k + 1
 			if s.IsOp(j, "<") {
-//line src/main/kotlin/SourceScan.kt:352:35
+//line ../../../src/main/kotlin/SourceScan.kt:352:35
 				j = s.SkipAngles(j)
 			}
-//line src/main/kotlin/SourceScan.kt:353:17
+//line ../../../src/main/kotlin/SourceScan.kt:353:17
 			declaration = j
 		}
 		if t.Kind == tK_IDENT && slices.Contains(SCAN_ROOTS, t.Text) && !s.AfterSelector(k) {
-//line src/main/kotlin/SourceScan.kt:355:82
+//line ../../../src/main/kotlin/SourceScan.kt:355:82
 			s.Chain(k, k == declaration)
 		}
-//line src/main/kotlin/SourceScan.kt:356:13
+//line ../../../src/main/kotlin/SourceScan.kt:356:13
 		k++
 	}
 	return NewSourceScan(*s.Imports, *s.Qualified, *s.Annotations)
@@ -801,19 +801,19 @@ func (s *sourceScanner) Run() *SourceScan {
 
 // True when the token before [k] makes it a selector of another expression (`a.go`, `a?.go`, `a::go`).
 //
-//line src/main/kotlin/SourceScan.kt:362:5
+//line ../../../src/main/kotlin/SourceScan.kt:362:5
 func (s *sourceScanner) AfterSelector(k int) bool {
 	p := k - 1
 	if p < 0 || s.Directive[p] {
-//line src/main/kotlin/SourceScan.kt:364:36
+//line ../../../src/main/kotlin/SourceScan.kt:364:36
 		return false
 	}
-//line src/main/kotlin/SourceScan.kt:365:9
+//line ../../../src/main/kotlin/SourceScan.kt:365:9
 	t := s.Tokens[p]
 	return t.Kind == tK_OP && (t.Text == "." || t.Text == "?." || t.Text == "::")
 }
 
-//line src/main/kotlin/SourceScan.kt:369:5
+//line ../../../src/main/kotlin/SourceScan.kt:369:5
 func (s *sourceScanner) Chain(root int, declaration bool) {
 	names := []string{s.Tokens[root].Text}
 	k := root
@@ -821,49 +821,49 @@ func (s *sourceScanner) Chain(root int, declaration bool) {
 		names = append(names, s.Tokens[k+2].Text)
 		k += 2
 	}
-//line src/main/kotlin/SourceScan.kt:377:13
+//line ../../../src/main/kotlin/SourceScan.kt:377:13
 	if declaration && len(names) >= 2 && !(s.IsOp(k+1, "<") || s.IsOp(k+1, "?") || s.IsOp(k+1, "?.") || s.IsOp(k+1, ".")) {
-//line src/main/kotlin/SourceScan.kt:377:144
+//line ../../../src/main/kotlin/SourceScan.kt:377:144
 		_t1 := len(names) - 1
-//line src/main/kotlin/SourceScan.kt:377:135
+//line ../../../src/main/kotlin/SourceScan.kt:377:135
 		names = slices.Delete(names, _t1, _t1+1)
 	}
-//line src/main/kotlin/SourceScan.kt:378:13
+//line ../../../src/main/kotlin/SourceScan.kt:378:13
 	if len(names) >= 2 {
-//line src/main/kotlin/SourceScan.kt:378:30
+//line ../../../src/main/kotlin/SourceScan.kt:378:30
 		_t2 := s.Qualified
-//line src/main/kotlin/SourceScan.kt:378:44
+//line ../../../src/main/kotlin/SourceScan.kt:378:44
 		_t3 := NewScanName(names, s.Line(s.Tokens[root].Start), s.Column(s.Tokens[root].Start), nil, false)
-//line src/main/kotlin/SourceScan.kt:378:40
+//line ../../../src/main/kotlin/SourceScan.kt:378:40
 		*_t2 = append(*_t2, _t3)
 	}
 }
 
 // The index after the `>` that closes the `<` at [open] (nested angles counted; `->` is a token of its own).
 //
-//line src/main/kotlin/SourceScan.kt:382:5
+//line ../../../src/main/kotlin/SourceScan.kt:382:5
 func (s *sourceScanner) SkipAngles(open int) int {
 	depth := 0
 	k := open
 	for k < len(s.Tokens) {
 		if s.IsOp(k, "<") {
-//line src/main/kotlin/SourceScan.kt:386:31
+//line ../../../src/main/kotlin/SourceScan.kt:386:31
 			depth++
 		}
-//line src/main/kotlin/SourceScan.kt:387:17
+//line ../../../src/main/kotlin/SourceScan.kt:387:17
 		if s.IsOp(k, ">") {
 			depth--
 			if depth == 0 {
-//line src/main/kotlin/SourceScan.kt:389:33
+//line ../../../src/main/kotlin/SourceScan.kt:389:33
 				return k + 1
 			}
 		}
-//line src/main/kotlin/SourceScan.kt:391:17
+//line ../../../src/main/kotlin/SourceScan.kt:391:17
 		if s.IsOp(k, "{") || s.IsOp(k, "}") || s.IsOp(k, "(") || s.IsOp(k, ")") || s.IsOp(k, ";") {
-//line src/main/kotlin/SourceScan.kt:391:95
+//line ../../../src/main/kotlin/SourceScan.kt:391:95
 			return k
 		}
-//line src/main/kotlin/SourceScan.kt:392:13
+//line ../../../src/main/kotlin/SourceScan.kt:392:13
 		k++
 	}
 	return k
@@ -871,7 +871,7 @@ func (s *sourceScanner) SkipAngles(open int) int {
 
 // The file annotations, the package directive and the import directives; returns the index of the first declaration token.
 //
-//line src/main/kotlin/SourceScan.kt:398:5
+//line ../../../src/main/kotlin/SourceScan.kt:398:5
 func (s *sourceScanner) Header() int {
 	i := 0
 	for s.IsOp(i, "@") && s.IsIdent(i+1) && s.Tokens[i+1].Text == "file" && !s.Tokens[i+1].Quoted && s.IsOp(i+2, ":") {
@@ -883,49 +883,49 @@ func (s *sourceScanner) Header() int {
 				before := i
 				i = s.AnnotationEntry(i, s.Tokens[i].Start)
 				if i == before {
-//line src/main/kotlin/SourceScan.kt:408:38
+//line ../../../src/main/kotlin/SourceScan.kt:408:38
 					i++
 				}
 			}
-//line src/main/kotlin/SourceScan.kt:410:21
+//line ../../../src/main/kotlin/SourceScan.kt:410:21
 			if s.IsOp(i, "]") {
-//line src/main/kotlin/SourceScan.kt:410:35
+//line ../../../src/main/kotlin/SourceScan.kt:410:35
 				i++
 			}
 		} else {
-//line src/main/kotlin/SourceScan.kt:412:17
+//line ../../../src/main/kotlin/SourceScan.kt:412:17
 			i = s.AnnotationEntry(i, at.Start)
 		}
 	}
 	var _t1 bool
-//line src/main/kotlin/SourceScan.kt:415:13
+//line ../../../src/main/kotlin/SourceScan.kt:415:13
 	_t2 := s.Tok(i)
-//line src/main/kotlin/SourceScan.kt:415:21
+//line ../../../src/main/kotlin/SourceScan.kt:415:21
 	var _t3 *int
-//line src/main/kotlin/SourceScan.kt:415:21
+//line ../../../src/main/kotlin/SourceScan.kt:415:21
 	if _t2 != nil {
-//line src/main/kotlin/SourceScan.kt:415:21
+//line ../../../src/main/kotlin/SourceScan.kt:415:21
 		_t3 = rt.Ptr(_t2.Kind)
 	}
-//line src/main/kotlin/SourceScan.kt:415:13
+//line ../../../src/main/kotlin/SourceScan.kt:415:13
 	if rt.EqVal(_t3, tK_KEYWORD) {
-//line src/main/kotlin/SourceScan.kt:415:43
+//line ../../../src/main/kotlin/SourceScan.kt:415:43
 		_t1 = s.Tokens[i].Text == "package"
 	} else {
-//line src/main/kotlin/SourceScan.kt:415:43
+//line ../../../src/main/kotlin/SourceScan.kt:415:43
 		_t1 = false
 	}
-//line src/main/kotlin/SourceScan.kt:415:13
+//line ../../../src/main/kotlin/SourceScan.kt:415:13
 	if _t1 {
 		s.Directive[i] = true
 		i++
 		i = s.DottedPath(i, nil)
 		if s.IsOp(i, ";") {
-//line src/main/kotlin/SourceScan.kt:419:31
+//line ../../../src/main/kotlin/SourceScan.kt:419:31
 			i++
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:421:9
+//line ../../../src/main/kotlin/SourceScan.kt:421:9
 	for s.IsIdent(i) && s.Tokens[i].Text == "import" && !s.Tokens[i].Quoted {
 		start := s.Tokens[i]
 		s.Directive[i] = true
@@ -945,24 +945,24 @@ func (s *sourceScanner) Header() int {
 			i++
 		}
 		var _t4 bool
-//line src/main/kotlin/SourceScan.kt:439:17
+//line ../../../src/main/kotlin/SourceScan.kt:439:17
 		_t5 := s.Tok(i)
-//line src/main/kotlin/SourceScan.kt:439:25
+//line ../../../src/main/kotlin/SourceScan.kt:439:25
 		var _t6 *int
-//line src/main/kotlin/SourceScan.kt:439:25
+//line ../../../src/main/kotlin/SourceScan.kt:439:25
 		if _t5 != nil {
-//line src/main/kotlin/SourceScan.kt:439:25
+//line ../../../src/main/kotlin/SourceScan.kt:439:25
 			_t6 = rt.Ptr(_t5.Kind)
 		}
-//line src/main/kotlin/SourceScan.kt:439:17
+//line ../../../src/main/kotlin/SourceScan.kt:439:17
 		if rt.EqVal(_t6, tK_KEYWORD) {
-//line src/main/kotlin/SourceScan.kt:439:47
+//line ../../../src/main/kotlin/SourceScan.kt:439:47
 			_t4 = s.Tokens[i].Text == "as"
 		} else {
-//line src/main/kotlin/SourceScan.kt:439:47
+//line ../../../src/main/kotlin/SourceScan.kt:439:47
 			_t4 = false
 		}
-//line src/main/kotlin/SourceScan.kt:439:17
+//line ../../../src/main/kotlin/SourceScan.kt:439:17
 		if _t4 {
 			s.Directive[i] = true
 			i++
@@ -973,54 +973,54 @@ func (s *sourceScanner) Header() int {
 			}
 		}
 		if s.IsOp(i, ";") {
-//line src/main/kotlin/SourceScan.kt:448:31
+//line ../../../src/main/kotlin/SourceScan.kt:448:31
 			i++
 		}
-//line src/main/kotlin/SourceScan.kt:449:17
+//line ../../../src/main/kotlin/SourceScan.kt:449:17
 		if len(*names) >= 2 && slices.Contains(SCAN_ROOTS, (*names)[0]) {
-//line src/main/kotlin/SourceScan.kt:449:60
+//line ../../../src/main/kotlin/SourceScan.kt:449:60
 			_t7 := s.Imports
-//line src/main/kotlin/SourceScan.kt:449:72
+//line ../../../src/main/kotlin/SourceScan.kt:449:72
 			_t8 := NewScanName(*names, s.Line(start.Start), s.Column(start.Start), alias, allUnder)
-//line src/main/kotlin/SourceScan.kt:449:68
+//line ../../../src/main/kotlin/SourceScan.kt:449:68
 			*_t7 = append(*_t7, _t8)
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:451:9
+//line ../../../src/main/kotlin/SourceScan.kt:451:9
 	return i
 }
 
 // `a.b.c` from [from], the names added to [names]; the tokens are marked as a directive. Returns the index after it (a trailing `.` before `*` is left).
 //
-//line src/main/kotlin/SourceScan.kt:455:5
+//line ../../../src/main/kotlin/SourceScan.kt:455:5
 func (s *sourceScanner) DottedPath(from int, names *[]string) int {
 	i := from
 	if !s.IsIdent(i) {
-//line src/main/kotlin/SourceScan.kt:457:26
+//line ../../../src/main/kotlin/SourceScan.kt:457:26
 		return i
 	}
-//line src/main/kotlin/SourceScan.kt:458:16
+//line ../../../src/main/kotlin/SourceScan.kt:458:16
 	if names != nil {
-//line src/main/kotlin/SourceScan.kt:458:9
+//line ../../../src/main/kotlin/SourceScan.kt:458:9
 		_t1 := names
-//line src/main/kotlin/SourceScan.kt:458:30
+//line ../../../src/main/kotlin/SourceScan.kt:458:30
 		_t2 := s.Tokens[i].Text
-//line src/main/kotlin/SourceScan.kt:458:16
+//line ../../../src/main/kotlin/SourceScan.kt:458:16
 		*_t1 = append(*_t1, _t2)
 	}
-//line src/main/kotlin/SourceScan.kt:459:9
+//line ../../../src/main/kotlin/SourceScan.kt:459:9
 	s.Directive[i] = true
 	i++
 	for s.IsOp(i, ".") && s.IsIdent(i+1) {
 		if names != nil {
-//line src/main/kotlin/SourceScan.kt:462:13
+//line ../../../src/main/kotlin/SourceScan.kt:462:13
 			_t3 := names
-//line src/main/kotlin/SourceScan.kt:462:38
+//line ../../../src/main/kotlin/SourceScan.kt:462:38
 			_t4 := s.Tokens[i+1].Text
-//line src/main/kotlin/SourceScan.kt:462:20
+//line ../../../src/main/kotlin/SourceScan.kt:462:20
 			*_t3 = append(*_t3, _t4)
 		}
-//line src/main/kotlin/SourceScan.kt:463:13
+//line ../../../src/main/kotlin/SourceScan.kt:463:13
 		s.Directive[i] = true
 		s.Directive[i+1] = true
 		i += 2
@@ -1030,7 +1030,7 @@ func (s *sourceScanner) DottedPath(from int, names *[]string) int {
 
 // One annotation entry at [from] (its type, then the arguments), at the position [at]; returns the index after it.
 //
-//line src/main/kotlin/SourceScan.kt:471:5
+//line ../../../src/main/kotlin/SourceScan.kt:471:5
 func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 	i := from
 	type_ := []string{}
@@ -1038,24 +1038,24 @@ func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 		type_ = append(type_, s.Tokens[i].Text)
 		i++
 		if s.IsOp(i, "<") {
-//line src/main/kotlin/SourceScan.kt:477:31
+//line ../../../src/main/kotlin/SourceScan.kt:477:31
 			i = s.SkipAngles(i)
 		}
-//line src/main/kotlin/SourceScan.kt:478:17
+//line ../../../src/main/kotlin/SourceScan.kt:478:17
 		if s.IsOp(i, ".") && s.IsIdent(i+1) {
-//line src/main/kotlin/SourceScan.kt:478:49
+//line ../../../src/main/kotlin/SourceScan.kt:478:49
 			i++
 		} else {
-//line src/main/kotlin/SourceScan.kt:478:58
+//line ../../../src/main/kotlin/SourceScan.kt:478:58
 			break
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:480:13
+//line ../../../src/main/kotlin/SourceScan.kt:480:13
 	if len(type_) == 0 {
-//line src/main/kotlin/SourceScan.kt:480:29
+//line ../../../src/main/kotlin/SourceScan.kt:480:29
 		return i
 	}
-//line src/main/kotlin/SourceScan.kt:481:9
+//line ../../../src/main/kotlin/SourceScan.kt:481:9
 	arguments := []*ScanArgument{}
 	if s.IsOp(i, "(") && !s.Tokens[i].NewlineBefore {
 		i++
@@ -1064,17 +1064,17 @@ func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 		for i < len(s.Tokens) {
 			t := s.Tokens[i]
 			if t.Kind == tK_OP && (t.Text == "(" || t.Text == "[" || t.Text == "{" || t.Text == "${") {
-//line src/main/kotlin/SourceScan.kt:488:110
+//line ../../../src/main/kotlin/SourceScan.kt:488:110
 				depth++
 			}
-//line src/main/kotlin/SourceScan.kt:489:21
+//line ../../../src/main/kotlin/SourceScan.kt:489:21
 			if t.Kind == tK_OP && (t.Text == ")" || t.Text == "]" || t.Text == "}") {
 				if depth == 0 {
 					if i > argStart {
-//line src/main/kotlin/SourceScan.kt:491:53
+//line ../../../src/main/kotlin/SourceScan.kt:491:53
 						arguments = append(arguments, s.Argument(argStart, i))
 					}
-//line src/main/kotlin/SourceScan.kt:492:25
+//line ../../../src/main/kotlin/SourceScan.kt:492:25
 					i++
 					break
 				}
@@ -1088,16 +1088,16 @@ func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 		}
 	}
 	_t1 := s.Annotations
-//line src/main/kotlin/SourceScan.kt:504:25
+//line ../../../src/main/kotlin/SourceScan.kt:504:25
 	_t2 := NewScanAnnotation(type_, arguments, s.Line(at), s.Column(at))
-//line src/main/kotlin/SourceScan.kt:504:21
+//line ../../../src/main/kotlin/SourceScan.kt:504:21
 	*_t1 = append(*_t1, _t2)
 	return i
 }
 
 // The argument of the tokens [from] until [end]: `name =` and a string literal without templates.
 //
-//line src/main/kotlin/SourceScan.kt:509:5
+//line ../../../src/main/kotlin/SourceScan.kt:509:5
 func (s *sourceScanner) Argument(from int, end int) *ScanArgument {
 	i := from
 	var name *string = nil
@@ -1106,67 +1106,67 @@ func (s *sourceScanner) Argument(from int, end int) *ScanArgument {
 		i += 2
 	}
 	if s.IsOp(i, "*") {
-//line src/main/kotlin/SourceScan.kt:516:27
+//line ../../../src/main/kotlin/SourceScan.kt:516:27
 		return NewScanArgument(name, nil)
 	}
-//line src/main/kotlin/SourceScan.kt:517:9
+//line ../../../src/main/kotlin/SourceScan.kt:517:9
 	single := end-i == 2 && s.Tokens[i].Kind == tK_STRING && s.Tokens[i+1].Kind == tK_STRING_END
 	var _t1 *string
-//line src/main/kotlin/SourceScan.kt:518:39
+//line ../../../src/main/kotlin/SourceScan.kt:518:39
 	if single {
-//line src/main/kotlin/SourceScan.kt:518:57
+//line ../../../src/main/kotlin/SourceScan.kt:518:57
 		_t1 = s.Tokens[i].Value
 	}
-//line src/main/kotlin/SourceScan.kt:518:9
+//line ../../../src/main/kotlin/SourceScan.kt:518:9
 	return NewScanArgument(name, _t1)
 }
 
 // The 1-based line of the byte offset [offset].
 //
-//line src/main/kotlin/SourceScan.kt:522:5
+//line ../../../src/main/kotlin/SourceScan.kt:522:5
 func (s *sourceScanner) Line(offset int) int {
 	lo := 0
 	hi := len(s.LineStarts) - 1
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
 		if s.LineStarts[mid] <= offset {
-//line src/main/kotlin/SourceScan.kt:527:44
+//line ../../../src/main/kotlin/SourceScan.kt:527:44
 			lo = mid
 		} else {
-//line src/main/kotlin/SourceScan.kt:527:58
+//line ../../../src/main/kotlin/SourceScan.kt:527:58
 			hi = mid - 1
 		}
 	}
-//line src/main/kotlin/SourceScan.kt:529:9
+//line ../../../src/main/kotlin/SourceScan.kt:529:9
 	return lo + 1
 }
 
 // The 1-based column of [offset] in UTF-16 code units (a code point above U+FFFF counts two), as the JVM counts.
 //
-//line src/main/kotlin/SourceScan.kt:533:5
+//line ../../../src/main/kotlin/SourceScan.kt:533:5
 func (s *sourceScanner) Column(offset int) int {
 	start := s.LineStarts[s.Line(offset)-1]
 	units := 0
 	for _, c := range s.Text[start:offset] {
-//line src/main/kotlin/SourceScan.kt:536:59
+//line ../../../src/main/kotlin/SourceScan.kt:536:59
 		var _t1 int
-//line src/main/kotlin/SourceScan.kt:536:63
+//line ../../../src/main/kotlin/SourceScan.kt:536:63
 		if int(c) >= 65536 {
-//line src/main/kotlin/SourceScan.kt:536:82
+//line ../../../src/main/kotlin/SourceScan.kt:536:82
 			_t1 = 2
 		} else {
-//line src/main/kotlin/SourceScan.kt:536:89
+//line ../../../src/main/kotlin/SourceScan.kt:536:89
 			_t1 = 1
 		}
-//line src/main/kotlin/SourceScan.kt:536:50
+//line ../../../src/main/kotlin/SourceScan.kt:536:50
 		units += _t1
 	}
-//line src/main/kotlin/SourceScan.kt:537:9
+//line ../../../src/main/kotlin/SourceScan.kt:537:9
 	return units + 1
 }
 
-//line src/main/kotlin/SourceScan.kt:315:1
+//line ../../../src/main/kotlin/SourceScan.kt:315:1
 func init() {
-//line src/main/kotlin/SourceScan.kt:315:1
+//line ../../../src/main/kotlin/SourceScan.kt:315:1
 	rt.RegisterClassName(new(sourceScanner), "SourceScanner")
 }

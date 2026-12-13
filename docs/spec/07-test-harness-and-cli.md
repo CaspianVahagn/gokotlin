@@ -99,6 +99,8 @@ Project convention (no config file in POC):
 myapp/
   go.mod                 module example.com/myapp; require gokotlin/rt, third-party libs
   src/main/kotlin/…      Kotlin package a.b → Go package <module>/gen/a/b
+  src/test/kotlin/…      Kotlin tests (P-45): `gokt test` writes them as `_test.go` files of their packages
+  src/testFixtures/kotlin/…  test fixtures (P-296, ADR-0052): helpers for the tests of several packages; ordinary Go files of the same Go package, written by `gokt test` only
   gen/                   generated, committed or ignored by user choice
 ```
 
@@ -109,6 +111,7 @@ Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (impor
 - two files with `fun main`, in the same or in different packages, are an error that lists both; a file without `package` is only allowed in the program's package;
 - the program's package cannot be used by another package (Go cannot import `main`), and packages must not use each other in a cycle (Go forbids import cycles): both are diagnostics, nothing is generated;
 - limit: a class of one package cannot extend an open class, or implement an interface with default method bodies, of another package (diagnostic; its base struct and default functions are unexported);
+- test fixtures (P-296, ADR-0052): `src/testFixtures/kotlin/q/Fixtures.kt` (`package q`) is `gen/q/Fixtures.go` in a test build (`gokt test`, `gokt build --tests`) and absent from `gokt build`, `gokt run` and `gokt export`; the tests of every package use it, a main source that uses it is a diagnostic (`TestBoundary`);
 - output is sorted by package and file and byte-identical between runs.
 
 ## Constraints
@@ -116,7 +119,7 @@ Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (impor
 - runner prints a summary table: case · stage · PASS/FAIL/SKIP
 - runner exit code non-zero on any FAIL
 - single-case run: `./gradlew goldenTest -Pcase=<case>`
-- `./gradlew e2eTest`: each `tests/e2e/<app>/` is a Go module + Kotlin sources; runner calls `gokt build` then `go test ./...` in it (S5-10)
+- `./gradlew e2eTest`: each `tests/e2e/<app>/` is a Go module + Kotlin sources; runner calls `gokt build` then `go test ./...` in it (S5-10); a project with `src/testFixtures/kotlin` (P-296, `tests/e2e/test_fixtures`) is built with the tests, and after `go test` passed, `gokt build` without them must leave no fixture file in `gen/` and `go tool nm` of the program must show no fixture symbol
 - `./gradlew interopTest`: each `tests/interop/<lib>/` is the same layout (Kotlin library, `go.mod`, a Go `_test.go` that imports `<module>/gen/<pkg>`), built in export mode (`--export-check`), built a second time and compared byte for byte, then `go test -race ./...` (P-37); part of `check`
   - A project with a committed `api.txt` (P-43) is also checked with `gokt api-check --strict` after the build; every `api-negative/<variant>/` replaces Kotlin files (`src/main/kotlin/...`) of a copy, and its `api-check` must exit 1 and print exactly the `-` / `+` lines of `<variant>/expected.diff` (a file `additive` in the variant: exit 0 without `--strict`, exit 1 with it).
   - A project with `export.out` (P-44; the relative path of a committed export tree) must have that tree up to date (`gokt export --check`), two exports must be byte-identical, every `.go` file must start with the generated-code comment and import no `gen/` path, `--no-line` must remove every `//line`, and the tree must be gofmt- and vet-clean.

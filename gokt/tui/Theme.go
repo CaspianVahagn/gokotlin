@@ -8,7 +8,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 type PaletteType struct {
 	// Error: love.
 	LOVE_MAIN string
@@ -39,55 +39,55 @@ type PaletteType struct {
 	HIGHLIGHT_DAWN string
 }
 
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 func newPalette() *PaletteType {
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 	return &PaletteType{LOVE_MAIN: "#eb6f92", LOVE_DAWN: "#b4637a", GOLD_MAIN: "#f6c177", GOLD_DAWN: "#ea9d34", PINE_MAIN: "#31748f", PINE_DAWN: "#286983", FOAM_MAIN: "#9ccfd8", FOAM_DAWN: "#56949f", IRIS_MAIN: "#c4a7e7", IRIS_DAWN: "#907aa9", MUTED_MAIN: "#6e6a86", MUTED_DAWN: "#9893a5", SUBTLE_MAIN: "#908caa", SUBTLE_DAWN: "#797593", TEXT_MAIN: "#e0def4", TEXT_DAWN: "#575279", HIGHLIGHT_MAIN: "#403d52", HIGHLIGHT_DAWN: "#dfdad9"}
 }
 
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 func init() {
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 	rt.RegisterClassName(new(PaletteType), "Palette")
 }
 
 // The Rose Pine palette: `main` on a dark terminal, `dawn` on a light one. Every role is one pair of hex colours; the semantic names are the ones of the
 // launcher output (error = love, warning = gold, success = pine, info = foam, accent = iris).
 //
-//line src/main/kotlin/tui/Theme.kt:15:1
+//line ../../../src/main/kotlin/tui/Theme.kt:15:1
 var Palette = newPalette()
 
 // The Rose Pine theme of huh. huh calls [theme] with the background it queried, so a light terminal gets `dawn` without code of ours; [dark] forces one
 // of the two (`GOKT_THEME=dark|light`, tests).
 //
-//line src/main/kotlin/tui/Theme.kt:57:1
+//line ../../../src/main/kotlin/tui/Theme.kt:57:1
 type RosePine struct {
 	// True: always `main`; false: always `dawn`; null: what the terminal says.
 	Dark *bool
 }
 
-//line src/main/kotlin/tui/Theme.kt:57:15
+//line ../../../src/main/kotlin/tui/Theme.kt:57:15
 func NewRosePine(dark *bool) *RosePine {
-//line src/main/kotlin/tui/Theme.kt:57:15
+//line ../../../src/main/kotlin/tui/Theme.kt:57:15
 	return &RosePine{Dark: dark}
 }
 
 // The huh styles for a terminal with a dark ([isDark]) or light background.
 //
-//line src/main/kotlin/tui/Theme.kt:62:14
+//line ../../../src/main/kotlin/tui/Theme.kt:62:14
 func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	_t1 := r.Dark
-//line src/main/kotlin/tui/Theme.kt:63:9
+//line ../../../src/main/kotlin/tui/Theme.kt:63:9
 	var dk bool
-//line src/main/kotlin/tui/Theme.kt:63:18
+//line ../../../src/main/kotlin/tui/Theme.kt:63:18
 	if _t1 == nil {
-//line src/main/kotlin/tui/Theme.kt:63:26
+//line ../../../src/main/kotlin/tui/Theme.kt:63:26
 		dk = isDark
 	} else {
-//line src/main/kotlin/tui/Theme.kt:63:18
+//line ../../../src/main/kotlin/tui/Theme.kt:63:18
 		dk = *_t1
 	}
-//line src/main/kotlin/tui/Theme.kt:64:9
+//line ../../../src/main/kotlin/tui/Theme.kt:64:9
 	s := huh.ThemeBase(dk)
 	pick := rt.NonNil(lipgloss.LightDark(dk), "lipgloss.LightDark")
 	iris := pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color"))
@@ -121,20 +121,20 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	f.Next = *&f.FocusedButton
 	f.BlurredButton = f.BlurredButton.Foreground(text).Background(highlight)
 	_t2 := &f.TextInput
-//line src/main/kotlin/tui/Theme.kt:96:21
+//line ../../../src/main/kotlin/tui/Theme.kt:96:21
 	_t2.Cursor = f.TextInput.Cursor.Foreground(foam)
 	_t3 := &f.TextInput
-//line src/main/kotlin/tui/Theme.kt:97:21
+//line ../../../src/main/kotlin/tui/Theme.kt:97:21
 	_t3.Placeholder = f.TextInput.Placeholder.Foreground(muted)
 	_t4 := &f.TextInput
-//line src/main/kotlin/tui/Theme.kt:98:21
+//line ../../../src/main/kotlin/tui/Theme.kt:98:21
 	_t4.Prompt = f.TextInput.Prompt.Foreground(gold)
 	_t5 := &f.TextInput
-//line src/main/kotlin/tui/Theme.kt:99:21
+//line ../../../src/main/kotlin/tui/Theme.kt:99:21
 	_t5.Text = f.TextInput.Text.Foreground(text)
 	b := rt.Ptr(*f)
 	_t6 := &f.Base
-//line src/main/kotlin/tui/Theme.kt:101:11
+//line ../../../src/main/kotlin/tui/Theme.kt:101:11
 	b.Base = _t6.BorderStyle(lipgloss.HiddenBorder())
 	b.Card = *&b.Base
 	b.Title = f.Title.Foreground(subtle).Bold(false)
@@ -146,35 +146,35 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	return s
 }
 
-//line src/main/kotlin/tui/Theme.kt:57:1
+//line ../../../src/main/kotlin/tui/Theme.kt:57:1
 var _ huh.Theme = (*RosePine)(nil)
 
 // A theme without colours: huh's base theme with the colours of the buttons and the placeholder taken out. Used in accessible mode and with `NO_COLOR`,
 // where a colour escape sequence would be noise (huh writes the theme's sequences even in accessible mode, Q463).
 //
-//line src/main/kotlin/tui/Theme.kt:117:1
+//line ../../../src/main/kotlin/tui/Theme.kt:117:1
 type NoColorTheme struct{}
 
-//line src/main/kotlin/tui/Theme.kt:117:1
+//line ../../../src/main/kotlin/tui/Theme.kt:117:1
 func NewNoColorTheme() *NoColorTheme {
-//line src/main/kotlin/tui/Theme.kt:117:1
+//line ../../../src/main/kotlin/tui/Theme.kt:117:1
 	return &NoColorTheme{}
 }
 
 // The base styles, without colours.
 //
-//line src/main/kotlin/tui/Theme.kt:119:14
+//line ../../../src/main/kotlin/tui/Theme.kt:119:14
 func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	s := huh.ThemeBase(isDark)
 	f := &s.Focused
 	f.FocusedButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1).Reverse(true)
 	f.BlurredButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1)
 	_t1 := &f.TextInput
-//line src/main/kotlin/tui/Theme.kt:124:21
+//line ../../../src/main/kotlin/tui/Theme.kt:124:21
 	_t1.Placeholder = lipgloss.NewStyle()
 	s.Blurred = *f
 	return s
 }
 
-//line src/main/kotlin/tui/Theme.kt:117:1
+//line ../../../src/main/kotlin/tui/Theme.kt:117:1
 var _ huh.Theme = (*NoColorTheme)(nil)

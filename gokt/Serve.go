@@ -36,116 +36,116 @@ import (
 //   - **Off:** `GOKT_SERVE=off` (also `0`, `false`): every compile in a JVM of its own, as before P-254. The settings of a new daemon: `GOKT_SERVE_HEAP` (default `2g`),
 //     `GOKT_SERVE_IDLE_MINUTES` (10), `GOKT_SERVE_RESTART_AFTER` (200), `GOKT_JVM_OPTS` after them; they apply when this `gokt` starts the daemon, a running one keeps its own.
 //
-//line src/main/kotlin/Serve.kt:42:7
+//line ../../../src/main/kotlin/Serve.kt:42:7
 const SERVE_PROTOCOL = 1
 
-//line src/main/kotlin/Serve.kt:43:7
+//line ../../../src/main/kotlin/Serve.kt:43:7
 const SERVE_MAIN = "gokotlin.cli.ServeMain"
 
 // `ServeMain.ALREADY_SERVING`: the started daemon found another one holding the lock of its key.
 //
-//line src/main/kotlin/Serve.kt:46:7
+//line ../../../src/main/kotlin/Serve.kt:46:7
 const SERVE_ALREADY = 75
 
 const DEFAULT_SERVE_HEAP = "2g"
 
-//line src/main/kotlin/Serve.kt:49:7
+//line ../../../src/main/kotlin/Serve.kt:49:7
 const DEFAULT_SERVE_IDLE_MINUTES = 10
 
-//line src/main/kotlin/Serve.kt:50:7
+//line ../../../src/main/kotlin/Serve.kt:50:7
 const DEFAULT_SERVE_RESTART_AFTER = 200
 
-//line src/main/kotlin/Serve.kt:51:7
+//line ../../../src/main/kotlin/Serve.kt:51:7
 const DEFAULT_SERVE_WAIT_SECONDS = 120
 
 // The longest socket path that every OS takes (`sun_path` is 104 bytes on macOS, 108 on Linux, with the closing NUL).
 //
-//line src/main/kotlin/Serve.kt:54:7
+//line ../../../src/main/kotlin/Serve.kt:54:7
 const MAX_SOCKET_PATH = 103
 
 // The JVM options of the daemon before the start-up cache: G1 (it gives memory back while the process idles), the heap limit, the metaspace bound (P-250, ADR-0032).
 //
-//line src/main/kotlin/Serve.kt:57:1
+//line ../../../src/main/kotlin/Serve.kt:57:1
 func ServeOptions(heap string) []string {
-//line src/main/kotlin/Serve.kt:57:96
+//line ../../../src/main/kotlin/Serve.kt:57:96
 	return []string{"-Xmx" + heap, "-XX:MaxMetaspaceSize=512m"}
 }
 
 // Why compiles do not go to a daemon, or null: `GOKT_SERVE=off` (also `0`, `false`).
 //
-//line src/main/kotlin/Serve.kt:60:1
+//line ../../../src/main/kotlin/Serve.kt:60:1
 func ServeDisabled(env func(string) string) *string {
 	v := strings.ToLower(strutil.Trim(env("GOKT_SERVE")))
 	if v == "off" || v == "0" || v == "false" {
-//line src/main/kotlin/Serve.kt:62:56
+//line ../../../src/main/kotlin/Serve.kt:62:56
 		return rt.Ptr("GOKT_SERVE=" + v)
 	}
-//line src/main/kotlin/Serve.kt:62:77
+//line ../../../src/main/kotlin/Serve.kt:62:77
 	return nil
 }
 
 // The directory of the daemons of this user: `GOKT_SERVE_DIR`, else `<GOKT_HOME>/serve`.
 //
-//line src/main/kotlin/Serve.kt:66:1
+//line ../../../src/main/kotlin/Serve.kt:66:1
 func ServeDir(s *Settings) string {
-//line src/main/kotlin/Serve.kt:66:62
+//line ../../../src/main/kotlin/Serve.kt:66:62
 	_t1 := os.Getenv("GOKT_SERVE_DIR")
-//line src/main/kotlin/Serve.kt:66:62
+//line ../../../src/main/kotlin/Serve.kt:66:62
 	if len(_t1) == 0 {
-//line src/main/kotlin/Serve.kt:66:72
+//line ../../../src/main/kotlin/Serve.kt:66:72
 		return filepath.Join(s.Home, "serve")
 	}
-//line src/main/kotlin/Serve.kt:66:62
+//line ../../../src/main/kotlin/Serve.kt:66:62
 	return _t1
 }
 
 // `ServeMain.identity`: the first 16 hex digits of the SHA-256 of `gokt-serve\n` and one line `<file name> <size>\n` per class path entry, sorted (a directory: size -1,
 // a missing entry: no line). The jars of one release are the same wherever they lie (the Gradle cache, `~/.gokt/jars`, an installed distribution): one daemon for all.
 //
-//line src/main/kotlin/Serve.kt:72:1
+//line ../../../src/main/kotlin/Serve.kt:72:1
 func ServeIdentity(classpath string) string {
 	lines := []string{}
 	for _, p := range strings.Split(classpath, PathListSeparator()) {
 		if len(p) == 0 {
-//line src/main/kotlin/Serve.kt:75:26
+//line ../../../src/main/kotlin/Serve.kt:75:26
 			continue
 		}
-//line src/main/kotlin/Serve.kt:76:34
+//line ../../../src/main/kotlin/Serve.kt:76:34
 		_t1 := rt.ResultOf(os.Stat(p))
-//line src/main/kotlin/Serve.kt:76:34
+//line ../../../src/main/kotlin/Serve.kt:76:34
 		var _t2 fs.FileInfo
-//line src/main/kotlin/Serve.kt:76:34
+//line ../../../src/main/kotlin/Serve.kt:76:34
 		if !_t1.IsFailure() {
-//line src/main/kotlin/Serve.kt:76:34
+//line ../../../src/main/kotlin/Serve.kt:76:34
 			_t2 = _t1.Value()
 		}
-//line src/main/kotlin/Serve.kt:76:20
+//line ../../../src/main/kotlin/Serve.kt:76:20
 		if _t2 == nil {
-//line src/main/kotlin/Serve.kt:76:49
+//line ../../../src/main/kotlin/Serve.kt:76:49
 			continue
 		}
-//line src/main/kotlin/Serve.kt:76:9
+//line ../../../src/main/kotlin/Serve.kt:76:9
 		info := _t2
 		var _t3 string
-//line src/main/kotlin/Serve.kt:77:23
+//line ../../../src/main/kotlin/Serve.kt:77:23
 		if info.IsDir() {
-//line src/main/kotlin/Serve.kt:77:37
+//line ../../../src/main/kotlin/Serve.kt:77:37
 			_t3 = info.Name() + " -1"
 		} else {
-//line src/main/kotlin/Serve.kt:77:62
+//line ../../../src/main/kotlin/Serve.kt:77:62
 			_t3 = info.Name() + " " + strconv.FormatInt(info.Size(), 10)
 		}
-//line src/main/kotlin/Serve.kt:77:15
+//line ../../../src/main/kotlin/Serve.kt:77:15
 		lines = append(lines, _t3)
 	}
 	text := strutil.NewBuilder("gokt-serve\n")
 	for _, l := range rt.SortedOrdered(lines) {
-//line src/main/kotlin/Serve.kt:80:36
+//line ../../../src/main/kotlin/Serve.kt:80:36
 		text.WriteString(l)
-//line src/main/kotlin/Serve.kt:80:46
+//line ../../../src/main/kotlin/Serve.kt:80:46
 		text.WriteString("\n")
 	}
-//line src/main/kotlin/Serve.kt:81:5
+//line ../../../src/main/kotlin/Serve.kt:81:5
 	h := rt.NotNil(sha256.New())
 	rt.Must(h.Write([]byte(text.String())))
 	return Hex(rt.Int8s(h.Sum(nil)))[0:16]
@@ -153,172 +153,172 @@ func ServeIdentity(classpath string) string {
 
 // A whole number from the variable [name], else [default].
 //
-//line src/main/kotlin/Serve.kt:87:9
+//line ../../../src/main/kotlin/Serve.kt:87:9
 func intSetting(name string, default_ int) int {
 	v := strutil.AtoiOrNil(strutil.Trim(os.Getenv(name)))
 	if v != nil && *v >= 0 {
-//line src/main/kotlin/Serve.kt:89:37
+//line ../../../src/main/kotlin/Serve.kt:89:37
 		return *v
 	}
-//line src/main/kotlin/Serve.kt:89:44
+//line ../../../src/main/kotlin/Serve.kt:89:44
 	return default_
 }
 
 // A connection to the daemon of [key] in [dir] with its token, or null when none answers there.
 //
-//line src/main/kotlin/Serve.kt:93:1
+//line ../../../src/main/kotlin/Serve.kt:93:1
 type DaemonConnection struct {
 	Conn   net.Conn
 	Token  string
 	Reader *bufio.Reader
 }
 
-//line src/main/kotlin/Serve.kt:93:23
+//line ../../../src/main/kotlin/Serve.kt:93:23
 func NewDaemonConnection(conn net.Conn, token string, reader *bufio.Reader) *DaemonConnection {
-//line src/main/kotlin/Serve.kt:93:23
+//line ../../../src/main/kotlin/Serve.kt:93:23
 	return &DaemonConnection{Conn: conn, Token: token, Reader: reader}
 }
 
-//line src/main/kotlin/Serve.kt:95:1
+//line ../../../src/main/kotlin/Serve.kt:95:1
 func ConnectDaemon(dir string, key string) *DaemonConnection {
 	tokenFile := filepath.Join(dir, key+".token")
 	socket := filepath.Join(dir, key+".sock")
 	if !IsFile(tokenFile) || !Exists(socket) {
-//line src/main/kotlin/Serve.kt:98:48
+//line ../../../src/main/kotlin/Serve.kt:98:48
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 	var _t1 string
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 	var _t2 bool
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 	var _t3 *DaemonConnection
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 	func() {
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 		defer func() {
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 			if _t4 := recover(); _t4 != nil {
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 				switch rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Serve.kt:102:9
+//line ../../../src/main/kotlin/Serve.kt:102:9
 					_t3 = nil
-//line src/main/kotlin/Serve.kt:102:9
+//line ../../../src/main/kotlin/Serve.kt:102:9
 					_t2 = true
 				default:
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 					panic(_t4)
 				}
 			}
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 		}()
 		_t1 = strutil.Trim(ReadText(tokenFile))
-//line src/main/kotlin/Serve.kt:99:17
+//line ../../../src/main/kotlin/Serve.kt:99:17
 	}()
-//line src/main/kotlin/Serve.kt:102:9
+//line ../../../src/main/kotlin/Serve.kt:102:9
 	if _t2 {
-//line src/main/kotlin/Serve.kt:102:9
+//line ../../../src/main/kotlin/Serve.kt:102:9
 		return _t3
 	}
-//line src/main/kotlin/Serve.kt:99:5
+//line ../../../src/main/kotlin/Serve.kt:99:5
 	token := _t1
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 	var _t5 net.Conn
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 	var _t6 bool
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 	var _t7 *DaemonConnection
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 	func() {
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 		defer func() {
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 			if _t8 := recover(); _t8 != nil {
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 				switch rt.ToThrowable(_t8).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Serve.kt:107:9
+//line ../../../src/main/kotlin/Serve.kt:107:9
 					_t7 = nil
-//line src/main/kotlin/Serve.kt:107:9
+//line ../../../src/main/kotlin/Serve.kt:107:9
 					_t6 = true
 				default:
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 					panic(_t8)
 				}
 			}
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 		}()
 		_t5 = rt.NonNil(rt.Must(net.Dial("unix", socket)), "net.Dial")
-//line src/main/kotlin/Serve.kt:104:16
+//line ../../../src/main/kotlin/Serve.kt:104:16
 	}()
-//line src/main/kotlin/Serve.kt:107:9
+//line ../../../src/main/kotlin/Serve.kt:107:9
 	if _t6 {
-//line src/main/kotlin/Serve.kt:107:9
+//line ../../../src/main/kotlin/Serve.kt:107:9
 		return _t7
 	}
-//line src/main/kotlin/Serve.kt:104:5
+//line ../../../src/main/kotlin/Serve.kt:104:5
 	conn := _t5
-//line src/main/kotlin/Serve.kt:109:5
+//line ../../../src/main/kotlin/Serve.kt:109:5
 	return NewDaemonConnection(conn, token, bufio.NewReader(conn))
 }
 
 // One line of the daemon (without the newline), read within [seconds] (0: no limit); null when the connection ends or the time runs out.
 //
-//line src/main/kotlin/Serve.kt:113:9
+//line ../../../src/main/kotlin/Serve.kt:113:9
 func daemonLine(d *DaemonConnection, seconds int) (result *string) {
 	defer func() {
-//line src/main/kotlin/Serve.kt:114:5
+//line ../../../src/main/kotlin/Serve.kt:114:5
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Serve.kt:114:5
+//line ../../../src/main/kotlin/Serve.kt:114:5
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line src/main/kotlin/Serve.kt:119:9
+//line ../../../src/main/kotlin/Serve.kt:119:9
 				result = nil
 			default:
-//line src/main/kotlin/Serve.kt:114:5
+//line ../../../src/main/kotlin/Serve.kt:114:5
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Serve.kt:114:5
+//line ../../../src/main/kotlin/Serve.kt:114:5
 	}()
-//line src/main/kotlin/Serve.kt:116:11
+//line ../../../src/main/kotlin/Serve.kt:116:11
 	_t2 := d.Conn
-//line src/main/kotlin/Serve.kt:116:32
+//line ../../../src/main/kotlin/Serve.kt:116:32
 	_t3 := rt.Ptr(time.Now())
-//line src/main/kotlin/Serve.kt:116:42
+//line ../../../src/main/kotlin/Serve.kt:116:42
 	_t4 := time.Second
-//line src/main/kotlin/Serve.kt:116:52
+//line ../../../src/main/kotlin/Serve.kt:116:52
 	var _t5 int
-//line src/main/kotlin/Serve.kt:116:56
+//line ../../../src/main/kotlin/Serve.kt:116:56
 	if seconds > 0 {
-//line src/main/kotlin/Serve.kt:116:69
+//line ../../../src/main/kotlin/Serve.kt:116:69
 		_t5 = seconds
 	} else {
-//line src/main/kotlin/Serve.kt:116:82
+//line ../../../src/main/kotlin/Serve.kt:116:82
 		_t5 = 604800
 	}
-//line src/main/kotlin/Serve.kt:116:16
+//line ../../../src/main/kotlin/Serve.kt:116:16
 	rt.Check(_t2.SetReadDeadline(_t3.Add(_t4 * time.Duration(_t5))))
 	return rt.Ptr(strings.TrimRight(rt.Must(d.Reader.ReadString(uint8(int('\n')))), string([]rune{'\n', '\r'})))
 }
 
-//line src/main/kotlin/Serve.kt:123:9
+//line ../../../src/main/kotlin/Serve.kt:123:9
 func send(d *DaemonConnection, text string) (result bool) {
 	defer func() {
-//line src/main/kotlin/Serve.kt:124:5
+//line ../../../src/main/kotlin/Serve.kt:124:5
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Serve.kt:124:5
+//line ../../../src/main/kotlin/Serve.kt:124:5
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line src/main/kotlin/Serve.kt:128:9
+//line ../../../src/main/kotlin/Serve.kt:128:9
 				result = false
 			default:
-//line src/main/kotlin/Serve.kt:124:5
+//line ../../../src/main/kotlin/Serve.kt:124:5
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Serve.kt:124:5
+//line ../../../src/main/kotlin/Serve.kt:124:5
 	}()
 	rt.Must(d.Conn.Write([]byte(text)))
 	return true
@@ -326,260 +326,260 @@ func send(d *DaemonConnection, text string) (result bool) {
 
 // What a compile on a daemon ended in: [kind] `done` (with [code]), `retry` (start a new daemon), `fallback` (compile in a JVM of its own, [detail] says why), `lost` (the daemon ended during the compile).
 //
-//line src/main/kotlin/Serve.kt:133:1
+//line ../../../src/main/kotlin/Serve.kt:133:1
 type DaemonOutcome struct {
 	Kind   string
 	Code   int
 	Detail string
 }
 
-//line src/main/kotlin/Serve.kt:133:20
+//line ../../../src/main/kotlin/Serve.kt:133:20
 func NewDaemonOutcome(kind string, code int, detail string) *DaemonOutcome {
-//line src/main/kotlin/Serve.kt:133:20
+//line ../../../src/main/kotlin/Serve.kt:133:20
 	return &DaemonOutcome{Kind: kind, Code: code, Detail: detail}
 }
 
 // Sends the compile request [request] to the daemon on [d] and copies its output frames to this process' stdout and stderr. [identity] and the request format are checked by
 // the daemon (`refuse` when they are not its own). The environment of this process plus [extraEnv] goes with the request: the compile uses it, not the daemon's.
 //
-//line src/main/kotlin/Serve.kt:139:1
+//line ../../../src/main/kotlin/Serve.kt:139:1
 func CompileOnDaemon(d *DaemonConnection, identity string, request string, extraEnv []string) *DaemonOutcome {
 	envBytes := new(strings.Builder)
 	_t1 := os.Environ()
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 	result := make([]string, 0, len(_t1)+len(extraEnv))
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 	for _, x := range _t1 {
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 		result = append(result, x)
 	}
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 	for _, x_1 := range extraEnv {
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Serve.kt:141:15
+//line ../../../src/main/kotlin/Serve.kt:141:15
 	_t2 := result
-//line src/main/kotlin/Serve.kt:141:5
+//line ../../../src/main/kotlin/Serve.kt:141:5
 	for _, e := range _t2 {
-//line src/main/kotlin/Serve.kt:141:46
+//line ../../../src/main/kotlin/Serve.kt:141:46
 		envBytes.WriteString(e)
-//line src/main/kotlin/Serve.kt:141:56
+//line ../../../src/main/kotlin/Serve.kt:141:56
 		envBytes.WriteString("\x00")
 	}
-//line src/main/kotlin/Serve.kt:142:5
+//line ../../../src/main/kotlin/Serve.kt:142:5
 	payload := rt.EncodeToByteArray(envBytes.String())
 	if !send(d, "gokt-serve "+strconv.Itoa(SERVE_PROTOCOL)+" "+d.Token+" compile "+identity+" "+strconv.Itoa(REQUEST_FORMAT)+" "+request+"\nenv "+strconv.Itoa(len(payload))+"\n") {
-//line src/main/kotlin/Serve.kt:143:126
+//line ../../../src/main/kotlin/Serve.kt:143:126
 		return NewDaemonOutcome("retry", 0, "the daemon closed the connection")
 	}
 	if _, err := d.Conn.Write(rt.Bytes(payload)); err != nil {
-//line src/main/kotlin/Serve.kt:145:16
+//line ../../../src/main/kotlin/Serve.kt:145:16
 		rt.Catch[rt.GoError](err)
-//line src/main/kotlin/Serve.kt:147:9
+//line ../../../src/main/kotlin/Serve.kt:147:9
 		return NewDaemonOutcome("retry", 0, "the daemon closed the connection")
 	}
 	wait := intSetting("GOKT_SERVE_WAIT", DEFAULT_SERVE_WAIT_SECONDS)
-//line src/main/kotlin/Serve.kt:151:16
+//line ../../../src/main/kotlin/Serve.kt:151:16
 	_t3 := daemonLine(d, 10)
-//line src/main/kotlin/Serve.kt:151:16
+//line ../../../src/main/kotlin/Serve.kt:151:16
 	if _t3 == nil {
-//line src/main/kotlin/Serve.kt:151:37
+//line ../../../src/main/kotlin/Serve.kt:151:37
 		return NewDaemonOutcome("retry", 0, "the daemon did not answer")
 	}
-//line src/main/kotlin/Serve.kt:151:5
+//line ../../../src/main/kotlin/Serve.kt:151:5
 	line := *_t3
 	if strings.HasPrefix(line, "queued ") {
 		text := line
-//line src/main/kotlin/Serve.kt:153:58
+//line ../../../src/main/kotlin/Serve.kt:153:58
 		var _t4 string
-//line src/main/kotlin/Serve.kt:153:58
+//line ../../../src/main/kotlin/Serve.kt:153:58
 		if strings.HasPrefix(text, "queued ") {
-//line src/main/kotlin/Serve.kt:153:58
+//line ../../../src/main/kotlin/Serve.kt:153:58
 			_t4 = text[len("queued "):]
 		} else {
-//line src/main/kotlin/Serve.kt:153:58
+//line ../../../src/main/kotlin/Serve.kt:153:58
 			_t4 = text
 		}
-//line src/main/kotlin/Serve.kt:153:9
+//line ../../../src/main/kotlin/Serve.kt:153:9
 		verboseNote("the compiler daemon is busy (" + _t4 + " ahead); waiting up to " + strconv.Itoa(wait) + " s")
 		_t5 := daemonLine(d, wait)
-//line src/main/kotlin/Serve.kt:154:16
+//line ../../../src/main/kotlin/Serve.kt:154:16
 		if _t5 == nil {
-//line src/main/kotlin/Serve.kt:154:39
+//line ../../../src/main/kotlin/Serve.kt:154:39
 			return NewDaemonOutcome("fallback", 0, "the compiler daemon was busy for more than "+strconv.Itoa(wait)+" s (GOKT_SERVE_WAIT)")
 		}
-//line src/main/kotlin/Serve.kt:154:9
+//line ../../../src/main/kotlin/Serve.kt:154:9
 		line = *_t5
 	}
 	if strings.HasPrefix(line, "retry ") {
-//line src/main/kotlin/Serve.kt:156:74
+//line ../../../src/main/kotlin/Serve.kt:156:74
 		text_1 := line
-//line src/main/kotlin/Serve.kt:156:74
+//line ../../../src/main/kotlin/Serve.kt:156:74
 		var _t6 string
-//line src/main/kotlin/Serve.kt:156:74
+//line ../../../src/main/kotlin/Serve.kt:156:74
 		if strings.HasPrefix(text_1, "retry ") {
-//line src/main/kotlin/Serve.kt:156:74
+//line ../../../src/main/kotlin/Serve.kt:156:74
 			_t6 = text_1[len("retry "):]
 		} else {
-//line src/main/kotlin/Serve.kt:156:74
+//line ../../../src/main/kotlin/Serve.kt:156:74
 			_t6 = text_1
 		}
-//line src/main/kotlin/Serve.kt:156:36
+//line ../../../src/main/kotlin/Serve.kt:156:36
 		return NewDaemonOutcome("retry", 0, _t6)
 	}
-//line src/main/kotlin/Serve.kt:157:9
+//line ../../../src/main/kotlin/Serve.kt:157:9
 	if strings.HasPrefix(line, "refuse ") {
-//line src/main/kotlin/Serve.kt:157:122
+//line ../../../src/main/kotlin/Serve.kt:157:122
 		text_2 := line
-//line src/main/kotlin/Serve.kt:157:122
+//line ../../../src/main/kotlin/Serve.kt:157:122
 		var _t7 string
-//line src/main/kotlin/Serve.kt:157:122
+//line ../../../src/main/kotlin/Serve.kt:157:122
 		if strings.HasPrefix(text_2, "refuse ") {
-//line src/main/kotlin/Serve.kt:157:122
+//line ../../../src/main/kotlin/Serve.kt:157:122
 			_t7 = text_2[len("refuse "):]
 		} else {
-//line src/main/kotlin/Serve.kt:157:122
+//line ../../../src/main/kotlin/Serve.kt:157:122
 			_t7 = text_2
 		}
-//line src/main/kotlin/Serve.kt:157:37
+//line ../../../src/main/kotlin/Serve.kt:157:37
 		return NewDaemonOutcome("fallback", 0, "the compiler daemon refused the request ("+_t7+")")
 	}
-//line src/main/kotlin/Serve.kt:158:9
+//line ../../../src/main/kotlin/Serve.kt:158:9
 	if !strings.HasPrefix(line, "start ") {
-//line src/main/kotlin/Serve.kt:158:37
+//line ../../../src/main/kotlin/Serve.kt:158:37
 		return NewDaemonOutcome("fallback", 0, "the compiler daemon answered '"+line+"'")
 	}
-//line src/main/kotlin/Serve.kt:159:63
+//line ../../../src/main/kotlin/Serve.kt:159:63
 	text_3 := line
-//line src/main/kotlin/Serve.kt:159:63
+//line ../../../src/main/kotlin/Serve.kt:159:63
 	var _t8 string
-//line src/main/kotlin/Serve.kt:159:63
+//line ../../../src/main/kotlin/Serve.kt:159:63
 	if strings.HasPrefix(text_3, "start ") {
-//line src/main/kotlin/Serve.kt:159:63
+//line ../../../src/main/kotlin/Serve.kt:159:63
 		_t8 = text_3[len("start "):]
 	} else {
-//line src/main/kotlin/Serve.kt:159:63
+//line ../../../src/main/kotlin/Serve.kt:159:63
 		_t8 = text_3
 	}
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 	text_4 := _t8
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 	index := strings.Index(text_4, " ")
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 	var _t9 string
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 	if index < 0 {
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 		_t9 = _t8
 	} else {
-//line src/main/kotlin/Serve.kt:159:86
+//line ../../../src/main/kotlin/Serve.kt:159:86
 		_t9 = text_4[0:index]
 	}
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 	text_5 := line
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 	index_1 := strings.LastIndex(text_5, " ")
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 	var _t10 string
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 	if index_1 < 0 {
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 		_t10 = line
 	} else {
-//line src/main/kotlin/Serve.kt:159:122
+//line ../../../src/main/kotlin/Serve.kt:159:122
 		_t10 = text_5[index_1+len(" "):]
 	}
-//line src/main/kotlin/Serve.kt:159:5
+//line ../../../src/main/kotlin/Serve.kt:159:5
 	verboseNote("compiling in the compiler daemon (pid " + _t9 + ", build " + _t10 + ")")
-//line src/main/kotlin/Serve.kt:161:9
+//line ../../../src/main/kotlin/Serve.kt:161:9
 	if !send(d, "go\n") {
-//line src/main/kotlin/Serve.kt:161:27
+//line ../../../src/main/kotlin/Serve.kt:161:27
 		return NewDaemonOutcome("lost", 0, "the connection broke")
 	}
-//line src/main/kotlin/Serve.kt:162:5
+//line ../../../src/main/kotlin/Serve.kt:162:5
 	for {
 		_t11 := daemonLine(d, 0)
-//line src/main/kotlin/Serve.kt:163:21
+//line ../../../src/main/kotlin/Serve.kt:163:21
 		if _t11 == nil {
-//line src/main/kotlin/Serve.kt:163:41
+//line ../../../src/main/kotlin/Serve.kt:163:41
 			return NewDaemonOutcome("lost", 0, "the connection ended before the exit code")
 		}
-//line src/main/kotlin/Serve.kt:163:9
+//line ../../../src/main/kotlin/Serve.kt:163:9
 		frame := *_t11
 		text_6 := frame
-//line src/main/kotlin/Serve.kt:164:26
+//line ../../../src/main/kotlin/Serve.kt:164:26
 		index_2 := strings.Index(text_6, " ")
-//line src/main/kotlin/Serve.kt:164:9
+//line ../../../src/main/kotlin/Serve.kt:164:9
 		var kind string
-//line src/main/kotlin/Serve.kt:164:26
+//line ../../../src/main/kotlin/Serve.kt:164:26
 		if index_2 < 0 {
-//line src/main/kotlin/Serve.kt:164:26
+//line ../../../src/main/kotlin/Serve.kt:164:26
 			kind = frame
 		} else {
-//line src/main/kotlin/Serve.kt:164:26
+//line ../../../src/main/kotlin/Serve.kt:164:26
 			kind = text_6[0:index_2]
 		}
-//line src/main/kotlin/Serve.kt:165:27
+//line ../../../src/main/kotlin/Serve.kt:165:27
 		text_7 := frame
-//line src/main/kotlin/Serve.kt:165:27
+//line ../../../src/main/kotlin/Serve.kt:165:27
 		index_3 := strings.Index(text_7, " ")
-//line src/main/kotlin/Serve.kt:165:9
+//line ../../../src/main/kotlin/Serve.kt:165:9
 		var value string
-//line src/main/kotlin/Serve.kt:165:27
+//line ../../../src/main/kotlin/Serve.kt:165:27
 		if index_3 < 0 {
-//line src/main/kotlin/Serve.kt:165:27
+//line ../../../src/main/kotlin/Serve.kt:165:27
 			value = ""
 		} else {
-//line src/main/kotlin/Serve.kt:165:27
+//line ../../../src/main/kotlin/Serve.kt:165:27
 			value = text_7[index_3+len(" "):]
 		}
-//line src/main/kotlin/Serve.kt:166:13
+//line ../../../src/main/kotlin/Serve.kt:166:13
 		if kind == "exit" {
-//line src/main/kotlin/Serve.kt:166:58
+//line ../../../src/main/kotlin/Serve.kt:166:58
 			_t12 := strutil.AtoiOrNil(value)
-//line src/main/kotlin/Serve.kt:166:58
+//line ../../../src/main/kotlin/Serve.kt:166:58
 			var _t13 int
-//line src/main/kotlin/Serve.kt:166:58
+//line ../../../src/main/kotlin/Serve.kt:166:58
 			if _t12 == nil {
-//line src/main/kotlin/Serve.kt:166:81
+//line ../../../src/main/kotlin/Serve.kt:166:81
 				_t13 = 2
 			} else {
-//line src/main/kotlin/Serve.kt:166:58
+//line ../../../src/main/kotlin/Serve.kt:166:58
 				_t13 = *_t12
 			}
-//line src/main/kotlin/Serve.kt:166:29
+//line ../../../src/main/kotlin/Serve.kt:166:29
 			return NewDaemonOutcome("done", _t13, "")
 		}
-//line src/main/kotlin/Serve.kt:167:9
+//line ../../../src/main/kotlin/Serve.kt:167:9
 		n := strutil.AtoiOrNil(value)
 		if kind != "out" && kind != "err" || n == nil || *n < 0 {
-//line src/main/kotlin/Serve.kt:168:69
+//line ../../../src/main/kotlin/Serve.kt:168:69
 			return NewDaemonOutcome("lost", 0, "the compiler daemon sent '"+frame+"'")
 		}
-//line src/main/kotlin/Serve.kt:169:9
+//line ../../../src/main/kotlin/Serve.kt:169:9
 		bytes := make([]int8, *n)
-//line src/main/kotlin/Serve.kt:171:13
+//line ../../../src/main/kotlin/Serve.kt:171:13
 		if _, err := io.ReadFull(d.Reader, rt.Bytes(bytes)); err != nil {
-//line src/main/kotlin/Serve.kt:171:13
+//line ../../../src/main/kotlin/Serve.kt:171:13
 			rt.Catch[rt.GoError](err)
-//line src/main/kotlin/Serve.kt:173:13
+//line ../../../src/main/kotlin/Serve.kt:173:13
 			return NewDaemonOutcome("lost", 0, "the connection ended in the middle of the output")
 		}
 		if kind == "out" {
-//line src/main/kotlin/Serve.kt:175:35
+//line ../../../src/main/kotlin/Serve.kt:175:35
 			rt.Must(rt.NonNil(os.Stdout, "os.Stdout").Write(rt.Bytes(bytes)))
 		} else {
-//line src/main/kotlin/Serve.kt:175:60
+//line ../../../src/main/kotlin/Serve.kt:175:60
 			rt.Must(rt.NonNil(os.Stderr, "os.Stderr").Write(rt.Bytes(bytes)))
 		}
 	}
 }
 
-//line src/main/kotlin/Serve.kt:179:9
+//line ../../../src/main/kotlin/Serve.kt:179:9
 func verboseNote(message string) {
 	if VerboseOutput() {
-//line src/main/kotlin/Serve.kt:180:26
+//line ../../../src/main/kotlin/Serve.kt:180:26
 		Note(message)
 	}
 }
@@ -587,168 +587,168 @@ func verboseNote(message string) {
 // Starts the daemon of [classpath] ([key]) in [dir] and waits until it answers: true when it does (another `gokt` may have started it at the same moment). The JDK is the
 // one of a build ([ensureJdk]); the options are [serveOptions], the start-up cache of P-250 and `GOKT_JVM_OPTS`.
 //
-//line src/main/kotlin/Serve.kt:187:1
+//line ../../../src/main/kotlin/Serve.kt:187:1
 func StartDaemon(s *Settings, version string, classpath string, dir string, key string, tui_ *tui.Tui) bool {
 	EnsureDir(dir)
 	func() {
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 		defer func() {
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 			if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 				switch rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
 				default:
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 					panic(_t1)
 				}
 			}
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 		}()
 		rt.Check(os.Chmod(dir, fs.FileMode(0o700)))
-//line src/main/kotlin/Serve.kt:189:5
+//line ../../../src/main/kotlin/Serve.kt:189:5
 	}()
-//line src/main/kotlin/Serve.kt:193:5
+//line ../../../src/main/kotlin/Serve.kt:193:5
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
 	java := filepath.Join(jdk.Home, "bin", JavaExecutable())
 	env := func(k string) string {
-//line src/main/kotlin/Serve.kt:195:39
+//line ../../../src/main/kotlin/Serve.kt:195:39
 		return os.Getenv(k)
 	}
-//line src/main/kotlin/Serve.kt:196:49
+//line ../../../src/main/kotlin/Serve.kt:196:49
 	_t2 := strutil.Trim(os.Getenv("GOKT_SERVE_HEAP"))
-//line src/main/kotlin/Serve.kt:196:5
+//line ../../../src/main/kotlin/Serve.kt:196:5
 	var heap string
-//line src/main/kotlin/Serve.kt:196:49
+//line ../../../src/main/kotlin/Serve.kt:196:49
 	if len(_t2) == 0 {
-//line src/main/kotlin/Serve.kt:196:59
+//line ../../../src/main/kotlin/Serve.kt:196:59
 		heap = DEFAULT_SERVE_HEAP
 	} else {
-//line src/main/kotlin/Serve.kt:196:49
+//line ../../../src/main/kotlin/Serve.kt:196:49
 		heap = _t2
 	}
-//line src/main/kotlin/Serve.kt:197:5
+//line ../../../src/main/kotlin/Serve.kt:197:5
 	idle := intSetting("GOKT_SERVE_IDLE_MINUTES", DEFAULT_SERVE_IDLE_MINUTES)
 	restartAfter := intSetting("GOKT_SERVE_RESTART_AFTER", DEFAULT_SERVE_RESTART_AFTER)
 	_t3 := ServeOptions(heap)
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	_t4 := AotArgs(AotFile(s, java, classpath), env)
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	result := make([]string, 0, len(_t3)+len(_t4))
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x := range _t3 {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		result = append(result, x)
 	}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x_1 := range _t4 {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	_t5 := UserJvmOptions(env)
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	result_1 := make([]string, 0, len(result)+len(_t5))
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x := range result {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x_2 := range _t5 {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	_t6 := []string{"-cp", classpath, SERVE_MAIN, dir, key, strconv.Itoa(idle), strconv.Itoa(restartAfter)}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	args := make([]string, 0, len(result_1)+len(_t6))
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x := range result_1 {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		args = append(args, x)
 	}
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 	for _, x_3 := range _t6 {
-//line src/main/kotlin/Serve.kt:199:16
+//line ../../../src/main/kotlin/Serve.kt:199:16
 		args = append(args, x_3)
 	}
 	var _t7 *os.File
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 	var _t8 bool
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 	var _t9 bool
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 	func() {
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 		defer func() {
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 			if _t10 := recover(); _t10 != nil {
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 				switch e := rt.ToThrowable(_t10).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Serve.kt:204:9
+//line ../../../src/main/kotlin/Serve.kt:204:9
 					verboseNote("cannot open the log of the compiler daemon in " + dir + ": " + rt.Str(e.Message()))
 					_t9 = false
-//line src/main/kotlin/Serve.kt:205:9
+//line ../../../src/main/kotlin/Serve.kt:205:9
 					_t8 = true
 				default:
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 					panic(_t10)
 				}
 			}
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 		}()
 		_t7 = rt.NonNil(rt.Must(os.OpenFile(filepath.Join(dir, key+".log"), 1|64|1024, fs.FileMode(0o600))), "os.OpenFile")
-//line src/main/kotlin/Serve.kt:201:15
+//line ../../../src/main/kotlin/Serve.kt:201:15
 	}()
-//line src/main/kotlin/Serve.kt:205:9
+//line ../../../src/main/kotlin/Serve.kt:205:9
 	if _t8 {
-//line src/main/kotlin/Serve.kt:205:9
+//line ../../../src/main/kotlin/Serve.kt:205:9
 		return _t9
 	}
-//line src/main/kotlin/Serve.kt:201:5
+//line ../../../src/main/kotlin/Serve.kt:201:5
 	log := _t7
-//line src/main/kotlin/Serve.kt:207:5
+//line ../../../src/main/kotlin/Serve.kt:207:5
 	cmd := exec.Command(java, append([]string{}, args...)...)
 	_t11 := os.Environ()
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	_t12 := []string{"JAVA_HOME=" + jdk.Home}
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	result_3 := make([]string, 0, len(_t11)+len(_t12))
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	for _, x := range _t11 {
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 		result_3 = append(result_3, x)
 	}
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	for _, x_4 := range _t12 {
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 		result_3 = append(result_3, x_4)
 	}
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	_t13 := BindEnvironment(s, version)
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	result_4 := make([]string, 0, len(result_3)+len(_t13))
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	for _, x := range result_3 {
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 		result_4 = append(result_4, x)
 	}
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 	for _, x_5 := range _t13 {
-//line src/main/kotlin/Serve.kt:208:16
+//line ../../../src/main/kotlin/Serve.kt:208:16
 		result_4 = append(result_4, x_5)
 	}
-//line src/main/kotlin/Serve.kt:208:9
+//line ../../../src/main/kotlin/Serve.kt:208:9
 	cmd.Env = append([]string{}, result_4...)
 	cmd.Stdout = log
 	cmd.Stderr = log
-//line src/main/kotlin/Serve.kt:212:13
+//line ../../../src/main/kotlin/Serve.kt:212:13
 	if err := cmd.Start(); err != nil {
-//line src/main/kotlin/Serve.kt:212:13
+//line ../../../src/main/kotlin/Serve.kt:212:13
 		e := rt.Catch[rt.GoError](err)
-//line src/main/kotlin/Serve.kt:214:13
+//line ../../../src/main/kotlin/Serve.kt:214:13
 		rt.Check(log.Close())
 		verboseNote("cannot start the compiler daemon: " + rt.Str(e.Message()))
 		return false
@@ -759,28 +759,28 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 	go func() {
 		_ = cmd.Wait()
 		_t2 := cmd.ProcessState
-//line src/main/kotlin/Serve.kt:223:38
+//line ../../../src/main/kotlin/Serve.kt:223:38
 		var _t3 *int
-//line src/main/kotlin/Serve.kt:223:38
+//line ../../../src/main/kotlin/Serve.kt:223:38
 		if _t2 != nil {
-//line src/main/kotlin/Serve.kt:223:38
+//line ../../../src/main/kotlin/Serve.kt:223:38
 			_t3 = rt.Ptr(_t2.ExitCode())
 		}
-//line src/main/kotlin/Serve.kt:223:20
+//line ../../../src/main/kotlin/Serve.kt:223:20
 		var _t5 int
-//line src/main/kotlin/Serve.kt:223:20
+//line ../../../src/main/kotlin/Serve.kt:223:20
 		if _t3 == nil {
-//line src/main/kotlin/Serve.kt:223:52
+//line ../../../src/main/kotlin/Serve.kt:223:52
 			_t5 = -1
 		} else {
-//line src/main/kotlin/Serve.kt:223:20
+//line ../../../src/main/kotlin/Serve.kt:223:20
 			_t5 = *_t3
 		}
-//line src/main/kotlin/Serve.kt:223:15
+//line ../../../src/main/kotlin/Serve.kt:223:15
 		ended <- _t5
-//line src/main/kotlin/Serve.kt:221:8
+//line ../../../src/main/kotlin/Serve.kt:221:8
 	}()
-//line src/main/kotlin/Serve.kt:226:5
+//line ../../../src/main/kotlin/Serve.kt:226:5
 	exitCode := -2
 	waited := 0
 	for waited < 20000 {
@@ -791,20 +791,20 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 		}
 		select {
 		case c := <-ended:
-//line src/main/kotlin/Serve.kt:235:37
+//line ../../../src/main/kotlin/Serve.kt:235:37
 			exitCode = c
 		default:
 		}
-//line src/main/kotlin/Serve.kt:239:13
+//line ../../../src/main/kotlin/Serve.kt:239:13
 		if exitCode != -2 && exitCode != SERVE_ALREADY {
 			verboseNote("the compiler daemon ended at its start (exit " + strconv.Itoa(exitCode) + ", see " + filepath.Join(dir, key+".log") + ")")
 			return false
 		}
 		if exitCode == SERVE_ALREADY && waited > 5000 {
-//line src/main/kotlin/Serve.kt:243:57
+//line ../../../src/main/kotlin/Serve.kt:243:57
 			return false
 		}
-//line src/main/kotlin/Serve.kt:244:9
+//line ../../../src/main/kotlin/Serve.kt:244:9
 		time.Sleep(time.Millisecond * 25)
 		waited += 25
 	}
@@ -814,18 +814,18 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 // Compiles [project] on the daemon of [classpath]: connects (starting it when none answers) and sends the request. The exit code and the response, as [compileViaJvm]; null
 // when the compile must run in a JVM of its own (the daemon is off, cannot start, refuses, is busy too long, or ended during the compile: then said in one line).
 //
-//line src/main/kotlin/Serve.kt:254:1
+//line ../../../src/main/kotlin/Serve.kt:254:1
 func CompileViaDaemon(s *Settings, version string, classpath string, project *ResolvedProject, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
 	off := ServeDisabled(func(it string) string {
-//line src/main/kotlin/Serve.kt:255:41
+//line ../../../src/main/kotlin/Serve.kt:255:41
 		return os.Getenv(it)
 	})
-//line src/main/kotlin/Serve.kt:256:9
+//line ../../../src/main/kotlin/Serve.kt:256:9
 	if off != nil {
-//line src/main/kotlin/Serve.kt:256:22
+//line ../../../src/main/kotlin/Serve.kt:256:22
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:257:5
+//line ../../../src/main/kotlin/Serve.kt:257:5
 	dir := ServeDir(s)
 	key := ServeIdentity(classpath)
 	socket := filepath.Join(dir, key+".sock")
@@ -841,51 +841,51 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 		d := ConnectDaemon(dir, key)
 		if d == nil {
 			if !StartDaemon(s, version, classpath, dir, key, tui_) {
-//line src/main/kotlin/Serve.kt:271:69
+//line ../../../src/main/kotlin/Serve.kt:271:69
 				return nil
 			}
-//line src/main/kotlin/Serve.kt:272:17
+//line ../../../src/main/kotlin/Serve.kt:272:17
 			_t1 := ConnectDaemon(dir, key)
-//line src/main/kotlin/Serve.kt:272:17
+//line ../../../src/main/kotlin/Serve.kt:272:17
 			if _t1 == nil {
-//line src/main/kotlin/Serve.kt:272:44
+//line ../../../src/main/kotlin/Serve.kt:272:44
 				return nil
 			}
-//line src/main/kotlin/Serve.kt:272:13
+//line ../../../src/main/kotlin/Serve.kt:272:13
 			d = _t1
 		}
 		var _t2 *DaemonOutcome
-//line src/main/kotlin/Serve.kt:274:23
+//line ../../../src/main/kotlin/Serve.kt:274:23
 		func() {
-//line src/main/kotlin/Serve.kt:274:23
+//line ../../../src/main/kotlin/Serve.kt:274:23
 			defer func() {
-//line src/main/kotlin/Serve.kt:277:20
+//line ../../../src/main/kotlin/Serve.kt:277:20
 				rt.Check(d.Conn.Close())
-//line src/main/kotlin/Serve.kt:274:23
+//line ../../../src/main/kotlin/Serve.kt:274:23
 			}()
 			_t2 = CompileOnDaemon(d, key, request, env)
-//line src/main/kotlin/Serve.kt:274:23
+//line ../../../src/main/kotlin/Serve.kt:274:23
 		}()
-//line src/main/kotlin/Serve.kt:274:9
+//line ../../../src/main/kotlin/Serve.kt:274:9
 		outcome := _t2
-//line src/main/kotlin/Serve.kt:279:13
+//line ../../../src/main/kotlin/Serve.kt:279:13
 		if outcome.Kind == "done" {
-//line src/main/kotlin/Serve.kt:279:37
+//line ../../../src/main/kotlin/Serve.kt:279:37
 			return ReadResponse(ResponseFile(project), outcome.Code)
 		}
-//line src/main/kotlin/Serve.kt:280:13
+//line ../../../src/main/kotlin/Serve.kt:280:13
 		if outcome.Kind == "retry" {
 			verboseNote("the compiler daemon retires (" + outcome.Detail + "); starting a new one")
 			continue
 		}
 		if outcome.Kind == "lost" {
-//line src/main/kotlin/Serve.kt:284:37
+//line ../../../src/main/kotlin/Serve.kt:284:37
 			Note("the compiler daemon ended during the compile (" + outcome.Detail + "); compiling in a JVM of its own")
 		} else {
-//line src/main/kotlin/Serve.kt:285:14
+//line ../../../src/main/kotlin/Serve.kt:285:14
 			verboseNote(outcome.Detail + "; compiling in a JVM of its own")
 		}
-//line src/main/kotlin/Serve.kt:286:9
+//line ../../../src/main/kotlin/Serve.kt:286:9
 		return nil
 	}
 	return nil
@@ -893,194 +893,194 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 
 // The daemons in [dir]: the keys of the socket files, sorted.
 //
-//line src/main/kotlin/Serve.kt:292:1
+//line ../../../src/main/kotlin/Serve.kt:292:1
 func DaemonKeys(dir string) []string {
-//line src/main/kotlin/Serve.kt:292:60
+//line ../../../src/main/kotlin/Serve.kt:292:60
 	_t1 := ListNames(dir)
-//line src/main/kotlin/Serve.kt:292:60
+//line ../../../src/main/kotlin/Serve.kt:292:60
 	result := []string{}
-//line src/main/kotlin/Serve.kt:292:60
+//line ../../../src/main/kotlin/Serve.kt:292:60
 	for _, it := range _t1 {
-//line src/main/kotlin/Serve.kt:292:60
+//line ../../../src/main/kotlin/Serve.kt:292:60
 		if strings.HasSuffix(it, ".sock") {
-//line src/main/kotlin/Serve.kt:292:60
+//line ../../../src/main/kotlin/Serve.kt:292:60
 			result = append(result, it)
 		}
 	}
-//line src/main/kotlin/Serve.kt:292:92
+//line ../../../src/main/kotlin/Serve.kt:292:92
 	result_1 := make([]string, 0, len(result))
-//line src/main/kotlin/Serve.kt:292:92
+//line ../../../src/main/kotlin/Serve.kt:292:92
 	for _, it := range result {
-//line src/main/kotlin/Serve.kt:292:101
+//line ../../../src/main/kotlin/Serve.kt:292:101
 		text := it
-//line src/main/kotlin/Serve.kt:292:101
+//line ../../../src/main/kotlin/Serve.kt:292:101
 		var _t2 string
-//line src/main/kotlin/Serve.kt:292:101
+//line ../../../src/main/kotlin/Serve.kt:292:101
 		if strings.HasSuffix(text, ".sock") {
-//line src/main/kotlin/Serve.kt:292:101
+//line ../../../src/main/kotlin/Serve.kt:292:101
 			_t2 = text[0 : len(text)-len(".sock")]
 		} else {
-//line src/main/kotlin/Serve.kt:292:101
+//line ../../../src/main/kotlin/Serve.kt:292:101
 			_t2 = text
 		}
-//line src/main/kotlin/Serve.kt:292:92
+//line ../../../src/main/kotlin/Serve.kt:292:92
 		result_1 = append(result_1, _t2)
 	}
-//line src/main/kotlin/Serve.kt:292:133
+//line ../../../src/main/kotlin/Serve.kt:292:133
 	return rt.SortedOrdered(result_1)
 }
 
 // The `status` line of the daemon of [key] (its `key=value` pairs), null when none answers.
 //
-//line src/main/kotlin/Serve.kt:295:1
+//line ../../../src/main/kotlin/Serve.kt:295:1
 func DaemonStatus(dir string, key string) map[string]string {
 	_t1 := ConnectDaemon(dir, key)
-//line src/main/kotlin/Serve.kt:296:13
+//line ../../../src/main/kotlin/Serve.kt:296:13
 	if _t1 == nil {
-//line src/main/kotlin/Serve.kt:296:40
+//line ../../../src/main/kotlin/Serve.kt:296:40
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:296:5
+//line ../../../src/main/kotlin/Serve.kt:296:5
 	d := _t1
 	defer func() {
-//line src/main/kotlin/Serve.kt:308:16
+//line ../../../src/main/kotlin/Serve.kt:308:16
 		rt.Check(d.Conn.Close())
-//line src/main/kotlin/Serve.kt:297:5
+//line ../../../src/main/kotlin/Serve.kt:297:5
 	}()
 	if !send(d, "gokt-serve "+strconv.Itoa(SERVE_PROTOCOL)+" "+d.Token+" status\n") {
-//line src/main/kotlin/Serve.kt:298:73
+//line ../../../src/main/kotlin/Serve.kt:298:73
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:299:20
+//line ../../../src/main/kotlin/Serve.kt:299:20
 	_t2 := daemonLine(d, 5)
-//line src/main/kotlin/Serve.kt:299:20
+//line ../../../src/main/kotlin/Serve.kt:299:20
 	if _t2 == nil {
-//line src/main/kotlin/Serve.kt:299:40
+//line ../../../src/main/kotlin/Serve.kt:299:40
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:299:9
+//line ../../../src/main/kotlin/Serve.kt:299:9
 	line := *_t2
 	if !strings.HasPrefix(line, "status ") {
-//line src/main/kotlin/Serve.kt:300:42
+//line ../../../src/main/kotlin/Serve.kt:300:42
 		return nil
 	}
-//line src/main/kotlin/Serve.kt:301:9
+//line ../../../src/main/kotlin/Serve.kt:301:9
 	m := map[string]string{}
 	text := line
-//line src/main/kotlin/Serve.kt:302:27
+//line ../../../src/main/kotlin/Serve.kt:302:27
 	var _t3 string
-//line src/main/kotlin/Serve.kt:302:27
+//line ../../../src/main/kotlin/Serve.kt:302:27
 	if strings.HasPrefix(text, "status ") {
-//line src/main/kotlin/Serve.kt:302:27
+//line ../../../src/main/kotlin/Serve.kt:302:27
 		_t3 = text[len("status "):]
 	} else {
-//line src/main/kotlin/Serve.kt:302:27
+//line ../../../src/main/kotlin/Serve.kt:302:27
 		_t3 = text
 	}
-//line src/main/kotlin/Serve.kt:302:51
+//line ../../../src/main/kotlin/Serve.kt:302:51
 	_t4 := strings.Split(_t3, " ")
-//line src/main/kotlin/Serve.kt:302:9
+//line ../../../src/main/kotlin/Serve.kt:302:9
 	for _, pair := range _t4 {
 		eq := strings.IndexRune(pair, '=')
 		if eq > 0 {
-//line src/main/kotlin/Serve.kt:304:25
+//line ../../../src/main/kotlin/Serve.kt:304:25
 			m[pair[0:eq]] = pair[eq+1:]
 		}
 	}
-//line src/main/kotlin/Serve.kt:306:9
+//line ../../../src/main/kotlin/Serve.kt:306:9
 	return m
 }
 
 // Asks the daemon of [key] to stop (after the compile in progress); true when it said so.
 //
-//line src/main/kotlin/Serve.kt:313:1
+//line ../../../src/main/kotlin/Serve.kt:313:1
 func StopDaemon(dir string, key string) bool {
 	_t1 := ConnectDaemon(dir, key)
-//line src/main/kotlin/Serve.kt:314:13
+//line ../../../src/main/kotlin/Serve.kt:314:13
 	if _t1 == nil {
-//line src/main/kotlin/Serve.kt:314:40
+//line ../../../src/main/kotlin/Serve.kt:314:40
 		return false
 	}
-//line src/main/kotlin/Serve.kt:314:5
+//line ../../../src/main/kotlin/Serve.kt:314:5
 	d := _t1
 	defer func() {
-//line src/main/kotlin/Serve.kt:319:16
+//line ../../../src/main/kotlin/Serve.kt:319:16
 		rt.Check(d.Conn.Close())
-//line src/main/kotlin/Serve.kt:315:5
+//line ../../../src/main/kotlin/Serve.kt:315:5
 	}()
 	if !send(d, "gokt-serve "+strconv.Itoa(SERVE_PROTOCOL)+" "+d.Token+" stop\n") {
-//line src/main/kotlin/Serve.kt:316:71
+//line ../../../src/main/kotlin/Serve.kt:316:71
 		return false
 	}
-//line src/main/kotlin/Serve.kt:317:9
+//line ../../../src/main/kotlin/Serve.kt:317:9
 	return rt.EqVal(daemonLine(d, 5), "stopping")
 }
 
-//line src/main/kotlin/Serve.kt:323:9
+//line ../../../src/main/kotlin/Serve.kt:323:9
 func minutes(millis int64) string {
-//line src/main/kotlin/Serve.kt:323:49
+//line ../../../src/main/kotlin/Serve.kt:323:49
 	if millis < int64(60000) {
-//line src/main/kotlin/Serve.kt:323:65
+//line ../../../src/main/kotlin/Serve.kt:323:65
 		return strconv.FormatInt(millis/1000, 10) + " s"
 	}
-//line src/main/kotlin/Serve.kt:323:91
+//line ../../../src/main/kotlin/Serve.kt:323:91
 	return strconv.FormatInt(millis/60000, 10) + " min"
 }
 
-//line src/main/kotlin/Serve.kt:325:9
+//line ../../../src/main/kotlin/Serve.kt:325:9
 func mib(bytes int64) string {
-//line src/main/kotlin/Serve.kt:325:63
+//line ../../../src/main/kotlin/Serve.kt:325:63
 	return strconv.FormatInt(bytes/1048576, 10) + " MB"
 }
 
 // One line about a daemon for `gokt serve --status`.
 //
-//line src/main/kotlin/Serve.kt:328:1
+//line ../../../src/main/kotlin/Serve.kt:328:1
 func StatusLine(key string, st map[string]string) string {
 	num := func(k string) int64 {
-//line src/main/kotlin/Serve.kt:329:32
+//line ../../../src/main/kotlin/Serve.kt:329:32
 		_t1, ok := st[k]
-//line src/main/kotlin/Serve.kt:329:39
+//line ../../../src/main/kotlin/Serve.kt:329:39
 		var _t2 *int64
-//line src/main/kotlin/Serve.kt:329:39
+//line ../../../src/main/kotlin/Serve.kt:329:39
 		if ok {
-//line src/main/kotlin/Serve.kt:329:39
+//line ../../../src/main/kotlin/Serve.kt:329:39
 			_t2 = strutil.ParseInt64OrNil(_t1)
 		}
-//line src/main/kotlin/Serve.kt:329:32
+//line ../../../src/main/kotlin/Serve.kt:329:32
 		if _t2 == nil {
-//line src/main/kotlin/Serve.kt:329:57
+//line ../../../src/main/kotlin/Serve.kt:329:57
 			return -1
 		}
-//line src/main/kotlin/Serve.kt:329:32
+//line ../../../src/main/kotlin/Serve.kt:329:32
 		return *_t2
 	}
-//line src/main/kotlin/Serve.kt:330:5
+//line ../../../src/main/kotlin/Serve.kt:330:5
 	up := time.Now().UnixMilli() - num("started")
 	rss := num("rss")
 	_t1 := "gokt: compiler daemon " + rt.Str(rt.Lookup(st, "pid")) + " (gokotlin " + rt.Str(rt.Lookup(st, "version")) + ", toolchain " + key + "): up " + minutes(up) + ", " + rt.Str(rt.Lookup(st, "builds")) + " builds (fresh one after " + rt.Str(rt.Lookup(st, "restartAfter")) + "), "
 	var _t2 string
-//line src/main/kotlin/Serve.kt:333:16
+//line ../../../src/main/kotlin/Serve.kt:333:16
 	if num("active") > int64(0) {
-//line src/main/kotlin/Serve.kt:333:35
+//line ../../../src/main/kotlin/Serve.kt:333:35
 		_t2 = "compiling (" + strconv.FormatInt(num("active"), 10) + " queued or running)"
 	} else {
-//line src/main/kotlin/Serve.kt:333:89
+//line ../../../src/main/kotlin/Serve.kt:333:89
 		_t2 = "idle " + minutes(num("idle")) + " of " + minutes(num("idleLimit"))
 	}
-//line src/main/kotlin/Serve.kt:332:12
+//line ../../../src/main/kotlin/Serve.kt:332:12
 	_t3 := _t1 + _t2 + ", heap " + mib(num("heapUsed")) + " used of " + mib(num("heapCommitted")) + " committed (limit " + mib(num("heapMax")) + ")"
-//line src/main/kotlin/Serve.kt:334:121
+//line ../../../src/main/kotlin/Serve.kt:334:121
 	var _t4 string
-//line src/main/kotlin/Serve.kt:334:125
+//line ../../../src/main/kotlin/Serve.kt:334:125
 	if rss >= int64(0) {
-//line src/main/kotlin/Serve.kt:334:135
+//line ../../../src/main/kotlin/Serve.kt:334:135
 		_t4 = ", resident " + mib(rss)
 	} else {
-//line src/main/kotlin/Serve.kt:334:165
+//line ../../../src/main/kotlin/Serve.kt:334:165
 		_t4 = ""
 	}
-//line src/main/kotlin/Serve.kt:332:5
+//line ../../../src/main/kotlin/Serve.kt:332:5
 	return _t3 + _t4
 }
 
@@ -1088,7 +1088,7 @@ func StatusLine(key string, st map[string]string) string {
 // `--status` prints the status of every daemon of this user and starts none; `--stop` stops them all (each after the compile in progress). Exit 0, 1 when the daemon cannot
 // be started.
 //
-//line src/main/kotlin/Serve.kt:342:1
+//line ../../../src/main/kotlin/Serve.kt:342:1
 func ServeCommand(s *Settings, flags map[string]string, version string, classpathOf func() string, tui_ *tui.Tui) int {
 	dir := ServeDir(s)
 	if _, ok := flags["--stop"]; ok {
@@ -1100,67 +1100,67 @@ func ServeCommand(s *Settings, flags map[string]string, version string, classpat
 			}
 		}
 		if stopped == 0 {
-//line src/main/kotlin/Serve.kt:352:27
+//line ../../../src/main/kotlin/Serve.kt:352:27
 			fmt.Println("gokt: no compiler daemon runs (" + dir + ")")
 		}
-//line src/main/kotlin/Serve.kt:353:9
+//line ../../../src/main/kotlin/Serve.kt:353:9
 		return 0
 	}
 	if _, ok := flags["--status"]; ok {
 		found := 0
 		for _, key := range DaemonKeys(dir) {
 			_t1 := DaemonStatus(dir, key)
-//line src/main/kotlin/Serve.kt:358:22
+//line ../../../src/main/kotlin/Serve.kt:358:22
 			if _t1 == nil {
-//line src/main/kotlin/Serve.kt:358:48
+//line ../../../src/main/kotlin/Serve.kt:358:48
 				continue
 			}
-//line src/main/kotlin/Serve.kt:358:13
+//line ../../../src/main/kotlin/Serve.kt:358:13
 			st := _t1
 			fmt.Println(StatusLine(key, st))
 			found++
 		}
 		if found == 0 {
-//line src/main/kotlin/Serve.kt:362:25
+//line ../../../src/main/kotlin/Serve.kt:362:25
 			fmt.Println("gokt: no compiler daemon runs (" + dir + ")")
 		}
-//line src/main/kotlin/Serve.kt:363:9
+//line ../../../src/main/kotlin/Serve.kt:363:9
 		return 0
 	}
 	off := ServeDisabled(func(it string) string {
-//line src/main/kotlin/Serve.kt:365:41
+//line ../../../src/main/kotlin/Serve.kt:365:41
 		return os.Getenv(it)
 	})
-//line src/main/kotlin/Serve.kt:366:9
+//line ../../../src/main/kotlin/Serve.kt:366:9
 	if off != nil {
-//line src/main/kotlin/Serve.kt:366:22
+//line ../../../src/main/kotlin/Serve.kt:366:22
 		panic(NewGoktException("the compiler daemon is off ("+*off+")", 1))
 	}
-//line src/main/kotlin/Serve.kt:367:5
+//line ../../../src/main/kotlin/Serve.kt:367:5
 	classpath := classpathOf()
 	if !rt.EqVal(ToolchainRequestFormat(classpath), REQUEST_FORMAT) {
-//line src/main/kotlin/Serve.kt:368:62
+//line ../../../src/main/kotlin/Serve.kt:368:62
 		panic(NewGoktException("gokotlin "+version+" has no compiler daemon (it predates compile requests of format "+strconv.Itoa(REQUEST_FORMAT)+")", 1))
 	}
-//line src/main/kotlin/Serve.kt:369:5
+//line ../../../src/main/kotlin/Serve.kt:369:5
 	key := ServeIdentity(classpath)
 	if len(filepath.Join(dir, key+".sock")) > MAX_SOCKET_PATH {
-//line src/main/kotlin/Serve.kt:370:58
+//line ../../../src/main/kotlin/Serve.kt:370:58
 		panic(NewGoktException("the socket path "+filepath.Join(dir, key+".sock")+" is longer than "+strconv.Itoa(MAX_SOCKET_PATH)+" bytes: set GOKT_SERVE_DIR to a shorter directory", 1))
 	}
-//line src/main/kotlin/Serve.kt:371:9
+//line ../../../src/main/kotlin/Serve.kt:371:9
 	if DaemonStatus(dir, key) == nil && !StartDaemon(s, version, classpath, dir, key, tui_) {
-//line src/main/kotlin/Serve.kt:371:95
+//line ../../../src/main/kotlin/Serve.kt:371:95
 		panic(NewGoktException("the compiler daemon did not start (see "+filepath.Join(dir, key+".log")+")", 1))
 	}
-//line src/main/kotlin/Serve.kt:372:14
+//line ../../../src/main/kotlin/Serve.kt:372:14
 	_t2 := DaemonStatus(dir, key)
-//line src/main/kotlin/Serve.kt:372:14
+//line ../../../src/main/kotlin/Serve.kt:372:14
 	if _t2 == nil {
-//line src/main/kotlin/Serve.kt:372:40
+//line ../../../src/main/kotlin/Serve.kt:372:40
 		panic(NewGoktException("the compiler daemon does not answer (see "+filepath.Join(dir, key+".log")+")", 1))
 	}
-//line src/main/kotlin/Serve.kt:372:5
+//line ../../../src/main/kotlin/Serve.kt:372:5
 	st := _t2
 	fmt.Println(StatusLine(key, st))
 	return 0

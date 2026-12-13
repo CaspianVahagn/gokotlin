@@ -2,7 +2,7 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## v0.8.0-alpha (2026-12-13)
 
 ### Changed (breaking first)
 
@@ -12,6 +12,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-296: `src/testFixtures/kotlin`: helpers (constants, fakes, builders) shared by the tests of every package; compiled into the same Go package as ordinary files by test builds only, never by `gokt build` (GK-029, ADR-0052). The "declared in the tests of q" error names it
+- P-295, P-303: a Go package as a qualifier: `import go.crypto.sha256` then `sha256.new()`, `sha256.Size`, `import go.encoding.json as js` (GK-028, ADR-0051). The qualifier is generated only for packages a source imports that way, so other projects pay nothing (stub size and build time unchanged); types still need a member import (`import go.encoding.json.Decoder`)
 - P-293: a warning at a Kotlin `Pair` where a `log/slog` key-value function expects a key (`log.info("m", "k" to v)`, which slog logs as `!BADKEY` and `go vet` rejects); other Go `...any` (`fmt.Println`) are not checked
 - P-292: `gokotlin.http` client: `client { baseUrl = ..; timeout = .. }`, `get` / `post` / `postJson` returning text or decoding into a target, ctx forms, `GoError.httpStatus` / `httpBody` for a non-2xx answer (ADR-0038 amendment)
 - P-301: `String.trimIndent()`, `trimMargin(prefix)`, `replaceIndent`, `prependIndent`; a raw string literal receiver is trimmed at compile time (a plain Go string constant)
@@ -31,6 +33,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-298: `//line` paths are relative to the Go file's directory (`../../../src/main/kotlin/Main.kt`), so stack traces, panics and `go vet` name the real `.kt` file instead of one below `gen/cmd/<program>/` (GK-107, ADR-0011 amendment); `gokt debug` keeps absolute paths
 - P-297: `cipher.AEAD.Seal` / `Open` take `null` for `additionalData` (Go's common `Seal(nil, nonce, pt, nil)`); interface methods keep non-null `[]byte` parameters except a curated list, so Kotlin implementations of `io.Writer` still compile (GK-075, ADR-0009 amendment)
 - P-302: `::class.simpleName` (promised by D19) did not resolve; it is a compile-time `String` constant for a class literal, a reified `T` and a variable of a final static type, a diagnostic for an open/sealed/interface receiver
 - P-299: the stack trace of a Go runtime panic (index out of range, division by zero, nil dereference) caught by `try` starts at the line that panicked and names each Kotlin function once, as on the JVM; a Kotlin `throw` is unchanged (GK-108)

@@ -68,7 +68,7 @@ internal object TestBuild {
         val text = p.inputStream.readAllBytes().toString(Charsets.UTF_8)
         if (p.waitFor() != 0) throw ProjectException(err.get().trim().removePrefix("gokt: "))
         val r = CompileRequest.parse(text, cwd.resolve("request.json"))
-        return ProjectLayout.of(r.root, r.module, r.config, r.sources, r.tests, r.libraries)
+        return ProjectLayout.of(r.root, r.module, r.config, r.sources, r.tests, r.libraries, r.fixtures)
     }
 
     /** `gokt.yaml`'s settings as the request carries them, for a test that reads them. */

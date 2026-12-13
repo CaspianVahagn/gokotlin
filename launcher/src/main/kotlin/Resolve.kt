@@ -53,10 +53,12 @@ class ResolvedProject(
     val libraries: List<ResolvedLibrary>,
     /** The `.kt` files of `test` that this build does not compile (P-173: their `go.*` imports are bound for the IDE), sorted. */
     val uncompiledTests: List<String>,
+    /** The `.kt` files of `src/testFixtures/kotlin` when the build compiles the tests (P-296, ADR-0052), sorted; else empty (they are then part of [uncompiledTests]). */
+    val fixtureSources: List<String> = emptyList(),
 ) {
     /** The files of the project itself, with its tests, without the libraries' (`ProjectLayout.appSources`). */
     val appSources: List<String> get() {
-        val own = mainSources + testSources
+        val own = mainSources + fixtureSources + testSources
         val libraryFiles = libraries.flatMap { it.sources }.toSet()
         return if (libraryFiles.isEmpty()) own else own.filter { it !in libraryFiles }
     }
@@ -125,9 +127,17 @@ fun resolveProject(start: String, tests: Boolean, fetch: (String, String, String
     val testDir = join(root, config.testSource)
     val testSources = if (tests && isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
     val libraries = resolveDependencies(root, config, fetch)
-    val compiled = (mainSources + testSources + libraries.flatMap { it.sources }).toSet()
-    val uncompiled = if (testSources.isNotEmpty() || !isDirectory(testDir)) emptyList() else kotlinFiles(testDir).filter { it !in compiled }
-    return ResolvedProject(root, module, config, mainSources, testSources, libraries, uncompiled)
+    val fixtureDir = join(root, GoktYaml.TEST_FIXTURES)
+    val fixtureSources = if (tests && isDirectory(fixtureDir)) kotlinFiles(fixtureDir) else emptyList()
+    val compiled = (mainSources + fixtureSources + testSources + libraries.flatMap { it.sources }).toSet()
+    // the tests and fixtures that this build does not compile: their `go.*` imports are bound for the IDE
+    val uncompiled = if (tests) emptyList() else {
+        val all = ArrayList<String>()
+        if (isDirectory(fixtureDir)) all.addAll(kotlinFiles(fixtureDir))
+        if (isDirectory(testDir)) all.addAll(kotlinFiles(testDir))
+        all.filter { it !in compiled }.sorted()
+    }
+    return ResolvedProject(root, module, config, mainSources, testSources, libraries, uncompiled, fixtureSources)
 }
 
 // ---- the dependency graph (Dependencies.resolve)

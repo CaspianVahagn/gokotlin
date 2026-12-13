@@ -79,25 +79,26 @@ fun bindStubsCommand(args: List<String>): Int {
 }
 
 /**
- * P-260: `gokt stub-gen --out <dir> [--non-null a,b] <bind.json>...`: the stubs of bind JSON files below `--out` as a build writes them (`go/<path>.kt`, an unchanged file not
- * written again, stale ones of `<out>/go` removed, P-188), with the stub generator alone: no `go list`, no `gokt-bind`, no cache. The files are read in the order of their
- * names, as the binding cache returns them. stdout: `warning <text>` per `bind.nonNull` warning, then `file <path>` per stub, sorted by path. A bind file that cannot be read
- * is `gokt: <message>` and exit 1.
+ * P-260: `gokt stub-gen --out <dir> [--non-null a,b] [--qualifiers a,b] <bind.json>...`: the stubs of bind JSON files below `--out` as a build writes them (`go/<path>.kt`, an
+ * unchanged file not written again, stale ones of `<out>/go` removed, P-188), with the stub generator alone: no `go list`, no `gokt-bind`, no cache. `--qualifiers` (P-303):
+ * the import paths that a source would import as a qualifier ([BindRequest.qualifiers]). The files are read in the order of their names, as the binding cache returns them.
+ * stdout: `warning <text>` per `bind.nonNull` warning, then `file <path>` per stub, sorted by path. A bind file that cannot be read is `gokt: <message>` and exit 1.
  */
 fun stubGenCommand(args: List<String>): Int {
     var out: String? = null
     var nonNull: List<String> = emptyList()
+    var qualifiers: List<String> = emptyList()
     val files = ArrayList<String>()
     var i = 0
     while (i < args.size) {
         val a = args[i++]
-        if (a == "--out" || a == "--non-null") {
+        if (a == "--out" || a == "--non-null" || a == "--qualifiers") {
             if (i >= args.size) {
                 note("$a needs a value")
                 return 2
             }
             val v = args[i++]
-            if (a == "--out") out = absolute(v) else nonNull = v.split(",").filter { it.isNotEmpty() }
+            if (a == "--out") out = absolute(v) else if (a == "--non-null") nonNull = v.split(",").filter { it.isNotEmpty() } else qualifiers = v.split(",").filter { it.isNotEmpty() }
         } else if (a.startsWith("--")) {
             note("unknown option $a")
             return 2
@@ -107,7 +108,7 @@ fun stubGenCommand(args: List<String>): Int {
     }
     val dir = out
     if (dir == null) {
-        note("usage: gokt stub-gen --out <dir> [--non-null a,b] <bind.json>...")
+        note("usage: gokt stub-gen --out <dir> [--non-null a,b] [--qualifiers a,b] <bind.json>...")
         return 2
     }
     val packages = try {
@@ -117,7 +118,7 @@ fun stubGenCommand(args: List<String>): Int {
         return 1
     }
     val warnings = ArrayList<String>()
-    val stubs = generateStubs(packages, nonNull) { w -> warnings.add(w) }
+    val stubs = generateStubs(packages, nonNull, qualifiers.distinct().sorted()) { w -> warnings.add(w) }
     val written = ArrayList<String>()
     for (f in stubs) {
         val target = join(dir, f.path)

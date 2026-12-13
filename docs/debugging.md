@@ -4,9 +4,9 @@ The generated `.go` carries `//line file.kt:line:col` directives (spec 02#line-e
 
 ## Path form (Q3)
 
-- Default: paths relative to the compile root (`--line-paths=relative`), forward slashes. Goldens are machine independent. Delve sets breakpoints by `fib.kt:3`, shows frames as `./fib.kt:3`, and cannot list the source (the `.kt` is not next to the `.go`).
+- Default (`--line-paths=relative`): the path is relative to the **directory of the Go file that holds the directive**, forward slashes (P-298, ADR-0011): `gen/cmd/app/Main.go` of a project carries `//line ../../../src/main/kotlin/Main.kt:4:1`. Go resolves a relative `//line` file against the directory of the Go file, so a stack trace, a panic trace, a `go vet` position and Delve name the real `/project/src/main/kotlin/Main.kt`, and the binary holds no build-machine path (a trace prints the path of the machine it was built on only through Go's own resolution). A source outside the project root (a `module:` library) keeps its absolute path. The form depends on the output layout; a `gen/` tree that is moved away from the project no longer resolves. Goldens are machine independent (the golden runner compiles with the Go files taken to lie next to the `.kt`, so they read `fib.kt:3`). Delve sets breakpoints by `fib.kt:3` (a suffix match).
 - `gokotlin-driver compile … --line-paths=absolute`, or `gokt build --debug` / `gokt debug` for a project: absolute paths for IDE sessions, full source listing in Delve. Not used for committed goldens.
-- Go panic traces print `<go file dir>/fib.kt:<line>` for relative paths; tests only match `fib.kt:<line>`.
+- Go panic traces print the resolved path (`/project/src/main/kotlin/Main.kt:4`); the e2e case `line_paths` checks that every `.kt` file a trace names exists.
 
 ## Inlined code (S2-01)
 

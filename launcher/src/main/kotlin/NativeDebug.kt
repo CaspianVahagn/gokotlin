@@ -134,7 +134,7 @@ fun debugProgram(project: ResolvedProject, program: String?, p: ParsedCommand, t
         return 1
     }
     // the program's own sources and its libraries' (`ProjectLayout.sources` of a build without the tests)
-    val sources = project.mainSources + project.testSources + project.libraries.flatMap { it.sources }
+    val sources = project.mainSources + project.fixtureSources + project.testSources + project.libraries.flatMap { it.sources }
     val breaks = p.all("--break").map { resolveBreak(project.root, sources, it) }
     val listen = p.flags["--listen"] ?: DEFAULT_LISTEN
     val args = listOf("exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen) +

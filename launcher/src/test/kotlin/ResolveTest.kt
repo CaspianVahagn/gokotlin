@@ -28,6 +28,7 @@ class ResolveTest {
             Pair("src/main/kotlin/app/Main.kt", "package app\n"),
             Pair("src/main/kotlin/app/a/A.kt", "package app.a\n"),
             Pair("src/test/kotlin/app/MainTest.kt", "package app\n"),
+            Pair("src/testFixtures/kotlin/app/Fixtures.kt", "package app\n"),
             Pair("src/main/kotlin/notes.txt", "x"),
         ))
         val p = resolveProject(join(d, "src", "main"), false, ::noFetch)
@@ -35,11 +36,13 @@ class ResolveTest {
         assertEquals("example.com/app", p.module, "quotes removed")
         assertEquals(listOf(join(d, "src/main/kotlin/app/Main.kt"), join(d, "src/main/kotlin/app/a/A.kt")).sorted(), p.mainSources)
         assertEquals(emptyList<String>(), p.testSources)
-        assertEquals(listOf(join(d, "src/test/kotlin/app/MainTest.kt")), p.uncompiledTests, "the tests that this build does not compile")
+        assertEquals(emptyList<String>(), p.fixtureSources, "a build without the tests has no fixtures (P-296)")
+        assertEquals(listOf(join(d, "src/testFixtures/kotlin/app/Fixtures.kt"), join(d, "src/test/kotlin/app/MainTest.kt")).sorted(), p.uncompiledTests, "the tests and fixtures that this build does not compile")
         val t = resolveProject(d, true, ::noFetch)
         assertEquals(listOf(join(d, "src/test/kotlin/app/MainTest.kt")), t.testSources)
+        assertEquals(listOf(join(d, "src/testFixtures/kotlin/app/Fixtures.kt")), t.fixtureSources)
         assertEquals(emptyList<String>(), t.uncompiledTests)
-        assertEquals(t.mainSources + t.testSources, t.appSources)
+        assertEquals(t.mainSources + t.fixtureSources + t.testSources, t.appSources)
     }
 
     @Test

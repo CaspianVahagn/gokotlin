@@ -8,19 +8,19 @@ import (
 	"strings"
 )
 
-//line Greeting.kt:6:1
+//line ../Greeting.kt:6:1
 func Greet(name string) string {
 	greeting := "Hello, " + name
 	return greeting
 }
 
-//line Greeting.kt:12:1
+//line ../Greeting.kt:12:1
 func Loud(word string, util int) string {
-//line Greeting.kt:12:80
+//line ../Greeting.kt:12:80
 	return strings.ToUpper(word) + strings.Repeat("!", util)
 }
 
-//line Greeting.kt:14:1
+//line ../Greeting.kt:14:1
 func TwiceGreeting(name string) string {
 	util_ := Greet(name)
 	return util_ + strconv.Itoa(util.Twice(1))

@@ -19,10 +19,10 @@ import (
 
 // The meaning of a colour in the output: the roles of the Rose Pine palette (pine ok, gold warning, love error, foam info, iris accent, muted).
 //
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 type Role int
 
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 const (
 	RoleOk Role = iota
 	RoleWarning
@@ -32,91 +32,91 @@ const (
 	RoleMuted
 )
 
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 var RoleEntries = []Role{RoleOk, RoleWarning, RoleError, RoleInfo, RoleAccent, RoleMuted}
 
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 var roleNames = [...]string{"OK", "WARNING", "ERROR", "INFO", "ACCENT", "MUTED"}
 
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 func (r Role) String() string {
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 	return roleNames[r]
 }
 
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 func RoleValueOf(name string) Role {
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 	switch name {
 	case "OK":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleOk
 	case "WARNING":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleWarning
 	case "ERROR":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleError
 	case "INFO":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleInfo
 	case "ACCENT":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleAccent
 	case "MUTED":
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 		return RoleMuted
 	}
-//line src/main/kotlin/tui/Tui.kt:25:1
+//line ../../../src/main/kotlin/tui/Tui.kt:25:1
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.Role."+name), nil))
 }
 
 // A prompt was cancelled (Ctrl+C) or the terminal failed: the form did not complete.
 //
-//line src/main/kotlin/tui/Tui.kt:28:1
+//line ../../../src/main/kotlin/tui/Tui.kt:28:1
 type TuiException struct {
 	rt.ExceptionBase
 }
 
-//line src/main/kotlin/tui/Tui.kt:28:19
+//line ../../../src/main/kotlin/tui/Tui.kt:28:19
 func NewTuiException(message string) *TuiException {
-//line src/main/kotlin/tui/Tui.kt:28:19
+//line ../../../src/main/kotlin/tui/Tui.kt:28:19
 	t := &TuiException{}
-//line src/main/kotlin/tui/Tui.kt:28:1
+//line ../../../src/main/kotlin/tui/Tui.kt:28:1
 	rt.InitThrowable(&t.ThrowableBase, t, rt.Ptr(message), nil)
-//line src/main/kotlin/tui/Tui.kt:28:19
+//line ../../../src/main/kotlin/tui/Tui.kt:28:19
 	return t
 }
 
-//line src/main/kotlin/tui/Tui.kt:28:1
+//line ../../../src/main/kotlin/tui/Tui.kt:28:1
 func (t *TuiException) Kind() string {
-//line src/main/kotlin/tui/Tui.kt:28:1
+//line ../../../src/main/kotlin/tui/Tui.kt:28:1
 	return "TuiException"
 }
 
 // What a failed huh run says to the user: Ctrl+C is huh's `user aborted` in a form and `program was killed: program was interrupted` in a spinner, both are "user aborted".
 //
-//line src/main/kotlin/tui/Tui.kt:31:1
+//line ../../../src/main/kotlin/tui/Tui.kt:31:1
 func AbortMessage(e rt.Exception) string {
 	_t1 := e.Message()
-//line src/main/kotlin/tui/Tui.kt:32:13
+//line ../../../src/main/kotlin/tui/Tui.kt:32:13
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:32:26
+//line ../../../src/main/kotlin/tui/Tui.kt:32:26
 		return "the form was cancelled"
 	}
-//line src/main/kotlin/tui/Tui.kt:32:5
+//line ../../../src/main/kotlin/tui/Tui.kt:32:5
 	m := *_t1
 	if strings.Contains(m, "interrupted") || strings.Contains(m, "killed") {
-//line src/main/kotlin/tui/Tui.kt:33:67
+//line ../../../src/main/kotlin/tui/Tui.kt:33:67
 		return "user aborted"
 	}
-//line src/main/kotlin/tui/Tui.kt:33:87
+//line ../../../src/main/kotlin/tui/Tui.kt:33:87
 	return m
 }
 
 // The groups of a form; fill it with [group].
 //
-//line src/main/kotlin/tui/Tui.kt:37:1
+//line ../../../src/main/kotlin/tui/Tui.kt:37:1
 type FormBuilder struct {
 	// The groups in the order they were declared.
 	Groups *[]*GroupBuilder
@@ -124,40 +124,40 @@ type FormBuilder struct {
 	DefaultLine *string
 }
 
-//line src/main/kotlin/tui/Tui.kt:37:1
+//line ../../../src/main/kotlin/tui/Tui.kt:37:1
 func NewFormBuilder() *FormBuilder {
-//line src/main/kotlin/tui/Tui.kt:37:1
+//line ../../../src/main/kotlin/tui/Tui.kt:37:1
 	f := &FormBuilder{}
-//line src/main/kotlin/tui/Tui.kt:39:5
+//line ../../../src/main/kotlin/tui/Tui.kt:39:5
 	f.Groups = &[]*GroupBuilder{}
-//line src/main/kotlin/tui/Tui.kt:42:5
+//line ../../../src/main/kotlin/tui/Tui.kt:42:5
 	f.DefaultLine = nil
-//line src/main/kotlin/tui/Tui.kt:37:1
+//line ../../../src/main/kotlin/tui/Tui.kt:37:1
 	return f
 }
 
 // A group is one page of the form (huh `Group`): its fields are shown together.
 //
-//line src/main/kotlin/tui/Tui.kt:45:5
+//line ../../../src/main/kotlin/tui/Tui.kt:45:5
 func FormBuilder_group[R any](f *FormBuilder, title string, description string, init func(*GroupBuilder) R) R {
 	g := NewGroupBuilder(title, description)
 	result := init(g)
 	_t1 := f.Groups
-//line src/main/kotlin/tui/Tui.kt:48:16
+//line ../../../src/main/kotlin/tui/Tui.kt:48:16
 	*_t1 = append(*_t1, g)
 	return result
 }
 
 // The line printed when the form took its defaults ([defaultLine]).
 //
-//line src/main/kotlin/tui/Tui.kt:53:5
+//line ../../../src/main/kotlin/tui/Tui.kt:53:5
 func (f *FormBuilder) OnDefault(line string) {
 	f.DefaultLine = rt.Ptr(line)
 }
 
 // The fields of one group. Each call returns the [Answer] holder of the field, filled after the form ran.
 //
-//line src/main/kotlin/tui/Tui.kt:59:1
+//line ../../../src/main/kotlin/tui/Tui.kt:59:1
 type GroupBuilder struct {
 	// The title of the page; empty for none.
 	Title string
@@ -167,97 +167,97 @@ type GroupBuilder struct {
 	Items *[]Item
 }
 
-//line src/main/kotlin/tui/Tui.kt:59:19
+//line ../../../src/main/kotlin/tui/Tui.kt:59:19
 func NewGroupBuilder(title string, description string) *GroupBuilder {
-//line src/main/kotlin/tui/Tui.kt:59:19
+//line ../../../src/main/kotlin/tui/Tui.kt:59:19
 	g := &GroupBuilder{Title: title, Description: description}
-//line src/main/kotlin/tui/Tui.kt:66:5
+//line ../../../src/main/kotlin/tui/Tui.kt:66:5
 	g.Items = &[]Item{}
-//line src/main/kotlin/tui/Tui.kt:59:19
+//line ../../../src/main/kotlin/tui/Tui.kt:59:19
 	return g
 }
 
 // A text that is shown and needs no answer.
 //
-//line src/main/kotlin/tui/Tui.kt:69:5
+//line ../../../src/main/kotlin/tui/Tui.kt:69:5
 func (g *GroupBuilder) Note(title string, body string) {
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:70:19
+//line ../../../src/main/kotlin/tui/Tui.kt:70:19
 	_t2 := NewNoteItem(title, body)
-//line src/main/kotlin/tui/Tui.kt:70:15
+//line ../../../src/main/kotlin/tui/Tui.kt:70:15
 	*_t1 = append(*_t1, _t2)
 }
 
 // A choice from the options declared in [init] with `option(label, value)`; the answer is the value of the chosen option (the first one, or the `default = true` one, before the form ran).
 //
-//line src/main/kotlin/tui/Tui.kt:74:5
+//line ../../../src/main/kotlin/tui/Tui.kt:74:5
 func GroupBuilder_select[T any](g *GroupBuilder, title string, description string, init func(*SelectBuilder[T])) *Answer[T] {
 	builder := NewSelectBuilder[T]()
 	init(builder)
 	if len(*builder.Choices) == 0 {
-//line src/main/kotlin/tui/Tui.kt:77:40
+//line ../../../src/main/kotlin/tui/Tui.kt:77:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr(`select "`+title+`" has no option`), nil))
 	}
-//line src/main/kotlin/tui/Tui.kt:78:9
+//line ../../../src/main/kotlin/tui/Tui.kt:78:9
 	answer := NewAnswer((*builder.Choices)[builder.DefaultIndex].Value)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:79:19
+//line ../../../src/main/kotlin/tui/Tui.kt:79:19
 	_t2 := NewSelectItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:79:15
+//line ../../../src/main/kotlin/tui/Tui.kt:79:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
 // Several choices from the options declared in [init]; the answer is the list of the chosen values in the order of the options (the `default = true` ones before the form ran).
 //
-//line src/main/kotlin/tui/Tui.kt:84:5
+//line ../../../src/main/kotlin/tui/Tui.kt:84:5
 func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description string, init func(*SelectBuilder[T])) *Answer[[]T] {
 	builder := NewSelectBuilder[T]()
 	init(builder)
 	if len(*builder.Choices) == 0 {
-//line src/main/kotlin/tui/Tui.kt:87:40
+//line ../../../src/main/kotlin/tui/Tui.kt:87:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr(`multiSelect "`+title+`" has no option`), nil))
 	}
-//line src/main/kotlin/tui/Tui.kt:88:9
+//line ../../../src/main/kotlin/tui/Tui.kt:88:9
 	first := &[]T{}
 	for _, i := range *builder.Defaults {
-//line src/main/kotlin/tui/Tui.kt:89:43
+//line ../../../src/main/kotlin/tui/Tui.kt:89:43
 		*first = append(*first, (*builder.Choices)[i].Value)
 	}
-//line src/main/kotlin/tui/Tui.kt:90:9
+//line ../../../src/main/kotlin/tui/Tui.kt:90:9
 	answer := NewAnswer[[]T](*first)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:91:19
+//line ../../../src/main/kotlin/tui/Tui.kt:91:19
 	_t2 := NewMultiSelectItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:91:15
+//line ../../../src/main/kotlin/tui/Tui.kt:91:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
 // A yes / no question; [default] is the answer when the user just presses Enter and under `--yes`.
 //
-//line src/main/kotlin/tui/Tui.kt:96:5
+//line ../../../src/main/kotlin/tui/Tui.kt:96:5
 func (g *GroupBuilder) Confirm(title string, default_ bool, description string) *Answer[bool] {
 	answer := NewAnswer(default_)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:98:19
+//line ../../../src/main/kotlin/tui/Tui.kt:98:19
 	_t2 := NewConfirmItem(title, description, answer)
-//line src/main/kotlin/tui/Tui.kt:98:15
+//line ../../../src/main/kotlin/tui/Tui.kt:98:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
 // A line of text; [default] is the initial text and the answer under `--yes`; `validate { }` in [init] rejects a text with a message.
 //
-//line src/main/kotlin/tui/Tui.kt:103:5
+//line ../../../src/main/kotlin/tui/Tui.kt:103:5
 func (g *GroupBuilder) Input(title string, default_ string, description string, init func(*InputBuilder)) *Answer[string] {
 	builder := NewInputBuilder()
 	init(builder)
 	answer := NewAnswer(default_)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:107:19
+//line ../../../src/main/kotlin/tui/Tui.kt:107:19
 	_t2 := NewInputItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:107:15
+//line ../../../src/main/kotlin/tui/Tui.kt:107:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
@@ -268,7 +268,7 @@ func (g *GroupBuilder) Input(title string, default_ string, description string, 
 // [input] and [output] are the streams of the process when null. The forms, the spinner and the progress line draw on [output]; a program whose stdout
 // carries data (the launcher) passes stderr.
 //
-//line src/main/kotlin/tui/Tui.kt:119:1
+//line ../../../src/main/kotlin/tui/Tui.kt:119:1
 type Tui struct {
 	// The decision of [uiMode].
 	Ui *Ui
@@ -279,155 +279,155 @@ type Tui struct {
 	lines_ *rt.Lazy[*Lines]
 }
 
-//line src/main/kotlin/tui/Tui.kt:119:10
+//line ../../../src/main/kotlin/tui/Tui.kt:119:10
 func NewTui(ui *Ui, env map[string]string, input io.Reader, output io.Writer) *Tui {
-//line src/main/kotlin/tui/Tui.kt:119:10
+//line ../../../src/main/kotlin/tui/Tui.kt:119:10
 	t := &Tui{Ui: ui, Env: env, input: input, output: output}
-//line src/main/kotlin/tui/Tui.kt:135:13
+//line ../../../src/main/kotlin/tui/Tui.kt:135:13
 	t.lines_ = rt.NewLazy(func() *Lines {
-//line src/main/kotlin/tui/Tui.kt:135:46
+//line ../../../src/main/kotlin/tui/Tui.kt:135:46
 		_t1 := t.input
-//line src/main/kotlin/tui/Tui.kt:135:46
+//line ../../../src/main/kotlin/tui/Tui.kt:135:46
 		var _t2 io.Reader
-//line src/main/kotlin/tui/Tui.kt:135:46
+//line ../../../src/main/kotlin/tui/Tui.kt:135:46
 		if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:135:55
+//line ../../../src/main/kotlin/tui/Tui.kt:135:55
 			_t2 = rt.NonNil(os.Stdin, "os.Stdin")
 		} else {
-//line src/main/kotlin/tui/Tui.kt:135:46
+//line ../../../src/main/kotlin/tui/Tui.kt:135:46
 			_t2 = _t1
 		}
-//line src/main/kotlin/tui/Tui.kt:135:62
+//line ../../../src/main/kotlin/tui/Tui.kt:135:62
 		_t3 := t.output
-//line src/main/kotlin/tui/Tui.kt:135:62
+//line ../../../src/main/kotlin/tui/Tui.kt:135:62
 		var _t4 io.Writer
-//line src/main/kotlin/tui/Tui.kt:135:62
+//line ../../../src/main/kotlin/tui/Tui.kt:135:62
 		if _t3 == nil {
-//line src/main/kotlin/tui/Tui.kt:135:72
+//line ../../../src/main/kotlin/tui/Tui.kt:135:72
 			_t4 = rt.NonNil(os.Stdout, "os.Stdout")
 		} else {
-//line src/main/kotlin/tui/Tui.kt:135:62
+//line ../../../src/main/kotlin/tui/Tui.kt:135:62
 			_t4 = _t3
 		}
-//line src/main/kotlin/tui/Tui.kt:135:79
+//line ../../../src/main/kotlin/tui/Tui.kt:135:79
 		return NewLines(_t2, _t4)
 	})
-//line src/main/kotlin/tui/Tui.kt:119:10
+//line ../../../src/main/kotlin/tui/Tui.kt:119:10
 	return t
 }
 
-//line src/main/kotlin/tui/Tui.kt:135:13
+//line ../../../src/main/kotlin/tui/Tui.kt:135:13
 func (t *Tui) lines() *Lines {
-//line src/main/kotlin/tui/Tui.kt:135:33
+//line ../../../src/main/kotlin/tui/Tui.kt:135:33
 	return t.lines_.Get()
 }
 
-//line src/main/kotlin/tui/Tui.kt:137:13
+//line ../../../src/main/kotlin/tui/Tui.kt:137:13
 func (t *Tui) writer() io.Writer {
-//line src/main/kotlin/tui/Tui.kt:137:37
+//line ../../../src/main/kotlin/tui/Tui.kt:137:37
 	_t1 := t.output
-//line src/main/kotlin/tui/Tui.kt:137:37
+//line ../../../src/main/kotlin/tui/Tui.kt:137:37
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:137:47
+//line ../../../src/main/kotlin/tui/Tui.kt:137:47
 		return rt.NonNil(os.Stdout, "os.Stdout")
 	}
-//line src/main/kotlin/tui/Tui.kt:137:37
+//line ../../../src/main/kotlin/tui/Tui.kt:137:37
 	return _t1
 }
 
-//line src/main/kotlin/tui/Tui.kt:139:13
+//line ../../../src/main/kotlin/tui/Tui.kt:139:13
 func (t *Tui) theme() huh.Theme {
-//line src/main/kotlin/tui/Tui.kt:139:38
+//line ../../../src/main/kotlin/tui/Tui.kt:139:38
 	if !t.Ui.Colors {
-//line src/main/kotlin/tui/Tui.kt:139:50
+//line ../../../src/main/kotlin/tui/Tui.kt:139:50
 		return NewNoColorTheme()
 	}
-//line src/main/kotlin/tui/Tui.kt:139:70
+//line ../../../src/main/kotlin/tui/Tui.kt:139:70
 	return NewRosePine(t.darkOverride())
 }
 
-//line src/main/kotlin/tui/Tui.kt:141:13
+//line ../../../src/main/kotlin/tui/Tui.kt:141:13
 func (t *Tui) darkOverride() *bool {
 	_t1, ok := t.Env["GOKT_THEME"]
-//line src/main/kotlin/tui/Tui.kt:142:9
+//line ../../../src/main/kotlin/tui/Tui.kt:142:9
 	var name string
-//line src/main/kotlin/tui/Tui.kt:142:20
+//line ../../../src/main/kotlin/tui/Tui.kt:142:20
 	if !ok {
-//line src/main/kotlin/tui/Tui.kt:142:41
+//line ../../../src/main/kotlin/tui/Tui.kt:142:41
 		name = ""
 	} else {
-//line src/main/kotlin/tui/Tui.kt:142:20
+//line ../../../src/main/kotlin/tui/Tui.kt:142:20
 		name = _t1
 	}
-//line src/main/kotlin/tui/Tui.kt:143:20
+//line ../../../src/main/kotlin/tui/Tui.kt:143:20
 	if name == "dark" {
-//line src/main/kotlin/tui/Tui.kt:143:36
+//line ../../../src/main/kotlin/tui/Tui.kt:143:36
 		return rt.Ptr(true)
 	}
-//line src/main/kotlin/tui/Tui.kt:143:50
+//line ../../../src/main/kotlin/tui/Tui.kt:143:50
 	if name == "light" {
-//line src/main/kotlin/tui/Tui.kt:143:67
+//line ../../../src/main/kotlin/tui/Tui.kt:143:67
 		return rt.Ptr(false)
 	}
-//line src/main/kotlin/tui/Tui.kt:143:78
+//line ../../../src/main/kotlin/tui/Tui.kt:143:78
 	return nil
 }
 
 // [text] in the colour of [role] on a terminal that shows colours (the doctor lines, the palette); the text unchanged in plain and accessible mode and with `NO_COLOR`,
 // so a plain run never has an escape sequence.
 //
-//line src/main/kotlin/tui/Tui.kt:150:5
+//line ../../../src/main/kotlin/tui/Tui.kt:150:5
 func (t *Tui) Paint(role Role, text string) string {
 	if !t.Ui.Colors {
-//line src/main/kotlin/tui/Tui.kt:151:25
+//line ../../../src/main/kotlin/tui/Tui.kt:151:25
 		return text
 	}
-//line src/main/kotlin/tui/Tui.kt:152:30
+//line ../../../src/main/kotlin/tui/Tui.kt:152:30
 	_t1 := t.darkOverride()
-//line src/main/kotlin/tui/Tui.kt:152:30
+//line ../../../src/main/kotlin/tui/Tui.kt:152:30
 	var _t2 bool
-//line src/main/kotlin/tui/Tui.kt:152:30
+//line ../../../src/main/kotlin/tui/Tui.kt:152:30
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:152:48
+//line ../../../src/main/kotlin/tui/Tui.kt:152:48
 		_t2 = true
 	} else {
-//line src/main/kotlin/tui/Tui.kt:152:30
+//line ../../../src/main/kotlin/tui/Tui.kt:152:30
 		_t2 = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:152:9
+//line ../../../src/main/kotlin/tui/Tui.kt:152:9
 	pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
 	var _t3 color.Color
-//line src/main/kotlin/tui/Tui.kt:153:20
+//line ../../../src/main/kotlin/tui/Tui.kt:153:20
 	switch role {
 	case RoleOk:
-//line src/main/kotlin/tui/Tui.kt:154:24
+//line ../../../src/main/kotlin/tui/Tui.kt:154:24
 		_t3 = pick(rt.NonNil(lipgloss.Color("#286983"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#31748f"), "lipgloss.Color"))
 	case RoleWarning:
-//line src/main/kotlin/tui/Tui.kt:155:29
+//line ../../../src/main/kotlin/tui/Tui.kt:155:29
 		_t3 = pick(rt.NonNil(lipgloss.Color("#ea9d34"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#f6c177"), "lipgloss.Color"))
 	case RoleError:
-//line src/main/kotlin/tui/Tui.kt:156:27
+//line ../../../src/main/kotlin/tui/Tui.kt:156:27
 		_t3 = pick(rt.NonNil(lipgloss.Color("#b4637a"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#eb6f92"), "lipgloss.Color"))
 	case RoleInfo:
-//line src/main/kotlin/tui/Tui.kt:157:26
+//line ../../../src/main/kotlin/tui/Tui.kt:157:26
 		_t3 = pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))
 	case RoleAccent:
-//line src/main/kotlin/tui/Tui.kt:158:28
+//line ../../../src/main/kotlin/tui/Tui.kt:158:28
 		_t3 = pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color"))
 	default:
-//line src/main/kotlin/tui/Tui.kt:159:27
+//line ../../../src/main/kotlin/tui/Tui.kt:159:27
 		_t3 = pick(rt.NonNil(lipgloss.Color("#9893a5"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#6e6a86"), "lipgloss.Color"))
 	}
-//line src/main/kotlin/tui/Tui.kt:153:9
+//line ../../../src/main/kotlin/tui/Tui.kt:153:9
 	tone := _t3
-//line src/main/kotlin/tui/Tui.kt:161:9
+//line ../../../src/main/kotlin/tui/Tui.kt:161:9
 	style := rt.Ptr(lipgloss.NewStyle().Foreground(tone))
 	return style.Render(text)
 }
 
 // Prints one line on the output of this interface.
 //
-//line src/main/kotlin/tui/Tui.kt:166:5
+//line ../../../src/main/kotlin/tui/Tui.kt:166:5
 func (t *Tui) Say(text string) {
 	rt.Must(fmt.Fprintln(t.writer(), text))
 }
@@ -436,79 +436,79 @@ func (t *Tui) Say(text string) {
 // Under `--yes`, without a terminal and in plain mode nothing is shown and every holder keeps its default; `--plain` on a terminal asks numbered line prompts.
 // Throws [TuiException] when the user cancels.
 //
-//line src/main/kotlin/tui/Tui.kt:175:5
+//line ../../../src/main/kotlin/tui/Tui.kt:175:5
 func Tui_form[R any](t *Tui, init func(*FormBuilder) R) R {
 	builder := NewFormBuilder()
 	result := init(builder)
 	if t.Ui.Yes || t.Ui.Kind == UiKindPlain && !t.Ui.LinePrompts {
 		line := builder.DefaultLine
 		if line != nil {
-//line src/main/kotlin/tui/Tui.kt:180:31
+//line ../../../src/main/kotlin/tui/Tui.kt:180:31
 			t.Say(*line)
 		}
 	} else if t.Ui.Kind == UiKindPlain {
-//line src/main/kotlin/tui/Tui.kt:182:13
+//line ../../../src/main/kotlin/tui/Tui.kt:182:13
 		for _, g := range *builder.Groups {
 			if len(g.Title) != 0 {
-//line src/main/kotlin/tui/Tui.kt:183:49
+//line ../../../src/main/kotlin/tui/Tui.kt:183:49
 				t.lines().Say(g.Title)
 			}
-//line src/main/kotlin/tui/Tui.kt:184:17
+//line ../../../src/main/kotlin/tui/Tui.kt:184:17
 			for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:184:44
+//line ../../../src/main/kotlin/tui/Tui.kt:184:44
 				item.Ask(t.lines())
 			}
 		}
 	} else {
-//line src/main/kotlin/tui/Tui.kt:187:13
+//line ../../../src/main/kotlin/tui/Tui.kt:187:13
 		t.runForm(builder)
 	}
 	return result
 }
 
-//line src/main/kotlin/tui/Tui.kt:192:13
+//line ../../../src/main/kotlin/tui/Tui.kt:192:13
 func (t *Tui) runForm(builder *FormBuilder) {
 	groups := []*huh.Group{}
 	for _, g := range *builder.Groups {
 		fields := []huh.Field{}
 		for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:196:42
+//line ../../../src/main/kotlin/tui/Tui.kt:196:42
 			fields = append(fields, item.Field())
 		}
-//line src/main/kotlin/tui/Tui.kt:197:20
+//line ../../../src/main/kotlin/tui/Tui.kt:197:20
 		groups = append(groups, huh.NewGroup(append([]huh.Field{}, fields...)...).Title(g.Title).Description(g.Description))
 	}
 	form := huh.NewForm(append([]*huh.Group{}, groups...)...).WithTheme(t.theme()).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.input != nil {
-//line src/main/kotlin/tui/Tui.kt:200:28
+//line ../../../src/main/kotlin/tui/Tui.kt:200:28
 		form = form.WithInput(t.input)
 	}
-//line src/main/kotlin/tui/Tui.kt:201:13
+//line ../../../src/main/kotlin/tui/Tui.kt:201:13
 	if t.output != nil {
-//line src/main/kotlin/tui/Tui.kt:201:29
+//line ../../../src/main/kotlin/tui/Tui.kt:201:29
 		form = form.WithOutput(t.output)
 	}
-//line src/main/kotlin/tui/Tui.kt:202:9
+//line ../../../src/main/kotlin/tui/Tui.kt:202:9
 	defer func() {
-//line src/main/kotlin/tui/Tui.kt:202:9
+//line ../../../src/main/kotlin/tui/Tui.kt:202:9
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/tui/Tui.kt:202:9
+//line ../../../src/main/kotlin/tui/Tui.kt:202:9
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line src/main/kotlin/tui/Tui.kt:206:13
+//line ../../../src/main/kotlin/tui/Tui.kt:206:13
 				panic(NewTuiException(AbortMessage(e)))
 			default:
-//line src/main/kotlin/tui/Tui.kt:202:9
+//line ../../../src/main/kotlin/tui/Tui.kt:202:9
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/tui/Tui.kt:202:9
+//line ../../../src/main/kotlin/tui/Tui.kt:202:9
 	}()
 	rt.Check(form.Run())
 	for _, g := range *builder.Groups {
-//line src/main/kotlin/tui/Tui.kt:204:39
+//line ../../../src/main/kotlin/tui/Tui.kt:204:39
 		for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:204:66
+//line ../../../src/main/kotlin/tui/Tui.kt:204:66
 			item.Finish()
 		}
 	}
@@ -516,157 +516,157 @@ func (t *Tui) runForm(builder *FormBuilder) {
 
 // One question: the chosen value. [onDefault] is printed when the default was taken because nobody could answer.
 //
-//line src/main/kotlin/tui/Tui.kt:211:5
+//line ../../../src/main/kotlin/tui/Tui.kt:211:5
 func Tui_select[T any](t *Tui, title string, onDefault *string, init func(*SelectBuilder[T])) T {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[T] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:213:36
+//line ../../../src/main/kotlin/tui/Tui.kt:213:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:214:46
+//line ../../../src/main/kotlin/tui/Tui.kt:214:46
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[T] {
-//line src/main/kotlin/tui/Tui.kt:214:44
+//line ../../../src/main/kotlin/tui/Tui.kt:214:44
 			return GroupBuilder_select(_this1, title, "", init)
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:216:9
+//line ../../../src/main/kotlin/tui/Tui.kt:216:9
 	return answer.Value
 }
 
 // One yes / no question.
 //
-//line src/main/kotlin/tui/Tui.kt:220:5
+//line ../../../src/main/kotlin/tui/Tui.kt:220:5
 func (t *Tui) Confirm(title string, default_ bool, onDefault *string) bool {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[bool] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:222:36
+//line ../../../src/main/kotlin/tui/Tui.kt:222:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:223:46
+//line ../../../src/main/kotlin/tui/Tui.kt:223:46
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[bool] {
-//line src/main/kotlin/tui/Tui.kt:223:44
+//line ../../../src/main/kotlin/tui/Tui.kt:223:44
 			return _this1.Confirm(title, default_, "")
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:225:9
+//line ../../../src/main/kotlin/tui/Tui.kt:225:9
 	return answer.Value
 }
 
 // One line of text.
 //
-//line src/main/kotlin/tui/Tui.kt:229:5
+//line ../../../src/main/kotlin/tui/Tui.kt:229:5
 func (t *Tui) Input(title string, default_ string, onDefault *string, init func(*InputBuilder)) string {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[string] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:231:36
+//line ../../../src/main/kotlin/tui/Tui.kt:231:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:232:54
+//line ../../../src/main/kotlin/tui/Tui.kt:232:54
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[string] {
-//line src/main/kotlin/tui/Tui.kt:232:52
+//line ../../../src/main/kotlin/tui/Tui.kt:232:52
 			return _this1.Input(title, default_, "", init)
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:234:9
+//line ../../../src/main/kotlin/tui/Tui.kt:234:9
 	return answer.Value
 }
 
 // Runs [work] behind a spinner titled [label] (huh spinner). In plain mode [plainLine] is printed instead (null: nothing). An exception of [work] ends the
 // spinner cleanly and is thrown again afterwards.
 //
-//line src/main/kotlin/tui/Tui.kt:241:5
+//line ../../../src/main/kotlin/tui/Tui.kt:241:5
 func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	if t.Ui.Kind == UiKindPlain {
 		if plainLine != nil {
-//line src/main/kotlin/tui/Tui.kt:243:36
+//line ../../../src/main/kotlin/tui/Tui.kt:243:36
 			t.Say(*plainLine)
 		}
-//line src/main/kotlin/tui/Tui.kt:244:13
+//line ../../../src/main/kotlin/tui/Tui.kt:244:13
 		work()
 		return
 	}
 	var failure rt.Throwable = nil
 	spinner_ := spinner.New().Title(label).Type(*&spinner.Dots).WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride())).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.output != nil {
-//line src/main/kotlin/tui/Tui.kt:249:29
+//line ../../../src/main/kotlin/tui/Tui.kt:249:29
 		spinner_ = spinner_.WithOutput(t.output)
 	}
-//line src/main/kotlin/tui/Tui.kt:250:9
+//line ../../../src/main/kotlin/tui/Tui.kt:250:9
 	spinner_ = spinner_.Action(func() {
 		defer func() {
-//line src/main/kotlin/tui/Tui.kt:251:13
+//line ../../../src/main/kotlin/tui/Tui.kt:251:13
 			if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/tui/Tui.kt:251:13
+//line ../../../src/main/kotlin/tui/Tui.kt:251:13
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.Throwable:
-//line src/main/kotlin/tui/Tui.kt:254:17
+//line ../../../src/main/kotlin/tui/Tui.kt:254:17
 					failure = e
 				}
 			}
-//line src/main/kotlin/tui/Tui.kt:251:13
+//line ../../../src/main/kotlin/tui/Tui.kt:251:13
 		}()
 		work()
 	})
-//line src/main/kotlin/tui/Tui.kt:258:21
+//line ../../../src/main/kotlin/tui/Tui.kt:258:21
 	if err := spinner_.Run(); err != nil {
-//line src/main/kotlin/tui/Tui.kt:258:21
+//line ../../../src/main/kotlin/tui/Tui.kt:258:21
 		e := rt.Catch[rt.Exception](err)
-//line src/main/kotlin/tui/Tui.kt:260:13
+//line ../../../src/main/kotlin/tui/Tui.kt:260:13
 		panic(NewTuiException(AbortMessage(e)))
 	}
 	failed := failure
 	if failed != nil {
-//line src/main/kotlin/tui/Tui.kt:263:29
+//line ../../../src/main/kotlin/tui/Tui.kt:263:29
 		panic(failed)
 	}
 }
 
 // [withSpinner] for a [work] that returns a value. (Q466: `Unit` as a type argument of a function type is unsupported, so this is a second function.)
 //
-//line src/main/kotlin/tui/Tui.kt:267:5
+//line ../../../src/main/kotlin/tui/Tui.kt:267:5
 func Tui_withSpinnerResult[T any](t *Tui, label string, plainLine *string, work func() T) T {
 	box := []T{}
 	t.WithSpinner(label, plainLine, func() {
-//line src/main/kotlin/tui/Tui.kt:269:45
+//line ../../../src/main/kotlin/tui/Tui.kt:269:45
 		box = append(box, work())
 	})
-//line src/main/kotlin/tui/Tui.kt:270:9
+//line ../../../src/main/kotlin/tui/Tui.kt:270:9
 	return box[0]
 }
 
 // Runs [work] with a progress line of [total] units: [Progress.set] / [Progress.advance] redraw `label  [bar] 42%` on one line (a `\r` line, no Bubble
 // Tea program, Q462). Plain and accessible mode print [plainLine] once (null: nothing) and draw nothing.
 //
-//line src/main/kotlin/tui/Tui.kt:277:5
+//line ../../../src/main/kotlin/tui/Tui.kt:277:5
 func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*Progress)) {
 	if t.Ui.Kind != UiKindFull {
 		if plainLine != nil {
-//line src/main/kotlin/tui/Tui.kt:279:36
+//line ../../../src/main/kotlin/tui/Tui.kt:279:36
 			t.Say(*plainLine)
 		}
-//line src/main/kotlin/tui/Tui.kt:280:13
+//line ../../../src/main/kotlin/tui/Tui.kt:280:13
 		work(NewProgress(false, nil, total, label, t.writer()))
 		return
 	}
 	var bar *progress.Model
-//line src/main/kotlin/tui/Tui.kt:283:23
+//line ../../../src/main/kotlin/tui/Tui.kt:283:23
 	if t.Ui.Colors {
 		_t1 := t.darkOverride()
-//line src/main/kotlin/tui/Tui.kt:284:34
+//line ../../../src/main/kotlin/tui/Tui.kt:284:34
 		var _t2 bool
-//line src/main/kotlin/tui/Tui.kt:284:34
+//line ../../../src/main/kotlin/tui/Tui.kt:284:34
 		if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:284:52
+//line ../../../src/main/kotlin/tui/Tui.kt:284:52
 			_t2 = true
 		} else {
-//line src/main/kotlin/tui/Tui.kt:284:34
+//line ../../../src/main/kotlin/tui/Tui.kt:284:34
 			_t2 = *_t1
 		}
-//line src/main/kotlin/tui/Tui.kt:284:13
+//line ../../../src/main/kotlin/tui/Tui.kt:284:13
 		pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
 		bar = rt.Ptr(progress.New(rt.NonNil(progress.WithWidth(30), "progress.WithWidth"), rt.NonNil(progress.WithColors(pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color")), pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))), "progress.WithColors")))
 	}
-//line src/main/kotlin/tui/Tui.kt:289:9
+//line ../../../src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
 	defer p.Finish()
 	work(p)
@@ -674,30 +674,30 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 
 // [progress] for a [work] that returns a value (Q466).
 //
-//line src/main/kotlin/tui/Tui.kt:298:5
+//line ../../../src/main/kotlin/tui/Tui.kt:298:5
 func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *string, work func(*Progress) T) T {
 	box := []T{}
 	t.Progress(total, label, plainLine, func(it *Progress) {
-//line src/main/kotlin/tui/Tui.kt:300:49
+//line ../../../src/main/kotlin/tui/Tui.kt:300:49
 		box = append(box, work(it))
 	})
-//line src/main/kotlin/tui/Tui.kt:301:9
+//line ../../../src/main/kotlin/tui/Tui.kt:301:9
 	return box[0]
 }
 
 // The [Tui] of the process: [flags] and the environment decide, [out] is where the interface draws (stdout by default).
 //
-//line src/main/kotlin/tui/Tui.kt:129:9
+//line ../../../src/main/kotlin/tui/Tui.kt:129:9
 func TuiProcess(flags *UiFlags, out *os.File) *Tui {
 	env := ProcessEnv()
 	_t1 := ProcessStream(rt.NonNil(os.Stdin, "os.Stdin"))
-//line src/main/kotlin/tui/Tui.kt:131:13
+//line ../../../src/main/kotlin/tui/Tui.kt:131:13
 	return NewTui(UiMode(env, _t1, ProcessStream(out), flags), env, nil, rt.IfaceOrNil[io.Writer](out))
 }
 
 // The handle of a [Tui.progress] block. [draw] is false in plain and accessible mode: the calls only count.
 //
-//line src/main/kotlin/tui/Tui.kt:306:1
+//line ../../../src/main/kotlin/tui/Tui.kt:306:1
 type Progress struct {
 	draw   bool
 	bar    *progress.Model
@@ -709,47 +709,47 @@ type Progress struct {
 	active bool
 }
 
-//line src/main/kotlin/tui/Tui.kt:306:15
+//line ../../../src/main/kotlin/tui/Tui.kt:306:15
 func NewProgress(draw bool, bar *progress.Model, total int64, label string, out io.Writer) *Progress {
-//line src/main/kotlin/tui/Tui.kt:306:15
+//line ../../../src/main/kotlin/tui/Tui.kt:306:15
 	return &Progress{draw: draw, bar: bar, total: total, label: label, out: out, done: 0, drawn: -1, active: false}
 }
 
 // Sets the number of finished units (clamped to the total) and redraws the line when the percentage changed.
 //
-//line src/main/kotlin/tui/Tui.kt:318:5
+//line ../../../src/main/kotlin/tui/Tui.kt:318:5
 func (p *Progress) Set(units int64) {
 	var _t1 int64
-//line src/main/kotlin/tui/Tui.kt:319:20
+//line ../../../src/main/kotlin/tui/Tui.kt:319:20
 	if units > p.total {
-//line src/main/kotlin/tui/Tui.kt:319:35
+//line ../../../src/main/kotlin/tui/Tui.kt:319:35
 		_t1 = p.total
 	} else {
-//line src/main/kotlin/tui/Tui.kt:319:46
+//line ../../../src/main/kotlin/tui/Tui.kt:319:46
 		_t1 = units
 	}
-//line src/main/kotlin/tui/Tui.kt:319:9
+//line ../../../src/main/kotlin/tui/Tui.kt:319:9
 	p.done = _t1
 	if !p.draw {
-//line src/main/kotlin/tui/Tui.kt:320:20
+//line ../../../src/main/kotlin/tui/Tui.kt:320:20
 		return
 	}
-//line src/main/kotlin/tui/Tui.kt:321:9
+//line ../../../src/main/kotlin/tui/Tui.kt:321:9
 	var percent int
-//line src/main/kotlin/tui/Tui.kt:321:27
+//line ../../../src/main/kotlin/tui/Tui.kt:321:27
 	if p.total <= 0 {
-//line src/main/kotlin/tui/Tui.kt:321:40
+//line ../../../src/main/kotlin/tui/Tui.kt:321:40
 		percent = 100
 	} else {
-//line src/main/kotlin/tui/Tui.kt:321:71
+//line ../../../src/main/kotlin/tui/Tui.kt:321:71
 		percent = int(p.done * 100 / p.total)
 	}
-//line src/main/kotlin/tui/Tui.kt:322:13
+//line ../../../src/main/kotlin/tui/Tui.kt:322:13
 	if percent == p.drawn {
-//line src/main/kotlin/tui/Tui.kt:322:31
+//line ../../../src/main/kotlin/tui/Tui.kt:322:31
 		return
 	}
-//line src/main/kotlin/tui/Tui.kt:323:9
+//line ../../../src/main/kotlin/tui/Tui.kt:323:9
 	p.drawn = percent
 	p.active = true
 	rt.Must(fmt.Fprint(p.out, "\r"+p.label+"  "+p.view(percent)))
@@ -757,66 +757,66 @@ func (p *Progress) Set(units int64) {
 
 // Adds [units] to the finished ones.
 //
-//line src/main/kotlin/tui/Tui.kt:329:5
+//line ../../../src/main/kotlin/tui/Tui.kt:329:5
 func (p *Progress) Advance(units int64) {
 	p.Set(p.done + units)
 }
 
 // The bar as text: the Bubbles bar with colours, `[####----]` without.
 //
-//line src/main/kotlin/tui/Tui.kt:334:13
+//line ../../../src/main/kotlin/tui/Tui.kt:334:13
 func (p *Progress) view(percent int) string {
 	if p.bar != nil {
-//line src/main/kotlin/tui/Tui.kt:335:26
+//line ../../../src/main/kotlin/tui/Tui.kt:335:26
 		return p.bar.ViewAs(float64(percent) / 100.0)
 	}
-//line src/main/kotlin/tui/Tui.kt:336:9
+//line ../../../src/main/kotlin/tui/Tui.kt:336:9
 	filled := percent * 30 / 100
 	return "[" + strings.Repeat("#", filled) + strings.Repeat("-", 30-filled) + "] " + strconv.Itoa(percent) + "%"
 }
 
 // Ends the line after the last redraw.
 //
-//line src/main/kotlin/tui/Tui.kt:341:5
+//line ../../../src/main/kotlin/tui/Tui.kt:341:5
 func (p *Progress) Finish() {
 	if p.active {
-//line src/main/kotlin/tui/Tui.kt:342:21
+//line ../../../src/main/kotlin/tui/Tui.kt:342:21
 		rt.Must(fmt.Fprintln(p.out))
 	}
 }
 
 // The spinner's styles in the Rose Pine colours (or none).
 //
-//line src/main/kotlin/tui/Tui.kt:347:1
+//line ../../../src/main/kotlin/tui/Tui.kt:347:1
 type SpinnerTheme struct {
 	colors bool
 	dark   *bool
 }
 
-//line src/main/kotlin/tui/Tui.kt:347:19
+//line ../../../src/main/kotlin/tui/Tui.kt:347:19
 func NewSpinnerTheme(colors bool, dark *bool) *SpinnerTheme {
-//line src/main/kotlin/tui/Tui.kt:347:19
+//line ../../../src/main/kotlin/tui/Tui.kt:347:19
 	return &SpinnerTheme{colors: colors, dark: dark}
 }
 
 // The styles of the spinner glyph and its title.
 //
-//line src/main/kotlin/tui/Tui.kt:349:14
+//line ../../../src/main/kotlin/tui/Tui.kt:349:14
 func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 	s_ := &spinner.Styles{}
 	if s.colors {
 		_t1 := s.dark
-//line src/main/kotlin/tui/Tui.kt:352:34
+//line ../../../src/main/kotlin/tui/Tui.kt:352:34
 		var _t2 bool
-//line src/main/kotlin/tui/Tui.kt:352:34
+//line ../../../src/main/kotlin/tui/Tui.kt:352:34
 		if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:352:42
+//line ../../../src/main/kotlin/tui/Tui.kt:352:42
 			_t2 = isDark
 		} else {
-//line src/main/kotlin/tui/Tui.kt:352:34
+//line ../../../src/main/kotlin/tui/Tui.kt:352:34
 			_t2 = *_t1
 		}
-//line src/main/kotlin/tui/Tui.kt:352:13
+//line ../../../src/main/kotlin/tui/Tui.kt:352:13
 		pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
 		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color")))
 		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NonNil(lipgloss.Color("#575279"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#e0def4"), "lipgloss.Color")))
@@ -824,5 +824,5 @@ func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 	return s_
 }
 
-//line src/main/kotlin/tui/Tui.kt:347:1
+//line ../../../src/main/kotlin/tui/Tui.kt:347:1
 var _ spinner.Theme = (*SpinnerTheme)(nil)

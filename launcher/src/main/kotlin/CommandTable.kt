@@ -47,7 +47,7 @@ object CommandTable {
             "build", emptyList(), "[options]", "compile src/main/kotlin to Go below gen/; does nothing when no input changed",
             listOf(
                 Flag("--debug", null, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"),
-                Flag("--tests", null, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files, as gokt test does"),
+                Flag("--tests", null, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files and the fixtures (src/testFixtures/kotlin), as gokt test does"),
                 Flag("--export-check", null, "build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)"),
                 noCache, bindTransitive, tags,
             ),
@@ -57,7 +57,7 @@ object CommandTable {
             listOf(noCache, bindTransitive, tags), passthrough = true, exit = "the exit code of the program (1 when there is nothing to run, 127 when go is missing)",
         ),
         Command(
-            "test", emptyList(), "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin), then go test ./...",
+            "test", emptyList(), "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin), then go test ./...",
             listOf(noCache, bindTransitive, tags), passthrough = true,
             exit = "the exit code of go test (1 also when the project does not compile, 127 when go is missing)",
         ),

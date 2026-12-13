@@ -20,7 +20,7 @@ object Gokt {
         layout: ProjectLayout, stubs: List<Path>, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
     ): Int {
         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources, fixtureSources = layout.fixtureSources.toSet())
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {

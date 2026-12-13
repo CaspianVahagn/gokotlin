@@ -41,6 +41,8 @@ class ProjectLayout private constructor(
     val config: ProjectConfig = ProjectConfig(),
     /** The gokotlin libraries of the project (P-145): `path:` ones in the order of `gokt.yaml`, then the module ones by path. Their files are in [sources]. */
     val libraries: List<Library> = emptyList(),
+    /** P-296 (ADR-0052): the part of [sources] that comes from `src/testFixtures/kotlin`: ordinary Go files that only a test build has. Empty unless loaded with tests. Sorted. */
+    val fixtureSources: List<Path> = emptyList(),
 ) {
     /** The files of [sources] that belong to a library, not to the project. */
     val librarySources: Set<Path> = libraries.flatMap { it.sources }.toSet()
@@ -91,9 +93,9 @@ class ProjectLayout private constructor(
          * (several `fun main`, the dependency boundary, a file in the default package, two packages in one directory). The inputs come resolved by the native `gokt` in a
          * compile request ([CompileRequest]). P-260: the uncompiled tests of the request are no input here any more (the native `gokt` binds them for the IDE, P-173).
          */
-        fun of(root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>): ProjectLayout {
+        fun of(root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>, fixtureSources: List<Path> = emptyList()): ProjectLayout {
             val librarySources = libraries.flatMap { it.sources }
-            val sources = mainSources + testSources + librarySources
+            val sources = mainSources + fixtureSources + testSources + librarySources
 
             // P-205: the package, `fun main` and the `go.*` names of each file come from its parse (gokotlin.driver.SourceFacts), not from regexes over its text;
             // P-206 (Q552): kept in build/gokt by content, so only a file that is new or changed is parsed again (an unchanged project creates no IntelliJ application)
@@ -105,7 +107,7 @@ class ProjectLayout private constructor(
                 throw ProjectException("several files declare fun main (a project is one program, whatever their Kotlin packages):\n" + mains.joinToString("\n") { "  ${rel(it)}" })
             }
             if (libraries.isNotEmpty()) {
-                val problems = Dependencies.boundaryProblems(libraries, mainSources + testSources, ::pkgOf, { facts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() })
+                val problems = Dependencies.boundaryProblems(libraries, mainSources + fixtureSources + testSources, ::pkgOf, { facts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() })
                 if (problems.isNotEmpty()) throw ProjectException(problems.joinToString("\n"))
             }
             val packages = sources.map { pkgOf(it) }.distinct().sorted()
@@ -117,10 +119,10 @@ class ProjectLayout private constructor(
             }
             val layout = if (main != null) {
                 val name = config.program ?: mainPkg!!.substringAfterLast('.').ifEmpty { module.substringAfterLast('/') }.let(::goIdent)
-                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config, libraries)
+                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config, libraries, fixtureSources)
             } else {
                 val pkg = mainSources.map { pkgOf(it) }.distinct().sorted().first() // a package that only has tests does not name the library
-                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config, libraries)
+                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config, libraries, fixtureSources)
             }
             for (f in sources) layout.packageOf[f] = pkgOf(f)
             val dirs = packages.groupBy { layout.target(it).dir }

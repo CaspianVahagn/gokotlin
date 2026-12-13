@@ -15,19 +15,19 @@ import (
 
 // The result of a download: the SHA-256 of what was written.
 //
-//line src/main/kotlin/Http.kt:16:1
+//line ../../../src/main/kotlin/Http.kt:16:1
 type Downloaded struct {
 	Sha256 string
 	Bytes  int64
 }
 
-//line src/main/kotlin/Http.kt:16:17
+//line ../../../src/main/kotlin/Http.kt:16:17
 func NewDownloaded(sha256 string, bytes int64) *Downloaded {
-//line src/main/kotlin/Http.kt:16:17
+//line ../../../src/main/kotlin/Http.kt:16:17
 	return &Downloaded{Sha256: sha256, Bytes: bytes}
 }
 
-//line src/main/kotlin/Http.kt:18:9
+//line ../../../src/main/kotlin/Http.kt:18:9
 func client() *http.Client {
 	c := &http.Client{}
 	c.Timeout = time.Duration(0)
@@ -37,63 +37,63 @@ func client() *http.Client {
 // Opens [url] for reading: an `http(s)://` URL is fetched (redirects followed, a status other than 200 is an error), a `file://` URL is a local file
 // (the mirrors of the tests, GOKT_MAVEN_URL=file://...).
 //
-//line src/main/kotlin/Http.kt:28:1
+//line ../../../src/main/kotlin/Http.kt:28:1
 func OpenUrl(url string) io.ReadCloser {
 	if strings.HasPrefix(url, "file://") {
 		text := url
-//line src/main/kotlin/Http.kt:30:9
+//line ../../../src/main/kotlin/Http.kt:30:9
 		var p string
-//line src/main/kotlin/Http.kt:30:21
+//line ../../../src/main/kotlin/Http.kt:30:21
 		if strings.HasPrefix(text, "file://") {
-//line src/main/kotlin/Http.kt:30:21
+//line ../../../src/main/kotlin/Http.kt:30:21
 			p = text[len("file://"):]
 		} else {
-//line src/main/kotlin/Http.kt:30:21
+//line ../../../src/main/kotlin/Http.kt:30:21
 			p = text
 		}
-//line src/main/kotlin/Http.kt:31:31
+//line ../../../src/main/kotlin/Http.kt:31:31
 		_t1 := rt.ResultOf(os.Open(p))
-//line src/main/kotlin/Http.kt:31:31
+//line ../../../src/main/kotlin/Http.kt:31:31
 		var _t2 *os.File
-//line src/main/kotlin/Http.kt:31:31
+//line ../../../src/main/kotlin/Http.kt:31:31
 		if !_t1.IsFailure() {
-//line src/main/kotlin/Http.kt:31:31
+//line ../../../src/main/kotlin/Http.kt:31:31
 			_t2 = _t1.Value()
 		}
-//line src/main/kotlin/Http.kt:31:17
+//line ../../../src/main/kotlin/Http.kt:31:17
 		if _t2 == nil {
-//line src/main/kotlin/Http.kt:31:46
+//line ../../../src/main/kotlin/Http.kt:31:46
 			panic(NewGoktException("cannot read "+p, 1))
 		}
-//line src/main/kotlin/Http.kt:31:9
+//line ../../../src/main/kotlin/Http.kt:31:9
 		f := _t2
 		return f
 	}
 	var _t3 *http.Response
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 	func() {
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 		defer func() {
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 			if _t4 := recover(); _t4 != nil {
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:37:9
+//line ../../../src/main/kotlin/Http.kt:37:9
 					panic(NewGoktException("cannot download "+url+": "+rt.Str(e.Message()), 1))
 				default:
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 					panic(_t4)
 				}
 			}
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 		}()
 		_t3 = rt.NonNil(rt.Must(client().Get(url)), "http.Client.Get")
-//line src/main/kotlin/Http.kt:34:16
+//line ../../../src/main/kotlin/Http.kt:34:16
 	}()
-//line src/main/kotlin/Http.kt:34:5
+//line ../../../src/main/kotlin/Http.kt:34:5
 	resp := _t3
-//line src/main/kotlin/Http.kt:39:9
+//line ../../../src/main/kotlin/Http.kt:39:9
 	if resp.StatusCode != 200 {
 		rt.Check(rt.NotNil(resp.Body).Close())
 		panic(NewGoktException("cannot download "+url+": HTTP "+resp.Status, 1))
@@ -103,13 +103,13 @@ func OpenUrl(url string) io.ReadCloser {
 
 // The whole content of [url] as text (a checksum file, a manifest).
 //
-//line src/main/kotlin/Http.kt:47:1
+//line ../../../src/main/kotlin/Http.kt:47:1
 func FetchText(url string) string {
 	body := OpenUrl(url)
 	defer func() {
-//line src/main/kotlin/Http.kt:52:14
+//line ../../../src/main/kotlin/Http.kt:52:14
 		rt.Check(body.Close())
-//line src/main/kotlin/Http.kt:49:5
+//line ../../../src/main/kotlin/Http.kt:49:5
 	}()
 	return string(rt.Must(io.ReadAll(body)))
 }
@@ -117,13 +117,13 @@ func FetchText(url string) string {
 // Downloads [url] to [dest] through [dest].part, which is renamed when the download is complete and, with [expectedSha256], has the expected SHA-256: a file in place
 // is always a verified one. Returns the checksum.
 //
-//line src/main/kotlin/Http.kt:60:1
+//line ../../../src/main/kotlin/Http.kt:60:1
 func Download(url string, dest string, expectedSha256 *string, what string) *Downloaded {
 	if VerboseOutput() {
-//line src/main/kotlin/Http.kt:61:26
+//line ../../../src/main/kotlin/Http.kt:61:26
 		Note("downloading " + what + " (" + url + ")")
 	}
-//line src/main/kotlin/Http.kt:62:5
+//line ../../../src/main/kotlin/Http.kt:62:5
 	body := OpenUrl(url)
 	part := dest + ".part"
 	EnsureDir(ParentOf(dest))
@@ -131,29 +131,29 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 	hasher := rt.NotNil(sha256.New())
 	var n int64
 	func() {
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 		defer func() {
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 			if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:71:13
+//line ../../../src/main/kotlin/Http.kt:71:13
 					rt.Check(out.Close())
 					rt.Check(body.Close())
 					rt.Check(os.Remove(part))
 					panic(NewGoktException("the download of "+what+" failed: "+rt.Str(e.Message())+" (from "+url+")", 1))
 				default:
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 					panic(_t1)
 				}
 			}
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 		}()
 		n = rt.Must(io.Copy(io.MultiWriter(out, hasher), body))
-//line src/main/kotlin/Http.kt:68:5
+//line ../../../src/main/kotlin/Http.kt:68:5
 	}()
-//line src/main/kotlin/Http.kt:76:9
+//line ../../../src/main/kotlin/Http.kt:76:9
 	rt.Check(out.Close())
 	rt.Check(body.Close())
 	sum := Hex(rt.Int8s(hasher.Sum(nil)))
@@ -168,81 +168,81 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 // The URL that [url] redirects to once (not followed further), or [url] when it does not redirect. The Adoptium API answers with the URL of the release asset
 // at GitHub, whose `.sha256.txt` carries the checksum.
 //
-//line src/main/kotlin/Http.kt:91:1
+//line ../../../src/main/kotlin/Http.kt:91:1
 func FirstRedirect(url string) string {
 	c := client()
 	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
-//line src/main/kotlin/Http.kt:93:51
+//line ../../../src/main/kotlin/Http.kt:93:51
 		return http.ErrUseLastResponse
 	}
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 	var _t1 *http.Response
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 	func() {
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 		defer func() {
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:97:9
+//line ../../../src/main/kotlin/Http.kt:97:9
 					panic(NewGoktException("cannot reach "+url+": "+rt.Str(e.Message()), 1))
 				default:
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 					panic(_t2)
 				}
 			}
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 		}()
 		_t1 = rt.NonNil(rt.Must(c.Get(url)), "http.Client.Get")
-//line src/main/kotlin/Http.kt:94:16
+//line ../../../src/main/kotlin/Http.kt:94:16
 	}()
-//line src/main/kotlin/Http.kt:94:5
+//line ../../../src/main/kotlin/Http.kt:94:5
 	resp := _t1
-//line src/main/kotlin/Http.kt:99:17
+//line ../../../src/main/kotlin/Http.kt:99:17
 	rt.Check(rt.NotNil(resp.Body).Close())
 	_t3 := resp.StatusCode
-//line src/main/kotlin/Http.kt:100:9
+//line ../../../src/main/kotlin/Http.kt:100:9
 	if _t3 >= 300 && _t3 <= 399 {
 		loc := resp.Header.Get("Location")
 		if len(loc) != 0 {
-//line src/main/kotlin/Http.kt:102:31
+//line ../../../src/main/kotlin/Http.kt:102:31
 			return loc
 		}
 	}
-//line src/main/kotlin/Http.kt:104:5
+//line ../../../src/main/kotlin/Http.kt:104:5
 	return url
 }
 
 // True when [url] answers a HEAD request with a status below 400 within [timeout]. Returns the status line or the error text.
 //
-//line src/main/kotlin/Http.kt:108:1
+//line ../../../src/main/kotlin/Http.kt:108:1
 func Probe(url string, timeout time.Duration) (result string) {
 	c := &http.Client{}
 	c.Timeout = timeout
 	defer func() {
-//line src/main/kotlin/Http.kt:111:12
+//line ../../../src/main/kotlin/Http.kt:111:12
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Http.kt:111:12
+//line ../../../src/main/kotlin/Http.kt:111:12
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line src/main/kotlin/Http.kt:116:9
+//line ../../../src/main/kotlin/Http.kt:116:9
 				result = "unreachable: " + rt.Str(e.Message())
 			default:
-//line src/main/kotlin/Http.kt:111:12
+//line ../../../src/main/kotlin/Http.kt:111:12
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Http.kt:111:12
+//line ../../../src/main/kotlin/Http.kt:111:12
 	}()
 	r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
 	_t2 := r.Body
-//line src/main/kotlin/Http.kt:113:17
+//line ../../../src/main/kotlin/Http.kt:113:17
 	if _t2 != nil {
-//line src/main/kotlin/Http.kt:113:17
+//line ../../../src/main/kotlin/Http.kt:113:17
 		rt.Check(_t2.Close())
 	}
-//line src/main/kotlin/Http.kt:114:11
+//line ../../../src/main/kotlin/Http.kt:114:11
 	return r.Status
 }

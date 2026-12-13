@@ -94,6 +94,16 @@ fun stubParam(name: String, index: Int): String = if (name.isEmpty() || name == 
 fun stubKotlinPackage(importPath: String): String =
     "go." + importPath.split("/").joinToString(".") { seg -> seg.split(".").joinToString(".") { part -> stubEscape(stubSanitize(part)) } }
 
+/**
+ * P-303: the names of the Kotlin package of a Go import path as a source writes them, without backticks: `gopkg.in/yaml.v3` -> `go`, `gopkg`, `in`, `yaml`, `v3`. An import whose
+ * names ([ScanName.names]) are these is the import of the package as a qualifier (`import go.gopkg.in.yaml.v3 as yaml`), not of a member.
+ */
+fun stubKotlinNames(importPath: String): List<String> {
+    val out = arrayListOf("go")
+    for (seg in importPath.split("/")) for (part in seg.split(".")) out.add(stubSanitize(part))
+    return out
+}
+
 /** Characters that are not allowed in an identifier become `_` (each UTF-16 unit); a leading digit gets a `_` in front. */
 fun stubSanitize(part: String): String {
     val sb = StringBuilder()

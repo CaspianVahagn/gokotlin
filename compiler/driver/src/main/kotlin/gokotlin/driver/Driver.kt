@@ -53,6 +53,8 @@ object Driver {
      * [testSources] (P-45) are the Kotlin tests: they, and every file with a `@Test` function, are written as `<name>_test.go` (`GoFile.test`), which `go test` compiles with the
      * package and `go build` leaves out; two sources that would produce the same file name are an error. With [packages], a use of a test declaration from another Go package is an error
      * (P-159, [gokotlin.backend.TestBoundary]): `go test` would not find it.
+     * [fixtureSources] (P-296, ADR-0052): the files of `src/testFixtures/kotlin`, compiled by a test build only: ordinary `.go` files of their package (not `_test.go`) that the tests of every package can use;
+     * a use from a main source is an error ([gokotlin.backend.TestBoundary]).
      * [exportCheck] (P-37, ADR-0030 #3): the program is a library whose exported Go names are a promise; an exported overload or an exported name that the compiler had to number
      * (`Show_Int`, `Counter_2`) is an error with `@GoName` as the fix. Off for a normal build (the mangling stays, no error).
      * [marksDir] (P-43): where [MARKS_FILE] is written when the packages have `internal` or `protected` exports (`gen/` of the project; default [outDir]).
@@ -61,9 +63,12 @@ object Driver {
      * [resources] (P-117, ADR-0041): the directory the patterns of `@GoEmbed` are resolved against; the matched files are copied below the directory of the Go package of the declaration. Null: no resources (a pattern matches nothing).
      * [libraryResources] (P-175): the resources directory of each library of [libraryFiles], by library name: a `@GoEmbed` in a file of a library is resolved against the resources of the project that
      * declares it, not against [resources]; its files are copied below the library package's directory like the project's own.
+     * [lineBase] (P-298, ADR-0011): with [LinePaths.RELATIVE] a `//line` path is relative to the directory of the Go file that holds it (Go resolves it against that directory), e.g. `../../../src/main/kotlin/Main.kt`
+     * for `gen/cmd/app/Main.go`. A source outside [root] keeps its absolute path. [lineBase] (the golden runner) says where the Go files are *taken to lie*: the directory of a file is then [lineBase] plus its
+     * directory relative to [outDir], so that the text does not depend on the machine's work directory. Null: the real directory.
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap()): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet()): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources)
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
         val read = BuildTags.read(sources, root)
         if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
@@ -88,7 +93,7 @@ object Driver {
         return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList())
     }
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -115,8 +120,10 @@ object Driver {
             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         }
         // P-159 (GK-029): a test source is a `_test.go` file, which no other Go package sees; a use from another package is an error here, not in `go test`
-        if (packages != null) {
-            gokotlin.backend.TestBoundary.check(fe.userFiles, testNames, { f -> packages(f.packageFqName.asString()).importPath }, diagnostics)
+        // P-296 (ADR-0052): a test fixture is an ordinary file that only a test build has; main sources must not use it, and it must not use a test
+        val fixtureNames = fixtureSources.map { it.toString() }.toSet()
+        if (packages != null || fixtureNames.isNotEmpty()) {
+            gokotlin.backend.TestBoundary.check(fe.userFiles, testNames, { f -> packages?.invoke(f.packageFqName.asString())?.importPath ?: "" }, diagnostics, fixtureNames)
             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         }
         // P-293: a Kotlin Pair where a slog key-value function expects a key is a warning, at the Pair, before the inliner moves it
@@ -148,18 +155,25 @@ object Driver {
             embedCopies.getOrPut(dir.toString()) { Triple(dir, from!!, java.util.TreeSet()) }.third += found.files
         }
         if (embedProblems.isNotEmpty()) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() } + embedProblems, emptyList())
-        fun linePath(f: String): String {
+        val rootAbs = root?.toAbsolutePath()?.normalize()
+        val outAbs = outDir.toAbsolutePath().normalize()
+        /** The `//line` path of [f] as written in a Go file of [goDir]: relative to that directory when the source lies below the root, else absolute. */
+        fun linePath(f: String, goDir: Path): String {
             val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
-            val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
+            val shown = if (linePaths == LinePaths.RELATIVE && rootAbs != null && abs.startsWith(rootAbs)) {
+                val dir = if (lineBase != null) lineBase.toAbsolutePath().normalize().resolve(outAbs.relativize(goDir)).normalize() else goDir
+                runCatching { dir.relativize(abs) }.getOrDefault(abs)
+            } else abs
             return shown.toString().replace('\\', '/')
         }
-        val printer = Printer(if (linePaths == LinePaths.NONE) LineDirectivePolicy.None else LineDirectivePolicy.onChange(::linePath))
         val written = ArrayList<Path>()
         val gofmt = Gofmt(env = env)
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
             // a later pass of a @GoBuild project writes only the constrained files that no earlier pass wrote
             if (emit != null && irFile.fileEntry.name !in emit) continue
             val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
+            val goDir = target.toAbsolutePath().normalize().parent
+            val printer = Printer(if (linePaths == LinePaths.NONE) LineDirectivePolicy.None else LineDirectivePolicy.onChange { linePath(it, goDir) })
             val raw = printer.print(goFile)
             val text = try {
                 gofmt.format(raw)

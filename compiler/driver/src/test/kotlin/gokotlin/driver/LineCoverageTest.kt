@@ -154,7 +154,7 @@ class LineCoverageTest {
 
     @Test
     fun `printed output maps every Go line back to the Kotlin line of its statement`(@TempDir dir: Path) {
-        // bidirectional check on text: following //line directives (and +1 per line) reproduces the Kotlin lines of the statements
+        // bidirectional check on text (P-298: the path is relative to the Go file, out/m.go -> ../m.kt): following //line directives (and +1 per line) reproduces the Kotlin lines of the statements
         val src = dir.resolve("m.kt")
         Files.writeString(src, "private fun f(n: Int): Int {\n    val a = n + 1\n\n    return a * 2\n}\n")
         val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
@@ -163,7 +163,7 @@ class LineCoverageTest {
         var kt = -1
         val mapped = ArrayList<Pair<String, Int>>()
         for (line in go) {
-            val m = Regex("^//line m\\.kt:(\\d+):\\d+$").matchEntire(line)
+            val m = Regex("^//line \\.\\./m\\.kt:(\\d+):\\d+$").matchEntire(line)
             if (m != null) { kt = m.groupValues[1].toInt() - 1; continue }
             if (kt >= 0) kt++
             mapped += line.trim() to kt

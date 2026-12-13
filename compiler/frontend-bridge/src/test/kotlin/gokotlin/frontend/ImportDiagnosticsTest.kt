@@ -138,6 +138,46 @@ class ImportDiagnosticsTest {
     }
 
     @Test
+    fun `a type after a Go package qualifier gets its import, two qualifiers of one name the alias (P-295)`() {
+        // the stubs' form (ADR-0051): the object `package` in the package's own file, the typealias in the package above
+        val packages = mapOf(
+            "sha256.kt" to "package go.crypto.sha256\nclass Digest\nfun new(): Int = 1\nobject `package` { fun new(): Int = 1 }\n",
+            "sha256q.kt" to "package go.crypto\ntypealias sha256 = go.crypto.sha256.`package`\n",
+            "crand.kt" to "package go.crypto.rand\nfun int(): Int = 1\nobject `package` { fun int(): Int = 1 }\n",
+            "crandq.kt" to "package go.crypto\ntypealias rand = go.crypto.rand.`package`\n",
+            "mrand.kt" to "package go.math.rand\nfun intn(n: Int): Int = n\nobject `package` { fun intn(n: Int): Int = n }\n",
+            "mrandq.kt" to "package go.math\ntypealias rand = go.math.rand.`package`\n",
+        )
+        val got = errors(
+            """
+            import go.crypto.sha256 as h
+            import go.crypto.rand
+            import go.math.rand
+
+            fun main() {
+                println(h.new())
+                val d: h.Digest? = null
+                println(h.Digest())
+                val n: h.Nope? = null
+                println(rand.intn(1) + rand.int())
+            }
+            """,
+            packages,
+        )
+        assertEquals(
+            listOf(
+                "2:18 Conflicting import: imported name 'rand' is ambiguous. (two Go packages are named rand: import one with an alias, import go.crypto.rand as <name>)",
+                "3:16 Conflicting import: imported name 'rand' is ambiguous. (two Go packages are named rand: import one with an alias, import go.math.rand as <name>)",
+                "7:14 Unresolved reference 'Digest'. (a Go package qualifier has the package's functions, variables and constants; a type is imported by name: import go.crypto.sha256.Digest)",
+                "8:15 Unresolved reference 'Digest'. (a Go package qualifier has the package's functions, variables and constants; a type is imported by name: import go.crypto.sha256.Digest)",
+                // not a type of the package: Kotlin's message alone
+                "9:14 Unresolved reference 'Nope'.",
+            ),
+            got,
+        )
+    }
+
+    @Test
     fun `an import of a default-imported name gets the hint whatever the import looks like (P-180)`() {
         val got = errors(
             """

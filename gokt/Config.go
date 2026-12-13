@@ -13,42 +13,42 @@ import (
 
 // `~/.gokt/config`: one `key=value` per line, `#` starts a comment. Today the key `jdk` (the JDK that the user chose); other keys and comments are kept as they are.
 //
-//line src/main/kotlin/Config.kt:4:1
+//line ../../../src/main/kotlin/Config.kt:4:1
 func ConfigFile(home string) string {
-//line src/main/kotlin/Config.kt:4:60
+//line ../../../src/main/kotlin/Config.kt:4:60
 	return filepath.Join(home, "config")
 }
 
 // The value of [key] in `<home>/config`, or null when the file or the key is missing.
 //
-//line src/main/kotlin/Config.kt:7:1
+//line ../../../src/main/kotlin/Config.kt:7:1
 func ConfigValue(home string, key string) *string {
 	file := ConfigFile(home)
 	if !IsFile(file) {
-//line src/main/kotlin/Config.kt:9:24
+//line ../../../src/main/kotlin/Config.kt:9:24
 		return nil
 	}
-//line src/main/kotlin/Config.kt:10:5
+//line ../../../src/main/kotlin/Config.kt:10:5
 	for _, raw := range strutil.Lines(ReadText(file)) {
 		line := strutil.Trim(raw)
 		if len(line) == 0 || strings.HasPrefix(line, "#") {
-//line src/main/kotlin/Config.kt:12:53
+//line ../../../src/main/kotlin/Config.kt:12:53
 			continue
 		}
-//line src/main/kotlin/Config.kt:13:9
+//line ../../../src/main/kotlin/Config.kt:13:9
 		eq := strings.IndexRune(line, '=')
 		if eq > 0 && strutil.Trim(line[0:eq]) == key {
-//line src/main/kotlin/Config.kt:14:60
+//line ../../../src/main/kotlin/Config.kt:14:60
 			return rt.Ptr(strutil.Trim(line[eq+1:]))
 		}
 	}
-//line src/main/kotlin/Config.kt:16:5
+//line ../../../src/main/kotlin/Config.kt:16:5
 	return nil
 }
 
 // Sets [key] to [value] (null removes it) in `<home>/config`; the other lines stay, a new key is appended.
 //
-//line src/main/kotlin/Config.kt:20:1
+//line ../../../src/main/kotlin/Config.kt:20:1
 func SetConfigValue(home string, key string, value *string) {
 	file := ConfigFile(home)
 	out := []string{}
@@ -59,80 +59,80 @@ func SetConfigValue(home string, key string, value *string) {
 			eq := strings.IndexRune(line, '=')
 			if !strings.HasPrefix(line, "#") && eq > 0 && strutil.Trim(line[0:eq]) == key {
 				if value != nil && !done {
-//line src/main/kotlin/Config.kt:29:49
+//line ../../../src/main/kotlin/Config.kt:29:49
 					out = append(out, key+"="+*value)
 				}
-//line src/main/kotlin/Config.kt:30:17
+//line ../../../src/main/kotlin/Config.kt:30:17
 				done = true
 			} else {
-//line src/main/kotlin/Config.kt:31:24
+//line ../../../src/main/kotlin/Config.kt:31:24
 				var _t1 bool
-//line src/main/kotlin/Config.kt:31:28
+//line ../../../src/main/kotlin/Config.kt:31:28
 				if len(raw) != 0 {
-//line src/main/kotlin/Config.kt:31:28
+//line ../../../src/main/kotlin/Config.kt:31:28
 					_t1 = true
 				} else {
-//line src/main/kotlin/Config.kt:31:48
+//line ../../../src/main/kotlin/Config.kt:31:48
 					_t1 = len(out) > 0
 				}
-//line src/main/kotlin/Config.kt:31:24
+//line ../../../src/main/kotlin/Config.kt:31:24
 				if _t1 {
 					out = append(out, raw)
 				}
 			}
 		}
 	}
-//line src/main/kotlin/Config.kt:36:9
+//line ../../../src/main/kotlin/Config.kt:36:9
 	if !done && value != nil {
-//line src/main/kotlin/Config.kt:36:37
+//line ../../../src/main/kotlin/Config.kt:36:37
 		out = append(out, key+"="+*value)
 	}
-//line src/main/kotlin/Config.kt:37:5
+//line ../../../src/main/kotlin/Config.kt:37:5
 	for {
-//line src/main/kotlin/Config.kt:37:12
+//line ../../../src/main/kotlin/Config.kt:37:12
 		var _t2 bool
-//line src/main/kotlin/Config.kt:37:16
+//line ../../../src/main/kotlin/Config.kt:37:16
 		if len(out) > 0 {
-//line src/main/kotlin/Config.kt:37:50
+//line ../../../src/main/kotlin/Config.kt:37:50
 			_t2 = len(out[len(out)-1]) == 0
 		} else {
-//line src/main/kotlin/Config.kt:37:50
+//line ../../../src/main/kotlin/Config.kt:37:50
 			_t2 = false
 		}
-//line src/main/kotlin/Config.kt:37:12
+//line ../../../src/main/kotlin/Config.kt:37:12
 		if !_t2 {
-//line src/main/kotlin/Config.kt:37:12
+//line ../../../src/main/kotlin/Config.kt:37:12
 			break
 		}
-//line src/main/kotlin/Config.kt:37:74
+//line ../../../src/main/kotlin/Config.kt:37:74
 		_t3 := len(out) - 1
-//line src/main/kotlin/Config.kt:37:65
+//line ../../../src/main/kotlin/Config.kt:37:65
 		out = slices.Delete(out, _t3, _t3+1)
 	}
-//line src/main/kotlin/Config.kt:38:21
+//line ../../../src/main/kotlin/Config.kt:38:21
 	var _t4 string
-//line src/main/kotlin/Config.kt:38:25
+//line ../../../src/main/kotlin/Config.kt:38:25
 	if len(out) == 0 {
-//line src/main/kotlin/Config.kt:38:40
+//line ../../../src/main/kotlin/Config.kt:38:40
 		_t4 = ""
 	} else {
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 		result := ""
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 		_t5 := len(out)
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 		for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 			if i > 0 {
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 				result += "\n"
 			}
-//line src/main/kotlin/Config.kt:38:52
+//line ../../../src/main/kotlin/Config.kt:38:52
 			result += out[i]
 		}
-//line src/main/kotlin/Config.kt:38:48
+//line ../../../src/main/kotlin/Config.kt:38:48
 		_t4 = result + "\n"
 	}
-//line src/main/kotlin/Config.kt:38:5
+//line ../../../src/main/kotlin/Config.kt:38:5
 	WriteText(file, _t4)
 }

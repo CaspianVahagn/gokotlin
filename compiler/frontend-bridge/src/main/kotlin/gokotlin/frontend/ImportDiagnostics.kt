@@ -33,6 +33,8 @@ import org.jetbrains.kotlin.fir.declarations.FirImport
 import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression
+import org.jetbrains.kotlin.fir.expressions.FirResolvedQualifier
+import org.jetbrains.kotlin.fir.symbols.impl.FirTypeAliasSymbol
 import org.jetbrains.kotlin.fir.references.FirNamedReference
 import org.jetbrains.kotlin.fir.references.isError
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType
@@ -56,7 +58,8 @@ import java.util.IdentityHashMap
  *   the `go { }` of package `kotlin`): the message names the Go path instead (`the Go package of 'go.nosuch.f' is not bound: ...`, same position). The name is the
  *   import's name, the qualifiers of the type, or the chain of `.name` accesses on the `go` up to the first call. The other errors at a name of that chain (`No value
  *   passed for parameter 'block'` of `go`, `Unresolved reference 'nosuch' on receiver of type 'Unit'`) are its consequences and dropped.
- * - P-165: `import go.crypto.sha256` (also with an alias) names a Go package, which is no qualifier: `PACKAGE_CANNOT_BE_IMPORTED` gets the two forms that work, and the
+ * - P-165: `import go.hash` (also with an alias) names a Go package that has no qualifier (P-295, ADR-0051: since then only a package with types only, or one whose
+ *   qualifier would clash; `import go.crypto.sha256` resolves): `PACKAGE_CANNOT_BE_IMPORTED` gets the two forms that work, and the
  *   `UNRESOLVED_REFERENCE` of each use of the imported name in the file is dropped (a receiver-less access, the first name of a type; not `x.sha256`).
  * - P-148 / P-162: `Unresolved reference 'GoTags'.` without receiver (or an unresolved import of that name) gets the import of the gokotlin library package, or of the
  *   Go binding, that declares it ([LibraryNames.packagesOf], [LibraryNames.goPackagesOf]).
@@ -67,6 +70,8 @@ import java.util.IdentityHashMap
  * - P-240 (GK-061): `Unresolved reference 'FileHeader' on receiver of type 'File'.` of a bound Go type (a class of a `go.*` package) whose member has that Go name
  *   (`@GoName(name = "FileHeader")`, the class or one of its supertypes) names the Kotlin member: `(the embedded Go field FileHeader is 'fileHeader')`.
  * - P-240 (GK-071): an unresolved `onTimeout` in the block of `select` (or on a `SelectScope`) names the Go timeout case `onAfter(d) { }`.
+ * - P-295 (ADR-0051): `json.Decoder` (a type, or its constructor `json.Decoder()`) after `import go.encoding.json`: the package qualifier has the package's functions,
+ *   variables and constants only; when the Go package declares the type, the hint is its import (`import go.encoding.json.Decoder`).
  *
  * Fail-safe: an unexpected tree or an exception while reading it leaves the diagnostics that need the tree as Kotlin reports them.
  */
@@ -88,6 +93,12 @@ internal object ImportDiagnostics {
                 unboundGoName(d, tree)?.let { go ->
                     messages[d] = "the Go package of '${go.name}' $UNBOUND"
                     dropped += diagnostics.filter { it !== d && rangeOf(it) in go.links }
+                }
+                // P-295: two Go package qualifiers with the same name (`import go.math.rand`, `import go.crypto.rand`): the conflict says which alias helps, the ambiguous uses go
+                conflictingQualifier(d, tree, file)?.let { (import, name) ->
+                    messages[d] = "${d.renderMessage()} (two Go packages are named $name: import one with an alias, import $import as <name>)"
+                    val uses = tree.leading[name].orEmpty() + tree.selected[name].orEmpty()
+                    dropped += diagnostics.filter { it !== d && it.factory != FirErrors.CONFLICTING_IMPORT && rangeOf(it) in uses }
                 }
                 goPackageAsQualifier(d, tree)?.let { (import, name) ->
                     messages[d] = "Go packages are imported with .* or by member: import $import.* or import $import.<member>"
@@ -115,6 +126,12 @@ internal object ImportDiagnostics {
 
         /** P-240 (GK-071): the source ranges of the calls of `kotlin.select` (with their block). */
         val selects = ArrayList<Pair<Int, Int>>()
+
+        /** P-295: the source ranges of the names selected on an unresolved receiver-less name (`intn` of `rand.intn(1)`), by that name. */
+        val selected = HashMap<String, HashSet<Pair<Int, Int>>>()
+
+        /** P-295: the source ranges of the names after a Go package qualifier (`Decoder` of `json.Decoder`), with the Kotlin package of the qualifier (`go.encoding.json`). */
+        val afterQualifier = HashMap<Pair<Int, Int>, FqName>()
 
         init {
             for (i in imports) {
@@ -147,6 +164,18 @@ internal object ImportDiagnostics {
                     val at = rangeOf(e.calleeReference.source)
                     if (name != null && at != null) leading.getOrPut(name) { HashSet() } += at
                 }
+                val inner = e.explicitReceiver as? FirQualifiedAccessExpression
+                if (inner != null && inner.explicitReceiver == null && inner.calleeReference.isError()) {
+                    val name = (inner.calleeReference as? FirNamedReference)?.name?.asString()
+                    val at = rangeOf(e.calleeReference.source)
+                    if (name != null && at != null) selected.getOrPut(name) { HashSet() } += at
+                }
+                // P-295: `json.Encoder(..)` whose receiver is the qualifier of a Go package (a typealias of a `go.*` package)
+                val qualifier = e.explicitReceiver as? FirResolvedQualifier
+                val aliasId = (qualifier?.qualifierSymbol as? FirTypeAliasSymbol)?.classId
+                if (aliasId != null && e.calleeReference.isError() && aliasId.packageFqName.pathSegments().firstOrNull()?.asString() == GO) {
+                    rangeOf(e.calleeReference.source)?.let { afterQualifier[it] = aliasId.asSingleFqName() }
+                }
                 // visited from the outside in: the first chain seen for a `go` is the longest
                 val chain = chain(e) ?: return
                 if (chain.size < 2) return
@@ -157,6 +186,13 @@ internal object ImportDiagnostics {
             private fun userType(t: FirUserTypeRef) {
                 val parts = t.qualifier
                 parts.firstOrNull()?.let { p -> rangeOf(p.source)?.let { leading.getOrPut(p.name.asString()) { HashSet() } += it } }
+                // P-295: `json.Decoder` with `json` the import of a `go.*` name (the qualifier of a Go package, if it is one, is decided with the session)
+                if (parts.size >= 2) {
+                    val first = parts[0].name
+                    val import = imports.firstOrNull { i -> !i.isAllUnder && i.importedFqName?.pathSegments()?.firstOrNull()?.asString() == GO && (i.aliasName ?: i.importedFqName?.shortName()) == first }
+                    val fq = import?.importedFqName
+                    if (fq != null) rangeOf(parts[1].source)?.let { afterQualifier[it] = fq }
+                }
                 if (parts.size < 2 || parts[0].name.asString() != GO) return
                 val first = rangeOf(parts[0].source) ?: return
                 goNames.putIfAbsent(first, GoName(render(parts.map { it.name }), listOf(first)))
@@ -199,6 +235,17 @@ internal object ImportDiagnostics {
         return render(segments) to (import.aliasName ?: fq.shortName()).asString()
     }
 
+    /** P-295: the Go package qualifier import (rendered) that [d] reports as conflicting, and its name; null when [d] is no such conflict. */
+    private fun conflictingQualifier(d: KtDiagnostic, tree: Tree, file: FirFile?): Pair<String, String>? {
+        if (d.severity != KSeverity.ERROR || d.factory != FirErrors.CONFLICTING_IMPORT) return null
+        val import = importOf(d, tree) ?: return null
+        val fq = import.importedFqName ?: return null
+        if (import.isAllUnder || import.aliasName != null || fq.pathSegments().firstOrNull()?.asString() != GO) return null
+        val session = file?.moduleData?.session ?: return null
+        if (session.symbolProvider.getClassLikeSymbolByClassId(ClassId(fq, Name.identifier("package"))) == null) return null
+        return render(fq.pathSegments()) to fq.shortName().asString()
+    }
+
     /** The hint of an unresolved reference or import (P-148, P-162, P-180, P-187, P-240), without parentheses, or null. */
     private fun hint(d: KtDiagnostic, tree: Tree?, session: FirSession?): String? {
         if (d.severity != KSeverity.ERROR) return null
@@ -207,6 +254,8 @@ internal object ImportDiagnostics {
         return when (d.factory) {
             FirErrors.UNRESOLVED_REFERENCE -> {
                 if (!(params.getOrNull(1) as? String).isNullOrBlank()) return null // `for operator '+'`
+                val qualified = tree?.afterQualifier?.get(rangeOf(d))
+                if (qualified != null && session != null) runCatching { qualifierType(session, qualified, name) }.getOrNull()?.let { return it }
                 // the message names the receiver only when its type has no error (`FirDiagnosticRenderers.FOR_OPTIONAL_RECEIVER`)
                 val receiver = (params.getOrNull(2) as? ConeKotlinType)?.takeIf { !it.hasError() }
                 if (receiver != null) {
@@ -256,6 +305,17 @@ internal object ImportDiagnostics {
     /** The argument [argument] of the `@gokotlin.GoName` of [d] (a member of a binding stub), or null. */
     private fun goName(d: FirDeclaration, session: FirSession, argument: String): String? =
         d.annotations.firstOrNull { it.toAnnotationClassIdSafe(session) == GO_NAME }?.getStringArgument(Name.identifier(argument))?.takeIf { it.isNotEmpty() }
+
+    /**
+     * P-295 (ADR-0051): the hint for the type [name] written after the qualifier of the Go package [pkg] (`json.Decoder`): the qualifier's object exists
+     * (`` go.encoding.json.`package` ``) and the package declares [name] as a type; null otherwise.
+     */
+    private fun qualifierType(session: FirSession, pkg: FqName, name: String): String? {
+        val provider = session.symbolProvider
+        if (provider.getClassLikeSymbolByClassId(ClassId(pkg, Name.identifier("package"))) == null) return null
+        if (provider.getClassLikeSymbolByClassId(ClassId(pkg, Name.identifier(name))) == null) return null
+        return "a Go package qualifier has the package's functions, variables and constants; a type is imported by name: import ${render(pkg.pathSegments())}.${Name.identifier(name).render()}"
+    }
 
     /** P-240 (GK-071): the Go `select` has no `onTimeout` (the kotlinx name): its timeout is the case `onAfter(d) { }` of `case <-time.After(d)`. */
     private fun selectCase(name: String): String? {

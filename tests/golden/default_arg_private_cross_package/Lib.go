@@ -11,144 +11,144 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line Lib.kt:7:9
+//line ../Lib.kt:7:9
 var defaultGreeting = "hello"
 
-//line Lib.kt:8:9
+//line ../Lib.kt:8:9
 func suffix() string {
-//line Lib.kt:8:27
+//line ../Lib.kt:8:27
 	return "!"
 }
 
-//line Lib.kt:9:9
+//line ../Lib.kt:9:9
 var calls = 0
 
-//line Lib.kt:10:10
+//line ../Lib.kt:10:10
 var Separator = ", "
 
-//line Lib.kt:12:1
+//line ../Lib.kt:12:1
 func Greet(name string, greeting string) string {
-//line Lib.kt:12:91
+//line ../Lib.kt:12:91
 	return greeting + " " + name
 }
 
-//line Lib.kt:12:44
+//line ../Lib.kt:12:44
 func GreetDefaultGreeting_2() string {
-//line Lib.kt:12:44
+//line ../Lib.kt:12:44
 	return defaultGreeting + suffix()
 }
 
-//line Lib.kt:15:1
+//line ../Lib.kt:15:1
 func Banner(title string, width int, fill string) string {
-//line Lib.kt:15:126
+//line ../Lib.kt:15:126
 	return strings.Repeat(fill, width) + " " + title
 }
 
-//line Lib.kt:15:40
+//line ../Lib.kt:15:40
 func BannerDefaultWidth(title string) int {
-//line Lib.kt:15:40
+//line ../Lib.kt:15:40
 	return len(title) + pad()
 }
 
-//line Lib.kt:15:77
+//line ../Lib.kt:15:77
 func BannerDefaultFill() string {
-//line Lib.kt:15:77
+//line ../Lib.kt:15:77
 	return Decorate("=", suffix())
 }
 
-//line Lib.kt:16:9
+//line ../Lib.kt:16:9
 func pad() int {
-//line Lib.kt:16:22
+//line ../Lib.kt:16:22
 	return 2
 }
 
-//line Lib.kt:17:1
+//line ../Lib.kt:17:1
 func Decorate(s string, mark string) string {
-//line Lib.kt:17:60
+//line ../Lib.kt:17:60
 	return s + mark
 }
 
-//line Lib.kt:20:1
+//line ../Lib.kt:20:1
 func Order(a string, b string, c string) string {
-//line Lib.kt:20:68
+//line ../Lib.kt:20:68
 	return a + " " + b + " " + c
 }
 
-//line Lib.kt:20:34
+//line ../Lib.kt:20:34
 func OrderDefaultB() string {
-//line Lib.kt:20:34
+//line ../Lib.kt:20:34
 	return next("b")
 }
 
-//line Lib.kt:21:9
+//line ../Lib.kt:21:9
 func next(tag string) string {
-//line Lib.kt:21:41
+//line ../Lib.kt:21:41
 	calls++
-//line Lib.kt:21:50
+//line ../Lib.kt:21:50
 	fmt.Println("default " + tag + " #" + strconv.Itoa(calls))
-//line Lib.kt:21:83
+//line ../Lib.kt:21:83
 	return tag + strconv.Itoa(calls)
 }
 
-//line Lib.kt:24:1
+//line ../Lib.kt:24:1
 func Joined(a string, b string, sep string) string {
-//line Lib.kt:24:72
+//line ../Lib.kt:24:72
 	return a + sep + b
 }
 
-//line Lib.kt:27:1
+//line ../Lib.kt:27:1
 func String_shout(s string, mark string) string {
-//line Lib.kt:27:74
+//line ../Lib.kt:27:74
 	return strings.ToUpper(s) + mark
 }
 
-//line Lib.kt:27:33
+//line ../Lib.kt:27:33
 func String_shoutDefaultMark() string {
-//line Lib.kt:27:33
+//line ../Lib.kt:27:33
 	return suffix() + suffix()
 }
 
-//line Lib.kt:30:1
+//line ../Lib.kt:30:1
 func Produce(make func() string) string {
-//line Lib.kt:30:85
+//line ../Lib.kt:30:85
 	return make()
 }
 
-//line Lib.kt:30:34
+//line ../Lib.kt:30:34
 func ProduceDefaultMake() func() string {
-//line Lib.kt:30:34
+//line ../Lib.kt:30:34
 	return func() string {
-//line Lib.kt:30:73
+//line ../Lib.kt:30:73
 		return defaultGreeting + suffix() + suffix()
 	}
 }
 
-//line Lib.kt:32:1
+//line ../Lib.kt:32:1
 type Counter struct {
 	start int
 }
 
-//line Lib.kt:32:14
+//line ../Lib.kt:32:14
 func NewCounter(start int) *Counter {
-//line Lib.kt:32:14
+//line ../Lib.kt:32:14
 	return &Counter{start: start}
 }
 
-//line Lib.kt:33:13
+//line ../Lib.kt:33:13
 func (c *Counter) step() int {
-//line Lib.kt:33:27
+//line ../Lib.kt:33:27
 	return 2
 }
 
-//line Lib.kt:35:5
+//line ../Lib.kt:35:5
 func (c *Counter) Next(by int) int {
-//line Lib.kt:35:52
+//line ../Lib.kt:35:52
 	return c.start + by
 }
 
-//line Lib.kt:35:24
+//line ../Lib.kt:35:24
 func Counter_nextDefaultBy(c *Counter) int {
-//line Lib.kt:35:24
+//line ../Lib.kt:35:24
 	return c.step() * c.start
 }
 
@@ -157,144 +157,144 @@ type Config struct {
 	Port int
 }
 
-//line Lib.kt:38:13
+//line ../Lib.kt:38:13
 func NewConfig(name string, port int) *Config {
-//line Lib.kt:38:13
+//line ../Lib.kt:38:13
 	return &Config{Name: name, Port: port}
 }
 
-//line Lib.kt:38:48
+//line ../Lib.kt:38:48
 func NewConfigDefaultPort() int {
-//line Lib.kt:38:48
+//line ../Lib.kt:38:48
 	return basePort + 1
 }
 
-//line Lib.kt:39:15
+//line ../Lib.kt:39:15
 const basePort = 8079
 
 type RegistryType struct {
 	prefix string
 }
 
-//line Lib.kt:41:1
+//line ../Lib.kt:41:1
 func newRegistry() *RegistryType {
-//line Lib.kt:41:1
+//line ../Lib.kt:41:1
 	return &RegistryType{prefix: "reg:"}
 }
 
-//line Lib.kt:43:5
+//line ../Lib.kt:43:5
 func (r *RegistryType) Key(id int, p string) string {
-//line Lib.kt:43:50
+//line ../Lib.kt:43:50
 	return p
 }
 
-//line Lib.kt:41:1
+//line ../Lib.kt:41:1
 func init() {
-//line Lib.kt:41:1
+//line ../Lib.kt:41:1
 	rt.RegisterClassName(new(RegistryType), "Registry")
 }
 
-//line Lib.kt:41:1
+//line ../Lib.kt:41:1
 var Registry = newRegistry()
 
-//line Lib.kt:43:34
+//line ../Lib.kt:43:34
 func Registry_keyDefaultP(id int) string {
-//line Lib.kt:43:34
+//line ../Lib.kt:43:34
 	return Registry.prefix + strconv.Itoa(id)
 }
 
 type Unit2 struct{}
 
-//line Lib.kt:46:1
+//line ../Lib.kt:46:1
 func NewUnit2() *Unit2 {
-//line Lib.kt:46:1
+//line ../Lib.kt:46:1
 	return &Unit2{}
 }
 
-//line Lib.kt:48:17
+//line ../Lib.kt:48:17
 var unit2Base = 100
 
-//line Lib.kt:49:9
+//line ../Lib.kt:49:9
 func Unit2Of(n int) int {
-//line Lib.kt:49:38
+//line ../Lib.kt:49:38
 	return n * 2
 }
 
-//line Lib.kt:49:25
+//line ../Lib.kt:49:25
 func Unit2Companion_ofDefaultN() int {
-//line Lib.kt:49:25
+//line ../Lib.kt:49:25
 	return unit2Base
 }
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 type Shape interface {
 	isShape()
 	Sides() int
 }
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 type ShapeBase struct {
 	self   Shape
 	sides_ int
 }
 
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 func InitShape(s *ShapeBase, sides int) {
-//line Lib.kt:53:18
+//line ../Lib.kt:53:18
 	s.sides_ = sides
 }
 
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 func NewShape(sides int) Shape {
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 	s := &ShapeBase{}
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 	s.self = s
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 	InitShape(s, sides)
-//line Lib.kt:53:17
+//line ../Lib.kt:53:17
 	return s
 }
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 func (s *ShapeBase) isShape() {}
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 func (s *ShapeBase) selfOrPanic() Shape {
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 	if s.self == nil {
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 		panic(rt.UninitializedBase("Shape", "ShapeBase", "SetShapeSelf"))
 	}
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 	return s.self
 }
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 func SetShapeSelf(s *ShapeBase, self Shape) {
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 	s.self = self
 }
 
-//line Lib.kt:53:18
+//line ../Lib.kt:53:18
 func (s *ShapeBase) Sides() int {
-//line Lib.kt:53:18
+//line ../Lib.kt:53:18
 	return s.sides_
 }
 
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 func init() {
-//line Lib.kt:53:1
+//line ../Lib.kt:53:1
 	rt.RegisterClassName(new(ShapeBase), "Shape")
 }
 
-//line Lib.kt:53:35
+//line ../Lib.kt:53:35
 func NewShapeDefaultSides() int {
-//line Lib.kt:53:35
+//line ../Lib.kt:53:35
 	return defaultSides
 }
 
-//line Lib.kt:54:9
+//line ../Lib.kt:54:9
 var defaultSides = 4
 
 type Base interface {
@@ -303,90 +303,90 @@ type Base interface {
 	Label(t string) string
 }
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 type BaseBase struct {
 	self Base
 }
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func InitBase(b *BaseBase) {}
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func NewBase() Base {
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	b := &BaseBase{}
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	b.self = b
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	InitBase(b)
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	return b
 }
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func (b *BaseBase) isBase() {}
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func (b *BaseBase) selfOrPanic() Base {
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	if b.self == nil {
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 		panic(rt.UninitializedBase("Base", "BaseBase", "SetBaseSelf"))
 	}
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	return b.self
 }
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func SetBaseSelf(b *BaseBase, self Base) {
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	b.self = self
 }
 
-//line Lib.kt:57:15
+//line ../Lib.kt:57:15
 func (b *BaseBase) tag() string {
-//line Lib.kt:57:33
+//line ../Lib.kt:57:33
 	return "base"
 }
 
-//line Lib.kt:58:5
+//line ../Lib.kt:58:5
 func (b *BaseBase) Label(t string) string {
-//line Lib.kt:58:48
+//line ../Lib.kt:58:48
 	return t
 }
 
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 func init() {
-//line Lib.kt:56:1
+//line ../Lib.kt:56:1
 	rt.RegisterClassName(new(BaseBase), "Base")
 }
 
-//line Lib.kt:58:27
+//line ../Lib.kt:58:27
 func Base_labelDefaultT(b Base) string {
-//line Lib.kt:58:27
+//line ../Lib.kt:58:27
 	return b.tag() + "-label"
 }
 
-//line Lib.kt:62:1
+//line ../Lib.kt:62:1
 func Size(n int, label string) string {
-//line Lib.kt:62:59
+//line ../Lib.kt:62:59
 	return label
 }
 
-//line Lib.kt:62:34
+//line ../Lib.kt:62:34
 func SizeDefaultLabel(n int) string {
-//line Lib.kt:62:34
+//line ../Lib.kt:62:34
 	return util.Px(n, util.PxDefaultU()) + suffix()
 }
 
-//line Lib.kt:65:1
+//line ../Lib.kt:65:1
 func LocalUse() string {
-//line Lib.kt:65:30
+//line ../Lib.kt:65:30
 	return Greet("lib", defaultGreeting+suffix())
 }
 
-//line Lib.kt:68:1
+//line ../Lib.kt:68:1
 func GreetDefaultGreeting() string {
-//line Lib.kt:68:46
+//line ../Lib.kt:68:46
 	return "the user's own"
 }

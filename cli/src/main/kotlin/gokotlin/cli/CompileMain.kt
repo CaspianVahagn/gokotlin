@@ -51,6 +51,10 @@ class CompileRequest(
      * optional in the format, which is not bumped.
      */
     val stubs: List<Path>? = null,
+    /**
+     * P-296 (ADR-0052): the `.kt` files of `src/testFixtures/kotlin` when the build compiles the tests, sorted. An optional member, the format is not bumped: absent means none.
+     */
+    val fixtures: List<Path> = emptyList(),
 ) {
     companion object {
         /** The request format this toolchain reads; the launcher finds it in the cli jar ([FORMAT_RESOURCE]) before it writes a request. */
@@ -105,7 +109,7 @@ class CompileRequest(
             return CompileRequest(
                 format, writer, path(o, "root"), str(o, "module"), path(o, "gen"), strOrNull(o, "program"), paths(o, "sources"), paths(o, "tests"), paths(o, "uncompiledTests"),
                 path(o, "resources"), libraries, bool(bind, "transitive"), strings(bind, "extra"), strings(bind, "nonNull"), strings(bind, "tags"), path(bind, "cache"), linePaths,
-                bool(o, "exportCheck"), path(o, "response"), exportStage, if (o["stubs"] == null) null else paths(o, "stubs"),
+                bool(o, "exportCheck"), path(o, "response"), exportStage, if (o["stubs"] == null) null else paths(o, "stubs"), if (o["fixtures"] == null) emptyList() else paths(o, "fixtures"),
             )
         }
     }
@@ -151,7 +155,7 @@ object CompileMain {
         // has no binder of its own: one line naming both versions, as for a request of another format
         val stubs = request.stubs ?: run { err.println("gokt: ${request.noStubs(file)}"); return 2 }
         val layout = try {
-            ProjectLayout.of(request.root, request.module, request.config, request.sources, request.tests, request.libraries)
+            ProjectLayout.of(request.root, request.module, request.config, request.sources, request.tests, request.libraries, request.fixtures)
         } catch (e: ProjectException) {
             err.println("gokt: ${e.message}")
             return respond(request, 1, null, err)

@@ -1,1 +1,5 @@
-go_package_import_qualifier.kt:2:18: error: Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>
+go_package_import_qualifier.kt:4:18: error: Conflicting import: imported name 'rand' is ambiguous. (two Go packages are named rand: import one with an alias, import go.crypto.rand as <name>)
+go_package_import_qualifier.kt:6:11: error: Go packages are imported with .* or by member: import go.hash.* or import go.hash.<member>
+go_package_import_qualifier.kt:7:16: error: Conflicting import: imported name 'rand' is ambiguous. (two Go packages are named rand: import one with an alias, import go.math.rand as <name>)
+go_package_import_qualifier.kt:11:17: error: Unresolved reference 'Decoder'. (a Go package qualifier has the package's functions, variables and constants; a type is imported by name: import go.encoding.json.Decoder)
+go_package_import_qualifier.kt:12:18: error: Unresolved reference 'Encoder'. (a Go package qualifier has the package's functions, variables and constants; a type is imported by name: import go.encoding.json.Encoder)

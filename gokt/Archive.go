@@ -18,88 +18,88 @@ import (
 
 // The path of the archive entry [name] below [root], or an error when it would land outside (`..`, an absolute name): an archive is untrusted input.
 //
-//line src/main/kotlin/Archive.kt:23:9
+//line ../../../src/main/kotlin/Archive.kt:23:9
 func entryPath(root string, name string) string {
 	target := filepath.Join(root, filepath.FromSlash(name))
 	r := rt.Must(filepath.Rel(root, target))
 	if r == ".." || strings.HasPrefix(r, "../") || strings.HasPrefix(r, "..\\") || strings.HasPrefix(filepath.Clean(name), "/") {
-//line src/main/kotlin/Archive.kt:26:108
+//line ../../../src/main/kotlin/Archive.kt:26:108
 		panic(NewGoktException("the archive has an entry that leaves the target directory: "+name, 1))
 	}
-//line src/main/kotlin/Archive.kt:27:5
+//line ../../../src/main/kotlin/Archive.kt:27:5
 	return target
 }
 
-//line src/main/kotlin/Archive.kt:30:9
+//line ../../../src/main/kotlin/Archive.kt:30:9
 func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 	EnsureDir(ParentOf(target))
 	out := rt.NonNil(rt.Must(os.OpenFile(target, 1|64|512, mode)), "os.OpenFile")
 	func() {
-//line src/main/kotlin/Archive.kt:33:5
+//line ../../../src/main/kotlin/Archive.kt:33:5
 		defer func() {
-//line src/main/kotlin/Archive.kt:36:13
+//line ../../../src/main/kotlin/Archive.kt:36:13
 			rt.Check(out.Close())
-//line src/main/kotlin/Archive.kt:33:5
+//line ../../../src/main/kotlin/Archive.kt:33:5
 		}()
 		rt.Must(io.Copy(out, src))
-//line src/main/kotlin/Archive.kt:33:5
+//line ../../../src/main/kotlin/Archive.kt:33:5
 	}()
-//line src/main/kotlin/Archive.kt:38:5
+//line ../../../src/main/kotlin/Archive.kt:38:5
 	rt.Check(os.Chmod(target, mode))
 }
 
 // Extracts the `.tar.gz` [archive] into [root] (entries below directories that do not exist yet are created); a symlink must stay inside [root].
 //
-//line src/main/kotlin/Archive.kt:42:1
+//line ../../../src/main/kotlin/Archive.kt:42:1
 func ExtractTarGz(archive string, root string) {
 	f := rt.NonNil(rt.Must(os.Open(archive)), "os.Open")
 	defer func() {
-//line src/main/kotlin/Archive.kt:69:11
+//line ../../../src/main/kotlin/Archive.kt:69:11
 		rt.Check(f.Close())
-//line src/main/kotlin/Archive.kt:44:5
+//line ../../../src/main/kotlin/Archive.kt:44:5
 	}()
 	gz := rt.NonNil(rt.Must(gzip.NewReader(f)), "gzip.NewReader")
 	tr := tar.NewReader(gz)
 	for {
 		var _t1 *tar.Header
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 		var _t2 bool
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 		func() {
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 			defer func() {
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 				if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 					switch e := rt.ToThrowable(_t3).(type) {
 					case rt.GoError:
-//line src/main/kotlin/Archive.kt:51:21
+//line ../../../src/main/kotlin/Archive.kt:51:21
 						if errors.Is(rt.ErrorOf(e), io.EOF) {
-//line src/main/kotlin/Archive.kt:51:35
+//line ../../../src/main/kotlin/Archive.kt:51:35
 							_t2 = true
-//line src/main/kotlin/Archive.kt:51:35
+//line ../../../src/main/kotlin/Archive.kt:51:35
 							return
 						}
-//line src/main/kotlin/Archive.kt:52:17
+//line ../../../src/main/kotlin/Archive.kt:52:17
 						panic(NewGoktException("the archive "+archive+" is damaged: "+rt.Str(e.Message()), 1))
 					default:
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 						panic(_t3)
 					}
 				}
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 			}()
 			_t1 = rt.NonNil(rt.Must(tr.Next()), "tar.Reader.Next")
-//line src/main/kotlin/Archive.kt:48:21
+//line ../../../src/main/kotlin/Archive.kt:48:21
 		}()
-//line src/main/kotlin/Archive.kt:51:35
+//line ../../../src/main/kotlin/Archive.kt:51:35
 		if _t2 {
-//line src/main/kotlin/Archive.kt:51:35
+//line ../../../src/main/kotlin/Archive.kt:51:35
 			break
 		}
-//line src/main/kotlin/Archive.kt:48:13
+//line ../../../src/main/kotlin/Archive.kt:48:13
 		h := _t1
-//line src/main/kotlin/Archive.kt:54:13
+//line ../../../src/main/kotlin/Archive.kt:54:13
 		target := entryPath(root, h.Name)
 		kind := int(h.Typeflag)
 		if kind == 53 {
@@ -110,10 +110,10 @@ func ExtractTarGz(archive string, root string) {
 			resolved := filepath.Join(ParentOf(target), filepath.FromSlash(h.Linkname))
 			r := rt.Must(filepath.Rel(root, resolved))
 			if r == ".." || strings.HasPrefix(r, "../") || strings.HasPrefix(r, "..\\") || strings.HasPrefix(h.Linkname, "/") {
-//line src/main/kotlin/Archive.kt:63:119
+//line ../../../src/main/kotlin/Archive.kt:63:119
 				panic(NewGoktException("the archive has a symlink that leaves the target directory: "+h.Name+" -> "+h.Linkname, 1))
 			}
-//line src/main/kotlin/Archive.kt:64:17
+//line ../../../src/main/kotlin/Archive.kt:64:17
 			EnsureDir(ParentOf(target))
 			rt.Check(os.Symlink(h.Linkname, target))
 		}
@@ -122,13 +122,13 @@ func ExtractTarGz(archive string, root string) {
 
 // Extracts the `.zip` [archive] into [root] (the JDK of Windows).
 //
-//line src/main/kotlin/Archive.kt:74:1
+//line ../../../src/main/kotlin/Archive.kt:74:1
 func ExtractZip(archive string, root string) {
 	z := rt.NonNil(rt.Must(zip.OpenReader(archive)), "zip.OpenReader")
 	defer func() {
-//line src/main/kotlin/Archive.kt:92:11
+//line ../../../src/main/kotlin/Archive.kt:92:11
 		rt.Check(z.Close())
-//line src/main/kotlin/Archive.kt:76:5
+//line ../../../src/main/kotlin/Archive.kt:76:5
 	}()
 	for _, entry := range *&z.Reader.File {
 		zf := entry
@@ -138,14 +138,14 @@ func ExtractZip(archive string, root string) {
 		} else {
 			rc := rt.NonNil(rt.Must(zf.Open()), "zip.File.Open")
 			func() {
-//line src/main/kotlin/Archive.kt:84:17
+//line ../../../src/main/kotlin/Archive.kt:84:17
 				defer func() {
-//line src/main/kotlin/Archive.kt:87:24
+//line ../../../src/main/kotlin/Archive.kt:87:24
 					rt.Check(rc.Close())
-//line src/main/kotlin/Archive.kt:84:17
+//line ../../../src/main/kotlin/Archive.kt:84:17
 				}()
 				writeEntry(target, rc, zf.FileHeader.Mode())
-//line src/main/kotlin/Archive.kt:84:17
+//line ../../../src/main/kotlin/Archive.kt:84:17
 			}()
 		}
 	}

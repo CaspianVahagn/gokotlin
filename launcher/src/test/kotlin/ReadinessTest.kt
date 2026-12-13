@@ -214,6 +214,30 @@ class ReadinessTest {
     }
 
     @Test
+    fun `an import of a package as a qualifier is stale until the stubs were written for it (P-303)`() {
+        val dir = project()
+        val main = join(dir, "src", "main", "kotlin", "Main.kt")
+        val bindings = join(dir, "build", "gokt", "bindings")
+        writeText(main, "import go.crypto.sha256.sum256\nimport go.strings.*\n\nfun main() {}\n")
+        writeStubs(dir, join("crypto", "sha256.kt"), "strings.kt")
+        assertEquals(Level.OK, find(checkProject(dir, good), "stubs").level)
+        // the package imported as a qualifier, in any form of the directive: the stubs of before have no qualifier for it
+        writeText(main, "import go.crypto.`sha256` as sha\nimport go\n    .strings.*\n\nfun main() {}\n")
+        assertEquals(listOf("go.crypto.sha256", "go.strings.*"), goImports(join(dir, "src", "main", "kotlin")))
+        val stale = find(checkProject(dir, good), "stubs")
+        assertEquals(Level.WARN, stale.level)
+        assertTrue(stale.message.contains("go.crypto.sha256 (as a qualifier)"), stale.message)
+        // written for it: the qualifier file is no package of its own
+        writeStubs(dir, join("crypto", "sha256@qualifier.kt"))
+        writeText(join(bindings, QUALIFIERS_FILE), "crypto/sha256\n")
+        assertEquals(listOf("go.crypto.sha256"), requestedQualifiers(bindings))
+        assertEquals(listOf("go.crypto.sha256", "go.strings"), stubbedPackages(bindings))
+        assertEquals(Level.OK, find(checkProject(dir, good), "stubs").level)
+        // a star import or a member import of the package is no qualifier import
+        assertEquals(emptyList(), staleQualifierImports(listOf("go.strings.*", "go.crypto.sha256.sum256"), stubbedPackages(bindings), emptyList()))
+    }
+
+    @Test
     fun `go that is missing or too old is an error`() {
         val dir = project()
         assertEquals(Level.ERROR, find(checkProject(dir, ReadinessEnv(null, 25, v)), "go").level)

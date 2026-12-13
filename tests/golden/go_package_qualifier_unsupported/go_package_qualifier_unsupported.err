@@ -1,0 +1,7 @@
+go_package_qualifier_unsupported.kt:4:12: error: unsupported: a declaration of the type of the Go package crypto/sha256: a package qualifier is not a value and has no type
+go_package_qualifier_unsupported.kt:7:13: error: unsupported: the Go package crypto/sha256 used as a value (a package qualifier only names its members: sha256.<member>)
+go_package_qualifier_unsupported.kt:8:10: error: unsupported: the Go package crypto/sha256 used as a value (a package qualifier only names its members: sha256.<member>)
+go_package_qualifier_unsupported.kt:8:28: error: unsupported: 'new' of the Go package crypto/sha256 called through a value; call it on the package qualifier (sha256.new())
+go_package_qualifier_unsupported.kt:9:20: error: unsupported: 'toString' on the Go package crypto/sha256: a package qualifier is not a value, it has only the package's functions, variables and constants
+go_package_qualifier_unsupported.kt:10:13: error: unsupported: the Go package crypto/sha256 used as a value (sha256::class): a package qualifier only names its members
+go_package_qualifier_unsupported.kt:11:20: error: unsupported: the Go package crypto/sha256 used as a value (a package qualifier only names its members: sha256.<member>)

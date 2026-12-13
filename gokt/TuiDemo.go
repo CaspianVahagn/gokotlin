@@ -13,21 +13,21 @@ import (
 
 // A JDK of the demo: a Kotlin class as the type of a select (Go's `*Jdk`).
 //
-//line src/main/kotlin/TuiDemo.kt:8:1
+//line ../../../src/main/kotlin/TuiDemo.kt:8:1
 type Jdk struct {
 	Path    string
 	Version string
 }
 
-//line src/main/kotlin/TuiDemo.kt:8:10
+//line ../../../src/main/kotlin/TuiDemo.kt:8:10
 func NewJdk(path string, version string) *Jdk {
-//line src/main/kotlin/TuiDemo.kt:8:10
+//line ../../../src/main/kotlin/TuiDemo.kt:8:10
 	return &Jdk{Path: path, Version: version}
 }
 
 // The answers of the demo form.
 //
-//line src/main/kotlin/TuiDemo.kt:11:1
+//line ../../../src/main/kotlin/TuiDemo.kt:11:1
 type DemoAnswers struct {
 	Jdk   *tui.Answer[*Jdk]
 	Shell *tui.Answer[string]
@@ -36,22 +36,22 @@ type DemoAnswers struct {
 	Name  *tui.Answer[string]
 }
 
-//line src/main/kotlin/TuiDemo.kt:11:18
+//line ../../../src/main/kotlin/TuiDemo.kt:11:18
 func NewDemoAnswers(jdk *tui.Answer[*Jdk], shell *tui.Answer[string], tools *tui.Answer[[]string], ok *tui.Answer[bool], name *tui.Answer[string]) *DemoAnswers {
-//line src/main/kotlin/TuiDemo.kt:11:18
+//line ../../../src/main/kotlin/TuiDemo.kt:11:18
 	return &DemoAnswers{Jdk: jdk, Shell: shell, Tools: tools, Ok: ok, Name: name}
 }
 
 // `gokt tui-demo` (hidden): every widget of `gokotlin.tui` once, the manual check of the interface on a terminal (also a light one: `GOKT_THEME=light`), with
 // `--plain` (prompts as lines), `--yes` (defaults) and `--accessible`. Prints the answers on stdout as `key=value` lines at the end.
 //
-//line src/main/kotlin/TuiDemo.kt:23:1
+//line ../../../src/main/kotlin/TuiDemo.kt:23:1
 func TuiDemo(tui_ *tui.Tui) int {
 	a := tui.Tui_form(tui_, func(this *tui.FormBuilder) *DemoAnswers {
 		this.OnDefault("gokt: tui-demo took the defaults (non-interactive)")
-//line src/main/kotlin/TuiDemo.kt:49:10
+//line ../../../src/main/kotlin/TuiDemo.kt:49:10
 		return tui.FormBuilder_group(this, "gokt tui-demo", "every widget of gokotlin.tui", func(_this1 *tui.GroupBuilder) *DemoAnswers {
-//line src/main/kotlin/TuiDemo.kt:27:13
+//line ../../../src/main/kotlin/TuiDemo.kt:27:13
 			_this1.Note("Setup", "A Kotlin class and a String as the type of a select, a multi-select, a confirm and a validated input.")
 			jdk := tui.GroupBuilder_select(_this1, "Which JDK?", "a Kotlin class as T", func(_this2 *tui.SelectBuilder[*Jdk]) {
 				_this2.Option("Temurin 25 (download)", NewJdk("download", "25"), true)
@@ -72,24 +72,24 @@ func TuiDemo(tui_ *tui.Tui) int {
 			name := _this1.Input("Project name", "demo", "", func(_this2 *tui.InputBuilder) {
 				_this2.Placeholder = "demo"
 				_this2.Validate(func(it string) *string {
-//line src/main/kotlin/TuiDemo.kt:46:32
+//line ../../../src/main/kotlin/TuiDemo.kt:46:32
 					if len(it) == 0 {
-//line src/main/kotlin/TuiDemo.kt:46:46
+//line ../../../src/main/kotlin/TuiDemo.kt:46:46
 						return rt.Ptr("a name is required")
 					}
-//line src/main/kotlin/TuiDemo.kt:46:72
+//line ../../../src/main/kotlin/TuiDemo.kt:46:72
 					return nil
 				})
 			})
-//line src/main/kotlin/TuiDemo.kt:48:53
+//line ../../../src/main/kotlin/TuiDemo.kt:48:53
 			return NewDemoAnswers(jdk, shell, tools, ok, name)
 		})
 	})
 	tui_.WithSpinner("Unpacking the JDK", rt.Ptr("gokt: unpacking the JDK"), func() {
-//line src/main/kotlin/TuiDemo.kt:51:71
+//line ../../../src/main/kotlin/TuiDemo.kt:51:71
 		time.Sleep(time.Millisecond * 900)
 	})
-//line src/main/kotlin/TuiDemo.kt:52:9
+//line ../../../src/main/kotlin/TuiDemo.kt:52:9
 	tui_.Progress(100, "Downloading", rt.Ptr("gokt: downloading"), func(p *tui.Progress) {
 		for i := 1; i <= 100; i++ {
 			p.Set(int64(i))
@@ -99,21 +99,21 @@ func TuiDemo(tui_ *tui.Tui) int {
 	rt.Must(fmt.Println("jdk=" + a.Jdk.Value.Path + " " + a.Jdk.Value.Version))
 	rt.Must(fmt.Println("shell=" + a.Shell.Value))
 	_t1 := a.Tools.Value
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 	result := ""
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 	_t2 := len(_t1)
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 	for i_1 := 0; i_1 < _t2; i_1++ {
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 		if i_1 > 0 {
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 			result += ","
 		}
-//line src/main/kotlin/TuiDemo.kt:60:38
+//line ../../../src/main/kotlin/TuiDemo.kt:60:38
 		result += _t1[i_1]
 	}
-//line src/main/kotlin/TuiDemo.kt:60:5
+//line ../../../src/main/kotlin/TuiDemo.kt:60:5
 	rt.Must(fmt.Println("tools=" + result))
 	rt.Must(fmt.Println("confirm=" + strconv.FormatBool(a.Ok.Value)))
 	rt.Must(fmt.Println("name=" + a.Name.Value))

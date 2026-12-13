@@ -130,6 +130,8 @@ class GokotlinPlugin : Plugin<Project> {
         main.srcDir(ext.sourceDir)
         // the Kotlin tests (`test` of gokt.yaml, P-45) are analysed with the sources: they see the code they test and `kotlin.test`, which is part of the gokotlin stdlib sources
         main.srcDir(projectConfig.map { layout.projectDirectory.dir(it.testSource).asFile }.map { if (it.isDirectory) listOf(it) else emptyList() })
+        // the test fixtures (`src/testFixtures/kotlin`, P-296, ADR-0052) are analysed with the sources too: the tests of every package see them
+        main.srcDir(layout.projectDirectory.dir(ProjectConfig.TEST_FIXTURES).asFile.let { f -> project.provider { if (f.isDirectory) listOf(f) else emptyList() } })
         // the gokotlin libraries of `dependencies:` (P-145, ADR-0045): their sources are read-only source roots next to the project's own, as the compiler sees them: the `path:` ones from gokt.yaml
         // (also before the first build), the others (modules in the Go module cache) from the list that `gokt stubs` and `gokt build` write to build/gokt/dependencies.txt
         val projectDirFile = layout.projectDirectory.asFile
@@ -257,6 +259,7 @@ class GokotlinPlugin : Plugin<Project> {
             t.stubs.convention(layout.buildDirectory.dir("gokt/bindings"))
             // P-173: `gokt bind` binds the imports of the tests too
             t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
+            t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } })
         }
         if (probe) project.tasks.withType(GoktProbeTask::class.java).configureEach { it.dependsOn(stubs) }
         // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them
@@ -294,8 +297,9 @@ class GokotlinPlugin : Plugin<Project> {
                 t.program("goktRun")
             }
             project.tasks.register("goktTest", GoktTestTask::class.java) { t ->
-                t.wire("test", "Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
+                t.wire("test", "Compiles the Kotlin sources, tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
                 t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
+                t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } })
                 t.configTest.set(projectConfig.map { it.testSource })
                 t.outputs.upToDateWhen { false }
             }

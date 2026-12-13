@@ -17,68 +17,68 @@ import (
 
 // One task of the Gradle build of a project: its [name], the [group] it is listed under (`other` when it has none) and its [description].
 //
-//line src/main/kotlin/GradleTasks.kt:7:1
+//line ../../../src/main/kotlin/GradleTasks.kt:7:1
 type GradleTask struct {
 	Name        string
 	Group       string
 	Description string
 }
 
-//line src/main/kotlin/GradleTasks.kt:7:17
+//line ../../../src/main/kotlin/GradleTasks.kt:7:17
 func NewGradleTask(name string, group string, description string) *GradleTask {
-//line src/main/kotlin/GradleTasks.kt:7:17
+//line ../../../src/main/kotlin/GradleTasks.kt:7:17
 	return &GradleTask{Name: name, Group: group, Description: description}
 }
 
 // Where a task list came from, for the line that says so: the plugin task `goktTasks`, the text of `gradlew tasks --all` (an older plugin), the cache.
 //
-//line src/main/kotlin/GradleTasks.kt:10:1
+//line ../../../src/main/kotlin/GradleTasks.kt:10:1
 type TaskList struct {
 	Tasks  []*GradleTask
 	Source string
 }
 
-//line src/main/kotlin/GradleTasks.kt:10:15
+//line ../../../src/main/kotlin/GradleTasks.kt:10:15
 func NewTaskList(tasks []*GradleTask, source string) *TaskList {
-//line src/main/kotlin/GradleTasks.kt:10:15
+//line ../../../src/main/kotlin/GradleTasks.kt:10:15
 	return &TaskList{Tasks: tasks, Source: source}
 }
 
 // A task of a `goktTasks` line with the Gradle path of its project (`"project":":app-a"`, P-172); null from a plugin before P-172.
 //
-//line src/main/kotlin/GradleTasks.kt:13:1
+//line ../../../src/main/kotlin/GradleTasks.kt:13:1
 type ListedTask struct {
 	Task    *GradleTask
 	Project *string
 }
 
-//line src/main/kotlin/GradleTasks.kt:13:17
+//line ../../../src/main/kotlin/GradleTasks.kt:13:17
 func NewListedTask(task *GradleTask, project *string) *ListedTask {
-//line src/main/kotlin/GradleTasks.kt:13:17
+//line ../../../src/main/kotlin/GradleTasks.kt:13:17
 	return &ListedTask{Task: task, Project: project}
 }
 
 // The tasks of the one-line JSON that the plugin task `goktTasks` prints (`[{"name":"goktBuild","group":"gokotlin","description":"..."}, ...]`, P-102c). The first line of
 // [text] that starts with `[` is taken; Gradle's own lines around it are ignored. Null when there is none.
 //
-//line src/main/kotlin/GradleTasks.kt:19:1
+//line ../../../src/main/kotlin/GradleTasks.kt:19:1
 func ParseTaskJson(text string) []*GradleTask {
 	for _, raw := range strutil.Lines(text) {
 		line := strutil.Trim(raw)
 		if !strings.HasPrefix(line, "[") {
-//line src/main/kotlin/GradleTasks.kt:22:36
+//line ../../../src/main/kotlin/GradleTasks.kt:22:36
 			continue
 		}
-//line src/main/kotlin/GradleTasks.kt:23:36
+//line ../../../src/main/kotlin/GradleTasks.kt:23:36
 		_t1 := parseTaskLine(line)
-//line src/main/kotlin/GradleTasks.kt:23:36
+//line ../../../src/main/kotlin/GradleTasks.kt:23:36
 		result := make([]*GradleTask, 0, len(_t1))
-//line src/main/kotlin/GradleTasks.kt:23:36
+//line ../../../src/main/kotlin/GradleTasks.kt:23:36
 		for _, it := range _t1 {
-//line src/main/kotlin/GradleTasks.kt:23:36
+//line ../../../src/main/kotlin/GradleTasks.kt:23:36
 			result = append(result, it.Task)
 		}
-//line src/main/kotlin/GradleTasks.kt:23:9
+//line ../../../src/main/kotlin/GradleTasks.kt:23:9
 		return result
 	}
 	return nil
@@ -88,108 +88,108 @@ func ParseTaskJson(text string) []*GradleTask {
 // any order. A task of [self] keeps its name, a task of another project is named by its path (`:app-a:goktRun`), which the wrapper started for [self] runs. Sorted by name. One line
 // without project paths (a plugin before P-172) is taken as it is; several of them cannot be told apart: null, as for no line at all.
 //
-//line src/main/kotlin/GradleTasks.kt:33:1
+//line ../../../src/main/kotlin/GradleTasks.kt:33:1
 func ParseTaskListing(text string, self string) []*GradleTask {
 	lines := [][]*ListedTask{}
 	for _, raw := range strutil.Lines(text) {
 		line := strutil.Trim(raw)
 		if strings.HasPrefix(line, "[") {
-//line src/main/kotlin/GradleTasks.kt:37:41
+//line ../../../src/main/kotlin/GradleTasks.kt:37:41
 			lines = append(lines, parseTaskLine(line))
 		}
 	}
-//line src/main/kotlin/GradleTasks.kt:39:9
+//line ../../../src/main/kotlin/GradleTasks.kt:39:9
 	if len(lines) == 0 {
-//line src/main/kotlin/GradleTasks.kt:39:26
+//line ../../../src/main/kotlin/GradleTasks.kt:39:26
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:40:21
+//line ../../../src/main/kotlin/GradleTasks.kt:40:21
 	all := []*ListedTask{}
-//line src/main/kotlin/GradleTasks.kt:40:21
+//line ../../../src/main/kotlin/GradleTasks.kt:40:21
 	for _, it := range lines {
-//line src/main/kotlin/GradleTasks.kt:40:21
+//line ../../../src/main/kotlin/GradleTasks.kt:40:21
 		_t1 := it
-//line src/main/kotlin/GradleTasks.kt:40:21
+//line ../../../src/main/kotlin/GradleTasks.kt:40:21
 		for _, inner := range _t1 {
-//line src/main/kotlin/GradleTasks.kt:40:21
+//line ../../../src/main/kotlin/GradleTasks.kt:40:21
 			all = append(all, inner)
 		}
 	}
-//line src/main/kotlin/GradleTasks.kt:41:13
+//line ../../../src/main/kotlin/GradleTasks.kt:41:13
 	found := false
-//line src/main/kotlin/GradleTasks.kt:41:13
+//line ../../../src/main/kotlin/GradleTasks.kt:41:13
 	for _, it := range all {
-//line src/main/kotlin/GradleTasks.kt:41:13
+//line ../../../src/main/kotlin/GradleTasks.kt:41:13
 		if it.Project == nil {
-//line src/main/kotlin/GradleTasks.kt:41:13
+//line ../../../src/main/kotlin/GradleTasks.kt:41:13
 			found = true
-//line src/main/kotlin/GradleTasks.kt:41:13
+//line ../../../src/main/kotlin/GradleTasks.kt:41:13
 			break
 		}
 	}
-//line src/main/kotlin/GradleTasks.kt:41:9
+//line ../../../src/main/kotlin/GradleTasks.kt:41:9
 	if found {
-//line src/main/kotlin/GradleTasks.kt:41:52
+//line ../../../src/main/kotlin/GradleTasks.kt:41:52
 		if len(lines) == 1 {
-//line src/main/kotlin/GradleTasks.kt:41:73
+//line ../../../src/main/kotlin/GradleTasks.kt:41:73
 			result_1 := make([]*GradleTask, 0, len(all))
-//line src/main/kotlin/GradleTasks.kt:41:73
+//line ../../../src/main/kotlin/GradleTasks.kt:41:73
 			for _, it := range all {
-//line src/main/kotlin/GradleTasks.kt:41:73
+//line ../../../src/main/kotlin/GradleTasks.kt:41:73
 				result_1 = append(result_1, it.Task)
 			}
-//line src/main/kotlin/GradleTasks.kt:41:73
+//line ../../../src/main/kotlin/GradleTasks.kt:41:73
 			return result_1
 		}
-//line src/main/kotlin/GradleTasks.kt:41:94
+//line ../../../src/main/kotlin/GradleTasks.kt:41:94
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:42:5
+//line ../../../src/main/kotlin/GradleTasks.kt:42:5
 	out := []*GradleTask{}
 	for _, t := range all {
 		p := rt.Deref(t.Project)
 		var name string
-//line src/main/kotlin/GradleTasks.kt:45:24
+//line ../../../src/main/kotlin/GradleTasks.kt:45:24
 		if p == self {
-//line src/main/kotlin/GradleTasks.kt:45:42
+//line ../../../src/main/kotlin/GradleTasks.kt:45:42
 			name = t.Task.Name
 		} else if p == ":" {
-//line src/main/kotlin/GradleTasks.kt:45:66
+//line ../../../src/main/kotlin/GradleTasks.kt:45:66
 			name = ":" + t.Task.Name
 		} else {
-//line src/main/kotlin/GradleTasks.kt:45:89
+//line ../../../src/main/kotlin/GradleTasks.kt:45:89
 			name = p + ":" + t.Task.Name
 		}
-//line src/main/kotlin/GradleTasks.kt:46:13
+//line ../../../src/main/kotlin/GradleTasks.kt:46:13
 		out = append(out, NewGradleTask(name, t.Task.Group, t.Task.Description))
 	}
 	result_2 := append([]*GradleTask{}, out...)
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 	slices.SortStableFunc(result_2, func(a *GradleTask, b *GradleTask) int {
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 		x := a.Name
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 		y := b.Name
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 		if x < y {
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 			return -1
 		}
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 		if x > y {
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 			return 1
 		}
-//line src/main/kotlin/GradleTasks.kt:48:16
+//line ../../../src/main/kotlin/GradleTasks.kt:48:16
 		return 0
 	})
-//line src/main/kotlin/GradleTasks.kt:48:5
+//line ../../../src/main/kotlin/GradleTasks.kt:48:5
 	return result_2
 }
 
 // The tasks of one JSON line `[{...},{...}]` of `goktTasks`.
 //
-//line src/main/kotlin/GradleTasks.kt:52:9
+//line ../../../src/main/kotlin/GradleTasks.kt:52:9
 func parseTaskLine(line string) []*ListedTask {
 	tasks := []*ListedTask{}
 	i := 1
@@ -208,53 +208,53 @@ func parseTaskLine(line string) []*ListedTask {
 			key := readJsonString(line, i)
 			i = key.Second
 			for i < len(line) && strutil.CharAt(line, i) != ':' {
-//line src/main/kotlin/GradleTasks.kt:69:55
+//line ../../../src/main/kotlin/GradleTasks.kt:69:55
 				i++
 			}
-//line src/main/kotlin/GradleTasks.kt:70:13
+//line ../../../src/main/kotlin/GradleTasks.kt:70:13
 			i++
 			for i < len(line) && strutil.CharAt(line, i) != '"' {
-//line src/main/kotlin/GradleTasks.kt:71:55
+//line ../../../src/main/kotlin/GradleTasks.kt:71:55
 				i++
 			}
-//line src/main/kotlin/GradleTasks.kt:72:13
+//line ../../../src/main/kotlin/GradleTasks.kt:72:13
 			value := readJsonString(line, i)
 			i = value.Second
 			members[key.First] = value.First
 		}
 		i++
 		_t1, ok := members["name"]
-//line src/main/kotlin/GradleTasks.kt:77:20
+//line ../../../src/main/kotlin/GradleTasks.kt:77:20
 		if !ok {
-//line src/main/kotlin/GradleTasks.kt:77:39
+//line ../../../src/main/kotlin/GradleTasks.kt:77:39
 			continue
 		}
-//line src/main/kotlin/GradleTasks.kt:77:9
+//line ../../../src/main/kotlin/GradleTasks.kt:77:9
 		name := _t1
 		_t2, ok_1 := members["group"]
-//line src/main/kotlin/GradleTasks.kt:78:47
+//line ../../../src/main/kotlin/GradleTasks.kt:78:47
 		var _t3 string
-//line src/main/kotlin/GradleTasks.kt:78:47
+//line ../../../src/main/kotlin/GradleTasks.kt:78:47
 		if !ok_1 {
-//line src/main/kotlin/GradleTasks.kt:78:67
+//line ../../../src/main/kotlin/GradleTasks.kt:78:67
 			_t3 = "other"
 		} else {
-//line src/main/kotlin/GradleTasks.kt:78:47
+//line ../../../src/main/kotlin/GradleTasks.kt:78:47
 			_t3 = _t2
 		}
-//line src/main/kotlin/GradleTasks.kt:78:76
+//line ../../../src/main/kotlin/GradleTasks.kt:78:76
 		_t4, ok_2 := members["description"]
-//line src/main/kotlin/GradleTasks.kt:78:76
+//line ../../../src/main/kotlin/GradleTasks.kt:78:76
 		var _t5 string
-//line src/main/kotlin/GradleTasks.kt:78:76
+//line ../../../src/main/kotlin/GradleTasks.kt:78:76
 		if !ok_2 {
-//line src/main/kotlin/GradleTasks.kt:78:102
+//line ../../../src/main/kotlin/GradleTasks.kt:78:102
 			_t5 = ""
 		} else {
-//line src/main/kotlin/GradleTasks.kt:78:76
+//line ../../../src/main/kotlin/GradleTasks.kt:78:76
 			_t5 = _t4
 		}
-//line src/main/kotlin/GradleTasks.kt:78:15
+//line ../../../src/main/kotlin/GradleTasks.kt:78:15
 		tasks = append(tasks, NewListedTask(NewGradleTask(name, _t3, _t5), rt.Lookup(members, "project")))
 	}
 	return tasks
@@ -262,7 +262,7 @@ func parseTaskLine(line string) []*ListedTask {
 
 // The JSON string that starts at the quote at [start]: its text and the index after the closing quote.
 //
-//line src/main/kotlin/GradleTasks.kt:84:9
+//line ../../../src/main/kotlin/GradleTasks.kt:84:9
 func readJsonString(text string, start int) *rt.Pair[string, int] {
 	sb := new(strings.Builder)
 	i := start + 1
@@ -271,34 +271,34 @@ func readJsonString(text string, start int) *rt.Pair[string, int] {
 		if c == '\\' && i+1 < len(text) {
 			n := strutil.CharAt(text, i+1)
 			if n == 'n' {
-//line src/main/kotlin/GradleTasks.kt:91:30
+//line ../../../src/main/kotlin/GradleTasks.kt:91:30
 				sb.WriteRune('\n')
 			} else if n == 't' {
-//line src/main/kotlin/GradleTasks.kt:92:35
+//line ../../../src/main/kotlin/GradleTasks.kt:92:35
 				sb.WriteRune('\t')
 			} else if n == 'r' {
-//line src/main/kotlin/GradleTasks.kt:93:35
+//line ../../../src/main/kotlin/GradleTasks.kt:93:35
 				sb.WriteRune('\r')
 			} else if n == 'u' && i+5 < len(text) {
 				_t1 := strutil.ToIntOrNilRadix(text[i+2:i+6], 16)
-//line src/main/kotlin/GradleTasks.kt:95:28
+//line ../../../src/main/kotlin/GradleTasks.kt:95:28
 				var _t2 int
-//line src/main/kotlin/GradleTasks.kt:95:28
+//line ../../../src/main/kotlin/GradleTasks.kt:95:28
 				if _t1 == nil {
-//line src/main/kotlin/GradleTasks.kt:95:76
+//line ../../../src/main/kotlin/GradleTasks.kt:95:76
 					_t2 = 63
 				} else {
-//line src/main/kotlin/GradleTasks.kt:95:28
+//line ../../../src/main/kotlin/GradleTasks.kt:95:28
 					_t2 = *_t1
 				}
-//line src/main/kotlin/GradleTasks.kt:95:20
+//line ../../../src/main/kotlin/GradleTasks.kt:95:20
 				sb.WriteRune(rune(_t2))
 				i += 4
 			} else {
-//line src/main/kotlin/GradleTasks.kt:97:23
+//line ../../../src/main/kotlin/GradleTasks.kt:97:23
 				sb.WriteRune(n)
 			}
-//line src/main/kotlin/GradleTasks.kt:98:13
+//line ../../../src/main/kotlin/GradleTasks.kt:98:13
 			i += 2
 		} else {
 			sb.WriteRune(c)
@@ -311,7 +311,7 @@ func readJsonString(text string, start int) *rt.Pair[string, int] {
 // The tasks of the text of `./gradlew tasks --all --console=plain` (the fallback for a project whose plugin has no `goktTasks`): a heading `Gokotlin tasks` under a line of dashes
 // starts a group, `name - description` and `name` lines belong to it. Lines that are not a task (`To see all tasks...`, empty ones, the `Other tasks` of a build without a group) are skipped.
 //
-//line src/main/kotlin/GradleTasks.kt:111:1
+//line ../../../src/main/kotlin/GradleTasks.kt:111:1
 func ParseTasksText(text string) []*GradleTask {
 	out := []*GradleTask{}
 	lines := strutil.Lines(text)
@@ -320,149 +320,149 @@ func ParseTasksText(text string) []*GradleTask {
 	for i < len(lines) {
 		line := strutil.TrimEnd(lines[i])
 		_t1 := i + 1
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 		var _t2 *string
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 		for {
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 			if _t1 < 0 || _t1 >= len(lines) {
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 				break
 			}
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 			_t2 = rt.Ptr(lines[_t1])
-//line src/main/kotlin/GradleTasks.kt:118:26
+//line ../../../src/main/kotlin/GradleTasks.kt:118:26
 			break
 		}
-//line src/main/kotlin/GradleTasks.kt:118:44
+//line ../../../src/main/kotlin/GradleTasks.kt:118:44
 		var _t3 *string
-//line src/main/kotlin/GradleTasks.kt:118:44
+//line ../../../src/main/kotlin/GradleTasks.kt:118:44
 		if _t2 != nil {
-//line src/main/kotlin/GradleTasks.kt:118:44
+//line ../../../src/main/kotlin/GradleTasks.kt:118:44
 			_t3 = rt.Ptr(strutil.Trim(*_t2))
 		}
-//line src/main/kotlin/GradleTasks.kt:118:9
+//line ../../../src/main/kotlin/GradleTasks.kt:118:9
 		var next string
-//line src/main/kotlin/GradleTasks.kt:118:20
+//line ../../../src/main/kotlin/GradleTasks.kt:118:20
 		if _t3 == nil {
-//line src/main/kotlin/GradleTasks.kt:118:54
+//line ../../../src/main/kotlin/GradleTasks.kt:118:54
 			next = ""
 		} else {
-//line src/main/kotlin/GradleTasks.kt:118:20
+//line ../../../src/main/kotlin/GradleTasks.kt:118:20
 			next = *_t3
 		}
-//line src/main/kotlin/GradleTasks.kt:119:13
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		var _t4 bool
-//line src/main/kotlin/GradleTasks.kt:119:13
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		var _t5 bool
-//line src/main/kotlin/GradleTasks.kt:119:13
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		if len(line) != 0 && len(next) >= 3 {
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 			var _t6 bool
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 		loop:
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 			for {
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 				for _, it := range next {
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 					if it != '-' {
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 						_t6 = false
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 						break loop
 					}
 				}
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 				_t6 = true
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 				break
 			}
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 			_t5 = _t6
 		} else {
-//line src/main/kotlin/GradleTasks.kt:119:59
+//line ../../../src/main/kotlin/GradleTasks.kt:119:59
 			_t5 = false
 		}
-//line src/main/kotlin/GradleTasks.kt:119:13
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		if _t5 {
-//line src/main/kotlin/GradleTasks.kt:119:80
+//line ../../../src/main/kotlin/GradleTasks.kt:119:80
 			_t4 = !strings.HasPrefix(line, " ")
 		} else {
-//line src/main/kotlin/GradleTasks.kt:119:80
+//line ../../../src/main/kotlin/GradleTasks.kt:119:80
 			_t4 = false
 		}
-//line src/main/kotlin/GradleTasks.kt:119:13
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		if _t4 {
 			if strings.HasSuffix(line, " tasks") {
-//line src/main/kotlin/GradleTasks.kt:120:55
+//line ../../../src/main/kotlin/GradleTasks.kt:120:55
 				text_1 := line
-//line src/main/kotlin/GradleTasks.kt:120:55
+//line ../../../src/main/kotlin/GradleTasks.kt:120:55
 				var _t7 string
-//line src/main/kotlin/GradleTasks.kt:120:55
+//line ../../../src/main/kotlin/GradleTasks.kt:120:55
 				if strings.HasSuffix(text_1, " tasks") {
-//line src/main/kotlin/GradleTasks.kt:120:55
+//line ../../../src/main/kotlin/GradleTasks.kt:120:55
 					_t7 = text_1[0 : len(text_1)-len(" tasks")]
 				} else {
-//line src/main/kotlin/GradleTasks.kt:120:55
+//line ../../../src/main/kotlin/GradleTasks.kt:120:55
 					_t7 = text_1
 				}
-//line src/main/kotlin/GradleTasks.kt:120:78
+//line ../../../src/main/kotlin/GradleTasks.kt:120:78
 				group = strings.ToLower(_t7)
 			} else {
-//line src/main/kotlin/GradleTasks.kt:120:100
+//line ../../../src/main/kotlin/GradleTasks.kt:120:100
 				group = strings.ToLower(line)
 			}
-//line src/main/kotlin/GradleTasks.kt:121:13
+//line ../../../src/main/kotlin/GradleTasks.kt:121:13
 			i += 2
 			continue
 		}
 		if len(line) != 0 && strutil.CharAt(line, 0) != ' ' && strutil.CharAt(line, 0) != '-' && !strings.Contains(line, " ") || strings.Contains(line, " - ") && strutil.CharAt(line, 0) != ' ' {
 			text_2 := line
-//line src/main/kotlin/GradleTasks.kt:125:29
+//line ../../../src/main/kotlin/GradleTasks.kt:125:29
 			index := strings.Index(text_2, " - ")
-//line src/main/kotlin/GradleTasks.kt:125:29
+//line ../../../src/main/kotlin/GradleTasks.kt:125:29
 			var _t8 string
-//line src/main/kotlin/GradleTasks.kt:125:29
+//line ../../../src/main/kotlin/GradleTasks.kt:125:29
 			if index < 0 {
-//line src/main/kotlin/GradleTasks.kt:125:29
+//line ../../../src/main/kotlin/GradleTasks.kt:125:29
 				_t8 = line
 			} else {
-//line src/main/kotlin/GradleTasks.kt:125:29
+//line ../../../src/main/kotlin/GradleTasks.kt:125:29
 				_t8 = text_2[0:index]
 			}
-//line src/main/kotlin/GradleTasks.kt:125:13
+//line ../../../src/main/kotlin/GradleTasks.kt:125:13
 			name := strutil.Trim(_t8)
 			var description string
-//line src/main/kotlin/GradleTasks.kt:126:35
+//line ../../../src/main/kotlin/GradleTasks.kt:126:35
 			if strings.Contains(line, " - ") {
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				text_3 := line
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				index_1 := strings.Index(text_3, " - ")
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				var _t9 string
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				if index_1 < 0 {
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 					_t9 = line
 				} else {
-//line src/main/kotlin/GradleTasks.kt:126:62
+//line ../../../src/main/kotlin/GradleTasks.kt:126:62
 					_t9 = text_3[index_1+len(" - "):]
 				}
-//line src/main/kotlin/GradleTasks.kt:126:84
+//line ../../../src/main/kotlin/GradleTasks.kt:126:84
 				description = strutil.Trim(_t9)
 			} else {
-//line src/main/kotlin/GradleTasks.kt:126:96
+//line ../../../src/main/kotlin/GradleTasks.kt:126:96
 				description = ""
 			}
-//line src/main/kotlin/GradleTasks.kt:127:17
+//line ../../../src/main/kotlin/GradleTasks.kt:127:17
 			if len(name) != 0 && !strings.Contains(name, " ") && !strings.HasSuffix(name, ":") {
-//line src/main/kotlin/GradleTasks.kt:127:86
+//line ../../../src/main/kotlin/GradleTasks.kt:127:86
 				out = append(out, NewGradleTask(name, group, description))
 			}
 		}
-//line src/main/kotlin/GradleTasks.kt:129:9
+//line ../../../src/main/kotlin/GradleTasks.kt:129:9
 		i++
 	}
 	return out
@@ -470,228 +470,228 @@ func ParseTasksText(text string) []*GradleTask {
 
 // `name  size  mtime` of the build files, one per line: the cache of the task list is valid while this text is the same.
 //
-//line src/main/kotlin/GradleTasks.kt:135:1
+//line ../../../src/main/kotlin/GradleTasks.kt:135:1
 func TaskFingerprint(root string) string {
 	sb := new(strings.Builder)
 	_t1 := GOKT_VERSION
-//line src/main/kotlin/GradleTasks.kt:137:8
+//line ../../../src/main/kotlin/GradleTasks.kt:137:8
 	sb.WriteString(_t1)
-//line src/main/kotlin/GradleTasks.kt:137:29
+//line ../../../src/main/kotlin/GradleTasks.kt:137:29
 	sb.WriteRune('\n')
 	for _, rel := range []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle", "gradle.properties", "gradle/wrapper/gradle-wrapper.properties", "gokt.yaml", "go.mod"} {
 		_t2 := rt.ResultOf(os.Stat(filepath.Join(root, rel)))
-//line src/main/kotlin/GradleTasks.kt:139:54
+//line ../../../src/main/kotlin/GradleTasks.kt:139:54
 		var _t3 fs.FileInfo
-//line src/main/kotlin/GradleTasks.kt:139:54
+//line ../../../src/main/kotlin/GradleTasks.kt:139:54
 		if !_t2.IsFailure() {
-//line src/main/kotlin/GradleTasks.kt:139:54
+//line ../../../src/main/kotlin/GradleTasks.kt:139:54
 			_t3 = _t2.Value()
 		}
-//line src/main/kotlin/GradleTasks.kt:139:20
+//line ../../../src/main/kotlin/GradleTasks.kt:139:20
 		if _t3 == nil {
-//line src/main/kotlin/GradleTasks.kt:139:69
+//line ../../../src/main/kotlin/GradleTasks.kt:139:69
 			continue
 		}
-//line src/main/kotlin/GradleTasks.kt:139:9
+//line ../../../src/main/kotlin/GradleTasks.kt:139:9
 		info := _t3
 		sb.WriteString(rel)
-//line src/main/kotlin/GradleTasks.kt:140:24
+//line ../../../src/main/kotlin/GradleTasks.kt:140:24
 		sb.WriteRune(' ')
-//line src/main/kotlin/GradleTasks.kt:140:55
+//line ../../../src/main/kotlin/GradleTasks.kt:140:55
 		_t4 := strconv.FormatInt(info.Size(), 10)
-//line src/main/kotlin/GradleTasks.kt:140:36
+//line ../../../src/main/kotlin/GradleTasks.kt:140:36
 		sb.WriteString(_t4)
-//line src/main/kotlin/GradleTasks.kt:140:67
+//line ../../../src/main/kotlin/GradleTasks.kt:140:67
 		sb.WriteRune(' ')
-//line src/main/kotlin/GradleTasks.kt:140:112
+//line ../../../src/main/kotlin/GradleTasks.kt:140:112
 		_t5 := strconv.FormatInt(info.ModTime().UnixNano(), 10)
-//line src/main/kotlin/GradleTasks.kt:140:79
+//line ../../../src/main/kotlin/GradleTasks.kt:140:79
 		sb.WriteString(_t5)
-//line src/main/kotlin/GradleTasks.kt:140:124
+//line ../../../src/main/kotlin/GradleTasks.kt:140:124
 		sb.WriteRune('\n')
 	}
-//line src/main/kotlin/GradleTasks.kt:143:5
+//line ../../../src/main/kotlin/GradleTasks.kt:143:5
 	for _, p := range IncludedProjects(root) {
 		for _, rel := range []string{"build.gradle.kts", "build.gradle", "gokt.yaml"} {
 			_t6 := rt.ResultOf(os.Stat(filepath.Join(root, p, rel)))
-//line src/main/kotlin/GradleTasks.kt:145:61
+//line ../../../src/main/kotlin/GradleTasks.kt:145:61
 			var _t7 fs.FileInfo
-//line src/main/kotlin/GradleTasks.kt:145:61
+//line ../../../src/main/kotlin/GradleTasks.kt:145:61
 			if !_t6.IsFailure() {
-//line src/main/kotlin/GradleTasks.kt:145:61
+//line ../../../src/main/kotlin/GradleTasks.kt:145:61
 				_t7 = _t6.Value()
 			}
-//line src/main/kotlin/GradleTasks.kt:145:24
+//line ../../../src/main/kotlin/GradleTasks.kt:145:24
 			if _t7 == nil {
-//line src/main/kotlin/GradleTasks.kt:145:76
+//line ../../../src/main/kotlin/GradleTasks.kt:145:76
 				continue
 			}
-//line src/main/kotlin/GradleTasks.kt:145:13
+//line ../../../src/main/kotlin/GradleTasks.kt:145:13
 			info := _t7
 			sb.WriteString(p)
-//line src/main/kotlin/GradleTasks.kt:146:26
+//line ../../../src/main/kotlin/GradleTasks.kt:146:26
 			sb.WriteRune('/')
-//line src/main/kotlin/GradleTasks.kt:146:38
+//line ../../../src/main/kotlin/GradleTasks.kt:146:38
 			sb.WriteString(rel)
-//line src/main/kotlin/GradleTasks.kt:146:50
+//line ../../../src/main/kotlin/GradleTasks.kt:146:50
 			sb.WriteRune(' ')
-//line src/main/kotlin/GradleTasks.kt:146:81
+//line ../../../src/main/kotlin/GradleTasks.kt:146:81
 			_t8 := strconv.FormatInt(info.Size(), 10)
-//line src/main/kotlin/GradleTasks.kt:146:62
+//line ../../../src/main/kotlin/GradleTasks.kt:146:62
 			sb.WriteString(_t8)
-//line src/main/kotlin/GradleTasks.kt:146:93
+//line ../../../src/main/kotlin/GradleTasks.kt:146:93
 			sb.WriteRune(' ')
-//line src/main/kotlin/GradleTasks.kt:146:138
+//line ../../../src/main/kotlin/GradleTasks.kt:146:138
 			_t9 := strconv.FormatInt(info.ModTime().UnixNano(), 10)
-//line src/main/kotlin/GradleTasks.kt:146:105
+//line ../../../src/main/kotlin/GradleTasks.kt:146:105
 			sb.WriteString(_t9)
-//line src/main/kotlin/GradleTasks.kt:146:150
+//line ../../../src/main/kotlin/GradleTasks.kt:146:150
 			sb.WriteRune('\n')
 		}
 	}
 	return sb.String()
 }
 
-//line src/main/kotlin/GradleTasks.kt:152:9
+//line ../../../src/main/kotlin/GradleTasks.kt:152:9
 func cacheFile(root string) string {
-//line src/main/kotlin/GradleTasks.kt:152:88
+//line ../../../src/main/kotlin/GradleTasks.kt:152:88
 	return filepath.Join(root, "build", "gokt", "tasks.json")
 }
 
 // The cached task list when it was written for the current [taskFingerprint]; null otherwise. The file is the fingerprint, a line `---`, then the JSON.
 //
-//line src/main/kotlin/GradleTasks.kt:155:1
+//line ../../../src/main/kotlin/GradleTasks.kt:155:1
 func ReadTaskCache(root string) []*GradleTask {
 	file := cacheFile(root)
 	if !IsFile(file) {
-//line src/main/kotlin/GradleTasks.kt:157:24
+//line ../../../src/main/kotlin/GradleTasks.kt:157:24
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:158:5
+//line ../../../src/main/kotlin/GradleTasks.kt:158:5
 	text := ReadText(file)
 	at := strings.Index(text, "---\n")
 	if at < 0 || text[0:at] != TaskFingerprint(root) {
-//line src/main/kotlin/GradleTasks.kt:160:67
+//line ../../../src/main/kotlin/GradleTasks.kt:160:67
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:161:5
+//line ../../../src/main/kotlin/GradleTasks.kt:161:5
 	return ParseTaskJson(text[at+4:])
 }
 
 // Stores [tasks] for the build files of [root] (below `build/gokt`, which `gokt clean` removes).
 //
-//line src/main/kotlin/GradleTasks.kt:165:1
+//line ../../../src/main/kotlin/GradleTasks.kt:165:1
 func WriteTaskCache(root string, tasks []*GradleTask) {
 	WriteText(cacheFile(root), TaskFingerprint(root)+"---\n"+TaskJson(tasks)+"\n")
 }
 
 // [tasks] as the JSON line of `goktTasks`.
 //
-//line src/main/kotlin/GradleTasks.kt:170:1
+//line ../../../src/main/kotlin/GradleTasks.kt:170:1
 func TaskJson(tasks []*GradleTask) string {
 	sb := strutil.NewBuilder("[")
 	first := true
 	for _, t := range tasks {
 		if !first {
-//line src/main/kotlin/GradleTasks.kt:174:24
+//line ../../../src/main/kotlin/GradleTasks.kt:174:24
 			sb.WriteRune(',')
 		}
-//line src/main/kotlin/GradleTasks.kt:175:9
+//line ../../../src/main/kotlin/GradleTasks.kt:175:9
 		first = false
 		sb.WriteString(`{"name":`)
-//line src/main/kotlin/GradleTasks.kt:176:40
+//line ../../../src/main/kotlin/GradleTasks.kt:176:40
 		_t1 := JsonString(t.Name)
-//line src/main/kotlin/GradleTasks.kt:176:33
+//line ../../../src/main/kotlin/GradleTasks.kt:176:33
 		sb.WriteString(_t1)
-//line src/main/kotlin/GradleTasks.kt:176:60
+//line ../../../src/main/kotlin/GradleTasks.kt:176:60
 		sb.WriteString(`,"group":`)
-//line src/main/kotlin/GradleTasks.kt:176:89
+//line ../../../src/main/kotlin/GradleTasks.kt:176:89
 		_t2 := JsonString(t.Group)
-//line src/main/kotlin/GradleTasks.kt:176:82
+//line ../../../src/main/kotlin/GradleTasks.kt:176:82
 		sb.WriteString(_t2)
-//line src/main/kotlin/GradleTasks.kt:176:110
+//line ../../../src/main/kotlin/GradleTasks.kt:176:110
 		sb.WriteString(`,"description":`)
-//line src/main/kotlin/GradleTasks.kt:176:145
+//line ../../../src/main/kotlin/GradleTasks.kt:176:145
 		_t3 := JsonString(t.Description)
-//line src/main/kotlin/GradleTasks.kt:176:138
+//line ../../../src/main/kotlin/GradleTasks.kt:176:138
 		sb.WriteString(_t3)
-//line src/main/kotlin/GradleTasks.kt:176:172
+//line ../../../src/main/kotlin/GradleTasks.kt:176:172
 		sb.WriteRune('}')
 	}
 	sb.WriteRune(']')
-//line src/main/kotlin/GradleTasks.kt:178:5
+//line ../../../src/main/kotlin/GradleTasks.kt:178:5
 	return sb.String()
 }
 
-//line src/main/kotlin/GradleTasks.kt:181:9
+//line ../../../src/main/kotlin/GradleTasks.kt:181:9
 func hexDigit(n int) rune {
-//line src/main/kotlin/GradleTasks.kt:181:42
+//line ../../../src/main/kotlin/GradleTasks.kt:181:42
 	if n < 10 {
-//line src/main/kotlin/GradleTasks.kt:181:59
+//line ../../../src/main/kotlin/GradleTasks.kt:181:59
 		return rune(48 + n)
 	}
-//line src/main/kotlin/GradleTasks.kt:181:82
+//line ../../../src/main/kotlin/GradleTasks.kt:181:82
 	return rune(87 + n)
 }
 
 // [text] as a JSON string.
 //
-//line src/main/kotlin/GradleTasks.kt:184:1
+//line ../../../src/main/kotlin/GradleTasks.kt:184:1
 func JsonString(text string) string {
 	sb := new(strings.Builder)
 	sb.WriteString(`"`)
 	for _, c := range text {
 		if c == '"' {
-//line src/main/kotlin/GradleTasks.kt:188:26
+//line ../../../src/main/kotlin/GradleTasks.kt:188:26
 			sb.WriteString(`\"`)
 		} else if c == '\\' {
-//line src/main/kotlin/GradleTasks.kt:189:32
+//line ../../../src/main/kotlin/GradleTasks.kt:189:32
 			sb.WriteString("\\\\")
 		} else if c == '\n' {
-//line src/main/kotlin/GradleTasks.kt:190:32
+//line ../../../src/main/kotlin/GradleTasks.kt:190:32
 			sb.WriteString("\\n")
 		} else if c == '\r' {
-//line src/main/kotlin/GradleTasks.kt:191:32
+//line ../../../src/main/kotlin/GradleTasks.kt:191:32
 			sb.WriteString("\\r")
 		} else if c == '\t' {
-//line src/main/kotlin/GradleTasks.kt:192:32
+//line ../../../src/main/kotlin/GradleTasks.kt:192:32
 			sb.WriteString("\\t")
 		} else if c < ' ' {
-//line src/main/kotlin/GradleTasks.kt:193:30
+//line ../../../src/main/kotlin/GradleTasks.kt:193:30
 			sb.WriteString("\\u00")
-//line src/main/kotlin/GradleTasks.kt:193:53
+//line ../../../src/main/kotlin/GradleTasks.kt:193:53
 			_t1 := hexDigit(int(c) / 16)
-//line src/main/kotlin/GradleTasks.kt:193:46
+//line ../../../src/main/kotlin/GradleTasks.kt:193:46
 			sb.WriteRune(_t1)
-//line src/main/kotlin/GradleTasks.kt:193:76
+//line ../../../src/main/kotlin/GradleTasks.kt:193:76
 			sb.WriteRune(hexDigit(int(c) % 16))
 		} else {
-//line src/main/kotlin/GradleTasks.kt:194:17
+//line ../../../src/main/kotlin/GradleTasks.kt:194:17
 			sb.WriteRune(c)
 		}
 	}
-//line src/main/kotlin/GradleTasks.kt:196:15
+//line ../../../src/main/kotlin/GradleTasks.kt:196:15
 	sb.WriteRune('"')
-//line src/main/kotlin/GradleTasks.kt:196:5
+//line ../../../src/main/kotlin/GradleTasks.kt:196:5
 	return sb.String()
 }
 
 // The tasks of the cache of [root] (see [readTaskCache]), or null: a missing wrapper means there is nothing to read, an empty list.
 //
-//line src/main/kotlin/GradleTasks.kt:200:1
+//line ../../../src/main/kotlin/GradleTasks.kt:200:1
 func CachedTasks(root string) *TaskList {
 	if !IsFile(filepath.Join(GradleRootFor(root), "gradlew")) {
-//line src/main/kotlin/GradleTasks.kt:201:56
+//line ../../../src/main/kotlin/GradleTasks.kt:201:56
 		return NewTaskList([]*GradleTask{}, "no Gradle wrapper")
 	}
-//line src/main/kotlin/GradleTasks.kt:202:18
+//line ../../../src/main/kotlin/GradleTasks.kt:202:18
 	_t1 := ReadTaskCache(root)
-//line src/main/kotlin/GradleTasks.kt:202:18
+//line ../../../src/main/kotlin/GradleTasks.kt:202:18
 	if _t1 == nil {
-//line src/main/kotlin/GradleTasks.kt:202:41
+//line ../../../src/main/kotlin/GradleTasks.kt:202:41
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:202:5
+//line ../../../src/main/kotlin/GradleTasks.kt:202:5
 	cached := _t1
 	return NewTaskList(cached, "cache")
 }
@@ -700,112 +700,112 @@ func CachedTasks(root string) *TaskList {
 // output, or null when it failed. The plugin task `goktTasks` is asked first (it lists the tasks the build script registered, with group and description); a build whose plugin does not
 // have it is read from the text of `tasks --all`.
 //
-//line src/main/kotlin/GradleTasks.kt:211:1
+//line ../../../src/main/kotlin/GradleTasks.kt:211:1
 func FetchTasks(root string, self string, gradle func([]string) *string) *TaskList {
 	json := gradle([]string{"-q", "--console=plain", "goktTasks"})
 	var fromPlugin []*GradleTask
-//line src/main/kotlin/GradleTasks.kt:213:26
+//line ../../../src/main/kotlin/GradleTasks.kt:213:26
 	if json != nil {
-//line src/main/kotlin/GradleTasks.kt:213:50
+//line ../../../src/main/kotlin/GradleTasks.kt:213:50
 		fromPlugin = ParseTaskListing(*json, self)
 	}
-//line src/main/kotlin/GradleTasks.kt:214:5
+//line ../../../src/main/kotlin/GradleTasks.kt:214:5
 	var result *TaskList
-//line src/main/kotlin/GradleTasks.kt:214:22
+//line ../../../src/main/kotlin/GradleTasks.kt:214:22
 	if fromPlugin != nil {
-//line src/main/kotlin/GradleTasks.kt:214:42
+//line ../../../src/main/kotlin/GradleTasks.kt:214:42
 		result = NewTaskList(fromPlugin, "goktTasks")
 	}
-//line src/main/kotlin/GradleTasks.kt:215:9
+//line ../../../src/main/kotlin/GradleTasks.kt:215:9
 	if result == nil {
 		text := gradle([]string{"-q", "--console=plain", "tasks", "--all"})
-//line src/main/kotlin/GradleTasks.kt:218:22
+//line ../../../src/main/kotlin/GradleTasks.kt:218:22
 		if text == nil {
-//line src/main/kotlin/GradleTasks.kt:218:36
+//line ../../../src/main/kotlin/GradleTasks.kt:218:36
 			result = NewTaskList([]*GradleTask{}, "gradlew failed")
 		} else {
-//line src/main/kotlin/GradleTasks.kt:218:111
+//line ../../../src/main/kotlin/GradleTasks.kt:218:111
 			_t1 := ParseTasksText(*text)
-//line src/main/kotlin/GradleTasks.kt:218:111
+//line ../../../src/main/kotlin/GradleTasks.kt:218:111
 			result_1 := make([]*GradleTask, 0, len(_t1))
-//line src/main/kotlin/GradleTasks.kt:218:111
+//line ../../../src/main/kotlin/GradleTasks.kt:218:111
 			for _, t := range _t1 {
-//line src/main/kotlin/GradleTasks.kt:218:122
+//line ../../../src/main/kotlin/GradleTasks.kt:218:122
 				var _t2 *GradleTask
-//line src/main/kotlin/GradleTasks.kt:218:126
+//line ../../../src/main/kotlin/GradleTasks.kt:218:126
 				if strings.Contains(t.Name, ":") && !strings.HasPrefix(t.Name, ":") {
-//line src/main/kotlin/GradleTasks.kt:218:175
+//line ../../../src/main/kotlin/GradleTasks.kt:218:175
 					_t2 = NewGradleTask(":"+t.Name, t.Group, t.Description)
 				} else {
-//line src/main/kotlin/GradleTasks.kt:218:229
+//line ../../../src/main/kotlin/GradleTasks.kt:218:229
 					_t2 = t
 				}
-//line src/main/kotlin/GradleTasks.kt:218:111
+//line ../../../src/main/kotlin/GradleTasks.kt:218:111
 				result_1 = append(result_1, _t2)
 			}
-//line src/main/kotlin/GradleTasks.kt:218:81
+//line ../../../src/main/kotlin/GradleTasks.kt:218:81
 			result = NewTaskList(result_1, "gradlew tasks --all")
 		}
 	}
-//line src/main/kotlin/GradleTasks.kt:220:22
+//line ../../../src/main/kotlin/GradleTasks.kt:220:22
 	_t3 := result.Tasks
-//line src/main/kotlin/GradleTasks.kt:220:9
+//line ../../../src/main/kotlin/GradleTasks.kt:220:9
 	if len(_t3) > 0 {
-//line src/main/kotlin/GradleTasks.kt:220:36
+//line ../../../src/main/kotlin/GradleTasks.kt:220:36
 		WriteTaskCache(root, result.Tasks)
 	}
-//line src/main/kotlin/GradleTasks.kt:221:5
+//line ../../../src/main/kotlin/GradleTasks.kt:221:5
 	return result
 }
 
 // The standard output of [name] with [args] in [dir] with [extraEnv] added, or null when it cannot be started or exits with an error.
 //
-//line src/main/kotlin/GradleTasks.kt:225:1
+//line ../../../src/main/kotlin/GradleTasks.kt:225:1
 func CaptureIn(dir string, extraEnv []string, name string, args []string) *string {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
-//line src/main/kotlin/GradleTasks.kt:228:16
+//line ../../../src/main/kotlin/GradleTasks.kt:228:16
 	result := make([]string, 0, len(_t1)+len(extraEnv))
-//line src/main/kotlin/GradleTasks.kt:228:16
+//line ../../../src/main/kotlin/GradleTasks.kt:228:16
 	for _, x := range _t1 {
-//line src/main/kotlin/GradleTasks.kt:228:16
+//line ../../../src/main/kotlin/GradleTasks.kt:228:16
 		result = append(result, x)
 	}
-//line src/main/kotlin/GradleTasks.kt:228:16
+//line ../../../src/main/kotlin/GradleTasks.kt:228:16
 	for _, x_1 := range extraEnv {
-//line src/main/kotlin/GradleTasks.kt:228:16
+//line ../../../src/main/kotlin/GradleTasks.kt:228:16
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/GradleTasks.kt:228:9
+//line ../../../src/main/kotlin/GradleTasks.kt:228:9
 	cmd.Env = append([]string{}, result...)
 	_t2 := rt.ResultOfBytes(cmd.Output())
-//line src/main/kotlin/GradleTasks.kt:229:34
+//line ../../../src/main/kotlin/GradleTasks.kt:229:34
 	var _t3 []int8
-//line src/main/kotlin/GradleTasks.kt:229:34
+//line ../../../src/main/kotlin/GradleTasks.kt:229:34
 	if !_t2.IsFailure() {
-//line src/main/kotlin/GradleTasks.kt:229:34
+//line ../../../src/main/kotlin/GradleTasks.kt:229:34
 		_t3 = _t2.Value()
 	}
-//line src/main/kotlin/GradleTasks.kt:229:15
+//line ../../../src/main/kotlin/GradleTasks.kt:229:15
 	if _t3 == nil {
-//line src/main/kotlin/GradleTasks.kt:229:49
+//line ../../../src/main/kotlin/GradleTasks.kt:229:49
 		return nil
 	}
-//line src/main/kotlin/GradleTasks.kt:229:5
+//line ../../../src/main/kotlin/GradleTasks.kt:229:5
 	out := _t3
 	return rt.Ptr(rt.DecodeToString(out))
 }
 
 // The environment that points `./gradlew` at the JDK 25 gokt found, unless `JAVA_HOME` is set.
 //
-//line src/main/kotlin/GradleTasks.kt:234:1
+//line ../../../src/main/kotlin/GradleTasks.kt:234:1
 func GradleEnvironment(jdkHome *string) []string {
-//line src/main/kotlin/GradleTasks.kt:234:61
+//line ../../../src/main/kotlin/GradleTasks.kt:234:61
 	if jdkHome == nil || len(os.Getenv("JAVA_HOME")) != 0 {
-//line src/main/kotlin/GradleTasks.kt:234:114
+//line ../../../src/main/kotlin/GradleTasks.kt:234:114
 		return []string{}
 	}
-//line src/main/kotlin/GradleTasks.kt:234:131
+//line ../../../src/main/kotlin/GradleTasks.kt:234:131
 	return []string{"JAVA_HOME=" + *jdkHome}
 }

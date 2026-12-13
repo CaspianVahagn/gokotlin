@@ -13,20 +13,20 @@ import (
 
 // One option of a command: `--name`, or `--name <value>` when [value] names the argument. A copy of cli/.../CommandTable.kt (a test compares the two).
 //
-//line src/main/kotlin/CommandTable.kt:2:1
+//line ../../../src/main/kotlin/CommandTable.kt:2:1
 type Flag struct {
 	Name  string
 	Value *string
 	Help  string
 }
 
-//line src/main/kotlin/CommandTable.kt:2:11
+//line ../../../src/main/kotlin/CommandTable.kt:2:11
 func NewFlag(name string, value *string, help string) *Flag {
-//line src/main/kotlin/CommandTable.kt:2:11
+//line ../../../src/main/kotlin/CommandTable.kt:2:11
 	return &Flag{Name: name, Value: value, Help: help}
 }
 
-//line src/main/kotlin/CommandTable.kt:4:1
+//line ../../../src/main/kotlin/CommandTable.kt:4:1
 type Command struct {
 	Name        string
 	Aliases     []string
@@ -40,13 +40,13 @@ type Command struct {
 	Native bool
 }
 
-//line src/main/kotlin/CommandTable.kt:4:14
+//line ../../../src/main/kotlin/CommandTable.kt:4:14
 func NewCommand(name string, aliases []string, synopsis string, summary string, flags []*Flag, passthrough bool, positional bool, exit *string, native bool) *Command {
-//line src/main/kotlin/CommandTable.kt:4:14
+//line ../../../src/main/kotlin/CommandTable.kt:4:14
 	return &Command{Name: name, Aliases: aliases, Synopsis: synopsis, Summary: summary, Flags: flags, Passthrough: passthrough, Positional: positional, Exit: exit, Native: native}
 }
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 type CommandTableType struct {
 	NoCache        *Flag
 	BindTransitive *Flag
@@ -59,303 +59,303 @@ type CommandTableType struct {
 	ExitCodes      []*rt.Pair[int, string]
 }
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 func newCommandTable() *CommandTableType {
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	c := &CommandTableType{}
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	commandTableValue = c
 	c.NoCache = NewFlag("--no-cache", nil, "build even when no input changed since the last build (the digest in build/gokt/last-build)")
 	c.BindTransitive = NewFlag("--bind-transitive", rt.Ptr("<0|1>"), "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
 	c.Tags = NewFlag("--tags", rt.Ptr("<a,b>"), "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
-//line src/main/kotlin/CommandTable.kt:22:5
-	c.JvmCommands = []*Command{NewCommand("init", []string{}, "[dir]", "create a project: go.mod, Gradle build, a hello world", []*Flag{NewFlag("--module", rt.Ptr("<go module path>"), "the Go module path (default example.com/<directory name>)"), NewFlag("--name", rt.Ptr("<app>"), "the project name (default: the directory name)"), NewFlag("--force", nil, "write into a directory that is not empty (overwrites the files it writes)"), NewFlag("--local-rt", rt.Ptr("<gokotlin checkout>/rt"), "depend on a gokotlin checkout instead of the published artifacts (development)"), NewFlag("--gokt-version", rt.Ptr("<vX.Y.Z>"), "the gokotlin release the project uses (default: the version of this gokt)"), NewFlag("--maven-local", nil, "also resolve from mavenLocal() (release dry run)"), NewFlag("--workspace", nil, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths")}, false, true, nil, false), NewCommand("add", []string{}, "app|lib <name> | dep <project> <lib>...", "add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build", []*Flag{NewFlag("--uses", rt.Ptr("<lib,lib>"), "the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project"), NewFlag("--module", rt.Ptr("<go module path>"), "the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)"), NewFlag("--move-root", rt.Ptr("<dir>"), "first move the root project into <dir>/ (sources, go.mod, gokt.yaml, gen/, build/; paths, .run/ tasks and the build script rewritten), so that the root becomes a workspace")}, false, true, rt.Ptr("0 ok (also: a dependency that is listed already), 1 the project exists or a file cannot be edited safely (then nothing is written), 2 usage error"), false), NewCommand("build", []string{}, "[options]", "compile src/main/kotlin to Go below gen/; does nothing when no input changed", []*Flag{NewFlag("--debug", nil, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"), NewFlag("--tests", nil, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files, as gokt test does"), NewFlag("--export-check", nil, "build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)"), c.NoCache, c.BindTransitive, c.Tags}, false, false, nil, false), NewCommand("run", []string{}, "[options] [-- args...]", "build, then go run the program", []*Flag{c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of the program (1 when there is nothing to run, 127 when go is missing)"), false), NewCommand("test", []string{}, "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin), then go test ./...", []*Flag{c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of go test (1 also when the project does not compile, 127 when go is missing)"), false), NewCommand("debug", []string{}, "[options] [-- args...]", "build with absolute //line paths and start headless Delve", []*Flag{NewFlag("--listen", rt.Ptr("<host:port>"), "the Delve API address (default 127.0.0.1:2345)"), NewFlag("--break", rt.Ptr("<File.kt:line>"), "a breakpoint, repeatable"), c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of the debugged program"), false), NewCommand("bind", []string{"stubs"}, "[options]", "write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory", []*Flag{NewFlag("--sources", rt.Ptr("<dir>"), "loose sources instead of a project (the repository's golden cases), repeatable; needs --work"), NewFlag("--work", rt.Ptr("<dir>"), "the work directory of --sources: the offline module, the cache, the stubs"), c.BindTransitive, c.Tags}, false, false, nil, false), NewCommand("export", []string{}, "--out <dir> [options]", "write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK", []*Flag{NewFlag("--out", rt.Ptr("<dir>"), "the directory of the module tree (created; only files an export generated are replaced or removed there)"), NewFlag("--no-line", nil, "write no //line comments: a panic shows Go files and lines of the tree (default: .kt files and lines)"), NewFlag("--check", nil, `write nothing; fail when --out is not what an export writes now (the gate "the committed Go is up to date")`), c.BindTransitive}, false, false, rt.Ptr("0 ok, 1 the project does not build, the tree cannot be written, or (--check) the tree is stale"), false), NewCommand("api-dump", []string{}, "[options]", "write the exported Go surface of the library (gen/, built with --export-check first) to api.txt", []*Flag{NewFlag("--out", rt.Ptr("<file>"), "the file to write (default api.txt in the project root)"), NewFlag("--dir", rt.Ptr("<dir>"), "describe this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project")}, false, false, rt.Ptr("0 ok, 1 the project does not build or the Go packages do not load"), false), NewCommand("api-check", []string{}, "[options]", "fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)", []*Flag{NewFlag("--api", rt.Ptr("<file>"), "the committed file (default api.txt in the project root)"), NewFlag("--dir", rt.Ptr("<dir>"), "check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project"), NewFlag("--strict", nil, "an addition is a failure too (default: only a removal or a change fails)")}, false, false, rt.Ptr("0 the surface matches (or only grew), 1 it differs (or --strict and it grew), or the project does not build"), false), NewCommand("clean", []string{}, "[--all]", "remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)", []*Flag{NewFlag("--all", nil, "also remove the gokt-bind binary and the binding cache")}, false, false, nil, false)}
-//line src/main/kotlin/CommandTable.kt:115:5
+//line ../../../src/main/kotlin/CommandTable.kt:22:5
+	c.JvmCommands = []*Command{NewCommand("init", []string{}, "[dir]", "create a project: go.mod, Gradle build, a hello world", []*Flag{NewFlag("--module", rt.Ptr("<go module path>"), "the Go module path (default example.com/<directory name>)"), NewFlag("--name", rt.Ptr("<app>"), "the project name (default: the directory name)"), NewFlag("--force", nil, "write into a directory that is not empty (overwrites the files it writes)"), NewFlag("--local-rt", rt.Ptr("<gokotlin checkout>/rt"), "depend on a gokotlin checkout instead of the published artifacts (development)"), NewFlag("--gokt-version", rt.Ptr("<vX.Y.Z>"), "the gokotlin release the project uses (default: the version of this gokt)"), NewFlag("--maven-local", nil, "also resolve from mavenLocal() (release dry run)"), NewFlag("--workspace", nil, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths")}, false, true, nil, false), NewCommand("add", []string{}, "app|lib <name> | dep <project> <lib>...", "add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build", []*Flag{NewFlag("--uses", rt.Ptr("<lib,lib>"), "the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project"), NewFlag("--module", rt.Ptr("<go module path>"), "the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)"), NewFlag("--move-root", rt.Ptr("<dir>"), "first move the root project into <dir>/ (sources, go.mod, gokt.yaml, gen/, build/; paths, .run/ tasks and the build script rewritten), so that the root becomes a workspace")}, false, true, rt.Ptr("0 ok (also: a dependency that is listed already), 1 the project exists or a file cannot be edited safely (then nothing is written), 2 usage error"), false), NewCommand("build", []string{}, "[options]", "compile src/main/kotlin to Go below gen/; does nothing when no input changed", []*Flag{NewFlag("--debug", nil, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"), NewFlag("--tests", nil, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files and the fixtures (src/testFixtures/kotlin), as gokt test does"), NewFlag("--export-check", nil, "build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)"), c.NoCache, c.BindTransitive, c.Tags}, false, false, nil, false), NewCommand("run", []string{}, "[options] [-- args...]", "build, then go run the program", []*Flag{c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of the program (1 when there is nothing to run, 127 when go is missing)"), false), NewCommand("test", []string{}, "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin), then go test ./...", []*Flag{c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of go test (1 also when the project does not compile, 127 when go is missing)"), false), NewCommand("debug", []string{}, "[options] [-- args...]", "build with absolute //line paths and start headless Delve", []*Flag{NewFlag("--listen", rt.Ptr("<host:port>"), "the Delve API address (default 127.0.0.1:2345)"), NewFlag("--break", rt.Ptr("<File.kt:line>"), "a breakpoint, repeatable"), c.NoCache, c.BindTransitive, c.Tags}, true, false, rt.Ptr("the exit code of the debugged program"), false), NewCommand("bind", []string{"stubs"}, "[options]", "write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory", []*Flag{NewFlag("--sources", rt.Ptr("<dir>"), "loose sources instead of a project (the repository's golden cases), repeatable; needs --work"), NewFlag("--work", rt.Ptr("<dir>"), "the work directory of --sources: the offline module, the cache, the stubs"), c.BindTransitive, c.Tags}, false, false, nil, false), NewCommand("export", []string{}, "--out <dir> [options]", "write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK", []*Flag{NewFlag("--out", rt.Ptr("<dir>"), "the directory of the module tree (created; only files an export generated are replaced or removed there)"), NewFlag("--no-line", nil, "write no //line comments: a panic shows Go files and lines of the tree (default: .kt files and lines)"), NewFlag("--check", nil, `write nothing; fail when --out is not what an export writes now (the gate "the committed Go is up to date")`), c.BindTransitive}, false, false, rt.Ptr("0 ok, 1 the project does not build, the tree cannot be written, or (--check) the tree is stale"), false), NewCommand("api-dump", []string{}, "[options]", "write the exported Go surface of the library (gen/, built with --export-check first) to api.txt", []*Flag{NewFlag("--out", rt.Ptr("<file>"), "the file to write (default api.txt in the project root)"), NewFlag("--dir", rt.Ptr("<dir>"), "describe this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project")}, false, false, rt.Ptr("0 ok, 1 the project does not build or the Go packages do not load"), false), NewCommand("api-check", []string{}, "[options]", "fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)", []*Flag{NewFlag("--api", rt.Ptr("<file>"), "the committed file (default api.txt in the project root)"), NewFlag("--dir", rt.Ptr("<dir>"), "check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project"), NewFlag("--strict", nil, "an addition is a failure too (default: only a removal or a change fails)")}, false, false, rt.Ptr("0 the surface matches (or only grew), 1 it differs (or --strict and it grew), or the project does not build"), false), NewCommand("clean", []string{}, "[--all]", "remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)", []*Flag{NewFlag("--all", nil, "also remove the gokt-bind binary and the binding cache")}, false, false, nil, false)}
+//line ../../../src/main/kotlin/CommandTable.kt:115:5
 	c.NativeCommands = []*Command{NewCommand("doctor", []string{}, "[--fix]", "check the toolchain (Go, Delve, JDK 25, the compiler of the project's version, the network) and, in a project, its readiness: go.mod rt version, plugin, Gradle wrapper, mise pins, stubs", []*Flag{NewFlag("--fix", nil, "apply the safe fixes (go get rt, the plugin version line, gradle.properties, gradlew mode, stubs), each after a confirm on a terminal; --yes asks nothing")}, false, false, rt.Ptr("0 when Go is usable and the project has no error, 1 when Go is missing or too old or the project has an error"), true), NewCommand("tasks", []string{}, "[--refresh] [--json]", "list the commands of gokt and, in a project with a Gradle wrapper, the Gradle tasks (the plugin's and the ones the build registered) with their descriptions", []*Flag{NewFlag("--refresh", nil, "ask Gradle again (default: the list cached in build/gokt/tasks.json while the build files are unchanged)"), NewFlag("--json", nil, "one JSON line, [{name, kind, group, description}], for scripts and agents")}, false, false, nil, true), NewCommand("sync", []string{}, "", "bring the project up to date: ./gradlew goktSync when there is a wrapper (stdlib sources, stubs, build, api check), else gokt bind and gokt build", []*Flag{}, false, false, rt.Ptr("0 ok, 1 the project does not build"), true), NewCommand("jdk", []string{}, "[--choose | --set <path> | --unset]", "show the JDK 25 that gokt uses and every JDK it found; pick another, store a path or forget the choice", []*Flag{NewFlag("--choose", nil, "pick from the JDKs found (needs a terminal); the choice is stored in ~/.gokt/config"), NewFlag("--set", rt.Ptr("<path>"), "use the JDK 25 at <path> from now on (stored in ~/.gokt/config)"), NewFlag("--unset", nil, "forget the stored choice")}, false, false, nil, true), NewCommand("setup", []string{}, "[--version <vX.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)", []*Flag{NewFlag("--version", rt.Ptr("<vX.Y.Z>"), "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")}, false, false, nil, true), NewCommand("serve", []string{}, "[--status | --stop]", "start the compiler daemon of the project's toolchain and show it: one warm compiler per user and toolchain, used by gokt, the Gradle tasks and the IDE sync; builds start it themselves, it ends after 10 idle minutes", []*Flag{NewFlag("--status", nil, "show every compiler daemon of this user (process, builds, idle time, memory); starts none"), NewFlag("--stop", nil, "stop every compiler daemon of this user, each after the compile in progress; the next build starts a new one")}, false, false, rt.Ptr("0 ok, 1 the daemon cannot be started (the builds then compile in a JVM of their own), 2 usage error"), true)}
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 	_t1 := c.JvmCommands
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 	_t2 := c.NativeCommands
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 	result := make([]*Command, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 	for _, x := range _t1 {
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 		result = append(result, x)
 	}
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/CommandTable.kt:158:35
+//line ../../../src/main/kotlin/CommandTable.kt:158:35
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/CommandTable.kt:158:5
+//line ../../../src/main/kotlin/CommandTable.kt:158:5
 	c.Commands = result
-//line src/main/kotlin/CommandTable.kt:160:5
+//line ../../../src/main/kotlin/CommandTable.kt:160:5
 	c.GlobalFlags = []*Flag{NewFlag("--help", nil, "print this text (also `gokt <command> --help`) and exit 0"), NewFlag("--version", nil, "print the gokt version and the Kotlin version it embeds, and exit 0"), NewFlag("--verbose", nil, "show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1")}
-//line src/main/kotlin/CommandTable.kt:166:5
+//line ../../../src/main/kotlin/CommandTable.kt:166:5
 	c.ExitCodes = []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 0, Second: "ok (also: a build that was skipped because no input changed)"}, &rt.Pair[int, string]{First: 1, Second: "the project or the program is wrong: no go.mod, no sources, compile errors, a Go package that cannot be bound"}, &rt.Pair[int, string]{First: 2, Second: "usage error (unknown command or option, a missing value) or an internal error of the compiler"}}
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	return c
 }
 
-//line src/main/kotlin/CommandTable.kt:172:5
+//line ../../../src/main/kotlin/CommandTable.kt:172:5
 func (c *CommandTableType) Find(name string) *Command {
-//line src/main/kotlin/CommandTable.kt:172:40
+//line ../../../src/main/kotlin/CommandTable.kt:172:40
 	_t1 := c.Commands
-//line src/main/kotlin/CommandTable.kt:172:49
+//line ../../../src/main/kotlin/CommandTable.kt:172:49
 	var first *Command
-//line src/main/kotlin/CommandTable.kt:172:49
+//line ../../../src/main/kotlin/CommandTable.kt:172:49
 	for _, it := range _t1 {
-//line src/main/kotlin/CommandTable.kt:172:49
+//line ../../../src/main/kotlin/CommandTable.kt:172:49
 		if name == it.Name || slices.Contains(it.Aliases, name) {
-//line src/main/kotlin/CommandTable.kt:172:49
+//line ../../../src/main/kotlin/CommandTable.kt:172:49
 			first = it
-//line src/main/kotlin/CommandTable.kt:172:49
+//line ../../../src/main/kotlin/CommandTable.kt:172:49
 			break
 		}
 	}
-//line src/main/kotlin/CommandTable.kt:172:102
+//line ../../../src/main/kotlin/CommandTable.kt:172:102
 	return first
 }
 
-//line src/main/kotlin/CommandTable.kt:174:13
+//line ../../../src/main/kotlin/CommandTable.kt:174:13
 func (c *CommandTableType) flagText(f *Flag) string {
-//line src/main/kotlin/CommandTable.kt:174:41
+//line ../../../src/main/kotlin/CommandTable.kt:174:41
 	if f.Value == nil {
-//line src/main/kotlin/CommandTable.kt:174:60
+//line ../../../src/main/kotlin/CommandTable.kt:174:60
 		return f.Name
 	}
-//line src/main/kotlin/CommandTable.kt:174:70
+//line ../../../src/main/kotlin/CommandTable.kt:174:70
 	return f.Name + " " + *f.Value
 }
 
-//line src/main/kotlin/CommandTable.kt:176:13
+//line ../../../src/main/kotlin/CommandTable.kt:176:13
 func (c *CommandTableType) commandLine(c_ *Command) string {
-//line src/main/kotlin/CommandTable.kt:176:43
+//line ../../../src/main/kotlin/CommandTable.kt:176:43
 	_t1 := "gokt " + c_.Name
-//line src/main/kotlin/CommandTable.kt:176:62
+//line ../../../src/main/kotlin/CommandTable.kt:176:62
 	var _t2 string
-//line src/main/kotlin/CommandTable.kt:176:66
+//line ../../../src/main/kotlin/CommandTable.kt:176:66
 	if len(c_.Synopsis) == 0 {
-//line src/main/kotlin/CommandTable.kt:176:88
+//line ../../../src/main/kotlin/CommandTable.kt:176:88
 		_t2 = ""
 	} else {
-//line src/main/kotlin/CommandTable.kt:176:96
+//line ../../../src/main/kotlin/CommandTable.kt:176:96
 		_t2 = " " + c_.Synopsis
 	}
-//line src/main/kotlin/CommandTable.kt:176:112
+//line ../../../src/main/kotlin/CommandTable.kt:176:112
 	return _t1 + _t2
 }
 
 // The usage text of [list]: one line per command, the global options and the exit codes (the text of the JVM CLI when [list] is its table).
 //
-//line src/main/kotlin/CommandTable.kt:179:5
+//line ../../../src/main/kotlin/CommandTable.kt:179:5
 func (c *CommandTableType) Usage(list []*Command) string {
-//line src/main/kotlin/CommandTable.kt:179:57
+//line ../../../src/main/kotlin/CommandTable.kt:179:57
 	builder := new(strings.Builder)
-//line src/main/kotlin/CommandTable.kt:179:57
+//line ../../../src/main/kotlin/CommandTable.kt:179:57
 	{
 		builder.WriteString("usage: gokt <command> [options]" + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("commands:" + "\n")
 		if len(list) == 0 {
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 		_t1 := list[0]
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 		width := len(CommandTable().commandLine(_t1))
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 		_t2 := len(list)
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 		for i := 1; i < _t2; i++ {
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 			_t3 := list[i]
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 			v := len(CommandTable().commandLine(_t3))
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 			if v > width {
-//line src/main/kotlin/CommandTable.kt:183:26
+//line ../../../src/main/kotlin/CommandTable.kt:183:26
 				width = v
 			}
 		}
-//line src/main/kotlin/CommandTable.kt:184:9
+//line ../../../src/main/kotlin/CommandTable.kt:184:9
 		for _, c_ := range list {
-//line src/main/kotlin/CommandTable.kt:184:25
+//line ../../../src/main/kotlin/CommandTable.kt:184:25
 			builder.WriteString("  " + strutil.PadEnd(CommandTable().commandLine(c_), width, ' ') + "  " + c_.Summary + "\n")
 		}
-//line src/main/kotlin/CommandTable.kt:185:9
+//line ../../../src/main/kotlin/CommandTable.kt:185:9
 		builder.WriteString("\n")
 		_t4 := CommandTable().GlobalFlags
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 		result := ""
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 		_t5 := len(_t4)
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 		for i := 0; i < _t5; i++ {
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 			if i > 0 {
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 				result += ", "
 			}
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 			_t6 := _t4[i]
-//line src/main/kotlin/CommandTable.kt:186:61
+//line ../../../src/main/kotlin/CommandTable.kt:186:61
 			result += _t6.Name
 		}
-//line src/main/kotlin/CommandTable.kt:186:9
+//line ../../../src/main/kotlin/CommandTable.kt:186:9
 		builder.WriteString("options of every command: " + result + "; `gokt <command> --help` lists the options of a command" + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("exit codes:" + "\n")
 		for _, _t7 := range CommandTable().ExitCodes {
-//line src/main/kotlin/CommandTable.kt:189:15
+//line ../../../src/main/kotlin/CommandTable.kt:189:15
 			code := _t7.First
-//line src/main/kotlin/CommandTable.kt:189:21
+//line ../../../src/main/kotlin/CommandTable.kt:189:21
 			text := _t7.Second
-//line src/main/kotlin/CommandTable.kt:189:41
+//line ../../../src/main/kotlin/CommandTable.kt:189:41
 			builder.WriteString("  " + strconv.Itoa(code) + "  " + text + "\n")
 		}
 	}
-//line src/main/kotlin/CommandTable.kt:190:6
+//line ../../../src/main/kotlin/CommandTable.kt:190:6
 	return builder.String()
 }
 
 // The help of one command: synopsis, summary, options, exit code.
 //
-//line src/main/kotlin/CommandTable.kt:193:5
+//line ../../../src/main/kotlin/CommandTable.kt:193:5
 func (c *CommandTableType) Help(c_ *Command) string {
-//line src/main/kotlin/CommandTable.kt:193:36
+//line ../../../src/main/kotlin/CommandTable.kt:193:36
 	builder := new(strings.Builder)
-//line src/main/kotlin/CommandTable.kt:193:36
+//line ../../../src/main/kotlin/CommandTable.kt:193:36
 	{
 		builder.WriteString("usage: " + CommandTable().commandLine(c_) + "\n")
 		_t1 := c_.Aliases
-//line src/main/kotlin/CommandTable.kt:195:13
+//line ../../../src/main/kotlin/CommandTable.kt:195:13
 		if len(_t1) > 0 {
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 			_t2 := c_.Aliases
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 			result := ""
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 			_t3 := len(_t2)
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 			for i := 0; i < _t3; i++ {
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 				if i > 0 {
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 					result += ", "
 				}
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 				_t4 := _t2[i]
-//line src/main/kotlin/CommandTable.kt:195:68
+//line ../../../src/main/kotlin/CommandTable.kt:195:68
 				result = result + "gokt " + _t4
 			}
-//line src/main/kotlin/CommandTable.kt:195:37
+//line ../../../src/main/kotlin/CommandTable.kt:195:37
 			builder.WriteString("alias: " + result + "\n")
 		}
-//line src/main/kotlin/CommandTable.kt:196:9
+//line ../../../src/main/kotlin/CommandTable.kt:196:9
 		builder.WriteString("\n")
 		builder.WriteString(c_.Summary + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("options:" + "\n")
 		_t5 := c_.Flags
-//line src/main/kotlin/CommandTable.kt:200:41
+//line ../../../src/main/kotlin/CommandTable.kt:200:41
 		_t6 := CommandTable().GlobalFlags
-//line src/main/kotlin/CommandTable.kt:200:41
+//line ../../../src/main/kotlin/CommandTable.kt:200:41
 		result_1 := []*Flag{}
-//line src/main/kotlin/CommandTable.kt:200:41
+//line ../../../src/main/kotlin/CommandTable.kt:200:41
 		for _, it := range _t6 {
-//line src/main/kotlin/CommandTable.kt:200:41
+//line ../../../src/main/kotlin/CommandTable.kt:200:41
 			if it.Name != "--version" {
-//line src/main/kotlin/CommandTable.kt:200:41
+//line ../../../src/main/kotlin/CommandTable.kt:200:41
 				result_1 = append(result_1, it)
 			}
 		}
-//line src/main/kotlin/CommandTable.kt:200:19
+//line ../../../src/main/kotlin/CommandTable.kt:200:19
 		all := make([]*Flag, 0, len(_t5)+len(result_1))
-//line src/main/kotlin/CommandTable.kt:200:19
+//line ../../../src/main/kotlin/CommandTable.kt:200:19
 		for _, x := range _t5 {
-//line src/main/kotlin/CommandTable.kt:200:19
+//line ../../../src/main/kotlin/CommandTable.kt:200:19
 			all = append(all, x)
 		}
-//line src/main/kotlin/CommandTable.kt:200:19
+//line ../../../src/main/kotlin/CommandTable.kt:200:19
 		for _, x_1 := range result_1 {
-//line src/main/kotlin/CommandTable.kt:200:19
+//line ../../../src/main/kotlin/CommandTable.kt:200:19
 			all = append(all, x_1)
 		}
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 		if len(all) == 0 {
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 		_t7 := all[0]
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 		width := len(CommandTable().flagText(_t7))
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 		_t8 := len(all)
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 		for i := 1; i < _t8; i++ {
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 			_t9 := all[i]
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 			v := len(CommandTable().flagText(_t9))
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 			if v > width {
-//line src/main/kotlin/CommandTable.kt:201:25
+//line ../../../src/main/kotlin/CommandTable.kt:201:25
 				width = v
 			}
 		}
-//line src/main/kotlin/CommandTable.kt:202:9
+//line ../../../src/main/kotlin/CommandTable.kt:202:9
 		for _, f := range all {
-//line src/main/kotlin/CommandTable.kt:202:24
+//line ../../../src/main/kotlin/CommandTable.kt:202:24
 			builder.WriteString("  " + strutil.PadEnd(CommandTable().flagText(f), width, ' ') + "  " + f.Help + "\n")
 		}
-//line src/main/kotlin/CommandTable.kt:203:13
+//line ../../../src/main/kotlin/CommandTable.kt:203:13
 		if c_.Passthrough {
-//line src/main/kotlin/CommandTable.kt:203:28
+//line ../../../src/main/kotlin/CommandTable.kt:203:28
 			builder.WriteString("  " + strutil.PadEnd("--", width, ' ') + "  the arguments after -- go to the program" + "\n")
 		}
-//line src/main/kotlin/CommandTable.kt:204:9
+//line ../../../src/main/kotlin/CommandTable.kt:204:9
 		builder.WriteString("\n")
 		_t10 := c_.Exit
-//line src/main/kotlin/CommandTable.kt:205:37
+//line ../../../src/main/kotlin/CommandTable.kt:205:37
 		var _t11 string
-//line src/main/kotlin/CommandTable.kt:205:37
+//line ../../../src/main/kotlin/CommandTable.kt:205:37
 		if _t10 == nil {
-//line src/main/kotlin/CommandTable.kt:205:47
+//line ../../../src/main/kotlin/CommandTable.kt:205:47
 			_t11 = "0 ok, 1 project or compile error, 2 usage or internal error"
 		} else {
-//line src/main/kotlin/CommandTable.kt:205:37
+//line ../../../src/main/kotlin/CommandTable.kt:205:37
 			_t11 = *_t10
 		}
-//line src/main/kotlin/CommandTable.kt:205:9
+//line ../../../src/main/kotlin/CommandTable.kt:205:9
 		builder.WriteString("exit code: " + _t11 + "\n")
 	}
-//line src/main/kotlin/CommandTable.kt:206:6
+//line ../../../src/main/kotlin/CommandTable.kt:206:6
 	return builder.String()
 }
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 func init() {
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	rt.RegisterClassName(new(CommandTableType), "CommandTable")
 }
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 var commandTableValue *CommandTableType
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 var commandTableClassInit = rt.ClassInit{Name: "CommandTable"}
 
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 func CommandTable() *CommandTableType {
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	commandTableClassInit.Run(func() {
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 		newCommandTable()
 	})
-//line src/main/kotlin/CommandTable.kt:17:1
+//line ../../../src/main/kotlin/CommandTable.kt:17:1
 	return commandTableValue
 }

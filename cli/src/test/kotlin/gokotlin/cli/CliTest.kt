@@ -1067,13 +1067,57 @@ class CliTest {
         val cross = goktTest(project)
         assertEquals(1, cross.code, cross.err + cross.program)
         val err = cross.err
-        val msg = "is declared in the tests of hello.util; test declarations are not visible to other packages (Go _test.go)"
+        val msg = "is declared in the tests of hello.util; test declarations are not visible to other packages (Go _test.go): move the helper to src/testFixtures/kotlin, which the tests of every package see"
         assertTrue(Regex("""src/test/kotlin/hello/MainTest\.kt:11:\d+: error: 'TEST_IMAGE' $msg""".replace("(", "\\(").replace(")", "\\)")).containsMatchIn(err), err)
         for ((line, name) in listOf(12 to "'fixtureTwice'", 13 to "'Fixture'", 14 to "'Fixture.doubled'", 15 to "'Mode.FAST'", 15 to "'Mode.SLOW'", 16 to "'Fixture'")) {
             assertTrue(err.contains(Regex("""MainTest\.kt:$line:\d+: error: $name """)), "line $line, $name: $err")
         }
         assertFalse(err.contains("UtilTest.kt"), "uses inside hello.util are fine: $err")
         assertFalse(Files.exists(project.resolve("gen/cmd/hello/MainTest_test.go")), "nothing is generated")
+    }
+
+    @Test
+    fun `a test fixture is seen by the tests of every package, not by main sources, and sees no test declaration (P-296, ADR-0052)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Util.kt"), "package hello.util\n\nfun twice(n: Int): Int = n * 2\n")
+        Files.createDirectories(project.resolve("src/testFixtures/kotlin/hello/util"))
+        Files.writeString(project.resolve("src/testFixtures/kotlin/hello/util/Fixtures.kt"), "package hello.util\n\nconst val TEST_IMAGE = \"alpine:3\"\n\nfun fixtureTwice(n: Int): Int = twice(n)\n")
+        writeKotlinTest(project, """
+            import hello.util.TEST_IMAGE
+            import hello.util.fixtureTwice
+
+            class MainTest {
+                @Test fun fixtures() {
+                    assertEquals("alpine:3", TEST_IMAGE)
+                    assertEquals(6, fixtureTwice(3))
+                }
+            }
+        """)
+        val ok = goktTest(project, "--", "-v")
+        assertEquals(0, ok.code, ok.err + ok.program)
+        assertTrue(ok.program.contains("--- PASS: TestMainTest_fixtures"), ok.program)
+        assertTrue(Files.exists(project.resolve("gen/hello/util/Fixtures.go")), "an ordinary Go file, not _test.go")
+        assertFalse(Files.exists(project.resolve("gen/hello/util/Fixtures_test.go")))
+
+        // a build without the tests does not write them
+        val plain = TestBuild.build(project, Captured().stream, bindDir)
+        assertEquals(0, plain.exitCode, plain.err)
+        assertFalse(Files.exists(project.resolve("gen/hello/util/Fixtures.go")), "gokt build leaves the fixtures out")
+
+        // a main source that uses a fixture
+        Files.writeString(project.resolve("src/main/kotlin/hello/Uses.kt"), "package hello\n\nimport hello.util.TEST_IMAGE\n\nfun image(): String = TEST_IMAGE\n")
+        val main = goktTest(project)
+        assertEquals(1, main.code, main.err + main.program)
+        assertTrue(Regex("""src/main/kotlin/hello/Uses\.kt:5:\d+: error: 'TEST_IMAGE' is declared in the test fixtures of hello\.util \(src/testFixtures/kotlin\), which only `gokt test` builds; main sources cannot use it: move the declaration to src/main/kotlin, or use it from a test""").containsMatchIn(main.err), main.err)
+        Files.delete(project.resolve("src/main/kotlin/hello/Uses.kt"))
+
+        // a fixture that uses a test declaration
+        Files.createDirectories(project.resolve("src/test/kotlin/hello/util"))
+        Files.writeString(project.resolve("src/test/kotlin/hello/util/Helper.kt"), "package hello.util\n\nfun testOnly(): Int = 1\n")
+        Files.writeString(project.resolve("src/testFixtures/kotlin/hello/util/Fixtures.kt"), "package hello.util\n\nconst val TEST_IMAGE = \"alpine:3\"\n\nfun fixtureTwice(n: Int): Int = twice(n) + testOnly()\n")
+        val fixture = goktTest(project)
+        assertEquals(1, fixture.code, fixture.err + fixture.program)
+        assertTrue(fixture.err.contains("Fixtures.kt:5:") && fixture.err.contains("'testOnly' is declared in the tests of hello.util; a test fixture is an ordinary Go file and does not see test declarations"), fixture.err)
     }
 
     // ---- P-167 (GK-032): `gokt run` exits with the status of the program ----

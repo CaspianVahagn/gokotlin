@@ -13,7 +13,7 @@ import (
 // The switches of the command line (`gokt --plain`, `--yes`, `--accessible`), before the command. The environment variables `GOKT_PLAIN=1`, `GOKT_YES=1` and
 // `GOKT_ACCESSIBLE=1` set the same switches ([uiMode] reads both).
 //
-//line src/main/kotlin/tui/Mode.kt:11:1
+//line ../../../src/main/kotlin/tui/Mode.kt:11:1
 type UiFlags struct {
 	// No huh, no spinner, no colours: the plain line output.
 	Plain bool
@@ -23,18 +23,18 @@ type UiFlags struct {
 	Accessible bool
 }
 
-//line src/main/kotlin/tui/Mode.kt:11:14
+//line ../../../src/main/kotlin/tui/Mode.kt:11:14
 func NewUiFlags(plain bool, yes bool, accessible bool) *UiFlags {
-//line src/main/kotlin/tui/Mode.kt:11:14
+//line ../../../src/main/kotlin/tui/Mode.kt:11:14
 	return &UiFlags{Plain: plain, Yes: yes, Accessible: accessible}
 }
 
 // How the user interface looks.
 //
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 type UiKind int
 
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 const (
 	// huh forms, spinner and progress bar with colours.
 	UiKindFull UiKind = iota
@@ -44,39 +44,39 @@ const (
 	UiKindPlain
 )
 
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 var UiKindEntries = []UiKind{UiKindFull, UiKindAccessible, UiKindPlain}
 
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 var uiKindNames = [...]string{"FULL", "ACCESSIBLE", "PLAIN"}
 
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 func (u UiKind) String() string {
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 	return uiKindNames[u]
 }
 
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 func UiKindValueOf(name string) UiKind {
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 	switch name {
 	case "FULL":
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 		return UiKindFull
 	case "ACCESSIBLE":
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 		return UiKindAccessible
 	case "PLAIN":
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 		return UiKindPlain
 	}
-//line src/main/kotlin/tui/Mode.kt:21:1
+//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.UiKind."+name), nil))
 }
 
 // The decision of [uiMode].
 //
-//line src/main/kotlin/tui/Mode.kt:35:1
+//line ../../../src/main/kotlin/tui/Mode.kt:35:1
 type Ui struct {
 	// FULL, ACCESSIBLE or PLAIN.
 	Kind UiKind
@@ -88,60 +88,60 @@ type Ui struct {
 	LinePrompts bool
 }
 
-//line src/main/kotlin/tui/Mode.kt:35:9
+//line ../../../src/main/kotlin/tui/Mode.kt:35:9
 func NewUi(kind UiKind, yes bool, colors bool, linePrompts bool) *Ui {
-//line src/main/kotlin/tui/Mode.kt:35:9
+//line ../../../src/main/kotlin/tui/Mode.kt:35:9
 	return &Ui{Kind: kind, Yes: yes, Colors: colors, LinePrompts: linePrompts}
 }
 
 // What [uiMode] needs to know about one standard stream: whether it is a terminal. The only place that looks is [processStream].
 //
-//line src/main/kotlin/tui/Mode.kt:47:1
+//line ../../../src/main/kotlin/tui/Mode.kt:47:1
 type Stream struct {
 	// True when the stream is attached to a terminal.
 	IsTerminal bool
 }
 
-//line src/main/kotlin/tui/Mode.kt:47:13
+//line ../../../src/main/kotlin/tui/Mode.kt:47:13
 func NewStream(isTerminal bool) *Stream {
-//line src/main/kotlin/tui/Mode.kt:47:13
+//line ../../../src/main/kotlin/tui/Mode.kt:47:13
 	return &Stream{IsTerminal: isTerminal}
 }
 
 // Looks at [file] once: a [Stream] that is a terminal or not. The only call of the terminal check of this package.
 //
-//line src/main/kotlin/tui/Mode.kt:53:1
+//line ../../../src/main/kotlin/tui/Mode.kt:53:1
 func ProcessStream(file *os.File) *Stream {
-//line src/main/kotlin/tui/Mode.kt:53:87
+//line ../../../src/main/kotlin/tui/Mode.kt:53:87
 	return NewStream(file != nil && term.IsTerminal(uintptr(uint64(file.Fd()))))
 }
 
 // The process environment as a map (`KEY=value` lines split at the first `=`).
 //
-//line src/main/kotlin/tui/Mode.kt:56:1
+//line ../../../src/main/kotlin/tui/Mode.kt:56:1
 func ProcessEnv() map[string]string {
 	env := map[string]string{}
 	for _, line := range os.Environ() {
 		i := strings.IndexRune(line, '=')
 		if i > 0 {
-//line src/main/kotlin/tui/Mode.kt:60:20
+//line ../../../src/main/kotlin/tui/Mode.kt:60:20
 			env[line[0:i]] = line[i+1:]
 		}
 	}
-//line src/main/kotlin/tui/Mode.kt:62:5
+//line ../../../src/main/kotlin/tui/Mode.kt:62:5
 	return env
 }
 
-//line src/main/kotlin/tui/Mode.kt:65:9
+//line ../../../src/main/kotlin/tui/Mode.kt:65:9
 func map_text(m map[string]string, key string) string {
-//line src/main/kotlin/tui/Mode.kt:65:61
+//line ../../../src/main/kotlin/tui/Mode.kt:65:61
 	_t1, ok := m[key]
-//line src/main/kotlin/tui/Mode.kt:65:61
+//line ../../../src/main/kotlin/tui/Mode.kt:65:61
 	if !ok {
-//line src/main/kotlin/tui/Mode.kt:65:74
+//line ../../../src/main/kotlin/tui/Mode.kt:65:74
 		return ""
 	}
-//line src/main/kotlin/tui/Mode.kt:65:61
+//line ../../../src/main/kotlin/tui/Mode.kt:65:61
 	return _t1
 }
 
@@ -151,14 +151,14 @@ func map_text(m map[string]string, key string) string {
 // `TERM=dumb` is ACCESSIBLE with a terminal stdin and PLAIN without; a stdin or stdout that is not a terminal is PLAIN; everything else is [UiKind.FULL].
 // `NO_COLOR` (non-empty) switches the colours off. `--yes` (`GOKT_YES=1`) is independent of the kind.
 //
-//line src/main/kotlin/tui/Mode.kt:74:1
+//line ../../../src/main/kotlin/tui/Mode.kt:74:1
 func UiMode(env map[string]string, stdin *Stream, stdout *Stream, flags *UiFlags) *Ui {
 	yes := flags.Yes || map_text(env, "GOKT_YES") == "1"
 	plain := flags.Plain || map_text(env, "GOKT_PLAIN") == "1"
 	accessible := flags.Accessible || map_text(env, "GOKT_ACCESSIBLE") == "1"
 	ci := map_text(env, "CI") != "" && map_text(env, "CI") != "false" && map_text(env, "CI") != "0"
 	var kind UiKind
-//line src/main/kotlin/tui/Mode.kt:79:20
+//line ../../../src/main/kotlin/tui/Mode.kt:79:20
 	if plain {
 		kind = UiKindPlain
 	} else if accessible {
@@ -167,14 +167,14 @@ func UiMode(env map[string]string, stdin *Stream, stdout *Stream, flags *UiFlags
 		kind = UiKindPlain
 	} else if map_text(env, "TERM") == "dumb" {
 		if stdin.IsTerminal {
-//line src/main/kotlin/tui/Mode.kt:86:38
+//line ../../../src/main/kotlin/tui/Mode.kt:86:38
 			kind = UiKindAccessible
 		} else {
-//line src/main/kotlin/tui/Mode.kt:86:61
+//line ../../../src/main/kotlin/tui/Mode.kt:86:61
 			kind = UiKindPlain
 		}
 	} else if !stdin.IsTerminal || !stdout.IsTerminal {
-//line src/main/kotlin/tui/Mode.kt:88:16
+//line ../../../src/main/kotlin/tui/Mode.kt:88:16
 		kind = UiKindPlain
 	} else {
 		kind = UiKindFull

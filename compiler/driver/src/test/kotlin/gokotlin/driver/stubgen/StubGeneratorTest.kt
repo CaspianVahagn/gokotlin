@@ -21,12 +21,12 @@ class StubGeneratorTest {
 
     /** The old JVM entry points over the native generator: bind JSON texts in, stub files out (any input order); or bind JSON files in, the stubs written below a directory. */
     private object StubGenerator {
-        fun generate(packages: List<String>, nonNull: List<String> = emptyList(), warn: (String) -> Unit = {}): List<StubFile> {
+        fun generate(packages: List<String>, nonNull: List<String> = emptyList(), qualifiers: List<String> = emptyList(), warn: (String) -> Unit = {}): List<StubFile> {
             val dir = Files.createTempDirectory("gokt-stub-gen")
             try {
                 val json = packages.mapIndexed { i, text -> dir.resolve("json/p%03d.json".format(i)).also { Files.createDirectories(it.parent); Files.writeString(it, text) } }
                 val out = dir.resolve("out")
-                val r = NativeStubs.generate(json, out, nonNull)
+                val r = NativeStubs.generate(json, out, nonNull, qualifiers)
                 r.warnings.forEach(warn)
                 return r.files.map { StubFile(out.relativize(it).toString().replace('\\', '/'), Files.readString(it)) }
             } finally {
@@ -34,8 +34,8 @@ class StubGeneratorTest {
             }
         }
 
-        fun generate(files: List<Path>, outDir: Path, nonNull: List<String> = emptyList(), warn: (String) -> Unit = {}): List<Path> =
-            NativeStubs.generate(files, outDir, nonNull).also { it.warnings.forEach(warn) }.files
+        fun generate(files: List<Path>, outDir: Path, nonNull: List<String> = emptyList(), qualifiers: List<String> = emptyList(), warn: (String) -> Unit = {}): List<Path> =
+            NativeStubs.generate(files, outDir, nonNull, qualifiers).also { it.warnings.forEach(warn) }.files
     }
 
     // ------------------------------------------------------------ bind JSON builders
@@ -71,8 +71,8 @@ class StubGeneratorTest {
     private fun pkg(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std") =
         """{"schemaVersion":1,"path":"$path","name":"${path.substringAfterLast('/')}","module":"$module","moduleVersion":"","goVersion":"go1.27","types":[$types],"funcs":[$funcs],"values":[$values]}"""
 
-    private fun gen(vararg docs: String): Map<String, String> =
-        StubGenerator.generate(docs.toList()).associate { it.path to it.text }
+    private fun gen(vararg docs: String, qualifiers: List<String> = emptyList()): Map<String, String> =
+        StubGenerator.generate(docs.toList(), qualifiers = qualifiers).associate { it.path to it.text }
 
     private fun one(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std"): String =
         gen(pkg(path, types, funcs, values, module)).getValue("go/$path.kt")
@@ -107,6 +107,105 @@ class StubGeneratorTest {
         val files = gen(pkg("net/http", funcs = fn("Get")))
         assertEquals(listOf("go/net/http.kt"), files.keys.toList())
         assertHas(files.getValue("go/net/http.kt"), "package go.net.http\n")
+    }
+
+    @Test fun `P-295 a package with functions, variables or constants is a qualifier, its object in its own file and the typealias in the package above`() {
+        val files = gen(
+            pkg(
+                "crypto/sha256",
+                types = struct("Digest"),
+                funcs = fn("New", results = p("", named("Digest", "crypto/sha256"))) + "," + fn("Parse", params = p("s", string), results = p("", int) + "," + p("", error)) + "," +
+                    fn("ToString", results = p("", string)),
+                values = const("Size", int, "32") + "," + variable("Mode", int),
+            ),
+            qualifiers = listOf("crypto/sha256"),
+        )
+        assertEquals(listOf("go/crypto/sha256.kt", "go/crypto/sha256@qualifier.kt"), files.keys.toList())
+        val own = files.getValue("go/crypto/sha256.kt")
+        assertHas(
+            own,
+            "\"PACKAGE_CONFLICTS_WITH_CLASSIFIER\", \"WRONG_INITIALIZER_OF_EXTERNAL_DECLARATION\")\npackage go.crypto.sha256\n",
+            "@gokotlin.GoName(pkg = \"crypto/sha256\", recv = \"package\")\npublic external object `package` {\n",
+            // the members are the top-level text, without `external`, in the same file (so `Digest` is this package's)
+            "    @gokotlin.GoName(name = \"New\", pkg = \"crypto/sha256\", results = 1",
+            "    public fun new(): Digest",
+            "    public fun parse(s: String): Int\n",
+            "    public fun parseResult(s: String): Result<Int>\n",
+            "    public const val Size: Int = 32\n",
+            "    public var mode: Int\n",
+        )
+        // a member named like one of Any would hide it: only the import by name reaches it
+        assertHas(own, "public external fun toString(): String")
+        assertLacks(own, "    public fun toString(")
+        val qualifier = files.getValue("go/crypto/sha256@qualifier.kt")
+        assertHas(qualifier, "package go.crypto\n", "public typealias sha256 = go.crypto.sha256.`package`\n")
+    }
+
+    @Test fun `P-295 no qualifier for a package of types only, a name go, or a name that the package above declares`() {
+        val files = gen(
+            pkg("hash", types = iface("Hash", method("Sum", p("b", slice(basic("byte"))), p("", slice(basic("byte")))))),
+            pkg("example.com/go", funcs = fn("Run")),
+            pkg("example.com/p", funcs = fn("Sub"), types = struct("Q")),
+            pkg("example.com/p/sub", funcs = fn("Run")),
+            pkg("example.com/p/Q", funcs = fn("Run")),
+            pkg("example.com/p/fine", funcs = fn("Run")),
+            // P-303: every one of them imported as a qualifier; the rules above still decide
+            qualifiers = listOf("hash", "example.com/go", "example.com/p", "example.com/p/sub", "example.com/p/Q", "example.com/p/fine"),
+        )
+        assertEquals(
+            listOf(
+                "go/example.com/go.kt", "go/example.com/p.kt", "go/example.com/p/Q.kt", "go/example.com/p/fine.kt", "go/example.com/p/fine@qualifier.kt",
+                "go/example.com/p/sub.kt", "go/example.com/p@qualifier.kt", "go/hash.kt",
+            ),
+            files.keys.toList(),
+        )
+        // `sub` is a function of example.com/p, `Q` its type: the qualifiers would clash
+        assertLacks(files.getValue("go/example.com/p/sub.kt"), "object `package`")
+        assertLacks(files.getValue("go/example.com/p/Q.kt"), "object `package`")
+        assertLacks(files.getValue("go/hash.kt"), "object `package`")
+        assertHas(files.getValue("go/example.com/p/fine@qualifier.kt"), "package go.example.com.p\n", "public typealias fine = go.example.com.p.fine.`package`\n")
+    }
+
+    @Test fun `P-303 without a qualifier import no package gets the qualifier object or file, with one only that package does`() {
+        val sha = pkg("crypto/sha256", funcs = fn("New", results = p("", int)), values = const("Size", int, "32"))
+        val json = pkg("encoding/json", funcs = fn("Marshal", params = p("v", any), results = p("", slice(basic("byte"))) + "," + p("", error)))
+        val strings = pkg("strings", funcs = fn("ToUpper", p("s", string), p("", string)))
+        val none = gen(sha, json, strings)
+        assertEquals(listOf("go/crypto/sha256.kt", "go/encoding/json.kt", "go/strings.kt"), none.keys.toList())
+        for (text in none.values) assertLacks(text, "object `package`", "recv = \"package\"")
+
+        val one = gen(sha, json, strings, qualifiers = listOf("crypto/sha256"))
+        assertEquals(listOf("go/crypto/sha256.kt", "go/crypto/sha256@qualifier.kt", "go/encoding/json.kt", "go/strings.kt"), one.keys.toList())
+        assertHas(one.getValue("go/crypto/sha256.kt"), "@gokotlin.GoName(pkg = \"crypto/sha256\", recv = \"package\")\npublic external object `package` {\n")
+        assertHas(one.getValue("go/crypto/sha256@qualifier.kt"), "package go.crypto\n", "public typealias sha256 = go.crypto.sha256.`package`\n")
+        assertLacks(one.getValue("go/encoding/json.kt"), "object `package`")
+        assertLacks(one.getValue("go/strings.kt"), "object `package`")
+        // the other stubs are byte for byte the ones without the import; the package's own file only gains the object at its end
+        assertEquals(none.getValue("go/encoding/json.kt"), one.getValue("go/encoding/json.kt"))
+        assertEquals(none.getValue("go/strings.kt"), one.getValue("go/strings.kt"))
+        assertTrue(one.getValue("go/crypto/sha256.kt").startsWith(none.getValue("go/crypto/sha256.kt").trimEnd('\n')))
+        // a qualifier of a package that is not bound is ignored
+        assertEquals(none, gen(sha, json, strings, qualifiers = listOf("net/http")))
+    }
+
+    @Test fun `P-303 adding a qualifier writes its file and the object, removing it drops both, the other stubs are not written again`(@TempDir dir: Path) {
+        fun json(name: String, text: String) = dir.resolve("json/$name.json").also { Files.createDirectories(it.parent); Files.writeString(it, text) }
+        val out = dir.resolve("bindings")
+        val strings = json("strings", pkg("strings", funcs = fn("ToUpper", p("s", string), p("", string))))
+        val hex = json("hex", pkg("encoding/hex", funcs = fn("EncodeToString", p("src", slice(basic("byte"))), p("", string))))
+        val first = StubGenerator.generate(listOf(strings, hex), out)
+        val old = java.nio.file.attribute.FileTime.fromMillis(1_000_000L)
+        first.forEach { Files.setLastModifiedTime(it, old) }
+
+        val with = StubGenerator.generate(listOf(strings, hex), out, qualifiers = listOf("encoding/hex"))
+        assertEquals(listOf("go/encoding/hex.kt", "go/encoding/hex@qualifier.kt", "go/strings.kt").map { out.resolve(it) }, with)
+        assertEquals(old, Files.getLastModifiedTime(out.resolve("go/strings.kt")), "strings.kt was written again")
+        assertTrue(Files.readString(out.resolve("go/encoding/hex.kt")).contains("object `package`"))
+
+        val without = StubGenerator.generate(listOf(strings, hex), out)
+        assertEquals(first, without)
+        assertFalse(Files.exists(out.resolve("go/encoding/hex@qualifier.kt")), "the qualifier file is gone")
+        assertFalse(Files.readString(out.resolve("go/encoding/hex.kt")).contains("object `package`"))
     }
 
     @Test fun `a module path keeps its dots and a segment that is a Kotlin keyword is escaped`() {

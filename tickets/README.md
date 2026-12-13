@@ -445,15 +445,15 @@ GK-042 is P-198 (parked); GK-068 is won't fix (CHANGELOG).
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-295 | Go package as a qualifier: `import go.crypto.sha256`, `sha256.new()` (GK-028, Q502) | — | major |
-| [ ] | P-296 | Share test helpers across packages (GK-029, Q505) | owner decision | research → scout |
+| [x] | P-295 | Go package as a qualifier: `import go.crypto.sha256`, `sha256.new()` (GK-028, Q502) | — | major |
+| [x] | P-296 | Share test helpers across packages (GK-029, Q505) | — (decided 2026-12-13: `src/testFixtures/kotlin`) | scout |
 | [x] | P-297 | `[]byte` parameters nil-able: `AEAD.Seal/Open` `additionalData` (GK-075 rest) | — | scout |
-| [ ] | P-298 | `//line` paths of a program resolve below `gen/cmd/<program>/` (GK-107) | — | scout |
+| [x] | P-298 | `//line` paths of a program resolve below `gen/cmd/<program>/` (GK-107) | — | scout |
 | [x] | P-299 | Trace of a caught Go runtime panic: throw site first, each function once (GK-108) | — | scout |
 | [x] | P-300 | Warn in a plain library build on mangled exported overload names (GK-110, GK-005) | — | scout |
 | [x] | P-301 | `String.trimIndent()` / `trimMargin()`, folded for constant raw strings | — | scout |
 | [x] | P-302 | `::class.simpleName` (class literal and instance) does not resolve, D19 unverified | — | scout |
-| [ ] | P-303 | Go package qualifiers generated on demand only (P-295 cost: +49 % stubs, +12 % build) | P-295 | major |
+| [x] | P-303 | Go package qualifiers generated on demand only (P-295 cost: +49 % stubs, +12 % build) | P-295 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

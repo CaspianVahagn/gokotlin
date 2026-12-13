@@ -64,11 +64,12 @@ class NativeStubs(private val work: Path) {
 
         /**
          * The stubs of the bind JSON [files] written below [out] (`<out>/go/net/http.kt`; an unchanged stub is not written again, stale ones are removed), sorted, and the
-         * `bind.nonNull` warnings for [nonNull]. A bind file that cannot be read fails with the native `gokt`'s message.
+         * `bind.nonNull` warnings for [nonNull]. [qualifiers] are the Go packages that a source imports as a qualifier (P-303: only they get the `package` object and
+         * `@qualifier.kt`). A bind file that cannot be read fails with the native `gokt`'s message.
          */
-        fun generate(files: List<Path>, out: Path, nonNull: List<String> = emptyList()): Generated {
+        fun generate(files: List<Path>, out: Path, nonNull: List<String> = emptyList(), qualifiers: List<String> = emptyList()): Generated {
             val args = listOf("stub-gen", "--out", out.toAbsolutePath().toString()) + (if (nonNull.isEmpty()) emptyList() else listOf("--non-null", nonNull.joinToString(","))) +
-                files.map { it.toAbsolutePath().toString() }
+                (if (qualifiers.isEmpty()) emptyList() else listOf("--qualifiers", qualifiers.joinToString(","))) + files.map { it.toAbsolutePath().toString() }
             val r = run(args)
             check(r.code == 0) { "gokt stub-gen failed (exit ${r.code}):\n${r.err}" }
             val lines = r.out.lines().filter { it.isNotEmpty() }

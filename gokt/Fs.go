@@ -13,158 +13,158 @@ import (
 
 // Path of [parts] below each other with the separator of this OS.
 //
-//line src/main/kotlin/Fs.kt:12:1
+//line ../../../src/main/kotlin/Fs.kt:12:1
 func Path(first string, more ...string) string {
 	p := first
 	for _, m := range more {
-//line src/main/kotlin/Fs.kt:14:21
+//line ../../../src/main/kotlin/Fs.kt:14:21
 		p = filepath.Join(p, m)
 	}
-//line src/main/kotlin/Fs.kt:15:5
+//line ../../../src/main/kotlin/Fs.kt:15:5
 	return p
 }
 
-//line src/main/kotlin/Fs.kt:18:1
+//line ../../../src/main/kotlin/Fs.kt:18:1
 func ParentOf(path string) string {
-//line src/main/kotlin/Fs.kt:18:47
+//line ../../../src/main/kotlin/Fs.kt:18:47
 	return filepath.Dir(path)
 }
 
-//line src/main/kotlin/Fs.kt:20:1
+//line ../../../src/main/kotlin/Fs.kt:20:1
 func EnsureDir(path string) {
 	rt.Check(os.MkdirAll(path, os.ModePerm))
 }
 
-//line src/main/kotlin/Fs.kt:24:1
+//line ../../../src/main/kotlin/Fs.kt:24:1
 func Exists(path string) bool {
-//line src/main/kotlin/Fs.kt:24:63
+//line ../../../src/main/kotlin/Fs.kt:24:63
 	return !rt.ResultOf(os.Stat(path)).IsFailure()
 }
 
-//line src/main/kotlin/Fs.kt:26:1
+//line ../../../src/main/kotlin/Fs.kt:26:1
 func IsDirectory(path string) bool {
-//line src/main/kotlin/Fs.kt:26:59
+//line ../../../src/main/kotlin/Fs.kt:26:59
 	_t1 := rt.ResultOf(os.Stat(path))
-//line src/main/kotlin/Fs.kt:26:59
+//line ../../../src/main/kotlin/Fs.kt:26:59
 	var _t2 fs.FileInfo
-//line src/main/kotlin/Fs.kt:26:59
+//line ../../../src/main/kotlin/Fs.kt:26:59
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:26:59
+//line ../../../src/main/kotlin/Fs.kt:26:59
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:26:72
+//line ../../../src/main/kotlin/Fs.kt:26:72
 	var _t3 *bool
-//line src/main/kotlin/Fs.kt:26:72
+//line ../../../src/main/kotlin/Fs.kt:26:72
 	if _t2 != nil {
-//line src/main/kotlin/Fs.kt:26:72
+//line ../../../src/main/kotlin/Fs.kt:26:72
 		_t3 = rt.Ptr(_t2.IsDir())
 	}
-//line src/main/kotlin/Fs.kt:26:42
+//line ../../../src/main/kotlin/Fs.kt:26:42
 	if _t3 == nil {
-//line src/main/kotlin/Fs.kt:26:83
+//line ../../../src/main/kotlin/Fs.kt:26:83
 		return false
 	}
-//line src/main/kotlin/Fs.kt:26:42
+//line ../../../src/main/kotlin/Fs.kt:26:42
 	return *_t3
 }
 
-//line src/main/kotlin/Fs.kt:28:1
+//line ../../../src/main/kotlin/Fs.kt:28:1
 func IsFile(path string) bool {
 	_t1 := rt.ResultOf(os.Stat(path))
-//line src/main/kotlin/Fs.kt:29:33
+//line ../../../src/main/kotlin/Fs.kt:29:33
 	var _t2 fs.FileInfo
-//line src/main/kotlin/Fs.kt:29:33
+//line ../../../src/main/kotlin/Fs.kt:29:33
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:29:33
+//line ../../../src/main/kotlin/Fs.kt:29:33
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:29:16
+//line ../../../src/main/kotlin/Fs.kt:29:16
 	if _t2 == nil {
-//line src/main/kotlin/Fs.kt:29:48
+//line ../../../src/main/kotlin/Fs.kt:29:48
 		return false
 	}
-//line src/main/kotlin/Fs.kt:29:5
+//line ../../../src/main/kotlin/Fs.kt:29:5
 	info := _t2
 	return !info.IsDir()
 }
 
 // The names (not the paths) in [dir], sorted; empty when it does not exist.
 //
-//line src/main/kotlin/Fs.kt:34:1
+//line ../../../src/main/kotlin/Fs.kt:34:1
 func ListNames(dir string) []string {
 	_t1 := rt.ResultOf(os.ReadDir(dir))
-//line src/main/kotlin/Fs.kt:35:44
+//line ../../../src/main/kotlin/Fs.kt:35:44
 	var _t2 []fs.DirEntry
-//line src/main/kotlin/Fs.kt:35:44
+//line ../../../src/main/kotlin/Fs.kt:35:44
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:35:44
+//line ../../../src/main/kotlin/Fs.kt:35:44
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:35:19
+//line ../../../src/main/kotlin/Fs.kt:35:19
 	if _t2 == nil {
-//line src/main/kotlin/Fs.kt:35:59
+//line ../../../src/main/kotlin/Fs.kt:35:59
 		return []string{}
 	}
-//line src/main/kotlin/Fs.kt:35:5
+//line ../../../src/main/kotlin/Fs.kt:35:5
 	entries := _t2
 	result := make([]string, 0, len(entries))
-//line src/main/kotlin/Fs.kt:36:20
+//line ../../../src/main/kotlin/Fs.kt:36:20
 	for _, it := range entries {
-//line src/main/kotlin/Fs.kt:36:20
+//line ../../../src/main/kotlin/Fs.kt:36:20
 		result = append(result, rt.NotNil(it).Name())
 	}
-//line src/main/kotlin/Fs.kt:36:5
+//line ../../../src/main/kotlin/Fs.kt:36:5
 	return result
 }
 
-//line src/main/kotlin/Fs.kt:39:1
+//line ../../../src/main/kotlin/Fs.kt:39:1
 func ReadText(path string) string {
-//line src/main/kotlin/Fs.kt:39:69
+//line ../../../src/main/kotlin/Fs.kt:39:69
 	return string(rt.Must(os.ReadFile(path)))
 }
 
-//line src/main/kotlin/Fs.kt:41:1
+//line ../../../src/main/kotlin/Fs.kt:41:1
 func WriteText(path string, text string) {
 	EnsureDir(ParentOf(path))
 	f := rt.NonNil(rt.Must(os.Create(path)), "os.Create")
 	defer func() {
-//line src/main/kotlin/Fs.kt:47:11
+//line ../../../src/main/kotlin/Fs.kt:47:11
 		rt.Check(f.Close())
-//line src/main/kotlin/Fs.kt:44:5
+//line ../../../src/main/kotlin/Fs.kt:44:5
 	}()
 	rt.Must(f.Write([]byte(text)))
 }
 
 // The home directory of the user, or the current directory when it cannot be found.
 //
-//line src/main/kotlin/Fs.kt:52:1
+//line ../../../src/main/kotlin/Fs.kt:52:1
 func HomeDir() string {
-//line src/main/kotlin/Fs.kt:52:51
+//line ../../../src/main/kotlin/Fs.kt:52:51
 	_t1 := rt.ResultOf(os.UserHomeDir())
-//line src/main/kotlin/Fs.kt:52:51
+//line ../../../src/main/kotlin/Fs.kt:52:51
 	var _t2 *string
-//line src/main/kotlin/Fs.kt:52:51
+//line ../../../src/main/kotlin/Fs.kt:52:51
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:52:51
+//line ../../../src/main/kotlin/Fs.kt:52:51
 		_t2 = rt.Ptr(_t1.Value())
 	}
-//line src/main/kotlin/Fs.kt:52:25
+//line ../../../src/main/kotlin/Fs.kt:52:25
 	if _t2 == nil {
-//line src/main/kotlin/Fs.kt:52:66
+//line ../../../src/main/kotlin/Fs.kt:52:66
 		return "."
 	}
-//line src/main/kotlin/Fs.kt:52:25
+//line ../../../src/main/kotlin/Fs.kt:52:25
 	return *_t2
 }
 
-//line src/main/kotlin/Fs.kt:54:1
+//line ../../../src/main/kotlin/Fs.kt:54:1
 func Absolute(path string) string {
-//line src/main/kotlin/Fs.kt:54:47
+//line ../../../src/main/kotlin/Fs.kt:54:47
 	return rt.Must(filepath.Abs(path))
 }
 
-//line src/main/kotlin/Fs.kt:56:1
+//line ../../../src/main/kotlin/Fs.kt:56:1
 func Hex(bytes []int8) string {
-//line src/main/kotlin/Fs.kt:56:58
+//line ../../../src/main/kotlin/Fs.kt:56:58
 	return hex.EncodeToString(rt.Bytes(bytes))
 }

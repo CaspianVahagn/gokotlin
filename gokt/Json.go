@@ -13,272 +13,272 @@ import (
 // A small JSON reader (P-252a): the response of the JVM compiler to a compile request (cli/.../CompileMain.kt) and the output of `go mod download -json`. Objects keep the
 // order of their members, numbers stay text. What it cannot read is a [JsonException].
 //
-//line src/main/kotlin/Json.kt:5:1
+//line ../../../src/main/kotlin/Json.kt:5:1
 type JsonException struct {
 	rt.ExceptionBase
 }
 
-//line src/main/kotlin/Json.kt:5:20
+//line ../../../src/main/kotlin/Json.kt:5:20
 func NewJsonException(message string) *JsonException {
-//line src/main/kotlin/Json.kt:5:20
+//line ../../../src/main/kotlin/Json.kt:5:20
 	j := &JsonException{}
-//line src/main/kotlin/Json.kt:5:1
+//line ../../../src/main/kotlin/Json.kt:5:1
 	rt.InitThrowable(&j.ThrowableBase, j, rt.Ptr(message), nil)
-//line src/main/kotlin/Json.kt:5:20
+//line ../../../src/main/kotlin/Json.kt:5:20
 	return j
 }
 
-//line src/main/kotlin/Json.kt:5:1
+//line ../../../src/main/kotlin/Json.kt:5:1
 func (j *JsonException) Kind() string {
-//line src/main/kotlin/Json.kt:5:1
+//line ../../../src/main/kotlin/Json.kt:5:1
 	return "JsonException"
 }
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 type JsonValue interface {
 	isJsonValue()
 }
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 type JsonValueBase struct {
 	self JsonValue
 }
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 func InitJsonValue(j *JsonValueBase) {}
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 func (j *JsonValueBase) isJsonValue() {}
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 func (j *JsonValueBase) selfOrPanic() JsonValue {
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 	if j.self == nil {
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 		panic(rt.UninitializedBase("JsonValue", "JsonValueBase", "SetJsonValueSelf"))
 	}
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 	return j.self
 }
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 func SetJsonValueSelf(j *JsonValueBase, self JsonValue) {
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 	j.self = self
 }
 
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 func init() {
-//line src/main/kotlin/Json.kt:7:1
+//line ../../../src/main/kotlin/Json.kt:7:1
 	rt.RegisterClassName(new(JsonValueBase), "JsonValue")
 }
 
-//line src/main/kotlin/Json.kt:9:1
+//line ../../../src/main/kotlin/Json.kt:9:1
 type JsonText struct {
 	JsonValueBase
 	Text string
 }
 
-//line src/main/kotlin/Json.kt:9:15
+//line ../../../src/main/kotlin/Json.kt:9:15
 func NewJsonText(text string) *JsonText {
-//line src/main/kotlin/Json.kt:9:15
+//line ../../../src/main/kotlin/Json.kt:9:15
 	j := &JsonText{}
-//line src/main/kotlin/Json.kt:9:15
+//line ../../../src/main/kotlin/Json.kt:9:15
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:9:1
+//line ../../../src/main/kotlin/Json.kt:9:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:9:16
+//line ../../../src/main/kotlin/Json.kt:9:16
 	j.Text = text
-//line src/main/kotlin/Json.kt:9:15
+//line ../../../src/main/kotlin/Json.kt:9:15
 	return j
 }
 
-//line src/main/kotlin/Json.kt:11:1
+//line ../../../src/main/kotlin/Json.kt:11:1
 type JsonNumber struct {
 	JsonValueBase
 	Text string
 }
 
-//line src/main/kotlin/Json.kt:11:17
+//line ../../../src/main/kotlin/Json.kt:11:17
 func NewJsonNumber(text string) *JsonNumber {
-//line src/main/kotlin/Json.kt:11:17
+//line ../../../src/main/kotlin/Json.kt:11:17
 	j := &JsonNumber{}
-//line src/main/kotlin/Json.kt:11:17
+//line ../../../src/main/kotlin/Json.kt:11:17
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:11:1
+//line ../../../src/main/kotlin/Json.kt:11:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:11:18
+//line ../../../src/main/kotlin/Json.kt:11:18
 	j.Text = text
-//line src/main/kotlin/Json.kt:11:17
+//line ../../../src/main/kotlin/Json.kt:11:17
 	return j
 }
 
-//line src/main/kotlin/Json.kt:13:1
+//line ../../../src/main/kotlin/Json.kt:13:1
 type JsonBool struct {
 	JsonValueBase
 	Value bool
 }
 
-//line src/main/kotlin/Json.kt:13:15
+//line ../../../src/main/kotlin/Json.kt:13:15
 func NewJsonBool(value bool) *JsonBool {
-//line src/main/kotlin/Json.kt:13:15
+//line ../../../src/main/kotlin/Json.kt:13:15
 	j := &JsonBool{}
-//line src/main/kotlin/Json.kt:13:15
+//line ../../../src/main/kotlin/Json.kt:13:15
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:13:1
+//line ../../../src/main/kotlin/Json.kt:13:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:13:16
+//line ../../../src/main/kotlin/Json.kt:13:16
 	j.Value = value
-//line src/main/kotlin/Json.kt:13:15
+//line ../../../src/main/kotlin/Json.kt:13:15
 	return j
 }
 
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 type JsonNull struct {
 	JsonValueBase
 }
 
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 func NewJsonNull() *JsonNull {
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 	j := &JsonNull{}
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:15:1
+//line ../../../src/main/kotlin/Json.kt:15:1
 	return j
 }
 
-//line src/main/kotlin/Json.kt:17:1
+//line ../../../src/main/kotlin/Json.kt:17:1
 type JsonArray struct {
 	JsonValueBase
 	Items []JsonValue
 }
 
-//line src/main/kotlin/Json.kt:17:16
+//line ../../../src/main/kotlin/Json.kt:17:16
 func NewJsonArray(items []JsonValue) *JsonArray {
-//line src/main/kotlin/Json.kt:17:16
+//line ../../../src/main/kotlin/Json.kt:17:16
 	j := &JsonArray{}
-//line src/main/kotlin/Json.kt:17:16
+//line ../../../src/main/kotlin/Json.kt:17:16
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:17:1
+//line ../../../src/main/kotlin/Json.kt:17:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:17:17
+//line ../../../src/main/kotlin/Json.kt:17:17
 	j.Items = items
-//line src/main/kotlin/Json.kt:17:16
+//line ../../../src/main/kotlin/Json.kt:17:16
 	return j
 }
 
-//line src/main/kotlin/Json.kt:19:1
+//line ../../../src/main/kotlin/Json.kt:19:1
 type JsonObject struct {
 	JsonValueBase
 	Members []*rt.Pair[string, JsonValue]
 }
 
-//line src/main/kotlin/Json.kt:19:17
+//line ../../../src/main/kotlin/Json.kt:19:17
 func NewJsonObject(members []*rt.Pair[string, JsonValue]) *JsonObject {
-//line src/main/kotlin/Json.kt:19:17
+//line ../../../src/main/kotlin/Json.kt:19:17
 	j := &JsonObject{}
-//line src/main/kotlin/Json.kt:19:17
+//line ../../../src/main/kotlin/Json.kt:19:17
 	j.JsonValueBase.self = j
-//line src/main/kotlin/Json.kt:19:1
+//line ../../../src/main/kotlin/Json.kt:19:1
 	InitJsonValue(&j.JsonValueBase)
-//line src/main/kotlin/Json.kt:19:18
+//line ../../../src/main/kotlin/Json.kt:19:18
 	j.Members = members
-//line src/main/kotlin/Json.kt:19:17
+//line ../../../src/main/kotlin/Json.kt:19:17
 	return j
 }
 
 // The value of the member [key] (the last one when it is there twice), or null.
 //
-//line src/main/kotlin/Json.kt:21:5
+//line ../../../src/main/kotlin/Json.kt:21:5
 func (j *JsonObject) Get(key string) JsonValue {
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 	_t1 := j.Members
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 	var _t2 *rt.Pair[string, JsonValue]
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 loop:
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 	for {
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 		_t3 := len(_t1)
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 		for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 			it := _t1[len(_t1)-1-i]
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 			if it.First == key {
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 				_t2 = it
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 				break loop
 			}
 		}
-//line src/main/kotlin/Json.kt:21:48
+//line ../../../src/main/kotlin/Json.kt:21:48
 		break
 	}
-//line src/main/kotlin/Json.kt:21:80
+//line ../../../src/main/kotlin/Json.kt:21:80
 	if _t2 == nil {
-//line src/main/kotlin/Json.kt:21:80
+//line ../../../src/main/kotlin/Json.kt:21:80
 		return nil
 	}
-//line src/main/kotlin/Json.kt:21:80
+//line ../../../src/main/kotlin/Json.kt:21:80
 	return _t2.Second
 }
 
 // The string member [key]; null when it is absent or `null`, a [JsonException] when it is something else.
 //
-//line src/main/kotlin/Json.kt:24:5
+//line ../../../src/main/kotlin/Json.kt:24:5
 func (j *JsonObject) String(key string) *string {
 	_t1 := j.Get(key)
-//line src/main/kotlin/Json.kt:25:17
+//line ../../../src/main/kotlin/Json.kt:25:17
 	if _t1 == nil {
-//line src/main/kotlin/Json.kt:25:29
+//line ../../../src/main/kotlin/Json.kt:25:29
 		return nil
 	}
-//line src/main/kotlin/Json.kt:25:9
+//line ../../../src/main/kotlin/Json.kt:25:9
 	v := _t1
 	if _, _t2 := v.(*JsonNull); _t2 {
-//line src/main/kotlin/Json.kt:26:28
+//line ../../../src/main/kotlin/Json.kt:26:28
 		return nil
 	}
-//line src/main/kotlin/Json.kt:27:13
+//line ../../../src/main/kotlin/Json.kt:27:13
 	if _t3, _t4 := v.(*JsonText); _t4 {
-//line src/main/kotlin/Json.kt:27:28
+//line ../../../src/main/kotlin/Json.kt:27:28
 		return rt.Ptr(_t3.Text)
 	}
-//line src/main/kotlin/Json.kt:28:9
+//line ../../../src/main/kotlin/Json.kt:28:9
 	panic(NewJsonException("'" + key + "' is not a string"))
 }
 
 // The integer member [key], or null when it is absent or no integer.
 //
-//line src/main/kotlin/Json.kt:32:5
+//line ../../../src/main/kotlin/Json.kt:32:5
 func (j *JsonObject) Int(key string) *int {
 	v := j.Get(key)
 	if _t1, _t2 := v.(*JsonNumber); _t2 {
-//line src/main/kotlin/Json.kt:34:44
+//line ../../../src/main/kotlin/Json.kt:34:44
 		return strutil.AtoiOrNil(_t1.Text)
 	}
-//line src/main/kotlin/Json.kt:34:63
+//line ../../../src/main/kotlin/Json.kt:34:63
 	return nil
 }
 
 // The value of the JSON text [text].
 //
-//line src/main/kotlin/Json.kt:39:1
+//line ../../../src/main/kotlin/Json.kt:39:1
 func ParseJson(text string) JsonValue {
 	p := NewJsonParser(text)
 	p.Skip()
 	v := p.Value()
 	p.Skip()
 	if p.I != len(text) {
-//line src/main/kotlin/Json.kt:44:31
+//line ../../../src/main/kotlin/Json.kt:44:31
 		p.Fail("unexpected text after the value")
 	}
-//line src/main/kotlin/Json.kt:45:5
+//line ../../../src/main/kotlin/Json.kt:45:5
 	return v
 }
 
@@ -287,107 +287,107 @@ type JsonParser struct {
 	I int
 }
 
-//line src/main/kotlin/Json.kt:48:17
+//line ../../../src/main/kotlin/Json.kt:48:17
 func NewJsonParser(s string) *JsonParser {
-//line src/main/kotlin/Json.kt:48:17
+//line ../../../src/main/kotlin/Json.kt:48:17
 	return &JsonParser{s: s, I: 0}
 }
 
-//line src/main/kotlin/Json.kt:51:5
+//line ../../../src/main/kotlin/Json.kt:51:5
 func (j *JsonParser) Fail(what string) {
-//line src/main/kotlin/Json.kt:51:39
+//line ../../../src/main/kotlin/Json.kt:51:39
 	panic(NewJsonException(what + " at offset " + strconv.Itoa(j.I)))
 }
 
-//line src/main/kotlin/Json.kt:53:5
+//line ../../../src/main/kotlin/Json.kt:53:5
 func (j *JsonParser) Skip() {
 	for j.I < len(j.s) && (strutil.CharAt(j.s, j.I) == ' ' || strutil.CharAt(j.s, j.I) == '\t' || strutil.CharAt(j.s, j.I) == '\n' || strutil.CharAt(j.s, j.I) == '\r') {
-//line src/main/kotlin/Json.kt:54:95
+//line ../../../src/main/kotlin/Json.kt:54:95
 		j.I++
 	}
 }
 
-//line src/main/kotlin/Json.kt:57:13
+//line ../../../src/main/kotlin/Json.kt:57:13
 func (j *JsonParser) peek() rune {
 	if j.I >= len(j.s) {
-//line src/main/kotlin/Json.kt:58:28
+//line ../../../src/main/kotlin/Json.kt:58:28
 		j.Fail("unexpected end")
 	}
-//line src/main/kotlin/Json.kt:59:9
+//line ../../../src/main/kotlin/Json.kt:59:9
 	return strutil.CharAt(j.s, j.I)
 }
 
-//line src/main/kotlin/Json.kt:62:5
+//line ../../../src/main/kotlin/Json.kt:62:5
 func (j *JsonParser) Value() JsonValue {
 	c := j.peek()
 	if c == '{' {
-//line src/main/kotlin/Json.kt:64:23
+//line ../../../src/main/kotlin/Json.kt:64:23
 		return j.obj()
 	}
-//line src/main/kotlin/Json.kt:65:13
+//line ../../../src/main/kotlin/Json.kt:65:13
 	if c == '[' {
-//line src/main/kotlin/Json.kt:65:23
+//line ../../../src/main/kotlin/Json.kt:65:23
 		return j.arr()
 	}
-//line src/main/kotlin/Json.kt:66:13
+//line ../../../src/main/kotlin/Json.kt:66:13
 	if c == '"' {
-//line src/main/kotlin/Json.kt:66:23
+//line ../../../src/main/kotlin/Json.kt:66:23
 		return NewJsonText(j.Str())
 	}
-//line src/main/kotlin/Json.kt:67:13
+//line ../../../src/main/kotlin/Json.kt:67:13
 	if c == 't' {
-//line src/main/kotlin/Json.kt:67:23
+//line ../../../src/main/kotlin/Json.kt:67:23
 		return j.literal("true", NewJsonBool(true))
 	}
-//line src/main/kotlin/Json.kt:68:13
+//line ../../../src/main/kotlin/Json.kt:68:13
 	if c == 'f' {
-//line src/main/kotlin/Json.kt:68:23
+//line ../../../src/main/kotlin/Json.kt:68:23
 		return j.literal("false", NewJsonBool(false))
 	}
-//line src/main/kotlin/Json.kt:69:13
+//line ../../../src/main/kotlin/Json.kt:69:13
 	if c == 'n' {
-//line src/main/kotlin/Json.kt:69:23
+//line ../../../src/main/kotlin/Json.kt:69:23
 		return j.literal("null", NewJsonNull())
 	}
-//line src/main/kotlin/Json.kt:70:13
+//line ../../../src/main/kotlin/Json.kt:70:13
 	if c == '-' || c >= '0' && c <= '9' {
-//line src/main/kotlin/Json.kt:70:49
+//line ../../../src/main/kotlin/Json.kt:70:49
 		return j.num()
 	}
-//line src/main/kotlin/Json.kt:71:9
+//line ../../../src/main/kotlin/Json.kt:71:9
 	j.Fail("unexpected '" + string(c) + "'")
-//line src/main/kotlin/Json.kt:71:9
+//line ../../../src/main/kotlin/Json.kt:71:9
 	panic(rt.Unreachable())
 }
 
-//line src/main/kotlin/Json.kt:74:13
+//line ../../../src/main/kotlin/Json.kt:74:13
 func (j *JsonParser) literal(word string, v JsonValue) JsonValue {
 	if !strutil.HasPrefixFrom(j.s, word, j.I) {
-//line src/main/kotlin/Json.kt:75:37
+//line ../../../src/main/kotlin/Json.kt:75:37
 		j.Fail("bad literal")
 	}
-//line src/main/kotlin/Json.kt:76:9
+//line ../../../src/main/kotlin/Json.kt:76:9
 	j.I += len(word)
 	return v
 }
 
-//line src/main/kotlin/Json.kt:80:13
+//line ../../../src/main/kotlin/Json.kt:80:13
 func (j *JsonParser) num() JsonValue {
 	start := j.I
 	if strutil.CharAt(j.s, j.I) == '-' {
-//line src/main/kotlin/Json.kt:82:26
+//line ../../../src/main/kotlin/Json.kt:82:26
 		j.I++
 	}
-//line src/main/kotlin/Json.kt:83:9
+//line ../../../src/main/kotlin/Json.kt:83:9
 	for j.I < len(j.s) && (strutil.CharAt(j.s, j.I) >= '0' && strutil.CharAt(j.s, j.I) <= '9' || strutil.CharAt(j.s, j.I) == '.' || strutil.CharAt(j.s, j.I) == 'e' || strutil.CharAt(j.s, j.I) == 'E' || strutil.CharAt(j.s, j.I) == '+' || strutil.CharAt(j.s, j.I) == '-') {
-//line src/main/kotlin/Json.kt:83:139
+//line ../../../src/main/kotlin/Json.kt:83:139
 		j.I++
 	}
-//line src/main/kotlin/Json.kt:84:9
+//line ../../../src/main/kotlin/Json.kt:84:9
 	return NewJsonNumber(j.s[start:j.I])
 }
 
-//line src/main/kotlin/Json.kt:87:13
+//line ../../../src/main/kotlin/Json.kt:87:13
 func (j *JsonParser) obj() JsonValue {
 	members := []*rt.Pair[string, JsonValue]{}
 	j.I++
@@ -399,17 +399,17 @@ func (j *JsonParser) obj() JsonValue {
 	for {
 		j.Skip()
 		if j.peek() != '"' {
-//line src/main/kotlin/Json.kt:97:32
+//line ../../../src/main/kotlin/Json.kt:97:32
 			j.Fail("a member name expected")
 		}
-//line src/main/kotlin/Json.kt:98:13
+//line ../../../src/main/kotlin/Json.kt:98:13
 		key := j.Str()
 		j.Skip()
 		if j.peek() != ':' {
-//line src/main/kotlin/Json.kt:100:32
+//line ../../../src/main/kotlin/Json.kt:100:32
 			j.Fail("':' expected")
 		}
-//line src/main/kotlin/Json.kt:101:13
+//line ../../../src/main/kotlin/Json.kt:101:13
 		j.I++
 		j.Skip()
 		members = append(members, &rt.Pair[string, JsonValue]{First: key, Second: j.Value()})
@@ -417,18 +417,18 @@ func (j *JsonParser) obj() JsonValue {
 		c := j.peek()
 		j.I++
 		if c == '}' {
-//line src/main/kotlin/Json.kt:107:27
+//line ../../../src/main/kotlin/Json.kt:107:27
 			return NewJsonObject(members)
 		}
-//line src/main/kotlin/Json.kt:108:17
+//line ../../../src/main/kotlin/Json.kt:108:17
 		if c != ',' {
-//line src/main/kotlin/Json.kt:108:27
+//line ../../../src/main/kotlin/Json.kt:108:27
 			j.Fail("',' or '}' expected")
 		}
 	}
 }
 
-//line src/main/kotlin/Json.kt:112:13
+//line ../../../src/main/kotlin/Json.kt:112:13
 func (j *JsonParser) arr() JsonValue {
 	items := []JsonValue{}
 	j.I++
@@ -444,31 +444,31 @@ func (j *JsonParser) arr() JsonValue {
 		c := j.peek()
 		j.I++
 		if c == ']' {
-//line src/main/kotlin/Json.kt:126:27
+//line ../../../src/main/kotlin/Json.kt:126:27
 			return NewJsonArray(items)
 		}
-//line src/main/kotlin/Json.kt:127:17
+//line ../../../src/main/kotlin/Json.kt:127:17
 		if c != ',' {
-//line src/main/kotlin/Json.kt:127:27
+//line ../../../src/main/kotlin/Json.kt:127:27
 			j.Fail("',' or ']' expected")
 		}
 	}
 }
 
-//line src/main/kotlin/Json.kt:131:13
+//line ../../../src/main/kotlin/Json.kt:131:13
 func (j *JsonParser) hex4() int {
 	if j.I+4 > len(j.s) {
-//line src/main/kotlin/Json.kt:132:31
+//line ../../../src/main/kotlin/Json.kt:132:31
 		j.Fail("a short \\u escape")
 	}
-//line src/main/kotlin/Json.kt:133:17
+//line ../../../src/main/kotlin/Json.kt:133:17
 	_t1 := strutil.ToIntOrNilRadix(j.s[j.I:j.I+4], 16)
-//line src/main/kotlin/Json.kt:133:17
+//line ../../../src/main/kotlin/Json.kt:133:17
 	if _t1 == nil {
-//line src/main/kotlin/Json.kt:133:58
+//line ../../../src/main/kotlin/Json.kt:133:58
 		j.Fail("a bad \\u escape")
 	}
-//line src/main/kotlin/Json.kt:133:9
+//line ../../../src/main/kotlin/Json.kt:133:9
 	v := *_t1
 	j.I += 4
 	return v
@@ -477,55 +477,55 @@ func (j *JsonParser) hex4() int {
 // The string at the opening quote; `\uXXXX` escapes, a surrogate pair as one code point. Strings are UTF-8 and indexed by byte: the text between escapes is copied as it is
 // (a byte of a multi-byte character never reads as `"` or `\`).
 //
-//line src/main/kotlin/Json.kt:142:5
+//line ../../../src/main/kotlin/Json.kt:142:5
 func (j *JsonParser) Str() string {
 	sb := new(strings.Builder)
 	j.I++
 	for {
 		j_ := j.I
 		for j_ < len(j.s) && strutil.CharAt(j.s, j_) != '"' && strutil.CharAt(j.s, j_) != '\\' {
-//line src/main/kotlin/Json.kt:147:65
+//line ../../../src/main/kotlin/Json.kt:147:65
 			j_++
 		}
-//line src/main/kotlin/Json.kt:148:17
+//line ../../../src/main/kotlin/Json.kt:148:17
 		if j_ >= len(j.s) {
-//line src/main/kotlin/Json.kt:148:32
+//line ../../../src/main/kotlin/Json.kt:148:32
 			j.Fail("an unterminated string")
 		}
-//line src/main/kotlin/Json.kt:149:16
+//line ../../../src/main/kotlin/Json.kt:149:16
 		sb.WriteString(j.s[j.I:j_])
 		j.I = j_ + 1
 		if strutil.CharAt(j.s, j_) == '"' {
-//line src/main/kotlin/Json.kt:151:30
+//line ../../../src/main/kotlin/Json.kt:151:30
 			return sb.String()
 		}
-//line src/main/kotlin/Json.kt:152:17
+//line ../../../src/main/kotlin/Json.kt:152:17
 		if j.I >= len(j.s) {
-//line src/main/kotlin/Json.kt:152:32
+//line ../../../src/main/kotlin/Json.kt:152:32
 			j.Fail("an unterminated string")
 		}
-//line src/main/kotlin/Json.kt:153:21
+//line ../../../src/main/kotlin/Json.kt:153:21
 		_t1 := j.s
-//line src/main/kotlin/Json.kt:153:23
+//line ../../../src/main/kotlin/Json.kt:153:23
 		_t2 := j.I
-//line src/main/kotlin/Json.kt:153:23
+//line ../../../src/main/kotlin/Json.kt:153:23
 		j.I = _t2 + 1
-//line src/main/kotlin/Json.kt:153:13
+//line ../../../src/main/kotlin/Json.kt:153:13
 		e := strutil.CharAt(_t1, _t2)
 		if e == 'n' {
-//line src/main/kotlin/Json.kt:154:30
+//line ../../../src/main/kotlin/Json.kt:154:30
 			sb.WriteRune('\n')
 		} else if e == 't' {
-//line src/main/kotlin/Json.kt:155:35
+//line ../../../src/main/kotlin/Json.kt:155:35
 			sb.WriteRune('\t')
 		} else if e == 'r' {
-//line src/main/kotlin/Json.kt:156:35
+//line ../../../src/main/kotlin/Json.kt:156:35
 			sb.WriteRune('\r')
 		} else if e == 'b' {
-//line src/main/kotlin/Json.kt:157:35
+//line ../../../src/main/kotlin/Json.kt:157:35
 			sb.WriteRune('\x08')
 		} else if e == 'f' {
-//line src/main/kotlin/Json.kt:158:35
+//line ../../../src/main/kotlin/Json.kt:158:35
 			sb.WriteRune('\x0c')
 		} else if e == 'u' {
 			code := j.hex4()
@@ -533,17 +533,17 @@ func (j *JsonParser) Str() string {
 				j.I += 2
 				low := j.hex4()
 				if low >= 56320 && low < 57344 {
-//line src/main/kotlin/Json.kt:164:56
+//line ../../../src/main/kotlin/Json.kt:164:56
 					code = 65536 + (code-55296)*1024 + (low - 56320)
 				} else {
-//line src/main/kotlin/Json.kt:164:119
+//line ../../../src/main/kotlin/Json.kt:164:119
 					j.Fail("a lone surrogate")
 				}
 			}
-//line src/main/kotlin/Json.kt:166:20
+//line ../../../src/main/kotlin/Json.kt:166:20
 			sb.WriteRune(rune(code))
 		} else {
-//line src/main/kotlin/Json.kt:167:23
+//line ../../../src/main/kotlin/Json.kt:167:23
 			sb.WriteRune(e)
 		}
 	}

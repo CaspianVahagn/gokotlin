@@ -13,7 +13,7 @@ import (
 
 // One line of the palette and of `gokt tasks`: a command of this front end (`build`) or a Gradle task (`goktSync`), with the text that describes it.
 //
-//line src/main/kotlin/Tasks.kt:4:1
+//line ../../../src/main/kotlin/Tasks.kt:4:1
 type Entry struct {
 	Name    string
 	Group   string
@@ -21,212 +21,212 @@ type Entry struct {
 	Gradle  bool
 }
 
-//line src/main/kotlin/Tasks.kt:4:12
+//line ../../../src/main/kotlin/Tasks.kt:4:12
 func NewEntry(name string, group string, summary string, gradle bool) *Entry {
-//line src/main/kotlin/Tasks.kt:4:12
+//line ../../../src/main/kotlin/Tasks.kt:4:12
 	return &Entry{Name: name, Group: group, Summary: summary, Gradle: gradle}
 }
 
-//line src/main/kotlin/Tasks.kt:6:15
+//line ../../../src/main/kotlin/Tasks.kt:6:15
 const cOMMANDS_GROUP = "gokt commands"
 
 // The commands of [commands] and then the [tasks], in the order of the table and then by group (the plugin's `gokotlin` group first) and name.
 //
-//line src/main/kotlin/Tasks.kt:9:1
+//line ../../../src/main/kotlin/Tasks.kt:9:1
 func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 	out := []*Entry{}
 	for _, c := range commands {
-//line src/main/kotlin/Tasks.kt:11:29
+//line ../../../src/main/kotlin/Tasks.kt:11:29
 		out = append(out, NewEntry(c.Name, cOMMANDS_GROUP, c.Summary, false))
 	}
-//line src/main/kotlin/Tasks.kt:12:38
+//line ../../../src/main/kotlin/Tasks.kt:12:38
 	result := make([]string, 0, len(tasks))
-//line src/main/kotlin/Tasks.kt:12:38
+//line ../../../src/main/kotlin/Tasks.kt:12:38
 	for _, it := range tasks {
-//line src/main/kotlin/Tasks.kt:12:38
+//line ../../../src/main/kotlin/Tasks.kt:12:38
 		result = append(result, it.Group)
 	}
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 	result_1 := []string{}
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 	for _, element := range result {
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 			seen[element] = struct{}{}
-//line src/main/kotlin/Tasks.kt:12:55
+//line ../../../src/main/kotlin/Tasks.kt:12:55
 			result_1 = append(result_1, element)
 		}
 	}
-//line src/main/kotlin/Tasks.kt:12:5
+//line ../../../src/main/kotlin/Tasks.kt:12:5
 	groups := orderedGroups(result_1)
 	for _, g := range groups {
 		result_2 := []*GradleTask{}
-//line src/main/kotlin/Tasks.kt:14:25
+//line ../../../src/main/kotlin/Tasks.kt:14:25
 		for _, it := range tasks {
-//line src/main/kotlin/Tasks.kt:14:25
+//line ../../../src/main/kotlin/Tasks.kt:14:25
 			if it.Group == g {
-//line src/main/kotlin/Tasks.kt:14:25
+//line ../../../src/main/kotlin/Tasks.kt:14:25
 				result_2 = append(result_2, it)
 			}
 		}
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 		result_3 := append([]*GradleTask{}, result_2...)
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 		slices.SortStableFunc(result_3, func(a *GradleTask, b *GradleTask) int {
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 			x := a.Name
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 			y := b.Name
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 			if x < y {
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 				return -1
 			}
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 			if x > y {
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 				return 1
 			}
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 			return 0
 		})
-//line src/main/kotlin/Tasks.kt:14:50
+//line ../../../src/main/kotlin/Tasks.kt:14:50
 		_t1 := result_3
-//line src/main/kotlin/Tasks.kt:14:9
+//line ../../../src/main/kotlin/Tasks.kt:14:9
 		for _, t := range _t1 {
-//line src/main/kotlin/Tasks.kt:14:76
+//line ../../../src/main/kotlin/Tasks.kt:14:76
 			out = append(out, NewEntry(t.Name, g, t.Description, true))
 		}
 	}
-//line src/main/kotlin/Tasks.kt:16:5
+//line ../../../src/main/kotlin/Tasks.kt:16:5
 	return out
 }
 
 // The plugin's `gokotlin` group first, the others by name, `other` last.
 //
-//line src/main/kotlin/Tasks.kt:20:9
+//line ../../../src/main/kotlin/Tasks.kt:20:9
 func orderedGroups(groups []string) []string {
 	rank := func(g string) int {
-//line src/main/kotlin/Tasks.kt:21:36
+//line ../../../src/main/kotlin/Tasks.kt:21:36
 		if g == "gokotlin" {
-//line src/main/kotlin/Tasks.kt:21:53
+//line ../../../src/main/kotlin/Tasks.kt:21:53
 			return 0
 		}
-//line src/main/kotlin/Tasks.kt:21:64
+//line ../../../src/main/kotlin/Tasks.kt:21:64
 		if g == "other" {
-//line src/main/kotlin/Tasks.kt:21:78
+//line ../../../src/main/kotlin/Tasks.kt:21:78
 			return 2
 		}
-//line src/main/kotlin/Tasks.kt:21:85
+//line ../../../src/main/kotlin/Tasks.kt:21:85
 		return 1
 	}
-//line src/main/kotlin/Tasks.kt:22:19
+//line ../../../src/main/kotlin/Tasks.kt:22:19
 	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Tasks.kt:22:55
+//line ../../../src/main/kotlin/Tasks.kt:22:55
 		if rank(a) != rank(b) {
-//line src/main/kotlin/Tasks.kt:22:75
+//line ../../../src/main/kotlin/Tasks.kt:22:75
 			return rank(a) - rank(b)
 		}
-//line src/main/kotlin/Tasks.kt:22:100
+//line ../../../src/main/kotlin/Tasks.kt:22:100
 		return rt.CompareStrings(a, b)
 	})
-//line src/main/kotlin/Tasks.kt:22:19
+//line ../../../src/main/kotlin/Tasks.kt:22:19
 	result := append([]string{}, groups...)
-//line src/main/kotlin/Tasks.kt:22:19
+//line ../../../src/main/kotlin/Tasks.kt:22:19
 	slices.SortStableFunc(result, _t1.Compare)
-//line src/main/kotlin/Tasks.kt:22:5
+//line ../../../src/main/kotlin/Tasks.kt:22:5
 	return result
 }
 
 // `gokt tasks`: the commands and the Gradle tasks, grouped, one line per entry (the plain text that agents read).
 //
-//line src/main/kotlin/Tasks.kt:26:1
+//line ../../../src/main/kotlin/Tasks.kt:26:1
 func TasksText(entries []*Entry, source string) string {
 	sb := new(strings.Builder)
 	var _t1 *int
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 	if len(entries) != 0 {
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 		_t2 := entries[0]
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 		best := len(_t2.Name)
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 		_t3 := len(entries)
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 		for i := 1; i < _t3; i++ {
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 			_t4 := entries[i]
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 			v := len(_t4.Name)
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 			if v > best {
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 				best = v
 			}
 		}
-//line src/main/kotlin/Tasks.kt:28:25
+//line ../../../src/main/kotlin/Tasks.kt:28:25
 		_t1 = rt.Ptr(best)
 	}
-//line src/main/kotlin/Tasks.kt:28:5
+//line ../../../src/main/kotlin/Tasks.kt:28:5
 	var width int
-//line src/main/kotlin/Tasks.kt:28:17
+//line ../../../src/main/kotlin/Tasks.kt:28:17
 	if _t1 == nil {
-//line src/main/kotlin/Tasks.kt:28:59
+//line ../../../src/main/kotlin/Tasks.kt:28:59
 		width = 0
 	} else {
-//line src/main/kotlin/Tasks.kt:28:17
+//line ../../../src/main/kotlin/Tasks.kt:28:17
 		width = *_t1
 	}
-//line src/main/kotlin/Tasks.kt:29:5
+//line ../../../src/main/kotlin/Tasks.kt:29:5
 	group := ""
 	for _, e := range entries {
 		if e.Group != group {
 			if len(group) != 0 {
-//line src/main/kotlin/Tasks.kt:32:40
+//line ../../../src/main/kotlin/Tasks.kt:32:40
 				sb.WriteRune('\n')
 			}
-//line src/main/kotlin/Tasks.kt:33:13
+//line ../../../src/main/kotlin/Tasks.kt:33:13
 			group = e.Group
 			var _t5 string
-//line src/main/kotlin/Tasks.kt:34:27
+//line ../../../src/main/kotlin/Tasks.kt:34:27
 			if e.Gradle {
-//line src/main/kotlin/Tasks.kt:34:37
+//line ../../../src/main/kotlin/Tasks.kt:34:37
 				_t5 = group + " tasks (./gradlew, " + source + "):"
 			} else {
-//line src/main/kotlin/Tasks.kt:34:79
+//line ../../../src/main/kotlin/Tasks.kt:34:79
 				_t5 = group + ":"
 			}
-//line src/main/kotlin/Tasks.kt:34:16
+//line ../../../src/main/kotlin/Tasks.kt:34:16
 			sb.WriteString(_t5)
-//line src/main/kotlin/Tasks.kt:34:90
+//line ../../../src/main/kotlin/Tasks.kt:34:90
 			sb.WriteRune('\n')
 		}
 		sb.WriteString("  ")
-//line src/main/kotlin/Tasks.kt:36:32
+//line ../../../src/main/kotlin/Tasks.kt:36:32
 		var _t6 string
-//line src/main/kotlin/Tasks.kt:36:36
+//line ../../../src/main/kotlin/Tasks.kt:36:36
 		if len(e.Summary) == 0 {
-//line src/main/kotlin/Tasks.kt:36:59
+//line ../../../src/main/kotlin/Tasks.kt:36:59
 			_t6 = e.Name
 		} else {
-//line src/main/kotlin/Tasks.kt:36:69
+//line ../../../src/main/kotlin/Tasks.kt:36:69
 			_t7 := strutil.PadEnd(e.Name, width, ' ') + "  "
-//line src/main/kotlin/Tasks.kt:36:117
+//line ../../../src/main/kotlin/Tasks.kt:36:117
 			_t8 := strutil.Lines(e.Summary)
-//line src/main/kotlin/Tasks.kt:36:117
+//line ../../../src/main/kotlin/Tasks.kt:36:117
 			if len(_t8) == 0 {
-//line src/main/kotlin/Tasks.kt:36:117
+//line ../../../src/main/kotlin/Tasks.kt:36:117
 				panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 			}
-//line src/main/kotlin/Tasks.kt:36:69
+//line ../../../src/main/kotlin/Tasks.kt:36:69
 			_t6 = _t7 + _t8[0]
 		}
-//line src/main/kotlin/Tasks.kt:36:25
+//line ../../../src/main/kotlin/Tasks.kt:36:25
 		sb.WriteString(_t6)
-//line src/main/kotlin/Tasks.kt:36:126
+//line ../../../src/main/kotlin/Tasks.kt:36:126
 		sb.WriteRune('\n')
 	}
 	return sb.String()
@@ -234,133 +234,133 @@ func TasksText(entries []*Entry, source string) string {
 
 // `gokt tasks --json`: one JSON line, `[{"name":...,"kind":"command"|"gradle","group":...,"description":...}]`.
 //
-//line src/main/kotlin/Tasks.kt:42:1
+//line ../../../src/main/kotlin/Tasks.kt:42:1
 func TasksJson(entries []*Entry) string {
 	sb := new(strings.Builder)
 	sb.WriteString("[")
 	first := true
 	for _, e := range entries {
 		if !first {
-//line src/main/kotlin/Tasks.kt:47:24
+//line ../../../src/main/kotlin/Tasks.kt:47:24
 			sb.WriteRune(',')
 		}
-//line src/main/kotlin/Tasks.kt:48:9
+//line ../../../src/main/kotlin/Tasks.kt:48:9
 		first = false
 		sb.WriteString(`{"name":`)
-//line src/main/kotlin/Tasks.kt:49:40
+//line ../../../src/main/kotlin/Tasks.kt:49:40
 		_t1 := JsonString(e.Name)
-//line src/main/kotlin/Tasks.kt:49:33
+//line ../../../src/main/kotlin/Tasks.kt:49:33
 		sb.WriteString(_t1)
-//line src/main/kotlin/Tasks.kt:49:60
+//line ../../../src/main/kotlin/Tasks.kt:49:60
 		sb.WriteString(`,"kind":`)
-//line src/main/kotlin/Tasks.kt:49:99
+//line ../../../src/main/kotlin/Tasks.kt:49:99
 		var _t2 string
-//line src/main/kotlin/Tasks.kt:49:103
+//line ../../../src/main/kotlin/Tasks.kt:49:103
 		if e.Gradle {
-//line src/main/kotlin/Tasks.kt:49:113
+//line ../../../src/main/kotlin/Tasks.kt:49:113
 			_t2 = "gradle"
 		} else {
-//line src/main/kotlin/Tasks.kt:49:127
+//line ../../../src/main/kotlin/Tasks.kt:49:127
 			_t2 = "command"
 		}
-//line src/main/kotlin/Tasks.kt:49:81
+//line ../../../src/main/kotlin/Tasks.kt:49:81
 		sb.WriteString(JsonString(_t2))
 		sb.WriteString(`,"group":`)
-//line src/main/kotlin/Tasks.kt:50:41
+//line ../../../src/main/kotlin/Tasks.kt:50:41
 		_t3 := JsonString(e.Group)
-//line src/main/kotlin/Tasks.kt:50:34
+//line ../../../src/main/kotlin/Tasks.kt:50:34
 		sb.WriteString(_t3)
-//line src/main/kotlin/Tasks.kt:50:62
+//line ../../../src/main/kotlin/Tasks.kt:50:62
 		sb.WriteString(`,"description":`)
-//line src/main/kotlin/Tasks.kt:50:97
+//line ../../../src/main/kotlin/Tasks.kt:50:97
 		_t4 := JsonString(e.Summary)
-//line src/main/kotlin/Tasks.kt:50:90
+//line ../../../src/main/kotlin/Tasks.kt:50:90
 		sb.WriteString(_t4)
-//line src/main/kotlin/Tasks.kt:50:120
+//line ../../../src/main/kotlin/Tasks.kt:50:120
 		sb.WriteRune('}')
 	}
 	sb.WriteRune(']')
-//line src/main/kotlin/Tasks.kt:52:5
+//line ../../../src/main/kotlin/Tasks.kt:52:5
 	return sb.String()
 }
 
 // The longest name column of the palette: a longer name pushes its description further right.
 //
-//line src/main/kotlin/Tasks.kt:56:15
+//line ../../../src/main/kotlin/Tasks.kt:56:15
 const nAME_COLUMN = 22
 
 // The longest description of a palette line; the full text is `gokt help <name>`.
 //
-//line src/main/kotlin/Tasks.kt:59:15
+//line ../../../src/main/kotlin/Tasks.kt:59:15
 const sUMMARY_LENGTH = 46
 
 // The label of a palette line: the name padded to the widest one (at most [NAME_COLUMN]), then the first line of the summary, shortened.
 //
-//line src/main/kotlin/Tasks.kt:62:1
+//line ../../../src/main/kotlin/Tasks.kt:62:1
 func PaletteLabel(e *Entry, width int) string {
 	_t1 := strutil.Lines(e.Summary)
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 	var _t2 *string
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 	for {
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 		if len(_t1) == 0 {
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 			break
 		}
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 		_t2 = rt.Ptr(_t1[0])
-//line src/main/kotlin/Tasks.kt:63:36
+//line ../../../src/main/kotlin/Tasks.kt:63:36
 		break
 	}
-//line src/main/kotlin/Tasks.kt:63:18
+//line ../../../src/main/kotlin/Tasks.kt:63:18
 	var _t3 string
-//line src/main/kotlin/Tasks.kt:63:18
+//line ../../../src/main/kotlin/Tasks.kt:63:18
 	if _t2 == nil {
-//line src/main/kotlin/Tasks.kt:63:53
+//line ../../../src/main/kotlin/Tasks.kt:63:53
 		_t3 = ""
 	} else {
-//line src/main/kotlin/Tasks.kt:63:18
+//line ../../../src/main/kotlin/Tasks.kt:63:18
 		_t3 = *_t2
 	}
-//line src/main/kotlin/Tasks.kt:63:5
+//line ../../../src/main/kotlin/Tasks.kt:63:5
 	first := strutil.Trim(strings.ReplaceAll(_t3, "\t", " "))
 	if len(first) > sUMMARY_LENGTH {
-//line src/main/kotlin/Tasks.kt:64:40
+//line ../../../src/main/kotlin/Tasks.kt:64:40
 		first = strutil.TrimEnd(first[0:sUMMARY_LENGTH-3]) + "..."
 	}
-//line src/main/kotlin/Tasks.kt:65:5
+//line ../../../src/main/kotlin/Tasks.kt:65:5
 	var column int
-//line src/main/kotlin/Tasks.kt:65:22
+//line ../../../src/main/kotlin/Tasks.kt:65:22
 	if width > nAME_COLUMN {
-//line src/main/kotlin/Tasks.kt:65:43
+//line ../../../src/main/kotlin/Tasks.kt:65:43
 		column = nAME_COLUMN
 	} else {
-//line src/main/kotlin/Tasks.kt:65:60
+//line ../../../src/main/kotlin/Tasks.kt:65:60
 		column = width
 	}
-//line src/main/kotlin/Tasks.kt:66:16
+//line ../../../src/main/kotlin/Tasks.kt:66:16
 	if len(first) == 0 {
-//line src/main/kotlin/Tasks.kt:66:35
+//line ../../../src/main/kotlin/Tasks.kt:66:35
 		return e.Name
 	}
-//line src/main/kotlin/Tasks.kt:66:45
+//line ../../../src/main/kotlin/Tasks.kt:66:45
 	return strutil.PadEnd(e.Name, column, ' ') + "  " + first
 }
 
 // True for a command that cannot run without something typed after it (`export --out <dir>`, `init [dir]`, `run -- args`): the palette asks for the arguments.
 //
-//line src/main/kotlin/Tasks.kt:70:1
+//line ../../../src/main/kotlin/Tasks.kt:70:1
 func AsksForArguments(c *Command) bool {
-//line src/main/kotlin/Tasks.kt:70:102
+//line ../../../src/main/kotlin/Tasks.kt:70:102
 	return c.Positional || c.Passthrough || strings.Contains(c.Synopsis, "<")
 }
 
 // The text of `gokt help <name>` for a Gradle task: name, group, description and how it runs.
 //
-//line src/main/kotlin/Tasks.kt:73:1
+//line ../../../src/main/kotlin/Tasks.kt:73:1
 func TaskHelp(t *GradleTask) string {
-//line src/main/kotlin/Tasks.kt:73:39
+//line ../../../src/main/kotlin/Tasks.kt:73:39
 	builder := new(strings.Builder)
 	builder.WriteString("task " + t.Name + " (Gradle, group " + t.Group + ")" + "\n")
 	if len(t.Description) != 0 {
@@ -375,50 +375,50 @@ func TaskHelp(t *GradleTask) string {
 // The palette (P-102c): a filterable select of every [Entry], the one the user takes is returned (null when there is nothing to choose from). The commands come first, then the
 // Gradle tasks with their group; the line shows the description. Cancelling (Ctrl+C) is the [gokotlin.tui.TuiException] of the form.
 //
-//line src/main/kotlin/Tasks.kt:87:1
+//line ../../../src/main/kotlin/Tasks.kt:87:1
 func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 	if len(entries) == 0 {
-//line src/main/kotlin/Tasks.kt:88:28
+//line ../../../src/main/kotlin/Tasks.kt:88:28
 		return nil
 	}
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 	if len(entries) == 0 {
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 	_t1 := entries[0]
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 	width := len(_t1.Name)
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 	_t2 := len(entries)
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 	for i := 1; i < _t2; i++ {
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 		_t3 := entries[i]
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 		v := len(_t3.Name)
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 		if v > width {
-//line src/main/kotlin/Tasks.kt:89:25
+//line ../../../src/main/kotlin/Tasks.kt:89:25
 			width = v
 		}
 	}
-//line src/main/kotlin/Tasks.kt:90:5
+//line ../../../src/main/kotlin/Tasks.kt:90:5
 	picked := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*Entry] {
-//line src/main/kotlin/Tasks.kt:96:10
+//line ../../../src/main/kotlin/Tasks.kt:96:10
 		return tui.FormBuilder_group(this, "gokt", "Type to filter, Enter runs the line, Ctrl+C leaves", func(_this1 *tui.GroupBuilder) *tui.Answer[*Entry] {
-//line src/main/kotlin/Tasks.kt:95:14
+//line ../../../src/main/kotlin/Tasks.kt:95:14
 			return tui.GroupBuilder_select(_this1, "Command or task", "", func(_this2 *tui.SelectBuilder[*Entry]) {
-//line src/main/kotlin/Tasks.kt:93:17
+//line ../../../src/main/kotlin/Tasks.kt:93:17
 				_this2.Filtering(true)
 				for _, e := range entries {
-//line src/main/kotlin/Tasks.kt:94:36
+//line ../../../src/main/kotlin/Tasks.kt:94:36
 					_this2.Option(PaletteLabel(e, width), e, false)
 				}
 			})
 		})
 	})
-//line src/main/kotlin/Tasks.kt:98:5
+//line ../../../src/main/kotlin/Tasks.kt:98:5
 	return picked.Value
 }

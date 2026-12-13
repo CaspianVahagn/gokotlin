@@ -154,7 +154,10 @@ fun wrapperVersion(root: String): String? {
     return null
 }
 
-/** The `import go.*` lines of the Kotlin sources below [dir], as the dotted name after `import `, without an alias; sorted, no duplicates. */
+/**
+ * The `import go.*` directives of the Kotlin sources below [dir], as the dotted name after `import ` (a star import ends with `.*`), without an alias or backticks; sorted, no
+ * duplicates. P-303: read with the binder's scan ([scanSource]), so every form of a directive counts (backticks, several lines, `;`), as it does for the binding.
+ */
 fun goImports(dir: String): List<String> {
     val found = HashSet<String>()
     collectGoImports(dir, found)
@@ -167,18 +170,17 @@ private fun collectGoImports(dir: String, into: MutableSet<String>) {
         if (isDirectory(p)) {
             collectGoImports(p, into)
         } else if (name.endsWith(".kt")) {
-            for (raw in readText(p).lines()) {
-                val line = raw.trim()
-                if (line.startsWith("import go.")) {
-                    val name = line.removePrefix("import ").substringBefore(" as ").trim()
-                    into.add(name)
-                }
+            for (i in scanSource(readText(p)).imports) {
+                if (i.names.size > 1 && i.names[0] == "go") into.add(i.names.joinToString(".") + if (i.allUnder) ".*" else "")
             }
         }
     }
 }
 
-/** The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import: `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`. */
+/**
+ * The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import: `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`.
+ * The qualifier file of a package (`go/crypto/sha256@qualifier.kt`, P-295) is no package of its own and not listed; [requestedQualifiers] says which packages have one.
+ */
 fun stubbedPackages(bindings: String): List<String> {
     val out = ArrayList<String>()
     collectStubs(join(bindings, "go"), "go", out)
@@ -188,9 +190,23 @@ fun stubbedPackages(bindings: String): List<String> {
 private fun collectStubs(dir: String, prefix: String, into: MutableList<String>) {
     for (name in listNames(dir)) {
         val p = join(dir, name)
-        if (isDirectory(p)) collectStubs(p, "$prefix.$name", into) else if (name.endsWith(".kt")) into.add("$prefix.${name.removeSuffix(".kt")}")
+        if (isDirectory(p)) collectStubs(p, "$prefix.$name", into) else if (name.endsWith(".kt") && !name.contains("@")) into.add("$prefix.${name.removeSuffix(".kt")}")
     }
 }
+
+/** P-303: the packages that the stubs in [bindings] were written for as a qualifier ([QUALIFIERS_FILE]), dotted like an import (`crypto/sha256` is `go.crypto.sha256`); sorted. */
+fun requestedQualifiers(bindings: String): List<String> {
+    val file = join(bindings, QUALIFIERS_FILE)
+    if (!isFile(file)) return emptyList()
+    return readText(file).lines().filter { it.isNotEmpty() }.map { "go." + it.replace("/", ".") }.sorted()
+}
+
+/**
+ * P-303: the imports among [imports] that name a stubbed package itself (`import go.crypto.sha256`, no `.*`: the package as a qualifier, ADR-0051) while the stubs were not
+ * written for that import ([qualifiers], [requestedQualifiers]): the qualifier resolves after the stubs are written again.
+ */
+fun staleQualifierImports(imports: List<String>, stubbed: List<String>, qualifiers: List<String>): List<String> =
+    imports.filter { it in stubbed && it !in qualifiers }
 
 /** The imports among [imports] that no stub of [stubbed] covers: `go.strings.fields` is covered by `go.strings`, `go.os.exec.command` by `go.os.exec`. */
 fun uncoveredImports(imports: List<String>, stubbed: List<String>): List<String> {
@@ -365,7 +381,7 @@ private fun checkStubs(root: String, out: MutableList<Finding>) {
     }
     val bindings = join(root, "build", "gokt", "bindings")
     val stubbed = stubbedPackages(bindings)
-    val missing = uncoveredImports(imports, stubbed)
+    val missing = uncoveredImports(imports, stubbed) + staleQualifierImports(imports, stubbed, requestedQualifiers(bindings)).map { "$it (as a qualifier)" }
     val how = if (hasWrapper(root) && pinnedVersion(root) != null) "gradle" else "gokt"
     val run = if (how == "gradle") "./gradlew goktStubs" else "gokt bind"
     if (stubbed.isEmpty()) {

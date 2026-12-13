@@ -177,7 +177,7 @@ class GokotlinPluginTest {
         // a normal build holds no absolute path: the output of one checkout is right in another (LinePaths.RELATIVE)
         for ((name, text) in genFiles(project)) {
             assertFalse(text.contains(project.path) || text.contains(dir.toString()), "$name holds an absolute path")
-            assertTrue(!name.endsWith(".go") || text.contains("//line src/main/kotlin/"), "$name: relative //line paths")
+            assertTrue(!name.endsWith(".go") || Regex("//line (\\.\\./)+src/main/kotlin/").containsMatchIn(text), "$name: //line paths relative to the Go file (P-298)")
         }
 
         val main = project.resolve("src/main/kotlin/Main.kt")
@@ -750,6 +750,25 @@ class GokotlinPluginTest {
         assertEquals(emptyList<String>(), probe(project))
         val tested = runner(project, "goktTest").build()
         assertEquals(TaskOutcome.SUCCESS, outcome(tested, ":goktTest"), tested.output)
+    }
+
+    @Test
+    fun `goktTest compiles the test fixtures with the tests, goktBuild leaves them out, and the IDE model sees them (P-296)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val fixtures = project.resolve("src/testFixtures/kotlin/Fixtures.kt")
+        fixtures.parentFile.mkdirs()
+        fixtures.writeText("const val GREETING = \"hi\"\n")
+        val test = project.resolve("src/test/kotlin/MainTest.kt")
+        test.parentFile.mkdirs()
+        test.writeText("import kotlin.test.*\n\nclass MainTest {\n    @Test\n    fun usesFixture() {\n        assertEquals(\"hi\", GREETING)\n    }\n}\n")
+        val ok = runner(project, "goktTest", "--args=-v").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(ok, ":goktTest"), ok.output)
+        assertTrue(ok.output.contains("--- PASS: TestMainTest_usesFixture"), ok.output)
+        assertTrue(project.resolve("gen/cmd/sample/Fixtures.go").isFile, "an ordinary Go file next to the program")
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktBuild").build(), ":goktBuild"))
+        assertFalse(project.resolve("gen/cmd/sample/Fixtures.go").exists(), "a build without tests leaves no fixture")
+        assertEquals(emptyList<String>(), probe(project))
     }
 
     private fun libSample(dir: Path): File {

@@ -136,6 +136,16 @@ flowchart TD
 
 Type mapping follows plan §S5.3 table, with the decisions of [ADR-0009](../adr/0009-go-binding-stubs.md) (`Tuple2` is the stdlib `Pair`, three results a `Triple`; nullability; integers). Package `net/http` → Kotlin `package go.net.http`; names lowerCamel for funcs, unchanged for types. Every stub member carries `@gokotlin.GoName` (Go name, package, receiver kind, error shape) for the call codegen of S5-07.
 
+Package qualifier (P-295, [ADR-0051](../adr/0051-go-package-qualifier.md)): a package with functions, variables or constants also gets the object `` `package` `` at the end of its file (the same declarations once more, `@GoName(recv = "package")`) and, in `go/<path>@qualifier.kt`, ``typealias sha256 = go.crypto.sha256.`package` `` in the Kotlin package above, so `import go.crypto.sha256` then `sha256.new()` resolves; the first lowering calls the top-level declaration instead. P-303: only for the packages that a source imports as a qualifier (`BindRequest.qualifiers`: an import without `.*` whose names are the Kotlin package of the package it binds); the set is part of the stub-set cache key and is listed in `<stubs>/qualifiers.txt` for `gokt doctor`.
+
+```mermaid
+flowchart LR
+  I["import go.crypto.sha256<br/>sha256.new()"] --> TA["typealias go.crypto.sha256<br/>(go/crypto/sha256@qualifier.kt)"]
+  TA --> O["object go.crypto.sha256.package<br/>member new()"]
+  O -->|GoPackageQualifierLowering| F["top-level go.crypto.sha256.new()"]
+  F --> G["Go: sha256.New()"]
+```
+
 ## Sequence: call into Go returning error
 
 ```mermaid

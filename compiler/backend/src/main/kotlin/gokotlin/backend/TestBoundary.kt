@@ -17,30 +17,47 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  * supertypes, declared types and type arguments; not annotations, which leave nothing in Go). A use in the same Go package is fine (the tests of a package see each other). It runs
  * on the IR before any lowering, like [LibraryBoundary]. An `import` of such a declaration on its own is no error: Go has nothing to import until the declaration is used, and each use is reported.
  *
- * [testFiles] are the file names (as the frontend names them) of the test sources; [goPackage] is the Go import path of a file. Only a build with one Go package per Kotlin package needs
- * the check (the driver skips it otherwise).
+ * P-296 (ADR-0052): [fixtureFiles] are the files of `src/testFixtures/kotlin`: ordinary (non-`_test.go`) files of their package that only a test build writes. They are for the tests: a use of one
+ * from a file that is neither a test nor a fixture is an error (a production build has no such declaration), and a fixture that uses a declaration of a test file is one too (a non-test Go file
+ * does not see a `_test.go` one, not even of its own package).
+ *
+ * [testFiles] are the file names (as the frontend names them) of the test sources; [goPackage] is the Go import path of a file. Without one Go package per Kotlin package only the fixture
+ * rules apply (the driver passes a constant package).
  */
 object TestBoundary {
-    fun check(files: List<IrFile>, testFiles: Set<String>, goPackage: (IrFile) -> String, diagnostics: GoktDiagnostics) {
+    fun check(files: List<IrFile>, testFiles: Set<String>, goPackage: (IrFile) -> String, diagnostics: GoktDiagnostics, fixtureFiles: Set<String> = emptySet()) {
         val tests = files.filter { it.fileEntry.name in testFiles || TestLowering.hasTests(it) }.toSet()
-        if (tests.isEmpty()) return
+        val fixtures = files.filter { it.fileEntry.name in fixtureFiles }.toSet()
+        if (tests.isEmpty() && fixtures.isEmpty()) return
         val packages = HashMap<IrFile, String>() // lookups only
         fun pkg(f: IrFile) = packages.getOrPut(f) { goPackage(f) }
-        for (file in files) file.acceptChildrenVoid(Scanner(file, tests, ::pkg, diagnostics))
+        for (file in files) file.acceptChildrenVoid(Scanner(file, tests, fixtures, ::pkg, diagnostics))
     }
 
-    private class Scanner(private val file: IrFile, private val tests: Set<IrFile>, private val pkg: (IrFile) -> String, private val diagnostics: GoktDiagnostics) : DeclarationUses(annotations = false) {
+    private class Scanner(private val file: IrFile, private val tests: Set<IrFile>, private val fixtures: Set<IrFile>, private val pkg: (IrFile) -> String, private val diagnostics: GoktDiagnostics) : DeclarationUses(annotations = false) {
         private val reported = HashSet<Pair<Int, String>>() // (offset, name): one report per use
 
         /** Reports [d] when it lives in a test file of another Go package. */
         override fun use(offset: Int, d: IrDeclaration) {
             val home = d.fileOrNull ?: return
-            if (home === file || home !in tests || pkg(home) == pkg(file)) return
+            if (home === file) return
+            val fromFixture = home in fixtures
+            val message = when {
+                fromFixture -> if (file in fixtures || file in tests) return else "FIXTURES_IN_MAIN"
+                home !in tests -> return
+                file in fixtures -> "TESTS_IN_FIXTURE"
+                pkg(home) == pkg(file) -> return
+                else -> "TESTS_ELSEWHERE"
+            }
             val name = displayName(d) ?: return
             if (offset < 0 || !reported.add(offset to name)) return
             val kotlinPackage = home.packageFqName.asString().ifEmpty { "<default package>" }
-            diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(offset) + 1, file.fileEntry.getColumnNumber(offset) + 1,
-                "$name is declared in the tests of $kotlinPackage; test declarations are not visible to other packages (Go _test.go)"))
+            val text = when (message) {
+                "FIXTURES_IN_MAIN" -> "$name is declared in the test fixtures of $kotlinPackage (src/testFixtures/kotlin), which only `gokt test` builds; main sources cannot use it: move the declaration to src/main/kotlin, or use it from a test"
+                "TESTS_IN_FIXTURE" -> "$name is declared in the tests of $kotlinPackage; a test fixture is an ordinary Go file and does not see test declarations (Go _test.go): move the declaration to src/testFixtures/kotlin"
+                else -> "$name is declared in the tests of $kotlinPackage; test declarations are not visible to other packages (Go _test.go): move the helper to src/testFixtures/kotlin, which the tests of every package see"
+            }
+            diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(offset) + 1, file.fileEntry.getColumnNumber(offset) + 1, text))
         }
 
         /** `'TEST_IMAGE'`, `'Fixture'` (also for its constructor), `'Fixture.get'` (a member); the accessor of a property is the property. */

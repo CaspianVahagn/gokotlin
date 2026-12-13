@@ -29,7 +29,8 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         if (!Files.isDirectory(dir.resolve("src"))) return pureGo(dir)
         val log = ByteArrayOutputStream()
         val err = PrintStream(log, true)
-        val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin"))
+        val fixtures = Files.isDirectory(dir.resolve("src/testFixtures/kotlin"))
+        val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin")) || fixtures
         val built = try { build(dir, err, kotlinTests, noCache = false) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
         if (built != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
 
@@ -46,7 +47,11 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
             val t = GoTool.exec(dir, "go", "test", "-race", "-count=1", "-v", "./...")
             val output = t.stdout + t.stderr
             val expectedFail = dir.resolve("expected.fail")
-            if (!Files.isRegularFile(expectedFail)) return if (t.exit == 0) CaseResult(name, Status.PASS, null, "go test") else CaseResult(name, Status.FAIL, FailKind.RUNTIME, "go test", output)
+            if (!Files.isRegularFile(expectedFail)) {
+                if (t.exit != 0) return CaseResult(name, Status.FAIL, FailKind.RUNTIME, "go test", output)
+                if (fixtures) productionHasNoFixtures(dir, err, log)?.let { return CaseResult(name, Status.FAIL, FailKind.RUNTIME, "fixtures", it) }
+                return CaseResult(name, Status.PASS, null, "go test")
+            }
             if (t.exit != 1) return CaseResult(name, Status.FAIL, FailKind.TRACE, "go test", "expected go test to fail (expected.fail exists), exit ${t.exit}:\n$output")
             val missing = Files.readAllLines(expectedFail).map { it.trim() }.filter { it.isNotEmpty() }.filter { it !in output }
             return if (missing.isEmpty()) CaseResult(name, Status.PASS, null, "go test (expected failure)") else CaseResult(name, Status.FAIL, FailKind.TRACE, "go test", "output lacks ${missing.joinToString()}:\n$output")
@@ -192,6 +197,31 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
 
     /** The environment of the gokt commands: the bind module of the checkout. */
     private fun bindEnv(): Map<String, String> = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString())
+
+    /**
+     * P-296 (ADR-0052): the fixtures (`src/testFixtures/kotlin`) are for the tests. After the tests passed, `gokt build` without them must leave no Go file of a fixture in `gen/`, and the
+     * program (when the project has one) must not contain a symbol of a Go file that a fixture produced (`go tool nm`). Null when that holds.
+     */
+    private fun productionHasNoFixtures(dir: Path, err: PrintStream, log: ByteArrayOutputStream): String? {
+        val fixtureFiles = Files.walk(dir.resolve("src/testFixtures/kotlin")).use { s -> s.filter { it.toString().endsWith(".kt") }.map { it.fileName.toString().removeSuffix(".kt") + ".go" }.toList() }
+        val generatedWithTests = Files.walk(dir.resolve("gen")).use { s -> s.filter { it.fileName.toString() in fixtureFiles }.toList() }
+        if (generatedWithTests.isEmpty()) return "gokt test wrote no Go file for the fixtures ${fixtureFiles}"
+        val built = try { build(dir, err, false, noCache = false) } catch (e: Exception) { return "gokt build without the tests: $e" }
+        if (built != 0) return "gokt build without the tests failed:\n${log.toString().trim()}"
+        val left = Files.walk(dir.resolve("gen")).use { s -> s.filter { it.fileName.toString() in fixtureFiles }.map { dir.relativize(it).toString() }.toList() }
+        if (left.isNotEmpty()) return "gokt build (no tests) left the fixture files in gen/: $left"
+        val program = Files.list(dir.resolve("gen/cmd")).use { s -> s.toList() }.firstOrNull() ?: return null
+        val bin = Files.createTempDirectory("gokt-fixtures-bin").resolve("program")
+        try {
+            val b = GoTool.exec(dir, "go", "build", "-o", bin.toString(), "./" + dir.relativize(program).toString().replace('\\', '/'))
+            if (b.exit != 0) return "go build of the program failed:\n${b.stdout}${b.stderr}"
+            val nm = GoTool.exec(dir, "go", "tool", "nm", bin.toString())
+            val names = Files.walk(dir.resolve("src/testFixtures/kotlin")).use { s -> s.filter { it.toString().endsWith(".kt") }.toList() }
+                .flatMap { f -> Regex("""(?m)^(?:class|object|fun|const val|val)\s+(?:<[^>]*>\s*)?([A-Za-z_][A-Za-z0-9_]*)""").findAll(Files.readString(f)).map { it.groupValues[1] }.toList() }
+            names.firstOrNull { n -> nm.stdout.lineSequence().any { l -> l.contains(".$n") || l.contains(".${n.replaceFirstChar { c -> c.lowercase() }}") } }?.let { return "the program built by gokt build contains the fixture '$it' (go tool nm)" }
+        } finally { bin.parent.toFile().deleteRecursively() }
+        return null
+    }
 
     /** `gokt build` of [dir] (P-252c: the native gokt resolves the project, the JVM of the runner compiles its request), with the tests and `--export-check` of the run. */
     private fun build(dir: Path, err: PrintStream, tests: Boolean, noCache: Boolean): Int {

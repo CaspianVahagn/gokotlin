@@ -18,236 +18,236 @@ import (
 // terminal, and by every helper when nobody can answer (then the prompts are not asked, the defaults are taken).
 // Reading ends at the end of the input: the default is taken, so a prompt never blocks a script.
 //
-//line src/main/kotlin/tui/Lines.kt:15:1
+//line ../../../src/main/kotlin/tui/Lines.kt:15:1
 type Lines struct {
 	out     io.Writer
 	scanner *bufio.Scanner
 }
 
-//line src/main/kotlin/tui/Lines.kt:15:12
+//line ../../../src/main/kotlin/tui/Lines.kt:15:12
 func NewLines(input io.Reader, out io.Writer) *Lines {
-//line src/main/kotlin/tui/Lines.kt:15:12
+//line ../../../src/main/kotlin/tui/Lines.kt:15:12
 	l := &Lines{out: out}
 	l.scanner = bufio.NewScanner(input)
-//line src/main/kotlin/tui/Lines.kt:15:12
+//line ../../../src/main/kotlin/tui/Lines.kt:15:12
 	return l
 }
 
 // Prints one line.
 //
-//line src/main/kotlin/tui/Lines.kt:19:5
+//line ../../../src/main/kotlin/tui/Lines.kt:19:5
 func (l *Lines) Say(text string) {
 	rt.Must(fmt.Fprintln(l.out, text))
 }
 
-//line src/main/kotlin/tui/Lines.kt:23:13
+//line ../../../src/main/kotlin/tui/Lines.kt:23:13
 func (l *Lines) readLine() *string {
-//line src/main/kotlin/tui/Lines.kt:23:43
+//line ../../../src/main/kotlin/tui/Lines.kt:23:43
 	if l.scanner.Scan() {
-//line src/main/kotlin/tui/Lines.kt:23:74
+//line ../../../src/main/kotlin/tui/Lines.kt:23:74
 		return rt.Ptr(strutil.Trim(l.scanner.Text()))
 	}
-//line src/main/kotlin/tui/Lines.kt:23:86
+//line ../../../src/main/kotlin/tui/Lines.kt:23:86
 	return nil
 }
 
 // A numbered list; the number or Enter (the default, 1-based in the prompt) answers. Returns the zero-based index.
 //
-//line src/main/kotlin/tui/Lines.kt:26:5
+//line ../../../src/main/kotlin/tui/Lines.kt:26:5
 func (l *Lines) Choose(title string, labels []string, default_ int) int {
 	l.Say(title)
 	_t1 := len(labels)
-//line src/main/kotlin/tui/Lines.kt:28:9
+//line ../../../src/main/kotlin/tui/Lines.kt:28:9
 	for i := 0; i < _t1; i++ {
-//line src/main/kotlin/tui/Lines.kt:28:35
+//line ../../../src/main/kotlin/tui/Lines.kt:28:35
 		l.Say("  " + strconv.Itoa(i+1) + ") " + labels[i])
 	}
-//line src/main/kotlin/tui/Lines.kt:29:9
+//line ../../../src/main/kotlin/tui/Lines.kt:29:9
 	for {
 		rt.Must(fmt.Fprint(l.out, "Choose 1-"+strconv.Itoa(len(labels))+" ["+strconv.Itoa(default_+1)+"]: "))
 		_t2 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:31:26
+//line ../../../src/main/kotlin/tui/Lines.kt:31:26
 		if _t2 == nil {
-//line src/main/kotlin/tui/Lines.kt:31:40
+//line ../../../src/main/kotlin/tui/Lines.kt:31:40
 			return default_
 		}
-//line src/main/kotlin/tui/Lines.kt:31:13
+//line ../../../src/main/kotlin/tui/Lines.kt:31:13
 		answer := *_t2
 		if len(answer) == 0 {
-//line src/main/kotlin/tui/Lines.kt:32:35
+//line ../../../src/main/kotlin/tui/Lines.kt:32:35
 			return default_
 		}
-//line src/main/kotlin/tui/Lines.kt:33:13
+//line ../../../src/main/kotlin/tui/Lines.kt:33:13
 		n := strutil.AtoiOrNil(answer)
 		if n != nil && *n >= 1 && *n <= len(labels) {
-//line src/main/kotlin/tui/Lines.kt:34:58
+//line ../../../src/main/kotlin/tui/Lines.kt:34:58
 			return *n - 1
 		}
-//line src/main/kotlin/tui/Lines.kt:35:13
+//line ../../../src/main/kotlin/tui/Lines.kt:35:13
 		l.Say("not a number from 1 to " + strconv.Itoa(len(labels)))
 	}
 }
 
 // A numbered list; several numbers separated by commas answer, Enter takes [defaults] (zero-based). Returns the zero-based indexes in the order of the list.
 //
-//line src/main/kotlin/tui/Lines.kt:40:5
+//line ../../../src/main/kotlin/tui/Lines.kt:40:5
 func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int {
 	l.Say(title)
 	_t1 := len(labels)
-//line src/main/kotlin/tui/Lines.kt:42:9
+//line ../../../src/main/kotlin/tui/Lines.kt:42:9
 	for i := 0; i < _t1; i++ {
-//line src/main/kotlin/tui/Lines.kt:42:35
+//line ../../../src/main/kotlin/tui/Lines.kt:42:35
 		l.Say("  " + strconv.Itoa(i+1) + ") " + labels[i])
 	}
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 	result := ""
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 	_t2 := len(defaults)
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 	for i_1 := 0; i_1 < _t2; i_1++ {
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 		if i_1 > 0 {
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 			result += ","
 		}
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 		_t3 := defaults[i_1]
-//line src/main/kotlin/tui/Lines.kt:43:30
+//line ../../../src/main/kotlin/tui/Lines.kt:43:30
 		result += strconv.Itoa(_t3 + 1)
 	}
-//line src/main/kotlin/tui/Lines.kt:43:9
+//line ../../../src/main/kotlin/tui/Lines.kt:43:9
 	shown := result
 	for {
 		rt.Must(fmt.Fprint(l.out, "Choose numbers 1-"+strconv.Itoa(len(labels))+" separated by commas ["+shown+"]: "))
 		_t4 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:46:26
+//line ../../../src/main/kotlin/tui/Lines.kt:46:26
 		if _t4 == nil {
-//line src/main/kotlin/tui/Lines.kt:46:40
+//line ../../../src/main/kotlin/tui/Lines.kt:46:40
 			return defaults
 		}
-//line src/main/kotlin/tui/Lines.kt:46:13
+//line ../../../src/main/kotlin/tui/Lines.kt:46:13
 		answer := *_t4
 		if len(answer) == 0 {
-//line src/main/kotlin/tui/Lines.kt:47:35
+//line ../../../src/main/kotlin/tui/Lines.kt:47:35
 			return defaults
 		}
-//line src/main/kotlin/tui/Lines.kt:48:13
+//line ../../../src/main/kotlin/tui/Lines.kt:48:13
 		picked := []int{}
 		valid := true
 		for _, part := range strings.Split(answer, ",") {
 			n := strutil.AtoiOrNil(strutil.Trim(part))
 			if n == nil || *n < 1 || *n > len(labels) {
-//line src/main/kotlin/tui/Lines.kt:52:60
+//line ../../../src/main/kotlin/tui/Lines.kt:52:60
 				valid = false
 			} else if !slices.Contains(picked, *n-1) {
-//line src/main/kotlin/tui/Lines.kt:52:115
+//line ../../../src/main/kotlin/tui/Lines.kt:52:115
 				picked = append(picked, *n-1)
 			}
 		}
-//line src/main/kotlin/tui/Lines.kt:54:17
+//line ../../../src/main/kotlin/tui/Lines.kt:54:17
 		if valid {
-//line src/main/kotlin/tui/Lines.kt:54:24
+//line ../../../src/main/kotlin/tui/Lines.kt:54:24
 			return rt.SortedOrdered(picked)
 		}
-//line src/main/kotlin/tui/Lines.kt:55:13
+//line ../../../src/main/kotlin/tui/Lines.kt:55:13
 		l.Say("not numbers from 1 to " + strconv.Itoa(len(labels)))
 	}
 }
 
 // `title [Y/n]`; y / yes / n / no, Enter takes [default].
 //
-//line src/main/kotlin/tui/Lines.kt:60:5
+//line ../../../src/main/kotlin/tui/Lines.kt:60:5
 func (l *Lines) YesNo(title string, default_ bool) bool {
 	for {
 		_t1 := l.out
-//line src/main/kotlin/tui/Lines.kt:62:36
+//line ../../../src/main/kotlin/tui/Lines.kt:62:36
 		var _t2 string
-//line src/main/kotlin/tui/Lines.kt:62:40
+//line ../../../src/main/kotlin/tui/Lines.kt:62:40
 		if default_ {
-//line src/main/kotlin/tui/Lines.kt:62:49
+//line ../../../src/main/kotlin/tui/Lines.kt:62:49
 			_t2 = "Y/n"
 		} else {
-//line src/main/kotlin/tui/Lines.kt:62:60
+//line ../../../src/main/kotlin/tui/Lines.kt:62:60
 			_t2 = "y/N"
 		}
-//line src/main/kotlin/tui/Lines.kt:62:13
+//line ../../../src/main/kotlin/tui/Lines.kt:62:13
 		rt.Must(fmt.Fprint(_t1, title+" ["+_t2+"]: "))
 		_t3 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:63:26
+//line ../../../src/main/kotlin/tui/Lines.kt:63:26
 		if _t3 == nil {
-//line src/main/kotlin/tui/Lines.kt:63:40
+//line ../../../src/main/kotlin/tui/Lines.kt:63:40
 			return default_
 		}
-//line src/main/kotlin/tui/Lines.kt:63:13
+//line ../../../src/main/kotlin/tui/Lines.kt:63:13
 		answer := *_t3
 		if len(answer) == 0 {
-//line src/main/kotlin/tui/Lines.kt:64:35
+//line ../../../src/main/kotlin/tui/Lines.kt:64:35
 			return default_
 		}
-//line src/main/kotlin/tui/Lines.kt:65:13
+//line ../../../src/main/kotlin/tui/Lines.kt:65:13
 		low := strings.ToLower(answer)
 		if low == "y" || low == "yes" {
-//line src/main/kotlin/tui/Lines.kt:66:45
+//line ../../../src/main/kotlin/tui/Lines.kt:66:45
 			return true
 		}
-//line src/main/kotlin/tui/Lines.kt:67:17
+//line ../../../src/main/kotlin/tui/Lines.kt:67:17
 		if low == "n" || low == "no" {
-//line src/main/kotlin/tui/Lines.kt:67:44
+//line ../../../src/main/kotlin/tui/Lines.kt:67:44
 			return false
 		}
-//line src/main/kotlin/tui/Lines.kt:68:13
+//line ../../../src/main/kotlin/tui/Lines.kt:68:13
 		l.Say("answer y or n")
 	}
 }
 
 // `title [default]: `; Enter takes [default]; a [check] message is printed and the line asked again.
 //
-//line src/main/kotlin/tui/Lines.kt:73:5
+//line ../../../src/main/kotlin/tui/Lines.kt:73:5
 func (l *Lines) Line(title string, default_ string, check func(string) *string) string {
 	for {
 		_t1 := l.out
-//line src/main/kotlin/tui/Lines.kt:75:25
+//line ../../../src/main/kotlin/tui/Lines.kt:75:25
 		var _t2 string
-//line src/main/kotlin/tui/Lines.kt:75:29
+//line ../../../src/main/kotlin/tui/Lines.kt:75:29
 		if len(default_) == 0 {
-//line src/main/kotlin/tui/Lines.kt:75:48
+//line ../../../src/main/kotlin/tui/Lines.kt:75:48
 			_t2 = title + ": "
 		} else {
-//line src/main/kotlin/tui/Lines.kt:75:64
+//line ../../../src/main/kotlin/tui/Lines.kt:75:64
 			_t2 = title + " [" + default_ + "]: "
 		}
-//line src/main/kotlin/tui/Lines.kt:75:13
+//line ../../../src/main/kotlin/tui/Lines.kt:75:13
 		rt.Must(fmt.Fprint(_t1, _t2))
 		_t3 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:76:26
+//line ../../../src/main/kotlin/tui/Lines.kt:76:26
 		if _t3 == nil {
-//line src/main/kotlin/tui/Lines.kt:76:40
+//line ../../../src/main/kotlin/tui/Lines.kt:76:40
 			return default_
 		}
-//line src/main/kotlin/tui/Lines.kt:76:13
+//line ../../../src/main/kotlin/tui/Lines.kt:76:13
 		answer := *_t3
 		var text string
-//line src/main/kotlin/tui/Lines.kt:77:28
+//line ../../../src/main/kotlin/tui/Lines.kt:77:28
 		if len(answer) == 0 {
-//line src/main/kotlin/tui/Lines.kt:77:46
+//line ../../../src/main/kotlin/tui/Lines.kt:77:46
 			text = default_
 		} else {
-//line src/main/kotlin/tui/Lines.kt:77:59
+//line ../../../src/main/kotlin/tui/Lines.kt:77:59
 			text = answer
 		}
-//line src/main/kotlin/tui/Lines.kt:78:13
+//line ../../../src/main/kotlin/tui/Lines.kt:78:13
 		var message *string
-//line src/main/kotlin/tui/Lines.kt:78:31
+//line ../../../src/main/kotlin/tui/Lines.kt:78:31
 		if check != nil {
-//line src/main/kotlin/tui/Lines.kt:78:56
+//line ../../../src/main/kotlin/tui/Lines.kt:78:56
 			message = check(text)
 		}
-//line src/main/kotlin/tui/Lines.kt:79:17
+//line ../../../src/main/kotlin/tui/Lines.kt:79:17
 		if message == nil {
-//line src/main/kotlin/tui/Lines.kt:79:34
+//line ../../../src/main/kotlin/tui/Lines.kt:79:34
 			return text
 		}
-//line src/main/kotlin/tui/Lines.kt:80:13
+//line ../../../src/main/kotlin/tui/Lines.kt:80:13
 		l.Say(*message)
 	}
 }

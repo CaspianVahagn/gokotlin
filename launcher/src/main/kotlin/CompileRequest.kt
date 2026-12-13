@@ -85,6 +85,8 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
     lines.add("\"targets\": " + if (stage == null) "\"gen\"" else "{\"export\": ${jsonString(stage)}}")
     lines.add("\"sources\": ${jsonList(project.mainSources)}")
     lines.add("\"tests\": ${jsonList(project.testSources)}")
+    // P-296 (ADR-0052): an optional member, no new format; only a build with the tests has fixtures
+    if (project.fixtureSources.isNotEmpty()) lines.add("\"fixtures\": ${jsonList(project.fixtureSources)}")
     lines.add("\"uncompiledTests\": ${jsonList(project.uncompiledTests)}")
     lines.add("\"resources\": ${jsonString(join(project.root, GoktYaml.RESOURCES))}")
     val libraries = project.libraries.map { l ->

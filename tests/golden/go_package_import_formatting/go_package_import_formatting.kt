@@ -1,11 +1,15 @@
-// P-199: a Go package imported as a qualifier is one error at the import, whatever form the import takes: a trailing comment, backticks and a `;`, an alias,
-// several lines. The uses of the imported name are its consequences. P-200: each import binds its package (no qualified name is needed for that).
-import go.crypto.sha256 // the hash
-import go.`crypto`.md5;
-import go.crypto.sha1 as s1
-import go.crypto
-    .sha512
+// P-199: a Go package imported as a qualifier that it does not have (P-295: a package with types only, `hash`, `encoding`) is one error at the import, whatever form the
+// import takes: a trailing comment, backticks and a `;`, an alias, several lines. The uses of the imported name are its consequences. P-200: each import binds its package.
+import go.hash // the hash
+import go.`encoding`;
+import go.hash as h
+import go
+    .encoding as enc
 
 fun main() {
-    println(sha256.Size + md5.Size + s1.Size + sha512.Size)
+    val a: hash.Hash? = null
+    val b: encoding.TextMarshaler? = null
+    val c: h.Hash32? = null
+    val d: enc.TextUnmarshaler? = null
+    println(a == null && b == null && c == null && d == null)
 }

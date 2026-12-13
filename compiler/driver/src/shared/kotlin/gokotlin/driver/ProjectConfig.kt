@@ -13,6 +13,7 @@ class ConfigException(message: String) : RuntimeException(message)
  * ```yaml
  * source: src/main/kotlin     # the Kotlin sources, relative to the directory of go.mod
  * test: src/test/kotlin       # the Kotlin tests (kotlin.test, P-45): compiled by `gokt test` into `_test.go` files of the packages they belong to; may be absent
+ *                             # (src/testFixtures/kotlin, P-296: helpers for the tests of every package, ordinary Go files that only `gokt test` writes; a convention, no key)
  * bind:
  *   transitive: true          # bind the packages that the API of the imported ones names (P-19); false: only the imported ones
  *   extra: [crypto/x509]      # more Go packages to bind completely (one per item); also as a block list
@@ -65,6 +66,8 @@ class ProjectConfig(
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
         /** The resources directory that `@GoEmbed` patterns are resolved against (P-117, ADR-0041); a convention, not a setting. */
         const val RESOURCES = "src/main/resources"
+        /** The test fixtures (P-296, ADR-0052): Kotlin sources that only a test build compiles, ordinary Go files of their packages; a convention, not a setting. */
+        const val TEST_FIXTURES = "src/testFixtures/kotlin"
         val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "program", "dependencies")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */

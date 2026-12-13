@@ -77,6 +77,29 @@ class BinderTest {
         assertEquals(listOf("bytes", "compress/gzip", "crypto/md5", "encoding/hex", "fmt", "path", "strings", "time", "unicode/utf8"), binder(dir).request(listOf(f)).packages)
     }
 
+    @Test
+    fun `the request names the packages imported as a qualifier, in every form of the directive, and no member or star import (P-303)`() {
+        val dir = looseModule()
+        val text = "import go.crypto.sha256\nimport go.encoding.json as js\nimport go.`encoding`.hex; // the hex\nimport go\n    .math.rand\nimport go.crypto.md5.sum\n" +
+            "import go.strings.*\nimport go.unicode.*\nimport go.os.exec.command as cmd\n\nfun main() {\n    println(go.time.now())\n    println(go.path.base(\"a\"))\n}\n"
+        val f = write(join(dir, "a.kt"), text)
+        val r = binder(dir).request(listOf(f))
+        assertEquals(listOf("crypto/md5", "crypto/sha256", "encoding/hex", "encoding/json", "math/rand", "os/exec", "path", "strings", "time", "unicode"), r.packages)
+        assertEquals(listOf("crypto/sha256", "encoding/hex", "encoding/json", "math/rand"), r.qualifiers)
+
+        // without a qualifier import: the same packages, no qualifier; the requests differ only in that
+        val g = write(join(dir, "b.kt"), "import go.crypto.sha256.*\nimport go.crypto.sha256.new\n\nfun main() {}\n")
+        val plain = binder(dir).request(listOf(g))
+        assertEquals(listOf("crypto/sha256"), plain.packages)
+        assertEquals(emptyList(), plain.qualifiers)
+        val h = write(join(dir, "c.kt"), "import go.crypto.sha256\nimport go.crypto.sha256.new\n\nfun main() {}\n")
+        val qualified = binder(dir).request(listOf(h))
+        assertEquals(plain.packages, qualified.packages)
+        assertEquals(listOf("crypto/sha256"), qualified.qualifiers)
+        assertFalse(plain.same(qualified))
+        assertTrue(plain.plus(qualified).same(qualified))
+    }
+
     /** The extension sources of the checkout (stdlib/ext), as `gokotlin-ext/` of the toolchain's jar holds them. */
     private fun checkoutExtensions(): List<ExtSource> {
         val root = findUp(join("stdlib", "ext"))

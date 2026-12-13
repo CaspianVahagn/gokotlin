@@ -25,18 +25,26 @@ import go.path.filepath.join
  *
  * New here: the stubs of a set of bind JSON entries are generated once and kept next to the entries (`<cache>/stubs/<key>`, [stubSetDir]); a build copies them into
  * `build/gokt/bindings` (the IDE's source root) or `build/gokt/compile-stubs`, writing only the files whose bytes changed (P-188). The key is the entries (each a content key
- * already), `bind.nonNull` and the generator (this executable).
+ * already), `bind.nonNull`, the packages imported as a qualifier (P-303) and the generator (this executable).
  */
 
 /** A Go package cannot be bound: the message of the JVM's `BindException` (and its `check` failures). */
 class BindProblem(message: String) : Exception(message)
 
-/** The Go packages (sorted, distinct) and the compiler extensions (by name, sorted) that some sources use (`GoBindings.Request`). */
-class BindRequest(val packages: List<String>, val extensions: List<String>) {
-    fun plus(other: BindRequest): BindRequest = BindRequest((packages + other.packages).distinct().sorted(), (extensions + other.extensions).distinct().sorted())
+/**
+ * The Go packages (sorted, distinct) and the compiler extensions (by name, sorted) that some sources use (`GoBindings.Request`). P-303: [qualifiers] (sorted, distinct, a
+ * part of [packages]) are the packages that a source imports as a qualifier (`import go.crypto.sha256`, ADR-0051): only their stubs get the qualifier.
+ */
+class BindRequest(val packages: List<String>, val extensions: List<String>, val qualifiers: List<String> = emptyList()) {
+    fun plus(other: BindRequest): BindRequest = BindRequest(
+        (packages + other.packages).distinct().sorted(), (extensions + other.extensions).distinct().sorted(), (qualifiers + other.qualifiers).distinct().sorted(),
+    )
 
-    fun same(other: BindRequest): Boolean = packages == other.packages && extensions == other.extensions
+    fun same(other: BindRequest): Boolean = packages == other.packages && extensions == other.extensions && qualifiers == other.qualifiers
 }
+
+/** P-303: the file below a stubs directory (`build/gokt/bindings/qualifiers.txt`) that lists the packages its stubs were written for as a qualifier, one import path a line. */
+const val QUALIFIERS_FILE = "qualifiers.txt"
 
 /** A compiler-shipped extension source (P-98, ADR-0038, `ExtSources.Source`): [name] (`http`), [path] below `gokotlin-ext/`, the text and the Go packages of its header. */
 class ExtSource(val name: String, val path: String, val text: String, val goPackages: List<String>)
@@ -279,13 +287,30 @@ class GoBinder(
         val exts = scans.flatMap { extensionsUsedBy(it) }.distinct().sorted()
         val extFiles = ext.filter { it.name in exts }
         val packages = ArrayList<String>()
-        for (s in scans) for (n in goNames(s)) {
-            val p = resolve(n)
-            if (p != null) packages.add(p)
+        val qualifiers = ArrayList<String>()
+        for (s in scans) {
+            for (n in goNames(s)) {
+                val p = resolve(n)
+                if (p != null) packages.add(p)
+            }
+            for (i in qualifierImports(s)) {
+                val p = resolve(i.names.drop(1))
+                if (p != null && stubKotlinNames(p) == i.names) qualifiers.add(p)
+            }
         }
-        for (f in extFiles) packages.addAll(f.goPackages)
-        return BindRequest(packages.distinct().sorted(), exts)
+        for (f in extFiles) {
+            packages.addAll(f.goPackages)
+            // an extension source names its packages in its header: an import of one of them as a qualifier is one
+            for (i in qualifierImports(scanSource(f.text))) for (p in f.goPackages) if (stubKotlinNames(p) == i.names) qualifiers.add(p)
+        }
+        return BindRequest(packages.distinct().sorted(), exts, qualifiers.distinct().sorted())
     }
+
+    /**
+     * P-303: the imports of a source that may import a Go package as a qualifier: `import go.<names>` without `.*`, with or without an alias. One is, when its names are the
+     * Kotlin package of the package it resolves to ([stubKotlinNames]); `import go.crypto.sha256.new` resolves to `crypto/sha256` too, but is a member import.
+     */
+    private fun qualifierImports(scan: SourceScan): List<ScanName> = scan.imports.filter { !it.allUnder && it.names.size > 1 && it.names[0] == "go" }
 
     /** P-229: resolves the `go.*` names of [sources] with one batched `go list`, so that the requests of parts of them run none again. */
     fun resolveNames(sources: List<String>) = resolveAll(sources.flatMap { goNames(scanOf(it)) })
@@ -504,7 +529,7 @@ class GoBinder(
                 throw BindProblem("bind.extra of gokt.yaml: ${e.message}")
             }
         }
-        return writeStubs(json, into, testOnly) + writeExtensions(into, extFiles)
+        return writeStubs(json, into, testOnly, request.qualifiers) + writeExtensions(into, extFiles)
     }
 
     private fun bindPackageOf(file: String): BindPackage = try {
@@ -527,9 +552,12 @@ class GoBinder(
         return out.distinct().sorted()
     }
 
-    /** The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted. */
-    private fun writeStubs(json: List<String>, outDir: String, testOnly: List<String>): List<String> {
-        val set = stubSet(json)
+    /**
+     * The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted. [qualifiers]: the
+     * packages imported as a qualifier (P-303), listed in [outDir]`/`[QUALIFIERS_FILE] for the readiness check (none: no file).
+     */
+    private fun writeStubs(json: List<String>, outDir: String, testOnly: List<String>, qualifiers: List<String>): List<String> {
+        val set = stubSet(json, qualifiers)
         for (w in set.warnings) if (shownWarnings.add(w) && !nonNullTestOnly(w, testOnly)) message(w)
         val written = ArrayList<String>()
         for (f in set.files) {
@@ -538,6 +566,8 @@ class GoBinder(
             written.add(target)
         }
         pruneTree(join(outDir, "go"), written, true)
+        val list = join(outDir, QUALIFIERS_FILE)
+        if (qualifiers.isNotEmpty()) writeIfChanged(list, qualifiers.joinToString("") { "$it\n" }) else if (isRegularFile(list)) remove(list)
         return written.sorted()
     }
 
@@ -557,20 +587,21 @@ class GoBinder(
 
     /**
      * The stubs of [json] and the `bind.nonNull` warnings of their generation: read from their set in the cache, or generated and stored there (a temporary directory renamed into
-     * place, so that another build that shares the cache sees all of a set or none of it).
+     * place, so that another build that shares the cache sees all of a set or none of it). [qualifiers] (P-303) are part of the key: adding or removing a qualifier import is
+     * another set, the same imports find theirs again.
      */
-    private fun stubSet(json: List<String>): StubSet {
+    private fun stubSet(json: List<String>, qualifiers: List<String>): StubSet {
         val sorted = json.sortedBy { base(it) }
         val keyText = StringBuilder()
         val generator = stubGeneratorIdentity()
-        keyText.append("stubs=$STUB_SET_FORMAT\ngenerator=$generator\nnonNull=${nonNull.joinToString(",")}\n")
+        keyText.append("stubs=$STUB_SET_FORMAT\ngenerator=$generator\nnonNull=${nonNull.joinToString(",")}\nqualifiers=${qualifiers.joinToString(",")}\n")
         for (f in sorted) keyText.append("json=").append(relSlashPath(cacheRoot, f)).append('\n')
         val key = sha256Text(keyText.toString())
         val dir = stubSetDir(cacheRoot, key)
         val cached = readStubSet(dir)
         if (cached != null) return cached
         val warnings = ArrayList<String>()
-        val files = generateStubs(sorted.map { bindPackageOf(it) }, nonNull) { w -> warnings.add(w) }
+        val files = generateStubs(sorted.map { bindPackageOf(it) }, nonNull, qualifiers) { w -> warnings.add(w) }
         val stubs = join(cacheRoot, "stubs")
         ensureDir(stubs)
         val tmp = mkdirTemp(stubs, "tmp-")

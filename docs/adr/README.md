@@ -63,3 +63,5 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0048 | non-null-go-results | Accepted | P-160 |
 | 0049 | readable-file-modes | Accepted | P-181 |
 | 0050 | reified-zero-value | Accepted | P-289 |
+| 0051 | go-package-qualifier | Accepted | P-295 |
+| 0052 | test-fixtures | Accepted | P-296 |

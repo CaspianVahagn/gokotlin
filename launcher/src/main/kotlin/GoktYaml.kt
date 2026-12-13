@@ -30,6 +30,8 @@ class GoktYaml(
         const val DEFAULT_SOURCE = "src/main/kotlin"
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
         const val RESOURCES = "src/main/resources"
+        /** The test fixtures (P-296, ADR-0052): a convention like [RESOURCES], not a setting. */
+        const val TEST_FIXTURES = "src/testFixtures/kotlin"
         val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "program", "dependencies")
 
         /** The settings in the directory [dir] (`gokt.yaml`), the defaults when there is no such regular file. */
