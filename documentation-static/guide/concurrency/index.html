@@ -207,7 +207,7 @@
 </tr>
 <tr>
 <td><code dir="auto">mu.withLock { }</code> (<code dir="auto">Mutex</code>, <code dir="auto">RWMutex</code>), <code dir="auto">rw.withRLock { }</code></td>
-<td><code dir="auto">Lock()</code> and a deferred <code dir="auto">Unlock()</code>, in a func literal unless the block ends the function; <code dir="auto">RLock()</code> / <code dir="auto">RUnlock()</code></td>
+<td><code dir="auto">Lock()</code> and <code dir="auto">defer mu.Unlock()</code> (<code dir="auto">defer rw.RUnlock()</code> for <code dir="auto">withRLock</code>), in the function when the block ends it, otherwise in a func literal called at once (P-272)</td>
 </tr>
 <tr>
 <td><code dir="auto">once.doOnce { }</code></td>

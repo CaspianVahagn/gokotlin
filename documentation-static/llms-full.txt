@@ -267,50 +267,50 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | D21 `hashCode` identity is not guaranteed                                             | default hash is an address                                                               | [Equality](/gokotlin/decisions/equality/)                                        |
 | D22 `public` is exported, `internal` and `private` unexported                         | capitalisation is Go’s visibility                                                        | [Names](/gokotlin/decisions/names-and-visibility/)                               |
 
-| ADR                                           | Decision                                                                                                                                                         | Page                                                                                         |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 0001 frontend configuration                   | in-process FIR to IR, stdlib compiled from source                                                                                                                | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0002 inheritance lowering                     | `self` per open level, interface named like the class                                                                                                            | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
-| 0003 generics                                 | Go type parameters, erase where Go cannot express, `rt.Compare`                                                                                                  | [Generics](/gokotlin/decisions/generics/)                                                    |
-| 0004 `MutableList`                            | `*[]T` where shared, `[]T` where private                                                                                                                         | [Collections](/gokotlin/decisions/collections/)                                              |
-| 0005 casts                                    | `rt.As[T]` gives a Kotlin `ClassCastException`                                                                                                                   | [Casts](/gokotlin/decisions/casts/)                                                          |
-| 0006 exception hierarchy                      | hand-written in `rt`, shaped like an open class; amendment P-246: `try` without a closure for an error check around one Go call and a `try` that ends a function | [Exceptions](/gokotlin/decisions/exceptions/)                                                |
-| 0007 `Pair` and `Triple`                      | pointers in `rt`                                                                                                                                                 | [Collections](/gokotlin/decisions/collections/), [Generics](/gokotlin/decisions/generics/)   |
-| 0008 `try` as closure                         | function literal with `defer`, where the 0006 amendment does not apply                                                                                           | [Exceptions](/gokotlin/decisions/exceptions/)                                                |
-| 0009 Go binding stubs                         | generated Kotlin stubs, errors become exceptions                                                                                                                 | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0010 IDE analysis model                       | analysis-only modules                                                                                                                                            | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0011 IDE debugging                            | `gokt debug` over Delve                                                                                                                                          | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0012 IntelliJ debugger                        | own `XDebugProcess`                                                                                                                                              | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0013 blank import, plain named types          | `@GoBlankImport`, typealiases                                                                                                                                    | [Go interop](/gokotlin/decisions/go-interop/), [Interfaces](/gokotlin/decisions/interfaces/) |
-| 0014 IDE modules without JDK                  | plugin sets an empty `gokotlin` SDK (no classes)                                                                                                                 | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0015 nested classes                           | lowered to file level, joined names                                                                                                                              | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
-| 0016 struct tags                              | typed annotations, compiler builds the text                                                                                                                      | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0017 class model gaps                         | enum bodies, lazy companions, `lateinit`, SAM                                                                                                                    | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
-| 0018 named type aliases, interface supertypes | `@GoNamedType`, `implements` for interfaces                                                                                                                      | [Interfaces](/gokotlin/decisions/interfaces/)                                                |
-| 0019 nullable collections                     | the collection’s own type, `nil` is null                                                                                                                         | [Nullability](/gokotlin/decisions/nullability/)                                              |
-| 0020 string index is a `Char`                 | `s[i]` is the code point at byte `i`                                                                                                                             | [Strings](/gokotlin/decisions/strings/)                                                      |
-| 0021 generics representation                  | convert at the boundary, `rt.Opt[T]`                                                                                                                             | [Generics](/gokotlin/decisions/generics/)                                                    |
-| 0022 v0.2 scope and identifiers               | lockstep versions, identifiers                                                                                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0023 sequences                                | `Sequence<T>` is `iter.Seq[T]`                                                                                                                                   | [Sequences](/gokotlin/decisions/sequences/)                                                  |
-| 0024 map keys                                 | key struct for data classes                                                                                                                                      | [Collections](/gokotlin/decisions/collections/)                                              |
-| 0025 Go generics, transitive binding          | explicit type arguments, one level deep                                                                                                                          | [Go interop](/gokotlin/decisions/go-interop/), [Generics](/gokotlin/decisions/generics/)     |
-| 0026 Gradle plugin                            | standalone build, applies the Kotlin plugin                                                                                                                      | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0027 debugger integration                     | own client, step filters, renderers                                                                                                                              | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0028 publishing via JitPack                   | artifacts from the git tag                                                                                                                                       | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0029 coroutines on goroutines                 | `ctx` first, structured scopes                                                                                                                                   | [Coroutines](/gokotlin/decisions/coroutines/)                                                |
-| 0030 export to Go                             | `api.txt`, `@Throws`, `gokt export`                                                                                                                              | [Export to Go](/gokotlin/decisions/export-to-go/)                                            |
-| 0031 `kotlin.test` and `gokt test`            | `@Test` becomes `*testing.T` wrappers                                                                                                                            | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0032 warm compiler                            | persistent compiler process in the Gradle plugin                                                                                                                 | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0033 native launcher                          | Go binary written in gokotlin                                                                                                                                    | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0034 Go version range                         | Go 1.26 or newer                                                                                                                                                 | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0035 licence                                  | Apache 2.0                                                                                                                                                       | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0036 bind cache key                           | `go.sum` is not part of the key                                                                                                                                  | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0037 release tag scheme                       | **proposed**                                                                                                                                                     | [Tooling](/gokotlin/decisions/tooling/)                                                      |
-| 0038 stdlib ext sources                       | all-inline DSL sources added on import                                                                                                                           | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0039 Go-native concurrency DSL                | `group`, context helpers, select cases, `rt.Group`                                                                                                               | [Go-native concurrency](/gokotlin/decisions/concurrency/)                                    |
-| 0041 embedded resources                       | `@GoEmbed` is `//go:embed`; files of `src/main/resources` copied into `gen/`                                                                                     | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0042 build constraints                        | `@file:GoBuild` is `//go:build`; every selection of files is compiled, `gen/` does not depend on tags                                                            | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0045 gokotlin library dependency              | `dependencies:` in `gokt.yaml`; library sources compiled with the app, `internal` closed at the boundary                                                         | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| ADR                                           | Decision                                                                                                                                                                                                                                                                                                                                           | Page                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 0001 frontend configuration                   | in-process FIR to IR, stdlib compiled from source                                                                                                                                                                                                                                                                                                  | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0002 inheritance lowering                     | `self` per open level, interface named like the class                                                                                                                                                                                                                                                                                              | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
+| 0003 generics                                 | Go type parameters, erase where Go cannot express, `rt.Compare`                                                                                                                                                                                                                                                                                    | [Generics](/gokotlin/decisions/generics/)                                                    |
+| 0004 `MutableList`                            | `*[]T` where shared, `[]T` where private                                                                                                                                                                                                                                                                                                           | [Collections](/gokotlin/decisions/collections/)                                              |
+| 0005 casts                                    | `rt.As[T]` gives a Kotlin `ClassCastException`                                                                                                                                                                                                                                                                                                     | [Casts](/gokotlin/decisions/casts/)                                                          |
+| 0006 exception hierarchy                      | hand-written in `rt`, shaped like an open class; amendment P-246: `try` without a closure for an error check around one Go call and a `try` that ends a function; extensions P-248 (`use`, `withLock`, nested tail `try` as `defer`) and P-272 (an error check around several Go calls, `defer g.Leave()` for a `finally` that is one method call) | [Exceptions](/gokotlin/decisions/exceptions/)                                                |
+| 0007 `Pair` and `Triple`                      | pointers in `rt`                                                                                                                                                                                                                                                                                                                                   | [Collections](/gokotlin/decisions/collections/), [Generics](/gokotlin/decisions/generics/)   |
+| 0008 `try` as closure                         | function literal with `defer`, where the 0006 amendment does not apply                                                                                                                                                                                                                                                                             | [Exceptions](/gokotlin/decisions/exceptions/)                                                |
+| 0009 Go binding stubs                         | generated Kotlin stubs, errors become exceptions                                                                                                                                                                                                                                                                                                   | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0010 IDE analysis model                       | analysis-only modules                                                                                                                                                                                                                                                                                                                              | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0011 IDE debugging                            | `gokt debug` over Delve                                                                                                                                                                                                                                                                                                                            | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0012 IntelliJ debugger                        | own `XDebugProcess`                                                                                                                                                                                                                                                                                                                                | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0013 blank import, plain named types          | `@GoBlankImport`, typealiases                                                                                                                                                                                                                                                                                                                      | [Go interop](/gokotlin/decisions/go-interop/), [Interfaces](/gokotlin/decisions/interfaces/) |
+| 0014 IDE modules without JDK                  | plugin sets an empty `gokotlin` SDK (no classes)                                                                                                                                                                                                                                                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0015 nested classes                           | lowered to file level, joined names                                                                                                                                                                                                                                                                                                                | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
+| 0016 struct tags                              | typed annotations, compiler builds the text                                                                                                                                                                                                                                                                                                        | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0017 class model gaps                         | enum bodies, lazy companions, `lateinit`, SAM                                                                                                                                                                                                                                                                                                      | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
+| 0018 named type aliases, interface supertypes | `@GoNamedType`, `implements` for interfaces                                                                                                                                                                                                                                                                                                        | [Interfaces](/gokotlin/decisions/interfaces/)                                                |
+| 0019 nullable collections                     | the collection’s own type, `nil` is null                                                                                                                                                                                                                                                                                                           | [Nullability](/gokotlin/decisions/nullability/)                                              |
+| 0020 string index is a `Char`                 | `s[i]` is the code point at byte `i`                                                                                                                                                                                                                                                                                                               | [Strings](/gokotlin/decisions/strings/)                                                      |
+| 0021 generics representation                  | convert at the boundary, `rt.Opt[T]`                                                                                                                                                                                                                                                                                                               | [Generics](/gokotlin/decisions/generics/)                                                    |
+| 0022 v0.2 scope and identifiers               | lockstep versions, identifiers                                                                                                                                                                                                                                                                                                                     | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0023 sequences                                | `Sequence<T>` is `iter.Seq[T]`                                                                                                                                                                                                                                                                                                                     | [Sequences](/gokotlin/decisions/sequences/)                                                  |
+| 0024 map keys                                 | key struct for data classes                                                                                                                                                                                                                                                                                                                        | [Collections](/gokotlin/decisions/collections/)                                              |
+| 0025 Go generics, transitive binding          | explicit type arguments, one level deep                                                                                                                                                                                                                                                                                                            | [Go interop](/gokotlin/decisions/go-interop/), [Generics](/gokotlin/decisions/generics/)     |
+| 0026 Gradle plugin                            | standalone build, applies the Kotlin plugin                                                                                                                                                                                                                                                                                                        | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0027 debugger integration                     | own client, step filters, renderers                                                                                                                                                                                                                                                                                                                | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0028 publishing via JitPack                   | artifacts from the git tag                                                                                                                                                                                                                                                                                                                         | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0029 coroutines on goroutines                 | `ctx` first, structured scopes                                                                                                                                                                                                                                                                                                                     | [Coroutines](/gokotlin/decisions/coroutines/)                                                |
+| 0030 export to Go                             | `api.txt`, `@Throws`, `gokt export`                                                                                                                                                                                                                                                                                                                | [Export to Go](/gokotlin/decisions/export-to-go/)                                            |
+| 0031 `kotlin.test` and `gokt test`            | `@Test` becomes `*testing.T` wrappers                                                                                                                                                                                                                                                                                                              | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0032 warm compiler                            | persistent compiler process in the Gradle plugin                                                                                                                                                                                                                                                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0033 native launcher                          | Go binary written in gokotlin                                                                                                                                                                                                                                                                                                                      | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0034 Go version range                         | Go 1.26 or newer                                                                                                                                                                                                                                                                                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0035 licence                                  | Apache 2.0                                                                                                                                                                                                                                                                                                                                         | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0036 bind cache key                           | `go.sum` is not part of the key                                                                                                                                                                                                                                                                                                                    | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0037 release tag scheme                       | **proposed**                                                                                                                                                                                                                                                                                                                                       | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0038 stdlib ext sources                       | all-inline DSL sources added on import                                                                                                                                                                                                                                                                                                             | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0039 Go-native concurrency DSL                | `group`, context helpers, select cases, `rt.Group`                                                                                                                                                                                                                                                                                                 | [Go-native concurrency](/gokotlin/decisions/concurrency/)                                    |
+| 0041 embedded resources                       | `@GoEmbed` is `//go:embed`; files of `src/main/resources` copied into `gen/`                                                                                                                                                                                                                                                                       | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0042 build constraints                        | `@file:GoBuild` is `//go:build`; every selection of files is compiled, `gen/` does not depend on tags                                                                                                                                                                                                                                              | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0045 gokotlin library dependency              | `dependencies:` in `gokt.yaml`; library sources compiled with the app, `internal` closed at the boundary                                                                                                                                                                                                                                           | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 
 ## Sources
 
@@ -1077,7 +1077,7 @@ The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`). `goContex
 
 * Two ways to do concurrency, with names that overlap (`Mutex`, `withLock`, `Chan` and `Channel`). The guide says which is which; the two are not mixed in one scope except through channels.
 * `5.seconds` is a `go.time.Duration`, declared once, in `gokotlin.concurrent`; `gokotlin.http` uses it instead of a copy, and the root context is the binding’s `go.context.background()`, non-null since the built-in `bind.nonNull` list. Kotlin has no re-export and reports two declarations of the same name from two star imports as ambiguous, so a name lives in one package only: `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` work together. A build check of the compiler fails when an extension repeats a name of another one or of its Go bindings.
-* `mu.withLock { }` is a `try` / `finally`, so its Go has a func literal with `defer Unlock()` and a small `for { ... break }` shell, not two plain statements (Q439).
+* `mu.withLock { }` is a `try` / `finally`: its Go is `Lock()` and `defer Unlock()` (P-248, P-272), in the function when the block ends it, and in a func literal called at once otherwise. It is not two plain statements (Q439).
 * `ctx.err()` is a `GoError?` value: `null` while the context runs (P-131, Q440).
 * The first failure of a group wins; later failures are dropped, as in errgroup.
 * No `fanOut` / `merge` pipeline helpers and no `x/sync` semaphore: write them with `go { }` and channels (`Chan<Unit>(n)` is a semaphore).
@@ -1591,8 +1591,10 @@ func ImportAll(rows []string, store *[]int) int {
 The closure is only needed where Go cannot express the `try` otherwise. The [ADR-0006 amendment](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0006-exception-hierarchy.md#amendment-p-246-2026-12-12-try-without-a-closure-where-go-needs-none) (P-246) recognises three shapes and keeps the closure for everything else; what a program does is the same either way.
 
 * **An error check.** A `try` with no `finally` and one catch of `GoError`, `Exception` or `Throwable`, whose body can throw only through the `error` of one Go call, is `x, err := f(); if err != nil { ... }`. The other statements of the body must not be able to throw: no call of a Kotlin or Go function, no `!!`, cast, index or integer division. `rt.Catch[T](err)` is the exception the catch sees, and one that is no `T` is thrown on. `return`, `break` and `continue` are plain Go jumps.
+* **Several Go calls (P-272).** The same check holds for a body with several Go calls that throw only through their `error`s: each call is checked where it is, with a copy of the catch (`sumPairs` in the guide has two `if err != nil` checks). The copy is kept only for a short catch without a loop, a `try`, a lambda or a local function; a longer one keeps the closure.
 * **A `try` that ends a function** (also `return try { ... }` and `fun f() = try { ... }`): the function defers the `finally` and the catch handler itself, and a catch that gives a value sets the named result, as `tryWithdraw` above does.
 * **`try` / `finally` that ends a function**: a plain `defer` in the function. `mu.withLock { balance }` at the end of a function is `Lock()`, `defer Unlock()`, `return`.
+* **A `finally` that is one method call (P-272).** `finally { g.leave() }` on a `val` or a parameter, with a pointer-receiver method and no arguments, is `defer g.Leave()`: Go evaluates `g` at the `defer`, which is the value Kotlin reads at the end when nothing can change it in between. A `var`, a field, an interface, an inherited method and a call with arguments keep `defer func() { ... }()`.
 
 Both `try`s of `readPort` are error checks. The first ends its branch with `return`, the second gives the value of the `try`:
 
@@ -3956,7 +3958,7 @@ Output
 
 [Section titled “StringBuilder”](#stringbuilder)
 
-`StringBuilder()` is a `*strings.Builder`. `sb.append(x)` and `sb.appendLine(x)` are Go statements, so `sb.append(a).append(b)` is two writes on `sb`.
+`StringBuilder()` is a `*strings.Builder`. `sb.append(x)` and `sb.appendLine(x)` are Go statements, so `sb.append(a).append(b)` is two writes on `sb`. `isEmpty()` and `isNotEmpty()` are `sb.Len() == 0` and `sb.Len() != 0`; `clear()` is `sb.Reset()`, a statement like `append`. `setLength(n)` counts bytes (`strutil.SetLength`): `0` empties the builder, a smaller `n` keeps the first `n` bytes, a larger one pads with `'\u0000'` bytes, and a negative one throws `IndexOutOfBoundsException` (P-257).
 
 ## Differs from JVM Kotlin
 
@@ -6055,7 +6057,7 @@ The details are in the [dialect reference](https://github.com/CaspianVahagn/goko
 | `Iterable<T>`                   | the interface `rt.Iterable[T]`; a `List` given to it is `rt.SliceIterable[T](xs)`, a `MutableList` the view `rt.PtrIterable[T](ml)`, so a later `add` to the list is seen through the `Iterable`; an `Iterable` of narrower elements (a class or interface of the program, or the stdlib `Iterable<Sq>`) given as `Iterable<Shape>` is the view `rt.WidenIterable[Shape, *Sq](b)`, not a copy ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)). `println`, `print` and a template print it as Kotlin does (`[1, 2, 3]` for a list, the `toString()` of a class), null as `null` |
 | `Iterator<T>`                   | the interface `rt.Iterator[T]`; an `Iterator` of narrower elements given as `Iterator<Shape>` is the view `rt.WidenIterator[Shape, *Sq](it)`, which shares the source’s position                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-Arrays have the list reads `first()`, `last()`, `firstOrNull()`, `lastOrNull()` and the slices `drop(n)`, `take(n)`, `dropLast(n)`, `takeLast(n)`, as `args.drop(1)` in `fun main(args: Array<String>)`; a slice is a new `List` (a copy). `joinToString` (both overloads) on an array is the list’s, over `asList()` (P-161). `slice(1..2)`, `slice(0 until n)` and `slice(1..<n)` take a range written at the call and give a new `List` (an empty range gives an empty list); a range in a variable (`a.slice(r)`) is a compile error, since a range is not a value. `List.slice` is not there. `a + b` of two `ByteArray`s and `a + byte` are a new array of the joint size (one allocation, never the memory of either side); `+` of the other arrays is not there yet.
+Arrays have the list reads `first()`, `last()`, `firstOrNull()`, `lastOrNull()` and the slices `drop(n)`, `take(n)`, `dropLast(n)`, `takeLast(n)`, as `args.drop(1)` in `fun main(args: Array<String>)`; a slice is a new `List` (a copy). The `List` operations also work on an `Array<out T>`, so on a `vararg` parameter (P-263): `map`, `mapIndexed`, `mapNotNull`, `filter`, `filterNot`, `forEach`, `forEachIndexed`, `any`, `none`, `all`, `count`, `find`, `firstOrNull { }`, `lastOrNull { }`, `sumOf`, `associate`, `associateBy`, `associateWith`, `groupBy`, `flatMap`, `sortedBy`, `toSet`, `toMutableList`, `reversed`, and `x in xs`, `contains`, `indexOf`. Each is a `for` loop over the slice, with no copy of it (`for _, it := range xs`). `joinToString` (both overloads) on an array is the list’s, over `asList()` (P-161). `slice(1..2)`, `slice(0 until n)` and `slice(1..<n)` take a range written at the call and give a new `List` (an empty range gives an empty list); a range in a variable (`a.slice(r)`) is a compile error, since a range is not a value. `List.slice` is not there. `a + b` of two `ByteArray`s and `a + byte` are a new array of the joint size (one allocation, never the memory of either side); `+` of the other arrays is not there yet.
 
 A `MutableList` is a reference ([above](#mutablelist-is-a-reference)). `xs.toMutableList()` kept in a local is the slice `c := append([]int{}, xs...)`; returned or shared it is the box `rt.Ptr(append([]int{}, xs...))`.
 
@@ -6218,7 +6220,7 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 
 * In place (`MutableList`): `sort()`, `sortDescending()`, `sortBy { }`, `sortByDescending { }`, `sortWith(cmp)`; the list changes and nothing is returned. `sortBy` and `sortByDescending` are stable.
 
-* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `takeLast`, `dropLast` (copies; a count beyond the size takes or drops everything, a negative one nothing), `subList` (a view, below), `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `sortedWith(compareBy<T> { }.thenBy { })`, `sortWith`, `withIndex().map { }`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
+* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `takeLast`, `dropLast` (copies; a count beyond the size takes or drops everything, a negative one nothing), `subList` (a view, below), `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `sortedWith(compareBy<T> { }.thenBy { })`, `sortedWith(cmp)` of a `Set` (also `m.keys`) and of an `Iterable` (P-258, a new `List`), `sortWith`, `withIndex().map { }`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
 
 * Copies: `toList()`, `toMutableList()` and `ArrayList(xs)` of a `List` (or `m.values`) are one Go expression, `append([]T{}, xs...)`: a new backing array, so a change of the copy does not show in the original and the reverse (the elements are shared, as in Kotlin). The copy of a nil Go slice is `[]`, never `null`, and so is every other copy (`copyOf()`, `toTypedArray()`, the list `sortedBy` sorts).
 
@@ -6274,13 +6276,13 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
   [intro, verse (live), chorus, outro]
   ```
 
-* Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `min`, `max`, `joinToString`, and the `...OrNull` forms.
+* Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `single()`, `single { }` (Kotlin’s exceptions and messages), `min`, `max`, `joinToString`, and the `...OrNull` forms.
 
 * On an `Iterable` receiver (an `Iterable` parameter or value, a class of the program that implements `Iterable`, `m.values`, a range written at the call such as `(1..4).sumOf { it * it }`): `sumOf`, `count`, `any`, `none`, `all`, `first`, `forEach`, `map`, `filter`, `toList` and `joinToString`. Each is a loop over the receiver’s iterator that stops asking for elements on an early exit; the calls are not fused into one loop. A `List` or `Set` keeps its own overload. The other calls (`fold`, `firstOrNull`, `find`, `min`, `sorted`, …) are not on an `Iterable` yet.
 
 * Maps: `getOrPut`, `getValue`, `getOrDefault`, `mapValues`, `mapKeys`, `filter`, `filterKeys`, `toMap()`, `toMutableMap()` (copies of the entries, P-161).
 
-* Builders: `listOf`, `mutableListOf`, `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
+* Builders: `listOf`, `mutableListOf`, `arrayListOf(a, b)` (a `mutableListOf` literal, P-258), `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
 
 ## Differs from JVM Kotlin
 
@@ -6825,21 +6827,21 @@ There is no `onTimeout`: written in a `select`, it is `Unresolved reference 'onT
 
 [Section titled “API”](#api)
 
-| Kotlin                                                                                         | Go                                                                                                                |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                                 |
-| `background()`, `todo()` of `go.context` (the binding, not this package)                       | `context.Background()`, `context.TODO()`, checked non-null (`rt.NonNil`)                                          |
-| `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)`                |
-| `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                                           |
-| `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                                           |
-| `group { go { } }`                                                                             | the same, with `context.Background()`                                                                             |
-| `runSuspending(ctx) { f(id) }`                                                                 | `F(ctx, id)`: calls suspend code with a Go context (a longer block: `func(ctx context.Context) T { ... }(ctx)`)   |
-| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select`                        | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`                                                 |
-| `ticker(d)`                                                                                    | `time.NewTicker(d)`                                                                                               |
-| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }`                                     | `Lock()` and a deferred `Unlock()`, in a func literal unless the block ends the function; `RLock()` / `RUnlock()` |
-| `once.doOnce { }`                                                                              | `once.Do(func() { })`                                                                                             |
-| `wg.go { }`                                                                                    | `wg.Go(func() { })`                                                                                               |
-| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>`                                                  | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`                                                                |
+| Kotlin                                                                                         | Go                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                                                                                   |
+| `background()`, `todo()` of `go.context` (the binding, not this package)                       | `context.Background()`, `context.TODO()`, checked non-null (`rt.NonNil`)                                                                                            |
+| `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)`                                                                  |
+| `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                                                                                             |
+| `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                                                                                             |
+| `group { go { } }`                                                                             | the same, with `context.Background()`                                                                                                                               |
+| `runSuspending(ctx) { f(id) }`                                                                 | `F(ctx, id)`: calls suspend code with a Go context (a longer block: `func(ctx context.Context) T { ... }(ctx)`)                                                     |
+| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select`                        | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`                                                                                                   |
+| `ticker(d)`                                                                                    | `time.NewTicker(d)`                                                                                                                                                 |
+| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }`                                     | `Lock()` and `defer mu.Unlock()` (`defer rw.RUnlock()` for `withRLock`), in the function when the block ends it, otherwise in a func literal called at once (P-272) |
+| `once.doOnce { }`                                                                              | `once.Do(func() { })`                                                                                                                                               |
+| `wg.go { }`                                                                                    | `wg.Go(func() { })`                                                                                                                                                 |
+| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>`                                                  | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`                                                                                                                  |
 
 `Mutex`, `RWMutex`, `Once`, `WaitGroup`, `Context` and the atomic types are the bound Go types (`import go.sync.Mutex`, `import go.context.Context`), not new ones.
 
@@ -7452,6 +7454,38 @@ search:
 }
 ```
 
+### `when` without `else`
+
+[Section titled “when without else”](#when-without-else)
+
+An exhaustive `when` over a sealed type or an enum needs no `else`. Kotlin also counts an entry that an earlier `return` ruled out: in `label` the `Screen.C` branch is missing, and the `when` is still exhaustive. Go has no such check, so the switch gets a `default` that panics with `NoWhenBranchMatchedException`, which a `catch` can see (P-261). A `Boolean` subject with both `true` and `false` branches needs no `else` either.
+
+```kotlin
+fun label(s: Screen): String {
+    if (s == Screen.C) return "c"
+    return when (s) {
+        Screen.A -> "a"
+        Screen.B -> "b"
+    }
+}
+```
+
+```go
+func Label(s Screen) string {
+  if s == ScreenC {
+    return "c"
+  }
+  switch s {
+  case ScreenA:
+    return "a"
+  case ScreenB:
+    return "b"
+  default:
+    panic(rt.NewNoWhenBranchMatchedException(nil, nil))
+  }
+}
+```
+
 ## Differs from JVM Kotlin
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
@@ -7460,7 +7494,7 @@ search:
 * The collection functions of a range written at the call work: `(1..5).map { it * 2 }`, `(0 until n).filter { }`, `(1..10 step 2).toList()`, `(1..100).sum()`, `forEach` (also `downTo`, `Long` and `Char` ranges). Each becomes a counting loop that builds the result slice. `val r = 1..5; r.map { }` is a diagnostic: write the range at the call. `List(n) { i -> }` and `MutableList(n) { i -> }` build a list from indices.
 * `step` must be a positive constant.
 * `(1..5).toList()` and `(1..5).map { }` are not available on a range; use `(1..5).asSequence()` or a loop.
-* An exhaustive `when` over a sealed type or enum needs no `else`. See [Sealed types and enums](/gokotlin/guide/sealed-and-enums/).
+* An exhaustive `when` over a sealed type or enum needs no `else`, and one that is exhaustive through an earlier `return` gets the panicking `default` above. See [Sealed types and enums](/gokotlin/guide/sealed-and-enums/).
 * `try` is an expression, as in Kotlin. See [Exceptions](/gokotlin/guide/exceptions/).
 
 ## See also
@@ -8218,7 +8252,7 @@ User(name=Ada, email=ada@example.com, roles=[admin])
 
 [Section titled “Pair and Triple”](#pair-and-triple)
 
-`Pair` and `Triple` are `*rt.Pair[A, B]` and `*rt.Triple[A, B, C]`. `a to b` makes a pair, but inside `mapOf(...)` it becomes the map entry directly. Destructuring works for pairs, triples, data classes and map entries, also in `for` loops and lambda parameters: `{ (name, score) -> }` reads `First` and `Second` of each element.
+`Pair` and `Triple` are `*rt.Pair[A, B]` and `*rt.Triple[A, B, C]`. `a to b` makes a pair, but inside `mapOf(...)` it becomes the map entry directly, in any entry position, also after an inline call with a local (`mapOf("a" to 1, "env" to r.query("env"))`, P-262). A `Pair` value given as an element (`mapOf(p)`) is reported: only `a to b` written in the call is an entry. Destructuring works for pairs, triples, data classes and map entries, also in `for` loops and lambda parameters: `{ (name, score) -> }` reads `First` and `Second` of each element.
 
 gokotlin.kt
 
@@ -8636,7 +8670,7 @@ This general form is what every `try` falls back to. Three common shapes need no
 
 [Section titled “A Go call that returns an error”](#a-go-call-that-returns-an-error)
 
-A Go function’s `error` result is thrown as a `GoError`. A `try` whose body can throw only through that `error` (one Go call; the other statements of the body read locals, parameters or fields, or build strings and numbers), with one `catch` of `Exception`, `GoError` or `Throwable` and no `finally`, is the error check Go code writes: `if err != nil`. `rt.Catch[T](err)` is the exception the catch sees (in `enterWorkdir`, `e.message` is the Go `err.Error()` text); an error that is no `T` is thrown on. In `parsePort` the catch does not read `e`, so the call only checks the type, and `return 8080` is a plain Go `return`.
+A Go function’s `error` result is thrown as a `GoError`. A `try` whose body can throw only through that `error` (one Go call, or several; the other statements of the body read locals, parameters or fields, or build strings and numbers), with one `catch` of `Exception`, `GoError` or `Throwable` and no `finally`, is the error check Go code writes: `if err != nil`. `rt.Catch[T](err)` is the exception the catch sees (in `enterWorkdir`, `e.message` is the Go `err.Error()` text); an error that is no `T` is thrown on. In `parsePort` the catch does not read `e`, so the call only checks the type, and `return 8080` is a plain Go `return`.
 
 gokotlin.kt
 
@@ -8706,6 +8740,52 @@ func EnterWorkdir(dir string) string {
 }
 ```
 
+With several Go calls, each call gets its own check where it is. The catch is copied after each call, so a `break` or `continue` in it stays a plain Go jump. A catch that completes puts the rest of the body into the `else` of the check. Only a short catch is copied: a longer one, or one with a loop, a nested `try` or a lambda, keeps the closure (P-272).
+
+```kotlin
+import go.strconv.*
+
+
+fun sumPairs(xs: List<String>): Int {
+    var total = 0
+    for (x in xs) {
+        try {
+            val a = atoi(x)
+            val b = atoi(x + "0")
+            total += a + b
+        } catch (e: Exception) {
+            if (x == "stop") break
+            continue
+        }
+    }
+    return total
+}
+```
+
+The result.go tab has two checks, one for each `atoi` (the `//line` comments are left out here):
+
+```go
+  for _, x := range xs {
+    a, err := strconv.Atoi(x)
+    if err != nil {
+      rt.Catch[rt.Exception](err)
+      if x == "stop" {
+        break
+      }
+      continue
+    }
+    b, err := strconv.Atoi(x + "0")
+    if err != nil {
+      rt.Catch[rt.Exception](err)
+      if x == "stop" {
+        break
+      }
+      continue
+    }
+    total += a + b
+  }
+```
+
 A body that calls a Kotlin function too, or a Go call that gets a lambda or a Kotlin object implementing a Go interface (Go could call back into Kotlin), keeps the closure.
 
 The check takes the Go function at its word, as Go code does: a **panic inside the Go function itself** (a bug in the Go code, or a `nil` that Go code dereferences) is not caught by this form. It goes on as an uncaught exception, or to an outer `try` that still recovers (open question Q602).
@@ -8714,7 +8794,7 @@ The check takes the Go function at its word, as Go code does: a **panic inside t
 
 [Section titled “A try that ends a function”](#a-try-that-ends-a-function)
 
-A `try` that is the last statement of a function, also `= try { ... }` and `return try { ... }`, needs no closure: the function defers the catch handler itself, and a `catch` that gives a value sets the named result (`(result int)`). The body’s `return` is the function’s own.
+A `try` that is the last statement of a function, also `= try { ... }` and `return try { ... }`, needs no closure: the function defers the catch handler itself, and a `catch` that gives a value sets the named result (`(result int)`). The body’s `return` is the function’s own. A `try` at the end of the body of such a `try`, or `val n = try { ... }` followed by `return n`, is the same (P-248).
 
 gokotlin.kt
 
@@ -8768,6 +8848,8 @@ func MeanOrZero(values []int) (result int) {
 [Section titled “finally”](#finally)
 
 A `try` / `finally` without a catch at the end of a function is a plain `defer` of the `finally` block, the way Go releases a lock. Elsewhere `finally` is a second `defer` in the closure that runs after the catch handler. A `return` or `break` out of a `finally` block cancels the exception in flight, as in Kotlin; that `try` keeps the closure.
+
+A `finally` that is one call of a method without arguments on a `val` or a parameter, such as `g.leave()`, is `defer g.Leave()`, with no func literal, in the function or in the closure of a `try`. The method must have a pointer receiver on the struct that the value points to (a class of your program, a Go struct of a binding, a stdlib `Mutex`, `WaitGroup` or `StringBuilder`), and the `try` must not store into the variable. A `var`, a field, an interface or an open class, a method inherited from a base class, a Go method with a value receiver, and a call with arguments keep the closure (P-272).
 
 gokotlin.kt
 
@@ -8849,7 +8931,7 @@ func (s *Stock) Current() int {
 
 [Section titled “Classes”](#classes)
 
-`Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`, `ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException`, `NumberFormatException`, `AssertionError` and `GoError` exist. Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)`, and `message`, `cause`, `printStackTrace()` and `stackTraceToString()`. Your own classes may extend them: `class AppError(msg: String, val code: Int) : Exception(msg)`.
+`Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`, `ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException`, `NumberFormatException`, `NoWhenBranchMatchedException`, `AssertionError` and `GoError` exist. Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)`, and `message`, `cause`, `printStackTrace()` and `stackTraceToString()`. Your own classes may extend them: `class AppError(msg: String, val code: Int) : Exception(msg)`.
 
 ## Go runtime panics become Kotlin exceptions
 
@@ -9063,7 +9145,7 @@ func QuotaReport(raw string) string {
 
 [Section titled “use”](#use)
 
-`Closeable.use { }` closes the resource in a `finally`. A close failure after a failed block is added with `addSuppressed`. A Go value with `Close() error` has the same `use` after `import go.os.*`. `use` is inlined in its general form (the closure inside a `for { ...; break }` block), so it is longer in Go than the shapes above.
+`Closeable.use { }` closes the resource in a `finally`. A close failure after a failed block is added with `addSuppressed`. A Go value with `Close() error` has the same `use` after `import go.os.*`. `use` is inlined. At the end of a function (also `return r.use { ... }`) or at the end of a `try` body, the close is a `defer` of the function or of the `try`’s closure, with no closure of its own. Elsewhere `use` is the general form, the block inside a `for { ...; break }` shell, so it is longer in Go than the shapes above (P-248).
 
 gokotlin.kt
 
@@ -9668,6 +9750,31 @@ func AuditLog(fields []string) string {
 * Each element is converted to the element type like any single argument: `1` given to `vararg xs: Int?` is its box `rt.Ptr(1)`, an `Int?` given to `vararg xs: Any?` (or to a Go `...any` such as `fmt.Sprint`) is its value or nil, so `xs[0] is Int` gives Kotlin’s answer.
 * A spread of an array whose Go element type differs from the vararg’s (an `Array<Int?>` given to `vararg xs: Any?`, an `Array<Circle>` given to `vararg xs: Shape`) is passed as a converted copy (`rt.WidenList[any](arr)...`), so `is Int` sees the value and a `null` element is a nil interface (P-224).
 
+`inline` functions take a `vararg` too (P-271). The inlined body reads the argument as a Go slice, the argument’s own local. A spread is copied, because Kotlin’s vararg array is always a new one: a body that writes `xs[0] = 0` never changes the caller’s array. Forwarding `*xs` to another variadic function is `xs...`, with no copy:
+
+```kotlin
+inline fun twice(vararg xs: String): Int = xs.size * 2
+
+
+fun main() {
+    println(twice("a", "b"))
+    val arr = arrayOf("p", "q", "r")
+    println(twice(*arr))
+}
+```
+
+```go
+func main() {
+  _t1 := []string{"a", "b"}
+  fmt.Println(len(_t1) * 2)
+  arr := []string{"p", "q", "r"}
+  _t3 := slices.Clone(arr)
+  fmt.Println(len(_t3) * 2)
+}
+```
+
+A `vararg` need not be the last parameter in an `inline` function; the arguments after it are named at the call.
+
 ## Lambdas and trailing lambdas
 
 [Section titled “Lambdas and trailing lambdas”](#lambdas-and-trailing-lambdas)
@@ -10080,9 +10187,9 @@ A `List<Int>` given to `(List<Any>) -> R` is a widened copy, a `ByteArray` given
 * A reference to a member needs a member of a class of your program: `String::uppercase` or a function of a Go package is an error (write the lambda), and so are a generic member, a member extension and a member that implements a Go method with several results.
 * A function value is a plain Go `func` with no name. `::f.name` and other reflection on functions are not supported.
 * Generic lambdas and generic local functions are not supported (a Go function literal cannot have type parameters). Declare a top-level generic function instead.
-* A `vararg` parameter must be the last parameter.
+* A `vararg` parameter must be the last parameter (except in an `inline` function).
 * Go function types are invariant: a `() -> Circle` given where `() -> Shape` is expected is wrapped in an adapter closure.
-* Evaluation order is kept as in Kotlin: a `var` that a lambda assigns is copied to a temporary before a later argument that calls something.
+* Evaluation order is kept as in Kotlin: a `var` that a lambda assigns is copied to a temporary before a later argument that calls something. The same holds for the elements of a `vararg` call and of a collection literal (`listOf(c, bump())` reads `c` first), and for a `var` field or a `var` top-level property read before a later argument that calls something (`listOf(box.v, box.inc())`) (P-274).
 
 ## See also
 
@@ -12932,7 +13039,7 @@ func Eval(e Expr) int {
 }
 ```
 
-The compiler drops the synthetic `else` of an exhaustive `when`. A type switch that ends a function with a result gets `default: panic(rt.Unreachable())`. A missing subtype is a Kotlin compile error. A nullable sealed subject is exhaustive with an `is Leaf?` branch, which takes null (`case *Leaf, nil:`): `when (t) { is Node -> sum(t.l) + sum(t.r); is Leaf? -> t?.v ?: 0 }` of a `Tree?` gives `0` for null.
+The compiler drops the synthetic `else` of an exhaustive `when`. When an earlier `return` or `continue` rules out an entry that the `when` still has to name (the `when` is exhaustive only through it), the `else` stays as `default: panic(rt.NewNoWhenBranchMatchedException(nil, nil))` (P-261). A type switch that ends a function with a result gets `default: panic(rt.Unreachable())`. A missing subtype is a Kotlin compile error. A nullable sealed subject is exhaustive with an `is Leaf?` branch, which takes null (`case *Leaf, nil:`): `when (t) { is Node -> sum(t.l) + sum(t.r); is Leaf? -> t?.v ?: 0 }` of a `Tree?` gives `0` for null.
 
 A sealed class is an open class that is not constructed itself: an interface plus a `LoadStateBase` struct (see [Inheritance](/gokotlin/guide/interfaces-and-inheritance/#inheritance)). Nested subclasses get the outer name as a prefix (`LoadStateLoaded`), and the `object Loading` is created on first use.
 
@@ -13861,7 +13968,7 @@ func PayloadOf(frame []int8) string {
 
 [Section titled “Number conversion”](#number-conversion)
 
-`toInt()`, `toLong()`, `toDouble()` throw `NumberFormatException` (message `For input string: "x"`). `toIntOrNull()`, `toLongOrNull()` and `toDoubleOrNull()` return `null` (`"9000000000".toLongOrNull()` is `9000000000`, a number beyond the `Long` range is `null`); `toIntOrNull(radix)`, `toLongOrNull(radix)` and `n.toString(radix)` take a base from 2 to 36 (another one is an `IllegalArgumentException`).
+`toInt()`, `toLong()`, `toDouble()` throw `NumberFormatException` (message `For input string: "x"`). `toULong()` and `toULongOrNull()` work the same way for `ULong` (`"18446744073709551615".toULongOrNull()` is the largest `ULong`; a leading `+` is allowed, `-`, `_` and spaces are not, and `toULong()` throws `NumberFormatException` with Kotlin’s message) (P-258). `toIntOrNull()`, `toLongOrNull()` and `toDoubleOrNull()` return `null` (`"9000000000".toLongOrNull()` is `9000000000`, a number beyond the `Long` range is `null`); `toIntOrNull(radix)`, `toLongOrNull(radix)` and `n.toString(radix)` take a base from 2 to 36 (another one is an `IllegalArgumentException`).
 
 ## Numbers as text
 
@@ -13926,7 +14033,7 @@ hex ff, parsed 255
 
 [Section titled “Available API”](#available-api)
 
-Members: `length`, `isEmpty`, `isNotEmpty`, `isBlank`, `take`, `drop`, `takeLast`, `dropLast` (bytes, a negative count takes or drops nothing), `trim`, `trimStart`, `trimEnd` (also with characters: `trimEnd('.')`), `trim('-')`, `split(String)`, `split(vararg String)`, `split(vararg Char)`, `lines`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `substringBefore`, `substringAfter`, `indexOf` (also `indexOf(x, startIndex)`), `lastIndexOf`, `repeat`, `reversed`, `uppercase`, `lowercase`, `padStart`, `padEnd`, `take`, `drop`, `removePrefix`, `removeSuffix`, `ifEmpty`, `ifBlank`, `first`, `last`, `toCharArray`, `any`, `all`, `count { }`, `compareTo`, and `Char` functions `isLetter`, `isDigit`, `isWhitespace`, `isUpperCase`, `code`.
+Members: `length`, `isEmpty`, `isNotEmpty`, `isBlank`, `take`, `drop`, `takeLast`, `dropLast` (bytes, a negative count takes or drops nothing), `trim`, `trimStart`, `trimEnd` (also with characters: `trimEnd('.')`), `trim('-')`, `split(String)`, `split(vararg String)`, `split(vararg Char)`, `lines`, `startsWith` (also `startsWith(prefix, startIndex)`, with a byte index, P-257), `endsWith`, `contains`, `replace`, `substring`, `substringBefore`, `substringAfter`, `indexOf` (also `indexOf(x, startIndex)`), `lastIndexOf`, `repeat`, `reversed`, `uppercase`, `lowercase`, `padStart`, `padEnd`, `take`, `drop`, `removePrefix`, `removeSuffix`, `ifEmpty`, `ifBlank`, `first`, `last`, `toCharArray`, `any`, `all`, `count { }`, `compareTo`, and `Char` functions `isLetter`, `isDigit`, `isWhitespace`, `isUpperCase`, `code`.
 
 ## Differs from JVM Kotlin
 
@@ -14331,7 +14438,7 @@ bind:
 
 A listed field is a non-null property, and every read is checked (`rt.NonNil(r.URL, "http.Request.URL")`), also through an embedded struct. A listed function whose result is a slice of interfaces gets non-null elements (a slice of pointers or functions has them already): `readDir(name)` is a `List<DirEntry>`, not `List<DirEntry?>`, and the call checks each element (`os.ReadDir returned a nil element where its binding declares non-null elements`); this holds for listed symbols only, not for `(*os.File).ReadDir`.
 
-A symbol that names nothing bound, a constant or a method of a Go interface is reported as a warning when the stubs are generated (`gokt: bind.nonNull: '...' ... (ignored)`). The lists in the `gokt.yaml` of your gokotlin libraries (`dependencies:`) count too.
+A symbol that names nothing bound, a constant or a method of a Go interface is reported as a warning when the stubs are generated (`gokt: bind.nonNull: '...' ... (ignored)`). The lists in the `gokt.yaml` of your gokotlin libraries (`dependencies:`) count too. A symbol whose Go package only the tests import is not warned about by a plain `gokt build`, which does not compile the tests (`gokt build --tests` lists it, P-266); a misspelt symbol still is.
 
 ## `[]byte` parameters take `null`
 
@@ -14385,7 +14492,7 @@ Go code puts a struct into an interface value either by value (Bubble Tea’s `t
 
 A named empty interface (`type Msg = uv.Event`, `type Event any`) is `Any?` in Kotlin: it takes every value, and `is` and `when` work on it. A class cannot name it as a supertype; just write the class. A Kotlin class that you hand to Go is a pointer, so a Go `case Key:` does not match it.
 
-The other direction: a Go struct that you hold (a pointer in Kotlin) and pass where Go expects an empty interface (`describe(key)` with `func Describe(m Msg)`, a field of that type, the result of a `() -> Msg` lambda, a `listOf(a, b)` or a `List<Key>` for a `[]Msg`) is sent as the value, the form Go code uses, so `switch v.(type) { case Key: }` matches it. A nullable struct is the nil interface when it is `null`. A struct with a pointer-receiver method stays the pointer, since the value does not have the method. The decision uses the static type: a struct that you stored as `Any` first is passed as it is. A `Pair` whose list component needs another Go element type (`Pair<Int, List<Tick>>` as `Pair<Int, List<Msg>>`) is a compile error; build the list with the target type.
+The other direction: a Go struct that you hold (a pointer in Kotlin) and pass where Go expects an empty interface (`describe(key)` with `func Describe(m Msg)`, a field of that type, the result of a `() -> Msg` lambda, a `listOf(a, b)` or a `List<Key>` for a `[]Msg`) is sent as the value, the form Go code uses, so `switch v.(type) { case Key: }` matches it. A nullable struct is the nil interface when it is `null`. A struct with a pointer-receiver method stays the pointer, since the value does not have the method. A value-method Go struct is the value wherever it becomes a Go `any`, not only in a named empty interface (P-270): an element of a `...any` (`slog.info("m", slog.string("k", "v"))`), a `val x: Any = attr`, and an element of a `List<Any>`. The variable stays the pointer and the `any` holds a copy. A struct with a pointer-receiver method (`time.Time`, `bytes.Buffer`) stays a pointer. A `Pair` whose list component needs another Go element type (`Pair<Int, List<Tick>>` as `Pair<Int, List<Msg>>`) is a compile error; build the list with the target type.
 
 ## Go constants
 
@@ -14620,7 +14727,7 @@ More than three results are not in the stub.
 
 The `error` that a Go function returns last is thrown as a `GoError`. `e.message` is its text and `e.err` is the Go error itself, so `errors.Is` and `errors.As` work on the original. `message` is the Go `err.Error()` text; there is no `error()` method.
 
-A `try` around one Go call, with a single `catch` of `GoError`, `Exception` or `Throwable`, is the check that Go code writes: `if err != nil { ... }`, with no closure and no `recover` (result.go tab). `rt.Catch[rt.GoError](err)` is the `e` of the `catch` block. Outside a `try`, the call is `rt.Must(strconv.Atoi(raw))`, which throws the error. The exact shapes that become an error check are listed under [Exceptions](/gokotlin/decisions/exceptions/#try-without-a-closure).
+A `try` around one Go call, with a single `catch` of `GoError`, `Exception` or `Throwable`, is the check that Go code writes: `if err != nil { ... }`, with no closure and no `recover` (result.go tab). The same holds for a `try` around several Go calls, when the other statements of the body cannot throw: each call gets its own check (P-272, see [Exceptions](/gokotlin/guide/exceptions/)). `rt.Catch[rt.GoError](err)` is the `e` of the `catch` block. Outside a `try`, the call is `rt.Must(strconv.Atoi(raw))`, which throws the error. The exact shapes that become an error check are listed under [Exceptions](/gokotlin/decisions/exceptions/#try-without-a-closure).
 
 gokotlin.kt
 
@@ -17439,7 +17546,7 @@ Write chains so they fuse:
 | your own function as a stage (`orders.keep { }.map { }`)           | stdlib stages, or the whole chain inside one `inline` function                    |
 | `sorted*`, `distinct`, `flatMap` in the middle                     | they split the chain into two loops (fine, just not one); put filters before them |
 
-* Trailing lambdas, default and named arguments, `vararg` and spread `*arr`, local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper.
+* Trailing lambdas, default and named arguments, `vararg` and spread `*arr` (also on `inline` functions), local functions, closures by reference. A default that names a private declaration of another package is passed as that package’s exported `<Fun>Default<Param>()` helper.
 * `buildList`, `buildMap`, `generateSequence`, `repeat(n) { }`, labels (`break@outer`).
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface`, operator overloading, `@GoName`.
 * Tests: `kotlin.test` (`@Test`, `@BeforeTest`, `assertEquals`, `assertFailsWith<T> { }`), run by `gokt test`.
@@ -17458,11 +17565,12 @@ Write chains so they fuse:
 * Go errors: `GoError.message` is the Go `err.Error()` text, `GoError.err` is the Go `error` value (typed `Any`); there is no `error()` method.
 * Exceptions must not leave code that Go runs: a `go { }` body and a lambda that Go calls (a Bubble Tea `Cmd` or `update`, a handler, a callback) need their own `try` / `catch`. An exception that escapes is a Go panic and ends the program (a test binary too), also a `GoError` from a Go call such as `conn.closeNow()`. `group(ctx) { go { } }` is the form that catches and rethrows.
 * Arrays: `args.drop(1)`, `first`, `last`, `take`, `takeLast`, `joinToString`, `a + b` / `a + byte` of `ByteArray`s (a new array; `+` of other arrays is not there); `arr.slice(1..2)` / `slice(0 until n)` with the range written at the call (a range held in a `val` is an error, P-146).
-* Stdlib additions (P-161, P-231): `s.dropLast(n)`, `s.takeLast(n)` (bytes), `map.toMutableMap()`, `map.toMap()` (copies), `joinToString` on arrays, `s.toLongOrNull()` / `toLongOrNull(radix)`, `xs.takeLast(n)` / `xs.dropLast(n)` of a list (copies), `xs.subList(from, to)` (a read-only view `xs[from:to:to]`: a later `ms[i] = v` of the source shows in it, an `add` to a copy of it never writes into the source; no write-through `subList(..).clear()`).
+* Stdlib additions (P-257, P-258, P-263): `s.startsWith(prefix, startIndex)` (a byte index), `sb.isEmpty()`, `sb.isNotEmpty()`, `sb.clear()`, `sb.setLength(n)` on a `StringBuilder`, `s.toULong()` / `s.toULongOrNull()`, `arrayListOf(a, b)`, `sortedWith(cmp)` on a `Set` and an `Iterable`, `xs.single()` / `single { }`, and the `List` operations on an `Array` / `vararg` (`map`, `filter`, `forEach`, `any`, `groupBy`, …). Stdlib additions (P-161, P-231): `s.dropLast(n)`, `s.takeLast(n)` (bytes), `map.toMutableMap()`, `map.toMap()` (copies), `joinToString` on arrays, `s.toLongOrNull()` / `toLongOrNull(radix)`, `xs.takeLast(n)` / `xs.dropLast(n)` of a list (copies), `xs.subList(from, to)` (a read-only view `xs[from:to:to]`: a later `ms[i] = v` of the source shows in it, an `add` to a copy of it never writes into the source; no write-through `subList(..).clear()`).
 * Calls of function values convert their arguments like other calls: `f(n)` of `f: (Long?) -> String` is `f(rt.Ptr(n))`, a box given to `(Any?) -> R` its value, a nil class given to `(Shape?) -> R` the nil interface (not for `suspend` function types).
 * A `try` whose body ends in `while (true)` without `break` (or in `return` / `throw`) can end a function: `fun f(): Int { try { while (true) { if (x) return 1 } } finally { } }` compiles.
 * Generics: an `inline` member of a generic class sees the receiver’s type arguments (`Box<Tally>`); reified `as T`, `as? T`, `as T?` work in top-level functions and in inline members of generic classes (`(m as? T)?.let { }`, `m as? T ?: return null`; P-156, P-157, P-177). Still unsupported: a reified cast whose argument is a primitive, `String` or `null` literal after inlining (pass an `Any` value, P-184). An unchecked `as? S` of a non-reified type parameter is a real check in Go (null where the JVM lets the value through).
 * Mixed literals and variance: `m["n"] is Int`, `as`, `as?` and `when (m["n"]) { is Int -> }` work directly on a value of `mapOf("n" to 1, "s" to "x")` (type `Comparable<*>`), and `"${m["n"]}"` prints it (`null` when missing; P-207, P-211). An `Iterable<Sq>` (a class or interface of yours, or the stdlib type) given as `Iterable<Shape>` is a view, not a copy (`val a: Any = shapes; a is Bag` is false); a `List<T>` with `T : Shape` given as `List<Shape>` is a copy. A `var` of an `Iterable` type, local or top-level, takes any `Iterable` later (P-208 to P-211, P-217). A `MutableList` given as an `Iterable` is a view: a later `add` is seen (P-215). An `Iterator<Sq>` given as `Iterator<Shape>` is a view sharing the source’s position (`rt.WidenIterator`); `is`, `println` and `==` of an `Iterator` value are reported (P-213). `sumOf`, `count`, `any`, `none`, `all`, `first`, `forEach`, `map`, `filter`, `toList`, `joinToString` take an `Iterable` receiver (not yet `fold`, `find`, `min`, `sorted`, …), and `println(xs)` / `"$xs"` of an `Iterable` print like Kotlin, null as `null` (P-214).
+* An exhaustive `when` through an earlier `return` (the last entry ruled out before the `when`) keeps a `default: panic(rt.NewNoWhenBranchMatchedException(nil, nil))`; `when (b) { true -> ..; false -> .. }` on a `Boolean` needs no `else` (P-261).
 * Nullable type tests: after `if (s !is Sq?) return`, `s` may still be null and reads keep it (P-212); a `when` branch `is Sq?` takes a null subject (`case *Sq, nil:`), so a nullable sealed subject is exhaustive with `is Leaf?` (P-216).
 * Type tests of a type-parameter value: `is`, `as`, smart casts and `when (t)` of a `t: T` test `rt.Erase(t)`, so `T = Circle?` holding null is null (`is Circle` false) and the box of `T = Int?` is its `Int` (`is Int` matches); about 10 to 50 ns per test, none for a `T` bounded by a non-null class of yours; an unchecked `t as R` keeps the value as it is (P-218).
 * Locals of `Any` / `Any?` / `Comparable<*>` are declared `var x any = init` when the initializer has another Go type (`var localAny: Any = count; localAny = "t"`, `val v: Any = name; if (v is String) v.length`), as top-level properties are (P-217, P-227).
@@ -17741,7 +17849,7 @@ Inside a project `gokt` knows the Gradle build (it needs the wrapper, `gradlew`,
 
   `gokt help deployDocs` prints the task description and Gradle’s help text; `gokt deployDocs` runs it.
 
-* `gokt doctor` in a project also checks: Go 1.26+, the plugin version line of `build.gradle.kts` against `gokt`, the `rt` version in `go.mod`, `gokt.yaml`, the Gradle wrapper (present, executable, a supported version), `gradle.properties` (configuration cache), the `java`, `gradle` and `go` pins of `mise.toml` / `.tool-versions`, and the stubs against the `import go.*` lines. `gokt doctor --fix` repairs the safe ones (`go get` of `rt`, the plugin version line, `gradle.properties`, `chmod +x gradlew`, stubs), asking for each on a terminal; `gokt --yes doctor` applies them without asking.
+* `gokt doctor` in a project also checks: Go 1.26+, the plugin version line of `build.gradle.kts` against `gokt`, the `rt` version in `go.mod`, `gokt.yaml`, the Gradle wrapper (present, executable, a supported version), `gradle.properties` (configuration cache), the `java`, `gradle` and `go` pins of `mise.toml` / `.tool-versions`, and the stubs against the `import go.*` lines. A project without a Gradle build has no `warn` for the missing wrapper, and missing stubs (they serve the IDE only) are a `--` line unless the project has a `build.gradle.kts` or an `.idea/` (P-266). `gokt doctor --fix` repairs the safe ones (`go get` of `rt`, the plugin version line, `gradle.properties`, `chmod +x gradlew`, stubs), asking for each on a terminal; `gokt --yes doctor` applies them without asking.
 
 * On a terminal, `gokt build`, `run`, `test` and `debug` print a few lines on stderr first when the project is not ready. The output of the compiler itself is never changed.
 
@@ -18376,6 +18484,7 @@ What happens in the build:
 * The library is **compiled with your project**, as more Kotlin packages of your program: the package `shop.dsl` is `gen/shop/dsl` of `shop-app`, the program is `gen/cmd/shop`. The library’s own `gen/` is not used.
 * Your `go.mod` does not list the library. Every `require` line of the library’s `go.mod`, its `// indirect` ones included, is added to your `go.mod` when it is missing or older: those are the versions the library was built against, and an older module below its imports could have another API. A module that every library marks `// indirect` gets an `// indirect` line (`gokt: go.mod now requires github.com/google/uuid@v1.6.0 (needed by the dependencies) and 3 modules that they require indirectly`).
 * Before any `go.*` name is resolved or a Go package bound, the checksums of those modules go into `go.sum` (`go mod download`), when `go.mod` was just changed or `go.sum` lacks one; a complete `go.mod` and `go.sum` run no `go` command for this. So a fresh project with a library builds on the first try, also with a `GOFLAGS` without `-mod` (`-buildvcs=false` in a container). When the download fails (offline and the modules are not in the Go module cache, a version that does not exist) the build stops with one line and exit 1, before binding and compiling: `gokt: go.mod and go.sum are incomplete for the dependencies: go mod download failed: <go's first error>; build again when the Go proxy can be reached (offline, the modules must be in the Go module cache)`. The `go.mod` lines stay written, so the next build only downloads. Do not run `go mod tidy` to fix it: before `gen/` exists it removes the requirements again.
+* The same completion runs for a project without `dependencies:` when its `go.sum` lacks the checksum of a module that `gen/` imports (for example the `rt` module after a `rm go.sum`), so a plain `go build ./gen/cmd/<program>` works there too (P-264). A complete `go.sum` runs no `go` command for it.
 * After the build, `go.mod` and `go.sum` are completed for the generated packages: the indirect requirements of those modules and their checksums are added (`gokt: go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)`), so `go build ./gen/cmd/<program>` works right after `gokt build` without `go mod tidy`. Nothing is removed, and a complete `go.mod` is not touched. Offline (`GOPROXY=off`) this needs the modules in the Go module cache. If a module cannot be fetched, the build still succeeds with `gokt: warning: go.mod and go.sum could not be completed ...` (`gen/` is complete, a plain `go build` asks for `go mod tidy`), and the next `gokt build` tries again.
 * A change in the library’s sources rebuilds your project, in `gokt build` and in the Gradle tasks.
 * The library’s tests are not compiled into your project; run them in the library (`gokt test` there, or `./gradlew goktTest` in a [workspace](/gokotlin/start/multi-program/)).

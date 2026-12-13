@@ -230,7 +230,7 @@
 </tr>
 <tr>
 <td>0006 exception hierarchy</td>
-<td>hand-written in <code dir="auto">rt</code>, shaped like an open class; amendment P-246: <code dir="auto">try</code> without a closure for an error check around one Go call and a <code dir="auto">try</code> that ends a function</td>
+<td>hand-written in <code dir="auto">rt</code>, shaped like an open class; amendment P-246: <code dir="auto">try</code> without a closure for an error check around one Go call and a <code dir="auto">try</code> that ends a function; extensions P-248 (<code dir="auto">use</code>, <code dir="auto">withLock</code>, nested tail <code dir="auto">try</code> as <code dir="auto">defer</code>) and P-272 (an error check around several Go calls, <code dir="auto">defer g.Leave()</code> for a <code dir="auto">finally</code> that is one method call)</td>
 <td><a href="/gokotlin/decisions/exceptions/">Exceptions</a></td>
 </tr>
 <tr>
