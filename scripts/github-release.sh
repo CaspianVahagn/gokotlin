@@ -3,16 +3,29 @@
 # architecture (ADR-0033 #1), checksums, plus the IntelliJ plugin zip when it was built.
 # The token is read from the environment (GH_TOKEN, or a Woodpecker secret mapped to it); nothing is stored. Needs `gh`.
 #
-#   scripts/github-release.sh vX.Y.Z [--dry-run|--upload-only]
+#   scripts/github-release.sh vX.Y.Z [--dry-run|--upload-only|--print-notes]
 #     --dry-run      builds the assets into build/release/vX.Y.Z and prints what would be uploaded; it needs no token and uploads nothing
 #     --upload-only  builds nothing: checks build/release/vX.Y.Z against its SHA256SUMS and uploads it (what scripts/github-release-docker.sh runs inside the container)
+#     --print-notes  prints the release notes of the tag (its section of CHANGELOG.md) and nothing else
+# The release body is the section of CHANGELOG.md for the tag: from "## vX.Y.Z" up to the next "## " (docs/release.md, step 7).
 set -euo pipefail
-tag=${1:?usage: github-release.sh vX.Y.Z [--dry-run|--upload-only]}
+tag=${1:?usage: github-release.sh vX.Y.Z [--dry-run|--upload-only|--print-notes]}
 dry=${2:-}
-case $dry in ''|--dry-run|--upload-only) ;; *) echo "github-release: unknown option $dry" >&2; exit 2;; esac
+case $dry in ''|--dry-run|--upload-only|--print-notes) ;; *) echo "github-release: unknown option $dry" >&2; exit 2;; esac
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 case $tag in v[0-9]*) ;; *) echo "github-release: the tag must look like v0.2.0" >&2; exit 2;; esac
 cd "$repo"
+# the release notes: the section of CHANGELOG.md of this tag (written in docs/release.md, step 3a)
+[ -f CHANGELOG.md ] || { echo "github-release: CHANGELOG.md is missing: the release notes come from its section $tag" >&2; exit 2; }
+notes_text=$(awk -v h="## $tag" '
+  $0 == h || index($0, h " ") == 1 { on = 1; next }
+  on && /^## / { exit }
+  on { print }' CHANGELOG.md)
+grep -q '[^[:space:]]' <<<"$notes_text" || { echo "github-release: CHANGELOG.md has no section '## $tag' (or it is empty): write the release notes first (docs/release.md, step 3a)" >&2; exit 2; }
+if [ "$dry" = --print-notes ]; then printf '%s\n' "$notes_text"; exit 0; fi
+notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
+printf '%s\n' "$notes_text" > "$notes"
 # the committed gokt/ must be the one of this tag (release step "Versions": scripts/launcher-sync.sh)
 committed=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' launcher/src/main/kotlin/Build.kt)
 [ "$committed" = "$tag" ] || { echo "github-release: launcher/ and gokt/ are generated for $committed, not $tag: run scripts/launcher-sync.sh at the tagged commit" >&2; exit 2; }
@@ -44,9 +57,9 @@ echo "github-release: assets in $out:"; ls -1 "$out"
 pre=(--latest)
 case $tag in *-alpha.*|*-beta.*|*-rc.*) pre=(--prerelease);; esac
 if [ "$dry" = --dry-run ]; then
-  echo "github-release: dry run, would run: gh release create $tag $out/* --title $tag --generate-notes${pre:+ ${pre[*]}}"
+  echo "github-release: dry run, would run: gh release create $tag $out/* --title $tag --notes-file <the CHANGELOG.md section of $tag>${pre:+ ${pre[*]}}"
   exit 0
 fi
 : "${GH_TOKEN:?github-release: set GH_TOKEN (a token with contents:write on CaspianVahagn/gokotlin); it is never read from a file}"
 command -v gh >/dev/null || { echo "github-release: the gh CLI is needed" >&2; exit 2; }
-gh release create "$tag" "$out"/* --repo CaspianVahagn/gokotlin --title "$tag" --generate-notes "${pre[@]}"
+gh release create "$tag" "$out"/* --repo CaspianVahagn/gokotlin --title "$tag" --notes-file "$notes" "${pre[@]}"
