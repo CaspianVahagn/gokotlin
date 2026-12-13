@@ -128,6 +128,18 @@ class ToolchainTest {
     }
 
     @Test
+    fun `a fresh release the checksum database does not know yet gets its own hint (P-306, GK-114)`() {
+        val recorded = """go: github.com/CaspianVahagn/gokotlin/bind@v0.8.0-alpha: verifying module: github.com/CaspianVahagn/gokotlin/bind@v0.8.0-alpha: reading https://sum.golang.org/lookup/github.com/!caspian!vahagn/gokotlin/bind@v0.8.0-alpha: 404 Not Found
+\tserver response:
+\tnot found: github.com/CaspianVahagn/gokotlin@v0.8.0-alpha: invalid version: unknown revision v0.8.0-alpha"""
+        assertTrue(releaseNotIndexed(recorded))
+        assertTrue(indexHint(recorded).contains("GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct"))
+        assertFalse(releaseNotIndexed("go: github.com/other/mod@v1.0.0: verifying module: 404 Not Found"), "another module")
+        assertFalse(releaseNotIndexed("dial tcp: lookup proxy.golang.org: no such host"), "a missing network is the other hint")
+        assertEquals("", indexHint("module not found"))
+    }
+
+    @Test
     fun `the project root is the nearest go_mod`() {
         val root = tempDir()
         val deep = join(root, "a", "b")

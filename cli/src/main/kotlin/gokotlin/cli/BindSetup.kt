@@ -55,7 +55,7 @@ object BindSetup {
         val code = attempt.first
         // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
         if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
-        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)" + offlineHint(attempt.second)); return null }
+        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)" + indexHint(attempt.second) + offlineHint(attempt.second)); return null }
         return exe
     }
 
@@ -71,6 +71,15 @@ object BindSetup {
     } catch (e: java.io.IOException) {
         err.println("gokt: cannot run go: ${e.message}. gokt needs Go 1.26 or newer on PATH to bind Go packages (https://go.dev/dl/)"); null
     }
+
+    /** P-306 (GK-114): the checksum database or the proxy does not know a fresh gokotlin release yet (404 / `unknown revision` while verifying a gokotlin module). */
+    internal fun releaseNotIndexed(output: String): Boolean =
+        (output.contains("CaspianVahagn/gokotlin") || output.contains("!caspian!vahagn/gokotlin")) &&
+            (output.contains("sum.golang.org") || output.contains("verifying module")) && (output.contains("404") || output.contains("unknown revision"))
+
+    internal fun indexHint(output: String): String =
+        if (!releaseNotIndexed(output)) ""
+        else "\ngokt: the release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokotlin: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
 
     /** What to say when the output of a failed `go install` looks like a missing network (Q355). */
     internal fun offlineHint(output: String): String =

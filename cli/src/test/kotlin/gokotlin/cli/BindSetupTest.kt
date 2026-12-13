@@ -36,4 +36,16 @@ class BindSetupTest {
         assertEquals(emptyMap<String, String>(), BindSetup.environment(listOf("init", "demo"), emptyMap(), quiet, lib))
         assertEquals(emptyMap<String, String>(), BindSetup.environment(listOf("--version"), emptyMap(), quiet, lib))
     }
+
+    @Test
+    fun `a fresh release the checksum database does not know yet gets its own hint (P-306, GK-114)`() {
+        val recorded = """go: github.com/CaspianVahagn/gokotlin/bind@v0.8.0-alpha: verifying module: github.com/CaspianVahagn/gokotlin/bind@v0.8.0-alpha: reading https://sum.golang.org/lookup/github.com/!caspian!vahagn/gokotlin/bind@v0.8.0-alpha: 404 Not Found
+\tserver response:
+\tnot found: github.com/CaspianVahagn/gokotlin@v0.8.0-alpha: invalid version: unknown revision v0.8.0-alpha"""
+        assertEquals(true, BindSetup.releaseNotIndexed(recorded))
+        assertEquals(true, BindSetup.indexHint(recorded).contains("GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct"))
+        assertEquals(false, BindSetup.releaseNotIndexed("go: github.com/other/mod@v1.0.0: verifying module: 404 Not Found"))
+        assertEquals(false, BindSetup.releaseNotIndexed("dial tcp: lookup proxy.golang.org: no such host"))
+        assertEquals("", BindSetup.indexHint("module not found"))
+    }
 }
