@@ -138,7 +138,7 @@ fun traced(s: String): String {
     return "no trace"
 }
 
-// not an error check (the closure with recover stays): two Go calls, a Kotlin call, a catch of another class, a finally
+// two Go calls: one check per call since P-272; not an error check (the closure with recover stays): a Kotlin call, a catch of another class, a finally
 fun twoCalls(a: String, b: String): Int {
     try {
         val x = atoi(a)
@@ -227,4 +227,152 @@ fun main() {
     println(withFinally("six"))
     println(divided("10", 2))
     println(divided("10", 0))
+    println(sumThree("1", "2", "3"))
+    println(sumThree("1", "x", "3"))
+    println(sumThree("1", "2", "z"))
+    pair("4", "5")
+    pair("4", "f")
+    println(digits("21", "7"))
+    println(digits("21", "seven"))
+    println(digits("x", "7"))
+    println(sumPairs(listOf("1", "q", "2", "stop", "3")))
+    println(unsafeBetween("2", "3"))
+    println(unsafeBetween("2", "c"))
+    println(bigCatch("3", "4"))
+    println(bigCatch("3", "d"))
+    println(loopInCatch("9", "4"))
+    println(loopInCatch("9", "y"))
+    println(shadowedTwo("5", "6"))
+    println(shadowedTwo("q", "6"))
+    println(sameNames("2", "3"))
+    println(sameNames("2", "q"))
+}
+
+// P-272: several Go calls, safe statements between them: each call is checked where it is, with its own copy of the catch
+fun sumThree(a: String, b: String, c: String): String {
+    var steps = 0
+    try {
+        val x = atoi(a)
+        steps = 1
+        val y = atoi(b)
+        steps = 2
+        val z = atoi(c)
+        return "sum " + (x + y + z)
+    } catch (e: GoError) {
+        return "failed after " + steps + ": " + e.message
+    }
+}
+
+// a catch that completes: the rest after a call is the `else` of its check, the next check an `else if`
+fun pair(a: String, b: String) {
+    var text = "?"
+    try {
+        val x = atoi(a)
+        val y = atoi(b)
+        text = "pair " + x + "," + y
+    } catch (e: Exception) {
+        println("no pair in '" + a + "' '" + b + "'")
+    }
+    println("pair " + text)
+}
+
+// the value of a try expression, a call whose value is not used
+fun digits(a: String, b: String): Int {
+    val n = try {
+        val first = atoi(a)
+        parseInt(b, 10, 64)
+        first * 2
+    } catch (e: Exception) {
+        -1
+    }
+    return n
+}
+
+// a `break` and a `continue` in the catch stay the loop's own jumps in every copy
+fun sumPairs(xs: List<String>): Int {
+    var total = 0
+    for (x in xs) {
+        try {
+            val a = atoi(x)
+            val b = atoi(x + "0")
+            total += a + b
+        } catch (e: Exception) {
+            if (x == "stop") break
+            continue
+        }
+    }
+    return total
+}
+
+// not checked call by call (the closure stays): a Kotlin call between the Go calls may throw
+fun unsafeBetween(a: String, b: String): Int {
+    try {
+        val x = atoi(a)
+        println("first " + x)
+        val y = atoi(b)
+        return x + y
+    } catch (e: Exception) {
+        return -6
+    }
+}
+
+// a catch too long to copy
+fun bigCatch(a: String, b: String): Int {
+    try {
+        val x = atoi(a)
+        val y = atoi(b)
+        return x * y
+    } catch (e: Exception) {
+        println("bad input")
+        println("a=" + a)
+        println("b=" + b)
+        println("product unknown")
+        return -7
+    }
+}
+
+// a loop in the catch (its Go label would be declared twice)
+fun loopInCatch(a: String, b: String): Int {
+    try {
+        val x = atoi(a)
+        val y = atoi(b)
+        return x - y
+    } catch (e: Exception) {
+        var i = 0
+        while (i < 2) i++
+        return -8 - i
+    }
+}
+
+// a declaration of the body that hides a local the catch reads: a later copy of the catch would see it
+@Suppress("NAME_SHADOWING")
+fun shadowedTwo(a: String, b: String): Int {
+    val x = 1
+    try {
+        val x = atoi(a)
+        val y = atoi(b)
+        return x + y
+    } catch (e: Exception) {
+        return x
+    }
+}
+
+// the same names in two checks of one function: each body keeps its `x` and `y` in the scope of its checks
+fun sameNames(a: String, b: String): Int {
+    var total = 0
+    try {
+        val x = atoi(a)
+        val y = atoi(b)
+        total = x + y
+    } catch (e: Exception) {
+        total = -1
+    }
+    try {
+        val x = atoi(b)
+        val y = atoi(a)
+        total += x * y
+    } catch (e: Exception) {
+        total -= 1
+    }
+    return total
 }

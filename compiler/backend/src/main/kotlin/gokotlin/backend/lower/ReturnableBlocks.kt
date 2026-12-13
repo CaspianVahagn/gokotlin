@@ -450,6 +450,13 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 }
                 // P-138 (Q432): a lambda that is called once, in place (`mw(w, r, next)` inside the `HandlerFunc` literal), is its body there with the arguments bound to its parameters
                 init is IrFunctionExpression && reads == 1 && betaReduce(stmts, i + 1, v, init) -> stmts.removeAt(i)
+                // P-271: an unread vararg argument (`ignore(f(), 2)`) is no array: its elements (a spread's array) that have an effect stay, in order, as statements
+                reads == 0 && init is IrVararg -> {
+                    stmts.removeAt(i)
+                    val effects = init.elements.map { if (it is IrSpreadElement) it.expression else it as IrExpression }.filterNot(::isPure)
+                    stmts.addAll(i, effects)
+                    i += effects.size
+                }
                 reads == 0 -> {
                     if (isPure(init)) stmts.removeAt(i) else stmts[i] = init
                     i++
@@ -630,6 +637,28 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         }
     }
 
+    /**
+     * P-248, P-273: after the `return`s at the ends of a trailing `try`, `if` / `when` or block became stores, the blocks, `when`s and the `try` on those paths may complete: a `Nothing`
+     * type that said they could not is `Unit` now (later passes read `Nothing` as "the code after it never runs"). One that still cannot complete keeps it.
+     */
+    private fun retype(e: IrExpression) {
+        when (e) {
+            is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::retype)
+            is IrWhen -> e.branches.forEach { retype(it.result) }
+            is IrTry -> { retype(e.tryResult); e.catches.forEach { retype(it.result) } }
+            else -> return
+        }
+        if (e.type.isNothing() && !ends(e)) e.type = b.unitType
+    }
+
+    /** True when [e] cannot complete by its structure (a `when` that was typed `Nothing` whose branches all end is exhaustive). */
+    private fun ends(e: IrExpression): Boolean = when (e) {
+        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::ends) == true
+        is IrWhen -> e.branches.isNotEmpty() && e.branches.all { ends(it.result) }
+        is IrTry -> ends(e.tryResult) && e.catches.all { ends(it.result) }
+        else -> cannotComplete(e)
+    }
+
     private fun convert(rb: IrReturnableBlock): IrExpression {
         val body = ArrayList<IrStatement>()
         for (st in rb.statements) if (st is IrInlinedFunctionBlock) body += st.statements else body += st
@@ -675,7 +704,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         fun assign(v: IrExpression, out: MutableList<IrStatement>) {
             if (tmp != null) out += IrSetValueImpl(v.startOffset, v.endOffset, b.unitType, tmp.symbol, v, null) else effect(out, v)
         }
-        // tail position: the last statement, or the last of the branches of a trailing `if` / `when`
+        // tail position: the last statement, or the last of the branches of a trailing `if` / `when`, or the end of the body and of each catch of a trailing `try`
         fun tail(list: MutableList<IrStatement>) {
             val last = list.lastOrNull() ?: return
             when {
@@ -689,9 +718,26 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     } else if (r is IrContainerExpression) tail(r.statements)
                 }
                 last is IrContainerExpression -> tail(last.statements)
+                // P-248: `try { ...; return@block v } catch (..) { ...; return@block w } finally { .. }` at the end (`use`, `withLock`, `runCatching`): the
+                // `return`s at the ends of the body and of the catches are the stores `_t = v` / `_t = w`; the `finally` runs after them as it ran after the
+                // `return`, and the block ends right after the `try`, so no jump (no `for { ...; break }`) is needed for them. A `return` in the `finally` or
+                // inside the body stays a jump.
+                last is IrTry -> {
+                    fun end(r: IrExpression): IrExpression = when {
+                        r is IrReturn && r.returnTargetSymbol == target -> IrBlockImpl(r.startOffset, r.endOffset, b.unitType, null, ArrayList<IrStatement>().also { assign(r.value, it) })
+                        r is IrContainerExpression -> { tail(r.statements); r }
+                        else -> r
+                    }
+                    last.tryResult = end(last.tryResult)
+                    for (c in last.catches) c.result = end(c.result)
+                }
             }
         }
         body.let { tail(it) }
+        // the blocks, `when`s and `try`s whose ending `return`s became stores may complete now: the jump after the body (below) must see that. P-273: a trailing
+        // `if (c) return a else return b` stayed `Nothing`, so the `for { }` of an earlier `return` got no `break` after it and looped for ever (and without
+        // such a `return` a value of the block in an expression was Go that does not compile, `struct{}{}` for an `int`).
+        (body.lastOrNull() as? IrExpression)?.let(::retype)
         var needsJump = false
         val loop = IrWhileLoopImpl(s, e, b.unitType, null)
         val jump = object : IrElementTransformerVoid() {

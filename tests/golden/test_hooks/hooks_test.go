@@ -119,11 +119,7 @@ func TestGreetTest_passes(t *testing.T) {
 //line hooks_test.kt:32:5
 	subject := NewGreetTest()
 //line hooks_test.kt:32:5
-	defer func() {
-//line hooks_test.kt:32:5
-		subject.TearDown()
-//line hooks_test.kt:32:5
-	}()
+	defer subject.TearDown()
 //line hooks_test.kt:32:5
 	subject.SetUp()
 //line hooks_test.kt:32:5
@@ -137,11 +133,7 @@ func TestGreetTest_fails(t *testing.T) {
 //line hooks_test.kt:38:5
 	subject := NewGreetTest()
 //line hooks_test.kt:38:5
-	defer func() {
-//line hooks_test.kt:38:5
-		subject.TearDown()
-//line hooks_test.kt:38:5
-	}()
+	defer subject.TearDown()
 //line hooks_test.kt:38:5
 	subject.SetUp()
 //line hooks_test.kt:38:5

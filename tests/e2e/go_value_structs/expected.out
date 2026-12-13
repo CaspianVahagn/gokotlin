@@ -11,7 +11,7 @@ z
 Key direct
 Tick 7
 *Rune r
-other &{9}
+Tick 9
 Tick 3
 other
 Key k1
@@ -26,5 +26,5 @@ Key k1
 Tick 5
 [Key k1, *Rune q]
 [Key k1, Key k1]
-[other key k1, other t]
+[Key k1, other t]
 Key k1

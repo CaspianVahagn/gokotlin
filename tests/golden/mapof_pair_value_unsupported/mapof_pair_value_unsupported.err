@@ -1,0 +1,3 @@
+mapof_pair_value_unsupported.kt:12:13: error: unsupported: @GoIntrinsic of mapOf: a Pair value as an element of a map literal (only `a to b` literals are read as entries)
+mapof_pair_value_unsupported.kt:13:13: error: unsupported: @GoIntrinsic of mutableMapOf: a Pair value as an element of a map literal (only `a to b` literals are read as entries)
+mapof_pair_value_unsupported.kt:14:13: error: unsupported: @GoIntrinsic of mapOf: a Pair value as an element of a map literal (only `a to b` literals are read as entries)

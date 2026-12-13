@@ -165,11 +165,7 @@ func Others(t *Tag) string {
 	}
 //line nullable_ref_into_iface_collection.kt:50:12
 	filled[1] = rt.IfaceOrNil[Named](t)
-	_t1 := TakeNamed(xs[1]) + " " + strconv.Itoa(len(xs)) + " " + strconv.Itoa(rt.ListLastIndexOf(xs, rt.IfaceOrNil[Named](t))) + " " + TakeNamed(g) + " " + TakeNamed(m["k"]) + " " + TakeNamed(arr[0]) + " "
-//line nullable_ref_into_iface_collection.kt:51:12
-	_t2 := _t1 + TakeNamed(filled[0]) + " "
-//line nullable_ref_into_iface_collection.kt:51:5
-	return _t2 + TakeNamed(filled[1])
+	return TakeNamed(xs[1]) + " " + strconv.Itoa(len(xs)) + " " + strconv.Itoa(rt.ListLastIndexOf(xs, rt.IfaceOrNil[Named](t))) + " " + TakeNamed(g) + " " + TakeNamed(m["k"]) + " " + TakeNamed(arr[0]) + " " + TakeNamed(filled[0]) + " " + TakeNamed(filled[1])
 }
 
 //line nullable_ref_into_iface_collection.kt:54:1

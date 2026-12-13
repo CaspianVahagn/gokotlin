@@ -74,12 +74,14 @@ func main() {
 //line reified_casts.kt:21:18
 		fmt.Println(it(NewPingA(1)))
 	}
+//line reified_casts.kt:22:13
+	_t4 := (*Hs)[1]
 //line reified_casts.kt:22:5
-	fmt.Println((*Hs)[1](NewPingB()))
+	fmt.Println(_t4(NewPingB()))
 	fmt.Println(Identity(NewPingA(7)).N)
-	_t4 := NewPingA(3)
+	_t5 := NewPingA(3)
 //line reified_casts.kt:24:5
-	fmt.Println(_t4.N)
+	fmt.Println(_t5.N)
 	defer func() {
 //line reified_casts.kt:25:5
 		if _t1 := recover(); _t1 != nil {
@@ -95,7 +97,7 @@ func main() {
 		}
 //line reified_casts.kt:25:5
 	}()
-	_t5 := NewPingB()
+	_t6 := NewPingB()
 //line reified_casts.kt:26:9
-	_ = rt.As[*PingA](_t5, "PingA")
+	_ = rt.As[*PingA](_t6, "PingA")
 }

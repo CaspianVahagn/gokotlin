@@ -117,6 +117,17 @@ object Builtins {
 
     fun isArrayClass(fq: String?): Boolean = fq in ARRAY_CLASSES
 
+    /**
+     * `xs[i]` of a `List`, `MutableList` or `Array`: Go's index `xs[i]` of a slice, which runs no code (the element of a `Map` is not addressable in Go).
+     * IrToGo asks it for `ptr(xs[i])` (Q152), the expression lowering for the evaluation order of the read (P-275).
+     */
+    fun isElementRead(c: org.jetbrains.kotlin.ir.expressions.IrCall): Boolean {
+        val callee = c.symbol.owner
+        if (callee.name.asString() != "get" || c.arguments.size != 2) return false
+        val receiver = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return false
+        return receiver == "kotlin.collections.List" || receiver == "kotlin.collections.MutableList" || receiver == "kotlin.Array"
+    }
+
     private fun IrSimpleFunction.isSetter(): Boolean = correspondingPropertySymbol?.owner?.setter === this
 
     /**

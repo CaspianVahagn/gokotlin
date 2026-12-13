@@ -308,29 +308,24 @@ func main() {
 	fmt.Println(Guarded(3))
 	var _t1 *rt.Result[int]
 //line debugger_tour.kt:70:13
-	for {
+	func() {
 //line debugger_tour.kt:70:13
-		func() {
+		defer func() {
 //line debugger_tour.kt:70:13
-			defer func() {
+			if _t2 := recover(); _t2 != nil {
 //line debugger_tour.kt:70:13
-				if _t2 := recover(); _t2 != nil {
+				switch e := rt.ToThrowable(_t2).(type) {
+				case rt.Throwable:
 //line debugger_tour.kt:70:13
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.Throwable:
-//line debugger_tour.kt:70:13
-						_t1 = rt.ResultFailure[int](e)
-					}
+					_t1 = rt.ResultFailure[int](e)
 				}
-//line debugger_tour.kt:70:13
-			}()
-//line debugger_tour.kt:70:13
-			_t1 = rt.ResultSuccess[int](Guarded(5))
+			}
 //line debugger_tour.kt:70:13
 		}()
 //line debugger_tour.kt:70:13
-		break
-	}
+		_t1 = rt.ResultSuccess[int](Guarded(5))
+//line debugger_tour.kt:70:13
+	}()
 //line debugger_tour.kt:70:5
 	r := _t1
 	var _t3 *int

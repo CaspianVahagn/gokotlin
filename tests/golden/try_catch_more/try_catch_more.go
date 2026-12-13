@@ -389,62 +389,52 @@ func main() {
 	fmt.Println(InLambdas())
 	var _t1 int
 //line try_catch_more.kt:124:13
-	for {
+	func() {
 //line try_catch_more.kt:124:13
-		func() {
+		defer func() {
 //line try_catch_more.kt:124:13
-			defer func() {
+			if _t2 := recover(); _t2 != nil {
 //line try_catch_more.kt:124:13
-				if _t2 := recover(); _t2 != nil {
+				switch rt.ToThrowable(_t2).(type) {
+				case *Boom:
 //line try_catch_more.kt:124:13
-					switch rt.ToThrowable(_t2).(type) {
-					case *Boom:
+					_t1 = -3
+				default:
 //line try_catch_more.kt:124:13
-						_t1 = -3
-					default:
-//line try_catch_more.kt:124:13
-						panic(_t2)
-					}
+					panic(_t2)
 				}
-//line try_catch_more.kt:124:13
-			}()
-//line try_catch_more.kt:124:13
-			_t1 = Fail(3)
+			}
 //line try_catch_more.kt:124:13
 		}()
 //line try_catch_more.kt:124:13
-		break
-	}
+		_t1 = Fail(3)
+//line try_catch_more.kt:124:13
+	}()
 //line try_catch_more.kt:124:5
 	fmt.Println(_t1)
 	var _t3 int
 //line try_catch_more.kt:125:13
-	for {
+	func() {
 //line try_catch_more.kt:125:13
-		func() {
+		defer func() {
 //line try_catch_more.kt:125:13
-			defer func() {
+			if _t4 := recover(); _t4 != nil {
 //line try_catch_more.kt:125:13
-				if _t4 := recover(); _t4 != nil {
+				switch rt.ToThrowable(_t4).(type) {
+				case *Boom:
 //line try_catch_more.kt:125:13
-					switch rt.ToThrowable(_t4).(type) {
-					case *Boom:
+					_t3 = -4
+				default:
 //line try_catch_more.kt:125:13
-						_t3 = -4
-					default:
-//line try_catch_more.kt:125:13
-						panic(_t4)
-					}
+					panic(_t4)
 				}
-//line try_catch_more.kt:125:13
-			}()
-//line try_catch_more.kt:125:13
-			_t3 = Fail(4) + 1
+			}
 //line try_catch_more.kt:125:13
 		}()
 //line try_catch_more.kt:125:13
-		break
-	}
+		_t3 = Fail(4) + 1
+//line try_catch_more.kt:125:13
+	}()
 //line try_catch_more.kt:125:5
 	fmt.Println(_t3)
 	TwoLevels()

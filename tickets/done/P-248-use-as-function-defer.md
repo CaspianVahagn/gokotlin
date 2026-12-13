@@ -33,3 +33,11 @@ error-checked body.
 Found in P-246 (2026-12-12). The `try` of an inlined `use` sits inside `IrReturnableBlock` / the `for { break }` block of the inliner, followed by the
 read of its result: `TryShapes.tail` would have to treat "the returnable block is the last statement and its result is returned" as the end of the
 function.
+
+## Completion note
+- Date: 2026-12-13
+- Summary: `use { }` at the end of a function, `withLock`-like inline functions (`Mutex.withLock`, `runCatching`) and a `try` at the end of a tail `try` (at function level and inside a `try` closure) are `defer`s in the function: `ReturnableBlocks.kt` no longer wraps an inlined tail `try` in `for { ...; break }`; `TryShapes.tailOf` sees through the blocks around the `try`, `val n = _t; return n` and nested `try`s; `IrToGo.kt` `tailTry` / `closureBody` write the defers. `val n = try { f() } catch ...` on an error check is `n, err := f()` without the `_t1` copy (`tryCopiesOf`). New goldens `use_tail`, `try_tail_nested`; 15 goldens' `.go` changed, no `.out` changed. Closures called at once in the changed goldens 91 -> 67, once-loops 35 -> 12; genki 115 -> 112 closures (measured before the last two code edits).
+- Deviations: scope narrowed by the sentinel after a context handoff (`docs/handoff/2026-12-13-p248-try-shapes.md`): several Go calls in one error-checked body and `defer c.Unlock()` on a receiver moved to P-272. ADR-0006 section "Extension (P-248, 2026-12-13)".
+- Findings: P-273 (pre-existing, silently wrong: inline body ending in `if (c) return a else return b` after an early `return` never terminates; verified on v0.7.0-alpha), Q665 (lambda initialising a top-level property gets the previous function's read set).
+- Verification: agent, in its copy: the 15 changed goldens + `try_stdlib`, `inline_nonlocal_return`, `inline`, `use_tail`, `try_tail_nested` green (Delve stage of `debugger_tour` skipped, no `dlv`). Sentinel, in the main tree after the merge: see below.
+  Sentinel 2026-12-13, main tree after the merge: the 19 goldens above + `use_tail`, `try_tail_nested` -> all pass. `launcherSync` (gokt/ `Aot.go`, `Delegate.go`) and the full gate run with the batch.

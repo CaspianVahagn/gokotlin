@@ -82,7 +82,9 @@ func NewCounter(n int) *Counter {
 
 //line suspend_basic.kt:44:22
 func (c *Counter) Next(ctx context.Context) int {
-	c.n += Twice(ctx, 1)
+	_t1 := c.n
+//line suspend_basic.kt:45:9
+	c.n = _t1 + Twice(ctx, 1)
 	return c.n
 }
 

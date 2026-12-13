@@ -62,11 +62,7 @@ func main() {
 //line concurrent_named_imports.kt:61:8
 	func() {
 //line concurrent_named_imports.kt:61:8
-		defer func() {
-//line concurrent_named_imports.kt:61:8
-			mu.Unlock()
-//line concurrent_named_imports.kt:61:8
-		}()
+		defer mu.Unlock()
 //line concurrent_named_imports.kt:61:19
 		n++
 //line concurrent_named_imports.kt:61:8
@@ -75,11 +71,7 @@ func main() {
 //line concurrent_named_imports.kt:62:8
 	func() {
 //line concurrent_named_imports.kt:62:8
-		defer func() {
-//line concurrent_named_imports.kt:62:8
-			rw.Unlock()
-//line concurrent_named_imports.kt:62:8
-		}()
+		defer rw.Unlock()
 //line concurrent_named_imports.kt:62:19
 		n++
 //line concurrent_named_imports.kt:62:8
@@ -88,11 +80,7 @@ func main() {
 //line concurrent_named_imports.kt:63:8
 	func() {
 //line concurrent_named_imports.kt:63:8
-		defer func() {
-//line concurrent_named_imports.kt:63:8
-			rw.RUnlock()
-//line concurrent_named_imports.kt:63:8
-		}()
+		defer rw.RUnlock()
 //line concurrent_named_imports.kt:63:20
 		n++
 //line concurrent_named_imports.kt:63:8

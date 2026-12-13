@@ -58,7 +58,7 @@ class WhenLowering : GoktLowering {
 
         val strategy = strategy(w, subject)
         if (strategy == Strategy.SWITCH) dedupe(w, kit)
-        if (strategy == Strategy.SWITCH && TypeMapper.isEnumClass(subject.type)) exhaustiveEnum(w, subject)
+        if (strategy == Strategy.SWITCH && (TypeMapper.isEnumClass(subject.type) || TypeMapper.fqName(subject.type) == "kotlin.Boolean")) exhaustiveEnum(w, subject)
         if (strategy == Strategy.TYPE_SWITCH) exhaustiveSealed(w, subject)
         if (strategy != Strategy.CHAIN) w.origin = if (strategy == Strategy.SWITCH) GoktOrigins.SWITCH else GoktOrigins.TYPE_SWITCH
 
@@ -87,13 +87,16 @@ class WhenLowering : GoktLowering {
     /**
      * `when (color) { RED -> ..; GREEN -> ..; BLUE -> .. }` that covers every entry comes with a synthetic `else -> noWhenBranchMatchedException()`
      * (Q43). It is dead: it goes away (a `switch` needs no default); when the `when` is a value, the last branch becomes the `else`, so that
-     * Go sees a switch that always returns or assigns (a `switch` without `default` is not a terminating statement).
+     * Go sees a switch that always returns or assigns (a `switch` without `default` is not a terminating statement). A `Boolean` subject with a `true`
+     * and a `false` branch is the same (P-261). A `when` that is exhaustive only through an entry an earlier `return` ruled out (GK-104) keeps the
+     * synthetic `else`: IrToGo makes it `default: panic(rt.NewNoWhenBranchMatchedException(nil, nil))`.
      */
     private fun exhaustiveEnum(w: IrWhen, subject: IrVariable) {
         val last = w.branches.lastOrNull() ?: return
         val result = last.result as? IrCall ?: return
         if (!isElse(last) || result.symbol.owner.name.asString() != "noWhenBranchMatchedException") return
-        val entries = (subject.type as? IrSimpleType)?.classOrNull?.owner?.declarations?.filterIsInstance<IrEnumEntry>()?.map { it.symbol } ?: return
+        val entries: List<Any> = if (TypeMapper.fqName(subject.type) == "kotlin.Boolean") listOf(true, false)
+            else (subject.type as? IrSimpleType)?.classOrNull?.owner?.declarations?.filterIsInstance<IrEnumEntry>()?.map { it.symbol } ?: return
         val covered = w.branches.filter { !isElse(it) }.flatMap { equalities(it.condition, subject).orEmpty() }.map { constKey(it) }.toSet()
         if (!covered.containsAll(entries)) return
         w.branches.removeAt(w.branches.size - 1)
@@ -104,7 +107,8 @@ class WhenLowering : GoktLowering {
 
     /**
      * A `when` over a sealed type whose branches name every subtype comes with the synthetic `else -> noWhenBranchMatchedException()` too (S3-07):
-     * it is dead, and a type switch needs no default. A default that Go needs at the end of a function is added by IrToGo, not here.
+     * it is dead, and a type switch needs no default. A default that Go needs at the end of a function is added by IrToGo, not here. One that is
+     * exhaustive only through a subtype an earlier `return` ruled out (`if (s is Dot) return`, GK-104) keeps it, see [exhaustiveEnum].
      */
     private fun exhaustiveSealed(w: IrWhen, subject: IrVariable) {
         val last = w.branches.lastOrNull() ?: return

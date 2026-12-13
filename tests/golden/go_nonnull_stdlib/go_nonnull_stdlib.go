@@ -111,23 +111,25 @@ func main() {
 	rt.Check(os.RemoveAll(dir))
 //line go_nonnull_stdlib.kt:68:5
 	req := rt.NonNil(httptest.NewRequest("POST", "/items?limit=5", strings.NewReader("hello world")), "httptest.NewRequest")
-	fmt.Println(rt.NonNil(req.URL, "http.Request.URL").Path + " " + rt.NonNil(req.URL, "http.Request.URL").Query().Get("limit"))
+	_t6 := rt.NonNil(req.URL, "http.Request.URL").Path + " "
+//line go_nonnull_stdlib.kt:69:5
+	fmt.Println(_t6 + rt.NonNil(req.URL, "http.Request.URL").Query().Get("limit"))
 	rec := httptest.NewRecorder()
 	body := rt.ResultOfBytes(io.ReadAll(rt.NonNil(http.MaxBytesReader(rec, req.Body, 5), "http.MaxBytesReader")))
 	fmt.Println(body.IsFailure())
-	var _t6 rt.Throwable
+	var _t7 rt.Throwable
 //line go_nonnull_stdlib.kt:73:18
 	if body.IsFailure() {
 //line go_nonnull_stdlib.kt:73:18
-		_t6 = body.Exception()
+		_t7 = body.Exception()
 	}
 //line go_nonnull_stdlib.kt:73:37
-	var _t7 *string
+	var _t8 *string
 //line go_nonnull_stdlib.kt:73:37
-	if _t6 != nil {
+	if _t7 != nil {
 //line go_nonnull_stdlib.kt:73:37
-		_t7 = _t6.Message()
+		_t8 = _t7.Message()
 	}
 //line go_nonnull_stdlib.kt:73:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.Str(_t8))
 }

@@ -20,7 +20,7 @@ func main() {
 	name := f.Name()
 	var _t1 int
 //line use_go_closer.kt:10:15
-	for {
+	{
 //line use_go_closer.kt:10:15
 		var primary rt.Throwable = nil
 //line use_go_closer.kt:10:15
@@ -64,8 +64,6 @@ func main() {
 			_t1 = rt.Must(f.WriteString("hello"))
 //line use_go_closer.kt:10:15
 		}()
-//line use_go_closer.kt:10:15
-		break
 	}
 //line use_go_closer.kt:10:5
 	n := _t1
@@ -90,53 +88,44 @@ func main() {
 			}
 //line use_go_closer.kt:17:5
 		}()
-		for {
+		var primary rt.Throwable = nil
 //line use_go_closer.kt:18:11
-			var primary rt.Throwable = nil
+		defer func() {
 //line use_go_closer.kt:18:11
-			func() {
+			if f != nil {
 //line use_go_closer.kt:18:11
-				defer func() {
+				if primary == nil {
 //line use_go_closer.kt:18:11
-					if f != nil {
+					rt.Check(f.Close())
+				} else {
 //line use_go_closer.kt:18:11
-						if primary == nil {
+					if err := f.Close(); err != nil {
 //line use_go_closer.kt:18:11
-							rt.Check(f.Close())
-						} else {
+						closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:18:11
-							if err := f.Close(); err != nil {
-//line use_go_closer.kt:18:11
-								closeException := rt.Catch[rt.Throwable](err)
-//line use_go_closer.kt:18:11
-								primary.AddSuppressed(closeException)
-							}
-						}
+						primary.AddSuppressed(closeException)
 					}
+				}
+			}
 //line use_go_closer.kt:18:11
-				}()
+		}()
 //line use_go_closer.kt:18:11
-				defer func() {
+		defer func() {
 //line use_go_closer.kt:18:11
-					if _t4 := recover(); _t4 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line use_go_closer.kt:18:11
-						switch e_2 := rt.ToThrowable(_t4).(type) {
-						case rt.Throwable:
+				switch e_2 := rt.ToThrowable(_t4).(type) {
+				case rt.Throwable:
 //line use_go_closer.kt:18:11
-							primary = e_2
+					primary = e_2
 //line use_go_closer.kt:18:11
-							panic(e_2)
-						}
-					}
+					panic(e_2)
+				}
+			}
 //line use_go_closer.kt:18:11
-				}()
+		}()
 //line use_go_closer.kt:18:17
-				fmt.Println("body")
-//line use_go_closer.kt:18:11
-			}()
-//line use_go_closer.kt:18:11
-			break
-		}
+		fmt.Println("body")
 //line use_go_closer.kt:17:5
 	}()
 //line use_go_closer.kt:24:5
@@ -159,55 +148,49 @@ func main() {
 		}()
 		var primary rt.Throwable = nil
 //line use_go_closer.kt:25:11
-		func() {
+		defer func() {
 //line use_go_closer.kt:25:11
-			defer func() {
+			if f != nil {
 //line use_go_closer.kt:25:11
-				if f != nil {
+				if primary == nil {
 //line use_go_closer.kt:25:11
-					if primary == nil {
+					rt.Check(f.Close())
+				} else {
 //line use_go_closer.kt:25:11
-						rt.Check(f.Close())
-					} else {
+					if err := f.Close(); err != nil {
 //line use_go_closer.kt:25:11
-						if err := f.Close(); err != nil {
+						closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:25:11
-							closeException := rt.Catch[rt.Throwable](err)
-//line use_go_closer.kt:25:11
-							primary.AddSuppressed(closeException)
-						}
+						primary.AddSuppressed(closeException)
 					}
 				}
-//line use_go_closer.kt:25:11
-			}()
-//line use_go_closer.kt:25:11
-			defer func() {
-//line use_go_closer.kt:25:11
-				if _t6 := recover(); _t6 != nil {
-//line use_go_closer.kt:25:11
-					switch e_3 := rt.ToThrowable(_t6).(type) {
-					case rt.Throwable:
-//line use_go_closer.kt:25:11
-						primary = e_3
-//line use_go_closer.kt:25:11
-						panic(e_3)
-					}
-				}
-//line use_go_closer.kt:25:11
-			}()
-//line use_go_closer.kt:25:17
-			panic(rt.NewIllegalStateException(rt.Ptr("body"), nil))
+			}
 //line use_go_closer.kt:25:11
 		}()
 //line use_go_closer.kt:25:11
-		panic(rt.Unreachable())
+		defer func() {
+//line use_go_closer.kt:25:11
+			if _t6 := recover(); _t6 != nil {
+//line use_go_closer.kt:25:11
+				switch e_3 := rt.ToThrowable(_t6).(type) {
+				case rt.Throwable:
+//line use_go_closer.kt:25:11
+					primary = e_3
+//line use_go_closer.kt:25:11
+					panic(e_3)
+				}
+			}
+//line use_go_closer.kt:25:11
+		}()
+//line use_go_closer.kt:25:17
+		panic(rt.NewIllegalStateException(rt.Ptr("body"), nil))
 //line use_go_closer.kt:24:5
 	}()
 //line use_go_closer.kt:30:5
 	rc := rt.NotNil(io.NopCloser(strings.NewReader("abc")))
 	var _t7 int
 //line use_go_closer.kt:31:16
-	for {
+	{
 //line use_go_closer.kt:31:16
 		var primary rt.Throwable = nil
 //line use_go_closer.kt:31:16
@@ -251,8 +234,6 @@ func main() {
 			_t7 = rt.Must(rc.Read(rt.Bytes(make([]int8, 0))))
 //line use_go_closer.kt:31:16
 		}()
-//line use_go_closer.kt:31:16
-		break
 	}
 //line use_go_closer.kt:31:5
 	s := _t7

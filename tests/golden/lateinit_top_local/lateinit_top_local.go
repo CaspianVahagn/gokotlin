@@ -67,9 +67,7 @@ func main() {
 	Names.Set([]string{"a", "b"})
 	fmt.Println(Config.IsSet())
 	fmt.Println(Describe())
-	_t2 := Root.Get("root").Label
-//line lateinit_top_local.kt:22:5
-	fmt.Println(_t2 + strconv.Itoa(len(Names.Get("names"))))
+	fmt.Println(Root.Get("root").Label + strconv.Itoa(len(Names.Get("names"))))
 	Config.Set(Config.Get("config") + "!")
 	fmt.Println(Config.Get("config"))
 //line lateinit_top_local.kt:26:14
@@ -79,15 +77,15 @@ func main() {
 //line lateinit_top_local.kt:28:5
 		defer func() {
 //line lateinit_top_local.kt:28:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line lateinit_top_local.kt:28:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.UninitializedPropertyAccessException:
 //line lateinit_top_local.kt:31:9
 					fmt.Println("caught: " + rt.Str(e.Message()))
 				default:
 //line lateinit_top_local.kt:28:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line lateinit_top_local.kt:28:5
@@ -114,15 +112,15 @@ func main() {
 	show()
 	defer func() {
 //line lateinit_top_local.kt:45:5
-		if _t4 := recover(); _t4 != nil {
+		if _t3 := recover(); _t3 != nil {
 //line lateinit_top_local.kt:45:5
-			switch e := rt.ToThrowable(_t4).(type) {
+			switch e := rt.ToThrowable(_t3).(type) {
 			case rt.Exception:
 //line lateinit_top_local.kt:49:9
 				fmt.Println(rt.Str(e.Message()))
 			default:
 //line lateinit_top_local.kt:45:5
-				panic(_t4)
+				panic(_t3)
 			}
 		}
 //line lateinit_top_local.kt:45:5

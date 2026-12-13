@@ -9,6 +9,7 @@ import gokotlin.goast.Break
 import gokotlin.goast.Call
 import gokotlin.goast.ExprStmt
 import gokotlin.goast.For
+import gokotlin.goast.GoType
 import gokotlin.goast.ForRange
 import gokotlin.goast.GoStmt
 import gokotlin.goast.Goto
@@ -19,18 +20,23 @@ import gokotlin.goast.Return
 import gokotlin.goast.Select
 import gokotlin.goast.Switch
 import gokotlin.goast.TypeSwitch
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrBreak
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -40,6 +46,10 @@ import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrContinue
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrLoop
+import org.jetbrains.kotlin.ir.expressions.IrRichFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrElseBranch
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
@@ -60,28 +70,42 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.isNullConst
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /**
  * P-246 (ADR-0006 amendment): which `try` needs no closure called at once. The analysis reads the IR after [gokotlin.backend.lower.ExpressionToStatementLowering]
  * (a `try` body and its catches are statement blocks, a `try` value is stored into a temporary) and decides; IrToGo writes the Go.
  *
- * - **Error check** ([errorCheck]): the body can throw only through the `error` of one Go call. Everything else in the body is [safe]: it cannot throw. The one
- *   catch clause catches `Throwable`, `Exception` or `GoError`, the classes a Go error can be; there is no `finally`. The Go is `x, err := f()` and
- *   `if err != nil { <catch> }`, the rest of the body after it.
+ * - **Error check** ([errorCheck]): the body can throw only through the `error` of its Go calls (one or, P-272, several). Everything else in the body is
+ *   [safe]: it cannot throw. The one catch clause catches `Throwable`, `Exception` or `GoError`, the classes a Go error can be; there is no `finally`. The Go
+ *   is `x, err := f()` and `if err != nil { <catch> }` per call, the rest of the body after it.
  * - **Tail** ([tail]): a `try` that is the last statement of a function (or is followed by the `return` of its own value) needs no closure either: the
  *   `finally` and the catch handler are deferred by the function itself, the catch handler sets the function's named result.
  *
  * When in doubt the answer is no, and the `try` keeps the closure with `recover` (S4-02): a missed shape costs readability, a wrong one would change what
  * the program does.
  */
-class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAccessorMethods: (IrProperty) -> Boolean) {
+class TryShapes(
+    private val isMember: (IrFunction) -> Boolean,
+    private val hasAccessorMethods: (IrProperty) -> Boolean,
+    /** The Go name of a local declaration (GoNaming.local). */
+    private val localName: (IrDeclaration) -> String,
+) {
 
     /** The statement of the body that holds the Go call: the call alone, the declaration `val x = f()`, the assignment `x = f()`. */
     enum class SiteKind { CALL, DECLARE, STORE }
 
-    /** An error check: the body [statements] whose statement [site] holds the Go call [call] (of [kind]); the only catch clause is [catch]. */
-    class ErrorCheck(val catch: IrCatch, val catchKind: String, val statements: List<IrStatement>, val site: Int, val call: IrCall, val kind: SiteKind)
+    /** The statement [index] of the body that holds the Go call [call] (of [kind]). */
+    class Site(val index: Int, val call: IrCall, val kind: SiteKind)
+
+    /**
+     * An error check: the body [statements] whose statements [sites] (in order, at least one) hold the Go calls; the only catch clause is [catch]. With
+     * several sites (P-272) the catch is printed once per call ([copyable]).
+     */
+    class ErrorCheck(val catch: IrCatch, val catchKind: String, val statements: List<IrStatement>, val sites: List<Site>)
 
     /**
      * The error check that [t] is, or null. [fn] is the function whose body holds [t] (its `return`s are plain jumps there).
@@ -94,20 +118,68 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
         val body = t.tryResult
         if (body is IrContainerExpression && body.origin != null) return null
         val statements: List<IrStatement> = if (body is IrContainerExpression) body.statements else listOf(body)
-        var site = -1
-        var call: IrCall? = null
-        var kind: SiteKind? = null
+        val sites = ArrayList<Site>()
         for ((i, s) in statements.withIndex()) {
             val found = siteOf(s, fn)
-            if (found != null) {
-                if (site >= 0) return null // one Go call per body: a second one would need the catch twice
-                site = i; call = found.first; kind = found.second
-                continue
-            }
+            if (found != null) { sites += Site(i, found.first, found.second); continue }
             if (!safeStatement(s, fn)) return null
         }
-        if (site < 0) return null
-        return ErrorCheck(c, catchKind, statements, site, call!!, kind!!)
+        if (sites.isEmpty()) return null
+        // P-272: several calls print the catch once per call: only a short one that Go may see twice, whose names no declaration of the body hides
+        if (sites.size > 1 && (!copyable(c.result, sites.size) || hides(statements.subList(0, sites.last().index), c))) return null
+        return ErrorCheck(c, catchKind, statements, sites)
+    }
+
+    /**
+     * P-272: true when the catch body [e] may be printed once for each of [calls] Go calls: its copies add at most [MAX_COPIED] statements (see [size]),
+     * and it has nothing that Go would see twice beyond its own block: no class or function (a local class or lambda is a declaration of the file), no
+     * loop (a Go label is one per function), no `try`. A `return`, `break` or `continue` stays a plain jump in every copy.
+     */
+    private fun copyable(e: IrExpression, calls: Int): Boolean {
+        if ((calls - 1) * size(e) > MAX_COPIED) return false
+        var ok = true
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) {
+                if (!ok) return
+                when (element) {
+                    is IrClass, is IrFunction, is IrFunctionExpression, is IrFunctionReference, is IrRichFunctionReference, is IrLoop, is IrTry -> ok = false
+                    else -> element.acceptChildren(this, null)
+                }
+            }
+        }, null)
+        return ok
+    }
+
+    /**
+     * P-272: true when a declaration of [declarations] (statements of the body before its last Go call) has the Go name of a local that the catch [c] reads,
+     * writes or calls and does not declare itself: a copy of the catch after that declaration, in its Go scope, would mean the body's local (Kotlin's
+     * catch does not see the body's locals).
+     */
+    private fun hides(declarations: List<IrStatement>, c: IrCatch): Boolean {
+        val declared = declarations.filterIsInstance<IrVariable>().mapTo(HashSet()) { localName(it) }
+        if (declared.isEmpty()) return false
+        val own = HashSet<IrDeclaration>()
+        val used = ArrayList<IrDeclaration>()
+        c.result.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
+            override fun visitVariable(declaration: IrVariable) { own += declaration; super.visitVariable(declaration) }
+            override fun visitGetValue(expression: IrGetValue) { used += expression.symbol.owner }
+            override fun visitSetValue(expression: IrSetValue) { used += expression.symbol.owner; super.visitSetValue(expression) }
+            override fun visitCall(expression: IrCall) {
+                val f = expression.symbol.owner
+                if (f.parent is IrFunction) used += f // a local function
+                super.visitCall(expression)
+            }
+        })
+        return used.any { it !in own && it !== c.catchParameter && localName(it) in declared }
+    }
+
+    /** The statements of [e] as a reader counts them: a block its statements, an `if` / `when` one plus those of its branches, anything else one. */
+    private fun size(e: IrStatement): Int = when (e) {
+        is IrContainerExpression -> e.statements.sumOf { size(it) }
+        is IrWhen -> 1 + e.branches.sumOf { size(it.result) }
+        is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) size(e.argument) else 1
+        else -> 1
     }
 
     /** The Go call of the statement [s] when [s] is a site of an error check (see [SiteKind]). */
@@ -255,47 +327,148 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
     /** A value that a string template or `+` writes without calling Kotlin code: a string, a number, a boolean, a char (nullable or not). */
     private fun plainText(t: IrType): Boolean = t.classFqName?.asString().let { it == "kotlin.String" || it in Operators.OWNERS }
 
+    // ------------------------------------------------------------ `finally` as `defer c.M()`
+
+    /**
+     * P-272: the call of the `finally` block of [t] that Go may defer as it is (`defer c.Unlock()`, no func literal), or null. Go evaluates the receiver and
+     * the method value when the `defer` is registered, Kotlin when the block runs; the two agree when
+     *
+     * - the block is that one call of a method without arguments (no extension receiver, no type arguments, not `suspend`, not an accessor, no `super`):
+     *   nothing else is evaluated early;
+     * - the receiver is a `val` (not `lateinit`) or a parameter, read as it is (no smart cast) and stored nowhere in [t]: no code changes it in between;
+     *   a `var` (a closure may store into it) and a field `c.mu` (any code may) are not;
+     * - the method is declared with a pointer receiver on the struct the receiver points to: a final class of the program (its own method, not an
+     *   inherited one, which Go promotes through the embedded base), a Go struct of a binding stub (`recv = "pointer"`, no `via`: not promoted through an
+     *   embedded field; no `error`, which the call would throw), or a stdlib class that is a pointer to a Go struct ([TypeMapper.mapFq]: `*sync.Mutex`,
+     *   `*sync.WaitGroup`, `*strings.Builder`, `*rt.Scope`, all with pointer-receiver methods). The method value then holds the pointer: registering it
+     *   cannot panic (a `nil` reaches the method when it runs, as the Kotlin call would), and the struct is read when the method runs. An interface (a
+     *   `nil` one panics at the `defer`), an open class, a value receiver (a copy of the struct at the `defer`) are not.
+     *
+     * IrToGo checks the Go of the block as well: one statement `x.M()` with no arguments.
+     */
+    fun deferredCall(t: IrTry): IrCall? {
+        var e: IrStatement = t.finallyExpression ?: return null
+        while (true) {
+            e = when {
+                e is IrContainerExpression && e.statements.size == 1 -> e.statements.single()
+                e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> e.argument
+                else -> break
+            }
+        }
+        val call = e as? IrCall ?: return null
+        val callee = call.symbol.owner
+        if (call.superQualifierSymbol != null || callee.isSuspend || callee.isInline || callee.isFakeOverride || callee.correspondingPropertySymbol != null) return null
+        if (callee.typeParameters.isNotEmpty() || call.typeArguments.isNotEmpty()) return null
+        if (callee.parameters.size != 1 || callee.parameters[0].kind != IrParameterKind.DispatchReceiver) return null
+        val r = call.arguments.singleOrNull() as? IrGetValue ?: return null
+        if (r.type.isMarkedNullable()) return null
+        val owner = r.symbol.owner
+        val stable = when (owner) {
+            is IrVariable -> !owner.isVar && !owner.isLateinit
+            is IrValueParameter -> true
+            else -> false
+        }
+        if (!stable || stores(t, owner) != 0) return null
+        val cls = (r.type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        if (callee.parent !== cls) return null // declared on the receiver's own type: not inherited, not promoted
+        return call.takeIf { pointerMethod(cls, callee, r.type) }
+    }
+
+    /** See [deferredCall]: [callee], declared in [cls], is a method with a pointer receiver on the struct that a value of [type] points to. */
+    private fun pointerMethod(cls: IrClass, callee: IrSimpleFunction, type: IrType): Boolean {
+        if (GoStub.isStubClass(cls)) {
+            val stub = GoStub.ofFunction(callee) ?: return false
+            return GoStub.isStruct(cls) && stub.recv == "pointer" && stub.via.isEmpty() && !stub.error && !stub.asResult && stub.nonNull.isEmpty()
+        }
+        val fq = cls.kotlinFqName.asString()
+        if (TypeMapper.mapFq(fq) is GoType.Pointer) return true
+        if (cls.isExternal || GoStub.ofFunction(callee) != null || TypeMapper.userClass(type) !== cls) return false
+        return cls.kind == ClassKind.CLASS && cls.modality == Modality.FINAL && !cls.isValue && !cls.isInner && !TypeMapper.isErased(type)
+    }
+
     // ------------------------------------------------------------ tail of a function
 
     /**
-     * A `try` that ends the body of [f]: the statement at [index] ([t]); [result] is the temporary that the `try` stores its value into when the body ends
-     * with `var r; try { ...; r = v } catch ... ; return r` (declared at [index] - 1, returned at [index] + 1), whose every store in the body is the last thing
-     * the body does on its path. [named]: the function's result needs a name, as the catch handler sets it.
+     * A `try` that ends the body of [f] (P-246), or the body of the tail `try` around it (P-248): the statements of the list from [from] on are replaced.
+     *
+     * - [t] is the statement at [from], or the last statement of plain blocks `{ ...; { ...; t } }` there ([blocks], outermost first: an inlined `use` or
+     *   `withLock` after ReturnableBlocks, P-248); the statements of a block before its last one run first, as they did.
+     * - [result] is the temporary that the `try` stores its value into when the list ends with `var r; try { ...; r = v } catch ... ; return r` (declared at
+     *   [from], returned at the end, also through copies `val n = r` that only the next statement reads), whose every store in the body is the last thing the
+     *   body does on its path.
+     * - [inner]: the tail `try` of [t]'s body, deferred by the function after [t]'s handlers (a `try` nested at the end of a tail `try`, an inlined `use` in a
+     *   tail `try`).
+     * - [named]: the function's result needs a name, as a catch handler (of this `try` or of an [inner] one) sets it.
      */
-    class Tail(val index: Int, val t: IrTry, val result: IrVariable?, val named: Boolean)
+    class Tail(val from: Int, val t: IrTry, val result: IrVariable?, val named: Boolean, val blocks: List<IrBlock>, val inner: Tail?)
 
     /** The tail `try` of [f]'s body [body], or null (see [Tail]); [hasResult]: the Go function of [f] has a result (not so for a `main` whose value is dropped, P-256). */
     fun tail(f: IrFunction, body: IrBlockBody, hasResult: Boolean = !TypeMapper.isNoResult(f.returnType)): Tail? {
         if (f is IrConstructor) return null
         if (TypeMapper.isNothing(f.returnType)) return null
         if (f is IrSimpleFunction && GoImplements.stubMethod(f)?.let { GoImplements.directMulti(f, it) } == true) return null
-        val st = body.statements
+        return tailOf(f, body.statements, body, hasResult, null)
+    }
+
+    /**
+     * The tail `try` of the statements [st] that end [f] (its body, or the body of a tail `try` whose value is stored into [outer]); [root] is [f]'s body,
+     * where reads are counted. In the body of a tail `try` the store `outer = r` at the end is the `return r` of the function.
+     */
+    private fun tailOf(f: IrFunction, st: List<IrStatement>, root: IrElement, hasResult: Boolean, outer: IrVariable?): Tail? {
         val n = st.size
         if (n == 0) return null
         val last = st[n - 1]
-        var index: Int
+        val from: Int
         var result: IrVariable? = null
-        if (last is IrTry) index = n - 1
+        val x: IrStatement
+        val end: IrExpression? = when {
+            last is IrReturn -> if (last.returnTargetSymbol.owner === f) last.value else return null
+            outer != null && last is IrSetValue && last.symbol == outer.symbol -> last.value
+            else -> null
+        }
+        // in the body of a tail `try` whose value goes to [outer], a `try` that ends it stores that value itself: its stores are the returns
+        if (end == null) { from = n - 1; x = last; result = outer }
         else {
-            if (n < 3 || last !is IrReturn || last.returnTargetSymbol.owner !== f) return null
-            val v = (last.value as? IrGetValue)?.symbol?.owner as? IrVariable ?: return null
-            val t = st[n - 2] as? IrTry ?: return null
-            if (st[n - 3] !== v || v.initializer != null || v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.isLateinit) return null
-            if (reads(body, v) != 1 || t.finallyExpression?.let { stores(it, v) } ?: 0 != 0) return null
-            val tailStores = tailStores(t.tryResult, v) ?: return null
-            if (tailStores != stores(t.tryResult, v)) return null
-            if (tailStores == 0 && !cannotComplete(t.tryResult)) return null
-            index = n - 2
+            var v = (end as? IrGetValue)?.symbol?.owner as? IrVariable ?: return null
+            if (last is IrSetValue && v.type != outer?.type) return null
+            var i = n - 2
+            // P-248: `val n = r; return n` (the value of an inlined `use` in a `val` that is returned): the copy is the value itself
+            while (i >= 0 && st[i] === v && v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
+                val src = (v.initializer as? IrGetValue)?.symbol?.owner as? IrVariable ?: return null
+                if (v.isVar || v.isLateinit || src.type != v.type || reads(root, v) != 1) return null
+                v = src
+                i--
+            }
+            if (i < 1) return null
+            x = st[i]
+            if (st[i - 1] !== v || v.initializer != null || v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.isLateinit) return null
+            if (reads(root, v) != 1) return null
+            from = i - 1
             result = v
         }
-        val t = st[index] as IrTry
+        val blocks = ArrayList<IrBlock>()
+        var y: IrStatement = x
+        while (y is IrBlock && y.origin == null && y.statements.isNotEmpty()) { blocks += y; y = y.statements.last() }
+        val t = y as? IrTry ?: return null
         if (t.catches.isEmpty() && t.finallyExpression == null) return null
         if (errorCheck(t, f) != null) return null // the error check needs no defer at all
         // a `return` in the `finally` block cancels the exception in flight (Q134): that keeps the closure
         if (t.finallyExpression?.let { returnsFrom(it, f) } == true) return null
         if (listOf(t.tryResult).plus(t.catches.map { it.result }).plus(listOfNotNull(t.finallyExpression)).any { jumpsOut(it) }) return null
-        val named = hasResult && t.catches.any { c -> returnsFrom(c.result, f) || (result != null && stores(c.result, result) > 0) }
-        return Tail(index, t, result, named)
+        // P-248: the body ends the function too, so a `try` at its end is deferred after this one's handlers
+        val body = t.tryResult
+        val inner = if (body is IrContainerExpression && body.origin == null) tailOf(f, body.statements, root, hasResult, result) else null
+        if (result != null) {
+            // the statements of the blocks before the `try` run before it: the value is stored by the `try` alone
+            if (blocks.any { b -> b.statements.dropLast(1).any { stores(it, result) != 0 } }) return null
+            if (t.finallyExpression?.let { stores(it, result) } ?: 0 != 0) return null
+            // the stores of an inner tail `try` that stores the value itself are its own returns (checked by its own level)
+            val tailStores = tailStores(t.tryResult, result, inner?.t?.takeIf { inner.result === result }) ?: return null
+            if (tailStores != stores(t.tryResult, result)) return null
+            if (tailStores == 0 && !cannotComplete(t.tryResult)) return null
+        }
+        val named = hasResult && (inner?.named == true || t.catches.any { c -> returnsFrom(c.result, f) || (result != null && stores(c.result, result) > 0) })
+        return Tail(from, t, result, named, blocks, inner)
     }
 
     private fun reads(e: IrElement, v: IrVariable): Int {
@@ -307,7 +480,7 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
         return n
     }
 
-    private fun stores(e: IrElement, v: IrVariable): Int {
+    private fun stores(e: IrElement, v: IrValueDeclaration): Int {
         var n = 0
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -320,10 +493,11 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
      * The number of stores into [v] at the ends of the paths of [e] (`v = x` last in a block, in every branch of an `if` / `when` with `else`); a path may
      * end in a jump or a `throw` instead. Null when some path ends otherwise (the body would go on after the store).
      */
-    private fun tailStores(e: IrExpression, v: IrVariable): Int? = when {
+    private fun tailStores(e: IrExpression, v: IrVariable, innerTail: IrTry? = null): Int? = when {
         e is IrSetValue && e.symbol == v.symbol -> 1
-        e is IrWhen -> if (e.branches.isNotEmpty() && e.branches.last() is IrElseBranch) e.branches.sumOf { tailStores(it.result, v) ?: return null } else null
-        e is IrContainerExpression && e.origin == null && e.statements.isNotEmpty() -> (e.statements.last() as? IrExpression)?.let { tailStores(it, v) }
+        e === innerTail -> stores(e, v)
+        e is IrWhen -> if (e.branches.isNotEmpty() && e.branches.last() is IrElseBranch) e.branches.sumOf { tailStores(it.result, v, innerTail) ?: return null } else null
+        e is IrContainerExpression && e.origin == null && e.statements.isNotEmpty() -> (e.statements.last() as? IrExpression)?.let { tailStores(it, v, innerTail) }
         cannotComplete(e) -> 0
         else -> null
     }
@@ -365,6 +539,8 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
             IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF,
             IrTypeOperator.SAFE_CAST, IrTypeOperator.IMPLICIT_INTEGER_COERCION,
         )
+        /** P-272: the most statements that the copies of a catch may add (`(calls - 1) * size`). */
+        private const val MAX_COPIED = 4
         private val INTEGER_DIVISIONS = setOf("div", "rem", "mod", "floorDiv")
         private val FLOATING = setOf("kotlin.Float", "kotlin.Double")
 

@@ -27,6 +27,12 @@ func (p *eqPoint) Equals(other any) bool {
 
 type plainBox struct{ v int }
 
+// uncomparable is a Go struct that == cannot compare (as slog.Attr): P-270.
+type uncomparable struct {
+	k  string
+	vs []int
+}
+
 func rt1(v int) *int { return &v }
 
 func TestEquals(t *testing.T) {
@@ -64,6 +70,10 @@ func TestEquals(t *testing.T) {
 		{"box of Double? that is NaN", nanBox(), nanBox(), true},
 		{"slices are equal by elements (P-10, Q169)", []int{1}, []int{1}, true},
 		{"uncomparable against comparable", []int{1}, 1, false},
+		{"uncomparable struct values by contents (P-270)", uncomparable{"k", []int{1}}, uncomparable{"k", []int{1}}, true},
+		{"uncomparable struct values that differ (P-270)", uncomparable{"k", []int{1}}, uncomparable{"k", []int{2}}, false},
+		{"uncomparable struct value and its pointer (P-270)", uncomparable{"k", nil}, &uncomparable{"k", nil}, false},
+		{"comparable struct values by == (P-105)", plainBox{1}, plainBox{1}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

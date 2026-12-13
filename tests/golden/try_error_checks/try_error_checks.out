@@ -35,3 +35,29 @@ finally six
 -4
 5
 -5
+sum 6
+failed after 1: strconv.Atoi: parsing "x": invalid syntax
+failed after 2: strconv.Atoi: parsing "z": invalid syntax
+pair pair 4,5
+no pair in '4' 'f'
+pair ?
+42
+-1
+-1
+33
+first 2
+5
+first 2
+-6
+12
+bad input
+a=3
+b=d
+product unknown
+-7
+5
+-10
+11
+1
+11
+-2

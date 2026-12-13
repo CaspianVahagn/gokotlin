@@ -15,17 +15,14 @@ import (
 //line try_error_checks.kt:7:1
 func ParseOr(s string, fallback int) int {
 //line try_error_checks.kt:9:9
-	_t1, err := strconv.Atoi(s)
+	n, err := strconv.Atoi(s)
 //line try_error_checks.kt:9:9
 	if err != nil {
 //line try_error_checks.kt:9:9
 		rt.Catch[rt.Exception](err)
 //line try_error_checks.kt:11:9
-		_t1 = fallback
+		n = fallback
 	}
-//line try_error_checks.kt:8:5
-	n := _t1
-//line try_error_checks.kt:13:5
 	return n
 }
 
@@ -107,7 +104,7 @@ func Sum(xs []string) int {
 	total := 0
 	for _, x := range xs {
 //line try_error_checks.kt:77:13
-		_t1, err := strconv.Atoi(x)
+		n, err := strconv.Atoi(x)
 //line try_error_checks.kt:77:13
 		if err != nil {
 //line try_error_checks.kt:77:13
@@ -120,9 +117,6 @@ func Sum(xs []string) int {
 //line try_error_checks.kt:80:13
 			continue
 		}
-//line try_error_checks.kt:76:9
-		n := _t1
-//line try_error_checks.kt:82:9
 		total += n
 	}
 	return total
@@ -196,16 +190,15 @@ func Printed(s string) {
 //line try_error_checks.kt:125:1
 func Named(s string) string {
 	err := "mine"
-	_t1, err_1 := strconv.Atoi(s)
+	n, err_1 := strconv.Atoi(s)
 //line try_error_checks.kt:127:19
 	if err_1 != nil {
 //line try_error_checks.kt:127:19
 		rt.Catch[rt.Exception](err_1)
 //line try_error_checks.kt:127:52
-		_t1 = 0
+		n = 0
 	}
-//line try_error_checks.kt:127:5
-	n := _t1
+//line try_error_checks.kt:128:5
 	return err + " " + strconv.Itoa(n)
 }
 
@@ -233,24 +226,26 @@ func Traced(s string) string {
 }
 
 //line try_error_checks.kt:142:1
-func TwoCalls(a string, b string) (result int) {
-	defer func() {
-//line try_error_checks.kt:143:5
-		if _t1 := recover(); _t1 != nil {
-//line try_error_checks.kt:143:5
-			switch rt.ToThrowable(_t1).(type) {
-			case rt.Exception:
+func TwoCalls(a string, b string) int {
+//line try_error_checks.kt:144:17
+	x, err := strconv.Atoi(a)
+//line try_error_checks.kt:144:17
+	if err != nil {
+//line try_error_checks.kt:144:17
+		rt.Catch[rt.Exception](err)
 //line try_error_checks.kt:148:9
-				result = -1
-			default:
-//line try_error_checks.kt:143:5
-				panic(_t1)
-			}
-		}
-//line try_error_checks.kt:143:5
-	}()
-	x := rt.Must(strconv.Atoi(a))
-	y := rt.Must(strconv.Atoi(b))
+		return -1
+	}
+//line try_error_checks.kt:145:17
+	y, err := strconv.Atoi(b)
+//line try_error_checks.kt:145:17
+	if err != nil {
+//line try_error_checks.kt:145:17
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:148:9
+		return -1
+	}
+//line try_error_checks.kt:146:9
 	return x + y
 }
 
@@ -411,4 +406,291 @@ func main() {
 	fmt.Println(WithFinally("six"))
 	fmt.Println(Divided("10", 2))
 	fmt.Println(Divided("10", 0))
+	fmt.Println(SumThree("1", "2", "3"))
+	fmt.Println(SumThree("1", "x", "3"))
+	fmt.Println(SumThree("1", "2", "z"))
+	Pair("4", "5")
+	Pair("4", "f")
+	fmt.Println(Digits("21", "7"))
+	fmt.Println(Digits("21", "seven"))
+	fmt.Println(Digits("x", "7"))
+	fmt.Println(SumPairs([]string{"1", "q", "2", "stop", "3"}))
+	fmt.Println(UnsafeBetween("2", "3"))
+	fmt.Println(UnsafeBetween("2", "c"))
+	fmt.Println(BigCatch("3", "4"))
+	fmt.Println(BigCatch("3", "d"))
+	fmt.Println(LoopInCatch("9", "4"))
+	fmt.Println(LoopInCatch("9", "y"))
+	fmt.Println(ShadowedTwo("5", "6"))
+	fmt.Println(ShadowedTwo("q", "6"))
+	fmt.Println(SameNames("2", "3"))
+	fmt.Println(SameNames("2", "q"))
+}
+
+//line try_error_checks.kt:252:1
+func SumThree(a string, b string, c string) string {
+	steps := 0
+//line try_error_checks.kt:255:17
+	x, err := strconv.Atoi(a)
+//line try_error_checks.kt:255:17
+	if err != nil {
+//line try_error_checks.kt:255:17
+		e := rt.Catch[rt.GoError](err)
+//line try_error_checks.kt:262:9
+		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+	}
+//line try_error_checks.kt:256:9
+	steps = 1
+	y, err := strconv.Atoi(b)
+//line try_error_checks.kt:257:17
+	if err != nil {
+//line try_error_checks.kt:257:17
+		e := rt.Catch[rt.GoError](err)
+//line try_error_checks.kt:262:9
+		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+	}
+//line try_error_checks.kt:258:9
+	steps = 2
+	z, err := strconv.Atoi(c)
+//line try_error_checks.kt:259:17
+	if err != nil {
+//line try_error_checks.kt:259:17
+		e := rt.Catch[rt.GoError](err)
+//line try_error_checks.kt:262:9
+		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+	}
+//line try_error_checks.kt:260:9
+	return "sum " + strconv.Itoa(x+y+z)
+}
+
+//line try_error_checks.kt:267:1
+func Pair(a string, b string) {
+	text := "?"
+//line try_error_checks.kt:270:17
+	if x, err := strconv.Atoi(a); err != nil {
+//line try_error_checks.kt:270:17
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:274:9
+		fmt.Println("no pair in '" + a + "' '" + b + "'")
+	} else if y, err := strconv.Atoi(b); err != nil {
+//line try_error_checks.kt:271:17
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:274:9
+		fmt.Println("no pair in '" + a + "' '" + b + "'")
+	} else {
+//line try_error_checks.kt:272:9
+		text = "pair " + strconv.Itoa(x) + "," + strconv.Itoa(y)
+	}
+//line try_error_checks.kt:276:5
+	fmt.Println("pair " + text)
+}
+
+//line try_error_checks.kt:280:1
+func Digits(a string, b string) int {
+	var n int
+	if first, err := strconv.Atoi(a); err != nil {
+//line try_error_checks.kt:282:21
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:286:9
+		n = -1
+	} else if _, err := strconv.ParseInt(b, 10, 64); err != nil {
+//line try_error_checks.kt:283:9
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:286:9
+		n = -1
+	} else {
+//line try_error_checks.kt:284:9
+		n = first * 2
+	}
+//line try_error_checks.kt:288:5
+	return n
+}
+
+//line try_error_checks.kt:292:1
+func SumPairs(xs []string) int {
+	total := 0
+	for _, x := range xs {
+//line try_error_checks.kt:296:21
+		a, err := strconv.Atoi(x)
+//line try_error_checks.kt:296:21
+		if err != nil {
+//line try_error_checks.kt:296:21
+			rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:300:17
+			if x == "stop" {
+//line try_error_checks.kt:300:30
+				break
+			}
+//line try_error_checks.kt:301:13
+			continue
+		}
+//line try_error_checks.kt:297:21
+		b, err := strconv.Atoi(x + "0")
+//line try_error_checks.kt:297:21
+		if err != nil {
+//line try_error_checks.kt:297:21
+			rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:300:17
+			if x == "stop" {
+//line try_error_checks.kt:300:30
+				break
+			}
+//line try_error_checks.kt:301:13
+			continue
+		}
+//line try_error_checks.kt:298:13
+		total += a + b
+	}
+//line try_error_checks.kt:304:5
+	return total
+}
+
+//line try_error_checks.kt:308:1
+func UnsafeBetween(a string, b string) (result int) {
+	defer func() {
+//line try_error_checks.kt:309:5
+		if _t1 := recover(); _t1 != nil {
+//line try_error_checks.kt:309:5
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
+//line try_error_checks.kt:315:9
+				result = -6
+			default:
+//line try_error_checks.kt:309:5
+				panic(_t1)
+			}
+		}
+//line try_error_checks.kt:309:5
+	}()
+	x := rt.Must(strconv.Atoi(a))
+	fmt.Println("first " + strconv.Itoa(x))
+	y := rt.Must(strconv.Atoi(b))
+	return x + y
+}
+
+//line try_error_checks.kt:320:1
+func BigCatch(a string, b string) (result int) {
+	defer func() {
+//line try_error_checks.kt:321:5
+		if _t1 := recover(); _t1 != nil {
+//line try_error_checks.kt:321:5
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
+//line try_error_checks.kt:326:9
+				fmt.Println("bad input")
+				fmt.Println("a=" + a)
+				fmt.Println("b=" + b)
+				fmt.Println("product unknown")
+				result = -7
+			default:
+//line try_error_checks.kt:321:5
+				panic(_t1)
+			}
+		}
+//line try_error_checks.kt:321:5
+	}()
+	x := rt.Must(strconv.Atoi(a))
+	y := rt.Must(strconv.Atoi(b))
+	return x * y
+}
+
+//line try_error_checks.kt:335:1
+func LoopInCatch(a string, b string) (result int) {
+	defer func() {
+//line try_error_checks.kt:336:5
+		if _t1 := recover(); _t1 != nil {
+//line try_error_checks.kt:336:5
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
+//line try_error_checks.kt:341:9
+				i := 0
+				for i < 2 {
+//line try_error_checks.kt:342:23
+					i++
+				}
+//line try_error_checks.kt:343:9
+				result = -8 - i
+			default:
+//line try_error_checks.kt:336:5
+				panic(_t1)
+			}
+		}
+//line try_error_checks.kt:336:5
+	}()
+	x := rt.Must(strconv.Atoi(a))
+	y := rt.Must(strconv.Atoi(b))
+	return x - y
+}
+
+//line try_error_checks.kt:349:1
+func ShadowedTwo(a string, b string) (result int) {
+	x := 1
+	defer func() {
+//line try_error_checks.kt:351:5
+		if _t1 := recover(); _t1 != nil {
+//line try_error_checks.kt:351:5
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
+//line try_error_checks.kt:356:9
+				result = x
+			default:
+//line try_error_checks.kt:351:5
+				panic(_t1)
+			}
+		}
+//line try_error_checks.kt:351:5
+	}()
+//line try_error_checks.kt:351:9
+	{
+		x := rt.Must(strconv.Atoi(a))
+		y := rt.Must(strconv.Atoi(b))
+		return x + y
+	}
+}
+
+//line try_error_checks.kt:361:1
+func SameNames(a string, b string) int {
+	total := 0
+//line try_error_checks.kt:364:17
+	if _t1, err := strconv.Atoi(a); err != nil {
+//line try_error_checks.kt:364:17
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:368:9
+		total = -1
+	} else {
+//line try_error_checks.kt:364:9
+		x := _t1
+		if _t2, err := strconv.Atoi(b); err != nil {
+//line try_error_checks.kt:365:17
+			rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:368:9
+			total = -1
+		} else {
+//line try_error_checks.kt:365:9
+			y := _t2
+			total = x + y
+		}
+	}
+//line try_error_checks.kt:371:17
+	if _t3, err := strconv.Atoi(b); err != nil {
+//line try_error_checks.kt:371:17
+		rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:375:9
+		total -= 1
+	} else {
+//line try_error_checks.kt:371:9
+		x := _t3
+		if _t4, err := strconv.Atoi(a); err != nil {
+//line try_error_checks.kt:372:17
+			rt.Catch[rt.Exception](err)
+//line try_error_checks.kt:375:9
+			total -= 1
+		} else {
+//line try_error_checks.kt:372:9
+			y := _t4
+			total += x * y
+		}
+	}
+//line try_error_checks.kt:377:5
+	return total
 }

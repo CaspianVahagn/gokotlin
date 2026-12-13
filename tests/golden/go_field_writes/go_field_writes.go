@@ -68,19 +68,13 @@ func main() {
 	})
 //line go_field_writes.kt:28:5
 	server := rt.NotNil(httptest.NewServer(mux))
-	defer func() {
-//line go_field_writes.kt:45:16
-		server.Close()
-//line go_field_writes.kt:29:5
-	}()
+	defer server.Close()
 	seen := 0
 	client := &http.Client{}
 	client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
 //line go_field_writes.kt:32:16
 		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
-			_t1 := seen
-//line go_field_writes.kt:33:13
-			seen = _t1 + len(via)
+			seen += len(via)
 			fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
 			return rt.WrapError(http.ErrUseLastResponse)
 //line go_field_writes.kt:32:32

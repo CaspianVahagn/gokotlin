@@ -1,0 +1,20 @@
+level=INFO msg=hello k=v
+level=INFO msg=again k2=v2
+level=INFO msg=changed k3=v2
+k3=v2 x=y
+k3=v2
+n=1 <nil>
+level=INFO msg="as any" k3=v2 k3=v2
+show k3=v2
+[a=1 b=2]
+level=INFO msg=listed a=1 b=2
+level=INFO msg=mutable c=3 d=4
+[e=5]
+level=INFO msg=spread f=6 g=7
+map[h:h=8]
+i=9
+a=1
+true
+attr c
+1970-01-01 00:00:00 +0000 UTC
+buf

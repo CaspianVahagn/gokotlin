@@ -114,33 +114,28 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:37:19
 	var _t8 *rt.Result[int]
 //line channels.kt:37:19
-	for {
+	func() {
 //line channels.kt:37:19
-		func() {
+		defer func() {
 //line channels.kt:37:19
-			defer func() {
+			if _t9 := recover(); _t9 != nil {
 //line channels.kt:37:19
-				if _t9 := recover(); _t9 != nil {
+				switch e_1 := rt.ToThrowable(_t9).(type) {
+				case rt.Throwable:
 //line channels.kt:37:19
-					switch e_1 := rt.ToThrowable(_t9).(type) {
-					case rt.Throwable:
-//line channels.kt:37:19
-						_t8 = rt.ResultFailure[int](e_1)
-					}
+					_t8 = rt.ResultFailure[int](e_1)
 				}
-//line channels.kt:37:19
-			}()
-//line channels.kt:37:48
-			_t10 := make(chan int)
-//line channels.kt:37:58
-			rt.CloseChannel(_t10)
-//line channels.kt:37:19
-			_t8 = rt.ResultSuccess[int](rt.Receive(ctx, _t10))
+			}
 //line channels.kt:37:19
 		}()
+//line channels.kt:37:48
+		_t10 := make(chan int)
+//line channels.kt:37:58
+		rt.CloseChannel(_t10)
 //line channels.kt:37:19
-		break
-	}
+		_t8 = rt.ResultSuccess[int](rt.Receive(ctx, _t10))
+//line channels.kt:37:19
+	}()
 //line channels.kt:37:5
 	var failure rt.Throwable
 //line channels.kt:37:80

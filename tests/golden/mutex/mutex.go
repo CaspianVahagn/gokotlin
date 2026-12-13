@@ -30,55 +30,36 @@ func Failing(ctx context.Context, m *sync.Mutex) {
 	}()
 	m.Lock()
 //line mutex.kt:8:11
-	func() {
-//line mutex.kt:8:11
-		defer func() {
-//line mutex.kt:8:11
-			m.Unlock()
-//line mutex.kt:8:11
-		}()
+	defer m.Unlock()
 //line mutex.kt:8:22
-		panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
-//line mutex.kt:8:11
-	}()
-//line mutex.kt:8:11
-	panic(rt.Unreachable())
+	panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
 }
 
 //line mutex.kt:15:9
 func Early(ctx context.Context, m *sync.Mutex, stop bool) int {
-	for {
+	m.Lock()
 //line mutex.kt:16:7
-		m.Lock()
+	var _t1 bool
 //line mutex.kt:16:7
-		var _t1 int
+	var _t2 int
 //line mutex.kt:16:7
-		var _t2 int
+	func() {
 //line mutex.kt:16:7
-		func() {
-//line mutex.kt:16:7
-			defer func() {
-//line mutex.kt:16:7
-				m.Unlock()
-//line mutex.kt:16:7
-			}()
-			if stop {
-				_t2 = 5
+		defer m.Unlock()
+		if stop {
+			_t2 = 5
 //line mutex.kt:18:13
-				_t1 = 1
+			_t1 = true
 //line mutex.kt:18:13
-				return
-			}
-			fmt.Println("not stopped")
-//line mutex.kt:16:7
-		}()
-//line mutex.kt:18:13
-		if _t1 == 1 {
-//line mutex.kt:18:13
-			return _t2
+			return
 		}
+		fmt.Println("not stopped")
 //line mutex.kt:16:7
-		break
+	}()
+//line mutex.kt:18:13
+	if _t1 {
+//line mutex.kt:18:13
+		return _t2
 	}
 //line mutex.kt:22:5
 	return 6
@@ -97,24 +78,11 @@ func main() {
 //line mutex.kt:29:23
 				_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
 //line mutex.kt:29:34
-					for {
+					m.Lock()
 //line mutex.kt:29:34
-						m.Lock()
-//line mutex.kt:29:34
-						func() {
-//line mutex.kt:29:34
-							defer func() {
-//line mutex.kt:29:34
-								m.Unlock()
-//line mutex.kt:29:34
-							}()
+					defer m.Unlock()
 //line mutex.kt:29:45
-							count += 1
-//line mutex.kt:29:34
-						}()
-//line mutex.kt:29:34
-						break
-					}
+					count += 1
 				})
 			}
 		})

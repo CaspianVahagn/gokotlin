@@ -35,7 +35,9 @@ func (t *Tag) Text(s string) {
 func (t *Tag) Tag(name string, init func(*Tag)) {
 	t_ := NewTag(name)
 	init(t_)
-	t.Children = t.Children + t_.Render()
+	_t1 := t.Children
+//line dsl_builder.kt:17:9
+	t.Children = _t1 + t_.Render()
 }
 
 //line dsl_builder.kt:19:5
@@ -56,12 +58,16 @@ func NewHtml() *Html {
 
 //line dsl_builder.kt:25:5
 func (h *Html) Head(init func(*Tag)) {
-	h.Children = h.Children + Build("head", init)
+	_t1 := h.Children
+//line dsl_builder.kt:26:9
+	h.Children = _t1 + Build("head", init)
 }
 
 //line dsl_builder.kt:28:5
 func (h *Html) Body(init func(*Tag)) {
-	h.Children = h.Children + Build("body", init)
+	_t1 := h.Children
+//line dsl_builder.kt:29:9
+	h.Children = _t1 + Build("body", init)
 }
 
 //line dsl_builder.kt:31:5

@@ -1,0 +1,54 @@
+25
+-1
+outer caught rethrown negative -2
+-2
+outer caught zero
+-2
+outer body 5
+inner body 5
+inner finally
+outer finally
+value 20
+outer body -5
+inner body -5
+inner catch
+inner finally
+outer catch from inner
+outer finally
+caught
+outer body 0
+inner body 0
+inner finally
+outer catch zero
+outer finally
+caught
+deep 50
+level 3 finally
+level 3 finally
+level 2 caught negative -2
+level 3 finally
+level 1 caught zero
+outer x 5
+25
+outer x -3
+3
+outer x 1
+0
+closure body 2
+closure inner finally
+after value 50
+closure body -2
+closure inner finally
+after inner negative -2
+closure body 0
+closure inner finally
+after outer zero
+got 100
+after the inner try
+not last caught
+after the inner try
+not last outer zero
+jumps -1
+jumps -2
+jumps 25
+11100

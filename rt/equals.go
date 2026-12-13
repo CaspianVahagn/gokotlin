@@ -17,7 +17,8 @@ type Equaler interface {
 // has an Equals method decides itself; any other value is equal to a value of the same comparable Go type that holds the same value (so 1
 // and int64(1) differ, as the boxes of Int and Long do in Kotlin, and two class instances without equals are equal only when they are the same
 // pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver. Floats compare by their bits, as Kotlin's boxed
-// equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE).
+// equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE). A Go struct value
+// whose type == cannot compare (`slog.Attr`) is equal to one of the same type with the same contents (reflect.DeepEqual, P-270).
 func Equals(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
@@ -34,8 +35,13 @@ func Equals(a, b any) bool {
 	// are equal, P-195); a class reference compares by identity (a generic `T` may be either, ADR-0003)
 	a, b = unbox(a), unbox(b)
 	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
-	if ta != tb || !ta.Comparable() {
+	if ta != tb {
 		return false
+	}
+	// a Go struct by value that Go cannot compare with == (`slog.Attr`), which Go or Kotlin put into an `any` (P-105, P-270): equal by its contents, so
+	// `xs.contains(attr)` of a `List<Any>` finds the struct that Kotlin stored there
+	if !ta.Comparable() {
+		return ta.Kind() == reflect.Struct && reflect.DeepEqual(a, b)
 	}
 	return scalarEqual(a, b)
 }

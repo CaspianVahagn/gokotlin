@@ -1,0 +1,18 @@
+2 a=x, env=prod
+2 a=x, env=prod
+1 env=prod
+2 a=x, env=null
+3 q=hi!, b=y, c=z
+3 a=x, q=hi!, c=z
+3 a=x, b=y, q=hi!
+2 a=x, k!=y
+eval k1
+eval v1
+eval k2
+eval v3
+3 k1=v1, k2=v2!, k3=v3
+eval x
+3 a=x, q=m!, z=w
+first 1
+0 2
+2 one two!

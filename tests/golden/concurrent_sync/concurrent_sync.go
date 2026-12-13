@@ -147,17 +147,7 @@ func main() {
 	}()
 	mu.Lock()
 //line concurrent_sync.kt:54:12
-	func() {
-//line concurrent_sync.kt:54:12
-		defer func() {
-//line concurrent_sync.kt:54:12
-			mu.Unlock()
-//line concurrent_sync.kt:54:12
-		}()
+	defer mu.Unlock()
 //line concurrent_sync.kt:54:23
-		panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
-//line concurrent_sync.kt:54:12
-	}()
-//line concurrent_sync.kt:54:12
-	panic(rt.Unreachable())
+	panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
 }

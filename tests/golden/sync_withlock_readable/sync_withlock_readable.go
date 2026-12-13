@@ -81,26 +81,14 @@ func (b *Bank) TransferAudit(amount int) int {
 //line sync_withlock_readable.kt:24:49
 	this.Lock()
 //line sync_withlock_readable.kt:24:49
-	var _t2 int
-//line sync_withlock_readable.kt:24:49
-	func() {
-//line sync_withlock_readable.kt:24:49
-		defer this.Unlock()
-		_t3 := b.mu
+	defer this.Unlock()
+	_t2 := b.mu
 //line sync_withlock_readable.kt:25:12
-		_t3.Lock()
+	_t2.Lock()
 //line sync_withlock_readable.kt:25:12
-		func() {
-//line sync_withlock_readable.kt:25:12
-			defer _t3.Unlock()
-			b.balance += amount
-			_t2 = b.balance
-//line sync_withlock_readable.kt:25:12
-		}()
-//line sync_withlock_readable.kt:24:49
-	}()
-//line sync_withlock_readable.kt:29:6
-	return _t2
+	defer _t2.Unlock()
+	b.balance += amount
+	return b.balance
 }
 
 //line sync_withlock_readable.kt:32:1

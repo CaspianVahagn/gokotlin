@@ -146,7 +146,81 @@ dropped as P-243 does for the IR's own `return`s.
 ### Shape C: `try` / `finally` that ends a function
 
 Shape B without catches: `defer` in the function, no named result (`l.Lock(); defer l.Unlock(); return b.balance` for a `withLock` that ends a function).
-`use { }` keeps its form: it is inlined into a `for { ...; break }` block (ReturnableBlocks), so its `try` never ends a function (follow-up P-248).
+An inlined `use { }` is shape B since P-248 (below).
+
+### Extension (P-248, 2026-12-13): inlined `try`s and `try`s at the end of a `try`
+
+Shapes B and C did not see the `try` of an inline function (`use`, the `withLock` of `kotlinx.coroutines`, `runCatching`) whose source writes
+`try { return block(this) } catch ... finally ...`: the inliner's `return` left the `try` with a jump, which ReturnableBlocks made a `for { ...; break }`
+around the `try`, so the `try` never ended a function. Four changes, each of which keeps what a program does:
+
+1. **ReturnableBlocks**: a `return@block v` at the end of the body or of a catch of a `try` that is the last statement of the inlined body is the store
+   `_t = v` without a jump. The `finally` runs after the store as it ran after the `return`, and the block ends right after the `try`; a `return` inside the
+   body or in the `finally` stays a jump. The `for { ...; break }` is gone wherever such a function is inlined (`use` in the middle of a function is a
+   `{ var primary ...; func() { ... }() }` block).
+2. **Shape B through blocks and copies**: the tail `try` may be the last statement of plain blocks at the end of the function (the inlined body:
+   `var primary rt.Throwable = nil` of `use` runs first, before the `defer`s), and `var _t; ...; val n = _t; return n` returns `_t` (a `val` copy that only
+   the next statement reads, of the same type). The function's own `defer`s then hold the close of `use`:
+
+   ```go
+   func Copied() int {
+   	_t1 := NewRes("copied", false)
+   	var primary rt.Throwable = nil
+   	defer func() { if _t1 != nil { if primary == nil { _t1.Close() } else { /* close, addSuppressed */ } } }()
+   	defer func() { if _t2 := recover(); _t2 != nil { switch e := rt.ToThrowable(_t2).(type) { case rt.Throwable: primary = e; panic(e) } } }()
+   	fmt.Println("in " + _t1.Name)
+   	return len(_t1.Name) * 2
+   }
+   ```
+
+   A declaration of those blocks whose Go name another local of the function has keeps a Go block `{ ... }` around the level (a `defer` in a block is
+   still the function's).
+3. **Nested tails**: a `try` at the end of the body of a tail `try` ends the function too (its paths end in the function's `return`, or in the store of
+   the outer `try`'s value); it is deferred after the outer handlers, so its handlers run first, as its closure's did, and the outer handler sees what the
+   inner one lets through or throws (a panic in a deferred function replaces the one in flight, which `recover` in an earlier `defer` then sees). The same
+   holds in the closure of a `try` that does not end a function: a `try` at the end of the closure's body that nothing jumps out of (no `return`, `break`,
+   `continue`) is deferred by that closure, not by a closure of its own (`try { f.use { ... } } catch (e: GoError) { ... }` is one closure).
+
+4. **No copy of an error check's value**: `var _t; try { _t = f() } catch ... { _t = v }; val n = _t` of an error check (shape A) prints `_t` as `n`
+   (`n, err := f()`, `n = v` in the catch) and nothing for `val n = _t`, when `n` is read, has the type of `_t`, is its only reader, and no other local of
+   the function has `n`'s Go name (`n` is declared where `_t` was, before the `try`: it must not hide a name that the `try` reads).
+
+P-248's other two shapes are P-272, below.
+
+### Extension (P-272, 2026-12-13): several Go calls in one error check, `defer c.Unlock()` on a user receiver
+
+1. **Several Go calls (shape A).** Rule 2 of shape A allows more than one statement with a Go call whose `error` is thrown; every other statement is still
+   **safe** (the predicate above, unchanged). Each call is checked where it is, with a copy of the catch:
+
+   ```go
+   x, err := strconv.Atoi(a)            // catch cannot complete: the checks follow each other
+   if err != nil { rt.Catch[rt.Exception](err); return -1 }
+   steps = 1                            // safe statements between the calls run between the checks
+   y, err := strconv.Atoi(b)
+   if err != nil { rt.Catch[rt.Exception](err); return -1 }
+
+   if x, err := strconv.Atoi(a); err != nil { <catch> } else if y, err := strconv.Atoi(b); err != nil { <catch> } else { <rest> }   // catch completes
+   ```
+
+   The catch sees what it saw: the exception of the call that failed (the calls before it succeeded, the ones after it do not run, as Kotlin's body
+   stopped there). **Copy, not a local func.** The other candidate, `handle := func(err error) T { <catch> }` called by each check, was measured against
+   the copy (completion note of P-272): it is shorter only for a long catch, it cannot make a `break` / `continue` of the caller, a catch that
+   returns on some paths only has no form at all (`return handle(err)` needs a return on every path), and it reads unlike Go code, which repeats the
+   handling at each `if err != nil`. The copy keeps every jump a plain jump.
+   It is limited to a catch that Go may see twice: its copies add at most four statements (`(calls - 1) * size`, an `if` / `when` counting one plus its
+   branches), and it has no loop (a Go label is one per function), no `try`, no lambda, local function or class (a declaration of the file). A
+   declaration of the body before the last call whose Go name is the name of a local the catch uses keeps the closure (a later copy of the catch would
+   be in its Go scope; Kotlin's catch does not see the body's locals). Anything else keeps the closure, or shape B where the `try` ends a function.
+2. **`defer c.M()` (shapes B, C and the closure).** A `finally` block that is one call of a method without arguments is `defer c.M()` when the receiver
+   `c` is a `val` (not `lateinit`) or a parameter (`this`, an extension receiver, the receiver variable of an inlined function, a `_t<n>` of the
+   lowering), read without a smart cast and not stored into in the `try`; and the method is declared with a pointer receiver on the struct `c` points to:
+   a final class of the program (its own method, not a fake override: an inherited method is promoted through the embedded base), a Go struct of a
+   binding stub (`recv = "pointer"`, no `via`, no `error` result), or a stdlib class that is a pointer to a Go struct (`*sync.Mutex`, `*sync.WaitGroup`,
+   `*strings.Builder`, `*rt.Scope`). Then the receiver and the method value that `defer` evaluates at registration are what the Kotlin call reads at the
+   end, registering cannot panic (a `nil` pointer reaches the method when it runs, as the Kotlin call would), and the struct is read when the method
+   runs. A `var` (a closure may change it), a field, an interface or open class (a `nil` interface panics at the `defer`), a value receiver (the `defer`
+   copies the struct) keep the func literal. This replaces P-125's rule on the Go name (`_t...` or `this`), which also took a user `var` whose name
+   starts with `_t` (`var _tag = ...; try { _tag = ... } finally { _tag.leave() }` closed the old value: silently wrong, fixed).
 
 ### Cost
 

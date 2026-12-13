@@ -34,29 +34,24 @@ func (p *ParseError) Kind() string {
 func Chain() int {
 	var _t1 *rt.Result[int]
 //line result.kt:5:13
-	for {
+	func() {
 //line result.kt:5:13
-		func() {
+		defer func() {
 //line result.kt:5:13
-			defer func() {
+			if _t2 := recover(); _t2 != nil {
 //line result.kt:5:13
-				if _t2 := recover(); _t2 != nil {
+				switch e_1 := rt.ToThrowable(_t2).(type) {
+				case rt.Throwable:
 //line result.kt:5:13
-					switch e_1 := rt.ToThrowable(_t2).(type) {
-					case rt.Throwable:
-//line result.kt:5:13
-						_t1 = rt.ResultFailure[int](e_1)
-					}
+					_t1 = rt.ResultFailure[int](e_1)
 				}
-//line result.kt:5:13
-			}()
-//line result.kt:5:13
-			_t1 = rt.ResultSuccess[int](5)
+			}
 //line result.kt:5:13
 		}()
 //line result.kt:5:13
-		break
-	}
+		_t1 = rt.ResultSuccess[int](5)
+//line result.kt:5:13
+	}()
 //line result.kt:5:5
 	var r *rt.Result[int]
 //line result.kt:5:31
@@ -102,38 +97,25 @@ func Chain() int {
 }
 
 //line result.kt:12:1
-func Failing(n int) *rt.Result[int] {
-	var _t1 *rt.Result[int]
+func Failing(n int) (result *rt.Result[int]) {
+	defer func() {
 //line result.kt:13:12
-	for {
+		if _t1 := recover(); _t1 != nil {
 //line result.kt:13:12
-		func() {
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.Throwable:
 //line result.kt:13:12
-			defer func() {
-//line result.kt:13:12
-				if _t2 := recover(); _t2 != nil {
-//line result.kt:13:12
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.Throwable:
-//line result.kt:13:12
-						_t1 = rt.ResultFailure[int](e)
-					}
-				}
-//line result.kt:13:12
-			}()
-			if n < 0 {
-//line result.kt:14:20
-				panic(NewParseError("negative " + strconv.Itoa(n)))
+				result = rt.ResultFailure[int](e)
 			}
+		}
 //line result.kt:13:12
-			_t1 = rt.ResultSuccess[int](n * 10)
-//line result.kt:13:12
-		}()
-//line result.kt:13:12
-		break
+	}()
+	if n < 0 {
+//line result.kt:14:20
+		panic(NewParseError("negative " + strconv.Itoa(n)))
 	}
-//line result.kt:13:5
-	return _t1
+//line result.kt:13:12
+	return rt.ResultSuccess[int](n * 10)
 }
 
 //line result.kt:20:1
@@ -196,35 +178,22 @@ func Rethrow() rt.Throwable {
 }
 
 //line result.kt:32:1
-func Divide(d int) *rt.Result[int] {
+func Divide(d int) (result *rt.Result[int]) {
 //line result.kt:32:35
-	var _t1 *rt.Result[int]
+	defer func() {
 //line result.kt:32:35
-	for {
+		if _t1 := recover(); _t1 != nil {
 //line result.kt:32:35
-		func() {
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.Throwable:
 //line result.kt:32:35
-			defer func() {
+				result = rt.ResultFailure[int](e)
+			}
+		}
 //line result.kt:32:35
-				if _t2 := recover(); _t2 != nil {
+	}()
 //line result.kt:32:35
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.Throwable:
-//line result.kt:32:35
-						_t1 = rt.ResultFailure[int](e)
-					}
-				}
-//line result.kt:32:35
-			}()
-//line result.kt:32:35
-			_t1 = rt.ResultSuccess[int](10 / d)
-//line result.kt:32:35
-		}()
-//line result.kt:32:35
-		break
-	}
-//line result.kt:32:57
-	return _t1
+	return rt.ResultSuccess[int](10 / d)
 }
 
 //line result.kt:34:1
@@ -418,29 +387,24 @@ func main() {
 	fmt.Println(rt.Str(_t27))
 	var _t28 *rt.Result[string]
 //line result.kt:52:13
-	for {
+	func() {
 //line result.kt:52:13
-		func() {
+		defer func() {
 //line result.kt:52:13
-			defer func() {
+			if _t29 := recover(); _t29 != nil {
 //line result.kt:52:13
-				if _t29 := recover(); _t29 != nil {
+				switch e_1 := rt.ToThrowable(_t29).(type) {
+				case rt.Throwable:
 //line result.kt:52:13
-					switch e_1 := rt.ToThrowable(_t29).(type) {
-					case rt.Throwable:
-//line result.kt:52:13
-						_t28 = rt.ResultFailure[string](e_1)
-					}
+					_t28 = rt.ResultFailure[string](e_1)
 				}
-//line result.kt:52:13
-			}()
-//line result.kt:52:13
-			_t28 = rt.ResultSuccess[string]("text")
+			}
 //line result.kt:52:13
 		}()
 //line result.kt:52:13
-		break
-	}
+		_t28 = rt.ResultSuccess[string]("text")
+//line result.kt:52:13
+	}()
 //line result.kt:52:36
 	var _t30 *rt.Result[int]
 //line result.kt:52:36

@@ -1,6 +1,8 @@
 package gokotlin.backend.lower
 
 import gokotlin.backend.codegen.GoImplements
+import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
@@ -35,6 +37,7 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.statements
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.name.Name
@@ -62,7 +65,8 @@ import org.jetbrains.kotlin.name.Name
  *   its own temporary counter (`_t1` restarts inside every literal; a literal never sees the temporaries of the function around it,
  *   so the names cannot collide). The enclosing function's statement list is not touched by them.
  * - A `var` that some lambda or local function assigns is not stable: a call between two operands may change it (S1-07, Q41), so
- *   such a read is spilled like a call result when a later operand contains a call.
+ *   such a read is spilled like a call result when a later operand contains a call. The same holds for a `var` top-level property, an array element and a
+ *   `var` field (P-274), and the elements of a vararg literal (`listOf(n, inc())`, the key and value of a `mapOf` entry) are operands like call arguments.
  *
  * Source offsets of the originating expression are copied to every node created here, which keeps `//line` mapping.
  * - `try` (S4-02) is handled like a `when`: as a value it gets a temporary that the body and every `catch` assign (a branch that ends in
@@ -476,11 +480,16 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(expression.arguments, isStringPlus(expression))) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
-                if (hasClosureHazard(expression.arguments)) found = true else super.visitStringConcatenation(expression)
+                if (hasClosureHazard(expression.arguments, stringified = true)) found = true else super.visitStringConcatenation(expression)
+            }
+
+            // P-274: the elements of a vararg literal are the operands of one Go composite literal (`[]int{n, inc()}`), the literal is one argument of its call
+            override fun visitVararg(expression: IrVararg) {
+                if (hasClosureHazard(varargOperands(expression))) found = true else super.visitVararg(expression)
             }
 
             override fun visitVariable(declaration: IrVariable) {
@@ -536,11 +545,16 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(expression.arguments, isStringPlus(expression))) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
-                if (hasClosureHazard(expression.arguments)) found = true else super.visitStringConcatenation(expression)
+                if (hasClosureHazard(expression.arguments, stringified = true)) found = true else super.visitStringConcatenation(expression)
+            }
+
+            // P-274: the elements of a vararg literal are the operands of one Go composite literal (`[]int{n, inc()}`), the literal is one argument of its call
+            override fun visitVararg(expression: IrVararg) {
+                if (hasClosureHazard(varargOperands(expression))) found = true else super.visitVararg(expression)
             }
 
             override fun visitFunction(declaration: IrFunction) {}
@@ -930,13 +944,13 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrTypeOperatorCall -> { e.argument = value(e.argument, pre); e }
             is IrStringConcatenation -> {
                 val args = e.arguments.toMutableList<IrExpression?>()
-                operands(args, pre)
+                operands(args, pre, stringified = true)
                 e.arguments.clear()
                 e.arguments.addAll(args.filterNotNull())
                 e
             }
             is IrCall -> {
-                if (!hasValueForm(e)) { operands(e.arguments, pre); e }
+                if (!hasValueForm(e)) { operands(e.arguments, pre, isStringPlus(e)); e }
                 else {
                     val form = valueForm(e, pre)
                     if (form.before == null) { pre += e; form.after!! }
@@ -951,11 +965,20 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
             is IrMemberAccessExpression<*> -> { operands(e.arguments, pre); e }
             is IrVararg -> {
-                val parts = e.elements.map { (it as? IrSpreadElement)?.expression ?: it as IrExpression }.toMutableList<IrExpression?>()
+                // P-262 (GK-101): an element written `a to b` is two operands, its key and its value: making the Pair runs nothing, so an earlier entry of a map
+                // literal is spilled as its key and value where the order needs it (constants and pure reads not at all), never as a Pair variable, which the map
+                // literal intrinsic could not read as an entry (`mapOf("a" to "x", "env" to r.query("env"))` with an inline `query` that has a local)
+                val pairs = e.elements.map { el -> (el as? IrCall)?.takeIf { isKotlinTo(it) } }
+                val parts = varargOperands(e).toMutableList<IrExpression?>()
                 operands(parts, pre)
+                var k = 0
                 e.elements.forEachIndexed { i, el ->
-                    val v = parts[i]!!
-                    if (el is IrSpreadElement) el.expression = v else e.elements[i] = v
+                    val pair = pairs[i]
+                    if (pair != null) { pair.arguments[0] = parts[k++]; pair.arguments[1] = parts[k++] }
+                    else {
+                        val v = parts[k++]!!
+                        if (el is IrSpreadElement) el.expression = v else e.elements[i] = v
+                    }
                 }
                 e
             }
@@ -964,19 +987,19 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     }
 
     /**
-     * Evaluation order: operands before the last one that needs statements are spilled unless they are pure. A read of a `var` that
-     * a closure assigns is also spilled when a later operand calls something: Go leaves the order of such a read and the call
+     * Evaluation order: operands before the last one that needs statements are spilled unless they are pure. A read that a call may
+     * change ([readsClosureVar]: a `var` a closure assigns, a `var` property or field, an array element) is also spilled when a later operand calls something: Go leaves the order of such a read and the call
      * unspecified (gc reads after the call), Kotlin reads first.
      */
-    private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>) {
+    private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>, stringified: Boolean = false) {
         val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { value(it, p) } } }
         val last = parts.indexOfLast { it.first.isNotEmpty() }
-        val lastCall = parts.indexOfLast { p -> p.second?.let { containsCall(it) } == true }
+        val lastCall = parts.indexOfLast { p -> p.second?.let { operandRunsCode(it, stringified) } == true }
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
             val later = parts.drop(i + 1)
-            val spill = r != null && ((i < last && !isPure(r, later.flatMap { it.first })) || (i < lastCall && readsClosureVar(r)))
+            val spill = r != null && ((i < last && !isPure(r, later.flatMap { it.first })) || (i < lastCall && readsClosureVar(r, stringified)))
             if (spill) {
                 val t = temp(r.type, r)
                 t.initializer = r
@@ -987,30 +1010,197 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
     }
 
-    /** True when an operand reads a closure-assigned `var` and a later operand contains a call. */
-    private fun hasClosureHazard(args: List<IrExpression?>): Boolean {
-        val firstRead = args.indexOfFirst { it != null && readsClosureVar(it) }
-        return firstRead >= 0 && args.drop(firstRead + 1).any { it != null && containsCall(it) }
+    /** P-262: Kotlin's `a to b` with both arguments (not a `to` of the user's code, which may run anything): it only makes the Pair. */
+    private fun isKotlinTo(c: IrCall): Boolean =
+        c.arguments.size == 2 && c.arguments.all { it != null } && c.symbol.owner.kotlinFqName.asString() == "kotlin.to"
+
+    /**
+     * The operands of the vararg literal [v] in Kotlin's order (P-262, P-274): an element, the array of a spread element, or the key and the value of an element
+     * written `a to b`. Go evaluates them as the operands of one composite literal, so [hasClosureHazard] and [operands] look at them, not at the literal as a whole.
+     */
+    private fun varargOperands(v: IrVararg): List<IrExpression> = v.elements.flatMap { el ->
+        val pair = (el as? IrCall)?.takeIf { isKotlinTo(it) }
+        when {
+            pair != null -> listOf(pair.arguments[0]!!, pair.arguments[1]!!)
+            el is IrSpreadElement -> listOf(el.expression)
+            else -> listOf(el as IrExpression)
+        }
     }
 
     /**
-     * True when [e] reads something that a call elsewhere may change: a `var` that a closure assigns (Q41), a `var` top-level property
-     * (S1-09, Q48) or an array element. Go leaves the order of such a read and a later call unspecified.
+     * True when an operand reads something a call may change ([readsClosureVar]) and a later operand runs code ([operandRunsCode]; [stringified]: the
+     * operands of a string template or of `String.plus`, which Go turns into text).
      */
-    private fun readsClosureVar(e: IrElement): Boolean {
+    private fun hasClosureHazard(args: List<IrExpression?>, stringified: Boolean = false): Boolean {
+        val firstRead = args.indexOfFirst { it != null && readsClosureVar(it, stringified) }
+        return firstRead >= 0 && args.drop(firstRead + 1).any { it != null && operandRunsCode(it, stringified) }
+    }
+
+    /**
+     * P-275: Go runs code when it evaluates the operand [e]: [containsCall], or, as an operand of a string template or of `String.plus` ([stringified]),
+     * a value that is no `String` or primitive: its text is a call that may run the user's `toString` (`t.String()`, `rt.ToString(xs)`).
+     */
+    private fun operandRunsCode(e: IrExpression, stringified: Boolean): Boolean = (stringified && !isPlainValue(e.type)) || containsCall(e)
+
+    /**
+     * P-275: a `String`, a primitive or a collection or array of such values (nullable or not): Go prints and compares it without running code of the
+     * program (`strconv.Itoa(n)`, `rt.ToString(xs)` of a `[]string`, `rt.Equals`). A class, an interface, a type parameter or `Any` may run its `toString` / `equals`.
+     */
+    private fun isPlainValue(t: IrType): Boolean {
+        val type = t as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: return false
+        val fq = type.classOrNull?.owner?.kotlinFqName?.asString() ?: return false
+        if (fq == "kotlin.String" || fq in gokotlin.backend.codegen.Operators.OWNERS || fq in gokotlin.backend.codegen.Operators.UNSIGNED) return true
+        if (Builtins.isArrayClass(fq) && type.arguments.isEmpty()) return true // IntArray, ...
+        if (fq !in PLAIN_CONTAINERS) return false
+        return type.arguments.all { a -> (a as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type?.let { isPlainValue(it) } == true }
+    }
+
+    /** The collections whose text and equality Go computes from their elements alone ([isPlainValue]). */
+    private val PLAIN_CONTAINERS = setOf(
+        "kotlin.Array", "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.collections.Set", "kotlin.collections.MutableSet",
+        "kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.Collection", "kotlin.collections.ArrayList",
+    )
+
+    /**
+     * P-275: Go writes a template operand of type [t] as a call that receives it: `strconv.Itoa(n)`, `strconv.FormatBool(b)`, `rt.FormatDouble(d)`,
+     * `rt.Str(p)` of a nullable box (`Int?`, `String?`; IrToGo's `templateParts`, `Templates`). Go evaluates that call's argument before the call and the
+     * calls of the expression in order, so a read there needs no temporary before a later call ([readsClosureVar]). Not a `String` (no call) nor a `Char`
+     * (the conversion `string(c)`).
+     */
+    private fun textIsCall(t: IrType): Boolean {
+        if (TypeMapper.isBoxed(t)) return true
+        if (t.isMarkedNullable()) return false
+        val fq = TypeMapper.fqName(t) ?: return false
+        return (fq in gokotlin.backend.codegen.Operators.OWNERS || fq in gokotlin.backend.codegen.Operators.UNSIGNED) && fq != "kotlin.Char"
+    }
+
+    /** `s + x` of `String.plus`: Go writes its operand as text, as a template's ([operandRunsCode]). */
+    private fun isStringPlus(e: IrMemberAccessExpression<*>): Boolean =
+        e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.StringPlus
+
+    /**
+     * True when [e] reads something that a call elsewhere may change: a `var` that a closure assigns (Q41), a `var` top-level property
+     * (S1-09, Q48), an array element, or a `var` field (P-274: a `var` member property with a default getter, a field of a Go struct or a Go
+     * package variable of a binding stub, a non-final backing field), the element of a `List` / `MutableList` (P-275: Go's slice index `xs[i]`) or
+     * an entry of a map that Go may read as the index `m[k]` ([mapIndexForm]). Go leaves the order of such a read and a later call unspecified.
+     *
+     * P-275 (Q675): a read inside a Go call ([isGoCall]: its function value, receiver or arguments) is not counted. Go evaluates them before the call runs,
+     * and runs the calls of an expression in their lexical order, so the read already happens before every call that comes after the call that holds it.
+     */
+    private fun readsClosureVar(e: IrExpression, stringified: Boolean = false): Boolean {
+        if (stringified && textIsCall(e.type)) return false
         var found = false
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
             override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in closureWrites) found = true }
+            override fun visitGetField(expression: IrGetField) { if (!expression.symbol.owner.isFinal) found = true else super.visitGetField(expression) }
+            override fun visitStringConcatenation(expression: IrStringConcatenation) {
+                expression.arguments.forEach { a -> if (!found && !textIsCall(a.type)) a.accept(this, null) }
+            }
             override fun visitCall(expression: IrCall) {
                 val callee = expression.symbol.owner
                 val kind = Builtins.classify(callee, expression.arguments.size)
-                if ((kind is CalleeKind.PropertyRead && callee.correspondingPropertySymbol?.owner?.isVar == true) || (kind is CalleeKind.ArrayOp && kind.op == "get")) found = true
-                else super.visitCall(expression)
+                if (kind is CalleeKind.StringPlus) { // `s + n`: the text of `n` is a call that reads it ([textIsCall])
+                    expression.arguments.forEachIndexed { i, a -> if (!found && a != null && (i == 0 || !textIsCall(a.type))) a.accept(this, null) }
+                    return
+                }
+                if ((kind is CalleeKind.PropertyRead && callee.correspondingPropertySymbol?.owner?.isVar == true) || (kind is CalleeKind.ArrayOp && kind.op == "get") ||
+                    (isFieldRead(callee) && callee.correspondingPropertySymbol?.owner?.isVar == true) || Builtins.isElementRead(expression) ||
+                    ((isMapGet(expression) || isGetOrZero(expression)) && mapIndexForm(expression) != false)) found = true
+                else if (!isGoCall(expression, kind) && !isNullCheckCall(expression)) super.visitCall(expression)
             }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
         }, null)
         return found
+    }
+
+    /**
+     * P-275: how Go reads the entry of a Kotlin `Map` that [c] reads: true when it is the index `m[k]`, which runs no code, false when it is a call, null
+     * when that is not known here (and for any other call). `Map.get` of a Go map is the index when its result is a nullable class reference, an interface or
+     * a box the map holds itself (the intrinsic's `refTarget`, IrToGo's `ownBox`), else the call `rt.Lookup(m, k)`; the stdlib's `getOrZero` (`getOrPut`)
+     * is the index; a map of an `rt.HashMap` is read through its methods. A class of the program has no Go type before IrToGo, so whether a result that is
+     * no box is nilable is not known for it: null. A read counts as one a call may change unless false ([readsClosureVar]), and as no call only when true
+     * ([containsCall]): a temporary too many, never one too few.
+     */
+    private fun mapIndexForm(c: IrCall): Boolean? {
+        val getOrZero = isGetOrZero(c)
+        if (!getOrZero && !isMapGet(c)) return null
+        val map = c.arguments.getOrNull(0)?.type ?: return null
+        if (TypeMapper.isHashed(map)) return false
+        if (getOrZero) return true
+        if (!TypeMapper.isBoxed(c.type)) return if (TypeMapper.isNilable(c.type)) true else null
+        // a box: the index when the map holds that box itself (`Map<K, Int?>`), else `rt.Lookup`
+        val v = ((map as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.takeIf { TypeMapper.fqName(it).let { fq -> fq == "kotlin.collections.Map" || fq == "kotlin.collections.MutableMap" } }
+            ?.arguments?.getOrNull(1) as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null
+        val held = TypeMapper.map(v) ?: return null
+        return v.isMarkedNullable() && held == TypeMapper.map(c.type)
+    }
+
+    /** `m[k]`: `Map.get` (also through `MutableMap`). */
+    private fun isMapGet(c: IrCall): Boolean = c.symbol.owner.let { f ->
+        f.name.asString() == "get" && c.arguments.size == 2 && (f.parent as? IrClass)?.kotlinFqName?.asString().let { it == "kotlin.collections.Map" || it == "kotlin.collections.MutableMap" }
+    }
+
+    /** The stdlib's `getOrZero` (`m[k]` of `getOrPut`). */
+    private fun isGetOrZero(c: IrCall): Boolean = c.symbol.owner.let { f ->
+        f.name.asString() == "getOrZero" && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "gokotlin.internal"
+    }
+
+    /**
+     * P-275 (Q675): [c] is a Go call of a function the program declares: a top-level function, a local function, a function value (`f(x)`) or a method
+     * written in a class of the program. Go evaluates its function value, receiver and arguments before the call, and the call before every later call of the
+     * same expression. Everything else may be an operator, an index, a field, a conversion or a composite literal in Go (an intrinsic, a property accessor,
+     * a member of the stdlib or of a Go binding, a generated member of a data class or an enum), which Go does not order: false.
+     */
+    private fun isGoCall(c: IrCall, kind: CalleeKind): Boolean {
+        val callee = c.symbol.owner
+        if (c.superQualifierSymbol != null || callee.isInline || callee.correspondingPropertySymbol != null || Builtins.intrinsic(callee) != null) return false
+        // a function or method of a Go binding: a Go call, but for a conversion, an operator, a copy or a zero value (GoCalls)
+        GoStub.ofFunction(callee)?.let { stub -> return stub.name.isNotEmpty() && stub.recv in GO_CALL_RECEIVERS }
+        return when (kind) {
+            CalleeKind.LocalFunction, CalleeKind.Invoke -> true
+            CalleeKind.UserFunction -> callee.body != null && !inLibraryPackage(callee)
+            else -> {
+                val f = if (callee.isFakeOverride) callee.resolveFakeOverride() ?: return false else callee
+                val owner = f.parent as? IrClass ?: return false
+                f.origin == IrDeclarationOrigin.DEFINED && f.correspondingPropertySymbol == null && !f.isInline && Builtins.intrinsic(f) == null &&
+                    GoStub.ofFunction(f) == null && owner.kind != org.jetbrains.kotlin.descriptors.ClassKind.ENUM_ENTRY && !inLibraryPackage(owner) &&
+                    f.name.asString().let { it != "toString" && it != "equals" && it != "hashCode" } // the members of `Any` may be rt's structural helpers
+            }
+        }
+    }
+
+    /**
+     * P-275: `x!!` of a nullable `x`: Go's `rt.NotNil(x)`, `rt.Deref(x)` or `x.Get()`, a call that reads `x` before it runs ([readsClosureVar]). IrToGo
+     * leaves out the call only for a `val`, a parameter or a final field a test proved non-null (`knownNonNull`), which are no reads a call may change.
+     */
+    private fun isNullCheckCall(c: IrCall): Boolean = c.symbol.owner.let { f ->
+        f.name.asString() == "CHECK_NOT_NULL" && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir"
+    } && c.arguments.singleOrNull()?.type?.isMarkedNullable() == true
+
+    /** The `recv` of a Go binding's function or method whose Go form is a call (`""`: a package function; `call`: a value of a Go function type). */
+    private val GO_CALL_RECEIVERS = setOf("", "value", "pointer", "interface", "call")
+
+    /** A declaration of the stdlib (`kotlin.*`, `gokotlin.*`): its members and functions may have a Go form that is no call. */
+    private fun inLibraryPackage(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): Boolean {
+        var p: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent? = d.parent
+        while (p is org.jetbrains.kotlin.ir.declarations.IrDeclaration) p = p.parent
+        val pkg = (p as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() ?: return true
+        return pkg == "kotlin" || pkg.startsWith("kotlin.") || pkg == "gokotlin" || pkg.startsWith("gokotlin.")
+    }
+
+    /**
+     * P-274: [getter] reads a field or variable that Go holds as such, not through a method, so the read runs no code: the default getter of a member property with
+     * a backing field and no accessor methods (Go's `p.field`; a property of an open class or an interface is `p.X()`), or the property of a Go binding stub (a struct
+     * field `r.Method`, a package variable). An inherited property is the declaration it comes from.
+     */
+    private fun isFieldRead(getter: IrSimpleFunction): Boolean {
+        val f = if (getter.isFakeOverride) getter.resolveFakeOverride() ?: return false else getter
+        val property = f.correspondingPropertySymbol?.owner ?: return false
+        if (property.getter !== f) return false
+        if (GoStub.ofFunction(f) != null) return true
+        return f.parent is IrClass && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property.backingField != null && !property.isDelegated &&
+            !GoNameRules.hasAccessorMethods(property)
     }
 
     /**
@@ -1041,12 +1231,60 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
             override fun visitCall(expression: IrCall) {
                 val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
+                // P-275: these run code of the program although their IR is an operator or a property read: `a == b` of values that are no `String` or
+                // primitive (Go's `a.Equals(b)`, `rt.Equals`), `s + x` of such an `x` (`x.String()`), a property of a companion that initialises lazily
+                // (`HolderSize()` runs the companion's `init`, P-09)
+                if (isUserEquals(expression) || (kind is CalleeKind.StringPlus && expression.arguments.getOrNull(1)?.let { !isPlainValue(it.type) } == true) ||
+                    (kind is CalleeKind.PropertyRead && companionMayInit(kind.property))) { found = true; return }
+                // P-275: a list element `xs[i]` is Go's slice index, as an array element is, and so is a map entry Go reads as `m[k]`: they run no code; so does an
+                // intrinsic whose Go forms have no call (`len(xs)`, a collection literal), unless its receiver is an rt.HashSet / rt.HashMap (methods, P-25)
                 if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive || kind is CalleeKind.StringPlus || kind is CalleeKind.ArrayOp ||
-                    kind is CalleeKind.ArrayFactory || kind is CalleeKind.PropertyRead) super.visitCall(expression) else found = true
+                    kind is CalleeKind.ArrayFactory || kind is CalleeKind.PropertyRead || isFieldRead(expression.symbol.owner) || Builtins.isElementRead(expression) ||
+                    mapIndexForm(expression) == true || (kind is CalleeKind.GoIntrinsic && kind.spec.isCallFree && expression.arguments.none { a -> a?.type?.let { TypeMapper.isHashed(it) } == true } &&
+                        !TypeMapper.isHashed(expression.type))) super.visitCall(expression) else found = true
+            }
+            // P-275: a constructor runs the code of the class (`init`, property initialisers), and so does the first read of an object that is not a constant (S3-03).
+            // A class of the stdlib runs none of the program's code unless it is handed something that has some (`Array(n) { f(it) }`, a set of the program's
+            // classes that hashes them): only plain values
+            override fun visitConstructorCall(expression: IrConstructorCall) {
+                val cls = expression.symbol.owner.parent as? IrClass
+                if (cls != null && inLibraryPackage(cls) && expression.arguments.all { it == null || isPlainValue(it.type) }) super.visitConstructorCall(expression) else found = true
+            }
+            override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall) { found = true }
+            override fun visitEnumConstructorCall(expression: IrEnumConstructorCall) { found = true }
+            override fun visitGetObjectValue(expression: IrGetObjectValue) {
+                val c = expression.symbol.owner
+                if (!c.isCompanion && !inLibraryPackage(c) && !gokotlin.backend.codegen.objectHasConstInit(c)) found = true
+            }
+            override fun visitStringConcatenation(expression: IrStringConcatenation) {
+                if (expression.arguments.any { !isPlainValue(it.type) }) found = true else super.visitStringConcatenation(expression)
             }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
         }, null)
         return found
+    }
+
+    /** P-275: `a == b` (`EQEQ`) whose Go form may call the program's `equals`: neither operand is `null` and not both are a `String`, a primitive or an enum. */
+    private fun isUserEquals(c: IrCall): Boolean {
+        val f = c.symbol.owner
+        if (f.name.asString() != "EQEQ" || (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() != "kotlin.internal.ir") return false
+        val args = c.arguments.filterNotNull()
+        if (args.any { it is IrConst && it.value == null }) return false
+        return !args.all { isPlainValue(it.type) || it.type.classOrNull?.owner?.kind == org.jetbrains.kotlin.descriptors.ClassKind.ENUM_CLASS }
+    }
+
+    /**
+     * P-275: the read of [p], a property of a companion object, may run the companion's initialisers: IrToGo makes a companion lazy (`HolderSize()`
+     * runs its `init` on the first use, P-09) when an initialiser calls code of the program or it has an `init` block. Here: any initialiser that is no
+     * constant, or an `init` block (a temporary too many, never one too few). A `const val` is a Go constant.
+     */
+    private fun companionMayInit(p: IrProperty): Boolean {
+        val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
+        if (p.isConst) return false
+        return comp.declarations.any { d ->
+            (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
+                (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst })
+        }
     }
 
     /** `when` lowered to an if chain; each branch hands its value to [target] (null: value unused or Unit). */

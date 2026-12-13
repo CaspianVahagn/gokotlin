@@ -387,9 +387,7 @@ func Literals(l *Label) string {
 	xs := []Named{rt.BoxValue[Named](l), NewTag("b")}
 	arr := []Named{rt.BoxValue[Named](l)}
 	m := map[string]Named{"k": rt.BoxValue[Named](l)}
-	_t1 := TakeNamed(xs[0]) + " " + TakeNamed(arr[0]) + " "
-//line nullable_value_class_into_iface.kt:109:5
-	return _t1 + TakeNamed(m["k"])
+	return TakeNamed(xs[0]) + " " + TakeNamed(arr[0]) + " " + TakeNamed(m["k"])
 }
 
 //line nullable_value_class_into_iface.kt:112:1

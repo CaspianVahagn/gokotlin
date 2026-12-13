@@ -1,0 +1,46 @@
+close abc
+length 3
+in copied
+close copied
+copied 12
+unit u
+close u
+close early1
+early 100
+close early2
+early 200
+not stopped early3
+close early3
+early 300
+close inner
+close outer
+nested outer+inner
+close inner
+close outer
+nested caught close failed: inner
+close both
+both caught body suppressed 1 close failed: both
+guarded false
+close guarded
+ok guarded
+guarded true
+close guarded
+caught from guarded
+close closure
+after the try: used closure
+close closure
+after the try: caught closure closure suppressed 0
+first first
+close first
+close second
+twice 6
+parse 4 empty
+close lam
+lambda 4
+picked 3 2 1
+close after
+read 4
+readAfter 4
+body followed
+close followed
+then followed

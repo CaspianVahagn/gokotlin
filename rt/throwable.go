@@ -684,6 +684,33 @@ func NewUninitializedPropertyAccessExceptionCause(cause Throwable) Uninitialized
 	return NewUninitializedPropertyAccessException(CauseMessage(cause), cause)
 }
 
+// NoWhenBranchMatchedException is `kotlin.NoWhenBranchMatchedException`: the `else` that the frontend adds to a `when` that is exhaustive only through
+// what an earlier `return` ruled out (an enum entry, a subtype, `null`) panics with it (P-261, GK-104).
+type NoWhenBranchMatchedException interface {
+	RuntimeException
+	isNoWhenBranchMatchedException()
+}
+
+// NoWhenBranchMatchedExceptionBase is the struct of `NoWhenBranchMatchedException`; a subclass embeds it.
+type NoWhenBranchMatchedExceptionBase struct{ RuntimeExceptionBase }
+
+func (*NoWhenBranchMatchedExceptionBase) isNoWhenBranchMatchedException() {}
+
+// Kind is the name of the Kotlin class.
+func (*NoWhenBranchMatchedExceptionBase) Kind() string { return "NoWhenBranchMatchedException" }
+
+// NewNoWhenBranchMatchedException is `NoWhenBranchMatchedException(message, cause)`.
+func NewNoWhenBranchMatchedException(message *string, cause Throwable) NoWhenBranchMatchedException {
+	b := &NoWhenBranchMatchedExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNoWhenBranchMatchedExceptionCause is `NoWhenBranchMatchedException(cause)`: the message is the text of the cause.
+func NewNoWhenBranchMatchedExceptionCause(cause Throwable) NoWhenBranchMatchedException {
+	return NewNoWhenBranchMatchedException(CauseMessage(cause), cause)
+}
+
 // LateinitFailed throws what Kotlin throws for a read of the `lateinit` property name before its first write (P-09, Q85).
 func LateinitFailed(name string) {
 	panic(NewUninitializedPropertyAccessException(Ptr("lateinit property "+name+" has not been initialized"), nil))

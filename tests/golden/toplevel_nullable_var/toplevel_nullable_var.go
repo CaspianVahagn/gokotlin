@@ -115,47 +115,45 @@ func main() {
 	fmt.Println(origin == nil)
 	p := NewPoint(1, 2)
 	origin = p
-	_t1 := rt.NotNil(origin).X
-//line toplevel_nullable_var.kt:47:5
-	fmt.Println(_t1 + rt.NotNil(origin).Y)
+	fmt.Println(rt.NotNil(origin).X + rt.NotNil(origin).Y)
 	origin = NewPoint(3, 4)
-	_t2 := origin
+	_t1 := origin
 //line toplevel_nullable_var.kt:49:21
-	var _t3 *int
+	var _t2 *int
 //line toplevel_nullable_var.kt:49:21
-	if _t2 != nil {
+	if _t1 != nil {
 //line toplevel_nullable_var.kt:49:21
-		_t3 = rt.Ptr(_t2.Y)
+		_t2 = rt.Ptr(_t1.Y)
 	}
 //line toplevel_nullable_var.kt:49:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.Str(_t2))
 	Label = nil
 	fmt.Println(rt.Str(Label))
 	Label = rt.Ptr("end")
-	_t4 := Label
+	_t3 := Label
 //line toplevel_nullable_var.kt:53:20
-	var _t5 *int
+	var _t4 *int
 //line toplevel_nullable_var.kt:53:20
-	if _t4 != nil {
+	if _t3 != nil {
 //line toplevel_nullable_var.kt:53:20
-		_t5 = rt.Ptr(len(*_t4))
+		_t4 = rt.Ptr(len(*_t3))
 	}
 //line toplevel_nullable_var.kt:53:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t4))
 	cached = nil
-	_t6 := cached
+	_t5 := cached
 //line toplevel_nullable_var.kt:55:13
-	var _t7 string
+	var _t6 string
 //line toplevel_nullable_var.kt:55:13
-	if _t6 == nil {
+	if _t5 == nil {
 //line toplevel_nullable_var.kt:55:23
-		_t7 = "none"
+		_t6 = "none"
 	} else {
 //line toplevel_nullable_var.kt:55:13
-		_t7 = *_t6
+		_t6 = *_t5
 	}
 //line toplevel_nullable_var.kt:55:5
-	fmt.Println(_t7)
+	fmt.Println(_t6)
 //line toplevel_nullable_var.kt:57:5
 	big = rt.Ptr[int64](5)
 	fmt.Println(rt.Str(big))

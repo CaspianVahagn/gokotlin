@@ -137,35 +137,25 @@ func Order(n int) {
 }
 
 //line try_catch.kt:27:1
-func Safe(n int) int {
-	var _t1 int
+func Safe(n int) (result int) {
+	defer func() {
 //line try_catch.kt:28:13
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:28:13
-		defer func() {
-//line try_catch.kt:28:13
-			if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:28:13
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.IllegalStateException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line try_catch.kt:31:9
-					_t1 = -1
-				case *AppEx:
-					_t1 = -2
-				default:
+				result = -1
+			case *AppEx:
+				result = -2
+			default:
 //line try_catch.kt:28:13
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:28:13
-		}()
-		_t1 = Risky(n)
+		}
 //line try_catch.kt:28:13
 	}()
-//line try_catch.kt:28:5
-	x := _t1
-//line try_catch.kt:35:5
-	return x
+	return Risky(n)
 }
 
 //line try_catch.kt:39:1
@@ -244,32 +234,28 @@ func Rethrow() rt.Throwable {
 			}
 //line try_catch.kt:56:5
 		}()
-		func() {
-//line try_catch.kt:57:9
-			defer func() {
+		defer func() {
 //line try_catch.kt:62:13
-				fmt.Println("inner finally")
-//line try_catch.kt:57:9
-			}()
-//line try_catch.kt:57:9
-			defer func() {
-//line try_catch.kt:57:9
-				if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:57:9
-					switch rt.ToThrowable(_t2).(type) {
-					case rt.IllegalStateException:
-//line try_catch.kt:60:13
-						fmt.Println("not here")
-					default:
-//line try_catch.kt:57:9
-						panic(_t2)
-					}
-				}
-//line try_catch.kt:57:9
-			}()
-			panic(NewAppEx("inner"))
+			fmt.Println("inner finally")
 //line try_catch.kt:57:9
 		}()
+//line try_catch.kt:57:9
+		defer func() {
+//line try_catch.kt:57:9
+			if _t2 := recover(); _t2 != nil {
+//line try_catch.kt:57:9
+				switch rt.ToThrowable(_t2).(type) {
+				case rt.IllegalStateException:
+//line try_catch.kt:60:13
+					fmt.Println("not here")
+				default:
+//line try_catch.kt:57:9
+					panic(_t2)
+				}
+			}
+//line try_catch.kt:57:9
+		}()
+		panic(NewAppEx("inner"))
 //line try_catch.kt:56:5
 	}()
 //line try_catch.kt:67:5
@@ -295,30 +281,26 @@ func Replaced() {
 			}
 //line try_catch.kt:72:5
 		}()
-		func() {
+		defer func() {
 //line try_catch.kt:73:9
-			defer func() {
+			if _t2 := recover(); _t2 != nil {
 //line try_catch.kt:73:9
-				if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:73:9
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.IllegalStateException:
+				switch e := rt.ToThrowable(_t2).(type) {
+				case rt.IllegalStateException:
 //line try_catch.kt:76:13
-						fmt.Println("caught " + rt.Str(e.Message()))
-						if rt.EqVal(e.Message(), "first") {
+					fmt.Println("caught " + rt.Str(e.Message()))
+					if rt.EqVal(e.Message(), "first") {
 //line try_catch.kt:77:39
-							panic(rt.NewIllegalArgumentException(rt.Ptr("second"), nil))
-						}
-					default:
-//line try_catch.kt:73:9
-						panic(_t2)
+						panic(rt.NewIllegalArgumentException(rt.Ptr("second"), nil))
 					}
-				}
+				default:
 //line try_catch.kt:73:9
-			}()
-			panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
+					panic(_t2)
+				}
+			}
 //line try_catch.kt:73:9
 		}()
+		panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
 //line try_catch.kt:72:5
 	}()
 //line try_catch.kt:82:5
@@ -337,22 +319,16 @@ func Replaced() {
 		}
 //line try_catch.kt:82:5
 	}()
-	func() {
-//line try_catch.kt:83:9
-		defer func() {
+	defer func() {
 //line try_catch.kt:86:13
-			fmt.Println("cleanup")
-			{
+		fmt.Println("cleanup")
+		{
 //line try_catch.kt:87:23
-				panic(rt.NewIllegalArgumentException(rt.Ptr("third"), nil))
-			}
-//line try_catch.kt:83:9
-		}()
-		panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
+			panic(rt.NewIllegalArgumentException(rt.Ptr("third"), nil))
+		}
 //line try_catch.kt:83:9
 	}()
-//line try_catch.kt:83:9
-	panic(rt.Unreachable())
+	panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
 }
 
 //line try_catch.kt:95:1

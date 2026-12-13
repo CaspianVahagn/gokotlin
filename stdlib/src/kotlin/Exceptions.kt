@@ -189,6 +189,21 @@ public open class UninitializedPropertyAccessException : RuntimeException {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+/** Thrown by the `else` that the frontend adds to a `when` that is exhaustive only through an earlier `return` (P-261, GK-104). */
+public open class NoWhenBranchMatchedException : RuntimeException {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoWhenBranchMatchedException(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoWhenBranchMatchedException(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoWhenBranchMatchedException(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoWhenBranchMatchedExceptionCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 /** The JVM's base of the errors about a class that cannot be used (P-21, Q192). */
 public open class LinkageError : Error {
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLinkageError(nil, nil)")

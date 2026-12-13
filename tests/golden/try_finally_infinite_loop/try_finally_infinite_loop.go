@@ -224,29 +224,19 @@ func Nested(n int) int {
 		fmt.Println("outer")
 //line try_finally_infinite_loop.kt:110:5
 	}()
-	var _t1 int
-//line try_finally_infinite_loop.kt:111:9
-	func() {
-//line try_finally_infinite_loop.kt:111:9
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:117:13
-			fmt.Println("inner")
-//line try_finally_infinite_loop.kt:111:9
-		}()
-		for {
-			if i == n {
-//line try_finally_infinite_loop.kt:113:29
-				_t1 = i
-//line try_finally_infinite_loop.kt:113:29
-				return
-			}
-//line try_finally_infinite_loop.kt:114:17
-			i++
-		}
+		fmt.Println("inner")
 //line try_finally_infinite_loop.kt:111:9
 	}()
+	for {
+		if i == n {
 //line try_finally_infinite_loop.kt:113:29
-	return _t1
+			return i
+		}
+//line try_finally_infinite_loop.kt:114:17
+		i++
+	}
 }
 
 //line try_finally_infinite_loop.kt:126:1
@@ -269,73 +259,60 @@ func (r *Res) Close() {
 //line try_finally_infinite_loop.kt:130:1
 func UseUntil(r *Res, limit int) int {
 	n := 0
-	for {
+	var primary rt.Throwable = nil
 //line try_finally_infinite_loop.kt:132:7
-		var primary rt.Throwable = nil
+	defer func() {
 //line try_finally_infinite_loop.kt:132:7
-		var _t1 int
+		if r != nil {
 //line try_finally_infinite_loop.kt:132:7
-		func() {
+			if primary == nil {
 //line try_finally_infinite_loop.kt:132:7
-			defer func() {
+				r.Close()
+			} else {
 //line try_finally_infinite_loop.kt:132:7
-				if r != nil {
+				func() {
 //line try_finally_infinite_loop.kt:132:7
-					if primary == nil {
+					defer func() {
 //line try_finally_infinite_loop.kt:132:7
-						r.Close()
-					} else {
+						if _t1 := recover(); _t1 != nil {
 //line try_finally_infinite_loop.kt:132:7
-						func() {
+							switch closeException := rt.ToThrowable(_t1).(type) {
+							case rt.Throwable:
 //line try_finally_infinite_loop.kt:132:7
-							defer func() {
+								primary.AddSuppressed(closeException)
+							}
+						}
 //line try_finally_infinite_loop.kt:132:7
-								if _t2 := recover(); _t2 != nil {
+					}()
 //line try_finally_infinite_loop.kt:132:7
-									switch closeException := rt.ToThrowable(_t2).(type) {
-									case rt.Throwable:
+					r.Close()
 //line try_finally_infinite_loop.kt:132:7
-										primary.AddSuppressed(closeException)
-									}
-								}
-//line try_finally_infinite_loop.kt:132:7
-							}()
-//line try_finally_infinite_loop.kt:132:7
-							r.Close()
-//line try_finally_infinite_loop.kt:132:7
-						}()
-					}
-				}
-//line try_finally_infinite_loop.kt:132:7
-			}()
-//line try_finally_infinite_loop.kt:132:7
-			defer func() {
-//line try_finally_infinite_loop.kt:132:7
-				if _t3 := recover(); _t3 != nil {
-//line try_finally_infinite_loop.kt:132:7
-					switch e := rt.ToThrowable(_t3).(type) {
-					case rt.Throwable:
-//line try_finally_infinite_loop.kt:132:7
-						primary = e
-//line try_finally_infinite_loop.kt:132:7
-						panic(e)
-					}
-				}
-//line try_finally_infinite_loop.kt:132:7
-			}()
-			for {
-				n++
-				if n >= limit {
-//line try_finally_infinite_loop.kt:135:29
-					_t1 = n
-//line try_finally_infinite_loop.kt:135:29
-					return
-				}
+				}()
 			}
+		}
 //line try_finally_infinite_loop.kt:132:7
-		}()
+	}()
+//line try_finally_infinite_loop.kt:132:7
+	defer func() {
+//line try_finally_infinite_loop.kt:132:7
+		if _t2 := recover(); _t2 != nil {
+//line try_finally_infinite_loop.kt:132:7
+			switch e := rt.ToThrowable(_t2).(type) {
+			case rt.Throwable:
+//line try_finally_infinite_loop.kt:132:7
+				primary = e
+//line try_finally_infinite_loop.kt:132:7
+				panic(e)
+			}
+		}
+//line try_finally_infinite_loop.kt:132:7
+	}()
+	for {
+		n++
+		if n >= limit {
 //line try_finally_infinite_loop.kt:135:29
-		return _t1
+			return n
+		}
 	}
 }
 

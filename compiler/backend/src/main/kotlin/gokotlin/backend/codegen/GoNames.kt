@@ -56,6 +56,20 @@ import gokotlin.goast.SourcePos
  * - `main` of package `main` stays `main`.
  */
 object GoNameRules {
+    /**
+     * True when the accessors of [p] are methods although they are default accessors: a member of an interface is a method set, and a
+     * property that overrides one has to provide the methods (so its field is `x_` and a read of it is `p.X()`). Depends on [p] alone, so a lowering may ask it too (P-274).
+     */
+    fun hasAccessorMethods(p: IrProperty): Boolean =
+        (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } ||
+            // the value of a value class is its property: its getter is the method `Raw()` (S3-14)
+            (p.parent as? IrClass)?.isValue == true ||
+            // a property of an open class is reached through the interface value: methods (S3-06)
+            ((p.parent as? IrClass)?.let { TypeMapper.isOpenClass(it) } == true && p.visibility != DescriptorVisibilities.PRIVATE) || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
+            listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } ||
+            // a lateinit property checks its reads: the accessors are methods that carry the check (P-09, Q85)
+            p.isLateinit
+
     /** The context parameter of every suspend function, method and lambda (ADR-0029, P-27): a user name `ctx` in a function that has one is renamed (`ctx_`). */
     const val CTX = "ctx"
 
@@ -384,19 +398,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The package function that holds the body of a default method or default accessor of an interface (`shape_describe`). */
     fun defaultFunction(f: IrSimpleFunction): String? = q(f, functions[f])
 
-    /**
-     * True when the accessors of [p] are methods although they are default accessors: a member of an interface is a method set, and a
-     * property that overrides one has to provide the methods (so its field is `x_` and a read of it is `p.X()`).
-     */
-    fun hasAccessorMethods(p: IrProperty): Boolean =
-        (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } ||
-            // the value of a value class is its property: its getter is the method `Raw()` (S3-14)
-            (p.parent as? IrClass)?.isValue == true ||
-            // a property of an open class is reached through the interface value: methods (S3-06)
-            ((p.parent as? IrClass)?.let { TypeMapper.isOpenClass(it) } == true && p.visibility != DescriptorVisibilities.PRIVATE) || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
-            listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } ||
-            // a lateinit property checks its reads: the accessors are methods that carry the check (P-09, Q85)
-            p.isLateinit
+    /** See [GoNameRules.hasAccessorMethods]. */
+    fun hasAccessorMethods(p: IrProperty): Boolean = GoNameRules.hasAccessorMethods(p)
 
     private fun enumOfEntry(c: IrClass): IrClass? = (c.parent as? IrEnumEntry)?.parent as? IrClass ?: (c.parent as? IrClass)
 

@@ -74,11 +74,37 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
     fun forEquals(): IntrinsicSpec = if (equalsTarget == null) this else IntrinsicSpec(equalsTarget, into, statement)
 
     val isStatement: Boolean get() = into != null || statement
+
+    /**
+     * P-275: true when every Go form of this intrinsic (the target and each alternative target) is an expression that runs no code of its own: operators,
+     * an index, a field, a composite literal, the built-ins `len` / `cap` / `make` / `new` / `min` / `max` and conversions to a predeclared type, but no call
+     * of a function, a method or a function value and no receive. The expression lowering counts such a call as no call (a read next to it keeps its place).
+     * A `(` after a name, a placeholder, `)` or `]` is a call, so a conversion to any other type or a generic instantiation counts as one: a call too many,
+     * never one too few.
+     */
+    val isCallFree: Boolean by lazy {
+        !isStatement && listOfNotNull(target, refTarget, unorderedTarget, unitTarget, equalsTarget).all { form ->
+            val toks = runCatching { IntrinsicLexer.lex(if (form != "ctx" && FUNCTION_NAME.matches(form)) "$form(\$*)" else form) }.getOrNull() ?: return@all false
+            toks.withIndex().none { (i, t) ->
+                (t is Tok.Op && t.text == "<-") || (t is Tok.Op && t.text == "(" && i > 0 && toks[i - 1].let { b ->
+                    (b is Tok.Ident && (b.text !in CALL_FREE_NAMES || (i > 1 && toks[i - 2].let { q -> q is Tok.Op && q.text == "." }))) || b is Tok.Hole || b is Tok.HoleAll || b is Tok.HoleResult || b is Tok.HoleType || b is Tok.Path ||
+                        (b is Tok.Op && (b.text == ")" || b.text == "]"))
+                })
+            }
+        }
+    }
+
     override fun toString(): String = if (into == null) target else "$into = $target"
 
     private companion object {
         /** `fmt.Println`, `` `math/rand`.Intn ``: a function name alone means a call with all the arguments. */
         val FUNCTION_NAME = Regex("[`\\w/]+(\\.\\w+)*")
+
+        /** The built-ins and predeclared types whose `name(...)` in a template runs no code (P-275, [isCallFree]). */
+        val CALL_FREE_NAMES: Set<String> = linkedSetOf(
+            "len", "cap", "make", "new", "min", "max",
+            "bool", "string", "byte", "rune", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "float32", "float64",
+        )
     }
 }
 

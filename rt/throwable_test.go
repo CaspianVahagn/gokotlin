@@ -226,6 +226,31 @@ func TestLateinitFailed(t *testing.T) {
 	LateinitFailed("name")
 }
 
+func TestNoWhenBranchMatchedException(t *testing.T) {
+	cases := []struct {
+		name string
+		e    NoWhenBranchMatchedException
+		text string
+	}{
+		{"no message (the panic of a `when`)", NewNoWhenBranchMatchedException(nil, nil), "NoWhenBranchMatchedException"},
+		{"message", NewNoWhenBranchMatchedException(str("m"), nil), "NoWhenBranchMatchedException: m"},
+		{"cause", NewNoWhenBranchMatchedExceptionCause(NewIllegalStateException(str("c"), nil)), "NoWhenBranchMatchedException: IllegalStateException: c"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := c.e.Error(); got != c.text {
+				t.Errorf("Error() = %q, want %q", got, c.text)
+			}
+			if !Is[RuntimeException](c.e) || Is[IllegalStateException](c.e) {
+				t.Errorf("NoWhenBranchMatchedException must be a RuntimeException and nothing more")
+			}
+			if ToThrowable(c.e) != Throwable(c.e) {
+				t.Errorf("ToThrowable must keep it")
+			}
+		})
+	}
+}
+
 func TestGoErrorEquals(t *testing.T) {
 	e1, e2 := errors.New("x"), errors.New("x")
 	for _, tc := range []struct {

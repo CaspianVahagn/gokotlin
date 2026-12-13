@@ -199,11 +199,7 @@ func (c *Counter) Unlock() {
 //line try_tail.kt:72:5
 func (c *Counter) Next() int {
 	c.Lock()
-	defer func() {
-//line try_tail.kt:78:13
-		c.Unlock()
-//line try_tail.kt:74:9
-	}()
+	defer c.Unlock()
 	c.N++
 	return c.N
 }
@@ -211,11 +207,7 @@ func (c *Counter) Next() int {
 //line try_tail.kt:82:5
 func (c *Counter) Reset() {
 	c.Lock()
-	defer func() {
-//line try_tail.kt:88:13
-		c.Unlock()
-//line try_tail.kt:84:9
-	}()
+	defer c.Unlock()
 	c.N = 0
 	fmt.Println("reset, locked " + strconv.FormatBool(c.Locked))
 }
@@ -292,34 +284,27 @@ func Nested(n int) (result string) {
 		}
 //line try_tail.kt:123:5
 	}()
-	var _t2 string
+	defer func() {
 //line try_tail.kt:124:9
-	func() {
+		if _t2 := recover(); _t2 != nil {
 //line try_tail.kt:124:9
-		defer func() {
-//line try_tail.kt:124:9
-			if _t3 := recover(); _t3 != nil {
-//line try_tail.kt:124:9
-				switch rt.ToThrowable(_t3).(type) {
-				case *Failure:
+			switch rt.ToThrowable(_t2).(type) {
+			case *Failure:
 //line try_tail.kt:127:17
-					if n == -2 {
+				if n == -2 {
 //line try_tail.kt:127:26
-						panic(rt.NewIllegalStateException(rt.Ptr("from inner catch"), nil))
-					}
-//line try_tail.kt:128:13
-					_t2 = "inner caught"
-				default:
-//line try_tail.kt:124:9
-					panic(_t3)
+					panic(rt.NewIllegalStateException(rt.Ptr("from inner catch"), nil))
 				}
-			}
+//line try_tail.kt:128:13
+				result = "inner caught"
+			default:
 //line try_tail.kt:124:9
-		}()
-		_t2 = "inner " + strconv.Itoa(Risky(n))
+				panic(_t2)
+			}
+		}
 //line try_tail.kt:124:9
 	}()
-	return _t2
+	return "inner " + strconv.Itoa(Risky(n))
 }
 
 //line try_tail.kt:136:1
