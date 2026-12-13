@@ -2,7 +2,7 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## v0.8.1-alpha (2026-12-14)
 
 ### Changed (breaking first)
 
@@ -15,9 +15,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-304 (regression of P-287, GK-112): Go's functional options compile again: `new(withHostFromEnv(), withAPIVersionNegotiation())` of moby's `client` failed with `a function value of this type has no conversion to Go yet` (also through a `val` and as a spread). A named Go func type whose signature names an unexported type (`type Opt func(*clientConfig) error`) is a class again, its values pass through as they are. For a func type with an `error` that stays an alias (`type Option func(*Config) error`, `http.Client.CheckRedirect`), a value that Go made (a Go call, a Go field, a `val` holding one that only goes back to Go) is passed to Go unchanged instead of read and wrapped again; a lambda as a `vararg` element of such a type compiles (ADR-0038 amendment)
 - P-306: `gokt` names `GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct` when `go install` of gokt-bind fails because the Go checksum database does not know a fresh release yet (GK-114); the release flow warms proxy.golang.org / sum.golang.org (`scripts/goproxy-prewarm.sh`)
 - IntelliJ plugin: supports IntelliJ IDEA 2026.3 (`untilBuild` 263.*). The 2026.3 update disabled the 0.6/0.7/0.8 plugin, the gokotlin modules got the JDK as module SDK, and a `for` over a `List` showed false red (`compareTo` / members unresolved on the loop variable)
-- P-304 (regression of P-287, GK-112): Go's functional options compile again: `new(withHostFromEnv(), withAPIVersionNegotiation())` of moby's `client` failed with `a function value of this type has no conversion to Go yet` (also through a `val` and as a spread). A named Go func type whose signature names an unexported type (`type Opt func(*clientConfig) error`) is a class again, its values pass through as they are. For a func type with an `error` that stays an alias (`type Option func(*Config) error`, `http.Client.CheckRedirect`), a value that Go made (a Go call, a Go field, a `val` holding one that only goes back to Go) is passed to Go unchanged instead of read and wrapped again; a lambda as a `vararg` element of such a type compiles (ADR-0038 amendment)
 
 ## v0.8.0-alpha (2026-12-13)
 
