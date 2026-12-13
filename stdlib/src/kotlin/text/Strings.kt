@@ -70,6 +70,14 @@ public fun String.lines(): List<String>
 @GoIntrinsic("strings.HasPrefix(\$0, \$1)")
 public fun String.startsWith(prefix: String): Boolean
 
+/**
+ * True when [prefix] starts at the byte index [startIndex] (P-257, ADR-0020). As in Kotlin a negative [startIndex] or one past the end is `false`, also for an empty
+ * [prefix]; the end itself starts only the empty prefix. No `ignoreCase`. An rt call, not inline: the inline form needs a copy of the receiver per call (Go rejects a
+ * constant slice bound out of range even behind the `&&` that guards it).
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.HasPrefixFrom(\$0, \$1, \$2)")
+public fun String.startsWith(prefix: String, startIndex: Int): Boolean
+
 @GoIntrinsic("strings.HasSuffix(\$0, \$1)")
 public fun String.endsWith(suffix: String): Boolean
 
@@ -151,6 +159,17 @@ public fun String.toLongOrNull(): Long?
 /** The `Long` of the digits in base [radix] (2..36, else an `IllegalArgumentException`), a leading `-` or `+` allowed, or `null` (P-231). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseInt64OrNilRadix(\$0, \$1)")
 public fun String.toLongOrNull(radix: Int): Long?
+
+/**
+ * The decimal `ULong` (P-258): ASCII digits, a leading `+` allowed (not on its own), at most 2^64 - 1; anything else (`-`, `_`, a digit of another script) throws
+ * Kotlin's `NumberFormatException` ("Invalid number format: '...'").
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseUint64(\$0)")
+public fun String.toULong(): ULong
+
+/** As [toULong], `null` (a `*uint64`) instead of the exception, also beyond 2^64 - 1 (P-258). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseUint64OrNil(\$0)")
+public fun String.toULongOrNull(): ULong?
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseFloat(\$0)")
 public fun String.toDouble(): Double

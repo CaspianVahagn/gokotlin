@@ -1,0 +1,29 @@
+'+7' -> 7
+'18446744073709551615' -> 18446744073709551615
+'18446744073709551616' -> null
+'-1' -> null
+'' -> null
+'1_0' -> null
+'+' -> null
+'007' -> 7
+true
+43
+Invalid number format: '-1'
+0
+[x]
+[3, 1, 2, 4]
+[apple, fig, pear]
+[fig, pear, apple]
+[]
+[c, b, a]
+[1, 2, 3]
+[1, 2, 3, 4]
+[a, bb, dd, ccc]
+[bb, a, ccc, dd]
+[1, 2, 3]
+only
+NoSuchElementException: List is empty.
+IllegalArgumentException: List has more than one element.
+4
+NoSuchElementException: Collection contains no element matching the predicate.
+IllegalArgumentException: Collection contains more than one matching element. after 4

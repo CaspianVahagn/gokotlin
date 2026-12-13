@@ -123,6 +123,37 @@ public inline fun <T> List<T>.last(predicate: (T) -> Boolean): T {
     panicEmptyCollection("Collection contains no element matching the predicate.")
 }
 
+/** The one element of the list (P-258); none throws `NoSuchElementException`, more than one `IllegalArgumentException`, with Kotlin's messages. */
+public inline fun <T> List<T>.single(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("List is empty.")
+    }
+    if (size > 1) {
+        throw IllegalArgumentException("List has more than one element.")
+    }
+    return this[0]
+}
+
+/**
+ * The one element for which [predicate] holds (P-258); the scan stops at a second match, which throws `IllegalArgumentException`, and no match throws
+ * `NoSuchElementException`, with the messages of Kotlin's (`Iterable`) `single`.
+ */
+public inline fun <T> List<T>.single(predicate: (T) -> Boolean): T {
+    var index = -1
+    for (i in 0 until size) {
+        if (predicate(this[i])) {
+            if (index >= 0) {
+                throw IllegalArgumentException("Collection contains more than one matching element.")
+            }
+            index = i
+        }
+    }
+    if (index < 0) {
+        panicEmptyCollection("Collection contains no element matching the predicate.")
+    }
+    return this[index]
+}
+
 /** The index of the first element for which [predicate] holds, or -1 (Kotlin's `indexOfFirst`). */
 public inline fun <T> List<T>.indexOfFirst(predicate: (T) -> Boolean): Int {
     var index = -1

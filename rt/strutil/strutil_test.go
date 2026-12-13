@@ -466,3 +466,113 @@ func TestNewBuilder(t *testing.T) {
 		t.Errorf("builder = %q", b.String())
 	}
 }
+
+func TestHasPrefixFrom(t *testing.T) {
+	tests := []struct {
+		s, prefix string
+		start     int
+		want      bool
+	}{
+		{"hello", "he", 0, true},
+		{"hello", "ll", 2, true},
+		{"hello", "ll", 1, false},
+		{"hello", "", 5, true},
+		{"hello", "", 6, false},
+		{"hello", "o", 5, false},
+		{"hello", "", -1, false},
+		{"hello", "h", -1, false},
+		{"héllo", "llo", 3, true},
+		{"héllo", "llo", 2, false},
+		{"", "", 0, true},
+	}
+	for _, tt := range tests {
+		if got := HasPrefixFrom(tt.s, tt.prefix, tt.start); got != tt.want {
+			t.Errorf("HasPrefixFrom(%q, %q, %d) = %v, want %v", tt.s, tt.prefix, tt.start, got, tt.want)
+		}
+	}
+}
+
+func TestParseUint64OrNil(t *testing.T) {
+	tests := []struct {
+		in   string
+		want uint64
+		ok   bool
+	}{
+		{"0", 0, true},
+		{"+7", 7, true},
+		{"007", 7, true},
+		{"18446744073709551615", 18446744073709551615, true},
+		{"18446744073709551616", 0, false},
+		{"-1", 0, false},
+		{"-0", 0, false},
+		{"+", 0, false},
+		{"++7", 0, false},
+		{"+-7", 0, false},
+		{"", 0, false},
+		{"1_0", 0, false},
+		{"0x10", 0, false},
+		{" 1", 0, false},
+		{"١", 0, false},
+	}
+	for _, tt := range tests {
+		got := ParseUint64OrNil(tt.in)
+		if (got != nil) != tt.ok || (got != nil && *got != tt.want) {
+			t.Errorf("ParseUint64OrNil(%q) = %v, want %d (ok %v)", tt.in, got, tt.want, tt.ok)
+		}
+	}
+}
+
+func TestParseUint64(t *testing.T) {
+	if got := ParseUint64("+18446744073709551615"); got != 18446744073709551615 {
+		t.Errorf("ParseUint64 = %d", got)
+	}
+	for _, in := range []string{"-1", "", "18446744073709551616"} {
+		func() {
+			defer func() {
+				e, ok := recover().(rt.NumberFormatException)
+				if !ok {
+					t.Errorf("ParseUint64(%q): no NumberFormatException", in)
+					return
+				}
+				if want := "NumberFormatException: Invalid number format: '" + in + "'"; fmt.Sprint(e) != want {
+					t.Errorf("ParseUint64(%q) = %q, want %q", in, fmt.Sprint(e), want)
+				}
+			}()
+			ParseUint64(in)
+		}()
+	}
+}
+
+func TestSetLength(t *testing.T) {
+	tests := []struct {
+		start string
+		n     int
+		want  string
+	}{
+		{"abcdef", 0, ""},
+		{"abcdef", 3, "abc"},
+		{"abcdef", 6, "abcdef"},
+		{"ab", 4, "ab\x00\x00"},
+		{"", 0, ""},
+		{"", 2, "\x00\x00"},
+	}
+	for _, tt := range tests {
+		b := NewBuilder(tt.start)
+		SetLength(b, tt.n)
+		if b.String() != tt.want {
+			t.Errorf("SetLength(%q, %d) = %q, want %q", tt.start, tt.n, b.String(), tt.want)
+		}
+		b.WriteString("z")
+		if b.String() != tt.want+"z" {
+			t.Errorf("SetLength(%q, %d) then append = %q", tt.start, tt.n, b.String())
+		}
+	}
+	func() {
+		defer func() {
+			if _, ok := recover().(rt.IndexOutOfBoundsException); !ok {
+				t.Errorf("SetLength(-1): no IndexOutOfBoundsException")
+			}
+		}()
+		SetLength(NewBuilder("a"), -1)
+	}()
+}

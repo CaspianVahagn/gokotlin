@@ -49,6 +49,46 @@ func ParseInt64OrNil(s string) *int64 {
 	return &n
 }
 
+// ParseUint64OrNil is Kotlin's String.toULongOrNull (P-258): the box of a decimal ULong, a leading + allowed (not on its own), or nil (null) on
+// bad input, a - sign or a number beyond 2^64 - 1. Only ASCII digits count (Kotlin also takes the decimal digits of other scripts).
+func ParseUint64OrNil(s string) *uint64 {
+	if len(s) > 1 && s[0] == '+' {
+		s = s[1:]
+	}
+	n, err := strconv.ParseUint(s, 10, 64)
+	if err != nil {
+		return nil
+	}
+	return &n
+}
+
+// ParseUint64 is Kotlin's String.toULong (P-258): as ParseUint64OrNil, a panic with Kotlin's NumberFormatException ("Invalid number format: 's'",
+// the text of Kotlin's own unsigned parsing) on bad input.
+func ParseUint64(s string) uint64 {
+	n := ParseUint64OrNil(s)
+	if n == nil {
+		panic(rt.NewNumberFormatException(rt.Ptr("Invalid number format: '"+s+"'"), nil))
+	}
+	return *n
+}
+
+// SetLength is Kotlin's StringBuilder.setLength (P-257) with byte lengths (ADR-0020): the first n bytes are kept, a longer n appends zero bytes
+// ('\u0000', as Kotlin pads), 0 empties the builder. A negative n panics with an IndexOutOfBoundsException, as Kotlin's StringIndexOutOfBoundsException.
+func SetLength(b *strings.Builder, n int) {
+	switch {
+	case n < 0:
+		panic(rt.NewIndexOutOfBoundsException(rt.Ptr("String index out of range: "+strconv.Itoa(n)), nil))
+	case n == 0:
+		b.Reset()
+	case n < b.Len():
+		kept := b.String()[:n]
+		b.Reset()
+		b.WriteString(kept)
+	default:
+		b.WriteString(strings.Repeat("\x00", n-b.Len()))
+	}
+}
+
 // ParseFloat is Kotlin's String.toDouble.
 func ParseFloat(s string) float64 {
 	f, err := strconv.ParseFloat(s, 64)
@@ -181,6 +221,12 @@ func IndexFrom(s, sub string, start int) int {
 		return -1
 	}
 	return i + start
+}
+
+// HasPrefixFrom is Kotlin's String.startsWith(prefix, startIndex) (P-257): prefix starts at the byte index start. A negative start or one past
+// the end is false, also for an empty prefix (Kotlin's regionMatches); the end itself starts only the empty prefix.
+func HasPrefixFrom(s, prefix string, start int) bool {
+	return start >= 0 && start <= len(s) && strings.HasPrefix(s[start:], prefix)
 }
 
 // SplitAny is Kotlin's String.split(vararg delimiters: String) without a limit: the pieces between the matches of the delimiters, scanned from the left, the first delimiter of the list that

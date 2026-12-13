@@ -184,15 +184,15 @@ public fun <T> Array<T>.toList(): List<T>
 
 /** `x in array` (P-114, Q453): [element] equals one of the elements, by the equality of `==` like `List.contains` (P-176: `slices.Contains` for Int / String / an enum). */
 @GoIntrinsic("slices.Contains(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListContains(\$0, \$1)")
-public operator fun <T> Array<T>.contains(element: T): Boolean
+public operator fun <T> Array<out T>.contains(element: T): Boolean
 
 /** The index of the first element equal to [element] (`==`), or -1 (P-176). */
 @GoIntrinsic("slices.Index(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListIndexOf(\$0, \$1)")
-public fun <T> Array<T>.indexOf(element: T): Int
+public fun <T> Array<out T>.indexOf(element: T): Int
 
 /** The index of the last element equal to [element] (`==`), or -1 (P-176). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LastIndex(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListLastIndexOf(\$0, \$1)")
-public fun <T> Array<T>.lastIndexOf(element: T): Int
+public fun <T> Array<out T>.lastIndexOf(element: T): Int
 
 public inline fun BooleanArray(size: Int, init: (Int) -> Boolean): BooleanArray {
     val result = BooleanArray(size)
@@ -446,6 +446,43 @@ public inline fun <T> Array<T>.drop(n: Int): List<T> = asList().drop(n)
 public inline fun <T> Array<T>.take(n: Int): List<T> = asList().take(n)
 public inline fun <T> Array<T>.dropLast(n: Int): List<T> = asList().take(size - n)
 public inline fun <T> Array<T>.takeLast(n: Int): List<T> = asList().drop(size - n)
+
+// ------------------------------------------------------------ collection operations (P-263, GK-103)
+// The `List` operations of an `Array<out T>` (a `vararg` parameter is one) run the `List` code over `asList()` (the same memory):
+// the inlined body is a `for range` over the slice, no copy first. The result is a `List`, as in Kotlin.
+
+public inline fun <T, R> Array<out T>.map(transform: (T) -> R): List<R> = asList().map(transform)
+public inline fun <T, R> Array<out T>.mapIndexed(transform: (index: Int, T) -> R): List<R> = asList().mapIndexed(transform)
+public inline fun <T, R : Any> Array<out T>.mapNotNull(transform: (T) -> R?): List<R> = asList().mapNotNull(transform)
+public inline fun <T> Array<out T>.filter(predicate: (T) -> Boolean): List<T> = asList().filter(predicate)
+public inline fun <T> Array<out T>.filterNot(predicate: (T) -> Boolean): List<T> = asList().filterNot(predicate)
+public inline fun <T> Array<out T>.forEach(action: (T) -> Unit) = asList().forEach(action)
+public inline fun <T> Array<out T>.forEachIndexed(action: (index: Int, T) -> Unit) = asList().forEachIndexed(action)
+public inline fun <T> Array<out T>.any(): Boolean = size > 0
+public inline fun <T> Array<out T>.any(predicate: (T) -> Boolean): Boolean = asList().any(predicate)
+public inline fun <T> Array<out T>.none(): Boolean = size == 0
+public inline fun <T> Array<out T>.none(predicate: (T) -> Boolean): Boolean = asList().none(predicate)
+public inline fun <T> Array<out T>.all(predicate: (T) -> Boolean): Boolean = asList().all(predicate)
+public inline fun <T> Array<out T>.count(): Int = size
+public inline fun <T> Array<out T>.count(predicate: (T) -> Boolean): Int = asList().count(predicate)
+public inline fun <T> Array<out T>.find(predicate: (T) -> Boolean): T? = asList().find(predicate)
+public inline fun <T> Array<out T>.firstOrNull(predicate: (T) -> Boolean): T? = asList().firstOrNull(predicate)
+public inline fun <T> Array<out T>.lastOrNull(predicate: (T) -> Boolean): T? = asList().lastOrNull(predicate)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Array<out T>.sumOf(selector: (T) -> Int): Int = asList().sumOf(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Array<out T>.sumOf(selector: (T) -> Long): Long = asList().sumOf(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Array<out T>.sumOf(selector: (T) -> Double): Double = asList().sumOf(selector)
+public inline fun <T, K, V> Array<out T>.associate(transform: (T) -> Pair<K, V>): Map<K, V> = asList().associate(transform)
+public inline fun <T, K> Array<out T>.associateBy(keySelector: (T) -> K): Map<K, T> = asList().associateBy(keySelector)
+public inline fun <T, V> Array<out T>.associateWith(valueSelector: (T) -> V): Map<T, V> = asList().associateWith(valueSelector)
+public inline fun <T, K> Array<out T>.groupBy(keySelector: (T) -> K): Map<K, List<T>> = asList().groupBy(keySelector)
+public inline fun <T, R> Array<out T>.flatMap(transform: (T) -> List<R>): List<R> = asList().flatMap(transform)
+public inline fun <T, K : Comparable<K>> Array<out T>.sortedBy(crossinline selector: (T) -> K): List<T> = asList().sortedBy(selector)
+public inline fun <T> Array<out T>.toSet(): Set<T> = asList().toSet()
+public inline fun <T> Array<out T>.toMutableList(): MutableList<T> = asList().toMutableList()
+public inline fun <T> Array<out T>.reversed(): List<T> = asList().reversed()
 public inline fun BooleanArray.first(): Boolean = asList().first()
 public inline fun BooleanArray.last(): Boolean = asList().last()
 public inline fun BooleanArray.firstOrNull(): Boolean? = asList().firstOrNull()

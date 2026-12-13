@@ -30,6 +30,24 @@ public class StringBuilder {
     @GoIntrinsic("\$0.WriteString(\"\\n\")", statement = true)
     public fun appendLine(): StringBuilder
 
+    /** True when nothing has been appended since the builder was made or emptied (P-257); `Len()` counts bytes, which is 0 exactly when the chars are. */
+    @GoIntrinsic("\$0.Len() == 0")
+    public fun isEmpty(): Boolean
+
+    @GoIntrinsic("\$0.Len() != 0")
+    public fun isNotEmpty(): Boolean
+
+    /** Empties the builder (P-257, `Reset()`); like an append its `StringBuilder` result cannot be used yet (Q63). */
+    @GoIntrinsic("\$0.Reset()", statement = true)
+    public fun clear(): StringBuilder
+
+    /**
+     * Keeps the first [newLength] bytes (P-257, ADR-0020): `0` empties the builder, a length past the end appends `'\u0000'` bytes, a negative one throws an
+     * `IndexOutOfBoundsException`. A cut inside a multi-byte character leaves its first bytes, as `substring` does.
+     */
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.SetLength(\$0, \$1)", statement = true)
+    public fun setLength(newLength: Int)
+
     @GoIntrinsic("\$0.String()")
     public override fun toString(): String
 }

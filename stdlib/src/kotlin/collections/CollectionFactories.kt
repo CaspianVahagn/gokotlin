@@ -16,6 +16,10 @@ public fun <T> emptyList(): List<T>
 @GoIntrinsic("&[]\$T0{\$0}")
 public fun <T> mutableListOf(vararg elements: T): MutableList<T>
 
+/** An `ArrayList` is a `MutableList` (the typealias below), so this is [mutableListOf] (P-258). */
+@GoIntrinsic("&[]\$T0{\$0}")
+public fun <T> arrayListOf(vararg elements: T): MutableList<T>
+
 @GoIntrinsic("\$R{\$0: {}}")
 public fun <T> setOf(vararg elements: T): Set<T>
 

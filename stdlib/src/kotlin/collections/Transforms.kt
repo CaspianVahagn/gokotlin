@@ -194,6 +194,23 @@ public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
     return result
 }
 
+/**
+ * The elements of a set (`m.keys` too) ordered by [comparator] (P-258): a new list sorted stably. The set is a Go map, so elements the comparator calls equal come in the
+ * random order of a Go map walk (D14); a comparator that tells every two elements apart gives a stable result.
+ */
+public inline fun <T> Set<T>.sortedWith(comparator: Comparator<T>): List<T> {
+    val result = toList()
+    result.sortStableInPlaceWith(comparator)
+    return result
+}
+
+/** As [List.sortedWith] for any other `Iterable` (`Map.values`, an `Iterable` value, a class that implements it; P-258): the elements in the order of the iteration, sorted stably. */
+public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<T>): List<T> {
+    val result = toList()
+    result.sortStableInPlaceWith(comparator)
+    return result
+}
+
 /** The elements ordered by the value of [selector], smallest first; stable (equal keys keep their order), the receiver is unchanged. */
 public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K): List<T> {
     val result = cloneForSort()
