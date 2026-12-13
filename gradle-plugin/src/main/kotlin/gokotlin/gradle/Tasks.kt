@@ -480,3 +480,57 @@ internal fun goVersionOf(): String = try {
 internal abstract class GoVersionSource : ValueSource<String, ValueSourceParameters.None> {
     override fun obtain(): String = goVersionOf()
 }
+
+/**
+ * The analysis of `-PideProbe` (P-265): Kotlin's metadata compiler (FIR frontend and checkers, no Fir2Ir, no JVM backend, which needs JVM symbols such as `kotlin.ranges.ClosedRange`
+ * that the gokotlin stdlib does not have) over the sources the IDE sees. Its diagnostics are printed as the Kotlin Gradle plugin prints them (`e: file:///path:line:col message`);
+ * any error fails the task. Nothing it writes (a metadata klib in [outputDir]) is used.
+ */
+@DisableCachingByDefault(because = "an analysis; the result is its diagnostics")
+abstract class GoktProbeTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:Classpath abstract val compilerClasspath: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.ABSOLUTE) abstract val sources: ConfigurableFileCollection
+    @get:Input abstract val arguments: ListProperty<String>
+    @get:Internal abstract val workingDir: DirectoryProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun analyse() {
+        val out = outputDir.get().asFile.also { it.deleteRecursively(); it.mkdirs() }
+        val cwd = workingDir.get().asFile
+        val bytes = java.io.ByteArrayOutputStream()
+        val result = exec.javaexec { e ->
+            e.classpath = compilerClasspath
+            e.mainClass.set("org.jetbrains.kotlin.cli.metadata.KotlinMetadataCompiler")
+            e.maxHeapSize = "768m"
+            e.workingDir = cwd
+            e.args(arguments.get() + listOf("-d", out.absolutePath) + sources.files.filter { it.exists() }.map { it.absolutePath }.sorted())
+            e.standardOutput = bytes
+            e.errorOutput = bytes
+            e.isIgnoreExitValue = true
+        }
+        val diagnostic = Regex("""^(.+?):(\d+):(\d+): (error|warning): (.*)$""")
+        var errors = 0
+        var open = false
+        val other = ArrayList<String>()
+        for (line in bytes.toString(Charsets.UTF_8).lines()) {
+            val m = diagnostic.matchEntire(line)
+            if (m != null) {
+                val file = File(m.groupValues[1]).let { if (it.isAbsolute) it else File(cwd, m.groupValues[1]) }.normalize()
+                val text = "${if (m.groupValues[4] == "error") "e" else "w"}: ${file.toURI().toString().replaceFirst("file:/", "file:///")}:${m.groupValues[2]}:${m.groupValues[3]} ${m.groupValues[5]}"
+                if (m.groupValues[4] == "error") { errors++; logger.error(text) } else logger.warn(text)
+                open = true
+            } else if (open && (line.startsWith(" ") || line.startsWith("\t") || line.isBlank())) {
+                // the source line and the marker under it follow a diagnostic: the Kotlin Gradle plugin does not print them
+            } else {
+                open = false
+                if (line.isNotBlank() && !line.startsWith("warning:") && !line.startsWith("info:")) other.add(line)
+            }
+        }
+        if (result.exitValue != 0 && errors == 0 || other.any { it.startsWith("exception:") }) {
+            other.forEach { logger.error("e: $it") }
+            throw GradleException("gokotlin: the probe's analysis ended with exit code ${result.exitValue} and no diagnostic")
+        }
+        if (errors > 0) throw GradleException("gokotlin: the probe found $errors error${if (errors == 1) "" else "s"} (see the `e: file:` lines above)")
+    }
+}

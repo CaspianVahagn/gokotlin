@@ -165,7 +165,21 @@ class GokotlinPlugin : Plugin<Project> {
             if (!probe && (t.name.startsWith("compile") || t.name == "jar" || t.name == "test" || t.name.startsWith("process"))) t.enabled = false
         }
         // the extracted stdlib is a generated source root: a probe needs it. Without -PideProbe the compile task is disabled and must not pull tasks into `build` / `check`
-        if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stdlibTask) }
+        if (probe) {
+            // P-265: the JVM pipeline of compileKotlin would run Fir2Ir and the JVM backend after the analysis and crash on the missing JVM symbols (`Class kotlin/ranges/ClosedRange is not found`),
+            // and Kotlin 2.4.21 has no option that ends it after the frontend. The probe's compileKotlin does no work itself; the metadata compiler (frontend and checkers only) analyses the same roots
+            val probeTask = project.tasks.register("goktProbe", GoktProbeTask::class.java) { t ->
+                t.group = "gokotlin"
+                t.description = "The analysis of -PideProbe: Kotlin's metadata compiler over the IDE's source roots; prints `e: file:` diagnostics, fails on an error"
+                t.compilerClasspath.from(project.configurations.named("kotlinCompilerClasspath"))
+                t.sources.from(main.sourceDirectories)
+                t.arguments.set(listOf("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-XXLanguage:+FullValueClasses", "-Xtarget-platform=JVM", "-nowarn"))
+                t.workingDir.set(layout.projectDirectory)
+                t.outputDir.set(layout.buildDirectory.dir("gokt/probe"))
+                t.dependsOn(stdlibTask)
+            }
+            project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(probeTask); it.dependsOn(stdlibTask); it.enabled = false }
+        }
 
         // ---- tasks of a gokotlin project (a Go module: go.mod next to the sources)
         if (!layout.projectDirectory.file("go.mod").asFile.isFile) return
@@ -244,7 +258,7 @@ class GokotlinPlugin : Plugin<Project> {
             // P-173: `gokt bind` binds the imports of the tests too
             t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
         }
-        if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stubs) }
+        if (probe) project.tasks.withType(GoktProbeTask::class.java).configureEach { it.dependsOn(stubs) }
         // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them
         val sync = project.tasks.register("goktSync") { t ->
             t.group = "gokotlin"

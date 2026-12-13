@@ -144,7 +144,7 @@ The tags for the Go packages that the program imports (`--tags`, `build.tags`) a
 
 ## Checking the setup without the IDE
 
-`./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin` runs the same K2 frontend with the same arguments through the Kotlin Gradle plugin. Zero lines starting `e: file:` means no unresolved reference or type error; the final `Class kotlin/ranges/ClosedRange is not found` stack trace is the JVM backend giving up on the stdlib sources and is expected. Add `:stdlib:compileKotlin` for the stdlib.
+`./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin` runs the same K2 frontend and checkers on the same source roots and ends after the analysis (P-265). With `-PideProbe` the plugin registers `goktProbe`, which runs Kotlin's metadata compiler (`KotlinMetadataCompiler`, `-Xtarget-platform=JVM`, the arguments of the IDE model: `-Xstdlib-compilation`, `-Xallow-kotlin-package`, `-XXLanguage:+FullValueClasses`), and `compileKotlin` depends on it and does no work of its own. Zero lines starting `e: file:` and `BUILD SUCCESSFUL` mean no unresolved reference or type error; an error prints `e: file:///path/File.kt:line:col message` as the Kotlin Gradle plugin does, and fails the build. Before P-265 the JVM pipeline ran Fir2Ir and the JVM backend after the analysis and ended in `Class kotlin/ranges/ClosedRange is not found` (the gokotlin stdlib has no JVM symbols; Kotlin 2.4.21 has no option that stops the JVM pipeline after the frontend). Add `:stdlib:compileKotlin` for the stdlib. Run it with `--continue` over several projects to see every project's errors.
 
 ## The IDE-analysis modules have no JDK (S8-13, ADR-0014)
 

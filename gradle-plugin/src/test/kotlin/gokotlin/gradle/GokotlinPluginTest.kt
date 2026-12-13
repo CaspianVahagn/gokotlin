@@ -3,6 +3,7 @@ package gokotlin.gradle
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
+import org.gradle.testkit.runner.UnexpectedBuildFailure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -101,9 +102,18 @@ class GokotlinPluginTest {
         assertTrue(r.output.contains("SUSPENDED PLUGIN\n"), r.output)
     }
 
-    /** The probe of docs/ide.md: the Kotlin Gradle plugin analyses the sources with the arguments the IDE imports; `e: file:` lines are frontend errors (the JVM backend then gives up, expected). */
-    private fun probe(project: File): List<String> =
-        runner(project, "-PideProbe", "compileKotlin").buildAndFail().output.lines().filter { it.startsWith("e: file:") }
+    /** The probe of docs/ide.md: the Kotlin Gradle plugin analyses the sources with the arguments the IDE imports and stops after the frontend (P-265: the metadata compiler of :goktProbe, which :compileKotlin depends on); `e: file:` lines are its errors. No error line: the build succeeds, else it fails. */
+    private fun probe(project: File): List<String> = probeResult(runner(project, "-PideProbe", "compileKotlin"))
+
+    private fun probeResult(r: GradleRunner): List<String> {
+        val result = r.buildAndFailOrSucceed()
+        val errors = result.output.lines().filter { it.startsWith("e: file:") }
+        assertEquals(errors.isEmpty(), result.output.contains("BUILD SUCCESSFUL"), result.output)
+        return errors
+    }
+
+    /** `run()` does not look at the outcome; a failed probe build must still deliver its output. */
+    private fun GradleRunner.buildAndFailOrSucceed(): BuildResult = try { build() } catch (e: UnexpectedBuildFailure) { e.buildResult }
 
     @Test
     fun `the IDE model resolves go imports and the gokotlin stdlib with zero errors, and reports a real error`(@TempDir dir: Path) {
@@ -1029,7 +1039,7 @@ class GokotlinPluginTest {
         assertTrue(again.output.contains("Reusing configuration cache."), again.output)
 
         // the probe compiles each project on its own: the library's sources are a probe-only root of the app, both analyse with zero errors
-        fun probe() = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app:compileKotlin").buildAndFail().output.lines().filter { it.startsWith("e: file:") }
+        fun probe() = probeResult(runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app:compileKotlin"))
         assertEquals(emptyList<String>(), probe())
         // P-220: the probe saw the extension sources (before P-220: `Concurrent.kt:120:1 Modifier 'external' is not applicable to 'class'.`)
         for (name in extensions) assertTrue(root.resolve("build/gokt/bindings/gokotlin-ext/$name").listFiles().orEmpty().any { it.name.endsWith(".kt") }, "gokotlin-ext/$name is not a stub source of the library")
@@ -1078,7 +1088,7 @@ class GokotlinPluginTest {
         assertTrue(own.single().contains(""""project":":app-a""""), own.single())
 
         // the IDE model of each project: go imports, the stdlib and the library's sources resolve
-        val probe = runner(ws, "-PideProbe", "--continue", ":app-a:compileKotlin", ":app-b:compileKotlin", ":core:compileKotlin").buildAndFail()
+        val probe = runner(ws, "-PideProbe", "--continue", ":app-a:compileKotlin", ":app-b:compileKotlin", ":core:compileKotlin").build()
         assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
         // P-189: in the IDE model the library's sources are a root of :core only, the apps depend on :core
         val model = ideModel(ws)
@@ -1114,7 +1124,7 @@ class GokotlinPluginTest {
         scaffold(root, "add", "dep", ".", "core")
         root.resolve("src/main/kotlin/Main.kt").writeText("import core.greeting\nimport go.strings.toUpper\n\nfun main() {\n    println(toUpper(greeting(\"app0\")))\n}\n")
         assertTrue(runner(root, "goktRun", "-q").build().output.contains("HELLO, APP0\n"))
-        val probe = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app1:compileKotlin", ":core:compileKotlin").buildAndFail()
+        val probe = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app1:compileKotlin", ":core:compileKotlin").build()
         assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
         // P-189: the root program is configured before the library below it, and still depends on the :core project instead of owning its sources
         val model = ideModel(root)
