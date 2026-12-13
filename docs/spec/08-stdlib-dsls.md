@@ -102,14 +102,14 @@ The expected Go in this spec is the target. Noise that the current compiler adds
 
 | ID | Gap | Evidence | Blocks | Size | Status |
 |---|---|---|---|---|---|
-| X1 | Any call of an inline function with a `vararg` parameter: `unsupported: vararg outside of a call` | probe P2/P4; `IrToGo.kt` diagnostic | sql args, exec args, `inheritEnv` | M | **P-271**, in progress (assumed to land) |
+| X1 | Any call of an inline function with a `vararg` parameter: `unsupported: vararg outside of a call` | probe P2/P4; `IrToGo.kt` diagnostic | sql args, exec args, `inheritEnv` | M | **done, P-271** |
 | X2 | A Go struct (`slog.Attr`) passed into a Go `...any` was `rt.Ptr(..)`: slog `!BADKEY`, vet error | probe P3 | slog `info(.., attr(..))` | M | **done, P-270** (every Go `any`, ADR-0009 amendment) |
-| X3 | A lambda cannot be a named Go func type with an `error` result: `fs.WalkDirFunc` rejects a lambda (`Argument type mismatch ... 'WalkDirFunc?' was expected`); the convert constructor exists only for func types without `error` (ADR-0038 consequences) | probe P1 | fs walk; maybe `Cmd.Cancel` (0.9 U4) | M | open, no ticket |
-| X4 | Built-in `bind.nonNull` entries missing: `slog.New` → `Logger?`, `slog.NewJSONHandler` / `NewTextHandler`, `DB.BeginTx` / `Conn.BeginTx` → `Tx?`, `DB.QueryRow` / `QueryRowContext` and the `Tx` forms → `Row?` (doc: "always returns a non-nil value"), `testing.T.Context` → `Context?` | probes P1, P7; `NON_NULL_DEFAULTS` in `launcher/src/main/kotlin/StubGen.kt` | sql transaction, slog, testing | S | open; **one ticket** for all entries (merge) |
-| X5 | Zero value of a reified type parameter (`var v: T` → Go `var v T`); class `T` rejected (0.5) | design | `decodeJson<T>()`, `queryValue<T>()` | M | open, no ticket |
-| X6 | `use { }` / inlined `try` without closures | Q439 | readability of sql, fs, httptest | - | **done, P-248**; rest (`defer c.Unlock()` on a receiver, several Go calls in one error check) is **P-272**, open |
-| X7 | `@Test fun x(t: T)`: today `unsupported: test function withT has parameters (a @Test function takes none)`; subtests need `defer rt.TestRecover(st)` inside each `t.Run` func literal (`rt/testing.go:22`); ADR-0031 amendment | probe P6 | testing phase 2 | M | open, owner question OQ1 |
-| X8 | Polish: `string(b)` for a Go `[]byte` known to be UTF-8 output; a discarded `fResult` as `_ = f()`, and in a `finally` as `defer f()` | probes P1, P5 | readability only | S | open, no ticket |
+| X3 | A lambda cannot be a named Go func type with an `error` result: `fs.WalkDirFunc` rejects a lambda (`Argument type mismatch ... 'WalkDirFunc?' was expected`); the convert constructor exists only for func types without `error` (ADR-0038 consequences) | probe P1 | fs walk; maybe `Cmd.Cancel` (0.9 U4) | M | **P-287** |
+| X4 | Built-in `bind.nonNull` entries missing: `slog.New` → `Logger?`, `slog.NewJSONHandler` / `NewTextHandler`, `DB.BeginTx` / `Conn.BeginTx` → `Tx?`, `DB.QueryRow` / `QueryRowContext` and the `Tx` forms → `Row?` (doc: "always returns a non-nil value"), `testing.T.Context` → `Context?` | probes P1, P7; `NON_NULL_DEFAULTS` in `launcher/src/main/kotlin/StubGen.kt` | sql transaction, slog, testing | S | **P-278** (one ticket for all entries) |
+| X5 | Zero value of a reified type parameter (`var v: T` → Go `var v T`); class `T` rejected (0.5) | design | `decodeJson<T>()`, `queryValue<T>()` | M | **P-289** |
+| X6 | `use { }` / inlined `try` without closures | Q439 | readability of sql, fs, httptest | - | **done, P-248**; rest (`defer c.Unlock()` on a receiver, several Go calls in one error check) is **P-272**, done |
+| X7 | `@Test fun x(t: T)`: today `unsupported: test function withT has parameters (a @Test function takes none)`; subtests need `defer rt.TestRecover(st)` inside each `t.Run` func literal (`rt/testing.go:22`); ADR-0031 amendment | probe P6 | testing phase 2 | M | **P-284** (OQ1 answered: explicit parameter) |
+| X8 | Polish: `string(b)` for a Go `[]byte` known to be UTF-8 output; a discarded `fResult` as `_ = f()`, and in a `finally` as `defer f()` | probes P1, P5 | readability only | S | **P-291** |
 | X9 | JSON tree: `m["a"] as? Map<String, Any?>` on `Any?` is rejected (GK-068, **won't fix**, `CHANGELOG.md`) | probe P8 | nothing: the tree helpers are not planned (2.1) | - | won't fix, designed around |
 
 Nothing here relies on a won't-fix item of `CHANGELOG.md`. Q466 (Unit type argument of a non-inline generic, dropped) does not apply: every DSL function is inline (`withLock { names[k] = v }` works, golden `concurrent_sync`).
@@ -1720,7 +1720,9 @@ Size **M** (phase 1 S, phase 2 M). Tickets:
 13. testing: no assertion library and no `test("name") { }`; httptest is its own package and ships first; `rt.Subtest` instead of a compiler special case (old Q-TEST2).
 14. The X4 entries are one ticket.
 
-## Owner questions (open)
+## Owner questions (answered 2026-12-13)
+
+The owner accepted the recommendations when the spec was turned into tickets P-276..P-293 (2026-12-13): OQ1 explicit parameter `@Test fun x(t: T)` (P-284), OQ2 yes, an HTTP client as its own ticket after json and httptest (P-292), OQ3 the order of 7.2 (the index section "Stdlib workflow DSLs" in `tickets/README.md`). The original questions follow.
 
 - **OQ1** (was Q-TEST1) Phase 2 of testing needs the Go `*testing.T` in Kotlin: `@Test fun x(t: T)` (explicit parameter, ADR-0031 amendment, compiler change X7), a receiver `fun T.x()`, or no `T` at all (kotlin.test only, no subtests)? Recommendation: explicit parameter; ADR-0031 rejected only a hidden one, and the Go signature is the same.
 - **OQ2** (was Q-TEST3, plus B's `apiClient { baseUrl }`) Should `gokotlin.http` get a client part (`client { baseUrl = .. }.get(path)`, a body as text or JSON target)? It is outside the six packages of this spec. Recommendation: yes, as its own ticket after json and httptest, with the target form `get(path, User())` instead of B's `get<List<User>>()`.
