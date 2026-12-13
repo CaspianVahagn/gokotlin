@@ -384,7 +384,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-245 | Rename a Kotlin name only on a real Go clash (`bytes_`, local named like its package) | — | major |
 | [x] | P-246 | `try` without closures: Go errors as `if err != nil`, whole-body `try` with the function's `defer`, `finally`/`use` as `defer` (ADR-0006 amendment) | P-242, P-243 | major |
 | [x] | P-247 | KDoc as Go doc comments; constants as written (`1 << 10`, `1_000_000`) | — | major |
-| [ ] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
+| [x] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
 | [x] | P-249 | Warm compiler worker: no heap growth across builds (Q612, ~235 MB per genki build, OOM at `-Xmx2g`) | — | major |
 | [x] | P-250 | JVM runtime tuning: JDK 25 AOT cache per toolchain, measured heap/GC/JIT per process, `org.gradle.jvmargs` in repo and scaffold | — | major |
 | [x] | P-251 | No JVM for a no-op build: the build digest in the native `gokt` | — | major |
@@ -394,12 +394,26 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-252d | The JVM's `init`/`add`/`move-root`/`clean` forward to the native `gokt` (or are removed) | — | major |
 | [x] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252a | major |
 | [x] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
-| [ ] | P-255 | **On hold (owner discussion: IDE completion must keep every Go declaration).** Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
+| [ ] | P-255 | **Parked (owner review, 2026-12-13): proposal in the ticket, split into P-255a (no FIR checkers on stubs/stdlib, spike) and P-255b (pruned compile stubs, IDE keeps all, fallback to the full set).** Less frontend input | P-253 | parked |
 | [x] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
-| [ ] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |
-| [ ] | P-258 | Stdlib gaps hit by the native binding: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` / `Iterable`, `List.single()` (Q630) | — | drone |
+| [x] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |
+| [x] | P-258 | Stdlib gaps hit by the native binding: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` / `Iterable`, `List.single()` (Q630) | — | drone |
 | [x] | P-259 | Generated Go that does not compile: non-null value assigned to a top-level `var x: String?`, the loop variable over a `List<MutableList<T>>`; `MutableList?` safe calls unsupported (Q631) | — | major |
 | [x] | P-260 | The JVM binder and stub generator go: driver tests and goldens on the native `gokt`'s stubs; what a request without stubs gets (Q634, from P-252c) | P-252c, P-253 | major |
+| [x] | P-261 | A `when` exhaustive only through an earlier `return` (negative smart cast): `noWhenBranchMatchedException` intrinsic lowered to a Go panic (GK-104) | — | major |
+| [x] | P-262 | `mapOf` rejects an `a to b` entry hoisted before a later inline call with a local (GK-101) | — | major |
+| [x] | P-263 | `Array` / `vararg` has no `map` / `filter` / `forEach` / `any` … (GK-103) | — | scout |
+| [x] | P-264 | `gokt build` without dependencies leaves `go.sum` without the `rt` hash: plain `go build` fails (GK-099) | — | scout |
+| [x] | P-265 | `-PideProbe` crashes in the JVM backend (`kotlin/ranges/ClosedRange`): stop after the frontend (GK-100) | — | scout |
+| [x] | P-266 | `gokt doctor` warnings for a Gradle-less project, `bind.nonNull` warning for a test-only symbol (GK-097, GK-098) | — | drone |
+| [ ] | P-268 | `null` for a `[]byte` parameter of a Go interface method (`AEAD.Seal(nil, …, nil)`, GK-075 rest) | — | scout |
+| [x] | P-269 | Release notes per release: `CHANGELOG.md` + GitHub release body (GK-106) | — | drone |
+| [x] | P-270 | **Silently wrong:** a Go struct value (`slog.Attr`) given to a Go `...any` is passed as `rt.Ptr(...)` (`!BADKEY`, vet fails) (DSL spec X2) | — | major |
+| [x] | P-271 | Any call of an inline function with a `vararg` parameter fails: `unsupported: vararg outside of a call` (DSL spec X1) | — | major |
+| [x] | P-272 | Error-checked body with several Go calls; `defer c.Unlock()` for a `finally` calling a receiver method (rest of P-248) | P-248 | major |
+| [x] | P-273 | **Silently wrong:** inline body with an early `return` ending in `if (c) return a else return b` loops for ever (ReturnableBlocks) | — | major |
+| [x] | P-274 | **Silently wrong:** a `vararg` element that reads a `var` is read after a later element's call that changes it (`listOf(n, inc())` gives `[1, 1]`) (Q672) | — | major |
+| [x] | P-275 | **Silently wrong:** a `List` / `Map` element read before a call that changes it is read after the call (`listOf(ml[0], setMl())` gives `[9, 0]`) (Q674) | P-274 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

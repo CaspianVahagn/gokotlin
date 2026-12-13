@@ -4,10 +4,33 @@
 |---|---|
 | Stage / WP | compiler runtime and memory (owner 2026-12-12) |
 | Depends on | P-253 |
-| Route | research spike, then major |
+| Route | parked (owner review), then research spike + major per part |
 | Spec | docs/research/2026-12-compiler-cost-and-bootstrap.md ("What the frontend reads": genki 103 k lines of stubs for 14 k lines of code); ADR-0032 (options C and "skip checkers"); ADR-0001 (Kotlin internals list); P-198 (library analysed once) |
 
-> **On hold: needs an owner discussion first (owner 2026-12-12).** "No code completion would be possible for unstubbed or future use of a Go library." Whatever is pruned must never shrink what the IDE offers. Starting point for the discussion: the IDE reads the full set in `build/gokt/bindings` (source root, `GoktSyncRunner`), the compiler reads `build/gokt/compile-stubs` (P-173): pruning could apply to the compile set only, the IDE keeping every declaration of every bound package. Open points: the error for a Go name that exists but was pruned must equal the IDE's view (the IDE sees it, so the compiler must either keep it or re-add it on demand, e.g. a second pass when resolution fails on a bound package); `bind.extra` / transitive packages for future use stay fully bound for the IDE; does (b) "no checkers on stubs" alone give enough without touching what is bound.
+> **Parked (owner 2026-12-13): larger than one ticket, the owner reviews the proposal below and decides later.** Do not start any part before that decision.
+>
+> Owner concern (2026-12-12): "No code completion would be possible for unstubbed or future use of a Go library." Whatever is pruned must never shrink what the IDE offers.
+
+## Proposal for the owner review (2026-12-13)
+
+The ticket has two independent parts of different risk; if accepted it splits into two tickets.
+
+**P-255a: no FIR checkers on stubs and stdlib (spike first).**
+- Touches neither what is bound nor what the IDE sees: the full stubs are still resolved, only the checkers (a second pass over the same files) skip stub and stdlib files.
+- Measured so far: checkers are 19 % of the frontend time over *all* files; the share of stub and stdlib files is unknown. Step 1 measures it (hello, an e2e app, genki root and `app/`, cold and warm in `gokt serve`, wall, CPU, live heap).
+- Cost: a new Kotlin compiler internal in `frontend-bridge` (how a file is excluded from the checker pass), so an ADR-0001 amendment if kept; dropped with the measurement if the gain is small.
+- Risk: a checker that reports an error inside a stub is no longer reported. Stubs are generated, so such an error is a stub-generator bug; the goldens with a stub error (if any) show it.
+
+**P-255b: pruned compile stubs, full IDE stubs, fallback to the full set.**
+- Prunes `build/gokt/compile-stubs` only; the IDE keeps the full `build/gokt/bindings` (`GoktSyncRunner` source root), so completion for unstubbed or future use is unchanged.
+- Per package, not per declaration: keep every package a source imports, plus the packages reached through the signatures and supertypes of those packages' declarations (closure); drop only transitive packages nothing reaches. Coarse but hard to get wrong; per-declaration pruning stays out.
+- Fallback for equal diagnostics: when the analysis with the pruned set reports an error that involves a `go.*` package (unresolved reference into it, a type mismatch naming one of its types), analyse again with the full set and report that result. The user always sees what an unpruned build reports; only a failing build pays twice.
+- Inputs of the decision: the pruned package set comes from FIR/the bound package graph (memory "tree, not text"), never from text scans; the set is part of the build digest and the stub cache key.
+- Expected gain is unknown: `--bind-transitive 0` (18.0 s -> 11.9 s on genki root) was a build that stopped with type errors, so it is an upper bound, not a measurement. Step 1 measures the pruned set on genki with the fallback disabled.
+
+**Order if accepted:** P-255a spike on a quiet machine (no agents running), then the ADR-0001 decision; P-255b afterwards, with its own measurement before the production change. Size: a measured with ADR (a), L (b).
+
+**Open for the owner:** (1) accept the split; (2) is the fallback (second analysis on a failing build) acceptable, or must the pruning be exact; (3) does `bind.extra` (packages bound for future use) stay in the compile set or only in the IDE set.
 
 ## Goal
 The frontend analyses less than today for the same output, which makes builds faster and the heap smaller: stubs carry only what the sources can reach, and the FIR checkers run on the user's files only.

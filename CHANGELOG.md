@@ -1,0 +1,205 @@
+# Changelog
+
+Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
+
+## Unreleased
+
+### Changed (breaking first)
+
+- none
+
+### New
+
+- none
+
+### Fixed
+
+- none
+
+## v0.7.1-alpha (2026-12-13)
+
+### Changed (breaking first)
+
+- P-270 (behaviour): a Go struct whose methods take the value (`slog.Attr`, `Tick`) is the struct value wherever it becomes a Go `any`, also after it was stored as `Any` or in a `List<Any>`, where it stayed the pointer before: `slog.Info("m", attr)` logged `!BADKEY`, and a Go type switch `case Tick:` did not match. What goes into the `any` is a copy, as in Go; `rt.Equals` compares such values by their contents
+- P-248: `use { }` and `withLock`-like blocks that end a function, and a `try` nested at the end of a tail `try`, are `defer`s in the function (fewer closures called at once in the generated Go)
+- P-272: a `try` around several Go calls with an `error` is one `if err != nil` check per call (a short catch is repeated); a `finally` that calls a method without arguments on a `val` or a parameter is `defer g.Leave()` (generated Go)
+
+### New
+
+- P-257: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()`, `clear()`, `setLength(0)` (Q615, Q620)
+- P-258: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` or `Iterable`, `List.single()` (Q630)
+- P-263: `Array` (a `vararg` parameter) has `map`, `filter`, `forEach`, `any` and the other collection operations (GK-103)
+
+### Fixed
+
+- P-272: a `finally` that calls a method on a `var` whose name starts with `_t` (`var _tag = ...; try { _tag = ... } finally { _tag.leave() }`) calls it on the new value, as Kotlin does (it called it on the value before the `try`)
+- P-275 (Q674): a `List` / `Map` element read before a call that changes it is read first, as in Kotlin (`listOf(ml[0], setMl())` gave `[9, 0]`); a constructor call, an object's first use, a lazy companion property, a class's own `equals` and `toString` count as calls, so `counter + Bump(2).n` with an `init` that changes `counter` reads `counter` first (wrong since S1-07 for a bare constructor operand, and for `.n` since P-274 in this release cycle)
+- P-274 (Q672): the elements of a `vararg` / collection literal and `mapOf` entries are evaluated left to right as in Kotlin when an element reads a `var` (closure, top-level, array element, field) that a later element's call changes (`listOf(n, inc())` gave `[1, 1]`); the same for a `var` field in plain call arguments
+- P-262 (GK-101): an `a to b` entry of `mapOf` / `mutableMapOf` before an entry that calls an inline function with a local compiles (it was reported as a `Pair` value)
+- P-271 (spec 08 X1): an inline function with a `vararg` parameter can be called (it failed with `unsupported: vararg outside of a call`); a spread argument is a copy, as in Kotlin
+- P-261 (GK-104): a `when` that is exhaustive only because an earlier `return` ruled a case out compiles (it failed with `unsupported intrinsic noWhenBranchMatchedException`); its `else` throws `NoWhenBranchMatchedException`; a `when` over a `Boolean` with `true` and `false` branches needs no `else`
+- P-273: an inline function with an early `return` that ends in `if (c) return a else return b` no longer compiles to a Go loop that never ends
+- P-264: `gokt build` of a project without dependencies writes the `rt` module hash to `go.sum`, so plain `go build` works (GK-099)
+- P-266: `gokt doctor` and `bind.nonNull` no longer warn about healthy projects (GK-097, GK-098)
+- P-265: `-PideProbe` ends after the analysis (Kotlin's metadata compiler), so a clean project is `BUILD SUCCESSFUL` (GK-100)
+
+## v0.7.0-alpha (2026-12-12)
+
+### Changed (breaking first)
+
+- P-252a, P-252c, P-252d: the JVM no longer resolves projects; `gokt-jvm` build, run, test, init, add, move-root and clean go through the native `gokt` (the Gradle plugin installs it with task `goktNative`)
+- P-260: the JVM binder and stub generator are removed; a compile request without stubs is refused with one line naming both versions
+- P-250: JVM runtime tuning (AOT cache, heap and GC per process, Gradle daemon settings)
+- P-251: a build with nothing to do no longer starts the JVM
+- P-253: binding and stub generation run in the native `gokt`; stubs are written once per cache key
+- P-252b: `export`, `api-dump`, `api-check` and `debug` run in the native `gokt`
+- P-242: an `if` or `when` used as a value is built where the value is used (generated Go)
+- P-243: fewer temporaries around nullable values (generated Go)
+- P-244: `m[k] ?: d`, `m[k] != null` and `m[k]?.let { }` use Go's `v, ok := m[k]` instead of a heap-allocated lookup
+- P-245: a Kotlin name is renamed only on a real Go clash
+- P-246: `try` / `catch` become Go `if err != nil` checks; `try` / `finally` and `use` become `defer`
+- P-247: KDoc becomes Go doc comments; constants keep the form the author wrote (`1 << 10`, `0o700`)
+- DOC-05: docs-site examples show the Kotlin source and the Go output as tabs
+
+### New
+
+- P-254: `gokt serve`: one warm compiler per user and toolchain, shared by the CLI, Gradle and the IDE; the per-Gradle-daemon workers are gone
+
+### Fixed
+
+- P-256: generated Go that does not compile or fails `go vet` (Q605, Q609, Q613); `println` of a list of enums (Q608)
+- P-259: a non-null value assigned to a top-level `var x: String?` and the elements of a `List<MutableList<T>>` (generated Go that does not compile); safe calls on `MutableList?`
+- P-249: the warm compiler's heap no longer grows across builds (Q612)
+
+## v0.6.2-alpha (2026-12-12)
+
+### Changed (breaking first)
+
+- P-236: the binder's built-in never-nil list for well-known stdlib symbols; `[]byte` parameters accept null (GK-058, GK-063, GK-075)
+- P-241: docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, caches under `HOME`, documented limitations (GK-054, GK-066, GK-068, GK-070, GK-071, GK-081, GK-082, GK-094)
+
+### New
+
+- P-231: `String.toLongOrNull()`, `List.subList` / `takeLast` / `dropLast`, `ByteArray + ByteArray` (GK-056, GK-057, GK-076, GK-086)
+- P-237: `gokotlin.http` request helpers `r.json<T>(maxBytes)` and `r.query(name)` (GK-063)
+
+### Fixed
+
+- P-238: a consumer's first build completes `go.mod` / `go.sum` for the libraries' Go modules before binding (GK-059, GK-080)
+- P-232: an elvis in an `else if` condition loses its temporary (Go does not compile); an `if` expression as a `select` case argument is rejected (GK-090, GK-088)
+- P-233: invoking a function value with a `(Long?) -> R` parameter converts the argument (GK-074)
+- P-234: `return` inside `while (true)` inside `try` / `finally` no longer gives Go "missing return" (GK-079)
+- P-235: a `ByteArray` given to Go as `any` is `[]byte`, so `database/sql`, `encoding/json` and `fmt` see the right type (GK-073)
+- P-228: a `T` holding a non-scalar value class no longer keeps the box in an interface
+- P-239: `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093)
+- P-240: diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, GK-061, GK-062, GK-069, GK-071, GK-091)
+
+## v0.6.1-alpha (2026-12-11)
+
+### Changed (breaking first)
+
+- P-229: about 7 s less of every cold build (sequential `go list` name-resolution probes)
+
+### New
+
+- none
+
+### Fixed
+
+- P-217: a top-level `var` of an `Iterable` type is declared at its declared type, not the type of its first value
+- P-220: IDE probe no longer reports `Modifier 'external' is not applicable to 'class'` in the `gokotlin.concurrent` stub
+- P-221: a box given to a `vararg` `Any?` element or a Go `...any` no longer keeps the box
+- P-222: a type-parameter value given to an interface type no longer keeps a typed nil; a `List<T : Any>` widened to `List<Any>` no longer keeps a box
+- P-223: no "Project JDK is not defined / Setup SDK" banner on gokotlin files (IDE)
+- P-224: a spread of an array whose Go element type differs from the vararg element type is Go that compiles
+- P-225: a nullable class reference given to `add` / `set` of a collection of an interface no longer keeps the typed nil
+- P-226: a nullable value class given to an interface no longer keeps the box
+- P-227: a local `Any` / `Comparable<*>` is declared at its declared type, not the Go type of its initializer
+- P-230: a default argument that names a private declaration of another package is Go that compiles
+
+## v0.6.0-alpha (2026-12-11)
+
+### Changed (breaking first)
+
+- P-188: machine-wide memory budget for warm compiler workers (`goktSync` / `goktBuild`)
+- P-181: readable Go file modes: an octal form for `FileMode` (GK-045)
+- P-183: the Go bindings of a library are shared by the projects of a workspace (the library's Kotlin is still compiled per program, GK-042 open, P-198)
+- P-197: `toList()` / `toMutableList()` of a list is one `append([]T{}, xs...)`, not a copy loop (never nil, Q549)
+- P-193, P-199, P-200, P-205, P-206: diagnostics, binding discovery and project-layout checks read the parsed tree, not regexes over source lines (internal; no change expected for a correct program)
+- P-185: golden test of the suspend export is no longer timing-dependent (tests only)
+
+### New
+
+- P-172: native `gokt` at the root of a workspace: tasks, palette, sync and doctor without a `go.mod`
+- P-174: `gokt add --move-root` turns a single project into a workspace
+
+### Fixed
+
+- P-178: `gokt build` in a directory with `gokt.yaml` but no `go.mod` no longer builds the parent project (GK-040)
+- P-173: `gokt bind` / `goktStubs` also bind the `go.*` imports of the tests
+- P-179: a program with `dependencies:` gets a complete `go.mod` / `go.sum` (GK-041)
+- P-180: `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044)
+- P-182: rune constants above the Unicode range are bound (GK-046)
+- P-184: reified casts of a primitive, `String` or `null` operand after inlining (Q517)
+- P-186: `go.work` written by `gokt init --workspace` / `gokt add` has a `go` line not older than its modules (GK-049)
+- P-187: an unresolved extension in a destructuring declaration gives one error with an import hint, not a cascade (GK-030)
+- P-189: IDE: a `path:` library inside the same Gradle build is a module dependency, not a second source root
+- P-190: `Pair(null, "text")` returned as `Pair<T?, String?>` no longer panics at run time
+- P-191: a counting `for` loop whose body ends in `return` is supported
+- P-192: tuple widening of a nested tuple, a function component or a box to `Any?`
+- P-194: widening of a `Map` component of a tuple and of lists of boxes, tuples or functions inside a function type
+- P-195: `==` of a `Pair` and its widened copy is `true`, not `false`
+- P-196: `Map<K, V?>[key]` on a map read from a tuple no longer emits `**V` (vet error)
+- P-201: function-type adapters of a `MutableList` / `Iterable` / `Set` result, and `Set` covariance (Go that compiles)
+- P-202: `mapOf("a" to 1.5)` declared as `Map<String, Double?>` is made at the declared type
+- P-203: a box given as `Comparable<*>?` no longer keeps the box, so `is Double` is `true`
+- P-204: a copy of a nil Go slice gives `null`, not an empty list
+- P-207: `is` / `as` / `as?` on a `Comparable<*>` operand is no longer reported
+- P-208: a class implementing `Iterable<Sq>`, given as `Iterable<Shape>`, is Go that compiles
+- P-209: an interface extending `Iterable<Sq>` of the user's code is a Go `rt.Iterable`
+- P-210: `Iterable<Sq>` given as `Iterable<Shape>` is a view, not a copy
+- P-211: template of `Comparable<*>`, `var` declared as `rt.SliceIterable`, and a type switch on a smart-cast final class
+- P-212: the smart cast of a nullable interface value to a nullable final class no longer panics on null
+- P-213: a class implementing `Iterator<Sq>` given as `Iterator<Shape>` is Go that compiles
+- P-214: printing a null `Iterable?`, `"$shapes"` of an `Iterable`, and `Iterable<T>.sumOf`
+- P-215: a `MutableList` given as an `Iterable` sees a later `add`
+- P-216: a `when` branch `is Sq?` of a type switch matches null
+- P-218: a type test of a type-parameter operand sees a typed nil pointer and a box as their Go types
+- P-219: a value of a type parameter given to `Any` / `Any?` no longer keeps a typed nil pointer or a box
+
+## Won't fix
+
+### Genki findings
+
+| Finding | What | Decided | Why / workaround | Documented |
+|---|---|---|---|---|
+| GK-068 | `is List<*>` (and other collection types) on an `Any?` operand is refused (`unsupported: instanceof from kotlin.Any? to kotlin.collections.List`, S3-08) | 2026-12-11 (P-240 / P-241) | stays unsupported; test against the concrete message / class types instead | `docs/dialect.md` (Casts), docs site `reference/not-supported.md`, `decisions/casts.md` |
+| GK-054 (rest) | the copy of a local that is never used again is not skipped | 2026-12-11 (P-241) | needs an escape analysis for one copy; not worth it | P-241 notes |
+| GK-082 | a smart cast together with Kotlin's `Condition is always 'false'` warning | 2026-12-11 (P-241) | both come from Kotlin's own FIR analysis, gokotlin does not change it (upstream) | P-241 notes |
+| GK-094 | a changed `HOME` makes gokt download its JDK and jars again | 2026-12-11 (P-241) | by design: the caches live under `HOME` (`GOKT_HOME` moves them) | docs site `start/install.md` ("Where the caches live") |
+
+### Dialect and runtime decisions (open questions closed by design)
+
+| Question | What | Decided | Documented |
+|---|---|---|---|
+| Q162 | `===` of two reads of one Go `error` is reported (each read wraps the error) | owner 2026-12-03 (P-47) | `docs/dialect.md`, ADR-0009 |
+| Q197, Q370 | `Map` / `Set` / `LinkedHashMap` are plain Go maps: no insertion order, iteration order unspecified (D14) | owner 2026-12-02 | `docs/dialect.md` |
+| Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
+| Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
+| Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |
+| Q371 | `String.take(n)` / `drop(n)` count bytes (D7) | P-62 | `docs/dialect.md` |
+| Q466 | `Unit` as the type argument of a generic function with a function-type parameter | P-114 | ADR-0003 |
+| Q518 | unchecked `as` / `as?` of a non-reified type parameter is tested against the type argument in Go | P-157 era | `docs/dialect.md` (Casts) |
+| Q563, Q566 | smart cast of `Any?` to a nullable primitive, `is Nothing?` outside a type switch: reported, not supported | P-226 era | `docs/dialect.md` |
+| Q551 | `toList<Wider>()` copies twice | performance only | — |
+
+### Launcher / tooling
+
+| Question | What | Decided | Documented |
+|---|---|---|---|
+| Q454 | Bubble Tea without a TTY fails | 2026-12-07 | the launcher checks for a terminal first (ADR-0040 section 2) |
+| Q462 | huh has no progress bar | 2026-12-07 | `progress.viewAs` from the loop (ADR-0040) |
+
+### Not planned until someone needs it
+
+Closed without a fix; reopened as a ticket when a user hits it: Q516 (`internal typealias` / other `internal` uses across a library the boundary check misses), Q524 (a `path:` library's resources are no IDE resources root), Q537 (`toolchain` line of `go.work` left alone by `gokt add`).

@@ -11,6 +11,7 @@ Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, typ
 | Locked decisions (stack, versions, scope) | `docs/spec/00-decisions.md` |
 | Diagram-first spec per area | `docs/spec/01-…07-*.md` |
 | Tickets (index + order) | `tickets/README.md`, open in `tickets/tbd/`, finished in `tickets/done/` |
+| Won't-fix decisions (and, from P-269, release notes) | `CHANGELOG.md` |
 | Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC); closed rows move to `docs/close_questions.md` |
 | ADRs | `docs/adr/NNNN-title.md` |
 | User-facing dialect reference | `docs/dialect.md` |
@@ -81,7 +82,8 @@ Commands that do not exist yet are introduced by the ticket named next to them; 
 3. Implement, then run the verification commands.
 4. Append a **Completion note** (date, summary, deviations + ADR links, findings added, verification commands + result) to the ticket, `git mv tickets/tbd/<file> tickets/done/`, tick `[x]` in `tickets/README.md`.
 5. Open questions and findings that do not block: add a `Q<n>` row to `docs/open-questions.md` and continue. Only stop and ask when a ticket genuinely cannot proceed.
-6. New work discovered: create a ticket in `tickets/tbd/` from `tickets/TEMPLATE.md` and add it to the index; do not widen the current ticket.
+6. A finding or question closed as won't fix / by design: add it to the Won't fix list in `CHANGELOG.md` (what, date, why, where documented).
+7. New work discovered: create a ticket in `tickets/tbd/` from `tickets/TEMPLATE.md` and add it to the index; do not widen the current ticket.
 
 Implementation of ticket chunks can be orchestrated with the `implementation-sentinel` skill (drone/scout routing is hinted in the index).
 
