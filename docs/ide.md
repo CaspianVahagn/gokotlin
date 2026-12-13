@@ -204,7 +204,7 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 
 | What | Value |
 |---|---|
-| Supported IDE builds | `sinceBuild` **262**, `untilBuild` **262.\*** (IntelliJ IDEA 2026.2.x; tested on IU-262.10968.63). Change both in `intellij-plugin/gradle.properties` when you test another release |
+| Supported IDE builds | `sinceBuild` **262**, `untilBuild` **263.\*** (IntelliJ IDEA 2026.2.x and 2026.3.x; tested on IU-262.10968.63 and IU-263.8311.190). Outside the range IntelliJ disables the plugin on an IDE update, and gokotlin modules fall back to the JDK as module SDK (false red: loop variables of a `List` lose their type). Change both in `intellij-plugin/gradle.properties` when you test another release |
 | Needs | the bundled Kotlin plugin (K2 mode); not the Go plugin; `gokt` installed (`./gradlew :cli:installDist`), `go` and `dlv` on the PATH of the IDE, `java` (JAVA_HOME or PATH, else the IDE's runtime is used) |
 | Gokotlin module | a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (ADR-0010); `GoktModules` |
 | Platform | the local IntelliJ IDEA installation (`-PplatformPath=<dir>`, default the Toolbox install `~/.local/share/JetBrains/Toolbox/apps/intellij-idea`); without one the Ultimate `platformVersion` is downloaded |

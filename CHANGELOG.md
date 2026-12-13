@@ -2,6 +2,12 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### Fixed
+
+- IntelliJ plugin: supports IntelliJ IDEA 2026.3 (`untilBuild` 263.*). The 2026.3 update disabled the 0.6/0.7/0.8 plugin, the gokotlin modules got the JDK as module SDK, and a `for` over a `List` showed false red (`compareTo` / members unresolved on the loop variable)
+
 ## v0.8.0-alpha (2026-12-13)
 
 ### Changed (breaking first)
