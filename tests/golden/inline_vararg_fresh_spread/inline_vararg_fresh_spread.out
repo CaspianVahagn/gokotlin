@@ -1,0 +1,15 @@
+[git, status, -s]
+[go, env, GOOS]
+[echo, a, b]
+[git, -C, /r, log]
+[echo, x, y]
+2
+[p, q, late]
+0,8
+[7, 8]
+4
+[A=1, B=2]
+[C=3]
+[D=4, C=3]
+[E=5]
+true

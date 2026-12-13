@@ -193,9 +193,7 @@ func main() {
 func Tail() {
 	_t1 := App()
 //line httptest_dsl.kt:42:5
-	handler := _t1
-//line httptest_dsl.kt:42:5
-	srv := httptest.NewServer(handler)
+	srv := httptest.NewServer(_t1)
 //line httptest_dsl.kt:42:5
 	defer srv.Close()
 	_t2 := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Tail")), "http.Client.Get")
@@ -225,9 +223,7 @@ func Middle() {
 //line httptest_dsl.kt:49:5
 	{
 //line httptest_dsl.kt:49:5
-		handler := _t1
-//line httptest_dsl.kt:49:5
-		srv := httptest.NewServer(handler)
+		srv := httptest.NewServer(_t1)
 //line httptest_dsl.kt:49:5
 		func() {
 //line httptest_dsl.kt:49:5

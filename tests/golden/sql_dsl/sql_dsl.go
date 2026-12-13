@@ -41,12 +41,7 @@ func Runs(db *sql.DB, repoId int64) []*Run {
 		out = append(out, NewRun(id, agent, status))
 	}
 //line sql_dsl.kt:10:8
-	_t1 := rt.WrapError(rows.Err())
-//line sql_dsl.kt:10:8
-	if _t1 != nil {
-//line sql_dsl.kt:10:8
-		panic(_t1)
-	}
+	rt.Check(rows.Err())
 //line sql_dsl.kt:10:8
 	return out
 }
@@ -61,17 +56,11 @@ func FirstOrNull(db *sql.DB, id int64) *string {
 		status := ""
 		rt.Check(rows.Scan(&status))
 		return rt.Ptr(status)
-	} else {
-//line sql_dsl.kt:19:8
-		_t1 := rt.WrapError(rows.Err())
-//line sql_dsl.kt:19:8
-		if _t1 != nil {
-//line sql_dsl.kt:19:8
-			panic(_t1)
-		}
-//line sql_dsl.kt:19:8
-		return nil
 	}
+//line sql_dsl.kt:19:8
+	rt.Check(rows.Err())
+//line sql_dsl.kt:19:8
+	return nil
 }
 
 //line sql_dsl.kt:25:1
@@ -84,17 +73,11 @@ func First(tx *sql.Tx, id int64) string {
 		status := ""
 		rt.Check(rows.Scan(&status))
 		return status
-	} else {
-//line sql_dsl.kt:26:8
-		_t1 := rt.WrapError(rows.Err())
-//line sql_dsl.kt:26:8
-		if _t1 != nil {
-//line sql_dsl.kt:26:8
-			panic(_t1)
-		}
-//line sql_dsl.kt:26:8
-		panic(rt.NotNil(rt.WrapError(sql.ErrNoRows)))
 	}
+//line sql_dsl.kt:26:8
+	rt.Check(rows.Err())
+//line sql_dsl.kt:26:8
+	panic(rt.NotNil(rt.WrapError(sql.ErrNoRows)))
 }
 
 //line sql_dsl.kt:32:1
@@ -113,12 +96,7 @@ func PrintAll(ctx context.Context, db *sql.DB) {
 				fmt.Println(id)
 			}
 //line sql_dsl.kt:33:8
-			_t1 := rt.WrapError(rows.Err())
-//line sql_dsl.kt:33:8
-			if _t1 != nil {
-//line sql_dsl.kt:33:8
-				panic(_t1)
-			}
+			rt.Check(rows.Err())
 //line sql_dsl.kt:33:8
 		}()
 	}
@@ -168,17 +146,11 @@ func Reset(ctx context.Context, db *sql.DB, opts *sql.TxOptions) int64 {
 		var c int64 = 0
 		rt.Check(rows.Scan(&c))
 		return c
-	} else {
-//line sql_dsl.kt:52:15
-		_t1 := rt.WrapError(rows.Err())
-//line sql_dsl.kt:52:15
-		if _t1 != nil {
-//line sql_dsl.kt:52:15
-			panic(_t1)
-		}
-//line sql_dsl.kt:52:15
-		panic(rt.NotNil(rt.WrapError(sql.ErrNoRows)))
 	}
+//line sql_dsl.kt:52:15
+	rt.Check(rows.Err())
+//line sql_dsl.kt:52:15
+	panic(rt.NotNil(rt.WrapError(sql.ErrNoRows)))
 }
 
 //line sql_dsl.kt:60:1

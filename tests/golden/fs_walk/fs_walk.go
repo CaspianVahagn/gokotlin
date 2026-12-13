@@ -38,72 +38,67 @@ func Build(root string) {
 //line fs_walk.kt:17:1
 func Listed(root string) []string {
 	out := []string{}
-	{
+	rt.Check(filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) (result error) {
 //line fs_walk.kt:19:5
-		root_1 := root
+		defer rt.Caught(&result)
 //line fs_walk.kt:19:5
-		rt.Check(filepath.WalkDir(root_1, func(path string, entry fs.DirEntry, err error) (result error) {
+		if err != nil {
 //line fs_walk.kt:19:5
-			defer rt.Caught(&result)
+			return err
+		}
 //line fs_walk.kt:19:5
-			if err != nil {
+		var _t1 rt.GoError
 //line fs_walk.kt:19:5
-				return err
+		for {
+			text := path
+//line fs_walk.kt:20:24
+			var _t2 string
+//line fs_walk.kt:20:24
+			if strings.HasPrefix(text, root) {
+//line fs_walk.kt:20:24
+				_t2 = text[len(root):]
+			} else {
+//line fs_walk.kt:20:24
+				_t2 = text
 			}
-//line fs_walk.kt:19:5
-			var _t1 rt.GoError
-//line fs_walk.kt:19:5
-			for {
-				text := path
-//line fs_walk.kt:20:24
-				var _t2 string
-//line fs_walk.kt:20:24
-				if strings.HasPrefix(text, root) {
-//line fs_walk.kt:20:24
-					_t2 = text[len(root):]
-				} else {
-//line fs_walk.kt:20:24
-					_t2 = text
-				}
 //line fs_walk.kt:20:43
-				text_1 := _t2
+			text_1 := _t2
 //line fs_walk.kt:20:9
-				var rel string
+			var rel string
 //line fs_walk.kt:20:43
-				if strings.HasPrefix(text_1, "/") {
+			if strings.HasPrefix(text_1, "/") {
 //line fs_walk.kt:20:43
-					rel = text_1[len("/"):]
-				} else {
+				rel = text_1[len("/"):]
+			} else {
 //line fs_walk.kt:20:43
-					rel = text_1
-				}
+				rel = text_1
+			}
 //line fs_walk.kt:21:13
-				if entry.IsDir() && rel == "a/b" {
+			if entry.IsDir() && rel == "a/b" {
 //line fs_walk.kt:21:56
-					_t1 = rt.WrapError(fs.SkipDir)
+				_t1 = rt.WrapError(fs.SkipDir)
 //line fs_walk.kt:21:44
-					break
-				}
-//line fs_walk.kt:22:18
-				var _t3 string
-//line fs_walk.kt:22:22
-				if entry.IsDir() {
-//line fs_walk.kt:22:37
-					_t3 = "d "
-				} else {
-//line fs_walk.kt:22:47
-					_t3 = "f "
-				}
-//line fs_walk.kt:22:13
-				out = append(out, _t3+rel)
-				_t1 = nil
-//line fs_walk.kt:19:5
 				break
 			}
+//line fs_walk.kt:22:18
+			var _t3 string
+//line fs_walk.kt:22:22
+			if entry.IsDir() {
+//line fs_walk.kt:22:37
+				_t3 = "d "
+			} else {
+//line fs_walk.kt:22:47
+				_t3 = "f "
+			}
+//line fs_walk.kt:22:13
+			out = append(out, _t3+rel)
+			_t1 = nil
 //line fs_walk.kt:19:5
-			return rt.ErrorOf(_t1)
-		}))
-	}
+			break
+		}
+//line fs_walk.kt:19:5
+		return rt.ErrorOf(_t1)
+	}))
 //line fs_walk.kt:25:5
 	return out
 }

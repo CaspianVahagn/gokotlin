@@ -362,11 +362,9 @@ func FilesBelow(dir string, skipGit bool) []string {
 		result = append(result, strings.ReplaceAll(RelativePath(dir, it), "\\", "/"))
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:120:67
-	this := result
-//line ../../../src/main/kotlin/NativeExport.kt:120:67
 	result_1 := []string{}
 //line ../../../src/main/kotlin/NativeExport.kt:120:67
-	for _, f := range this {
+	for _, f := range result {
 //line ../../../src/main/kotlin/NativeExport.kt:120:81
 		var _t5 bool
 //line ../../../src/main/kotlin/NativeExport.kt:120:81

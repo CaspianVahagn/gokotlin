@@ -115,6 +115,12 @@ interface IntrinsicHoles {
     /** The Go expressions of argument [n]; a `vararg` parameter yields one per element (a `Pair` element of a map literal yields one `k: v`). */
     fun args(n: Int): List<GoExpr>
 
+    /**
+     * P-308: the `vararg` argument [n] as one Go slice when it has a spread (`*xs`), else null. Only the last argument of a builtin `append(...)` takes it (`append(x, xs...)`):
+     * `append` copies the elements and keeps no hold of the slice, so a single spread is the array as it is, no copy of its own.
+     */
+    fun spread(n: Int): GoExpr? = null
+
     /** `$R`: the Go type of the call's result. */
     fun resultType(): GoType
 
@@ -292,11 +298,15 @@ private class TemplateParser(
                 "." -> { next(); val n = next() as? Tok.Ident ?: fail("expected a name after '.'"); e = Selector(e, n.text, pos) }
                 "(" -> {
                     next()
-                    val args = items(")")
-                    val ellipsis = isOp(peek(), "...")
-                    if (ellipsis) next()
+                    val append = (e as? Ident)?.name == "append"
+                    val args = items(")", spreadable = append)
+                    val ellipsis = isOp(peek(), "...") || spreadTail
+                    if (isOp(peek(), "...")) next()
+                    spreadTail = false
                     expect(")")
-                    e = Call(e, args, ellipsis = ellipsis, pos = pos)
+                    // P-308: `append(f())` of no element (an empty vararg) is `f()` itself (the same slice; `go vet` reports an append of no values). Only a call: `&append(x)`
+                    // is the box of a new list, and `&x` would be the address of the variable
+                    e = if (append && args.size == 1 && !ellipsis && args[0] is Call) args[0] else Call(e, args, ellipsis = ellipsis, pos = pos)
                 }
                 "[" -> { next(); e = indexOrSlice(e) }
                 else -> return e
@@ -315,8 +325,14 @@ private class TemplateParser(
         return Slice(x, lo, hi, max, pos)
     }
 
-    /** Comma separated items up to [close] (not consumed); a vararg placeholder or `$*` contributes several. */
-    private fun items(close: String): List<GoExpr> {
+    /** P-308: the last item of the call that [items] just read is the slice of a spread vararg ([IntrinsicHoles.spread]): the call takes it with `...`. */
+    private var spreadTail = false
+
+    /**
+     * Comma separated items up to [close] (not consumed); a vararg placeholder or `$*` contributes several. [spreadable]: the items of a builtin `append(...)`, whose last
+     * placeholder may be a vararg with a spread ([spreadTail]).
+     */
+    private fun items(close: String, spreadable: Boolean = false): List<GoExpr> {
         val out = ArrayList<GoExpr>()
         while (!isOp(peek(), close) && !isOp(peek(), "...") && peek() != Tok.Eof) {
             val t = peek()
@@ -328,6 +344,7 @@ private class TemplateParser(
                     val v = expr(1)
                     out += holes.args(t.n).map { KeyValue(it, v, pos) }
                 }
+                t is Tok.Hole && spreadable && isOp(after, close) && out.isNotEmpty() && holes.spread(t.n) != null -> { next(); out += holes.spread(t.n)!!; spreadTail = true }
                 t is Tok.Hole && last -> { next(); out += holes.args(t.n) }
                 t is Tok.HoleAll && last -> { next(); for (n in 0 until holes.argCount) out += holes.args(n) }
                 else -> {

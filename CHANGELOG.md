@@ -4,8 +4,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Changed (breaking first)
+
+- P-308 (behaviour, GK-116): `queryAll`, `queryFirst`, `forEachRow` and `forEachLine` check `rows.Err()` / `scanner.Err()` with `rt.Check`: a Kotlin exception that a Kotlin-written driver returns through Go is thrown as itself, no longer wrapped in a new `GoError` (as `rows.Scan` already did). Plain Go errors are unchanged. Readable Go of the inlined DSLs: `inheritEnv("K=V")` is `c.Env = append(os.Environ(), "K=V")`, the spread of a fresh `toTypedArray()` / `copyOf()` into an inline `vararg` is copied once, and an inline parameter bound to a constant or a temporary needs no local
+
 ### New
 
+- P-305 (GK-113): `Map.map`, `mapNotNull`, `flatMap`, `filterNot`, `filterValues`, `any`, `all`, `none`, `count` with `Map.Entry` lambdas (`m.map { (k, v) -> }`), one `for k, v := range m` loop each
 - P-307: `gokt test` also compiles the `src/testFixtures/kotlin` of the `path:` dependencies (GK-115, ADR-0052 amendment); the Gradle plugin and the IDE take them as source roots
 
 ### Fixed

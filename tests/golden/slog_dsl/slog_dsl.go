@@ -121,15 +121,10 @@ func main() {
 		t.Info("guarded ctx")
 	}
 //line slog_dsl.kt:44:7
-	{
-//line slog_dsl.kt:44:7
-		level := slog.LevelDebug
-//line slog_dsl.kt:44:7
-		if j.Enabled(rt.NonNil(context.Background(), "context.Background"), level) {
+	if j.Enabled(rt.NonNil(context.Background(), "context.Background"), slog.LevelDebug) {
 //line slog_dsl.kt:44:49
-			_t3 := &time.Time{}
+		_t3 := &time.Time{}
 //line slog_dsl.kt:44:31
-			j.Debug("debug on", slog.Time("at", *_t3))
-		}
+		j.Debug("debug on", slog.Time("at", *_t3))
 	}
 }

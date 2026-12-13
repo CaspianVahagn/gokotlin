@@ -231,11 +231,9 @@ func StubParam(name string, index int) string {
 func StubKotlinPackage(importPath string) string {
 	_t1 := strings.Split(importPath, "/")
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
-	this := _t1
-//line ../../../src/main/kotlin/StubTypes.kt:95:35
 	result_1 := ""
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
-	_t2 := len(this)
+	_t2 := len(_t1)
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
 	for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
@@ -244,7 +242,7 @@ func StubKotlinPackage(importPath string) string {
 			result_1 += "."
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
-		_t3 := this[i]
+		_t3 := _t1[i]
 //line ../../../src/main/kotlin/StubTypes.kt:95:77
 		_t4 := strings.Split(_t3, ".")
 //line ../../../src/main/kotlin/StubTypes.kt:95:77
@@ -1919,11 +1917,9 @@ func (t *TypeMapper) NamesUnexported(t_ *TypeRef) bool {
 //line ../../../src/main/kotlin/StubTypes.kt:491:48
 		_t4 := t_.Methods
 //line ../../../src/main/kotlin/StubTypes.kt:491:48
-		this := _t4
-//line ../../../src/main/kotlin/StubTypes.kt:491:48
 		found_3 := false
 //line ../../../src/main/kotlin/StubTypes.kt:491:48
-		for _, m := range this {
+		for _, m := range _t4 {
 //line ../../../src/main/kotlin/StubTypes.kt:491:59
 			var _t5 bool
 //line ../../../src/main/kotlin/StubTypes.kt:491:59

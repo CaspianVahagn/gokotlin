@@ -127,11 +127,9 @@ func B_onNested[S, T any](b *B[S], f func(S, T) string) {
 //line inline_member_generic_reified_safe_cast.kt:30:37
 		_t1 := []any{m}
 //line inline_member_generic_reified_safe_cast.kt:30:37
-		this := _t1
+		result := make([]*string, 0, len(_t1))
 //line inline_member_generic_reified_safe_cast.kt:30:37
-		result := make([]*string, 0, len(this))
-//line inline_member_generic_reified_safe_cast.kt:30:37
-		for _, x := range this {
+		for _, x := range _t1 {
 //line inline_member_generic_reified_safe_cast.kt:30:49
 			_t2 := rt.AsOpt[T](x)
 //line inline_member_generic_reified_safe_cast.kt:30:59

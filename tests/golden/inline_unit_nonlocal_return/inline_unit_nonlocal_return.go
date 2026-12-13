@@ -255,12 +255,7 @@ func FirstLine(path string, prefix string) string {
 				}
 			}
 //line inline_unit_nonlocal_return.kt:92:5
-			err := rt.WrapError(scanner.Err())
-//line inline_unit_nonlocal_return.kt:92:5
-			if err != nil {
-//line inline_unit_nonlocal_return.kt:92:5
-				panic(err)
-			}
+			rt.Check(scanner.Err())
 //line inline_unit_nonlocal_return.kt:92:5
 		}()
 		if _t1 {

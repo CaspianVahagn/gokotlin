@@ -899,11 +899,9 @@ func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 		}
 	}
 //line ../../../src/main/kotlin/Binding.kt:275:128
-	this := result_1
+	result_3 := make([][]string, 0, len(result_1))
 //line ../../../src/main/kotlin/Binding.kt:275:128
-	result_3 := make([][]string, 0, len(this))
-//line ../../../src/main/kotlin/Binding.kt:275:128
-	for _, it := range this {
+	for _, it := range result_1 {
 //line ../../../src/main/kotlin/Binding.kt:275:143
 		_t3 := it.Names
 //line ../../../src/main/kotlin/Binding.kt:275:143
@@ -1403,11 +1401,9 @@ func (g *GoBinder) dottedOf(path string) string {
 //line ../../../src/main/kotlin/Binding.kt:377:66
 	_t1 := strings.Split(path, "/")
 //line ../../../src/main/kotlin/Binding.kt:377:66
-	this := _t1
-//line ../../../src/main/kotlin/Binding.kt:377:66
 	result_1 := ""
 //line ../../../src/main/kotlin/Binding.kt:377:66
-	_t2 := len(this)
+	_t2 := len(_t1)
 //line ../../../src/main/kotlin/Binding.kt:377:66
 	for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/Binding.kt:377:66
@@ -1416,7 +1412,7 @@ func (g *GoBinder) dottedOf(path string) string {
 			result_1 += "."
 		}
 //line ../../../src/main/kotlin/Binding.kt:377:66
-		_t3 := this[i]
+		_t3 := _t1[i]
 //line ../../../src/main/kotlin/Binding.kt:377:108
 		_t4 := strings.Split(_t3, ".")
 //line ../../../src/main/kotlin/Binding.kt:377:108
@@ -3905,11 +3901,9 @@ func (g *GoBinder) replacesDigest() string {
 		}
 		files := &[]string{}
 		g.collectReplaceFiles(dir, skipped, files)
-		this := *files
-//line ../../../src/main/kotlin/Binding.kt:990:30
 		result := []string{}
 //line ../../../src/main/kotlin/Binding.kt:990:30
-		for _, p := range this {
+		for _, p := range *files {
 //line ../../../src/main/kotlin/Binding.kt:990:44
 			var _t1 bool
 //line ../../../src/main/kotlin/Binding.kt:990:57

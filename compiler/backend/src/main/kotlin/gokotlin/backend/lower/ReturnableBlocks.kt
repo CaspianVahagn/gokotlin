@@ -102,6 +102,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     private val userNames = HashSet<String>()
     private val userNameCount = HashMap<String, Int>() // how many user declarations (parameters, variables, local functions) have the name
     private val userVars = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+    private val lambdaParams = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // P-308: lookups only
     private fun userName(n: String) { userNames += n; userNameCount.merge(n, 1, Int::plus) }
     private val stmtBlocks = java.util.IdentityHashMap<IrElement, Boolean>()
     private val functions = ArrayList<IrFunction>().apply { add(fn) }
@@ -188,6 +189,8 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 is IrReturnableBlock -> if (site == null) { childSite = intArrayOf(e.startOffset, e.endOffset); childRange = childSite }
                 is IrInlinedFunctionBlock -> {
                     val isLambda = e.inlinedFunctionSymbol == null
+                    // P-308: the parameters of an inlined lambda carry the names its author wrote (`outer` of `let { outer -> }`)
+                    if (isLambda) for (st in e.statements) if (st is IrVariable && st.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER) lambdaParams += st
                     val atCallSite = isLambda && e.inlinedFunctionFileEntry === file.fileEntry && range != null &&
                         e.inlinedFunctionStartOffset >= range[0] && e.inlinedFunctionEndOffset <= range[1]
                     if (atCallSite) {
@@ -398,6 +401,14 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
 
     private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
 
+    /**
+     * P-308 (GK-116): [o] is a compiler temporary (the argument container of the inliner, `tmp2`), whose Go name is a `_t<n>` of its own, never its IR name: a
+     * declaration of the same IR name in a nested inlined call (its own `tmp2`) cannot hide it, so a parameter of the callee that aliases it is replaced by it
+     * (`exec.Command("true")`, not `args := _t3`; `"git"`, not `name := "git"`). A parameter that a lambda of the user's code names (`preferred`: `let { outer -> }`,
+     * `use { a -> }`) and a lambda parameter itself stay, so the user's name is kept (`outer := _t1`).
+     */
+    private fun goTemporary(o: org.jetbrains.kotlin.ir.declarations.IrValueDeclaration) = o is IrVariable && o.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
+
     private fun inlinedParam(v: IrVariable) =
         v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER
 
@@ -425,7 +436,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             val rest = stmts.subList(i + 1, stmts.size)
             val reads = countReads(rest, v.symbol)
             val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && goValue(init, rest)) ||
-                (init is IrGetValue && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString()) })
+                (init is IrGetValue && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
             when {
                 trivial -> {
                     val o = (init as? IrGetValue)?.symbol?.owner
@@ -456,6 +467,10 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 // P-291 (Q687, Q721): a vararg argument whose one read spreads it into the vararg of another call (`query(sql, *args)`, a Go variadic) is its elements
                 // there: `db.Query(q, repoId)`, `db.QueryRow(q)` for none, no slice temporary
                 init is IrVararg && reads == 1 && init.elements.all { stableElement(it, rest) } && spliceSpread(rest, v.symbol, init) -> stmts.removeAt(i)
+                // P-308 (GK-116): the same with a spread of a new copy of a stable list (`command(ctx, "git", *args.toTypedArray())`): `exec.CommandContext(ctx, "git", append([]string{}, args...)...)`.
+                // The copy reads the list when it runs, so it moves only where nothing runs between the argument and the call that spreads it ([spreadFirst])
+                init is IrVararg && reads == 1 && init.elements.any { freshSpread(it, rest) } && init.elements.all { stableElement(it, rest) || freshSpread(it, rest) } &&
+                    spreadFirst(rest, v.symbol, init) && spliceSpread(rest, v.symbol, init) -> stmts.removeAt(i)
                 // P-271: an unread vararg argument (`ignore(f(), 2)`) is no array: its elements (a spread's array) that have an effect stay, in order, as statements
                 reads == 0 && init is IrVararg -> {
                     stmts.removeAt(i)
@@ -577,6 +592,52 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     }
 
     /**
+     * P-308 (GK-116): [e] is the spread of a new array copied from a value that may be read where the vararg argument is read: `*xs.toTypedArray()`, `*arr.copyOf()` (an
+     * intrinsic whose Go form is the copy `append($R{}, $0...)`) of a `val` or a parameter whose name no declaration of [rest] hides. The copy is the spread's own
+     * array (no other holder sees it), but it reads the elements when it runs: see [spreadFirst] for where it may run instead.
+     */
+    private fun freshSpread(e: IrVarargElement, rest: List<IrStatement>): Boolean {
+        val copy = (e as? IrSpreadElement)?.expression as? IrCall ?: return false
+        if (gokotlin.backend.Builtins.intrinsic(copy.symbol.owner)?.let { it.target == FRESH_COPY && it.into == null } != true) return false
+        val source = copy.arguments.singleOrNull() ?: return false
+        return source is IrGetValue && goValue(source, rest)
+    }
+
+    /**
+     * P-308: the one read of [s] in [stmts] is a spread `*s` that Go evaluates before anything else of [stmts] runs: the statements before the one that reads it
+     * declare values without an effect (a constant, a read, a lambda), and the read is the vararg argument of the call that is that statement (or the initializer of the
+     * `val` it declares), whose receiver and earlier arguments, and the elements before the spread, have no effect either. Moving an argument that reads a
+     * list (a [freshSpread]) there reads the same elements: nothing could change the list in between. A read in a loop, a lambda or a branch is not such a read.
+     */
+    private fun spreadFirst(stmts: List<IrStatement>, s: IrValueSymbol, array: IrVararg): Boolean = spreadFirstIn(stmts, s, array) == true
+
+    /**
+     * [spreadFirst] over [stmts]: true or false once the read is found or something with an effect runs before it, null when [stmts] run without an effect and do not read [s].
+     * A Go function takes a spread only as its whole variadic (`f(xs...)`): there [array] must be that one spread and `*s` the only element.
+     */
+    private fun spreadFirstIn(stmts: List<IrStatement>, s: IrValueSymbol, array: IrVararg): Boolean? {
+        fun spreadOf(el: IrVarargElement) = el is IrSpreadElement && (el.expression as? IrGetValue)?.symbol == s
+        fun quiet(e: IrExpression?) = e == null || isPure(e) || goValue(e, emptyList())
+        for (st in stmts) {
+            // the block of an inlined call that is the value of an argument container (`INLINE_ARGS_CONTAINER`, its argument temporaries before it) runs its statements in order
+            if (st is IrBlock && (st.origin == null || st.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER)) { spreadFirstIn(st.statements, s, array)?.let { return it }; continue }
+            val call = ((st as? IrVariable)?.initializer ?: st) as? IrFunctionAccessExpression
+            val at = call?.arguments?.indexOfFirst { a -> a is IrVararg && a.elements.any(::spreadOf) } ?: -1
+            if (call != null && at >= 0) {
+                if (countReads(listOf(st), s) != 1) return false
+                val vararg = call.arguments[at] as IrVararg
+                if (GoStub.ofFunction(call.symbol.owner) != null && (vararg.elements.size != 1 || array.elements.size != 1)) return false
+                val before = vararg.elements.takeWhile { !spreadOf(it) }
+                return call.arguments.take(at).all(::quiet) && before.all { it is IrExpression && quiet(it) }
+            }
+            if (countReads(listOf(st), s) > 0) return false
+            val init = (st as? IrVariable)?.initializer
+            if (st !is IrVariable || !(quiet(init) || init is IrFunctionExpression)) return false
+        }
+        return null
+    }
+
+    /**
      * P-291: the one read of [s] in [stmts] is the spread `*s` among the elements of a vararg (an argument of a call): that spread becomes the elements of [array]
      * (moved, [s] is read nowhere else). False, and nothing changed, when the read is anything else.
      */
@@ -651,6 +712,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
 
     /** Go operators of a named integer type that may panic (a division by zero, a negative shift count) or that Go does not write as an operator. */
     private val FALLIBLE_OPERATORS = setOf("/", "%", "<<", ">>", "compareTo")
+
+    /** P-308: the `@GoIntrinsic` template of a new copy of its receiver (`List.toTypedArray()`, `Array.copyOf()`, `List<Byte>.toByteArray()`). */
+    private val FRESH_COPY = "append(\$R{}, \$0...)"
 
     private class Replace(val symbol: IrValueSymbol, val by: IrExpression) : IrElementTransformerVoid() {
         override fun visitGetValue(expression: IrGetValue): IrExpression {

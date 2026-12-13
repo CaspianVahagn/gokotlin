@@ -3730,11 +3730,9 @@ func (p *packageStub) GoText(t *TypeRef) string {
 //line ../../../src/main/kotlin/StubGen.kt:902:89
 			_t1 := t.PkgName
 //line ../../../src/main/kotlin/StubGen.kt:902:89
-			this := _t1
-//line ../../../src/main/kotlin/StubGen.kt:902:89
 			var _t2 string
 //line ../../../src/main/kotlin/StubGen.kt:902:89
-			if len(this) == 0 {
+			if len(_t1) == 0 {
 //line ../../../src/main/kotlin/StubGen.kt:902:105
 				_t3 := t.Pkg
 //line ../../../src/main/kotlin/StubGen.kt:902:105
@@ -3751,7 +3749,7 @@ func (p *packageStub) GoText(t *TypeRef) string {
 				}
 			} else {
 //line ../../../src/main/kotlin/StubGen.kt:902:89
-				_t2 = this
+				_t2 = _t1
 			}
 //line ../../../src/main/kotlin/StubGen.kt:902:79
 			qualifier = _t2 + "."

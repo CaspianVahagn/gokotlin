@@ -50,22 +50,9 @@ func Both() string {
 
 //line exec_dsl.kt:15:1
 func ReadEnv() string {
-	_t1 := []string{"-c", "echo $GOKT_EXEC_K"}
-//line exec_dsl.kt:16:5
-	args := _t1
-//line exec_dsl.kt:16:5
-	c := exec.Command("sh", args...)
+	c := exec.Command("sh", "-c", "echo $GOKT_EXEC_K")
 //line exec_dsl.kt:16:49
-	_t2 := []string{"GOKT_EXEC_K=v1"}
-//line exec_dsl.kt:16:49
-	{
-//line exec_dsl.kt:16:49
-		all := rt.Ptr(append([]string{}, os.Environ()...))
-//line exec_dsl.kt:16:49
-		*all = append(*all, _t2...)
-//line exec_dsl.kt:16:49
-		c.Env = *all
-	}
+	c.Env = append(os.Environ(), "GOKT_EXEC_K=v1")
 //line exec_dsl.kt:16:102
 	return strutil.TrimEnd(string(rt.Must(c.Output())))
 }

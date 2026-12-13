@@ -3803,6 +3803,20 @@ class IrToGo(
                     listOf(if (keyOperation && n == 1) asKey(g, p, keyedCollection(args0[0]!!.type)!!) else g)
                 }
 
+                private val spreads = HashMap<Int, GoExpr?>()
+
+                // P-308: a vararg with a spread as the slice that `append(x, $n)` appends: one spread is its array as it is (`append` copies the elements), several parts the new
+                // slice of [sliceOf]
+                override fun spread(n: Int): GoExpr? = spreads.getOrPut(n) {
+                    if (params.getOrNull(n)?.varargElementType == null) return@getOrPut null
+                    val v = args[n] as? IrVararg ?: return@getOrPut null
+                    val elem = v.varargElementType
+                    val parts = varargParts(v)
+                    if (parts.none { it.spread }) return@getOrPut null
+                    val type = GoType.Slice(goType(v, elem) ?: throw Reported)
+                    (if (parts.size == 1) spreadSlice(parts[0].expr, elem)?.first else sliceOf(v, type, pos(v), elem)) ?: throw Reported
+                }
+
                 override fun resultType(): GoType {
                     val t = (at as? IrExpression)?.type
                     return t?.let { TypeMapper.map(it) } ?: throw IntrinsicException(t?.let { TypeMapper.keyProblem(it) } ?: "no Go type for the result of ${callee.name}")
@@ -4811,7 +4825,8 @@ class IrToGo(
                     parts.size == 1 -> { // f(*arr) is f(arr...); Kotlin copies, so a callee that may write to its vararg gets `slices.Clone(arr)...` (Q51)
                         // P-224 (Q570): an array of another Go element type is converted, which is a copy already
                         val (spread, copied) = spreadSlice(parts[0].expr, inst(elem)) ?: return null
-                        args += if (!copied && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                        // P-308: a new array (`*xs.toTypedArray()`) is no other holder's: it needs no second copy
+                        args += if (!copied && !newSlice(spread) && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                         ellipsis = true
                     }
                     else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p, inst(elem)) ?: return null; ellipsis = true }
@@ -4873,8 +4888,9 @@ class IrToGo(
                 if (!part.spread) { run += exprAs(part.expr, elem) ?: return null; continue }
                 val (g, copied) = (if (elem == null) expr(part.expr)?.let { it to false } else spreadSlice(part.expr, elem)) ?: return null
                 flush()
-                // P-224: a leading spread of another Go element type is converted into a new slice already, which needs no second copy
-                acc = if (acc == null && copied) g else Call(Ident("append"), listOf(acc ?: Conversion(type, Ident("nil"), p), g), ellipsis = true, pos = p)
+                // P-224: a leading spread of another Go element type is converted into a new slice already, which needs no second copy; P-308: nor does a new array
+                // (`*xs.toTypedArray()`), and `append` copies the elements of a later spread, so the copy of a list there is the list (`append([]T{a}, xs...)`)
+                acc = if (acc == null && (copied || newSlice(g))) g else Call(Ident("append"), listOf(acc ?: Conversion(type, Ident("nil"), p), if (acc == null) g else copiedFrom(g) ?: g), ellipsis = true, pos = p)
             }
             flush()
             return acc ?: CompositeLit(type, emptyList(), p)
@@ -4890,7 +4906,28 @@ class IrToGo(
             val single = varargParts(v).singleOrNull()
             if (single == null || !single.spread) return sliceOf(v, type, p)
             val (g, copied) = spreadSlice(single.expr, v.varargElementType) ?: return null
-            return if (copied) g else Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(g), pos = p)
+            return if (copied || newSlice(g)) g else Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(g), pos = p)
+        }
+
+        /**
+         * P-308 (GK-116): [g] is a slice that the expression itself makes, which no other holder sees: a slice literal `[]T{..}`, `make(..)`, or `append` to a slice literal
+         * or to `[]T(nil)` (`append([]string{}, xs...)`, the copy of `xs.toTypedArray()`; `append` to a new slice is that slice or a newer one). The spread of such a slice
+         * needs no copy of its own (Kotlin's spread copies so that the callee cannot change the caller's array; this array is nobody's).
+         */
+        private fun newSlice(g: GoExpr): Boolean = when {
+            g is CompositeLit -> g.type is GoType.Slice
+            g !is Call || g.fn !is Ident -> false
+            (g.fn as Ident).name == "make" -> g.args.firstOrNull()?.let { it is TypeExpr && it.type is GoType.Slice } == true
+            (g.fn as Ident).name == "append" -> g.args.firstOrNull()?.let { a -> newSlice(a) || (a is Conversion && a.type is GoType.Slice && (a.x as? Ident)?.name == "nil") } == true
+            else -> false
+        }
+
+        /** P-308: the `xs` of the copy `append([]T{}, xs...)` (an empty slice literal), whose elements a spread into `append` reads as they are; null for any other expression. */
+        private fun copiedFrom(g: GoExpr): GoExpr? {
+            val c = g as? Call ?: return null
+            if ((c.fn as? Ident)?.name != "append" || !c.ellipsis || c.args.size != 2) return null
+            val base = c.args[0] as? CompositeLit ?: return null
+            return if (base.type is GoType.Slice && base.elts.isEmpty()) c.args[1] else null
         }
 
         override fun spreadAs(e: IrExpression, elem: IrType): GoExpr? = spreadSlice(e, elem)?.first

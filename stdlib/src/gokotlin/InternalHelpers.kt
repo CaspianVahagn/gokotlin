@@ -1,4 +1,4 @@
-@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "WRONG_MODIFIER_TARGET")
 
 package gokotlin.internal
 
@@ -40,3 +40,23 @@ public inline fun <A, B, R> fusedApply2(first: A, second: B, block: (A, B) -> R)
 /** P-143: the element of a fused `withIndex()` stage that a later stage uses as a whole (`rt.IndexedValue[T]{Index: i, Value: x}`, the Go struct value of [IndexedValue]). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedValue[\$T0]{Index: \$0, Value: \$1}")
 public fun <T> indexedValue(index: Int, value: T): IndexedValue<T>
+
+/**
+ * P-308 (GK-116): Go's `append(fresh, elements...)` as a new `MutableList`: the elements are appended to [fresh] itself, which `append` may extend in place. Only for a
+ * list that nothing else holds, the result of a Go function that returns a new slice on every call (`os.Environ()` of `gokotlin.exec`'s `inheritEnv`); any other list
+ * takes `toMutableList()` first. A spread argument (`*xs`) is appended as it is (`append(fresh, xs...)`: append copies the elements).
+ */
+@GoIntrinsic("&append(\$0, \$1)")
+public fun <T> appendToFresh(fresh: List<T>, vararg elements: T): MutableList<T>
+
+/** P-308: [appendToFresh] for the elements of a list: `append(fresh, elements...)`. */
+@GoIntrinsic("&append(\$0, \$1...)")
+public fun <T> appendAllToFresh(fresh: List<T>, elements: List<T>): MutableList<T>
+
+/**
+ * P-308: `rt.Check(err)`, a Go `error` that an extension throws as the error of a Go call is thrown (`rt.Check(rows.Err())` of `gokotlin.sql`, `rt.Check(scanner.Err())` of
+ * `gokotlin.fs`'s `forEachLine`): a Kotlin exception that Go returned as the error as it is, any other error as a `GoError`. Called with the `err()` of a Go value, the
+ * argument is that Go call itself.
+ */
+@gokotlin.GoName(name = "Check", pkg = "github.com/CaspianVahagn/gokotlin/rt", params = "error")
+public external fun checkGoError(err: GoError?)

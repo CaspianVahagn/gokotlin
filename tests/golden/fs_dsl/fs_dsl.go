@@ -42,12 +42,7 @@ func Lines(path string) int {
 				n++
 			}
 //line fs_dsl.kt:17:5
-			err := rt.WrapError(scanner.Err())
-//line fs_dsl.kt:17:5
-			if err != nil {
-//line fs_dsl.kt:17:5
-				panic(err)
-			}
+			rt.Check(scanner.Err())
 //line fs_dsl.kt:17:5
 		}()
 	}
@@ -70,12 +65,7 @@ func PrintLines(path string) {
 		fmt.Println(_t1)
 	}
 //line fs_dsl.kt:23:5
-	err := rt.WrapError(scanner.Err())
-//line fs_dsl.kt:23:5
-	if err != nil {
-//line fs_dsl.kt:23:5
-		panic(err)
-	}
+	rt.Check(scanner.Err())
 }
 
 //line fs_dsl.kt:26:1
@@ -130,9 +120,7 @@ func CopyBoth(a string, b string) {
 
 //line fs_dsl.kt:35:1
 func RoundTrip() string {
-	pattern := "fs-*"
-//line fs_dsl.kt:36:5
-	dir_2 := rt.Must(os.MkdirTemp("", pattern))
+	dir_2 := rt.Must(os.MkdirTemp("", "fs-*"))
 //line fs_dsl.kt:36:5
 	defer os.RemoveAll(dir_2)
 	_t1 := dir_2 + "/a.txt"

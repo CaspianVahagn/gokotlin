@@ -24,7 +24,7 @@ inline fun <T> DB.queryAll(sql: String, vararg args: Any?, mapRow: Rows.() -> T)
     val out = mutableListOf<T>()
     return try {
         while (rows.next()) out.add(rows.mapRow())
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
         out
     } finally {
         rows.closeResult()
@@ -38,7 +38,7 @@ inline fun <T : Any> DB.queryFirstOrNull(sql: String, vararg args: Any?, mapRow:
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -53,7 +53,7 @@ inline fun <T : Any> DB.queryFirst(sql: String, vararg args: Any?, mapRow: Rows.
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             throw errNoRows!!
         }
     } finally {
@@ -66,7 +66,7 @@ inline fun DB.forEachRow(sql: String, vararg args: Any?, onRow: Rows.() -> Unit)
     val rows = query(sql, *args)
     try {
         while (rows.next()) rows.onRow()
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
     } finally {
         rows.closeResult()
     }
@@ -80,7 +80,7 @@ inline fun <T> DB.queryAll(ctx: Context, sql: String, vararg args: Any?, mapRow:
     val out = mutableListOf<T>()
     return try {
         while (rows.next()) out.add(rows.mapRow())
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
         out
     } finally {
         rows.closeResult()
@@ -94,7 +94,7 @@ inline fun <T : Any> DB.queryFirstOrNull(ctx: Context, sql: String, vararg args:
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -109,7 +109,7 @@ inline fun <T : Any> DB.queryFirst(ctx: Context, sql: String, vararg args: Any?,
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             throw errNoRows!!
         }
     } finally {
@@ -122,7 +122,7 @@ inline fun DB.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: Ro
     val rows = queryContext(ctx, sql, *args)
     try {
         while (rows.next()) rows.onRow()
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
     } finally {
         rows.closeResult()
     }
@@ -144,7 +144,7 @@ inline fun <reified T : Any> DB.queryValueOrNull(sql: String, vararg args: Any?)
             rows.scan(ptr(v))
             v
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -168,7 +168,7 @@ inline fun <reified T : Any> DB.queryValueOrNull(ctx: Context, sql: String, vara
             rows.scan(ptr(v))
             v
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -184,7 +184,7 @@ inline fun <T> Tx.queryAll(sql: String, vararg args: Any?, mapRow: Rows.() -> T)
     val out = mutableListOf<T>()
     return try {
         while (rows.next()) out.add(rows.mapRow())
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
         out
     } finally {
         rows.closeResult()
@@ -198,7 +198,7 @@ inline fun <T : Any> Tx.queryFirstOrNull(sql: String, vararg args: Any?, mapRow:
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -213,7 +213,7 @@ inline fun <T : Any> Tx.queryFirst(sql: String, vararg args: Any?, mapRow: Rows.
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             throw errNoRows!!
         }
     } finally {
@@ -226,7 +226,7 @@ inline fun Tx.forEachRow(sql: String, vararg args: Any?, onRow: Rows.() -> Unit)
     val rows = query(sql, *args)
     try {
         while (rows.next()) rows.onRow()
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
     } finally {
         rows.closeResult()
     }
@@ -240,7 +240,7 @@ inline fun <T> Tx.queryAll(ctx: Context, sql: String, vararg args: Any?, mapRow:
     val out = mutableListOf<T>()
     return try {
         while (rows.next()) out.add(rows.mapRow())
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
         out
     } finally {
         rows.closeResult()
@@ -254,7 +254,7 @@ inline fun <T : Any> Tx.queryFirstOrNull(ctx: Context, sql: String, vararg args:
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -269,7 +269,7 @@ inline fun <T : Any> Tx.queryFirst(ctx: Context, sql: String, vararg args: Any?,
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             throw errNoRows!!
         }
     } finally {
@@ -282,7 +282,7 @@ inline fun Tx.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: Ro
     val rows = queryContext(ctx, sql, *args)
     try {
         while (rows.next()) rows.onRow()
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
     } finally {
         rows.closeResult()
     }
@@ -304,7 +304,7 @@ inline fun <reified T : Any> Tx.queryValueOrNull(sql: String, vararg args: Any?)
             rows.scan(ptr(v))
             v
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -328,7 +328,7 @@ inline fun <reified T : Any> Tx.queryValueOrNull(ctx: Context, sql: String, vara
             rows.scan(ptr(v))
             v
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -344,7 +344,7 @@ inline fun <T> Conn.queryAll(ctx: Context, sql: String, vararg args: Any?, mapRo
     val out = mutableListOf<T>()
     return try {
         while (rows.next()) out.add(rows.mapRow())
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
         out
     } finally {
         rows.closeResult()
@@ -358,7 +358,7 @@ inline fun <T : Any> Conn.queryFirstOrNull(ctx: Context, sql: String, vararg arg
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {
@@ -373,7 +373,7 @@ inline fun <T : Any> Conn.queryFirst(ctx: Context, sql: String, vararg args: Any
         if (rows.next()) {
             rows.mapRow()
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             throw errNoRows!!
         }
     } finally {
@@ -386,7 +386,7 @@ inline fun Conn.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: 
     val rows = queryContext(ctx, sql, *args)
     try {
         while (rows.next()) rows.onRow()
-        rows.err()?.let { throw it }
+        gokotlin.internal.checkGoError(rows.err())
     } finally {
         rows.closeResult()
     }
@@ -408,7 +408,7 @@ inline fun <reified T : Any> Conn.queryValueOrNull(ctx: Context, sql: String, va
             rows.scan(ptr(v))
             v
         } else {
-            rows.err()?.let { throw it }
+            gokotlin.internal.checkGoError(rows.err())
             null
         }
     } finally {

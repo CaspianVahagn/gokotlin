@@ -642,11 +642,9 @@ func LocalReplacesDigest(moduleDir string) string {
 			}
 		})
 //line ../../../src/main/kotlin/NoopBuild.kt:239:14
-		this := _t1
-//line ../../../src/main/kotlin/NoopBuild.kt:239:14
 		result := []string{}
 //line ../../../src/main/kotlin/NoopBuild.kt:239:14
-		for _, p := range this {
+		for _, p := range _t1 {
 //line ../../../src/main/kotlin/NoopBuild.kt:239:28
 			var _t2 bool
 //line ../../../src/main/kotlin/NoopBuild.kt:239:41

@@ -35,16 +35,13 @@ inline fun command(ctx: Context, name: String, vararg args: String, configure: C
 
 /** `c.Env = append(os.Environ(), kv...)`: the environment of this process plus [kv] (`"KEY=value"`); a later entry wins. */
 inline fun Cmd.inheritEnv(vararg kv: String) {
-    val all = go.os.environ().toMutableList()
-    all.addAll(kv.asList())
-    env = all
+    // P-308: `os.Environ()` is a new slice on every call, so the entries are appended to it (no copy first)
+    env = gokotlin.internal.appendToFresh(go.os.environ(), *kv)
 }
 
 /** `c.Env = append(os.Environ(), kv...)` for a list of `"KEY=value"` entries. */
 inline fun Cmd.inheritEnv(kv: List<String>) {
-    val all = go.os.environ().toMutableList()
-    all.addAll(kv)
-    env = all
+    env = gokotlin.internal.appendAllToFresh(go.os.environ(), kv)
 }
 
 /** `c.Stdin = os.Stdin; c.Stdout = os.Stdout; c.Stderr = os.Stderr`: the child uses the terminal of this process. */

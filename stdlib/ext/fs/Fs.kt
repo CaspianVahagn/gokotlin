@@ -45,8 +45,7 @@ inline fun forEachLine(path: String, onLine: (String) -> Unit) {
     try {
         val scanner = newScanner(f)
         while (scanner.scan()) onLine(scanner.text())
-        val err = scanner.err()
-        if (err != null) throw err
+        gokotlin.internal.checkGoError(scanner.err())
     } finally {
         f.closeResult()
     }
