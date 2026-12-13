@@ -362,8 +362,8 @@ func (j *JsonParser) Value() JsonValue {
 
 //line src/main/kotlin/Json.kt:74:13
 func (j *JsonParser) literal(word string, v JsonValue) JsonValue {
-	if !StartsAt(j.s, j.I, word) {
-//line src/main/kotlin/Json.kt:75:36
+	if !strutil.HasPrefixFrom(j.s, word, j.I) {
+//line src/main/kotlin/Json.kt:75:37
 		j.Fail("bad literal")
 	}
 //line src/main/kotlin/Json.kt:76:9
@@ -529,7 +529,7 @@ func (j *JsonParser) Str() string {
 			sb.WriteRune('\x0c')
 		} else if e == 'u' {
 			code := j.hex4()
-			if code >= 55296 && code < 56320 && StartsAt(j.s, j.I, "\\u") {
+			if code >= 55296 && code < 56320 && strutil.HasPrefixFrom(j.s, "\\u", j.I) {
 				j.I += 2
 				low := j.hex4()
 				if low >= 56320 && low < 57344 {
@@ -547,12 +547,4 @@ func (j *JsonParser) Str() string {
 			sb.WriteRune(e)
 		}
 	}
-}
-
-// True when [text] holds [word] at the byte index [at].
-//
-//line src/main/kotlin/Json.kt:173:1
-func StartsAt(text string, at int, word string) bool {
-//line src/main/kotlin/Json.kt:173:141
-	return at+len(word) <= len(text) && text[at:at+len(word)] == word
 }

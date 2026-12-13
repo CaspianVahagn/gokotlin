@@ -254,10 +254,8 @@ func DumpApi(bindEnv func() []string, target string, file string, work string) b
 //line src/main/kotlin/NativeApi.kt:99:5
 	r := _t5
 	if r.First != 0 {
-//line src/main/kotlin/NativeApi.kt:100:37
-		_t6 := rt.NonNil(os.Stderr, "os.Stderr")
 //line src/main/kotlin/NativeApi.kt:100:30
-		rt.Must(fmt.Fprint(_t6, r.Second))
+		rt.Must(fmt.Fprint(rt.NonNil(os.Stderr, "os.Stderr"), r.Second))
 	}
 //line src/main/kotlin/NativeApi.kt:101:5
 	return r.First == 0
@@ -434,25 +432,23 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 //line src/main/kotlin/NativeApi.kt:132:27
 		fmt.Print(r.Second)
 	} else {
-//line src/main/kotlin/NativeApi.kt:132:62
-		_t15 := rt.NonNil(os.Stderr, "os.Stderr")
 //line src/main/kotlin/NativeApi.kt:132:55
-		rt.Must(fmt.Fprint(_t15, r.Second))
+		rt.Must(fmt.Fprint(rt.NonNil(os.Stderr, "os.Stderr"), r.Second))
 	}
 //line src/main/kotlin/NativeApi.kt:133:13
 	if r.First == 0 && name == "api-dump" {
 		rel := RelativePath(cwd, apiFile)
-		var _t16 string
+		var _t15 string
 //line src/main/kotlin/NativeApi.kt:135:40
 		if rel == "." {
 //line src/main/kotlin/NativeApi.kt:135:52
-			_t16 = apiFile
+			_t15 = apiFile
 		} else {
 //line src/main/kotlin/NativeApi.kt:135:65
-			_t16 = rel
+			_t15 = rel
 		}
 //line src/main/kotlin/NativeApi.kt:135:13
-		fmt.Println("gokt: wrote " + _t16)
+		fmt.Println("gokt: wrote " + _t15)
 	}
 	if r.First == 0 {
 //line src/main/kotlin/NativeApi.kt:137:34

@@ -120,12 +120,22 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	f.FocusedButton = f.FocusedButton.Foreground(text).Background(iris)
 	f.Next = *&f.FocusedButton
 	f.BlurredButton = f.BlurredButton.Foreground(text).Background(highlight)
-	f.TextInput.Cursor = f.TextInput.Cursor.Foreground(foam)
-	f.TextInput.Placeholder = f.TextInput.Placeholder.Foreground(muted)
-	f.TextInput.Prompt = f.TextInput.Prompt.Foreground(gold)
-	f.TextInput.Text = f.TextInput.Text.Foreground(text)
+	_t2 := &f.TextInput
+//line src/main/kotlin/tui/Theme.kt:96:21
+	_t2.Cursor = f.TextInput.Cursor.Foreground(foam)
+	_t3 := &f.TextInput
+//line src/main/kotlin/tui/Theme.kt:97:21
+	_t3.Placeholder = f.TextInput.Placeholder.Foreground(muted)
+	_t4 := &f.TextInput
+//line src/main/kotlin/tui/Theme.kt:98:21
+	_t4.Prompt = f.TextInput.Prompt.Foreground(gold)
+	_t5 := &f.TextInput
+//line src/main/kotlin/tui/Theme.kt:99:21
+	_t5.Text = f.TextInput.Text.Foreground(text)
 	b := rt.Ptr(*f)
-	b.Base = f.Base.BorderStyle(lipgloss.HiddenBorder())
+	_t6 := &f.Base
+//line src/main/kotlin/tui/Theme.kt:101:11
+	b.Base = _t6.BorderStyle(lipgloss.HiddenBorder())
 	b.Card = *&b.Base
 	b.Title = f.Title.Foreground(subtle).Bold(false)
 	b.NextIndicator = lipgloss.NewStyle()
@@ -159,7 +169,9 @@ func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	f := &s.Focused
 	f.FocusedButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1).Reverse(true)
 	f.BlurredButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1)
-	f.TextInput.Placeholder = lipgloss.NewStyle()
+	_t1 := &f.TextInput
+//line src/main/kotlin/tui/Theme.kt:124:21
+	_t1.Placeholder = lipgloss.NewStyle()
 	s.Blurred = *f
 	return s
 }

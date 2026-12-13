@@ -494,8 +494,8 @@ func operatorAt(text string, i int) string {
 	ops := []string{"..<", "?.", "?:", "::", "..", "!!", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "++", "--"}
 	for _, op := range ops {
 //line src/main/kotlin/SourceScan.kt:207:25
-		if StartsAt(text, i, op) {
-//line src/main/kotlin/SourceScan.kt:207:48
+		if strutil.HasPrefixFrom(text, op, i) {
+//line src/main/kotlin/SourceScan.kt:207:49
 			return op
 		}
 	}

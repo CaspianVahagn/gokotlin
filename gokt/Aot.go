@@ -299,33 +299,31 @@ func RunLogged(name string, args []string, extraEnv []string, log string) int {
 		cmd.Stdout = out
 		cmd.Stderr = out
 	}
-	var _t4 int
+	var code int
 	if err := cmd.Run(); err != nil {
 //line src/main/kotlin/Aot.kt:98:13
 		rt.Catch[rt.GoError](err)
 //line src/main/kotlin/Aot.kt:101:13
-		_t5 := cmd.ProcessState
+		_t4 := cmd.ProcessState
 //line src/main/kotlin/Aot.kt:101:27
-		var _t6 *int
+		var _t5 *int
 //line src/main/kotlin/Aot.kt:101:27
-		if _t5 != nil {
+		if _t4 != nil {
 //line src/main/kotlin/Aot.kt:101:27
-			_t6 = rt.Ptr(_t5.ExitCode())
+			_t5 = rt.Ptr(_t4.ExitCode())
 		}
 //line src/main/kotlin/Aot.kt:101:9
-		if _t6 == nil {
+		if _t5 == nil {
 //line src/main/kotlin/Aot.kt:101:41
-			_t4 = 127
+			code = 127
 		} else {
 //line src/main/kotlin/Aot.kt:101:9
-			_t4 = *_t6
+			code = *_t5
 		}
 	} else {
 //line src/main/kotlin/Aot.kt:99:9
-		_t4 = 0
+		code = 0
 	}
-//line src/main/kotlin/Aot.kt:97:5
-	code := _t4
 //line src/main/kotlin/Aot.kt:103:10
 	if out != nil {
 //line src/main/kotlin/Aot.kt:103:10

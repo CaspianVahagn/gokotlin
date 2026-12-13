@@ -586,9 +586,7 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 		return
 	}
 	var failure rt.Throwable = nil
-	_t1 := spinner.New().Title(label).Type(*&spinner.Dots)
-//line src/main/kotlin/tui/Tui.kt:248:9
-	spinner_ := _t1.WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride())).WithAccessible(t.Ui.Kind == UiKindAccessible)
+	spinner_ := spinner.New().Title(label).Type(*&spinner.Dots).WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride())).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.output != nil {
 //line src/main/kotlin/tui/Tui.kt:249:29
 		spinner_ = spinner_.WithOutput(t.output)
@@ -597,9 +595,9 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	spinner_ = spinner_.Action(func() {
 		defer func() {
 //line src/main/kotlin/tui/Tui.kt:251:13
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line src/main/kotlin/tui/Tui.kt:251:13
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.Throwable:
 //line src/main/kotlin/tui/Tui.kt:254:17
 					failure = e
@@ -670,11 +668,7 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 	}
 //line src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
-	defer func() {
-//line src/main/kotlin/tui/Tui.kt:293:15
-		p.Finish()
-//line src/main/kotlin/tui/Tui.kt:290:9
-	}()
+	defer p.Finish()
 	work(p)
 }
 

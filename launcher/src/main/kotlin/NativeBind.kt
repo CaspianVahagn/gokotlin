@@ -68,13 +68,27 @@ fun compileStubs(binder: GoBinder, project: ResolvedProject): NativeStubs? {
             for (line in blank) eprintln(line)
             return null
         }
-        return NativeStubs(binder.stubsFor(binder.request(sources), into))
+        val request = binder.request(sources)
+        return NativeStubs(binder.stubsFor(request, into, testOnlyPackages(binder, request, project.uncompiledTests)))
     } catch (e: BinderUnknown) {
         note(e.message ?: "the bind module is unknown")
         return null
     } catch (e: Exception) {
         note("cannot bind the Go packages: ${e.message}")
         return null
+    }
+}
+
+/**
+ * P-266 (GK-098): the Go packages that only the tests which this build does not compile import, the sources' [request] being the others; empty when there are no such tests or
+ * they cannot be resolved (their `bind.nonNull` warnings are then said as before).
+ */
+private fun testOnlyPackages(binder: GoBinder, request: BindRequest, tests: List<String>): List<String> {
+    if (tests.isEmpty()) return emptyList()
+    return try {
+        binder.request(tests).packages.filter { it !in request.packages }
+    } catch (e: Exception) {
+        emptyList()
     }
 }
 

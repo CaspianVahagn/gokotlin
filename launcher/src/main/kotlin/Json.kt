@@ -72,7 +72,7 @@ class JsonParser(private val s: String) {
     }
 
     private fun literal(word: String, v: JsonValue): JsonValue {
-        if (!startsAt(s, i, word)) fail("bad literal")
+        if (!s.startsWith(word, i)) fail("bad literal")
         i += word.length
         return v
     }
@@ -158,7 +158,7 @@ class JsonParser(private val s: String) {
             else if (e == 'f') sb.append('\u000C')
             else if (e == 'u') {
                 var code = hex4()
-                if (code >= 0xD800 && code < 0xDC00 && startsAt(s, i, "\\u")) {
+                if (code >= 0xD800 && code < 0xDC00 && s.startsWith("\\u", i)) {
                     i += 2
                     val low = hex4()
                     if (low >= 0xDC00 && low < 0xE000) code = 0x10000 + (code - 0xD800) * 0x400 + (low - 0xDC00) else fail("a lone surrogate")
@@ -168,6 +168,3 @@ class JsonParser(private val s: String) {
         }
     }
 }
-
-/** True when [text] holds [word] at the byte index [at]. */
-fun startsAt(text: String, at: Int, word: String): Boolean = at + word.length <= text.length && text.substring(at, at + word.length) == word

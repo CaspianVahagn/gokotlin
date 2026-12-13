@@ -229,20 +229,18 @@ fun goModModule(goMod: String): String? {
 /** [s] split at runs of ASCII white space (`split(Regex("\\s+"))` of a trimmed line). */
 fun whiteFields(s: String): List<String> {
     val out = ArrayList<String>()
-    var start = -1
-    var i = 0
-    while (i < s.length) {
-        val c = s[i]
-        val white = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000B' || c == '\u000C'
-        if (white && start >= 0) {
-            out.add(s.substring(start, i))
-            start = -1
-        } else if (!white && start < 0) {
-            start = i
+    val field = StringBuilder()
+    for (c in s) {
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000B' || c == '\u000C') {
+            if (field.isNotEmpty()) {
+                out.add(field.toString())
+                field.clear()
+            }
+        } else {
+            field.append(c)
         }
-        i++
     }
-    if (start >= 0) out.add(s.substring(start))
+    if (field.isNotEmpty()) out.add(field.toString())
     if (out.isEmpty()) out.add("")
     return out
 }
@@ -524,6 +522,31 @@ fun prepareGoMod(project: ResolvedProject): Boolean {
 
 /** `-tags=a,b` for `go build` / `go test` / `go list`, nothing without tags. */
 fun tagArgs(tags: List<String>): List<String> = if (tags.isEmpty()) emptyList() else listOf("-tags=" + tags.joinToString(","))
+
+/**
+ * P-264 (GK-099): true when `go.sum` lacks the module hash (`<module> <version> h1:`, not the `/go.mod` line) of a direct requirement of `go.mod` that is not replaced, so that a
+ * plain `go build` would fail with "missing go.sum entry". Reads two small files, starts no process.
+ */
+fun goSumLacksModules(root: String): Boolean {
+    val goMod = join(root, "go.mod")
+    if (!isRegularFile(goMod)) return false
+    val text = readText(goMod)
+    val replaced = HashSet<String>()
+    for (raw in text.lines()) {
+        val line = raw.substringBefore("//").trim().removePrefix("replace").trim()
+        val arrow = line.indexOf("=>")
+        if (arrow > 0) replaced.add(whiteFields(line.substring(0, arrow).trim())[0])
+    }
+    val wanted = goModRequirements(text).filter { !it.indirect && !replaced.contains(it.module) }
+    if (wanted.isEmpty()) return false
+    val have = HashSet<String>()
+    val sum = readOrNull(join(root, "go.sum")) ?: ""
+    for (line in sum.lines()) {
+        val f = whiteFields(line.trim())
+        if (f.size >= 3 && !f[1].endsWith("/go.mod") && f[2].startsWith("h1:")) have.add(f[0] + " " + f[1])
+    }
+    return wanted.any { !have.contains(it.module + " " + it.version) }
+}
 
 /**
  * P-179 (GK-041): after the compile wrote `gen/`, `go.mod` and `go.sum` are completed for its packages (`go list -mod=mod -deps [-test] [-tags=...] ./gen/...`), so that a plain

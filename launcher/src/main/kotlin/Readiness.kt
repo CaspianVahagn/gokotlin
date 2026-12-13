@@ -205,6 +205,9 @@ fun uncoveredImports(imports: List<String>, stubbed: List<String>): List<String>
 
 private fun hasWrapper(root: String): Boolean = isFile(join(gradleRootFor(root), "gradlew"))
 
+/** True when [root] has a Gradle build script (`build.gradle.kts` or `build.gradle`). */
+private fun hasGradleBuild(root: String): Boolean = isFile(join(root, "build.gradle.kts")) || isFile(join(root, "build.gradle"))
+
 /** True when [file] has an executable bit (Windows has none: always true there). */
 private fun isExecutable(file: String): Boolean {
     if (go.runtime.GOOS == "windows") return true
@@ -276,7 +279,9 @@ private fun checkGradle(project: String, out: MutableList<Finding>) {
     // the wrapper and gradle.properties of a workspace are in the root of the build (P-169)
     val root = gradleRootFor(project)
     if (!hasWrapper(root)) {
-        out.add(Finding(Level.WARN, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version $GRADLE_MAX (or copy it from a gokt init project)"))
+        // P-266 (GK-097): a project without a Gradle build runs without Gradle on purpose
+        if (hasGradleBuild(root)) out.add(Finding(Level.WARN, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version $GRADLE_MAX (or copy it from a gokt init project)"))
+        else out.add(Finding(Level.INFO, "gradle", "no Gradle wrapper (gokt runs without Gradle)"))
         return
     }
     val gradlew = join(root, "gradlew")
@@ -364,7 +369,9 @@ private fun checkStubs(root: String, out: MutableList<Finding>) {
     val how = if (hasWrapper(root) && pinnedVersion(root) != null) "gradle" else "gokt"
     val run = if (how == "gradle") "./gradlew goktStubs" else "gokt bind"
     if (stubbed.isEmpty()) {
-        out.add(Finding(Level.WARN, "stubs", "no stubs in build/gokt/bindings, the sources import ${imports.size} Go names", run, Fix("stubs", run, how)))
+        // P-266 (GK-097): the stubs serve the IDE only; a project with neither a Gradle build nor an IDE project does not need them
+        if (hasGradleBuild(root) || isDirectory(join(root, ".idea"))) out.add(Finding(Level.WARN, "stubs", "no stubs in build/gokt/bindings, the sources import ${imports.size} Go names", run, Fix("stubs", run, how)))
+        else out.add(Finding(Level.INFO, "stubs", "no stubs in build/gokt/bindings, the sources import ${imports.size} Go names (only the IDE reads them)", run))
     } else if (missing.isNotEmpty()) {
         out.add(Finding(Level.WARN, "stubs", "stale: no stub for ${missing.take(3).joinToString(", ")}" + if (missing.size > 3) " and ${missing.size - 3} more" else "", run, Fix("stubs", run, how)))
     } else {

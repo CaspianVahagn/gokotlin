@@ -297,7 +297,5 @@ func Run(argv []string) (result int) {
 //line src/main/kotlin/Main.kt:72:28
 		rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 	}
-	_t6 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
-//line src/main/kotlin/Main.kt:74:9
-	return _t6.Execute(flags.Rest)
+	return NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr"))).Execute(flags.Rest)
 }

@@ -187,15 +187,19 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
     val program = response.program?.let { "./$it" }
     // P-179 (GK-041): the indirect requirements and the checksums of the libraries' Go modules, so that a plain `go build` of gen/ works; a failure is a warning and keeps the next build from being skipped
-    if (project.libraries.isNotEmpty()) {
+    // P-264 (GK-099): also a project without libraries, when go.sum lacks the hash of a module go.mod requires (rt after `rm go.sum`); a complete project starts no go process here
+    if (project.libraries.isNotEmpty() || goSumLacksModules(project.root)) {
         val goMod = join(project.root, "go.mod")
+        val goSum = join(project.root, "go.sum")
         val was = if (isRegularFile(goMod)) readText(goMod) else null
+        val sumWas = if (isRegularFile(goSum)) readText(goSum) else null
         val warning = completeGoMod(project.root, tests, tags)
         if (warning != null) {
             note("warning: $warning")
             return BuiltProject(0, project, program, tags)
         }
         if (was != null && isRegularFile(goMod) && readText(goMod) != was) note("go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)")
+        else if (isRegularFile(goSum) && readText(goSum) != sumWas) note("go.sum now lists the checksums of the Go modules of the generated packages")
     }
     // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
     if (before != null && toolchain != null) {

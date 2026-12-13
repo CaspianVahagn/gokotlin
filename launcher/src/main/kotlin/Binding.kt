@@ -471,9 +471,9 @@ class GoBinder(
 
     /**
      * The stub files of [request] written below [into] (`go/...` and `gokotlin-ext/...`), sorted, the extension files last (`GoBindings.stubsFor`); none, and nothing written,
-     * when it names no Go package.
+     * when it names no Go package. [testOnly]: the Go packages that only the tests import (P-266), whose `bind.nonNull` warnings are not said.
      */
-    fun stubsFor(request: BindRequest, into: String): List<String> {
+    fun stubsFor(request: BindRequest, into: String, testOnly: List<String> = emptyList()): List<String> {
         val extFiles = ext.filter { it.name in request.extensions }
         val packages = request.packages
         if (packages.isEmpty()) return emptyList()
@@ -504,7 +504,7 @@ class GoBinder(
                 throw BindProblem("bind.extra of gokt.yaml: ${e.message}")
             }
         }
-        return writeStubs(json, into) + writeExtensions(into, extFiles)
+        return writeStubs(json, into, testOnly) + writeExtensions(into, extFiles)
     }
 
     private fun bindPackageOf(file: String): BindPackage = try {
@@ -528,9 +528,9 @@ class GoBinder(
     }
 
     /** The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted. */
-    private fun writeStubs(json: List<String>, outDir: String): List<String> {
+    private fun writeStubs(json: List<String>, outDir: String, testOnly: List<String>): List<String> {
         val set = stubSet(json)
-        for (w in set.warnings) if (shownWarnings.add(w)) message(w)
+        for (w in set.warnings) if (shownWarnings.add(w) && !nonNullTestOnly(w, testOnly)) message(w)
         val written = ArrayList<String>()
         for (f in set.files) {
             val target = join(outDir, f.path)
@@ -875,7 +875,7 @@ class GoBinder(
         if (known != null) return known
         val lines = HashMap<String, String>()
         walkReplaced(dir, dir, ArrayList(), lines)
-        val text = lines.keys.toList().sortedWith { a, b -> a.compareTo(b) }.joinToString("\n") { "$it ${lines[it]}" }
+        val text = lines.keys.sortedWith { a, b -> a.compareTo(b) }.joinToString("\n") { "$it ${lines[it]}" }
         val digest = sha256Text(text)
         replacedDigests[dir] = digest
         return digest

@@ -280,7 +280,7 @@ private fun yamlFlowList(no: Int, raw: String): List<String> {
     val body = s.substring(1, s.length - 1)
     if (body.isBlank()) return emptyList()
     val items = ArrayList<String>()
-    var cur = StringBuilder()
+    val cur = StringBuilder()
     var quote = ' '
     var quoted = false
     for (c in body) {
@@ -295,7 +295,7 @@ private fun yamlFlowList(no: Int, raw: String): List<String> {
             yamlFail(no, "nested lists and maps are not supported")
         } else if (c == ',') {
             items.add(yamlUnquote(no, cur.toString()))
-            cur = StringBuilder()
+            cur.setLength(0)
         } else {
             cur.append(c)
         }

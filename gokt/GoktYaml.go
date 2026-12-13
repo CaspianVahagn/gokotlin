@@ -1093,7 +1093,7 @@ func yamlFlowList(no int, raw string) []string {
 			YamlFail(no, "nested lists and maps are not supported")
 		} else if c == ',' {
 			items = append(items, yamlUnquote(no, cur.String()))
-			cur = new(strings.Builder)
+			strutil.SetLength(cur, 0)
 		} else {
 			cur.WriteRune(c)
 		}

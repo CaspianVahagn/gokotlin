@@ -204,7 +204,7 @@ private fun numberEnd(text: String, from: Int): Int {
 /** The operators whose spelling decides a chain (`.` against `..`, `?.`, `::`, `->`), and every other character on its own. */
 private fun operatorAt(text: String, i: Int): String {
     val ops = listOf("..<", "?.", "?:", "::", "..", "!!", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "++", "--")
-    for (op in ops) if (startsAt(text, i, op)) return op
+    for (op in ops) if (text.startsWith(op, i)) return op
     val c = text[i]
     return text.substring(i, i + utf8Length(c))
 }
@@ -322,7 +322,7 @@ private class SourceScanner(val text: String, val tokens: List<ScanToken>) {
 
     /** Byte offsets at which the lines start. */
     val lineStarts: List<Int> = run {
-        val starts = mutableListOf(0)
+        val starts = arrayListOf(0)
         for (k in 0 until text.length) if (text[k] == '\n') starts.add(k + 1)
         starts
     }
@@ -367,7 +367,7 @@ private class SourceScanner(val text: String, val tokens: List<ScanToken>) {
     }
 
     fun chain(root: Int, declaration: Boolean) {
-        val names = mutableListOf(tokens[root].text)
+        val names = arrayListOf(tokens[root].text)
         var k = root
         while (isOp(k + 1, ".") && isIdent(k + 2) && !directive[k + 1]) {
             names.add(tokens[k + 2].text)

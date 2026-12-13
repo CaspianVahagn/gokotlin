@@ -48,11 +48,11 @@ class BindingTest {
         assertEquals(3, s.fileAnnotations.size)
         val first = s.fileAnnotations[0]
         assertEquals(listOf("GoBlankImport"), first.type)
-        assertEquals("embed", first.arguments[0].string)
+        assertEquals("embed", first.arguments.single().string)
         assertEquals(Pair(1, 1), Pair(first.line, first.column))
         val second = s.fileAnnotations[1]
         assertEquals(listOf("gokotlin", "GoBlankImport"), second.type)
-        assertEquals("path", second.arguments[0].name)
+        assertEquals("path", second.arguments.single().name)
         assertEquals(Pair(2, 8), Pair(second.line, second.column))
     }
 
@@ -64,10 +64,10 @@ class BindingTest {
         assertEquals("i̇", jvmLowercase("İ"))
         assertEquals("οδος", jvmLowercase("ΟΔΟΣ"))
         assertEquals("`in`", stubEscape("in"))
-        assertEquals(ULong.MAX_VALUE, jvmULongOrNull("18446744073709551615"))
-        assertEquals(7uL, jvmULongOrNull("+7"))
-        assertNull(jvmULongOrNull("18446744073709551616"))
-        assertNull(jvmULongOrNull("-1"))
+        assertEquals(ULong.MAX_VALUE, "18446744073709551615".toULongOrNull())
+        assertEquals(7uL, "+7".toULongOrNull())
+        assertNull("18446744073709551616".toULongOrNull())
+        assertNull("-1".toULongOrNull())
     }
 
     @Test
@@ -125,6 +125,21 @@ class BindingTest {
             "{\"name\":\"e\",\"type\":{\"kind\":\"func\",\"params\":[{\"name\":\"x\",\"type\":${named("Time", "time")}}],\"results\":[]}}]," +
             "\"results\":[{\"name\":\"\",\"type\":{\"kind\":\"slice\",\"elem\":${named("X", "a/b")}}}]}"
         assertEquals(listOf("a/b", "net", "net/url", "time"), referencedPackagesOf(parseBindPackage(bindPackageJson("p", types, funcs))))
+    }
+
+    @Test
+    fun `a bind nonNull symbol of a package only the tests import is not said on a build, a misspelt one still is (P-266)`() {
+        val tests = "{\"name\":\"Load\",\"variadic\":false,\"params\":[],\"results\":[{\"name\":\"\",\"type\":{\"kind\":\"pointer\",\"elem\":${named("T", "example.com/tests")}}}]}"
+        val symbols = listOf("example.com/tests.Load", "example.com/tets.Load", "strings.Nope")
+        val warnings = ArrayList<String>()
+        // the sources bind strings alone: the test package is not bound, a misspelt package is bound by no source either
+        generateStubs(listOf(parseBindPackage(bindPackageJson("strings", "", ""))), symbols) { warnings.add(it) }
+        val shown = warnings.filterNot { nonNullTestOnly(it, listOf("example.com/tests")) }
+        assertEquals(listOf("bind.nonNull: 'example.com/tets.Load' $NON_NULL_UNBOUND (ignored)", "bind.nonNull: 'strings.Nope' is not a function or variable of strings (ignored)"), shown)
+        // a build of the tests binds the package: the symbol is listed and no warning is made
+        val bound = ArrayList<String>()
+        generateStubs(listOf(parseBindPackage(bindPackageJson("example.com/tests", "", tests))), listOf("example.com/tests.Load")) { bound.add(it) }
+        assertEquals(emptyList(), bound)
     }
 
     @Test

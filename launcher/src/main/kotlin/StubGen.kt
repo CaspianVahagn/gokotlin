@@ -110,6 +110,22 @@ fun resolveNonNull(packages: List<BindPackage>, symbols: List<String>, warn: (St
     }
 }
 
+/** The reason of a `bind.nonNull` symbol whose Go package no source imports (`resolveNonNullOne`). */
+const val NON_NULL_UNBOUND = "names no bound Go package (a package that no source imports is not bound)"
+
+/**
+ * P-266 (GK-098): true when [warning] is the one of a symbol whose Go package only the tests import ([testOnly], the paths of those packages): a plain build does not compile the
+ * tests, so the symbol is not bound for it, and it is not said. A misspelt symbol names no package of [testOnly] and is still said.
+ */
+fun nonNullTestOnly(warning: String, testOnly: List<String>): Boolean {
+    val head = "bind.nonNull: '"
+    if (!warning.startsWith(head)) return false
+    val rest = warning.substring(head.length)
+    val symbol = rest.substringBefore("'")
+    if (!rest.startsWith("$symbol' $NON_NULL_UNBOUND")) return false
+    return testOnly.any { symbol.startsWith("$it.") }
+}
+
 private fun nilableResult(mapper: TypeMapper, t: TypeRef): Boolean = try {
     mapper.nonNullResult(t) != null
 } catch (e: Exception) {
@@ -129,7 +145,7 @@ private fun nilableResults(mapper: TypeMapper, results: List<BindParam>): Boolea
 private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPath: Map<String, BindPackage>, mapper: TypeMapper): String? {
     var pkg: String? = null
     for (p in packages) if (symbol.startsWith(p.path + ".") && (pkg == null || p.path.length > pkg.length)) pkg = p.path
-    if (pkg == null) return "names no bound Go package (a package that no source imports is not bound)"
+    if (pkg == null) return NON_NULL_UNBOUND
     val p = byPath[pkg]!!
     val rest = symbol.removePrefix("$pkg.").split(".")
     if (rest.size == 1) {
@@ -492,7 +508,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             val ipkg = i.substring(0, i.lastIndexOf("."))
             byName[i] = Pair(stubQualified(ipkg, decl.name, pkg.path), decl)
         }
-        return byName.keys.toList().sortedWith { a, b -> a.compareTo(b) }.map { byName[it]!! } // Set.sortedWith: P-258
+        return byName.keys.sortedWith { a, b -> a.compareTo(b) }.map { byName[it]!! }
     }
 
     fun field(f: BindField, scope: NameScope, via: String): String {
@@ -955,7 +971,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         } else {
             // an integer constant beyond 32 bits is a `Long` (the frontend rejects `const val x: Int = 4294967296`), an unsigned one a `ULong`
             val asLong = v.constValue.toLongOrNull()
-            val asULong = jvmULongOrNull(v.constValue)
+            val asULong = v.constValue.toULongOrNull()
             val wide = (kt == "Int" && asLong != null && (asLong < INT32_MIN || asLong > INT32_MAX)) || (kt == "UInt" && asULong != null && asULong > UINT32_MAX)
             val wideKt = if (kt == "UInt") "ULong" else "Long"
             sb.append("public const val ${stubEscape(name)}: ${if (wide) wideKt else type} = ${literal(v.constValue, if (wide) wideKt else kt)}")
@@ -986,12 +1002,12 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             return "${v}u"
         }
         if (kt == "UInt") {
-            val v = jvmULongOrNull(go)
+            val v = go.toULongOrNull()
             if (v == null || v > UINT32_MAX) throw Unmappable("constant $go does not fit a UInt")
             return "${v}u"
         }
         if (kt == "ULong") {
-            val v = jvmULongOrNull(go) ?: throw Unmappable("constant $go does not fit 64 bits")
+            val v = go.toULongOrNull() ?: throw Unmappable("constant $go does not fit 64 bits")
             return "${v}uL"
         }
         if (kt == "Byte") {
@@ -1204,13 +1220,3 @@ private fun hexValue(lit: String, at: Int, digits: Int): Int {
     return lit.substring(at, at + digits).toIntOrNull(16) ?: throw StubGenException("bind JSON: a bad escape in $lit")
 }
 
-/**
- * `String.toULongOrNull()` (a stand-in until P-258 adds it to the stdlib): ASCII decimal digits with an optional `+`, at most 2^64 - 1. Kotlin's also takes the digits of other
- * scripts; a Go constant from gokt-bind has ASCII digits only.
- */
-fun jvmULongOrNull(s: String): ULong? {
-    val digits = if (s.length > 1 && s[0] == '+') s.substring(1) else s
-    if (digits.isEmpty()) return null
-    for (c in digits) if (c < '0' || c > '9') return null
-    return go.strconv.parseUintResult(digits, 10, 64).getOrNull()
-}

@@ -319,7 +319,13 @@ func BindStubsCommand(args []string) int {
 			}
 //line src/main/kotlin/BindCommands.kt:69:5
 		}()
-		for _, f := range binder.StubsFor(binder.Request(files), Absolute(out)) {
+		_t20 := binder.Request(files)
+//line src/main/kotlin/BindCommands.kt:70:58
+		_t21 := Absolute(out)
+//line src/main/kotlin/BindCommands.kt:70:26
+		_t22 := binder.StubsFor(_t20, _t21, []string{})
+//line src/main/kotlin/BindCommands.kt:70:9
+		for _, f := range _t22 {
 //line src/main/kotlin/BindCommands.kt:70:74
 			fmt.Println(f)
 		}

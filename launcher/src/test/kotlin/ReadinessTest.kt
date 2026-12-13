@@ -233,6 +233,51 @@ class ReadinessTest {
     }
 
     @Test
+    fun `a gokt yaml only project has no warning: no Gradle wrapper and no stubs are information (P-266)`() {
+        val dir = tempDir()
+        writeText(join(dir, "go.mod"), "module example.com/x\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n")
+        writeText(join(dir, "gokt.yaml"), "source: src/main/kotlin\n")
+        writeText(join(dir, "src", "main", "kotlin", "Main.kt"), "package demo\n\nimport go.strings\n\nfun main() = go.strings.toUpper(\"x\")\n")
+        val findings = checkProject(dir, good)
+        assertFalse(hasProblems(findings), findings.map { it.what + ": " + it.message }.toString())
+        assertEquals(listOf(Level.INFO), levels(findings, "gradle"))
+        assertEquals(listOf(Level.INFO), levels(findings, "stubs"))
+        assertTrue(find(findings, "gradle").message.contains("no Gradle wrapper"), find(findings, "gradle").message)
+        assertNull(find(findings, "stubs").fix)
+        assertNull(readinessSummary(findings).firstOrNull())
+    }
+
+    @Test
+    fun `missing stubs are a warning with the fix when an IDE project is there, information without a Gradle build or IDE project`() {
+        val dir = tempDir()
+        writeText(join(dir, "go.mod"), "module example.com/x\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n")
+        writeText(join(dir, "src", "main", "kotlin", "Main.kt"), "package demo\n\nimport go.strings\n\nfun main() = go.strings.toUpper(\"x\")\n")
+        assertEquals(Level.INFO, find(checkProject(dir, good), "stubs").level)
+        ensureDir(join(dir, ".idea"))
+        val idea = find(checkProject(dir, good), "stubs")
+        assertEquals(Level.WARN, idea.level)
+        assertEquals("gokt", idea.fix!!.arg)
+        go.os.remove(join(dir, ".idea"))
+        writeText(join(dir, "build.gradle.kts"), "plugins {}\n")
+        val gradle = find(checkProject(dir, good), "stubs")
+        assertEquals(Level.WARN, gradle.level)
+        assertTrue(gradle.fix != null)
+    }
+
+    @Test
+    fun `a Gradle project without a wrapper is a warning, a project without a Gradle build is information`() {
+        val plain = tempDir()
+        writeText(join(plain, "go.mod"), "module example.com/x\n\ngo 1.26\n")
+        assertEquals(Level.INFO, find(checkProject(plain, good), "gradle").level)
+        val gradle = tempDir()
+        writeText(join(gradle, "go.mod"), "module example.com/x\n\ngo 1.26\n")
+        writeText(join(gradle, "build.gradle.kts"), "plugins {}\n")
+        val f = find(checkProject(gradle, good), "gradle")
+        assertEquals(Level.WARN, f.level)
+        assertTrue(f.message.contains("no Gradle wrapper"), f.message)
+    }
+
+    @Test
     fun `versions compare by number, a pre-release is older than its release`() {
         assertTrue(compareVersions("v0.2.0-alpha.7", "v0.2.0") < 0)
         assertTrue(compareVersions("v0.2.0-alpha.7", "v0.2.0-alpha.10") < 0)

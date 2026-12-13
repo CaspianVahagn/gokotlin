@@ -797,9 +797,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 		}
 //line src/main/kotlin/Serve.kt:239:13
 		if exitCode != -2 && exitCode != SERVE_ALREADY {
-			_t14 := exitCode
-//line src/main/kotlin/Serve.kt:240:13
-			verboseNote("the compiler daemon ended at its start (exit " + strconv.Itoa(_t14) + ", see " + filepath.Join(dir, key+".log") + ")")
+			verboseNote("the compiler daemon ended at its start (exit " + strconv.Itoa(exitCode) + ", see " + filepath.Join(dir, key+".log") + ")")
 			return false
 		}
 		if exitCode == SERVE_ALREADY && waited > 5000 {

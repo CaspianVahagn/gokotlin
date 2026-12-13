@@ -1937,10 +1937,10 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 }
 
 // The stub files of [request] written below [into] (`go/...` and `gokotlin-ext/...`), sorted, the extension files last (`GoBindings.stubsFor`); none, and nothing written,
-// when it names no Go package.
+// when it names no Go package. [testOnly]: the Go packages that only the tests import (P-266), whose `bind.nonNull` warnings are not said.
 //
 //line src/main/kotlin/Binding.kt:476:5
-func (g *GoBinder) StubsFor(request *BindRequest, into string) []string {
+func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string) []string {
 	_t1 := g.Ext
 //line src/main/kotlin/Binding.kt:477:28
 	extFiles := []*ExtSource{}
@@ -2198,7 +2198,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string) []string {
 		json = _t10
 	}
 //line src/main/kotlin/Binding.kt:507:16
-	_t12 := g.writeStubs(json, into)
+	_t12 := g.writeStubs(json, into, testOnly)
 //line src/main/kotlin/Binding.kt:507:16
 	_t13 := g.writeExtensions(into, extFiles)
 //line src/main/kotlin/Binding.kt:507:16
@@ -2375,18 +2375,28 @@ func (g *GoBinder) implementedPackages(json []string) []string {
 // The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted.
 //
 //line src/main/kotlin/Binding.kt:531:13
-func (g *GoBinder) writeStubs(json []string, outDir string) []string {
+func (g *GoBinder) writeStubs(json []string, outDir string, testOnly []string) []string {
 	set := g.stubSet(json)
 	for _, w := range set.Warnings {
 //line src/main/kotlin/Binding.kt:533:37
-		_t1 := g.shownWarnings
-//line src/main/kotlin/Binding.kt:533:51
-		_t2 := !rt.HasKey(_t1, w)
-//line src/main/kotlin/Binding.kt:533:51
-		_t1[w] = struct{}{}
+		var _t1 bool
 //line src/main/kotlin/Binding.kt:533:37
-		if _t2 {
-//line src/main/kotlin/Binding.kt:533:59
+		_t2 := g.shownWarnings
+//line src/main/kotlin/Binding.kt:533:51
+		_t3 := !rt.HasKey(_t2, w)
+//line src/main/kotlin/Binding.kt:533:51
+		_t2[w] = struct{}{}
+//line src/main/kotlin/Binding.kt:533:51
+		if _t3 {
+//line src/main/kotlin/Binding.kt:533:61
+			_t1 = !NonNullTestOnly(w, testOnly)
+		} else {
+//line src/main/kotlin/Binding.kt:533:61
+			_t1 = false
+		}
+//line src/main/kotlin/Binding.kt:533:37
+		if _t1 {
+//line src/main/kotlin/Binding.kt:533:92
 			g.message(w)
 		}
 	}
@@ -2738,8 +2748,10 @@ func (g *GoBinder) Bind(packages []string) []string {
 				_t6 := len(misses)
 //line src/main/kotlin/Binding.kt:648:21
 				for k := 0; k < _t6; k++ {
+//line src/main/kotlin/Binding.kt:648:55
+					_t7 := produced[k]
 //line src/main/kotlin/Binding.kt:648:47
-					g.publish(produced[k], misses[k].File(), true)
+					g.publish(_t7, misses[k].File(), true)
 				}
 			} else {
 				g.cacheLog("go.mod was rewritten by the Go tool while binding (an unpinned require or a missing go directive): review and commit the change")
@@ -2751,14 +2763,16 @@ func (g *GoBinder) Bind(packages []string) []string {
 				}
 //line src/main/kotlin/Binding.kt:652:21
 				again := g.entries(result_4, after, environment, binder)
-				_t7 := len(produced)
+				_t8 := len(produced)
 //line src/main/kotlin/Binding.kt:653:21
-				for k := 0; k < _t7; k++ {
+				for k := 0; k < _t8; k++ {
 					before := misses[k]
 					now := again[k].File()
 					if !before.Shared || now == before.File() {
+//line src/main/kotlin/Binding.kt:656:75
+						_t9 := produced[k]
 //line src/main/kotlin/Binding.kt:656:67
-						g.publish(produced[k], before.File(), false)
+						g.publish(_t9, before.File(), false)
 					}
 //line src/main/kotlin/Binding.kt:657:25
 					g.publish(produced[k], now, false)
@@ -3511,35 +3525,33 @@ func (g *GoBinder) replacedContent(dir string) string {
 	g.walkReplaced(dir, dir, &[]string{}, lines)
 	_t1 := rt.Keys(lines)
 //line src/main/kotlin/Binding.kt:878:31
+	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
+//line src/main/kotlin/Binding.kt:878:66
+		return rt.CompareStrings(a, b)
+	})
+//line src/main/kotlin/Binding.kt:878:31
 	result := make([]string, 0, len(_t1))
 //line src/main/kotlin/Binding.kt:878:31
 	for element := range _t1 {
 //line src/main/kotlin/Binding.kt:878:31
 		result = append(result, element)
 	}
-//line src/main/kotlin/Binding.kt:878:40
-	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:878:75
-		return rt.CompareStrings(a, b)
-	})
-//line src/main/kotlin/Binding.kt:878:40
-	result_1 := append([]string{}, result...)
-//line src/main/kotlin/Binding.kt:878:40
-	slices.SortStableFunc(result_1, _t2.Compare)
-//line src/main/kotlin/Binding.kt:878:78
+//line src/main/kotlin/Binding.kt:878:31
+	slices.SortStableFunc(result, _t2.Compare)
+//line src/main/kotlin/Binding.kt:878:69
 	result_2 := ""
-//line src/main/kotlin/Binding.kt:878:78
-	_t3 := len(result_1)
-//line src/main/kotlin/Binding.kt:878:78
+//line src/main/kotlin/Binding.kt:878:69
+	_t3 := len(result)
+//line src/main/kotlin/Binding.kt:878:69
 	for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Binding.kt:878:78
+//line src/main/kotlin/Binding.kt:878:69
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:878:78
+//line src/main/kotlin/Binding.kt:878:69
 			result_2 += "\n"
 		}
-//line src/main/kotlin/Binding.kt:878:78
-		_t4 := result_1[i]
-//line src/main/kotlin/Binding.kt:878:78
+//line src/main/kotlin/Binding.kt:878:69
+		_t4 := result[i]
+//line src/main/kotlin/Binding.kt:878:69
 		result_2 = result_2 + _t4 + " " + rt.Str(rt.Lookup(lines, _t4))
 	}
 //line src/main/kotlin/Binding.kt:878:9

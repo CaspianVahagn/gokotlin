@@ -185,33 +185,31 @@ func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, stri
 	out := &bytes.Buffer{}
 	cmd.Stdout = out
 	cmd.Stderr = out
-	var _t4 int
+	var code int
 	if err := cmd.Run(); err != nil {
 //line src/main/kotlin/Delegate.kt:72:13
 		rt.Catch[rt.GoError](err)
 //line src/main/kotlin/Delegate.kt:75:13
-		_t5 := cmd.ProcessState
+		_t4 := cmd.ProcessState
 //line src/main/kotlin/Delegate.kt:75:27
-		var _t6 *int
+		var _t5 *int
 //line src/main/kotlin/Delegate.kt:75:27
-		if _t5 != nil {
+		if _t4 != nil {
 //line src/main/kotlin/Delegate.kt:75:27
-			_t6 = rt.Ptr(_t5.ExitCode())
+			_t5 = rt.Ptr(_t4.ExitCode())
 		}
 //line src/main/kotlin/Delegate.kt:75:9
-		if _t6 == nil {
+		if _t5 == nil {
 //line src/main/kotlin/Delegate.kt:75:41
-			_t4 = 127
+			code = 127
 		} else {
 //line src/main/kotlin/Delegate.kt:75:9
-			_t4 = *_t6
+			code = *_t5
 		}
 	} else {
 //line src/main/kotlin/Delegate.kt:73:9
-		_t4 = 0
+		code = 0
 	}
-//line src/main/kotlin/Delegate.kt:71:5
-	code := _t4
 //line src/main/kotlin/Delegate.kt:77:5
 	return &rt.Pair[int, string]{First: code, Second: strutil.TrimEnd(out.String())}
 }
