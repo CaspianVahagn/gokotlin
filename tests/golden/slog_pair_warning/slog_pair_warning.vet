@@ -1,0 +1,6 @@
+slog_pair_warning.kt:27:19: slog.Logger.Info arg "&rt.Pair[string, int]{First: \"k\", Second: 1}" should be a string or a slog.Attr (possible missing key or value)
+slog_pair_warning.kt:28:11: slog.Logger.With arg "&rt.Pair[string, string]{First: \"service\", Second: \"api\"}" should be a string or a slog.Attr (possible missing key or value)
+slog_pair_warning.kt:29:113: slog.Logger.Log arg "&rt.Pair[string, int]{First: \"k\", Second: 2}" should be a string or a slog.Attr (possible missing key or value)
+slog_pair_warning.kt:30:38: slog.Logger.Info arg "&rt.Pair[string, int]{First: \"k\", Second: 2}" should be a string or a slog.Attr (possible missing key or value)
+slog_pair_warning.kt:32:36: slog.Group arg "&rt.Pair[string, int]{First: \"k\", Second: 1}" should be a string or a slog.Attr (possible missing key or value)
+slog_pair_warning.kt:35:23: slog.Info arg "&rt.Pair[string, string]{First: \"user\", Second: \"ann\"}" should be a string or a slog.Attr (possible missing key or value)

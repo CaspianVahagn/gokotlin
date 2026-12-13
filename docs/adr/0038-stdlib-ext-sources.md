@@ -52,3 +52,42 @@ An extension file is analysed twice: by gokt (the Wasm-style frontend of ADR-000
 - `Request.query(name)` is `r.URL.Query().Get(name)` when `Has(name)`, else `null`.
 
 The ticket asked for `r.json<T>(maxBytes)` decoding into a fresh `T()`. Kotlin cannot construct a `T` from a reified type parameter. Decoding into a nil `*T` would let Go allocate a zero struct, which skips the Kotlin defaults and can leave a non-null class property nil. So the caller passes the fresh object: `r.json(Order())`. `MaxBytesReader` gets no `ResponseWriter`, which Go allows (the writer is only told to close the connection). `Request.URL` is non-null through the built-in `bind.nonNull` field `net/http.Request.URL` (P-236, ADR-0048 amendment). Test: e2e `http_dsl` `TestRequestHelpers`.
+
+## Amended in P-292 (2026-12-13): state that an all-inline extension cannot hold lives in `rt`
+
+The HTTP client of `gokotlin.http` (`client { baseUrl = ..; timeout = .. }`) needs a value that keeps a base URL next to the `*http.Client`. Rule 4 (all-inline, no Kotlin classes in an extension) leaves no Kotlin place for it, and the bound `http.Client` has no field for it. So the state is a small Go type in `rt` (`rt.HTTPClient` with `BaseURL`, `Timeout` and `Fetch`), bound as an `external class` stub, as `rt.Group` already is for `gokotlin.concurrent`. Reading and closing the response body is done in `Fetch` as well: the Kotlin release-only close forms either did not apply to `io.ReadCloser` (Q732) or produced a nested recover closure (Q682). A non-2xx status is the Go error `rt.HTTPStatusError`, read from Kotlin through `GoError.httpStatus` / `httpBody` (Kotlin cannot construct a `GoError`).
+
+Consequence: the rule for later extensions is "inline Kotlin first; a Go helper in `rt` only for state or for a release that Kotlin cannot express without noise", and each such helper is named here.
+
+## Amended in P-287 (2026-12-13): lambdas as Go func types with an `error` result
+
+The first consequence above made the convert constructor "only for function types without `error` result", and the alias rule of ADR-0013 likewise left a
+named func type with an `error` a class that Kotlin could call but not build: `walkDir(fsys, ".") { path, d, err -> }` failed with `Argument type mismatch
+... 'WalkDirFunc?' was expected` (spec 08 X3, probe P1). Spec 08 needs it for `gokotlin.fs` walk (P-288) and for `exec.Cmd.Cancel` (P-286).
+
+1. **Stub: the alias of the function type.** A named func type that is not generic, not variadic, has at most one result and no methods but Go-side hooks,
+   and whose only conversion is `error` (an `error` parameter, the single `error` result) is a `typealias` of its Kotlin function type
+   (`fs.WalkDirFunc` is `(String, DirEntry, GoError?) -> GoError?`, `filepath.WalkFunc` likewise), so a trailing lambda is the argument. The alias carries no
+   `@GoNamedType`: Kotlin's function value has `rt.GoError` where Go has `error`, so it is not convertible to the Go type (the Q186 conversion of ADR-0018
+   would emit `fs.WalkDirFunc(f)` for a value passed as `any`). Every Go parameter, result and field of the type carries the `fn:` conversion of the
+   underlying func (`TypeMapper.funcAliasConv`, `namedConv`), so the P-65 / P-76 conversions apply exactly as for an unnamed `func(...) error`.
+   The convert constructor (consequence 1) is still not offered for a func type with methods and an `error` result: no Go standard type is one (the
+   named func types with an `error` result of the standard library are `WalkDirFunc` and `WalkFunc`, both without methods); Q711.
+2. **Backend: the lambda in Go's signature.** A lambda written at the place, passed to a Go parameter or assigned to a Go field whose conversion is only
+   `error` (parameters and a single result), is generated as Go's func literal itself (`ClassHost.goFuncLit`): `func(path string, d fs.DirEntry, err error) error { ... }`.
+   A read of an `error` parameter is the `GoError?` that Kotlin declares (`rt.WrapError(err)`; `err != null` is `err != nil`), a `return v` is the Go error of
+   the value (`nil` for null, the Go error itself for a `GoError` that wraps one, else `rt.ErrorOf(v)`), so `return skipDir` returns `fs.SkipDir`, which
+   WalkDir compares with `==`. A function value, a lambda with a `try` in its body (the closures and handlers of S4-02 / P-246 store the Kotlin value), and a
+   Go type with `[]byte` or struct parameters or several results keep the wrapper of P-65.
+3. **A thrown exception is the returned error.** For a Go function type whose single result is an `error` (the literal of 2 and the P-65 wrapper alike) an
+   exception that the Kotlin function throws is the error it returns, by the rule of a Kotlin member that implements a Go method (S5-08, ADR-0006):
+   `defer rt.Caught(&result)`, a Throwable is stored as the error as it is (a `GoError` too: return `skipDir`, do not throw it), a Go runtime error as the Kotlin
+   exception of its kind, any other panic goes on. The handler is left out when the body cannot throw (the safety predicate of the P-246 error checks). The
+   caller of the Go function then sees the exception again through `rt.Check` / `rt.Must` (the same object) or, when the Go code wraps the error
+   (`http.Client` and `CheckRedirect`: a `*url.Error`), a `GoError` around it. This changes P-65 for `func(...) error` callbacks: before, the exception went
+   through the Go code as a panic, which ended the program where Go calls the function on a goroutine of its own (`exec.Cmd.Cancel`) and skipped the cleanup
+   of the Go code between. A func type with several results (`func() (T, error)`) keeps the panic (out of scope).
+
+Golden `go_func_type_error_result` (`fs.WalkDir`, `filepath.Walk`, `skipDir` also from an inlined `forEach`, another error, a thrown exception and its
+identity, the `walkDirResult` twin, a lambda without a handler, a function value of the alias, a lambda with a `try`, `exec.Cmd.Cancel` returning and
+throwing, a `func(w, r, error)` field without result); `go_field_writes` and `go_func_field_reads` now show the literal form of `CheckRedirect`.

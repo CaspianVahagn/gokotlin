@@ -6,6 +6,9 @@ import go.unicode.toLower
  * Kotlin source, so the character classes stay the JVM's: a `Char` of the JVM is a UTF-16 code unit, and a code point above U+FFFF is two surrogates, none of them a letter or a digit ([jvmLetter], ...).
  */
 
+/** A method that exists for Go's own machinery (encoders call it), not for the program: a named type with only these is still an alias (P-14). */
+fun isGoHook(name: String): Boolean = name.startsWith("Marshal") || name.startsWith("Unmarshal") || name == "GoString"
+
 /** `Character.isLetter` of the UTF-16 units of [c]. */
 fun jvmLetter(c: Char): Boolean = c.code < 0x10000 && c.isLetter()
 
@@ -450,6 +453,21 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         return "fn:" + ps.joinToString(";") + ">" + rs.joinToString(";")
     }
 
+    /**
+     * P-287: the `fn:` conversion of the defined Go func type [decl] that the stub writes as a `typealias` of its Kotlin function type although a lambda needs the wrapper of P-65
+     * (an `error` parameter or result: `fs.WalkDirFunc` is `(String, DirEntry, GoError?) -> GoError?`): not generic, not variadic, no methods but Go-side hooks, at most one
+     * result, and `error` the only conversion. Null for any other type, also for a func type that needs no conversion (the plain alias of P-14); a func type with several results
+     * or with a `[]byte` / struct-by-value parameter stays a class that can be called.
+     */
+    fun funcAliasConv(decl: BindType): String? {
+        val u = decl.underlying ?: return null
+        if (decl.kind != "named" || u.kind != "func" || decl.typeParams.isNotEmpty() || u.variadic || u.results.size > 1 || !decl.methods.all { isGoHook(it.name) }) return null
+        val c = funcConv(u)
+        if (!c.startsWith("fn:")) return null
+        val tokens = c.removePrefix("fn:").replace(">", ";").split(";")
+        return if (tokens.all { it == "" || it == "error" }) c else null
+    }
+
     /** `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80). */
     fun isIterator(t: TypeRef): Boolean = t.pkg == "iter" && ((t.name == "Seq" && t.args.size == 1) || (t.name == "Seq2" && t.args.size == 2))
 
@@ -471,6 +489,9 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         }
         val decl = index.type(t.pkg, t.name) ?: return "!?${t.pkg}.${t.name}"
         if (decl.kind == "struct") return "val"
+        // P-287: a defined func type that the stub writes as the alias of its Kotlin function type although a lambda needs a wrapper (`fs.WalkDirFunc`)
+        val aliased = funcAliasConv(decl)
+        if (aliased != null) return aliased
         if (decl.kind == "alias") {
             val u = decl.underlying ?: return "!"
             return conv(u)

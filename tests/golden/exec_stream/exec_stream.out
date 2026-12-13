@@ -1,0 +1,6 @@
+[a, b, c]
+[no newline at the end]
+[x, y] code=4
+stop at one waited=true exited=false
+[ready, term] context canceled code=0
+[ready] code=-1 signal: killed

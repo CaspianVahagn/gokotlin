@@ -1,0 +1,1 @@
+json_decode_class.kt:7:18: error: unsupported: zeroValue<User>(): User is a class of the program, whose Go zero value is a nil pointer, and an object that Go makes for it (`new(User)`) skips the constructor, its defaults and `init`; pass an instance (`text.decodeJson(User())` of gokotlin.json)

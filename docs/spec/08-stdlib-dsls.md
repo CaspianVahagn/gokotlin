@@ -94,8 +94,8 @@ The expected Go in this spec is the target. Noise that the current compiler adds
 | `rt.Must(...)`, `rt.Check(...)` instead of `if err != nil` | S5-07; P-246 removes it in error-check shapes | by design |
 | a func literal called at once around an inlined `try` that does not end the function | 0.3 | by design (Kotlin block semantics) |
 | `for { func() { defer ... }(); break }` around an inlined tail `try` | Q439 | done in P-248 |
-| `rt.DecodeToString(rt.Int8s(b))` for a Go `[]byte` to `String` | P-166 | X8 |
-| `defer func() { rt.ResultErr(rows.Close()) }()` for a discarded `fResult` in a `finally` | probe P5 | X8: Go allows `defer rows.Close()` with the result discarded |
+| `rt.DecodeToString(rt.Int8s(b))` for a Go `[]byte` to `String` | P-166 | X8, done in P-291: `string(b)` |
+| `defer func() { rt.ResultErr(rows.Close()) }()` for a discarded `fResult` in a `finally` | probe P5 | X8, done in P-291: `defer rows.Close()`, `_ = f.Close()` outside a `finally` |
 | `defer func() { c.Unlock() }()` instead of `defer c.Unlock()` on a user `val` | P-248 rest | P-272 |
 
 ### 0.7 Cross-cutting prerequisites
@@ -106,10 +106,10 @@ The expected Go in this spec is the target. Noise that the current compiler adds
 | X2 | A Go struct (`slog.Attr`) passed into a Go `...any` was `rt.Ptr(..)`: slog `!BADKEY`, vet error | probe P3 | slog `info(.., attr(..))` | M | **done, P-270** (every Go `any`, ADR-0009 amendment) |
 | X3 | A lambda cannot be a named Go func type with an `error` result: `fs.WalkDirFunc` rejects a lambda (`Argument type mismatch ... 'WalkDirFunc?' was expected`); the convert constructor exists only for func types without `error` (ADR-0038 consequences) | probe P1 | fs walk; maybe `Cmd.Cancel` (0.9 U4) | M | **P-287** |
 | X4 | Built-in `bind.nonNull` entries missing: `slog.New` → `Logger?`, `slog.NewJSONHandler` / `NewTextHandler`, `DB.BeginTx` / `Conn.BeginTx` → `Tx?`, `DB.QueryRow` / `QueryRowContext` and the `Tx` forms → `Row?` (doc: "always returns a non-nil value"), `testing.T.Context` → `Context?` | probes P1, P7; `NON_NULL_DEFAULTS` in `launcher/src/main/kotlin/StubGen.kt` | sql transaction, slog, testing | S | **P-278** (one ticket for all entries) |
-| X5 | Zero value of a reified type parameter (`var v: T` → Go `var v T`); class `T` rejected (0.5) | design | `decodeJson<T>()`, `queryValue<T>()` | M | **P-289** |
+| X5 | Zero value of a reified type parameter (`var v: T` → Go `var v T`); class `T` rejected (0.5) | design | `decodeJson<T>()`, `queryValue<T>()` | M | **done, P-289** (`var v = zeroValue<T>()`, ADR-0050) |
 | X6 | `use { }` / inlined `try` without closures | Q439 | readability of sql, fs, httptest | - | **done, P-248**; rest (`defer c.Unlock()` on a receiver, several Go calls in one error check) is **P-272**, done |
 | X7 | `@Test fun x(t: T)`: today `unsupported: test function withT has parameters (a @Test function takes none)`; subtests need `defer rt.TestRecover(st)` inside each `t.Run` func literal (`rt/testing.go:22`); ADR-0031 amendment | probe P6 | testing phase 2 | M | **P-284** (OQ1 answered: explicit parameter) |
-| X8 | Polish: `string(b)` for a Go `[]byte` known to be UTF-8 output; a discarded `fResult` as `_ = f()`, and in a `finally` as `defer f()` | probes P1, P5 | readability only | S | **P-291** |
+| X8 | Polish: `string(b)` for a Go `[]byte` known to be UTF-8 output; a discarded `fResult` as `_ = f()`, and in a `finally` as `defer f()` | probes P1, P5 | readability only | S | **done, P-291** (also: vararg spread into a Go variadic, raw strings, Go constants as inline arguments; the rest stays in Q691, Q694, Q696, Q697, Q699, Q702, Q703, Q714, Q718, Q725) |
 | X9 | JSON tree: `m["a"] as? Map<String, Any?>` on `Any?` is rejected (GK-068, **won't fix**, `CHANGELOG.md`) | probe P8 | nothing: the tree helpers are not planned (2.1) | - | won't fix, designed around |
 
 Nothing here relies on a won't-fix item of `CHANGELOG.md`. Q466 (Unit type argument of a non-inline generic, dropped) does not apply: every DSL function is inline (`withLock { names[k] = v }` works, golden `concurrent_sync`).
@@ -141,7 +141,7 @@ The probes ran before P-248 and P-270; a result that those tickets changed is ma
 | U3 | `Scan` into `**int64` sets nil on SQL NULL at run time | sql ticket 1, e2e with `modernc.org/sqlite` | none needed (`database/sql/convert.go:490`) |
 | U4 | a Kotlin lambda can be assigned to `Cmd.Cancel` (`func() error`) | exec ticket 2 | X3 first |
 | U5 | the bodies below (`val r = try { } finally { }; return r`) give the P-248 tail shape when the DSL call ends the function | each DSL ticket | the ticket adjusts the body form; probe P4 predates P-248 |
-| U6 | a Kotlin `Pair` given to `log.info(msg, "k" to v)` reaches Go's `...any` as a struct and slog prints `!BADKEY` | slog ticket (docs warning) | none (reasoned from P-270's rules, not run) |
+| U6 | a Kotlin `Pair` given to `log.info(msg, "k" to v)` reaches Go's `...any` as a struct and slog prints `!BADKEY` | slog ticket (docs warning); confirmed by P-283 (Q704); P-293 warns at the `Pair` (slog key-value functions only, golden `slog_pair_warning`) | none (reasoned from P-270's rules, not run) |
 
 ### 0.10 Shared ideas of B
 
@@ -329,7 +329,7 @@ fun transfer(ctx: Context, db: DB, from: Long, to: Long, cents: Long) = db.trans
 func (r *Runs) query(sql string, args ...any) []*Run {
 	rows := rt.Must(r.store.Db.Query(sql, args...)) // P-271: the forwarded vararg, no copy
 	out := []*Run{}
-	defer rows.Close() // P-248 tail + X8; today defer func() { rt.ResultErr(rows.Close()) }()
+	defer rows.Close() // P-248 tail + X8 (done, P-291)
 	for rows.Next() {
 		var id int64 = 0
 		var repoId int64 = 0
@@ -599,7 +599,7 @@ func ParseSeen(text string) map[string]string {
 }
 
 func EncodeBody(m *Message) string {
-	return string(rt.Must(json.Marshal(m))) // X8; today rt.DecodeToString(rt.Int8s(...))
+	return string(rt.Must(json.Marshal(m))) // X8 (done, P-291)
 }
 
 func ReadEvents(r io.Reader, sink func(*Event)) {
@@ -866,7 +866,7 @@ func StoreConfig(dir string, text string) {
 	done := false
 	defer func() { // P-248: the inlined try ends the function
 		if !done {
-			_ = tmp.Close() // X8; today rt.ResultErr(...)
+			_ = tmp.Close() // X8 (done, P-291)
 			_ = os.Remove(tmp.Name())
 		}
 	}()

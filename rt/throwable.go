@@ -47,9 +47,14 @@ type ThrowableBase struct {
 	stack   []uintptr
 	// suppressed are the exceptions added by AddSuppressed (the close failures of `use`, S4-04), in order.
 	suppressed []Throwable
+	// folded is set for an exception converted from a Go panic (P-299): its trace folds the closure frames of a function (see foldClosures).
+	folded bool
 }
 
 func (*ThrowableBase) isThrowable() {}
+
+// base is the state of the exception, for the code of this package that adjusts a converted panic.
+func (b *ThrowableBase) base() *ThrowableBase { return b }
 
 // Kind is the name of the Kotlin class.
 func (*ThrowableBase) Kind() string { return "Throwable" }
@@ -778,28 +783,101 @@ func NewGoError(err error) GoError {
 func StackTraceToString(t Throwable) string {
 	var sb strings.Builder
 	sb.WriteString(t.Error())
-	writeFrames(&sb, t.Stack())
+	writeFrames(&sb, t.Stack(), isFolded(t))
 	for c := t.Cause(); c != nil; c = c.Cause() {
 		sb.WriteString("\nCaused by: " + c.Error())
-		writeFrames(&sb, c.Stack())
+		writeFrames(&sb, c.Stack(), isFolded(c))
 	}
 	return sb.String()
 }
 
-func writeFrames(sb *strings.Builder, stack []uintptr) {
+func isFolded(t Throwable) bool {
+	b, ok := t.(interface{ base() *ThrowableBase })
+	return ok && b.base().folded
+}
+
+// frame is one logical frame of a stack: the Go function, the file and the line.
+type frame struct {
+	fn, file string
+	line     int
+}
+
+// traceFrame is a line of a trace: the Kotlin function, whether the Go function was a closure of it (`main.F.func1`), and the position.
+type traceFrame struct {
+	name, file string
+	line       int
+	closure    bool
+}
+
+func writeFrames(sb *strings.Builder, stack []uintptr, fold bool) {
 	if len(stack) == 0 {
 		return
 	}
+	var fs []frame
 	frames := runtime.CallersFrames(stack)
 	for {
 		f, more := frames.Next()
-		if name, ok := kotlinFrame(f.Function, f.File); ok {
-			fmt.Fprintf(sb, "\n\tat %s (%s:%d)", name, f.File, f.Line)
-		}
+		fs = append(fs, frame{f.Function, f.File, f.Line})
 		if !more {
 			break
 		}
 	}
+	for _, f := range traceFrames(fs, fold) {
+		fmt.Fprintf(sb, "\n\tat %s (%s:%d)", f.name, f.file, f.line)
+	}
+}
+
+// traceFrames are the lines of a trace for the frames fs, innermost first: only the Kotlin frames (kotlinFrame). With fold (an exception converted from a
+// Go panic, P-299) a closure frame swallows the frames of its own function that follow it: a try body is a Go closure (`main.main.func1`) that its
+// function calls, and a lambda is one too; the JVM shows a function once per call, so the position of the innermost frame (the line that threw) is
+// kept. A plain frame is never folded, so a recursion keeps all its frames.
+func traceFrames(fs []frame, fold bool) []traceFrame {
+	var out []traceFrame
+	for _, f := range fs {
+		name, ok := kotlinFrame(f.fn, f.file)
+		if !ok {
+			continue
+		}
+		if n := len(out); fold && n > 0 && out[n-1].closure && out[n-1].name == name {
+			continue
+		}
+		out = append(out, traceFrame{name, f.file, f.line, closureSuffix.MatchString(f.fn)})
+	}
+	return out
+}
+
+// dropThroughGopanic is the number of leading frames of fs up to and including the first `runtime.gopanic`, 0 when there is none: the frames of the
+// deferred function that recovered the panic. What follows is the panicking function.
+func dropThroughGopanic(fs []frame) int {
+	for i, f := range fs {
+		if f.fn == "runtime.gopanic" {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// panicSite is the stack of a panic that is converted in a deferred recover: the program counters after `runtime.gopanic`, so the panicking frame is the
+// first. The stack is returned as it is when it holds no gopanic (the exception was not made in a recover).
+func panicSite(pcs []uintptr) []uintptr {
+	var fs []frame
+	var owner []int // the index in pcs of the program counter of each frame
+	for i, pc := range pcs {
+		frames := runtime.CallersFrames([]uintptr{pc})
+		for {
+			f, more := frames.Next()
+			fs = append(fs, frame{f.Function, f.File, f.Line})
+			owner = append(owner, i)
+			if !more {
+				break
+			}
+		}
+	}
+	n := dropThroughGopanic(fs)
+	if n == 0 {
+		return pcs
+	}
+	return pcs[owner[n-1]+1:]
 }
 
 // programPackage is the Go package of the generated code: its functions are the Kotlin frames of a trace (S4-06).

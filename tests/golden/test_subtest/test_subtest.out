@@ -1,0 +1,16 @@
+=== RUN   TestTable
+=== RUN   TestTable/two
+=== RUN   TestTable/wrong
+    tsub_test.kt:17: expected:<7> but was:<6>
+=== RUN   TestTable/boom
+    tsub_test.kt:16: uncaught exception: IllegalStateException: exploded
+        	at tsub_test.kt:16
+--- FAIL: TestTable
+    --- PASS: TestTable/two
+    --- FAIL: TestTable/wrong
+    --- FAIL: TestTable/boom
+=== RUN   TestServer
+--- PASS: TestServer
+FAIL
+FAIL	goldencase
+FAIL

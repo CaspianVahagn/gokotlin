@@ -27,7 +27,7 @@ func main() {
 	rt.Must(buf.Write([]byte("abc")))
 	rt.Check(buf.WriteByte(100))
 	fmt.Println(buf.String() + " " + strconv.Itoa(buf.Len()))
-	fmt.Println(rt.DecodeToString(rt.Int8s(buf.Bytes())))
+	fmt.Println(string(buf.Bytes()))
 //line go_bytes_string.kt:21:5
 	digits := rt.Int8s(strconv.AppendInt([]byte("n="), 255, 16))
 	fmt.Println(rt.DecodeToString(digits))

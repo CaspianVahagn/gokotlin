@@ -118,7 +118,7 @@ func ToolchainRequestFormat(classpath string) *int {
 						rt.Check(rc.Close())
 //line src/main/kotlin/CompileRequest.kt:37:17
 					}()
-					_t9 := strutil.AtoiOrNil(strutil.Trim(rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(rc))))))
+					_t9 := strutil.AtoiOrNil(strutil.Trim(string(rt.Must(io.ReadAll(rc)))))
 //line src/main/kotlin/CompileRequest.kt:38:28
 					if _t9 == nil {
 //line src/main/kotlin/CompileRequest.kt:38:81
@@ -227,37 +227,37 @@ func ResponseFile(project *ResolvedProject) string {
 //line src/main/kotlin/CompileRequest.kt:74:1
 func CompileRequestJson(project *ResolvedProject, options *CompileOptions) string {
 	lines := []string{}
-	lines = append(lines, "\"format\": "+strconv.Itoa(REQUEST_FORMAT))
-	lines = append(lines, "\"gokt\": "+JsonString(GOKT_VERSION))
-	lines = append(lines, "\"command\": \"compile\"")
-	lines = append(lines, "\"root\": "+JsonString(project.Root))
-	lines = append(lines, "\"module\": "+JsonString(project.Module))
-	lines = append(lines, "\"work\": "+JsonString(project.Work()))
-	lines = append(lines, "\"gen\": "+JsonString(project.Gen()))
-	lines = append(lines, "\"program\": "+jsonOrNull(project.Config.Program))
+	lines = append(lines, `"format": `+strconv.Itoa(REQUEST_FORMAT))
+	lines = append(lines, `"gokt": `+JsonString(GOKT_VERSION))
+	lines = append(lines, `"command": "compile"`)
+	lines = append(lines, `"root": `+JsonString(project.Root))
+	lines = append(lines, `"module": `+JsonString(project.Module))
+	lines = append(lines, `"work": `+JsonString(project.Work()))
+	lines = append(lines, `"gen": `+JsonString(project.Gen()))
+	lines = append(lines, `"program": `+jsonOrNull(project.Config.Program))
 	stage := options.ExportStage
 	var _t1 string
 //line src/main/kotlin/CompileRequest.kt:85:37
 	if stage == nil {
 //line src/main/kotlin/CompileRequest.kt:85:52
-		_t1 = "\"gen\""
+		_t1 = `"gen"`
 	} else {
 //line src/main/kotlin/CompileRequest.kt:85:67
-		_t1 = "{\"export\": " + JsonString(*stage) + "}"
+		_t1 = `{"export": ` + JsonString(*stage) + "}"
 	}
 //line src/main/kotlin/CompileRequest.kt:85:11
-	lines = append(lines, "\"targets\": "+_t1)
-	lines = append(lines, "\"sources\": "+jsonList(project.MainSources))
-	lines = append(lines, "\"tests\": "+jsonList(project.TestSources))
-	lines = append(lines, "\"uncompiledTests\": "+jsonList(project.UncompiledTests))
-	lines = append(lines, "\"resources\": "+JsonString(filepath.Join(project.Root, "src/main/resources")))
+	lines = append(lines, `"targets": `+_t1)
+	lines = append(lines, `"sources": `+jsonList(project.MainSources))
+	lines = append(lines, `"tests": `+jsonList(project.TestSources))
+	lines = append(lines, `"uncompiledTests": `+jsonList(project.UncompiledTests))
+	lines = append(lines, `"resources": `+JsonString(filepath.Join(project.Root, "src/main/resources")))
 	_t2 := project.Libraries
 //line src/main/kotlin/CompileRequest.kt:90:39
 	libraries := make([]string, 0, len(_t2))
 //line src/main/kotlin/CompileRequest.kt:90:39
 	for _, l := range _t2 {
 //line src/main/kotlin/CompileRequest.kt:90:39
-		libraries = append(libraries, "{\"name\": "+JsonString(l.Name)+", \"module\": "+JsonString(l.Module)+", \"version\": "+jsonOrNull(l.Version)+", \"dir\": "+JsonString(l.Dir)+", \"sourceDir\": "+JsonString(l.SourceDir)+", \"sources\": "+jsonList(l.Sources)+", \"resources\": "+JsonString(l.ResourcesDir())+"}")
+		libraries = append(libraries, `{"name": `+JsonString(l.Name)+`, "module": `+JsonString(l.Module)+`, "version": `+jsonOrNull(l.Version)+`, "dir": `+JsonString(l.Dir)+`, "sourceDir": `+JsonString(l.SourceDir)+`, "sources": `+jsonList(l.Sources)+`, "resources": `+JsonString(l.ResourcesDir())+"}")
 	}
 //line src/main/kotlin/CompileRequest.kt:94:46
 	result_1 := ""
@@ -274,17 +274,17 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 		result_1 += libraries[i]
 	}
 //line src/main/kotlin/CompileRequest.kt:94:11
-	lines = append(lines, "\"libraries\": ["+result_1+"]")
-	lines = append(lines, "\"bind\": {\"transitive\": "+strconv.FormatBool(options.Transitive)+", \"extra\": "+jsonList(project.Config.BindExtra)+", \"nonNull\": "+jsonList(project.BindNonNull())+", \"tags\": "+jsonList(options.Tags)+", \"cache\": "+JsonString(BindCacheDir(project.Root))+"}")
+	lines = append(lines, `"libraries": [`+result_1+"]")
+	lines = append(lines, `"bind": {"transitive": `+strconv.FormatBool(options.Transitive)+`, "extra": `+jsonList(project.Config.BindExtra)+`, "nonNull": `+jsonList(project.BindNonNull())+`, "tags": `+jsonList(options.Tags)+`, "cache": `+JsonString(BindCacheDir(project.Root))+"}")
 //line src/main/kotlin/CompileRequest.kt:100:9
 	if options.Stubs != nil {
 //line src/main/kotlin/CompileRequest.kt:100:38
-		lines = append(lines, "\"stubs\": "+jsonList(options.Stubs))
+		lines = append(lines, `"stubs": `+jsonList(options.Stubs))
 	}
 //line src/main/kotlin/CompileRequest.kt:101:11
-	lines = append(lines, "\"linePaths\": "+JsonString(options.LinePaths))
-	lines = append(lines, "\"exportCheck\": "+strconv.FormatBool(options.ExportCheck))
-	lines = append(lines, "\"response\": "+JsonString(ResponseFile(project)))
+	lines = append(lines, `"linePaths": `+JsonString(options.LinePaths))
+	lines = append(lines, `"exportCheck": `+strconv.FormatBool(options.ExportCheck))
+	lines = append(lines, `"response": `+JsonString(ResponseFile(project)))
 	result_2 := ""
 //line src/main/kotlin/CompileRequest.kt:104:28
 	_t4 := len(lines)

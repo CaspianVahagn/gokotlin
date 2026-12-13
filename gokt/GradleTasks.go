@@ -598,19 +598,19 @@ func TaskJson(tasks []*GradleTask) string {
 		}
 //line src/main/kotlin/GradleTasks.kt:175:9
 		first = false
-		sb.WriteString("{\"name\":")
+		sb.WriteString(`{"name":`)
 //line src/main/kotlin/GradleTasks.kt:176:40
 		_t1 := JsonString(t.Name)
 //line src/main/kotlin/GradleTasks.kt:176:33
 		sb.WriteString(_t1)
 //line src/main/kotlin/GradleTasks.kt:176:60
-		sb.WriteString(",\"group\":")
+		sb.WriteString(`,"group":`)
 //line src/main/kotlin/GradleTasks.kt:176:89
 		_t2 := JsonString(t.Group)
 //line src/main/kotlin/GradleTasks.kt:176:82
 		sb.WriteString(_t2)
 //line src/main/kotlin/GradleTasks.kt:176:110
-		sb.WriteString(",\"description\":")
+		sb.WriteString(`,"description":`)
 //line src/main/kotlin/GradleTasks.kt:176:145
 		_t3 := JsonString(t.Description)
 //line src/main/kotlin/GradleTasks.kt:176:138
@@ -639,11 +639,11 @@ func hexDigit(n int) rune {
 //line src/main/kotlin/GradleTasks.kt:184:1
 func JsonString(text string) string {
 	sb := new(strings.Builder)
-	sb.WriteString("\"")
+	sb.WriteString(`"`)
 	for _, c := range text {
 		if c == '"' {
 //line src/main/kotlin/GradleTasks.kt:188:26
-			sb.WriteString("\\\"")
+			sb.WriteString(`\"`)
 		} else if c == '\\' {
 //line src/main/kotlin/GradleTasks.kt:189:32
 			sb.WriteString("\\\\")

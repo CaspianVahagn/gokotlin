@@ -36,7 +36,8 @@ func main() {
 	fmt.Println(s + s)
 	fmt.Println("sum " + strconv.Itoa(x+1) + " and nested " + strconv.Itoa(x))
 	fmt.Println("$5 costs " + strconv.Itoa(x))
-	raw := "line1\n  line2 \"q\" \\n " + s + "\nline3"
+	raw := `line1
+  line2 "q" \n ` + s + "\nline3"
 //line templates.kt:26:5
 	fmt.Println(raw)
 	fmt.Println(strconv.Itoa(Num()) + " then " + Name() + " then " + strconv.Itoa(Num()))

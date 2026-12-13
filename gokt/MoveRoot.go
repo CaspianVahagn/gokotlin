@@ -43,7 +43,7 @@ func newMoveRoot() *MoveRootType {
 	m := &MoveRootType{}
 //line src/main/kotlin/MoveRoot.kt:12:1
 	moveRootValue = m
-	m.pLUGIN_ID_CALL = "id(\"" + pLUGIN_ID + "\")"
+	m.pLUGIN_ID_CALL = `id("` + pLUGIN_ID + `")`
 	m.aLIAS_CALL = "alias(libs.plugins."
 	m.dEFAULT_SOURCE = "src/main/kotlin"
 	m.dEFAULT_TEST_SOURCE = "src/test/kotlin"
@@ -524,7 +524,7 @@ func (m *MoveRootType) Apply(root string, plan *MovePlan) {
 //line src/main/kotlin/MoveRoot.kt:147:9
 	for _, d := range plan.Deletes {
 //line src/main/kotlin/MoveRoot.kt:147:39
-		rt.ResultErr(os.Remove(filepath.Join(root, d)))
+		_ = os.Remove(filepath.Join(root, d))
 	}
 }
 
@@ -840,14 +840,14 @@ func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) 
 	sb := new(strings.Builder)
 	i := 0
 	for {
-		at := strutil.IndexFrom(text, "file(\"", i)
+		at := strutil.IndexFrom(text, `file("`, i)
 		if at < 0 {
 //line src/main/kotlin/MoveRoot.kt:261:25
 			break
 		}
 //line src/main/kotlin/MoveRoot.kt:262:13
 		start := at + 6
-		end := strutil.IndexFrom(text, "\"", start)
+		end := strutil.IndexFrom(text, `"`, start)
 		var prev rune
 //line src/main/kotlin/MoveRoot.kt:264:28
 		if at > 0 {
@@ -906,8 +906,8 @@ func (m *MoveRootType) isLetter(c rune) bool {
 //
 //line src/main/kotlin/MoveRoot.kt:286:5
 func (m *MoveRootType) RewriteRunConfiguration(text string, dir string) string {
-	marker := "<option value=\"gokt"
-	close := "\" />"
+	marker := `<option value="gokt`
+	close := `" />`
 	sb := new(strings.Builder)
 	i := 0
 	for {
@@ -941,7 +941,7 @@ func (m *MoveRootType) RewriteRunConfiguration(text string, dir string) string {
 	}
 //line src/main/kotlin/MoveRoot.kt:305:9
 	end := strutil.IndexFrom(s, ">", tag)
-	name := strutil.IndexFrom(s, " name=\"gokt", tag)
+	name := strutil.IndexFrom(s, ` name="gokt`, tag)
 	if name < 0 || end < 0 || name > end {
 //line src/main/kotlin/MoveRoot.kt:307:48
 		return s
@@ -1318,12 +1318,12 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 			}
 //line src/main/kotlin/MoveRoot.kt:404:17
 			lit := strutil.TrimStart(t[7:])
-			if !strings.HasPrefix(lit, "\"") {
+			if !strings.HasPrefix(lit, `"`) {
 //line src/main/kotlin/MoveRoot.kt:405:44
 				return nil
 			}
 //line src/main/kotlin/MoveRoot.kt:406:17
-			close := strutil.IndexFrom(lit, "\"", 1)
+			close := strutil.IndexFrom(lit, `"`, 1)
 			if close < 0 {
 //line src/main/kotlin/MoveRoot.kt:407:32
 				return nil
@@ -1335,7 +1335,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 				return nil
 			}
 //line src/main/kotlin/MoveRoot.kt:410:17
-			rootLine = m.pLUGIN_ID_CALL + " version \"" + version + "\" apply false"
+			rootLine = m.pLUGIN_ID_CALL + ` version "` + version + `" apply false`
 			projectLine = code[0:at+len(m.pLUGIN_ID_CALL)] + lit[close+1:] + comment
 		}
 	} else {
@@ -1349,7 +1349,9 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 		rootLine = code[a:close+1] + " apply false"
 		projectLine = code[0:a] + m.pLUGIN_ID_CALL + code[close+1:] + comment
 	}
-	root := "// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).\nplugins {\n    " + rootLine + "\n}\n"
+	root := `// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).
+plugins {
+    ` + rootLine + "\n}\n"
 //line src/main/kotlin/MoveRoot.kt:422:9
 	project := append([]string{}, lines...)
 	project[i] = projectLine + cr
@@ -1394,9 +1396,9 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 //line src/main/kotlin/MoveRoot.kt:434:13
 		var line string
 //line src/main/kotlin/MoveRoot.kt:434:35
-		if strings.HasPrefix(text, "\"") {
+		if strings.HasPrefix(text, `"`) {
 //line src/main/kotlin/MoveRoot.kt:434:35
-			line = text[len("\""):]
+			line = text[len(`"`):]
 		} else {
 //line src/main/kotlin/MoveRoot.kt:434:35
 			line = text
@@ -1414,9 +1416,9 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 //line src/main/kotlin/MoveRoot.kt:437:48
 			var _t3 string
 //line src/main/kotlin/MoveRoot.kt:437:48
-			if strings.HasPrefix(text_1, "\"") {
+			if strings.HasPrefix(text_1, `"`) {
 //line src/main/kotlin/MoveRoot.kt:437:48
-				_t3 = text_1[len("\""):]
+				_t3 = text_1[len(`"`):]
 			} else {
 //line src/main/kotlin/MoveRoot.kt:437:48
 				_t3 = text_1
@@ -1434,7 +1436,7 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 
 //line src/main/kotlin/MoveRoot.kt:443:13
 func (m *MoveRootType) problemOfBuild(build string) string {
-	_t1 := "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pLUGIN_ID_CALL + " version \"...\" apply false } and the project's build.gradle.kts apply " + m.pLUGIN_ID_CALL + " without a version"
+	_t1 := "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pLUGIN_ID_CALL + ` version "..." apply false } and the project's build.gradle.kts apply ` + m.pLUGIN_ID_CALL + " without a version"
 //line src/main/kotlin/MoveRoot.kt:446:14
 	var _t2 string
 //line src/main/kotlin/MoveRoot.kt:446:18

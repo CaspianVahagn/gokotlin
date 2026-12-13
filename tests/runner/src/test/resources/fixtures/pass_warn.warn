@@ -1,0 +1,1 @@
+pass_warn.kt:3:14: warning: Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.

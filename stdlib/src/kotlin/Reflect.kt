@@ -1,7 +1,10 @@
 package kotlin.reflect
 
 public interface KCallable<out R>
-public interface KClass<T : Any>
+public interface KClass<T : Any> {
+    /** P-302 (D19): the simple name, a Go string constant; `String`, not `String?` (the compiler rejects an anonymous object, whose name Kotlin gives as null). */
+    public val simpleName: String
+}
 public interface KType
 public interface KFunction<out R> : KCallable<R>, kotlin.Function<R>
 public interface KProperty<out V> : KCallable<V>

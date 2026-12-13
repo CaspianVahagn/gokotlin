@@ -1,0 +1,24 @@
+2
+0
+none 7
+{"id":7,"item":"none"}
+{
+  "id": 1,
+  "item": "pen",
+  "note": "x"
+}
+[a, b, c]
+cup
+[x, y]
+2
+42 null 7
+typed invalid
+true
+false
+{"id":1,"item":"none"}
+{"id":2,"item":"x"}
+{"id":5,"item":"<b>"}
+9
+unknown field
+invalid: 6
+list invalid

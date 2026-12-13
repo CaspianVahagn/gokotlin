@@ -21,7 +21,7 @@ class GoldenRunnerTest {
         GoldenRunner(golden, work, repo.resolve("rt"), update, afterCompile = { c, files ->
             when (c.name) {
                 "fail_gofmt" -> files.forEach { Files.writeString(it, Files.readString(it).replace("\t", "    ")) }
-                "fail_vet" -> files.forEach { Files.writeString(it, Files.readString(it).replace("fmt.Println(\"v\")", "fmt.Printf(\"%d\\n\", \"v\")")) }
+                "fail_vet", "pass_vet" -> files.forEach { Files.writeString(it, Files.readString(it).replace("fmt.Println(\"v\")", "fmt.Printf(\"%d\\n\", \"v\")")) }
             }
         })
 
@@ -37,6 +37,8 @@ class GoldenRunnerTest {
     @Test fun `diagnostics differing from err file is FAIL diag diff`(@TempDir w: Path) = assertFail(w, "fail_diag", FailKind.DIAG_DIFF)
     @Test fun `unformatted Go is FAIL gofmt`(@TempDir w: Path) = assertFail(w, "fail_gofmt", FailKind.GOFMT)
     @Test fun `go vet findings are FAIL vet`(@TempDir w: Path) = assertFail(w, "fail_vet", FailKind.VET)
+    @Test fun `warnings differing from the warn file of a case that compiles are FAIL diag diff (P-293)`(@TempDir w: Path) = assertFail(w, "fail_warn", FailKind.DIAG_DIFF)
+    @Test fun `a vet file whose findings go vet does not report is FAIL vet (P-293)`(@TempDir w: Path) = assertFail(w, "fail_vet_clean", FailKind.VET)
     @Test fun `stale expected go is FAIL golden diff`(@TempDir w: Path) = assertFail(w, "fail_golden", FailKind.GOLDEN_DIFF)
     @Test fun `non-zero exit is FAIL runtime`(@TempDir w: Path) = assertFail(w, "fail_runtime", FailKind.RUNTIME)
     @Test fun `panic without the expected kt line is FAIL trace`(@TempDir w: Path) = assertFail(w, "fail_trace", FailKind.TRACE)
@@ -44,8 +46,8 @@ class GoldenRunnerTest {
     @Test fun `a go test that passes although the case says fail is FAIL trace`(@TempDir w: Path) = assertFail(w, "fail_gotest", FailKind.TRACE)
 
     @Test
-    fun `passing cases pass, including negative, panic, multi-file and go test (P-45) ones`(@TempDir w: Path) {
-        for (name in listOf("pass_ok", "pass_err", "pass_panic", "pass_dir", "pass_gotest")) {
+    fun `passing cases pass, including negative, panic, multi-file, go test (P-45), warn and vet (P-293) ones`(@TempDir w: Path) {
+        for (name in listOf("pass_ok", "pass_err", "pass_panic", "pass_dir", "pass_gotest", "pass_warn", "pass_vet")) {
             val r = one(w, name)
             assertEquals(Status.PASS, r.status, "$name: ${r.detail}")
         }

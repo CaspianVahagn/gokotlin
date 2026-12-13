@@ -1,0 +1,9 @@
+[d , d a, f a/x.txt, d c, f c/z.kt, f top.kt]
+[a/b/y.kt, a/x.txt]
+[a/b/y.kt, c/z.kt, top.kt]
+[d ., d a, d a/b, f a/b/y.kt, f a/x.txt, d c, f top.kt]
+[a/b/y.kt, a/x.txt]
+[a/b/y.kt, a/x.txt, c/z.kt, top.kt]
+GoError: permission denied
+GoError: called=0 true
+true

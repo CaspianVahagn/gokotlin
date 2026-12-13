@@ -13,7 +13,7 @@ fun blobRoundTrip(db: DB, data: ByteArray): Pair<ByteArray, String> {
     val id = db.exec("INSERT INTO blobs (data) VALUES (?)", data).lastInsertId()
     var ct = ByteArray(0)
     var kind = ""
-    db.queryRow("SELECT data, typeof(data) FROM blobs WHERE id = ?", id)!!.scan(ptr(ct), ptr(kind))
+    db.queryRow("SELECT data, typeof(data) FROM blobs WHERE id = ?", id).scan(ptr(ct), ptr(kind))
     return Pair(ct, kind)
 }
 
@@ -22,6 +22,6 @@ fun blobAsAny(db: DB, data: ByteArray): Int {
     db.exec(CREATE_BLOBS)
     val id = db.exec("INSERT INTO blobs (data) VALUES (?)", data).lastInsertId()
     var v: Any? = null
-    db.queryRow("SELECT data FROM blobs WHERE id = ?", id)!!.scan(ptr(v))
+    db.queryRow("SELECT data FROM blobs WHERE id = ?", id).scan(ptr(v))
     return if (v is ByteArray) (v as ByteArray).size else -1
 }

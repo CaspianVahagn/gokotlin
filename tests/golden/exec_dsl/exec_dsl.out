@@ -1,0 +1,10 @@
+true
+true
+hello
+|err|out
+v1
+3
+true
+code=3 stderr=oops
+true
+true

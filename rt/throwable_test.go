@@ -2,7 +2,9 @@ package rt
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -271,5 +273,105 @@ func TestGoErrorEquals(t *testing.T) {
 	}
 	if NewGoError(e1).(*GoErrorBase).Equals(Ptr(1)) {
 		t.Errorf("a GoError is not equal to a number")
+	}
+}
+
+func TestTraceFrames(t *testing.T) {
+	f := func(fn string, line int) frame { return frame{fn, "x.kt", line} }
+	tests := []struct {
+		name string
+		fs   []frame
+		fold bool
+		want []string
+	}{
+		{"throw keeps every frame", []frame{f("main.main.func1", 4), f("main.main", 3)}, false, []string{"main.main:4", "main.main:3"}},
+		{"closure folds into its function", []frame{f("main.Pick", 1), f("main.main.func1", 4), f("main.main", 3)}, true, []string{"main.Pick:1", "main.main:4"}},
+		{"nested closures fold", []frame{f("main.F.func1.2", 7), f("main.F.func1", 6), f("main.F", 5), f("main.G", 9)}, true, []string{"main.F:7", "main.G:9"}},
+		{"plain recursion is kept", []frame{f("main.R", 2), f("main.R", 2), f("main.main", 8)}, true, []string{"main.R:2", "main.R:2", "main.main:8"}},
+		{"other function between is kept", []frame{f("main.A.func1", 1), f("main.B", 2), f("main.A", 3)}, true, []string{"main.A:1", "main.B:2", "main.A:3"}},
+		{"runtime frames are dropped", []frame{{"runtime.panicIndex", "panic.go", 1}, f("main.Pick", 1)}, true, []string{"main.Pick:1"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			for _, tf := range traceFrames(tt.fs, tt.fold) {
+				got = append(got, fmt.Sprintf("%s:%d", tf.name, tf.line))
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDropThroughGopanic(t *testing.T) {
+	tests := []struct {
+		name string
+		fns  []string
+		want int
+	}{
+		{"recover closure then gopanic", []string{"main.main.func2", "runtime.gopanic", "runtime.goPanicIndex", "main.Pick"}, 2},
+		{"no panic (a throw)", []string{"main.Helper", "main.main"}, 0},
+		{"empty", nil, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var fs []frame
+			for _, fn := range tt.fns {
+				fs = append(fs, frame{fn: fn})
+			}
+			if got := dropThroughGopanic(fs); got != tt.want {
+				t.Errorf("got %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func panickingIndex(s []int, i int) int { return s[i] }
+
+func TestConvertedPanicStartsAtPanicSite(t *testing.T) {
+	var got Throwable
+	func() {
+		defer func() { got = ToThrowable(recover()) }()
+		panickingIndex([]int{1}, 3)
+	}()
+	for _, pc := range got.Stack() {
+		fr, _ := runtime.CallersFrames([]uintptr{pc}).Next()
+		if strings.Contains(fr.Function, "TestConvertedPanicStartsAtPanicSite.func") && !strings.Contains(fr.Function, "func1") {
+			t.Errorf("the recover closure %s is in the stack", fr.Function)
+		}
+		if fr.Function == "runtime.gopanic" {
+			t.Errorf("runtime.gopanic is in the stack")
+		}
+	}
+	if len(got.Stack()) == 0 {
+		t.Fatal("empty stack")
+	}
+	fr, _ := runtime.CallersFrames(got.Stack()[:1]).Next()
+	if !strings.Contains(fr.Function, "panickingIndex") && !strings.Contains(fr.Function, "runtime.") {
+		t.Errorf("first frame %s", fr.Function)
+	}
+}
+
+func derefNil(p *int) int { return *p }
+
+func TestConvertedNilDerefStartsAtPanicSite(t *testing.T) {
+	var got Throwable
+	func() {
+		defer func() { got = ToThrowable(recover()) }()
+		derefNil(nil)
+	}()
+	if _, ok := got.(NullPointerException); !ok {
+		t.Fatalf("got %T", got)
+	}
+	text := StackTraceToString(got)
+	lines := strings.Split(text, "\n")
+	if len(lines) < 1 || !strings.Contains(text, "NullPointerException") {
+		t.Fatalf("trace %q", text)
+	}
+	for _, l := range lines {
+		if strings.Contains(l, "gopanic") {
+			t.Errorf("gopanic in %q", text)
+		}
 	}
 }

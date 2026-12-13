@@ -31,3 +31,17 @@ Plan S8.3 maps `kotlin.test` to `go test`. Today there is no `kotlin.test` in th
 - Hidden `*testing.T` parameter on helpers (infects every signature).
 - Goroutine-local current test in `rt` (needs goid tricks or a context everywhere; the coroutine design, ADR-0029, already limits what a function can see).
 - A JVM test runner for Kotlin tests (the program is Go; semantics differ, e.g. 64-bit `Int`, D1).
+
+## Amendment (P-284, 2026-12-13): the Go test's `t` as an explicit parameter
+
+Owner answer OQ1 of `docs/spec/08-stdlib-dsls.md` (2026-12-13): a test that needs Go's `*testing.T` (temp directories, cleanups, helpers, logs, subtests, P-285) declares it.
+
+- A `@Test` function takes no parameter or exactly one, of type `go.testing.T` (`import go.testing.T`, the bound struct, a `*testing.T` in Go). The generated wrapper is unchanged and passes its own `t` on: `func TestX(t *testing.T) { defer rt.TestRecover(t); <hooks>; X(t) }`. The test function is an ordinary Go function `func X(t *testing.T)`; a member of a test class is the method `X(t *testing.T)`, called as `subject.X(t)`.
+- The parameter keeps the user's name (`fun x(tt: T)` is `func X(tt *testing.T)`, called `X(t)`): the wrapper and the test are two Go functions, so there is no second declaration of `t` and nothing is shadowed or rebound. The wrapper's own names (`t`, `subject`) are named like every local; a package-level name `t` that the wrapper calls makes the wrapper's parameter `t_`.
+- In a class whose methods take `t: T`, the Go receiver does not take the name of that parameter: `TimerTest` has the receiver `tt` (the capitals of the class name), so the method reads `func (tt *TimerTest) Ticks(t *testing.T)`. Other classes keep the first-letter receiver.
+- `@BeforeTest` / `@AfterTest` take no parameter, as before (a hook gets no `t`); `@Ignore` stays `t.Skip("ignored")` without calling the test.
+- Diagnostics, at the parameter: another type (also `T?`; `go.testing.B` and `F` are named: benchmarks and fuzz tests are not supported), a second parameter, a default value; at the function: an extension receiver, context parameters, type parameters, `suspend` (as before).
+- Rejected alternatives: the implicit `t` of the "Alternatives rejected" list above stays rejected (it would infect every signature and is invisible in the source); a receiver form `fun T.x()` reads as an extension of `T` and would make `this` the test object; a hidden binding `tt := t` in the wrapper for another name is pointless, as the wrapper only passes the value on.
+- A plain `t.run(name) { st -> }` is Go's `t.Run`: an assertion failure in it is a panic in the subtest's goroutine, which no `rt.TestRecover` sees, and it ends the test binary. Crash-safe subtests (`rt.Subtest`, `T.subtest`) are P-285 and build on this parameter.
+
+Golden `test_t_parameter` (hooks, class with receiver `tt`, object, `@Ignore`, another name, a helper with `t.helper()` whose failure is reported at the caller's line), golden `test_t_parameter_unsupported` (the diagnostics), e2e `kotlin_tests` (`t.tempDir()`, `t.cleanup { }`, `t.helper()`).

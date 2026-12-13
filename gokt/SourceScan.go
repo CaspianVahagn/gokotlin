@@ -363,7 +363,7 @@ func ScanTokens(text string) []*ScanToken {
 		if i+dollars < n && strutil.CharAt(text, i+dollars) == '"' {
 			q := i + dollars
 			raw := q+2 < n && strutil.CharAt(text, q+1) == '"' && strutil.CharAt(text, q+2) == '"'
-			token := NewScanToken(tK_STRING, "\"", start, false, nl)
+			token := NewScanToken(tK_STRING, `"`, start, false, nl)
 			*out = append(*out, token)
 			var _t4 int
 //line src/main/kotlin/SourceScan.kt:145:48
@@ -616,7 +616,7 @@ func close(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
 	}
 //line src/main/kotlin/SourceScan.kt:281:19
 	_t2.Value = _t3
-	*out = append(*out, NewScanToken(tK_STRING_END, "\"", at, false, false))
+	*out = append(*out, NewScanToken(tK_STRING_END, `"`, at, false, false))
 }
 
 // The escape at [from] (a backslash) of a plain string, decoded into [frame] (`SourceNames.unescape`); an escape the lexer does not accept makes the value null.
@@ -662,7 +662,7 @@ func escape(text string, from int, frame *lexFrame) int {
 		decoded = rt.Ptr("'")
 	} else if e == '"' {
 //line src/main/kotlin/SourceScan.kt:307:153
-		decoded = rt.Ptr("\"")
+		decoded = rt.Ptr(`"`)
 	} else if e == '\\' {
 //line src/main/kotlin/SourceScan.kt:307:178
 		decoded = rt.Ptr("\\")

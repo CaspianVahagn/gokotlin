@@ -1,0 +1,8 @@
+tbad_test.kt:7:15: error: unsupported: test function wrongType: the parameter name has type kotlin.String (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+tbad_test.kt:10:15: error: unsupported: test function nullableT: the parameter t has type go.testing.T? (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+tbad_test.kt:13:25: error: unsupported: test function twoParameters has 2 parameters (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+tbad_test.kt:16:17: error: unsupported: test function withDefault: the parameter t has a default value (the Go test passes its `*testing.T`)
+tbad_test.kt:19:15: error: unsupported: test function benchmark: the parameter b has type go.testing.B (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`; benchmarks and fuzz tests are not supported)
+tbad_test.kt:22:1: error: unsupported: test function extension has an extension receiver (a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`)
+tbad_test.kt:25:1: error: unsupported: test function generic has type parameters (a `@Test` function takes none)
+tbad_test.kt:32:5: error: unsupported: the `@BeforeTest` / `@AfterTest` function setUp must take no parameters (a hook gets no `t`) and not be `suspend`

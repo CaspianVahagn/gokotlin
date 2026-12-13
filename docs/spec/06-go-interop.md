@@ -176,6 +176,7 @@ classDiagram
 | `Chan<T>(cap)`, `ch.send(v)`, `ch.receive()`, `ch.close()`, `for (x in ch)` | `make(chan T, cap)`, `ch <- v`, `<-ch`, `close(ch)`, `for x := range ch` |
 | `select { onReceive(ch) { v -> }; onSend(ch, v) { }; default { } }` | `select { case v := <-ch: …; case ch <- v: …; default: … }` |
 | `ptr(x)` / `deref(p)` | `&x` / `*p` |
+| `var v = zeroValue<T>()` (reified `T`, P-289, ADR-0050) | `var v T`; a Go struct `v := &pkg.T{}`; a class of the program is a diagnostic |
 
 ## Constraints
 

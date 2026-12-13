@@ -269,7 +269,15 @@ enum class LitKind { INT, FLOAT, IMAG, CHAR, STRING }
 data class BasicLit(val kind: LitKind, val value: String, override val pos: SourcePos? = null) : GoExpr {
     companion object {
         fun int(v: Long, pos: SourcePos? = null) = BasicLit(LitKind.INT, v.toString(), pos)
-        fun string(s: String, pos: SourcePos? = null) = BasicLit(LitKind.STRING, quote(s), pos)
+        fun string(s: String, pos: SourcePos? = null) = BasicLit(LitKind.STRING, if (rawFits(s)) "`$s`" else quote(s), pos)
+
+        /**
+         * P-291: [s] reads better as a Go raw string literal (`` `{"id": 1}` ``) and means the same there: it has a `"` or is a text of three lines or more
+         * that are not empty (a lone `\n`, `"done\n"`, `"a\nb\n"` read better escaped), no backquote, and nothing but printable ASCII and `\n` (a raw string
+         * drops `\r`, and the output stays plain ASCII as with [quote]).
+         */
+        fun rawFits(s: String): Boolean =
+            ('"' in s || s.split('\n').count { it.isNotEmpty() } >= 3) && s.all { it == '\n' || it.code in 0x20..0x7e } && '`' !in s
 
         /**
          * Go interpreted string literal; non-ASCII and control characters are escaped, so output is plain ASCII. Works on code

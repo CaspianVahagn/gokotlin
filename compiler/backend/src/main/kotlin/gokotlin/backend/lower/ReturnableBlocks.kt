@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.GoNames as GoSyntax
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
@@ -405,6 +406,8 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         var i = 0
         while (i < stmts.size) {
             val v = stmts[i] as? IrVariable
+            // P-291: the blocks of one expression around an argument (an inlined `3.seconds` in the argument container of `attr(..)`) are that expression
+            v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && goValue(it, stmts.subList(i + 1, stmts.size))) v.initializer = it } }
             val init = v?.initializer
             if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v))) { i++; continue }
             // P-130: an argument that is an inlined block whose value is a read of a `val` it declares (`xs.filter { }.map { }`: the receiver of `map`) is that block's statements
@@ -421,7 +424,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             }
             val rest = stmts.subList(i + 1, stmts.size)
             val reads = countReads(rest, v.symbol)
-            val trivial = init is IrConst || init is IrGetObjectValue ||
+            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && goValue(init, rest)) ||
                 (init is IrGetValue && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString()) })
             when {
                 trivial -> {
@@ -450,6 +453,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 }
                 // P-138 (Q432): a lambda that is called once, in place (`mw(w, r, next)` inside the `HandlerFunc` literal), is its body there with the arguments bound to its parameters
                 init is IrFunctionExpression && reads == 1 && betaReduce(stmts, i + 1, v, init) -> stmts.removeAt(i)
+                // P-291 (Q687, Q721): a vararg argument whose one read spreads it into the vararg of another call (`query(sql, *args)`, a Go variadic) is its elements
+                // there: `db.Query(q, repoId)`, `db.QueryRow(q)` for none, no slice temporary
+                init is IrVararg && reads == 1 && init.elements.all { stableElement(it, rest) } && spliceSpread(rest, v.symbol, init) -> stmts.removeAt(i)
                 // P-271: an unread vararg argument (`ignore(f(), 2)`) is no array: its elements (a spread's array) that have an effect stay, in order, as statements
                 reads == 0 && init is IrVararg -> {
                     stmts.removeAt(i)
@@ -559,6 +565,93 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         return if (!local.isVar && stmts.any { it === local }) stmts to read else null
     }
 
+    /**
+     * P-291: an element of a vararg argument that may be evaluated where the argument is read instead of where it was given: a constant, an object, a read
+     * of a `val` or a parameter whose name no declaration of [rest] hides. Its value is the same there and reading it has no effect; a spread is not.
+     */
+    private fun stableElement(e: IrVarargElement, rest: List<IrStatement>): Boolean = when (e) {
+        is IrConst, is IrGetObjectValue -> true
+        is IrExpression if goConstant(e) -> true
+        is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !declares(rest, o.name.asString()) }
+        else -> false
+    }
+
+    /**
+     * P-291: the one read of [s] in [stmts] is the spread `*s` among the elements of a vararg (an argument of a call): that spread becomes the elements of [array]
+     * (moved, [s] is read nowhere else). False, and nothing changed, when the read is anything else.
+     */
+    private fun spliceSpread(stmts: List<IrStatement>, s: IrValueSymbol, array: IrVararg): Boolean {
+        var at: IrVararg? = null
+        for (st in stmts) st.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVararg(expression: IrVararg) {
+                if (expression.elements.any { it is IrSpreadElement && (it.expression as? IrGetValue)?.symbol == s }) at = expression
+                super.visitVararg(expression)
+            }
+        })
+        val target = at ?: return false
+        val k = target.elements.indexOfFirst { it is IrSpreadElement && (it.expression as? IrGetValue)?.symbol == s }
+        target.elements.removeAt(k)
+        target.elements.addAll(k, array.elements)
+        return true
+    }
+
+    /**
+     * P-291 (Q666, Q702): [e] is a Go constant, the same value wherever it is evaluated and without an effect: the read of a Go constant of a named type (the
+     * top-level `external val` of a binding stub, `slog.LevelDebug`; a Go variable is an `external var`) or the conversion of a constant to a named Go integer
+     * type (`FileMode("644".toInt(8))`, which IrToGo writes `fs.FileMode(0o644)`, ADR-0049). Such an argument is written where the inlined body reads it.
+     */
+    private fun goConstant(e: IrExpression): Boolean = when (e) {
+        is IrCall -> goConstantRead(e)
+        is IrConstructorCall -> {
+            val cls = e.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrClass
+            val arg = e.arguments.singleOrNull()
+            cls != null && GoStub.isStubClass(cls) && GoStub.isValue(cls) && e.typeArguments.isEmpty() && arg != null &&
+                ((arg is IrConst && (arg.kind == IrConstKind.Int || arg.kind == IrConstKind.Long)) || (arg is IrCall && radixLiteral(arg) != null))
+        }
+        else -> false
+    }
+
+    /** See [goConstant]: the read of a Go constant of a named type, the top-level `external val` of a binding stub. */
+    private fun goConstantRead(e: IrCall): Boolean {
+        val callee = e.symbol.owner
+        val property = callee.correspondingPropertySymbol?.owner ?: return false
+        val stub = GoStub.ofFunction(callee) ?: return false
+        return property.getter === callee && !property.isVar && property.parent is org.jetbrains.kotlin.ir.declarations.IrFile &&
+            callee.parameters.isEmpty() && stub.returns.all { it.isEmpty() } && stub.nonNull.isEmpty()
+    }
+
+    /**
+     * P-291 (Q701): [e] is a Go value that may be evaluated where an inlined body reads it (once) instead of where it was given: a constant, a [goConstant],
+     * a read of a `val` or a parameter whose name no declaration of [rest] hides, or an operator or conversion of a named Go integer type over such values
+     * (`go.time.Second * this` of `3.seconds`, `time.Second * 3`): Go operators that cannot fail (no `/`, `%`, shifts) and run no code, so the value is the same
+     * there. An argument that is such a value needs no temporary, which would make the arguments before it temporaries too (P-275).
+     */
+    private fun goValue(e: IrExpression, rest: List<IrStatement>): Boolean = when (e) {
+        is IrConst -> true
+        is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !declares(rest, o.name.asString()) }
+        is IrConstructorCall -> goConstant(e)
+        is IrCall -> goConstantRead(e) || run {
+            val callee = e.symbol.owner
+            val stub = GoStub.ofFunction(callee)
+            stub != null && (stub.recv == "operator" || stub.recv == "convert") && stub.name !in FALLIBLE_OPERATORS &&
+                callee.typeParameters.isEmpty() && e.arguments.all { it != null && goValue(it, rest) }
+        }
+        else -> false
+    }
+
+    /** The expression that the blocks of one statement (no origin, or the argument container of the inliner) around [e] hold, or null when [e] is no such block. */
+    private fun singleExpression(e: IrExpression): IrExpression? {
+        var x: IrExpression = e
+        while (x is IrBlock && (x.origin == null || x.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER) && x !is IrReturnableBlock) {
+            x = x.statements.singleOrNull() as? IrExpression ?: return null
+        }
+        return x
+    }
+
+    /** Go operators of a named integer type that may panic (a division by zero, a negative shift count) or that Go does not write as an operator. */
+    private val FALLIBLE_OPERATORS = setOf("/", "%", "<<", ">>", "compareTo")
+
     private class Replace(val symbol: IrValueSymbol, val by: IrExpression) : IrElementTransformerVoid() {
         override fun visitGetValue(expression: IrGetValue): IrExpression {
             if (expression.symbol != symbol) return expression
@@ -566,6 +659,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             return when (by) {
                 is IrFunctionExpression -> by
                 is IrCall -> by.deepCopyWithSymbols()
+                is IrConstructorCall -> by.deepCopyWithSymbols()
                 is IrConst -> IrConstImpl(s, e, by.type, by.kind, by.value)
                 is IrGetValue -> IrGetValueImpl(s, e, by.type, by.symbol, null)
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)

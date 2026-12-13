@@ -48,7 +48,7 @@ func main() {
 	}
 //line go_nonnull_stdlib.kt:38:5
 	input := bufio.NewScanner(rt.NonNil(os.Stdin, "os.Stdin"))
-	fmt.Println(rt.WrapError(input.Err()) == nil)
+	fmt.Println(input.Err() == nil)
 //line go_nonnull_stdlib.kt:42:5
 	mac := rt.NonNil(hmac.New(func() hash.Hash {
 //line go_nonnull_stdlib.kt:42:36
@@ -63,7 +63,7 @@ func main() {
 	aad := rt.EncodeToByteArray("hdr")
 	sealed := rt.Int8s(gcm.Seal(nil, rt.Bytes(nonce), []byte("secret"), rt.Bytes(aad)))
 	fmt.Println(hex.EncodeToString(rt.Bytes(sealed)))
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), rt.Bytes(aad))))))
+	fmt.Println(string(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), rt.Bytes(aad)))))
 //line go_nonnull_stdlib.kt:55:5
 	var none []int8 = nil
 	fmt.Println("[" + hex.EncodeToString(rt.Bytes(none)) + "]")

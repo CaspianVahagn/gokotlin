@@ -181,6 +181,11 @@ func DecodeToString(b []int8) string { return string(Bytes(b)) }
 
 func caught(err *error) { catchValue(recover(), err) }
 
+// Caught is deferred by a Kotlin lambda that Go calls as a function whose result is an `error` (P-287: `fs.WalkDirFunc`, `exec.Cmd.Cancel`,
+// `defer rt.Caught(&result)`): an exception that the lambda throws is the error that it returns, as for the wrapper of a Kotlin member that
+// implements a Go method (S5-08); a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
+func Caught(err *error) { catchValue(recover(), err) }
+
 func catchValue(r any, err *error) {
 	if r == nil {
 		return

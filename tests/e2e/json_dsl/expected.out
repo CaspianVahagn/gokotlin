@@ -1,0 +1,17 @@
+ann 18 nowhere
+{"name":"ann","age":18,"address":{"city":"nowhere"}}
+{
+	"name": "ann",
+	"age": 18,
+	"address": {
+		"city": "nowhere"
+	}
+}
+2 2
+2 [x] [] 3 true
+b
+false true
+{"name":"p","age":18,"address":{"city":"nowhere"}}
+{"name":"q","age":9,"address":{"city":"nowhere"}}
+{"name":"<t>","age":1,"address":{"city":"nowhere"}}
+invalid at 8

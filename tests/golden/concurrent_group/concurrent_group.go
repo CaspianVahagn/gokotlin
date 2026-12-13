@@ -62,10 +62,8 @@ func main() {
 	}()
 //line concurrent_group.kt:41:38
 	_t1 := rt.NonNil(context.Background(), "context.Background")
-//line concurrent_group.kt:41:38
-	_t2 := time.Second * 10
 //line concurrent_group.kt:41:5
-	ctx, cancel := context.WithTimeout(_t1, _t2)
+	ctx, cancel := context.WithTimeout(_t1, time.Second*10)
 	defer func() {
 //line concurrent_group.kt:42:13
 		cancel()
@@ -102,15 +100,15 @@ func main() {
 //line concurrent_group.kt:55:5
 		defer func() {
 //line concurrent_group.kt:55:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line concurrent_group.kt:55:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line concurrent_group.kt:71:9
 					fmt.Println("group failed: " + rt.Str(e.Message()))
 				default:
 //line concurrent_group.kt:55:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line concurrent_group.kt:55:5
@@ -121,16 +119,16 @@ func main() {
 		g_1.Go(func() {
 			defer func() {
 //line concurrent_group.kt:58:17
-				if _t4 := recover(); _t4 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line concurrent_group.kt:58:17
-					switch e := rt.ToThrowable(_t4).(type) {
+					switch e := rt.ToThrowable(_t3).(type) {
 					case rt.GoError:
 //line concurrent_group.kt:61:21
 						fmt.Println("sibling stopped early")
 						panic(e)
 					default:
 //line concurrent_group.kt:58:17
-						panic(_t4)
+						panic(_t3)
 					}
 				}
 //line concurrent_group.kt:58:17
@@ -153,15 +151,15 @@ func main() {
 //line concurrent_group.kt:76:5
 		defer func() {
 //line concurrent_group.kt:76:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line concurrent_group.kt:76:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line concurrent_group.kt:79:9
 					fmt.Println("go error: " + rt.Str(e.Message()))
 				default:
 //line concurrent_group.kt:76:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line concurrent_group.kt:76:5
@@ -177,9 +175,9 @@ func main() {
 //line concurrent_group.kt:76:5
 	}()
 //line concurrent_group.kt:83:39
-	_t5 := rt.NonNil(context.Background(), "context.Background")
+	_t4 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_group.kt:83:5
-	parent, stop := context.WithCancel(_t5)
+	parent, stop := context.WithCancel(_t4)
 	{
 //line concurrent_group.kt:84:5
 		g_3 := rt.NewGroup(parent)

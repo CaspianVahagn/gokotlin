@@ -196,7 +196,7 @@ func GroupBuilder_select[T any](g *GroupBuilder, title string, description strin
 	init(builder)
 	if len(*builder.Choices) == 0 {
 //line src/main/kotlin/tui/Tui.kt:77:40
-		panic(rt.NewIllegalArgumentException(rt.Ptr("select \""+title+"\" has no option"), nil))
+		panic(rt.NewIllegalArgumentException(rt.Ptr(`select "`+title+`" has no option`), nil))
 	}
 //line src/main/kotlin/tui/Tui.kt:78:9
 	answer := NewAnswer((*builder.Choices)[builder.DefaultIndex].Value)
@@ -216,7 +216,7 @@ func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description 
 	init(builder)
 	if len(*builder.Choices) == 0 {
 //line src/main/kotlin/tui/Tui.kt:87:40
-		panic(rt.NewIllegalArgumentException(rt.Ptr("multiSelect \""+title+"\" has no option"), nil))
+		panic(rt.NewIllegalArgumentException(rt.Ptr(`multiSelect "`+title+`" has no option`), nil))
 	}
 //line src/main/kotlin/tui/Tui.kt:88:9
 	first := &[]T{}

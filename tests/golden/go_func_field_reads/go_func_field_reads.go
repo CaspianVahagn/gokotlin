@@ -16,20 +16,17 @@ func main() {
 	defer rt.Uncaught()
 	client := &http.Client{}
 	fmt.Println(client.CheckRedirect == nil)
-	client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
-//line go_func_field_reads.kt:10:12
-		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
-			fmt.Println("policy for " + rt.NonNil(req.URL, "http.Request.URL").Path + " after " + strconv.Itoa(len(via)))
-			if len(via) >= 1 {
-//line go_func_field_reads.kt:12:28
-				return rt.WrapError(http.ErrUseLastResponse)
-			}
-//line go_func_field_reads.kt:12:52
-			return nil
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) (result error) {
 //line go_func_field_reads.kt:10:28
-		}(p0, p1))
+		defer rt.Caught(&result)
+		fmt.Println("policy for " + rt.NonNil(req.URL, "http.Request.URL").Path + " after " + strconv.Itoa(len(via)))
+		if len(via) >= 1 {
+//line go_func_field_reads.kt:12:28
+			return http.ErrUseLastResponse
+		}
+//line go_func_field_reads.kt:12:52
+		return nil
 	}
-//line go_func_field_reads.kt:14:5
 	fmt.Println(client.CheckRedirect != nil)
 	policy := rt.NotNil(func(f func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) rt.GoError {
 //line go_func_field_reads.kt:15:25

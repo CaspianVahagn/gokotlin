@@ -14,9 +14,13 @@ flowchart TD
   ErrCmp -->|yes| Pass([PASS])
   ErrCmp -->|no| FailE([FAIL diag diff])
   CE -->|yes, no case.err| FailC([FAIL compile])
-  CE -->|no| Fmt{gofmt -l empty?}
+  CE -->|no| WarnExp{case.warn exists?}
+  WarnExp -->|yes| WarnCmp{warnings match case.warn?}
+  WarnCmp -->|no| FailW([FAIL diag diff])
+  WarnCmp -->|yes| Fmt
+  WarnExp -->|no| Fmt{gofmt -l empty?}
   Fmt -->|no| FailF([FAIL gofmt])
-  Fmt -->|yes| Vet{go vet ok?}
+  Fmt -->|yes| Vet{go vet ok? with case.vet: fails with each line of case.vet?}
   Vet -->|no| FailV([FAIL vet])
   Vet -->|yes| Gold{case.go exists?}
   Gold -->|yes| Diff{output == case.go?}
@@ -44,6 +48,8 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.go` | expected generated Go | optional |
 | `.panic` | expected `file.kt:line` substring in panic trace | optional |
 | `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
+| `.warn` | expected warnings of a case that compiles, all of them in report order (P-293); without it the warnings are not compared | optional |
+| `.vet` | `go vet` must fail and report each line (a substring) of it; for Go that is wrong on purpose and that a compiler warning names (P-293, golden `slog_pair_warning`) | optional |
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 | `.export` | marker (content ignored): the case is compiled in export mode (an exported overload or a numbered exported name is an error, P-37, ADR-0030 #3); the same source without it builds with the mangled names | optional |
 | `.packages` | marker (content ignored): the case is a multi-package project (S8-02, P-41): each Kotlin package of its `.kt` files is a Go package `goldencase/<package path>`, the package of the file with `fun main` is the program; expected `.go` files sit next to the sources by file name, vet runs on `./...` | optional |

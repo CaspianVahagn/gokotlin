@@ -201,7 +201,7 @@ func (b *BuildFilesType) SettingsIncludes(text string, name string) bool {
 			continue
 		}
 //line src/main/kotlin/BuildFiles.kt:68:17
-		if strings.Contains(line, "include") && (strings.Contains(line, "\""+name+"\"") || strings.Contains(line, "\":"+name+"\"")) {
+		if strings.Contains(line, "include") && (strings.Contains(line, `"`+name+`"`) || strings.Contains(line, `":`+name+`"`)) {
 //line src/main/kotlin/BuildFiles.kt:68:106
 			return true
 		}
@@ -219,7 +219,7 @@ func (b *BuildFilesType) SettingsInclude(text string, name string) *TextEdit {
 		_t1 = []string{}
 	} else {
 //line src/main/kotlin/BuildFiles.kt:74:77
-		_t1 = []string{"include(\"" + name + "\")"}
+		_t1 = []string{`include("` + name + `")`}
 	}
 //line src/main/kotlin/BuildFiles.kt:74:145
 	return b.AddToBlock(text, _t1, "settings.gradle.kts", "// gokotlin projects of this build: gokt add writes the include lines between the markers; keep them.")
@@ -670,7 +670,7 @@ func (b *BuildFilesType) SplitComment(s string) *rt.Pair[string, string] {
 
 //line src/main/kotlin/BuildFiles.kt:206:13
 func (b *BuildFilesType) dependenciesKey(line string) *string {
-	for _, prefix := range []string{"dependencies:", "\"dependencies\":", "'dependencies':"} {
+	for _, prefix := range []string{"dependencies:", `"dependencies":`, "'dependencies':"} {
 		if !strings.HasPrefix(line, prefix) {
 //line src/main/kotlin/BuildFiles.kt:208:43
 			continue
@@ -751,8 +751,11 @@ func (b *BuildFilesType) YamlDependency(text string, path string, file string) *
 		return NewTextEdit(result, true, nil)
 	}
 	if strutil.IsNotBlank(value) {
-		return NewTextEdit(text, false, rt.Ptr(file+":"+strconv.Itoa(key+1)+": `dependencies:` holds '"+strutil.Trim(value)+"', which gokt does not rewrite; make it a list of items and add by hand:\n  dependencies:\n    "+item))
+		return NewTextEdit(text, false, rt.Ptr(file+":"+strconv.Itoa(key+1)+": `dependencies:` holds '"+strutil.Trim(value)+`', which gokt does not rewrite; make it a list of items and add by hand:
+  dependencies:
+    `+item))
 	}
+//line src/main/kotlin/BuildFiles.kt:242:9
 	want := b.NormalizeDir(path)
 	last := key
 	indent := -1

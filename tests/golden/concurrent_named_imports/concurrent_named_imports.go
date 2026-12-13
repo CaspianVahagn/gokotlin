@@ -27,12 +27,10 @@ func main() {
 	fmt.Println(time.Second*1 + time.Minute*2 + time.Hour*1)
 	root := rt.NonNil(context.Background(), "context.Background")
 	c1, stop1 := context.WithCancel(root)
-	_t1 := time.Hour * 1
-//line concurrent_named_imports.kt:44:5
-	c2, stop2 := context.WithTimeout(root, _t1)
-	_t2 := rt.Ptr(time.Now().Add(time.Hour * 1))
+	c2, stop2 := context.WithTimeout(root, time.Hour*1)
+	_t1 := rt.Ptr(time.Now().Add(time.Hour * 1))
 //line concurrent_named_imports.kt:45:5
-	c3, stop3 := context.WithDeadline(root, *_t2)
+	c3, stop3 := context.WithDeadline(root, *_t1)
 	c4 := context.WithValue(root, "k", "v")
 	c5, stop5 := context.WithCancel(root)
 	c6, stop6 := context.WithTimeout(root, time.Hour*1)
@@ -40,7 +38,7 @@ func main() {
 	c8 := context.WithValue(root, "k", "w")
 	fmt.Println(rt.ToString(c4.Value("k")))
 	fmt.Println(rt.ToString(c8.Value("k")))
-	fmt.Println(strconv.FormatBool(rt.WrapError(c1.Err()) == nil) + " " + strconv.FormatBool(rt.WrapError(c2.Err()) == nil) + " " + strconv.FormatBool(rt.WrapError(c3.Err()) == nil))
+	fmt.Println(strconv.FormatBool(c1.Err() == nil) + " " + strconv.FormatBool(c2.Err() == nil) + " " + strconv.FormatBool(c3.Err() == nil))
 	stop1()
 //line concurrent_named_imports.kt:54:14
 	stop2()
@@ -52,7 +50,7 @@ func main() {
 	stop6()
 //line concurrent_named_imports.kt:54:50
 	stop7()
-	fmt.Println(strconv.FormatBool(rt.WrapError(c1.Err()) != nil) + " " + strconv.FormatBool(rt.WrapError(c5.Err()) != nil) + " " + strconv.FormatBool(rt.WrapError(c6.Err()) != nil) + " " + strconv.FormatBool(rt.WrapError(c7.Err()) != nil))
+	fmt.Println(strconv.FormatBool(c1.Err() != nil) + " " + strconv.FormatBool(c5.Err() != nil) + " " + strconv.FormatBool(c6.Err() != nil) + " " + strconv.FormatBool(c7.Err() != nil))
 //line concurrent_named_imports.kt:57:5
 	mu := &sync.Mutex{}
 	rw := &sync.RWMutex{}

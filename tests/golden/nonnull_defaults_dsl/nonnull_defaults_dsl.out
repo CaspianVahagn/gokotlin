@@ -1,0 +1,2 @@
+level=INFO msg=text k=v
+{"level":"INFO","msg":"json","k":"v"}

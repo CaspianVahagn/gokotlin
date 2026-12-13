@@ -581,6 +581,36 @@ class CliTest {
     }
 
     @Test
+    fun `a plain build of a library warns about exported overloads with mangled Go names, a program and non-exported overloads stay silent (P-300, GK-110)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val src = project.resolve("src/main/kotlin/hello")
+        val over = src.resolve("Over.kt")
+        val overloads = "package hello\n\nfun show(n: Int): String = \"n\"\n\nfun show(s: String): String = \"s\"\n"
+        val warning = "Over.kt:3:1: warning: exported overload `show` has the Go names Show_Int, Show_String: name all but one with @GoName"
+        // a program (the project has `fun main`): silent
+        Files.writeString(over, overloads)
+        val program = gokt(project, "build")
+        assertEquals(0, program.code, program.err)
+        assertFalse(program.err.contains("exported overload"), program.err)
+        // a library (no `fun main`): a warning, the build goes on with the mangled names
+        Files.writeString(src.resolve("Main.kt"), "package hello\n\nfun greet(): String = \"hi\"\n")
+        val library = gokt(project, "build")
+        assertEquals(0, library.code, library.err)
+        assertTrue(library.err.contains(warning), library.err)
+        assertTrue(Files.readString(project.resolve("gen/hello/Over.go")).contains("func Show_Int("))
+        // @GoName on all but one: silent
+        Files.writeString(over, "package hello\n\nimport gokotlin.GoName\n\n@GoName(\"ShowInt\")\nfun show(n: Int): String = \"n\"\n\nfun show(s: String): String = \"s\"\n")
+        val named = gokt(project, "build")
+        assertEquals(0, named.code, named.err)
+        assertFalse(named.err.contains("exported overload"), named.err)
+        // private and internal overloads are no Go API
+        Files.writeString(over, "package hello\n\nprivate fun show(n: Int): String = \"n\"\n\nprivate fun show(s: String): String = \"s\"\n\ninternal fun both(n: Int): Int = n\n\ninternal fun both(s: String): String = s\n")
+        val hidden = gokt(project, "build")
+        assertEquals(0, hidden.code, hidden.err)
+        assertFalse(hidden.err.contains("exported overload"), hidden.err)
+    }
+
+    @Test
     fun `build, run and bind of a project through the command line, exit 1 outside a project and for compile errors (P-03)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         val sub = project.resolve("src/main/kotlin/hello")

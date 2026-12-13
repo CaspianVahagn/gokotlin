@@ -501,7 +501,7 @@ func ReadToolPins(root string) map[string]string {
 //line src/main/kotlin/Readiness.kt:129:80
 			text_1 := _t2
 //line src/main/kotlin/Readiness.kt:129:80
-			index_1 := strings.Index(text_1, "\"")
+			index_1 := strings.Index(text_1, `"`)
 //line src/main/kotlin/Readiness.kt:129:13
 			var value string
 //line src/main/kotlin/Readiness.kt:129:80
@@ -812,7 +812,7 @@ func checkConfig(root string, out *[]*Finding) {
 }
 
 //line src/main/kotlin/Readiness.kt:242:9
-var includeBuildLine = regexp.MustCompile("includeBuild\\(\\s*\"([^\"]*gradle-plugin)/?\"\\s*\\)")
+var includeBuildLine = regexp.MustCompile(`includeBuild\(\s*"([^"]*gradle-plugin)/?"\s*\)`)
 
 // The directory of an included build of the gokotlin plugin (`includeBuild("<checkout>/gradle-plugin")`) in the settings of the build at [buildRoot]; null when there is none.
 //
@@ -851,7 +851,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 			*out = append(*out, NewFinding(LevelInfo, "plugin", "the gokotlin Gradle plugin is the included build "+*local+" (a local checkout): no version to compare", "", nil))
 			return launcherVersion
 		}
-		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\""+pLUGIN_ID+"\") version \"...\"` line", "add `id(\""+pLUGIN_ID+"\") version \""+launcherVersion+"\"` to the plugins block", nil))
+		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\""+pLUGIN_ID+"\") version \"...\"` line", "add `id(\""+pLUGIN_ID+`") version "`+launcherVersion+"\"` to the plugins block", nil))
 		return launcherVersion
 	}
 	c := CompareVersions(*pinned, launcherVersion)
@@ -1406,7 +1406,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //
 //line src/main/kotlin/Readiness.kt:489:1
 func WithPluginVersion(text string, version string) *string {
-	id := strings.Index(text, "id(\""+pLUGIN_ID+"\")")
+	id := strings.Index(text, `id("`+pLUGIN_ID+`")`)
 	if id < 0 {
 //line src/main/kotlin/Readiness.kt:491:17
 		return nil
@@ -1418,13 +1418,13 @@ func WithPluginVersion(text string, version string) *string {
 		return nil
 	}
 //line src/main/kotlin/Readiness.kt:494:5
-	open := strutil.IndexFrom(text, "\"", keyword)
+	open := strutil.IndexFrom(text, `"`, keyword)
 	if open < 0 {
 //line src/main/kotlin/Readiness.kt:495:19
 		return nil
 	}
 //line src/main/kotlin/Readiness.kt:496:5
-	close := strutil.IndexFrom(text, "\"", open+1)
+	close := strutil.IndexFrom(text, `"`, open+1)
 	if close < 0 {
 //line src/main/kotlin/Readiness.kt:497:20
 		return nil

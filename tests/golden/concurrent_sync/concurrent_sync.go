@@ -77,13 +77,9 @@ func (r *Registry) Put(name string, v int) {
 //line concurrent_sync.kt:22:40
 	_t1.Lock()
 //line concurrent_sync.kt:22:40
-	func() {
-//line concurrent_sync.kt:22:40
-		defer _t1.Unlock()
+	defer _t1.Unlock()
 //line concurrent_sync.kt:22:51
-		r.names[name] = v
-//line concurrent_sync.kt:22:40
-	}()
+	r.names[name] = v
 }
 
 //line concurrent_sync.kt:24:5

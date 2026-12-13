@@ -1043,12 +1043,12 @@ func yamlUnquote(no int, raw string) string {
 		inner := s[1 : len(s)-1]
 		if strutil.CharAt(s, 0) == '"' {
 //line src/main/kotlin/GoktYaml.kt:268:61
-			return strings.ReplaceAll(strings.ReplaceAll(inner, "\\\"", "\""), "\\\\", "\\")
+			return strings.ReplaceAll(strings.ReplaceAll(inner, `\"`, `"`), "\\\\", "\\")
 		}
 //line src/main/kotlin/GoktYaml.kt:268:94
 		return strings.ReplaceAll(inner, "''", "'")
 	}
-	if strings.HasPrefix(s, "\"") || strings.HasPrefix(s, "'") {
+	if strings.HasPrefix(s, `"`) || strings.HasPrefix(s, "'") {
 //line src/main/kotlin/GoktYaml.kt:270:50
 		YamlFail(no, "unterminated quote in "+s)
 	}

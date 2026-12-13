@@ -120,7 +120,7 @@ func ListNames(dir string) []string {
 //line src/main/kotlin/Fs.kt:39:1
 func ReadText(path string) string {
 //line src/main/kotlin/Fs.kt:39:69
-	return rt.DecodeToString(rt.Int8s(rt.Must(os.ReadFile(path))))
+	return string(rt.Must(os.ReadFile(path)))
 }
 
 //line src/main/kotlin/Fs.kt:41:1

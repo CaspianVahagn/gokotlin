@@ -18,6 +18,7 @@ fun generateStubs(packages: List<BindPackage>, nonNull: List<String>, warn: (Str
     val sorted = packages.sortedBy { it.path }
     val index = PackageIndex(sorted)
     resolveNonNull(sorted, nonNull, warn)
+    resolveNilParams(sorted)
     // pass 1 finds the opaque types, which decide which standard type names a package shadows; pass 2 writes the files
     val first = StubGeneration(index, sorted, HashMap(), OpaqueTypes())
     first.run()
@@ -92,7 +93,36 @@ val NON_NULL_DEFAULTS = listOf(
     "net/http/httptest.NewRequest", "net/http/httptest.NewRecorder", "net/http/httptest.NewServer",
     "bufio.NewScanner", "bufio.NewReader", "bufio.NewWriter",
     "bytes.NewBuffer", "bytes.NewReader", "strings.NewReader",
+    // P-278: log/slog (New: "the given non-nil Handler"; the handlers' constructors return &handler), database/sql (QueryRow*: "always returns a non-nil value"; BeginTx: a *Tx whenever
+    // err is nil, its doc only says opts "may be nil")
+    // testing.T/B/F.Context is not listed: the stubs declare it on the interface testing.TB only, and an interface method cannot be listed (Q689)
+    "log/slog.New", "log/slog.NewJSONHandler", "log/slog.NewTextHandler",
+    "database/sql.DB.BeginTx", "database/sql.Conn.BeginTx",
+    "database/sql.DB.QueryRow", "database/sql.DB.QueryRowContext", "database/sql.Tx.QueryRow", "database/sql.Tx.QueryRowContext", "database/sql.Conn.QueryRowContext",
 )
+
+/**
+ * P-297 (GK-075): the `[]byte` parameters of Go interface methods that accept nil, `<import path>.<Interface>.<Method>.<param>`. The parameters of an interface method are not nullable
+ * in general: a Kotlin class that implements the interface has to match them exactly (`io.Writer.Write(p ByteArray)`). An entry needs the Go doc or source to show that nil is fine, and
+ * Kotlin implementations of the interface to be rare; such an implementation declares the parameter `ByteArray?`.
+ */
+val NIL_PARAM_DEFAULTS = listOf(
+    "crypto/cipher.AEAD.Seal.additionalData", "crypto/cipher.AEAD.Open.additionalData",
+)
+
+/** Marks the [NIL_PARAM_DEFAULTS] of the bound [packages]; an entry of a package that is not bound is skipped. */
+fun resolveNilParams(packages: List<BindPackage>) {
+    for (entry in NIL_PARAM_DEFAULTS) {
+        val parts = entry.split(".")
+        // <import path>.<Interface>.<Method>.<param>: the import path can hold dots (`example.com/p`), the last three parts do not
+        val path = parts.dropLast(3).joinToString(".")
+        val p = packages.firstOrNull { it.path == path } ?: continue
+        val t = p.types.firstOrNull { it.name == parts[parts.size - 3] && it.kind == "interface" } ?: continue
+        val m = t.methods.firstOrNull { it.name == parts[parts.size - 2] } ?: continue
+        val i = m.params.indexOfFirst { it.name == parts.last() }
+        if (i >= 0) m.nilParams = m.nilParams + i
+    }
+}
 
 /**
  * Marks the declarations of [packages] that [symbols] (the user's) and [NON_NULL_DEFAULTS] name ([BindFunc.listed], ...). A user symbol that names nothing, an interface method, a
@@ -291,7 +321,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (u.kind != "func" && u.kind != "map" && u.kind != "slice") return false
         if (t.kind != "named" || t.typeParams.isNotEmpty() || u.variadic || !t.methods.all { isHook(it.name) }) return false
         return try {
-            val plain = types.conv(u).isEmpty()
+            // P-287: a func type whose lambda needs the `fn:` wrapper (an `error` parameter or result, `fs.WalkDirFunc`) is an alias as well; every Go position of it carries that conversion
+            val plain = types.conv(u).isEmpty() || types.funcAliasConv(t) != null
             types.map(u, POS_ELEMENT)
             plain
         } catch (e: Unmappable) {
@@ -300,7 +331,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     }
 
     /** A method that exists for Go's own machinery (encoders call it), not for the program. */
-    fun isHook(name: String): Boolean = name.startsWith("Marshal") || name.startsWith("Unmarshal") || name == "GoString"
+    fun isHook(name: String): Boolean = isGoHook(name)
 
     /** `use` of a Go value whose type has `Close() error` (Q145): the `use` of `kotlin.Closeable` written for this type, as an inline extension. */
     fun closer(t: BindType): String? {
@@ -350,8 +381,10 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         kdoc(t.doc, "", sb)
         val name = stubEscape(t.name)
         val tps = typeParameters(t.typeParams)
-        val named = if (t.kind == "named") "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}) " else ""
-        val bare = target.removeSuffix("?")
+        // P-287: no `@GoNamedType` for a func type with the `fn:` conversion: Kotlin's function value is not that Go type (it has `rt.GoError` where Go has `error`), so Go cannot convert it to the named type
+        val named = if (t.kind == "named" && types.funcAliasConv(t) == null) "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}) " else ""
+        // P-287: the `?` of `GoError?` is the result's, not the alias's
+        val bare = if (t.kind == "named" && types.funcAliasConv(t) != null) target else target.removeSuffix("?")
         sb.append("public typealias $name$tps = $named${if (bare.isEmpty()) target else bare}")
         if (t.kind == "named" && t.methods.isNotEmpty()) {
             sb.append("\n// omitted: methods of ${t.name} (${t.methods.joinToString(", ") { it.name }}): the program does not call them; Go does, on a ${t.name} value: the compiler converts a Kotlin-built ${t.name} where it is passed as an `any` (a value that comes from Go keeps them)")
@@ -534,11 +567,12 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val params = if (overridden != null && overridden.params.size == m.params.size) m.params.mapIndexed { i, p -> BindParam(overridden.params[i].name, p.type) } else m.params
         // the doc of the overridden method decides what `appendStyle` sees
         val call = Callable(m.name, m.doc.ifEmpty { overridden?.doc ?: "" }, params, m.variadic, m.results)
+        val nilParams = if (overridden != null && overridden.params.size == m.params.size) m.nilParams + overridden.nilParams else m.nilParams
         try {
             val name = scope.claim(m.name, stubLowerCamel(m.name))
             kotlinNames.add(Pair(m, name))
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
-            val sig = signature(call, recv == "interface" || override, owner != null && !override && isFluent(owner, m), recv != "interface" && m.listed, false)
+            val sig = signature(call, recv == "interface" || override, owner != null && !override && isFluent(owner, m), recv != "interface" && m.listed, false, nilParams)
             val sb = StringBuilder()
             kdoc(kdocText(m.doc, m.results, sig.error), "", sb)
             sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked)).append('\n')
@@ -650,7 +684,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     }
 
     /** [nonNull]: the single pointer result is non-null by signature; [listed]: the declaration is in `bind.nonNull`; [option]: a functional option (P-160). */
-    fun signature(c: Callable, received: Boolean, nonNull: Boolean, listed: Boolean, option: Boolean): Signature {
+    fun signature(c: Callable, received: Boolean, nonNull: Boolean, listed: Boolean, option: Boolean, nilParams: Set<Int> = emptySet()): Signature {
         val pos = if (received) POS_RECEIVED else POS_PARAM
         val used = mutableSetOf<String>()
         // P-68: the leading slice of an append-style function takes `null`
@@ -667,7 +701,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
                 parts.add("vararg $name: ${variadicElement(elem, received)}")
             } else {
-                parts.add("$name: ${types.map(p.type, pos)}${if ((i == 0 && nilFirst) || (!received && isByteSlice(p.type))) "?" else ""}")
+                parts.add("$name: ${types.map(p.type, pos)}${if ((i == 0 && nilFirst) || (!received && isByteSlice(p.type)) || i in nilParams) "?" else ""}")
             }
         }
         val params = parts.joinToString(", ")
@@ -908,7 +942,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
                 if (m.name in inherited || last == null || !last.type.isError || (m.name == "Err" && m.params.isEmpty() && m.results.size == 1)) continue
                 val member = kotlinName(m) ?: continue
                 try {
-                    val sig = signature(Callable(m.name, m.doc, m.params, m.variadic, m.results), true, false, false, false)
+                    val sig = signature(Callable(m.name, m.doc, m.params, m.variadic, m.results), true, false, false, false, m.nilParams)
                     val self = stubEscape(t.name) + typeArguments(t.typeParams)
                     val tps = typeParameters(t.typeParams)
                     val twin = stubEscape(stubLowerCamel(m.name) + "Result")

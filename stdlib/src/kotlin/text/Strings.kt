@@ -67,6 +67,28 @@ public fun Long.toString(radix: Int): String
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Lines(\$0)")
 public fun String.lines(): List<String>
 
+/**
+ * Kotlin's `trimIndent` (P-301): drops a blank first and last line, removes the smallest indent of the non-blank lines from every line. A receiver that is a string constant
+ * (a raw literal without templates) folds to the Go string constant at compile time; otherwise `strutil.TrimIndent` runs.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.TrimIndent(\$0)")
+public fun String.trimIndent(): String
+
+/** As `trimIndent`, but the removed indent is replaced by [newIndent]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ReplaceIndent(\$0, \$1)")
+public fun String.replaceIndent(newIndent: String = ""): String
+
+/**
+ * Drops a blank first and last line and, from every other line, the leading whitespace and the [marginPrefix] (a line without the prefix is kept as it is). A blank
+ * [marginPrefix] throws an `IllegalArgumentException`. A constant receiver and prefix fold at compile time (P-301).
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.TrimMargin(\$0, \$1)")
+public fun String.trimMargin(marginPrefix: String = "|"): String
+
+/** [indent] before every non-blank line; a blank line shorter than [indent] becomes [indent]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.PrependIndent(\$0, \$1)")
+public fun String.prependIndent(indent: String = "    "): String
+
 @GoIntrinsic("strings.HasPrefix(\$0, \$1)")
 public fun String.startsWith(prefix: String): Boolean
 

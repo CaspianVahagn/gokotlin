@@ -1,0 +1,16 @@
+level=INFO msg=pair !BADKEY="(k, 1)"
+level=INFO msg=with !BADKEY="(service, api)"
+level=INFO msg="after attr" a=1 !BADKEY="(k, 2)"
+level=INFO msg="after key-value" a=1 !BADKEY="(k, 2)" !BADKEY="(j, 3)"
+level=INFO msg="literal spread" a=1 !BADKEY="(k, 2)"
+level=INFO msg=group g.!BADKEY="(k, 1)"
+level=INFO msg=spread !BADKEY="(k, 1)"
+level=INFO msg=package !BADKEY="(user, ann)"
+level=INFO msg="package with" !BADKEY="(package, with)"
+level=INFO msg=key-value k=1
+level=INFO msg=attr k=1
+level=INFO msg="pair as value" p="(k, 1)"
+level=INFO msg="unknown position" p="(k, 1)"
+(k, 1)
+(k, 1)
+level=INFO msg=list pairs="[(k, 1)]"

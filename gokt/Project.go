@@ -103,20 +103,20 @@ func AnnounceRoot(root string, cwd string) {
 }
 
 //line src/main/kotlin/Project.kt:45:9
-var pluginLine = regexp.MustCompile("id\\s*\\(\\s*\"io\\.github\\.caspianvahagn\\.gokotlin\"\\s*\\)\\s*version\\s*(?:\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))")
+var pluginLine = regexp.MustCompile(`id\s*\(\s*"io\.github\.caspianvahagn\.gokotlin"\s*\)\s*version\s*(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))`)
 
 //line src/main/kotlin/Project.kt:48:9
-var catalogLine = regexp.MustCompile("io\\.github\\.caspianvahagn\\.gokotlin.*version(?:\\.ref)?\\s*=\\s*\"([^\"]+)\"")
+var catalogLine = regexp.MustCompile(`io\.github\.caspianvahagn\.gokotlin.*version(?:\.ref)?\s*=\s*"([^"]+)"`)
 
 //line src/main/kotlin/Project.kt:49:9
-var catalogRef = regexp.MustCompile("version\\.ref\\s*=\\s*\"([^\"]+)\"")
+var catalogRef = regexp.MustCompile(`version\.ref\s*=\s*"([^"]+)"`)
 
 // The value of the Kotlin `val [name] = "..."` of [text], else the `name=value` of a properties file; null when neither is there.
 //
 //line src/main/kotlin/Project.kt:52:9
 func definedValue(name string, build string, properties string) *string {
 	quoted := regexp.QuoteMeta(name)
-	v := regexp.MustCompile("(?m)^\\s*(?:val|var)\\s+" + quoted + "\\s*(?::\\s*String\\s*)?=\\s*\"([^\"]+)\"").FindStringSubmatch(build)
+	v := regexp.MustCompile("(?m)^\\s*(?:val|var)\\s+" + quoted + `\s*(?::\s*String\s*)?=\s*"([^"]+)"`).FindStringSubmatch(build)
 	if len(v) >= 2 {
 //line src/main/kotlin/Project.kt:55:22
 		return rt.Ptr(v[1])
@@ -174,7 +174,7 @@ func catalogVersion(root string) *string {
 		}
 //line src/main/kotlin/Project.kt:76:9
 		key := regexp.QuoteMeta(ref[1])
-		v := regexp.MustCompile("(?m)^\\s*" + key + "\\s*=\\s*\"([^\"]+)\"").FindStringSubmatch(toml)
+		v := regexp.MustCompile("(?m)^\\s*" + key + `\s*=\s*"([^"]+)"`).FindStringSubmatch(toml)
 		if len(v) >= 2 {
 //line src/main/kotlin/Project.kt:78:33
 			return rt.Ptr(v[1])
@@ -394,7 +394,7 @@ func GradlePathOf(projectRoot string) string {
 //
 //line src/main/kotlin/Project.kt:157:1
 func DeclaresPlugin(root string) bool {
-	return PinnedVersion(root) != nil || strings.Contains(readIfFile(filepath.Join(root, "build.gradle.kts")), "\""+pLUGIN_ID+"\"") || strings.Contains(readIfFile(filepath.Join(root, "settings.gradle.kts")), "\""+pLUGIN_ID+"\"")
+	return PinnedVersion(root) != nil || strings.Contains(readIfFile(filepath.Join(root, "build.gradle.kts")), `"`+pLUGIN_ID+`"`) || strings.Contains(readIfFile(filepath.Join(root, "settings.gradle.kts")), `"`+pLUGIN_ID+`"`)
 }
 
 // The root of the Gradle build that the project at [projectRoot] belongs to (P-169, P-170): the nearest directory with `settings.gradle.kts` (or `settings.gradle`) from [projectRoot]
@@ -445,7 +445,7 @@ func GradleRootFor(projectRoot string) string {
 				settings = ReadText(groovy)
 			}
 //line src/main/kotlin/Project.kt:174:24
-			if strings.Contains(settings, "\""+rel+"\"") || strings.Contains(settings, "\":"+strings.ReplaceAll(rel, "/", ":")+"\"") || strings.Contains(settings, "'"+rel+"'") || strings.Contains(settings, "':"+strings.ReplaceAll(rel, "/", ":")+"'") {
+			if strings.Contains(settings, `"`+rel+`"`) || strings.Contains(settings, `":`+strings.ReplaceAll(rel, "/", ":")+`"`) || strings.Contains(settings, "'"+rel+"'") || strings.Contains(settings, "':"+strings.ReplaceAll(rel, "/", ":")+"'") {
 //line src/main/kotlin/Project.kt:174:192
 				return d
 			}

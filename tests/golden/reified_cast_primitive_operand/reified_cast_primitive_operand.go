@@ -175,7 +175,7 @@ func main() {
 	}
 //line reified_cast_primitive_operand.kt:63:5
 	fmt.Println(_t2 + _t3)
-	Attempt("b.cast<Int>(\"x\")", func() any {
+	Attempt(`b.cast<Int>("x")`, func() any {
 //line reified_cast_primitive_operand.kt:64:53
 		return rt.As[int]("x", "kotlin.Int")
 	})
@@ -197,7 +197,7 @@ func main() {
 	fmt.Println(rt.Str(rt.Ptr(3)))
 	fmt.Println(len("s"))
 	fmt.Println(true)
-	Attempt("force<Int>(\"x\")", func() any {
+	Attempt(`force<Int>("x")`, func() any {
 //line reified_cast_primitive_operand.kt:80:51
 		return rt.As[int]("x", "kotlin.Int")
 	})
@@ -207,7 +207,7 @@ func main() {
 		return rt.As[*PingA](nil, "PingA")
 	})
 //line reified_cast_primitive_operand.kt:82:5
-	Attempt("nullableCast<Int>(\"x\")", func() any {
+	Attempt(`nullableCast<Int>("x")`, func() any {
 //line reified_cast_primitive_operand.kt:82:65
 		return rt.AnyOrNil(rt.AsPtrOrNilCast[int]("x", "kotlin.Int"))
 	})

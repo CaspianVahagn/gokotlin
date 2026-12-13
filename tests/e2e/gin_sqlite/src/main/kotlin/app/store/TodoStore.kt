@@ -28,7 +28,7 @@ class TodoStore(private val db: DB) {
         var title = ""
         var done = false
         try {
-            db.queryRow("SELECT title, done FROM todos WHERE id = ?", id)!!.scan(ptr(title), ptr(done))
+            db.queryRow("SELECT title, done FROM todos WHERE id = ?", id).scan(ptr(title), ptr(done))
         } catch (e: GoError) {
             if (`is`(e, errNoRows)) return Lookup.Missing
             return Lookup.Failed(e.message ?: "database error")

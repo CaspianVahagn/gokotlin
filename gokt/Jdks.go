@@ -328,9 +328,9 @@ func unquote(s string) string {
 //line src/main/kotlin/Jdks.kt:80:51
 	var _t2 string
 //line src/main/kotlin/Jdks.kt:80:51
-	if strings.HasPrefix(text, "\"") {
+	if strings.HasPrefix(text, `"`) {
 //line src/main/kotlin/Jdks.kt:80:51
-		_t2 = text[len("\""):]
+		_t2 = text[len(`"`):]
 	} else {
 //line src/main/kotlin/Jdks.kt:80:51
 		_t2 = text
@@ -338,9 +338,9 @@ func unquote(s string) string {
 //line src/main/kotlin/Jdks.kt:80:70
 	text_1 := _t2
 //line src/main/kotlin/Jdks.kt:80:70
-	if strings.HasSuffix(text_1, "\"") {
+	if strings.HasSuffix(text_1, `"`) {
 //line src/main/kotlin/Jdks.kt:80:70
-		return text_1[0 : len(text_1)-len("\"")]
+		return text_1[0 : len(text_1)-len(`"`)]
 	}
 //line src/main/kotlin/Jdks.kt:80:70
 	return text_1
@@ -574,7 +574,7 @@ func javaHomeListing(env *JdkEnv) []string {
 	for _, line := range strutil.Lines(out) {
 		text := line
 //line src/main/kotlin/Jdks.kt:156:22
-		index := strings.LastIndex(text, "\" ")
+		index := strings.LastIndex(text, `" `)
 //line src/main/kotlin/Jdks.kt:156:22
 		var _t2 string
 //line src/main/kotlin/Jdks.kt:156:22
@@ -583,7 +583,7 @@ func javaHomeListing(env *JdkEnv) []string {
 			_t2 = line
 		} else {
 //line src/main/kotlin/Jdks.kt:156:22
-			_t2 = text[index+len("\" "):]
+			_t2 = text[index+len(`" `):]
 		}
 //line src/main/kotlin/Jdks.kt:156:9
 		p := strutil.Trim(_t2)
@@ -901,7 +901,7 @@ func pinInFile(file string, kind string) *string {
 			}
 //line src/main/kotlin/Jdks.kt:257:13
 			rest := strutil.Trim(_t4)
-			if strings.HasPrefix(rest, "\"") || strings.HasPrefix(rest, "'") {
+			if strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, "'") {
 				quote := rest[0:1]
 				rest = rest[1:]
 				if strings.Contains(rest, quote) {

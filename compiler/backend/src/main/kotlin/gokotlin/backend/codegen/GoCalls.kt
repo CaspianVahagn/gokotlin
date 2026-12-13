@@ -182,11 +182,14 @@ class GoCalls(private val host: ClassHost) {
         val target = place(c, callee, stub) ?: return null
         val value = c.arguments.last() ?: run { host.unsupported(c, "assignment without a value"); return null }
         val type = callee.parameters.last().type
+        // P-287: a lambda written at the place is the Go func literal of the field's type itself (`cmd.Cancel = func() error { ... }`)
+        val token = stub.returns.firstOrNull().orEmpty()
+        directLambda(value, token)?.let { return Assign(listOf(target), "=", listOf(goLambda(it, token) ?: return null), p) }
         val given = host.exprAs(value, type) ?: return null
         // P-65: a `MutableList` is the pointer `*[]T`, the field is the slice itself: the slice is stored (`cmd.Env = *l`). Go and Kotlin hold the same elements from then on, but not the same
         // length: an `add` to the list that happens later is not seen by the field (docs/dialect.md, Calling Go)
         val slice = if (TypeMapper.isMutableList(type)) (IntrinsicCodegen.boxedSlice(given, host.importPkg(Templates.RT)) ?: Star(given, p)) else given
-        val v = convertArgument(slice, stub.returns.firstOrNull().orEmpty(), c, stub, type) ?: return null
+        val v = convertArgument(slice, token, c, stub, type) ?: return null
         return Assign(listOf(target), "=", listOf(v), p)
     }
 
@@ -467,6 +470,8 @@ class GoCalls(private val host: ClassHost) {
                         PointerArg.Copy -> {}
                     }
                 }
+                val direct = directLambda(a, token)
+                if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
                 args += aliasConverted(convertArgument(host.exprAs(a, type) ?: return null, token, c, stub, type) ?: return null, a, type, token, c)
                 continue
             }
@@ -601,6 +606,43 @@ class GoCalls(private val host: ClassHost) {
     }
 
     /**
+     * P-287: the lambda of [a] when it is written at the place and Go takes it through the `fn:` conversion [token] whose only conversion is `error` (a parameter, the single
+     * result): it is generated as the Go func literal of Go's signature itself ([ClassHost.goFuncLit]), `func(path string, d fs.DirEntry, err error) error { ... }`, without the
+     * wrapper of [funcWrapper]. Null for anything else: a function value, a lambda with a receiver, a `suspend` or generic one, a `try` in its body (the closures and handlers of
+     * S4-02 / P-246 store and return the Kotlin value), Go results that are several or a parameter that is a `[]byte` or a struct by value; those keep the wrapper.
+     */
+    private fun directLambda(a: IrExpression?, token: String): IrSimpleFunction? {
+        if (a !is org.jetbrains.kotlin.ir.expressions.IrFunctionExpression || !token.startsWith("fn:")) return null
+        val f = a.function
+        val (params, result) = funcTokens(token, f.parameters.size)
+        if ((params + result).any { it != "" && it != "error" } || result.size > 1) return null
+        if (f.typeParameters.isNotEmpty() || f.isSuspend || f.parameters.any { it.kind != IrParameterKind.Regular } || f.parameters.size != params.size) return null
+        val body = f.body as? org.jetbrains.kotlin.ir.expressions.IrBlockBody ?: return null
+        var hasTry = false
+        body.acceptChildren(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!hasTry) element.acceptChildren(this, null) }
+            override fun visitTry(aTry: org.jetbrains.kotlin.ir.expressions.IrTry) { hasTry = true }
+        }, null)
+        return if (hasTry) null else f
+    }
+
+    /**
+     * The parameter tokens and the result tokens of the `fn:` token [token] of a function with [arity] parameters: the parameter part of one parameter without a conversion
+     * is empty like that of none (as in [funcWrapper]); an empty result part is no result or one without a conversion, which the caller tells by the Kotlin result type.
+     */
+    private fun funcTokens(token: String, arity: Int): Pair<List<String>, List<String>> {
+        val params = token.removePrefix("fn:").substringBefore('>').let { if (arity == 0) emptyList() else it.split(';') }
+        val results = token.substringAfter('>').let { if (it.isEmpty()) emptyList() else it.split(';') }
+        return params to results
+    }
+
+    /** P-287: the lambda [f] ([directLambda]) as the Go func literal of the `fn:` token [token]; null after a diagnostic. */
+    private fun goLambda(f: IrSimpleFunction, token: String): GoExpr? {
+        val (params, results) = funcTokens(token, f.parameters.size)
+        return host.goFuncLit(f, params, results.singleOrNull().orEmpty())
+    }
+
+    /**
      * P-65: a Kotlin lambda (or function value) where Go takes a function whose signature Kotlin's function type does not have: the parameters that Go passes (`error`, `[]byte`) become
      * the Kotlin values and the result becomes an `error` again. The token `fn:<params>><result>` is the `funcConv` of the stub generator's type mapper (`launcher/src/main/kotlin/StubTypes.kt`).
      *
@@ -646,6 +688,13 @@ class GoCalls(private val host: ClassHost) {
                 // a `Pair` / `Triple` that the lambda returns: its values are the results of the Go function
                 else -> listOf(Assign(listOf(Ident("_t1", p)), ":=", listOf(call), p), gokotlin.goast.Return(results.mapIndexed { i, r -> back(Selector(Ident("_t1", p), pairFields[i], p), r) }, p))
             }
+            // P-287: a Go function whose only result is an `error` gets the exception that the Kotlin function throws as that error (`rt.Caught`, S5-08's rule); the result is named for it
+            if (results.size == 1 && results[0].token == "error") {
+                val taken = gokotlin.goast.ScopeNames.of(listOf(f)) + goParams.mapNotNull { it.name }
+                val name = generateSequence(0) { it + 1 }.map { if (it == 0) "result" else "result_$it" }.first { it !in taken }
+                val caught = gokotlin.goast.Defer(Call(Selector(rt(), "Caught", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
+                return gokotlin.goast.FuncLit(gokotlin.goast.Signature(goParams, listOf(gokotlin.goast.Param(name, results[0].go))), gokotlin.goast.Block(listOf(caught) + body, p), p)
+            }
             return gokotlin.goast.FuncLit(gokotlin.goast.Signature(goParams, results.map { gokotlin.goast.Param(null, it.go) }), gokotlin.goast.Block(body, p), p)
         }
         val nullable = ft.isMarkedNullable()
@@ -655,7 +704,7 @@ class GoCalls(private val host: ClassHost) {
             arg is Ident && !nullable -> wrapper(arg)
             else -> {
                 val f = "f"
-                val goSig = (wrapper(Ident(f, p)) as gokotlin.goast.FuncLit).sig
+                val goSig = (wrapper(Ident(f, p)) as gokotlin.goast.FuncLit).sig.let { s -> s.copy(results = s.results.map { it.copy(name = null) }) }
                 val stmts = ArrayList<GoStmt>()
                 if (nullable) stmts += gokotlin.goast.If(null, gokotlin.goast.Binary("==", Ident(f, p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Ident("nil", p)), p)), p), null, p)
                 stmts += gokotlin.goast.Return(listOf(wrapper(Ident(f, p))), p)

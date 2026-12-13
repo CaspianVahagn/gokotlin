@@ -757,7 +757,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 	verboseNote("started the compiler daemon (pid " + strconv.Itoa(rt.NotNil(cmd.Process).Pid) + ", log " + filepath.Join(dir, key+".log") + ")")
 	ended := make(chan int, 1)
 	go func() {
-		rt.ResultErr(cmd.Wait())
+		_ = cmd.Wait()
 		_t2 := cmd.ProcessState
 //line src/main/kotlin/Serve.kt:223:38
 		var _t3 *int

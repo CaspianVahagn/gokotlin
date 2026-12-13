@@ -1,0 +1,8 @@
+{"level":"INFO","msg":"typed","service":"sentinel","s":"str","i":1,"l":2,"b":true,"f":1.5,"d":3000000000}
+{"level":"INFO","msg":"any","service":"sentinel","secret":"***","nil":null}
+{"level":"INFO","msg":"key-value","service":"sentinel","repo":"r","run":7}
+level=INFO msg=text s="a b" k=v
+level=INFO msg="warn enabled"
+level=INFO msg=guarded n=1
+level=INFO msg="guarded ctx"
+{"level":"DEBUG","msg":"debug on","service":"sentinel","at":"0001-01-01T00:00:00Z"}

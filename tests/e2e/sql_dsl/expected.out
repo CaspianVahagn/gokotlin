@@ -1,0 +1,38 @@
+1:apple:5, 2:pear:null, 3:plum:0
+2:pear:null
+none
+plum
+no rows: true
+bad query: false
+value: 3 apple
+or null: null 3
+nullable: null 5
+null into Long: false
+value no rows: true
+tx value: 3 null
+ctx value: plum
+sum 5
+count 3
+[pear]
+2:pear:7
+[plum, pear, apple]
+2:pear:null
+3
+commit: [apple, pear, plum, t1, t2]
+count 6
+commit mid: [apple, pear, plum, t1, t2, t3]
+caught boom
+after exception: [apple, pear, plum, t1, t2, t3]
+failed statement
+after failed statement: [apple, pear, plum, t1, t2, t3]
+returned
+after return: [apple, pear, plum, t1, t2, t3]
+finished
+after normal: [apple, pear, plum, t1, t2, t3, normal]
+cancelled ctx
+cancelled: [apple, pear, plum, t1, t2, t3, normal]
+ctx commit: [apple, pear, plum, t1, t2, t3, normal, ctx1]
+caught ctx boom
+ctx rollback: [apple, pear, plum, t1, t2, t3, normal, ctx1]
+caught conn boom
+conn: [apple, pear, plum, t1, t2, t3, normal, ctx1, conn1]

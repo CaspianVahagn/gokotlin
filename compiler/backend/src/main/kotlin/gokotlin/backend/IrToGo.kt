@@ -24,6 +24,7 @@ import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.HashedCollections
 import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.MutableLists
+import gokotlin.backend.codegen.ZeroValues
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.HoistedNames
 import gokotlin.backend.lower.SelectCalls
@@ -381,7 +382,55 @@ class IrToGo(
         override fun doc(d: IrDeclaration): List<String> =
             sourceForms.doc(d).ifEmpty { (d as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.takeIf { it.getter === d }?.let(sourceForms::doc).orEmpty() }
 
-        override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { Ident(it, pos(at)) }
+        override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { goErrorRead(d, Ident(it, pos(at))) }
+
+        // ------------------------------------------------------------ P-287: a lambda written in the signature of the Go func type it is passed as
+
+        /** The parameters of the lambdas of [goFuncLit] that Go passes as an `error`: Kotlin reads each as the `GoError?` `rt.WrapError(err)`. A lookup by identity only. */
+        private val goErrorParams: MutableSet<IrValueDeclaration> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** The lambdas of [goFuncLit] whose Go result is an `error`: `return v` is `return rt.ErrorOf(v)`. A lookup by identity only. */
+        private val goErrorResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** The read [x] of [d]: `rt.WrapError(x)` for a parameter of [goErrorParams] (a Go `error` that Kotlin sees as `GoError?`), else [x]. */
+        private fun goErrorRead(d: IrValueDeclaration, x: GoExpr): GoExpr =
+            if (d in goErrorParams) Call(Selector(Ident(imports.use(Templates.RT)), "WrapError"), listOf(x), pos = x.pos) else x
+
+        /** The Go `error` of the Kotlin `GoError?` [x]: `nil` stays `nil`, `rt.WrapError(e)` is `e` again (the error that Go gave, as for a Go argument), else `rt.ErrorOf(x)`. */
+        private fun goErrorOf(x: GoExpr): GoExpr {
+            if (x is Ident && x.name == "nil") return x
+            wrappedError(x)?.let { return it }
+            return Call(Selector(Ident(imports.use(Templates.RT)), "ErrorOf"), listOf(x), pos = x.pos)
+        }
+
+        /** The `e` of `rt.WrapError(e)`, or null. */
+        private fun wrappedError(x: GoExpr): GoExpr? {
+            val c = x as? Call ?: return null
+            val sel = c.fn as? Selector ?: return null
+            if (sel.sel != "WrapError" || c.args.size != 1 || (sel.x as? Ident)?.name != imports.use(Templates.RT)) return null
+            return c.args.single()
+        }
+
+        override fun goFuncLit(f: IrSimpleFunction, params: List<String>, result: String): FuncLit? {
+            val body = f.body as? IrBlockBody ?: run { unsupported(f, "lambda without a block body"); return null }
+            val sig = signature(f)
+            val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
+            if (sig.params.size != params.size || regular.size != params.size) { unsupported(f, "a lambda whose parameters do not match the Go function type"); return null }
+            val error = GoType.Named(null, "error")
+            regular.forEachIndexed { i, p -> if (params[i] == "error") goErrorParams += p }
+            val errorResult = result == "error"
+            if (errorResult) goErrorResults += f
+            val block = functionBody0(f, body)
+            val goParams = sig.params.mapIndexed { i, p -> if (params[i] == "error") p.copy(type = error) else p }
+            if (!errorResult) return FuncLit(Signature(goParams, sig.results, sig.variadic), block, pos(f))
+            // an exception that the body throws is the error that Go gets (S5-08's rule): `defer rt.Caught(&result)`; a body that cannot throw needs none
+            if (body.statements.all { shapes.safeStatement(it, f) }) return FuncLit(Signature(goParams, listOf(Param(null, error)), sig.variadic), block, pos(f))
+            val taken = ScopeNames.of(listOf(block)) + goParams.mapNotNull { it.name }
+            val name = generateSequence(0) { it + 1 }.map { if (it == 0) "result" else "result_$it" }.first { it !in taken && it !in names.packageLevelNames }
+            val p = pos(f)
+            val caught = Defer(Call(Selector(Ident(imports.use(Templates.RT)), "Caught", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
+            return FuncLit(Signature(goParams, listOf(Param(name, error)), sig.variadic), block.copy(stmts = listOf(caught) + block.stmts), p)
+        }
 
         override fun localFunctionRead(at: IrElement, f: IrSimpleFunction): GoExpr? = local(at, f)?.let { Ident(it, pos(at)) }
 
@@ -1217,7 +1266,11 @@ class IrToGo(
                     if (expression.argument is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) return
                     super.visitTypeOperator(expression)
                 }
-                override fun visitCall(expression: IrCall) { found += expression.symbol; super.visitCall(expression) }
+                override fun visitCall(expression: IrCall) {
+                    // P-302: `x::class.simpleName` is a constant: Go sees no use of `x`, so `_ = x` follows its declaration
+                    if (expression.symbol.owner.name.asString() == "<get-simpleName>" && (expression.arguments.getOrNull(0) as? IrGetClass)?.argument is IrGetValue) return
+                    found += expression.symbol; super.visitCall(expression)
+                }
                 // P-138 (Q215): the test of an `if` that only appends the empty string is dropped (the separator of `joinToString("")`): its reads are no uses in Go
                 override fun visitWhen(expression: IrWhen) {
                     if (!dropsAsEmptyAppend(expression)) return super.visitWhen(expression)
@@ -1353,6 +1406,7 @@ class IrToGo(
 
         private fun isNoOp(e: IrElement): Boolean = when (e) {
             is IrConst, is IrGetValue -> true
+            is IrGetObjectValue -> TypeMapper.isUnit(e.type)
             is IrVariable -> e.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE || e.symbol in loopIterators // printed by the loop header, or an alias of another temporary
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST // its operand is a statement of its own
             is IrCall -> Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead // reading a variable has no effect
@@ -1400,6 +1454,8 @@ class IrToGo(
                 // `Broken()` as a statement (P-130, Q217): the constructor may run code, `_ = NewBroken()` (the Go call, kept for its effect)
                 is IrConstructorCall -> expr(e)?.let { v -> discarded(v, pos(e))?.let { out += it } }
                 is IrConst, is IrGetValue -> { /* a value without effect: nothing to emit */ }
+                // P-294: `Unit` as a statement (what a store into a `Unit` local is after UnitLocalsLowering, `if (c) u = Unit`): nothing to emit
+                is IrGetObjectValue -> if (!TypeMapper.isUnit(e.type)) unsupported(e, describe(e))
                 is IrClass -> localClass(e)
                 else -> unsupported(e, describe(e))
             }
@@ -1526,12 +1582,30 @@ class IrToGo(
         private fun discarded(e: GoExpr, p: SourcePos?): GoStmt? {
             // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
             if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
+            // P-291 (X8): the `fResult` twin of a Go call whose Result nobody reads (`rows.closeResult()` as a statement) is the call with its results dropped,
+            // `_ = rows.Close()`: rt.ResultErr / rt.ResultOf only wrap the results, they run nothing of their own
+            droppedResults(e)?.let { (call, n) -> return Assign(List(n) { Ident("_", p) }, "=", listOf(call), p) }
+            // P-291: `string(b)` (Q678) converts without an effect and cannot panic: what is left is `b`
+            if (e is Conversion && (e.type as? GoType.Named)?.let { it.pkg == null && it.name == "string" } == true) return discarded(e.x, p)
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
             val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }
             if ((isCall && !stringMethod) || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
             if (pure(e)) { dropped = true; return null }
             return Assign(listOf(Ident("_", p)), "=", listOf(e), p)
+        }
+
+        /**
+         * P-291: the Go call inside the `fResult` wrapper [e] (`rt.ResultErr(f.Close())`, `rt.ResultOf(f())` ...) and the number of its results, or null when [e] is
+         * no such wrapper. The wrappers build the Result from the results and run nothing else, so dropping the Result is dropping the results.
+         */
+        private fun droppedResults(e: GoExpr): Pair<Call, Int>? {
+            val c = e as? Call ?: return null
+            val fn = c.fn as? Selector ?: return null
+            if ((fn.x as? Ident)?.name != imports.use(Templates.RT) || c.targs.isNotEmpty()) return null
+            val inner = c.args.singleOrNull() as? Call ?: return null
+            val n = RESULT_WRAPPERS[fn.sel] ?: return null
+            return inner to n
         }
 
         /** True when evaluating [e] can neither have an effect nor panic: names, literals, field reads, `len` and arithmetic other than a division. */
@@ -1605,6 +1679,15 @@ class IrToGo(
             }
             // `val has = m.containsKey(k)`: `_, has := m[k]`; `val x = m.getOrDefault(k, d)` of a stable `d`: `x, ok := m[k]` and `if !ok { x = d }`, no `rt` (Q67)
             if (lookupVariable(v, name, out)) return
+            // P-289: `var v = zeroValue<T>()` is Go's `var v T` (a Go struct and any other initializer go the general way, which reports a rejected type)
+            ZeroValues.call(v.initializer)?.let { z ->
+                val t = z.typeArguments.singleOrNull()
+                if (t != null && ZeroValues.classify(t) == ZeroValues.Zero.Declared && TypeMapper.map(v.type) == TypeMapper.map(t)) {
+                    out += VarStmt(name, goType(v, v.type) ?: return, null, pos(v))
+                    if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
+                    return
+                }
+            }
             val private = lists.isPrivate(v.symbol)
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
             val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
@@ -1705,8 +1788,10 @@ class IrToGo(
             if (hasNoResult(target) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
-            val value = if (hasNoResult(target) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
-            returnValue(at, value, out)
+            // P-294: `return Unit` of a function with a result (`fun f(): Any = run { }`, a `Unit` local read) returns the value `struct{}{}`
+            val value = if (hasNoResult(target)) null else exprAs(v, target.returnType) ?: return
+            // P-287: a lambda in the signature of a Go func type returns the Go `error` of its `GoError?`
+            returnValue(at, if (value != null && target in goErrorResults) goErrorOf(value) else value, out)
         }
 
         /**
@@ -2328,7 +2413,7 @@ class IrToGo(
                     (classes.capturedRead(e, e.symbol.owner) ?: local(e, e.symbol.owner)?.let { Ident(it, p) })?.let { lateinitCall(it, "Get", listOf(BasicLit.string(e.symbol.owner.let { d -> (d as IrVariable).name.asString() }, p)), p) }
                 } else classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
-                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
+                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { goErrorRead(e.symbol.owner, Ident(it, p)) }
                 is IrCall -> (presets[e] ?: call(e))?.let { optResult(e, it) }
                 is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)
@@ -3004,7 +3089,10 @@ class IrToGo(
             val failed = Binary("!=", Ident(err, sp), Ident("nil", sp), sp)
             // `else { if ... }` where the `if` is the next call's check is `else if ...`
             fun orElse(stmts: List<GoStmt>): GoStmt = (stmts.singleOrNull() as? If)?.takeIf { next != null && rest.isEmpty() } ?: Block(stmts, sp)
-            if (isFlat && value != null) {
+            if (catchOut.isEmpty() && restOut.isEmpty() && value == null) {
+                // P-291 (X8): `try { c.close() } catch (_: Throwable) { }` drops the error and has nothing else to do: `_ = c.Close()`, not an empty `if`
+                out += Assign(lhs.map { Ident("_", sp) }, "=", listOf(site.call), sp)
+            } else if (isFlat && value != null) {
                 // `x, err := f()` as a statement of its own declares a new variable (`err` may be one already of this block)
                 out += call
                 out += If(cond = failed, then = Block(catchOut, sp), pos = sp)
@@ -3035,9 +3123,16 @@ class IrToGo(
          */
         private fun deferFinally(t: IrTry, p: SourcePos?): GoStmt {
             val b = block(t.finallyExpression!!)
-            val call = (b.stmts.singleOrNull() as? ExprStmt)?.expr as? Call
+            // P-291 (X8): a call whose results the block drops (`_ = rows.Close()`, the `fResult` twin or a Go error caught and ignored) is deferred as it is: a
+            // deferred call's results are dropped too
+            val call = when (val only = b.stmts.singleOrNull()) {
+                is ExprStmt -> only.expr as? Call
+                is Assign -> (only.rhs.singleOrNull() as? Call)?.takeIf { only.op == "=" && only.lhs.all { (it as? Ident)?.name == "_" } }
+                else -> null
+            }
             val fn = call?.fn as? Selector
-            if (call != null && fn?.x is Ident && call.targs.isEmpty() && call.args.isEmpty() && shapes.deferredCall(t) != null) return Defer(call, p)
+            // the arguments of a package function (P-291, `defer os.RemoveAll(dir)`) are names and literals that TryShapes found stable
+            if (call != null && fn?.x is Ident && call.targs.isEmpty() && call.args.all { it is Ident || it is BasicLit } && shapes.deferredCall(t) != null) return Defer(call, p)
             return Defer(Call(FuncLit(Signature(), b, p), pos = p), p)
         }
 
@@ -3284,23 +3379,62 @@ class IrToGo(
          * expression like the `Int` literal that the backend already writes (a larger one could overflow a constant expression at compile time where the run-time
          * call wraps). The fold changes only how the constant is written. Null for anything else, which stays the run-time call (its exceptions included).
          */
-        private fun radixConstant(c: IrCall): GoExpr? {
+        /**
+         * P-302 (D19): `C::class.simpleName`, `x::class.simpleName` and the `T::class.simpleName` of a reified `T` (a class literal after inlining) are the Go string
+         * constant of the class's simple name. The instance form is a constant only where the static type is the dynamic type (a final class, an object, a
+         * primitive); an open, abstract or sealed class, an interface and `Any` need the run-time class, which Go has no Kotlin name for: a diagnostic.
+         */
+        private fun classSimpleName(c: IrCall, p: SourcePos?): GoExpr? {
+            val receiver = c.arguments.getOrNull(0)
+            val type: IrType
+            when (receiver) {
+                is IrClassReference -> type = receiver.classType
+                is IrGetClass -> {
+                    val operand = receiver.argument
+                    type = operand.type
+                    if (!stableOperand(operand)) { unsupported(c, "`::class.simpleName` of an expression that is not a variable (evaluate it into a `val` first)"); return null }
+                    val cls = type.classOrNull?.owner
+                    val exact = cls != null && cls.kind != ClassKind.INTERFACE && cls.kind != ClassKind.ANNOTATION_CLASS &&
+                        (cls.modality == Modality.FINAL || cls.kind == ClassKind.OBJECT) && cls.declarations.none { it is IrClass && it.kind == ClassKind.ENUM_ENTRY }
+                    if (!exact) { unsupported(c, "`::class.simpleName` of a value whose static type ${TypeMapper.describe(type)} is open, abstract, sealed or an interface (the run-time class has no Kotlin name in Go; use `is` checks, or write the class literal `${TypeMapper.describe(type)}::class.simpleName`)"); return null }
+                }
+                else -> { unsupported(c, "`simpleName` of a `KClass` value that is not a class literal or `x::class`"); return null }
+            }
+            val cls = type.classOrNull?.owner
+            if (cls == null) { unsupported(c, "`::class.simpleName` of a type that is not a class"); return null }
+            if (cls.name.isSpecial) { unsupported(c, "`::class.simpleName` of an anonymous object (Kotlin gives null; the name is not a constant here)"); return null }
+            return BasicLit.string(cls.name.asString(), p)
+        }
+
+        private fun radixConstant(c: IrCall): GoExpr? = gokotlin.backend.lower.radixLiteral(c)?.let { BasicLit(LitKind.INT, it, pos(c)) }
+
+        /**
+         * P-301: `"""…""".trimIndent()`, `trimMargin()` / `trimMargin("#")`, `replaceIndent(x)` and `prependIndent(x)` of string constants are the Go string constant of
+         * the result, computed here by the Kotlin functions themselves (so the result is the JVM one). A blank margin prefix is not folded: it stays the run-time call
+         * that throws the `IllegalArgumentException`. Null for anything else (a template receiver trims at run time).
+         */
+        private fun indentConstant(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
-            if (callee.name.asString() != "toInt" || (callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text" || c.arguments.size != 2) return null
-            val digits = (c.arguments[0] as? IrConst)?.value as? String ?: return null
-            val radix = (c.arguments[1] as? IrConst)?.takeIf { it.kind == IrConstKind.Int }?.value as? Int ?: return null
-            val prefix = when (radix) { 2 -> "0b"; 8 -> "0o"; 10 -> ""; 16 -> "0x"; else -> return null }
-            if (digits.isEmpty() || !digits.all { it.code < 128 && Character.digit(it, radix) >= 0 }) return null
-            if (java.math.BigInteger(digits, radix).bitLength() > 31) return null
-            val significant = digits.trimStart('0')
-            return BasicLit(LitKind.INT, if (significant.isEmpty()) "0" else prefix + significant, pos(c))
+            if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text") return null
+            val name = callee.name.asString()
+            if (name != "trimIndent" && name != "trimMargin" && name != "replaceIndent" && name != "prependIndent") return null
+            val text = (c.arguments.getOrNull(0) as? IrConst)?.takeIf { it.kind == IrConstKind.String }?.value as? String ?: return null
+            val arg = if (c.arguments.size > 1) ((c.arguments[1] as? IrConst)?.takeIf { it.kind == IrConstKind.String }?.value as? String ?: return null) else null
+            val result = when (name) {
+                "trimIndent" -> text.trimIndent()
+                "trimMargin" -> if (arg!!.isBlank()) return null else text.trimMargin(arg)
+                "replaceIndent" -> text.replaceIndent(arg ?: return null)
+                else -> text.prependIndent(arg ?: return null)
+            }
+            if (BasicLit.hasLoneSurrogate(result)) return null
+            return BasicLit.string(result, pos(c))
         }
 
         /** The name of a function of the package `kotlin` that is an interop intrinsic (S5-05), or null. */
         private fun kotlinFunction(c: IrCall): String? {
             val callee = c.symbol.owner
             if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin") return null
-            return callee.name.asString().takeIf { it == "defer" || it == "go" || it == "ptr" || it == "send" || it == "select" }
+            return callee.name.asString().takeIf { it == "defer" || it == "go" || it == "ptr" || it == "send" || it == "select" || it == "zeroValue" }
         }
 
         /**
@@ -3423,6 +3557,23 @@ class IrToGo(
             return if (diagnostics.reports == reported) out else null
         }
 
+        private val rejectedZeroValues = HashSet<String>()
+
+        /**
+         * P-289 (ADR-0050): `zeroValue<T>()` as an expression: `*new(T)`, or the zero struct `&pkg.T{}` of a Go struct; a variable it initialises is `var v T` ([variable]).
+         * A type whose Go zero value is no Kotlin value of it (a class of the program, an interface, ...) is reported at the call, which after the inliner is the
+         * outermost call site in the program's code ([ZeroValues.classify]).
+         */
+        private fun zeroValue(c: IrCall, p: SourcePos?): GoExpr? {
+            val t = c.typeArguments.singleOrNull() ?: run { unsupported(c, "zeroValue without its type argument"); return null }
+            return when (val zero = ZeroValues.classify(t)) {
+                // an inline function that calls zeroValue twice (or two that call it) is reported once at the call site
+                is ZeroValues.Zero.Rejected -> { if (rejectedZeroValues.add("$p ${zero.why}")) unsupported(c, zero.why) else diagnostics.suppress(); null }
+                ZeroValues.Zero.Declared -> Star(Call(Ident("new", p), listOf(TypeExpr(goType(c, t) ?: return null, p)), pos = p), p)
+                ZeroValues.Zero.Struct -> Unary("&", CompositeLit((goType(c, t) as? GoType.Pointer)?.elem ?: run { unsupported(c, "zeroValue<${TypeMapper.describe(t)}>(): the Go struct has no Go type"); return null }, pos = p), p)
+            }
+        }
+
         /** The read of a property of a class of the program that has a backing field and a default getter: Go's `p.field`. */
         private fun isFieldRead(c: IrCall): Boolean {
             val getter = c.symbol.owner
@@ -3436,6 +3587,7 @@ class IrToGo(
             val args = c.arguments
             when (kotlinFunction(c)) {
                 "defer", "go", "send", "select" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement, S5-05)"); return null }
+                "zeroValue" -> return zeroValue(c, p)
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
                 // a field of a class of the program (`ptr(p.count)`) and an element of a list or an array (`ptr(xs[i])`) are addressable as well (Q152)
                 "ptr" -> {
@@ -3465,6 +3617,8 @@ class IrToGo(
                 return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SeqRangeUntil" else "SeqRange"), bounds, pos = p)
             }
             radixConstant(c)?.let { return it }
+            if (callee.name.asString() == "<get-simpleName>" && (callee.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.reflect.KClass") return classSimpleName(c, p)
+            indentConstant(c)?.let { return it }
             // `m.entries` of a map of data class keys: the entries hold the instances, not the key structs (P-18)
             if (callee.name.asString() == "<get-entries>" && args.size == 1 && (args[0]?.type?.let { keyedCollection(it) }) != null) {
                 val key = keyedCollection(args[0]!!.type)!!
@@ -3560,7 +3714,21 @@ class IrToGo(
                 if (fn != null && fn.sel == "Lookup" && (fn.x as? Ident)?.name == imports.use(Templates.RT)) return Call(Selector(fn.x, "LookupOpt"), call.args, pos = p)
                 return Call(Selector(Ident(imports.use(Templates.RT)), "OptBox"), listOf(value), pos = p)
             }
-            return value
+            return goBytesText(value, p) ?: value
+        }
+
+        /**
+         * P-291 (X8, Q678): `decodeToString()` of the `[]byte` of a Go call (`rt.DecodeToString(rt.Int8s(b))`) is `string(b)`. rt.DecodeToString is
+         * `string(Bytes(x))` and rt.Bytes undoes rt.Int8s (both are views of the same memory), so the two are the same conversion of the same bytes, invalid
+         * UTF-8 included. Null for any other expression.
+         */
+        private fun goBytesText(e: GoExpr, p: SourcePos?): GoExpr? {
+            val rt = imports.use(Templates.RT)
+            fun rtCall(x: GoExpr?, name: String): GoExpr? = (x as? Call)?.takeIf { c ->
+                c.targs.isEmpty() && c.args.size == 1 && (c.fn as? Selector)?.let { it.sel == name && (it.x as? Ident)?.name == rt } == true
+            }?.args?.single()
+            val bytes = rtCall(rtCall(e, "DecodeToString"), "Int8s") ?: return null
+            return Conversion(GoType.Named(null, "string"), bytes, p)
         }
 
         /** `into = target` of a `@GoIntrinsic(target, into = ...)` call in statement position. */
@@ -4770,6 +4938,8 @@ class IrToGo(
                 }
             }
             val fq = (e.type as? IrSimpleType)?.classFqName?.asString()
+            // P-294: `Unit` (also a read of a `Unit` local) is the text `kotlin.Unit`
+            if (e is IrGetObjectValue && TypeMapper.isUnit(e.type)) { out += Templates.Part.Text("kotlin.Unit"); return true }
             if (TypeMapper.isBoxed(e.type)) {
                 out += Templates.Part.Dynamic(Templates.nullableToString(TypeMapper.unboxedFq(e.type), expr(e) ?: return false, pos(e), imports))
                 return true
@@ -4897,6 +5067,8 @@ class IrToGo(
             if (TypeMapper.isIterable(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
+            // P-294: `Unit` (also a read of a `Unit` local, UnitLocalsLowering) prints `kotlin.Unit`; fmt would print the `struct{}{}` as `{}`
+            if (a is IrGetObjectValue && TypeMapper.isUnit(a.type)) return BasicLit.string("kotlin.Unit", pos(a))
             val g = expr(a) ?: return null
             // a class or interface of the program prints its toString (S3-12)
             if (TypeMapper.userClass(a.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) return objectText(a, g)
@@ -5082,7 +5254,8 @@ class IrToGo(
                 if (nullIndex >= 0 && (other is IrConst || other is IrGetValue) && !other.type.isMarkedNullable() && !TypeMapper.isNilable(other.type) && !TypeMapper.isCollection(other.type) && !TypeMapper.isTypeParam(other.type)) return Ident(if (kind.op == "==") "false" else "true", p)
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
-                if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, wholeRead(other) ?: return null, Ident("nil", p), p)
+                // P-287: `rt.WrapError(err) != nil` is `err != nil` (the wrapper of a nil error is nil, of any other one not)
+                if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, (wholeRead(other) ?: return null).let { wrappedError(it) ?: it }, Ident("nil", p), p)
                 // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
                 if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {
                     val test = Call(Selector(Ident(imports.use(Templates.RT)), "IsNil"), listOf(expr(other) ?: return null), pos = p)
@@ -5294,6 +5467,9 @@ private val TUPLE_FIELDS = listOf("First", "Second", "Third")
 private val RETYPED_LITERALS = setOf("listOf", "emptyList", "setOf", "mutableSetOf", "emptySet", "mapOf", "mutableMapOf", "emptyMap")
 
 private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min", "max", "complex", "real", "imag")
+
+/** P-291: the `fResult` wrappers of rt/gocall.go and the number of results of the Go call each one takes (the `error` included). */
+private val RESULT_WRAPPERS = mapOf("ResultErr" to 1, "ResultOf" to 2, "ResultOfBytes" to 2, "ResultOfPtr" to 2, "ResultOf2" to 3, "ResultOf3" to 4)
 
 private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 

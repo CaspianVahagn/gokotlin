@@ -127,6 +127,50 @@ class BindingTest {
         assertEquals(listOf("a/b", "net", "net/url", "time"), referencedPackagesOf(parseBindPackage(bindPackageJson("p", types, funcs))))
     }
 
+    private fun ptr(n: String, pkg: String): String = "{\"kind\":\"pointer\",\"elem\":${named(n, pkg)}}"
+
+    private fun result(type: String): String = "{\"name\":\"\",\"type\":$type}"
+
+    private fun errorResult(): String = "{\"name\":\"\",\"type\":{\"kind\":\"named\",\"name\":\"error\",\"pkg\":\"\"}}"
+
+    private fun func(name: String, results: String, doc: String = ""): String = "{\"name\":\"$name\",\"variadic\":false,\"doc\":\"$doc\",\"params\":[],\"results\":[$results]}"
+
+    private fun method(name: String, results: String, doc: String = ""): String =
+        "{\"name\":\"$name\",\"pointerRecv\":true,\"variadic\":false,\"doc\":\"$doc\",\"params\":[],\"results\":[$results]}"
+
+    private fun structType(name: String, methods: String): String = "{\"name\":\"$name\",\"kind\":\"struct\",\"fields\":[],\"methods\":[$methods]}"
+
+    /** The declarations `fun <name>(...): <type>` (the type is not nullable) of a stub. */
+    private fun declared(stub: String, name: String, type: String): Int = stub.lines().count { it.contains("fun $name(") && it.trimEnd().endsWith("): $type") }
+
+    private fun stubOf(files: List<StubFile>, path: String): String = files.single { it.path == "go/$path.kt" }.text
+
+    @Test
+    fun `the P-278 defaults make the results of slog and sql non-null in the stubs`() {
+        val slog = parseBindPackage(bindPackageJson("log/slog", structType("Logger", "") + "," + structType("JSONHandler", "") + "," + structType("TextHandler", ""),
+            func("New", result(ptr("Logger", "log/slog")), "New creates a new Logger with the given non-nil Handler.") + "," +
+                func("NewJSONHandler", result(ptr("JSONHandler", "log/slog")), "If opts is nil, the default options are used.") + "," +
+                func("NewTextHandler", result(ptr("TextHandler", "log/slog")), "If opts is nil, the default options are used.")))
+        val begin = method("BeginTx", result(ptr("Tx", "database/sql")) + "," + errorResult(), "opts may be nil if defaults should be used.")
+        val row = result(ptr("Row", "database/sql"))
+        val sql = parseBindPackage(bindPackageJson("database/sql",
+            structType("DB", begin + "," + method("QueryRow", row) + "," + method("QueryRowContext", row)) + "," +
+                structType("Conn", begin + "," + method("QueryRowContext", row)) + "," +
+                structType("Tx", method("QueryRow", row) + "," + method("QueryRowContext", row)) + "," + structType("Row", ""), ""))
+        val warnings = ArrayList<String>()
+        val files = generateStubs(listOf(slog, sql), emptyList()) { warnings.add(it) }
+        assertEquals(emptyList(), warnings)
+        val s = stubOf(files, "log/slog")
+        assertEquals(1, declared(s, "new", "Logger"), s)
+        assertEquals(1, declared(s, "newJSONHandler", "JSONHandler"), s)
+        assertEquals(1, declared(s, "newTextHandler", "TextHandler"), s)
+        val d = stubOf(files, "database/sql")
+        assertEquals(2, declared(d, "beginTx", "Tx"), d)
+        assertEquals(2, declared(d, "queryRow", "Row"), d)
+        assertEquals(3, declared(d, "queryRowContext", "Row"), d)
+        assertFalse(d.contains("): Tx?") || d.contains("): Row?"), d)
+    }
+
     @Test
     fun `a bind nonNull symbol of a package only the tests import is not said on a build, a misspelt one still is (P-266)`() {
         val tests = "{\"name\":\"Load\",\"variadic\":false,\"params\":[],\"results\":[{\"name\":\"\",\"type\":{\"kind\":\"pointer\",\"elem\":${named("T", "example.com/tests")}}}]}"
@@ -140,6 +184,26 @@ class BindingTest {
         val bound = ArrayList<String>()
         generateStubs(listOf(parseBindPackage(bindPackageJson("example.com/tests", "", tests))), listOf("example.com/tests.Load")) { bound.add(it) }
         assertEquals(emptyList(), bound)
+    }
+
+    @Test
+    fun `P-297 the additionalData of cipher AEAD Seal and Open takes null, the other byte parameters of interface methods do not`() {
+        val bytes = "{\"kind\":\"slice\",\"elem\":{\"kind\":\"basic\",\"name\":\"uint8\"}}"
+        fun param(n: String) = "{\"name\":\"$n\",\"type\":$bytes}"
+        fun imethod(name: String, params: String, results: String, doc: String = "") =
+            "{\"name\":\"$name\",\"pointerRecv\":false,\"variadic\":false,\"doc\":\"$doc\",\"params\":[$params],\"results\":[$results]}"
+        val seal = imethod("Seal", listOf("dst", "nonce", "plaintext", "additionalData").joinToString(",") { param(it) }, result(bytes), "Seal encrypts and authenticates plaintext, and appends the result to dst.")
+        val open = imethod("Open", listOf("dst", "nonce", "ciphertext", "additionalData").joinToString(",") { param(it) }, result(bytes) + "," + errorResult(), "Open decrypts and authenticates ciphertext, and appends the result to dst.")
+        val write = imethod("Write", param("p"), errorResult())
+        val aead = parseBindPackage(bindPackageJson("crypto/cipher", "{\"name\":\"AEAD\",\"kind\":\"interface\",\"methods\":[$seal,$open]}", ""))
+        val writer = parseBindPackage(bindPackageJson("io", "{\"name\":\"Writer\",\"kind\":\"interface\",\"methods\":[$write]}", ""))
+        val files = generateStubs(listOf(aead, writer), emptyList()) { }
+        val c = stubOf(files, "crypto/cipher")
+        assertTrue(c.contains("fun seal(dst: ByteArray?, nonce: ByteArray, plaintext: ByteArray, additionalData: ByteArray?)"), c)
+        assertTrue(c.contains("fun open(dst: ByteArray?, nonce: ByteArray, ciphertext: ByteArray, additionalData: ByteArray?)"), c)
+        assertTrue(c.contains("AEAD.openResult(dst: ByteArray?, nonce: ByteArray, ciphertext: ByteArray, additionalData: ByteArray?)"), c)
+        val w = stubOf(files, "io")
+        assertTrue(w.contains("fun write(p: ByteArray)"), w)
     }
 
     @Test

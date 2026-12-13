@@ -23,6 +23,23 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
 
+/**
+ * P-181 (ADR-0049): the Go literal of `"600".toInt(8)` (a string literal and a literal radix of 2, 8, 10 or 16, only ASCII digits of the radix, no sign, a value
+ * up to 2^31-1): `0o600`, `0xff`, `0b101`, `42`, zero `0`; null for any other call, which stays the run-time call. IrToGo writes it (`radixConstant`);
+ * ReturnableBlocks (P-291) knows from it that such an argument is a constant.
+ */
+internal fun radixLiteral(c: IrCall): String? {
+    val callee = c.symbol.owner
+    if (callee.name.asString() != "toInt" || (callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text" || c.arguments.size != 2) return null
+    val digits = (c.arguments[0] as? IrConst)?.value as? String ?: return null
+    val radix = (c.arguments[1] as? IrConst)?.takeIf { it.kind == IrConstKind.Int }?.value as? Int ?: return null
+    val prefix = when (radix) { 2 -> "0b"; 8 -> "0o"; 10 -> ""; 16 -> "0x"; else -> return null }
+    if (digits.isEmpty() || !digits.all { it.code < 128 && Character.digit(it, radix) >= 0 }) return null
+    if (java.math.BigInteger(digits, radix).bitLength() > 31) return null
+    val significant = digits.trimStart('0')
+    return if (significant.isEmpty()) "0" else prefix + significant
+}
+
 /** The comparison operators of the Kotlin IR intrinsics (`kotlin.internal.ir.less`, ...) that IrToGo prints as Go operators. */
 internal enum class Cmp(val origin: IrStatementOrigin) { LT(IrStatementOrigin.LT), LE(IrStatementOrigin.LTEQ), GT(IrStatementOrigin.GT), GE(IrStatementOrigin.GTEQ) }
 

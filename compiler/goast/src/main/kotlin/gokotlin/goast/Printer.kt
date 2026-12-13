@@ -83,6 +83,16 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
         parts.forEachIndexed { i, p -> if (i > 0) nl(); raw(p) }
     }
 
+    /** A literal as it is: the lines of a raw string literal (P-291) are its text, so they are not indented; each still counts for the `//line` bookkeeping. */
+    private fun literal(s: String) {
+        val parts = s.split('\n')
+        parts.forEachIndexed { i, p ->
+            if (i > 0) { sb.append('\n'); lastPos?.let { lastPos = it.copy(line = it.line + 1) } }
+            if (i == 0) raw(p) else sb.append(p)
+        }
+        if (parts.size > 1) atLineStart = false
+    }
+
     private fun mark(pos: SourcePos?) {
         if (pos == null) return
         val operand = lineDirectives.directiveFor(pos, lastPos) ?: return
@@ -405,7 +415,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     private fun expr(e: GoExpr, prec1: Int = 0, depth: Int = 1) {
         when (e) {
             is Ident -> w(e.name)
-            is BasicLit -> w(e.value)
+            is BasicLit -> literal(e.value)
             is Binary -> binary(e, prec1, cutoff(e, depth), depth)
             is Unary -> {
                 if (UNARY_PREC < prec1) paren { expr(e, 0, reduceDepth(depth)) }

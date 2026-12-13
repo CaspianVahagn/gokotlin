@@ -59,12 +59,12 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	go func() {
 		for sig := range signals {
 //line src/main/kotlin/Delegate.kt:35:44
-			rt.ResultErr(rt.NotNil(cmd.Process).Signal(rt.NotNil(sig)))
+			_ = rt.NotNil(cmd.Process).Signal(rt.NotNil(sig))
 		}
 //line src/main/kotlin/Delegate.kt:34:8
 	}()
 //line src/main/kotlin/Delegate.kt:37:9
-	rt.ResultErr(cmd.Wait())
+	_ = cmd.Wait()
 	code := rt.NotNil(cmd.ProcessState).ExitCode()
 	if code < 0 {
 //line src/main/kotlin/Delegate.kt:39:26

@@ -89,7 +89,7 @@ func main() {
 	fmt.Println(id)
 //line docs_interop_examples.kt:15:5
 	task := NewTask(0, "", false)
-	rt.Check(json.Unmarshal([]byte("{\"id\": 7, \"title\": \"read\", \"done\": true}"), task))
+	rt.Check(json.Unmarshal([]byte(`{"id": 7, "title": "read", "done": true}`), task))
 	fmt.Println(strconv.Itoa(task.Id) + " " + task.Title + " " + strconv.FormatBool(task.Done))
 //line docs_interop_examples.kt:20:9
 	if _, err := strconv.Atoi("x"); err != nil {

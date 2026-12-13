@@ -83,9 +83,9 @@ func JavaMajor(home string) int {
 //line src/main/kotlin/Toolchain.kt:35:56
 			var _t2 string
 //line src/main/kotlin/Toolchain.kt:35:56
-			if strings.HasPrefix(text_1, "\"") {
+			if strings.HasPrefix(text_1, `"`) {
 //line src/main/kotlin/Toolchain.kt:35:56
-				_t2 = text_1[len("\""):]
+				_t2 = text_1[len(`"`):]
 			} else {
 //line src/main/kotlin/Toolchain.kt:35:56
 				_t2 = text_1
@@ -95,9 +95,9 @@ func JavaMajor(home string) int {
 //line src/main/kotlin/Toolchain.kt:35:75
 			var _t3 string
 //line src/main/kotlin/Toolchain.kt:35:75
-			if strings.HasSuffix(text_2, "\"") {
+			if strings.HasSuffix(text_2, `"`) {
 //line src/main/kotlin/Toolchain.kt:35:75
-				_t3 = text_2[0 : len(text_2)-len("\"")]
+				_t3 = text_2[0 : len(text_2)-len(`"`)]
 			} else {
 //line src/main/kotlin/Toolchain.kt:35:75
 				_t3 = text_2

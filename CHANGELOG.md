@@ -6,15 +6,35 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- none
+- P-291: readable Go for the DSLs: `defer body.Close()` / `defer rows.Close()` / `defer os.RemoveAll(dir)` instead of recover closures, `_ = f()` for a dropped error, `string(rt.Must(json.Marshal(x)))`, vararg calls without a slice temporary (`db.Query(q, id)`), Go constants inline, raw Go strings for JSON/SQL text. A panic inside a Go `Close()` that a `try { } catch (_: Throwable) {}` used to swallow now propagates, as in Go (documented in dialect.md)
+- P-287 (behaviour): an exception thrown in a Kotlin lambda that Go calls as a `func(...) error` (`CheckRedirect`, form validators, `flag.Func`, `Cmd.Cancel`) is the returned `error`, no longer a panic through Go; where Go wraps that error (`*url.Error`) the caller catches a `GoError`. A named Go func type with an `error` (`fs.WalkDirFunc`, `filepath.WalkFunc`) is a typealias of the Kotlin function type, so a trailing lambda works (`fs.walkDir(fsys, ".") { path, d, err -> null }`)
+- P-278: the results of `slog.New`, `slog.NewJSONHandler`, `slog.NewTextHandler`, `DB.BeginTx`, `Conn.BeginTx` and the `QueryRow*` forms are non-null in the bindings; a `!!` on them is no longer needed
 
 ### New
 
-- none
+- P-293: a warning at a Kotlin `Pair` where a `log/slog` key-value function expects a key (`log.info("m", "k" to v)`, which slog logs as `!BADKEY` and `go vet` rejects); other Go `...any` (`fmt.Println`) are not checked
+- P-292: `gokotlin.http` client: `client { baseUrl = ..; timeout = .. }`, `get` / `post` / `postJson` returning text or decoding into a target, ctx forms, `GoError.httpStatus` / `httpBody` for a non-2xx answer (ADR-0038 amendment)
+- P-301: `String.trimIndent()`, `trimMargin(prefix)`, `replaceIndent`, `prependIndent`; a raw string literal receiver is trimmed at compile time (a plain Go string constant)
+- P-300: a plain `gokt build` of a library (no `fun main` in its non-test sources) warns at exported overloads that get mangled Go names (`Create_String_String_String`), with the `@GoName` fix that `--export-check` already names as an error (GK-110)
+- P-276: `gokotlin.json`: `toJson`, `toJsonIndented`, `decodeJson`, `isValidJson`, `forEachJson`, `jsonDecoder` / `jsonEncoder`, `GoError.jsonSyntaxOffset`
+- P-277: `gokotlin.httptest`: `serve`, `serveJson`, `bodyText`, `withTestServer` for testing handlers in-process
+- P-279, P-280: `gokotlin.sql`: `queryAll`, `queryFirst`, `queryFirstOrNull`, `forEachRow`, `GoError.isNoRows`, and `transaction { }` (commit on normal exit, rollback on an exception or a non-local `return`), with ctx and `TxOptions` forms on `DB`, `Tx` and `Conn`
+- P-290: `text.decodeJson<T>()` for collections and scalars, `db.queryValue<T>(sql, args...)` / `queryValueOrNull<T>` on `DB`, `Tx` and `Conn` (built on `zeroValue<T>()`)
+- P-281: `gokotlin.fs`: `readText`, `readTextOrNull`, `writeText`, `appendText`, `forEachLine`, `exists`, `mkdirAll`, `copyFile`, `copyTree`, `writeAtomic`, `withTempDir`
+- P-288: `gokotlin.fs` `walk(root) { path, entry -> null }`, `walkFiles(root)` and the `fs.FS` forms; the visitor returns `null`, `skipDir` or `skipAll`, Go's walk errors are thrown before the visitor sees an entry
+- P-286: `gokotlin.exec` `cmd.forEachOutputLine { line -> }` (stdout streamed line by line, the process is killed and waited for when the block throws) and `cmd.terminateGracefully(grace)` (SIGTERM on context cancel, kill after the grace period)
+- P-282: `gokotlin.exec`: `command(name, args) { }`, `outputText`, `combinedText`, `stdinText`, `inheritEnv`, `inheritIO`, `runExitCode()`, `GoError.exitCode` / `stderrText`
+- P-283: `gokotlin.slog`: `jsonLogger`, `textLogger`, `attr(key, value)`, `Logger.ifEnabled(level) { }`
+- P-285: `gokotlin.testing`: `t.subtest(name) { st -> }` (`rt.Subtest`: a failing or panicking subtest fails only itself, `--- FAIL: TestX/name`); `gokotlin.httptest`: `t.testServer(handler)` (closed by `t.Cleanup`)
+- P-284: a `@Test` function may take the Go test's `t: go.testing.T` (`t.tempDir()`, `t.cleanup { }`, `t.helper()`); ADR-0031 amendment
+- P-289: `zeroValue<T>()` in an inline function with a reified `T` is Go's `var v T`, for Go to fill through `ptr(v)` (ADR-0050)
 
 ### Fixed
 
-- none
+- P-297: `cipher.AEAD.Seal` / `Open` take `null` for `additionalData` (Go's common `Seal(nil, nonce, pt, nil)`); interface methods keep non-null `[]byte` parameters except a curated list, so Kotlin implementations of `io.Writer` still compile (GK-075, ADR-0009 amendment)
+- P-302: `::class.simpleName` (promised by D19) did not resolve; it is a compile-time `String` constant for a class literal, a reified `T` and a variable of a final static type, a diagnostic for an open/sealed/interface receiver
+- P-299: the stack trace of a Go runtime panic (index out of range, division by zero, nil dereference) caught by `try` starts at the line that panicked and names each Kotlin function once, as on the JVM; a Kotlin `throw` is unchanged (GK-108)
+- P-294: a local of type `Unit` compiled to `unsupported: type kotlin.Unit`; it is now no Go variable (its initializer runs as a statement). This made an inline helper that keeps its block value (`db.transaction { if (c) return "x" }`) fail with a `Unit` block; `val x = println()` works, `println(Unit)` prints `kotlin.Unit`, an expression-body `Unit` call of a try/finally helper gets the P-248 tail `defer`
 
 ## v0.7.1-alpha (2026-12-13)
 

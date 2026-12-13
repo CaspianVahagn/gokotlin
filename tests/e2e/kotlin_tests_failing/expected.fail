@@ -1,3 +1,10 @@
 CalcTest.kt:15: total of the accumulator. expected:<6> but was:<5>
 --- FAIL: TestCalcTest_fails
 --- PASS: TestCalcTest_passes
+--- FAIL: TestFailingSubtests
+--- FAIL: TestFailingSubtests/fails
+--- FAIL: TestFailingSubtests/panics
+--- PASS: TestFailingSubtests/passes
+--- PASS: TestFailingSubtests/afterwards
+SubtestTest.kt:11: sum in a subtest. expected:<6> but was:<5>
+uncaught exception: IllegalStateException: boom in a subtest

@@ -311,7 +311,8 @@ func AttachInstructions(address string, breakpoints []string) string {
 		_t5 = text_1[index_1+len(":"):]
 	}
 //line src/main/kotlin/NativeDebug.kt:100:5
-	return _t2 + _t3 + "  GoLand / IntelliJ + Go plugin : Run | Edit Configurations | Go Remote, host " + _t4 + ", port " + _t5 + "\n  VS Code  : a \"request\": \"attach\", \"mode\": \"remote\" launch configuration (docs/debugging.md)"
+	return _t2 + _t3 + "  GoLand / IntelliJ + Go plugin : Run | Edit Configurations | Go Remote, host " + _t4 + ", port " + _t5 + `
+  VS Code  : a "request": "attach", "mode": "remote" launch configuration (docs/debugging.md)`
 }
 
 // The `error` of a reply of Delve's JSON-RPC server, null when the call worked (`DelveReply.ok`).
@@ -529,7 +530,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	go func() {
 		for sig := range signals {
 //line src/main/kotlin/NativeDebug.kt:162:44
-			rt.ResultErr(rt.NotNil(cmd.Process).Signal(rt.NotNil(sig)))
+			_ = rt.NotNil(cmd.Process).Signal(rt.NotNil(sig))
 		}
 //line src/main/kotlin/NativeDebug.kt:161:8
 	}()
@@ -600,7 +601,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	}
 //line src/main/kotlin/NativeDebug.kt:195:9
 	Eprintln(AttachInstructions(_t12, result_6))
-	rt.ResultErr(cmd.Wait())
+	_ = cmd.Wait()
 	awaitCopy(copied)
 	code := rt.NotNil(cmd.ProcessState).ExitCode()
 	if code < 0 {
@@ -626,8 +627,8 @@ func awaitCopy(copied chan bool) {
 //
 //line src/main/kotlin/NativeDebug.kt:218:9
 func endDelve(cmd *exec.Cmd) {
-	rt.ResultErr(rt.NotNil(cmd.Process).Signal(syscall.SIGTERM))
-	rt.ResultErr(cmd.Wait())
+	_ = rt.NotNil(cmd.Process).Signal(syscall.SIGTERM)
+	_ = cmd.Wait()
 }
 
 // Sets [breaks] through Delve's JSON-RPC v2 API at [address] (one request at a time, one reply per line); they stay for every client that attaches later. Null when all were
@@ -686,7 +687,7 @@ func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 	id := 0
 	for _, b := range breaks {
 		id++
-		request := "{\"method\":\"RPCServer.CreateBreakpoint\",\"params\":[{\"Breakpoint\":{\"file\":" + JsonString(b.First) + ",\"line\":" + strconv.Itoa(b.Second) + "}}],\"id\":" + strconv.Itoa(id) + "}"
+		request := `{"method":"RPCServer.CreateBreakpoint","params":[{"Breakpoint":{"file":` + JsonString(b.First) + `,"line":` + strconv.Itoa(b.Second) + `}}],"id":` + strconv.Itoa(id) + "}"
 		var _t5 bool
 //line src/main/kotlin/NativeDebug.kt:241:13
 		var _t6 *string

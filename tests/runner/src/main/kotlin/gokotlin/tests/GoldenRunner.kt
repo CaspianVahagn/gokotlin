@@ -14,6 +14,8 @@ import java.util.concurrent.Executors
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
  * - A case with `<name>.test` is a Kotlin test case (P-45): its `_test.go` output is run with `go test -v` instead of `go run`; see [testStage].
  * - A case with `<name>.export` is compiled in export mode (P-37, ADR-0030 #3): an exported overload or a numbered exported name is an error; without the marker the same source builds with the mangled names (the twin case).
+ * - A case with `<name>.warn` holds the warnings of a case that compiles (P-293), compared like `.err`; `<name>.vet` holds the `go vet` findings that the case must produce (one substring per
+ *   line), for Go that is wrong on purpose and that a warning names.
  * - A case with `<name>.packages` is compiled as a multi-package project (S8-02, P-41): every Kotlin package is a Go package (`<case module>/<package path>`); the package of the file with `fun main` is the program. Expected `.go` files sit next to the sources by file name.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
@@ -69,6 +71,11 @@ class GoldenRunner(
         }
         if (compiled.exitCode != 0) return fail(c, FailKind.COMPILE, "compile", compiled.internalError ?: "internal error (exit ${compiled.exitCode})")
         if (errExpected != null) return fail(c, FailKind.DIAG_DIFF, "diag", "expected diagnostics, but the case compiled:\n${normalize(errExpected)}")
+        // `<case>.warn` (P-293): the warnings of a case that compiles, all of them in report order; without the file they are not compared
+        c.text("warn")?.let { warnExpected ->
+            val got = normalize(compiled.diagnostics.joinToString("\n"))
+            if (got != normalize(warnExpected)) return fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(warnExpected), got) + "\nall warnings:\n$got")
+        }
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
@@ -80,7 +87,13 @@ class GoldenRunner(
 
         // go vet
         val vet = GoTool.vet(out, all = c.file("packages") != null)
-        if (vet.exit != 0) return fail(c, FailKind.VET, "vet", vet.stderr + vet.stdout)
+        // `<case>.vet` (P-293): the findings that go vet must report (one substring per line), for a case whose Go is wrong on purpose (a warning of the compiler says so)
+        val vetSpec = c.text("vet")
+        if (vetSpec != null) {
+            if (vet.exit == 0) return fail(c, FailKind.VET, "vet", "expected go vet findings (.vet exists), but go vet passed")
+            val missing = vetSpec.lines().map { it.trim() }.filter { it.isNotEmpty() }.filter { it !in vet.stderr + vet.stdout }
+            if (missing.isNotEmpty()) return fail(c, FailKind.VET, "vet", "go vet lacks ${missing.joinToString()}:\n${vet.stderr}${vet.stdout}")
+        } else if (vet.exit != 0) return fail(c, FailKind.VET, "vet", vet.stderr + vet.stdout)
 
         // expected .go files
         for (f in goFiles) {

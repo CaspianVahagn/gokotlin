@@ -111,7 +111,7 @@ func FetchText(url string) string {
 		rt.Check(body.Close())
 //line src/main/kotlin/Http.kt:49:5
 	}()
-	return rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(body))))
+	return string(rt.Must(io.ReadAll(body)))
 }
 
 // Downloads [url] to [dest] through [dest].part, which is renamed when the download is complete and, with [expectedSha256], has the expected SHA-256: a file in place
@@ -171,13 +171,9 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 //line src/main/kotlin/Http.kt:91:1
 func FirstRedirect(url string) string {
 	c := client()
-	c.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
-//line src/main/kotlin/Http.kt:93:7
-		return rt.ErrorOf(func(_ *http.Request, _ []*http.Request) rt.GoError {
+	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
 //line src/main/kotlin/Http.kt:93:51
-			return rt.WrapError(http.ErrUseLastResponse)
-//line src/main/kotlin/Http.kt:93:23
-		}(p0, p1))
+		return http.ErrUseLastResponse
 	}
 //line src/main/kotlin/Http.kt:94:16
 	var _t1 *http.Response

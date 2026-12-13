@@ -8,19 +8,30 @@ import (
 
 // ToThrowable is the exception for a recovered panic value (S4-02, S4-03; the table of docs/spec/05-exceptions.md): a Throwable is itself; a Go
 // runtime error is the Kotlin exception of its kind (see runtimeErrorException); any other error is a GoError; any other value is a
-// RuntimeException with the text of the value (`panic(42)` is `RuntimeException: 42`). The stack is the one of the recovery site.
+// RuntimeException with the text of the value (`panic(42)` is `RuntimeException: 42`). The stack is the one of the panic site, folded (fromPanic).
 func ToThrowable(v any) Throwable {
 	switch x := v.(type) {
 	case Throwable:
 		return x
 	case runtime.Error:
-		return runtimeErrorException(x)
+		return fromPanic(runtimeErrorException(x))
 	case error:
-		return NewGoError(x)
+		return fromPanic(NewGoError(x))
 	default:
 		m := fmt.Sprint(v)
-		return NewRuntimeException(&m, nil)
+		return fromPanic(NewRuntimeException(&m, nil))
 	}
+}
+
+// fromPanic sets the trace of an exception that was made from a recovered panic (P-299): the stack starts at the panicking function, the throw site, as on
+// the JVM, not at the deferred function that recovered; and the closure frames of a function fold into one.
+func fromPanic(t Throwable) Throwable {
+	if b, ok := t.(interface{ base() *ThrowableBase }); ok {
+		b := b.base()
+		b.stack = panicSite(b.stack)
+		b.folded = true
+	}
+	return t
 }
 
 // runtimeErrorException is the Kotlin exception of a Go runtime error: an index out of range is an IndexOutOfBoundsException, a nil pointer dereference

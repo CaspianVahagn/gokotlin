@@ -1,0 +1,30 @@
+
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/product.schema.json",
+      "$dynamicAnchor": "meta",
+      "title": "app.Product",
+      "type": "object"
+    }
+    
+
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/product.schema.json",
+      "$dynamicAnchor": "meta",
+      "title": "Product",
+      "type": "object"
+    }
+    
+
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/product.schema.json",
+      "$dynamicAnchor": "meta",
+      "title": "unknown",
+      "type": "object"
+    }
+    
+{"id": 7, "item": "cup", "price": 4.5, "currency": "$"}
+{"$$ref": "#/price", "value": 12}
+price: 12 $, template text ${literal}

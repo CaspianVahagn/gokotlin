@@ -28,6 +28,22 @@ func TestRecover(t TB) {
 	t.Fatalf("%s", failureText(ToThrowable(r)))
 }
 
+// subtestRunner is `*testing.T` as Subtest needs it: `Run` takes a func of the concrete `*testing.T`, so Subtest is generic over the type that has it
+// (rt does not import `testing`, see TB).
+type subtestRunner[T TB] interface {
+	TB
+	Run(name string, f func(T)) bool
+}
+
+// Subtest runs `t.Run(name, ...)` whose body is f(st) under `defer TestRecover(st)` (P-285, spec 08 §6): an assertion or any other exception in f fails the
+// subtest `TestX/name` and the other subtests go on, where a panic in a plain `t.Run` goroutine ends the test binary. It returns what `t.Run` returns.
+func Subtest[T subtestRunner[T]](t T, name string, f func(T)) bool {
+	return t.Run(name, func(st T) {
+		defer TestRecover(st)
+		f(st)
+	})
+}
+
 // failureText is what TestRecover reports for the exception e: the message of an assertion, and for any other exception its text and frames.
 func failureText(e Throwable) string {
 	if _, ok := e.(AssertionError); ok {

@@ -60,9 +60,7 @@ func main() {
 	fmt.Println(Describe(root))
 //line concurrent_context.kt:32:5
 	ctx, cancel := context.WithCancel(root)
-	_t1 := time.Hour * 1
-//line concurrent_context.kt:33:5
-	child, cancelChild := context.WithTimeout(ctx, _t1)
+	child, cancelChild := context.WithTimeout(ctx, time.Hour*1)
 	defer func() {
 //line concurrent_context.kt:34:13
 		cancelChild()
@@ -70,26 +68,24 @@ func main() {
 	}()
 	fmt.Println("running: done=" + strconv.FormatBool(ctx.Done() != nil) + " child deadline=" + strconv.FormatBool(func() *rt.Pair[*time.Time, bool] {
 //line concurrent_context.kt:35:73
-		_t2, _t1 := child.Deadline()
+		_t1, _t2 := child.Deadline()
 //line concurrent_context.kt:35:73
-		return &rt.Pair[*time.Time, bool]{First: rt.Ptr(_t2), Second: _t1}
+		return &rt.Pair[*time.Time, bool]{First: rt.Ptr(_t1), Second: _t2}
 //line concurrent_context.kt:35:73
 	}().Second))
 	cancel()
 	fmt.Println("cancelled: " + strconv.FormatBool(IsDone(child)))
-//line concurrent_context.kt:40:35
-	_t3 := time.Millisecond * 5
 //line concurrent_context.kt:40:5
-	timed, stopTimed := context.WithTimeout(root, _t3)
+	timed, stopTimed := context.WithTimeout(root, time.Millisecond*5)
 	defer func() {
 //line concurrent_context.kt:41:13
 		stopTimed()
 //line concurrent_context.kt:41:11
 	}()
 	fmt.Println("timeout: " + Describe(timed))
-	_t4 := rt.Ptr(time.Now().Add(time.Hour * 1))
+	_t3 := rt.Ptr(time.Now().Add(time.Hour * 1))
 //line concurrent_context.kt:43:5
-	dated, stopDated := context.WithDeadline(root, *_t4)
+	dated, stopDated := context.WithDeadline(root, *_t3)
 	defer func() {
 //line concurrent_context.kt:44:13
 		stopDated()
@@ -97,11 +93,11 @@ func main() {
 	}()
 	fmt.Println("deadline: " + Describe(dated))
 //line concurrent_context.kt:48:23
-	_t5 := RequestKey
+	_t4 := RequestKey
 //line concurrent_context.kt:48:23
-	_t6 := NewRequestId("req-7")
+	_t5 := NewRequestId("req-7")
 //line concurrent_context.kt:48:5
-	withId := context.WithValue(root, _t5, _t6)
+	withId := context.WithValue(root, _t4, _t5)
 	fmt.Println("value: " + Describe(withId))
 	inner, stopInner := context.WithCancel(withId)
 	defer func() {
@@ -115,5 +111,5 @@ func main() {
 //line concurrent_context.kt:56:1
 func IsDone(ctx context.Context) bool {
 //line concurrent_context.kt:56:54
-	return rt.WrapError(ctx.Err()) != nil
+	return ctx.Err() != nil
 }

@@ -62,3 +62,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0047 | name-clash-type-keeps-name | Accepted | P-163 |
 | 0048 | non-null-go-results | Accepted | P-160 |
 | 0049 | readable-file-modes | Accepted | P-181 |
+| 0050 | reified-zero-value | Accepted | P-289 |

@@ -49,7 +49,7 @@ func main() {
 		}(p0, &p1)
 	}
 //line go_struct_value_to_any.kt:24:5
-	slog.SetDefault(slog.New(rt.IfaceOrNil[slog.Handler](slog.NewTextHandler(rt.NonNil(os.Stdout, "os.Stdout"), opts))))
+	slog.SetDefault(rt.NonNil(slog.New(rt.NonNil(slog.NewTextHandler(rt.NonNil(os.Stdout, "os.Stdout"), opts), "slog.NewTextHandler")), "slog.New"))
 //line go_struct_value_to_any.kt:27:5
 	slog.Info("hello", slog.String("k", "v"))
 	a := rt.Ptr(slog.String("k2", "v2"))

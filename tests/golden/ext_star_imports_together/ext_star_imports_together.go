@@ -30,10 +30,10 @@ func main() {
 	child, cancel := context.WithCancel(timed)
 //line ext_star_imports_together.kt:17:5
 	rt.NonNilResults("context.WithCancel", child, cancel)
-	fmt.Println("running: " + strconv.FormatBool(rt.WrapError(child.Err()) == nil))
+	fmt.Println("running: " + strconv.FormatBool(child.Err() == nil))
 	cancel()
-	fmt.Println("cancelled: " + strconv.FormatBool(rt.WrapError(child.Err()) != nil))
-	fmt.Println("todo: " + strconv.FormatBool(rt.WrapError(rt.NonNil(context.TODO(), "context.TODO").Err()) == nil))
+	fmt.Println("cancelled: " + strconv.FormatBool(child.Err() != nil))
+	fmt.Println("todo: " + strconv.FormatBool(rt.NonNil(context.TODO(), "context.TODO").Err() == nil))
 //line ext_star_imports_together.kt:24:15
 	srv := &http.Server{}
 //line ext_star_imports_together.kt:24:15

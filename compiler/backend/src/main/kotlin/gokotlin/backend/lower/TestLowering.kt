@@ -28,7 +28,11 @@ import org.jetbrains.kotlin.ir.expressions.impl.fromSymbolOwner
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetObjectValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrTryImpl
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.defaultType
+import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.name.FqName
@@ -44,13 +48,17 @@ import org.jetbrains.kotlin.name.Name
  * try { before(); test() } finally { after() }   // only the hooks that exist; `after` also runs when `before` or the test threw
  * ```
  *
+ * A test that declares `t: T` (`go.testing.T`, P-284, ADR-0031 amendment) is called with the wrapper's own `t`: `test(t)`. The wrapper's parameter is always
+ * called `t`; the test function keeps the name the user gave it (`fun x(tt: T)` is `func X(tt *testing.T)`, called as `X(t)`), so nothing is bound twice.
+ *
  * The hooks are the `@BeforeTest` / `@AfterTest` functions of the class (own members only), or of the file for a top-level test. A test of an `@Ignore`d class
  * or an `@Ignore`d function has an empty body ([GoktOrigins.TEST_IGNORED]), IrToGo prints `t.Skip`. The failure of an assertion is a panic that the
  * `defer rt.TestRecover(t)` of IrToGo turns into `t.Fatalf`; nothing here knows about it.
  *
  * The name is `Test<Function>` (top-level) or `Test<Class>_<function>`, made a Go identifier like any other name; [gokotlin.backend.codegen.GoNaming] numbers
- * a clash (`TestX_2`). A test must have no parameters, no type parameters, and not be `suspend` (write `= runBlocking { ... }`); its class must have a constructor
- * without parameters. Otherwise it is a diagnostic.
+ * a clash (`TestX_2`). A test must have no parameters other than one `t: T` (not nullable, no default value; `B` and `F` are not tests), no extension receiver,
+ * no context parameters, no type parameters, and not be `suspend` (write `= runBlocking { ... }`); its class must have a constructor without parameters.
+ * Otherwise it is a diagnostic.
  *
  * Runs right before the expression pass: its bodies are plain statements and calls.
  */
@@ -80,15 +88,28 @@ class TestLowering : GoktLowering {
     private fun isTest(f: IrSimpleFunction) = f.hasAnnotation(TEST)
 
     private fun entry(test: IrSimpleFunction, owner: IrClass?, hooks: Hooks, file: IrFile, ctx: GoktContext): IrSimpleFunction? {
-        fun bad(what: String): IrSimpleFunction? {
+        fun bad(what: String, at: Int = test.startOffset): IrSimpleFunction? {
             val fe = file.fileEntry
-            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(test.startOffset) + 1, fe.getColumnNumber(test.startOffset) + 1, "unsupported: $what"))
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at) + 1, fe.getColumnNumber(at) + 1, "unsupported: $what"))
             return null
         }
         val label = if (owner == null) "test function ${test.name}" else "test ${owner.name}.${test.name}"
-        if (test.parameters.any { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver } || test.typeParameters.isNotEmpty()) return bad("$label has parameters (a `@Test` function takes none)")
+        // P-284: no parameter, or exactly one of type `go.testing.T` (the Go test's `*testing.T`, ADR-0031 amendment)
+        val params = test.parameters.filter { it.kind != IrParameterKind.DispatchReceiver }
+        if (test.typeParameters.isNotEmpty()) return bad("$label has type parameters (a `@Test` function takes none)")
+        val shape = "a `@Test` function takes no parameter or one `t: T` of `go.testing`, the Go test's `*testing.T`"
+        if (params.any { it.kind == IrParameterKind.ExtensionReceiver }) return bad("$label has an extension receiver ($shape)")
+        if (params.any { it.kind != IrParameterKind.Regular }) return bad("$label has context parameters ($shape)")
+        if (params.size > 1) return bad("$label has ${params.size} parameters ($shape)", params[1].startOffset)
+        val tParam = params.singleOrNull()
+        if (tParam != null) {
+            val fqName = tParam.type.classFqName
+            val goTest = if (fqName == TESTING_B || fqName == TESTING_F) "; benchmarks and fuzz tests are not supported" else ""
+            if (!isTestingT(tParam.type)) return bad("$label: the parameter ${tParam.name} has type ${tParam.type.render()} ($shape$goTest)", tParam.startOffset)
+            if (tParam.defaultValue != null) return bad("$label: the parameter ${tParam.name} has a default value (the Go test passes its `*testing.T`)", tParam.startOffset)
+        }
         if (test.isSuspend) return bad("$label is `suspend` (write `= runBlocking { ... }`, ADR-0029 has no virtual time for `runTest`)")
-        for (h in hooks.before + hooks.after) if (h.parameters.any { it.kind == IrParameterKind.Regular } || h.isSuspend) return bad("the `@BeforeTest` / `@AfterTest` function ${h.name} must take no parameters and not be `suspend`")
+        for (h in hooks.before + hooks.after) if (h.parameters.any { it.kind == IrParameterKind.Regular } || h.isSuspend) return bad("the `@BeforeTest` / `@AfterTest` function ${h.name} must take no parameters (a hook gets no `t`) and not be `suspend`")
         val ignored = test.hasAnnotation(IGNORE) || owner?.hasAnnotation(IGNORE) == true
         var ctor: IrConstructor? = null
         if (owner != null && !ignored) {
@@ -111,13 +132,13 @@ class TestLowering : GoktLowering {
             endOffset = at.endOffset
         }
         fn.parent = file
-        // the `*testing.T`, replaced when the function is printed: here an `Any` that nothing reads
-        fn.addValueParameter { name = Name.identifier("t"); type = b.anyType; startOffset = at.startOffset; endOffset = at.endOffset }
+        // the `*testing.T`, whose Go type IrToGo prints: the test's `t: T` when it has one (passed on to it), else an `Any` that nothing reads
+        val t = fn.addValueParameter { name = Name.identifier("t"); type = tParam?.type ?: b.anyType; startOffset = at.startOffset; endOffset = at.endOffset }
         val body = b.irFactory.createBlockBody(at.startOffset, at.endOffset)
         fn.body = body
         if (ignored) return fn
 
-        fun call(f: IrSimpleFunction, receiver: () -> IrExpression?): IrExpression {
+        fun call(f: IrSimpleFunction, receiver: () -> IrExpression?): IrCallImpl {
             val c = IrCallImpl(at.startOffset, at.endOffset, f.returnType, f.symbol, 0, null, null)
             if (f.dispatchReceiverParameter != null) c.arguments[0] = receiver()
             return c
@@ -136,14 +157,13 @@ class TestLowering : GoktLowering {
         }
         val run = ArrayList<IrStatement>()
         for (h in hooks.before) run += call(h, receiver)
-        run += call(test, receiver)
+        run += call(test, receiver).also { c -> if (tParam != null) c.arguments[tParam.indexInParameters] = IrGetValueImpl(at.startOffset, at.endOffset, t.symbol) }
         if (hooks.after.isEmpty()) {
             body.statements += run
         } else {
             val tryBlock = IrBlockImpl(at.startOffset, at.endOffset, b.unitType, null, run)
             val finallyBlock = IrBlockImpl(at.startOffset, at.endOffset, b.unitType, null, hooks.after.map { call(it, receiver) })
-            val t = IrTryImpl(at.startOffset, at.endOffset, b.unitType, tryBlock, emptyList(), finallyBlock)
-            body.statements += t
+            body.statements += IrTryImpl(at.startOffset, at.endOffset, b.unitType, tryBlock, emptyList(), finallyBlock)
         }
         return fn
     }
@@ -155,6 +175,12 @@ class TestLowering : GoktLowering {
         private val BEFORE = FqName("kotlin.test.BeforeTest")
         private val AFTER = FqName("kotlin.test.AfterTest")
         private val IGNORE = FqName("kotlin.test.Ignore")
+        private val TESTING_T = FqName("go.testing.T")
+        private val TESTING_B = FqName("go.testing.B")
+        private val TESTING_F = FqName("go.testing.F")
+
+        /** `go.testing.T`, not nullable: the bound Go struct whose values are `*testing.T` (P-284). `B` and `F` (benchmarks, fuzz tests) are not test functions. */
+        fun isTestingT(type: IrType): Boolean = !type.isMarkedNullable() && type.classFqName == TESTING_T
 
         /** True when [file] has a `@Test` function that [TestLowering] turns into a Go test (top level, or a member of a top-level class), before the lowering ran: the file is a `_test.go` file. */
         fun hasTests(file: IrFile): Boolean = file.declarations.any { d ->

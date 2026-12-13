@@ -419,24 +419,41 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-276 | `gokotlin.json`: toJson, decodeJson(target), forEachJson, jsonDecoder/jsonEncoder (spec 08 §2) | — | scout |
-| [ ] | P-277 | `gokotlin.httptest` phase 1: serve, serveJson, bodyText, withTestServer (spec 08 §6) | — | scout |
-| [ ] | P-278 | Built-in `bind.nonNull` entries for slog, sql and testing (spec 08 X4) | — | scout |
-| [ ] | P-279 | `gokotlin.sql` reads: queryAll, queryFirst(OrNull), forEachRow, isNoRows (spec 08 §1) | P-271 | scout |
-| [ ] | P-280 | `gokotlin.sql` `transaction { }` on DB, ctx form with TxOptions on DB and Conn (spec 08 §1) | P-278, P-279 | scout |
-| [ ] | P-281 | `gokotlin.fs` files and lifetimes: readText, writeText, mkdirAll, exists, copyTree, writeAtomic, withTempDir (spec 08 §3) | — | scout |
-| [ ] | P-282 | `gokotlin.exec` core: command { }, inheritEnv, inheritIO, outputText, runExitCode, GoError.exitCode (spec 08 §5) | P-271 | scout |
-| [ ] | P-283 | `gokotlin.slog`: jsonLogger, textLogger, attr, ifEnabled + docs page (spec 08 §4) | P-278 | scout |
-| [ ] | P-284 | `@Test fun x(t: T)`: a Kotlin test gets Go's `*testing.T` (spec 08 X7, ADR-0031 amendment) | — | major |
-| [ ] | P-285 | `gokotlin.testing`: rt.Subtest and T.subtest; `gokotlin.httptest`: T.testServer (spec 08 §6 phase 2) | P-277, P-278, P-284 | scout |
-| [ ] | P-286 | `gokotlin.exec`: forEachOutputLine, terminateGracefully (spec 08 §5) | P-282, P-287 | scout |
-| [ ] | P-287 | A Kotlin lambda as a named Go func type with an `error` result (`fs.WalkDirFunc`) (spec 08 X3) | — | major |
-| [ ] | P-288 | `gokotlin.fs` walk and walkFiles over a path and an fs.FS (spec 08 §3) | P-281, P-287 | scout |
-| [ ] | P-289 | Zero value of a reified type parameter: `var v: T` is Go's `var v T` (spec 08 X5) | — | major |
-| [ ] | P-290 | `decodeJson<T>()` and `queryValue<T>` / `queryValueOrNull<T>` (spec 08 §1, §2) | P-276, P-279, P-289 | scout |
-| [ ] | P-291 | Readable Go polish found by the DSL probes: `string(b)`, discarded results (spec 08 X8) | — | major |
-| [ ] | P-292 | `gokotlin.http` client part: client { baseUrl }, get/post with text or JSON target (spec 08 OQ2) | P-276, P-277 | scout |
-| [ ] | P-293 | Warn when a Kotlin `Pair` goes into a Go `...any` (`log.info("m", "k" to v)` prints `!BADKEY`) | P-283 | major |
+| [x] | P-276 | `gokotlin.json`: toJson, decodeJson(target), forEachJson, jsonDecoder/jsonEncoder (spec 08 §2) | — | scout |
+| [x] | P-277 | `gokotlin.httptest` phase 1: serve, serveJson, bodyText, withTestServer (spec 08 §6) | — | scout |
+| [x] | P-278 | Built-in `bind.nonNull` entries for slog, sql and testing (spec 08 X4) | — | scout |
+| [x] | P-279 | `gokotlin.sql` reads: queryAll, queryFirst(OrNull), forEachRow, isNoRows (spec 08 §1) | P-271 | scout |
+| [x] | P-280 | `gokotlin.sql` `transaction { }` on DB, ctx form with TxOptions on DB and Conn (spec 08 §1) | P-278, P-279 | scout |
+| [x] | P-281 | `gokotlin.fs` files and lifetimes: readText, writeText, mkdirAll, exists, copyTree, writeAtomic, withTempDir (spec 08 §3) | — | scout |
+| [x] | P-282 | `gokotlin.exec` core: command { }, inheritEnv, inheritIO, outputText, runExitCode, GoError.exitCode (spec 08 §5) | P-271 | scout |
+| [x] | P-283 | `gokotlin.slog`: jsonLogger, textLogger, attr, ifEnabled + docs page (spec 08 §4) | P-278 | scout |
+| [x] | P-284 | `@Test fun x(t: T)`: a Kotlin test gets Go's `*testing.T` (spec 08 X7, ADR-0031 amendment) | — | major |
+| [x] | P-285 | `gokotlin.testing`: rt.Subtest and T.subtest; `gokotlin.httptest`: T.testServer (spec 08 §6 phase 2) | P-277, P-278, P-284 | scout |
+| [x] | P-286 | `gokotlin.exec`: forEachOutputLine, terminateGracefully (spec 08 §5) | P-282, P-287 | scout |
+| [x] | P-287 | A Kotlin lambda as a named Go func type with an `error` result (`fs.WalkDirFunc`) (spec 08 X3) | — | major |
+| [x] | P-288 | `gokotlin.fs` walk and walkFiles over a path and an fs.FS (spec 08 §3) | P-281, P-287 | scout |
+| [x] | P-289 | Zero value of a reified type parameter: `var v: T` is Go's `var v T` (spec 08 X5) | — | major |
+| [x] | P-290 | `decodeJson<T>()` and `queryValue<T>` / `queryValueOrNull<T>` (spec 08 §1, §2) | P-276, P-279, P-289 | scout |
+| [x] | P-291 | Readable Go polish found by the DSL probes: `string(b)`, discarded results (spec 08 X8) | — | major |
+| [x] | P-292 | `gokotlin.http` client part: client { baseUrl }, get/post with text or JSON target (spec 08 OQ2) | P-276, P-277 | scout |
+| [x] | P-293 | Warn when a Kotlin `Pair` goes into a Go `...any` (`log.info("m", "k" to v)` prints `!BADKEY`) | P-283 | major |
+| [x] | P-294 | Inline call in statement position: Unit lambda with a non-local `return` fails with `unsupported: type kotlin.Unit` (Q698) | — | major |
+
+## Genki findings (`genki/docs/gokotlin-findings.md`, open on v0.7.1-alpha)
+
+GK-042 is P-198 (parked); GK-068 is won't fix (CHANGELOG).
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | P-295 | Go package as a qualifier: `import go.crypto.sha256`, `sha256.new()` (GK-028, Q502) | — | major |
+| [ ] | P-296 | Share test helpers across packages (GK-029, Q505) | owner decision | research → scout |
+| [x] | P-297 | `[]byte` parameters nil-able: `AEAD.Seal/Open` `additionalData` (GK-075 rest) | — | scout |
+| [ ] | P-298 | `//line` paths of a program resolve below `gen/cmd/<program>/` (GK-107) | — | scout |
+| [x] | P-299 | Trace of a caught Go runtime panic: throw site first, each function once (GK-108) | — | scout |
+| [x] | P-300 | Warn in a plain library build on mangled exported overload names (GK-110, GK-005) | — | scout |
+| [x] | P-301 | `String.trimIndent()` / `trimMargin()`, folded for constant raw strings | — | scout |
+| [x] | P-302 | `::class.simpleName` (class literal and instance) does not resolve, D19 unverified | — | scout |
+| [ ] | P-303 | Go package qualifiers generated on demand only (P-295 cost: +49 % stubs, +12 % build) | P-295 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

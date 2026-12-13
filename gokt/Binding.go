@@ -258,7 +258,7 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 						_t8 = text
 					}
 //line src/main/kotlin/Binding.kt:65:21
-					texts[_t8] = rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(rc))))
+					texts[_t8] = string(rt.Must(io.ReadAll(rc)))
 //line src/main/kotlin/Binding.kt:64:17
 				}()
 			}
@@ -1928,7 +1928,7 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 //line src/main/kotlin/Binding.kt:464:21
 			if !known {
 //line src/main/kotlin/Binding.kt:464:38
-				problems = append(problems, shown+":"+strconv.Itoa(a.Line)+":"+strconv.Itoa(a.Column)+": error: @GoBlankImport(\""+path+"\"): not a Go package of the standard library or of a module in go.mod")
+				problems = append(problems, shown+":"+strconv.Itoa(a.Line)+":"+strconv.Itoa(a.Column)+`: error: @GoBlankImport("`+path+`"): not a Go package of the standard library or of a module in go.mod`)
 			}
 		}
 	}

@@ -191,10 +191,8 @@ func main() {
 	}()
 //line concurrent_suspend_bridge.kt:84:38
 	_t6 := rt.NonNil(context.Background(), "context.Background")
-//line concurrent_suspend_bridge.kt:84:38
-	_t7 := time.Millisecond * 50
 //line concurrent_suspend_bridge.kt:84:5
-	ctx, cancel := context.WithTimeout(_t6, _t7)
+	ctx, cancel := context.WithTimeout(_t6, time.Millisecond*50)
 	defer func() {
 //line concurrent_suspend_bridge.kt:85:13
 		cancel()
@@ -202,9 +200,9 @@ func main() {
 	}()
 	defer func() {
 //line concurrent_suspend_bridge.kt:86:5
-		if _t8 := recover(); _t8 != nil {
+		if _t7 := recover(); _t7 != nil {
 //line concurrent_suspend_bridge.kt:86:5
-			switch rt.ToThrowable(_t8).(type) {
+			switch rt.ToThrowable(_t7).(type) {
 			case rt.Throwable:
 //line concurrent_suspend_bridge.kt:89:9
 				fmt.Println("deadline reached the suspend code")

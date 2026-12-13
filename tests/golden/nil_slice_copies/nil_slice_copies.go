@@ -34,7 +34,7 @@ func NewDoc(names []string, ints []int, longs []int64, doubles []float64, floats
 //line nil_slice_copies.kt:21:1
 func Json(x any) string {
 //line nil_slice_copies.kt:21:47
-	return rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(x))))
+	return string(rt.Must(json.Marshal(x)))
 }
 
 //line nil_slice_copies.kt:23:1
@@ -47,7 +47,7 @@ func main() {
 //line nil_slice_copies.kt:27:1
 	defer rt.Uncaught()
 	d := NewDoc([]string{"x"}, []int{1}, []int64{1}, []float64{1.0}, []float32{1.0}, []int16{1}, []bool{true}, []rune{'a'}, []int8{1})
-	rt.Check(json.Unmarshal([]byte("{\"names\": null, \"ints\": null, \"longs\": null, \"doubles\": null, \"floats\": null, \"shorts\": null, \"bools\": null, \"chars\": null, \"bytes\": null}"), d))
+	rt.Check(json.Unmarshal([]byte(`{"names": null, "ints": null, "longs": null, "doubles": null, "floats": null, "shorts": null, "bools": null, "chars": null, "bytes": null}`), d))
 //line nil_slice_copies.kt:34:5
 	fmt.Println(Json(d.Names) + " " + strconv.Itoa(len(d.Names)) + " " + Json(d.Ints) + " " + strconv.Itoa(len(d.Ints)))
 //line nil_slice_copies.kt:37:5

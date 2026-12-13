@@ -25,7 +25,7 @@ func main() {
 	child, cancel := context.WithCancel(ctx)
 //line go_nonnull_results.kt:17:5
 	rt.NonNilResults("context.WithCancel", child, cancel)
-	fmt.Println(rt.WrapError(child.Err()) == nil)
+	fmt.Println(child.Err() == nil)
 	cancel()
 	_t1 := rt.WrapError(child.Err())
 //line go_nonnull_results.kt:20:26
@@ -77,20 +77,11 @@ func main() {
 	fmt.Println(rt.Str(_t8))
 //line go_nonnull_results.kt:29:5
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
-	defer func() {
-//line go_nonnull_results.kt:30:5
-		if _t9 := recover(); _t9 != nil {
-//line go_nonnull_results.kt:30:5
-			switch rt.ToThrowable(_t9).(type) {
-			case rt.GoError:
+//line go_nonnull_results.kt:31:9
+	if _, err := os.Open("/nonexistent/gokotlin"); err != nil {
+//line go_nonnull_results.kt:31:9
+		rt.Catch[rt.GoError](err)
 //line go_nonnull_results.kt:33:9
-				fmt.Println("open failed")
-			default:
-//line go_nonnull_results.kt:30:5
-				panic(_t9)
-			}
-		}
-//line go_nonnull_results.kt:30:5
-	}()
-	rt.Must(os.Open("/nonexistent/gokotlin"))
+		fmt.Println("open failed")
+	}
 }

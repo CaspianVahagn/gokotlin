@@ -246,13 +246,13 @@ func TasksJson(entries []*Entry) string {
 		}
 //line src/main/kotlin/Tasks.kt:48:9
 		first = false
-		sb.WriteString("{\"name\":")
+		sb.WriteString(`{"name":`)
 //line src/main/kotlin/Tasks.kt:49:40
 		_t1 := JsonString(e.Name)
 //line src/main/kotlin/Tasks.kt:49:33
 		sb.WriteString(_t1)
 //line src/main/kotlin/Tasks.kt:49:60
-		sb.WriteString(",\"kind\":")
+		sb.WriteString(`,"kind":`)
 //line src/main/kotlin/Tasks.kt:49:99
 		var _t2 string
 //line src/main/kotlin/Tasks.kt:49:103
@@ -265,13 +265,13 @@ func TasksJson(entries []*Entry) string {
 		}
 //line src/main/kotlin/Tasks.kt:49:81
 		sb.WriteString(JsonString(_t2))
-		sb.WriteString(",\"group\":")
+		sb.WriteString(`,"group":`)
 //line src/main/kotlin/Tasks.kt:50:41
 		_t3 := JsonString(e.Group)
 //line src/main/kotlin/Tasks.kt:50:34
 		sb.WriteString(_t3)
 //line src/main/kotlin/Tasks.kt:50:62
-		sb.WriteString(",\"description\":")
+		sb.WriteString(`,"description":`)
 //line src/main/kotlin/Tasks.kt:50:97
 		_t4 := JsonString(e.Summary)
 //line src/main/kotlin/Tasks.kt:50:90

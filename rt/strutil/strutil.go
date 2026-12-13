@@ -306,3 +306,96 @@ func FormatRadix(n int64, radix int) string {
 	checkRadix(radix)
 	return strconv.FormatInt(n, radix)
 }
+
+// indentWidth is Kotlin's indentWidth: the number of leading IsWhitespace characters, the whole length of a blank line.
+func indentWidth(s string) int {
+	n := 0
+	for _, r := range s {
+		if !IsWhitespace(r) {
+			break
+		}
+		n++
+	}
+	return n
+}
+
+// dropRunes is Kotlin's String.drop(n) for the whitespace prefix of a line: n code points (all whitespace, so one UTF-16 char each).
+func dropRunes(s string, n int) string {
+	for i := range s {
+		if n == 0 {
+			return s[i:]
+		}
+		n--
+	}
+	return ""
+}
+
+// reindent is Kotlin's reindent: a blank first and last line are dropped, cut maps a line (ok false keeps it unchanged), the result is prefixed with indent.
+func reindent(lines []string, indent string, cut func(string) (string, bool)) string {
+	last := len(lines) - 1
+	out := make([]string, 0, len(lines))
+	for i, l := range lines {
+		if (i == 0 || i == last) && IsBlank(l) {
+			continue
+		}
+		if c, ok := cut(l); ok {
+			l = indent + c
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
+}
+
+// ReplaceIndent is Kotlin's String.replaceIndent(newIndent): the minimal common indent of the non-blank lines is replaced by newIndent, a blank first and last
+// line are dropped (P-301).
+func ReplaceIndent(s, newIndent string) string {
+	lines := Lines(s)
+	minIndent := -1
+	for _, l := range lines {
+		if IsBlank(l) {
+			continue
+		}
+		if w := indentWidth(l); minIndent < 0 || w < minIndent {
+			minIndent = w
+		}
+	}
+	if minIndent < 0 {
+		minIndent = 0
+	}
+	return reindent(lines, newIndent, func(l string) (string, bool) { return dropRunes(l, minIndent), true })
+}
+
+// TrimIndent is Kotlin's String.trimIndent: ReplaceIndent with "".
+func TrimIndent(s string) string { return ReplaceIndent(s, "") }
+
+// ReplaceIndentByMargin is Kotlin's String.replaceIndentByMargin: a line whose first non-blank character starts marginPrefix loses everything up to and including
+// it, any other line is kept. A blank marginPrefix is an IllegalArgumentException.
+func ReplaceIndentByMargin(s, newIndent, marginPrefix string) string {
+	if IsBlank(marginPrefix) {
+		panic(rt.NewIllegalArgumentException(rt.Ptr("marginPrefix must be non-blank string."), nil))
+	}
+	return reindent(Lines(s), newIndent, func(l string) (string, bool) {
+		rest := strings.TrimLeftFunc(l, IsWhitespace)
+		if rest != "" && strings.HasPrefix(rest, marginPrefix) {
+			return rest[len(marginPrefix):], true
+		}
+		return "", false
+	})
+}
+
+// TrimMargin is Kotlin's String.trimMargin(marginPrefix).
+func TrimMargin(s, marginPrefix string) string { return ReplaceIndentByMargin(s, "", marginPrefix) }
+
+// PrependIndent is Kotlin's String.prependIndent: indent before every non-blank line, a blank line shorter than indent becomes indent.
+func PrependIndent(s, indent string) string {
+	lines := Lines(s)
+	for i, l := range lines {
+		switch {
+		case !IsBlank(l):
+			lines[i] = indent + l
+		case utf8.RuneCountInString(l) < utf8.RuneCountInString(indent):
+			lines[i] = indent
+		}
+	}
+	return strings.Join(lines, "\n")
+}

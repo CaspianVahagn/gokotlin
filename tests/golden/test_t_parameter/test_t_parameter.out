@@ -1,0 +1,33 @@
+=== RUN   TestWithT
+file before
+temp dir set: true
+cleanup ran
+--- PASS: TestWithT
+=== RUN   TestOtherName
+file before
+    tparam_test.kt:27: logged
+=== RUN   TestOtherName/sub
+    tparam_test.kt:28: in a plain t.Run
+--- PASS: TestOtherName
+    --- PASS: TestOtherName/sub
+=== RUN   TestFailsInHelper
+file before
+    tparam_test.kt:33: expected:<5> but was:<4>
+--- FAIL: TestFailsInHelper
+=== RUN   TestWithoutT
+file before
+a test without t
+--- PASS: TestWithoutT
+=== RUN   TestTimerTest_ticks
+    tparam_test.kt:58: ticks = 2
+after, ticks = 2
+--- PASS: TestTimerTest_ticks
+=== RUN   TestTimerTest_skipped
+    tparam_test.kt:64: ignored
+--- SKIP: TestTimerTest_skipped
+=== RUN   TestSharedTest_inObject
+    tparam_test.kt:72: object test
+--- PASS: TestSharedTest_inObject
+FAIL
+FAIL	goldencase
+FAIL

@@ -576,3 +576,31 @@ func TestSetLength(t *testing.T) {
 		SetLength(NewBuilder("a"), -1)
 	}()
 }
+
+func TestIndentFunctions(t *testing.T) {
+	iae := func(f func()) (ok bool) {
+		defer func() { _, ok = recover().(rt.IllegalArgumentException) }()
+		f()
+		return
+	}
+	tests := []struct {
+		name, got, want string
+	}{
+		{"trimIndent", TrimIndent("\n    a\n      b\n\n    c\n    "), "a\n  b\n\nc"},
+		{"trimIndent blank long line keeps rest", TrimIndent("  a\n      \n  b"), "a\n    \nb"},
+		{"trimIndent tab", TrimIndent("\t\ta\n\t\t\tb"), "a\n\tb"},
+		{"trimIndent only blank", TrimIndent("  \n  "), ""},
+		{"replaceIndent", ReplaceIndent("  a\n    b", "> "), "> a\n>   b"},
+		{"trimMargin", TrimMargin("\n  |a\n  |  b\n  x\n\n  |c\n", "|"), "a\n  b\n  x\n\nc"},
+		{"trimMargin custom", TrimMargin("#a\n  #b", "#"), "a\nb"},
+		{"prependIndent", PrependIndent("a\n\n  b", "  "), "  a\n  \n    b"},
+	}
+	for _, tt := range tests {
+		if tt.got != tt.want {
+			t.Errorf("%s = %q, want %q", tt.name, tt.got, tt.want)
+		}
+	}
+	if !iae(func() { TrimMargin("a", " ") }) {
+		t.Errorf("TrimMargin with a blank prefix does not panic with IllegalArgumentException")
+	}
+}

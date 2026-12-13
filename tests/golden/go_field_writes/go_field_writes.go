@@ -17,12 +17,12 @@ import (
 func main() {
 //line go_field_writes.kt:11:1
 	defer rt.Uncaught()
-	cmd := exec.Command("sh", "-c", "echo \"$GOKT_A $GOKT_B\"")
+	cmd := exec.Command("sh", "-c", `echo "$GOKT_A $GOKT_B"`)
 	extra := &[]string{"GOKT_A=one"}
 	*extra = append(*extra, "GOKT_B=two")
 	cmd.Env = *extra
 	fmt.Println(len(*&cmd.Env))
-	fmt.Println(strutil.Trim(rt.DecodeToString(rt.Int8s(rt.Must(cmd.Output())))))
+	fmt.Println(strutil.Trim(string(rt.Must(cmd.Output()))))
 //line go_field_writes.kt:19:5
 	cmd2 := rt.NotNil(exec.Command("true"))
 	cmd2.Args = []string{"echo", "args field"}
@@ -71,16 +71,13 @@ func main() {
 	defer server.Close()
 	seen := 0
 	client := &http.Client{}
-	client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
-//line go_field_writes.kt:32:16
-		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
-			seen += len(via)
-			fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
-			return rt.WrapError(http.ErrUseLastResponse)
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) (result error) {
 //line go_field_writes.kt:32:32
-		}(p0, p1))
+		defer rt.Caught(&result)
+		seen += len(via)
+		fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
+		return http.ErrUseLastResponse
 	}
-//line go_field_writes.kt:37:9
 	response := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(response.Status + " " + strconv.Itoa(seen))
 	rt.Check(rt.NotNil(response.Body).Close())

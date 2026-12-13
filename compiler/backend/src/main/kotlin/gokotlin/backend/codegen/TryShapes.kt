@@ -184,8 +184,8 @@ class TryShapes(
 
     /** The Go call of the statement [s] when [s] is a site of an error check (see [SiteKind]). */
     private fun siteOf(s: IrStatement, fn: IrFunction?): Pair<IrCall, SiteKind>? = when {
-        s is IrCall -> s.takeIf { errorCall(it, fn) }?.let { it to SiteKind.CALL }
-        s is IrTypeOperatorCall && s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> (s.argument as? IrCall)?.takeIf { errorCall(it, fn) }?.let { it to SiteKind.CALL }
+        s is IrCall -> s.takeIf { errorCall(it, fn, valueUsed = false) }?.let { it to SiteKind.CALL }
+        s is IrTypeOperatorCall && s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> (s.argument as? IrCall)?.takeIf { errorCall(it, fn, valueUsed = false) }?.let { it to SiteKind.CALL }
         s is IrVariable && !s.isLateinit && s.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE && s.origin != IrDeclarationOrigin.FOR_LOOP_ITERATOR ->
             (s.initializer as? IrCall)?.takeIf { errorCall(it, fn) && hasValue(it) }?.let { it to SiteKind.DECLARE }
         s is IrSetValue && (s.symbol.owner as? IrVariable)?.isLateinit != true -> (s.value as? IrCall)?.takeIf { errorCall(it, fn) && hasValue(it) }?.let { it to SiteKind.STORE }
@@ -197,15 +197,16 @@ class TryShapes(
     /**
      * True for the call of a Go function whose `error` is thrown (`rt.Check(f())`, `rt.Must(f())`) with at most one other result, no result that Kotlin
      * checks for nil (`rt.NonNil` throws), a result conversion that cannot fail, and arguments that are [safe] and give Go nothing to call back into Kotlin
-     * with: no function value, no Kotlin object that implements a Go interface.
+     * with: no function value, no Kotlin object that implements a Go interface. P-291: a call whose value nobody reads ([valueUsed] false, `stat(path)` as a
+     * statement) is neither checked nor converted (`_, err := os.Stat(path)`), so its result may be one Kotlin would check.
      */
-    private fun errorCall(c: IrCall, fn: IrFunction?): Boolean {
+    private fun errorCall(c: IrCall, fn: IrFunction?, valueUsed: Boolean = true): Boolean {
         val callee = c.symbol.owner
         val stub = GoStub.ofFunction(callee) ?: return false
         if (callee.correspondingPropertySymbol != null) return false
         if (!stub.error || stub.asResult || stub.results > 1 || stub.via.isNotEmpty()) return false
         if (stub.recv in setOf("convert", "operator", "copy", "call")) return false
-        if (stub.results == 1 && (0 in stub.nonNull || stub.returns.firstOrNull().orEmpty() !in SAFE_RESULT_TOKENS)) return false
+        if (valueUsed && stub.results == 1 && (0 in stub.nonNull || stub.returns.firstOrNull().orEmpty() !in SAFE_RESULT_TOKENS)) return false
         var position = 0
         for ((i, param) in callee.parameters.withIndex()) {
             val a = c.arguments.getOrNull(i)
@@ -278,7 +279,7 @@ class TryShapes(
 
     private fun safeCall(c: IrCall, fn: IrFunction?): Boolean {
         val callee = c.symbol.owner
-        if (GoStub.ofFunction(callee) != null) return false
+        GoStub.ofFunction(callee)?.let { return goPackageValue(callee, it) }
         val args = c.arguments
         return when (val kind = Builtins.classify(callee, args.size)) {
             is CalleeKind.Operator -> args.all { it != null && safe(it, fn) } && (kind.op != "==" || callee.name.asString() != "EQEQ" || comparable(args))
@@ -288,6 +289,18 @@ class TryShapes(
             is CalleeKind.ArrayOp -> kind.op == "size" && args.size == 1 && args[0]?.let { safe(it, fn) } == true
             else -> fieldRead(c)
         }
+    }
+
+    /**
+     * P-291 (Q714): the read of a Go package variable or constant (`http.ErrUseLastResponse`, `fs.SkipDir`, `slog.LevelDebug`): a top-level property of a binding
+     * stub whose value is not checked for nil (no `nonNull`, rt.NonNil throws) and whose conversion cannot fail (none, `error` is rt.WrapError, `bytes` rt.Int8s).
+     * Any other Go declaration (a function, a method, a field) is not safe.
+     */
+    private fun goPackageValue(callee: IrSimpleFunction, stub: GoStub): Boolean {
+        val property = callee.correspondingPropertySymbol?.owner ?: return false
+        if (property.getter !== callee || property.parent !is IrFile || callee.parameters.isNotEmpty()) return false
+        if (TypeMapper.isMutableList(callee.returnType)) return false
+        return stub.nonNull.isEmpty() && stub.returns.size <= 1 && stub.returns.firstOrNull().orEmpty() in SAFE_RESULT_TOKENS
     }
 
     /** `x.name` of a property of a class of the program that is a plain Go field (no accessor method, not `lateinit`, not delegated) on a [trusted] receiver. */
@@ -344,21 +357,22 @@ class TryShapes(
      *   cannot panic (a `nil` reaches the method when it runs, as the Kotlin call would), and the struct is read when the method runs. An interface (a
      *   `nil` one panics at the `defer`), an open class, a value receiver (a copy of the struct at the `defer`) are not.
      *
-     * IrToGo checks the Go of the block as well: one statement `x.M()` with no arguments.
+     * P-291 (X8): a Go method whose `error` the block drops is deferred as well, Go drops a deferred call's results: the `fResult` twin as a statement
+     * (`rows.closeResult()`, `recv = "pointer"`, `asResult`, no value result) and the call alone in a `try` whose only catch is an empty `catch (_: Throwable)`
+     * ([droppedError]). The receiver may then also be a Go interface when it is a local `val` that holds `x!!` (`val body = resp.body!!`): the check made it a
+     * non-nil interface, so registering `body.Close` cannot panic.
+     *
+     * IrToGo checks the Go of the block as well: one statement `x.M()` (or `_ = x.M()`) with no arguments.
      */
     fun deferredCall(t: IrTry): IrCall? {
-        var e: IrStatement = t.finallyExpression ?: return null
-        while (true) {
-            e = when {
-                e is IrContainerExpression && e.statements.size == 1 -> e.statements.single()
-                e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> e.argument
-                else -> break
-            }
-        }
+        var e: IrStatement = unwrapped(t.finallyExpression ?: return null)
+        var dropsError = false
+        if (e is IrTry) { e = droppedError(e) ?: return null; dropsError = true }
         val call = e as? IrCall ?: return null
         val callee = call.symbol.owner
         if (call.superQualifierSymbol != null || callee.isSuspend || callee.isInline || callee.isFakeOverride || callee.correspondingPropertySymbol != null) return null
         if (callee.typeParameters.isNotEmpty() || call.typeArguments.isNotEmpty()) return null
+        if (callee.parameters.none { it.kind != IrParameterKind.Regular }) return call.takeIf { packageFunction(t, call, dropsError) }
         if (callee.parameters.size != 1 || callee.parameters[0].kind != IrParameterKind.DispatchReceiver) return null
         val r = call.arguments.singleOrNull() as? IrGetValue ?: return null
         if (r.type.isMarkedNullable()) return null
@@ -371,14 +385,85 @@ class TryShapes(
         if (!stable || stores(t, owner) != 0) return null
         val cls = (r.type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
         if (callee.parent !== cls) return null // declared on the receiver's own type: not inherited, not promoted
-        return call.takeIf { pointerMethod(cls, callee, r.type) }
+        if (GoStub.isStubClass(cls) && GoStub.isInterface(cls)) return call.takeIf { dropsError && checkedInterface(owner, callee) }
+        return call.takeIf { pointerMethod(cls, callee, r.type, dropsError) }
     }
 
-    /** See [deferredCall]: [callee], declared in [cls], is a method with a pointer receiver on the struct that a value of [type] points to. */
-    private fun pointerMethod(cls: IrClass, callee: IrSimpleFunction, type: IrType): Boolean {
+    /**
+     * See [deferredCall], P-291: [call] (in the `finally` of [t]) is the call of a Go package function (`os.RemoveAll(dir)`) whose arguments Go may evaluate at
+     * the `defer`: constants and [stableRead]s, passed as they are (no conversion token, no vararg), and whose `error` is dropped or which has none.
+     */
+    private fun packageFunction(t: IrTry, call: IrCall, dropsError: Boolean): Boolean {
+        val stub = GoStub.ofFunction(call.symbol.owner) ?: return false
+        if (stub.recv.isNotEmpty() || stub.pkg.isEmpty() || stub.via.isNotEmpty() || stub.nonNull.isNotEmpty() || stub.params.any { it.isNotEmpty() }) return false
+        val errorDropped = if (stub.asResult) stub.error && stub.results == 0 else !stub.error || dropsError && stub.results == 0
+        if (!errorDropped || (!stub.error && stub.results != 0)) return false
+        return call.arguments.all { a -> a is IrConst || (a is IrGetValue && stableRead(t, a)) }
+    }
+
+    /** A read of a `val` (not `lateinit`) or a parameter, not nullable, that [t] stores nowhere: Go reads the same value at the `defer` as Kotlin at the end. */
+    private fun stableRead(t: IrTry, r: IrGetValue): Boolean {
+        if (r.type.isMarkedNullable()) return false
+        val owner = r.symbol.owner
+        val stable = when (owner) {
+            is IrVariable -> !owner.isVar && !owner.isLateinit
+            is IrValueParameter -> true
+            else -> false
+        }
+        return stable && stores(t, owner) == 0
+    }
+
+    /** The statement inside the blocks of one statement and the coercions to Unit around [e]. */
+    private fun unwrapped(e: IrStatement): IrStatement {
+        var x = e
+        while (true) {
+            x = when {
+                x is IrContainerExpression && x.statements.size == 1 -> x.statements.single()
+                x is IrTypeOperatorCall && x.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> x.argument
+                else -> return x
+            }
+        }
+    }
+
+    /**
+     * P-291: the one call of the `try` [t] that drops the `error` of a Go call, `try { c.close() } catch (_: Throwable) {}`: no `finally`, one catch of `Throwable`
+     * with an empty body, a body that is one call (its receiver checked by [deferredCall]). Null for any other `try`. As an error check (P-246) its Go is
+     * `_ = c.Close()`: what the catch would have caught is the call's `error`, which nobody reads.
+     */
+    private fun droppedError(t: IrTry): IrCall? {
+        if (t.finallyExpression != null || t.catches.size != 1) return null
+        val c = t.catches.single()
+        if (TypeMapper.exceptionClass(c.catchParameter.type)?.let { TypeMapper.exceptionName(it) } != "Throwable") return null
+        val handler = c.result
+        if (handler !is IrContainerExpression || handler.statements.isNotEmpty()) return null
+        val call = unwrapped(t.tryResult) as? IrCall ?: return null
+        val stub = GoStub.ofFunction(call.symbol.owner) ?: return null
+        return call.takeIf { stub.error && !stub.asResult && stub.results == 0 }
+    }
+
+    /**
+     * See [deferredCall]: [owner] is a local `val` whose initializer is `x!!` and [callee] a method of the Go interface (`recv = "interface"`) that returns only an
+     * `error`. Not a parameter: a Go caller may pass a nil interface for a non-null one.
+     */
+    private fun checkedInterface(owner: IrValueDeclaration, callee: IrSimpleFunction): Boolean {
+        val v = owner as? IrVariable ?: return false
+        val init = v.initializer as? IrCall ?: return false
+        val f = init.symbol.owner
+        val notNull = f.name.asString() == "CHECK_NOT_NULL" && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir"
+        val stub = GoStub.ofFunction(callee) ?: return false
+        return notNull && stub.recv == "interface" && stub.via.isEmpty() && stub.error && !stub.asResult && stub.results == 0 && stub.nonNull.isEmpty()
+    }
+
+    /**
+     * See [deferredCall]: [callee], declared in [cls], is a method with a pointer receiver on the struct that a value of [type] points to. [dropsError]: the
+     * call's `error` is dropped (it is no exception of the block).
+     */
+    private fun pointerMethod(cls: IrClass, callee: IrSimpleFunction, type: IrType, dropsError: Boolean): Boolean {
         if (GoStub.isStubClass(cls)) {
             val stub = GoStub.ofFunction(callee) ?: return false
-            return GoStub.isStruct(cls) && stub.recv == "pointer" && stub.via.isEmpty() && !stub.error && !stub.asResult && stub.nonNull.isEmpty()
+            // the `fResult` twin of a method that returns only an `error` (`closeResult()`), or the throwing one inside a [droppedError] `try`
+            val errorDropped = if (stub.asResult) stub.error && stub.results == 0 else !stub.error || dropsError && stub.results == 0
+            return GoStub.isStruct(cls) && stub.recv == "pointer" && stub.via.isEmpty() && errorDropped && stub.nonNull.isEmpty()
         }
         val fq = cls.kotlinFqName.asString()
         if (TypeMapper.mapFq(fq) is GoType.Pointer) return true
@@ -418,6 +503,10 @@ class TryShapes(
         val n = st.size
         if (n == 0) return null
         val last = st[n - 1]
+        // Q692 (P-294): `return Unit` of a function without a Go result after the `try` (the expression body `fun f(p: String) = forEachLine(p) { }`) is
+        // the end of the function itself: the `try` before it ends the body, the `return` is dropped with the statements it replaces
+        if (outer == null && !hasResult && n >= 2 && last is IrReturn && last.returnTargetSymbol.owner === f && last.value.let { it is IrGetObjectValue && TypeMapper.isUnit(it.type) })
+            return tailOf(f, st.subList(0, n - 1), root, hasResult, null)
         val from: Int
         var result: IrVariable? = null
         val x: IrStatement

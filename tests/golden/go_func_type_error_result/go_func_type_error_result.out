@@ -1,0 +1,16 @@
+[., a, a/x.txt, c, c/z.txt, top.txt]
+[., top.txt]
+GoError: permission denied
+same=true stop at a/x.txt
+bad
+true
+[missing: true true, thrown]
+[-1, -1, -1, 9, 7, -1, 7, 7]
+permission denied 502
+debug
+GoError: invalid value "loud" for flag -level: IllegalArgumentException: no such level
+[/a/b/y.txt=2, /a/x.txt=1, /c/z.txt=3, /top.txt=4]
+[/c/z.txt=3, /top.txt=4]
+8
+signal: killed calls=1
+signal: killed calls=1

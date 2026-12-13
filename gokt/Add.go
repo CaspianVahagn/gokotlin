@@ -36,13 +36,13 @@ const ADD_USAGE = "app <name> [--uses a,b] [--module <go module path>] [--move-r
 var projectName = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 //line src/main/kotlin/Add.kt:14:9
-var pluginVersionLine = regexp.MustCompile("id\\s*\\(\\s*\"io\\.github\\.caspianvahagn\\.gokotlin\"\\s*\\)\\s*version\\s*\"([^\"]+)\"")
+var pluginVersionLine = regexp.MustCompile(`id\s*\(\s*"io\.github\.caspianvahagn\.gokotlin"\s*\)\s*version\s*"([^"]+)"`)
 
 //line src/main/kotlin/Add.kt:15:9
-var localPluginBuild = regexp.MustCompile("includeBuild\\s*\\(\\s*\"([^\"]+)/gradle-plugin\"\\s*\\)")
+var localPluginBuild = regexp.MustCompile(`includeBuild\s*\(\s*"([^"]+)/gradle-plugin"\s*\)`)
 
 //line src/main/kotlin/Add.kt:16:9
-var localGoktHome = regexp.MustCompile("goktHome\\s*=\\s*file\\s*\\(\\s*\"([^\"]+)/cli/build/install/gokt\"\\s*\\)")
+var localGoktHome = regexp.MustCompile(`goktHome\s*=\s*file\s*\(\s*"([^"]+)/cli/build/install/gokt"\s*\)`)
 
 var rESERVED_NAMES = []string{"build", "buildSrc", "gen", "gradle", "src"}
 
@@ -772,8 +772,8 @@ func RunAdd(o *AddOptions, cwd string) int {
 	}
 //line src/main/kotlin/Add.kt:278:9
 	if rel != nil && !rt.EqVal(rel, "..") && !strings.HasPrefix(*rel, "../") {
-		if !strings.Contains(settings, "\""+*rel+"\"") && !strings.Contains(settings, "\":"+strings.ReplaceAll(*rel, "/", ":")+"\"") {
-			Note(rt.Str(own) + " is not a project of the Gradle build in " + root + " (its settings.gradle.kts does not include \"" + *rel + "\"): run gokt add in the build that " + *rel + " belongs to")
+		if !strings.Contains(settings, `"`+*rel+`"`) && !strings.Contains(settings, `":`+strings.ReplaceAll(*rel, "/", ":")+`"`) {
+			Note(rt.Str(own) + " is not a project of the Gradle build in " + root + ` (its settings.gradle.kts does not include "` + *rel + `"): run gokt add in the build that ` + *rel + " belongs to")
 			return 1
 		}
 	}
@@ -1104,7 +1104,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 			pluginVersion = ""
 		} else {
 //line src/main/kotlin/Add.kt:382:61
-			pluginVersion = " version \"" + setup.Version + "\""
+			pluginVersion = ` version "` + setup.Version + `"`
 		}
 //line src/main/kotlin/Add.kt:383:15
 		files = append(files, &rt.Pair[string, string]{First: name + "/build.gradle.kts", Second: AddTemplate("build.gradle.kts.project.tmpl", []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "PLUGIN_VERSION", Second: pluginVersion}, &rt.Pair[string, string]{First: "REPOSITORIES", Second: repositories}})})
@@ -1332,12 +1332,12 @@ func addProject(o *AddOptions, root string, settings string) int {
 	included := []string{}
 	if includedMoved {
 //line src/main/kotlin/Add.kt:426:33
-		included = append(included, "include(\""+rt.Str(moveDir)+"\")")
+		included = append(included, `include("`+rt.Str(moveDir)+`")`)
 	}
 //line src/main/kotlin/Add.kt:427:9
 	if settingsEdit.Changed {
 //line src/main/kotlin/Add.kt:427:40
-		included = append(included, "include(\""+name+"\")")
+		included = append(included, `include("`+name+`")`)
 	}
 //line src/main/kotlin/Add.kt:428:45
 	var _t33 string
@@ -1440,7 +1440,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 //line src/main/kotlin/Add.kt:431:9
 	if !setup.PluginShared {
 //line src/main/kotlin/Add.kt:431:30
-		fmt.Println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so " + name + "/build.gradle.kts names its version; declare it once in the root instead: plugins { id(\"" + pLUGIN_ID + "\") version \"" + setup.Version + "\" apply false }")
+		fmt.Println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so " + name + `/build.gradle.kts names its version; declare it once in the root instead: plugins { id("` + pLUGIN_ID + `") version "` + setup.Version + `" apply false }`)
 	}
 //line src/main/kotlin/Add.kt:432:9
 	if app {

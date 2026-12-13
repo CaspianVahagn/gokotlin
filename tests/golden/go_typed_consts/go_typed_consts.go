@@ -13,14 +13,10 @@ import (
 func main() {
 //line go_typed_consts.kt:7:1
 	defer rt.Uncaught()
-	_t1 := time.Second
-//line go_typed_consts.kt:8:5
-	twice := _t1 * 2
+	twice := time.Second * 2
 	five := time.Millisecond * 5
 	n := 3
-	_t2 := time.Second
-//line go_typed_consts.kt:11:5
-	three := _t2 * time.Duration(n)
+	three := time.Second * time.Duration(n)
 	fmt.Println(twice)
 	fmt.Println(five)
 	fmt.Println(three)

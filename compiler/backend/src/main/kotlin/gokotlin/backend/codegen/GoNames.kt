@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.lower.NestedClasses
+import gokotlin.backend.lower.TestLowering
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
@@ -139,6 +140,9 @@ object GoNameRules {
 class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false) {
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
+
+    /** P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`. */
+    private val isLibrary: Boolean = userFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
 
     private companion object { const val SELF_GUARD = "selfOrPanic" }
 
@@ -403,12 +407,21 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     private fun enumOfEntry(c: IrClass): IrClass? = (c.parent as? IrEnumEntry)?.parent as? IrClass ?: (c.parent as? IrClass)
 
-    /** The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. */
+    /**
+     * The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. A test class whose methods take
+     * `t: T` (`go.testing.T`, P-284) leaves `t` to that parameter: `TimerTest` has the receiver `tt` (the initials), not `t` with the parameter renamed `t_`.
+     */
     fun receiver(c: IrClass): String = if (c.kind == ClassKind.ENUM_ENTRY) enumOfEntry(c)?.let(::receiver) ?: "o" else receivers.getOrPut(c) {
         var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
-        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames) n += "_"
+        val testingT = testingTParameterNames(c)
+        if (n in testingT) n = c.name.asString().filter { it.isUpperCase() }.lowercase().takeIf { it.length > 1 } ?: n
+        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in testingT) n += "_"
         n
     }
+
+    /** The names of the `go.testing.T` parameters of the own functions of [c] (P-284); empty for every class that is not a test class. */
+    private fun testingTParameterNames(c: IrClass): Set<String> =
+        c.declarations.filterIsInstance<IrSimpleFunction>().flatMap { f -> f.parameters.filter { it.kind == IrParameterKind.Regular && TestLowering.isTestingT(it.type) } }.mapTo(HashSet()) { it.name.asString() }
 
     /**
      * The Go name of a type parameter (S3-13): the Kotlin name, escaped like a local when it is a keyword, a predeclared identifier, an import qualifier or
@@ -805,9 +818,10 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
         }
         // the same for the overloads of an exported name: `Show_Int`, `Show_String` (ADR-0030 #3, Q55)
-        if (exportCheck && onSurface) for (group in overloads) if (group.size >= 2 && group.any { isApi(it) }) {
+        // P-300: a library build without the export check says the same as a warning; a program has no Go consumer and stays silent
+        if ((exportCheck || isLibrary) && onSurface) for (group in overloads) if (group.size >= 2 && group.any { isApi(it) }) {
             val inSource = group.sortedBy { (it.decl as? IrDeclaration)?.startOffset ?: 0 }
-            problem(inSource.first().decl, "exported overload ${describe(inSource.first())} has the Go names ${inSource.joinToString(", ") { it.goName }}: name all but one with @GoName")
+            problem(inSource.first().decl, "exported overload ${describe(inSource.first())} has the Go names ${inSource.joinToString(", ") { it.goName }}: name all but one with @GoName", warning = !exportCheck)
         }
     }
 

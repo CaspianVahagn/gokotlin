@@ -158,13 +158,13 @@ func main() {
 //line go_struct_embedding.kt:17:1
 	defer rt.Uncaught()
 	m := NewMsg(NewEnvelope(2, "greet", 99), "hello")
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(m)))))
+	fmt.Println(string(rt.Must(json.Marshal(m))))
 	m.Envelope.V = 3
 	m.Envelope = NewEnvelope(4, "x", 5)
 	fmt.Println(m.Envelope.Type + " " + strconv.Itoa(m.Envelope.V))
 //line go_struct_embedding.kt:24:5
 	back := NewMsg(NewEnvelope(1, "", 0), "")
-	rt.Check(json.Unmarshal([]byte("{\"v\":7,\"type\":\"bye\",\"ts\":1,\"payload\":\"p\"}"), back))
+	rt.Check(json.Unmarshal([]byte(`{"v":7,"type":"bye","ts":1,"payload":"p"}`), back))
 	fmt.Println(back.String())
 	fmt.Println(rt.Equals(back, NewMsg(NewEnvelope(7, "bye", 1), "p")))
 	fmt.Println(back.HashCode() == NewMsg(NewEnvelope(7, "bye", 1), "p").HashCode())
@@ -172,9 +172,9 @@ func main() {
 	fmt.Println(c.String())
 	fmt.Println(c.Envelope == back.Envelope)
 //line go_struct_embedding.kt:33:5
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(NewOpt(nil, "n"))))))
+	fmt.Println(string(rt.Must(json.Marshal(NewOpt(nil, "n")))))
 	o := NewOpt(nil, "")
-	rt.Check(json.Unmarshal([]byte("{\"v\":9,\"note\":\"z\"}"), o))
+	rt.Check(json.Unmarshal([]byte(`{"v":9,"note":"z"}`), o))
 	_t1 := o.Envelope
 //line go_struct_embedding.kt:36:20
 	var _t2 *int
@@ -185,5 +185,5 @@ func main() {
 	}
 //line go_struct_embedding.kt:36:5
 	fmt.Println(rt.Str(_t2))
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(o)))))
+	fmt.Println(string(rt.Must(json.Marshal(o))))
 }

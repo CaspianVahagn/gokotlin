@@ -472,21 +472,18 @@ func (i *InputItem) Field() huh.Field {
 	input := huh.NewInput().Title(i.title).Description(i.description).Placeholder(i.builder.Placeholder).Password(i.builder.Password)
 	if check != nil {
 //line src/main/kotlin/tui/Fields.kt:216:13
-		input = input.Validate(func(p0 string) error {
-//line src/main/kotlin/tui/Fields.kt:216:27
-			return rt.ErrorOf(func(s string) rt.GoError {
-				message := check(s)
-				if message != nil {
-//line src/main/kotlin/tui/Fields.kt:218:38
-					return goError(*message)
-				}
-//line src/main/kotlin/tui/Fields.kt:218:60
-				return nil
+		input = input.Validate(func(s string) (result error) {
 //line src/main/kotlin/tui/Fields.kt:216:36
-			}(p0))
+			defer rt.Caught(&result)
+			message := check(s)
+			if message != nil {
+//line src/main/kotlin/tui/Fields.kt:218:38
+				return rt.ErrorOf(goError(*message))
+			}
+//line src/main/kotlin/tui/Fields.kt:218:60
+			return nil
 		})
 	}
-//line src/main/kotlin/tui/Fields.kt:221:9
 	return input.Value(&i.answer.Value)
 }
 

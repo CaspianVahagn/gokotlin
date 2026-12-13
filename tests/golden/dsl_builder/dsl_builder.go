@@ -23,7 +23,7 @@ func NewTag(name string) *Tag {
 
 //line dsl_builder.kt:8:5
 func (t *Tag) Attr(key string, value string) {
-	t.Attrs = t.Attrs + " " + key + "=\"" + value + "\""
+	t.Attrs = t.Attrs + " " + key + `="` + value + `"`
 }
 
 //line dsl_builder.kt:11:5

@@ -11,7 +11,12 @@ import (
 )
 
 //line const_reference.kt:1:7
-const SCHEMA = "\n    create table users (\n        id integer primary key,\n        name text not null\n    )\n"
+const SCHEMA = `
+    create table users (
+        id integer primary key,
+        name text not null
+    )
+`
 
 //line const_reference.kt:7:7
 const LIMIT = 25

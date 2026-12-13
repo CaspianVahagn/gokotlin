@@ -14,6 +14,17 @@ class QuoteTest {
     }
 
     @Test
+    fun rawStringWhereItReadsBetterAndMeansTheSame() {
+        // P-291: a `"` or three non-empty lines, printable ASCII and line breaks only, no backquote
+        assertEquals("`{\"id\": 1}`", BasicLit.string("{\"id\": 1}").value)
+        assertEquals("`a\nb\nc`", BasicLit.string("a\nb\nc").value)
+        assertEquals("`back\\slash \"q\"`", BasicLit.string("back\\slash \"q\"").value)
+        for (s in listOf("plain", "done\n", "a\nb\n", "say \"hi\" `x`", "caf\u00e9 \"q\"", "tab\t\"x\"", "cr\r\n\"x\"", "\"\u0000\"")) {
+            assertEquals(BasicLit.quote(s), BasicLit.string(s).value, s)
+        }
+    }
+
+    @Test
     fun bmpCharactersUseUnicodeEscape() {
         assertEquals("\"\\u00fc\\u4e2d\"", BasicLit.quote("\u00fc\u4e2d"))
     }

@@ -1099,10 +1099,10 @@ func GoToolEnv(forceWorkOff bool) []string {
 	return out
 }
 
-var jsonDir = regexp.MustCompile("\"Dir\":\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+var jsonDir = regexp.MustCompile(`"Dir":\s*"((?:[^"\\]|\\.)*)"`)
 
 //line src/main/kotlin/Resolve.kt:336:9
-var jsonError = regexp.MustCompile("\"Error\":\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+var jsonError = regexp.MustCompile(`"Error":\s*"((?:[^"\\]|\\.)*)"`)
 
 //line src/main/kotlin/Resolve.kt:338:9
 func isNetworkProblem(s string) bool {
@@ -1143,7 +1143,7 @@ func jsonText(body string) (result string) {
 		}
 //line src/main/kotlin/Resolve.kt:342:46
 	}()
-	return NewJsonParser("\"" + body + "\"").Str()
+	return NewJsonParser(`"` + body + `"`).Str()
 }
 
 // The directory of [module] at [version] in the Go module cache (`GoModDownload.fetch`): `go mod download -json <module>@<version>` in [root], so that `GOPROXY`, `GOFLAGS`,

@@ -88,10 +88,8 @@ func main() {
 		fmt.Println(result)
 //line concurrent_coroutine_interop.kt:35:38
 		_t3 := rt.NonNil(context.Background(), "context.Background")
-//line concurrent_coroutine_interop.kt:35:38
-		_t4 := time.Millisecond * 20
 //line concurrent_coroutine_interop.kt:35:5
-		ctx_, cancel := context.WithTimeout(_t3, _t4)
+		ctx_, cancel := context.WithTimeout(_t3, time.Millisecond*20)
 		defer func() {
 //line concurrent_coroutine_interop.kt:36:13
 			cancel()

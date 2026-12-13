@@ -47,6 +47,9 @@ class BindField(val name: String, val type: TypeRef, val embedded: Boolean, val 
 
 class BindMethod(val name: String, val pointerRecv: Boolean, val variadic: Boolean, val doc: String, val params: List<BindParam>, val results: List<BindParam>) {
     var listed = false
+
+    /** P-297: the indices of the `[]byte` parameters of an interface method that accept nil (`NIL_PARAM_DEFAULTS`). */
+    var nilParams: Set<Int> = emptySet()
 }
 
 class BindFunc(val name: String, val variadic: Boolean, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val results: List<BindParam>) {

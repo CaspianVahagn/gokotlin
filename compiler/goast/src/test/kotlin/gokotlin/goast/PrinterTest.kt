@@ -56,7 +56,8 @@ class PrinterTest {
         assertEquals("(*T)(x)", stableExpr(Conversion(GoType.Pointer(named("T")), id("x"))))
         assertEquals("[]byte(s)", stableExpr(Conversion(GoType.Slice(named("byte")), id("s"))))
         assertEquals("make([]int, 0, 8)", stableExpr(call(id("make"), TypeExpr(GoType.Slice(INT)), lit(0), lit(8))))
-        assertEquals("\"a\\n\\\"b\\\"\"", stableExpr(str("a\n\"b\"")))
+        assertEquals("`a\n\"b\"`", stableExpr(str("a\n\"b\""))) // P-291: a raw string
+        assertEquals("\"a\\n\"", stableExpr(str("a\n")))
         assertEquals("*p", stableExpr(Star(id("p"))))
         assertEquals("&x", stableExpr(Unary("&", id("x"))))
         assertEquals("!ok", stableExpr(Unary("!", id("ok"))))
@@ -329,5 +330,18 @@ class PrinterTest {
         assertEquals(listOf("dir/a.kt:3:5", "dir/a.kt:4:5"), Regex("(?m)^//line (.*)$").findAll(out).map { it.groupValues[1] }.toList(), out)
         assertTrue("\n\t//line" !in out, "directives must sit at column 1: $out")
         assertEquals(Printer.print(f).lines().size + 2, out.lines().size)
+    }
+
+    @Test
+    fun rawStringLinesAreNotIndentedAndCountForLineDirectives() {
+        fun at(line: Int) = SourcePos("a.kt", line, 5)
+        // P-291: the lines of a raw string literal are its text; the statement after it is three Go lines further, not one
+        val f = mainFile(
+            ExprStmt(call(id("f"), str("one \"1\"\ntwo\nthree")), at(3)),
+            ExprStmt(call(id("g")), at(4)),
+        )
+        val out = Printer(LineDirectivePolicy.onChange { it }).print(f)
+        assertTrue("\tf(`one \"1\"\ntwo\nthree`)\n" in out, out)
+        assertEquals(listOf("a.kt:3:5", "a.kt:4:5"), Regex("(?m)^//line (.*)$").findAll(out).map { it.groupValues[1] }.toList(), out)
     }
 }

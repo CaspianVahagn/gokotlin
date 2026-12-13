@@ -663,11 +663,22 @@ class StubGeneratorTest {
         )
     }
 
-    @Test fun `a named function type with methods, with an error result or with a struct parameter stays a class that can be called`() {
+    @Test fun `a named function type with methods, with a struct parameter or with several results stays a class that can be called`() {
         val text = one("net/http", types = namedType("HandlerFunc", func(params = p("n", int)), methods = method("Serve", params = p("n", int))) + "," +
-            namedType("Action", func(results = p("", error))) + "," + namedType("Visit", func(params = p("s", named("T", "net/http")))) + "," + struct("T"))
-        assertHas(text, "public external class HandlerFunc {", "public external class Action {", "public external class Visit {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke(")
-        assertLacks(text, "typealias HandlerFunc", "typealias Action", "typealias Visit")
+            namedType("Visit", func(params = p("s", named("T", "net/http")))) + "," + namedType("Pull", func(results = p("", int) + "," + p("", error))) + "," +
+            namedType("Check", func(results = p("", error)), methods = method("Name", results = p("", string))) + "," + struct("T"))
+        assertHas(text, "public external class HandlerFunc {", "public external class Visit {", "public external class Pull {", "public external class Check {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke(")
+        assertLacks(text, "typealias HandlerFunc", "typealias Visit", "typealias Pull", "typealias Check")
+    }
+
+    @Test fun `P-287 a named function type with an error parameter or result is a typealias without GoNamedType, its uses carry the fn conversion`() {
+        val text = one("io/fs", types = namedType("WalkDirFunc", func(params = p("path", string) + "," + p("err", error), results = p("", error))) + "," +
+            namedType("Action", func(results = p("", error))),
+            funcs = fn("WalkDir", params = p("root", string) + "," + p("fn", named("WalkDirFunc", "io/fs")), results = p("", error)) + "," +
+                fn("Default", results = p("", named("Action", "io/fs"))))
+        assertHas(text, "public typealias WalkDirFunc = (String, GoError?) -> GoError?", "public typealias Action = () -> GoError?",
+            "params = \",fn:;error>error\")\npublic external fun walkDir(root: String, fn: WalkDirFunc?)", "returns = \"fn:>error\"")
+        assertLacks(text, "class WalkDirFunc", "class Action", "GoNamedType(name = \"WalkDirFunc\"")
     }
 
     @Test fun `a named map type whose methods are Go-side hooks is a typealias, one with methods Kotlin could call stays a class`() {

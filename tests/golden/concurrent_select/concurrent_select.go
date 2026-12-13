@@ -153,10 +153,8 @@ func main() {
 	fmt.Println(PollUntilDone(ctx, make(chan int)))
 //line concurrent_select.kt:100:38
 	_t3 := rt.NonNil(context.Background(), "context.Background")
-//line concurrent_select.kt:100:38
-	_t4 := time.Millisecond * 5
 //line concurrent_select.kt:100:5
-	timed, stop := context.WithTimeout(_t3, _t4)
+	timed, stop := context.WithTimeout(_t3, time.Millisecond*5)
 	defer func() {
 //line concurrent_select.kt:101:13
 		stop()
@@ -166,14 +164,14 @@ func main() {
 	case <-timed.Done():
 		_t1 := rt.WrapError(timed.Err())
 //line concurrent_select.kt:104:47
-		var _t5 *string
+		var _t4 *string
 //line concurrent_select.kt:104:47
 		if _t1 != nil {
 //line concurrent_select.kt:104:47
-			_t5 = _t1.Message()
+			_t4 = _t1.Message()
 		}
 //line concurrent_select.kt:104:13
-		fmt.Println("deadline: " + rt.Str(_t5))
+		fmt.Println("deadline: " + rt.Str(_t4))
 	case <-time.After(time.Second * 2):
 		fmt.Println("too late")
 	}

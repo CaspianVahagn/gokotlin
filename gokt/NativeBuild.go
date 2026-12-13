@@ -861,12 +861,12 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	go func() {
 		for sig := range signals {
 //line src/main/kotlin/NativeBuild.kt:229:44
-			rt.ResultErr(rt.NotNil(cmd.Process).Signal(rt.NotNil(sig)))
+			_ = rt.NotNil(cmd.Process).Signal(rt.NotNil(sig))
 		}
 //line src/main/kotlin/NativeBuild.kt:228:8
 	}()
 //line src/main/kotlin/NativeBuild.kt:231:9
-	rt.ResultErr(cmd.Wait())
+	_ = cmd.Wait()
 	signal.Stop(signals)
 	code := rt.NotNil(cmd.ProcessState).ExitCode()
 	if code < 0 {

@@ -1,0 +1,10 @@
+IndexOutOfBoundsException: Index 5 out of bounds for length 2
+	at main.Pick (panic_trace_order.kt:4)
+	at main.main (panic_trace_order.kt:26)
+Boom: too big
+	at main.Helper (panic_trace_order.kt:8)
+	at main.main (panic_trace_order.kt:32)
+	at main.main (panic_trace_order.kt:31)
+ArithmeticException: / by zero
+	at main.Divide (panic_trace_order.kt:13)
+	at main.main (panic_trace_order.kt:38)
