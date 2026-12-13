@@ -46,6 +46,34 @@ class ResolveTest {
     }
 
     @Test
+    fun `the fixtures of a path dependency are compiled in a test build, a module dependency has none (P-307)`() {
+        val ws = tempDir()
+        val cache = join(ws, "cache")
+        project(join(cache, "x@v1.0.0"), "example.com/x", listOf(Pair("src/main/kotlin/x/X.kt", "package x\n"), Pair("src/testFixtures/kotlin/x/XFixtures.kt", "package x\n")))
+        project(join(ws, "lib"), "example.com/lib", listOf(Pair("src/main/kotlin/lib/L.kt", "package lib\n"), Pair("src/testFixtures/kotlin/lib/Fx.kt", "package lib\n")))
+        val app = project(join(ws, "app"), "example.com/app", listOf(
+            Pair("src/main/kotlin/app/Main.kt", "package app\n"),
+            Pair("src/testFixtures/kotlin/app/Own.kt", "package app\n"),
+            Pair("gokt.yaml", "dependencies:\n  - path: ../lib\n  - module: example.com/x@v1.0.0\n"),
+        ))
+        fun fetch(m: String, v: String, by: String): String = join(cache, "${m.substringAfterLast('/')}@$v")
+        val lib = join(ws, "lib", "src/main/kotlin/lib/L.kt")
+        val libFixture = join(ws, "lib", "src/testFixtures/kotlin/lib/Fx.kt")
+        val plain = resolveProject(app, false, ::fetch)
+        assertEquals(listOf(lib), plain.libraries[0].sources, "a build without the tests compiles no fixture")
+        assertEquals(emptyList<String>(), plain.allFixtureSources)
+        val t = resolveProject(app, true, ::fetch)
+        assertEquals(listOf(lib, libFixture), t.libraries[0].sources, "the fixtures follow the library's sources")
+        assertEquals(listOf(libFixture), t.libraries[0].fixtureSources)
+        assertEquals(emptyList<String>(), t.libraries[1].fixtureSources, "a module dependency ships without fixtures")
+        assertEquals(listOf(join(cache, "x@v1.0.0", "src/main/kotlin/x/X.kt")), t.libraries[1].sources)
+        assertEquals(listOf(join(app, "src/testFixtures/kotlin/app/Own.kt"), libFixture), t.allFixtureSources)
+        assertEquals(t.mainSources + t.fixtureSources, t.appSources, "the library's fixture is not the project's own file")
+        assertTrue(compiledSources(t).contains(libFixture), "it is part of the digest of a no-op build")
+        assertTrue(compileRequestJson(t, CompileOptions(false, emptyList(), false)).contains("\"fixtures\": [" + jsonString(join(app, "src/testFixtures/kotlin/app/Own.kt")) + "," + jsonString(libFixture) + "]"))
+    }
+
+    @Test
     fun `the problems of a project are the JVM's messages`() {
         val none = tempDir()
         assertEquals("no go.mod found in $none or any parent directory: run gokt inside a Go module (go mod init <module>)", message { resolveProject(none, false, ::noFetch) })

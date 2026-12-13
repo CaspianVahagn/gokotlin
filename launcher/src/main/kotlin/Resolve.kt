@@ -29,11 +29,13 @@ class ResolvedLibrary(
     val dir: String,
     /** `source` of its `gokt.yaml` below [dir]. */
     val sourceDir: String,
-    /** Its `.kt` files below [sourceDir], sorted. */
+    /** Its `.kt` files below [sourceDir], sorted; in a test build of the project a `path:` library's [fixtureSources] follow them (P-307). */
     val sources: List<String>,
     val requires: List<GoRequire>,
     /** `bind.nonNull` of its `gokt.yaml` (P-160). */
     val bindNonNull: List<String>,
+    /** P-307 (ADR-0052 amendment): the `.kt` files of its `src/testFixtures/kotlin`, already part of [sources]; only a `path:` library of a test build has them, sorted. */
+    val fixtureSources: List<String> = emptyList(),
 ) {
     val isPath: Boolean get() = version == null
 
@@ -56,6 +58,9 @@ class ResolvedProject(
     /** The `.kt` files of `src/testFixtures/kotlin` when the build compiles the tests (P-296, ADR-0052), sorted; else empty (they are then part of [uncompiledTests]). */
     val fixtureSources: List<String> = emptyList(),
 ) {
+    /** The fixtures the compile request lists: the project's own and those of its `path:` libraries (P-307). */
+    val allFixtureSources: List<String> get() = fixtureSources + libraries.flatMap { it.fixtureSources }
+
     /** The files of the project itself, with its tests, without the libraries' (`ProjectLayout.appSources`). */
     val appSources: List<String> get() {
         val own = mainSources + fixtureSources + testSources
@@ -126,7 +131,7 @@ fun resolveProject(start: String, tests: Boolean, fetch: (String, String, String
     if (mainSources.isEmpty()) throw GoktException("no .kt files below $srcDir")
     val testDir = join(root, config.testSource)
     val testSources = if (tests && isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
-    val libraries = resolveDependencies(root, config, fetch)
+    val libraries = resolveDependencies(root, config, fetch).let { all -> if (tests) all.map { withFixtures(it, config) } else all }
     val fixtureDir = join(root, GoktYaml.TEST_FIXTURES)
     val fixtureSources = if (tests && isDirectory(fixtureDir)) kotlinFiles(fixtureDir) else emptyList()
     val compiled = (mainSources + fixtureSources + testSources + libraries.flatMap { it.sources }).toSet()
@@ -138,6 +143,19 @@ fun resolveProject(start: String, tests: Boolean, fetch: (String, String, String
         all.filter { it !in compiled }.sorted()
     }
     return ResolvedProject(root, module, config, mainSources, testSources, libraries, uncompiled, fixtureSources)
+}
+
+/**
+ * P-307 (ADR-0052 amendment, owner option A): in a test build the `src/testFixtures/kotlin` of a `path:` dependency of [config] is compiled with it, as Gradle's
+ * `testFixtures(project(..))`. A `module:` dependency has none (a module ships without fixtures) and a library that is only required by another one is not asked.
+ */
+private fun withFixtures(lib: ResolvedLibrary, config: GoktYaml): ResolvedLibrary {
+    if (!lib.isPath || config.dependencies.none { it.path != null && it.toString() == lib.name }) return lib
+    val dir = join(lib.dir, GoktYaml.TEST_FIXTURES)
+    if (!isDirectory(dir)) return lib
+    val fixtures = kotlinFiles(dir).filter { it !in lib.sources }
+    if (fixtures.isEmpty()) return lib
+    return ResolvedLibrary(lib.name, lib.module, lib.version, lib.dir, lib.sourceDir, lib.sources + fixtures, lib.requires, lib.bindNonNull, fixtures)
 }
 
 // ---- the dependency graph (Dependencies.resolve)

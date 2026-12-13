@@ -153,6 +153,11 @@ class GokotlinPlugin : Plugin<Project> {
             (pathLibraries.get().map { it.second } + listed).distinct().filter { it.isDirectory && it.canonicalFile !in owned }
         }
         main.srcDir(dependencyRoots)
+        // P-307 (ADR-0052 amendment): `gokt test` compiles the `src/testFixtures/kotlin` of a `path:` dependency with the tests, so the analysis reads it too (a module of this build has it as its own root)
+        main.srcDir(project.provider {
+            val owned = buildLibraries.value.keys
+            pathLibraries.get().filter { it.second.canonicalFile !in owned }.map { it.first.resolve(ProjectConfig.TEST_FIXTURES).toFile() }.filter { it.isDirectory }.distinct()
+        })
         project.afterEvaluate {
             buildLibraries.value.values.forEach { path -> project.dependencies.add("implementation", project.dependencies.project(mapOf("path" to path))) }
         }
@@ -260,6 +265,7 @@ class GokotlinPlugin : Plugin<Project> {
             // P-173: `gokt bind` binds the imports of the tests too
             t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
             t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } })
+            t.testSources.from(project.provider { pathLibraries.get().map { lib -> project.fileTree(lib.first.resolve(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } } })
         }
         if (probe) project.tasks.withType(GoktProbeTask::class.java).configureEach { it.dependsOn(stubs) }
         // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them
@@ -300,6 +306,7 @@ class GokotlinPlugin : Plugin<Project> {
                 t.wire("test", "Compiles the Kotlin sources, tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
                 t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
                 t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } })
+                t.testSources.from(project.provider { pathLibraries.get().map { lib -> project.fileTree(lib.first.resolve(ProjectConfig.TEST_FIXTURES)) { it.include("**/*.kt") } } })
                 t.configTest.set(projectConfig.map { it.testSource })
                 t.outputs.upToDateWhen { false }
             }

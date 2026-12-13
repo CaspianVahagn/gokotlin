@@ -771,6 +771,31 @@ class GokotlinPluginTest {
         assertEquals(emptyList<String>(), probe(project))
     }
 
+    @Test
+    fun `goktTest compiles the test fixtures of a path dependency, the IDE model gets them as a root (P-307)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val lib = dir.resolve("fx-lib").toFile()
+        lib.resolve("src/main/kotlin/fx").mkdirs()
+        lib.resolve("src/testFixtures/kotlin/fx").mkdirs()
+        lib.resolve("go.mod").writeText("module example.com/fxlib\n\ngo 1.26\n")
+        lib.resolve("src/main/kotlin/fx/Fx.kt").writeText("package fx\n\nfun one(): Int = 1\n")
+        lib.resolve("src/testFixtures/kotlin/fx/Fixtures.kt").writeText("package fx\n\nfun fixtureTwo(): Int = one() + 1\n")
+        project.resolve("gokt.yaml").writeText("dependencies:\n  - path: ../fx-lib\n")
+        project.resolve("src/main/kotlin/Main.kt").writeText("import fx.one\n\nfun main() {\n    println(one())\n}\n")
+        val test = project.resolve("src/test/kotlin/MainTest.kt")
+        test.parentFile.mkdirs()
+        test.writeText("import fx.fixtureTwo\nimport kotlin.test.*\n\nclass MainTest {\n    @Test\n    fun usesLibraryFixture() {\n        assertEquals(2, fixtureTwo())\n    }\n}\n")
+        val ok = runner(project, "goktTest", "--args=-v").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(ok, ":goktTest"), ok.output)
+        assertTrue(ok.output.contains("--- PASS: TestMainTest_usesLibraryFixture"), ok.output)
+        assertTrue(project.resolve("gen/fx/Fixtures.go").isFile, "an ordinary Go file in the library's package")
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktBuild").build(), ":goktBuild"))
+        assertFalse(project.resolve("gen/fx/Fixtures.go").exists(), "a build without tests leaves no fixture")
+        val model = ideModel(project)
+        assertTrue(lib.resolve("src/testFixtures/kotlin").canonicalFile in model.roots.getValue(":"), model.toString())
+    }
+
     private fun libSample(dir: Path): File {
         val project = sample(dir)
         val lib = project.resolve("src/main/kotlin/lib/Lib.kt")

@@ -95,7 +95,10 @@ class ProjectLayout private constructor(
          */
         fun of(root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>, fixtureSources: List<Path> = emptyList()): ProjectLayout {
             val librarySources = libraries.flatMap { it.sources }
-            val sources = mainSources + fixtureSources + testSources + librarySources
+            // P-307: the request lists the fixtures of `path:` libraries too; those files are the library's (in its sources), not the project's own
+            val libraryFiles = librarySources.toSet()
+            val ownFixtures = fixtureSources.filter { it !in libraryFiles }
+            val sources = mainSources + ownFixtures + testSources + librarySources
 
             // P-205: the package, `fun main` and the `go.*` names of each file come from its parse (gokotlin.driver.SourceFacts), not from regexes over its text;
             // P-206 (Q552): kept in build/gokt by content, so only a file that is new or changed is parsed again (an unchanged project creates no IntelliJ application)
@@ -107,7 +110,7 @@ class ProjectLayout private constructor(
                 throw ProjectException("several files declare fun main (a project is one program, whatever their Kotlin packages):\n" + mains.joinToString("\n") { "  ${rel(it)}" })
             }
             if (libraries.isNotEmpty()) {
-                val problems = Dependencies.boundaryProblems(libraries, mainSources + fixtureSources + testSources, ::pkgOf, { facts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() })
+                val problems = Dependencies.boundaryProblems(libraries, mainSources + ownFixtures + testSources, ::pkgOf, { facts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() })
                 if (problems.isNotEmpty()) throw ProjectException(problems.joinToString("\n"))
             }
             val packages = sources.map { pkgOf(it) }.distinct().sorted()

@@ -1,6 +1,7 @@
 package store
 
 import kotlin.test.*
+import shop.dsl.fixtureCart
 
 class StoreTest {
     @Test
@@ -19,5 +20,10 @@ class StoreTest {
     @Test
     fun theLibrarysInlineFunctionRunsInThisPackage() {
         assertEquals(10, price(starter("bob")))
+    }
+
+    @Test
+    fun aFixtureOfThePathDependencyIsCompiledWithTheTests() {
+        assertEquals(listOf("gift"), kinds(fixtureCart("ann")))
     }
 }

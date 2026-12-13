@@ -4,6 +4,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### New
+
+- P-307: `gokt test` also compiles the `src/testFixtures/kotlin` of the `path:` dependencies (GK-115, ADR-0052 amendment); the Gradle plugin and the IDE take them as source roots
+
 ### Fixed
 
 - P-306: `gokt` names `GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct` when `go install` of gokt-bind fails because the Go checksum database does not know a fresh release yet (GK-114); the release flow warms proxy.golang.org / sum.golang.org (`scripts/goproxy-prewarm.sh`)

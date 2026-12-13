@@ -86,7 +86,8 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
     lines.add("\"sources\": ${jsonList(project.mainSources)}")
     lines.add("\"tests\": ${jsonList(project.testSources)}")
     // P-296 (ADR-0052): an optional member, no new format; only a build with the tests has fixtures
-    if (project.fixtureSources.isNotEmpty()) lines.add("\"fixtures\": ${jsonList(project.fixtureSources)}")
+    // P-307: the fixtures of the `path:` libraries are listed too (they are also in the library's `sources`)
+    if (project.allFixtureSources.isNotEmpty()) lines.add("\"fixtures\": ${jsonList(project.allFixtureSources)}")
     lines.add("\"uncompiledTests\": ${jsonList(project.uncompiledTests)}")
     lines.add("\"resources\": ${jsonString(join(project.root, GoktYaml.RESOURCES))}")
     val libraries = project.libraries.map { l ->
