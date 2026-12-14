@@ -604,6 +604,31 @@ public fun String.toByteArray(): ByteArray
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.DecodeToString(\$0)")
 public fun ByteArray.decodeToString(): String
 
+/**
+ * The string that the bytes `[startIndex, endIndex)` spell (P-312): Go's `string(b[startIndex:endIndex])`, one conversion and no copy of the range before it,
+ * so `m[bytes.decodeToString(a, b)]` is a map read without an allocation (Go reads `m[string(b)]` in place). A range outside the array is a Go slice-bounds
+ * panic (Kotlin throws `IndexOutOfBoundsException`); malformed UTF-8 is kept byte for byte, as in [decodeToString]. Kotlin's `throwOnInvalidSequence` is not there.
+ */
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:\$2]))")
+public fun ByteArray.decodeToString(startIndex: Int, endIndex: Int): String
+
+/** As `decodeToString(startIndex, size)` (P-312). */
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:]))")
+public fun ByteArray.decodeToString(startIndex: Int): String
+
+/**
+ * The bytes `[fromIndex, toIndex)` of the array as a `ByteArray` over **the same memory** (P-312, ADR-0053): Go's `b[fromIndex:toIndex:toIndex]`, no copy. A write
+ * through the view changes the array and the other way round, like [asList]; Go code that is given the view reads and fills those bytes in place
+ * (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`, `binary.uvarint(buf.view(i))`). The capacity ends at [toIndex], so a Go `append`
+ * to the view never writes into the array behind it. A range outside the array is a Go slice-bounds panic. Not Kotlin: use [copyOfRange] for a copy.
+ */
+@GoIntrinsic("\$0[\$1:\$2:\$2]")
+public fun ByteArray.view(fromIndex: Int, toIndex: Int): ByteArray
+
+/** As `view(fromIndex, size)` (P-312): the rest of the array from [fromIndex], same memory. */
+@GoIntrinsic("\$0[\$1:len(\$0):len(\$0)]")
+public fun ByteArray.view(fromIndex: Int): ByteArray
+
 /** The string that the bytes of the list spell: one conversion (`rt.DecodeToString`), no copy of the slice before it. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.DecodeToString(\$0)")
 public fun List<Byte>.decodeToString(): String

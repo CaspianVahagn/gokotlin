@@ -2,6 +2,12 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### New
+
+- P-312 (ADR-0053): `ByteArray.view(from, to)` / `view(from)`, a byte range over the same memory (Go `b[from:to:to]`, no copy) for Go calls (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`), and Kotlin's `ByteArray.decodeToString(startIndex, endIndex)` / `decodeToString(startIndex)` (Go `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads the map without an allocation). Found by the gokt-1brc port, where it makes r3..r6 about 4x faster (now at the speed of the Go original)
+
 ## v0.8.2-alpha (2026-12-14)
 
 ### Fixed

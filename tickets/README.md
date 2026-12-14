@@ -469,6 +469,18 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-309 | **Silently wrong.** `ptr` of an inline function's parameter / receiver takes the address of a temporary copy | — | major |
 | [ ] | P-310 | Pointer syntax design: implicit `&` for out-parameters, postfix form, IDE highlighting (owner: later) | P-309 | research |
 
+## gokt-1brc findings (port of benhoyt/go-1brc, `../gokotlin/gokt-1brc`; other findings Q773..Q779)
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [x] | P-312 | `ByteArray.view(from, to)` and `decodeToString(from, to)`: byte ranges without a copy (ADR-0053) | — | scout |
+
+## gokt-realword findings (port of raeperd/realworld.go, `../gokotlin/gokt-realword`)
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | P-313 | RealWorld port findings RW-01..RW-16: JWT `Keyfunc` / `MapClaims` / nil interface results, JSON `null` into nested classes, `Exception(expr)`, stdlib gaps, Go noise (split before implementing) | — | major / scout / drone per item |
+
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
