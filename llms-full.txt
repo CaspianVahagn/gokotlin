@@ -15525,6 +15525,102 @@ Output
 y
 ```
 
+### Byte ranges without a copy
+
+[Section titled “Byte ranges without a copy”](#byte-ranges-without-a-copy)
+
+Go code works with ranges of a byte slice (`b[i:j]`). `b.view(from, to)` and `b.view(from)` are that range as a `ByteArray` over the same memory, Go’s `b[from:to:to]`, no copy. A write through the view changes the array, Go fills it in place (`r.read(buf.view(keep))`), and Go functions take it (`bytes.equal(key, buf.view(a, b))`). The capacity ends at `to`, so a Go `append` to a view never overwrites the bytes behind it. `b.decodeToString(from, to)` is `string(b[from:to])`; a map read `m[b.decodeToString(a, c)]` is Go’s allocation-free lookup. `copyOfRange` stays the copy. A range outside the array throws `IndexOutOfBoundsException` (Go’s slice-bounds panic).
+
+gokotlin.kt
+
+```kotlin
+package main
+
+
+import go.bytes.equal
+import go.strings.newReader
+
+
+class Count(var n: Int)
+
+
+fun main() {
+    val buf = ByteArray(16)
+    buf[0] = 62 // '>' kept from the last block
+    val n = newReader("abc;1\nabc;2\n").read(buf.view(1)) // Go fills buf behind the kept byte
+    val counts = mutableMapOf<String, Count>()
+    var start = 1
+    while (start < n + 1) {
+        val semi = start + 3
+        val c = counts[buf.decodeToString(start, semi)] // m[string(b[start:semi])]: no copy
+        if (c == null) counts[buf.decodeToString(start, semi)] = Count(1) else c.n++
+        start = semi + 3
+    }
+    println("${counts["abc"]?.n} ${equal("abc".toByteArray(), buf.view(1, 4))}")
+}
+```
+
+result.go
+
+```go
+package main
+
+
+import (
+  "bytes"
+  "fmt"
+  "strconv"
+  "strings"
+
+
+  "github.com/CaspianVahagn/gokotlin/rt"
+)
+
+
+type Count struct {
+  N int
+}
+
+
+func NewCount(n int) *Count {
+  return &Count{N: n}
+}
+
+
+func main() {
+  defer rt.Uncaught()
+  buf := make([]int8, 16)
+  buf[0] = 62
+  n := rt.Must(strings.NewReader("abc;1\nabc;2\n").Read(rt.Bytes(buf[1:len(buf):len(buf)])))
+  counts := map[string]*Count{}
+  start := 1
+  for start < n+1 {
+    semi := start + 3
+    c := counts[string(rt.Bytes(buf[start:semi]))]
+    if c == nil {
+      counts[string(rt.Bytes(buf[start:semi]))] = NewCount(1)
+    } else {
+      _t1 := c
+      _t2 := _t1.N
+      _t1.N = _t2 + 1
+    }
+    start = semi + 3
+  }
+  _t3 := counts["abc"]
+  var _t4 *int
+  if _t3 != nil {
+    _t4 = rt.Ptr(_t3.N)
+  }
+  fmt.Println(rt.Str(_t4) + " " + strconv.FormatBool(bytes.Equal([]byte("abc"), rt.Bytes(buf[1:4:4]))))
+}
+```
+
+Output
+
+```text
+2 true
+```
+
 ## `toString()` of a Go value
 
 [Section titled “toString() of a Go value”](#tostring-of-a-go-value)
@@ -20486,6 +20582,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | Go defined func type (`tea.Cmd`, `http.HandlerFunc`)                                               | nullable in results, parameters, fields (`init(): Cmd?`); a `vararg` of func / interface / pointer elements takes nulls (`vararg cmds: Cmd?`); `List<Cmd>` elements stay non-null (P-154, P-164)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Go defined map / slice type (`http.Header`, `url.Values`, `sort.StringSlice`)                      | constructible: `Header()` is `make(http.Header)`, `StringSlice()` is `sort.StringSlice{}` (P-158)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Go `[]byte`                                                                                        | `ByteArray` (`s.toByteArray()` in, `String(b)` / `b.decodeToString()` out; was `List<Byte>` before P-166); a parameter of a call is `ByteArray?` (`null` is the nil slice), except in Go interface methods and their implementations (`override fun write(p: ByteArray)`); the exception is `additionalData` of `cipher.AEAD.Seal` / `Open`, `ByteArray?` (P-297)                                                                                                                                                                                                                                                                                            |
+| `b.view(from, to)`, `b.view(from)`; `b.decodeToString(from, to)`                                   | Go `b[from:to:to]` over the same memory (no copy; Go fills it, `bytes.equal(k, b.view(a, c))`); `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads a map without an allocation. `copyOfRange` is the copy (P-312)                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ByteArray` given to Go as `any` (`Any`, `...any`, `json.marshal(b)`, `tx.exec(sql, b)`, `ptr(b)`) | the `[]byte` view of the same memory (base64 in JSON, a BLOB in SQL); `a is ByteArray` reads a Go `[]byte` back. Not inside a class field, `MutableList`, `Array`, nested list or `T` (JSON writes numbers there: use a `String` field)                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Public is exported (capitalized), `private` and `internal` are unexported. A Go keyword as a name gets `_` (`type_`). Overloads are mangled by parameter types. On a Go name clash a type keeps its name, then a property, then a function: `class Pipeline` + `fun pipeline()` is `type Pipeline` + `func Pipeline_2`, with a warning; `@GoName("...")` picks the name (P-163), or make the function `private` when only its file uses it (unexported, no clash). A class of one name in two files of one package, one of them `private`, is an error (`Go packages share one namespace ...; rename one of them`). A local class is one error at its declaration, its uses are not reported again.

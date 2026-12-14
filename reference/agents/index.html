@@ -213,6 +213,10 @@
 <td><code dir="auto">ByteArray</code> (<code dir="auto">s.toByteArray()</code> in, <code dir="auto">String(b)</code> / <code dir="auto">b.decodeToString()</code> out; was <code dir="auto">List&lt;Byte&gt;</code> before P-166); a parameter of a call is <code dir="auto">ByteArray?</code> (<code dir="auto">null</code> is the nil slice), except in Go interface methods and their implementations (<code dir="auto">override fun write(p: ByteArray)</code>); the exception is <code dir="auto">additionalData</code> of <code dir="auto">cipher.AEAD.Seal</code> / <code dir="auto">Open</code>, <code dir="auto">ByteArray?</code> (P-297)</td>
 </tr>
 <tr>
+<td><code dir="auto">b.view(from, to)</code>, <code dir="auto">b.view(from)</code>; <code dir="auto">b.decodeToString(from, to)</code></td>
+<td>Go <code dir="auto">b[from:to:to]</code> over the same memory (no copy; Go fills it, <code dir="auto">bytes.equal(k, b.view(a, c))</code>); <code dir="auto">string(b[from:to])</code>, so <code dir="auto">m[b.decodeToString(a, c)]</code> reads a map without an allocation. <code dir="auto">copyOfRange</code> is the copy (P-312)</td>
+</tr>
+<tr>
 <td><code dir="auto">ByteArray</code> given to Go as <code dir="auto">any</code> (<code dir="auto">Any</code>, <code dir="auto">...any</code>, <code dir="auto">json.marshal(b)</code>, <code dir="auto">tx.exec(sql, b)</code>, <code dir="auto">ptr(b)</code>)</td>
 <td>the <code dir="auto">[]byte</code> view of the same memory (base64 in JSON, a BLOB in SQL); <code dir="auto">a is ByteArray</code> reads a Go <code dir="auto">[]byte</code> back. Not inside a class field, <code dir="auto">MutableList</code>, <code dir="auto">Array</code>, nested list or <code dir="auto">T</code> (JSON writes numbers there: use a <code dir="auto">String</code> field)</td>
 </tr>
