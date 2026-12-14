@@ -2,6 +2,12 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### Fixed
+
+- P-309 (silently wrong): `ptr` of a parameter or receiver of an inline function took the address of the inliner's copy of the argument (with a user-written `inline val <T> T.ref: Ptr<T> get() = ptr(this)`, `sscan("42", xs[1].ref)` was `_t1 := xs[1]; fmt.Sscan("42", &_t1)`, `xs[1]` stayed unchanged). It is now the address of the caller's variable, field or element (`&xs[1]`, `&s.Hits`, `&n`); an argument without a stable address (`f()`, a constant, a map element, `xs[i++]`, a `var` index that the call writes) or a `var`, field or element argument of an inline function that also reads that parameter as a value is an error at the call. `ptr` of a parameter of a function that is not inline whose pointer leaves the function (returned, stored) is a warning: it points to the function's own copy
+
 ## v0.8.1-alpha (2026-12-14)
 
 ### Changed (breaking first)

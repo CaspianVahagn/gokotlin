@@ -96,13 +96,25 @@ class ReturnableBlocks : GoktLowering {
 
 private val TEMP = Name.identifier("_t")
 
-private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private val file: IrFile) {
+/**
+ * P-309: the `ptr` calls whose operand [ReturnableBlocks] replaced by the caller's argument of an inline function (a field, an element), with the message IrToGo
+ * reports when Go cannot take that argument's address after all (a field of a class that has no Go struct field).
+ */
+internal object InlinedPointers {
+    private val messages = java.util.Collections.synchronizedMap(java.util.WeakHashMap<IrCall, String>())
+    fun mark(c: IrCall, message: String) { messages[c] = message }
+    fun message(c: IrCall): String? = messages[c]
+}
+
+private class FunctionPass(private val fn: IrFunction, private val ctx: GoktContext, private val file: IrFile) {
     private val b = ctx.irBuiltIns
     private val calleeVars = ArrayList<Pair<IrVariable, IntArray>>()
     private val userNames = HashSet<String>()
     private val userNameCount = HashMap<String, Int>() // how many user declarations (parameters, variables, local functions) have the name
     private val userVars = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
     private val lambdaParams = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // P-308: lookups only
+    private val userLambdaParams = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // P-309: of a lambda written at the call site; lookups only
+    private val locations = LinkedHashMap<IrVariable, IrCall>() // P-309: argument copy -> the first `ptr` that reads it, for [collapse] (IR elements compare by identity); in order: leftovers are reported
     private fun userName(n: String) { userNames += n; userNameCount.merge(n, 1, Int::plus) }
     private val stmtBlocks = java.util.IdentityHashMap<IrElement, Boolean>()
     private val functions = ArrayList<IrFunction>().apply { add(fn) }
@@ -120,8 +132,11 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             }
         }, null)
         prepare()
+        pointersToArguments()
         mark(fn.body, true)
         Transformer().let { fn.body!!.transformChildrenVoid(it) }
+        // a copy that no [collapse] replaced by its argument would leave `&_t1`: never silently (none is known; the argument containers and inlined bodies are all collapsed)
+        for ((_, at) in locations) report(at, "`ptr` of a parameter of an inline function takes the address of a copy of the argument; call `ptr` at the call site (P-309)")
     }
 
     // ------------------------------------------------------------ 1 + 2: positions and names
@@ -195,6 +210,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                         e.inlinedFunctionStartOffset >= range[0] && e.inlinedFunctionEndOffset <= range[1]
                     if (atCallSite) {
                         childSite = null
+                        for (st in e.statements) if (st is IrVariable && st.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER) userLambdaParams += st
                         val names = e.statements.filterIsInstance<IrVariable>().filter { it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER }
                         val ancestors = lambdaParamStack.flatten()
                         for (v in names) {
@@ -261,6 +277,201 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         var n = 1
         while ("${base}_$n" in allNames) n++
         return "${base}_$n".also { allNames += it }
+    }
+
+    // ------------------------------------------------------------ P-309: `ptr` of a parameter of an inline function
+
+    /**
+     * P-309: the inliner binds each argument of an inline function to a copy (`tmp0 = xs[1]`, then the parameter `x = tmp0`), so `ptr(x)` in the body would be the
+     * address of that copy (`_t1 := xs[1]; fmt.Sscan("42", &_t1)`): a write through the pointer never reaches the caller. Here, before anything is collapsed, every
+     * `ptr` of such a parameter (or of a lambda parameter of the callee's own code that was bound to it) is resolved to the caller's argument:
+     * - a variable or a parameter of the caller: `ptr` reads it (`&n`); so do the body's reads of the parameter as a value when it is a `val` or a parameter;
+     * - a field of a class with a default getter (`s.hits`) or an element of a list or an array (`xs[i]`) whose receiver and index denote the same thing when the
+     *   `ptr` runs ([stable]): the copy becomes the argument at each `ptr` ([locations], replaced in [collapse]): `&s.Hits`, `&xs[i]`;
+     * - anything else (a call, a constant, a map element, a `var` index that the call writes, a body that also reads the parameter as a value when the argument is a
+     *   `var`, a field or an element) is an error at the call.
+     * A lambda parameter of a lambda written at the call site is the user's own variable: `ptr(it)` stays the address of `it`.
+     */
+    private fun pointersToArguments() {
+        val body = fn.body ?: return
+        val container = java.util.IdentityHashMap<IrVariable, IrContainerExpression>() // a variable -> the block whose statement it is
+        val calleeOf = java.util.IdentityHashMap<IrVariable, IrInlinedFunctionBlock>() // a parameter of an inlined function or lambda -> its block
+        val reads = java.util.IdentityHashMap<IrValueSymbol, MutableList<IrGetValue>>()
+        val boundBy = java.util.IdentityHashMap<IrExpression, IrVariable>() // the read that is the whole initializer of a variable -> that variable
+        val pointers = ArrayList<Pair<IrCall, List<IrElement>>>() // `ptr(v)` of a variable, with the elements around it (outermost first)
+        val pointerOf = java.util.IdentityHashMap<IrExpression, Pair<IrCall, List<IrElement>>>() // the operand of such a `ptr` -> the `ptr`
+        val pointed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrValueSymbol, Boolean>()) // every variable some `ptr` reads
+        val stack = ArrayList<IrElement>()
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) {
+                stack += element
+                when (element) {
+                    is IrContainerExpression -> for (st in element.statements) if (st is IrVariable) {
+                        container[st] = element
+                        if (element is IrInlinedFunctionBlock && inlinedParam(st)) calleeOf[st] = element
+                    }
+                    is IrVariable -> (element.initializer as? IrGetValue)?.let { boundBy[it] = element }
+                    is IrGetValue -> reads.getOrPut(element.symbol) { ArrayList() } += element
+                    is IrCall -> if (isPtr(element)) (element.arguments[0] as? IrGetValue)?.let {
+                        pointed += it.symbol
+                        val p = element to ArrayList(stack)
+                        pointers += p
+                        pointerOf[it] = p
+                    }
+                    else -> {}
+                }
+                element.acceptChildren(this, null)
+                stack.removeAt(stack.size - 1)
+            }
+        }, null)
+        if (pointers.isEmpty()) return
+
+        // a copy of an argument: a parameter of an inlined function or of a lambda of the callee's code, or a temporary of the inliner's argument container
+        fun copy(v: org.jetbrains.kotlin.ir.declarations.IrValueDeclaration): Boolean = v is IrVariable && !v.isVar && v.initializer != null && (
+            (calleeOf[v] != null && v !in userLambdaParams) ||
+                (v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && container[v]?.let { it is IrBlock && it.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER } == true))
+        // the copy that [v] was bound from, up to the one that holds the argument
+        fun root(v: IrVariable): IrVariable {
+            var r = v
+            while (true) r = ((r.initializer as? IrGetValue)?.symbol?.owner)?.takeIf(::copy) as? IrVariable ?: return r
+        }
+
+        val done = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+        for ((call, around) in pointers) {
+            val v = (call.arguments[0] as IrGetValue).symbol.owner as? IrVariable ?: continue
+            if (!copy(v) || calleeOf[v] == null) continue
+            val r = root(v)
+            if (!done.add(r)) continue
+            // the copies bound from [r] (a parameter passed on to another inline function, a callee's lambda parameter) and the `ptr`s that read one of them
+            val members = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()).apply { add(r) }
+            val group = ArrayList<Pair<IrCall, List<IrElement>>>()
+            var valueRead: IrVariable? = null
+            val values = ArrayList<IrGetValue>() // the reads of a member as a value
+            val queue = ArrayDeque<IrVariable>().apply { add(r) }
+            while (queue.isNotEmpty()) {
+                val m = queue.removeFirst()
+                for (g in reads[m.symbol].orEmpty()) {
+                    val bound = boundBy[g] // the read is the whole value of another variable
+                    val ptr = pointerOf[g]
+                    when {
+                        ptr != null -> group += ptr
+                        bound != null && copy(bound) -> if (members.add(bound)) queue += bound
+                        else -> { if (valueRead == null) valueRead = m; values += g }
+                    }
+                }
+            }
+            val (what, where, name) = describe(v, around)
+            fun fail(why: String) = report(call, "`ptr` of $what of $where takes the address of a copy of the argument: $why")
+            val alsoValue = "`$name` also reads $what as a value; copy it into a local `var` there and take `ptr` of that, or call `ptr` at the call site"
+            val arg = r.initializer!!
+            val target = (arg as? IrGetValue)?.symbol?.owner
+            when {
+                // a temporary of another lowering (`?.`, `?:`) is a copy too
+                // a variable: `ptr` reads it. The body's reads of the parameter as a value read it too when it is a `val` or a parameter (only the pointer changes it, so the
+                // parameter is the variable, as the substitution of [collapse] has it), not a `var` (a lambda of the call could assign it: the copy and the variable would differ)
+                target != null && (target is IrValueParameter || (target is IrVariable && target.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)) ->
+                    if (valueRead != null && target is IrVariable && (target.isVar || target.isLateinit)) fail(alsoValue)
+                    else {
+                        for ((p, _) in group) p.arguments[0] = IrGetValueImpl(p.arguments[0]!!.startOffset, p.arguments[0]!!.endOffset, arg.type, target.symbol, null)
+                        for (g in values) { g.symbol = target.symbol; g.type = arg.type }
+                    }
+                !addressable(arg) -> fail("the argument is not a variable, a field of a class of the program or an element of a list or an array; pass one of those, or call `ptr` at the call site")
+                !stable(arg, container[r], group, pointed) -> fail("the list, the index or the object of the argument may change before `ptr` runs (a `var` that the call or a lambda writes, or a computed value); pass a `val`, or call `ptr` at the call site")
+                valueRead != null -> fail(alsoValue)
+                else -> {
+                    for ((p, _) in group) p.arguments[0] = IrGetValueImpl(p.arguments[0]!!.startOffset, p.arguments[0]!!.endOffset, r.type, r.symbol, null)
+                    locations[r] = call
+                    for ((p, _) in group) InlinedPointers.mark(p, "`ptr` of $what of $where takes the address of a copy of the argument: the argument is not addressable in Go; pass a variable, a field of a class of the program or an element of a list or an array, or call `ptr` at the call site")
+                }
+            }
+        }
+    }
+
+    /** `the parameter `x`` / `the receiver` and `the inline function `addr`` / `the inline property `$`` for a message about the `ptr` [at] of [v]. */
+    private fun describe(v: IrVariable, at: List<IrElement>): Triple<String, String, String> {
+        val block = at.lastOrNull { it is IrInlinedFunctionBlock && it.inlinedFunctionSymbol != null } as? IrInlinedFunctionBlock
+        val f = block?.inlinedFunctionSymbol?.owner
+        val property = (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner
+        val name = property?.name?.asString() ?: (f as? IrSimpleFunction)?.name?.asString() ?: "?"
+        val where = when {
+            property != null -> "the inline property `$name`"
+            else -> "the inline function `$name`"
+        }
+        val n = v.name.asString()
+        val what = when {
+            v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER || n == "this" || n == "<this>" || n.startsWith("\$this") -> "the receiver"
+            v in lambdaParams -> "the lambda parameter `$n`"
+            else -> "the parameter `$n`"
+        }
+        return Triple(what, where, name)
+    }
+
+    private fun isPtr(c: IrCall): Boolean {
+        val callee = c.symbol.owner
+        return callee.name.asString() == "ptr" && c.arguments.size == 1 && (callee.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin"
+    }
+
+    /** [e] is what Go can take the address of (IrToGo's rule, Q152): a field of a class with a default getter, or an element of a list or an array. */
+    private fun addressable(e: IrExpression): Boolean = e is IrCall && (fieldRead(e) || gokotlin.backend.Builtins.isElementRead(e))
+
+    /** The read of a property with a backing field and a default getter of a class (not a Go stub's): Go's `p.field`. */
+    private fun fieldRead(c: IrCall): Boolean {
+        val getter = c.symbol.owner
+        val property = getter.correspondingPropertySymbol?.owner ?: return false
+        return property.getter === getter && property.backingField != null && getter.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR &&
+            getter.parent is org.jetbrains.kotlin.ir.declarations.IrClass && c.arguments.size == 1 && GoStub.ofFunction(getter) == null
+    }
+
+    /**
+     * The field or element [e] is the same one when a `ptr` of [group] runs as where the argument was evaluated: its receiver (and index) are constants, objects,
+     * `val`s or parameters, `val` fields of such (a final default getter), or `var`s that nothing writes inside [scope] (the block that evaluates the argument and
+     * runs the inlined body), in no lambda of the function and through no `ptr` ([pointed]), with every `ptr` of [group] outside any lambda of [scope].
+     */
+    private fun stable(e: IrExpression, scope: IrContainerExpression?, group: List<Pair<IrCall, List<IrElement>>>, pointed: Set<IrValueSymbol>): Boolean {
+        fun value(x: IrExpression?): Boolean = when (x) {
+            is IrConst, is IrGetObjectValue -> true
+            is IrGetValue -> when (val o = x.symbol.owner) {
+                is IrValueParameter -> x.symbol !in pointed
+                is IrVariable -> !o.isLateinit && x.symbol !in pointed && (!o.isVar || unwritten(o, scope, group))
+                else -> false
+            }
+            is IrCall -> fieldRead(x) && x.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false &&
+                x.symbol.owner.modality == org.jetbrains.kotlin.descriptors.Modality.FINAL && value(x.arguments[0])
+            else -> false
+        }
+        return e is IrCall && e.arguments.all { value(it) }
+    }
+
+    /** No assignment of [v] inside [scope] or inside a lambda / local function of the function, and no `ptr` of [group] inside a lambda of [scope]. */
+    private fun unwritten(v: IrVariable, scope: IrContainerExpression?, group: List<Pair<IrCall, List<IrElement>>>): Boolean {
+        if (scope == null) return false
+        for ((_, around) in group) {
+            val k = around.indexOfFirst { it === scope }
+            if (k < 0 || around.drop(k + 1).any { it is IrFunction }) return false
+        }
+        var written = false
+        fun scan(root: IrElement, inFunction: Boolean) = root.acceptChildren(object : IrVisitorVoid() {
+            var depth = if (inFunction) 1 else 0
+            override fun visitElement(element: IrElement) { if (!written) element.acceptChildren(this, null) }
+            override fun visitFunction(declaration: IrFunction) { depth++; super.visitFunction(declaration); depth-- }
+            override fun visitSetValue(expression: IrSetValue) {
+                if (expression.symbol == v.symbol && (depth > 0 || !inFunction)) written = true
+                super.visitSetValue(expression)
+            }
+        }, null)
+        scan(scope, false)
+        fn.body?.let { b -> b.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!written) element.acceptChildren(this, null) }
+            override fun visitFunction(declaration: IrFunction) = scan(declaration, true)
+        }, null) }
+        return !written
+    }
+
+    private fun report(at: IrElement, message: String) {
+        val fe = file.fileEntry
+        val line = if (at.startOffset >= 0) fe.getLineNumber(at.startOffset) + 1 else 0
+        val col = if (at.startOffset >= 0) fe.getColumnNumber(at.startOffset) + 1 else 0
+        ctx.diagnostics.report(gokotlin.backend.GoktDiagnostic(fe.name, line, col, message))
     }
 
     // ------------------------------------------------------------ generic substitution leftovers
@@ -421,6 +632,12 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && goValue(it, stmts.subList(i + 1, stmts.size))) v.initializer = it } }
             val init = v?.initializer
             if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v))) { i++; continue }
+            // P-309: the copy of an argument that only `ptr` reads is that argument at each `ptr`: `&xs[1]`, `&s.Hits` ([pointersToArguments])
+            if (locations.remove(v) != null) {
+                stmts.removeAt(i)
+                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
+                continue
+            }
             // P-130: an argument that is an inlined block whose value is a read of a `val` it declares (`xs.filter { }.map { }`: the receiver of `map`) is that block's statements
             // in place, and the `val` is the argument: no temporary for a value that already has a name
             val spliced = hoistedValue(init)
@@ -478,10 +695,8 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     stmts.addAll(i, effects)
                     i += effects.size
                 }
-                reads == 0 -> {
-                    if (isPure(init)) stmts.removeAt(i) else stmts[i] = init
-                    i++
-                }
+                // P-309: after a removed one the next statement is at [i] (it was skipped: an unread `tmp0 = m` before `tmp2 = 2` left `var _t1 = 2`)
+                reads == 0 -> if (isPure(init)) stmts.removeAt(i) else { stmts[i] = init; i++ }
                 else -> i++
             }
         }

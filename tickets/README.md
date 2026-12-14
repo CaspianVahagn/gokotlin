@@ -466,6 +466,8 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-306 | Release warms proxy/sum.golang.org for every module path; hint names `GONOSUMDB` (GK-114) | — | scout |
 | [x] | P-307 | Test fixtures of a `path:` dependency in the consumer's tests, or a message (GK-115) | — (option A, owner 2026-12-13) | scout |
 | [x] | P-308 | Small redundancies in the Go of the inlined DSLs (GK-116) | — | major |
+| [x] | P-309 | **Silently wrong.** `ptr` of an inline function's parameter / receiver takes the address of a temporary copy | — | major |
+| [ ] | P-310 | Pointer syntax design: implicit `&` for out-parameters, postfix form, IDE highlighting (owner: later) | P-309 | research |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

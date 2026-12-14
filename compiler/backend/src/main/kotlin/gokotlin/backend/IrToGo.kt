@@ -1,6 +1,8 @@
 package gokotlin.backend
 
 import gokotlin.backend.lower.simpleRange
+import gokotlin.backend.lower.InlinedPointers
+import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
@@ -3593,6 +3595,26 @@ class IrToGo(
             }
         }
 
+        /** P-309: the `ptr` calls of a parameter that leave their function, per function (computed once; lookups only), and the ones warned about. */
+        private val escaping = java.util.IdentityHashMap<IrFunction, Set<IrCall>>()
+        private val warnedEscapes = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrCall, Boolean>())
+
+        /**
+         * P-309: `ptr(x)` of a value parameter or the extension receiver of a function that is not inline is the address of the function's own copy of the argument (S5-05):
+         * when the pointer leaves the function (returned, stored in a property or in a variable of an enclosing function, directly or through a local `val`), a write
+         * through it never reaches the caller's variable. A warning, the Go is what Kotlin says.
+         */
+        private fun escapingParameter(c: IrCall, operand: IrGetValue) {
+            val param = operand.symbol.owner as? IrValueParameter ?: return
+            if (param.kind != IrParameterKind.Regular && param.kind != IrParameterKind.ExtensionReceiver) return
+            val f = param.parent as? IrFunction ?: return
+            if (f.isInline || c !in escaping.getOrPut(f) { PointerEscapes.of(f) } || !warnedEscapes.add(c)) return
+            val what = if (param.kind == IrParameterKind.ExtensionReceiver) "the receiver" else "the parameter `${param.name.asString()}`"
+            val name = (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.let { "the getter of `${it.name.asString()}`" }
+                ?: if (f.name.isSpecial) "a lambda" else "`${f.name.asString()}`"
+            warn(c, "`ptr` of $what of $name leaves the function: it points to the function's own copy of the argument, so a write through it does not reach the caller's variable; take `ptr` at the call site and pass the `Ptr`, or make the function `inline` (P-309)")
+        }
+
         /** The read of a property of a class of the program that has a backing field and a default getter: Go's `p.field`. */
         private fun isFieldRead(c: IrCall): Boolean {
             val getter = c.symbol.owner
@@ -3613,9 +3635,11 @@ class IrToGo(
                     val operand = args.singleOrNull()
                     if (operand !is IrGetValue) {
                         val addressable = (operand as? IrCall)?.takeIf { isFieldRead(it) || Builtins.isElementRead(it) }?.let { expr(it) }?.takeIf { it is Selector || it is Index }
-                        if (addressable == null) { unsupported(c, "`ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)"); return null }
+                        // P-309: the argument of an inline function's parameter that `ReturnableBlocks` put here is reported as such
+                        if (addressable == null) { InlinedPointers.message(c)?.let { problem(c, it); return null }; unsupported(c, "`ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)"); return null }
                         return Unary("&", addressable, p)
                     }
+                    escapingParameter(c, operand)
                 }
             }
             // P-146 (Q493): `a.slice(1..2)` / `a.slice(0 until n)` read the two bounds of the range written at the call (a range is no value): `rt.SliceRange(a, 1, 2)`
