@@ -521,6 +521,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
 | [x] | P-339 | **Silently wrong.** A local named like the receiver in an inline receiver lambda hides the receiver (Q794) | — | major |
 | [ ] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
+| [ ] | P-341 | **Silently wrong.** A Go `(n, error)` call drops `n` when the error is set (`gzip` `Read` → `(11, EOF)`, Q798) | P-329 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
