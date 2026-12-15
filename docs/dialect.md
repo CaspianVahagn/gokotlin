@@ -1158,11 +1158,24 @@ func (u UserId) Shout() string { return u.Raw() + "!" }
   again: `n as Label?` is `rt.AsPtrOrNilCast[Label]`, `n as? Label` `rt.AsPtrOrNil[Label]`. A nullable enum that implements the interface is its value the same way (P-226,
   golden `nullable_value_class_into_iface`). The same holds for a `T` that holds the box (`fun <T : Named?> gen(t: T) = takeNamed(t)` called with an `Ids?`, also
   `Any?` and `t is Ids` of such a `T`, and a spread of an `Array<Ids?>`): the value, also for a value class over a list, a map or a set (P-222, P-228, golden
-  `type_param_nonscalar_box_into_iface`). A value class over a class or a nullable type (`value class W(val t: Tag)`) is Go that does not compile (a method on a
-  named pointer type, Q578).
+  `type_param_nonscalar_box_into_iface`).
+- **A value class over an interface, a class or a nullable type (P-327, MK-26)** cannot be a named Go type with methods (Go: "invalid receiver type", the type
+  would be an interface or a pointer). It is a struct of one field with the same value receivers: `value class Html(val w: BufWriter)` is
+  `type Html struct { w_ BufWriter }`, `Html(w)` is `NewHtml(w)` (`Html{w_: w}`), `h.w` is `h.W()` (inside the class `h.w_`). The same holds for a property of
+  type `Any`, an open class, an exception, a Go interface or struct, or a nullable type (`value class M(val s: String?)` is `struct { s_ *string }`); the value
+  classes over a primitive, `String`, an enum, a collection, an array or another value class stay the named type of their property. Everything else works as
+  above (members, interfaces it implements, `Html?` as `*Html`, `toString`, collections, map keys stored by `hashCode` / `equals`). **A receiver lambda over it
+  costs nothing**: with `inline fun BufWriter.html(block: Html.() -> Unit) = Html(this).block()` and inline members (`tag(name) { }`, `+"text"`), the inlined
+  block reads the property only, so no `Html` is made and the Go is the writes on the writer itself (`w.WriteString("<p>")`). That holds when the receiver is a
+  `val` or a parameter (or an expression, which is evaluated once into a temporary of the property's type); a non-inline member (`h.br()`), a use of the value
+  as a whole, an `init` block, or a local of the writer's name declared inside the block keep the value (golden `value_class_over_interface`).
+- `a == b` of a value class whose Go `==` is not Kotlin's `equals` (the struct form, whose interface field Go compares by identity, and a value class over a
+  list, a map or a set, which Go cannot compare) is the generated `a.Equals(b)`; of a nullable one `rt.EqPtrEquals` / `rt.EqValEquals` (P-327). A value class
+  over a function type is reported (a function has no `equals` / `hashCode` / `toString` in Go).
 - `f(UserId("a"))` and `f("a")` are different functions in Go too (`Describe_UserId`, `Describe_String`), as the types differ.
 - A value class with more than one property is reported as unsupported (a diagnostic before fir2ir, which cannot represent it); a `var` property,
-  a secondary constructor and a generic value class are reported too. A value class is not open, so it cannot be extended.
+  a secondary constructor and a generic value class are reported too, at the declaration (golden `value_class_unsupported_shapes`). A value class is not open,
+  so it cannot be extended.
 - `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
 
 ### Lambdas with receiver and builders (S3-15)

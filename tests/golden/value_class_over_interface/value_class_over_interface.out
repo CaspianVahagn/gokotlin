@@ -1,0 +1,30 @@
+<sup><a> href="#fn:1"#fn:1</a></sup>
+<p>x</p>
+inner
+<sup><a> href="#fn:1"#fn:1</a></sup><br>
+true
+true
+false
+false
+true
+false
+html
+html
+2
+[html, html]
+true
+<b>
+b
+none ann
+true
+true
+at Point(x=1, y=2)
+At(p=Point(x=1, y=2))
+true
+true
+true
+true
+true
+true
+1
+1

@@ -927,13 +927,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * The constructor `NewUserId(raw string) UserId` makes the receiver variable from the property (`u := UserId(raw)`) and runs the initialisers
      * and `init` blocks on it. A read of the property is the conversion `string(u)` ([selector]); the default getter is the method `Raw()`.
      * Generated `String()`, `HashCode()` and `Equals` come from the members of the class like any other members (S3-02 and S3-12).
+     * P-327 (MK-26): a property whose Go type is a pointer or an interface ([TypeMapper.isStructValueClass]) cannot be the underlying type of a Go type with
+     * methods; the class is then a struct of one field, `type Html struct { w_ BufWriter }`: the constructor makes `Html{w_: w}`, a read of the property is
+     * `h.w_`, and everything else (value receivers, the box `*Html` of `Html?`, the generated members) is the same.
      */
     private fun declareValue(c: IrClass, typeName: String, decls: MutableList<GoDecl>) {
         val recv = names.receiver(c)
         val self = GoType.Named(null, typeName)
         val at = host.pos(c)
-        val field = c.declarations.filterIsInstance<IrProperty>().firstNotNullOfOrNull { it.backingField } ?: run { host.unsupported(c, "value class ${c.name} without a property"); return }
+        val field = TypeMapper.valueField(c) ?: run { host.unsupported(c, "value class ${c.name} without a property"); return }
         val underlying = host.goType(c, field.type) ?: return
+        val structField = if (TypeMapper.isStructValueClass(c)) (field.correspondingPropertySymbol?.owner?.let { names.field(it) } ?: run { host.unsupported(c, "property of value class ${c.name} has no Go field"); return }) else null
         val members = ArrayList<GoDecl>()
         var failed = false
         for (d in c.declarations) when (d) {
@@ -943,7 +947,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val decl = when {
                         a.isFakeOverride -> forwarder(c, a, recv, self)
                         a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR -> method(c, a, recv, self)
-                        else -> valueGetter(d, a, recv, self, underlying)
+                        else -> valueGetter(d, a, recv, self, underlying, structField)
                     }
                     if (decl != null) members += decl else if (!a.isFakeOverride || defaultTarget(a) != null) failed = true
                 }
@@ -955,27 +959,28 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             else -> {}
         }
         val ctor = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary } ?: run { host.unsupported(c, "value class ${c.name} without a primary constructor"); return }
-        val newFn = valueConstructor(c, ctor, recv, self, field) ?: return
+        val newFn = valueConstructor(c, ctor, recv, self, field, structField) ?: return
         if (failed) return
-        decls += TypeDecl(typeName, type = underlying, pos = at, doc = host.doc(c))
+        decls += TypeDecl(typeName, type = structField?.let { GoType.Struct(listOf(Field(it, underlying))) } ?: underlying, pos = at, doc = host.doc(c))
         decls += newFn
         decls += members
         decls += sealedMarkers(c, recv, self)
     }
 
-    /** The default getter of a value class's property: `func (u UserId) Raw() string { return string(u) }`. */
-    private fun valueGetter(p: IrProperty, a: IrSimpleFunction, recv: String, self: GoType, underlying: GoType): FuncDecl? {
+    /** The default getter of a value class's property: `func (u UserId) Raw() string { return string(u) }`; of a struct form (P-327) `return h.w_`. */
+    private fun valueGetter(p: IrProperty, a: IrSimpleFunction, recv: String, self: GoType, underlying: GoType, structField: String?): FuncDecl? {
         val name = names.method(a) ?: run { host.unsupported(p, "property ${p.name} has no Go accessor name"); return null }
         val at = host.pos(p)
+        val value = if (structField != null) Selector(Ident(recv), structField, at) else Conversion(underlying, Ident(recv), at)
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, underlying))),
-            body = Block(listOf(Return(listOf(Conversion(underlying, Ident(recv), at)), at)), at), pos = at, doc = host.doc(p))
+            body = Block(listOf(Return(listOf(value), at)), at), pos = at, doc = host.doc(p))
     }
 
     /**
      * The constructor of a value class: `func NewUserId(raw string) UserId`. The statement that stores the property (the first one, from the
      * primary constructor) makes the receiver variable; the other statements of the constructor (initialisers, `init` blocks) run on it.
      */
-    private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, field: IrField): FuncDecl? {
+    private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, field: IrField, structField: String?): FuncDecl? {
         val name = names.constructor(ctor) ?: run { host.unsupported(ctor, "constructor of ${c.name} has no Go name"); return null }
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(ctor, "constructor of ${c.name} without a body"); return null }
         val sig = host.signature(ctor, listOf(Param(null, self)))
@@ -989,7 +994,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val set = s as? IrSetField
                 if (set != null && set.symbol.owner === field) {
                     val value = host.exprAs(set.value, field.type) ?: return@inFunction null
-                    val conv = Conversion(self, value, host.pos(set))
+                    // the struct form (P-327) is the composite literal `Html{w_: w}`
+                    val conv = if (structField != null) CompositeLit(self, listOf(KeyValue(Ident(structField, host.pos(set)), value, host.pos(set))), host.pos(set)) else Conversion(self, value, host.pos(set))
                     out += if (storesFirst && out.size == entry.size) Assign(listOf(Ident(recv)), ":=", listOf(conv), host.pos(set)) else Assign(listOf(Ident(recv)), "=", listOf(conv), host.pos(set))
                 } else host.statement(s, out)
             }
@@ -1959,9 +1965,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** `recv.Field` of a property stored in a field. */
     fun selector(receiver: IrExpression?, property: IrProperty, at: IrElement): GoExpr? {
         if (receiver == null) { host.unsupported(at, "field ${property.name} without a receiver"); return null }
-        // the value of a value class is its one property: reading it is the conversion of the value (S3-14)
+        // the value of a value class is its one property: reading it is the conversion of the value (S3-14), of the struct form the field (P-327)
         if ((property.parent as? IrClass)?.isValue == true) {
             val t = host.goType(at, property.backingField?.type ?: run { host.unsupported(at, "property ${property.name} of a value class without a field"); return null }) ?: return null
+            if (TypeMapper.isStructValueClass(property.parent as IrClass)) {
+                val f = names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go field"); return null }
+                return Selector(receiverExpr(receiver) ?: return null, f, host.pos(at))
+            }
             return Conversion(t, receiverExpr(receiver) ?: return null, host.pos(at))
         }
         // the state of an enum entry body is a package variable of the entry (P-21, Q193)

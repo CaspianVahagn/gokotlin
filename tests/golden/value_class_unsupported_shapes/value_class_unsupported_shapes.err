@@ -1,0 +1,2 @@
+value_class_unsupported_shapes.kt:4:1: error: unsupported: generic value class Box (S3-13 follow-up: a generic value class)
+value_class_unsupported_shapes.kt:6:1: error: unsupported: secondary constructor of value class Celsius (S3-14 follow-up)

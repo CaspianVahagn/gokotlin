@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -75,6 +76,14 @@ func TestNPE(t *testing.T) {
 	}
 }
 
+// byEquals stands for a value class whose Go == is not Kotlin's equals (P-327): a slice inside, compared by its elements.
+type byEquals struct{ xs []int }
+
+func (b byEquals) Equals(other any) bool {
+	o, ok := other.(byEquals)
+	return ok && slices.Equal(b.xs, o.xs)
+}
+
 func TestEquality(t *testing.T) {
 	tests := []struct {
 		name string
@@ -90,6 +99,13 @@ func TestEquality(t *testing.T) {
 		{"box and other value", EqVal(Ptr("a"), "b"), false},
 		{"null and value", EqVal[int](nil, 0), false},
 		{"enum box", EqVal(Ptr(color(1)), color(1)), true},
+		{"Equals: both null", EqPtrEquals[byEquals](nil, nil), true},
+		{"Equals: null and value", EqPtrEquals(nil, Ptr(byEquals{[]int{1}})), false},
+		{"Equals: value and null", EqPtrEquals(Ptr(byEquals{[]int{1}}), nil), false},
+		{"Equals: equal contents in different boxes", EqPtrEquals(Ptr(byEquals{[]int{1, 2}}), Ptr(byEquals{[]int{1, 2}})), true},
+		{"Equals: different contents", EqPtrEquals(Ptr(byEquals{[]int{1}}), Ptr(byEquals{[]int{2}})), false},
+		{"Equals: box and equal value", EqValEquals(Ptr(byEquals{[]int{3}}), byEquals{[]int{3}}), true},
+		{"Equals: null and value", EqValEquals[byEquals](nil, byEquals{}), false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

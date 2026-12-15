@@ -303,6 +303,48 @@ object TypeMapper {
     /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
     fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true
 
+    /** The backing field of the one property of the value class [c] (S3-14), or null. */
+    fun valueField(c: IrClass): IrField? = c.declarations.filterIsInstance<IrProperty>().firstNotNullOfOrNull { it.backingField }
+
+    /**
+     * P-327 (MK-26): true for a value class of the program whose property has a Go type that Go does not allow under a type with methods ("invalid receiver
+     * type": a pointer or an interface). Such a value class is a struct of one field, `type Html struct { w_ BufWriter }`, with the same value receivers; every
+     * other value class is the named Go type of its property (`type UserId string`). The test is an allow-list of what may be the underlying type of a Go type
+     * with methods (a Go scalar, a slice, a map, an array, a function, a channel, an enum, a value class, a named non-pointer Go type), so a type not listed is a
+     * struct (correct, if one field more) rather than Go that does not compile: a class (`*Tag`), an interface or open class of the program, a Go interface or
+     * struct pointer, `Any`, an exception, a `StringBuilder`, a nullable type that is a box (`Int?` is a `*int`).
+     */
+    fun isStructValueClass(c: IrClass): Boolean {
+        if (!c.isValue) return false
+        val t = valueField(c)?.type ?: return false
+        // no Go type: reported where the class is declared; the old form keeps that one diagnostic
+        val g = map(t) ?: return false
+        return when (g) {
+            is GoType.Slice, is GoType.Map, is GoType.Array, is GoType.Func, is GoType.Chan -> false
+            is GoType.Named -> !(
+                (g.pkg == null && g.name != "any" && g.name in PRIMITIVES.values) ||
+                    (!t.isMarkedNullable() && (userClass(t)?.let { it.kind == ClassKind.ENUM_CLASS || it.isValue } == true || goClass(t)?.let { GoStub.isValue(it) } == true || isRtEnum(t)))
+                )
+            else -> true
+        }
+    }
+
+    /**
+     * P-327: true for a value class whose Go values `==` does not compare as Kotlin's `equals` does (Kotlin compares the property with `equals`): a struct form
+     * ([isStructValueClass], whose interface field `==` compares by identity and panics on a value Go cannot compare), and a named slice, map or function type,
+     * which Go cannot compare at all. `a == b` of such values calls the generated `Equals`.
+     */
+    fun valueEqualsByMethod(c: IrClass): Boolean {
+        if (!c.isValue) return false
+        if (isStructValueClass(c)) return true
+        val t = valueField(c)?.type ?: return false
+        userClass(t)?.takeIf { it.isValue && !t.isMarkedNullable() }?.let { return valueEqualsByMethod(it) }
+        return when (map(t)) {
+            is GoType.Slice, is GoType.Map, is GoType.Func -> true
+            else -> false
+        }
+    }
+
     private fun boxedType(type: IrType): GoType? = boxedElem(type)?.let { GoType.Pointer(it) }
 
     /** True for a nullable type that is a pointer to a box: `Int?`, `String?`, `Color?` (S3-09). */

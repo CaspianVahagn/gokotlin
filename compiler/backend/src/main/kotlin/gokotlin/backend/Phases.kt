@@ -22,6 +22,7 @@ import gokotlin.backend.lower.ReturnableBlocks
 import gokotlin.backend.lower.RangeContainsLowering
 import gokotlin.backend.lower.TestLowering
 import gokotlin.backend.lower.UnitLocalsLowering
+import gokotlin.backend.lower.ValueClassTemporaries
 import gokotlin.backend.lower.WhenLowering
 import org.jetbrains.kotlin.ir.IrBuiltIns
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -49,7 +50,7 @@ fun interface GoktLowering {
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
  * the variants of `@GoOverloads` functions ([GoOverloadsLowering], P-38: calls that omit the trailing defaults, which the next pass fills in), call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
- * calls), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
+ * calls), a value-class temporary that is only read for its property is that property ([ValueClassTemporaries], P-327: the receiver of an inlined `Html.() -> Unit` DSL is the writer itself), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
  * expression-to-statement (S1-02), which must stay last (but for the next two) because it flattens the blocks the earlier passes leave behind, then [UnitLocalsLowering] (P-294: a local of type `Unit`, also a
@@ -63,7 +64,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), LocalClassLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), LocalClassLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), ValueClassTemporaries(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

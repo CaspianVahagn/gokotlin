@@ -111,6 +111,18 @@ func EqPtr[T comparable](a, b *T) bool {
 // EqVal is `a == v` of a nullable value and a value.
 func EqVal[T comparable](a *T, v T) bool { return a != nil && *a == v }
 
+// EqPtrEquals is EqPtr of a value whose Go == is not Kotlin's equals (P-327): a value class over an interface or a pointer (a struct of one field, whose ==
+// compares the interface by identity) or over a slice, a map or a function (which Go cannot compare). The values compare with their Equals method.
+func EqPtrEquals[T Equaler](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return (*a).Equals(*b)
+}
+
+// EqValEquals is EqVal of such a value (EqPtrEquals): a nullable value and a value, compared with Equals.
+func EqValEquals[T Equaler](a *T, v T) bool { return a != nil && (*a).Equals(v) }
+
 // Str is what Kotlin prints for a nullable value: the value, or null.
 func Str[T any](p *T) string {
 	if p == nil {

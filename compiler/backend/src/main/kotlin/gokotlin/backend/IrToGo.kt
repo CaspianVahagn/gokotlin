@@ -5495,18 +5495,22 @@ class IrToGo(
             }
             if (!boxed.all { it } && (boxed.none { it } || args.any { it.type.isMarkedNullable() && !TypeMapper.isBoxed(it.type) })) { unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null }
             val rt by lazy { Ident(imports.use(Templates.RT)) }
+            // P-327: a value class whose `==` is its `Equals` ([TypeMapper.valueEqualsByMethod]: the struct form, a named slice, map or function type) compares the values with it
+            val byMethod = args.any { a -> TypeMapper.userClass(a.type)?.let { TypeMapper.valueEqualsByMethod(it) } == true }
+            val eqPtr = if (byMethod) "EqPtrEquals" else "EqPtr"
+            val eqVal = if (byMethod) "EqValEquals" else "EqVal"
             val call: GoExpr = when {
-                boxed[0] && boxed[1] -> Call(Selector(rt, "EqPtr"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
-                boxed[0] -> Call(Selector(rt, "EqVal"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+                boxed[0] && boxed[1] -> Call(Selector(rt, eqPtr), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+                boxed[0] -> Call(Selector(rt, eqVal), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 // `3 == n`: the box first; the value is written first in Kotlin, so only a value without effects can move
-                (args[0] is IrConst || args[0] is IrGetValue) -> Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
+                (args[0] is IrConst || args[0] is IrGetValue) -> Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
                 // P-116 (Q467): `computed() == n`: `rt.EqVal` takes the box first, but Kotlin computes the left operand first. A right operand that cannot change (a `val`, a parameter) is read
                 // after it either way; any other is read inside a function literal that is called with the computed value
-                args[1].let { it is IrGetValue && (it.symbol.owner as? IrVariable)?.isVar != true } -> Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
+                args[1].let { it is IrGetValue && (it.symbol.owner as? IrVariable)?.isVar != true } -> Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
                 else -> {
                     val valueType = TypeMapper.map(args[0].type) ?: run { unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null }
                     val value = Ident("_v", p)
-                    val body = Block(listOf(Return(listOf(Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, value), pos = p)), p)), p)
+                    val body = Block(listOf(Return(listOf(Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, value), pos = p)), p)), p)
                     Call(FuncLit(Signature(listOf(Param("_v", valueType)), listOf(Param(null, GoType.Named(null, "bool")))), body, p), listOf(expr(args[0]) ?: return null), pos = p)
                 }
             }
@@ -5531,6 +5535,9 @@ class IrToGo(
                 }
                 TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
                     Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                // P-327: a struct form (an interface or pointer inside) or a named slice, map or function type: the generated `Equals`, which compares the property
+                // with Kotlin's `equals` (Go's `==` would compare the interface by identity, or not compile)
+                sameClass && TypeMapper.valueEqualsByMethod(cls) -> Call(Selector(expr(a) ?: return null, "Equals", p), listOf(expr(b) ?: return null), pos = p)
                 sameClass && cls.isValue -> return bin(op, a, b, p) // a value class is its underlying Go value: `==` compares it (S3-14)
                 sameClass && classes.hasEquals(cls) -> {
                     val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
