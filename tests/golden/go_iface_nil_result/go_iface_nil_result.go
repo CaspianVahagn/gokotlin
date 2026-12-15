@@ -161,14 +161,14 @@ func Send(client *http.Client, url string) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line go_iface_nil_result.kt:54:9
-				_t2 := e.Message()
+				_t2 := e.Err().Error()
 //line go_iface_nil_result.kt:54:9
-				if _t2 == nil {
+				if false {
 //line go_iface_nil_result.kt:54:22
 					result = ""
 				} else {
 //line go_iface_nil_result.kt:54:9
-					result = *_t2
+					result = _t2
 				}
 			default:
 //line go_iface_nil_result.kt:51:5
