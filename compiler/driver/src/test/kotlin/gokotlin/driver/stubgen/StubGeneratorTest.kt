@@ -901,6 +901,39 @@ class StubGeneratorTest {
         assertLacks(one("gin", types = namedType("H", map(string, any))), "recv = \"make\"")
     }
 
+    @Test fun `P-316 a defined map or slice type that stays a class gets the map or index members, a Go method keeps its name`() {
+        val text = one("jwt", types = namedType("MapClaims", map(string, any), methods = method("GetSubject", results = p("", string) + "," + p("", error))) + "," +
+            namedType("Header", map(string, slice(string)), methods = method("Get", params = p("k", string), results = p("", string)) + "," + method("Values", params = p("k", string), results = p("", slice(string)))) + "," +
+            namedType("Scopes", slice(string), methods = method("Has", params = p("s", string), results = p("", basic("bool")))) + "," +
+            namedType("Sizes", map(string, basic("int32")), methods = method("Total", results = p("", int))) + "," +
+            namedType("Raw", slice(basic("uint8")), methods = method("Len", results = p("", int))))
+        val claims = text.substringAfter("public external class MapClaims : ").substringBefore("\n}\n")
+        assertHas(claims,
+            "@gokotlin.internal.GoIntrinsic(\"`github.com/CaspianVahagn/gokotlin/rt`.Lookup(\\\$0, \\\$1)\", refTarget = \"\\\$0[\\\$1]\")\n    public operator fun get(key: String): Any?",
+            "@gokotlin.internal.GoIntrinsic(\"\\\$2\", into = \"\\\$0[\\\$1]\")\n    public operator fun set(key: String, value: Any?)",
+            "public operator fun contains(key: String): Boolean", "public fun containsKey(key: String): Boolean",
+            "@gokotlin.internal.GoIntrinsic(\"delete(\\\$0, \\\$1)\", statement = true)\n    public fun remove(key: String)",
+            "@get:gokotlin.internal.GoIntrinsic(\"len(\\\$0)\")\n    public val size: Int", "public fun isEmpty(): Boolean", "public fun clear()",
+            "public val keys: Set<String>", "public val values: Collection<Any?>",
+            "@gokotlin.GoName(recv = \"range\")\n    public operator fun iterator(): Iterator<Map.Entry<String, Any?>>",
+            "public fun getSubject(): String")
+        // Go's Get and Values keep their names: no index get, no values property; the free members come in addition
+        val header = text.substringAfter("public external class Header {").substringBefore("\n}\n")
+        assertHas(header, "public fun get(k: String): String", "public fun values(k: String): List<String>", "public operator fun set(key: String, value: List<String>)",
+            "public operator fun iterator(): Iterator<Map.Entry<String, List<String>>>")
+        assertLacks(header, "operator fun get(", "public val values")
+        // a slice type by index
+        val scopes = text.substringAfter("public external class Scopes {").substringBefore("\n}\n")
+        assertHas(scopes, "@gokotlin.internal.GoIntrinsic(\"\\\$0[\\\$1]\")\n    public operator fun get(index: Int): String",
+            "public operator fun set(index: Int, value: String)", "public val size: Int", "@gokotlin.GoName(recv = \"range\")\n    public operator fun iterator(): Iterator<String>")
+        assertLacks(scopes, "containsKey", "keys")
+        // values that Kotlin holds as another Go type (int32 as Int, []byte as ByteArray) get none: the Go map would hold what Kotlin did not write
+        for (name in listOf("Sizes", "Raw")) {
+            val cls = text.substringAfter("public external class $name {").substringBefore("\n}\n")
+            assertLacks(cls, "GoIntrinsic", "recv = \"range\"")
+        }
+    }
+
     @Test fun `a type with Close returning an error gets a use extension, another Close does not (Q145)`() {
         val text = one("p", types = struct("File", methods = method("Close", results = p("", error))) + "," + struct("Pipe", methods = method("Close")) + "," +
             struct("Conn", methods = method("Close", params = p("n", int), results = p("", error))))

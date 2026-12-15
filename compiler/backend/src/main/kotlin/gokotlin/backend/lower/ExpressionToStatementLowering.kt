@@ -1136,10 +1136,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         return v.isMarkedNullable() && held == TypeMapper.map(c.type)
     }
 
-    /** `m[k]`: `Map.get` (also through `MutableMap`). */
+    /** `m[k]`: `Map.get` (also through `MutableMap`); P-316: and `m[k]` of a defined Go map type (`jwt.MapClaims`), the same Go index or `rt.Lookup`. */
     private fun isMapGet(c: IrCall): Boolean = c.symbol.owner.let { f ->
         f.name.asString() == "get" && c.arguments.size == 2 && (f.parent as? IrClass)?.kotlinFqName?.asString().let { it == "kotlin.collections.Map" || it == "kotlin.collections.MutableMap" }
-    }
+    } || GoStub.indexRead(c) == GoStub.RangeKind.MAP
 
     /** The stdlib's `getOrZero` (`m[k]` of `getOrPut`). */
     private fun isGetOrZero(c: IrCall): Boolean = c.symbol.owner.let { f ->

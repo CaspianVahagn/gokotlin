@@ -3956,6 +3956,10 @@ class IrToGo(
          * a type parameter (`mutableListOf(a, b)` stores the lists themselves); a parameter of type `Any?` gets what Kotlin would print.
          */
         private fun intrinsicArg(a: IrExpression, param: IrValueParameter?, at: IrElement, callee: IrFunction): GoExpr? = when {
+            // P-316: a key or value given to a map / slice member of a defined Go type (`claims["sub"] = null`, `MapClaims.set` of a binding stub) is stored as Go holds it,
+            // the value of its Kotlin type (an `Any?` is the value or nil, as for `MutableMap<String, Any?>`), not what Kotlin would print as the `Any?` of a stdlib function
+            param != null && param.kind == IrParameterKind.Regular && (callee as? IrSimpleFunction)?.isFakeOverride != true &&
+                (callee.parent as? IrClass)?.let { GoStub.isStubClass(it) } == true -> exprAs(a, param.type)
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             // a Pair or Triple holds the type its type arguments say: a `MutableList` given as `List<T>` is stored as the slice, not as the list (S2-08)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && isTupleMaker(callee) -> exprAs(a, param.type.substitute(substitution(at, callee)))

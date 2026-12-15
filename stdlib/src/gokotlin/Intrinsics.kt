@@ -2,7 +2,7 @@ package gokotlin.internal
 
 /**
  * Maps a bodyless stdlib declaration directly onto Go (S2-06). Stdlib-internal, not user API (user-facing Go calls come from
- * the bindings of S5). Full reference: `stdlib/README.md#goIntrinsic`.
+ * the bindings of S5; the generated binding stubs use it for the map / index members of a defined Go map or slice type, P-316). Full reference: `stdlib/README.md#goIntrinsic`.
  *
  * [target] is a Go expression template: `$0`, `$1`, ... are the arguments (the receiver, dispatch or extension, is `$0`),
  * `$R` is the Go result type, `$T0` ... the Go types of the call's type arguments. The target `ctx` alone is the context of the calling suspend function (a value,

@@ -101,7 +101,36 @@ class GoStub(
 
         /** True for the class of a named Go type that is not a struct: its Kotlin value is the Go value itself. */
         fun isValue(c: IrClass): Boolean = of(c)?.recv == "value"
+
+        /**
+         * P-316: how a `for` loop walks a value of the stub class [c] of a defined map or slice type (`jwt.MapClaims`, `sort.StringSlice`): [RangeKind.MAP] (`for ((k, v) in x)`,
+         * Go's `for k, v := range x`) or [RangeKind.SLICE] (`for (e in x)`, `for _, e := range x`); null for any other class. The stub says it by its `iterator()`, which carries
+         * `@GoName(recv = "range")` and returns the `Iterator` of `Map.Entry` for a map.
+         */
+        fun rangeKind(c: IrClass): RangeKind? {
+            if (!isStubClass(c) || !isValue(c)) return null
+            for (d in c.declarations) {
+                val f = d as? IrSimpleFunction ?: continue
+                if (f.name.asString() != "iterator" || of(f)?.recv != "range") continue
+                val element = ((f.returnType as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type
+                return if (element?.classFqName?.asString() == "kotlin.collections.Map.Entry") RangeKind.MAP else RangeKind.SLICE
+            }
+            return null
+        }
+
+        /**
+         * P-316: the kind of the defined Go map / slice type whose index read `x[k]` the call [c] is (the stub's `get`, the `@GoIntrinsic` `x[k]` / `rt.Lookup(x, k)`), null for any
+         * other call (`Header.get` is Go's method `Get`, which carries its `@GoName`).
+         */
+        fun indexRead(c: org.jetbrains.kotlin.ir.expressions.IrCall): RangeKind? {
+            val f = c.symbol.owner
+            if (f.name.asString() != "get" || c.arguments.size != 2 || ofFunction(f) != null) return null
+            return rangeKind(f.parent as? IrClass ?: return null)
+        }
     }
+
+    /** P-316: see [rangeKind]. */
+    enum class RangeKind { MAP, SLICE }
 }
 
 /**

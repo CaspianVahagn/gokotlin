@@ -65,6 +65,8 @@ class GoCalls(private val host: ClassHost) {
      */
     fun call(c: IrCall, callee: IrSimpleFunction, raw: Boolean = false): GoExpr? {
         val stub = GoStub.ofFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a declaration of a Go binding without its @GoName"); return null }
+        // P-316: the `iterator()` of a defined Go map / slice type is no Go value, only a `for` loop walks it
+        if (stub.recv == "range") { host.unsupported(c, "iterator() of the Go type ${(callee.parent as? IrClass)?.let { GoStub.of(it)?.name } ?: callee.parent}: only a `for` loop walks it (`for ((k, v) in x)` for a map, `for (e in x)` for a slice)"); return null }
         val targs = goTypeArguments(c, callee, stub) ?: return null
         val property = callee.correspondingPropertySymbol?.owner
         if (property != null) {

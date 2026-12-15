@@ -138,6 +138,8 @@ Type mapping follows plan §S5.3 table, with the decisions of [ADR-0009](../adr/
 
 Package qualifier (P-295, [ADR-0051](../adr/0051-go-package-qualifier.md)): a package with functions, variables or constants also gets the object `` `package` `` at the end of its file (the same declarations once more, `@GoName(recv = "package")`) and, in `go/<path>@qualifier.kt`, ``typealias sha256 = go.crypto.sha256.`package` `` in the Kotlin package above, so `import go.crypto.sha256` then `sha256.new()` resolves; the first lowering calls the top-level declaration instead. P-303: only for the packages that a source imports as a qualifier (`BindRequest.qualifiers`: an import without `.*` whose names are the Kotlin package of the package it binds); the set is part of the stub-set cache key and is listed in `<stubs>/qualifiers.txt` for `gokt doctor`.
 
+Defined map and slice types (P-158, P-316): a `type X map[K]V` / `type X []T` with methods Kotlin calls is a class held as the Go value (`recv = "value"`), `X()` is `make(X)` / `X{}`. When it is not generic and needs no conversion of its keys / elements, the stub adds the map members `get` / `set` / `contains` / `containsKey` / `remove` / `clear` / `size` / `isEmpty` / `keys` / `values` (a slice: `get` / `set` / `size` / `isEmpty`) as `@GoIntrinsic` templates (those of `Map` / `List`), and `operator fun iterator()` with `@GoName(recv = "range")`, which `ForLoopsLowering` turns into Go's `range` and which is reported when called; a name a Go method of the type has is left to the method.
+
 ```mermaid
 flowchart LR
   I["import go.crypto.sha256<br/>sha256.new()"] --> TA["typealias go.crypto.sha256<br/>(go/crypto/sha256@qualifier.kt)"]

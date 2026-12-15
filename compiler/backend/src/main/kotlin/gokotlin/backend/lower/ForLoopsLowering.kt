@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -147,12 +148,14 @@ class ForLoopsLowering : GoktLowering {
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
             // `for ((a, b) in xs)`: the element is a `<destruct>` temporary read by `component1()` / `component2()`
             // `for (x in obj)` over a class of the user's code (S3-11, S3-19): IrToGo prints the iterator's methods, the loop stays as it is (see visitBlock)
-            if (isIteratorLoop(source)) return null
-            if (loopVar.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return rangeOver(block, owner, source, loop, body)
+            // P-316: a defined Go map or slice type (`jwt.MapClaims`) is walked by Go's `range`, its stub's `iterator()` exists only for the frontend
+            val goRange = goRange(iterCall, source)
+            if (goRange == null && isIteratorLoop(source)) return null
+            if (loopVar.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return rangeOver(block, owner, source, loop, body, goRange)
             if (loopVar.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE) return null
 
-            val prog = progression(source)
-            if (prog == null) return rangeOver(block, owner, source, loop, body)
+            val prog = if (goRange == null) progression(source) else null
+            if (prog == null) return rangeOver(block, owner, source, loop, body, goRange)
             val stmts = ArrayList<IrStatement>()
             // evaluation order: first, then last. A bound that must not be re-evaluated per iteration goes to a temporary.
             var first = prog.first
@@ -273,7 +276,7 @@ class ForLoopsLowering : GoktLowering {
          * `for (x in xs)`, `for ((i, x) in xs.withIndex())`, `for ((k, v) in map)`, `for (k in map.keys)` ... -> a Go `range` loop, see
          * [GoktOrigins.RANGE_VALUE]. The collection is evaluated once (Go does the same); one that needs statements first is stored in a temporary.
          */
-        private fun rangeOver(block: IrBlock, owner: IrFunction, source: IrExpression, loop: IrWhileLoop, body: IrContainerExpression): IrExpression? {
+        private fun rangeOver(block: IrBlock, owner: IrFunction, source: IrExpression, loop: IrWhileLoop, body: IrContainerExpression, goRange: GoStub.RangeKind? = null): IrExpression? {
             val first = body.statements[0] as IrVariable
             val destructured = first.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE
             val vars = ArrayList<IrVariable?>()      // component 1, component 2 of a destructured element
@@ -324,7 +327,7 @@ class ForLoopsLowering : GoktLowering {
                     origin = GoktOrigins.RANGE_VALUE
                     loopVars = listOf(first)
                 }
-                srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in MAPS -> {
+                goRange == GoStub.RangeKind.MAP || srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in MAPS -> {
                     if (!destructured) { report(block, "for loop over a map entry object (an Entry does not exist at run time; write `for ((k, v) in map)`, S2-08)"); return null }
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
@@ -348,7 +351,7 @@ class ForLoopsLowering : GoktLowering {
                     loopVars = listOf(first)
                     if (destructured) { rest = body.statements.drop(1); elementTemp = true }
                 }
-                srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String" || srcType == "kotlin.enums.EnumEntries") -> {
+                goRange == GoStub.RangeKind.SLICE || srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String" || srcType == "kotlin.enums.EnumEntries") -> {
                     origin = GoktOrigins.RANGE_VALUE
                     loopVars = listOf(first)
                     if (destructured) { rest = body.statements.drop(1); elementTemp = true }
@@ -379,6 +382,16 @@ class ForLoopsLowering : GoktLowering {
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
         }
 
+        /**
+         * P-316: the source of a `for` loop that is a value of a defined Go map or slice type, walked by Go's `range` ([GoStub.rangeKind]): [iterCall] is the `iterator()` of its
+         * stub (`@GoName(recv = "range")`). Null for any other loop.
+         */
+        private fun goRange(iterCall: IrCall, source: IrExpression): GoStub.RangeKind? {
+            val callee = iterCall.symbol.owner
+            if (GoStub.ofFunction(callee)?.recv != "range") return null
+            return GoStub.rangeKind(source.type.classOrNull?.owner ?: return null)
+        }
+
         /** True for a source of a class of the user's code: its iterator is a method of that class (S3-11, S3-19). */
         private fun isIteratorLoop(source: IrExpression): Boolean {
             val fq = (source.type.classOrNull?.owner ?: return false).kotlinFqName.asString()
@@ -406,8 +419,11 @@ class ForLoopsLowering : GoktLowering {
         /** The getter `keys` / `values` of a `Map`. */
         private fun isMapPart(c: IrCall, getter: String): Boolean {
             val f = c.symbol.owner
-            val owner = c.arguments.getOrNull(0)?.type?.fq()?.removePrefix("kotlin.collections.")
-            return f.name.asString() == getter && owner in MAPS && c.arguments.size == 1
+            val receiver = c.arguments.getOrNull(0)?.type
+            val owner = receiver?.fq()?.removePrefix("kotlin.collections.")
+            // P-316: `keys` / `values` of a defined Go map type (its stub's intrinsic getters) too
+            val goMap = owner !in MAPS && receiver?.classOrNull?.owner?.let { GoStub.rangeKind(it) } == GoStub.RangeKind.MAP
+            return f.name.asString() == getter && (owner in MAPS || goMap) && c.arguments.size == 1
         }
 
         private fun dummy(owner: IrFunction, at: IrElement, name: String): IrVariable =

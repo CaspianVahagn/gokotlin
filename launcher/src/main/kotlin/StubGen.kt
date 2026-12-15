@@ -550,6 +550,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (t.kind == "named") {
             body.addAll(integerConversions(t, scope))
             body.addAll(floatConversions(t, scope))
+            body.addAll(containerMembers(t, scope))
         }
         if (t.kind == "struct") body.add("@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${stubEscape(t.name)}${typeArguments(t.typeParams)}")
         val sb = StringBuilder()
@@ -578,6 +579,56 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (k == "map") return "/** An empty $self that can be written to: Go's `make($self)` (the zero value of a map type is nil, which panics on a write). */\n@gokotlin.GoName(recv = \"make\")\npublic constructor()"
         if (k == "slice") return "/** An empty $self: Go's `$self{}`. */\n@gokotlin.GoName(recv = \"empty\")\npublic constructor()"
         return null
+    }
+
+    /**
+     * P-316 (RW-01): a defined map type that stays a class (`jwt.MapClaims`, `type MapClaims map[string]any` with methods) is read, written and walked like a map, in place on the
+     * Go map: `x[k]` (`V?`, null for a missing key), `x[k] = v`, `k in x`, `containsKey`, `remove`, `clear()`, `size`, `isEmpty()`, `keys`, `values`, `for ((k, v) in x)`. A defined
+     * slice type the same way by index: `x[i]`, `x[i] = v`, `size`, `isEmpty()`, `for (e in x)`. The members are `@GoIntrinsic` templates (the ones of `Map` / `List`), the
+     * `iterator()` is `recv = "range"` (only a `for` loop walks it). Only for a type that is not generic and whose keys and values Kotlin holds as Go does (no conversion: not
+     * `map[string]int32`, not `[]byte`); a member whose name a Go method of the type has is left out, the Go method keeps its name (`Header.get` is Go's `Get`).
+     */
+    fun containerMembers(t: BindType, scope: NameScope): List<String> {
+        val u = t.underlying ?: return emptyList()
+        if (t.typeParams.isNotEmpty() || (u.kind != "map" && u.kind != "slice") || types.conv(u).isNotEmpty()) return emptyList()
+        val kv = try {
+            Pair(if (u.kind == "map") types.map(u.key!!, POS_ELEMENT) else types.std("Int"), types.map(u.elem!!, POS_ELEMENT))
+        } catch (e: Unmappable) {
+            return emptyList()
+        }
+        val key = kv.first
+        val value = kv.second
+        val d = "\\$"
+        val intrinsic = "@gokotlin.internal.GoIntrinsic"
+        val rt = "`github.com/CaspianVahagn/gokotlin/rt`"
+        val self = t.name
+        val out = ArrayList<String>()
+        fun add(name: String, text: String) {
+            if (scope.claim(name, name) == name) out.add(text)
+        }
+        val nullable = if (value.endsWith("?")) value else "$value?"
+        val collections = "kotlin.collections"
+        if (u.kind == "map") {
+            add("get", "/** The value of [key], null when the $self has no such key (Go's `x[key]`). */\n$intrinsic(\"$rt.Lookup(${d}0, ${d}1)\", refTarget = \"${d}0[${d}1]\")\npublic operator fun get(key: $key): $nullable")
+            add("set", "/** Sets the value of [key] (Go's `x[key] = value`). */\n$intrinsic(\"${d}2\", into = \"${d}0[${d}1]\")\npublic operator fun set(key: $key, value: $value)")
+            add("contains", "/** True when the $self has [key] (`key in x`). */\n$intrinsic(\"$rt.HasKey(${d}0, ${d}1)\")\npublic operator fun contains(key: $key): ${types.std("Boolean")}")
+            add("containsKey", "/** True when the $self has [key]. */\n$intrinsic(\"$rt.HasKey(${d}0, ${d}1)\")\npublic fun containsKey(key: $key): ${types.std("Boolean")}")
+            add("remove", "/** Removes [key] and its value (Go's `delete(x, key)`); nothing happens when the $self does not have it. */\n$intrinsic(\"delete(${d}0, ${d}1)\", statement = true)\npublic fun remove(key: $key)")
+            add("clear", "/** Removes every key (Go's `clear(x)`). */\n$intrinsic(\"clear(${d}0)\", statement = true)\npublic fun clear()")
+        } else {
+            add("get", "/** The element at [index] (Go's `x[index]`). */\n$intrinsic(\"${d}0[${d}1]\")\npublic operator fun get(index: $key): $value")
+            add("set", "/** Replaces the element at [index] (Go's `x[index] = value`). */\n$intrinsic(\"${d}2\", into = \"${d}0[${d}1]\")\npublic operator fun set(index: $key, value: $value)")
+        }
+        add("size", "/** The number of ${if (u.kind == "map") "keys" else "elements"} (Go's `len(x)`). */\n@get:gokotlin.internal.GoIntrinsic(\"len(${d}0)\")\npublic val size: ${types.std("Int")}")
+        add("isEmpty", "/** True when the $self has no ${if (u.kind == "map") "keys" else "elements"}. */\n$intrinsic(\"len(${d}0) == 0\")\npublic fun isEmpty(): ${types.std("Boolean")}")
+        if (u.kind == "map") {
+            add("keys", "/** The keys as a new set (a copy), as unordered as the map: `keys.sorted()` is the keys in order. */\n@get:gokotlin.internal.GoIntrinsic(\"$rt.Keys(${d}0)\")\npublic val keys: ${types.std("Set", collections)}<$key>")
+            add("values", "/** The values as a new list (a copy), in the unspecified order of the map. */\n@get:gokotlin.internal.GoIntrinsic(\"$rt.Values(${d}0)\")\npublic val values: ${types.std("Collection", collections)}<$value>")
+            add("iterator", "/** Only the source of a `for` loop, `for ((k, v) in x)`: Go's `for k, v := range x`, in the unspecified order of the map. */\n@gokotlin.GoName(recv = \"range\")\npublic operator fun iterator(): ${types.std("Iterator", collections)}<${types.std("Map", collections)}.Entry<$key, $value>>")
+        } else {
+            add("iterator", "/** Only the source of a `for` loop, `for (e in x)`: Go's `for _, e := range x`. */\n@gokotlin.GoName(recv = \"range\")\npublic operator fun iterator(): ${types.std("Iterator", collections)}<$value>")
+        }
+        return out
     }
 
     /** P-98: a named Go function type with methods is made from a lambda by a constructor-like call (the Go conversion); null when it needs value conversions or is generic. */

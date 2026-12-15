@@ -1,0 +1,1 @@
+go_defined_map_type_unsupported.kt:6:19: error: unsupported: iterator() of the Go type MapFS: only a `for` loop walks it (`for ((k, v) in x)` for a map, `for (e in x)` for a slice)
