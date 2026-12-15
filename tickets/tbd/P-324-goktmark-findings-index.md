@@ -1,4 +1,4 @@
-# P-324 · goktmark findings (port of yuin/goldmark v2.2.0): MK-01..MK-31
+# P-324 · goktmark findings (port of yuin/goldmark v2.2.0): MK-01..MK-32
 
 | Field | Value |
 |---|---|
@@ -26,7 +26,7 @@ Index of the gokotlin findings of the goktmark port; every MK item has a ticket 
 | 10 | P-334 | MK-08, MK-19, MK-13 | interop / typing gaps with workarounds |
 | 11 | P-335 | MK-25, MK-15, MK-14, MK-16, MK-10, MK-09 | stdlib gaps |
 | 12 | P-336 | MK-07, MK-20, MK-06, MK-21 | naming, cosmetic |
-| 13 | P-337 | MK-27..MK-31 | readable Go |
+| 13 | P-337 | MK-27..MK-32 | readable Go |
 | 14 | P-338 | (all perf items) | investigation: allocations, leak patterns, smells |
 
 **Blockers for goktmark** (the port cannot reach its goal without them; everything else has a working workaround):

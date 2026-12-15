@@ -1,4 +1,4 @@
-# P-337 · Readable Go: `&&` with inline property calls, default lambda of an inline function, top-level `val` temporaries, `getOrPut` as statement, lazy init (MK-27..MK-31)
+# P-337 · Readable Go: `&&` with inline property calls, default lambda of an inline function, top-level `val` temporaries, `getOrPut` as statement, lazy init (MK-27..MK-32)
 
 | Field | Value |
 |---|---|
@@ -17,6 +17,8 @@ Five shapes from goktmark produce the Go a person would write.
   - MK-29: a top-level `val` passed to an inline function is copied to `_t1 :=`; treat it like a local `val`.
   - MK-30: `m.getOrPut(k) { v }` as a statement leaves `_ = m[k]`.
   - MK-31: `a ?: B().also { a = it }` → three temporaries; emit `s := a; if s == nil { s = B(); a = s }`.
+  - MK-32: `opts.forEach { }` inside `apply { }` copies the parameter (`_t2 := opts`, 7 sites in goktmark); `for (o in opts)` ranges over `opts` directly.
+  - a `mapOf(KindA to f, KindB to g, ...)` with many entries is one very long Go line (`gen/goktmark/renderer/html/Html.go`); one entry per line, as gofmt keeps a multi-line composite literal.
 - out: —
 
 ## Acceptance criteria

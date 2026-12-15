@@ -517,7 +517,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
 | [ ] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
 | [ ] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21) | — | scout |
-| [ ] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-31) | — | major |
+| [ ] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-32) | — | major |
 | [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
 
 ## DOC · Documentation site
