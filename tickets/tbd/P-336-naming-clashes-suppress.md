@@ -1,4 +1,4 @@
-# P-336 · Naming: constructor vs `newX` function, property vs function of the same name, `writeByte` vs vet stdmethods, `@Suppress` targets (MK-07, MK-20, MK-06, MK-21)
+# P-336 · Naming: constructor vs `newX` function, property vs function of the same name, `writeByte` vs vet stdmethods, `@Suppress` targets (MK-07, MK-20, MK-06, MK-21, Q795)
 
 | Field | Value |
 |---|---|
@@ -15,6 +15,7 @@ Common Kotlin naming patterns get readable Go names without `@GoName` or renames
   - MK-07: the exported constructor `NewX` clashes with a function `newX(..)` (and a function named like a class: `markdown` / `Markdown`): warning "name all but one with @GoName". Pick a deterministic rule (function keeps `NewX`, constructor `NewX_` ?) or improve the message.
   - MK-20: `var index` + `fun index()` → `Index` and `Index_2`; upstream Go has field `index` (unexported) and method `Index()`: an unexported backing field for a property whose getter name clashes.
   - MK-06: a method `writeByte(Byte)` → `WriteByte(int8)` trips `go vet` stdmethods: mangle or warn at the declaration.
+  - Q795: a local function and a value (parameter, `val`) of the same Kotlin name get the same Go name (`w := func()` in the scope of parameter `w`): rename (`w_1`); check `ReturnableBlocks.declares` for local functions afterwards (P-339 note).
   - MK-21: `@Suppress` on a value parameter or local is rejected ("Applicable targets: file, class, function"): accept Kotlin's targets.
 - out: —
 

@@ -261,8 +261,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
      * P-243: `val tmp = x` of a compiler temporary (the receiver of a safe call, the left side of an elvis, a `when` subject) is no copy when its source cannot change
      * while the temporary is read: the reads of `tmp` read `x`. The source is a parameter or a `val` of the same Go type (not a `MutableList`, whose local may be a
      * bare slice, ADR-0004), or a `var` that nothing after the copy in the same block assigns (a lambda that assigns it counts as soon as anything is called, Q41) and
-     * that no lambda reads in its place. Every read of the temporary must be in the statements after it in that block. Literals are lowered on their own (they ran
-     * before), so they are not entered here.
+     * that no lambda reads in its place. Every read of the temporary must be in the statements after it in that block, and no declaration there may hide the
+     * source's name ([hidden], P-339). Literals are lowered on their own (they ran before), so they are not entered here.
      */
     private fun inlineCopies(body: IrBlockBody) {
         val reads = HashMap<IrValueSymbol, Int>() // lookups only
@@ -349,9 +349,66 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
         later.forEach { it.accept(visitor, null) }
         if (count != (reads[v.symbol] ?: 0)) return false
+        if (hidden(v, source, later)) return false
         val stable = (source is IrVariable && !source.isVar) || (source !is IrVariable && source.symbol !in assigned)
         if (stable) return true
         return !written && !inLiteral && (source.symbol !in closureWrites || later.none { containsCall(it) })
+    }
+
+    /**
+     * P-339 (Q794): true when a read of the copy [v] in [stmts] (the statements after it) would be hidden in Go by a declaration of the Go name of
+     * [source] (a value, a parameter of a lambda, a local function): Go would read that declaration where the copy is replaced by [source]
+     * (`w.apply { val w = Out(); write("x") }` writes to the outer `w`, not to the local). A local's Go name is its Kotlin name, made distinct per function
+     * (GoNames.nameLocals), so the names are compared; a receiver (`<this>`) has a Go name that no local takes.
+     *
+     * Go keeps the order of the statements of a list, so a declaration hides a read when it is in an earlier statement of the list (at any depth: IrToGo
+     * may splice an inlined block into the one around it, so a nested declaration can be in the Go scope of a later read) or in the same statement. A
+     * statement that is a block of statements is looked into the same way (the receiver copied into the named local of an inlined lambda before the
+     * lambda's own `val w`), and so is each branch of a `when` whose conditions declare nothing; any other statement counts as a whole, as lowering it may
+     * put a part of it (a hoisted block) before a read in it.
+     */
+    private fun hidden(v: IrVariable, source: org.jetbrains.kotlin.ir.declarations.IrValueDeclaration, stmts: List<IrStatement>): Boolean {
+        if (source.name.isSpecial) return false
+        val name = source.name
+        fun declares(s: IrStatement): Boolean {
+            var found = false
+            s.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitVariable(declaration: IrVariable) { if (declaration.name == name) found = true; super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: org.jetbrains.kotlin.ir.declarations.IrValueParameter) { if (declaration.name == name) found = true }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (declaration.name == name) found = true; super.visitSimpleFunction(declaration) }
+            }, null)
+            return found
+        }
+        fun reads(s: IrStatement): Boolean {
+            var found = false
+            s.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == v.symbol) found = true }
+            }, null)
+            return found
+        }
+        fun inList(list: List<IrStatement>): Boolean {
+            var before = false
+            for (s in list) {
+                if (!reads(s)) { if (!before && declares(s)) before = true; continue }
+                if (before) return true
+                when {
+                    s is IrContainerExpression -> if (inList(s.statements)) return true
+                    // `?.let { val w = ...; it.write() }`: a branch is a Go block of its own, entered after the conditions; a declaration in a condition
+                    // may be hoisted before the whole `if` (or into the `else` around a later branch), so it counts for every read
+                    s is IrWhen && s.branches.none { declares(it.condition) } -> for (b in s.branches) {
+                        val r = b.result
+                        if (!reads(r)) continue
+                        if (if (r is IrContainerExpression) inList(r.statements) else declares(r)) return true
+                    }
+                    declares(s) -> return true
+                }
+                if (declares(s)) before = true
+            }
+            return false
+        }
+        return inList(stmts)
     }
 
     /** The statements of the body of [fn] before lowering: a `return` among them ends the function (see [into], `lacksElse`). */

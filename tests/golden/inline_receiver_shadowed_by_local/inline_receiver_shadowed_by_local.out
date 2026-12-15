@@ -1,0 +1,55 @@
+outer: apply
+inner: apply local
+outer: with
+inner: with local
+outer: run
+outer/inner
+outer: also
+inner: also local
+outer: let
+inner: let local
+outer: twice
+inner: twice local
+outer: twice
+inner: twice local
+outer: before
+outer: after
+inner: local
+outer: nested block
+inner: nested block local
+outer: after block
+outer: forEach 1
+inner1: forEach local
+outer: forEach 2
+inner2: forEach local
+outer: closure
+inner: closure local
+outer: var 1
+outer: var 2
+inner2: var local
+outer: closure parameter
+inner: closure parameter local
+outer: inline parameter
+inner: inline parameter local
+outer val: val receiver
+inner: val receiver local
+outer: safe let
+inner: safe let local
+outer: safe apply
+inner: safe apply local
+outer/inner
+none
+inner: then local
+outer: else
+outer: for
+loop: for local
+outer: destructured 1
+pair: destructured local
+outer: catch boom
+outer + hoisted
+outer + hoisted nested
+outer: after hoisted
+outer: first
+later: later
+outer: plain
+inner: plain local
