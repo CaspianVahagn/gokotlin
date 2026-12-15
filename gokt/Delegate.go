@@ -50,7 +50,7 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line ../../../src/main/kotlin/Delegate.kt:26:13
 		e := rt.Catch[rt.GoError](err)
 //line ../../../src/main/kotlin/Delegate.kt:28:9
-		Note("cannot start " + name + ": " + rt.Str(e.Message()))
+		Note("cannot start " + name + ": " + e.Err().Error())
 		return 127
 	}
 //line ../../../src/main/kotlin/Delegate.kt:32:5

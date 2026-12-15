@@ -168,7 +168,7 @@ func main() {
 //line concurrent_select.kt:104:47
 		if _t1 != nil {
 //line concurrent_select.kt:104:47
-			_t4 = _t1.Message()
+			_t4 = rt.Ptr(_t1.Err().Error())
 		}
 //line concurrent_select.kt:104:13
 		fmt.Println("deadline: " + rt.Str(_t4))

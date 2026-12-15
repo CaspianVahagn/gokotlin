@@ -242,7 +242,7 @@ func StopsAt(root string) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line fs_walk.kt:55:9
-				result = "GoError: " + rt.Str(e.Message())
+				result = "GoError: " + e.Err().Error()
 			default:
 //line fs_walk.kt:51:5
 				panic(_t1)
@@ -280,7 +280,7 @@ func Missing(root string) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line fs_walk.kt:69:9
-				result = "GoError: called=" + strconv.Itoa(called) + " " + strconv.FormatBool(strings.Contains(rt.Deref(e.Message()), "no such file"))
+				result = "GoError: called=" + strconv.Itoa(called) + " " + strconv.FormatBool(strings.Contains(e.Err().Error(), "no such file"))
 			default:
 //line fs_walk.kt:62:5
 				panic(_t1)

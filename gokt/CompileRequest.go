@@ -462,7 +462,7 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 //line ../../../src/main/kotlin/CompileRequest.kt:151:9
 					_t6 = true
 				case rt.GoError:
-					Note("the compiler wrote no response (" + response + "): " + rt.Str(e.Message()))
+					Note("the compiler wrote no response (" + response + "): " + e.Err().Error())
 					_t7 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 //line ../../../src/main/kotlin/CompileRequest.kt:154:9
 					_t6 = true

@@ -1,0 +1,19 @@
+realworld_times_hint.kt:4:16: error: None of the following candidates is applicable:
+
+fun times(other: Int): Int:
+  Argument type mismatch: actual type is 'Duration', but 'Int' was expected.
+
+fun times(other: Byte): Int:
+  Argument type mismatch: actual type is 'Duration', but 'Byte' was expected.
+
+fun times(other: Short): Int:
+  Argument type mismatch: actual type is 'Duration', but 'Short' was expected.
+
+fun times(other: Long): Long:
+  Argument type mismatch: actual type is 'Duration', but 'Long' was expected.
+
+fun times(other: Float): Float:
+  Argument type mismatch: actual type is 'Duration', but 'Float' was expected.
+
+fun times(other: Double): Double:
+  Argument type mismatch: actual type is 'Duration', but 'Double' was expected. (a number times a value of a named Go integer type (`50 * Millisecond`) needs the operator of the Go package too: `import go.time.times` (the package of the constant), or `import go.time.*`)

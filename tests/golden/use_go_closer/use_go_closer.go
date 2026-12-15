@@ -80,7 +80,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line use_go_closer.kt:20:9
-					fmt.Println("close failed: " + strconv.FormatBool(e.Message() != nil))
+					fmt.Println("close failed: " + strconv.FormatBool(len(e.Err().Error()) != 0))
 				default:
 //line use_go_closer.kt:17:5
 					panic(_t3)

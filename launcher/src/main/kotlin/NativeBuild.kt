@@ -220,7 +220,7 @@ fun runForeground(name: String, args: List<String>, extraEnv: List<String>, dir:
     try {
         cmd.start()
     } catch (e: GoError) {
-        why.append(e.message ?: "cannot start")
+        why.append(e.message)
         return null
     }
     val signals = Chan<Signal?>(4)

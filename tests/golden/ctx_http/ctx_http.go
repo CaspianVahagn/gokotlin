@@ -91,7 +91,7 @@ func main() {
 					switch e := rt.ToThrowable(_t2).(type) {
 					case rt.GoError:
 //line ctx_http.kt:50:17
-						fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(rt.Deref(e.Message()), "Timed out waiting for 300 ms")))
+						fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(e.Err().Error(), "Timed out waiting for 300 ms")))
 						panic(e)
 					default:
 //line ctx_http.kt:47:13

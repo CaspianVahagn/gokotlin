@@ -156,7 +156,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line concurrent_group.kt:79:9
-					fmt.Println("go error: " + rt.Str(e.Message()))
+					fmt.Println("go error: " + e.Err().Error())
 				default:
 //line concurrent_group.kt:76:5
 					panic(_t3)

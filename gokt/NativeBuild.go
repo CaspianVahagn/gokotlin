@@ -840,20 +840,8 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	if err := cmd.Start(); err != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:221:13
 		e := rt.Catch[rt.GoError](err)
-//line ../../../src/main/kotlin/NativeBuild.kt:223:20
-		_t2 := e.Message()
-//line ../../../src/main/kotlin/NativeBuild.kt:223:20
-		var _t3 string
-//line ../../../src/main/kotlin/NativeBuild.kt:223:20
-		if _t2 == nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:223:33
-			_t3 = "cannot start"
-		} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:223:20
-			_t3 = *_t2
-		}
 //line ../../../src/main/kotlin/NativeBuild.kt:223:13
-		why.WriteString(_t3)
+		why.WriteString(e.Err().Error())
 		return nil
 	}
 	signals := make(chan os.Signal, 4)

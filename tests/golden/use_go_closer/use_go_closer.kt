@@ -17,7 +17,7 @@ fun main() {
     try {
         f.use { println("body") }
     } catch (e: GoError) {
-        println("close failed: " + (e.message != null))
+        println("close failed: " + e.message.isNotEmpty())
     }
 
     // the body fails and the close fails too: the body exception goes on, the close failure is suppressed on it

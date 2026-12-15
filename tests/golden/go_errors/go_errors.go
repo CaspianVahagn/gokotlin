@@ -32,7 +32,7 @@ func main() {
 //line go_errors.kt:10:9
 		e := rt.Catch[rt.GoError](err)
 //line go_errors.kt:12:9
-		fmt.Println("caught: " + rt.Str(e.Message()))
+		fmt.Println("caught: " + e.Err().Error())
 		fmt.Println("err: " + strconv.FormatBool(e.Err() != nil))
 		fmt.Println("cause: " + rt.ToString(e.Cause()))
 	}

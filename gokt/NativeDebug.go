@@ -159,7 +159,7 @@ func DebugBinary(project *ResolvedProject, program string, tags []string) *strin
 		e := rt.Catch[rt.GoError](err)
 //line ../../../src/main/kotlin/NativeDebug.kt:63:13
 		if cmd.ProcessState == nil {
-			Note("cannot run go: " + rt.Str(e.Message()) + ". Is Go installed and on PATH?")
+			Note("cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?")
 			return nil
 		}
 		_t6 := rt.NonNil(os.Stderr, "os.Stderr")
@@ -535,7 +535,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 //line ../../../src/main/kotlin/NativeDebug.kt:153:16
 		rt.Check(reader.Close())
 		rt.Check(writer.Close())
-		Note("cannot start dlv: " + rt.Str(e.Message()))
+		Note("cannot start dlv: " + e.Err().Error())
 		return 1
 	}
 	rt.Check(writer.Close())
@@ -671,7 +671,7 @@ func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line ../../../src/main/kotlin/NativeDebug.kt:233:9
-					_t3 = rt.Ptr("cannot talk to dlv at " + address + ": " + rt.Str(e.Message()))
+					_t3 = rt.Ptr("cannot talk to dlv at " + address + ": " + e.Err().Error())
 //line ../../../src/main/kotlin/NativeDebug.kt:233:9
 					_t2 = true
 				default:
@@ -715,7 +715,7 @@ func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 					switch e := rt.ToThrowable(_t7).(type) {
 					case rt.GoError:
 //line ../../../src/main/kotlin/NativeDebug.kt:244:17
-						_t6 = rt.Ptr("cannot talk to dlv at " + address + ": " + rt.Str(e.Message()))
+						_t6 = rt.Ptr("cannot talk to dlv at " + address + ": " + e.Err().Error())
 //line ../../../src/main/kotlin/NativeDebug.kt:244:17
 						_t5 = true
 					default:

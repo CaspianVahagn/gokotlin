@@ -3690,6 +3690,9 @@ class IrToGo(
             if (callee.name.asString() == "noWhenBranchMatchedException" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return noWhenBranchMatched(p)
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
             if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            // P-318 (RW-05): `e.toString()` of a stdlib exception (a fake override of `Any.toString` in the exception class) is what a template prints: `Kind: message`, rt.ToString
+            if (callee.name.asString() == "toString" && callee.isFakeOverride && callee.parameters.all { it.kind == IrParameterKind.DispatchReceiver } &&
+                c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it) } == true && StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
             // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608)
             if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" } == true &&
@@ -5049,7 +5052,7 @@ class IrToGo(
             // an `Any` holds any of the types above: rt.ToString prints each one as Kotlin does (a Double `5.0`, a Stringer its String())
             if (fq == "kotlin.Any") { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(e))); return true }
             val text = Templates.toStringExpr(fq, g, pos(e), imports)
-                ?: run { unsupported(e, "value of type ${TypeMapper.describe(e.type)} in a string template (toString of other types is S3-12)"); return false }
+                ?: run { unsupported(e, "value of type ${TypeMapper.describe(e.type)} in a string template (a type without a toString mapping: write the text yourself, or call a method that returns a String; for a Go type, go.fmt.sprint(x))"); return false }
             out += Templates.Part.Dynamic(text)
             return true
         }

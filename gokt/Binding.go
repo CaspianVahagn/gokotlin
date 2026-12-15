@@ -509,7 +509,7 @@ func RunTool(dir string, name string, args []string, env []string) *ToolRun {
 //line ../../../src/main/kotlin/Binding.kt:149:21
 		if _t1 == nil {
 //line ../../../src/main/kotlin/Binding.kt:149:41
-			return NewToolRun(127, "", "cannot run '"+name+"': "+rt.Str(e.Message())+". Is Go installed and on PATH?")
+			return NewToolRun(127, "", "cannot run '"+name+"': "+e.Err().Error()+". Is Go installed and on PATH?")
 		}
 //line ../../../src/main/kotlin/Binding.kt:149:9
 		state := _t1
@@ -3283,7 +3283,7 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 //line ../../../src/main/kotlin/Binding.kt:802:25
 		if _t7 == nil {
 //line ../../../src/main/kotlin/Binding.kt:802:45
-			panic(NewBindProblem("cannot run " + exe + ": " + rt.Str(e.Message())))
+			panic(NewBindProblem("cannot run " + exe + ": " + e.Err().Error()))
 		}
 //line ../../../src/main/kotlin/Binding.kt:802:13
 		state := _t7

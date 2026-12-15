@@ -80,7 +80,7 @@ func OpenUrl(url string) io.ReadCloser {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line ../../../src/main/kotlin/Http.kt:37:9
-					panic(NewGoktException("cannot download "+url+": "+rt.Str(e.Message()), 1))
+					panic(NewGoktException("cannot download "+url+": "+e.Err().Error(), 1))
 				default:
 //line ../../../src/main/kotlin/Http.kt:34:16
 					panic(_t4)
@@ -142,7 +142,7 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 					rt.Check(out.Close())
 					rt.Check(body.Close())
 					rt.Check(os.Remove(part))
-					panic(NewGoktException("the download of "+what+" failed: "+rt.Str(e.Message())+" (from "+url+")", 1))
+					panic(NewGoktException("the download of "+what+" failed: "+e.Err().Error()+" (from "+url+")", 1))
 				default:
 //line ../../../src/main/kotlin/Http.kt:68:5
 					panic(_t1)
@@ -187,7 +187,7 @@ func FirstRedirect(url string) string {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
 //line ../../../src/main/kotlin/Http.kt:97:9
-					panic(NewGoktException("cannot reach "+url+": "+rt.Str(e.Message()), 1))
+					panic(NewGoktException("cannot reach "+url+": "+e.Err().Error(), 1))
 				default:
 //line ../../../src/main/kotlin/Http.kt:94:16
 					panic(_t2)
@@ -228,7 +228,7 @@ func Probe(url string, timeout time.Duration) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line ../../../src/main/kotlin/Http.kt:116:9
-				result = "unreachable: " + rt.Str(e.Message())
+				result = "unreachable: " + e.Err().Error()
 			default:
 //line ../../../src/main/kotlin/Http.kt:111:12
 				panic(_t1)

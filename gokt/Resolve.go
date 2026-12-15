@@ -1254,7 +1254,7 @@ func RunGo(dir string, args []string) *rt.Pair[int, string] {
 		state := cmd.ProcessState
 		if state == nil {
 //line ../../../src/main/kotlin/Resolve.kt:349:28
-			return &rt.Pair[int, string]{First: 127, Second: "cannot run go: " + rt.Str(e.Message()) + ". Is Go installed and on PATH?"}
+			return &rt.Pair[int, string]{First: 127, Second: "cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?"}
 		}
 //line ../../../src/main/kotlin/Resolve.kt:350:9
 		code = state.ExitCode()
@@ -1987,7 +1987,7 @@ func PrepareGoMod(project *ResolvedProject) (result bool) {
 				Note(_t3)
 				result = false
 			case rt.GoError:
-				Note("cannot complete go.mod for the dependencies: " + rt.Str(e.Message()))
+				Note("cannot complete go.mod for the dependencies: " + e.Err().Error())
 				result = false
 			default:
 //line ../../../src/main/kotlin/Resolve.kt:533:5

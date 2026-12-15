@@ -60,6 +60,8 @@ object Templates {
             "kotlin.Double" -> Call(Selector(Ident(imports.use(RT)), "FormatDouble"), listOf(e), pos = pos)
             "kotlin.Float" -> Call(Selector(Ident(imports.use(RT)), "FormatFloat"), listOf(e), pos = pos)
             "kotlin.Any" -> Call(Selector(Ident(imports.use("fmt")), "Sprint"), listOf(e), pos = pos)
+            // P-318 (RW-05): `"$sb"` of a StringBuilder (a *strings.Builder) is its text
+            "kotlin.text.StringBuilder" -> Call(Selector(e, "String"), emptyList(), pos = pos)
             else -> null
         }
     }

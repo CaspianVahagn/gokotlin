@@ -51,7 +51,7 @@ func main() {
 			switch e := rt.ToThrowable(_t3).(type) {
 			case rt.GoError:
 //line go_tuples.kt:28:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(e.Err().Error())
 			default:
 //line go_tuples.kt:25:5
 				panic(_t3)

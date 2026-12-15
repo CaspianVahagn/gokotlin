@@ -241,7 +241,7 @@ func Graceful() (result string) {
 			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.GoError:
 //line exec_stream.kt:47:9
-				result = rt.ToString(out) + " " + rt.Str(e.Message()) + " code=" + strconv.Itoa(rt.NotNil(cmd.ProcessState).ExitCode())
+				result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNil(cmd.ProcessState).ExitCode())
 			default:
 //line exec_stream.kt:40:5
 				panic(_t2)
@@ -335,7 +335,7 @@ func Stubborn() (result string) {
 					_t3 = rt.Ptr(_t4.ProcessState.ExitCode())
 				}
 //line exec_stream.kt:63:9
-				result = rt.ToString(out) + " code=" + rt.Str(_t3) + " " + rt.Str(e.Message())
+				result = rt.ToString(out) + " code=" + rt.Str(_t3) + " " + e.Err().Error()
 			default:
 //line exec_stream.kt:56:5
 				panic(_t2)

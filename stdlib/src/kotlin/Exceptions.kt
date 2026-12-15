@@ -283,4 +283,8 @@ public open class AssertionError : Error {
 public open class GoError private constructor() : Exception() {
     @get:GoIntrinsic("\$0.Err()")
     public val err: Any
+
+    /** The text of the Go error (`err.Error()`), never null (P-318, RW-12): a `GoError` is made from a non-nil `error`. */
+    @get:GoIntrinsic("\$0.Err().Error()")
+    public override val message: String
 }

@@ -250,6 +250,7 @@ internal object ImportDiagnostics {
     private fun hint(d: KtDiagnostic, tree: Tree?, session: FirSession?): String? {
         if (d.severity != KSeverity.ERROR) return null
         val params = parameters(d)
+        if (d.factory == FirErrors.NONE_APPLICABLE) return numberTimesGoType(params.firstOrNull())
         val name = params.firstOrNull() as? String ?: return null
         return when (d.factory) {
             FirErrors.UNRESOLVED_REFERENCE -> {
@@ -271,6 +272,19 @@ internal object ImportDiagnostics {
             FirErrors.UNRESOLVED_IMPORT -> (tree?.let { defaultImported(d, name, it) }) ?: libraryImport(name)
             else -> null
         }
+    }
+
+    /**
+     * P-318 (RW-08): `50 * Millisecond` with `import go.time.Millisecond` only. Every candidate of the failed call is a `times` of `Int` / `Long` (or another
+     * number): the operator `Int.times(Duration)` of a named Go integer type is an extension of the Go package, and a member import does not bring it in.
+     */
+    private fun numberTimesGoType(candidates: Any?): String? {
+        val symbols = (candidates as? Collection<*>)?.takeIf { it.isNotEmpty() } ?: return null
+        val allTimes = symbols.all { s ->
+            val id = ((s as? Pair<*, *>)?.first as? FirCallableSymbol<*>)?.callableId ?: return@all false
+            id.callableName.asString() == "times" && id.classId?.packageFqName?.asString() == "kotlin"
+        }
+        return if (allTimes) "a number times a value of a named Go integer type (`50 * Millisecond`) needs the operator of the Go package too: `import go.time.times` (the package of the constant), or `import go.time.*`" else null
     }
 
     /**

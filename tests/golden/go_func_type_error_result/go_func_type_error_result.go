@@ -66,7 +66,7 @@ func StopsWith(fsys fs.FS) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line go_func_type_error_result.kt:56:9
-				result = "GoError: " + rt.Str(e.Message())
+				result = "GoError: " + e.Err().Error()
 			default:
 //line go_func_type_error_result.kt:52:5
 				panic(_t1)
@@ -176,7 +176,7 @@ func Missing(fsys fs.FS) (result bool) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line go_func_type_error_result.kt:84:9
-				result = strings.Contains(rt.Deref(e.Message()), "no such file")
+				result = strings.Contains(e.Err().Error(), "no such file")
 			default:
 //line go_func_type_error_result.kt:80:5
 				panic(_t1)
@@ -221,7 +221,7 @@ func Described(fsys fs.FS) []string {
 //line go_func_type_error_result.kt:93:31
 				if err != nil {
 //line go_func_type_error_result.kt:93:31
-					_t2 = rt.WrapError(err).Message()
+					_t2 = rt.Ptr(rt.WrapError(err).Err().Error())
 				}
 //line go_func_type_error_result.kt:93:26
 				if _t2 == nil {
@@ -317,7 +317,7 @@ func Levels(args []string) string {
 //line go_func_type_error_result.kt:130:15
 		e := rt.Catch[rt.GoError](err)
 //line go_func_type_error_result.kt:133:9
-		return "GoError: " + rt.Str(e.Message())
+		return "GoError: " + e.Err().Error()
 	}
 //line go_func_type_error_result.kt:131:9
 	return level
@@ -332,7 +332,7 @@ func ProxyErrors() string {
 //line go_func_type_error_result.kt:142:21
 		if err != nil {
 //line go_func_type_error_result.kt:142:21
-			_t1 = rt.WrapError(err).Message()
+			_t1 = rt.Ptr(rt.WrapError(err).Err().Error())
 		}
 //line go_func_type_error_result.kt:142:16
 		if _t1 == nil {
@@ -449,7 +449,7 @@ func Cancelled(throwing bool) string {
 //line go_func_type_error_result.kt:191:13
 		e := rt.Catch[rt.GoError](err)
 //line go_func_type_error_result.kt:194:9
-		return rt.Str(e.Message()) + " calls=" + strconv.Itoa(calls)
+		return e.Err().Error() + " calls=" + strconv.Itoa(calls)
 	}
 //line go_func_type_error_result.kt:192:9
 	return "exited"

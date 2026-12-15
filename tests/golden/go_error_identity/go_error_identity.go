@@ -23,7 +23,7 @@ func main() {
 //line go_error_identity.kt:10:16
 	if a != nil {
 //line go_error_identity.kt:10:16
-		_t1 = a.Message()
+		_t1 = rt.Ptr(a.Err().Error())
 	}
 //line go_error_identity.kt:10:5
 	fmt.Println(rt.Str(_t1))

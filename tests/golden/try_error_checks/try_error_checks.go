@@ -36,7 +36,7 @@ func Describe(s string) string {
 //line try_error_checks.kt:20:17
 		e := rt.Catch[rt.GoError](err)
 //line try_error_checks.kt:24:9
-		return "not a number: " + rt.Str(e.Message())
+		return "not a number: " + e.Err().Error()
 	}
 //line try_error_checks.kt:21:9
 	twice := n * 2
@@ -390,7 +390,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
 //line try_error_checks.kt:224:9
-					fmt.Println("passed through: " + rt.Str(e.Message()))
+					fmt.Println("passed through: " + e.Err().Error())
 				default:
 //line try_error_checks.kt:221:5
 					panic(_t1)
@@ -437,7 +437,7 @@ func SumThree(a string, b string, c string) string {
 //line try_error_checks.kt:255:17
 		e := rt.Catch[rt.GoError](err)
 //line try_error_checks.kt:262:9
-		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+		return "failed after " + strconv.Itoa(steps) + ": " + e.Err().Error()
 	}
 //line try_error_checks.kt:256:9
 	steps = 1
@@ -447,7 +447,7 @@ func SumThree(a string, b string, c string) string {
 //line try_error_checks.kt:257:17
 		e := rt.Catch[rt.GoError](err)
 //line try_error_checks.kt:262:9
-		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+		return "failed after " + strconv.Itoa(steps) + ": " + e.Err().Error()
 	}
 //line try_error_checks.kt:258:9
 	steps = 2
@@ -457,7 +457,7 @@ func SumThree(a string, b string, c string) string {
 //line try_error_checks.kt:259:17
 		e := rt.Catch[rt.GoError](err)
 //line try_error_checks.kt:262:9
-		return "failed after " + strconv.Itoa(steps) + ": " + rt.Str(e.Message())
+		return "failed after " + strconv.Itoa(steps) + ": " + e.Err().Error()
 	}
 //line try_error_checks.kt:260:9
 	return "sum " + strconv.Itoa(x+y+z)

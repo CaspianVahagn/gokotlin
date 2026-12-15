@@ -81,7 +81,7 @@ func ExtractTarGz(archive string, root string) {
 							return
 						}
 //line ../../../src/main/kotlin/Archive.kt:52:17
-						panic(NewGoktException("the archive "+archive+" is damaged: "+rt.Str(e.Message()), 1))
+						panic(NewGoktException("the archive "+archive+" is damaged: "+e.Err().Error(), 1))
 					default:
 //line ../../../src/main/kotlin/Archive.kt:48:21
 						panic(_t3)

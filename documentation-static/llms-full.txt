@@ -6064,6 +6064,8 @@ The details are in the [dialect reference](https://github.com/CaspianVahagn/goko
 
 Arrays have the list reads `first()`, `last()`, `firstOrNull()`, `lastOrNull()` and the slices `drop(n)`, `take(n)`, `dropLast(n)`, `takeLast(n)`, as `args.drop(1)` in `fun main(args: Array<String>)`; a slice is a new `List` (a copy). The `List` operations also work on an `Array<out T>`, so on a `vararg` parameter (P-263): `map`, `mapIndexed`, `mapNotNull`, `filter`, `filterNot`, `forEach`, `forEachIndexed`, `any`, `none`, `all`, `count`, `find`, `firstOrNull { }`, `lastOrNull { }`, `sumOf`, `associate`, `associateBy`, `associateWith`, `groupBy`, `flatMap`, `sortedBy`, `toSet`, `toMutableList`, `reversed`, and `x in xs`, `contains`, `indexOf`. Each is a `for` loop over the slice, with no copy of it (`for _, it := range xs`). `joinToString` (both overloads) on an array is the list’s, over `asList()` (P-161). `slice(1..2)`, `slice(0 until n)` and `slice(1..<n)` take a range written at the call and give a new `List` (an empty range gives an empty list); a range in a variable (`a.slice(r)`) is a compile error, since a range is not a value. `List.slice` is not there. `a + b` of two `ByteArray`s and `a + byte` are a new array of the joint size (one allocation, never the memory of either side); `+` of the other arrays is not there yet.
 
+`MutableSet` has `addAll`, `removeAll` and `retainAll` (a `for` loop over the Go map). They return `Unit`, not Kotlin’s `Boolean`: compare `s.size` before and after to see whether the set changed.
+
 A `MutableList` is a reference ([above](#mutablelist-is-a-reference)). `xs.toMutableList()` kept in a local is the slice `c := append([]int{}, xs...)`; returned or shared it is the box `rt.Ptr(append([]int{}, xs...))`.
 
 ## Order of maps and sets
@@ -9339,7 +9341,7 @@ An uncaught exception prints `Exception in thread "main" <Kind>: <message>`, the
 * A `try` in the general form allocates a closure; the error check, a `try` that ends a function and a tail `try` / `finally` do not.
 * An error check does not catch a panic inside the Go function it calls (see [above](#a-go-call-that-returns-an-error)).
 * `GoError.cause` is always `null`: a Go `error` is not a `Throwable`.
-* `GoError.message` is the Go `err.Error()` text (`strconv.Atoi: parsing "x": invalid syntax`); `GoError.err` is the Go `error` value, typed `Any`. There is no `error()` method.
+* `GoError.message` is the Go `err.Error()` text (`strconv.Atoi: parsing "x": invalid syntax`), a non-null `String`; `GoError.err` is the Go `error` value, typed `Any`. There is no `error()` method.
 * `catch (e: Exception)` also catches `CancellationException`, as on the JVM; rethrow it in coroutine code.
 * Stack frames show Go function names (`main.Level2`, `main.(*C).m`), not JVM ones.
 * `assert` and `recoverCatching` are not provided.
@@ -14245,6 +14247,7 @@ Members: `length`, `isEmpty`, `isNotEmpty`, `isBlank`, `take`, `drop`, `takeLast
 * `Double` and `Float` print like Kotlin (`1.0`, `1.0E10`), not like Go.
 * String comparison `<` is UTF-8 byte order. It differs from the JVM’s UTF-16 order only between supplementary characters and U+E000 to U+FFFF.
 * `println(x)` of a user class without `toString` prints `ClassName@hash`.
+* A `StringBuilder` in a template (`"x$sb"`) is its text. `e.toString()` and `"$e"` of an exception are `Kind: message` with the simple class name (`IllegalStateException: boom`), not the JVM’s qualified name.
 
 Why: [Strings](/gokotlin/decisions/strings/).
 
@@ -14774,7 +14777,7 @@ The other direction: a Go struct that you hold (a pointer in Kotlin) and pass wh
 
 [Section titled “Go constants”](#go-constants)
 
-A constant of a basic type is a Kotlin `const val` (`MaxInt32`, `StatusOK`). A constant of a named Go type is read as the Go identifier, so Go keeps its type: `Millisecond * 5`, `2 * Second`, `lipgloss.Center`, `tea.ModCtrl`. A number times such a value works from either side, and the values compare with `==`, `<` and the like. A named floating point type such as `lipgloss.Position` can be made from a number (`Position(0.25)`), read back with `toDouble()`, and added, subtracted and scaled. Constants keep their Go spelling (`Center`, not `center`).
+A constant of a basic type is a Kotlin `const val` (`MaxInt32`, `StatusOK`). A constant of a named Go type is read as the Go identifier, so Go keeps its type: `Millisecond * 5`, `2 * Second`, `lipgloss.Center`, `tea.ModCtrl`. A number times such a value works from either side (`50 * Millisecond`: with a member import, import the operator too, `import go.time.Millisecond` and `import go.time.times`, or use `import go.time.*`; the compile error says so), and the values compare with `==`, `<` and the like. A named floating point type such as `lipgloss.Position` can be made from a number (`Position(0.25)`), read back with `toDouble()`, and added, subtracted and scaled. Constants keep their Go spelling (`Center`, not `center`).
 
 ## Transitive packages
 
@@ -20697,7 +20700,7 @@ Write chains so they fuse:
 * JSON targets: `unmarshal` writes every exported field, `val` included: declare decode targets with `var` and defaults, and treat the decoded object as built (fields the JSON omits keep their values).
 * Go out-parameters ([Pointers and out-parameters](/gokotlin/interop/pointers/)): `var id = 0L; unmarshal(bytes, ptr(id))` is `json.Unmarshal(bytes, &id)`; a `*T`, an `any` or a `vararg dest: Any?` parameter (such as `rows.Scan`) takes `ptr(x)` on a `var`, a field or a list element.
 * `zeroValue<T>()` in an `inline` function with a reified `T` is Go’s zero value, `var v T`, for Go to fill through `ptr(v)` (P-289). A class of the program, an interface, a mutable collection or `Any` is a diagnostic at the call: pass an instance instead, as `decodeJson(User())` does.
-* Go errors: `GoError.message` is the Go `err.Error()` text, `GoError.err` is the Go `error` value (typed `Any`); there is no `error()` method.
+* Go errors: `GoError.message` is the Go `err.Error()` text as a non-null `String` (no `?: ""`), `GoError.err` is the Go `error` value (typed `Any`); there is no `error()` method.
 * Kotlin lambda as a Go `func(...) error` (a callback, `fs.WalkDirFunc`, a form validator): return `null` for success, a `GoError` for failure, or `skipDir` in a walk. A throw is the `error` that Go receives (P-287). A func value that Go made (a Go call result, a Go field, a `val` that only goes back to Go) is passed to Go unchanged (P-304); a `val` that Kotlin also calls is converted; a spread of a `List` of such values into a Go variadic is an error (pass them one by one). A named Go func type whose signature names an unexported type is a class, not an alias (moby `client.Opt`): `new(withHostFromEnv())` compiles.
 * Exceptions must not leave code that Go runs, with one exception: a Kotlin lambda that Go calls as a function with one `error` result (see the rule above) returns the exception as its error. A `go { }` body and any other lambda that Go calls (a Bubble Tea `Cmd` or `update`, a handler, a callback with several results) need their own `try` / `catch`. An exception that escapes there is a Go panic and ends the program (a test binary too), also a `GoError` from a Go call such as `conn.closeNow()`. `group(ctx) { go { } }` is the form that catches and rethrows.
 * Arrays: `args.drop(1)`, `first`, `last`, `take`, `takeLast`, `joinToString`, `a + b` / `a + byte` of `ByteArray`s (a new array; `+` of other arrays is not there); `arr.slice(1..2)` / `slice(0 until n)` with the range written at the call (a range held in a `val` is an error, P-146).

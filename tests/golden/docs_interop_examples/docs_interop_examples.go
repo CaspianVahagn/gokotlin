@@ -96,7 +96,7 @@ func main() {
 //line docs_interop_examples.kt:20:9
 		e := rt.Catch[rt.GoError](err)
 //line docs_interop_examples.kt:22:9
-		fmt.Println(rt.Str(e.Message()))
+		fmt.Println(e.Err().Error())
 		fmt.Println(e.Err() != nil)
 	}
 //line docs_interop_examples.kt:26:5

@@ -149,7 +149,7 @@ func FindGoktApi(bindEnv func() []string, work string) *string {
 		e := rt.Catch[rt.GoError](err)
 //line ../../../src/main/kotlin/NativeApi.kt:61:13
 		if cmd.ProcessState == nil {
-			Note("cannot run go: " + rt.Str(e.Message()) + ". Is Go installed and on PATH?")
+			Note("cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?")
 			return nil
 		}
 		Note("cannot build gokt-api in " + bindDir + ":\n" + text.String())
@@ -190,7 +190,7 @@ func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
 		e := rt.Catch[rt.GoError](err)
 //line ../../../src/main/kotlin/NativeApi.kt:82:13
 		if cmd.ProcessState == nil {
-			Note("cannot run gokt-api: " + rt.Str(e.Message()))
+			Note("cannot run gokt-api: " + e.Err().Error())
 			return nil
 		}
 		return &rt.Pair[int, string]{First: rt.NotNil(cmd.ProcessState).ExitCode(), Second: out.String()}

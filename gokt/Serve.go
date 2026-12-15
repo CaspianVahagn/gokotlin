@@ -688,7 +688,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 				switch e := rt.ToThrowable(_t10).(type) {
 				case rt.GoError:
 //line ../../../src/main/kotlin/Serve.kt:204:9
-					verboseNote("cannot open the log of the compiler daemon in " + dir + ": " + rt.Str(e.Message()))
+					verboseNote("cannot open the log of the compiler daemon in " + dir + ": " + e.Err().Error())
 					_t9 = false
 //line ../../../src/main/kotlin/Serve.kt:205:9
 					_t8 = true
@@ -750,7 +750,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 		e := rt.Catch[rt.GoError](err)
 //line ../../../src/main/kotlin/Serve.kt:214:13
 		rt.Check(log.Close())
-		verboseNote("cannot start the compiler daemon: " + rt.Str(e.Message()))
+		verboseNote("cannot start the compiler daemon: " + e.Err().Error())
 		return false
 	}
 	rt.Check(log.Close())

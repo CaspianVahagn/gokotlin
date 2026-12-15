@@ -165,7 +165,7 @@ func ReadResponse(file string, code int) *rt.Pair[int, *CompileResponse] {
 //line ../../../src/main/kotlin/CompileServer.kt:53:9
 					_t2 = true
 				case rt.GoError:
-					Note("the compiler wrote no response (" + file + "): " + rt.Str(e.Message()))
+					Note("the compiler wrote no response (" + file + "): " + e.Err().Error())
 					_t3 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 //line ../../../src/main/kotlin/CompileServer.kt:56:9
 					_t2 = true
@@ -218,7 +218,7 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line ../../../src/main/kotlin/CompileServer.kt:73:9
-					Note("cannot reach the compiler of the front end at " + address + ": " + rt.Str(e.Message()))
+					Note("cannot reach the compiler of the front end at " + address + ": " + e.Err().Error())
 					_t3 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 //line ../../../src/main/kotlin/CompileServer.kt:74:9
 					_t2 = true
@@ -253,7 +253,7 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 			switch e := rt.ToThrowable(_t5).(type) {
 			case rt.GoError:
 //line ../../../src/main/kotlin/CompileServer.kt:98:9
-				Note("the compiler of the front end ended the request early: " + rt.Str(e.Message()))
+				Note("the compiler of the front end ended the request early: " + e.Err().Error())
 				result = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 			default:
 //line ../../../src/main/kotlin/CompileServer.kt:76:5

@@ -33,7 +33,7 @@ func main() {
 //line go_nonnull_results.kt:20:26
 	if _t1 != nil {
 //line go_nonnull_results.kt:20:26
-		_t2 = _t1.Message()
+		_t2 = rt.Ptr(_t1.Err().Error())
 	}
 //line go_nonnull_results.kt:20:5
 	fmt.Println(rt.Str(_t2))
@@ -51,7 +51,7 @@ func main() {
 //line go_nonnull_results.kt:23:32
 	if _t4 != nil {
 //line go_nonnull_results.kt:23:32
-		_t5 = _t4.Message()
+		_t5 = rt.Ptr(_t4.Err().Error())
 	}
 //line go_nonnull_results.kt:23:5
 	fmt.Println(rt.Str(_t5))

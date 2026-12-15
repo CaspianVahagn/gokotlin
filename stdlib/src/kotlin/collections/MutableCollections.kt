@@ -43,6 +43,33 @@ public interface MutableSet<E> : Set<E>, MutableCollection<E> {
     public fun clear()
 }
 
+// P-318 (RW-06): `addAll` / `removeAll` / `retainAll` of a set are loops over the Go map. They return Unit, not Kotlin's Boolean: the changed flag would be
+// a local that Go rejects as unused when the call is a statement (Q63: the Boolean of a `MutableSet.add` / `remove` cannot be used either).
+
+/** Adds every element of [elements] to the set. */
+public inline fun <E> MutableSet<E>.addAll(elements: Collection<E>) {
+    for (x in elements) {
+        add(x)
+    }
+}
+
+/** Removes every element of [elements] from the set. */
+public inline fun <E> MutableSet<E>.removeAll(elements: Collection<E>) {
+    for (x in elements) {
+        remove(x)
+    }
+}
+
+/** Keeps only the elements of the set that are in [elements]. */
+public inline fun <E> MutableSet<E>.retainAll(elements: Collection<E>) {
+    val keep = HashSet(elements)
+    for (x in this) {
+        if (x !in keep) {
+            remove(x)
+        }
+    }
+}
+
 public interface MutableMap<K, V> : Map<K, V> {
     @GoIntrinsic("\$2", into = "\$0[\$1]")
     public fun put(key: K, value: V): V?

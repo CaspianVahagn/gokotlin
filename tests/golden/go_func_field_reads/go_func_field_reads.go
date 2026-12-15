@@ -45,5 +45,5 @@ func main() {
 	fmt.Println(policy(req, []*http.Request{}) == nil)
 	stop := policy(req, []*http.Request{req})
 	fmt.Println(rt.Equals(stop, rt.WrapError(http.ErrUseLastResponse)))
-	fmt.Println(rt.Str(rt.NotNil(stop).Message()))
+	fmt.Println(rt.NotNil(stop).Err().Error())
 }
