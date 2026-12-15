@@ -451,6 +451,9 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     private fun hasWork(e: IrElement): Boolean {
         var found = false
         val discarded = HashSet<IrCall>() // a statement-template call whose value nobody uses needs no work (identity: IrCall has no equals)
+        // P-326 (MK-03): > 0 inside a `&&` / `||` that [isLogical] accepted. [hasHoist] walked all of it then (it stops nowhere in a tree without a hoist), so
+        // every `&&` / `||` inside is logical too: not asking again keeps a chain of n operands linear (asking at every level walked the chain n times)
+        var inLogical = 0
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) {
                 if (found) return
@@ -472,7 +475,9 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
 
             override fun visitWhen(expression: IrWhen) {
-                if (isLogical(expression)) super.visitWhen(expression) else found = true
+                if (inLogical > 0 && isLogicalOrigin(expression)) super.visitWhen(expression)
+                else if (isLogical(expression)) { inLogical++; super.visitWhen(expression); inLogical-- }
+                else found = true
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
@@ -524,8 +529,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 element.acceptChildren(this, null)
             }
 
+            // a `&&` / `||` needs statements when one of its operands does: visiting the operands with this visitor is that question ([isLogical] here
+            // asked it once per level and then walked the operands again, which doubled the work at every level of a chain: exponential, P-326 / MK-03)
             override fun visitWhen(expression: IrWhen) {
-                if (isLogical(expression)) super.visitWhen(expression) else found = true
+                if (isLogicalOrigin(expression)) super.visitWhen(expression) else found = true
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
@@ -563,9 +570,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         return found
     }
 
-    /** `a && b` / `a || b` are `when` in IR and stay Go operators as long as no operand needs statements. */
-    private fun isLogical(w: IrWhen): Boolean =
-        (w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR) && w.branches.none { hasHoist(it.condition) || hasHoist(it.result) }
+    /** `a && b` / `a || b` are `when` in IR and stay Go operators as long as no operand needs statements. Linear in the size of [w] (P-326). */
+    private fun isLogical(w: IrWhen): Boolean = isLogicalOrigin(w) && w.branches.none { hasHoist(it.condition) || hasHoist(it.result) }
+
+    private fun isLogicalOrigin(w: IrWhen): Boolean = w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR
 
     // ------------------------------------------------------------ statements
 
