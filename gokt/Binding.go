@@ -2737,31 +2737,28 @@ func (g *GoBinder) readStubSet(dir string) (result *goBinderStubSet) {
 		}
 //line ../../../src/main/kotlin/Binding.kt:630:16
 	}()
-//line ../../../src/main/kotlin/Binding.kt:630:20
-	{
-		files := []*StubFile{}
-		for _, p := range strutil.Lines(ReadText(list)) {
-			if len(p) == 0 {
+	files := []*StubFile{}
+	for _, p := range strutil.Lines(ReadText(list)) {
+		if len(p) == 0 {
 //line ../../../src/main/kotlin/Binding.kt:633:34
-				continue
-			}
+			continue
+		}
 //line ../../../src/main/kotlin/Binding.kt:634:23
-			files = append(files, NewStubFile(p, ReadText(filepath.Join(dir, p))))
-		}
-		_t2 := strutil.Lines(ReadText(filepath.Join(dir, "warnings.txt")))
-//line ../../../src/main/kotlin/Binding.kt:636:72
-		warnings := []string{}
-//line ../../../src/main/kotlin/Binding.kt:636:72
-		for _, it := range _t2 {
-//line ../../../src/main/kotlin/Binding.kt:636:72
-			if len(it) != 0 {
-//line ../../../src/main/kotlin/Binding.kt:636:72
-				warnings = append(warnings, it)
-			}
-		}
-//line ../../../src/main/kotlin/Binding.kt:637:13
-		return newGoBinderStubSet(files, warnings)
+		files = append(files, NewStubFile(p, ReadText(filepath.Join(dir, p))))
 	}
+	_t2 := strutil.Lines(ReadText(filepath.Join(dir, "warnings.txt")))
+//line ../../../src/main/kotlin/Binding.kt:636:72
+	warnings := []string{}
+//line ../../../src/main/kotlin/Binding.kt:636:72
+	for _, it := range _t2 {
+//line ../../../src/main/kotlin/Binding.kt:636:72
+		if len(it) != 0 {
+//line ../../../src/main/kotlin/Binding.kt:636:72
+			warnings = append(warnings, it)
+		}
+	}
+//line ../../../src/main/kotlin/Binding.kt:637:13
+	return newGoBinderStubSet(files, warnings)
 }
 
 //line ../../../src/main/kotlin/Binding.kt:650:1

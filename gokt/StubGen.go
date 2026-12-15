@@ -4123,147 +4123,144 @@ func (p *packageStub) Function(f *BindFunc) (result_1 string) {
 		}
 //line ../../../src/main/kotlin/StubGen.kt:990:9
 	}()
-//line ../../../src/main/kotlin/StubGen.kt:990:13
-	{
 //line ../../../src/main/kotlin/StubGen.kt:992:13
-		cores := map[string]*TypeRef{}
-		for _, tp := range f.TypeParams {
-			core := p.CoreType(tp.Constraint)
-			if core != nil {
+	cores := map[string]*TypeRef{}
+	for _, tp := range f.TypeParams {
+		core := p.CoreType(tp.Constraint)
+		if core != nil {
 //line ../../../src/main/kotlin/StubGen.kt:995:35
-				cores[tp.Name] = core
-			}
+			cores[tp.Name] = core
 		}
-//line ../../../src/main/kotlin/StubGen.kt:997:13
-		_t2 := p.Types
-//line ../../../src/main/kotlin/StubGen.kt:997:45
-		result := map[string]struct{}{}
-//line ../../../src/main/kotlin/StubGen.kt:997:45
-		for _, it := range f.TypeParams {
-//line ../../../src/main/kotlin/StubGen.kt:997:61
-			result[it.Name] = struct{}{}
-		}
-//line ../../../src/main/kotlin/StubGen.kt:997:19
-		_t2.TypeParams = result
-		p.Types.Substitutions = cores
-		_t3 := f.TypeParams
-//line ../../../src/main/kotlin/StubGen.kt:999:37
-		kept := []*BindTypeParam{}
-//line ../../../src/main/kotlin/StubGen.kt:999:37
-		for _, it := range _t3 {
-//line ../../../src/main/kotlin/StubGen.kt:999:37
-			if cores[it.Name] == nil {
-//line ../../../src/main/kotlin/StubGen.kt:999:37
-				kept = append(kept, it)
-			}
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1000:13
-		tps := p.TypeParameters(kept)
-		_t4 := newCallable(f.Name, f.Doc, f.Params, f.Variadic, f.Results)
-//line ../../../src/main/kotlin/StubGen.kt:1001:98
-		_t5 := p.IsConstructor(f)
-//line ../../../src/main/kotlin/StubGen.kt:1001:118
-		_t6 := f.Listed
-//line ../../../src/main/kotlin/StubGen.kt:1001:126
-		_t7 := p.IsFuncOption(f)
-//line ../../../src/main/kotlin/StubGen.kt:1001:13
-		sig := p.Signature(_t4, false, _t5, _t6, _t7, map[int]struct{}{})
-		_t8 := f.TypeParams
-//line ../../../src/main/kotlin/StubGen.kt:1002:60
-		_t9 := f.Params
-//line ../../../src/main/kotlin/StubGen.kt:1002:60
-		result_2 := make([]*TypeRef, 0, len(_t9))
-//line ../../../src/main/kotlin/StubGen.kt:1002:60
-		for _, it := range _t9 {
-//line ../../../src/main/kotlin/StubGen.kt:1002:60
-			result_2 = append(result_2, it.Type)
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1002:88
-		_t10 := f.Results
-//line ../../../src/main/kotlin/StubGen.kt:1002:88
-		result_3 := make([]*TypeRef, 0, len(_t10))
-//line ../../../src/main/kotlin/StubGen.kt:1002:88
-		for _, it := range _t10 {
-//line ../../../src/main/kotlin/StubGen.kt:1002:88
-			result_3 = append(result_3, it.Type)
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1002:51
-		result_4 := make([]*TypeRef, 0, len(result_2)+len(result_3))
-//line ../../../src/main/kotlin/StubGen.kt:1002:51
-		for _, x := range result_2 {
-//line ../../../src/main/kotlin/StubGen.kt:1002:51
-			result_4 = append(result_4, x)
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1002:51
-		for _, x_1 := range result_3 {
-//line ../../../src/main/kotlin/StubGen.kt:1002:51
-			result_4 = append(result_4, x_1)
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1002:13
-		tokens := p.TypeTokens(_t8, result_4, cores)
-		name := p.Top.Claim(f.Name, StubLowerCamel(f.Name))
-		sb := new(strings.Builder)
-		Kdoc(p.KdocText(f.Doc, f.Results, sig.Error), "", sb)
-		_t11 := f.Name
-//line ../../../src/main/kotlin/StubGen.kt:1006:59
-		_t12 := p.Pkg.Path
-//line ../../../src/main/kotlin/StubGen.kt:1006:77
-		_t13 := sig.Error
-//line ../../../src/main/kotlin/StubGen.kt:1006:98
-		_t14 := sig.Values
-//line ../../../src/main/kotlin/StubGen.kt:1006:119
-		_t15 := sig.ParamConv
-//line ../../../src/main/kotlin/StubGen.kt:1006:144
-		_t16 := sig.ReturnConv
-//line ../../../src/main/kotlin/StubGen.kt:1006:187
-		var _t17 string
-//line ../../../src/main/kotlin/StubGen.kt:1006:191
-		if f.Trusted {
-//line ../../../src/main/kotlin/StubGen.kt:1006:202
-			_t17 = ""
-		} else {
-//line ../../../src/main/kotlin/StubGen.kt:1006:214
-			_t17 = sig.Checked
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1006:23
-		_t18 := p.Annotation(_t11, _t12, "", _t13, false, _t14, "", _t15, _t16, tokens, _t17)
-//line ../../../src/main/kotlin/StubGen.kt:1006:16
-		sb.WriteString(_t18)
-//line ../../../src/main/kotlin/StubGen.kt:1006:224
-		sb.WriteRune('\n')
-		var _t19 string
-//line ../../../src/main/kotlin/StubGen.kt:1007:50
-		if len(tps) == 0 {
-//line ../../../src/main/kotlin/StubGen.kt:1007:65
-			_t19 = ""
-		} else {
-//line ../../../src/main/kotlin/StubGen.kt:1007:73
-			_t19 = tps + " "
-		}
-//line ../../../src/main/kotlin/StubGen.kt:1007:16
-		sb.WriteString("public external fun " + _t19 + StubEscape(name) + "(" + sig.Params + ")" + sig.Returns)
-		if sig.Error {
-			twin := p.Top.Claim(f.Name+"Result", name+"Result")
-			sb.WriteString("\n\n/** [" + StubEscape(name) + "] that returns the failure as a [Result] instead of throwing it. */\n")
-			_t20 := p.Annotation(f.Name, p.Pkg.Path, "", true, true, sig.Values, "", sig.ParamConv, sig.ReturnConv, tokens, "")
-//line ../../../src/main/kotlin/StubGen.kt:1011:20
-			sb.WriteString(_t20)
-//line ../../../src/main/kotlin/StubGen.kt:1011:194
-			sb.WriteRune('\n')
-			var _t21 string
-//line ../../../src/main/kotlin/StubGen.kt:1012:54
-			if len(tps) == 0 {
-//line ../../../src/main/kotlin/StubGen.kt:1012:69
-				_t21 = ""
-			} else {
-//line ../../../src/main/kotlin/StubGen.kt:1012:77
-				_t21 = tps + " "
-			}
-//line ../../../src/main/kotlin/StubGen.kt:1012:20
-			sb.WriteString("public external fun " + _t21 + StubEscape(twin) + "(" + sig.Params + "): " + p.Types.ResultOf(sig.TwinValueType))
-		}
-		return sb.String()
 	}
+//line ../../../src/main/kotlin/StubGen.kt:997:13
+	_t2 := p.Types
+//line ../../../src/main/kotlin/StubGen.kt:997:45
+	result := map[string]struct{}{}
+//line ../../../src/main/kotlin/StubGen.kt:997:45
+	for _, it := range f.TypeParams {
+//line ../../../src/main/kotlin/StubGen.kt:997:61
+		result[it.Name] = struct{}{}
+	}
+//line ../../../src/main/kotlin/StubGen.kt:997:19
+	_t2.TypeParams = result
+	p.Types.Substitutions = cores
+	_t3 := f.TypeParams
+//line ../../../src/main/kotlin/StubGen.kt:999:37
+	kept := []*BindTypeParam{}
+//line ../../../src/main/kotlin/StubGen.kt:999:37
+	for _, it := range _t3 {
+//line ../../../src/main/kotlin/StubGen.kt:999:37
+		if cores[it.Name] == nil {
+//line ../../../src/main/kotlin/StubGen.kt:999:37
+			kept = append(kept, it)
+		}
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1000:13
+	tps := p.TypeParameters(kept)
+	_t4 := newCallable(f.Name, f.Doc, f.Params, f.Variadic, f.Results)
+//line ../../../src/main/kotlin/StubGen.kt:1001:98
+	_t5 := p.IsConstructor(f)
+//line ../../../src/main/kotlin/StubGen.kt:1001:118
+	_t6 := f.Listed
+//line ../../../src/main/kotlin/StubGen.kt:1001:126
+	_t7 := p.IsFuncOption(f)
+//line ../../../src/main/kotlin/StubGen.kt:1001:13
+	sig := p.Signature(_t4, false, _t5, _t6, _t7, map[int]struct{}{})
+	_t8 := f.TypeParams
+//line ../../../src/main/kotlin/StubGen.kt:1002:60
+	_t9 := f.Params
+//line ../../../src/main/kotlin/StubGen.kt:1002:60
+	result_2 := make([]*TypeRef, 0, len(_t9))
+//line ../../../src/main/kotlin/StubGen.kt:1002:60
+	for _, it := range _t9 {
+//line ../../../src/main/kotlin/StubGen.kt:1002:60
+		result_2 = append(result_2, it.Type)
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1002:88
+	_t10 := f.Results
+//line ../../../src/main/kotlin/StubGen.kt:1002:88
+	result_3 := make([]*TypeRef, 0, len(_t10))
+//line ../../../src/main/kotlin/StubGen.kt:1002:88
+	for _, it := range _t10 {
+//line ../../../src/main/kotlin/StubGen.kt:1002:88
+		result_3 = append(result_3, it.Type)
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1002:51
+	result_4 := make([]*TypeRef, 0, len(result_2)+len(result_3))
+//line ../../../src/main/kotlin/StubGen.kt:1002:51
+	for _, x := range result_2 {
+//line ../../../src/main/kotlin/StubGen.kt:1002:51
+		result_4 = append(result_4, x)
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1002:51
+	for _, x_1 := range result_3 {
+//line ../../../src/main/kotlin/StubGen.kt:1002:51
+		result_4 = append(result_4, x_1)
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1002:13
+	tokens := p.TypeTokens(_t8, result_4, cores)
+	name := p.Top.Claim(f.Name, StubLowerCamel(f.Name))
+	sb := new(strings.Builder)
+	Kdoc(p.KdocText(f.Doc, f.Results, sig.Error), "", sb)
+	_t11 := f.Name
+//line ../../../src/main/kotlin/StubGen.kt:1006:59
+	_t12 := p.Pkg.Path
+//line ../../../src/main/kotlin/StubGen.kt:1006:77
+	_t13 := sig.Error
+//line ../../../src/main/kotlin/StubGen.kt:1006:98
+	_t14 := sig.Values
+//line ../../../src/main/kotlin/StubGen.kt:1006:119
+	_t15 := sig.ParamConv
+//line ../../../src/main/kotlin/StubGen.kt:1006:144
+	_t16 := sig.ReturnConv
+//line ../../../src/main/kotlin/StubGen.kt:1006:187
+	var _t17 string
+//line ../../../src/main/kotlin/StubGen.kt:1006:191
+	if f.Trusted {
+//line ../../../src/main/kotlin/StubGen.kt:1006:202
+		_t17 = ""
+	} else {
+//line ../../../src/main/kotlin/StubGen.kt:1006:214
+		_t17 = sig.Checked
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1006:23
+	_t18 := p.Annotation(_t11, _t12, "", _t13, false, _t14, "", _t15, _t16, tokens, _t17)
+//line ../../../src/main/kotlin/StubGen.kt:1006:16
+	sb.WriteString(_t18)
+//line ../../../src/main/kotlin/StubGen.kt:1006:224
+	sb.WriteRune('\n')
+	var _t19 string
+//line ../../../src/main/kotlin/StubGen.kt:1007:50
+	if len(tps) == 0 {
+//line ../../../src/main/kotlin/StubGen.kt:1007:65
+		_t19 = ""
+	} else {
+//line ../../../src/main/kotlin/StubGen.kt:1007:73
+		_t19 = tps + " "
+	}
+//line ../../../src/main/kotlin/StubGen.kt:1007:16
+	sb.WriteString("public external fun " + _t19 + StubEscape(name) + "(" + sig.Params + ")" + sig.Returns)
+	if sig.Error {
+		twin := p.Top.Claim(f.Name+"Result", name+"Result")
+		sb.WriteString("\n\n/** [" + StubEscape(name) + "] that returns the failure as a [Result] instead of throwing it. */\n")
+		_t20 := p.Annotation(f.Name, p.Pkg.Path, "", true, true, sig.Values, "", sig.ParamConv, sig.ReturnConv, tokens, "")
+//line ../../../src/main/kotlin/StubGen.kt:1011:20
+		sb.WriteString(_t20)
+//line ../../../src/main/kotlin/StubGen.kt:1011:194
+		sb.WriteRune('\n')
+		var _t21 string
+//line ../../../src/main/kotlin/StubGen.kt:1012:54
+		if len(tps) == 0 {
+//line ../../../src/main/kotlin/StubGen.kt:1012:69
+			_t21 = ""
+		} else {
+//line ../../../src/main/kotlin/StubGen.kt:1012:77
+			_t21 = tps + " "
+		}
+//line ../../../src/main/kotlin/StubGen.kt:1012:20
+		sb.WriteString("public external fun " + _t21 + StubEscape(twin) + "(" + sig.Params + "): " + p.Types.ResultOf(sig.TwinValueType))
+	}
+	return sb.String()
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:1022:1
