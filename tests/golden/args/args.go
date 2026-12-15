@@ -65,5 +65,5 @@ func main() {
 	fmt.Println(Count("x"))
 	names := []string{"p", "q"}
 	fmt.Println(Count("y", names...))
-	fmt.Println(Count("z", append(append([]string(nil), names...), "r")...))
+	fmt.Println(Count("z", append(append([]string{}, names...), "r")...))
 }

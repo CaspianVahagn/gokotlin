@@ -80,6 +80,9 @@ interface ClassHost {
     fun bodySignature(f: IrFunction, sig: Signature): Signature = sig
     fun functionBody(f: IrFunction, body: IrBlockBody): Block
 
+    /** P-325 (MK-17): the statement that makes the `vararg` parameter of [f] non-nil on entry (`if xs == nil { xs = []int{} }`) when its body needs it ([EmptyVarargs]); else none. */
+    fun varargEntry(f: IrFunction): List<GoStmt>
+
     /** A property of a companion object as a package-level variable or constant (`const val` is a Go `const`), S3-03. */
     fun packageProperty(p: IrProperty, decls: MutableList<GoDecl>)
 
@@ -979,14 +982,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val p = host.pos(ctor)
         val storesFirst = (body.statements.firstOrNull() as? IrSetField)?.symbol?.owner === field
         val block = host.inFunction(ctor, body) {
-            val out = ArrayList<GoStmt>()
+            val entry = host.varargEntry(ctor)
+            val out = ArrayList<GoStmt>(entry)
             if (!storesFirst) out += VarStmt(recv, self, null, p)
             for (s in body.statements) {
                 val set = s as? IrSetField
                 if (set != null && set.symbol.owner === field) {
                     val value = host.exprAs(set.value, field.type) ?: return@inFunction null
                     val conv = Conversion(self, value, host.pos(set))
-                    out += if (storesFirst && out.isEmpty()) Assign(listOf(Ident(recv)), ":=", listOf(conv), host.pos(set)) else Assign(listOf(Ident(recv)), "=", listOf(conv), host.pos(set))
+                    out += if (storesFirst && out.size == entry.size) Assign(listOf(Ident(recv)), ":=", listOf(conv), host.pos(set)) else Assign(listOf(Ident(recv)), "=", listOf(conv), host.pos(set))
                 } else host.statement(s, out)
             }
             out += Return(listOf(Ident(recv)), p)
@@ -1773,7 +1777,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val toSameClass = first != null && first.symbol.owner.parentAsClass == c
         // the statements after the delegation, on the allocated value `recv`
         val stmts: List<GoStmt> = host.inFunction(ctor, body) {
-            val list = ArrayList<GoStmt>()
+            val list = ArrayList<GoStmt>(host.varargEntry(ctor))
             if (!toSameClass) constructorTrigger(c, p)?.let { list += it } // the class is initialised before its first instance (Q92)
             for (s in pre) host.statement(s, list)
             if (first != null) {
@@ -1878,7 +1882,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val sig = Signature(plain.params + captureParams.map { it.param }, plain.results, plain.variadic)
         val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
         val block = host.inFunction(ctor, body) {
-            val out = ArrayList<GoStmt>()
+            val out = ArrayList<GoStmt>(host.varargEntry(ctor))
             val (pre, delegation, tail) = delegationHead(body)
             var rest: List<IrStatement> = if (delegation != null) tail else body.statements
             val first: IrStatement? = delegation ?: rest.firstOrNull()

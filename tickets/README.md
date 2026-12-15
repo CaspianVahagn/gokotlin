@@ -505,7 +505,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
 | [ ] | P-324 | goktmark findings MK-01..MK-31 (index; split into P-325..P-338) | — | — |
-| [ ] | P-325 | **Silently wrong.** Empty `vararg` array read as `null` by a nullable array (MK-17) | — | major |
+| [x] | P-325 | **Silently wrong.** Empty `vararg` array read as `null` by a nullable array (MK-17) | — | major |
 | [ ] | P-326 | **Blocks goktmark.** Compile time exponential in long `\|\|` chains / range `when` (MK-03) | — | major |
 | [ ] | P-327 | **Blocks goktmark.** Value class over an interface: invalid Go (MK-26) | — | major |
 | [ ] | P-328 | Invalid Go: shadowing `var n = n`, unused inline temporary, cross-package `protected` (MK-05, MK-12, MK-11) | — | major |

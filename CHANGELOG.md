@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-325 (MK-17, silently wrong): an empty `vararg` was Go's nil slice, which a nullable array reads as `null`: `c.opts = opts` then `c.opts!!` threw a `NullPointerException` for a call without vararg arguments, and `passOn(xs)` into an `IntArray?` gave `null`. A function whose body may let its vararg reach a nullable place now starts with `if opts == nil { opts = []int{} }` (no allocation); a body that only reads it (`size`, index, `for`, `joinToString`, `map { }`, a spread into another vararg) is unchanged. A leading spread copy is a non-nil slice too (`intArrayOf(*empty)` was `append([]int(nil), empty...)`, nil). Golden `vararg_empty_nullable_array`.
 
 ## v0.9.0-alpha (2026-12-15)
 

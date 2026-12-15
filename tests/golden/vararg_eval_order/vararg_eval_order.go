@@ -217,7 +217,7 @@ func main() {
 //line vararg_eval_order.kt:66:18
 	_t15 := arr
 //line vararg_eval_order.kt:66:5
-	fmt.Println(rt.ToString(All(append(append([]int(nil), _t15...), swap())...)))
+	fmt.Println(rt.ToString(All(append(append([]int{}, _t15...), swap())...)))
 	ys := []int{1, 2}
 	setY := func() int {
 //line vararg_eval_order.kt:68:18
@@ -226,7 +226,7 @@ func main() {
 		return 0
 	}
 //line vararg_eval_order.kt:69:5
-	fmt.Println(rt.ToString(All(append(append([]int(nil), ys...), setY())...)))
+	fmt.Println(rt.ToString(All(append(append([]int{}, ys...), setY())...)))
 //line vararg_eval_order.kt:71:5
 	b := NewBox(1)
 	_t16 := b.V

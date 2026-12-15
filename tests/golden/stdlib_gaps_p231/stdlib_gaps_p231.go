@@ -17,6 +17,12 @@ func Index(label string, i int) int {
 
 //line stdlib_gaps_p231.kt:8:1
 func Bytes(label string, b ...int8) []int8 {
+//line stdlib_gaps_p231.kt:8:26
+	if b == nil {
+//line stdlib_gaps_p231.kt:8:26
+		b = []int8{}
+	}
+//line stdlib_gaps_p231.kt:9:5
 	fmt.Println("bytes " + label)
 	return b
 }

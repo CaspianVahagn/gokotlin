@@ -62,6 +62,12 @@ func Total(xs ...string) int {
 
 //line array_collection_ops.kt:6:1
 func Run(label string, xs ...string) {
+//line array_collection_ops.kt:6:24
+	if xs == nil {
+//line array_collection_ops.kt:6:24
+		xs = []string{}
+	}
+//line array_collection_ops.kt:7:5
 	fmt.Println("-- " + label)
 	result := make([]string, 0, len(xs))
 //line array_collection_ops.kt:8:16

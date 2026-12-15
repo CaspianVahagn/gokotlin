@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
+import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
@@ -797,9 +798,19 @@ class IrToGo(
             return Signature(params, out, variadic)
         }
 
+        override fun varargEntry(f: IrFunction): List<GoStmt> {
+            val p = f.parameters.lastOrNull { it.kind == IrParameterKind.Regular }?.takeIf { it.varargElementType != null } ?: return emptyList()
+            if (!EmptyVarargs.mayShowNil(f, p)) return emptyList()
+            val name = local(p, p) ?: return emptyList()
+            val elem = goType(p, p.varargElementType!!) ?: return emptyList()
+            val at = pos(p)
+            val set = Assign(listOf(Ident(name, at)), "=", listOf(CompositeLit(GoType.Slice(elem), emptyList(), at)), at)
+            return listOf(If(cond = Binary("==", Ident(name, at), Ident("nil", at), at), then = Block(listOf(set), at), pos = at))
+        }
+
         /** The statements of [f]'s body in a function context of their own: breakables, loop labels (Go labels are per function) and `return` target. */
         private fun functionBody0(f: IrFunction, body: IrBlockBody): Block = enter(f) {
-            val stmts = ArrayList<GoStmt>()
+            val stmts = ArrayList<GoStmt>(varargEntry(f))
             if (defersInTry(body)) {
                 // Q151: a `defer` in a try block would run when the try closure exits; the function keeps its deferred blocks in a list and runs them at its end
                 val list = freshTemp()
@@ -4924,7 +4935,8 @@ class IrToGo(
 
         /**
          * The elements of [v] as one Go slice of [type]: `[]T{a, b}`; with spreads `append(append([]T{a}, xs...), b)`, in source order
-         * (a leading spread copies: `append([]T(nil), xs...)`, so the result never aliases the spread array). A null [v] is no element. Elements are converted to [elem],
+         * (a leading spread copies: `append([]T{}, xs...)`, so the result never aliases the spread array, and it is non-nil when `xs` is empty or nil, P-325:
+         * `arrayOf(*xs)` is an array the program makes, which a nullable array must not read as `null`, ADR-0019). A null [v] is no element. Elements are converted to [elem],
          * the instantiated element type, and so is a spread of another Go element type ([spreadSlice], P-224: `rt.WidenList[any](xs)`, which is a copy itself).
          */
         private fun sliceOf(v: IrVararg?, type: GoType.Slice, p: SourcePos?, elem: IrType? = v?.varargElementType): GoExpr? {
@@ -4942,7 +4954,7 @@ class IrToGo(
                 flush()
                 // P-224: a leading spread of another Go element type is converted into a new slice already, which needs no second copy; P-308: nor does a new array
                 // (`*xs.toTypedArray()`), and `append` copies the elements of a later spread, so the copy of a list there is the list (`append([]T{a}, xs...)`)
-                acc = if (acc == null && (copied || newSlice(g))) g else Call(Ident("append"), listOf(acc ?: Conversion(type, Ident("nil"), p), if (acc == null) g else copiedFrom(g) ?: g), ellipsis = true, pos = p)
+                acc = if (acc == null && (copied || newSlice(g))) g else Call(Ident("append"), listOf(acc ?: CompositeLit(type, emptyList(), p), if (acc == null) g else copiedFrom(g) ?: g), ellipsis = true, pos = p)
             }
             flush()
             return acc ?: CompositeLit(type, emptyList(), p)
