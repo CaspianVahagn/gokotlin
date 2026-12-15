@@ -218,6 +218,42 @@ func TestCaughtTurnsTheThrownExceptionIntoTheResult(t *testing.T) {
 	}
 }
 
+// P-314: a lambda with the results (T, error) returns the value with a nil error; a thrown GoError is the Go error it wraps, another exception itself.
+func TestCaughtValueTurnsTheThrownExceptionIntoTheError(t *testing.T) {
+	m := "boom"
+	ex := NewIllegalStateException(&m, nil)
+	sentinel := errors.New("sentinel")
+	var nilPtr *struct{ x int }
+	lambda := func(body func() int) func() (int, error) {
+		return func() (_ int, err error) {
+			defer CaughtValue(&err)
+			return body(), nil
+		}
+	}
+	tests := []struct {
+		name  string
+		body  func() int
+		value int
+		want  func(error) bool
+	}{
+		{"returns the value", func() int { return 7 }, 7, func(err error) bool { return err == nil }},
+		{"throws a GoError: its Go error", func() int { panic(NewGoError(sentinel)) }, 0, func(err error) bool { return err == sentinel }},
+		{"throws a Kotlin exception: itself", func() int { panic(ex) }, 0, func(err error) bool { return err == error(ex) }},
+		{"nil dereference", func() int { return nilPtr.x }, 0, func(err error) bool { _, ok := err.(NullPointerException); return ok }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if v, err := lambda(tc.body)(); v != tc.value || !tc.want(err) {
+				t.Fatalf("results %v, %T %v", v, err, err)
+			}
+		})
+	}
+	r := catch(func() { _, _ = lambda(func() int { panic("not kotlin") })() })
+	if r.panicked != "not kotlin" {
+		t.Fatalf("a foreign panic was swallowed: %v", r.panicked)
+	}
+}
+
 // A Go runtime error inside a member that Go called is the Kotlin exception of its kind in the error, as in a `try` (Q166).
 func TestTryConvertsRuntimeErrors(t *testing.T) {
 	var nilPtr *struct{ x int }

@@ -1,0 +1,8 @@
+stored HELLO closed=true
+stored X
+GoError equal=true is=true permission denied
+same=true no compressor for 99
+short write
+[stored VALUE, stored REFERENCE, stored TRYING, stored INLINE]
+ABC call 2
+result

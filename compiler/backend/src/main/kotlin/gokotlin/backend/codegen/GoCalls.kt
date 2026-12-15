@@ -603,6 +603,12 @@ class GoCalls(private val host: ClassHost) {
      */
     private fun funcResults(resultToken: String, kotlinResult: IrType, at: IrElement, stub: GoStub): List<FuncResult>? {
         val tokens = resultToken.split(';')
+        // P-314: `(T, error)` that Kotlin has as the `T` of the function and the exception it throws
+        if (isThrown(tokens)) {
+            if (TypeMapper.isNoResult(kotlinResult)) { host.unsupported(at, "the Go ${stub.name}: the Kotlin function type does not match the Go function type"); return null }
+            val value = host.goType(at, kotlinResult) ?: return null
+            return listOf(FuncResult("", value), FuncResult("thrown", GoType.Named(null, "error")))
+        }
         if (tokens.size == 1 && kotlinResult.isUnit()) return emptyList()
         val parts: List<IrType> = if (tokens.size == 1) listOf(kotlinResult) else
             (kotlinResult as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null }?.takeIf { it.size == tokens.size }
@@ -755,14 +761,20 @@ class GoCalls(private val host: ClassHost) {
     /**
      * P-287: the lambda of [a] when it is written at the place and Go takes it through the `fn:` conversion [token] whose only conversion is `error` (a parameter, the single
      * result): it is generated as the Go func literal of Go's signature itself ([ClassHost.goFuncLit]), `func(path string, d fs.DirEntry, err error) error { ... }`, without the
-     * wrapper of [funcWrapper]. Null for anything else: a function value, a lambda with a receiver, a `suspend` or generic one, a `try` in its body (the closures and handlers of
-     * S4-02 / P-246 store and return the Kotlin value), Go results that are several or a parameter that is a `[]byte` or a struct by value; those keep the wrapper.
+     * wrapper of [funcWrapper]. P-314: also the results `(T, error)` of a named func type that Kotlin has as `(...) -> T` (the result part `;thrown`, `jwt.Keyfunc`):
+     * `func(t *jwt.Token) (any, error) { ... }`. Null for anything else: a function value, a lambda with a receiver, a `suspend` or generic one, a `try` in its body (the closures
+     * and handlers of S4-02 / P-246 store and return the Kotlin value), a lambda that returns `Nothing` or `Unit` for a `(T, error)` type, Go results that are several otherwise
+     * (a `Pair`) or a parameter that is a `[]byte` or a struct by value; those keep the wrapper.
      */
     private fun directLambda(a: IrExpression?, token: String): IrSimpleFunction? {
         if (a !is org.jetbrains.kotlin.ir.expressions.IrFunctionExpression || !token.startsWith("fn:")) return null
         val f = a.function
         val (params, result) = funcTokens(token, f.parameters.size)
-        if ((params + result).any { it != "" && it != "error" } || result.size > 1) return null
+        if (params.any { it != "" && it != "error" }) return null
+        if (isThrown(result)) {
+            // the Go func literal needs the Go type of the value; a lambda that cannot return one (`{ throw e }` is `() -> Nothing`) keeps the wrapper, which has it from the alias
+            if (TypeMapper.isNoResult(f.returnType)) return null
+        } else if (result.any { it != "" && it != "error" } || result.size > 1) return null
         if (f.typeParameters.isNotEmpty() || f.isSuspend || f.parameters.any { it.kind != IrParameterKind.Regular } || f.parameters.size != params.size) return null
         val body = f.body as? org.jetbrains.kotlin.ir.expressions.IrBlockBody ?: return null
         var hasTry = false
@@ -783,10 +795,16 @@ class GoCalls(private val host: ClassHost) {
         return params to results
     }
 
+    /**
+     * P-314: the result tokens [results] of a `fn:` token are `(T, error)` of a named func type that Kotlin has as `(...) -> T`: the value without a conversion and the error
+     * that the Kotlin function throws (`;thrown`, the stub generator's `funcAliasConv`), not the `Pair` of an unnamed `func() (T, error)` (`;error`).
+     */
+    private fun isThrown(results: List<String>): Boolean = results.size == 2 && results[0] == "" && results[1] == "thrown"
+
     /** P-287: the lambda [f] ([directLambda]) as the Go func literal of the `fn:` token [token]; null after a diagnostic. */
     private fun goLambda(f: IrSimpleFunction, token: String): GoExpr? {
         val (params, results) = funcTokens(token, f.parameters.size)
-        return host.goFuncLit(f, params, results.singleOrNull().orEmpty())
+        return host.goFuncLit(f, params, if (isThrown(results)) "thrown" else results.singleOrNull().orEmpty())
     }
 
     /**
@@ -834,6 +852,15 @@ class GoCalls(private val host: ClassHost) {
                 1 -> listOf(gokotlin.goast.Return(listOf(back(call, results[0])), p))
                 // a `Pair` / `Triple` that the lambda returns: its values are the results of the Go function
                 else -> listOf(Assign(listOf(Ident("_t1", p)), ":=", listOf(call), p), gokotlin.goast.Return(results.mapIndexed { i, r -> back(Selector(Ident("_t1", p), pairFields[i], p), r) }, p))
+            }
+            // P-314: a Go function `(T, error)` of a named func type whose Kotlin function returns the `T`: the value and a nil error, an exception that it throws is the error, a
+            // GoError its Go error (`rt.CaughtValue`); the value result stays the zero value then and is named `_`
+            if (results.size == 2 && results[1].token == "thrown") {
+                val taken = gokotlin.goast.ScopeNames.of(listOf(f)) + goParams.mapNotNull { it.name }
+                val name = generateSequence(0) { it + 1 }.map { if (it == 0) "err" else "err_$it" }.first { it !in taken }
+                val caught = gokotlin.goast.Defer(Call(Selector(rt(), "CaughtValue", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
+                val ret = gokotlin.goast.Return(listOf(back(call, results[0]), Ident("nil", p)), p)
+                return gokotlin.goast.FuncLit(gokotlin.goast.Signature(goParams, listOf(gokotlin.goast.Param("_", results[0].go), gokotlin.goast.Param(name, results[1].go))), gokotlin.goast.Block(listOf(caught, ret), p), p)
             }
             // P-287: a Go function whose only result is an `error` gets the exception that the Kotlin function throws as that error (`rt.Caught`, S5-08's rule); the result is named for it
             if (results.size == 1 && results[0].token == "error") {
@@ -901,9 +928,11 @@ class GoCalls(private val host: ClassHost) {
         val kotlinResultType = if (unit) null else host.goType(at, kotlinResult) ?: return null
         val call = Call(Ident(f, p), args, pos = p)
         fun forward(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("WrapError", x, pos = p); "bytes" -> rtCall("Int8s", x, pos = p); "val" -> rtCall("Ptr", x, pos = p); else -> x }
-        val body: List<GoStmt> = when (results.size) {
-            0 -> listOf(gokotlin.goast.ExprStmt(call, p))
-            1 -> listOf(gokotlin.goast.Return(listOf(forward(call, results[0])), p))
+        val body: List<GoStmt> = when {
+            results.isEmpty() -> listOf(gokotlin.goast.ExprStmt(call, p))
+            results.size == 1 -> listOf(gokotlin.goast.Return(listOf(forward(call, results[0])), p))
+            // P-314: `(T, error)` of a named func type that Kotlin has as `(...) -> T`: a non-nil error is thrown, as for the call of a Go function
+            results.size == 2 && results[1].token == "thrown" -> listOf(gokotlin.goast.Return(listOf(forward(rtCall("Must", call, pos = p), results[0])), p))
             else -> {
                 // the values of Go's results are the fields of the `Pair` / `Triple` that Kotlin has
                 val names = results.indices.map { "_t${it + 1}" }

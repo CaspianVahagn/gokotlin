@@ -120,3 +120,39 @@ the functional options of Go libraries in two ways: moby's `type Opt func(*clien
 Golden `go_func_pass_through` (`CheckRedirect` and `DialContext` from Go into another field, directly and through a `val`, a `val` that Kotlin also calls), e2e
 `go_func_options` (a local Go module with both shapes: options of an unexported config directly, through a `val` and as a spread; options of an exported config
 directly, through a `val`, next to a lambda and a function value, a failing option, a Go field written from another), `StubGeneratorTest` (P-304 case).
+
+## Amended in P-314 (2026-12-15): lambdas as named Go func types with the results `(T, error)` (RW-02)
+
+Amendment P-287 left a named func type with several results a class that Kotlin can call but not build. golang-jwt's `type Keyfunc func(*Token) (interface{}, error)` is
+one, so `jwt.ParseWithClaims(s, claims, keyFunc)` could not be called with a Kotlin lambda (`Too many arguments for 'constructor(): Keyfunc'`), and gokt-realword
+verified tokens by hand (once over a re-encoded signing string, which let a modified payload keep its signature).
+
+1. **Stub: the alias of the function type that returns the `T`.** A named func type that meets the rule of amendment P-287 (not generic, not variadic, no methods but
+   Go-side hooks, no unexported type in the signature, `error` the only parameter conversion) and whose results are exactly `(T, error)` with a `T` that needs no
+   conversion is a `typealias` of `(...) -> T` without `@GoNamedType`: `jwt.Keyfunc` is `(Token) -> Any?` (a pointer that Go passes is non-null, an `any` result is
+   `Any?`, ADR-0048), `zip.Compressor` is `(Writer) -> WriteCloser?`. The error is not a value of the Kotlin function but the exception that it throws, the rule of
+   every Go call. Every Go position of the type carries the conversion `fn:<params>>;thrown` (`TypeMapper.funcAliasConv`): the result part `;thrown` tells it from
+   the `;error` of an unnamed `func() (T, error)`, which stays `() -> Pair<T, GoError?>` (P-47). Kept a class: three or more results (`(A, B, error)`), an `error`
+   that is not the last result, a converted `T` (`[]byte`, a struct by value, `int32`), and the other cases of amendment P-287 (Q782).
+2. **Backend: the lambda in Go's signature.** A lambda written at the place (a Go parameter or a Go field) is Go's func literal itself (`ClassHost.goFuncLit` with the
+   result `thrown`): `func(tok *jwt.Token) (any, error) { ... }`, `return v` is `return v, nil` (the value converted to the Go type as any return: a `ByteArray`
+   as `any` is its `[]byte` view, P-235; a null `ByteArray?` the nil interface). A function value, a function reference and a lambda with a `try` keep the wrapper
+   of P-65, `func(p0 *jwt.Token) (_ any, err error) { defer rt.CaughtValue(&err); return f(p0), nil }`; Go's value read into Kotlin (P-76) is
+   `func(p0 *jwt.Token) any { return rt.Must(f(p0)) }`, so a Kotlin call of it returns the key or throws. Go's own values go back to Go as they are (amendment P-304:
+   `parse(s, staticKey(k))`, a `val`, a field copied from another).
+3. **A thrown exception is the returned error; a `GoError` is its Go error.** When the body can throw, the literal and the wrapper have the named results
+   `(_ T, err error)` and defer `rt.CaughtValue(&err)` (a fresh name when the lambda has an `err` of its own: `err_1`). Unlike amendment P-287, 3, a thrown
+   `GoError` is the Go `error` that it wraps, not the GoError: such a lambda has no other way to give Go an error, so `throw errUnknownKid!!` must return
+   `ErrUnknownKid` itself (Go code compares sentinels with `==`, and the text has no `GoError: ` prefix). Any other Throwable is the error as it is (its `Error()`
+   is `Kind: message`, and `errors.As` finds it); a Go runtime error is the Kotlin exception of its kind; any other panic goes on. The value result is the zero
+   value then. Where the Go code returns the error unchanged the caller of the Go function sees a `GoError` again (`==` to the one thrown) or the same Kotlin
+   exception; jwt wraps it (`token is unverifiable: error while executing keyfunc: ...`), and `` `is`(e, errUnknownKid) `` still finds it.
+4. **Kotlin's trailing-lambda rule is not changed.** `jwt.ParseWithClaims(tokenString, claims, keyFunc, options ...ParserOption)` has the Keyfunc before a `vararg`,
+   so Kotlin takes no trailing lambda for it: `parseWithClaims(token, claims, { t -> key })`. A Keyfunc that is the last parameter takes one (`parse(token) { t -> key }`
+   of a function `Parse(s string, kf Keyfunc)`; Q783).
+
+Golden `go_func_type_value_error` (`zip.Writer.RegisterCompressor`: a trailing lambda that returns the value, a thrown GoError and its `errors.Is`, a thrown Kotlin
+exception with a lambda parameter named `err`, a lambda that only throws, a function value, a function reference, a lambda with a `try`, a `return@` from an inlined
+`forEach`, the alias called from Kotlin, the `Result` twin), e2e `go_func_keyfunc` (a local Go module of jwt's shape: `ParseWithClaims` with options, a trailing lambda,
+a tampered payload, GoError / Kotlin exception / null / typed-null / wrong-type keys, a null Keyfunc, Go's Keyfunc directly, through a `val` and read back, a field
+written with a lambda and copied from another parser), `StubGeneratorTest` (P-314 case), rt `TestCaughtValueTurnsTheThrownExceptionIntoTheError`.

@@ -404,6 +404,9 @@ class IrToGo(
         /** The lambdas of [goFuncLit] whose Go result is an `error`: `return v` is `return rt.ErrorOf(v)`. A lookup by identity only. */
         private val goErrorResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
+        /** P-314: the lambdas of [goFuncLit] whose Go results are `(T, error)` and whose Kotlin result is the `T`: `return v` is `return v, nil`. A lookup by identity only. */
+        private val goThrownResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
         /** The read [x] of [d]: `rt.WrapError(x)` for a parameter of [goErrorParams] (a Go `error` that Kotlin sees as `GoError?`), else [x]. */
         private fun goErrorRead(d: IrValueDeclaration, x: GoExpr): GoExpr =
             if (d in goErrorParams) Call(Selector(Ident(imports.use(Templates.RT)), "WrapError"), listOf(x), pos = x.pos) else x
@@ -432,8 +435,21 @@ class IrToGo(
             regular.forEachIndexed { i, p -> if (params[i] == "error") goErrorParams += p }
             val errorResult = result == "error"
             if (errorResult) goErrorResults += f
+            // P-314: `(T, error)` of a named func type (`jwt.Keyfunc`): the lambda returns the `T`, the error is the exception it throws
+            val thrown = result == "thrown"
+            val value = if (thrown) sig.results.singleOrNull() ?: run { unsupported(f, "a lambda without a result for a Go function type with the results (T, error)"); return null } else null
+            if (thrown) goThrownResults += f
             val block = functionBody0(f, body)
             val goParams = sig.params.mapIndexed { i, p -> if (params[i] == "error") p.copy(type = error) else p }
+            if (value != null) {
+                if (body.statements.all { shapes.safeStatement(it, f) }) return FuncLit(Signature(goParams, listOf(Param(null, value.type), Param(null, error)), sig.variadic), block, pos(f))
+                // an exception that the body throws is the error, a GoError its Go error (`defer rt.CaughtValue(&err)`); the value result stays the zero value then and is named `_`
+                val taken = ScopeNames.of(listOf(block)) + goParams.mapNotNull { it.name }
+                val name = generateSequence(0) { it + 1 }.map { if (it == 0) "err" else "err_$it" }.first { it !in taken && it !in names.packageLevelNames }
+                val p = pos(f)
+                val caught = Defer(Call(Selector(Ident(imports.use(Templates.RT)), "CaughtValue", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
+                return FuncLit(Signature(goParams, listOf(Param("_", value.type), Param(name, error)), sig.variadic), block.copy(stmts = listOf(caught) + block.stmts), p)
+            }
             if (!errorResult) return FuncLit(Signature(goParams, sig.results, sig.variadic), block, pos(f))
             // an exception that the body throws is the error that Go gets (S5-08's rule): `defer rt.Caught(&result)`; a body that cannot throw needs none
             if (body.statements.all { shapes.safeStatement(it, f) }) return FuncLit(Signature(goParams, listOf(Param(null, error)), sig.variadic), block, pos(f))
@@ -1811,6 +1827,8 @@ class IrToGo(
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
             // P-294: `return Unit` of a function with a result (`fun f(): Any = run { }`, a `Unit` local read) returns the value `struct{}{}`
             val value = if (hasNoResult(target)) null else exprAs(v, target.returnType) ?: return
+            // P-314: a lambda in the signature of a Go func type `(T, error)` returns the value and a nil error (it has no `try`, so no closure is between: GoCalls.directLambda)
+            if (value != null && target in goThrownResults) { out += Return(listOf(value, Ident("nil", pos(at))), pos(at)); return }
             // P-287: a lambda in the signature of a Go func type returns the Go `error` of its `GoError?`
             returnValue(at, if (value != null && target in goErrorResults) goErrorOf(value) else value, out)
         }

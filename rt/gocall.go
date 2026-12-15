@@ -186,6 +186,21 @@ func caught(err *error) { catchValue(recover(), err) }
 // implements a Go method (S5-08); a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
 func Caught(err *error) { catchValue(recover(), err) }
 
+// CaughtValue is deferred by a Kotlin lambda that Go calls as a function whose results are a value and an `error` (P-314: `jwt.Keyfunc`,
+// `func(*Token) (any, error)`, `defer rt.CaughtValue(&err)`): the lambda returns the value, and an exception that it throws is the error. A GoError is
+// the Go error that it stands for (throwing is the only way such a lambda has to return a Go error, so Go's sentinels stay comparable with ==),
+// any other Throwable is the error as it is, a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
+func CaughtValue(err *error) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	catchValue(r, err)
+	if g, ok := (*err).(GoError); ok && g.Err() != nil {
+		*err = g.Err()
+	}
+}
+
 func catchValue(r any, err *error) {
 	if r == nil {
 		return

@@ -762,9 +762,10 @@ class StubGeneratorTest {
         )
     }
 
+    // P-314: two results `(T, error)` are an alias now (the P-314 case below); three results stay a class
     @Test fun `a named function type with methods, with a struct parameter or with several results stays a class that can be called`() {
         val text = one("net/http", types = namedType("HandlerFunc", func(params = p("n", int)), methods = method("Serve", params = p("n", int))) + "," +
-            namedType("Visit", func(params = p("s", named("T", "net/http")))) + "," + namedType("Pull", func(results = p("", int) + "," + p("", error))) + "," +
+            namedType("Visit", func(params = p("s", named("T", "net/http")))) + "," + namedType("Pull", func(results = p("", int) + "," + p("", string) + "," + p("", error))) + "," +
             namedType("Check", func(results = p("", error)), methods = method("Name", results = p("", string))) + "," + struct("T"))
         assertHas(text, "public external class HandlerFunc {", "public external class Visit {", "public external class Pull {", "public external class Check {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke(")
         assertLacks(text, "typealias HandlerFunc", "typealias Visit", "typealias Pull", "typealias Check")
@@ -778,6 +779,33 @@ class StubGeneratorTest {
         assertHas(text, "public typealias WalkDirFunc = (String, GoError?) -> GoError?", "public typealias Action = () -> GoError?",
             "params = \",fn:;error>error\")\npublic external fun walkDir(root: String, fn: WalkDirFunc?)", "returns = \"fn:>error\"")
         assertLacks(text, "class WalkDirFunc", "class Action", "GoNamedType(name = \"WalkDirFunc\"")
+    }
+
+    @Test fun `P-314 a named function type with the results T and error is a typealias of the function type that returns T, its uses carry the thrown conversion`() {
+        val pkg = "example.com/jwt"
+        val token = ptr(named("Token", pkg))
+        val text = one(pkg, module = pkg, types = struct("Token") + "," + struct("Parser", fields = field("Kf", named("Keyfunc", pkg)) + "," + field("F", func(results = p("", int) + "," + p("", error)))) + "," +
+            namedType("Keyfunc", func(params = p("t", token), results = p("", any) + "," + p("", error))) + "," +
+            namedType("Lookup", func(params = p("name", string) + "," + p("err", error), results = p("", token) + "," + p("", error))) + "," +
+            namedType("ParserOption", func(params = p("p", ptr(named("Parser", pkg))))) + "," +
+            // stay classes: three results, a converted value, the error not last, an unexported type in the signature
+            namedType("Multi", func(results = p("", int) + "," + p("", string) + "," + p("", error))) + "," +
+            namedType("Raw", func(results = p("", slice(basic("uint8"))) + "," + p("", error))) + "," +
+            namedType("ErrFirst", func(results = p("", error) + "," + p("", int))) + "," +
+            namedType("Hidden", func(results = p("", ptr(named("claims", pkg))) + "," + p("", error))),
+            funcs = fn("ParseWithClaims", params = p("tokenString", string) + "," + p("keyFunc", named("Keyfunc", pkg)) + "," + p("options", slice(named("ParserOption", pkg))), variadic = true,
+                results = p("", token) + "," + p("", error)) + "," +
+                fn("Secret", params = p("key", any), results = p("", named("Keyfunc", pkg))) + "," +
+                fn("Find", params = p("l", named("Lookup", pkg))))
+        // a pointer that Go passes is non-null (ADR-0048), the `any` result is `Any?`
+        assertHas(text, "public typealias Keyfunc = (Token) -> Any?", "public typealias Lookup = (String, GoError?) -> Token?",
+            "params = \",fn:>;thrown,\", nonNull = \"0\")\npublic external fun parseWithClaims(tokenString: String, keyFunc: Keyfunc?, vararg options: ParserOption?): Token\n",
+            "@gokotlin.GoName(name = \"Kf\", returns = \"fn:>;thrown\")\n    public var kf: Keyfunc?", "returns = \"fn:>;thrown\", nonNull = \"0\")\npublic external fun secret(key: Any?): Keyfunc\n",
+            "params = \"fn:;error>;thrown\")\npublic external fun find(l: Lookup?)",
+            "public external class Multi {", "public external class Raw {", "public external class ErrFirst {", "public external class Hidden {",
+            // an unnamed `func() (int, error)` keeps the Pair of P-47
+            "@gokotlin.GoName(name = \"F\", returns = \"fn:>;error\")\n    public var f: (() -> Pair<Int, GoError?>)?")
+        assertLacks(text, "class Keyfunc", "class Lookup", "GoNamedType(name = \"Keyfunc\"", "typealias Multi", "typealias Raw", "typealias ErrFirst", "typealias Hidden")
     }
 
     @Test fun `P-304 a named function type with an error whose signature names an unexported type stays a class, its values pass through without a conversion`() {

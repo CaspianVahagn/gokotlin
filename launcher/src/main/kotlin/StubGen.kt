@@ -489,7 +489,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     }
 
     fun alias(t: BindType): String {
-        val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), POS_ELEMENT)
+        // P-314: a func type with the results `(T, error)` is the function type that returns the `T` and throws for the error
+        val target = types.thrownFunction(t) ?: types.map(t.underlying ?: throw Unmappable("alias without a target"), POS_ELEMENT)
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
         val name = stubEscape(t.name)

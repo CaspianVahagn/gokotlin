@@ -104,7 +104,8 @@ interface ClassHost {
     /**
      * P-287: the lambda [f] as the Go func literal of a Go func type whose `error` parameters ([params] `error`, else `""`) and single `error` result ([result] `error`, else `""`)
      * Kotlin has as `GoError?`: `func(path string, d fs.DirEntry, err error) error`. A read of such a parameter is `rt.WrapError(err)`, a `return v` is `return rt.ErrorOf(v)`, and an
-     * exception that the body throws is the returned error (`defer rt.Caught(&result)`, only when the body can throw). Null after a diagnostic.
+     * exception that the body throws is the returned error (`defer rt.Caught(&result)`, only when the body can throw). P-314: [result] `thrown` is the Go results `(T, error)`
+     * of a lambda that returns the `T`: `return v` is `return v, nil`, a thrown exception the error, a `GoError` its Go error (`defer rt.CaughtValue(&err)`, the value result `_`). Null after a diagnostic.
      */
     fun goFuncLit(f: IrSimpleFunction, params: List<String>, result: String): FuncLit?
 

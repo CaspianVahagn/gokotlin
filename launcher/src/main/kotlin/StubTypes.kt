@@ -466,19 +466,37 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
     /**
      * P-287: the `fn:` conversion of the defined Go func type [decl] that the stub writes as a `typealias` of its Kotlin function type although a lambda needs the wrapper of P-65
      * (an `error` parameter or result: `fs.WalkDirFunc` is `(String, DirEntry, GoError?) -> GoError?`): not generic, not variadic, no methods but Go-side hooks, at most one
-     * result, and `error` the only conversion. Null for any other type, also for a func type that needs no conversion (the plain alias of P-14); a func type with several results
-     * or with a `[]byte` / struct-by-value parameter stays a class that can be called.
+     * result, and `error` the only conversion. P-314: also the results `(T, error)` with a `T` without a conversion (`jwt.Keyfunc`, `func(*Token) (any, error)`): the token's
+     * result part is `;thrown` (`fn:>;thrown`), Kotlin's function type is `(Token?) -> Any?` ([thrownFunction]) and the `error` is the exception it throws. Null for any other
+     * type, also for a func type that needs no conversion (the plain alias of P-14); a func type with three results, an `error` among several results that is not the last,
+     * a converted `T`, or a `[]byte` / struct-by-value parameter stays a class that can be called.
      */
     fun funcAliasConv(decl: BindType): String? {
         val u = decl.underlying ?: return null
-        if (decl.kind != "named" || u.kind != "func" || decl.typeParams.isNotEmpty() || u.variadic || u.results.size > 1 || !decl.methods.all { isGoHook(it.name) }) return null
+        if (decl.kind != "named" || u.kind != "func" || decl.typeParams.isNotEmpty() || u.variadic || u.results.size > 2 || !decl.methods.all { isGoHook(it.name) }) return null
         // P-304 (GK-112): a signature that names an unexported Go type (`type Opt func(*clientConfig) error`) stays the class of v0.7.1: no lambda can be written for it outside its
         // package (the wrapper would name `*clientConfig`), and a value that Go made goes back to Go as it is, an opaque value
         if (namesUnexported(u)) return null
         val c = funcConv(u)
         if (!c.startsWith("fn:")) return null
-        val tokens = c.removePrefix("fn:").replace(">", ";").split(";")
-        return if (tokens.all { it == "" || it == "error" }) c else null
+        val params = c.removePrefix("fn:").substringBefore(">").split(";")
+        val results = c.substringAfter(">").split(";")
+        if (!params.all { it == "" || it == "error" }) return null
+        if (results.size == 1) return if (results[0] == "" || results[0] == "error") c else null
+        // P-314: `(T, error)` (`jwt.Keyfunc`): a value without a conversion and the `error` last; Kotlin's function returns the `T` and throws for the error (the token `thrown`)
+        if (results[0] == "" && results[1] == "error") return c.substringBefore(">") + ">;thrown"
+        return null
+    }
+
+    /**
+     * P-314: the Kotlin function type of the alias of the named Go func type [decl] whose results are `(T, error)` ([funcAliasConv] ends with `;thrown`): `(Token?) -> Any?` for
+     * `func(*Token) (any, error)`, the `error` is what the function throws, not a value of a `Pair`. Null for any other type (its alias is [map] of the underlying type).
+     */
+    fun thrownFunction(decl: BindType): String? {
+        if (funcAliasConv(decl)?.endsWith(";thrown") != true) return null
+        val u = decl.underlying!!
+        val params = u.params.joinToString(", ") { map(it.type, POS_RECEIVED) }
+        return "($params) -> ${map(u.results[0].type, POS_RESULT)}"
     }
 
     /**

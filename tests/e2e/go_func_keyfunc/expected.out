@@ -1,0 +1,19 @@
+valid=true sub=alice
+rejected: signature is invalid unverifiable=false signature=true unknownKid=false
+rejected: token is unverifiable: error while executing keyfunc: unknown kid unverifiable=true signature=false unknownKid=true
+rejected: token is unverifiable: error while executing keyfunc: NoKey: no key for k1 unverifiable=true signature=false unknownKid=false
+rejected: token is unverifiable: the key is nil unverifiable=true signature=false unknownKid=false
+rejected: token is unverifiable: the key is nil unverifiable=true signature=false unknownKid=false
+rejected: token is unverifiable: key is of invalid type string unverifiable=true signature=false unknownKid=false
+rejected: token is unverifiable: no Keyfunc was provided unverifiable=true signature=false unknownKid=false
+valid=true
+rejected: token is unverifiable: error while executing keyfunc: revoked unverifiable=true signature=false unknownKid=false
+true
+direct: token is unverifiable: error while executing keyfunc: revoked
+s3cret
+called: no
+valid=true
+rejected: token is unverifiable: error while executing keyfunc: NoKey: no key for k9 unverifiable=true signature=false unknownKid=false
+field valid=true sub=alice
+copied: signature is invalid
+other

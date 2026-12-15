@@ -7,6 +7,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### New
 
 - P-312 (ADR-0053): `ByteArray.view(from, to)` / `view(from)`, a byte range over the same memory (Go `b[from:to:to]`, no copy) for Go calls (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`), and Kotlin's `ByteArray.decodeToString(startIndex, endIndex)` / `decodeToString(startIndex)` (Go `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads the map without an allocation). Found by the gokt-1brc port, where it makes r3..r6 about 4x faster (now at the speed of the Go original)
+- P-314 (RW-02, ADR-0038 amendment): a Kotlin lambda for a named Go func type with the results `(T, error)`, golang-jwt's `Keyfunc`: `parseWithClaims(token, claims, { t -> secret })` is Go's `func(t *jwt.Token) (any, error)` literal. Such a type is now the alias `(Token) -> Any?` (it was a class that Kotlin could call but not build); the lambda returns the value, and an exception that it throws is the error Go gets (a thrown `GoError` is its Go error, `rt.CaughtValue`). A Go value of the type still passes through, and Kotlin calls one as a function that throws. Source change for code that called such a class: its parameters of Go pointers are non-null now (`(Token) -> Any?`, was `invoke(p0: Token?)`)
 
 ## v0.8.2-alpha (2026-12-14)
 
