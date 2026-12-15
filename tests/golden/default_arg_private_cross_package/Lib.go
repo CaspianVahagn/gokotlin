@@ -299,7 +299,7 @@ var defaultSides = 4
 
 type Base interface {
 	isBase()
-	tag() string
+	Tag() string
 	Label(t string) string
 }
 
@@ -344,7 +344,7 @@ func SetBaseSelf(b *BaseBase, self Base) {
 }
 
 //line ../Lib.kt:57:15
-func (b *BaseBase) tag() string {
+func (b *BaseBase) Tag() string {
 //line ../Lib.kt:57:33
 	return "base"
 }
@@ -364,7 +364,7 @@ func init() {
 //line ../Lib.kt:58:27
 func Base_labelDefaultT(b Base) string {
 //line ../Lib.kt:58:27
-	return b.tag() + "-label"
+	return b.Tag() + "-label"
 }
 
 //line ../Lib.kt:62:1

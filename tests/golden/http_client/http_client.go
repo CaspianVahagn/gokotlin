@@ -148,38 +148,35 @@ func main() {
 	srv := httptest.NewServer(_t1)
 //line http_client.kt:27:5
 	defer srv.Close()
-//line http_client.kt:27:5
-	{
-		fmt.Println(Hello(srv.URL))
-		fmt.Println(User_2(srv.URL).String())
-		c := &rt.HTTPClient{}
+	fmt.Println(Hello(srv.URL))
+	fmt.Println(User_2(srv.URL).String())
+	c := &rt.HTTPClient{}
 //line http_client.kt:30:26
-		c.BaseURL = srv.URL + "/"
-		fmt.Println(string(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
-		defer func() {
+	c.BaseURL = srv.URL + "/"
+	fmt.Println(string(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
+	defer func() {
 //line http_client.kt:32:9
-			if _t2 := recover(); _t2 != nil {
+		if _t2 := recover(); _t2 != nil {
 //line http_client.kt:32:9
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.GoError:
+			switch e := rt.ToThrowable(_t2).(type) {
+			case rt.GoError:
 //line http_client.kt:35:26
-					_t3 := rt.AsStructOrNil[rt.HTTPStatusError](e.Err())
+				_t3 := rt.AsStructOrNil[rt.HTTPStatusError](e.Err())
 //line http_client.kt:35:26
-					var _t4 *int
+				var _t4 *int
 //line http_client.kt:35:26
-					if _t3 != nil {
+				if _t3 != nil {
 //line http_client.kt:35:26
-						_t4 = rt.Ptr(_t3.Status)
-					}
-//line http_client.kt:35:13
-					fmt.Println(rt.Str(_t4))
-				default:
-//line http_client.kt:32:9
-					panic(_t2)
+					_t4 = rt.Ptr(_t3.Status)
 				}
-			}
+//line http_client.kt:35:13
+				fmt.Println(rt.Str(_t4))
+			default:
 //line http_client.kt:32:9
-		}()
-		rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, ""))
-	}
+				panic(_t2)
+			}
+		}
+//line http_client.kt:32:9
+	}()
+	rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, ""))
 }

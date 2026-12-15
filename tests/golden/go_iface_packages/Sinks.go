@@ -13,7 +13,7 @@ import (
 //line ../Sinks.kt:7:1
 type Sink interface {
 	isSink()
-	out() *strings.Builder
+	Out() *strings.Builder
 	Calls() int
 	SetCalls(v int)
 	write(p []int8) int
@@ -67,7 +67,7 @@ func SetSinkSelf(s *SinkBase, self Sink) {
 }
 
 //line ../Sinks.kt:7:27
-func (s *SinkBase) out() *strings.Builder {
+func (s *SinkBase) Out() *strings.Builder {
 //line ../Sinks.kt:7:27
 	return s.out_
 }

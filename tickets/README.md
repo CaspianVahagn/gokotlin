@@ -508,7 +508,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-325 | **Silently wrong.** Empty `vararg` array read as `null` by a nullable array (MK-17) | — | major |
 | [x] | P-326 | **Blocks goktmark.** Compile time exponential in long `\|\|` chains / range `when` (MK-03) | — | major |
 | [x] | P-327 | **Blocks goktmark.** Value class over an interface: invalid Go (MK-26) | — | major |
-| [ ] | P-328 | Invalid Go: shadowing `var n = n`, unused inline temporary, cross-package `protected` (MK-05, MK-12, MK-11) | — | major |
+| [x] | P-328 | Invalid Go: shadowing `var n = n`, unused inline temporary, cross-package `protected` (MK-05, MK-12, MK-11) | — | major |
 | [ ] | P-329 | Go sentinel errors (`io.EOF`) from Kotlin implementations of Go interfaces (MK-18) | P-314 | major |
 | [ ] | P-330 | `rt` without `net/http`: HTTP client support in a subpackage (MK-24) | — | scout |
 | [ ] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |

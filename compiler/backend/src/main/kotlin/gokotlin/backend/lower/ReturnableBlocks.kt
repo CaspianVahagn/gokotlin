@@ -612,6 +612,9 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
 
     private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
 
+    /** A value whose evaluation runs nothing: a lambda literal, a reference to a function without a bound receiver or argument. */
+    private fun noEffect(e: IrExpression) = e is IrFunctionExpression || (e is org.jetbrains.kotlin.ir.expressions.IrFunctionReference && e.arguments.all { it == null })
+
     /**
      * P-308 (GK-116): [o] is a compiler temporary (the argument container of the inliner, `tmp2`), whose Go name is a `_t<n>` of its own, never its IR name: a
      * declaration of the same IR name in a nested inlined call (its own `tmp2`) cannot hide it, so a parameter of the callee that aliases it is replaced by it
@@ -696,7 +699,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                     i += effects.size
                 }
                 // P-309: after a removed one the next statement is at [i] (it was skipped: an unread `tmp0 = m` before `tmp2 = 2` left `var _t1 = 2`)
-                reads == 0 -> if (isPure(init)) stmts.removeAt(i) else { stmts[i] = init; i++ }
+                // P-328 (MK-12): a lambda or an unbound function reference has no effect of its own either (`noinline g` that a constant argument folded away)
+                reads == 0 -> if (isPure(init) || noEffect(init)) stmts.removeAt(i) else { stmts[i] = init; i++ }
                 else -> i++
             }
         }

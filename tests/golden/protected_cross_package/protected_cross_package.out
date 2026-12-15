@@ -1,0 +1,3 @@
+copy: html: html config html [gfm]
+html: html config html [gfm, tables]
+base: plain config base []

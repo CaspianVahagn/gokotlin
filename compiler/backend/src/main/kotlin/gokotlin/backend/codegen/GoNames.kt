@@ -149,6 +149,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private val renamed = ArrayList<Rename>()
     private val problemList = ArrayList<Problem>()
     private val internalList = ArrayList<InternalExport>()
+    /** P-328 (MK-11): the `protected` members exported only because the project has several packages; `gokt api-dump` marks them `// protected` (P-43). */
+    private val protectedMemberList = ArrayList<InternalExport>()
     private val protectedList = ArrayList<ProtectedExport>()
     private val explicitNames = HashMap<IrDeclaration, String?>() // the `@GoName` of a declaration, checked once; lookups only
 
@@ -168,6 +170,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** P-245: see [softLocals]; lookups only, [softOrder] keeps the order. */
     private val softNames = HashMap<IrDeclaration, String>()
     private val softOrder = ArrayList<IrDeclaration>()
+    /** P-328 (MK-05): see [shadowedParameter]; lookups only. */
+    private val shadowedParameters = HashMap<IrVariable, IrValueParameter>()
     private val types = HashMap<IrClass, String>()
     private val constructors = HashMap<IrConstructor, String>()
     private val fields = HashMap<IrProperty, String>()
@@ -253,9 +257,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The Go package of [file]: its Kotlin package, or the one package of a single-package compilation. */
     private fun goPackageOf(file: IrFile): String = if (packages == null) "" else file.packageFqName.asString()
 
-    /** Export rule of D22, plus `internal` when the project has several packages ([exportInternal]). */
+    /**
+     * Export rule of D22, plus `internal` and `protected` members when the project has several packages ([exportInternal]): a subclass in another Go package
+     * calls or overrides a `protected` member of its base, which Go allows only for an exported name (P-328, MK-11). A `protected` constructor stays unexported:
+     * a subclass of another package initialises its base through the exported `InitX` piece (P-41), never through `NewX`.
+     */
     private fun exported(d: IrDeclaration): Boolean =
-        GoNameRules.isExported(d) || (exportInternal && (d as? IrDeclarationWithVisibility)?.visibility == DescriptorVisibilities.INTERNAL)
+        GoNameRules.isExported(d) || (exportInternal && (d as? IrDeclarationWithVisibility)?.visibility.let { it == DescriptorVisibilities.INTERNAL || (it == DescriptorVisibilities.PROTECTED && d !is IrConstructor) })
 
     // ------------------------------------------------------------ references across packages (S8-02)
 
@@ -946,16 +954,18 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     class ApiMark(val mark: String, val kotlinPackage: String, val name: String)
 
     /**
-     * The declarations that [internalExports] and [protectedExports] list, as the names `gokt-api` writes `// internal` / `// protected` for (sorted, no duplicates). A member of a class
+     * The declarations that [internalExports] and [protectedExports] list (and the `protected` members of a project of several packages, P-328), as the names `gokt-api` writes `// internal` / `// protected` for (sorted, no duplicates). A member of a class
      * is named `Owner.Name`; constructors, lifted generic members, companion members and every protected piece are package functions.
      */
     fun apiMarks(): List<ApiMark> {
         fun pkg(d: IrDeclaration) = d.fileOrNull?.packageFqName?.asString() ?: ""
         val marks = ArrayList<ApiMark>()
-        for (e in internalList) {
+        fun member(e: InternalExport): String {
             val owner = (e.decl.parent as? IrClass)?.takeIf { c -> !c.isCompanion && (e.decl is IrProperty || (e.decl is IrSimpleFunction && !isLifted(e.decl))) }?.let { types[it] }
-            marks += ApiMark("internal", pkg(e.decl), if (owner != null) "$owner.${e.goName}" else e.goName)
+            return if (owner != null) "$owner.${e.goName}" else e.goName
         }
+        for (e in internalList) marks += ApiMark("internal", pkg(e.decl), member(e))
+        for (e in protectedMemberList) marks += ApiMark("protected", pkg(e.decl), member(e))
         for (e in protectedList) marks += ApiMark("protected", pkg(e.decl), e.goName)
         return marks.distinctBy { Triple(it.mark, it.kotlinPackage, it.name) }.sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
     }
@@ -973,6 +983,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         if (e.protectedPart) (e.decl as? IrDeclaration ?: (e.decl as? InitKey)?.ctor ?: (e.decl as? ObjectPart)?.obj)?.let { protectedList += ProtectedExport(it, e.goName) }
         val d = e.decl as? IrDeclarationWithVisibility ?: return
         if (exportInternal && d.visibility == DescriptorVisibilities.INTERNAL && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
+        if (exportInternal && d.visibility == DescriptorVisibilities.PROTECTED && d !is IrConstructor && e.goName.firstOrNull()?.isUpperCase() == true) protectedMemberList += InternalExport(d, e.goName)
         // the helper of a default argument (P-230) is exported only because a call of another package needs it
         if (d.origin == GoktOrigins.DEFAULT_ARGUMENT && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
     }
@@ -1192,6 +1203,21 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             mapping[raw] = n
         }
         for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(rawName(d)!!)
+        // P-328 (MK-05): a local that Go would see declared a second time in one block (`var n = n` next to the parameter `n`) gets a name of its own, `n_1`;
+        // one that can be the parameter's variable itself is that in IrToGo ([shadowedParameter]), and this name is only its fallback
+        val renamed = HashSet<String>()
+        for (clash in ScopeClashes.of(roots) { d -> if (isNamed(d)) rawName(d)?.takeUnless { it.startsWith("<") } else null }) {
+            val d = clash.declaration
+            // from the name of its raw name, not from locals[d]: naming the same body again gives the same names
+            val base = rawName(d)?.let { mapping[it] } ?: continue
+            var k = 1
+            var n = "${base}_$k"
+            while (!fine(n) || n in claimed || n in mapping.values || n in renamed) n = "${base}_${++k}"
+            renamed += n
+            claimed += n
+            locals[d] = n
+            if (clash.reusable) shadowedParameters[d as IrVariable] = clash.other as IrValueParameter
+        }
         val wanted = HashMap<IrDeclaration, String>() // lookups only: the name a receiver would have had
         for (d in receivers) {
             var n = (d as IrValueParameter).let { if (isReceiverLambda(d.parent)) lambdaReceiverName(it) else receiverName(it.type) }
@@ -1224,6 +1250,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** P-245: the Kotlin name that the local [d] keeps in Go when nothing of that name is used where it is declared; null when its name is not escaped for that reason. */
     fun softName(d: IrDeclaration): String? = softNames[d]
+
+    /**
+     * P-328 (MK-05): the parameter that the local [v] shadows in the same Go block when [v] may be that parameter's Go variable (`var n = n` is no declaration,
+     * `val n = n * 2` is `n = n * 2`): the parameter is not read after [v]'s declaration, by no closure, and is no operand of `ptr` ([ScopeClashes]). IrToGo
+     * still checks that both have the same Go type; otherwise [v] keeps the name of its own that [local] gives it (`n_1`).
+     */
+    fun shadowedParameter(v: IrVariable): IrValueParameter? = shadowedParameters[v]
 
     /** P-245: the Go name of the local [d] is [name] from now on (IrToGo keeps a [softName], or puts the escaped name back). */
     fun renameLocal(d: IrDeclaration, name: String) { locals[d] = name }

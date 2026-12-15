@@ -77,4 +77,19 @@ class ExportNamingTest {
         assertEquals(listOf("CountDefaultFrom"), names.internalExports.map { it.goName })
         assertEquals(listOf("internal a CountDefaultFrom"), names.apiMarks().map { "${it.mark} ${it.kotlinPackage} ${it.name}" })
     }
+
+    @Test
+    fun `protected members of a multi-package project are exported and marked protected (P-328)`(@TempDir dir: Path) {
+        val a = write(dir, "src/a/A.kt", "package a\n\nopen class Base protected constructor() {\n    protected var name: String = \"a\"\n    protected open fun label(): String = name\n    fun shown(): String = label()\n}\n")
+        val b = write(dir, "src/b/B.kt", "package b\n\nimport a.Base\n\nclass Sub : Base() {\n    override fun label(): String = \"b\" + super.label() + name\n}\n")
+        val fe = FrontendBridge.analyze(listOf(a, b), FrontendOptions(root = dir))
+        check(fe is FrontendResult.Success) { fe.diagnostics.joinToString { it.render() } }
+        Phases.run(fe.irModule, GoktContext(fe.irBuiltIns, GoktDiagnostics()))
+        val marks = GoNaming(fe.userFiles, PackageMap { GoPackage("m/gen/$it", it) }).apiMarks().map { "${it.mark} ${it.kotlinPackage} ${it.name}" }
+        assertTrue(marks.containsAll(listOf("protected a Base.Label", "protected a Base.Name")), marks.toString())
+        // the protected constructor is no member: the subclass of another package runs it through InitBase
+        assertTrue(marks.none { "NewBase" in it }, marks.toString())
+        // one Go package: protected is unexported, nothing to mark
+        assertTrue(GoNaming(fe.userFiles).apiMarks().none { it.mark == "protected" && "Label" in it.name })
+    }
 }

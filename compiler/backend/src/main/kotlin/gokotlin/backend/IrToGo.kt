@@ -317,6 +317,12 @@ class IrToGo(
         private var dropped = false
         /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
         private var reads: Set<IrSymbol> = emptySet()
+        /** P-328 (MK-12): how often each symbol of [reads] is read (by the rules of [readsOf]); lookups only. */
+        private var readCounts: Map<IrSymbol, Int> = emptyMap()
+        /** P-328 (MK-12): the reads of [readCounts] that went with statements that produced no Go ([lostReads]); lookups only. */
+        private val lostReadCounts = HashMap<IrSymbol, Int>()
+        /** P-328: the reads counted into [lostReadCounts] (identity), so a read is counted once however many statements without Go contain it. */
+        private val lostReadNodes: MutableSet<IrGetValue> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
         /** The Go name of the iterator of a `for` over a user class (S3-11), see [userIteratorLoop]: a lookup only, never iterated. */
         private val loopIterators = HashMap<IrSymbol, String>()
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
@@ -1298,14 +1304,27 @@ class IrToGo(
         private val assignedFields = HashSet<IrSymbol>()
 
         private fun readsOf(body: IrElement): Set<IrSymbol> {
-            val found = HashSet<IrSymbol>()
             assignedValues.clear()
             assignedFields.clear()
-            body.acceptChildren(object : IrVisitorVoid() {
+            val counts = HashMap<IrSymbol, Int>()
+            body.acceptChildren(readVisitor(counts, assignments = true), null)
+            readCounts = counts
+            lostReadCounts.clear()
+            lostReadNodes.clear()
+            return counts.keys
+        }
+
+        /**
+         * The visitor of [readsOf]: counts the reads that Go sees into [counts] (the reads that the generated Go folds away are no reads), [onRead] gets each read of a value;
+         * with [assignments] it fills [assignedValues] and [assignedFields] as well.
+         */
+        private fun readVisitor(counts: HashMap<IrSymbol, Int>, assignments: Boolean, onRead: (IrGetValue) -> Unit = {}): IrVisitorVoid {
+            fun found(s: IrSymbol) { counts[s] = (counts[s] ?: 0) + 1 }
+            return object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
-                override fun visitSetValue(expression: IrSetValue) { assignedValues += expression.symbol; super.visitSetValue(expression) }
-                override fun visitSetField(expression: IrSetField) { assignedFields += expression.symbol; super.visitSetField(expression) }
+                override fun visitGetValue(expression: IrGetValue) { found(expression.symbol); onRead(expression) }
+                override fun visitSetValue(expression: IrSetValue) { if (assignments) assignedValues += expression.symbol; super.visitSetValue(expression) }
+                override fun visitSetField(expression: IrSetField) { if (assignments) assignedFields += expression.symbol; super.visitSetField(expression) }
                 // the read of a local under a type test that the static types decide is folded away (S3-21): Go sees no use, so `_ = x` follows its declaration
                 override fun visitTypeOperator(expression: IrTypeOperatorCall) {
                     if (expression.argument is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) return
@@ -1314,21 +1333,54 @@ class IrToGo(
                 override fun visitCall(expression: IrCall) {
                     // P-302: `x::class.simpleName` is a constant: Go sees no use of `x`, so `_ = x` follows its declaration
                     if (expression.symbol.owner.name.asString() == "<get-simpleName>" && (expression.arguments.getOrNull(0) as? IrGetClass)?.argument is IrGetValue) return
-                    found += expression.symbol; super.visitCall(expression)
+                    found(expression.symbol); super.visitCall(expression)
                 }
                 // P-138 (Q215): the test of an `if` that only appends the empty string is dropped (the separator of `joinToString("")`): its reads are no uses in Go
                 override fun visitWhen(expression: IrWhen) {
                     if (!dropsAsEmptyAppend(expression)) return super.visitWhen(expression)
                     expression.branches.forEach { it.result.accept(this, null) }
                 }
-                override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
+                override fun visitFunctionReference(expression: IrFunctionReference) { found(expression.symbol); super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found += (it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol }
+                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found((it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol) }
                     super.visitConstructorCall(expression)
                 }
+            }
+        }
+
+        /**
+         * P-328 (MK-12): the statement [e] produced no Go (a value without effect, `h.data` of an inlined argument whose every use a constant argument folded away), so
+         * the reads in it are gone ([lostReadCounts]): a local of the function all of whose reads (by [readCounts]) went that way would be "declared and not used" in
+         * Go. Such a local is used by `_ = h` (`_, _ = a, b`) in the place of the statement that lost its last read, which keeps nothing else of the statement. A
+         * parameter needs no use; a value that Go reads in another shape than a plain variable (a captured value of an anonymous object, a `lateinit` holder) is left alone.
+         */
+        private fun lostReads(e: IrExpression, out: MutableList<GoStmt>) {
+            // the reads of [e] that no other statement without Go counted already (the operand of an implicit cast is a statement of its own first)
+            val fresh = HashMap<IrSymbol, Int>()
+            val firstRead = LinkedHashMap<IrSymbol, IrGetValue>()
+            e.accept(readVisitor(HashMap(), assignments = false) { g ->
+                if (lostReadNodes.add(g)) { fresh[g.symbol] = (fresh[g.symbol] ?: 0) + 1; firstRead.putIfAbsent(g.symbol, g) }
             }, null)
-            return found
+            if (firstRead.isEmpty()) return
+            val declared = HashSet<IrSymbol>() // lookups only
+            e.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { declared += declaration.symbol; super.visitVariable(declaration) }
+            }, null)
+            val p = pos(e)
+            val used = ArrayList<GoExpr>()
+            for ((symbol, read) in firstRead) {
+                val v = symbol.owner as? IrVariable ?: continue
+                if (symbol in declared || v.isLateinit) continue
+                val lost = (lostReadCounts[symbol] ?: 0) + (fresh[symbol] ?: 0)
+                lostReadCounts[symbol] = lost
+                if (lost != readCounts[symbol]) continue
+                // a list that stays a slice ([lists]) is no MutableList value here: its variable itself
+                val go = (if (lists.isPrivate(read.symbol)) local(read, v)?.let { Ident(it) } else expr(read) as? Ident) ?: continue
+                if (go.name != "_" && used.none { (it as Ident).name == go.name }) used += Ident(go.name, p)
+            }
+            if (used.isNotEmpty()) out += Assign(used.map { Ident("_", p) }, "=", used, p)
         }
 
         // ------------------------------------------------------------ local functions, lambdas, function values (S1-07 / S1-08)
@@ -1419,14 +1471,20 @@ class IrToGo(
         override fun statement(e: IrElement, out: MutableList<GoStmt>) {
             val reported = diagnostics.reports
             val emitted = out.size
+            val lastBefore = out.lastOrNull()
             val outer = dropped
             dropped = false
             statement0(e, out)
             val produced = out.size != emitted
+            // P-328: no Go at all, not even a rewrite of the statement before (a switch subject folded into the `switch` replaces its declaration: one went, one came)
+            val nothing = !produced && out.lastOrNull() === lastBefore
             presized(out)
             val left = dropped
             dropped = outer
-            if (!produced && diagnostics.reports == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
+            if (!produced && diagnostics.reports == reported) {
+                if (!isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
+                else if (nothing && e is IrExpression) lostReads(e, out) // P-328 (MK-12)
+            }
         }
 
         /**
@@ -1743,6 +1801,16 @@ class IrToGo(
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
             val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
             val p = pos(v)
+            // P-328 (MK-05): a local that shadows a parameter in the function's outermost Go block (`var n = n`) and may be the parameter's variable (GoNaming.shadowedParameter)
+            // is the parameter from here on: `n = n * 2`, nothing for the copy itself; with another Go type it is a variable of its own name (`n_1 := ...`)
+            names.shadowedParameter(v)?.let { prm ->
+                val prmName = local(prm, prm) ?: return
+                if (init != null && !private && !lists.isPrivate(prm.symbol) && goType(prm, prm.type) == type) {
+                    loopIterators[v.symbol] = prmName
+                    if ((init as? Ident)?.name != prmName) out += Assign(listOf(Ident(prmName, p)), "=", listOf(init), p)
+                    return
+                }
+            }
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.type) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
