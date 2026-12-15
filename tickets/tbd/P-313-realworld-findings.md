@@ -10,6 +10,18 @@
 ## Goal
 Remove the gaps the RealWorld API port hit. The project is `../gokotlin/gokt-realword` (README section "gokotlin findings", repros and workarounds in the code): 784 Kotlin lines against 1909 Go lines for the handlers, 149 requests response-identical to the Go original (`scripts/parity.sh`), 89 tests.
 
+## Split (2026-12-15)
+| RW | Ticket |
+|---|---|
+| RW-02 | P-314 |
+| RW-03, RW-16 | P-315 |
+| RW-01 | P-316 |
+| RW-04, RW-07 | P-317 |
+| RW-05, RW-06, RW-08, RW-12 | P-318 |
+| RW-09, RW-11, RW-14 | P-319 |
+| RW-13, RW-15 | P-320 |
+| RW-10 | P-310 (section "Added from P-313") |
+
 ## Findings
 
 Ordered by cost to the port. `RW-n` is the number in the project's README.

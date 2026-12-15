@@ -55,3 +55,11 @@ A reader without an IDE (a diff, a terminal, an AI agent) sees every place where
 - [ ] IntelliJ plugin: folding and inspection tests
 - [ ] the `sql_dsl` / `json_dsl` goldens and docs examples use the new form where chosen
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Added from P-313 (RW-10, 2026-12-15)
+Two spellings of an out-parameter, and the wrong one compiles: a `*T` parameter takes the bare `var` (`fs.uintVar(port, ...)`; `ptr(port)` is a type mismatch), a `vararg Any?` takes `ptr(n)`, and a bare `var` there compiles and fails at run time:
+```kotlin
+var n = 0L
+sscanf("5", "%d", n)         // GoError: type not a pointer: int64   (n stays 0)
+```
+Wanted: a warning for a `var` of a value type given to the `...any` of `Sscan*` / `Scan*` / `Unmarshal`, as part of this ticket's out-parameter work (gokt-realword, `../gokotlin/gokt-realword`).

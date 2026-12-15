@@ -486,7 +486,14 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-313 | RealWorld port findings RW-01..RW-16: JWT `Keyfunc` / `MapClaims` / nil interface results, JSON `null` into nested classes, `Exception(expr)`, stdlib gaps, Go noise (split before implementing) | — | major / scout / drone per item |
+| [ ] | P-313 | RealWorld port findings RW-01..RW-16: JWT `Keyfunc` / `MapClaims` / nil interface results, JSON `null` into nested classes, `Exception(expr)`, stdlib gaps, Go noise (index; split into P-314..P-320, RW-10 joined P-310) | — | major / scout / drone per item |
+| [ ] | P-314 | Lambda for a named Go func type with `(T, error)` results (`jwt.Keyfunc`, RW-02) | — | major |
+| [ ] | P-315 | Kotlin implementations of Go interfaces may return nil; `io.Discard`, `Listener.Addr` non-null (RW-03, RW-16) | — | major |
+| [ ] | P-316 | Indexing and iteration on Go defined map types (`jwt.MapClaims`, RW-01) | — | major |
+| [ ] | P-317 | `: Exception(<expression>)` supertype call; local classes (RW-04, RW-07) | — | major |
+| [ ] | P-318 | Stdlib gaps: `toString()` of StringBuilder / Exception, `MutableSet.addAll`, `n * Millisecond`, non-null `GoError.message` (RW-05, -06, -08, -12) | — | scout |
+| [ ] | P-319 | JSON `null` into non-null nested class property; `Handler.wrap`; JSON error text / decoder docs (RW-09, -11, -14) | — | scout |
+| [ ] | P-320 | Readable Go: redundant `rt.NonNil`, KDoc blank line, `*&` reads, spread copies; inline `try` bodies (RW-15, RW-13) | P-315 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
