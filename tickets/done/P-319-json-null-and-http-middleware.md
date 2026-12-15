@@ -36,3 +36,10 @@ A decoded JSON `null` cannot crash silently on a non-null class property, middle
 - [ ] `route(...).wrap { w, r, next -> ...; next.serveHTTP(w, r) }` compiles and works in a golden or e2e test
 - [ ] docs updated for RW-11 and the `r.json` behaviour
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note (2026-12-15)
+- RW-09: chose the compile-time warning (a decode-time check has no hook: `unmarshal` / `r.json` are plain `encoding/json` calls, and a nested pointer can be nil after any Go decode). `ClassCodegen.jsonNullWarning`: a `var` property with a `json` tag, of a non-null class of the program (a Go pointer) warns at the property. It is per class, not per decode target (the compiler does not know the targets); only `var` warns (decode targets have `var`s), so encode-only classes with `val`s are quiet; `T?` or `val` silences it. Golden `json_null_warning` (`.warn` pins one warning, on `inner` only).
+- RW-14: `Handler.wrap { w, r, next -> }` in `stdlib/ext/http/Http.kt`, golden `http_handler_wrap` (two nested wraps). `r.jsonDecode` not added. KDoc and dialect.md say how `r.json` differs from `json.NewDecoder(r.Body).Decode` (empty body, trailing text).
+- RW-11: dialect.md JSON DSL: name request bodies `private` when error text reaches clients.
+- Deviation: no DriverTest; the golden `.warn` is the pinning test. Other goldens that tag classes with class-typed properties may now print the warning (not compared without a `.warn`).
+- Verification: goldenTest -Pcase= json_null_warning, http_handler_wrap, json_dsl, http_dsl, http_dsl_server, http_dsl_smoke, httptest_dsl, json_decode_class, ctx_http all PASS; `:stdlib:checkStdlib` up to date/pass.

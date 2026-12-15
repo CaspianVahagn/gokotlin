@@ -81,6 +81,15 @@ inline fun Server.use(noinline mw: (ResponseWriter, Request, Handler) -> Unit) {
     handler = HandlerFunc { w, r -> mw(w, r, next) }
 }
 
+/**
+ * Wraps this handler (P-319, Go's `func(next http.Handler) http.Handler` applied to it) and returns the wrapped `Handler`: `route(..).wrap { w, r, next -> ...; next.serveHTTP(w, r) }`.
+ * [Server.use] is the same for the handler of a server; this is for a handler that is not in a server yet (a mux, `newServeMux { }`), and several `wrap { }` nest, the last one outermost.
+ */
+inline fun Handler.wrap(noinline mw: (ResponseWriter, Request, Handler) -> Unit): Handler {
+    val next: Handler = this
+    return HandlerFunc { w, r -> mw(w, r, next) }
+}
+
 // ---- standalone mux
 
 /** `http.NewServeMux()` configured by [block] (the overload of the stub's `newServeMux()` by its lambda parameter). */
@@ -133,7 +142,8 @@ inline fun ResponseWriter.json(value: Any?, code: Int = 200) {
  * Decodes the JSON body of this request into [target] and returns it: `json.Unmarshal(io.ReadAll(http.MaxBytesReader(nil, r.Body, maxBytes)), target)`. [target] is a fresh
  * object whose properties the JSON fills (`r.json(CreateUser())`, a `@GoTags("json")` class with `var` properties and defaults); a property that the JSON does not mention keeps
  * its value. A body longer than [maxBytes] throws the `GoError` of `*http.MaxBytesError` ("http: request body too large"), a body that is not JSON of that shape the `GoError` of
- * `encoding/json`. [maxBytes] is 1 MiB unless given.
+ * `encoding/json`. [maxBytes] is 1 MiB unless given. Unlike `json.NewDecoder(r.Body).Decode(target)` it reads the whole body first: an empty body is `unexpected end of JSON input`
+ * (the Decoder says `EOF`), and text after the first JSON value is an error (the Decoder stops after the first value).
  */
 inline fun <T : Any> Request.json(target: T, maxBytes: Long = 1L shl 20): T {
     val data = go.io.readAll(maxBytesReader(null, body, maxBytes))

@@ -1,0 +1,1 @@
+json_null_warning.kt:9:13: warning: property inner of a class tagged for json has the non-null type Inner, a Go pointer: a `null` in the JSON input makes it nil and the first use fails with a nil dereference; declare it `Inner?` if the input may hold null, or a `val` if the class is only encoded (P-319)

@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.substitute
@@ -238,7 +239,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
                         // P-247: the KDoc of a property is on its field, or on its getter when it has accessor methods
-                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++ }, if (names.hasAccessorMethods(d)) emptyList() else host.doc(d))
+                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++; if (it != null) jsonNullWarning(d, f.type, type, classKeys) }, if (names.hasAccessorMethods(d)) emptyList() else host.doc(d))
                         names.lateinitFlag(d)?.let { fields += Field(it, GoType.Named(null, "bool")) }
                     }
                 }
@@ -473,6 +474,16 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             return null
         }
         return tagReader.tag(p, classKeys)
+    }
+
+    /**
+     * P-319 (RW-09): a non-null property of a class of the program, in a class that is tagged for `json`, is a Go pointer; `encoding/json` sets it to nil for a
+     * `null` in the input, and the first use is a nil dereference. Only a `var` warns (a decode target has `var` properties; a `val` is the mark of an encode-only class): `T?` or `val` silences it.
+     */
+    private fun jsonNullWarning(p: IrProperty, kotlinType: IrType, goType: GoType, classKeys: List<KeySpec>) {
+        if (!p.isVar || classKeys.none { it.key == "json" && !it.skip } || goType !is GoType.Pointer) return
+        if (kotlinType !is IrSimpleType || kotlinType.isMarkedNullable() || TypeMapper.userClass(kotlinType) == null) return
+        host.warn(p, "property ${p.name} of a class tagged for json has the non-null type ${kotlinType.classFqName?.shortName()}, a Go pointer: a `null` in the JSON input makes it nil and the first use fails with a nil dereference; declare it `${kotlinType.classFqName?.shortName()}?` if the input may hold null, or a `val` if the class is only encoded (P-319)")
     }
 
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"

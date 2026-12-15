@@ -492,7 +492,7 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [ ] | P-316 | Indexing and iteration on Go defined map types (`jwt.MapClaims`, RW-01) | — | major |
 | [ ] | P-317 | `: Exception(<expression>)` supertype call; local classes (RW-04, RW-07) | — | major |
 | [x] | P-318 | Stdlib gaps: `toString()` of StringBuilder / Exception, `MutableSet.addAll`, `n * Millisecond`, non-null `GoError.message` (RW-05, -06, -08, -12) | — | scout |
-| [ ] | P-319 | JSON `null` into non-null nested class property; `Handler.wrap`; JSON error text / decoder docs (RW-09, -11, -14) | — | scout |
+| [x] | P-319 | JSON `null` into non-null nested class property; `Handler.wrap`; JSON error text / decoder docs (RW-09, -11, -14) | — | scout |
 | [ ] | P-320 | Readable Go: redundant `rt.NonNil`, KDoc blank line, `*&` reads, spread copies; inline `try` bodies (RW-15, RW-13) | P-315 | major |
 
 ## DOC · Documentation site
