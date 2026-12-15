@@ -6,21 +6,35 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- P-320 (RW-15, ADR-0048 amendment P-320): the built-in `bind.nonNull` symbols are trusted, no longer checked: `context.Background()`, `os.Stdout`, `r.Context()`, `io.Discard`, `slog.New(...)`, `db.BeginTx(...)` and the others are the plain Go call or read (`ctx, cancel := context.WithCancel(bg)` without `rt.NonNilResults`). A Go program that sets `os.Stdout = nil` itself now fails at the first use of the value instead of at the read. The field `http.Request.URL`, the interface method `net.Listener.Addr` and a project's own `bind.nonNull` symbols keep the check. Readable Go: `*&os.Args` is `os.Args`; a KDoc doc comment has no empty `//` line before the declaration any more (the `//line` directive stands above the comment); `*ids.toTypedArray()` into a Go `...any` is one copy, `rt.WidenList[any](ids)...`. Docs: an `inline fun` with a `try` is copied into every call site, prefer a plain `fun` for a large guarded body (RW-13)
+- none
+
+### New
+
+- none
 
 ### Fixed
 
-- P-321 (silently wrong): an enum entry made through a secondary constructor whose `this(...)` argument needs statements (`constructor(parts: List<String>) : this(parts.joinToString("+"))`) skipped the primary constructor's `init` blocks (and a property it set was reported as not set). The arguments are now package variables of the entry, evaluated once (`var tagALabel = func() string { ... }()`)
+- none
+
+## v0.9.0-alpha (2026-12-15)
+
+### Changed (breaking first)
+
+- P-314 (RW-02, ADR-0038 amendment): a Kotlin lambda for a named Go func type with the results `(T, error)`, golang-jwt's `Keyfunc`: `parseWithClaims(token, claims, { t -> secret })` is Go's `func(t *jwt.Token) (any, error)` literal. Such a type is now the alias `(Token) -> Any?` (it was a class that Kotlin could call but not build); the lambda returns the value, and an exception that it throws is the error Go gets (a thrown `GoError` is its Go error, `rt.CaughtValue`). A Go value of the type still passes through, and Kotlin calls one as a function that throws. Source change for code that called such a class: its parameters of Go pointers are non-null now (`(Token) -> Any?`, was `invoke(p0: Token?)`)
+- P-320 (RW-15, ADR-0048 amendment P-320): the built-in `bind.nonNull` symbols are trusted, no longer checked: `context.Background()`, `os.Stdout`, `r.Context()`, `io.Discard`, `slog.New(...)`, `db.BeginTx(...)` and the others are the plain Go call or read (`ctx, cancel := context.WithCancel(bg)` without `rt.NonNilResults`). A Go program that sets `os.Stdout = nil` itself now fails at the first use of the value instead of at the read. The field `http.Request.URL`, the interface method `net.Listener.Addr` and a project's own `bind.nonNull` symbols keep the check. Readable Go: `*&os.Args` is `os.Args`; a KDoc doc comment has no empty `//` line before the declaration any more (the `//line` directive stands above the comment); `*ids.toTypedArray()` into a Go `...any` is one copy, `rt.WidenList[any](ids)...`. Docs: an `inline fun` with a `try` is copied into every call site, prefer a plain `fun` for a large guarded body (RW-13)
 
 ### New
 
 - P-312 (ADR-0053): `ByteArray.view(from, to)` / `view(from)`, a byte range over the same memory (Go `b[from:to:to]`, no copy) for Go calls (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`), and Kotlin's `ByteArray.decodeToString(startIndex, endIndex)` / `decodeToString(startIndex)` (Go `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads the map without an allocation). Found by the gokt-1brc port, where it makes r3..r6 about 4x faster (now at the speed of the Go original)
 - P-318 (RW-05, RW-06, RW-08, RW-12): `"$sb"` / `sb.toString()` of a `StringBuilder` and `e.toString()` of an exception (`IllegalStateException: boom`); `MutableSet.addAll` / `removeAll` / `retainAll` (return `Unit`, Q780); `50 * Millisecond` with a member import names the missing `import go.time.times` (Q781); `GoError.message` is a non-null `String` (`err.Error()`).
-- P-314 (RW-02, ADR-0038 amendment): a Kotlin lambda for a named Go func type with the results `(T, error)`, golang-jwt's `Keyfunc`: `parseWithClaims(token, claims, { t -> secret })` is Go's `func(t *jwt.Token) (any, error)` literal. Such a type is now the alias `(Token) -> Any?` (it was a class that Kotlin could call but not build); the lambda returns the value, and an exception that it throws is the error Go gets (a thrown `GoError` is its Go error, `rt.CaughtValue`). A Go value of the type still passes through, and Kotlin calls one as a function that throws. Source change for code that called such a class: its parameters of Go pointers are non-null now (`(Token) -> Any?`, was `invoke(p0: Token?)`)
 - P-317 (RW-04, RW-07): the arguments of a superclass call may be any expression, `class ApiException(val status: Int, val errors: List<String>) : Exception(errors.joinToString("; "))` (was `unsupported: DelegatingConstructorCall`), also for the `cause`, a superclass of the program and `this(...)`; evaluated before the superclass's constructor, as on the JVM. A class declared in a function that captures nothing (a test table's `data class Case(...)`) is lifted to its file as an unexported Go type (`tableCase`); a local class that captures something is still an error, now saying what it captures and to move it to the top level or pass the values as constructor parameters
 - P-319 (RW-09, RW-11, RW-14): `Handler.wrap { w, r, next -> }` puts a middleware around a plain `Handler` (a mux), like `Server.use` for a server; a warning on a non-null class-typed `var` of a class tagged for `json` (JSON `null` makes the Go pointer nil, use `T?`); docs: `r.json(target)` vs `json.NewDecoder(r.Body).Decode` (empty body, trailing text) and naming request bodies `private` when `encoding/json` error text reaches clients
 - P-315 (RW-03, RW-16, ADR-0048 amendment P-315): a Kotlin class that implements a Go interface may return `null` where the stub's result is non-null and checked: `override fun getExpirationTime(): NumericDate? = null` (golang-jwt `Claims`) compiles, Go gets `(nil, nil)`; a call through the interface keeps the non-null result and its check. `bind.nonNull` takes methods of Go interfaces (the members that implement them are listed too), and `io.Discard` and `net.Listener.Addr` are on the built-in list: `log.new(discard, "", 0)` and `listener.addr().toString()` need no `!!`. IntelliJ still marks such a nullable override red (Q784)
 - P-316 (RW-01): a defined Go map type with methods, golang-jwt's `MapClaims` (`type MapClaims map[string]any`), is read, written and walked like a map, in place on the Go map: `c["user_id"] = 1L` is `c["user_id"] = int64(1)`, `c[k]` (`V?`), `k in c`, `remove`, `clear`, `size`, `isEmpty()`, `keys`, `values`, `for ((k, v) in c)` (Go's `range`); a defined slice type by index (`s[i]`, `s[i] = v`, `size`, `for (e in s)`). A member whose name a Go method of the type has is left out (`http.Header.get` stays Go's `Get`)
+
+### Fixed
+
+- P-321 (silently wrong): an enum entry made through a secondary constructor whose `this(...)` argument needs statements (`constructor(parts: List<String>) : this(parts.joinToString("+"))`) skipped the primary constructor's `init` blocks (and a property it set was reported as not set). The arguments are now package variables of the entry, evaluated once (`var tagALabel = func() string { ... }()`)
 
 ## v0.8.2-alpha (2026-12-14)
 
