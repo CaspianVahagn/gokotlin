@@ -2272,6 +2272,19 @@ A data class with tagged `var` properties and defaults can be filled by `json.un
 
 **Embedded structs: `@GoEmbedded` (P-153, [ADR-0046](adr/0046-go-struct-embedding.md)).** `@GoTags("json") data class Msg(@GoEmbedded var env: Envelope = Envelope(), var payload: String = "")` makes `env` an anonymous Go field (`*Envelope`), so `encoding/json` flattens it: `{"v":2,"type":"greet","ts":99,"payload":"hello"}`, and `json.unmarshal` fills it back (a `null` embedded `Envelope?` is skipped on marshal and allocated on unmarshal). Kotlin reads it as `m.env.v` (no promoted members), the Go field is `m.Envelope.V`; `equals`, `hashCode`, `toString`, `copy` use the property as before. The type is a final class of the program or a Go struct of a binding; the property is public with default accessors and no tag (a tag would stop the flattening). Errors, each with `.kt:line:col`: an open, abstract or sealed class (two Go types), an interface, enum, collection or primitive, a tag annotation, two embedded properties of one type, two embedded types that promote the same field (`V`), a field the embedded type promotes that the outer class also declares, a property or member with the Go name of the type. Not `@GoEmbed` (files, ADR-0041). Golden `go_struct_embedding`, `go_struct_embedding_errors`.
 
+### Go reflection: a known hazard (owner position 2026-12-14, P-311)
+
+Go's `reflect` package inspects and fills values at run time, by their Go shape and not by their Kotlin meaning. gokotlin states it as a **known hazard**: where a Go library uses reflection, the program's behaviour depends on how gokotlin represents a Kotlin value in Go, which the Kotlin source does not show. Generated Go never uses reflection for gokotlin's own features; it uses the Go a person would write.
+
+What a reflection-based Go library sees of a Kotlin value (the details are in the sections cited):
+
+- a class of the program is a pointer to a Go struct with capitalised field names (D22); `private` and `internal` properties are unexported fields, which reflection skips;
+- an object that Go allocates by reflection (`json.Unmarshal` into a `List<User>`, `zeroValue<T>()`) skips the constructor, its defaults and `init` (ADR-0050);
+- a nullable value is a pointer (`Long?` is `*int64`), a `ByteArray` as `any` is the `[]byte` view (P-235), a Go struct value as `any` is the value (P-270), a `Pair` is a struct, not a key-value pair (`slog`: P-293);
+- a mutable collection is a pointer to a slice (`*[]T`), a read-only one the slice.
+
+Use reflection-based third-party libraries (ORMs, config mappers, validators, generic assertion helpers) with great care: prefer the typed APIs and the stdlib DSLs (`queryValue<T>`, `decodeJson<T>()`, `@GoTag` on explicit properties), test the round trip, and treat a surprising zero value or an ignored field as this hazard first. Kotlin reflection itself is not supported beyond `::class.simpleName` and `is` (D19). A deeper study (what each construct looks like to `reflect`, per-library behaviour, a possible warning at reflection sinks) is P-311.
+
 ### net/http DSL (P-98, [ADR-0038](adr/0038-stdlib-ext-sources.md))
 
 A small ktor-style DSL over `net/http`. It is a compiler-shipped extension (`stdlib/ext/http/Http.kt`, package `gokotlin.http`): it is added only when a source says `import gokotlin.http.*`, and every declaration is `inline`, so it emits no Go of its own and no runtime types. The Go it becomes is what a person would write: `&http.Server{...}`, `http.NewServeMux()`, `mux.HandleFunc("GET /x", func(w, r) {...})`, `srv.ListenAndServe()`. A project without the import is not affected (no extra sources, no extra bindings).

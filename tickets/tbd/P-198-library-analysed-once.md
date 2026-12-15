@@ -4,7 +4,7 @@
 |---|---|
 | Stage / WP | genki findings 2026-12-10 (second wave), follow-up of P-183 |
 | Depends on | P-183 |
-| Route | research (needs an ADR and an owner decision), then major |
+| Route | umbrella: split into P-198a..f (owner 2026-12-14) |
 | Spec | ADR-0045 #7 ("Header linking later (B)") and its P-183 amendment; ADR-0030 (export-mode names); ADR-0032 option C |
 
 ## Goal
@@ -28,3 +28,6 @@ Owner decision 2026-12-11: measure a header form before amending ADR-0045. Metho
 - A header of genki's library written from the library's FIR (9 150 -> 3 948 lines: signatures, `inline` bodies, defaults, inferred types written out) is accepted by the frontend of `app/` without an error.
 - Cold (one JVM per build, paired median of 5 rounds on a loaded machine): `FrontendBridge.analyze` 14.6 s -> 13.2 s (-2.5 s, -17 %), -3.4 s (-23 %) when only the Go packages of program and header are bound; with the library's backend share a header build would be about 4 s (3.5 to 4.7 s) faster out of 26.5 s (13 to 17 %). Warm (6 compiles in one JVM): about 1 s of a 5 s compile.
 - Recommendation: stay on A now; if done later, B' (gen/ kept, the library generated once per compiler and copied) rather than B. Bigger and cheaper first: the binding step's name resolution, 107 sequential `go` processes, about 7 s of every cold build of `app/`. Open owner decisions are listed in the note. The ticket stays open; no production change.
+
+## Owner decision 2026-12-14: build B' now
+ADR-0045 amendment "Amended for P-198 (2026-12-14)": B' (header + library Go generated once, copied into `gen/`). Helpers only a program needs: the program's demand set is part of the cache key. Relocation: import prefix and `//line` paths rewritten on copy (Go AST), program module not in the key. Order: re-measure on master (P-198a), then P-198b..f. This ticket closes when P-198a..f are done and the amendment has the measured gain.

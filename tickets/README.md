@@ -320,7 +320,13 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
 | [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [x] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
-| [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B) | P-183 | parked: stay on A, B' when libraries grow (spike 2026-12-11, ADR-0045 amendment) |
+| [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B', amendment 2026-12-14) | P-198a..f | umbrella: closes with P-198a..f |
+| [ ] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
+| [ ] | P-198b | Library header emission from FIR with Go names | P-198a | major |
+| [ ] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
+| [ ] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
+| [ ] | P-198e | Library cache: key, demand set, relocating copy, byte-identical `gen/` | P-198c, P-198d | major |
+| [ ] | P-198f | Library cache parity: `@file:GoBuild`, `@GoEmbed`/resources, `internal`, `module:` libraries | P-198e | major |
 | [x] | P-199 | Import diagnostics from the FIR tree, not from regexes over source lines and messages (Driver.kt P-60/P-162/P-165/P-180) | P-193 | major |
 | [x] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |
 | [x] | P-185 | Golden `export_suspend` is timing-dependent | — | major |
@@ -441,7 +447,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 
 ## Genki findings (`genki/docs/gokotlin-findings.md`, open on v0.7.1-alpha)
 
-GK-042 is P-198 (parked); GK-068 is won't fix (CHANGELOG).
+GK-042 is P-198 (B', split into P-198a..f, 2026-12-14); GK-068 is won't fix (CHANGELOG).
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
@@ -467,7 +473,8 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-307 | Test fixtures of a `path:` dependency in the consumer's tests, or a message (GK-115) | — (option A, owner 2026-12-13) | scout |
 | [x] | P-308 | Small redundancies in the Go of the inlined DSLs (GK-116) | — | major |
 | [x] | P-309 | **Silently wrong.** `ptr` of an inline function's parameter / receiver takes the address of a temporary copy | — | major |
-| [ ] | P-310 | Pointer syntax design: implicit `&` for out-parameters, postfix form, IDE highlighting (owner: later) | P-309 | research |
+| [ ] | P-310 | Pointers: explicit `x.ptr` on known types, `GoOut` out-parameters, coded diagnostics, IDE folding (spike first: out-parameter detection cost) | P-309 | research → major |
+| [ ] | P-311 | Go reflection and gokotlin: research the hazard, guidance and checks (owner: later) | — | research |
 
 ## gokt-1brc findings (port of benhoyt/go-1brc, `../gokotlin/gokt-1brc`; other findings Q773..Q779)
 

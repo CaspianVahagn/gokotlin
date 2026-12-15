@@ -144,3 +144,39 @@ Rule 6 gave every consumer the library sources as read-only source roots. When t
 **Rejected.** `go list -mod=mod -deps <bound packages>` before the binder (the precise set, but the packages are known only after the name resolution, whose probes load packages themselves); `go get m@v ...` (the full resolver, may upgrade modules the project pinned, marks every new module indirect, and fetches only root packages' code); recommending `go mod tidy` on failure (before `gen/` exists it removes the requirements again). P-179's `completeGoMod` after the compile stays: it completes for the packages of `gen/` (modules a library's `go.mod` does not list, `-test`).
 
 **Known limits.** A requirement that a library lists but the project's `gen/` does not need (a test-only module of the library) is added too; `go mod tidy` in the project removes it and the next build adds it back. A module that only the transitive binding names (a package of the bound API, P-19) and that no library lists is still left to the binder's `go list`; with a `GOFLAGS` that makes it `-mod=readonly` that binding is skipped as before.
+
+## Amended for P-198 (2026-12-14): build B' now
+
+**Why now.** The spike amendment (2026-12-11) parked B' until "the warm compiler is the norm and the remaining cold cost is the library". That condition holds: `gokt serve` (P-254) is the default compiler, and P-229 removed the 7 s of name-resolution probes the spike found ahead of the library. A warm build of genki's `app/` is 6.8 s (`docs/research/2026-12-benchmark-before-after.md`), and the library's analysis and generation (about 1 s warm, about 4 s cold in the spike) is now the largest part of it that the program does not need. The spike's numbers predate P-229 and P-254 and its prototype no longer applies, so P-198a measures again on current master before the production work. The measured gain goes into this section.
+
+**Decision (owner, 2026-12-14).** B' as described in the spike amendment: the program analyses a **header** of each library, and the library's Go is generated **once** per cache key and copied into the program's `gen/`. Rule 4 stays for users: the library's packages are in the program's `gen/` and the program's Go module, as under A. B (the library's own Go module) stays rejected.
+
+```mermaid
+flowchart TB
+  L["library sources, resources, gokt.yaml"] --> K{"cache key:<br/>library inputs, compiler identity,<br/>binding closure keys, tags, line policy,<br/>helper demand set"}
+  P["program sources"] --> H1["frontend: program + header"]
+  K -- hit --> E["libs/&lt;key&gt;/ header/*.kt, gen/**, manifest"]
+  K -- miss --> LM["library mode compile:<br/>library alone, multi-package names,<br/>helpers of the demand set"] --> E
+  E --> H1
+  H1 --> D["helper demand set of the program<br/>(from the header's declarations)"] --> K
+  E --> C["copy library Go into the program's gen/:<br/>import prefix and //line paths rewritten (Go AST)"]
+  H1 --> G["program Go"]
+```
+
+1. **Header.** Written at the end of the library-mode compile. FIR decides what goes in (the spike's Q1 table: public API, `@PublishedApi internal`, `inline` bodies, default expressions and every declaration they name, including private ones, inferred types written out with type-alias abbreviations and type annotations, every direct subclass of a sealed type, enum entries in order, field or accessor shape, non-abstract markers, `const` values, `@file:` annotations, `internal` kept with a marker so the "internal of a dependency" error of rule 5 stays). The bodies and default expressions are taken from the source ranges FIR points to; nothing is chosen by scanning text. Every declaration carries the **Go name** the library's own `GoNaming` chose. The consumer never recomputes a library Go name.
+2. **Helpers that only a program needs** (key struct + `AsKey` / `AsValue` for a library data class used as a map key, `XAny` erased interface for a star-projected library generic class, a Go function for a library `inline fun` used as `::f`): the consumer computes the set of helpers it needs from the header declarations it uses, and that **demand set is part of the cache key**. A new demand set is a miss: the library is generated again with those helpers. The library's Go carries no helper that no program asked for (no dead code), and a cached and an uncached build give the same bytes.
+3. **Relocation.** The cache entry is independent of the program: Go import paths of the library's packages and `//line` paths are written relative to a placeholder and **rewritten on copy** with a Go-side tree rewrite (no text substitution). The program's module path is not part of the key, so two programs of one workspace share one entry (P-183's shared `build/gokt/cache`). A debug build's absolute `//line` paths are a key part (line policy).
+4. **Cache key.** The library's sources, resources and `gokt.yaml`; the compiler identity (so the header's names are written and read by the same compiler: no cross-version naming contract); the binding closure keys of the library's Go packages (P-183); build tags; line policy; the helper demand set. Entries are written with a rename, like the binding cache.
+5. **One path.** B' replaces A's generation step for libraries; `--no-cache` runs the same library-mode compile without reading the cache. There is no fallback to A, so the byte-identity of cached and uncached `gen/` holds by construction and is tested.
+6. **Output change.** A library is always generated in multi-package mode (P-41 exports, clash numbers per library). The Go of a library may differ from A's output for the same program in Go names of clashing or helper declarations; the user-visible Kotlin API and rule 4 do not change. Golden cases with libraries are updated in the ticket that changes them.
+
+**Tickets.** P-198 is split; P-198 itself closes when P-198a..f are done and this section has the measured gain.
+
+| Ticket | What | Size |
+|---|---|---|
+| P-198a | Port the spike's measurement to master (header prototype, cold and `gokt serve` warm, genki `app/`); numbers into this section. Stop and report if the header no longer saves a measurable amount warm | S |
+| P-198b | Header emission from FIR + Go names, goldens | M |
+| P-198c | Consumer side: header declarations as foreign (`GoNaming` from the header, `TypeMapper` / `GoCalls` / class lowerings treat them as another Go package; the `userFiles` gates in `IrToGo` and `GoNames` reviewed) | L |
+| P-198d | Library mode: the library compiled alone, multi-package names, the helpers of a demand set | M |
+| P-198e | Cache: key, demand set, miss rules, copy with the import-prefix and `//line` rewrite, byte-identical cached / uncached `gen/` | M |
+| P-198f | Parity: `@file:GoBuild`, `@GoEmbed` and resources, `internal` diagnostics, `module:` libraries from the read-only module cache | S-M |
