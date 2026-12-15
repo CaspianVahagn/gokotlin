@@ -498,6 +498,28 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [ ] | P-322 | Cast a Go interface value to a bound Go class (`token.claims as MapClaims`, Q787) | P-316 | major |
 | [ ] | P-323 | Enum entry arguments that need statements (`A(listOf("x").joinToString("+"))`, Q792) | P-321 | major |
 
+## goktmark findings (port of yuin/goldmark v2.2.0, `../../gokotlin/goktmark`)
+
+Priority order = table order (P-324 explains the ranking). **Blocks goktmark** = the showcase cannot reach its goal (nesting DSL, allocation parity) without it.
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | P-324 | goktmark findings MK-01..MK-31 (index; split into P-325..P-338) | — | — |
+| [ ] | P-325 | **Silently wrong.** Empty `vararg` array read as `null` by a nullable array (MK-17) | — | major |
+| [ ] | P-326 | **Blocks goktmark.** Compile time exponential in long `\|\|` chains / range `when` (MK-03) | — | major |
+| [ ] | P-327 | **Blocks goktmark.** Value class over an interface: invalid Go (MK-26) | — | major |
+| [ ] | P-328 | Invalid Go: shadowing `var n = n`, unused inline temporary, cross-package `protected` (MK-05, MK-12, MK-11) | — | major |
+| [ ] | P-329 | Go sentinel errors (`io.EOF`) from Kotlin implementations of Go interfaces (MK-18) | P-314 | major |
+| [ ] | P-330 | `rt` without `net/http`: HTTP client support in a subpackage (MK-24) | — | scout |
+| [ ] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
+| [ ] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
+| [ ] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
+| [ ] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
+| [ ] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
+| [ ] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21) | — | scout |
+| [ ] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-31) | — | major |
+| [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
+
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
