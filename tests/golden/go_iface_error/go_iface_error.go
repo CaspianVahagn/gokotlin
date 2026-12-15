@@ -41,7 +41,7 @@ func (f *Failing) close() {
 //line go_iface_error.kt:10:14
 func (f *Failing) Write(p []byte) (int, error) {
 //line go_iface_error.kt:10:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_iface_error.kt:10:14
 		return f.write(rt.Int8s(p))
 	})
@@ -50,7 +50,7 @@ func (f *Failing) Write(p []byte) (int, error) {
 //line go_iface_error.kt:16:14
 func (f *Failing) Close() error {
 //line go_iface_error.kt:16:14
-	return rt.TryErr(func() {
+	return rt.TryImplErr(func() {
 //line go_iface_error.kt:16:14
 		f.close()
 	})

@@ -29,7 +29,7 @@ func (c *counter) write(p []int8) int {
 //line go_iface_object.kt:8:14
 func (c *counter) Write(p []byte) (int, error) {
 //line go_iface_object.kt:8:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_iface_object.kt:8:14
 		return c.write(rt.Int8s(p))
 	})

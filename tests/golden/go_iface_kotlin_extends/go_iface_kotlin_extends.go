@@ -42,7 +42,7 @@ func (c *Console) write(p []int8) int {
 //line go_iface_kotlin_extends.kt:13:14
 func (c *Console) Write(p []byte) (int, error) {
 //line go_iface_kotlin_extends.kt:13:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_iface_kotlin_extends.kt:13:14
 		return c.write(rt.Int8s(p))
 	})

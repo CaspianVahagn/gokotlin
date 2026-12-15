@@ -175,15 +175,33 @@ func EncodeToByteArray(s string) []int8 { return Int8s([]byte(s)) }
 // DecodeToString is Kotlin's `ByteArray.decodeToString()`: the bytes of b as a string (UTF-8, a copy).
 func DecodeToString(b []int8) string { return string(Bytes(b)) }
 
-// The wrappers of the Kotlin methods that implement a Go interface (S5-08): Go calls `Write(p) (int, error)`, the Kotlin member returns the int and may throw. A
+// The wrappers of a Kotlin body whose exception is a Go `error` (Try*, TryImpl*, the lambdas of Caught / CaughtValue): the body returns the values and may throw. A
 // Throwable that the body throws is the `error` that Go gets (the values are then the zero values); a panic that is not a Throwable is not Kotlin's and goes on.
 // `recover` works here because the function that calls it is itself the one deferred.
 
 func caught(err *error) { catchValue(recover(), err) }
 
+// caughtGo is caught for the Kotlin member of a Go method (TryImpl*): a thrown GoError is the Go error that it wraps, as in CaughtValue (see unwrapGoError).
+func caughtGo(err *error) {
+	if r := recover(); r != nil {
+		catchValue(r, err)
+		unwrapGoError(err)
+	}
+}
+
+// unwrapGoError replaces the GoError *err by the Go error that it wraps (P-314, P-329): Kotlin code has no way to return a Go error from a member or lambda
+// whose Kotlin form returns only the value (`override fun read(p: ByteArray): Int`), it throws one (`throw EOF!!`), and Go compares sentinels with ==
+// (`err == io.EOF` in io.ReadAll, bufio.Scanner); a wrapped error (`fmt.Errorf("...: %w", io.EOF)`) stays itself, so errors.Is sees through it as before. Any
+// other error stays as it is.
+func unwrapGoError(err *error) {
+	if g, ok := (*err).(GoError); ok && g.Err() != nil {
+		*err = g.Err()
+	}
+}
+
 // Caught is deferred by a Kotlin lambda that Go calls as a function whose result is an `error` (P-287: `fs.WalkDirFunc`, `exec.Cmd.Cancel`,
-// `defer rt.Caught(&result)`): an exception that the lambda throws is the error that it returns, as for the wrapper of a Kotlin member that
-// implements a Go method (S5-08); a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
+// `defer rt.Caught(&result)`): an exception that the lambda throws is the error that it returns, a GoError as it is (the lambda returns a Go error
+// instead: `return skipDir`; unlike TryImpl and CaughtValue, Q796); a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
 func Caught(err *error) { catchValue(recover(), err) }
 
 // CaughtValue is deferred by a Kotlin lambda that Go calls as a function whose results are a value and an `error` (P-314: `jwt.Keyfunc`,
@@ -196,9 +214,7 @@ func CaughtValue(err *error) {
 		return
 	}
 	catchValue(r, err)
-	if g, ok := (*err).(GoError); ok && g.Err() != nil {
-		*err = g.Err()
-	}
+	unwrapGoError(err)
 }
 
 func catchValue(r any, err *error) {
@@ -217,17 +233,48 @@ func catchValue(r any, err *error) {
 	*err = t
 }
 
-// TryErr runs body, a Kotlin member that has no result: the error is the exception that it threw, nil when it returned.
+// TryErr runs body, a Kotlin function that has no result (the wrapper of a `@Throws` function, ADR-0030 #5, or a Go consumer's call of a Kotlin function): the
+// error is the exception that it threw, a GoError too (so a Kotlin caller of another package throws the same object again), nil when it returned.
 func TryErr(body func()) (err error) {
 	defer caught(&err)
 	body()
 	return nil
 }
 
-// Try runs body, a Kotlin member with one result: `(value, nil)`, or `(zero, exception)` when it threw.
+// Try is TryErr for a function with one result: `(value, nil)`, or `(zero, exception)` when it threw.
 func Try[T any](body func() T) (v T, err error) {
 	defer caught(&err)
 	return body(), nil
+}
+
+// TryImplErr runs body, the Kotlin member without a result that implements a Go method whose only result is an `error` (S5-08: `Close() error`): the error is
+// the exception that it threw, a thrown GoError the Go error that it wraps (P-329, as CaughtValue), nil when it returned. Try / TryErr (the `@Throws` wrappers
+// and the helpers of a Go consumer, ADR-0030) keep the exception itself.
+func TryImplErr(body func()) (err error) {
+	defer caughtGo(&err)
+	body()
+	return nil
+}
+
+// TryImpl is TryImplErr for a member with one result (`Read(p) (int, error)`): `(value, nil)`, or `(zero, error)` when it threw. A Kotlin `io.Reader`
+// ends its stream with `throw EOF!!`, which Go gets as io.EOF itself.
+func TryImpl[T any](body func() T) (v T, err error) {
+	defer caughtGo(&err)
+	return body(), nil
+}
+
+// TryImpl2 is TryImpl for a member with two results.
+func TryImpl2[A, B any](body func() (A, B)) (a A, b B, err error) {
+	defer caughtGo(&err)
+	a, b = body()
+	return a, b, nil
+}
+
+// TryImpl3 is TryImpl for a member with three results.
+func TryImpl3[A, B, C any](body func() (A, B, C)) (a A, b B, c C, err error) {
+	defer caughtGo(&err)
+	a, b, c = body()
+	return a, b, c, nil
 }
 
 // TryCtxErr is TryErr for a `@Throws suspend` function (P-42, ADR-0030 #6): when the exception is a CancellationException and ctx is done, the error is `ctx.Err()`

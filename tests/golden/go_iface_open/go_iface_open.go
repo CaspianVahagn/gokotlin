@@ -77,7 +77,7 @@ func (s *SinkBase) write(p []int8) int {
 //line go_iface_open.kt:10:14
 func (s *SinkBase) Write(p []byte) (int, error) {
 //line go_iface_open.kt:10:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_iface_open.kt:10:14
 		return s.self.write(rt.Int8s(p))
 	})

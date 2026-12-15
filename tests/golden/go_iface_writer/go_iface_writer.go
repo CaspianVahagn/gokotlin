@@ -32,7 +32,7 @@ func (u *Upper) write(p []int8) int {
 //line go_iface_writer.kt:10:14
 func (u *Upper) Write(p []byte) (int, error) {
 //line go_iface_writer.kt:10:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_iface_writer.kt:10:14
 		return u.write(rt.Int8s(p))
 	})

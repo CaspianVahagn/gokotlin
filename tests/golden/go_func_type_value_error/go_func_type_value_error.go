@@ -41,7 +41,7 @@ func (u *Upper) close() {
 //line go_func_type_value_error.kt:19:14
 func (u *Upper) Write(p []byte) (int, error) {
 //line go_func_type_value_error.kt:19:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line go_func_type_value_error.kt:19:14
 		return u.write(rt.Int8s(p))
 	})
@@ -50,7 +50,7 @@ func (u *Upper) Write(p []byte) (int, error) {
 //line go_func_type_value_error.kt:24:14
 func (u *Upper) Close() error {
 //line go_func_type_value_error.kt:24:14
-	return rt.TryErr(func() {
+	return rt.TryImplErr(func() {
 //line go_func_type_value_error.kt:24:14
 		u.close()
 	})

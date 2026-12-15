@@ -1,8 +1,10 @@
 package rt
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
@@ -251,6 +253,87 @@ func TestCaughtValueTurnsTheThrownExceptionIntoTheError(t *testing.T) {
 	r := catch(func() { _, _ = lambda(func() int { panic("not kotlin") })() })
 	if r.panicked != "not kotlin" {
 		t.Fatalf("a foreign panic was swallowed: %v", r.panicked)
+	}
+}
+
+// P-329: the wrapper of a Kotlin member that implements a Go method returns a thrown GoError as the Go error that it wraps, so Go's sentinels stay comparable
+// with == (io.EOF); a wrapped error stays itself (errors.Is sees through it), a Kotlin exception is itself, a runtime error the Kotlin exception of its kind.
+func TestTryImplUnwrapsTheThrownGoError(t *testing.T) {
+	m := "boom"
+	ex := NewIllegalStateException(&m, nil)
+	wrapped := fmt.Errorf("short read: %w", io.EOF)
+	var nilPtr *struct{ x int }
+	is := func(target error) func(error) bool { return func(err error) bool { return err == target } }
+	tests := []struct {
+		name  string
+		panic func()
+		want  func(error) bool
+	}{
+		{"returns", func() {}, func(err error) bool { return err == nil }},
+		{"throws a GoError: its Go error", func() { panic(NewGoError(io.EOF)) }, is(io.EOF)},
+		{"throws a GoError around a wrapped error: that error", func() { panic(NewGoError(wrapped)) }, func(err error) bool { return err == wrapped && errors.Is(err, io.EOF) }},
+		{"throws the GoError of a read value: its Go error", func() { panic(WrapError(io.ErrUnexpectedEOF)) }, is(io.ErrUnexpectedEOF)},
+		{"throws a Kotlin exception: itself", func() { panic(ex) }, is(error(ex))},
+		{"nil dereference", func() { _ = nilPtr.x }, func(err error) bool { _, ok := err.(NullPointerException); return ok }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := TryImplErr(tc.panic); !tc.want(err) {
+				t.Fatalf("TryImplErr = %T %v", err, err)
+			}
+			if v, err := TryImpl(func() int { tc.panic(); return 7 }); !tc.want(err) || (err == nil) != (v == 7) {
+				t.Fatalf("TryImpl = %d, %T %v", v, err, err)
+			}
+			if a, b, err := TryImpl2(func() (int, string) { tc.panic(); return 1, "x" }); !tc.want(err) || (err == nil) != (a == 1 && b == "x") {
+				t.Fatalf("TryImpl2 = %d, %q, %T %v", a, b, err, err)
+			}
+			if a, b, c, err := TryImpl3(func() (int, string, bool) { tc.panic(); return 1, "x", true }); !tc.want(err) || (err == nil) != (a == 1 && b == "x" && c) {
+				t.Fatalf("TryImpl3 = %d, %q, %v, %T %v", a, b, c, err, err)
+			}
+		})
+	}
+	r := catch(func() { _ = TryImplErr(func() { panic("not kotlin") }) })
+	if r.panicked != "not kotlin" {
+		t.Fatalf("a foreign panic was swallowed: %v", r.panicked)
+	}
+	// Try (the @Throws wrapper, ADR-0030 #5) keeps the GoError itself: a Kotlin caller of another package throws the same object again
+	g := NewGoError(io.EOF)
+	if _, err := Try(func() int { panic(g) }); err != error(g) {
+		t.Fatalf("Try = %T %v, want the GoError itself", err, err)
+	}
+}
+
+// eofReader is the shape of the Go method of a Kotlin io.Reader over a string (P-329): the member returns the count and throws the GoError of io.EOF at the end.
+type eofReader struct {
+	rest []byte
+	max  int
+}
+
+func (r *eofReader) read(p []byte) int {
+	if len(r.rest) == 0 {
+		panic(WrapError(io.EOF))
+	}
+	n := copy(p[:min(len(p), r.max)], r.rest)
+	r.rest = r.rest[n:]
+	return n
+}
+
+func (r *eofReader) Read(p []byte) (int, error) { return TryImpl(func() int { return r.read(p) }) }
+
+// io.ReadAll and bufio.Scanner stop at the io.EOF that the Kotlin reader throws, instead of failing with "EOF".
+func TestTryImplEndsAGoReadLoop(t *testing.T) {
+	text := "first line\nsecond line\nthird"
+	all, err := io.ReadAll(&eofReader{rest: []byte(text), max: 4})
+	if err != nil || string(all) != text {
+		t.Fatalf("io.ReadAll = %q, %v", all, err)
+	}
+	sc := bufio.NewScanner(&eofReader{rest: []byte(text), max: 5})
+	var lines []string
+	for sc.Scan() {
+		lines = append(lines, sc.Text())
+	}
+	if sc.Err() != nil || strings.Join(lines, "|") != "first line|second line|third" {
+		t.Fatalf("bufio.Scanner = %q, %v", lines, sc.Err())
 	}
 }
 

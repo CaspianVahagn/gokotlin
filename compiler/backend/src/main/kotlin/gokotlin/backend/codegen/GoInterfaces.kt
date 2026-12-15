@@ -29,12 +29,13 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
  *
  * ```go
  * func (u *Upper) Write(p []byte) (int, error) {
- *     return rt.Try(func() int { return u.write(rt.Int8s(p)) })
+ *     return rt.TryImpl(func() int { return u.write(rt.Int8s(p)) })
  * }
  * ```
  *
- * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.Try`: only a Throwable is Kotlin's, any other panic goes on). A member
- * whose Kotlin signature already is the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
+ * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.TryImpl`: only a Throwable is Kotlin's, any other panic goes on). A thrown
+ * `GoError` is the Go error that it wraps (P-329): the member has no other way to return Go's `io.EOF`, and Go compares it with `==`. A member whose Kotlin signature already is
+ * the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
  */
 class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, gokotlin.goast.SourcePos?) -> GoExpr) {
     private fun rt(): Ident = Ident(host.importPkg(Templates.RT))
@@ -84,7 +85,8 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
                     Block(listOf(Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at), Return(fields("_t1"), at)), at), at,
                 )
             }
-            val helper = when (stub.results) { 0 -> "TryErr"; 1 -> "Try"; else -> "Try${stub.results}" }
+            // rt.TryImpl, not rt.Try (the @Throws wrapper): a thrown GoError is its Go error (P-329)
+            val helper = when (stub.results) { 0 -> "TryImplErr"; 1 -> "TryImpl"; else -> "TryImpl${stub.results}" }
             body += Return(listOf(Call(Selector(rt(), helper, at), listOf(lit), pos = at)), at)
         } else when (stub.results) {
             0 -> body += ExprStmt(call, at)

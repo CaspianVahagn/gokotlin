@@ -32,7 +32,7 @@ func (n *NoResponse) roundTrip(p0 *http.Request) *http.Response {
 //line go_iface_nil_result.kt:21:14
 func (n *NoResponse) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:21:14
-	return rt.Try(func() *http.Response {
+	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:21:14
 		return n.roundTrip(p0)
 	})
@@ -66,7 +66,7 @@ func (c *Canned) roundTrip(p0 *http.Request) *http.Response {
 //line go_iface_nil_result.kt:29:14
 func (c *Canned) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:29:14
-	return rt.Try(func() *http.Response {
+	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:29:14
 		return c.roundTrip(p0)
 	})
@@ -98,7 +98,7 @@ func (i *Inferred) roundTrip(p0 *http.Request) *http.Response {
 //line go_iface_nil_result.kt:40:14
 func (i *Inferred) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:40:14
-	return rt.Try(func() *http.Response {
+	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:40:14
 		return i.roundTrip(p0)
 	})
@@ -134,7 +134,7 @@ func (d *Detached) Addr() net.Addr {
 //line go_iface_nil_result.kt:45:14
 func (d *Detached) Accept() (net.Conn, error) {
 //line go_iface_nil_result.kt:45:14
-	return rt.Try(func() net.Conn {
+	return rt.TryImpl(func() net.Conn {
 //line go_iface_nil_result.kt:45:14
 		return d.accept()
 	})
@@ -143,7 +143,7 @@ func (d *Detached) Accept() (net.Conn, error) {
 //line go_iface_nil_result.kt:46:14
 func (d *Detached) Close() error {
 //line go_iface_nil_result.kt:46:14
-	return rt.TryErr(func() {
+	return rt.TryImplErr(func() {
 //line go_iface_nil_result.kt:46:14
 		d.close()
 	})

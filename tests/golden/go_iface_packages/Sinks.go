@@ -94,7 +94,7 @@ func (s *SinkBase) write(p []int8) int {
 //line ../Sinks.kt:10:14
 func (s *SinkBase) Write(p []byte) (int, error) {
 //line ../Sinks.kt:10:14
-	return rt.Try(func() int {
+	return rt.TryImpl(func() int {
 //line ../Sinks.kt:10:14
 		return s.selfOrPanic().write(rt.Int8s(p))
 	})

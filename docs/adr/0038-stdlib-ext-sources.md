@@ -156,3 +156,29 @@ exception with a lambda parameter named `err`, a lambda that only throws, a func
 `forEach`, the alias called from Kotlin, the `Result` twin), e2e `go_func_keyfunc` (a local Go module of jwt's shape: `ParseWithClaims` with options, a trailing lambda,
 a tampered payload, GoError / Kotlin exception / null / typed-null / wrong-type keys, a null Keyfunc, Go's Keyfunc directly, through a `val` and read back, a field
 written with a lambda and copied from another parser), `StubGeneratorTest` (P-314 case), rt `TestCaughtValueTurnsTheThrownExceptionIntoTheError`.
+
+## Amended in P-329 (2026-12-15): a Kotlin member that implements a Go method returns a thrown `GoError` as its Go error (MK-18)
+
+The wrapper of a Kotlin member that implements a Go method with an `error` result (S5-08: `func (s *StringReader) Read(p []byte) (int, error)`) ran the member under
+`rt.Try`, which returns a thrown exception as the error as it is, a `GoError` too. A Kotlin `io.Reader` could therefore not end its stream: `throw eof!!` reached Go
+as the `GoError` around `io.EOF`, which `io.ReadAll`, `io.Copy` and `bufio.Scanner` compare with `==` and report as a failure ("EOF"); goktmark replaced its own
+reader by `io.LimitReader` (MK-18). The member's Kotlin form returns only the value, so throwing is its only way to give Go an error, the situation of the `(T, error)`
+lambdas of amendment P-314, 3.
+
+1. **The Go method runs the member under `rt.TryImpl` / `TryImplErr` / `TryImpl2` / `TryImpl3`** (`GoInterfaces.wrapper`): as `Try*`, but a thrown `GoError` is the Go
+   `error` that it wraps (`rt.unwrapGoError`, the rule of `rt.CaughtValue`). `throw eof!!` returns `io.EOF` itself; a `GoError` around a wrapping error
+   (`fmt.Errorf("...: %w", io.ErrUnexpectedEOF)`) returns that error, so `errors.Is` sees through it as before; any other Throwable is the error as it is, a Go runtime
+   error the Kotlin exception of its kind, any other panic goes on. A Kotlin caller that gets the error back from Go (`rt.Must` / `rt.Check`, a call through the Go
+   interface) throws a new `GoError` around it, equal (`==`, Q162) to the one thrown but not the same object.
+2. **`rt.Try*` keep the exception itself.** They are the wrapper of a `@Throws` function (ADR-0030 #5), whose error a Kotlin caller of another package throws again as
+   the same object (its stack is the one where it was created), and the helper a Go consumer calls around a panicking Kotlin function. `TryCtx*` likewise.
+3. **Not changed: `rt.Caught` (amendment P-287, 3).** A lambda with a single `error` result can return the Go error (`return skipDir`), and its documented rule keeps
+   a thrown `GoError` as the wrapper; whether it should unwrap as well is Q796.
+
+Alternatives: change `rt.Try` itself (the `@Throws` wrapper would lose the identity of a propagated GoError and its stack, and the consumer-side helper of ADR-0030
+would change meaning); `defer rt.CaughtValue(&err)` with named results in the Go method instead of a closure (no closure, but a larger change of every wrapper and the
+`err` name clash handling of P-314 in each method; a candidate for the allocation work of P-331).
+
+Golden `go_reader_impl_eof` (a Kotlin `io.Reader` over a string through `io.ReadAll`, `bufio.Scanner` and `io.Copy`, an empty reader, a reader that hands on to a Go
+reader, a `%w`-wrapped error and its `errors.Is`, a Kotlin exception and its identity, the reader read through the Go interface, `Close` throwing `os.ErrClosed`); the
+interface goldens show `rt.TryImpl`; rt `TestTryImplUnwrapsTheThrownGoError`, `TestTryImplEndsAGoReadLoop`.
