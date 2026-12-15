@@ -519,6 +519,8 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21) | — | scout |
 | [ ] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-32) | — | major |
 | [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
+| [ ] | P-339 | **Silently wrong.** A local named like the receiver in an inline receiver lambda hides the receiver (Q794) | — | major |
+| [ ] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
