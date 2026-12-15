@@ -30,21 +30,21 @@ func Logger(json bool) *slog.Logger {
 //line nonnull_defaults_dsl.kt:20:16
 	if json {
 //line nonnull_defaults_dsl.kt:20:22
-		return rt.NonNil(slog.New(rt.NonNil(slog.NewJSONHandler(rt.NonNil(os.Stdout, "os.Stdout"), opts), "slog.NewJSONHandler")), "slog.New")
+		return slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	}
 //line nonnull_defaults_dsl.kt:20:67
-	return rt.NonNil(slog.New(rt.NonNil(slog.NewTextHandler(rt.NonNil(os.Stdout, "os.Stdout"), opts), "slog.NewTextHandler")), "slog.New")
+	return slog.New(slog.NewTextHandler(os.Stdout, opts))
 }
 
 //line nonnull_defaults_dsl.kt:24:1
 func Rows(db *sql.DB, conn *sql.Conn, tx *sql.Tx, ctx context.Context) []*sql.Row {
-	return []*sql.Row{rt.NonNil(db.QueryRow("select 1"), "sql.DB.QueryRow"), rt.NonNil(db.QueryRowContext(ctx, "select 1"), "sql.DB.QueryRowContext"), rt.NonNil(tx.QueryRow("select 1"), "sql.Tx.QueryRow"), rt.NonNil(tx.QueryRowContext(ctx, "select 1"), "sql.Tx.QueryRowContext"), rt.NonNil(conn.QueryRowContext(ctx, "select 1"), "sql.Conn.QueryRowContext")}
+	return []*sql.Row{db.QueryRow("select 1"), db.QueryRowContext(ctx, "select 1"), tx.QueryRow("select 1"), tx.QueryRowContext(ctx, "select 1"), conn.QueryRowContext(ctx, "select 1")}
 }
 
 //line nonnull_defaults_dsl.kt:27:1
 func Begin(db *sql.DB, conn *sql.Conn, ctx context.Context) []*sql.Tx {
 //line nonnull_defaults_dsl.kt:27:111
-	return []*sql.Tx{rt.NonNil(rt.Must(db.BeginTx(ctx, nil)), "sql.DB.BeginTx"), rt.NonNil(rt.Must(conn.BeginTx(ctx, nil)), "sql.Conn.BeginTx")}
+	return []*sql.Tx{rt.Must(db.BeginTx(ctx, nil)), rt.Must(conn.BeginTx(ctx, nil))}
 }
 
 //line nonnull_defaults_dsl.kt:29:1

@@ -1075,6 +1075,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // what the constructors do besides storing properties (an `init` block, a secondary constructor's body): run for each entry at program start (Q89)
         val initBody = ArrayList<GoStmt>()
         val entryVars = ArrayList<GoDecl>()
+        // P-321: the arguments of a `this(...)` that need statements, evaluated once per entry into package variables
+        for ((i, e) in entries.withIndex()) for (r in runs[i]) if (r.head.isNotEmpty()) entryArguments(e, r)?.let { entryVars += it } ?: run { failed = true }
         for ((i, e) in entries.withIndex()) {
             if (!enumInitStatements(c, e, runs[i], initBody)) failed = true
             else if (!entryBodyInit(c, e, entryVars, initBody)) failed = true
@@ -1223,8 +1225,21 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     // ------------------------------------------------------------ enum constructors (S3-04, Q89)
 
-    /** One constructor that runs for an entry, with the values its parameters have (as expressions of the entry's arguments). */
-    private class CtorRun(val ctor: IrConstructor, val args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>)
+    /**
+     * One constructor that runs for an entry, with the values its parameters have (as expressions of the entry's arguments). [statements] are those of its body that are
+     * its own: all of them for the primary constructor, those after the `this(...)` for a secondary one. [head] are the statements in front of the `this(...)` [delegation]
+     * that evaluate its arguments (P-317), which become the package variables of the entry ([entryArguments], P-321); empty when the arguments are plain expressions.
+     */
+    private class CtorRun(
+        val ctor: IrConstructor,
+        val args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>,
+        val statements: List<IrStatement>,
+        val head: List<IrStatement> = emptyList(),
+        val delegation: IrFunctionAccessExpression? = null,
+    )
+
+    /** P-321: the synthetic variables that stand for the package variables of [entryArguments] in the substituted IR; a read of one is its Go variable ([capturedRead]). */
+    private val entryArgumentVariables = java.util.IdentityHashMap<IrDeclaration, String>()
 
     /**
      * The constructors that run for the entry [e], the first to run first: the primary one, then each secondary one that delegates to it. An entry with
@@ -1248,13 +1263,63 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val a = call.arguments.getOrNull(i) ?: run { host.unsupported(e, "enum entry ${e.name} omits the argument for ${p.name}"); return null }
             args[p.symbol] = substitute(a, outer, e, c)
         }
+        return runsWith(c, e, ctor, args)
+    }
+
+    /** [runsOf] of the constructor [ctor] whose parameters have the values [args]. */
+    private fun runsWith(c: IrClass, e: IrEnumEntry, ctor: IrConstructor, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>): List<CtorRun>? {
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(e, "enum constructor without a body"); return null }
-        val first = body.statements.firstOrNull()
+        val (head, delegation, rest) = enumDelegation(c, body)
+        if (delegation == null) return listOf(CtorRun(ctor, args, body.statements))
         // a secondary constructor delegates to another constructor of the enum: that one runs first
-        if ((first is IrDelegatingConstructorCall || first is IrEnumConstructorCall) && first.symbol.owner.parentAsClass === c) {
-            return (runsOf(c, e, first, args) ?: return null) + CtorRun(ctor, args)
+        if (head.isEmpty()) return (runsOf(c, e, delegation, args) ?: return null) + CtorRun(ctor, args, rest)
+        // P-321: the arguments need statements (P-317): they are evaluated once, into package variables of the entry, which the delegated constructor reads
+        val target = delegation.symbol.owner as? IrConstructor ?: return null
+        val reads = HashMap<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>()
+        for (p in target.parameters) {
+            val name = names.entryArgument(e, p) ?: run { host.unsupported(delegation, "enum entry ${e.name}: the argument for ${p.name} has no Go variable"); return null }
+            val v = org.jetbrains.kotlin.ir.builders.declarations.buildVariable(ctor, p.startOffset, p.endOffset, IrDeclarationOrigin.DEFINED, p.name, p.type)
+            entryArgumentVariables[v] = name
+            reads[p.symbol] = org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl(delegation.startOffset, delegation.endOffset, p.type, v.symbol, null)
         }
-        return listOf(CtorRun(ctor, args))
+        return (runsWith(c, e, target, reads) ?: return null) + CtorRun(ctor, args, rest, head, delegation)
+    }
+
+    /**
+     * P-321: `var tagALabel = func() string { ...; return result }()`, the package variables (one per parameter of the delegated constructor, `var a, b = func() (A, B)` for
+     * several) that hold the arguments of the `this(...)` of [r] for the entry [e], evaluated once by the statements in front of the call (P-317) and the arguments
+     * themselves, in Kotlin's order. The parameters of [r]'s constructor that they read are locals with the entry's values. Go initialises the variables before the
+     * tables and the `init()` that read them (package initialisation follows the dependencies). Null after a diagnostic.
+     */
+    private fun entryArguments(e: IrEnumEntry, r: CtorRun): VarDecl? {
+        val call = r.delegation ?: return null
+        val target = call.symbol.owner as? IrConstructor ?: return null
+        val body = r.ctor.body as IrBlockBody
+        val at = host.pos(call)
+        val vars = target.parameters.map { names.entryArgument(e, it) ?: return null }
+        val types = target.parameters.map { host.goType(it, it.type) ?: return null }
+        // the parameters of the secondary constructor that its argument code reads
+        val read = HashSet<IrDeclaration>()
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { read += expression.symbol.owner }
+        }
+        r.head.forEach { it.acceptVoid(visitor) }
+        call.arguments.forEach { it?.acceptVoid(visitor) }
+        val lit = host.inFunction(r.ctor, body) {
+            val stmts = ArrayList<GoStmt>()
+            for (p in r.ctor.parameters) if (p in read) {
+                val local = host.valueRead(call, p) as? Ident ?: run { host.unsupported(call, "enum entry ${e.name}: parameter ${p.name} has no Go name"); return@inFunction null }
+                val value = host.exprAs(r.args[p.symbol] ?: return@inFunction null, p.type) ?: return@inFunction null
+                stmts += Assign(listOf(local), ":=", listOf(value), at)
+            }
+            for (s in r.head) host.statement(s, stmts)
+            val results = ArrayList<GoExpr>()
+            for ((i, p) in target.parameters.withIndex()) results += host.exprAs(call.arguments.getOrNull(i) ?: return@inFunction null, p.type) ?: return@inFunction null
+            stmts += Return(results, at)
+            FuncLit(Signature(emptyList(), types.map { Param(null, it) }), Block(stmts, at), at)
+        } ?: return null
+        return VarDecl(vars.first(), init = Call(lit, emptyList(), pos = at), pos = at, more = vars.drop(1))
     }
 
     /** A copy of [expr] with the parameters in [args] replaced by their values and `this` of the enum by the entry [e] (so `val label = name` reads `ColorRed.String()`). */
@@ -1274,7 +1339,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun enumValue(c: IrClass, e: IrEnumEntry, runs: List<CtorRun>, field: IrField, p: IrProperty): GoExpr? {
         for (run in runs) {
-            val store = (run.ctor.body as IrBlockBody).statements.filterIsInstance<IrSetField>().firstOrNull { it.symbol.owner === field } ?: continue
+            val store = run.statements.filterIsInstance<IrSetField>().firstOrNull { it.symbol.owner === field } ?: continue
             return host.inFunction(run.ctor, run.ctor.body as IrBlockBody) { host.exprAs(substitute(store.value, run.args, e, c), field.type) }
         }
         host.unsupported(p, "property ${p.name} of enum ${c.name} is not set by the constructor of ${e.name}")
@@ -1289,7 +1354,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun enumInitStatements(c: IrClass, e: IrEnumEntry, runs: List<CtorRun>, out: MutableList<GoStmt>): Boolean {
         for (run in runs) {
             val body = run.ctor.body as IrBlockBody
-            val statements = body.statements.filter { s ->
+            val statements = run.statements.filter { s ->
                 !(s is IrSetField && s.symbol.owner.correspondingPropertySymbol?.owner?.parent === c) && s !is IrEnumConstructorCall && s !is IrDelegatingConstructorCall && s !is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
             }
             if (statements.isEmpty()) continue
@@ -1759,26 +1824,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         full += Return(listOf(Ident(recv)), p)
         out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Pointer(structType))), sig.variadic), body = Block(full, p), pos = p, doc = host.doc(ctor))
         return true
-    }
-
-    /**
-     * The first statement of a constructor body split into the statements before the delegating call, the call, and the statements after it. The statements before are
-     * the evaluation of the call's arguments: the temporaries that default arguments need (an `ARGUMENTS_REORDERING_FOR_CALL` block, P-81) and whatever the statement
-     * lowering made of an argument that is no Go expression (P-317: `Exception(errors.joinToString("; "))` is a loop and a local in front of the call). Kotlin allows no
-     * statement before the delegating call, so every top-level statement in front of it is part of its arguments, evaluated before the superclass's constructor runs, as on
-     * the JVM. The call is null when the body has none at its top level.
-     */
-    private fun delegationHead(body: org.jetbrains.kotlin.ir.expressions.IrBlockBody): Triple<List<IrStatement>, IrDelegatingConstructorCall?, List<IrStatement>> {
-        val statements = body.statements
-        val direct = statements.indexOfFirst { it is IrDelegatingConstructorCall }
-        if (direct >= 0) return Triple(statements.take(direct), statements[direct] as IrDelegatingConstructorCall, statements.drop(direct + 1))
-        // the temporaries of the defaults come as the block or, after the statement lowering, as plain statements in front of the call
-        val at = statements.indexOfFirst { it !is org.jetbrains.kotlin.ir.declarations.IrVariable || it.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
-        val first = statements.getOrNull(at)
-        val block = first as? org.jetbrains.kotlin.ir.expressions.IrBlock
-        val call = block?.statements?.lastOrNull() as? IrDelegatingConstructorCall
-        if (at == 0 && block != null && call != null && block.origin == org.jetbrains.kotlin.ir.expressions.IrStatementOrigin.ARGUMENTS_REORDERING_FOR_CALL) return Triple(block.statements.dropLast(1), call, statements.drop(1))
-        return Triple(emptyList(), null, statements)
     }
 
     /**
@@ -2273,6 +2318,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * does not reach from a method of a package-level struct.
      */
     fun capturedRead(at: IrElement, d: IrDeclaration): GoExpr? {
+        entryArgumentVariables[d]?.let { return Ident(it, host.pos(at)) }
         val field = capturedField(at, d) ?: return null
         // `this` of an enclosing open class is the interface value of its struct (`self`), as in the class itself (S3-29)
         if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true) return selfRead(field, host.pos(at))
@@ -2300,6 +2346,62 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** True for a constructor call this codegen handles (so the caller knows `null` is a failure and not "not mine"). */
     fun handlesConstructor(c: IrConstructorCall): Boolean = isUserClass(c.symbol.owner.parentAsClass)
+}
+
+/**
+ * The first statement of a constructor body split into the statements before the delegating call, the call, and the statements after it. The statements before are
+ * the evaluation of the call's arguments: the temporaries that default arguments need (an `ARGUMENTS_REORDERING_FOR_CALL` block, P-81) and whatever the statement
+ * lowering made of an argument that is no Go expression (P-317: `Exception(errors.joinToString("; "))` is a loop and a local in front of the call). Kotlin allows no
+ * statement before the delegating call, so every top-level statement in front of it is part of its arguments, evaluated before the superclass's constructor runs, as on
+ * the JVM. The call is null when the body has none at its top level.
+ */
+internal fun delegationHead(body: org.jetbrains.kotlin.ir.expressions.IrBlockBody): Triple<List<IrStatement>, IrDelegatingConstructorCall?, List<IrStatement>> {
+    val statements = body.statements
+    val direct = statements.indexOfFirst { it is IrDelegatingConstructorCall }
+    if (direct >= 0) return Triple(statements.take(direct), statements[direct] as IrDelegatingConstructorCall, statements.drop(direct + 1))
+    // the temporaries of the defaults come as the block or, after the statement lowering, as plain statements in front of the call
+    val at = statements.indexOfFirst { it !is org.jetbrains.kotlin.ir.declarations.IrVariable || it.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
+    val first = statements.getOrNull(at)
+    val block = first as? org.jetbrains.kotlin.ir.expressions.IrBlock
+    val call = block?.statements?.lastOrNull() as? IrDelegatingConstructorCall
+    if (at == 0 && block != null && call != null && block.origin == org.jetbrains.kotlin.ir.expressions.IrStatementOrigin.ARGUMENTS_REORDERING_FOR_CALL) return Triple(block.statements.dropLast(1), call, statements.drop(1))
+    return Triple(emptyList(), null, statements)
+}
+
+/**
+ * P-321: the body of the enum constructor [body] (of the enum [c]) split like [delegationHead]: the statements that evaluate the arguments of its `this(...)`, the call (null
+ * when it delegates to no constructor of [c]: the primary one, which calls `Enum`'s) and the statements after it.
+ */
+internal fun enumDelegation(c: IrClass, body: IrBlockBody): Triple<List<IrStatement>, IrFunctionAccessExpression?, List<IrStatement>> {
+    val first = body.statements.firstOrNull()
+    if (first is IrEnumConstructorCall && first.symbol.owner.parentAsClass === c) return Triple(emptyList(), first, body.statements.drop(1))
+    val (head, call, rest) = delegationHead(body)
+    if (call != null && call.symbol.owner.parentAsClass === c) return Triple(head, call, rest)
+    return Triple(emptyList(), null, body.statements)
+}
+
+/**
+ * P-321: the constructors of the enum [c] that the entry [e] runs whose `this(...)` needs statements for its arguments (P-317: `this(parts.joinToString("+"))` is a loop
+ * and a local in front of the call), each with that call, the entry's own constructor call first. The arguments of each such call are package variables of the entry.
+ */
+internal fun enumArgumentHeads(c: IrClass, e: IrEnumEntry): List<Pair<IrConstructor, IrFunctionAccessExpression>> {
+    val call = e.initializerExpression?.expression as? IrFunctionAccessExpression ?: return emptyList()
+    var ctor = call.symbol.owner as? IrConstructor ?: return emptyList()
+    if (ctor.parentAsClass !== c) {
+        // an entry with a body: its class's constructor calls the enum's first
+        val inner = (ctor.body as? IrBlockBody)?.statements?.firstOrNull() as? IrEnumConstructorCall ?: return emptyList()
+        ctor = inner.symbol.owner
+    }
+    val out = ArrayList<Pair<IrConstructor, IrFunctionAccessExpression>>()
+    val seen = HashSet<IrConstructor>()
+    while (seen.add(ctor)) {
+        val body = ctor.body as? IrBlockBody ?: break
+        val (head, next, _) = enumDelegation(c, body)
+        if (next == null) break
+        if (head.isNotEmpty()) out += ctor to next
+        ctor = next.symbol.owner as? IrConstructor ?: break
+    }
+    return out
 }
 
 /** Library supertypes a class of the user's code may name: no Go interface, the methods they ask for are the overrides of [StdlibMembers]. */

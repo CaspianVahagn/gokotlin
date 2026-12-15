@@ -299,7 +299,7 @@ func Numbered(fsys fs.FS) []int {
 //line go_func_type_error_result.kt:120:1
 func Levels(args []string) string {
 	flags := flag.NewFlagSet("levels", flag.ContinueOnError)
-	flags.SetOutput(rt.NonNil(io.Discard, "io.Discard"))
+	flags.SetOutput(io.Discard)
 	level := "info"
 	flags.Func("level", "the log level", func(s string) (result error) {
 //line go_func_type_error_result.kt:124:42
@@ -358,7 +358,7 @@ func ProxyErrors() string {
 			f(p0, p1, rt.ErrorOf(p2))
 		}
 //line go_func_type_error_result.kt:146:11
-	}(proxy.ErrorHandler))(rec, rt.NonNil(httptest.NewRequest("GET", "/", nil), "httptest.NewRequest"), rt.WrapError(fs.ErrPermission))
+	}(proxy.ErrorHandler))(rec, httptest.NewRequest("GET", "/", nil), rt.WrapError(fs.ErrPermission))
 	return seen + " " + strconv.Itoa(rec.Code)
 }
 
@@ -425,7 +425,7 @@ func Counted(fsys fs.FS) int {
 
 //line go_func_type_error_result.kt:178:1
 func Cancelled(throwing bool) string {
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line go_func_type_error_result.kt:179:5
 	ctx, cancel := context.WithCancel(_t1)
 	cmd := exec.CommandContext(ctx, "sleep", "5")

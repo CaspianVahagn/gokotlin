@@ -9,9 +9,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/Settings.kt:5:1
+
 // What the environment says about where things live and whether the network may be used.
-//
-//line ../../../src/main/kotlin/Settings.kt:7:1
 type Settings struct {
 	// `~/.gokt` (GOKT_HOME): the JDK, the compiler jars per version, `gokt-bind` per version.
 	Home string
@@ -88,9 +88,9 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 	return NewSettings(home, _t1, _t3, _t5, _t7, _t9, CompileServerFromEnvironment())
 }
 
+//line ../../../src/main/kotlin/Settings.kt:39:1
+
 // The `os` and `arch` words of the Adoptium API for this machine.
-//
-//line ../../../src/main/kotlin/Settings.kt:41:1
 func AdoptiumOs() string {
 //line ../../../src/main/kotlin/Settings.kt:41:34
 	_t1 := "linux"

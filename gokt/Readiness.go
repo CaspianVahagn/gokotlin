@@ -15,9 +15,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Readiness.kt:4:1
+
 // How bad a finding of the readiness check is: `OK` nothing to do, `INFO` a note (an optional file is missing), `WARN` works but is off, `ERROR` will not build.
-//
-//line ../../../src/main/kotlin/Readiness.kt:6:1
 type Level int
 
 //line ../../../src/main/kotlin/Readiness.kt:6:1
@@ -61,10 +61,10 @@ func LevelValueOf(name string) Level {
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:9:1
+
 // A change that `gokt doctor --fix` can make without asking more than "fix?" (P-102c): [kind] is `rt` (`go get ...rt@<arg>`), `plugin` (the version line of `build.gradle.kts`),
 // `gradle-properties` (the configuration cache line), `gradlew` (the executable bit) or `stubs` ([arg] `gradle` runs `./gradlew goktStubs`, `gokt` the compiler's `bind`).
-//
-//line ../../../src/main/kotlin/Readiness.kt:12:1
 type Fix struct {
 	Kind  string
 	Label string
@@ -77,9 +77,9 @@ func NewFix(kind string, label string, arg string) *Fix {
 	return &Fix{Kind: kind, Label: label, Arg: arg}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:13:1
+
 // One line of the readiness check: what was looked at, what was found, and the fix when there is a safe one ([hint] says what to do otherwise).
-//
-//line ../../../src/main/kotlin/Readiness.kt:15:1
 type Finding struct {
 	Level   Level
 	What    string
@@ -94,9 +94,9 @@ func NewFinding(level Level, what string, message string, hint string, fix *Fix)
 	return &Finding{Level: level, What: what, Message: message, Hint: hint, Fix: fix}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:16:1
+
 // What the checks need from the machine, so that a test can pass its own: the `go env GOVERSION` text, the major version of the JDK that gokt uses, the version of this gokt.
-//
-//line ../../../src/main/kotlin/Readiness.kt:18:1
 type ReadinessEnv struct {
 	GoVersion       *string
 	JdkMajor        *int
@@ -118,17 +118,17 @@ const pLUGIN_ID = "io.github.caspianvahagn.gokotlin"
 //line ../../../src/main/kotlin/Readiness.kt:22:15
 const cONFIG_CACHE_LINE = "org.gradle.configuration-cache=true"
 
+//line ../../../src/main/kotlin/Readiness.kt:23:1
+
 // The Gradle versions that Kotlin Gradle Plugin 2.4.21 supports (docs/dev-setup.md: 9.5.0 is the newest).
-//
-//line ../../../src/main/kotlin/Readiness.kt:25:15
 const gRADLE_MIN_MAJOR = 8
 
 //line ../../../src/main/kotlin/Readiness.kt:26:15
 const gRADLE_MAX = "9.5"
 
+//line ../../../src/main/kotlin/Readiness.kt:27:1
+
 // The numbers of a version text `25.0.1+9`, `temurin-25`, `go1.26.2`, `v0.2.0-alpha.7` up to the first non-number group: `25.0.1`, `25`, `1.26.2`, `0.2.0`.
-//
-//line ../../../src/main/kotlin/Readiness.kt:29:1
 func VersionNumbers(text string) string {
 	start := -1
 	i := 0
@@ -220,9 +220,9 @@ func numbersOf(version string) []int {
 	return out
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:51:1
+
 // The `major` part of [version] text, 0 when there is no number.
-//
-//line ../../../src/main/kotlin/Readiness.kt:53:1
 func MajorOf(version string) int {
 //line ../../../src/main/kotlin/Readiness.kt:53:56
 	_t1 := numbersOf(version)
@@ -249,9 +249,9 @@ func MajorOf(version string) int {
 	return *_t2
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:54:1
+
 // Compares two release versions (`v0.2.0-alpha.7` < `v0.2.0` < `v0.10.0`): numbers first, then a pre-release is older than the release, then the pre-release text. Negative, 0, positive.
-//
-//line ../../../src/main/kotlin/Readiness.kt:56:1
 func CompareVersions(a string, b string) int {
 	x := numbersOf(a)
 	y := numbersOf(b)
@@ -348,9 +348,9 @@ func preRelease(v string) string {
 	return v[dash+1:]
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:78:1
+
 // `alpha.7` vs `alpha.10`: dot separated parts, numbers by value.
-//
-//line ../../../src/main/kotlin/Readiness.kt:80:9
 func comparePre(a string, b string) int {
 	x := strings.Split(a, ".")
 	y := strings.Split(b, ".")
@@ -392,9 +392,9 @@ func comparePre(a string, b string) int {
 	return 1
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:96:1
+
 // The version of `github.com/CaspianVahagn/gokotlin/rt` that `go.mod` requires, or null; [replaced] is true when a `replace` points it at a directory (a checkout, `v0.0.0`).
-//
-//line ../../../src/main/kotlin/Readiness.kt:98:1
 type RtRequire struct {
 	Version  *string
 	Replaced bool
@@ -462,9 +462,9 @@ func ReadRtRequire(goMod string) *RtRequire {
 	return NewRtRequire(version, replaced)
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:113:1
+
 // The tools of a `mise.toml` (`[tools]` table, `java = "temurin-25"`) or a `.tool-versions` file (`java temurin-25`) as name -> version text.
-//
-//line ../../../src/main/kotlin/Readiness.kt:115:1
 func ReadToolPins(root string) map[string]string {
 	pins := map[string]string{}
 	mise := filepath.Join(root, "mise.toml")
@@ -559,9 +559,9 @@ func ReadToolPins(root string) map[string]string {
 	return pins
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:142:1
+
 // The Gradle version of `gradle/wrapper/gradle-wrapper.properties` (`distributionUrl=.../gradle-9.5.0-bin.zip`), or null.
-//
-//line ../../../src/main/kotlin/Readiness.kt:144:1
 func WrapperVersion(root string) *string {
 	file := filepath.Join(root, "gradle", "wrapper", "gradle-wrapper.properties")
 	if !IsFile(file) {
@@ -609,10 +609,10 @@ func WrapperVersion(root string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:158:1
+
 // The `import go.*` directives of the Kotlin sources below [dir], as the dotted name after `import ` (a star import ends with `.*`), without an alias or backticks; sorted, no
 // duplicates. P-303: read with the binder's scan ([scanSource]), so every form of a directive counts (backticks, several lines, `;`), as it does for the binding.
-//
-//line ../../../src/main/kotlin/Readiness.kt:161:1
 func GoImports(dir string) []string {
 	found := map[string]struct{}{}
 	collectGoImports(dir, found)
@@ -664,10 +664,10 @@ func collectGoImports(dir string, into map[string]struct{}) {
 	}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:181:1
+
 // The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import: `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`.
 // The qualifier file of a package (`go/crypto/sha256@qualifier.kt`, P-295) is no package of its own and not listed; [requestedQualifiers] says which packages have one.
-//
-//line ../../../src/main/kotlin/Readiness.kt:184:1
 func StubbedPackages(bindings string) []string {
 	out := &[]string{}
 	collectStubs(filepath.Join(bindings, "go"), "go", out)
@@ -700,9 +700,9 @@ func collectStubs(dir string, prefix string, into *[]string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:196:1
+
 // P-303: the packages that the stubs in [bindings] were written for as a qualifier ([QUALIFIERS_FILE]), dotted like an import (`crypto/sha256` is `go.crypto.sha256`); sorted.
-//
-//line ../../../src/main/kotlin/Readiness.kt:198:1
 func RequestedQualifiers(bindings string) []string {
 	file := filepath.Join(bindings, QUALIFIERS_FILE)
 	if !IsFile(file) {
@@ -732,10 +732,10 @@ func RequestedQualifiers(bindings string) []string {
 	return rt.SortedOrdered(result_1)
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:205:1
+
 // P-303: the imports among [imports] that name a stubbed package itself (`import go.crypto.sha256`, no `.*`: the package as a qualifier, ADR-0051) while the stubs were not
 // written for that import ([qualifiers], [requestedQualifiers]): the qualifier resolves after the stubs are written again.
-//
-//line ../../../src/main/kotlin/Readiness.kt:208:1
 func StaleQualifierImports(imports []string, stubbed []string, qualifiers []string) []string {
 	result := []string{}
 //line ../../../src/main/kotlin/Readiness.kt:209:13
@@ -750,9 +750,9 @@ func StaleQualifierImports(imports []string, stubbed []string, qualifiers []stri
 	return result
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:210:1
+
 // The imports among [imports] that no stub of [stubbed] covers: `go.strings.fields` is covered by `go.strings`, `go.os.exec.command` by `go.os.exec`.
-//
-//line ../../../src/main/kotlin/Readiness.kt:212:1
 func UncoveredImports(imports []string, stubbed []string) []string {
 	out := []string{}
 	for _, i := range imports {
@@ -780,17 +780,17 @@ func hasWrapper(root string) bool {
 	return IsFile(filepath.Join(GradleRootFor(root), "gradlew"))
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:223:1
+
 // True when [root] has a Gradle build script (`build.gradle.kts` or `build.gradle`).
-//
-//line ../../../src/main/kotlin/Readiness.kt:225:9
 func hasGradleBuild(root string) bool {
 //line ../../../src/main/kotlin/Readiness.kt:225:129
 	return IsFile(filepath.Join(root, "build.gradle.kts")) || IsFile(filepath.Join(root, "build.gradle"))
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:226:1
+
 // True when [file] has an executable bit (Windows has none: always true there).
-//
-//line ../../../src/main/kotlin/Readiness.kt:228:9
 func isExecutable(file string) bool {
 	if "linux" == "windows" {
 //line ../../../src/main/kotlin/Readiness.kt:229:39
@@ -815,9 +815,9 @@ func isExecutable(file string) bool {
 	return int(info.Mode())&73 != 0
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:233:1
+
 // The `go.mod`: `rt` against the version of the project. [expected] is the version the build file pins (else the one of this gokt).
-//
-//line ../../../src/main/kotlin/Readiness.kt:235:9
 func checkRt(root string, expected string, out *[]*Finding) {
 	goMod := filepath.Join(root, "go.mod")
 	if !IsFile(goMod) {
@@ -867,9 +867,9 @@ func checkConfig(root string, out *[]*Finding) {
 //line ../../../src/main/kotlin/Readiness.kt:258:9
 var includeBuildLine = regexp.MustCompile(`includeBuild\(\s*"([^"]*gradle-plugin)/?"\s*\)`)
 
+//line ../../../src/main/kotlin/Readiness.kt:259:1
+
 // The directory of an included build of the gokotlin plugin (`includeBuild("<checkout>/gradle-plugin")`) in the settings of the build at [buildRoot]; null when there is none.
-//
-//line ../../../src/main/kotlin/Readiness.kt:261:1
 func IncludedPluginBuild(buildRoot string) *string {
 	_t1 := includeBuildLine
 //line ../../../src/main/kotlin/Readiness.kt:262:49
@@ -1169,11 +1169,11 @@ func checkStubs(root string, out *[]*Finding) {
 	}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:399:1
+
 // The readiness of the project at [root] (P-102c): Go, `go.mod` and its `rt` version against the version of the plugin, `gokt.yaml`, the Gradle wrapper (present, executable, a
 // version the Kotlin Gradle plugin supports), `gradle.properties` (configuration cache), the plugin line of `build.gradle.kts` against this gokt, the tool pins of `mise.toml` /
 // `.tool-versions` against what is found, and the stubs against the `import go.*` lines of the sources. Findings come in a fixed order.
-//
-//line ../../../src/main/kotlin/Readiness.kt:403:1
 func CheckProject(root string, env *ReadinessEnv) []*Finding {
 	out := &[]*Finding{}
 	checkGo(env, out)
@@ -1186,10 +1186,10 @@ func CheckProject(root string, env *ReadinessEnv) []*Finding {
 	return *out
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:416:1
+
 // The readiness of the root of a workspace at [root] (P-172): Go, the plugin version that the root declares for all projects, the Gradle wrapper and `gradle.properties` of the build,
 // the tool pins. The projects are checked on their own ([projectSummaries]).
-//
-//line ../../../src/main/kotlin/Readiness.kt:419:1
 func CheckWorkspace(root string, env *ReadinessEnv) []*Finding {
 	out := &[]*Finding{}
 	checkGo(env, out)
@@ -1199,10 +1199,10 @@ func CheckWorkspace(root string, env *ReadinessEnv) []*Finding {
 	return *out
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:429:1
+
 // One line per project of the workspace at [root] (P-172): `ok ready`, or the worst level of its readiness ([checkProject]) with the number of problems and the first one; the findings
 // that are the root's ([rootFindings]: Go, the wrapper, the plugin of the root) are not repeated. `gokt doctor` in the project shows them all and fixes them.
-//
-//line ../../../src/main/kotlin/Readiness.kt:432:1
 func ProjectSummaries(root string, env *ReadinessEnv, rootFindings []*Finding) []*Finding {
 	out := []*Finding{}
 	for _, p := range IncludedProjects(root) {
@@ -1318,9 +1318,9 @@ func ProjectSummaries(root string, env *ReadinessEnv, rootFindings []*Finding) [
 	return out
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:448:1
+
 // True when [findings] hold something that is not fine.
-//
-//line ../../../src/main/kotlin/Readiness.kt:450:1
 func HasProblems(findings []*Finding) bool {
 //line ../../../src/main/kotlin/Readiness.kt:450:62
 	found := false
@@ -1338,10 +1338,10 @@ func HasProblems(findings []*Finding) bool {
 	return found
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:453:1
+
 // Applies [fix] to the project at [root]; [run] runs a command (name, arguments, directory) and returns its exit code, `gokt` as the name is the JVM compiler of this launcher.
 // Returns an error message, or null when it worked. Only the files and commands the finding named are touched.
-//
-//line ../../../src/main/kotlin/Readiness.kt:456:1
 func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *string {
 	switch fix.Kind {
 	case "rt":
@@ -1477,9 +1477,9 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 	}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:503:1
+
 // [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the `v` prefix of the old text is kept); null when there is no such line.
-//
-//line ../../../src/main/kotlin/Readiness.kt:505:1
 func WithPluginVersion(text string, version string) *string {
 	id := strings.Index(text, `id("`+pLUGIN_ID+`")`)
 	if id < 0 {
@@ -1527,9 +1527,9 @@ func WithPluginVersion(text string, version string) *string {
 	return rt.Ptr(text[0:open+1] + next + text[close:])
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:518:1
+
 // `ok` / `info` / `warn` / `FAIL`: the status column of a doctor line.
-//
-//line ../../../src/main/kotlin/Readiness.kt:520:1
 func StatusOf(level Level) string {
 //line ../../../src/main/kotlin/Readiness.kt:520:38
 	switch level {
@@ -1548,9 +1548,9 @@ func StatusOf(level Level) string {
 	}
 }
 
+//line ../../../src/main/kotlin/Readiness.kt:526:1
+
 // The short form that is shown before `build` / `run` on a terminal: one line per problem (at most [limit]), then where to go; empty when all is fine.
-//
-//line ../../../src/main/kotlin/Readiness.kt:528:1
 func ReadinessSummary(findings []*Finding, limit int) []string {
 	problems := []*Finding{}
 //line ../../../src/main/kotlin/Readiness.kt:529:29

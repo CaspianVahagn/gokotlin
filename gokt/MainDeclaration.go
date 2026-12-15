@@ -9,12 +9,12 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/MainDeclaration.kt:3:1
+
 // P-206 (Q553): whether a Kotlin source declares the program's top-level `fun main(...)`, for `gokt add` ([mainFileOf]) without a Kotlin parser. A copy of
 // `compiler/driver/src/shared/kotlin/gokotlin/driver/MainDeclaration.kt` (the Gradle plugin's rule; keep the two bodies the same, the rule is described there): the tokens
 // `fun`, `main` and `(` at the top level of the file, outside comments, strings and character literals, not right after `=`. `gokt build` reads the parse; the corpus
 // `tests/main-detection` (MainDeclarationTest here, MainDetectionCorpusTest in cli) checks that they agree.
-//
-//line ../../../src/main/kotlin/MainDeclaration.kt:8:15
 const mAIN_STRING = 1
 
 //line ../../../src/main/kotlin/MainDeclaration.kt:9:15
@@ -26,9 +26,9 @@ const mAIN_TEMPLATE = 3
 //line ../../../src/main/kotlin/MainDeclaration.kt:11:15
 const mAIN_BOM = "\ufeff"
 
+//line ../../../src/main/kotlin/MainDeclaration.kt:12:1
+
 // True when [text], the content of one `.kt` file, declares a top-level `fun main(...)`.
-//
-//line ../../../src/main/kotlin/MainDeclaration.kt:14:1
 func MainDeclaredIn(text string) bool {
 	n := len(text)
 	i := 0

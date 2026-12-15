@@ -16,7 +16,7 @@ import (
 func main() {
 //line ext_star_imports_together.kt:8:1
 	defer rt.Uncaught()
-	ctx := rt.NonNil(context.Background(), "context.Background")
+	ctx := context.Background()
 	d := time.Second * 5
 	fmt.Println(d)
 	fmt.Println(time.Minute*3 + time.Millisecond*250)
@@ -28,12 +28,10 @@ func main() {
 //line ext_star_imports_together.kt:16:11
 	}()
 	child, cancel := context.WithCancel(timed)
-//line ext_star_imports_together.kt:17:5
-	rt.NonNilResults("context.WithCancel", child, cancel)
 	fmt.Println("running: " + strconv.FormatBool(child.Err() == nil))
 	cancel()
 	fmt.Println("cancelled: " + strconv.FormatBool(child.Err() != nil))
-	fmt.Println("todo: " + strconv.FormatBool(rt.NonNil(context.TODO(), "context.TODO").Err() == nil))
+	fmt.Println("todo: " + strconv.FormatBool(context.TODO().Err() == nil))
 //line ext_star_imports_together.kt:24:15
 	srv := &http.Server{}
 //line ext_star_imports_together.kt:24:15
@@ -46,7 +44,7 @@ func main() {
 	sum := 0
 	{
 //line ext_star_imports_together.kt:32:5
-		g := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+		g := rt.NewGroup(context.Background())
 		g.Go(func() {
 //line ext_star_imports_together.kt:33:14
 			sum += 1

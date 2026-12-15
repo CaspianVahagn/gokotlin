@@ -20,8 +20,8 @@ import go.os.stdout
 import go.os.writeFile
 import go.strings.newReader
 
-// P-236 (GK-058, GK-063, GK-075, ADR-0048 amendment): the standard library symbols that are never nil need no `!!` (each read or call is checked with
-// `rt.NonNil`), the entries of `os.ReadDir` are non-null, `Request.url` is non-null, and a `[]byte` parameter takes null (Go's nil slice).
+// P-236 (GK-058, GK-063, GK-075, ADR-0048 amendment): the standard library symbols that are never nil need no `!!` (trusted since P-320: no check, except
+// `rt.NonNil` at each read of the field `Request.url`), the entries of `os.ReadDir` are non-null, `Request.url` is non-null, and a `[]byte` parameter takes null (Go's nil slice).
 fun main() {
     // the standard files and the encodings: package variables
     println(stdin.name())
@@ -56,7 +56,7 @@ fun main() {
     println("[" + encodeToString(none) + "]")
     println(encodeToString(if (aad.size > 1) aad else null))
 
-    // the entries of os.ReadDir: List<DirEntry>, every element checked
+    // the entries of os.ReadDir: List<DirEntry>, trusted (P-320)
     val dir = mkdirTemp("", "gokotlin-p236")
     writeFile("$dir/b.txt", "b".encodeToByteArray(), go.os.FileMode(420))
     writeFile("$dir/a.txt", null, go.os.FileMode(420))

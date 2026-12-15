@@ -177,6 +177,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private val enumEntries = HashMap<IrEnumEntry, String>()
     private val enumTables = HashMap<IrProperty, String>()
     private val enumNameTables = HashMap<IrClass, String>()
+    /** P-321: the package variables of the arguments of a `this(...)` that needs statements, per entry; lookups only. */
+    private val entryArgs = HashMap<EntryArgKey, String>()
     private val objectParts = HashMap<ObjectPart, String>()
     private val propParts = HashMap<PropPart, String>()
     private val initFunctions = HashMap<IrConstructor, String>()
@@ -222,6 +224,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 is PropPart -> propParts[d] = e.goName
                 is IrEnumEntry -> enumEntries[d] = e.goName
                 is EnumNamesKey -> enumNameTables[d.enumClass] = e.goName
+                is EntryArgKey -> entryArgs[d] = e.goName
                 is IrConstructor -> constructors[d] = e.goName
                 is InitKey -> initFunctions[d.ctor] = e.goName
                 else -> {}
@@ -643,6 +646,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** Table key of the `colorNames` variable of an enum class. */
     private data class EnumNamesKey(val enumClass: IrClass)
 
+    /** Key of the package variable of the argument for [param] (of the constructor that a `this(...)` with statements calls) of the enum entry [entry] (P-321). */
+    private data class EntryArgKey(val entry: IrEnumEntry, val param: IrValueParameter)
+
     /** Key of the `initShape` function of one constructor of an open class. */
     private data class InitKey(val ctor: IrConstructor)
 
@@ -690,6 +696,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             else -> {}
         }
         out += Entry(EnumNamesKey(c), false, lower + "Names", lower + "Names", emptyList())
+        // P-321: the arguments of a secondary constructor's `this(...)` that needs statements are package variables of the entry: `tagALabel`
+        for (e in c.declarations.filterIsInstance<IrEnumEntry>()) for ((_, call) in enumArgumentHeads(c, e)) for (p in call.symbol.owner.parameters) {
+            val n = lower + pascal(e.name.asString()) + GoNameRules.sanitize(p.name.asString()).replaceFirstChar { it.uppercaseChar() }
+            out += Entry(EntryArgKey(e, p), false, n, n, emptyList())
+        }
         // the members of an entry body are package functions with the entry first: `opAddApply` (P-09, Q13)
         for (e in c.declarations.filterIsInstance<IrEnumEntry>()) {
             val ec = e.correspondingClass ?: continue
@@ -720,6 +731,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         return s.replaceFirstChar { it.uppercaseChar() }
     }
+
+    /** P-321: the package variable that holds the entry [e]'s argument for the constructor parameter [p] (a `this(...)` with statements, [enumArgumentHeads]). */
+    fun entryArgument(e: IrEnumEntry, p: IrValueParameter): String? = entryArgs[EntryArgKey(e, p)]
 
     /** The Go constant of an enum entry (`ColorRed`). */
     fun enumEntry(e: IrEnumEntry): String? = q(e, enumEntries[e])

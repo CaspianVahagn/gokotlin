@@ -68,9 +68,9 @@ func (b *BuildFilesType) withBlankLine(text string, nl string) string {
 	return s
 }
 
+//line ../../../src/main/kotlin/BuildFiles.kt:24:1
+
 // The spaces and tabs at the start of [line].
-//
-//line ../../../src/main/kotlin/BuildFiles.kt:26:13
 func (b *BuildFilesType) leading(line string) string {
 	i := 0
 	for i < len(line) && (strutil.CharAt(line, i) == ' ' || strutil.CharAt(line, i) == '\t') {
@@ -350,9 +350,9 @@ func (b *BuildFilesType) GoWorkUse(text string, dirs []string) *TextEdit {
 	return b.AddToBlock(text, result_1, "go.work", "// gokotlin projects of this build: gokt add writes the use lines between the markers; keep them.")
 }
 
+//line ../../../src/main/kotlin/BuildFiles.kt:109:1
+
 // The version of the first `go` directive of a `go.mod` / `go.work` [text], or null.
-//
-//line ../../../src/main/kotlin/BuildFiles.kt:111:5
 func (b *BuildFilesType) GoDirective(text string) *string {
 	for _, raw := range strings.Split(text, "\n") {
 		text_1 := raw
@@ -383,9 +383,9 @@ func (b *BuildFilesType) GoDirective(text string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/BuildFiles.kt:121:1
+
 // Go's ordering of two `go` versions (P-186, `go/version.Compare` without the prefix).
-//
-//line ../../../src/main/kotlin/BuildFiles.kt:123:5
 func (b *BuildFilesType) CompareGoVersions(a string, b_ string) int {
 	x := b.parseGoVersion(a)
 	y := b.parseGoVersion(b_)
@@ -558,9 +558,9 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 	return invalid
 }
 
+//line ../../../src/main/kotlin/BuildFiles.kt:167:1
+
 // The `go` line of a `go.work` [text] raised to [version] when that is newer (P-186); never lowered, added at the top when missing.
-//
-//line ../../../src/main/kotlin/BuildFiles.kt:169:5
 func (b *BuildFilesType) GoWorkGo(text string, version string) *TextEdit {
 	lines := append([]string{}, strings.Split(text, "\n")...)
 	_t1 := len(lines)
@@ -870,9 +870,9 @@ func init() {
 	rt.RegisterClassName(new(BuildFilesType), "BuildFiles")
 }
 
+//line ../../../src/main/kotlin/BuildFiles.kt:5:1
+
 // The text edits of `gokt add` (P-169, P-170) on `settings.gradle.kts`, `go.work` and `gokt.yaml` (the only implementation since P-252d; launcherCheck pins the
 // files of a known flow to launcher/testdata/scaffold.txt). Lines go between the markers [BEGIN] and [END] (appended once to a file without them); a line that is there already is not added again; markers that
 // are not one pair in this order are a problem that names the line to add by hand, and the text stays as it is. Every other line is kept byte for byte.
-//
-//line ../../../src/main/kotlin/BuildFiles.kt:9:1
 var BuildFiles = newBuildFiles()

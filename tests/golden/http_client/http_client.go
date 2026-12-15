@@ -124,7 +124,7 @@ func Hello(base string) string {
 	c.BaseURL = base
 //line http_client.kt:17:38
 	c.Timeout = time.Second * 5
-	return string(rt.Must(c.Fetch(rt.NonNil(context.Background(), "context.Background"), "GET", "/hello", nil, "")))
+	return string(rt.Must(c.Fetch(context.Background(), "GET", "/hello", nil, "")))
 }
 
 //line http_client.kt:21:1
@@ -134,7 +134,7 @@ func User_2(base string) *User {
 	c.BaseURL = base
 	_t1 := NewUser(0, "anonymous")
 //line http_client.kt:23:14
-	rt.Check(json.Unmarshal(rt.Must(c.Fetch(rt.NonNil(context.Background(), "context.Background"), "GET", "/users/3", nil, "")), _t1))
+	rt.Check(json.Unmarshal(rt.Must(c.Fetch(context.Background(), "GET", "/users/3", nil, "")), _t1))
 //line http_client.kt:23:5
 	return _t1
 }
@@ -155,7 +155,7 @@ func main() {
 		c := &rt.HTTPClient{}
 //line http_client.kt:30:26
 		c.BaseURL = srv.URL + "/"
-		fmt.Println(string(rt.Must(c.Fetch(rt.NonNil(context.Background(), "context.Background"), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
+		fmt.Println(string(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
 		defer func() {
 //line http_client.kt:32:9
 			if _t2 := recover(); _t2 != nil {
@@ -180,6 +180,6 @@ func main() {
 			}
 //line http_client.kt:32:9
 		}()
-		rt.Must(c.Fetch(rt.NonNil(context.Background(), "context.Background"), "GET", "/nope", nil, ""))
+		rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, ""))
 	}
 }

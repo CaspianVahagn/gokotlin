@@ -19,7 +19,7 @@ import (
 //line http_dsl.kt:16:1
 func Call(h http.Handler, method string, path string) string {
 	rec := rt.NotNil(httptest.NewRecorder())
-	h.ServeHTTP(rec, rt.NonNil(httptest.NewRequest(method, path, nil), "httptest.NewRequest"))
+	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 	return method + " " + path + " -> " + strconv.Itoa(rec.Code) + " [" + rec.Header().Get("Content-Type") + "] " + rt.NotNil(rec.Body).String()
 }
 

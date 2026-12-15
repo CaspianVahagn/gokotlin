@@ -15,7 +15,7 @@ import (
 //line slog_pair_warning.kt:14:1
 func Text() *slog.Logger {
 //line slog_pair_warning.kt:14:14
-	var _t1 io.Writer = rt.NonNil(os.Stdout, "os.Stdout")
+	var _t1 io.Writer = os.Stdout
 //line slog_pair_warning.kt:14:14
 	opts := &slog.HandlerOptions{}
 	opts.ReplaceAttr = func(p0 []string, p1 slog.Attr) slog.Attr {
@@ -32,7 +32,7 @@ func Text() *slog.Logger {
 		}(p0, &p1)
 	}
 //line slog_pair_warning.kt:16:2
-	return rt.NonNil(slog.New(rt.NonNil(slog.NewTextHandler(_t1, opts), "slog.NewTextHandler")), "slog.New")
+	return slog.New(slog.NewTextHandler(_t1, opts))
 }
 
 //line slog_pair_warning.kt:19:1
@@ -56,7 +56,7 @@ func main() {
 	log := Text()
 	log.Info("pair", &rt.Pair[string, int]{First: "k", Second: 1})
 	log.With(&rt.Pair[string, string]{First: "service", Second: "api"}).Info("with")
-	log.Log(rt.NonNil(context.Background(), "context.Background"), slog.LevelInfo, "after attr", slog.Int("a", 1), &rt.Pair[string, int]{First: "k", Second: 2})
+	log.Log(context.Background(), slog.LevelInfo, "after attr", slog.Int("a", 1), &rt.Pair[string, int]{First: "k", Second: 2})
 	log.Info("after key-value", "a", 1, &rt.Pair[string, int]{First: "k", Second: 2}, &rt.Pair[string, int]{First: "j", Second: 3})
 	log.Info("literal spread", []any{"a", 1, &rt.Pair[string, int]{First: "k", Second: 2}}...)
 	log.Info("group", slog.Group("g", &rt.Pair[string, int]{First: "k", Second: 1}))

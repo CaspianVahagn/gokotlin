@@ -16,9 +16,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/Archive.kt:21:1
+
 // The path of the archive entry [name] below [root], or an error when it would land outside (`..`, an absolute name): an archive is untrusted input.
-//
-//line ../../../src/main/kotlin/Archive.kt:23:9
 func entryPath(root string, name string) string {
 	target := filepath.Join(root, filepath.FromSlash(name))
 	r := rt.Must(filepath.Rel(root, target))
@@ -48,9 +48,9 @@ func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 	rt.Check(os.Chmod(target, mode))
 }
 
+//line ../../../src/main/kotlin/Archive.kt:40:1
+
 // Extracts the `.tar.gz` [archive] into [root] (entries below directories that do not exist yet are created); a symlink must stay inside [root].
-//
-//line ../../../src/main/kotlin/Archive.kt:42:1
 func ExtractTarGz(archive string, root string) {
 	f := rt.NonNil(rt.Must(os.Open(archive)), "os.Open")
 	defer func() {
@@ -120,9 +120,9 @@ func ExtractTarGz(archive string, root string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Archive.kt:72:1
+
 // Extracts the `.zip` [archive] into [root] (the JDK of Windows).
-//
-//line ../../../src/main/kotlin/Archive.kt:74:1
 func ExtractZip(archive string, root string) {
 	z := rt.NonNil(rt.Must(zip.OpenReader(archive)), "zip.OpenReader")
 	defer func() {
@@ -130,7 +130,7 @@ func ExtractZip(archive string, root string) {
 		rt.Check(z.Close())
 //line ../../../src/main/kotlin/Archive.kt:76:5
 	}()
-	for _, entry := range *&z.Reader.File {
+	for _, entry := range z.Reader.File {
 		zf := entry
 		target := entryPath(root, zf.FileHeader.Name)
 		if rt.NotNil(zf.FileHeader.FileInfo()).IsDir() {

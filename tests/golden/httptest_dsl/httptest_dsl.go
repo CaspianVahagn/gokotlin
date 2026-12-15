@@ -100,7 +100,7 @@ func main() {
 	defer rt.Uncaught()
 	_t1 := App()
 //line httptest_dsl.kt:21:21
-	req := rt.NonNil(httptest.NewRequest("GET", "/hello/Alice", nil), "httptest.NewRequest")
+	req := httptest.NewRequest("GET", "/hello/Alice", nil)
 //line httptest_dsl.kt:21:21
 	rec := httptest.NewRecorder()
 //line httptest_dsl.kt:21:21
@@ -108,7 +108,7 @@ func main() {
 	fmt.Println(strconv.Itoa(rec.Code) + " " + rt.NotNil(rec.Body).String())
 	_t2 := App()
 //line httptest_dsl.kt:23:22
-	req_2 := rt.NonNil(httptest.NewRequest("POST", "/echo", strings.NewReader("payload")), "httptest.NewRequest")
+	req_2 := httptest.NewRequest("POST", "/echo", strings.NewReader("payload"))
 //line httptest_dsl.kt:23:65
 	req_2.Header.Set("X-Test", "1")
 //line httptest_dsl.kt:23:22
@@ -120,7 +120,7 @@ func main() {
 //line httptest_dsl.kt:25:22
 	_t4 := map[string]int{"a": 1}
 //line httptest_dsl.kt:25:22
-	req_3 := rt.NonNil(httptest.NewRequest("POST", "/echo", bytes.NewReader(rt.Must(json.Marshal(_t4)))), "httptest.NewRequest")
+	req_3 := httptest.NewRequest("POST", "/echo", bytes.NewReader(rt.Must(json.Marshal(_t4))))
 //line httptest_dsl.kt:25:22
 	req_3.Header.Set("Content-Type", "application/json")
 //line httptest_dsl.kt:25:22
@@ -131,7 +131,7 @@ func main() {
 //line httptest_dsl.kt:28:23
 	_t5 := Guarded()
 //line httptest_dsl.kt:28:23
-	req_4 := rt.NonNil(httptest.NewRequest("GET", "/ping", nil), "httptest.NewRequest")
+	req_4 := httptest.NewRequest("GET", "/ping", nil)
 //line httptest_dsl.kt:28:23
 	rec_4 := httptest.NewRecorder()
 //line httptest_dsl.kt:28:23
@@ -140,7 +140,7 @@ func main() {
 	fmt.Println(rec_4.Code)
 	_t6 := Guarded()
 //line httptest_dsl.kt:29:23
-	req_1 := rt.NonNil(httptest.NewRequest("GET", "/ping", nil), "httptest.NewRequest")
+	req_1 := httptest.NewRequest("GET", "/ping", nil)
 //line httptest_dsl.kt:29:54
 	req_1.Header.Set("X-Token", "t")
 //line httptest_dsl.kt:29:23

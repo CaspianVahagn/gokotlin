@@ -16,9 +16,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Init.kt:14:1
+
 // `gokt init` arguments (`gokt-jvm init` runs this one too, P-252d).
-//
-//line ../../../src/main/kotlin/Init.kt:16:1
 type InitOptions struct {
 	Dir string
 	// Go module path; null derives `example.com/<directory name>`.
@@ -46,14 +46,14 @@ func NewInitOptions(dir string, module *string, name *string, force bool, localR
 //line ../../../src/main/kotlin/Init.kt:35:1
 var _embed_InitFiles embed.FS
 
+//line ../../../src/main/kotlin/Init.kt:33:1
+
 // The files of `gokt init` (src/main/resources/init: templates/ is their source, the Gradle wrapper and gradlew are copied by scripts/launcher-gen.go).
-//
-//line ../../../src/main/kotlin/Init.kt:35:1
 var InitFiles = &_embed_InitFiles
 
+//line ../../../src/main/kotlin/Init.kt:36:1
+
 // The bytes of an embedded file of the scaffold, by path below the scaffold.
-//
-//line ../../../src/main/kotlin/Init.kt:38:9
 func resource(path string) []int8 {
 //line ../../../src/main/kotlin/Init.kt:38:81
 	return rt.Int8s(rt.Must(InitFiles.ReadFile("init/" + path)))
@@ -74,9 +74,9 @@ func template(name string, vars []*rt.Pair[string, string]) string {
 	return text
 }
 
+//line ../../../src/main/kotlin/Init.kt:45:1
+
 // A template of the scaffold for `gokt add` (Add.kt).
-//
-//line ../../../src/main/kotlin/Init.kt:47:1
 func AddTemplate(name string, vars []*rt.Pair[string, string]) string {
 //line ../../../src/main/kotlin/Init.kt:47:95
 	return template(name, vars)
@@ -95,9 +95,9 @@ func isControl(c rune) bool {
 	return _t1 >= 127 && _t1 <= 159
 }
 
+//line ../../../src/main/kotlin/Init.kt:50:1
+
 // `init [dir] [--module p] [--name n] [--force] [--local-rt d] [--gokt-version v] [--maven-local] [--workspace]`; null with a message on stderr for a bad command line.
-//
-//line ../../../src/main/kotlin/Init.kt:52:1
 func ParseInit(args []string) *InitOptions {
 	var dir *string = nil
 	var module *string = nil
@@ -181,9 +181,9 @@ func ParseInit(args []string) *InitOptions {
 	return NewInitOptions(_t2, module, name, force, localRt, version, mavenLocal, workspace)
 }
 
+//line ../../../src/main/kotlin/Init.kt:94:1
+
 // The last part of a derived module path: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`.
-//
-//line ../../../src/main/kotlin/Init.kt:96:1
 func DeriveModulePart(dirName string) string {
 	sb := new(strings.Builder)
 	for _, c := range strings.ToLower(dirName) {
@@ -240,9 +240,9 @@ func DeriveModulePart(dirName string) string {
 	return s
 }
 
+//line ../../../src/main/kotlin/Init.kt:102:1
+
 // `gokt init`: writes a minimal project that builds, runs and opens in IntelliJ (S8-07). Returns the exit code.
-//
-//line ../../../src/main/kotlin/Init.kt:104:1
 func RunInit(o *InitOptions) int {
 	target := filepath.Clean(rt.Must(filepath.Abs(o.Dir)))
 	_t1 := rt.ResultOf(os.ReadDir(target))

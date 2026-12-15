@@ -147,9 +147,9 @@ func (c *CommandTableType) commandLine(c_ *Command) string {
 	return _t1 + _t2
 }
 
+//line ../../../src/main/kotlin/CommandTable.kt:177:1
+
 // The usage text of [list]: one line per command, the global options and the exit codes (the text of the JVM CLI when [list] is its table).
-//
-//line ../../../src/main/kotlin/CommandTable.kt:179:5
 func (c *CommandTableType) Usage(list []*Command) string {
 //line ../../../src/main/kotlin/CommandTable.kt:179:57
 	builder := new(strings.Builder)
@@ -221,9 +221,9 @@ func (c *CommandTableType) Usage(list []*Command) string {
 	return builder.String()
 }
 
+//line ../../../src/main/kotlin/CommandTable.kt:191:1
+
 // The help of one command: synopsis, summary, options, exit code.
-//
-//line ../../../src/main/kotlin/CommandTable.kt:193:5
 func (c *CommandTableType) Help(c_ *Command) string {
 //line ../../../src/main/kotlin/CommandTable.kt:193:36
 	builder := new(strings.Builder)

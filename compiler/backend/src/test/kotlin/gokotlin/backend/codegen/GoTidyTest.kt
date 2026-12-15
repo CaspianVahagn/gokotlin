@@ -140,4 +140,27 @@ class GoTidyTest {
         val out = GoTidy.decls(listOf(d, VarDecl("_t3", init = BasicLit.int(1))))
         assertEquals(Printer.print(d), Printer.print(out[0]))
     }
+
+    @Test
+    fun `star of an address is the place itself, read or written, but not of a composite literal`() {
+        // P-320 (RW-15): `*&os.Args`, `*&s.Hits = 10`
+        val args = Selector(id("os"), "Args")
+        val hits = Selector(id("s"), "Hits")
+        val lit = CompositeLit(GoType.Named(null, "T"))
+        val d = fn(
+            ExprStmt(Call(id("f"), listOf(Star(Unary("&", args))))),
+            Assign(listOf(Star(Unary("&", hits))), "=", listOf(Binary("+", Star(Unary("&", hits)), BasicLit.int(5)))),
+            ExprStmt(Call(Selector(Paren(Star(Unary("&", id("x")))), "M"))),
+            ExprStmt(Call(Selector(Paren(Star(Unary("&", lit))), "M"))),
+        )
+        assertEquals(
+            Printer.print(fn(
+                ExprStmt(Call(id("f"), listOf(args))),
+                Assign(listOf(hits), "=", listOf(Binary("+", hits, BasicLit.int(5)))),
+                ExprStmt(Call(Selector(id("x"), "M"))),
+                ExprStmt(Call(Selector(Paren(Star(Unary("&", lit))), "M"))),
+            )),
+            print(d),
+        )
+    }
 }

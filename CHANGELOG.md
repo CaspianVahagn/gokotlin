@@ -4,6 +4,14 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### Changed (breaking first)
+
+- P-320 (RW-15, ADR-0048 amendment P-320): the built-in `bind.nonNull` symbols are trusted, no longer checked: `context.Background()`, `os.Stdout`, `r.Context()`, `io.Discard`, `slog.New(...)`, `db.BeginTx(...)` and the others are the plain Go call or read (`ctx, cancel := context.WithCancel(bg)` without `rt.NonNilResults`). A Go program that sets `os.Stdout = nil` itself now fails at the first use of the value instead of at the read. The field `http.Request.URL`, the interface method `net.Listener.Addr` and a project's own `bind.nonNull` symbols keep the check. Readable Go: `*&os.Args` is `os.Args`; a KDoc doc comment has no empty `//` line before the declaration any more (the `//line` directive stands above the comment); `*ids.toTypedArray()` into a Go `...any` is one copy, `rt.WidenList[any](ids)...`. Docs: an `inline fun` with a `try` is copied into every call site, prefer a plain `fun` for a large guarded body (RW-13)
+
+### Fixed
+
+- P-321 (silently wrong): an enum entry made through a secondary constructor whose `this(...)` argument needs statements (`constructor(parts: List<String>) : this(parts.joinToString("+"))`) skipped the primary constructor's `init` blocks (and a property it set was reported as not set). The arguments are now package variables of the entry, evaluated once (`var tagALabel = func() string { ... }()`)
+
 ### New
 
 - P-312 (ADR-0053): `ByteArray.view(from, to)` / `view(from)`, a byte range over the same memory (Go `b[from:to:to]`, no copy) for Go calls (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`), and Kotlin's `ByteArray.decodeToString(startIndex, endIndex)` / `decodeToString(startIndex)` (Go `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads the map without an allocation). Found by the gokt-1brc port, where it makes r3..r6 about 4x faster (now at the speed of the Go original)

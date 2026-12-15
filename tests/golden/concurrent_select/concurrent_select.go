@@ -132,7 +132,7 @@ func Ticks() int {
 func main() {
 //line concurrent_select.kt:83:1
 	defer rt.Uncaught()
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line concurrent_select.kt:84:5
 	ctx, cancel := context.WithCancel(_t1)
 	results := make(chan string, 1)
@@ -145,14 +145,14 @@ func main() {
 	nums <- 2
 	nums <- 3
 	close(nums)
-	_t2 := rt.NonNil(context.Background(), "context.Background")
+	_t2 := context.Background()
 //line concurrent_select.kt:95:5
 	open, closeOpen := context.WithCancel(_t2)
 	fmt.Println(Drain(open, nums))
 	closeOpen()
 	fmt.Println(PollUntilDone(ctx, make(chan int)))
 //line concurrent_select.kt:100:38
-	_t3 := rt.NonNil(context.Background(), "context.Background")
+	_t3 := context.Background()
 //line concurrent_select.kt:100:5
 	timed, stop := context.WithTimeout(_t3, time.Millisecond*5)
 	defer func() {

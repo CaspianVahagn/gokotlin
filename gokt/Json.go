@@ -10,10 +10,10 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Json.kt:2:1
+
 // A small JSON reader (P-252a): the response of the JVM compiler to a compile request (cli/.../CompileMain.kt) and the output of `go mod download -json`. Objects keep the
 // order of their members, numbers stay text. What it cannot read is a [JsonException].
-//
-//line ../../../src/main/kotlin/Json.kt:5:1
 type JsonException struct {
 	rt.ExceptionBase
 }
@@ -190,9 +190,9 @@ func NewJsonObject(members []*rt.Pair[string, JsonValue]) *JsonObject {
 	return j
 }
 
+//line ../../../src/main/kotlin/Json.kt:19:1
+
 // The value of the member [key] (the last one when it is there twice), or null.
-//
-//line ../../../src/main/kotlin/Json.kt:21:5
 func (j *JsonObject) Get(key string) JsonValue {
 //line ../../../src/main/kotlin/Json.kt:21:48
 	_t1 := j.Members
@@ -228,9 +228,9 @@ loop:
 	return _t2.Second
 }
 
+//line ../../../src/main/kotlin/Json.kt:22:1
+
 // The string member [key]; null when it is absent or `null`, a [JsonException] when it is something else.
-//
-//line ../../../src/main/kotlin/Json.kt:24:5
 func (j *JsonObject) String(key string) *string {
 	_t1 := j.Get(key)
 //line ../../../src/main/kotlin/Json.kt:25:17
@@ -253,9 +253,9 @@ func (j *JsonObject) String(key string) *string {
 	panic(NewJsonException("'" + key + "' is not a string"))
 }
 
+//line ../../../src/main/kotlin/Json.kt:30:1
+
 // The integer member [key], or null when it is absent or no integer.
-//
-//line ../../../src/main/kotlin/Json.kt:32:5
 func (j *JsonObject) Int(key string) *int {
 	v := j.Get(key)
 	if _t1, _t2 := v.(*JsonNumber); _t2 {
@@ -266,9 +266,9 @@ func (j *JsonObject) Int(key string) *int {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Json.kt:37:1
+
 // The value of the JSON text [text].
-//
-//line ../../../src/main/kotlin/Json.kt:39:1
 func ParseJson(text string) JsonValue {
 	p := NewJsonParser(text)
 	p.Skip()
@@ -474,10 +474,10 @@ func (j *JsonParser) hex4() int {
 	return v
 }
 
+//line ../../../src/main/kotlin/Json.kt:139:1
+
 // The string at the opening quote; `\uXXXX` escapes, a surrogate pair as one code point. Strings are UTF-8 and indexed by byte: the text between escapes is copied as it is
 // (a byte of a multi-byte character never reads as `"` or `\`).
-//
-//line ../../../src/main/kotlin/Json.kt:142:5
 func (j *JsonParser) Str() string {
 	sb := new(strings.Builder)
 	j.I++

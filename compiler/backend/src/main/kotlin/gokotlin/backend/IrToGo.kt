@@ -4982,7 +4982,24 @@ class IrToGo(
             return if (base.type is GoType.Slice && base.elts.isEmpty()) c.args[1] else null
         }
 
-        override fun spreadAs(e: IrExpression, elem: IrType): GoExpr? = spreadSlice(e, elem)?.first
+        override fun spreadAs(e: IrExpression, elem: IrType): GoExpr? = spreadSlice(e, elem)?.let { (g, copied) -> if (copied) uncopied(g) else g }
+
+        /**
+         * P-320 (RW-15, Q765): the copy [g] that [spreadSlice] made (`rt.WidenList[any](...)`, `rt.PtrList(...)`, `rt.WidenStructList[...](...)`) of a slice that is itself a
+         * fresh copy, `append([]T{}, xs...)` (what `toTypedArray()` is), as the copy of `xs`: `*ids.toTypedArray()` into `...any` is `rt.WidenList[any](ids)...`, one copy
+         * instead of two. Only for a Go variadic ([spreadAs]): the copy of a nil `xs` is nil, where the copy of the copy was an empty slice; Go passes nil for no arguments
+         * itself, while a Kotlin `vararg` parameter must not look like a null array. [g] as it is for any other shape.
+         */
+        private fun uncopied(g: GoExpr): GoExpr {
+            val widen = g as? Call ?: return g
+            val fn = widen.fn as? Selector ?: return g
+            if (fn.sel !in setOf("WidenList", "WidenStructList", "PtrList") || (fn.x as? Ident)?.name != imports.use(Templates.RT) || widen.args.size != 1 || widen.ellipsis) return g
+            val copy = widen.args[0] as? Call ?: return g
+            if ((copy.fn as? Ident)?.name != "append" || !copy.ellipsis || copy.args.size != 2) return g
+            val lit = copy.args[0] as? CompositeLit ?: return g
+            if (lit.elts.isNotEmpty() || lit.type !is GoType.Slice) return g
+            return widen.copy(args = listOf(copy.args[1]))
+        }
 
         /**
          * P-224 (Q570): the spread `*arr` ([e], an `Array<A>`) given to a `vararg` of the element type [elem] (instantiated), as the Go slice that the variadic takes, and

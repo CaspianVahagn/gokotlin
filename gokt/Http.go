@@ -13,9 +13,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/Http.kt:14:1
+
 // The result of a download: the SHA-256 of what was written.
-//
-//line ../../../src/main/kotlin/Http.kt:16:1
 type Downloaded struct {
 	Sha256 string
 	Bytes  int64
@@ -34,10 +34,10 @@ func client() *http.Client {
 	return c
 }
 
+//line ../../../src/main/kotlin/Http.kt:25:1
+
 // Opens [url] for reading: an `http(s)://` URL is fetched (redirects followed, a status other than 200 is an error), a `file://` URL is a local file
 // (the mirrors of the tests, GOKT_MAVEN_URL=file://...).
-//
-//line ../../../src/main/kotlin/Http.kt:28:1
 func OpenUrl(url string) io.ReadCloser {
 	if strings.HasPrefix(url, "file://") {
 		text := url
@@ -101,9 +101,9 @@ func OpenUrl(url string) io.ReadCloser {
 	return rt.NotNil(resp.Body)
 }
 
+//line ../../../src/main/kotlin/Http.kt:45:1
+
 // The whole content of [url] as text (a checksum file, a manifest).
-//
-//line ../../../src/main/kotlin/Http.kt:47:1
 func FetchText(url string) string {
 	body := OpenUrl(url)
 	defer func() {
@@ -114,10 +114,10 @@ func FetchText(url string) string {
 	return string(rt.Must(io.ReadAll(body)))
 }
 
+//line ../../../src/main/kotlin/Http.kt:57:1
+
 // Downloads [url] to [dest] through [dest].part, which is renamed when the download is complete and, with [expectedSha256], has the expected SHA-256: a file in place
 // is always a verified one. Returns the checksum.
-//
-//line ../../../src/main/kotlin/Http.kt:60:1
 func Download(url string, dest string, expectedSha256 *string, what string) *Downloaded {
 	if VerboseOutput() {
 //line ../../../src/main/kotlin/Http.kt:61:26
@@ -165,10 +165,10 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 	return NewDownloaded(sum, n)
 }
 
+//line ../../../src/main/kotlin/Http.kt:88:1
+
 // The URL that [url] redirects to once (not followed further), or [url] when it does not redirect. The Adoptium API answers with the URL of the release asset
 // at GitHub, whose `.sha256.txt` carries the checksum.
-//
-//line ../../../src/main/kotlin/Http.kt:91:1
 func FirstRedirect(url string) string {
 	c := client()
 	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
@@ -215,9 +215,9 @@ func FirstRedirect(url string) string {
 	return url
 }
 
+//line ../../../src/main/kotlin/Http.kt:106:1
+
 // True when [url] answers a HEAD request with a status below 400 within [timeout]. Returns the status line or the error text.
-//
-//line ../../../src/main/kotlin/Http.kt:108:1
 func Probe(url string, timeout time.Duration) (result string) {
 	c := &http.Client{}
 	c.Timeout = timeout

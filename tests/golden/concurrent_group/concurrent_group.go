@@ -51,7 +51,7 @@ func main() {
 	})
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
-		<-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done())
+		<-rt.NotNil(r.Context().Done())
 		ended <- "the client went away"
 	})
 	server := rt.NotNil(httptest.NewServer(mux))
@@ -61,7 +61,7 @@ func main() {
 //line concurrent_group.kt:39:11
 	}()
 //line concurrent_group.kt:41:38
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line concurrent_group.kt:41:5
 	ctx, cancel := context.WithTimeout(_t1, time.Second*10)
 	defer func() {
@@ -164,7 +164,7 @@ func main() {
 			}
 //line concurrent_group.kt:76:5
 		}()
-		g_2 := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+		g_2 := rt.NewGroup(context.Background())
 //line concurrent_group.kt:77:17
 		g_2.Go(func() {
 //line concurrent_group.kt:77:22
@@ -175,7 +175,7 @@ func main() {
 //line concurrent_group.kt:76:5
 	}()
 //line concurrent_group.kt:83:39
-	_t4 := rt.NonNil(context.Background(), "context.Background")
+	_t4 := context.Background()
 //line concurrent_group.kt:83:5
 	parent, stop := context.WithCancel(_t4)
 	{
@@ -201,7 +201,7 @@ func main() {
 	raw := make(chan string, 1)
 	{
 //line concurrent_group.kt:96:5
-		g_4 := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+		g_4 := rt.NewGroup(context.Background())
 //line concurrent_group.kt:96:20
 		go func() {
 //line concurrent_group.kt:96:29

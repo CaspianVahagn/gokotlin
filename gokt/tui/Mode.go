@@ -10,10 +10,10 @@ import (
 	"github.com/charmbracelet/x/term"
 )
 
+//line ../../../src/main/kotlin/tui/Mode.kt:8:1
+
 // The switches of the command line (`gokt --plain`, `--yes`, `--accessible`), before the command. The environment variables `GOKT_PLAIN=1`, `GOKT_YES=1` and
 // `GOKT_ACCESSIBLE=1` set the same switches ([uiMode] reads both).
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:11:1
 type UiFlags struct {
 	// No huh, no spinner, no colours: the plain line output.
 	Plain bool
@@ -29,9 +29,9 @@ func NewUiFlags(plain bool, yes bool, accessible bool) *UiFlags {
 	return &UiFlags{Plain: plain, Yes: yes, Accessible: accessible}
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:19:1
+
 // How the user interface looks.
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:21:1
 type UiKind int
 
 //line ../../../src/main/kotlin/tui/Mode.kt:21:1
@@ -74,9 +74,9 @@ func UiKindValueOf(name string) UiKind {
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.UiKind."+name), nil))
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:33:1
+
 // The decision of [uiMode].
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:35:1
 type Ui struct {
 	// FULL, ACCESSIBLE or PLAIN.
 	Kind UiKind
@@ -94,9 +94,9 @@ func NewUi(kind UiKind, yes bool, colors bool, linePrompts bool) *Ui {
 	return &Ui{Kind: kind, Yes: yes, Colors: colors, LinePrompts: linePrompts}
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:45:1
+
 // What [uiMode] needs to know about one standard stream: whether it is a terminal. The only place that looks is [processStream].
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:47:1
 type Stream struct {
 	// True when the stream is attached to a terminal.
 	IsTerminal bool
@@ -108,17 +108,17 @@ func NewStream(isTerminal bool) *Stream {
 	return &Stream{IsTerminal: isTerminal}
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:51:1
+
 // Looks at [file] once: a [Stream] that is a terminal or not. The only call of the terminal check of this package.
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:53:1
 func ProcessStream(file *os.File) *Stream {
 //line ../../../src/main/kotlin/tui/Mode.kt:53:87
 	return NewStream(file != nil && term.IsTerminal(uintptr(uint64(file.Fd()))))
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:54:1
+
 // The process environment as a map (`KEY=value` lines split at the first `=`).
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:56:1
 func ProcessEnv() map[string]string {
 	env := map[string]string{}
 	for _, line := range os.Environ() {
@@ -145,13 +145,13 @@ func map_text(m map[string]string, key string) string {
 	return _t1
 }
 
+//line ../../../src/main/kotlin/tui/Mode.kt:68:1
+
 // The one decision of the package: which user interface to use. Nothing else inspects the terminal or the environment.
 //
 // Order: `--plain` (`GOKT_PLAIN=1`) is [UiKind.PLAIN]; `--accessible` (`GOKT_ACCESSIBLE=1`) is [UiKind.ACCESSIBLE]; `CI` set and not `false` / `0` is PLAIN;
 // `TERM=dumb` is ACCESSIBLE with a terminal stdin and PLAIN without; a stdin or stdout that is not a terminal is PLAIN; everything else is [UiKind.FULL].
 // `NO_COLOR` (non-empty) switches the colours off. `--yes` (`GOKT_YES=1`) is independent of the kind.
-//
-//line ../../../src/main/kotlin/tui/Mode.kt:74:1
 func UiMode(env map[string]string, stdin *Stream, stdout *Stream, flags *UiFlags) *Ui {
 	yes := flags.Yes || map_text(env, "GOKT_YES") == "1"
 	plain := flags.Plain || map_text(env, "GOKT_PLAIN") == "1"

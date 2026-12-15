@@ -259,11 +259,11 @@ func Show[V any](m map[string]V, keys ...string) {
 func main() {
 //line mapof_inline_entries.kt:64:1
 	defer rt.Uncaught()
-	r := rt.NonNil(httptest.NewRequest("GET", "/run?env=prod&x=1", nil), "httptest.NewRequest")
+	r := httptest.NewRequest("GET", "/run?env=prod&x=1", nil)
 	Show(Map2(r), "a", "env")
 	Show(Map2b(r), "a", "env")
 	Show(Map1(r), "env")
-	Show(Map2(rt.NonNil(httptest.NewRequest("GET", "/run", nil), "httptest.NewRequest")), "a", "env")
+	Show(Map2(httptest.NewRequest("GET", "/run", nil)), "a", "env")
 	Show(First(" hi "), "q", "b", "c")
 	Show(Middle(" hi "), "a", "q", "c")
 	Show(Last(" hi "), "a", "b", "q")

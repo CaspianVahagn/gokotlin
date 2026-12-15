@@ -14,9 +14,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/BindCommands.kt:10:1
+
 // One line per name and file annotation of a source as [scanSource] reads it; the strings as the hex of their UTF-8 bytes (`SourceNames` of the JVM prints the same).
-//
-//line ../../../src/main/kotlin/BindCommands.kt:12:1
 func SourceScanLines(text string) []string {
 	scan := ScanSource(text)
 	out := []string{}
@@ -143,9 +143,9 @@ func SourceScanLines(text string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/BindCommands.kt:23:1
+
 // `gokt source-names <file.kt>...`: `file <path>` and the [sourceScanLines] of each file.
-//
-//line ../../../src/main/kotlin/BindCommands.kt:25:1
 func SourceNamesCommand(files []string) int {
 	for _, f := range files {
 		fmt.Println("file " + f)
@@ -158,10 +158,10 @@ func SourceNamesCommand(files []string) int {
 	return 0
 }
 
+//line ../../../src/main/kotlin/BindCommands.kt:34:1
+
 // `gokt bind-stubs --dir <module> --out <dir> [--cache <dir>] [--work <dir>] [--classpath <cp>] [--transitive] [--extra a,b] [--non-null a,b] [--tags a,b] <file.kt>...`: the stubs
 // of the files written below `--out` as a build writes them, the written files on stdout (one per line), the messages on stderr. The binder from `GOKT_BIND` / `GOKT_BIND_DIR`.
-//
-//line ../../../src/main/kotlin/BindCommands.kt:37:1
 func BindStubsCommand(args []string) int {
 	values := map[string]string{}
 	files := []string{}
@@ -340,12 +340,12 @@ func BindStubsCommand(args []string) int {
 	return 0
 }
 
+//line ../../../src/main/kotlin/BindCommands.kt:82:1
+
 // P-260: `gokt stub-gen --out <dir> [--non-null a,b] [--qualifiers a,b] <bind.json>...`: the stubs of bind JSON files below `--out` as a build writes them (`go/<path>.kt`, an
 // unchanged file not written again, stale ones of `<out>/go` removed, P-188), with the stub generator alone: no `go list`, no `gokt-bind`, no cache. `--qualifiers` (P-303):
 // the import paths that a source would import as a qualifier ([BindRequest.qualifiers]). The files are read in the order of their names, as the binding cache returns them.
 // stdout: `warning <text>` per `bind.nonNull` warning, then `file <path>` per stub, sorted by path. A bind file that cannot be read is `gokt: <message>` and exit 1.
-//
-//line ../../../src/main/kotlin/BindCommands.kt:87:1
 func StubGenCommand(args []string) int {
 	var out *string = nil
 	nonNull := []string{}

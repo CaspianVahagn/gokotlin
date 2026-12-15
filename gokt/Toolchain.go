@@ -37,9 +37,9 @@ func JavaExecutable() string {
 	return "java"
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:24:1
+
 // The classpath separator of this OS.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:26:1
 func PathListSeparator() string {
 //line ../../../src/main/kotlin/Toolchain.kt:26:39
 	if "linux" == "windows" {
@@ -50,9 +50,9 @@ func PathListSeparator() string {
 	return ":"
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:27:1
+
 // The major version of the JDK at [home], read from its `release` file (no process is started); 0 when [home] is no JDK.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:29:1
 func JavaMajor(home string) int {
 	if !IsFile(filepath.Join(home, "bin", JavaExecutable())) {
 //line ../../../src/main/kotlin/Toolchain.kt:30:55
@@ -159,9 +159,9 @@ func JavaMajor(home string) int {
 	return 0
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:42:1
+
 // The `Contents/Home` of a macOS JDK bundle, else [dir] itself.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:44:1
 func JdkHomeIn(dir string) string {
 	mac := filepath.Join(dir, "Contents", "Home")
 	if IsFile(filepath.Join(mac, "bin", JavaExecutable())) {
@@ -172,17 +172,17 @@ func JdkHomeIn(dir string) string {
 	return dir
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:48:1
+
 // Where the JDK 25 that this launcher downloaded lives (`~/.gokt/jdk/temurin-25`).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:50:1
 func DownloadedJdk(s *Settings) string {
 //line ../../../src/main/kotlin/Toolchain.kt:50:75
 	return filepath.Join(s.Home, "jdk", "temurin-25")
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:51:1
+
 // The JDK that is used and why (`source`): see [resolveJdk].
-//
-//line ../../../src/main/kotlin/Toolchain.kt:53:1
 type JdkChoice struct {
 	Home   string
 	Source string
@@ -195,25 +195,25 @@ func NewJdkChoice(home string, source string, major int) *JdkChoice {
 	return &JdkChoice{Home: home, Source: source, Major: major}
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:54:1
+
 // The JDK 25 that is used without asking and without downloading, or null when there is none (or one of the managers' JDKs is the first found and a person should choose: [resolveJdk]).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:56:1
 func FindJdk(s *Settings, env *JdkEnv) *JdkChoice {
 //line ../../../src/main/kotlin/Toolchain.kt:56:110
 	return ResolveJdk(s, env).Choice
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:57:1
+
 // The message of a missing JDK when downloads are off.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:59:1
 func NoJdkMessage() string {
 	return "no JDK " + strconv.Itoa(REQUIRED_JAVA) + " found (GOKT_JAVA_HOME, JAVA_HOME, java on PATH) and downloads are off (--no-download / GOKT_NO_DOWNLOAD): install a JDK " + strconv.Itoa(REQUIRED_JAVA) + " or unset the option"
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:63:1
+
 // A JDK 25: the stored or pinned or environment one, else (with a terminal) the one the user picks from the JDKs found, else (no terminal, `--yes`, CI) the first found,
 // else the Temurin 25 download (unless downloads are off).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:66:1
 func EnsureJdk(s *Settings, tui_ *tui.Tui, env *JdkEnv) *JdkChoice {
 	r := ResolveJdk(s, env)
 	found := r.Choice
@@ -242,10 +242,10 @@ func EnsureJdk(s *Settings, tui_ *tui.Tui, env *JdkEnv) *JdkChoice {
 	return DownloadJdk(s)
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:83:1
+
 // Downloads Temurin 25 into `~/.gokt/jdk/temurin-25` (ADR-0033 #3). The archive URL is the one the Adoptium API redirects to (GitHub release asset), or GOKT_JDK_URL;
 // the SHA-256 comes from `<archive url>.sha256.txt`, which Temurin publishes next to every archive, and is checked before the archive is unpacked.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:86:1
 func DownloadJdk(s *Settings) *JdkChoice {
 	_t1 := s.JdkUrl
 //line ../../../src/main/kotlin/Toolchain.kt:87:5
@@ -326,17 +326,17 @@ func DownloadJdk(s *Settings) *JdkChoice {
 	return NewJdkChoice(home, "downloaded to "+s.Home, m)
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:115:1
+
 // The archive URL that Adoptium serves for the latest Temurin [REQUIRED_JAVA] of this machine (the redirect target).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:117:1
 func LatestJdkUrl() string {
 //line ../../../src/main/kotlin/Toolchain.kt:117:167
 	return FirstRedirect("https://api.adoptium.net/v3/binary/latest/" + strconv.Itoa(REQUIRED_JAVA) + "/ga/" + AdoptiumOs() + "/" + AdoptiumArch() + "/jdk/hotspot/normal/eclipse")
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:118:1
+
 // The archive URL the downloaded JDK was made from (the first line of its `.gokt-complete`), or null when there is no downloaded JDK.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:120:1
 func DownloadedJdkUrl(s *Settings) *string {
 	marker := filepath.Join(DownloadedJdk(s), ".gokt-complete")
 	if !IsFile(marker) {
@@ -382,17 +382,17 @@ func DownloadedJdkUrl(s *Settings) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:125:1
+
 // True when the downloaded JDK ([recorded] archive URL) is not the current Temurin ([latest]): the build in the file name differs.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:127:1
 func JdkOutdated(recorded *string, latest *string) bool {
 //line ../../../src/main/kotlin/Toolchain.kt:127:120
 	return recorded != nil && latest != nil && !rt.EqPtr(recorded, latest)
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:128:1
+
 // The file name of a Temurin archive URL (`OpenJDK25U-jdk_x64_linux_hotspot_25.0.5_8.tar.gz`), for messages.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:130:1
 func JdkArchiveName(url string) string {
 //line ../../../src/main/kotlin/Toolchain.kt:130:47
 	text := url
@@ -407,10 +407,10 @@ func JdkArchiveName(url string) string {
 	return text[index+len("/"):]
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:133:1
+
 // P-132 (Q353): the archive URL of a newer Temurin than the downloaded JDK, or null when it is current, there is no downloaded JDK, the URL is fixed by `GOKT_JDK_URL`, or the
 // answer cannot be had (offline: this is a hint, never an error).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:136:1
 func NewerJdkUrl(s *Settings) *string {
 	if s.JdkUrl != nil {
 //line ../../../src/main/kotlin/Toolchain.kt:137:27
@@ -458,9 +458,9 @@ func NewerJdkUrl(s *Settings) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:142:1
+
 // One jar of the compiler's runtime classpath (a line of `classpath.txt` in `cli-<v>-classpath.jar`).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:144:1
 type JarEntry struct {
 	Repo     string
 	Group    string
@@ -511,17 +511,17 @@ func ArtifactUrl(base string, group string, artifact string, version string, suf
 	return base + "/" + strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/" + version + "/" + artifact + "-" + version + suffix
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:156:1
+
 // The manifest is the entry `classpath.txt` of a jar: JitPack serves jars, POMs and `.module` files only (P-85; a `.txt` was dropped in v0.2.0-alpha.3).
-//
-//line ../../../src/main/kotlin/Toolchain.kt:158:1
 func ManifestUrl(s *Settings, version string) string {
 //line ../../../src/main/kotlin/Toolchain.kt:158:143
 	return ArtifactUrl(MavenBase(s, "jitpack"), GOKOTLIN_GROUP, "cli", version, "-classpath.jar")
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:159:1
+
 // Downloads the manifest jar of [version] into [work] and returns its `classpath.txt`.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:161:1
 func FetchManifest(s *Settings, version string, work string) string {
 	jar := filepath.Join(work, "classpath.jar")
 	Download(ManifestUrl(s, version), jar, nil, "the classpath manifest of "+version)
@@ -565,9 +565,9 @@ func ParseManifest(text string) []*JarEntry {
 	return entries
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:186:1
+
 // The directory of the compiler jars of [version].
-//
-//line ../../../src/main/kotlin/Toolchain.kt:188:1
 func JarsDir(s *Settings, version string) string {
 //line ../../../src/main/kotlin/Toolchain.kt:188:82
 	return filepath.Join(s.Home, "jars", version)
@@ -579,10 +579,10 @@ func CompilerCached(s *Settings, version string) bool {
 	return IsFile(filepath.Join(JarsDir(s, version), ".gokt-complete"))
 }
 
+//line ../../../src/main/kotlin/Toolchain.kt:193:1
+
 // The classpath of the compiler of [version]: the jars below `~/.gokt/jars/<version>`, downloaded on the first use. The list comes from the manifest that the release
 // publishes next to the cli jar (`cli-<v>-classpath.jar`, ADR-0033 amendment, P-85); every jar is checked against the SHA-256 in it before it is placed.
-//
-//line ../../../src/main/kotlin/Toolchain.kt:196:1
 func EnsureCompiler(s *Settings, version string) string {
 	jvmHome := s.JvmHome
 	if jvmHome != nil {

@@ -165,7 +165,9 @@ class PackageBody(
 
 /**
  * The Go standard library declarations that never return nil (`NonNullSymbols.DEFAULTS`, P-160, P-236): a symbol of a package that is not bound is skipped silently; `bind.nonNull`
- * adds to the list.
+ * adds to the list. Their Go documentation guarantees the value, so the functions, variables and methods of a type that is no interface are trusted: non-null without the
+ * `rt.NonNil` check at the call (P-320, ADR-0048 amendment). The fields (`net/http.Request.URL`: a `Request()` built in Kotlin has none) and the interface methods
+ * (`net.Listener.Addr`: a Kotlin implementation may return null, P-315) keep the check, as every symbol of a project's `bind.nonNull` does.
  */
 val NON_NULL_DEFAULTS = listOf(
     "context.Background", "context.TODO",
@@ -224,9 +226,9 @@ fun resolveNonNull(packages: List<BindPackage>, symbols: List<String>, warn: (St
     for (p in packages) byPath[p.path] = p
     val mapper = TypeMapper(PackageIndex(packages), "", emptySet(), OpaqueTypes())
     val user = symbols.distinct()
-    for (symbol in NON_NULL_DEFAULTS) if (symbol !in user) resolveNonNullOne(symbol, packages, byPath, mapper)
+    for (symbol in NON_NULL_DEFAULTS) if (symbol !in user) resolveNonNullOne(symbol, packages, byPath, mapper, true)
     for (symbol in user) {
-        val problem = resolveNonNullOne(symbol, packages, byPath, mapper)
+        val problem = resolveNonNullOne(symbol, packages, byPath, mapper, symbol in NON_NULL_DEFAULTS)
         if (problem != null) warn("bind.nonNull: '$symbol' $problem (ignored)")
     }
 }
@@ -262,8 +264,11 @@ private fun nilableElements(mapper: TypeMapper, t: TypeRef): Boolean = try {
 /** P-236: a slice result counts when its elements can be nil (`[]DirEntry` of `os.ReadDir`). */
 private fun nilableResults(mapper: TypeMapper, results: List<BindParam>): Boolean = results.any { r -> !r.type.isError && (nilableResult(mapper, r.type) || nilableElements(mapper, r.type)) }
 
-/** Marks the declaration that [symbol] names; the reason it cannot be listed, or null. */
-private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPath: Map<String, BindPackage>, mapper: TypeMapper): String? {
+/**
+ * Marks the declaration that [symbol] names; the reason it cannot be listed, or null. [trusted]: a symbol of [NON_NULL_DEFAULTS], whose value the stub does not check when it
+ * is a function, a variable or a method of a type that is no interface (P-320).
+ */
+private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPath: Map<String, BindPackage>, mapper: TypeMapper, trusted: Boolean): String? {
     var pkg: String? = null
     for (p in packages) if (symbol.startsWith(p.path + ".") && (pkg == null || p.path.length > pkg.length)) pkg = p.path
     if (pkg == null) return NON_NULL_UNBOUND
@@ -275,6 +280,7 @@ private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPat
         if (f != null) {
             if (!nilableResults(mapper, f.results)) return "has no result that can be nil"
             f.listed = true
+            f.trusted = trusted
             return null
         }
         val v = p.values.firstOrNull { it.name == name }
@@ -282,6 +288,7 @@ private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPat
             if (v.kind == "const") return "is a constant"
             if (!nilableResult(mapper, v.type)) return "is a variable whose type cannot be nil"
             v.listed = true
+            v.trusted = trusted
             return null
         }
         return "is not a function or variable of $pkg"
@@ -297,6 +304,8 @@ private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPat
         val m = t.methods.firstOrNull { it.name == rest[1] } ?: return "is not a method or field of $pkg.${rest[0]}"
         if (!nilableResults(mapper, m.results)) return "has no result that can be nil"
         m.listed = true
+        // an interface method keeps the check: a Kotlin implementation may return nil (P-315)
+        m.trusted = trusted && t.kind != "interface"
         return null
     }
     return "is not <import path>.<Func>, <import path>.<Var>, <import path>.<Type>.<Method> or <import path>.<Type>.<Field>"
@@ -751,7 +760,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             val sig = signature(call, recv == "interface" || override, owner != null && !override && isFluent(owner, m), m.listed || (override && superListed), false, nilParams)
             val sb = StringBuilder()
             kdoc(kdocText(m.doc, m.results, sig.error), "", sb)
-            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked)).append('\n')
+            // P-320: a method of the built-in list is not checked (its Go doc guarantees the value)
+            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv, nonNull = if (m.trusted) "" else sig.checked)).append('\n')
             sb.append("public ${if (override) "override " else ""}fun ${stubEscape(name)}(${sig.params})${sig.returns}")
             if (twin && sig.error) {
                 val twinName = scope.claim(m.name + "Result", name + "Result")
@@ -993,7 +1003,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             val name = top.claim(f.name, stubLowerCamel(f.name))
             val sb = StringBuilder()
             kdoc(kdocText(f.doc, f.results, sig.error), "", sb)
-            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens, nonNull = sig.checked)).append('\n')
+            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens, nonNull = if (f.trusted) "" else sig.checked)).append('\n')
             sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${stubEscape(name)}(${sig.params})${sig.returns}")
             if (sig.error) {
                 val twin = top.claim(f.name + "Result", name + "Result")
@@ -1152,13 +1162,13 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     }
 
     fun variable(v: BindValue): String {
-        // P-160: a variable of `bind.nonNull` is non-null, its read is checked
+        // P-160: a variable of `bind.nonNull` is non-null, its read is checked; P-320: not a variable of the built-in list (`os.Stdout`, `io.Discard`)
         val listed = if (v.listed) types.nonNullResult(v.type) else null
         val type = listed ?: types.map(v.type, POS_FIELD)
         val name = top.claim(v.name, stubLowerCamel(v.name))
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type), nonNull = if (listed != null) "0" else "")).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type), nonNull = if (listed != null && !v.trusted) "0" else "")).append('\n')
         sb.append("public external var ${stubEscape(name)}: $type")
         return sb.toString()
     }

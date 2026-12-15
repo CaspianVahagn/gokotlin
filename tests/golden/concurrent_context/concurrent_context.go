@@ -56,7 +56,7 @@ func main() {
 	fmt.Println(time.Hour*2 + time.Minute*30)
 	fmt.Println(time.Microsecond*250 + time.Nanosecond*5)
 //line concurrent_context.kt:28:5
-	root := rt.NonNil(context.Background(), "context.Background")
+	root := context.Background()
 	fmt.Println(Describe(root))
 //line concurrent_context.kt:32:5
 	ctx, cancel := context.WithCancel(root)

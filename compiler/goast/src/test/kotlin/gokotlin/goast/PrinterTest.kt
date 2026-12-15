@@ -344,4 +344,41 @@ class PrinterTest {
         assertTrue("\tf(`one \"1\"\ntwo\nthree`)\n" in out, out)
         assertEquals(listOf("a.kt:3:5", "a.kt:4:5"), Regex("(?m)^//line (.*)$").findAll(out).map { it.groupValues[1] }.toList(), out)
     }
+
+    @Test
+    fun docCommentHasTheLineDirectiveAboveItSoGofmtAddsNoEmptyCommentLine() {
+        // P-320 (RW-15): `// text` then `//line` made gofmt write `//` between them; the directive goes above the comment, an empty line apart
+        val f = GoFile("p", decls = listOf(
+            FuncDecl(null, "Greet", body = Block(), pos = SourcePos("a.kt", 10, 5), doc = listOf("Greets.", "", "More.")),
+            VarDecl("x", init = lit(1), pos = SourcePos("a.kt", 12, 1), doc = listOf("The x.")),
+        ))
+        val out = Printer(LineDirectivePolicy.onChange { it }).print(f)
+        assertTrue("//line a.kt:6:1\n\n// Greets.\n//\n// More.\nfunc Greet() {}\n" in out, out)
+        // a directive above a declaration that follows another one is written even when the implied line would match
+        assertTrue("//line a.kt:10:1\n\n// The x.\nvar x = 1\n" in out, out)
+        assertEquals(Gofmt.format(out), out, "not gofmt-stable")
+        // the declaration lands on its Kotlin line: the directive's line plus the empty line and the comment
+        val lines = out.lines()
+        val greet = lines.indexOf("func Greet() {}")
+        val directive = lines.indexOf("//line a.kt:6:1")
+        assertEquals(10, 6 + (greet - directive - 1))
+    }
+
+    @Test
+    fun docCommentKeepsTheDirectiveBelowWhenItCannotGoAbove() {
+        // a KDoc at the top of the Kotlin file (the line would be before line 1), and a `//go:embed` variable (the directive has to be directly above it)
+        val top = GoFile("p", decls = listOf(FuncDecl(null, "F", body = Block(), pos = SourcePos("a.kt", 2, 1), doc = listOf("F."))))
+        assertTrue("// F.\n//line a.kt:2:1\nfunc F() {}\n" in Printer(LineDirectivePolicy.onChange { it }).print(top))
+        val embed = GoFile("p", decls = listOf(VarDecl("notes", named("string"), pos = SourcePos("a.kt", 9, 1), directives = listOf("go:embed notes.txt"), doc = listOf("Notes."))))
+        assertTrue("// Notes.\n//go:embed notes.txt\n//line a.kt:9:1\nvar notes string\n" in Printer(LineDirectivePolicy.onChange { it }).print(embed))
+        // no directives at all: just the comment
+        assertTrue("\n// F.\nfunc F() {}\n" in Printer.print(top))
+    }
+
+    @Test
+    fun varDeclWithSeveralNames() {
+        // P-321: `var a, b = f()`
+        val f = GoFile("p", decls = listOf(VarDecl("a", init = call(id("f")), more = listOf("b"))))
+        assertTrue("var a, b = f()\n" in assertGofmtStable(f))
+    }
 }

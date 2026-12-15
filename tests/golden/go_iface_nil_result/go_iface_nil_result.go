@@ -258,7 +258,7 @@ func main() {
 //line go_iface_nil_result.kt:87:5
 	}()
 //line go_iface_nil_result.kt:94:5
-	fmt.Println(rt.Must(fmt.Fprintln(rt.NonNil(io.Discard, "io.Discard"), "dropped")))
+	fmt.Println(rt.Must(fmt.Fprintln(io.Discard, "dropped")))
 	l := rt.NonNil(rt.Must(net.Listen("tcp", "127.0.0.1:0")), "net.Listen")
 	host, _, _t5 := net.SplitHostPort(rt.NonNil(l.Addr(), "net.Listener.Addr").String())
 //line go_iface_nil_result.kt:96:5

@@ -39,7 +39,7 @@ func main() {
 		mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 			entered <- struct{}{}
 			select {
-			case <-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done()):
+			case <-rt.NotNil(r.Context().Done()):
 //line ctx_http.kt:28:53
 				ended <- "the client went away"
 			case <-release:

@@ -10,15 +10,17 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line kdoc_comments.kt:2:1
+
 // Size of a kibibyte.
-//
-//line kdoc_comments.kt:4:7
 const KIB = 1024
 
+//line kdoc_comments.kt:5:1
+
 // The greeting used by [greet].
-//
-//line kdoc_comments.kt:7:1
 var Greeting = "hello"
+
+//line kdoc_comments.kt:10:1
 
 // Greets [name].
 //
@@ -26,16 +28,14 @@ var Greeting = "hello"
 //
 // @param name who to greet
 // @return the greeting line
-//
-//line kdoc_comments.kt:17:1
 func Greet(name string) string {
 //line kdoc_comments.kt:17:53
 	return Greeting + ", " + name
 }
 
+//line kdoc_comments.kt:18:1
+
 // A point on the plane.
-//
-//line kdoc_comments.kt:20:1
 type Point struct {
 	// The x coordinate.
 	X int
@@ -48,9 +48,9 @@ func NewPoint_2(x int, y int) *Point {
 	return &Point{X: x, Y: y}
 }
 
+//line kdoc_comments.kt:24:1
+
 // A point on the diagonal.
-//
-//line kdoc_comments.kt:26:5
 func NewPoint_1(d int) *Point {
 //line kdoc_comments.kt:26:27
 	p := NewPoint_2(d, d)
@@ -58,25 +58,25 @@ func NewPoint_1(d int) *Point {
 	return p
 }
 
+//line kdoc_comments.kt:27:1
+
 // The sum of the coordinates.
-//
-//line kdoc_comments.kt:29:5
 func (p *Point) Sum() int {
 //line kdoc_comments.kt:29:27
 	return p.X + p.Y
 }
 
+//line kdoc_comments.kt:31:1
+
 // The coordinates as text.
-//
-//line kdoc_comments.kt:33:9
 func (p *Point) Text() string {
 //line kdoc_comments.kt:33:27
 	return "(" + strconv.Itoa(p.X) + ", " + strconv.Itoa(p.Y) + ")"
 }
 
+//line kdoc_comments.kt:35:1
+
 // Shapes have an area.
-//
-//line kdoc_comments.kt:37:1
 type Shape interface {
 	// The area.
 	Area() float64
@@ -84,9 +84,9 @@ type Shape interface {
 	Name() string
 }
 
+//line kdoc_comments.kt:44:1
+
 // A square of side [side].
-//
-//line kdoc_comments.kt:46:1
 type Square struct {
 	Side float64
 }
@@ -109,9 +109,9 @@ func (s *Square) Name() string {
 	return "square"
 }
 
+//line kdoc_comments.kt:50:1
+
 // An open base.
-//
-//line kdoc_comments.kt:52:1
 type Base interface {
 	isBase()
 	// The label.
@@ -147,17 +147,17 @@ func NewBase(label string) Base {
 //line kdoc_comments.kt:52:1
 func (b *BaseBase) isBase() {}
 
+//line kdoc_comments.kt:52:1
+
 // The label.
-//
-//line kdoc_comments.kt:54:10
 func (b *BaseBase) Label() string {
 //line kdoc_comments.kt:54:10
 	return b.label_
 }
 
+//line kdoc_comments.kt:55:1
+
 // Describes it.
-//
-//line kdoc_comments.kt:57:10
 func (b *BaseBase) Describe() string {
 //line kdoc_comments.kt:57:48
 	return "base " + b.self.Label()
@@ -192,9 +192,9 @@ func (d *Derived) Describe() string {
 	return "derived " + d.Label()
 }
 
+//line kdoc_comments.kt:63:1
+
 // Colours of the rainbow.
-//
-//line kdoc_comments.kt:65:1
 type Color int
 
 //line kdoc_comments.kt:65:1
@@ -240,9 +240,9 @@ func newRegistry() *registry {
 	return &registry{}
 }
 
+//line kdoc_comments.kt:72:1
+
 // How many there are.
-//
-//line kdoc_comments.kt:74:5
 func (r *registry) Count() int {
 //line kdoc_comments.kt:74:25
 	return 3
@@ -254,9 +254,9 @@ func init() {
 	rt.RegisterClassName(new(registry), "Registry")
 }
 
+//line kdoc_comments.kt:70:1
+
 // The registry of everything.
-//
-//line kdoc_comments.kt:72:1
 var Registry = newRegistry()
 
 //line kdoc_comments.kt:77:1
@@ -268,17 +268,17 @@ func NewHolder() *Holder {
 	return &Holder{}
 }
 
+//line kdoc_comments.kt:78:1
+
 // Makes a holder.
-//
-//line kdoc_comments.kt:80:9
 func HolderMake() *Holder {
 //line kdoc_comments.kt:80:38
 	return NewHolder()
 }
 
+//line kdoc_comments.kt:81:1
+
 // The default size.
-//
-//line kdoc_comments.kt:83:15
 const HolderSize = 2
 
 //line kdoc_comments.kt:88:1
@@ -306,9 +306,9 @@ func parse(s string) int {
 	return *_t1
 }
 
+//line kdoc_comments.kt:93:1
+
 // Parses [s] or throws.
-//
-//line kdoc_comments.kt:95:1
 func Parse(s string) (int, error) {
 //line kdoc_comments.kt:95:1
 	return rt.Try(func() int {

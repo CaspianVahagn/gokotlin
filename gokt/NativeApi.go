@@ -15,14 +15,14 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/NativeApi.kt:18:1
+
 // What `api-dump` / `api-check` read and write by default, in the project root.
-//
-//line ../../../src/main/kotlin/NativeApi.kt:20:7
 const API_FILE = "api.txt"
 
+//line ../../../src/main/kotlin/NativeApi.kt:21:1
+
 // `base.resolve(p).toAbsolutePath().normalize()`: an absolute [p] stands for itself.
-//
-//line ../../../src/main/kotlin/NativeApi.kt:23:1
 func ResolveAgainst(base string, p string) string {
 //line ../../../src/main/kotlin/NativeApi.kt:23:59
 	if filepath.IsAbs(p) {
@@ -33,9 +33,9 @@ func ResolveAgainst(base string, p string) string {
 	return filepath.Clean(filepath.Join(base, p))
 }
 
+//line ../../../src/main/kotlin/NativeApi.kt:24:1
+
 // The value of [key] in the environment of the JVM compiler: this process' own, else what [bindEnvironment] would add ([extra], `KEY=value` lines).
-//
-//line ../../../src/main/kotlin/NativeApi.kt:26:9
 func envValue(key string, extra []string) string {
 	own := os.Getenv(key)
 	if len(own) != 0 {
@@ -93,11 +93,11 @@ loop:
 	return *_t3
 }
 
+//line ../../../src/main/kotlin/NativeApi.kt:33:1
+
 // The `gokt-api` binary (`ApiDump.find`): `GOKT_API`, else `gokt-api` next to the `gokt-bind` that `GOKT_BIND` names (`gokt setup` installs both), else built with
 // `go build ./cmd/gokt-api` from the `bind` module (`GOKT_BIND_DIR`, a checkout) into [work]. [bindEnv] is the binder's environment of the toolchain ([bindEnvironment]).
 // Null after a message when `go build` fails; a [GoktException] when none is known.
-//
-//line ../../../src/main/kotlin/NativeApi.kt:37:1
 func FindGoktApi(bindEnv func() []string, work string) *string {
 	api := os.Getenv("GOKT_API")
 	if strutil.IsNotBlank(api) && IsRegularFile(api) {
@@ -158,9 +158,9 @@ func FindGoktApi(bindEnv func() []string, work string) *string {
 	return rt.Ptr(out)
 }
 
+//line ../../../src/main/kotlin/NativeApi.kt:70:1
+
 // Runs `gokt-api` [tool] with [args] in [dir] (`ApiDump.runTool`): its exit code and stdout, its stderr straight to this process'; null after a message when it cannot start.
-//
-//line ../../../src/main/kotlin/NativeApi.kt:72:1
 func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
 	cmd := exec.Command(tool, append([]string{}, args...)...)
 	cmd.Dir = dir
@@ -183,7 +183,7 @@ func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
 	cmd.Env = append([]string{}, result...)
 	out := &bytes.Buffer{}
 	cmd.Stdout = out
-	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
+	cmd.Stderr = os.Stderr
 //line ../../../src/main/kotlin/NativeApi.kt:80:13
 	if err := cmd.Run(); err != nil {
 //line ../../../src/main/kotlin/NativeApi.kt:80:13
@@ -198,9 +198,9 @@ func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
 	return &rt.Pair[int, string]{First: 0, Second: out.String()}
 }
 
+//line ../../../src/main/kotlin/NativeApi.kt:90:1
+
 // `gokt-api dump` of the packages below [target] into [file] (`ApiDump.dumpTo`, used by `gokt export`); [work] is where `gokt-api` is built when it has to be. True on success.
-//
-//line ../../../src/main/kotlin/NativeApi.kt:92:1
 func DumpApi(bindEnv func() []string, target string, file string, work string) bool {
 	var _t1 *string
 //line ../../../src/main/kotlin/NativeApi.kt:93:16
@@ -255,16 +255,16 @@ func DumpApi(bindEnv func() []string, target string, file string, work string) b
 	r := _t5
 	if r.First != 0 {
 //line ../../../src/main/kotlin/NativeApi.kt:100:30
-		rt.Must(fmt.Fprint(rt.NonNil(os.Stderr, "os.Stderr"), r.Second))
+		rt.Must(fmt.Fprint(os.Stderr, r.Second))
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:101:5
 	return r.First == 0
 }
 
+//line ../../../src/main/kotlin/NativeApi.kt:105:1
+
 // `gokt api-dump` / `gokt api-check` ([name]) in [cwd] (`ApiDump.run`): 0 ok, 1 a difference (check), a project that does not build or packages that do not load. `--out`
 // (dump) and `--api` (check) name the file, default `api.txt` in the project root (in [cwd] with `--dir` or outside a project).
-//
-//line ../../../src/main/kotlin/NativeApi.kt:108:1
 func ApiCommand(s *Settings, version string, classpath string, name string, p *ParsedCommand, cwd string, tui_ *tui.Tui) int {
 	var _t1 *string
 //line ../../../src/main/kotlin/NativeApi.kt:109:16
@@ -433,7 +433,7 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 		fmt.Print(r.Second)
 	} else {
 //line ../../../src/main/kotlin/NativeApi.kt:132:55
-		rt.Must(fmt.Fprint(rt.NonNil(os.Stderr, "os.Stderr"), r.Second))
+		rt.Must(fmt.Fprint(os.Stderr, r.Second))
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:133:13
 	if r.First == 0 && name == "api-dump" {

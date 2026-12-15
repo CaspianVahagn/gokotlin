@@ -18,9 +18,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Binding.kt:30:1
+
 // A Go package cannot be bound: the message of the JVM's `BindException` (and its `check` failures).
-//
-//line ../../../src/main/kotlin/Binding.kt:32:1
 type BindProblem struct {
 	rt.ExceptionBase
 }
@@ -41,10 +41,10 @@ func (b *BindProblem) Kind() string {
 	return "BindProblem"
 }
 
+//line ../../../src/main/kotlin/Binding.kt:35:1
+
 // The Go packages (sorted, distinct) and the compiler extensions (by name, sorted) that some sources use (`GoBindings.Request`). P-303: [qualifiers] (sorted, distinct, a
 // part of [packages]) are the packages that a source imports as a qualifier (`import go.crypto.sha256`, ADR-0051): only their stubs get the qualifier.
-//
-//line ../../../src/main/kotlin/Binding.kt:38:1
 type BindRequest struct {
 	Packages   []string
 	Extensions []string
@@ -162,14 +162,14 @@ func (b *BindRequest) Same(other *BindRequest) bool {
 	return rt.Equals(b.Packages, other.Packages) && rt.Equals(b.Extensions, other.Extensions) && rt.Equals(b.Qualifiers, other.Qualifiers)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:45:1
+
 // P-303: the file below a stubs directory (`build/gokt/bindings/qualifiers.txt`) that lists the packages its stubs were written for as a qualifier, one import path a line.
-//
-//line ../../../src/main/kotlin/Binding.kt:47:7
 const QUALIFIERS_FILE = "qualifiers.txt"
 
+//line ../../../src/main/kotlin/Binding.kt:48:1
+
 // A compiler-shipped extension source (P-98, ADR-0038, `ExtSources.Source`): [name] (`http`), [path] below `gokotlin-ext/`, the text and the Go packages of its header.
-//
-//line ../../../src/main/kotlin/Binding.kt:50:1
 type ExtSource struct {
 	Name       string
 	Path       string
@@ -183,10 +183,10 @@ func NewExtSource(name string, path string, text string, goPackages []string) *E
 	return &ExtSource{Name: name, Path: path, Text: text, GoPackages: goPackages}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:53:1
+
 // The extension sources of the toolchain on [classpath]: the resources `gokotlin-ext/` of the jar (or the resource directory, a test's class path) that has them, sorted by path;
 // none when no entry has them.
-//
-//line ../../../src/main/kotlin/Binding.kt:56:1
 func ExtSourcesOf(classpath string) []*ExtSource {
 	for _, entry := range strings.Split(classpath, PathListSeparator()) {
 		if len(entry) == 0 {
@@ -268,7 +268,7 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 //line ../../../src/main/kotlin/Binding.kt:67:9
 			}()
 			texts := map[string]string{}
-			for _, f := range *&z.Reader.File {
+			for _, f := range z.Reader.File {
 				if !strings.HasPrefix(f.FileHeader.Name, "gokotlin-ext/") || strings.HasSuffix(f.FileHeader.Name, "/") {
 //line ../../../src/main/kotlin/Binding.kt:70:82
 					continue
@@ -329,9 +329,9 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 	return []*ExtSource{}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:88:1
+
 // The sources that [index] (`gokotlin-ext/index.txt`, one path per line) lists, read with [read], sorted by path (`ExtSources.sources`).
-//
-//line ../../../src/main/kotlin/Binding.kt:90:9
 func extSourcesFrom(index string, read func(string) *string) []*ExtSource {
 	out := []*ExtSource{}
 	_t1 := strutil.Lines(index)
@@ -398,9 +398,9 @@ func readOrNullText(path string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Binding.kt:100:1
+
 // The Go packages of the `// gokt-ext-go: a b, c` header lines of an extension source, in order (`ExtSources.goPackagesOf`).
-//
-//line ../../../src/main/kotlin/Binding.kt:102:1
 func ExtGoPackages(text string) []string {
 	out := []string{}
 	for _, line := range strutil.Lines(text) {
@@ -474,9 +474,9 @@ func splitJvmSpaceOrComma(s string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/Binding.kt:133:1
+
 // What a Go tool run left: its exit code (127: it could not be started) and its output.
-//
-//line ../../../src/main/kotlin/Binding.kt:135:1
 type ToolRun struct {
 	Exit   int
 	Stdout string
@@ -489,9 +489,9 @@ func NewToolRun(exit int, stdout string, stderr string) *ToolRun {
 	return &ToolRun{Exit: exit, Stdout: stdout, Stderr: stderr}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:136:1
+
 // Runs [name] with [args] in [dir] with the environment [env] (the whole environment; a later entry wins); stdin is empty.
-//
-//line ../../../src/main/kotlin/Binding.kt:138:1
 func RunTool(dir string, name string, args []string, env []string) *ToolRun {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	cmd.Dir = dir
@@ -518,39 +518,39 @@ func RunTool(dir string, name string, args []string, env []string) *ToolRun {
 	return NewToolRun(0, out.String(), err.String())
 }
 
+//line ../../../src/main/kotlin/Binding.kt:154:1
+
 // The directory of the stub set of [key] in the binding cache [cacheRoot].
-//
-//line ../../../src/main/kotlin/Binding.kt:156:1
 func StubSetDir(cacheRoot string, key string) string {
 //line ../../../src/main/kotlin/Binding.kt:156:87
 	return filepath.Join(cacheRoot, "stubs", key)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:157:1
+
 // Bumped when the layout of a stub set directory changes.
-//
-//line ../../../src/main/kotlin/Binding.kt:159:7
 const STUB_SET_FORMAT = 1
 
+//line ../../../src/main/kotlin/Binding.kt:160:1
+
 // The binding cache's gokt-bind JSON schema version (`BindingCache.SCHEMA_VERSION`).
-//
-//line ../../../src/main/kotlin/Binding.kt:162:7
 const BIND_CACHE_SCHEMA = 1
 
+//line ../../../src/main/kotlin/Binding.kt:163:1
+
 // What `gokt-bind` records (`BindingCache.DATA_REVISION` of the removed JVM binder, whose entries stay valid): bump it when `gokt-bind` writes other JSON.
-//
-//line ../../../src/main/kotlin/Binding.kt:165:7
 const BIND_DATA_REVISION = 12
 
+//line ../../../src/main/kotlin/Binding.kt:166:1
+
 // The characters of candidate paths per batched `go list` of [GoBinder.probe].
-//
-//line ../../../src/main/kotlin/Binding.kt:168:15
 const pROBE_ARGS = 8000
 
 var gO_META_PATTERNS = []string{"all", "std", "cmd", "tool", "work", "local"}
 
+//line ../../../src/main/kotlin/Binding.kt:171:1
+
 // A path that `go list` takes as one import path and nothing else (`GoBindings.plainImportPath`).
-//
-//line ../../../src/main/kotlin/Binding.kt:173:1
 func PlainImportPath(path string) bool {
 	if slices.Contains(gO_META_PATTERNS, path) || strings.Contains(path, "...") || strings.HasPrefix(path, "-") {
 //line ../../../src/main/kotlin/Binding.kt:174:83
@@ -578,9 +578,9 @@ func PlainImportPath(path string) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/Binding.kt:185:1
+
 // The stub generator, part of the key of a stub set (a rebuilt `gokt` does not read the stubs of another one): the version and the digest of this executable.
-//
-//line ../../../src/main/kotlin/Binding.kt:187:1
 func StubGeneratorIdentity() string {
 	known := generatorIdentity
 	if known != nil {
@@ -631,16 +631,16 @@ func StubGeneratorIdentity() string {
 	return id
 }
 
+//line ../../../src/main/kotlin/Binding.kt:200:1
+
 // The [stubGeneratorIdentity] of this process, computed once (the executable does not change while it runs).
-//
-//line ../../../src/main/kotlin/Binding.kt:202:9
 var generatorIdentity *string = nil
+
+//line ../../../src/main/kotlin/Binding.kt:205:1
 
 // The binder of one build (`GoBindings` of a project): [root] is the Go module (its `go.mod` decides the keys, its required modules are bound too), [work] its `build/gokt`,
 // [cacheRoot] the binding cache ([bindCacheDir]). [bindEnv] are the variables that name the binder (`GOKT_BIND` / `GOKT_BIND_DIR`, [bindEnvironment]); [goVersion] is
 // `go env GOVERSION`. Every message is a whole line for stderr, given to [log] (`gokt: ...`).
-//
-//line ../../../src/main/kotlin/Binding.kt:209:1
 type GoBinder struct {
 	Root            string
 	Work            string
@@ -694,9 +694,9 @@ func NewGoBinder(root string, work string, cacheRoot string, transitive bool, ex
 	return g
 }
 
+//line ../../../src/main/kotlin/Binding.kt:237:1
+
 // A variable of the environment the binder sees: [bindEnv] (later entries win), else this process's.
-//
-//line ../../../src/main/kotlin/Binding.kt:239:5
 func (g *GoBinder) EnvValue(key string) string {
 	var found *string = nil
 	for _, e := range g.BindEnv {
@@ -744,9 +744,9 @@ func (g *GoBinder) message(text string) {
 	g.Log("gokt: " + text)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:251:1
+
 // The `bind cache hit|miss` lines are for `GOKT_VERBOSE=1` only (P-87), each package once per build; so is the note of a rewritten go.mod (it goes through the same log).
-//
-//line ../../../src/main/kotlin/Binding.kt:253:13
 func (g *GoBinder) cacheLog(line string) {
 	var _t1 bool
 //line ../../../src/main/kotlin/Binding.kt:254:13
@@ -784,9 +784,9 @@ func (g *GoBinder) cacheLog(line string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:256:1
+
 // The environment of a Go tool of the binder: module mode without a workspace, `-mod=mod`, the local toolchain (`GoBindings.go`).
-//
-//line ../../../src/main/kotlin/Binding.kt:258:13
 func (g *GoBinder) goEnv() []string {
 //line ../../../src/main/kotlin/Binding.kt:258:41
 	_t1 := os.Environ()
@@ -868,9 +868,9 @@ func (g *GoBinder) scanOf(file string) *SourceScan {
 	return scan
 }
 
+//line ../../../src/main/kotlin/Binding.kt:273:1
+
 // The `go.*` names of a source (imports, then qualified names) without the `go` root, in source order.
-//
-//line ../../../src/main/kotlin/Binding.kt:275:13
 func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 //line ../../../src/main/kotlin/Binding.kt:275:66
 	_t1 := scan.Imports
@@ -930,9 +930,9 @@ func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 	return result_3
 }
 
+//line ../../../src/main/kotlin/Binding.kt:276:1
+
 // The extensions a source uses (`ExtSources.usedBy`).
-//
-//line ../../../src/main/kotlin/Binding.kt:278:13
 func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
 	_t1 := scan.Imports
 //line ../../../src/main/kotlin/Binding.kt:279:21
@@ -1005,9 +1005,9 @@ func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
 	return result_5
 }
 
+//line ../../../src/main/kotlin/Binding.kt:282:1
+
 // The [BindRequest] of [sources] (`GoBindings.request`).
-//
-//line ../../../src/main/kotlin/Binding.kt:284:5
 func (g *GoBinder) Request(sources []string) *BindRequest {
 	scans := make([]*SourceScan, 0, len(sources))
 //line ../../../src/main/kotlin/Binding.kt:285:29
@@ -1157,10 +1157,10 @@ func (g *GoBinder) Request(sources []string) *BindRequest {
 	return NewBindRequest(_t6, exts, rt.SortedOrdered(result_7))
 }
 
+//line ../../../src/main/kotlin/Binding.kt:310:1
+
 // P-303: the imports of a source that may import a Go package as a qualifier: `import go.<names>` without `.*`, with or without an alias. One is, when its names are the
 // Kotlin package of the package it resolves to ([stubKotlinNames]); `import go.crypto.sha256.new` resolves to `crypto/sha256` too, but is a member import.
-//
-//line ../../../src/main/kotlin/Binding.kt:313:13
 func (g *GoBinder) qualifierImports(scan *SourceScan) []*ScanName {
 //line ../../../src/main/kotlin/Binding.kt:313:83
 	_t1 := scan.Imports
@@ -1178,9 +1178,9 @@ func (g *GoBinder) qualifierImports(scan *SourceScan) []*ScanName {
 	return result
 }
 
+//line ../../../src/main/kotlin/Binding.kt:314:1
+
 // P-229: resolves the `go.*` names of [sources] with one batched `go list`, so that the requests of parts of them run none again.
-//
-//line ../../../src/main/kotlin/Binding.kt:316:5
 func (g *GoBinder) ResolveNames(sources []string) {
 //line ../../../src/main/kotlin/Binding.kt:316:66
 	result := [][]string{}
@@ -1230,9 +1230,9 @@ func (g *GoBinder) resolve(segments []string) *string {
 	return rt.Lookup(g.resolved, key)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:335:1
+
 // `GoBindings.resolveAll`: the longest standard package; else below the longest module of `go.mod` the longest candidate that loads, else by Kotlin name, else the module.
-//
-//line ../../../src/main/kotlin/Binding.kt:337:13
 func (g *GoBinder) resolveAll(names [][]string) {
 	openKeys := []string{}
 	openNames := map[string][]string{}
@@ -1647,9 +1647,9 @@ func (g *GoBinder) moduleListing(module string) []string {
 	return listed
 }
 
+//line ../../../src/main/kotlin/Binding.kt:412:1
+
 // Whether `go list <candidate>` (with the tags) succeeds for each of [candidates]: batched `go list -e`, the doubtful ones asked on their own (`GoBindings.probe`).
-//
-//line ../../../src/main/kotlin/Binding.kt:414:5
 func (g *GoBinder) Probe(dir string, candidates []string) map[string]bool {
 	out := map[string]bool{}
 	seen_1 := map[string]struct{}{}
@@ -1824,9 +1824,9 @@ func (g *GoBinder) Probe(dir string, candidates []string) map[string]bool {
 	return out
 }
 
+//line ../../../src/main/kotlin/Binding.kt:452:1
+
 // The modules of `go.mod` without the main module (`go list -m all`).
-//
-//line ../../../src/main/kotlin/Binding.kt:454:13
 func (g *GoBinder) modules() []string {
 	known := g.requiredModules
 	if known != nil {
@@ -1887,9 +1887,9 @@ func (g *GoBinder) standardPackages() map[string]struct{} {
 	return set
 }
 
+//line ../../../src/main/kotlin/Binding.kt:476:1
+
 // The problems of the `@file:GoBlankImport("path")` annotations of [sources] (ADR-0013), rendered like diagnostics, the files relative to [projectRoot].
-//
-//line ../../../src/main/kotlin/Binding.kt:478:5
 func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []string {
 	problems := []string{}
 	for _, source := range sources {
@@ -2046,10 +2046,10 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 	return problems
 }
 
+//line ../../../src/main/kotlin/Binding.kt:498:1
+
 // The stub files of [request] written below [into] (`go/...` and `gokotlin-ext/...`), sorted, the extension files last (`GoBindings.stubsFor`); none, and nothing written,
 // when it names no Go package. [testOnly]: the Go packages that only the tests import (P-266), whose `bind.nonNull` warnings are not said.
-//
-//line ../../../src/main/kotlin/Binding.kt:501:5
 func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string) []string {
 	_t1 := g.Ext
 //line ../../../src/main/kotlin/Binding.kt:502:28
@@ -2482,10 +2482,10 @@ func (g *GoBinder) implementedPackages(json []string) []string {
 	return rt.SortedOrdered(result)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:556:1
+
 // The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted. [qualifiers]: the
 // packages imported as a qualifier (P-303), listed in [outDir]`/`[QUALIFIERS_FILE] for the readiness check (none: no file).
-//
-//line ../../../src/main/kotlin/Binding.kt:559:13
 func (g *GoBinder) writeStubs(json []string, outDir string, testOnly []string, qualifiers []string) []string {
 	set := g.stubSet(json, qualifiers)
 	for _, w := range set.Warnings {
@@ -2555,11 +2555,11 @@ func (g *GoBinder) writeExtensions(outDir string, files []*ExtSource) []string {
 	return rt.SortedOrdered(written)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:589:1
+
 // The stubs of [json] and the `bind.nonNull` warnings of their generation: read from their set in the cache, or generated and stored there (a temporary directory renamed into
 // place, so that another build that shares the cache sees all of a set or none of it). [qualifiers] (P-303) are part of the key: adding or removing a qualifier import is
 // another set, the same imports find theirs again.
-//
-//line ../../../src/main/kotlin/Binding.kt:593:13
 func (g *GoBinder) stubSet(json []string, qualifiers []string) *goBinderStubSet {
 	sorted := append([]string{}, json...)
 //line ../../../src/main/kotlin/Binding.kt:594:27
@@ -2711,9 +2711,9 @@ func (g *GoBinder) stubSet(json []string, qualifiers []string) *goBinderStubSet 
 	return newGoBinderStubSet(files, warnings)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:625:1
+
 // The set in [dir], or null when it is missing or incomplete.
-//
-//line ../../../src/main/kotlin/Binding.kt:627:13
 func (g *GoBinder) readStubSet(dir string) (result *goBinderStubSet) {
 	list := filepath.Join(dir, "files.txt")
 	if !IsRegularFile(list) {
@@ -2764,9 +2764,9 @@ func (g *GoBinder) readStubSet(dir string) (result *goBinderStubSet) {
 	}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:650:1
+
 // The bind JSON file of each of [packages], binding only the ones without an entry; sorted by file name (`BindingCache.bind`).
-//
-//line ../../../src/main/kotlin/Binding.kt:652:5
 func (g *GoBinder) Bind(packages []string) []string {
 	goMod := filepath.Join(g.Root, "go.mod")
 	if !IsRegularFile(goMod) {
@@ -3061,9 +3061,9 @@ func (g *GoBinder) goModCacheKey(pkg string, modHash string, replaces string, en
 	return Sha256Text("schema=" + strconv.Itoa(_t1) + "\ndata=" + strconv.Itoa(_t2) + "\nbinder=" + binder + "\ngo=" + rt.Str(_t3) + "\npkg=" + pkg + "\ngomod=" + modHash + "\nreplaces=" + replaces + "\ntags=" + result + "\n" + environment + "\n")
 }
 
+//line ../../../src/main/kotlin/Binding.kt:724:1
+
 // Puts [src] at [dst] in one step (moved, or copied to a temporary file next to it first); an entry that exists already stays.
-//
-//line ../../../src/main/kotlin/Binding.kt:726:13
 func (g *GoBinder) publish(src string, dst string, move bool) {
 	if IsRegularFile(dst) {
 //line ../../../src/main/kotlin/Binding.kt:727:33
@@ -3090,9 +3090,9 @@ func (g *GoBinder) publish(src string, dst string, move bool) {
 	rt.Check(os.Rename(tmpName, dst))
 }
 
+//line ../../../src/main/kotlin/Binding.kt:745:1
+
 // The `gokt-bind` binary: `GOKT_BIND` when it is a file, else built from `GOKT_BIND_DIR` into `build/gokt/gokt-bind`.
-//
-//line ../../../src/main/kotlin/Binding.kt:747:13
 func (g *GoBinder) bindBinary() string {
 	known := g.binary
 	if known != nil {
@@ -3117,9 +3117,9 @@ func (g *GoBinder) bindBinary() string {
 	return out
 }
 
+//line ../../../src/main/kotlin/Binding.kt:762:1
+
 // `Gokt.defaultBindDir`: `GOKT_BIND_DIR`; a usable `GOKT_BIND` needs none. A [BinderUnknown] otherwise.
-//
-//line ../../../src/main/kotlin/Binding.kt:764:5
 func (g *GoBinder) BindDir() string {
 	dir := g.EnvValue("GOKT_BIND_DIR")
 	if g.envSet("GOKT_BIND_DIR") {
@@ -3136,9 +3136,9 @@ func (g *GoBinder) BindDir() string {
 	panic(NewBinderUnknown("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout"))
 }
 
+//line ../../../src/main/kotlin/Binding.kt:771:1
+
 // The SHA-256 of the binder (P-132, Q204): part of the cache key; `unresolved` when it cannot be found or read.
-//
-//line ../../../src/main/kotlin/Binding.kt:773:13
 func (g *GoBinder) binderIdentity() string {
 	known := g.binderId
 	if known != nil {
@@ -3177,9 +3177,9 @@ func (g *GoBinder) binderIdentity() string {
 	return id
 }
 
+//line ../../../src/main/kotlin/Binding.kt:786:1
+
 // `gokt-bind -dir <root> -out <outDir> [-tags a,b] <packages...>` in [root]; stderr is the message of a failure.
-//
-//line ../../../src/main/kotlin/Binding.kt:788:13
 func (g *GoBinder) runBinder(outDir string, packages []string) {
 	exe := g.bindBinary()
 	_t1 := []string{"-dir", g.Root, "-out", outDir}
@@ -3291,10 +3291,10 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Binding.kt:810:1
+
 // P-183 (GK-042): for each of [packages] that it can describe, a digest of the Go modules of its import closure (`GoBindings.closureKeys`); none with a vendor directory, a
 // `GOFLAGS` other than `-mod=mod` / `-mod=readonly`, or when the listing would change `go.mod`.
-//
-//line ../../../src/main/kotlin/Binding.kt:813:5
 func (g *GoBinder) ClosureKeys(packages []string) map[string]string {
 	_t1 := strutil.SplitAny(g.EnvValue("GOFLAGS"), []string{" ", "\t"})
 //line ../../../src/main/kotlin/Binding.kt:814:58
@@ -3658,10 +3658,10 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 	return out
 }
 
+//line ../../../src/main/kotlin/Binding.kt:901:1
+
 // sha256 over the relative paths and contents of the files of a locally replaced module in [dir] (`GoBindings.replacedContent`): `.git` and the subdirectories that are
 // modules of their own skipped, symbolic links followed, a loop or an unreadable directory named as such.
-//
-//line ../../../src/main/kotlin/Binding.kt:904:13
 func (g *GoBinder) replacedContent(dir string) string {
 	known, ok := g.replacedDigests[dir]
 	if ok {
@@ -3779,9 +3779,9 @@ func (g *GoBinder) walkReplaced(top string, dir string, chain *[]string, lines m
 	*chain = slices.Delete(*chain, _t5, _t5+1)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:945:1
+
 // `LocalReplaces.targets`: the targets of the local replaces of `go.mod`, as written, sorted (JVM order) and distinct.
-//
-//line ../../../src/main/kotlin/Binding.kt:947:13
 func (g *GoBinder) replaceTargets() []string {
 	goMod := filepath.Join(g.Root, "go.mod")
 	if !IsRegularFile(goMod) {
@@ -3876,9 +3876,9 @@ func (g *GoBinder) replaceTargets() []string {
 	return result_1
 }
 
+//line ../../../src/main/kotlin/Binding.kt:975:1
+
 // `LocalReplaces.digest`: the targets and every file below each (relative path and content; `.git`, and `gen/` and `build/` of the module, skipped).
-//
-//line ../../../src/main/kotlin/Binding.kt:977:13
 func (g *GoBinder) replacesDigest() string {
 	baseDir := filepath.Clean(Absolute(g.Root))
 	skipped := []string{filepath.Join(baseDir, "gen"), filepath.Join(baseDir, "build")}
@@ -3991,9 +3991,9 @@ func (g *GoBinder) replacesDigest() string {
 	return Sha256Text(sb.String())
 }
 
+//line ../../../src/main/kotlin/Binding.kt:996:1
+
 // The regular files below [start] as `Files.walk` finds them (no symbolic link to a directory followed; a link to a file counts); an unreadable directory is a [BindProblem].
-//
-//line ../../../src/main/kotlin/Binding.kt:998:13
 func (g *GoBinder) collectReplaceFiles(start string, skipped []string, out *[]string) {
 	_t1 := rt.ResultOf(os.Lstat(start))
 //line ../../../src/main/kotlin/Binding.kt:999:39
@@ -4142,9 +4142,9 @@ func init() {
 	rt.RegisterClassName(new(goBinderStubSet), "StubSet")
 }
 
+//line ../../../src/main/kotlin/Binding.kt:645:1
+
 // [shared]: the key is a closure key (P-183).
-//
-//line ../../../src/main/kotlin/Binding.kt:647:5
 type goBinderEntry struct {
 	Pkg    string
 	Dir    string
@@ -4188,9 +4188,9 @@ func init() {
 	rt.RegisterClassName(new(goBinderClosureInfo), "ClosureInfo")
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1011:1
+
 // No binder configured (`GOKT_BIND` / `GOKT_BIND_DIR`): the JVM's `ProjectException`, said as `gokt: <message>`.
-//
-//line ../../../src/main/kotlin/Binding.kt:1013:1
 type BinderUnknown struct {
 	rt.ExceptionBase
 }
@@ -4211,22 +4211,22 @@ func (b *BinderUnknown) Kind() string {
 	return "BinderUnknown"
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1014:1
+
 // `BindingCache.ENV_KEYS`: the environment that changes what `go list` finds (Q36).
-//
-//line ../../../src/main/kotlin/Binding.kt:1016:1
 var BIND_ENV_KEYS = []string{"GOFLAGS", "GOTOOLCHAIN", "GOPROXY"}
 
+//line ../../../src/main/kotlin/Binding.kt:1017:1
+
 // The output file name gokt-bind uses for [pkg]: `net/http` -> `net_http.json`.
-//
-//line ../../../src/main/kotlin/Binding.kt:1019:1
 func BindJsonFileName(pkg string) string {
 //line ../../../src/main/kotlin/Binding.kt:1019:76
 	return strings.ReplaceAll(pkg, "/", "_") + ".json"
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1020:1
+
 // The first word of [s] as `split(Regex("\\s+")).first()` (Java's `\s`).
-//
-//line ../../../src/main/kotlin/Binding.kt:1022:9
 func firstJvmWord(s string) string {
 	i := 0
 	for i < len(s) && !isJvmSpace(strutil.CharAt(s, i)) {
@@ -4237,9 +4237,9 @@ func firstJvmWord(s string) string {
 	return s[0:i]
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1027:1
+
 // [path] relative to [base] with `/`, the path itself when it is not below [base].
-//
-//line ../../../src/main/kotlin/Binding.kt:1029:1
 func RelSlashPath(base string, path string) string {
 	_t1 := rt.ResultOf(filepath.Rel(base, path))
 //line ../../../src/main/kotlin/Binding.kt:1030:52
@@ -4259,9 +4259,9 @@ func RelSlashPath(base string, path string) string {
 	return strings.ReplaceAll(r, "\\", "/")
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1035:1
+
 // Writes [text] to [target] unless it is a regular file with exactly these bytes (P-188: an unchanged file keeps its time, the IDE does not index it again); true when it wrote.
-//
-//line ../../../src/main/kotlin/Binding.kt:1037:1
 func WriteIfChanged(target string, text string) bool {
 	bytes := rt.EncodeToByteArray(text)
 	_t1 := rt.ResultOf(os.Lstat(target))
@@ -4288,9 +4288,9 @@ func WriteIfChanged(target string, text string) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1046:1
+
 // Creates [dir]; a file of the old tree where a directory is needed is removed first.
-//
-//line ../../../src/main/kotlin/Binding.kt:1048:9
 func makeParents(dir string) {
 	p := dir
 	for {
@@ -4323,9 +4323,9 @@ func makeParents(dir string) {
 	EnsureDir(dir)
 }
 
+//line ../../../src/main/kotlin/Binding.kt:1063:1
+
 // Removes every file below [root] that is not in [keep], then the directories that became empty; [root] too when [removeEmptyRoot]. Links are removed as files.
-//
-//line ../../../src/main/kotlin/Binding.kt:1065:1
 func PruneTree(root string, keep []string, removeEmptyRoot bool) {
 	_t1 := rt.ResultOf(os.Lstat(root))
 //line ../../../src/main/kotlin/Binding.kt:1066:34

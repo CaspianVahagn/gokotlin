@@ -12,9 +12,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/Main.kt:9:1
+
 // An error that ends `gokt` with a message and an exit code (1: the project or the machine is wrong, 2: usage).
-//
-//line ../../../src/main/kotlin/Main.kt:11:1
 type GoktException struct {
 	rt.ExceptionBase
 	ExitCode int
@@ -38,40 +38,40 @@ func (g *GoktException) Kind() string {
 	return "GoktException"
 }
 
+//line ../../../src/main/kotlin/Main.kt:12:1
+
 // Prints [line] on stderr.
-//
-//line ../../../src/main/kotlin/Main.kt:14:1
 func Eprintln(line string) {
-	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), line))
+	rt.Must(fmt.Fprintln(os.Stderr, line))
 }
+
+//line ../../../src/main/kotlin/Main.kt:17:1
 
 // Prints `gokt: <message>` on stderr.
-//
-//line ../../../src/main/kotlin/Main.kt:19:1
 func Note(message string) {
-	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), "gokt: "+message))
+	rt.Must(fmt.Fprintln(os.Stderr, "gokt: "+message))
 }
 
+//line ../../../src/main/kotlin/Main.kt:22:1
+
 // `GOKT_VERBOSE=1` (shared with the JVM compiler, P-87): the per-file lines of the toolchain download (P-88). The phase and summary lines are always shown.
-//
-//line ../../../src/main/kotlin/Main.kt:24:1
 func VerboseOutput() bool {
 //line ../../../src/main/kotlin/Main.kt:24:61
 	return os.Getenv("GOKT_VERBOSE") == "1"
 }
 
+//line ../../../src/main/kotlin/Main.kt:25:1
+
 // A byte count for a message: `190 MB`.
-//
-//line ../../../src/main/kotlin/Main.kt:27:1
 func Megabytes(bytes int64) string {
 //line ../../../src/main/kotlin/Main.kt:27:72
 	return strconv.FormatInt((bytes+500000)/1000000, 10) + " MB"
 }
 
+//line ../../../src/main/kotlin/Main.kt:30:1
+
 // The native `gokt` (P-51, ADR-0033): `init`, `clean`, `doctor`, `setup`, `--version` and `--help` run here, every other command goes to the JVM compiler
 // (`java -cp <jars> gokotlin.cli.MainKt`) with the arguments, the stdio and the exit code unchanged. Written in gokotlin, compiled by the JVM compiler at release time.
-//
-//line ../../../src/main/kotlin/Main.kt:33:1
 func main() {
 //line ../../../src/main/kotlin/Main.kt:33:1
 	defer rt.Uncaught()
@@ -80,9 +80,9 @@ func main() {
 	os.Exit(Run(append([]string{}, args...)))
 }
 
+//line ../../../src/main/kotlin/Main.kt:36:1
+
 // The switches before the command (`gokt --plain --yes build`): they belong to the front end, the command and its arguments reach the JVM compiler unchanged.
-//
-//line ../../../src/main/kotlin/Main.kt:38:1
 type GlobalFlags struct {
 	NoDownload bool
 	Ui         *tui.UiFlags
@@ -96,10 +96,10 @@ func NewGlobalFlags(noDownload bool, ui *tui.UiFlags, rest []string, verbose boo
 	return &GlobalFlags{NoDownload: noDownload, Ui: ui, Rest: rest, Verbose: verbose}
 }
 
+//line ../../../src/main/kotlin/Main.kt:41:1
+
 // Takes `--no-download`, `--plain`, `--yes` / `-y`, `--accessible` and `--verbose` off the front of [argv], in any order. `--verbose` (P-132, Q423) is also taken from
 // anywhere before a `--` (`gokt build --verbose`): it is `GOKT_VERBOSE=1`, which the JVM compiler reads, so it is not passed on.
-//
-//line ../../../src/main/kotlin/Main.kt:44:1
 func ParseGlobalFlags(argv []string) *GlobalFlags {
 	noDownload := false
 	plain := false
@@ -297,5 +297,5 @@ func Run(argv []string) (result int) {
 //line ../../../src/main/kotlin/Main.kt:72:28
 		rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 	}
-	return NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr"))).Execute(flags.Rest)
+	return NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, os.Stderr)).Execute(flags.Rest)
 }

@@ -67,10 +67,10 @@ func Configured() *http.Server {
 		fmt.Println("conn " + rt.NotNil(conn.RemoteAddr()).Network() + " " + strconv.FormatBool(state == http.StateNew))
 	}
 //line http_dsl_server.kt:29:5
-	srv.ErrorLog = log.New(rt.NonNil(io.Discard, "io.Discard"), "http: ", 0)
+	srv.ErrorLog = log.New(io.Discard, "http: ", 0)
 	srv.BaseContext = func(_ net.Listener) context.Context {
 //line http_dsl_server.kt:30:38
-		return rt.NonNil(context.Background(), "context.Background")
+		return context.Background()
 	}
 //line http_dsl_server.kt:31:5
 	srv.ConnContext = func(ctx context.Context, _ net.Conn) context.Context {

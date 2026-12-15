@@ -9,24 +9,24 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/GoTestArgs.kt:10:1
+
 // The flags of `go test` and of the Go build that take a value, without the leading `-` (`test.<name>` is the same flag for the ones forwarded to the test binary).
-//
-//line ../../../src/main/kotlin/GoTestArgs.kt:12:1
 var GO_TEST_VALUE_FLAGS = map[string]struct{}{"C": {}, "p": {}, "asmflags": {}, "compiler": {}, "buildmode": {}, "gcflags": {}, "gccgoflags": {}, "mod": {}, "modfile": {}, "overlay": {}, "installsuffix": {}, "ldflags": {}, "pgo": {}, "pkgdir": {}, "tags": {}, "toolexec": {}, "debug-actiongraph": {}, "debug-runtime-trace": {}, "debug-trace": {}, "o": {}, "covermode": {}, "coverpkg": {}, "coverprofile": {}, "exec": {}, "vet": {}, "bench": {}, "benchtime": {}, "blockprofile": {}, "blockprofilerate": {}, "count": {}, "cpu": {}, "cpuprofile": {}, "fuzz": {}, "fuzzminimizetime": {}, "fuzztime": {}, "list": {}, "memprofile": {}, "memprofilerate": {}, "mutexprofile": {}, "mutexprofilefraction": {}, "outputdir": {}, "parallel": {}, "run": {}, "shuffle": {}, "skip": {}, "timeout": {}, "trace": {}}
 
+//line ../../../src/main/kotlin/GoTestArgs.kt:22:1
+
 // The flags of `go test` and of the Go build without a value (`-race`, `-v`, `-short`, ...).
-//
-//line ../../../src/main/kotlin/GoTestArgs.kt:24:1
 var GO_TEST_BOOL_FLAGS = map[string]struct{}{"n": {}, "x": {}, "a": {}, "asan": {}, "buildvcs": {}, "json": {}, "linkshared": {}, "msan": {}, "race": {}, "trimpath": {}, "work": {}, "modcacherw": {}, "c": {}, "cover": {}, "artifacts": {}, "benchmem": {}, "failfast": {}, "fullpath": {}, "short": {}, "v": {}}
 
+//line ../../../src/main/kotlin/GoTestArgs.kt:29:1
+
 // The flags forwarded to the test binary, which `go test` also knows as `-test.<name>`.
-//
-//line ../../../src/main/kotlin/GoTestArgs.kt:31:1
 var GO_TEST_BINARY_FLAGS = map[string]struct{}{"artifacts": {}, "bench": {}, "benchmem": {}, "benchtime": {}, "blockprofile": {}, "blockprofilerate": {}, "count": {}, "coverprofile": {}, "cpu": {}, "cpuprofile": {}, "failfast": {}, "fullpath": {}, "fuzz": {}, "fuzzminimizetime": {}, "fuzztime": {}, "list": {}, "memprofile": {}, "memprofilerate": {}, "mutexprofile": {}, "mutexprofilefraction": {}, "outputdir": {}, "parallel": {}, "run": {}, "short": {}, "shuffle": {}, "skip": {}, "timeout": {}, "trace": {}, "v": {}}
 
+//line ../../../src/main/kotlin/GoTestArgs.kt:36:1
+
 // The package patterns that `go test` reads in [args] (the arguments after `gokt test --`), in their order.
-//
-//line ../../../src/main/kotlin/GoTestArgs.kt:38:1
 func GoTestPackages(args []string) []string {
 	packages := []string{}
 	listClosed := false
@@ -120,9 +120,9 @@ func GoTestPackages(args []string) []string {
 	return packages
 }
 
+//line ../../../src/main/kotlin/GoTestArgs.kt:76:1
+
 // The arguments after `go test [-tags ...]`: [args] as they are when they name a package, else `./...` and then [args].
-//
-//line ../../../src/main/kotlin/GoTestArgs.kt:78:1
 func GoTestCommandArgs(args []string) []string {
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:84
 	_t1 := GoTestPackages(args)

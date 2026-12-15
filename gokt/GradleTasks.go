@@ -15,9 +15,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/GradleTasks.kt:5:1
+
 // One task of the Gradle build of a project: its [name], the [group] it is listed under (`other` when it has none) and its [description].
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:7:1
 type GradleTask struct {
 	Name        string
 	Group       string
@@ -30,9 +30,9 @@ func NewGradleTask(name string, group string, description string) *GradleTask {
 	return &GradleTask{Name: name, Group: group, Description: description}
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:8:1
+
 // Where a task list came from, for the line that says so: the plugin task `goktTasks`, the text of `gradlew tasks --all` (an older plugin), the cache.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:10:1
 type TaskList struct {
 	Tasks  []*GradleTask
 	Source string
@@ -44,9 +44,9 @@ func NewTaskList(tasks []*GradleTask, source string) *TaskList {
 	return &TaskList{Tasks: tasks, Source: source}
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:11:1
+
 // A task of a `goktTasks` line with the Gradle path of its project (`"project":":app-a"`, P-172); null from a plugin before P-172.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:13:1
 type ListedTask struct {
 	Task    *GradleTask
 	Project *string
@@ -58,10 +58,10 @@ func NewListedTask(task *GradleTask, project *string) *ListedTask {
 	return &ListedTask{Task: task, Project: project}
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:16:1
+
 // The tasks of the one-line JSON that the plugin task `goktTasks` prints (`[{"name":"goktBuild","group":"gokotlin","description":"..."}, ...]`, P-102c). The first line of
 // [text] that starts with `[` is taken; Gradle's own lines around it are ignored. Null when there is none.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:19:1
 func ParseTaskJson(text string) []*GradleTask {
 	for _, raw := range strutil.Lines(text) {
 		line := strutil.Trim(raw)
@@ -84,11 +84,11 @@ func ParseTaskJson(text string) []*GradleTask {
 	return nil
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:29:1
+
 // The tasks of the `goktTasks` output [text] as seen from the Gradle project [self] (P-172): Gradle started in the root of a workspace runs `goktTasks` of every project, one line each in
 // any order. A task of [self] keeps its name, a task of another project is named by its path (`:app-a:goktRun`), which the wrapper started for [self] runs. Sorted by name. One line
 // without project paths (a plugin before P-172) is taken as it is; several of them cannot be told apart: null, as for no line at all.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:33:1
 func ParseTaskListing(text string, self string) []*GradleTask {
 	lines := [][]*ListedTask{}
 	for _, raw := range strutil.Lines(text) {
@@ -187,9 +187,9 @@ func ParseTaskListing(text string, self string) []*GradleTask {
 	return result_2
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:50:1
+
 // The tasks of one JSON line `[{...},{...}]` of `goktTasks`.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:52:9
 func parseTaskLine(line string) []*ListedTask {
 	tasks := []*ListedTask{}
 	i := 1
@@ -260,9 +260,9 @@ func parseTaskLine(line string) []*ListedTask {
 	return tasks
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:82:1
+
 // The JSON string that starts at the quote at [start]: its text and the index after the closing quote.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:84:9
 func readJsonString(text string, start int) *rt.Pair[string, int] {
 	sb := new(strings.Builder)
 	i := start + 1
@@ -308,10 +308,10 @@ func readJsonString(text string, start int) *rt.Pair[string, int] {
 	return &rt.Pair[string, int]{First: sb.String(), Second: i + 1}
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:108:1
+
 // The tasks of the text of `./gradlew tasks --all --console=plain` (the fallback for a project whose plugin has no `goktTasks`): a heading `Gokotlin tasks` under a line of dashes
 // starts a group, `name - description` and `name` lines belong to it. Lines that are not a task (`To see all tasks...`, empty ones, the `Other tasks` of a build without a group) are skipped.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:111:1
 func ParseTasksText(text string) []*GradleTask {
 	out := []*GradleTask{}
 	lines := strutil.Lines(text)
@@ -468,9 +468,9 @@ func ParseTasksText(text string) []*GradleTask {
 	return out
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:133:1
+
 // `name  size  mtime` of the build files, one per line: the cache of the task list is valid while this text is the same.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:135:1
 func TaskFingerprint(root string) string {
 	sb := new(strings.Builder)
 	_t1 := GOKT_VERSION
@@ -558,9 +558,9 @@ func cacheFile(root string) string {
 	return filepath.Join(root, "build", "gokt", "tasks.json")
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:153:1
+
 // The cached task list when it was written for the current [taskFingerprint]; null otherwise. The file is the fingerprint, a line `---`, then the JSON.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:155:1
 func ReadTaskCache(root string) []*GradleTask {
 	file := cacheFile(root)
 	if !IsFile(file) {
@@ -578,16 +578,16 @@ func ReadTaskCache(root string) []*GradleTask {
 	return ParseTaskJson(text[at+4:])
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:163:1
+
 // Stores [tasks] for the build files of [root] (below `build/gokt`, which `gokt clean` removes).
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:165:1
 func WriteTaskCache(root string, tasks []*GradleTask) {
 	WriteText(cacheFile(root), TaskFingerprint(root)+"---\n"+TaskJson(tasks)+"\n")
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:168:1
+
 // [tasks] as the JSON line of `goktTasks`.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:170:1
 func TaskJson(tasks []*GradleTask) string {
 	sb := strutil.NewBuilder("[")
 	first := true
@@ -634,9 +634,9 @@ func hexDigit(n int) rune {
 	return rune(87 + n)
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:182:1
+
 // [text] as a JSON string.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:184:1
 func JsonString(text string) string {
 	sb := new(strings.Builder)
 	sb.WriteString(`"`)
@@ -676,9 +676,9 @@ func JsonString(text string) string {
 	return sb.String()
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:198:1
+
 // The tasks of the cache of [root] (see [readTaskCache]), or null: a missing wrapper means there is nothing to read, an empty list.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:200:1
 func CachedTasks(root string) *TaskList {
 	if !IsFile(filepath.Join(GradleRootFor(root), "gradlew")) {
 //line ../../../src/main/kotlin/GradleTasks.kt:201:56
@@ -696,11 +696,11 @@ func CachedTasks(root string) *TaskList {
 	return NewTaskList(cached, "cache")
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:207:1
+
 // Asks Gradle for the tasks of the build at [root] (P-102c, ADR-0040 amendment) and stores the answer in the cache; [self] is the Gradle path of [root] ([gradlePathOf], P-172). [gradle] runs `./gradlew <args>` there and returns its standard
 // output, or null when it failed. The plugin task `goktTasks` is asked first (it lists the tasks the build script registered, with group and description); a build whose plugin does not
 // have it is read from the text of `tasks --all`.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:211:1
 func FetchTasks(root string, self string, gradle func([]string) *string) *TaskList {
 	json := gradle([]string{"-q", "--console=plain", "goktTasks"})
 	var fromPlugin []*GradleTask
@@ -758,9 +758,9 @@ func FetchTasks(root string, self string, gradle func([]string) *string) *TaskLi
 	return result
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:223:1
+
 // The standard output of [name] with [args] in [dir] with [extraEnv] added, or null when it cannot be started or exits with an error.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:225:1
 func CaptureIn(dir string, extraEnv []string, name string, args []string) *string {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	cmd.Dir = dir
@@ -797,9 +797,9 @@ func CaptureIn(dir string, extraEnv []string, name string, args []string) *strin
 	return rt.Ptr(rt.DecodeToString(out))
 }
 
+//line ../../../src/main/kotlin/GradleTasks.kt:232:1
+
 // The environment that points `./gradlew` at the JDK 25 gokt found, unless `JAVA_HOME` is set.
-//
-//line ../../../src/main/kotlin/GradleTasks.kt:234:1
 func GradleEnvironment(jdkHome *string) []string {
 //line ../../../src/main/kotlin/GradleTasks.kt:234:61
 	if jdkHome == nil || len(os.Getenv("JAVA_HOME")) != 0 {

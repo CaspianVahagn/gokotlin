@@ -116,10 +116,14 @@ data class VarDecl(
     val directives: List<String> = emptyList(),
     /** The doc comment, one entry per line without the `//` (P-247): written directly above the declaration. */
     val doc: List<String> = emptyList(),
+    /** Further names after [name], `var a, b = f()`: one initialiser [init] with as many results (P-321). */
+    val more: List<String> = emptyList(),
 ) : GoDecl {
     init {
         GoNames.requireIdentifier(name, "variable name")
+        more.forEach { GoNames.requireIdentifier(it, "variable name") }
         require(type != null || init != null) { "var $name needs a type or an initializer" }
+        require(more.isEmpty() || init != null) { "var $name, ${more.joinToString()} needs an initializer" }
     }
 }
 

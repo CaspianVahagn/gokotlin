@@ -197,7 +197,7 @@ func NotFound() (result bool) {
 
 //line exec_dsl.kt:40:1
 func Cancelled() (result bool) {
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line exec_dsl.kt:41:5
 	ctx, cancel := context.WithCancel(_t1)
 	cancel()

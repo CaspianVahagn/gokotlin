@@ -1,0 +1,17 @@
+next 1
+next 2
+next 3
+init x+y
+label 1 plain
+label 10 p-q-r
+secondary 3
+label 20 
+secondary 0
+label 30 A-B
+secondary 2
+A
+PLAIN 1 plain PLAIN!
+JOINED 10 p-q-r P-Q-R!
+EMPTY 20  !
+CHAINED 30 A-B A-B!
+calls 3

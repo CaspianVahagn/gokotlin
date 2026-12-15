@@ -14,6 +14,8 @@ import gokotlin.goast.*
  *   IrToGo drop some after numbering them). The renaming is one-to-one over all `_t<n>` names of the function and the literals in it, so which declaration a
  *   name means is unchanged; a file that has a package-level `_t<n>` is left as it is.
  *
+ * - `*&x` is `x` (P-320): the pair comes from a read through a pointer of a place whose address was taken for it (`*&os.Args`, `*&s.Hits = 10` of an inlined `ptr`).
+ *
  * Nothing here changes what the program does; every rule leaves a shape it does not recognise alone.
  */
 object GoTidy {
@@ -184,11 +186,25 @@ object GoTidy {
             is TypeAssert -> e.copy(x = expr(e.x))
             is Unary -> e.copy(x = expr(e.x))
             is Binary -> e.copy(l = expr(e.l), r = expr(e.r))
-            is Paren -> e.copy(x = expr(e.x))
-            is Star -> e.copy(x = expr(e.x))
+            is Paren -> expr(e.x).let { x -> if (e.x is Star && x !is Star && x.isOperand()) x else e.copy(x = x) }
+            is Star -> expr(e.x).let { x -> addressed(x) ?: e.copy(x = x) }
             is KeyValue -> e.copy(key = expr(e.key), value = expr(e.value))
             is Conversion -> e.copy(x = expr(e.x))
         }
+
+        /**
+         * P-320 (RW-15): `*&x` is `x`. `&x` is only valid Go for an addressable `x` (a variable, a field of one, an element of a slice or an array variable, a
+         * dereference) or a composite literal; an addressable `x` is the same variable as `*&x` wherever it is written (a read, the left side of `=`, the operand of
+         * `&` or of a method with a pointer receiver), so the pair goes. `*&T{}` stays: `T{}` is no variable (`(*&T{}).M()` of a pointer method needs the address).
+         */
+        private fun addressed(x: GoExpr): GoExpr? {
+            val inner = (if (x is Paren) x.x else x) as? Unary ?: return null
+            if (inner.op != "&" || inner.x is CompositeLit) return null
+            return inner.x
+        }
+
+        /** An operand that needs no parentheses wherever an expression goes: a name, a selector, an index, a call. */
+        private fun GoExpr.isOperand(): Boolean = this is Ident || this is Selector || this is Index || this is Call
 
         // `x = nil` right after `var x T`
 

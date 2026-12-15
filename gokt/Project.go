@@ -12,10 +12,10 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Project.kt:8:1
+
 // The directory of the project that contains [start]: [start] or its nearest parent with a `go.mod` or a `gokt.yaml` (P-178, GK-040: the search stops at the first `gokt.yaml`, so a
 // project without a `go.mod` is never mistaken for the project of a parent directory); null outside a project. The JVM CLI searches the same way (`ProjectLayout.findRoot`).
-//
-//line ../../../src/main/kotlin/Project.kt:11:1
 func FindProjectDir(start string) *string {
 	d := Absolute(start)
 	for {
@@ -34,9 +34,9 @@ func FindProjectDir(start string) *string {
 	}
 }
 
+//line ../../../src/main/kotlin/Project.kt:20:1
+
 // The directory with a `go.mod` of the project that contains [start] ([findProjectDir]); null outside a project and for a `gokt.yaml` without a `go.mod` ([projectWithoutGoMod]).
-//
-//line ../../../src/main/kotlin/Project.kt:22:1
 func FindProjectRoot(start string) *string {
 	_t1 := FindProjectDir(start)
 //line ../../../src/main/kotlin/Project.kt:23:13
@@ -54,9 +54,9 @@ func FindProjectRoot(start string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Project.kt:26:1
+
 // The problem of [start] when its project directory has a `gokt.yaml` and no `go.mod` (P-178), else null.
-//
-//line ../../../src/main/kotlin/Project.kt:28:1
 func ProjectWithoutGoMod(start string) *string {
 	_t1 := FindProjectDir(start)
 //line ../../../src/main/kotlin/Project.kt:29:13
@@ -74,9 +74,9 @@ func ProjectWithoutGoMod(start string) *string {
 	return rt.Ptr(NoGoModMessage(d))
 }
 
+//line ../../../src/main/kotlin/Project.kt:32:1
+
 // The message of a directory [dir] with a `gokt.yaml` and no `go.mod` (P-178): the text of the JVM CLI (`ProjectLayout.noGoMod`).
-//
-//line ../../../src/main/kotlin/Project.kt:34:1
 func NoGoModMessage(dir string) string {
 	base := filepath.Base(dir)
 	var name string
@@ -92,9 +92,9 @@ func NoGoModMessage(dir string) string {
 	return name + "gokt.yaml found but no go.mod in " + name + ": a gokotlin project is a Go module, run go mod init <module> in " + dir + " (gokt init or gokt add app|lib writes a new project)"
 }
 
+//line ../../../src/main/kotlin/Project.kt:39:1
+
 // `gokt: project <root>` when [root] is not the working directory [cwd] or under `--verbose` (P-178), as the JVM CLI does.
-//
-//line ../../../src/main/kotlin/Project.kt:41:1
 func AnnounceRoot(root string, cwd string) {
 	if root != Absolute(cwd) || VerboseOutput() {
 //line ../../../src/main/kotlin/Project.kt:42:51
@@ -111,9 +111,9 @@ var catalogLine = regexp.MustCompile(`io\.github\.caspianvahagn\.gokotlin.*versi
 //line ../../../src/main/kotlin/Project.kt:49:9
 var catalogRef = regexp.MustCompile(`version\.ref\s*=\s*"([^"]+)"`)
 
+//line ../../../src/main/kotlin/Project.kt:50:1
+
 // The value of the Kotlin `val [name] = "..."` of [text], else the `name=value` of a properties file; null when neither is there.
-//
-//line ../../../src/main/kotlin/Project.kt:52:9
 func definedValue(name string, build string, properties string) *string {
 	quoted := regexp.QuoteMeta(name)
 	v := regexp.MustCompile("(?m)^\\s*(?:val|var)\\s+" + quoted + `\s*(?::\s*String\s*)?=\s*"([^"]+)"`).FindStringSubmatch(build)
@@ -131,9 +131,9 @@ func definedValue(name string, build string, properties string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Project.kt:59:1
+
 // `"$v"` / `"${v}"` inside a version string: the variable is looked up with [definedValue].
-//
-//line ../../../src/main/kotlin/Project.kt:61:9
 func interpolated(text string, build string, properties string) *string {
 	m := regexp.MustCompile("^\\$\\{?([A-Za-z_][A-Za-z0-9_]*)\\}?$").FindStringSubmatch(text)
 	if len(m) >= 2 {
@@ -155,9 +155,9 @@ func readIfFile(path string) string {
 	return ""
 }
 
+//line ../../../src/main/kotlin/Project.kt:67:1
+
 // The version of the plugin in a version catalog (`gradle/libs.versions.toml`), or null.
-//
-//line ../../../src/main/kotlin/Project.kt:69:9
 func catalogVersion(root string) *string {
 	toml := readIfFile(filepath.Join(root, "gradle", "libs.versions.toml"))
 	for _, line := range strutil.Lines(toml) {
@@ -185,9 +185,9 @@ func catalogVersion(root string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Project.kt:82:1
+
 // The text of `settings.gradle.kts` (else `settings.gradle`) in [dir]; null when there is neither.
-//
-//line ../../../src/main/kotlin/Project.kt:84:1
 func SettingsTextOf(dir string) *string {
 	kts := filepath.Join(dir, "settings.gradle.kts")
 	if IsFile(kts) {
@@ -204,9 +204,9 @@ func SettingsTextOf(dir string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Project.kt:90:1
+
 // The quoted strings of [text] (`"a"`, `'b'`), in order.
-//
-//line ../../../src/main/kotlin/Project.kt:92:9
 func quotedStrings(text string) []string {
 	out := []string{}
 	i := 0
@@ -228,10 +228,10 @@ func quotedStrings(text string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/Project.kt:110:1
+
 // The gokotlin projects of the Gradle build at [root] (P-172): the directories of the `include("a", ":b:c")` / `include 'a'` lines of its settings (`:b:c` is `b/c`, the project directory
 // Gradle gives it) that have a `go.mod`, relative to [root] with `/`, sorted. Comment lines do not count; a project that the settings move to another directory (`projectDir = ...`) is not seen.
-//
-//line ../../../src/main/kotlin/Project.kt:113:1
 func IncludedProjects(root string) []string {
 	_t1 := SettingsTextOf(root)
 //line ../../../src/main/kotlin/Project.kt:114:16
@@ -294,11 +294,11 @@ func IncludedProjects(root string) []string {
 	return rt.SortedOrdered(out)
 }
 
+//line ../../../src/main/kotlin/Project.kt:129:1
+
 // The root of a Gradle build of several gokotlin projects (P-169) that [start] is in, when [start] is in no project (P-172): the nearest directory from [start] upwards with a
 // `settings.gradle.kts` (or `settings.gradle`), when the settings include a gokotlin project ([includedProjects]) or hold the marker block of `gokt add` (a workspace without projects yet);
 // null otherwise. The root of a single project that grew projects (P-170) has a `go.mod`: it is a project ([findProjectRoot]).
-//
-//line ../../../src/main/kotlin/Project.kt:133:1
 func FindWorkspaceRoot(start string) *string {
 	if FindProjectDir(start) != nil {
 //line ../../../src/main/kotlin/Project.kt:134:40
@@ -340,9 +340,9 @@ func FindWorkspaceRoot(start string) *string {
 	}
 }
 
+//line ../../../src/main/kotlin/Project.kt:144:1
+
 // The directory whose Gradle build the commands of [cwd] use: the project ([findProjectRoot]), else the root of the workspace that [cwd] is in ([findWorkspaceRoot]); null outside both.
-//
-//line ../../../src/main/kotlin/Project.kt:146:1
 func FindGradleDir(cwd string) *string {
 //line ../../../src/main/kotlin/Project.kt:146:43
 	_t1 := FindProjectRoot(cwd)
@@ -355,9 +355,9 @@ func FindGradleDir(cwd string) *string {
 	return _t1
 }
 
+//line ../../../src/main/kotlin/Project.kt:147:1
+
 // The Gradle path of the project at [projectRoot] (P-172): `:` for the root of its build (a workspace root too), `:app-a` for a project of a workspace.
-//
-//line ../../../src/main/kotlin/Project.kt:149:1
 func GradlePathOf(projectRoot string) string {
 	build := GradleRootFor(projectRoot)
 	if build == projectRoot {
@@ -390,18 +390,18 @@ func GradlePathOf(projectRoot string) string {
 	return ":" + strings.ReplaceAll(rel, "/", ":")
 }
 
+//line ../../../src/main/kotlin/Project.kt:155:1
+
 // True when the build files of [root] declare the gokotlin plugin: a pinned version ([pinnedVersion]), or the plugin id without one (a local checkout as an included build).
-//
-//line ../../../src/main/kotlin/Project.kt:157:1
 func DeclaresPlugin(root string) bool {
 	return PinnedVersion(root) != nil || strings.Contains(readIfFile(filepath.Join(root, "build.gradle.kts")), `"`+pLUGIN_ID+`"`) || strings.Contains(readIfFile(filepath.Join(root, "settings.gradle.kts")), `"`+pLUGIN_ID+`"`)
 }
 
+//line ../../../src/main/kotlin/Project.kt:161:1
+
 // The root of the Gradle build that the project at [projectRoot] belongs to (P-169, P-170): the nearest directory with `settings.gradle.kts` (or `settings.gradle`) from [projectRoot]
 // upwards, when that is [projectRoot] itself or its settings name the project (`"app-a"`, `":app-a"`); else [projectRoot]. The wrapper, `gradle.properties` and the plugin version of a
 // workspace live there.
-//
-//line ../../../src/main/kotlin/Project.kt:165:1
 func GradleRootFor(projectRoot string) string {
 	d := projectRoot
 	for {
@@ -462,11 +462,11 @@ func GradleRootFor(projectRoot string) string {
 	}
 }
 
+//line ../../../src/main/kotlin/Project.kt:183:1
+
 // The gokotlin release a project pins (ADR-0033 #2, P-132): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
 // (or `settings.gradle.kts`), where the version may also be a variable (`val goktVersion = "v0.2.0"`, `gradle.properties`) or `"$goktVersion"`, or the plugin comes from a version
 // catalog (`alias(libs.plugins.gokotlin)`, `gradle/libs.versions.toml`). Null when there is no such line (outside a project, a project without Gradle).
-//
-//line ../../../src/main/kotlin/Project.kt:187:1
 func PinnedVersion(root string) *string {
 	own := pinnedIn(root)
 	if own != nil {
@@ -527,9 +527,9 @@ func pinnedIn(root string) *string {
 	return rt.Ptr(NormalizeVersion(_t2))
 }
 
+//line ../../../src/main/kotlin/Project.kt:208:1
+
 // `0.2.0` and `v0.2.0` are the same release; the tags and the Maven versions carry the `v`.
-//
-//line ../../../src/main/kotlin/Project.kt:210:1
 func NormalizeVersion(v string) string {
 //line ../../../src/main/kotlin/Project.kt:210:47
 	if strings.HasPrefix(v, "v") {
@@ -540,9 +540,9 @@ func NormalizeVersion(v string) string {
 	return "v" + v
 }
 
+//line ../../../src/main/kotlin/Project.kt:211:1
+
 // The version the commands of this directory use: the one the project pins, else the version of this `gokt`.
-//
-//line ../../../src/main/kotlin/Project.kt:213:1
 func VersionFor(cwd string) string {
 //line ../../../src/main/kotlin/Project.kt:216:16
 	_t1 := FindProjectDir(cwd)

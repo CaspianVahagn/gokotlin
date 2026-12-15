@@ -16,9 +16,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Resolve.kt:18:1
+
 // One `require` line of a `go.mod`: module path, version, `// indirect`.
-//
-//line ../../../src/main/kotlin/Resolve.kt:20:1
 type GoRequire struct {
 	Module   string
 	Version  string
@@ -31,9 +31,9 @@ func NewGoRequire(module string, version string, indirect bool) *GoRequire {
 	return &GoRequire{Module: module, Version: version, Indirect: indirect}
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:21:1
+
 // A gokotlin library of the dependency graph (`Library` of cli/.../Dependencies.kt). [name] is `path: ../lib` or `github.com/x/y@v1.2.3`.
-//
-//line ../../../src/main/kotlin/Resolve.kt:23:1
 type ResolvedLibrary struct {
 	Name   string
 	Module string
@@ -64,17 +64,17 @@ func (r *ResolvedLibrary) IsPath() bool {
 	return r.Version == nil
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:41:1
+
 // Its `src/main/resources` (P-175).
-//
-//line ../../../src/main/kotlin/Resolve.kt:43:30
 func (r *ResolvedLibrary) ResourcesDir() string {
 //line ../../../src/main/kotlin/Resolve.kt:43:67
 	return filepath.Join(r.Dir, "src/main/resources")
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:45:1
+
 // A project as a build sees it before the compile: what `ProjectLayout.load` reads of the tree, without the parse of the sources (the JVM's part, ADR finding 5).
-//
-//line ../../../src/main/kotlin/Resolve.kt:47:1
 type ResolvedProject struct {
 	Root   string
 	Module string
@@ -96,9 +96,9 @@ func NewResolvedProject(root string, module string, config *GoktYaml, mainSource
 	return &ResolvedProject{Root: root, Module: module, Config: config, MainSources: mainSources, TestSources: testSources, Libraries: libraries, UncompiledTests: uncompiledTests, FixtureSources: fixtureSources}
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:60:1
+
 // The fixtures the compile request lists: the project's own and those of its `path:` libraries (P-307).
-//
-//line ../../../src/main/kotlin/Resolve.kt:62:41
 func (r *ResolvedProject) AllFixtureSources() []string {
 //line ../../../src/main/kotlin/Resolve.kt:62:49
 	_t1 := r.FixtureSources
@@ -132,9 +132,9 @@ func (r *ResolvedProject) AllFixtureSources() []string {
 	return result_1
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:63:1
+
 // The files of the project itself, with its tests, without the libraries' (`ProjectLayout.appSources`).
-//
-//line ../../../src/main/kotlin/Resolve.kt:65:34
 func (r *ResolvedProject) AppSources() []string {
 	_t1 := r.MainSources
 //line ../../../src/main/kotlin/Resolve.kt:66:19
@@ -206,9 +206,9 @@ func (r *ResolvedProject) AppSources() []string {
 	}
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:70:1
+
 // `bind.nonNull` of the project and its libraries, distinct and sorted (`ProjectLayout.bindNonNull`).
-//
-//line ../../../src/main/kotlin/Resolve.kt:72:35
 func (r *ResolvedProject) BindNonNull() []string {
 //line ../../../src/main/kotlin/Resolve.kt:72:44
 	_t1 := r.Config.BindNonNull
@@ -268,10 +268,10 @@ func (r *ResolvedProject) Gen() string {
 	return filepath.Join(r.Root, "gen")
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:79:1
+
 // The directory with a `go.mod`, [start] or its nearest parent (`ProjectLayout.findRoot`). The search stops at the first directory with a `gokt.yaml` (P-178): without a `go.mod`
 // there it is an error ([noGoModMessage]).
-//
-//line ../../../src/main/kotlin/Resolve.kt:82:1
 func FindBuildRoot(start string) string {
 	d := filepath.Clean(start)
 	for {
@@ -296,9 +296,9 @@ func FindBuildRoot(start string) string {
 	panic(NewGoktException("no go.mod found in "+start+" or any parent directory: run gokt inside a Go module (go mod init <module>)", 1))
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:93:1
+
 // `gokt.yaml` of [dir]; a problem is the JVM's message, prefixed with [prefix] for a library.
-//
-//line ../../../src/main/kotlin/Resolve.kt:95:9
 func loadYaml(dir string, prefix string) *GoktYaml {
 	defer func() {
 //line ../../../src/main/kotlin/Resolve.kt:96:5
@@ -330,9 +330,9 @@ func loadYaml(dir string, prefix string) *GoktYaml {
 	return GoktYamlLoad(dir)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:102:1
+
 // The `.kt` files below [dir], sorted; an unreadable directory is a problem of the project.
-//
-//line ../../../src/main/kotlin/Resolve.kt:104:1
 func KotlinFiles(dir string) []string {
 	defer func() {
 //line ../../../src/main/kotlin/Resolve.kt:105:5
@@ -364,10 +364,10 @@ func KotlinFiles(dir string) []string {
 	return KotlinFilesBelow(dir)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:113:1
+
 // The project that contains [start] (`ProjectLayout.load` up to the parse): with [tests] the Kotlin tests are compiled too. [fetch] gives the directory of a `module:` dependency
 // (`go mod download -json`, [goModDownloadDir]).
-//
-//line ../../../src/main/kotlin/Resolve.kt:116:1
 func ResolveProject(start string, tests bool, fetch func(string, string, string) string) *ResolvedProject {
 	root := FindBuildRoot(start)
 	var module *string = nil
@@ -548,10 +548,10 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 	return NewResolvedProject(root, *module, config, mainSources, testSources, libraries, uncompiled, fixtureSources)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:149:1
+
 // P-307 (ADR-0052 amendment, owner option A): in a test build the `src/testFixtures/kotlin` of a `path:` dependency of [config] is compiled with it, as Gradle's
 // `testFixtures(project(..))`. A `module:` dependency has none (a module ships without fixtures) and a library that is only required by another one is not asked.
-//
-//line ../../../src/main/kotlin/Resolve.kt:152:9
 func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 	var _t1 bool
 //line ../../../src/main/kotlin/Resolve.kt:153:9
@@ -632,9 +632,9 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 	return NewResolvedLibrary(_t4, _t5, _t6, _t7, _t8, result_1, lib.Requires, lib.BindNonNull, fixtures)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:162:1
+
 // A `module:` requirement on the work list: module, version, who asked (`gokt.yaml:3` or a library's name).
-//
-//line ../../../src/main/kotlin/Resolve.kt:164:1
 type pendingModule struct {
 	Module  string
 	Version string
@@ -653,9 +653,9 @@ func init() {
 	rt.RegisterClassName(new(pendingModule), "PendingModule")
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:165:1
+
 // The libraries of [root]: `path:` ones in the order of `gokt.yaml`, then the `module:` ones sorted by module path, each at the highest version the graph requires.
-//
-//line ../../../src/main/kotlin/Resolve.kt:167:1
 func ResolveDependencies(root string, config *GoktYaml, fetch func(string, string, string) string) []*ResolvedLibrary {
 	if len(config.Dependencies) == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:168:40
@@ -737,9 +737,9 @@ func ResolveDependencies(root string, config *GoktYaml, fetch func(string, strin
 	return result_1
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:202:1
+
 // The `module:` entries of [lib]'s `gokt.yaml`; a `path:` entry there is an error (ADR-0045 #3).
-//
-//line ../../../src/main/kotlin/Resolve.kt:204:9
 func libraryRequirements(lib *ResolvedLibrary) []*pendingModule {
 	config := loadYaml(lib.Dir, lib.Name+": ")
 	out := []*pendingModule{}
@@ -814,9 +814,9 @@ func loadLibrary(dir string, name string, version *string, where string) *Resolv
 	return NewResolvedLibrary(name, module, version, dir, sourceDir, sources, _t2, _t3, []string{})
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:247:1
+
 // The `module` line of a `go.mod` (comments removed).
-//
-//line ../../../src/main/kotlin/Resolve.kt:249:1
 func GoModModule(goMod string) *string {
 	for _, raw := range strutil.Lines(goMod) {
 		text := raw
@@ -855,9 +855,9 @@ func GoModModule(goMod string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:256:1
+
 // [s] split at runs of ASCII white space (`split(Regex("\\s+"))` of a trimmed line).
-//
-//line ../../../src/main/kotlin/Resolve.kt:258:1
 func WhiteFields(s string) []string {
 	out := []string{}
 	field := new(strings.Builder)
@@ -884,9 +884,9 @@ func WhiteFields(s string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:275:1
+
 // The `require` entries of a `go.mod`: single lines and blocks.
-//
-//line ../../../src/main/kotlin/Resolve.kt:277:1
 func GoModRequirements(goMod string) []*GoRequire {
 	out := []*GoRequire{}
 	block := false
@@ -952,9 +952,9 @@ func versionNumber(s string) int64 {
 	return *_t1
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:302:1
+
 // Go's version order (semver, `v` prefix): numbers first, a pre-release is lower than the release, build metadata is ignored. Negative when [a] is lower than [b].
-//
-//line ../../../src/main/kotlin/Resolve.kt:304:1
 func CompareGoVersions(a string, b string) int {
 	text := a
 //line ../../../src/main/kotlin/Resolve.kt:305:16
@@ -1218,9 +1218,9 @@ func CompareGoVersions(a string, b string) int {
 	return 0
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:334:1
+
 // The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set.
-//
-//line ../../../src/main/kotlin/Resolve.kt:336:1
 func RunGo(dir string, args []string) *rt.Pair[int, string] {
 	cmd := exec.Command("go", append([]string{}, args...)...)
 	cmd.Dir = dir
@@ -1262,9 +1262,9 @@ func RunGo(dir string, args []string) *rt.Pair[int, string] {
 	return &rt.Pair[int, string]{First: code, Second: out.String() + err.String()}
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:354:1
+
 // The environment of the go commands of a build: `GOWORK=off` ([forceWorkOff], else only when unset), `GOFLAGS=-mod=mod` when unset.
-//
-//line ../../../src/main/kotlin/Resolve.kt:356:1
 func GoToolEnv(forceWorkOff bool) []string {
 	out := []string{}
 	if forceWorkOff || len(os.Getenv("GOWORK")) == 0 {
@@ -1304,9 +1304,9 @@ func isNetworkProblem(s string) bool {
 	return found
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:368:1
+
 // The text of a JSON string body as `go mod download -json` writes it.
-//
-//line ../../../src/main/kotlin/Resolve.kt:370:9
 func jsonText(body string) (result string) {
 //line ../../../src/main/kotlin/Resolve.kt:370:46
 	defer func() {
@@ -1327,10 +1327,10 @@ func jsonText(body string) (result string) {
 	return NewJsonParser(`"` + body + `"`).Str()
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:377:1
+
 // The directory of [module] at [version] in the Go module cache (`GoModDownload.fetch`): `go mod download -json <module>@<version>` in [root], so that `GOPROXY`, `GOFLAGS`,
 // `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it.
-//
-//line ../../../src/main/kotlin/Resolve.kt:380:1
 func GoModDownloadDir(root string, module string, version string, by string) string {
 	r := RunGo(root, []string{"mod", "download", "-json", module + "@" + version})
 	out := r.Second
@@ -1388,9 +1388,9 @@ func GoModDownloadDir(root string, module string, version string, by string) str
 	return dir
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:400:1
+
 // A requirement the libraries put on the project: the highest version that one lists, indirect when every library that lists it marks it `// indirect`.
-//
-//line ../../../src/main/kotlin/Resolve.kt:402:1
 type WantedModule struct {
 	Module   string
 	Version  string
@@ -1406,9 +1406,9 @@ func NewWantedModule(module string, version string, indirect bool) *WantedModule
 //line ../../../src/main/kotlin/Resolve.kt:404:9
 var replacedModule = regexp.MustCompile("(?m)^\\s*(?:replace\\s+)?(\\S+)(?:\\s+\\S+)?\\s*=>")
 
+//line ../../../src/main/kotlin/Resolve.kt:405:1
+
 // The requirements of [libraries] that the project's `go.mod` ([goMod], its text) must hold, by module path: not `rt`, not a library of the graph, not a module the project replaces.
-//
-//line ../../../src/main/kotlin/Resolve.kt:407:1
 func WantedModules(goMod string, libraries []*ResolvedLibrary) []*WantedModule {
 	_t1 := replacedModule.FindAllStringSubmatch(goMod, -1)
 //line ../../../src/main/kotlin/Resolve.kt:408:68
@@ -1482,9 +1482,9 @@ func WantedModules(goMod string, libraries []*ResolvedLibrary) []*WantedModule {
 	return result_3
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:421:1
+
 // What [syncGoMod] wrote to `go.mod`: the requirements added or raised (`module@version`, sorted); [indirect] those that every library lists as `// indirect`.
-//
-//line ../../../src/main/kotlin/Resolve.kt:423:1
 type GoModSync struct {
 	Direct   []string
 	Indirect []string
@@ -1511,10 +1511,10 @@ func (g *GoModSync) Changed() bool {
 	return len(_t2) > 0
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:428:1
+
 // The `require` lines that the libraries need in the project's `go.mod` (ADR-0045 #5, P-238): a module that every library marks `// indirect` and the project lacks is appended in a
 // block of its own; the others go through one `go mod edit -require=...`. Nothing is written when `go.mod` holds them already.
-//
-//line ../../../src/main/kotlin/Resolve.kt:431:1
 func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 	if len(libraries) == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:432:30
@@ -1664,10 +1664,10 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 	return NewGoModSync(result_7, result_8)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:461:1
+
 // Whether [goSum] has, for each of [modules] at the version that [goMod] requires, the checksum of its `go.mod` and one of its code at that version or a higher one
 // (`Dependencies.sumsComplete`). A module that [goMod] does not require counts as missing.
-//
-//line ../../../src/main/kotlin/Resolve.kt:464:1
 func SumsComplete(goMod string, goSum string, modules []string) bool {
 	listed := map[string]string{}
 	for _, r := range GoModRequirements(goMod) {
@@ -1766,10 +1766,10 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:489:1
+
 // P-238 (GK-080): the checksums of the libraries' Go modules before any of their packages is named or bound: `go mod download <module>...` when [force] (`go.mod` was just
 // written) or `go.sum` lacks one ([sumsComplete]). True when it ran; a [GoktException] of one line when that fails.
-//
-//line ../../../src/main/kotlin/Resolve.kt:492:1
 func CompleteSums(root string, libraries []*ResolvedLibrary, force bool) bool {
 	if len(libraries) == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:493:30
@@ -1876,9 +1876,9 @@ func CompleteSums(root string, libraries []*ResolvedLibrary, force bool) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:511:1
+
 // `a@v1, b@v2 (needed by the dependencies) and 3 modules that they require indirectly`; `3 modules that the dependencies require indirectly` without direct ones (`Gokt.goModChange`).
-//
-//line ../../../src/main/kotlin/Resolve.kt:513:1
 func GoModChange(sync *GoModSync) string {
 	n := len(sync.Indirect)
 	var modules string
@@ -1927,9 +1927,9 @@ func GoModChange(sync *GoModSync) string {
 	return _t3 + _t4
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:519:1
+
 // The text of [file], or null when it cannot be read.
-//
-//line ../../../src/main/kotlin/Resolve.kt:521:9
 func readOrNull(file string) (result *string) {
 //line ../../../src/main/kotlin/Resolve.kt:521:49
 	defer func() {
@@ -1955,10 +1955,10 @@ func readOrNull(file string) (result *string) {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:528:1
+
 // The libraries' modules in `go.mod` and their checksums in `go.sum` before a compile (`Gokt.prepareGoMod`, P-145, P-238): [syncGoMod], then [completeSums], each change said
 // in one line. False when they cannot be completed (the problem is said).
-//
-//line ../../../src/main/kotlin/Resolve.kt:531:1
 func PrepareGoMod(project *ResolvedProject) (result bool) {
 	if len(project.Libraries) == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:532:38
@@ -2012,9 +2012,9 @@ func PrepareGoMod(project *ResolvedProject) (result bool) {
 	return true
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:550:1
+
 // `-tags=a,b` for `go build` / `go test` / `go list`, nothing without tags.
-//
-//line ../../../src/main/kotlin/Resolve.kt:552:1
 func TagArgs(tags []string) []string {
 //line ../../../src/main/kotlin/Resolve.kt:552:53
 	if len(tags) == 0 {
@@ -2039,10 +2039,10 @@ func TagArgs(tags []string) []string {
 	return []string{"-tags=" + result}
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:555:1
+
 // P-264 (GK-099): true when `go.sum` lacks the module hash (`<module> <version> h1:`, not the `/go.mod` line) of a direct requirement of `go.mod` that is not replaced, so that a
 // plain `go build` would fail with "missing go.sum entry". Reads two small files, starts no process.
-//
-//line ../../../src/main/kotlin/Resolve.kt:558:1
 func GoSumLacksModules(root string) bool {
 	goMod := filepath.Join(root, "go.mod")
 	if !IsRegularFile(goMod) {
@@ -2142,10 +2142,10 @@ func GoSumLacksModules(root string) bool {
 	return found
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:580:1
+
 // P-179 (GK-041): after the compile wrote `gen/`, `go.mod` and `go.sum` are completed for its packages (`go list -mod=mod -deps [-test] [-tags=...] ./gen/...`), so that a plain
 // `go build` of `gen/` works. Null when it worked, else the reason for a warning.
-//
-//line ../../../src/main/kotlin/Resolve.kt:583:1
 func CompleteGoMod(root string, tests bool, tags []string) *string {
 	if !IsDirectory(filepath.Join(root, "gen")) {
 //line ../../../src/main/kotlin/Resolve.kt:584:42
@@ -2281,9 +2281,9 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 	return rt.Ptr(_t8 + _t9)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:593:1
+
 // `build/gokt/dependencies.txt`: the source directories of the libraries, one per line, for the IDE (`Dependencies.writeSourceRoots`); removed without libraries, written only on a change.
-//
-//line ../../../src/main/kotlin/Resolve.kt:595:1
 func WriteSourceRoots(project *ResolvedProject) {
 	file := filepath.Join(project.Work(), "dependencies.txt")
 	if len(project.Libraries) == 0 {
@@ -2316,10 +2316,10 @@ func WriteSourceRoots(project *ResolvedProject) {
 	WriteText(file, text)
 }
 
+//line ../../../src/main/kotlin/Resolve.kt:607:1
+
 // The binding cache of the project at [root] (`Gokt.bindCacheDir`, P-183): `build/gokt/cache` below the directory of the nearest `go.work` (at [root] or above) that lists [root]
 // in a `use` directive, so the projects of one workspace bind a Go package once; else the project's own.
-//
-//line ../../../src/main/kotlin/Resolve.kt:610:1
 func BindCacheDir(root string) string {
 	project := filepath.Clean(root)
 	own := filepath.Join(project, "build", "gokt", "cache")

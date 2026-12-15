@@ -107,7 +107,7 @@ func PrintAll(ctx context.Context, db *sql.DB) {
 //line sql_dsl.kt:42:1
 func Transfer(ctx context.Context, db *sql.DB, from int64, to int64, cents int64) sql.Result {
 //line sql_dsl.kt:42:76
-	tx := rt.NonNil(rt.Must(db.BeginTx(ctx, nil)), "sql.DB.BeginTx")
+	tx := rt.Must(db.BeginTx(ctx, nil))
 //line sql_dsl.kt:42:76
 	defer tx.Rollback()
 	rt.Must(tx.ExecContext(ctx, "UPDATE accounts SET balance = balance - ? WHERE id = ?", cents, from))
@@ -123,7 +123,7 @@ func Transfer(ctx context.Context, db *sql.DB, from int64, to int64, cents int64
 func Reset(ctx context.Context, db *sql.DB, opts *sql.TxOptions) int64 {
 	{
 //line sql_dsl.kt:49:8
-		tx := rt.NonNil(rt.Must(db.BeginTx(ctx, opts)), "sql.DB.BeginTx")
+		tx := rt.Must(db.BeginTx(ctx, opts))
 //line sql_dsl.kt:49:8
 		func() {
 //line sql_dsl.kt:49:8
@@ -157,7 +157,7 @@ func Reset(ctx context.Context, db *sql.DB, opts *sql.TxOptions) int64 {
 func OnConn(ctx context.Context, conn *sql.Conn) {
 	{
 //line sql_dsl.kt:61:10
-		tx := rt.NonNil(rt.Must(conn.BeginTx(ctx, nil)), "sql.Conn.BeginTx")
+		tx := rt.Must(conn.BeginTx(ctx, nil))
 //line sql_dsl.kt:61:10
 		func() {
 //line sql_dsl.kt:61:10

@@ -409,5 +409,5 @@ gamma
 	fmt.Println(string(rt.Must(os.ReadFile(_t23))))
 	CopyBoth(dir+"/config", dir+"/config2")
 	PrintLines(dir + "/x/a.txt")
-	fmt.Println(len(rt.NonNil(rt.Must(os.ReadDir(dir)), "os.ReadDir")))
+	fmt.Println(len(rt.Must(os.ReadDir(dir))))
 }

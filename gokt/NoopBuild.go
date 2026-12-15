@@ -18,6 +18,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/NoopBuild.kt:19:1
+
 // P-251, P-252a: the build digest of the native `gokt`, recorded in `build/gokt/last-build` with the digest of `gen/` and the program (`program ./gen/cmd/<name>` or `-`).
 // A build whose digest, `gen/` and program match the record is skipped without a JVM; `gokt run` and `gokt test` then go on to `go build` / `go test` (NativeBuild.kt).
 // The definition is the one of cli/.../BuildDigest.kt (format 5, P-04), which the JVM keeps for its command line until P-252c; a record without a `program` line was written
@@ -27,8 +29,6 @@ import (
 // differently, Windows. A wrong "up to date" is the one outcome that must never happen; a needless compile only costs time. With a toolchain from before P-252a
 // ([computeNativeDigest]) a `module:` dependency is a doubt too (its version is resolved with `go mod download`); through a request it is resolved here ([projectDigest]).
 // cli/.../NativeDigestTest.kt tests this digest: every input change compiles, nothing to do starts no JVM.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:29:1
 type NoNativeDecision struct {
 	rt.ExceptionBase
 }
@@ -55,24 +55,24 @@ func Doubt(reason string) {
 	panic(NewNoNativeDecision(reason))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:32:1
+
 // `FORMAT` of cli/.../BuildDigest.kt: the JVM bumps it when the set of inputs changes, and a record of another format never equals a digest of this one.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:34:7
 const BUILD_DIGEST_FORMAT = 5
 
+//line ../../../src/main/kotlin/NoopBuild.kt:35:1
+
 // What `gokt build` prints when nothing changed, the JVM's line (cli/.../Main.kt, `Gokt.build`).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:37:7
 const UP_TO_DATE = "gen/ is up to date (no input changed since the last build; --no-cache builds anyway)"
 
+//line ../../../src/main/kotlin/NoopBuild.kt:38:1
+
 // `BindingCache.ENV_KEYS`: the `go` environment that changes `go list` (Q36).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:40:1
 var DIGEST_ENV_KEYS = []string{"GOFLAGS", "GOTOOLCHAIN", "GOPROXY"}
 
+//line ../../../src/main/kotlin/NoopBuild.kt:41:1
+
 // The options of `gokt build` that the digest depends on; null fields are absent options.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:43:1
 type BuildFlags struct {
 	Debug          bool
 	Tests          bool
@@ -88,10 +88,10 @@ func NewBuildFlags(debug bool, tests bool, exportCheck bool, noCache bool, bindT
 	return &BuildFlags{Debug: debug, Tests: tests, ExportCheck: exportCheck, NoCache: noCache, BindTransitive: bindTransitive, Tags: tags}
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:53:1
+
 // The options of `gokt build` as `Cli.parse` reads them (`--name value`, `--name=value`, the last one wins), or null for anything else: an option this file does not know
 // (a new one may change the digest), a positional argument, `--`, a bad value. The JVM then says what is wrong.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:56:1
 func ParseBuildFlags(args []string) *BuildFlags {
 	debug := false
 	tests := false
@@ -211,9 +211,9 @@ func ParseBuildFlags(args []string) *BuildFlags {
 	return NewBuildFlags(debug, tests, exportCheck, noCache, transitive, tags)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:93:1
+
 // `a,b` -> `[a, b]` as `Gokt.parseTags`; null for a tag that is not ASCII letters, digits, `_` and `.` (the JVM accepts more letters, or rejects the value: it decides).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:95:1
 func ParseTagList(text string) []string {
 	out := []string{}
 	for _, raw := range strings.Split(text, ",") {
@@ -251,9 +251,9 @@ func Sha256Text(text string) string {
 	return Sha256Hex(rt.EncodeToByteArray(text))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:111:1
+
 // True for a regular file, following a symbolic link (`Files.isRegularFile`).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:113:1
 func IsRegularFile(path string) bool {
 //line ../../../src/main/kotlin/NoopBuild.kt:115:33
 	_t1 := rt.ResultOf(os.Stat(path))
@@ -280,9 +280,9 @@ func fileSha(path string) string {
 	return Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(path))))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:120:1
+
 // sha256 of the file at [path], `absent` when there is no regular file.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:122:9
 func hashOrAbsent(path string) string {
 //line ../../../src/main/kotlin/NoopBuild.kt:122:54
 	if IsRegularFile(path) {
@@ -293,10 +293,10 @@ func hashOrAbsent(path string) string {
 	return "absent"
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:125:1
+
 // The regular files that `Files.walk(start)` with `Files.isRegularFile` finds: no symbolic link to a directory is followed (a start that is one yields nothing), a link to a
 // file counts. Directories for which [skip] is true are not entered. Unsorted.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:128:1
 func RegularFilesBelow(start string, skip func(string) bool) []string {
 	out := &[]string{}
 	_t1 := rt.ResultOf(os.Lstat(start))
@@ -357,10 +357,10 @@ func collectFiles(dir string, skip func(string) bool, out *[]string) {
 	}
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:152:1
+
 // [path] relative to [base] with `/`, as `base.relativize(path).toString().replace('\\', '/')`. The JVM sorts some of these as UTF-16 strings and hashes their UTF-8: a name
 // that is no valid UTF-8 or holds a code point from U+E000 up (where UTF-16 and UTF-8 order differ) is a doubt.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:155:1
 func RelSlash(base string, path string) string {
 	var rel string
 //line ../../../src/main/kotlin/NoopBuild.kt:156:19
@@ -406,9 +406,9 @@ func checkName(name string) {
 	}
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:165:1
+
 // The `.kt` files below [dir], sorted as `ProjectLayout` sorts paths (their bytes).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:167:1
 func KotlinFilesBelow(dir string) []string {
 //line ../../../src/main/kotlin/NoopBuild.kt:167:84
 	_t1 := RegularFilesBelow(dir, func(it string) bool {
@@ -429,9 +429,9 @@ func KotlinFilesBelow(dir string) []string {
 	return rt.SortedOrdered(result)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:168:1
+
 // `BuildDigest.treeDigest`: sha256 over the sorted `<relative path> <sha256>` lines of every file below [dir], `absent` when it is no directory.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:170:1
 func TreeDigest(dir string) string {
 	if !IsDirectory(dir) {
 //line ../../../src/main/kotlin/NoopBuild.kt:171:28
@@ -468,9 +468,9 @@ func TreeDigest(dir string) string {
 	return Sha256Text(result_1)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:175:1
+
 // `base.resolve(p).normalize()`: an absolute [p] stands for itself.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:177:9
 func resolveClean(base string, p string) string {
 //line ../../../src/main/kotlin/NoopBuild.kt:177:65
 	if filepath.IsAbs(p) {
@@ -481,9 +481,9 @@ func resolveClean(base string, p string) string {
 	return filepath.Clean(filepath.Join(base, p))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:180:1
+
 // The first word of [s] as `split(Regex("\\s+")).first()` (Java's `\s`: space, tab, the line breaks, vertical tab, form feed).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:182:9
 func firstWord(s string) string {
 	i := 0
 	for i < len(s) {
@@ -498,9 +498,9 @@ func firstWord(s string) string {
 	return s[0:i]
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:191:1
+
 // `LocalReplaces.targets`: the targets of the local `replace` directives of [moduleDir]`/go.mod`, as written, sorted and distinct.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:193:1
 func LocalReplaceTargets(moduleDir string) []string {
 	goMod := filepath.Join(moduleDir, "go.mod")
 	if !IsRegularFile(goMod) {
@@ -585,9 +585,9 @@ func LocalReplaceTargets(moduleDir string) []string {
 	return rt.SortedOrdered(result)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:224:1
+
 // `LocalReplaces.digest`: the targets and the files below each (relative path and content; `.git`, and `gen/` and `build/` of [moduleDir] skipped).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:226:1
 func LocalReplacesDigest(moduleDir string) string {
 	base := filepath.Clean(moduleDir)
 	skipped := []string{filepath.Join(base, "gen"), filepath.Join(base, "build")}
@@ -716,9 +716,9 @@ func LocalReplacesDigest(moduleDir string) string {
 	return Sha256Text(sb.String())
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:247:1
+
 // `BuildDigest.dependencyLine`: the name of a `module:` library (the module cache holds one content per version); for a `path:` one its name, `go.mod`, `gokt.yaml`, resources and every source.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:249:9
 func dependencyLine(lib *ResolvedLibrary) string {
 	if !lib.IsPath() {
 //line ../../../src/main/kotlin/NoopBuild.kt:250:22
@@ -747,10 +747,10 @@ func dependencyLine(lib *ResolvedLibrary) string {
 	return lib.Name + " go.mod=" + hashOrAbsent(filepath.Join(lib.Dir, "go.mod")) + " gokt.yaml=" + hashOrAbsent(filepath.Join(lib.Dir, "gokt.yaml")) + " resources=" + TreeDigest(lib.ResourcesDir()) + " " + files
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:258:1
+
 // The classpath the JVM compiler of [version] would run with, without fetching anything (`ensureCompiler` of Toolchain.kt): the jars of `GOKT_JVM_HOME/lib`, else the cached
 // jars of the version; null when they are not there yet (the JVM path fetches them).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:261:1
 func CachedClasspath(s *Settings, version string) *string {
 	jvmHome := s.JvmHome
 	if jvmHome != nil {
@@ -841,10 +841,10 @@ func CachedClasspath(s *Settings, version string) *string {
 	return rt.Ptr(result_5)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:275:1
+
 // `BuildDigest.toolchainFingerprint`: `<gokt version> <Kotlin version>`, then name, size and modification time (ms) of every jar of [classPath], sorted. The versions are the
 // ones this `gokt` expects of the jars ([versions]); jars of another version name other versions, so their digest never matches and the JVM decides.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:278:1
 func ToolchainFingerprint(versions string, classPath string) string {
 	entries := []string{}
 	for _, p := range strings.Split(classPath, PathListSeparator()) {
@@ -903,9 +903,9 @@ func ToolchainFingerprint(versions string, classPath string) string {
 	return _t3 + result
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:291:1
+
 // `go env GOVERSION` of the `go` on PATH (`BindingCache.goToolchainVersion`); null when it cannot be run or fails.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:293:1
 func GoToolchainVersion() *string {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	out := &bytes.Buffer{}
@@ -921,9 +921,9 @@ func GoToolchainVersion() *string {
 	return rt.Ptr(strutil.Trim(out.String()))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:307:1
+
 // `Gokt.resolveBindTransitive`: the flag, `GOKT_BIND_TRANSITIVE` (0 or 1), `bind.transitive` of `gokt.yaml`, on.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:309:1
 func ResolveTransitive(flag *bool, config *GoktYaml, env func(string) string) bool {
 	if flag != nil {
 //line ../../../src/main/kotlin/NoopBuild.kt:310:23
@@ -951,9 +951,9 @@ func ResolveTransitive(flag *bool, config *GoktYaml, env func(string) string) bo
 	return *_t1
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:316:1
+
 // `Gokt.resolveTags`: the flag, `GOKT_TAGS`, `build.tags` of `gokt.yaml`; distinct and sorted.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:318:1
 func ResolveTagList(flag []string, config *GoktYaml, env func(string) string) []string {
 	variable := env("GOKT_TAGS")
 	var _t1 []string
@@ -1006,10 +1006,10 @@ func ResolveTagList(flag []string, config *GoktYaml, env func(string) string) []
 	return rt.SortedOrdered(result)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:325:1
+
 // The parts of `BuildDigest.compute`, in its order and with its definition: format, toolchain, go, flags, env, sources, dependencies, resources, go.mod, go.sum, gokt.yaml,
 // replaces. A change here is a change of the JVM's `BuildDigest` first (and of its FORMAT); NativeDigestTest fails when the two differ.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:328:1
 func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests bool, exportCheck bool, tags []string, toolchain string, goVersion string, env func(string) string) []*rt.Pair[string, string] {
 //line ../../../src/main/kotlin/NoopBuild.kt:332:5
 	root := layout.Root
@@ -1092,9 +1092,9 @@ func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests boo
 	return []*rt.Pair[string, string]{_t4, _t5, _t6, _t8, _t12, _t13, &rt.Pair[string, string]{First: "dependencies", Second: Sha256Text(result_3)}, &rt.Pair[string, string]{First: "resources", Second: TreeDigest(filepath.Join(root, "src/main/resources"))}, &rt.Pair[string, string]{First: "go.mod", Second: hashOrAbsent(filepath.Join(root, "go.mod"))}, &rt.Pair[string, string]{First: "go.sum", Second: hashOrAbsent(filepath.Join(root, "go.sum"))}, &rt.Pair[string, string]{First: "gokt.yaml", Second: hashOrAbsent(filepath.Join(root, "gokt.yaml"))}, &rt.Pair[string, string]{First: "replaces", Second: LocalReplacesDigest(root)}}
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:349:1
+
 // `BuildDigest.value`: one sha256 over the `key=value` lines of [parts].
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:351:1
 func DigestValue(parts []*rt.Pair[string, string]) string {
 //line ../../../src/main/kotlin/NoopBuild.kt:351:79
 	result := ""
@@ -1116,9 +1116,9 @@ func DigestValue(parts []*rt.Pair[string, string]) string {
 	return Sha256Text(result)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:352:1
+
 // The digest of a build of the project around [cwd] with [flags]: its root and its parts.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:354:1
 type NativeDigest struct {
 	Root  string
 	Parts []*rt.Pair[string, string]
@@ -1136,9 +1136,9 @@ func (n *NativeDigest) Value() string {
 	return DigestValue(n.Parts)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:357:1
+
 // The working directory as the JVM sees it (`user.dir` is the physical path, symbolic links resolved).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:359:1
 func PhysicalCwd() string {
 	wd := rt.Must(os.Getwd())
 	_t1 := rt.ResultOf(filepath.EvalSymlinks(wd))
@@ -1158,18 +1158,18 @@ func PhysicalCwd() string {
 	return *_t2
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:363:1
+
 // The fingerprint of the toolchain of [version] on [classpath] (`BuildDigest.toolchainFingerprint`).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:365:1
 func ToolchainOf(version string, classpath string) string {
 //line ../../../src/main/kotlin/NoopBuild.kt:365:122
 	return ToolchainFingerprint(version+" "+KOTLIN_VERSION, classpath)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:368:1
+
 // The digest of a build of [project] (P-252a: the one digest of a build through a compile request; P-251: the no-op decision of a toolchain that gets a command line). Any doubt
 // ([NoNativeDecision]) is null: the build then compiles and records nothing.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:371:1
 func ProjectDigest(project *ResolvedProject, flags *BuildFlags, transitive bool, tags []string, toolchain string, goVersion *string) (result *NativeDigest) {
 	defer func() {
 //line ../../../src/main/kotlin/NoopBuild.kt:372:5
@@ -1204,9 +1204,9 @@ func ProjectDigest(project *ResolvedProject, flags *BuildFlags, transitive bool,
 	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, toolchain, *goVersion, env))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:381:1
+
 // The digest of a build in [cwd] for a toolchain that gets a command line (P-251): a `module:` dependency is the JVM's to resolve, any doubt throws.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:383:1
 func ComputeNativeDigest(s *Settings, version string, flags *BuildFlags, cwd string) *NativeDigest {
 	if "linux" == "windows" {
 //line ../../../src/main/kotlin/NoopBuild.kt:384:39
@@ -1246,9 +1246,9 @@ func ComputeNativeDigest(s *Settings, version string, flags *BuildFlags, cwd str
 	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, ToolchainOf(version, classpath), goVersion, env))
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:393:1
+
 // The `key value` lines of `build/gokt/last-build` (`BuildDigest.read`, a later line wins); null when there is no such file.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:395:1
 func LastBuild(root string) []*rt.Pair[string, string] {
 	file := filepath.Join(root, "build", "gokt", "last-build")
 	if !IsRegularFile(file) {
@@ -1269,9 +1269,9 @@ func LastBuild(root string) []*rt.Pair[string, string] {
 	return out
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:406:1
+
 // The value of [key] in a `last-build` record (a later line wins).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:408:1
 func Recorded(record []*rt.Pair[string, string], key string) *string {
 //line ../../../src/main/kotlin/NoopBuild.kt:408:81
 	var _t1 *rt.Pair[string, string]
@@ -1305,9 +1305,9 @@ loop:
 	return rt.Ptr(_t1.Second)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:411:1
+
 // The directories of the `use` directives of a `go.work` (`Gokt.goWorkUses`).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:413:1
 func GoWorkUseDirs(text string) []string {
 	out := []string{}
 	block := false
@@ -1362,9 +1362,9 @@ func GoWorkUseDirs(text string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:426:1
+
 // True when [a] and [b] are the same directory (`Files.isSameFile`).
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:428:1
 func SameDirectory(a string, b string) bool {
 	if a == b {
 //line ../../../src/main/kotlin/NoopBuild.kt:429:17
@@ -1404,9 +1404,9 @@ func SameDirectory(a string, b string) bool {
 	return os.SameFile(x, y)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:434:1
+
 // `Gokt.goWorkHint`: the warning for a `go.work` that Go uses in [project] and that does not `use` it, or null.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:436:1
 func GoWorkHint(project string, gowork string) *string {
 	if gowork == "off" {
 //line ../../../src/main/kotlin/NoopBuild.kt:437:26
@@ -1531,11 +1531,11 @@ func GoWorkHint(project string, gowork string) *string {
 	return rt.Ptr("warning: " + *work + " does not use this project, so go build, go vet and gopls in " + project + " stop with \"main module ... does not contain package\"; add the line `use " + use + "` to it (gokt builds with GOWORK=off and does not need it)")
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:472:1
+
 // `gokt build` with nothing to do (P-251): the exit code 0 after the JVM's lines (`gokt: project <root>` when the project is not the working directory or under
 // `--verbose`, the go.work warning, the up-to-date line), or null when the JVM compiler is to run: an input changed, `--no-cache`, `--debug` (it compiles a debug binary even
 // after a skipped build), or any doubt. Nothing is printed before the decision is made.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:476:1
 func NoopBuild(s *Settings, version string, args []string) (result *int) {
 	defer func() {
 //line ../../../src/main/kotlin/NoopBuild.kt:477:5
@@ -1606,11 +1606,11 @@ func NoopBuild(s *Settings, version string, args []string) (result *int) {
 	return rt.Ptr(0)
 }
 
+//line ../../../src/main/kotlin/NoopBuild.kt:498:1
+
 // The hidden `gokt build-digest [build options]` (P-251, for NativeDigestTest): the parts of the digest the native `gokt` computes for a build in the working directory,
 // `key=value` per line, then `inputs=<digest>` and `gen=<digest of gen/>`. `--debug` and `--no-cache` are accepted (they are part of the digest or not of it); a doubt is
 // `delegate: <reason>` on stderr and exit 3.
-//
-//line ../../../src/main/kotlin/NoopBuild.kt:502:1
 func BuildDigestCommand(s *Settings, version string, args []string) (result_1 int) {
 	defer func() {
 //line ../../../src/main/kotlin/NoopBuild.kt:503:5

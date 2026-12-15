@@ -16,29 +16,29 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Aot.kt:12:1
+
 // The options of a compile in a JVM of its own (`CompilerJvm.ONE_SHOT`): the parallel collector, an explicit heap limit instead of a quarter of the RAM.
-//
-//line ../../../src/main/kotlin/Aot.kt:14:1
 var ONE_SHOT_OPTIONS = []string{"-XX:+UseParallelGC", "-Xmx1536m", "-XX:MaxMetaspaceSize=512m"}
 
+//line ../../../src/main/kotlin/Aot.kt:15:1
+
 // The JVM's messages about the cache go to stdout by default: off.
-//
-//line ../../../src/main/kotlin/Aot.kt:17:7
 const AOT_QUIET = "-Xlog:aot*=off,cds*=off"
 
+//line ../../../src/main/kotlin/Aot.kt:18:1
+
 // Options that cannot be combined with `-XX:AOTCache` (the JVM would not start) or that mean the user chose a cache: in `GOKT_JVM_OPTS`, `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS` they turn the cache off.
-//
-//line ../../../src/main/kotlin/Aot.kt:20:1
 var AOT_CONFLICTS = []string{"-Xshare", "SharedArchiveFile", "SharedClassListFile", "DumpLoadedClassList", "AOTCache", "AOTMode", "AOTConfiguration"}
 
+//line ../../../src/main/kotlin/Aot.kt:21:1
+
 // The options of the trainer process itself (`AotTrainer.SELF_FLAGS`): it only waits for the training build.
-//
-//line ../../../src/main/kotlin/Aot.kt:23:1
 var AOT_TRAINER_OPTIONS = []string{"-Xmx64m", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"}
 
+//line ../../../src/main/kotlin/Aot.kt:24:1
+
 // Why no start-up cache is used, or null: `GOKT_AOT=off` (also `0`, `false`), or an option of [AOT_CONFLICTS] in the options that every JVM reads.
-//
-//line ../../../src/main/kotlin/Aot.kt:26:1
 func AotDisabled(env func(string) string) *string {
 	switch_ := strings.ToLower(strutil.Trim(env("GOKT_AOT")))
 	if switch_ == "off" || switch_ == "0" || switch_ == "false" {
@@ -59,26 +59,26 @@ func AotDisabled(env func(string) string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Aot.kt:37:1
+
 // The first 16 hex digits of the SHA-256 of `<java>\n<classpath>` (`CompilerJvm.aotKey`).
-//
-//line ../../../src/main/kotlin/Aot.kt:39:1
 func AotKey(java string, classpath string) string {
 	h := rt.NotNil(sha256.New())
 	rt.Must(h.Write([]byte(java + "\n" + classpath)))
 	return Hex(rt.Int8s(h.Sum(nil)))[0:16]
 }
 
+//line ../../../src/main/kotlin/Aot.kt:44:1
+
 // The cache file of the JVM [java] with [classpath]: `<GOKT_HOME or ~/.gokt>/aot/gokt-<key>.aot`.
-//
-//line ../../../src/main/kotlin/Aot.kt:46:1
 func AotFile(s *Settings, java string, classpath string) string {
 //line ../../../src/main/kotlin/Aot.kt:46:127
 	return filepath.Join(s.Home, "aot", "gokt-"+AotKey(java, classpath)+".aot")
 }
 
+//line ../../../src/main/kotlin/Aot.kt:47:1
+
 // The cache options for [file] (`CompilerJvm.aotArgs`): none when the cache is off, else the property that names the file, and `-XX:AOTCache` when it exists.
-//
-//line ../../../src/main/kotlin/Aot.kt:49:1
 func AotArgs(file string, env func(string) string) []string {
 	if AotDisabled(env) != nil {
 //line ../../../src/main/kotlin/Aot.kt:50:35
@@ -108,9 +108,9 @@ func AotArgs(file string, env func(string) string) []string {
 	return result
 }
 
+//line ../../../src/main/kotlin/Aot.kt:55:1
+
 // `GOKT_JVM_OPTS`: the user's JVM options, after gokotlin's own (`-Xmx8g` there wins); split at white space, as `CompilerJvm.userOptions`.
-//
-//line ../../../src/main/kotlin/Aot.kt:57:1
 func UserJvmOptions(env func(string) string) []string {
 //line ../../../src/main/kotlin/Aot.kt:57:90
 	_t1 := strings.Fields(env("GOKT_JVM_OPTS"))
@@ -125,9 +125,9 @@ func UserJvmOptions(env func(string) string) []string {
 	return result
 }
 
+//line ../../../src/main/kotlin/Aot.kt:58:1
+
 // The JVM options of a delegated command: [ONE_SHOT_OPTIONS], the start-up cache of [java] with [classpath], and `GOKT_JVM_OPTS`.
-//
-//line ../../../src/main/kotlin/Aot.kt:60:1
 func CompilerOptions(s *Settings, java string, classpath string, env func(string) string) []string {
 	_t1 := ONE_SHOT_OPTIONS
 //line ../../../src/main/kotlin/Aot.kt:61:5
@@ -162,10 +162,10 @@ func CompilerOptions(s *Settings, java string, classpath string, env func(string
 	return result_1
 }
 
+//line ../../../src/main/kotlin/Aot.kt:64:1
+
 // `gokt setup` (P-250): creates the start-up cache of [java] with [classpath] now, in the foreground (`gokotlin.cli.AotTrainer`, a training build of a bundled sample, no network),
 // instead of in the background after the first build. Says what happened; never fails the setup (a toolchain from before P-250 has no trainer: no cache then).
-//
-//line ../../../src/main/kotlin/Aot.kt:67:1
 func PrepareAot(s *Settings, java string, classpath string, extraEnv []string) {
 	reason := AotDisabled(func(it string) string {
 //line ../../../src/main/kotlin/Aot.kt:68:42
@@ -250,9 +250,9 @@ func PrepareAot(s *Settings, java string, classpath string, extraEnv []string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Aot.kt:87:1
+
 // Runs [name] with [args] to completion, its output (stdout and stderr) into the file [log]; the exit code, 127 when it cannot be started.
-//
-//line ../../../src/main/kotlin/Aot.kt:89:1
 func RunLogged(name string, args []string, extraEnv []string, log string) int {
 	var _t1 *os.File
 //line ../../../src/main/kotlin/Aot.kt:90:15

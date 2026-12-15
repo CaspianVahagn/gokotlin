@@ -17,9 +17,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Delegate.kt:16:1
+
 // Runs [name] with [args] to completion with this process' stdio, [extraEnv] added to the environment; the exit code, 127 when it cannot be started.
-//
-//line ../../../src/main/kotlin/Delegate.kt:18:1
 func RunInherited(name string, args []string, extraEnv []string, workDir *string) int {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	if workDir != nil {
@@ -42,9 +42,9 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	}
 //line ../../../src/main/kotlin/Delegate.kt:21:9
 	cmd.Env = append([]string{}, result...)
-	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
-	cmd.Stdout = rt.NonNil(os.Stdout, "os.Stdout")
-	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
 //line ../../../src/main/kotlin/Delegate.kt:26:13
 	if err := cmd.Start(); err != nil {
 //line ../../../src/main/kotlin/Delegate.kt:26:13
@@ -74,9 +74,9 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	return code
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:41:1
+
 // `gokt-bind` for [version]: `go install github.com/CaspianVahagn/gokotlin/bind@<version>` into `~/.gokt/bind/<version>/bin`, once, and `gokt-api` (`gokt api-dump`, P-43) next to it. Returns the path of the `gokt-bind` binary.
-//
-//line ../../../src/main/kotlin/Delegate.kt:43:1
 func EnsureBind(s *Settings, version string) string {
 	bin := filepath.Join(s.Home, "bind", version, "bin")
 	var _t1 string
@@ -138,9 +138,9 @@ func EnsureBind(s *Settings, version string) string {
 	return exe
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:63:1
+
 // Runs `go install` of `gokt-bind` and `gokt-api` of [version] into [bin] ([proxy]: an extra `GOPROXY=...` entry); the exit code (127: go could not be started) and the output.
-//
-//line ../../../src/main/kotlin/Delegate.kt:65:1
 func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, string] {
 	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version)
 	_t1 := os.Environ()
@@ -214,9 +214,9 @@ func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, stri
 	return &rt.Pair[int, string]{First: code, Second: strutil.TrimEnd(out.String())}
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:79:1
+
 // P-306 (GK-114): true when the output of a failed `go install` is the checksum database (or the proxy) not knowing a fresh gokotlin release yet: a 404 / `unknown revision` while verifying a gokotlin module.
-//
-//line ../../../src/main/kotlin/Delegate.kt:81:1
 func ReleaseNotIndexed(output string) bool {
 	gokotlin := strings.Contains(output, "CaspianVahagn/gokotlin") || strings.Contains(output, "!caspian!vahagn/gokotlin")
 	checksumDb := strings.Contains(output, "sum.golang.org") || strings.Contains(output, "verifying module")
@@ -224,9 +224,9 @@ func ReleaseNotIndexed(output string) bool {
 	return gokotlin && checksumDb && missing
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:87:1
+
 // The hint for [releaseNotIndexed]: the release is not in the Go indexes yet, retry later or bypass them for gokotlin modules.
-//
-//line ../../../src/main/kotlin/Delegate.kt:89:1
 func IndexHint(output string) string {
 	if !ReleaseNotIndexed(output) {
 //line ../../../src/main/kotlin/Delegate.kt:90:37
@@ -236,9 +236,9 @@ func IndexHint(output string) string {
 	return "\nthe release is not indexed by the Go checksum database / proxy yet (a fresh release; it resolves itself within the hour). Retry later, or bypass them for gokotlin: GONOSUMDB=github.com/CaspianVahagn/gokotlin GOPROXY=direct gokt setup"
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:92:1
+
 // What to say when the output of a failed `go install` looks like a missing network: the ways to run `gokt` without it (Q355).
-//
-//line ../../../src/main/kotlin/Delegate.kt:94:1
 func OfflineHint(output string) string {
 	network := []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "proxy.golang.org", "network is unreachable"}
 	found := false
@@ -261,9 +261,9 @@ func OfflineHint(output string) string {
 	return "\nit looks like the Go proxy cannot be reached. Run `gokt setup` once while online (it installs gokt-bind into ~/.gokt and fills the Go module cache), or point GOKT_BIND to a gokt-bind binary / GOKT_BIND_DIR to the bind/ sources of a checkout"
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:99:1
+
 // The environment that tells the JVM compiler where `gokt-bind` is, unless the caller already set it (GOKT_BIND, GOKT_BIND_DIR).
-//
-//line ../../../src/main/kotlin/Delegate.kt:101:1
 func BindEnvironment(s *Settings, version string) []string {
 	if len(os.Getenv("GOKT_BIND")) != 0 || len(os.Getenv("GOKT_BIND_DIR")) != 0 {
 //line ../../../src/main/kotlin/Delegate.kt:102:83
@@ -283,10 +283,10 @@ func BindEnvironment(s *Settings, version string) []string {
 	return []string{"GOKT_BIND=" + EnsureBind(s, version)}
 }
 
+//line ../../../src/main/kotlin/Delegate.kt:113:1
+
 // Hands [argv] to the JVM compiler (ADR-0033 #4): `java -cp <jars> gokotlin.cli.MainKt <argv>`, the arguments, the stdio and the exit code unchanged, signals forwarded.
 // [version] selects the jars; the JDK is a found JDK 25 or the downloaded Temurin. [workDir] is the working directory of the JVM (null: the one of this process).
-//
-//line ../../../src/main/kotlin/Delegate.kt:116:1
 func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui, workDir *string) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
 	classpath := EnsureCompiler(s, version)

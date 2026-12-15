@@ -9,10 +9,10 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/tui/Fields.kt:14:1
+
 // The answer of one field: [value] holds the default until the form ran and the typed (chosen, confirmed) value after it.
 // A field of a plain value writes into it directly (`Value(&answer.value)`, P-107); a select of any `T` (a class too) binds it as huh's `Accessor[T]` (P-115).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:17:1
 type Answer[T any] struct {
 	// The current value: the default before the form, the user's answer after it.
 	Value T
@@ -41,9 +41,9 @@ func _[T any]() {
 	var _ huh.Accessor[T] = (*Answer[T])(nil)
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:27:1
+
 // One entry of a form: a huh field for the full and accessible interface, and a line prompt for the plain one. Implementation detail of the builders.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:29:1
 type Item interface {
 	isItem()
 	// The huh field of this entry.
@@ -82,9 +82,9 @@ func SetItemSelf(i *ItemBase, self Item) {
 	i.self = self
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:35:1
+
 // Called after a huh form ran: moves what the field wrote into the answer (nothing for most entries).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:37:10
 func (i *ItemBase) Finish() {}
 
 //line ../../../src/main/kotlin/tui/Fields.kt:29:1
@@ -93,9 +93,9 @@ func init() {
 	rt.RegisterClassName(new(ItemBase), "Item")
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:39:1
+
 // A text that is shown, not asked (huh `Note`).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:41:1
 type NoteItem struct {
 	ItemBase
 	title string
@@ -133,9 +133,9 @@ func (n *NoteItem) Ask(lines *Lines) {
 	}
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:49:1
+
 // One option of a select: the [label] shown, the [value] the answer becomes.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:51:1
 type Choice[T any] struct {
 	// The text of the option.
 	Label string
@@ -149,9 +149,9 @@ func NewChoice[T any](label string, value T) *Choice[T] {
 	return &Choice[T]{Label: label, Value: value}
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:57:1
+
 // The options of a `select { }` block.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:59:1
 type SelectBuilder[T any] struct {
 	// The options in the order they were declared.
 	Choices *[]*Choice[T]
@@ -183,9 +183,9 @@ func NewSelectBuilder[T any]() *SelectBuilder[T] {
 	return s
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:74:1
+
 // Adds the option [label] with the answer [value]; [default] makes it the preselected one.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:76:5
 func (s *SelectBuilder[T]) Option(label string, value T, default_ bool) {
 	if default_ {
 		s.DefaultIndex = len(*s.Choices)
@@ -202,24 +202,24 @@ func (s *SelectBuilder[T]) Option(label string, value T, default_ bool) {
 	*_t3 = append(*_t3, _t4)
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:83:1
+
 // The most options a multi-select may have chosen (0: no limit).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:85:5
 func (s *SelectBuilder[T]) Limit(n int) {
 	s.MaxChosen = n
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:88:1
+
 // Turns the filter of the list on (`/` to search): for the long lists of the palette.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:90:5
 func (s *SelectBuilder[T]) Filtering(on bool) {
 	s.Filterable = on
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:96:1
+
 // The huh options of [builder]: one `Option<Choice<T>>` per choice, as a spread, any number of them (P-115). The value of the huh select is the [Choice] itself, a Kotlin class,
 // which is a pointer in Go and so `comparable` for every `T` (a generic Kotlin class has no `comparable` bound to give `Select[T]`).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:99:9
 func optionsOf[T any](builder *SelectBuilder[T]) []*huh.Option[*Choice[T]] {
 	options := []*huh.Option[*Choice[T]]{}
 	for _, c := range *builder.Choices {
@@ -230,9 +230,9 @@ func optionsOf[T any](builder *SelectBuilder[T]) []*huh.Option[*Choice[T]] {
 	return append([]*huh.Option[*Choice[T]]{}, options...)
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:104:1
+
 // A choice from a list (huh `Select`): the chosen [Choice] is written into an `Accessor` (P-115) and its value into [answer] when the form ended.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:106:1
 type SelectItem[T any] struct {
 	ItemBase
 	title       string
@@ -282,9 +282,9 @@ func (s *SelectItem[T]) Ask(lines *Lines) {
 	s.answer.Value = (*s.builder.Choices)[i].Value
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:129:1
+
 // Several choices from a list (huh `MultiSelect`): the chosen [Choice]s are written into an `Accessor<List<Choice<T>>>`, their values into [answer] when the form ended.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:131:1
 type MultiSelectItem[T any] struct {
 	ItemBase
 	title       string
@@ -361,9 +361,9 @@ func (m *MultiSelectItem[T]) Ask(lines *Lines) {
 	m.answer.Value = *values
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:167:1
+
 // A yes / no question (huh `Confirm`).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:169:1
 type ConfirmItem struct {
 	ItemBase
 	title       string
@@ -400,9 +400,9 @@ func (c *ConfirmItem) Ask(lines *Lines) {
 	c.answer.Value = lines.YesNo(c.title, c.answer.Value)
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:176:1
+
 // The settings of an `input { }` block.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:178:1
 type InputBuilder struct {
 	// The text shown in the empty field.
 	Placeholder string
@@ -418,16 +418,16 @@ func NewInputBuilder() *InputBuilder {
 	return &InputBuilder{Placeholder: "", Password: false, Check: nil}
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:187:1
+
 // Sets the check of the typed text: return the message that is shown next to the field, or null when the text is fine.
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:189:5
 func (i *InputBuilder) Validate(check func(string) *string) {
 	i.Check = check
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:193:1
+
 // Go's `errors.New(message)` as a value: the stub throws it as a `GoError`, which is what a validator has to return (Q461).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:195:9
 func goError(message string) rt.GoError {
 //line ../../../src/main/kotlin/tui/Fields.kt:197:9
 	if err := errors.New(message); err != nil {
@@ -439,9 +439,9 @@ func goError(message string) rt.GoError {
 	return nil
 }
 
+//line ../../../src/main/kotlin/tui/Fields.kt:203:1
+
 // A line of text (huh `Input`).
-//
-//line ../../../src/main/kotlin/tui/Fields.kt:205:1
 type InputItem struct {
 	ItemBase
 	title       string

@@ -74,7 +74,7 @@ func main() {
 	mux := rt.NotNil(http.NewServeMux())
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
-		<-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done())
+		<-rt.NotNil(r.Context().Done())
 	})
 	server := rt.NotNil(httptest.NewServer(mux))
 	defer func() {
@@ -84,7 +84,7 @@ func main() {
 	}()
 //line concurrent_suspend_bridge.kt:45:5
 	names := make(chan string, 3)
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line concurrent_suspend_bridge.kt:46:5
 	{
 //line concurrent_suspend_bridge.kt:46:5
@@ -128,7 +128,7 @@ func main() {
 			}
 //line concurrent_suspend_bridge.kt:55:5
 		}()
-		_t3 := rt.NonNil(context.Background(), "context.Background")
+		_t3 := context.Background()
 //line concurrent_suspend_bridge.kt:56:9
 		g_1 := rt.NewGroup(_t3)
 //line concurrent_suspend_bridge.kt:56:9
@@ -176,7 +176,7 @@ func main() {
 			}
 //line concurrent_suspend_bridge.kt:75:5
 		}()
-		_t5 := rt.NonNil(context.Background(), "context.Background")
+		_t5 := context.Background()
 //line concurrent_suspend_bridge.kt:76:9
 		g_2 := rt.NewGroup(_t5)
 //line concurrent_suspend_bridge.kt:76:9
@@ -190,7 +190,7 @@ func main() {
 //line concurrent_suspend_bridge.kt:75:5
 	}()
 //line concurrent_suspend_bridge.kt:84:38
-	_t6 := rt.NonNil(context.Background(), "context.Background")
+	_t6 := context.Background()
 //line concurrent_suspend_bridge.kt:84:5
 	ctx, cancel := context.WithTimeout(_t6, time.Millisecond*50)
 	defer func() {

@@ -19,9 +19,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/NativeBuild.kt:24:1
+
 // A command line that the table rejects (`Cli.parse`): `gokt: <message>`, the usage line, exit 2.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:26:1
 type UsageProblem struct {
 	rt.ExceptionBase
 }
@@ -42,10 +42,10 @@ func (u *UsageProblem) Kind() string {
 	return "UsageProblem"
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:29:1
+
 // The options of a command as `Cli.parse` reads them: the last value of each flag, and the arguments after `--` (run, test, debug). [repeated] holds every value of each flag in
 // order (`gokt debug --break A.kt:1 --break B.kt:2`, P-252b).
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:32:1
 type ParsedCommand struct {
 	Flags    map[string]string
 	Program  []string
@@ -64,9 +64,9 @@ func (p *ParsedCommand) Has(name string) bool {
 	return rt.HasKey(p.Flags, name)
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:34:1
+
 // Every value of [name], in the order of the command line.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:36:5
 func (p *ParsedCommand) All(name string) []string {
 //line ../../../src/main/kotlin/NativeBuild.kt:36:43
 	_t1 := p.Repeated[name]
@@ -276,9 +276,9 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 	return NewParsedCommand(flags, _t8, repeated)
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:66:1
+
 // `a,b` -> `[a, b]` (`Gokt.parseTags`): a tag is letters, digits, `_` and `.`; [what] names the source in the message.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:68:1
 func ParseTags(text string, what string) []string {
 	out := []string{}
 	for _, raw := range strings.Split(text, ",") {
@@ -320,9 +320,9 @@ func ParseTags(text string, what string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:80:1
+
 // The minor of `go1.26.11`, `go1.27rc1`; null when [version] is not a Go 1 version (`GoVersionCheck.minor`).
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:82:1
 func GoVersionMinor(version string) *int {
 	v := strutil.Trim(version)
 	if !strings.HasPrefix(v, "go1.") {
@@ -344,9 +344,9 @@ func GoVersionMinor(version string) *int {
 	return strutil.AtoiOrNil(v[4:end])
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:90:1
+
 // The supported Go range (P-50, ADR-0034): the problem of [version], or null when it is supported or cannot be read (`GoVersionCheck.problem`).
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:92:1
 func GoVersionProblem(version string) *string {
 	_t1 := GoVersionMinor(version)
 //line ../../../src/main/kotlin/NativeBuild.kt:93:17
@@ -364,9 +364,9 @@ func GoVersionProblem(version string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:96:1
+
 // `--bind-transitive=<0|1>` (`Cli.bindTransitive`); null when absent.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:98:1
 func TransitiveFlagOf(p *ParsedCommand) *bool {
 	_t1, ok := p.Flags["--bind-transitive"]
 //line ../../../src/main/kotlin/NativeBuild.kt:99:13
@@ -389,9 +389,9 @@ func TransitiveFlagOf(p *ParsedCommand) *bool {
 	panic(NewUsageProblem("--bind-transitive needs 0 or 1, got '" + v + "'"))
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:104:1
+
 // `--tags a,b` (`Cli.tags`); null when absent.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:106:1
 func TagFlagOf(p *ParsedCommand) []string {
 	_t1, ok := p.Flags["--tags"]
 //line ../../../src/main/kotlin/NativeBuild.kt:107:13
@@ -431,9 +431,9 @@ func TagFlagOf(p *ParsedCommand) []string {
 	return ParseTags(v, "--tags")
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:114:1
+
 // The Go build tags (`Gokt.resolveTags`, P-128): the flag, `GOKT_TAGS`, `build.tags` of `gokt.yaml`; distinct and sorted. A bad `GOKT_TAGS` is a [GoktException].
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:116:1
 func BuildTags(flag []string, config *GoktYaml) []string {
 	variable := os.Getenv("GOKT_TAGS")
 	var _t1 []string
@@ -479,9 +479,9 @@ func BuildTags(flag []string, config *GoktYaml) []string {
 	return rt.SortedOrdered(result)
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:121:1
+
 // What the build of `build`, `run` or `test` leaves for the tail: the exit code, the project, the program's package (`./gen/cmd/app`, null for a library) and the tags.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:123:1
 type BuiltProject struct {
 	Code    int
 	Project *ResolvedProject
@@ -495,9 +495,9 @@ func NewBuiltProject(code int, project *ResolvedProject, program *string, tags [
 	return &BuiltProject{Code: code, Project: project, Program: program, Tags: tags}
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:124:1
+
 // The `last-build` record of a build through a compile request: the digest, `gen/` as the build left it, and the program the JVM named (`-` for a library).
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:126:1
 func StoreBuildRecord(project *ResolvedProject, digest *NativeDigest, program *string) {
 	_t1 := filepath.Join(project.Work(), "last-build")
 //line ../../../src/main/kotlin/NativeBuild.kt:127:66
@@ -518,9 +518,9 @@ func StoreBuildRecord(project *ResolvedProject, digest *NativeDigest, program *s
 	WriteText(_t1, "inputs "+_t2+"\ngen "+_t3+"\nprogram "+_t4+"\n")
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:129:1
+
 // Forgets the last build (`BuildDigest.forget`): the next one compiles.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:131:1
 func ForgetBuildRecord(project *ResolvedProject) {
 	f := filepath.Join(project.Work(), "last-build")
 	if Exists(f) {
@@ -529,10 +529,10 @@ func ForgetBuildRecord(project *ResolvedProject) {
 	}
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:137:1
+
 // The build part of `build`, `run` and `test` (`Gokt.build`): resolve, check, decide, compile through the request, complete `go.mod`, record. [cwd] is the physical working
 // directory, [classpath] the toolchain's. With [debug] (`gokt debug`, `build --debug`, P-252b) the `//line` paths are absolute, a different build for the digest.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:140:1
 func BuildThroughRequest(s *Settings, version string, classpath string, p *ParsedCommand, tests bool, cwd string, tui_ *tui.Tui, debug bool) *BuiltProject {
 	transitiveFlag := TransitiveFlagOf(p)
 	tagFlag := TagFlagOf(p)
@@ -812,9 +812,9 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	return NewBuiltProject(0, project, program, tags)
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:211:1
+
 // The exit code of [name] with [args] in [dir] with this process' stdio and [extraEnv] added; null with the reason on [why] when it cannot be started. Signals reach the child.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:213:1
 func RunForeground(name string, args []string, extraEnv []string, dir string, why *strings.Builder) *int {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	cmd.Dir = dir
@@ -833,9 +833,9 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:216:9
 	cmd.Env = append([]string{}, result...)
-	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
-	cmd.Stdout = rt.NonNil(os.Stdout, "os.Stdout")
-	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
 //line ../../../src/main/kotlin/NativeBuild.kt:221:13
 	if err := cmd.Start(); err != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:221:13
@@ -865,10 +865,10 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	return rt.Ptr(code)
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:238:1
+
 // `go mod download` before `go build` / `go test` (P-89, `Gokt.fetchModules`): it fetches the modules of the project without the `go: downloading ...` lines; its output is shown only
 // when it fails or with `GOKT_VERBOSE=1`. A failure is not final here: the command that follows reports it again.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:241:1
 func FetchModules(root string) {
 	cmd := exec.Command("go", "mod", "download")
 	cmd.Dir = root
@@ -912,10 +912,10 @@ func FetchModules(root string) {
 	}
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:260:1
+
 // `gokt run args` (`Gokt.run`, P-167): the program is built with `go build` (the tags of the build) to `build/gokt/run/<name>` and started directly with the stdio of this process;
 // the exit code is the program's. 1 is a build that failed or nothing to run, 127 is `go` or the program that cannot be started.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:263:1
 func RunProgram(project *ResolvedProject, program *string, args []string, tags []string) int {
 	if program == nil {
 		Note("nothing to run: no file declares fun main")
@@ -973,9 +973,9 @@ func RunProgram(project *ResolvedProject, program *string, args []string, tags [
 	return *code
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:285:1
+
 // `gokt test -- <go test args>` (`Gokt.test`, P-45): `go test [-tags=...]` with [goTestCommandArgs] in the project, `GOWORK=off`; the exit code of `go test`, 127 when go is missing.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:287:1
 func RunGoTest(project *ResolvedProject, args []string, tags []string) int {
 	FetchModules(project.Root)
 	why := new(strings.Builder)
@@ -1017,11 +1017,11 @@ func RunGoTest(project *ResolvedProject, args []string, tags []string) int {
 	return *code
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:299:1
+
 // `gokt build|run|test|debug|export|api-dump|api-check` with a toolchain that reads compile requests: the build ([buildThroughRequest]), then the program, `go test`, the debug
 // binary and Delve ([debugProgram], P-252b); `export` ([exportCommand]) and `api-*` ([apiCommand]) have flows of their own. A usage problem is `gokt: <message>`, the usage line
 // and exit 2; a project problem `gokt: <message>` and exit 1.
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:303:1
 func RequestCommand(s *Settings, version string, classpath string, c *Command, args []string, tui_ *tui.Tui) (result int) {
 	defer func() {
 //line ../../../src/main/kotlin/NativeBuild.kt:304:5
@@ -1142,10 +1142,10 @@ func RequestCommand(s *Settings, version string, classpath string, c *Command, a
 	return 0
 }
 
+//line ../../../src/main/kotlin/NativeBuild.kt:339:1
+
 // The hidden `gokt build-request [build options]` (P-252a): the compile request that `gokt build` with these options would send from the working directory, on stdout. Nothing
 // is written and no JVM starts; a `module:` dependency is fetched as for a build. A problem is `gokt: <message>` and exit 1 (2 for a bad option).
-//
-//line ../../../src/main/kotlin/NativeBuild.kt:342:1
 func BuildRequestCommand(args []string) (result int) {
 	c := rt.NotNil(CommandTable().Find("build"))
 	defer func() {

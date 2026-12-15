@@ -13,6 +13,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/CompileServer.kt:11:1
+
 // P-252c (ADR-0033 amendment "P-252", implemented P-252c): the JVM front ends (`gokt-jvm`, the Gradle plugin, the e2e runner, the cli tests) run every command through this
 // `gokt` and compile its requests themselves: in their own JVM, or in the warm compiler process of the Gradle daemon. They listen on a loopback port and start `gokt` with
 //
@@ -23,8 +25,6 @@ import (
 // One connection per request. This `gokt` sends `gokt-compile 1 <token> <request file>` (one line); the front end answers with frames `out <n>` / `err <n>` (a line, then
 // `n` bytes of the compiler's stdout or stderr, written here as they come, so the output of the compile and of this process stay in one order) and ends with `exit <code>`.
 // The variables are taken out of this process' environment when it starts ([fromEnvironment]): the Go tools and the programs it runs do not see the secret.
-//
-//line ../../../src/main/kotlin/CompileServer.kt:22:1
 type CompileServer struct {
 	Address   *string
 	Token     *string
@@ -38,18 +38,18 @@ func NewCompileServer(address *string, token *string, version string, classpath 
 	return &CompileServer{Address: address, Token: token, Version: version, Classpath: classpath}
 }
 
+//line ../../../src/main/kotlin/CompileServer.kt:23:1
+
 // The version of the exchange (the second word of the request line); the front end refuses another one.
-//
-//line ../../../src/main/kotlin/CompileServer.kt:25:15
 const CompileServerProtocol = 1
 
 var compileServerNames = []string{"GOKT_COMPILE_SERVER", "GOKT_COMPILE_TOKEN", "GOKT_COMPILE_TOOLCHAIN", "GOKT_COMPILE_CLASSPATH"}
 
+//line ../../../src/main/kotlin/CompileServer.kt:30:1
+
 // The front end's toolchain and server, or null when `gokt` runs on its own; the variables are removed either way. P-254: the Gradle plugin names its toolchain
 // (`GOKT_COMPILE_TOOLCHAIN`, `GOKT_COMPILE_CLASSPATH`) without a server: the compiles go to the compiler daemon of that toolchain ([compileViaDaemon]). The toolchain
 // without the other, or a server without its token (or the reverse), is a [GoktException] (exit 2).
-//
-//line ../../../src/main/kotlin/CompileServer.kt:34:9
 func CompileServerFromEnvironment() *CompileServer {
 	_t1 := compileServerNames
 //line ../../../src/main/kotlin/CompileServer.kt:35:32
@@ -136,9 +136,9 @@ func CompileServerFromEnvironment() *CompileServer {
 	return NewCompileServer(address, _t6, NormalizeVersion(values[2]), values[3])
 }
 
+//line ../../../src/main/kotlin/CompileServer.kt:45:1
+
 // The response file of [project] read after the front end compiled: the exit code and the response (null when the compile failed); the same as [compileViaJvm].
-//
-//line ../../../src/main/kotlin/CompileServer.kt:47:1
 func ReadResponse(file string, code int) *rt.Pair[int, *CompileResponse] {
 	if code != 0 {
 //line ../../../src/main/kotlin/CompileServer.kt:48:20
@@ -190,10 +190,10 @@ func ReadResponse(file string, code int) *rt.Pair[int, *CompileResponse] {
 	return &rt.Pair[int, *CompileResponse]{First: answer.Exit, Second: answer}
 }
 
+//line ../../../src/main/kotlin/CompileServer.kt:62:1
+
 // Compiles [project] through the front end's server at [address] (with its [token]): writes the request, sends it, copies the compiler's output frames to this process' stdout and stderr, and reads the
 // response. The exit code of the compile and the response (null when the compile failed); 2 with one line when the front end cannot be reached or ends the exchange early.
-//
-//line ../../../src/main/kotlin/CompileServer.kt:65:1
 func CompileViaServer(address string, token string, project *ResolvedProject, options *CompileOptions) (result *rt.Pair[int, *CompileResponse]) {
 	request := RequestFile(project)
 	response := ResponseFile(project)
@@ -324,10 +324,10 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 		rt.Must(io.ReadFull(reader, rt.Bytes(bytes)))
 		if kind == "out" {
 //line ../../../src/main/kotlin/CompileServer.kt:95:39
-			rt.Must(rt.NonNil(os.Stdout, "os.Stdout").Write(rt.Bytes(bytes)))
+			rt.Must(os.Stdout.Write(rt.Bytes(bytes)))
 		} else {
 //line ../../../src/main/kotlin/CompileServer.kt:95:64
-			rt.Must(rt.NonNil(os.Stderr, "os.Stderr").Write(rt.Bytes(bytes)))
+			rt.Must(os.Stderr.Write(rt.Bytes(bytes)))
 		}
 	}
 }

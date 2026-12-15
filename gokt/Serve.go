@@ -21,6 +21,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Serve.kt:27:1
+
 // P-254 (ADR-0032 amendment "P-254"): `gokt serve`, one warm compiler JVM per user and toolchain, started and owned by this `gokt`. Every compile of `gokt build` / `run` /
 // `test` / `debug` / `export` / `api-*` goes to it, whoever started `gokt`: the shell, the Gradle tasks (which run `gokt`), the IDE sync (a Gradle task). The JVM side is
 // `gokotlin.cli.ServeMain` (cli/.../ServeMain.kt, the protocol is described there).
@@ -35,16 +37,14 @@ import (
 //     by a new daemon.
 //   - **Off:** `GOKT_SERVE=off` (also `0`, `false`): every compile in a JVM of its own, as before P-254. The settings of a new daemon: `GOKT_SERVE_HEAP` (default `2g`),
 //     `GOKT_SERVE_IDLE_MINUTES` (10), `GOKT_SERVE_RESTART_AFTER` (200), `GOKT_JVM_OPTS` after them; they apply when this `gokt` starts the daemon, a running one keeps its own.
-//
-//line ../../../src/main/kotlin/Serve.kt:42:7
 const SERVE_PROTOCOL = 1
 
 //line ../../../src/main/kotlin/Serve.kt:43:7
 const SERVE_MAIN = "gokotlin.cli.ServeMain"
 
+//line ../../../src/main/kotlin/Serve.kt:44:1
+
 // `ServeMain.ALREADY_SERVING`: the started daemon found another one holding the lock of its key.
-//
-//line ../../../src/main/kotlin/Serve.kt:46:7
 const SERVE_ALREADY = 75
 
 const DEFAULT_SERVE_HEAP = "2g"
@@ -58,22 +58,22 @@ const DEFAULT_SERVE_RESTART_AFTER = 200
 //line ../../../src/main/kotlin/Serve.kt:51:7
 const DEFAULT_SERVE_WAIT_SECONDS = 120
 
+//line ../../../src/main/kotlin/Serve.kt:52:1
+
 // The longest socket path that every OS takes (`sun_path` is 104 bytes on macOS, 108 on Linux, with the closing NUL).
-//
-//line ../../../src/main/kotlin/Serve.kt:54:7
 const MAX_SOCKET_PATH = 103
 
+//line ../../../src/main/kotlin/Serve.kt:55:1
+
 // The JVM options of the daemon before the start-up cache: G1 (it gives memory back while the process idles), the heap limit, the metaspace bound (P-250, ADR-0032).
-//
-//line ../../../src/main/kotlin/Serve.kt:57:1
 func ServeOptions(heap string) []string {
 //line ../../../src/main/kotlin/Serve.kt:57:96
 	return []string{"-Xmx" + heap, "-XX:MaxMetaspaceSize=512m"}
 }
 
+//line ../../../src/main/kotlin/Serve.kt:58:1
+
 // Why compiles do not go to a daemon, or null: `GOKT_SERVE=off` (also `0`, `false`).
-//
-//line ../../../src/main/kotlin/Serve.kt:60:1
 func ServeDisabled(env func(string) string) *string {
 	v := strings.ToLower(strutil.Trim(env("GOKT_SERVE")))
 	if v == "off" || v == "0" || v == "false" {
@@ -84,9 +84,9 @@ func ServeDisabled(env func(string) string) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/Serve.kt:64:1
+
 // The directory of the daemons of this user: `GOKT_SERVE_DIR`, else `<GOKT_HOME>/serve`.
-//
-//line ../../../src/main/kotlin/Serve.kt:66:1
 func ServeDir(s *Settings) string {
 //line ../../../src/main/kotlin/Serve.kt:66:62
 	_t1 := os.Getenv("GOKT_SERVE_DIR")
@@ -99,10 +99,10 @@ func ServeDir(s *Settings) string {
 	return _t1
 }
 
+//line ../../../src/main/kotlin/Serve.kt:69:1
+
 // `ServeMain.identity`: the first 16 hex digits of the SHA-256 of `gokt-serve\n` and one line `<file name> <size>\n` per class path entry, sorted (a directory: size -1,
 // a missing entry: no line). The jars of one release are the same wherever they lie (the Gradle cache, `~/.gokt/jars`, an installed distribution): one daemon for all.
-//
-//line ../../../src/main/kotlin/Serve.kt:72:1
 func ServeIdentity(classpath string) string {
 	lines := []string{}
 	for _, p := range strings.Split(classpath, PathListSeparator()) {
@@ -151,9 +151,9 @@ func ServeIdentity(classpath string) string {
 	return Hex(rt.Int8s(h.Sum(nil)))[0:16]
 }
 
+//line ../../../src/main/kotlin/Serve.kt:85:1
+
 // A whole number from the variable [name], else [default].
-//
-//line ../../../src/main/kotlin/Serve.kt:87:9
 func intSetting(name string, default_ int) int {
 	v := strutil.AtoiOrNil(strutil.Trim(os.Getenv(name)))
 	if v != nil && *v >= 0 {
@@ -164,9 +164,9 @@ func intSetting(name string, default_ int) int {
 	return default_
 }
 
+//line ../../../src/main/kotlin/Serve.kt:91:1
+
 // A connection to the daemon of [key] in [dir] with its token, or null when none answers there.
-//
-//line ../../../src/main/kotlin/Serve.kt:93:1
 type DaemonConnection struct {
 	Conn   net.Conn
 	Token  string
@@ -263,9 +263,9 @@ func ConnectDaemon(dir string, key string) *DaemonConnection {
 	return NewDaemonConnection(conn, token, bufio.NewReader(conn))
 }
 
+//line ../../../src/main/kotlin/Serve.kt:111:1
+
 // One line of the daemon (without the newline), read within [seconds] (0: no limit); null when the connection ends or the time runs out.
-//
-//line ../../../src/main/kotlin/Serve.kt:113:9
 func daemonLine(d *DaemonConnection, seconds int) (result *string) {
 	defer func() {
 //line ../../../src/main/kotlin/Serve.kt:114:5
@@ -324,9 +324,9 @@ func send(d *DaemonConnection, text string) (result bool) {
 	return true
 }
 
+//line ../../../src/main/kotlin/Serve.kt:131:1
+
 // What a compile on a daemon ended in: [kind] `done` (with [code]), `retry` (start a new daemon), `fallback` (compile in a JVM of its own, [detail] says why), `lost` (the daemon ended during the compile).
-//
-//line ../../../src/main/kotlin/Serve.kt:133:1
 type DaemonOutcome struct {
 	Kind   string
 	Code   int
@@ -339,10 +339,10 @@ func NewDaemonOutcome(kind string, code int, detail string) *DaemonOutcome {
 	return &DaemonOutcome{Kind: kind, Code: code, Detail: detail}
 }
 
+//line ../../../src/main/kotlin/Serve.kt:136:1
+
 // Sends the compile request [request] to the daemon on [d] and copies its output frames to this process' stdout and stderr. [identity] and the request format are checked by
 // the daemon (`refuse` when they are not its own). The environment of this process plus [extraEnv] goes with the request: the compile uses it, not the daemon's.
-//
-//line ../../../src/main/kotlin/Serve.kt:139:1
 func CompileOnDaemon(d *DaemonConnection, identity string, request string, extraEnv []string) *DaemonOutcome {
 	envBytes := new(strings.Builder)
 	_t1 := os.Environ()
@@ -568,10 +568,10 @@ func CompileOnDaemon(d *DaemonConnection, identity string, request string, extra
 		}
 		if kind == "out" {
 //line ../../../src/main/kotlin/Serve.kt:175:35
-			rt.Must(rt.NonNil(os.Stdout, "os.Stdout").Write(rt.Bytes(bytes)))
+			rt.Must(os.Stdout.Write(rt.Bytes(bytes)))
 		} else {
 //line ../../../src/main/kotlin/Serve.kt:175:60
-			rt.Must(rt.NonNil(os.Stderr, "os.Stderr").Write(rt.Bytes(bytes)))
+			rt.Must(os.Stderr.Write(rt.Bytes(bytes)))
 		}
 	}
 }
@@ -584,10 +584,10 @@ func verboseNote(message string) {
 	}
 }
 
+//line ../../../src/main/kotlin/Serve.kt:184:1
+
 // Starts the daemon of [classpath] ([key]) in [dir] and waits until it answers: true when it does (another `gokt` may have started it at the same moment). The JDK is the
 // one of a build ([ensureJdk]); the options are [serveOptions], the start-up cache of P-250 and `GOKT_JVM_OPTS`.
-//
-//line ../../../src/main/kotlin/Serve.kt:187:1
 func StartDaemon(s *Settings, version string, classpath string, dir string, key string, tui_ *tui.Tui) bool {
 	EnsureDir(dir)
 	func() {
@@ -811,10 +811,10 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 	return false
 }
 
+//line ../../../src/main/kotlin/Serve.kt:251:1
+
 // Compiles [project] on the daemon of [classpath]: connects (starting it when none answers) and sends the request. The exit code and the response, as [compileViaJvm]; null
 // when the compile must run in a JVM of its own (the daemon is off, cannot start, refuses, is busy too long, or ended during the compile: then said in one line).
-//
-//line ../../../src/main/kotlin/Serve.kt:254:1
 func CompileViaDaemon(s *Settings, version string, classpath string, project *ResolvedProject, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
 	off := ServeDisabled(func(it string) string {
 //line ../../../src/main/kotlin/Serve.kt:255:41
@@ -891,9 +891,9 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 	return nil
 }
 
+//line ../../../src/main/kotlin/Serve.kt:290:1
+
 // The daemons in [dir]: the keys of the socket files, sorted.
-//
-//line ../../../src/main/kotlin/Serve.kt:292:1
 func DaemonKeys(dir string) []string {
 //line ../../../src/main/kotlin/Serve.kt:292:60
 	_t1 := ListNames(dir)
@@ -930,9 +930,9 @@ func DaemonKeys(dir string) []string {
 	return rt.SortedOrdered(result_1)
 }
 
+//line ../../../src/main/kotlin/Serve.kt:293:1
+
 // The `status` line of the daemon of [key] (its `key=value` pairs), null when none answers.
-//
-//line ../../../src/main/kotlin/Serve.kt:295:1
 func DaemonStatus(dir string, key string) map[string]string {
 	_t1 := ConnectDaemon(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:296:13
@@ -991,9 +991,9 @@ func DaemonStatus(dir string, key string) map[string]string {
 	return m
 }
 
+//line ../../../src/main/kotlin/Serve.kt:311:1
+
 // Asks the daemon of [key] to stop (after the compile in progress); true when it said so.
-//
-//line ../../../src/main/kotlin/Serve.kt:313:1
 func StopDaemon(dir string, key string) bool {
 	_t1 := ConnectDaemon(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:314:13
@@ -1033,9 +1033,9 @@ func mib(bytes int64) string {
 	return strconv.FormatInt(bytes/1048576, 10) + " MB"
 }
 
+//line ../../../src/main/kotlin/Serve.kt:326:1
+
 // One line about a daemon for `gokt serve --status`.
-//
-//line ../../../src/main/kotlin/Serve.kt:328:1
 func StatusLine(key string, st map[string]string) string {
 	num := func(k string) int64 {
 //line ../../../src/main/kotlin/Serve.kt:329:32
@@ -1084,11 +1084,11 @@ func StatusLine(key string, st map[string]string) string {
 	return _t3 + _t4
 }
 
+//line ../../../src/main/kotlin/Serve.kt:338:1
+
 // `gokt serve`: without options the daemon of the toolchain of the project here (or of this `gokt`'s version) is started when none runs, and its status printed;
 // `--status` prints the status of every daemon of this user and starts none; `--stop` stops them all (each after the compile in progress). Exit 0, 1 when the daemon cannot
 // be started.
-//
-//line ../../../src/main/kotlin/Serve.kt:342:1
 func ServeCommand(s *Settings, flags map[string]string, version string, classpathOf func() string, tui_ *tui.Tui) int {
 	dir := ServeDir(s)
 	if _, ok := flags["--stop"]; ok {

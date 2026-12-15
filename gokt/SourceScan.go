@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/SourceScan.kt:2:1
+
 // P-253: what the binder needs to know of one Kotlin source, read with a Kotlin lexer (no regex over the text, no parser): the port of the JVM's `SourceNames`
 // (compiler/frontend-bridge/.../SourceNames.kt, the LightTree of the frontend) for the parts the binding reads, so that the native `gokt` decides which Go packages
 // to bind before the compile.
@@ -25,8 +27,6 @@ import (
 //
 // Positions are 1-based lines and columns counted in UTF-16 code units, as the JVM counts them. cli/.../NativeSourceScanTest.kt holds this scan and `SourceNames` together
 // over the repository's Kotlin sources.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:17:1
 type ScanName struct {
 	Names    []string
 	Line     int
@@ -63,9 +63,9 @@ func (s *ScanName) String() string {
 	return result
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:20:1
+
 // An argument of a file annotation: its [name] when named, its [string] value when it is one string literal without templates (escapes decoded), else null.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:22:1
 type ScanArgument struct {
 	Name   *string
 	String *string
@@ -104,9 +104,9 @@ func NewSourceScan(imports []*ScanName, qualified []*ScanName, fileAnnotations [
 	return &SourceScan{Imports: imports, Qualified: qualified, FileAnnotations: fileAnnotations}
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:27:1
+
 // The roots of the names: Go packages (`go.<path>`) and the gokotlin library (`gokotlin.<name>`).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:29:1
 var SCAN_ROOTS = []string{"go", "gokotlin"}
 
 const tK_IDENT = 1
@@ -126,14 +126,14 @@ const tK_STRING_END = 5
 //line ../../../src/main/kotlin/SourceScan.kt:36:15
 const tK_LITERAL = 6
 
+//line ../../../src/main/kotlin/SourceScan.kt:37:1
+
 // The hard keywords of Kotlin: never a name.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:39:9
 var hARD_KEYWORDS = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while"}
 
+//line ../../../src/main/kotlin/SourceScan.kt:43:1
+
 // A token: [text] is the name (backticks removed) of an identifier, the keyword, or the operator; [value] the decoded text of a string without templates.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:45:1
 type ScanToken struct {
 	Kind          int
 	Text          string
@@ -149,9 +149,9 @@ func NewScanToken(kind int, text string, start int, quoted bool, newlineBefore b
 	return &ScanToken{Kind: kind, Text: text, Start: start, Quoted: quoted, NewlineBefore: newlineBefore, Value: nil}
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:48:1
+
 // One open string or template of the lexer: a string ([dollars]: the `$` that start a template in it, [raw]), or the code of a `${...}` template ([braces] open).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:50:1
 type lexFrame struct {
 	IsString bool
 	Raw      bool
@@ -201,9 +201,9 @@ func isHexDigit(c rune) bool {
 	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:61:1
+
 // The Kotlin tokens of [text] that the scan reads: names, keywords, operators, string literals (start and end), other literals; whitespace and comments dropped.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:63:1
 func ScanTokens(text string) []*ScanToken {
 	out := &[]*ScanToken{}
 	n := len(text)
@@ -444,9 +444,9 @@ func nameEnd(text string, from int) int {
 	return i
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:180:1
+
 // The UTF-8 length of the code point [c] (strings are indexed by byte).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:182:9
 func utf8Length(c rune) int {
 //line ../../../src/main/kotlin/SourceScan.kt:182:44
 	if int(c) < 128 {
@@ -487,9 +487,9 @@ func numberEnd(text string, from int) int {
 	return i
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:203:1
+
 // The operators whose spelling decides a chain (`.` against `..`, `?.`, `::`, `->`), and every other character on its own.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:205:9
 func operatorAt(text string, i int) string {
 	ops := []string{"..<", "?.", "?:", "::", "..", "!!", "->", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "++", "--"}
 	for _, op := range ops {
@@ -504,10 +504,10 @@ func operatorAt(text string, i int) string {
 	return text[i : i+utf8Length(c)]
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:213:1
+
 // The part of a string literal at [from] in [frame]: text up to an escape, a template, the end of the string (a [TK_STRING_END] token) or the start of a `${...}` template
 // (a frame of code). Returns where it stopped.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:216:9
 func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken) int {
 	n := len(text)
 	i := from
@@ -619,9 +619,9 @@ func close(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
 	*out = append(*out, NewScanToken(tK_STRING_END, `"`, at, false, false))
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:284:1
+
 // The escape at [from] (a backslash) of a plain string, decoded into [frame] (`SourceNames.unescape`); an escape the lexer does not accept makes the value null.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:286:9
 func escape(text string, from int, frame *lexFrame) int {
 	n := len(text)
 	if from+1 >= n || strutil.CharAt(text, from+1) == '\n' {
@@ -682,9 +682,9 @@ func escape(text string, from int, frame *lexFrame) int {
 	return from + 1 + utf8Length(e)
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:311:1
+
 // The scan of [text], one `.kt` file; see [SourceScan].
-//
-//line ../../../src/main/kotlin/SourceScan.kt:313:1
 func ScanSource(text string) *SourceScan {
 //line ../../../src/main/kotlin/SourceScan.kt:313:87
 	return newSourceScanner(text, ScanTokens(text)).Run()
@@ -799,9 +799,9 @@ func (s *sourceScanner) Run() *SourceScan {
 	return NewSourceScan(*s.Imports, *s.Qualified, *s.Annotations)
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:360:1
+
 // True when the token before [k] makes it a selector of another expression (`a.go`, `a?.go`, `a::go`).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:362:5
 func (s *sourceScanner) AfterSelector(k int) bool {
 	p := k - 1
 	if p < 0 || s.Directive[p] {
@@ -839,9 +839,9 @@ func (s *sourceScanner) Chain(root int, declaration bool) {
 	}
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:380:1
+
 // The index after the `>` that closes the `<` at [open] (nested angles counted; `->` is a token of its own).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:382:5
 func (s *sourceScanner) SkipAngles(open int) int {
 	depth := 0
 	k := open
@@ -869,9 +869,9 @@ func (s *sourceScanner) SkipAngles(open int) int {
 	return k
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:396:1
+
 // The file annotations, the package directive and the import directives; returns the index of the first declaration token.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:398:5
 func (s *sourceScanner) Header() int {
 	i := 0
 	for s.IsOp(i, "@") && s.IsIdent(i+1) && s.Tokens[i+1].Text == "file" && !s.Tokens[i+1].Quoted && s.IsOp(i+2, ":") {
@@ -990,9 +990,9 @@ func (s *sourceScanner) Header() int {
 	return i
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:453:1
+
 // `a.b.c` from [from], the names added to [names]; the tokens are marked as a directive. Returns the index after it (a trailing `.` before `*` is left).
-//
-//line ../../../src/main/kotlin/SourceScan.kt:455:5
 func (s *sourceScanner) DottedPath(from int, names *[]string) int {
 	i := from
 	if !s.IsIdent(i) {
@@ -1028,9 +1028,9 @@ func (s *sourceScanner) DottedPath(from int, names *[]string) int {
 	return i
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:469:1
+
 // One annotation entry at [from] (its type, then the arguments), at the position [at]; returns the index after it.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:471:5
 func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 	i := from
 	type_ := []string{}
@@ -1095,9 +1095,9 @@ func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 	return i
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:507:1
+
 // The argument of the tokens [from] until [end]: `name =` and a string literal without templates.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:509:5
 func (s *sourceScanner) Argument(from int, end int) *ScanArgument {
 	i := from
 	var name *string = nil
@@ -1121,9 +1121,9 @@ func (s *sourceScanner) Argument(from int, end int) *ScanArgument {
 	return NewScanArgument(name, _t1)
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:520:1
+
 // The 1-based line of the byte offset [offset].
-//
-//line ../../../src/main/kotlin/SourceScan.kt:522:5
 func (s *sourceScanner) Line(offset int) int {
 	lo := 0
 	hi := len(s.LineStarts) - 1
@@ -1141,9 +1141,9 @@ func (s *sourceScanner) Line(offset int) int {
 	return lo + 1
 }
 
+//line ../../../src/main/kotlin/SourceScan.kt:531:1
+
 // The 1-based column of [offset] in UTF-16 code units (a code point above U+FFFF counts two), as the JVM counts.
-//
-//line ../../../src/main/kotlin/SourceScan.kt:533:5
 func (s *sourceScanner) Column(offset int) int {
 	start := s.LineStarts[s.Line(offset)-1]
 	units := 0

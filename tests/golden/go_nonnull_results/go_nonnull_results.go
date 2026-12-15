@@ -21,10 +21,8 @@ func main() {
 	fmt.Println(u.Host + u.Path)
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://localhost/", nil)), "http.NewRequest")
 	fmt.Println(req.Method)
-	ctx := rt.NonNil(context.Background(), "context.Background")
+	ctx := context.Background()
 	child, cancel := context.WithCancel(ctx)
-//line go_nonnull_results.kt:17:5
-	rt.NonNilResults("context.WithCancel", child, cancel)
 	fmt.Println(child.Err() == nil)
 	cancel()
 	_t1 := rt.WrapError(child.Err())
@@ -37,44 +35,38 @@ func main() {
 	}
 //line go_nonnull_results.kt:20:5
 	fmt.Println(rt.Str(_t2))
-	timed := func() *rt.Pair[context.Context, func()] {
-//line go_nonnull_results.kt:21:17
-		_t3, _t1 := context.WithTimeout(ctx, time.Second)
-//line go_nonnull_results.kt:21:17
-		return &rt.Pair[context.Context, func()]{First: rt.NonNil(_t3, "context.WithTimeout"), Second: rt.NonNil(_t1, "context.WithTimeout")}
-//line go_nonnull_results.kt:21:17
-	}()
+	timed := rt.MakePair(context.WithTimeout(ctx, time.Second))
 	timed.Second()
-	_t4 := rt.WrapError(timed.First.Err())
+	_t3 := rt.WrapError(timed.First.Err())
 //line go_nonnull_results.kt:23:32
-	var _t5 *string
+	var _t4 *string
 //line go_nonnull_results.kt:23:32
-	if _t4 != nil {
+	if _t3 != nil {
 //line go_nonnull_results.kt:23:32
-		_t5 = rt.Ptr(_t4.Err().Error())
+		_t4 = rt.Ptr(_t3.Err().Error())
 	}
 //line go_nonnull_results.kt:23:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t4))
 //line go_nonnull_results.kt:25:5
 	bad := rt.ResultOf(url.Parse(":"))
 	fmt.Println(bad.IsFailure())
-	_t6 := rt.ResultOf(url.Parse("/x"))
+	_t5 := rt.ResultOf(url.Parse("/x"))
 //line go_nonnull_results.kt:27:31
-	var _t7 *url.URL
+	var _t6 *url.URL
 //line go_nonnull_results.kt:27:31
-	if !_t6.IsFailure() {
+	if !_t5.IsFailure() {
 //line go_nonnull_results.kt:27:31
-		_t7 = _t6.Value()
+		_t6 = _t5.Value()
 	}
 //line go_nonnull_results.kt:27:44
-	var _t8 *string
+	var _t7 *string
 //line go_nonnull_results.kt:27:44
-	if _t7 != nil {
+	if _t6 != nil {
 //line go_nonnull_results.kt:27:44
-		_t8 = rt.Ptr(_t7.Path)
+		_t7 = rt.Ptr(_t6.Path)
 	}
 //line go_nonnull_results.kt:27:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.Str(_t7))
 //line go_nonnull_results.kt:29:5
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
 //line go_nonnull_results.kt:31:9

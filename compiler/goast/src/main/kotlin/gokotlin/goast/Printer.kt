@@ -150,11 +150,12 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     }
 
     private fun decl(d: GoDecl) {
-        // the doc comment (P-247) comes first; a //line directive after it stays in the comment group, which `go doc` leaves out of the text
+        // the doc comment (P-247) comes first
         val doc = when (d) { is FuncDecl -> d.doc; is TypeDecl -> d.doc; is VarDecl -> d.doc; is ConstDecl -> d.doc; is ConstGroup -> emptyList() }
-        if (doc.isNotEmpty()) { docLines(doc); lastPos = null }
+        val placed = doc.isNotEmpty() && docWithLine(d, doc)
+        if (doc.isNotEmpty() && !placed) { docLines(doc); lastPos = null }
         // a function's first //line precedes `func` even when the implied position already matches (spec 02: Delve frames show the .kt name)
-        if (d is FuncDecl && d.pos != null) lastPos = null
+        if (d is FuncDecl && d.pos != null && !placed) lastPos = null
         // directives (`//go:embed`) come first and directly above the declaration; they shift the implied line, so the next //line is always written
         if (d is VarDecl && d.directives.isNotEmpty()) {
             d.directives.forEach { w("//$it"); nl() }
@@ -185,7 +186,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 nl()
             }
             is VarDecl -> {
-                w("var ${d.name}")
+                w("var ${(listOf(d.name) + d.more).joinToString(", ")}")
                 d.type?.let { w(" "); type(it) }
                 d.init?.let { w(" = "); expr(it) }
                 nl()
@@ -210,6 +211,27 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 nl()
             }
         }
+    }
+
+    /**
+     * P-320 (RW-15): the doc comment [doc] of [d] with the declaration's `//line` directive above it, separated by an empty line, so that the comment stays the doc comment
+     * and holds no directive: gofmt would put a `//` line between the text and a directive that follows it. The directive names the line that the declaration then lands
+     * on, minus the empty line and the comment's lines, at column 1 (the declaration's column is not kept; Go reports columns in error messages only). False, with nothing
+     * written, when that line would be before line 1 (a KDoc at the top of the file), for a variable with directives (`//go:embed` has to be directly above it), and when the
+     * policy writes no directive: the caller writes the comment and then the directive.
+     */
+    private fun docWithLine(d: GoDecl, doc: List<String>): Boolean {
+        val pos = d.pos ?: return false
+        if (d is VarDecl && d.directives.isNotEmpty()) return false
+        val above = pos.copy(line = pos.line - doc.size - 1, col = 1)
+        if (above.line < 1) return false
+        val operand = lineDirectives.directiveFor(above, null) ?: return false
+        sb.append("//line ").append(operand)
+        nl()
+        lastPos = above
+        nl()
+        docLines(doc)
+        return true
     }
 
     /** The lines of a doc comment (P-247): `// text`, an empty line `//`. */

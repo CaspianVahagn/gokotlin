@@ -32,7 +32,7 @@ func main() {
 		total := &atomic.Int64{}
 		{
 //line concurrent_coroutine_interop.kt:18:5
-			g := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+			g := rt.NewGroup(context.Background())
 			for worker := 1; worker <= 2; worker++ {
 //line concurrent_coroutine_interop.kt:19:30
 				g.Go(func() {
@@ -87,7 +87,7 @@ func main() {
 //line concurrent_coroutine_interop.kt:32:5
 		fmt.Println(result)
 //line concurrent_coroutine_interop.kt:35:38
-		_t3 := rt.NonNil(context.Background(), "context.Background")
+		_t3 := context.Background()
 //line concurrent_coroutine_interop.kt:35:5
 		ctx_, cancel := context.WithTimeout(_t3, time.Millisecond*20)
 		defer func() {

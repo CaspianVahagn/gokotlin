@@ -25,7 +25,7 @@ func main() {
 	defer rt.Uncaught()
 	fmt.Println(time.Nanosecond*1 + time.Microsecond*2 + time.Millisecond*3)
 	fmt.Println(time.Second*1 + time.Minute*2 + time.Hour*1)
-	root := rt.NonNil(context.Background(), "context.Background")
+	root := context.Background()
 	c1, stop1 := context.WithCancel(root)
 	c2, stop2 := context.WithTimeout(root, time.Hour*1)
 	_t1 := rt.Ptr(time.Now().Add(time.Hour * 1))
@@ -126,7 +126,7 @@ func main() {
 //line concurrent_named_imports.kt:81:5
 	{
 //line concurrent_named_imports.kt:81:5
-		g_1 := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+		g_1 := rt.NewGroup(context.Background())
 		g_1.Go(func() {
 //line concurrent_named_imports.kt:82:20
 			total.Add(4)

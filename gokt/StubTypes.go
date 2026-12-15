@@ -12,17 +12,17 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/StubTypes.kt:8:1
+
 // A method that exists for Go's own machinery (encoders call it), not for the program: a named type with only these is still an alias (P-14).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:10:1
 func IsGoHook(name string) bool {
 //line ../../../src/main/kotlin/StubTypes.kt:10:119
 	return strings.HasPrefix(name, "Marshal") || strings.HasPrefix(name, "Unmarshal") || name == "GoString"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:11:1
+
 // `Character.isLetter` of the UTF-16 units of [c].
-//
-//line ../../../src/main/kotlin/StubTypes.kt:13:1
 func JvmLetter(c rune) bool {
 //line ../../../src/main/kotlin/StubTypes.kt:13:67
 	return int(c) < 65536 && unicode.IsLetter(c)
@@ -57,9 +57,9 @@ func JvmLower(c rune) bool {
 	return int(c) < 65536 && unicode.IsLower(c)
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:22:1
+
 // The UTF-16 units of [c]: 2 above U+FFFF.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:24:1
 func Utf16Units(c rune) int {
 //line ../../../src/main/kotlin/StubTypes.kt:24:36
 	if int(c) >= 65536 {
@@ -70,9 +70,9 @@ func Utf16Units(c rune) int {
 	return 1
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:25:1
+
 // `String.lowercase()` of the JVM (`Locale.ROOT`): per code point, `İ` is `i̇` and a final capital sigma is `ς`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:27:1
 func JvmLowercase(s string) string {
 	cs := []rune(s)
 	sb := new(strings.Builder)
@@ -97,22 +97,22 @@ func isCased(c rune) bool {
 	return JvmLetter(c) && (unicode.IsUpper(c) || unicode.IsLower(c) || unicode.IsTitle(c))
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:44:1
+
 // The Kotlin hard keywords (`NameMapper.KEYWORDS`).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:46:1
 var STUB_KEYWORDS = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while"}
 
 //line ../../../src/main/kotlin/StubTypes.kt:51:9
 var bUILTIN_TYPES = []string{"Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing", "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError"}
 
+//line ../../../src/main/kotlin/StubTypes.kt:55:1
+
 // The Go keywords (`GoNames.KEYWORDS`).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:57:9
 var gO_KEYWORDS = []string{"break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var"}
 
+//line ../../../src/main/kotlin/StubTypes.kt:61:1
+
 // A type parameter of a stub (P-26, Q404): a Go name that is a Kotlin type gets a trailing `_`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:63:1
 func StubTypeParam(name string) string {
 //line ../../../src/main/kotlin/StubTypes.kt:63:54
 	var _t1 string
@@ -128,9 +128,9 @@ func StubTypeParam(name string) string {
 	return StubEscape(_t1)
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:64:1
+
 // A name as an identifier: a keyword or a name with a character Kotlin does not allow is written in backticks.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:66:1
 func StubEscape(name string) string {
 	plain := len(name) != 0 && !slices.Contains(STUB_KEYWORDS, name) && name != "_"
 	if plain {
@@ -157,9 +157,9 @@ func StubEscape(name string) string {
 	return "`" + strings.ReplaceAll(name, "`", "_") + "`"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:75:1
+
 // `ServeHTTP` -> `serveHTTP`, `URL` -> `url`, `HTTPServer` -> `httpServer`: the leading run of capitals is lowered, except its last when a lower-case letter follows.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:77:1
 func StubLowerCamel(name string) string {
 	if len(name) == 0 {
 //line ../../../src/main/kotlin/StubTypes.kt:78:25
@@ -212,9 +212,9 @@ func StubLowerCamel(name string) string {
 	return JvmLowercase(head.String()) + tail.String()
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:89:1
+
 // A parameter name: blank (`""`, `_`) names are `p<index>`; a keyword is escaped.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:91:1
 func StubParam(name string, index int) string {
 //line ../../../src/main/kotlin/StubTypes.kt:91:55
 	if len(name) == 0 || name == "_" {
@@ -225,9 +225,9 @@ func StubParam(name string, index int) string {
 	return StubEscape(name)
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:92:1
+
 // The Kotlin package of a Go import path: `net/http` -> `go.net.http`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:94:1
 func StubKotlinPackage(importPath string) string {
 	_t1 := strings.Split(importPath, "/")
 //line ../../../src/main/kotlin/StubTypes.kt:95:35
@@ -268,10 +268,10 @@ func StubKotlinPackage(importPath string) string {
 	return "go." + result_1
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:98:1
+
 // P-303: the names of the Kotlin package of a Go import path as a source writes them, without backticks: `gopkg.in/yaml.v3` -> `go`, `gopkg`, `in`, `yaml`, `v3`. An import whose
 // names ([ScanName.names]) are these is the import of the package as a qualifier (`import go.gopkg.in.yaml.v3 as yaml`), not of a member.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:101:1
 func StubKotlinNames(importPath string) []string {
 	out := []string{"go"}
 	for _, seg := range strings.Split(importPath, "/") {
@@ -285,9 +285,9 @@ func StubKotlinNames(importPath string) []string {
 	return out
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:106:1
+
 // Characters that are not allowed in an identifier become `_` (each UTF-16 unit); a leading digit gets a `_` in front.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:108:1
 func StubSanitize(part string) string {
 	sb := new(strings.Builder)
 	for _, c := range part {
@@ -312,9 +312,9 @@ func StubSanitize(part string) string {
 	return s
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:116:1
+
 // `go.net.url.URL` (a type of another package), or the bare name inside its own package.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:118:1
 func StubQualified(pkg string, name string, from *string) string {
 //line ../../../src/main/kotlin/StubTypes.kt:118:75
 	if rt.EqVal(from, pkg) {
@@ -325,9 +325,9 @@ func StubQualified(pkg string, name string, from *string) string {
 	return StubKotlinPackage(pkg) + "." + StubEscape(name)
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:119:1
+
 // The package name Go guesses from an import path (`ImportRegistry.defaultName`): the last element, skipping a `/vN` suffix.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:121:1
 func GoDefaultPackageName(path string) string {
 	parts := strings.Split(path, "/")
 	last := parts[len(parts)-1]
@@ -369,9 +369,9 @@ func GoDefaultPackageName(path string) string {
 	return ident
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:133:1
+
 // `v[0-9]+`
-//
-//line ../../../src/main/kotlin/StubTypes.kt:135:9
 func isMajorVersion(s string) bool {
 	if len(s) < 2 || strutil.CharAt(s, 0) != 'v' {
 //line ../../../src/main/kotlin/StubTypes.kt:136:38
@@ -391,9 +391,9 @@ func isMajorVersion(s string) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:140:1
+
 // A Go type with no Kotlin form: the API that mentions it is omitted with this reason, never reported as an error.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:142:1
 type Unmappable struct {
 	rt.ExceptionBase
 	Reason string
@@ -417,9 +417,9 @@ func (u *Unmappable) Kind() string {
 	return "Unmappable"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:143:1
+
 // Where a Go type is written (`stubgen.Pos`): decides nullability and the collection kind.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:145:7
 const POS_PARAM = 0
 
 //line ../../../src/main/kotlin/StubTypes.kt:146:7
@@ -434,9 +434,9 @@ const POS_RESULT = 3
 //line ../../../src/main/kotlin/StubTypes.kt:149:7
 const POS_FIELD = 4
 
+//line ../../../src/main/kotlin/StubTypes.kt:150:1
+
 // What the generator knows of the packages it was given: a declaration by import path and name.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:152:1
 type PackageIndex struct {
 	byPath map[string]*BindPackage
 	types  map[string]*BindType
@@ -560,9 +560,9 @@ func (p *PackageIndex) Type_String(qualified string) *BindType {
 	return p.Type_String_String(qualified[0:dot], qualified[dot+1:])
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:179:1
+
 // The named types that the stubs mention without a declaration: they become opaque classes. Sorted by package and name (JVM string order).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:181:1
 type OpaqueTypes struct {
 	found map[string]int
 	keys  *[]*rt.Pair[string, string]
@@ -600,9 +600,9 @@ func (o *OpaqueTypes) Add(pkg string, name string, typeArgs int, pkgName string)
 	}
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:197:1
+
 // The package clause name of an unbound package that the bind data of a reference carried (empty: what the import path suggests).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:199:5
 func (o *OpaqueTypes) PackageName(pkg string) string {
 //line ../../../src/main/kotlin/StubTypes.kt:199:44
 	_t1, ok := o.names[pkg]
@@ -686,10 +686,10 @@ func (o *OpaqueTypes) Packages() []string {
 	return result_2
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:208:1
+
 // Go type -> Kotlin type text (the table of plan section S5.3, `stubgen.TypeMapper`). A type of another stub package is written with its package; a Kotlin standard type is
 // written bare unless the package declares a type of the same name, then fully qualified.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:211:1
 type TypeMapper struct {
 	index    *PackageIndex
 	pkg      string
@@ -828,9 +828,9 @@ func (t *TypeMapper) Map(t_ *TypeRef, pos int) string {
 	panic(NewUnmappable("type kind '" + t_.Kind + "'"))
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:254:1
+
 // P-160 (ADR-0048): the non-null Kotlin type of the result [t] when the stub declares it non-null, or null when [t] has no `nil` that means "absent" there.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:256:5
 func (t *TypeMapper) NonNullResult(t_ *TypeRef) *string {
 	var eligible bool
 //line ../../../src/main/kotlin/StubTypes.kt:257:28
@@ -868,9 +868,9 @@ func (t *TypeMapper) NonNullResult(t_ *TypeRef) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:270:1
+
 // P-236: the Kotlin type of the slice result [t] with non-null elements when they can be nil in Go (an interface element), else null.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:272:5
 func (t *TypeMapper) NonNullElements(t_ *TypeRef) *string {
 	if t_.Kind != "slice" {
 //line ../../../src/main/kotlin/StubTypes.kt:273:32
@@ -906,9 +906,9 @@ func (t *TypeMapper) NonNullElements(t_ *TypeRef) *string {
 	return rt.Ptr(t.Std("List", "kotlin.collections") + "<" + element + ">")
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:280:1
+
 // P-160: [t] is a defined func type of the package of the stub, or an alias of one, not generic.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:282:5
 func (t *TypeMapper) IsOwnFuncType(t_ *TypeRef) bool {
 	var _t1 bool
 //line ../../../src/main/kotlin/StubTypes.kt:283:13
@@ -1128,9 +1128,9 @@ func (t *TypeMapper) named(t_ *TypeRef, pos int) string {
 	return text
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:329:1
+
 // A named empty interface, or an alias of one: `Any?` in Kotlin, which needs no `?` of its own (P-105).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:331:13
 func (t *TypeMapper) isEmptyInterface(decl *BindType) bool {
 	if decl.IsEmptyInterface() {
 //line ../../../src/main/kotlin/StubTypes.kt:332:36
@@ -1207,9 +1207,9 @@ func (t *TypeMapper) isNilable(decl *BindType) bool {
 	return t.isNilable(d)
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:349:1
+
 // P-154: a defined Go func type or an alias of one, or of a func type.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:351:13
 func (t *TypeMapper) isFuncType(decl *BindType) bool {
 	if decl.Kind == "named" {
 //line ../../../src/main/kotlin/StubTypes.kt:352:47
@@ -1333,9 +1333,9 @@ func (t *TypeMapper) slice(t_ *TypeRef, pos int) string {
 	return t.Std(kind, "kotlin.collections") + "<" + t.Map(t_.Elem, POS_ELEMENT) + ">"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:381:1
+
 // P-47: `bytes[N]` for `[N]byte`, `arr[N]` for an array of a primitive type that Kotlin has as it is, else `!`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:383:13
 func (t *TypeMapper) arrayToken(t_ *TypeRef) string {
 	e := rt.NotNil(t_.Elem)
 	_t1 := t_.Len
@@ -1365,9 +1365,9 @@ func (t *TypeMapper) IsByte(t_ *TypeRef) bool {
 	return t_.Kind == "basic" && (t_.Name == "uint8" || t_.Name == "byte")
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:392:1
+
 // `func(A, B) R` is `(A, B) -> R`; a Go result list of 2 or 3 is a `Pair` / `Triple`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:394:13
 func (t *TypeMapper) function(t_ *TypeRef, pos int) string {
 	_t1 := t_.Params
 //line ../../../src/main/kotlin/StubTypes.kt:395:31
@@ -1407,9 +1407,9 @@ func (t *TypeMapper) function(t_ *TypeRef, pos int) string {
 	return "(" + text + ")?"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:400:1
+
 // The Kotlin return type for [values]: `Unit`, the type, a `Pair` or a `Triple`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:402:5
 func (t *TypeMapper) Tuple(values []string) string {
 	if len(values) == 0 {
 //line ../../../src/main/kotlin/StubTypes.kt:403:31
@@ -1466,9 +1466,9 @@ func (t *TypeMapper) Tuple(values []string) string {
 	panic(NewUnmappable(strconv.Itoa(len(values)) + " results (Kotlin has Pair and Triple)"))
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:409:1
+
 // How the Kotlin form of the Go type [t] differs from the Go type (S5-07, the `params` / `returns` of `@GoName`); see `TypeMapper.conv`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:411:5
 func (t *TypeMapper) Conv(t_ *TypeRef) string {
 	k := t_.Kind
 	if k == "basic" {
@@ -1604,9 +1604,9 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 	return "!"
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:455:1
+
 // A Go function type: `""` when Kotlin's function type is the same Go type, `fn:<params>><result>` (P-65) when a lambda needs a wrapper, else `!`.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:457:13
 func (t *TypeMapper) funcConv(t_ *TypeRef) string {
 	if len(t_.Results) > 3 || t_.Variadic {
 //line ../../../src/main/kotlin/StubTypes.kt:458:47
@@ -1752,14 +1752,14 @@ func (t *TypeMapper) funcConv(t_ *TypeRef) string {
 	return _t7 + result_3
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:467:1
+
 // P-287: the `fn:` conversion of the defined Go func type [decl] that the stub writes as a `typealias` of its Kotlin function type although a lambda needs the wrapper of P-65
 // (an `error` parameter or result: `fs.WalkDirFunc` is `(String, DirEntry, GoError?) -> GoError?`): not generic, not variadic, no methods but Go-side hooks, at most one
 // result, and `error` the only conversion. P-314: also the results `(T, error)` with a `T` without a conversion (`jwt.Keyfunc`, `func(*Token) (any, error)`): the token's
 // result part is `;thrown` (`fn:>;thrown`), Kotlin's function type is `(Token?) -> Any?` ([thrownFunction]) and the `error` is the exception it throws. Null for any other
 // type, also for a func type that needs no conversion (the plain alias of P-14); a func type with three results, an `error` among several results that is not the last,
 // a converted `T`, or a `[]byte` / struct-by-value parameter stays a class that can be called.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:474:5
 func (t *TypeMapper) FuncAliasConv(decl *BindType) *string {
 	_t1 := decl.Underlying
 //line ../../../src/main/kotlin/StubTypes.kt:475:17
@@ -1931,10 +1931,10 @@ func (t *TypeMapper) FuncAliasConv(decl *BindType) *string {
 	return nil
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:492:1
+
 // P-314: the Kotlin function type of the alias of the named Go func type [decl] whose results are `(T, error)` ([funcAliasConv] ends with `;thrown`): `(Token?) -> Any?` for
 // `func(*Token) (any, error)`, the `error` is what the function throws, not a value of a `Pair`. Null for any other type (its alias is [map] of the underlying type).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:495:5
 func (t *TypeMapper) ThrownFunction(decl *BindType) *string {
 	_t1 := t.FuncAliasConv(decl)
 //line ../../../src/main/kotlin/StubTypes.kt:496:34
@@ -1973,10 +1973,10 @@ func (t *TypeMapper) ThrownFunction(decl *BindType) *string {
 	return rt.Ptr("(" + params + ") -> " + t.Map(u.Results[0].Type, POS_RESULT))
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:503:1
+
 // P-304: [t] names a Go type that is not exported (`*clientConfig`), anywhere in it: an element, a key, a type argument, a parameter or result of a func type, a field or a method
 // (or its name) of a struct or interface literal. Go code outside the type's package cannot write such a type.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:506:5
 func (t *TypeMapper) NamesUnexported(t_ *TypeRef) bool {
 	if t_.Kind == "named" && len(t_.Pkg) != 0 && !t.isExportedName(t_.Name) {
 //line ../../../src/main/kotlin/StubTypes.kt:507:81
@@ -2184,9 +2184,9 @@ func (t *TypeMapper) NamesUnexported(t_ *TypeRef) bool {
 	}
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:514:1
+
 // Go's rule of an exported identifier: its first letter is an upper-case letter (`token.IsExported`).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:516:13
 func (t *TypeMapper) isExportedName(name string) bool {
 //line ../../../src/main/kotlin/StubTypes.kt:516:62
 	if len(name) != 0 {
@@ -2213,9 +2213,9 @@ func (t *TypeMapper) isExportedName(name string) bool {
 	return false
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:517:1
+
 // `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80).
-//
-//line ../../../src/main/kotlin/StubTypes.kt:519:5
 func (t *TypeMapper) IsIterator(t_ *TypeRef) bool {
 //line ../../../src/main/kotlin/StubTypes.kt:519:143
 	return t_.Pkg == "iter" && (t_.Name == "Seq" && len(t_.Args) == 1 || t_.Name == "Seq2" && len(t_.Args) == 2)
@@ -2352,9 +2352,9 @@ func (t *TypeMapper) isGenericStruct(t_ *TypeRef) bool {
 	return false
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:550:1
+
 // P-108: the type arguments of the instance [t] of a generic Go type are ones whose Kotlin type is the same Go type as the argument.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:552:13
 func (t *TypeMapper) plainArguments(t_ *TypeRef) bool {
 	for _, a := range t_.Args {
 		var ok bool
@@ -2427,9 +2427,9 @@ func (t *TypeMapper) plainArguments(t_ *TypeRef) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/StubTypes.kt:570:1
+
 // `Result<R>` for the `fResult` twin of a function that can fail.
-//
-//line ../../../src/main/kotlin/StubTypes.kt:572:5
 func (t *TypeMapper) ResultOf(value string) string {
 //line ../../../src/main/kotlin/StubTypes.kt:572:69
 	return t.Std("Result", "kotlin") + "<" + value + ">"

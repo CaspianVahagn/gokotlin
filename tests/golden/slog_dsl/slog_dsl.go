@@ -41,7 +41,7 @@ var _ slog.LogValuer = (*Secret)(nil)
 //line slog_dsl.kt:22:1
 func Json() *slog.Logger {
 //line slog_dsl.kt:22:14
-	var _t1 io.Writer = rt.NonNil(os.Stdout, "os.Stdout")
+	var _t1 io.Writer = os.Stdout
 //line slog_dsl.kt:22:14
 	opts := &slog.HandlerOptions{}
 	opts.Level = slog.LevelDebug
@@ -59,13 +59,13 @@ func Json() *slog.Logger {
 		}(p0, &p1)
 	}
 //line slog_dsl.kt:25:2
-	return rt.NonNil(slog.New(rt.NonNil(slog.NewJSONHandler(_t1, opts), "slog.NewJSONHandler")), "slog.New")
+	return slog.New(slog.NewJSONHandler(_t1, opts))
 }
 
 //line slog_dsl.kt:27:1
 func Text() *slog.Logger {
 //line slog_dsl.kt:27:14
-	var _t1 io.Writer = rt.NonNil(os.Stdout, "os.Stdout")
+	var _t1 io.Writer = os.Stdout
 //line slog_dsl.kt:27:14
 	opts := &slog.HandlerOptions{}
 	opts.ReplaceAttr = func(p0 []string, p1 slog.Attr) slog.Attr {
@@ -82,7 +82,7 @@ func Text() *slog.Logger {
 		}(p0, &p1)
 	}
 //line slog_dsl.kt:29:2
-	return rt.NonNil(slog.New(rt.NonNil(slog.NewTextHandler(_t1, opts), "slog.NewTextHandler")), "slog.New")
+	return slog.New(slog.NewTextHandler(_t1, opts))
 }
 
 //line slog_dsl.kt:31:1
@@ -99,29 +99,29 @@ func main() {
 	t := Text()
 	t.Info("text", slog.String("s", "a b"), "k", "v")
 	t.Debug("hidden")
-	if t.Enabled(rt.NonNil(context.Background(), "context.Background"), slog.LevelDebug) {
+	if t.Enabled(context.Background(), slog.LevelDebug) {
 //line slog_dsl.kt:40:31
 		t.Info("not printed")
 	}
 //line slog_dsl.kt:41:7
-	if t.Enabled(rt.NonNil(context.Background(), "context.Background"), slog.LevelWarn) {
+	if t.Enabled(context.Background(), slog.LevelWarn) {
 //line slog_dsl.kt:41:30
 		t.Info("warn enabled")
 	}
 //line slog_dsl.kt:42:7
-	if t.Enabled(rt.NonNil(context.Background(), "context.Background"), slog.LevelInfo) {
+	if t.Enabled(context.Background(), slog.LevelInfo) {
 //line slog_dsl.kt:42:30
 		t.Info("guarded", slog.Int("n", 1))
 	}
 //line slog_dsl.kt:43:7
-	_t2 := rt.NonNil(context.Background(), "context.Background")
+	_t2 := context.Background()
 //line slog_dsl.kt:43:7
 	if t.Enabled(_t2, slog.LevelInfo) {
 //line slog_dsl.kt:43:44
 		t.Info("guarded ctx")
 	}
 //line slog_dsl.kt:44:7
-	if j.Enabled(rt.NonNil(context.Background(), "context.Background"), slog.LevelDebug) {
+	if j.Enabled(context.Background(), slog.LevelDebug) {
 //line slog_dsl.kt:44:49
 		_t3 := &time.Time{}
 //line slog_dsl.kt:44:31

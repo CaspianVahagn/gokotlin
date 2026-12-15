@@ -21,18 +21,18 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/NativeDebug.kt:25:1
+
 // The Delve API address of `gokt debug` without `--listen`.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:27:7
 const DEFAULT_LISTEN = "127.0.0.1:2345"
 
 const NO_DLV = "dlv (Delve) not found on PATH or in $(go env GOPATH)/bin: go install github.com/go-delve/delve/cmd/dlv@latest"
 
 var delveListening = regexp.MustCompile("API server listening at: (\\S+)")
 
+//line ../../../src/main/kotlin/NativeDebug.kt:32:1
+
 // `dlv` on `PATH`, else `$(go env GOPATH)/bin/dlv` (`Debugger.findDlv`); null when there is none.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:34:1
 func FindDlv() *string {
 	_t1 := rt.ResultOf(exec.LookPath("dlv"))
 //line ../../../src/main/kotlin/NativeDebug.kt:35:5
@@ -86,18 +86,18 @@ func FindDlv() *string {
 	return rt.Ptr(_t4.Value())
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:43:1
+
 // Where the debug build of the program [program] (`./gen/cmd/app`) of [project] goes (`Debugger.binary`).
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:45:1
 func DebugBinaryPath(project *ResolvedProject, program string) string {
 //line ../../../src/main/kotlin/NativeDebug.kt:45:116
 	return filepath.Join(project.Work(), "debug", filepath.Base(program))
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:48:1
+
 // `go build -gcflags=all=-N -l` (no optimisation, no inlining: every line can be stepped) of [program] with [tags] (`Debugger.compile`): the binary, or null after the output
 // of go and `gokt: go build failed`.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:51:1
 func DebugBinary(project *ResolvedProject, program string, tags []string) *string {
 	binary := DebugBinaryPath(project, program)
 	EnsureDir(ParentOf(binary))
@@ -162,7 +162,7 @@ func DebugBinary(project *ResolvedProject, program string, tags []string) *strin
 			Note("cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?")
 			return nil
 		}
-		_t6 := rt.NonNil(os.Stderr, "os.Stderr")
+		_t6 := os.Stderr
 //line ../../../src/main/kotlin/NativeDebug.kt:67:16
 		rt.Must(fmt.Fprint(_t6, out.String()))
 		Note("go build failed")
@@ -171,10 +171,10 @@ func DebugBinary(project *ResolvedProject, program string, tags []string) *strin
 	return rt.Ptr(binary)
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:75:1
+
 // The source file that `--break File.kt:12` names (`Debugger.resolveBreak`): [spec] before the last `:` is a path suffix of exactly one of [sources]; a problem is a
 // [GoktException] with the JVM's message.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:78:1
 func ResolveBreak(root string, sources []string, spec string) *rt.Pair[string, int] {
 	i := strings.LastIndex(spec, string(':'))
 	var line *int
@@ -231,9 +231,9 @@ func ResolveBreak(root string, sources []string, spec string) *rt.Pair[string, i
 	return &rt.Pair[string, int]{First: found[0], Second: *line}
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:93:1
+
 // [path] relative to [base] (`base.relativize(path)`); [path] itself when there is no relative form.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:95:1
 func RelativePath(base string, path string) string {
 //line ../../../src/main/kotlin/NativeDebug.kt:95:95
 	_t1 := rt.ResultOf(filepath.Rel(base, path))
@@ -253,9 +253,9 @@ func RelativePath(base string, path string) string {
 	return *_t2
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:96:1
+
 // The text printed after Delve started (`Debugger.attachInstructions`).
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:98:1
 func AttachInstructions(address string, breakpoints []string) string {
 	var shown string
 //line ../../../src/main/kotlin/NativeDebug.kt:99:21
@@ -315,9 +315,9 @@ func AttachInstructions(address string, breakpoints []string) string {
   VS Code  : a "request": "attach", "mode": "remote" launch configuration (docs/debugging.md)`
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:105:1
+
 // The `error` of a reply of Delve's JSON-RPC server, null when the call worked (`DelveReply.ok`).
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:107:1
 func DelveReplyError(reply string) *string {
 	var _t1 JsonValue
 //line ../../../src/main/kotlin/NativeDebug.kt:108:13
@@ -381,11 +381,11 @@ func DelveReplyError(reply string) *string {
 	return rt.Ptr(reply)
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:121:1
+
 // `gokt debug` after the debug build: [program] with `-N -l`, then `dlv exec <binary> --headless --api-version=2 --accept-multiclient --listen <listen> -- args` in the project,
 // the breakpoints of `--break`, the lines that say how to attach (stderr), and the wait until Delve ends. Delve's and the program's output go to stdout; an interrupt or a
 // termination request reaches Delve. The exit code is Delve's (130 when it ended on a signal), 1 for a problem before Delve listens.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:125:1
 func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, tags []string) int {
 	if program == nil {
 		Note("nothing to debug: no file declares fun main")
@@ -522,7 +522,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	}
 	cmd := exec.Command(*dlv, append([]string{}, args...)...)
 	cmd.Dir = project.Root
-	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
+	cmd.Stdin = os.Stdin
 	pipe := rt.Must2(os.Pipe())
 	reader := rt.NotNil(pipe.First)
 	writer := rt.NotNil(pipe.Second)
@@ -626,10 +626,10 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	return code
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:207:1
+
 // Waits until the last lines of Delve and the program are printed: the copy ends when every holder of the pipe is gone, which a program that outlives Delve may delay, so at
 // most a second.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:210:9
 func awaitCopy(copied chan bool) {
 	select {
 	case <-copied:
@@ -637,18 +637,18 @@ func awaitCopy(copied chan bool) {
 	}
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:216:1
+
 // Ends Delve and waits for it (`DebugSession.close`).
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:218:9
 func endDelve(cmd *exec.Cmd) {
 	_ = rt.NotNil(cmd.Process).Signal(syscall.SIGTERM)
 	_ = cmd.Wait()
 }
 
+//line ../../../src/main/kotlin/NativeDebug.kt:224:1
+
 // Sets [breaks] through Delve's JSON-RPC v2 API at [address] (one request at a time, one reply per line); they stay for every client that attaches later. Null when all were
 // set, else the line to print.
-//
-//line ../../../src/main/kotlin/NativeDebug.kt:227:1
 func SetBreakpoints(address string, breaks []*rt.Pair[string, int]) *string {
 //line ../../../src/main/kotlin/NativeDebug.kt:229:9
 	if len(breaks) == 0 {

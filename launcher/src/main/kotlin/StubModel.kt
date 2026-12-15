@@ -40,13 +40,18 @@ class BindType(
         }
 }
 
-/** [listed]: named by `bind.nonNull` (P-160, [resolveNonNull]); set per generation, the packages are parsed for each. */
+/**
+ * [listed]: named by `bind.nonNull` (P-160, [resolveNonNull]); set per generation, the packages are parsed for each. [trusted] (functions, variables, methods of a type that
+ * is no interface): listed by the built-in list (`NON_NULL_DEFAULTS`), whose Go documentation guarantees the value, so the stub declares it non-null without the check at
+ * the call (P-320, ADR-0048 amendment). A field and an interface method of the list keep the check (a struct built in Kotlin, a Kotlin implementation may hold nil).
+ */
 class BindField(val name: String, val type: TypeRef, val embedded: Boolean, val tag: String) {
     var listed = false
 }
 
 class BindMethod(val name: String, val pointerRecv: Boolean, val variadic: Boolean, val doc: String, val params: List<BindParam>, val results: List<BindParam>) {
     var listed = false
+    var trusted = false
 
     /** P-297: the indices of the `[]byte` parameters of an interface method that accept nil (`NIL_PARAM_DEFAULTS`). */
     var nilParams: Set<Int> = emptySet()
@@ -54,6 +59,7 @@ class BindMethod(val name: String, val pointerRecv: Boolean, val variadic: Boole
 
 class BindFunc(val name: String, val variadic: Boolean, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val results: List<BindParam>) {
     var listed = false
+    var trusted = false
 }
 
 class BindParam(val name: String, val type: TypeRef)
@@ -64,6 +70,7 @@ class BindImplements(val iface: String, val viaPointer: Boolean)
 
 class BindValue(val name: String, val kind: String, val type: TypeRef, val constValue: String, val doc: String) {
     var listed = false
+    var trusted = false
 }
 
 class Term(val tilde: Boolean, val type: TypeRef)

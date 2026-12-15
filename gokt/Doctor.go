@@ -16,9 +16,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/Doctor.kt:7:1
+
 // The trimmed standard output of a command, or null when it cannot be run or fails.
-//
-//line ../../../src/main/kotlin/Doctor.kt:9:1
 func Capture(name string, args []string) *string {
 	cmd := exec.Command(name, append([]string{}, args...)...)
 	_t1 := rt.ResultOfBytes(cmd.Output())
@@ -39,9 +39,9 @@ func Capture(name string, args []string) *string {
 	return rt.Ptr(strutil.Trim(rt.DecodeToString(out)))
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:14:1
+
 // The minor version of a Go version string `go1.27.2` (27); 0 when it cannot be read.
-//
-//line ../../../src/main/kotlin/Doctor.kt:16:1
 func GoMinor(v string) int {
 	if !strings.Contains(v, "go1.") {
 //line ../../../src/main/kotlin/Doctor.kt:17:30
@@ -119,9 +119,9 @@ func row(status string, what string, text string, tui_ *tui.Tui) {
 	fmt.Println("  " + painted(tui_, status, strutil.PadEnd(status, 4, ' ')) + " " + strutil.PadEnd(what, 9, ' ') + " " + text)
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:26:1
+
 // [text] in the colour of the status word (pine ok, gold warn, love FAIL, muted --); unchanged without colours.
-//
-//line ../../../src/main/kotlin/Doctor.kt:28:9
 func painted(tui_ *tui.Tui, status string, text string) string {
 	if tui_ == nil {
 //line ../../../src/main/kotlin/Doctor.kt:29:22
@@ -147,9 +147,9 @@ func painted(tui_ *tui.Tui, status string, text string) string {
 	return tui_.Paint(role, text)
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:33:1
+
 // A line of the project section: wider name column, and the fix on a line of its own below a problem.
-//
-//line ../../../src/main/kotlin/Doctor.kt:35:9
 func projectRow(f *Finding, tui_ *tui.Tui) {
 	fmt.Println("  " + painted(tui_, StatusOf(f.Level), strutil.PadEnd(StatusOf(f.Level), 4, ' ')) + " " + strutil.PadEnd(f.What, 17, ' ') + " " + f.Message)
 	if (f.Level == LevelWarn || f.Level == LevelError) && len(f.Hint) != 0 {
@@ -167,9 +167,9 @@ func projectRow(f *Finding, tui_ *tui.Tui) {
 	}
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:42:1
+
 // The command runner of the fixes: `gokt` is the JVM compiler of this launcher, everything else is started in its directory with the stdio of this process.
-//
-//line ../../../src/main/kotlin/Doctor.kt:44:1
 func FixRunner(s *Settings, version string, tui_ *tui.Tui, javaHome *string) func(string, []string, string) int {
 //line ../../../src/main/kotlin/Doctor.kt:46:2
 	return func(name string, args []string, dir string) int {
@@ -183,10 +183,10 @@ func FixRunner(s *Settings, version string, tui_ *tui.Tui, javaHome *string) fun
 	}
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:49:1
+
 // `gokt doctor`: what the front end needs and what it found, one line each. Returns 1 when Go is missing or too old (nothing works without it), else 0:
 // a missing JDK or compiler is not a failure, the first build fetches them (unless downloads are off, then the JDK is).
-//
-//line ../../../src/main/kotlin/Doctor.kt:52:1
 func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run func(string, []string, string) int) int {
 //line ../../../src/main/kotlin/Doctor.kt:60:5
 	failed := false
@@ -758,11 +758,11 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	return 0
 }
 
+//line ../../../src/main/kotlin/Doctor.kt:193:1
+
 // The fixes of [findings] (P-102c): applied with `--fix` (each after a confirm in the interface), under `--yes` (no question), or after one question on a terminal; never silently
 // in plain mode without one of them. Applying changes the project, so it checks again after each round (a plugin version fix makes the `rt` version a finding). Returns the findings after
 // the fixes, or null when nothing was applied. [check] checks again: [checkProject], or [checkWorkspace] at the root of a workspace (P-172).
-//
-//line ../../../src/main/kotlin/Doctor.kt:197:1
 func OfferFixes(root string, env *ReadinessEnv, findings []*Finding, fix bool, tui_ *tui.Tui, run func(string, []string, string) int, check func(string, *ReadinessEnv) []*Finding) []*Finding {
 //line ../../../src/main/kotlin/Doctor.kt:206:5
 	yes := tui_ != nil && tui_.Ui.Yes

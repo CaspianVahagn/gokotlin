@@ -12,9 +12,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/JdkChoose.kt:3:1
+
 // What the user picked in the JDK select: one of the found JDKs, the download, or a path to type.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:5:1
 type JdkPick struct {
 	Kind int
 	Jdk  *JdkInfo
@@ -35,17 +35,17 @@ const pICK_DOWNLOAD = 1
 //line ../../../src/main/kotlin/JdkChoose.kt:9:15
 const pICK_PATH = 2
 
+//line ../../../src/main/kotlin/JdkChoose.kt:10:1
+
 // True when a person can answer: a prompt is shown (or asked as lines on `--plain` at a terminal) and `--yes` is not given.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:12:1
 func CanAsk(tui_ *tui.Tui) bool {
 //line ../../../src/main/kotlin/JdkChoose.kt:12:99
 	return !tui_.Ui.Yes && (tui_.Ui.Kind != tui.UiKindPlain || tui_.Ui.LinePrompts)
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:13:1
+
 // `~/...` for a path below [userHome].
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:15:1
 func TildePath(path string, userHome string) string {
 	if len(userHome) != 0 && userHome != "." && strings.HasPrefix(path, userHome+"/") {
 //line ../../../src/main/kotlin/JdkChoose.kt:16:86
@@ -70,9 +70,9 @@ func jdkLabel(j *JdkInfo, userHome string) string {
 	return "JDK " + j.Version + vendor + ", " + TildePath(j.Home, userHome) + " (" + j.Source + ")"
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:22:1
+
 // The note above the select: the JDKs that are not offered because they are too old, with the reason.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:24:9
 func notOffered(candidates []*JdkInfo, userHome string) string {
 	lines := []string{}
 	old := []*JdkInfo{}
@@ -136,9 +136,9 @@ func installHints() string {
 	return "To install one yourself: `sdk install java 25-tem` (SDKMAN), `mise use -g java@temurin-25` (mise), `asdf install java temurin-25.0.1+9` (asdf)."
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:34:1
+
 // Asks for the path of a JDK until it is one (version 25 or newer).
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:36:9
 func askPath(tui_ *tui.Tui) *JdkInfo {
 	text := tui_.Input("Path to a JDK "+strconv.Itoa(REQUIRED_JAVA), "", nil, func(this *tui.InputBuilder) {
 		this.Placeholder = "/path/to/jdk-25"
@@ -167,10 +167,10 @@ func askPath(tui_ *tui.Tui) *JdkInfo {
 	return _t1
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:50:1
+
 // The JDK choice (P-102b): the JDKs of [candidates] that are version 25 or newer first, the older ones named in a note with the reason, "Download Temurin 25" (unless
 // downloads are off) and "Enter a path". The answer is stored in `~/.gokt/config` and reused; a download runs after a confirmation. Null when [tui] cannot ask.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:53:1
 func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 	if !CanAsk(tui_) {
 //line ../../../src/main/kotlin/JdkChoose.kt:54:23
@@ -241,16 +241,16 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 	}
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:90:1
+
 // Remembers [home] as the JDK of this user.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:92:1
 func StoreJdk(s *Settings, home string) {
 	SetConfigValue(s.Home, "jdk", rt.Ptr(home))
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:95:1
+
 // One line per JDK found for `gokt jdk` and `gokt doctor`: the one in use is marked.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:97:1
 func JdkLines(candidates []*JdkInfo, used *string, userHome string) []string {
 	lines := []string{}
 	for _, j := range candidates {
@@ -279,9 +279,9 @@ func JdkLines(candidates []*JdkInfo, used *string, userHome string) []string {
 	return lines
 }
 
+//line ../../../src/main/kotlin/JdkChoose.kt:106:1
+
 // `gokt jdk`: show the JDK in use and the ones found; `--choose` asks, `--set <path>` stores a path, `--unset` forgets the stored choice.
-//
-//line ../../../src/main/kotlin/JdkChoose.kt:108:1
 func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string) int {
 	if _, ok := flags["--set"]; ok {
 		path := rt.Deref(rt.Lookup(flags, "--set"))

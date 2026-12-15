@@ -29,17 +29,17 @@ func main() {
 //line go_nonnull_stdlib.kt:25:1
 	defer rt.Uncaught()
 //line go_nonnull_stdlib.kt:27:5
-	fmt.Println(rt.NonNil(os.Stdin, "os.Stdin").Name())
-	fmt.Println(rt.NonNil(os.Stdout, "os.Stdout").Name())
-	fmt.Println(rt.NonNil(base64.RawURLEncoding, "base64.RawURLEncoding").EncodeToString(rt.Bytes([]int8{-5, -1, 0})))
-	_t1 := rt.NonNil(base32.HexEncoding, "base32.HexEncoding")
+	fmt.Println(os.Stdin.Name())
+	fmt.Println(os.Stdout.Name())
+	fmt.Println(base64.RawURLEncoding.EncodeToString(rt.Bytes([]int8{-5, -1, 0})))
+	_t1 := base32.HexEncoding
 //line go_nonnull_stdlib.kt:30:5
 	fmt.Println(_t1.EncodeToString([]byte("hi")))
 //line go_nonnull_stdlib.kt:32:13
-	_t2 := rt.NotNil(rt.NonNil(base64.StdEncoding, "base64.StdEncoding"))
+	_t2 := rt.NotNil(base64.StdEncoding)
 //line go_nonnull_stdlib.kt:32:5
 	fmt.Println(_t2.EncodeToString([]byte("ok")))
-	fmt.Println(rt.NotNil(rt.NonNil(os.Stderr, "os.Stderr")).Name())
+	fmt.Println(rt.NotNil(os.Stderr).Name())
 //line go_nonnull_stdlib.kt:36:5
 	lines := bufio.NewScanner(strings.NewReader("one\ntwo"))
 	for lines.Scan() {
@@ -47,13 +47,13 @@ func main() {
 		fmt.Println(lines.Text())
 	}
 //line go_nonnull_stdlib.kt:38:5
-	input := bufio.NewScanner(rt.NonNil(os.Stdin, "os.Stdin"))
+	input := bufio.NewScanner(os.Stdin)
 	fmt.Println(input.Err() == nil)
 //line go_nonnull_stdlib.kt:42:5
-	mac := rt.NonNil(hmac.New(func() hash.Hash {
+	mac := hmac.New(func() hash.Hash {
 //line go_nonnull_stdlib.kt:42:36
 		return sha256.New()
-	}, []byte("key")), "hmac.New")
+	}, []byte("key"))
 //line go_nonnull_stdlib.kt:43:9
 	rt.Must(mac.Write([]byte("message")))
 	fmt.Println(hex.EncodeToString(mac.Sum(nil)))
@@ -79,12 +79,12 @@ func main() {
 	dir := rt.Must(os.MkdirTemp("", "gokotlin-p236"))
 	rt.Check(os.WriteFile(dir+"/b.txt", []byte("b"), fs.FileMode(0o644)))
 	rt.Check(os.WriteFile(dir+"/a.txt", nil, fs.FileMode(0o644)))
-	for _, e := range rt.NonNil(rt.Must(os.ReadDir(dir)), "os.ReadDir") {
+	for _, e := range rt.Must(os.ReadDir(dir)) {
 //line go_nonnull_stdlib.kt:63:29
 		fmt.Println(e.Name() + " " + strconv.FormatBool(e.IsDir()))
 	}
 //line go_nonnull_stdlib.kt:64:26
-	_t4 := rt.NonNil(rt.Must(os.ReadDir(dir)), "os.ReadDir")
+	_t4 := rt.Must(os.ReadDir(dir))
 //line go_nonnull_stdlib.kt:64:26
 	result := make([]string, 0, len(_t4))
 //line go_nonnull_stdlib.kt:64:26
@@ -110,12 +110,12 @@ func main() {
 	fmt.Println(result_1)
 	rt.Check(os.RemoveAll(dir))
 //line go_nonnull_stdlib.kt:68:5
-	req := rt.NonNil(httptest.NewRequest("POST", "/items?limit=5", strings.NewReader("hello world")), "httptest.NewRequest")
+	req := httptest.NewRequest("POST", "/items?limit=5", strings.NewReader("hello world"))
 	_t6 := rt.NonNil(req.URL, "http.Request.URL").Path + " "
 //line go_nonnull_stdlib.kt:69:5
 	fmt.Println(_t6 + rt.NonNil(req.URL, "http.Request.URL").Query().Get("limit"))
 	rec := httptest.NewRecorder()
-	body := rt.ResultOfBytes(io.ReadAll(rt.NonNil(http.MaxBytesReader(rec, req.Body, 5), "http.MaxBytesReader")))
+	body := rt.ResultOfBytes(io.ReadAll(http.MaxBytesReader(rec, req.Body, 5)))
 	fmt.Println(body.IsFailure())
 	var _t7 rt.Throwable
 //line go_nonnull_stdlib.kt:73:18

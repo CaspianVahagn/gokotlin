@@ -573,16 +573,18 @@ class StubGeneratorTest {
                 struct("Request", methods = method("Context", results = p("", ctx), ptrRecv = true) + "," + method("Other", results = p("", ctx), ptrRecv = true)),
                 values = variable("Global", ctx)),
         ), listOf(
-            "charm.land/lipgloss/v2.Color", "encoding/base64.StdEncoding", "net/http.Request.Context",
+            "charm.land/lipgloss/v2.Color", "encoding/base64.RawEncoding", "net/http.Request.Other", "net/http.Request.Context",
             "charm.land/lipgloss/v2.Width", "encoding/base64.Pad", "encoding/base64.Missing", "net/http.Context.Done", "nope/pkg.Thing", "net/http.Request.Missing",
         )) { warnings += it }.associate { it.path to it.text }
         assertHas(files.getValue("go/charm.land/lipgloss/v2.kt"),
             "@gokotlin.GoName(name = \"Color\", pkg = \"charm.land/lipgloss/v2\", pkgName = \"v2\", results = 1, nonNull = \"0\")\npublic external fun color(s: String): go.image.color.Color\n")
+        // P-320: what the project lists is checked; a symbol of the built-in list (StdEncoding, Request.Context) is trusted, listed by the project or not
         assertHas(files.getValue("go/encoding/base64.kt"),
-            "@gokotlin.GoName(name = \"StdEncoding\", pkg = \"encoding/base64\", nonNull = \"0\")\npublic external var stdEncoding: Encoding\n",
-            "public external var rawEncoding: Encoding?\n")
+            "@gokotlin.GoName(name = \"RawEncoding\", pkg = \"encoding/base64\", nonNull = \"0\")\npublic external var rawEncoding: Encoding\n",
+            "@gokotlin.GoName(name = \"StdEncoding\", pkg = \"encoding/base64\")\npublic external var stdEncoding: Encoding\n")
         assertHas(files.getValue("go/net/http.kt"),
-            "@gokotlin.GoName(name = \"Context\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public fun context(): Context\n", "public fun other(): Context?\n", "public external var global: Context?\n")
+            "@gokotlin.GoName(name = \"Other\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public fun other(): Context\n",
+            "@gokotlin.GoName(name = \"Context\", recv = \"pointer\", results = 1)\n    public fun context(): Context\n", "public external var global: Context?\n")
         assertEquals(listOf(
             "bind.nonNull: 'charm.land/lipgloss/v2.Width' has no result that can be nil (ignored)",
             "bind.nonNull: 'encoding/base64.Pad' is a constant (ignored)",
@@ -603,9 +605,10 @@ class StubGeneratorTest {
             funcs = fn("Background", results = p("", ctx)) + "," + fn("WithCancel", p("parent", ctx), p("ctx", ctx) + "," + p("cancel", cancel)) + "," +
                 fn("Cause", p("c", ctx), p("", error)),
         ))) { warnings += it }.single { it.path == "go/context.kt" }.text
+        // P-320: trusted, not checked (`context.Background()`, `ctx, cancel := context.WithCancel(bg)` without rt.NonNil / rt.NonNilResults)
         assertHas(text,
-            "nonNull = \"0\")\npublic external fun background(): Context\n",
-            "results = 2, nonNull = \"0,1\")\npublic external fun withCancel(parent: Context?): Pair<Context, CancelFunc>\n",
+            "@gokotlin.GoName(name = \"Background\", pkg = \"context\", results = 1)\npublic external fun background(): Context\n",
+            "results = 2)\npublic external fun withCancel(parent: Context?): Pair<Context, CancelFunc>\n",
         )
         assertEquals(emptyList<String>(), warnings)
         assertTrue(StubGenerator.generate(listOf(pkg("p", funcs = fn("A")))) { warnings += it }.isNotEmpty())
@@ -670,7 +673,7 @@ class StubGeneratorTest {
 
     // ------------------------------------------------------------ P-236: never-nil defaults, fields and elements of bind.nonNull, nullable []byte parameters (GK-058, GK-063, GK-075)
 
-    @Test fun `P-236 the standard files, the encodings and the reader constructors are non-null by default and checked, without a warning`() {
+    @Test fun `P-236 the standard files, the encodings and the reader constructors are non-null by default and trusted (P-320), without a warning`() {
         val file = ptr(named("File", "os"))
         val enc = ptr(named("Encoding", "encoding/base64"))
         val reader = named("Reader", "io")
@@ -691,22 +694,23 @@ class StubGeneratorTest {
             pkg("bufio", types = struct("Scanner"), funcs = fn("NewScanner", p("r", reader), p("", ptr(named("Scanner", "bufio"))))),
         )) { warnings += it }.associate { it.path to it.text }
         val os = files.getValue("go/os.kt")
+        // P-320: the built-in symbols are trusted: non-null without the check (`os.Stdout`, not `rt.NonNil(os.Stdout, "os.Stdout")`)
         assertHas(os,
-            "@gokotlin.GoName(name = \"Stdin\", pkg = \"os\", nonNull = \"0\")\npublic external var stdin: File\n",
-            "@gokotlin.GoName(name = \"Stdout\", pkg = \"os\", nonNull = \"0\")\npublic external var stdout: File\n",
-            "@gokotlin.GoName(name = \"Stderr\", pkg = \"os\", nonNull = \"0\")\npublic external var stderr: File\n",
+            "@gokotlin.GoName(name = \"Stdin\", pkg = \"os\")\npublic external var stdin: File\n",
+            "@gokotlin.GoName(name = \"Stdout\", pkg = \"os\")\npublic external var stdout: File\n",
+            "@gokotlin.GoName(name = \"Stderr\", pkg = \"os\")\npublic external var stderr: File\n",
             "public external var other: File?\n",
-            // the entries of a listed function: List<DirEntry>, checked element by element; the twin and an unlisted function keep the nullable element
-            "@gokotlin.GoName(name = \"ReadDir\", pkg = \"os\", error = true, results = 1, nonNull = \"0\")\npublic external fun readDir(name: String): List<DirEntry>\n",
+            // the entries of a listed function: List<DirEntry>; the twin and an unlisted function keep the nullable element
+            "@gokotlin.GoName(name = \"ReadDir\", pkg = \"os\", error = true, results = 1)\npublic external fun readDir(name: String): List<DirEntry>\n",
             "public external fun readDirResult(name: String): Result<List<DirEntry?>>",
             "public external fun glob(pattern: String): List<DirEntry?>\n",
         )
-        assertHas(files.getValue("go/io/fs.kt"), "nonNull = \"0\")\npublic external fun readDir(fsys: Any?, name: String): List<DirEntry>\n")
+        assertHas(files.getValue("go/io/fs.kt"), "results = 1)\npublic external fun readDir(fsys: Any?, name: String): List<DirEntry>\n")
         assertHas(files.getValue("go/encoding/base64.kt"),
-            "nonNull = \"0\")\npublic external var stdEncoding: Encoding\n", "nonNull = \"0\")\npublic external var urlEncoding: Encoding\n",
-            "nonNull = \"0\")\npublic external var rawStdEncoding: Encoding\n", "nonNull = \"0\")\npublic external var rawURLEncoding: Encoding\n",
+            "\")\npublic external var stdEncoding: Encoding\n", "\")\npublic external var urlEncoding: Encoding\n",
+            "\")\npublic external var rawStdEncoding: Encoding\n", "\")\npublic external var rawURLEncoding: Encoding\n",
         )
-        assertHas(files.getValue("go/net/http.kt"), "nonNull = \"0\")\npublic external fun maxBytesReader(w: ResponseWriter?, r: go.io.ReadCloser?, n: Long): go.io.ReadCloser\n")
+        assertHas(files.getValue("go/net/http.kt"), "results = 1)\npublic external fun maxBytesReader(w: ResponseWriter?, r: go.io.ReadCloser?, n: Long): go.io.ReadCloser\n")
         // a constructor that P-111 already makes non-null by signature gains no check from the list
         assertHas(files.getValue("go/bufio.kt"), "@gokotlin.GoName(name = \"NewScanner\", pkg = \"bufio\", results = 1)\npublic external fun newScanner(r: go.io.Reader?): Scanner\n")
         assertEquals(emptyList<String>(), warnings)
@@ -834,10 +838,11 @@ class StubGeneratorTest {
             ).joinToString(",")),
         ), listOf("net.PacketConn.LocalAddr")) { warnings += it }.associate { it.path to it.text }
         assertHas(files.getValue("go/io.kt"),
-            "@gokotlin.GoName(name = \"Discard\", pkg = \"io\", nonNull = \"0\")\npublic external var discard: Writer\n", "public external var other: Writer?\n")
+            // P-320: a variable of the built-in list is trusted
+            "@gokotlin.GoName(name = \"Discard\", pkg = \"io\")\npublic external var discard: Writer\n", "public external var other: Writer?\n")
         val net = files.getValue("go/net.kt")
         assertHas(net,
-            // the interface method: non-null and checked at the call; a Kotlin implementation may return null (NilableResultOverride)
+            // the interface method: non-null and checked at the call, also as a built-in symbol (P-320); a Kotlin implementation may return null (NilableResultOverride)
             "@gokotlin.GoName(name = \"Addr\", recv = \"interface\", results = 1, nonNull = \"0\")\n    public fun addr(): Addr\n",
             // what implements it, a struct and an interface that extends it, is listed too: one non-null result through every type
             "@gokotlin.GoName(name = \"Addr\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public override fun addr(): Addr\n",

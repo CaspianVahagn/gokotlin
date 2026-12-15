@@ -21,12 +21,12 @@ func main() {
 	extra := &[]string{"GOKT_A=one"}
 	*extra = append(*extra, "GOKT_B=two")
 	cmd.Env = *extra
-	fmt.Println(len(*&cmd.Env))
+	fmt.Println(len(cmd.Env))
 	fmt.Println(strutil.Trim(string(rt.Must(cmd.Output()))))
 //line go_field_writes.kt:19:5
 	cmd2 := rt.NotNil(exec.Command("true"))
 	cmd2.Args = []string{"echo", "args field"}
-	_t1 := *&cmd2.Args
+	_t1 := cmd2.Args
 //line go_field_writes.kt:21:18
 	result := make([]string, 0, len(_t1)+1)
 //line go_field_writes.kt:21:18
@@ -38,7 +38,7 @@ func main() {
 	result = append(result, "again")
 //line go_field_writes.kt:21:10
 	cmd2.Args = append([]string{}, result...)
-	_t2 := *&cmd2.Args
+	_t2 := cmd2.Args
 //line go_field_writes.kt:22:23
 	result_1 := ""
 //line go_field_writes.kt:22:23

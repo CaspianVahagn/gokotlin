@@ -218,7 +218,7 @@ func Throwing() (result string) {
 
 //line exec_stream.kt:36:1
 func Graceful() (result string) {
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line exec_stream.kt:37:5
 	ctx, cancel := context.WithCancel(_t1)
 	out := []string{}
@@ -303,7 +303,7 @@ func Graceful() (result string) {
 
 //line exec_stream.kt:52:1
 func Stubborn() (result string) {
-	_t1 := rt.NonNil(context.Background(), "context.Background")
+	_t1 := context.Background()
 //line exec_stream.kt:53:5
 	ctx, cancel := context.WithCancel(_t1)
 	out := []string{}

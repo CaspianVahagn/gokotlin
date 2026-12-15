@@ -53,7 +53,7 @@ func main() {
 	defer rt.Uncaught()
 	_t1 := App()
 //line http_handler_wrap.kt:16:19
-	req := rt.NonNil(httptest.NewRequest("GET", "/ping", nil), "httptest.NewRequest")
+	req := httptest.NewRequest("GET", "/ping", nil)
 //line http_handler_wrap.kt:16:19
 	rec := httptest.NewRecorder()
 //line http_handler_wrap.kt:16:19
@@ -62,7 +62,7 @@ func main() {
 	fmt.Println(rec.Code)
 	_t2 := App()
 //line http_handler_wrap.kt:17:20
-	req_1 := rt.NonNil(httptest.NewRequest("GET", "/ping", nil), "httptest.NewRequest")
+	req_1 := httptest.NewRequest("GET", "/ping", nil)
 //line http_handler_wrap.kt:17:51
 	req_1.Header.Set("X-Token", "t")
 //line http_handler_wrap.kt:17:20

@@ -11,9 +11,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+//line ../../../src/main/kotlin/NativeBind.kt:10:1
+
 // The stub files a compile is given: the stubs of the Go packages, sorted, then the extension sources.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:12:1
 type NativeStubs struct {
 	Files []string
 }
@@ -24,16 +24,16 @@ func NewNativeStubs(files []string) *NativeStubs {
 	return &NativeStubs{Files: files}
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:13:1
+
 // Where `gokt build` writes the stubs it compiles with when they are not the IDE's set (`Gokt.COMPILE_STUBS`, P-188).
-//
-//line ../../../src/main/kotlin/NativeBind.kt:15:7
 const COMPILE_STUBS = "compile-stubs"
+
+//line ../../../src/main/kotlin/NativeBind.kt:18:1
 
 // The binder of [project] for a build with the toolchain of [version] on [classpath]: its binding cache ([bindCacheDir], said with `GOKT_VERBOSE=1` when it is a workspace's), the
 // binder of that version ([bindEnvironment]) and the extension sources of the toolchain. The stubs follow the stdlib of their compiler, so [version] must be this `gokt`'s;
 // another one is refused in one line, exit 2 ([otherVersionStubs]; P-260: the toolchain has no binder of its own; a build is refused here, after the no-op decision and before a JVM starts).
-//
-//line ../../../src/main/kotlin/NativeBind.kt:22:1
 func ProjectBinder(s *Settings, version string, classpath string, project *ResolvedProject, transitive bool, tags []string, goVersion *string) *GoBinder {
 	if version != GOKT_VERSION {
 //line ../../../src/main/kotlin/NativeBind.kt:23:34
@@ -50,9 +50,9 @@ func ProjectBinder(s *Settings, version string, classpath string, project *Resol
 	})
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:33:1
+
 // The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:35:1
 func CompiledSources(project *ResolvedProject) []string {
 //line ../../../src/main/kotlin/NativeBind.kt:35:63
 	_t1 := project.MainSources
@@ -114,9 +114,9 @@ func CompiledSources(project *ResolvedProject) []string {
 	return result_3
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:36:1
+
 // True when the tests that this build does not compile need Go packages or extensions that the sources do not (P-173); false when that cannot be told.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:38:9
 func testsBindMore(binder *GoBinder, sources []string, tests []string) (result_1 bool) {
 	if len(tests) == 0 {
 //line ../../../src/main/kotlin/NativeBind.kt:39:26
@@ -173,10 +173,10 @@ func testsBindMore(binder *GoBinder, sources []string, tests []string) (result_1
 	return !own.Plus(binder.Request(tests)).Same(own)
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:53:1
+
 // The stubs of [project]'s compile (`Gokt.compile` and `stubsOf`): in `build/gokt/bindings` (the IDE's source root), or in `build/gokt/compile-stubs` when the uncompiled tests
 // bind more (the IDE's set is written after the compile, [ideStubsAfterCompile]). Null when they cannot be made: the `@GoBlankImport` problems or `gokt: <message>` are on stderr.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:56:1
 func CompileStubs(binder *GoBinder, project *ResolvedProject) (result *NativeStubs) {
 	sources := CompiledSources(project)
 	compileDir := filepath.Join(project.Work(), COMPILE_STUBS)
@@ -236,10 +236,10 @@ func CompileStubs(binder *GoBinder, project *ResolvedProject) (result *NativeStu
 	return NewNativeStubs(binder.StubsFor(request, into, testOnlyPackages(binder, request, project.UncompiledTests)))
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:83:1
+
 // P-266 (GK-098): the Go packages that only the tests which this build does not compile import, the sources' [request] being the others; empty when there are no such tests or
 // they cannot be resolved (their `bind.nonNull` warnings are then said as before).
-//
-//line ../../../src/main/kotlin/NativeBind.kt:86:9
 func testOnlyPackages(binder *GoBinder, request *BindRequest, tests []string) (result_1 []string) {
 	if len(tests) == 0 {
 //line ../../../src/main/kotlin/NativeBind.kt:87:26
@@ -276,10 +276,10 @@ func testOnlyPackages(binder *GoBinder, request *BindRequest, tests []string) (r
 	return result
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:96:1
+
 // P-173 (`Gokt.testStubsAfterBuild`): after a compile without the tests, `build/gokt/bindings` gets the stubs of the sources and the tests, when the tests need more. Best effort:
 // a package of the tests that cannot be bound leaves the stubs as they are (said with `GOKT_VERBOSE=1`).
-//
-//line ../../../src/main/kotlin/NativeBind.kt:99:1
 func IdeStubsAfterCompile(binder *GoBinder, project *ResolvedProject) {
 	tests := project.UncompiledTests
 	if len(tests) == 0 {
@@ -315,9 +315,9 @@ func IdeStubsAfterCompile(binder *GoBinder, project *ResolvedProject) {
 	}
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:110:1
+
 // The binder's failure as `Gokt.stubs` says it: `gokt: <message>` for an unknown binder, `gokt: cannot bind the Go packages: <message>` else.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:112:9
 func bindFailure(e rt.Exception) int {
 	if rt.Is[*BinderUnknown](e) || rt.Is[*GoktException](e) {
 //line ../../../src/main/kotlin/NativeBind.kt:113:56
@@ -342,12 +342,12 @@ func bindFailure(e rt.Exception) int {
 	return 1
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:118:1
+
 // `gokt bind` / `gokt stubs` (P-252c; `Gokt.stubs` of the JVM until then): the Go binding stubs of the project in `build/gokt/bindings` without compiling, the IDE's set: the
 // sources' and the tests' (P-173), or the sources' alone with a warning when only the packages of the tests cannot be bound. The directory goes to stdout. With
 // `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
 // this `gokt`'s, so they must be of its version.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:123:1
 func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand, cwd string) (result_2 int) {
 	transitiveFlag := TransitiveFlagOf(p)
 	tagFlag := TagFlagOf(p)
@@ -482,22 +482,22 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 	return 0
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:166:1
+
 // The line for a toolchain of [version] whose stubs this `gokt` cannot write (they follow that compiler's stdlib and its `gokt-bind`).
-//
-//line ../../../src/main/kotlin/NativeBind.kt:168:1
 func OtherVersionStubs(version string) string {
 	return "this gokt (" + GOKT_VERSION + ") writes the stubs of gokotlin " + GOKT_VERSION + ", the compiler is gokotlin " + version + ": use gokt " + version + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + version + ")"
 }
 
+//line ../../../src/main/kotlin/NativeBind.kt:170:1
+
 // The scratch Go module of loose sources (`GoBindings` without a module): an empty module, so that the standard library resolves offline.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:172:7
 const LOOSE_MODULE = "module goldencase\n\ngo 1.26\n"
+
+//line ../../../src/main/kotlin/NativeBind.kt:175:1
 
 // `gokt bind --sources <dir>... --work <dir>`: the stubs of the Kotlin files below [dirs] (each sorted, in the order given) in `<work>/bindings`, bound in the scratch module
 // `<work>/module` ([LOOSE_MODULE], rewritten when it differs) with the cache `<work>/cache`. Loose sources have no `gokt.yaml`: no `bind.extra`, `bind.nonNull` or tags.
-//
-//line ../../../src/main/kotlin/NativeBind.kt:178:1
 func BindLooseSources(s *Settings, version string, classpath string, dirs []string, work string, transitive bool) (result int) {
 	if version != GOKT_VERSION {
 //line ../../../src/main/kotlin/NativeBind.kt:179:34

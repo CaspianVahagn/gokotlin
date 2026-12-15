@@ -13,9 +13,9 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/GoktYaml.kt:2:1
+
 // A `gokt.yaml` that cannot be used: the message starts with `gokt.yaml:<line>:`, as the JVM's `ConfigException`.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:4:1
 type GoktYamlException struct {
 	rt.ExceptionBase
 }
@@ -36,9 +36,9 @@ func (g *GoktYamlException) Kind() string {
 	return "GoktYamlException"
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:5:1
+
 // One item of `dependencies:`: a [path] (relative to the project, `/`-separated) or a [module] with its [version]; [line] is its line in `gokt.yaml`.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:7:1
 type GoktDependency struct {
 	Path    *string
 	Module  *string
@@ -52,9 +52,9 @@ func NewGoktDependency(path *string, module *string, version *string, line int) 
 	return &GoktDependency{Path: path, Module: module, Version: version, Line: line}
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:7:1
+
 // `path: ../lib` or `module: github.com/x/y@v1.2.3`: how a message and the build digest name it.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:9:14
 func (g *GoktDependency) String() string {
 //line ../../../src/main/kotlin/GoktYaml.kt:9:43
 	if g.Path != nil {
@@ -65,12 +65,12 @@ func (g *GoktDependency) String() string {
 	return "module: " + rt.Str(g.Module) + "@" + rt.Str(g.Version)
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:13:1
+
 // `gokt.yaml` of a project (P-251): a port of `compiler/driver/src/shared/kotlin/gokotlin/driver/ProjectConfig.kt`, the same restricted YAML subset and the same values,
 // so that the native `gokt` decides a build with nothing to do from the same settings the JVM compiler reads. Until P-252 moves the reading here for good, both exist and
 // the cross-check test (cli/.../NativeDigestTest.kt) holds them together. Every problem is a [GoktYamlException]; the native `gokt` then hands the command to the JVM, which
 // says what is wrong.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:18:1
 type GoktYaml struct {
 	Source         string
 	TestSource     string
@@ -100,17 +100,17 @@ const GoktYamlDefaultTestSource = "src/test/kotlin"
 //line ../../../src/main/kotlin/GoktYaml.kt:32:15
 const GoktYamlResources = "src/main/resources"
 
+//line ../../../src/main/kotlin/GoktYaml.kt:32:1
+
 // The test fixtures (P-296, ADR-0052): a convention like [RESOURCES], not a setting.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:34:15
 const GoktYamlTestFixtures = "src/testFixtures/kotlin"
 
 //line ../../../src/main/kotlin/GoktYaml.kt:35:9
 var GoktYamlKeys = []string{"source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "program", "dependencies"}
 
+//line ../../../src/main/kotlin/GoktYaml.kt:36:1
+
 // The settings in the directory [dir] (`gokt.yaml`), the defaults when there is no such regular file.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:38:9
 func GoktYamlLoad(dir string) *GoktYaml {
 	file := filepath.Join(dir, "gokt.yaml")
 	if IsRegularFile(file) {
@@ -770,10 +770,10 @@ func goktYamlList(line int, key string, v YamlNode) []string {
 	panic(rt.Unreachable())
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:197:1
+
 // A Go build tag as gokt takes it: letters, digits, `_` and `.` (`Gokt.parseTags`, `ProjectConfig.checkTag`). ASCII only here: Java's and Go's idea of a letter differ at the
 // edges, and a tag the JVM may judge otherwise is left to the JVM (the native `gokt` then hands the build over).
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:200:1
 func IsTag(v string) bool {
 	for _, c := range v {
 //line ../../../src/main/kotlin/GoktYaml.kt:201:22
@@ -884,9 +884,9 @@ func NewYamlSeq(items []string) *YamlSeq {
 	return y
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:216:1
+
 // One `- key: value` item (only `dependencies` uses them): its line and its fields in order.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:218:1
 type YamlItem struct {
 	Line   int
 	Fields []*rt.Pair[string, string]
@@ -931,9 +931,9 @@ func NewYamlEntry(key string, line int, node YamlNode) *YamlEntry {
 	return &YamlEntry{Key: key, Line: line, Node: node}
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:223:1
+
 // A mapping, its entries in the order of the file.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:225:1
 type YamlMap struct {
 	YamlNodeBase
 	Entries []*YamlEntry
@@ -953,14 +953,14 @@ func NewYamlMap(entries []*YamlEntry) *YamlMap {
 	return y
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:226:1
+
 // The start of a `key: value` list item: a bare key, a colon and a space (or the end of the line).
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:228:9
 var itemKey = regexp.MustCompile("^([A-Za-z_][A-Za-z0-9_-]*):(?:\\s+(.*))?$")
 
+//line ../../../src/main/kotlin/GoktYaml.kt:229:1
+
 // Non-blank lines without comments, with their indentation; tabs are not allowed.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:231:1
 func YamlLex(text string) []*YamlLine {
 	out := []*YamlLine{}
 	text_1 := text
@@ -1193,9 +1193,9 @@ func isKey(key string) bool {
 	return true
 }
 
+//line ../../../src/main/kotlin/GoktYaml.kt:320:1
+
 // The parser of the nested blocks: [next] is the first line not read yet.
-//
-//line ../../../src/main/kotlin/GoktYaml.kt:322:1
 type YamlBlock struct {
 	lines []*YamlLine
 	Next  int

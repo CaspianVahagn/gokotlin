@@ -71,13 +71,13 @@ func main() {
 	rt.Must(fmt.Sscan("9", &xs[i]))
 	arr := []string{"a", "b"}
 	rt.Must(fmt.Sscan("z", &arr[0]))
-	*&s.Hits = 10
+	s.Hits = 10
 //line ptr_inline_param.kt:54:5
-	*&s.Hits = *&s.Hits + 5
+	s.Hits = s.Hits + 5
 	var m int64 = 0
-	*&m = 2
+	m = 2
 //line ptr_inline_param.kt:56:5
-	*&m = *&m + 3
+	m = m + 3
 	g := NewGrid(&[]int64{0, 0})
 	g.BumpTotal()
 	rt.Must(fmt.Sscan("6", &(*g.Cells)[1]))

@@ -15,20 +15,20 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+//line ../../../src/main/kotlin/CompileRequest.kt:13:1
+
 // The request format this `gokt` writes; a toolchain says which one it reads in its cli jar ([toolchainRequestFormat]).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:15:7
 const REQUEST_FORMAT = 1
 
+//line ../../../src/main/kotlin/CompileRequest.kt:16:1
+
 // The resource of the cli jar that holds the request format of the toolchain (`CompileRequest.FORMAT_RESOURCE`).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:18:7
 const REQUEST_FORMAT_RESOURCE = "gokotlin/cli/compile-request-format"
+
+//line ../../../src/main/kotlin/CompileRequest.kt:21:1
 
 // The request format that the toolchain on [classpath] reads, from the resource [REQUEST_FORMAT_RESOURCE] of its cli jar (`cli-<version>.jar`); null when it has none: a toolchain
 // from before P-252a, which gets the command line of `gokt` as before (ADR-0033 decision 3 of P-252). An unreadable value is 0 (a mismatch, said in one line).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:24:1
 func ToolchainRequestFormat(classpath string) *int {
 	for _, entry := range strings.Split(classpath, PathListSeparator()) {
 		name := filepath.Base(entry)
@@ -102,7 +102,7 @@ func ToolchainRequestFormat(classpath string) *int {
 				}
 //line ../../../src/main/kotlin/CompileRequest.kt:33:9
 			}()
-			for _, f := range *&z.Reader.File {
+			for _, f := range z.Reader.File {
 				if f.FileHeader.Name != REQUEST_FORMAT_RESOURCE {
 //line ../../../src/main/kotlin/CompileRequest.kt:35:56
 					continue
@@ -149,19 +149,19 @@ func ToolchainRequestFormat(classpath string) *int {
 	return nil
 }
 
+//line ../../../src/main/kotlin/CompileRequest.kt:52:1
+
 // The line for a toolchain of [version] that reads request format [format] instead of [REQUEST_FORMAT]: the `gokt` of that version writes what it reads.
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:54:1
 func RequestFormatMismatch(version string, format int) string {
 	return "gokotlin " + version + " reads compile requests of format " + strconv.Itoa(format) + ", this gokt (" + GOKT_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": use gokt " + version + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + version + ")"
 }
+
+//line ../../../src/main/kotlin/CompileRequest.kt:58:1
 
 // What a build asks of the compile, besides the project. [linePaths] is `relative`, `absolute` (`gokt debug`, `build --debug`, P-252b) or `none` (`gokt export --no-line`).
 // [exportStage]: the staging directory of `gokt export` (`"targets": {"export": <dir>}`, P-252b), null for `"targets": "gen"`.
 // [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM binds nothing. Null only for the hidden `build-request`, which shows the resolution: P-260,
 // a toolchain refuses a request without stubs (`CompileRequest.noStubs`).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:63:1
 type CompileOptions struct {
 	Transitive  bool
 	Tags        []string
@@ -222,9 +222,9 @@ func ResponseFile(project *ResolvedProject) string {
 	return filepath.Join(project.Work(), "response.json")
 }
 
+//line ../../../src/main/kotlin/CompileRequest.kt:72:1
+
 // The request for [project] with [options], as JSON text (one member per line, in the order of the ADR).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:74:1
 func CompileRequestJson(project *ResolvedProject, options *CompileOptions) string {
 	lines := []string{}
 	lines = append(lines, `"format": `+strconv.Itoa(REQUEST_FORMAT))
@@ -310,10 +310,10 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 	return "{\n  " + result_2 + "\n}\n"
 }
 
+//line ../../../src/main/kotlin/CompileRequest.kt:111:1
+
 // The answer of the JVM compiler: [program] is the directory of the `main` package below the root (`gen/cmd/app`; for an export the hidden directory in the stage that the
 // export leaves out), null for a library. [toolchain] and [kotlin] are the versions of the compiler that answered (P-252b, null from a toolchain of P-252a).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:114:1
 type CompileResponse struct {
 	Exit      int
 	Program   *string
@@ -359,11 +359,11 @@ func ParseCompileResponse(text string) *CompileResponse {
 	return NewCompileResponse(*_t2, v.(*JsonObject).String("program"), v.(*JsonObject).String("goPackage"), v.(*JsonObject).String("toolchain"), v.(*JsonObject).String("kotlin"))
 }
 
+//line ../../../src/main/kotlin/CompileRequest.kt:125:1
+
 // Compiles [project]: writes the request, sends it to the compiler daemon of the toolchain (P-254, [compileViaDaemon]) or, when that cannot take it, starts
 // `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME` and the binder's environment as for a command
 // line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
-//
-//line ../../../src/main/kotlin/CompileRequest.kt:129:1
 func CompileViaJvm(s *Settings, version string, classpath string, project *ResolvedProject, options *CompileOptions, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
 //line ../../../src/main/kotlin/CompileRequest.kt:131:5
 	server := s.CompileServer
