@@ -84,7 +84,7 @@ func main() {
 	Report("ByteArray.toList", append([]int8{}, d.Bytes...))
 //line nil_slice_copies.kt:71:5
 	none := rt.Must(filepath.Glob("/gokotlin-p204-no-such-dir/*"))
-	fmt.Println(Json(none) + " " + strconv.Itoa(len(none)))
+	fmt.Println(string(rt.Must(json.Marshal(none))) + " " + strconv.Itoa(len(none)))
 	Report("List.toTypedArray", append([]string{}, none...))
 	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line nil_slice_copies.kt:74:71

@@ -697,7 +697,7 @@ func setupOf(root string) *buildSetup {
 	goMod := readIfExists(filepath.Join(root, "go.mod"))
 //line ../../../src/main/kotlin/Add.kt:259:5
 	var repo *string = nil
-	for _, m := range [][]string{localPluginBuild.FindStringSubmatch(settings), localGoktHome.FindStringSubmatch(build)} {
+	for _, m := range [][]string{rt.OrEmpty(localPluginBuild.FindStringSubmatch(settings)), rt.OrEmpty(localGoktHome.FindStringSubmatch(build))} {
 		if repo == nil && len(m) >= 2 && IsFile(filepath.Join(m[1], "rt", "go.mod")) {
 //line ../../../src/main/kotlin/Add.kt:261:80
 			repo = rt.Ptr(m[1])

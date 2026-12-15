@@ -777,7 +777,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	staged := map[string][]int8{}
 	for _, f := range FilesBelow(stage, false) {
 //line ../../../src/main/kotlin/NativeExport.kt:240:41
-		staged[f] = rt.Int8s(rt.Must(os.ReadFile(filepath.Join(stage, f))))
+		staged[f] = rt.OrEmpty(rt.Int8s(rt.Must(os.ReadFile(filepath.Join(stage, f)))))
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:241:33
 	packagePaths := make([]string, 0, len(packages))
@@ -816,7 +816,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	existing := map[string][]int8{}
 	for _, f := range FilesBelow(outDir, true) {
 //line ../../../src/main/kotlin/NativeExport.kt:246:41
-		existing[f] = rt.Int8s(rt.Must(os.ReadFile(filepath.Join(outDir, f))))
+		existing[f] = rt.OrEmpty(rt.Int8s(rt.Must(os.ReadFile(filepath.Join(outDir, f)))))
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:247:5
 	existingMod := existing["go.mod"]

@@ -56,7 +56,7 @@ var InitFiles = &_embed_InitFiles
 // The bytes of an embedded file of the scaffold, by path below the scaffold.
 func resource(path string) []int8 {
 //line ../../../src/main/kotlin/Init.kt:38:81
-	return rt.Int8s(rt.Must(InitFiles.ReadFile("init/" + path)))
+	return rt.OrEmpty(rt.Int8s(rt.Must(InitFiles.ReadFile("init/" + path))))
 }
 
 //line ../../../src/main/kotlin/Init.kt:40:9

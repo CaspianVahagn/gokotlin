@@ -62,7 +62,7 @@ func main() {
 //line go_defined_map_type.kt:32:28
 	if _t1 != nil {
 //line go_defined_map_type.kt:32:28
-		_t2 = rt.Int8s(_t1.Data)
+		_t2 = rt.OrEmpty(rt.Int8s(_t1.Data))
 	}
 //line go_defined_map_type.kt:32:34
 	var _t3 *string

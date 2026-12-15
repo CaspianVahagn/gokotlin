@@ -95,22 +95,28 @@ object EmptyVarargs {
         return shows
     }
 
-    /** The argument [i] of [c] (a read of the array) cannot pass the array on (see [EmptyVarargs]). */
-    private fun harmlessArgument(c: IrCall, callee: IrSimpleFunction, i: Int): Boolean {
+    /**
+     * The argument [i] of [c] (a read of the array) cannot pass the array on (see [EmptyVarargs]). [accepts]: the declared parameter types that count (a non-null
+     * array or list here; P-340's [GoNilReads] adds the maps).
+     */
+    internal fun harmlessArgument(c: IrCall, callee: IrSimpleFunction, i: Int, accepts: (IrType) -> Boolean = ::nonNullSlice): Boolean {
         val kind = Builtins.classify(callee, c.arguments.size)
         if (kind is CalleeKind.ArrayOp) return i == 0
         val spec = stdlibIntrinsic(callee, kind) ?: return false
-        if (!nonNullSlice(callee.parameters.getOrNull(i)?.type ?: return false)) return false
+        if (!accepts(callee.parameters.getOrNull(i)?.type ?: return false)) return false
         // an element (`$0[$1]`, `List.get`) is never the array itself, whatever its type
         return scalar(c.type) || spec.target == "\$0[\$1]" || spec.target.startsWith("append(\$R{}")
     }
 
     /** `xs.asList()`: a stdlib intrinsic that is its receiver itself (`$0`), from a non-null array or list to a non-null list. */
-    private fun isView(c: IrCall): Boolean {
+    internal fun isView(c: IrCall): Boolean {
         val callee = c.symbol.owner
         val spec = stdlibIntrinsic(callee, Builtins.classify(callee, c.arguments.size)) ?: return false
         return spec.target == "\$0" && c.arguments.size == 1 && callee.parameters.singleOrNull()?.type?.let(::nonNullSlice) == true && nonNullSlice(c.type)
     }
+
+    /** The Go template of [c] when its callee is a `@GoIntrinsic` of the stdlib (`append([]$T0{}, $0...)`), else null. */
+    internal fun stdlibTemplate(c: IrCall): String? = c.symbol.owner.let { stdlibIntrinsic(it, Builtins.classify(it, c.arguments.size))?.target }
 
     private fun stdlibIntrinsic(callee: IrSimpleFunction, kind: CalleeKind): IntrinsicSpec? {
         val spec = (kind as? CalleeKind.GoIntrinsic)?.spec ?: return null
@@ -121,7 +127,7 @@ object EmptyVarargs {
      * A non-null `Array<T>` / `IntArray` / ... or a read-only `List` / `Collection` / `Iterable` (the same Go slice, ADR-0004), not a type parameter, which may be
      * instantiated by a nullable type. A `MutableList` is a pointer to the slice, never the vararg's slice itself.
      */
-    private fun nonNullSlice(t: IrType): Boolean {
+    internal fun nonNullSlice(t: IrType): Boolean {
         if (t !is IrSimpleType || t.isMarkedNullable()) return false
         val fq = t.classFqName?.asString() ?: return false
         return Builtins.isArrayClass(fq) || fq in READ_ONLY_LISTS
@@ -130,7 +136,7 @@ object EmptyVarargs {
     /** A type that cannot hold an array: a primitive, `String`, `Unit`, `IntRange` (also nullable). */
     private fun scalar(t: IrType): Boolean = t.classFqName?.asString() in SCALARS
 
-    private val RANGE_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
+    internal val RANGE_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 
     private val READ_ONLY_LISTS = setOf("kotlin.collections.List", "kotlin.collections.Collection", "kotlin.collections.Iterable")
 

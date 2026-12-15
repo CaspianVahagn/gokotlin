@@ -1,0 +1,55 @@
+trimSpace local: null=false size=0 or=0
+fields local: null=false size=0 or=0
+sorted local: null=false size=0 or=0
+clone local: null=false size=0 or=0
+field local: null=false size=0 or=0
+field map local: null=false size=0 or=0
+variable local: null=false empty=false
+list field local: null=false size=0 or=0
+list field argument: null=false size=0 or=0
+list field return: null=false size=0 or=0
+list field elements: [false]
+list field box: null=false
+list field size 0
+list field written [A=1] []
+trimSpace property: null=false size=0 or=0
+sorted property: null=false size=0 or=0
+field map property: null=false size=0 or=0
+trimSpace argument: null=false size=0 or=0
+fields argument: null=false size=0 or=0
+sorted argument: null=false size=0 or=0
+clone argument: null=false size=0 or=0
+field argument: null=false size=0 or=0
+trimSpace return: null=false size=0 or=0
+fields return: null=false size=0 or=0
+sorted return: null=false size=0 or=0
+clone return: null=false size=0 or=0
+field return: null=false size=0 or=0
+elements: [false, false]
+list elements: [false, false]
+map values: [false, false]
+alias: null=false size=0 or=0
+parameter: null=false size=0 or=0
+property: null=false size=0 or=0
+result: null=false size=0 or=0
+private result: null=false size=0 or=0
+private used 0
+reference: null=false size=0 or=0
+local used 0
+reassigned: null=false size=0 or=0
+class initializer: null=false size=0 or=0
+package initializer: null=false size=0 or=0
+default: null=false size=0 or=0
+widened: null=false 0
+boxed: null=false 0
+try: null=false size=0 or=0
+lambda: null=false size=0 or=0
+branch: null=false size=0 or=0
+elvis 0 safe 0 bang 0
+bang plain 0
+size 0 count 0 text ''
+true
+2 a a, b
+0
+[]
+{} 0

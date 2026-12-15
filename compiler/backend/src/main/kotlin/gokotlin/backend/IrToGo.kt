@@ -4,6 +4,7 @@ import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.EmptyVarargs
+import gokotlin.backend.codegen.GoNilReads
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
@@ -179,7 +180,8 @@ class IrToGo(
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val erased = ErasedClasses.scan(userFiles)
-            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses) } }
+            val goNil = GoNilReads(userFiles)
+            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil) } }
         }
     }
 
@@ -295,7 +297,7 @@ class IrToGo(
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads) : ClassHost {
         /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
@@ -2516,6 +2518,8 @@ class IrToGo(
             val reported = diagnostics.reports
             val g = expr0(e)
             if (g == null && diagnostics.reports == reported) unsupported(e, "${describe(e)} (no Go translation)")
+            // P-340 (Q793): a Go slice or map that may be nil, read where it may reach a nullable array or collection: the empty one instead of nil
+            if (g != null && goNil.needs(e)) return Call(Selector(Ident(imports.use(Templates.RT)), if (GoNilReads.isMap(e.type)) "OrEmptyMap" else "OrEmpty"), listOf(g), pos = g.pos)
             // the read of a `T?` variable as a `T` (the else branch of an elvis, after a null check): the value of the `Opt` (Q112)
             if (g != null && e is IrGetValue && TypeMapper.isOpt(e.symbol.owner.type) && !TypeMapper.isOpt(e.type)) return Call(Selector(g, "Value", g.pos), pos = g.pos)
             return g
@@ -4839,6 +4843,8 @@ class IrToGo(
             if (!TypeMapper.isMutableList(e.type)) return g
             // `&[]T{...}`, or the `rt.Ptr(append(...))` of a list that a call makes (`toMutableList()`, P-197): the slice inside
             if (MutableLists.isFresh(e)) IntrinsicCodegen.boxedSlice(g, imports.use(Templates.RT))?.let { return it }
+            // P-340 (Q793): the slice of a Go field or variable (`&r.Env`) that may be nil, read as a list that may reach a nullable place: the empty slice for nil
+            if (goNil.needsDeref(e)) return Call(Selector(Ident(imports.use(Templates.RT)), "OrEmpty"), listOf(Star(g, pos(e))), pos = pos(e))
             return Star(g, pos(e))
         }
 

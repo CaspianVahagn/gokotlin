@@ -222,6 +222,25 @@ func WidenList[S, T any](xs []T) []S {
 	return out
 }
 
+// OrEmpty is a slice that Go handed over (a call result, a field, a package variable) where Kotlin's type says it is a non-null array or list, made
+// non-nil before it reaches a place where nil reads as null (a `ByteArray?`, a `List<T>?`: ADR-0019, P-340): xs itself, or the empty slice of its type
+// for nil (`bytes.TrimSpace` of only spaces). Neither form allocates.
+func OrEmpty[S ~[]E, E any](xs S) S {
+	if xs == nil {
+		return S{}
+	}
+	return xs
+}
+
+// OrEmptyMap is OrEmpty of a Go map that Kotlin types as a non-null `Map` / `MutableMap` (a nil map field of a zero Go struct, `maps.Clone` of
+// one): m itself, or a new empty map for nil, which a `Map<K, V>?` reads as empty and not as null.
+func OrEmptyMap[M ~map[K]V, K comparable, V any](m M) M {
+	if m == nil {
+		return M{}
+	}
+	return m
+}
+
 // RangeLen is the number of elements of the progression first, first+step, ... that does not pass last (step < 0 walks down); 0 when it is empty.
 // It is the capacity hint of `(a..b).map { }` (P-123).
 func RangeLen[T ~int | ~int64](first, last, step T) int {

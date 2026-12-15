@@ -2,6 +2,7 @@ package rt
 
 import (
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -169,6 +170,65 @@ func TestPtrList(t *testing.T) {
 	xs[0] = 9
 	if len(ps) != 2 || *ps[0] != 1.5 || *ps[1] != 2.5 {
 		t.Fatalf("got %v", ps)
+	}
+}
+
+func TestOrEmpty(t *testing.T) {
+	type names []string // a defined slice type keeps its type
+	backing := []int8{1, 2}
+	cases := []struct {
+		name    string
+		in, out any
+		same    bool // the very slice that went in
+	}{
+		{"nil bytes", OrEmpty[[]int8](nil), []int8{}, false},
+		{"empty bytes", OrEmpty([]int8{}), []int8{}, false},
+		{"bytes", OrEmpty(backing), backing, true},
+		{"nil strings", OrEmpty[[]string](nil), []string{}, false},
+		{"nil defined type", OrEmpty[names](nil), names{}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if reflect.ValueOf(c.in).IsNil() {
+				t.Fatal("result is nil")
+			}
+			if reflect.TypeOf(c.in) != reflect.TypeOf(c.out) || !reflect.DeepEqual(c.in, c.out) {
+				t.Fatalf("got %#v, want %#v", c.in, c.out)
+			}
+			if c.same && &c.in.([]int8)[0] != &backing[0] {
+				t.Fatal("a non-nil slice must be returned as it is")
+			}
+		})
+	}
+	if n := testing.AllocsPerRun(100, func() { _ = OrEmpty[[]int8](nil) }); n != 0 {
+		t.Fatalf("OrEmpty(nil) allocates %v times", n)
+	}
+}
+
+func TestOrEmptyMap(t *testing.T) {
+	present := map[string]int{"a": 1}
+	cases := []struct {
+		name string
+		in   map[string]int
+		want int
+	}{
+		{"nil", nil, 0},
+		{"empty", map[string]int{}, 0},
+		{"entries", present, 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := OrEmptyMap(c.in)
+			if got == nil || len(got) != c.want {
+				t.Fatalf("got %#v", got)
+			}
+			if c.in != nil {
+				got["x"] = 2 // the same map
+				if c.in["x"] != 2 {
+					t.Fatal("a non-nil map must be returned as it is")
+				}
+			}
+		})
 	}
 }
 

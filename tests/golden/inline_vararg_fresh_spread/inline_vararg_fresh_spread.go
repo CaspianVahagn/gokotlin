@@ -20,7 +20,7 @@ func Git(ctx context.Context, repo string, args []string) []string {
 //line inline_vararg_fresh_spread.kt:9:117
 	c.Dir = repo
 //line inline_vararg_fresh_spread.kt:9:134
-	return c.Args
+	return rt.OrEmpty(c.Args)
 }
 
 //line inline_vararg_fresh_spread.kt:11:1
@@ -28,7 +28,7 @@ func GoArgs(args []string) []string {
 //line inline_vararg_fresh_spread.kt:11:48
 	c := exec.Command("go", append([]string{}, args...)...)
 //line inline_vararg_fresh_spread.kt:11:91
-	return c.Args
+	return rt.OrEmpty(c.Args)
 }
 
 //line inline_vararg_fresh_spread.kt:13:1
@@ -36,7 +36,7 @@ func Copied(words []string) []string {
 //line inline_vararg_fresh_spread.kt:13:50
 	c := exec.Command("echo", append([]string{}, words...)...)
 //line inline_vararg_fresh_spread.kt:13:90
-	return c.Args
+	return rt.OrEmpty(c.Args)
 }
 
 //line inline_vararg_fresh_spread.kt:16:1
@@ -46,7 +46,7 @@ func GitIn(ctx context.Context, repo string, args []string) []string {
 //line inline_vararg_fresh_spread.kt:16:75
 	c := exec.CommandContext(ctx, "git", _t1...)
 //line inline_vararg_fresh_spread.kt:16:136
-	return c.Args
+	return rt.OrEmpty(c.Args)
 }
 
 //line inline_vararg_fresh_spread.kt:19:1
@@ -56,7 +56,7 @@ func Echo(words []string) []string {
 //line inline_vararg_fresh_spread.kt:19:48
 	c := exec.Command("echo", _t1...)
 //line inline_vararg_fresh_spread.kt:19:79
-	return c.Args
+	return rt.OrEmpty(c.Args)
 }
 
 //line inline_vararg_fresh_spread.kt:21:1

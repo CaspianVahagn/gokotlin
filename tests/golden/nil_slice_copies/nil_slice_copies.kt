@@ -69,7 +69,7 @@ fun main() {
 
     // a nil Go slice as a List: the arrays made of it, and the sorted copies
     val none = glob("/gokotlin-p204-no-such-dir/*")
-    println("${json(none)} ${none.size}")
+    println("${String(marshal(none))} ${none.size}")
     report("List.toTypedArray", none.toTypedArray())
     report("List.sortedWith", none.sortedWith { a, b -> a.compareTo(b) })
     report("List.sortedBy", none.sortedBy { it.length })
