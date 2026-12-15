@@ -1,0 +1,28 @@
+422
+name is empty; age < 0
+2
+[]
+true
+code 7 at ?
+code 8 at main
+wrapped: null
+none
+boom
+Exception: root
+alone
+positive zero negative
+eval leaf 4
+AppEx init: leaf 4
+eval Leaf.y
+leaf 4 Leaf.y
+eval leaf 5
+AppEx init: leaf 5
+eval Leaf.y
+caught AppEx: leaf 5
+AppEx init: A+B
+A+B 2
+#1,#2,#3
+404: x, y
+ok
+guarded: empty
+012

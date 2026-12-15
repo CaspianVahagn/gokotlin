@@ -485,9 +485,12 @@ class IrToGo(
             for (k in locals) localClassUses.getOrPut(k) { ArrayList() } += d
         }
 
-        /** A local class (S3-17) is reported at its declaration; the uses reported before it are its consequences and taken back, later ones are not reported ([problem]). */
+        /**
+         * A local class (S3-17) that is still in its function captures something (LocalClassLowering lifts the others to the file, P-317): it is reported at its declaration,
+         * with what it captures; the uses reported before it are its consequences and taken back, later ones are not reported ([problem]).
+         */
         private fun localClass(c: IrClass) {
-            unsupported(c, "local class ${c.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
+            unsupported(c, gokotlin.backend.lower.LocalClasses.message(c))
             val k = LocalClassUses.key(c)
             if (reportedLocalClasses.add(k)) localClassUses.remove(k)?.forEach { diagnostics.withdraw(it) }
         }

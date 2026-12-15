@@ -659,7 +659,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | property and function of one name in a class | the property keeps the Go name, the function gets `_2` (fields and methods share one namespace; P-163: `val config` + `fun config(block)` is the field `Config` and the method `Config_2`, whatever the order); overloaded methods are mangled (`Put_Int`, `Put_String`) |
 | `lateinit var x: T` (member) | the field `x_`, the getter `X()` and the setter `SetX(v)`; a read before the first write throws `UninitializedPropertyAccessException` (`lateinit property x has not been initialized`, via `rt.LateinitFailed`). Unset is `x_ == nil` for a final class of the program (`*T`), else the flag field `xSet` (a `String`, a list or an interface has no value that means unset) |
 | `::x.isInitialized`, `this::x.isInitialized` | `c.xSet` / `c.x_ != nil` |
-| `p.toString()`, `p.hashCode()` of a class without an override | `rt.ToString(p)` (`Plain@1b6d3586`: the Kotlin simple class name, `@`, the hex of the identity hash) and `rt.HashCode(p)` (the identity hash: it differs per run, as Kotlin's does, and is the same for one object). The name of an open class, an object or a nested class is not its Go struct name (`AnimalBase`, `counter`, `BoxItem`): the generated `func init() { rt.RegisterClassName(new(AnimalBase), "Animal") }` tells `rt`, only for such a class that has no `toString` of its own (P-21, Q194). A nested class prints `Item`, not the JVM's `Box$Item`, and no package prefix; a generic class and an anonymous object print their Go name without the type arguments |
+| `p.toString()`, `p.hashCode()` of a class without an override | `rt.ToString(p)` (`Plain@1b6d3586`: the Kotlin simple class name, `@`, the hex of the identity hash) and `rt.HashCode(p)` (the identity hash: it differs per run, as Kotlin's does, and is the same for one object). The name of an open class, an object, a nested class or a lifted local class is not its Go struct name (`AnimalBase`, `counter`, `BoxItem`, `tableCase`): the generated `func init() { rt.RegisterClassName(new(AnimalBase), "Animal") }` tells `rt`, only for such a class that has no `toString` of its own (P-21, Q194). A nested class prints `Item`, not the JVM's `Box$Item`, and no package prefix; a generic class and an anonymous object print their Go name without the type arguments |
 | `lateinit var x: T` at top level, or a local `lateinit var x: T` | the holder `var x rt.Lateinit[T]`; a read is `x.Get("x")` (throws `UninitializedPropertyAccessException` when unset), a write `x.Set(v)`, `::x.isInitialized` of a top-level property `x.IsSet()` (Kotlin has no `isInitialized` for a local variable). A top-level one is exported like any property (P-21, Q193) |
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
 | `p.toString()`, `equals`, `hashCode`, `println(p)` | no `String()` / `Equals` is generated unless the class declares them (S3-12); `toString` / `hashCode` of a class without an override are `rt.ToString(p)` / `rt.HashCode(p)` (see above), `equals` is identity |
@@ -963,8 +963,43 @@ func Make(k float64) Shape {
 
   Only a `var` that an object captures is shared by pointer; every other `var` stays a plain Go local.
 - Not yet: `this` of an enclosing **generic** open class (reported at the read: `anonymous object that reads this of the generic open class Box`;
-  the base struct has type parameters that the object cannot name), a named local class (`class Local` in a function). A local class is one error, at its
-  declaration; its uses (a call of its constructor or members, a variable or a result of its type, `is` / `as`) are not reported again (P-240, GK-069).
+  the base struct has type parameters that the object cannot name). A named local class is lifted when it captures nothing, see below.
+
+### Local classes (P-317)
+
+A class declared in a function body, a lambda, an `init` block or a property initialiser (`class Case(...)`, `data class`, `open` / `abstract` ones and their local
+subclasses, a generic one with its own type parameters) that **captures nothing** of its surroundings is lifted to its file, like an anonymous object: an unexported Go
+type whose name is the enclosing declaration's name and the class name (`tableCase` for `Case` in `fun table`; a second `Case` of `table`, or one whose name a
+top-level class has already, is `tableCase_2`). It is a class like any other from then on: `equals` / `hashCode` / `toString` / `copy` / destructuring of a
+`data class`, a key of a map or set, `is` / `as`, an exception class caught by its type. The Kotlin name stays the class's own (`Case(input=a, want=1)`,
+`::class.simpleName` is `Case`). A class in a lambda of an inline function is one class, however often the lambda is inlined, and a function may return it
+(`private fun made() = run { class Made(val v: Int); Made(1) }`).
+
+```kotlin
+fun table() {
+    data class Case(val input: String, val want: Int)
+    for (c in listOf(Case("a", 1), Case("bb", 2))) println("$c ${c.input.length == c.want}")
+}
+```
+```go
+func Table() {
+	for _, c := range []*tableCase{newTableCase("a", 1), newTableCase("bb", 2)} {
+		fmt.Println(c.String() + " " + strconv.FormatBool(len(c.Input) == c.Want))
+	}
+}
+
+type tableCase struct {
+	Input string
+	Want  int
+}
+// newTableCase, String, HashCode, Equals, Copy as for any data class
+```
+
+A local class that **captures** something stays an error, at its declaration, saying what it captures and what to do (``local class Denied reads `k` of the
+enclosing function: move it to the top level or pass the values as constructor parameters``). A capture is a read or write of a parameter or local of the enclosing
+function or lambda, `this` of an enclosing class (a member's implicit receiver included), the receiver of an enclosing extension function, a call of a local
+function, a type parameter of the enclosing function or class, and a local superclass that captures. Its uses (a call of its constructor or members, a variable or a
+result of its type, `is` / `as`) are not reported again (P-240, GK-069). Golden `local_class`, `local_class_unsupported`.
 
 ### Nullability (S3-09)
 
@@ -1335,6 +1370,11 @@ func (a *AppEx) Kind() string { return "AppEx" }
   `is Exception` / `!is RuntimeException` are type assertions (`rt.Is[rt.Exception]`).
 - The stack is captured when the exception is **constructed**, not when it is thrown; `stackTraceToString()` / `printStackTrace()` print one `at function (file:line)` per frame and the causes after `Caused by:`.
 - User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
+- The arguments of the superclass call may be any expression (P-317, RW-04): `class ApiException(val status: Int, val errors: List<String>) : Exception(errors.joinToString("; "))`,
+  a string template, `?:`, `if` / `when`, the `cause` as well (`IllegalStateException("wrapped: ${inner?.message}", inner ?: fallback)`), and the call of a superclass of the
+  program (`class Leaf(x: Int) : AppEx(label(x))`) or of another constructor (`: this(xs.joinToString())`). As on the JVM, the arguments are evaluated first (their
+  statements open the Go constructor, `result := ""` and the loop of `joinToString` before `rt.InitThrowable(..)`), then the superclass's constructor runs, then the
+  property initialisers and `init` blocks of the class. Golden `exception_super_expression`.
 - `throw` and `try`/`catch`/`finally` are below (S4-02); the exceptions of the Go runtime (an index out of range, a division by zero) become Kotlin exceptions with S4-03.
 - Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error`, `String` (and `AddSuppressed`, `Suppressed`) would collide with the Go methods of `rt.Throwable`: the Go name of such a member (a property, its accessors, a function) gets a `_` suffix (`Kind_`, `Error_`; P-09, Q116). An override of `message`, `cause` or `toString` keeps the name that rt gives it.
 - `UninitializedPropertyAccessException` (a `lateinit` property read before it is set, P-09) is a `RuntimeException`.

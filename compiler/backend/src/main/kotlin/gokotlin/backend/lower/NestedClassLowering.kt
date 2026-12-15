@@ -50,7 +50,7 @@ class NestedClassLowering : GoktLowering {
 }
 
 /**
- * The Kotlin names of every lifted nested class, outermost first (identity keys, weak: one compilation's classes never leak into the next).
+ * The Kotlin names of every lifted nested class, outermost first (of a lifted local class, P-317: the enclosing declaration's name and its own) (identity keys, weak: one compilation's classes never leak into the next).
  * The values are plain strings on purpose: a value that reached an IR element (the outer class reaches the key through its file) would keep the whole IR alive.
  */
 object NestedClasses {
@@ -58,7 +58,10 @@ object NestedClasses {
 
     fun register(nested: IrClass, outer: IrClass) { paths[nested] = path(outer) + nested.name.asString() }
 
-    /** True when [c] was a nested class that the lowering lifted. */
+    /** A local class lifted to its file (P-317): [path] is the name of the declaration it was in and its own (`[table, Case]`, Go `tableCase`). */
+    fun registerLocal(local: IrClass, path: List<String>) { paths[local] = path }
+
+    /** True when [c] was a nested class (or a local class, P-317) that a lowering lifted. */
     fun isLifted(c: IrClass): Boolean = c in paths
 
     /** The Kotlin names from the outermost class to [c]: `[Lookup, Found]`. */

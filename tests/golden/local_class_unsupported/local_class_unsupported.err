@@ -1,1 +1,8 @@
-local_class_unsupported.kt:7:5: error: unsupported: local class Denied (a class declared in a function; only anonymous objects are lifted, S3-17)
+local_class_unsupported.kt:8:5: error: unsupported: local class Denied reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:19:5: error: unsupported: local class Bump reads `n` of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:28:9: error: unsupported: local class Uses reads `this` of the enclosing class Outer: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:34:5: error: unsupported: local class Holder uses the type parameter `T` of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:39:5: error: unsupported: local class Loud reads the receiver of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:45:5: error: unsupported: local class UsesHelper calls the local function `one` of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:50:5: error: unsupported: local class Base reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters
+local_class_unsupported.kt:51:5: error: unsupported: local class Sub extends the local class Base, which captures values of its function: move it to the top level or pass the values as constructor parameters

@@ -15,6 +15,7 @@ import gokotlin.backend.lower.GoPointerReceiverLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
 import gokotlin.backend.lower.InlinedConstantConditions
+import gokotlin.backend.lower.LocalClassLowering
 import gokotlin.backend.lower.LocalObjectLowering
 import gokotlin.backend.lower.NestedClassLowering
 import gokotlin.backend.lower.ReturnableBlocks
@@ -39,6 +40,7 @@ fun interface GoktLowering {
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
  * Go package qualifiers (P-295, ADR-0051): [GoPackageQualifierLowering] runs first; `sha256.new()` on the stub's `package` object is the call of the top-level `new` from then on.
+ * Local classes (P-317): [LocalClassLowering] lifts a class declared in a function that captures nothing to its file, before any inliner, so a class in a lambda of an inline function stays one class (no copy per inlined body) and the types that name it stay valid.
  * Collection chains (P-142, ADR-0044): [CollectionChainFusion] runs first, before the inliner, while `xs.filter { }.map { }` is still the nested calls of the stdlib's
  * transforms; a chain whose lambdas pass its effect gate becomes one loop (fir2ir's `for` shape, the lambdas applied through `fusedApply`, which the inliner then splices in).
  * P-143 (ADR-0044 amendment): `InlinePhase(userOnly = true)` runs before it and inlines the program's own inline functions only, so the gate judges their bodies with the
@@ -61,7 +63,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), LocalClassLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

@@ -27,7 +27,7 @@ class DriverTest {
 
     @Test
     fun `unsupported constructs become diagnostics with positions, not crashes`(@TempDir dir: Path) {
-        val (r, out) = compileText(dir, "bad.kt", "class Outer {\n    inner class A\n}\n\nfun main() {\n    class Local\n    println(Local())\n}\n")
+        val (r, out) = compileText(dir, "bad.kt", "class Outer {\n    inner class A\n}\n\nfun main(args: Array<String>) {\n    class Local { val n = args.size }\n    println(Local())\n}\n")
         assertEquals(1, r.exitCode)
         assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:2:5: error: unsupported: inner class A") }, r.diagnostics.toString())
         assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:6:5: error: unsupported: local class Local") }, r.diagnostics.toString())
@@ -100,9 +100,10 @@ class DriverTest {
 
     @Test
     fun `a local class is one error, its uses are not reported again (P-240, GK-069)`(@TempDir dir: Path) {
+        // P-317: only a local class that captures something stays local (and is an error); one that captures nothing is lifted to the file
         val (r, _) = compileText(dir, "l.kt", """
-            fun g(): Int {
-                class Denied(val v: Int) : Api { fun twice() = v * 2; override fun get() = v }
+            fun g(k: Int): Int {
+                class Denied(val v: Int) : Api { fun twice() = v * k; override fun get() = v }
                 val d = Denied(3)
                 val e: Denied? = null
                 println(d is Denied)
@@ -111,18 +112,18 @@ class DriverTest {
                 val m = mapOf(1 to d)
                 return d.v + d.twice() + listOf(d).size + apis[0].get() + m.size
             }
-            private fun mk() = run { class L(val v: Int); L(1) }
-            fun use() = mk().v
+            private fun mk(k: Int) = run { class L(val v: Int) { val w = v + k }; L(1) }
+            fun use() = mk(2).w
             interface Api { fun get(): Int }
             class Outer { inner class In }
             fun main() {
-                println(g() + use())
+                println(g(2) + use())
             }
         """.trimIndent() + "\n")
         assertEquals(1, r.exitCode)
         assertEquals(listOf(
-            "src/l.kt:2:5: error: unsupported: local class Denied (a class declared in a function; only anonymous objects are lifted, S3-17)",
-            "src/l.kt:11:26: error: unsupported: local class L (a class declared in a function; only anonymous objects are lifted, S3-17)",
+            "src/l.kt:2:5: error: unsupported: local class Denied reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters",
+            "src/l.kt:11:32: error: unsupported: local class L reads `k` of the enclosing function: move it to the top level or pass the values as constructor parameters",
             // an error of another construct stays
             "src/l.kt:14:15: error: unsupported: inner class In (S3-06 follow-up: it needs an outer reference)",
         ), r.diagnostics.filter { "error" in it }, r.diagnostics.toString())

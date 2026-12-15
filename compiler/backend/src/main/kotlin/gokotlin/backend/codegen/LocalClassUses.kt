@@ -21,7 +21,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 
 /**
- * P-240 (GK-069): a local class (a class declared in a function, S3-17) is reported once, at its declaration. What its uses run into after that (`unsupported: type
+ * P-240 (GK-069): a local class (a class declared in a function, S3-17) that is still local (it captures something; P-317 lifts the others to the file) is reported once, at its declaration. What its uses run into after that (`unsupported: type
  * g.Denied`, `call to g.Denied.<get-v> has no Go mapping`, an `is` or a cast to it, `==` on it) is a consequence of that report and reads like another problem (a class
  * outside of the user's code). IrToGo asks [mentioned] for the local classes that the element of a diagnostic names and keeps the diagnostic only while none of them has
  * been reported (one reported later takes the earlier ones back: a function's return type is seen before the class in its body).

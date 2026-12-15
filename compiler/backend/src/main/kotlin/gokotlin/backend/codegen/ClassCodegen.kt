@@ -1763,14 +1763,18 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /**
      * The first statement of a constructor body split into the statements before the delegating call, the call, and the statements after it. The statements before are
-     * the temporaries that default arguments of the delegating call need (an `ARGUMENTS_REORDERING_FOR_CALL` block, P-81); the call is null when the body does not start with one.
+     * the evaluation of the call's arguments: the temporaries that default arguments need (an `ARGUMENTS_REORDERING_FOR_CALL` block, P-81) and whatever the statement
+     * lowering made of an argument that is no Go expression (P-317: `Exception(errors.joinToString("; "))` is a loop and a local in front of the call). Kotlin allows no
+     * statement before the delegating call, so every top-level statement in front of it is part of its arguments, evaluated before the superclass's constructor runs, as on
+     * the JVM. The call is null when the body has none at its top level.
      */
     private fun delegationHead(body: org.jetbrains.kotlin.ir.expressions.IrBlockBody): Triple<List<IrStatement>, IrDelegatingConstructorCall?, List<IrStatement>> {
         val statements = body.statements
+        val direct = statements.indexOfFirst { it is IrDelegatingConstructorCall }
+        if (direct >= 0) return Triple(statements.take(direct), statements[direct] as IrDelegatingConstructorCall, statements.drop(direct + 1))
         // the temporaries of the defaults come as the block or, after the statement lowering, as plain statements in front of the call
         val at = statements.indexOfFirst { it !is org.jetbrains.kotlin.ir.declarations.IrVariable || it.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
         val first = statements.getOrNull(at)
-        if (first is IrDelegatingConstructorCall) return Triple(statements.take(at), first, statements.drop(at + 1))
         val block = first as? org.jetbrains.kotlin.ir.expressions.IrBlock
         val call = block?.statements?.lastOrNull() as? IrDelegatingConstructorCall
         if (at == 0 && block != null && call != null && block.origin == org.jetbrains.kotlin.ir.expressions.IrStatementOrigin.ARGUMENTS_REORDERING_FOR_CALL) return Triple(block.statements.dropLast(1), call, statements.drop(1))

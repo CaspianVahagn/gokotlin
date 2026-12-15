@@ -1,0 +1,26 @@
+Case(input=a, want=1) ok=true
+Case(input=bb, want=2) ok=true
+Case(input=ccc, want=4) ok=false
+true
+true
+bb 2
+Case(input=ccc, want=3)
+Rect(2 x 3) false
+Rect(4 x 4) true
+22
+box 1 Box[x]
+42
+[a=1, b=true]
+cannot parse 'x' (3)
+41
+23
+3
+svc
+5
+7
+2
+1
+1
+21
+6
+2
