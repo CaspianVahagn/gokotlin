@@ -125,6 +125,10 @@ Manual check (pending owner verification, P-101), IntelliJ IDEA 2026.2.3 with th
 4. Settings | Tools | gokotlin: turn "Run goktSync after Gradle sync" off, change an `import go.*`, sync: no task runs.
 5. Record the result in the P-101 ticket and Q223.
 
+## A nullable result in an implementation of a Go interface (P-315, ADR-0048 amendment)
+
+A Kotlin class that implements a Go interface may return `null` for a result that the stub declares non-null and checks (`override fun getExpirationTime(): NumericDate? = null` against jwt's `Claims`, [docs/dialect.md](dialect.md) "Nullability of a Go result"). `gokt build` accepts it; the IDE's Kotlin analysis does not know the rule and marks the return type red (`RETURN_TYPE_MISMATCH_ON_OVERRIDE`, "Return type ... is not a subtype of the return type of the overridden member"). K2 does not let `@Suppress` hide that error. The marker is IDE-only: accept it, or narrow the member to `T` where it never returns `null`. Q784 tracks a highlight filter in the gokotlin IntelliJ plugin.
+
 ## Files with excluding `@file:GoBuild` (P-128, ADR-0042)
 
 Two Kotlin files with constraints that exclude each other (`@file:GoBuild("cgo")` / `@file:GoBuild("!cgo")`) may declare the same top-level name; `gokt build` compiles each selection of files on its own, so it never sees the clash. The Kotlin plugin of the IDE analyses all files of the source root at once, so it reports what the Kotlin frontend reports for two functions with one signature in one package:

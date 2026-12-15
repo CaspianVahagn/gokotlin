@@ -587,7 +587,8 @@ class StubGeneratorTest {
             "bind.nonNull: 'charm.land/lipgloss/v2.Width' has no result that can be nil (ignored)",
             "bind.nonNull: 'encoding/base64.Pad' is a constant (ignored)",
             "bind.nonNull: 'encoding/base64.Missing' is not a function or variable of encoding/base64 (ignored)",
-            "bind.nonNull: 'net/http.Context.Done' is a method of the interface Context: its implementations would have to be non-null too (list a function or a method of a struct) (ignored)",
+            // P-315: an interface method can be listed; this one returns an int
+            "bind.nonNull: 'net/http.Context.Done' has no result that can be nil (ignored)",
             "bind.nonNull: 'nope/pkg.Thing' names no bound Go package (a package that no source imports is not bound) (ignored)",
             "bind.nonNull: 'net/http.Request.Missing' is not a method or field of net/http.Request (ignored)",
         ), warnings)
@@ -806,6 +807,49 @@ class StubGeneratorTest {
             // an unnamed `func() (int, error)` keeps the Pair of P-47
             "@gokotlin.GoName(name = \"F\", returns = \"fn:>;error\")\n    public var f: (() -> Pair<Int, GoError?>)?")
         assertLacks(text, "class Keyfunc", "class Lookup", "GoNamedType(name = \"Keyfunc\"", "typealias Multi", "typealias Raw", "typealias ErrFirst", "typealias Hidden")
+    }
+
+    // ------------------------------------------------------------ P-315: interface methods in bind.nonNull, io.Discard and net.Listener.Addr (RW-16, ADR-0048 amendment P-315)
+
+    @Test fun `P-315 io Discard and net Listener Addr are non-null by default, a listed interface method lists its implementations, Conn addresses stay nullable`() {
+        val addr = named("Addr", "net")
+        val conn = named("Conn", "net")
+        val writer = named("Writer", "io")
+        val warnings = ArrayList<String>()
+        val files = StubGenerator.generate(listOf(
+            pkg("io", types = iface("Writer", methods = method("Write", p("p", slice(basic("byte"))), p("n", int) + "," + p("err", error))),
+                values = variable("Discard", writer) + "," + variable("Other", writer)),
+            pkg("net", types = listOf(
+                iface("Addr", methods = method("Network", results = p("", string))),
+                iface("Listener", methods = method("Accept", results = p("", conn) + "," + p("", error)) + "," + method("Addr", results = p("", addr)) + "," + method("Close", results = p("", error))),
+                iface("Conn", methods = method("LocalAddr", results = p("", addr)) + "," + method("RemoteAddr", results = p("", addr))),
+                iface("PacketConn", methods = method("LocalAddr", results = p("", addr))),
+                // an interface that extends Listener (more methods), a struct that implements it, one that implements Conn and PacketConn
+                iface("TLSListener", methods = method("Accept", results = p("", conn) + "," + p("", error)) + "," + method("Addr", results = p("", addr)) + "," +
+                    method("Close", results = p("", error)) + "," + method("Config", results = p("", int)), impl = impl("net.Listener")),
+                struct("TCPListener", methods = method("Accept", results = p("", conn) + "," + p("", error), ptrRecv = true) + "," + method("Addr", results = p("", addr), ptrRecv = true) + "," +
+                    method("Close", results = p("", error), ptrRecv = true), impl = impl("net.Listener")),
+                struct("UDPConn", methods = method("LocalAddr", results = p("", addr), ptrRecv = true) + "," + method("RemoteAddr", results = p("", addr), ptrRecv = true),
+                    impl = impl("net.Conn") + "," + impl("net.PacketConn")),
+            ).joinToString(",")),
+        ), listOf("net.PacketConn.LocalAddr")) { warnings += it }.associate { it.path to it.text }
+        assertHas(files.getValue("go/io.kt"),
+            "@gokotlin.GoName(name = \"Discard\", pkg = \"io\", nonNull = \"0\")\npublic external var discard: Writer\n", "public external var other: Writer?\n")
+        val net = files.getValue("go/net.kt")
+        assertHas(net,
+            // the interface method: non-null and checked at the call; a Kotlin implementation may return null (NilableResultOverride)
+            "@gokotlin.GoName(name = \"Addr\", recv = \"interface\", results = 1, nonNull = \"0\")\n    public fun addr(): Addr\n",
+            // what implements it, a struct and an interface that extends it, is listed too: one non-null result through every type
+            "@gokotlin.GoName(name = \"Addr\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public override fun addr(): Addr\n",
+            "@gokotlin.GoName(name = \"Addr\", recv = \"interface\", results = 1, nonNull = \"0\")\n    public override fun addr(): Addr\n",
+            // Conn's addresses are "if known": not listed; UDPConn implements PacketConn.LocalAddr, which the user listed
+            "@gokotlin.GoName(name = \"RemoteAddr\", recv = \"interface\", results = 1)\n    public fun remoteAddr(): Addr?\n",
+            "@gokotlin.GoName(name = \"LocalAddr\", recv = \"interface\", results = 1)\n    public fun localAddr(): Addr?\n",
+            "@gokotlin.GoName(name = \"LocalAddr\", recv = \"interface\", results = 1, nonNull = \"0\")\n    public fun localAddr(): Addr\n",
+            "@gokotlin.GoName(name = \"LocalAddr\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public override fun localAddr(): Addr\n",
+            "@gokotlin.GoName(name = \"RemoteAddr\", recv = \"pointer\", results = 1)\n    public override fun remoteAddr(): Addr?\n",
+        )
+        assertEquals(emptyList<String>(), warnings)
     }
 
     @Test fun `P-304 a named function type with an error whose signature names an unexported type stays a class, its values pass through without a conversion`() {

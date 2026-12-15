@@ -1,0 +1,12 @@
+Get "http://example.invalid/": http: RoundTripper implementation (*main.NoResponse) returned a nil *Response with a nil error
+1
+status 204
+Get "http://example.invalid/none": http: RoundTripper implementation (*main.Canned) returned a nil *Response with a nil error
+Get "http://example.invalid/": http: RoundTripper implementation (*main.Inferred) returned a nil *Response with a nil error
+204
+204
+NPE: http.RoundTripper.RoundTrip returned nil where its binding declares a non-null result
+true
+NPE: net.Listener.Addr returned nil where its binding declares a non-null result
+8
+127.0.0.1 tcp

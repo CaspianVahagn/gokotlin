@@ -1,0 +1,4 @@
+# P-315: an interface method with two values listed non-null: both are checked where Kotlin calls it through the interface, an implementation in Kotlin
+# may still return nil for each
+bind:
+  nonNull: [example.com/claims.Claims.GetWindow]

@@ -171,8 +171,11 @@ internal object Pipeline {
     /** Wasm interop rules (`WRONG_JS_INTEROP_TYPE`, ...) come with the platform checker set; the dialect needs `external fun` (ADR-0001). */
     private fun isPlatformNoise(d: KtDiagnostic) = FirWasmErrorsDefaultMessages.MAP.containsKey(d.factory) || d.factory == FirErrors.ABSTRACT_MEMBER_NOT_IMPLEMENTED_BY_ENUM_ENTRY
 
+    /** [isPlatformNoise], and the nullable result of a Kotlin member that implements a checked result of a Go interface method (P-315, [NilableResultOverride]). */
+    private fun isDropped(d: KtDiagnostic) = isPlatformNoise(d) || NilableResultOverride.allows(d)
+
     private fun hasErrors(diagnostics: DiagnosticsCollectorImpl) =
-        diagnostics.diagnostics.any { it.severity == KSeverity.ERROR && !isPlatformNoise(it) }
+        diagnostics.diagnostics.any { it.severity == KSeverity.ERROR && !isDropped(it) }
 
     /**
      * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
@@ -184,7 +187,7 @@ internal object Pipeline {
         for ((file, all) in diagnostics.diagnosticsByFile) {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot(::isPlatformNoise).let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val kept = all.filterNot(::isDropped).let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list)

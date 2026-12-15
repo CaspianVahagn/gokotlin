@@ -185,6 +185,10 @@ val NON_NULL_DEFAULTS = listOf(
     "log/slog.New", "log/slog.NewJSONHandler", "log/slog.NewTextHandler",
     "database/sql.DB.BeginTx", "database/sql.Conn.BeginTx",
     "database/sql.DB.QueryRow", "database/sql.DB.QueryRowContext", "database/sql.Tx.QueryRow", "database/sql.Tx.QueryRowContext", "database/sql.Conn.QueryRowContext",
+    // P-315 (RW-16): io.Discard ("a Writer on which all Write calls succeed", `var Discard Writer = discard{}`) and net.Listener.Addr ("returns the listener's network
+    // address"; TCPListener / UnixListener return the address they listen on), an interface method: the call through the interface is checked, a Kotlin implementation may
+    // still return null (ADR-0048 amendment P-315). net.Conn.LocalAddr / RemoteAddr are not listed: "if known" (an unconnected UDPConn has no remote address)
+    "io.Discard", "net.Listener.Addr",
 )
 
 /**
@@ -211,8 +215,9 @@ fun resolveNilParams(packages: List<BindPackage>) {
 }
 
 /**
- * Marks the declarations of [packages] that [symbols] (the user's) and [NON_NULL_DEFAULTS] name ([BindFunc.listed], ...). A user symbol that names nothing, an interface method, a
- * constant or a declaration without a result that can be nil is reported through [warn] (once each, in the order of [symbols]) and ignored.
+ * Marks the declarations of [packages] that [symbols] (the user's) and [NON_NULL_DEFAULTS] name ([BindFunc.listed], ...). A user symbol that names nothing, a constant or a
+ * declaration without a result that can be nil is reported through [warn] (once each, in the order of [symbols]) and ignored. A method of an interface can be listed (P-315):
+ * the stub of the interface method and of the methods that implement it declare the result non-null and check it at the call; a Kotlin implementation may declare it nullable.
  */
 fun resolveNonNull(packages: List<BindPackage>, symbols: List<String>, warn: (String) -> Unit) {
     val byPath = HashMap<String, BindPackage>()
@@ -283,7 +288,6 @@ private fun resolveNonNullOne(symbol: String, packages: List<BindPackage>, byPat
     }
     if (rest.size == 2) {
         val t = p.types.firstOrNull { it.name == rest[0] } ?: return "is not a method or field of a type of $pkg"
-        if (t.kind == "interface") return "is a method of the interface ${rest[0]}: its implementations would have to be non-null too (list a function or a method of a struct)"
         val f = t.fields.firstOrNull { it.name == rest[1] }
         if (f != null) {
             if (!nilableResult(mapper, f.type)) return "is a field whose type cannot be nil"
@@ -511,6 +515,9 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val supers = supertypes(t)
         val superMethods = HashMap<String, BindMethod>() // first declaration wins; lookups only
         for (s in supers) for (m in s.second.methods) if (superMethods[m.name] == null) superMethods[m.name] = m
+        // P-315: the methods of a supertype that `bind.nonNull` lists; an implementation of any of them is listed too
+        val listedSupers = HashSet<String>()
+        for (s in supers) for (m in s.second.methods) if (m.listed) listedSupers.add(m.name)
         val scope = NameScope(RESERVED_MEMBERS)
         val body = ArrayList<String>()
         if (t.kind == "struct") body.add("@gokotlin.GoName(recv = \"zero\")\npublic constructor()")
@@ -525,12 +532,12 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         }
         for (m in t.methods) {
             val recv = if (isInterface) "interface" else if (m.pointerRecv) "pointer" else "value"
-            body.add(method(m, scope, recv, superMethods[m.name], "", !isInterface, if (t.kind == "struct") t else null))
+            body.add(method(m, scope, recv, superMethods[m.name], "", !isInterface, if (t.kind == "struct") t else null, m.name in listedSupers))
         }
         if (!isInterface) {
             for (p in promoted(t)) {
                 val pm = p.method ?: continue
-                body.add(method(pm, scope, if (p.fromInterface) "interface" else if (pm.pointerRecv) "pointer" else "value", superMethods[pm.name], p.via, true, null))
+                body.add(method(pm, scope, if (p.fromInterface) "interface" else if (pm.pointerRecv) "pointer" else "value", superMethods[pm.name], p.via, true, null, pm.name in listedSupers))
             }
         }
         // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
@@ -675,8 +682,11 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         }
     }
 
-    /** [overridden] is the method of a supertype that this one implements: it is an `override` and takes the parameter names of the original. */
-    fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean, owner: BindType?): String {
+    /**
+     * [overridden] is the method of a supertype that this one implements: it is an `override` and takes the parameter names of the original. [superListed]: a method of a supertype
+     * that this one implements is in `bind.nonNull` (P-315).
+     */
+    fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean, owner: BindType?, superListed: Boolean = false): String {
         val override = overridden != null
         val params = if (overridden != null && overridden.params.size == m.params.size) m.params.mapIndexed { i, p -> BindParam(overridden.params[i].name, p.type) } else m.params
         // the doc of the overridden method decides what `appendStyle` sees
@@ -686,7 +696,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             val name = scope.claim(m.name, stubLowerCamel(m.name))
             kotlinNames.add(Pair(m, name))
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
-            val sig = signature(call, recv == "interface" || override, owner != null && !override && isFluent(owner, m), recv != "interface" && m.listed, false, nilParams)
+            // P-315: a listed interface method lists the methods that implement it (a struct's, an interface's that extends it): one non-null result through every type
+            val sig = signature(call, recv == "interface" || override, owner != null && !override && isFluent(owner, m), m.listed || (override && superListed), false, nilParams)
             val sb = StringBuilder()
             kdoc(kdocText(m.doc, m.results, sig.error), "", sb)
             sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked)).append('\n')

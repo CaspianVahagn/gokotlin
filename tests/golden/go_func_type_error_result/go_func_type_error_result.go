@@ -299,7 +299,7 @@ func Numbered(fsys fs.FS) []int {
 //line go_func_type_error_result.kt:120:1
 func Levels(args []string) string {
 	flags := flag.NewFlagSet("levels", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags.SetOutput(rt.NonNil(io.Discard, "io.Discard"))
 	level := "info"
 	flags.Func("level", "the log level", func(s string) (result error) {
 //line go_func_type_error_result.kt:124:42

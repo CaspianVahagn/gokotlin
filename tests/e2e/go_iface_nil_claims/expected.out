@@ -1,0 +1,18 @@
+exp=nil err=<nil> nbf=nil iss="me" window=nil..nil
+valid
+invalid: token is missing required claim: exp claim is required
+exp=50 err=<nil> nbf=nil iss="me" window=nil..50
+invalid: token is expired
+valid
+exp=500 err=<nil> nbf=0 iss="strict" window=0..500
+valid
+exp=nil err=IllegalStateException: no clock nbf=nil iss="" window=nil..nil
+invalid: exp: IllegalStateException: no clock
+-1
+42
+0..7
+NPE: claims.Claims.GetExpirationTime returned nil where its binding declares a non-null result
+NPE: claims.Claims.GetWindow returned nil where its binding declares a non-null result
+exp=nil err=<nil> nbf=nil iss="go" window=nil..nil
+valid
+NPE: claims.Claims.GetExpirationTime returned nil where its binding declares a non-null result
