@@ -110,7 +110,7 @@ func ThrowingGoError(fail bool) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line go_func_type_value_error.kt:70:9
-				result = "GoError equal=" + strconv.FormatBool(rt.Equals(e, denied)) + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), fs.ErrPermission)) + " " + rt.Str(e.Message())
+				result = "GoError equal=" + strconv.FormatBool(rt.Equals(e, denied)) + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), fs.ErrPermission)) + " " + e.Err().Error()
 			default:
 //line go_func_type_value_error.kt:62:5
 				panic(_t1)
@@ -199,7 +199,7 @@ func OnlyThrows() (result *string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line go_func_type_value_error.kt:98:11
-				result = e.Message()
+				result = rt.Ptr(e.Err().Error())
 			default:
 //line go_func_type_value_error.kt:95:12
 				panic(_t1)
