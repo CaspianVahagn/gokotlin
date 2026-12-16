@@ -175,7 +175,7 @@ class IrToGo(
         // P-138: a chain's last local was named after the `val` that holds it (ExpressionToStatementLowering); a boxed list cannot be that `val` (a `*[]T` is dereferenced to the slice), so it keeps its own name
         val lists = MutableLists(userFiles)
         HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck)
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(userFiles.filter { !isTestFile(it) }))
         val referenced = referencedInline(userFiles)
         reportRenames(names, users)
         apiMarks = names.apiMarks()
@@ -303,7 +303,7 @@ class IrToGo(
         /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
-        private val imports = ImportRegistry(names.packageLevelNames)
+        private val imports = ImportRegistry(names.packageNamesFor(file))
         private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)

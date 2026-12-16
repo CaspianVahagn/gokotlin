@@ -71,6 +71,29 @@ object GoNameRules {
             // a lateinit property checks its reads: the accessors are methods that carry the check (P-09, Q85)
             p.isLateinit
 
+    /**
+     * P-336 (MK-06): true when the method [f], whose exported Go name is [goName], is one that `go vet` (stdmethods) would report: it is named like a method that vet checks
+     * and its Go signature is not that method's. Vet checks a method of these names whatever it takes (`WriteByte`, `ReadByte`, `MarshalJSON`, ...), compares the spelling of
+     * the types (`byte`, which a Kotlin `UByte` is not: Go prints it `uint8`) and wants results that a Kotlin function does not have (`(byte, error)`); of `Seek`, `Format`,
+     * `Scan`, `ReadFrom` and `WriteTo` it checks only a method whose first parameter is the one that makes it that method (`int64`, `fmt.State`, `fmt.ScanState`, `io.Reader`,
+     * `io.Writer`), so `peek()` or `seek(x: Int)` keep their names. `UnreadByte() error` and `UnreadRune() error` (a `@Throws` function without a result) fit and keep theirs.
+     * A member that implements a Go interface has the Go name anyway (GoImplements) and is not asked.
+     */
+    fun breaksStdMethod(goName: String, f: IrSimpleFunction): Boolean {
+        val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+        val first = params.firstOrNull()?.type?.let { TypeMapper.fqName(it) }
+        return when (goName) {
+            "WriteByte", "ReadByte", "ReadRune", "GobDecode", "GobEncode", "MarshalJSON", "UnmarshalJSON", "MarshalXML", "UnmarshalXML" -> true
+            "UnreadByte", "UnreadRune" -> !(params.isEmpty() && TypeMapper.isUnit(f.returnType) && f.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" })
+            "Seek" -> first == "kotlin.Long"
+            "Format" -> first == "go.fmt.State"
+            "Scan" -> first == "go.fmt.ScanState"
+            "ReadFrom" -> first == "go.io.Reader"
+            "WriteTo" -> first == "go.io.Writer" && params.size == 1
+            else -> false
+        }
+    }
+
     /** The context parameter of every suspend function, method and lambda (ADR-0029, P-27): a user name `ctx` in a function that has one is renamed (`ctx_`). */
     const val CTX = "ctx"
 
@@ -137,7 +160,7 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers) {
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
 
@@ -196,6 +219,22 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** True for the qualifier of a Go package that generated code imports: the fixed list of [GoNameRules.IMPORT_QUALIFIERS] and the Go packages that the program names (Q161). */
     private fun isQualifier(n: String): Boolean = n in GoNameRules.IMPORT_QUALIFIERS || n in goQualifiers
 
+    /** The qualifiers that code of the main sources may import (P-336): the Go packages that no test source alone names are left out, so a main file reads the same under `gokt build` and `gokt test`. */
+    private val mainQualifiers: Set<String> = mainGoQualifiers
+
+    /** True when [d] is declared in a test source. */
+    private fun inTest(d: Any?): Boolean = (d as? IrDeclaration)?.fileOrNull?.let { it in testFiles } == true
+
+    /** P-336: the Go names that only test sources declare at package level (see [packageNamesFor]); filled once the names are resolved. */
+    private var testOnlyNames: Set<String> = emptySet()
+
+    /**
+     * P-336: the package-level Go names that code of [file] has to keep away from (the reserved names of its imports, the locals): all of them for a test file; for a file of the
+     * main sources without the names that only test sources declare, which a main file never sees. `gokt build` and `gokt test` then give a main file the same imports and local names.
+     */
+    fun packageNamesFor(file: IrFile?): Set<String> = if (file == null || file in testFiles || testOnlyNames.isEmpty()) packageLevelNames else mainNames
+    private val mainNames: Set<String> by lazy { packageLevelNames - testOnlyNames }
+
     /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
     private val packageQualifiers: Set<String> =
         if (packages != null) userFiles.map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
@@ -235,6 +274,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
         }
         packageLevelNames = taken
+        testOnlyNames = entries.filter { inTest(it.decl) }.map { it.goName }.toSet() - entries.filter { !inTest(it.decl) }.map { it.goName }.toSet()
         for (file in userFiles) for (d in file.declarations) if (d !is IrClass) nameLocals(rootsOf(d))
         // the bodies of a companion object's members are package-level functions and initialisers (S3-03)
         for (file in userFiles) for (c in file.declarations.filterIsInstance<IrClass>()) for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) {
@@ -807,13 +847,18 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for ((_, group) in byCased) {
             if (group.size < 2) continue
             overloads += group.filter { !it.isMain }
-            for (e in group.filter { !it.isMain }) {
+            // P-336 (MK-07): the one function of the source that shares the name with constructors (`fun newNode()` and the constructor `NewNode`) keeps it; the constructors are
+            // mangled by their parameters (`NewNode_2`). Two or more functions are overloads of each other as before.
+            val keeper = group.singleOrNull { it.decl is IrSimpleFunction && !it.isMain }?.takeIf { k -> group.all { it === k || it.decl is IrConstructor } }
+            for (e in group.filter { !it.isMain && it !== keeper }) {
                 val tie = e.arityFirst && group.count { it.arityFirst && it.params.size == e.params.size } > 1
                 e.desired = e.cased + "_" + if (e.arityFirst && !tie) e.params.size.toString() else e.params.joinToString("_").ifEmpty { "None" }
             }
         }
         for (e in entries) {
-            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") || (!e.keep && e.desired in reserved))
+            // P-336: a package-level name of a test source that an import of the main sources could have (`fun bytes` in a test, `bytes` the Go package) is escaped: the main file keeps the import's name
+            val importName = packageLevel && inTest(e.decl) && (e.desired in GoNameRules.IMPORT_QUALIFIERS || e.desired in mainQualifiers || e.desired in packageQualifiers)
+            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") || (!e.keep && e.desired in reserved) || importName)
             if (e.isMain) e.desired = "main"
         }
         val count = HashMap<String, Int>()
@@ -1108,6 +1153,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             e.fixed = if (goMethod != null && !wrapped) goMethod.name else GoImplements.twin(f) ?: f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (wrapped) wrapperNames += goMethod.name
             e.setExplicit(explicit)
+            // P-336 (MK-06): `go vet` (stdmethods) rejects a method named like one of the standard library's (`WriteByte`) whose signature is not that one's
+            if (explicit == null && e.fixed == null && GoNameRules.breaksStdMethod(e.cased, f)) e.desired = e.cased + "_" + params.joinToString("_").ifEmpty { "None" }
             if (StdlibMembers.anyGoName(f) != null || StdlibMembers.overridesThrowable(f)) e.keep = true
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
             if (f in throwsOk) GoNameRules.sanitize(f.name.asString()).let { own -> entries += Entry(ThrowsBody(f), true, own, GoNameRules.withCase(own, false), params) } // the panicking body of a `@Throws` member (P-39)
@@ -1127,7 +1174,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 val name = GoNameRules.sanitize(explicit ?: d.name.asString())
                 val methodsOnly = hasAccessorMethods(d)
                 if (!d.isFakeOverride && d.backingField != null && c.kind != ClassKind.ENUM_CLASS) {
-                    entries += if (!methodsOnly) Entry(d, false, name, GoNameRules.withCase(name, exported(d)), emptyList()).also { it.setExplicit(explicit) }
+                    // P-336 (MK-20): the field of a property that no other package reads (its class is private) and that a function of the class shares its exported name with
+                    // (`var index` beside `fun index()`) is the unexported field `index`; the method keeps `Index`
+                    val yields = !methodsOnly && explicit == null && exported(d) && hiddenClass(c) && c.declarations.any { f ->
+                        f is IrSimpleFunction && f.correspondingPropertySymbol == null && exported(f) && f.annotations.none { it.type.classFqName?.asString() == "gokotlin.GoName" } &&
+                            GoNameRules.withCase(GoNameRules.sanitize(f.name.asString()), true) == GoNameRules.withCase(name, true)
+                    }
+                    entries += if (!methodsOnly) Entry(d, false, name, GoNameRules.withCase(name, exported(d) && !yields), emptyList()).also { it.setExplicit(explicit) }
                     else Entry(d, false, GoNameRules.withCase(name, false) + "_", GoNameRules.withCase(name, false) + "_", emptyList())
                     if (d.isLateinit && !lateinitNilTest(d)) entries += Entry(LateinitFlagKey(d), false, name + "Set", name + "Set", emptyList())
                 }
@@ -1165,6 +1218,16 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (b in bodies) nameLocals(rootsOf(b).ifEmpty { listOf(b) }, reserved)
     }
 
+    /** True when [c] or a class around it is private (or local): no other Go package names it, so the members of it are not an API even when public. */
+    private fun hiddenClass(c: IrClass): Boolean {
+        var o: IrDeclaration? = c
+        while (o is IrClass) {
+            if (o.visibility == DescriptorVisibilities.PRIVATE || o.visibility == DescriptorVisibilities.LOCAL) return true
+            o = o.parent as? IrDeclaration
+        }
+        return false
+    }
+
     /** The name of the struct that [c] embeds in its subclasses (`ShapeBase`). */
     private fun embeddedName(c: IrClass): String? = baseType(c)
 
@@ -1182,32 +1245,48 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (r in roots) r.accept(visitor, null)
         if (found.isEmpty()) return
         val shown = found.filter { isNamed(it) }
+        val here = roots.firstNotNullOfOrNull { (it as? IrDeclaration)?.fileOrNull }
+        val namesHere = packageNamesFor(here)
+        val qualifiersHere = if (here != null && here !in testFiles) mainQualifiers else goQualifiers
         // a suspend function (or lambda) has the parameter `ctx`: no local of the code around it may be called so (P-27)
         val suspending = roots.any { it is IrSimpleFunction && it.isSuspend } || found.any { it is IrSimpleFunction && it.isSuspend }
-        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && !isQualifier(n) && n !in packageQualifiers && n !in packageLevelNames && n !in reserved && !(suspending && n == GoNameRules.CTX)
+        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && n !in GoNameRules.IMPORT_QUALIFIERS && n !in qualifiersHere && n !in packageQualifiers && n !in namesHere && n !in reserved && !(suspending && n == GoNameRules.CTX)
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()
+        // Q795: Kotlin keeps local functions and values apart (`fun w()` next to a parameter `w`), Go does not: a local function whose name a value of the body has
+        // too is mapped on its own key ("()w") and gets a numbered name (`w_1`)
+        val valueRaws = shown.filter { it !is IrSimpleFunction }.mapNotNull { rawName(it) }.toHashSet()
+        fun key(d: IrDeclaration): String = rawName(d)!!.let { if (d is IrSimpleFunction && it in valueRaws) "()$it" else it }
         // the receiver of an extension function is named after its type (`s` for a String), after the names of the body are known
         val receivers = shown.filter { it is IrValueParameter && it.kind == IrParameterKind.ExtensionReceiver }
-        for (d in shown) if (d !in receivers) rawName(d)!!.let { if (fine(it)) mapping[it] = it }
+        for (d in shown) if (d !in receivers && key(d) == rawName(d)) rawName(d)!!.let { if (fine(it)) mapping[it] = it }
         for (d in shown) {
             if (d in receivers) continue
             val raw = rawName(d)!!
-            if (raw in mapping) continue
+            val k = key(d)
+            if (k in mapping) continue
             var n = GoNameRules.sanitize(raw)
-            if (!fine(n)) n += "_"
-            while (n in claimed || n in mapping.values) n += "_"
-            mapping[raw] = n
+            if (k != raw) {
+                var i = 1
+                while (!fine("${n}_$i") || "${n}_$i" in claimed || "${n}_$i" in mapping.values) i++
+                n = "${n}_$i"
+            } else {
+                if (!fine(n)) n += "_"
+                while (n in claimed || n in mapping.values) n += "_"
+            }
+            mapping[k] = n
         }
-        for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(rawName(d)!!)
+        for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(key(d))
         // P-328 (MK-05): a local that Go would see declared a second time in one block (`var n = n` next to the parameter `n`) gets a name of its own, `n_1`;
         // one that can be the parameter's variable itself is that in IrToGo ([shadowedParameter]), and this name is only its fallback
         val renamed = HashSet<String>()
         for (clash in ScopeClashes.of(roots) { d -> if (isNamed(d)) rawName(d)?.takeUnless { it.startsWith("<") } else null }) {
             val d = clash.declaration
+            // a local function and a value of one name are apart already (Q795)
+            if ((d is IrSimpleFunction) != (clash.other is IrSimpleFunction)) continue
             // from the name of its raw name, not from locals[d]: naming the same body again gives the same names
-            val base = rawName(d)?.let { mapping[it] } ?: continue
+            val base = rawName(d)?.let { mapping[if (d is IrSimpleFunction && "()$it" in mapping) "()$it" else it] } ?: continue
             var k = 1
             var n = "${base}_$k"
             while (!fine(n) || n in claimed || n in mapping.values || n in renamed) n = "${base}_${++k}"

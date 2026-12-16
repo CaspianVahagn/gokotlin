@@ -4,7 +4,11 @@ public interface Annotation
 
 public annotation class ExtensionFunctionType
 
-@Target(AnnotationTarget.FILE, AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
+// Kotlin's targets except EXPRESSION (a `@Suppress` on an expression: Q838) and TYPE / TYPEALIAS
+@Target(
+    AnnotationTarget.FILE, AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER,
+    AnnotationTarget.LOCAL_VARIABLE, AnnotationTarget.CONSTRUCTOR, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER, AnnotationTarget.FIELD,
+)
 public annotation class Suppress(vararg val names: String)
 
 public annotation class Deprecated(val message: String, val level: DeprecationLevel = DeprecationLevel.WARNING)

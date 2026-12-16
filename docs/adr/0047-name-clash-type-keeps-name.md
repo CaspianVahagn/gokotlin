@@ -38,3 +38,14 @@ The Kotlin DSL shape is a function named after the type it builds, often declare
 - **Keep declaration order.** Moving a declaration renames a Go type; the DSL shape produces `Pipeline_2` types.
 - **A fixed suffix for the yielding function (`PipelineFn`).** Reads better than `_2` but is a second naming scheme, and could clash with a user name in turn; `@GoName` already gives the user the choice.
 - **Functions before properties.** A configuring function would keep `Config` and the field would become `Config_2`, the name Go code reads and `encoding/json` writes.
+
+## Amendment P-336 (2026-12-16)
+
+Where the ranking above would number a name, four common patterns get a better answer, each only for pairs that clashed before (a name that compiled stays as it is):
+
+- A function and constructors that share an exported name (`fun newNode()`, the constructor of `Node`): the one function of the source keeps `NewNode`, the constructors are mangled by parameter count (`NewNode_1`). A user-written name outranks a generated one.
+- A property and a function of one name in a class that no other package can name (a private class): the property's field is unexported (`index`), the method keeps `Index()`. In a reachable class the field is API and keeps the rank above.
+- A method that `go vet`'s stdmethods would report (`writeByte(Byte)`; vet checks every `WriteByte`, `ReadByte`, ... whatever it takes, and compares the spelling `byte`, which a Kotlin `UByte` (`uint8`) is not) is mangled by its parameters (`WriteByte_Byte`); `Seek`, `Format`, `Scan`, `ReadFrom`, `WriteTo` only when vet's discriminating first parameter is there.
+- A local function and a value of one name are two Go names (`w_1`).
+
+Also: a package-level name of a test source that main code could import under (`bytes`) is escaped in the test file (`bytes_`), so the Go of a main file does not depend on test sources.
