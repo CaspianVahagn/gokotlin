@@ -245,7 +245,7 @@ func DeriveModulePart(dirName string) string {
 // `gokt init`: writes a minimal project that builds, runs and opens in IntelliJ (S8-07). Returns the exit code.
 func RunInit(o *InitOptions) int {
 	target := filepath.Clean(rt.Must(filepath.Abs(o.Dir)))
-	_t1 := rt.ResultOf(os.ReadDir(target))
+	_t1 := rt.ResultOfSlice(os.ReadDir(target))
 //line ../../../src/main/kotlin/Init.kt:106:5
 	var existing []fs.DirEntry
 //line ../../../src/main/kotlin/Init.kt:106:42

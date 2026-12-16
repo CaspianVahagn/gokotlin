@@ -15,8 +15,15 @@ Parsers written in gokotlin can look up a `String` key from bytes and append to 
 - out: general `[]byte` aliasing semantics.
 
 ## Acceptance criteria
-- [ ] goldens for both; dialect.md / docs site; ADR-0053 amendment for the unsafe conversion decision.
-- [ ] Definition of Done (CLAUDE.md) satisfied.
+- [x] goldens for both; dialect.md / docs site; ADR-0053 amendment for the unsafe conversion decision.
+- [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
 Source: goktmark README "gokotlin findings" (`../../gokotlin/goktmark/README.md`), sites by `grep -rn "MK-nn" src/` there. When fixed: remove the goktmark workaround at every `MK-nn` site, set the README row to `fixed in <version>/P-333, workaround removed`, re-run goktmark `scripts/parity.sh` (must stay 0 diffs).
+
+## Completion note
+- Date: 2026-12-16
+- Summary: MK-01 done (not won't-fix): `ByteArray.unsafeString()` / `unsafeString(from, to)` and `String.unsafeBytes()` (`rt.UnsafeString` / `rt.UnsafeBytes`, stdlib Array.kt / text/Strings.kt). Micro-benchmark: copy 21 ns / 1 alloc (16 B), 80 ns (256 B); unsafe 0.7-0.8 ns / 0 allocs; goktmark has ~25 call sites on per-node paths (Value.str, writeString, render). MK-02 done: `ByteBuilder` as Go `*rt.ByteBuilder` (rt/bytebuilder.go, TypeMapper `kotlin.text.ByteBuilder`, stdlib text/ByteBuilder.kt). ADR-0053 amendment, dialect.md paragraph, CHANGELOG.
+- Deviations: ByteBuilder is a Go type in rt (like StringBuilder) rather than a Kotlin class, since stdlib classes with bodies have no Go mapping; the generated Go is `b.AppendByte(c)` with `append` inside the rt method. goktmark workarounds not removed (brief: do not edit goktmark).
+- Findings: none.
+- Verification: goldenTest -Pcase=bytes_unsafe_string, byte_builder, bytearray_view pass; :stdlib:checkStdlib pass; rt gofmt/vet/test pass.

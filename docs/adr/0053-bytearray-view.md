@@ -40,3 +40,14 @@ Kotlin has no shared-memory byte range (`asList()` is the only view of an array)
 - **`subList`-style name (`subArray`)**: Kotlin's `subList` is a view, but `subArray` reads as a copy in most languages. `view` says what it is.
 - **Optimise `String(b.copyOfRange(a, c))` / `copyOfRange(...).decodeToString()` into `string(b[a:c])`**: an invisible rewrite of a pattern. The read-behind and `bytes.Equal` cases would still need a view.
 - **A two-index slice `b[a:c]`**: a Go `append` to the view would write over the bytes after `c` in the array.
+
+## Amendment P-333 (2026-12-16): `unsafeString` / `unsafeBytes`, `ByteBuilder`
+
+goktmark (a goldmark port) converts between `[]byte` and `string` at every text node and every `writeString` (`bytesToReadOnlyString` / `stringToReadOnlyBytes`, goldmark's `unsafe.String` / `unsafe.Slice`), and keeps its own `ByteBuf`. `decodeToString(a, b)` removes the copy only for a map read; a string that is kept, or a string written as bytes, is still a copy. Micro-benchmark (Go 1.26, amd64): a 16-byte `string(b)` 20.9 ns and 1 alloc, `unsafe.String` 0.65 ns and 0; 256 bytes 79.9 ns / 1 alloc against 0.83 ns; `[]byte(s)` 27.1 ns / 1 alloc (16 bytes), 83 ns (256), `unsafe.Slice` 0.8 ns. One allocation and a copy per call, on the paths of every node, so it is not negligible.
+
+**Decision.**
+
+1. `ByteArray.unsafeString()`, `ByteArray.unsafeString(from, to)` (`rt.UnsafeString`, `unsafe.String`) and `String.unsafeBytes()` (`rt.UnsafeBytes`, `unsafe.Slice(unsafe.StringData(s), len(s))`) are in the dialect. A `ByteArray` is a Go `[]int8` and `int8` / `byte` have the same layout, so no element copy hides in the conversion. The names say "unsafe" on purpose, so the hazard is visible at every call: a write to the array after `unsafeString()` changes an immutable string (Go's rule), a write to the array of `unsafeBytes()` writes read-only memory. The KDoc and dialect.md say so. An empty array gives `""`, an empty string an empty (non-null) array.
+2. `ByteBuilder` is the Go `*rt.ByteBuilder` (rt/bytebuilder.go; one `[]int8` field, methods `append(b.data, ...)`), with `append(Byte | ByteArray | ByteArray, from, to | String)`, `length`, `bytes()` (a view, capacity ending at the length, as `view`), `toByteArray()` and `clear()`. It replaces goktmark's `ByteBuf`. No closures, no per-call allocation beyond Go's growth.
+
+**Rejected:** a `ByteArray.append(...)` extension returning a new array (an array has no spare capacity in Kotlin; the buffer type carries it), a safe-sounding name (`asString`, `toStringView`) for the unsafe conversion.

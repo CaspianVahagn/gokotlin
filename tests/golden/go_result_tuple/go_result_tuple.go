@@ -25,7 +25,7 @@ func main() {
 			return rt.ResultFailureOf[*rt.Pair[[]int8, bool]](_err)
 		}
 //line go_result_tuple.kt:7:16
-		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.Int8s(_t1), Second: _t2})
+		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.OrEmpty(rt.Int8s(_t1)), Second: _t2})
 //line go_result_tuple.kt:7:16
 	}()
 //line go_result_tuple.kt:7:33
@@ -45,7 +45,7 @@ func main() {
 			return rt.ResultFailureOf[*rt.Pair[[]int8, bool]](_err)
 		}
 //line go_result_tuple.kt:9:7
-		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.Int8s(_t1), Second: _t2})
+		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.OrEmpty(rt.Int8s(_t1)), Second: _t2})
 //line go_result_tuple.kt:9:7
 	}()
 //line go_result_tuple.kt:9:24
@@ -64,7 +64,7 @@ func main() {
 			return rt.ResultFailureOf[*rt.Pair[[]int8, bool]](_err)
 		}
 //line go_result_tuple.kt:10:17
-		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.Int8s(_t1), Second: _t2})
+		return rt.ResultSuccess(&rt.Pair[[]int8, bool]{First: rt.OrEmpty(rt.Int8s(_t1)), Second: _t2})
 //line go_result_tuple.kt:10:17
 	}()
 	fmt.Println(eof.IsFailure())

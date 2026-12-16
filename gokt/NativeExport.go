@@ -547,7 +547,7 @@ func PruneEmptyDirectories(root string) {
 
 //line ../../../src/main/kotlin/NativeExport.kt:173:9
 func collectVisibleDirs(dir string, out *[]string) {
-	_t1 := rt.ResultOf(os.ReadDir(dir))
+	_t1 := rt.ResultOfSlice(os.ReadDir(dir))
 //line ../../../src/main/kotlin/NativeExport.kt:174:38
 	var _t2 []fs.DirEntry
 //line ../../../src/main/kotlin/NativeExport.kt:174:38

@@ -69,3 +69,24 @@ func assert[T any](x any) (T, bool) {
 	}
 	return v, ok
 }
+
+// UnsafeString is `ByteArray.unsafeString()` (P-333, MK-01, ADR-0053): the bytes of b as a string without a copy, Go's `unsafe.String`. The string shares b's
+// memory: changing b afterwards changes the string, which Go forbids for a string. The caller promises that b is not written again.
+func UnsafeString(b []int8) string {
+	if len(b) == 0 {
+		return ""
+	}
+	return unsafe.String((*byte)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
+}
+
+// UnsafeBytes is `String.unsafeBytes()` (P-333, MK-01): the bytes of s as a ByteArray without a copy, Go's `unsafe.Slice(unsafe.StringData(s), len(s))`. The
+// memory of a string is read-only (a literal lives in read-only data): a write to the array is undefined (a crash, or a changed string). The capacity is the length.
+func UnsafeBytes(s string) []int8 {
+	if s == "" {
+		return []int8{}
+	}
+	return unsafe.Slice((*int8)(unsafe.Pointer(unsafe.StringData(s))), len(s))
+}
+
+// AppendString is `ByteBuilder.append(String)` (P-333, MK-02): the UTF-8 bytes of s appended to b, Go's `append(b, s...)` without a temporary `[]byte`.
+func AppendString(b []int8, s string) []int8 { return Int8s(append(Bytes(b), s...)) }

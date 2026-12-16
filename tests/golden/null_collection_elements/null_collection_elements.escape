@@ -1,0 +1,5 @@
+# P-346: the Nulls forms escape as the plain forms do (checked against the same program with rt.ListIndexOf / rt.Equals / rt.HashCode): the lookups inline,
+# the list parameter of `lookups` leaks only its content, the bits are constants (rt TestNullsAllocs: no allocation beyond the plain form)
+inlining call to rt.ListIndexOfNulls
+null_collection_elements.kt:15:28: leaking param content: xs
+null_collection_elements.kt:15:14: label does not escape

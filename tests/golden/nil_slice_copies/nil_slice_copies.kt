@@ -31,7 +31,7 @@ fun main() {
         d,
     )
     // the receivers are nil Go slices: JSON null, empty for Kotlin
-    println("${json(d.names)} ${d.names.size} ${json(d.ints)} ${d.ints.size}")
+    println("${String(marshal(d.names))} ${d.names.size} ${String(marshal(d.ints))} ${d.ints.size}")
 
     // Array<T>
     val names: Array<String>? = d.names.copyOf()

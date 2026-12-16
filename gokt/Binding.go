@@ -3731,7 +3731,7 @@ func (g *GoBinder) walkReplaced(top string, dir string, chain *[]string, lines m
 		lines[RelSlashPath(top, dir)] = "unreadable FileSystemLoopException"
 		return
 	}
-	_t3 := rt.ResultOf(os.ReadDir(dir))
+	_t3 := rt.ResultOfSlice(os.ReadDir(dir))
 //line ../../../src/main/kotlin/Binding.kt:921:9
 	var entries []fs.DirEntry
 //line ../../../src/main/kotlin/Binding.kt:921:42
@@ -4015,7 +4015,7 @@ func (g *GoBinder) collectReplaceFiles(start string, skipped []string, out *[]st
 //line ../../../src/main/kotlin/Binding.kt:1002:13
 		return
 	}
-	_t3 := rt.ResultOf(os.ReadDir(start))
+	_t3 := rt.ResultOfSlice(os.ReadDir(start))
 //line ../../../src/main/kotlin/Binding.kt:1004:44
 	var _t4 []fs.DirEntry
 //line ../../../src/main/kotlin/Binding.kt:1004:44
@@ -4363,7 +4363,7 @@ func PruneTree(root string, keep []string, removeEmptyRoot bool) {
 
 //line ../../../src/main/kotlin/Binding.kt:1072:9
 func pruneDir(dir string, kept map[string]struct{}, removeEmptyRoot bool, isRoot bool) {
-	_t1 := rt.ResultOf(os.ReadDir(dir))
+	_t1 := rt.ResultOfSlice(os.ReadDir(dir))
 //line ../../../src/main/kotlin/Binding.kt:1073:38
 	var _t2 []fs.DirEntry
 //line ../../../src/main/kotlin/Binding.kt:1073:38

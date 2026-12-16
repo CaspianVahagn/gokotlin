@@ -396,3 +396,11 @@ public fun Char.isUpperCase(): Boolean
 
 @GoIntrinsic("unicode.IsLower(\$0)")
 public fun Char.isLowerCase(): Boolean
+
+/**
+ * The UTF-8 bytes of the string as a [ByteArray] **without a copy** (P-333, MK-01, ADR-0053): Go's `unsafe.Slice(unsafe.StringData(s), len(s))`. The bytes are the memory
+ * of the string, which is read-only (a literal lives in read-only data): **never write to the array**, and do not hand it to code that does. Read-only uses (`bytes.equal`,
+ * a parser reading `source[i]`, `w.write(s.unsafeBytes())`) save the copy of [encodeToByteArray]. Not Kotlin.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UnsafeBytes(\$0)")
+public fun String.unsafeBytes(): ByteArray

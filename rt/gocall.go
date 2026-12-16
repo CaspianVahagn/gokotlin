@@ -136,12 +136,30 @@ func ResultOf3[A, B, C any](a A, b B, c C, err error) *Result[*Triple[A, B, C]] 
 // ResultFailureOf is the failed Result[T] of the Go error err: the `fResult` form of a call whose results are converted one by one (the success is built by the caller).
 func ResultFailureOf[T any](err error) *Result[T] { return ResultFailure[T](goThrowable(err)) }
 
-// ResultOfBytes is ResultOf for a `[]byte` result, which Kotlin holds as a `[]int8`.
+// ResultOfBytes is ResultOf for a `[]byte` result, which Kotlin holds as a `[]int8`: a non-null `ByteArray`, so a nil one is the empty array
+// (`getOrNull()` reads it as not null, ADR-0019, P-346).
 func ResultOfBytes(b []byte, err error) *Result[[]int8] {
 	if err != nil {
 		return ResultFailure[[]int8](goThrowable(err))
 	}
-	return ResultSuccess(Int8s(b))
+	return ResultSuccess(OrEmpty(Int8s(b)))
+}
+
+// ResultOfSlice is ResultOf for a slice result that Kotlin types as a non-null `List<T>` (`Result<List<String>>`): a nil slice is the empty list,
+// so `getOrNull()` of a success is never null (ADR-0019, P-346). No allocation.
+func ResultOfSlice[S ~[]E, E any](v S, err error) *Result[S] {
+	if err != nil {
+		return ResultFailure[S](goThrowable(err))
+	}
+	return ResultSuccess(OrEmpty(v))
+}
+
+// ResultOfMap is ResultOfSlice for a map result (`Result<Map<K, V>>`): a nil map is a new empty map.
+func ResultOfMap[M ~map[K]V, K comparable, V any](v M, err error) *Result[M] {
+	if err != nil {
+		return ResultFailure[M](goThrowable(err))
+	}
+	return ResultSuccess(OrEmptyMap(v))
 }
 
 // ResultOfPtr is ResultOf for a struct result, which Kotlin holds as a pointer to a copy.
@@ -191,7 +209,7 @@ func Int8sList(b [][]byte) [][]int8 {
 	}
 	out := make([][]int8, len(b))
 	for i, x := range b {
-		out[i] = Int8s(x)
+		out[i] = OrEmpty(Int8s(x)) // a `List<ByteArray>`: a nil element is the empty array, not null (P-346)
 	}
 	return out
 }

@@ -1052,7 +1052,10 @@ class GoCalls(private val host: ClassHost) {
         val result = host.goType(c, c.type) ?: return null
         if (stub.asResult) body += gokotlin.goast.If(null, gokotlin.goast.Binary("!=", Ident("_err", p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Call(Selector(rt(), "ResultFailureOf"), listOf(Ident("_err", p)), targs = listOf(tuple), pos = p)), p)), p), null, p)
         val callee = c.symbol.owner
-        val elts = names.indices.map { i -> gokotlin.goast.KeyValue(Ident(fields[i], p), convertResult(nonNull(Ident(names[i], p), i, callee, stub, p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null, p) }
+        val elts = names.indices.map { i ->
+            val value = convertResult(nonNull(Ident(names[i], p), i, callee, stub, p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null
+            gokotlin.goast.KeyValue(Ident(fields[i], p), orEmpty(value, parts[i], p), p)
+        }
         val value = Unary("&", CompositeLit(tuple.elem, elts, p), p)
         body += gokotlin.goast.Return(listOf(if (stub.asResult) rtCall("ResultSuccess", value, pos = p) else value), p)
         return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, result))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
@@ -1072,21 +1075,44 @@ class GoCalls(private val host: ClassHost) {
         return Call(Selector(rt(), "EOFLater"), listOf(goCall), pos = goCall.pos)
     }
 
+    /**
+     * P-346 (Q799): a Go value [value] that becomes the component [type] of a `Pair` / `Triple` (or the value of a `Result`): `rt.OrEmpty(value)` /
+     * `rt.OrEmptyMap(value)` when [type] is a non-null array, list, map or set, whose nil would read as `null` once the component is widened (the components of
+     * a tuple are not followed by [GoNilReads]); [value] itself otherwise.
+     */
+    private fun orEmpty(value: GoExpr, type: org.jetbrains.kotlin.ir.types.IrType, p: gokotlin.goast.SourcePos?): GoExpr =
+        if (GoNilReads.nilShaped(type)) rtCall(if (GoNilReads.isMap(type)) "OrEmptyMap" else "OrEmpty", value, pos = p) else value
+
+    /** The component types of the tuple that the Go call [c] returns (inside the `Result` of an `fResult` twin); null when it returns none. */
+    private fun tupleParts(c: IrCall, stub: GoStub): List<org.jetbrains.kotlin.ir.types.IrType>? {
+        val resultType = c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: return null
+        val tupleType = if (stub.asResult) (resultType.arguments.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null else resultType
+        return (tupleType as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null }
+    }
+
     /** The call [call] with its results as Kotlin has them: the `error` thrown (or returned as a `Result`), several values a `Pair` / `Triple`, conversions. */
     private fun results(c: IrCall, callee: IrSimpleFunction, stub: GoStub, call: Call, raw: Boolean = false): GoExpr? {
         val p = host.pos(c)
         val n = stub.results
         val goCall = eofLater(call, callee, stub)
         val conv = stub.returns
-        // P-160: a tuple with a value that the stub declares non-null is built value by value too, so that each one is checked
-        if (n >= 2 && (conv.any { it.isNotEmpty() } || stub.nonNull.isNotEmpty())) {
+        // P-160: a tuple with a value that the stub declares non-null is built value by value too, so that each one is checked; P-346: so is one with a slice or map
+        // value of a non-null type, made non-nil ([orEmpty])
+        if (n >= 2 && (conv.any { it.isNotEmpty() } || stub.nonNull.isNotEmpty() || tupleParts(c, stub)?.any { GoNilReads.nilShaped(it) } == true)) {
             return convertedTuple(c, stub, goCall)
         }
         if (stub.asResult) {
             val token = conv.firstOrNull().orEmpty()
+            // P-346 (Q799): the success value of a non-null slice or map type is never nil (`getOrNull()` would read it as null)
+            val value = ((c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type
+            val plain = when {
+                value == null || !GoNilReads.nilShaped(value) -> "ResultOf"
+                GoNilReads.isMap(value) -> "ResultOfMap"
+                else -> "ResultOfSlice"
+            }
             val helper = when {
                 n == 0 -> "ResultErr"
-                n == 1 -> when (token) { "" -> "ResultOf"; "bytes" -> "ResultOfBytes"; "val" -> "ResultOfPtr"; else -> { host.unsupported(c, "fResult of the Go ${stub.name} with the result conversion '$token' (S5-07 follow-up)"); return null } }
+                n == 1 -> when (token) { "" -> plain; "bytes" -> "ResultOfBytes"; "val" -> "ResultOfPtr"; else -> { host.unsupported(c, "fResult of the Go ${stub.name} with the result conversion '$token' (S5-07 follow-up)"); return null } }
                 else -> "ResultOf$n"
             }
             return rtCall(helper, goCall, pos = p)

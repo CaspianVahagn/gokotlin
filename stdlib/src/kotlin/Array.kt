@@ -629,6 +629,18 @@ public fun ByteArray.view(fromIndex: Int, toIndex: Int): ByteArray
 @GoIntrinsic("\$0[\$1:len(\$0):len(\$0)]")
 public fun ByteArray.view(fromIndex: Int): ByteArray
 
+/**
+ * The bytes as a string **without a copy** (P-333, MK-01, ADR-0053): Go's `unsafe.String`. The string shares the array's memory, so a write to the array after the call
+ * changes a string (Go's rule: an immutable string must not change; map keys, `==`, hashes then break). Use it only for bytes that are not written again;
+ * [decodeToString] is the copy, and a lookup `m[b.decodeToString(a, c)]` needs none. Not Kotlin.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UnsafeString(\$0)")
+public fun ByteArray.unsafeString(): String
+
+/** As `view(from, to).unsafeString()` (P-333): the range as a string without a copy; the same hazard as [unsafeString]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UnsafeString(\$0[\$1:\$2:\$2])")
+public fun ByteArray.unsafeString(fromIndex: Int, toIndex: Int): String
+
 /** The string that the bytes of the list spell: one conversion (`rt.DecodeToString`), no copy of the slice before it. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.DecodeToString(\$0)")
 public fun List<Byte>.decodeToString(): String

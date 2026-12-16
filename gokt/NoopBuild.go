@@ -328,7 +328,7 @@ func RegularFilesBelow(start string, skip func(string) bool) []string {
 
 //line ../../../src/main/kotlin/NoopBuild.kt:139:9
 func collectFiles(dir string, skip func(string) bool, out *[]string) {
-	_t1 := rt.ResultOf(os.ReadDir(dir))
+	_t1 := rt.ResultOfSlice(os.ReadDir(dir))
 //line ../../../src/main/kotlin/NoopBuild.kt:140:38
 	var _t2 []fs.DirEntry
 //line ../../../src/main/kotlin/NoopBuild.kt:140:38

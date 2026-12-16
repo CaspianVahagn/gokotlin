@@ -1,0 +1,142 @@
+package rt
+
+import "testing"
+
+func TestEqualsNulls(t *testing.T) {
+	var none []int
+	var noMap map[string]int
+	tests := []struct {
+		name   string
+		a, b   any
+		na, nb Nulls
+		want   bool
+	}{
+		// List<List<Int>?>: a nil element is null, equal only to a nil element
+		{"null elements", [][]int{nil, {1}}, [][]int{nil, {1}}, 0b10, 0b10, true},
+		{"null vs empty element", [][]int{nil, {1}}, [][]int{{}, {1}}, 0b10, 0b10, false},
+		{"empty vs null element", [][]int{{}, {1}}, [][]int{nil, {1}}, 0b10, 0b10, false},
+		{"different elements", [][]int{{2}, {1}}, [][]int{{1}, {1}}, 0b10, 0b10, false},
+		{"different sizes", [][]int{nil}, [][]int{nil, nil}, 0b10, 0b10, false},
+		// List<List<Int>> from Go: a nil element is the empty list (the non-null negative case)
+		{"non-null nil element", [][]int{nil, {1}}, [][]int{{}, {1}}, 0, 0, true},
+		// one side nullable elements, the other not: the null of the first is not the empty list of the second
+		{"mixed sides", [][]int{nil}, [][]int{nil}, 0b10, 0, false},
+		// the top of the value: List<List<Int>?>? null
+		{"null top", [][]int(nil), [][]int(nil), 0b11, 0b11, true},
+		{"null top vs empty", [][]int(nil), [][]int{}, 0b11, 0b11, false},
+		// a deeper level: List<List<List<Int>?>>
+		{"depth 2", [][][]int{{nil}}, [][][]int{{{}}}, 0b100, 0b100, false},
+		{"depth 2 equal", [][][]int{{nil, {3}}}, [][][]int{{nil, {3}}}, 0b100, 0b100, true},
+		{"depth 2 non-null", [][][]int{{nil}}, [][][]int{{{}}}, 0, 0, true},
+		// Map<String, List<Int>?>: the values
+		{"null map value", map[string][]int{"a": nil}, map[string][]int{"a": {}}, 0b10, 0b10, false},
+		{"null map values", map[string][]int{"a": nil, "b": {1}}, map[string][]int{"a": nil, "b": {1}}, 0b10, 0b10, true},
+		{"missing key", map[string][]int{"a": nil}, map[string][]int{"b": nil}, 0b10, 0b10, false},
+		// List<Map<String, Int>?>, List<ByteArray?>
+		{"null map element", []map[string]int{noMap}, []map[string]int{{}}, 0b10, 0b10, false},
+		{"null bytes element", [][]byte{nil}, [][]byte{{}}, 0b10, 0b10, false},
+		{"bytes element", [][]byte{{1}}, [][]byte{{1}}, 0b10, 0b10, true},
+		// a MutableList<Int>? element is a pointer: nil is null with or without a bit
+		{"null pointer element", []*[]int{nil}, []*[]int{{}}, 0b10, 0b10, false},
+		// values that are no collections
+		{"ints", 1, 1, 0b10, 0b10, true},
+		{"nil", nil, none, 0b10, 0b11, true},
+		{"list vs other", [][]int{nil}, 1, 0b10, 0b10, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := EqualsNulls(tc.a, tc.b, tc.na, tc.nb); got != tc.want {
+				t.Fatalf("EqualsNulls(%v, %v, %b, %b) = %v, want %v", tc.a, tc.b, tc.na, tc.nb, got, tc.want)
+			}
+			if got := EqualsNulls(tc.b, tc.a, tc.nb, tc.na); got != tc.want {
+				t.Fatalf("EqualsNulls(%v, %v, %b, %b) = %v, want %v (swapped)", tc.b, tc.a, tc.nb, tc.na, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestHashCodeNulls(t *testing.T) {
+	tests := []struct {
+		name string
+		v    any
+		n    Nulls
+		want int
+	}{
+		// Kotlin: listOf(null, listOf(1), emptyList()).hashCode() is 31 * (31 * (31 + 0) + 32) + 1
+		{"null element", [][]int{nil, {1}, {}}, 0b10, 30784},
+		{"non-null nil element", [][]int{nil, {1}, {}}, 0, HashCode([][]int{{}, {1}, {}})},
+		{"null top", [][]int(nil), 0b11, 0},
+		{"depth 2", [][][]int{{nil}}, 0b100, 31 + 31},
+		// mapOf("a" to null).hashCode() is "a".hashCode() xor 0
+		{"null map value", map[string][]int{"a": nil}, 0b10, HashString("a")},
+		{"map value", map[string][]int{"a": {1}}, 0b10, HashString("a") ^ 32},
+		{"set", map[string]struct{}{"a": {}}, 0b10, HashString("a")},
+		{"int", 7, 0b10, 7},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := HashCodeNulls(tc.v, tc.n); got != tc.want {
+				t.Fatalf("HashCodeNulls(%v, %b) = %v, want %v", tc.v, tc.n, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestListIndexOfNulls(t *testing.T) {
+	var none []int
+	xs := [][]int{nil, {1}, {}, nil}
+	tests := []struct {
+		name        string
+		x           any
+		ne, nx      Nulls
+		first, last int
+		contains    bool
+	}{
+		{"null literal", nil, 0b1, 0, 0, 3, true},
+		{"null list", none, 0b1, 0b1, 0, 3, true},
+		{"empty list", []int{}, 0b1, 0b1, 2, 2, true},
+		{"element", []int{1}, 0b1, 0b1, 1, 1, true},
+		{"missing", []int{2}, 0b1, 0b1, -1, -1, false},
+		// List<List<Int>> from Go with nil elements and a non-null argument: nil is empty (the negative case)
+		{"non-null elements", []int{}, 0, 0, 0, 3, true},
+		// a nullable argument that is null against non-null elements: never equal to a (nil) empty element
+		{"null argument, non-null elements", none, 0, 0b1, -1, -1, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ListIndexOfNulls(xs, tc.x, tc.ne, tc.nx); got != tc.first {
+				t.Fatalf("ListIndexOfNulls = %v, want %v", got, tc.first)
+			}
+			if got := ListLastIndexOfNulls(xs, tc.x, tc.ne, tc.nx); got != tc.last {
+				t.Fatalf("ListLastIndexOfNulls = %v, want %v", got, tc.last)
+			}
+			if got := ListContainsNulls(xs, tc.x, tc.ne, tc.nx); got != tc.contains {
+				t.Fatalf("ListContainsNulls = %v, want %v", got, tc.contains)
+			}
+		})
+	}
+}
+
+// TestNullsAllocs: the Nulls forms allocate no more than the plain ones (P-346): the bits cost a shift, not an allocation.
+func TestNullsAllocs(t *testing.T) {
+	xs := [][]int{nil, {1}, {}}
+	ys := [][]int{nil, {1}, {}}
+	tests := []struct {
+		name           string
+		direct, helper func()
+	}{
+		{"equals", func() { _ = Equals(xs, ys) }, func() { _ = EqualsNulls(xs, ys, 0b10, 0b10) }},
+		{"hash", func() { _ = HashCode(xs) }, func() { _ = HashCodeNulls(xs, 0b10) }},
+		{"indexOf", func() { _ = ListIndexOf(xs, []int{2}) }, func() { _ = ListIndexOfNulls(xs, []int{2}, 0b1, 0b1) }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			direct := testing.AllocsPerRun(100, tc.direct)
+			helper := testing.AllocsPerRun(100, tc.helper)
+			t.Logf("allocations: Nulls form %v, plain form %v", helper, direct)
+			if helper > direct {
+				t.Fatalf("allocations: Nulls form %v, plain form %v", helper, direct)
+			}
+		})
+	}
+}

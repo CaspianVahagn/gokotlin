@@ -1,0 +1,22 @@
+list: contains(null)=true in=true indexOf(null)=0 lastIndexOf(null)=3
+list: indexOf([])=2 indexOf([1])=1 contains(e)=true indexOf(e)=0
+list, e empty: contains(null)=true in=true indexOf(null)=0 lastIndexOf(null)=3
+list, e empty: indexOf([])=2 indexOf([1])=1 contains(e)=true indexOf(e)=2
+null vs null: ==true !=false equals=true hash=true
+null vs empty: ==false !=true equals=false hash=false
+empty vs null: ==false !=true equals=false hash=false
+any: true false
+hash 954304
+nullable: true false
+mutable: true -1 true
+array: true 0 1 false true
+bytes: 0 true
+maps: 1 false true
+deep: false true 0 1
+map: true 1 false true false
+data: false true false
+pair: (null, 1) false true (null, null, 1) false
+pairs: [(null, 1), ([], 2)] -1 0
+[null, [1], [], null] {a=null, b=[]}
+go map: true true
+go list: true 0 true true

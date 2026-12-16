@@ -1,0 +1,17 @@
+interface method: null=false size=0
+interface method, size only: 0
+json property: names=false tags=false raw=false any=false size=0 text=[]
+json property, untagged class: false
+lambda: 0 null=false
+function reference: 0 null=false
+lambda, size only: 1 -1
+[][]byte element: null=false [1, 0, 1]
+tuple component: null=false 0
+destructured: null=false 0
+destructured, no conversion: null=false 0 0
+destructured, size only: 0
+tuple, no conversion: null=false (0, 0, [])
+tuple in a Result: null=false
+Result value: null=false
+plain read, size only: 0
+MutableList local: null=false size=0

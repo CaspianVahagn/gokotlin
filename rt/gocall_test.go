@@ -717,3 +717,52 @@ func TestEOFLaterEndsAKotlinReadLoopWithEveryByte(t *testing.T) {
 		t.Fatalf("ReadString loop: %q, ended by %v", lines, res.panicked)
 	}
 }
+
+// TestGoNilsAreEmpty (P-346): a nil slice or map that a Go result hands over where Kotlin's type is non-null is the empty value: the success of
+// ResultOfBytes / ResultOfSlice / ResultOfMap, a nil element of a `[][]byte` (Int8sList). The list of Int8sList itself stays nil for nil (P-340 reads).
+func TestGoNilsAreEmpty(t *testing.T) {
+	if r := ResultOfBytes(nil, nil); r.IsFailure() || r.Value() == nil || len(r.Value()) != 0 {
+		t.Fatalf("ResultOfBytes(nil) = %v", r.Value())
+	}
+	if r := ResultOfSlice([]string(nil), nil); r.IsFailure() || r.Value() == nil {
+		t.Fatalf("ResultOfSlice(nil) = %#v", r.Value())
+	}
+	if r := ResultOfSlice([]string{"a"}, nil); r.IsFailure() || len(r.Value()) != 1 {
+		t.Fatalf("ResultOfSlice = %#v", r.Value())
+	}
+	if r := ResultOfSlice([]string(nil), io.EOF); !r.IsFailure() {
+		t.Fatal("ResultOfSlice with an error is a success")
+	}
+	if r := ResultOfMap(map[string]int(nil), nil); r.IsFailure() || r.Value() == nil {
+		t.Fatalf("ResultOfMap(nil) = %#v", r.Value())
+	}
+	if r := ResultOfMap(map[string]int(nil), io.EOF); !r.IsFailure() {
+		t.Fatal("ResultOfMap with an error is a success")
+	}
+	xs := Int8sList([][]byte{nil, []byte("a"), {}})
+	if xs[0] == nil || len(xs[0]) != 0 || len(xs[1]) != 1 || xs[2] == nil {
+		t.Fatalf("Int8sList = %#v", xs)
+	}
+	if allocs := testing.AllocsPerRun(100, func() { _ = ResultOfSlice([]string(nil), nil) }); allocs > 1 {
+		t.Fatalf("ResultOfSlice(nil): %v allocations, want the Result only", allocs)
+	}
+}
+
+var sinkInt8s []int8
+
+// TestEmptySliceEntryAllocs (P-346): the entry check of a parameter that Go may hand over as nil, `if p == nil { p = []int8{} }`, allocates nothing, also
+// where the parameter escapes (Go's escape analysis reports `[]int8{} escapes to heap`, but an empty slice is Go's zero-size base, not a new object).
+func TestEmptySliceEntryAllocs(t *testing.T) {
+	entry := func(p []int8) {
+		if p == nil {
+			p = []int8{}
+		}
+		sinkInt8s = p
+	}
+	if allocs := testing.AllocsPerRun(100, func() { entry(nil) }); allocs != 0 {
+		t.Fatalf("entry check: %v allocations", allocs)
+	}
+	if sinkInt8s == nil {
+		t.Fatal("entry check left nil")
+	}
+}

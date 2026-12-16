@@ -808,13 +808,25 @@ class IrToGo(
         }
 
         override fun varargEntry(f: IrFunction): List<GoStmt> {
-            val p = f.parameters.lastOrNull { it.kind == IrParameterKind.Regular }?.takeIf { it.varargElementType != null } ?: return emptyList()
-            if (!EmptyVarargs.mayShowNil(f, p)) return emptyList()
-            val name = local(p, p) ?: return emptyList()
-            val elem = goType(p, p.varargElementType!!) ?: return emptyList()
-            val at = pos(p)
-            val set = Assign(listOf(Ident(name, at)), "=", listOf(CompositeLit(GoType.Slice(elem), emptyList(), at)), at)
-            return listOf(If(cond = Binary("==", Ident(name, at), Ident("nil", at), at), then = Block(listOf(set), at), pos = at))
+            val out = ArrayList<GoStmt>()
+            // P-346 (Q799): a parameter that Go may hand over as nil (a lambda or referenced function as a Go func value, a method of a Go interface)
+            for (p in f.parameters) if (goNil.needsEntry(f, p)) {
+                val name = local(p, p) ?: continue
+                val type = goType(p, p.type) ?: continue
+                out += nilToEmpty(name, type, pos(p))
+            }
+            val p = f.parameters.lastOrNull { it.kind == IrParameterKind.Regular }?.takeIf { it.varargElementType != null } ?: return out
+            if (!EmptyVarargs.mayShowNil(f, p)) return out
+            val name = local(p, p) ?: return out
+            val elem = goType(p, p.varargElementType!!) ?: return out
+            out += nilToEmpty(name, GoType.Slice(elem), pos(p))
+            return out
+        }
+
+        /** `if name == nil { name = T{} }`: the empty slice or map of the slice or map type [type] for a nil one (P-325, P-346; an empty slice does not allocate). */
+        private fun nilToEmpty(name: String, type: GoType, at: SourcePos?): GoStmt {
+            val set = Assign(listOf(Ident(name, at)), "=", listOf(CompositeLit(type, emptyList(), at)), at)
+            return If(cond = Binary("==", Ident(name, at), Ident("nil", at), at), then = Block(listOf(set), at), pos = at)
         }
 
         /** The statements of [f]'s body in a function context of their own: breakables, loop labels (Go labels are per function) and `return` target. */
@@ -1586,6 +1598,11 @@ class IrToGo(
             out += Assign(lhs.map { Ident(it, p) }, ":=", listOf(multi.call), p)
             errorName?.let { out += goCalls.check(it, tmp) }
             goCalls.checkNonNull(multi, lhs, tmp)?.let { out += it }
+            // P-346 (Q799): a nil slice or map value of a non-null type, where a read of the variable may show it as null
+            for (v in components) if (goNil.needsLocal(v)) {
+                val name = local(v, v) ?: continue
+                out += nilToEmpty(name, goType(v, v.type) ?: continue, pos(v))
+            }
             for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
 
@@ -4031,7 +4048,7 @@ class IrToGo(
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             // P-176 (GK-043): `x in xs` / `indexOf` of a list or array whose elements compare with equals (a data class, an interface ...) is `rt.ListContains`, not `slices.Contains`
-            val spec3 = if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2
+            val spec3 = (if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2).let { s -> nullsSpec(s, args0) ?: s }
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             val reported = diagnostics.reports
@@ -4118,6 +4135,24 @@ class IrToGo(
             TypeMapper.goClass(element)?.let { return !GoStub.isInterface(it) && TypeMapper.map(element) is GoType.Pointer }
             val cls = TypeMapper.userClass(element) ?: return false
             return cls.kind == ClassKind.CLASS && cls.modality == Modality.FINAL && !cls.isValue && !cls.isInner && !classes.hasEquals(cls) && TypeMapper.map(element) is GoType.Pointer
+        }
+
+        /**
+         * P-346 (Q809): the `Nulls` form of an equality intrinsic whose receiver nests nullable collections ([TypeMapper.nulls]): `x in xs` / `indexOf` /
+         * `lastIndexOf` of a `List<List<Int>?>` is `rt.ListContainsNulls(xs, x, ne, nx)` (the depths of the elements and of the argument), `contentEquals` of an
+         * `Array<List<Int>?>` is `rt.EqualsNulls`. Null where no depth below the top is nullable, or for any other template ([spec] as it is).
+         */
+        private fun nullsSpec(spec: IntrinsicSpec, args: List<IrExpression?>): IntrinsicSpec? {
+            if (spec.isStatement || args.size != 2) return null
+            val m = NULLS_FORMS.matchEntire(spec.target) ?: return null
+            val first = nullsOf(args[0] ?: return null)
+            val second = nullsOf(args[1] ?: return null)
+            val name = m.groupValues[2]
+            // a list lookup: the elements' depths and the argument's; an equality of two arrays: each side's
+            val (a, b) = if (name == "Equals") first to second else (first ushr 1) to second
+            if (name == "Equals" && (a or b) ushr 1 == 0L || name != "Equals" && (a or b) == 0L) return null
+            fun lit(n: Long) = if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n)
+            return IntrinsicSpec("${m.groupValues[1]}.${name}Nulls(\$0, \$1, ${lit(a)}, ${lit(b)})", null)
         }
 
         /** The key struct of the instance [g] of the key type [key]: `p.AsKey()` of a data class, `rt.KeyOfPair(p)` of a `Pair` (`KeyOfTriple`). */
@@ -5632,6 +5667,10 @@ class IrToGo(
                     return if (kind.op == "!=") Unary("!", test, p) else test
                 }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
+                // P-346 (Q809): collections that hold nullable collections (`List<List<Int>?>`): a nil element is null there, the depths go to rt
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isNullableCollection(it.type) || TypeMapper.isCollection(it.type) }) {
+                    nullsEquality(args[0], args[1], p)?.let { eq -> return if (kind.op == "!=") Unary("!", eq, p) else eq }
+                }
                 // two collections are equal by their elements (P-10, Q169)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isCollection(it.type) }) {
                     val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
@@ -5811,6 +5850,33 @@ class IrToGo(
             return owner.takeIf { GoStub.isStubClass(it) && StdlibMembers.overridesAny(callee) }
         }
 
+        /**
+         * P-346 (Q809): `rt.EqualsNulls(a, b, na, nb)` when the type of [a] or [b] nests a nullable collection below its top ([TypeMapper.nulls], `List<List<Int>?>`):
+         * rt cannot tell a null element from an empty one by the Go value, so the depths come from the static types. Null for any other pair (the plain forms).
+         */
+        private fun nullsEquality(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr? {
+            val na0 = nullsOf(a)
+            val nb0 = nullsOf(b)
+            // a side whose type does not tell (`Any?`, `List<*>`) has the element depths of the other: Kotlin's equals of two lists compares their elements
+            val na = if (TypeMapper.nullsImprecise(uncast(a).type)) (na0 and 1L) or (nb0 and 1L.inv()) else na0
+            val nb = if (TypeMapper.nullsImprecise(uncast(b).type)) (nb0 and 1L) or (na0 and 1L.inv()) else nb0
+            if ((na or nb) ushr 1 == 0L) return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "EqualsNulls"), listOf(wholeRead(a) ?: return null, wholeRead(b) ?: return null, nullsLit(na, p), nullsLit(nb, p)), pos = p)
+        }
+
+        /** [TypeMapper.nulls] of the static type of [e] before an implicit cast (the receiver of `xs.equals(ys)` / `xs.hashCode()` is cast to `Any` in the IR). */
+        private fun nullsOf(e: IrExpression): Long = TypeMapper.nulls(uncast(e).type)
+
+        /** [e] without the implicit casts around it. */
+        private fun uncast(e: IrExpression): IrExpression {
+            var x = e
+            while (x is IrTypeOperatorCall && (x.operator == IrTypeOperator.IMPLICIT_CAST || x.operator == IrTypeOperator.IMPLICIT_NOTNULL)) x = x.argument
+            return x
+        }
+
+        /** An `rt.Nulls` value as a Go binary literal (`0b10`: the elements are nullable collections, P-346). */
+        private fun nullsLit(n: Long, p: SourcePos?): GoExpr = BasicLit(LitKind.INT, if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n), p)
+
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
             val nullable = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableCollection(it) } == true
@@ -5818,8 +5884,12 @@ class IrToGo(
             val nullableArray = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableArray(it) } == true
             return when (callee.name.asString()) {
                 "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable || nullableArray) "ToStringNull" else "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
-                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
-                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "HashCodeNull" else "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "equals" -> nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
+                    ?: Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
+                // P-346 (Q809): a null element of a `List<List<Int>?>` hashes as 0, not as the empty list
+                "hashCode" -> nullsOf(c.arguments[0] ?: return null).takeIf { it ushr 1 != 0L }?.let { n ->
+                    Call(Selector(Ident(imports.use(Templates.RT)), "HashCodeNulls"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, nullsLit(n, p)), pos = p)
+                } ?: Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "HashCodeNull" else "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
                 else -> { unsupported(c, "call of ${callee.name} on a value of type Any"); null }
             }
         }
@@ -5858,6 +5928,9 @@ private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min",
 private val RESULT_WRAPPERS = mapOf("ResultErr" to 1, "ResultOf" to 2, "ResultOfBytes" to 2, "ResultOfPtr" to 2, "ResultOf2" to 3, "ResultOf3" to 4)
 
 private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
+
+/** P-346: the rt equality templates that have a `Nulls` form (`rt.ListContains($0, $1)` -> `rt.ListContainsNulls($0, $1, ne, nx)`): group 1 the package, group 2 the name. */
+private val NULLS_FORMS = Regex("""(`github\.com/CaspianVahagn/gokotlin/rt`)\.(ListContains|ListIndexOf|ListLastIndexOf|Equals)\(\$0, \$1\)""")
 
 /** The element types whose Go `==` is Kotlin's `equals` (P-176): `slices.Contains` serves their lists. Not `Double` / `Float`: `==` of Go is IEEE, `equals` compares the bits. */
 private val GO_EQUAL_ELEMENTS = setOf(

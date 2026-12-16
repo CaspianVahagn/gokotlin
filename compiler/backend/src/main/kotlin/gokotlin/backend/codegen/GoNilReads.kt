@@ -1,6 +1,7 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.Builtins
+import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
@@ -22,6 +23,8 @@ import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrRawFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrReturn
@@ -40,9 +43,12 @@ import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.util.parentClassOrNull
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 
@@ -63,7 +69,7 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  *   P-325 where that matters) or into a Go variadic;
  * - the harmless uses of [EmptyVarargs]: `xs[i]`, `xs.size`, a `for` loop, a stdlib intrinsic whose result is a scalar, an element or a fresh copy, `asList()`
  *   when that view is used harmlessly;
- * - text: a string template, `print` / `println` (they read the static, non-null type: a nil list prints `[]`);
+ * - text: a string template, `print` / `println`, `"" + xs` (they read the static, non-null type: a nil list prints `[]`);
  * - the initializer of, or an assignment to, a local `val` / `var` of such a non-null type whose every read is harmless;
  * - an argument of a function of the program with a body that cannot be overridden (top-level, local, final member, constructor), in a parameter of such a
  *   non-null type whose every read is harmless (interprocedural; a function in a cycle being decided counts as not harmless);
@@ -74,8 +80,19 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  *
  * Anything else counts (a nullable variable, parameter, property, result or element, a store in a property, any other `return`, a capture, `!!`, `== null`,
  * `listOf(x)`, a type parameter, `Any`): such a read is made non-nil, at the read, so the value is the empty array or collection wherever it goes. The common uses (a Go
- * result passed on to Go, iterated, measured, decoded, printed) stay the plain call. Values from Go that enter otherwise (a parameter of a lambda or interface
- * method that Go calls, an element of a Go `[][]byte` / `map[K][]V`, a component of a Go `Pair`, a `Result`) are not covered (see docs/dialect.md).
+ * result passed on to Go, iterated, measured, decoded, printed) stay the plain call.
+ *
+ * P-346 (Q799): the other ways a Go nil enters Kotlin, judged by the same uses:
+ * - a property of a class whose instances Go receives ([goFilled]: an argument of a Go function or method, `json.Unmarshal(data, doc)`; a class with struct tags;
+ *   the classes of their properties): Go may have written nil into it, so a read of a non-null array, list, map or set property of such a class is a Go read too;
+ * - a parameter of a function that Go may call ([needsEntry]: a lambda or a function named by a reference, which may become a Go func value, a method that
+ *   implements a method of a Go interface; not a lambda kept in a local `val` that is only called): the function makes it non-nil on entry
+ *   (`if p == nil { p = []byte{} }`, as P-325's varargs) where its reads may show the nil;
+ * - a variable that a destructured Go call with several results sets (`val (lines, n) = f()`, [needsLocal]): made non-nil after the call where its reads may;
+ * - a `MutableList` local that holds a Go slice field or variable (`val env = cmd.env`, the address `&cmd.Env`): read as a list it is `rt.OrEmpty(*env)`
+ *   where that read may show the nil ([needsDeref]).
+ * Not covered (docs/dialect.md): an element of a Go collection other than a `[][]byte` result (`m[k]` of a Go `map[K][]V` whose value is nil), a component of
+ * the pairs of a Go `iter.Seq2`.
  */
 class GoNilReads(files: List<IrFile>) {
     private val users = files.toSet()
@@ -86,7 +103,15 @@ class GoNilReads(files: List<IrFile>) {
     /** Per symbol: every read harmless; lookups only. A symbol in [deciding] counts as not harmless. */
     private val harmlessSymbols = HashMap<IrValueSymbol, Boolean>()
     private val deciding = HashSet<IrValueSymbol>()
-    private val sources: MutableSet<IrCall> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+    private val sources: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+    /** P-346: the classes of the program whose properties Go may set ([goFilled]); the `MutableList` locals that hold a Go slice place; lookups only. */
+    private val filled = HashSet<IrClass>()
+    private val goMutableLocals = HashSet<IrValueSymbol>()
+    /** The functions of lambdas and anonymous functions (`{ p -> }`, `fun(p) {}`), those of them that only Kotlin calls; lookups only. */
+    private val functionValues = HashSet<IrSymbol>()
+    private val onlyInvoked = HashSet<IrSymbol>()
+    private val lambdaLocals = HashMap<IrValueSymbol, IrSymbol>()
+    private val lambdaReads = HashMap<IrValueSymbol, MutableList<Pair<IrGetValue, IrElement?>>>()
     /** The calls of each function whose result is a non-null slice / map, the functions named other than by a call (a reference), and those declared where a statement or member is; lookups only. */
     private val calls = HashMap<IrSimpleFunctionSymbol, MutableList<IrCall>>()
     private val referenced = HashSet<IrSymbol>()
@@ -96,7 +121,9 @@ class GoNilReads(files: List<IrFile>) {
     private val decidingResults = HashSet<IrSimpleFunctionSymbol>()
 
     init {
-        val candidates = ArrayList<IrCall>()
+        val candidates = ArrayList<IrExpression>()
+        val propertyReads = ArrayList<IrExpression>()
+        val seeds = ArrayList<IrClass>()
         val stack = ArrayList<IrElement>()
         for (f in files) {
             stack += f
@@ -113,10 +140,21 @@ class GoNilReads(files: List<IrFile>) {
                     }
                     if (element is IrCall && nilShaped(element.type)) calls.getOrPut(element.symbol) { ArrayList() } += element
                     if (element is IrCall && (nilShaped(element.type) || mutableList(element.type)) && isGoRead(element)) candidates += element
+                    // P-346: a property read that Go may have written ([goFilled] decides the class once every class is seen)
+                    if ((element is IrCall || element is IrGetField) && nilShaped((element as IrExpression).type) && propertyClass(element) != null) propertyReads += element
+                    // P-346: a class whose instance is given to Go (`unmarshal(data, doc)`), or that carries struct tags
+                    if (element is IrFunctionAccessExpression && GoStub.ofFunction(element.symbol.owner) != null) for (a in element.arguments) if (a != null) seeds += classesIn(uncast(a).type)
+                    if (element is IrClass && hasTags(element)) seeds += element
+                    // P-346: `val env = cmd.env`, a MutableList local of a Go slice place
+                    if (element is IrVariable && !element.isVar && mutableList(element.type) && (element.initializer as? IrCall)?.let { mutableList(it.type) && isGoRead(it) } == true) goMutableLocals += element.symbol
                     when (element) {
                         is IrCallableReference<*> -> reference(element.symbol)
                         is IrRawFunctionReference -> reference(element.symbol)
                         is IrRichCallableReference<*> -> element.reflectionTargetSymbol?.let(::reference)
+                        is IrFunctionExpression -> functionValues += element.function.symbol
+                        // `val f = { xs -> ... }`: the lambda of a local whose reads are calls of it (decided after the walk)
+                        is IrVariable -> if (!element.isVar) (element.initializer as? IrFunctionExpression)?.let { lambdaLocals[element.symbol] = it.function.symbol }
+                        is IrGetValue -> if (element.symbol in lambdaLocals) lambdaReads.getOrPut(element.symbol) { ArrayList() } += (element to parent)
                         // a named function: a member, an accessor, a top-level or local declaration (a lambda's function sits in an expression)
                         is IrSimpleFunction -> if (parent is IrFile || parent is IrClass || parent is IrProperty || parent is IrBlockBody || (parent is IrContainerExpression && parent.origin == null)) declared += element.symbol
                         else -> {}
@@ -128,7 +166,59 @@ class GoNilReads(files: List<IrFile>) {
             })
             stack.clear()
         }
+        // a lambda that only Kotlin calls: kept in a local `val` whose every read is the receiver of its `invoke`
+        for ((v, fn) in lambdaLocals) if (lambdaReads[v].orEmpty().all { (read, parent) -> parent is IrCall && parent.symbol.owner.name.asString() == "invoke" && parent.arguments.firstOrNull() === read }) onlyInvoked += fn
+        for (c in seeds) fill(c)
+        for (r in propertyReads) if (propertyClass(r) in filled) candidates += r
         for (c in candidates) if (!harmless(c)) sources += c
+    }
+
+    /** P-346: [c] and the classes of the program that its properties hold (`List<Inner>`, `Map<String, Inner>`, `Inner?`) are [filled]. */
+    private fun fill(c: IrClass) {
+        if (c.fileOrNull !in users || !filled.add(c)) return
+        for (d in c.declarations) {
+            val field = (d as? IrProperty)?.backingField ?: continue
+            classesIn(field.type).forEach(::fill)
+        }
+    }
+
+    /** The classes of the program in [t] and its type arguments. */
+    private fun classesIn(t: IrType): List<IrClass> {
+        val out = ArrayList<IrClass>()
+        fun walk(x: IrType, depth: Int) {
+            if (depth > 8 || x !is IrSimpleType) return
+            TypeMapper.userClass(x)?.let { out += it }
+            for (a in x.arguments) (a as? IrTypeProjection)?.type?.let { walk(it, depth + 1) }
+        }
+        walk(t, 0)
+        return out
+    }
+
+    /** The class of the program that owns the property [e] reads (a default getter call, a read of the backing field); null for any other expression. */
+    private fun propertyClass(e: IrElement): IrClass? {
+        val field = when (e) {
+            is IrGetField -> e.symbol.owner
+            is IrCall -> e.symbol.owner.takeIf { f -> f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }?.correspondingPropertySymbol?.owner?.takeIf { it.getter === e.symbol.owner }?.backingField
+            else -> null
+        } ?: return null
+        val c = field.parentClassOrNull ?: return null
+        return c.takeIf { it.fileOrNull in users }
+    }
+
+    /** A class with struct tags (`@GoTags("json")`, a preset, `@GoTag` on a property): made for a Go codec, which may write nil into its properties. */
+    private fun hasTags(c: IrClass): Boolean {
+        fun tag(a: org.jetbrains.kotlin.ir.expressions.IrConstructorCall): Boolean {
+            val fq = a.type.classFqName?.asString() ?: return false
+            return fq.startsWith("gokotlin.GoTag") || a.type.classOrNull?.owner?.annotations?.any { it.type.classFqName?.asString() == "gokotlin.GoTags" } == true
+        }
+        return c.annotations.any(::tag) || c.declarations.any { d -> d is IrProperty && d.annotations.any(::tag) }
+    }
+
+    /** [e] without the implicit casts around it. */
+    private fun uncast(e: IrExpression): IrExpression {
+        var x = e
+        while (x is IrTypeOperatorCall && (x.operator == IrTypeOperator.IMPLICIT_CAST || x.operator == IrTypeOperator.IMPLICIT_NOTNULL)) x = x.argument
+        return x
     }
 
     /** [s] is named other than by a call: a function reference, a property reference (its accessors). */
@@ -138,13 +228,51 @@ class GoNilReads(files: List<IrFile>) {
     }
 
     /** True when the Go read [e] is made non-nil (`rt.OrEmpty` / `rt.OrEmptyMap`, see [GoNilReads]). */
-    fun needs(e: IrExpression): Boolean = e is IrCall && nilShaped(e.type) && e in sources
+    fun needs(e: IrExpression): Boolean = (e is IrCall || e is IrGetField) && nilShaped(e.type) && e in sources
 
     /**
      * True when the slice of the Go read [e], a `MutableList` (the address of a Go field or variable, `&r.Env`, never nil itself), is made non-nil where it is
      * read as a list (`rt.OrEmpty(*p)`, see [GoNilReads]). The address itself stays as it is: a write through it (`cmd.env.add(x)`) must reach the Go field.
      */
-    fun needsDeref(e: IrExpression): Boolean = e is IrCall && mutableList(e.type) && e in sources
+    fun needsDeref(e: IrExpression): Boolean =
+        (e is IrCall && mutableList(e.type) && e in sources) || (e is IrGetValue && e.symbol in goMutableLocals && mutableList(e.type) && !harmless(e))
+
+    /**
+     * P-346 (Q799): true when [f] makes its parameter [p] non-nil on entry (`if p == nil { p = []byte{} }`): [p] is a non-null array, list, map or set, Go may call
+     * [f] with a nil there (a lambda or a referenced function, which may become a Go func value; a method that implements a method of a Go interface), and a read of
+     * [p] in the body may reach a place where nil reads as `null`. A call from Kotlin never passes such a nil (a Go read given to it is made non-nil at the read).
+     */
+    fun needsEntry(f: IrFunction, p: IrValueParameter): Boolean {
+        if (p.kind != IrParameterKind.Regular || p.varargElementType != null || !nilShaped(p.type) || f.body == null) return false
+        if (!goMayCall(f)) return false
+        return !readsHarmless(p.symbol)
+    }
+
+    /** P-346 (Q799): true when the variable [v] of a destructured Go call (`val (lines, n) = f()`) is made non-nil after the call: its reads may show the nil. */
+    fun needsLocal(v: IrVariable): Boolean = nilShaped(v.type) && !readsHarmless(v.symbol)
+
+    /** Every read of [s] is harmless (see [harmlessSymbol], without its question who calls a parameter's function). */
+    private fun readsHarmless(s: IrValueSymbol): Boolean {
+        harmlessSymbols[s]?.let { return it }
+        entryReads[s]?.let { return it }
+        if (!deciding.add(s)) return false
+        val result = try { reads[s].orEmpty().all { harmless(it) } } finally { deciding.remove(s) }
+        entryReads[s] = result
+        return result
+    }
+
+    private val entryReads = HashMap<IrValueSymbol, Boolean>()
+
+    /** A function that Go may call: a lambda, a function named by a reference (both may become a Go func value), an implementation of a Go interface's method. */
+    private fun goMayCall(f: IrFunction): Boolean {
+        if (f.symbol in referenced) return true
+        if (f.symbol in functionValues) return f.symbol !in onlyInvoked
+        return f is IrSimpleFunction && implementsGo(f, 0)
+    }
+
+    private fun implementsGo(f: IrSimpleFunction, depth: Int): Boolean = depth < 32 && f.overriddenSymbols.any { o ->
+        (o.owner.parent as? IrClass)?.let { GoStub.isStubClass(it) } == true || implementsGo(o.owner, depth + 1)
+    }
 
     /** True when [e], a value of a non-null slice / map type, cannot reach a place where nil reads as `null` (see [GoNilReads]). */
     private fun harmless(e: IrExpression): Boolean {
@@ -189,6 +317,8 @@ class GoNilReads(files: List<IrFile>) {
         if (c is IrCall) {
             val f = c.symbol.owner
             if (isPrint(f)) return true
+            // P-346: `"" + xs` is text of the static, non-null type, as a template is (`rt.ToString`: a nil list prints `[]`)
+            if (i == 1 && isStringPlus(f)) return true
             if (EmptyVarargs.harmlessArgument(c, f, i) { nilShaped(it) || mutableList(it) }) return true
             if (i == 0 && EmptyVarargs.isView(c)) return harmless(c)
             // a copy into a new slice (`toList()`, `toMutableList()`: `append([]$T0{}, $0...)`), never the receiver itself
@@ -261,6 +391,10 @@ class GoNilReads(files: List<IrFile>) {
     /** `print` / `println` of the stdlib: the text of the value's static (non-null) type. */
     private fun isPrint(f: IrSimpleFunction): Boolean =
         (f.name.asString() == "println" || f.name.asString() == "print") && (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.io"
+
+    /** `String.plus(other: Any?)`: the text of [other]. */
+    private fun isStringPlus(f: IrSimpleFunction): Boolean =
+        f.name.asString() == "plus" && (f.parent as? IrClass)?.let { it.name.asString() == "String" && (it.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" } == true
 
     /** A read of a Go value: a call of a binding stub (a function, method, field or package variable getter). */
     private fun isGoRead(c: IrCall): Boolean {

@@ -184,3 +184,57 @@ func TestCastsSeeBytesAsByteArray(t *testing.T) {
 		t.Fatal("the fallback accepted another type")
 	}
 }
+
+func TestUnsafeStringAndBytes(t *testing.T) {
+	b := []int8{104, 105, -61, -87}
+	s := UnsafeString(b)
+	if s != "hié" {
+		t.Fatalf("UnsafeString = %q", s)
+	}
+	b[0] = 72 // the string shares the memory
+	if s != "Hié" {
+		t.Fatalf("string does not alias: %q", s)
+	}
+	if UnsafeString(nil) != "" || UnsafeString([]int8{}) != "" {
+		t.Fatal("empty")
+	}
+	lit := "abc"
+	u := UnsafeBytes(lit)
+	if len(u) != 3 || cap(u) != 3 || u[0] != 97 || u[2] != 99 {
+		t.Fatalf("UnsafeBytes = %v cap %d", u, cap(u))
+	}
+	if e := UnsafeBytes(""); e == nil || len(e) != 0 {
+		t.Fatalf("empty = %v", e)
+	}
+}
+
+func TestAppendString(t *testing.T) {
+	b := AppendString(nil, "hé")
+	b = AppendString(b, "!")
+	if got := DecodeToString(b); got != "hé!" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestByteBuilder(t *testing.T) {
+	b := NewByteBuilder(2)
+	b.AppendByte(97)
+	b.AppendBytes([]int8{98, 99})
+	b.AppendRange([]int8{1, 100, 101, 2}, 1, 3)
+	b.AppendString("é")
+	if got := DecodeToString(b.Bytes()); got != "abcdeé" || b.Len() != 7 {
+		t.Fatalf("got %q len %d", got, b.Len())
+	}
+	if c := b.Bytes(); cap(c) != len(c) {
+		t.Fatalf("view capacity %d", cap(c))
+	}
+	cp := b.Copy()
+	b.Clear()
+	if b.Len() != 0 || DecodeToString(cp) != "abcdeé" {
+		t.Fatal("clear / copy")
+	}
+	b.AppendString("Z")
+	if DecodeToString(b.Bytes()) != "Z" || DecodeToString(cp) != "abcdeé" {
+		t.Fatal("reuse")
+	}
+}

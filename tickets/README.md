@@ -513,7 +513,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-330 | `rt` without `net/http`: HTTP client support in a subpackage (MK-24) | — | scout |
 | [x] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
 | [x] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
-| [ ] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
+| [x] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
 | [x] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
 | [x] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
 | [ ] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21, Q795) | — | scout |
@@ -526,7 +526,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-343 | **Silently wrong.** A null nullable collection given to `Any?` is a typed nil, not null (Q806) | P-340 | major |
 | [x] | P-344 | Codegen from goktmark GM-07: `ArrayList` field as `[]T`, plain type assertion after `is`, `maxOf` as Go `max` (MK-33) | — | major |
 | [ ] | P-345 | A Kotlin call through a Kotlin interface that extends a Go interface skips the Go bridge (MK-34) | P-334 | major |
-| [ ] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
+| [x] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
 | [ ] | P-347 | **Blocks goktmark.** Value classes with several properties are Go struct values (ADR-0055 phase 1, MK-04; 0.10.x) | P-332 | major |
 | [ ] | P-348 | A nullable struct value class is `rt.Opt[T]`, not a box (ADR-0055 phase 2; 0.10.x) | P-347 | major |
 | [ ] | P-349 | `Pair` / `Triple` results of non-inline functions are Go multiple results (ADR-0055 phase 3, MK-22; 0.11.0) | P-332, P-331 | major |

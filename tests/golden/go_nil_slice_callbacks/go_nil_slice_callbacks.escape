@@ -1,0 +1,7 @@
+# P-346: the conversions inline and add no allocation: rt.OrEmpty / rt.OrEmptyMap (the reads of properties that Go fills, the components of Go tuples),
+# rt.ResultOfSlice (the value of an fResult twin); the entry check `if p == nil { p = []int8{} }` is Go's zero-size empty slice (rt
+# TestEmptySliceEntryAllocs); the parameter of a Go interface method whose body only measures it gets no check and does not escape
+inlining call to rt.OrEmpty
+inlining call to rt.OrEmptyMap
+can inline rt.ResultOfSlice
+go_nil_slice_callbacks.kt:37:36: p does not escape

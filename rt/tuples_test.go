@@ -417,3 +417,34 @@ func BenchmarkWiden(b *testing.B) {
 		}
 	})
 }
+
+// TestTupleNullCollectionComponent (P-346): a component of a slice or map type that is nil is the null of a `Pair<List<Int>?, ...>`: it prints `null`,
+// equals only null and hashes as 0; an `Any` component (an interface) that holds a nil slice is the empty list (ADR-0019).
+func TestTupleNullCollectionComponent(t *testing.T) {
+	var none []int
+	var noMap map[string]int
+	p := &Pair[[]int, int]{First: none, Second: 1}
+	if got := p.String(); got != "(null, 1)" {
+		t.Errorf("String = %q", got)
+	}
+	if p.Equals(&Pair[[]int, int]{First: []int{}, Second: 1}) || !p.Equals(&Pair[[]int, int]{First: nil, Second: 1}) {
+		t.Error("a null list component equals only null")
+	}
+	if !p.Equals(&Pair[any, any]{First: nil, Second: 1}) {
+		t.Error("a null list component equals the null of a widened pair")
+	}
+	if p.HashCode() != (&Pair[any, int]{First: nil, Second: 1}).HashCode() {
+		t.Error("a null list component hashes as null")
+	}
+	tr := &Triple[[]int, map[string]int, int]{First: none, Second: noMap, Third: 1}
+	if got := tr.String(); got != "(null, null, 1)" {
+		t.Errorf("Triple String = %q", got)
+	}
+	if tr.Equals(&Triple[[]int, map[string]int, int]{First: none, Second: map[string]int{}, Third: 1}) {
+		t.Error("a null map component equals only null")
+	}
+	held := &Pair[any, int]{First: none, Second: 1}
+	if got := held.String(); got != "([], 1)" {
+		t.Errorf("an Any component that holds a nil slice: String = %q", got)
+	}
+}

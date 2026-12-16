@@ -92,7 +92,7 @@ func IsFile(path string) bool {
 
 // The names (not the paths) in [dir], sorted; empty when it does not exist.
 func ListNames(dir string) []string {
-	_t1 := rt.ResultOf(os.ReadDir(dir))
+	_t1 := rt.ResultOfSlice(os.ReadDir(dir))
 //line ../../../src/main/kotlin/Fs.kt:35:44
 	var _t2 []fs.DirEntry
 //line ../../../src/main/kotlin/Fs.kt:35:44

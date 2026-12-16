@@ -898,6 +898,52 @@ object TypeMapper {
 
     private fun nullableArrayType(type: IrType): GoType? = if (type is IrSimpleType && type.isMarkedNullable()) arrayType(type.makeNotNull()) else null
 
+    /**
+     * P-346 (Q809): the `rt.Nulls` of [type], the depths at which a nil slice or map is `null` in a value of this type: bit 0 when [type] itself is a nullable
+     * collection or array, bit 1 when its elements (the elements of a list, set or `Array<T>`, the values of a map) are, and so on down the element types
+     * (`List<List<Int>?>` is `0b10`, `Map<String, List<Int>?>?` is `0b11`). A type parameter, a star projection, `Any` or any other element type ends the walk
+     * (rt sees its values as they are). Zero where no depth is nullable.
+     */
+    fun nulls(type: IrType): Long {
+        var mask = 0L
+        var t: IrType? = type
+        var depth = 0
+        while (t is IrSimpleType && depth < 64) {
+            if (isNullableCollection(t) || isNullableArray(t)) mask = mask or (1L shl depth)
+            val nonNull = if (t.isMarkedNullable()) t.makeNotNull() else t
+            val element = when {
+                isMap(nonNull) -> 1
+                isSliceView(nonNull) || isSet(nonNull) || isMutableList(nonNull) || fqName(nonNull) == "kotlin.Array" -> 0
+                else -> break
+            }
+            t = ((nonNull as IrSimpleType).arguments.getOrNull(element) as? IrTypeProjection)?.type
+            depth++
+        }
+        return mask
+    }
+
+    /**
+     * P-346: true when [type] does not say whether the elements of its collections may be null: it is, or its elements (map values) at some depth are, `Any`,
+     * a type parameter or a star projection (`Any?`, `List<*>`, `Collection<T>`). [nulls] gives such a type no bits below the top; an equality with a value of a
+     * precise type takes that one's (`xs.equals(other)` with `other: Any?`).
+     */
+    fun nullsImprecise(type: IrType): Boolean {
+        var t: IrType? = type
+        var depth = 0
+        while (depth < 64) {
+            if (t !is IrSimpleType || t.classifier is IrTypeParameterSymbol || t.classFqName?.asString() == "kotlin.Any") return true
+            val nonNull = if (t.isMarkedNullable()) t.makeNotNull() else t
+            val element = when {
+                isMap(nonNull) -> 1
+                isSliceView(nonNull) || isSet(nonNull) || isMutableList(nonNull) || fqName(nonNull) == "kotlin.Array" -> 0
+                else -> return false
+            }
+            t = ((nonNull as IrSimpleType).arguments.getOrNull(element) as? IrTypeProjection)?.type
+            depth++
+        }
+        return false
+    }
+
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */
     private fun arrayType(type: IrType): GoType? {
         val fq = fqName(type) ?: return null
@@ -910,6 +956,8 @@ object TypeMapper {
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) } ?: when {
         // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
         fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
+        // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)
+        fq == "kotlin.text.ByteBuilder" -> GoType.Pointer(GoType.Named("rt", "ByteBuilder"))
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
         fq == "gokotlin.sync.WaitGroup" -> GoType.Pointer(GoType.Named("sync", "WaitGroup"))
         // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)

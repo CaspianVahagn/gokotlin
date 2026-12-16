@@ -49,7 +49,7 @@ func main() {
 	d := NewDoc([]string{"x"}, []int{1}, []int64{1}, []float64{1.0}, []float32{1.0}, []int16{1}, []bool{true}, []rune{'a'}, []int8{1})
 	rt.Check(json.Unmarshal([]byte(`{"names": null, "ints": null, "longs": null, "doubles": null, "floats": null, "shorts": null, "bools": null, "chars": null, "bytes": null}`), d))
 //line nil_slice_copies.kt:34:5
-	fmt.Println(Json(d.Names) + " " + strconv.Itoa(len(d.Names)) + " " + Json(d.Ints) + " " + strconv.Itoa(len(d.Ints)))
+	fmt.Println(string(rt.Must(json.Marshal(d.Names))) + " " + strconv.Itoa(len(d.Names)) + " " + string(rt.Must(json.Marshal(d.Ints))) + " " + strconv.Itoa(len(d.Ints)))
 //line nil_slice_copies.kt:37:5
 	names := append([]string{}, d.Names...)
 	Report("Array.copyOf", rt.SliceOrNil(names))

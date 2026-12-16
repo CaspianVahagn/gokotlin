@@ -26,9 +26,24 @@ type Entry[K, V any] struct {
 	Value V
 }
 
+// component is the component x of a tuple as the `any` that its text, equality and hash read: a nil slice or map is null (the nil interface) where
+// the component's type is a slice or map, the null of a `List<Int>?` component (ADR-0019, P-346; a non-null one is never nil: the program makes
+// none, and the tuples of Go results are made non-nil); a component of type Any (an interface) keeps what it holds.
+func component[T any](x T) any {
+	v := any(x)
+	switch v.(type) {
+	case nil, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, string, bool:
+		return v // the common components, without the type's kind
+	}
+	if k := reflect.TypeFor[T]().Kind(); (k == reflect.Slice || k == reflect.Map) && reflect.ValueOf(v).IsNil() {
+		return nil
+	}
+	return v
+}
+
 // String is the text of `toString()`: `(1, 2)`, each component printed as Kotlin prints it (`null`, `5.0`, ...).
 func (p *Pair[A, B]) String() string {
-	return "(" + ToString(p.First) + ", " + ToString(p.Second) + ")"
+	return "(" + ToString(component(p.First)) + ", " + ToString(component(p.Second)) + ")"
 }
 
 // Equals is `equals` of a data class (D20): the other is a Pair too and every component is Equals to its counterpart. The other Pair may have other
@@ -43,20 +58,22 @@ func (p *Pair[A, B]) Equals(other any) bool {
 		return true
 	}
 	first, second := o.parts()
-	return Equals(p.First, first) && Equals(p.Second, second)
+	return Equals(component(p.First), first) && Equals(component(p.Second), second)
 }
 
 // pairParts is a *Pair of any type arguments: its components as values of type any (P-195).
 type pairParts interface{ parts() (any, any) }
 
-func (p *Pair[A, B]) parts() (any, any) { return p.First, p.Second }
+func (p *Pair[A, B]) parts() (any, any) { return component(p.First), component(p.Second) }
 
 // HashCode is Kotlin's `31 * first.hashCode() + second.hashCode()`.
-func (p *Pair[A, B]) HashCode() int { return HashCombine(HashAny(p.First), HashAny(p.Second)) }
+func (p *Pair[A, B]) HashCode() int {
+	return HashCombine(HashAny(component(p.First)), HashAny(component(p.Second)))
+}
 
 // String is the text of `toString()`: `(1, 2, 3)`.
 func (t *Triple[A, B, C]) String() string {
-	return "(" + ToString(t.First) + ", " + ToString(t.Second) + ", " + ToString(t.Third) + ")"
+	return "(" + ToString(component(t.First)) + ", " + ToString(component(t.Second)) + ", " + ToString(component(t.Third)) + ")"
 }
 
 // Equals is `equals` of a data class (D20), as for Pair also against a Triple of other type arguments (P-195).
@@ -69,17 +86,19 @@ func (t *Triple[A, B, C]) Equals(other any) bool {
 		return true
 	}
 	first, second, third := o.parts()
-	return Equals(t.First, first) && Equals(t.Second, second) && Equals(t.Third, third)
+	return Equals(component(t.First), first) && Equals(component(t.Second), second) && Equals(component(t.Third), third)
 }
 
 // tripleParts is a *Triple of any type arguments: its components as values of type any (P-195).
 type tripleParts interface{ parts() (any, any, any) }
 
-func (t *Triple[A, B, C]) parts() (any, any, any) { return t.First, t.Second, t.Third }
+func (t *Triple[A, B, C]) parts() (any, any, any) {
+	return component(t.First), component(t.Second), component(t.Third)
+}
 
 // HashCode is Kotlin's hash of a data class of three properties.
 func (t *Triple[A, B, C]) HashCode() int {
-	return HashCombine(HashCombine(HashAny(t.First), HashAny(t.Second)), HashAny(t.Third))
+	return HashCombine(HashCombine(HashAny(component(t.First)), HashAny(component(t.Second))), HashAny(component(t.Third)))
 }
 
 // HashAny is `x.hashCode()` of a value of type Any? that is a Kotlin primitive, a Pair or Triple, or a class with a HashCode method; null is 0. The box
