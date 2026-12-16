@@ -1,0 +1,50 @@
+truetruetrue true false true
+truetruetruetruenulltrue
+int 8, double 2.5, number 6, no, no, other Meters(v=3), other RED
+number 1 / false true 1 true
+number 2 / false true 2 true
+number 3 / false true 3 true
+number 4 / false true 4 true
+number 5.5 / false true 5.5 true
+number 6.5 / false true 6.5 true
+char c / true false null false
+string s / true false null false
+other true / true false null false
+other 7 / true false null false
+null / true true null false
+number 1; number 2; number 3; number 4; number 5; number 6; char; string; other; other; 
+int 42
+number 41
+number 2
+not a number
+44 300 300 300 300.0 300.0
+112 4464 70000 70000 70000.0 70000.0
+-3 -3 -3 -3 -3.99 -3.99
+0 -7168 10000000000 10000000000 1.0E10 1.0E10
+0 0 0 0 NaN NaN
+2 2 2 2 2.5 2.5
+-1 -1 -1 -1 -1.0 -1.0
+-
+17
+null
+1.5
+6.75
+Int 1, Long 2, Double 3.0, other number 4.0
+11
+42.5
+truefalsefalse
+null 3 false true false true
+3 3 true true false true
+3 3 false true false true
+2.0 2.0 false false false false
+Measure(v=2.5, unit=m)
+truefalsetrue
+[1, 2, 0.5]
+null
+true true 3 1.5 true
+true true 4 null false
+9
+truefalsefalse
+ClassCastException string cannot be cast to kotlin.Number
+NullPointerException null cannot be cast to non-null type kotlin.Number
+ClassCastException int32 cannot be cast to kotlin.Number

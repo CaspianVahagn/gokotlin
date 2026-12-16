@@ -2494,6 +2494,9 @@ class IrToGo(
                 if (TypeMapper.isTypeParam(tested)) typeParamCase = tested
                 val st = if (c is IrTypeOperatorCall) structTarget(tested) else null
                 if (st != null) { structs += st; out += st; out += GoType.Pointer(st); return true }
+                // P-352: `is Number` is the case of every Go type a number has (`case int8, int16, int, int64, float32, float64:`); a case of several types binds the
+                // subject's `any`, which is what a `Number` is, so the branch reads the subject as it is (no narrowing)
+                if (c is IrTypeOperatorCall && TypeMapper.isNumber(tested)) { out += TypeMapper.numberGoTypes(); return true }
                 val t = goType(c, tested) ?: return false
                 out += t
                 return true
@@ -2688,6 +2691,13 @@ class IrToGo(
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
             // P-184 (Q517): an operand of a primitive or `String` type, a box of one, or `null` (a reified cast after inlining): the static types decide
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && !TypeMapper.isTypeParam(e.typeOperand)) valueOperand(arg)?.let { return valueOperandOperator(e, it) }
+            // P-352: `is Number`, `as Number`, `as? Number` and the smart cast to `Number` of an `Any`, an interface value or a type parameter: the rt tests and casts of rt/number.go
+            if (TypeMapper.isNumber(e.typeOperand)) {
+                val x = castOperand(arg, expr(arg) ?: return null, e.typeOperand)
+                // a cast of a value that Kotlin already types as a `Number` (`(x as Number)` after `x is Number` smart-cast it) cannot fail: the operand
+                val proven = TypeMapper.isNumber(arg.type) && (!arg.type.isMarkedNullable() || e.typeOperand.isMarkedNullable() || e.operator == IrTypeOperator.SAFE_CAST)
+                return if (e.operator == IrTypeOperator.IMPLICIT_CAST || (proven && (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST))) x else numberCast(e, x)
+            }
             // `x as T` / `x as? T` of a non-null operand whose static type is already a subtype of `T` (P-157: a reified `T` substituted by the type of the smart-cast operand): the value, no assertion
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
                 from != null && from == target &&
@@ -2751,6 +2761,23 @@ class IrToGo(
             }
         }
 
+        /**
+         * P-352: the run-time `is` / `!is` / `as` / `as?` of [e], whose target is `Number` or `Number?`, on [x], the operand as an `any`: `rt.IsNumber(x)` (`rt.IsNumberOrNil` for
+         * `is Number?`), `rt.AsNumber(x)` (the NullPointerException / ClassCastException of `rt.As`), `rt.AsNumberOrNil(x)` for `as?`, `rt.AsNumberOrNilCast(x)` for `as Number?`.
+         * A `Number` is an `any` ([TypeMapper.isNumber]), so the result is [x] itself where it passes. A smart cast is never one of these: it is the operand.
+         */
+        private fun numberCast(e: IrTypeOperatorCall, x: GoExpr): GoExpr {
+            val p = pos(e)
+            val nullable = e.typeOperand.isMarkedNullable()
+            fun rt(name: String) = Call(Selector(Ident(imports.use(Templates.RT)), name), listOf(x), pos = p)
+            return when (e.operator) {
+                IrTypeOperator.INSTANCEOF -> rt(if (nullable) "IsNumberOrNil" else "IsNumber")
+                IrTypeOperator.NOT_INSTANCEOF -> Unary("!", rt(if (nullable) "IsNumberOrNil" else "IsNumber"), p)
+                IrTypeOperator.SAFE_CAST -> rt("AsNumberOrNil")
+                else -> rt(if (nullable) "AsNumberOrNilCast" else "AsNumber")
+            }
+        }
+
         /** P-344: the casts of this file that a dominating `is` test guarantees (identity), computed once per file. */
         private val guaranteedCasts: Set<IrTypeOperatorCall> by lazy { GuaranteedCasts.find(file) }
 
@@ -2768,7 +2795,7 @@ class IrToGo(
             if (structTarget(target) != null || isByteArray(target) || unviews(arg, target) || holdsBytes(arg.type)) return false
             val cls = TypeMapper.userClass(target)
             val classTarget = cls != null && (cls.kind == ClassKind.CLASS || cls.kind == ClassKind.INTERFACE) && !cls.isValue && cls.typeParameters.isEmpty()
-            return classTarget || TypeMapper.isPrimitive(target)
+            return classTarget || TypeMapper.isPrimitive(target) || TypeMapper.isNumber(target) // P-352: the smart cast to `Number` is the operand itself
         }
 
         /** P-235: `x is ByteArray` / `x is Any` (also `!is`, a nullable target) of a `ByteArray`, or `is ByteArray?` of a `ByteArray?`: always true, a constant ([byteArrayOperand]). */
@@ -2831,6 +2858,9 @@ class IrToGo(
             // `isType<Int>("x")`, a reified `x is T` inlined with an operand of an unrelated primitive type (P-129, Q437): never an instance, `false` (staticTypeTest warns)
             if (TypeMapper.isPrimitive(e.argument.type) && TypeMapper.isPrimitive(e.typeOperand) && !e.argument.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
                 TypeMapper.fqName(e.typeOperand) != TypeMapper.fqName(e.argument.type)) return e.operator == IrTypeOperator.NOT_INSTANCEOF
+            // P-352: `x is Number` of a primitive: an instance when it is a Byte, Short, Int, Long, Float or Double (`'c' is Number` of a reified `T` inlined with a Char is false)
+            if (TypeMapper.isPrimitive(e.argument.type) && TypeMapper.isNumber(e.typeOperand) && !e.typeOperand.isMarkedNullable())
+                return (TypeMapper.fqName(e.argument.type) in TypeMapper.NUMBER_CLASSES) != (e.operator == IrTypeOperator.NOT_INSTANCEOF)
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
             if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
             val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
@@ -2882,11 +2912,13 @@ class IrToGo(
             val instance = when {
                 kind == ValueOperand.NULL -> false
                 TypeMapper.isAny(target) -> true
+                // P-352: a Byte, Short, Int, Long, Float or Double is a Number
+                TypeMapper.isNumber(target) -> TypeMapper.fqName(arg.type.makeNotNull()) in TypeMapper.NUMBER_CLASSES
                 targetClass != null && targetClass == operandClass -> true
                 else -> false
             }
             // a target that a primitive can be an instance of beyond `Any` and itself (`Comparable<Int>`, `CharSequence`), or one that is no class of the table: as before (S3-08)
-            val nameable = TypeMapper.isAny(target) || TypeMapper.isPrimitive(target) || TypeMapper.isException(target) ||
+            val nameable = TypeMapper.isAny(target) || TypeMapper.isNumber(target) || TypeMapper.isPrimitive(target) || TypeMapper.isException(target) ||
                 TypeMapper.userClass(target)?.let { it.kind != ClassKind.ENUM_CLASS && !it.isValue } == true
             if (!nameable || (!instance && targetClass != null && operandClass != null && isSubclass(operandClass, targetClass))) { unsupported(e, typeOperatorProblem(e)); return null }
             val rt by lazy { Ident(imports.use(Templates.RT)) }
@@ -2918,6 +2950,14 @@ class IrToGo(
             // `null as T?`, `null as? T`: null of the result type; `null as T`: the NullPointerException of `rt.As`
             if (kind == ValueOperand.NULL) return if (safe || nullable) typedNil(target.makeNullable()) else Call(Selector(rt, "As"), listOf(Ident("nil", p), to), targs = listOf(goTarget), pos = p)
             val x = expr(arg) ?: return null
+            // P-352: `n as Number` (`as? Number`, `as Number?`) of a number is the value as an `any` (a box its value, or nil: null passes `as?` and `as Number?`);
+            // of a Char, String, ... (or `as Number` of a null box) the rt cast that fails as Kotlin's does
+            if (TypeMapper.isNumber(target)) {
+                if (instance && kind == ValueOperand.VALUE) return Conversion(GoType.Any(), x, p)
+                val v = if (kind == ValueOperand.BOXED) Call(Selector(rt, "AnyOrNil"), listOf(x), pos = p) else x
+                if (instance && (safe || nullable)) return v
+                return numberCast(e, v)
+            }
             if (kind == ValueOperand.VALUE) {
                 if (instance) return when {
                     TypeMapper.isAny(target) -> Conversion(GoType.Any(), x, p)
@@ -3921,8 +3961,9 @@ class IrToGo(
             if (callee.name.asString() == "toString" && callee.isFakeOverride && callee.parameters.all { it.kind == IrParameterKind.DispatchReceiver } &&
                 c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it) } == true && StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
-            // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608)
-            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" } == true &&
+            // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608);
+            // `n.toString()` / `hashCode()` / `equals(m)` of a `Number` (an `any`, P-352) those of the value it holds
+            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" || it == "kotlin.Number" } == true &&
                 StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
             StdlibMembers.libraryIteratorName(callee)?.let { name ->
@@ -4263,7 +4304,7 @@ class IrToGo(
             // the value of a `T?` that Kotlin knows is not null (the else branch of an elvis) goes where a `T` is expected
             else if (expected != null && TypeMapper.isTypeParam(expected) && !expected.isMarkedNullable() && TypeMapper.isOpt(e.type)) expr(e)?.let { Call(Selector(it, "Value", pos(e)), pos = pos(e)) }
             // and an `Opt` that goes where an `Any?` is expected is its value or nil
-            else if (expected != null && TypeMapper.isAny(expected) && TypeMapper.isOpt(e.type)) expr(e)?.let { Call(Selector(it, "Any", pos(e)), pos = pos(e)) }
+            else if (expected != null && (TypeMapper.isAny(expected) || TypeMapper.isNumber(expected)) && TypeMapper.isOpt(e.type)) expr(e)?.let { Call(Selector(it, "Any", pos(e)), pos = pos(e)) }
             // `null` where a `T?` is expected inside a generic declaration: the zero value of T, which is nil for the nullable instantiations (ADR-0003)
             else if (e is IrConst && e.value == null && expected != null && TypeMapper.isTypeParam(expected)) zero(e, expected)
             else if (e is IrConst && e.value == null && expected != null && TypeMapper.isNilable(expected)) Ident("nil", pos(e))
@@ -4293,8 +4334,8 @@ class IrToGo(
             // (`MutableList<T>?`, a set of hashed keys) is no `Iterable` itself (P-201: [iterableOf] below)
             else if (expected != null && (TypeMapper.isInterface(expected) && !isCollection(e.type) || TypeMapper.isGoAny(expected)) && e.type.isMarkedNullable() && TypeMapper.map(e.type) is GoType.Pointer)
                 goType(e, expected)?.let { t -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(it), targs = listOf(t), pos = pos(e)) } }
-            // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08)
-            else if (expected != null && TypeMapper.isAny(expected) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
+            // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08), also in a `Number` (P-352)
+            else if (expected != null && (TypeMapper.isAny(expected) || TypeMapper.isNumber(expected)) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
@@ -5482,7 +5523,8 @@ class IrToGo(
             // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08)
             if (TypeMapper.isTuple(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)
-            if (TypeMapper.isAny(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // P-352: and a `Number` (`3.0` prints `3.0`, null `null`)
+            if (TypeMapper.isAny(a.type) || TypeMapper.isNumber(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
             if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
             val fq = TypeMapper.fqName(a.type)
@@ -5767,7 +5809,7 @@ class IrToGo(
             val boxed = args.map { TypeMapper.isBoxed(it.type) }
             // P-195: a box and a value of type `Any` / `Any?` (`a == b` of an `Int?` and an `Any`): `rt.Equals`, which compares the box by its value, also with the
             // value that the `any` holds (5 in an `Int?` equals 5 in an `Any`)
-            if (boxed.any { it } && args.any { TypeMapper.isAny(it.type) }) {
+            if (boxed.any { it } && args.any { TypeMapper.isAny(it.type) || TypeMapper.isNumber(it.type) }) {
                 val call = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 return if (op == "!=") Unary("!", call, p) else call
             }
@@ -5801,6 +5843,12 @@ class IrToGo(
          * the pointers. Null for anything else (the caller reports it).
          */
         private fun referenceEquality(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            // P-352: a constant that Go would give its default type (`3L` is an untyped `3`, an int in the `any` of `rt.Equals`) keeps its Kotlin type: `n == 3L` of a
+            // `Number` (or an `Any`) that holds the Int 3 is false, as Kotlin's `equals` of an Int and a Long
+            fun equalsOperand(x: IrExpression): GoExpr? = expr(x)?.let { g ->
+                val fq = TypeMapper.fqName(x.type)
+                if (x !is IrConst || x.value == null || fq == null || fq in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(g)) g else TypeMapper.map(x.type)?.let { Conversion(it, g, g.pos) } ?: g
+            }
             val a = args[0]
             val b = args[1]
             val cls = TypeMapper.userClass(a.type)
@@ -5811,8 +5859,8 @@ class IrToGo(
                     val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
                     Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
                 }
-                TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
-                    Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isNumber(a.type) || TypeMapper.isNumber(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
+                    Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(equalsOperand(a) ?: return null, equalsOperand(b) ?: return null), pos = p)
                 // P-327: a struct form (an interface or pointer inside) or a named slice, map or function type: the generated `Equals`, which compares the property
                 // with Kotlin's `equals` (Go's `==` would compare the interface by identity, or not compile)
                 sameClass && TypeMapper.valueEqualsByMethod(cls) -> Call(Selector(expr(a) ?: return null, "Equals", p), listOf(expr(b) ?: return null), pos = p)

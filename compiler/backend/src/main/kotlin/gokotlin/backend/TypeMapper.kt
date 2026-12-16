@@ -268,7 +268,20 @@ object TypeMapper {
      * `Any` is `any`. So is `Comparable<*>`: the supertype Kotlin infers for a mixed `mapOf("a" to "x", "n" to 1)` / `listOf("a", 1)` (an intersection
      * `Comparable<*> & Serializable`, of which the stdlib has the first); the elements are boxed values, tested and cast back like an `Any`'s (P-14).
      */
-    private fun anyType(type: IrType): GoType? = if (isAny(type) || isComparable(type)) GoType.Named(null, "any") else null
+    private fun anyType(type: IrType): GoType? = if (isAny(type) || isComparable(type) || isNumber(type)) GoType.Named(null, "any") else null
+
+    /**
+     * P-352: true for `kotlin.Number`, nullable or not. A `Number` is Go's `any` ([anyType]) holding the value of one of [NUMBER_CLASSES] (`int8`, `int16`, `int`,
+     * `int64`, `float32`, `float64`; never a `rune`, an unsigned integer or a value class, which are no `Number` in Kotlin; the program has no other subclass,
+     * ClassCodegen rejects one). `is Number` is a type switch case listing them or `rt.IsNumber`, its members (`toInt()`, ...) the rt helpers of `Number.kt`.
+     */
+    fun isNumber(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Number"
+
+    /** P-352: the subclasses of `kotlin.Number`, in the order of their declarations: the Go types that an `any` holding a `Number` can have. */
+    val NUMBER_CLASSES: List<String> = listOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")
+
+    /** P-352: the Go types of [NUMBER_CLASSES]: the case of a type switch branch `is Number`. */
+    fun numberGoTypes(): List<GoType> = NUMBER_CLASSES.map { GoType.Named(null, PRIMITIVES.getValue(it)) }
 
     /** True for `kotlin.Comparable<..>`, which is Go's `any` (see [anyType]). */
     private fun isComparable(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Comparable"
@@ -743,7 +756,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type) || isNullableArray(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNumber(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
