@@ -190,3 +190,6 @@ public inline fun <K, V> Map<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean
     }
     return n
 }
+
+/** `key in map` (P-335, MK-25): `containsKey`. */
+public inline operator fun <K, V> Map<K, V>.contains(key: K): Boolean = containsKey(key)

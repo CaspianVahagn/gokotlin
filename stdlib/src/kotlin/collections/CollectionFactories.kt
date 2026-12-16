@@ -125,3 +125,15 @@ public fun <K, V> HashMap(): MutableMap<K, V>
 
 @GoIntrinsic("\$R{}")
 public fun <K, V> LinkedHashMap(): MutableMap<K, V>
+
+/** A new map of the entries of [original] (P-335, MK-16): `maps.Clone`, a shallow copy; the Go map walk order is random (Q197), as for the original. */
+@GoIntrinsic("maps.Clone(\$0)")
+public fun <K, V> HashMap(original: Map<K, V>): MutableMap<K, V>
+
+/** The same as `HashMap(original)`: [LinkedHashMap] is the plain Go map (Q197). */
+@GoIntrinsic("maps.Clone(\$0)")
+public fun <K, V> LinkedHashMap(original: Map<K, V>): MutableMap<K, V>
+
+/** An empty array of [T] (P-335, MK-14): `[]T{}`. */
+@GoIntrinsic("\$R{}")
+public fun <T> emptyArray(): Array<T>

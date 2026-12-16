@@ -1093,3 +1093,122 @@ public inline fun FloatArray.max(): Float {
     }
     return best
 }
+
+// ------------------------------------------------------------ primitive array operations (P-335, MK-25, MK-15)
+// `all`, `any`, `none`, `count`, `forEach`, `forEachIndexed`, `indexOfFirst`, `contains` and `lastIndex` of the primitive arrays run the `List` code over `asList()`
+// (the same memory): the inlined body is a `for _, x := range a` loop, no copy, no closure. `x in a` is `contains`.
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val Array<*>.lastIndex: Int get() = size - 1
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val BooleanArray.lastIndex: Int get() = size - 1
+public inline fun BooleanArray.any(): Boolean = size > 0
+public inline fun BooleanArray.none(): Boolean = size == 0
+public inline fun BooleanArray.count(): Int = size
+public inline fun BooleanArray.any(predicate: (Boolean) -> Boolean): Boolean = asList().any(predicate)
+public inline fun BooleanArray.none(predicate: (Boolean) -> Boolean): Boolean = asList().none(predicate)
+public inline fun BooleanArray.all(predicate: (Boolean) -> Boolean): Boolean = asList().all(predicate)
+public inline fun BooleanArray.count(predicate: (Boolean) -> Boolean): Int = asList().count(predicate)
+public inline fun BooleanArray.forEach(action: (Boolean) -> Unit) = asList().forEach(action)
+public inline fun BooleanArray.forEachIndexed(action: (index: Int, Boolean) -> Unit) = asList().forEachIndexed(action)
+public inline fun BooleanArray.indexOfFirst(predicate: (Boolean) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun BooleanArray.contains(element: Boolean): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val CharArray.lastIndex: Int get() = size - 1
+public inline fun CharArray.any(): Boolean = size > 0
+public inline fun CharArray.none(): Boolean = size == 0
+public inline fun CharArray.count(): Int = size
+public inline fun CharArray.any(predicate: (Char) -> Boolean): Boolean = asList().any(predicate)
+public inline fun CharArray.none(predicate: (Char) -> Boolean): Boolean = asList().none(predicate)
+public inline fun CharArray.all(predicate: (Char) -> Boolean): Boolean = asList().all(predicate)
+public inline fun CharArray.count(predicate: (Char) -> Boolean): Int = asList().count(predicate)
+public inline fun CharArray.forEach(action: (Char) -> Unit) = asList().forEach(action)
+public inline fun CharArray.forEachIndexed(action: (index: Int, Char) -> Unit) = asList().forEachIndexed(action)
+public inline fun CharArray.indexOfFirst(predicate: (Char) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun CharArray.contains(element: Char): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val ByteArray.lastIndex: Int get() = size - 1
+public inline fun ByteArray.any(): Boolean = size > 0
+public inline fun ByteArray.none(): Boolean = size == 0
+public inline fun ByteArray.count(): Int = size
+public inline fun ByteArray.any(predicate: (Byte) -> Boolean): Boolean = asList().any(predicate)
+public inline fun ByteArray.none(predicate: (Byte) -> Boolean): Boolean = asList().none(predicate)
+public inline fun ByteArray.all(predicate: (Byte) -> Boolean): Boolean = asList().all(predicate)
+public inline fun ByteArray.count(predicate: (Byte) -> Boolean): Int = asList().count(predicate)
+public inline fun ByteArray.forEach(action: (Byte) -> Unit) = asList().forEach(action)
+public inline fun ByteArray.forEachIndexed(action: (index: Int, Byte) -> Unit) = asList().forEachIndexed(action)
+public inline fun ByteArray.indexOfFirst(predicate: (Byte) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun ByteArray.contains(element: Byte): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val ShortArray.lastIndex: Int get() = size - 1
+public inline fun ShortArray.any(): Boolean = size > 0
+public inline fun ShortArray.none(): Boolean = size == 0
+public inline fun ShortArray.count(): Int = size
+public inline fun ShortArray.any(predicate: (Short) -> Boolean): Boolean = asList().any(predicate)
+public inline fun ShortArray.none(predicate: (Short) -> Boolean): Boolean = asList().none(predicate)
+public inline fun ShortArray.all(predicate: (Short) -> Boolean): Boolean = asList().all(predicate)
+public inline fun ShortArray.count(predicate: (Short) -> Boolean): Int = asList().count(predicate)
+public inline fun ShortArray.forEach(action: (Short) -> Unit) = asList().forEach(action)
+public inline fun ShortArray.forEachIndexed(action: (index: Int, Short) -> Unit) = asList().forEachIndexed(action)
+public inline fun ShortArray.indexOfFirst(predicate: (Short) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun ShortArray.contains(element: Short): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val IntArray.lastIndex: Int get() = size - 1
+public inline fun IntArray.any(): Boolean = size > 0
+public inline fun IntArray.none(): Boolean = size == 0
+public inline fun IntArray.count(): Int = size
+public inline fun IntArray.any(predicate: (Int) -> Boolean): Boolean = asList().any(predicate)
+public inline fun IntArray.none(predicate: (Int) -> Boolean): Boolean = asList().none(predicate)
+public inline fun IntArray.all(predicate: (Int) -> Boolean): Boolean = asList().all(predicate)
+public inline fun IntArray.count(predicate: (Int) -> Boolean): Int = asList().count(predicate)
+public inline fun IntArray.forEach(action: (Int) -> Unit) = asList().forEach(action)
+public inline fun IntArray.forEachIndexed(action: (index: Int, Int) -> Unit) = asList().forEachIndexed(action)
+public inline fun IntArray.indexOfFirst(predicate: (Int) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun IntArray.contains(element: Int): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val LongArray.lastIndex: Int get() = size - 1
+public inline fun LongArray.any(): Boolean = size > 0
+public inline fun LongArray.none(): Boolean = size == 0
+public inline fun LongArray.count(): Int = size
+public inline fun LongArray.any(predicate: (Long) -> Boolean): Boolean = asList().any(predicate)
+public inline fun LongArray.none(predicate: (Long) -> Boolean): Boolean = asList().none(predicate)
+public inline fun LongArray.all(predicate: (Long) -> Boolean): Boolean = asList().all(predicate)
+public inline fun LongArray.count(predicate: (Long) -> Boolean): Int = asList().count(predicate)
+public inline fun LongArray.forEach(action: (Long) -> Unit) = asList().forEach(action)
+public inline fun LongArray.forEachIndexed(action: (index: Int, Long) -> Unit) = asList().forEachIndexed(action)
+public inline fun LongArray.indexOfFirst(predicate: (Long) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun LongArray.contains(element: Long): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val FloatArray.lastIndex: Int get() = size - 1
+public inline fun FloatArray.any(): Boolean = size > 0
+public inline fun FloatArray.none(): Boolean = size == 0
+public inline fun FloatArray.count(): Int = size
+public inline fun FloatArray.any(predicate: (Float) -> Boolean): Boolean = asList().any(predicate)
+public inline fun FloatArray.none(predicate: (Float) -> Boolean): Boolean = asList().none(predicate)
+public inline fun FloatArray.all(predicate: (Float) -> Boolean): Boolean = asList().all(predicate)
+public inline fun FloatArray.count(predicate: (Float) -> Boolean): Int = asList().count(predicate)
+public inline fun FloatArray.forEach(action: (Float) -> Unit) = asList().forEach(action)
+public inline fun FloatArray.forEachIndexed(action: (index: Int, Float) -> Unit) = asList().forEachIndexed(action)
+public inline fun FloatArray.indexOfFirst(predicate: (Float) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun FloatArray.contains(element: Float): Boolean = asList().contains(element)
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val DoubleArray.lastIndex: Int get() = size - 1
+public inline fun DoubleArray.any(): Boolean = size > 0
+public inline fun DoubleArray.none(): Boolean = size == 0
+public inline fun DoubleArray.count(): Int = size
+public inline fun DoubleArray.any(predicate: (Double) -> Boolean): Boolean = asList().any(predicate)
+public inline fun DoubleArray.none(predicate: (Double) -> Boolean): Boolean = asList().none(predicate)
+public inline fun DoubleArray.all(predicate: (Double) -> Boolean): Boolean = asList().all(predicate)
+public inline fun DoubleArray.count(predicate: (Double) -> Boolean): Int = asList().count(predicate)
+public inline fun DoubleArray.forEach(action: (Double) -> Unit) = asList().forEach(action)
+public inline fun DoubleArray.forEachIndexed(action: (index: Int, Double) -> Unit) = asList().forEachIndexed(action)
+public inline fun DoubleArray.indexOfFirst(predicate: (Double) -> Boolean): Int = asList().indexOfFirst(predicate)
+public inline operator fun DoubleArray.contains(element: Double): Boolean = asList().contains(element)

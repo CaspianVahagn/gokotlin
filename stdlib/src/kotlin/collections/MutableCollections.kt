@@ -148,3 +148,19 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
         if (x > y) -1 else if (x < y) 1 else 0
     }
 }
+
+// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean.
+
+/** Appends every element of [elements] to the list. */
+public inline fun <E> MutableList<E>.addAll(elements: Array<out E>) {
+    for (x in elements) {
+        add(x)
+    }
+}
+
+/** Adds every element of [elements] to the set. */
+public inline fun <E> MutableSet<E>.addAll(elements: Array<out E>) {
+    for (x in elements) {
+        add(x)
+    }
+}

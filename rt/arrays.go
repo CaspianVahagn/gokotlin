@@ -3,6 +3,7 @@ package rt
 import (
 	"cmp"
 	"slices"
+	"unsafe"
 )
 
 // Resize is Kotlin's `copyOf(newSize)` of a primitive array: a new slice of n elements, the first min(len(a), n) copied, the rest the zero value.
@@ -76,4 +77,11 @@ func SliceRangeUntil[T any](a []T, from, to int) []T {
 		return []T{}
 	}
 	return slices.Clone(a[from:to:len(a)])
+}
+
+// SameArray is `a === b` of two arrays (P-335, MK-09): the identity of the backing memory, the same first element and the same length. A view
+// (`bytes.view(0, 2)`) of an array is not `===` to it unless it has the same length; two nil arrays (`null`) are the same. Two empty arrays made
+// apart may compare equal, as Go gives them one address.
+func SameArray[T any](a, b []T) bool {
+	return len(a) == len(b) && unsafe.SliceData(a) == unsafe.SliceData(b)
 }

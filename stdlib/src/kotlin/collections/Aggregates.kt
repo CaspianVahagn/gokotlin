@@ -369,6 +369,60 @@ public inline fun List<Double>.sum(): Double {
     return total
 }
 
+/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
+public inline fun Collection<Int>.sum(): Int {
+    var total = 0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The sum of a set (P-335, a Go map: the walk is over the keys). */
+public inline fun Set<Int>.sum(): Int {
+    var total = 0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
+public inline fun Collection<Long>.sum(): Long {
+    var total = 0L
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The sum of a set (P-335, a Go map: the walk is over the keys). */
+public inline fun Set<Long>.sum(): Long {
+    var total = 0L
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
+public inline fun Collection<Double>.sum(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The sum of a set (P-335, a Go map: the walk is over the keys). */
+public inline fun Set<Double>.sum(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
 /** The mean as a `Double`; the mean of an empty list is `0.0 / 0.0`, which is NaN in Go and in Kotlin. */
 public inline fun List<Int>.average(): Double {
     var total = 0.0

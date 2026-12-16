@@ -5499,6 +5499,11 @@ class IrToGo(
                 // `this === other` with `other: Any?` (the generated equals of a data class, S3-02): a non-null reference compares with the interface value in Go
                 if (identity && nullIndex < 0 && args.any { TypeMapper.userClass(it.type) != null && !it.type.isMarkedNullable() && TypeMapper.isNilable(it.type) } &&
                     args.all { (TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type)) || TypeMapper.isAny(it.type) }) return bin(kind.op, args[0], args[1], p)
+                // P-335 (MK-09): `a === b` of two arrays (Go slices) is the identity of the backing memory: rt.SameArray (same first element and same length)
+                if (identity && nullIndex < 0 && args.all { a -> TypeMapper.fqName(a.type.let { t -> if (t.isMarkedNullable()) t.makeNotNull() else t })?.let(Builtins::isArrayClass) == true }) {
+                    val same = Call(Selector(Ident(imports.use(Templates.RT)), "SameArray"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
+                    return if (kind.op == "!=") Unary("!", same, p) else same
+                }
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
             }
             if (kind.unary) {

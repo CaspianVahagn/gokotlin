@@ -30,6 +30,10 @@ public class StringBuilder {
     @GoIntrinsic("\$0.WriteString(\"\\n\")", statement = true)
     public fun appendLine(): StringBuilder
 
+    /** The number of bytes appended so far (P-335, MK-10): `Len()`, like `String.length` (D7). */
+    @get:GoIntrinsic("\$0.Len()")
+    public val length: Int
+
     /** True when nothing has been appended since the builder was made or emptied (P-257); `Len()` counts bytes, which is 0 exactly when the chars are. */
     @GoIntrinsic("\$0.Len() == 0")
     public fun isEmpty(): Boolean

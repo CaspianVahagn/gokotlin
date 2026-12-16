@@ -10,7 +10,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
-- none
+- P-335 (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09): stdlib gaps over arrays and maps. All eight primitive arrays have `any` / `none` / `all` / `count` (with and without predicate), `forEach`, `forEachIndexed`, `indexOfFirst`, `contains` (`x in intArray`) and `lastIndex` (also on `Array<T>`), compiled to plain `for range` loops; `MutableList.addAll(array)` / `MutableSet.addAll(array)`; `k in map`; `Collection<Int/Long/Double>.sum()` and `Set<...>.sum()`; `emptyArray<T>()`; `HashMap(map)` / `LinkedHashMap(map)` (shallow copy, no insertion order, Q197); `StringBuilder.length` (bytes); `a === b` of two arrays is the identity of the backing memory (`rt.SameArray`).
 
 ### Fixed
 

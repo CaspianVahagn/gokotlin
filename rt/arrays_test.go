@@ -171,3 +171,26 @@ func TestSliceRange(t *testing.T) {
 		t.Errorf("SliceRange shares memory with the array: %v", a)
 	}
 }
+
+func TestSameArray(t *testing.T) {
+	a := make([]int8, 4)
+	b := make([]int8, 4)
+	var nilA, nilB []int8
+	tests := []struct {
+		name string
+		x, y []int8
+		want bool
+	}{
+		{"same", a, a, true},
+		{"copy", a, b, false},
+		{"full view", a[0:4], a, true},
+		{"shorter view", a[:2], a, false},
+		{"offset view", a[1:], a, false},
+		{"nil nil", nilA, nilB, true},
+	}
+	for _, tc := range tests {
+		if got := SameArray(tc.x, tc.y); got != tc.want {
+			t.Errorf("%s: SameArray = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
