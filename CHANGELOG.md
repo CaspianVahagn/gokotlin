@@ -6,12 +6,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- P-328 (MK-11): in a project of several Kotlin packages a `protected` member is exported, like an `internal` one: `protected open fun label()` is the method `Label()`, `protected var name` the accessors `Name()` / `SetName(v)`, so a subclass in another package can call and override it (it was Go's "cannot refer to unexported method", and an override in another package without a `super` call compiled and silently ran the base's version: unexported Go method names of two packages are different methods). The Go names of such members change in multi-package output; a `protected` constructor stays `newX`. `gokt api-dump` marks them `// protected`. A project of one package is unchanged.
-- P-342 (Q796, ADR-0038 amendment P-342): a `GoError` that a Kotlin lambda throws where Go calls it as a function with a single `error` result (P-287: `fs.WalkDir`, `filepath.Walk`, `client.checkRedirect`, `exec.Cmd.cancel`) is now the Go error that it wraps, as it already was for a Kotlin member of a Go interface (P-329) and a `(T, error)` lambda (P-314): `throw skipDir!!` skips the directory (it ended the walk with the error "skip this directory"), `throw errUseLastResponse!!` stops a redirect. A Kotlin caller that gets the error back catches a new `GoError` equal (`==`) to the one thrown, not the same object; any other exception is still the same object. `return skipDir` works as before.
+- none
 
 ### New
 
 - none
+
+### Fixed
+
+- none
+
+## v0.10.0-alpha (2026-12-16)
+
+### Changed (breaking first)
+
+- P-328 (MK-11): in a project of several Kotlin packages a `protected` member is exported, like an `internal` one: `protected open fun label()` is the method `Label()`, `protected var name` the accessors `Name()` / `SetName(v)`, so a subclass in another package can call and override it (it was Go's "cannot refer to unexported method", and an override in another package without a `super` call compiled and silently ran the base's version: unexported Go method names of two packages are different methods). The Go names of such members change in multi-package output; a `protected` constructor stays `newX`. `gokt api-dump` marks them `// protected`. A project of one package is unchanged.
+- P-342 (Q796, ADR-0038 amendment P-342): a `GoError` that a Kotlin lambda throws where Go calls it as a function with a single `error` result (P-287: `fs.WalkDir`, `filepath.Walk`, `client.checkRedirect`, `exec.Cmd.cancel`) is now the Go error that it wraps, as it already was for a Kotlin member of a Go interface (P-329) and a `(T, error)` lambda (P-314): `throw skipDir!!` skips the directory (it ended the walk with the error "skip this directory"), `throw errUseLastResponse!!` stops a redirect. A Kotlin caller that gets the error back catches a new `GoError` equal (`==`) to the one thrown, not the same object; any other exception is still the same object. `return skipDir` works as before.
 
 ### Fixed
 
