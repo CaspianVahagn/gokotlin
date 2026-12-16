@@ -123,8 +123,8 @@ fun main() {
     println(sum(1L, 2, 3L))
     println("" + (pick(true) is Float) + (pick(false) is Long) + (pickWhen(0) is Short) + (pickWhen(1) is Long) + pickWhen(2) + (pickWhen(3) is Int))
     println(nested(4) + ", " + nested(5.0) + ", " + nested(6.toByte()) + ", " + nested(Color.RED) + ", " + nested(Meters(3)) + ", " + kind(Meters(3)) + ", " + kind(Color.RED))
-    // explicit `listOf<Any?>`: Kotlin would infer `Comparable<*>?` for these elements, see Q-P352-1
-    val values = listOf<Any?>(1.toByte(), 2.toShort(), 3, 4L, 5.5f, 6.5, 'c', "s", true, 7u, null)
+    // inferred `Comparable<*>?` elements: a constant keeps its type in the list (Q826, P-353)
+    val values = listOf(1.toByte(), 2.toShort(), 3, 4L, 5.5f, 6.5, 'c', "s", true, 7u, null)
     for (v in values) println(kind(v) + " / " + notNumber(v) + " " + nullableTest(v) + " " + safeNumber(v) + " " + isNumberT(v))
     for (v in values) if (v != null) print(kindSwitch(v) + "; ")
     println()

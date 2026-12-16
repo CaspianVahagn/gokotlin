@@ -533,7 +533,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-350 | Go structs held by value: `time.Time` and other immutable Go value types (ADR-0055 phase 4, Q790; 0.11.0) | P-332, P-310 | research → major |
 | [x] | P-351 | **Silently wrong.** An assignment to a `var` `when` subject inside an `is` branch writes the type-switch binding (Q820) | — | major |
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
-| [ ] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |
+| [x] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

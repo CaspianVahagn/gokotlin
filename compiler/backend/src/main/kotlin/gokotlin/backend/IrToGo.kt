@@ -4370,7 +4370,7 @@ class IrToGo(
             else if (expected != null && (TypeMapper.isInterface(expected) && !isCollection(e.type) || TypeMapper.isGoAny(expected)) && e.type.isMarkedNullable() && TypeMapper.map(e.type) is GoType.Pointer)
                 goType(e, expected)?.let { t -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(it), targs = listOf(t), pos = pos(e)) } }
             // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08), also in a `Number` (P-352)
-            else if (expected != null && (TypeMapper.isAny(expected) || TypeMapper.isNumber(expected)) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
+            else if (expected != null && (TypeMapper.isGoAny(expected) || TypeMapper.isNumber(expected)) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)

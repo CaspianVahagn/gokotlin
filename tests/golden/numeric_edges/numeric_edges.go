@@ -131,7 +131,7 @@ func main() {
 	fmt.Println(rt.ToString(boxedChar))
 	fmt.Println(rt.ToString(boxedBig))
 	fmt.Println(rt.ToString(boxedDouble) + " " + rt.ToString(boxedWhole) + " " + rt.ToString(boxedChar))
-	anys := []any{1.5, 'c', 2.0, 3, "s"}
+	anys := []any{1.5, 'c', float32(2.0), 3, "s"}
 	fmt.Println(rt.ToString(anys))
 	chars := []rune{'a', 'b'}
 	fmt.Println(rt.ToString(chars))
