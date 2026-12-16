@@ -10,6 +10,15 @@ admin=true(bool) n=7(int) sub=alice(string) user_id=1(int64)
 n=7,sub=alice,user_id=1
 1700000000
 bob
+bob
+reader
+5
+true
+bob 7
+null
+fixed(carol) map(5) none
+caught: *main.FixedClaims cannot be cast to go.example.com.claims.MapClaims
+caught: null cannot be cast to non-null type go.example.com.claims.MapClaims
 a=1(string) b=x(string) zz=2(int)
 2
 caught: sub is invalid

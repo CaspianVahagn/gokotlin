@@ -495,7 +495,7 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-319 | JSON `null` into non-null nested class property; `Handler.wrap`; JSON error text / decoder docs (RW-09, -11, -14) | — | scout |
 | [x] | P-320 | Readable Go: redundant `rt.NonNil`, KDoc blank line, `*&` reads, spread copies; inline `try` bodies (RW-15, RW-13) | P-315 | major |
 | [x] | P-321 | **Silently wrong.** Enum secondary constructor with a computed `this(...)` argument skips the primary's `init` (Q786) | P-317 | major |
-| [ ] | P-322 | Cast a Go interface value to a bound Go class (`token.claims as MapClaims`, Q787) | P-316 | major |
+| [x] | P-322 | Cast a Go interface value to a bound Go class (`token.claims as MapClaims`, Q787) | P-316 | major |
 | [ ] | P-323 | Enum entry arguments that need statements (`A(listOf("x").joinToString("+"))`, Q792) | P-321 | major |
 
 ## goktmark findings (port of yuin/goldmark v2.2.0, `../../gokotlin/goktmark`)

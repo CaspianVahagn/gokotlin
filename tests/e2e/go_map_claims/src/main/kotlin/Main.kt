@@ -20,6 +20,18 @@ fun rename(s: Scopes): String {
     return "done"
 }
 
+// P-322: a Kotlin class that implements the Go interface
+class FixedClaims(val sub: String) : Claims {
+    override fun getSubject(): String = sub
+}
+
+fun claimKind(c: Claims?): String = when (c) {
+    is MapClaims -> "map(" + c.size + ")"
+    is FixedClaims -> "fixed(" + c.sub + ")"
+    null -> "none"
+    else -> "other"
+}
+
 fun main() {
     val c = MapClaims()
     c["user_id"] = 1L
@@ -50,6 +62,30 @@ fun main() {
     val t = newWithClaims(c)
     c["sub"] = "bob"
     println(subject(t.claims!!))
+
+    // P-322: `token.claims as MapClaims` is Go's `t.Claims.(claims.MapClaims)`, the same map: a write through it is seen in `c`
+    val mc = t.claims as MapClaims
+    println(mc["sub"])
+    mc["role"] = "reader"
+    println(c["role"])
+    println((t.claims as? MapClaims)?.size)
+    println(t.claims is MapClaims)
+    val held = t.claims
+    if (held is MapClaims) println(held.getSubject() + " " + held["n"])
+    // claims of another type: `as?` is null, `is` false, `as` the ClassCastException; a token without claims: `as` is the NullPointerException
+    val fixed = newWithClaims(FixedClaims("carol"))
+    println(fixed.claims as? MapClaims)
+    println(claimKind(fixed.claims) + " " + claimKind(t.claims) + " " + claimKind(newWithClaims(null).claims))
+    try {
+        println((fixed.claims as MapClaims).size)
+    } catch (e: ClassCastException) {
+        println("caught: " + e.message)
+    }
+    try {
+        println((newWithClaims(null).claims as MapClaims).size)
+    } catch (e: NullPointerException) {
+        println("caught: " + e.message)
+    }
 
     // a value made by Go; a lambda that writes into the captured map
     val parsed = parse("a=1;b=x")

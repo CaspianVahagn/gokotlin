@@ -85,6 +85,19 @@ func AsStruct[T any](x any, to string) *T {
 	return As[*T](x, to)
 }
 
+// IsStructOrNil is Kotlin's `x is T?` for a Go struct class T (P-322): true for null, else IsStruct.
+func IsStructOrNil[T any](x any) bool {
+	return x == nil || IsStruct[T](x)
+}
+
+// AsStructOrNilCast is Kotlin's `x as T?` for a Go struct class T (P-322): nil for null, else AsStruct (a ClassCastException for another type).
+func AsStructOrNilCast[T any](x any, to string) *T {
+	if x == nil {
+		return nil
+	}
+	return AsStruct[T](x, to)
+}
+
 // BoxValue is a nullable value of a type that Kotlin holds in a box (`Label?` of a value class, a `*Label`; an `Int?`, a nullable enum) given where Kotlin
 // expects an interface I (P-226, Q575): the value itself, which carries the methods of the value class, or the nil interface for null. Storing the box would
 // make `n is Label` false and `n as Label` a ClassCastException.

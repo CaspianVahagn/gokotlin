@@ -1,0 +1,9 @@
+go_iface_to_go_class_cast_unsupported.kt:13:20: warning: This cast can never succeed.
+go_iface_to_go_class_cast_unsupported.kt:14:17: warning: Check for instance is always 'false'. This will become an error in language version 2.4. See https://youtrack.jetbrains.com/issue/KTLC-365.
+go_iface_to_go_class_cast_unsupported.kt:16:13: warning: Check for instance is always 'false'. This will become an error in language version 2.4. See https://youtrack.jetbrains.com/issue/KTLC-365.
+go_iface_to_go_class_cast_unsupported.kt:20:19: warning: This cast can never succeed.
+go_iface_to_go_class_cast_unsupported.kt:13:18: error: unsupported: `as PathError` of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err as PathError` (Go's type assertion on the error; P-322)
+go_iface_to_go_class_cast_unsupported.kt:14:17: error: unsupported: `is ReadFileFS` of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err is ReadFileFS` (Go's type assertion on the error; P-322)
+go_iface_to_go_class_cast_unsupported.kt:16:13: error: unsupported: `is ReadFileFS` of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err is ReadFileFS` (Go's type assertion on the error; P-322)
+go_iface_to_go_class_cast_unsupported.kt:20:17: error: unsupported: `as? MapFS` of a kotlin.Exception: a Kotlin exception is never a Go struct or named type; a Go error caught as GoError is tested through its Go error, `(e as? GoError)?.err as? MapFS` (P-322)
+go_iface_to_go_class_cast_unsupported.kt:23:13: error: unsupported: instanceof to go.sync.atomic.Pointer: a generic Go type cannot be tested for or cast to (Kotlin erases the type arguments, Go's type assertion needs them; P-322)

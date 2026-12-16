@@ -209,3 +209,42 @@ func TestStructOf(t *testing.T) {
 	}()
 	AsStruct[structMsg]("s", "structMsg")
 }
+
+func TestStructOrNil(t *testing.T) {
+	v := structMsg{1}
+	p := &structMsg{2}
+	tests := []struct {
+		name  string
+		x     any
+		is    bool
+		n     int // the N of the cast, 0 for nil
+		fails string
+	}{
+		{"value", v, true, 1, ""},
+		{"pointer", p, true, 2, ""},
+		{"nil", nil, true, 0, ""},
+		{"other", "s", false, 0, "ClassCastException: string cannot be cast to structMsg"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := IsStructOrNil[structMsg](tc.x); got != tc.is {
+				t.Fatalf("IsStructOrNil = %v, want %v", got, tc.is)
+			}
+			var got *structMsg
+			r := recovered(func() { got = AsStructOrNilCast[structMsg](tc.x, "structMsg") })
+			if tc.fails != "" {
+				th, ok := r.(Throwable)
+				if !ok || th.Error() != tc.fails {
+					t.Fatalf("AsStructOrNilCast panicked with %v, want %q", r, tc.fails)
+				}
+				return
+			}
+			if r != nil {
+				t.Fatalf("AsStructOrNilCast panicked: %v", r)
+			}
+			if (got == nil) != (tc.n == 0) || (got != nil && got.N != tc.n) {
+				t.Fatalf("AsStructOrNilCast = %v, want N %d", got, tc.n)
+			}
+		})
+	}
+}

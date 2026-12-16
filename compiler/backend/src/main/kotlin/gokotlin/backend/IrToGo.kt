@@ -2523,6 +2523,8 @@ class IrToGo(
                 // P-216: `is T?` is `is T` or null, `is Nothing?` null only
                 if (c is IrTypeOperatorCall && type.isMarkedNullable()) { admitsNull = true; if (type.makeNotNull().isNothing()) return true }
                 val tested = if (c is IrTypeOperatorCall) type.makeNotNull() else type
+                // P-322: `is PathError` of a GoError subject (its `err` is the Go value), `is Pointer<*>` of a generic Go type: reported as for an `if`
+                if (c is IrTypeOperatorCall && (goErrorProblem(c) != null || genericGoTarget(tested))) { unsupported(c, typeOperatorProblem(c)); return false }
                 if (TypeMapper.isTypeParam(tested)) typeParamCase = tested
                 val st = if (c is IrTypeOperatorCall) structTarget(tested) else null
                 if (st != null) { structs += st; out += st; out += GoType.Pointer(st); return true }
@@ -2636,8 +2638,8 @@ class IrToGo(
 
         /**
          * `is`, `!is`, `as`, `as?` and the implicit cast of a smart cast (S3-06, S3-08, ADR-0002). The operand is a Go interface value: `Any`, an
-         * interface or an open class of the user's code. The target is a primitive (`Int`, `String`, ...), `Any`, or a class or interface of the user's
-         * code. `x is T` is `rt.Is[T](x)`; `x as T` is `rt.As[T](x, "T")`, which panics with the ClassCastException message (ADR-0005); `x as? T` is
+         * interface or an open class of the user's code, or a Go interface. The target is a primitive (`Int`, `String`, ...), `Any`, a class or interface of the
+         * user's code, or a non-generic Go class or interface (P-105 [structTarget], P-322 [goTypeTarget]). `x is T` is `rt.Is[T](x)`; `x as T` is `rt.As[T](x, "T")`, which panics with the ClassCastException message (ADR-0005); `x as? T` is
          * `rt.AsOrNil[T](x)`, or `rt.AsPtrOrNil[T](x)` (the box `*T`) for a primitive, or `rt.AsOpt[T](x)` (the `rt.Opt[T]`) for a type parameter `T` (P-177); a smart cast is the assertion `x.(T)`, or the narrowed temporary
          * of an `if` ([guarded]). An implicit cast to the Go type that the operand already has (a null check's smart cast) is the operand itself.
          */
@@ -2745,17 +2747,23 @@ class IrToGo(
                 val goT = operatorTarget(plain) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
                 val rt = Ident(imports.use(Templates.RT))
                 val x = unview(arg, castOperand(arg, expr(arg) ?: return null, plain.typeOperand), plain.typeOperand)
-                // P-177: `x as T?` of a type parameter `T` of a generic declaration is a `T?`, an `rt.Opt[T]` (Q112)
+                // P-322: a Go struct is in an interface as a value or a pointer (P-105): `rt.IsStructOrNil[T]`, `rt.AsStructOrNilCast[T]` take both
+                val st = structTarget(plain.typeOperand)
                 val cast = when {
+                    // P-177: `x as T?` of a type parameter `T` of a generic declaration is a `T?`, an `rt.Opt[T]` (Q112)
                     TypeMapper.isOpt(e.typeOperand) -> "AsOptCast"
-                    // P-226: a value class is held in an interface as its value (`rt.BoxValue`), so `n as Label?` boxes it again, as for a primitive
-                    TypeMapper.isPrimitive(plain.typeOperand) || TypeMapper.isValueClass(plain.typeOperand) -> "AsPtrOrNilCast"
+                    st != null -> "AsStructOrNilCast"
+                    // P-226: a value class is held in an interface as its value (`rt.BoxValue`), so `n as Label?` boxes it again, as for a primitive; P-322: the same
+                    // for a named non-struct Go type (`as MapClaims?` is the box `*jwt.MapClaims`)
+                    TypeMapper.isPrimitive(plain.typeOperand) || TypeMapper.isValueClass(plain.typeOperand) || TypeMapper.isGoValueClass(plain.typeOperand) -> "AsPtrOrNilCast"
                     else -> "AsOrNilCast"
                 }
+                val testName = if (st != null) "IsStructOrNil" else "IsOrNil"
+                val targ = st ?: goT
                 return when (e.operator) {
-                    IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p)
-                    IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p), p)
-                    else -> Call(Selector(rt, cast), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(goT), pos = p)
+                    IrTypeOperator.INSTANCEOF -> Call(Selector(rt, testName), listOf(x), targs = listOf(targ), pos = p)
+                    IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, testName), listOf(x), targs = listOf(targ), pos = p), p)
+                    else -> Call(Selector(rt, cast), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(targ), pos = p)
                 }
             }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
@@ -2781,7 +2789,8 @@ class IrToGo(
                 IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p)
                 IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p), p)
                 IrTypeOperator.SAFE_CAST ->
-                    if (TypeMapper.isPrimitive(e.typeOperand) || TypeMapper.isValueClass(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p) // P-226: the box of a value class
+                    // P-226: the box of a value class; P-322: of a named non-struct Go type (`as? MapClaims` is a `*jwt.MapClaims`, null when the value is another type)
+                    if (TypeMapper.isPrimitive(e.typeOperand) || TypeMapper.isValueClass(e.typeOperand) || TypeMapper.isGoValueClass(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
                     // P-177 (GK-048): `x as? T` of a type parameter `T` (the Go copy of an inline reified member of a generic class) is a `T?`, an `rt.Opt[T]` (Q112);
                     // `rt.AsOrNil` would give a `T`, and the zero value instead of null for an `Int` argument
                     else if (TypeMapper.isOpt(e.type)) Call(Selector(rt, "AsOpt"), listOf(x), targs = listOf(goTarget), pos = p)
@@ -2789,7 +2798,7 @@ class IrToGo(
                 IrTypeOperator.CAST -> Call(Selector(rt, "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
                 // P-212: `rt.AsOrNilCast[*Sq](s, "Sq")`, nil for nil (a nullable primitive target, `Int?`, is no target of [operatorTarget]); P-226: the smart cast to a
                 // nullable value class (`n = l`, then `n` is a `Label?`) boxes the value that the interface holds again, `rt.AsPtrOrNilCast[Label](n, "Label")`
-                else -> if (keepsNull && TypeMapper.isValueClass(e.typeOperand.makeNotNull()))
+                else -> if (keepsNull && (TypeMapper.isValueClass(e.typeOperand.makeNotNull()) || TypeMapper.isGoValueClass(e.typeOperand)))
                         Call(Selector(rt, "AsPtrOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOfNotNull(TypeMapper.map(e.typeOperand.makeNotNull())), pos = p)
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
                     else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else x, goTarget, p)
@@ -3034,9 +3043,12 @@ class IrToGo(
             if (!classOperand && !valueToTypeParam && !TypeMapper.isGoAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
+            // P-322: a Go error is never a Go class as the GoError around it ([goErrorProblem]: its `err` is)
+            if (goErrorProblem(e) != null) return null
             val userTarget = TypeMapper.userClass(t)
             // P-235: a ByteArray target sees a Go `[]byte` as the `[]int8` view (`rt.Unbytes` before a Go assertion, [unbytesCall]; rt's tests and casts themselves)
             val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t) ||
+                goTypeTarget(t) ||
                 (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF && collectionCastTarget(t))
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
@@ -3127,6 +3139,47 @@ class IrToGo(
             return Star(x, p)
         }
 
+        /**
+         * P-322 (Q787): a Go interface ([GoStub.isInterface]: `fs.ReadFileFS`, `jwt.Claims`) or a named non-struct Go type ([TypeMapper.isGoValueClass]: `jwt.MapClaims`,
+         * `fstest.MapFS`, `time.Duration`) that a test or cast names: its Go type is what Go's type assertion takes (`x.(jwt.MapClaims)`, `x.(fs.ReadFileFS)`), so the
+         * tests and casts are rt's of a class of the program (`rt.Is`, `rt.As`, the box of `as?` for a value type). A generic Go type is not one: Kotlin has no
+         * instantiation to test for (`is Pointer<*>`), see [genericGoTarget]. A Go struct is [structTarget]'s.
+         */
+        private fun goTypeTarget(t: IrType): Boolean {
+            val c = TypeMapper.goClass(t) ?: return false
+            if (c.typeParameters.isNotEmpty()) return false
+            return (GoStub.isInterface(c) || GoStub.isValue(c)) && TypeMapper.map(t.makeNotNull()) is GoType.Named
+        }
+
+        /** P-322: true when [t] is the class of a generic Go type (`atomic.Pointer<T>`, a generic interface): no type test or cast names it (see [goTypeTarget]). */
+        private fun genericGoTarget(t: IrType): Boolean = TypeMapper.goClass(t)?.typeParameters?.isNotEmpty() == true
+
+        /**
+         * P-322: the problem of a test or cast [e] whose operand is a Kotlin exception and whose target a Go class, or null. A Go `error` is the Kotlin exception
+         * `GoError` around it, and the Go value is its `err` (`rt.GoError`, `e.Err()`): the exception is never a Go struct or named type, and the Go interfaces it
+         * has are rt's, not the error's. So `e is PathError` / `e as PathError` of a `GoError` would always be false / a ClassCastException where the program means
+         * the error: it is reported with the form that tests the error, `e.err is PathError` (Go's `err.(*fs.PathError)`). Any other exception (`Exception`,
+         * `Throwable`, a class of the program) is never a Go struct or named type either (a Kotlin class cannot extend one); it may implement a Go interface, so that
+         * test stays.
+         */
+        private fun goErrorProblem(e: IrTypeOperatorCall): String? {
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST || !TypeMapper.isException(e.argument.type)) return null
+            val target = e.typeOperand.makeNotNull()
+            val c = TypeMapper.goClass(target) ?: return null
+            val goError = TypeMapper.fqName(e.argument.type.makeNotNull()) == "kotlin.GoError"
+            if (!goError && GoStub.isInterface(c)) return null
+            val op = when (e.operator) {
+                IrTypeOperator.INSTANCEOF -> "is"
+                IrTypeOperator.NOT_INSTANCEOF -> "!is"
+                IrTypeOperator.SAFE_CAST -> "as?"
+                else -> "as"
+            }
+            val name = c.name.asString()
+            val operand = TypeMapper.describe(e.argument.type)
+            return if (goError) "`$op $name` of a $operand: a GoError is the Kotlin exception around a Go error, never a Go type; test or cast the Go error itself, `e.err $op $name` (Go's type assertion on the error; P-322)"
+            else "`$op $name` of a $operand: a Kotlin exception is never a Go struct or named type; a Go error caught as GoError is tested through its Go error, `(e as? GoError)?.err $op $name` (P-322)"
+        }
+
         private fun structTarget(t: IrType): GoType.Named? {
             val c = TypeMapper.goClass(t) ?: return null
             if (GoStub.isInterface(c) || GoStub.isValue(c)) return null
@@ -3144,7 +3197,9 @@ class IrToGo(
         }
 
         private fun typeOperatorMessage(e: IrTypeOperatorCall): String =
-            "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)${if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) ". `if (x is T)` smart casts the operand without a cast" else ""}"
+            goErrorProblem(e) ?: if (e.operator != IrTypeOperator.IMPLICIT_CAST && genericGoTarget(e.typeOperand.makeNotNull()))
+                "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a generic Go type cannot be tested for or cast to (Kotlin erases the type arguments, Go's type assertion needs them; P-322)"
+            else "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code or a Go interface, the target a primitive, Any, a class or interface of the user's code or a non-generic Go class or interface; S3-08)${if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) ". `if (x is T)` smart casts the operand without a cast" else ""}"
 
         /**
          * P-261 (GK-104): the synthetic `else -> noWhenBranchMatchedException()` of a `when` that Kotlin sees as exhaustive only through what an earlier `return`

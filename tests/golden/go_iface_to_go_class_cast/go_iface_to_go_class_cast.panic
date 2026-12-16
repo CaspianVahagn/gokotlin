@@ -1,0 +1,4 @@
+Exception in thread "main" ClassCastException: string cannot be cast to go.io.fs.PathError
+main.OpOf (
+go_iface_to_go_class_cast.kt:41)
+go_iface_to_go_class_cast.kt:170)

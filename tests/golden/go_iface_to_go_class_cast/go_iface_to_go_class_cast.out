@@ -1,0 +1,39 @@
+open /nonexistent/x.txt
+not a PathError
+open
+/nonexistent/x.txt
+null
+1
+1
+true
+false
+hi
+hi
+true
+true
+hi of 1
+-
+map of 1
+true
+false
+1 false true true false
+-1 true false false true
+1
+null
+1
+true
+false
+open
+true
+true
+bad
+path error open
+map fs of 1
+error list of 1
+duration 1.0
+reader
+null
+other
+1000
+caught: *fs.PathError cannot be cast to go.testing.fstest.MapFS
+caught: null cannot be cast to non-null type go.io.fs.PathError

@@ -305,14 +305,22 @@ object TypeMapper {
      * The Go type of the value inside a nullable value type: `Int?` -> `int`, `String?` -> `string`, `Color?` -> `Color`; null for anything else
      * (including a nullable class or interface, whose Go type already has `nil`). A nullable value is a pointer to a box that is never written after
      * it was made, so copying the pointer is copying the value.
+     *
+     * P-322: the class of a named non-struct Go type ([isGoValueClass]: `jwt.MapClaims`, `fstest.MapFS`, `time.Duration`) is the Go value itself, so its nullable form
+     * is the box as well, `MapClaims?` -> `*jwt.MapClaims`: the type of `x as? MapClaims`, and the Go type that a binding stub already writes `T?` for (a pointer
+     * `*time.Duration` is `Duration?`, a map lookup `rt.Lookup` gives `*V`). A nil map or slice stays a value, not null.
      */
     fun boxedElem(type: IrType): GoType? {
         if (type !is IrSimpleType || !type.isMarkedNullable()) return null
         val inner = type.makeNotNull()
         val fq = fqName(inner)
         if (fq != null && fq != "kotlin.text.StringBuilder") PRIMITIVES[fq]?.let { return GoType.Named(null, it) }
+        if (isGoValueClass(inner)) return goClassType(inner)
         return if (isEnum(inner) || isValueClass(inner)) classType(inner) else null
     }
+
+    /** P-322: true for the stub class of a named non-struct Go type (`@GoName(recv = "value")`: a defined map, slice, func or basic type), nullable or not. */
+    fun isGoValueClass(type: IrType): Boolean = goClass(type)?.let { GoStub.isValue(it) } == true
 
     /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
     fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true

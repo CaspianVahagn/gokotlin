@@ -24,9 +24,12 @@ import org.jetbrains.kotlin.config.messageCollector
 import org.jetbrains.kotlin.config.moduleName
 import org.jetbrains.kotlin.diagnostics.Severity as KSeverity
 import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl
+import org.jetbrains.kotlin.diagnostics.impl.BaseDiagnosticsCollector
+import org.jetbrains.kotlin.diagnostics.DiagnosticContext
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.fir.DependencyListForCliModule
 import org.jetbrains.kotlin.fir.analysis.diagnostics.wasm.FirWasmErrorsDefaultMessages
+import org.jetbrains.kotlin.fir.analysis.diagnostics.web.common.FirWebCommonErrors
 import org.jetbrains.kotlin.fir.backend.Fir2IrConfiguration
 import org.jetbrains.kotlin.fir.backend.Fir2IrExtensions
 import org.jetbrains.kotlin.fir.backend.Fir2IrVisibilityConverter
@@ -87,6 +90,7 @@ internal object Pipeline {
     @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
         val diagnostics = DiagnosticsCollectorImpl()
+        val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + userSources
@@ -97,7 +101,7 @@ internal object Pipeline {
         try {
             if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
-            val configuration = CompilerConfiguration.create(diagnostics, MessageCollector.NONE)
+            val configuration = CompilerConfiguration.create(reporter, MessageCollector.NONE)
             configuration.moduleName = options.moduleName
             configuration.languageVersionSettings = LanguageVersionSettingsImpl(
                 LanguageVersion.LATEST_STABLE, ApiVersion.LATEST_STABLE,
@@ -118,7 +122,7 @@ internal object Pipeline {
                 emptyList(),
                 { false }, { _, _ -> true }, null,
             )
-            val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
+            val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, reporter, null) }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
@@ -137,11 +141,11 @@ internal object Pipeline {
             // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
             // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
             fun platformCheckers() {
-                for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, diagnostics, MppCheckerKind.Platform)
+                for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter, MppCheckerKind.Platform)
             }
             val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
-                Fir2IrConfiguration.forKlibCompilation(configuration, diagnostics),
+                Fir2IrConfiguration.forKlibCompilation(configuration, reporter),
                 emptyList<IrGenerationExtension>(),
                 JsManglerIr,
                 Fir2IrVisibilityConverter.Default,
@@ -240,5 +244,22 @@ internal object Pipeline {
         var lineStart = 0
         for (i in 0 until minOf(offset, text.length)) if (text[i] == '\n') { line++; lineStart = i + 1 }
         return line to (offset - lineStart + 1)
+    }
+}
+
+/**
+ * P-322 (ADR-0001 amendment): the collector that the frontend and fir2ir report into, [inner] without the web rules that an external interface has no run-time type
+ * (`CANNOT_CHECK_FOR_EXTERNAL_INTERFACE` for `x is Reader`, `UNCHECKED_CAST_TO_EXTERNAL_INTERFACE` for `x as Reader`): they are JS's, and an `external interface`
+ * of the dialect is a Go interface (a binding stub), which Go's type assertion tests (S3-08). They are dropped when reported, not afterwards: an error in the
+ * collector makes fir2ir leave the calls of inherited members with unbound fake-override symbols (it skips their resolution), so a later drop would not do.
+ */
+private class ExternalInterfaceChecks(private val inner: DiagnosticsCollectorImpl) : BaseDiagnosticsCollector() {
+    override val diagnostics: List<KtDiagnostic> get() = inner.diagnostics
+    override val diagnosticsByFile: Map<KtSourceFile?, List<KtDiagnostic>> get() = inner.diagnosticsByFile
+    override val hasErrors: Boolean get() = inner.hasErrors
+    override val hasWarningsForWError: Boolean get() = inner.hasWarningsForWError
+    override fun report(diagnostic: KtDiagnostic?, context: DiagnosticContext) {
+        if (diagnostic != null && (diagnostic.factory == FirWebCommonErrors.CANNOT_CHECK_FOR_EXTERNAL_INTERFACE || diagnostic.factory == FirWebCommonErrors.UNCHECKED_CAST_TO_EXTERNAL_INTERFACE)) return
+        inner.report(diagnostic, context)
     }
 }
