@@ -182,3 +182,23 @@ would change meaning); `defer rt.CaughtValue(&err)` with named results in the Go
 Golden `go_reader_impl_eof` (a Kotlin `io.Reader` over a string through `io.ReadAll`, `bufio.Scanner` and `io.Copy`, an empty reader, a reader that hands on to a Go
 reader, a `%w`-wrapped error and its `errors.Is`, a Kotlin exception and its identity, the reader read through the Go interface, `Close` throwing `os.ErrClosed`); the
 interface goldens show `rt.TryImpl`; rt `TestTryImplUnwrapsTheThrownGoError`, `TestTryImplEndsAGoReadLoop`.
+
+## Amended in P-342 (2026-12-16): `rt.Caught` unwraps a thrown `GoError` too (Q796, owner decision: unwrap)
+
+Point 3 of amendment P-329 left three rules where Go calls Kotlin through a Go signature: the Go method of a Kotlin member (`rt.TryImpl*`) and a `(T, error)` lambda
+(`rt.CaughtValue`) returned a thrown `GoError` as the Go error it wraps, a lambda with a single `error` result (`rt.Caught`, amendment P-287, 3) returned the wrapper.
+So `throw skipDir!!` in an `fs.WalkDir` lambda ended the walk with the error "skip this directory" (WalkDir compares with `==`) instead of skipping, and
+`throw errUseLastResponse!!` in `client.checkRedirect` did not stop the redirect. The owner decided Q796 on 2026-12-16: unwrap.
+
+1. **`rt.Caught` is `catchValue` followed by `unwrapGoError`**, the rule of `rt.CaughtValue` and `rt.TryImpl*`: a thrown `GoError` is the Go error that it wraps, a
+   `GoError` around a `%w` error returns that error (`errors.Is` sees through it as before), any other Throwable is the error as it is, a Go runtime error the Kotlin
+   exception of its kind, any other panic goes on. One rule now holds wherever Go calls Kotlin through a Go signature with an `error` result; only `rt.Try*` / `TryCtx*`
+   (the `@Throws` wrappers, point 2 of amendment P-329) keep the exception itself.
+2. **No change in the generated Go**: every lambda and wrapper of P-287 already defers `rt.Caught(&result)` (the literal written at the place and the wrapper around a
+   function value alike).
+3. **Consequence:** a Kotlin caller that gets the error back from Go (`rt.Check(fs.WalkDir(...))`) throws a new `GoError` around it, equal (`==`, Q162) to the one
+   thrown but not the same object; `===` on a `GoError` is reported anyway (P-47). `return skipDir` keeps working and stays the plain form.
+
+Golden `go_func_type_error_result` (`thrownSkip`: `throw skipDir!!` over an `fstest.MapFS` skips the directory and the walk returns no error, also through
+`walkDirResult`; `thrownError`: a thrown `GoError` of `fs.ErrPermission` ends the walk, the caller's `GoError` is equal to it and `errors.Is` holds); rt
+`TestCaughtTurnsTheThrownExceptionIntoTheResult` (GoError and `%w` rows), `TestCaughtSkipDirSkipsTheDirectory`.

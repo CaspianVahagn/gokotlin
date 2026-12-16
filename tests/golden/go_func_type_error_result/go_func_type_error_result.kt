@@ -20,6 +20,9 @@ import go.os.mkdirTemp
 import go.os.removeAll
 import go.os.writeFile
 import go.path.filepath.walk
+import go.testing.fstest.MapFS
+import go.testing.fstest.MapFile
+import go.errors.`is`
 import gokotlin.concurrent.withCancel
 
 // P-287: a Kotlin lambda as a named Go func type whose result is an `error` (fs.WalkDirFunc, filepath.WalkFunc) and as a `func() error` field
@@ -54,6 +57,38 @@ fun stopsWith(fsys: FS): String {
         return "walked"
     } catch (e: GoError) {
         return "GoError: " + e.message
+    }
+}
+
+// P-342 (Q796): a thrown GoError is the Go error that it wraps, as for a Kotlin member of a Go method (P-329): `throw skipDir!!` skips the directory like
+// `return skipDir`, and the walk ends without an error (fstest.MapFS: a Go map type written by index)
+fun thrownSkip(): List<String> {
+    val fsys = MapFS()
+    fsys["a/x.txt"] = MapFile()
+    fsys["a/b/y.txt"] = MapFile()
+    fsys["c/z.txt"] = MapFile()
+    fsys["top.txt"] = MapFile()
+    val out = mutableListOf<String>()
+    walkDir(fsys, ".") { path, d, _ ->
+        if (d.isDir() && path == "a") throw skipDir!!
+        out.add(path)
+        null
+    }
+    out.add("walked")
+    out.add("result=" + walkDirResult(fsys, ".") { path, _, _ -> if (path == "c") throw skipDir!! else null }.isSuccess)
+    return out
+}
+
+// a thrown GoError of another Go error ends the walk with that error: the caller's GoError is equal to it (a new wrapper, not the thrown object)
+fun thrownError(): String {
+    val fsys = MapFS()
+    fsys["a/x.txt"] = MapFile()
+    val thrown = errPermission!!
+    try {
+        walkDir(fsys, ".") { path, _, _ -> if (path == "a") throw thrown else null }
+        return "walked"
+    } catch (e: GoError) {
+        return "GoError: " + e.message + " equal=" + (e == thrown) + " is=" + `is`(e, errPermission)
     }
 }
 
@@ -214,5 +249,7 @@ fun main() {
     println(counted(fsys))
     println(cancelled(false))
     println(cancelled(true))
+    println(thrownSkip())
+    println(thrownError())
     removeAll(root)
 }

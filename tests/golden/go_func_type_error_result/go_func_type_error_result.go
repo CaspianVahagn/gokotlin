@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -16,11 +17,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"testing/fstest"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line go_func_type_error_result.kt:27:1
+//line go_func_type_error_result.kt:30:1
 func Tree() string {
 	root := rt.Must(os.MkdirTemp("", "walk-*"))
 	rt.Check(os.MkdirAll(root+"/a/b", fs.FileMode(0o755)))
@@ -32,373 +34,443 @@ func Tree() string {
 	return root
 }
 
-//line go_func_type_error_result.kt:39:1
+//line go_func_type_error_result.kt:42:1
 func Listed(fsys fs.FS, skipped []string) []string {
 	out := []string{}
 	rt.Check(fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) (result error) {
-//line go_func_type_error_result.kt:41:24
+//line go_func_type_error_result.kt:44:24
 		defer rt.Caught(&result)
 		if err != nil {
-//line go_func_type_error_result.kt:42:26
+//line go_func_type_error_result.kt:45:26
 			return err
 		}
-//line go_func_type_error_result.kt:43:17
+//line go_func_type_error_result.kt:46:17
 		for _, it := range skipped {
-//line go_func_type_error_result.kt:43:31
+//line go_func_type_error_result.kt:46:31
 			if d.IsDir() && path == it {
-//line go_func_type_error_result.kt:43:56
+//line go_func_type_error_result.kt:46:56
 				return fs.SkipDir
 			}
 		}
-//line go_func_type_error_result.kt:44:13
+//line go_func_type_error_result.kt:47:13
 		out = append(out, path)
 		return nil
 	}))
 	return out
 }
 
-//line go_func_type_error_result.kt:51:1
+//line go_func_type_error_result.kt:54:1
 func StopsWith(fsys fs.FS) (result string) {
 	defer func() {
-//line go_func_type_error_result.kt:52:5
+//line go_func_type_error_result.kt:55:5
 		if _t1 := recover(); _t1 != nil {
-//line go_func_type_error_result.kt:52:5
+//line go_func_type_error_result.kt:55:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line go_func_type_error_result.kt:56:9
+//line go_func_type_error_result.kt:59:9
 				result = "GoError: " + e.Err().Error()
 			default:
-//line go_func_type_error_result.kt:52:5
+//line go_func_type_error_result.kt:55:5
 				panic(_t1)
 			}
 		}
-//line go_func_type_error_result.kt:52:5
+//line go_func_type_error_result.kt:55:5
 	}()
 	rt.Check(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) error {
-//line go_func_type_error_result.kt:53:48
+//line go_func_type_error_result.kt:56:48
 		if path == "c" {
-//line go_func_type_error_result.kt:53:61
+//line go_func_type_error_result.kt:56:61
 			return fs.ErrPermission
 		}
-//line go_func_type_error_result.kt:53:80
+//line go_func_type_error_result.kt:56:80
 		return nil
 	}))
-//line go_func_type_error_result.kt:54:9
+//line go_func_type_error_result.kt:57:9
 	return "walked"
 }
 
-//line go_func_type_error_result.kt:60:1
+//line go_func_type_error_result.kt:65:1
+func ThrownSkip() []string {
+	fsys := make(fstest.MapFS)
+	fsys["a/x.txt"] = &fstest.MapFile{}
+	fsys["a/b/y.txt"] = &fstest.MapFile{}
+	fsys["c/z.txt"] = &fstest.MapFile{}
+	fsys["top.txt"] = &fstest.MapFile{}
+	out := []string{}
+	rt.Check(fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, _ error) (result error) {
+//line go_func_type_error_result.kt:72:24
+		defer rt.Caught(&result)
+		if d.IsDir() && path == "a" {
+//line go_func_type_error_result.kt:73:39
+			panic(rt.NotNil(rt.WrapError(fs.SkipDir)))
+		}
+//line go_func_type_error_result.kt:74:13
+		out = append(out, path)
+		return nil
+	}))
+	out = append(out, "walked")
+	out = append(out, "result="+strconv.FormatBool(!rt.ResultErr(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) (result error) {
+//line go_func_type_error_result.kt:78:50
+		defer rt.Caught(&result)
+//line go_func_type_error_result.kt:78:70
+		if path == "c" {
+//line go_func_type_error_result.kt:78:83
+			panic(rt.NotNil(rt.WrapError(fs.SkipDir)))
+		}
+//line go_func_type_error_result.kt:78:104
+		return nil
+	})).IsFailure()))
+//line go_func_type_error_result.kt:79:5
+	return out
+}
+
+//line go_func_type_error_result.kt:83:1
+func ThrownError() (result string) {
+	fsys := make(fstest.MapFS)
+	fsys["a/x.txt"] = &fstest.MapFile{}
+	thrown := rt.NotNil(rt.WrapError(fs.ErrPermission))
+	defer func() {
+//line go_func_type_error_result.kt:87:5
+		if _t1 := recover(); _t1 != nil {
+//line go_func_type_error_result.kt:87:5
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.GoError:
+//line go_func_type_error_result.kt:91:9
+				result = "GoError: " + e.Err().Error() + " equal=" + strconv.FormatBool(rt.Equals(e, thrown)) + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), fs.ErrPermission))
+			default:
+//line go_func_type_error_result.kt:87:5
+				panic(_t1)
+			}
+		}
+//line go_func_type_error_result.kt:87:5
+	}()
+	rt.Check(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) (result error) {
+//line go_func_type_error_result.kt:88:28
+		defer rt.Caught(&result)
+//line go_func_type_error_result.kt:88:48
+		if path == "a" {
+//line go_func_type_error_result.kt:88:61
+			panic(thrown)
+		}
+//line go_func_type_error_result.kt:88:79
+		return nil
+	}))
+//line go_func_type_error_result.kt:89:9
+	return "walked"
+}
+
+//line go_func_type_error_result.kt:95:1
 type Stop struct {
 	rt.ExceptionBase
 	At string
 }
 
-//line go_func_type_error_result.kt:60:11
+//line go_func_type_error_result.kt:95:11
 func NewStop(at string) *Stop {
-//line go_func_type_error_result.kt:60:11
+//line go_func_type_error_result.kt:95:11
 	s := &Stop{}
-//line go_func_type_error_result.kt:60:1
+//line go_func_type_error_result.kt:95:1
 	rt.InitThrowable(&s.ThrowableBase, s, rt.Ptr("stop at "+at), nil)
-//line go_func_type_error_result.kt:60:12
+//line go_func_type_error_result.kt:95:12
 	s.At = at
-//line go_func_type_error_result.kt:60:11
+//line go_func_type_error_result.kt:95:11
 	return s
 }
 
-//line go_func_type_error_result.kt:60:1
+//line go_func_type_error_result.kt:95:1
 func (s *Stop) Kind() string {
-//line go_func_type_error_result.kt:60:1
+//line go_func_type_error_result.kt:95:1
 	return "Stop"
 }
 
-//line go_func_type_error_result.kt:63:1
+//line go_func_type_error_result.kt:98:1
 func Throwing(fsys fs.FS) (result string) {
 	boom := NewStop("a/x.txt")
 	defer func() {
-//line go_func_type_error_result.kt:65:5
+//line go_func_type_error_result.kt:100:5
 		if _t1 := recover(); _t1 != nil {
-//line go_func_type_error_result.kt:65:5
+//line go_func_type_error_result.kt:100:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *Stop:
-//line go_func_type_error_result.kt:72:9
+//line go_func_type_error_result.kt:107:9
 				result = "same=" + strconv.FormatBool(e == boom) + " " + rt.Str(e.Message())
 			default:
-//line go_func_type_error_result.kt:65:5
+//line go_func_type_error_result.kt:100:5
 				panic(_t1)
 			}
 		}
-//line go_func_type_error_result.kt:65:5
+//line go_func_type_error_result.kt:100:5
 	}()
 	rt.Check(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) (result error) {
-//line go_func_type_error_result.kt:66:28
+//line go_func_type_error_result.kt:101:28
 		defer rt.Caught(&result)
 		if path == boom.At {
-//line go_func_type_error_result.kt:67:34
+//line go_func_type_error_result.kt:102:34
 			panic(boom)
 		}
-//line go_func_type_error_result.kt:68:17
+//line go_func_type_error_result.kt:103:17
 		return nil
 	}))
 	return "walked"
 }
 
-//line go_func_type_error_result.kt:76:1
+//line go_func_type_error_result.kt:111:1
 func Failure(fsys fs.FS) *string {
-//line go_func_type_error_result.kt:76:112
+//line go_func_type_error_result.kt:111:112
 	_t1 := rt.ResultErr(fs.WalkDir(fsys, ".", func(_ string, _ fs.DirEntry, _ error) (result error) {
-//line go_func_type_error_result.kt:76:59
+//line go_func_type_error_result.kt:111:59
 		defer rt.Caught(&result)
-//line go_func_type_error_result.kt:76:72
+//line go_func_type_error_result.kt:111:72
 		panic(rt.NewIllegalArgumentException(rt.Ptr("bad"), nil))
 	}))
-//line go_func_type_error_result.kt:76:112
+//line go_func_type_error_result.kt:111:112
 	var _t2 rt.Throwable
-//line go_func_type_error_result.kt:76:112
+//line go_func_type_error_result.kt:111:112
 	if _t1.IsFailure() {
-//line go_func_type_error_result.kt:76:112
+//line go_func_type_error_result.kt:111:112
 		_t2 = _t1.Exception()
 	}
-//line go_func_type_error_result.kt:76:131
+//line go_func_type_error_result.kt:111:131
 	if _t2 == nil {
-//line go_func_type_error_result.kt:76:131
+//line go_func_type_error_result.kt:111:131
 		return nil
 	}
-//line go_func_type_error_result.kt:76:131
+//line go_func_type_error_result.kt:111:131
 	return _t2.Message()
 }
 
-//line go_func_type_error_result.kt:79:1
+//line go_func_type_error_result.kt:114:1
 func Missing(fsys fs.FS) (result bool) {
 	defer func() {
-//line go_func_type_error_result.kt:80:5
+//line go_func_type_error_result.kt:115:5
 		if _t1 := recover(); _t1 != nil {
-//line go_func_type_error_result.kt:80:5
+//line go_func_type_error_result.kt:115:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line go_func_type_error_result.kt:84:9
+//line go_func_type_error_result.kt:119:9
 				result = strings.Contains(e.Err().Error(), "no such file")
 			default:
-//line go_func_type_error_result.kt:80:5
+//line go_func_type_error_result.kt:115:5
 				panic(_t1)
 			}
 		}
-//line go_func_type_error_result.kt:80:5
+//line go_func_type_error_result.kt:115:5
 	}()
 	rt.Check(fs.WalkDir(fsys, "missing", func(_ string, _ fs.DirEntry, err error) error {
-//line go_func_type_error_result.kt:81:52
+//line go_func_type_error_result.kt:116:52
 		return err
 	}))
-//line go_func_type_error_result.kt:82:9
+//line go_func_type_error_result.kt:117:9
 	return false
 }
 
-//line go_func_type_error_result.kt:89:1
+//line go_func_type_error_result.kt:124:1
 func Described(fsys fs.FS) []string {
 	result := []string{}
 	func() {
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 		defer func() {
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 			if _t1 := recover(); _t1 != nil {
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 				switch rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
-//line go_func_type_error_result.kt:99:16
+//line go_func_type_error_result.kt:134:16
 					result = append(result, "thrown")
 				default:
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 					panic(_t1)
 				}
 			}
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 		}()
 		rt.Check(fs.WalkDir(fsys, "missing", func(path string, _ fs.DirEntry, err error) (result_1 error) {
-//line go_func_type_error_result.kt:92:34
+//line go_func_type_error_result.kt:127:34
 			defer rt.Caught(&result_1)
 			text := func() string {
-//line go_func_type_error_result.kt:93:31
+//line go_func_type_error_result.kt:128:31
 				var _t2 *string
-//line go_func_type_error_result.kt:93:31
+//line go_func_type_error_result.kt:128:31
 				if err != nil {
-//line go_func_type_error_result.kt:93:31
+//line go_func_type_error_result.kt:128:31
 					_t2 = rt.Ptr(rt.WrapError(err).Err().Error())
 				}
-//line go_func_type_error_result.kt:93:26
+//line go_func_type_error_result.kt:128:26
 				if _t2 == nil {
-//line go_func_type_error_result.kt:93:42
+//line go_func_type_error_result.kt:128:42
 					return "none"
 				}
-//line go_func_type_error_result.kt:93:26
+//line go_func_type_error_result.kt:128:26
 				return *_t2
 			}
-//line go_func_type_error_result.kt:94:20
+//line go_func_type_error_result.kt:129:20
 			result = append(result, path+": "+strconv.FormatBool(strings.Contains(text(), "no such file"))+" "+strconv.FormatBool(rt.Is[rt.GoError](rt.WrapError(err))))
 			copy := rt.WrapError(err)
 			return rt.ErrorOf(copy)
 		}))
-//line go_func_type_error_result.kt:91:5
+//line go_func_type_error_result.kt:126:5
 	}()
-//line go_func_type_error_result.kt:101:5
+//line go_func_type_error_result.kt:136:5
 	return result
 }
 
-//line go_func_type_error_result.kt:105:1
+//line go_func_type_error_result.kt:140:1
 func Numbered(fsys fs.FS) []int {
 	out := []int{}
 	rt.Check(fs.WalkDir(fsys, ".", func(p0 string, p1 fs.DirEntry, p2 error) (result error) {
-//line go_func_type_error_result.kt:107:5
+//line go_func_type_error_result.kt:142:5
 		defer rt.Caught(&result)
-//line go_func_type_error_result.kt:107:5
+//line go_func_type_error_result.kt:142:5
 		return rt.ErrorOf(func(path string, d fs.DirEntry, _ rt.GoError) rt.GoError {
 			var _t1 int
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 			func() {
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 				defer func() {
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 					if _t2 := recover(); _t2 != nil {
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 						switch rt.ToThrowable(_t2).(type) {
 						case rt.ArithmeticException:
-//line go_func_type_error_result.kt:111:13
+//line go_func_type_error_result.kt:146:13
 							_t1 = -1
 						default:
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 							panic(_t2)
 						}
 					}
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 				}()
 				_t3 := len(path)
-//line go_func_type_error_result.kt:109:28
+//line go_func_type_error_result.kt:144:28
 				var _t4 int
-//line go_func_type_error_result.kt:109:32
+//line go_func_type_error_result.kt:144:32
 				if d.IsDir() {
-//line go_func_type_error_result.kt:109:43
+//line go_func_type_error_result.kt:144:43
 					_t4 = 0
 				} else {
-//line go_func_type_error_result.kt:109:50
+//line go_func_type_error_result.kt:144:50
 					_t4 = 1
 				}
-//line go_func_type_error_result.kt:109:13
+//line go_func_type_error_result.kt:144:13
 				_t1 = _t3 / _t4
-//line go_func_type_error_result.kt:108:17
+//line go_func_type_error_result.kt:143:17
 			}()
-//line go_func_type_error_result.kt:108:9
+//line go_func_type_error_result.kt:143:9
 			n := _t1
-//line go_func_type_error_result.kt:113:13
+//line go_func_type_error_result.kt:148:13
 			out = append(out, n)
 			return nil
-//line go_func_type_error_result.kt:107:24
+//line go_func_type_error_result.kt:142:24
 		}(p0, p1, rt.WrapError(p2)))
 	}))
-//line go_func_type_error_result.kt:116:5
+//line go_func_type_error_result.kt:151:5
 	return out
 }
 
-//line go_func_type_error_result.kt:120:1
+//line go_func_type_error_result.kt:155:1
 func Levels(args []string) string {
 	flags := flag.NewFlagSet("levels", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	level := "info"
 	flags.Func("level", "the log level", func(s string) (result error) {
-//line go_func_type_error_result.kt:124:42
+//line go_func_type_error_result.kt:159:42
 		defer rt.Caught(&result)
 		if s == "loud" {
-//line go_func_type_error_result.kt:125:26
+//line go_func_type_error_result.kt:160:26
 			panic(rt.NewIllegalArgumentException(rt.Ptr("no such level"), nil))
 		}
-//line go_func_type_error_result.kt:126:9
+//line go_func_type_error_result.kt:161:9
 		level = s
 		return nil
 	})
-//line go_func_type_error_result.kt:130:15
+//line go_func_type_error_result.kt:165:15
 	if err := flags.Parse(args); err != nil {
-//line go_func_type_error_result.kt:130:15
+//line go_func_type_error_result.kt:165:15
 		e := rt.Catch[rt.GoError](err)
-//line go_func_type_error_result.kt:133:9
+//line go_func_type_error_result.kt:168:9
 		return "GoError: " + e.Err().Error()
 	}
-//line go_func_type_error_result.kt:131:9
+//line go_func_type_error_result.kt:166:9
 	return level
 }
 
-//line go_func_type_error_result.kt:138:1
+//line go_func_type_error_result.kt:173:1
 func ProxyErrors() string {
 	proxy := &httputil.ReverseProxy{}
 	seen := "none"
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
 		var _t1 *string
-//line go_func_type_error_result.kt:142:21
+//line go_func_type_error_result.kt:177:21
 		if err != nil {
-//line go_func_type_error_result.kt:142:21
+//line go_func_type_error_result.kt:177:21
 			_t1 = rt.Ptr(rt.WrapError(err).Err().Error())
 		}
-//line go_func_type_error_result.kt:142:16
+//line go_func_type_error_result.kt:177:16
 		if _t1 == nil {
-//line go_func_type_error_result.kt:142:32
+//line go_func_type_error_result.kt:177:32
 			seen = "nil"
 		} else {
-//line go_func_type_error_result.kt:142:16
+//line go_func_type_error_result.kt:177:16
 			seen = *_t1
 		}
-//line go_func_type_error_result.kt:143:11
+//line go_func_type_error_result.kt:178:11
 		w.WriteHeader(502)
 	}
 	rec := httptest.NewRecorder()
 	rt.NotNil(func(f func(http.ResponseWriter, *http.Request, error)) func(http.ResponseWriter, *http.Request, rt.GoError) {
-//line go_func_type_error_result.kt:146:11
+//line go_func_type_error_result.kt:181:11
 		if f == nil {
-//line go_func_type_error_result.kt:146:11
+//line go_func_type_error_result.kt:181:11
 			return nil
 		}
-//line go_func_type_error_result.kt:146:11
+//line go_func_type_error_result.kt:181:11
 		return func(p0 http.ResponseWriter, p1 *http.Request, p2 rt.GoError) {
-//line go_func_type_error_result.kt:146:11
+//line go_func_type_error_result.kt:181:11
 			f(p0, p1, rt.ErrorOf(p2))
 		}
-//line go_func_type_error_result.kt:146:11
+//line go_func_type_error_result.kt:181:11
 	}(proxy.ErrorHandler))(rec, httptest.NewRequest("GET", "/", nil), rt.WrapError(fs.ErrPermission))
 	return seen + " " + strconv.Itoa(rec.Code)
 }
 
-//line go_func_type_error_result.kt:151:1
+//line go_func_type_error_result.kt:186:1
 func Sizes(root string, skipped string) []string {
 	out := []string{}
 	rt.Check(filepath.Walk(root, func(path string, info fs.FileInfo, err error) (result error) {
-//line go_func_type_error_result.kt:153:16
+//line go_func_type_error_result.kt:188:16
 		defer rt.Caught(&result)
 		if err != nil {
 			return err
 		}
-//line go_func_type_error_result.kt:156:20
+//line go_func_type_error_result.kt:191:20
 		if info.IsDir() && path == root+"/"+skipped {
 			return filepath.SkipDir
 		}
 		if !info.IsDir() {
-//line go_func_type_error_result.kt:159:45
+//line go_func_type_error_result.kt:194:45
 			text := path
-//line go_func_type_error_result.kt:159:45
+//line go_func_type_error_result.kt:194:45
 			var _t1 string
-//line go_func_type_error_result.kt:159:45
+//line go_func_type_error_result.kt:194:45
 			if strings.HasPrefix(text, root) {
-//line go_func_type_error_result.kt:159:45
+//line go_func_type_error_result.kt:194:45
 				_t1 = text[len(root):]
 			} else {
-//line go_func_type_error_result.kt:159:45
+//line go_func_type_error_result.kt:194:45
 				_t1 = text
 			}
-//line go_func_type_error_result.kt:159:36
+//line go_func_type_error_result.kt:194:36
 			out = append(out, _t1+"="+strconv.FormatInt(info.Size(), 10))
 		}
-//line go_func_type_error_result.kt:160:13
+//line go_func_type_error_result.kt:195:13
 		return nil
 	}))
-//line go_func_type_error_result.kt:163:5
+//line go_func_type_error_result.kt:198:5
 	return out
 }
 
-//line go_func_type_error_result.kt:167:1
+//line go_func_type_error_result.kt:202:1
 func Counted(fsys fs.FS) int {
 	n := 0
 	count := func(_ string, _ fs.DirEntry, _ rt.GoError) rt.GoError {
@@ -406,58 +478,58 @@ func Counted(fsys fs.FS) int {
 		return nil
 	}
 	rt.Check(fs.WalkDir(fsys, ".", func(f func(string, fs.DirEntry, rt.GoError) rt.GoError) func(p0 string, p1 fs.DirEntry, p2 error) error {
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 		if f == nil {
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 			return nil
 		}
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 		return func(p0 string, p1 fs.DirEntry, p2 error) (result error) {
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 			defer rt.Caught(&result)
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 			return rt.ErrorOf(f(p0, p1, rt.WrapError(p2)))
 		}
-//line go_func_type_error_result.kt:173:5
+//line go_func_type_error_result.kt:208:5
 	}(count)))
 	return n
 }
 
-//line go_func_type_error_result.kt:178:1
+//line go_func_type_error_result.kt:213:1
 func Cancelled(throwing bool) string {
 	_t1 := context.Background()
-//line go_func_type_error_result.kt:179:5
+//line go_func_type_error_result.kt:214:5
 	ctx, cancel := context.WithCancel(_t1)
 	cmd := exec.CommandContext(ctx, "sleep", "5")
 	calls := 0
 	cmd.Cancel = func() (result error) {
-//line go_func_type_error_result.kt:182:18
+//line go_func_type_error_result.kt:217:18
 		defer rt.Caught(&result)
 		calls++
 		rt.Check(rt.NotNil(cmd.Process).Kill())
 		if throwing {
-//line go_func_type_error_result.kt:185:23
+//line go_func_type_error_result.kt:220:23
 			panic(rt.NewIllegalStateException(rt.Ptr("cancel failed"), nil))
 		}
-//line go_func_type_error_result.kt:186:13
+//line go_func_type_error_result.kt:221:13
 		return nil
 	}
 	rt.Check(cmd.Start())
 	cancel()
-//line go_func_type_error_result.kt:191:13
+//line go_func_type_error_result.kt:226:13
 	if err := cmd.Wait(); err != nil {
-//line go_func_type_error_result.kt:191:13
+//line go_func_type_error_result.kt:226:13
 		e := rt.Catch[rt.GoError](err)
-//line go_func_type_error_result.kt:194:9
+//line go_func_type_error_result.kt:229:9
 		return e.Err().Error() + " calls=" + strconv.Itoa(calls)
 	}
-//line go_func_type_error_result.kt:192:9
+//line go_func_type_error_result.kt:227:9
 	return "exited"
 }
 
-//line go_func_type_error_result.kt:198:1
+//line go_func_type_error_result.kt:233:1
 func main() {
-//line go_func_type_error_result.kt:198:1
+//line go_func_type_error_result.kt:233:1
 	defer rt.Uncaught()
 	root := Tree()
 	fsys := rt.NotNil(os.DirFS(root))
@@ -477,5 +549,7 @@ func main() {
 	fmt.Println(Counted(fsys))
 	fmt.Println(Cancelled(false))
 	fmt.Println(Cancelled(true))
+	fmt.Println(rt.ToString(ThrownSkip()))
+	fmt.Println(ThrownError())
 	rt.Check(os.RemoveAll(root))
 }

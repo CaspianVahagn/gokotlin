@@ -14,3 +14,5 @@ GoError: invalid value "loud" for flag -level: IllegalArgumentException: no such
 8
 signal: killed calls=1
 signal: killed calls=1
+[., c, c/z.txt, top.txt, walked, result=true]
+GoError: permission denied equal=true is=true

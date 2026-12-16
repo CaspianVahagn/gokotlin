@@ -522,6 +522,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-339 | **Silently wrong.** A local named like the receiver in an inline receiver lambda hides the receiver (Q794) | — | major |
 | [x] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
 | [x] | P-341 | **Silently wrong.** A Go `(n, error)` call drops `n` when the error is set (`gzip` `Read` → `(11, EOF)`, Q798) | P-329 | major |
+| [x] | P-342 | A thrown `GoError` in a Go `func(...) error` lambda is its Go error (`rt.Caught`, Q796 owner decision: unwrap) | P-329 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

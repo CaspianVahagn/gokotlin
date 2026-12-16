@@ -227,9 +227,15 @@ func unwrapGoError(err *error) {
 }
 
 // Caught is deferred by a Kotlin lambda that Go calls as a function whose result is an `error` (P-287: `fs.WalkDirFunc`, `exec.Cmd.Cancel`,
-// `defer rt.Caught(&result)`): an exception that the lambda throws is the error that it returns, a GoError as it is (the lambda returns a Go error
-// instead: `return skipDir`; unlike TryImpl and CaughtValue, Q796); a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
-func Caught(err *error) { catchValue(recover(), err) }
+// `defer rt.Caught(&result)`): an exception that the lambda throws is the error that it returns. A thrown GoError is the Go error that it wraps (P-342,
+// Q796: the rule of TryImpl and CaughtValue), so `throw skipDir!!` is fs.SkipDir itself and WalkDir's == sees it; any other Throwable is the error as it is,
+// a Go runtime error is the Kotlin exception of its kind; any other panic goes on.
+func Caught(err *error) {
+	if r := recover(); r != nil {
+		catchValue(r, err)
+		unwrapGoError(err)
+	}
+}
 
 // CaughtValue is deferred by a Kotlin lambda that Go calls as a function whose results are a value and an `error` (P-314: `jwt.Keyfunc`,
 // `func(*Token) (any, error)`, `defer rt.CaughtValue(&err)`): the lambda returns the value, and an exception that it throws is the error. A GoError is

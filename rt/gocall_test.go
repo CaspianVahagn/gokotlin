@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 type recoverResult struct {
@@ -205,6 +207,12 @@ func TestCaughtTurnsTheThrownExceptionIntoTheResult(t *testing.T) {
 		{"returns nil", func() error { return nil }, func(err error) bool { return err == nil }},
 		{"returns the sentinel itself", func() error { return sentinel }, func(err error) bool { return err == sentinel }},
 		{"throws", func() error { panic(ex) }, func(err error) bool { return err == error(ex) }},
+		// P-342 (Q796): a thrown GoError is the Go error that it wraps, as in CaughtValue / TryImpl
+		{"throws a GoError: its Go error", func() error { panic(NewGoError(fs.SkipDir)) }, func(err error) bool { return err == fs.SkipDir }},
+		{"throws a GoError of a wrapped error: that error", func() error { panic(NewGoError(fmt.Errorf("x: %w", sentinel))) }, func(err error) bool {
+			_, isGoError := err.(GoError)
+			return !isGoError && errors.Is(err, sentinel) && err.Error() == "x: sentinel"
+		}},
 		{"nil dereference", func() error { _ = nilPtr.x; return nil }, func(err error) bool { _, ok := err.(NullPointerException); return ok }},
 	}
 	for _, tc := range tests {
@@ -217,6 +225,24 @@ func TestCaughtTurnsTheThrownExceptionIntoTheResult(t *testing.T) {
 	r := catch(func() { _ = lambda(func() error { panic("not kotlin") })() })
 	if r.panicked != "not kotlin" {
 		t.Fatalf("a foreign panic was swallowed: %v", r.panicked)
+	}
+}
+
+// P-342: fs.WalkDir with a visitor that throws the GoError of fs.SkipDir (`throw skipDir!!`) skips the directory and ends without an error, as the Go
+// visitor that returns fs.SkipDir does.
+func TestCaughtSkipDirSkipsTheDirectory(t *testing.T) {
+	fsys := fstest.MapFS{"a/x.txt": {}, "b/y.txt": {}, "c.txt": {}}
+	var seen []string
+	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) (result error) {
+		defer Caught(&result)
+		if d.IsDir() && path == "a" {
+			panic(NewGoError(fs.SkipDir))
+		}
+		seen = append(seen, path)
+		return nil
+	})
+	if err != nil || strings.Join(seen, " ") != ". b b/y.txt c.txt" {
+		t.Fatalf("walked %q, error %v", seen, err)
 	}
 }
 
