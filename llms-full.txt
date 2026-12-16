@@ -311,6 +311,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | 0041 embedded resources                       | `@GoEmbed` is `//go:embed`; files of `src/main/resources` copied into `gen/`                                                                                                                                                                                                                                                                       | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0042 build constraints                        | `@file:GoBuild` is `//go:build`; every selection of files is compiled, `gen/` does not depend on tags                                                                                                                                                                                                                                              | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0045 gokotlin library dependency              | `dependencies:` in `gokt.yaml`; library sources compiled with the app, `internal` closed at the boundary                                                                                                                                                                                                                                           | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0055 struct values                            | a value class with several properties is a Go struct value; a list of them is one slice of values                                                                                                                                                                                                                                                  | [Struct values](/gokotlin/decisions/struct-values/)                                          |
 
 ## Sources
 
@@ -329,15 +330,16 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 
 [Section titled “The rule”](#the-rule)
 
-| Kotlin                                                                           | Go                                                                                                                           |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `x is T`                                                                         | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                                                                          |
-| `x as T`                                                                         | `rt.As[T](x, "T")`                                                                                                           |
-| `x as? T`                                                                        | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`                                                                    |
-| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration        | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?`                                                         |
-| smart cast after `is`                                                            | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`                                                                      |
-| `x is ByteArray`, smart cast to `ByteArray`                                      | `rt.Is[[]int8](x)`, an assertion on `rt.Unbytes(x)`: a Go `[]byte` in the `any` is the `ByteArray` (the same memory)         |
-| `t is C`, `t as C`, smart cast, `when (t)` of a value `t: T` of a type parameter | the same on `rt.Erase(t)`; `any(t)` when `T` is bounded by a non-null class of the program or the target is a type parameter |
+| Kotlin                                                                                                                                                                               | Go                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x is T`                                                                                                                                                                             | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                                                                                                                                                                         |
+| `x as T`                                                                                                                                                                             | `rt.As[T](x, "T")`                                                                                                                                                                                                          |
+| `x as? T`                                                                                                                                                                            | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`                                                                                                                                                                   |
+| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration                                                                                                            | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?`                                                                                                                                                        |
+| smart cast after `is`                                                                                                                                                                | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`                                                                                                                                                                     |
+| an explicit `x as T` that an earlier `is` test guarantees (`if (x is T) (x as T).m()`, `if (x !is T) return` and then `x as T`, `x is T && (x as T).m()`, a `when` branch `is T ->`) | the same smart cast: the narrowed temporary, the type switch binding or `x.(T)`, with no `rt.As` call (P-344). `x` is a parameter or a `val`, and `T` a class or interface without type parameters, a primitive or `String` |
+| `x is ByteArray`, smart cast to `ByteArray`                                                                                                                                          | `rt.Is[[]int8](x)`, an assertion on `rt.Unbytes(x)`: a Go `[]byte` in the `any` is the `ByteArray` (the same memory)                                                                                                        |
+| `t is C`, `t as C`, smart cast, `when (t)` of a value `t: T` of a type parameter                                                                                                     | the same on `rt.Erase(t)`; `any(t)` when `T` is bounded by a non-null class of the program or the target is a type parameter                                                                                                |
 
 A failed `as` is a catchable `ClassCastException`. For a null operand it is a `NullPointerException`.
 
@@ -520,7 +522,7 @@ For an open class the check is against the Go **interface**, which has an unexpo
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* The explicit `as` is a function call in the generated Go, not the bare assertion.
+* The explicit `as` is a function call in the generated Go, not the bare assertion, unless an earlier `is` test guarantees the cast (the row above). A test that is stored first (`val ok = x is T`), a `var`, a property, or a test in another function (`xs.all { it is T }`) proves nothing, and the cast stays `rt.As`.
 * `is` and `as` work from `Any` (or another type whose Go type is `any`, such as `Comparable<*>`), an interface or an open class to a primitive, `Any`, a class or interface of the program, `ByteArray`, a nullable form of those, or an instantiation such as `Pair<Int, Int>` (unchecked, as in Kotlin). Other targets (`is List<*>`, `is IntArray`, `is Color`) are `unsupported:` diagnostics naming both types (Q96). For `is List<*>` on a value that may be a list or one of your messages, test for the classes you expect and treat the rest as not yours (`when (m) { is Tick -> ...; else -> null }`).
 * A type test of a value of a type parameter that is not bounded by a class of the program goes through `rt.Erase`, which uses reflection: about 10 to 50 ns per test instead of a plain assertion.
 * A cast whose value is discarded (`a as Int` alone as a statement) is reported as unsupported rather than generated.
@@ -2519,6 +2521,18 @@ For Go calls, a pointer result or field is `T?`, and so is a pointer parameter o
 
 The other direction: a result that Go’s convention or documentation promises (the value of a `(T, error)`, a functional option, a `bind.nonNull` symbol) is non-null and checked where Go hands it over, so a broken promise is a `NullPointerException` at that call, not later ([ADR-0048](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0048-non-null-go-results.md)). An implementation that Kotlin writes for Go may return the nil that Go expects; the check stays at the calls through the interface. The built-in `bind.nonNull` list names standard library values by the sentence of their Go doc that promises them (`os.Stdout`: “open Files pointing to the standard input, standard output, and standard error”); a struct field (`http.Request.URL`) is checked at every read. The built-in symbols themselves are trusted since P-320: their Go documentation is the promise, and a check on each `os.Stdout` or `context.Background()` was only noise in the Go (RealWorld port, RW-15); a nil there would be a Go bug and surfaces at its first use. A `[]byte` parameter takes `null`, because a nil slice is Go’s usual “nothing”, except in interface methods, whose Kotlin implementations declare `ByteArray` (P-236).
 
+### Nil collections given to `Any` (P-343)
+
+[Section titled “Nil collections given to Any (P-343)”](#nil-collections-given-to-any-p-343)
+
+A nullable collection or array that goes into Go’s `any` (`Any`, `Any?`, a Go `any` parameter) is `rt.SliceOrNil(xs)` or `rt.MapOrNil(m)`: the nil interface for nil, the value otherwise. Go would store a nil slice in the interface as a value that is not nil, so `val a: Any? = xs` of a null `xs` was not `null`. The choice is made on the static type: a non-null list that is a nil Go slice is an empty list, as everywhere else on this page. Both calls are inlined, and the interface of a slice that does not escape stays on the stack, as Go’s own conversion did.
+
+### Nils inside collections and from Go callbacks (P-346)
+
+[Section titled “Nils inside collections and from Go callbacks (P-346)”](#nils-inside-collections-and-from-go-callbacks-p-346)
+
+A nil slice or map is `null` exactly where the Kotlin static type is nullable, also inside a collection. Before P-346 the runtime saw a nil element of a `List<List<Int>?>` as the empty list, so `contains(null)` was false. The static types now say at which depth a nil slice or map is null (bits per depth in the runtime), and the equality and hash helpers take them. A nil that Go hands to a Kotlin callback, or fills into a non-null property, is made non-nil where a nullable place could receive it. Not covered: nil elements of other Go collections and the equality of generic code (Q821, Q822), see [Null safety](/gokotlin/guide/null-safety/#nullable-collections-inside-collections).
+
 ## Alternatives considered
 
 [Section titled “Alternatives considered”](#alternatives-considered)
@@ -2955,6 +2969,12 @@ A Go string is a byte sequence. Making `length` a byte count lets it be Go’s `
 
 Returning the byte, as Go’s `s[i]` does, breaks ordinary Kotlin: `s[i] == 'a'` does not type check, printing `s[i]` shows a number (Q80), and `val String.firstChar get() = this[0]` fails with `Return type mismatch: expected Char, actual Byte` (Q104). So `String.get` returns a `Char` (ADR-0020): the code point at byte index `i`, via `strutil.CharAt`, which returns the byte directly when it is ASCII (one comparison for the common case) and U+FFFD for a continuation byte or an invalid sequence. An index out of range is still the Go runtime error that becomes `IndexOutOfBoundsException`.
 
+### Zero-copy conversions and `ByteBuilder` (P-333)
+
+[Section titled “Zero-copy conversions and ByteBuilder (P-333)”](#zero-copy-conversions-and-bytebuilder-p-333)
+
+A Go program converts between `[]byte` and `string` at every text node, and a copy is an allocation: a 16-byte `string(b)` costs about 21 ns and one allocation, against under 1 ns for `unsafe.String`. So the dialect has `ByteArray.unsafeString()` and `String.unsafeBytes()` ([ADR-0053](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0053-bytearray-view.md), amendment P-333). Their names say that the memory is shared, because the hazards cannot be checked by the compiler: a write to the array after `unsafeString()` changes the string, and the array of `unsafeBytes()` is read-only. `ByteBuilder` is a growable buffer over Go’s `append`, with no closure and no allocation beyond Go’s own growth. Rejected: a safe-sounding name (`asString`, `toStringView`) for the unsafe conversion, since the name is the warning.
+
 ## Alternatives considered
 
 [Section titled “Alternatives considered”](#alternatives-considered)
@@ -2978,6 +2998,64 @@ Returning the byte, as Go’s `s[i]` does, breaks ordinary Kotlin: `s[i] == 'a'`
 * Rule: D7 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md)
 * ADR: [ADR-0020 string index is a Char](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0020-string-index-char.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q68, Q80, Q104
+
+# Struct values
+
+> Why a value class with several properties is a Go struct value, and what the later phases change.
+
+## The rule
+
+[Section titled “The rule”](#the-rule)
+
+A `value class` with one property is a named Go type of that property (`type UserId string`). A `value class` with several `val` properties is a **Go struct value**, one field per property, with value receivers ([ADR-0055](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0055-struct-values.md), phase 1, P-347):
+
+| Kotlin                                                                     | Go                                                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `value class Segment(val start: Int, val stop: Int, val padding: Int = 0)` | `type Segment struct { Start, Stop, Padding int }`                                         |
+| `Segment(1, 4)`                                                            | `NewSegment(1, 4, 0)`                                                                      |
+| a member `fun len()`                                                       | `func (s Segment) Len() int`                                                               |
+| `List<Segment>`                                                            | `[]Segment`, one array of values                                                           |
+| `Segment?`                                                                 | `*Segment`, the box of every value class (D12)                                             |
+| `a == b`                                                                   | Go’s `==` when every field compares as Kotlin’s `equals` does, else the generated `Equals` |
+
+Kotlin already gives the semantics a struct value needs: no identity (`===` is a compile error), no mutation (a value class has no `var` property) and a structural `equals`. The compiler and the IDE both run with Kotlin’s `FullValueClasses` feature.
+
+The later phases are planned and not implemented yet: a nullable struct value as `rt.Opt[T]` instead of the box (phase 2, P-348); `Pair` and `Triple` results of non-inline functions and interface methods as Go results `(A, B)` (phase 3, P-349, automatic in 0.11.0, which changes exported Go signatures); Go structs such as `time.Time` held by value (phase 4, P-350, 0.11.0, after P-310).
+
+## Why
+
+[Section titled “Why”](#why)
+
+Go programs use struct values for small immutable data, and gokotlin allocated where Go does not. A `[]Segment` was 140 lines of hand-written Go in goktmark, a goldmark port, because a `List<Segment>` was a slice of objects. Measured on goktmark’s shapes, the struct form cut the allocations of 64 segments from 71 to 7, and of 64 text nodes from 264 to 72 (Go micro-benchmarks, same results, [research note](https://github.com/CaspianVahagn/gokotlin/tree/master/docs/research/2026-12-p332-struct-values)).
+
+## Alternatives considered
+
+[Section titled “Alternatives considered”](#alternatives-considered)
+
+* **`@GoStruct` on final data classes.** A data class has identity (`===`), and it may have `var` properties. Value semantics would change silently wherever an alias is mutated or compared. gokotlin would need its own checker for identity uses, and the IDE does not run a compiler plugin. A value class gives the same Go, and Kotlin’s checker enforces the rules.
+* **`Pair` and `Triple` as struct values.** Kotlin’s `Pair` is a data class with identity, and a pair value does not help `Pair<Node, State>?`, which would be a box again. Multiple Go results remove the pair instead (phase 3).
+* **An opt-in annotation for multiple results.** It would be noise in every interface for a performance change only, and an exported `(A, B)` is the idiomatic Go API. Kept as the fallback of Q811.
+* **Choosing the struct form per site by escape analysis.** The representation is part of the Go type (fields, slices, signatures, the exported API), so it must be the same in every compilation unit. Go’s escape analysis already handles the per-site part.
+* **A niche for nullable struct values** (`Block?` as `Block` with `Node == nil` for null). It works only for a class with a non-null reference property, and it would be a second rule next to `rt.Opt`. Kept as an option (Q812).
+
+## What it costs you
+
+[Section titled “What it costs you”](#what-it-costs-you)
+
+* A value is copied at each call, assignment and element read. Go passes small structs in registers, so keep a value class to a few words. A big one is better as a class.
+* Given to `Any` or to an interface it implements, the value is copied into the interface, on the heap when it escapes. A class was allocated once.
+* `Segment?` is a box until phase 2, so a `find()` that returns a hit allocates one box when it escapes.
+* No `copy` and no `componentN`, as Kotlin’s full value classes have neither. Write `withX` members or `operator fun component1()`.
+* A `var` property of such a value, written by one goroutine and read by another, can tear, because the write is several words long (Go’s rule). Synchronise it (Q816).
+* `FullValueClasses` is experimental in Kotlin 2.4 (KT-84904). A Kotlin upgrade may change it. The value class goldens are the regression net.
+
+## Sources
+
+[Section titled “Sources”](#sources)
+
+* [ADR-0055](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0055-struct-values.md), the decision and its phases.
+* [ADR-0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md) (why `Pair` stays a pointer in `rt`), [ADR-0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md) (the rule of `==` for keys).
+* Open questions: Q811 (multiple results), Q812 (`rt.Opt` for nullable struct values), Q813 to Q816 (see [open questions](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)).
 
 # Tooling, build and distribution
 
@@ -6307,6 +6385,8 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 
 * On an `Iterable` receiver (an `Iterable` parameter or value, a class of the program that implements `Iterable`, `m.values`, a range written at the call such as `(1..4).sumOf { it * it }`): `sumOf`, `count`, `any`, `none`, `all`, `first`, `forEach`, `map`, `filter`, `toList` and `joinToString`. Each is a loop over the receiver’s iterator that stops asking for elements on an early exit; the calls are not fused into one loop. A `List` or `Set` keeps its own overload. The other calls (`fold`, `firstOrNull`, `find`, `min`, `sorted`, …) are not on an `Iterable` yet.
 
+* `maxOf(a, b)` and `minOf(a, b)` of `Int`, `Long`, `Short`, `Byte`, `Double` and `Float` are Go’s `max` and `min`, and the three-argument forms of `Int`, `Long` and `Double` exist too. A `NaN` operand gives `NaN` and `-0.0` orders below `0.0`, as in Kotlin (P-344). A `Double` selector, `maxOf { }`, `minOf { }` and `maxOfOrNull { }`, keeps a `NaN` of the list too.
+
 * Maps: `getOrPut`, `getValue`, `getOrDefault`, `mapValues`, `mapKeys`, `filter`, `filterKeys`, `toMap()`, `toMutableMap()` (copies of the entries, P-161).
 
 * Entry walks (P-305): `m.map { (k, v) -> }`, `mapNotNull`, `flatMap`, `filterNot`, `filterValues`, `any`, `all`, `none` and `count`. The lambda takes the `Map.Entry`, and `(k, v)` destructures it. Each is one `for k, v := range m` loop, and `any`, `all` and `none` leave it at the first decisive entry. The result follows the Go map order, so `sorted()` it:
@@ -7382,6 +7462,19 @@ func Icon(file Attachment) string {
 ```
 
 An `is T?` branch followed by another type test (`is Int? -> ...; is String -> ...`: after the first branch Kotlin knows the subject is not null) and a branch `!is T?` stay an `if` chain with `rt.IsOrNil`.
+
+A `var` subject that a branch assigns is bound to a fresh name, so the assignment writes the variable and not the binding (P-351):
+
+```kotlin
+var v: Any = 1
+when (v) {
+    is Int -> v = v + 1
+    else -> {}
+}
+println(v) // 2
+```
+
+The branch that assigns reads `v` with a type assertion at each use, so a read after the assignment sees the new value. A `val`, a parameter, or a `var` that no branch assigns is bound as before.
 
 ## Loops and ranges
 
@@ -12392,6 +12485,8 @@ A `MutableList<T>?` is the box `*[]T`, nil for null. Every collection function w
 
 Given where Go has `any` (`Any?`, or the `Comparable<*>?` that Kotlin infers for `mapOf("n" to d, "s" to "x")`), a box is its value or nil (`rt.AnyOrNil`), also as an element of a `vararg xs: Any?` or of a Go `...any` (`sprint(n)` of `val n: Int? = 3` prints `3`, not the address of the box), a value of a type parameter that may be a box or a typed nil is `rt.Erase(t)` there ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)), and a value of such a type is tested and cast like an `Any`: `m["n"] is Double`, `m["n"] as Double`, `m["s"] as? String` and `when (m["n"]) { is Double -> ... }` work directly on the mixed literal and give Kotlin’s answer (a missing key is `false`, a `NullPointerException` for `as`, `null` for `as?`). A cast *to* `Comparable` is still reported.
 
+A nullable list, array, map or set given to `Any` or `Any?` stays `null` when it is null (P-343). `val a: Any? = xs` of a null `xs` gives `a == null`, `a ?: d` gives `d`, `a as List<Int>?` gives `null`, and `a as List<Int>` throws a `NullPointerException`. The same holds for a type parameter instantiated by `List<Int>?`. A non-null list that is a nil Go slice is still an empty list, and stays a non-null `any`.
+
 ## Smart casts to a nullable type
 
 [Section titled “Smart casts to a nullable type”](#smart-casts-to-a-nullable-type)
@@ -12472,6 +12567,14 @@ not a square
 
 An empty collection that your program creates is never `null`: `emptyList()`, `filter { }` without a match and `emptyMap()` are non-nil. A nil slice or map that a Go function returns is an empty collection, also when the value goes into a nullable type: `val b: ByteArray? = trimSpace(blank)` is not `null` when `trimSpace` returns nil. The one exception is a nil that Go writes into a nullable place itself, such as `json.Unmarshal` of an absent field into a `List<T>?`, which stays `null`. Nullable arrays (`ByteArray?`, `IntArray?`) work the same way: `readFileResult(path).getOrNull() ?: return null` gives `null` for a failed read, and `b?.size`, `b!!` and `println(b)` (`null`) behave as in Kotlin. An empty `vararg` is an empty array, never `null` (see [Functions and lambdas](/gokotlin/guide/functions-and-lambdas/#vararg)). `==` of two arrays is reported, because Kotlin compares references; use `contentEquals`.
 
+## Nullable collections inside collections
+
+[Section titled “Nullable collections inside collections”](#nullable-collections-inside-collections)
+
+A nullable collection can be an element or a map value: `List<List<Int>?>`, `Map<String, IntArray?>`. Its nil is `null` there too (P-346): `listOf(null, listOf(1)).contains(null)` is `true`, `listOf(null) == listOf(emptyList<Int>())` is `false`, and a null element hashes as `0`. A `Pair` or `Triple` component of such a type prints `null` for null, as `Pair<List<Int>?, Int>(null, 1)` prints `(null, 1)`.
+
+A parameter of a Kotlin lambda, or of a method that implements a Go interface method, that Go calls with a nil slice is non-nil on entry where the body could let it reach a nullable place (`if p == nil { p = ... }`, no allocation). The same holds for a non-null collection property of a class that Go fills, such as a struct that `json.Unmarshal` writes. The rule stays the one of this page: a nil slice or map is `null` exactly where the Kotlin type is nullable.
+
 ## Differs from JVM Kotlin
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
@@ -12480,6 +12583,7 @@ An empty collection that your program creates is never `null`: `emptyList()`, `f
 * A `T?` where `T` is a type parameter needs a nullable type argument at the call site for `List<T?>` (`Nest<Int?>`, not `Nest<Int>`), see [Generics](/gokotlin/guide/generics/).
 * `x!!` on a result of a Go library follows the stub types: pointer and interface results are nullable, except the value of a `(T, error)` result, functional options and the symbols of `bind.nonNull`, which are non-null and checked at the call (the built-in standard library list is trusted, no check) ([binding rules](/gokotlin/interop/bindings/#nullability-of-a-go-result)). `bind.nonNull` has a built-in list of standard library values whose Go documentation promises one: `stdout.name()`, `rawURLEncoding.encodeToString(b)`, `bufio.newScanner(stdin)`, `for (e in readDir(dir)) e.name()` and `r.url.path` of an `http.Request` need no `!!`. A leftover `!!` there still compiles, with the `Unnecessary non-null assertion` warning.
 * A `[]byte` parameter of a Go function is `ByteArray?`: `null` is Go’s nil slice (`encodeToString(null)` is `""`).
+* Not covered (Q821, Q822): an element of a Go collection other than a `[][]byte` result stays Go’s nil. `m[k]` of a Go `map[K][]V` whose value for a present key is nil reads as `null`, where Kotlin says empty; write `m[k] ?: emptyList()` there. The pairs of a Go `iter.Seq2` are not covered either. The equality of generic code (`fun <T> same(a: T, b: T) = a == b` instantiated with `List<List<Int>?>`) and `assertEquals` compare a nil element as empty.
 
 Why: [Nullability](/gokotlin/decisions/nullability/).
 
@@ -13555,11 +13659,9 @@ func roundingDownRound(r Rounding, cents int) int {
 
 [Section titled “Value classes”](#value-classes)
 
-A `value class` with one property is a named Go type of that property: `value class UserId(val raw: String)` is `type UserId string`. It has no pointer, compares with `==`, and `UserId?` is a pointer to a box. A nullable value class (or enum) given where Kotlin expects an interface it implements holds the value, not the box (`rt.BoxValue[Named](l)`, the nil interface for null), so `n is Label` and `n as Label` behave as in Kotlin, and `n as Label?` / `n as? Label` box it again. A value class over an interface, a class, `Any` or a nullable type cannot be a named Go type, because Go gives methods only to a named type whose underlying type is not an interface or a pointer. It is a struct of one field instead, with the same value receivers: `value class Html(val w: BufWriter)` is `type Html struct { w_ BufWriter }`, and `Html(w)` is `NewHtml(w)`. Its members, `toString`, the interfaces it implements and `Html?` as `*Html` work as before. A value class over a primitive, `String`, an enum, a collection, an array or another value class stays the named type of its property.
+A `value class` with one property is a named Go type of that property: `value class UserId(val raw: String)` is `type UserId string`. It has no pointer, compares with `==`, and `UserId?` is a pointer to a box. A nullable value class (or enum) given where Kotlin expects an interface it implements holds the value, not the box (`rt.BoxValue[Named](l)`, the nil interface for null), so `n is Label` and `n as Label` behave as in Kotlin, and `n as Label?` / `n as? Label` box it again. A value class over `Double` or `Float` compares with Kotlin’s `equals`, as a data class does: `NaN == NaN` is `true` and `0.0 == -0.0` is `false` (P-347). A value class over an interface, a class, `Any` or a nullable type cannot be a named Go type, because Go gives methods only to a named type whose underlying type is not an interface or a pointer. It is a struct of one field instead, with the same value receivers: `value class Html(val w: BufWriter)` is `type Html struct { w_ BufWriter }`, and `Html(w)` is `NewHtml(w)`. Its members, `toString`, the interfaces it implements and `Html?` as `*Html` work as before. A value class over a primitive, `String`, an enum, a collection, an array or another value class stays the named type of its property.
 
 A receiver lambda over such a value class costs nothing. With `inline fun BufWriter.html(block: Html.() -> Unit) = Html(this).block()` and inline members (`tag(name) { }`, `+"text"`), the inlined block reads the property only, so no `Html` is made and the Go code is the writes on the writer itself (`w.WriteString("<p>")`). A non-inline member, a use of the value as a whole, an `init` block, or a local of the writer’s name declared in the block keeps the value. `==` of such a value class is `a.Equals(b)`, and of a nullable one it goes through `rt.EqPtrEquals` / `rt.EqValEquals`.
-
-A value class with several properties, with a `var` property, with a secondary constructor, a generic one, or a value class over a function type is not supported.
 
 gokotlin.kt
 
@@ -13619,6 +13721,46 @@ func SameUser(a *Session, b *Session) bool {
   return a.User == b.User
 }
 ```
+
+### Several properties: a struct value
+
+[Section titled “Several properties: a struct value”](#several-properties-a-struct-value)
+
+A `value class` with several `val` properties is a Go struct value, one field per property (P-347, [ADR-0055](/gokotlin/decisions/struct-values/)):
+
+```kotlin
+value class Segment(val start: Int, val stop: Int, val padding: Int = 0) {
+    fun len(): Int = stop - start + padding
+    fun withStop(v: Int): Segment = Segment(start, v, padding)
+}
+```
+
+```go
+type Segment struct {
+  Start   int
+  Stop    int
+  Padding int
+}
+
+
+func NewSegment(start int, stop int, padding int) Segment {
+  return Segment{Start: start, Stop: stop, Padding: padding}
+}
+
+
+func (s Segment) Len() int { return s.Stop - s.Start + s.Padding }
+func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Padding) }
+```
+
+A `List<Segment>` is one `[]Segment` of values, with no object per element. A property, a parameter or a result holds the value. Its costs:
+
+* The value is copied at each call, assignment and element read. Keep it to a few words: a big one is better as a class.
+* Given to `Any` or to an interface it implements, the value is copied into the interface, on the heap when it escapes. A class would have been allocated once.
+* `Segment?` is a pointer to a box, as for every value class (`rt.Ptr`, which allocates when it escapes). It becomes `rt.Opt[Segment]` in a later release (P-348).
+* There is no `copy` and no `componentN`: write `withStop(...)`-style members or `operator fun component1()`. `===` of two values is a Kotlin error.
+* A `var` property of such a value that one goroutine writes and another reads can tear, because the write is several words long. Synchronise it (Q816).
+
+A value class with a `var` property, with a secondary constructor, a generic one, or a value class over a function type is not supported, and neither is an `abstract` or `sealed` value class.
 
 ## Differs from JVM Kotlin
 
@@ -14237,6 +14379,8 @@ ZÜRICH
 ```
 
 **Bytes.** `"text".toByteArray()` and `"text".encodeToByteArray()` give the UTF-8 bytes (a `ByteArray`); `String(bytes)` and `bytes.decodeToString()` (or `list.decodeToString()` on a `List<Byte>`) give the string back in one conversion. A Go `[]byte` is a `ByteArray`, so these work directly with Go calls: `w.write(s.toByteArray())`, `String(json.marshal(x))`. `a + b` of two `ByteArray`s and `a + byte` give a new array of the joint size (one allocation, never the memory of `a` or `b`): `"GO".toByteArray() + "KT".toByteArray() + 0x21.toByte()` decodes to `GOKT!`. A `Charset` argument is not supported (Q496).
+
+**Without a copy (P-333).** `b.unsafeString()` and `b.unsafeString(from, to)` make a `String` that shares the bytes of `b`, and `s.unsafeBytes()` a `ByteArray` that shares the memory of `s`. The names say `unsafe` on purpose. A write to the array after `unsafeString()` changes the string. The array of `unsafeBytes()` is read-only: never write to it, because a write crashes the program with no Kotlin exception. `ByteBuilder()` is a growable byte buffer: `append(Byte)`, `append(ByteArray)`, `append(ByteArray, from, to)` and `append(String)` are statements (no chaining), with `length`, `clear()`, `bytes()` (a view) and `toByteArray()` (a copy).
 
 gokotlin.kt
 
@@ -15627,6 +15771,9 @@ Output
 * Kotlin has no octal literal. Write a file mode as `FileMode("600".toInt(8))`: a string literal with a literal radix of 2, 8, 10 or 16 folds to the Go constant in that base, so the Go code reads like hand-written Go. A `FileMode` literal from 1 to `0o777` is printed in octal as well, so `FileMode(384)` also becomes `0o600` (`saveSecret` below).
 * A Go array `[N]byte` is a `ByteArray`. A result is a copy.
 * A Go `nil` slice or map is an empty list or map where the Kotlin type is not nullable. It stays empty where the type is nullable too: a Go result widened to `List<T>?` or `Map<K, V>?` is made non-nil where it is read (`rt.OrEmpty`, `rt.OrEmptyMap`, P-340). Only a nil that Go writes into a nullable place itself is `null`, such as `json.Unmarshal` of an absent field into a `List<T>?`.
+* A nullable list, array, map or set given to `Any` or `Any?` is the nil interface when it is null (P-343): `val a: Any? = xs` of a null `xs` gives `a == null`, and `a as List<Int>` throws a `NullPointerException`.
+* Nils inside collections and callbacks (P-346): a non-null collection parameter of a Kotlin lambda or of a method that Go calls with a nil is non-nil on entry where it could reach a nullable place. The elements of a Go `[][]byte` result are non-nil, and so are the components of a Go tuple. A collection whose elements are nullable collections compares nil elements as `null` (`listOf(null, ...)`).
+* Not covered (Q821): an element of another Go collection, such as `m[k]` of a Go `map[K][]V` whose value for a present key is nil (`null` where Kotlin says empty), or the pairs of a Go `iter.Seq2`. Write `m[k] ?: emptyList()` where it matters.
 
 ### Structs and named map types
 
@@ -16005,6 +16152,17 @@ Output
 ```text
 2 true
 ```
+
+### Unsafe views without a copy (P-333)
+
+[Section titled “Unsafe views without a copy (P-333)”](#unsafe-views-without-a-copy-p-333)
+
+`b.unsafeString()` and `b.unsafeString(from, to)` make a `String` over the bytes of `b`, and `s.unsafeBytes()` a `ByteArray` over the bytes of a `String` (Go’s `unsafe.String` and `unsafe.Slice`). Neither copies. The names say `unsafe` on purpose, and the hazards are these:
+
+* After `unsafeString()` a write to the array changes the string. Go forbids that for a string that is a map key or is compared.
+* The array of `unsafeBytes()` is the memory of the string, and it is read-only. A write to it crashes the program (no Kotlin exception), for example on a literal, whose bytes are in read-only data. Never write to it.
+
+Use them on bytes that are not written again. `decodeToString()` and `encodeToByteArray()` are the copies. `ByteBuilder()` is a growable byte buffer for building bytes with `append`; see [Strings](/gokotlin/guide/strings/#utf-8-bytes-versus-characters).
 
 ## `toString()` of a Go value
 
@@ -21062,6 +21220,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | enum class                                                                                         | `type E int`, constants `EValue`, table methods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | sealed interface / class                                                                           | Go interface with marker; `when` is a type switch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | value class (one property)                                                                         | named Go type of the property                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| value class (several properties)                                                                   | Go struct value, one field per property (`type Segment struct`, `NewSegment(...)`); `List<Segment>` is `[]Segment`, `Segment?` is `*Segment` (P-347)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | data class                                                                                         | struct with generated `String`, `Equals`, `HashCode`, `Copy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `@GoEmbedded var env: Envelope`                                                                    | anonymous field `*Envelope` (json flattens it); Kotlin `m.env.v`, Go `m.Envelope.V`; final classes and Go structs only, no tag on it (ADR-0046)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `object`                                                                                           | unexported struct + one value; companion members are `<Class><Member>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -21085,6 +21244,8 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | Go defined map / slice type (`http.Header`, `url.Values`, `sort.StringSlice`, `jwt.MapClaims`)     | constructible: `Header()` is `make(http.Header)`, `StringSlice()` is `sort.StringSlice{}` (P-158); map members `c[k]` (`V?`), `c[k] = v`, `k in c`, `remove` (returns Unit), `clear`, `size`, `keys`, `values`, `for ((k, v) in c)`; slice `s[i]`, `s[i] = v`, `size`, `for (e in s)` (P-316). Not a Kotlin `Map`/`List` (no `filter`/`forEach`); a Go method’s name wins (`Header.get` is Go’s `Get`, no `h[k]`); none for generic or converted types; `x as MapClaims` from a Go interface is unsupported                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Go `[]byte`                                                                                        | `ByteArray` (`s.toByteArray()` in, `String(b)` / `b.decodeToString()` out; was `List<Byte>` before P-166); a parameter of a call is `ByteArray?` (`null` is the nil slice), except in Go interface methods and their implementations (`override fun write(p: ByteArray)`); the exception is `additionalData` of `cipher.AEAD.Seal` / `Open`, `ByteArray?` (P-297)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `b.view(from, to)`, `b.view(from)`; `b.decodeToString(from, to)`                                   | Go `b[from:to:to]` over the same memory (no copy; Go fills it, `bytes.equal(k, b.view(a, c))`); `string(b[from:to])`, so `m[b.decodeToString(a, c)]` reads a map without an allocation. `copyOfRange` is the copy (P-312)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `s.unsafeBytes()`, `b.unsafeString()`, `b.unsafeString(from, to)`                                  | Go `unsafe.Slice` / `unsafe.String`: no copy. Never write to the bytes of a string (a literal’s bytes crash the program); a write to the array after `unsafeString()` changes the string (P-333)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `ByteBuilder()`, `append(...)`, `length`, `bytes()`, `toByteArray()`                               | a growable byte buffer over Go’s `append`; `append` is a statement (P-333)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ByteArray` given to Go as `any` (`Any`, `...any`, `json.marshal(b)`, `tx.exec(sql, b)`, `ptr(b)`) | the `[]byte` view of the same memory (base64 in JSON, a BLOB in SQL); `a is ByteArray` reads a Go `[]byte` back. Not inside a class field, `MutableList`, `Array`, nested list or `T` (JSON writes numbers there: use a `String` field)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Public is exported (capitalized), `private` and `internal` are unexported. A Go keyword as a name gets `_` (`type_`). Overloads are mangled by parameter types. On a Go name clash a type keeps its name, then a property, then a function: `class Pipeline` + `fun pipeline()` is `type Pipeline` + `func Pipeline_2`, with a warning; `@GoName("...")` picks the name (P-163), or make the function `private` when only its file uses it (unexported, no clash). A class of one name in two files of one package, one of them `private`, is an error (`Go packages share one namespace ...; rename one of them`). A local class that captures nothing is lifted to the file (`tableCase` for `Case` in `fun table`); one that captures a local, parameter, `this`, receiver, local function or type parameter is one error at its declaration (move it to the top level or pass the values as constructor parameters), its uses are not reported again (P-317).
@@ -21266,9 +21427,14 @@ Durations (`5.seconds`) come from `gokotlin.concurrent`. Without a DSL, the stub
 | Chains that stay one loop per call                                              | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                          |
 | Empty `vararg`                                                                  | an empty array, never `null` (P-325): a call with no vararg arguments gives `[]T{}` where the value is kept in a nullable place                                                                          |
 | Value class over an interface, a class or a nullable type                       | a struct of one field, not a named type (P-327); a receiver lambda over it writes to the underlying value and makes no value                                                                             |
+| Value class with several properties                                             | a Go struct value, copied at each use; no `copy` and no `componentN`, `===` is a Kotlin error (P-347, ADR-0055)                                                                                          |
 | Local named like a parameter; `protected`                                       | the local reuses the parameter or gets a name of its own (`n_1`) (P-328); `protected` is exported in a project of several packages                                                                       |
 | `GoError` thrown in a Go interface member                                       | the Go error itself, so `throw eof!!` ends a stream with `io.EOF` (P-329)                                                                                                                                |
 | Nil slice or map from Go in a nullable type                                     | an empty collection, not `null`, unless Go writes it into a nullable place itself (P-340)                                                                                                                |
+| Nullable list, array, map or set given to `Any` that is null                    | `null` stays null: the nil interface (`rt.SliceOrNil`, P-343)                                                                                                                                            |
+| Nullable collection as an element of a collection (`List<List<Int>?>`)          | a nil element is `null` for `contains(null)`, `==` and `hashCode` (P-346); other Go collections (`m[k]` of a Go `map[K][]V`) keep the empty value, write `?: emptyList()` (Q821)                         |
+| `maxOf(a, b)` / `minOf(a, b)` and `maxOf { }` of `Double`                       | Go’s `max` / `min`: a `NaN` operand is `NaN` and `-0.0` as in Kotlin (P-344)                                                                                                                             |
+| `var` subject of `when` that an `is` branch assigns                             | the assignment writes the variable; the branch reads the value with an assertion at each use (P-351)                                                                                                     |
 | `Read`, `ReadAt`, `ReadString`, `ReadBytes`, `ReadSlice` with data and `io.EOF` | the data comes first and the next call throws the `io.EOF`; other errors are still thrown (P-341)                                                                                                        |
 | `GoError` thrown in a Kotlin callback with an `error` result                    | the Go error it wraps: `throw skipDir!!` skips a directory; a caller that catches it back gets a `GoError` equal to it (P-342)                                                                           |
 
@@ -21293,6 +21459,7 @@ Durations (`5.seconds`) come from `gokotlin.concurrent`. Without a DSL, the stub
 | `sequence { yield(x) }`                                                       | `generateSequence`, `flow { emit(x) }` in coroutines                                                                                                    |
 | `GlobalScope.launch`, `CoroutineScope(...)`, `StateFlow`, `runTest`           | `runBlocking`/`coroutineScope`/`supervisorScope`, plain `go { }`, `runBlocking` in tests                                                                |
 | `covariant override fun make(): Sub`                                          | return the base type                                                                                                                                    |
+| `copy(...)` or `componentN` of a value class with several properties          | `withX` members, or `operator fun component1() = start`                                                                                                 |
 | `import gokotlin.concurrent.background` / `todo`, `gokotlin.http` durations   | `import go.context.background` (or `todo`); `import gokotlin.concurrent.seconds` (P-162)                                                                |
 | `import go.net.http.get` then `http.get(...)`                                 | `import go.net.http` (the package is a qualifier, P-295), or `import go.net.http.get` and `get(...)`                                                    |
 | two `fun main` in one project, a `programs:` key                              | one project per program, or one `main` with subcommands ([Several programs](/gokotlin/start/multi-program/))                                            |
@@ -21408,7 +21575,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 * Collections: no `LinkedHashSet`, writable `subList` (it is a read-only view), `toSortedMap`, no nullable, array or collection-typed keys, no insertion order of maps and sets (except keys compared by `equals`), no `ConcurrentModificationException`.
 * Strings: no `Regex`, `String.format`, `split` with a `limit`, `ignoreCase` parameters.
 * Sequences: no `sequence { yield() }`, no `iterator { }`, no custom `Sequence` classes.
-* Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with several properties, with a `var` property, a secondary constructor or a generic one, and no `value class` over a function type; no context parameters.
+* Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with a `var` property, a secondary constructor or a generic one, and no `value class` over a function type; no context parameters.
 * Coroutines: no `GlobalScope`, `CoroutineScope(...)`, `SharedFlow`, `StateFlow`, `Semaphore`, virtual time or `runTest`; `Channel.UNLIMITED` and `Channel.CONFLATED`; callable references to suspend functions; a `suspend operator fun`.
 * Testing: no parameterized tests, mocking, coverage or `go test -bench`. Benchmarks and fuzz tests are not supported: a `@Test` with a `B` or `F` parameter is a diagnostic, and so is a `t` parameter of another type (see [Testing with Go’s t](/gokotlin/interop/dsl/testing/)).
 * Go interop: a named Go func type with several results, or with methods and an `error` result, is a class that can be called, not a function type, so a Kotlin lambda is not converted to it (Q711).
