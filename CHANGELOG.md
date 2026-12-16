@@ -15,7 +15,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-334 (MK-08, MK-19, MK-13): three forms goktmark needed compile. `w.write(p)` on a Kotlin interface that extends `go.io.Writer` (`interface BufWriter : Writer`, also two levels deep) was "unsupported: call of write: no Go method"; it is the Go call `w.Write(p)` with the usual `(n, error)` handling, as through a `val w: Writer`. A cast of an `Any` to a generic collection (`pc.get(key) as ArrayList<Cell>?`, `x as? HashMap<String, Info>`, `x as List<Int>`, `as Set<String>`) is a Go assertion to the instantiation (`rt.As[*[]*Cell]`, `rt.AsOrNil[map[string]*Info]`); a `List` / `Collection` target takes a read-only list and a MutableList alike (`rt.AsList[E]`, `rt.AsListOrNil[E]`, `rt.AsListOrNilCast[E]`). Unlike the JVM, a collection of another Go instantiation (`listOf(1) as List<String>`, also `listOf(1) as MutableList<Int>`) is a `ClassCastException` at the cast. A lambda for a function type with named parameters (`typealias D = (next: X) -> X`, `m[k] = { next -> ... }`) failed with "Type annotation class 'kotlin.ParameterName' of the inferred type is inaccessible": the stdlib has `kotlin.ParameterName` now; the Go func type has no parameter names. Goldens `iface_extends_go_writer`, `cast_generic_collection`, `named_param_function_type`.
 
 ## v0.10.0-alpha (2026-12-16)
 

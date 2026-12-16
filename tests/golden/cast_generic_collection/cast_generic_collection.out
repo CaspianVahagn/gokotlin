@@ -1,0 +1,18 @@
+[a, b]
+6
+9
+first
+3
+2
+{q=2, r=3}
+3
+null
+null
+true
+null
+null
+null
+2
+1
+ClassCastException
+NullPointerException

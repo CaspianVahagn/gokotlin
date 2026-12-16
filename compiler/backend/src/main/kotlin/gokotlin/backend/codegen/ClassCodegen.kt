@@ -2047,6 +2047,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val recv = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
                 return Call(Selector(host.expr(recv) ?: return null, n, p), emptyList(), pos = p)
             }
+            // P-334 (MK-08): `w.write(p)` on `interface BufWriter : io.Writer` (directly or deeper) inherits the Go method without a Kotlin body: the Go interface of
+            // BufWriter embeds io.Writer, so it is the Go call `w.Write(p)` with its `(n, error)` handling, as through a `val w: Writer`
+            if (c.superQualifierSymbol == null) GoImplements.stubFunction(callee)?.let { return host.stubCall(c, it) }
             host.unsupported(c, "call of ${callee.name}: no Go method")
             return null
         }

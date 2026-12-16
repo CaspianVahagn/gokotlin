@@ -30,3 +30,10 @@ public annotation class OverloadResolutionByLambdaReturnType
  */
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR)
 public annotation class PublishedApi
+
+/**
+ * The name of a parameter of a function type (`(next: Renderer) -> Renderer`, P-334): the frontend puts it on the inferred type of a lambda for such a type and looks the
+ * class up by its class id, `kotlin.ParameterName`. Documentation only: the Go func type has no parameter names.
+ */
+@Target(AnnotationTarget.TYPE)
+public annotation class ParameterName(val name: String)

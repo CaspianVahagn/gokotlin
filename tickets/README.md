@@ -514,7 +514,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
 | [ ] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
 | [ ] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
-| [ ] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
+| [x] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
 | [x] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
 | [ ] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21, Q795) | — | scout |
 | [ ] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-32) | — | major |
@@ -523,6 +523,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
 | [x] | P-341 | **Silently wrong.** A Go `(n, error)` call drops `n` when the error is set (`gzip` `Read` → `(11, EOF)`, Q798) | P-329 | major |
 | [x] | P-342 | A thrown `GoError` in a Go `func(...) error` lambda is its Go error (`rt.Caught`, Q796 owner decision: unwrap) | P-329 | major |
+| [ ] | P-343 | **Silently wrong.** A null nullable collection given to `Any?` is a typed nil, not null (Q806) | P-340 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

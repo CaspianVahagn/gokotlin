@@ -132,6 +132,43 @@ func TestNullableCasts(t *testing.T) {
 	}
 }
 
+func TestAsList(t *testing.T) {
+	ints := []int{1, 2}
+	box := &[]int{3}
+	tests := []struct {
+		name  string
+		f     func() []int
+		want  []int
+		panic string
+	}{
+		{"slice", func() []int { return AsList[int](ints, "List") }, ints, ""},
+		{"box of a MutableList", func() []int { return AsList[int](box, "List") }, *box, ""},
+		{"other element type", func() []int { return AsList[int]([]string{"a"}, "List") }, nil, "ClassCastException: []string cannot be cast to List"},
+		{"map", func() []int { return AsList[int](map[string]int{}, "List") }, nil, "ClassCastException: map[string]int cannot be cast to List"},
+		{"null", func() []int { return AsList[int](nil, "List") }, nil, "NullPointerException: null cannot be cast to non-null type List"},
+		{"nil box", func() []int { return AsList[int]((*[]int)(nil), "List") }, nil, "NullPointerException: null cannot be cast to non-null type List"},
+		{"safe slice", func() []int { return AsListOrNil[int](ints) }, ints, ""},
+		{"safe box", func() []int { return AsListOrNil[int](box) }, *box, ""},
+		{"safe mismatch", func() []int { return AsListOrNil[int]("s") }, nil, ""},
+		{"safe nil box", func() []int { return AsListOrNil[int]((*[]int)(nil)) }, nil, ""},
+		{"nullable null", func() []int { return AsListOrNilCast[int](nil, "List") }, nil, ""},
+		{"nullable nil box", func() []int { return AsListOrNilCast[int]((*[]int)(nil), "List") }, nil, ""},
+		{"nullable box", func() []int { return AsListOrNilCast[int](box, "List") }, *box, ""},
+		{"nullable mismatch", func() []int { return AsListOrNilCast[int](3, "List") }, nil, "ClassCastException: int cannot be cast to List"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var got []int
+			if p := mustPanicWith(func() { got = tc.f() }); p != tc.panic {
+				t.Fatalf("panic %q, want %q", p, tc.panic)
+			}
+			if fmt.Sprint(got) != fmt.Sprint(tc.want) || (got == nil) != (tc.want == nil) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 type structMsg struct{ N int }
 
 func TestStructOf(t *testing.T) {

@@ -62,3 +62,39 @@ func AsPtrOrNilCast[T any](x any, to string) *T {
 	v := As[T](x, to)
 	return &v
 }
+
+// AsList is Kotlin's `x as List<T>` (also `Collection<T>`, P-334): a read-only list in an `any` is the slice `[]T`, a MutableList the box `*[]T`, whose
+// slice it is then (the List view of a MutableList is its slice, ADR-0004). As in Kotlin the type arguments are not checked by the compiler, but Go
+// tells instantiations apart: a list of another element type is a ClassCastException, null (also a nil box) the NullPointerException of As.
+func AsList[T any](x any, to string) []T {
+	if p, ok := x.(*[]T); ok {
+		if p == nil {
+			return As[[]T](nil, to)
+		}
+		return *p
+	}
+	return As[[]T](x, to)
+}
+
+// AsListOrNil is Kotlin's `x as? List<T>` (P-334): the slice of a list of element type T (see AsList), else nil, which is null for a `List<T>?` (ADR-0019).
+func AsListOrNil[T any](x any) []T {
+	if p, ok := x.(*[]T); ok {
+		if p == nil {
+			return nil
+		}
+		return *p
+	}
+	v, _ := assert[[]T](x)
+	return v
+}
+
+// AsListOrNilCast is Kotlin's `x as List<T>?` (P-334): nil for null (also a nil box), else AsList.
+func AsListOrNilCast[T any](x any, to string) []T {
+	if x == nil {
+		return nil
+	}
+	if p, ok := x.(*[]T); ok && p == nil {
+		return nil
+	}
+	return AsList[T](x, to)
+}

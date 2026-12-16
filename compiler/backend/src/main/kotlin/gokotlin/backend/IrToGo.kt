@@ -2649,6 +2649,8 @@ class IrToGo(
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
                 from != null && from == target &&
                 TypeMapper.userClass(arg.type)?.let { operand -> TypeMapper.userClass(e.typeOperand)?.let { isSubclass(operand, it) } } == true) return expr(arg)
+            // P-334 (MK-19): a cast to `List<E>` takes the slice of a read-only list and the box of a MutableList
+            listCast(e)?.let { return it }
             // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
             if (e.typeOperand.isMarkedNullable() && (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.operator == IrTypeOperator.CAST)) {
                 val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, e.operator, e.typeOperand.makeNotNull(), arg)
@@ -2896,8 +2898,48 @@ class IrToGo(
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
             // P-235: a ByteArray target sees a Go `[]byte` as the `[]int8` view (`rt.Unbytes` before a Go assertion, [unbytesCall]; rt's tests and casts themselves)
-            val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t)
+            val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t) ||
+                (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF && collectionCastTarget(t))
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
+        }
+
+        /**
+         * P-334 (MK-19): `as`, `as?` and the smart cast after them to a `List` / `Collection` / `MutableList` / `Map` / `MutableMap` / `Set` / `MutableSet` with concrete type
+         * arguments (`x as ArrayList<Cell>`, `as HashMap<String, Info>`): the Go type of the instantiation, `[]Cell`, `*[]Cell`, `map[string]*Info`. Kotlin does not check
+         * the type arguments; Go's assertion does, so a collection of other element types is a ClassCastException instead of a later one at a use. A test (`x is List<*>`)
+         * stays unsupported: a star projection has no Go instantiation. `List` / `Collection` are [listCast]'s.
+         */
+        private fun collectionCastTarget(t: IrType): Boolean {
+            // a nullable target only reaches here as a smart cast (`x?.size` after `x as MutableList<Cell>?`): the same Go type, nil for null (ADR-0019)
+            val fq = TypeMapper.fqName(t.makeNotNull()) ?: return false
+            if (fq !in COLLECTION_CASTS) return false
+            val args = (t as? IrSimpleType)?.arguments ?: return false
+            return args.all { it is IrTypeProjection && it.variance == Variance.INVARIANT } && TypeMapper.map(t) != null
+        }
+
+        /**
+         * P-334 (MK-19): `x as List<E>` / `as? List<E>` / `as List<E>?` (also `Collection<E>`) of an `Any` or an interface value, and the smart cast after it: a
+         * read-only list in an `any` is the slice `[]E`, a MutableList the box `*[]E`, so it is the rt cast that takes both (`rt.AsList[E]`, `rt.AsListOrNil[E]`,
+         * `rt.AsListOrNilCast[E]`), with the ClassCastException of `rt.As` for anything else. Null for any other cast.
+         */
+        private fun listCast(e: IrTypeOperatorCall): GoExpr? {
+            if (e.operator != IrTypeOperator.CAST && e.operator != IrTypeOperator.SAFE_CAST && e.operator != IrTypeOperator.IMPLICIT_CAST) return null
+            val target = e.typeOperand.makeNotNull()
+            if (TypeMapper.fqName(target) !in LIST_CASTS) return null
+            val arg = e.argument
+            val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, if (e.operator == IrTypeOperator.IMPLICIT_CAST) e.operator else IrTypeOperator.CAST, target, arg)
+            val slice = operatorTarget(plain) as? GoType.Slice ?: return null
+            val p = pos(e)
+            val x = castOperand(arg, expr(arg) ?: return null, target)
+            val to = BasicLit.string(TypeMapper.describe(target), p)
+            // the smart cast of a value that may be null to `List<E>?` keeps null, as [typeOperator]'s keepsNull
+            val nullable = e.typeOperand.isMarkedNullable() && (e.operator == IrTypeOperator.CAST || arg.type.isMarkedNullable() || TypeMapper.isTypeParam(arg.type))
+            val (name, args) = when {
+                e.operator == IrTypeOperator.SAFE_CAST -> "AsListOrNil" to listOf(x)
+                nullable -> "AsListOrNilCast" to listOf(x, to)
+                else -> "AsList" to listOf(x, to)
+            }
+            return Call(Selector(Ident(imports.use(Templates.RT)), name), args, targs = listOf(slice.elem), pos = p)
         }
 
         /**
@@ -5705,6 +5747,10 @@ private object Reported : Exception() { private fun readResolve(): Any = Reporte
 private val TUPLE_FIELDS = listOf("First", "Second", "Third")
 
 /** The collection literals of `kotlin.collections` that are made at a wider expected type (P-202, `IrToGo.literalRetype`). */
+/** P-334 (MK-19): the collection types that a cast may name with concrete type arguments ([collectionCastTarget]); the first two are lists, [LIST_CASTS]. */
+private val LIST_CASTS = setOf("kotlin.collections.List", "kotlin.collections.Collection")
+private val COLLECTION_CASTS = LIST_CASTS + setOf("kotlin.collections.MutableList", "kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.Set", "kotlin.collections.MutableSet")
+
 private val RETYPED_LITERALS = setOf("listOf", "emptyList", "setOf", "mutableSetOf", "emptySet", "mapOf", "mutableMapOf", "emptyMap")
 
 private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min", "max", "complex", "real", "imag")
