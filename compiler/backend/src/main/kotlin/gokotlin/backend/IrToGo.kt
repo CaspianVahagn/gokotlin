@@ -1849,10 +1849,11 @@ class IrToGo(
 
         /**
          * Whether [exprAs] converts a value of the Kotlin type [t] that goes to Go's `any` by a call that Go already types `any`: a box `Int?` (`rt.AnyOrNil`), a value of
-         * a type parameter that may be a box or a typed nil (`rt.Erase`, also an `rt.Opt`), a nullable class reference or collection pointer (`rt.IfaceOrNil[any]`).
+         * a type parameter that may be a box or a typed nil (`rt.Erase`, also an `rt.Opt`), a nullable class reference or collection pointer (`rt.IfaceOrNil[any]`), a
+         * nullable list, array, map or set (`rt.SliceOrNil`, `rt.MapOrNil`, P-343).
          */
         private fun convertsToGoAny(t: IrType): Boolean =
-            TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer
+            TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer || nilCollectionAny(t) != null
 
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
         private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {
@@ -4120,7 +4121,9 @@ class IrToGo(
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression &&
                 param.type.substitute(substitution(at, callee)).let { to ->
                     // P-235: and a ByteArray stored as an `Any` (`xs.add(bytes)` of a `MutableList<Any>`) is the `[]byte` view, as for any other `any`; P-270: a Go struct the struct value
-                    (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type) || holdsBytes(a.type) || sendsStructValue(a)) && TypeMapper.isGoAny(to) ||
+                    // P-343: and a nullable list, array, map or set the nil interface for null ([nilCollectionToAny])
+                    (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type) || holdsBytes(a.type) || sendsStructValue(a) ||
+                        nilCollectionAny(a.type) != null) && TypeMapper.isGoAny(to) ||
                         typeParamToIface(a.type, to) || nilRefToIface(a.type, to)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
@@ -4226,7 +4229,9 @@ class IrToGo(
             // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: use the class type or an Iterable)"); null }
             // P-137 (Q201): a value of the alias of a named Go map type (`gin.H`) that goes where an `Any` is expected keeps its Go type
-            else if (expected != null && TypeMapper.isAny(expected)) expr(e)?.let { goCalls.aliasAsAny(it, e, expected, e) }
+            // P-343 (Q806): a null `List<T>?` / `Map<K, V>?` / `IntArray?` (a nil slice or map) is the nil interface there ([nilCollectionToAny])
+            else if (expected != null && TypeMapper.isAny(expected)) expr(e)?.let { nilCollectionToAny(goCalls.aliasAsAny(it, e, expected, e), e.type, pos(e)) }
+            else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected)) expr(e)?.let { nilCollectionToAny(it, e.type, pos(e)) }
             else expr(e)
 
         private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isPlainFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
@@ -4270,10 +4275,33 @@ class IrToGo(
                 "kotlin.ByteArray" -> if (from.isMarkedNullable()) call("BytesOrNil", g) else goCalls.bytesOf(g, p)
                 // a nullable `Ptr<ByteArray>?` is the nil interface for null, as any other nil pointer (S3-05)
                 "kotlin.Ptr" -> call("BytesPtr", g).let { if (from.isMarkedNullable()) Call(Selector(rt(), "IfaceOrNil"), listOf(it), targs = listOf(GoType.Any()), pos = p) else it }
-                "kotlin.collections.List" -> call("BytesList", g)
-                else -> call("BytesValues", g)
+                // P-343: a nullable list or map of them is the nil interface for null
+                "kotlin.collections.List" -> call("BytesList", g).let { if (from.isMarkedNullable()) call("SliceOrNil", it) else it }
+                else -> call("BytesValues", g).let { if (from.isMarkedNullable()) call("MapOrNil", it) else it }
             }
         }
+
+        /**
+         * P-343 (Q806): the rt function that puts a value of the nullable list, array, map or set type [t] whose Go type is a slice or a map (nil is null, ADR-0019) into
+         * an `any`: `SliceOrNil` / `MapOrNil`, the nil interface for null. Null for any other type: a non-null collection that is a nil slice is an empty list (ADR-0019,
+         * P-340) and goes into the `any` as it is; a `MutableList<T>?` or a set of hashed keys (a pointer) is `rt.IfaceOrNil`'s, a `ByteArray?` `rt.BytesOrNil`'s.
+         */
+        private fun nilCollectionAny(t: IrType): String? {
+            if (!TypeMapper.isNullableCollection(t) && !TypeMapper.isNullableArray(t)) return null
+            return when (TypeMapper.map(t)) {
+                is GoType.Slice -> "SliceOrNil"
+                is GoType.Map -> "MapOrNil"
+                else -> null
+            }
+        }
+
+        /**
+         * P-343 (Q806): [g], a value of the Kotlin type [from], as the Go `any` it goes into (`val a: Any? = xs`, an `Any?` argument, result or element): a nullable list,
+         * array, map or set ([nilCollectionAny]) is `rt.SliceOrNil(g)` / `rt.MapOrNil(g)`, the nil interface for null, where Go would store the typed nil `[]int(nil)`,
+         * which is != nil (`a == null` false, `a as List<Int>` no NullPointerException). [g] for any other type.
+         */
+        private fun nilCollectionToAny(g: GoExpr, from: IrType, p: SourcePos?): GoExpr =
+            nilCollectionAny(from)?.let { Call(Selector(Ident(imports.use(Templates.RT)), it), listOf(g), pos = p) } ?: g
 
         /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
         private fun convertGo(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr {
@@ -4283,6 +4311,7 @@ class IrToGo(
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
+                TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: nil for null
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: a `T` that may be a box or a typed nil, as Kotlin's `Any?`
                 typeParamToIface(from, to) -> TypeMapper.map(to)?.let { ifaceOf(g, it, p) } ?: g // P-222: the same as an interface of the program
                 TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
@@ -4341,7 +4370,7 @@ class IrToGo(
                 mentionsTypeParam(b) -> { unsupported(at, "a list of ${TypeMapper.describe(a)} as ${TypeMapper.describe(to)} in a function type (the Go element types differ; copy it with map { })"); return null }
                 valueToPtrList(from, to) -> Call(Selector(rt(), "PtrList"), listOf(slice), pos = p)
                 listElementProblem(at, from, to) -> return null
-                else -> Call(Selector(rt(), "WidenList"), listOf(slice), targs = listOf(gb), pos = p)
+                else -> Call(Selector(rt(), widenListFn(a, b)), listOf(slice), targs = listOf(gb), pos = p)
             }
             if (!TypeMapper.isIterable(to)) return elements
             return if (from.isMarkedNullable()) Call(Selector(rt(), "IterableOrNil"), listOf(elements), pos = p)
@@ -4625,8 +4654,16 @@ class IrToGo(
             } ?: return null
             val structs = structElements(from, to)
             if (ptr) return Call(Selector(Ident(imports.use(Templates.RT)), "PtrList"), listOf(src), pos = pos(e))
-            return Call(Selector(Ident(imports.use(Templates.RT)), if (structs) "WidenStructList" else "WidenList"), listOf(src), targs = listOf(target), pos = pos(e))
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (structs) "WidenStructList" else widenListFn(from, to)), listOf(src), targs = listOf(target), pos = pos(e))
         }
+
+        /**
+         * The rt copy of a list of the element type [a] into a list of the element type [b] (`rt.WidenList`, Q88): P-343 (Q806): `rt.WidenNilList` where [a] is a nullable
+         * list, array, map or set whose Go type is a slice or a map ([nilCollectionAny]) and [b] Go's `any` (`List<List<Int>?>` as `List<Any?>`), so that a null element is
+         * the nil interface, not the nil slice in an `any`.
+         */
+        private fun widenListFn(a: IrType, b: IrType): String =
+            if (nilCollectionAny(a) != null && TypeMapper.isGoAny(b) && !TypeMapper.isTypeParam(b)) "WidenNilList" else "WidenList"
 
         /** P-119 (Q470): true when elements of the type [a], Go structs (pointers) whose methods take the value, go into the named Go empty interface [b]: Go code expects the values. */
         private fun structElements(a: IrType, b: IrType): Boolean =
@@ -4768,13 +4805,14 @@ class IrToGo(
         /**
          * True when the tuple component [from], widened to [to], needs a conversion that `rt.Widen` (a type assertion, or the box of a value: P-190) does not make (P-192): a
          * nested tuple of other Go type arguments, a function of another Go func type, and a box (`Int?`, a `*int`) that goes into an interface (its value, not the box);
-         * P-219: a type parameter that may be a box or a typed nil ([erasesOperand]) that goes into an `any` (`rt.Erase`, not the `rt.Widen[any]` that keeps it).
+         * P-219: a type parameter that may be a box or a typed nil ([erasesOperand]) that goes into an `any` (`rt.Erase`, not the `rt.Widen[any]` that keeps it); P-343: a
+         * nullable list, array, map or set that goes into an `any` (the nil interface for null, [nilCollectionToAny], not the nil slice that `rt.Widen[any]` keeps).
          */
         private fun ownConversion(from: IrType, to: IrType): Boolean {
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
             return a != b && (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || TypeMapper.isBoxed(from) && b !is GoType.Pointer || userIterableWidens(from, to) ||
-                TypeMapper.isGoAny(to) && erasesOperand(from))
+                TypeMapper.isGoAny(to) && erasesOperand(from) || TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null)
         }
 
         /**
@@ -4825,6 +4863,7 @@ class IrToGo(
                 a != null && (b as? GoType.Pointer)?.elem == a && !from.isMarkedNullable() -> Call(rtq("Ptr"), listOf(g), pos = p)
                 iface && from.isMarkedNullable() && a is GoType.Pointer -> Call(rtq("IfaceOrNil"), listOf(g), targs = listOf(b), pos = p)
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: `rt.Widen[any]` would keep the box or the typed nil
+                TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: and the nil slice or map
                 iface && !from.isMarkedNullable() && !TypeMapper.isTypeParam(from) -> g
                 else -> Call(rtq("Widen"), listOf(g), targs = listOf(b), pos = p)
             }
@@ -5139,7 +5178,7 @@ class IrToGo(
         private fun uncopied(g: GoExpr): GoExpr {
             val widen = g as? Call ?: return g
             val fn = widen.fn as? Selector ?: return g
-            if (fn.sel !in setOf("WidenList", "WidenStructList", "PtrList") || (fn.x as? Ident)?.name != imports.use(Templates.RT) || widen.args.size != 1 || widen.ellipsis) return g
+            if (fn.sel !in setOf("WidenList", "WidenNilList", "WidenStructList", "PtrList") || (fn.x as? Ident)?.name != imports.use(Templates.RT) || widen.args.size != 1 || widen.ellipsis) return g
             val copy = widen.args[0] as? Call ?: return g
             if ((copy.fn as? Ident)?.name != "append" || !copy.ellipsis || copy.args.size != 2) return g
             val lit = copy.args[0] as? CompositeLit ?: return g
@@ -5168,7 +5207,7 @@ class IrToGo(
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
                 !iface -> g to false
                 TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
-                    Call(rtq(if (structElements(a, elem)) "WidenStructList" else "WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
+                    Call(rtq(if (structElements(a, elem)) "WidenStructList" else widenListFn(a, elem)), listOf(g), targs = listOf(gb), pos = p) to true
                 else -> {
                     unsupported(e, "a spread of an array of ${TypeMapper.describe(a)} into a vararg of ${TypeMapper.describe(elem)} (the Go element types differ; copy it with map { })")
                     null

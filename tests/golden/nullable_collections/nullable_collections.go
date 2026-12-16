@@ -149,7 +149,7 @@ func main() {
 		_t3 = []int{-1}
 	} else {
 //line nullable_collections.kt:48:13
-		_t3 = _t2
+		_t3 = rt.SliceOrNil(_t2)
 	}
 //line nullable_collections.kt:48:5
 	fmt.Println(rt.ToString(_t3))

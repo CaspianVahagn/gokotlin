@@ -52,10 +52,10 @@ func main() {
 	fmt.Println(Json(d.Names) + " " + strconv.Itoa(len(d.Names)) + " " + Json(d.Ints) + " " + strconv.Itoa(len(d.Ints)))
 //line nil_slice_copies.kt:37:5
 	names := append([]string{}, d.Names...)
-	Report("Array.copyOf", names)
+	Report("Array.copyOf", rt.SliceOrNil(names))
 	Report("Array.copyOfRange", append([]string{}, d.Names[0:0]...))
 	nameList := append([]string{}, d.Names...)
-	Report("Array.toList", nameList)
+	Report("Array.toList", rt.SliceOrNil(nameList))
 //line nil_slice_copies.kt:44:5
 	Report("IntArray.copyOf", append([]int{}, d.Ints...))
 	Report("IntArray.copyOfRange", append([]int{}, d.Ints[0:0]...))

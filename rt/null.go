@@ -198,12 +198,14 @@ func Zero[T any]() T {
 }
 
 // IsNil is `x == null` of a value whose type is a type parameter (ADR-0003): true for the nil interface and for a nil pointer, which both are
-// Kotlin's null. A type argument that is not nilable (`Int`) never makes a `T?`, so the answer is false there.
-func IsNil[T any](x T) bool { return isNilValue(any(x)) }
+// Kotlin's null, and for a nil slice or map, the null of a `T` instantiated by a nullable collection or array (`List<Int>?`, ADR-0019, P-343), as in
+// NotNil. A type argument that is not nilable (`Int`) never makes a `T?`, so the answer is false there.
+func IsNil[T any](x T) bool { return isNullCollection(any(x)) }
 
 // Erase is a value of the type parameter T as an `Any?` (Q113, ADR-0021): what a member of a star-projected `Box<*>` returns for its `T`, and the
 // operand of a type test or cast of a `T` (P-218). A nil pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`,
-// also `Ids?` of a value class over a list, P-228) is its value, an Opt (the `U?` of a generic declaration given as a `T`) its value or nil.
+// also `Ids?` of a value class over a list, P-228) is its value, an Opt (the `U?` of a generic declaration given as a `T`) its value or nil. A nil slice or
+// map is nil too: the null of a `T` instantiated by a nullable collection or array (`List<Int>?`, ADR-0019, P-343).
 func Erase[T any](x T) any {
 	v := any(x)
 	if o, ok := v.(optValue); ok {
@@ -212,10 +214,15 @@ func Erase[T any](x T) any {
 	if isNilValue(v) {
 		return nil
 	}
-	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+	switch rv := reflect.ValueOf(v); rv.Kind() {
+	case reflect.Pointer:
 		e := rv.Type().Elem()
 		if k := e.Kind(); isScalarKind(k) || isCollectionValueClass(e, k) {
 			return rv.Elem().Interface()
+		}
+	case reflect.Slice, reflect.Map:
+		if rv.IsNil() {
+			return nil
 		}
 	}
 	return v

@@ -163,7 +163,7 @@ func main() {
 		_t8 = []int{7}
 	}
 //line cast_generic_collection.kt:73:5
-	var r any = _t8
+	r := rt.SliceOrNil(_t8)
 	_ = rt.AsListOrNilCast[int](r, "kotlin.collections.List")
 	_t9 := rt.AsListOrNilCast[int](r, "kotlin.collections.List")
 //line cast_generic_collection.kt:75:16

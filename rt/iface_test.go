@@ -1,6 +1,9 @@
 package rt
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 type shape interface{ Area() int }
 
@@ -74,6 +77,42 @@ func TestAnyOrNil(t *testing.T) {
 	}
 	if got := AnyOrNil(none); got != nil {
 		t.Fatalf("AnyOrNil(nil) = %v, want nil", got)
+	}
+}
+
+type names []string
+
+type table map[string]int
+
+func TestSliceOrNil(t *testing.T) {
+	tests := []struct {
+		name     string
+		got      any
+		wantNil  bool
+		wantType string
+	}{
+		{"nil slice is the nil interface", SliceOrNil([]int(nil)), true, ""},
+		{"empty slice is a value", SliceOrNil([]int{}), false, "[]int"},
+		{"slice with elements", SliceOrNil([]int{1, 2}), false, "[]int"},
+		{"nil named slice is the nil interface", SliceOrNil(names(nil)), true, ""},
+		{"named slice keeps its type", SliceOrNil(names{"a"}), false, "rt.names"},
+		{"nil map is the nil interface", MapOrNil(map[string]int(nil)), true, ""},
+		{"empty map is a value", MapOrNil(map[string]int{}), false, "map[string]int"},
+		{"set is a value", MapOrNil(map[string]struct{}{"a": {}}), false, "map[string]struct {}"},
+		{"nil named map is the nil interface", MapOrNil(table(nil)), true, ""},
+		{"named map keeps its type", MapOrNil(table{"a": 1}), false, "rt.table"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if (tc.got == nil) != tc.wantNil {
+				t.Fatalf("== nil is %v, want %v", tc.got == nil, tc.wantNil)
+			}
+			if !tc.wantNil {
+				if typ := fmt.Sprintf("%T", tc.got); typ != tc.wantType {
+					t.Fatalf("type %s, want %s", typ, tc.wantType)
+				}
+			}
+		})
 	}
 }
 
@@ -151,5 +190,31 @@ func TestBoxValue(t *testing.T) {
 	n := 7
 	if got := BoxValue[any](&n); got != any(7) {
 		t.Errorf("BoxValue[any](&7) = %#v, want the value 7", got)
+	}
+}
+
+var sinkAny any
+
+// P-343: SliceOrNil and MapOrNil allocate no more than Go's own conversion of the value to an `any`.
+func TestSliceOrNilAllocs(t *testing.T) {
+	s := []int{1, 2}
+	m := map[string]int{"a": 1}
+	tests := []struct {
+		name           string
+		direct, helper func()
+	}{
+		{"slice", func() { sinkAny = s }, func() { sinkAny = SliceOrNil(s) }},
+		{"map", func() { sinkAny = m }, func() { sinkAny = MapOrNil(m) }},
+		{"slice not escaping", func() { _ = any(s) == nil }, func() { _ = SliceOrNil(s) == nil }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			direct := testing.AllocsPerRun(100, tc.direct)
+			helper := testing.AllocsPerRun(100, tc.helper)
+			t.Logf("allocations: helper %v, direct conversion %v", helper, direct)
+			if helper != direct {
+				t.Fatalf("allocations: helper %v, direct conversion %v", helper, direct)
+			}
+		})
 	}
 }

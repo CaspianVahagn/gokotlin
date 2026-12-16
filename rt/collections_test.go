@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 	"testing"
@@ -286,5 +287,23 @@ func TestListEquality(t *testing.T) {
 	}
 	if !ListContains(shapes, &eqPoint{2}) || ListContains(shapes, &eqPoint{5}) || ListContains([]eqShape(nil), p1) {
 		t.Errorf("ListContains does not follow ListIndexOf")
+	}
+}
+
+// P-343: WidenNilList of a list of nullable lists or maps: a nil element is the nil interface, an empty one the empty collection; a nil list stays nil.
+func TestWidenNilList(t *testing.T) {
+	lists := WidenNilList[any]([][]int{nil, {}, {1}})
+	if len(lists) != 3 || lists[0] != nil || lists[1] == nil || lists[2] == nil {
+		t.Fatalf("WidenNilList of lists = %#v", lists)
+	}
+	if got := fmt.Sprintf("%T %T", lists[1], lists[2]); got != "[]int []int" {
+		t.Fatalf("element types %s", got)
+	}
+	maps := WidenNilList[any]([]map[string]int{{"a": 1}, nil})
+	if len(maps) != 2 || maps[0] == nil || maps[1] != nil {
+		t.Fatalf("WidenNilList of maps = %#v", maps)
+	}
+	if WidenNilList[any, []int](nil) != nil {
+		t.Fatal("a nil list must stay nil")
 	}
 }

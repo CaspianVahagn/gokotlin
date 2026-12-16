@@ -102,7 +102,7 @@ func main() {
 //line bytearray_any_boundary.kt:56:5
 	var none []int8 = nil
 	some := bytes
-	var noneAny any = rt.BytesOrNil(none)
+	noneAny := rt.BytesOrNil(none)
 	fmt.Println(noneAny == nil)
 	fmt.Println(fmt.Sprintf("%T %T", rt.BytesOrNil(none), rt.BytesOrNil(some)))
 //line bytearray_any_boundary.kt:63:5

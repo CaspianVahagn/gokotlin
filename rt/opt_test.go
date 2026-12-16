@@ -38,6 +38,10 @@ func TestOptNilAndEquals(t *testing.T) {
 	if !OptNil(p).IsNull() || OptNil(&struct{}{}).IsNull() {
 		t.Fatalf("OptNil must treat a typed nil pointer as null")
 	}
+	// P-343: a nil slice or map is a null `List<Int>?` / `Map<K, V>?`, an empty one a value
+	if !OptNil([]int(nil)).IsNull() || !OptNil(map[string]int(nil)).IsNull() || OptNil([]int{}).IsNull() || OptNil(map[string]int{}).IsNull() {
+		t.Fatalf("OptNil of a slice or map")
+	}
 	if !Equals(Some(3), Some(3)) || Equals(Some(3), None[int]()) || !Equals(None[int](), nil) {
 		t.Fatalf("Equals of Opt values")
 	}

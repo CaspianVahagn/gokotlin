@@ -32,6 +32,24 @@ func AnyOrNil[T any](p *T) any {
 	return *p
 }
 
+// SliceOrNil is a nullable list or array (`List<T>?`, `IntArray?`, a slice whose nil is null, ADR-0019) given to `Any` / `Any?` (P-343): the slice as an
+// `any`, the nil interface for null, so that `x == null` holds for it (a nil slice in an interface is != nil). Only for a nullable static type: a non-null
+// list that is a nil slice is an empty list and goes into the `any` as it is.
+func SliceOrNil[S ~[]E, E any](s S) any {
+	if s == nil {
+		return nil
+	}
+	return s
+}
+
+// MapOrNil is SliceOrNil of a nullable map or set (`Map<K, V>?`, `Set<T>?`, a map whose nil is null): the map as an `any`, the nil interface for null.
+func MapOrNil[M ~map[K]V, K comparable, V any](m M) any {
+	if m == nil {
+		return nil
+	}
+	return m
+}
+
 // StructOf is the test of a Go struct type that Kotlin holds as a class (a pointer): an interface value holds a Go struct by value (`tea.KeyPressMsg`) or as a
 // pointer, and `x is T` is true for both (P-105, Q446). The result is a pointer to the struct: the pointer itself, or a pointer to a copy of the value.
 func StructOf[T any](x any) (*T, bool) {

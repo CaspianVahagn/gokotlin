@@ -1,0 +1,55 @@
+List null: local=true argument=true result=true element=true
+List empty: local=false argument=false result=false element=false
+MutableList null: local=true argument=true result=true element=true
+MutableList empty: local=false argument=false result=false element=false
+Map null: local=true argument=true result=true element=true
+Map empty: local=false argument=false result=false element=false
+MutableMap null: local=true argument=true result=true element=true
+MutableMap empty: local=false argument=false result=false element=false
+Set null: local=true argument=true result=true element=true
+Set empty: local=false argument=false result=false element=false
+MutableSet null: local=true argument=true result=true element=true
+MutableSet empty: local=false argument=false result=false element=false
+ByteArray null: local=true argument=true result=true element=true
+ByteArray empty: local=false argument=false result=false element=false
+IntArray null: local=true argument=true result=true element=true
+IntArray empty: local=false argument=false result=false element=false
+LongArray null: local=true argument=true result=true element=true
+LongArray empty: local=false argument=false result=false element=false
+DoubleArray null: local=true argument=true result=true element=true
+DoubleArray empty: local=false argument=false result=false element=false
+BooleanArray null: local=true argument=true result=true element=true
+BooleanArray empty: local=false argument=false result=false element=false
+CharArray null: local=true argument=true result=true element=true
+CharArray empty: local=false argument=false result=false element=false
+Array<String> null: local=true argument=true result=true element=true
+Array<String> empty: local=false argument=false result=false element=false
+elvis
+null
+a=null l=null
+[1, 2]
+null
+List: NullPointerException
+null
+Map: NullPointerException
+null
+null
+assigned: true
+property: true
+property set: true
+map value: true
+added: true
+lambda: true
+reference: true
+vararg: 2
+pair: true
+widened list: 1
+widened maps: 1
+spread: 1
+T == null: true false
+T as Any?: true false
+T? == null: true false
+<nil> []int <nil>
+<nil> template.FuncMap
+trimSpace: false
+sorted keys: false []

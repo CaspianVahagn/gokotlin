@@ -523,9 +523,10 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
 | [x] | P-341 | **Silently wrong.** A Go `(n, error)` call drops `n` when the error is set (`gzip` `Read` → `(11, EOF)`, Q798) | P-329 | major |
 | [x] | P-342 | A thrown `GoError` in a Go `func(...) error` lambda is its Go error (`rt.Caught`, Q796 owner decision: unwrap) | P-329 | major |
-| [ ] | P-343 | **Silently wrong.** A null nullable collection given to `Any?` is a typed nil, not null (Q806) | P-340 | major |
+| [x] | P-343 | **Silently wrong.** A null nullable collection given to `Any?` is a typed nil, not null (Q806) | P-340 | major |
 | [ ] | P-344 | Codegen from goktmark GM-07: `ArrayList` field as `[]T`, plain type assertion after `is`, `maxOf` as Go `max` (MK-33) | — | major |
 | [ ] | P-345 | A Kotlin call through a Kotlin interface that extends a Go interface skips the Go bridge (MK-34) | P-334 | major |
+| [ ] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

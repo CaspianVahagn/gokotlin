@@ -1,0 +1,8 @@
+# P-343: rt.SliceOrNil / rt.MapOrNil inline, and the `any` of a slice made in them stays on the stack where the `any` does not escape (`isNull(x)`, a
+# local, a list element): no allocation beyond Go's own conversion, and the parameter `x` of `list` does not escape through them
+inlining call to rt.SliceOrNil
+inlining call to rt.MapOrNil
+null_collection_into_any.kt:19:25: x does not escape
+null_collection_into_any.kt:20:24: rt.s does not escape
+null_collection_into_any.kt:21:43: rt.s does not escape
+null_collection_into_any.kt:21:80: rt.s does not escape

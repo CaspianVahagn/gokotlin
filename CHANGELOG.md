@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-343 (Q806, silently wrong): a null nullable collection or array given to `Any` / `Any?` stays null. `val l: List<Int>? = null; val a: Any? = l; println(a == null)` printed `false` (Go put the nil slice into the `any`, which is != nil), so `a ?: d` gave the empty list, `a as List<Int>?` an empty list and `a as List<Int>` no `NullPointerException`; the same for `Map<K, V>?`, `Set<E>?`, `MutableMap<K, V>?`, `MutableSet<E>?`, the nullable primitive arrays and `Array<T>?` as a local, property, argument, result, element, map value, lambda result, vararg, `Pair` component and a widened `List<List<Int>?>` as `List<Any?>`, and for a type parameter instantiated by `List<Int>?` (`x == null`, `x as Any?`, `T?`); a `MutableList<T>?` and a `ByteArray?` were already the nil interface as a single value. A nullable list or array is now `rt.SliceOrNil(xs)`, a map or set `rt.MapOrNil(m)` there (inlined, no allocation beyond Go's own conversion), a widened list `rt.WidenNilList`; `rt.IsNil`, `rt.Erase` and `rt.OptNil` read a nil slice or map as null. A non-null list that is a nil Go slice stays an empty list. Golden `null_collection_into_any`.
 
 ## v0.10.1-alpha (2026-12-16)
 

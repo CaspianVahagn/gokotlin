@@ -222,6 +222,21 @@ func WidenList[S, T any](xs []T) []S {
 	return out
 }
 
+// WidenNilList is WidenList of a list whose elements are nullable lists, arrays, maps or sets (`List<List<Int>?>` as `List<Any?>`, P-343): a nil
+// element is null there (ADR-0019), so it is the zero S (the nil interface), not an interface that holds the nil slice or map (which is != nil).
+func WidenNilList[S, T any](xs []T) []S {
+	if xs == nil {
+		return nil
+	}
+	out := make([]S, len(xs))
+	for i, x := range xs {
+		if !isNilCollection(any(x)) {
+			out[i] = Widen[S](x)
+		}
+	}
+	return out
+}
+
 // OrEmpty is a slice that Go handed over (a call result, a field, a package variable) where Kotlin's type says it is a non-null array or list, made
 // non-nil before it reaches a place where nil reads as null (a `ByteArray?`, a `List<T>?`: ADR-0019, P-340): xs itself, or the empty slice of its type
 // for nil (`bytes.TrimSpace` of only spaces). Neither form allocates.

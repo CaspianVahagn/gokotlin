@@ -244,6 +244,10 @@ func TestErase(t *testing.T) {
 		{"opt none", Erase(None[int]()), nil},
 		{"opt of a box", Erase(Some(&n)), 7},
 		{"opt of a typed nil", Erase(Some(nilShape)), nil},
+		// P-343: a nil slice or map is the null of a `T` instantiated by a nullable collection or array
+		{"nil slice", Erase([]int(nil)), nil},
+		{"nil map", Erase(map[string]int(nil)), nil},
+		{"nil set", Erase(map[string]struct{}(nil)), nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -339,6 +343,29 @@ func TestNonNil(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := mustPanic(tc.f); got != tc.panic {
 				t.Fatalf("got panic %q, want %q", got, tc.panic)
+			}
+		})
+	}
+}
+
+// P-343: Erase of a slice or map that is not nil is the collection itself, also an empty one (an empty list is no null).
+func TestEraseCollection(t *testing.T) {
+	cases := []struct {
+		name     string
+		got      any
+		wantType string
+	}{
+		{"empty slice", Erase([]int{}), "[]int"},
+		{"slice", Erase([]string{"a"}), "[]string"},
+		{"empty map", Erase(map[string]int{}), "map[string]int"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got == nil {
+				t.Fatal("got nil")
+			}
+			if typ := fmt.Sprintf("%T", tc.got); typ != tc.wantType {
+				t.Fatalf("type %s, want %s", typ, tc.wantType)
 			}
 		})
 	}

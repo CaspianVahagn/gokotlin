@@ -78,6 +78,10 @@ func TestZeroAndIsNil(t *testing.T) {
 	if IsNil(0) || IsNil("") {
 		t.Error("a non-nilable value is never null")
 	}
+	// P-343: a nil slice or map is the null of a `T` instantiated by `List<Int>?` / `Map<K, V>?`; an empty one is a value
+	if !IsNil([]int(nil)) || !IsNil(map[string]int(nil)) || IsNil([]int{}) || IsNil(map[string]int{}) {
+		t.Error("IsNil of a slice or map")
+	}
 	if Zero[*version]() != nil || Zero[int]() != 0 || Zero[any]() != nil {
 		t.Error("Zero")
 	}

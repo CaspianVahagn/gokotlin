@@ -24,9 +24,10 @@ func Some[T any](v T) Opt[T] { return Opt[T]{v: v, ok: true} }
 // None is the null `T?`.
 func None[T any]() Opt[T] { return Opt[T]{} }
 
-// OptNil is the `T?` of v where T has a nil (a class, an interface, `Any`, a nullable type argument): null when v is nil, also a typed nil pointer.
+// OptNil is the `T?` of v where T has a nil (a class, an interface, `Any`, a nullable type argument): null when v is nil, also a typed nil pointer and a
+// nil slice or map (a null `List<Int>?`, ADR-0019, P-343).
 func OptNil[T any](v T) Opt[T] {
-	if isNilValue(any(v)) {
+	if isNullCollection(any(v)) {
 		return Opt[T]{}
 	}
 	return Opt[T]{v: v, ok: true}
