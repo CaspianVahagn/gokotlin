@@ -53,37 +53,36 @@ import org.jetbrains.kotlin.name.Name
  * Runs before [ReturnableBlocks] and [ExpressionToStatementLowering]: the arguments it moves are the same expressions, in the same order.
  */
 class DestructuringLowering : GoktLowering {
-    private lateinit var unitType: IrType
-
+    // no state in the instance: [Phases] holds it for the life of the JVM, and a field would keep the IR of the last compilation alive (Q190, P-249)
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        unitType = ctx.irBuiltIns.unitType
+        val unit = ctx.irBuiltIns.unitType
         module.transformChildrenVoid(object : IrElementTransformerVoid() {
             override fun visitBlockBody(body: IrBlockBody): IrBody {
-                rewrite(body.statements)
+                rewrite(body.statements, unit)
                 return super.visitBlockBody(body)
             }
 
             override fun visitBlock(expression: IrBlock): IrExpression {
-                rewrite(expression.statements)
+                rewrite(expression.statements, unit)
                 return super.visitBlock(expression)
             }
         })
     }
 
     /** Rewrites every destructuring of a literal tuple in [stmts] (the statements of one block), in place. */
-    private fun rewrite(stmts: MutableList<IrStatement>) {
+    private fun rewrite(stmts: MutableList<IrStatement>, unit: IrType) {
         var i = 0
         while (i < stmts.size) {
-            if (!tryRewrite(stmts, i)) i++
+            if (!tryRewrite(stmts, i, unit)) i++
         }
     }
 
     /** The destructuring at [i]: the temporary is removed and the components take the arguments, or false (nothing changed). */
-    private fun tryRewrite(stmts: MutableList<IrStatement>, i: Int): Boolean {
+    private fun tryRewrite(stmts: MutableList<IrStatement>, i: Int, unit: IrType): Boolean {
         val tmp = stmts[i] as? IrVariable ?: return false
         if (tmp.name.asString() != "<destruct>" || tmp.isVar) return false
         val maker = tmp.initializer ?: return false
-        val args = tupleArguments(maker) ?: return scalarReplace(stmts, i, tmp, maker)
+        val args = tupleArguments(maker) ?: return scalarReplace(stmts, i, tmp, maker, unit)
         val n = args.size
         val components = (1..n).map { k -> stmts.getOrNull(i + k) as? IrVariable ?: return false }
         for ((k, comp) in components.withIndex()) {
@@ -113,7 +112,7 @@ class DestructuringLowering : GoktLowering {
      * Names: when [maker] declares or uses a value named like a component, the exits assign compiler temporaries (`_t`) that the components then read,
      * so no inlined declaration can hide a component in Go; otherwise the components themselves are assigned.
      */
-    private fun scalarReplace(stmts: MutableList<IrStatement>, i: Int, tmp: IrVariable, maker: IrExpression): Boolean {
+    private fun scalarReplace(stmts: MutableList<IrStatement>, i: Int, tmp: IrVariable, maker: IrExpression, unit: IrType): Boolean {
         val tupleClass = (tmp.type as? IrSimpleType)?.classFqName?.asString() ?: return false
         if (!TypeMapper.isTuple(tmp.type) || tmp.type.isMarkedNullable()) return false
         val arity = (tmp.type as IrSimpleType).arguments.size
@@ -143,7 +142,6 @@ class DestructuringLowering : GoktLowering {
             decls += target
             comp.initializer = if (viaTemps) IrGetValueImpl(comp.startOffset, comp.endOffset, target.type, target.symbol, null) else null
         }
-        val unit = unitType
         rewriteExit(maker, tupleClass, unit, targets)
         // [i, j) = the temporary and its components -> the targets, the call as a statement, and (with temporaries) the components that read them
         val replaced = ArrayList<IrStatement>()
