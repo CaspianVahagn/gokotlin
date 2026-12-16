@@ -308,7 +308,8 @@ object TypeMapper {
      *
      * P-322: the class of a named non-struct Go type ([isGoValueClass]: `jwt.MapClaims`, `fstest.MapFS`, `time.Duration`) is the Go value itself, so its nullable form
      * is the box as well, `MapClaims?` -> `*jwt.MapClaims`: the type of `x as? MapClaims`, and the Go type that a binding stub already writes `T?` for (a pointer
-     * `*time.Duration` is `Duration?`, a map lookup `rt.Lookup` gives `*V`). A nil map or slice stays a value, not null.
+     * `*time.Duration` is `Duration?`, a map lookup `rt.Lookup` gives `*V`). A nil map or slice stays a value, not null. Not a defined func type: the stub writes
+     * `Hook?` for the Go value `Hook` itself, whose nil is null (P-154, P-304), so a box would turn a by-value parameter into a pointer one.
      */
     fun boxedElem(type: IrType): GoType? {
         if (type !is IrSimpleType || !type.isMarkedNullable()) return null
@@ -319,8 +320,11 @@ object TypeMapper {
         return if (isEnum(inner) || isValueClass(inner)) classType(inner) else null
     }
 
-    /** P-322: true for the stub class of a named non-struct Go type (`@GoName(recv = "value")`: a defined map, slice, func or basic type), nullable or not. */
-    fun isGoValueClass(type: IrType): Boolean = goClass(type)?.let { GoStub.isValue(it) } == true
+    /**
+     * P-322: true for the stub class of a named non-struct Go type (`@GoName(recv = "value")`: a defined map, slice, array, chan or basic type), nullable or not,
+     * whose `T?` is the box `*T`. A defined func type is not one ([GoStub.isFuncType]: `Hook?` is the Go `Hook`, nil is null).
+     */
+    fun isGoValueClass(type: IrType): Boolean = goClass(type)?.let { GoStub.isValue(it) && !GoStub.isFuncType(it) } == true
 
     /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
     fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true

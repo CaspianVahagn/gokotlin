@@ -1,11 +1,15 @@
 import go.example.com.opts.*
 
 // P-304 (GK-112): Go's func values go back to Go as they are; Kotlin's lambdas get the conversion of P-65 / P-287
+fun twiceOf(h: Hook): Int = twice(h)
+
 fun main() {
     // an option whose signature names an unexported type is a class: Go's values pass through, directly, through a val and as a spread
     println(sum(add(1), add(2)))
     val three = add(3)
     println(twice(three))
+    // P-322 review: a defined func type is passed by value (its `Hook?` is the Go `Hook`, no box): a `val` and a parameter go to `Twice(h Hook)` as they are
+    println(twiceOf(three) + twice(add(1)))
     val hooks = listOf(add(4), add(5))
     println(sum(*hooks.toTypedArray()))
 

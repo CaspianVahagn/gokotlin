@@ -103,6 +103,14 @@ class GoStub(
         fun isValue(c: IrClass): Boolean = of(c)?.recv == "value"
 
         /**
+         * P-322 review: true for the class of a defined Go func type (`type Hook func(*state) error`, a class since P-304 when its signature names an unexported
+         * type): the stub gives it the call operator `invoke` with `@GoName(recv = "call")`. Its nil is the null of `Hook?` (the stub writes `Hook?` for a Go `Hook`,
+         * P-154), so it is no box ([gokotlin.backend.TypeMapper.isGoValueClass]).
+         */
+        fun isFuncType(c: IrClass): Boolean =
+            isValue(c) && c.declarations.any { it is IrSimpleFunction && it.name.asString() == "invoke" && of(it)?.recv == "call" }
+
+        /**
          * P-316: how a `for` loop walks a value of the stub class [c] of a defined map or slice type (`jwt.MapClaims`, `sort.StringSlice`): [RangeKind.MAP] (`for ((k, v) in x)`,
          * Go's `for k, v := range x`) or [RangeKind.SLICE] (`for (e in x)`, `for _, e := range x`); null for any other class. The stub says it by its `iterator()`, which carries
          * `@GoName(recv = "range")` and returns the `Iterator` of `Map.Entry` for a map.

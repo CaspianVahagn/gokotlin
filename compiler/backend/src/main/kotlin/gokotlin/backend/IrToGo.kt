@@ -3148,7 +3148,8 @@ class IrToGo(
         private fun goTypeTarget(t: IrType): Boolean {
             val c = TypeMapper.goClass(t) ?: return false
             if (c.typeParameters.isNotEmpty()) return false
-            return (GoStub.isInterface(c) || GoStub.isValue(c)) && TypeMapper.map(t.makeNotNull()) is GoType.Named
+            // a defined func type is not one (its `Hook?` has no box, see [TypeMapper.isGoValueClass]): reported as before
+            return (GoStub.isInterface(c) || TypeMapper.isGoValueClass(t)) && TypeMapper.map(t.makeNotNull()) is GoType.Named
         }
 
         /** P-322: true when [t] is the class of a generic Go type (`atomic.Pointer<T>`, a generic interface): no type test or cast names it (see [goTypeTarget]). */
