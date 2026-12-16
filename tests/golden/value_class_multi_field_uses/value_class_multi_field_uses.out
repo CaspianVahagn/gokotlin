@@ -1,0 +1,37 @@
+Segment(start=1, stop=5)
+Segment(start=1, stop=5)
+4
+[Segment(start=1, stop=2), Segment(start=3, stop=4), Segment(start=5, stop=6)]
+Segment(start=1, stop=2)
+true
+2
+null
+Segment(start=5, stop=6)
+true
+false
+true
+true
+1
+2
+true
+true
+seg 7
+point 1.0
+one-two
+Segment(start=0, stop=0)
+Segment(start=3, stop=4)
+k
+p
+null
+true
+[null, Segment(start=1, stop=1)]
+Segment(start=8, stop=8)
+{a=Segment(start=9, stop=9), b=Segment(start=8, stop=8)}
+3
+false
+true
+false
+true
+1
+tk
+Pos(lineNo=3, col=4)

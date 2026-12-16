@@ -41,6 +41,7 @@ import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
@@ -911,15 +912,24 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     // ------------------------------------------------------------ value classes (S3-14)
 
-    /** What a value class cannot be yet (S3-14): more than one property (a multi-field value class), a `var`, a secondary constructor, a generic class. */
+    /**
+     * What a value class cannot be (S3-14, P-347): a generic class, a `var`, a secondary constructor; with Kotlin's full value classes (ADR-0055) also an
+     * `abstract` or `sealed value class` and a value class that extends one (Go has no struct inheritance: a Go struct value has no subtype).
+     */
     private fun valueProblem(c: IrClass): String? = when {
+        c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED ->
+            "${c.modality.name.lowercase()} value class ${c.name} (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface${if (c.modality == Modality.SEALED) ", a sealed interface for a closed set" else ""})"
+        c.superTypes.any { t -> t.classOrNull?.owner?.let { it.kind == ClassKind.CLASS && it.kotlinFqName.asString() != "kotlin.Any" } == true } ->
+            "value class ${c.name} with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)"
         c.typeParameters.isNotEmpty() -> "generic value class ${c.name} (S3-13 follow-up: a generic value class)"
-        c.declarations.filterIsInstance<IrProperty>().count { it.backingField != null } != 1 ->
-            "value class ${c.name} with other than one property (S3-14: a multi-field value class is not supported)"
+        TypeMapper.valueFields(c).isEmpty() -> "value class ${c.name} without a property"
         c.declarations.any { it is IrProperty && it.setter != null } -> "var property of value class ${c.name} (S3-14: value classes have val properties only)"
         c.declarations.any { it is IrConstructor && !it.isPrimary } -> "secondary constructor of value class ${c.name} (S3-14 follow-up)"
         else -> null
     }
+
+    /** One Go field of a value class: the Kotlin backing field, its Go type and, in the struct form, its Go field name. */
+    private class ValueField(val field: IrField, val type: GoType, val name: String?)
 
     /**
      * `value class UserId(val raw: String)` is the named Go type of its one property: `type UserId string`. The value is the Go value (no struct,
@@ -930,24 +940,35 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * P-327 (MK-26): a property whose Go type is a pointer or an interface ([TypeMapper.isStructValueClass]) cannot be the underlying type of a Go type with
      * methods; the class is then a struct of one field, `type Html struct { w_ BufWriter }`: the constructor makes `Html{w_: w}`, a read of the property is
      * `h.w_`, and everything else (value receivers, the box `*Html` of `Html?`, the generated members) is the same.
+     * P-347 (ADR-0055): a value class with several properties ([TypeMapper.isMultiFieldValueClass]) is that struct with one field per property, named as in a
+     * final class (`type Segment struct { Start int; Stop int }`, read `s.Start`, no getter; a property that implements an interface property is `x_` with its
+     * method); the constructor is `return Segment{Start: start, Stop: stop}`, or makes the receiver variable from the literal when an `init` block follows.
      */
     private fun declareValue(c: IrClass, typeName: String, decls: MutableList<GoDecl>) {
         val recv = names.receiver(c)
         val self = GoType.Named(null, typeName)
         val at = host.pos(c)
-        val field = TypeMapper.valueField(c) ?: run { host.unsupported(c, "value class ${c.name} without a property"); return }
-        val underlying = host.goType(c, field.type) ?: return
-        val structField = if (TypeMapper.isStructValueClass(c)) (field.correspondingPropertySymbol?.owner?.let { names.field(it) } ?: run { host.unsupported(c, "property of value class ${c.name} has no Go field"); return }) else null
+        val struct = TypeMapper.isStructValueClass(c)
+        val multi = TypeMapper.isMultiFieldValueClass(c)
+        val fields = TypeMapper.valueFields(c).map { f ->
+            val type = host.goType(c, f.type) ?: return
+            val name = if (!struct) null else f.correspondingPropertySymbol?.owner?.let { names.field(it) } ?: run { host.unsupported(c, "property ${f.name} of value class ${c.name} has no Go field"); return }
+            ValueField(f, type, name)
+        }
         val members = ArrayList<GoDecl>()
         var failed = false
         for (d in c.declarations) when (d) {
             is IrProperty -> {
                 if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
+                val vf = fields.firstOrNull { it.field === d.backingField }
                 for (a in listOfNotNull(d.getter)) {
                     val decl = when {
                         a.isFakeOverride -> forwarder(c, a, recv, self)
                         a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR -> method(c, a, recv, self)
-                        else -> valueGetter(d, a, recv, self, underlying, structField)
+                        // P-347: a property of several is a field as in a final class: no getter, a read is the field
+                        multi && !names.hasAccessorMethods(d) -> continue
+                        vf == null -> { host.unsupported(d, "property ${d.name} of value class ${c.name} without a field"); null }
+                        else -> valueGetter(d, a, recv, self, vf.type, vf.name)
                     }
                     if (decl != null) members += decl else if (!a.isFakeOverride || defaultTarget(a) != null) failed = true
                 }
@@ -959,12 +980,23 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             else -> {}
         }
         val ctor = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary } ?: run { host.unsupported(c, "value class ${c.name} without a primary constructor"); return }
-        val newFn = valueConstructor(c, ctor, recv, self, field, structField) ?: return
+        val newFn = valueConstructor(c, ctor, recv, self, fields, struct) ?: return
         if (failed) return
-        decls += TypeDecl(typeName, type = structField?.let { GoType.Struct(listOf(Field(it, underlying))) } ?: underlying, pos = at, doc = host.doc(c))
+        // P-347: the fields of several properties are those of a final class: the KDoc of a property without accessor methods, the struct tags (`@GoTags`, S5-09)
+        val classKeys = if (multi) tagReader.classKeys(c) ?: return else emptyList()
+        var tagged = 0
+        val type = if (struct) GoType.Struct(fields.map { f ->
+            val p = f.field.correspondingPropertySymbol?.owner?.takeIf { multi }
+            val tag = p?.let { goTag(it, f.name!!, classKeys) }?.also { tagged++ }
+            Field(f.name!!, f.type, tag, if (p != null && !names.hasAccessorMethods(p)) host.doc(p) else emptyList())
+        }) else fields.single().type
+        if (classKeys.isNotEmpty() && tagged == 0) host.warn(c, "@GoTags on class ${c.name} has no effect: it has no public property that is a field")
+        decls += TypeDecl(typeName, type = type, pos = at, doc = host.doc(c))
         decls += newFn
         decls += members
         decls += sealedMarkers(c, recv, self)
+        // P-347: a companion object of a value class (`Segment.EMPTY`, `Segment.of(n)`) is the one of a final class
+        for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
 
     /** The default getter of a value class's property: `func (u UserId) Raw() string { return string(u) }`; of a struct form (P-327) `return h.w_`. */
@@ -979,25 +1011,54 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /**
      * The constructor of a value class: `func NewUserId(raw string) UserId`. The statement that stores the property (the first one, from the
      * primary constructor) makes the receiver variable; the other statements of the constructor (initialisers, `init` blocks) run on it.
+     * P-347: the struct form stores its fields with one composite literal, `Segment{Start: start, Stop: stop}`, when the constructor begins with the stores of
+     * every field (what fir2ir makes of the properties of the primary constructor); the constructor of a value class whose constructor does nothing else is
+     * `return Segment{...}`. Any other order assigns the fields of the variable one by one (`s.Start = start`), in the order of the statements.
      */
-    private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, field: IrField, structField: String?): FuncDecl? {
+    private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, fields: List<ValueField>, struct: Boolean): FuncDecl? {
         val name = names.constructor(ctor) ?: run { host.unsupported(ctor, "constructor of ${c.name} has no Go name"); return null }
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(ctor, "constructor of ${c.name} without a body"); return null }
         val sig = host.signature(ctor, listOf(Param(null, self)))
         val p = host.pos(ctor)
-        val storesFirst = (body.statements.firstOrNull() as? IrSetField)?.symbol?.owner === field
+        fun storeOf(s: IrStatement?): ValueField? = (s as? IrSetField)?.let { set -> fields.firstOrNull { it.field === set.symbol.owner } }
+        val stmts = body.statements.filter { it !is IrDelegatingConstructorCall && it !is IrInstanceInitializerCall }
+        // the leading stores of every field, each once: one literal (one field: the conversion or the literal of P-327, as before)
+        val leading = stmts.takeWhile { storeOf(it) != null }.take(fields.size)
+        val together = leading.size == fields.size && leading.mapTo(HashSet()) { storeOf(it)!!.field }.size == fields.size
+        val single = fields.size == 1
         val block = host.inFunction(ctor, body) {
             val entry = host.varargEntry(ctor)
             val out = ArrayList<GoStmt>(entry)
-            if (!storesFirst) out += VarStmt(recv, self, null, p)
+            if (!together) out += VarStmt(recv, self, null, p)
+            var made = !together
             for (s in body.statements) {
-                val set = s as? IrSetField
-                if (set != null && set.symbol.owner === field) {
-                    val value = host.exprAs(set.value, field.type) ?: return@inFunction null
-                    // the struct form (P-327) is the composite literal `Html{w_: w}`
-                    val conv = if (structField != null) CompositeLit(self, listOf(KeyValue(Ident(structField, host.pos(set)), value, host.pos(set))), host.pos(set)) else Conversion(self, value, host.pos(set))
-                    out += if (storesFirst && out.size == entry.size) Assign(listOf(Ident(recv)), ":=", listOf(conv), host.pos(set)) else Assign(listOf(Ident(recv)), "=", listOf(conv), host.pos(set))
-                } else host.statement(s, out)
+                val vf = storeOf(s)
+                if (vf == null) { host.statement(s, out); continue }
+                val set = s as IrSetField
+                val at = host.pos(set)
+                if (made) {
+                    // a store after the value is made: one field of the variable (of a one-field form: the whole value, as before)
+                    val value = host.exprAs(set.value, vf.field.type) ?: return@inFunction null
+                    out += if (single) Assign(listOf(Ident(recv)), "=", listOf(if (vf.name != null) CompositeLit(self, listOf(KeyValue(Ident(vf.name, at), value, at)), at) else Conversion(self, value, at)), at)
+                        else Assign(listOf(Selector(Ident(recv), vf.name!!, at)), "=", listOf(value), at)
+                    continue
+                }
+                if (s !== leading.last()) continue // the literal is made at the last leading store, from all of them in order
+                val elts = ArrayList<GoExpr>()
+                for (l in leading) {
+                    val lf = storeOf(l)!!
+                    val ls = l as IrSetField
+                    val value = host.exprAs(ls.value, lf.field.type) ?: return@inFunction null
+                    elts += if (lf.name != null) KeyValue(Ident(lf.name, host.pos(ls)), value, host.pos(ls)) else value
+                }
+                val make = if (struct) CompositeLit(self, elts, at) else Conversion(self, elts.single(), at)
+                made = true
+                // P-347: nothing else in the constructor (several fields): the literal is the result
+                if (!single && body.statements.dropWhile { it !== s }.drop(1).none { it !is IrDelegatingConstructorCall && it !is IrInstanceInitializerCall }) {
+                    out += Return(listOf(make), at)
+                    return@inFunction Block(out, p)
+                }
+                out += Assign(listOf(Ident(recv)), ":=", listOf(make), at)
             }
             out += Return(listOf(Ident(recv)), p)
             Block(out, p)

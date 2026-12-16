@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
@@ -303,8 +304,43 @@ object TypeMapper {
     /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
     fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true
 
-    /** The backing field of the one property of the value class [c] (S3-14), or null. */
+    /** The backing field of the one property of the value class [c] (S3-14), or null. A value class with several properties ([isMultiFieldValueClass]) has [valueFields]. */
     fun valueField(c: IrClass): IrField? = c.declarations.filterIsInstance<IrProperty>().firstNotNullOfOrNull { it.backingField }
+
+    /** P-347: the backing fields of the properties of the value class [c] in declaration order: the fields of its Go struct ([isMultiFieldValueClass]). */
+    fun valueFields(c: IrClass): List<IrField> = c.declarations.mapNotNull { (it as? IrProperty)?.backingField }
+
+    /**
+     * P-347 (ADR-0055, MK-04): a value class with several properties (Kotlin's full value class, `FullValueClasses`) is a Go struct value, one field per
+     * property named as in a final class (`type Segment struct { Start, Stop int }`), value receivers, `NewSegment(...) Segment`; `Segment?` is the box
+     * `*Segment` (D12). The struct form of P-327 ([isStructValueClass]) generalised to N fields.
+     */
+    fun isMultiFieldValueClass(c: IrClass): Boolean = c.isValue && valueFields(c).size > 1
+
+    /**
+     * P-347: true when the value class [c] declares its own `equals` (Kotlin allows it in a full value class): `==` calls it and a key is hashed (ADR-0043), never
+     * Go's `==`, which would compare the fields.
+     */
+    fun declaresEquals(c: IrClass): Boolean = c.isValue && c.declarations.any {
+        it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == "equals" && it.origin != IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER &&
+            it.origin != IrDeclarationOrigin.GENERATED_INLINE_CLASS_MEMBER
+    }
+
+    /**
+     * P-347: true when Go's `==` on a field of type [t] is Kotlin's `equals` of the field (the key-struct rule of ADR-0024): a non-null integer, `Char`,
+     * `Boolean`, `String`, an enum, a value class whose own `==` is Go's ([valueEqualsByMethod] false). Not a `Float` / `Double` (NaN, -0.0), a nullable type
+     * (a box compares by address), a class (identity or its `equals`), an interface or `Any` (Go panics on an uncomparable dynamic type), a collection, a
+     * Go type of a binding (a named Go map or slice cannot be compared).
+     */
+    private fun goEqualsIsEquals(t: IrType): Boolean {
+        if (t.isMarkedNullable()) return false
+        if (isKeyPrimitive(t)) return true
+        // the class itself, not [userClass]: the answer must not depend on the naming context (MapKeys asks it before the names exist), as [MapKeys.problem]
+        val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+        if (GoStub.isStubClass(c)) return false
+        if (c.kind == ClassKind.ENUM_CLASS) return true
+        return c.isValue && !valueEqualsByMethod(c)
+    }
 
     /**
      * P-327 (MK-26): true for a value class of the program whose property has a Go type that Go does not allow under a type with methods ("invalid receiver
@@ -316,6 +352,7 @@ object TypeMapper {
      */
     fun isStructValueClass(c: IrClass): Boolean {
         if (!c.isValue) return false
+        if (isMultiFieldValueClass(c)) return true
         val t = valueField(c)?.type ?: return false
         // no Go type: reported where the class is declared; the old form keeps that one diagnostic
         val g = map(t) ?: return false
@@ -336,9 +373,14 @@ object TypeMapper {
      */
     fun valueEqualsByMethod(c: IrClass): Boolean {
         if (!c.isValue) return false
+        // P-347: its own equals; several properties: Go's `==` only when every field compares as Kotlin's equals (ADR-0024's key-struct rule)
+        if (declaresEquals(c)) return true
+        if (isMultiFieldValueClass(c)) return !valueFields(c).all { goEqualsIsEquals(it.type) }
         if (isStructValueClass(c)) return true
         val t = valueField(c)?.type ?: return false
         userClass(t)?.takeIf { it.isValue && !t.isMarkedNullable() }?.let { return valueEqualsByMethod(it) }
+        // P-347: Kotlin's equals of a Double / Float property is `equals` (NaN equals NaN, 0.0 is not -0.0), Go's `==` is IEEE
+        if (fqName(t).let { it == "kotlin.Double" || it == "kotlin.Float" }) return true
         return when (map(t)) {
             is GoType.Slice, is GoType.Map, is GoType.Func -> true
             else -> false
@@ -818,9 +860,18 @@ object TypeMapper {
         if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
         if (isTuple(key)) return true
         val c = userClass(key) ?: return false
+        // P-347: a value class with its own equals, or with several properties of which one is no Go key (a Double, a class, a list), is hashed by its members
+        if (c.isValue && (declaresEquals(c) || isMultiFieldValueClass(c))) return !isValueKey(c)
         if (c.isValue) return userClass(key)?.declarations?.filterIsInstance<IrProperty>()?.any { p -> p.backingField?.type?.let { isHashKey(it) } == true } == true
         return true
     }
+
+    /**
+     * True when the value class [c] is a plain Go map key or set element, its Go `==` being Kotlin's `equals`: one property of a key type (S3-14: Int, String,
+     * Char, Boolean, ...), or (P-347) several properties that all compare as Kotlin's equals ([valueEqualsByMethod] false); never with its own `equals`.
+     */
+    fun isValueKey(c: IrClass): Boolean = c.isValue && !declaresEquals(c) &&
+        (if (isMultiFieldValueClass(c)) !valueEqualsByMethod(c) else c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { isKeyPrimitive(it) } == true })
 
     /** True for a `Set` / `Map` (nullable or not) that is an `rt.HashSet` / `rt.HashMap` (P-25). */
     fun isHashed(type: IrType): Boolean = hashedKey(type) != null
@@ -869,7 +920,8 @@ object TypeMapper {
         // a type parameter is a `comparable` Go type parameter (P-129, Q219, [keyUses]); a call whose argument is a key struct is reported there
         if (isTypeParam(key) && !key.isMarkedNullable()) return null
         // a value class over a key type is that Go type named (S3-14): its Go equality is Kotlin's
-        userClass(key)?.takeIf { it.isValue }?.let { c -> if (c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { fqName(it) in KEY_TYPES } == true }) return null }
+        // P-347: several properties: a Go key when every field compares as Kotlin's equals
+        userClass(key)?.takeIf { isValueKey(it) }?.let { return null }
         // a data class of comparable fields is stored as its key struct (P-18, ADR-0024)
         if (MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null) return null
         if (identityKey(key)) return null

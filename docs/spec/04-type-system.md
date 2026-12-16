@@ -21,7 +21,13 @@ flowchart TD
   Coll -->|no| Iface{interface or sealed or open class?}
   Iface -->|yes| GoIface[Go interface value, nil = null]
   Iface -->|no| VC{value class?}
-  VC -->|yes| Named["named type: type UserId string"]
+  VC -->|yes| VCN{several properties?}
+  VCN -->|"no, property a Go scalar, String, enum, collection ..."| Named["named type: type UserId string"]
+  VCN -->|"no, property an interface, class or nullable (P-327)"| Struct1["struct of one field: type Html struct { w_ BufWriter }"]
+  VCN -->|"yes (P-347, ADR-0055)"| StructN["struct value: type Segment struct { Start, Stop int }, value receivers, []Segment"]
+  Named & Struct1 & StructN --> VCNul{nullable?}
+  VCNul -->|no| VCVal[the value, copied like an int]
+  VCNul -->|"yes (D12; rt.Opt[T] for several properties after P-348)"| VCBox["the box *Segment, nil = null"]
   VC -->|no| Enum{enum?}
   Enum -->|yes| EnumT["type Color int"]
   Enum -->|no| Fn{function type?}

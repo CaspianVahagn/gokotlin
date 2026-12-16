@@ -1,0 +1,54 @@
+3
+8
+true
+true
+Segment(start=1, stop=4, padding=0)
+seg Segment(start=1, stop=4, padding=0) has 3
+true
+7
+1
+2
+4
+true
+4
+[1, 5]
+a
+2
+p
+null
+true
+false
+Point(x=1.5, y=2.0)
+true
+3
+Span(seg=Segment(start=1, stop=4, padding=0), tag=x)
+true
+false
+6
+2
+true
+true
+1
+true
+lucky
+5
+ab
+ab
+2
+from 3 > to 1
+true
+false
+null
+4
+4
+Segment(start=1, stop=4, padding=0)
+true
+4
+null
+-1
+1
+8
+true
+true
+Segment(start=5, stop=8, padding=1)
+1

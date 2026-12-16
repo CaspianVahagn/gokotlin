@@ -1152,7 +1152,7 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 
 ### Value classes (S3-14)
 
-A `value class` with one property is the named Go type of that property. Its value is the Go value (no struct, no pointer):
+A `value class` with one property is the named Go type of that property (with several properties a Go struct value, [below](#several-properties-a-go-struct-value-p-347-adr-0055-mk-04)). Its value is the Go value (no struct, no pointer):
 
 ```go
 type UserId string
@@ -1165,7 +1165,8 @@ func (u UserId) Shout() string { return u.Raw() + "!" }
 - Its methods have value receivers, so the value satisfies an interface it implements (`var l Labeled = NewTag("x")`).
 - `u == v` is the Go comparison of the values; `println(u)` and `"$u"` print `UserId(raw=ann)` (the generated `String()`), `hashCode` and `equals` are generated
   as for a data class (S3-02).
-- A value class is a map key (`Map<UserId, Int>`) when its property is a primitive or `String`: the Go map compares the values.
+- A value class is a map key (`Map<UserId, Int>`) when its property is a primitive or `String`: the Go map compares the values; over any other type it is
+  stored by `hashCode` / `equals` (P-25).
 - `UserId?` is a pointer to a box of the value (`*UserId`, as `Int?`, S3-09): `null` is `nil`.
 - A `Label?` of a value class that implements an interface (`value class Label(val s: String) : Named`) given where Kotlin expects that interface (`val n: Named? = l`,
   an argument, a result, a property, a collection element, `xs.add(l)`, `m["k"] = l`, a `vararg` element, a tuple component, a lambda or function adapter result) is
@@ -1184,13 +1185,70 @@ func (u UserId) Shout() string { return u.Raw() + "!" }
   block reads the property only, so no `Html` is made and the Go is the writes on the writer itself (`w.WriteString("<p>")`). That holds when the receiver is a
   `val` or a parameter (or an expression, which is evaluated once into a temporary of the property's type); a non-inline member (`h.br()`), a use of the value
   as a whole, an `init` block, or a local of the writer's name declared inside the block keep the value (golden `value_class_over_interface`).
-- `a == b` of a value class whose Go `==` is not Kotlin's `equals` (the struct form, whose interface field Go compares by identity, and a value class over a
-  list, a map or a set, which Go cannot compare) is the generated `a.Equals(b)`; of a nullable one `rt.EqPtrEquals` / `rt.EqValEquals` (P-327). A value class
-  over a function type is reported (a function has no `equals` / `hashCode` / `toString` in Go).
+- `a == b` of a value class whose Go `==` is not Kotlin's `equals` (the struct form, whose interface field Go compares by identity, a value class over a
+  list, a map or a set, which Go cannot compare, and, P-347, one over a `Double` / `Float`, whose `equals` has NaN equal to NaN and 0.0 unequal to -0.0, or with
+  its own `equals`) is the generated `a.Equals(b)`; of a nullable one `rt.EqPtrEquals` / `rt.EqValEquals` (P-327). A value class over a function type is
+  reported (a function has no `equals` / `hashCode` / `toString` in Go).
 - `f(UserId("a"))` and `f("a")` are different functions in Go too (`Describe_UserId`, `Describe_String`), as the types differ.
-- A value class with more than one property is reported as unsupported (a diagnostic before fir2ir, which cannot represent it); a `var` property,
-  a secondary constructor and a generic value class are reported too, at the declaration (golden `value_class_unsupported_shapes`). A value class is not open,
-  so it cannot be extended.
+- A `var` property, a secondary constructor and a generic value class are reported at the declaration (golden `value_class_unsupported_shapes`), and so are
+  an `abstract` or `sealed value class` and a value class that extends one (P-347: a Go struct value has no subtypes; implement an interface instead, a sealed
+  interface for a closed set; golden `value_class_unsupported`). A value class is final.
+- A value class may have its own `equals` / `hashCode` (Kotlin's full value classes allow it): `==` calls it, a map key or set element of it is stored by
+  `hashCode` / `equals` (P-25), and a companion object works as in a final class (`Segment.EMPTY`, `Segment.of(n)`).
+
+#### Several properties: a Go struct value (P-347, [ADR-0055](adr/0055-struct-values.md), MK-04)
+
+A `value class` with several `val` properties (Kotlin's full value class, `-XXLanguage:+FullValueClasses`, on in the compiler and the IDE) is a Go struct
+**value**, the struct form above with one field per property:
+
+```kotlin
+value class Segment(val start: Int, val stop: Int, val padding: Int = 0) {
+    fun len(): Int = stop - start + padding
+    fun withStop(v: Int): Segment = Segment(start, v, padding)
+}
+```
+
+```go
+type Segment struct {
+	Start   int
+	Stop    int
+	Padding int
+}
+
+func NewSegment(start int, stop int, padding int) Segment {
+	return Segment{Start: start, Stop: stop, Padding: padding}
+}
+
+func (s Segment) Len() int { return s.Stop - s.Start + s.Padding }
+func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Padding) }
+```
+
+- The properties are fields named as in a final class: `seg.start` is `seg.Start`, no getter; a `private` one is unexported; a property that implements an
+  interface property (`override val name: String`) is the field `name_` with the method `Name()`, as in a final class. Members have value receivers, so the
+  value satisfies the interfaces it implements.
+- `Segment(1, 4)` is `NewSegment(1, 4, 0)` (defaults filled at the call); the constructor is the literal, or with an `init` block (`require(from <= to)`) makes
+  `r := Range{From: from, To: to}`, runs the block on `r` and returns it.
+- A parameter, result, local, property of a class, element is the value: `List<Segment>` is `[]Segment`, `MutableList<Segment>` `*[]Segment`,
+  `Array<Segment>` `[]Segment`, `Map<K, Segment>` `map[K]Segment`, one array of values (no object per element); as `T` of a generic declaration the Go type
+  argument is `Segment`. A `var text: Segment` property of a class is a field of the struct: `t.value = t.value.withStop(5)` writes the field.
+- `Segment?` is the box `*Segment` (D12, as every value class): `null` is `nil`, a non-null value that becomes nullable is `rt.Ptr(s)`, which allocates when
+  it escapes (`fun find(...): Segment?` returning a hit). `?.`, `?:`, `!!` and smart casts work as for `Int?`. A nullable property of the class's own type
+  (`value class Chain(val v: Int, val next: Chain?)`) is a `*Chain` field.
+- `a == b` is Go's `==` when every field compares in Go as Kotlin's `equals` does (integers, `Char`, `Boolean`, `String`, enums, value classes of that kind,
+  ADR-0024's key-struct rule); with a `Double` / `Float`, a nullable, a class, an interface, `Any` or a collection field it is the generated `a.Equals(b)`
+  (Go's `==` would compare NaN / -0.0 by IEEE, a pointer by identity, or panic on an uncomparable dynamic type). `toString` (`Segment(start=1, stop=4, padding=0)`),
+  `hashCode` and `equals` are the members Kotlin generates.
+- `Set<Segment>` / `Map<Segment, V>` are Go map keys when `==` is Go's (above), else stored by `hashCode` / `equals` (P-25); a data class key struct or a
+  `Pair` key may contain such a value.
+- `x is Segment`, `x as Segment`, `x as? Segment` of an `Any` are type assertions on the value type; a `when (x) { is Segment -> }` is a type switch.
+- **No `copy` and no `componentN`** (Kotlin's full value classes have neither): write `withX` members, or `operator fun component1() = start`. `===` of two
+  values is a Kotlin error.
+- **Costs.** A value is copied at every call, assignment and element read (Go passes small structs in registers; keep a value class to a few words, a big one is
+  better a class). Given as `Any` or an interface (`val v: Sized = label`), the value is copied into the interface, on the heap when it escapes, where a class
+  allocated once. `Segment?` boxes (above; P-348 makes it `rt.Opt[Segment]`). A `var` property of a struct value type written by one goroutine and read by
+  another can tear (a multi-word write; on the JVM a reference write is atomic): synchronise it (Q816).
+- Goldens `value_class_multi_field` (with a `.escape` file: no `&Segment{...}`, the slices of values stay on the stack, the box of `Segment?` is where it
+  escapes), `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
 - `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
 
 ### Lambdas with receiver and builders (S3-15)

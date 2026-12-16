@@ -1,0 +1,6 @@
+value_class_multi_field_unsupported.kt:3:1: error: unsupported: abstract value class Shape (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface)
+value_class_multi_field_unsupported.kt:7:1: error: unsupported: value class Rect with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)
+value_class_multi_field_unsupported.kt:11:1: error: unsupported: sealed value class Token (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface, a sealed interface for a closed set)
+value_class_multi_field_unsupported.kt:13:1: error: unsupported: value class Word with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)
+value_class_multi_field_unsupported.kt:15:1: error: unsupported: generic value class Box (S3-13 follow-up: a generic value class)
+value_class_multi_field_unsupported.kt:17:1: error: unsupported: secondary constructor of value class Span (S3-14 follow-up)

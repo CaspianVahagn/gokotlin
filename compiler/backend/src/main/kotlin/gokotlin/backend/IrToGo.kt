@@ -5627,10 +5627,11 @@ class IrToGo(
         /**
          * The `==` / `!=` of the generated `equals` of a data class over a Double or a Float field (S3-25, Q117): the comparison is
          * `rt.EqDouble` / `rt.EqFloat`, which Kotlin/JVM has (NaN equals NaN, 0.0 is not -0.0). The `==` of user code stays IEEE.
+         * P-347: the same in the generated `equals` of a value class (fir2ir compares its properties as a data class does, origin GENERATED_FULL_VALUE_CLASS_MEMBER).
          */
         private fun dataClassFloatEquality(args: List<IrExpression>, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
             val fn = currentFn
-            if (fn == null || fn.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || fn.name.asString() != "equals") return null
+            if (fn == null || (fn.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && fn.origin != IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER) || fn.name.asString() != "equals") return null
             if ((kind.op != "==" && kind.op != "!=") || args.size != 2) return null
             val fq = TypeMapper.fqName(args[0].type)
             if ((fq != "kotlin.Double" && fq != "kotlin.Float") || TypeMapper.fqName(args[1].type) != fq) return null

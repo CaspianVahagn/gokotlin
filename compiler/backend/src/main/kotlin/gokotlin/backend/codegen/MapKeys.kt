@@ -73,7 +73,7 @@ object MapKeys {
         if (TypeMapper.isKeyPrimitive(t)) return true
         val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return false
         if (c.kind == ClassKind.ENUM_CLASS) return true
-        return c.isValue && c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { TypeMapper.isKeyPrimitive(it) } == true }
+        return TypeMapper.isValueKey(c)
     }
 
     /** The key type of the `Set` / `Map` type [collection] (nullable or not) when it is stored as a key struct (a data class or a `Pair` / `Triple`), else null. */
@@ -127,7 +127,7 @@ object MapKeys {
         if (TypeMapper.isKeyPrimitive(t)) return null
         val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return "${TypeMapper.describe(t)}, which has no value equality in Go"
         if (c.kind == ClassKind.ENUM_CLASS) return null
-        if (c.isValue) return if (c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { TypeMapper.isKeyPrimitive(it) } == true }) null else "a value class over a type that is not a key type"
+        if (c.isValue) return if (TypeMapper.isValueKey(c)) null else "a value class over a type that is not a key type, or with its own equals"
         if (isDataClass(c)) return problem(c, visiting)?.let { "a data class that cannot be a key: $it" }
         return "${TypeMapper.describe(t)}, which has no value equality in Go (a List, Set, Map or another class compares by identity or structure)"
     }

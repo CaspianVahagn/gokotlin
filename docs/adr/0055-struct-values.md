@@ -4,6 +4,8 @@
 
 Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` / `Triple` results in 0.11.0 (P-349), Q812 box in phase 1 then `rt.Opt[T]` in phase 2 (P-348), no niche form. Open points Q813 .. Q816 (P-332, research)
 
+Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
+
 ## Date
 
 2026-12-16

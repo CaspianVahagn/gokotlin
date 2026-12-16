@@ -22,7 +22,7 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
  * S3-02: the members that fir2ir generates for a `data class` (`equals`, `hashCode`, `toString`, `copy`, `componentN`, origin
  * GENERATED_DATA_CLASS_MEMBER) are ordinary functions of the class, and [gokotlin.backend.codegen.ClassCodegen] emits them through the method
  * path like the user's own members. The same holds for the `equals`, `hashCode` and `toString` of a value class (S3-14, origin
- * GENERATED_INLINE_CLASS_MEMBER) and for the forwarders of an interface delegation (S3-16, origin DELEGATED_MEMBER). This pass makes the three
+ * GENERATED_INLINE_CLASS_MEMBER; P-347: GENERATED_FULL_VALUE_CLASS_MEMBER, every value class with Kotlin's `FullValueClasses` on) and for the forwarders of an interface delegation (S3-16, origin DELEGATED_MEMBER). This pass makes the three
  * adjustments the backend needs:
  * - the members and every element of their bodies get the position of the class (fir2ir leaves them without offsets; each Go line of
  *   them maps to the Kotlin line of the class, DoD 4);
@@ -50,7 +50,8 @@ class DataClassLowering : GoktLowering {
     private fun generated(c: IrClass): List<IrSimpleFunction> =
         c.declarations.filterIsInstance<IrSimpleFunction>().filter { f ->
             f.origin == IrDeclarationOrigin.DELEGATED_MEMBER ||
-                ((c.isData || c.isValue) && (f.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || f.origin == IrDeclarationOrigin.GENERATED_INLINE_CLASS_MEMBER))
+                ((c.isData || c.isValue) && (f.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || f.origin == IrDeclarationOrigin.GENERATED_INLINE_CLASS_MEMBER ||
+                    f.origin == IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER))
         }
 
     /** The `N` of `componentN`, or null for any other function. */

@@ -54,7 +54,7 @@ fun main() {
 
     // the values of a map
     val m: Map<String, List<Int>?> = mapOf("a" to none, "b" to emptyList())
-    println("map: ${m.values.contains(null)} ${m.values.toList().indexOf(emptyList())} ${m == mapOf("a" to emptyList<Int>(), "b" to emptyList())} ${m == mapOf<String, List<Int>?>("a" to null, "b" to emptyList())} ${m.hashCode() == mapOf("a" to emptyList<Int>(), "b" to emptyList()).hashCode()}")
+    println("map: ${m.values.contains(null)} ${m.toList().sortedBy { it.first }.map { it.second }.indexOf(emptyList())} ${m == mapOf("a" to emptyList<Int>(), "b" to emptyList())} ${m == mapOf<String, List<Int>?>("a" to null, "b" to emptyList())} ${m.hashCode() == mapOf("a" to emptyList<Int>(), "b" to emptyList()).hashCode()}")
 
     // a data class property: its generated equals and hashCode
     println("data: ${Row(listOf(none)) == Row(listOf(emptyList()))} ${Row(listOf(none)) == Row(listOf<List<Int>?>(null))} ${Row(listOf(none)).hashCode() == Row(listOf(emptyList())).hashCode()}")

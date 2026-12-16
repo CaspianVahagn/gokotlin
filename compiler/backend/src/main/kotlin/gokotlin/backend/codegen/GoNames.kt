@@ -63,8 +63,8 @@ object GoNameRules {
      */
     fun hasAccessorMethods(p: IrProperty): Boolean =
         (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } ||
-            // the value of a value class is its property: its getter is the method `Raw()` (S3-14)
-            (p.parent as? IrClass)?.isValue == true ||
+            // the value of a value class is its property: its getter is the method `Raw()` (S3-14); one of several properties is a field as in a final class (P-347)
+            (p.parent as? IrClass)?.let { it.isValue && !TypeMapper.isMultiFieldValueClass(it) } == true ||
             // a property of an open class is reached through the interface value: methods (S3-06)
             ((p.parent as? IrClass)?.let { TypeMapper.isOpenClass(it) } == true && p.visibility != DescriptorVisibilities.PRIVATE) || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
             listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } ||

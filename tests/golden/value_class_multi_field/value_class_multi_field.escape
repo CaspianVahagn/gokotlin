@@ -1,0 +1,19 @@
+# P-347 (ADR-0055): a value class with several properties is a Go struct value: no `&Segment{...}` (nor any other value class) is made for the members,
+# the lists, the array, the map values or the interface it implements; the list, the MutableList and the array are slices of values on the stack
+!&Segment{
+!&Range{
+!&Label{
+!&Point{
+!&Span{
+!&Chain{
+value_class_multi_field.kt:61:12: xs does not escape
+value_class_multi_field.kt:88:23: []Segment{...} does not escape
+value_class_multi_field.kt:90:19: []Segment{} does not escape
+value_class_multi_field.kt:94:18: []Segment{...} does not escape
+value_class_multi_field.kt:97:30: map[string]Segment{...} does not escape
+# `Segment?` is the box `*Segment` (D12, phase 1): `find(...): Segment?` boxes the value it returns (`rt.Ptr(s)`, P-348 makes it `rt.Opt`), and so do the
+# `Chain?` arguments of `Chain(1, Chain(2, ...))`
+value_class_multi_field.kt:72:57: moved to heap: rt.v
+value_class_multi_field.kt:126:52: moved to heap: rt.v
+# a value given as `Any` is copied into the interface, on the heap when it escapes (Go's own rule; documented cost)
+value_class_multi_field.kt:153:21: a escapes to heap

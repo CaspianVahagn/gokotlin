@@ -1,1 +1,2 @@
-value_class_unsupported.kt:1:1: error: unsupported: value class Span with other than one property (S3-14: a multi-field value class is not supported)
+value_class_unsupported.kt:3:1: error: unsupported: abstract value class Measure (ADR-0055: a Go struct value has no subtypes; declare the common members in an interface)
+value_class_unsupported.kt:5:1: error: unsupported: value class Meters with a superclass (ADR-0055: a Go struct value has no supertype but interfaces; implement an interface instead)

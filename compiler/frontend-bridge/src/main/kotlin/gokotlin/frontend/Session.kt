@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.AnalysisFlags
 import org.jetbrains.kotlin.config.ApiVersion
 import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.config.LanguageFeature
 import org.jetbrains.kotlin.config.LanguageVersion
 import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
 import org.jetbrains.kotlin.config.MessageCollectorAccess
@@ -56,7 +57,7 @@ private object NoDescriptorBuiltIns : KotlinBuiltIns(LockBasedStorageManager("go
  * The ADR-0001 pipeline: Wasm-style FIR session without libraries, LightTree, common checkers only
  * (`runPlatformCheckers` is deliberately not called), FIR to IR via `convertToIrAndActualize`.
  * The session setup, the environment and the pipeline calls are here; the other files of `frontend-bridge` read the FIR tree (`ImportDiagnostics`,
- * `DestructuringCascade`, `ValueClassGuard`, `IntConstEvaluator`, ...) or the light tree (`SourceNames`) for one rule each. Every compiler-internal API
+ * `DestructuringCascade`, `IntConstEvaluator`, ...) or the light tree (`SourceNames`) for one rule each. Every compiler-internal API
  * they use stays in this module and is listed in ADR-0001.
  */
 internal object Pipeline {
@@ -105,6 +106,8 @@ internal object Pipeline {
                     AnalysisFlags.allowKotlinPackage to true, // stdlib sources declare `package kotlin`
                     AnalysisFlags.dontWarnOnErrorSuppression to true, // bodyless stdlib stubs use @file:Suppress (Q24)
                 ),
+                // P-347 (ADR-0055): a `value class` is a full value class (any number of `val` properties), as in the IDE model (ADR-0010 / ADR-0026)
+                specificFeatures = mapOf(LanguageFeature.FullValueClasses to LanguageFeature.State.ENABLED),
             )
             configuration.wasmCompilation = true
 
@@ -126,11 +129,8 @@ internal object Pipeline {
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
             if (constProblems.isNotEmpty()) return fail(constProblems.map { constDiagnostic(it, options) })
-            // S3-14: a multi-field value class has no representation in fir2ir (an internal error there): reported as unsupported before it
             // P-247: the const initializers as written, before fir2ir replaces them by stubs
             val constDrafts = SourceFormsCollector.constDrafts(firFiles)
-            val valueProblems = ValueClassGuard.run(outputs.flatMap { it.fir })
-            if (valueProblems.isNotEmpty()) return fail(valueProblems.map { constDiagnostic(it, options, "VALUE_CLASS") })
 
             // P-155: `FirOverrideChecker.Regular` & co. are `MppCheckerKind.Platform` (the common pass skips them: no override type,
             // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
