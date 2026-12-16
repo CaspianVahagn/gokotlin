@@ -496,7 +496,7 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-320 | Readable Go: redundant `rt.NonNil`, KDoc blank line, `*&` reads, spread copies; inline `try` bodies (RW-15, RW-13) | P-315 | major |
 | [x] | P-321 | **Silently wrong.** Enum secondary constructor with a computed `this(...)` argument skips the primary's `init` (Q786) | P-317 | major |
 | [x] | P-322 | Cast a Go interface value to a bound Go class (`token.claims as MapClaims`, Q787) | P-316 | major |
-| [ ] | P-323 | Enum entry arguments that need statements (`A(listOf("x").joinToString("+"))`, Q792) | P-321 | major |
+| [x] | P-323 | Enum entry arguments that need statements (`A(listOf("x").joinToString("+"))`, Q792) | P-321 | major |
 
 ## goktmark findings (port of yuin/goldmark v2.2.0, `../../gokotlin/goktmark`)
 
@@ -535,6 +535,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
 | [x] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |
 | [ ] | P-354 | **Silently wrong.** `is` / `as` of a Kotlin interface with the Go method set of another type is structural (Q834) | — | major |
+| [ ] | P-355 | **Silently wrong.** An enum entry argument with an effect runs once per read of its parameter (Q843) | P-323 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -1,0 +1,26 @@
+next first.n 1
+next second.flag 2
+next third.n 3
+next fifth.n 4
+next x.b 5
+next x.a 6
+init FIRST 1 A-B true
+init SECOND 2 two true
+init THIRD 3 many false
+init FOURTH 4 three true
+init FIFTH 4 five true
+init PLAIN 5 plain false
+A x+y
+B plain
+ADD ++ 5
+SUB - 1
+1 A-B 2 FIRST A-B
+2 two 4 SECOND two
+3 many 6 third many
+4 three 8 FOURTH three
+4 five 8 fifth 4
+5 plain 10 PLAIN plain
+a|b
+6 5
+k!b! 2
+calls 6

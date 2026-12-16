@@ -90,8 +90,8 @@ class ExpressionToStatementLowering : GoktLowering {
             is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
             is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
-            // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13)
-            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) }
+            // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13); the arguments of an entry without one, a function (P-323)
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) } ?: entryArguments(d, ctx, file)
             is IrProperty -> {
                 d.getter?.let { declaration(it, ctx, file) }
                 d.setter?.let { declaration(it, ctx, file) }
@@ -125,6 +125,36 @@ class ExpressionToStatementLowering : GoktLowering {
         val single = block.statements.singleOrNull() as? IrReturn
         if (single != null) { body.expression = single.value; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
+        wrapper.statements += fn
+        body.expression = wrapper
+    }
+
+    /**
+     * P-323: the constructor call of an enum entry without a body whose arguments are not all constants (`A(listOf("x").joinToString("+"))`, `A(next())`) is lowered
+     * like the initializer of a top-level property, as the body of a function `<entry-A>` that returns it: the statements that its arguments need (the loop of an inlined
+     * `joinToString`, the temporaries of an `if`) come before `return A(...)`, in Kotlin's order. The initializer becomes a block of origin [GoktOrigins.ENTRY_ARGS] that
+     * holds the function, which ClassCodegen turns into package variables of the entry ([gokotlin.backend.codegen.entryCall]); it stays the plain call when that needs no
+     * statements and every argument is a value without effects ([gokotlin.backend.codegen.entryArgumentPure]).
+     */
+    private fun entryArguments(e: org.jetbrains.kotlin.ir.declarations.IrEnumEntry, ctx: GoktContext, file: IrFile) {
+        val body = e.initializerExpression ?: return
+        val init = body.expression
+        if (init is IrFunctionAccessExpression && init.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it) }) return
+        val fn = ctx.irBuiltIns.irFactory.buildFun {
+            name = Name.identifier("<entry-${e.name}>")
+            returnType = init.type
+            startOffset = init.startOffset
+            endOffset = init.endOffset
+        }
+        fn.parent = file
+        val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
+        block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
+        fn.body = block
+        ReturnableBlocks().lowerBuilt(fn, ctx, file)
+        FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
+        val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
+        if (call != null && call.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it) }) { body.expression = call; return }
+        val wrapper = IrBlockImpl(init.startOffset, init.endOffset, init.type, GoktOrigins.ENTRY_ARGS)
         wrapper.statements += fn
         body.expression = wrapper
     }

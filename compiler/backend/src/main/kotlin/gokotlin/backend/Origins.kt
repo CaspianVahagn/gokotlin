@@ -56,6 +56,13 @@ object GoktOrigins {
     val INIT_FUNC = IrStatementOriginImpl("GOKT_INIT_FUNC")
 
     /**
+     * P-323: the initializer of an enum entry without a body whose arguments are no constants (`A(listOf("x").joinToString("+"))`, `A(next())`): `IrBlock` whose only
+     * statement is a function `<entry-A>` without parameters, lowered like the initializer of a top-level property: the statements that evaluate the arguments, then
+     * `return` of the constructor call. ClassCodegen reads it ([gokotlin.backend.codegen.entryCall]); it is never printed as such.
+     */
+    val ENTRY_ARGS = IrStatementOriginImpl("GOKT_ENTRY_ARGS")
+
+    /**
      * `IrBlock` that starts the block of a `select { }` (P-232), made by the expression lowering: the statements that the arguments of the cases need (temporaries of
      * an `if`, an elvis, an inlined `.milliseconds`), in source order. The Go `select` evaluates the channels and values of its cases when it is reached, so IrToGo
      * prints these statements before it.

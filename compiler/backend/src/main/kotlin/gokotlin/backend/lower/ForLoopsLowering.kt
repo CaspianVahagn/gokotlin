@@ -82,6 +82,24 @@ class ForLoopsLowering : GoktLowering {
             try { return super.visitField(declaration) } finally { fn = null }
         }
 
+        /**
+         * P-323: the arguments of an enum entry without a body (`A(listOf("x").joinToString("+"))`) have no function around them either; ExpressionToStatementLowering
+         * makes their statements the body of the entry's argument function (`<entry-A>`), so they are lowered with a stand-in owner like a top-level initializer.
+         */
+        override fun visitEnumEntry(declaration: org.jetbrains.kotlin.ir.declarations.IrEnumEntry): IrStatement {
+            val init = declaration.initializerExpression
+            if (fn != null || init == null || declaration.correspondingClass != null) return super.visitEnumEntry(declaration)
+            val host = ctx.irBuiltIns.irFactory.buildFun {
+                name = Name.identifier("<entry-${declaration.name}>")
+                returnType = init.expression.type
+                startOffset = init.startOffset
+                endOffset = init.endOffset
+            }
+            host.parent = file
+            fn = host
+            try { return super.visitEnumEntry(declaration) } finally { fn = null }
+        }
+
         override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = fn
             fn = declaration
