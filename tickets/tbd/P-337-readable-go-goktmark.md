@@ -18,6 +18,7 @@ Five shapes from goktmark produce the Go a person would write.
   - MK-30: `m.getOrPut(k) { v }` as a statement leaves `_ = m[k]`.
   - MK-31: `a ?: B().also { a = it }` → three temporaries; emit `s := a; if s == nil { s = B(); a = s }`.
   - MK-32: `opts.forEach { }` inside `apply { }` copies the parameter (`_t2 := opts`, 7 sites in goktmark); `for (o in opts)` ranges over `opts` directly.
+  - MK-35 (added 2026-12-16 from goktmark GM-08, not started): `list.addAll(array)` (P-335) is a loop of single `append`s; emit `*l = append(*l, arr...)` (and `addAll(list)` the same).
   - a `mapOf(KindA to f, KindB to g, ...)` with many entries is one very long Go line (`gen/goktmark/renderer/html/Html.go`); one entry per line, as gofmt keeps a multi-line composite literal.
 - out: —
 

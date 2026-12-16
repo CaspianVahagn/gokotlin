@@ -17,6 +17,7 @@ Common Kotlin naming patterns get readable Go names without `@GoName` or renames
   - MK-06: a method `writeByte(Byte)` → `WriteByte(int8)` trips `go vet` stdmethods: mangle or warn at the declaration.
   - Q795: a local function and a value (parameter, `val`) of the same Kotlin name get the same Go name (`w := func()` in the scope of parameter `w`): rename (`w_1`); check `ReturnableBlocks.declares` for local functions afterwards (P-339 note).
   - MK-21: `@Suppress` on a value parameter or local is rejected ("Applicable targets: file, class, function"): accept Kotlin's targets.
+  - (added 2026-12-16 from goktmark GM-08) `gokt test` and `gokt build` give different `gen/` for main code: a test file's `fun bytes` makes the import of Go `bytes` `bytes2 "bytes"` in 10 main files under `gokt test` only. Import aliases of a main file must not depend on test sources.
 - out: —
 
 ## Acceptance criteria
