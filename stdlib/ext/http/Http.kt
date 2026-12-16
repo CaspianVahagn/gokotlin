@@ -160,10 +160,10 @@ inline fun Request.query(name: String): String? {
 // ---- client (P-292, spec 08 OQ2): `client { baseUrl = ..; timeout = .. }`, `get` / `post` / `postJson`, text or a JSON target
 
 /**
- * The receiver of `client { }` (`rt.HTTPClient`, a Go type because an extension emits no Go of its own): a [baseUrl] and a [timeout] around `net/http`. The zero value is
+ * The receiver of `client { }` (`httpc.HTTPClient`, a Go type because an extension emits no Go of its own): a [baseUrl] and a [timeout] around `net/http`. The zero value is
  * a usable client. The requests go through `http.DefaultTransport`, a `timeout` of 0 is none.
  */
-@GoName(name = "HTTPClient", pkg = "github.com/CaspianVahagn/gokotlin/rt")
+@GoName(name = "HTTPClient", pkg = "github.com/CaspianVahagn/gokotlin/rt/httpc")
 external class HttpClient {
     @GoName(recv = "zero")
     constructor()
@@ -184,8 +184,8 @@ external class HttpClient {
     fun fetch(ctx: Context, method: String, path: String, body: go.io.Reader?, contentType: String): ByteArray
 }
 
-/** The error of a response outside 200..299 (`rt.HTTPStatusError`): reached through [httpStatus] and [httpBody]. */
-@GoName(name = "HTTPStatusError", pkg = "github.com/CaspianVahagn/gokotlin/rt")
+/** The error of a response outside 200..299 (`httpc.HTTPStatusError`): reached through [httpStatus] and [httpBody]. */
+@GoName(name = "HTTPStatusError", pkg = "github.com/CaspianVahagn/gokotlin/rt/httpc")
 external class HttpStatusError {
     @GoName(name = "Status")
     var status: Int

@@ -6,7 +6,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- none
+- P-330 (MK-24): the HTTP client support moved from `rt` to the subpackage `rt/httpc` (`httpc.HTTPClient`, `httpc.HTTPStatusError`); generated Go of `gokotlin.http.client` imports it, every other program no longer links `net/http`/`crypto/tls` (hello world, stripped: 3.8 MB to 1.6 MB). Hand-written Go that used `rt.HTTPClient` must import `rt/httpc`.
 
 ### New
 

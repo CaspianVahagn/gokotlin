@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/httpc"
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
@@ -119,7 +120,7 @@ func Backend() *http.ServeMux {
 
 //line http_client.kt:16:1
 func Hello(base string) string {
-	c := &rt.HTTPClient{}
+	c := &httpc.HTTPClient{}
 //line http_client.kt:17:22
 	c.BaseURL = base
 //line http_client.kt:17:38
@@ -129,7 +130,7 @@ func Hello(base string) string {
 
 //line http_client.kt:21:1
 func User_2(base string) *User {
-	c := &rt.HTTPClient{}
+	c := &httpc.HTTPClient{}
 //line http_client.kt:22:22
 	c.BaseURL = base
 	_t1 := NewUser(0, "anonymous")
@@ -150,7 +151,7 @@ func main() {
 	defer srv.Close()
 	fmt.Println(Hello(srv.URL))
 	fmt.Println(User_2(srv.URL).String())
-	c := &rt.HTTPClient{}
+	c := &httpc.HTTPClient{}
 //line http_client.kt:30:26
 	c.BaseURL = srv.URL + "/"
 	fmt.Println(string(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
@@ -161,7 +162,7 @@ func main() {
 			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.GoError:
 //line http_client.kt:35:26
-				_t3 := rt.AsStructOrNil[rt.HTTPStatusError](e.Err())
+				_t3 := rt.AsStructOrNil[httpc.HTTPStatusError](e.Err())
 //line http_client.kt:35:26
 				var _t4 *int
 //line http_client.kt:35:26

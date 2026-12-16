@@ -2513,18 +2513,18 @@ The forms are overloads, not a default `configure = {}`, so the generated Go has
 
 ### HTTP client: `gokotlin.http` (P-292, [ADR-0038](adr/0038-stdlib-ext-sources.md), spec 08 OQ2)
 
-The same extension (`import gokotlin.http.*`) has a small client over `net/http`. Its receiver is `HttpClient`, the Go type `rt.HTTPClient` (a base URL and a timeout): an extension is all `inline` and cannot declare a class of its own (ADR-0038 rule 4), so the one Go type lives in `rt` like `Group`. Everything else is `inline`.
+The same extension (`import gokotlin.http.*`) has a small client over `net/http`. Its receiver is `HttpClient`, the Go type `httpc.HTTPClient` (a base URL and a timeout): an extension is all `inline` and cannot declare a class of its own (ADR-0038 rule 4), so the one Go type lives in the subpackage `rt/httpc` (so a program without the client does not link `net/http`, P-330). Everything else is `inline`.
 
 | Call | Go |
 |---|---|
-| `client { baseUrl = "http://h"; timeout = 5.seconds }` | `c := &rt.HTTPClient{}`, the block sets `c.BaseURL` and `c.Timeout` (`http.Client.Timeout`: the whole exchange, body included; `seconds` is `gokotlin.concurrent`'s) |
+| `client { baseUrl = "http://h"; timeout = 5.seconds }` | `c := &httpc.HTTPClient{}`, the block sets `c.BaseURL` and `c.Timeout` (`http.Client.Timeout`: the whole exchange, body included; `seconds` is `gokotlin.concurrent`'s) |
 | `c.get(path)`, `c.get(ctx, path)` | `GET`, the response body as text |
 | `c.get(path, User())` (also a `Map` or `List` target) | `GET`, `json.Unmarshal(body, target)`; the filled target is returned, a property the JSON leaves out keeps its default |
 | `c.post(path, body, contentType = "text/plain; charset=utf-8")` | `POST` with `body` as text, the response as text |
 | `c.postJson(path, value)`, `c.postJson(path, value, User())` | `POST` of `json.Marshal(value)` with `Content-Type: application/json`, the response as text or into the target |
 | `e.httpStatus`, `e.httpBody` on a `GoError` | the status of a failed response (`null` for a transport error, timeout or invalid JSON); the first 4 KiB of its body |
 
-`baseUrl` and the path are joined with exactly one `/` (`"http://h/"` + `"/users"` and `"http://h"` + `"users"` are the same); a path that is itself an `http://` or `https://` URL is used as it is, and without a `baseUrl` the path is the URL. A status outside 200..299 throws a `GoError` (`e.message`: `GET http://h/missing: 404 Not Found: <body start>`; `e.err` is the Go `*rt.HTTPStatusError`, so `errors.As` works). Every `get`, `post` and `postJson` has a ctx-first twin (`c.get(ctx, "/slow")`): the context is explicit (spec 08 0.4), a timeout of the request as a whole is `timeout` or `ctx.withTimeout(..)`. The body is read and closed in Go (`HTTPClient.Fetch`), so the generated Go has no `defer`/`recover` for it.
+`baseUrl` and the path are joined with exactly one `/` (`"http://h/"` + `"/users"` and `"http://h"` + `"users"` are the same); a path that is itself an `http://` or `https://` URL is used as it is, and without a `baseUrl` the path is the URL. A status outside 200..299 throws a `GoError` (`e.message`: `GET http://h/missing: 404 Not Found: <body start>`; `e.err` is the Go `*httpc.HTTPStatusError`, so `errors.As` works). Every `get`, `post` and `postJson` has a ctx-first twin (`c.get(ctx, "/slow")`): the context is explicit (spec 08 0.4), a timeout of the request as a whole is `timeout` or `ctx.withTimeout(..)`. The body is read and closed in Go (`HTTPClient.Fetch`), so the generated Go has no `defer`/`recover` for it.
 
 ```kotlin
 @GoTags("json")
