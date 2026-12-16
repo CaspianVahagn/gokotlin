@@ -132,14 +132,11 @@ func GenerateStubs(packages []*BindPackage, nonNull []string, qualifiers []strin
 			_t5 = result_4
 		}
 //line ../../../src/main/kotlin/StubGen.kt:31:9
-		var own []string
+		own := _t5
 //line ../../../src/main/kotlin/StubGen.kt:31:19
-		if _t5 == nil {
+		if own == nil {
 //line ../../../src/main/kotlin/StubGen.kt:31:59
 			own = []string{}
-		} else {
-//line ../../../src/main/kotlin/StubGen.kt:31:19
-			own = _t5
 		}
 //line ../../../src/main/kotlin/StubGen.kt:32:54
 		_t6 := first.Opaque.InPackage(p)
@@ -224,17 +221,12 @@ func (s *stubGeneration) Run() []*StubFile {
 //line ../../../src/main/kotlin/StubGen.kt:45:77
 		_t4 := s.Shadow[p.Path]
 //line ../../../src/main/kotlin/StubGen.kt:45:77
-		var _t5 map[string]struct{}
-//line ../../../src/main/kotlin/StubGen.kt:45:77
 		if _t4 == nil {
 //line ../../../src/main/kotlin/StubGen.kt:45:95
-			_t5 = map[string]struct{}{}
-		} else {
-//line ../../../src/main/kotlin/StubGen.kt:45:77
-			_t5 = _t4
+			_t4 = map[string]struct{}{}
 		}
 //line ../../../src/main/kotlin/StubGen.kt:45:31
-		bodies = append(bodies, &rt.Pair[string, *PackageBody]{First: _t2, Second: newPackageStub(p, _t3, _t5, s.Opaque).Generate()})
+		bodies = append(bodies, &rt.Pair[string, *PackageBody]{First: _t2, Second: newPackageStub(p, _t3, _t4, s.Opaque).Generate()})
 	}
 //line ../../../src/main/kotlin/StubGen.kt:46:9
 	qualified := s.QualifiedPackages(bodies)
@@ -257,11 +249,11 @@ func (s *stubGeneration) Run() []*StubFile {
 			continue
 		}
 //line ../../../src/main/kotlin/StubGen.kt:58:32
-		_t6 := StubFileName(path)
+		_t5 := StubFileName(path)
 //line ../../../src/main/kotlin/StubGen.kt:58:78
-		_t7 := []string{}
+		_t6 := []string{}
 //line ../../../src/main/kotlin/StubGen.kt:58:19
-		files = append(files, NewStubFile(_t6, NewPackageBody(path, "", "", _t7, []string{}, []string{}, "").Render(s.Opaque.InPackage(path), s.Opaque.PackageName(path), false)))
+		files = append(files, NewStubFile(_t5, NewPackageBody(path, "", "", _t6, []string{}, []string{}, "").Render(s.Opaque.InPackage(path), s.Opaque.PackageName(path), false)))
 	}
 	result_1 := append([]*StubFile{}, files...)
 //line ../../../src/main/kotlin/StubGen.kt:60:22

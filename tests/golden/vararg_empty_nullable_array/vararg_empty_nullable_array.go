@@ -111,48 +111,43 @@ func Report(label string, c *Config) {
 //line vararg_empty_nullable_array.kt:19:66
 	_t10 := c.Names
 //line vararg_empty_nullable_array.kt:19:66
-	var _t11 []string
-//line vararg_empty_nullable_array.kt:19:66
 	if _t10 == nil {
 //line vararg_empty_nullable_array.kt:19:77
-		_t11 = []string{"x"}
-	} else {
-//line vararg_empty_nullable_array.kt:19:66
-		_t11 = _t10
+		_t10 = []string{"x"}
 	}
 //line vararg_empty_nullable_array.kt:19:5
-	fmt.Println(label + ": names " + strconv.Itoa(_t7) + " " + rt.Str(_t9) + " " + strconv.Itoa(len(_t11)) + " " + strconv.FormatBool(c.Names == nil))
-	_t12 := len(rt.NotNilSlice(c.Bytes))
+	fmt.Println(label + ": names " + strconv.Itoa(_t7) + " " + rt.Str(_t9) + " " + strconv.Itoa(len(_t10)) + " " + strconv.FormatBool(c.Names == nil))
+	_t11 := len(rt.NotNilSlice(c.Bytes))
 //line vararg_empty_nullable_array.kt:20:50
-	_t13 := c.Bytes
+	_t12 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:57
-	var _t14 *int
+	var _t13 *int
 //line vararg_empty_nullable_array.kt:20:57
-	if _t13 != nil {
+	if _t12 != nil {
 //line vararg_empty_nullable_array.kt:20:57
-		_t14 = rt.Ptr(len(_t13))
+		_t13 = rt.Ptr(len(_t12))
 	}
 //line vararg_empty_nullable_array.kt:20:67
-	_t15 := c.Bytes
+	_t14 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:74
-	var _t16 *int
+	var _t15 *int
 //line vararg_empty_nullable_array.kt:20:74
-	if _t15 != nil {
+	if _t14 != nil {
 //line vararg_empty_nullable_array.kt:20:74
-		_t16 = rt.Ptr(len(_t15))
+		_t15 = rt.Ptr(len(_t14))
 	}
 //line vararg_empty_nullable_array.kt:20:65
-	var _t17 int
+	var _t16 int
 //line vararg_empty_nullable_array.kt:20:65
-	if _t16 == nil {
+	if _t15 == nil {
 //line vararg_empty_nullable_array.kt:20:82
-		_t17 = -1
+		_t16 = -1
 	} else {
 //line vararg_empty_nullable_array.kt:20:65
-		_t17 = *_t16
+		_t16 = *_t15
 	}
 //line vararg_empty_nullable_array.kt:20:5
-	fmt.Println(label + ": bytes " + strconv.Itoa(_t12) + " " + rt.Str(_t14) + " " + strconv.Itoa(_t17) + " " + strconv.FormatBool(c.Bytes != nil))
+	fmt.Println(label + ": bytes " + strconv.Itoa(_t11) + " " + rt.Str(_t13) + " " + strconv.Itoa(_t16) + " " + strconv.FormatBool(c.Bytes != nil))
 }
 
 //line vararg_empty_nullable_array.kt:24:1

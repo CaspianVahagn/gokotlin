@@ -476,7 +476,11 @@ func main() {
 	}
 //line map_data_class_keys.kt:46:5
 	fmt.Println(rt.ToString(result_4))
-	fmt.Println(len(map[PointKey]struct{}{NewPoint(0, 0).AsKey(): {}, NewPoint(0, 0).AsKey(): {}, NewPoint(0, 1).AsKey(): {}}))
+	fmt.Println(len(map[PointKey]struct{}{
+		NewPoint(0, 0).AsKey(): {},
+		NewPoint(0, 0).AsKey(): {},
+		NewPoint(0, 1).AsKey(): {},
+	}))
 //line map_data_class_keys.kt:49:5
 	points := []*Point{NewPoint(1, 1), NewPoint(2, 2), NewPoint(1, 1)}
 	result_5 := map[PointKey]struct{}{}
@@ -612,7 +616,11 @@ func main() {
 	fmt.Println(rt.Str(rt.Lookup(owners, b)))
 	fmt.Println(rt.HasKey(owners, NewNode("a")))
 //line map_data_class_keys.kt:82:5
-	cells2 := map[rt.PairKey[int, int]]rune{rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 0}): 'a', rt.KeyOfPair(&rt.Pair[int, int]{First: 1, Second: 0}): 'b'}
+	cells2 := map[rt.PairKey[int, int]]rune{
+		rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 0}): 'a',
+		rt.KeyOfPair(&rt.Pair[int, int]{First: 1, Second: 0}): 'b',
+	}
+//line map_data_class_keys.kt:83:5
 	cells2[rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 1})] = 'c'
 	cells2[rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 0})] = 'z'
 	fmt.Println(len(cells2))
@@ -663,7 +671,12 @@ func main() {
 	}
 //line map_data_class_keys.kt:93:5
 	fmt.Println(sum)
-	triples := map[rt.TripleKey[int, string, bool]]struct{}{rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {}, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {}, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true}): {}}
+	triples := map[rt.TripleKey[int, string, bool]]struct{}{
+		rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {},
+		rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {},
+		rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true}): {},
+	}
+//line map_data_class_keys.kt:95:5
 	fmt.Println(len(triples))
 	fmt.Println(rt.HasKey(triples, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true})))
 	_t22 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}

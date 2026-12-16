@@ -25,32 +25,30 @@ func NewTag(s string) *Tag {
 //line type_param_vararg_iface.kt:3:1
 func Vn(ns ...Named) string {
 //line type_param_vararg_iface.kt:3:32
-	_t1 := ns
-//line type_param_vararg_iface.kt:3:32
 	result := ""
 //line type_param_vararg_iface.kt:3:32
-	_t2 := len(_t1)
+	_t1 := len(ns)
 //line type_param_vararg_iface.kt:3:32
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line type_param_vararg_iface.kt:3:32
 		if i > 0 {
 //line type_param_vararg_iface.kt:3:32
 			result += " "
 		}
 //line type_param_vararg_iface.kt:3:32
-		_t3 := _t1[i]
+		_t2 := ns[i]
 //line type_param_vararg_iface.kt:3:52
-		var _t4 string
+		var _t3 string
 //line type_param_vararg_iface.kt:3:56
-		if _t3 == nil {
+		if _t2 == nil {
 //line type_param_vararg_iface.kt:3:68
-			_t4 = "null"
+			_t3 = "null"
 		} else {
 //line type_param_vararg_iface.kt:3:80
-			_t4 = "named"
+			_t3 = "named"
 		}
 //line type_param_vararg_iface.kt:3:32
-		result += _t4
+		result += _t3
 	}
 //line type_param_vararg_iface.kt:3:89
 	return result

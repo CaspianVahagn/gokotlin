@@ -60,7 +60,6 @@ func main() {
 				}
 //line use_go_closer.kt:10:15
 			}()
-//line use_go_closer.kt:10:15
 			_t1 = rt.Must(f.WriteString("hello"))
 //line use_go_closer.kt:10:15
 		}()
@@ -230,7 +229,7 @@ func main() {
 				}
 //line use_go_closer.kt:31:16
 			}()
-//line use_go_closer.kt:31:16
+//line use_go_closer.kt:31:29
 			_t7 = rt.Must(rt.EOFLater(rc.Read(rt.Bytes(make([]int8, 0)))))
 //line use_go_closer.kt:31:16
 		}()

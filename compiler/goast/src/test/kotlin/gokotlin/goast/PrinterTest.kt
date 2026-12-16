@@ -79,6 +79,37 @@ class PrinterTest {
         stableBody(define("fs", CompositeLit(GoType.Slice(GoType.Func(Signature())), listOf(FuncLit(Signature(), blk(exprStmt(call(id("f")))))))))
     }
 
+    /** P-337: a long map literal, or one whose entries span lines, has one entry per line; gofmt's value column for one-line entries, none for a multi-line one. */
+    @Test
+    fun longMapLiteralOneEntryPerLine() {
+        val m = GoType.Map(STRING, INT)
+        fun kv(k: String, v: Long) = KeyValue(str(k), lit(v))
+        assertEquals("map[string]int{\"a\": 1, \"bb\": 2}", stableExpr(CompositeLit(m, listOf(kv("a", 1), kv("bb", 2)))))
+        assertEquals("map[string]int{\"averyveryverylongkey_number_one\": 1}", stableExpr(CompositeLit(m, listOf(kv("averyveryverylongkey_number_one", 1)))))
+        val long = CompositeLit(m, listOf(kv("first_key_of_the_table", 1), kv("second", 2), kv("the_third_key_is_longest", 3), kv("x", 4)))
+        assertEquals(
+            "\t_ = map[string]int{\n\t\t\"first_key_of_the_table\":   1,\n\t\t\"second\":                   2,\n\t\t\"the_third_key_is_longest\": 3,\n\t\t\"x\":                        4,\n\t}\n",
+            stableBody(Assign(listOf(id("_")), "=", listOf(long))),
+        )
+        // a func literal as a value: the entry spans lines and has no column; the one-line entries around it align among themselves
+        val fn = GoType.Map(STRING, GoType.Func(Signature()))
+        val withFunc = CompositeLit(fn, listOf(
+            KeyValue(str("a"), id("f")), KeyValue(str("bbb"), id("g")),
+            KeyValue(str("c"), FuncLit(Signature(), blk(exprStmt(call(id("h")))))),
+            KeyValue(str("dd"), id("k")),
+        ))
+        assertEquals(
+            "\t_ = map[string]func(){\n\t\t\"a\":   f,\n\t\t\"bbb\": g,\n\t\t\"c\": func() {\n\t\t\th()\n\t\t},\n\t\t\"dd\": k,\n\t}\n",
+            stableBody(Assign(listOf(id("_")), "=", listOf(withFunc))),
+        )
+        // keys of very different widths start a new column (gofmt's ratio rule)
+        val ratio = CompositeLit(m, listOf(kv("k", 1), kv("a_key_that_is_much_longer_than_forty_characters_x", 2), kv("y", 3), kv("z", 4)))
+        stableBody(Assign(listOf(id("_")), "=", listOf(ratio)))
+        // a nested call argument and an if header
+        stableBody(exprStmt(call(id("use"), long, id("x"))))
+        stableBody(If(cond = bin("==", call(id("len"), long), lit(4)), then = Block()))
+    }
+
     @Test
     fun simpleStatements() {
         val body = stableBody(

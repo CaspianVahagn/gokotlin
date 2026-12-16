@@ -1105,7 +1105,15 @@ func FrontEndFormatMismatch(version string, format *int) string {
 //line ../../../src/main/kotlin/Launcher.kt:347:1
 
 // The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check).
-var REQUEST_COMMANDS = map[string]struct{}{"build": {}, "run": {}, "test": {}, "debug": {}, "export": {}, "api-dump": {}, "api-check": {}}
+var REQUEST_COMMANDS = map[string]struct{}{
+	"build":     {},
+	"run":       {},
+	"test":      {},
+	"debug":     {},
+	"export":    {},
+	"api-dump":  {},
+	"api-check": {},
+}
 
 //line ../../../src/main/kotlin/Launcher.kt:350:1
 

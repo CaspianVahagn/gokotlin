@@ -393,22 +393,20 @@ func Literals(l *Label) string {
 //line nullable_value_class_into_iface.kt:112:1
 func Varargs(ns ...Named) string {
 //line nullable_value_class_into_iface.kt:112:45
-	_t1 := ns
-//line nullable_value_class_into_iface.kt:112:45
 	result := ""
 //line nullable_value_class_into_iface.kt:112:45
-	_t2 := len(_t1)
+	_t1 := len(ns)
 //line nullable_value_class_into_iface.kt:112:45
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line nullable_value_class_into_iface.kt:112:45
 		if i > 0 {
 //line nullable_value_class_into_iface.kt:112:45
 			result += " "
 		}
 //line nullable_value_class_into_iface.kt:112:45
-		_t3 := _t1[i]
+		_t2 := ns[i]
 //line nullable_value_class_into_iface.kt:112:45
-		result += TakeNamed(_t3)
+		result += TakeNamed(_t2)
 	}
 //line nullable_value_class_into_iface.kt:112:80
 	return result

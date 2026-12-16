@@ -37,44 +37,42 @@ func main() {
 	b := _t1.Second
 	fmt.Println(strconv.Itoa(a) + " " + strconv.Itoa(b) + " " + strconv.Itoa(len(*Seen)))
 	given := &rt.Pair[int, int]{First: 5, Second: 6}
-	_t2 := *Seen
+	_t2 := len(*Seen) > 0
 //line inline_pair_escape.kt:27:18
-	_t3 := len(_t2) > 0
+	var _t3 *rt.Pair[int, int]
 //line inline_pair_escape.kt:27:18
-	var _t4 *rt.Pair[int, int]
+	if _t2 {
 //line inline_pair_escape.kt:27:18
-	if _t3 {
-//line inline_pair_escape.kt:27:18
-		_t4 = given
+		_t3 = given
 	} else {
 //line inline_pair_escape.kt:27:18
-		_t4 = &rt.Pair[int, int]{First: 0, Second: 0}
+		_t3 = &rt.Pair[int, int]{First: 0, Second: 0}
 	}
 //line inline_pair_escape.kt:27:10
-	c := _t4.First
+	c := _t3.First
 //line inline_pair_escape.kt:27:13
-	d := _t4.Second
+	d := _t3.Second
 	fmt.Println(strconv.Itoa(c) + " " + strconv.Itoa(d))
-	_t5 := len(*Seen) == 0
+	_t4 := len(*Seen) == 0
 //line inline_pair_escape.kt:29:18
-	var _t6 *rt.Pair[int, int]
+	var _t5 *rt.Pair[int, int]
 //line inline_pair_escape.kt:29:18
-	if _t5 {
+	if _t4 {
 //line inline_pair_escape.kt:29:18
-		_t6 = given
+		_t5 = given
 	} else {
 //line inline_pair_escape.kt:29:18
-		_t6 = &rt.Pair[int, int]{First: 0, Second: 0}
+		_t5 = &rt.Pair[int, int]{First: 0, Second: 0}
 	}
 //line inline_pair_escape.kt:29:10
-	e := _t6.First
+	e := _t5.First
 //line inline_pair_escape.kt:29:13
-	f := _t6.Second
+	f := _t5.Second
 	fmt.Println(strconv.Itoa(e) + " " + strconv.Itoa(f))
-	_t7 := NotInline(4)
+	_t6 := NotInline(4)
 //line inline_pair_escape.kt:31:10
-	g := _t7.First
+	g := _t6.First
 //line inline_pair_escape.kt:31:13
-	h := _t7.Second
+	h := _t6.Second
 	fmt.Println(strconv.Itoa(g) + " " + strconv.Itoa(h))
 }

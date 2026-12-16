@@ -141,17 +141,15 @@ func Describe(xs []int) string {
 
 //line nullable_collections_more.kt:18:1
 func Mapped(xs []int) []int {
-//line nullable_collections_more.kt:18:42
-	_t1 := xs
 //line nullable_collections_more.kt:18:46
-	if _t1 == nil {
+	if xs == nil {
 //line nullable_collections_more.kt:18:46
 		return nil
 	}
 //line nullable_collections_more.kt:18:46
-	result := make([]int, 0, len(_t1))
+	result := make([]int, 0, len(xs))
 //line nullable_collections_more.kt:18:46
-	for _, it := range _t1 {
+	for _, it := range xs {
 //line nullable_collections_more.kt:18:46
 		result = append(result, it*2)
 	}

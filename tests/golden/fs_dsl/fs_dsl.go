@@ -153,112 +153,110 @@ func RoundTrip() string {
 func main() {
 //line fs_dsl.kt:42:1
 	defer rt.Uncaught()
-	var _t1 fs.FS = EmbeddedFiles
-//line fs_dsl.kt:43:5
-	fmt.Print(string(rt.Must(fs.ReadFile(_t1, "note.txt"))))
+	fmt.Print(string(rt.Must(fs.ReadFile(EmbeddedFiles, "note.txt"))))
 	fmt.Println(RoundTrip())
 	dir := rt.Must(os.MkdirTemp("", "gokt-*"))
 //line fs_dsl.kt:45:5
 	defer os.RemoveAll(dir)
-	_t2 := dir + "/x/y"
+	_t1 := dir + "/x/y"
 //line fs_dsl.kt:46:9
-	rt.Check(os.MkdirAll(_t2, fs.FileMode(0o755)))
-	_t3 := dir + "/x/y"
+	rt.Check(os.MkdirAll(_t1, fs.FileMode(0o755)))
+	_t2 := dir + "/x/y"
 //line fs_dsl.kt:47:17
-	var _t4 bool
+	var _t3 bool
 //line fs_dsl.kt:47:17
-	if _, err := os.Stat(_t3); err != nil {
+	if _, err := os.Stat(_t2); err != nil {
 //line fs_dsl.kt:47:17
 		e_1 := rt.Catch[rt.GoError](err)
 //line fs_dsl.kt:47:17
 		if errors.Is(rt.ErrorOf(e_1), fs.ErrNotExist) {
 //line fs_dsl.kt:47:17
-			_t4 = false
+			_t3 = false
 		} else {
 //line fs_dsl.kt:47:17
 			panic(e_1)
 		}
 	} else {
 //line fs_dsl.kt:47:17
-		_t4 = true
+		_t3 = true
 	}
 //line fs_dsl.kt:47:9
-	fmt.Println(_t4)
-	_t5 := dir + "/nope"
+	fmt.Println(_t3)
+	_t4 := dir + "/nope"
 //line fs_dsl.kt:48:17
-	var _t6 bool
+	var _t5 bool
 //line fs_dsl.kt:48:17
-	if _, err := os.Stat(_t5); err != nil {
+	if _, err := os.Stat(_t4); err != nil {
 //line fs_dsl.kt:48:17
 		e_2 := rt.Catch[rt.GoError](err)
 //line fs_dsl.kt:48:17
 		if errors.Is(rt.ErrorOf(e_2), fs.ErrNotExist) {
 //line fs_dsl.kt:48:17
-			_t6 = false
+			_t5 = false
 		} else {
 //line fs_dsl.kt:48:17
 			panic(e_2)
 		}
 	} else {
 //line fs_dsl.kt:48:17
-		_t6 = true
+		_t5 = true
 	}
 //line fs_dsl.kt:48:9
-	fmt.Println(_t6)
-	_t7 := dir + "/nope"
+	fmt.Println(_t5)
+	_t6 := dir + "/nope"
 //line fs_dsl.kt:49:17
-	var _t8 *string
+	var _t7 *string
 //line fs_dsl.kt:49:17
 	func() {
 //line fs_dsl.kt:49:17
 		defer func() {
 //line fs_dsl.kt:49:17
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line fs_dsl.kt:49:17
-				switch e_3 := rt.ToThrowable(_t9).(type) {
+				switch e_3 := rt.ToThrowable(_t8).(type) {
 				case rt.GoError:
 //line fs_dsl.kt:49:17
 					if errors.Is(rt.ErrorOf(e_3), fs.ErrNotExist) {
 //line fs_dsl.kt:49:17
-						_t8 = nil
+						_t7 = nil
 					} else {
 //line fs_dsl.kt:49:17
 						panic(e_3)
 					}
 				default:
 //line fs_dsl.kt:49:17
-					panic(_t9)
+					panic(_t8)
 				}
 			}
 //line fs_dsl.kt:49:17
 		}()
 //line fs_dsl.kt:49:17
-		_t8 = rt.Ptr(string(rt.Must(os.ReadFile(_t7))))
+		_t7 = rt.Ptr(string(rt.Must(os.ReadFile(_t6))))
 //line fs_dsl.kt:49:17
 	}()
 //line fs_dsl.kt:49:9
-	fmt.Println(_t8 == nil)
-	_t10 := dir + "/x/a.txt"
+	fmt.Println(_t7 == nil)
+	_t9 := dir + "/x/a.txt"
 //line fs_dsl.kt:50:9
-	rt.Check(os.WriteFile(_t10, []byte(`alpha
+	rt.Check(os.WriteFile(_t9, []byte(`alpha
 beta
 gamma
 `), fs.FileMode(0o644)))
 //line fs_dsl.kt:51:9
 	fmt.Println(Lines(dir + "/x/a.txt"))
-	_t11 := dir + "/x/a.txt"
+	_t10 := dir + "/x/a.txt"
 //line fs_dsl.kt:52:9
-	_t12 := dir + "/x/b.txt"
+	_t11 := dir + "/x/b.txt"
 //line fs_dsl.kt:52:9
 	{
 //line fs_dsl.kt:52:9
-		input := rt.NonNil(rt.Must(os.Open(_t11)), "os.Open")
+		input := rt.NonNil(rt.Must(os.Open(_t10)), "os.Open")
 //line fs_dsl.kt:52:9
 		func() {
 //line fs_dsl.kt:52:9
 			defer input.Close()
 //line fs_dsl.kt:52:9
-			output := rt.NonNil(rt.Must(os.OpenFile(_t12, 1|64|512, fs.FileMode(0o644))), "os.OpenFile")
+			output := rt.NonNil(rt.Must(os.OpenFile(_t11, 1|64|512, fs.FileMode(0o644))), "os.OpenFile")
 //line fs_dsl.kt:52:9
 			if _, err := io.Copy(output, input); err != nil {
 //line fs_dsl.kt:52:9
@@ -274,24 +272,24 @@ gamma
 		}()
 	}
 //line fs_dsl.kt:53:17
-	_t13 := dir + "/x/b.txt"
+	_t12 := dir + "/x/b.txt"
 //line fs_dsl.kt:53:9
-	fmt.Println(len(string(rt.Must(os.ReadFile(_t13)))))
-	_t14 := dir + "/x"
+	fmt.Println(len(string(rt.Must(os.ReadFile(_t12)))))
+	_t13 := dir + "/x"
 //line fs_dsl.kt:54:9
-	_t15 := dir + "/z"
+	_t14 := dir + "/z"
 //line fs_dsl.kt:54:9
-	rt.Check(os.CopyFS(_t15, os.DirFS(_t14)))
-	_t16 := dir + "/z/b.txt"
+	rt.Check(os.CopyFS(_t14, os.DirFS(_t13)))
+	_t15 := dir + "/z/b.txt"
 //line fs_dsl.kt:55:9
-	fmt.Println(len(string(rt.Must(os.ReadFile(_t16)))))
+	fmt.Println(len(string(rt.Must(os.ReadFile(_t15)))))
 	fsys := rt.NotNil(os.DirFS(dir))
 	fmt.Println(len(string(rt.Must(fs.ReadFile(fsys, "z/a.txt")))))
-	_t17 := dir + "/atomic.txt"
+	_t16 := dir + "/atomic.txt"
 //line fs_dsl.kt:58:9
 	{
 //line fs_dsl.kt:58:9
-		tmp := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t17), filepath.Base(_t17)+".*.tmp")), "os.CreateTemp")
+		tmp := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t16), filepath.Base(_t16)+".*.tmp")), "os.CreateTemp")
 //line fs_dsl.kt:58:9
 		done := false
 //line fs_dsl.kt:58:9
@@ -316,18 +314,18 @@ gamma
 //line fs_dsl.kt:58:9
 			rt.Check(tmp.Close())
 //line fs_dsl.kt:58:9
-			rt.Check(os.Rename(tmp.Name(), _t17))
+			rt.Check(os.Rename(tmp.Name(), _t16))
 //line fs_dsl.kt:58:9
 			done = true
 //line fs_dsl.kt:58:9
 		}()
 	}
 //line fs_dsl.kt:59:9
-	_t18 := dir + "/atomic.txt"
+	_t17 := dir + "/atomic.txt"
 //line fs_dsl.kt:59:9
 	{
 //line fs_dsl.kt:59:9
-		tmp_1 := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t18), filepath.Base(_t18)+".*.tmp")), "os.CreateTemp")
+		tmp_1 := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t17), filepath.Base(_t17)+".*.tmp")), "os.CreateTemp")
 //line fs_dsl.kt:59:9
 		done := false
 //line fs_dsl.kt:59:9
@@ -352,36 +350,36 @@ gamma
 //line fs_dsl.kt:59:9
 			rt.Check(tmp_1.Close())
 //line fs_dsl.kt:59:9
-			rt.Check(os.Rename(tmp_1.Name(), _t18))
+			rt.Check(os.Rename(tmp_1.Name(), _t17))
 //line fs_dsl.kt:59:9
 			done = true
 //line fs_dsl.kt:59:9
 		}()
 	}
 //line fs_dsl.kt:60:17
-	_t19 := dir + "/atomic.txt"
+	_t18 := dir + "/atomic.txt"
 //line fs_dsl.kt:60:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t19))))
+	fmt.Println(string(rt.Must(os.ReadFile(_t18))))
 	func() {
 //line fs_dsl.kt:61:9
 		defer func() {
 //line fs_dsl.kt:61:9
-			if _t20 := recover(); _t20 != nil {
+			if _t19 := recover(); _t19 != nil {
 //line fs_dsl.kt:61:9
-				switch e := rt.ToThrowable(_t20).(type) {
+				switch e := rt.ToThrowable(_t19).(type) {
 				case rt.IllegalStateException:
 //line fs_dsl.kt:67:13
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line fs_dsl.kt:61:9
-					panic(_t20)
+					panic(_t19)
 				}
 			}
 //line fs_dsl.kt:61:9
 		}()
-		_t21 := dir + "/atomic.txt"
+		_t20 := dir + "/atomic.txt"
 //line fs_dsl.kt:62:13
-		tmp_2 := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t21), filepath.Base(_t21)+".*.tmp")), "os.CreateTemp")
+		tmp_2 := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(_t20), filepath.Base(_t20)+".*.tmp")), "os.CreateTemp")
 //line fs_dsl.kt:62:13
 		done := false
 //line fs_dsl.kt:62:13
@@ -400,13 +398,13 @@ gamma
 //line fs_dsl.kt:61:9
 	}()
 //line fs_dsl.kt:69:17
-	_t22 := dir + "/atomic.txt"
+	_t21 := dir + "/atomic.txt"
 //line fs_dsl.kt:69:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t22))))
+	fmt.Println(string(rt.Must(os.ReadFile(_t21))))
 	StoreConfig(dir+"/config", "secret")
-	_t23 := dir + "/config"
+	_t22 := dir + "/config"
 //line fs_dsl.kt:71:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t23))))
+	fmt.Println(string(rt.Must(os.ReadFile(_t22))))
 	CopyBoth(dir+"/config", dir+"/config2")
 	PrintLines(dir + "/x/a.txt")
 	fmt.Println(len(rt.Must(os.ReadDir(dir))))

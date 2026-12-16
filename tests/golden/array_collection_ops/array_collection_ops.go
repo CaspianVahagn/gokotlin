@@ -328,9 +328,7 @@ loop3:
 //line array_collection_ops.kt:36:16
 	for _, it := range xs {
 //line array_collection_ops.kt:36:16
-		_t9 := []string{it, it}
-//line array_collection_ops.kt:36:16
-		for _, inner := range _t9 {
+		for _, inner := range []string{it, it} {
 //line array_collection_ops.kt:36:16
 			result_8 = append(result_8, inner)
 		}
@@ -372,9 +370,9 @@ loop3:
 	fmt.Println(rt.ToString(m))
 	result_11 := make([]string, 0, len(xs))
 //line array_collection_ops.kt:42:16
-	_t10 := len(xs)
+	_t9 := len(xs)
 //line array_collection_ops.kt:42:16
-	for i_2 := 0; i_2 < _t10; i_2++ {
+	for i_2 := 0; i_2 < _t9; i_2++ {
 //line array_collection_ops.kt:42:16
 		result_11 = append(result_11, xs[len(xs)-1-i_2])
 	}

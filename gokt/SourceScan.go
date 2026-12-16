@@ -186,13 +186,8 @@ func isNameStart(c rune) bool {
 
 //line ../../../src/main/kotlin/SourceScan.kt:58:9
 func isNamePart(c rune) bool {
-//line ../../../src/main/kotlin/SourceScan.kt:58:44
-	if c == '_' {
-//line ../../../src/main/kotlin/SourceScan.kt:58:44
-		return true
-	}
-//line ../../../src/main/kotlin/SourceScan.kt:58:58
-	return unicode.IsLetter(c) || unicode.IsDigit(c)
+//line ../../../src/main/kotlin/SourceScan.kt:58:75
+	return c == '_' || (unicode.IsLetter(c) || unicode.IsDigit(c))
 }
 
 //line ../../../src/main/kotlin/SourceScan.kt:60:9

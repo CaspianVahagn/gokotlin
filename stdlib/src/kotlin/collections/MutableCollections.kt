@@ -149,7 +149,13 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
     }
 }
 
-// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean.
+// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean. P-337 (MK-35): an array of the
+// list's own element type is one Go `append` of its elements (`*l = append(*l, arr...)`); Kotlin picks that overload whenever it applies (`Array<E>` is more
+// specific than `Array<out E>`). An array of a subtype (`Array<Circle>` into a `MutableList<Shape>`, another Go slice type) keeps the loop, which converts each element.
+
+/** Appends every element of [elements] to the list. */
+@GoIntrinsic("append(\$0, \$1...)", into = "\$0")
+public fun <E> MutableList<E>.addAll(elements: Array<E>)
 
 /** Appends every element of [elements] to the list. */
 public inline fun <E> MutableList<E>.addAll(elements: Array<out E>) {

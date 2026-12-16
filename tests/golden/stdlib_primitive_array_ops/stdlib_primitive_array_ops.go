@@ -181,20 +181,14 @@ func main() {
 	fmt.Println(len([]string{"a", "b"}) - 1)
 //line stdlib_primitive_array_ops.kt:34:5
 	list := []int{1}
-	_t12 := []int{2, 3}
-//line stdlib_primitive_array_ops.kt:35:10
-	for _, x_1 := range _t12 {
-//line stdlib_primitive_array_ops.kt:35:10
-		list = append(list, x_1)
-	}
-//line stdlib_primitive_array_ops.kt:36:5
+	list = append(list, []int{2, 3}...)
 	fmt.Println(rt.ToString(list))
 	set := map[int]struct{}{1: {}}
-	_t13 := []int{1, 2}
+	_t12 := []int{1, 2}
 //line stdlib_primitive_array_ops.kt:38:9
-	for _, x_2 := range _t13 {
+	for _, x_1 := range _t12 {
 //line stdlib_primitive_array_ops.kt:38:9
-		set[x_2] = struct{}{}
+		set[x_1] = struct{}{}
 	}
 //line stdlib_primitive_array_ops.kt:39:5
 	fmt.Println(len(set))
@@ -203,21 +197,21 @@ func main() {
 	fmt.Println(rt.HasKey(m, "a"))
 	fmt.Println(rt.HasKey(m, "z"))
 	fmt.Println(!rt.HasKey(m, "z"))
-	_t14 := []int{1, 2, 3}
+	_t13 := []int{1, 2, 3}
 //line stdlib_primitive_array_ops.kt:45:29
 	total_2 := 0
 //line stdlib_primitive_array_ops.kt:45:29
-	for _, element := range _t14 {
+	for _, element := range _t13 {
 //line stdlib_primitive_array_ops.kt:45:29
 		total_2 += element
 	}
 //line stdlib_primitive_array_ops.kt:45:5
 	fmt.Println(total_2)
-	_t15 := map[int]struct{}{1: {}, 2: {}, 3: {}}
+	_t14 := map[int]struct{}{1: {}, 2: {}, 3: {}}
 //line stdlib_primitive_array_ops.kt:46:28
 	total_3 := 0
 //line stdlib_primitive_array_ops.kt:46:28
-	for element := range _t15 {
+	for element := range _t14 {
 //line stdlib_primitive_array_ops.kt:46:28
 		total_3 += element
 	}
@@ -232,21 +226,21 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:48:5
 	fmt.Println(total_4)
-	_t16 := map[int64]struct{}{1: {}, 2: {}}
+	_t15 := map[int64]struct{}{1: {}, 2: {}}
 //line stdlib_primitive_array_ops.kt:49:27
 	var total_5 int64 = 0
 //line stdlib_primitive_array_ops.kt:49:27
-	for element := range _t16 {
+	for element := range _t15 {
 //line stdlib_primitive_array_ops.kt:49:27
 		total_5 += element
 	}
 //line stdlib_primitive_array_ops.kt:49:5
 	fmt.Println(total_5)
-	_t17 := rt.HashSetOf[float64](1.5, 2.5)
+	_t16 := rt.HashSetOf[float64](1.5, 2.5)
 //line stdlib_primitive_array_ops.kt:50:29
 	total_6 := 0.0
 //line stdlib_primitive_array_ops.kt:50:29
-	for element := range _t17.All() {
+	for element := range _t16.All() {
 //line stdlib_primitive_array_ops.kt:50:29
 		total_6 += element
 	}

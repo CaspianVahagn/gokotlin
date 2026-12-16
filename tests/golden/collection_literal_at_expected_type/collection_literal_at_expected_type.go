@@ -203,7 +203,12 @@ func main() {
 	fmt.Println(rt.StrDouble(_t3))
 	mm := map[string]*float64{"p": rt.Ptr(4.5)}
 	fmt.Println(rt.StrDouble(mm["p"]))
-	ordered := map[string]*float64{"b": rt.Ptr(Step("b", 1.0)), "a": rt.Ptr(Step("a", 2.0)), "c": rt.Ptr(Step("c", 3.0))}
+	ordered := map[string]*float64{
+		"b": rt.Ptr(Step("b", 1.0)),
+		"a": rt.Ptr(Step("a", 2.0)),
+		"c": rt.Ptr(Step("c", 3.0)),
+	}
+//line collection_literal_at_expected_type.kt:47:5
 	fmt.Println(Order)
 	fmt.Println(rt.StrDouble(ordered["a"]) + " " + rt.StrDouble(ordered["b"]) + " " + rt.StrDouble(ordered["c"]) + " " + strconv.Itoa(len(ordered)))
 //line collection_literal_at_expected_type.kt:51:5

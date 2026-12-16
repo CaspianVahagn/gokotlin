@@ -381,15 +381,13 @@ func main() {
 	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 2))))))
 	Reader = bytes.NewBufferString("xyz")
 	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 8))))))
-	_t13 := Fixed
-//line top_level_iface_var.kt:112:19
 	result_3 := []int{}
 //line top_level_iface_var.kt:112:19
-	_t14 := _t13.Iterator()
+	_t13 := Fixed.Iterator()
 //line top_level_iface_var.kt:112:19
-	for _t14.HasNext() {
+	for _t13.HasNext() {
 //line top_level_iface_var.kt:112:19
-		element := _t14.Next()
+		element := _t13.Next()
 //line top_level_iface_var.kt:112:19
 		result_3 = append(result_3, element)
 	}
@@ -409,15 +407,15 @@ func main() {
 	}
 //line top_level_iface_var.kt:122:14
 	Registry().Items = NewCountdown(1)
-	_t15 := Registry().Items
+	_t14 := Registry().Items
 //line top_level_iface_var.kt:123:28
 	result_4 := []int{}
 //line top_level_iface_var.kt:123:28
-	_t16 := _t15.Iterator()
+	_t15 := _t14.Iterator()
 //line top_level_iface_var.kt:123:28
-	for _t16.HasNext() {
+	for _t15.HasNext() {
 //line top_level_iface_var.kt:123:28
-		element := _t16.Next()
+		element := _t15.Next()
 //line top_level_iface_var.kt:123:28
 		result_4 = append(result_4, element)
 	}
@@ -441,27 +439,27 @@ func main() {
 	fmt.Println(rt.ToString(AnyBox))
 	fmt.Println(FromNullable == nil)
 	FromNullable = NewSquare(6)
-	_t17 := FromNullable
+	_t16 := FromNullable
 //line top_level_iface_var.kt:138:27
-	var _t18 *int
+	var _t17 *int
 //line top_level_iface_var.kt:138:27
-	if _t17 != nil {
+	if _t16 != nil {
 //line top_level_iface_var.kt:138:27
-		_t18 = rt.Ptr(_t17.Area())
+		_t17 = rt.Ptr(_t16.Area())
 	}
 //line top_level_iface_var.kt:138:5
-	fmt.Println(rt.Str(_t18))
+	fmt.Println(rt.Str(_t17))
 	h := NewHolder()
 	h.Xs = NewCountdown(2)
-	_t19 := h.Xs
+	_t18 := h.Xs
 //line top_level_iface_var.kt:141:18
 	result_5 := []int{}
 //line top_level_iface_var.kt:141:18
-	_t20 := _t19.Iterator()
+	_t19 := _t18.Iterator()
 //line top_level_iface_var.kt:141:18
-	for _t20.HasNext() {
+	for _t19.HasNext() {
 //line top_level_iface_var.kt:141:18
-		element := _t20.Next()
+		element := _t19.Next()
 //line top_level_iface_var.kt:141:18
 		result_5 = append(result_5, element)
 	}

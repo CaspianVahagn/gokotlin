@@ -1104,17 +1104,7 @@ func yamlFlowList(no int, raw string) []string {
 		}
 	}
 	last := cur.String()
-	var _t1 bool
-//line ../../../src/main/kotlin/GoktYaml.kt:306:14
-	if strutil.IsBlank(last) {
-//line ../../../src/main/kotlin/GoktYaml.kt:306:33
-		_t1 = len(items) > 0
-	} else {
-//line ../../../src/main/kotlin/GoktYaml.kt:306:33
-		_t1 = false
-	}
-//line ../../../src/main/kotlin/GoktYaml.kt:306:9
-	if _t1 {
+	if strutil.IsBlank(last) && len(items) > 0 {
 		found := false
 //line ../../../src/main/kotlin/GoktYaml.kt:307:19
 		for _, it := range items {
@@ -1163,28 +1153,8 @@ func isKey(key string) bool {
 	}
 //line ../../../src/main/kotlin/GoktYaml.kt:317:5
 	for _, c := range key {
-//line ../../../src/main/kotlin/GoktYaml.kt:317:26
-		var _t1 bool
-//line ../../../src/main/kotlin/GoktYaml.kt:317:26
-		var _t2 bool
-//line ../../../src/main/kotlin/GoktYaml.kt:317:28
-		if unicode.IsLetter(c) || unicode.IsDigit(c) {
-//line ../../../src/main/kotlin/GoktYaml.kt:317:28
-			_t2 = true
-		} else {
-//line ../../../src/main/kotlin/GoktYaml.kt:317:49
-			_t2 = c == '_'
-		}
-//line ../../../src/main/kotlin/GoktYaml.kt:317:26
-		if _t2 {
-//line ../../../src/main/kotlin/GoktYaml.kt:317:26
-			_t1 = true
-		} else {
-//line ../../../src/main/kotlin/GoktYaml.kt:317:61
-			_t1 = c == '-'
-		}
 //line ../../../src/main/kotlin/GoktYaml.kt:317:24
-		if !_t1 {
+		if !(unicode.IsLetter(c) || unicode.IsDigit(c) || c == '_' || c == '-') {
 //line ../../../src/main/kotlin/GoktYaml.kt:317:72
 			return false
 		}

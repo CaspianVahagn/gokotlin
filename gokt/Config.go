@@ -64,64 +64,35 @@ func SetConfigValue(home string, key string, value *string) {
 				}
 //line ../../../src/main/kotlin/Config.kt:30:17
 				done = true
-			} else {
-//line ../../../src/main/kotlin/Config.kt:31:24
-				var _t1 bool
-//line ../../../src/main/kotlin/Config.kt:31:28
-				if len(raw) != 0 {
-//line ../../../src/main/kotlin/Config.kt:31:28
-					_t1 = true
-				} else {
-//line ../../../src/main/kotlin/Config.kt:31:48
-					_t1 = len(out) > 0
-				}
-//line ../../../src/main/kotlin/Config.kt:31:24
-				if _t1 {
-					out = append(out, raw)
-				}
+			} else if len(raw) != 0 || len(out) > 0 {
+				out = append(out, raw)
 			}
 		}
 	}
-//line ../../../src/main/kotlin/Config.kt:36:9
 	if !done && value != nil {
 //line ../../../src/main/kotlin/Config.kt:36:37
 		out = append(out, key+"="+*value)
 	}
 //line ../../../src/main/kotlin/Config.kt:37:5
-	for {
-//line ../../../src/main/kotlin/Config.kt:37:12
-		var _t2 bool
-//line ../../../src/main/kotlin/Config.kt:37:16
-		if len(out) > 0 {
-//line ../../../src/main/kotlin/Config.kt:37:50
-			_t2 = len(out[len(out)-1]) == 0
-		} else {
-//line ../../../src/main/kotlin/Config.kt:37:50
-			_t2 = false
-		}
-//line ../../../src/main/kotlin/Config.kt:37:12
-		if !_t2 {
-//line ../../../src/main/kotlin/Config.kt:37:12
-			break
-		}
+	for len(out) > 0 && len(out[len(out)-1]) == 0 {
 //line ../../../src/main/kotlin/Config.kt:37:74
-		_t3 := len(out) - 1
+		_t1 := len(out) - 1
 //line ../../../src/main/kotlin/Config.kt:37:65
-		out = slices.Delete(out, _t3, _t3+1)
+		out = slices.Delete(out, _t1, _t1+1)
 	}
 //line ../../../src/main/kotlin/Config.kt:38:21
-	var _t4 string
+	var _t2 string
 //line ../../../src/main/kotlin/Config.kt:38:25
 	if len(out) == 0 {
 //line ../../../src/main/kotlin/Config.kt:38:40
-		_t4 = ""
+		_t2 = ""
 	} else {
 //line ../../../src/main/kotlin/Config.kt:38:52
 		result := ""
 //line ../../../src/main/kotlin/Config.kt:38:52
-		_t5 := len(out)
+		_t3 := len(out)
 //line ../../../src/main/kotlin/Config.kt:38:52
-		for i := 0; i < _t5; i++ {
+		for i := 0; i < _t3; i++ {
 //line ../../../src/main/kotlin/Config.kt:38:52
 			if i > 0 {
 //line ../../../src/main/kotlin/Config.kt:38:52
@@ -131,8 +102,8 @@ func SetConfigValue(home string, key string, value *string) {
 			result += out[i]
 		}
 //line ../../../src/main/kotlin/Config.kt:38:48
-		_t4 = result + "\n"
+		_t2 = result + "\n"
 	}
 //line ../../../src/main/kotlin/Config.kt:38:5
-	WriteText(file, _t4)
+	WriteText(file, _t2)
 }

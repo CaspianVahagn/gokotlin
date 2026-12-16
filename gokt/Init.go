@@ -190,37 +190,7 @@ func DeriveModulePart(dirName string) string {
 //line ../../../src/main/kotlin/Init.kt:98:46
 		var _t1 rune
 //line ../../../src/main/kotlin/Init.kt:98:50
-		var _t2 bool
-//line ../../../src/main/kotlin/Init.kt:98:50
-		var _t3 bool
-//line ../../../src/main/kotlin/Init.kt:98:50
-		var _t4 bool
-//line ../../../src/main/kotlin/Init.kt:98:52
-		if unicode.IsLetter(c) || unicode.IsDigit(c) {
-//line ../../../src/main/kotlin/Init.kt:98:52
-			_t4 = true
-		} else {
-//line ../../../src/main/kotlin/Init.kt:98:73
-			_t4 = c == '-'
-		}
-//line ../../../src/main/kotlin/Init.kt:98:50
-		if _t4 {
-//line ../../../src/main/kotlin/Init.kt:98:50
-			_t3 = true
-		} else {
-//line ../../../src/main/kotlin/Init.kt:98:85
-			_t3 = c == '_'
-		}
-//line ../../../src/main/kotlin/Init.kt:98:50
-		if _t3 {
-//line ../../../src/main/kotlin/Init.kt:98:50
-			_t2 = true
-		} else {
-//line ../../../src/main/kotlin/Init.kt:98:97
-			_t2 = c == '.'
-		}
-//line ../../../src/main/kotlin/Init.kt:98:50
-		if _t2 {
+		if unicode.IsLetter(c) || unicode.IsDigit(c) || c == '-' || c == '_' || c == '.' {
 //line ../../../src/main/kotlin/Init.kt:98:107
 			_t1 = c
 		} else {

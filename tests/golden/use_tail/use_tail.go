@@ -101,7 +101,7 @@ func Length(r *Res) int {
 		}
 //line use_tail.kt:14:29
 	}()
-//line use_tail.kt:14:29
+//line use_tail.kt:14:43
 	return len(r.Name)
 }
 
@@ -404,7 +404,6 @@ func Nested(failInner bool) string {
 				}
 //line use_tail.kt:43:43
 			}()
-//line use_tail.kt:43:43
 			return a.Name + "+" + _t4.Name
 		}
 	}
@@ -739,7 +738,7 @@ func Twice() int {
 			}
 //line use_tail.kt:84:26
 		}()
-//line use_tail.kt:84:26
+//line use_tail.kt:84:40
 		return len(_t4.Name)
 	}
 }
@@ -819,7 +818,7 @@ func ViaLambda(r *Res) int {
 			}
 //line use_tail.kt:95:43
 		}()
-//line use_tail.kt:95:43
+//line use_tail.kt:95:49
 		return len(x.Name) + 1
 	}
 //line use_tail.kt:96:5
@@ -931,7 +930,7 @@ func ReadAfter() int {
 				}
 //line use_tail.kt:116:26
 			}()
-//line use_tail.kt:116:26
+//line use_tail.kt:116:32
 			_t2 = 4
 //line use_tail.kt:116:26
 		}()

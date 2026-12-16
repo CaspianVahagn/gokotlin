@@ -91,9 +91,7 @@ func CompiledSources(project *ResolvedProject) []string {
 //line ../../../src/main/kotlin/NativeBind.kt:35:150
 	for _, it := range _t4 {
 //line ../../../src/main/kotlin/NativeBind.kt:35:150
-		_t5 := it.Sources
-//line ../../../src/main/kotlin/NativeBind.kt:35:150
-		for _, inner := range _t5 {
+		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/NativeBind.kt:35:150
 			result_2 = append(result_2, inner)
 		}
@@ -516,9 +514,7 @@ func BindLooseSources(s *Settings, version string, classpath string, dirs []stri
 //line ../../../src/main/kotlin/NativeBind.kt:181:24
 	for _, it := range dirs {
 //line ../../../src/main/kotlin/NativeBind.kt:181:24
-		_t1 := KotlinFiles(it)
-//line ../../../src/main/kotlin/NativeBind.kt:181:24
-		for _, inner := range _t1 {
+		for _, inner := range KotlinFiles(it) {
 //line ../../../src/main/kotlin/NativeBind.kt:181:24
 			sources = append(sources, inner)
 		}
@@ -538,23 +534,23 @@ func BindLooseSources(s *Settings, version string, classpath string, dirs []stri
 	})
 	defer func() {
 //line ../../../src/main/kotlin/NativeBind.kt:190:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line ../../../src/main/kotlin/NativeBind.kt:190:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line ../../../src/main/kotlin/NativeBind.kt:197:9
 				result = bindFailure(e)
 			default:
 //line ../../../src/main/kotlin/NativeBind.kt:190:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line ../../../src/main/kotlin/NativeBind.kt:190:5
 	}()
 	into := filepath.Join(work, "bindings")
-	_t3 := binder.Request(sources)
+	_t2 := binder.Request(sources)
 //line ../../../src/main/kotlin/NativeBind.kt:192:16
-	binder.StubsFor(_t3, into, []string{})
+	binder.StubsFor(_t2, into, []string{})
 	EnsureDir(into)
 	fmt.Println(into)
 	return 0

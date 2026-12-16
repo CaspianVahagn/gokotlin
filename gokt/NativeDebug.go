@@ -441,9 +441,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
 	for _, it := range _t5 {
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
-		_t6 := it.Sources
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
-		for _, inner := range _t6 {
+		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
 			result_2 = append(result_2, inner)
 		}
@@ -461,16 +459,16 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		sources = append(sources, x_3)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	_t7 := p.All("--break")
+	_t6 := p.All("--break")
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	breaks := make([]*rt.Pair[string, int], 0, len(_t7))
+	breaks := make([]*rt.Pair[string, int], 0, len(_t6))
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	for _, it := range _t7 {
+	for _, it := range _t6 {
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
 		breaks = append(breaks, ResolveBreak(project.Root, sources, it))
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
-	_t8, ok := p.Flags["--listen"]
+	_t7, ok := p.Flags["--listen"]
 //line ../../../src/main/kotlin/NativeDebug.kt:139:5
 	var listen string
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
@@ -479,44 +477,44 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		listen = DEFAULT_LISTEN
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
-		listen = _t8
+		listen = _t7
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	_t9 := []string{"exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen}
-	var _t10 []string
+	_t8 := []string{"exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen}
+	var _t9 []string
 //line ../../../src/main/kotlin/NativeDebug.kt:141:13
 	if len(p.Program) == 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:34
-		_t10 = []string{}
+		_t9 = []string{}
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t11 := []string{"--"}
+		_t10 := []string{"--"}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t12 := p.Program
+		_t11 := p.Program
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		result_5 := make([]string, 0, len(_t11)+len(_t12))
+		result_5 := make([]string, 0, len(_t10)+len(_t11))
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		for _, x := range _t11 {
+		for _, x := range _t10 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
 			result_5 = append(result_5, x)
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		for _, x_4 := range _t12 {
+		for _, x_4 := range _t11 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
 			result_5 = append(result_5, x_4)
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t10 = result_5
+		_t9 = result_5
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	args := make([]string, 0, len(_t9)+len(_t10))
+	args := make([]string, 0, len(_t8)+len(_t9))
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	for _, x := range _t9 {
+	for _, x := range _t8 {
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
 		args = append(args, x)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	for _, x_5 := range _t10 {
+	for _, x_5 := range _t9 {
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
 		args = append(args, x_5)
 	}
@@ -605,7 +603,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		awaitCopy(copied)
 		return 1
 	}
-	_t13 := *address
+	_t12 := *address
 //line ../../../src/main/kotlin/NativeDebug.kt:195:53
 	result_7 := make([]string, 0, len(breaks))
 //line ../../../src/main/kotlin/NativeDebug.kt:195:53
@@ -614,7 +612,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		result_7 = append(result_7, filepath.Base(it.First)+":"+strconv.Itoa(it.Second))
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:195:9
-	Eprintln(AttachInstructions(_t13, result_7))
+	Eprintln(AttachInstructions(_t12, result_7))
 	_ = cmd.Wait()
 	awaitCopy(copied)
 	code := rt.NotNil(cmd.ProcessState).ExitCode()

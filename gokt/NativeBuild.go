@@ -214,45 +214,40 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 		}
 		_t5 := repeated[name]
 //line ../../../src/main/kotlin/NativeBuild.kt:62:27
-		var _t6 []string
-//line ../../../src/main/kotlin/NativeBuild.kt:62:27
 		if _t5 == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:62:45
-			_t6 = []string{}
-		} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:62:27
-			_t6 = _t5
+			_t5 = []string{}
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
-		_t7 := rt.Deref(rt.Lookup(flags, name))
+		_t6 := rt.Deref(rt.Lookup(flags, name))
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
 		result_1 := &[]string{}
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
-		*result_1 = slices.Grow(*result_1, len(_t6)+1)
+		*result_1 = slices.Grow(*result_1, len(_t5)+1)
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
-		for _, x := range _t6 {
+		for _, x := range _t5 {
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
 			*result_1 = append(*result_1, x)
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:62:26
-		*result_1 = append(*result_1, _t7)
+		*result_1 = append(*result_1, _t6)
 //line ../../../src/main/kotlin/NativeBuild.kt:62:9
 		repeated[name] = *result_1
 	}
-	var _t8 []string
+	var _t7 []string
 //line ../../../src/main/kotlin/NativeBuild.kt:64:37
 	if dashes >= 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-		_t9 := dashes + 1
+		_t8 := dashes + 1
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
 		var start int
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-		if _t9 < 0 {
+		if _t8 < 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
 			start = 0
-		} else if _t9 < len(args) {
+		} else if _t8 < len(args) {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-			start = _t9
+			start = _t8
 		} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
 			start = len(args)
@@ -260,20 +255,20 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
 		result_2 := make([]string, 0, len(args)-start)
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-		_t10 := len(args)
+		_t9 := len(args)
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-		for i_2 := start; i_2 < _t10; i_2++ {
+		for i_2 := start; i_2 < _t9; i_2++ {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
 			result_2 = append(result_2, args[i_2])
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:64:55
-		_t8 = result_2
+		_t7 = result_2
 	} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:64:77
-		_t8 = []string{}
+		_t7 = []string{}
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:64:5
-	return NewParsedCommand(flags, _t8, repeated)
+	return NewParsedCommand(flags, _t7, repeated)
 }
 
 //line ../../../src/main/kotlin/NativeBuild.kt:66:1
@@ -289,27 +284,7 @@ func ParseTags(text string, what string) []string {
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:73:9
 		for _, c := range t {
-			var _t1 bool
-//line ../../../src/main/kotlin/NativeBuild.kt:74:19
-			var _t2 bool
-//line ../../../src/main/kotlin/NativeBuild.kt:74:21
-			if unicode.IsLetter(c) || unicode.IsDigit(c) {
-//line ../../../src/main/kotlin/NativeBuild.kt:74:21
-				_t2 = true
-			} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:74:42
-				_t2 = c == '_'
-			}
-//line ../../../src/main/kotlin/NativeBuild.kt:74:19
-			if _t2 {
-//line ../../../src/main/kotlin/NativeBuild.kt:74:19
-				_t1 = true
-			} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:74:54
-				_t1 = c == '.'
-			}
-//line ../../../src/main/kotlin/NativeBuild.kt:74:17
-			if !_t1 {
+			if !(unicode.IsLetter(c) || unicode.IsDigit(c) || c == '_' || c == '.') {
 //line ../../../src/main/kotlin/NativeBuild.kt:74:65
 				panic(NewGoktException(what+" needs Go build tags (letters, digits, _ and .) separated by commas, got '"+t+"'", 1))
 			}
@@ -452,14 +427,11 @@ func BuildTags(flag []string, config *GoktYaml) []string {
 		_t1 = flag
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:118:5
-	var tags []string
+	tags := _t1
 //line ../../../src/main/kotlin/NativeBuild.kt:118:16
-	if _t1 == nil {
+	if tags == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:118:106
 		tags = config.BuildTags
-	} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:118:16
-		tags = _t1
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:119:17
 	seen := map[string]struct{}{}

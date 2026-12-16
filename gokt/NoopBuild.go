@@ -979,14 +979,11 @@ func ResolveTagList(flag []string, config *GoktYaml, env func(string) string) []
 		_t1 = flag
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:320:5
-	var tags []string
+	tags := _t1
 //line ../../../src/main/kotlin/NoopBuild.kt:320:16
-	if _t1 == nil {
+	if tags == nil {
 //line ../../../src/main/kotlin/NoopBuild.kt:320:118
 		tags = config.BuildTags
-	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:320:16
-		tags = _t1
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:321:17
 	seen := map[string]struct{}{}
@@ -1051,45 +1048,43 @@ func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests boo
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:338:9
 	_t8 := &rt.Pair[string, string]{First: "flags", Second: "debug=" + strconv.FormatBool(debug) + " transitive=" + strconv.FormatBool(transitive) + " tests=" + strconv.FormatBool(tests) + " export=" + strconv.FormatBool(exportCheck) + " tags=" + result_1}
-	_t9 := DIGEST_ENV_KEYS
-//line ../../../src/main/kotlin/NoopBuild.kt:339:48
 	result_2 := ""
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
-	_t10 := len(_t9)
+	_t9 := len(DIGEST_ENV_KEYS)
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
-	for i := 0; i < _t10; i++ {
+	for i := 0; i < _t9; i++ {
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
 		if i > 0 {
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
 			result_2 += "\n"
 		}
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
-		_t11 := _t9[i]
+		_t10 := DIGEST_ENV_KEYS[i]
 //line ../../../src/main/kotlin/NoopBuild.kt:339:48
-		result_2 = result_2 + _t11 + "=" + env(_t11)
+		result_2 = result_2 + _t10 + "=" + env(_t10)
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:339:9
-	_t12 := &rt.Pair[string, string]{First: "env", Second: Sha256Text(result_2)}
-	_t13 := &rt.Pair[string, string]{First: "sources", Second: Sha256Text(sources)}
-	_t14 := layout.Libraries
+	_t11 := &rt.Pair[string, string]{First: "env", Second: Sha256Text(result_2)}
+	_t12 := &rt.Pair[string, string]{First: "sources", Second: Sha256Text(sources)}
+	_t13 := layout.Libraries
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
 	result_3 := ""
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
-	_t15 := len(_t14)
+	_t14 := len(_t13)
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
-	for i := 0; i < _t15; i++ {
+	for i := 0; i < _t14; i++ {
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
 		if i > 0 {
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
 			result_3 += "\n"
 		}
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
-		_t16 := _t14[i]
+		_t15 := _t13[i]
 //line ../../../src/main/kotlin/NoopBuild.kt:341:58
-		result_3 += dependencyLine(_t16)
+		result_3 += dependencyLine(_t15)
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:334:5
-	return []*rt.Pair[string, string]{_t4, _t5, _t6, _t8, _t12, _t13, &rt.Pair[string, string]{First: "dependencies", Second: Sha256Text(result_3)}, &rt.Pair[string, string]{First: "resources", Second: TreeDigest(filepath.Join(root, "src/main/resources"))}, &rt.Pair[string, string]{First: "go.mod", Second: hashOrAbsent(filepath.Join(root, "go.mod"))}, &rt.Pair[string, string]{First: "go.sum", Second: hashOrAbsent(filepath.Join(root, "go.sum"))}, &rt.Pair[string, string]{First: "gokt.yaml", Second: hashOrAbsent(filepath.Join(root, "gokt.yaml"))}, &rt.Pair[string, string]{First: "replaces", Second: LocalReplacesDigest(root)}}
+	return []*rt.Pair[string, string]{_t4, _t5, _t6, _t8, _t11, _t12, &rt.Pair[string, string]{First: "dependencies", Second: Sha256Text(result_3)}, &rt.Pair[string, string]{First: "resources", Second: TreeDigest(filepath.Join(root, "src/main/resources"))}, &rt.Pair[string, string]{First: "go.mod", Second: hashOrAbsent(filepath.Join(root, "go.mod"))}, &rt.Pair[string, string]{First: "go.sum", Second: hashOrAbsent(filepath.Join(root, "go.sum"))}, &rt.Pair[string, string]{First: "gokt.yaml", Second: hashOrAbsent(filepath.Join(root, "gokt.yaml"))}, &rt.Pair[string, string]{First: "replaces", Second: LocalReplacesDigest(root)}}
 }
 
 //line ../../../src/main/kotlin/NoopBuild.kt:349:1

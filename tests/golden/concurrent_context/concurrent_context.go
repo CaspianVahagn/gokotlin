@@ -93,11 +93,9 @@ func main() {
 	}()
 	fmt.Println("deadline: " + Describe(dated))
 //line concurrent_context.kt:48:23
-	_t4 := RequestKey
-//line concurrent_context.kt:48:23
-	_t5 := NewRequestId("req-7")
+	_t4 := NewRequestId("req-7")
 //line concurrent_context.kt:48:5
-	withId := context.WithValue(root, _t4, _t5)
+	withId := context.WithValue(root, RequestKey, _t4)
 	fmt.Println("value: " + Describe(withId))
 	inner, stopInner := context.WithCancel(withId)
 	defer func() {

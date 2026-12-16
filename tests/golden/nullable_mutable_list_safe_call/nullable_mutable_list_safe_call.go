@@ -265,41 +265,39 @@ func main() {
 	var _t37 *int
 //line nullable_mutable_list_safe_call.kt:21:21
 	if _t36 != nil {
-//line nullable_mutable_list_safe_call.kt:21:21
-		_t38 := _t36
 //line nullable_mutable_list_safe_call.kt:21:27
-		_t37 = rt.Ptr(len(*_t38) + 1)
+		_t37 = rt.Ptr(len(*_t36) + 1)
 	}
 //line nullable_mutable_list_safe_call.kt:21:5
 	fmt.Println(rt.Str(_t37))
-	_t39 := m["a"]
+	_t38 := m["a"]
 //line nullable_mutable_list_safe_call.kt:22:21
-	var _t40 *string
+	var _t39 *string
 //line nullable_mutable_list_safe_call.kt:22:21
-	if _t39 != nil {
+	if _t38 != nil {
 //line nullable_mutable_list_safe_call.kt:22:21
-		_t41 := *_t39
+		_t40 := *_t38
 //line nullable_mutable_list_safe_call.kt:22:21
-		if len(_t41) == 0 {
+		if len(_t40) == 0 {
 //line nullable_mutable_list_safe_call.kt:22:21
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line nullable_mutable_list_safe_call.kt:22:21
-		_t40 = rt.Ptr(_t41[0])
+		_t39 = rt.Ptr(_t40[0])
 	}
 //line nullable_mutable_list_safe_call.kt:22:5
-	fmt.Println(rt.Str(_t40))
-	_t42 := m["a"]
+	fmt.Println(rt.Str(_t39))
+	_t41 := m["a"]
 //line nullable_mutable_list_safe_call.kt:23:21
-	var _t43 []string
+	var _t42 []string
 //line nullable_mutable_list_safe_call.kt:23:21
-	if _t42 != nil {
+	if _t41 != nil {
 //line nullable_mutable_list_safe_call.kt:23:21
-		_t44 := *_t42
+		_t43 := *_t41
 //line nullable_mutable_list_safe_call.kt:23:21
 		result_6 := []string{}
 //line nullable_mutable_list_safe_call.kt:23:21
-		for _, it := range _t44 {
+		for _, it := range _t43 {
 //line nullable_mutable_list_safe_call.kt:23:21
 			if it != "x" {
 //line nullable_mutable_list_safe_call.kt:23:21
@@ -307,66 +305,66 @@ func main() {
 			}
 		}
 //line nullable_mutable_list_safe_call.kt:23:21
-		_t43 = result_6
+		_t42 = result_6
 	}
 //line nullable_mutable_list_safe_call.kt:23:5
-	fmt.Println(rt.ToStringNull(_t43))
-	_t45 := m["a"]
+	fmt.Println(rt.ToStringNull(_t42))
+	_t44 := m["a"]
 //line nullable_mutable_list_safe_call.kt:24:21
-	var _t46 *int
+	var _t45 *int
 //line nullable_mutable_list_safe_call.kt:24:21
-	if _t45 != nil {
+	if _t44 != nil {
 //line nullable_mutable_list_safe_call.kt:24:21
-		_t46 = rt.Ptr(slices.Index(*_t45, "y"))
+		_t45 = rt.Ptr(slices.Index(*_t44, "y"))
 	}
 //line nullable_mutable_list_safe_call.kt:24:5
-	fmt.Println(rt.Str(_t46))
-	_t47 := m["a"]
+	fmt.Println(rt.Str(_t45))
+	_t46 := m["a"]
 //line nullable_mutable_list_safe_call.kt:25:21
-	var _t48 []string
+	var _t47 []string
 //line nullable_mutable_list_safe_call.kt:25:21
-	if _t47 != nil {
+	if _t46 != nil {
 //line nullable_mutable_list_safe_call.kt:25:21
-		_t48 = rt.SortedOrdered(*_t47)
+		_t47 = rt.SortedOrdered(*_t46)
 	}
 //line nullable_mutable_list_safe_call.kt:25:5
-	fmt.Println(rt.ToStringNull(_t48))
-	_t49 := m["a"]
+	fmt.Println(rt.ToStringNull(_t47))
+	_t48 := m["a"]
 //line nullable_mutable_list_safe_call.kt:26:21
-	var _t50 []string
+	var _t49 []string
 //line nullable_mutable_list_safe_call.kt:26:21
-	if _t49 != nil {
+	if _t48 != nil {
 //line nullable_mutable_list_safe_call.kt:26:21
-		_t50 = append([]string{}, *_t49...)
+		_t49 = append([]string{}, *_t48...)
 	}
 //line nullable_mutable_list_safe_call.kt:26:5
-	fmt.Println(rt.ToStringNull(_t50))
-	_t51 := m["a"]
+	fmt.Println(rt.ToStringNull(_t49))
+	_t50 := m["a"]
 //line nullable_mutable_list_safe_call.kt:27:13
-	if _t51 != nil {
+	if _t50 != nil {
 //line nullable_mutable_list_safe_call.kt:27:5
-		_t52 := _t51
+		_t51 := _t50
 //line nullable_mutable_list_safe_call.kt:27:13
-		*_t52 = append(*_t52, "z")
+		*_t51 = append(*_t51, "z")
 	}
 //line nullable_mutable_list_safe_call.kt:28:13
-	_t53 := m["a"]
+	_t52 := m["a"]
 //line nullable_mutable_list_safe_call.kt:28:21
-	var _t54 *string
+	var _t53 *string
 //line nullable_mutable_list_safe_call.kt:28:21
-	if _t53 != nil {
+	if _t52 != nil {
 //line nullable_mutable_list_safe_call.kt:28:21
-		_t55 := *_t53
+		_t54 := *_t52
 //line nullable_mutable_list_safe_call.kt:28:21
-		if len(_t55) == 0 {
+		if len(_t54) == 0 {
 //line nullable_mutable_list_safe_call.kt:28:21
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line nullable_mutable_list_safe_call.kt:28:21
-		_t54 = rt.Ptr(_t55[len(_t55)-1])
+		_t53 = rt.Ptr(_t54[len(_t54)-1])
 	}
 //line nullable_mutable_list_safe_call.kt:28:5
-	fmt.Println(rt.Str(_t54))
+	fmt.Println(rt.Str(_t53))
 	var maybe *[]int
 //line nullable_mutable_list_safe_call.kt:29:40
 	if len(m) > 5 {
@@ -375,51 +373,51 @@ func main() {
 		maybe = &[]int{4, 5}
 	}
 //line nullable_mutable_list_safe_call.kt:30:20
-	var _t56 *int
+	var _t55 *int
 //line nullable_mutable_list_safe_call.kt:30:20
 	if maybe != nil {
 //line nullable_mutable_list_safe_call.kt:30:20
-		_t57 := *maybe
+		_t56 := *maybe
 //line nullable_mutable_list_safe_call.kt:30:20
 		total_1 := 0
 //line nullable_mutable_list_safe_call.kt:30:20
-		for _, element := range _t57 {
+		for _, element := range _t56 {
 //line nullable_mutable_list_safe_call.kt:30:20
 			total_1 += element
 		}
 //line nullable_mutable_list_safe_call.kt:30:20
-		_t56 = rt.Ptr(total_1)
+		_t55 = rt.Ptr(total_1)
 	}
 //line nullable_mutable_list_safe_call.kt:30:5
-	fmt.Println(rt.Str(_t56))
-	var _t58 []int
+	fmt.Println(rt.Str(_t55))
+	var _t57 []int
 //line nullable_mutable_list_safe_call.kt:31:20
 	if maybe != nil {
 //line nullable_mutable_list_safe_call.kt:31:20
-		_t59 := *maybe
+		_t58 := *maybe
 //line nullable_mutable_list_safe_call.kt:31:20
-		result_7 := make([]int, 0, len(_t59))
+		result_7 := make([]int, 0, len(_t58))
 //line nullable_mutable_list_safe_call.kt:31:20
-		_t60 := len(_t59)
+		_t59 := len(_t58)
 //line nullable_mutable_list_safe_call.kt:31:20
-		for i := 0; i < _t60; i++ {
+		for i := 0; i < _t59; i++ {
 //line nullable_mutable_list_safe_call.kt:31:20
-			result_7 = append(result_7, _t59[len(_t59)-1-i])
+			result_7 = append(result_7, _t58[len(_t58)-1-i])
 		}
 //line nullable_mutable_list_safe_call.kt:31:20
-		_t58 = result_7
+		_t57 = result_7
 	}
 //line nullable_mutable_list_safe_call.kt:31:5
-	fmt.Println(rt.ToStringNull(_t58))
-	var _t61 *bool
+	fmt.Println(rt.ToStringNull(_t57))
+	var _t60 *bool
 //line nullable_mutable_list_safe_call.kt:32:20
 	if maybe != nil {
 //line nullable_mutable_list_safe_call.kt:32:20
-		_t62 := *maybe
+		_t61 := *maybe
 //line nullable_mutable_list_safe_call.kt:32:20
 		found := false
 //line nullable_mutable_list_safe_call.kt:32:20
-		for _, it := range _t62 {
+		for _, it := range _t61 {
 //line nullable_mutable_list_safe_call.kt:32:20
 			if it > 4 {
 //line nullable_mutable_list_safe_call.kt:32:20
@@ -429,8 +427,8 @@ func main() {
 			}
 		}
 //line nullable_mutable_list_safe_call.kt:32:20
-		_t61 = rt.Ptr(found)
+		_t60 = rt.Ptr(found)
 	}
 //line nullable_mutable_list_safe_call.kt:32:5
-	fmt.Println(rt.Str(_t61))
+	fmt.Println(rt.Str(_t60))
 }

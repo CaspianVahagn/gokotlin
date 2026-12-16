@@ -316,35 +316,33 @@ func VaInts(xs ...*int) string {
 //line vararg_spread_widen.kt:41:1
 func VaShapes(xs ...Shape) string {
 //line vararg_spread_widen.kt:41:46
-	_t1 := xs
-//line vararg_spread_widen.kt:41:46
 	result := ""
 //line vararg_spread_widen.kt:41:46
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:41:46
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:41:46
 		if i > 0 {
 //line vararg_spread_widen.kt:41:46
 			result += " "
 		}
 //line vararg_spread_widen.kt:41:46
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:41:66
-		var _t4 string
+		var _t3 string
 //line vararg_spread_widen.kt:41:70
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_spread_widen.kt:41:82
-			_t4 = "null"
-		} else if rt.Is[*Circle](_t3) {
+			_t3 = "null"
+		} else if rt.Is[*Circle](_t2) {
 //line vararg_spread_widen.kt:41:112
-			_t4 = "circle"
+			_t3 = "circle"
 		} else {
 //line vararg_spread_widen.kt:41:126
-			_t4 = "shape"
+			_t3 = "shape"
 		}
 //line vararg_spread_widen.kt:41:46
-		result += _t4
+		result += _t3
 	}
 //line vararg_spread_widen.kt:41:135
 	return result
@@ -353,35 +351,33 @@ func VaShapes(xs ...Shape) string {
 //line vararg_spread_widen.kt:43:1
 func VaNamed(xs ...Named) string {
 //line vararg_spread_widen.kt:43:45
-	_t1 := xs
-//line vararg_spread_widen.kt:43:45
 	result := ""
 //line vararg_spread_widen.kt:43:45
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:43:45
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:43:45
 		if i > 0 {
 //line vararg_spread_widen.kt:43:45
 			result += " "
 		}
 //line vararg_spread_widen.kt:43:45
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:43:65
-		var _t4 string
+		var _t3 string
 //line vararg_spread_widen.kt:43:69
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_spread_widen.kt:43:81
-			_t4 = "null"
-		} else if rt.Is[Label](_t3) {
+			_t3 = "null"
+		} else if rt.Is[Label](_t2) {
 //line vararg_spread_widen.kt:43:110
-			_t4 = "label:" + _t3.(Label).Name()
+			_t3 = "label:" + _t2.(Label).Name()
 		} else {
 //line vararg_spread_widen.kt:43:139
-			_t4 = _t3.Name()
+			_t3 = _t2.Name()
 		}
 //line vararg_spread_widen.kt:43:45
-		result += _t4
+		result += _t3
 	}
 //line vararg_spread_widen.kt:43:147
 	return result
@@ -390,22 +386,20 @@ func VaNamed(xs ...Named) string {
 //line vararg_spread_widen.kt:45:1
 func VaT[T any](xs ...T) string {
 //line vararg_spread_widen.kt:45:40
-	_t1 := xs
-//line vararg_spread_widen.kt:45:40
 	result := ""
 //line vararg_spread_widen.kt:45:40
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:45:40
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:45:40
 		if i > 0 {
 //line vararg_spread_widen.kt:45:40
 			result += " "
 		}
 //line vararg_spread_widen.kt:45:40
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:45:40
-		result += TakeAnyN(rt.Erase(_t3))
+		result += TakeAnyN(rt.Erase(_t2))
 	}
 //line vararg_spread_widen.kt:45:74
 	return result
@@ -414,22 +408,20 @@ func VaT[T any](xs ...T) string {
 //line vararg_spread_widen.kt:47:1
 func VaTN[T any](xs ...T) string {
 //line vararg_spread_widen.kt:47:42
-	_t1 := xs
-//line vararg_spread_widen.kt:47:42
 	result := ""
 //line vararg_spread_widen.kt:47:42
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:47:42
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:47:42
 		if i > 0 {
 //line vararg_spread_widen.kt:47:42
 			result += " "
 		}
 //line vararg_spread_widen.kt:47:42
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:47:42
-		result += TakeAnyN(rt.Erase(_t3))
+		result += TakeAnyN(rt.Erase(_t2))
 	}
 //line vararg_spread_widen.kt:47:76
 	return result

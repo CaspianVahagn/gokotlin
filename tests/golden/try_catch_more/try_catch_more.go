@@ -406,7 +406,7 @@ func main() {
 			}
 //line try_catch_more.kt:124:13
 		}()
-//line try_catch_more.kt:124:13
+//line try_catch_more.kt:124:26
 		_t1 = Fail(3)
 //line try_catch_more.kt:124:13
 	}()
@@ -431,7 +431,7 @@ func main() {
 			}
 //line try_catch_more.kt:125:13
 		}()
-//line try_catch_more.kt:125:13
+//line try_catch_more.kt:125:26
 		_t3 = Fail(4) + 1
 //line try_catch_more.kt:125:13
 	}()

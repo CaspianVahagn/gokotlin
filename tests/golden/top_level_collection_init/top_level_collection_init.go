@@ -38,12 +38,10 @@ var Doubled = func() []int {
 
 //line top_level_collection_init.kt:11:1
 var EvenSquares = func() []int {
-//line top_level_collection_init.kt:11:19
-	_t1 := Xs
 //line top_level_collection_init.kt:11:22
-	result := make([]int, 0, len(_t1))
+	result := make([]int, 0, len(Xs))
 //line top_level_collection_init.kt:11:22
-	for _, it := range _t1 {
+	for _, it := range Xs {
 //line top_level_collection_init.kt:11:22
 		if it%2 == 0 {
 //line top_level_collection_init.kt:11:45
@@ -75,11 +73,9 @@ var Total = func() int {
 //line top_level_collection_init.kt:13:1
 var AfterDoubled = func() []int {
 //line top_level_collection_init.kt:13:28
-	_t1 := Doubled
+	result := make([]int, 0, len(Doubled))
 //line top_level_collection_init.kt:13:28
-	result := make([]int, 0, len(_t1))
-//line top_level_collection_init.kt:13:28
-	for _, it := range _t1 {
+	for _, it := range Doubled {
 //line top_level_collection_init.kt:13:28
 		result = append(result, it+Total)
 	}
@@ -91,11 +87,9 @@ var AfterDoubled = func() []int {
 //line top_level_collection_init.kt:14:1
 var Noted = func() []int {
 //line top_level_collection_init.kt:14:16
-	_t1 := Xs
+	result := make([]int, 0, len(Xs))
 //line top_level_collection_init.kt:14:16
-	result := make([]int, 0, len(_t1))
-//line top_level_collection_init.kt:14:16
-	for _, it := range _t1 {
+	for _, it := range Xs {
 //line top_level_collection_init.kt:14:16
 		result = append(result, Note(it))
 	}

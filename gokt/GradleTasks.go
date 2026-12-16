@@ -108,9 +108,7 @@ func ParseTaskListing(text string, self string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:40:21
 	for _, it := range lines {
 //line ../../../src/main/kotlin/GradleTasks.kt:40:21
-		_t1 := it
-//line ../../../src/main/kotlin/GradleTasks.kt:40:21
-		for _, inner := range _t1 {
+		for _, inner := range it {
 //line ../../../src/main/kotlin/GradleTasks.kt:40:21
 			all = append(all, inner)
 		}

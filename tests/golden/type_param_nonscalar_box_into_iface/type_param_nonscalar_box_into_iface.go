@@ -326,22 +326,20 @@ func ViaDnn[U any](u U) string {
 //line type_param_nonscalar_box_into_iface.kt:77:1
 func Names(ns ...Named) string {
 //line type_param_nonscalar_box_into_iface.kt:77:43
-	_t1 := ns
-//line type_param_nonscalar_box_into_iface.kt:77:43
 	result := ""
 //line type_param_nonscalar_box_into_iface.kt:77:43
-	_t2 := len(_t1)
+	_t1 := len(ns)
 //line type_param_nonscalar_box_into_iface.kt:77:43
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line type_param_nonscalar_box_into_iface.kt:77:43
 		if i > 0 {
 //line type_param_nonscalar_box_into_iface.kt:77:43
 			result += " "
 		}
 //line type_param_nonscalar_box_into_iface.kt:77:43
-		_t3 := _t1[i]
+		_t2 := ns[i]
 //line type_param_nonscalar_box_into_iface.kt:77:43
-		result += TakeNamed(_t3)
+		result += TakeNamed(_t2)
 	}
 //line type_param_nonscalar_box_into_iface.kt:77:78
 	return result

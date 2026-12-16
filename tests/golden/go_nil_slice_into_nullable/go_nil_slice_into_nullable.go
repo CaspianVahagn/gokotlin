@@ -308,7 +308,11 @@ func main() {
 	}
 //line go_nil_slice_into_nullable.kt:134:5
 	fmt.Println("list elements: " + rt.ToString(result_2))
-	maps_ := map[string]map[string]string{"clone": rt.OrEmptyMap(maps.Clone[map[string]string, string, string](b.Headers)), "field": rt.OrEmptyMap(b.Headers)}
+	maps_ := map[string]map[string]string{
+		"clone": rt.OrEmptyMap(maps.Clone[map[string]string, string, string](b.Headers)),
+		"field": rt.OrEmptyMap(b.Headers),
+	}
+//line go_nil_slice_into_nullable.kt:136:40
 	_t5 := rt.SliceIterable[map[string]string](rt.Values(maps_))
 //line go_nil_slice_into_nullable.kt:136:40
 	result_3 := []bool{}

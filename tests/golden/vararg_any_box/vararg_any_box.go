@@ -169,32 +169,30 @@ func VaInts(xs ...*int) string {
 //line vararg_any_box.kt:19:1
 func VaShapes(xs ...Shape) string {
 //line vararg_any_box.kt:19:46
-	_t1 := xs
-//line vararg_any_box.kt:19:46
 	result := ""
 //line vararg_any_box.kt:19:46
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_any_box.kt:19:46
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_any_box.kt:19:46
 		if i > 0 {
 //line vararg_any_box.kt:19:46
 			result += " "
 		}
 //line vararg_any_box.kt:19:46
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_any_box.kt:19:66
-		var _t4 string
+		var _t3 string
 //line vararg_any_box.kt:19:70
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_any_box.kt:19:82
-			_t4 = "null"
+			_t3 = "null"
 		} else {
 //line vararg_any_box.kt:19:94
-			_t4 = "shape"
+			_t3 = "shape"
 		}
 //line vararg_any_box.kt:19:46
-		result += _t4
+		result += _t3
 	}
 //line vararg_any_box.kt:19:103
 	return result
@@ -203,22 +201,20 @@ func VaShapes(xs ...Shape) string {
 //line vararg_any_box.kt:21:1
 func VaT[T any](xs ...T) string {
 //line vararg_any_box.kt:21:40
-	_t1 := xs
-//line vararg_any_box.kt:21:40
 	result := ""
 //line vararg_any_box.kt:21:40
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_any_box.kt:21:40
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_any_box.kt:21:40
 		if i > 0 {
 //line vararg_any_box.kt:21:40
 			result += " "
 		}
 //line vararg_any_box.kt:21:40
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_any_box.kt:21:40
-		result += TakeAnyN(rt.Erase(_t3))
+		result += TakeAnyN(rt.Erase(_t2))
 	}
 //line vararg_any_box.kt:21:74
 	return result

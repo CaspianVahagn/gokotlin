@@ -569,11 +569,11 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         override fun visitBlock(expression: IrBlock): IrExpression {
             expression.transformChildrenVoid(this)
             return when {
-                expression is IrReturnableBlock -> convert(expression)
+                expression is IrReturnableBlock -> oneExpression(convert(expression))
                 expression is IrInlinedFunctionBlock -> expression // flattened by its returnable block
                 expression.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER -> {
                     collapse(expression.statements) { it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
-                    expression
+                    oneExpression(expression)
                 }
                 else -> {
                     // a fused chain (P-142): its locals before the loop are named like the hoisted locals of an inlined call, in the order of the code
@@ -585,6 +585,21 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 }
             }
         }
+    }
+
+    /**
+     * P-337 (MK-27): what is left of an inlined call (its block, the argument container around it) when that is one expression of the block's own type and nothing
+     * else (`'-'.b` of `inline val Char.b get() = code.toByte()`: `int8('-')`): that expression. A block holds no value of its own, so the two are the same, and
+     * the expression stays an operand where it is (`a && line[1] == '-'.b` is Go's `&&`, not a result temporary assigned in an `if`).
+     */
+    private fun oneExpression(e: IrExpression): IrExpression {
+        var x = e
+        while (x is IrBlock && x !is IrReturnableBlock && x !is IrInlinedFunctionBlock && (x.origin == null || x.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER)) {
+            val only = x.statements.singleOrNull() as? IrExpression ?: break
+            if (only.type != x.type || only is IrReturnableBlock || only is IrInlinedFunctionBlock) break
+            x = only
+        }
+        return x
     }
 
     private fun temp(type: IrType, at: IrElement): IrVariable = temp(type, at.startOffset, at.endOffset)
@@ -655,7 +670,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             }
             val rest = stmts.subList(i + 1, stmts.size)
             val reads = countReads(rest, v.symbol)
-            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && goValue(init, rest)) ||
+            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && goValue(init, rest)) || topLevelVal(init, rest) || sameGoCast(init, rest) ||
                 (init is IrGetValue && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
             when {
                 trivial -> {
@@ -714,7 +729,9 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private fun betaReduce(stmts: MutableList<IrStatement>, from: Int, v: IrVariable, lambda: IrFunctionExpression): Boolean {
         val f = lambda.function
         val body0 = f.body as? IrBlockBody ?: return false
-        if (f.isSuspend || f.typeParameters.isNotEmpty() || f.parameters.any { it.kind != IrParameterKind.Regular }) return false
+        // P-337 (MK-28): the receiver of a lambda with receiver (`configure: Settings.() -> Unit = {}`, the default value of an inline function's parameter, which the
+        // inliner leaves a value) is its first argument, as for the inliner's own lambdas
+        if (f.isSuspend || f.typeParameters.isNotEmpty() || f.parameters.any { it.kind != IrParameterKind.Regular && it.kind != IrParameterKind.ExtensionReceiver }) return false
         var site: IrCall? = null
         var siteFn: IrFunction = functions.last()
         for (j in from until stmts.size) stmts[j].accept(object : IrVisitorVoid() {
@@ -754,7 +771,10 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         val bind = ArrayList<Pair<IrValueParameter, IrVariable>>()
         for ((k, p) in f.parameters.withIndex()) {
             val arg = call.arguments[k + 1]!!
-            val pv = buildVariable(siteFn, arg.startOffset, arg.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, p.name, p.type, isVar = false)
+            val receiver = p.kind == IrParameterKind.ExtensionReceiver
+            // the receiver keeps its special name `<this>` while [collapse] may replace it by its argument (a special name lends no name to the argument's variable)
+            val origin = if (receiver) IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER else IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER
+            val pv = buildVariable(siteFn, arg.startOffset, arg.endOffset, origin, p.name, p.type, isVar = false)
             pv.initializer = arg
             bind += p to pv
             body += pv
@@ -775,6 +795,14 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         })
         body += inner
         val replacement = convertBody(call.startOffset, call.endOffset, call.type, f.symbol, false, body)
+        // P-337: a receiver that stays a variable (its argument is no value that may be read in place) is named after its type, as [nameReceivers] names the inliner's
+        for ((p, pv) in bind) if (p.kind == IrParameterKind.ExtensionReceiver && pv.name.isSpecial) replacement.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration === pv) pv.name = Name.identifier((receiverName(p.type) ?: "receiver").let { n -> fillNames(); if (n in allNames) fresh(n) else n.also { allNames += it } })
+                super.visitVariable(declaration)
+            }
+        })
         val swap = object : IrElementTransformerVoid() {
             override fun visitCall(expression: IrCall): IrExpression = if (expression === call) replacement else super.visitCall(expression)
         }
@@ -945,6 +973,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 is IrConstructorCall -> by.deepCopyWithSymbols()
                 is IrConst -> IrConstImpl(s, e, by.type, by.kind, by.value)
                 is IrGetValue -> IrGetValueImpl(s, e, by.type, by.symbol, null)
+                is IrTypeOperatorCall -> by.deepCopyWithSymbols()
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)
             }
         }
@@ -976,14 +1005,42 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         return n
     }
 
-    private fun declares(stmts: List<IrStatement>, name: String): Boolean {
+    private fun declares(stmts: List<IrStatement>, name: String, ignoreCase: Boolean = false): Boolean {
         var found = false
         for (st in stmts) st.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() == name) found = true; super.visitVariable(declaration) }
-            override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString() == name) found = true }
+            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString().equals(name, ignoreCase)) found = true; super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString().equals(name, ignoreCase)) found = true }
+            override fun visitSimpleFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrSimpleFunction) {
+                if (ignoreCase && declaration.name.asString().equals(name, ignoreCase = true)) found = true
+                super.visitSimpleFunction(declaration)
+            }
         }, null)
         return found
+    }
+
+    /**
+     * P-337 (MK-27): [e] is the smart cast of a `val` or a parameter that no declaration of [rest] hides to a type of the same Go type (`vs` of `MutableMap<K, V>?` as the
+     * `Map<K, V>` receiver of the inline `contains`, both `map[K]V`): no Go code, so a read of it, like the read of the `val` (`vs == nil || !rt.HasKey(vs, key)`).
+     * Not for a box (`Int?` to `Int` reads the box), an `Opt`, a type parameter, or a type that TypeMapper cannot name yet (a class of the program).
+     */
+    private fun sameGoCast(e: IrExpression, rest: List<IrStatement>): Boolean {
+        val c = e as? IrTypeOperatorCall ?: return false
+        val read = c.argument as? IrGetValue ?: return false
+        if (c.operator != IrTypeOperator.IMPLICIT_CAST || !goValue(read, rest)) return false
+        if (TypeMapper.isBoxed(read.type) || TypeMapper.isOpt(read.type) || TypeMapper.isTypeParam(read.type) || TypeMapper.isTypeParam(c.typeOperand)) return false
+        val to = TypeMapper.map(c.typeOperand) ?: return false
+        return to == TypeMapper.map(read.type)
+    }
+
+    /**
+     * P-337 (MK-29): [e] reads a top-level `val` of this Go package that never changes ([stableTopLevelVal]): an argument that is such a read is that read where the
+     * inlined body uses it, as a local `val` is (`renderAttributes(w, source, node, EmphasisAttributeFilter, rc)`, not `_t1 := EmphasisAttributeFilter` before the body).
+     * Not when a declaration of [rest] could hide its Go name (the Kotlin name, capitalised when exported: compared ignoring case).
+     */
+    private fun topLevelVal(e: IrExpression, rest: List<IrStatement>): Boolean {
+        val property = stableTopLevelVal(e, file.packageFqName) ?: return false
+        return !declares(rest, property.name.asString(), ignoreCase = true)
     }
 
     /**

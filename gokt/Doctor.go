@@ -435,23 +435,21 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	if jdk != nil && jdk.Home == JdkHomeIn(DownloadedJdk(s)) && !s.NoDownload {
 		newer := NewerJdkUrl(s)
 		if newer != nil {
-			_t18 := REQUIRED_JAVA
-//line ../../../src/main/kotlin/Doctor.kt:129:81
-			_t19 := JdkArchiveName(*newer)
+			_t18 := JdkArchiveName(*newer)
 //line ../../../src/main/kotlin/Doctor.kt:129:141
-			_t20 := DownloadedJdkUrl(s)
+			_t19 := DownloadedJdkUrl(s)
 //line ../../../src/main/kotlin/Doctor.kt:129:141
-			var _t21 string
+			var _t20 string
 //line ../../../src/main/kotlin/Doctor.kt:129:141
-			if _t20 == nil {
+			if _t19 == nil {
 //line ../../../src/main/kotlin/Doctor.kt:129:164
-				_t21 = ""
+				_t20 = ""
 			} else {
 //line ../../../src/main/kotlin/Doctor.kt:129:141
-				_t21 = *_t20
+				_t20 = *_t19
 			}
 //line ../../../src/main/kotlin/Doctor.kt:129:13
-			show("warn", "jdk", "a newer Temurin "+strconv.Itoa(_t18)+" is available ("+_t19+"); the one in use is "+JdkArchiveName(_t21))
+			show("warn", "jdk", "a newer Temurin "+strconv.Itoa(REQUIRED_JAVA)+" is available ("+_t18+"); the one in use is "+JdkArchiveName(_t20))
 			if fix {
 				refreshed := DownloadJdk(s)
 				show("ok", "jdk", "refreshed: JDK "+strconv.Itoa(refreshed.Major)+" at "+refreshed.Home)
@@ -461,16 +459,16 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 		}
 	}
 //line ../../../src/main/kotlin/Doctor.kt:139:44
-	var _t22 *string
+	var _t21 *string
 //line ../../../src/main/kotlin/Doctor.kt:139:44
 	if jdk != nil {
 //line ../../../src/main/kotlin/Doctor.kt:139:44
-		_t22 = rt.Ptr(jdk.Home)
+		_t21 = rt.Ptr(jdk.Home)
 	}
 //line ../../../src/main/kotlin/Doctor.kt:139:18
-	_t23 := JdkLines(candidates, _t22, env.UserHome)
+	_t22 := JdkLines(candidates, _t21, env.UserHome)
 //line ../../../src/main/kotlin/Doctor.kt:139:5
-	for _, line := range _t23 {
+	for _, line := range _t22 {
 //line ../../../src/main/kotlin/Doctor.kt:139:65
 		show("", "", line)
 	}
@@ -482,79 +480,79 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	} else {
 		show("--", "compiler", "gokotlin "+version+" is not cached: the first build downloads its jars (about 60 MB, checksums verified)")
 	}
-	_t24 := s.Home
+	_t23 := s.Home
 //line ../../../src/main/kotlin/Doctor.kt:149:53
-	var _t25 string
+	var _t24 string
 //line ../../../src/main/kotlin/Doctor.kt:149:57
 	if "linux" == "windows" {
 //line ../../../src/main/kotlin/Doctor.kt:149:87
-		_t25 = "bind.exe"
+		_t24 = "bind.exe"
 	} else {
 //line ../../../src/main/kotlin/Doctor.kt:149:103
-		_t25 = "bind"
+		_t24 = "bind"
 	}
 //line ../../../src/main/kotlin/Doctor.kt:149:5
-	bind := filepath.Join(_t24, "bind", version, "bin", _t25)
-	var _t26 string
+	bind := filepath.Join(_t23, "bind", version, "bin", _t24)
+	var _t25 string
 //line ../../../src/main/kotlin/Doctor.kt:150:14
 	if IsFile(bind) {
 //line ../../../src/main/kotlin/Doctor.kt:150:28
-		_t26 = "ok"
+		_t25 = "ok"
 	} else {
 //line ../../../src/main/kotlin/Doctor.kt:150:38
-		_t26 = "--"
+		_t25 = "--"
 	}
 //line ../../../src/main/kotlin/Doctor.kt:150:57
-	var _t27 string
+	var _t26 string
 //line ../../../src/main/kotlin/Doctor.kt:150:61
 	if IsFile(bind) {
 //line ../../../src/main/kotlin/Doctor.kt:150:75
-		_t27 = bind
+		_t26 = bind
 	} else {
 //line ../../../src/main/kotlin/Doctor.kt:150:88
-		_t27 = "not installed for " + version + ": the first build runs go install github.com/CaspianVahagn/gokotlin/bind@" + version
+		_t26 = "not installed for " + version + ": the first build runs go install github.com/CaspianVahagn/gokotlin/bind@" + version
 	}
 //line ../../../src/main/kotlin/Doctor.kt:150:5
-	show(_t26, "gokt-bind", _t27)
+	show(_t25, "gokt-bind", _t26)
 //line ../../../src/main/kotlin/Doctor.kt:152:5
 	base := MavenBase(s, "jitpack")
 	if strings.HasPrefix(base, "file://") {
-		var _t28 string
+		var _t27 string
 //line ../../../src/main/kotlin/Doctor.kt:154:18
 		if IsDirectory(string_removePrefixCompat(base, "file://")) {
 //line ../../../src/main/kotlin/Doctor.kt:154:67
-			_t28 = "ok"
+			_t27 = "ok"
 		} else {
 //line ../../../src/main/kotlin/Doctor.kt:154:77
-			_t28 = "FAIL"
+			_t27 = "FAIL"
 		}
 //line ../../../src/main/kotlin/Doctor.kt:154:9
-		show(_t28, "network", "GOKT_MAVEN_URL "+base+" (a local mirror)")
+		show(_t27, "network", "GOKT_MAVEN_URL "+base+" (a local mirror)")
 	} else {
 		status := Probe(base+"/", time.Second*5)
-		var _t29 string
+		var _t28 string
 //line ../../../src/main/kotlin/Doctor.kt:157:18
 		if strings.HasPrefix(status, "unreachable") {
 //line ../../../src/main/kotlin/Doctor.kt:157:52
-			_t29 = "warn"
+			_t28 = "warn"
 		} else {
 //line ../../../src/main/kotlin/Doctor.kt:157:64
-			_t29 = "ok"
+			_t28 = "ok"
 		}
 //line ../../../src/main/kotlin/Doctor.kt:157:81
-		_t30 := base + ": " + status
+		_t29 := base + ": " + status
 //line ../../../src/main/kotlin/Doctor.kt:157:100
-		var _t31 string
+		var _t30 string
 //line ../../../src/main/kotlin/Doctor.kt:157:104
 		if s.MavenUrl != nil {
 //line ../../../src/main/kotlin/Doctor.kt:157:124
-			_t31 = " (GOKT_MAVEN_URL)"
+			_t30 = " (GOKT_MAVEN_URL)"
 		} else {
 //line ../../../src/main/kotlin/Doctor.kt:157:149
-			_t31 = ""
+			_t30 = ""
 		}
 //line ../../../src/main/kotlin/Doctor.kt:157:9
-		show(_t29, "network", _t30+_t31)
+		show(_t28, "network", _t29+_t30)
 	}
 	var checked *string
 //line ../../../src/main/kotlin/Doctor.kt:159:19
@@ -567,21 +565,21 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	}
 //line ../../../src/main/kotlin/Doctor.kt:160:9
 	if checked != nil {
-		var _t32 *string
+		var _t31 *string
 //line ../../../src/main/kotlin/Doctor.kt:161:42
 		if goPath != nil {
 //line ../../../src/main/kotlin/Doctor.kt:161:68
-			_t32 = Capture("go", []string{"env", "GOVERSION"})
+			_t31 = Capture("go", []string{"env", "GOVERSION"})
 		}
 //line ../../../src/main/kotlin/Doctor.kt:161:116
-		var _t33 *int
+		var _t32 *int
 //line ../../../src/main/kotlin/Doctor.kt:161:116
 		if jdk != nil {
 //line ../../../src/main/kotlin/Doctor.kt:161:116
-			_t33 = rt.Ptr(jdk.Major)
+			_t32 = rt.Ptr(jdk.Major)
 		}
 //line ../../../src/main/kotlin/Doctor.kt:161:9
-		readiness := NewReadinessEnv(_t32, _t33, GOKT_VERSION)
+		readiness := NewReadinessEnv(_t31, _t32, GOKT_VERSION)
 		check := func(dir string, e *ReadinessEnv) []*Finding {
 //line ../../../src/main/kotlin/Doctor.kt:162:59
 			if workspace != nil {
@@ -593,17 +591,17 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 		}
 //line ../../../src/main/kotlin/Doctor.kt:163:9
 		findings := check(*checked, readiness)
-		var _t34 string
+		var _t33 string
 //line ../../../src/main/kotlin/Doctor.kt:164:26
 		if workspace != nil {
 //line ../../../src/main/kotlin/Doctor.kt:164:45
-			_t34 = "workspace"
+			_t33 = "workspace"
 		} else {
 //line ../../../src/main/kotlin/Doctor.kt:164:62
-			_t34 = "project"
+			_t33 = "project"
 		}
 //line ../../../src/main/kotlin/Doctor.kt:164:9
-		fmt.Println("  " + _t34 + " readiness (" + *checked + "):")
+		fmt.Println("  " + _t33 + " readiness (" + *checked + "):")
 		for _, f := range findings {
 //line ../../../src/main/kotlin/Doctor.kt:165:29
 			projectRow(f, tui_)
@@ -672,14 +670,14 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 //line ../../../src/main/kotlin/Doctor.kt:176:26
 			if run == nil {
 //line ../../../src/main/kotlin/Doctor.kt:176:65
-				var _t35 *string
+				var _t34 *string
 //line ../../../src/main/kotlin/Doctor.kt:176:65
 				if jdk != nil {
 //line ../../../src/main/kotlin/Doctor.kt:176:65
-					_t35 = rt.Ptr(jdk.Home)
+					_t34 = rt.Ptr(jdk.Home)
 				}
 //line ../../../src/main/kotlin/Doctor.kt:176:33
-				runner = FixRunner(s, version, tui_, _t35)
+				runner = FixRunner(s, version, tui_, _t34)
 			} else {
 //line ../../../src/main/kotlin/Doctor.kt:176:26
 				runner = run
@@ -715,41 +713,41 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 //line ../../../src/main/kotlin/Doctor.kt:182:17
 				failed = found_2
 			} else {
-				var _t36 string
+				var _t35 string
 //line ../../../src/main/kotlin/Doctor.kt:184:49
 				if fixes == 1 {
 //line ../../../src/main/kotlin/Doctor.kt:184:61
-					_t36 = ""
+					_t35 = ""
 				} else {
 //line ../../../src/main/kotlin/Doctor.kt:184:69
-					_t36 = "es"
+					_t35 = "es"
 				}
 //line ../../../src/main/kotlin/Doctor.kt:184:114
-				var _t37 string
+				var _t36 string
 //line ../../../src/main/kotlin/Doctor.kt:184:118
 				if fixes == 1 {
 //line ../../../src/main/kotlin/Doctor.kt:184:130
-					_t37 = "it"
+					_t36 = "it"
 				} else {
 //line ../../../src/main/kotlin/Doctor.kt:184:140
-					_t37 = "them"
+					_t36 = "them"
 				}
 //line ../../../src/main/kotlin/Doctor.kt:184:17
-				fmt.Println("  " + strconv.Itoa(fixes) + " safe fix" + _t36 + " available: gokt doctor --fix applies " + _t37)
+				fmt.Println("  " + strconv.Itoa(fixes) + " safe fix" + _t35 + " available: gokt doctor --fix applies " + _t36)
 			}
 		}
 	}
-	var _t38 string
+	var _t37 string
 //line ../../../src/main/kotlin/Doctor.kt:188:17
 	if failed {
 //line ../../../src/main/kotlin/Doctor.kt:188:25
-		_t38 = "gokt doctor: problems found"
+		_t37 = "gokt doctor: problems found"
 	} else {
 //line ../../../src/main/kotlin/Doctor.kt:188:60
-		_t38 = "gokt doctor: ok"
+		_t37 = "gokt doctor: ok"
 	}
 //line ../../../src/main/kotlin/Doctor.kt:188:5
-	fmt.Println(_t38)
+	fmt.Println(_t37)
 	if failed {
 //line ../../../src/main/kotlin/Doctor.kt:189:24
 		return 1

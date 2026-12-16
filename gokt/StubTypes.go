@@ -30,13 +30,8 @@ func JvmLetter(c rune) bool {
 
 //line ../../../src/main/kotlin/StubTypes.kt:15:1
 func JvmLetterOrDigit(c rune) bool {
-//line ../../../src/main/kotlin/StubTypes.kt:15:42
-	if int(c) < 65536 {
-//line ../../../src/main/kotlin/StubTypes.kt:15:64
-		return unicode.IsLetter(c) || unicode.IsDigit(c)
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:15:64
-	return false
+//line ../../../src/main/kotlin/StubTypes.kt:15:81
+	return int(c) < 65536 && (unicode.IsLetter(c) || unicode.IsDigit(c))
 }
 
 //line ../../../src/main/kotlin/StubTypes.kt:17:1

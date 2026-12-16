@@ -137,17 +137,12 @@ func NewByCause(e rt.Exception) *ByCause {
 //line exception_super_expression.kt:9:41
 	_t1 := e.Cause()
 //line exception_super_expression.kt:9:41
-	var _t2 rt.Throwable
-//line exception_super_expression.kt:9:41
 	if _t1 == nil {
 //line exception_super_expression.kt:9:52
-		_t2 = e
-	} else {
-//line exception_super_expression.kt:9:41
-		_t2 = _t1
+		_t1 = e
 	}
 //line exception_super_expression.kt:9:1
-	rt.InitThrowableCause(&b.ThrowableBase, b, _t2)
+	rt.InitThrowableCause(&b.ThrowableBase, b, _t1)
 //line exception_super_expression.kt:9:14
 	return b
 }

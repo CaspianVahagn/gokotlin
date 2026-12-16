@@ -242,3 +242,22 @@ private fun breaksOut(loop: IrLoop): Boolean {
     }, null)
     return found
 }
+
+/**
+ * P-337 (MK-29): the property that [e] reads when it is the read of a top-level `val` of the program that never changes once the program runs: the default getter
+ * of a final `val` with a backing field (the Go package variable, set when the package is initialised, before any function runs), declared in [pkg] (its Go name is
+ * not qualified by a package that a local could hide). Not a `var`, a `lateinit`, a delegated property, a custom getter (which may compute a new value each time),
+ * an `expect` / `external` one or a Go binding's (a Go package variable that Go code may change). Null for anything else. Such a read is a value like a local
+ * `val`: it may be read where an inlined body uses it, and no statement between can change it.
+ */
+internal fun stableTopLevelVal(e: IrExpression, pkg: org.jetbrains.kotlin.name.FqName?): org.jetbrains.kotlin.ir.declarations.IrProperty? {
+    val c = e as? IrCall ?: return null
+    val getter = c.symbol.owner
+    val property = getter.correspondingPropertySymbol?.owner ?: return null
+    val file = property.parent as? org.jetbrains.kotlin.ir.declarations.IrFile ?: return null
+    if (property.getter !== getter || getter.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || c.arguments.isNotEmpty() || getter.parameters.isNotEmpty()) return null
+    if (property.isVar || property.isLateinit || property.isDelegated || property.isExpect || property.isExternal || property.backingField == null) return null
+    if (pkg != null && file.packageFqName != pkg) return null
+    if (gokotlin.backend.codegen.GoStub.ofFunction(getter) != null || UserCode.isLibrary(file) || !UserCode.isUser(file)) return null
+    return property
+}

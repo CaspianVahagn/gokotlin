@@ -467,11 +467,9 @@ func Parse(k int) (rt.Opt[Segment], error) {
 //line value_class_multi_field_nullable_members.kt:57:1
 func Count(xs ...*Segment) int {
 //line value_class_multi_field_nullable_members.kt:57:42
-	_t1 := xs
-//line value_class_multi_field_nullable_members.kt:57:42
 	total := 0
 //line value_class_multi_field_nullable_members.kt:57:42
-	for _, it := range _t1 {
+	for _, it := range xs {
 //line value_class_multi_field_nullable_members.kt:57:42
 		if it != nil {
 //line value_class_multi_field_nullable_members.kt:57:42

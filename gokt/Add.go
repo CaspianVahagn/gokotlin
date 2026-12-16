@@ -188,46 +188,26 @@ func ParseAdd(args []string) *AddOptions {
 			Note("add dep needs a project and at least one library: gokt add dep <project> <lib>...")
 			return nil
 		}
-		var _t5 bool
-//line ../../../src/main/kotlin/Add.kt:83:13
-		var _t6 bool
-//line ../../../src/main/kotlin/Add.kt:83:18
-		if len(uses) > 0 {
-//line ../../../src/main/kotlin/Add.kt:83:18
-			_t6 = true
-		} else {
-//line ../../../src/main/kotlin/Add.kt:83:34
-			_t6 = module != nil
-		}
-//line ../../../src/main/kotlin/Add.kt:83:13
-		if _t6 {
-//line ../../../src/main/kotlin/Add.kt:83:13
-			_t5 = true
-		} else {
-//line ../../../src/main/kotlin/Add.kt:83:52
-			_t5 = moveRoot != nil
-		}
-//line ../../../src/main/kotlin/Add.kt:83:13
-		if _t5 {
+		if len(uses) > 0 || module != nil || moveRoot != nil {
 			Note("--uses, --module and --move-root are for gokt add app|lib")
 			return nil
 		}
 	} else {
 		if len(names) != 1 {
-			_t7 := "add " + *kind + " takes one name"
+			_t5 := "add " + *kind + " takes one name"
 //line ../../../src/main/kotlin/Add.kt:89:47
-			var _t8 string
+			var _t6 string
 //line ../../../src/main/kotlin/Add.kt:89:51
 			if len(names) == 0 {
 //line ../../../src/main/kotlin/Add.kt:89:68
-				_t8 = ""
+				_t6 = ""
 			} else {
 //line ../../../src/main/kotlin/Add.kt:89:91
 				result_1 := ""
 //line ../../../src/main/kotlin/Add.kt:89:91
-				_t9 := len(names)
+				_t7 := len(names)
 //line ../../../src/main/kotlin/Add.kt:89:91
-				for i_2 := 0; i_2 < _t9; i_2++ {
+				for i_2 := 0; i_2 < _t7; i_2++ {
 //line ../../../src/main/kotlin/Add.kt:89:91
 					if i_2 > 0 {
 //line ../../../src/main/kotlin/Add.kt:89:91
@@ -237,23 +217,13 @@ func ParseAdd(args []string) *AddOptions {
 					result_1 += names[i_2]
 				}
 //line ../../../src/main/kotlin/Add.kt:89:76
-				_t8 = ", got " + result_1
+				_t6 = ", got " + result_1
 			}
 //line ../../../src/main/kotlin/Add.kt:89:13
-			Note(_t7 + _t8)
+			Note(_t5 + _t6)
 			return nil
 		}
-		var _t10 bool
-//line ../../../src/main/kotlin/Add.kt:92:13
-		if rt.EqVal(kind, "lib") {
-//line ../../../src/main/kotlin/Add.kt:92:35
-			_t10 = len(uses) > 0
-		} else {
-//line ../../../src/main/kotlin/Add.kt:92:35
-			_t10 = false
-		}
-//line ../../../src/main/kotlin/Add.kt:92:13
-		if _t10 {
+		if rt.EqVal(kind, "lib") && len(uses) > 0 {
 			Note("--uses is for gokt add app: a library lists no path: dependencies (ADR-0045), the apps that use it do")
 			return nil
 		}
@@ -308,20 +278,18 @@ func ProjectNameProblem(name string, library bool) *string {
 	}
 	if slices.Contains(rESERVED_NAMES, name) {
 //line ../../../src/main/kotlin/Add.kt:114:95
-		_t1 := rESERVED_NAMES
-//line ../../../src/main/kotlin/Add.kt:114:95
 		result := ""
 //line ../../../src/main/kotlin/Add.kt:114:95
-		_t2 := len(_t1)
+		_t1 := len(rESERVED_NAMES)
 //line ../../../src/main/kotlin/Add.kt:114:95
-		for i := 0; i < _t2; i++ {
+		for i := 0; i < _t1; i++ {
 //line ../../../src/main/kotlin/Add.kt:114:95
 			if i > 0 {
 //line ../../../src/main/kotlin/Add.kt:114:95
 				result += ", "
 			}
 //line ../../../src/main/kotlin/Add.kt:114:95
-			result += _t1[i]
+			result += rESERVED_NAMES[i]
 		}
 //line ../../../src/main/kotlin/Add.kt:114:33
 		return rt.Ptr("'" + name + "' is a directory of the build (" + result + "): pick another name")

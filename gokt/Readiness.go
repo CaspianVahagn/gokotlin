@@ -827,22 +827,20 @@ func checkRt(root string, expected string, out *[]*Finding) {
 	rt := ReadRtRequire(ReadText(goMod))
 	if rt.Replaced {
 		_t1 := LevelOk
-//line ../../../src/main/kotlin/Readiness.kt:243:59
-		_t2 := RT_MODULE
 //line ../../../src/main/kotlin/Readiness.kt:243:102
-		_t3 := rt.Version
+		_t2 := rt.Version
 //line ../../../src/main/kotlin/Readiness.kt:243:102
-		var _t4 string
+		var _t3 string
 //line ../../../src/main/kotlin/Readiness.kt:243:102
-		if _t3 == nil {
+		if _t2 == nil {
 //line ../../../src/main/kotlin/Readiness.kt:243:116
-			_t4 = "none"
+			_t3 = "none"
 		} else {
 //line ../../../src/main/kotlin/Readiness.kt:243:102
-			_t4 = *_t3
+			_t3 = *_t2
 		}
 //line ../../../src/main/kotlin/Readiness.kt:243:13
-		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+_t2+" with a local checkout (version "+_t4+" is not used)", "", nil))
+		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+RT_MODULE+" with a local checkout (version "+_t3+" is not used)", "", nil))
 	} else if rt.Version == nil {
 		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+expected, NewFix("rt", "go get "+RT_MODULE+"@"+expected, expected)))
 	} else if NormalizeVersion(*rt.Version) != NormalizeVersion(expected) {
@@ -871,16 +869,14 @@ var includeBuildLine = regexp.MustCompile(`includeBuild\(\s*"([^"]*gradle-plugin
 
 // The directory of an included build of the gokotlin plugin (`includeBuild("<checkout>/gradle-plugin")`) in the settings of the build at [buildRoot]; null when there is none.
 func IncludedPluginBuild(buildRoot string) *string {
-	_t1 := includeBuildLine
+	_t1 := SettingsTextOf(buildRoot)
 //line ../../../src/main/kotlin/Readiness.kt:262:49
-	_t2 := SettingsTextOf(buildRoot)
-//line ../../../src/main/kotlin/Readiness.kt:262:49
-	if _t2 == nil {
+	if _t1 == nil {
 //line ../../../src/main/kotlin/Readiness.kt:262:78
 		return nil
 	}
 //line ../../../src/main/kotlin/Readiness.kt:262:5
-	m := _t1.FindStringSubmatch(*_t2)
+	m := includeBuildLine.FindStringSubmatch(*_t1)
 	if len(m) >= 2 {
 //line ../../../src/main/kotlin/Readiness.kt:263:29
 		return rt.Ptr(m[1])
@@ -1407,26 +1403,11 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 				lines = append(lines, raw)
 			}
 		}
-		for {
-//line ../../../src/main/kotlin/Readiness.kt:487:20
-			var _t2 bool
-//line ../../../src/main/kotlin/Readiness.kt:487:26
-			if len(lines) > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:487:64
-				_t2 = len(lines[len(lines)-1]) == 0
-			} else {
-//line ../../../src/main/kotlin/Readiness.kt:487:64
-				_t2 = false
-			}
-//line ../../../src/main/kotlin/Readiness.kt:487:20
-			if !_t2 {
-//line ../../../src/main/kotlin/Readiness.kt:487:20
-				break
-			}
+		for len(lines) > 0 && len(lines[len(lines)-1]) == 0 {
 //line ../../../src/main/kotlin/Readiness.kt:487:90
-			_t3 := len(lines) - 1
+			_t2 := len(lines) - 1
 //line ../../../src/main/kotlin/Readiness.kt:487:81
-			lines = slices.Delete(lines, _t3, _t3+1)
+			lines = slices.Delete(lines, _t2, _t2+1)
 		}
 //line ../../../src/main/kotlin/Readiness.kt:488:17
 		if !replaced {
@@ -1436,9 +1417,9 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line ../../../src/main/kotlin/Readiness.kt:489:35
 		result := ""
 //line ../../../src/main/kotlin/Readiness.kt:489:35
-		_t4 := len(lines)
+		_t3 := len(lines)
 //line ../../../src/main/kotlin/Readiness.kt:489:35
-		for i := 0; i < _t4; i++ {
+		for i := 0; i < _t3; i++ {
 //line ../../../src/main/kotlin/Readiness.kt:489:35
 			if i > 0 {
 //line ../../../src/main/kotlin/Readiness.kt:489:35

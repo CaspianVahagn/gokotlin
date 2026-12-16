@@ -129,32 +129,30 @@ func UserJvmOptions(env func(string) string) []string {
 
 // The JVM options of a delegated command: [ONE_SHOT_OPTIONS], the start-up cache of [java] with [classpath], and `GOKT_JVM_OPTS`.
 func CompilerOptions(s *Settings, java string, classpath string, env func(string) string) []string {
-	_t1 := ONE_SHOT_OPTIONS
+	_t1 := AotArgs(AotFile(s, java, classpath), env)
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	_t2 := AotArgs(AotFile(s, java, classpath), env)
+	result := make([]string, 0, len(ONE_SHOT_OPTIONS)+len(_t1))
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Aot.kt:61:5
-	for _, x := range _t1 {
+	for _, x := range ONE_SHOT_OPTIONS {
 //line ../../../src/main/kotlin/Aot.kt:61:5
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	for _, x_1 := range _t2 {
+	for _, x_1 := range _t1 {
 //line ../../../src/main/kotlin/Aot.kt:61:5
 		result = append(result, x_1)
 	}
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	_t3 := UserJvmOptions(env)
+	_t2 := UserJvmOptions(env)
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	result_1 := make([]string, 0, len(result)+len(_t3))
+	result_1 := make([]string, 0, len(result)+len(_t2))
 //line ../../../src/main/kotlin/Aot.kt:61:5
 	for _, x := range result {
 //line ../../../src/main/kotlin/Aot.kt:61:5
 		result_1 = append(result_1, x)
 	}
 //line ../../../src/main/kotlin/Aot.kt:61:5
-	for _, x_2 := range _t3 {
+	for _, x_2 := range _t2 {
 //line ../../../src/main/kotlin/Aot.kt:61:5
 		result_1 = append(result_1, x_2)
 	}
@@ -184,61 +182,57 @@ func PrepareAot(s *Settings, java string, classpath string, extraEnv []string) {
 	Note("creating the start-up cache of the compiler (a training build, once per toolchain and JDK)")
 	log := file + ".log"
 	EnsureDir(ParentOf(file))
-	_t1 := AOT_TRAINER_OPTIONS
+	_t1 := []string{"-cp", classpath, "gokotlin.cli.AotTrainer", file, "0", "sample"}
 //line ../../../src/main/kotlin/Aot.kt:81:16
-	_t2 := []string{"-cp", classpath, "gokotlin.cli.AotTrainer", file, "0", "sample"}
+	result := make([]string, 0, len(AOT_TRAINER_OPTIONS)+len(_t1))
 //line ../../../src/main/kotlin/Aot.kt:81:16
-	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Aot.kt:81:16
-	for _, x := range _t1 {
+	for _, x := range AOT_TRAINER_OPTIONS {
 //line ../../../src/main/kotlin/Aot.kt:81:16
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Aot.kt:81:16
-	for _, x_1 := range _t2 {
+	for _, x_1 := range _t1 {
 //line ../../../src/main/kotlin/Aot.kt:81:16
 		result = append(result, x_1)
 	}
 //line ../../../src/main/kotlin/Aot.kt:81:16
-	_t3 := ONE_SHOT_OPTIONS
-//line ../../../src/main/kotlin/Aot.kt:81:16
-	args := make([]string, 0, len(result)+len(_t3))
+	args := make([]string, 0, len(result)+len(ONE_SHOT_OPTIONS))
 //line ../../../src/main/kotlin/Aot.kt:81:16
 	for _, x := range result {
 //line ../../../src/main/kotlin/Aot.kt:81:16
 		args = append(args, x)
 	}
 //line ../../../src/main/kotlin/Aot.kt:81:16
-	for _, x_2 := range _t3 {
+	for _, x_2 := range ONE_SHOT_OPTIONS {
 //line ../../../src/main/kotlin/Aot.kt:81:16
 		args = append(args, x_2)
 	}
 //line ../../../src/main/kotlin/Aot.kt:82:5
 	code := RunLogged(java, args, extraEnv, log)
-	_t4 := rt.ResultOf(os.Stat(file))
+	_t2 := rt.ResultOf(os.Stat(file))
 //line ../../../src/main/kotlin/Aot.kt:83:33
-	var _t5 fs.FileInfo
+	var _t3 fs.FileInfo
 //line ../../../src/main/kotlin/Aot.kt:83:33
-	if !_t4.IsFailure() {
+	if !_t2.IsFailure() {
 //line ../../../src/main/kotlin/Aot.kt:83:33
-		_t5 = _t4.Value()
+		_t3 = _t2.Value()
 	}
 //line ../../../src/main/kotlin/Aot.kt:83:46
-	var _t6 *int64
+	var _t4 *int64
 //line ../../../src/main/kotlin/Aot.kt:83:46
-	if _t5 != nil {
+	if _t3 != nil {
 //line ../../../src/main/kotlin/Aot.kt:83:46
-		_t6 = rt.Ptr(_t5.Size())
+		_t4 = rt.Ptr(_t3.Size())
 	}
 //line ../../../src/main/kotlin/Aot.kt:83:5
 	var size int64
 //line ../../../src/main/kotlin/Aot.kt:83:16
-	if _t6 == nil {
+	if _t4 == nil {
 //line ../../../src/main/kotlin/Aot.kt:83:56
 		size = 0
 	} else {
 //line ../../../src/main/kotlin/Aot.kt:83:16
-		size = *_t6
+		size = *_t4
 	}
 //line ../../../src/main/kotlin/Aot.kt:84:9
 	if code == 0 && size > int64(0) {

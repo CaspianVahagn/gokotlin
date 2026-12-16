@@ -109,9 +109,7 @@ func (r *ResolvedProject) AllFixtureSources() []string {
 //line ../../../src/main/kotlin/Resolve.kt:62:76
 	for _, it := range _t2 {
 //line ../../../src/main/kotlin/Resolve.kt:62:76
-		_t3 := it.FixtureSources
-//line ../../../src/main/kotlin/Resolve.kt:62:76
-		for _, inner := range _t3 {
+		for _, inner := range it.FixtureSources {
 //line ../../../src/main/kotlin/Resolve.kt:62:76
 			result = append(result, inner)
 		}
@@ -172,9 +170,7 @@ func (r *ResolvedProject) AppSources() []string {
 //line ../../../src/main/kotlin/Resolve.kt:67:38
 	for _, it := range _t4 {
 //line ../../../src/main/kotlin/Resolve.kt:67:38
-		_t5 := it.Sources
-//line ../../../src/main/kotlin/Resolve.kt:67:38
-		for _, inner := range _t5 {
+		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/Resolve.kt:67:38
 			result_2 = append(result_2, inner)
 		}
@@ -219,9 +215,7 @@ func (r *ResolvedProject) BindNonNull() []string {
 //line ../../../src/main/kotlin/Resolve.kt:72:75
 	for _, it := range _t2 {
 //line ../../../src/main/kotlin/Resolve.kt:72:75
-		_t3 := it.BindNonNull
-//line ../../../src/main/kotlin/Resolve.kt:72:75
-		for _, inner := range _t3 {
+		for _, inner := range it.BindNonNull {
 //line ../../../src/main/kotlin/Resolve.kt:72:75
 			result = append(result, inner)
 		}
@@ -489,9 +483,7 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 //line ../../../src/main/kotlin/Resolve.kt:137:76
 	for _, it := range libraries {
 //line ../../../src/main/kotlin/Resolve.kt:137:76
-		_t5 := it.Sources
-//line ../../../src/main/kotlin/Resolve.kt:137:76
-		for _, inner := range _t5 {
+		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/Resolve.kt:137:76
 			result_3 = append(result_3, inner)
 		}
@@ -1703,16 +1695,11 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 //line ../../../src/main/kotlin/Resolve.kt:473:23
 			goModSums[_t1+_t3] = struct{}{}
 		} else {
-			_t4 := code[f[0]]
-//line ../../../src/main/kotlin/Resolve.kt:475:13
-			var versions *[]string
+			versions := code[f[0]]
 //line ../../../src/main/kotlin/Resolve.kt:475:28
-			if _t4 == nil {
+			if versions == nil {
 //line ../../../src/main/kotlin/Resolve.kt:475:42
 				versions = &[]string{}
-			} else {
-//line ../../../src/main/kotlin/Resolve.kt:475:28
-				versions = _t4
 			}
 //line ../../../src/main/kotlin/Resolve.kt:476:22
 			*versions = append(*versions, f[1])
@@ -1720,34 +1707,34 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 		}
 	}
 	for _, m := range modules {
-		_t5, ok := listed[m]
+		_t4, ok := listed[m]
 //line ../../../src/main/kotlin/Resolve.kt:481:17
 		if !ok {
 //line ../../../src/main/kotlin/Resolve.kt:481:30
 			return false
 		}
 //line ../../../src/main/kotlin/Resolve.kt:481:9
-		v := _t5
+		v := _t4
 		if _, ok_1 := goModSums[m+" "+v]; !ok_1 {
 //line ../../../src/main/kotlin/Resolve.kt:482:43
 			return false
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		_t6 := code[m]
+		_t5 := code[m]
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		var _t7 []string
+		var _t6 []string
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		if _t6 == nil {
+		if _t5 == nil {
 //line ../../../src/main/kotlin/Resolve.kt:483:25
-			_t7 = []string{}
+			_t6 = []string{}
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-			_t7 = *_t6
+			_t6 = *_t5
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 		found := false
 //line ../../../src/main/kotlin/Resolve.kt:483:46
-		for _, it := range _t7 {
+		for _, it := range _t6 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 			if CompareGoVersions(it, v) >= 0 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
@@ -2338,14 +2325,11 @@ func BindCacheDir(root string) string {
 				_t2 = GoWorkUseDirs(_t3)
 			}
 //line ../../../src/main/kotlin/Resolve.kt:617:13
-			var uses []string
+			uses := _t2
 //line ../../../src/main/kotlin/Resolve.kt:617:24
-			if _t2 == nil {
+			if uses == nil {
 //line ../../../src/main/kotlin/Resolve.kt:617:71
 				uses = []string{}
-			} else {
-//line ../../../src/main/kotlin/Resolve.kt:617:24
-				uses = _t2
 			}
 //line ../../../src/main/kotlin/Resolve.kt:618:13
 			dir := d

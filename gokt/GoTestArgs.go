@@ -12,17 +12,116 @@ import (
 //line ../../../src/main/kotlin/GoTestArgs.kt:10:1
 
 // The flags of `go test` and of the Go build that take a value, without the leading `-` (`test.<name>` is the same flag for the ones forwarded to the test binary).
-var GO_TEST_VALUE_FLAGS = map[string]struct{}{"C": {}, "p": {}, "asmflags": {}, "compiler": {}, "buildmode": {}, "gcflags": {}, "gccgoflags": {}, "mod": {}, "modfile": {}, "overlay": {}, "installsuffix": {}, "ldflags": {}, "pgo": {}, "pkgdir": {}, "tags": {}, "toolexec": {}, "debug-actiongraph": {}, "debug-runtime-trace": {}, "debug-trace": {}, "o": {}, "covermode": {}, "coverpkg": {}, "coverprofile": {}, "exec": {}, "vet": {}, "bench": {}, "benchtime": {}, "blockprofile": {}, "blockprofilerate": {}, "count": {}, "cpu": {}, "cpuprofile": {}, "fuzz": {}, "fuzzminimizetime": {}, "fuzztime": {}, "list": {}, "memprofile": {}, "memprofilerate": {}, "mutexprofile": {}, "mutexprofilefraction": {}, "outputdir": {}, "parallel": {}, "run": {}, "shuffle": {}, "skip": {}, "timeout": {}, "trace": {}}
+var GO_TEST_VALUE_FLAGS = map[string]struct{}{
+	"C":                    {},
+	"p":                    {},
+	"asmflags":             {},
+	"compiler":             {},
+	"buildmode":            {},
+	"gcflags":              {},
+	"gccgoflags":           {},
+	"mod":                  {},
+	"modfile":              {},
+	"overlay":              {},
+	"installsuffix":        {},
+	"ldflags":              {},
+	"pgo":                  {},
+	"pkgdir":               {},
+	"tags":                 {},
+	"toolexec":             {},
+	"debug-actiongraph":    {},
+	"debug-runtime-trace":  {},
+	"debug-trace":          {},
+	"o":                    {},
+	"covermode":            {},
+	"coverpkg":             {},
+	"coverprofile":         {},
+	"exec":                 {},
+	"vet":                  {},
+	"bench":                {},
+	"benchtime":            {},
+	"blockprofile":         {},
+	"blockprofilerate":     {},
+	"count":                {},
+	"cpu":                  {},
+	"cpuprofile":           {},
+	"fuzz":                 {},
+	"fuzzminimizetime":     {},
+	"fuzztime":             {},
+	"list":                 {},
+	"memprofile":           {},
+	"memprofilerate":       {},
+	"mutexprofile":         {},
+	"mutexprofilefraction": {},
+	"outputdir":            {},
+	"parallel":             {},
+	"run":                  {},
+	"shuffle":              {},
+	"skip":                 {},
+	"timeout":              {},
+	"trace":                {},
+}
 
 //line ../../../src/main/kotlin/GoTestArgs.kt:22:1
 
 // The flags of `go test` and of the Go build without a value (`-race`, `-v`, `-short`, ...).
-var GO_TEST_BOOL_FLAGS = map[string]struct{}{"n": {}, "x": {}, "a": {}, "asan": {}, "buildvcs": {}, "json": {}, "linkshared": {}, "msan": {}, "race": {}, "trimpath": {}, "work": {}, "modcacherw": {}, "c": {}, "cover": {}, "artifacts": {}, "benchmem": {}, "failfast": {}, "fullpath": {}, "short": {}, "v": {}}
+var GO_TEST_BOOL_FLAGS = map[string]struct{}{
+	"n":          {},
+	"x":          {},
+	"a":          {},
+	"asan":       {},
+	"buildvcs":   {},
+	"json":       {},
+	"linkshared": {},
+	"msan":       {},
+	"race":       {},
+	"trimpath":   {},
+	"work":       {},
+	"modcacherw": {},
+	"c":          {},
+	"cover":      {},
+	"artifacts":  {},
+	"benchmem":   {},
+	"failfast":   {},
+	"fullpath":   {},
+	"short":      {},
+	"v":          {},
+}
 
 //line ../../../src/main/kotlin/GoTestArgs.kt:29:1
 
 // The flags forwarded to the test binary, which `go test` also knows as `-test.<name>`.
-var GO_TEST_BINARY_FLAGS = map[string]struct{}{"artifacts": {}, "bench": {}, "benchmem": {}, "benchtime": {}, "blockprofile": {}, "blockprofilerate": {}, "count": {}, "coverprofile": {}, "cpu": {}, "cpuprofile": {}, "failfast": {}, "fullpath": {}, "fuzz": {}, "fuzzminimizetime": {}, "fuzztime": {}, "list": {}, "memprofile": {}, "memprofilerate": {}, "mutexprofile": {}, "mutexprofilefraction": {}, "outputdir": {}, "parallel": {}, "run": {}, "short": {}, "shuffle": {}, "skip": {}, "timeout": {}, "trace": {}, "v": {}}
+var GO_TEST_BINARY_FLAGS = map[string]struct{}{
+	"artifacts":            {},
+	"bench":                {},
+	"benchmem":             {},
+	"benchtime":            {},
+	"blockprofile":         {},
+	"blockprofilerate":     {},
+	"count":                {},
+	"coverprofile":         {},
+	"cpu":                  {},
+	"cpuprofile":           {},
+	"failfast":             {},
+	"fullpath":             {},
+	"fuzz":                 {},
+	"fuzzminimizetime":     {},
+	"fuzztime":             {},
+	"list":                 {},
+	"memprofile":           {},
+	"memprofilerate":       {},
+	"mutexprofile":         {},
+	"mutexprofilefraction": {},
+	"outputdir":            {},
+	"parallel":             {},
+	"run":                  {},
+	"short":                {},
+	"shuffle":              {},
+	"skip":                 {},
+	"timeout":              {},
+	"trace":                {},
+	"v":                    {},
+}
 
 //line ../../../src/main/kotlin/GoTestArgs.kt:36:1
 
