@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (P-332, research; the owner accepts or changes the recommendations; open points Q811 .. Q816)
+Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` / `Triple` results in 0.11.0 (P-349), Q812 box in phase 1 then `rt.Opt[T]` in phase 2 (P-348), no niche form. Open points Q813 .. Q816 (P-332, research)
 
 ## Date
 
