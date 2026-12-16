@@ -1268,6 +1268,10 @@ func Eval(e Expr) int {
 - A `when` over a subject whose branches are type tests (`is T`) or identity tests of objects (`Nil ->`) is a type switch. A branch with one type
   narrows the subject: its reads are the bound variable (`e` above). A branch with several types (`is A, is B`) keeps the type of the subject.
 - The binding is only declared when a branch reads it (Go rejects an unused binding).
+- A `var` subject that a branch assigns (`var v: Any = x; when (v) { is Int -> v = v + 1; else -> {} }`, also inside a lambda of the branch) is bound to a fresh
+  `_t<n>` (`switch _t1 := v.(type)`), so the assignment writes the variable, not the binding; the branch that assigns reads the subject with an assertion per use
+  (`v = v.(int) + 1`), so a read after the assignment sees the new value. A `val`, a parameter or a `var` that no branch assigns keeps `switch v := v.(type)`
+  (P-351, golden `when_is_var_subject_assign`).
 - A subject that Kotlin smart casts to a final class (`if (s is Sq) when (s) { is Circle -> ...; else -> ... }`, the frontend warns that the test is always false) is
   switched on as an `any`: `switch any(s).(type)`; a nullable one is `rt.IfaceOrNil[any](s)` (null matches no type), a box `Int?` is its value or nil (`rt.AnyOrNil`), so each
   branch gives Kotlin's answer (P-211).

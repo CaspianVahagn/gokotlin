@@ -2243,6 +2243,16 @@ class IrToGo(
             return found
         }
 
+        /** P-351: true when [e] assigns [symbol] somewhere, lambdas, local functions and local classes included. */
+        private fun assignsSymbol(e: IrElement, symbol: IrSymbol): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitSetValue(expression: IrSetValue) { if (expression.symbol == symbol) found = true else super.visitSetValue(expression) }
+            }, null)
+            return found
+        }
+
         /** The `is` tests of local values that are narrowed in the branch they guard (S3-08): the Go name of the value and its type. */
         private val narrowed = HashMap<IrSymbol, Narrowing>() // lookups only, never iterated
 
@@ -2429,6 +2439,11 @@ class IrToGo(
          * through the binding (which has the subject's type there; the reads are the smart cast of P-212). Kotlin takes the first branch that matches, so only
          * the first `is T?` lists `nil` (Go allows one `nil` case), and a type that an earlier case lists is dropped (Go rejects a duplicate case; the later
          * branch never sees that type in Kotlin either); a case left with no type is unreachable and dropped.
+         *
+         * P-351 (Q820): when a branch assigns the subject (a `var`), the binding is a fresh `_t<n>`: named like the subject, it would shadow the variable in
+         * every case, so the assignment would write the binding and the variable keep its old value. That branch does not narrow through the binding either
+         * (it would read the value from before the assignment); its smart casts assert on the variable (`v.(int)`), which Kotlin only smart-casts where
+         * the value assigned last has the type.
          */
         private fun typeSwitchStmt(w: IrWhen): GoStmt? {
             var subject: GoExpr? = null
@@ -2490,7 +2505,9 @@ class IrToGo(
             }
             val sa = subjectArg ?: return null
             val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }?.let { g -> if (unviewed) unviewCall(g) else if (unbytes) unbytesCall(g) else g } ?: return null
-            val bind = (x as? Ident)?.name?.takeIf { !retyped } ?: freshTemp()
+            // P-351 (Q820): the branches that assign the subject variable (also inside a lambda or local function of the branch)
+            val assigning = w.branches.map { b -> subjectSymbol?.let { assignsSymbol(b.result, it) } == true }
+            val bind = (x as? Ident)?.name?.takeIf { !retyped && assigning.none { it } } ?: freshTemp()
             val uses = ArrayList<Narrowing>()
             val cases = ArrayList<TypeCase>()
             for ((i, b) in w.branches.withIndex()) {
@@ -2498,10 +2515,13 @@ class IrToGo(
                 if (ts != null && ts.isEmpty()) continue // every type of the branch is an earlier case's: Kotlin never takes it
                 val local = subjectSymbol
                 val st = branchStructs[i]
-                val n = if (ts != null && branchNarrows[i] && local != null) (if (st != null) Narrowing(freshTemp(), GoType.Pointer(st)).also { it.struct = st } else Narrowing(bind, ts[0])).also { uses += it } else null
-                val previous = if (n != null && local != null) narrowed.put(local, n) else null
+                val n = if (ts != null && branchNarrows[i] && local != null && !assigning[i]) (if (st != null) Narrowing(freshTemp(), GoType.Pointer(st)).also { it.struct = st } else Narrowing(bind, ts[0])).also { uses += it } else null
+                // P-351: a branch that assigns the subject reads no narrowing (its smart casts assert on the variable, which holds the value assigned last),
+                // also none of an enclosing `when` on the same subject
+                val scoped = local?.takeIf { n != null || assigning[i] }
+                val previous = if (scoped != null) (if (n != null) narrowed.put(scoped, n) else narrowed.remove(scoped)) else null
                 var body = within(w) { block(b.result).stmts }
-                if (n != null && local != null) { if (previous == null) narrowed.remove(local) else narrowed[local] = previous }
+                if (scoped != null) { if (previous == null) narrowed.remove(scoped) else narrowed[scoped] = previous }
                 // the struct of the branch (a value or a pointer in the interface) as the pointer that Kotlin reads (P-105)
                 if (n?.struct != null && n.used) body = listOf<GoStmt>(Assign(listOf(Ident(n.name, pos(w))), ":=", listOf(Call(Selector(Ident(imports.use(Templates.RT)), "StructPtr"), listOf(Ident(bind, pos(w))), targs = listOf(n.struct!!), pos = pos(w))), pos(w))) + body
                 cases += TypeCase(ts, body)
