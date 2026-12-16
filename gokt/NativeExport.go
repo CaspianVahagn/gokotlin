@@ -512,7 +512,7 @@ func CompareExport(staged map[string][]int8, existing map[string][]int8) *Export
 //line ../../../src/main/kotlin/NativeExport.kt:159:20
 	for _, it := range stagedKeys {
 //line ../../../src/main/kotlin/NativeExport.kt:159:20
-		if rt.HasKey(existing, it) && !slices.Equal(rt.NotNil(existing[it]), rt.NotNil(staged[it])) {
+		if rt.HasKey(existing, it) && !slices.Equal(rt.NotNilSlice(existing[it]), rt.NotNilSlice(staged[it])) {
 //line ../../../src/main/kotlin/NativeExport.kt:159:20
 			result_2 = append(result_2, it)
 		}
@@ -854,7 +854,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:265:5
 	for _, f := range rt.SortedKeys(rt.Keys(staged)) {
-		bytes := rt.NotNil(staged[f])
+		bytes := rt.NotNilSlice(staged[f])
 		had := existing[f]
 		if had != nil && slices.Equal(had, bytes) {
 //line ../../../src/main/kotlin/NativeExport.kt:268:54

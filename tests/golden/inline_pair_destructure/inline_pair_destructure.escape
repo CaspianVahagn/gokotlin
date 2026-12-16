@@ -1,0 +1,3 @@
+# P-331 (MK-22): the destructured Pair / Triple results of the inline functions are never made
+!rt.Pair
+!rt.Triple

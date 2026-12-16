@@ -76,6 +76,62 @@ func TestNPE(t *testing.T) {
 	}
 }
 
+// P-331 (MK-23): the typed forms of NotNil for a slice, a map and a pointer: the same NullPointerException for nil, the operand itself otherwise (an empty
+// slice or map is a value), and no allocation (NotNil converts a slice to an `any`, which copies its header to the heap).
+func TestNotNilTyped(t *testing.T) {
+	var noBytes []int8
+	var noMap map[string]int
+	var noList *[]int
+	tests := []struct {
+		name string
+		f    func()
+		npe  bool
+	}{
+		{"nil slice", func() { NotNilSlice(noBytes) }, true},
+		{"empty slice", func() { NotNilSlice([]int8{}) }, false},
+		{"slice", func() { NotNilSlice([]string{"a"}) }, false},
+		{"nil map", func() { NotNilMap(noMap) }, true},
+		{"empty map", func() { NotNilMap(map[string]struct{}{}) }, false},
+		{"nil pointer", func() { NotNilPtr(noList) }, true},
+		{"pointer", func() { NotNilPtr(&[]int{}) }, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := mustPanic(tc.f)
+			if tc.npe && got != "NullPointerException" || !tc.npe && got != "" {
+				t.Fatalf("panic = %q, want NullPointerException: %v", got, tc.npe)
+			}
+		})
+	}
+	xs := []int{1, 2}
+	if got := NotNilSlice(xs); &got[0] != &xs[0] || len(got) != 2 {
+		t.Fatal("NotNilSlice changed its operand")
+	}
+	m := map[string]int{"k": 1}
+	if NotNilMap(m)["k"] != 1 {
+		t.Fatal("NotNilMap changed its operand")
+	}
+	p := &[]int{3}
+	if NotNilPtr(p) != p {
+		t.Fatal("NotNilPtr changed its operand")
+	}
+}
+
+var notNilSink []int8
+
+func TestNotNilTypedDoesNotAllocate(t *testing.T) {
+	bs := []int8{1, 2, 3}
+	if n := testing.AllocsPerRun(100, func() { notNilSink = NotNilSlice(bs) }); n != 0 {
+		t.Fatalf("NotNilSlice: %v allocations, want 0", n)
+	}
+	if n := testing.AllocsPerRun(100, func() { m := map[int]int{1: 1}; _ = NotNilMap(m)[1] }); n != 0 {
+		t.Fatalf("NotNilMap of a local map: %v allocations, want 0", n)
+	}
+	if n := testing.AllocsPerRun(100, func() { l := &[]int{}; _ = len(*NotNilPtr(l)) }); n != 0 {
+		t.Fatalf("NotNilPtr of a local list: %v allocations, want 0", n)
+	}
+}
+
 // byEquals stands for a value class whose Go == is not Kotlin's equals (P-327): a slice inside, compared by its elements.
 type byEquals struct{ xs []int }
 

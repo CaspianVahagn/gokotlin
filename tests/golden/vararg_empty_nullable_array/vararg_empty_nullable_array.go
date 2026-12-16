@@ -67,7 +67,7 @@ func Bytes(opts ...int8) func(*Config) {
 
 //line vararg_empty_nullable_array.kt:17:1
 func Report(label string, c *Config) {
-	_t1 := len(rt.NotNil(c.Ints))
+	_t1 := len(rt.NotNilSlice(c.Ints))
 //line vararg_empty_nullable_array.kt:18:48
 	_t2 := c.Ints
 //line vararg_empty_nullable_array.kt:18:54
@@ -98,7 +98,7 @@ func Report(label string, c *Config) {
 	}
 //line vararg_empty_nullable_array.kt:18:5
 	fmt.Println(label + ": ints " + strconv.Itoa(_t1) + " " + rt.Str(_t3) + " " + strconv.Itoa(_t6) + " " + strconv.FormatBool(c.Ints == nil))
-	_t7 := len(rt.NotNil(c.Names))
+	_t7 := len(rt.NotNilSlice(c.Names))
 //line vararg_empty_nullable_array.kt:19:50
 	_t8 := c.Names
 //line vararg_empty_nullable_array.kt:19:57
@@ -122,7 +122,7 @@ func Report(label string, c *Config) {
 	}
 //line vararg_empty_nullable_array.kt:19:5
 	fmt.Println(label + ": names " + strconv.Itoa(_t7) + " " + rt.Str(_t9) + " " + strconv.Itoa(len(_t11)) + " " + strconv.FormatBool(c.Names == nil))
-	_t12 := len(rt.NotNil(c.Bytes))
+	_t12 := len(rt.NotNilSlice(c.Bytes))
 //line vararg_empty_nullable_array.kt:20:50
 	_t13 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:57
@@ -170,7 +170,7 @@ func F(opts ...int) int {
 	}
 //line vararg_empty_nullable_array.kt:27:5
 	set()
-	return len(rt.NotNil(a))
+	return len(rt.NotNilSlice(a))
 }
 
 //line vararg_empty_nullable_array.kt:32:1

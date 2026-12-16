@@ -31,6 +31,32 @@ func NotNil[T any](x T) T {
 	return x
 }
 
+// NotNilSlice is NotNil of a value whose Go type is a slice (`ByteArray?`, `List<T>?`, P-331): x itself, or NullPointerException when it is nil (Kotlin's
+// null; an empty slice that is not nil is a value). Unlike NotNil it does not convert x to an `any`, which allocates a copy of the slice header.
+func NotNilSlice[S ~[]E, E any](x S) S {
+	if x == nil {
+		NPE()
+	}
+	return x
+}
+
+// NotNilMap is NotNil of a value whose Go type is a map (`Map<K, V>?`, `Set<E>?`, P-331): x itself, or NullPointerException when it is nil.
+func NotNilMap[M ~map[K]V, K comparable, V any](x M) M {
+	if x == nil {
+		NPE()
+	}
+	return x
+}
+
+// NotNilPtr is NotNil of a value whose Go type is a pointer (a class reference, `MutableList<T>?` as `*[]T`, P-331): x itself, or NullPointerException
+// when it is nil. It needs no reflection, so x does not escape through it.
+func NotNilPtr[T any](x *T) *T {
+	if x == nil {
+		NPE()
+	}
+	return x
+}
+
 // NonNil is the value of a Go call (or package variable) whose binding stub declares a non-null result although Go may return nil there (P-160,
 // ADR-0048: the `T` of `(T, error)`, a `bind.nonNull` symbol, a functional-option constructor): x itself, or a NullPointerException that names the Go
 // declaration [what] when x is a nil pointer, interface, func or channel. The check sits at the call, so a nil never travels on to a later dereference.

@@ -2732,7 +2732,7 @@ class IrToGo(
                         else -> Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(x, Ident((!negated).toString(), p)), pos = p)
                     }
                 }
-                IrTypeOperator.CAST -> if (nullOperand && !nullTarget) Call(Selector(Ident(imports.use(Templates.RT)), "NotNil"), listOf(x), pos = p) else x
+                IrTypeOperator.CAST -> if (nullOperand && !nullTarget) Call(Selector(Ident(imports.use(Templates.RT)), notNilHelper(arg.type)), listOf(x), pos = p) else x
                 IrTypeOperator.SAFE_CAST -> x
                 else -> null
             }
@@ -2991,10 +2991,26 @@ class IrToGo(
             return when {
                 TypeMapper.isOpt(arg.type) -> Call(Selector(x, "Get", pos(c)), pos = pos(c))
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
-                TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
+                TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type) -> Call(Selector(rt, notNilHelper(arg.type)), listOf(x), pos = pos(c))
                 // P-67: the operand is already known to be non-null (smart cast, elvis, null check); the frontend warns, the value is the operand
                 !arg.type.isMarkedNullable() -> x
                 else -> { unsupported(c, "!! on ${TypeMapper.describe(arg.type)}"); null }
+            }
+        }
+
+        /**
+         * P-331 (MK-23): the `rt` function of `x!!` (and of `x as ByteArray` of a `ByteArray?`) by the Go type of `x`. A collection or an array is a Go slice, map or
+         * pointer (`MutableList<T>` is `*[]T`), whose nil `rt.NotNilSlice` / `rt.NotNilMap` / `rt.NotNilPtr` test with `==`: `rt.NotNil` converts its operand to an
+         * `any` for its reflective test, which allocates a copy of a slice header and moves a local map or list to the heap. Everything else (a class reference, an
+         * interface, a type parameter) stays `rt.NotNil`. The NullPointerException is the same.
+         */
+        private fun notNilHelper(type: IrType): String {
+            if (!TypeMapper.isNullableCollection(type) && !TypeMapper.isNullableArray(type) && !TypeMapper.isCollection(type)) return "NotNil"
+            return when (TypeMapper.map(type)) {
+                is GoType.Slice -> "NotNilSlice"
+                is GoType.Map -> "NotNilMap"
+                is GoType.Pointer -> "NotNilPtr"
+                else -> "NotNil"
             }
         }
 

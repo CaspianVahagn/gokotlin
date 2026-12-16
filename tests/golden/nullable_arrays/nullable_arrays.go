@@ -100,5 +100,5 @@ func main() {
 		}
 //line nullable_arrays.kt:38:5
 	}()
-	fmt.Println(len(rt.NotNil(none)))
+	fmt.Println(len(rt.NotNilSlice(none)))
 }

@@ -46,6 +46,16 @@ object GoTool {
     fun test(dir: Path, race: Boolean = false): ProcResult =
         if (race) exec(dir, "go", "test", "-count=1", "-v", "-race", ".") else exec(dir, "go", "test", "-count=1", "-v", ".")
 
+    /** `go build -gcflags=-m` of the package in [dir] (P-331): the compiler's inlining and escape-analysis decisions, on stderr; the binary goes to the temp dir. */
+    fun escapes(dir: Path): ProcResult {
+        val bin = java.io.File.createTempFile("gokt-escape", ".bin")
+        try {
+            return exec(dir, "go", "build", "-gcflags=-m", "-o", bin.path, ".")
+        } finally {
+            bin.delete()
+        }
+    }
+
     fun buildDebug(dir: Path, output: String): ProcResult = exec(dir, "go", "build", "-gcflags=all=-N -l", "-o", output, ".")
 
     /** `dlv` from PATH, else `$(go env GOPATH)/bin/dlv`; null when neither exists (the debug stage is then SKIPped, never passed). */

@@ -1027,7 +1027,7 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 | `a?.b?.c` | a chain of temporaries, `var _t2 *C; if _t1 != nil { _t2 = _t1.B }` (no `= nil`: the variable starts as `nil`); a receiver that is a call is evaluated once (`_t1 := top(t)`), a parameter or a `val` is read in place (`if a != nil {`, P-243), unless a local of that name declared after it would hide the read (`_t1 := a`, P-339) |
 | `x ?: y` | `if x == nil { r = y } else { r = *x }`; `return x ?: y` is `if x == nil { return y }; return *x` (P-242); `x ?: return v` / `x ?: throw ...` is `if x == nil { return v }` / `panic(...)` and the code after it reads `*x`. A `var` that the code after the copy may change (an assignment, a lambda that assigns it and a call) is copied first (`_t1 := x`) |
 | `x?.let { ... }`, `a?.f()` as a statement | the safe-call branch above; `let` is inlined (S2-02) |
-| `n!!`, `c!!` | `rt.Deref(n)` (value) / `rt.NotNil(c)` (reference); `nil` panics with `NullPointerException`. Of a `val` or parameter that a test around it proved non-null (`if (n != null) n!!`, `a != null && a!!.length > 0`) it is `*n` / `c` (P-243) |
+| `n!!`, `c!!` | `rt.Deref(n)` (value) / `rt.NotNil(c)` (reference); of a collection or an array `rt.NotNilSlice(xs)` / `rt.NotNilMap(m)` / `rt.NotNilPtr(ml)` by its Go type, a nil test that allocates nothing (P-331); `nil` panics with `NullPointerException`. Of a `val` or parameter that a test around it proved non-null (`if (n != null) n!!`, `a != null && a!!.length > 0`) it is `*n` / `c` (P-243) |
 | `"$n"`, `println(n)` of `Int?` | `rt.Str(n)` (the value, or `null`); `Double?` / `Float?` / `Char?` use `rt.StrDouble` / `rt.StrFloat` / `rt.StrChar` |
 | `map[k]` (`Map.get`) | `rt.Lookup(m, k)` for a value type (the box, `nil` when the key is missing: a stored `0` is not null; with an elvis or a null test, the comma-ok `v, ok := m[k]` without the box, P-244), `m[k]` for a class value and for a map of nullable values (`Map<String, Double?>` holds the boxes, `map[string]*float64`: a missing key and a stored null are both `nil`, P-196) |
 | `mapOf("a" to 1.5, "b" to null)` of a `Map<String, Double?>` | `map[string]*float64{"a": rt.Ptr(1.5), "b": nil}`: each value is converted to the map's value type as an argument is (an `Int?` into a `Map<String, Any?>` is its value, P-196). Kotlin infers `Map<String, Double>` for a literal without a `null` value; declared as `Map<String, Double?>` (`val m: Map<String, Double?> = mapOf("a" to 1.5)`) the literal is made at the declared type, the same map (P-202). A map that is not a literal stays reported (P-122) |
@@ -1124,6 +1124,11 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 - Destructuring works for every type with `componentN`: `Pair`, `Triple`, user data classes (S3-02), `Map.Entry`.
 - A destructuring of a literal tuple makes no pair (S3-27): `val (a, b) = 1 to "x"` is `a := 1` and `b := "x"`, the arguments in order (a later
   argument that reads a name of an earlier component keeps the pair, so that the Go name does not capture it).
+- Neither does a destructuring of a tuple that an `inline` function builds at every exit (P-331): `val (w, pos) = indentWidth(line, 0)` of an inline
+  function whose `return`s are `Pair(w, i)` / `-1 to -1` declares `var w, pos int` first and each exit assigns them (`w = -1; pos = -1; break`), in the
+  order of the arguments. An exit may be an `if` / `when` of such tuples, another such inline call, a `run { ... a to b }` or a `throw`. A tuple that is
+  stored, passed, compared or returned as it is at some exit keeps the pair; when the inlined body names a variable like a component, the exits assign
+  `_t<n>` temporaries that the components then read.
 - Variance (S3-27, P-192): Kotlin's `Pair<out A, out B>` is covariant, Go's generic type is not. Where a tuple of other type arguments is expected
   (an argument, a declared variable, a return), a new tuple of the target type is made. A literal `Pair(a, b)` / `a to b` / `Triple(...)` is
   made as the literal of the target type, each argument converted as any argument is (`return Pair(null, "refused")` as a `Pair<Plan?, String?>`

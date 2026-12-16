@@ -55,5 +55,5 @@ func main() {
 	n := 5
 	fmt.Println(n + 1)
 	xs := []int{1, 2}
-	fmt.Println(len(rt.NotNil(xs)))
+	fmt.Println(len(rt.NotNilSlice(xs)))
 }

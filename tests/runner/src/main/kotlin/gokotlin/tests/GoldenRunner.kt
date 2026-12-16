@@ -109,6 +109,18 @@ class GoldenRunner(
             }
         }
 
+        // `<case>.escape` (P-331): what Go's escape analysis (`go build -gcflags=-m`) must say about the case's package, one substring per line (`p does not escape`,
+        // `inlining call to rt.NotNilSlice`); a line `!text` is a substring it must not print (`!&rt.Pair`). For Go that must allocate nothing where Kotlin made nothing.
+        c.text("escape")?.let { spec ->
+            val m = GoTool.escapes(out)
+            if (m.exit != 0) return fail(c, FailKind.ESCAPE, "escape", "go build -gcflags=-m failed:\n${m.stderr}${m.stdout}")
+            val report = m.stderr + m.stdout
+            val wrong = spec.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.filter { line ->
+                if (line.startsWith("!")) line.substring(1) in report else line !in report
+            }
+            if (wrong.isNotEmpty()) return fail(c, FailKind.ESCAPE, "escape", "escape analysis does not match ${wrong.joinToString { "`$it`" }}:\n$report")
+        }
+
         // `<case>.test`: the `_test.go` files of the case are run with `go test -v` (P-45); the normalised output is `.out`
         c.text("test")?.let { return testStage(c, out, it.trim() == "fail") }
 

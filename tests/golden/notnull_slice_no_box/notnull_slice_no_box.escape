@@ -1,0 +1,11 @@
+# P-331 (MK-23): `x!!` of a slice, a map or a list is a nil test that Go inlines; the operand is not converted to `any`, so it does not escape
+notnull_slice_no_box.kt:5:12: p does not escape
+notnull_slice_no_box.kt:13:12: m does not escape
+notnull_slice_no_box.kt:15:10: s does not escape
+inlining call to rt.NotNilSlice
+inlining call to rt.NotNilMap
+inlining call to rt.NotNilPtr
+!leaking param: p
+!rt.NotNil[go.shape.[]
+!rt.NotNil[[]
+!rt.NotNil[map

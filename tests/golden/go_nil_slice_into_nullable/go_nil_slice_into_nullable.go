@@ -425,7 +425,7 @@ func main() {
 		_t14 = rt.Ptr(len(e))
 	}
 //line go_nil_slice_into_nullable.kt:178:5
-	fmt.Println("elvis " + strconv.Itoa(_t13) + " safe " + rt.Str(_t14) + " bang " + strconv.Itoa(len(rt.NotNil(e))))
+	fmt.Println("elvis " + strconv.Itoa(_t13) + " safe " + rt.Str(_t14) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
 	fmt.Println("bang plain " + strconv.Itoa(len(rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))))
 //line go_nil_slice_into_nullable.kt:182:5
 	fmt.Println("size " + strconv.Itoa(len(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " count " + strconv.Itoa(Count(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " text '" + string(bytes.TrimSpace(rt.Bytes(Blank()))) + "'")

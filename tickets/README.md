@@ -511,7 +511,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-328 | Invalid Go: shadowing `var n = n`, unused inline temporary, cross-package `protected` (MK-05, MK-12, MK-11) | — | major |
 | [x] | P-329 | Go sentinel errors (`io.EOF`) from Kotlin implementations of Go interfaces (MK-18) | P-314 | major |
 | [x] | P-330 | `rt` without `net/http`: HTTP client support in a subpackage (MK-24) | — | scout |
-| [ ] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
+| [x] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
 | [ ] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
 | [ ] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
 | [ ] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |

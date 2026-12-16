@@ -64,6 +64,8 @@ enum class FailKind(val label: String) {
     TRACE("trace"),
     STDOUT_DIFF("stdout diff"),
     DELVE("delve"),
+    /** Not in the flowchart: Go's escape analysis disagrees with `<case>.escape` (P-331). */
+    ESCAPE("escape"),
     /** Not in the flowchart: a SKIP turned into a FAIL by [StrictSkip] (P-05, CI). */
     STRICT_SKIP("strict skip"),
 }

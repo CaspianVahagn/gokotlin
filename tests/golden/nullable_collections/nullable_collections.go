@@ -135,7 +135,7 @@ func main() {
 		}
 	}
 //line nullable_collections.kt:43:5
-	fmt.Println(len(rt.NotNil(a)))
+	fmt.Println(len(rt.NotNilSlice(a)))
 	fmt.Println(slices.Contains(a, 2))
 //line nullable_collections.kt:46:5
 	fmt.Println(rt.ToStringNull(Find(3)))

@@ -1269,7 +1269,7 @@ func (g *GoBinder) resolveAll(names [][]string) {
 	planKeys := []string{}
 	plans := map[string]*goBinderModulePlan{}
 	for _, key := range openKeys {
-		segments := rt.NotNil(openNames[key])
+		segments := rt.NotNilSlice(openNames[key])
 		var inStd *string = nil
 		for n := len(segments); n >= 1; n-- {
 			c := ""

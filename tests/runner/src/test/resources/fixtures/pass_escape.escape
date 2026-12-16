@@ -1,0 +1,3 @@
+# P-331: what go build -gcflags=-m must (and, with !, must not) print
+xs does not escape
+!xs escapes to heap
