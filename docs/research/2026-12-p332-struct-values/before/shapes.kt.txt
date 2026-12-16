@@ -1,0 +1,134 @@
+import go.time.Time
+import go.time.unix
+
+// ADR-0055 evidence, "before": goktmark's MK-04 / MK-22 shapes as gokotlin compiles them today (classes are pointers, a Pair result is an object).
+
+/** goktmark text.Segment (upstream: a struct value with value receivers). */
+class Segment(val start: Int, val stop: Int, val padding: Int = 0, val forceNewline: Boolean = false) {
+    fun len(): Int = stop - start + padding
+    fun withStop(v: Int): Segment = Segment(start, v, padding)
+    fun trimRightSpace(source: ByteArray): Segment {
+        var s = stop
+        while (s > start && source[s - 1] == ' '.code.toByte()) s--
+        if (s == start) return Segment(start, start)
+        return Segment(start, s, padding)
+    }
+}
+
+/** The lines of [source] as segments (upstream: `[]Segment`). */
+fun lines(source: ByteArray): ArrayList<Segment> {
+    val out = ArrayList<Segment>()
+    var start = 0
+    for (i in source.indices) {
+        if (source[i] == '\n'.code.toByte()) {
+            out.add(Segment(start, i + 1))
+            start = i + 1
+        }
+    }
+    return out
+}
+
+fun trimmedLength(source: ByteArray, segs: List<Segment>): Int {
+    var n = 0
+    for (s in segs) n += s.trimRightSpace(source).len()
+    return n
+}
+
+/** A nullable result: `Segment?`. */
+fun find(segs: List<Segment>, start: Int): Segment? {
+    for (s in segs) if (s.start == start) return s
+    return null
+}
+
+/** goktmark text.Value / SingleLineValue (upstream: an interface and a struct value held inside the Text node). */
+interface Value {
+    fun size(source: ByteArray): Int
+}
+
+class SingleLineValue(val s: String = "", val start: Int = 0, val stop: Int = 0) : Value {
+    override fun size(source: ByteArray): Int = if (start == 0 && stop == 0) s.length else stop - start
+    fun withStop(stop: Int): SingleLineValue = SingleLineValue("", start, stop)
+}
+
+interface Node {
+    fun kind(): Int
+}
+
+class Text(var value: SingleLineValue) : Node {
+    override fun kind(): Int = 1
+}
+
+class Paragraph(val pos: Int) : Node {
+    override fun kind(): Int = 2
+}
+
+/** Text runs merged as the inline parser does: `t.value = t.value.withStop(stop)` (upstream: a field write on the struct). */
+fun textRuns(n: Int): ArrayList<Text> {
+    val out = ArrayList<Text>()
+    for (i in 0 until n) {
+        val t = Text(SingleLineValue("", i * 10 + 1, i * 10 + 2))
+        t.value = t.value.withStop(i * 10 + 4)
+        t.value = t.value.withStop(i * 10 + 6)
+        out.add(t)
+    }
+    return out
+}
+
+/** A use of the value through its interface (goktmark `firstRuneOf(value: Value, source)`). */
+fun sizeOf(v: Value, source: ByteArray): Int = v.size(source)
+
+fun totalSize(texts: List<Text>, source: ByteArray): Int {
+    var n = 0
+    for (t in texts) n += sizeOf(t.value, source)
+    return n
+}
+
+/** goktmark parser.BlockParser.open (upstream: `Open(...) (ast.Node, State)`). */
+enum class State { NoChildren, HasChildren }
+
+interface BlockParser {
+    fun open(line: Segment, source: ByteArray): Pair<Node, State>?
+}
+
+class ParagraphParser(private val node: Node) : BlockParser {
+    override fun open(line: Segment, source: ByteArray): Pair<Node, State>? {
+        if (line.len() <= 1) return null
+        return Pair(node, State.NoChildren)
+    }
+}
+
+/** goktmark parser.Block (upstream: a struct value in `[]Block`). */
+class Block(val node: Node, val parser: BlockParser)
+
+fun openBlocks(segs: List<Segment>, source: ByteArray, bp: BlockParser, opened: ArrayList<Block>): Int {
+    var kinds = 0
+    for (line in segs) {
+        val (node, state) = bp.open(line, source) ?: continue
+        if (state == State.HasChildren) kinds++
+        kinds += node.kind()
+        opened.add(Block(node, bp))
+    }
+    return kinds
+}
+
+/** Q790: a Go struct held by a Kotlin class (gokt-realword's `createdAt: Time`). */
+class Row(val id: Int, val createdAt: Time)
+
+fun rows(n: Int): ArrayList<Row> {
+    val out = ArrayList<Row>()
+    for (i in 0 until n) out.add(Row(i, unix(1700000000L + i, 0L)))
+    return out
+}
+
+fun main() {
+    val source = "alpha  \nbeta\n\ngamma   \n".encodeToByteArray()
+    val segs = lines(source)
+    println(trimmedLength(source, segs))
+    println(find(segs, 8)?.len())
+    val texts = textRuns(3)
+    println(totalSize(texts, source))
+    val opened = ArrayList<Block>()
+    println(openBlocks(segs, source, ParagraphParser(Paragraph(0)), opened))
+    println(opened.size)
+    println(rows(2)[1].createdAt.unix())
+}

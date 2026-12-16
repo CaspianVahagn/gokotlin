@@ -512,7 +512,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-329 | Go sentinel errors (`io.EOF`) from Kotlin implementations of Go interfaces (MK-18) | P-314 | major |
 | [x] | P-330 | `rt` without `net/http`: HTTP client support in a subpackage (MK-24) | — | scout |
 | [x] | P-331 | **Blocks goktmark.** No hidden allocations: `!!` on slices, `Pair` results of inline functions (MK-23, MK-22) | — | major |
-| [ ] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
+| [x] | P-332 | **Blocks goktmark.** Research: struct values, multiple results for `Pair` / `Triple` (MK-04, Q790) | P-331 | research → major |
 | [ ] | P-333 | Bytes: read-only zero-copy `ByteArray` ↔ `String`, growable byte buffer (MK-01, MK-02) | — | scout |
 | [x] | P-334 | `write` on an interface extending `io.Writer`, cast to generic collection, named-parameter function types (MK-08, MK-19, MK-13) | — | major |
 | [x] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
@@ -527,6 +527,10 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-344 | Codegen from goktmark GM-07: `ArrayList` field as `[]T`, plain type assertion after `is`, `maxOf` as Go `max` (MK-33) | — | major |
 | [ ] | P-345 | A Kotlin call through a Kotlin interface that extends a Go interface skips the Go bridge (MK-34) | P-334 | major |
 | [ ] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
+| [ ] | P-347 | **Blocks goktmark.** Value classes with several properties are Go struct values (ADR-0055 phase 1, MK-04; 0.10.x) | P-332 | major |
+| [ ] | P-348 | A nullable struct value class is `rt.Opt[T]`, not a box (ADR-0055 phase 2; 0.10.x) | P-347 | major |
+| [ ] | P-349 | `Pair` / `Triple` results of non-inline functions are Go multiple results (ADR-0055 phase 3, MK-22; 0.11.0) | P-332, P-331 | major |
+| [ ] | P-350 | Go structs held by value: `time.Time` and other immutable Go value types (ADR-0055 phase 4, Q790; 0.11.0) | P-332, P-310 | research → major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
