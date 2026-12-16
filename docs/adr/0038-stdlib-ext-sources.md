@@ -202,3 +202,31 @@ So `throw skipDir!!` in an `fs.WalkDir` lambda ended the walk with the error "sk
 Golden `go_func_type_error_result` (`thrownSkip`: `throw skipDir!!` over an `fstest.MapFS` skips the directory and the walk returns no error, also through
 `walkDirResult`; `thrownError`: a thrown `GoError` of `fs.ErrPermission` ends the walk, the caller's `GoError` is equal to it and `errors.Is` holds); rt
 `TestCaughtTurnsTheThrownExceptionIntoTheResult` (GoError and `%w` rows), `TestCaughtSkipDirSkipsTheDirectory`.
+
+## Amended in P-345 (2026-12-16): Kotlin calls a Kotlin member that implements a Go method through its Kotlin twin, not through the Go bridge (MK-34)
+
+Since P-334 `w.write(p)` of `w: BufWriter`, `interface BufWriter : io.Writer`, compiled, as the Go call `rt.Must(w.Write(rt.Bytes(p)))`; every implementer is Kotlin,
+and its `Write` ran the member under `rt.TryImpl` (point 1 of amendment P-329). A Kotlin-to-Kotlin call therefore crossed the Go bridge twice: a closure and a `defer`
+in the callee, the error check in the caller. goktmark's renderer writes through such an interface on every text run and measured 3.5 to 7.8 % (busy machine).
+
+1. **The member is the Kotlin twin of the Go method.** A member that implements a Go method through a wrapper keeps its Kotlin signature as the exported method
+   `Write_` (the Go name and `_`; it was the unexported `write`), and the wrapper `Write` calls it. Exported so that an implementer in another Go package has the same
+   method; derived from the Go name so that every class and interface agrees without a lookup. The member scope takes the name first: a user member called `Write_`
+   is renamed (`Write_2`). A member that is the Go method itself (no `error`, no conversion; P-113's several results) has no twin.
+2. **A Kotlin interface that extends a Go interface declares the twin** of each such Go method it inherits (`type BufWriter interface { Flush(); Write_(p []int8) int;
+   io.Writer }`), and every implementer has it (point 1). A Kotlin call whose static receiver is a Kotlin type (the interface, a sub-interface, a class, an open class,
+   a `T : BufWriter`, a nullable one with `?.`, a bound or unbound reference) is the twin's call `w.Write_(p)`: no `rt.Must`, no `rt.TryImpl`. A call through the Go
+   interface itself (`val w: io.Writer`) stays the Go call, since a Go value may be behind it.
+3. **No fallback is needed.** A Go value never has `Write_`, so it is never a value of the Kotlin interface: a cast or test (`x is BufWriter`) of a `bytes.Buffer` fails
+   in Go as in Kotlin, a typed collection or function value holds only Kotlin implementers, and a Go function cannot return one. (Before, a Kotlin interface with no
+   members of its own, `interface W : io.Writer`, was satisfied by every Go writer in a Go type assertion, which Kotlin does not allow.)
+4. **Exceptions.** Through the twin an exception of the member reaches the Kotlin caller as the same object, a thrown `GoError` too (point 1 of amendment P-329: through
+   Go it is the Go error, and the caller throws a new, equal `GoError`). Go callers are unchanged: they call `Write`, which runs the twin under `rt.TryImpl`.
+5. **P-120 is simplified.** A call from another Kotlin package of a member with a wrapper (`board.update(msg)`) called the Go method because the member was unexported;
+   it calls the exported twin now (`board.Update_(msg)`).
+
+Alternative measured and rejected: a cheaper bridge without a closure (`defer rt.CaughtValue(&err)` with named results in the Go method). rt
+`BenchmarkGoIfaceCall*` (busy machine, indicative; 0 allocs in all three, pinned by `TestGoIfaceTwinCallAllocatesNothing`): bridged with the closure about 12 to 17 ns,
+without the closure about 10 ns, the twin about 3 ns per call. Golden `iface_go_writer_direct_call` (interface, sub-interface, generic, nullable, smart cast, the Go
+interface, references, an open class and its `super.write`, an interface that declares the member again, a user `Write_`, an anonymous object, a Go `bytes.Buffer`
+behind a Kotlin adapter, exceptions and a thrown `GoError` through the twin and through `fprintf`); the interface goldens show `Write_`.

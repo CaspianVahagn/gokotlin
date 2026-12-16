@@ -17,11 +17,11 @@ func main() {
 	out := &strings.Builder{}
 	sink := sinks.NewTagged(out, 7)
 //line Main.kt:12:5
-	n := rt.Must(sink.Write([]byte("direct\n")))
+	n := sink.Write_(rt.EncodeToByteArray("direct\n"))
 	fmt.Println(n)
 	rt.Must(fmt.Fprintf(sink, "via Go %s\n", "fmt"))
 	fmt.Print(out.String())
 	fmt.Println(sink.Describe())
 	plain := sinks.NewSink(&strings.Builder{})
-	fmt.Println(rt.Must(plain.Write([]byte("x"))))
+	fmt.Println(plain.Write_(rt.EncodeToByteArray("x")))
 }

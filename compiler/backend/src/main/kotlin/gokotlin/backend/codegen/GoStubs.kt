@@ -164,8 +164,28 @@ object GoImplements {
         return null
     }
 
-    /** True when the member [f] implements a Go interface method through a wrapper (its own Go name is unexported, the Go method is the wrapper). */
+    /** True when the member [f] implements a Go interface method through a wrapper (its own Go name is the twin [twin], the Go method is the wrapper). */
     fun isWrapped(f: IrSimpleFunction): Boolean = stubMethod(f)?.let { !isDirect(f, it) && !directMulti(f, it) } == true
+
+    /**
+     * P-345 (MK-34): the Go name of [f] when it is the Kotlin twin of a Go interface method, else null. A member that implements a Go method through a wrapper ([isWrapped]) is
+     * the method `Write_` (the Go name and `_`, exported: an implementer in another Go package has it too) next to the wrapper `Write`, and so is the fake override of the
+     * Go method in a Kotlin interface (`interface BufWriter : io.Writer`): its Go interface declares `Write_`, which every implementer has, so a Kotlin call through it is
+     * the plain interface call `w.Write_(p)`, not the bridge `rt.Must(w.Write(rt.Bytes(p)))` and the wrapper's `rt.TryImpl`. A Go value never is a value of a Kotlin
+     * interface (it has no `Write_`). The fake override in a class has no twin of its own: it inherits the name of what it overrides.
+     */
+    fun twin(f: IrSimpleFunction): String? {
+        val stub = stubMethod(f) ?: return null
+        if (isDirect(f, stub)) return null
+        if (f.isFakeOverride) return if ((f.parent as? IrClass)?.kind == ClassKind.INTERFACE) twinName(stub) else null
+        return if (directMulti(f, stub)) null else twinName(stub)
+    }
+
+    /** The Go name of the Kotlin twin of the Go method [stub] (P-345): `Write_` of `Write`. */
+    fun twinName(stub: GoStub): String = stub.name + "_"
+
+    /** True when the fake override [f] of a Kotlin interface declares the twin [twin] in the Go interface: it overrides the Go method itself, not a twin of a Kotlin superinterface. */
+    fun declaresTwin(f: IrSimpleFunction): Boolean = f.isFakeOverride && twin(f) != null && f.overriddenSymbols.all { o -> (o.owner.parent as? IrClass)?.let { GoStub.isStubClass(it) } == true }
 
     /** The Go type that the type annotation `@GoNamedType` of [t] names (`tea.Cmd` for the alias `Cmd`), or null. */
     fun namedType(t: org.jetbrains.kotlin.ir.types.IrType): GoStub.NamedType? {

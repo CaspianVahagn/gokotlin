@@ -3974,6 +3974,8 @@ class IrToGo(
                     else Index(Selector(Ident(keyType.pkg!!, p), keyType.name, p), keyType.targs.map { TypeExpr(it, p) }, p)
                 return Call(Selector(Ident(imports.use(Templates.RT)), "EntriesBy"), listOf(m, Selector(owner, MapKeys.FROM_KEY, p)), pos = p)
             }
+            // P-345: the Go interface method on a receiver of a Kotlin type that has its twin (`t.write(p)` of a `T : BufWriter`) is the twin's call
+            classes.twinTarget(c)?.let { return classes.twinCall(c, it) }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
             // P-240 (GK-091): `x.toString()` of a Go type is its `String() string` method (`fmt.Stringer`), with a value or a pointer receiver
@@ -5301,7 +5303,6 @@ class IrToGo(
             return if (inferred && targs.none { TypeMapper.isUnit(it) }) emptyList() else goTargs
         }
 
-        override fun inThisPackage(d: IrDeclaration): Boolean = names.samePackage(file, d)
 
         override fun stubCall(c: IrCall, stubFn: IrSimpleFunction): GoExpr? = goCalls.call(c, stubFn)
 

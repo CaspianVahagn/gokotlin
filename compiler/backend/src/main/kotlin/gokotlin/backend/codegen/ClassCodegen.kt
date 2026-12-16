@@ -25,7 +25,6 @@ import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
-import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -109,10 +108,7 @@ interface ClassHost {
     /** The local qualifier of the Go package [path]; [packageName] is its package clause name when the import path does not suggest it (P-103). */
     fun importPkg(path: String, packageName: String? = null): String
 
-    /** True when [d] is generated into the Go package of the code being generated (P-120: an unexported Go name is reachable there only). */
-    fun inThisPackage(d: IrDeclaration): Boolean
-
-    /** The Go expression of the call [c] of the Go binding method [stubFn] with the arguments of [c] (a call of a Go method through a Kotlin member that implements it, P-120). */
+    /** The Go expression of the call [c] of the Go binding method [stubFn] with the arguments of [c] (a Go method that a Kotlin type inherits without a Kotlin name, P-334). */
     fun stubCall(c: IrCall, stubFn: IrSimpleFunction): GoExpr?
 
     /**
@@ -830,6 +826,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         for (d in c.declarations) when (d) {
             is IrSimpleFunction -> if (!d.isFakeOverride) member(d)
+                // P-345: the Kotlin twin `Write_(p []int8) int` of a Go method that the interface inherits: every implementer has it, Kotlin calls through the interface use it
+                else if (GoImplements.declaresTwin(d)) {
+                    val name = names.method(d)
+                    if (name == null) { host.unsupported(d, "member ${d.name} has no Go name"); failed = true } else methods += Method(name, host.signature(d))
+                }
             is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) member(a)
             else -> {}
         }
@@ -2092,6 +2093,44 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return Call(Selector(QualifiedName.expr(value, p), name, p), args.args, args.ellipsis, pos = p)
     }
 
+    /**
+     * P-345 (MK-34): a call that names the Go interface method of a binding stub itself (`io.Writer.write`) on a receiver whose static type is a Kotlin type with the method's
+     * Kotlin twin (GoImplements.twin): the frontend does so on a type parameter bounded by a Kotlin interface that extends the Go interface (`fun <T : BufWriter> f(t: T) =
+     * t.write(p)`). [twinTarget] is that member, null for every other call (a Go interface, a Go type: the Go call); [twinCall] is the call of the twin, `t.Write_(p)`,
+     * as through the interface itself.
+     */
+    fun twinTarget(c: IrCall): IrSimpleFunction? {
+        if (c.superQualifierSymbol != null) return null
+        val callee = c.symbol.owner
+        val parent = callee.parent as? IrClass ?: return null
+        if (!GoStub.isStubClass(parent) || !GoStub.isInterface(parent)) return null
+        val stub = GoStub.of(callee)?.takeIf { it.recv == "interface" } ?: return null
+        val recv = c.arguments.getOrNull(callee.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }) ?: return null
+        return twinMember(recv.type, callee, GoImplements.twinName(stub), HashSet())
+    }
+
+    /** See [twinTarget]; null after a diagnostic. */
+    fun twinCall(c: IrCall, member: IrSimpleFunction): GoExpr? {
+        val callee = c.symbol.owner
+        val recv = c.arguments[callee.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }] ?: run { host.unsupported(c, "member call without a receiver"); return null }
+        val p = host.pos(c)
+        val args = host.callArgs(c, member, p) ?: return null
+        return Call(Selector(host.expr(recv) ?: return null, names.method(member) ?: run { host.unsupported(c, "call of ${callee.name}: no Go method"); return null }, p), args.args, args.ellipsis, pos = p)
+    }
+
+    /** The member of the Kotlin type [t] (a class or interface of the program, or the bounds of a type parameter) that overrides [stubFn] and is its twin [twin]. */
+    private fun twinMember(t: IrType, stubFn: IrSimpleFunction, twin: String, seen: MutableSet<IrTypeParameter>): IrSimpleFunction? {
+        when (val owner = (t as? IrSimpleType)?.classifier?.owner) {
+            is IrTypeParameter -> { if (!seen.add(owner)) return null; return owner.superTypes.firstNotNullOfOrNull { twinMember(it, stubFn, twin, seen) } }
+            is IrClass -> {
+                if (!isUserClass(owner)) return null
+                fun overrides(f: IrSimpleFunction): Boolean = f.overriddenSymbols.any { it.owner === stubFn || overrides(it.owner) }
+                return owner.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { overrides(it) }?.takeIf { names.method(it) == twin }
+            }
+            else -> return null
+        }
+    }
+
     /** A call of a member function or accessor of a user class: a method call, or the field itself for a default getter. */
     fun call(c: IrCall): GoExpr? {
         val callee = c.symbol.owner
@@ -2109,8 +2148,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (isEnumBuiltin(callee)) return enumCall(c, callee)
         if (!callee.isFakeOverride && (callee.parent as? IrClass)?.let(::isEntryClass) == true) return entryCall(c, callee, p)
         if (callee.typeParameters.isNotEmpty()) return liftedCall(c, callee, p)
-        // P-120 (Q476): a member that implements a Go interface method through a wrapper is unexported next to the wrapper (`update`, `Update`); another Go package calls the Go method
-        if (c.superQualifierSymbol == null) GoImplements.stubFunction(callee)?.takeIf { _ -> GoImplements.isWrapped(callee) && !host.inThisPackage(callee.resolveFakeOverride() ?: callee) }?.let { return host.stubCall(c, it) }
+        // P-345: a member that implements a Go interface method through a wrapper is its exported Kotlin twin (`Update_` next to `Update`), which Kotlin code of every package
+        // calls directly (P-120 called the Go method from another package while the member was unexported)
         val name = names.method(callee)
         if (name == null) {
             if (StdlibMembers.overridesAny(callee)) return anyMemberCall(c, callee)
@@ -2119,8 +2158,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val recv = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
                 return Call(Selector(host.expr(recv) ?: return null, n, p), emptyList(), pos = p)
             }
-            // P-334 (MK-08): `w.write(p)` on `interface BufWriter : io.Writer` (directly or deeper) inherits the Go method without a Kotlin body: the Go interface of
-            // BufWriter embeds io.Writer, so it is the Go call `w.Write(p)` with its `(n, error)` handling, as through a `val w: Writer`
+            // P-334 (MK-08): a Go method that a Kotlin interface inherits without a Kotlin name is the Go call, as through a `val w: Writer`. Since P-345 a method that needs
+            // a wrapper has the twin `Write_` (named above), so this is a method with the Go signature (`s.String()` of `interface S : fmt.Stringer`), called as it is
             if (c.superQualifierSymbol == null) GoImplements.stubFunction(callee)?.let { return host.stubCall(c, it) }
             host.unsupported(c, "call of ${callee.name}: no Go method")
             return null

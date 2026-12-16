@@ -14,9 +14,11 @@ import (
 //line iface_extends_go_writer.kt:5:1
 type BufWriter interface {
 	Flush()
+	Write_(p []int8) int
 	io.Writer
 }
 
+//line iface_extends_go_writer.kt:10:1
 type Deep interface {
 	BufWriter
 }
@@ -34,7 +36,7 @@ func NewBuf(out *strings.Builder) *Buf {
 }
 
 //line iface_extends_go_writer.kt:15:14
-func (b *Buf) write(p []int8) int {
+func (b *Buf) Write_(p []int8) int {
 	if len(p) == 0 {
 //line iface_extends_go_writer.kt:16:26
 		panic(rt.NewIllegalStateException(rt.Ptr("empty write"), nil))
@@ -55,7 +57,7 @@ func (b *Buf) Write(p []byte) (int, error) {
 //line iface_extends_go_writer.kt:15:14
 	return rt.TryImpl(func() int {
 //line iface_extends_go_writer.kt:15:14
-		return b.write(rt.Int8s(p))
+		return b.Write_(rt.Int8s(p))
 	})
 }
 
@@ -64,14 +66,14 @@ var _ io.Writer = (*Buf)(nil)
 
 //line iface_extends_go_writer.kt:27:1
 func Emit(w BufWriter, s string) {
-	k := rt.Must(w.Write([]byte(s)))
+	k := w.Write_(rt.EncodeToByteArray(s))
 	fmt.Println(k)
 	w.Flush()
 }
 
 //line iface_extends_go_writer.kt:33:1
 func EmitDeep(d Deep) {
-	rt.Must(d.Write([]byte("deep")))
+	d.Write_(rt.EncodeToByteArray("deep"))
 }
 
 //line iface_extends_go_writer.kt:37:1
@@ -82,7 +84,7 @@ func main() {
 	buf := NewBuf(b)
 	Emit(buf, "hello ")
 	EmitDeep(buf)
-	buf.write(rt.EncodeToByteArray("!"))
+	buf.Write_(rt.EncodeToByteArray("!"))
 	fmt.Println(b.String())
 //line iface_extends_go_writer.kt:45:5
 	defer func() {

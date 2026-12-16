@@ -24,7 +24,7 @@ func NewSecret(v string) *Secret {
 }
 
 //line slog_dsl.kt:19:14
-func (s *Secret) logValue() *slog.Value {
+func (s *Secret) LogValue_() *slog.Value {
 //line slog_dsl.kt:19:56
 	return rt.Ptr(slog.StringValue("***"))
 }
@@ -32,7 +32,7 @@ func (s *Secret) logValue() *slog.Value {
 //line slog_dsl.kt:19:14
 func (s *Secret) LogValue() slog.Value {
 //line slog_dsl.kt:19:14
-	return *s.logValue()
+	return *s.LogValue_()
 }
 
 //line slog_dsl.kt:18:1

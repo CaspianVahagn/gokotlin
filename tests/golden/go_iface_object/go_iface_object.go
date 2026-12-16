@@ -21,7 +21,7 @@ func newCounter() *counter {
 }
 
 //line go_iface_object.kt:8:14
-func (c *counter) write(p []int8) int {
+func (c *counter) Write_(p []int8) int {
 	c.Bytes += len(p)
 	return len(p)
 }
@@ -31,7 +31,7 @@ func (c *counter) Write(p []byte) (int, error) {
 //line go_iface_object.kt:8:14
 	return rt.TryImpl(func() int {
 //line go_iface_object.kt:8:14
-		return c.write(rt.Int8s(p))
+		return c.Write_(rt.Int8s(p))
 	})
 }
 

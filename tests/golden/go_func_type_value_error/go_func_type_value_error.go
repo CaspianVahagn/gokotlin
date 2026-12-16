@@ -28,13 +28,13 @@ func NewUpper(out io.Writer) *Upper {
 }
 
 //line go_func_type_value_error.kt:19:14
-func (u *Upper) write(p []int8) int {
+func (u *Upper) Write_(p []int8) int {
 	rt.Must(u.out.Write([]byte(strings.ToUpper(rt.DecodeToString(p)))))
 	return len(p)
 }
 
 //line go_func_type_value_error.kt:24:14
-func (u *Upper) close() {
+func (u *Upper) Close_() {
 	u.Closed = true
 }
 
@@ -43,7 +43,7 @@ func (u *Upper) Write(p []byte) (int, error) {
 //line go_func_type_value_error.kt:19:14
 	return rt.TryImpl(func() int {
 //line go_func_type_value_error.kt:19:14
-		return u.write(rt.Int8s(p))
+		return u.Write_(rt.Int8s(p))
 	})
 }
 
@@ -52,7 +52,7 @@ func (u *Upper) Close() error {
 //line go_func_type_value_error.kt:24:14
 	return rt.TryImplErr(func() {
 //line go_func_type_value_error.kt:24:14
-		u.close()
+		u.Close_()
 	})
 }
 

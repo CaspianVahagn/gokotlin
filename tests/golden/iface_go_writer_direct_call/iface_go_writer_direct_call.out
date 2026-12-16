@@ -1,0 +1,25 @@
+1
+2
+3
+1
+null
+1
+1
+1
+flush 13
+abcdefghis42!
+3
+counted 18
+QUIET WORDS VIA GO
+<explicit><go> user Write_
+anon helloworld 
+go buffer
+-1
+false
+false
+true
+same: true broken write
+generic same: true
+through Go same: true
+twin: true file already closed
+through Go: true file already closed

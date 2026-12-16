@@ -24,7 +24,7 @@ func NewNoResponse() *NoResponse {
 }
 
 //line go_iface_nil_result.kt:21:14
-func (n *NoResponse) roundTrip(p0 *http.Request) *http.Response {
+func (n *NoResponse) RoundTrip_(p0 *http.Request) *http.Response {
 	n.Calls++
 	return nil
 }
@@ -34,7 +34,7 @@ func (n *NoResponse) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:21:14
 	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:21:14
-		return n.roundTrip(p0)
+		return n.RoundTrip_(p0)
 	})
 }
 
@@ -51,7 +51,7 @@ func NewCanned() *Canned {
 }
 
 //line go_iface_nil_result.kt:29:14
-func (c *Canned) roundTrip(p0 *http.Request) *http.Response {
+func (c *Canned) RoundTrip_(p0 *http.Request) *http.Response {
 	if rt.NonNil(p0.URL, "http.Request.URL").Path == "/none" {
 //line go_iface_nil_result.kt:30:37
 		return nil
@@ -68,7 +68,7 @@ func (c *Canned) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:29:14
 	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:29:14
-		return c.roundTrip(p0)
+		return c.RoundTrip_(p0)
 	})
 }
 
@@ -85,7 +85,7 @@ func NewInferred() *Inferred {
 }
 
 //line go_iface_nil_result.kt:40:14
-func (i *Inferred) roundTrip(p0 *http.Request) *http.Response {
+func (i *Inferred) RoundTrip_(p0 *http.Request) *http.Response {
 //line go_iface_nil_result.kt:40:47
 	if p0.Method == "HEAD" {
 //line go_iface_nil_result.kt:40:68
@@ -100,7 +100,7 @@ func (i *Inferred) RoundTrip(p0 *http.Request) (*http.Response, error) {
 //line go_iface_nil_result.kt:40:14
 	return rt.TryImpl(func() *http.Response {
 //line go_iface_nil_result.kt:40:14
-		return i.roundTrip(p0)
+		return i.RoundTrip_(p0)
 	})
 }
 
@@ -117,13 +117,13 @@ func NewDetached() *Detached {
 }
 
 //line go_iface_nil_result.kt:45:14
-func (d *Detached) accept() net.Conn {
+func (d *Detached) Accept_() net.Conn {
 //line go_iface_nil_result.kt:45:35
 	panic(rt.NewIllegalStateException(rt.Ptr("closed"), nil))
 }
 
 //line go_iface_nil_result.kt:46:14
-func (d *Detached) close() {}
+func (d *Detached) Close_() {}
 
 //line go_iface_nil_result.kt:47:14
 func (d *Detached) Addr() net.Addr {
@@ -136,7 +136,7 @@ func (d *Detached) Accept() (net.Conn, error) {
 //line go_iface_nil_result.kt:45:14
 	return rt.TryImpl(func() net.Conn {
 //line go_iface_nil_result.kt:45:14
-		return d.accept()
+		return d.Accept_()
 	})
 }
 
@@ -145,7 +145,7 @@ func (d *Detached) Close() error {
 //line go_iface_nil_result.kt:46:14
 	return rt.TryImplErr(func() {
 //line go_iface_nil_result.kt:46:14
-		d.close()
+		d.Close_()
 	})
 }
 
@@ -201,7 +201,7 @@ func main() {
 //line go_iface_nil_result.kt:74:5
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.invalid/ok", nil)), "http.NewRequest")
 	c := NewCanned()
-	_t1 := c.roundTrip(req)
+	_t1 := c.RoundTrip_(req)
 //line go_iface_nil_result.kt:76:31
 	var _t2 *int
 //line go_iface_nil_result.kt:76:31

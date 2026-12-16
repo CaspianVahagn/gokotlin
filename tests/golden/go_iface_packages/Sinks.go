@@ -16,7 +16,7 @@ type Sink interface {
 	Out() *strings.Builder
 	Calls() int
 	SetCalls(v int)
-	write(p []int8) int
+	Write_(p []int8) int
 	io.Writer
 }
 
@@ -85,7 +85,7 @@ func (s *SinkBase) SetCalls(v int) {
 }
 
 //line ../Sinks.kt:10:14
-func (s *SinkBase) write(p []int8) int {
+func (s *SinkBase) Write_(p []int8) int {
 	s.calls_++
 	rt.Must(s.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
@@ -96,7 +96,7 @@ func (s *SinkBase) Write(p []byte) (int, error) {
 //line ../Sinks.kt:10:14
 	return rt.TryImpl(func() int {
 //line ../Sinks.kt:10:14
-		return s.selfOrPanic().write(rt.Int8s(p))
+		return s.selfOrPanic().Write_(rt.Int8s(p))
 	})
 }
 

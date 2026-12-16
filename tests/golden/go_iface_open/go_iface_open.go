@@ -16,7 +16,7 @@ type Sink interface {
 	out() *strings.Builder
 	Calls() int
 	SetCalls(v int)
-	write(p []int8) int
+	Write_(p []int8) int
 	io.Writer
 }
 
@@ -68,7 +68,7 @@ func (s *SinkBase) SetCalls(v int) {
 }
 
 //line go_iface_open.kt:10:14
-func (s *SinkBase) write(p []int8) int {
+func (s *SinkBase) Write_(p []int8) int {
 	s.calls_++
 	rt.Must(s.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
@@ -79,7 +79,7 @@ func (s *SinkBase) Write(p []byte) (int, error) {
 //line go_iface_open.kt:10:14
 	return rt.TryImpl(func() int {
 //line go_iface_open.kt:10:14
-		return s.self.write(rt.Int8s(p))
+		return s.self.Write_(rt.Int8s(p))
 	})
 }
 
@@ -110,9 +110,9 @@ func NewUpper(out *strings.Builder) *Upper {
 }
 
 //line go_iface_open.kt:18:14
-func (u *Upper) write(p []int8) int {
+func (u *Upper) Write_(p []int8) int {
 	rt.Must(u.out().WriteString("[upper] "))
-	return u.SinkBase.write(rt.EncodeToByteArray(strings.ToUpper(rt.DecodeToString(p))))
+	return u.SinkBase.Write_(rt.EncodeToByteArray(strings.ToUpper(rt.DecodeToString(p))))
 }
 
 //line go_iface_open.kt:17:1

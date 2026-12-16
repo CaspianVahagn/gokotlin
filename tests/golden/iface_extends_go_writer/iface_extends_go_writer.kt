@@ -1,7 +1,7 @@
 import go.io.Writer
 import go.strings.Builder
 
-// P-334 (MK-08): `write` of a Kotlin interface that extends io.Writer is the Go method `Write`, as through a `val w: Writer`
+// P-334 (MK-08): `write` of a Kotlin interface that extends io.Writer compiles; since P-345 it is the implementer's Kotlin twin `Write_`, not the Go method `Write`
 interface BufWriter : Writer {
     fun flush()
 }

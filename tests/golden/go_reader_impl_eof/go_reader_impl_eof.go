@@ -35,7 +35,7 @@ func NewStringReader(text string, chunk int) *StringReader {
 }
 
 //line go_reader_impl_eof.kt:21:14
-func (s *StringReader) read(p []int8) int {
+func (s *StringReader) Read_(p []int8) int {
 	if s.at == len(s.bytes) {
 //line go_reader_impl_eof.kt:22:31
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
@@ -51,7 +51,7 @@ func (s *StringReader) read(p []int8) int {
 }
 
 //line go_reader_impl_eof.kt:33:14
-func (s *StringReader) close() {
+func (s *StringReader) Close_() {
 	if s.Closed {
 //line go_reader_impl_eof.kt:34:21
 		panic(rt.NotNil(rt.WrapError(os.ErrClosed)))
@@ -65,7 +65,7 @@ func (s *StringReader) Read(p []byte) (int, error) {
 //line go_reader_impl_eof.kt:21:14
 	return rt.TryImpl(func() int {
 //line go_reader_impl_eof.kt:21:14
-		return s.read(rt.Int8s(p))
+		return s.Read_(rt.Int8s(p))
 	})
 }
 
@@ -74,7 +74,7 @@ func (s *StringReader) Close() error {
 //line go_reader_impl_eof.kt:33:14
 	return rt.TryImplErr(func() {
 //line go_reader_impl_eof.kt:33:14
-		s.close()
+		s.Close_()
 	})
 }
 
@@ -96,7 +96,7 @@ func NewReaderOnly(r_ io.Reader) *ReaderOnly {
 }
 
 //line go_reader_impl_eof.kt:41:14
-func (r *ReaderOnly) read(p []int8) int {
+func (r *ReaderOnly) Read_(p []int8) int {
 //line go_reader_impl_eof.kt:41:53
 	return rt.Must(rt.EOFLater(r.r.Read(rt.Bytes(p))))
 }
@@ -106,7 +106,7 @@ func (r *ReaderOnly) Read(p []byte) (int, error) {
 //line go_reader_impl_eof.kt:41:14
 	return rt.TryImpl(func() int {
 //line go_reader_impl_eof.kt:41:14
-		return r.read(rt.Int8s(p))
+		return r.Read_(rt.Int8s(p))
 	})
 }
 
@@ -123,7 +123,7 @@ func NewTruncatedReader() *TruncatedReader {
 }
 
 //line go_reader_impl_eof.kt:47:14
-func (t *TruncatedReader) read(p []int8) int {
+func (t *TruncatedReader) Read_(p []int8) int {
 	rt.Check(fmt.Errorf("truncated after %d bytes: %w", 0, rt.WrapError(io.ErrUnexpectedEOF)))
 	return 0
 }
@@ -133,7 +133,7 @@ func (t *TruncatedReader) Read(p []byte) (int, error) {
 //line go_reader_impl_eof.kt:47:14
 	return rt.TryImpl(func() int {
 //line go_reader_impl_eof.kt:47:14
-		return t.read(rt.Int8s(p))
+		return t.Read_(rt.Int8s(p))
 	})
 }
 
@@ -172,7 +172,7 @@ func NewBrokenReader(failure *Broken) *BrokenReader {
 }
 
 //line go_reader_impl_eof.kt:57:14
-func (b *BrokenReader) read(p []int8) int {
+func (b *BrokenReader) Read_(p []int8) int {
 //line go_reader_impl_eof.kt:57:44
 	panic(b.Failure)
 }
@@ -182,7 +182,7 @@ func (b *BrokenReader) Read(p []byte) (int, error) {
 //line go_reader_impl_eof.kt:57:14
 	return rt.TryImpl(func() int {
 //line go_reader_impl_eof.kt:57:14
-		return b.read(rt.Int8s(p))
+		return b.Read_(rt.Int8s(p))
 	})
 }
 

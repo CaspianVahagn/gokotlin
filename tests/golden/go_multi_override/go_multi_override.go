@@ -21,7 +21,7 @@ func NewSpec(w int) *Spec {
 }
 
 //line go_multi_override.kt:5:14
-func (s *Spec) write(p []int8) int {
+func (s *Spec) Write_(p []int8) int {
 //line go_multi_override.kt:5:51
 	return len(p)
 }
@@ -53,7 +53,7 @@ func (s *Spec) Write(p []byte) (int, error) {
 //line go_multi_override.kt:5:14
 	return rt.TryImpl(func() int {
 //line go_multi_override.kt:5:14
-		return s.write(rt.Int8s(p))
+		return s.Write_(rt.Int8s(p))
 	})
 }
 

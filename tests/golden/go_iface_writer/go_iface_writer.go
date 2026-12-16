@@ -23,7 +23,7 @@ func NewUpper(out *strings.Builder) *Upper {
 }
 
 //line go_iface_writer.kt:10:14
-func (u *Upper) write(p []int8) int {
+func (u *Upper) Write_(p []int8) int {
 	u.Calls++
 	rt.Must(u.out.WriteString(strings.ToUpper(rt.DecodeToString(p))))
 	return len(p)
@@ -34,7 +34,7 @@ func (u *Upper) Write(p []byte) (int, error) {
 //line go_iface_writer.kt:10:14
 	return rt.TryImpl(func() int {
 //line go_iface_writer.kt:10:14
-		return u.write(rt.Int8s(p))
+		return u.Write_(rt.Int8s(p))
 	})
 }
 
@@ -52,6 +52,6 @@ func main() {
 	fmt.Print(out.String())
 	fmt.Println(w.Calls > 0)
 //line go_iface_writer.kt:26:5
-	fmt.Println(w.write(rt.EncodeToByteArray("abc")))
+	fmt.Println(w.Write_(rt.EncodeToByteArray("abc")))
 	fmt.Println(out.Len())
 }

@@ -35,7 +35,7 @@ func NewKeep() *Keep {
 }
 
 //line go_nil_slice_callbacks.kt:28:14
-func (k *Keep) write(p []int8) int {
+func (k *Keep) Write_(p []int8) int {
 //line go_nil_slice_callbacks.kt:28:24
 	if p == nil {
 //line go_nil_slice_callbacks.kt:28:24
@@ -51,7 +51,7 @@ func (k *Keep) Write(p []byte) (int, error) {
 //line go_nil_slice_callbacks.kt:28:14
 	return rt.TryImpl(func() int {
 //line go_nil_slice_callbacks.kt:28:14
-		return k.write(rt.Int8s(p))
+		return k.Write_(rt.Int8s(p))
 	})
 }
 
@@ -70,7 +70,7 @@ func NewCount() *Count {
 }
 
 //line go_nil_slice_callbacks.kt:37:14
-func (c *Count) write(p []int8) int {
+func (c *Count) Write_(p []int8) int {
 	c.N += len(p)
 	return len(p)
 }
@@ -80,7 +80,7 @@ func (c *Count) Write(p []byte) (int, error) {
 //line go_nil_slice_callbacks.kt:37:14
 	return rt.TryImpl(func() int {
 //line go_nil_slice_callbacks.kt:37:14
-		return c.write(rt.Int8s(p))
+		return c.Write_(rt.Int8s(p))
 	})
 }
 

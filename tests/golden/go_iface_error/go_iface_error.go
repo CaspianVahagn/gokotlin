@@ -23,7 +23,7 @@ func NewFailing(limit int) *Failing {
 }
 
 //line go_iface_error.kt:10:14
-func (f *Failing) write(p []int8) int {
+func (f *Failing) Write_(p []int8) int {
 	if f.Written+len(p) > f.limit {
 //line go_iface_error.kt:11:39
 		panic(rt.NewIllegalStateException(rt.Ptr("disk full after "+strconv.Itoa(f.Written)), nil))
@@ -34,7 +34,7 @@ func (f *Failing) write(p []int8) int {
 }
 
 //line go_iface_error.kt:16:14
-func (f *Failing) close() {
+func (f *Failing) Close_() {
 	panic(rt.NewUnsupportedOperationException(rt.Ptr("not closable"), nil))
 }
 
@@ -43,7 +43,7 @@ func (f *Failing) Write(p []byte) (int, error) {
 //line go_iface_error.kt:10:14
 	return rt.TryImpl(func() int {
 //line go_iface_error.kt:10:14
-		return f.write(rt.Int8s(p))
+		return f.Write_(rt.Int8s(p))
 	})
 }
 
@@ -52,7 +52,7 @@ func (f *Failing) Close() error {
 //line go_iface_error.kt:16:14
 	return rt.TryImplErr(func() {
 //line go_iface_error.kt:16:14
-		f.close()
+		f.Close_()
 	})
 }
 

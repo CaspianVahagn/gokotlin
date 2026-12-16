@@ -525,7 +525,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-342 | A thrown `GoError` in a Go `func(...) error` lambda is its Go error (`rt.Caught`, Q796 owner decision: unwrap) | P-329 | major |
 | [x] | P-343 | **Silently wrong.** A null nullable collection given to `Any?` is a typed nil, not null (Q806) | P-340 | major |
 | [x] | P-344 | Codegen from goktmark GM-07: `ArrayList` field as `[]T`, plain type assertion after `is`, `maxOf` as Go `max` (MK-33) | — | major |
-| [ ] | P-345 | A Kotlin call through a Kotlin interface that extends a Go interface skips the Go bridge (MK-34) | P-334 | major |
+| [x] | P-345 | A Kotlin call through a Kotlin interface that extends a Go interface skips the Go bridge (MK-34) | P-334 | major |
 | [x] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
 | [x] | P-347 | **Blocks goktmark.** Value classes with several properties are Go struct values (ADR-0055 phase 1, MK-04; 0.10.x) | P-332 | major |
 | [x] | P-348 | A nullable struct value class is `rt.Opt[T]`, not a box (ADR-0055 phase 2; 0.10.x) | P-347 | major |
@@ -534,6 +534,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-351 | **Silently wrong.** An assignment to a `var` `when` subject inside an `is` branch writes the type-switch binding (Q820) | — | major |
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
 | [x] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |
+| [ ] | P-354 | **Silently wrong.** `is` / `as` of a Kotlin interface with the Go method set of another type is structural (Q834) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

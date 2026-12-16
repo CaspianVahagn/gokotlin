@@ -13,6 +13,7 @@ import (
 //line go_iface_kotlin_extends.kt:6:1
 type Logger interface {
 	Name() string
+	Write_(p []int8) int
 	io.Writer
 }
 
@@ -34,7 +35,7 @@ func (c *Console) Name() string {
 }
 
 //line go_iface_kotlin_extends.kt:13:14
-func (c *Console) write(p []int8) int {
+func (c *Console) Write_(p []int8) int {
 	rt.Must(c.out.WriteString(c.Name() + ": " + rt.DecodeToString(p)))
 	return len(p)
 }
@@ -44,7 +45,7 @@ func (c *Console) Write(p []byte) (int, error) {
 //line go_iface_kotlin_extends.kt:13:14
 	return rt.TryImpl(func() int {
 //line go_iface_kotlin_extends.kt:13:14
-		return c.write(rt.Int8s(p))
+		return c.Write_(rt.Int8s(p))
 	})
 }
 

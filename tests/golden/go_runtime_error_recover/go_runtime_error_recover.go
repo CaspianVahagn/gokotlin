@@ -19,7 +19,7 @@ func NewBroken() *Broken {
 }
 
 //line go_runtime_error_recover.kt:7:14
-func (b *Broken) write(p []int8) int {
+func (b *Broken) Write_(p []int8) int {
 	return int(p[len(p)])
 }
 
@@ -28,7 +28,7 @@ func (b *Broken) Write(p []byte) (int, error) {
 //line go_runtime_error_recover.kt:7:14
 	return rt.TryImpl(func() int {
 //line go_runtime_error_recover.kt:7:14
-		return b.write(rt.Int8s(p))
+		return b.Write_(rt.Int8s(p))
 	})
 }
 

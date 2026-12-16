@@ -270,9 +270,6 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** True when [a] and [b] are generated into the same Go package. */
     fun samePackage(a: IrDeclaration, b: IrDeclaration): Boolean = a.fileOrNull?.let(::goPackageOf) == b.fileOrNull?.let(::goPackageOf)
 
-    /** True when [d] is generated into the same Go package as [file] (the code that refers to it). */
-    fun samePackage(file: IrFile, d: IrDeclaration): Boolean = goPackageOf(file) == d.fileOrNull?.let(::goPackageOf)
-
     private class Current(val pkg: String, val qualifier: (GoPackage) -> String)
 
     private var current: Current? = null
@@ -1098,7 +1095,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val n = GoNameRules.sanitize(captureName(d))
             entries += Entry(CaptureKey(c, d), false, n, GoNameRules.withCase(n, false), emptyList())
         }
-        // the Go names of the methods of Go interfaces that wrappers implement (S5-08): the member itself is unexported, the wrapper has the Go name
+        // the Go names of the methods of Go interfaces that wrappers implement (S5-08): the member itself is the twin `Write_` (P-345), the wrapper has the Go name
         val wrapperNames = ArrayList<String>()
         fun method(f: IrSimpleFunction, base: String, exported: Boolean, explicit: String? = null) {
             // the extension receiver of a member extension is a parameter of the method: overloads differ by it (S3-10)
@@ -1107,7 +1104,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val goMethod = GoImplements.stubMethod(f)
             val wrapped = goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod)
             val e = Entry(f, true, base, GoNameRules.withCase(base, exported && !wrapped), params)
-            e.fixed = if (goMethod != null && !wrapped) goMethod.name else f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
+            // P-345: a wrapped member, and the fake override of a Kotlin interface that inherits the Go method, is the Kotlin twin `Write_` (exported: the same in every package)
+            e.fixed = if (goMethod != null && !wrapped) goMethod.name else GoImplements.twin(f) ?: f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (wrapped) wrapperNames += goMethod.name
             e.setExplicit(explicit)
             if (StdlibMembers.anyGoName(f) != null || StdlibMembers.overridesThrowable(f)) e.keep = true
