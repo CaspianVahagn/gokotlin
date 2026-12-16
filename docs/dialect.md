@@ -24,7 +24,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 | D9 | `Unit` | no return value | `struct{}` only where a value is required (generics, lambdas returning Unit). |
 | D10 | `Nothing` | function ends with `panic` | |
 | D11 | `T?` (reference) | `*T` / interface value, `nil` | |
-| D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int` |
+| D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int`. A value class with several properties (a Go struct value) is `rt.Opt[T]` where `T?` is the whole type of a local, parameter, result or property, the box `*T` inside another type ([below](#several-properties-a-go-struct-value-p-347-adr-0055-mk-04), P-348). |
 | D13 | `List<T>` / `MutableList<T>` | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach) | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder, see [Collections](#collections-s2-03) and [ADR-0004](adr/0004-mutablelist-representation.md). |
 | D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). Provide `LinkedMap` in stdlib if needed. |
 | D15 | `Set<T>` | `map[T]struct{}` | |
@@ -1234,9 +1234,31 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
 - A parameter, result, local, property of a class, element is the value: `List<Segment>` is `[]Segment`, `MutableList<Segment>` `*[]Segment`,
   `Array<Segment>` `[]Segment`, `Map<K, Segment>` `map[K]Segment`, one array of values (no object per element); as `T` of a generic declaration the Go type
   argument is `Segment`. A `var text: Segment` property of a class is a field of the struct: `t.value = t.value.withStop(5)` writes the field.
-- `Segment?` is the box `*Segment` (D12, as every value class): `null` is `nil`, a non-null value that becomes nullable is `rt.Ptr(s)`, which allocates when
-  it escapes (`fun find(...): Segment?` returning a hit). `?.`, `?:`, `!!` and smart casts work as for `Int?`. A nullable property of the class's own type
-  (`value class Chain(val v: Int, val next: Chain?)`) is a `*Chain` field.
+- `Segment?` as the whole type of a local, a parameter, a result or a property is `rt.Opt[Segment]`, the value and a flag (P-348, ADR-0055 phase 2): no box,
+  so `fun find(...): Segment?` returning a hit allocates nothing. `null` is `rt.None[Segment]()` (a `var` that starts null needs no initialiser: the zero
+  Opt is null), a value is `rt.Some(s)`, `x == null` is `x.IsNull()`, `x!!` is `x.Get()` (a `NullPointerException` for null), a smart-cast read and `?.` read
+  `x.Value()`, `x == y` is Go's `==` of the two Opts (or `rt.EqOptEquals` where the value compares with `Equals`), `val s = x as? Segment` of an `Any`
+  is `rt.AsOpt[Segment](x)`, `println(x)` and templates print the value or `null`.
+
+  ```go
+  func Find(xs []Segment, start int) rt.Opt[Segment] {
+  	for _, s := range xs {
+  		if s.Start == start {
+  			return rt.Some(s)
+  		}
+  	}
+  	return rt.None[Segment]()
+  }
+  ```
+
+  Inside another type it stays the box `*Segment` (D12): `List<Segment?>` is `[]*Segment`, `Map<K, Segment?>` `map[K]*Segment`, `Pair<Segment?, Int>`,
+  `Array<Segment?>`, a `vararg`, a type argument (`Box<Segment?>`, a generic `fun <T> f(t: T)` given a `Segment?`) and a function type (`(Segment?) -> Int`, the
+  parameters of a lambda and of a local function). The conversions at the boundary are `o.Ptr()` (which boxes) and `rt.OptBox(p)`; `Any?` takes the value
+  (`o.Any()`), an interface the value class implements `rt.OptValue[Sized](o)`; a reference `::find` to a function with an Opt in its signature is an adapter
+  func. Some declarations keep the box because their Go form is fixed by something else: an override of a member whose `Segment?` is a `T` (`Source<T>.get()`
+  in `class SegSource : Source<Segment?>`), a member of a `fun interface`, the constructor and properties of an enum class, and a property of the class's own type (`value class Chain(val v: Int, val next:
+  Chain?)` has a `*Chain` field, a struct cannot contain itself; its constructor parameter takes that box). A value class with one property keeps the box
+  `*UserId` (Q812).
 - `a == b` is Go's `==` when every field compares in Go as Kotlin's `equals` does (integers, `Char`, `Boolean`, `String`, enums, value classes of that kind,
   ADR-0024's key-struct rule); with a `Double` / `Float`, a nullable, a class, an interface, `Any` or a collection field it is the generated `a.Equals(b)`
   (Go's `==` would compare NaN / -0.0 by IEEE, a pointer by identity, or panic on an uncomparable dynamic type). `toString` (`Segment(start=1, stop=4, padding=0)`),
@@ -1248,10 +1270,12 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
   values is a Kotlin error.
 - **Costs.** A value is copied at every call, assignment and element read (Go passes small structs in registers; keep a value class to a few words, a big one is
   better a class). Given as `Any` or an interface (`val v: Sized = label`), the value is copied into the interface, on the heap when it escapes, where a class
-  allocated once. `Segment?` boxes (above; P-348 makes it `rt.Opt[Segment]`). A `var` property of a struct value type written by one goroutine and read by
+  allocated once. `Segment?` is free as an `rt.Opt[Segment]` (above, a value one word bigger than `Segment`); where it is a box (`List<Segment?>`, a type
+  argument, a function type) each non-null value that escapes is a heap allocation. A `var` property of a struct value type written by one goroutine and read by
   another can tear (a multi-word write; on the JVM a reference write is atomic): synchronise it (Q816).
-- Goldens `value_class_multi_field` (with a `.escape` file: no `&Segment{...}`, the slices of values stay on the stack, the box of `Segment?` is where it
-  escapes), `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
+- Goldens `value_class_multi_field` (with a `.escape` file: no `&Segment{...}`, the slices of values stay on the stack, `find`'s `Segment?` does not move to
+  the heap), `value_class_multi_field_uses`, `value_class_multi_field_unsupported`, `value_class_multi_field_nullable` (every operation and boundary of
+  `Segment?`, with a `.escape` file) and `value_class_multi_field_nullable_members`.
 - `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
 
 ### Lambdas with receiver and builders (S3-15)

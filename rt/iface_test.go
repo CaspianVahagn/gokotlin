@@ -161,6 +161,8 @@ func TestBoxValue(t *testing.T) {
 		{"box of a string value class holds the value", BoxValue[shape](&l), false, 3, "label"},
 		{"nil box of a list value class is the nil interface", BoxValue[shape, ids](nil), true, 0, ""},
 		{"box of a list value class holds the value", BoxValue[shape](&is), false, 2, "ids"},
+		{"null Opt of a value class is the nil interface (P-348)", OptValue[shape](None[ids]()), true, 0, ""},
+		{"Opt of a value class holds the value (P-348)", OptValue[shape](Some(is)), false, 2, "ids"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

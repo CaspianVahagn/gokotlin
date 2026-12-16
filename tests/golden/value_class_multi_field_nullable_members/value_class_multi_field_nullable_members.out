@@ -1,0 +1,72 @@
+3
+5
+null
+Segment(start=1, stop=4)
+9/3
+null/null
+true
+Segment(start=3, stop=5)
+4
+Segment(start=2, stop=3)
+Segment(start=2, stop=4)
+3
+null
+4
+Segment(start=1, stop=4)
+1
+null
+6
+3
+7
+null
+1
+a Segment(start=1, stop=4)
+4
+Segment(start=1, stop=4)
+0
+true false
+3
+true
+seg 3
+none
+8
+-1
+Segment(start=9, stop=12)
+stop 4 of Segment(start=1, stop=4)
+Segment(start=1, stop=4)
+null
+[Segment(start=1, stop=2), Segment(start=3, stop=6)]
+null
+negative
+2
+Segment(start=4, stop=6)
+null
+Segment(start=1, stop=4)
+Segment(start=1, stop=2)
+3
+null
+Tok(name=x, seg=Segment(start=1, stop=2))
+Tok(name=y, seg=null)
+Segment(start=0, stop=0)
+Segment(start=3, stop=4)
+Segment(start=1, stop=2)
+null
+1
+Segment(start=9, stop=9)
+Segment(start=7, stop=8)
+null
+8
+2
+null
+Segment(start=0, stop=10)
+2
+2
+null
+Segment(start=0, stop=2)
+Segment(start=1, stop=1)
+null
+1
+pos 1
+true
+false
+true

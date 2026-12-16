@@ -115,3 +115,84 @@ func erasedOpt[T any](o Opt[T]) Opt[any] {
 	}
 	return Some[any](o.Get())
 }
+
+func TestEqOptEquals(t *testing.T) {
+	tests := []struct {
+		name string
+		got  bool
+		want bool
+	}{
+		{"both null", EqOptEquals(None[byEquals](), None[byEquals]()), true},
+		{"null and value", EqOptEquals(None[byEquals](), Some(byEquals{[]int{1}})), false},
+		{"value and null", EqOptEquals(Some(byEquals{[]int{1}}), None[byEquals]()), false},
+		{"equal contents", EqOptEquals(Some(byEquals{[]int{1, 2}}), Some(byEquals{[]int{1, 2}})), true},
+		{"different contents", EqOptEquals(Some(byEquals{[]int{1}}), Some(byEquals{[]int{2}})), false},
+		{"value and equal value", EqOptValEquals(Some(byEquals{[]int{3}}), byEquals{[]int{3}}), true},
+		{"value and other value", EqOptValEquals(Some(byEquals{[]int{3}}), byEquals{[]int{4}}), false},
+		{"null and value", EqOptValEquals(None[byEquals](), byEquals{}), false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %v, want %v", tc.got, tc.want)
+			}
+		})
+	}
+}
+
+// optSegment is the Go struct of a value class with several properties (P-347): `value class Segment(val start: Int, val stop: Int, val padding: Int)`.
+type optSegment struct{ Start, Stop, Padding int }
+
+var (
+	optSink Opt[optSegment]
+	boxSink *optSegment
+)
+
+// findOpt is what `fun find(xs: List<Segment>, start: Int): Segment?` compiles to since P-348 (ADR-0055 phase 2).
+//
+//go:noinline
+func findOpt(xs []optSegment, start int) Opt[optSegment] {
+	for _, s := range xs {
+		if s.Start == start {
+			return Some(s)
+		}
+	}
+	return None[optSegment]()
+}
+
+// findBox is what it compiled to before (phase 1, the box of D12).
+//
+//go:noinline
+func findBox(xs []optSegment, start int) *optSegment {
+	for _, s := range xs {
+		if s.Start == start {
+			return Ptr(s)
+		}
+	}
+	return nil
+}
+
+// TestFindOptAllocs pins the point of P-348: a `Segment?` hit returned by a function that is not inlined allocates nothing as an Opt, where the box
+// allocated it on the heap.
+func TestFindOptAllocs(t *testing.T) {
+	xs := []optSegment{{1, 4, 0}, {5, 8, 1}}
+	tests := []struct {
+		name string
+		run  func()
+		want float64
+	}{
+		{"Opt hit", func() { optSink = findOpt(xs, 5) }, 0},
+		{"Opt miss", func() { optSink = findOpt(xs, 9) }, 0},
+		{"box hit (phase 1)", func() { boxSink = findBox(xs, 5) }, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if n := testing.AllocsPerRun(100, tc.run); n != tc.want {
+				t.Fatalf("%v allocs/op, want %v", n, tc.want)
+			}
+		})
+	}
+	if findOpt(xs, 5).Value().Stop != 8 || !findOpt(xs, 9).IsNull() || findBox(xs, 5).Stop != 8 {
+		t.Fatalf("find results")
+	}
+}

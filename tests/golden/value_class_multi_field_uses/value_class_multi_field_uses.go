@@ -431,11 +431,11 @@ func (t Tagged) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:25:1
 type Text struct {
 	Value Segment
-	Maybe *Segment
+	Maybe rt.Opt[Segment]
 }
 
 //line value_class_multi_field_uses.kt:25:11
-func NewText(value Segment, maybe *Segment) *Text {
+func NewText(value Segment, maybe rt.Opt[Segment]) *Text {
 //line value_class_multi_field_uses.kt:25:11
 	return &Text{Value: value, Maybe: maybe}
 }
@@ -743,11 +743,11 @@ func Pick(p Point) string {
 func main() {
 //line value_class_multi_field_uses.kt:55:1
 	defer rt.Uncaught()
-	t := NewText(NewSegment(1, 2), nil)
+	t := NewText(NewSegment(1, 2), rt.None[Segment]())
 	t.Value = NewSegment(t.Value.Start, 5)
-	t.Maybe = rt.Ptr(t.Value)
+	t.Maybe = rt.Some(t.Value)
 	fmt.Println(t.Value.String())
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](t.Maybe)))
+	fmt.Println(rt.ToString(t.Maybe))
 	g := NewGen(NewSegment(3, 4))
 	fmt.Println(g.V.Stop)
 	xs := []Segment{NewSegment(5, 6), NewSegment(1, 2), NewSegment(3, 4)}
@@ -781,24 +781,26 @@ func main() {
 	fmt.Println(result[0].String())
 	fmt.Println(rt.ListContains(xs, NewSegment(1, 2)))
 	fmt.Println(rt.ListIndexOf(xs, NewSegment(3, 4)))
-	var first *Segment
+	var first rt.Opt[Segment]
 //line value_class_multi_field_uses.kt:68:16
 	for _, it := range xs {
 //line value_class_multi_field_uses.kt:68:16
 		if it.Start > 10 {
 //line value_class_multi_field_uses.kt:68:16
-			first = rt.Ptr(it)
+			first = rt.Some(it)
 //line value_class_multi_field_uses.kt:68:16
 			break
 		}
 	}
 //line value_class_multi_field_uses.kt:68:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](first)))
-	var _t1 *Segment
+	fmt.Println(rt.ToString(first))
+	var _t1 rt.Opt[Segment]
 //line value_class_multi_field_uses.kt:69:16
 	for {
 //line value_class_multi_field_uses.kt:69:16
 		if len(xs) == 0 {
+//line value_class_multi_field_uses.kt:69:16
+			_t1 = rt.None[Segment]()
 //line value_class_multi_field_uses.kt:69:16
 			break
 		}
@@ -813,12 +815,12 @@ func main() {
 			}
 		}
 //line value_class_multi_field_uses.kt:69:16
-		_t1 = rt.Ptr(best)
+		_t1 = rt.Some(best)
 //line value_class_multi_field_uses.kt:69:16
 		break
 	}
 //line value_class_multi_field_uses.kt:69:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t1)))
+	fmt.Println(rt.ToString(_t1))
 	zero := 0.0
 	nan := zero / zero
 	ps := []Point{NewPoint(nan, 1.0), NewPoint(math.Copysign(0, -1), 0.0)}
@@ -837,11 +839,11 @@ func main() {
 	fmt.Println(SegmentOf(3).String())
 	fmt.Println(rt.Str(rt.Lookup(map[KKey]string{NewK(NewSegment(1, 2), 3).AsKey(): "k"}, NewK(NewSegment(1, 2), 3).AsKey())))
 	fmt.Println(rt.Str(rt.Lookup(map[rt.PairKey[Segment, int]]string{rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}): "p"}, rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}))))
-	var miss *Segment = nil
-	fmt.Println(rt.Str(miss))
-	pa := rt.Ptr(NewPoint(nan, 1.0))
-	pb := rt.Ptr(NewPoint(nan, 1.0))
-	fmt.Println(rt.EqPtrEquals(pa, pb))
+	var miss rt.Opt[Segment]
+	fmt.Println(rt.ToString(miss))
+	pa := rt.Some(NewPoint(nan, 1.0))
+	pb := rt.Some(NewPoint(nan, 1.0))
+	fmt.Println(rt.EqOptEquals(pa, pb))
 	lst := []*Segment{nil, rt.Ptr(NewSegment(1, 1))}
 	fmt.Println(rt.ToString(lst))
 	m := map[string]Segment{}

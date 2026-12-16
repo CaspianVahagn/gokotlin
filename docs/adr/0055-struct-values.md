@@ -119,6 +119,18 @@ the flag. Inside another type (`List<Segment?>`, `Pair<Segment?, Int>`, a type a
 boundary are the existing ones (`rt.OptBox(p)`, `o.Ptr()`, `o.Any()` for `Any?`). A property whose type contains its own class (`val next: Node?`) keeps the
 box (a struct cannot contain itself). The one-property value classes keep `*T` (`UserId?`): changing them is an API change (Q812).
 
+*Phase 2 implemented (P-348, 2026-12-16).* As above, with these rules where the Go form of a declaration is fixed by something else, so it keeps the box:
+a parameter or result of an override whose overridden member does not have the Opt there (`Source<T>.get(): T` in `SegSource : Source<Segment?>`: a Go
+method has the signature of the method it implements), a member of a `fun interface` (a Go func type), lambdas and local functions (Go func values of a
+Kotlin function type), an enum constructor and the enum's properties, a `vararg`, and the parameter of a primary constructor that initialises a box property
+(`value class Chain(val v: Int, val next: Chain?)`: `next` is a `*Chain` field, so `NewChain` takes `*Chain` and does not box twice). A reference `::find`
+or `obj::pick` to a function with an Opt in its signature is an adapter func to the boxes of the function type. Implementation: the Go type of a `Segment?`
+stays the box in `TypeMapper.map`; the declarations above (`TypeMapper.optParam` / `optReturn` / `optField` / `optVariable`) get `rt.Opt[Segment]`, a write
+into one converts (`rt.Some(v)`, `rt.None`, `rt.OptBox(p)`, `rt.AsOpt`), a read of one is first the box `o.Ptr()`, so that every existing box path stays
+correct, and a pass over the Go AST of the file (`OptReads`) turns the reads that do not need a box into the Opt forms (`o.IsNull()`, `o.Value()`,
+`o.Get()`, `o == q`, `rt.ToString(o)`, `o.Any()`, `rt.OptValue[I](o)`, `rt.EqOptEquals`). Measured: a `find()` hit that is not inlined is 0 allocs/op
+(`rt/opt_test.go` `TestFindOptAllocs`, box 1); the goldens' `.escape` files pin that `find`, `pick` and `safe` move nothing to the heap.
+
 ### 2. `Pair` / `Triple` results of non-inline functions are Go results (chosen; phase 3)
 
 A function, member or interface method whose **root declaration** (the one an override follows in Go) declares the result `Pair<A, B>`, `Triple<A, B, C>` or a

@@ -71,6 +71,15 @@ interface ClassHost {
     /** A warning at the position of [e]: the build goes on. */
     fun warn(e: IrElement, what: String)
     fun goType(e: IrElement, t: IrType): GoType?
+
+    /** P-348: the Go type of the declaration [d] (a field, parameter, local or the result of a function): `rt.Opt[X]` for a nullable struct value where it is one ([gokotlin.backend.TypeMapper.optField] ...), else [goType] of its type. */
+    fun declType(e: IrElement, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoType?
+
+    /** P-348: [e] stored into the declaration [d] (a field, parameter, local or result): [exprAs] of its type, converted to `rt.Opt[X]` where [declType] is one. */
+    fun exprInto(e: IrExpression, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoExpr?
+
+    /** P-348: the function value [fn] of [target] as the Go func type of a Kotlin function type: an adapter where [target] has `rt.Opt[X]` in its signature ([declType]), else [fn]. */
+    fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType? = null): GoExpr? = fn
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
 
     /**
@@ -241,7 +250,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     }
                     d.backingField?.let { f ->
                         val name = names.field(d)
-                        val type = host.goType(d, f.type)
+                        val type = host.declType(d, f) // P-348: a `Segment?` property is an `rt.Opt[Segment]` field
                         // P-247: the KDoc of a property is on its field, or on its getter when it has accessor methods
                         if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++; if (it != null) jsonNullWarning(d, f.type, type, classKeys) }, if (names.hasAccessorMethods(d)) emptyList() else host.doc(d))
                         names.lateinitFlag(d)?.let { fields += Field(it, GoType.Named(null, "bool")) }
@@ -353,7 +362,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 toKey += Call(Selector(Selector(p, name, at), MapKeys.TO_KEY, at), pos = at)
                 fromKey += Call(Selector(Selector(k, name, at), MapKeys.FROM_KEY, at), pos = at)
             } else {
-                fields += Field(name, host.goType(prop, prop.backingField!!.type) ?: return)
+                fields += Field(name, host.declType(prop, prop.backingField!!) ?: return)
                 toKey += Selector(p, name, at)
                 fromKey += Selector(k, name, at)
             }
@@ -951,7 +960,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val struct = TypeMapper.isStructValueClass(c)
         val multi = TypeMapper.isMultiFieldValueClass(c)
         val fields = TypeMapper.valueFields(c).map { f ->
-            val type = host.goType(c, f.type) ?: return
+            // P-348: a `Segment?` field is an `rt.Opt[Segment]`, one of the class's own type the box ([TypeMapper.optField])
+            val type = host.declType(c, f) ?: return
             val name = if (!struct) null else f.correspondingPropertySymbol?.owner?.let { names.field(it) } ?: run { host.unsupported(c, "property ${f.name} of value class ${c.name} has no Go field"); return }
             ValueField(f, type, name)
         }
@@ -1038,7 +1048,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val at = host.pos(set)
                 if (made) {
                     // a store after the value is made: one field of the variable (of a one-field form: the whole value, as before)
-                    val value = host.exprAs(set.value, vf.field.type) ?: return@inFunction null
+                    val value = host.exprInto(set.value, vf.field) ?: return@inFunction null
                     out += if (single) Assign(listOf(Ident(recv)), "=", listOf(if (vf.name != null) CompositeLit(self, listOf(KeyValue(Ident(vf.name, at), value, at)), at) else Conversion(self, value, at)), at)
                         else Assign(listOf(Selector(Ident(recv), vf.name!!, at)), "=", listOf(value), at)
                     continue
@@ -1048,7 +1058,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 for (l in leading) {
                     val lf = storeOf(l)!!
                     val ls = l as IrSetField
-                    val value = host.exprAs(ls.value, lf.field.type) ?: return@inFunction null
+                    val value = host.exprInto(ls.value, lf.field) ?: return@inFunction null
                     elts += if (lf.name != null) KeyValue(Ident(lf.name, host.pos(ls)), value, host.pos(ls)) else value
                 }
                 val make = if (struct) CompositeLit(self, elts, at) else Conversion(self, elts.single(), at)
@@ -1554,11 +1564,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // an enum property is a table indexed by the entry
         val field: GoExpr = if ((p.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) Index(Ident(fieldName), listOf(Ident(recv))) else Selector(Ident(recv), fieldName)
         if (p.setter === a) {
-            val type = host.goType(p, a.parameters.last().type) ?: return null
+            val type = host.declType(p, a.parameters.last()) ?: return null
             val v = if (recv == "v") "v_" else "v"
             return FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v, type))), body = Block(listOf(Assign(listOf(field), "=", listOf(Ident(v)), host.pos(p))), host.pos(p)), pos = host.pos(p))
         }
-        val type = host.goType(p, a.returnType) ?: return null
+        val type = host.declType(p, a) ?: return null
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p), doc = host.doc(p))
     }
 
@@ -1754,8 +1764,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val sup = generics.supertypeOf(c.defaultType, owner) as? IrSimpleType ?: return null
         val map = HashMap<org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol, IrType>()
         for ((i, p) in owner.typeParameters.withIndex()) map[p.symbol] = (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return null
-        val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, TypeMapper.map(it.type.substitute(map)) ?: return null) }
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else listOf(Param(null, TypeMapper.map(o.returnType.substitute(map)) ?: return null))
+        // P-348: a `Segment?` of the member itself (no type parameter in it) is its `rt.Opt[Segment]`
+        val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else TypeMapper.map(it.type.substitute(map))) ?: return null) }
+        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
     }
 
@@ -1792,7 +1803,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // `this` of an enclosing open class: the struct pointer (field reads); its virtual calls and `this` as a value go through `self` (S3-29)
         d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true ->
             names.baseType(receiverClass(d)!!)?.let { GoType.Pointer(QualifiedName.type(it)) }
-        d is IrValueDeclaration -> (host.goType(c, d.type) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
+        d is IrValueDeclaration -> (host.declType(c, d) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
         else -> null
     }
 
@@ -1972,7 +1983,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val simple = value is IrConst || (value is IrGetValue && value.symbol.owner is IrValueParameter && (value.symbol.owner as IrValueParameter).kind == IrParameterKind.Regular)
                     if (!simple || (set.receiver as? IrGetValue)?.symbol != c.thisReceiver?.symbol) break
                     val field = names.field(set.symbol.owner.correspondingPropertySymbol?.owner ?: break) ?: break
-                    elts += KeyValue(Ident(field), host.exprAs(value, set.symbol.owner.type) ?: return@inFunction null, host.pos(set))
+                    elts += KeyValue(Ident(field), host.exprInto(value, set.symbol.owner) ?: return@inFunction null, host.pos(set))
                     n++
                 }
                 rest = rest.drop(n)
@@ -2174,11 +2185,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             // as a call: inside an open class a virtual member is reached through `self`, so that the override of a subclass runs (ADR-0002)
             val ownThis = thisClassOf(bound)
             val receiver = (if (ownThis != null && TypeMapper.isOpenClass(ownThis) && target.modality != Modality.FINAL) host.expr(bound) else receiverExpr(bound)) ?: return null
-            return Selector(receiver, name, p)
+            // P-348: a member with `rt.Opt[X]` in its signature gets an adapter to the boxes of the function type (the method value is made once, as the receiver is read once)
+            return host.optAdapter(target, Selector(receiver, name, p), e)
         }
         val receiverType = ((e.type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return no("the type of the receiver is not known")
         val go = host.goType(e, receiverType) ?: return null
-        return Selector(if (go is GoType.Pointer) Paren(TypeExpr(go, p), p) else TypeExpr(go, p), name, p)
+        return host.optAdapter(target, Selector(if (go is GoType.Pointer) Paren(TypeExpr(go, p), p) else TypeExpr(go, p), name, p), e, go)
     }
 
     // ------------------------------------------------------------ star projection (Q113, ADR-0021)
@@ -2233,8 +2245,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val impls = ArrayList<GoDecl>()
         for (m in erasedMembers(c)) {
             val ret = m.function.returnType
-            val result = if (TypeMapper.isUnit(ret)) null else erasedResult(c, ret) ?: continue
-            val params = m.function.parameters.filter { it.kind == IrParameterKind.Regular }.mapIndexed { i, prm -> Param("p$i", host.goType(prm, prm.type) ?: return) }
+            // P-348: a `Segment?` parameter or result of the member is its `rt.Opt[Segment]` here too
+            val result = if (TypeMapper.isUnit(ret)) null else if (TypeMapper.optReturn(m.function)) host.declType(m.function, m.function) ?: continue else erasedResult(c, ret) ?: continue
+            val params = m.function.parameters.filter { it.kind == IrParameterKind.Regular }.mapIndexed { i, prm -> Param("p$i", host.declType(prm, prm) ?: return) }
             val sig = Signature(params, listOfNotNull(result?.let { Param(null, it) }))
             methods += Method(m.name, sig)
             val target = names.method(m.function)

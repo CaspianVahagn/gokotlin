@@ -1,0 +1,81 @@
+4
+null
+-1
+1
+true
+false
+true
+true
+Segment(start=5, stop=8, padding=1)
+null
+hit Segment(start=5, stop=8, padding=1) miss null
+Segment(start=5, stop=8, padding=1) null
+1
+8
+none
+16
+len 4 none none len 1
+0
+4
+null first other 8
+3
+1
+null
+4
+null
+9
+npe
+Segment(start=5, stop=8, padding=1)
+true
+4
+0
+Segment(start=5, stop=8, padding=1)
+true
+8
+Segment(start=3, stop=9, padding=0)
+6
+null
+Tok(name=t, seg=Segment(start=5, stop=8, padding=1))
+true
+Tok(name=t, seg=null)
+true
+12
+Segment(start=0, stop=5, padding=0)
+8
+Chain(v=1, next=Chain(v=2, next=null, seg=Segment(start=0, stop=5, padding=0)), seg=Segment(start=5, stop=8, padding=1))
+3
+null
+8
+null
+[Segment(start=5, stop=8, padding=1), null, Segment(start=7, stop=7, padding=0)]
+2
+4
+Segment(start=5, stop=8, padding=1)
+[Segment(start=5, stop=8, padding=1), null, null]
+true
+4
+null
+2
+true
+8
+Segment(start=5, stop=8, padding=1)
+some Segment(start=5, stop=8, padding=1) null
+4
+null
+0
+4
+4
+-1
+8
+null
+4
+true
+true
+8
+4
+null
+4
+true
+true
+false
+true

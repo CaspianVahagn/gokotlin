@@ -587,16 +587,16 @@ func SizeOf(s Sized) int {
 }
 
 //line value_class_multi_field.kt:71:1
-func Find(xs []Segment, start int) *Segment {
+func Find(xs []Segment, start int) rt.Opt[Segment] {
 	for _, s := range xs {
 //line value_class_multi_field.kt:72:23
 		if s.Start == start {
 //line value_class_multi_field.kt:72:41
-			return rt.Ptr(s)
+			return rt.Some(s)
 		}
 	}
 //line value_class_multi_field.kt:73:5
-	return nil
+	return rt.None[Segment]()
 }
 
 //line value_class_multi_field.kt:76:1
@@ -726,23 +726,23 @@ func main() {
 	var any_ any = a
 	fmt.Println(rt.Is[Segment](any_))
 	fmt.Println(rt.Is[Range](any_))
-	_t6 := rt.AsPtrOrNil[Range](any_)
+	_t6 := rt.AsOpt[Range](any_)
 //line value_class_multi_field.kt:156:30
 	var _t7 *int
 //line value_class_multi_field.kt:156:30
-	if _t6 != nil {
+	if !_t6.IsNull() {
 //line value_class_multi_field.kt:156:30
-		_t7 = rt.Ptr((*_t6).Size())
+		_t7 = rt.Ptr(_t6.Value().Size())
 	}
 //line value_class_multi_field.kt:156:5
 	fmt.Println(rt.Str(_t7))
-	_t8 := rt.AsPtrOrNil[Segment](any_)
+	_t8 := rt.AsOpt[Segment](any_)
 //line value_class_multi_field.kt:157:32
 	var _t9 *int
 //line value_class_multi_field.kt:157:32
-	if _t8 != nil {
+	if !_t8.IsNull() {
 //line value_class_multi_field.kt:157:32
-		_t9 = rt.Ptr((*_t8).Stop)
+		_t9 = rt.Ptr(_t8.Value().Stop)
 	}
 //line value_class_multi_field.kt:157:5
 	fmt.Println(rt.Str(_t9))
@@ -756,25 +756,25 @@ func main() {
 	miss := Find(list, 42)
 	var _t10 *int
 //line value_class_multi_field.kt:167:18
-	if hit != nil {
+	if !hit.IsNull() {
 //line value_class_multi_field.kt:167:18
-		_t10 = rt.Ptr((*hit).Len())
+		_t10 = rt.Ptr(hit.Value().Len())
 	}
 //line value_class_multi_field.kt:167:5
 	fmt.Println(rt.Str(_t10))
 	var _t11 *int
 //line value_class_multi_field.kt:168:19
-	if miss != nil {
+	if !miss.IsNull() {
 //line value_class_multi_field.kt:168:19
-		_t11 = rt.Ptr((*miss).Len())
+		_t11 = rt.Ptr(miss.Value().Len())
 	}
 //line value_class_multi_field.kt:168:5
 	fmt.Println(rt.Str(_t11))
 	var _t12 *int
 //line value_class_multi_field.kt:169:19
-	if miss != nil {
+	if !miss.IsNull() {
 //line value_class_multi_field.kt:169:19
-		_t12 = rt.Ptr((*miss).Len())
+		_t12 = rt.Ptr(miss.Value().Len())
 	}
 //line value_class_multi_field.kt:169:13
 	var _t13 int
@@ -788,23 +788,23 @@ func main() {
 	}
 //line value_class_multi_field.kt:169:5
 	fmt.Println(_t13)
-	if hit != nil {
+	if !hit.IsNull() {
 //line value_class_multi_field.kt:170:22
-		fmt.Println((*hit).Padding)
+		fmt.Println(hit.Value().Padding)
 	}
 //line value_class_multi_field.kt:171:5
-	fmt.Println(rt.Deref(hit).Stop)
-	fmt.Println(rt.EqVal(hit, NewSegment(5, 8, 1)))
-	fmt.Println(miss == nil)
-	fmt.Println((*hit).String())
+	fmt.Println(hit.Get().Stop)
+	fmt.Println(hit == rt.Some(NewSegment(5, 8, 1)))
+	fmt.Println(miss.IsNull())
+	fmt.Println(hit.Value().String())
 	var orDefault Segment
 //line value_class_multi_field.kt:175:21
-	if miss == nil {
+	if miss.IsNull() {
 //line value_class_multi_field.kt:175:29
 		orDefault = NewSegment(0, 1, 0)
 	} else {
 //line value_class_multi_field.kt:175:21
-		orDefault = *miss
+		orDefault = miss.Value()
 	}
 //line value_class_multi_field.kt:176:5
 	fmt.Println(orDefault.Len())

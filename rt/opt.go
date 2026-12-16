@@ -2,7 +2,9 @@ package rt
 
 // Opt is Kotlin's `T?` inside a generic declaration (Q112, ADR-0021): the value and whether there is one. The zero Opt is null, so `var last: T? = null`
 // needs no initialiser and `Cache<Int>` can hold a `T?` although `int` has no nil. Outside of the generic declaration a `T?` is the concrete Go type
-// (`*int`, `*Circle`); the generated code converts at the boundary (Some, OptNil, OptBox, Value, Ptr).
+// (`*int`, `*Circle`); the generated code converts at the boundary (Some, OptNil, OptBox, Value, Ptr). It is also the `X?` of a value class with several
+// properties (a Go struct value) where that is the whole type of a local, parameter, result or property (P-348, ADR-0055 phase 2): a value and a flag
+// instead of a box on the heap.
 type Opt[T any] struct {
 	v  T
 	ok bool
@@ -63,6 +65,27 @@ func (o Opt[T]) Get() T {
 
 // IsNull is `x == null`.
 func (o Opt[T]) IsNull() bool { return !o.ok }
+
+// OptValue is BoxValue of an Opt (P-348): a `Segment?` given where Kotlin expects an interface I that the value class implements, the value itself or the
+// nil interface for null.
+func OptValue[I any, T any](o Opt[T]) I {
+	var none I
+	if !o.ok {
+		return none
+	}
+	return any(o.v).(I)
+}
+
+// EqOptEquals is EqPtrEquals of two Opts (P-348): `a == b` of two `X?` whose X compares with its Equals (a value class whose Go == is not Kotlin's equals).
+func EqOptEquals[T Equaler](a, b Opt[T]) bool {
+	if !a.ok || !b.ok {
+		return a.ok == b.ok
+	}
+	return a.v.Equals(b.v)
+}
+
+// EqOptValEquals is EqValEquals of an Opt (P-348): `a == v` of an `X?` and an X that compares with its Equals.
+func EqOptValEquals[T Equaler](a Opt[T], v T) bool { return a.ok && a.v.Equals(v) }
 
 // Any is the `T?` as an `Any?` (what a template, `println` or an `Any?` parameter takes): null, or the value (the box of an `Int?` unwrapped).
 func (o Opt[T]) Any() any { return o.optAny() }

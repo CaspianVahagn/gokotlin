@@ -400,6 +400,108 @@ object TypeMapper {
         }
     }
 
+    // ------------------------------------------------------------ nullable struct values as rt.Opt (P-348, ADR-0055 phase 2)
+
+    /**
+     * P-348 (ADR-0055 phase 2): true for `X?` of a value class with several properties ([isMultiFieldValueClass]). As the whole type of a declaration that
+     * [optParam], [optReturn], [optField] or [optVariable] accepts, it is `rt.Opt[X]` (the value and a present flag, no allocation for a value); everywhere
+     * else, and as the Go type of an expression, it stays the box `*X` of D12 ([map]). The generated code converts where the two meet: a read of such a
+     * declaration is the box `o.Ptr()` unless the use takes the Opt itself (a null test, a smart cast, `!!`, `==`, a template), a value stored into one is
+     * `rt.Some(v)` / `rt.None[X]()` / `rt.OptBox(p)`.
+     */
+    fun isValueOpt(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && userClass(type)?.let { isMultiFieldValueClass(it) } == true
+
+    /** P-348: `rt.Opt[X]` of the [isValueOpt] type [type]; null when `X` has no Go type. */
+    fun optType(type: IrType): GoType? = classType(type.makeNotNull())?.let { GoType.Named("rt", "Opt", listOf(it)) }
+
+    /**
+     * P-348: true when the function [f] has `rt.Opt[X]` for its parameters and result of a type [isValueOpt]: a top-level function, a member or a constructor.
+     * Not a lambda, an anonymous or local function (a Go func value of a Kotlin function type, which keeps the box), a member of a `fun interface` (a Go func
+     * type that a lambda converts to) or the constructor of an enum class (its arguments fill the property tables).
+     */
+    private fun optFunction(f: IrFunction): Boolean {
+        val parent = f.parent
+        if (parent is IrClass) return !parent.isFun && !(f is org.jetbrains.kotlin.ir.declarations.IrConstructor && (parent.kind == ClassKind.ENUM_CLASS || parent.kind == ClassKind.ENUM_ENTRY))
+        return parent is org.jetbrains.kotlin.ir.declarations.IrFile
+    }
+
+    /**
+     * P-348: true when the parameter [p] is `rt.Opt[X]` ([isValueOpt]): a parameter or extension receiver of an [optFunction] that is not a `vararg`, the
+     * parameter of a default setter of a property whose field is one ([optField]), and of an override only when every member it overrides has the Opt there
+     * as well (a Go method has the signature of the method it implements: `override fun put(t: Segment?)` of `fun put(t: T)` keeps the box). A parameter of
+     * a primary constructor that declares a property has the form of its field: `class Chain(val next: Chain?)` takes the box it keeps (no `next.Ptr()`).
+     */
+    fun optParam(p: IrValueParameter): Boolean {
+        if (p.kind != org.jetbrains.kotlin.ir.declarations.IrParameterKind.Regular && p.kind != org.jetbrains.kotlin.ir.declarations.IrParameterKind.ExtensionReceiver) return false
+        if (p.varargElementType != null || !isValueOpt(p.type)) return false
+        val f = p.parent as? IrFunction ?: return false
+        if (!optFunction(f)) return false
+        if (f is org.jetbrains.kotlin.ir.declarations.IrConstructor && f.isPrimary) fieldOf(f, p)?.let { return optField(it) }
+        if (f is IrSimpleFunction) {
+            val property = f.correspondingPropertySymbol?.owner
+            if (property != null && property.setter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it)) return false }
+            val i = f.parameters.indexOf(p)
+            if (!f.overriddenSymbols.all { o -> o.owner.parameters.getOrNull(i)?.let(::optParam) == true }) return false
+        }
+        return true
+    }
+
+    /** P-348: the field that the primary constructor [c] initializes with its parameter [p] alone (a property declared in the constructor), or null. */
+    private fun fieldOf(c: org.jetbrains.kotlin.ir.declarations.IrConstructor, p: IrValueParameter): IrField? {
+        fun of(e: org.jetbrains.kotlin.ir.expressions.IrExpression?) = (e as? org.jetbrains.kotlin.ir.expressions.IrGetValue)?.symbol == p.symbol
+        val cls = c.parent as? IrClass ?: return null
+        for (d in cls.declarations) {
+            val field = (d as? IrProperty)?.backingField ?: continue
+            if (of(field.initializer?.expression)) return field
+        }
+        fun search(statements: List<org.jetbrains.kotlin.ir.IrStatement>): IrField? {
+            for (st in statements) {
+                if (st is org.jetbrains.kotlin.ir.expressions.IrSetField && of(st.value)) return st.symbol.owner
+                if (st is org.jetbrains.kotlin.ir.expressions.IrContainerExpression) search(st.statements)?.let { return it }
+            }
+            return null
+        }
+        return (c.body as? org.jetbrains.kotlin.ir.expressions.IrBlockBody)?.let { search(it.statements) }
+    }
+
+    /** P-348: true when the result of [f] is `rt.Opt[X]` ([isValueOpt]), by the rule of [optParam]; a default getter has the form of its field ([optField]). */
+    fun optReturn(f: IrFunction): Boolean {
+        if (!isValueOpt(f.returnType) || !optFunction(f)) return false
+        if (f is IrSimpleFunction) {
+            val property = f.correspondingPropertySymbol?.owner
+            if (property != null && property.getter === f && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) property.backingField?.let { if (!optField(it)) return false }
+            if (!f.overriddenSymbols.all { optReturn(it.owner) }) return false
+        }
+        return true
+    }
+
+    /**
+     * P-348: true when the field [f] is `rt.Opt[X]` ([isValueOpt]): a field of a class, object or value class with several properties, or a package variable.
+     * Not a property of an enum (its tables), of a value class with one property (the named Go type of P-327, unchanged), and not a property of a value class
+     * whose `X` holds that class by value (`val next: Chain?` in `value class Chain`, also through other value classes): a Go struct cannot contain itself, so
+     * that field keeps the box.
+     */
+    fun optField(f: IrField): Boolean {
+        if (!isValueOpt(f.type)) return false
+        val owner = f.parent as? IrClass ?: return true
+        if (owner.kind == ClassKind.ENUM_CLASS || owner.kind == ClassKind.ENUM_ENTRY) return false
+        if (!owner.isValue) return true
+        if (!isMultiFieldValueClass(owner)) return false
+        val held = (f.type as? IrSimpleType)?.classOrNull?.owner ?: return false
+        return !holdsByValue(held, owner, HashSet())
+    }
+
+    /** True when the value class [from] is [target] or holds it by value: a field whose type (nullable or not) is a value class that does (cycles end at [seen]). */
+    private fun holdsByValue(from: IrClass, target: IrClass, seen: MutableSet<IrClass>): Boolean {
+        if (from === target) return true
+        if (!from.isValue || !seen.add(from)) return false
+        return valueFields(from).any { f -> (f.type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.let { holdsByValue(it, target, seen) } == true }
+    }
+
+    /** P-348: true when the local [v] is `rt.Opt[X]` ([isValueOpt]); a loop variable that a Go `range` binds keeps the box of the elements. */
+    fun optVariable(v: IrVariable): Boolean =
+        isValueOpt(v.type) && !v.isLateinit && v.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE && v.origin != IrDeclarationOrigin.FOR_LOOP_ITERATOR
+
     private fun boxedType(type: IrType): GoType? = boxedElem(type)?.let { GoType.Pointer(it) }
 
     /** True for a nullable type that is a pointer to a box: `Int?`, `String?`, `Color?` (S3-09). */
