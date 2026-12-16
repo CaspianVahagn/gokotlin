@@ -163,7 +163,7 @@ sequenceDiagram
   end
 ```
 
-`rt.Must(f())` (`Check` for an error only, `Must2` / `Must3` for a `Pair` / `Triple`) is the generated form: Go passes the results of one call on as the arguments of another, so the call stays one expression wherever the Kotlin call stood, and `val (a, b) = f()` is `a, b, _t1 := f(); rt.Check(_t1)`. The `fResult` twin is `rt.ResultOf(f())` (S5-07).
+`rt.Must(f())` (`Check` for an error only, `Must2` / `Must3` for a `Pair` / `Triple`) is the generated form: Go passes the results of one call on as the arguments of another, so the call stays one expression wherever the Kotlin call stood, and `val (a, b) = f()` is `a, b, _t1 := f(); rt.Check(_t1)`. The `fResult` twin is `rt.ResultOf(f())` (S5-07). A read that may return data together with `io.EOF` (`Read`, `ReadAt`, `ReadString`, `ReadBytes`, `ReadSlice` of a Go method receiver) is filtered first, `rt.Must(rt.EOFLater(r.Read(buf)))`: the data now, the `io.EOF` thrown by the next call ([ADR-0054](../adr/0054-go-read-data-with-eof.md), P-341).
 
 ## Kotlin class implementing a Go interface
 

@@ -378,9 +378,9 @@ func main() {
 	fmt.Println(Cmp)
 	Cmp = "z"
 	fmt.Println(Cmp)
-	fmt.Println(rt.Must(Reader.Read(rt.Bytes(make([]int8, 2)))))
+	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 2))))))
 	Reader = bytes.NewBufferString("xyz")
-	fmt.Println(rt.Must(Reader.Read(rt.Bytes(make([]int8, 8)))))
+	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 8))))))
 	_t13 := Fixed
 //line top_level_iface_var.kt:112:19
 	result_3 := []int{}

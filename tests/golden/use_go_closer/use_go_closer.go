@@ -231,7 +231,7 @@ func main() {
 //line use_go_closer.kt:31:16
 			}()
 //line use_go_closer.kt:31:16
-			_t7 = rt.Must(rc.Read(rt.Bytes(make([]int8, 0))))
+			_t7 = rt.Must(rt.EOFLater(rc.Read(rt.Bytes(make([]int8, 0)))))
 //line use_go_closer.kt:31:16
 		}()
 	}

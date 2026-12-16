@@ -1710,7 +1710,9 @@ class IrToGo(
             if ((fn.x as? Ident)?.name != imports.use(Templates.RT) || c.targs.isNotEmpty()) return null
             val inner = c.args.singleOrNull() as? Call ?: return null
             val n = RESULT_WRAPPERS[fn.sel] ?: return null
-            return inner to n
+            // P-341: `rt.ResultOf(rt.EOFLater(r.Read(buf)))` only filters the results as well: `_, _ = r.Read(buf)`
+            val read = inner.takeIf { inner.targs.isEmpty() && (inner.fn as? Selector)?.let { it.sel == "EOFLater" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true }
+            return ((read?.args?.singleOrNull() as? Call) ?: inner) to n
         }
 
         /** True when evaluating [e] can neither have an effect nor panic: names, literals, field reads, `len` and arithmetic other than a division. */
@@ -3216,7 +3218,7 @@ class IrToGo(
             fun orElse(stmts: List<GoStmt>): GoStmt = (stmts.singleOrNull() as? If)?.takeIf { next != null && rest.isEmpty() } ?: Block(stmts, sp)
             if (catchOut.isEmpty() && restOut.isEmpty() && value == null) {
                 // P-291 (X8): `try { c.close() } catch (_: Throwable) { }` drops the error and has nothing else to do: `_ = c.Close()`, not an empty `if`
-                out += Assign(lhs.map { Ident("_", sp) }, "=", listOf(site.call), sp)
+                out += Assign(lhs.map { Ident("_", sp) }, "=", listOf(site.plain), sp)
             } else if (isFlat && value != null) {
                 // `x, err := f()` as a statement of its own declares a new variable (`err` may be one already of this block)
                 out += call

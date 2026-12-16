@@ -241,7 +241,7 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 	conn := _t1
 //line ../../../src/main/kotlin/CompileServer.kt:76:5
 	defer func() {
-//line ../../../src/main/kotlin/CompileServer.kt:101:14
+//line ../../../src/main/kotlin/CompileServer.kt:107:14
 		rt.Check(conn.Close())
 //line ../../../src/main/kotlin/CompileServer.kt:76:5
 	}()
@@ -252,7 +252,7 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 //line ../../../src/main/kotlin/CompileServer.kt:76:5
 			switch e := rt.ToThrowable(_t5).(type) {
 			case rt.GoError:
-//line ../../../src/main/kotlin/CompileServer.kt:98:9
+//line ../../../src/main/kotlin/CompileServer.kt:104:9
 				Note("the compiler of the front end ended the request early: " + e.Err().Error())
 				result = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 			default:
@@ -265,52 +265,58 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 	rt.Must(conn.Write([]byte("gokt-compile 1 " + token + " " + request + "\n")))
 	reader := bufio.NewReader(conn)
 	for {
-		line := strutil.TrimEnd(rt.Must(reader.ReadString(uint8(int('\n')))))
+		frame := rt.Must(rt.EOFLater(reader.ReadString(uint8(int('\n')))))
+//line ../../../src/main/kotlin/CompileServer.kt:82:17
+		if !strings.HasSuffix(frame, string('\n')) {
+			Note("the compiler of the front end ended the request early")
+			return &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
+		}
+		line := strutil.TrimEnd(frame)
 		text := line
-//line ../../../src/main/kotlin/CompileServer.kt:81:29
+//line ../../../src/main/kotlin/CompileServer.kt:87:29
 		index := strings.Index(text, " ")
-//line ../../../src/main/kotlin/CompileServer.kt:81:13
+//line ../../../src/main/kotlin/CompileServer.kt:87:13
 		var kind string
-//line ../../../src/main/kotlin/CompileServer.kt:81:29
+//line ../../../src/main/kotlin/CompileServer.kt:87:29
 		if index < 0 {
-//line ../../../src/main/kotlin/CompileServer.kt:81:29
+//line ../../../src/main/kotlin/CompileServer.kt:87:29
 			kind = line
 		} else {
-//line ../../../src/main/kotlin/CompileServer.kt:81:29
+//line ../../../src/main/kotlin/CompileServer.kt:87:29
 			kind = text[0:index]
 		}
-//line ../../../src/main/kotlin/CompileServer.kt:82:30
+//line ../../../src/main/kotlin/CompileServer.kt:88:30
 		text_1 := line
-//line ../../../src/main/kotlin/CompileServer.kt:82:30
+//line ../../../src/main/kotlin/CompileServer.kt:88:30
 		index_1 := strings.Index(text_1, " ")
-//line ../../../src/main/kotlin/CompileServer.kt:82:13
+//line ../../../src/main/kotlin/CompileServer.kt:88:13
 		var value string
-//line ../../../src/main/kotlin/CompileServer.kt:82:30
+//line ../../../src/main/kotlin/CompileServer.kt:88:30
 		if index_1 < 0 {
-//line ../../../src/main/kotlin/CompileServer.kt:82:30
+//line ../../../src/main/kotlin/CompileServer.kt:88:30
 			value = ""
 		} else {
-//line ../../../src/main/kotlin/CompileServer.kt:82:30
+//line ../../../src/main/kotlin/CompileServer.kt:88:30
 			value = text_1[index_1+len(" "):]
 		}
-//line ../../../src/main/kotlin/CompileServer.kt:83:17
+//line ../../../src/main/kotlin/CompileServer.kt:89:17
 		if kind == "exit" {
-//line ../../../src/main/kotlin/CompileServer.kt:83:63
+//line ../../../src/main/kotlin/CompileServer.kt:89:63
 			_t6 := strutil.AtoiOrNil(value)
-//line ../../../src/main/kotlin/CompileServer.kt:83:63
+//line ../../../src/main/kotlin/CompileServer.kt:89:63
 			var _t7 int
-//line ../../../src/main/kotlin/CompileServer.kt:83:63
+//line ../../../src/main/kotlin/CompileServer.kt:89:63
 			if _t6 == nil {
-//line ../../../src/main/kotlin/CompileServer.kt:83:86
+//line ../../../src/main/kotlin/CompileServer.kt:89:86
 				_t7 = 2
 			} else {
-//line ../../../src/main/kotlin/CompileServer.kt:83:63
+//line ../../../src/main/kotlin/CompileServer.kt:89:63
 				_t7 = *_t6
 			}
-//line ../../../src/main/kotlin/CompileServer.kt:83:33
+//line ../../../src/main/kotlin/CompileServer.kt:89:33
 			return ReadResponse(response, _t7)
 		}
-//line ../../../src/main/kotlin/CompileServer.kt:84:17
+//line ../../../src/main/kotlin/CompileServer.kt:90:17
 		if kind != "out" && kind != "err" {
 			Note("the compiler of the front end answered '" + line + "'")
 			return &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
@@ -323,10 +329,10 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 		bytes := make([]int8, *n)
 		rt.Must(io.ReadFull(reader, rt.Bytes(bytes)))
 		if kind == "out" {
-//line ../../../src/main/kotlin/CompileServer.kt:95:39
+//line ../../../src/main/kotlin/CompileServer.kt:101:39
 			rt.Must(os.Stdout.Write(rt.Bytes(bytes)))
 		} else {
-//line ../../../src/main/kotlin/CompileServer.kt:95:64
+//line ../../../src/main/kotlin/CompileServer.kt:101:64
 			rt.Must(os.Stderr.Write(rt.Bytes(bytes)))
 		}
 	}

@@ -109,12 +109,17 @@ fun connectDaemon(dir: String, key: String): DaemonConnection? {
     return DaemonConnection(conn, token, newReader(conn))
 }
 
-/** One line of the daemon (without the newline), read within [seconds] (0: no limit); null when the connection ends or the time runs out. */
+/**
+ * One line of the daemon (without the newline), read within [seconds] (0: no limit); null when the connection ends or the time runs out. A line without its
+ * newline is the end of the connection too: `readString` returns what came before `io.EOF` (P-341), a frame that a dying daemon cut off.
+ */
 private fun daemonLine(d: DaemonConnection, seconds: Int): String? {
     try {
         // no limit: a week (a compile does not take that long, and a daemon that hangs is ended by Ctrl-C of the build)
         d.conn.setReadDeadline(now().add(Second * (if (seconds > 0) seconds else 604800)))
-        return d.reader.readString('\n'.code.toUByte()).trimEnd('\n', '\r')
+        val line = d.reader.readString('\n'.code.toUByte())
+        if (!line.endsWith('\n')) return null
+        return line.trimEnd('\n', '\r')
     } catch (e: GoError) {
         return null
     }

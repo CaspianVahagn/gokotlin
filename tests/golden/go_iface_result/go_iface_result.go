@@ -37,7 +37,7 @@ func main() {
 //line go_iface_result.kt:11:24
 		}()
 //line go_iface_result.kt:11:24
-		_t1 = rt.ResultSuccess[int](rt.Must(reader.Read(rt.Bytes(buf))))
+		_t1 = rt.ResultSuccess[int](rt.Must(rt.EOFLater(reader.Read(rt.Bytes(buf)))))
 //line go_iface_result.kt:11:24
 	}()
 //line go_iface_result.kt:11:5
@@ -70,7 +70,7 @@ func main() {
 //line go_iface_result.kt:13:25
 		}()
 //line go_iface_result.kt:13:25
-		_t4 = rt.ResultSuccess[int](rt.Must(reader.Read(rt.Bytes(buf))))
+		_t4 = rt.ResultSuccess[int](rt.Must(rt.EOFLater(reader.Read(rt.Bytes(buf)))))
 //line go_iface_result.kt:13:25
 	}()
 //line go_iface_result.kt:13:5

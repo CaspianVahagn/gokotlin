@@ -587,3 +587,107 @@ func TestMustCtxRethrowsOwnCancellation(t *testing.T) {
 		t.Fatalf("MustCtx threw %v, want the TimeoutCancellationException itself", got)
 	}
 }
+
+// P-341: EOFLater drops io.EOF only where the call returned data; everything else passes as it is.
+func TestEOFLaterKeepsDataThatCameWithEOF(t *testing.T) {
+	other := errors.New("disk gone")
+	wrapped := fmt.Errorf("wrapped: %w", io.EOF)
+	ints := []struct {
+		name    string
+		n       int
+		err     error
+		wantErr error
+	}{
+		{"data and EOF", 11, io.EOF, nil},
+		{"nothing and EOF", 0, io.EOF, io.EOF},
+		{"data and no error", 5, nil, nil},
+		{"nothing and no error", 0, nil, nil},
+		{"data and another error", 3, other, other},
+		{"data and a wrapped EOF", 3, wrapped, wrapped},
+		{"nothing and another error", 0, other, other},
+	}
+	for _, c := range ints {
+		n, err := EOFLater(c.n, c.err)
+		if n != c.n || err != c.wantErr {
+			t.Errorf("int %s: (%d, %v), want (%d, %v)", c.name, n, err, c.n, c.wantErr)
+		}
+	}
+	strs := []struct {
+		s       string
+		err     error
+		wantErr error
+	}{
+		{"last line", io.EOF, nil},
+		{"", io.EOF, io.EOF},
+		{"line\n", nil, nil},
+		{"partial", other, other},
+	}
+	for _, c := range strs {
+		s, err := EOFLater(c.s, c.err)
+		if s != c.s || err != c.wantErr {
+			t.Errorf("string %q: (%q, %v), want (%q, %v)", c.s, s, err, c.s, c.wantErr)
+		}
+	}
+	bs := []struct {
+		b       []byte
+		err     error
+		wantErr error
+	}{
+		{[]byte("tail"), io.EOF, nil},
+		{nil, io.EOF, io.EOF},
+		{[]byte{}, io.EOF, io.EOF},
+		{[]byte("partial"), other, other},
+	}
+	for _, c := range bs {
+		b, err := EOFLater(c.b, c.err)
+		if string(b) != string(c.b) || err != c.wantErr {
+			t.Errorf("bytes %q: (%q, %v), want (%q, %v)", c.b, b, err, c.b, c.wantErr)
+		}
+	}
+}
+
+// eofWithData is a reader whose last Read hands over its bytes together with io.EOF (as gzip.Reader and iotest.DataErrReader do) and then returns (0, EOF).
+type eofWithData struct{ data []byte }
+
+func (r *eofWithData) Read(p []byte) (int, error) {
+	if len(r.data) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, r.data)
+	r.data = r.data[n:]
+	if len(r.data) == 0 {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
+// A read loop in the shape the generated code has (`rt.Must(rt.EOFLater(r.Read(buf)))` until it throws) gets every byte: with Must alone it got none.
+func TestEOFLaterEndsAKotlinReadLoopWithEveryByte(t *testing.T) {
+	loop := func(read func(r io.Reader, buf []byte) int) (got string, end any) {
+		r := &eofWithData{data: []byte("hello, world")}
+		buf := make([]byte, 64)
+		res := catch(func() {
+			for {
+				got += string(buf[:read(r, buf)])
+			}
+		})
+		return got, res.panicked
+	}
+	got, end := loop(func(r io.Reader, buf []byte) int { return Must(EOFLater(r.Read(buf))) })
+	if g, ok := end.(GoError); got != "hello, world" || !ok || g.Err() != io.EOF {
+		t.Fatalf("with EOFLater: %q, ended by %v", got, end)
+	}
+	if got, _ := loop(func(r io.Reader, buf []byte) int { return Must(r.Read(buf)) }); got != "" {
+		t.Fatalf("Must alone: %q (the test no longer shows the loss)", got)
+	}
+	br := bufio.NewReader(strings.NewReader("a\nb"))
+	var lines []string
+	res := catch(func() {
+		for {
+			lines = append(lines, Must(EOFLater(br.ReadString('\n'))))
+		}
+	})
+	if strings.Join(lines, "|") != "a\n|b" || res.panicked == nil {
+		t.Fatalf("ReadString loop: %q, ended by %v", lines, res.panicked)
+	}
+}

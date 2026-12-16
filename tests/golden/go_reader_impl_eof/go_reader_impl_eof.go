@@ -98,7 +98,7 @@ func NewReaderOnly(r_ io.Reader) *ReaderOnly {
 //line go_reader_impl_eof.kt:41:14
 func (r *ReaderOnly) read(p []int8) int {
 //line go_reader_impl_eof.kt:41:53
-	return rt.Must(r.r.Read(rt.Bytes(p)))
+	return rt.Must(rt.EOFLater(r.r.Read(rt.Bytes(p))))
 }
 
 //line go_reader_impl_eof.kt:41:14
@@ -275,9 +275,9 @@ third`
 //line go_reader_impl_eof.kt:90:5
 	var r io.Reader = NewStringReader("ab", 8)
 	buf := make([]int8, 8)
-	fmt.Println(rt.Must(r.Read(rt.Bytes(buf))))
+	fmt.Println(rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf)))))
 //line go_reader_impl_eof.kt:94:11
-	if _, err := r.Read(rt.Bytes(buf)); err != nil {
+	if _, err := rt.EOFLater(r.Read(rt.Bytes(buf))); err != nil {
 //line go_reader_impl_eof.kt:94:11
 		e := rt.Catch[rt.GoError](err)
 //line go_reader_impl_eof.kt:96:9

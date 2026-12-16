@@ -77,7 +77,13 @@ fun compileViaServer(address: String, token: String, project: ResolvedProject, o
         conn.write("gokt-compile ${CompileServer.PROTOCOL} $token $request\n".encodeToByteArray())
         val reader = newReader(conn)
         while (true) {
-            val line = reader.readString('\n'.code.toUByte()).trimEnd()
+            val frame = reader.readString('\n'.code.toUByte())
+            // a frame without its newline is what came before `io.EOF` (P-341): the front end ended the connection in the middle of it
+            if (!frame.endsWith('\n')) {
+                note("the compiler of the front end ended the request early")
+                return Pair(2, null)
+            }
+            val line = frame.trimEnd()
             val kind = line.substringBefore(" ")
             val value = line.substringAfter(" ", "")
             if (kind == "exit") return readResponse(response, value.toIntOrNull() ?: 2)

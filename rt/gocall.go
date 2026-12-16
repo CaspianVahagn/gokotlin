@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"errors"
+	"io"
 	"reflect"
 	"runtime"
 )
@@ -64,6 +65,32 @@ func Must3[A, B, C any](a A, b B, c C, err error) *Triple[A, B, C] {
 		panic(goThrowable(err))
 	}
 	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// EOFLater is the result of a Go read that may hand over data together with io.EOF (P-341, ADR-0054): `Read` / `ReadAt` (`(n int, err error)`), and
+// `ReadString` / `ReadBytes` / `ReadSlice` (the text up to the delimiter, or what was left when the stream ended). When the call returned data (n > 0, a
+// non-empty string or slice) and the error is io.EOF itself, the error is dropped: Kotlin gets the data, and the next call, which returns nothing but io.EOF
+// (the io.Reader contract: "The next Read should return 0, EOF"), throws it. Every other result passes as it is, so an error other than io.EOF is thrown
+// even when data came with it. The code generator wraps exactly those calls, `rt.Must(rt.EOFLater(r.Read(buf)))`; Must itself stays "value or error".
+func EOFLater[T int | string | []byte](v T, err error) (T, error) {
+	if err != io.EOF {
+		return v, err
+	}
+	switch x := any(v).(type) {
+	case int:
+		if x > 0 {
+			return v, nil
+		}
+	case string:
+		if x != "" {
+			return v, nil
+		}
+	case []byte:
+		if len(x) > 0 {
+			return v, nil
+		}
+	}
+	return v, err
 }
 
 // MakePair is the call `(A, B)` of a Go function as a Kotlin Pair (`val (a, b) = f()` does not need one: the codegen assigns the results directly).

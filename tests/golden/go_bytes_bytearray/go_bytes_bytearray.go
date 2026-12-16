@@ -99,7 +99,7 @@ func main() {
 //line go_bytes_bytearray.kt:35:5
 	r := strings.NewReader("abcdef")
 	buf := make([]int8, 4)
-	n := rt.Must(r.Read(rt.Bytes(buf)))
+	n := rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf))))
 	fmt.Println(strconv.Itoa(n) + " " + rt.DecodeToString(buf))
 	vowels := 0
 	for _, b := range buf {

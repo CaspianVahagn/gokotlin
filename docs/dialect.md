@@ -2068,6 +2068,22 @@ b.writeString("x")                         // rt.Must(b.WriteString("x"))
 ```
 
 - **Errors.** The `error` that a Go function returns last is thrown as a `GoError` (`e.message` is its text, `e.err` the Go error itself); the `fResult` twin returns it in a `Result` instead. `errors.Is(e, target)` and `errors.As` work on the original: `` `is`(e, os.errNotExist) `` is `errors.Is`. A Kotlin exception that a Kotlin class returned through Go (S5-08) is thrown again as it is. The KDoc of a stub whose Go result is a tuple with an error starts with that result, `Go: (int, []byte, error); a non-nil error is thrown as GoError` (P-168, GK-033), so the error that is thrown is visible in the stub.
+- **Data that comes with `io.EOF` (P-341, Q798, [ADR-0054](adr/0054-go-read-data-with-eof.md)).** A few Go methods may return data and an error from the same call: `Read` (io.Reader: `gzip.Reader` returns `(11, io.EOF)` from its first `Read` of a small member, `iotest.DataErrReader` hands the final error over with the final data), `ReadAt` (io.ReaderAt: fewer bytes than asked at the end of the input), and `ReadString` / `ReadBytes` / `ReadSlice` of `bufio.Reader` and `bytes.Buffer` (the last line without its delimiter). For these, when the call returned data (a count above 0, a non-empty string or array) and the error is `io.EOF` itself, Kotlin gets the data and the `io.EOF` is thrown by the next call, which returns nothing else (the io.Reader contract: "The next Read should return 0, EOF"). So the usual loop sees every byte, as a Go loop that uses `n` before it looks at `err` does:
+
+  ```kotlin
+  val out = StringBuilder()
+  val buf = ByteArray(4096)
+  try {
+      while (true) {
+          val n = r.read(buf)                      // rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf))))
+          out.append(buf.decodeToString(0, n))
+      }
+  } catch (e: GoError) {
+      if (e != eof) throw e                        // the call after the last data throws io.EOF
+  }
+  ```
+
+  The rule holds for these methods on any receiver (a Go interface such as `io.Reader`, a struct such as `*gzip.Reader` or `*os.File`, a promoted method), in every form: the throwing call, the `fResult` twin (`zr.readResult(buf)` is a success with the count, the next one the failure), a `try` compiled as an error check (`n, err := rt.EOFLater(r.Read(buf))`), a call whose value is not read. It does not change: an error other than `io.EOF` (thrown even when data came with it; the data of that call is in the buffer but its count is not seen, Q800), `Write` (a short write is a failure), `bufio.Reader.peek(n)` (fewer bytes come with the error that explains why), package functions (`io.readFull`, `io.copyN`, `crypto/rand.read`: a short result is reported by its error), and every other `(T, error)` function, which stays value or error. `io.readAll(r)` and `io.copy(w, r)` read to `io.EOF` inside Go and were never affected. Golden `go_read_n_with_error`.
 - **A Go package as a qualifier (P-295, GK-028, [ADR-0051](adr/0051-go-package-qualifier.md)).** `import go.crypto.sha256` makes `sha256` name the package, as in Go: its functions, variables and constants are `sha256.new()`, `sha256.sum256(data)`, `sha256.Size`, `crand.reader`, and the Go is the package's own call (`sha256.New()`, `json.Marshal(v)`), with no object and no extra declaration. So clashing names read side by side: `import go.encoding.json` and `import go.gopkg.in.yaml.v3 as yaml`, then `json.marshal(a)` and `yaml.marshal(b)`; a member import of the same name may stand next to them (`import go.encoding.xml.marshal`). An alias (`import go.encoding.json as js`) changes only the Kotlin name; Go writes an import alias only when two packages of one file have the same Go name (`math/rand` and `crypto/rand` as `rand` / `rand2`). The qualifier name is the last name of the import (`v3` for `go.gopkg.in.yaml.v3`): give an alias for the Go package name. Two qualifiers of one name are Kotlin's `Conflicting import`, with the hint `import one with an alias, import go.crypto.rand as <name>`. The forms of before keep working (`import go.crypto.sha256.*`, `import go.crypto.sha256.new`).
   What a qualifier is not:
   - **no value**: `val p = sha256`, `listOf(sha256)`, `with(sha256) { }`, `sha256::class`, `sha256.toString()` and a parameter of its type are errors (`unsupported: the Go package crypto/sha256 used as a value ...`); Go has no package value;

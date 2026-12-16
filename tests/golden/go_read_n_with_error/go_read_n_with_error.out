@@ -1,0 +1,19 @@
+first read: 10 hello gzip
+then: true
+loop: hello gzip
+small buffer: hello gzip
+checked: hello gzip|end
+results: hello gzip
+twin: 10 then true
+data err: hello / hello
+statement: abc
+dropped: xyzpped
+one\n|two\n|three|<EOF>
+x;y true
+tail
+buffered
+readAt: 2 lo
+readAt end: true
+other error: io: read/write on closed pipe
+readFull: true
+peek: true

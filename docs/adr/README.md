@@ -66,3 +66,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0051 | go-package-qualifier | Accepted | P-295 |
 | 0052 | test-fixtures | Accepted | P-296 |
 | 0053 | bytearray-view | Accepted | P-312 |
+| 0054 | go-read-data-with-eof | Accepted | P-341 |

@@ -44,7 +44,7 @@ func main() {
 //line bytearray_view.kt:34:5
 	block := make([]int8, 10)
 	block[0] = 62
-	n := rt.Must(strings.NewReader("abcdefgh").Read(rt.Bytes(block[1:len(block):len(block)])))
+	n := rt.Must(rt.EOFLater(strings.NewReader("abcdefgh").Read(rt.Bytes(block[1:len(block):len(block)]))))
 	fmt.Println(strconv.Itoa(n) + " " + string(rt.Bytes(block[0:n+1])))
 //line bytearray_view.kt:40:5
 	fmt.Println(bytes.Equal([]byte("station"), rt.Bytes(rt.EncodeToByteArray("the station")[4:11:11])))

@@ -93,7 +93,7 @@ class GoCalls(private val host: ClassHost) {
      * results the caller assigns (`x, err := f()`), the number of its value results (0 or 1), and [ErrorSite.value], which makes the Kotlin value of the Go
      * value (the conversion of the stub's result, `rt.Int8s(b)`). Null after a diagnostic.
      */
-    class ErrorSite(val call: Call, val values: Int, val value: (GoExpr) -> GoExpr?)
+    class ErrorSite(val call: Call, val values: Int, val value: (GoExpr) -> GoExpr?, val plain: Call = call)
 
     fun errorSite(c: IrCall): ErrorSite? {
         val callee = c.symbol.owner
@@ -106,7 +106,8 @@ class GoCalls(private val host: ClassHost) {
         if (mixedUse(c, callee, stub)) return null
         val args = arguments(c, callee, stub) ?: return null
         val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
-        return ErrorSite(goCall, stub.results) { v -> convertResult(v, stub.returns.firstOrNull().orEmpty(), c.type, c, stub) }
+        // P-341: `n, err := rt.EOFLater(r.Read(buf))`, so the check sees the error that the throwing form throws; [ErrorSite.plain] is the call alone where both results are dropped
+        return ErrorSite(eofLater(goCall, callee, stub), stub.results, { v -> convertResult(v, stub.returns.firstOrNull().orEmpty(), c.type, c, stub) }, goCall)
     }
 
     /**
@@ -1057,10 +1058,25 @@ class GoCalls(private val host: ClassHost) {
         return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, result))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
     }
 
-    /** The call [goCall] with its results as Kotlin has them: the `error` thrown (or returned as a `Result`), several values a `Pair` / `Triple`, conversions. */
-    private fun results(c: IrCall, callee: IrSimpleFunction, stub: GoStub, goCall: Call, raw: Boolean = false): GoExpr? {
+    /**
+     * P-341 (Q798, ADR-0054): the Go call [goCall] of a method that may hand over data together with `io.EOF` as
+     * `rt.EOFLater(goCall)`, which drops that `io.EOF` (the next call returns it alone), so `rt.Must` / `rt.ResultOf` / an error check keep the data; any other call as it is.
+     * The methods are known by their Go name and Kotlin signature ([EOF_LATER]), on any receiver (a Go interface, a struct, a promoted method), never a package function.
+     */
+    private fun eofLater(goCall: Call, callee: IrSimpleFunction, stub: GoStub): Call {
+        if (!stub.error || stub.results != 1 || stub.recv !in EOF_LATER_RECEIVERS) return goCall
+        val shape = EOF_LATER[stub.name] ?: return goCall
+        val params = callee.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.type.takeUnless { t -> t.isMarkedNullable() }?.classFqName?.asString() }
+        val result = if (stub.asResult) ((callee.returnType as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type else callee.returnType
+        if (params != shape.first || result?.classFqName?.asString() != shape.second) return goCall
+        return Call(Selector(rt(), "EOFLater"), listOf(goCall), pos = goCall.pos)
+    }
+
+    /** The call [call] with its results as Kotlin has them: the `error` thrown (or returned as a `Result`), several values a `Pair` / `Triple`, conversions. */
+    private fun results(c: IrCall, callee: IrSimpleFunction, stub: GoStub, call: Call, raw: Boolean = false): GoExpr? {
         val p = host.pos(c)
         val n = stub.results
+        val goCall = eofLater(call, callee, stub)
         val conv = stub.returns
         // P-160: a tuple with a value that the stub declares non-null is built value by value too, so that each one is checked
         if (n >= 2 && (conv.any { it.isNotEmpty() } || stub.nonNull.isNotEmpty())) {
@@ -1089,3 +1105,21 @@ class GoCalls(private val host: ClassHost) {
         }
     }
 }
+
+/** P-341: the receivers of a Go method (not a package function, a field or a synthesised member) whose read may come with `io.EOF`. */
+private val EOF_LATER_RECEIVERS = setOf("value", "pointer", "interface")
+
+/**
+ * P-341 (ADR-0054): the Go methods whose documented contract hands over data together with an error, `io.EOF` included, and whose data Kotlin keeps when the
+ * error is `io.EOF` (`rt.EOFLater`): the Go name, the Kotlin parameter types and the Kotlin type of the value. `Read` / `ReadAt` are io.Reader / io.ReaderAt
+ * (also `os.File`, `net.Conn`, `gzip.Reader`, `bufio.Reader`, ...); `ReadString` / `ReadBytes` / `ReadSlice` are bufio.Reader's and bytes.Buffer's (the text
+ * before the end of the stream). Not here: `Write` (a short write is a failure: its error explains it), `Peek`, `ReadFull` / `ReadAtLeast` / `CopyN` (a short
+ * result is reported by the error), `ReadLine` / `ReadRune` / `ReadByte` (never data and an error together).
+ */
+private val EOF_LATER: Map<String, Pair<List<String>, String>> = mapOf(
+    "Read" to (listOf("kotlin.ByteArray") to "kotlin.Int"),
+    "ReadAt" to (listOf("kotlin.ByteArray", "kotlin.Long") to "kotlin.Int"),
+    "ReadString" to (listOf("kotlin.UByte") to "kotlin.String"),
+    "ReadBytes" to (listOf("kotlin.UByte") to "kotlin.ByteArray"),
+    "ReadSlice" to (listOf("kotlin.UByte") to "kotlin.ByteArray"),
+)
