@@ -23,7 +23,7 @@ func main() {
 	fmt.Println(- -3)
 	fmt.Println(rt.FormatDouble(math.Abs(-2.5)))
 	fmt.Println(max(3, 7))
-	fmt.Println(min(3, 7))
+	fmt.Println(int64(min(3, 7)))
 	fmt.Println(rt.FormatDouble(max(1.5, -2.0)))
 	fmt.Println(rt.FormatDouble(math.Sin(0.0)))
 	fmt.Println(rt.FormatDouble(math.Cos(0.0)))

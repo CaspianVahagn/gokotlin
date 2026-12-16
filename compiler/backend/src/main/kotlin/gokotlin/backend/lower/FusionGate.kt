@@ -138,6 +138,7 @@ object FusionGate {
         "kotlin.Enum.<get-name>/1", "kotlin.Enum.<get-ordinal>/1",
         "kotlin.to/2",
         "kotlin.math.abs/1", "kotlin.math.min/2", "kotlin.math.max/2", "kotlin.comparisons.minOf/2", "kotlin.comparisons.maxOf/2",
+        "kotlin.comparisons.minOf/3", "kotlin.comparisons.maxOf/3",
     )
 
     private val NEEDS_PRIMITIVES = setOf("abs", "min", "max", "minOf", "maxOf")

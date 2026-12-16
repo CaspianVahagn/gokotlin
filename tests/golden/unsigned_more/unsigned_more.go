@@ -140,7 +140,7 @@ func main() {
 	fmt.Println(x)
 	var _t1 uint
 //line unsigned_more.kt:41:13
-	if 3 > 9 {
+	if 3 >= 9 {
 //line unsigned_more.kt:41:13
 		_t1 = 3
 	} else {

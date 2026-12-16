@@ -5,6 +5,7 @@ import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.GoNilReads
+import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
@@ -2568,6 +2569,10 @@ class IrToGo(
         private fun typeOperator(e: IrTypeOperatorCall): GoExpr? {
             val p = pos(e)
             val arg = e.argument
+            // P-344: `x as T` that a dominating `x is T` guarantees ([GuaranteedCasts]) is the smart cast it is: the narrowed temporary, the binding of a type
+            // switch or `x.(T)`, not the checked `rt.As[T](x, "T")`
+            if (e.operator == IrTypeOperator.CAST && e in guaranteedCasts && smartCastable(e))
+                return typeOperator(IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, IrTypeOperator.IMPLICIT_CAST, e.typeOperand, arg))
             // the smart cast of a `T?` of a generic declaration (after a null check) reads the value out of the `Opt` (Q112)
             if (TypeMapper.isOpt(arg.type) && (e.operator == IrTypeOperator.IMPLICIT_CAST || e.operator == IrTypeOperator.CAST)) {
                 if (TypeMapper.isOpt(e.typeOperand)) return expr(arg)
@@ -2707,6 +2712,26 @@ class IrToGo(
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
                     else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else x, goTarget, p)
             }
+        }
+
+        /** P-344: the casts of this file that a dominating `is` test guarantees (identity), computed once per file. */
+        private val guaranteedCasts: Set<IrTypeOperatorCall> by lazy { GuaranteedCasts.find(file) }
+
+        /**
+         * P-344: whether the guaranteed cast [e] may be generated as a smart cast: an interface value or `Any` (not a type parameter, a primitive or a box) cast to a
+         * non-null class or interface of the program (not a value class, an enum or a Go struct), or to a primitive or `String`. These are the shapes whose smart
+         * cast is a Go type assertion on the value (or the narrowed temporary); any other cast keeps the checked form.
+         */
+        private fun smartCastable(e: IrTypeOperatorCall): Boolean {
+            val arg = e.argument
+            val target = e.typeOperand
+            if (arg !is IrGetValue || target.isMarkedNullable() || TypeMapper.isTypeParam(target) || TypeMapper.isOpt(target) || TypeMapper.isErased(target)) return false
+            if (valueOperand(arg) != null || TypeMapper.isTypeParam(arg.type) || TypeMapper.isOpt(arg.type) || TypeMapper.isErased(arg.type)) return false
+            if (!TypeMapper.isGoAny(arg.type) && !TypeMapper.isInterface(arg.type)) return false
+            if (structTarget(target) != null || isByteArray(target) || unviews(arg, target) || holdsBytes(arg.type)) return false
+            val cls = TypeMapper.userClass(target)
+            val classTarget = cls != null && (cls.kind == ClassKind.CLASS || cls.kind == ClassKind.INTERFACE) && !cls.isValue && cls.typeParameters.isEmpty()
+            return classTarget || TypeMapper.isPrimitive(target)
         }
 
         /** P-235: `x is ByteArray` / `x is Any` (also `!is`, a nullable target) of a `ByteArray`, or `is ByteArray?` of a `ByteArray?`: always true, a constant ([byteArrayOperand]). */
@@ -3918,6 +3943,7 @@ class IrToGo(
             val hashedValue = c.arguments.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) }?.let { t -> HashedCollections.spec(callee.name.asString(), TypeMapper.isSet(if (t.isMarkedNullable()) t.makeNotNull() else t))?.isStatement == false } == true
             if (spec.isStatement && !hashedValue) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value; Q63)"); return null }
             val value = expandIntrinsic(c, c.arguments, callee, spec, p)?.value ?: return null
+            untypedBuiltinConstant(c, value, p)?.let { return it }
             // P-140: `m[k]` of a `Map<K, V>` whose `V?` is an rt.Opt (a type parameter of the declaration) is the box of the template as an Opt, so `m[k] ?: d` reads it like any `T?`
             if (callee.name.asString() == "get" && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) } == true) {
                 val call = value as? Call
@@ -3926,6 +3952,20 @@ class IrToGo(
                 return Call(Selector(Ident(imports.use(Templates.RT)), "OptBox"), listOf(value), pos = p)
             }
             return goBytesText(value, p) ?: value
+        }
+
+        /**
+         * P-344: Go's builtin `max` / `min` of untyped constants is an untyped constant, whose default type is `int` / `float64`. `maxOf(1L, 2L)`
+         * (every argument a Kotlin constant) is therefore converted to the Go type of the result, `int64(max(1, 2))`, so `val x = maxOf(1L, 2L)` is
+         * an `int64` and `minOf(1.5f, 2.5f)` a `float32`. A non-constant argument (a variable, a call, a typed Go `const`) types the call itself.
+         * Null when nothing is to be done.
+         */
+        private fun untypedBuiltinConstant(c: IrCall, value: GoExpr, p: SourcePos?): GoExpr? {
+            val fn = ((value as? Call)?.fn as? Ident)?.name ?: return null
+            if (fn != "max" && fn != "min" || c.arguments.any { it !is IrConst }) return null
+            val type = TypeMapper.map(c.type) as? GoType.Named ?: return null
+            if (type.pkg != null || type.name == "int" || type.name == "float64") return null
+            return Conversion(type, value, p)
         }
 
         /**

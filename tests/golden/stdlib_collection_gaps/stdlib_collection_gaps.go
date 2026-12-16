@@ -175,10 +175,7 @@ func main() {
 //line stdlib_collection_gaps.kt:29:30
 			v := _t25 * 2.0
 //line stdlib_collection_gaps.kt:29:30
-			if v > best {
-//line stdlib_collection_gaps.kt:29:30
-				best = v
-			}
+			best = max(best, v)
 		}
 //line stdlib_collection_gaps.kt:29:30
 		_t22 = rt.Ptr(best)

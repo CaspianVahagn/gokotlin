@@ -66,6 +66,7 @@ public inline fun <T> List<T>.filterIndexed(predicate: (index: Int, T) -> Boolea
 }
 
 // `maxOf` / `minOf` of a selector: an `Int`, a `Long` and a `Double` overload, as `sumOf`; fail on an empty list (Kotlin: NoSuchElementException).
+// The `Double` forms fold with `maxOf` / `minOf` (Go's `max` / `min`), as Kotlin: a NaN makes the result NaN, -0.0 is less than 0.0 (P-344).
 
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.maxOf(selector: (T) -> Int): Int {
@@ -105,9 +106,7 @@ public inline fun <T> List<T>.maxOf(selector: (T) -> Double): Double {
     var best = selector(this[0])
     for (i in 1 until size) {
         val v = selector(this[i])
-        if (v > best) {
-            best = v
-        }
+        best = maxOf(best, v)
     }
     return best
 }
@@ -155,9 +154,7 @@ public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Double): Double? {
         var best = selector(this[0])
         for (i in 1 until size) {
             val v = selector(this[i])
-            if (v > best) {
-                best = v
-            }
+            best = maxOf(best, v)
         }
         best
     }
@@ -201,9 +198,7 @@ public inline fun <T> List<T>.minOf(selector: (T) -> Double): Double {
     var best = selector(this[0])
     for (i in 1 until size) {
         val v = selector(this[i])
-        if (v < best) {
-            best = v
-        }
+        best = minOf(best, v)
     }
     return best
 }

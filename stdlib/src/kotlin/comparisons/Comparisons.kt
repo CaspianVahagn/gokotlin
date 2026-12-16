@@ -1,19 +1,70 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+
 package kotlin.comparisons
 
-// `maxOf` / `minOf` of two values (P-24 sweep): inline comparisons. Doubles: `a < b` is IEEE, so a NaN is not told apart as in Kotlin (use `kotlin.math.max` for that).
+import gokotlin.internal.GoIntrinsic
 
-public inline fun maxOf(a: Int, b: Int): Int = if (a > b) a else b
+// `maxOf` / `minOf` of numbers are Go's builtins `max` / `min` (Go 1.21; P-344, MK-33). They agree with Kotlin on every input: for
+// `Double` / `Float` a NaN operand gives NaN, and -0.0 is less than 0.0 (`maxOf(0.0, -0.0)` is 0.0, `minOf(0.0, -0.0)` is -0.0), as
+// Kotlin's `Math.max` / `Math.min`. Every argument is evaluated exactly once, left to right (IntrinsicLowering).
 
-public inline fun minOf(a: Int, b: Int): Int = if (a < b) a else b
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Int, b: Int): Int
 
-public inline fun maxOf(a: Long, b: Long): Long = if (a > b) a else b
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Int, b: Int): Int
 
-public inline fun minOf(a: Long, b: Long): Long = if (a < b) a else b
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Long, b: Long): Long
 
-public inline fun maxOf(a: Double, b: Double): Double = if (a > b) a else b
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Long, b: Long): Long
 
-public inline fun minOf(a: Double, b: Double): Double = if (a < b) a else b
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Short, b: Short): Short
 
-public inline fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a > b) a else b
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Short, b: Short): Short
 
-public inline fun <T : Comparable<T>> minOf(a: T, b: T): T = if (a < b) a else b
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Byte, b: Byte): Byte
+
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Byte, b: Byte): Byte
+
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Double, b: Double): Double
+
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Double, b: Double): Double
+
+@GoIntrinsic("max(\$0, \$1)")
+public fun maxOf(a: Float, b: Float): Float
+
+@GoIntrinsic("min(\$0, \$1)")
+public fun minOf(a: Float, b: Float): Float
+
+@GoIntrinsic("max(\$0, \$1, \$2)")
+public fun maxOf(a: Int, b: Int, c: Int): Int
+
+@GoIntrinsic("min(\$0, \$1, \$2)")
+public fun minOf(a: Int, b: Int, c: Int): Int
+
+@GoIntrinsic("max(\$0, \$1, \$2)")
+public fun maxOf(a: Long, b: Long, c: Long): Long
+
+@GoIntrinsic("min(\$0, \$1, \$2)")
+public fun minOf(a: Long, b: Long, c: Long): Long
+
+@GoIntrinsic("max(\$0, \$1, \$2)")
+public fun maxOf(a: Double, b: Double, c: Double): Double
+
+@GoIntrinsic("min(\$0, \$1, \$2)")
+public fun minOf(a: Double, b: Double, c: Double): Double
+
+// Any other `Comparable` (`String`, `Char`, the unsigned numbers, a user class) compares with `compareTo`; on a tie the first
+// argument is the result, as in Kotlin (`a >= b` / `a <= b`).
+
+public inline fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a >= b) a else b
+
+public inline fun <T : Comparable<T>> minOf(a: T, b: T): T = if (a <= b) a else b
