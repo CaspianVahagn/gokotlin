@@ -6,6 +6,20 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
+- none
+
+### New
+
+- none
+
+### Fixed
+
+- none
+
+## v0.10.1-alpha (2026-12-16)
+
+### Changed (breaking first)
+
 - P-330 (MK-24): the HTTP client support moved from `rt` to the subpackage `rt/httpc` (`httpc.HTTPClient`, `httpc.HTTPStatusError`); generated Go of `gokotlin.http.client` imports it, every other program no longer links `net/http`/`crypto/tls` (hello world, stripped: 3.8 MB to 1.6 MB). Hand-written Go that used `rt.HTTPClient` must import `rt/httpc`.
 - P-331 (MK-23, MK-22): two hidden allocations are gone. `x!!` of a collection or an array (`ByteArray?`, `List<T>?`, `Map<K, V>?`, `Set<E>?`, `MutableList<T>?`) is `rt.NotNilSlice(x)` / `rt.NotNilMap(x)` / `rt.NotNilPtr(x)`, a nil test that Go inlines, instead of `rt.NotNil(x)`, which converted the slice to `any` (one allocation per call; a local map or list moved to the heap); the `NullPointerException` is the same. `val (a, b) = f(x)` of an `inline` function that builds the `Pair` / `Triple` at each of its exits (`return Pair(w, i)`, `return -1 to -1`, an `if` / `when` of such, another such inline call) makes no tuple: the components are declared before the inlined body and each exit assigns them, so the `&rt.Pair{}` that Go moved to the heap from the body's `for { ...; break }` is not made (goktmark's `IntPair` workaround can go back to `Pair`). A tuple that is stored, passed, compared or returned as it is keeps the pair. Golden cases may now pin Go's escape analysis (`<case>.escape`, `go build -gcflags=-m`).
 
