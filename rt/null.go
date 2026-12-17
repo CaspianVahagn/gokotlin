@@ -158,6 +158,22 @@ func Str[T any](p *T) string {
 	return fmt.Sprint(*p)
 }
 
+// StrPtr is Str for a nullable Go struct pointer (`*fs.PathError`): null, or what fmt prints for the pointer (its Error or String method, P-360).
+func StrPtr[T any](p *T) string {
+	if p == nil {
+		return "null"
+	}
+	return fmt.Sprint(p)
+}
+
+// StrAny is what Kotlin prints for a nullable Go interface value (`fs.FS?`, `io.Reader?`): null for a nil interface, else what fmt prints for the value (P-360).
+func StrAny(v any) string {
+	if v == nil {
+		return "null"
+	}
+	return fmt.Sprint(v)
+}
+
 // StrDouble is Str for a Double (Kotlin's formatting, `5.0`).
 func StrDouble(p *float64) string {
 	if p == nil {

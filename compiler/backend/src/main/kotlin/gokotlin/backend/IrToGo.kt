@@ -5725,6 +5725,10 @@ class IrToGo(
             if (TypeMapper.isAny(a.type) || TypeMapper.isNumber(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
             if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
+            // P-360 (Q840): a nullable Go struct pointer is `null` when nil (fmt would print `<nil>`); a value prints what fmt prints for the pointer (its Error / String)
+            if (TypeMapper.isNullableGoStruct(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrPtr"), listOf(g), pos = pos(a))
+            // P-360 (Q-P360-1): a nullable Go interface is `null` when nil (an untyped nil in the interface; fmt would print `<nil>`)
+            if (TypeMapper.isNullableGoInterface(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrAny"), listOf(g), pos = pos(a))
             val fq = TypeMapper.fqName(a.type)
             // `fmt` prints a rune as a number and `5.0` as `5`: pass what Kotlin prints (Q39)
             if (fq == "kotlin.Char" || fq == "kotlin.Double" || fq == "kotlin.Float") {

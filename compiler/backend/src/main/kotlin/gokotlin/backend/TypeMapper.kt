@@ -326,6 +326,12 @@ object TypeMapper {
      */
     fun isGoValueClass(type: IrType): Boolean = goClass(type)?.let { GoStub.isValue(it) && !GoStub.isFuncType(it) } == true
 
+    /** P-360 (Q840): true for a nullable stub struct class (`PathError?`), the Go pointer `*fs.PathError` whose nil is `null` (fmt prints `<nil>`). */
+    fun isNullableGoStruct(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && goClass(type)?.let { GoStub.isStruct(it) } == true
+
+    /** P-360 (Q-P360-1): true for a nullable stub interface (`FS?`, `io.Reader?`) whose nil is `null` (fmt prints `<nil>`). */
+    fun isNullableGoInterface(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && goClass(type)?.let { GoStub.isInterface(it) } == true
+
     /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
     fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true
 

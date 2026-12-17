@@ -1,0 +1,11 @@
+null
+open /nonexistent/x.txt: no such file or directory
+open
+open /nonexistent/x.txt: no such file or directory
+open
+null
+map[]
+map[]
+null
+&{abc 0 -1}
+&{abc 0 -1}

@@ -172,6 +172,51 @@ func TestEquality(t *testing.T) {
 	}
 }
 
+// strPtrErr is a struct with a pointer-receiver Error, as *fs.PathError is.
+type strPtrErr struct{ op string }
+
+func (e *strPtrErr) Error() string { return "op " + e.op }
+
+func TestStrAny(t *testing.T) {
+	var nilIface fmt.Stringer
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"nil interface", StrAny(nilIface), "null"},
+		{"non-nil interface prints what fmt prints", StrAny(color(1)), "GREEN"},
+		{"nil any", StrAny(nil), "null"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %q, want %q", tc.got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStrPtr(t *testing.T) {
+	var noErr *strPtrErr
+	pe := &strPtrErr{op: "open"}
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"null struct pointer", StrPtr(noErr), "null"},
+		{"struct pointer prints what fmt prints for it (its Error)", StrPtr(pe), "op open"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %q, want %q", tc.got, tc.want)
+			}
+		})
+	}
+}
+
 func TestStr(t *testing.T) {
 	var noInt *int
 	var noDouble *float64
