@@ -101,6 +101,11 @@ Real gokotlin smells found: none that costs memory. One readability item (`_ = e
   next to the bench results and compared by the sentinel after a batch that touches lowerings (informational, not a gate, because the sample
   projects are outside this repo). Part of P-358.
 
+## Baselines (P-358)
+
+* `docs/research/escape-baseline-gokt-realword.txt`: the table of `scripts/gen-escape-report.sh` on gokt-realword's `gen/` (regenerated with the tree compiler; two runs byte-identical). The realword project's go.mod pins rt v0.9.0-alpha, which the regenerated `gen/` does not link (Q853), so the table was built against this tree's rt through a temporary `-modfile` (project untouched).
+* `escape-baseline-goktmark.txt` is not stored: the tree compiler rejects goktmark's sources (Q852), so its `gen/` could not be regenerated.
+
 ## Deferred (idle machine and owner approval)
 
 Nothing below was run.

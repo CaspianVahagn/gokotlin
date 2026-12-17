@@ -1,0 +1,16 @@
+gen       rt-copy   moved     in-init   category
+123       4         0         0         object allocation (Kotlin class / data class)
+105       0         0         0         slice / map / append
+93        4         0         0         interface conversion (value -> any)
+71        0         0         0         closure (func literal)
+68        2         70        0         local moved to heap (captured by closure / address taken)
+44        0         0         0         zero-size value to interface (context.Background; no real allocation)
+18        4         0         0         string concat / conversion
+8         2         10        0         *T box of T? (rt.Ptr)
+4         2         0         0         exception construction (cold path)
+4         0         0         0         string -> []byte copy (EncodeToByteArray)
+2         0         0         0         rt.Pair / rt.Triple (allocation, String, Equals)
+1         0         0         0         ...any argument of a Go call (fmt etc.)
+0         3         0         0         rt.Widen* (copy of a collection / Pair)
+0         1         1         0         rt.StructOf / As / Lookup (generic helper boxes its argument)
+541       22                  0         TOTAL

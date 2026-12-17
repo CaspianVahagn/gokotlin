@@ -1,0 +1,18 @@
+# P-358: pins of the rt nil-check helpers and of rt.Opt, against the regression of a helper that allocates (goldenTest fails, see the ticket).
+# P-331 (MK-23): `x!!` of a slice / map / pointer is inlined and its operand does not escape (`sumBytes`, `lookup`, `hasKey`: the `p` / `m` / `s` params)
+escape_pins_rt_helpers.kt:9:15: p does not escape
+escape_pins_rt_helpers.kt:17:13: m does not escape
+escape_pins_rt_helpers.kt:19:13: s does not escape
+inlining call to rt.NotNilSlice
+inlining call to rt.NotNilMap
+inlining call to rt.NotNilPtr
+# the pointer of `grow`'s `xs!!` is not a leaking param (the content leaks by `append`, not by the helper)
+!escape_pins_rt_helpers.kt:23:11: leaking param: xs
+# P-348 (ADR-0055 phase 2): `find`'s `Segment?` result is `rt.Opt[Segment]`: the hit and the miss are inlined and nothing moves to the heap
+inlining call to rt.Some
+inlining call to rt.None
+escape_pins_rt_helpers.kt:30:11: xs does not escape
+!moved to heap: s
+# the boundary of a function type keeps the box (D12): `applySeg` boxes its operand, the positive pin of the box
+escape_pins_rt_helpers.kt:36:75: moved to heap: rt.v
+# `idOf` (a class reference, `rt.NotNil`) is not pinned: its reflective nil test leaks the operand (Q804, open)

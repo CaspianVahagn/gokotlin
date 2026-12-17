@@ -521,7 +521,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
 | [x] | P-356 | `"$x"` of a nullable value does not box: `rt.Str` without `fmt.Sprint` (P-338 finding) | P-338 | drone |
 | [x] | P-357 | rt resource hygiene: one `http.Client`, popped deferred closures released, `Group` without `Wait` (P-338 finding) | P-338 | drone |
-| [ ] | P-358 | Escape regression guard: `.escape` pins for the rt helpers, per-project baseline of the escape report (P-338 recommendation) | P-338, P-331 | drone |
+| [x] | P-358 | Escape regression guard: `.escape` pins for the rt helpers, per-project baseline of the escape report (P-338 recommendation) | P-338, P-331 | drone |
 | [x] | P-339 | **Silently wrong.** A local named like the receiver in an inline receiver lambda hides the receiver (Q794) | — | major |
 | [x] | P-340 | **Silently wrong.** A nil slice from a Go function becomes `null` in a nullable place (Q793) | P-325 | major |
 | [x] | P-341 | **Silently wrong.** A Go `(n, error)` call drops `n` when the error is set (`gzip` `Read` → `(11, EOF)`, Q798) | P-329 | major |
