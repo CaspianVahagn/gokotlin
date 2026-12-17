@@ -265,7 +265,7 @@ private class FunctionLowering(
         body.statements.addAll(out)
         castReadsOfNullableVals(body)
         // P-349: so does a function with pair results ([gokotlin.backend.PairResults])
-        if (fn is IrSimpleFunction && (GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true || gokotlin.backend.PairResults.of(fn) != null)) returnInBranches(body)
+        if (fn is IrSimpleFunction && (GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true || gokotlin.backend.PairResults.of(fn) != null || gokotlin.backend.OptResults.of(fn))) returnInBranches(body)
         numberTemporaries(body)
     }
 

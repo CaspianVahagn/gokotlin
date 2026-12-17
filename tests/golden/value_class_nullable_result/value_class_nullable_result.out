@@ -1,0 +1,46 @@
+0
+false
+0
+null
+-1
+true
+10
+true
+2
+Para(8)
+2
+false
+2
+9
+Block(node=Para(8), id=2)
+2
+block 1
+none
+block 20
+none
+none
+block 20
+block 10
+block 2
+none
+none
+0
+block 4
+block 2
+block 4
+20 at 2 true 2 2 block 2 Block(node=Para(8), id=2)
+-10 empty true -1 0 none null
+obj 2
+obj none
+block 2
+-1
+block 20
+Para(8)
+block 2
+no block
+block 2
+b@2
+null
+Span(from=1, to=4) 3 3 false
+null null -1 true
+npe

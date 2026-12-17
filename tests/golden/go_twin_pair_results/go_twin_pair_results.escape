@@ -1,0 +1,5 @@
+# P-375 (Q868): the twin `ReadRune_() (rune, int)` returns Go results, the Go method `ReadRune` and every Kotlin caller here read them directly: no Pair of
+# the twin's components is made (before P-375 the twin returned `&rt.Pair[rune, int]` on every call)
+!Pair[int32,int]
+# nor of the components of fmt.State's `Width() (int, bool)`
+!Pair[int,bool]

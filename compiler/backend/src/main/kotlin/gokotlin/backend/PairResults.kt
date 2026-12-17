@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -33,6 +34,9 @@ import org.jetbrains.kotlin.ir.util.substitute
  * not an accessor (a property of type `Pair` is a field), not an `operator` (the conventions call it in shapes of their own), not a local function or lambda
  * (Go func values of a Kotlin function type keep the pair), not a member of a `fun interface` (a Go func type), not a stub of a Go package, an intrinsic or
  * `external`, nothing of the standard library. A `@Throws` function (P-363) has them too: its unexported body returns `(A, B)`, the exported wrapper `(A, B, error)`. A generic `T` result is no `Pair` and does not qualify, also when `T` is instantiated with one.
+ * P-375 (Q868): the one stub root that qualifies is a method of a Go interface with two or three values (and an optional `error`): the members that implement it are
+ * its Kotlin twin (P-345, `ReadRune_() (rune, int)`), whose Go method passes the results on. The Go interface method itself stays Go's call ([GoStub.ofFunction]),
+ * and a member that is the Go method with several results (P-113, [GoImplements.directMulti]) has that method's form.
  *
  * The expression form of a call stays the pair ("box canonical"): `rt.MakePair(f())` (the codegen), so that every use of a pair keeps working; the uses that
  * do not need it read the results directly (`a, b := f()`, `return f()`). Stateless: [gokotlin.backend.Phases] and the codegen share it across compilations.
@@ -80,6 +84,8 @@ object PairResults {
     /** The Go result form of [f] (an override follows its roots), or null when [f] returns one value as before. Null too when the roots disagree ([conflict]). */
     fun of(f: IrFunction): Shape? {
         if (f !is IrSimpleFunction || !TypeMapper.isTuple(f.returnType)) return null
+        // P-375: the Go interface method itself is Go's call (GoCalls), and a member that is the Go method with several results (P-113) has the Go method's own form
+        if (GoStub.ofFunction(f) != null || isDirectMulti(f)) return null
         val shapes = roots(f).map { rootShape(it) }
         val first = shapes.firstOrNull() ?: return null // also a root that does not qualify
         if (shapes.any { it == null || !it.sameForm(first) }) return null
@@ -88,7 +94,7 @@ object PairResults {
 
     /** True when [f] overrides several members whose Go results differ (one of them a pair result, another not, or two forms): one Go method cannot have both. */
     fun conflict(f: IrSimpleFunction): Boolean {
-        if (!TypeMapper.isTuple(f.returnType)) return false
+        if (!TypeMapper.isTuple(f.returnType) || GoStub.ofFunction(f) != null || isDirectMulti(f)) return false
         val shapes = roots(f).map { rootShape(it) }
         if (shapes.isEmpty()) return false
         val first = shapes[0]
@@ -132,6 +138,7 @@ object PairResults {
     private fun rootShape(r: IrSimpleFunction): Shape? {
         val type = r.returnType as? IrSimpleType ?: return null
         if (!TypeMapper.isTuple(type)) return null
+        twinShape(r, type)?.let { return it }
         if (r.isInline || r.isExternal || r.isOperator || r.correspondingPropertySymbol != null || r.origin != IrDeclarationOrigin.DEFINED) return null
         if (Builtins.intrinsic(r) != null || GoStub.of(r) != null) return null
         when (val parent = r.parent) {
@@ -145,6 +152,23 @@ object PairResults {
         val niche = if (nullable) components.indexOfFirst(::isNiche) else -1
         return Shape(components.size, nullable, niche, r)
     }
+
+    /**
+     * P-375 (Q868): the form of a root [r] that is a method of a Go interface with two or three values (and an optional `error`, P-345): the Kotlin members that
+     * implement it are its Kotlin twin (`ReadRune_() (rune, int)` next to the Go method `ReadRune() (rune, int, error)`), Kotlin's own method, whose form the stub
+     * alone decides. Go's values are never null as a pair: the root's result is a non-null `Pair` / `Triple`. Null for any other root.
+     */
+    private fun twinShape(r: IrSimpleFunction, type: IrSimpleType): Shape? {
+        val parent = r.parent as? IrClass ?: return null
+        if (!GoStub.isStubClass(parent) || !GoStub.isInterface(parent)) return null
+        val stub = GoStub.of(r)?.takeIf { it.recv == "interface" } ?: return null
+        if (stub.results !in 2..3 || stub.asResult || type.isMarkedNullable() || type.arguments.size != stub.results) return null
+        if (type.arguments.any { it !is IrTypeProjection }) return null
+        return Shape(stub.results, false, -1, r)
+    }
+
+    /** P-113: [f] is the Go method with several results itself ([GoImplements.directMulti]): no twin, the Go method's results. */
+    private fun isDirectMulti(f: IrSimpleFunction): Boolean = GoImplements.stubMethod(f)?.let { GoImplements.directMulti(f, it) } == true
 
     /** True when Go `nil` is never a value of the Kotlin type [t]: a non-null class, object or interface of the program (see the class comment). */
     fun isNiche(t: IrType): Boolean {

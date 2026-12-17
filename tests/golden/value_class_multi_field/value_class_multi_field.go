@@ -595,16 +595,16 @@ func SizeOf(s Sized) int {
 }
 
 //line value_class_multi_field.kt:71:1
-func Find(xs []Segment, start int) rt.Opt[Segment] {
+func Find(xs []Segment, start int) (Segment, bool) {
 	for _, s := range xs {
 //line value_class_multi_field.kt:72:23
 		if s.Start == start {
 //line value_class_multi_field.kt:72:41
-			return rt.Some(s)
+			return s, true
 		}
 	}
 //line value_class_multi_field.kt:73:5
-	return rt.None[Segment]()
+	return Segment{}, false
 }
 
 //line value_class_multi_field.kt:76:1
@@ -760,29 +760,29 @@ func main() {
 	var anyEq any = NewSegment(1, 4, 0)
 	fmt.Println(rt.Equals(any_, anyEq))
 //line value_class_multi_field.kt:165:5
-	hit := Find(list, 5)
-	miss := Find(list, 42)
+	hit, ok_1 := Find(list, 5)
+	miss, ok_2 := Find(list, 42)
 	var _t10 *int
 //line value_class_multi_field.kt:167:18
-	if !hit.IsNull() {
+	if ok_1 {
 //line value_class_multi_field.kt:167:18
-		_t10 = rt.Ptr(hit.Value().Len())
+		_t10 = rt.Ptr(hit.Len())
 	}
 //line value_class_multi_field.kt:167:5
 	fmt.Println(rt.StrInt(_t10))
 	var _t11 *int
 //line value_class_multi_field.kt:168:19
-	if !miss.IsNull() {
+	if ok_2 {
 //line value_class_multi_field.kt:168:19
-		_t11 = rt.Ptr(miss.Value().Len())
+		_t11 = rt.Ptr(miss.Len())
 	}
 //line value_class_multi_field.kt:168:5
 	fmt.Println(rt.StrInt(_t11))
 	var _t12 *int
 //line value_class_multi_field.kt:169:19
-	if !miss.IsNull() {
+	if ok_2 {
 //line value_class_multi_field.kt:169:19
-		_t12 = rt.Ptr(miss.Value().Len())
+		_t12 = rt.Ptr(miss.Len())
 	}
 //line value_class_multi_field.kt:169:13
 	var _t13 int
@@ -796,23 +796,23 @@ func main() {
 	}
 //line value_class_multi_field.kt:169:5
 	fmt.Println(_t13)
-	if !hit.IsNull() {
+	if ok_1 {
 //line value_class_multi_field.kt:170:22
-		fmt.Println(hit.Value().Padding)
+		fmt.Println(hit.Padding)
 	}
 //line value_class_multi_field.kt:171:5
-	fmt.Println(hit.Get().Stop)
-	fmt.Println(hit == rt.Some(NewSegment(5, 8, 1)))
-	fmt.Println(miss.IsNull())
-	fmt.Println(hit.Value().String())
+	fmt.Println(rt.MakeOpt(hit, ok_1).Get().Stop)
+	fmt.Println(rt.MakeOpt(hit, ok_1) == rt.Some(NewSegment(5, 8, 1)))
+	fmt.Println(!ok_2)
+	fmt.Println(hit.String())
 	var orDefault Segment
 //line value_class_multi_field.kt:175:21
-	if miss.IsNull() {
+	if !ok_2 {
 //line value_class_multi_field.kt:175:29
 		orDefault = NewSegment(0, 1, 0)
 	} else {
 //line value_class_multi_field.kt:175:21
-		orDefault = miss.Value()
+		orDefault = miss
 	}
 //line value_class_multi_field.kt:176:5
 	fmt.Println(orDefault.Len())

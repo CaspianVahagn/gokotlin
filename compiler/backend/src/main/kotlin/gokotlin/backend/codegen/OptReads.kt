@@ -30,9 +30,9 @@ import gokotlin.goast.*
  * belongs to the generator of one file.
  */
 object OptReads {
-    fun decls(decls: List<GoDecl>, boxes: Set<GoExpr>, rt: String): List<GoDecl> {
+    fun decls(decls: List<GoDecl>, boxes: Set<GoExpr>, rt: String, calls: Set<GoExpr> = emptySet(), splits: Set<GoExpr> = emptySet()): List<GoDecl> {
         if (boxes.isEmpty()) return decls
-        val r = Rewrite(boxes, rt)
+        val r = Rewrite(boxes, rt, calls, splits)
         return decls.map { d ->
             when (d) {
                 is FuncDecl -> d.copy(body = r.block(d.body))
@@ -42,11 +42,25 @@ object OptReads {
         }
     }
 
-    private class Rewrite(private val boxes: Set<GoExpr>, private val rt: String) {
+    /**
+     * [calls]: the Opts `rt.MakeOpt(f())` of the calls of functions with the results `(X, bool)` (P-374), by identity; [splits]: the Opts `rt.MakeOpt(b, ok)` of a
+     * local that holds such results, whose value is `b` and whose null test is `!ok` (b is the zero `X` where ok is false, as `Value()` of a null Opt is).
+     */
+    private class Rewrite(private val boxes: Set<GoExpr>, private val rt: String, private val calls: Set<GoExpr>, private val splits: Set<GoExpr>) {
         /** The Opt `o` of a box `o.Ptr()` that [boxes] holds, else null. */
         private fun opt(e: GoExpr): GoExpr? = if (e in boxes) ((e as Call).fn as Selector).x else null
 
         private fun method(o: GoExpr, name: String, pos: SourcePos?): GoExpr = Call(Selector(o, name, pos), pos = pos)
+
+        /** `o.Value()` of the Opt [o] (not yet rewritten): `b` of a split local's `rt.MakeOpt(b, ok)`. */
+        private fun value(o: GoExpr, pos: SourcePos?): GoExpr = if (o in splits) (o as Call).args[0] else method(expr(o), "Value", pos)
+
+        /** `o.IsNull()` of the Opt [o] (not yet rewritten), [negated] `!o.IsNull()`: `!ok` / `ok` of a split local's `rt.MakeOpt(b, ok)`. */
+        private fun isNull(o: GoExpr, negated: Boolean, pos: SourcePos?): GoExpr {
+            if (o in splits) { val ok = (o as Call).args[1]; return if (negated) ok else Unary("!", ok, pos) }
+            val test = method(expr(o), "IsNull", pos)
+            return if (negated) Unary("!", test, pos) else test
+        }
 
         private fun rtCall(c: Call, name: String): Boolean {
             val fn = c.fn as? Selector ?: return false
@@ -57,8 +71,8 @@ object OptReads {
 
         private fun stmt(s: GoStmt): GoStmt = when (s) {
             is Block -> block(s)
-            // `f().Ptr()` as a statement: the call alone (a box of a name is a call, and stays one: a name alone is no Go statement)
-            is ExprStmt -> s.copy(expr = opt(s.expr)?.takeIf { it is Call }?.let(::expr) ?: expr(s.expr))
+            // `f().Ptr()` as a statement: the call alone (a box of a name is a call, and stays one: a name alone is no Go statement); `rt.MakeOpt(f())` is `f()` (P-374)
+            is ExprStmt -> s.copy(expr = opt(s.expr)?.takeIf { it is Call }?.let { o -> if (o in calls) expr((o as Call).args.single()) else expr(o) } ?: expr(s.expr))
             is Assign -> s.copy(lhs = s.lhs.map(::expr), rhs = s.rhs.mapIndexed { i, x ->
                 // `_ = o.Ptr()`: the value is dropped, so is the box
                 if (s.op == "=" && (s.lhs.getOrNull(i) as? Ident)?.name == "_") opt(x)?.let(::expr) ?: expr(x) else expr(x)
@@ -84,15 +98,15 @@ object OptReads {
             is Ident, is BasicLit, is TypeExpr -> e
             is CompositeLit -> e.copy(elts = e.elts.map(::expr))
             is Call -> call(e)
-            is Selector -> e.copy(x = opt(e.x)?.let { o -> method(expr(o), "Value", e.x.pos) } ?: expr(e.x))
+            is Selector -> e.copy(x = opt(e.x)?.let { o -> value(o, e.x.pos) } ?: expr(e.x))
             is Index -> e.copy(x = expr(e.x), indices = e.indices.map(::expr))
             is Slice -> e.copy(x = expr(e.x), lo = e.lo?.let(::expr), hi = e.hi?.let(::expr), max = e.max?.let(::expr))
             is TypeAssert -> e.copy(x = expr(e.x))
             is Unary -> unary(e)
             is Binary -> binary(e)
             // `(*o.Ptr()).Len()`: the call needs no parentheses
-            is Paren -> (e.x as? Star)?.let { s -> opt(s.x)?.let { o -> method(expr(o), "Value", s.pos) } } ?: e.copy(x = expr(e.x))
-            is Star -> opt(e.x)?.let { o -> method(expr(o), "Value", e.pos) } ?: e.copy(x = expr(e.x))
+            is Paren -> (e.x as? Star)?.let { s -> opt(s.x)?.let { o -> value(o, s.pos) } } ?: e.copy(x = expr(e.x))
+            is Star -> opt(e.x)?.let { o -> value(o, e.pos) } ?: e.copy(x = expr(e.x))
             is KeyValue -> e.copy(key = expr(e.key), value = expr(e.value))
             is Conversion -> e.copy(x = expr(e.x))
         }
@@ -106,10 +120,7 @@ object OptReads {
         private fun binary(e: Binary): GoExpr {
             if (e.op == "==" || e.op == "!=") {
                 val o = if ((e.r as? Ident)?.name == "nil") opt(e.l) else if ((e.l as? Ident)?.name == "nil") opt(e.r) else null
-                if (o != null) {
-                    val test = method(expr(o), "IsNull", e.pos)
-                    return if (e.op == "==") test else Unary("!", test, e.pos)
-                }
+                if (o != null) return isNull(o, e.op == "!=", e.pos)
             }
             return e.copy(l = expr(e.l), r = expr(e.r))
         }

@@ -369,7 +369,7 @@ class IrToGo(
                 }
             }
             // P-348: the box of an `rt.Opt[X]` read goes where the use reads the Opt itself (before the imports: a rewrite may drop the last use of rt)
-            if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT)).let { decls.clear(); decls.addAll(it) }
+            if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT), optWrappers, splitOptReads).let { decls.clear(); decls.addAll(it) }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
             val named = imports.toImports(Qualifiers.used(decls))
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
@@ -807,13 +807,19 @@ class IrToGo(
                 Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else declType(p, p)) ?: GoType.Any())
             }
             // P-349: a `Pair` / `Triple` result of a function whose root declares one is the Go results of its components ([PairResults])
-            val out = results ?: if (TypeMapper.isNoResult(f.returnType)) emptyList() else pairResultParams(f) ?: listOf(Param(null, declType(f, f) ?: GoType.Any()))
+            // P-374: an `X?` result of a value class with several properties is `(X, bool)` ([OptResults])
+            val out = results ?: if (TypeMapper.isNoResult(f.returnType)) emptyList() else pairResultParams(f) ?: optResultParams(f) ?: listOf(Param(null, declType(f, f) ?: GoType.Any()))
             // a suspend function, method or lambda has the context first (ADR-0029, P-27); it is the `ctx` that calls inside the body pass on
             if (f is IrSimpleFunction && f.isSuspend) {
                 if (f.isOperator) unsupported(f, "suspend operator function ${f.name} (a suspend `operator` has no Go form: the `for`, `in`, indexing and delegate conventions call it without a context; make it a plain `suspend fun`, P-27)")
                 return Signature(listOf(Param(GoNameRules.CTX, TypeMapper.contextType())) + params, out, variadic)
             }
             return Signature(params, out, variadic)
+        }
+
+        override fun optResultParams(f: IrFunction, value: IrType?): List<Param>? {
+            if (!OptResults.of(f)) return null
+            return listOf(Param(null, goType(f, value ?: f.returnType.makeNotNull()) ?: return null), Param(null, GoType.Named(null, "bool")))
         }
 
         override fun pairResultParams(f: IrFunction, components: List<IrType>?): List<Param>? {
@@ -1230,13 +1236,28 @@ class IrToGo(
             }
         }
 
+        /**
+         * P-374: the call [e] when it is the call of a function with the results `(X, bool)` ([OptResults]) whose `X?` the local [v] holds: `b, ok := f()` takes
+         * its results as P-244 takes a map lookup's (the tests read `ok`, the smart casts `b`).
+         */
+        private fun optResultsCall(v: IrVariable, e: IrExpression?): IrCall? {
+            val c = e as? IrCall ?: return null
+            val callee = c.symbol.owner
+            if (!TypeMapper.isValueOpt(v.type) || !OptResults.of(callee) || goCalls.handles(callee)) return null
+            return c.takeIf { TypeMapper.map(it.type.makeNotNull()) == TypeMapper.map(v.type.makeNotNull()) }
+        }
+
         private fun splitLookupsOf(body: IrElement): Map<IrSymbol, SplitLookup> {
             val candidates = LinkedHashMap<IrSymbol, IrVariable>()
+            val optCandidates = HashSet<IrSymbol>() // lookups only
             body.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitVariable(declaration: IrVariable) {
                     if (!declaration.isVar && !declaration.isLateinit && declaration.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE && declaration.origin != IrDeclarationOrigin.FOR_LOOP_ITERATOR &&
-                        TypeMapper.map(declaration.type) == declaration.initializer?.type?.let { TypeMapper.map(it) } && lookupCall(declaration.initializer) != null) candidates[declaration.symbol] = declaration
+                        TypeMapper.map(declaration.type) == declaration.initializer?.type?.let { TypeMapper.map(it) }) {
+                        if (lookupCall(declaration.initializer) != null) candidates[declaration.symbol] = declaration
+                        else if (optResultsCall(declaration, declaration.initializer) != null) { candidates[declaration.symbol] = declaration; optCandidates += declaration.symbol }
+                    }
                     super.visitVariable(declaration)
                 }
             }, null)
@@ -1244,27 +1265,56 @@ class IrToGo(
             val values = HashSet<IrSymbol>()
             val tests = HashSet<IrSymbol>()
             val other = HashSet<IrSymbol>()
+            val inClass = HashSet<IrSymbol>() // P-374: results locals that keep their Opt (a read in a local class or an object expression, see below)
             body.acceptChildren(object : IrVisitorVoid() {
+                // P-374: a read inside a local class or an object expression is a field of its struct (S3-17), not the Go local
+                private var classes = 0
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitClass(declaration: org.jetbrains.kotlin.ir.declarations.IrClass) { classes++; try { super.visitClass(declaration) } finally { classes-- } }
+                // an anonymous object lifted out of the function (LocalObjectLowering) reads its captures where it is made (S3-17): a field of its struct, not the Go local
+                override fun visitConstructorCall(expression: IrConstructorCall) {
+                    (expression.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { d ->
+                        (d as? IrValueDeclaration)?.symbol?.takeIf { it in optCandidates }?.let { inClass += it }
+                    }
+                    super.visitConstructorCall(expression)
+                }
                 override fun visitTypeOperator(expression: IrTypeOperatorCall) {
                     val arg = expression.argument
                     val v = (arg as? IrGetValue)?.symbol?.let { candidates[it] }
                     if (v != null && expression.operator == IrTypeOperator.IMPLICIT_CAST && (TypeMapper.map(v.type) as? GoType.Pointer)?.elem == TypeMapper.map(expression.typeOperand) && TypeMapper.map(expression.typeOperand) != null) {
-                        values += v.symbol
+                        if (classes > 0 && v.symbol in optCandidates) inClass += v.symbol else values += v.symbol
                         return
                     }
                     super.visitTypeOperator(expression)
                 }
                 override fun visitCall(expression: IrCall) {
                     val read = nullTestOf(expression)
-                    if (read != null && read.symbol in candidates) { tests += read.symbol; return }
+                    if (read != null && read.symbol in candidates) { if (classes > 0 && read.symbol in optCandidates) inClass += read.symbol else tests += read.symbol; return }
                     super.visitCall(expression)
                 }
-                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in candidates) other += expression.symbol }
+                override fun visitGetValue(expression: IrGetValue) {
+                    if (expression.symbol !in candidates) return
+                    if (classes > 0 && expression.symbol in optCandidates) { inClass += expression.symbol; return }
+                    // P-374: the read that the IR typed as the non-null `X` (after a null test) is the value too
+                    if (expression.symbol in optCandidates && !expression.type.isMarkedNullable()) {
+                        // another non-null type on the read (`Any`, an interface) has no form of its own here: the local keeps its Opt
+                        if ((TypeMapper.map(candidates[expression.symbol]!!.type) as? GoType.Pointer)?.elem == TypeMapper.map(expression.type)) values += expression.symbol else inClass += expression.symbol
+                        return
+                    }
+                    other += expression.symbol
+                }
                 override fun visitSetValue(expression: IrSetValue) { other += expression.symbol; super.visitSetValue(expression) }
             }, null)
             val out = HashMap<IrSymbol, SplitLookup>() // lookups only
             for ((symbol, v) in candidates) {
+                // P-374: any other read of the results of a call is their `X?`, `rt.MakeOpt(b, ok)` ([splitOptRead]); not inside a local class ([inClass])
+                if (symbol in optCandidates) {
+                    if (symbol in inClass || (symbol !in other && symbol !in values && symbol !in tests)) continue
+                    val both = symbol in other
+                    val flag = if (both || symbol in tests) freeName("ok").also { madeNames += it } else null
+                    out[symbol] = SplitLookup(if (both || symbol in values) names.local(v) else null, flag, results = true)
+                    continue
+                }
                 if (symbol in other || (symbol !in values && symbol !in tests)) continue
                 val flag = if (symbol in tests) freeName("ok").also { madeNames += it } else null
                 out[symbol] = SplitLookup(if (symbol in values) names.local(v) else null, flag)
@@ -1533,6 +1583,8 @@ class IrToGo(
             val call = Call(if (once) Ident("m", p) else fn, args, ellipsis = variadic, pos = p)
             val noResult = TypeMapper.isNoResult(target.returnType)
             val result: GoExpr = when {
+                // P-374: the results `(X, bool)` as the box of the function type (`rt.MakeOpt(f(p0)).Ptr()`)
+                OptResults.of(target) && !goCalls.handles(target) -> Call(Selector(Call(Selector(Ident(rt, p), "MakeOpt", p), listOf(call), pos = p), "Ptr", p), pos = p)
                 TypeMapper.optReturn(target) -> Call(Selector(call, "Ptr", p), pos = p)
                 pairs != null -> pairAdapterValue(at, pairs, call, target.returnType) ?: return null
                 else -> call
@@ -1900,6 +1952,8 @@ class IrToGo(
         private fun discarded(e: GoExpr, p: SourcePos?): GoStmt? {
             // P-349: the pair of a call whose value nobody reads is not made: the call alone (Go drops its results)
             if (e in pairWrappers) return discarded((e as Call).args.single(), p)
+            // P-374: nor the `X?` of a call with the results `(X, bool)` (the box `rt.MakeOpt(f()).Ptr()` of the read)
+            if (e in optPtrs) ((e as Call).fn as Selector).x.takeIf { it in optWrappers }?.let { return discarded((it as Call).args.single(), p) }
             // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
             if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             // P-291 (X8): the `fResult` twin of a Go call whose Result nobody reads (`rows.closeResult()` as a statement) is the call with its results dropped,
@@ -1999,9 +2053,11 @@ class IrToGo(
             }
             // P-244: `val v = m[k]` read only by null tests and smart casts: `v, ok := m[k]`
             splitLookups[v.symbol]?.let { split ->
-                val index = presenceIndex(v.initializer as IrCall) ?: return
+                // P-374: `b, ok := f()` of a function with the results `(X, bool)`, both always named (`b, _ := f()`)
+                val results = optResultsCall(v, v.initializer)
+                val index = results?.let { rawPairCall(it) ?: return } ?: presenceIndex(v.initializer as IrCall) ?: return
                 val p = pos(v)
-                val lhs = listOf(Ident(split.value?.let { name } ?: "_", p)) + listOfNotNull(split.flag?.let { Ident(it, p) })
+                val lhs = listOf(Ident(split.value?.let { name } ?: "_", p)) + (split.flag?.let { Ident(it, p) } ?: results?.let { Ident("_", p) }).let(::listOfNotNull)
                 out += Assign(lhs, ":=", listOf(index), p)
                 return
             }
@@ -2224,6 +2280,8 @@ class IrToGo(
         private fun returnOf(target: IrFunction, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
             // P-349: the function has the Go results of a pair's components
             if (target is IrSimpleFunction) PairResults.of(target)?.let { pairReturn(target, it, v, at, out); return }
+            // P-374: the function has the results `(X, bool)` of an `X?`
+            if (OptResults.of(target)) { optReturn(target, v, at, out); return }
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
             if (hasNoResult(target) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
@@ -2282,6 +2340,44 @@ class IrToGo(
             val value = exprInto(v, target) ?: return
             // outside of a `try` closure the pair is unpacked here, where its own type tells whether it can be null
             if (tryFrames.isEmpty()) pairUnpack(target, shape, value, at, out, nullable = v.type.isMarkedNullable()) else returnValue(at, value, out)
+        }
+
+        /**
+         * P-374: `return v` of [target], a function with the results `(X, bool)` ([OptResults]). Outside of a `try` closure: `return null` is `return X{}, false`, a
+         * value of the non-null `X` `return v, true`, `return g()` of a function with the same results `return g()`. Anything else, and every return inside a `try`
+         * closure (whose result temporary holds the `rt.Opt[X]`), is the Opt, which [returnValue] unpacks ([optUnpack]).
+         */
+        private fun optReturn(target: IrFunction, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
+            val p = pos(at)
+            var e = v
+            while (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST) e = e.argument
+            if (tryFrames.isEmpty()) {
+                val valueType = target.returnType.makeNotNull()
+                if (e is IrConst && e.value == null) { out += Return(listOf(CompositeLit(goType(at, valueType) ?: return, pos = p), Ident("false", p)), p); return }
+                if (e is IrCall && sameOptResults(e, target)) { out += Return(listOf(rawPairCall(e) ?: return), p); return }
+                // `return error("..")`, `return TODO()`: the statement ends the function
+                if (v.type.isNothing()) { statement(v, out); return }
+                if (!v.type.isMarkedNullable()) { out += Return(listOf(exprAs(v, valueType) ?: return, Ident("true", p)), p); return }
+            }
+            val value = exprInto(v, target) ?: return
+            if (tryFrames.isEmpty()) optUnpack(value, at, out) else returnValue(at, value, out)
+        }
+
+        /** P-374: true when the call [c] has the Go results `(X, bool)` that [target] returns: `return g()` passes them on. */
+        private fun sameOptResults(c: IrCall, target: IrFunction): Boolean {
+            val callee = c.symbol.owner
+            if (goCalls.handles(callee) || !OptResults.of(callee)) return false
+            return TypeMapper.map(c.type.makeNotNull()).let { it != null && it == TypeMapper.map(target.returnType.makeNotNull()) }
+        }
+
+        /** P-374: `return o.Values()` of the `rt.Opt[X]` [value] that a function with the results `(X, bool)` returns. */
+        private fun optUnpack(value: GoExpr, at: IrElement, out: MutableList<GoStmt>) {
+            val p = pos(at)
+            // the Opt of a call with these results (`rt.MakeOpt(g())`, a `T?` read where `T = X`): the call's results themselves
+            val o = (value as? Call)?.takeIf { it in optWrappers }?.args?.single()
+            // the Opt of a local that holds the results `b, ok`: `return b, ok`
+            (value as? Call)?.takeIf { it in splitOptReads }?.let { out += Return(it.args, p); return }
+            out += Return(listOf(o ?: Call(Selector(value, "Values", p), pos = p)), p)
         }
 
         /** P-349: the arguments of `Pair(a, b)`, `a to b` or `Triple(a, b, c)` of [arity] components, or null for any other expression. */
@@ -2382,6 +2478,8 @@ class IrToGo(
                 val fn = currentFn as? IrSimpleFunction
                 val shape = fn?.let { PairResults.of(it) }
                 if (value != null && shape != null && fn !in goThrownResults && fn !in goErrorResults) { pairUnpack(fn, shape, value, at, out); return }
+                // P-374: so is the `rt.Opt[X]` of a function with the results `(X, bool)`
+                if (value != null && fn != null && OptResults.of(fn) && fn !in goThrownResults && fn !in goErrorResults) { optUnpack(value, at, out); return }
                 out += Return(listOfNotNull(value), p); return
             }
             val result = frame.result
@@ -3107,6 +3205,8 @@ class IrToGo(
             if (g != null && goNil.needs(e)) return Call(Selector(Ident(imports.use(Templates.RT)), if (GoNilReads.isMap(e.type)) "OrEmptyMap" else "OrEmpty"), listOf(g), pos = g.pos)
             // the read of a `T?` variable as a `T` (the else branch of an elvis, after a null check): the value of the `Opt` (Q112)
             if (g != null && e is IrGetValue && TypeMapper.isOpt(e.symbol.owner.type) && !TypeMapper.isOpt(e.type)) return Call(Selector(g, "Value", g.pos), pos = g.pos)
+            // P-374: the read of a local that holds the results `b, ok` of a call as the `X?` (not a null test or a smart cast, which read `ok` and `b`): their Opt
+            if (g != null && e is IrGetValue && e.type.isMarkedNullable()) splitLookups[e.symbol]?.takeIf { it.results }?.let { return optPtr(splitOptRead(it, g)) }
             // P-348: the read of an `rt.Opt[X]` local, parameter, field or result is the box that a `Segment?` is everywhere else (`o.Ptr()`, [OptReads] takes it back
             // where the use reads the Opt); read as the non-null `X` (a type the IR put on the read) it is the value
             if (g != null && optRead(e)) return if (e.type.isMarkedNullable()) optPtr(g) else Call(Selector(g, "Value", g.pos), pos = g.pos)
@@ -3173,7 +3273,8 @@ class IrToGo(
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg.type.classFqName?.asString() == "kotlin.Nothing") return expr(arg)
             // P-244: the smart cast of a map lookup that is `v, ok := m[k]` reads `v`
-            if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) splitLookups[arg.symbol]?.value?.let { return Ident(local(arg, arg.symbol.owner) ?: return null, p) }
+            // (P-374: of the results `b, ok` only the smart cast to `X` itself; any other cast reads their `X?`, `rt.MakeOpt(b, ok)`)
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) splitLookups[arg.symbol]?.takeIf { !it.results || smartCastOf(e, arg) }?.value?.let { return Ident(local(arg, arg.symbol.owner) ?: return null, p) }
             // a smart cast inside the branch of an `if (a is T)`: the narrowed temporary (S3-08)
             // (P-378: also of a stable property, `if (h.last is Text)`; Kotlin smart-casts only a read whose value cannot have changed)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST) {
@@ -4516,10 +4617,33 @@ class IrToGo(
          * the call as a statement).
          */
         private fun call(c: IrCall): GoExpr? {
-            val shape = PairResults.of(c.symbol.owner)?.takeIf { rawPair !== c && !goCalls.handles(c.symbol.owner) } ?: return call0(c)
+            // P-374: the call of a function with the results `(X, bool)` is, as a value, the `X?` that they are: `rt.MakeOpt(f())`
+            if (rawPair !== c && OptResults.of(c.symbol.owner) && !goCalls.handles(c.symbol.owner)) {
+                val raw = call0(c) ?: return null
+                return Call(Selector(Ident(imports.use(Templates.RT), raw.pos), "MakeOpt", raw.pos), listOf(raw), pos = raw.pos).also { optWrappers += it }
+            }
+            // P-375: the Go interface method called on a Kotlin type with its twin is the twin's call ([call0]), which has the twin's Go results
+            val shape = (PairResults.of(c.symbol.owner)?.takeIf { !goCalls.handles(c.symbol.owner) } ?: classes.twinTarget(c)?.let { PairResults.of(it) })
+                ?.takeIf { rawPair !== c } ?: return call0(c)
             val raw = call0(c) ?: return null
             return pairValue(c, shape, raw)
         }
+
+        /** P-374: true when [e] casts the read [arg] of a `X?` local to `X` itself (the smart cast after a null test). */
+        private fun smartCastOf(e: IrTypeOperatorCall, arg: IrGetValue): Boolean =
+            TypeMapper.map(e.typeOperand)?.let { it == (TypeMapper.map(arg.symbol.owner.type) as? GoType.Pointer)?.elem } == true
+
+        /** P-374: the Opts `rt.MakeOpt(b, ok)` of the reads of split locals ([splitOptRead]), by identity: [OptReads] reads `b` and `ok` of them. Never iterated. */
+        private val splitOptReads: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** P-374: `rt.MakeOpt(b, ok)`, the `X?` of the local [g] that holds the results `b, ok` of a call ([split]). */
+        private fun splitOptRead(split: SplitLookup, g: GoExpr): GoExpr {
+            val p = g.pos
+            return Call(Selector(Ident(imports.use(Templates.RT), p), "MakeOpt", p), listOf(g, Ident(split.flag!!, p)), pos = p).also { splitOptReads += it }
+        }
+
+        /** P-374: the `rt.MakeOpt(f())` of [call], recognised by identity where the `X?` is dropped ([discarded], [OptReads]). Never iterated. */
+        private val optWrappers: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
         /** P-349: the call that [rawPairCall] asks for, which [call] leaves as the Go call. */
         private var rawPair: IrCall? = null
@@ -6799,7 +6923,7 @@ private data class EscapeKey(val kind: Int, val loop: IrElement?) {
 private class TryFrame(val base: Int, val keys: List<EscapeKey>, val flag: String?, val boolFlag: Boolean, val result: String?, val nothing: Boolean)
 
 /** P-244: the Go names of a map lookup that is `value, flag := m[k]` (see `FileGen.splitLookups`); null when nothing reads the one or the other. */
-private class SplitLookup(val value: String?, val flag: String?)
+private class SplitLookup(val value: String?, val flag: String?, val results: Boolean = false)
 
 /** P-243: the read of the final [field] of the object in [receiver], a key of `FileGen.knownNonNull`. */
 private data class FieldOf(val receiver: IrSymbol, val field: IrSymbol)

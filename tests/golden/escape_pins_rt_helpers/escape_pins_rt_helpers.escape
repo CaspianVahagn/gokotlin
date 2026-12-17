@@ -8,9 +8,9 @@ inlining call to rt.NotNilMap
 inlining call to rt.NotNilPtr
 # the pointer of `grow`'s `xs!!` is not a leaking param (the content leaks by `append`, not by the helper)
 !escape_pins_rt_helpers.kt:23:11: leaking param: xs
-# P-348 (ADR-0055 phase 2): `find`'s `Segment?` result is `rt.Opt[Segment]`: the hit and the miss are inlined and nothing moves to the heap
-inlining call to rt.Some
-inlining call to rt.None
+# P-348 (ADR-0055 phase 2): `find`'s `Segment?` result is a value with a flag, nothing moves to the heap; since P-374 the Go results `(Segment, bool)`,
+# whose `X?` where a use needs one (`applySeg(hit, ...)`) is the inlined `rt.MakeOpt(hit, ok)`
+inlining call to rt.MakeOpt
 escape_pins_rt_helpers.kt:30:11: xs does not escape
 !moved to heap: s
 # the boundary of a function type keeps the box (D12): `applySeg` boxes its operand, the positive pin of the box

@@ -5,7 +5,7 @@
 Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` / `Triple` results in 0.11.0 (P-349), Q812 box in phase 1 then `rt.Opt[T]` in phase 2 (P-348), no niche form. Open points Q813 .. Q816 (P-332, research)
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
-Phase 2 implemented in P-348 (2026-12-16), phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366 and P-363 (2026-12-17, same place).
+Phase 2 implemented in P-348 (2026-12-16), with the follow-up P-374 (2026-12-17, end of section 1); phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366, P-363 and P-375 (2026-12-17, same place).
 
 ## Date
 
@@ -132,6 +132,20 @@ correct, and a pass over the Go AST of the file (`OptReads`) turns the reads tha
 `o.Get()`, `o == q`, `rt.ToString(o)`, `o.Any()`, `rt.OptValue[I](o)`, `rt.EqOptEquals`). Measured: a `find()` hit that is not inlined is 0 allocs/op
 (`rt/opt_test.go` `TestFindOptAllocs`, box 1); the goldens' `.escape` files pin that `find`, `pick` and `safe` move nothing to the heap.
 
+*Follow-up (P-374, 2026-12-17; no change of the decision, the result's Go form).* The goktmark profile (P-368, cause 6) showed the `rt.Opt[Block]` result
+of `lastOpenedBlock()` at 2 % flat: a 40-byte struct that Go returns through memory, and every `Value()` copies the 32-byte value again. Measured in a scratch
+module (the callee and two caller shapes of goktmark, an interface call): the callee 60 → 19 instructions (frame 88 → 0 bytes), the callers 53 → 40 and
+43 → 28, 20 / 19 → 4.6 / 2.9 ns per call, 0 allocations either way. So the *result* of a function, member or interface method whose `X?` is an `rt.Opt[X]`
+(`TypeMapper.optReturn`) is the Go results `(X, bool)` (`OptResults`): `return s, true`, `return X{}, false`, `return g()` passes them on, any other `X?`
+is `return o.Values()`. The same declarations keep the Opt result as rule out an `rt.Opt` result elsewhere: a property getter (the form of its field), an
+`operator`, `inline`, `suspend` or `@Throws` function, besides lambdas, local functions and `fun interface` members (`optReturn` already excludes those);
+an override follows the members it overrides (`optReturn` requires them to have the Opt, and their roots must qualify), so the Go signature is the
+declaration's own in every compilation. The value of a call stays the Opt, `rt.MakeOpt(f())` (new in rt with `Opt.Values()`; a null Opt is always the zero
+Opt), so every existing use works; a `val` (also a temporary of `?.`, `?:`, `?.let`, a `when` subject) that holds the call is `b, ok := f()` (P-244's
+comma-ok machinery: a null test reads `ok`, a smart cast `b`), and any other read of it is `rt.MakeOpt(b, ok)` there, which `OptReads` reduces back to `b` /
+`!ok` where only the value or the test is used. A local captured by an object expression keeps the Opt. Parameters, properties and `var` locals keep
+`rt.Opt` (out of scope). Breaking for Go consumers of such an exported function (CHANGELOG). Golden `value_class_nullable_result` (with `.escape`).
+
 ### 2. `Pair` / `Triple` results of non-inline functions are Go results (chosen; phase 3)
 
 A function, member or interface method whose **root declaration** (the one an override follows in Go) declares the result `Pair<A, B>`, `Triple<A, B, C>` or a
@@ -185,9 +199,20 @@ follows the rule: the unexported body has the Go results, the exported wrapper a
 (`k, v := parsePair(s)`, `::parsePair` is the adapter that makes the pair), Kotlin code of another package reads the values through
 `rt.MustValues2` .. `4` / `rt.MustCtxValues2` .. `4` and makes the pair around them where it keeps one (`rt.MakePairOk(rt.MustValues3(...))`). This
 changes the exported Go signature of such a `@Throws` function after 0.11.0 (breaking, CHANGELOG). The Kotlin twin of a member that implements a Go
-method with an `error` (`ReadRune_` of `io.RuneReader`, P-345) keeps the pair for now; it is to get the Go results (Q868, P-375). Goldens
+method with an `error` (`ReadRune_` of `io.RuneReader`, P-345) kept the pair until P-375 (below). Goldens
 `pair_results_destructure_forms` (with `.escape`), `pair_results_destructure_scopes`, `pair_results_throws` (two packages); interop `export_errors`
 `TestPairResults`; rt `TestThrowsValuesHelpers`.
+
+*Follow-up (P-375, Q868, 2026-12-17; no change of the decision).* A root that is a method of a Go interface with two or three values (and an optional
+`error`; the stub's `results`) qualifies: the members that implement it are its Kotlin twin (P-345, `ReadRune_`), Kotlin's own method, whose form the stub
+alone decides, so the rule's "the same in every compilation" holds. The twin is `ReadRune_() (rune, int)`, also in the Go interface of a Kotlin interface that
+extends the Go one, and the Go method passes the results on: under P-373's `defer rt.CatchGo(&err)` it is `_t1, _t2 := r.ReadRune_(); return _t1, _t2,
+nil` (the ticket's `rt.TryImpl2(r.ReadRune_)` predates P-373), without an `error` and a conversion `return m.Update_(msg)`. The Go interface method itself
+stays Go's call (a stub function has no pair results), and a member that is the Go method with several results (P-113, `directMulti`) keeps that form. A call
+of the Go method on a type parameter whose bound has the twin (P-345's `twinCall`) is the twin's call with its results made into the pair where it is a value;
+its destructuring stays the Go call (`_, n, _t1 := t.ReadRune(); rt.Check(_t1)`, no pair either). A member that overrides both such a Go method and a Kotlin
+member with a `Pair` result is still reported by P-46. Breaking for Go code that calls the exported twin (CHANGELOG). Goldens `go_twin_pair_results` (with
+`.escape` `!Pair[int32,int]`), `go_twin_pair_results_kept`.
 
 ### 3. Go structs from bindings held by value (chosen for immutable value types; phase 4, after P-310)
 

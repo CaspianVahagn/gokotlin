@@ -52,6 +52,7 @@ import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.makeNotNull
 
 /** The arguments of a Go call: [ellipsis] marks a trailing `xs...`. */
 class GoArgs(val args: List<GoExpr>, val ellipsis: Boolean)
@@ -89,6 +90,9 @@ interface ClassHost {
      * class sees them, [gokotlin.backend.PairResults.componentTypes]) and the trailing `bool` of the `ok` form; null for any other function (and after a diagnostic).
      */
     fun pairResultParams(f: IrFunction, components: List<IrType>? = null): List<Param>? = null
+
+    /** P-374: the Go results `(X, bool)` of [f] when its `X?` result has them ([gokotlin.backend.OptResults]), [value] the `X` as its class sees it (default: its own); null for any other function. */
+    fun optResultParams(f: IrFunction, value: IrType? = null): List<Param>? = null
 
     /** P-349: the Go expression of the call [c] of a function with pair results as the Go call itself (its several values), not the pair that [expr] makes of it. */
     fun rawPairCall(c: IrCall): GoExpr? = null
@@ -2121,7 +2125,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else TypeMapper.map(it.type.substitute(map))) ?: return null) }
         // P-349: the pair results of the member, seen through the supertype
         val pairs = gokotlin.backend.PairResults.of(o)?.let { gokotlin.backend.PairResults.componentTypes(o)?.map { t -> t.substitute(map) } ?: return null }?.let { host.pairResultParams(o, it) ?: return null }
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
+        // P-374: the results `(X, bool)` of an `X?`, seen through the supertype
+        val opts = if (gokotlin.backend.OptResults.of(o)) host.optResultParams(o, o.returnType.substitute(map).makeNotNull()) ?: return null else null
+        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
     }
 
@@ -2643,9 +2649,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (m in erasedMembers(c)) {
             val ret = m.function.returnType
             // P-348: a `Segment?` parameter or result of the member is its `rt.Opt[Segment]` here too
+            // P-374: the results `(X, bool)` of an `X?` result too, passed on as they are
+            val opts = if (gokotlin.backend.OptResults.of(m.function)) host.optResultParams(m.function) ?: continue else null
             val result = if (TypeMapper.isUnit(ret)) null else if (TypeMapper.optReturn(m.function)) host.declType(m.function, m.function) ?: continue else erasedResult(c, ret) ?: continue
             val params = m.function.parameters.filter { it.kind == IrParameterKind.Regular }.mapIndexed { i, prm -> Param("p$i", host.declType(prm, prm) ?: return) }
-            val sig = Signature(params, listOfNotNull(result?.let { Param(null, it) }))
+            val sig = Signature(params, opts ?: listOfNotNull(result?.let { Param(null, it) }))
             methods += Method(m.name, sig)
             val target = names.method(m.function)
             // an open class calls its members on `self`, so that an override runs (ADR-0002)

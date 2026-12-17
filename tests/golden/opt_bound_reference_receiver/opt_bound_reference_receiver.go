@@ -73,14 +73,14 @@ func NewFinder(name string, base int) *Finder {
 }
 
 //line opt_bound_reference_receiver.kt:9:5
-func (f *Finder) Find(k int) rt.Opt[Segment] {
+func (f *Finder) Find(k int) (Segment, bool) {
 //line opt_bound_reference_receiver.kt:9:38
 	if k >= f.Base {
 //line opt_bound_reference_receiver.kt:9:49
-		return rt.Some(NewSegment(f.Base, k))
+		return NewSegment(f.Base, k), true
 	}
 //line opt_bound_reference_receiver.kt:9:71
-	return rt.None[Segment]()
+	return Segment{}, false
 }
 
 var Counter = 0
@@ -110,11 +110,11 @@ func main() {
 //line opt_bound_reference_receiver.kt:24:1
 	defer rt.Uncaught()
 //line opt_bound_reference_receiver.kt:26:5
-	f := func(m func(int) rt.Opt[Segment]) func(p0 int) *Segment {
+	f := func(m func(int) (Segment, bool)) func(p0 int) *Segment {
 //line opt_bound_reference_receiver.kt:26:13
 		return func(p0 int) *Segment {
 //line opt_bound_reference_receiver.kt:26:13
-			return m(p0).Ptr()
+			return rt.MakeOpt(m(p0)).Ptr()
 		}
 //line opt_bound_reference_receiver.kt:26:13
 	}(Next().Find)
@@ -140,11 +140,11 @@ func main() {
 	fmt.Println(rt.StrInt(_t4))
 //line opt_bound_reference_receiver.kt:31:5
 	holder := NewHolder()
-	g := func(m func(int) rt.Opt[Segment]) func(p0 int) *Segment {
+	g := func(m func(int) (Segment, bool)) func(p0 int) *Segment {
 //line opt_bound_reference_receiver.kt:32:13
 		return func(p0 int) *Segment {
 //line opt_bound_reference_receiver.kt:32:13
-			return m(p0).Ptr()
+			return rt.MakeOpt(m(p0)).Ptr()
 		}
 //line opt_bound_reference_receiver.kt:32:13
 	}(holder.Current.Find)
@@ -159,13 +159,13 @@ func main() {
 	}
 //line opt_bound_reference_receiver.kt:34:5
 	fmt.Println(rt.StrInt(_t6))
-	_t7 := holder.Current.Find(3)
+	_t7, ok := holder.Current.Find(3)
 //line opt_bound_reference_receiver.kt:35:37
 	var _t8 *int
 //line opt_bound_reference_receiver.kt:35:37
-	if !_t7.IsNull() {
+	if ok {
 //line opt_bound_reference_receiver.kt:35:37
-		_t8 = rt.Ptr(_t7.Value().Stop)
+		_t8 = rt.Ptr(_t7.Stop)
 	}
 //line opt_bound_reference_receiver.kt:35:5
 	fmt.Println(rt.StrInt(_t8))

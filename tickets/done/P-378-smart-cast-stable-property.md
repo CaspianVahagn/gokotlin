@@ -15,9 +15,9 @@
 - out: `var` properties, open / custom-getter properties (not smart-castable in Kotlin).
 
 ## Acceptance criteria
-- [ ] golden `smart_cast_property_subject`: the cases above plus a negative case (a property Kotlin does not smart-cast keeps the explicit cast); no `rt.Is[` followed by `x.(T)` of the same operand in one condition.
-- [ ] `smart_cast_if_else` `viaReceiver` pin updated to the bound form.
-- [ ] Definition of Done (CLAUDE.md) satisfied.
+- [x] golden `smart_cast_property_subject`: the cases above plus a negative case (a property Kotlin does not smart-cast keeps the explicit cast); no `rt.Is[` followed by `x.(T)` of the same operand in one condition.
+- [x] `smart_cast_if_else` `viaReceiver` pin updated to the bound form.
+- [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
 The value of `h.last` cannot change between the test and the use only because Kotlin says the property is stable; a single read is then also what Kotlin's semantics allow.

@@ -43,6 +43,18 @@ func OptBox[T any](p *T) Opt[T] {
 	return Opt[T]{v: *p, ok: true}
 }
 
+// MakeOpt is the `X?` of the Go results `(v, ok)` of a function whose nullable value class result is two results (P-374): null when ok is false, whatever v
+// is (a null Opt is always the zero Opt), else v. Kotlin's value of such a call where the uses need the `X?` itself.
+func MakeOpt[T any](v T, ok bool) Opt[T] {
+	if !ok {
+		return Opt[T]{}
+	}
+	return Opt[T]{v: v, ok: true}
+}
+
+// Values is the Opt as the Go results `(v, ok)` of such a function (P-374): `return o.Values()`; v is the zero T when null.
+func (o Opt[T]) Values() (T, bool) { return o.v, o.ok }
+
 // Value is the value, the zero T when null: for a type with nil that is Kotlin's null itself (a `T?` read where T is a class or nullable).
 func (o Opt[T]) Value() T { return o.v }
 

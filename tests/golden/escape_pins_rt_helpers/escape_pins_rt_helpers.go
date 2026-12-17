@@ -121,16 +121,16 @@ func Grow(xs *[]int) int {
 }
 
 //line escape_pins_rt_helpers.kt:30:1
-func Find(xs []Segment, start int) rt.Opt[Segment] {
+func Find(xs []Segment, start int) (Segment, bool) {
 	for _, s := range xs {
 //line escape_pins_rt_helpers.kt:31:23
 		if s.Start == start {
 //line escape_pins_rt_helpers.kt:31:41
-			return rt.Some(s)
+			return s, true
 		}
 	}
 //line escape_pins_rt_helpers.kt:32:5
-	return rt.None[Segment]()
+	return Segment{}, false
 }
 
 //line escape_pins_rt_helpers.kt:36:1
@@ -149,16 +149,16 @@ func main() {
 	fmt.Println(HasKey(map[string]struct{}{"x": {}}, "x"))
 	fmt.Println(IdOf(NewNode(3)))
 	fmt.Println(Grow(&[]int{7, 8}))
-	hit := Find([]Segment{NewSegment(1, 4), NewSegment(5, 8)}, 5)
+	hit, ok := Find([]Segment{NewSegment(1, 4), NewSegment(5, 8)}, 5)
 	var _t1 *int
 //line escape_pins_rt_helpers.kt:46:18
-	if !hit.IsNull() {
+	if ok {
 //line escape_pins_rt_helpers.kt:46:18
-		_t1 = rt.Ptr(hit.Value().Stop)
+		_t1 = rt.Ptr(hit.Stop)
 	}
 //line escape_pins_rt_helpers.kt:46:5
 	fmt.Println(rt.StrInt(_t1))
-	fmt.Println(ApplySeg(hit, func(it *Segment) int {
+	fmt.Println(ApplySeg(rt.MakeOpt(hit, ok), func(it *Segment) int {
 //line escape_pins_rt_helpers.kt:47:33
 		if it == nil {
 //line escape_pins_rt_helpers.kt:47:45

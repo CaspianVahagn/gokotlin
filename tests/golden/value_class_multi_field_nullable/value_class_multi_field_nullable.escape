@@ -1,8 +1,6 @@
-# P-348 (ADR-0055 phase 2): a `Segment?` result is an `rt.Opt[Segment]`, a value with a flag: `find`, `ListFinder.find`, `pick` and `safe` return
-# `rt.Some(s)` / `rt.None[Segment]()` and nothing moves to the heap (phase 1 boxed the hit with `rt.Ptr(s)`: `moved to heap: rt.v`)
-value_class_multi_field_nullable.kt:61:58: inlining call to rt.Some
-value_class_multi_field_nullable.kt:44:58: inlining call to rt.Some
-value_class_multi_field_nullable.kt:85:69: inlining call to rt.Some
+# P-348 (ADR-0055 phase 2): a `Segment?` result is a value with a flag, no box: since P-374 the Go results `(Segment, bool)` (`find`, `ListFinder.find`,
+# `pick` and `safe` return `s, true` / `Segment{}, false`, no rt call left to inline) and nothing moves to the heap (phase 1 boxed the hit with
+# `rt.Ptr(s)`: `moved to heap: rt.v`)
 value_class_multi_field_nullable.kt:60:11: xs does not escape
 value_class_multi_field_nullable.kt:43:20: l does not escape
 !value_class_multi_field_nullable.kt:61:58: moved to heap

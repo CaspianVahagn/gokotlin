@@ -1,0 +1,3 @@
+# P-374: the results `(X, bool)` and the Opt of a call that needs it are inlined: nothing moves to the heap
+inlining call to rt.MakeOpt
+!moved to heap: b

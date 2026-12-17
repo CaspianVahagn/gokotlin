@@ -33,6 +33,37 @@ func TestOpt(t *testing.T) {
 	}
 }
 
+// P-374: MakeOpt and Values are the Opt of the results `(v, ok)` and back; a null Opt is the zero Opt whatever v was (Go's == of two Opts is Kotlin's ==).
+func TestMakeOptValues(t *testing.T) {
+	type seg struct{ a, b int }
+	cases := []struct {
+		name string
+		v    seg
+		ok   bool
+		want Opt[seg]
+	}{
+		{"value", seg{1, 2}, true, Some(seg{1, 2})},
+		{"zero value present", seg{}, true, Some(seg{})},
+		{"null", seg{}, false, None[seg]()},
+		{"null with a value", seg{3, 4}, false, Opt[seg]{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			o := MakeOpt(tc.v, tc.ok)
+			if o != tc.want || o.IsNull() == tc.ok {
+				t.Fatalf("MakeOpt = %+v, want %+v", o, tc.want)
+			}
+			v, ok := o.Values()
+			if ok != tc.ok || (ok && v != tc.v) || (!ok && v != seg{}) {
+				t.Fatalf("Values = %+v, %v", v, ok)
+			}
+		})
+	}
+	if n := testing.AllocsPerRun(100, func() { _, _ = MakeOpt(seg{1, 2}, true).Values() }); n != 0 {
+		t.Fatalf("MakeOpt / Values allocate: %v", n)
+	}
+}
+
 func TestOptNilAndEquals(t *testing.T) {
 	var p *struct{}
 	if !OptNil(p).IsNull() || OptNil(&struct{}{}).IsNull() {

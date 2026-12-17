@@ -24,7 +24,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 | D9 | `Unit` | no return value | `struct{}` only where a value is required (generics, lambdas returning Unit). |
 | D10 | `Nothing` | function ends with `panic` | |
 | D11 | `T?` (reference) | `*T` / interface value, `nil` | |
-| D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int`. A value class with several properties (a Go struct value) is `rt.Opt[T]` where `T?` is the whole type of a local, parameter, result or property, the box `*T` inside another type ([below](#several-properties-a-go-struct-value-p-347-adr-0055-mk-04), P-348). |
+| D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int`. A value class with several properties (a Go struct value) is `rt.Opt[T]` where `T?` is the whole type of a local, parameter or property, the Go results `(T, bool)` as the result of a function (P-374), the box `*T` inside another type ([below](#several-properties-a-go-struct-value-p-347-adr-0055-mk-04), P-348). |
 | D13 | `List<T>` / `MutableList<T>` | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach) | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder, see [Collections](#collections-s2-03) and [ADR-0004](adr/0004-mutablelist-representation.md). |
 | D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). Provide `LinkedMap` in stdlib if needed. |
 | D15 | `Set<T>` | `map[T]struct{}` | |
@@ -1204,8 +1204,9 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
   component is a nullable value class of several properties (its local is `rt.Opt[X]`, P-348, the result `*X`; this also holds for `val (s, n) = f()`).
 
   Not affected: `inline` functions (above), lambdas, local functions and function types (`() -> Pair<A, B>` stays `func() *rt.Pair[A, B]`), properties of
-  type `Pair`, a generic `T` result instantiated with a pair, `Result<Pair<...>>`, `operator` functions, members that implement a method of a Go interface
-  (P-113) and the stdlib. A `@Throws` function has the Go results too (P-363): the body `(A, B)`, the exported wrapper `(A, B, error)` (see
+  type `Pair`, a generic `T` result instantiated with a pair, `Result<Pair<...>>`, `operator` functions, a member that is itself the Go method with several
+  results (P-113) and the stdlib. The Kotlin twin of a member that implements a Go method with two or three values has them (P-375, see
+  [Kotlin twin](#kotlin-classes-that-implement-go-interfaces-s5-08)): its root is the Go interface method. A `@Throws` function has the Go results too (P-363): the body `(A, B)`, the exported wrapper `(A, B, error)` (see
   [Errors: `@Throws`](#errors-throws-p-39-adr-0030-5)). Reported: an override whose own
   component type is another Go type than the root's (`override fun open(): Pair<Paragraph, State>` of `Pair<Node, State>?`: Go has no covariant results;
   declare `Pair<Node, State>`), and a member that overrides two members with different Go forms (`class Both : A, B<Pair<Int, Int>>` of `A.get(): Pair<Int, Int>` and `B<T>.get(): T`; it compiled before 0.11.0, with the pair).
@@ -1307,22 +1308,42 @@ func (s Segment) WithStop(v int) Segment { return NewSegment(s.Start, v, s.Paddi
 - A parameter, result, local, property of a class, element is the value: `List<Segment>` is `[]Segment`, `MutableList<Segment>` `*[]Segment`,
   `Array<Segment>` `[]Segment`, `Map<K, Segment>` `map[K]Segment`, one array of values (no object per element); as `T` of a generic declaration the Go type
   argument is `Segment`. A `var text: Segment` property of a class is a field of the struct: `t.value = t.value.withStop(5)` writes the field.
-- `Segment?` as the whole type of a local, a parameter, a result or a property is `rt.Opt[Segment]`, the value and a flag (P-348, ADR-0055 phase 2): no box,
-  so `fun find(...): Segment?` returning a hit allocates nothing. `null` is `rt.None[Segment]()` (a `var` that starts null needs no initialiser: the zero
+- `Segment?` as the whole type of a local, a parameter or a property is `rt.Opt[Segment]`, the value and a flag (P-348, ADR-0055 phase 2): no box,
+  so a `Segment?` value allocates nothing. `null` is `rt.None[Segment]()` (a `var` that starts null needs no initialiser: the zero
   Opt is null), a value is `rt.Some(s)`, `x == null` is `x.IsNull()`, `x!!` is `x.Get()` (a `NullPointerException` for null), a smart-cast read and `?.` read
   `x.Value()`, `x == y` is Go's `==` of the two Opts (or `rt.EqOptEquals` where the value compares with `Equals`), `val s = x as? Segment` of an `Any`
   is `rt.AsOpt[Segment](x)`, `println(x)` and templates print the value or `null`.
 
+- **A `Segment?` result is the Go results `(Segment, bool)` (P-374, ADR-0055 phase 2 follow-up).** A function, member or interface method whose result is
+  `Segment?` returns the value (the zero `Segment{}` for null) and whether there is one, Go's comma-ok: two results come back in registers, where an
+  `rt.Opt[Segment]` result is returned through memory and copied again by every `Value()` (in P-374's micro-benchmark the callee went from 60 to 19
+  instructions, a caller that tests the result and reads a field from about 20 to 5 ns). Overrides and implementations have the same results (as for an `rt.Opt`
+  result, the members they override decide); not affected: a property's getter (the Opt of its field), an `operator`, `inline`, `suspend` or `@Throws`
+  function, a lambda, a local function, a member of a `fun interface`. The Kotlin source does not change; the exported Go signature does.
+
   ```go
-  func Find(xs []Segment, start int) rt.Opt[Segment] {
+  func Find(xs []Segment, start int) (Segment, bool) {
   	for _, s := range xs {
   		if s.Start == start {
-  			return rt.Some(s)
+  			return s, true
   		}
   	}
-  	return rt.None[Segment]()
+  	return Segment{}, false
   }
   ```
+
+  | Kotlin | Go |
+  |---|---|
+  | `return s` (a non-null value), `return null`, also in the branches of an `if` / `when` and as an expression body | `return s, true`, `return Segment{}, false` |
+  | `return g()` of a function with the same results | `return g()` |
+  | `return x` (any other `Segment?`, also inside a `try`) | `return x.Values()` |
+  | `val b = f()` read by null tests and smart casts (also the temporaries of `f()?.stop`, `f() ?: d`, `f()?.let { }`, `when (val b = f())`) | `b, ok := f()`; `b != null` is `ok`, `b.stop` is `b.Stop` |
+  | another read of that `b` (passed on as a `Segment?`, `b!!`, `==`, a template, a copy) | `rt.MakeOpt(b, ok)`, the Opt, made where it is read |
+  | `f()` as an argument, `f()!!`, `f() == null`, a `var` that holds it, `f()` as a statement | `rt.MakeOpt(f())`, `rt.MakeOpt(f()).Get()`, `rt.MakeOpt(f()).IsNull()`, `f()` |
+  | `::f`, `obj::f` | an adapter that boxes for the function type: `func(p0 int) *Segment { return rt.MakeOpt(F(p0)).Ptr() }` |
+
+  A local that an object expression captures keeps its Opt (`b := rt.MakeOpt(f())`). `rt.MakeOpt` and `Values` inline and allocate nothing; a null Opt is
+  always the zero Opt, so Go's `==` of two of them stays Kotlin's `==`. Golden `value_class_nullable_result`.
 
   Inside another type it stays the box `*Segment` (D12): `List<Segment?>` is `[]*Segment`, `Map<K, Segment?>` `map[K]*Segment`, `Pair<Segment?, Int>`,
   `Array<Segment?>`, a `vararg`, a type argument (`Box<Segment?>`, a generic `fun <T> f(t: T)` given a `Segment?`) and a function type (`(Segment?) -> Int`, the
@@ -2411,7 +2432,7 @@ class Upper(private val out: StringBuilder) : Writer {
 // fprintf(Upper(out), "hello %s", "go") calls Upper's Write
 ```
 
-- The Go method has the exact name and signature of the interface (`Write(p []byte) (int, error)`); the Kotlin member keeps its Kotlin form as the **Kotlin twin** of the Go method, `Write_(p []int8) int` (the Go name and `_`, exported so that an implementer in another Go package has it too; P-345), and that is what Kotlin code calls: `upper.write(p)` is `upper.Write_(p)`, from every Kotlin package, with no `rt.Must` and no `rt.TryImpl` in between, and an exception of the member reaches the Kotlin caller as itself. The Go method `Write` calls the twin. A member whose Kotlin signature already is the Go one (`Len(): Int`, no `error`, no conversion) is the Go method itself and has no twin. A user member that is called like a twin (`fun Write_()`) is renamed (`Write_2`).
+- The Go method has the exact name and signature of the interface (`Write(p []byte) (int, error)`); the Kotlin member keeps its Kotlin form as the **Kotlin twin** of the Go method, `Write_(p []int8) int` (the Go name and `_`, exported so that an implementer in another Go package has it too; P-345), and that is what Kotlin code calls: `upper.write(p)` is `upper.Write_(p)`, from every Kotlin package, with no `rt.Must` and no `rt.TryImpl` in between, and an exception of the member reaches the Kotlin caller as itself. The Go method `Write` calls the twin. **A Go method with several values (P-375, Q868)** has a twin with the Go results of its `Pair` / `Triple`, as P-349 gives a Kotlin function: `override fun readRune(): Pair<Char, Int>` of `io.RuneReader` is `ReadRune_() (rune, int)`, decided by the Go interface method alone (the same in every compilation and every package), and the Go method passes its results on (`ReadRune() (_r1 rune, _r2 int, err error) { defer rt.CatchGo(&err); _t1, _t2 := r.ReadRune_(); return _t1, _t2, nil }`; without an `error` and a conversion `return m.Update_(msg)`). A Kotlin caller reads them as for any function with pair results: `val (c, n) = r.readRune()` is `c, n := r.ReadRune_()`, `return r.readRune()` passes them on, and only a pair that is kept is made (`rt.MakePair(r.ReadRune_())`); no `&rt.Pair` per rune. Up to 0.12.0-alpha the twin returned `*rt.Pair[rune, int]`. Goldens `go_twin_pair_results`, `go_twin_pair_results_kept`. A member whose Kotlin signature already is the Go one (`Len(): Int`, no `error`, no conversion) is the Go method itself and has no twin. A user member that is called like a twin (`fun Write_()`) is renamed (`Write_2`).
 - The value of the member is `(value, nil)`; an exception that it throws is the `error` that the Go caller gets, `(zero, exception)`, and nothing panics through Go. A Go function that returns it to Kotlin (`fprintf`) throws the same exception again; `fprintfResult` returns it in a `Result`. An exception of Kotlin is converted, and so is a Go runtime error inside the member (an index out of range, a nil dereference): it is the Kotlin exception of its kind (`IndexOutOfBoundsException`, `NullPointerException`, ...) in the `error` that Go gets (Q166); any other panic goes on.
 - **A thrown `GoError` is the Go error that it wraps (P-329, MK-18, [ADR-0038](adr/0038-stdlib-ext-sources.md) amendment P-329).** The member has no other way to return a Go error: `override fun read(p: ByteArray): Int` ends its stream with `throw eof!!`, and Go gets `io.EOF` itself, so `io.ReadAll`, `io.Copy` and `bufio.Scanner` (which compare with `==`) stop cleanly; `throw errClosed!!` in `close()` is `os.ErrClosed`. A member that hands the call on to a Go reader (`override fun read(p: ByteArray): Int = r.read(p)`) passes Go's `io.EOF` on the same way. An error that wraps another (`fmt.Errorf("...: %w", io.ErrUnexpectedEOF)`) is that error, so `errors.Is` still sees through it. Back in Kotlin (a Go function that returns the error, a call through the Go interface) it is a new `GoError` equal (`==`) to the one thrown, not the same object; any other exception is still the same object. The `(T, error)` lambdas of P-314 (`rt.CaughtValue`) and, since P-342, the lambdas with a single `error` result of P-287 (`rt.Caught`: `throw skipDir!!` skips a directory) do the same. The Go method calls the member under `rt.TryImpl` / `rt.TryImplErr` / `rt.TryImpl2` / `rt.TryImpl3`; `rt.Try` (the wrapper of a `@Throws` function, below) keeps the GoError itself. Golden `go_reader_impl_eof`.
 - A Go interface extends the Go interfaces with fewer methods that it includes, across bound packages: `http.ResponseWriter` is an `io.Writer`, so `fprintf(w, "hello %s", name)` takes the `w` of a handler (Q168). The bound packages grow by the packages of such interfaces (`io` for a program that imports `net/http`).
@@ -3016,6 +3037,8 @@ Every row is one assertion of `tests/interop/export_types/types_test.go` (a Go p
 | `String?`, `Int?` | `*string`, `*int` (`rt.Ptr(5)` makes one) |
 | `List<T>?` | `[]T`: nil is `null`, **and** an empty list (Q292); `maybeList(-1)` gives nil |
 | `Pair<A, B>` / `Triple<A, B, C>` result of a function or method | Go results `(A, B)` / `(A, B, C)` (P-349; a nullable one has a `nil` niche component or a trailing `ok bool`, see [Pair, Triple and destructuring](#pair-triple-and-destructuring-s2-08)): `name, area := shapes.Largest(list)`; with `@Throws` the error follows them, `(A, B, error)` (P-363). A Go type that implements a Kotlin interface with such a method declares the same results |
+| `X?` result of a function or method, `X` a value class with several properties | Go results `(X, bool)` (P-374): `seg, ok := shapes.Find(xs, 5)`; `false` is null (with the zero `X`). A Go type that implements a Kotlin interface with such a method declares the same results. A parameter or property of type `X?` is `rt.Opt[X]` |
+| The Kotlin twin of a member that implements a Go method with several values | Go results of its `Pair` / `Triple` (`ReadRune_() (rune, int)`, P-375), next to the Go method itself |
 | `Pair<A, B>` elsewhere (parameter, property, element, function type), `Result<T>` | `*rt.Pair[A, B]` (fields `First`, `Second`), `*rt.Result[T]` (`IsFailure()`, `Value()`, `Exception()`): public signatures mention `rt` types, which is accepted (ADR-0030 #12), `rt` is versioned with the compiler (ADR-0022) |
 | `class AppError(message: String, val code: Int) : Exception(message)` | `*AppError` is a Go `error`; a thrown one is a panic, `rt.Try` / `errors.As(err, &ae)` reach it and its fields |
 

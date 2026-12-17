@@ -100,7 +100,7 @@ func hasSeg_describe(self HasSeg, prefix rt.Opt[Segment]) string {
 type Base interface {
 	isBase()
 	Seg() rt.Opt[Segment]
-	Pick(other rt.Opt[Segment]) rt.Opt[Segment]
+	Pick(other rt.Opt[Segment]) (Segment, bool)
 	Note() rt.Opt[Segment]
 	SetNote(v rt.Opt[Segment])
 	HasSeg
@@ -143,14 +143,14 @@ func (b *BaseBase) Seg() rt.Opt[Segment] {
 }
 
 //line value_class_multi_field_nullable_members.kt:17:10
-func (b *BaseBase) Pick(other rt.Opt[Segment]) rt.Opt[Segment] {
+func (b *BaseBase) Pick(other rt.Opt[Segment]) (Segment, bool) {
 //line value_class_multi_field_nullable_members.kt:17:48
 	if other.IsNull() {
 //line value_class_multi_field_nullable_members.kt:17:57
-		return b.self.Seg()
+		return b.self.Seg().Values()
 	}
 //line value_class_multi_field_nullable_members.kt:17:48
-	return other
+	return other.Values()
 }
 
 //line value_class_multi_field_nullable_members.kt:19:5
@@ -216,14 +216,14 @@ func NewDerived_Int(start int) *Derived {
 }
 
 //line value_class_multi_field_nullable_members.kt:23:14
-func (d *Derived) Pick(other rt.Opt[Segment]) rt.Opt[Segment] {
+func (d *Derived) Pick(other rt.Opt[Segment]) (Segment, bool) {
 //line value_class_multi_field_nullable_members.kt:23:56
 	if other.IsNull() {
 //line value_class_multi_field_nullable_members.kt:23:71
-		return rt.None[Segment]()
+		return Segment{}, false
 	}
 //line value_class_multi_field_nullable_members.kt:23:81
-	return rt.Some(NewSegment(other.Value().Start, other.Value().Stop+1))
+	return NewSegment(other.Value().Start, other.Value().Stop+1), true
 }
 
 //line value_class_multi_field_nullable_members.kt:28:1
@@ -561,7 +561,7 @@ func SegmentOrNull_orEmpty(s rt.Opt[Segment]) Segment {
 }
 
 //line value_class_multi_field_nullable_members.kt:72:1
-func Three(a rt.Opt[Segment], b rt.Opt[Segment], c rt.Opt[Segment]) rt.Opt[Segment] {
+func Three(a rt.Opt[Segment], b rt.Opt[Segment], c rt.Opt[Segment]) (Segment, bool) {
 //line value_class_multi_field_nullable_members.kt:72:62
 	var _t1 rt.Opt[Segment]
 //line value_class_multi_field_nullable_members.kt:72:62
@@ -575,10 +575,10 @@ func Three(a rt.Opt[Segment], b rt.Opt[Segment], c rt.Opt[Segment]) rt.Opt[Segme
 //line value_class_multi_field_nullable_members.kt:72:62
 	if _t1.IsNull() {
 //line value_class_multi_field_nullable_members.kt:72:72
-		return c
+		return c.Values()
 	}
 //line value_class_multi_field_nullable_members.kt:72:62
-	return _t1
+	return _t1.Values()
 }
 
 //line value_class_multi_field_nullable_members.kt:74:1
@@ -621,7 +621,7 @@ func (g *Gen[T]) Opt() rt.Opt[T] {
 
 type Shape interface {
 	isShape()
-	Bounds() rt.Opt[Segment]
+	Bounds() (Segment, bool)
 }
 
 //line value_class_multi_field_nullable_members.kt:83:1
@@ -659,9 +659,9 @@ func NewLine() *Line {
 }
 
 //line value_class_multi_field_nullable_members.kt:88:14
-func (l *Line) Bounds() rt.Opt[Segment] {
+func (l *Line) Bounds() (Segment, bool) {
 //line value_class_multi_field_nullable_members.kt:88:53
-	return rt.Some(NewSegment(0, 10))
+	return NewSegment(0, 10), true
 }
 
 type Node struct {
@@ -741,27 +741,27 @@ func main() {
 //line value_class_multi_field_nullable_members.kt:102:5
 	b := NewBase(hit)
 	d := NewDerived_SegmentOrNull(miss)
-	_t1 := b.Pick(rt.None[Segment]())
+	_t1, ok := b.Pick(rt.None[Segment]())
 //line value_class_multi_field_nullable_members.kt:104:27
 	var _t2 *int
 //line value_class_multi_field_nullable_members.kt:104:27
-	if !_t1.IsNull() {
+	if ok {
 //line value_class_multi_field_nullable_members.kt:104:27
-		_t2 = rt.Ptr(_t1.Value().Len())
+		_t2 = rt.Ptr(_t1.Len())
 	}
 //line value_class_multi_field_nullable_members.kt:104:5
 	fmt.Println(rt.StrInt(_t2))
-	_t3 := d.Pick(hit)
+	_t3, ok_1 := d.Pick(hit)
 //line value_class_multi_field_nullable_members.kt:105:26
 	var _t4 *int
 //line value_class_multi_field_nullable_members.kt:105:26
-	if !_t3.IsNull() {
+	if ok_1 {
 //line value_class_multi_field_nullable_members.kt:105:26
-		_t4 = rt.Ptr(_t3.Value().Stop)
+		_t4 = rt.Ptr(_t3.Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:105:5
 	fmt.Println(rt.StrInt(_t4))
-	fmt.Println(rt.ToString(d.Pick(rt.None[Segment]())))
+	fmt.Println(rt.ToString(rt.MakeOpt(d.Pick(rt.None[Segment]()))))
 	var hs HasSeg = b
 	fmt.Println(rt.ToString(hs.Seg()))
 	fmt.Println(hs.Describe(rt.Some(NewSegment(0, 9))))
@@ -782,7 +782,7 @@ func main() {
 	bases := []Base{b, d}
 	for _, x := range bases {
 //line value_class_multi_field_nullable_members.kt:116:22
-		fmt.Println(rt.ToString(x.Pick(rt.Some(NewSegment(2, 3)))))
+		fmt.Println(rt.ToString(rt.MakeOpt(x.Pick(rt.Some(NewSegment(2, 3))))))
 	}
 //line value_class_multi_field_nullable_members.kt:119:5
 	box := NewBox(hit.Ptr())
@@ -1011,14 +1011,14 @@ func main() {
 //line value_class_multi_field_nullable_members.kt:189:5
 	pickRef := func(p0 *Segment) *Segment {
 //line value_class_multi_field_nullable_members.kt:189:43
-		return d.Pick(rt.OptBox(p0)).Ptr()
+		return rt.MakeOpt(d.Pick(rt.OptBox(p0))).Ptr()
 	}
 //line value_class_multi_field_nullable_members.kt:190:5
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](pickRef(rt.Ptr(NewSegment(4, 5))))))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](pickRef(nil))))
 	unbound := func(r Base, p0 *Segment) *Segment {
 //line value_class_multi_field_nullable_members.kt:192:49
-		return Base.Pick(r, rt.OptBox(p0)).Ptr()
+		return rt.MakeOpt(Base.Pick(r, rt.OptBox(p0))).Ptr()
 	}
 //line value_class_multi_field_nullable_members.kt:193:5
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](unbound(b, nil))))
@@ -1070,8 +1070,8 @@ func main() {
 //line value_class_multi_field_nullable_members.kt:213:5
 	fmt.Println(rt.StrInt(_t30))
 	fmt.Println(t.Or(NewSegment(9, 9)).String())
-	fmt.Println(rt.ToString(Three(rt.None[Segment](), rt.None[Segment](), rt.Some(NewSegment(7, 8)))))
-	fmt.Println(rt.ToString(Three(rt.None[Segment](), rt.None[Segment](), rt.None[Segment]())))
+	fmt.Println(rt.ToString(rt.MakeOpt(Three(rt.None[Segment](), rt.None[Segment](), rt.Some(NewSegment(7, 8))))))
+	fmt.Println(rt.ToString(rt.MakeOpt(Three(rt.None[Segment](), rt.None[Segment](), rt.None[Segment]()))))
 	fmt.Println(LocalUse(5))
 	g := NewGen(NewSegment(2, 4))
 	_t31 := g.Opt()
@@ -1087,7 +1087,7 @@ func main() {
 	gn := NewGen[*Segment](nil)
 	fmt.Println(rt.ToString(gn.Opt()))
 	shapes := []Shape{NewLine()}
-	fmt.Println(rt.ToString(shapes[0].Bounds()))
+	fmt.Println(rt.ToString(rt.MakeOpt(shapes[0].Bounds())))
 	_t33 := t.Get(0)
 //line value_class_multi_field_nullable_members.kt:224:19
 	var _t34 *int

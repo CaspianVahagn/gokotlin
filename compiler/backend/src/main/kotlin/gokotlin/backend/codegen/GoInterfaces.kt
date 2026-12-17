@@ -80,19 +80,31 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
             else goResults.map { Param(null, it) }
 
         val body = ArrayList<GoStmt>()
-        fun fields(tmp: String): List<GoExpr> = valueTypes.indices.map { i -> converted(Selector(Ident(tmp, at), listOf("First", "Second", "Third")[i], at), i) }
+        // P-375 (Q868): the twin of a Go method with several values has the Go results of the components (PairResults), the Go method passes them on; the
+        // member of a Kotlin root that keeps the pair (no twin form) is read through the pair
+        val twinResults = stub.results >= 2 && gokotlin.backend.PairResults.of(f) != null
+        fun values(): List<GoExpr> {
+            if (!twinResults) {
+                body += Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at)
+                return valueTypes.indices.map { i -> converted(Selector(Ident("_t1", at), listOf("First", "Second", "Third")[i], at), i) }
+            }
+            val temps = valueTypes.indices.map { i -> Ident("_t${i + 1}", at) }
+            body += Assign(temps, ":=", listOf(call), at)
+            return temps.mapIndexed { i, t -> converted(t, i) }
+        }
         if (stub.error) {
             body += Defer(Call(Selector(rt(), "CatchGo", at), listOf(Unary("&", Ident(errName, at), at)), pos = at), at)
             val nil = Ident("nil", at)
             when (stub.results) {
                 0 -> { body += ExprStmt(call, at); body += Return(listOf(nil), at) }
                 1 -> body += Return(listOf(converted(call, 0), nil), at)
-                else -> { body += Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at); body += Return(fields("_t1") + nil, at) }
+                else -> body += Return(values() + nil, at)
             }
         } else when (stub.results) {
             0 -> body += ExprStmt(call, at)
             1 -> body += Return(listOf(converted(call, 0)), at)
-            else -> { body += Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at); body += Return(fields("_t1"), at) }
+            // the twin's results are the Go method's when no value needs a conversion: `return m.Update_(msg)`
+            else -> if (twinResults && stub.returns.all { it.isEmpty() }) body += Return(listOf(call), at) else body += Return(values(), at)
         }
         return FuncDecl(Receiver(recv, self), stub.name, sig = Signature(params, results, sig.variadic), body = Block(body, at), pos = at)
     }

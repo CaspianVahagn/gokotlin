@@ -128,7 +128,7 @@ func NewDigits(text string) *Digits {
 }
 
 //line go_bridge_catch.kt:41:14
-func (d *Digits) ReadRune_() *rt.Pair[rune, int] {
+func (d *Digits) ReadRune_() (rune, int) {
 	if d.pos >= len(d.text) {
 //line go_bridge_catch.kt:42:33
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
@@ -140,7 +140,7 @@ func (d *Digits) ReadRune_() *rt.Pair[rune, int] {
 //line go_bridge_catch.kt:43:26
 	d.pos = _t2 + 1
 //line go_bridge_catch.kt:43:9
-	return &rt.Pair[rune, int]{First: strutil.CharAt(_t1, _t2), Second: 1}
+	return strutil.CharAt(_t1, _t2), 1
 }
 
 //line go_bridge_catch.kt:41:14
@@ -148,9 +148,9 @@ func (d *Digits) ReadRune() (_r1 rune, _r2 int, err error) {
 //line go_bridge_catch.kt:41:14
 	defer rt.CatchGo(&err)
 //line go_bridge_catch.kt:41:14
-	_t1 := d.ReadRune_()
+	_t1, _t2 := d.ReadRune_()
 //line go_bridge_catch.kt:41:14
-	return _t1.First, _t1.Second, nil
+	return _t1, _t2, nil
 }
 
 //line go_bridge_catch.kt:39:1
