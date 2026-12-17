@@ -32,7 +32,7 @@ import org.jetbrains.kotlin.ir.util.substitute
  * Roots that qualify: a top-level function or a member of a class, object or interface of the program (`DEFINED`), not `inline` (P-331 replaces those pairs),
  * not an accessor (a property of type `Pair` is a field), not an `operator` (the conventions call it in shapes of their own), not a local function or lambda
  * (Go func values of a Kotlin function type keep the pair), not a member of a `fun interface` (a Go func type), not a stub of a Go package, an intrinsic or
- * `external`, not `@Throws` (it keeps `(*rt.Pair[A, B], error)` until P-363), nothing of the standard library. A generic `T` result is no `Pair` and does not qualify, also when `T` is instantiated with one.
+ * `external`, nothing of the standard library. A `@Throws` function (P-363) has them too: its unexported body returns `(A, B)`, the exported wrapper `(A, B, error)`. A generic `T` result is no `Pair` and does not qualify, also when `T` is instantiated with one.
  *
  * The expression form of a call stays the pair ("box canonical"): `rt.MakePair(f())` (the codegen), so that every use of a pair keeps working; the uses that
  * do not need it read the results directly (`a, b := f()`, `return f()`). Stateless: [gokotlin.backend.Phases] and the codegen share it across compilations.
@@ -50,6 +50,31 @@ object PairResults {
         val results: Int get() = arity + if (ok) 1 else 0
 
         fun sameForm(o: Shape): Boolean = arity == o.arity && nullable == o.nullable && niche == o.niche
+    }
+
+    /**
+     * P-366: the Go form of a pair value of the Kotlin type [type] that is not the result of a function, as [rootShape] would decide it for a root declaring [type]:
+     * [arity] values; a nullable type has the niche [niche] (the first component that [isNiche]) or, at -1, the trailing `ok` flag. Destructuring an `if` / `when`
+     * whose branches are calls and tuple literals assigns the branches' values to the components in this form (`var k string; var v int; var _t1 bool`).
+     */
+    class Form(val arity: Int, val nullable: Boolean, val niche: Int) {
+        val ok: Boolean get() = nullable && niche < 0
+
+        /**
+         * True when a call of a function of the form [s] can give its values to a destructuring of this form: the same number of values and, when both can be
+         * null, the same null test. A call whose root is not nullable never is null; one whose root is but this form is not (the covariant override of
+         * `Pair<Node, State>?` called through its class) is not null either: its `ok` flag is dropped.
+         */
+        fun accepts(s: Shape): Boolean = s.arity == arity && (!s.nullable || !nullable || s.niche == niche)
+    }
+
+    /** The [Form] of a `Pair` / `Triple` type (nullable or not), or null for any other type and for a projection among its arguments. */
+    fun formOf(type: IrType): Form? {
+        if (type !is IrSimpleType || !TypeMapper.isTuple(type)) return null
+        val components = type.arguments.map { (it as? IrTypeProjection)?.type ?: return null }
+        if (components.size !in 2..3) return null
+        val nullable = type.isMarkedNullable()
+        return Form(components.size, nullable, if (nullable) components.indexOfFirst(::isNiche) else -1)
     }
 
     /** The Go result form of [f] (an override follows its roots), or null when [f] returns one value as before. Null too when the roots disagree ([conflict]). */
@@ -109,8 +134,6 @@ object PairResults {
         if (!TypeMapper.isTuple(type)) return null
         if (r.isInline || r.isExternal || r.isOperator || r.correspondingPropertySymbol != null || r.origin != IrDeclarationOrigin.DEFINED) return null
         if (Builtins.intrinsic(r) != null || GoStub.of(r) != null) return null
-        // a `@Throws` function keeps the pair until its `(A, B, error)` form exists (P-363): `(*rt.Pair[A, B], error)`; @Throws is never on an override (P-39)
-        if (r.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" }) return null
         when (val parent = r.parent) {
             is IrFile -> if (isStdlib(parent.packageFqName.asString())) return null
             is IrClass -> if (parent.isFun || GoStub.isStubClass(parent) || parent.kind == ClassKind.ANNOTATION_CLASS || isStdlib(parent)) return null

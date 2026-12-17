@@ -159,3 +159,51 @@ func TestGenericWrappers(t *testing.T) {
 		t.Errorf("Shelved(9) = %v", err)
 	}
 }
+
+// P-363: a @Throws function with a Pair result is `(A, B, error)` for Go; a nullable one has its `ok` flag before the error, a method the same results.
+func TestPairResults(t *testing.T) {
+	a, b, err := core.ParseRange("3-8")
+	if a != 3 || b != 8 || err != nil {
+		t.Fatalf("ParseRange(3-8) = %d, %d, %v", a, b, err)
+	}
+	a, b, err = core.ParseRange("x")
+	var pe *core.ParseError
+	if a != 0 || b != 0 || !errors.As(err, &pe) || pe.Position != 3 {
+		t.Fatalf("ParseRange(x) = %d, %d, %v", a, b, err)
+	}
+	// the exception of a nested @Throws body is the error as well
+	if _, _, err = core.ParseRange("1-z"); !errors.As(err, &pe) || pe.Position != 1 {
+		t.Fatalf("ParseRange(1-z) = %v", err)
+	}
+	k, v, ok, err := core.Lookup("42")
+	if k != "42" || v != 42 || !ok || err != nil {
+		t.Fatalf("Lookup(42) = %q, %d, %v, %v", k, v, ok, err)
+	}
+	if k, v, ok, err = core.Lookup(""); k != "" || v != 0 || ok || err != nil {
+		t.Fatalf("Lookup(\"\") = %q, %d, %v, %v", k, v, ok, err)
+	}
+	if _, _, ok, err = core.Lookup("q"); ok || err == nil {
+		t.Fatalf("Lookup(q) = %v, %v", ok, err)
+	}
+	g := core.NewGrid(4)
+	if x, y, err := g.Cell(9); x != 1 || y != 2 || err != nil {
+		t.Fatalf("Cell(9) = %d, %d, %v", x, y, err)
+	}
+	var ise rt.IllegalStateException
+	if _, _, err := g.Cell(-1); !errors.As(err, &ise) {
+		t.Fatalf("Cell(-1) = %v", err)
+	}
+	// Kotlin code of another package gets the values and throws the error again
+	if got := api.Width("3-8"); got != 5 {
+		t.Errorf("Width = %d", got)
+	}
+	if _, err := rt.Try(func() int { return api.Width("y") }); !errors.As(err, &pe) || pe.Position != 3 {
+		t.Errorf("Width(y) = %v", err)
+	}
+	if got := api.CellOf(g, 6); got != "2,1" {
+		t.Errorf("CellOf = %q", got)
+	}
+	if _, err := rt.Try(func() string { return api.CellOf(g, -2) }); !errors.As(err, &ise) {
+		t.Errorf("CellOf(-2) = %v", err)
+	}
+}

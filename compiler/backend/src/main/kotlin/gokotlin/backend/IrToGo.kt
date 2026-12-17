@@ -1501,7 +1501,8 @@ class IrToGo(
             // `::parse` of a `@Throws` function is its body in the Go package of the function; another package would get the wrapper, whose type is another one (P-39)
             names.throwsBody(target)?.let { body ->
                 if (!names.inCurrentPackage(target)) { unsupported(e, "callable reference to the @Throws function ${target.name} of another package (its Go function returns an error: call it in a lambda, `{ ${target.name}(it) }`)"); return null }
-                return QualifiedName.expr(body, pos(e))
+                // P-363: a body with pair results gets the adapter that makes the pair of the function type (as for any function, [optAdapter])
+                return optAdapter(target, QualifiedName.expr(body, pos(e)), e)
             }
             return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { optAdapter(target, QualifiedName.expr(it, pos(e)), e) }
         }
@@ -1628,7 +1629,10 @@ class IrToGo(
             when (e) {
                 is IrVariable -> variable(e, out)
                 is IrSimpleFunction -> localFunction(e, out)
-                is IrSetValue -> if (e.symbol == storeReturns) returnOf(currentFn!!, e.value, e, out) else setValue(e)?.let { out += it }
+                is IrSetValue -> {
+                    val targets = pairTargets[e.symbol]
+                    if (e.symbol == storeReturns) returnOf(currentFn!!, e.value, e, out) else if (targets != null) pairAssign(e, targets, out) else setValue(e)?.let { out += it }
+                }
                 is IrReturn -> ret(e, out)
                 is IrThrow -> throwStatement(e)?.let { out += it }
                 is IrTry -> tryStatement(e, out)
@@ -1650,6 +1654,7 @@ class IrToGo(
                 is IrBlock -> when (e.origin) {
                     null -> out += block(e)
                     GoktOrigins.GO_MULTI -> goMulti(e, out)
+                    GoktOrigins.GO_MULTI_BRANCHES -> pairBranches(e, out)
                     IrStatementOrigin.OBJECT_LITERAL -> unsupported(e, "anonymous object that LocalObjectLowering did not lift (S3-17)")
                     else -> unsupported(e, "block with origin ${e.origin}")
                 }
@@ -1721,6 +1726,77 @@ class IrToGo(
                 out += If(cond = cond, then = block(check.branches.single().result), pos = at)
             }
             for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
+        }
+
+        /** P-366: the result temporaries of [pairBranches] being generated; lookups only, never iterated. */
+        private val pairTargets = HashMap<IrSymbol, PairTargets>()
+
+        /**
+         * P-366: `val (a, b) = if (c) f() else g()` ([GoktOrigins.GO_MULTI_BRANCHES], [gokotlin.backend.lower.GoMultiResultLowering]): the components are declared
+         * first (`var a, b int`, runs of one Go type together), the `when` assigns them in each branch ([pairAssign]), then the test of an elvis that jumps
+         * (`if !_t1 { continue }`, `if n == nil { continue }`). The result temporary, its copies and the components' reads of the pair are not printed.
+         */
+        private fun pairBranches(b: IrBlock, out: MutableList<GoStmt>) {
+            val whens = b.statements.filterIsInstance<IrWhen>()
+            val w = whens.firstOrNull()
+            val at = w?.let { b.statements.indexOf(it) } ?: -1
+            val tmp = b.statements.getOrNull(at - 1) as? IrVariable
+            val form = tmp?.let { PairResults.formOf(it.type) }
+            if (w == null || tmp == null || form == null) { unsupported(b, "malformed destructuring of an if / when with pair results"); return }
+            val extra = (b.statements.getOrNull(at - 2) as? IrVariable)?.takeIf { it.initializer == null }
+            val check = whens.getOrNull(1)
+            val components = b.statements.drop(at + 1).filterIsInstance<IrVariable>().filter { (it.initializer as? IrCall)?.symbol?.owner?.name?.asString()?.startsWith("component") == true }
+            val named = components.associateBy { (it.initializer as IrCall).symbol.owner.name.asString().removePrefix("component").toInt() }
+            val first = components.firstOrNull() ?: run { unsupported(b, "malformed destructuring of an if / when with pair results"); return }
+            val types = ((first.initializer as IrCall).arguments[0]?.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: run { unsupported(b, "a Pair with a projection"); return } } ?: return
+            val goTypes = pairGoTypes(b, types) ?: return
+            val p = pos(b)
+            val lhs = ArrayList<String>()
+            for (k in 1..form.arity) lhs += named[k]?.let { local(it, it) ?: return } ?: if (check != null && !form.ok && form.niche == k - 1) extra?.let { local(it, it) ?: return } ?: run { unsupported(b, "malformed destructuring of a nullable pair"); return } else "_"
+            val flag = if (form.ok && check != null) extra?.let { local(it, it) ?: return } ?: run { unsupported(b, "malformed destructuring of a nullable pair"); return } else null
+            // the declarations: the components of one Go type in one `var`, in the order of their first component, then the flag
+            val byType = LinkedHashMap<GoType, MutableList<String>>()
+            for (k in 0 until form.arity) if (lhs[k] != "_") byType.getOrPut(goTypes[k]) { ArrayList() } += lhs[k]
+            for ((type, names) in byType) out += VarStmt(names[0], type, null, p, more = names.drop(1))
+            flag?.let { out += VarStmt(it, GoType.Named(null, "bool"), null, p) }
+            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
+            pairTargets[tmp.symbol] = PairTargets(lhs, flag, form, types)
+            try { statement(w, out) } finally { pairTargets.remove(tmp.symbol) }
+            if (check != null) {
+                val cp = pos(check)
+                val cond = if (form.ok) Unary("!", Ident(flag!!, cp), cp) else Binary("==", Ident(lhs[form.niche], cp), Ident("nil", cp), cp)
+                out += If(cond = cond, then = block(check.branches.single().result), pos = cp)
+            }
+        }
+
+        /**
+         * P-366: a branch's store [e] into the result temporary of [pairBranches]: `a, b = F()` (a call with pair results; its `ok` flag is the destructuring's, or
+         * `_`, and `_t1 = true` follows when the call has none), `a, b = x, y` of a tuple literal (`, true` for the flag), `a, b = nil, 0` / `a, b, _t1 = "", 0, false`
+         * of `null`. The values are evaluated as the pair's were, left to right, each once.
+         */
+        private fun pairAssign(e: IrSetValue, t: PairTargets, out: MutableList<GoStmt>) {
+            val p = pos(e)
+            var v = e.value
+            while (v is IrTypeOperatorCall && v.operator == IrTypeOperator.IMPLICIT_CAST) v = v.argument
+            val targets = t.lhs.map { Ident(it, p) }
+            val flag = t.flag?.let { Ident(it, p) }
+            if (v is IrConst && v.value == null) {
+                val nulls = if (t.form.ok) t.types.map { ty -> zeroLiteral(ty, pairGoTypes(e, listOf(ty))?.single() ?: return, p) } + Ident("false", p)
+                    else t.types.mapIndexed { i, ty -> if (i == t.form.niche) Ident("nil", p) else zeroLiteral(ty, pairGoTypes(e, listOf(ty))?.single() ?: return, p) }
+                out += Assign(targets + listOfNotNull(flag), "=", nulls, p)
+                return
+            }
+            tupleLiteralArguments(v, t.form.arity)?.let { args ->
+                val values = args.mapIndexed { i, a -> exprAs(a, t.types[i]) ?: return }
+                out += Assign(targets + listOfNotNull(flag), "=", values + listOfNotNull(flag?.let { Ident("true", p) }), p)
+                return
+            }
+            val call = v as? IrCall
+            val shape = call?.let { c -> PairResults.of(c.symbol.owner)?.takeIf { !goCalls.handles(c.symbol.owner) } }
+            if (call == null || shape == null) { unsupported(e, "a branch of a destructured if / when that is no call with pair results, tuple literal or null (P-366)"); return }
+            val results = if (shape.ok) targets + (flag ?: Ident("_", p)) else targets
+            out += Assign(results, "=", listOf(rawPairCall(call) ?: return), p)
+            if (flag != null && !shape.ok) out += Assign(listOf(flag), "=", listOf(Ident("true", p)), p)
         }
 
         /**
@@ -2134,7 +2210,7 @@ class IrToGo(
          */
         private fun samePairResults(c: IrCall, target: IrSimpleFunction, shape: PairResults.Shape, types: List<IrType>): Boolean {
             val callee = c.symbol.owner
-            if (goCalls.handles(callee) || names.throwsBody(callee) != null) return false
+            if (goCalls.handles(callee)) return false
             val cs = PairResults.of(callee) ?: return false
             if (cs.arity != shape.arity || cs.ok != shape.ok || (cs.nullable && !shape.nullable) || (cs.nullable && !cs.ok && cs.niche != shape.niche)) return false
             val callTypes = (c.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return false } ?: return false
@@ -3651,7 +3727,7 @@ class IrToGo(
                 if (copies && at.kind == TryShapes.SiteKind.DECLARE && only.op == ":=" && uniqueLocal(siteStmt as IrVariable)) {
                     value = target; siteOut.clear() // `x, err := f()`: x has the Go type of the value, as `x := rt.Must(f())` gave it
                 } else if (copies && at.kind == TryShapes.SiteKind.STORE && only.op == "=" && at.index == 0 && plainType &&
-                    (out.lastOrNull() as? VarStmt)?.let { it.name == target && it.init == null && it.type == goType(at.call, at.call.type) } == true) {
+                    (out.lastOrNull() as? VarStmt)?.let { it.name == target && it.more.isEmpty() && it.init == null && it.type == goType(at.call, at.call.type) } == true) {
                     mergeInto = target // `_t1, err := f()` instead of `var _t1 T` and `_t1 = ...`, where `_t1` stays declared in the block around
                 }
             }
@@ -5552,8 +5628,11 @@ class IrToGo(
             val body = names.throwsBody(callee) ?: return null
             if (names.inCurrentPackage(callee)) return userCall(c, callee, body, p)
             val call = userCall(c, callee, topLevel(c, callee), p) ?: return null
-            return GoThrows.rethrow(imports.use(Templates.RT), call, TypeMapper.isNoResult(callee.returnType), p, if (callee.isSuspend) signature(callee) else null)
+            return GoThrows.rethrow(imports.use(Templates.RT), call, throwsResults(callee), p, if (callee.isSuspend) signature(callee) else null)
         }
+
+        /** The number of Go results of the body of the `@Throws` function [callee] (without the wrapper's `error`): 0, 1, or the values of its pair results (P-363). */
+        override fun throwsResults(callee: IrSimpleFunction): Int = PairResults.of(callee)?.results ?: if (TypeMapper.isNoResult(callee.returnType)) 0 else 1
 
         private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?, target: GoExpr? = null): GoExpr? {
             if (name == null) return null
@@ -6472,3 +6551,10 @@ private data class FieldOf(val receiver: IrSymbol, val field: IrSymbol)
 
 /** P-272: what every check of an error check needs to print its copy of the catch (`errorCatch`); [completes]: the catch can complete. */
 private class ErrorCatch(val c: IrCatch, val kind: String, val type: GoType, val rt: Ident, val err: String, val completes: Boolean)
+
+/**
+ * P-366: the components that the stores into the result temporary of a destructured `if` / `when` assign (`IrToGo.FileGen.pairBranches`): [lhs] one Go name per
+ * component (`_` for one that is not declared, the test's variable for an undeclared niche), [flag] the `ok` flag of a nullable [form] with one, [types] the
+ * Kotlin types of the components.
+ */
+private class PairTargets(val lhs: List<String>, val flag: String?, val form: PairResults.Form, val types: List<IrType>)

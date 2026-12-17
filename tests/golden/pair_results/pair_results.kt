@@ -119,7 +119,7 @@ class Invalid(msg: String) : Exception(msg)
 fun checked(n: Int): Int = if (n < 0) throw Invalid("negative $n") else n
 fun safeHalf(n: Int): Pair<Int, String>? = try { checked(n) / 2 to "ok" } catch (e: Invalid) { null }
 
-// `@Throws` keeps the pair until P-363: `func ParsePair(s string) (*rt.Pair[string, int], error)`
+// `@Throws` (P-363): the body `parsePair` has the Go results, the wrapper `func ParsePair(s string) (string, int, error)`
 @Throws(Invalid::class)
 fun parsePair(s: String): Pair<String, Int> = if (s.isEmpty()) throw Invalid("empty") else s to s.length
 

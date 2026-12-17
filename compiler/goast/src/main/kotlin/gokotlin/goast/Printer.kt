@@ -309,6 +309,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
             is ExprStmt, is Assign, is IncDec, is Send -> { simple(s); nl() }
             is VarStmt -> {
                 w("var ${s.name}")
+                s.more.forEach { w(", $it") }
                 s.type?.let { w(" "); type(it) }
                 s.init?.let { w(" = "); expr(it) }
                 nl()

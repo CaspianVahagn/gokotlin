@@ -5,7 +5,7 @@
 Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` / `Triple` results in 0.11.0 (P-349), Q812 box in phase 1 then `rt.Opt[T]` in phase 2 (P-348), no niche form. Open points Q813 .. Q816 (P-332, research)
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
-Phase 2 implemented in P-348 (2026-12-16), phase 3 in P-349 (2026-12-17, see the end of section 2).
+Phase 2 implemented in P-348 (2026-12-16), phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366 and P-363 (2026-12-17, same place).
 
 ## Date
 
@@ -151,8 +151,7 @@ Go signature, and a Go type can implement the interface (`Open(...) (ast.Node, S
 | a covariant override (`override fun open(): Pair<Paragraph, State>` of `Pair<Node, State>?`) | the root's results; a call through the subclass narrows the components as today's covariant results do |
 
 Not affected: inline functions (P-331), lambdas and function types, a property of type `Pair` (a field), a generic `T` result instantiated with a pair,
-`Result<Pair<...>>`, members that implement a Go method (P-113, unchanged). A `@Throws` function with such a result is `(A, B, error)` (in the ticket; reported
-until done). A `suspend` function follows the same rule.
+`Result<Pair<...>>`, members that implement a Go method (P-113, unchanged). A `@Throws` function with such a result is `(A, B, error)` (P-363). A `suspend` function follows the same rule.
 
 *Phase 3 implemented (P-349, 2026-12-17), automatic (Q811), for 0.11.0.* As above, decided by `PairResults` (backend) on the root declarations
 only: the members an override follows up to the ones that override nothing; all of them must give the same form, else the member is reported. A root
@@ -169,9 +168,26 @@ statement drops its results, `return g()` of the same Go results passes them on,
 receiver that can change is evaluated once, when the reference is made). Deviations: a covariant override is supported where its component types have the
 root's Go types (the nullability, `Pair<Node, State>` of `Pair<Node, State>?`); one that narrows a component's Go type (`Pair<Paragraph, State>`) is
 reported, because a call through the class would need the narrower Go value (Go has no covariant results; it was reported before as well, as a covariant result); so is a
-member whose roots disagree, which compiled before with the pair. A `@Throws` function keeps the pair, `(*rt.Pair[A, B], error)` (its `(A, B, error)` form is the follow-up P-363);
+member whose roots disagree, which compiled before with the pair. A `@Throws` function kept the pair, `(*rt.Pair[A, B], error)`, until its `(A, B, error)` form in the follow-up P-363 (below);
 `suspend` follows the rule. Goldens `pair_results`, `pair_results_call_sites` (with `.escape`
 files: no `&rt.Pair` where every caller destructures), `pair_results_unsupported`; rt `TestMakePairResults`.
+
+*Follow-ups (P-366, P-363, 2026-12-17; no change of the decision).* P-366: `var (a, b) = f()` is `a, b := f()` as for `val`, and the destructuring of an
+`if` / `when` (nested ones too) whose branch values are such calls, tuple literals or, for a nullable pair, `null`, at least one a call, declares the
+components first and assigns them per branch (`var a, b int; if c { a, b = F() } else { a, b = G() }`; `GoMultiResultLowering`, origin
+`GO_MULTI_BRANCHES`), so no pair is made there either; a branch that throws or jumps assigns nothing, the elvis of a nullable pair that jumps tests the
+niche or the flag after the `if` / `when`. Because Go declares the components before the `if` / `when`, the pair is kept where Kotlin would see another
+variable of a component's name: one that a condition, the `when` subject, a branch or the jump of the elvis reads, or one that a branch declares (the
+same check now guards the jump of P-349's `val (k, v) = f() ?: return k`, which read the new component before). A branch of another shape (a variable, an
+elvis), a `try` (a closure in Go) and a component of the `rt.Opt` form (P-348, also for `val (s, n) = f()`) keep the pair too. P-363: a `@Throws` function
+follows the rule: the unexported body has the Go results, the exported wrapper adds the error (`(A, B, error)`; a nullable pair has its niche or its
+`ok` flag before the error; `rt.Try2` .. `rt.Try4`, `rt.TryCtx2` .. `rt.TryCtx4` for `suspend`), Kotlin code of the same package calls the body
+(`k, v := parsePair(s)`, `::parsePair` is the adapter that makes the pair), Kotlin code of another package reads the values through
+`rt.MustValues2` .. `4` / `rt.MustCtxValues2` .. `4` and makes the pair around them where it keeps one (`rt.MakePairOk(rt.MustValues3(...))`). This
+changes the exported Go signature of such a `@Throws` function after 0.11.0 (breaking, CHANGELOG). The Kotlin twin of a member that implements a Go
+method with an `error` (`ReadRune_` of `io.RuneReader`, P-345) keeps the pair for now; it is to get the Go results (Q868, P-375). Goldens
+`pair_results_destructure_forms` (with `.escape`), `pair_results_destructure_scopes`, `pair_results_throws` (two packages); interop `export_errors`
+`TestPairResults`; rt `TestThrowsValuesHelpers`.
 
 ### 3. Go structs from bindings held by value (chosen for immutable value types; phase 4, after P-310)
 

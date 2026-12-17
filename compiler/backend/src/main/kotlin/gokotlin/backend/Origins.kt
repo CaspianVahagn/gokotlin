@@ -101,6 +101,15 @@ object GoktOrigins {
     val GO_MULTI = IrStatementOriginImpl("GOKT_GO_MULTI")
 
     /**
+     * P-366: `IrBlock` made by `GoMultiResultLowering` for `val (a, b) = if (c) f() else g()` (also `when`, `var`) whose branches are calls of functions with pair
+     * results (P-349), tuple literals and, for a nullable pair, `null`. The statements are as the expression lowering left them: an optional variable for the null
+     * test (the `ok` flag or the niche, `_t<n>`, no initializer), the result temporary of the `when` (a `var` without initializer), the `when` (every store into
+     * the temporary is a branch's value), the copies of the temporary, the test of an elvis that jumps, and the component variables. Printed as
+     * `var a, b int; if c { a, b = F() } else { a, b = G() }`: the components are declared first and each store assigns them; the temporary is not printed.
+     */
+    val GO_MULTI_BRANCHES = IrStatementOriginImpl("GOKT_GO_MULTI_BRANCHES")
+
+    /**
      * The `func TestX(t *testing.T)` that [gokotlin.backend.lower.TestLowering] makes for a `kotlin.test` `@Test` function (P-45, ADR-0031): a top-level function of the
      * file with one parameter (`t`, its type is replaced by `*testing.T` when printed) whose body creates the instance of the test class, runs the `@BeforeTest`
      * functions, the test and, in a `finally`, the `@AfterTest` functions. IrToGo adds `defer rt.TestRecover(t)` first.

@@ -1,9 +1,11 @@
 package api
 
 import core.Account
+import core.Grid
 import core.ParseError
 import core.Shelf
 import core.firstOf
+import core.parseRange
 import core.parseUser
 import core.verify
 
@@ -42,3 +44,14 @@ fun firstName(names: List<String>): String =
     }
 
 fun shelved(shelf: Shelf<Int>, i: Int): Int = shelf.at(i) + firstOf(shelf.items)
+
+// P-363: another Kotlin package destructures the wrapper's values (`a, b := rt.MustValues2(core.ParseRange(s))`) and throws its error again
+fun width(s: String): Int {
+    val (from, to) = parseRange(s)
+    return to - from
+}
+
+fun cellOf(grid: Grid, i: Int): String {
+    val (x, y) = grid.cell(i)
+    return "$x,$y"
+}

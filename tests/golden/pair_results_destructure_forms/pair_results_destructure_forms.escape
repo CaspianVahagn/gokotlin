@@ -1,0 +1,7 @@
+# P-366 (MK-37): span, wide, box3 and shortAt are only destructured (through `var`, an `if`, a `when` with a Triple literal, an elvis that jumps), so no Pair / Triple of their shapes is made
+!Pair[int64,int64]
+!Pair[go.shape.int64,go.shape.int64]
+!Triple[int64,int64,int64]
+!Triple[go.shape.int64,go.shape.int64,go.shape.int64]
+!Pair[int64,int16]
+!Pair[go.shape.int64,go.shape.int16]

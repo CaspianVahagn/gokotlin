@@ -174,15 +174,19 @@ data class Assign(
 }
 
 data class IncDec(val x: GoExpr, val inc: Boolean, override val pos: SourcePos? = null) : GoStmt
+/** `var name T = init`; [more]: further names of the same type without an initializer (`var a, b int`). */
 data class VarStmt(
     val name: String,
     val type: GoType? = null,
     val init: GoExpr? = null,
     override val pos: SourcePos? = null,
+    val more: List<String> = emptyList(),
 ) : GoStmt {
     init {
         GoNames.requireIdentifier(name, "variable name")
+        more.forEach { GoNames.requireIdentifier(it, "variable name") }
         require(type != null || init != null) { "var $name needs a type or an initializer" }
+        require(more.isEmpty() || (type != null && init == null)) { "var $name, ${more.joinToString()} needs a type and no initializer" }
     }
 }
 

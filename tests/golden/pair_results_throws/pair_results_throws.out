@@ -1,0 +1,33 @@
+a 1
+(b, 2)
+3
+d 4 true
+(e, 0, false)
+caught no '=' in 'bad'
+leaf xy 2
+no node
+caught bang
+1
+a:1 b:2 
+null
+(q, 9)
+(t, 5, 10)
+null
+x 2
+caught empty list
+go|kotlin
+caught no '/' in 'nothing'
+7
+8
+(g, 6)
+r 1
+null
+e 2
+caught no '=' in 'none'
+x 10
+f 11
+(h, 12)
+null
+i 13
+caught no '=' in 'broken'
+122

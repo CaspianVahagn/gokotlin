@@ -179,6 +179,12 @@ func TestTryReturnsTheThrownExceptionAsTheError(t *testing.T) {
 	if _, _, _, err := Try3(func() (int, string, bool) { panic(ex) }); err != error(ex) {
 		t.Fatalf("Try3 = %v", err)
 	}
+	if a, b, c, d, err := Try4(func() (int, string, bool, bool) { return 1, "x", true, true }); a != 1 || b != "x" || !c || !d || err != nil {
+		t.Fatalf("Try4 = %d, %q, %v, %v, %v", a, b, c, d, err)
+	}
+	if a, _, _, d, err := Try4(func() (int, string, bool, bool) { panic(ex) }); a != 0 || d || err != error(ex) {
+		t.Fatalf("Try4 = %d, %v, %v", a, d, err)
+	}
 	// a panic that is neither an exception nor a runtime error is not Kotlin's: it goes on
 	r := catch(func() { _ = TryErr(func() { panic("not kotlin") }) })
 	if r.panicked != "not kotlin" {
@@ -512,6 +518,89 @@ func TestTryCtxMapsCancellation(t *testing.T) {
 				t.Errorf("TryCtxErr = %v", err2)
 			}
 		})
+	}
+}
+
+// P-363: the `@Throws` wrapper of a function with the Go results of a Pair / Triple: MustValues* give the values back, an error is thrown as by Must; the
+// suspend forms map a cancelled ctx as TryCtx / MustCtx do.
+func TestThrowsValuesHelpers(t *testing.T) {
+	m := "boom"
+	ex := NewIllegalStateException(&m, nil)
+	tests := []struct {
+		name string
+		run  func() []any
+	}{
+		{"MustValues2", func() []any { a, b := MustValues2(1, "a", nil); return []any{a, b} }},
+		{"MustValues3", func() []any { a, b, c := MustValues3(1, "a", true, nil); return []any{a, b, c} }},
+		{"MustValues4", func() []any { a, b, c, d := MustValues4(1, "a", 2.5, true, nil); return []any{a, b, c, d} }},
+		{"MustCtxValues2", func() []any {
+			a, b := MustCtxValues2(context.Background(), func() (int, string, error) { return 1, "a", nil })
+			return []any{a, b}
+		}},
+		{"MustCtxValues3", func() []any {
+			a, b, c := MustCtxValues3(context.Background(), func() (int, string, bool, error) { return 1, "a", true, nil })
+			return []any{a, b, c}
+		}},
+		{"MustCtxValues4", func() []any {
+			a, b, c, d := MustCtxValues4(context.Background(), func() (int, string, float64, bool, error) { return 1, "a", 2.5, true, nil })
+			return []any{a, b, c, d}
+		}},
+	}
+	want := []any{1, "a", true, true}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.run()
+			if got[0] != want[0] || got[1] != want[1] || got[len(got)-1] != want[len(got)-1] {
+				t.Fatalf("%s = %v", tc.name, got)
+			}
+		})
+	}
+	// an error is thrown: the exception itself, a Go error as a GoError
+	if _, err := Try(func() int { MustValues2(0, 0, error(ex)); return 1 }); err != error(ex) {
+		t.Fatalf("MustValues2 threw %v", err)
+	}
+	if _, err := Try(func() int { MustValues3(0, 0, 0, io.EOF); return 1 }); !errors.Is(err, io.EOF) {
+		t.Fatalf("MustValues3 threw %v", err)
+	}
+	if _, err := Try(func() int { MustValues4(0, 0, 0, 0, io.EOF); return 1 }); !errors.Is(err, io.EOF) {
+		t.Fatalf("MustValues4 threw %v", err)
+	}
+	// Try4 (the wrapper of a nullable Triple with its `ok` flag): the values, or the zero values and the thrown exception
+	if a, b, c, d, err := Try4(func() (int, string, int64, bool) { return 1, "a", 2, true }); a != 1 || b != "a" || c != 2 || !d || err != nil {
+		t.Fatalf("Try4 = %d, %q, %d, %v, %v", a, b, c, d, err)
+	}
+	if a, b, c, d, err := Try4(func() (int, string, int64, bool) { panic(ex) }); a != 0 || b != "" || c != 0 || d || err != error(ex) {
+		t.Fatalf("Try4 thrown = %d, %q, %d, %v, %v", a, b, c, d, err)
+	}
+	// TryCtx2..4: the values, or the zero values and the error; a cancelled ctx is ctx.Err()
+	done, cancel := context.WithCancel(context.Background())
+	cancel()
+	cancelled := NewCancellationException(Ptr("cancelled"), nil)
+	if a, b, err := TryCtx2(context.Background(), func() (int, string) { return 1, "a" }); a != 1 || b != "a" || err != nil {
+		t.Fatalf("TryCtx2 = %d, %q, %v", a, b, err)
+	}
+	if a, b, err := TryCtx2(done, func() (int, string) { panic(cancelled) }); a != 0 || b != "" || err != context.Canceled {
+		t.Fatalf("TryCtx2 cancelled = %d, %q, %v", a, b, err)
+	}
+	if _, _, c, err := TryCtx3(context.Background(), func() (int, string, bool) { return 1, "a", true }); !c || err != nil {
+		t.Fatalf("TryCtx3 = %v, %v", c, err)
+	}
+	if _, _, _, err := TryCtx3(context.Background(), func() (int, string, bool) { panic(ex) }); err != error(ex) {
+		t.Fatalf("TryCtx3 = %v", err)
+	}
+	if _, _, _, d, err := TryCtx4(context.Background(), func() (int, string, bool, bool) { return 1, "a", true, true }); !d || err != nil {
+		t.Fatalf("TryCtx4 = %v, %v", d, err)
+	}
+	if _, _, _, d, err := TryCtx4(done, func() (int, string, bool, bool) { panic(cancelled) }); d || err != context.Canceled {
+		t.Fatalf("TryCtx4 cancelled = %v, %v", d, err)
+	}
+	// MustCtxValues2: the cancellation of ctx is thrown as its CancellationException again
+	_, err := Try(func() int {
+		MustCtxValues2(done, func() (int, int, error) { return 0, 0, done.Err() })
+		return 1
+	})
+	if _, ok := err.(CancellationException); !ok {
+		t.Fatalf("MustCtxValues2 error: %T %v", err, err)
 	}
 }
 

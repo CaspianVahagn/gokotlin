@@ -651,20 +651,20 @@ func SafeHalf(n int) (int, string, bool) {
 }
 
 //line pair_results.kt:124:1
-func parsePair(s string) *rt.Pair[string, int] {
+func parsePair(s string) (string, int) {
 //line pair_results.kt:124:51
 	if len(s) == 0 {
 //line pair_results.kt:124:64
 		panic(NewInvalid("empty"))
 	}
 //line pair_results.kt:124:92
-	return &rt.Pair[string, int]{First: s, Second: len(s)}
+	return s, len(s)
 }
 
 //line pair_results.kt:124:1
-func ParsePair(s string) (*rt.Pair[string, int], error) {
+func ParsePair(s string) (string, int, error) {
 //line pair_results.kt:124:1
-	return rt.Try(func() *rt.Pair[string, int] {
+	return rt.Try2(func() (string, int) {
 //line pair_results.kt:124:1
 		return parsePair(s)
 	})
@@ -776,25 +776,21 @@ func main() {
 //line pair_results.kt:182:5
 	fmt.Println(rt.ToString(rt.MakePairOk[int, string](SafeHalf(9))))
 	fmt.Println(rt.ToString(rt.MakePairOk[int, string](SafeHalf(-1))))
-	_t7 := parsePair("go")
-//line pair_results.kt:184:10
-	word := _t7.First
-//line pair_results.kt:184:16
-	count := _t7.Second
+	word, count := parsePair("go")
 	fmt.Println(word + " " + strconv.Itoa(count))
 	func() {
 //line pair_results.kt:186:5
 		defer func() {
 //line pair_results.kt:186:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line pair_results.kt:186:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case *Invalid:
 //line pair_results.kt:186:48
 					fmt.Println("thrown " + rt.StrString(e.Message()))
 				default:
 //line pair_results.kt:186:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line pair_results.kt:186:5

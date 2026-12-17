@@ -286,7 +286,7 @@ object GoTidy {
                 is ExprStmt -> expr(s.expr)
                 is Assign -> { s.lhs.forEach(::expr); s.rhs.forEach(::expr) }
                 is IncDec -> expr(s.x)
-                is VarStmt -> { onName(s.name); s.init?.let(::expr) }
+                is VarStmt -> { onName(s.name); s.more.forEach(onName); s.init?.let(::expr) }
                 is If -> { s.init?.let(::stmt); expr(s.cond); stmt(s.then); s.els?.let(::stmt) }
                 is For -> { s.init?.let(::stmt); s.cond?.let(::expr); s.post?.let(::stmt); stmt(s.body) }
                 is ForRange -> { s.key?.let(::expr); s.value?.let(::expr); expr(s.x); stmt(s.body) }
@@ -347,7 +347,7 @@ object GoTidy {
             is ExprStmt -> s.copy(expr = re(s.expr))
             is Assign -> s.copy(lhs = s.lhs.map(::re), rhs = s.rhs.map(::re))
             is IncDec -> s.copy(x = re(s.x))
-            is VarStmt -> s.copy(name = n(s.name), init = s.init?.let(::re))
+            is VarStmt -> s.copy(name = n(s.name), init = s.init?.let(::re), more = s.more.map(::n))
             is If -> s.copy(init = s.init?.let(::rs), cond = re(s.cond), then = rb(s.then), els = s.els?.let(::rs))
             is For -> s.copy(init = s.init?.let(::rs), cond = s.cond?.let(::re), post = s.post?.let(::rs), body = rb(s.body))
             is ForRange -> s.copy(key = s.key?.let(::re), value = s.value?.let(::re), x = re(s.x), body = rb(s.body))

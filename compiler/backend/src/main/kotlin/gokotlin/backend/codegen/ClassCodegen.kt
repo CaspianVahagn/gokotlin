@@ -81,6 +81,9 @@ interface ClassHost {
     fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType? = null): GoExpr? = fn
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
 
+    /** The number of Go results of the body of the `@Throws` function [callee] (without the wrapper's `error`): 0, 1, or the values of its pair results (P-363). */
+    fun throwsResults(callee: IrSimpleFunction): Int
+
     /**
      * P-349: the Go results of [f] when it has pair results ([gokotlin.backend.PairResults]): one per component of [components] (default: those of its root as its
      * class sees them, [gokotlin.backend.PairResults.componentTypes]) and the trailing `bool` of the `ok` form; null for any other function (and after a diagnostic).
@@ -2541,7 +2544,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // a `@Throws` method (P-39): the body in the Go package of the class, the wrapper from another package, whose error is thrown again
         names.throwsBody(callee)?.let { bodyName ->
             if (names.inCurrentPackage(callee)) return Call(Selector(receiver ?: return null, bodyName, p), args.args, args.ellipsis, pos = p)
-            return GoThrows.rethrow(host.importPkg(Templates.RT), Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p), TypeMapper.isNoResult(callee.returnType), p, if (callee.isSuspend) host.signature(callee) else null)
+            return GoThrows.rethrow(host.importPkg(Templates.RT), Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p), host.throwsResults(callee), p, if (callee.isSuspend) host.signature(callee) else null)
         }
         val goCall = Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
         // P-113: the member has the several results of the Go method; Kotlin code gets the `Pair` / `Triple` back

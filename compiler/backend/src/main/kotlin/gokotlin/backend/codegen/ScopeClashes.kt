@@ -29,7 +29,7 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  * variables on left side of :=". A local that shadows a declaration of an enclosing block (`if (c) { val n = n + 1 }`) is fine in Go and is not reported here.
  *
  * Go's blocks follow the IR here: the parameters of a function (also of a lambda, a local function, a constructor) with the statements of its block body; the
- * catch parameter with the statements of the catch's block; every other container its own block. A `GO_MULTI` block (`a, b := f()`) declares its variables in
+ * catch parameter with the statements of the catch's block; every other container its own block. A `GO_MULTI` block (`a, b := f()`, and P-366's `GO_MULTI_BRANCHES`) declares its variables in
  * the block around it; the variables of a range loop (the first statements of its body) and the induction variable of a counting loop are declared by the loop's
  * header, a scope of their own (`for _, x := range xs { x := x * 2 }` is fine).
  *
@@ -55,7 +55,7 @@ internal object ScopeClashes {
             override fun visitClass(declaration: IrClass) = declaration.acceptChildren(this, null)
             override fun visitContainerExpression(expression: IrContainerExpression) {
                 // the variables of `a, b := f()` belong to the block around it ([declare])
-                if (expression is IrBlock && expression.origin == GoktOrigins.GO_MULTI) expression.acceptChildren(this, null)
+                if (expression is IrBlock && multi(expression)) expression.acceptChildren(this, null)
                 else statements(expression.statements, HashMap(), null)
             }
             // `for _, x := range xs`: the loop's variables, the first statements of its body, are declared by the `for` (a scope around the body's block)
@@ -74,10 +74,13 @@ internal object ScopeClashes {
                 val scope = HashMap<String, IrDeclaration>()
                 rawName(aCatch.catchParameter)?.let { scope[it] = aCatch.catchParameter }
                 val result = aCatch.result
-                if (result is IrContainerExpression && !(result is IrBlock && result.origin == GoktOrigins.GO_MULTI)) statements(result.statements, scope, null)
+                if (result is IrContainerExpression && !(result is IrBlock && multi(result))) statements(result.statements, scope, null)
                 else result.accept(this, null)
             }
         }
+
+        /** `a, b := f()` and P-366's `var a, b int` before an `if` / `when` declare their variables in the block around them. */
+        private fun multi(b: IrBlock): Boolean = b.origin == GoktOrigins.GO_MULTI || b.origin == GoktOrigins.GO_MULTI_BRANCHES
 
         fun function(f: IrFunction) {
             val scope = HashMap<String, IrDeclaration>()
@@ -96,7 +99,7 @@ internal object ScopeClashes {
                 st.accept(visitor, null) // the blocks inside the statement (an initializer, a lambda) are blocks of their own
                 when {
                     st is IrVariable || st is IrSimpleFunction -> declare(st as IrDeclaration, scope, top, list, i)
-                    st is IrBlock && st.origin == GoktOrigins.GO_MULTI -> for (v in st.statements) if (v is IrVariable) declare(v, scope, top, list, i)
+                    st is IrBlock && multi(st) -> for (v in st.statements) if (v is IrVariable) declare(v, scope, top, list, i)
                 }
             }
         }

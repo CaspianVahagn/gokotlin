@@ -29,17 +29,23 @@ object GoThrows {
         val call = Call(callee, body.params.map { Ident(it.name!!, at) }, ellipsis = body.variadic, targs = targs, pos = at)
         val noResult = body.results.isEmpty()
         val literal = FuncLit(Signature(emptyList(), body.results), Block(listOf(if (noResult) gokotlin.goast.ExprStmt(call, at) else Return(listOf(call), at)), at), at)
-        val name = (if (noResult) "TryErr" else "Try").let { if (suspend) it.replace("Try", "TryCtx") else it }
+        // P-363: a body with the Go results of a Pair / Triple (ADR-0055 phase 3) has two to four: `rt.Try2(func() (string, int) { return parse(s) })`
+        val name = when (body.results.size) { 0 -> "TryErr"; 1 -> "Try"; else -> "Try${body.results.size}" }.let { if (suspend) it.replace("Try", "TryCtx") else it }
         val args = if (suspend) listOf<GoExpr>(Ident(body.params.first().name!!, at), literal) else listOf(literal)
         return Block(listOf(Return(listOf(Call(Selector(Ident(rt, at), name, at), args, pos = at)), at)), at)
     }
 
-    /** The call [call] of a wrapper, from Kotlin code of another Go package: `rt.Must(core.ParseUser(s))`, `rt.Check(core.Run())` when the function has no result. [suspend] is the signature of the body of a `suspend` function. */
-    fun rethrow(rt: String, call: GoExpr, noResult: Boolean, at: SourcePos?, suspend: Signature? = null): GoExpr {
-        if (suspend == null) return Call(Selector(Ident(rt, at), if (noResult) "Check" else "Must", at), listOf(call), pos = at)
+    /**
+     * The call [call] of a wrapper, from Kotlin code of another Go package: `rt.Must(core.ParseUser(s))`, `rt.Check(core.Run())` when the function has no result. [results]
+     * is the number of the body's results: a function with the Go results of a Pair / Triple (P-363) has two to four, `rt.MustValues2(core.Parse(s))` gives them back as
+     * they are (the pair, where Kotlin needs one, is made around it as for any call). [suspend] is the signature of the body of a `suspend` function.
+     */
+    fun rethrow(rt: String, call: GoExpr, results: Int, at: SourcePos?, suspend: Signature? = null): GoExpr {
+        val name = when (results) { 0 -> "Check"; 1 -> "Must"; else -> "MustValues$results" }
+        if (suspend == null) return Call(Selector(Ident(rt, at), name, at), listOf(call), pos = at)
         // `rt.MustCtx(ctx, func() (int, error) { return core.Fetch(ctx, n) })` (P-42): a cancelled ctx is thrown as its CancellationException again; Go cannot pass `ctx` and both results of a call
         val ctx = (call as Call).args.first()
         val literal = FuncLit(Signature(emptyList(), signature(suspend).results), Block(listOf(Return(listOf(call), at)), at), at)
-        return Call(Selector(Ident(rt, at), if (noResult) "CheckCtx" else "MustCtx", at), listOf(ctx, literal), pos = at)
+        return Call(Selector(Ident(rt, at), name.replace("Check", "CheckCtx").replace("Must", "MustCtx"), at), listOf(ctx, literal), pos = at)
     }
 }

@@ -58,3 +58,22 @@ class Shelf<T>(val items: List<T>) {
 
 // the same Go package calls the panicking bodies directly
 fun parseBoth(a: String, b: String): Int = parseUser(a) + parseUser(b)
+
+// P-363: a `Pair` result is `(A, B, error)` for a Go consumer; a nullable one without a class component has the `ok` flag before the error
+@Throws(ParseError::class)
+fun parseRange(s: String): Pair<Int, Int> {
+    val dash = s.indexOf('-')
+    if (dash <= 0) throw ParseError("not a range: $s", 3)
+    return parseUser(s.substring(0, dash)) to parseUser(s.substring(dash + 1))
+}
+
+@Throws(ParseError::class)
+fun lookup(s: String): Pair<String, Int>? = if (s.isEmpty()) null else s to parseUser(s)
+
+class Grid(val width: Int) {
+    @Throws(IllegalStateException::class)
+    fun cell(i: Int): Pair<Int, Int> {
+        check(i >= 0) { "negative cell $i" }
+        return i % width to i / width
+    }
+}

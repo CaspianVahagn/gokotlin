@@ -116,6 +116,7 @@ class PrinterTest {
             VarStmt("x", INT),
             VarStmt("y", null, lit(1)),
             VarStmt("z", STRING, str("s")),
+            VarStmt("a", INT, more = listOf("b", "c")),
             define("p", lit(1)),
             Assign(listOf(id("p"), id("q")), ":=", listOf(lit(1), lit(2))),
             Assign(listOf(id("p")), "+=", listOf(lit(2))),
@@ -128,7 +129,7 @@ class PrinterTest {
             Return(),
             Block(listOf(exprStmt(call(id("f"))))),
         )
-        assertTrue(body.startsWith("\tvar x int\n\tvar y = 1\n\tvar z string = \"s\"\n\tp := 1\n\tp, q := 1, 2\n\tp += 2\n"), body)
+        assertTrue(body.startsWith("\tvar x int\n\tvar y = 1\n\tvar z string = \"s\"\n\tvar a, b, c int\n\tp := 1\n\tp, q := 1, 2\n\tp += 2\n"), body)
         assertTrue(body.contains("\tgo f()\n\tdefer mu.Unlock()\n\treturn\n\t{\n\t\tf()\n\t}\n"), body)
     }
 

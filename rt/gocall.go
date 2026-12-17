@@ -67,6 +67,32 @@ func Must3[A, B, C any](a A, b B, c C, err error) *Triple[A, B, C] {
 	return &Triple[A, B, C]{First: a, Second: b, Third: c}
 }
 
+// MustValues2 is the call `(A, B, error)` of the `@Throws` wrapper of a Kotlin function with the Go results of a Pair (P-363, ADR-0055 phase 3), from Kotlin code of
+// another Go package: the values as they are (Must2 makes the Pair of a Go call), a non-nil error is thrown. MustValues3 / MustValues4 are the same for three and
+// four values (a Triple, a nullable Pair with its `ok` flag, a nullable Triple with its flag); Go passes the results of the wrapper's call on as the arguments.
+func MustValues2[A, B any](a A, b B, err error) (A, B) {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return a, b
+}
+
+// MustValues3 is MustValues2 for three values.
+func MustValues3[A, B, C any](a A, b B, c C, err error) (A, B, C) {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return a, b, c
+}
+
+// MustValues4 is MustValues2 for four values.
+func MustValues4[A, B, C, D any](a A, b B, c C, d D, err error) (A, B, C, D) {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return a, b, c, d
+}
+
 // EOFLater is the result of a Go read that may hand over data together with io.EOF (P-341, ADR-0054): `Read` / `ReadAt` (`(n int, err error)`), and
 // `ReadString` / `ReadBytes` / `ReadSlice` (the text up to the delimiter, or what was left when the stream ended). When the call returned data (n > 0, a
 // non-empty string or slice) and the error is io.EOF itself, the error is dropped: Kotlin gets the data, and the next call, which returns nothing but io.EOF
@@ -442,6 +468,57 @@ func TryCtx[T any](ctx context.Context, body func() T) (v T, err error) {
 	return body(), nil
 }
 
+// TryCtx2 is TryCtx for a function with two results (P-363: a `@Throws suspend` function with the Go results of a Pair).
+func TryCtx2[A, B any](ctx context.Context, body func() (A, B)) (a A, b B, err error) {
+	defer func() {
+		catchValue(recover(), &err)
+		err = cancelError(ctx, err)
+	}()
+	a, b = body()
+	return a, b, nil
+}
+
+// TryCtx3 is TryCtx for a function with three results.
+func TryCtx3[A, B, C any](ctx context.Context, body func() (A, B, C)) (a A, b B, c C, err error) {
+	defer func() {
+		catchValue(recover(), &err)
+		err = cancelError(ctx, err)
+	}()
+	a, b, c = body()
+	return a, b, c, nil
+}
+
+// TryCtx4 is TryCtx for a function with four results.
+func TryCtx4[A, B, C, D any](ctx context.Context, body func() (A, B, C, D)) (a A, b B, c C, d D, err error) {
+	defer func() {
+		catchValue(recover(), &err)
+		err = cancelError(ctx, err)
+	}()
+	a, b, c, d = body()
+	return a, b, c, d, nil
+}
+
+// MustCtxValues2 is MustCtx for the wrapper of a `@Throws suspend` function with two values (P-363): the values, a non-nil error thrown as MustCtx does.
+func MustCtxValues2[A, B any](ctx context.Context, call func() (A, B, error)) (A, B) {
+	a, b, err := call()
+	rethrowCtx(ctx, err)
+	return a, b
+}
+
+// MustCtxValues3 is MustCtxValues2 for three values.
+func MustCtxValues3[A, B, C any](ctx context.Context, call func() (A, B, C, error)) (A, B, C) {
+	a, b, c, err := call()
+	rethrowCtx(ctx, err)
+	return a, b, c
+}
+
+// MustCtxValues4 is MustCtxValues2 for four values.
+func MustCtxValues4[A, B, C, D any](ctx context.Context, call func() (A, B, C, D, error)) (A, B, C, D) {
+	a, b, c, d, err := call()
+	rethrowCtx(ctx, err)
+	return a, b, c, d
+}
+
 // cancelError is ctx.Err() for the CancellationException err of a done ctx; the CancellationException of a ctx that is still live (a `withTimeout` or the cancelled job
 // of the body itself) is a [cancelledError], which is the exception for `errors.As` and the context error for `errors.Is` (P-139, ADR-0030 #6); any other err as it is.
 func cancelError(ctx context.Context, err error) error {
@@ -477,7 +554,7 @@ func asContextError(t Throwable) error {
 	return &cancelledError{cause: t, target: context.Canceled}
 }
 
-// Try2 is Try for a member with two results.
+// Try2 is Try for a function or member with two results (P-363: the `@Throws` wrapper of a function with the Go results of a Pair).
 func Try2[A, B any](body func() (A, B)) (a A, b B, err error) {
 	defer caught(&err)
 	a, b = body()
@@ -489,6 +566,13 @@ func Try3[A, B, C any](body func() (A, B, C)) (a A, b B, c C, err error) {
 	defer caught(&err)
 	a, b, c = body()
 	return a, b, c, nil
+}
+
+// Try4 is Try for a function with four results (P-363: the `@Throws` wrapper of a nullable Triple with its `ok` flag).
+func Try4[A, B, C, D any](body func() (A, B, C, D)) (a A, b B, c C, d D, err error) {
+	defer caught(&err)
+	a, b, c, d = body()
+	return a, b, c, d, nil
 }
 
 // DerefAll is the Go `[]T` of the Kotlin list `[]*T` of Go structs held by pointer (P-115): each element is copied out of its pointer, a
