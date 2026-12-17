@@ -138,8 +138,8 @@ object TypeMapper {
         return go
     }
 
-    /** `Unit` as a type argument is `struct{}` (D9); anything else as the plain mapping. */
-    fun typeArgument(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
+    /** `Unit` as a type argument is `struct{}` (D9), `Nothing` too (P-135, Q279: a `Deferred<Nothing>` never produces its value); anything else as the plain mapping. */
+    fun typeArgument(type: IrType): GoType? = if (isUnit(type) || isNothing(type)) GoType.Struct() else map(type)
 
     /**
      * True for a use of a generic class of the user's code that has no Go instantiation: a star projection (`Box<*>`) or a use-site variance that the class

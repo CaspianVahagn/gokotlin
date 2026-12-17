@@ -874,7 +874,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (e in entries) {
             // P-336: a package-level name of a test source that an import of the main sources could have (`fun bytes` in a test, `bytes` the Go package) is escaped: the main file keeps the import's name
             val importName = packageLevel && inTest(e.decl) && (e.desired in GoNameRules.IMPORT_QUALIFIERS || e.desired in mainQualifiers || e.desired in packageQualifiers)
-            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") || (!e.keep && e.desired in reserved) || importName)
+            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") ||
+                // P-135 (Q254): an unexported package-level name `ctx` would be hit by the context parameter of a suspend function, `context` hides the import (like a keyword: `ctx_`, `context_`)
+                (packageLevel && (e.desired == GoNameRules.CTX || e.desired == "context")) || (!e.keep && e.desired in reserved) || importName)
             if (e.isMain) e.desired = "main"
         }
         val count = HashMap<String, Int>()

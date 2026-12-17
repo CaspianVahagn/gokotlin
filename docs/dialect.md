@@ -1993,10 +1993,12 @@ func Both(ctx context.Context) int {
 | `scope.launch { }` | `scope.Launch(func(ctx context.Context, this *rt.Scope) { … })`, a `rt.Job` |
 | `scope.async { }`, `d.await()` | `rt.Async(scope, …)` (`rt.AsyncUnit` for `Deferred<Unit>`), a `*rt.Deferred[T]`; `d.Await(ctx)` |
 | `job.join()`, `cancel()`, `cancelAndJoin()`, `isActive`, `isCompleted`, `isCancelled` | `j.Join(ctx)`, `j.Cancel()`, `j.CancelAndJoin(ctx)`, `j.IsActive()`, `j.IsCompleted()`, `j.IsCancelled()` |
-| `awaitAll(a, b)`, `list.awaitAll()`, `joinAll(a, b)`, `list.joinAll()` | `rt.AwaitAll`, `rt.AwaitAllList`, `rt.JoinAll`, `rt.JoinAllList` |
+| `awaitAll(a, b)`, `list.awaitAll()`, `joinAll(a, b)` | `rt.AwaitAll`, `rt.AwaitAllList`, `rt.JoinAll` |
+| `list.joinAll()` (also of a `List<Deferred<T>>`) | inline: a `for` loop of `j.Join(ctx)` (P-135, Q259); `joinAll(*array)` is not supported, `list.joinAll()` instead |
 | `awaitCancellation()` | `rt.AwaitCancellation(ctx)`: suspends until the coroutine is cancelled, then throws |
-| `CancellationException`, `TimeoutCancellationException` | the exception classes `rt.CancellationException` (an `IllegalStateException`, as on the JVM) and its subclass |
+| `CancellationException` (also imported as `kotlin.coroutines.cancellation.CancellationException`, a typealias, P-135, Q261), `TimeoutCancellationException` | the exception classes `rt.CancellationException` (an `IllegalStateException`, as on the JVM) and its subclass |
 
+- **Papercuts closed by P-135.** `async { delay(5); throw Boom() }` is a `Deferred<Nothing>` (`Nothing` as a type argument is `struct{}`, `rt.AsyncUnit`, Q279); a `suspend (Animal) -> Int` value used as `suspend (Dog) -> Any` gets the adapter that forwards `ctx` (Q256); an unexported top-level function or property called `ctx` or `context` is `ctx_` / `context_` in Go (Q254); `rt.Scope` ignores the `CancellationException` of a cancelled sibling as a failure (Q248); every builder with a result has its Unit twin (`unitTarget`, Q253). Golden `coroutines_papercuts`. **Dropped (documented, not fixed):** the real `kotlinx-coroutines` artifact cannot be on a gokotlin program's classpath, there is none (Q251); no `kotlin.time.Duration` overloads (Q263); `Mutex.lock()` stays non-cancellable (Q269).
 - **Structured only.** `GlobalScope`, `CoroutineScope(context)`, a free `Job()`, `CoroutineName`, `CoroutineExceptionHandler`, `CoroutineStart` and `+` on contexts are not declared (an unresolved reference). Unstructured work is a plain `go { }`.
 - **The first failure wins.** A coroutine that throws (an exception, or a Go panic, which is converted as a `catch` converts it) cancels its scope: its siblings stop at their next suspension point, the scope waits for them, and `coroutineScope` / `runBlocking` throw **the same exception object** in the calling goroutine. The stack of that exception is the child's (where it was made), so a trace shows the real origin. Later failures are in its `suppressed`; the exception of the scope's own block is a failure like any other. A failing `async` also fails the scope, even when its `await()` is caught.
 - **A `CancellationException` is not a failure.** A child that ends because it was cancelled does not cancel its parent, and the cancellation exception that it throws is never reported as the scope's exception. A coroutine that throws a `CancellationException` itself ends only itself. A coroutine that is launched into a scope that is cancelled already never runs.
@@ -2011,9 +2013,9 @@ Cancellation is **cooperative**: it is the `context.Context` that every suspend 
 
 | Kotlin | Go |
 |---|---|
-| `delay(ms)` | `rt.Delay(ctx, ms)`: a timer and a `select` on `ctx.Done()`; the timer is stopped on every way out (no leak). `delay(0)` only checks the cancellation |
+| `delay(ms)` | `rt.Delay(ctx, ms)` (milliseconds as a `Long`: there is no `kotlin.time.Duration`, so no `delay(Duration)` / `withTimeout(Duration)`, P-135, Q263): a timer and a `select` on `ctx.Done()`; the timer is stopped on every way out (no leak). `delay(0)` only checks the cancellation |
 | `yield()` | `rt.Yield(ctx)` (`runtime.Gosched` after the cancellation check) |
-| `isActive` (in a scope block), `ensureActive()` | `this.IsActive()`, `this.EnsureActive()`; `currentCoroutineContext().isActive` / `.ensureActive()` are `rt.IsActive(rt.CurrentContext(ctx))`, `rt.EnsureActive(…)` |
+| `isActive` (in a scope block), `ensureActive()` | `this.IsActive()`, `this.EnsureActive()`; `currentCoroutineContext()` is the plain `ctx`, so `currentCoroutineContext().isActive` / `.ensureActive()` are `rt.IsActive(ctx)`, `rt.EnsureActive(ctx)` (P-135, Q264) |
 | `withTimeout(ms) { }` | `rt.WithTimeout(ctx, ms, …)`: a scope like `coroutineScope` that is cancelled after `ms` milliseconds and throws a `TimeoutCancellationException` (`Timed out waiting for 50 ms`) |
 | `withTimeoutOrNull(ms) { }` | the same, the result is `null` on a timeout (`rt.WithTimeoutPair`) |
 | `withContext(Dispatchers.IO) { }` | `rt.WithContext(ctx, rt.DispatchersIO, …)`: a scope; the dispatcher is ignored |
@@ -2031,6 +2033,7 @@ Cancellation is **cooperative**: it is the `context.Context` that every suspend 
 | Kotlin | Go |
 |---|---|
 | `Mutex()` | `new(sync.Mutex)` |
+| `Mutex(true)` (`Mutex(locked = true)`) | `rt.NewMutexLocked(true)`: held from the start (P-135, Q267). The `owner` parameters of kotlinx are not declared: they only serve its reentrancy check |
 | `m.lock()` (suspend) | `m.Lock()`: waits; not cancellable |
 | `m.unlock()` | `m.Unlock()` |
 | `m.tryLock()` | `m.TryLock()` |

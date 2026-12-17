@@ -4463,11 +4463,11 @@ class IrToGo(
             else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected)) expr(e)?.let { nilCollectionToAny(it, e.type, pos(e)) }
             else expr(e)
 
-        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isPlainFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
 
         /** True when the function type [from] is used as [to] and their Go `func` types differ (`func() *Circle` and `func() Shape`). */
         private fun funcWidens(from: IrType, to: IrType): Boolean {
-            if (funcParts(from)?.size != funcParts(to)?.size || funcParts(from) == null) return false
+            if (funcParts(from)?.size != funcParts(to)?.size || funcParts(from) == null || FuncTypes.isSuspendType(from) != FuncTypes.isSuspendType(to)) return false
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
             return a != b
@@ -4754,12 +4754,15 @@ class IrToGo(
             val p = pos(at)
             val f: GoExpr = if (simple) x else Ident("f", p)
             val names = (0 until from.size - 1).map { "p$it" }
-            val call = Call(f, names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], at) }, pos = p)
+            // P-135 (Q256): a `suspend` function value is the Go func with the context first; the adapter forwards its own
+            val suspending = FuncTypes.isSuspendType(fromType)
+            val ctxArg = if (suspending) listOf<GoExpr>(Ident(GoNameRules.CTX, p)) else emptyList()
+            val call = Call(f, ctxArg + names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], at) }, pos = p)
             // a `() -> Unit` seen as `() -> Any`: the call is a statement (it has no Go result), then the value is `Unit` (Q258, ADR-0003)
             val stmts: List<GoStmt> = if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
                 else if (TypeMapper.isUnit(from.last())) listOf(ExprStmt(call, p), Return(listOf(convertGo(CompositeLit(GoType.Struct(), emptyList(), p), to.last(), to.last(), at)), p))
                 else listOf(Return(listOf(convertGo(call, from.last(), to.last(), at)), p))
-            val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> Param(names[i], prm.type) }, sig.results), Block(stmts, p), p)
+            val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> if (suspending && i == 0) Param(GoNameRules.CTX, prm.type) else Param(names[if (suspending) i - 1 else i], prm.type) }, sig.results), Block(stmts, p), p)
             if (simple) return lit
             val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", f, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
             else listOf(Return(listOf(lit), p))

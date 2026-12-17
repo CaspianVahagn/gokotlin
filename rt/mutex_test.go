@@ -35,3 +35,20 @@ func TestMutexIsLocked(t *testing.T) {
 		})
 	}
 }
+
+func TestNewMutexLocked(t *testing.T) {
+	tests := []struct {
+		name   string
+		locked bool
+	}{
+		{name: "free", locked: false},
+		{name: "held", locked: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := MutexIsLocked(NewMutexLocked(tc.locked)); got != tc.locked {
+				t.Fatalf("MutexIsLocked(NewMutexLocked(%v)) = %v", tc.locked, got)
+			}
+		})
+	}
+}

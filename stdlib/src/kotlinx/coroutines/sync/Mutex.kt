@@ -15,6 +15,10 @@ public class Mutex {
     @GoIntrinsic("new(sync.Mutex)")
     public constructor()
 
+    /** `Mutex(locked = true)`: a lock that is held from the start (P-135, Q267). The `owner` parameters of kotlinx are not declared: they only serve its reentrancy check. */
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewMutexLocked(\$0)")
+    public constructor(locked: Boolean)
+
     /** Waits until the lock is free and takes it. Not cancellable: a coroutine waiting here is not woken by its cancellation (ADR-0029, deviation). */
     @GoIntrinsic("\$0.Lock()", statement = true)
     public suspend fun lock()

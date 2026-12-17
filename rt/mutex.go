@@ -11,3 +11,12 @@ func MutexIsLocked(m *sync.Mutex) bool {
 	}
 	return true
 }
+
+// NewMutexLocked is `Mutex(locked)` (P-135, Q267): a mutex that is held from the start when locked is true.
+func NewMutexLocked(locked bool) *sync.Mutex {
+	m := new(sync.Mutex)
+	if locked {
+		m.Lock()
+	}
+	return m
+}

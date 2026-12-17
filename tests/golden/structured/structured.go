@@ -119,7 +119,11 @@ func main() {
 			}))
 		}
 //line structured.kt:47:10
-		rt.JoinAllList(ctx, jobs)
+		for _, j := range jobs {
+//line structured.kt:47:10
+			j.Join(ctx)
+		}
+//line structured.kt:48:18
 		result_1 := make([]bool, 0, len(jobs))
 //line structured.kt:48:18
 		for _, it := range jobs {

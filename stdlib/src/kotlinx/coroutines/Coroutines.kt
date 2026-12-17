@@ -98,13 +98,14 @@ public suspend fun <T> awaitAll(vararg deferreds: Deferred<T>): List<T>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.AwaitAllList(ctx, \$0)")
 public suspend fun <T> Collection<Deferred<T>>.awaitAll(): List<T>
 
-/** `joinAll(j1, j2)`: [Job.join] of each. */
+/** `joinAll(j1, j2)`: [Job.join] of each. A spread (`joinAll(*jobs)`) is not supported (a Go slice of `Deferred` is no `[]Job`): use `jobs.toList().joinAll()`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.JoinAll(ctx, \$0)")
 public suspend fun joinAll(vararg jobs: Job)
 
-/** `jobs.joinAll()`. */
-@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.JoinAllList(ctx, \$0)")
-public suspend fun Collection<Job>.joinAll()
+/** `jobs.joinAll()`, also of a `List<Deferred<T>>` (P-135, Q259). */
+public suspend inline fun Collection<Job>.joinAll() {
+    for (j in this) j.join()
+}
 
 /**
  * Suspends until the coroutine is cancelled and then throws the [CancellationException]; it never returns normally. What a child that has nothing to do
@@ -192,7 +193,7 @@ public fun <T> CoroutineScope.async(context: CoroutineContext, block: suspend Co
 public suspend fun <T> withContext(context: CoroutineContext, block: suspend CoroutineScope.() -> T): T
 
 /** The context of the calling coroutine: the `ctx` of the Go function. */
-@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CurrentContext(ctx)")
+@GoIntrinsic("ctx")
 public suspend fun currentCoroutineContext(): CoroutineContext
 
 /** The context of this scope's coroutine. */

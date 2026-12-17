@@ -205,9 +205,9 @@ func main() {
 //line cancellation.kt:102:5
 		fmt.Println(onDefault.Await(ctx))
 //line cancellation.kt:105:5
-		fmt.Println(rt.IsActive(rt.CurrentContext(ctx)))
+		fmt.Println(rt.IsActive(ctx))
 		fmt.Println(rt.IsActive(this.Context()))
-		rt.EnsureActive(rt.CurrentContext(ctx))
+		rt.EnsureActive(ctx)
 //line cancellation.kt:110:5
 		rt.Delay(ctx, 5)
 		rt.Yield(ctx)
