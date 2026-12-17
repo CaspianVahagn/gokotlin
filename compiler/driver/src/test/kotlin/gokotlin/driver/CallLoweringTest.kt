@@ -136,7 +136,7 @@ class CallLoweringTest {
         val boxed = go(dir, "class Box\n\nprivate fun f(b: Box?) = \"\$b\"\n\nfun main() {\n    println(f(null))\n}\n")
         assertTrue("rt.ToString(rt.IfaceOrNil[any](b))" in boxed, boxed)
         val code = go(dir, "private fun f(s: String?, n: Int?) = \"\$s \$n\"\n\nfun main() {\n    println(f(null, 2))\n}\n")
-        assertTrue("rt.Str(s) + \" \" + rt.Str(n)" in code, code)
+        assertTrue("rt.StrString(s) + \" \" + rt.StrInt(n)" in code, code)
     }
 
     // ---------------------------------------------------------------- top-level properties
