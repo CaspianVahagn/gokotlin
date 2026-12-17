@@ -1524,9 +1524,9 @@ class IrToGo(
                 params.mapIndexed { i, prm -> Param("p$i", goType(prm, if (variadic && i == params.lastIndex) prm.varargElementType!! else prm.type) ?: return null) }
             val args = listOfNotNull(receiver?.let { Ident("r", p) }) +
                 params.mapIndexed { i, prm -> Ident("p$i", p).let { if (TypeMapper.optParam(prm)) Call(Selector(Ident(rt, p), "OptBox", p), listOf(it), pos = p) else it } }
-            // P-349: Kotlin evaluates the receiver of a bound reference once, when the reference is made; the adapter calls the Go method value made then
+            // P-349 / P-364 (Q863): Kotlin evaluates the receiver of a bound reference once, when the reference is made; the adapter calls the Go method value made then
             // (`func(m func(string) (Node, int)) func(string) *rt.Pair[Node, int] { ... }(make().Open)`) unless the receiver is a value that cannot change
-            val once = pairs != null && fn is Selector && receiver == null && !stableBoundReceiver(at)
+            val once = fn is Selector && receiver == null && !stableBoundReceiver(at)
             val call = Call(if (once) Ident("m", p) else fn, args, ellipsis = variadic, pos = p)
             val noResult = TypeMapper.isNoResult(target.returnType)
             val result: GoExpr = when {

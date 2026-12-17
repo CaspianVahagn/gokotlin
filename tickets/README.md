@@ -544,7 +544,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-361 | **Probably silently wrong.** `x is Box<*>` tests the structural erased `BoxAny` interface (Q844) | P-354 | major |
 | [x] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
 | [ ] | P-363 | `@Throws` functions with a `Pair` / `Triple` result as `(A, B, error)` (P-349 follow-up; keeps `(*rt.Pair, error)` until then) | P-349 | major |
-| [ ] | P-364 | **Silently wrong.** A bound reference to an `rt.Opt` member (`next()::find`, a `var` receiver) evaluates the receiver at every call (Q863) | P-348, P-349 | drone |
+| [x] | P-364 | **Silently wrong.** A bound reference to an `rt.Opt` member (`next()::find`, a `var` receiver) evaluates the receiver at every call (Q863) | P-348, P-349 | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
