@@ -106,6 +106,10 @@
 <td><code dir="auto">rt.ToString(x)</code>, which prints the value’s <code dir="auto">toString()</code> or <code dir="auto">null</code></td>
 </tr>
 <tr>
+<td><code dir="auto">PathError?</code> (a nullable Go struct pointer), <code dir="auto">fs.FS?</code> (a nullable Go interface)</td>
+<td><code dir="auto">rt.StrPtr</code> / <code dir="auto">rt.StrAny</code>: <code dir="auto">null</code> for nil, else what Go prints for the value (its <code dir="auto">Error()</code> or <code dir="auto">String()</code> text, P-360), not Go’s <code dir="auto">&lt;nil&gt;</code></td>
+</tr>
+<tr>
 <td><code dir="auto">Iterable&lt;T&gt;</code>, <code dir="auto">Iterable&lt;T&gt;?</code></td>
 <td><code dir="auto">rt.ToString(xs)</code>: a list given to it prints <code dir="auto">[1, 2, 3]</code>, a class of the program its <code dir="auto">toString()</code>, a widened view the <code dir="auto">toString()</code> of its source, null <code dir="auto">null</code>; <code dir="auto">println(xs)</code> and <code dir="auto">print(xs)</code> print the same</td>
 </tr>

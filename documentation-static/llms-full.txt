@@ -511,7 +511,7 @@ Only the explicit operator changes. A **smart cast** stays the plain assertion, 
 
 A value `t: T` of a type parameter needs one more step. In Go it holds what its type argument is: a `T = Circle?` holds null as the typed nil `(*Circle)(nil)`, and a typed nil inside an interface is not `== nil`, so `any(t).(*Circle)` succeeds where Kotlin’s `t is Circle` is `false`; a `T = Int?` holds the box `*int`, which is not its value, so `any(t).(int)` fails where Kotlin’s `t is Int` is `true`. The operand of a type test, cast, smart cast or type switch of such a `t` is therefore `rt.Erase(t)`, Kotlin’s `Any?` of it: nil for any nil, the value of a box (Q565). The same holds where `t` is given to `Any` or `Any?` (an argument, a local, a result, a collection element): the receiver tests it later and must see the same value (Q567). A `T` bounded by a non-null class of the program skips it, because its values are never nil and never a box; an unchecked cast to a type parameter (`t as R`) skips it too, so a box or a typed nil passes as the Go type argument it is ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)).
 
-For an open class the check is against the Go **interface**, which has an unexported marker method so a type with the same methods by accident is not accepted ([Classes](/gokotlin/decisions/classes-and-inheritance/)). Exception classes use the same marker scheme, which makes `catch (e: X)` exactly `rt.Is[rt.X]`.
+For an open class the check is against the Go **interface**, which has an unexported marker method so a type with the same methods by accident is not accepted ([Classes](/gokotlin/decisions/classes-and-inheritance/)). A Kotlin interface has its marker too (P-354), so `x is Shape` is nominal. A generic class is nominal as well (P-361): `x is Box<*>` is true only for an instance of `Box` (or of a subclass, when `Box` is open), not for another class with the same members. Exception classes use the same marker scheme, which makes `catch (e: X)` exactly `rt.Is[rt.X]`.
 
 ## Alternatives considered
 
@@ -740,14 +740,14 @@ The inheritance lowering makes the output less idiomatic, so classes stay final 
 
 [Section titled “The rule”](#the-rule)
 
-| Kotlin                         | Go                                                     | Rule                                            |
-| ------------------------------ | ------------------------------------------------------ | ----------------------------------------------- |
-| `List<T>`                      | `[]T`                                                  | D13                                             |
-| `MutableList<T>`               | `*[]T`; a bare `[]T` for a local nobody else can reach | D13, ADR-0004                                   |
-| `Map<K,V>` / `MutableMap<K,V>` | `map[K]V`                                              | D14                                             |
-| `Set<T>`                       | `map[T]struct{}`                                       | D15                                             |
-| `Pair<A,B>`, `Triple`          | `*rt.Pair[A,B]`, `*rt.Triple[A,B,C]`                   | ADR-0007                                        |
-| `Sequence<T>`                  | `iter.Seq[T]`                                          | see [Sequences](/gokotlin/decisions/sequences/) |
+| Kotlin                         | Go                                                                                         | Rule                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `List<T>`                      | `[]T`                                                                                      | D13                                             |
+| `MutableList<T>`               | `*[]T`; a bare `[]T` for a local nobody else can reach                                     | D13, ADR-0004                                   |
+| `Map<K,V>` / `MutableMap<K,V>` | `map[K]V`                                                                                  | D14                                             |
+| `Set<T>`                       | `map[T]struct{}`                                                                           | D15                                             |
+| `Pair<A,B>`, `Triple`          | `*rt.Pair[A,B]`, `*rt.Triple[A,B,C]` (a function’s result is Go’s results `(A, B)`, P-349) | ADR-0007                                        |
+| `Sequence<T>`                  | `iter.Seq[T]`                                                                              | see [Sequences](/gokotlin/decisions/sequences/) |
 
 Mutability of `List` versus `MutableList` is enforced by the Kotlin type checker only. Map and set iteration is **not** insertion order. A data class whose fields are all simple can be a map key or set element.
 
@@ -2044,7 +2044,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 
 [Section titled “The rule”](#the-rule)
 
-A Kotlin interface is a Go interface with the same name. A value of that type is a Go interface value and `null` is `nil`. A class implements an interface simply by having its methods, because Go is structural. A default method body is an unexported package function `<interface>_<method>(self I, ...)`, and a class that does not override it gets a generated forwarding method.
+A Kotlin interface is a Go interface with the same name. A value of that type is a Go interface value and `null` is `nil`. A class implements an interface by having its methods, and by the interface’s marker method: Go is structural, so every interface has an empty marker, `IsShape_()` (`isShape()` when the interface is not exported), that only its implementers have. Without it `x is Shape` would be true for any value with the same methods. A default method body is an unexported package function `<interface>_<method>(self I, ...)`, and a class that does not override it gets a generated forwarding method.
 
 gokotlin.kt
 
@@ -2078,6 +2078,7 @@ import "github.com/CaspianVahagn/gokotlin/rt"
 
 
 type Shape interface {
+  IsShape_()
   Name() string
   Area() float64
   Describe() string
@@ -2115,6 +2116,9 @@ func (c *Circle) Describe() string {
 }
 
 
+func (c *Circle) IsShape_() {}
+
+
 func TotalArea(shapes []Shape) float64 {
   total := 0.0
   for _, it := range shapes {
@@ -2126,7 +2130,7 @@ func TotalArea(shapes []Shape) float64 {
 
 In the **result.go** tab the default body of `describe` is the package function `shape_describe(self Shape)`, and `Circle.Describe` is the generated forwarder. `List<Shape>` is `[]Shape`, so `totalArea` loops over interface values.
 
-A property in an interface is a method (`Name()`, and `SetName(v)` for a `var`). A `sealed interface` keeps an unexported marker method, so it is closed for Go code as it is for Kotlin and a Go type switch works on it.
+A property in an interface is a method (`Name()`, and `SetName(v)` for a `var`). A `sealed interface` has an unexported marker method, so it is closed for Go code as it is for Kotlin and a Go type switch works on it.
 
 ## Why
 
@@ -2169,7 +2173,7 @@ A typealias alone would make a Kotlin-built value a plain `map[string]any` at ru
 * A class or `object` can implement a Go interface (Q164). A generic class can when it is final and its members have the Go signatures of the interface methods.
 * A `fun interface` is converted from a lambda by a generated func type, see [Classes](/gokotlin/decisions/classes-and-inheritance/).
 * A `Close() error` Go value gets a per-type `use` extension, because a Go `Close() error` is not the `rt.Closeable`.
-* An interface implemented from Go outside the generated package works when it has no unexported marker (a plain interface); sealed interfaces and open classes cannot be implemented from Go ([Export to Go](/gokotlin/decisions/export-to-go/)).
+* An interface implemented from Go outside the generated package works when its marker is exported (the Go type declares `IsNotifier_() {}`, P-354); a `sealed interface` (unexported marker) and open classes cannot be implemented from Go ([Export to Go](/gokotlin/decisions/export-to-go/)).
 
 ## Sources
 
@@ -3044,7 +3048,7 @@ A `value class` with one property is a named Go type of that property (`type Use
 
 Kotlin already gives the semantics a struct value needs: no identity (`===` is a compile error), no mutation (a value class has no `var` property) and a structural `equals`. The compiler and the IDE both run with Kotlin’s `FullValueClasses` feature.
 
-Phase 2 is implemented (P-348): a nullable struct value is `rt.Opt[T]` instead of the box, where its type is the whole type of a declaration. The later phase is planned and not implemented yet: `Pair` and `Triple` results of non-inline functions and interface methods as Go results `(A, B)` (phase 3, P-349, automatic in 0.11.0, which changes exported Go signatures); Go structs such as `time.Time` held by value (phase 4, P-350, 0.11.0, after P-310).
+Phase 2 is implemented (P-348): a nullable struct value is `rt.Opt[T]` instead of the box, where its type is the whole type of a declaration. Phase 3 is implemented (P-349, 0.11.0): `Pair` and `Triple` results of non-inline functions and interface methods are Go results `(A, B)`, with no pair allocated where the result is destructured. It changes exported Go signatures ([Pair and Triple](/gokotlin/guide/data-classes/#pair-results-of-functions)). The last phase is planned and not implemented yet: Go structs such as `time.Time` held by value (phase 4, P-350, 0.11.0, after P-310).
 
 ## Why
 
@@ -3332,9 +3336,6 @@ result.go
 package billing
 
 
-import "github.com/CaspianVahagn/gokotlin/rt"
-
-
 func TotalCents(unitCents int, quantity int, taxPercent int) int {
   net := unitCents * quantity
   tax := net * taxPercent / 100
@@ -3347,8 +3348,8 @@ func AverageEuros(totalCents int, items int) float64 {
 }
 
 
-func SplitEvenly(totalCents int, people int) *rt.Pair[int, int] {
-  return &rt.Pair[int, int]{First: totalCents / people, Second: totalCents % people}
+func SplitEvenly(totalCents int, people int) (int, int) {
+  return totalCents / people, totalCents % people
 }
 ```
 
@@ -4639,7 +4640,7 @@ func Seating(guests []string, seats []int) []*rt.Pair[string, int] {
 }
 
 
-func PassFail(scores []int) *rt.Pair[[]int, []int] {
+func PassFail(scores []int) ([]int, []int) {
   matching := &[]int{}
   rest := &[]int{}
   for _, it := range scores {
@@ -4649,7 +4650,7 @@ func PassFail(scores []int) *rt.Pair[[]int, []int] {
       *rest = append(*rest, it)
     }
   }
-  return &rt.Pair[[]int, []int]{First: *matching, Second: *rest}
+  return *matching, *rest
 }
 
 
@@ -7481,7 +7482,9 @@ package mail
 import "strconv"
 
 
-type Attachment interface{}
+type Attachment interface {
+  IsAttachment_()
+}
 
 
 type Image struct {
@@ -7494,6 +7497,9 @@ func NewImage(width int) *Image {
 }
 
 
+func (i *Image) IsAttachment_() {}
+
+
 type Pdf struct {
   Pages int
 }
@@ -7502,6 +7508,9 @@ type Pdf struct {
 func NewPdf(pages int) *Pdf {
   return &Pdf{Pages: pages}
 }
+
+
+func (p *Pdf) IsAttachment_() {}
 
 
 func Preview(file Attachment) string {
@@ -8599,7 +8608,7 @@ import (
 )
 
 
-func MinMax(values []int) *rt.Pair[int, int] {
+func MinMax(values []int) (int, int) {
   low := values[0]
   high := values[0]
   for _, v := range values {
@@ -8610,14 +8619,12 @@ func MinMax(values []int) *rt.Pair[int, int] {
       high = v
     }
   }
-  return &rt.Pair[int, int]{First: low, Second: high}
+  return low, high
 }
 
 
 func Range(values []int) int {
-  _t1 := MinMax(values)
-  low := _t1.First
-  high := _t1.Second
+  low, high := MinMax(values)
   return high - low
 }
 
@@ -8661,12 +8668,11 @@ import (
   "strings"
 
 
-  "github.com/CaspianVahagn/gokotlin/rt"
   "github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 
-func ParseRgb(hex string) *rt.Triple[int, int, int] {
+func ParseRgb(hex string) (int, int, int) {
   text := hex
   var _t1 string
   if strings.HasPrefix(text, "#") {
@@ -8675,15 +8681,12 @@ func ParseRgb(hex string) *rt.Triple[int, int, int] {
     _t1 = text
   }
   value := strutil.AtoiRadix(_t1, 16)
-  return &rt.Triple[int, int, int]{First: value >> 16 & 255, Second: value >> 8 & 255, Third: value & 255}
+  return value >> 16 & 255, value >> 8 & 255, value & 255
 }
 
 
 func Brightness(hex string) int {
-  _t1 := ParseRgb(hex)
-  r := _t1.First
-  g := _t1.Second
-  b := _t1.Third
+  r, g, b := ParseRgb(hex)
   return (r*299 + g*587 + b*114) / 1000
 }
 ```
@@ -8725,7 +8728,9 @@ package layout
 import "github.com/CaspianVahagn/gokotlin/rt"
 
 
-type Shape interface{}
+type Shape interface {
+  IsShape_()
+}
 
 
 type Square struct {
@@ -8738,27 +8743,31 @@ func NewSquare(side int) *Square {
 }
 
 
-func AsAny(cell *rt.Pair[*int, string]) *rt.Pair[any, any] {
-  return &rt.Pair[any, any]{First: rt.AnyOrNil(cell.First), Second: cell.Second}
+func (s *Square) IsShape_() {}
+
+
+func AsAny(cell *rt.Pair[*int, string]) (any, any) {
+  return rt.AnyOrNil(cell.First), cell.Second
 }
 
 
-func Widen(labelled *rt.Pair[*Square, string]) *rt.Pair[Shape, string] {
-  return rt.WidenPair[Shape, string](labelled)
+func Widen(labelled *rt.Pair[*Square, string]) (Shape, string) {
+  _t1 := rt.WidenPair[Shape, string](labelled)
+  return _t1.First, _t1.Second
 }
 
 
-func LazyShape(factory *rt.Pair[string, func() *Square]) *rt.Pair[string, func() Shape] {
-  return &rt.Pair[string, func() Shape]{First: factory.First, Second: func(f func() *Square) func() Shape {
+func LazyShape(factory *rt.Pair[string, func() *Square]) (string, func() Shape) {
+  return factory.First, func(f func() *Square) func() Shape {
     return func() Shape {
       return f()
     }
-  }(factory.Second)}
+  }(factory.Second)
 }
 
 
-func Defaults() *rt.Pair[*int, *string] {
-  return &rt.Pair[*int, *string]{First: rt.Ptr(3), Second: rt.Ptr("untitled")}
+func Defaults() (*int, *string) {
+  return rt.Ptr(3), rt.Ptr("untitled")
 }
 ```
 
@@ -8768,7 +8777,13 @@ The widened pair is a new pair of the target type, and `asAny(p).first is Int` i
 
 [Section titled “Destructuring a pair from an inline function”](#destructuring-a-pair-from-an-inline-function)
 
-When an `inline` function returns `Pair(a, b)` or `-1 to -1` at each of its exits, and the call destructures it (`val (w, pos) = indentWidth(line, 0)`), no pair is made. The two variables are declared first, and each `return` assigns them in the order of the arguments, so Go has no pair that escapes to the heap from the inlined loop (P-331). The same holds for a `Triple`, and for an `if` or a `when` whose branches build the tuple. A pair that the function stores, passes, compares or returns as it is at some exit is still a pair, and a pair returned by a function that is not `inline` is still a `*rt.Pair`.
+When an `inline` function returns `Pair(a, b)` or `-1 to -1` at each of its exits, and the call destructures it (`val (w, pos) = indentWidth(line, 0)`), no pair is made. The two variables are declared first, and each `return` assigns them in the order of the arguments, so Go has no pair that escapes to the heap from the inlined loop (P-331). The same holds for a `Triple`, and for an `if` or a `when` whose branches build the tuple. A pair that the function stores, passes, compares or returns as it is at some exit is still a pair. For a function that is not `inline`, see the next section.
+
+### Pair results of functions
+
+[Section titled “Pair results of functions”](#pair-results-of-functions)
+
+A function, a member or an interface method that returns `Pair` or `Triple` (or a nullable one) has Go’s multiple results: `fun split(s: String): Pair<String, String>` is `func Split(s string) (string, string)`, `return a to b` is `return a, b`, and `val (a, b) = split(s)` is `a, b := Split(s)`, with no pair on the heap. Where the pair itself is used (kept in a variable, passed, compared, printed or read through `.first`), the compiler makes it at the call. A nullable result is null through a *niche*: the first component whose type is a non-null class or interface of the program is `nil` for null, so `Pair<Node, State>?` is `(Node, State)` and `val (node, state) = parser.open(line) ?: continue` continues when `node` is `nil`. Without such a component the results end with a flag: `Pair<String, Int>?` is `(string, int, bool)`. An override has the Go results of the member it overrides. Not affected: `inline` functions (above), lambdas, function types, properties, `operator` functions, a `@Throws` function (it still returns `*rt.Pair`), and a method that implements a method of a Go interface.
 
 ## Data classes as map keys
 
@@ -11315,7 +11330,7 @@ A Kotlin interface is a Go interface, a final class is a struct, and an open or 
 
 [Section titled “Interfaces”](#interfaces)
 
-An interface is a Go interface of the same name. A class implements it by having the methods, since Go is structural, so the class only lists the interface in Kotlin. An interface property is a getter method (`Channel()`). A default method body is an unexported package function (`notifier_describe(self Notifier)`), and every class that does not override it gets a generated forwarding method.
+An interface is a Go interface of the same name. A class implements it by having the methods, so the class only lists the interface in Kotlin. Go’s structural typing would let any type with the same methods pass as the interface, so every interface also has an empty marker method (`IsNotifier_()`, or `isNotifier()` when the interface is not exported) that only its implementers have. `is`, `as` and `when` therefore answer as Kotlin does. An interface property is a getter method (`Channel()`). A default method body is an unexported package function (`notifier_describe(self Notifier)`), and every class that does not override it gets a generated forwarding method.
 
 gokotlin.kt
 
@@ -11357,6 +11372,7 @@ import "strings"
 
 
 type Notifier interface {
+  IsNotifier_()
   Channel() string
   Send(message string) bool
   Describe() string
@@ -11394,6 +11410,9 @@ func (e *EmailNotifier) Describe() string {
 }
 
 
+func (e *EmailNotifier) IsNotifier_() {}
+
+
 type SmsNotifier struct {
   phone    string
   channel_ string
@@ -11418,6 +11437,9 @@ func (s *SmsNotifier) Send(message string) bool {
 func (s *SmsNotifier) Describe() string {
   return "SMS to " + s.phone
 }
+
+
+func (s *SmsNotifier) IsNotifier_() {}
 
 
 func Broadcast(notifiers []Notifier, message string) int {
@@ -11468,6 +11490,7 @@ import "github.com/CaspianVahagn/gokotlin/rt/strutil"
 
 
 type Rule interface {
+  IsRule_()
   Check(value string) bool
 }
 
@@ -11478,6 +11501,9 @@ type ruleFunc func(value string) bool
 func (f ruleFunc) Check(value string) bool {
   return f(value)
 }
+
+
+func (f ruleFunc) IsRule_() {}
 
 
 var NotBlank = ruleFunc(func(it string) bool {
@@ -11678,7 +11704,9 @@ package payments
 import "github.com/CaspianVahagn/gokotlin/rt"
 
 
-type Payment interface{}
+type Payment interface {
+  IsPayment_()
+}
 
 
 type Card struct {
@@ -11691,6 +11719,9 @@ func NewCard(last4 string) *Card {
 }
 
 
+func (c *Card) IsPayment_() {}
+
+
 type Invoice struct {
   Days int
 }
@@ -11699,6 +11730,9 @@ type Invoice struct {
 func NewInvoice(days int) *Invoice {
   return &Invoice{Days: days}
 }
+
+
+func (i *Invoice) IsPayment_() {}
 
 
 func Summary(payment any) string {
@@ -12947,10 +12981,8 @@ result.go
 package pricing
 
 
-import "github.com/CaspianVahagn/gokotlin/rt"
-
-
 type PriceRule interface {
+  IsPriceRule_()
   Apply(cents int) int
 }
 
@@ -12960,12 +12992,12 @@ func PercentOff(percent int) PriceRule {
 }
 
 
-func CountingRule(rule PriceRule) *rt.Pair[PriceRule, func() int] {
+func CountingRule(rule PriceRule) (PriceRule, func() int) {
   calls := 0
   counted := newCountingRuleObj1(&calls, rule)
-  return &rt.Pair[PriceRule, func() int]{First: counted, Second: func() int {
+  return counted, func() int {
     return calls
-  }}
+  }
 }
 
 
@@ -12984,6 +13016,9 @@ func (p *percentOffObj1) Apply(cents int) int {
 }
 
 
+func (p *percentOffObj1) IsPriceRule_() {}
+
+
 type countingRuleObj1 struct {
   calls *int
   rule  PriceRule
@@ -12999,6 +13034,9 @@ func (c *countingRuleObj1) Apply(cents int) int {
   *c.calls++
   return c.rule.Apply(cents)
 }
+
+
+func (c *countingRuleObj1) IsPriceRule_() {}
 ```
 
 ## Mapping
@@ -14168,6 +14206,7 @@ Why: [Sequences](/gokotlin/decisions/sequences/).
 | `Any`                                                                                                                      | `rt.ToString(x)`, which prints the value as Kotlin does (`5.0` for a `Double`, a class’s `toString()`)                                                                                                      |
 | `Int?`                                                                                                                     | `rt.Str(x)`, which prints the value or `null`                                                                                                                                                               |
 | `Any?`, `Comparable<*>`, `Comparable<*>?` (a value of a mixed literal: `"${mixed["n"]}"` of `mapOf("n" to 1, "s" to "x")`) | `rt.ToString(x)`, which prints the value’s `toString()` or `null`                                                                                                                                           |
+| `PathError?` (a nullable Go struct pointer), `fs.FS?` (a nullable Go interface)                                            | `rt.StrPtr` / `rt.StrAny`: `null` for nil, else what Go prints for the value (its `Error()` or `String()` text, P-360), not Go’s `<nil>`                                                                    |
 | `Iterable<T>`, `Iterable<T>?`                                                                                              | `rt.ToString(xs)`: a list given to it prints `[1, 2, 3]`, a class of the program its `toString()`, a widened view the `toString()` of its source, null `null`; `println(xs)` and `print(xs)` print the same |
 
 Adjacent literals merge at compile time, and `strconv` and `rt` are imported only when used.
@@ -15347,7 +15386,7 @@ Each example below shows the Kotlin source and, in the **result.go** tab, the Go
 
 [Section titled “Several results”](#several-results)
 
-`cut` returns three values in Go (`before, after string, found bool`). In Kotlin that is a `Triple`, and `val (name, value, found) = cut(...)` assigns the three Go results directly, with no tuple in between (result.go tab). A Kotlin `Pair` that you return is an `*rt.Pair`.
+`cut` returns three values in Go (`before, after string, found bool`). In Kotlin that is a `Triple`, and `val (name, value, found) = cut(...)` assigns the three Go results directly, with no tuple in between (result.go tab). A `Pair` or `Triple` that a Kotlin function returns is Go’s results as well: `splitHeader` below is `(string, string, bool)` (a nullable pair ends with a flag), and a call that keeps the pair as a value makes it.
 
 gokotlin.kt
 
@@ -15372,20 +15411,15 @@ result.go
 package http1
 
 
-import (
-  "strings"
+import "strings"
 
 
-  "github.com/CaspianVahagn/gokotlin/rt"
-)
-
-
-func SplitHeader(line string) *rt.Pair[string, string] {
+func SplitHeader(line string) (string, string, bool) {
   name, value, found := strings.Cut(line, ":")
   if !found {
-    return nil
+    return "", "", false
   }
-  return &rt.Pair[string, string]{First: strings.TrimSpace(name), Second: strings.TrimSpace(value)}
+  return strings.TrimSpace(name), strings.TrimSpace(value), true
 }
 ```
 
@@ -19790,17 +19824,18 @@ A `suspend` function is `F(ctx context.Context, ...)` for Go. Cancelling the Go 
 
 [Section titled “Types”](#types)
 
-| Kotlin                                | Go                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `class Point(val x: Int, var y: Int)` | `NewPoint(x, y) *Point`, fields `p.X`, `p.Y`, methods              |
-| `enum class Color`                    | `type Color int`, `ColorRed`, `ColorEntries`, `ColorValueOf(name)` |
-| `object Registry`                     | a variable (exported when the library has several Kotlin packages) |
-| `interface Named` with defaults       | a Go interface; a Go type can implement it                         |
-| `sealed interface Expr`               | a Go interface with an unexported marker; Go cannot implement it   |
-| `open class Animal`                   | interface `Animal`, struct `AnimalBase`, `NewAnimal(name)`         |
-| `MutableList<T>` parameter            | `*[]T`                                                             |
-| `String?`, `Int?`                     | `*string`, `*int`                                                  |
-| `Pair<A, B>`, `Result<T>`             | `*rt.Pair[A, B]`, `*rt.Result[T]`                                  |
+| Kotlin                                                                      | Go                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `class Point(val x: Int, var y: Int)`                                       | `NewPoint(x, y) *Point`, fields `p.X`, `p.Y`, methods                                                                                                                                                                                                      |
+| `enum class Color`                                                          | `type Color int`, `ColorRed`, `ColorEntries`, `ColorValueOf(name)`                                                                                                                                                                                         |
+| `object Registry`                                                           | a variable (exported when the library has several Kotlin packages)                                                                                                                                                                                         |
+| `interface Named` with defaults                                             | a Go interface with the marker `IsNamed_()`; a Go type can implement it by declaring the marker too (`func (g goNamed) IsNamed_() {}`, P-354)                                                                                                              |
+| `sealed interface Expr`                                                     | a Go interface with an unexported marker; Go cannot implement it                                                                                                                                                                                           |
+| `open class Animal`                                                         | interface `Animal`, struct `AnimalBase`, `NewAnimal(name)`                                                                                                                                                                                                 |
+| `MutableList<T>` parameter                                                  | `*[]T`                                                                                                                                                                                                                                                     |
+| `String?`, `Int?`                                                           | `*string`, `*int`                                                                                                                                                                                                                                          |
+| `Pair<A, B>` / `Triple` result of a function or method                      | Go results `(A, B)` (P-349; a nullable one has a niche component or a trailing `ok bool`, see [Pair and Triple](/gokotlin/guide/data-classes/#pair-and-triple)); a Go type that implements a Kotlin interface with such a method declares the same results |
+| `Pair<A, B>` elsewhere (parameter, property, `@Throws` result), `Result<T>` | `*rt.Pair[A, B]`, `*rt.Result[T]`                                                                                                                                                                                                                          |
 
 A `val` of a final class is a field that Go can write. Changing `val x = 1` into `val x get() = 1` turns the field into a method, which is an API break that Kotlin does not see. That is what `api.txt` is for.
 
@@ -19869,7 +19904,7 @@ The tree is `go.mod` (requiring `rt` at the version of the exporting `gokt`), `g
 * The Go surface is derived from Kotlin visibility (D22), not from a separate API definition.
 * Go subclasses of an exported open class are possible but not promised: they fix the layout of the class model as public API.
 * Not supported: `@Throws` on members of interfaces, open or abstract classes, overrides, member functions with type parameters of their own, `inline` functions and `main`. A generic top-level function and a member of a generic final class do have the wrapper (`func First[T any](xs []T) (T, error)`).
-* Public signatures mention `rt` types (`rt.Pair`, `rt.Result`); the consumer’s `go.mod` requires `rt`.
+* Public signatures mention `rt` types (`rt.Pair` of a parameter or a property, `rt.Result`); the consumer’s `go.mod` requires `rt`. A `Pair` or `Triple` result is Go’s results, so it does not.
 * `api.txt` lists the methods of a class that come from its embedded base (`method (*Dog) Name() string`); struct tags, constant values and parameter names are not in it.
 * `@GoOverloads` variants are for Go callers; Kotlin code calls the function with its defaults.
 * `internal` and `protected` declarations are exported when the library has several packages and are marked `// internal` or `// protected` in `api.txt`, outside the stability promise (P-328).
@@ -21367,7 +21402,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | `Unit`, `Nothing`                                                                                  | no result, `panic`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | class                                                                                              | struct, used as `*T`; constructor `NewT(...)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | open / abstract class                                                                              | interface `T` + struct `TBase` (virtual calls through `self`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| interface                                                                                          | Go interface; defaults are package functions with forwarders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| interface                                                                                          | Go interface with the marker `IsX_()` (nominal `is` / `as`); defaults are package functions with forwarders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | enum class                                                                                         | `type E int`, constants `EValue`, table methods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | sealed interface / class                                                                           | Go interface with marker; `when` is a type switch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | value class (one property)                                                                         | named Go type of the property                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -21381,7 +21416,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | `List<T>` / `MutableList<T>`                                                                       | `[]T` / `*[]T`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Map<K,V>` / `Set<T>`                                                                              | `map[K]V` / `map[T]struct{}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `Sequence<T>`                                                                                      | `iter.Seq[T]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `Pair`, `Triple`                                                                                   | `*rt.Pair`, `*rt.Triple`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `Pair`, `Triple`                                                                                   | `*rt.Pair`, `*rt.Triple`; as a function’s result, Go’s results `(A, B)` (P-349)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `(A) -> R`                                                                                         | `func(A) R`; `suspend` adds `context.Context` first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `T.() -> R`                                                                                        | `func(*T) R`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | generic class / function                                                                           | Go generics; generic members of a final class are package functions `Box_map`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -21390,7 +21425,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | `suspend fun f()`                                                                                  | `F(ctx context.Context, ...)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Go `error` result                                                                                  | thrown `GoError`; twin `fResult` returns `Result`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Go `(T, error)`, `context.Background()`, a functional option, a `bind.nonNull` symbol              | non-null `T` (no `!!`), checked at the call (`rt.NonNil`) except the built-in symbols, which are trusted (P-320; still checked: `r.url`, `Listener.Addr`); the twin is `Result<T?>`. Built in, no `!!`: `os.Stdin` / `Stdout` / `Stderr`, `io.Discard`, `net.Listener.Addr` (`listener.addr()`), the `base64` / `base32` encodings, `hmac.New`, `httptest.NewRequest` / `NewRecorder` / `NewServer`, `bufio.New*`, `bytes.NewBuffer` / `NewReader`, `strings.NewReader`, `http.MaxBytesReader`, `slog.New` / `NewJSONHandler` / `NewTextHandler`, `sql.DB.BeginTx` / `Conn.BeginTx`, `DB.QueryRow` / `QueryRowContext` / `Tx.QueryRow` / `Conn.QueryRowContext`, the entries of `os.ReadDir` (`List<DirEntry>`), the field `http.Request.URL` (`r.url`). `bind.nonNull` also takes a field: `<path>.<Type>.<Field>`, and a method of a Go interface. A Kotlin `override` of such a checked result may declare `T?` and return `null` (Go gets nil); a call through the interface stays `T`, checked; IntelliJ shows that override red, the build accepts it; a bare `= null` override needs the type written (P-315) |
-| Go multiple results                                                                                | `Pair`, `Triple` (`val (a, b) = f()`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Go multiple results                                                                                | `Pair`, `Triple` (`val (a, b) = f()`); a function returning `Pair` / `Triple` is Go’s results `(A, B)` (P-349), a nullable one is niche `nil` or a trailing `bool`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Go defined func type (`tea.Cmd`, `http.HandlerFunc`)                                               | nullable in results, parameters, fields (`init(): Cmd?`); a `vararg` of func / interface / pointer elements takes nulls (`vararg cmds: Cmd?`); `List<Cmd>` elements stay non-null (P-154, P-164)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Go defined map / slice type (`http.Header`, `url.Values`, `sort.StringSlice`, `jwt.MapClaims`)     | constructible: `Header()` is `make(http.Header)`, `StringSlice()` is `sort.StringSlice{}` (P-158); map members `c[k]` (`V?`), `c[k] = v`, `k in c`, `remove` (returns Unit), `clear`, `size`, `keys`, `values`, `for ((k, v) in c)`; slice `s[i]`, `s[i] = v`, `size`, `for (e in s)` (P-316). Not a Kotlin `Map`/`List` (no `filter`/`forEach`); a Go method’s name wins (`Header.get` is Go’s `Get`, no `h[k]`); none for generic or converted types; `x as MapClaims` from a Go interface is unsupported                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Go `[]byte`                                                                                        | `ByteArray` (`s.toByteArray()` in, `String(b)` / `b.decodeToString()` out; was `List<Byte>` before P-166); a parameter of a call is `ByteArray?` (`null` is the nil slice), except in Go interface methods and their implementations (`override fun write(p: ByteArray)`); the exception is `additionalData` of `cipher.AEAD.Seal` / `Open`, `ByteArray?` (P-297)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
