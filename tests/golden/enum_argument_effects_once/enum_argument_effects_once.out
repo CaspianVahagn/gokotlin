@@ -1,0 +1,41 @@
+tick dup 1
+tick a1 2
+tick a2 3
+tick b1 4
+tick b2 5
+tick triangle 6
+tick pentagon 7
+tick default 8
+tick default 9
+tick seen 10
+tick z1 11
+tick w2 12
+tick cross 13
+tick r1 14
+tick r2 15
+tick r3 16
+init A dup#1
+init Z z1#11
+init W w2#12
+main 16
+dup#1 dup#1
+A a1#2 a2#3
+B b1#4 b2#5
+C c1 c2
+TRIANGLE TRIANGLE#6 triangle#6 has 3 sides
+SQUARE SQUARE square: 4
+PENTAGON PENTAGON#7 pentagon#7 is big
+A a default#8
+B b given
+C c default#9
+seen#10 10
+Z z1#11 z1#11 10
+W w2#12 w2#12 20
+A a b
+B cross#13 a!
+A a b1
+B r1#14a r2#15b1
+C r3#16r1#14a c
+RED 16711680 #ff0000 8355840 8355840
+GREEN 65280 #00ff00 32640 32640
+calls 16

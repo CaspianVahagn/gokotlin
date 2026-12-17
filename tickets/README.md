@@ -538,7 +538,8 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
 | [x] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |
 | [ ] | P-354 | **Silently wrong.** `is` / `as` of a Kotlin interface with the Go method set of another type is structural (Q834) | — | major |
-| [ ] | P-355 | **Silently wrong.** An enum entry argument with an effect runs once per read of its parameter (Q843) | P-323 | major |
+| [x] | P-355 | **Silently wrong.** An enum entry argument with an effect runs once per read of its parameter (Q843) | P-323 | major |
+| [ ] | P-359 | Enum initialisation leftovers: impure body initialisers per entry (**silently wrong**), lambda argument with `try` (crash), table-only init cycles (Q848, Q849, Q842) | P-355 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -743,8 +743,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             else -> {}
         }
         out += Entry(EnumNamesKey(c), false, lower + "Names", lower + "Names", emptyList())
-        // P-321, P-323: the arguments of an entry's own call or of a secondary constructor's `this(...)` that need statements are package variables of the entry: `tagALabel`
-        for (e in c.declarations.filterIsInstance<IrEnumEntry>()) for ((_, call) in enumArgumentHeads(c, e)) for (p in call.symbol.owner.parameters) {
+        // P-321, P-323, P-355: the arguments of an entry's own call or of a secondary constructor's `this(...)` that need statements or run code are package variables of
+        // the entry: `tagALabel`
+        for (e in c.declarations.filterIsInstance<IrEnumEntry>()) for (a in enumArgumentHeads(c, e)) for (p in a.vars) {
             val n = lower + pascal(e.name.asString()) + GoNameRules.sanitize(p.name.asString()).replaceFirstChar { it.uppercaseChar() }
             out += Entry(EntryArgKey(e, p), false, n, n, emptyList())
         }
@@ -779,7 +780,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         return s.replaceFirstChar { it.uppercaseChar() }
     }
 
-    /** P-321, P-323: the package variable that holds the entry [e]'s argument for the constructor parameter [p] (a call with statements, [enumArgumentHeads]). */
+    /** P-321, P-323, P-355: the package variable that holds the entry [e]'s argument for the constructor parameter [p] (an argument that needs statements or runs code, [enumArgumentHeads]). */
     fun entryArgument(e: IrEnumEntry, p: IrValueParameter): String? = entryArgs[EntryArgKey(e, p)]
 
     /** The Go constant of an enum entry (`ColorRed`). */

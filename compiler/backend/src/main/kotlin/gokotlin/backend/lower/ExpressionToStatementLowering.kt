@@ -139,7 +139,8 @@ class ExpressionToStatementLowering : GoktLowering {
     private fun entryArguments(e: org.jetbrains.kotlin.ir.declarations.IrEnumEntry, ctx: GoktContext, file: IrFile) {
         val body = e.initializerExpression ?: return
         val init = body.expression
-        if (init is IrFunctionAccessExpression && init.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it) }) return
+        // a lambda argument is lowered in the argument function, which stays its parent (ClassCodegen keeps a call whose arguments are pure in the tables, P-355)
+        if (init is IrFunctionAccessExpression && init.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it, functions = false) }) return
         val fn = ctx.irBuiltIns.irFactory.buildFun {
             name = Name.identifier("<entry-${e.name}>")
             returnType = init.type
@@ -153,7 +154,7 @@ class ExpressionToStatementLowering : GoktLowering {
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
         FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
         val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
-        if (call != null && call.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it) }) { body.expression = call; return }
+        if (call != null && call.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it, functions = false) }) { body.expression = call; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, init.type, GoktOrigins.ENTRY_ARGS)
         wrapper.statements += fn
         body.expression = wrapper

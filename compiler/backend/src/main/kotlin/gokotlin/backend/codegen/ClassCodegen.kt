@@ -1157,8 +1157,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // what the constructors do besides storing properties (an `init` block, a secondary constructor's body): run for each entry at program start (Q89)
         val initBody = ArrayList<GoStmt>()
         val entryVars = ArrayList<GoDecl>()
-        // P-321, P-323: the arguments of an entry's call or of a `this(...)` that need statements, evaluated once per entry into package variables
-        for ((i, e) in entries.withIndex()) for (r in runs[i]) if (r.delegation != null) entryArguments(e, r)?.let { entryVars += it } ?: run { failed = true }
+        // P-321, P-323, P-355: the arguments of an entry's call or of a `this(...)` that need statements or run code, evaluated once per entry into package variables. They
+        // come before the tables: Go initialises the earliest declared variable that is ready, so a table that reads none of them (`val at = calls`) still runs after them
+        val argumentVars = ArrayList<GoDecl>()
+        val runsByEntry = entries.indices.associateTo(java.util.IdentityHashMap<IrEnumEntry, List<CtorRun>>()) { entries[it] to runs[it] }
+        for ((i, _) in entries.withIndex()) for (r in runs[i]) if (r.delegation != null) resolveEntryReads(c, r, runsByEntry)
+        if (!initCycleFree(c, entries, runs)) return
+        for ((i, e) in entries.withIndex()) for (r in runs[i]) if (r.delegation != null) entryArguments(e, r)?.let { argumentVars += it } ?: run { failed = true }
         for ((i, e) in entries.withIndex()) {
             if (!enumInitStatements(c, e, runs[i], initBody)) failed = true
             else if (!entryBodyInit(c, e, entryVars, initBody)) failed = true
@@ -1168,6 +1173,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null, host.doc(e)) }, at)
         if (entriesVar != null) decls += VarDecl(entriesVar, init = CompositeLit(GoType.Slice(self), entryNames.map { Ident(it) }, at), pos = at)
         decls += VarDecl(namesVar, init = CompositeLit(GoType.Array(null, string), entries.map { BasicLit.string(it.name.asString(), at) }, at), pos = at)
+        decls += argumentVars
         decls += tables
         decls += entryVars
         if (initBody.isNotEmpty()) decls += FuncDecl(null, "init", sig = Signature(), body = Block(initBody, at), pos = at)
@@ -1325,6 +1331,144 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** P-321: the synthetic variables that stand for the package variables of [entryArguments] in the substituted IR; a read of one is its Go variable ([capturedRead]). */
     private val entryArgumentVariables = java.util.IdentityHashMap<IrDeclaration, String>()
 
+    /** P-355: the func literal (entry, call) whose results the synthetic variable of [entryArgumentVariables] is; all variables of one call are initialised together. */
+    private val entryArgumentGroups = java.util.IdentityHashMap<IrDeclaration, Pair<IrEnumEntry, IrFunctionAccessExpression>>()
+
+    /** The backing field of the table of the property that [getter] (of the enum [c], possibly a fake override) reads; null for `name`, `ordinal` and members without a table. */
+    private fun tableField(c: IrClass, getter: IrSimpleFunction): IrField? {
+        var g = getter
+        while (g.isFakeOverride) g = g.overriddenSymbols.firstOrNull()?.owner ?: return null
+        val property = g.correspondingPropertySymbol?.owner ?: return null
+        if (property.parent !== c || property.getter !== g) return null
+        return property.backingField
+    }
+
+    /** The value that the entry [x] stores into [field], the parameters replaced by the entry's values (the IR of the element of the table, see [enumValue]); null when none. */
+    private fun storedValue(c: IrClass, x: IrEnumEntry, runs: List<CtorRun>, field: IrField): IrExpression? {
+        for (run in runs) {
+            val store = run.statements.filterIsInstance<IrSetField>().firstOrNull { it.symbol.owner === field } ?: continue
+            return substitute(store.value, run.args, x, c)
+        }
+        return null
+    }
+
+    /**
+     * P-355: a package variable of an entry may not read a table that holds it (Go: "initialization cycle"). A read of a property of an entry of the same enum
+     * (`B(tick("b") + A.s)`) in the statements and the variable arguments of [r] is replaced, in place, by the entry's value for it when that is a value that runs
+     * nothing (a constant, an operator of such values, a package variable of the entry: `"a"`, `refAS`), recursively; any other read stays (and [initCycleFree] decides).
+     */
+    private fun resolveEntryReads(c: IrClass, r: CtorRun, runs: Map<IrEnumEntry, List<CtorRun>>) {
+        val call = r.delegation ?: return
+        val vars = entryArgumentVariables.keys.mapTo(HashSet()) { (it as org.jetbrains.kotlin.ir.declarations.IrValueDeclaration).symbol }
+        fun resolver(path: Set<Pair<IrEnumEntry, IrField>>): IrElementTransformerVoid = object : IrElementTransformerVoid() {
+            override fun visitCall(expression: IrCall): IrExpression {
+                expression.transformChildren(this, null)
+                val x = (expression.arguments.singleOrNull() as? IrGetEnumValue)?.symbol?.owner ?: return expression
+                if (x.parent !== c || !stableEntryRead(expression)) return expression
+                val field = tableField(c, expression.symbol.owner) ?: return expression
+                if (x to field in path) return expression
+                val value = storedValue(c, x, runs[x] ?: return expression, field) ?: return expression
+                val resolved = value.transform(resolver(path + (x to field)), null)
+                return if (entryArgumentPure(resolved, vars)) resolved else expression
+            }
+        }
+        val transformer = resolver(emptySet())
+        for (s in r.head) s.transformChildren(transformer, null)
+        val target = call.symbol.owner
+        for (p in variableParameters(r.ctor, r.head, call)) {
+            val i = target.parameters.indexOf(p)
+            call.arguments[i] = call.arguments[i]?.transform(transformer, null)
+        }
+    }
+
+    /**
+     * P-355: false (after a diagnostic) when the package variables of an entry's arguments and the tables of [c] depend on each other, which Go rejects as an
+     * initialisation cycle: a variable argument that reads a property of an entry of the same enum (through a function, or one whose value [resolveEntryReads] could not
+     * take) whose table holds a variable of the same entry. The graph follows Go's rule: a table or variable depends on what its expressions read, also through the
+     * bodies of the functions they call and the initialisers of the package variables they read. Cycles of tables alone are Q842.
+     */
+    private fun initCycleFree(c: IrClass, entries: List<IrEnumEntry>, runs: List<List<CtorRun>>): Boolean {
+        val tables = LinkedHashSet<IrField>()
+        for (d in c.declarations) if (d is IrProperty && !d.isFakeOverride && d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) d.backingField?.let { tables += it }
+        val groups = LinkedHashMap<Pair<IrEnumEntry, IrFunctionAccessExpression>, Pair<IrEnumEntry, CtorRun>>()
+        for ((i, e) in entries.withIndex()) for (r in runs[i]) r.delegation?.let { groups[e to it] = e to r }
+        if (groups.isEmpty()) return true
+        val entryClasses = entries.mapNotNull { it.correspondingClass }
+        // what [root] reads: tables (their fields) and groups of variables, through called functions and read package variables
+        fun reads(root: IrElement): Set<Any> {
+            val out = LinkedHashSet<Any>()
+            val seen = HashSet<IrDeclaration>()
+            val visitor = object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { entryArgumentGroups[expression.symbol.owner]?.let { out += it } }
+                override fun visitFieldAccess(expression: IrFieldAccessExpression) {
+                    val f = expression.symbol.owner
+                    if (f in tables) out += f
+                    else if (f.isStatic && seen.add(f)) f.initializer?.acceptVoid(this)
+                    super.visitFieldAccess(expression)
+                }
+                override fun visitMemberAccess(expression: org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression<*>) {
+                    val callee = expression.symbol.owner
+                    if (callee is IrSimpleFunction) tableField(c, callee)?.let { out += it }
+                    if (callee is IrFunction) follow(callee)
+                    super.visitMemberAccess(expression)
+                }
+                fun follow(f: IrFunction) {
+                    if (!seen.add(f)) return
+                    f.body?.acceptVoid(this)
+                    if (f is IrSimpleFunction) {
+                        var real: IrSimpleFunction = f
+                        while (real.isFakeOverride) real = real.overriddenSymbols.firstOrNull()?.owner ?: break
+                        if (real !== f) follow(real)
+                        // a member of the enum dispatches to the overrides of the entry bodies
+                        for (ec in entryClasses) for (d in ec.declarations) {
+                            val members = when (d) { is IrSimpleFunction -> listOf(d); is IrProperty -> listOfNotNull(d.getter, d.setter); else -> emptyList() }
+                            for (m in members) if (m.overriddenSymbols.any { it.owner === real || it.owner === f }) follow(m)
+                        }
+                    }
+                }
+            }
+            root.acceptVoid(visitor)
+            return out
+        }
+        val edges = LinkedHashMap<Any, Set<Any>>()
+        for (t in tables) {
+            val out = LinkedHashSet<Any>()
+            for ((i, x) in entries.withIndex()) storedValue(c, x, runs[i], t)?.let { out.addAll(reads(it)) }
+            edges[t] = out
+        }
+        // the statements, the variable arguments and the parameter values that a group's func literal reads
+        val sources = LinkedHashMap<Pair<IrEnumEntry, IrFunctionAccessExpression>, List<IrElement>>()
+        for ((key, v) in groups) {
+            val r = v.second
+            val call = r.delegation!!
+            val target = call.symbol.owner
+            val args = variableParameters(r.ctor, r.head, call).mapNotNull { call.arguments.getOrNull(target.parameters.indexOf(it)) }
+            sources[key] = r.head + args + r.ctor.parameters.mapNotNull { r.args[it.symbol] }
+            edges[key] = sources[key]!!.flatMapTo(LinkedHashSet()) { reads(it) }
+        }
+        fun reaches(from: Any, goal: Any): Boolean {
+            val seen = HashSet<Any>()
+            val stack = ArrayDeque<Any>().apply { add(from) }
+            while (stack.isNotEmpty()) {
+                val n = stack.removeLast()
+                if (n === goal || n == goal) return true
+                if (seen.add(n)) edges[n]?.let { stack.addAll(it) }
+            }
+            return false
+        }
+        var ok = true
+        for ((key, v) in groups) {
+            val (e, _) = v
+            val culprit = sources[key]!!.firstOrNull { src -> reads(src).any { t -> t is IrField && reaches(t, key) } } ?: continue
+            val property = reads(culprit).first { t -> t is IrField && reaches(t, key) }.let { (it as IrField).correspondingPropertySymbol?.owner?.name }
+            host.unsupported(culprit, "enum entry ${e.name}: an argument that runs code reads the property $property of ${c.name}, whose table holds this argument " +
+                "(a Go initialization cycle; P-355). Compute the value in a top-level val and pass that, or pass the inputs of $property instead of reading it")
+            ok = false
+        }
+        return ok
+    }
+
     /**
      * The constructors that run for the entry [e], the first to run first: the primary one, then each secondary one that delegates to it. An entry with
      * a body constructs through its own class, which only calls the enum's constructor. Null after a diagnostic.
@@ -1353,8 +1497,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val (head, delegation, rest) = enumDelegation(c, body)
         if (delegation == null) return listOf(CtorRun(ctor, args, body.statements))
         // a secondary constructor delegates to another constructor of the enum: that one runs first
-        if (head.isEmpty()) return (runsOf(c, e, delegation, args) ?: return null) + CtorRun(ctor, args, rest)
-        // P-321: the arguments need statements (P-317): they are evaluated once, into package variables of the entry, which the delegated constructor reads
+        if (!delegationInVariables(ctor, head, delegation)) return (runsOf(c, e, delegation, args) ?: return null) + CtorRun(ctor, args, rest)
+        // P-321, P-355: the arguments need statements (P-317) or run code: they are evaluated once, into package variables of the entry, which the delegated constructor reads
         return viaVariables(c, e, ctor, args, rest, head, delegation)
     }
 
@@ -1366,10 +1510,18 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                              head: List<IrStatement>, delegation: IrFunctionAccessExpression): List<CtorRun>? {
         val target = delegation.symbol.owner as? IrConstructor ?: run { host.unsupported(delegation, "enum entry ${e.name}: the call of no constructor of ${c.name}"); return null }
         val reads = HashMap<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>()
-        for (p in target.parameters) {
+        val vars = variableParameters(fn, head, delegation)
+        for ((i, p) in target.parameters.withIndex()) {
+            // P-355: a pure argument stays in the tables, with the values of [fn]'s parameters
+            if (p !in vars) {
+                val a = delegation.arguments.getOrNull(i) ?: run { host.unsupported(e, "enum entry ${e.name} omits the argument for ${p.name}"); return null }
+                reads[p.symbol] = substitute(a, args, e, c)
+                continue
+            }
             val name = names.entryArgument(e, p) ?: run { host.unsupported(delegation, "enum entry ${e.name}: the argument for ${p.name} has no Go variable"); return null }
             val v = org.jetbrains.kotlin.ir.builders.declarations.buildVariable(fn, p.startOffset, p.endOffset, IrDeclarationOrigin.DEFINED, p.name, p.type)
             entryArgumentVariables[v] = name
+            entryArgumentGroups[v] = e to delegation
             reads[p.symbol] = org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl(delegation.startOffset, delegation.endOffset, p.type, v.symbol, null)
         }
         return (runsWith(c, e, target, reads) ?: return null) + CtorRun(fn, args, rest, head, delegation)
@@ -1386,8 +1538,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val target = call.symbol.owner as? IrConstructor ?: return null
         val body = r.ctor.body as IrBlockBody
         val at = host.pos(call)
-        val vars = target.parameters.map { names.entryArgument(e, it) ?: return null }
-        val types = target.parameters.map { host.goType(it, it.type) ?: return null }
+        // P-355: without statements only the arguments that are not pure; the others stay in the tables (viaVariables)
+        val params = variableParameters(r.ctor, r.head, call)
+        val vars = params.map { names.entryArgument(e, it) ?: return null }
+        val types = params.map { host.goType(it, it.type) ?: return null }
+        val arguments = params.map { p -> call.arguments.getOrNull(target.parameters.indexOf(p)) }
         // the parameters of the secondary constructor that its argument code reads
         val read = HashSet<IrDeclaration>()
         val visitor = object : IrVisitorVoid() {
@@ -1395,18 +1550,20 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             override fun visitGetValue(expression: IrGetValue) { read += expression.symbol.owner }
         }
         r.head.forEach { it.acceptVoid(visitor) }
-        call.arguments.forEach { it?.acceptVoid(visitor) }
+        arguments.forEach { it?.acceptVoid(visitor) }
         val lit = host.inFunction(r.ctor, body) {
             val stmts = ArrayList<GoStmt>()
             for (p in r.ctor.parameters) if (p in read) {
                 val local = host.valueRead(call, p) as? Ident ?: run { host.unsupported(call, "enum entry ${e.name}: parameter ${p.name} has no Go name"); return@inFunction null }
                 val value = host.exprAs(r.args[p.symbol] ?: return@inFunction null, p.type) ?: return@inFunction null
-                stmts += Assign(listOf(local), ":=", listOf(value), at)
+                // an untyped constant keeps the parameter's type (`var n int64 = 1` for a `Long`, not `n := 1`)
+                stmts += if (TypeMapper.fqName(p.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(value)) Assign(listOf(local), ":=", listOf(value), at)
+                else VarStmt(local.name, host.goType(p, p.type) ?: return@inFunction null, value, at)
             }
             for (s in r.head) host.statement(s, stmts)
             val results = ArrayList<GoExpr>()
-            for ((i, p) in target.parameters.withIndex()) {
-                val arg = call.arguments.getOrNull(i) ?: run { host.unsupported(call, "enum entry ${e.name} omits the argument for ${p.name}"); return@inFunction null }
+            for ((i, p) in params.withIndex()) {
+                val arg = arguments[i] ?: run { host.unsupported(call, "enum entry ${e.name} omits the argument for ${p.name}"); return@inFunction null }
                 results += host.exprAs(arg, p.type) ?: return@inFunction null
             }
             stmts += Return(results, at)
@@ -2548,19 +2705,25 @@ internal fun entryCall(c: IrClass, e: IrEnumEntry): EntryCall? {
 
 /**
  * P-323: true when the argument [e] of an enum entry is a value that runs no code and reads no state that code may change: a constant, an enum entry, operators, string
- * templates and collection literals of such values. Such arguments stay in the tables; any other argument of an entry may be evaluated into a package variable, once
- * ([enumArgumentHeads]).
+ * templates and collection literals of such values, a lambda or the reference to a function (P-355: making the function value runs nothing). Such arguments stay in the
+ * tables, where they are substituted for each read of their parameter; any other argument of an entry is evaluated into a package variable, once ([enumArgumentHeads]).
+ * [params] are values that are pure as well: the parameters of a secondary constructor in the arguments of its `this(...)` ([delegationInVariables]). [functions]
+ * false counts a function value as not pure: the statement lowering lowers the body of a lambda only inside the argument function `<entry-A>` (P-323).
  */
-internal fun entryArgumentPure(e: IrExpression): Boolean = when (e) {
+internal fun entryArgumentPure(e: IrExpression, params: Set<org.jetbrains.kotlin.ir.symbols.IrValueSymbol> = emptySet(), functions: Boolean = true): Boolean = when (e) {
     is IrConst -> true
     is IrGetEnumValue -> true
-    is org.jetbrains.kotlin.ir.expressions.IrStringConcatenation -> e.arguments.all { plainValue(it.type) && entryArgumentPure(it) }
-    is org.jetbrains.kotlin.ir.expressions.IrVararg -> e.elements.all { it is IrExpression && entryArgumentPure(it) }
+    is IrGetValue -> e.symbol in params
+    is org.jetbrains.kotlin.ir.expressions.IrFunctionExpression -> functions
+    is org.jetbrains.kotlin.ir.expressions.IrFunctionReference -> functions && e.arguments.all { it == null }
+    is org.jetbrains.kotlin.ir.expressions.IrRichFunctionReference -> functions && e.boundValues.isEmpty()
+    is org.jetbrains.kotlin.ir.expressions.IrStringConcatenation -> e.arguments.all { plainValue(it.type) && entryArgumentPure(it, params, functions) }
+    is org.jetbrains.kotlin.ir.expressions.IrVararg -> e.elements.all { it is IrExpression && entryArgumentPure(it, params, functions) }
     is org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall -> (e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_CAST ||
-        e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_INTEGER_COERCION) && entryArgumentPure(e.argument)
-    is IrCall -> {
+        e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_INTEGER_COERCION) && entryArgumentPure(e.argument, params, functions)
+    is IrCall -> if (stableEntryRead(e)) true else {
         val callee = e.symbol.owner
-        val args = e.arguments.all { it == null || entryArgumentPure(it) }
+        val args = e.arguments.all { it == null || entryArgumentPure(it, params, functions) }
         // a division may throw: it keeps its place among the effects
         args && callee.name.asString() !in setOf("div", "rem", "mod", "floorDiv") && when (val kind = gokotlin.backend.Builtins.classify(callee, e.arguments.size)) {
             is gokotlin.backend.CalleeKind.Operator, is gokotlin.backend.CalleeKind.Primitive, is gokotlin.backend.CalleeKind.ArrayFactory -> true
@@ -2572,50 +2735,82 @@ internal fun entryArgumentPure(e: IrExpression): Boolean = when (e) {
     else -> false
 }
 
+/**
+ * P-355: `A.label`, `A.name`, `A.ordinal` of an enum entry `A`: a `val` that an entry cannot override and whose value does not change once Go has initialised its table
+ * (which Go does before it evaluates a table or a variable that reads it). Read in a table, as before; as a package variable of an entry it would make the tables
+ * that hold the variable depend on themselves (`B(3, A.a)` feeding `b`: `var eA = [...]int{1, eBA}` would wait for `eBA`, which reads `eA`).
+ */
+private fun stableEntryRead(e: IrCall): Boolean {
+    if (e.arguments.size != 1 || e.arguments[0] !is IrGetEnumValue) return false
+    var getter = e.symbol.owner
+    while (getter.isFakeOverride) getter = getter.overriddenSymbols.firstOrNull()?.owner ?: return false
+    val property = getter.correspondingPropertySymbol?.owner ?: return false
+    if (property.isVar || property.getter !== getter) return false
+    val owner = property.parent as? IrClass ?: return false
+    if (owner.kotlinFqName.asString() == "kotlin.Enum") return property.name.asString() == "name" || property.name.asString() == "ordinal"
+    return owner.kind == ClassKind.ENUM_CLASS && getter.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && getter.modality == Modality.FINAL &&
+        property.backingField != null && !property.isDelegated
+}
+
 /** A non-null primitive or `String`: converting it to a string runs no code of the program. */
 private fun plainValue(t: IrType): Boolean = !t.isMarkedNullable() && t.classFqName?.asString().let { it == "kotlin.String" || it in Operators.OWNERS }
 
 /**
- * The constructors that the entry [e] runs whose `this(...)` needs statements for its arguments (P-321, P-317: `this(parts.joinToString("+"))` is a loop and a local in front of
- * the call), each with that call, the entry's own constructor call first.
+ * The constructors that the entry [e] runs whose `this(...)` holds its arguments in package variables of the entry ([delegationInVariables]), each with that call, the
+ * entry's own constructor call first.
  */
-private fun delegationHeads(c: IrClass, start: IrConstructor): List<Pair<IrFunction, IrFunctionAccessExpression>> {
+private fun delegationHeads(c: IrClass, start: IrConstructor): List<EntryArguments> {
     var ctor = start
-    val out = ArrayList<Pair<IrFunction, IrFunctionAccessExpression>>()
+    val out = ArrayList<EntryArguments>()
     val seen = HashSet<IrConstructor>()
     while (seen.add(ctor)) {
         val body = ctor.body as? IrBlockBody ?: break
         val (head, next, _) = enumDelegation(c, body)
         if (next == null) break
-        if (head.isNotEmpty()) out += ctor to next
+        val vars = variableParameters(ctor, head, next)
+        if (vars.isNotEmpty()) out += EntryArguments(ctor, next, vars)
         ctor = next.symbol.owner as? IrConstructor ?: break
     }
     return out
 }
 
 /**
- * P-323: true when the entry's own constructor call ([entryCall]) holds its arguments in package variables of the entry: when they need statements, and, in an enum where
- * some entry has such package variables (its own or those of a `this(...)`, P-321), when one of them is not [entryArgumentPure]: Go initialises a table after the
- * variables it reads, so an effect left in a table would run after the effects of the entries that follow it.
+ * The parameters of the constructor that [call] calls (in the body of [fn], after the statements [head]) whose arguments are package variables of each entry that makes the
+ * call: all of them when the arguments need statements (P-321, P-317: `this(parts.joinToString("+"))` is a loop and a local in front of the call; P-323), otherwise
+ * those whose argument is not [entryArgumentPure], [fn]'s parameters counting as values (P-355: `A(tick())`, `this(tick(s))` would run once per read of the parameter
+ * it gives a value). A pure argument stays in the tables.
+ */
+internal fun variableParameters(fn: IrFunction, head: List<IrStatement>, call: IrFunctionAccessExpression): List<org.jetbrains.kotlin.ir.declarations.IrValueParameter> {
+    val target = call.symbol.owner
+    if (head.isNotEmpty()) return target.parameters
+    val params = fn.parameters.mapTo(HashSet()) { it.symbol }
+    return target.parameters.filterIndexed { i, _ -> call.arguments.getOrNull(i)?.let { !entryArgumentPure(it, params) } == true }
+}
+
+/** True when the `this(...)` [call] of the enum constructor [ctor] (after the statements [head]) has arguments in package variables ([variableParameters]). */
+internal fun delegationInVariables(ctor: IrConstructor, head: List<IrStatement>, call: IrFunctionAccessExpression): Boolean = variableParameters(ctor, head, call).isNotEmpty()
+
+/**
+ * P-323, P-355: true when the entry's own constructor call ([entryCall]) holds its arguments in package variables of the entry: when they need statements or one of them
+ * is not [entryArgumentPure]. Such an argument is evaluated once, entries in declaration order and arguments left to right: in a table it would run once per read of its
+ * parameter (`val a = x; val b = x`) and table by table, and Go initialises a table only after the variables it reads.
  */
 internal fun entryArgumentsInVariables(c: IrClass, e: IrEnumEntry): Boolean {
     val own = entryCall(c, e) ?: return false
-    if (own.head.isNotEmpty()) return true
-    if (own.host == null || own.call.arguments.all { it == null || entryArgumentPure(it) }) return false
-    return c.declarations.filterIsInstance<IrEnumEntry>().any { o ->
-        val call = entryCall(c, o) ?: return@any false
-        call.head.isNotEmpty() || (call.call.symbol.owner as? IrConstructor)?.let { delegationHeads(c, it).isNotEmpty() } == true
-    }
+    return own.host != null && variableParameters(own.host, own.head, own.call).isNotEmpty()
 }
 
+/** A call of an enum entry ([call], made in the body of [fn]) whose arguments for [vars] are package variables of the entry ([variableParameters]). */
+internal class EntryArguments(val fn: IrFunction, val call: IrFunctionAccessExpression, val vars: List<org.jetbrains.kotlin.ir.declarations.IrValueParameter>)
+
 /**
- * The calls of the entry [e] whose arguments are package variables of the entry, each with the function whose body evaluates them: the entry's own call when
- * [entryArgumentsInVariables] (P-323), then the `this(...)` of each constructor it runs that needs statements for its arguments (P-321).
+ * The calls of the entry [e] whose arguments are package variables of the entry: the entry's own call when [entryArgumentsInVariables] (P-323, P-355), then the
+ * `this(...)` of each constructor it runs whose arguments need statements or run code (P-321, P-355).
  */
-internal fun enumArgumentHeads(c: IrClass, e: IrEnumEntry): List<Pair<IrFunction, IrFunctionAccessExpression>> {
+internal fun enumArgumentHeads(c: IrClass, e: IrEnumEntry): List<EntryArguments> {
     val own = entryCall(c, e) ?: return emptyList()
-    val out = ArrayList<Pair<IrFunction, IrFunctionAccessExpression>>()
-    if (entryArgumentsInVariables(c, e)) out += own.host!! to own.call
+    val out = ArrayList<EntryArguments>()
+    if (entryArgumentsInVariables(c, e)) out += EntryArguments(own.host!!, own.call, variableParameters(own.host, own.head, own.call))
     (own.call.symbol.owner as? IrConstructor)?.let { out += delegationHeads(c, it) }
     return out
 }

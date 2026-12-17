@@ -35,9 +35,6 @@ var JoinedEntries = []Joined{JoinedA, JoinedB}
 //line enum_entry_computed_args.kt:12:1
 var joinedNames = [...]string{"A", "B"}
 
-//line enum_entry_computed_args.kt:12:19
-var joinedS = [...]string{joinedAS, "plain"}
-
 //line enum_entry_computed_args.kt:13:6
 var joinedAS = func() string {
 //line enum_entry_computed_args.kt:13:24
@@ -60,6 +57,9 @@ var joinedAS = func() string {
 	return result
 //line enum_entry_computed_args.kt:13:6
 }()
+
+//line enum_entry_computed_args.kt:12:19
+var joinedS = [...]string{joinedAS, "plain"}
 
 //line enum_entry_computed_args.kt:12:1
 func (j Joined) String() string {
@@ -103,9 +103,6 @@ var OpEntries = []Op{OpAdd, OpSub}
 //line enum_entry_computed_args.kt:18:1
 var opNames = [...]string{"ADD", "SUB"}
 
-//line enum_entry_computed_args.kt:18:15
-var opSym = [...]string{opAddSym, "-"}
-
 //line enum_entry_computed_args.kt:19:5
 var opAddSym = func() string {
 //line enum_entry_computed_args.kt:19:26
@@ -123,6 +120,9 @@ var opAddSym = func() string {
 	return result
 //line enum_entry_computed_args.kt:19:5
 }()
+
+//line enum_entry_computed_args.kt:18:15
+var opSym = [...]string{opAddSym, "-"}
 
 //line enum_entry_computed_args.kt:18:1
 func (o Op) String() string {
@@ -195,15 +195,6 @@ var MixedEntries = []Mixed{MixedFirst, MixedSecond, MixedThird, MixedFourth, Mix
 //line enum_entry_computed_args.kt:31:1
 var mixedNames = [...]string{"FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "PLAIN"}
 
-//line enum_entry_computed_args.kt:31:18
-var mixedN = [...]int{mixedFirstN, mixedSecondN, mixedThirdN, mixedFourthN, mixedFifthN, 5}
-
-//line enum_entry_computed_args.kt:31:30
-var mixedText = [...]string{mixedFirstText, mixedSecondText, mixedThirdText, mixedFourthText, mixedFifthText, "plain"}
-
-//line enum_entry_computed_args.kt:43:5
-var mixedTwice = [...]int{MixedFirst.N() * 2, MixedSecond.N() * 2, MixedThird.N() * 2, MixedFourth.N() * 2, MixedFifth.N() * 2, MixedPlain.N() * 2}
-
 //line enum_entry_computed_args.kt:32:10
 var mixedFirstN, mixedFirstText, mixedFirstFlag = func() (int, string, bool) {
 //line enum_entry_computed_args.kt:32:11
@@ -237,9 +228,9 @@ var mixedFirstN, mixedFirstText, mixedFirstFlag = func() (int, string, bool) {
 }()
 
 //line enum_entry_computed_args.kt:33:11
-var mixedSecondN, mixedSecondText, mixedSecondFlag = func() (int, string, bool) {
+var mixedSecondFlag = func() bool {
 //line enum_entry_computed_args.kt:33:11
-	return 2, "two", Next("second.flag") > 0
+	return Next("second.flag") > 0
 //line enum_entry_computed_args.kt:33:11
 }()
 
@@ -284,11 +275,20 @@ var mixedFourthN, mixedFourthText, mixedFourthFlag = func() (int, string, bool) 
 }()
 
 //line enum_entry_computed_args.kt:38:5
-var mixedFifthN, mixedFifthText, mixedFifthFlag = func() (int, string, bool) {
+var mixedFifthN = func() int {
 //line enum_entry_computed_args.kt:38:5
-	return Next("fifth.n"), "five", true
+	return Next("fifth.n")
 //line enum_entry_computed_args.kt:38:5
 }()
+
+//line enum_entry_computed_args.kt:31:18
+var mixedN = [...]int{mixedFirstN, 2, mixedThirdN, mixedFourthN, mixedFifthN, 5}
+
+//line enum_entry_computed_args.kt:31:30
+var mixedText = [...]string{mixedFirstText, "two", mixedThirdText, mixedFourthText, "five", "plain"}
+
+//line enum_entry_computed_args.kt:43:5
+var mixedTwice = [...]int{MixedFirst.N() * 2, MixedSecond.N() * 2, MixedThird.N() * 2, MixedFourth.N() * 2, MixedFifth.N() * 2, MixedPlain.N() * 2}
 
 //line enum_entry_computed_args.kt:31:1
 func init() {
@@ -301,7 +301,7 @@ func init() {
 //line enum_entry_computed_args.kt:46:9
 	fmt.Println("init " + MixedFourth.String() + " " + strconv.Itoa(MixedFourth.N()) + " " + MixedFourth.Text() + " " + strconv.FormatBool(mixedFourthFlag))
 //line enum_entry_computed_args.kt:46:9
-	fmt.Println("init " + MixedFifth.String() + " " + strconv.Itoa(MixedFifth.N()) + " " + MixedFifth.Text() + " " + strconv.FormatBool(mixedFifthFlag))
+	fmt.Println("init " + MixedFifth.String() + " " + strconv.Itoa(MixedFifth.N()) + " " + MixedFifth.Text() + " true")
 //line enum_entry_computed_args.kt:46:9
 	fmt.Println("init " + MixedPlain.String() + " " + strconv.Itoa(MixedPlain.N()) + " " + MixedPlain.Text() + " false")
 }
@@ -400,9 +400,6 @@ var ChainEntries = []Chain{ChainA, ChainB, ChainAll}
 //line enum_entry_computed_args.kt:53:1
 var chainNames = [...]string{"A", "B", "ALL"}
 
-//line enum_entry_computed_args.kt:53:18
-var chainLabel = [...]string{"a", "b", chainAllLabel}
-
 //line enum_entry_computed_args.kt:56:8
 var chainAllLabel = func() string {
 //line enum_entry_computed_args.kt:56:22
@@ -427,6 +424,9 @@ var chainAllLabel = func() string {
 	return result
 //line enum_entry_computed_args.kt:56:8
 }()
+
+//line enum_entry_computed_args.kt:53:18
+var chainLabel = [...]string{"a", "b", chainAllLabel}
 
 //line enum_entry_computed_args.kt:53:1
 func (c Chain) String() string {
@@ -472,12 +472,6 @@ var NamedEntries = []Named{NamedX}
 //line enum_entry_computed_args.kt:60:1
 var namedNames = [...]string{"X"}
 
-//line enum_entry_computed_args.kt:60:18
-var namedA = [...]int{namedXA}
-
-//line enum_entry_computed_args.kt:60:30
-var namedB = [...]int{namedXB}
-
 //line enum_entry_computed_args.kt:61:6
 var namedXA, namedXB = func() (int, int) {
 //line enum_entry_computed_args.kt:61:11
@@ -488,6 +482,12 @@ var namedXA, namedXB = func() (int, int) {
 	return _t2, _t1
 //line enum_entry_computed_args.kt:61:6
 }()
+
+//line enum_entry_computed_args.kt:60:18
+var namedA = [...]int{namedXA}
+
+//line enum_entry_computed_args.kt:60:30
+var namedB = [...]int{namedXB}
 
 //line enum_entry_computed_args.kt:60:1
 func (n Named) String() string {
@@ -533,12 +533,6 @@ var Unit2Entries = []Unit2{Unit2Kb}
 //line enum_entry_computed_args.kt:65:1
 var unit2Names = [...]string{"KB"}
 
-//line enum_entry_computed_args.kt:65:18
-var unit2Label = [...]string{unit2KbLabel}
-
-//line enum_entry_computed_args.kt:65:37
-var unit2Size = [...]int{unit2KbSize}
-
 //line enum_entry_computed_args.kt:68:40
 var unit2KbLabel, unit2KbSize = func() (string, int) {
 //line enum_entry_computed_args.kt:68:40
@@ -572,6 +566,12 @@ var unit2KbParts = func() []string {
 	return result
 //line enum_entry_computed_args.kt:66:7
 }()
+
+//line enum_entry_computed_args.kt:65:18
+var unit2Label = [...]string{unit2KbLabel}
+
+//line enum_entry_computed_args.kt:65:37
+var unit2Size = [...]int{unit2KbSize}
 
 //line enum_entry_computed_args.kt:65:1
 func (u Unit2) String() string {

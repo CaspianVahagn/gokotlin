@@ -98,15 +98,6 @@ var LabelEntries = []Label{LabelPlain, LabelJoined, LabelEmpty, LabelChained}
 //line enum_secondary_computed.kt:23:1
 var labelNames = [...]string{"PLAIN", "JOINED", "EMPTY", "CHAINED"}
 
-//line enum_secondary_computed.kt:23:18
-var labelN = [...]int{1, labelJoinedN, labelEmptyN, labelChainedN}
-
-//line enum_secondary_computed.kt:23:30
-var labelText = [...]string{"plain", labelJoinedText, labelEmptyText, labelChainedText}
-
-//line enum_secondary_computed.kt:29:5
-var labelShout = [...]string{strings.ToUpper(LabelPlain.Text()) + "!", strings.ToUpper(LabelJoined.Text()) + "!", strings.ToUpper(LabelEmpty.Text()) + "!", strings.ToUpper(LabelChained.Text()) + "!"}
-
 //line enum_secondary_computed.kt:35:40
 var labelJoinedN, labelJoinedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
@@ -199,6 +190,15 @@ var labelChainedParts = func() []string {
 	return result
 //line enum_secondary_computed.kt:40:33
 }()
+
+//line enum_secondary_computed.kt:23:18
+var labelN = [...]int{1, labelJoinedN, labelEmptyN, labelChainedN}
+
+//line enum_secondary_computed.kt:23:30
+var labelText = [...]string{"plain", labelJoinedText, labelEmptyText, labelChainedText}
+
+//line enum_secondary_computed.kt:29:5
+var labelShout = [...]string{strings.ToUpper(LabelPlain.Text()) + "!", strings.ToUpper(LabelJoined.Text()) + "!", strings.ToUpper(LabelEmpty.Text()) + "!", strings.ToUpper(LabelChained.Text()) + "!"}
 
 //line enum_secondary_computed.kt:23:1
 func init() {
