@@ -545,6 +545,9 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
 | [ ] | P-363 | `@Throws` functions with a `Pair` / `Triple` result as `(A, B, error)` (P-349 follow-up; keeps `(*rt.Pair, error)` until then) | P-349 | major |
 | [x] | P-364 | **Silently wrong.** A bound reference to an `rt.Opt` member (`next()::find`, a `var` receiver) evaluates the receiver at every call (Q863) | P-348, P-349 | drone |
+| [ ] | P-365 | `ByteBuilder?` does not compile (goktmark MK-36) | P-333 | drone |
+| [ ] | P-366 | Destructuring a Pair result through `var` / `if` makes `rt.MakePair` (goktmark MK-37) | P-349 | major |
+| [ ] | P-367 | Private SCREAMING_CASE constants are `mAX_CHILD_RUNE_SCAN` in Go | — | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
