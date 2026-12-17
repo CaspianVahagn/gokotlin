@@ -484,7 +484,7 @@ func main() {
     if _t1 := recover(); _t1 != nil {
       switch e := rt.ToThrowable(_t1).(type) {
       case rt.ClassCastException:
-        fmt.Println(rt.Str(e.Message()))
+        fmt.Println(rt.StrString(e.Message()))
       default:
         panic(_t1)
       }
@@ -1016,13 +1016,18 @@ func FetchAll(ctx context.Context, urls []string) []string {
   results := make(chan string, len(urls))
   {
     g := rt.NewGroup(ctx)
-    gctx := g.Context()
-    for _, u := range urls {
-      g.Go(func() {
-        results <- Status(gctx, u)
-      })
-    }
-    g.Wait()
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      gctx := g.Context()
+      for _, u := range urls {
+        g.Go(func() {
+          results <- Status(gctx, u)
+        })
+      }
+      g.Wait()
+    }()
   }
   close(results)
   lines := []string{}
@@ -1233,9 +1238,11 @@ flowchart LR
 * **A `gokotlin.coroutines` package**: not portable.
 * **`Channel<T>` replacing `Chan<T>`**: would break users of the raw channel (zero value on a closed channel, no cancellation). Two views of one Go type cost nothing.
 * **`rt.Scope` on `errgroup`**: no third-party dependencies in `rt`, and errgroup cannot hold suppressed failures or supervisor semantics.
-* **A cancellable `Mutex.lock()`** via a channel: rejected for speed; `lock()` is `sync.Mutex` and not cancellable.
+* **A cancellable `Mutex.lock()` (Q269, won’t fix)**: ADR-0029 open decision 7 (b), a channel instead of `sync.Mutex`, rejected for speed; `lock()` is `sync.Mutex` and not cancellable.
 * **`UNLIMITED` and `CONFLATED` channel capacity**: diagnostics, because they have no Go channel.
 * **Virtual time**: none; tests synchronise with `join`, `await` and channels.
+* **No `kotlin.time.Duration` (Q263, won’t fix).** `delay` and the timeouts take milliseconds as `Long`; the dialect has no `kotlin.time.Duration`. A Go program that needs a duration uses `gokotlin.concurrent` (`2.seconds` is Go’s `time.Duration`) or a Go constant.
+* **The kotlinx artifact on the classpath (Q251, won’t fix).** No JVM artifact is on a gokotlin program’s classpath, so the coroutine names are the gokotlin ones and there is no second copy to clash with.
 
 ## What it costs you
 
@@ -1247,7 +1254,7 @@ flowchart LR
 * `Mutex.lock()` is not cancellable and not reentrant.
 * `Channel<T>` is invariant (Q154), `select` clauses are limited to `onReceive`, `onReceiveOk`, `onSend`, `default`.
 * Not provided: `SharedFlow`, `StateFlow`, `channelFlow`, `callbackFlow`, actors, `Semaphore`, `suspendCoroutine`, `CoroutineContext` composition.
-* The name `ctx` is reserved inside suspend functions: a user local called `ctx` becomes `ctx_`.
+* The name `ctx` is reserved inside suspend functions: a user local called `ctx` becomes `ctx_`, and an unexported package-level `ctx` or `context` is renamed `ctx_` / `context_` (Q254).
 * `delay` takes milliseconds as a `Long` only (Q263).
 * Traces of parent and child are not stitched together.
 
@@ -4417,7 +4424,7 @@ func main() {
       if _t1 := recover(); _t1 != nil {
         switch e := rt.ToThrowable(_t1).(type) {
         case rt.UninitializedPropertyAccessException:
-          fmt.Println(rt.Str(e.Message()))
+          fmt.Println(rt.StrString(e.Message()))
         default:
           panic(_t1)
         }
@@ -6286,7 +6293,7 @@ func main() {
   if _t2 != nil {
     _t3 = rt.Ptr(_t2.Dept)
   }
-  fmt.Println(rt.Str(_t3))
+  fmt.Println(rt.StrString(_t3))
 }
 ```
 
@@ -6612,7 +6619,7 @@ func WaitForTurn(ctx context.Context, jobId int, log chan string) bool {
       if _t1 != nil {
         _t2 = rt.Ptr(_t1.Err().Error())
       }
-      log <- "job " + strconv.Itoa(jobId) + " cancelled: " + rt.Str(_t2)
+      log <- "job " + strconv.Itoa(jobId) + " cancelled: " + rt.StrString(_t2)
     }
   }
   return finished
@@ -6700,13 +6707,18 @@ func main() {
   results := make(chan string, len(skus))
   {
     g := rt.NewGroup(ctx)
-    gctx := g.Context()
-    for _, sku := range skus {
-      g.Go(func() {
-        results <- FetchPrice(gctx, sku)
-      })
-    }
-    g.Wait()
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      gctx := g.Context()
+      for _, sku := range skus {
+        g.Go(func() {
+          results <- FetchPrice(gctx, sku)
+        })
+      }
+      g.Wait()
+    }()
   }
   close(results)
   all := []string{}
@@ -6808,7 +6820,7 @@ func main() {
       if _t1 := recover(); _t1 != nil {
         switch e := rt.ToThrowable(_t1).(type) {
         case rt.IllegalStateException:
-          fmt.Println("group failed: " + rt.Str(e.Message()))
+          fmt.Println("group failed: " + rt.StrString(e.Message()))
         default:
           panic(_t1)
         }
@@ -6816,6 +6828,9 @@ func main() {
     }()
     _t2 := context.Background()
     g := rt.NewGroup(_t2)
+    defer func() {
+      g.Release()
+    }()
     gctx := g.Context()
     g.Go(func() {
       log <- Upload(gctx, "orders.csv")
@@ -6894,15 +6909,20 @@ func main() {
   bytes := 0
   {
     g := rt.NewGroup(context.Background())
-    for size := 1; size <= 100; size++ {
-      g.Go(func() {
-        requests.Add(1)
-        lock.Lock()
-        defer lock.Unlock()
-        bytes += size
-      })
-    }
-    g.Wait()
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      for size := 1; size <= 100; size++ {
+        g.Go(func() {
+          requests.Add(1)
+          lock.Lock()
+          defer lock.Unlock()
+          bytes += size
+        })
+      }
+      g.Wait()
+    }()
   }
   fmt.Println("requests=" + strconv.FormatInt(requests.Load(), 10) + " bytes=" + strconv.Itoa(bytes))
 }
@@ -6989,13 +7009,18 @@ func main() {
   _t1 := context.Background()
   {
     g := rt.NewGroup(_t1)
-    gctx := g.Context()
-    for id := 1; id <= 2; id++ {
-      g.Go(func() {
-        users <- FetchUser(gctx, id)
-      })
-    }
-    g.Wait()
+    func() {
+      defer func() {
+        g.Release()
+      }()
+      gctx := g.Context()
+      for id := 1; id <= 2; id++ {
+        g.Go(func() {
+          users <- FetchUser(gctx, id)
+        })
+      }
+      g.Wait()
+    }()
   }
   close(users)
   fetched := []string{}
@@ -7007,15 +7032,18 @@ func main() {
     if _t2 := recover(); _t2 != nil {
       switch e := rt.ToThrowable(_t2).(type) {
       case rt.IllegalStateException:
-        fmt.Println("group failed: " + rt.Str(e.Message()))
+        fmt.Println("group failed: " + rt.StrString(e.Message()))
       default:
         panic(_t2)
       }
     }
   }()
+  _t3 := context.Background()
+  g_1 := rt.NewGroup(_t3)
+  defer func() {
+    g_1.Release()
+  }()
   {
-    _t3 := context.Background()
-    g_1 := rt.NewGroup(_t3)
     gctx := g_1.Context()
     g_1.Go(func() {
       func(ctx context.Context) {
@@ -7140,7 +7168,7 @@ There is no `onTimeout`: written in a `select`, it is `Unresolved reference 'onT
         if _t1 := recover(); _t1 != nil {
           switch e := rt.ToThrowable(_t1).(type) {
           case rt.IllegalStateException:
-            done <- "failed: " + rt.Str(e.Message())
+            done <- "failed: " + rt.StrString(e.Message())
           default:
             panic(_t1)
           }
@@ -7919,7 +7947,7 @@ func main() {
     if r.Second {
       slow = rt.Ptr(r.First)
     }
-    fmt.Println("slow page: " + rt.Str(slow))
+    fmt.Println("slow page: " + rt.StrString(slow))
   })
 }
 ```
@@ -8198,7 +8226,7 @@ func main() {
       if _t1 := recover(); _t1 != nil {
         switch e := rt.ToThrowable(_t1).(type) {
         case rt.IllegalStateException:
-          fmt.Println("sync failed: " + rt.Str(e.Message()))
+          fmt.Println("sync failed: " + rt.StrString(e.Message()))
         default:
           panic(_t1)
         }
@@ -8264,6 +8292,43 @@ sync failed: inventory service down
 * **Mutex** is a `sync.Mutex`: not cancellable and not reentrant.
 * **Flow** is cold: nothing runs before `collect`, and each `collect` runs the body again.
 * To call a blocking Go function with the coroutine’s cancellation, pass the context explicitly: `newRequestWithContext(goContext(), "GET", url, null)`.
+
+## Smaller APIs
+
+[Section titled “Smaller APIs”](#smaller-apis)
+
+* `joinAll` of a list of `Deferred` is a loop that joins each one: `ds.joinAll()` (P-135, Q259). `joinAll(a, b)` of several jobs is `rt.JoinAll`. The spread form `joinAll(*array)` is not supported; use `list.joinAll()`.
+
+```kotlin
+val ds: List<Deferred<Int>> = listOf(async { 1 }, async { 2 }, async { 3 })
+ds.joinAll()
+```
+
+```go
+for _, j := range ds {
+  j.Join(ctx)
+}
+```
+
+* `kotlin.coroutines.cancellation.CancellationException` is the same exception as `kotlinx.coroutines`’ (a type alias, Q261), so either import catches it.
+* `currentCoroutineContext()` is the `ctx` of the suspend function: `currentCoroutineContext().isActive` is `rt.IsActive(ctx)`.
+* `Mutex(true)` (or `Mutex(locked = true)`) starts held, as `rt.NewMutexLocked(true)` (Q267). The `owner` parameters of kotlinx are not declared.
+
+```kotlin
+val m = Mutex(true)
+println("locked=" + m.isLocked)
+```
+
+```go
+m := rt.NewMutexLocked(true)
+fmt.Println("locked=" + strconv.FormatBool(rt.MutexIsLocked(m)))
+```
+
+* `async { delay(5); throw Boom() }` is a `Deferred<Nothing>` (Q279): `Nothing` as a type argument is `struct{}`.
+* A `suspend (Animal) -> Int` value used where `suspend (Dog) -> Any` is expected is wrapped by an adapter that forwards `ctx` (Q256).
+* An unexported top-level `ctx` or `context` is renamed `ctx_` / `context_` (Q254), because `ctx` is the parameter of a suspend function and `context` the Go package.
+
+Golden `coroutines_papercuts` has each of these.
 
 ## Differs from JVM Kotlin
 
@@ -8455,7 +8520,7 @@ import (
 
 
 func (u *User) String() string {
-  return "User(name=" + u.Name + ", email=" + rt.Str(u.Email) + ", roles=" + rt.ToString(u.Roles) + ")"
+  return "User(name=" + u.Name + ", email=" + rt.StrString(u.Email) + ", roles=" + rt.ToString(u.Roles) + ")"
 }
 
 
@@ -8887,9 +8952,9 @@ func main() {
         if _t1 := recover(); _t1 != nil {
           switch e := rt.ToThrowable(_t1).(type) {
           case *InsufficientFunds:
-            fmt.Println("declined, " + rt.Str(e.Message()))
+            fmt.Println("declined, " + rt.StrString(e.Message()))
           case rt.IllegalArgumentException:
-            fmt.Println("invalid: " + rt.Str(e.Message()))
+            fmt.Println("invalid: " + rt.StrString(e.Message()))
           default:
             panic(_t1)
           }
@@ -9234,7 +9299,7 @@ func UnitPrice(totalCents int, quantity int) (result string) {
     if _t1 := recover(); _t1 != nil {
       switch e := rt.ToThrowable(_t1).(type) {
       case rt.ArithmeticException:
-        result = "no price: " + rt.Str(e.Message())
+        result = "no price: " + rt.StrString(e.Message())
       default:
         panic(_t1)
       }
@@ -9249,7 +9314,7 @@ func NthOrder(orders []string, n int) (result string) {
     if _t1 := recover(); _t1 != nil {
       switch e := rt.ToThrowable(_t1).(type) {
       case rt.IndexOutOfBoundsException:
-        result = "no order: " + rt.Str(e.Message())
+        result = "no order: " + rt.StrString(e.Message())
       default:
         panic(_t1)
       }
@@ -9374,7 +9439,7 @@ func QuotaReport(raw string) string {
   }()
   if _t1.IsFailure() {
     _t3 := _t1.Exception()
-    return "invalid quota: " + rt.Str(_t3.Message())
+    return "invalid quota: " + rt.StrString(_t3.Message())
   }
   _t4 := _t1.Value()
   return "quota " + strconv.Itoa(_t4)
@@ -12584,7 +12649,7 @@ func Describe(shape Shape) string {
   if _t1 != nil {
     _t2 = rt.Ptr(_t1.Side)
   }
-  return "side " + rt.Str(_t2)
+  return "side " + rt.StrInt(_t2)
 }
 ```
 
@@ -13452,18 +13517,19 @@ func StatusLine(state LoadState) string {
 
 An enum class is an `int` type: a value is its ordinal. It compares with `==`, never is `nil`, and works as a map key.
 
-| Kotlin                                                                                                                                  | Go                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enum class Color { RED, DARK_BLUE }`                                                                                                   | `type Color int` with constants `ColorRed`, `ColorDarkBlue`                                                                                                                                       |
-| `c.name`, `println(c)`, `"$c"`                                                                                                          | `c.String()`                                                                                                                                                                                      |
-| `c.ordinal`                                                                                                                             | `int(c)`                                                                                                                                                                                          |
-| `Color.entries`                                                                                                                         | the variable `ColorEntries` (`[]Color`); `println(Color.entries)`, `"${Color.entries}"`, `toString()` and `==` are those of a list (`[RED, GREEN]`)                                               |
-| `Color.valueOf("X")`                                                                                                                    | `ColorValueOf("X")`; an unknown name throws `IllegalArgumentException`                                                                                                                            |
-| constructor property `val rgb`                                                                                                          | a table indexed by the entry and a method `Rgb()`                                                                                                                                                 |
-| entries with bodies and abstract members                                                                                                | methods that switch on the entry                                                                                                                                                                  |
-| a secondary constructor whose `this(...)` argument needs statements, `constructor(parts: List<String>) : this(parts.joinToString("+"))` | the arguments are package variables of the entry, evaluated once (`var tagALabel = func() string { ... }()`); the primary’s `init` runs with them (P-321)                                         |
-| an entry argument of any expression, `A(listOf("x", "y").joinToString("+"))`, an `if` / `when` / `try`, an elvis (P-323)                | each argument is evaluated once, in declaration order and left to right, into a package variable of the entry (`var joinedAS = func() string { ... }()`); the table and the `init` blocks read it |
-| `when (c) { RED -> ... }`                                                                                                               | `switch c { case ColorRed: ... }`                                                                                                                                                                 |
+| Kotlin                                                                                                                                  | Go                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enum class Color { RED, DARK_BLUE }`                                                                                                   | `type Color int` with constants `ColorRed`, `ColorDarkBlue`                                                                                                                                                                                                                                                           |
+| `c.name`, `println(c)`, `"$c"`                                                                                                          | `c.String()`                                                                                                                                                                                                                                                                                                          |
+| `c.ordinal`                                                                                                                             | `int(c)`                                                                                                                                                                                                                                                                                                              |
+| `Color.entries`                                                                                                                         | the variable `ColorEntries` (`[]Color`); `println(Color.entries)`, `"${Color.entries}"`, `toString()` and `==` are those of a list (`[RED, GREEN]`)                                                                                                                                                                   |
+| `Color.valueOf("X")`                                                                                                                    | `ColorValueOf("X")`; an unknown name throws `IllegalArgumentException`                                                                                                                                                                                                                                                |
+| constructor property `val rgb`                                                                                                          | a table indexed by the entry and a method `Rgb()`                                                                                                                                                                                                                                                                     |
+| entries with bodies and abstract members                                                                                                | methods that switch on the entry                                                                                                                                                                                                                                                                                      |
+| a secondary constructor whose `this(...)` argument needs statements, `constructor(parts: List<String>) : this(parts.joinToString("+"))` | the arguments are package variables of the entry, evaluated once (`var tagALabel = func() string { ... }()`); the primary’s `init` runs with them (P-321)                                                                                                                                                             |
+| an entry argument of any expression, `A(listOf("x", "y").joinToString("+"))`, an `if` / `when` / `try`, an elvis (P-323, P-355)         | an argument that runs code or reads a `var` is evaluated once, in declaration order and left to right, into a package variable of the entry (`var joinedAS = func() string { ... }()`); the table and the `init` blocks read it. An argument that runs nothing (a constant, an entry, an operator) stays in the table |
+| a property initialiser of the enum body that runs code or reads a `var` (`val at = calls`, `val shout = s.uppercase()`) (P-359)         | evaluated once per entry, right after that entry’s arguments, into a package variable (`var atAAt = Calls`), so each entry’s effects come in Kotlin’s order; the table holds the variable                                                                                                                             |
+| `when (c) { RED -> ... }`                                                                                                               | `switch c { case ColorRed: ... }`                                                                                                                                                                                                                                                                                     |
 
 A constructor property is a table indexed by the entry (`planMonthlyCents`), read by the method `MonthlyCents()`. `valueOf` and `entries` are generated per enum.
 
@@ -13819,7 +13885,7 @@ A value class with a `var` property, with a secondary constructor, a generic one
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
-* Enum `init` blocks, body property initializers and secondary-constructor bodies run at program start, before `main`, in entry order. Kotlin runs them when the enum is first used. There is no lazy enum. An effect in a `this(...)` argument that needs statements, or in an entry argument (P-323), runs even earlier, while Go initialises the package variables. An entry argument that reads a property of another entry of the same enum (`B(A.s + "!")`) is a Go initialisation cycle (Q842); reading the entry itself or its `name` works.
+* Enum `init` blocks, body property initializers and secondary-constructor bodies run at program start, before `main`, in entry order. Kotlin runs them when the enum is first used. There is no lazy enum. An effect in a `this(...)` argument that needs statements, or in an entry argument (P-323), runs even earlier, while Go initialises the package variables. An entry argument that reads a property of another entry of the same enum (`B(A.s + "!")`) works: the read takes that entry’s value where it runs nothing. A read through a function or a member whose value runs code is a diagnostic at the argument, and so is a property initialiser that needs statements (an `if` / `when` / `try` as a value, an inlined `map`; compute it in a function). Reading the entry itself or its `name` works.
 * `Color.values()` is a copy of the entries.
 * `@JvmInline` does not exist; write `value class` without it.
 * A value class prints as `UserId(raw=ann)`, like a data class.
@@ -14154,7 +14220,7 @@ func NewItem(name string, quantity int, price float64, note *string) *Item {
 
 
 func Line(item *Item, express bool) string {
-  return strconv.Itoa(item.Quantity) + "x " + item.Name + " at " + rt.FormatDouble(item.Price) + " EUR, express: " + strconv.FormatBool(express) + ", note: " + rt.Str(item.Note)
+  return strconv.Itoa(item.Quantity) + "x " + item.Name + " at " + rt.FormatDouble(item.Price) + " EUR, express: " + strconv.FormatBool(express) + ", note: " + rt.StrString(item.Note)
 }
 
 
@@ -16227,7 +16293,7 @@ func main() {
   if _t3 != nil {
     _t4 = rt.Ptr(_t3.N)
   }
-  fmt.Println(rt.Str(_t4) + " " + strconv.FormatBool(bytes.Equal([]byte("abc"), rt.Bytes(buf[1:4:4]))))
+  fmt.Println(rt.StrInt(_t4) + " " + strconv.FormatBool(bytes.Equal([]byte("abc"), rt.Bytes(buf[1:4:4]))))
 }
 ```
 
@@ -16967,7 +17033,7 @@ func main() {
           } else {
             _t7 = ""
           }
-          fmt.Println("code=" + rt.Str(_t4) + " stderr=" + strutil.TrimEnd(_t7))
+          fmt.Println("code=" + rt.StrInt(_t4) + " stderr=" + strutil.TrimEnd(_t7))
         default:
           panic(_t3)
         }
@@ -17671,7 +17737,7 @@ func main() {
         if _t3 != nil {
           _t4 = rt.Ptr(_t3.Status)
         }
-        fmt.Println("status " + rt.Str(_t4))
+        fmt.Println("status " + rt.StrInt(_t4))
       default:
         panic(_t2)
       }
@@ -20807,7 +20873,7 @@ func main() {
   _t2 := rt.EncodeToByteArray("null")
   var v_1 *int64
   rt.Check(json.Unmarshal(rt.Bytes(_t2), &v_1))
-  fmt.Println(rt.Str(v_1))
+  fmt.Println(rt.StrLong(v_1))
 }
 ```
 
@@ -21489,37 +21555,38 @@ Durations (`5.seconds`) come from `gokotlin.concurrent`. Without a DSL, the stub
 
 [Section titled “What differs from JVM Kotlin (the surprises)”](#what-differs-from-jvm-kotlin-the-surprises)
 
-| Topic                                                                           | Rule                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` size                                                                      | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                                                          |
-| String length                                                                   | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                                                                  |
-| Map/Set order                                                                   | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                                                             |
-| Class equality                                                                  | `==` on a class without `equals` compares pointers; data classes generate `equals`; `in`, `contains`, `indexOf`, `lastIndexOf`, `remove(x)` on lists use the same `==` (data classes by `equals`, P-176)   |
-| `toString` default                                                              | `Name@hash`, hash differs per run                                                                                                                                                                          |
-| Top-level init order                                                            | Go dependency order, not textual                                                                                                                                                                           |
-| Enum init blocks                                                                | run at program start before `main`; entry arguments that need statements (P-323) run while Go initialises the package, before every `init()`                                                               |
-| Doubles                                                                         | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                                                        |
-| `hashCode`                                                                      | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                                                                |
-| Exceptions                                                                      | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                                                          |
-| Concurrency                                                                     | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting                                     |
-| Coroutines                                                                      | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                                                          |
-| Ranges                                                                          | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                                                |
-| `MutableList` kept as `List`                                                    | a snapshot, later `add` is not seen (kept as `Iterable` it is a view and sees it)                                                                                                                          |
-| Generic members                                                                 | only on final members of final classes                                                                                                                                                                     |
-| Effect in a terminal                                                            | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                                               |
-| Chains that stay one loop per call                                              | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                            |
-| Empty `vararg`                                                                  | an empty array, never `null` (P-325): a call with no vararg arguments gives `[]T{}` where the value is kept in a nullable place                                                                            |
-| Value class over an interface, a class or a nullable type                       | a struct of one field, not a named type (P-327); a receiver lambda over it writes to the underlying value and makes no value                                                                               |
-| Value class with several properties                                             | a Go struct value, copied at each use; no `copy` and no `componentN`, `===` is a Kotlin error (P-347, ADR-0055); `Segment?` of a local, parameter, result or property is `rt.Opt[Segment]`, no box (P-348) |
-| Local named like a parameter; `protected`                                       | the local reuses the parameter or gets a name of its own (`n_1`) (P-328); `protected` is exported in a project of several packages                                                                         |
-| `GoError` thrown in a Go interface member                                       | the Go error itself, so `throw eof!!` ends a stream with `io.EOF` (P-329)                                                                                                                                  |
-| Nil slice or map from Go in a nullable type                                     | an empty collection, not `null`, unless Go writes it into a nullable place itself (P-340)                                                                                                                  |
-| Nullable list, array, map or set given to `Any` that is null                    | `null` stays null: the nil interface (`rt.SliceOrNil`, P-343)                                                                                                                                              |
-| Nullable collection as an element of a collection (`List<List<Int>?>`)          | a nil element is `null` for `contains(null)`, `==` and `hashCode` (P-346); other Go collections (`m[k]` of a Go `map[K][]V`) keep the empty value, write `?: emptyList()` (Q821)                           |
-| `maxOf(a, b)` / `minOf(a, b)` and `maxOf { }` of `Double`                       | Go’s `max` / `min`: a `NaN` operand is `NaN` and `-0.0` as in Kotlin (P-344)                                                                                                                               |
-| `var` subject of `when` that an `is` branch assigns                             | the assignment writes the variable; the branch reads the value with an assertion at each use (P-351)                                                                                                       |
-| `Read`, `ReadAt`, `ReadString`, `ReadBytes`, `ReadSlice` with data and `io.EOF` | the data comes first and the next call throws the `io.EOF`; other errors are still thrown (P-341)                                                                                                          |
-| `GoError` thrown in a Kotlin callback with an `error` result                    | the Go error it wraps: `throw skipDir!!` skips a directory; a caller that catches it back gets a `GoError` equal to it (P-342)                                                                             |
+| Topic                                                                           | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Int` size                                                                      | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                                                                                                                                                                                                                                                                                       |
+| String length                                                                   | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                                                                                                                                                                                                                                                                                               |
+| Map/Set order                                                                   | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                                                                                                                                                                                                                                                                                          |
+| Class equality                                                                  | `==` on a class without `equals` compares pointers; data classes generate `equals`; `in`, `contains`, `indexOf`, `lastIndexOf`, `remove(x)` on lists use the same `==` (data classes by `equals`, P-176)                                                                                                                                                                                                                                |
+| `toString` default                                                              | `Name@hash`, hash differs per run                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Top-level init order                                                            | Go dependency order, not textual                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Enum init blocks                                                                | run at program start before `main`; entry arguments that run code (P-323, P-355) are evaluated once, in entry order, while Go initialises the package, before every `init()`; a property initialiser that runs code runs right after its entry’s arguments (P-359); a read of another entry’s property in an argument works where it runs nothing; a cycle through a function, or an initialiser that needs statements, is a diagnostic |
+| Doubles                                                                         | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `hashCode`                                                                      | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                                                                                                                                                                                                                                                                                             |
+| Exceptions                                                                      | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                                                                                                                                                                                                                                                                                       |
+| Concurrency                                                                     | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting                                                                                                                                                                                                                                                                  |
+| Coroutines                                                                      | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                                                                                                                                                                                                                                                                                       |
+| Coroutine papercuts (P-135)                                                     | `list.joinAll()` of `Deferred`s is a join loop (`joinAll(*array)` is not); `kotlin.coroutines.cancellation.CancellationException` is the same class; `currentCoroutineContext()` is `ctx`; `Mutex(true)` starts held; `async { throw }` is `Deferred<Nothing>`; an unexported top-level `ctx` / `context` is `ctx_` / `context_`; `delay` takes milliseconds, not `Duration`; `Mutex.lock()` is not cancellable                         |
+| Ranges                                                                          | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                                                                                                                                                                                                                                                                             |
+| `MutableList` kept as `List`                                                    | a snapshot, later `add` is not seen (kept as `Iterable` it is a view and sees it)                                                                                                                                                                                                                                                                                                                                                       |
+| Generic members                                                                 | only on final members of final classes                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Effect in a terminal                                                            | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                                                                                                                                                                                                                                                                            |
+| Chains that stay one loop per call                                              | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                                                                                                                                                                                                                                                         |
+| Empty `vararg`                                                                  | an empty array, never `null` (P-325): a call with no vararg arguments gives `[]T{}` where the value is kept in a nullable place                                                                                                                                                                                                                                                                                                         |
+| Value class over an interface, a class or a nullable type                       | a struct of one field, not a named type (P-327); a receiver lambda over it writes to the underlying value and makes no value                                                                                                                                                                                                                                                                                                            |
+| Value class with several properties                                             | a Go struct value, copied at each use; no `copy` and no `componentN`, `===` is a Kotlin error (P-347, ADR-0055); `Segment?` of a local, parameter, result or property is `rt.Opt[Segment]`, no box (P-348)                                                                                                                                                                                                                              |
+| Local named like a parameter; `protected`                                       | the local reuses the parameter or gets a name of its own (`n_1`) (P-328); `protected` is exported in a project of several packages                                                                                                                                                                                                                                                                                                      |
+| `GoError` thrown in a Go interface member                                       | the Go error itself, so `throw eof!!` ends a stream with `io.EOF` (P-329)                                                                                                                                                                                                                                                                                                                                                               |
+| Nil slice or map from Go in a nullable type                                     | an empty collection, not `null`, unless Go writes it into a nullable place itself (P-340)                                                                                                                                                                                                                                                                                                                                               |
+| Nullable list, array, map or set given to `Any` that is null                    | `null` stays null: the nil interface (`rt.SliceOrNil`, P-343)                                                                                                                                                                                                                                                                                                                                                                           |
+| Nullable collection as an element of a collection (`List<List<Int>?>`)          | a nil element is `null` for `contains(null)`, `==` and `hashCode` (P-346); other Go collections (`m[k]` of a Go `map[K][]V`) keep the empty value, write `?: emptyList()` (Q821)                                                                                                                                                                                                                                                        |
+| `maxOf(a, b)` / `minOf(a, b)` and `maxOf { }` of `Double`                       | Go’s `max` / `min`: a `NaN` operand is `NaN` and `-0.0` as in Kotlin (P-344)                                                                                                                                                                                                                                                                                                                                                            |
+| `var` subject of `when` that an `is` branch assigns                             | the assignment writes the variable; the branch reads the value with an assertion at each use (P-351)                                                                                                                                                                                                                                                                                                                                    |
+| `Read`, `ReadAt`, `ReadString`, `ReadBytes`, `ReadSlice` with data and `io.EOF` | the data comes first and the next call throws the `io.EOF`; other errors are still thrown (P-341)                                                                                                                                                                                                                                                                                                                                       |
+| `GoError` thrown in a Kotlin callback with an `error` result                    | the Go error it wraps: `throw skipDir!!` skips a directory; a caller that catches it back gets a `GoError` equal to it (P-342)                                                                                                                                                                                                                                                                                                          |
 
 ## What fails and what to write instead
 
@@ -21634,26 +21701,27 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 
 [Section titled “Constructs that fail, with the real diagnostic”](#constructs-that-fail-with-the-real-diagnostic)
 
-| Kotlin                                                                                                                                     | Diagnostic                                                                                                                                                                                                                      | Write instead                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inner class In`                                                                                                                           | `unsupported: inner class In (... it needs an outer reference)`                                                                                                                                                                 | a nested class that receives the outer instance as a parameter                                                                                                    |
-| `val r = 1..5; r.first`                                                                                                                    | `unsupported: type kotlin.ranges.IntRange`                                                                                                                                                                                      | write the range in the `for` or `in` expression                                                                                                                   |
-| `class Local(val x: Int)` inside a function                                                                                                | `unsupported: local class Local (a class declared in a function; only anonymous objects are lifted, S3-17)`, once at the declaration (its uses are not reported again)                                                          | a top-level class, or `object : Interface { }`                                                                                                                    |
-| `@JvmInline value class UserId(...)`                                                                                                       | `Unresolved reference 'JvmInline'`                                                                                                                                                                                              | `value class UserId(...)` without the annotation                                                                                                                  |
-| `enum class Ref(val s: String) { A("a"), B(A.s + "!") }`, an entry argument that reads a property of another entry of the same enum (Q842) | `go vet`: `initialization cycle for refS` (no gokotlin diagnostic yet)                                                                                                                                                          | a value that does not go through the enum, e.g. a top-level `val base = "a"` read by both entries                                                                 |
-| `@Suppress(...)` on an expression, a type or a typealias (Q838)                                                                            | not supported (a known gap)                                                                                                                                                                                                     | put it on the declaration, a parameter, a local, a property or a constructor (all accepted, P-336)                                                                |
-| `e is PathError`, `e as PathError` of a caught `GoError` (also a `when` subject) (P-322)                                                   | `unsupported: is PathError of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type`                                                                                                           | `e.err is PathError`, `(e.err as? PathError)?.path` (Go’s type assertion on the error)                                                                            |
-| `x is Pointer<*>`, `x as Pointer<*>` of a generic Go type (`sync/atomic`) (P-322)                                                          | `unsupported: instanceof to go.sync.atomic.Pointer: a generic Go type cannot be tested for or cast to`                                                                                                                          | a Go type that the value holds, named in full, or keep the value as the Go interface                                                                              |
-| `Regex("a+")`, `"%d".format(3)`                                                                                                            | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                                                                                                                                                     | `strings`/`regexp` from Go (`import go.regexp.*`), string templates                                                                                               |
-| `ms.subList(0, 2).clear()`                                                                                                                 | `Unresolved reference 'clear' on receiver of type 'List<Int>'.` (`subList` is a read-only view)                                                                                                                                 | change the list itself (`repeat(2) { ms.removeAt(0) }`) or build a new one (`ms.drop(2).toMutableList()`)                                                         |
-| `x is List<*>`, `x is IntArray`, `x is Color`                                                                                              | `unsupported: instanceof from kotlin.Any? to kotlin.collections.List (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)` | test for the classes you expect and treat the rest as “not mine” (`when (m) { is Tick -> ...; else -> null }`), or use a sealed interface; `x is ByteArray` works |
-| `class Row` in two files of one package, one of them `private`                                                                             | `Go packages share one namespace: private class Row in a.kt and private class Row in b.kt are one name in the package; rename one of them`                                                                                      | rename one of them                                                                                                                                                |
-| `r.toString()` of a Go type without a `String()` method (`bytes.Reader`)                                                                   | `unsupported: call to go.bytes.Reader.toString has no Go mapping: the Go type bytes.Reader has no String() method; format it with go.fmt.sprint(x) (Go's default format)`                                                       | `sprint(r)` (`import go.fmt.sprint`)                                                                                                                              |
-| `val u: Unit? = null`                                                                                                                      | `unsupported: type kotlin.Unit?`                                                                                                                                                                                                | a `Boolean` or your own class for the result that you need (Q717)                                                                                                 |
-| `println() == println()`, `a == b` of two `Unit` values                                                                                    | `unsupported: operator EQEQ on kotlin.Unit, kotlin.Unit`                                                                                                                                                                        | compare what the calls did, not their `Unit` results (Q717)                                                                                                       |
-| `val p = sha256` after `import go.crypto.sha256` (a qualifier used as a value)                                                             | `unsupported: the Go package crypto/sha256 used as a value ...`                                                                                                                                                                 | the call of its member, `sha256.new()` (P-295)                                                                                                                    |
-| `sha256.new()` after `import go.hash` (a package with only types has no qualifier)                                                         | `Go packages are imported with .* or by member: import go.hash.* or import go.hash.<member>`                                                                                                                                    | `import go.hash.*`, or a member import (P-165)                                                                                                                    |
-| `json.Decoder` after `import go.encoding.json` (a type is not a member of the qualifier)                                                   | `Unresolved reference` with the hint to import the type                                                                                                                                                                         | `import go.encoding.json.Decoder` (P-295)                                                                                                                         |
+| Kotlin                                                                                                                                                                | Diagnostic                                                                                                                                                                                                                      | Write instead                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inner class In`                                                                                                                                                      | `unsupported: inner class In (... it needs an outer reference)`                                                                                                                                                                 | a nested class that receives the outer instance as a parameter                                                                                                    |
+| `val r = 1..5; r.first`                                                                                                                                               | `unsupported: type kotlin.ranges.IntRange`                                                                                                                                                                                      | write the range in the `for` or `in` expression                                                                                                                   |
+| `class Local(val x: Int)` inside a function                                                                                                                           | `unsupported: local class Local (a class declared in a function; only anonymous objects are lifted, S3-17)`, once at the declaration (its uses are not reported again)                                                          | a top-level class, or `object : Interface { }`                                                                                                                    |
+| `@JvmInline value class UserId(...)`                                                                                                                                  | `Unresolved reference 'JvmInline'`                                                                                                                                                                                              | `value class UserId(...)` without the annotation                                                                                                                  |
+| an entry argument or a property initialiser of an enum that reads a property of another entry through a function or a member, and whose value runs code (Q842, P-359) | `an argument that runs code reads the property s of Ref, whose table holds this argument (a Go initialization cycle ...)`                                                                                                       | compute the value in a top-level `val` and pass that, or pass the property’s inputs                                                                               |
+| a property initialiser of an enum body that needs statements (an `if` / `when` / `try` as a value, an inlined `map` / `sum`) (Q854)                                   | `its value needs statements of the constructor ...`                                                                                                                                                                             | compute the value in a function and read it in the initialiser                                                                                                    |
+| `@Suppress(...)` on an expression, a type or a typealias (Q838)                                                                                                       | not supported (a known gap)                                                                                                                                                                                                     | put it on the declaration, a parameter, a local, a property or a constructor (all accepted, P-336)                                                                |
+| `e is PathError`, `e as PathError` of a caught `GoError` (also a `when` subject) (P-322)                                                                              | `unsupported: is PathError of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type`                                                                                                           | `e.err is PathError`, `(e.err as? PathError)?.path` (Go’s type assertion on the error)                                                                            |
+| `x is Pointer<*>`, `x as Pointer<*>` of a generic Go type (`sync/atomic`) (P-322)                                                                                     | `unsupported: instanceof to go.sync.atomic.Pointer: a generic Go type cannot be tested for or cast to`                                                                                                                          | a Go type that the value holds, named in full, or keep the value as the Go interface                                                                              |
+| `Regex("a+")`, `"%d".format(3)`                                                                                                                                       | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                                                                                                                                                     | `strings`/`regexp` from Go (`import go.regexp.*`), string templates                                                                                               |
+| `ms.subList(0, 2).clear()`                                                                                                                                            | `Unresolved reference 'clear' on receiver of type 'List<Int>'.` (`subList` is a read-only view)                                                                                                                                 | change the list itself (`repeat(2) { ms.removeAt(0) }`) or build a new one (`ms.drop(2).toMutableList()`)                                                         |
+| `x is List<*>`, `x is IntArray`, `x is Color`                                                                                                                         | `unsupported: instanceof from kotlin.Any? to kotlin.collections.List (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)` | test for the classes you expect and treat the rest as “not mine” (`when (m) { is Tick -> ...; else -> null }`), or use a sealed interface; `x is ByteArray` works |
+| `class Row` in two files of one package, one of them `private`                                                                                                        | `Go packages share one namespace: private class Row in a.kt and private class Row in b.kt are one name in the package; rename one of them`                                                                                      | rename one of them                                                                                                                                                |
+| `r.toString()` of a Go type without a `String()` method (`bytes.Reader`)                                                                                              | `unsupported: call to go.bytes.Reader.toString has no Go mapping: the Go type bytes.Reader has no String() method; format it with go.fmt.sprint(x) (Go's default format)`                                                       | `sprint(r)` (`import go.fmt.sprint`)                                                                                                                              |
+| `val u: Unit? = null`                                                                                                                                                 | `unsupported: type kotlin.Unit?`                                                                                                                                                                                                | a `Boolean` or your own class for the result that you need (Q717)                                                                                                 |
+| `println() == println()`, `a == b` of two `Unit` values                                                                                                               | `unsupported: operator EQEQ on kotlin.Unit, kotlin.Unit`                                                                                                                                                                        | compare what the calls did, not their `Unit` results (Q717)                                                                                                       |
+| `val p = sha256` after `import go.crypto.sha256` (a qualifier used as a value)                                                                                        | `unsupported: the Go package crypto/sha256 used as a value ...`                                                                                                                                                                 | the call of its member, `sha256.new()` (P-295)                                                                                                                    |
+| `sha256.new()` after `import go.hash` (a package with only types has no qualifier)                                                                                    | `Go packages are imported with .* or by member: import go.hash.* or import go.hash.<member>`                                                                                                                                    | `import go.hash.*`, or a member import (P-165)                                                                                                                    |
+| `json.Decoder` after `import go.encoding.json` (a type is not a member of the qualifier)                                                                              | `Unresolved reference` with the hint to import the type                                                                                                                                                                         | `import go.encoding.json.Decoder` (P-295)                                                                                                                         |
 
 ## Limits listed in the guide
 
@@ -21663,7 +21731,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 * Strings: no `Regex`, `String.format`, `split` with a `limit`, `ignoreCase` parameters.
 * Sequences: no `sequence { yield() }`, no `iterator { }`, no custom `Sequence` classes.
 * Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with a `var` property, a secondary constructor or a generic one, and no `value class` over a function type; no context parameters.
-* Coroutines: no `GlobalScope`, `CoroutineScope(...)`, `SharedFlow`, `StateFlow`, `Semaphore`, virtual time or `runTest`; `Channel.UNLIMITED` and `Channel.CONFLATED`; callable references to suspend functions; a `suspend operator fun`.
+* Coroutines: no `GlobalScope`, `CoroutineScope(...)`, `SharedFlow`, `StateFlow`, `Semaphore`, virtual time or `runTest`; `Channel.UNLIMITED` and `Channel.CONFLATED`; callable references to suspend functions; a `suspend operator fun`; `delay(Duration)` (milliseconds only, Q263); `joinAll(*array)` (spread; `list.joinAll()` is supported); `Mutex.lock()` is not cancellable (won’t fix, Q269).
 * Testing: no parameterized tests, mocking, coverage or `go test -bench`. Benchmarks and fuzz tests are not supported: a `@Test` with a `B` or `F` parameter is a diagnostic, and so is a `t` parameter of another type (see [Testing with Go’s t](/gokotlin/interop/dsl/testing/)).
 * Go interop: a named Go func type with several results, or with methods and an `error` result, is a class that can be called, not a function type, so a Kotlin lambda is not converted to it (Q711).
 * Unsigned: no unsigned arrays, `String.toUInt()`, `toString(radix)`.
