@@ -1462,7 +1462,7 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 | `Box<Int?>` | `*Box[*int]`; `Box<Shape?>` is `*Box[Shape]` |
 | `Unit` as a type argument | `struct{}` (`Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`) |
 | `a == b` of two `T` | `rt.Equals(a, b)`; `"$x"` of a `T` is `rt.ToString(x)` |
-| `Box<*>`, `Box<out X>` of a generic final, open, abstract or sealed class | the generated interface `BoxAny` (members with `any` in the `T` positions: `b.get()` is `b.GetAny()`); `x is Box<*>` is `x.(BoxAny)`; a `Box<Int>` is assignable to it; `b as Box<Int>` is `rt.As[*Box[int]](b, ...)` (Q113, ADR-0021); `Box<out X>` reads a `T` result back as `X` |
+| `Box<*>`, `Box<out X>` of a generic final, open, abstract or sealed class | the generated interface `BoxAny` (the class's unexported marker `isBox()` first, then the members with `any` in the `T` positions: `b.get()` is `b.GetAny()`); `x is Box<*>` is `x.(BoxAny)`, nominal through the marker, which only instantiations of `Box` (and subclasses of an open `Box`) have: another class with the same erased members, or any value for a class without such members, is no `Box<*>` (P-361); a `Box<Int>` is assignable to it; `b as Box<Int>` is `rt.As[*Box[int]](b, ...)` (Q113, ADR-0021); `Box<out X>` reads a `T` result back as `X` |
 | `Box<in X>`, `Box<*>` of a generic interface | `any`; pass it around and cast it back; member access and `is` are reported |
 | `is Box<Int>` | impossible: the type argument is erased, as on the JVM (the frontend reports it) |
 | `List<out Shape>` | `[]Shape` (the projection repeats the `out` of `List`) |

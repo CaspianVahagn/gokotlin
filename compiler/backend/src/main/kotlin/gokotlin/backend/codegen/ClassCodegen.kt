@@ -288,7 +288,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val erasedDecls = ArrayList<GoDecl>()
         if (c in erasedClasses) {
             erasedInterface(c, typeName, recv, self, erasedDecls)
-            if (virtual) for (d in erasedDecls) if (d is TypeDecl) (d.type as? GoType.Interface)?.let { vmethods += it.methods }
+            // the marker is the interface's own already (below)
+            if (virtual) for (d in erasedDecls) if (d is TypeDecl) (d.type as? GoType.Interface)?.let { vmethods += it.methods.filter { m -> m.name != names.marker(c) } }
         }
         if (virtual) {
             // a Go interface of the supertypes is embedded: a value of the open class is one (its `Write` is on the struct, P-46)
@@ -2600,11 +2601,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * The non-generic interface of a generic final class that the program star-projects, and the methods of the struct that implement it:
      * `type BoxAny interface { GetAny() any }`, `func (b *Box[T]) GetAny() any { return rt.Erase(b.Get()) }`. A member that Kotlin lets
      * through `Box<*>` is in it: no type parameter in a parameter, a result that is `T` (as `any`) or does not mention it. (Q113, ADR-0021)
+     * P-361 (Q844): its first method is the marker of the class (`isBox()`), so that `x is Box<*>` is nominal: Go's assertion is structural, and another type
+     * with the same erased members (or any value, for a class with none) satisfied it. An open class's struct has the marker already, a final class gets it here.
      */
     private fun erasedInterface(c: IrClass, typeName: String, recv: String, self: GoType, decls: MutableList<GoDecl>) {
         val p = host.pos(c)
-        val methods = ArrayList<Method>()
+        val marker = names.marker(c)
+        val methods = arrayListOf(Method(marker, Signature()))
         val impls = ArrayList<GoDecl>()
+        if (!TypeMapper.isOpenClass(c)) impls += FuncDecl(Receiver(recv, self), marker, sig = Signature(), body = Block(emptyList(), p), pos = p)
         for (m in erasedMembers(c)) {
             val ret = m.function.returnType
             // P-348: a `Segment?` parameter or result of the member is its `rt.Opt[Segment]` here too

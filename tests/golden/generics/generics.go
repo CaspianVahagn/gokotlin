@@ -41,10 +41,14 @@ func (b *Box[T]) Describe() string {
 
 //line generics.kt:1:1
 type BoxAny interface {
+	isBox()
 	VAny() any
 	GetAny() any
 	DescribeAny() string
 }
+
+//line generics.kt:1:1
+func (b *Box[T]) isBox() {}
 
 //line generics.kt:1:1
 func (b *Box[T]) VAny() any {

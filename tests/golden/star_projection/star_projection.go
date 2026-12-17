@@ -41,11 +41,15 @@ func (b *Box[T]) Put(x T) string {
 
 //line star_projection.kt:2:1
 type BoxAny interface {
+	isBox()
 	VAny() any
 	LabelAny() string
 	GetAny() any
 	DescribeAny() string
 }
+
+//line star_projection.kt:2:1
+func (b *Box[T]) isBox() {}
 
 //line star_projection.kt:2:1
 func (b *Box[T]) VAny() any {
@@ -162,6 +166,7 @@ func (s *ShelfBase[T]) Fetch() T {
 
 //line star_projection.kt:14:1
 type ShelfAny interface {
+	isShelf()
 	ItemAny() any
 	NameAny() string
 	TitleAny() string
@@ -249,6 +254,7 @@ func (m *MarkBase[T]) Tag() T {
 
 //line star_projection.kt:24:1
 type MarkAny interface {
+	isMark()
 	TagAny() any
 	MarkAny() string
 }

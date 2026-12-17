@@ -509,9 +509,13 @@ func (e *pairsEntry[T]) String() string {
 
 //line local_class.kt:54:9
 type pairsEntryAny interface {
+	isPairsEntry()
 	KeyAny() string
 	ValueAny() any
 }
+
+//line local_class.kt:54:9
+func (e *pairsEntry[T]) isPairsEntry() {}
 
 //line local_class.kt:54:9
 func (e *pairsEntry[T]) KeyAny() string {

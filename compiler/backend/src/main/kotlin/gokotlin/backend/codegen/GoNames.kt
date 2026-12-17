@@ -422,6 +422,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * subtypes are in its package) have the unexported `isShape`. P-354 (Q834): any other interface has one too, so that a type with its Go method set but not its
      * Kotlin supertype is no instance (Go's assertion is structural); exported (`IsNamed_`) when the interface is, so that an implementer in another Go package
      * (another Kotlin package, a Go type, ADR-0030) can have it, with `_` so that it does not meet the getter `IsNamed()` of a property `isNamed`.
+     * P-361 (Q844): a generic final class has the unexported `isBox` in its erased interface `BoxAny` (ADR-0021), which only its instantiations declare.
      */
     fun marker(c: IrClass): String {
         val base = GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
@@ -1248,6 +1249,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             embeddedName(sup)?.let { scope.taken.add(it) }
         }
         if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); if (guardsSelf) scope.taken.add(SELF_GUARD) }
+        // P-361 (Q844): a generic final class has the marker too when the program star-projects it (its erased interface `BoxAny`); the name is
+        // taken for every such class, so that a member's name depends on the declaration only, not on whether some file says `Box<*>`
+        else if (TypeMapper.isErasable(c)) scope.taken.add(marker(c))
         // P-354: the markers of the interfaces that [c] is (an interface its own) are methods of it: no member takes their names
         for (i in markedInterfaces(c)) scope.taken.add(marker(i))
         // the methods that rt.ThrowableBase gives an exception class are taken: a member of that name is renamed `Kind_` (Q116, P-09)

@@ -1,0 +1,47 @@
+box 1
+box s
+box null
+other 2
+other
+tag
+tag
+node
+node
+node
+shelf shelf true
+shelf books 3
+rack r
+res
+res
+duo 1 one
+slot 2.5
+other
+other
+other
+false
+false
+false
+true
+[false, false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false]
+[false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false]
+[false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, false, false, false, false]
+[false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, false]
+[false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false]
+[false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]
+3
+true
+3
+3
+false
+true
+box 4
+CCE Box
+CCE Box
+tag
+CCE Tag
+CCE Tag
+box x user isBox
+true
+true
+true
+true
