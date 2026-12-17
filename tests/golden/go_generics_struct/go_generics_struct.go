@@ -31,14 +31,14 @@ func main() {
 //line go_generics_struct.kt:11:5
 	first := NewConfig("first", 1)
 	current.Store(first)
-	fmt.Println(rt.NotNil(current.Load()).Name)
+	fmt.Println(rt.NotNilPtr(current.Load()).Name)
 //line go_generics_struct.kt:15:5
 	second := NewConfig("second", 2)
 	fmt.Println(current.CompareAndSwap(second, first))
 	fmt.Println(current.CompareAndSwap(first, second))
-	fmt.Println(rt.NotNil(current.Load()).Retries)
+	fmt.Println(rt.NotNilPtr(current.Load()).Retries)
 //line go_generics_struct.kt:20:5
 	old := current.Swap(NewConfig("third", 3))
-	fmt.Println(rt.NotNil(old).Name)
-	fmt.Println(rt.NotNil(current.Load()).Name)
+	fmt.Println(rt.NotNilPtr(old).Name)
+	fmt.Println(rt.NotNilPtr(current.Load()).Name)
 }

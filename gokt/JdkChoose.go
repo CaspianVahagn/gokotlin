@@ -222,7 +222,7 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 		})
 		pick := answer.Value
 		if pick.Kind == pickFound {
-			j := rt.NotNil(pick.Jdk)
+			j := rt.NotNilPtr(pick.Jdk)
 			StoreJdk(s, j.Home)
 			Note("using JDK " + strconv.Itoa(j.Major) + " at " + j.Home + " (chosen, stored in " + ConfigFile(s.Home) + ")")
 			return NewJdkChoice(j.Home, "chosen, stored in "+ConfigFile(s.Home), j.Major)

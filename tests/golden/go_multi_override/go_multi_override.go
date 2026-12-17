@@ -49,12 +49,11 @@ func (s *Spec) Flag(c int) bool {
 }
 
 //line go_multi_override.kt:5:14
-func (s *Spec) Write(p []byte) (int, error) {
+func (s *Spec) Write(p []byte) (_r1 int, err error) {
 //line go_multi_override.kt:5:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_multi_override.kt:5:14
-		return s.Write_(rt.Int8s(p))
-	})
+	return s.Write_(rt.Int8s(p)), nil
 }
 
 //line go_multi_override.kt:4:1

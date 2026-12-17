@@ -1001,7 +1001,7 @@ func resolveNonNullOne(symbol string, packages []*BindPackage, byPath map[string
 		return rt.Ptr(NON_NULL_UNBOUND)
 	}
 //line ../../../src/main/kotlin/StubGen.kt:275:5
-	p := rt.NotNil(byPath[*pkg])
+	p := rt.NotNilPtr(byPath[*pkg])
 	_t1 := *pkg + "."
 //line ../../../src/main/kotlin/StubGen.kt:276:23
 	text := symbol
@@ -2256,13 +2256,13 @@ func (p *packageStub) ContainerMembers(t *BindType, scope *nameScope) []string {
 //line ../../../src/main/kotlin/StubGen.kt:604:22
 		if u.Kind == "map" {
 //line ../../../src/main/kotlin/StubGen.kt:604:45
-			_t9 = p.Types.Map(rt.NotNil(u.Key), POS_ELEMENT)
+			_t9 = p.Types.Map(rt.NotNilPtr(u.Key), POS_ELEMENT)
 		} else {
 //line ../../../src/main/kotlin/StubGen.kt:604:82
 			_t9 = p.Types.Std("Int", "kotlin")
 		}
 //line ../../../src/main/kotlin/StubGen.kt:604:13
-		_t5 = &rt.Pair[string, string]{First: _t9, Second: p.Types.Map(rt.NotNil(u.Elem), POS_ELEMENT)}
+		_t5 = &rt.Pair[string, string]{First: _t9, Second: p.Types.Map(rt.NotNilPtr(u.Elem), POS_ELEMENT)}
 //line ../../../src/main/kotlin/StubGen.kt:603:18
 	}()
 //line ../../../src/main/kotlin/StubGen.kt:606:13
@@ -4015,12 +4015,12 @@ func (p *packageStub) GoText(t *TypeRef) string {
 	}
 	if k == "pointer" {
 //line ../../../src/main/kotlin/StubGen.kt:978:29
-		return "*" + p.GoText(rt.NotNil(t.Elem))
+		return "*" + p.GoText(rt.NotNilPtr(t.Elem))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:979:13
 	if k == "slice" {
 //line ../../../src/main/kotlin/StubGen.kt:979:27
-		return "[]" + p.GoText(rt.NotNil(t.Elem))
+		return "[]" + p.GoText(rt.NotNilPtr(t.Elem))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:980:13
 	if k == "array" {
@@ -4035,12 +4035,12 @@ func (p *packageStub) GoText(t *TypeRef) string {
 			_t9 = strconv.FormatInt(*t.Len, 10)
 		}
 //line ../../../src/main/kotlin/StubGen.kt:980:27
-		return "[" + _t9 + "]" + p.GoText(rt.NotNil(t.Elem))
+		return "[" + _t9 + "]" + p.GoText(rt.NotNilPtr(t.Elem))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:981:13
 	if k == "map" {
 //line ../../../src/main/kotlin/StubGen.kt:981:25
-		return "map[" + p.GoText(rt.NotNil(t.Key)) + "]" + p.GoText(rt.NotNil(t.Elem))
+		return "map[" + p.GoText(rt.NotNilPtr(t.Key)) + "]" + p.GoText(rt.NotNilPtr(t.Elem))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:982:13
 	if k == "chan" {
@@ -4058,7 +4058,7 @@ func (p *packageStub) GoText(t *TypeRef) string {
 			_t10 = "chan "
 		}
 //line ../../../src/main/kotlin/StubGen.kt:982:26
-		return _t10 + p.GoText(rt.NotNil(t.Elem))
+		return _t10 + p.GoText(rt.NotNilPtr(t.Elem))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:983:13
 	if k == "interface" {

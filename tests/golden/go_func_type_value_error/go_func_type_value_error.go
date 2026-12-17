@@ -39,21 +39,21 @@ func (u *Upper) Close_() {
 }
 
 //line go_func_type_value_error.kt:19:14
-func (u *Upper) Write(p []byte) (int, error) {
+func (u *Upper) Write(p []byte) (_r1 int, err error) {
 //line go_func_type_value_error.kt:19:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_func_type_value_error.kt:19:14
-		return u.Write_(rt.Int8s(p))
-	})
+	return u.Write_(rt.Int8s(p)), nil
 }
 
 //line go_func_type_value_error.kt:24:14
-func (u *Upper) Close() error {
+func (u *Upper) Close() (err error) {
 //line go_func_type_value_error.kt:24:14
-	return rt.TryImplErr(func() {
+	defer rt.CatchGo(&err)
 //line go_func_type_value_error.kt:24:14
-		u.Close_()
-	})
+	u.Close_()
+//line go_func_type_value_error.kt:24:14
+	return nil
 }
 
 //line go_func_type_value_error.kt:16:1
@@ -97,7 +97,7 @@ func Returning() string {
 			return u, nil
 		})
 	})
-	return stored + " closed=" + strconv.FormatBool(rt.NotNil(made).Closed)
+	return stored + " closed=" + strconv.FormatBool(rt.NotNilPtr(made).Closed)
 }
 
 //line go_func_type_value_error.kt:60:1

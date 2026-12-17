@@ -27,12 +27,11 @@ func (c *counter) Write_(p []int8) int {
 }
 
 //line go_iface_object.kt:8:14
-func (c *counter) Write(p []byte) (int, error) {
+func (c *counter) Write(p []byte) (_r1 int, err error) {
 //line go_iface_object.kt:8:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_iface_object.kt:8:14
-		return c.Write_(rt.Int8s(p))
-	})
+	return c.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_object.kt:5:1

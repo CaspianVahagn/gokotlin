@@ -1,0 +1,4 @@
+# P-369: the cast helpers are inlined at their call sites, no call of a generic function with a dictionary remains for a class or interface target
+inlining call to rt.As[
+inlining call to rt.Is[
+inlining call to rt.AsOrNil[

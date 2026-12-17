@@ -56,7 +56,7 @@ func main() {
 //line reified_casts.kt:20:5
 	*Hs = append(*Hs, func(m any) string {
 //line reified_casts.kt:20:5
-		p_2 := rt.AsOrNil[*PingA](m)
+		p_2, _ := m.(*PingA)
 //line reified_casts.kt:20:32
 		var _t3 *int
 //line reified_casts.kt:20:32

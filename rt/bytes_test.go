@@ -163,13 +163,13 @@ func TestCastsSeeBytesAsByteArray(t *testing.T) {
 		name string
 		got  func() ([]int8, bool)
 	}{
-		{"As", func() ([]int8, bool) { return As[[]int8](view, "T"), true }},
-		{"AsOrNil", func() ([]int8, bool) { v := AsOrNil[[]int8](view); return v, v != nil }},
+		{"AsView", func() ([]int8, bool) { return AsView[[]int8](view, "T"), true }},
+		{"AsOrNilView", func() ([]int8, bool) { v := AsOrNilView[[]int8](view); return v, v != nil }},
 		{"AsPtrOrNil", func() ([]int8, bool) { p := AsPtrOrNil[[]int8](view); return *p, p != nil }},
 		{"AsOpt", func() ([]int8, bool) { o := AsOpt[[]int8](view); return o.Value(), o.ok }},
 		{"AsOrNilCast", func() ([]int8, bool) { return AsOrNilCast[[]int8](view, "T"), true }},
 		{"Widen", func() ([]int8, bool) { return Widen[[]int8](view), true }},
-		{"Is", func() ([]int8, bool) { return nil, Is[[]int8](view) && IsOrNil[[]int8](view) }},
+		{"IsView", func() ([]int8, bool) { return nil, IsView[[]int8](view) && IsOrNil[[]int8](view) }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -180,8 +180,12 @@ func TestCastsSeeBytesAsByteArray(t *testing.T) {
 		})
 	}
 	// another type is still no ByteArray, and a []int8 is no []byte
-	if Is[[]int8]("x") || AsOrNil[[]int8](42) != nil || Is[[]byte]([]int8{1}) {
+	if IsView[[]int8]("x") || AsOrNilView[[]int8](42) != nil || IsView[[]byte]([]int8{1}) {
 		t.Fatal("the fallback accepted another type")
+	}
+	// P-369: the plain forms are Go's assertion and see no view (the emitter picks the View forms for a type parameter or ByteArray target)
+	if Is[[]int8](view) || AsOrNil[[]int8](view) != nil {
+		t.Fatal("the plain forms accepted the []byte view")
 	}
 }
 

@@ -30,12 +30,11 @@ func (n *NoResponse) RoundTrip_(p0 *http.Request) *http.Response {
 }
 
 //line go_iface_nil_result.kt:21:14
-func (n *NoResponse) RoundTrip(p0 *http.Request) (*http.Response, error) {
+func (n *NoResponse) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error) {
 //line go_iface_nil_result.kt:21:14
-	return rt.TryImpl(func() *http.Response {
+	defer rt.CatchGo(&err)
 //line go_iface_nil_result.kt:21:14
-		return n.RoundTrip_(p0)
-	})
+	return n.RoundTrip_(p0), nil
 }
 
 //line go_iface_nil_result.kt:18:1
@@ -64,12 +63,11 @@ func (c *Canned) RoundTrip_(p0 *http.Request) *http.Response {
 }
 
 //line go_iface_nil_result.kt:29:14
-func (c *Canned) RoundTrip(p0 *http.Request) (*http.Response, error) {
+func (c *Canned) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error) {
 //line go_iface_nil_result.kt:29:14
-	return rt.TryImpl(func() *http.Response {
+	defer rt.CatchGo(&err)
 //line go_iface_nil_result.kt:29:14
-		return c.RoundTrip_(p0)
-	})
+	return c.RoundTrip_(p0), nil
 }
 
 //line go_iface_nil_result.kt:28:1
@@ -96,12 +94,11 @@ func (i *Inferred) RoundTrip_(p0 *http.Request) *http.Response {
 }
 
 //line go_iface_nil_result.kt:40:14
-func (i *Inferred) RoundTrip(p0 *http.Request) (*http.Response, error) {
+func (i *Inferred) RoundTrip(p0 *http.Request) (_r1 *http.Response, err error) {
 //line go_iface_nil_result.kt:40:14
-	return rt.TryImpl(func() *http.Response {
+	defer rt.CatchGo(&err)
 //line go_iface_nil_result.kt:40:14
-		return i.RoundTrip_(p0)
-	})
+	return i.RoundTrip_(p0), nil
 }
 
 //line go_iface_nil_result.kt:39:1
@@ -132,21 +129,21 @@ func (d *Detached) Addr() net.Addr {
 }
 
 //line go_iface_nil_result.kt:45:14
-func (d *Detached) Accept() (net.Conn, error) {
+func (d *Detached) Accept() (_r1 net.Conn, err error) {
 //line go_iface_nil_result.kt:45:14
-	return rt.TryImpl(func() net.Conn {
+	defer rt.CatchGo(&err)
 //line go_iface_nil_result.kt:45:14
-		return d.Accept_()
-	})
+	return d.Accept_(), nil
 }
 
 //line go_iface_nil_result.kt:46:14
-func (d *Detached) Close() error {
+func (d *Detached) Close() (err error) {
 //line go_iface_nil_result.kt:46:14
-	return rt.TryImplErr(func() {
+	defer rt.CatchGo(&err)
 //line go_iface_nil_result.kt:46:14
-		d.Close_()
-	})
+	d.Close_()
+//line go_iface_nil_result.kt:46:14
+	return nil
 }
 
 //line go_iface_nil_result.kt:44:1

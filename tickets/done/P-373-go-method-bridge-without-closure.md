@@ -54,8 +54,8 @@ The remaining cost is the part of the profile that is inherent to a bridge; an o
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-17
+- Summary: The Go method of a Kotlin member implementing a Go interface method has named results (`_r1 int, err error`; `_err` when a parameter is named `err`), `defer rt.CatchGo(&err)` and no closure; `rt.TryImpl*` stay in rt for already generated code. Golden `go_bridge_catch` (Writer that throws, Reader with GoError EOF, Closer, RuneReader with two results plus error, parameter named `err`); existing bridge goldens unchanged.
+- Deviations from ticket/spec (+ ADR link): none
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew goldenTest` 617 passed; `:compiler:backend:test`; `(cd rt && go vet ./... && go test -race ./...)` green. goktmark CPU / allocs measurements need an idle machine: open.

@@ -75,7 +75,7 @@ func ExitThree() int {
 			code = _t1.ProcessState.ExitCode()
 		} else if errors.Is(rt.ErrorOf(e), exec.ErrWaitDelay) {
 //line exec_dsl.kt:18:57
-			code = rt.NotNil(c.ProcessState).ExitCode()
+			code = rt.NotNilPtr(c.ProcessState).ExitCode()
 		} else {
 //line exec_dsl.kt:18:57
 			panic(e)
@@ -184,7 +184,7 @@ func NotFound() (result bool) {
 				code = _t5.ProcessState.ExitCode()
 			} else if errors.Is(rt.ErrorOf(e_1), exec.ErrWaitDelay) {
 //line exec_dsl.kt:33:48
-				code = rt.NotNil(c.ProcessState).ExitCode()
+				code = rt.NotNilPtr(c.ProcessState).ExitCode()
 			} else {
 //line exec_dsl.kt:33:48
 				panic(e_1)
@@ -244,7 +244,7 @@ func Cancelled() (result bool) {
 				code = _t6.ProcessState.ExitCode()
 			} else if errors.Is(rt.ErrorOf(e_1), exec.ErrWaitDelay) {
 //line exec_dsl.kt:44:39
-				code = rt.NotNil(c.ProcessState).ExitCode()
+				code = rt.NotNilPtr(c.ProcessState).ExitCode()
 			} else {
 //line exec_dsl.kt:44:39
 				panic(e_1)

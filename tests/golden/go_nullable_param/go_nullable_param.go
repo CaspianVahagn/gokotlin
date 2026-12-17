@@ -14,8 +14,8 @@ func main() {
 //line go_nullable_param.kt:3:1
 	defer rt.Uncaught()
 //line go_nullable_param.kt:5:5
-	x := rt.NotNil(big.NewInt(3))
-	y := rt.NotNil(big.NewInt(4))
-	fmt.Println(rt.NotNil((&big.Int{}).Exp(x, y, nil)).String())
-	fmt.Println(rt.NotNil((&big.Int{}).Exp(x, y, big.NewInt(5))).String())
+	x := rt.NotNilPtr(big.NewInt(3))
+	y := rt.NotNilPtr(big.NewInt(4))
+	fmt.Println(rt.NotNilPtr((&big.Int{}).Exp(x, y, nil)).String())
+	fmt.Println(rt.NotNilPtr((&big.Int{}).Exp(x, y, big.NewInt(5))).String())
 }

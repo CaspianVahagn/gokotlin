@@ -30,9 +30,9 @@ func main() {
 	fmt.Println(filepath.Base("/a/b/c.txt"))
 //line import_alias_go.kt:22:5
 	tarBuf := &bytes.Buffer{}
-	tw := rt.NotNil(tar.NewWriter(tarBuf))
+	tw := rt.NotNilPtr(tar.NewWriter(tarBuf))
 	rt.Check(tw.Close())
-	tr := rt.NotNil(tar.NewReader(tarBuf))
+	tr := rt.NotNilPtr(tar.NewReader(tarBuf))
 	if _, err := tr.Next(); err != nil {
 //line import_alias_go.kt:26:14
 		e := rt.Catch[rt.Throwable](err)

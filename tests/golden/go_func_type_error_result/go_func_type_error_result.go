@@ -506,7 +506,7 @@ func Cancelled(throwing bool) string {
 //line go_func_type_error_result.kt:217:18
 		defer rt.Caught(&result)
 		calls++
-		rt.Check(rt.NotNil(cmd.Process).Kill())
+		rt.Check(rt.NotNilPtr(cmd.Process).Kill())
 		if throwing {
 //line go_func_type_error_result.kt:220:23
 			panic(rt.NewIllegalStateException(rt.Ptr("cancel failed"), nil))

@@ -30,12 +30,11 @@ func (u *Upper) Write_(p []int8) int {
 }
 
 //line go_iface_writer.kt:10:14
-func (u *Upper) Write(p []byte) (int, error) {
+func (u *Upper) Write(p []byte) (_r1 int, err error) {
 //line go_iface_writer.kt:10:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_iface_writer.kt:10:14
-		return u.Write_(rt.Int8s(p))
-	})
+	return u.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_writer.kt:7:1

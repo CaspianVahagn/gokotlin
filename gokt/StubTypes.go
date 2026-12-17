@@ -754,10 +754,10 @@ func (t *TypeMapper) Map(t_ *TypeRef, pos int) string {
 	if k == "array" {
 		if t.arrayToken(t_) == "!" {
 //line ../../../src/main/kotlin/StubTypes.kt:231:39
-			return t.Std("Array", "kotlin") + "<" + t.Map(rt.NotNil(t_.Elem), POS_ELEMENT) + ">"
+			return t.Std("Array", "kotlin") + "<" + t.Map(rt.NotNilPtr(t_.Elem), POS_ELEMENT) + ">"
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:232:17
-		if t.IsByte(rt.NotNil(t_.Elem)) {
+		if t.IsByte(rt.NotNilPtr(t_.Elem)) {
 //line ../../../src/main/kotlin/StubTypes.kt:232:35
 			return t.Std("ByteArray", "kotlin")
 		}
@@ -775,14 +775,14 @@ func (t *TypeMapper) Map(t_ *TypeRef, pos int) string {
 			kind = "Map"
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:237:13
-		return t.Std(kind, "kotlin.collections") + "<" + t.Map(rt.NotNil(t_.Key), POS_ELEMENT) + ", " + t.Map(rt.NotNil(t_.Elem), POS_ELEMENT) + ">"
+		return t.Std(kind, "kotlin.collections") + "<" + t.Map(rt.NotNilPtr(t_.Key), POS_ELEMENT) + ", " + t.Map(rt.NotNilPtr(t_.Elem), POS_ELEMENT) + ">"
 	}
 	if k == "chan" {
 		var name string
 //line ../../../src/main/kotlin/StubTypes.kt:240:28
 		if t_.Dir == "recv" {
 //line ../../../src/main/kotlin/StubTypes.kt:240:50
-			if t.Conv(rt.NotNil(t_.Elem)) == "val" {
+			if t.Conv(rt.NotNilPtr(t_.Elem)) == "val" {
 //line ../../../src/main/kotlin/StubTypes.kt:240:75
 				name = "RecvValChan"
 			} else {
@@ -797,7 +797,7 @@ func (t *TypeMapper) Map(t_ *TypeRef, pos int) string {
 			name = "Chan"
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:241:13
-		return t.nullable(t.Std(name, "kotlin")+"<"+t.Map(rt.NotNil(t_.Elem), POS_ELEMENT)+">", pos)
+		return t.nullable(t.Std(name, "kotlin")+"<"+t.Map(rt.NotNilPtr(t_.Elem), POS_ELEMENT)+">", pos)
 	}
 	if k == "func" {
 //line ../../../src/main/kotlin/StubTypes.kt:243:26
@@ -1256,7 +1256,7 @@ func (t *TypeMapper) isFuncType(decl *BindType) bool {
 
 //line ../../../src/main/kotlin/StubTypes.kt:361:13
 func (t *TypeMapper) pointer(t_ *TypeRef, pos int) string {
-	e := rt.NotNil(t_.Elem)
+	e := rt.NotNilPtr(t_.Elem)
 	if e.Kind == "basic" {
 //line ../../../src/main/kotlin/StubTypes.kt:363:32
 		return t.Map(e, POS_ELEMENT) + "?"
@@ -1264,7 +1264,7 @@ func (t *TypeMapper) pointer(t_ *TypeRef, pos int) string {
 //line ../../../src/main/kotlin/StubTypes.kt:364:13
 	if e.Kind == "slice" {
 //line ../../../src/main/kotlin/StubTypes.kt:364:32
-		return t.nullablePointer(t.Std("MutableList", "kotlin.collections")+"<"+t.Map(rt.NotNil(e.Elem), POS_ELEMENT)+">", pos)
+		return t.nullablePointer(t.Std("MutableList", "kotlin.collections")+"<"+t.Map(rt.NotNilPtr(e.Elem), POS_ELEMENT)+">", pos)
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:365:13
 	if e.Kind == "named" {
@@ -1310,7 +1310,7 @@ func (t *TypeMapper) pointer(t_ *TypeRef, pos int) string {
 
 //line ../../../src/main/kotlin/StubTypes.kt:376:13
 func (t *TypeMapper) slice(t_ *TypeRef, pos int) string {
-	if t.IsByte(rt.NotNil(t_.Elem)) {
+	if t.IsByte(rt.NotNilPtr(t_.Elem)) {
 //line ../../../src/main/kotlin/StubTypes.kt:377:31
 		return t.Std("ByteArray", "kotlin")
 	}
@@ -1332,7 +1332,7 @@ func (t *TypeMapper) slice(t_ *TypeRef, pos int) string {
 
 // P-47: `bytes[N]` for `[N]byte`, `arr[N]` for an array of a primitive type that Kotlin has as it is, else `!`.
 func (t *TypeMapper) arrayToken(t_ *TypeRef) string {
-	e := rt.NotNil(t_.Elem)
+	e := rt.NotNilPtr(t_.Elem)
 	_t1 := t_.Len
 //line ../../../src/main/kotlin/StubTypes.kt:385:17
 	if _t1 == nil {
@@ -1486,7 +1486,7 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:420:13
 	if k == "pointer" {
-		e := rt.NotNil(t_.Elem)
+		e := rt.NotNilPtr(t_.Elem)
 		if e.Kind == "named" && len(e.Pkg) != 0 && len(e.Args) == 0 {
 			d := t.index.Type_String_String(e.Pkg, e.Name)
 			if d == nil || d.Kind == "struct" {
@@ -1528,13 +1528,13 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 		return "!"
 	}
 	if k == "slice" {
-		e := rt.NotNil(t_.Elem)
+		e := rt.NotNilPtr(t_.Elem)
 		if t.IsByte(e) {
 //line ../../../src/main/kotlin/StubTypes.kt:437:28
 			return "bytes"
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:438:17
-		if e.Kind == "slice" && t.IsByte(rt.NotNil(e.Elem)) {
+		if e.Kind == "slice" && t.IsByte(rt.NotNilPtr(e.Elem)) {
 //line ../../../src/main/kotlin/StubTypes.kt:438:56
 			return "bytes2"
 		}
@@ -1554,7 +1554,7 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 	}
 	if k == "map" {
 //line ../../../src/main/kotlin/StubTypes.kt:444:36
-		if len(t.Conv(rt.NotNil(t_.Key))) == 0 && len(t.Conv(rt.NotNil(t_.Elem))) == 0 {
+		if len(t.Conv(rt.NotNilPtr(t_.Key))) == 0 && len(t.Conv(rt.NotNilPtr(t_.Elem))) == 0 {
 //line ../../../src/main/kotlin/StubTypes.kt:444:89
 			return ""
 		}
@@ -1564,7 +1564,7 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 //line ../../../src/main/kotlin/StubTypes.kt:445:13
 	if k == "chan" {
 //line ../../../src/main/kotlin/StubTypes.kt:445:37
-		if len(t.Conv(rt.NotNil(t_.Elem))) == 0 || t_.Dir == "recv" && t.Conv(t_.Elem) == "val" {
+		if len(t.Conv(rt.NotNilPtr(t_.Elem))) == 0 || t_.Dir == "recv" && t.Conv(t_.Elem) == "val" {
 //line ../../../src/main/kotlin/StubTypes.kt:445:109
 			return ""
 		}
@@ -1945,7 +1945,7 @@ func (t *TypeMapper) ThrownFunction(decl *BindType) *string {
 		return nil
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:497:9
-	u := rt.NotNil(decl.Underlying)
+	u := rt.NotNilPtr(decl.Underlying)
 	_t3 := u.Params
 //line ../../../src/main/kotlin/StubTypes.kt:498:31
 	result := ""

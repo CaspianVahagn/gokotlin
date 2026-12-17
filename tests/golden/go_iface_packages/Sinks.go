@@ -92,12 +92,11 @@ func (s *SinkBase) Write_(p []int8) int {
 }
 
 //line ../Sinks.kt:10:14
-func (s *SinkBase) Write(p []byte) (int, error) {
+func (s *SinkBase) Write(p []byte) (_r1 int, err error) {
 //line ../Sinks.kt:10:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line ../Sinks.kt:10:14
-		return s.selfOrPanic().Write_(rt.Int8s(p))
-	})
+	return s.selfOrPanic().Write_(rt.Int8s(p)), nil
 }
 
 //line ../Sinks.kt:7:1

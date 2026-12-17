@@ -35,7 +35,7 @@ func Lines(script string) []string {
 //line exec_stream.kt:9:36
 				if !scanned {
 //line exec_stream.kt:9:36
-					_ = rt.NotNil(c.Process).Kill()
+					_ = rt.NotNilPtr(c.Process).Kill()
 //line exec_stream.kt:9:36
 					_ = c.Wait()
 				}
@@ -113,7 +113,7 @@ func Failing() (result string) {
 //line exec_stream.kt:17:61
 				if !scanned {
 //line exec_stream.kt:17:61
-					_ = rt.NotNil(c.Process).Kill()
+					_ = rt.NotNilPtr(c.Process).Kill()
 //line exec_stream.kt:17:61
 					_ = c.Wait()
 				}
@@ -156,7 +156,7 @@ func Throwing() (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line exec_stream.kt:31:9
-				result = rt.StrString(e.Message()) + " waited=" + strconv.FormatBool(cmd.ProcessState != nil) + " exited=" + strconv.FormatBool(rt.NotNil(cmd.ProcessState).Exited())
+				result = rt.StrString(e.Message()) + " waited=" + strconv.FormatBool(cmd.ProcessState != nil) + " exited=" + strconv.FormatBool(rt.NotNilPtr(cmd.ProcessState).Exited())
 			default:
 //line exec_stream.kt:27:5
 				panic(_t1)
@@ -180,7 +180,7 @@ func Throwing() (result string) {
 //line exec_stream.kt:28:13
 				if !scanned {
 //line exec_stream.kt:28:13
-					_ = rt.NotNil(cmd.Process).Kill()
+					_ = rt.NotNilPtr(cmd.Process).Kill()
 //line exec_stream.kt:28:13
 					_ = cmd.Wait()
 				}
@@ -228,7 +228,7 @@ func Graceful() (result string) {
 //line exec_stream.kt:39:117
 		defer rt.Caught(&result)
 //line exec_stream.kt:39:117
-		rt.Check(rt.NotNil(cmd.Process).Signal(syscall.SIGTERM))
+		rt.Check(rt.NotNilPtr(cmd.Process).Signal(syscall.SIGTERM))
 //line exec_stream.kt:39:117
 		return nil
 	}
@@ -241,7 +241,7 @@ func Graceful() (result string) {
 			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.GoError:
 //line exec_stream.kt:47:9
-				result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNil(cmd.ProcessState).ExitCode())
+				result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNilPtr(cmd.ProcessState).ExitCode())
 			default:
 //line exec_stream.kt:40:5
 				panic(_t2)
@@ -265,7 +265,7 @@ func Graceful() (result string) {
 //line exec_stream.kt:41:13
 				if !scanned {
 //line exec_stream.kt:41:13
-					_ = rt.NotNil(cmd.Process).Kill()
+					_ = rt.NotNilPtr(cmd.Process).Kill()
 //line exec_stream.kt:41:13
 					_ = cmd.Wait()
 				}
@@ -313,7 +313,7 @@ func Stubborn() (result string) {
 //line exec_stream.kt:55:100
 		defer rt.Caught(&result)
 //line exec_stream.kt:55:100
-		rt.Check(rt.NotNil(cmd.Process).Signal(syscall.SIGTERM))
+		rt.Check(rt.NotNilPtr(cmd.Process).Signal(syscall.SIGTERM))
 //line exec_stream.kt:55:100
 		return nil
 	}
@@ -359,7 +359,7 @@ func Stubborn() (result string) {
 //line exec_stream.kt:57:13
 				if !scanned {
 //line exec_stream.kt:57:13
-					_ = rt.NotNil(cmd.Process).Kill()
+					_ = rt.NotNilPtr(cmd.Process).Kill()
 //line exec_stream.kt:57:13
 					_ = cmd.Wait()
 				}

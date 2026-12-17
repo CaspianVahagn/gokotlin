@@ -104,7 +104,7 @@ func NotMap(fsys fs.FS) bool {
 func FirstFile(fsys fs.FS) string {
 	if _t1, _t2 := fsys.(fstest.MapFS); _t2 {
 //line go_iface_to_go_class_cast.kt:55:24
-		return string(rt.NotNil(_t1["a.txt"]).Data)
+		return string(rt.NotNilPtr(_t1["a.txt"]).Data)
 	}
 //line go_iface_to_go_class_cast.kt:56:5
 	return "-"

@@ -74,7 +74,7 @@ func Guarded() http.Handler {
 //line httptest_dsl.kt:15:5
 		if _t1 == nil {
 //line httptest_dsl.kt:15:5
-			next = rt.NotNil(http.DefaultServeMux)
+			next = rt.NotNilPtr(http.DefaultServeMux)
 		} else {
 //line httptest_dsl.kt:15:5
 			next = _t1
@@ -105,7 +105,7 @@ func main() {
 	rec := httptest.NewRecorder()
 //line httptest_dsl.kt:21:21
 	_t1.ServeHTTP(rec, req)
-	fmt.Println(strconv.Itoa(rec.Code) + " " + rt.NotNil(rec.Body).String())
+	fmt.Println(strconv.Itoa(rec.Code) + " " + rt.NotNilPtr(rec.Body).String())
 	_t2 := App()
 //line httptest_dsl.kt:23:22
 	req_2 := httptest.NewRequest("POST", "/echo", strings.NewReader("payload"))
@@ -115,7 +115,7 @@ func main() {
 	echo := httptest.NewRecorder()
 //line httptest_dsl.kt:23:22
 	_t2.ServeHTTP(echo, req_2)
-	fmt.Println(strconv.Itoa(echo.Code) + " " + rt.NotNil(echo.Body).String())
+	fmt.Println(strconv.Itoa(echo.Code) + " " + rt.NotNilPtr(echo.Body).String())
 	_t3 := App()
 //line httptest_dsl.kt:25:22
 	_t4 := map[string]int{"a": 1}
@@ -127,7 +127,7 @@ func main() {
 	json_ := httptest.NewRecorder()
 //line httptest_dsl.kt:25:22
 	_t3.ServeHTTP(json_, req_3)
-	fmt.Println(strconv.Itoa(json_.Code) + " " + rt.NotNil(json_.Body).String())
+	fmt.Println(strconv.Itoa(json_.Code) + " " + rt.NotNilPtr(json_.Body).String())
 //line httptest_dsl.kt:28:23
 	_t5 := Guarded()
 //line httptest_dsl.kt:28:23
@@ -148,7 +148,7 @@ func main() {
 //line httptest_dsl.kt:29:23
 	_t6.ServeHTTP(rec_5, req_1)
 //line httptest_dsl.kt:29:5
-	fmt.Println(rt.NotNil(rec_5.Body).String())
+	fmt.Println(rt.NotNilPtr(rec_5.Body).String())
 //line httptest_dsl.kt:31:16
 	_t7 := App()
 //line httptest_dsl.kt:31:16
@@ -161,7 +161,7 @@ func main() {
 		func() {
 //line httptest_dsl.kt:31:16
 			defer srv.Close()
-			resp := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Bob")), "http.Client.Get")
+			resp := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Bob")), "http.Client.Get")
 			var _t9 string
 //line httptest_dsl.kt:33:14
 			{
@@ -196,7 +196,7 @@ func Tail() {
 	srv := httptest.NewServer(_t1)
 //line httptest_dsl.kt:42:5
 	defer srv.Close()
-	_t2 := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Tail")), "http.Client.Get")
+	_t2 := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Tail")), "http.Client.Get")
 //line httptest_dsl.kt:43:62
 	var _t3 string
 //line httptest_dsl.kt:43:62
@@ -228,7 +228,7 @@ func Middle() {
 		func() {
 //line httptest_dsl.kt:49:5
 			defer srv.Close()
-			_t2 := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Mid")), "http.Client.Get")
+			_t2 := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Mid")), "http.Client.Get")
 //line httptest_dsl.kt:50:61
 			var _t3 string
 //line httptest_dsl.kt:50:61

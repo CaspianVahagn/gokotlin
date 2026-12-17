@@ -193,7 +193,7 @@ func RunGoktApi(tool string, args []string, dir string) (int, string, bool) {
 			Note("cannot run gokt-api: " + e.Err().Error())
 			return 0, "", false
 		}
-		return rt.NotNil(cmd.ProcessState).ExitCode(), out.String(), true
+		return rt.NotNilPtr(cmd.ProcessState).ExitCode(), out.String(), true
 	}
 	return 0, out.String(), true
 }
@@ -317,7 +317,7 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 			return built.Code
 		}
 //line ../../../src/main/kotlin/NativeApi.kt:120:9
-		target = rt.NotNil(built.Project).Gen()
+		target = rt.NotNilPtr(built.Project).Gen()
 	} else {
 		target = ResolveAgainst(cwd, dir)
 		if !IsDirectory(target) {

@@ -59,8 +59,8 @@ Trigger found by bisecting: `if (a is T && a.f == 1) {..}` alone and with `!a.g(
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-17
+- Summary: `if (a is T && ...) {..} else {..}` (also `else if`) is `if _t1, _t2 := a.(*T); _t2 && ... { } else { }` (`guardedElse`): the else side is generated once, no `rt.Is` followed by `x.(T)` for a local `val` or parameter. A `val` property of another object is not narrowed (Q881, pinned in `viaReceiver`).
+- Deviations from ticket/spec (+ ADR link): none
+- Findings / open questions added to docs/open-questions.md: Q881
+- Verification: `./gradlew goldenTest` 617 passed; `:compiler:backend:test`; `(cd rt && go vet ./... && go test -race ./...)` green. goktmark CPU / allocs measurements need an idle machine: open.

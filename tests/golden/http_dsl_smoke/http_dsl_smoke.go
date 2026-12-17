@@ -47,11 +47,11 @@ func main() {
 	fmt.Println(srv.Addr)
 	fmt.Println(rt.FormatDouble(srv.ReadTimeout.Seconds()))
 	fmt.Println(srv.MaxHeaderBytes)
-	rec := rt.NotNil(httptest.NewRecorder())
+	rec := rt.NotNilPtr(httptest.NewRecorder())
 	rt.NotNil(srv.Handler).ServeHTTP(rec, httptest.NewRequest("GET", "/users/7", nil))
 	fmt.Println(rec.Code)
-	fmt.Println(rt.NotNil(rec.Body).String())
-	rec2 := rt.NotNil(httptest.NewRecorder())
+	fmt.Println(rt.NotNilPtr(rec.Body).String())
+	rec2 := rt.NotNilPtr(httptest.NewRecorder())
 	rt.NotNil(srv.Handler).ServeHTTP(rec2, httptest.NewRequest("DELETE", "/users/7", nil))
 	fmt.Println(rec2.Code)
 }
@@ -86,7 +86,7 @@ func Guarded() *http.Server {
 //line http_dsl_smoke.kt:32:5
 		if _t1 == nil {
 //line http_dsl_smoke.kt:32:5
-			next = rt.NotNil(http.DefaultServeMux)
+			next = rt.NotNilPtr(http.DefaultServeMux)
 		} else {
 //line http_dsl_smoke.kt:32:5
 			next = _t1

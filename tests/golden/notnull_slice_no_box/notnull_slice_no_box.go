@@ -65,7 +65,7 @@ func Grow(xs *[]int) int {
 //line notnull_slice_no_box.kt:23:1
 func Bytes(x any) []int8 {
 //line notnull_slice_no_box.kt:23:49
-	return rt.AsOrNil[[]int8](x)
+	return rt.AsOrNilView[[]int8](x)
 }
 
 //line notnull_slice_no_box.kt:25:1
@@ -85,7 +85,7 @@ func main() {
 	sure := rt.NotNilSlice(raw)
 	fmt.Println(len(sure))
 	n := NewNode(3)
-	fmt.Println(rt.NotNil(n).Id)
+	fmt.Println(rt.NotNilPtr(n).Id)
 	func() {
 //line notnull_slice_no_box.kt:40:5
 		defer func() {

@@ -522,8 +522,8 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	cmd.Dir = project.Root
 	cmd.Stdin = os.Stdin
 	pipe := rt.Must2(os.Pipe())
-	reader := rt.NotNil(pipe.First)
-	writer := rt.NotNil(pipe.Second)
+	reader := rt.NotNilPtr(pipe.First)
+	writer := rt.NotNilPtr(pipe.Second)
 	cmd.Stdout = writer
 	cmd.Stderr = writer
 //line ../../../src/main/kotlin/NativeDebug.kt:151:13
@@ -542,7 +542,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	go func() {
 		for sig := range signals {
 //line ../../../src/main/kotlin/NativeDebug.kt:162:44
-			_ = rt.NotNil(cmd.Process).Signal(rt.NotNil(sig))
+			_ = rt.NotNilPtr(cmd.Process).Signal(rt.NotNil(sig))
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:161:8
 	}()
@@ -615,7 +615,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 	Eprintln(AttachInstructions(_t12, result_7))
 	_ = cmd.Wait()
 	awaitCopy(copied)
-	code := rt.NotNil(cmd.ProcessState).ExitCode()
+	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()
 	if code < 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:199:30
 		return 130
@@ -639,7 +639,7 @@ func awaitCopy(copied chan bool) {
 
 // Ends Delve and waits for it (`DebugSession.close`).
 func endDelve(cmd *exec.Cmd) {
-	_ = rt.NotNil(cmd.Process).Signal(syscall.SIGTERM)
+	_ = rt.NotNilPtr(cmd.Process).Signal(syscall.SIGTERM)
 	_ = cmd.Wait()
 }
 

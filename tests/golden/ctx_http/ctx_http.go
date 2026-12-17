@@ -16,7 +16,7 @@ import (
 //line ctx_http.kt:10:9
 func Fetch(ctx context.Context, url string) string {
 	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
-	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
+	response := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(request)), "http.Client.Do")
 	rt.Check(rt.NotNil(response.Body).Close())
 	return response.Status
 }
@@ -31,7 +31,7 @@ func main() {
 		entered := make(chan struct{}, 4)
 		ended := make(chan string, 4)
 //line ctx_http.kt:22:5
-		mux := rt.NotNil(http.NewServeMux())
+		mux := rt.NotNilPtr(http.NewServeMux())
 		mux.HandleFunc("/fast", func(w http.ResponseWriter, _ *http.Request) {
 //line ctx_http.kt:23:39
 			rt.Must(fmt.Fprintf(w, "fast"))
@@ -47,7 +47,7 @@ func main() {
 				ended <- "released"
 			}
 		})
-		server := rt.NotNil(httptest.NewServer(mux))
+		server := rt.NotNilPtr(httptest.NewServer(mux))
 		defer func() {
 //line ctx_http.kt:70:17
 			close(release)

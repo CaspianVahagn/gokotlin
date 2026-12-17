@@ -39,21 +39,21 @@ func (f *Failing) Close_() {
 }
 
 //line go_iface_error.kt:10:14
-func (f *Failing) Write(p []byte) (int, error) {
+func (f *Failing) Write(p []byte) (_r1 int, err error) {
 //line go_iface_error.kt:10:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_iface_error.kt:10:14
-		return f.Write_(rt.Int8s(p))
-	})
+	return f.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_error.kt:16:14
-func (f *Failing) Close() error {
+func (f *Failing) Close() (err error) {
 //line go_iface_error.kt:16:14
-	return rt.TryImplErr(func() {
+	defer rt.CatchGo(&err)
 //line go_iface_error.kt:16:14
-		f.Close_()
-	})
+	f.Close_()
+//line go_iface_error.kt:16:14
+	return nil
 }
 
 //line go_iface_error.kt:7:1

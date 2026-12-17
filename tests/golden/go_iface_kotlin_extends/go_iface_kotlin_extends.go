@@ -42,12 +42,11 @@ func (c *Console) Write_(p []int8) int {
 }
 
 //line go_iface_kotlin_extends.kt:13:14
-func (c *Console) Write(p []byte) (int, error) {
+func (c *Console) Write(p []byte) (_r1 int, err error) {
 //line go_iface_kotlin_extends.kt:13:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_iface_kotlin_extends.kt:13:14
-		return c.Write_(rt.Int8s(p))
-	})
+	return c.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_kotlin_extends.kt:10:1

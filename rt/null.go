@@ -32,6 +32,17 @@ func NotNil[T any](x T) T {
 	return x
 }
 
+// NotNilIface is NotNil of a value whose Go type is an interface of the program's own code (a Kotlin interface or open class, P-371): x itself, or
+// NullPointerException when it is the nil interface. Kotlin code only ever makes null as the untyped nil (a nullable class reference is converted by
+// IfaceOrNil), so there is no typed nil pointer to look for, and the compare is all it costs: no reflection, and the operand does not escape. An interface
+// value from Go (`error`, `io.Reader`) keeps NotNil, which treats a typed nil pointer as null.
+func NotNilIface[T any](x T) T {
+	if any(x) == nil {
+		NPE()
+	}
+	return x
+}
+
 // NotNilSlice is NotNil of a value whose Go type is a slice (`ByteArray?`, `List<T>?`, P-331): x itself, or NullPointerException when it is nil (Kotlin's
 // null; an empty slice that is not nil is a value). Unlike NotNil it does not convert x to an `any`, which allocates a copy of the slice header.
 func NotNilSlice[S ~[]E, E any](x S) S {

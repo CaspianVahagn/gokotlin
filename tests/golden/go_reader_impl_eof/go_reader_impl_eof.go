@@ -61,21 +61,21 @@ func (s *StringReader) Close_() {
 }
 
 //line go_reader_impl_eof.kt:21:14
-func (s *StringReader) Read(p []byte) (int, error) {
+func (s *StringReader) Read(p []byte) (_r1 int, err error) {
 //line go_reader_impl_eof.kt:21:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_reader_impl_eof.kt:21:14
-		return s.Read_(rt.Int8s(p))
-	})
+	return s.Read_(rt.Int8s(p)), nil
 }
 
 //line go_reader_impl_eof.kt:33:14
-func (s *StringReader) Close() error {
+func (s *StringReader) Close() (err error) {
 //line go_reader_impl_eof.kt:33:14
-	return rt.TryImplErr(func() {
+	defer rt.CatchGo(&err)
 //line go_reader_impl_eof.kt:33:14
-		s.Close_()
-	})
+	s.Close_()
+//line go_reader_impl_eof.kt:33:14
+	return nil
 }
 
 //line go_reader_impl_eof.kt:16:1
@@ -102,12 +102,11 @@ func (r *ReaderOnly) Read_(p []int8) int {
 }
 
 //line go_reader_impl_eof.kt:41:14
-func (r *ReaderOnly) Read(p []byte) (int, error) {
+func (r *ReaderOnly) Read(p []byte) (_r1 int, err error) {
 //line go_reader_impl_eof.kt:41:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_reader_impl_eof.kt:41:14
-		return r.Read_(rt.Int8s(p))
-	})
+	return r.Read_(rt.Int8s(p)), nil
 }
 
 //line go_reader_impl_eof.kt:40:1
@@ -129,12 +128,11 @@ func (t *TruncatedReader) Read_(p []int8) int {
 }
 
 //line go_reader_impl_eof.kt:47:14
-func (t *TruncatedReader) Read(p []byte) (int, error) {
+func (t *TruncatedReader) Read(p []byte) (_r1 int, err error) {
 //line go_reader_impl_eof.kt:47:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_reader_impl_eof.kt:47:14
-		return t.Read_(rt.Int8s(p))
-	})
+	return t.Read_(rt.Int8s(p)), nil
 }
 
 //line go_reader_impl_eof.kt:46:1
@@ -178,12 +176,11 @@ func (b *BrokenReader) Read_(p []int8) int {
 }
 
 //line go_reader_impl_eof.kt:57:14
-func (b *BrokenReader) Read(p []byte) (int, error) {
+func (b *BrokenReader) Read(p []byte) (_r1 int, err error) {
 //line go_reader_impl_eof.kt:57:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_reader_impl_eof.kt:57:14
-		return b.Read_(rt.Int8s(p))
-	})
+	return b.Read_(rt.Int8s(p)), nil
 }
 
 //line go_reader_impl_eof.kt:56:1

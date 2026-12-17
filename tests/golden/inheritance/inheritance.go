@@ -715,7 +715,7 @@ func main() {
 	fmt.Println(rt.Is[Square](x))
 	fmt.Println(rt.Is[*Circle](x))
 	fmt.Println(rt.FormatDouble(rt.As[Square](x, "Square").Side()))
-	c := rt.AsOrNil[*Cube](x.(Square))
+	c, _ := x.(Square).(*Cube)
 	fmt.Println(c == nil)
 	fmt.Println(rt.AsOrNil[*Cube](shapes[0]) == nil)
 }

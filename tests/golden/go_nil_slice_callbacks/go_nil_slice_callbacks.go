@@ -47,12 +47,11 @@ func (k *Keep) Write_(p []int8) int {
 }
 
 //line go_nil_slice_callbacks.kt:28:14
-func (k *Keep) Write(p []byte) (int, error) {
+func (k *Keep) Write(p []byte) (_r1 int, err error) {
 //line go_nil_slice_callbacks.kt:28:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_nil_slice_callbacks.kt:28:14
-		return k.Write_(rt.Int8s(p))
-	})
+	return k.Write_(rt.Int8s(p)), nil
 }
 
 //line go_nil_slice_callbacks.kt:26:1
@@ -76,12 +75,11 @@ func (c *Count) Write_(p []int8) int {
 }
 
 //line go_nil_slice_callbacks.kt:37:14
-func (c *Count) Write(p []byte) (int, error) {
+func (c *Count) Write(p []byte) (_r1 int, err error) {
 //line go_nil_slice_callbacks.kt:37:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_nil_slice_callbacks.kt:37:14
-		return c.Write_(rt.Int8s(p))
-	})
+	return c.Write_(rt.Int8s(p)), nil
 }
 
 //line go_nil_slice_callbacks.kt:35:1

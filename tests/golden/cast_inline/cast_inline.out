@@ -1,0 +1,22 @@
+as: 3
+as wrong class: ClassCastException *main.Other cannot be cast to Text
+any as: 3
+any as wrong: ClassCastException string cannot be cast to Text
+null as: NullPointerException null cannot be cast to non-null type Text
+as? iface: true
+as? iface miss: null
+as? class: 3
+as? class miss: null
+is class: true
+is class miss: false
+is null: false
+is iface: true
+is iface miss: false
+bind: 3
+bind miss: -1
+reified as: 3
+reified as miss: ClassCastException *main.Other cannot be cast to Text
+reified is: true
+reified is miss: false
+bytes: 2
+bytes is: true

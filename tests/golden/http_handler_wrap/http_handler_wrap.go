@@ -69,5 +69,5 @@ func main() {
 	ok := httptest.NewRecorder()
 //line http_handler_wrap.kt:17:20
 	_t2.ServeHTTP(ok, req_1)
-	fmt.Println(strconv.Itoa(ok.Code) + " " + rt.NotNil(ok.Body).String() + " " + ok.Header().Get("X-Inner"))
+	fmt.Println(strconv.Itoa(ok.Code) + " " + rt.NotNilPtr(ok.Body).String() + " " + ok.Header().Get("X-Inner"))
 }

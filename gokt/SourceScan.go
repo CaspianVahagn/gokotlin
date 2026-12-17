@@ -601,7 +601,7 @@ func close(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
 	_t1 := len(*frames) - 1
 //line ../../../src/main/kotlin/SourceScan.kt:280:12
 	*frames = slices.Delete(*frames, _t1, _t1+1)
-	_t2 := rt.NotNil(frame.Token)
+	_t2 := rt.NotNilPtr(frame.Token)
 //line ../../../src/main/kotlin/SourceScan.kt:281:27
 	var _t3 *string
 //line ../../../src/main/kotlin/SourceScan.kt:281:31

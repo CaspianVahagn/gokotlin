@@ -91,7 +91,7 @@ func AsNamed(x any) string {
 //line casts.kt:25:1
 func CircleOf(x any) *float64 {
 //line casts.kt:25:34
-	_t1 := rt.AsOrNil[*Circle](x)
+	_t1, _ := x.(*Circle)
 //line casts.kt:25:49
 	if _t1 == nil {
 //line casts.kt:25:49

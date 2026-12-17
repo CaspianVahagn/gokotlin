@@ -14,7 +14,7 @@ import (
 func main() {
 //line go_func_pass_through.kt:12:1
 	defer rt.Uncaught()
-	mux := rt.NotNil(http.NewServeMux())
+	mux := rt.NotNilPtr(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {
 //line go_func_pass_through.kt:14:36
 		http.Redirect(w, r, "/b", 302)
@@ -25,7 +25,7 @@ func main() {
 		rt.Must(fmt.Fprintf(w, "b"))
 	})
 //line go_func_pass_through.kt:16:5
-	server := rt.NotNil(httptest.NewServer(mux))
+	server := rt.NotNilPtr(httptest.NewServer(mux))
 	defer server.Close()
 //line go_func_pass_through.kt:19:9
 	first := &http.Client{}
@@ -68,7 +68,7 @@ func main() {
 		}
 //line go_func_pass_through.kt:46:28
 	}(first.CheckRedirect))
-	fmt.Println(rt.Equals(policy(rt.NotNil(response.Request), []*http.Request{}), rt.WrapError(http.ErrUseLastResponse)))
+	fmt.Println(rt.Equals(policy(rt.NotNilPtr(response.Request), []*http.Request{}), rt.WrapError(http.ErrUseLastResponse)))
 	third := &http.Client{}
 	third.CheckRedirect = func(f func(*http.Request, []*http.Request) rt.GoError) func(p0 *http.Request, p1 []*http.Request) error {
 //line go_func_pass_through.kt:49:15

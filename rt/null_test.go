@@ -493,3 +493,29 @@ func TestStrValueTypesAllocs(t *testing.T) {
 		})
 	}
 }
+
+type nodeIface interface{ id() int }
+type nodeImpl struct{ n int }
+
+func (n *nodeImpl) id() int { return n.n }
+
+// P-371: NotNilIface of a Kotlin interface value: the value itself, NullPointerException for the nil interface, no allocation.
+func TestNotNilIface(t *testing.T) {
+	var none nodeIface
+	if got := mustPanic(func() { NotNilIface(none) }); got != "NullPointerException" {
+		t.Fatalf("panic = %q, want NullPointerException", got)
+	}
+	n := nodeIface(&nodeImpl{n: 7})
+	if got := NotNilIface(n); got != n || got.id() != 7 {
+		t.Fatal("NotNilIface changed its operand")
+	}
+	var sink int
+	if a := testing.AllocsPerRun(100, func() { sink += NotNilIface(n).id() }); a != 0 {
+		t.Fatalf("NotNilIface: %v allocations, want 0", a)
+	}
+	// the typed nil of a Go value is the job of NotNil, which stays for interfaces that come from Go
+	var typedNil *nodeImpl
+	if got := mustPanic(func() { NotNil(nodeIface(typedNil)) }); got != "NullPointerException" {
+		t.Fatalf("NotNil of a typed nil: panic = %q", got)
+	}
+}

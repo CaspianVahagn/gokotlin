@@ -106,5 +106,5 @@ func AsOptCast[T any](x any, to string) Opt[T] {
 	if x == nil {
 		return Opt[T]{}
 	}
-	return OptNil(As[T](x, to))
+	return OptNil(AsView[T](x, to))
 }

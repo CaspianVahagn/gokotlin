@@ -1,0 +1,3 @@
+# P-371: `x!!` of an interface or a class reference is inlined and tests the operand where it is: it does not escape and no `reflect` is reached
+inlining call to rt.NotNilIface
+inlining call to rt.NotNilPtr

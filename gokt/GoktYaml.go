@@ -463,10 +463,10 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 	if _t1, _t2 := v.(*YamlItems); _t2 {
 //line ../../../src/main/kotlin/GoktYaml.kt:116:63
 		items = _t1.Items
-	} else if rt.Is[*YamlSeq](v) && len(v.(*YamlSeq).Items) == 0 {
+	} else if _t3, _t4 := v.(*YamlSeq); _t4 && len(_t3.Items) == 0 {
 //line ../../../src/main/kotlin/GoktYaml.kt:117:61
 		items = []*YamlItem{}
-	} else if rt.Is[*YamlScalar](v) && len(v.(*YamlScalar).Text) == 0 {
+	} else if _t5, _t6 := v.(*YamlScalar); _t6 && len(_t5.Text) == 0 {
 //line ../../../src/main/kotlin/GoktYaml.kt:118:63
 		items = []*YamlItem{}
 	} else {
@@ -497,13 +497,13 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 			}
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:124:40
-		_t3 := first
+		_t7 := first
 //line ../../../src/main/kotlin/GoktYaml.kt:124:17
 		var path *string
 //line ../../../src/main/kotlin/GoktYaml.kt:124:76
-		if _t3 != nil {
+		if _t7 != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:124:76
-			path = rt.Ptr(_t3.Second)
+			path = rt.Ptr(_t7.Second)
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:125:42
 		var first_1 *rt.Pair[string, string]
@@ -518,13 +518,13 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 			}
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:125:42
-		_t4 := first_1
+		_t8 := first_1
 //line ../../../src/main/kotlin/GoktYaml.kt:125:17
 		var module *string
 //line ../../../src/main/kotlin/GoktYaml.kt:125:80
-		if _t4 != nil {
+		if _t8 != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:125:80
-			module = rt.Ptr(_t4.Second)
+			module = rt.Ptr(_t8.Second)
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:126:21
 		if path == nil == (module == nil) {
@@ -594,17 +594,17 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 //line ../../../src/main/kotlin/GoktYaml.kt:144:33
 		for _, it := range out {
 //line ../../../src/main/kotlin/GoktYaml.kt:144:47
-			var _t5 bool
+			var _t9 bool
 //line ../../../src/main/kotlin/GoktYaml.kt:144:51
 			if dep.Path != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:144:69
-				_t5 = rt.EqPtr(it.Path, dep.Path)
+				_t9 = rt.EqPtr(it.Path, dep.Path)
 			} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:144:94
-				_t5 = rt.EqPtr(it.Module, dep.Module)
+				_t9 = rt.EqPtr(it.Module, dep.Module)
 			}
 //line ../../../src/main/kotlin/GoktYaml.kt:144:33
-			if _t5 {
+			if _t9 {
 //line ../../../src/main/kotlin/GoktYaml.kt:144:33
 				twice = it
 //line ../../../src/main/kotlin/GoktYaml.kt:144:33
@@ -613,19 +613,19 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:145:21
 		if twice != nil {
-			_t6 := twice.Line
+			_t10 := twice.Line
 //line ../../../src/main/kotlin/GoktYaml.kt:146:79
-			var _t7 string
+			var _t11 string
 //line ../../../src/main/kotlin/GoktYaml.kt:146:83
 			if dep.Module != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:146:103
-				_t7 = "; the version of a module comes from the highest one required in the whole graph, list it once"
+				_t11 = "; the version of a module comes from the highest one required in the whole graph, list it once"
 			} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:146:205
-				_t7 = ""
+				_t11 = ""
 			}
 //line ../../../src/main/kotlin/GoktYaml.kt:146:21
-			YamlFail(no, "'"+dep.String()+"' is listed twice (line "+strconv.Itoa(_t6)+_t7+")")
+			YamlFail(no, "'"+dep.String()+"' is listed twice (line "+strconv.Itoa(_t10)+_t11+")")
 		}
 		out = append(out, dep)
 	}

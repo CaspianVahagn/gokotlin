@@ -490,7 +490,7 @@ func Legacy[T Shape](xs []T) string {
 //line type_param_operand_erase.kt:133:1
 func Unchecked[T, R any](t T) R {
 //line type_param_operand_erase.kt:133:39
-	return rt.As[R](any(t), "R")
+	return rt.AsView[R](any(t), "R")
 }
 
 //line type_param_operand_erase.kt:136:1

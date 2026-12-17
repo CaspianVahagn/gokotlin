@@ -1,0 +1,4 @@
+3
+abc!
+42
+caught: strconv.Atoi: parsing "x": invalid syntax

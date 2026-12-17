@@ -24,12 +24,11 @@ func (b *Broken) Write_(p []int8) int {
 }
 
 //line go_runtime_error_recover.kt:7:14
-func (b *Broken) Write(p []byte) (int, error) {
+func (b *Broken) Write(p []byte) (_r1 int, err error) {
 //line go_runtime_error_recover.kt:7:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_runtime_error_recover.kt:7:14
-		return b.Write_(rt.Int8s(p))
-	})
+	return b.Write_(rt.Int8s(p)), nil
 }
 
 //line go_runtime_error_recover.kt:6:1

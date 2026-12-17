@@ -124,9 +124,9 @@ func main() {
 //line readable_map_literal_lines.kt:24:1
 	defer rt.Uncaught()
 	r := Renderers()
-	fmt.Println(rt.NotNil(r[KindDocument]).Render(0))
-	fmt.Println(rt.NotNil(r[KindHeading]).Render(2))
-	fmt.Println(rt.NotNil(r[KindParagraph]).Render(1))
+	fmt.Println(rt.NotNilIface(r[KindDocument]).Render(0))
+	fmt.Println(rt.NotNilIface(r[KindHeading]).Render(2))
+	fmt.Println(rt.NotNilIface(r[KindParagraph]).Render(1))
 	fmt.Println(rt.StrInt(rt.Lookup(Names(), "blockquote")))
 	fmt.Println(rt.StrInt(rt.Lookup(Short(), "b")))
 }

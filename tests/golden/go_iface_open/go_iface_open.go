@@ -75,12 +75,11 @@ func (s *SinkBase) Write_(p []int8) int {
 }
 
 //line go_iface_open.kt:10:14
-func (s *SinkBase) Write(p []byte) (int, error) {
+func (s *SinkBase) Write(p []byte) (_r1 int, err error) {
 //line go_iface_open.kt:10:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line go_iface_open.kt:10:14
-		return s.self.Write_(rt.Int8s(p))
-	})
+	return s.self.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_open.kt:7:1

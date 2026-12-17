@@ -1327,7 +1327,7 @@ func (g *GoBinder) resolveAll(names [][]string) {
 //line ../../../src/main/kotlin/Binding.kt:369:47
 		for _, it := range planKeys {
 //line ../../../src/main/kotlin/Binding.kt:369:47
-			for _, inner := range rt.NotNil(plans[it]).Candidates() {
+			for _, inner := range rt.NotNilPtr(plans[it]).Candidates() {
 //line ../../../src/main/kotlin/Binding.kt:369:47
 				result_2 = append(result_2, inner)
 			}
@@ -1349,7 +1349,7 @@ func (g *GoBinder) resolveAll(names [][]string) {
 //line ../../../src/main/kotlin/Binding.kt:369:13
 		exists := g.Probe(_t2, result_3)
 		for _, key := range planKeys {
-			plan := rt.NotNil(plans[key])
+			plan := rt.NotNilPtr(plans[key])
 			_t3 := g.resolved
 //line ../../../src/main/kotlin/Binding.kt:372:49
 			_t4 := plan.Candidates()

@@ -51,8 +51,8 @@ Scratch experiment: `NotNil` reduced to `if any(x) == nil` in a copy of rt: part
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-17
+- Summary: `x!!` of a Kotlin interface / open class is `rt.NotNilIface` (cost 66, inlined, compare only), of a class reference `rt.NotNilPtr`; Go interfaces (`io.Reader`), `Any?`, exceptions and type parameters keep `rt.NotNil` (pinned in golden `not_null_interface`, with unit test for the typed nil). `-m=2`: `inlining call to rt.NotNilIface[...]` x10, `NotNilPtr` x5. NPE messages unchanged.
+- Deviations from ticket/spec (+ ADR link): none
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew goldenTest` 617 passed; `:compiler:backend:test`; `(cd rt && go vet ./... && go test -race ./...)` green. goktmark CPU / allocs measurements need an idle machine: open.

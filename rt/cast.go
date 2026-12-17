@@ -11,16 +11,38 @@ func CCE(from, to string) ClassCastException {
 
 // As is Kotlin's `x as T` for a primitive, a class or an interface of the program (ADR-0005): x when it holds a T. A null x is Kotlin's
 // NullPointerException (`null cannot be cast to non-null type`), any other value of another type is a ClassCastException (see CCE).
-func As[T any](x any, to string) T {
+//
+// It is the plain Go type assertion `x.(T)` and is small enough to be inlined (P-369): at a call with a concrete T the compiler makes the assertion of the
+// call site, with its own cache, not the lookup through the dictionary of a generic function. A target that is a type parameter or ByteArray (where a Go
+// `[]byte` also stands for the `[]int8`, P-235) is [AsView].
+func As[T any](x any, to string) (v T) {
+	var ok bool
+	if v, ok = x.(T); !ok { // this shape costs 80, the budget of the inliner: a rewrite that is one node longer is a call again (the .escape pin of golden `cast_inline` fails)
+		castFail(x, to)
+	}
+	return
+}
+
+// AsView is [As] for a target that may be the ByteArray (`a as T` of a type parameter whose argument is ByteArray, `x as ByteArray`): a Go `[]byte` in x
+// is accepted as the `[]int8` view that it stands for (see assert).
+func AsView[T any](x any, to string) T {
 	v, ok := assert[T](x)
 	if !ok {
-		if x == nil {
-			m := "null cannot be cast to non-null type " + to
-			panic(NewNullPointerException(&m, nil))
-		}
-		panic(CCE(fmt.Sprintf("%T", x), to))
+		castFail(x, to)
 	}
 	return v
+}
+
+// castFail throws the exception of a failed `x as to`: NullPointerException for null, else ClassCastException. It is a call that is not inlined, so the
+// success path of [As] is a type assertion and a compare.
+//
+//go:noinline
+func castFail(x any, to string) {
+	if x == nil {
+		m := "null cannot be cast to non-null type " + to
+		panic(NewNullPointerException(&m, nil))
+	}
+	panic(CCE(fmt.Sprintf("%T", x), to))
 }
 
 // AsPtrOrNil is Kotlin's `x as? T` for a primitive: the box of x when it holds a T, else nil (the type of `as? Int` is `Int?`, a `*int`).
@@ -51,7 +73,7 @@ func AsOrNilCast[T any](x any, to string) T {
 	if x == nil {
 		return zero
 	}
-	return As[T](x, to)
+	return AsView[T](x, to)
 }
 
 // AsPtrOrNilCast is Kotlin's `x as Int?` (any primitive): nil for a null x, else the box of x; another type is a ClassCastException.
@@ -59,7 +81,7 @@ func AsPtrOrNilCast[T any](x any, to string) *T {
 	if x == nil {
 		return nil
 	}
-	v := As[T](x, to)
+	v := AsView[T](x, to)
 	return &v
 }
 
@@ -69,11 +91,11 @@ func AsPtrOrNilCast[T any](x any, to string) *T {
 func AsList[T any](x any, to string) []T {
 	if p, ok := x.(*[]T); ok {
 		if p == nil {
-			return As[[]T](nil, to)
+			return AsView[[]T](nil, to)
 		}
 		return *p
 	}
-	return As[[]T](x, to)
+	return AsView[[]T](x, to)
 }
 
 // AsListOrNil is Kotlin's `x as? List<T>` (P-334): the slice of a list of element type T (see AsList), else nil, which is null for a `List<T>?` (ADR-0019).

@@ -110,7 +110,7 @@ func HasKey(s map[string]struct{}, k string) bool {
 //line escape_pins_rt_helpers.kt:21:1
 func IdOf(n *Node) int {
 //line escape_pins_rt_helpers.kt:21:33
-	return rt.NotNil(n).Id
+	return rt.NotNilPtr(n).Id
 }
 
 //line escape_pins_rt_helpers.kt:23:1

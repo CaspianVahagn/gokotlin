@@ -5,7 +5,7 @@ import gokotlin.goast.Call
 import gokotlin.goast.Conversion
 import gokotlin.goast.ExprStmt
 import gokotlin.goast.FuncDecl
-import gokotlin.goast.FuncLit
+import gokotlin.goast.Defer
 import gokotlin.goast.GoExpr
 import gokotlin.goast.GoStmt
 import gokotlin.goast.GoType
@@ -16,6 +16,7 @@ import gokotlin.goast.Return
 import gokotlin.goast.Selector
 import gokotlin.goast.Signature
 import gokotlin.goast.Star
+import gokotlin.goast.Unary
 import gokotlin.goast.Assign
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -28,12 +29,13 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
  * the unexported method `write`, which Kotlin code calls); the method that Go calls has the exact name and signature of the interface:
  *
  * ```go
- * func (u *Upper) Write(p []byte) (int, error) {
- *     return rt.TryImpl(func() int { return u.write(rt.Int8s(p)) })
+ * func (u *Upper) Write(p []byte) (_r1 int, err error) {
+ *     defer rt.CatchGo(&err)
+ *     return u.write(rt.Int8s(p)), nil
  * }
  * ```
  *
- * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.TryImpl`: only a Throwable is Kotlin's, any other panic goes on). A thrown
+ * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.CatchGo`, the deferred function itself, P-373: only a Throwable is Kotlin's, any other panic goes on). A thrown
  * `GoError` is the Go error that it wraps (P-329): the member has no other way to return Go's `io.EOF`, and Go compares it with `==`. A member whose Kotlin signature already is
  * the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
  */
@@ -72,22 +74,21 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         val valueTypes = valueTypes(f, stub)
         val goResults = valueTypes.mapIndexed { i, t -> (named(resultNamed.getOrNull(i)) ?: goFrom(f, host.goType(f, t) ?: return null, stub.returns.getOrNull(i).orEmpty())) ?: return null }
         fun converted(v: GoExpr, i: Int): GoExpr = toGo(v, stub.returns.getOrNull(i).orEmpty(), at)
-        val results = goResults.map { Param(null, it) } + if (stub.error) listOf(Param(null, GoType.Named(null, "error"))) else emptyList()
+        // P-373: a member that may throw is the method with named results and `defer rt.CatchGo(&err)`, the deferred function itself (open-coded, no closure, no generic frame)
+        val errName = if (params.any { it.name == "err" }) "_err" else "err"
+        val results = if (stub.error) goResults.mapIndexed { i, t -> Param("_r${i + 1}", t) } + Param(errName, GoType.Named(null, "error"))
+            else goResults.map { Param(null, it) }
 
         val body = ArrayList<GoStmt>()
         fun fields(tmp: String): List<GoExpr> = valueTypes.indices.map { i -> converted(Selector(Ident(tmp, at), listOf("First", "Second", "Third")[i], at), i) }
         if (stub.error) {
-            val lit = when (stub.results) {
-                0 -> FuncLit(Signature(), Block(listOf(ExprStmt(call, at)), at), at)
-                1 -> FuncLit(Signature(emptyList(), listOf(goResults.map { Param(null, it) }.single())), Block(listOf(Return(listOf(converted(call, 0)), at)), at), at)
-                else -> FuncLit(
-                    Signature(emptyList(), goResults.map { Param(null, it) }),
-                    Block(listOf(Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at), Return(fields("_t1"), at)), at), at,
-                )
+            body += Defer(Call(Selector(rt(), "CatchGo", at), listOf(Unary("&", Ident(errName, at), at)), pos = at), at)
+            val nil = Ident("nil", at)
+            when (stub.results) {
+                0 -> { body += ExprStmt(call, at); body += Return(listOf(nil), at) }
+                1 -> body += Return(listOf(converted(call, 0), nil), at)
+                else -> { body += Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at); body += Return(fields("_t1") + nil, at) }
             }
-            // rt.TryImpl, not rt.Try (the @Throws wrapper): a thrown GoError is its Go error (P-329)
-            val helper = when (stub.results) { 0 -> "TryImplErr"; 1 -> "TryImpl"; else -> "TryImpl${stub.results}" }
-            body += Return(listOf(Call(Selector(rt(), helper, at), listOf(lit), pos = at)), at)
         } else when (stub.results) {
             0 -> body += ExprStmt(call, at)
             1 -> body += Return(listOf(converted(call, 0)), at)

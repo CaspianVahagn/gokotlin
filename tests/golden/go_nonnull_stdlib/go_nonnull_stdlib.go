@@ -36,10 +36,10 @@ func main() {
 //line go_nonnull_stdlib.kt:30:5
 	fmt.Println(_t1.EncodeToString([]byte("hi")))
 //line go_nonnull_stdlib.kt:32:13
-	_t2 := rt.NotNil(base64.StdEncoding)
+	_t2 := rt.NotNilPtr(base64.StdEncoding)
 //line go_nonnull_stdlib.kt:32:5
 	fmt.Println(_t2.EncodeToString([]byte("ok")))
-	fmt.Println(rt.NotNil(os.Stderr).Name())
+	fmt.Println(rt.NotNilPtr(os.Stderr).Name())
 //line go_nonnull_stdlib.kt:36:5
 	lines := bufio.NewScanner(strings.NewReader("one\ntwo"))
 	for lines.Scan() {

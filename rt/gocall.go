@@ -25,12 +25,24 @@ func goThrowable(err error) Throwable {
 // one of the place where it was created; an error that is not a Throwable becomes a GoError. A nil error is not thrown.
 func Rethrow(err error) {
 	if err != nil {
-		panic(goThrowable(err))
+		throwGo(err)
 	}
 }
 
+// throwGo throws the exception for the non-nil error err. It stays a call (not inlined), so that the success path of Must / Check / Rethrow costs a
+// compare and those helpers are inlined at the call site (P-372).
+//
+//go:noinline
+func throwGo(err error) {
+	panic(goThrowable(err))
+}
+
 // Check is the call of a Go function whose only result is an `error`: a non-nil error is thrown.
-func Check(err error) { Rethrow(err) }
+func Check(err error) {
+	if err != nil {
+		throwGo(err)
+	}
+}
 
 // Catch is the exception that `catch (e: T)` sees for the non-nil error err of a Go call whose `try` is compiled as an error check (P-246, ADR-0006
 // amendment): the same exception that Must / Check would have thrown (err itself when it is a Throwable that Kotlin code returned through Go, a
@@ -46,7 +58,7 @@ func Catch[T Throwable](err error) T {
 // Must is the value of a Go call `(T, error)`: a non-nil error is thrown.
 func Must[T any](v T, err error) T {
 	if err != nil {
-		panic(goThrowable(err))
+		throwGo(err)
 	}
 	return v
 }
@@ -54,7 +66,7 @@ func Must[T any](v T, err error) T {
 // Must2 is the call `(A, B, error)` as a Kotlin Pair; a non-nil error is thrown.
 func Must2[A, B any](a A, b B, err error) *Pair[A, B] {
 	if err != nil {
-		panic(goThrowable(err))
+		throwGo(err)
 	}
 	return &Pair[A, B]{First: a, Second: b}
 }
@@ -62,7 +74,7 @@ func Must2[A, B any](a A, b B, err error) *Pair[A, B] {
 // Must3 is the call `(A, B, C, error)` as a Kotlin Triple; a non-nil error is thrown.
 func Must3[A, B, C any](a A, b B, c C, err error) *Triple[A, B, C] {
 	if err != nil {
-		panic(goThrowable(err))
+		throwGo(err)
 	}
 	return &Triple[A, B, C]{First: a, Second: b, Third: c}
 }
@@ -317,8 +329,11 @@ func DecodeToString(b []int8) string { return string(Bytes(b)) }
 
 func caught(err *error) { catchValue(recover(), err) }
 
-// caughtGo is caught for the Kotlin member of a Go method (TryImpl*): a thrown GoError is the Go error that it wraps, as in CaughtValue (see unwrapGoError).
-func caughtGo(err *error) {
+// CatchGo is deferred by the Go method that wraps a Kotlin member implementing a Go interface method (S5-08, P-373): `defer rt.CatchGo(&err)`, with `err` the
+// named `error` result. An exception that the member throws is the error that Go gets (the other results stay the zero values); a thrown GoError is the Go
+// error that it wraps, as in CaughtValue (see unwrapGoError); a panic that is not a Throwable goes on. It is the deferred function itself, so `recover` works
+// in it, and the defer is open-coded: the call costs no closure and no generic frame (TryImpl* did).
+func CatchGo(err *error) {
 	if r := recover(); r != nil {
 		catchValue(r, err)
 		unwrapGoError(err)
@@ -389,11 +404,14 @@ func Try[T any](body func() T) (v T, err error) {
 	return body(), nil
 }
 
+// TryImplErr (and TryImpl, TryImpl2, TryImpl3) are the wrappers that the generated Go methods of S5-08 used up to P-373, which emits the named results and
+// `defer rt.CatchGo(&err)` instead; they stay for Go code generated before it.
+//
 // TryImplErr runs body, the Kotlin member without a result that implements a Go method whose only result is an `error` (S5-08: `Close() error`): the error is
 // the exception that it threw, a thrown GoError the Go error that it wraps (P-329, as CaughtValue), nil when it returned. Try / TryErr (the `@Throws` wrappers
 // and the helpers of a Go consumer, ADR-0030) keep the exception itself.
 func TryImplErr(body func()) (err error) {
-	defer caughtGo(&err)
+	defer CatchGo(&err)
 	body()
 	return nil
 }
@@ -401,20 +419,20 @@ func TryImplErr(body func()) (err error) {
 // TryImpl is TryImplErr for a member with one result (`Read(p) (int, error)`): `(value, nil)`, or `(zero, error)` when it threw. A Kotlin `io.Reader`
 // ends its stream with `throw EOF!!`, which Go gets as io.EOF itself.
 func TryImpl[T any](body func() T) (v T, err error) {
-	defer caughtGo(&err)
+	defer CatchGo(&err)
 	return body(), nil
 }
 
 // TryImpl2 is TryImpl for a member with two results.
 func TryImpl2[A, B any](body func() (A, B)) (a A, b B, err error) {
-	defer caughtGo(&err)
+	defer CatchGo(&err)
 	a, b = body()
 	return a, b, nil
 }
 
 // TryImpl3 is TryImpl for a member with three results.
 func TryImpl3[A, B, C any](body func() (A, B, C)) (a A, b B, c C, err error) {
-	defer caughtGo(&err)
+	defer CatchGo(&err)
 	a, b, c = body()
 	return a, b, c, nil
 }

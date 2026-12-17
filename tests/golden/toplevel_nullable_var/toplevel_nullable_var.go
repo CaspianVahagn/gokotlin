@@ -115,7 +115,7 @@ func main() {
 	fmt.Println(origin == nil)
 	p := NewPoint(1, 2)
 	origin = p
-	fmt.Println(rt.NotNil(origin).X + rt.NotNil(origin).Y)
+	fmt.Println(rt.NotNilPtr(origin).X + rt.NotNilPtr(origin).Y)
 	origin = NewPoint(3, 4)
 	_t1 := origin
 //line toplevel_nullable_var.kt:49:21

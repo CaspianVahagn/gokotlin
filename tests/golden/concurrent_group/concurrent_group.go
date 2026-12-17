@@ -16,7 +16,7 @@ import (
 //line concurrent_group.kt:13:1
 func Fetch(ctx context.Context, url string) string {
 	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
-	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
+	response := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
 //line concurrent_group.kt:16:29
 		rt.Check(rt.NotNil(response.Body).Close())
@@ -38,7 +38,7 @@ func main() {
 	defer rt.Uncaught()
 	entered := make(chan struct{}, 2)
 	ended := make(chan string, 2)
-	mux := rt.NotNil(http.NewServeMux())
+	mux := rt.NotNilPtr(http.NewServeMux())
 	for n := 1; n <= 3; n++ {
 		mux.HandleFunc("/shard/"+strconv.Itoa(n), func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("X-Shard", "shard-"+strconv.Itoa(n))
@@ -54,7 +54,7 @@ func main() {
 		<-rt.NotNil(r.Context().Done())
 		ended <- "the client went away"
 	})
-	server := rt.NotNil(httptest.NewServer(mux))
+	server := rt.NotNilPtr(httptest.NewServer(mux))
 	defer func() {
 //line concurrent_group.kt:39:20
 		server.Close()

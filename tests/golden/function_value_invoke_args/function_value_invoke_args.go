@@ -66,7 +66,7 @@ func DescribeAny(a any) string {
 		return "null"
 	}
 //line function_value_invoke_args.kt:19:5
-	if rt.Is[[]int8](a) {
+	if rt.IsView[[]int8](a) {
 //line function_value_invoke_args.kt:19:21
 		return "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8)))
 	}

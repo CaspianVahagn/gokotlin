@@ -2037,6 +2037,14 @@ class IrToGo(
                     return
                 }
             }
+            // P-369: `val t = x as? T` (rt.AsOrNil[T] of a class or interface) is the type assertion of the site, `t, _ := x.(T)`: Go keeps a cache per assertion site,
+            // which the dictionary of a generic helper cannot have
+            if (init is Call && !private && !zeroOpt && siteAssertable(v.initializer) && init.args.size == 1 && init.targs.size == 1 && init.targs[0] == type && (init.fn as? Selector)?.sel == "AsOrNil" &&
+                ((init.fn as Selector).x as? Ident)?.name == imports.use(Templates.RT) && init.targs[0] != GoType.Any()) {
+                out += Assign(listOf(Ident(name, p), Ident("_", p)), ":=", listOf(TypeAssert(init.args[0], type, p)), p)
+                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+                return
+            }
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.type) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
@@ -2067,6 +2075,20 @@ class IrToGo(
             val toAny = TypeMapper.isAny(declared) && !TypeMapper.isAny(initType) && (TypeMapper.userClass(initType) != null || TypeMapper.isException(initType))
             val toGoAny = TypeMapper.isGoAny(declared) && TypeMapper.map(initType) != TypeMapper.map(declared) && !convertsToGoAny(initType)
             return upcast || toAny || toGoAny
+        }
+
+        /**
+         * P-369: true when [e] is `x as? T` whose operand is an `Any` or an interface of the program that the class or interface `T` of the program implements, so that Go
+         * accepts the assertion `x.(T)` on the operand itself (it rejects one that cannot succeed, and one on a value that is not an interface).
+         */
+        private fun siteAssertable(e: IrExpression?): Boolean {
+            val c = e as? IrTypeOperatorCall ?: return false
+            if (c.operator != IrTypeOperator.SAFE_CAST) return false
+            val operand = c.argument.type
+            val target = TypeMapper.userClass(c.typeOperand.makeNotNull()) ?: return false
+            if (TypeMapper.isGoAny(operand) && TypeMapper.isAny(operand.makeNotNull())) return true
+            val from = TypeMapper.userClass(operand.makeNotNull()) ?: return false
+            return TypeMapper.isInterface(operand) && isSubclass(target, from)
         }
 
         /**
@@ -2519,6 +2541,8 @@ class IrToGo(
                 if (parts.any { narrowingTest(it) != null }) {
                     if (parts.size == 1) return guarded(parts, 0, b.result, pos(b)) { chain(i + 1) }
                     if (i == w.branches.lastIndex) return guarded(parts, 0, b.result, pos(b)) { null }
+                    // P-370: a conjunction with an else (or an else-if): one `if t, ok := x.(T); ok && ... { } else { }`, the else is not duplicated per conjunct
+                    guardedElse(parts, b.result, pos(b)) { chain(i + 1) }?.let { return it }
                 }
                 // P-244: `if (m[k] != null)` / `if (m[k] == null)` of a map of values: `if _, ok := m[k]; ok {` / `!ok`, no box
                 lookupNullTest(b.condition)?.let { (get, present) ->
@@ -2639,6 +2663,38 @@ class IrToGo(
                 init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p),
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
             )
+        }
+
+        /**
+         * P-370: `if (a is T && cs...) { result } else els`, where one conjunct is a test of a local ([narrowingTest]): `if _t1, _t2 := a.(*T); _t2 && ... { result } else els`.
+         * The assertion of a local `val` or parameter has no effect and cannot panic (comma-ok), so it may stand before the conjuncts that come first; the conjuncts after it,
+         * and the result, read the narrowed value as `_t1`. The `&&` chain stays one condition, so the else side is generated once. Null when [cs] has no such test.
+         */
+        private fun guardedElse(cs: List<IrExpression>, result: IrExpression, p: SourcePos?, els: () -> GoStmt?): GoStmt? {
+            val k = cs.indexOfFirst { narrowingTest(it) != null }
+            if (k < 0) return null
+            val test = narrowingTest(cs[k])!!
+            val local = (test.argument as IrGetValue).symbol
+            val goType = operatorTarget(test) ?: return null
+            val x = expr(test.argument)?.let { unview(test.argument, anyOf(test.argument, it, test.typeOperand), test.typeOperand) } ?: return null
+            val n = Narrowing(freshTemp(), goType)
+            val ok = freshTemp()
+            val before = cs.subList(0, k).map { expr(it) ?: return null }
+            val previous = narrowed.put(local, n)
+            val after: List<GoExpr>
+            val then: Block
+            try {
+                after = cs.subList(k + 1, cs.size).map { expr(it) ?: return null }
+                then = block(result)
+            } finally {
+                if (previous == null) narrowed.remove(local) else narrowed[local] = previous
+            }
+            val cond = (before + listOf<GoExpr>(Ident(ok, p)) + after).reduce { l, r -> Binary("&&", l, r, p) }
+            val value = if (n.used) n.name else "_"
+            val st = structTarget(test.typeOperand)
+            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
+                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else x, goType, p)
+            return If(init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p), cond = cond, then = then, els = els(), pos = pos(test))
         }
 
         /**
@@ -3072,17 +3128,20 @@ class IrToGo(
             // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
             val x = unview(arg, castOperand(arg, expr(arg) ?: return null, e.typeOperand), e.typeOperand)
             val rt by lazy { Ident(imports.use(Templates.RT)) } // only the run-time tests import rt (a smart cast is an assertion)
+            // P-369: `rt.Is` / `rt.As` / `rt.AsOrNil` are the plain, inlined Go assertion; a target that is a type parameter or ByteArray also accepts the `[]byte` view of an
+            // array in the `any` (P-235): the `View` forms
+            val view = if (TypeMapper.isTypeParam(e.typeOperand) || isByteArray(e.typeOperand)) "View" else ""
             return when (e.operator) {
-                IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p)
-                IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p), p)
+                IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is$view"), listOf(x), targs = listOf(goTarget), pos = p)
+                IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is$view"), listOf(x), targs = listOf(goTarget), pos = p), p)
                 IrTypeOperator.SAFE_CAST ->
                     // P-226: the box of a value class; P-322: of a named non-struct Go type (`as? MapClaims` is a `*jwt.MapClaims`, null when the value is another type)
                     if (TypeMapper.isPrimitive(e.typeOperand) || TypeMapper.isValueClass(e.typeOperand) || TypeMapper.isGoValueClass(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
                     // P-177 (GK-048): `x as? T` of a type parameter `T` (the Go copy of an inline reified member of a generic class) is a `T?`, an `rt.Opt[T]` (Q112);
                     // `rt.AsOrNil` would give a `T`, and the zero value instead of null for an `Int` argument
                     else if (TypeMapper.isOpt(e.type)) Call(Selector(rt, "AsOpt"), listOf(x), targs = listOf(goTarget), pos = p)
-                    else Call(Selector(rt, "AsOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
-                IrTypeOperator.CAST -> Call(Selector(rt, "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
+                    else Call(Selector(rt, "AsOrNil$view"), listOf(x), targs = listOf(goTarget), pos = p)
+                IrTypeOperator.CAST -> Call(Selector(rt, "As$view"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
                 // P-212: `rt.AsOrNilCast[*Sq](s, "Sq")`, nil for nil (a nullable primitive target, `Int?`, is no target of [operatorTarget]); P-226: the smart cast to a
                 // nullable value class (`n = l`, then `n` is a `Label?`) boxes the value that the interface holds again, `rt.AsPtrOrNilCast[Label](n, "Label")`
                 else -> if (keepsNull && (TypeMapper.isValueClass(e.typeOperand.makeNotNull()) || TypeMapper.isGoValueClass(e.typeOperand)))
@@ -3528,11 +3587,28 @@ class IrToGo(
          * interface, a type parameter) stays `rt.NotNil`. The NullPointerException is the same.
          */
         private fun notNilHelper(type: IrType): String {
-            if (!TypeMapper.isNullableCollection(type) && !TypeMapper.isNullableArray(type) && !TypeMapper.isCollection(type)) return "NotNil"
+            if (!TypeMapper.isNullableCollection(type) && !TypeMapper.isNullableArray(type) && !TypeMapper.isCollection(type)) return notNilClassHelper(type)
             return when (TypeMapper.map(type)) {
                 is GoType.Slice -> "NotNilSlice"
                 is GoType.Map -> "NotNilMap"
                 is GoType.Pointer -> "NotNilPtr"
+                else -> "NotNil"
+            }
+        }
+
+        /**
+         * P-371: the `rt` function of `x!!` of a class reference or a Kotlin interface. A reference to a class (of the program or a Go struct) is a Go pointer,
+         * whose typed nil is the nil pointer itself: `rt.NotNilPtr` tests it with `==` where `rt.NotNil` converts it to an `any` and asks `reflect`. A Kotlin
+         * interface (or open class) value is the nil interface for null, never a typed nil (a nullable class reference is converted by `rt.IfaceOrNil`), so
+         * `rt.NotNilIface` is a compare too. Everything else (a Go interface, `Any?`, an exception, a type parameter) keeps `rt.NotNil`, whose typed-nil rule
+         * and unwrapping of an `rt.Opt` it needs. The NullPointerException is the same.
+         */
+        private fun notNilClassHelper(type: IrType): String {
+            if (TypeMapper.isTypeParam(type) || TypeMapper.isException(type)) return "NotNil"
+            val isClass = TypeMapper.userClass(type) != null || TypeMapper.goClass(type) != null
+            return when (val mapped = TypeMapper.map(type)) {
+                is GoType.Pointer -> if (isClass) "NotNilPtr" else "NotNil"
+                is GoType.Named -> if (TypeMapper.userClass(type) != null && TypeMapper.isInterface(type) && mapped.name != "any" && !TypeMapper.isErased(type)) "NotNilIface" else "NotNil"
                 else -> "NotNil"
             }
         }

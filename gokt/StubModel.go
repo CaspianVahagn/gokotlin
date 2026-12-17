@@ -308,7 +308,7 @@ func ParseBindPackage(text string) *BindPackage {
 	v := _t1
 //line ../../../src/main/kotlin/StubModel.kt:109:5
 	m := bindObject(v, "package")
-	_t3 := rt.AsOrNil[*JsonNumber](m.Get("schemaVersion"))
+	_t3, _ := m.Get("schemaVersion").(*JsonNumber)
 //line ../../../src/main/kotlin/StubModel.kt:110:60
 	var _t4 *string
 //line ../../../src/main/kotlin/StubModel.kt:110:60

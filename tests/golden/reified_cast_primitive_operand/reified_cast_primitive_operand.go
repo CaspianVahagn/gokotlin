@@ -45,7 +45,7 @@ func B_safe[S, T any](b *B[S], m any) rt.Opt[T] {
 //line reified_cast_primitive_operand.kt:10:12
 func B_cast[S, T any](b *B[S], m any) T {
 //line reified_cast_primitive_operand.kt:10:53
-	return rt.As[T](m, "T")
+	return rt.AsView[T](m, "T")
 }
 
 //line reified_cast_primitive_operand.kt:12:12
@@ -56,7 +56,7 @@ func B_nullableCast[S, T any](b *B[S], m any) rt.Opt[T] {
 
 //line reified_cast_primitive_operand.kt:15:12
 func B_isIt[S, T any](b *B[S], x int) string {
-	if rt.Is[T](x) {
+	if rt.IsView[T](x) {
 //line reified_cast_primitive_operand.kt:16:21
 		return "yes"
 	}

@@ -761,7 +761,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 		return false
 	}
 	rt.Check(log.Close())
-	verboseNote("started the compiler daemon (pid " + strconv.Itoa(rt.NotNil(cmd.Process).Pid) + ", log " + filepath.Join(dir, key+".log") + ")")
+	verboseNote("started the compiler daemon (pid " + strconv.Itoa(rt.NotNilPtr(cmd.Process).Pid) + ", log " + filepath.Join(dir, key+".log") + ")")
 	ended := make(chan int, 1)
 	go func() {
 		_ = cmd.Wait()

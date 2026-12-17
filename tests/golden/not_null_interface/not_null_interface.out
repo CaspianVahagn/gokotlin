@@ -1,0 +1,16 @@
+leaf
+base
+leaf
+any
+leaf
+leafbaseleaf3
+interface: NullPointerException
+open class: NullPointerException
+class: NullPointerException
+any: NullPointerException
+go interface: NullPointerException
+throwable: NullPointerException
+true
+e
+field interface: NullPointerException
+append: NullPointerException

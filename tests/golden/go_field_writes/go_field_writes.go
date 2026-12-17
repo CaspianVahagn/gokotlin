@@ -24,7 +24,7 @@ func main() {
 	fmt.Println(len(cmd.Env))
 	fmt.Println(strutil.Trim(string(rt.Must(cmd.Output()))))
 //line go_field_writes.kt:19:5
-	cmd2 := rt.NotNil(exec.Command("true"))
+	cmd2 := rt.NotNilPtr(exec.Command("true"))
 	cmd2.Args = []string{"echo", "args field"}
 	_t1 := cmd2.Args
 //line go_field_writes.kt:21:18
@@ -56,7 +56,7 @@ func main() {
 //line go_field_writes.kt:22:5
 	fmt.Println(result_1)
 //line go_field_writes.kt:25:5
-	mux := rt.NotNil(http.NewServeMux())
+	mux := rt.NotNilPtr(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {
 //line go_field_writes.kt:26:36
 		http.Redirect(w, r, "/b", 302)
@@ -67,7 +67,7 @@ func main() {
 		rt.Must(fmt.Fprintf(w, "b"))
 	})
 //line go_field_writes.kt:28:5
-	server := rt.NotNil(httptest.NewServer(mux))
+	server := rt.NotNilPtr(httptest.NewServer(mux))
 	defer server.Close()
 	seen := 0
 	client := &http.Client{}

@@ -44,8 +44,8 @@ goktmark: `rt.Must[int]` flat 1.3 % of the CPU on both inputs (0.15 s of 11.2 s,
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-17
+- Summary: `rt.Must`, `Must2`, `Must3`, `Check`, `Rethrow` throw through the `//go:noinline` `rt.throwGo`. `-gcflags=-m=2` over golden `go_must_inlined`: `can inline rt.Must[go.shape.int] with cost 66`, `inlining call to rt.Must[go.shape.int]` x4; `can inline Check with cost 64` in rt. Pinned by `go_must_inlined.escape`.
+- Deviations from ticket/spec (+ ADR link): none
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew goldenTest` 617 passed; `:compiler:backend:test`; `(cd rt && go vet ./... && go test -race ./...)` green. goktmark CPU / allocs measurements need an idle machine: open.

@@ -55,12 +55,11 @@ func (b *Buf) Flush() {
 }
 
 //line iface_extends_go_writer.kt:15:14
-func (b *Buf) Write(p []byte) (int, error) {
+func (b *Buf) Write(p []byte) (_r1 int, err error) {
 //line iface_extends_go_writer.kt:15:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_extends_go_writer.kt:15:14
-		return b.Write_(rt.Int8s(p))
-	})
+	return b.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_extends_go_writer.kt:12:1

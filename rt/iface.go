@@ -13,13 +13,29 @@ func IfaceOrNil[I any, P comparable](p P) I {
 
 // Is reports whether x holds a value of the type T: Kotlin's `x is T` for a class or interface of the program (ADR-0002). A nil interface is
 // of no type.
+//
+// It is the plain `x.(T)` and is inlined (P-369), see [As]; a target that is a type parameter or ByteArray is [IsView].
 func Is[T any](x any) bool {
+	_, ok := x.(T)
+	return ok
+}
+
+// IsView is [Is] for a target that may be the ByteArray (see [AsView]).
+func IsView[T any](x any) bool {
 	_, ok := assert[T](x)
 	return ok
 }
 
 // AsOrNil is Kotlin's `x as? T`: x when it holds a T, else the zero value of T (nil for a class reference or an interface).
+//
+// It is the plain `x.(T)` and is inlined (P-369), see [As]; a target that is a type parameter or ByteArray is [AsOrNilView].
 func AsOrNil[T any](x any) T {
+	v, _ := x.(T)
+	return v
+}
+
+// AsOrNilView is [AsOrNil] for a target that may be the ByteArray (see [AsView]).
+func AsOrNilView[T any](x any) T {
 	v, _ := assert[T](x)
 	return v
 }
@@ -82,7 +98,7 @@ func AsStruct[T any](x any, to string) *T {
 	if p, ok := StructOf[T](x); ok {
 		return p
 	}
-	return As[*T](x, to)
+	return AsView[*T](x, to)
 }
 
 // IsStructOrNil is Kotlin's `x is T?` for a Go struct class T (P-322): true for null, else IsStruct.

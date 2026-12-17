@@ -821,14 +821,14 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	go func() {
 		for sig := range signals {
 //line ../../../src/main/kotlin/NativeBuild.kt:229:44
-			_ = rt.NotNil(cmd.Process).Signal(rt.NotNil(sig))
+			_ = rt.NotNilPtr(cmd.Process).Signal(rt.NotNil(sig))
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:228:8
 	}()
 //line ../../../src/main/kotlin/NativeBuild.kt:231:9
 	_ = cmd.Wait()
 	signal.Stop(signals)
-	code := rt.NotNil(cmd.ProcessState).ExitCode()
+	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()
 	if code < 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:234:26
 		return rt.Ptr(130)
@@ -1079,7 +1079,7 @@ func RequestCommand(s *Settings, version string, classpath string, c *Command, a
 		return built.Code
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:317:9
-	project := rt.NotNil(built.Project)
+	project := rt.NotNilPtr(built.Project)
 	if c.Name == "run" {
 //line ../../../src/main/kotlin/NativeBuild.kt:318:30
 		return RunProgram(project, built.Program, p.Program, built.Tags)
@@ -1119,7 +1119,7 @@ func RequestCommand(s *Settings, version string, classpath string, c *Command, a
 // The hidden `gokt build-request [build options]` (P-252a): the compile request that `gokt build` with these options would send from the working directory, on stdout. Nothing
 // is written and no JVM starts; a `module:` dependency is fetched as for a build. A problem is `gokt: <message>` and exit 1 (2 for a bad option).
 func BuildRequestCommand(args []string) (result int) {
-	c := rt.NotNil(CommandTable().Find("build"))
+	c := rt.NotNilPtr(CommandTable().Find("build"))
 	defer func() {
 //line ../../../src/main/kotlin/NativeBuild.kt:344:5
 		if _t1 := recover(); _t1 != nil {

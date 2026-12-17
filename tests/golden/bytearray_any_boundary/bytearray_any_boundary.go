@@ -17,7 +17,7 @@ func Describe(a any) string {
 		return "null"
 	}
 //line bytearray_any_boundary.kt:11:5
-	if rt.Is[[]int8](a) {
+	if rt.IsView[[]int8](a) {
 //line bytearray_any_boundary.kt:11:21
 		return "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8))) + " " + strconv.Itoa(int(rt.Unbytes(a).([]int8)[0]))
 	}
@@ -63,7 +63,7 @@ func DescribeBytes(n []int8) string {
 //line bytearray_any_boundary.kt:31:1
 func Unchecked[T any](a any) T {
 //line bytearray_any_boundary.kt:31:39
-	return rt.As[T](a, "T")
+	return rt.AsView[T](a, "T")
 }
 
 //line bytearray_any_boundary.kt:34:1
@@ -110,7 +110,7 @@ func main() {
 	rt.Check(json.Unmarshal([]byte(`"eHk="`), rt.BytesPtr(&target)))
 	fmt.Println(rt.DecodeToString(target))
 //line bytearray_any_boundary.kt:68:5
-	back := rt.As[[]int8](b, "kotlin.ByteArray")
+	back := rt.AsView[[]int8](b, "kotlin.ByteArray")
 	back[0] = 65
 	fmt.Println(rt.DecodeToString(bytes))
 	fmt.Println(rt.Const(rt.Unbytes(b).([]int8), true))
@@ -124,7 +124,7 @@ func main() {
 	}
 //line bytearray_any_boundary.kt:72:5
 	fmt.Println(rt.StrInt(_t2))
-	_t3 := rt.AsOrNil[[]int8]("s")
+	_t3 := rt.AsOrNilView[[]int8]("s")
 //line bytearray_any_boundary.kt:73:41
 	var _t4 *int
 //line bytearray_any_boundary.kt:73:41
@@ -150,7 +150,7 @@ func main() {
 		fmt.Println(len(_t5))
 	}
 //line bytearray_any_boundary.kt:86:9
-	if !rt.Is[[]int8](fromGo) {
+	if !rt.IsView[[]int8](fromGo) {
 //line bytearray_any_boundary.kt:86:31
 		return
 	}

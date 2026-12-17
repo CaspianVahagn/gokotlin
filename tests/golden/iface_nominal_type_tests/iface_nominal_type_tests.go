@@ -525,12 +525,11 @@ func (b *Buf) Write_(p []int8) int {
 func (b *Buf) Flush() {}
 
 //line iface_nominal_type_tests.kt:118:14
-func (b *Buf) Write(p []byte) (int, error) {
+func (b *Buf) Write(p []byte) (_r1 int, err error) {
 //line iface_nominal_type_tests.kt:118:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_nominal_type_tests.kt:118:14
-		return b.Write_(rt.Int8s(p))
-	})
+	return b.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_nominal_type_tests.kt:117:1
@@ -660,7 +659,7 @@ func main() {
 //line iface_nominal_type_tests.kt:180:5
 	fmt.Println(len(result_1))
 //line iface_nominal_type_tests.kt:183:14
-	_t6 := rt.AsOrNil[Named](plain)
+	_t6, _ := plain.(Named)
 //line iface_nominal_type_tests.kt:183:32
 	var _t7 *string
 //line iface_nominal_type_tests.kt:183:32
@@ -670,7 +669,7 @@ func main() {
 	}
 //line iface_nominal_type_tests.kt:183:5
 	fmt.Println(rt.StrString(_t7))
-	_t8 := rt.AsOrNil[Named](dog)
+	_t8, _ := dog.(Named)
 //line iface_nominal_type_tests.kt:184:30
 	var _t9 *string
 //line iface_nominal_type_tests.kt:184:30
@@ -781,12 +780,11 @@ func (m *mainObj1) Write_(p []int8) int {
 func (m *mainObj1) Flush() {}
 
 //line iface_nominal_type_tests.kt:143:18
-func (m *mainObj1) Write(p []byte) (int, error) {
+func (m *mainObj1) Write(p []byte) (_r1 int, err error) {
 //line iface_nominal_type_tests.kt:143:18
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_nominal_type_tests.kt:143:18
-		return m.Write_(rt.Int8s(p))
-	})
+	return m.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_nominal_type_tests.kt:142:16

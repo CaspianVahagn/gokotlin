@@ -96,12 +96,11 @@ func (b *Buf) Flush() {
 }
 
 //line iface_go_writer_direct_call.kt:26:14
-func (b *Buf) Write(p []byte) (int, error) {
+func (b *Buf) Write(p []byte) (_r1 int, err error) {
 //line iface_go_writer_direct_call.kt:26:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_go_writer_direct_call.kt:26:14
-		return b.Write_(rt.Int8s(p))
-	})
+	return b.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_go_writer_direct_call.kt:21:1
@@ -184,12 +183,11 @@ func (c *CountingBase) Flush() {
 }
 
 //line iface_go_writer_direct_call.kt:43:14
-func (c *CountingBase) Write(p []byte) (int, error) {
+func (c *CountingBase) Write(p []byte) (_r1 int, err error) {
 //line iface_go_writer_direct_call.kt:43:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_go_writer_direct_call.kt:43:14
-		return c.self.Write_(rt.Int8s(p))
-	})
+	return c.self.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_go_writer_direct_call.kt:40:1
@@ -251,12 +249,11 @@ func (g *GoAdapter) Write_(p []int8) int {
 func (g *GoAdapter) Flush() {}
 
 //line iface_go_writer_direct_call.kt:60:14
-func (g *GoAdapter) Write(p []byte) (int, error) {
+func (g *GoAdapter) Write(p []byte) (_r1 int, err error) {
 //line iface_go_writer_direct_call.kt:60:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_go_writer_direct_call.kt:60:14
-		return g.Write_(rt.Int8s(p))
-	})
+	return g.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_go_writer_direct_call.kt:59:1
@@ -296,12 +293,11 @@ func (c *Clash) Write_2() string {
 }
 
 //line iface_go_writer_direct_call.kt:72:14
-func (c *Clash) Write(p []byte) (int, error) {
+func (c *Clash) Write(p []byte) (_r1 int, err error) {
 //line iface_go_writer_direct_call.kt:72:14
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_go_writer_direct_call.kt:72:14
-		return c.Write_(rt.Int8s(p))
-	})
+	return c.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_go_writer_direct_call.kt:71:1
@@ -557,12 +553,11 @@ func (m *mainObj1) Flush() {
 }
 
 //line iface_go_writer_direct_call.kt:134:18
-func (m *mainObj1) Write(p []byte) (int, error) {
+func (m *mainObj1) Write(p []byte) (_r1 int, err error) {
 //line iface_go_writer_direct_call.kt:134:18
-	return rt.TryImpl(func() int {
+	defer rt.CatchGo(&err)
 //line iface_go_writer_direct_call.kt:134:18
-		return m.Write_(rt.Int8s(p))
-	})
+	return m.Write_(rt.Int8s(p)), nil
 }
 
 //line iface_go_writer_direct_call.kt:133:16

@@ -18,9 +18,9 @@ import (
 
 //line http_dsl.kt:16:1
 func Call(h http.Handler, method string, path string) string {
-	rec := rt.NotNil(httptest.NewRecorder())
+	rec := rt.NotNilPtr(httptest.NewRecorder())
 	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
-	return method + " " + path + " -> " + strconv.Itoa(rec.Code) + " [" + rec.Header().Get("Content-Type") + "] " + rt.NotNil(rec.Body).String()
+	return method + " " + path + " -> " + strconv.Itoa(rec.Code) + " [" + rec.Header().Get("Content-Type") + "] " + rt.NotNilPtr(rec.Body).String()
 }
 
 type Item struct {
@@ -156,7 +156,7 @@ func Routing() *http.ServeMux {
 
 //line http_dsl.kt:43:1
 func Plain() *http.ServeMux {
-	mux := rt.NotNil(http.NewServeMux())
+	mux := rt.NotNilPtr(http.NewServeMux())
 	mux.HandleFunc("/plain", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:45:42
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -219,7 +219,7 @@ func Server1() *http.Server {
 //line http_dsl.kt:58:5
 		if _t1 == nil {
 //line http_dsl.kt:58:5
-			next = rt.NotNil(http.DefaultServeMux)
+			next = rt.NotNilPtr(http.DefaultServeMux)
 		} else {
 //line http_dsl.kt:58:5
 			next = _t1

@@ -52,8 +52,9 @@ Experiment (scratch copy of goktmark's `gen/`, `rt.As[T](x, name)` replaced by `
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-17
+- Summary: `rt.As` / `Is` / `AsOrNil` are the plain Go assertion (cost 80 / 15 / 15) and inlined at their call sites (`-m=2` in golden `cast_inline`: `inlining call to rt.As[go.shape.*uint8]` x5, `Is`, `AsOrNil` x4 each). Type-parameter and `ByteArray` targets emit `AsView` / `IsView` / `AsOrNilView` (the P-235 `[]byte` fallback stays off the fast path). `val t = x as? T` of an `Any` or interface operand is `t, _ := x.(T)`. CCE / NPE texts unchanged (`casts_cce`). Deviation: the helper form is kept at expression sites instead of an emitted `x.(T)`, which Go cannot write as an expression; class targets are then a direct type-word compare, but an interface target still calls `runtime.assertE2I2` through the shape dictionary (Q880).
+- Deviations from ticket/spec (+ ADR link): see Summary (Q880)
+- Findings / open questions added to docs/open-questions.md: Q880
+- Verification: `./gradlew goldenTest` 617 passed; `:compiler:backend:test`; `(cd rt && go vet ./... && go test -race ./...)` green. goktmark CPU / allocs measurements need an idle machine: open.
+- Measurement (sentinel, 2026-12-17, idle machine, load 1.3-2.2, P-369..P-373 together; goktmark `scripts/bench.sh` defaults, order v0.11.0-alpha / tree / tree / v0.11.0-alpha, raw numbers in goktmark `results/p369/`): gokotlin ns/op `_data.md` 6935163 -> 6104195 (-12.0 %), README `-gfm` 4137621 -> 3596863 (-13.1 %); throughput vs goldmark 0.76 -> 0.87 and 0.75 -> 0.83; allocs/op unchanged (10828, 5903). gokt-realword (`scripts/bench.sh`, same order): articles 0.96 -> 0.95, article 1.03 -> 1.04, login 1.27 -> 1.32 rps vs Go, within noise. goktmark parity 2134/0 with the tree compiler. Not checked: absence of `assertE2I2` / `reflect` in a `-cpuprofile` (interface targets still call `assertE2I2`, Q880).

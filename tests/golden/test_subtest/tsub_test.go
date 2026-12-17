@@ -134,7 +134,7 @@ func Server(t *testing.T) {
 		srv.Close()
 	})
 //line tsub_test.kt:29:5
-	resp := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Test")), "http.Client.Get")
+	resp := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Test")), "http.Client.Get")
 	var _t2 string
 //line tsub_test.kt:30:37
 	{
