@@ -379,7 +379,7 @@
 </tr>
 <tr>
 <td>Enum init blocks</td>
-<td>run at program start before <code dir="auto">main</code>; entry arguments that need statements (P-323) run while Go initialises the package, before every <code dir="auto">init()</code></td>
+<td>run at program start before <code dir="auto">main</code>; entry arguments that run code (P-323, P-355) are evaluated once, in entry order, while Go initialises the package, before every <code dir="auto">init()</code>; a property initialiser that runs code runs right after its entry’s arguments (P-359); a read of another entry’s property in an argument works where it runs nothing; a cycle through a function, or an initialiser that needs statements, is a diagnostic</td>
 </tr>
 <tr>
 <td>Doubles</td>
@@ -400,6 +400,10 @@
 <tr>
 <td>Coroutines</td>
 <td>goroutines; cancellation is cooperative; a CPU loop must poll <code dir="auto">isActive</code>; <code dir="auto">catch (e: Exception)</code> swallows <code dir="auto">CancellationException</code></td>
+</tr>
+<tr>
+<td>Coroutine papercuts (P-135)</td>
+<td><code dir="auto">list.joinAll()</code> of <code dir="auto">Deferred</code>s is a join loop (<code dir="auto">joinAll(*array)</code> is not); <code dir="auto">kotlin.coroutines.cancellation.CancellationException</code> is the same class; <code dir="auto">currentCoroutineContext()</code> is <code dir="auto">ctx</code>; <code dir="auto">Mutex(true)</code> starts held; <code dir="auto">async { throw }</code> is <code dir="auto">Deferred&lt;Nothing&gt;</code>; an unexported top-level <code dir="auto">ctx</code> / <code dir="auto">context</code> is <code dir="auto">ctx_</code> / <code dir="auto">context_</code>; <code dir="auto">delay</code> takes milliseconds, not <code dir="auto">Duration</code>; <code dir="auto">Mutex.lock()</code> is not cancellable</td>
 </tr>
 <tr>
 <td>Ranges</td>

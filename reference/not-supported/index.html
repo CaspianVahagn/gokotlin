@@ -100,9 +100,14 @@
 <td><code dir="auto">value class UserId(...)</code> without the annotation</td>
 </tr>
 <tr>
-<td><code dir="auto">enum class Ref(val s: String) { A("a"), B(A.s + "!") }</code>, an entry argument that reads a property of another entry of the same enum (Q842)</td>
-<td><code dir="auto">go vet</code>: <code dir="auto">initialization cycle for refS</code> (no gokotlin diagnostic yet)</td>
-<td>a value that does not go through the enum, e.g. a top-level <code dir="auto">val base = "a"</code> read by both entries</td>
+<td>an entry argument or a property initialiser of an enum that reads a property of another entry through a function or a member, and whose value runs code (Q842, P-359)</td>
+<td><code dir="auto">an argument that runs code reads the property s of Ref, whose table holds this argument (a Go initialization cycle ...)</code></td>
+<td>compute the value in a top-level <code dir="auto">val</code> and pass that, or pass the property’s inputs</td>
+</tr>
+<tr>
+<td>a property initialiser of an enum body that needs statements (an <code dir="auto">if</code> / <code dir="auto">when</code> / <code dir="auto">try</code> as a value, an inlined <code dir="auto">map</code> / <code dir="auto">sum</code>) (Q854)</td>
+<td><code dir="auto">its value needs statements of the constructor ...</code></td>
+<td>compute the value in a function and read it in the initialiser</td>
 </tr>
 <tr>
 <td><code dir="auto">@Suppress(...)</code> on an expression, a type or a typealias (Q838)</td>
@@ -177,7 +182,7 @@
 <li>Strings: no <code dir="auto">Regex</code>, <code dir="auto">String.format</code>, <code dir="auto">split</code> with a <code dir="auto">limit</code>, <code dir="auto">ignoreCase</code> parameters.</li>
 <li>Sequences: no <code dir="auto">sequence { yield() }</code>, no <code dir="auto">iterator { }</code>, no custom <code dir="auto">Sequence</code> classes.</li>
 <li>Classes: no <code dir="auto">inner class</code>, no local classes, no delegated properties other than <code dir="auto">by lazy</code>, no companion object that extends a class, no covariant override results, no <code dir="auto">value class</code> with a <code dir="auto">var</code> property, a secondary constructor or a generic one, and no <code dir="auto">value class</code> over a function type; no context parameters.</li>
-<li>Coroutines: no <code dir="auto">GlobalScope</code>, <code dir="auto">CoroutineScope(...)</code>, <code dir="auto">SharedFlow</code>, <code dir="auto">StateFlow</code>, <code dir="auto">Semaphore</code>, virtual time or <code dir="auto">runTest</code>; <code dir="auto">Channel.UNLIMITED</code> and <code dir="auto">Channel.CONFLATED</code>; callable references to suspend functions; a <code dir="auto">suspend operator fun</code>.</li>
+<li>Coroutines: no <code dir="auto">GlobalScope</code>, <code dir="auto">CoroutineScope(...)</code>, <code dir="auto">SharedFlow</code>, <code dir="auto">StateFlow</code>, <code dir="auto">Semaphore</code>, virtual time or <code dir="auto">runTest</code>; <code dir="auto">Channel.UNLIMITED</code> and <code dir="auto">Channel.CONFLATED</code>; callable references to suspend functions; a <code dir="auto">suspend operator fun</code>; <code dir="auto">delay(Duration)</code> (milliseconds only, Q263); <code dir="auto">joinAll(*array)</code> (spread; <code dir="auto">list.joinAll()</code> is supported); <code dir="auto">Mutex.lock()</code> is not cancellable (won’t fix, Q269).</li>
 <li>Testing: no parameterized tests, mocking, coverage or <code dir="auto">go test -bench</code>. Benchmarks and fuzz tests are not supported: a <code dir="auto">@Test</code> with a <code dir="auto">B</code> or <code dir="auto">F</code> parameter is a diagnostic, and so is a <code dir="auto">t</code> parameter of another type (see <a href="/gokotlin/interop/dsl/testing/">Testing with Go’s t</a>).</li>
 <li>Go interop: a named Go func type with several results, or with methods and an <code dir="auto">error</code> result, is a class that can be called, not a function type, so a Kotlin lambda is not converted to it (Q711).</li>
 <li>Unsigned: no unsigned arrays, <code dir="auto">String.toUInt()</code>, <code dir="auto">toString(radix)</code>.</li>
