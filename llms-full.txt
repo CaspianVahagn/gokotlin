@@ -330,24 +330,26 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 
 [Section titled “The rule”](#the-rule)
 
-| Kotlin                                                                                                                                                                               | Go                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `x is T`                                                                                                                                                                             | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                                                                                                                                                                                                                                                                            |
-| `x as T`                                                                                                                                                                             | `rt.As[T](x, "T")`                                                                                                                                                                                                                                                                                                             |
-| `x as? T`                                                                                                                                                                            | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`                                                                                                                                                                                                                                                                      |
-| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration                                                                                                            | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?`                                                                                                                                                                                                                                                           |
-| smart cast after `is`                                                                                                                                                                | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`                                                                                                                                                                                                                                                                        |
-| an explicit `x as T` that an earlier `is` test guarantees (`if (x is T) (x as T).m()`, `if (x !is T) return` and then `x as T`, `x is T && (x as T).m()`, a `when` branch `is T ->`) | the same smart cast: the narrowed temporary, the type switch binding or `x.(T)`, with no `rt.As` call (P-344). `x` is a parameter or a `val`, and `T` a class or interface without type parameters, a primitive or `String`                                                                                                    |
-| `x is ByteArray`, smart cast to `ByteArray`                                                                                                                                          | `rt.Is[[]int8](x)`, an assertion on `rt.Unbytes(x)`: a Go `[]byte` in the `any` is the `ByteArray` (the same memory)                                                                                                                                                                                                           |
-| `x is Number`, `x as Number`, `x as? Number` (P-352)                                                                                                                                 | `rt.IsNumber(x)`, `rt.AsNumber(x)`, `rt.AsNumberOrNil(x)`: a `Number` is an `any` holding an `int8`, `int16`, `int`, `int64`, `float32` or `float64`; in a type switch `case int8, int16, int, int64, float32, float64:`                                                                                                       |
-| `token.claims as MapClaims` of a Go interface value (`Claims`, `fs.FS`, an `any` from Go), `is`, `as?`, `as T?` (P-322)                                                              | `rt.As[jwt.MapClaims](x, "...")` (Go’s `x.(jwt.MapClaims)` with a `ClassCastException`), `rt.Is[fstest.MapFS](x)`, `rt.AsPtrOrNil[fstest.MapFS](x)` for `as?`; a Go struct is `rt.AsStruct[fs.PathError]` and an interface `rt.As[fs.ReadFileFS]`. A Go generic type is no target, and a `GoError` is tested through its `err` |
-| `t is C`, `t as C`, smart cast, `when (t)` of a value `t: T` of a type parameter                                                                                                     | the same on `rt.Erase(t)`; `any(t)` when `T` is bounded by a non-null class of the program or the target is a type parameter                                                                                                                                                                                                   |
+| Kotlin                                                                                                                                                                               | Go                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `x is T`                                                                                                                                                                             | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x as T`                                                                                                                                                                             | `rt.As[T](x, "T")`                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `x as? T`                                                                                                                                                                            | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration                                                                                                            | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `x is I`, `x !is I`, `x as I`, `x as? I` where `I` is an interface or an open class, on an `Any` or an interface value (P-377)                                                       | the assertion at the site, `_, ok := x.(I)`, which Go caches per site: as an `if` condition `if _, _t1 := x.(I); _t1 { ... }`; as the value of a variable `_, b := x.(I)`, or `i, _t1 := x.(I)` with `if !_t1 { rt.CastFail(x, "I") }` for `as`. Anywhere else in a statement a temporary of that form right before it. A cast that cannot be placed at the site (a later conjunct of an `if` whose operand may change, a cast after a call in the same statement) stays `rt.Is` / `rt.As` |
+| smart cast of a stable `val` property of another object (`if (h.last is Text && h.last.start == start)`, P-378)                                                                      | as for a local: the value is asserted once, `if _t1, _t2 := h.Last.(*Text); _t2 && _t1.Start == start { ... }`. Kotlin’s stable property is a `val` without a custom getter, not `lateinit` or delegated, of a final class or itself final, read from a `val`, a parameter or `this`; a `var` or open property keeps its explicit casts                                                                                                                                                    |
+| smart cast after `is`                                                                                                                                                                | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| an explicit `x as T` that an earlier `is` test guarantees (`if (x is T) (x as T).m()`, `if (x !is T) return` and then `x as T`, `x is T && (x as T).m()`, a `when` branch `is T ->`) | the same smart cast: the narrowed temporary, the type switch binding or `x.(T)`, with no `rt.As` call (P-344). `x` is a parameter or a `val`, and `T` a class or interface without type parameters, a primitive or `String`                                                                                                                                                                                                                                                                |
+| `x is ByteArray`, smart cast to `ByteArray`                                                                                                                                          | `rt.Is[[]int8](x)`, an assertion on `rt.Unbytes(x)`: a Go `[]byte` in the `any` is the `ByteArray` (the same memory)                                                                                                                                                                                                                                                                                                                                                                       |
+| `x is Number`, `x as Number`, `x as? Number` (P-352)                                                                                                                                 | `rt.IsNumber(x)`, `rt.AsNumber(x)`, `rt.AsNumberOrNil(x)`: a `Number` is an `any` holding an `int8`, `int16`, `int`, `int64`, `float32` or `float64`; in a type switch `case int8, int16, int, int64, float32, float64:`                                                                                                                                                                                                                                                                   |
+| `token.claims as MapClaims` of a Go interface value (`Claims`, `fs.FS`, an `any` from Go), `is`, `as?`, `as T?` (P-322)                                                              | `rt.As[jwt.MapClaims](x, "...")` (Go’s `x.(jwt.MapClaims)` with a `ClassCastException`), `rt.Is[fstest.MapFS](x)`, `rt.AsPtrOrNil[fstest.MapFS](x)` for `as?`; a Go struct is `rt.AsStruct[fs.PathError]` and an interface `rt.As[fs.ReadFileFS]`. A Go generic type is no target, and a `GoError` is tested through its `err`                                                                                                                                                             |
+| `t is C`, `t as C`, smart cast, `when (t)` of a value `t: T` of a type parameter                                                                                                     | the same on `rt.Erase(t)`; `any(t)` when `T` is bounded by a non-null class of the program or the target is a type parameter                                                                                                                                                                                                                                                                                                                                                               |
 
 A failed `as` is a catchable `ClassCastException`. For a null operand it is a `NullPointerException`.
 
 An operand whose Go type is `any` is tested like an `Any`: `Comparable<*>`, the type Kotlin infers for a mixed literal (`m["n"] is Int` of `val m = mapOf("n" to 1, "s" to "x")`), smart casts and `when` included. An `Iterable` operand tested for a class of the program asserts on `rt.Unview(x)`, so `shapes is Bag` sees the class behind a [widened `Iterable`](/gokotlin/guide/generics/#differs-from-jvm-kotlin), not the view.
 
-`when` with `is` branches is a Go type switch, a smart cast after `if (shape is Square)` is the comma-ok assertion, `as` is `rt.As` and `as?` is `rt.AsOrNil`; the **result.go** tab shows each:
+`when` with `is` branches is a Go type switch, a smart cast after `if (shape is Square)` is the comma-ok assertion, `as` is `rt.As` and `as?` is `rt.AsOrNil` inside a larger expression, while `val c = shape as? Circle` is the assertion itself, `c, _ := shape.(*Circle)` (P-369). For an interface or an open class on an `Any` or an interface value, the test and the cast are the assertion at the site (`_, ok := x.(I)`); the **result.go** tab shows each:
 
 gokotlin.kt
 
@@ -433,7 +435,7 @@ func AsCircle(shape any) *Circle {
 
 
 func RadiusOrNull(shape any) *float64 {
-  _t1 := rt.AsOrNil[*Circle](shape)
+  _t1, _ := shape.(*Circle)
   if _t1 == nil {
     return nil
   }
@@ -511,6 +513,8 @@ Only the explicit operator changes. A **smart cast** stays the plain assertion, 
 
 A value `t: T` of a type parameter needs one more step. In Go it holds what its type argument is: a `T = Circle?` holds null as the typed nil `(*Circle)(nil)`, and a typed nil inside an interface is not `== nil`, so `any(t).(*Circle)` succeeds where Kotlin’s `t is Circle` is `false`; a `T = Int?` holds the box `*int`, which is not its value, so `any(t).(int)` fails where Kotlin’s `t is Int` is `true`. The operand of a type test, cast, smart cast or type switch of such a `t` is therefore `rt.Erase(t)`, Kotlin’s `Any?` of it: nil for any nil, the value of a box (Q565). The same holds where `t` is given to `Any` or `Any?` (an argument, a local, a result, a collection element): the receiver tests it later and must see the same value (Q567). A `T` bounded by a non-null class of the program skips it, because its values are never nil and never a box; an unchecked cast to a type parameter (`t as R`) skips it too, so a box or a typed nil passes as the Go type argument it is ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)).
 
+For an interface target at the site, the assertion is written where the test is, and Go’s own cache for that site decides the lookup. The generic helper `rt.Is[I]` asserts through the dictionary of the generic function, and the runtime’s `assertE2I2` looks the method table up again on each call. Go caches the result per site, so the site form is the one used where it can be placed (P-377, Q880); the helper stays for the places where it cannot.
+
 For an open class the check is against the Go **interface**, which has an unexported marker method so a type with the same methods by accident is not accepted ([Classes](/gokotlin/decisions/classes-and-inheritance/)). A Kotlin interface has its marker too (P-354), so `x is Shape` is nominal. A generic class is nominal as well (P-361): `x is Box<*>` is true only for an instance of `Box` (or of a subclass, when `Box` is open), not for another class with the same members. Exception classes use the same marker scheme, which makes `catch (e: X)` exactly `rt.Is[rt.X]`.
 
 ## Alternatives considered
@@ -524,7 +528,7 @@ For an open class the check is against the Go **interface**, which has an unexpo
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* The explicit `as` is a function call in the generated Go, not the bare assertion, unless an earlier `is` test guarantees the cast (the row above). A test that is stored first (`val ok = x is T`), a `var`, a property, or a test in another function (`xs.all { it is T }`) proves nothing, and the cast stays `rt.As`.
+* The explicit `as` is a function call in the generated Go, not the bare assertion, unless an earlier `is` test guarantees the cast (the row above), or it is an interface target at a site (the row for P-377). A test that is stored first (`val ok = x is T`), a `var`, a property, or a test in another function (`xs.all { it is T }`) proves nothing, and the cast stays `rt.As`.
 * `is` and `as` work from `Any` (or another type whose Go type is `any`, such as `Comparable<*>`), an interface or an open class to a primitive, `Any`, `Number`, a class or interface of the program, `ByteArray`, a nullable form of those, or an instantiation such as `Pair<Int, Int>` (unchecked, as in Kotlin). From a Go interface value they also reach a Go struct, a defined Go map, slice or basic type and another Go interface (P-322). Other targets (`is List<*>`, `is IntArray`, `is Color`, a generic Go type such as `is Pointer<*>`) are `unsupported:` diagnostics naming both types (Q96). A `GoError` is never a Go type: `e is PathError` is reported, and `e.err is PathError` is the test. For `is List<*>` on a value that may be a list or one of your messages, test for the classes you expect and treat the rest as not yours (`when (m) { is Tick -> ...; else -> null }`).
 * A type test of a value of a type parameter that is not bounded by a class of the program goes through `rt.Erase`, which uses reflection: about 10 to 50 ns per test instead of a plain assertion.
 * A cast whose value is discarded (`a as Int` alone as a statement) is reported as unsupported rather than generated.
@@ -1008,7 +1012,7 @@ import (
 
 func Status(ctx context.Context, url string) string {
   req := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "HEAD", url, nil)), "http.NewRequestWithContext")
-  return url + " " + rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(req)), "http.Client.Do").Status
+  return url + " " + rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(req)), "http.Client.Do").Status
 }
 
 
@@ -3037,18 +3041,18 @@ A Go program converts between `[]byte` and `string` at every text node, and a co
 
 A `value class` with one property is a named Go type of that property (`type UserId string`). A `value class` with several `val` properties is a **Go struct value**, one field per property, with value receivers ([ADR-0055](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0055-struct-values.md), phase 1, P-347):
 
-| Kotlin                                                                     | Go                                                                                                             |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `value class Segment(val start: Int, val stop: Int, val padding: Int = 0)` | `type Segment struct { Start, Stop, Padding int }`                                                             |
-| `Segment(1, 4)`                                                            | `NewSegment(1, 4, 0)`                                                                                          |
-| a member `fun len()`                                                       | `func (s Segment) Len() int`                                                                                   |
-| `List<Segment>`                                                            | `[]Segment`, one array of values                                                                               |
-| `Segment?`, the whole type of a local, parameter, result or property       | `rt.Opt[Segment]`, a value and a flag (P-348); inside another type (`List<Segment?>`) the box `*Segment` (D12) |
-| `a == b`                                                                   | Go’s `==` when every field compares as Kotlin’s `equals` does, else the generated `Equals`                     |
+| Kotlin                                                                     | Go                                                                                                                                                             |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value class Segment(val start: Int, val stop: Int, val padding: Int = 0)` | `type Segment struct { Start, Stop, Padding int }`                                                                                                             |
+| `Segment(1, 4)`                                                            | `NewSegment(1, 4, 0)`                                                                                                                                          |
+| a member `fun len()`                                                       | `func (s Segment) Len() int`                                                                                                                                   |
+| `List<Segment>`                                                            | `[]Segment`, one array of values                                                                                                                               |
+| `Segment?`, the whole type of a local, parameter, result or property       | `rt.Opt[Segment]`, a value and a flag (P-348); a function result is `(Segment, bool)` (P-374); inside another type (`List<Segment?>`) the box `*Segment` (D12) |
+| `a == b`                                                                   | Go’s `==` when every field compares as Kotlin’s `equals` does, else the generated `Equals`                                                                     |
 
 Kotlin already gives the semantics a struct value needs: no identity (`===` is a compile error), no mutation (a value class has no `var` property) and a structural `equals`. The compiler and the IDE both run with Kotlin’s `FullValueClasses` feature.
 
-Phase 2 is implemented (P-348): a nullable struct value is `rt.Opt[T]` instead of the box, where its type is the whole type of a declaration. Phase 3 is implemented (P-349, 0.11.0): `Pair` and `Triple` results of non-inline functions and interface methods are Go results `(A, B)`, with no pair allocated where the result is destructured. It changes exported Go signatures ([Pair and Triple](/gokotlin/guide/data-classes/#pair-results-of-functions)). The last phase is planned and not implemented yet: Go structs such as `time.Time` held by value (phase 4, P-350, 0.11.0, after P-310).
+Phase 2 is implemented (P-348): a nullable struct value is `rt.Opt[T]` instead of the box, where its type is the whole type of a declaration. Phase 3 is implemented (P-349, 0.11.0): `Pair` and `Triple` results of non-inline functions and interface methods are Go results `(A, B)`, with no pair allocated where the result is destructured. It changes exported Go signatures ([Pair and Triple](/gokotlin/guide/data-classes/#pair-results-of-functions)). The last phase is planned and not implemented yet: Go structs such as `time.Time` held by value (phase 4, P-350, 0.11.0, after P-310). Two follow-ups change the Go results of nullable struct values and of the Kotlin twin (P-374, P-375; breaking for Go callers from the next release on). A function, member or interface method that returns `Segment?` returns `(Segment, bool)` instead of `rt.Opt[Segment]`: a 40-byte `Opt` was returned through memory and copied on every read, and the two results are not. A local that is only tested and smart cast reads `s, ok := f()`; a property, a parameter or a `var` local keeps `rt.Opt[T]`. The Kotlin twin of a Go method with several values has the Go results too, as a Kotlin function with a `Pair` result has them (P-375).
 
 ## Why
 
@@ -3072,7 +3076,7 @@ Go programs use struct values for small immutable data, and gokotlin allocated w
 
 * A value is copied at each call, assignment and element read. Go passes small structs in registers, so keep a value class to a few words. A big one is better as a class.
 * Given to `Any` or to an interface it implements, the value is copied into the interface, on the heap when it escapes. A class was allocated once.
-* `Segment?` is `rt.Opt[Segment]` (phase 2), so a `find()` that returns a hit allocates nothing. Inside another type it is still a box, one allocation per non-null value that escapes (`List<Segment?>`, a type argument, a function type).
+* `Segment?` is `rt.Opt[Segment]` in a property or a parameter, and `(Segment, bool)` as a function result (phase 2, P-374), so a `find()` that returns a hit allocates nothing. Inside another type it is still a box, one allocation per non-null value that escapes (`List<Segment?>`, a type argument, a function type).
 * No `copy` and no `componentN`, as Kotlin’s full value classes have neither. Write `withX` members or `operator fun component1()`.
 * A `var` property of such a value, written by one goroutine and read by another, can tear, because the write is several words long (Go’s rule). Synchronise it (Q816).
 * `FullValueClasses` is experimental in Kotlin 2.4 (KT-84904). A Kotlin upgrade may change it. The value class goldens are the regression net.
@@ -7554,6 +7558,14 @@ println(v) // 2
 
 The branch that assigns reads `v` with a type assertion at each use, so a read after the assignment sees the new value. A `val`, a parameter, or a `var` that no branch assigns is bound as before.
 
+A smart cast of a `val` property of another object binds the asserted value once, as a local does (P-378). Kotlin smart casts a property that is stable: a `val` without a custom getter, not `lateinit` or delegated, of a final class (or itself final), read from a `val`, a parameter or `this`. For `h.last` of such a property:
+
+```go
+if _t1, _t2 := h.Last.(*Text); _t2 && _t1.Start == start {
+```
+
+A `var` or open property is not smart cast by Kotlin, so its explicit casts stay as they are.
+
 ## Loops and ranges
 
 [Section titled “Loops and ranges”](#loops-and-ranges)
@@ -11690,7 +11702,7 @@ total: 4200
 
 [Section titled “Type checks and casts”](#type-checks-and-casts)
 
-`x is Payment` is `rt.Is[Payment](x)`, and `as` and `as?` are `rt.As` and `rt.AsOrNil`. After `if (payment !is Payment) return`, `payment` is smart cast for the rest of the function.
+For an interface target such as `Payment` on an `Any` or an interface value, `x is Payment` is the type assertion at the site, `if _, _t1 := x.(Payment); _t1`, and `as` and `as?` are the same assertion at the site too (`_, b := x.(Payment)`, with `rt.CastFail` for a failed `as`). `rt.Is` and `rt.As` remain for the forms that the site cannot take, which are listed in [Casts](/gokotlin/decisions/casts/). After `if (payment !is Payment) return`, `payment` is smart cast for the rest of the function.
 
 gokotlin.kt
 
@@ -11714,9 +11726,6 @@ result.go
 
 ```go
 package payments
-
-
-import "github.com/CaspianVahagn/gokotlin/rt"
 
 
 type Payment interface {
@@ -11751,14 +11760,14 @@ func (i *Invoice) IsPayment_() {}
 
 
 func Summary(payment any) string {
-  if !rt.Is[Payment](payment) {
+  if _, _t1 := payment.(Payment); !_t1 {
     return "not a payment"
   }
-  _t1 := rt.AsOrNil[*Card](payment.(Payment))
-  if _t1 == nil {
+  _t2, _ := payment.(Payment).(*Card)
+  if _t2 == nil {
     return "invoice"
   }
-  card := _t1
+  card := _t2
   return "card ending " + card.Last4
 }
 ```
@@ -13906,7 +13915,7 @@ A `List<Segment>` is one `[]Segment` of values, with no object per element. A pr
 
 * Given to `Any` or to an interface it implements, the value is copied into the interface, on the heap when it escapes. A class would have been allocated once.
 
-* `Segment?` as the whole type of a local, a parameter, a result or a property is `rt.Opt[Segment]`, a value with a present flag, so a `find` that returns a hit allocates nothing (P-348). `null` is `rt.None[Segment]()`, `x == null` is `x.IsNull()`, `x!!` is `x.Get()`:
+* `Segment?` as the whole type of a local, a parameter, a result or a property is a value with a present flag, so a `find` that returns a hit allocates nothing (P-348). A function, a member or an interface method that returns `Segment?` has Go’s two results, `(Segment, bool)` (P-374): `null` is `Segment{}, false`, a value is `s, true`, and a call that passes the result on passes both. A caller that only tests the result and smart casts it reads `s, ok := find(...)`, with no copy. Any other use makes the Opt where it is read: `rt.MakeOpt(b, ok)` builds it from the two results, and `Opt.Values()` gives them back. A property, a parameter, a `var` local, an `operator`, `inline`, `suspend` or `@Throws` function keep `rt.Opt[Segment]`, where `null` is `rt.None[Segment]()`, `x == null` is `x.IsNull()`, `x!!` is `x.Get()`:
 
   ```kotlin
   fun find(xs: List<Segment>, start: Int): Segment? {
@@ -13916,13 +13925,13 @@ A `List<Segment>` is one `[]Segment` of values, with no object per element. A pr
   ```
 
   ```go
-  func Find(xs []Segment, start int) rt.Opt[Segment] {
+  func Find(xs []Segment, start int) (Segment, bool) {
     for _, s := range xs {
       if s.Start == start {
-        return rt.Some(s)
+        return s, true
       }
     }
-    return rt.None[Segment]()
+    return Segment{}, false
   }
   ```
 
@@ -15794,6 +15803,7 @@ func MapSize(fsys fs.FS) int {
 ```
 
 * A failed `as` is a `ClassCastException` (a `null` is a `NullPointerException`), and `as?` gives `null`. `x as? MapFS` is the box `*fstest.MapFS`, as any nullable Go named type is.
+* A Go interface target (`fsys as ReadFileFS`, `x is io.Reader`) on an `Any` or an interface value is the assertion at the site, as for a Kotlin interface (P-377): `if _, _t1 := x.(io.Reader); _t1 { ... }`, and `as` is `i, _t1 := x.(fs.ReadFileFS)` with `if !_t1 { rt.CastFail(...) }` for a failed `as`. A Go class target stays the `rt.As` / `rt.Is` helper shown above.
 * A `GoError` is not a Go type, so `e is PathError` is reported. Test the Go error itself: `e.err is PathError`, or `(e.err as? PathError)?.path`.
 * A generic Go type (`is Pointer<*>` of `sync/atomic`) is reported: Kotlin erases its type arguments and Go’s assertion needs them.
 
@@ -17059,7 +17069,7 @@ func main() {
     if _t1, _t2 := rt.StructOf[exec.ExitError](ee); _t2 {
       code = _t1.ProcessState.ExitCode()
     } else if errors.Is(rt.ErrorOf(e_1), exec.ErrWaitDelay) {
-      code = rt.NotNil(c_1.ProcessState).ExitCode()
+      code = rt.NotNilPtr(c_1.ProcessState).ExitCode()
     } else {
       panic(e_1)
     }
@@ -17189,7 +17199,7 @@ func Lines(script string) []string {
     func() {
       defer func() {
         if !scanned {
-          _ = rt.NotNil(c.Process).Kill()
+          _ = rt.NotNilPtr(c.Process).Kill()
           _ = c.Wait()
         }
       }()
@@ -17217,7 +17227,7 @@ func Graceful() (result string) {
   cmd := exec.CommandContext(ctx, "sh", "-c", "trap 'echo term; exit 0' TERM; echo ready; while :; do sleep 0.05; done")
   cmd.Cancel = func() (result error) {
     defer rt.Caught(&result)
-    rt.Check(rt.NotNil(cmd.Process).Signal(syscall.SIGTERM))
+    rt.Check(rt.NotNilPtr(cmd.Process).Signal(syscall.SIGTERM))
     return nil
   }
   cmd.WaitDelay = time.Millisecond * 1000
@@ -17225,7 +17235,7 @@ func Graceful() (result string) {
     if _t2 := recover(); _t2 != nil {
       switch e := rt.ToThrowable(_t2).(type) {
       case rt.GoError:
-        result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNil(cmd.ProcessState).ExitCode())
+        result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNilPtr(cmd.ProcessState).ExitCode())
       default:
         panic(_t2)
       }
@@ -17239,7 +17249,7 @@ func Graceful() (result string) {
     func() {
       defer func() {
         if !scanned {
-          _ = rt.NotNil(cmd.Process).Kill()
+          _ = rt.NotNilPtr(cmd.Process).Kill()
           _ = cmd.Wait()
         }
       }()
@@ -18053,7 +18063,7 @@ func main() {
   for _, method := range []string{"GET", "DELETE"} {
     rec := httptest.NewRecorder()
     mux.ServeHTTP(rec, rt.NonNil(rt.Must(http.NewRequest(method, "/hello/ada", nil)), "http.NewRequest"))
-    fmt.Println(method + " " + strconv.Itoa(rec.Code) + " " + strutil.Trim(rt.NotNil(rec.Body).String()))
+    fmt.Println(method + " " + strconv.Itoa(rec.Code) + " " + strutil.Trim(rt.NotNilPtr(rec.Body).String()))
   }
 }
 ```
@@ -19143,7 +19153,7 @@ func Server(t *testing.T) {
   t.Cleanup(func() {
     srv.Close()
   })
-  _t1 := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Get(srv.URL+"/hello/Test")), "http.Client.Get")
+  _t1 := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Test")), "http.Client.Get")
   var _t2 string
   {
     body := rt.NotNil(_t1.Body)
@@ -19239,7 +19249,7 @@ func Greeting() {
   if 200 != _t1 {
     panic(rt.NewAssertionError(rt.Ptr("expected:<200> but was:<"+strconv.Itoa(_t1)+">"), nil))
   }
-  _t2 := rt.NotNil(rec.Body).String()
+  _t2 := rt.NotNilPtr(rec.Body).String()
   if "Hello Alice" != _t2 {
     panic(rt.NewAssertionError(rt.Ptr("expected:<Hello Alice> but was:<"+_t2+">"), nil))
   }
@@ -19868,6 +19878,11 @@ A `suspend` function is `F(ctx context.Context, ...)` for Go. Cancelling the Go 
 | `Pair<A, B>` / `Triple` result of a function or method    | Go results `(A, B)` (P-349; a nullable one has a niche component or a trailing `ok bool`, see [Pair and Triple](/gokotlin/guide/data-classes/#pair-and-triple)); with `@Throws`: `(A, B, error)`; a Go type that implements a Kotlin interface with such a method declares the same results |
 | `Pair<A, B>` elsewhere (parameter, property), `Result<T>` | `*rt.Pair[A, B]`, `*rt.Result[T]`                                                                                                                                                                                                                                                           |
 
+Two signatures change from the next release on, which is breaking for Go callers (P-374, P-375; `gokt api-dump` once):
+
+* A function, member or interface method that returns `X?` of a value class with several properties has Go’s results `(X, bool)`, not `rt.Opt[X]`: `fun find(xs: List<Segment>, start: Int): Segment?` is `func Find(xs []Segment, start int) (Segment, bool)`, and a Go caller writes `seg, ok := shapes.Find(xs, 5)`. A property, a parameter or a `var` keeps `rt.Opt[X]`.
+* The twin of a Kotlin member that implements a Go method with two or three values (`ReadRune_`) has the Go results, `ReadRune_() (rune, int)`, where it returned `*rt.Pair[rune, int]`. A Go package that calls the twin reads the results. The Go method itself (`ReadRune`) is unchanged.
+
 A `val` of a final class is a field that Go can write. Changing `val x = 1` into `val x get() = 1` turns the field into a method, which is an API break that Kotlin does not see. That is what `api.txt` is for.
 
 ## Stability: `api.txt`
@@ -20009,10 +20024,9 @@ func (u *UpperWriter) Write_(p []int8) int {
 }
 
 
-func (u *UpperWriter) Write(p []byte) (int, error) {
-  return rt.TryImpl(func() int {
-    return u.Write_(rt.Int8s(p))
-  })
+func (u *UpperWriter) Write(p []byte) (_r1 int, err error) {
+  defer rt.CatchGo(&err)
+  return u.Write_(rt.Int8s(p)), nil
 }
 
 
@@ -20241,10 +20255,9 @@ func (q *QuotaWriter) Write_(p []int8) int {
 }
 
 
-func (q *QuotaWriter) Write(p []byte) (int, error) {
-  return rt.TryImpl(func() int {
-    return q.Write_(rt.Int8s(p))
-  })
+func (q *QuotaWriter) Write(p []byte) (_r1 int, err error) {
+  defer rt.CatchGo(&err)
+  return q.Write_(rt.Int8s(p)), nil
 }
 
 
@@ -20315,10 +20328,9 @@ func (l *Letters) Read_(p []int8) int {
 }
 
 
-func (l *Letters) Read(p []byte) (int, error) {
-  return rt.TryImpl(func() int {
-    return l.Read_(rt.Int8s(p))
-  })
+func (l *Letters) Read(p []byte) (_r1 int, err error) {
+  defer rt.CatchGo(&err)
+  return l.Read_(rt.Int8s(p)), nil
 }
 
 
@@ -20343,6 +20355,7 @@ Output
 [Section titled “How it works”](#how-it-works)
 
 * The Go method has the exact name and signature of the interface (`Write(p []byte) (int, error)`). Where the Kotlin form differs (a `ByteArray` for `[]byte`, no `error` result), your Kotlin member keeps its Kotlin form as the twin `Write_`, and Kotlin code calls that one. A user member named like a twin (`fun Write_()`) is renamed `Write_2`. Where the forms are the same (`Len() int` of `sort.Interface`), the member is the Go method and has no twin.
+* A Go method with two or three values has a twin with Go’s results, as a Kotlin function with a `Pair` or `Triple` result has (P-375). `override fun readRune(): Pair<Char, Int>` of `io.RuneReader` is `ReadRune_() (rune, int)`, and the Go method `ReadRune() (rune, int, error)` passes the results on (`_t1, _t2 := r.ReadRune_()`). Kotlin reads them as the results of a call: `val (c, n) = r.readRune()` is `c, n := r.ReadRune_()`, with no pair on the heap. A pair is made only where one is kept, for example `rt.MakePair(r.ReadRune_())` for a function value `r::readRune`. Up to 0.12.0-alpha the twin returned `*rt.Pair[rune, int]`; from the next release on the twin has the Go results, which is breaking for Go code that calls it ([Export to Go](/gokotlin/interop/export-to-go/)). A member whose own Kotlin form is the Go method with several results is unchanged.
 * For a Go method with an `error` result, the value of the member is `(value, nil)`. An exception that it throws is the `error` that the Go caller gets, `(zero, exception)`. A Go function that returns it to Kotlin (`fprintf`) throws the same exception again; `fprintfResult` returns it in a `Result`.
 * A Go runtime error inside the member (index out of range, nil dereference) becomes the Kotlin exception of its kind in the `error` that Go gets.
 * An error that wraps another (`fmt.Errorf("...: %w", io.ErrUnexpectedEOF)`) is returned as that error, so `errors.Is` still sees through it.
@@ -21582,6 +21595,10 @@ Write chains so they fuse:
 * Casts and function types (P-334): `as` / `as?` to `List<E>`, `MutableList<E>`, `Map<K, V>` or `Set<E>` is a cast to that Go instantiation, and another type argument is a `ClassCastException`; named parameters in function types (`typealias D = (next: X) -> X`); `w.write(p)` on a Kotlin interface that extends a Go interface is the Kotlin twin `w.Write_(p)` of the Go method, with no Go bridge (P-345).
 * Casts from a Go interface value to a Go class (P-322): `token.claims as MapClaims` is `rt.As[jwt.MapClaims](...)`, `x is MapFS`, `x as? MapFS` (`rt.AsPtrOrNil`), `x as PathError?` (`rt.AsStructOrNil`) and a Go interface target are Go type assertions; a `when` on them is in order. A `GoError` is no Go type: `e is PathError` is reported, write `e.err is PathError`. A generic Go type (`is Pointer<*>`) is reported.
 * `Number` (P-352): `is Number`, `!is Number`, `as Number`, `as? Number` of an `Any` are `rt.IsNumber` / `rt.AsNumber` / `rt.AsNumberOrNil`; the members (`toInt()`, `toDouble()`, …) of the smart-cast value convert by its dynamic type. In a type switch `is Number` is `case int8, int16, int, int64, float32, float64:`.
+* Casts at a site (P-377): `x is I`, `x as I`, `x as? I` of an interface or open class on an `Any` or interface value are Go’s assertion at the site, `if _, _t1 := x.(I); _t1 { ... }` (an `as` calls `rt.CastFail` when the test fails), which Go caches per site. A test that cannot sit at the site stays `rt.Is` / `rt.As`.
+* Stable property smart cast (P-378): a smart cast of a stable `val` property of another object asserts once, `if _t1, _t2 := h.Last.(*Text); _t2 && _t1.Start == start { ... }`, as a local does.
+* Kotlin twin results (P-375, breaking): the twin of a Go method with two or three values returns Go’s results, `ReadRune_() (rune, int)`, not `*rt.Pair`; `val (c, n) = r.readRune()` is `c, n := r.ReadRune_()`, and a pair is made only where one is kept.
+* Nullable value-class results (P-374, breaking): a function, member or interface method returning `X?` of a value class with several properties returns Go’s `(X, bool)`, `b, ok := r.Last()` at a call that only tests the result; a property, a parameter or a `var` keeps `rt.Opt[X]`.
 * Stdlib over arrays and maps (P-335): `any`, `none`, `all`, `count`, `forEach`, `indexOfFirst`, `contains` (`x in a`) and `lastIndex` on primitive arrays, `addAll(array)`, `k in map`, `sum()` of a `Collection<Int>` or `Set<Int>`, `emptyArray()`, `HashMap(map)` / `LinkedHashMap(map)` (copies, no insertion order), `sb.length` of a `StringBuilder` (bytes), and `===` of two arrays.
 * Stdlib additions (P-257, P-258, P-263): `s.startsWith(prefix, startIndex)` (a byte index), `sb.isEmpty()`, `sb.isNotEmpty()`, `sb.clear()`, `sb.setLength(n)` on a `StringBuilder`, `s.toULong()` / `s.toULongOrNull()`, `arrayListOf(a, b)`, `sortedWith(cmp)` on a `Set` and an `Iterable`, `xs.single()` / `single { }`, and the `List` operations on an `Array` / `vararg` (`map`, `filter`, `forEach`, `any`, `groupBy`, …). Stdlib additions (P-161, P-231): `s.dropLast(n)`, `s.takeLast(n)` (bytes), `map.toMutableMap()`, `map.toMap()` (copies), `joinToString` on arrays, `s.toLongOrNull()` / `toLongOrNull(radix)`, `xs.takeLast(n)` / `xs.dropLast(n)` of a list (copies), `xs.subList(from, to)` (a read-only view `xs[from:to:to]`: a later `ms[i] = v` of the source shows in it, an `add` to a copy of it never writes into the source; no write-through `subList(..).clear()`).
 * Calls of function values convert their arguments like other calls: `f(n)` of `f: (Long?) -> String` is `f(rt.Ptr(n))`, a box given to `(Any?) -> R` its value, a nil class given to `(Shape?) -> R` the nil interface (not for `suspend` function types).
@@ -21643,7 +21660,7 @@ Durations (`5.seconds`) come from `gokotlin.concurrent`. Without a DSL, the stub
 | Chains that stay one loop per call                                              | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                                                                                                                                                                                                                                                         |
 | Empty `vararg`                                                                  | an empty array, never `null` (P-325): a call with no vararg arguments gives `[]T{}` where the value is kept in a nullable place                                                                                                                                                                                                                                                                                                         |
 | Value class over an interface, a class or a nullable type                       | a struct of one field, not a named type (P-327); a receiver lambda over it writes to the underlying value and makes no value                                                                                                                                                                                                                                                                                                            |
-| Value class with several properties                                             | a Go struct value, copied at each use; no `copy` and no `componentN`, `===` is a Kotlin error (P-347, ADR-0055); `Segment?` of a local, parameter, result or property is `rt.Opt[Segment]`, no box (P-348)                                                                                                                                                                                                                              |
+| Value class with several properties                                             | a Go struct value, copied at each use; no `copy` and no `componentN`, `===` is a Kotlin error (P-347, ADR-0055); `Segment?` as a function result is `(Segment, bool)` (P-374), as a property, parameter or `var` local `rt.Opt[Segment]`, no box (P-348)                                                                                                                                                                                |
 | Local named like a parameter; `protected`                                       | the local reuses the parameter or gets a name of its own (`n_1`) (P-328); `protected` is exported in a project of several packages                                                                                                                                                                                                                                                                                                      |
 | `GoError` thrown in a Go interface member                                       | the Go error itself, so `throw eof!!` ends a stream with `io.EOF` (P-329)                                                                                                                                                                                                                                                                                                                                                               |
 | Nil slice or map from Go in a nullable type                                     | an empty collection, not `null`, unless Go writes it into a nullable place itself (P-340)                                                                                                                                                                                                                                                                                                                                               |
