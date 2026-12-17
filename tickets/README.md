@@ -548,6 +548,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-365 | `ByteBuilder?` does not compile (goktmark MK-36) | P-333 | drone |
 | [ ] | P-366 | Destructuring a Pair result through `var` / `if` makes `rt.MakePair` (goktmark MK-37) | P-349 | major |
 | [ ] | P-367 | Private SCREAMING_CASE constants are `mAX_CHILD_RUNE_SCAN` in Go | — | drone |
+| [ ] | P-368 | goktmark is 0.81x / 0.73x goldmark's MB/s at equal allocations: CPU profile, ticket the causes | — | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
