@@ -1,0 +1,5 @@
+# P-349 (MK-22): BlockParser.open and Source.next are only destructured, so no Pair of their shapes is made
+!Pair[main.Node,main.State]
+!Name() string },go.shape.int]
+!Pair[int,bool]
+!Pair[go.shape.int,go.shape.bool]

@@ -168,9 +168,9 @@ func Paired[T any](t T) string {
 }
 
 //line type_param_value_to_any.kt:54:1
-func PairWiden[T any](p *rt.Pair[T, int]) *rt.Pair[any, int] {
+func PairWiden[T any](p *rt.Pair[T, int]) (any, int) {
 //line type_param_value_to_any.kt:54:56
-	return &rt.Pair[any, int]{First: rt.Erase(p.First), Second: p.Second}
+	return rt.Erase(p.First), p.Second
 }
 
 //line type_param_value_to_any.kt:56:1
@@ -431,5 +431,5 @@ func main() {
 	fmt.Println(AnyArgN[any](22) + " " + AnyArgN[any](nil) + " " + Outer[*int](rt.Ptr(23)) + " " + Outer[*Circle](nil) + " " + Outer("u"))
 	fmt.Println(Reassigned[*int](rt.Ptr(24)) + " " + Reassigned[*Circle](nil))
 	fmt.Println(GoVa[*int](rt.Ptr(25)) + " " + GoVa(26))
-	fmt.Println(TakeAnyN(PairWiden[*int](&rt.Pair[*int, int]{First: rt.Ptr(27), Second: 1}).First) + " " + TakeAnyN(PairWiden(&rt.Pair[*Circle, int]{First: nil, Second: 1}).First) + " " + TakeAnyN(PairWiden(&rt.Pair[*Circle, int]{First: NewCircle(7), Second: 1}).First))
+	fmt.Println(TakeAnyN(rt.MakePair[any, int](PairWiden[*int](&rt.Pair[*int, int]{First: rt.Ptr(27), Second: 1})).First) + " " + TakeAnyN(rt.MakePair[any, int](PairWiden(&rt.Pair[*Circle, int]{First: nil, Second: 1})).First) + " " + TakeAnyN(rt.MakePair[any, int](PairWiden(&rt.Pair[*Circle, int]{First: NewCircle(7), Second: 1})).First))
 }

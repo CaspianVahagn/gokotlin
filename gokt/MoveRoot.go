@@ -65,7 +65,7 @@ func (m *MoveRootType) read(p string) string {
 //line ../../../src/main/kotlin/MoveRoot.kt:19:1
 
 // The plan of moving the root project of the build at [root] into [dir]; the plan, or null and the problem that refuses it. [module] is the module path of the root's `go.mod`.
-func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*MovePlan, *string] {
+func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, *string) {
 	if !IsFile(filepath.Join(root, "go.mod")) {
 //line ../../../src/main/kotlin/MoveRoot.kt:22:44
 		return m.refused("--move-root moves the root project, and " + root + " has no go.mod: the root of this build is no project (gokt add adds the project without --move-root)")
@@ -221,7 +221,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*Mo
 		return m.refused(m.problemOfBuild(build))
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:50:21
-	_t7 := m.SplitBuild(build, m.read(filepath.Join(root, "gradle", "libs.versions.toml")))
+	_t7 := rt.MakePairOk[string, string](m.SplitBuild(build, m.read(filepath.Join(root, "gradle", "libs.versions.toml"))))
 //line ../../../src/main/kotlin/MoveRoot.kt:50:21
 	if _t7 == nil {
 //line ../../../src/main/kotlin/MoveRoot.kt:50:92
@@ -392,15 +392,15 @@ func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*Mo
 //line ../../../src/main/kotlin/MoveRoot.kt:98:13
 		m.put(writes, rewritten, "gradle.properties", props, text)
 	}
-	return &rt.Pair[*MovePlan, *string]{First: NewMovePlan(dir, moved, *writes, deletes, *rewritten), Second: nil}
+	return NewMovePlan(dir, moved, *writes, deletes, *rewritten), nil
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:102:1
 
 // A refused plan: no plan, and the [problem].
-func (m *MoveRootType) refused(problem string) *rt.Pair[*MovePlan, *string] {
+func (m *MoveRootType) refused(problem string) (*MovePlan, *string) {
 //line ../../../src/main/kotlin/MoveRoot.kt:104:89
-	return &rt.Pair[*MovePlan, *string]{First: nil, Second: rt.Ptr(problem)}
+	return nil, rt.Ptr(problem)
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:106:13
@@ -595,7 +595,7 @@ func (m *MoveRootType) yamlScalar(text string, key string) *string {
 			continue
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:183:13
-		v := strings.Trim(strutil.Trim(BuildFiles.SplitComment(line[len(key)+1:]).First), string([]rune{'"', '\''}))
+		v := strings.Trim(strutil.Trim(rt.MakePair[string, string](BuildFiles.SplitComment(line[len(key)+1:])).First), string([]rune{'"', '\''}))
 		if len(v) == 0 {
 //line ../../../src/main/kotlin/MoveRoot.kt:184:37
 			return nil
@@ -666,7 +666,7 @@ func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string)
 			continue
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:207:13
-		parts := BuildFiles.SplitComment(line[keyAt:])
+		parts := rt.MakePair[string, string](BuildFiles.SplitComment(line[keyAt:]))
 		value := parts.First
 		v := strutil.Trim(value)
 		quoted := len(v) >= 2 && (strutil.CharAt(v, 0) == '"' || strutil.CharAt(v, 0) == '\'') && strutil.CharAt(v, len(v)-1) == strutil.CharAt(v, 0)
@@ -1208,10 +1208,10 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 
 // The root and the project build script of the root script [build]: the root declares only the gokotlin plugin with `apply false`, the project gets [build]
 // whose plugin line applies it without a version. Null when the script cannot be split safely.
-func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string, string] {
+func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string, bool) {
 	if strings.Contains(build, "allprojects") || strings.Contains(build, "subprojects") {
 //line ../../../src/main/kotlin/MoveRoot.kt:372:77
-		return nil
+		return "", "", false
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:373:9
 	lines := strings.Split(build, "\n")
@@ -1254,7 +1254,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 //line ../../../src/main/kotlin/MoveRoot.kt:386:13
 	if len(found) != 1 {
 //line ../../../src/main/kotlin/MoveRoot.kt:386:30
-		return nil
+		return "", "", false
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:387:9
 	i := found[0]
@@ -1284,7 +1284,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 //line ../../../src/main/kotlin/MoveRoot.kt:390:13
 	if strings.Contains(line, "apply false") || strings.Contains(line, "apply(false)") {
 //line ../../../src/main/kotlin/MoveRoot.kt:390:76
-		return nil
+		return "", "", false
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:391:25
 	text_2 := line
@@ -1314,25 +1314,25 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 			t := strutil.TrimStart(after)
 			if !strings.HasPrefix(t, "version") {
 //line ../../../src/main/kotlin/MoveRoot.kt:403:47
-				return nil
+				return "", "", false
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:404:17
 			lit := strutil.TrimStart(t[7:])
 			if !strings.HasPrefix(lit, `"`) {
 //line ../../../src/main/kotlin/MoveRoot.kt:405:44
-				return nil
+				return "", "", false
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:406:17
 			close := strutil.IndexFrom(lit, `"`, 1)
 			if close < 0 {
 //line ../../../src/main/kotlin/MoveRoot.kt:407:32
-				return nil
+				return "", "", false
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:408:17
 			version := lit[1:close]
 			if len(version) == 0 || strings.Contains(version, "$") || !m.onlyClosing(lit[close+1:]) {
 //line ../../../src/main/kotlin/MoveRoot.kt:409:107
-				return nil
+				return "", "", false
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:410:17
 			rootLine = m.pLUGIN_ID_CALL + ` version "` + version + `" apply false`
@@ -1343,7 +1343,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 		close := strutil.IndexFrom(code, ")", a)
 		if !m.onlyClosing(code[close+1:]) {
 //line ../../../src/main/kotlin/MoveRoot.kt:416:58
-			return nil
+			return "", "", false
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:417:13
 		rootLine = code[a:close+1] + " apply false"
@@ -1369,7 +1369,7 @@ plugins {
 		result += project[i_1]
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:424:9
-	return &rt.Pair[string, string]{First: root, Second: result}
+	return root, result, true
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:426:1

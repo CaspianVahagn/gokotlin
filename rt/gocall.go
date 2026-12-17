@@ -101,6 +101,71 @@ func MakeTriple[A, B, C any](a A, b B, c C) *Triple[A, B, C] {
 	return &Triple[A, B, C]{First: a, Second: b, Third: c}
 }
 
+// The helpers below make the Kotlin value of a call of a Kotlin function whose nullable `Pair` / `Triple` result is Go results (P-349, ADR-0055 phase 3):
+// with the niche, null is the niche component nil (`MakePairNil1`: the first, a class or interface of the program); without one, a trailing `ok bool`
+// (`MakePairOk`). The pair is made only for a value; null is the nil pointer. A destructuring reads the results directly and needs none of them.
+
+// MakePairOk is the results `(a, b, ok)` as a nullable Pair: nil when ok is false.
+func MakePairOk[A, B any](a A, b B, ok bool) *Pair[A, B] {
+	if !ok {
+		return nil
+	}
+	return &Pair[A, B]{First: a, Second: b}
+}
+
+// MakeTripleOk is the results `(a, b, c, ok)` as a nullable Triple: nil when ok is false.
+func MakeTripleOk[A, B, C any](a A, b B, c C, ok bool) *Triple[A, B, C] {
+	if !ok {
+		return nil
+	}
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// MakePairNil1 is the results `(a, b)` as a nullable Pair whose niche is a: nil when a is nil.
+func MakePairNil1[A comparable, B any](a A, b B) *Pair[A, B] {
+	var null A
+	if a == null {
+		return nil
+	}
+	return &Pair[A, B]{First: a, Second: b}
+}
+
+// MakePairNil2 is the results `(a, b)` as a nullable Pair whose niche is b: nil when b is nil.
+func MakePairNil2[A any, B comparable](a A, b B) *Pair[A, B] {
+	var null B
+	if b == null {
+		return nil
+	}
+	return &Pair[A, B]{First: a, Second: b}
+}
+
+// MakeTripleNil1 is the results `(a, b, c)` as a nullable Triple whose niche is a: nil when a is nil.
+func MakeTripleNil1[A comparable, B, C any](a A, b B, c C) *Triple[A, B, C] {
+	var null A
+	if a == null {
+		return nil
+	}
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// MakeTripleNil2 is the results `(a, b, c)` as a nullable Triple whose niche is b: nil when b is nil.
+func MakeTripleNil2[A any, B comparable, C any](a A, b B, c C) *Triple[A, B, C] {
+	var null B
+	if b == null {
+		return nil
+	}
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// MakeTripleNil3 is the results `(a, b, c)` as a nullable Triple whose niche is c: nil when c is nil.
+func MakeTripleNil3[A, B any, C comparable](a A, b B, c C) *Triple[A, B, C] {
+	var null C
+	if c == null {
+		return nil
+	}
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
 // ResultErr is the `fResult` form of a Go call `error`: a Result of Unit that holds the error as its failure.
 func ResultErr(err error) *Result[struct{}] {
 	if err != nil {

@@ -822,7 +822,7 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 
 // Compiles [project] on the daemon of [classpath]: connects (starting it when none answers) and sends the request. The exit code and the response, as [compileViaJvm]; null
 // when the compile must run in a JVM of its own (the daemon is off, cannot start, refuses, is busy too long, or ended during the compile: then said in one line).
-func CompileViaDaemon(s *Settings, version string, classpath string, project *ResolvedProject, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
+func CompileViaDaemon(s *Settings, version string, classpath string, project *ResolvedProject, tui_ *tui.Tui) (int, *CompileResponse, bool) {
 	off := ServeDisabled(func(it string) string {
 //line ../../../src/main/kotlin/Serve.kt:260:41
 		return os.Getenv(it)
@@ -830,7 +830,7 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 //line ../../../src/main/kotlin/Serve.kt:261:9
 	if off != nil {
 //line ../../../src/main/kotlin/Serve.kt:261:22
-		return nil
+		return 0, nil, false
 	}
 //line ../../../src/main/kotlin/Serve.kt:262:5
 	dir := ServeDir(s)
@@ -838,7 +838,7 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 	socket := filepath.Join(dir, key+".sock")
 	if len(socket) > MAX_SOCKET_PATH {
 		verboseNote("no compiler daemon: its socket path " + socket + " is longer than " + strconv.Itoa(MAX_SOCKET_PATH) + " bytes (set GOKT_SERVE_DIR to a shorter directory)")
-		return nil
+		return 0, nil, false
 	}
 	request := RequestFile(project)
 	env := BindEnvironment(s, version)
@@ -849,14 +849,14 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 		if d == nil {
 			if !StartDaemon(s, version, classpath, dir, key, tui_) {
 //line ../../../src/main/kotlin/Serve.kt:276:69
-				return nil
+				return 0, nil, false
 			}
 //line ../../../src/main/kotlin/Serve.kt:277:17
 			_t1 := ConnectDaemon(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:277:17
 			if _t1 == nil {
 //line ../../../src/main/kotlin/Serve.kt:277:44
-				return nil
+				return 0, nil, false
 			}
 //line ../../../src/main/kotlin/Serve.kt:277:13
 			d = _t1
@@ -878,7 +878,9 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 //line ../../../src/main/kotlin/Serve.kt:284:13
 		if outcome.Kind == "done" {
 //line ../../../src/main/kotlin/Serve.kt:284:37
-			return ReadResponse(ResponseFile(project), outcome.Code)
+			_t3 := rt.MakePair[int, *CompileResponse](ReadResponse(ResponseFile(project), outcome.Code))
+//line ../../../src/main/kotlin/Serve.kt:284:37
+			return _t3.First, _t3.Second, true
 		}
 //line ../../../src/main/kotlin/Serve.kt:285:13
 		if outcome.Kind == "retry" {
@@ -893,9 +895,9 @@ func CompileViaDaemon(s *Settings, version string, classpath string, project *Re
 			verboseNote(outcome.Detail + "; compiling in a JVM of its own")
 		}
 //line ../../../src/main/kotlin/Serve.kt:291:9
-		return nil
+		return 0, nil, false
 	}
-	return nil
+	return 0, nil, false
 }
 
 //line ../../../src/main/kotlin/Serve.kt:295:1

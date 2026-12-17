@@ -307,15 +307,15 @@ func FromSquares(s Squares) rt.Iterable[Shape] {
 }
 
 //line user_iterable_widening.kt:71:1
-func PairOf(b *Bag) *rt.Pair[rt.Iterable[Shape], int] {
+func PairOf(b *Bag) (rt.Iterable[Shape], int) {
 //line user_iterable_widening.kt:71:60
-	return &rt.Pair[rt.Iterable[Shape], int]{First: rt.WidenIterable[Shape, *Sq](b), Second: 1}
+	return rt.WidenIterable[Shape, *Sq](b), 1
 }
 
 //line user_iterable_widening.kt:73:1
-func WidenPair(p *rt.Pair[*Bag, int]) *rt.Pair[rt.Iterable[Shape], int] {
+func WidenPair(p *rt.Pair[*Bag, int]) (rt.Iterable[Shape], int) {
 //line user_iterable_widening.kt:73:65
-	return &rt.Pair[rt.Iterable[Shape], int]{First: rt.WidenIterable[Shape, *Sq](p.First), Second: p.Second}
+	return rt.WidenIterable[Shape, *Sq](p.First), p.Second
 }
 
 //line user_iterable_widening.kt:76:1
@@ -505,8 +505,8 @@ func main() {
 //line user_iterable_widening.kt:149:44
 		fmt.Println(rt.StrInt(x))
 	}
-	fmt.Println(Total(PairOf(bag).First))
-	fmt.Println(Total(WidenPair(&rt.Pair[*Bag, int]{First: bag, Second: 2}).First))
+	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](PairOf(bag)).First))
+	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](WidenPair(&rt.Pair[*Bag, int]{First: bag, Second: 2})).First))
 //line user_iterable_widening.kt:154:5
 	make := func() rt.Iterable[Shape] {
 //line user_iterable_widening.kt:154:44

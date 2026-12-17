@@ -1,0 +1,9 @@
+# P-349 (MK-22): span, box3, leafAt and shortAt are only ever destructured, so no Pair / Triple of their shapes is made
+!Pair[int64,int64]
+!Pair[go.shape.int64,go.shape.int64]
+!Triple[int64,int64,int64]
+!Triple[go.shape.int64,go.shape.int64,go.shape.int64]
+!Pair[main.Node,int64]
+!Name() string },go.shape.int64]
+!Pair[int64,int16]
+!Pair[go.shape.int64,go.shape.int16]

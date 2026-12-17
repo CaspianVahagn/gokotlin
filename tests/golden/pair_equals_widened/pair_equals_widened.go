@@ -10,15 +10,15 @@ import (
 )
 
 //line pair_equals_widened.kt:3:1
-func AnyOf(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
+func AnyOf(p *rt.Pair[*int, string]) (any, any) {
 //line pair_equals_widened.kt:3:54
-	return &rt.Pair[any, any]{First: rt.AnyOrNil(p.First), Second: p.Second}
+	return rt.AnyOrNil(p.First), p.Second
 }
 
 //line pair_equals_widened.kt:4:1
-func TripleOf(t *rt.Triple[*int, int64, *string]) *rt.Triple[any, any, any] {
+func TripleOf(t *rt.Triple[*int, int64, *string]) (any, any, any) {
 //line pair_equals_widened.kt:4:74
-	return &rt.Triple[any, any, any]{First: rt.AnyOrNil(t.First), Second: t.Second, Third: rt.AnyOrNil(t.Third)}
+	return rt.AnyOrNil(t.First), t.Second, rt.AnyOrNil(t.Third)
 }
 
 //line pair_equals_widened.kt:6:1
@@ -26,7 +26,7 @@ func main() {
 //line pair_equals_widened.kt:6:1
 	defer rt.Uncaught()
 	p := &rt.Pair[*int, string]{First: rt.Ptr(5), Second: "five"}
-	var q any = AnyOf(p)
+	var q any = rt.MakePair[any, any](AnyOf(p))
 	fmt.Println(rt.Equals(p, q))
 	fmt.Println(rt.HashCode(p) == rt.HashCode(q))
 	fmt.Println(strconv.FormatBool(rt.Equals(q, p)) + " " + strconv.FormatBool(rt.Equals(p, q)) + " " + strconv.FormatBool(!rt.Equals(p, q)))
@@ -34,9 +34,9 @@ func main() {
 	fmt.Println(rt.Equals(&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[any, any]{First: 1, Second: "a"}))
 	fmt.Println(rt.Equals(&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[any, any]{First: int64(1), Second: "a"}))
 	n := &rt.Pair[*int, string]{First: nil, Second: "x"}
-	fmt.Println(strconv.FormatBool(rt.Equals(n, AnyOf(n))) + " " + strconv.FormatBool(rt.Equals(n, &rt.Pair[any, any]{First: 0, Second: "x"})))
+	fmt.Println(strconv.FormatBool(rt.Equals(n, rt.MakePair[any, any](AnyOf(n)))) + " " + strconv.FormatBool(rt.Equals(n, &rt.Pair[any, any]{First: 0, Second: "x"})))
 	t := &rt.Triple[*int, int64, *string]{First: rt.Ptr(1), Second: 2, Third: nil}
-	u := TripleOf(t)
+	u := rt.MakeTriple[any, any, any](TripleOf(t))
 	fmt.Println(strconv.FormatBool(rt.Equals(t, u)) + " " + strconv.FormatBool(rt.HashCode(t) == rt.HashCode(u)) + " " + strconv.FormatBool(rt.Equals(t, &rt.Triple[int, int64, string]{First: 1, Second: 2, Third: "c"})))
 	var tr any = &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, tr))

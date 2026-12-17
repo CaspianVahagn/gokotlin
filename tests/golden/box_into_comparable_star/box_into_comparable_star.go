@@ -72,9 +72,9 @@ func Maker(f func() *float64) func() any {
 }
 
 //line box_into_comparable_star.kt:20:1
-func PairOf(p *rt.Pair[*int, string]) *rt.Pair[any, string] {
+func PairOf(p *rt.Pair[*int, string]) (any, string) {
 //line box_into_comparable_star.kt:20:68
-	return &rt.Pair[any, string]{First: rt.AnyOrNil(p.First), Second: p.Second}
+	return rt.AnyOrNil(p.First), p.Second
 }
 
 //line box_into_comparable_star.kt:22:1
@@ -125,11 +125,11 @@ func main() {
 		return nil
 	})()))
 //line box_into_comparable_star.kt:51:5
-	p := PairOf(&rt.Pair[*int, string]{First: n, Second: "q"})
+	p := rt.MakePair[any, string](PairOf(&rt.Pair[*int, string]{First: n, Second: "q"}))
 	fmt.Println(Describe(p.First))
 	first := p.First
 	fmt.Println(rt.Is[int](first))
-	q := PairOf(&rt.Pair[*int, string]{First: nil, Second: "r"})
+	q := rt.MakePair[any, string](PairOf(&rt.Pair[*int, string]{First: nil, Second: "r"}))
 	fmt.Println(q.First == nil)
 //line box_into_comparable_star.kt:59:5
 	var nv *Version

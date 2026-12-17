@@ -532,7 +532,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-346 | **Silently wrong.** Nil collections inside collections and from Go callbacks: null vs empty (Q809, Q799) | P-343 | major |
 | [x] | P-347 | **Blocks goktmark.** Value classes with several properties are Go struct values (ADR-0055 phase 1, MK-04; 0.10.x) | P-332 | major |
 | [x] | P-348 | A nullable struct value class is `rt.Opt[T]`, not a box (ADR-0055 phase 2; 0.10.x) | P-347 | major |
-| [ ] | P-349 | `Pair` / `Triple` results of non-inline functions are Go multiple results (ADR-0055 phase 3, MK-22; 0.11.0) | P-332, P-331 | major |
+| [x] | P-349 | `Pair` / `Triple` results of non-inline functions are Go multiple results (ADR-0055 phase 3, MK-22; 0.11.0) | P-332, P-331 | major |
 | [ ] | P-350 | Go structs held by value: `time.Time` and other immutable Go value types (ADR-0055 phase 4, Q790; 0.11.0) | P-332, P-310 | research → major |
 | [x] | P-351 | **Silently wrong.** An assignment to a `var` `when` subject inside an `is` branch writes the type-switch binding (Q820) | — | major |
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
@@ -543,6 +543,8 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-360 | **Silently wrong.** `println` / templates of a nullable Go struct print Go's `<nil>` (Q840) | — | drone |
 | [x] | P-361 | **Probably silently wrong.** `x is Box<*>` tests the structural erased `BoxAny` interface (Q844) | P-354 | major |
 | [x] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
+| [ ] | P-363 | `@Throws` functions with a `Pair` / `Triple` result as `(A, B, error)` (P-349 follow-up; keeps `(*rt.Pair, error)` until then) | P-349 | major |
+| [ ] | P-364 | **Silently wrong.** A bound reference to an `rt.Opt` member (`next()::find`, a `var` receiver) evaluates the receiver at every call (Q863) | P-348, P-349 | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -766,3 +766,59 @@ func TestEmptySliceEntryAllocs(t *testing.T) {
 		t.Fatal("entry check left nil")
 	}
 }
+
+// nicheNode is a Kotlin interface as Go sees it: the niche of a nullable pair result (P-349).
+type nicheNode interface{ name() string }
+
+type nicheLeaf struct{ n string }
+
+func (l *nicheLeaf) name() string { return l.n }
+
+// unhashable holds a slice: a Go interface value of it must not panic the niche test (an interface compared with nil does not compare the dynamic values).
+type unhashable struct{ xs []int }
+
+func (u unhashable) name() string { return "u" }
+
+// TestMakePairResults pins the helpers that make the Kotlin value of a call whose nullable Pair / Triple result is Go results (P-349):
+// null is the niche component nil, or ok false; a value is the pair of the results.
+func TestMakePairResults(t *testing.T) {
+	leaf := &nicheLeaf{"a"}
+	var noNode nicheNode
+	var noLeaf *nicheLeaf
+	tests := []struct {
+		name string
+		got  any
+		null bool
+		text string
+	}{
+		{"ok true", MakePairOk(1, "x", true), false, "(1, x)"},
+		{"ok false", MakePairOk(1, "x", false), true, ""},
+		{"triple ok true", MakeTripleOk(1, "x", 2.5, true), false, "(1, x, 2.5)"},
+		{"triple ok false", MakeTripleOk(0, "", 0.0, false), true, ""},
+		{"niche 1 interface", MakePairNil1[nicheNode](leaf, 3), false, ""},
+		{"niche 1 nil interface", MakePairNil1(noNode, 3), true, ""},
+		{"niche 1 pointer", MakePairNil1(leaf, 3), false, ""},
+		{"niche 1 nil pointer", MakePairNil1(noLeaf, 3), true, ""},
+		{"niche 1 uncomparable dynamic type", MakePairNil1[nicheNode](unhashable{[]int{1}}, 3), false, ""},
+		{"niche 2", MakePairNil2(3, leaf), false, ""},
+		{"niche 2 nil", MakePairNil2(3, noLeaf), true, ""},
+		{"triple niche 1 nil", MakeTripleNil1(noNode, 1, "s"), true, ""},
+		{"triple niche 2", MakeTripleNil2(1, leaf, "s"), false, ""},
+		{"triple niche 2 nil", MakeTripleNil2(1, noLeaf, "s"), true, ""},
+		{"triple niche 3", MakeTripleNil3(1, "s", leaf), false, ""},
+		{"triple niche 3 nil", MakeTripleNil3(1, "s", noNode), true, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsNil(tt.got); got != tt.null {
+				t.Fatalf("null = %v, want %v (%v)", got, tt.null, tt.got)
+			}
+			if tt.text != "" && ToString(tt.got) != tt.text {
+				t.Fatalf("text = %q, want %q", ToString(tt.got), tt.text)
+			}
+		})
+	}
+	if p := MakePairNil1(leaf, 3); p.First != leaf || p.Second != 3 {
+		t.Fatalf("components = %v", p)
+	}
+}

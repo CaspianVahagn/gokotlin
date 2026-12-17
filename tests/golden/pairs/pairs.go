@@ -62,13 +62,13 @@ func (p *P) Equals(other any) bool {
 }
 
 //line pairs.kt:3:1
-func Swap(p *rt.Pair[int, string]) *rt.Pair[string, int] {
+func Swap(p *rt.Pair[int, string]) (string, int) {
 //line pairs.kt:3:76
-	return &rt.Pair[string, int]{First: p.Second, Second: p.First}
+	return p.Second, p.First
 }
 
 //line pairs.kt:5:1
-func MinMax(xs []int) *rt.Pair[int, int] {
+func MinMax(xs []int) (int, int) {
 	lo := xs[0]
 	hi := xs[0]
 	for _, x := range xs {
@@ -83,18 +83,18 @@ func MinMax(xs []int) *rt.Pair[int, int] {
 		}
 	}
 //line pairs.kt:12:5
-	return &rt.Pair[int, int]{First: lo, Second: hi}
+	return lo, hi
 }
 
 //line pairs.kt:15:1
-func Find(k int) *rt.Pair[int, string] {
+func Find(k int) (int, string, bool) {
 //line pairs.kt:15:44
 	if k > 0 {
 //line pairs.kt:15:51
-		return &rt.Pair[int, string]{First: k, Second: "found"}
+		return k, "found", true
 	}
 //line pairs.kt:15:69
-	return nil
+	return 0, "", false
 }
 
 //line pairs.kt:17:1
@@ -107,8 +107,8 @@ func main() {
 	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}))
 	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 3}))
 	fmt.Println(p.First + p.Second)
-	fmt.Println(rt.ToString(Swap(&rt.Pair[int, string]{First: 3, Second: "three"})))
-	fmt.Println(rt.ToString(MinMax([]int{4, 9, 2, 7})))
+	fmt.Println(rt.ToString(rt.MakePair[string, int](Swap(&rt.Pair[int, string]{First: 3, Second: "three"}))))
+	fmt.Println(rt.ToString(rt.MakePair[int, int](MinMax([]int{4, 9, 2, 7}))))
 	t := &rt.Triple[int, string, float64]{First: 1, Second: "two", Third: 3.0}
 	fmt.Println(rt.ToString(t))
 	fmt.Println(t.First)
@@ -136,10 +136,10 @@ func main() {
 	fmt.Println(rt.Equals(nested, &rt.Pair[*rt.Pair[int, int], string]{First: &rt.Pair[int, int]{First: 1, Second: 2}, Second: "n"}))
 	n := &rt.Pair[int, *string]{First: 1, Second: nil}
 	fmt.Println(rt.ToString(n))
-	fmt.Println(rt.ToString(Find(2)))
-	fmt.Println(rt.ToString(Find(0)))
-	fmt.Println(Find(0) == nil)
-	fmt.Println(rt.EqualsRef(Find(1), Find(1)))
+	fmt.Println(rt.ToString(rt.MakePairOk[int, string](Find(2))))
+	fmt.Println(rt.ToString(rt.MakePairOk[int, string](Find(0))))
+	fmt.Println(rt.MakePairOk[int, string](Find(0)) == nil)
+	fmt.Println(rt.EqualsRef(rt.MakePairOk[int, string](Find(1)), rt.MakePairOk[int, string](Find(1))))
 	ps := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[int, string]{First: 2, Second: "b"}}
 	fmt.Println(len(ps))
 	var any_ any = &rt.Pair[int, int]{First: 1, Second: 2}

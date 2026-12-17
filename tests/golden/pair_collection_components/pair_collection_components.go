@@ -26,38 +26,42 @@ func (b *Bag) Iterator() rt.Iterator[int] {
 }
 
 //line pair_collection_components.kt:11:1
-func AnyOf(p *rt.Pair[[]int, *[]int]) *rt.Pair[any, any] {
+func AnyOf(p *rt.Pair[[]int, *[]int]) (any, any) {
 //line pair_collection_components.kt:11:69
-	return rt.WidenPair[any, any](p)
+	_t1 := rt.WidenPair[any, any](p)
+//line pair_collection_components.kt:11:69
+	return _t1.First, _t1.Second
 }
 
 //line pair_collection_components.kt:12:1
-func Nullable(p *rt.Pair[[]int, map[string]int]) *rt.Pair[[]int, map[string]int] {
+func Nullable(p *rt.Pair[[]int, map[string]int]) ([]int, map[string]int) {
 //line pair_collection_components.kt:12:92
-	return p
+	return p.First, p.Second
 }
 
 //line pair_collection_components.kt:13:1
-func Collection(p *rt.Pair[[]string, map[int]struct{}]) *rt.Pair[[]string, map[int]struct{}] {
+func Collection(p *rt.Pair[[]string, map[int]struct{}]) ([]string, map[int]struct{}) {
 //line pair_collection_components.kt:13:89
-	return p
+	return p.First, p.Second
 }
 
 //line pair_collection_components.kt:14:1
-func BagOf(p *rt.Pair[*Bag, int]) *rt.Pair[rt.Iterable[int], int] {
+func BagOf(p *rt.Pair[*Bag, int]) (rt.Iterable[int], int) {
 //line pair_collection_components.kt:14:59
-	return rt.WidenPair[rt.Iterable[int], int](p)
+	_t1 := rt.WidenPair[rt.Iterable[int], int](p)
+//line pair_collection_components.kt:14:59
+	return _t1.First, _t1.Second
 }
 
 //line pair_collection_components.kt:16:1
 func main() {
 //line pair_collection_components.kt:16:1
 	defer rt.Uncaught()
-	fmt.Println(rt.ToString(AnyOf(&rt.Pair[[]int, *[]int]{First: []int{1}, Second: &[]int{2}})))
-	fmt.Println(rt.ToString(Nullable(&rt.Pair[[]int, map[string]int]{First: []int{1}, Second: map[string]int{"a": 1}})))
-	fmt.Println(len(Collection(&rt.Pair[[]string, map[int]struct{}]{First: []string{"x"}, Second: map[int]struct{}{3: {}}}).First))
+	fmt.Println(rt.ToString(rt.MakePair[any, any](AnyOf(&rt.Pair[[]int, *[]int]{First: []int{1}, Second: &[]int{2}}))))
+	fmt.Println(rt.ToString(rt.MakePair[[]int, map[string]int](Nullable(&rt.Pair[[]int, map[string]int]{First: []int{1}, Second: map[string]int{"a": 1}}))))
+	fmt.Println(len(rt.MakePair[[]string, map[int]struct{}](Collection(&rt.Pair[[]string, map[int]struct{}]{First: []string{"x"}, Second: map[int]struct{}{3: {}}})).First))
 	sum := 0
-	_t1 := BagOf(&rt.Pair[*Bag, int]{First: NewBag([]int{4, 5}), Second: 1}).First.Iterator()
+	_t1 := rt.MakePair[rt.Iterable[int], int](BagOf(&rt.Pair[*Bag, int]{First: NewBag([]int{4, 5}), Second: 1})).First.Iterator()
 //line pair_collection_components.kt:21:5
 	for _t1.HasNext() {
 //line pair_collection_components.kt:21:10

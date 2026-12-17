@@ -1213,7 +1213,7 @@ func CompareGoVersions(a string, b string) int {
 //line ../../../src/main/kotlin/Resolve.kt:334:1
 
 // The exit code (127: `go` cannot be started) and the standard output followed by the standard error of [args] run in [dir] (`GoModDownload.run`): `GOWORK=off`, `GOFLAGS=-mod=mod` unless set.
-func RunGo(dir string, args []string) *rt.Pair[int, string] {
+func RunGo(dir string, args []string) (int, string) {
 	cmd := exec.Command("go", append([]string{}, args...)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
@@ -1246,12 +1246,12 @@ func RunGo(dir string, args []string) *rt.Pair[int, string] {
 		state := cmd.ProcessState
 		if state == nil {
 //line ../../../src/main/kotlin/Resolve.kt:349:28
-			return &rt.Pair[int, string]{First: 127, Second: "cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?"}
+			return 127, "cannot run go: " + e.Err().Error() + ". Is Go installed and on PATH?"
 		}
 //line ../../../src/main/kotlin/Resolve.kt:350:9
 		code = state.ExitCode()
 	}
-	return &rt.Pair[int, string]{First: code, Second: out.String() + err.String()}
+	return code, out.String() + err.String()
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:354:1
@@ -1324,7 +1324,7 @@ func jsonText(body string) (result string) {
 // The directory of [module] at [version] in the Go module cache (`GoModDownload.fetch`): `go mod download -json <module>@<version>` in [root], so that `GOPROXY`, `GOFLAGS`,
 // `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. [by] names who required it.
 func GoModDownloadDir(root string, module string, version string, by string) string {
-	r := RunGo(root, []string{"mod", "download", "-json", module + "@" + version})
+	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "download", "-json", module + "@" + version}))
 	out := r.Second
 	dirMatch := jsonDir.FindStringSubmatch(out)
 	errorMatch := jsonError.FindStringSubmatch(out)
@@ -1588,7 +1588,7 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 			result_5 = append(result_5, x_1)
 		}
 //line ../../../src/main/kotlin/Resolve.kt:446:9
-		r := RunGo(root, result_5)
+		r := rt.MakePair[int, string](RunGo(root, result_5))
 		if r.First != 0 {
 //line ../../../src/main/kotlin/Resolve.kt:447:83
 			result_6 := ""
@@ -1808,7 +1808,7 @@ func CompleteSums(root string, libraries []*ResolvedLibrary, force bool) bool {
 		result_1 = append(result_1, x_1)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:500:5
-	r := RunGo(root, result_1)
+	r := rt.MakePair[int, string](RunGo(root, result_1))
 	if r.First != 0 {
 		_t3 := strutil.Lines(r.Second)
 //line ../../../src/main/kotlin/Resolve.kt:502:38
@@ -2191,7 +2191,7 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 		args = append(args, x_3)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:586:5
-	r := RunGo(root, args)
+	r := rt.MakePair[int, string](RunGo(root, args))
 	if r.First == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:587:23
 		return nil

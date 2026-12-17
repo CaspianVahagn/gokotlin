@@ -82,6 +82,15 @@ interface ClassHost {
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
 
     /**
+     * P-349: the Go results of [f] when it has pair results ([gokotlin.backend.PairResults]): one per component of [components] (default: those of its root as its
+     * class sees them, [gokotlin.backend.PairResults.componentTypes]) and the trailing `bool` of the `ok` form; null for any other function (and after a diagnostic).
+     */
+    fun pairResultParams(f: IrFunction, components: List<IrType>? = null): List<Param>? = null
+
+    /** P-349: the Go expression of the call [c] of a function with pair results as the Go call itself (its several values), not the pair that [expr] makes of it. */
+    fun rawPairCall(c: IrCall): GoExpr? = null
+
+    /**
      * P-246: [sig] (the [signature] of [f]) as the Go function that has [f]'s body declares it: with a named result when the body ends in a `try` whose
      * catch handler, deferred by the function itself, sets the result. Only the declaration of the body may use it ([functionBody] relies on it); an
      * interface method, a wrapper or a function type keep [sig].
@@ -2042,6 +2051,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (foreign && goMethod == null && !StdlibMembers.overridesKnown(f)) {
             host.unsupported(f, "override of ${f.name} that is not a member of a class of the user's code (only toString / hashCode / equals of Any, S3-12, and compareTo of Comparable, S3-11)"); return null
         }
+        // P-349: a member with pair results follows its roots: the same form, and the components of its own result type are the Go results
+        pairProblem(f)?.let { host.unsupported(f, it); return null }
         // Go has no covariant results: an override must have the Go signature of the member it overrides (the library ones have fixed Go signatures)
         val sig = host.signature(f)
         for (o in f.overriddenSymbols.filter { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true }) {
@@ -2072,6 +2083,20 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return FuncDecl(Receiver(recv, self), name, sig = host.bodySignature(f, sig), body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
     }
 
+    /**
+     * P-349: why the member [f] cannot have the pair results that its roots give it ([gokotlin.backend.PairResults]), or null. The roots disagree (one has pair
+     * results, another one value, or another null form); a component of its own result type is narrower
+     * in Go than the root's (`Pair<Paragraph, State>` of `Pair<Node, State>`: the Go method returns `Node`, a call through the class would need `Paragraph`).
+     */
+    fun pairProblem(f: IrSimpleFunction): String? {
+        if (gokotlin.backend.PairResults.conflict(f)) return "member ${f.name} overrides members whose Pair / Triple results have different Go forms (one has the Go results of its components, another the pair, or another null form): one Go method cannot have both (P-349); declare the same result type in the supertypes"
+        gokotlin.backend.PairResults.of(f) ?: return null
+        val own = (f.returnType as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null } ?: return null
+        val root = gokotlin.backend.PairResults.componentTypes(f) ?: return null
+        val narrowed = own.indices.firstOrNull { i -> TypeMapper.typeArgument(own[i]) != TypeMapper.typeArgument(root[i]) } ?: return null
+        return "override ${f.name} narrows component ${narrowed + 1} of its Pair / Triple result to ${TypeMapper.describe(own[narrowed])} where the member it overrides has ${TypeMapper.describe(root[narrowed])}: the Go method has the results of that member (P-349) and Go has no covariant results; declare the member's component types"
+    }
+
     /** True when a member [f] overrides one of an open class that implements the same Go method: that class has the wrapper and its `self` dispatch reaches [f] (P-46). */
     private fun wrapperInherited(f: IrSimpleFunction): Boolean = f.overriddenSymbols.any { o ->
         val owner = o.owner
@@ -2091,7 +2116,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for ((i, p) in owner.typeParameters.withIndex()) map[p.symbol] = (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return null
         // P-348: a `Segment?` of the member itself (no type parameter in it) is its `rt.Opt[Segment]`
         val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else TypeMapper.map(it.type.substitute(map))) ?: return null) }
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
+        // P-349: the pair results of the member, seen through the supertype
+        val pairs = gokotlin.backend.PairResults.of(o)?.let { gokotlin.backend.PairResults.componentTypes(o)?.map { t -> t.substitute(map) } ?: return null }?.let { host.pairResultParams(o, it) ?: return null }
+        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
     }
 

@@ -175,7 +175,7 @@ func DebugBinary(project *ResolvedProject, program string, tags []string) *strin
 
 // The source file that `--break File.kt:12` names (`Debugger.resolveBreak`): [spec] before the last `:` is a path suffix of exactly one of [sources]; a problem is a
 // [GoktException] with the JVM's message.
-func ResolveBreak(root string, sources []string, spec string) *rt.Pair[string, int] {
+func ResolveBreak(root string, sources []string, spec string) (string, int) {
 	i := strings.LastIndex(spec, string(':'))
 	var line *int
 //line ../../../src/main/kotlin/NativeDebug.kt:80:20
@@ -228,7 +228,7 @@ func ResolveBreak(root string, sources []string, spec string) *rt.Pair[string, i
 //line ../../../src/main/kotlin/NativeDebug.kt:89:9
 		panic(NewGoktException(_t1+result_1, 1))
 	}
-	return &rt.Pair[string, int]{First: found[0], Second: *line}
+	return found[0], *line
 }
 
 //line ../../../src/main/kotlin/NativeDebug.kt:93:1
@@ -465,7 +465,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
 	for _, it := range _t6 {
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-		breaks = append(breaks, ResolveBreak(project.Root, sources, it))
+		breaks = append(breaks, rt.MakePair[string, int](ResolveBreak(project.Root, sources, it)))
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
 	_t7, ok := p.Flags["--listen"]

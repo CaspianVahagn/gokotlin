@@ -804,7 +804,8 @@ class IrToGo(
                 // P-348: a `Segment?` parameter is `rt.Opt[Segment]` ([declType])
                 Param(n, (if (elem != null && p === regular.last()) goType(p, elem) else declType(p, p)) ?: GoType.Any())
             }
-            val out = results ?: if (TypeMapper.isNoResult(f.returnType)) emptyList() else listOf(Param(null, declType(f, f) ?: GoType.Any()))
+            // P-349: a `Pair` / `Triple` result of a function whose root declares one is the Go results of its components ([PairResults])
+            val out = results ?: if (TypeMapper.isNoResult(f.returnType)) emptyList() else pairResultParams(f) ?: listOf(Param(null, declType(f, f) ?: GoType.Any()))
             // a suspend function, method or lambda has the context first (ADR-0029, P-27); it is the `ctx` that calls inside the body pass on
             if (f is IrSimpleFunction && f.isSuspend) {
                 if (f.isOperator) unsupported(f, "suspend operator function ${f.name} (a suspend `operator` has no Go form: the `for`, `in`, indexing and delegate conventions call it without a context; make it a plain `suspend fun`, P-27)")
@@ -812,6 +813,16 @@ class IrToGo(
             }
             return Signature(params, out, variadic)
         }
+
+        override fun pairResultParams(f: IrFunction, components: List<IrType>?): List<Param>? {
+            val shape = PairResults.of(f) ?: return null
+            val types = components ?: PairResults.componentTypes(f as IrSimpleFunction) ?: run { unsupported(f, "the Pair / Triple result of ${f.name}: the types of its components as the class sees them are not known (P-349)"); return null }
+            return pairGoTypes(f, types)?.map { Param(null, it) }?.let { if (shape.ok) it + Param(null, GoType.Named(null, "bool")) else it }
+        }
+
+        /** P-349: the Go types of the components [types] of a pair, as the type arguments of `rt.Pair[A, B]` are ([TypeMapper.typeArgument]: `Unit` is `struct{}`). */
+        private fun pairGoTypes(at: IrElement, types: List<IrType>): List<GoType>? =
+            types.map { t -> TypeMapper.typeArgument(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } ?: goType(at, t) ?: return null }
 
         override fun varargEntry(f: IrFunction): List<GoStmt> {
             val out = ArrayList<GoStmt>()
@@ -1503,7 +1514,9 @@ class IrToGo(
          */
         override fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType?): GoExpr? {
             val params = target.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
-            if (params.none { TypeMapper.optParam(it) } && !TypeMapper.optReturn(target)) return fn
+            // P-349: a function with pair results is called by an adapter that makes the pair of the function type (`rt.MakePair(f(p0))`)
+            val pairs = PairResults.of(target)?.takeIf { target is IrSimpleFunction && !goCalls.handles(target) }
+            if (params.none { TypeMapper.optParam(it) } && !TypeMapper.optReturn(target) && pairs == null) return fn
             val p = pos(at)
             val rt = imports.use(Templates.RT)
             val variadic = params.lastOrNull()?.varargElementType != null
@@ -1511,11 +1524,43 @@ class IrToGo(
                 params.mapIndexed { i, prm -> Param("p$i", goType(prm, if (variadic && i == params.lastIndex) prm.varargElementType!! else prm.type) ?: return null) }
             val args = listOfNotNull(receiver?.let { Ident("r", p) }) +
                 params.mapIndexed { i, prm -> Ident("p$i", p).let { if (TypeMapper.optParam(prm)) Call(Selector(Ident(rt, p), "OptBox", p), listOf(it), pos = p) else it } }
-            val call = Call(fn, args, ellipsis = variadic, pos = p)
+            // P-349: Kotlin evaluates the receiver of a bound reference once, when the reference is made; the adapter calls the Go method value made then
+            // (`func(m func(string) (Node, int)) func(string) *rt.Pair[Node, int] { ... }(make().Open)`) unless the receiver is a value that cannot change
+            val once = pairs != null && fn is Selector && receiver == null && !stableBoundReceiver(at)
+            val call = Call(if (once) Ident("m", p) else fn, args, ellipsis = variadic, pos = p)
             val noResult = TypeMapper.isNoResult(target.returnType)
-            val result: GoExpr = if (TypeMapper.optReturn(target)) Call(Selector(call, "Ptr", p), pos = p) else call
+            val result: GoExpr = when {
+                TypeMapper.optReturn(target) -> Call(Selector(call, "Ptr", p), pos = p)
+                pairs != null -> pairAdapterValue(at, pairs, call, target.returnType) ?: return null
+                else -> call
+            }
             val sig = Signature(goParams, if (noResult) emptyList() else listOf(Param(null, goType(at, target.returnType) ?: return null)), variadic)
-            return FuncLit(sig, Block(listOf(if (noResult) ExprStmt(call, p) else Return(listOf(result), p)), p), p)
+            val adapter = FuncLit(sig, Block(listOf(if (noResult) ExprStmt(call, p) else Return(listOf(result), p)), p), p)
+            if (!once) return adapter
+            val method = signature(target).let { it.copy(params = it.params.map { prm -> prm.copy(name = null) }) }
+            return Call(FuncLit(Signature(listOf(Param("m", GoType.Func(method))), listOf(Param(null, GoType.Func(sig)))), Block(listOf(Return(listOf(adapter), p)), p), p), listOf(fn), pos = p)
+        }
+
+        /** P-349: true when the bound receiver of the reference [at] is a value that a later read gives again: a parameter, a `val`, `this`, an object. */
+        private fun stableBoundReceiver(at: IrElement): Boolean {
+            val ref = at as? IrFunctionReference ?: return true
+            val target = ref.symbol.owner
+            val i = target.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
+            val bound = ref.arguments.getOrNull(i) ?: return true
+            return when (bound) {
+                is IrGetValue -> (bound.symbol.owner as? IrVariable)?.isVar != true
+                is IrGetObjectValue, is IrConst -> true
+                else -> false
+            }
+        }
+
+        /** P-349: the pair of the Go results [call] of a function of the form [shape], whose Kotlin result type is [type] (`rt.MakePair[A, B](call)`, see [pairValue]). */
+        private fun pairAdapterValue(at: IrElement, shape: PairResults.Shape, call: GoExpr, type: IrType): GoExpr? {
+            val p = pos(at)
+            val types = (type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null } ?: return null
+            val base = if (shape.arity == 2) "MakePair" else "MakeTriple"
+            val name = if (!shape.nullable) base else if (shape.ok) base + "Ok" else base + "Nil" + (shape.niche + 1)
+            return Call(Selector(Ident(imports.use(Templates.RT), p), name, p), listOf(call), targs = pairGoTypes(at, types) ?: return null, pos = p)
         }
 
         // ------------------------------------------------------------ statements
@@ -1633,6 +1678,7 @@ class IrToGo(
         private fun goMulti(b: IrBlock, out: MutableList<GoStmt>) {
             val variables = b.statements.filterIsInstance<IrVariable>()
             val tmp = variables.firstOrNull { it.initializer is IrCall } ?: run { unsupported(b, "malformed destructuring of a Go call"); return }
+            (tmp.initializer as IrCall).let { c -> PairResults.of(c.symbol.owner)?.takeIf { !goCalls.handles(c.symbol.owner) }?.let { pairMulti(b, tmp, c, it, out); return } }
             val errorVar = variables.firstOrNull { it.initializer == null }
             val components = variables.filter { it !== tmp && it !== errorVar }
             val multi = goCalls.multiValue(tmp.initializer as IrCall) ?: run { unsupported(b, "destructuring of a Go call"); return }
@@ -1649,6 +1695,30 @@ class IrToGo(
             for (v in components) if (goNil.needsLocal(v)) {
                 val name = local(v, v) ?: continue
                 out += nilToEmpty(name, goType(v, v.type) ?: continue, pos(v))
+            }
+            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
+        }
+
+        /**
+         * P-349: `val (a, b) = f()` of a Kotlin function with pair results ([gokotlin.backend.lower.GoMultiResultLowering]): `a, b := f()`, `_` for a component that is
+         * not declared and for the `ok` flag that nothing tests. With the elvis of a nullable result, `val (n, s) = f() ?: continue` is `n, s := f(); if n == nil {
+         * continue }` (the niche) or `a, b, _t1 := f(); if !_t1 { continue }` (the flag); the group's first variable is the one the test reads when no component is it.
+         */
+        private fun pairMulti(b: IrBlock, tmp: IrVariable, call: IrCall, shape: PairResults.Shape, out: MutableList<GoStmt>) {
+            val variables = b.statements.filterIsInstance<IrVariable>()
+            val extra = variables.firstOrNull { it.initializer == null }
+            val check = b.statements.filterIsInstance<IrWhen>().firstOrNull()
+            val components = variables.filter { it !== tmp && it !== extra && (it.initializer as? IrCall)?.symbol?.owner?.name?.asString()?.startsWith("component") == true }
+            val named = components.associateBy { (it.initializer as IrCall).symbol.owner.name.asString().removePrefix("component").toInt() }
+            val lhs = ArrayList<String>()
+            for (k in 1..shape.arity) lhs += named[k]?.let { local(it, it) ?: return } ?: if (check != null && !shape.ok && shape.niche == k - 1) extra?.let { local(it, it) ?: return } ?: run { unsupported(b, "malformed destructuring of a nullable pair result"); return } else "_"
+            if (shape.ok) lhs += if (check != null) extra?.let { local(it, it) ?: return } ?: run { unsupported(b, "malformed destructuring of a nullable pair result"); return } else "_"
+            val p = pos(tmp)
+            out += Assign(lhs.map { Ident(it, p) }, ":=", listOf(rawPairCall(call) ?: return), p)
+            if (check != null) {
+                val at = pos(check)
+                val cond = if (shape.ok) Unary("!", Ident(lhs.last(), at), at) else Binary("==", Ident(lhs[shape.niche], at), Ident("nil", at), at)
+                out += If(cond = cond, then = block(check.branches.single().result), pos = at)
             }
             for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
@@ -1750,6 +1820,8 @@ class IrToGo(
          * as an expression statement (Q195): dropped when evaluating it can neither have an effect nor panic, else `_ = expr`.
          */
         private fun discarded(e: GoExpr, p: SourcePos?): GoStmt? {
+            // P-349: the pair of a call whose value nobody reads is not made: the call alone (Go drops its results)
+            if (e in pairWrappers) return discarded((e as Call).args.single(), p)
             // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
             if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             // P-291 (X8): the `fResult` twin of a Go call whose Result nobody reads (`rows.closeResult()` as a statement) is the call with its results dropped,
@@ -1982,6 +2054,8 @@ class IrToGo(
 
         /** The `return` of [v] from [target] (the function being generated) at the place of [at]. */
         private fun returnOf(target: IrFunction, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
+            // P-349: the function has the Go results of a pair's components
+            if (target is IrSimpleFunction) PairResults.of(target)?.let { pairReturn(target, it, v, at, out); return }
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
             if (hasNoResult(target) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
@@ -2017,6 +2091,113 @@ class IrToGo(
             out += Return(types.indices.map { Selector(Ident(tmp, p), listOf("First", "Second", "Third")[it], p) }, p)
         }
 
+        /**
+         * P-349: `return v` of [target], a function with pair results ([PairResults]) of the form [shape]. Outside of a `try` closure: `return Pair(a, b)` / `a to b` /
+         * `Triple(...)` is `return a, b` (`return a, b, true` with the `ok` flag), `return null` the null form (`return nil, 0` with the niche, `return 0, "", false`
+         * with the flag), and `return g()` of a function with the same Go results `return g()`. Anything else, and every return inside a `try` closure (whose
+         * result temporary holds the pair), is the pair, which [returnValue] unpacks ([pairUnpack]).
+         */
+        private fun pairReturn(target: IrSimpleFunction, shape: PairResults.Shape, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
+            val p = pos(at)
+            val types = PairResults.componentTypes(target) ?: run { unsupported(at, "the Pair / Triple result of ${target.name}: the types of its components are not known (P-349)"); return }
+            var e = v
+            while (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST) e = e.argument
+            if (tryFrames.isEmpty()) {
+                tupleLiteralArguments(e, shape.arity)?.let { args ->
+                    val values = args.mapIndexed { i, a -> exprAs(a, types[i]) ?: return }
+                    out += Return(values + listOfNotNull(if (shape.ok) Ident("true", p) else null), p)
+                    return
+                }
+                if (e is IrConst && e.value == null) { out += Return(pairNullResults(at, shape, types) ?: return, p); return }
+                if (e is IrCall && samePairResults(e, target, shape, types)) { out += Return(listOf(rawPairCall(e) ?: return), p); return }
+            }
+            val value = exprInto(v, target) ?: return
+            // outside of a `try` closure the pair is unpacked here, where its own type tells whether it can be null
+            if (tryFrames.isEmpty()) pairUnpack(target, shape, value, at, out, nullable = v.type.isMarkedNullable()) else returnValue(at, value, out)
+        }
+
+        /** P-349: the arguments of `Pair(a, b)`, `a to b` or `Triple(a, b, c)` of [arity] components, or null for any other expression. */
+        private fun tupleLiteralArguments(e: IrExpression, arity: Int): List<IrExpression>? {
+            if (!TypeMapper.isTuple(e.type)) return null
+            val args = when {
+                e is IrConstructorCall -> e.arguments.toList()
+                e is IrCall && e.symbol.owner.kotlinFqName.asString() == "kotlin.to" -> e.arguments.toList()
+                else -> return null
+            }
+            if (args.size != arity || args.any { it == null }) return null
+            return args.map { it!! }
+        }
+
+        /**
+         * P-349: true when the call [c] has the Go results that [target] returns ([types], of the form [shape]): `return g()` passes them on. A call of a non-null
+         * result passes on as the values of a niche form (its niche is never nil); the `ok` forms and the niches must be the same.
+         */
+        private fun samePairResults(c: IrCall, target: IrSimpleFunction, shape: PairResults.Shape, types: List<IrType>): Boolean {
+            val callee = c.symbol.owner
+            if (goCalls.handles(callee) || names.throwsBody(callee) != null) return false
+            val cs = PairResults.of(callee) ?: return false
+            if (cs.arity != shape.arity || cs.ok != shape.ok || (cs.nullable && !shape.nullable) || (cs.nullable && !cs.ok && cs.niche != shape.niche)) return false
+            val callTypes = (c.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return false } ?: return false
+            val mine = pairGoTypesOrNull(types) ?: return false
+            return pairGoTypesOrNull(callTypes) == mine
+        }
+
+        /** [pairGoTypes] without diagnostics or imports, for a comparison ([TypeMapper.typeArgument] reports nothing). */
+        private fun pairGoTypesOrNull(types: List<IrType>): List<GoType>? = types.map { TypeMapper.typeArgument(it) ?: return null }
+
+        /**
+         * P-349: the Go results of the null of a nullable pair result of the form [shape] with the component types [types]: the niche `nil` and the zero values of the
+         * others, or every zero value and `false` for the `ok` flag.
+         */
+        private fun pairNullResults(at: IrElement, shape: PairResults.Shape, types: List<IrType>): List<GoExpr>? {
+            val p = pos(at)
+            val go = pairGoTypes(at, types) ?: return null
+            val zeros = go.mapIndexed { i, g -> if (i == shape.niche) Ident("nil", p) else zeroLiteral(types[i], g, p) }
+            return zeros + listOfNotNull(if (shape.ok) Ident("false", p) else null)
+        }
+
+        /** P-349: Go's zero value of the Go type [g] of the Kotlin type [t] as a literal where one is plain (`nil`, `0`, `""`, `false`), else `*new(T)`. */
+        private fun zeroLiteral(t: IrType, g: GoType, p: SourcePos?): GoExpr {
+            if (g is GoType.Pointer || g is GoType.Slice || g is GoType.Map || g is GoType.Func || g is GoType.Chan || g is GoType.Any || g is GoType.Interface) return Ident("nil", p)
+            if (g is GoType.Struct) return CompositeLit(g, pos = p)
+            if (g is GoType.Named && g.pkg == null) when (g.name) {
+                "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "float32", "float64", "rune", "byte" -> return BasicLit.int(0L, p)
+                "string" -> return BasicLit.string("", p)
+                "bool" -> return Ident("false", p)
+            }
+            // an interface or open class of the program, an exception: a Go interface, nil is its zero value; an enum is its ordinal
+            val c = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
+            if (c != null && c.kind == ClassKind.ENUM_CLASS && TypeMapper.isEnum(t)) return BasicLit.int(0L, p)
+            if (c != null && !c.isValue && (c.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(c) || TypeMapper.isException(t))) return Ident("nil", p)
+            return Star(Call(Ident("new", p), listOf(TypeExpr(g, p)), pos = p), p)
+        }
+
+        /**
+         * P-349: `return v` of the pair [value] from [fn], a function with pair results of the form [shape]: its components, `_t1 := v; return _t1.First, _t1.Second`
+         * (a variable is read as it is), with `, true` for the `ok` flag; a nullable result tests the pair first (`if _t1 == nil { return nil, 0 }`).
+         */
+        private fun pairUnpack(fn: IrSimpleFunction, shape: PairResults.Shape, value: GoExpr, at: IrElement, out: MutableList<GoStmt>, nullable: Boolean = fn.returnType.isMarkedNullable()) {
+            val p = pos(at)
+            val flag = listOfNotNull(if (shape.ok) Ident("true", p) else null)
+            // a tuple literal (the widened copy `&rt.Pair[any, string]{First: rt.AnyOrNil(p.First), Second: p.Second}`): its fields, in their order, are the results
+            literalFields(value, shape.arity)?.let { out += Return(it + flag, p); return }
+            val tmp = (value as? Ident)?.name ?: freshTemp().also { out += Assign(listOf(Ident(it, p)), ":=", listOf(value), p) }
+            if (nullable && shape.nullable) {
+                val types = PairResults.componentTypes(fn) ?: run { unsupported(at, "the Pair / Triple result of ${fn.name}: the types of its components are not known (P-349)"); return }
+                val nulls = pairNullResults(at, shape, types) ?: return
+                out += If(cond = Binary("==", Ident(tmp, p), Ident("nil", p), p), then = Block(listOf(Return(nulls, p)), p), pos = p)
+            }
+            out += Return(List(shape.arity) { Selector(Ident(tmp, p), TUPLE_FIELDS[it], p) } + flag, p)
+        }
+
+        /** P-349: the values of `&rt.Pair[A, B]{First: a, Second: b}` (or a Triple's) when [g] is that literal with every field, in order; else null. */
+        private fun literalFields(g: GoExpr, arity: Int): List<GoExpr>? {
+            val lit = (g as? Unary)?.takeIf { it.op == "&" }?.x as? CompositeLit ?: return null
+            val type = lit.type as? GoType.Named ?: return null
+            if (type.pkg == null || type.name != (if (arity == 2) "Pair" else "Triple") || lit.elts.size != arity) return null
+            return lit.elts.mapIndexed { i, e -> (e as? KeyValue)?.takeIf { (it.key as? Ident)?.name == TUPLE_FIELDS[i] }?.value ?: return null }
+        }
+
         /** A `return` in a constructor: the constructor function returns the new object, an `init` function nothing; inside a `try` closure the closure is left first. */
         private fun constructorReturn(at: IrElement, out: MutableList<GoStmt>) {
             val frame = tryFrames.lastOrNull()
@@ -2028,7 +2209,13 @@ class IrToGo(
         private fun returnValue(at: IrElement, value: GoExpr?, out: MutableList<GoStmt>) {
             val p = pos(at)
             val frame = tryFrames.lastOrNull()
-            if (frame == null) { out += Return(listOfNotNull(value), p); return }
+            if (frame == null) {
+                // P-349: the pair that a function with pair results returns is its components
+                val fn = currentFn as? IrSimpleFunction
+                val shape = fn?.let { PairResults.of(it) }
+                if (value != null && shape != null && fn !in goThrownResults && fn !in goErrorResults) { pairUnpack(fn, shape, value, at, out); return }
+                out += Return(listOfNotNull(value), p); return
+            }
             val result = frame.result
             if (value != null && result != null) out += Assign(listOf(Ident(result, p)), "=", listOf(value), p)
             leaveTry(frame, EscapeKey.RETURN, at, out)
@@ -4004,7 +4191,45 @@ class IrToGo(
             return property.getter === getter && property.backingField != null && getter.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !goCalls.handles(getter) && classes.isMember(getter)
         }
 
+        /**
+         * P-349: a call of a function with pair results ([PairResults]) is, as a value, the pair of its results ("box canonical"): `rt.MakePair[A, B](f())`,
+         * `rt.MakeTriple`, for a nullable result `rt.MakePairNil1(f())` (the niche is component 1: nil when it is nil) or `rt.MakePairOk(f())` (nil when `ok` is false).
+         * Every use of a pair works on it as before; the uses that do not need the pair read the results directly ([rawPairCall]: `a, b := f()`, `return f()`,
+         * the call as a statement).
+         */
         private fun call(c: IrCall): GoExpr? {
+            val shape = PairResults.of(c.symbol.owner)?.takeIf { rawPair !== c && !goCalls.handles(c.symbol.owner) } ?: return call0(c)
+            val raw = call0(c) ?: return null
+            return pairValue(c, shape, raw)
+        }
+
+        /** P-349: the call that [rawPairCall] asks for, which [call] leaves as the Go call. */
+        private var rawPair: IrCall? = null
+
+        override fun rawPairCall(c: IrCall): GoExpr? {
+            val saved = rawPair
+            rawPair = c
+            try { return call(c) } finally { rawPair = saved }
+        }
+
+        /** P-349: the wrappers of [pairValue], recognised by identity where the pair is dropped ([discarded]). Never iterated. */
+        private val pairWrappers: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** P-349: the Go results [raw] of the call [c] of a function of the form [shape] as the `*rt.Pair` / `*rt.Triple` that Kotlin's value of the call is. */
+        private fun pairValue(c: IrCall, shape: PairResults.Shape, raw: GoExpr): GoExpr? {
+            val p = pos(c)
+            val types = (c.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: run { unsupported(c, "a Pair result with a projection"); return null } } ?: return null
+            val targs = pairGoTypes(c, types) ?: return null
+            val base = if (shape.arity == 2) "MakePair" else "MakeTriple"
+            val name = when {
+                !shape.nullable -> base
+                shape.ok -> base + "Ok"
+                else -> base + "Nil" + (shape.niche + 1)
+            }
+            return Call(Selector(Ident(imports.use(Templates.RT), p), name, p), listOf(raw), targs = targs, pos = p).also { pairWrappers += it }
+        }
+
+        private fun call0(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
             val p = pos(c)
             val args = c.arguments

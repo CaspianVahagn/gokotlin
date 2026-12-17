@@ -135,7 +135,7 @@ func Total(shapes []Shape) float64 {
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:31:1
-func Largest(shapes []Shape) *rt.Pair[string, float64] {
+func Largest(shapes []Shape) (string, float64) {
 	best := shapes[0]
 	for _, s := range shapes {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:33:27
@@ -145,7 +145,7 @@ func Largest(shapes []Shape) *rt.Pair[string, float64] {
 		}
 	}
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:34:5
-	return &rt.Pair[string, float64]{First: best.Name(), Second: best.Area()}
+	return best.Name(), best.Area()
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:38:1

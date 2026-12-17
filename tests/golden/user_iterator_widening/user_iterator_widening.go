@@ -320,9 +320,9 @@ func Pick(flag bool) rt.Iterator[Shape] {
 }
 
 //line user_iterator_widening.kt:80:1
-func WidenPair[A, B any](p *rt.Pair[A, B]) *rt.Pair[A, B] {
+func WidenPair[A, B any](p *rt.Pair[A, B]) (A, B) {
 //line user_iterator_widening.kt:80:52
-	return p
+	return p.First, p.Second
 }
 
 //line user_iterator_widening.kt:82:1
@@ -429,7 +429,7 @@ func main() {
 //line user_iterator_widening.kt:137:41
 		return &rt.Pair[rt.Iterator[Shape], int]{First: rt.WidenIterator[Shape, *Sq](p.First), Second: p.Second}
 //line user_iterator_widening.kt:137:41
-	}(WidenPair(&rt.Pair[*SqIt, int]{First: NewSqIt(2), Second: 2}))
+	}(rt.MakePair[*SqIt, int](WidenPair(&rt.Pair[*SqIt, int]{First: NewSqIt(2), Second: 2})))
 	fmt.Println(All(q.First))
 //line user_iterator_widening.kt:140:5
 	ys := []rt.Iterator[Shape]{rt.WidenIterator[Shape, *Sq](NewSqIt(2))}

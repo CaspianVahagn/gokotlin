@@ -161,7 +161,7 @@ func FindGoktApi(bindEnv func() []string, work string) *string {
 //line ../../../src/main/kotlin/NativeApi.kt:70:1
 
 // Runs `gokt-api` [tool] with [args] in [dir] (`ApiDump.runTool`): its exit code and stdout, its stderr straight to this process'; null after a message when it cannot start.
-func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
+func RunGoktApi(tool string, args []string, dir string) (int, string, bool) {
 	cmd := exec.Command(tool, append([]string{}, args...)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
@@ -191,11 +191,11 @@ func RunGoktApi(tool string, args []string, dir string) *rt.Pair[int, string] {
 //line ../../../src/main/kotlin/NativeApi.kt:82:13
 		if cmd.ProcessState == nil {
 			Note("cannot run gokt-api: " + e.Err().Error())
-			return nil
+			return 0, "", false
 		}
-		return &rt.Pair[int, string]{First: rt.NotNil(cmd.ProcessState).ExitCode(), Second: out.String()}
+		return rt.NotNil(cmd.ProcessState).ExitCode(), out.String(), true
 	}
-	return &rt.Pair[int, string]{First: 0, Second: out.String()}
+	return 0, out.String(), true
 }
 
 //line ../../../src/main/kotlin/NativeApi.kt:90:1
@@ -245,7 +245,7 @@ func DumpApi(bindEnv func() []string, target string, file string, work string) b
 //line ../../../src/main/kotlin/NativeApi.kt:93:5
 	tool := *_t1
 //line ../../../src/main/kotlin/NativeApi.kt:99:13
-	_t5 := RunGoktApi(tool, []string{"dump", "-dir", target, "-out", file}, target)
+	_t5 := rt.MakePairOk[int, string](RunGoktApi(tool, []string{"dump", "-dir", target, "-out", file}, target))
 //line ../../../src/main/kotlin/NativeApi.kt:99:13
 	if _t5 == nil {
 //line ../../../src/main/kotlin/NativeApi.kt:99:87
@@ -420,7 +420,7 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 		args = result
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:131:17
-	_t14 := RunGoktApi(tool, args, target)
+	_t14 := rt.MakePairOk[int, string](RunGoktApi(tool, args, target))
 //line ../../../src/main/kotlin/NativeApi.kt:131:17
 	if _t14 == nil {
 //line ../../../src/main/kotlin/NativeApi.kt:131:51

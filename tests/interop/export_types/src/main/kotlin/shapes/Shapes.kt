@@ -114,6 +114,27 @@ fun pairOf(a: Int, b: String): Pair<Int, String> = Pair(a, b)
 
 fun swap(p: Pair<Int, String>): Pair<String, Int> = Pair(p.second, p.first)
 
+// P-349: an interface method with a Pair result is Go results, also for a Go type that implements it:
+// split is `Split(s string) (string, string, bool)` (no niche: a trailing ok), named is `Named(s string) (Named, int)` (null is a nil Named)
+interface Splitter {
+    fun split(s: String): Pair<String, String>?
+    fun named(s: String): Pair<Named, Int>?
+}
+
+fun splitAll(sp: Splitter, xs: List<String>): String {
+    var out = ""
+    for (x in xs) {
+        val (k, v) = sp.split(x) ?: continue
+        out += "$k|$v;"
+    }
+    return out
+}
+
+fun firstNamed(sp: Splitter, s: String): String {
+    val (n, size) = sp.named(s) ?: return "none"
+    return "${n.name}#$size"
+}
+
 fun attempt(n: Int): Result<Int> = if (n < 0) Result.failure(IllegalArgumentException("negative")) else Result.success(n * 2)
 
 // ---- exceptions

@@ -183,15 +183,15 @@ func Boxes(xs rt.Iterable[int]) rt.Iterable[*int] {
 }
 
 //line stdlib_iterable_widening.kt:40:1
-func Pair(xs rt.Iterable[*Sq]) *rt.Pair[rt.Iterable[Shape], int] {
+func Pair(xs rt.Iterable[*Sq]) (rt.Iterable[Shape], int) {
 //line stdlib_iterable_widening.kt:40:69
-	return &rt.Pair[rt.Iterable[Shape], int]{First: rt.WidenIterable[Shape, *Sq](xs), Second: 1}
+	return rt.WidenIterable[Shape, *Sq](xs), 1
 }
 
 //line stdlib_iterable_widening.kt:41:1
-func WidenPair(p *rt.Pair[rt.Iterable[*Sq], int]) *rt.Pair[rt.Iterable[Shape], int] {
+func WidenPair(p *rt.Pair[rt.Iterable[*Sq], int]) (rt.Iterable[Shape], int) {
 //line stdlib_iterable_widening.kt:41:74
-	return &rt.Pair[rt.Iterable[Shape], int]{First: rt.WidenIterable[Shape, *Sq](p.First), Second: p.Second}
+	return rt.WidenIterable[Shape, *Sq](p.First), p.Second
 }
 
 //line stdlib_iterable_widening.kt:43:1
@@ -273,8 +273,8 @@ func main() {
 		fmt.Println(rt.StrInt(x))
 	}
 //line stdlib_iterable_widening.kt:58:5
-	fmt.Println(Total(Pair(sqs).First))
-	fmt.Println(Total(WidenPair(&rt.Pair[rt.Iterable[*Sq], int]{First: sqs, Second: 2}).First))
+	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](Pair(sqs)).First))
+	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](WidenPair(&rt.Pair[rt.Iterable[*Sq], int]{First: sqs, Second: 2})).First))
 //line stdlib_iterable_widening.kt:61:5
 	bag := NewBag(&[]*Sq{NewSq(1)})
 	var asSq rt.Iterable[*Sq] = bag

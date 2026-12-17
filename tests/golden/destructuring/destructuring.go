@@ -72,9 +72,9 @@ func (p *Point) Equals(other any) bool {
 }
 
 //line destructuring.kt:3:1
-func Pair() *rt.Pair[int, string] {
+func Pair() (int, string) {
 //line destructuring.kt:3:49
-	return &rt.Pair[int, string]{First: 7, Second: "seven"}
+	return 7, "seven"
 }
 
 //line destructuring.kt:5:1
@@ -86,24 +86,20 @@ func main() {
 	b := "x"
 	fmt.Println(a)
 	fmt.Println(b)
-	_t1 := Pair()
-//line destructuring.kt:9:10
-	n := _t1.First
-//line destructuring.kt:9:13
-	s := _t1.Second
+	n, s := Pair()
 	fmt.Println(strconv.Itoa(n) + " " + s)
 	p := &rt.Pair[int, int]{First: 3, Second: 4}
 	c := p.First
 //line destructuring.kt:12:13
 	d := p.Second
 	fmt.Println(c * d)
-	_t2 := &rt.Pair[string, string]{First: "skip", Second: "keep"}
+	_t1 := &rt.Pair[string, string]{First: "skip", Second: "keep"}
 //line destructuring.kt:14:13
-	second := _t2.Second
+	second := _t1.Second
 	fmt.Println(second)
-	_t3 := &rt.Pair[string, string]{First: "keep", Second: "skip"}
+	_t2 := &rt.Pair[string, string]{First: "keep", Second: "skip"}
 //line destructuring.kt:16:10
-	first := _t3.First
+	first := _t2.First
 	fmt.Println(first)
 	x := 1
 //line destructuring.kt:18:13
@@ -111,11 +107,11 @@ func main() {
 //line destructuring.kt:18:16
 	z := 3
 	fmt.Println(x + y + z)
-	_t4 := NewPoint(5, 6)
+	_t3 := NewPoint(5, 6)
 //line destructuring.kt:20:10
-	px := _t4.X
+	px := _t3.X
 //line destructuring.kt:20:14
-	py := _t4.Y
+	py := _t3.Y
 	fmt.Println(px * py)
 //line destructuring.kt:23:5
 	m := map[string]int{"one": 1}
@@ -129,39 +125,39 @@ func main() {
 		fmt.Println(v)
 	}
 	pairs := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[int, string]{First: 2, Second: "b"}, &rt.Pair[int, string]{First: 3, Second: "c"}}
-	for _, _t5 := range pairs {
+	for _, _t4 := range pairs {
 //line destructuring.kt:34:11
-		num := _t5.First
+		num := _t4.First
 //line destructuring.kt:34:16
-		name := _t5.Second
+		name := _t4.Second
 		fmt.Println(strconv.Itoa(num) + name)
 	}
 	for i, e := range []string{"p", "q"} {
 		fmt.Println(strconv.Itoa(i) + ":" + e)
 	}
-	for _, _t6 := range pairs {
+	for _, _t5 := range pairs {
 //line destructuring.kt:40:22
-		num := _t6.First
+		num := _t5.First
 //line destructuring.kt:40:27
-		name := _t6.Second
+		name := _t5.Second
 //line destructuring.kt:40:36
 		fmt.Println(name + strconv.Itoa(num))
 	}
 //line destructuring.kt:41:11
-	for _, _t7 := range pairs {
+	for _, _t6 := range pairs {
 //line destructuring.kt:41:25
-		name := _t7.Second
+		name := _t6.Second
 //line destructuring.kt:41:34
 		fmt.Println(name)
 	}
 //line destructuring.kt:42:22
 	sums := make([]string, 0, len(pairs))
 //line destructuring.kt:42:22
-	for _, _t8 := range pairs {
+	for _, _t7 := range pairs {
 //line destructuring.kt:42:29
-		num_1 := _t8.First
+		num_1 := _t7.First
 //line destructuring.kt:42:34
-		name_1 := _t8.Second
+		name_1 := _t7.Second
 //line destructuring.kt:42:22
 		sums = append(sums, name_1+strconv.Itoa(num_1*2))
 	}

@@ -441,7 +441,7 @@ func (b *BuildFilesType) compareGoInt(x string, y string) int {
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:136:13
-func (b *BuildFilesType) cutGoInt(s string) *rt.Pair[string, string] {
+func (b *BuildFilesType) cutGoInt(s string) (string, string, bool) {
 	i := 0
 	for i < len(s) && strutil.CharAt(s, i) >= '0' && strutil.CharAt(s, i) <= '9' {
 //line ../../../src/main/kotlin/BuildFiles.kt:138:60
@@ -450,16 +450,16 @@ func (b *BuildFilesType) cutGoInt(s string) *rt.Pair[string, string] {
 //line ../../../src/main/kotlin/BuildFiles.kt:139:13
 	if i == 0 || strutil.CharAt(s, 0) == '0' && i != 1 {
 //line ../../../src/main/kotlin/BuildFiles.kt:139:48
-		return nil
+		return "", "", false
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:140:9
-	return &rt.Pair[string, string]{First: s[0:i], Second: s[i:]}
+	return s[0:i], s[i:], true
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:143:13
 func (b *BuildFilesType) parseGoVersion(v string) []string {
 	invalid := []string{"", "", "", "", ""}
-	_t1 := b.cutGoInt(v)
+	_t1 := rt.MakePairOk[string, string](b.cutGoInt(v))
 //line ../../../src/main/kotlin/BuildFiles.kt:145:21
 	if _t1 == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:145:36
@@ -477,7 +477,7 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 		return invalid
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:148:21
-	_t2 := b.cutGoInt(major.Second[1:])
+	_t2 := rt.MakePairOk[string, string](b.cutGoInt(major.Second[1:]))
 //line ../../../src/main/kotlin/BuildFiles.kt:148:21
 	if _t2 == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:148:60
@@ -506,7 +506,7 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:151:13
 	if strutil.CharAt(rest, 0) == '.' {
-		_t6 := b.cutGoInt(rest[1:])
+		_t6 := rt.MakePairOk[string, string](b.cutGoInt(rest[1:]))
 //line ../../../src/main/kotlin/BuildFiles.kt:152:25
 		if _t6 == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:152:56
@@ -542,7 +542,7 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 		return []string{major.First, minor.First, "", kind, ""}
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:164:19
-	_t7 := b.cutGoInt(rest)
+	_t7 := rt.MakePairOk[string, string](b.cutGoInt(rest))
 //line ../../../src/main/kotlin/BuildFiles.kt:164:19
 	if _t7 == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:164:37
@@ -646,7 +646,7 @@ func (b *BuildFilesType) NewGoWork(template string, goVersion string, dirs []str
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:188:5
-func (b *BuildFilesType) SplitComment(s string) *rt.Pair[string, string] {
+func (b *BuildFilesType) SplitComment(s string) (string, string) {
 //line ../../../src/main/kotlin/BuildFiles.kt:190:9
 	quote := ' '
 	i := 0
@@ -661,11 +661,11 @@ func (b *BuildFilesType) SplitComment(s string) *rt.Pair[string, string] {
 //line ../../../src/main/kotlin/BuildFiles.kt:197:17
 			quote = c
 		} else if c == '#' && (i == 0 || strutil.CharAt(s, i-1) == ' ' || strutil.CharAt(s, i-1) == '\t') {
-			return &rt.Pair[string, string]{First: s[0:i], Second: s[i:]}
+			return s[0:i], s[i:]
 		}
 		i++
 	}
-	return &rt.Pair[string, string]{First: s, Second: ""}
+	return s, ""
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:206:13
@@ -716,7 +716,7 @@ func (b *BuildFilesType) YamlDependency(text string, path string, file string) *
 		cr = ""
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:229:9
-	split := b.SplitComment(rt.Deref(b.dependenciesKey(strings.TrimRight(keyLine, string([]rune{'\r'})))))
+	split := rt.MakePair[string, string](b.SplitComment(rt.Deref(b.dependenciesKey(strings.TrimRight(keyLine, string([]rune{'\r'}))))))
 	value := split.First
 	comment := split.Second
 	out := []string{}
@@ -797,7 +797,7 @@ func (b *BuildFilesType) YamlDependency(text string, path string, file string) *
 		}
 //line ../../../src/main/kotlin/BuildFiles.kt:262:13
 		field := strutil.Trim(_t4)
-		if strings.HasPrefix(field, "path:") && b.NormalizeDir(b.SplitComment(field[5:]).First) == want {
+		if strings.HasPrefix(field, "path:") && b.NormalizeDir(rt.MakePair[string, string](b.SplitComment(field[5:])).First) == want {
 //line ../../../src/main/kotlin/BuildFiles.kt:263:108
 			return NewTextEdit(text, false, nil)
 		}
@@ -854,7 +854,7 @@ func (b *BuildFilesType) ConfigSource(text string) string {
 			continue
 		}
 //line ../../../src/main/kotlin/BuildFiles.kt:276:13
-		v := b.NormalizeDir(b.SplitComment(line[7:]).First)
+		v := b.NormalizeDir(rt.MakePair[string, string](b.SplitComment(line[7:])).First)
 		if v != "." && len(v) != 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:277:45
 			return v

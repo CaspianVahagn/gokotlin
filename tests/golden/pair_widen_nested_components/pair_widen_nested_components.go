@@ -36,44 +36,44 @@ func (s *Sq) Area() int {
 func (s *Sq) IsShape_() {}
 
 //line pair_widen_nested_components.kt:6:1
-func NestedClass(p *rt.Pair[*rt.Pair[*Sq, string], int]) *rt.Pair[*rt.Pair[Shape, string], int] {
+func NestedClass(p *rt.Pair[*rt.Pair[*Sq, string], int]) (*rt.Pair[Shape, string], int) {
 //line pair_widen_nested_components.kt:6:84
-	return &rt.Pair[*rt.Pair[Shape, string], int]{First: rt.WidenPair[Shape, string](p.First), Second: p.Second}
+	return rt.WidenPair[Shape, string](p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:7:1
-func Fn(p *rt.Pair[func() *Sq, int]) *rt.Pair[func() Shape, int] {
+func Fn(p *rt.Pair[func() *Sq, int]) (func() Shape, int) {
 //line pair_widen_nested_components.kt:7:59
-	return &rt.Pair[func() Shape, int]{First: func(f func() *Sq) func() Shape {
+	return func(f func() *Sq) func() Shape {
 //line pair_widen_nested_components.kt:7:58
 		return func() Shape {
 //line pair_widen_nested_components.kt:7:58
 			return f()
 		}
 //line pair_widen_nested_components.kt:7:58
-	}(p.First), Second: p.Second}
+	}(p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:8:1
-func AnyOf(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
+func AnyOf(p *rt.Pair[*int, string]) (any, any) {
 //line pair_widen_nested_components.kt:8:54
-	return &rt.Pair[any, any]{First: rt.AnyOrNil(p.First), Second: p.Second}
+	return rt.AnyOrNil(p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:11:1
-func NestedBox(p *rt.Pair[*rt.Pair[*int, string], int]) *rt.Pair[*rt.Pair[any, string], int] {
+func NestedBox(p *rt.Pair[*rt.Pair[*int, string], int]) (*rt.Pair[any, string], int) {
 //line pair_widen_nested_components.kt:11:83
-	return &rt.Pair[*rt.Pair[any, string], int]{First: func(p *rt.Pair[*int, string]) *rt.Pair[any, string] {
+	return func(p *rt.Pair[*int, string]) *rt.Pair[any, string] {
 //line pair_widen_nested_components.kt:11:82
 		return &rt.Pair[any, string]{First: rt.AnyOrNil(p.First), Second: p.Second}
 //line pair_widen_nested_components.kt:11:82
-	}(p.First), Second: p.Second}
+	}(p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:14:1
-func Maybe(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
+func Maybe(p *rt.Pair[*int, string]) (any, any, bool) {
 //line pair_widen_nested_components.kt:14:56
-	return func(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
+	_t1 := func(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
 //line pair_widen_nested_components.kt:14:55
 		if p == nil {
 //line pair_widen_nested_components.kt:14:55
@@ -83,12 +83,19 @@ func Maybe(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
 		return &rt.Pair[any, any]{First: rt.AnyOrNil(p.First), Second: p.Second}
 //line pair_widen_nested_components.kt:14:55
 	}(p)
+//line pair_widen_nested_components.kt:14:56
+	if _t1 == nil {
+//line pair_widen_nested_components.kt:14:56
+		return nil, nil, false
+	}
+//line pair_widen_nested_components.kt:14:56
+	return _t1.First, _t1.Second, true
 }
 
 //line pair_widen_nested_components.kt:15:1
-func MaybeFn(p *rt.Pair[func() *Sq, int]) *rt.Pair[func() Shape, int] {
+func MaybeFn(p *rt.Pair[func() *Sq, int]) (func() Shape, int) {
 //line pair_widen_nested_components.kt:15:70
-	return &rt.Pair[func() Shape, int]{First: func(f func() *Sq) func() Shape {
+	return func(f func() *Sq) func() Shape {
 //line pair_widen_nested_components.kt:15:69
 		if f == nil {
 //line pair_widen_nested_components.kt:15:69
@@ -100,56 +107,56 @@ func MaybeFn(p *rt.Pair[func() *Sq, int]) *rt.Pair[func() Shape, int] {
 			return f()
 		}
 //line pair_widen_nested_components.kt:15:69
-	}(p.First), Second: p.Second}
+	}(p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:18:1
-func Tri(t *rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]) *rt.Triple[any, func(int) Shape, *rt.Pair[Shape, any]] {
+func Tri(t *rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]) (any, func(int) Shape, *rt.Pair[Shape, any]) {
 //line pair_widen_nested_components.kt:18:111
-	return &rt.Triple[any, func(int) Shape, *rt.Pair[Shape, any]]{First: rt.AnyOrNil(t.First), Second: func(f func(int) *Sq) func(int) Shape {
+	return rt.AnyOrNil(t.First), func(f func(int) *Sq) func(int) Shape {
 //line pair_widen_nested_components.kt:18:110
-		return func(p0 int) Shape {
+			return func(p0 int) Shape {
 //line pair_widen_nested_components.kt:18:110
-			return f(p0)
-		}
+				return f(p0)
+			}
 //line pair_widen_nested_components.kt:18:110
-	}(t.Second), Third: func(p *rt.Pair[*Sq, *rune]) *rt.Pair[Shape, any] {
+		}(t.Second), func(p *rt.Pair[*Sq, *rune]) *rt.Pair[Shape, any] {
 //line pair_widen_nested_components.kt:18:110
-		return &rt.Pair[Shape, any]{First: p.First, Second: rt.AnyOrNil(p.Second)}
+			return &rt.Pair[Shape, any]{First: p.First, Second: rt.AnyOrNil(p.Second)}
 //line pair_widen_nested_components.kt:18:110
-	}(t.Third)}
+		}(t.Third)
 }
 
 var Made = 0
 
 //line pair_widen_nested_components.kt:22:1
-func Make(n *int) *rt.Pair[*int, string] {
+func Make(n *int) (*int, string) {
 //line pair_widen_nested_components.kt:22:41
 	Made++
 //line pair_widen_nested_components.kt:22:49
-	return &rt.Pair[*int, string]{First: n, Second: "made"}
+	return n, "made"
 }
 
 //line pair_widen_nested_components.kt:25:1
-func Nullables(p *rt.Pair[*rt.Pair[*Sq, *int64], int]) *rt.Pair[*rt.Pair[Shape, any], int] {
+func Nullables(p *rt.Pair[*rt.Pair[*Sq, *int64], int]) (*rt.Pair[Shape, any], int) {
 //line pair_widen_nested_components.kt:25:81
-	return &rt.Pair[*rt.Pair[Shape, any], int]{First: func(p *rt.Pair[*Sq, *int64]) *rt.Pair[Shape, any] {
+	return func(p *rt.Pair[*Sq, *int64]) *rt.Pair[Shape, any] {
 //line pair_widen_nested_components.kt:25:80
 		return &rt.Pair[Shape, any]{First: rt.IfaceOrNil[Shape](p.First), Second: rt.AnyOrNil(p.Second)}
 //line pair_widen_nested_components.kt:25:80
-	}(p.First), Second: p.Second}
+	}(p.First), p.Second
 }
 
 //line pair_widen_nested_components.kt:26:1
-func Generic[T any](p *rt.Pair[T, *int]) *rt.Pair[any, any] {
+func Generic[T any](p *rt.Pair[T, *int]) (any, any) {
 //line pair_widen_nested_components.kt:26:56
-	return &rt.Pair[any, any]{First: rt.Erase(p.First), Second: rt.AnyOrNil(p.Second)}
+	return rt.Erase(p.First), rt.AnyOrNil(p.Second)
 }
 
 //line pair_widen_nested_components.kt:29:1
-func Mixed(p *rt.Pair[int, *int]) *rt.Pair[*int, any] {
+func Mixed(p *rt.Pair[int, *int]) (*int, any) {
 //line pair_widen_nested_components.kt:29:52
-	return &rt.Pair[*int, any]{First: rt.Ptr(p.First), Second: rt.AnyOrNil(p.Second)}
+	return rt.Ptr(p.First), rt.AnyOrNil(p.Second)
 }
 
 //line pair_widen_nested_components.kt:32:1
@@ -165,21 +172,21 @@ func LazyPair(f func() *rt.Pair[*Sq, int]) func() *rt.Pair[Shape, int] {
 func main() {
 //line pair_widen_nested_components.kt:34:1
 	defer rt.Uncaught()
-	fmt.Println(NestedClass(&rt.Pair[*rt.Pair[*Sq, string], int]{First: &rt.Pair[*Sq, string]{First: NewSq(2), Second: "a"}, Second: 2}).First.First.Area())
-	fmt.Println(Fn(&rt.Pair[func() *Sq, int]{First: func() *Sq {
+	fmt.Println(rt.MakePair[*rt.Pair[Shape, string], int](NestedClass(&rt.Pair[*rt.Pair[*Sq, string], int]{First: &rt.Pair[*Sq, string]{First: NewSq(2), Second: "a"}, Second: 2})).First.First.Area())
+	fmt.Println(rt.MakePair[func() Shape, int](Fn(&rt.Pair[func() *Sq, int]{First: func() *Sq {
 //line pair_widen_nested_components.kt:36:28
 		return NewSq(3)
-	}, Second: 1}).First().Area())
+	}, Second: 1})).First().Area())
 //line pair_widen_nested_components.kt:37:5
-	a := AnyOf(&rt.Pair[*int, string]{First: rt.Ptr(5), Second: "five"})
+	a := rt.MakePair[any, any](AnyOf(&rt.Pair[*int, string]{First: rt.Ptr(5), Second: "five"}))
 	fmt.Println(strconv.FormatBool(rt.Is[int](a.First)) + " " + strconv.Itoa(rt.As[int](a.First, "kotlin.Int")+1))
 //line pair_widen_nested_components.kt:40:5
-	n := AnyOf(&rt.Pair[*int, string]{First: nil, Second: "none"})
+	n := rt.MakePair[any, any](AnyOf(&rt.Pair[*int, string]{First: nil, Second: "none"}))
 	fmt.Println(strconv.FormatBool(n.First == nil) + " " + strconv.FormatBool(rt.Is[int](n.First)) + " " + rt.ToString(n.Second))
-	nb := NestedBox(&rt.Pair[*rt.Pair[*int, string], int]{First: &rt.Pair[*int, string]{First: rt.Ptr(6), Second: "six"}, Second: 1}).First.First
+	nb := rt.MakePair[*rt.Pair[any, string], int](NestedBox(&rt.Pair[*rt.Pair[*int, string], int]{First: &rt.Pair[*int, string]{First: rt.Ptr(6), Second: "six"}, Second: 1})).First.First
 	fmt.Println(strconv.FormatBool(rt.Is[int](nb)) + " " + strconv.Itoa(rt.As[int](nb, "kotlin.Int")*2))
-	fmt.Println(Maybe(nil) == nil)
-	_t1 := Maybe(&rt.Pair[*int, string]{First: rt.Ptr(8), Second: "eight"})
+	fmt.Println(rt.MakePairOk[any, any](Maybe(nil)) == nil)
+	_t1 := rt.MakePairOk[any, any](Maybe(&rt.Pair[*int, string]{First: rt.Ptr(8), Second: "eight"}))
 //line pair_widen_nested_components.kt:45:38
 	var _t2 any
 //line pair_widen_nested_components.kt:45:38
@@ -189,11 +196,11 @@ func main() {
 	}
 //line pair_widen_nested_components.kt:45:5
 	fmt.Println(rt.Is[int](_t2))
-	fmt.Println(MaybeFn(&rt.Pair[func() *Sq, int]{First: nil, Second: 1}).First == nil)
-	_t3 := MaybeFn(&rt.Pair[func() *Sq, int]{First: func() *Sq {
+	fmt.Println(rt.MakePair[func() Shape, int](MaybeFn(&rt.Pair[func() *Sq, int]{First: nil, Second: 1})).First == nil)
+	_t3 := rt.MakePair[func() Shape, int](MaybeFn(&rt.Pair[func() *Sq, int]{First: func() *Sq {
 //line pair_widen_nested_components.kt:47:33
 		return NewSq(4)
-	}, Second: 1}).First
+	}, Second: 1})).First
 //line pair_widen_nested_components.kt:47:48
 	var _t4 Shape
 //line pair_widen_nested_components.kt:47:48
@@ -210,21 +217,21 @@ func main() {
 	}
 //line pair_widen_nested_components.kt:47:5
 	fmt.Println(rt.StrInt(_t5))
-	t := Tri(&rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]{First: rt.Ptr(1.5), Second: func(i int) *Sq {
+	t := rt.MakeTriple[any, func(int) Shape, *rt.Pair[Shape, any]](Tri(&rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]{First: rt.Ptr(1.5), Second: func(i int) *Sq {
 //line pair_widen_nested_components.kt:48:46
 		return NewSq(i)
-	}, Third: &rt.Pair[*Sq, *rune]{First: NewSq(5), Second: rt.Ptr('c')}})
+	}, Third: &rt.Pair[*Sq, *rune]{First: NewSq(5), Second: rt.Ptr('c')}}))
 //line pair_widen_nested_components.kt:49:5
 	fmt.Println(strconv.FormatBool(rt.Is[float64](t.First)) + " " + strconv.Itoa(t.Second(6).Area()) + " " + strconv.Itoa(t.Third.First.Area()) + " " + strconv.FormatBool(rt.Is[rune](t.Third.Second)))
 	m := func(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
 //line pair_widen_nested_components.kt:50:30
 		return &rt.Pair[any, any]{First: rt.AnyOrNil(p.First), Second: p.Second}
 //line pair_widen_nested_components.kt:50:30
-	}(Make(rt.Ptr(9)))
+	}(rt.MakePair[*int, string](Make(rt.Ptr(9))))
 	fmt.Println(strconv.FormatBool(rt.Is[int](m.First)) + " " + strconv.Itoa(Made))
-	nl := Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: nil, Second: nil}, Second: 0}).First
+	nl := rt.MakePair[*rt.Pair[Shape, any], int](Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: nil, Second: nil}, Second: 0})).First
 	fmt.Println(strconv.FormatBool(nl.First == nil) + " " + strconv.FormatBool(nl.Second == nil))
-	nv := Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: NewSq(3), Second: rt.Ptr[int64](4)}, Second: 0}).First
+	nv := rt.MakePair[*rt.Pair[Shape, any], int](Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: NewSq(3), Second: rt.Ptr[int64](4)}, Second: 0})).First
 	_t6 := nv.First
 //line pair_widen_nested_components.kt:55:26
 	var _t7 *int
@@ -235,11 +242,11 @@ func main() {
 	}
 //line pair_widen_nested_components.kt:55:5
 	fmt.Println(rt.StrInt(_t7) + " " + strconv.FormatBool(rt.Is[int64](nv.Second)))
-	g1 := Generic[*Sq](&rt.Pair[*Sq, *int]{First: nil, Second: rt.Ptr(1)})
+	g1 := rt.MakePair[any, any](Generic[*Sq](&rt.Pair[*Sq, *int]{First: nil, Second: rt.Ptr(1)}))
 	fmt.Println(strconv.FormatBool(g1.First == nil) + " " + strconv.FormatBool(rt.Is[int](g1.Second)))
-	g2 := Generic[string](&rt.Pair[string, *int]{First: "s", Second: nil})
+	g2 := rt.MakePair[any, any](Generic[string](&rt.Pair[string, *int]{First: "s", Second: nil}))
 	fmt.Println(strconv.FormatBool(rt.Is[string](g2.First)) + " " + strconv.FormatBool(g2.Second == nil))
-	mx := Mixed(&rt.Pair[int, *int]{First: 1, Second: rt.Ptr(2)})
+	mx := rt.MakePair[*int, any](Mixed(&rt.Pair[int, *int]{First: 1, Second: rt.Ptr(2)}))
 	fmt.Println(strconv.Itoa(rt.Deref(mx.First)+1) + " " + strconv.FormatBool(rt.Is[int](mx.Second)))
 	fmt.Println(LazyPair(func() *rt.Pair[*Sq, int] {
 //line pair_widen_nested_components.kt:62:38
@@ -272,7 +279,7 @@ func main() {
 	to := &rt.Pair[any, any]{First: rt.AnyOrNil(boxed), Second: "eleven"}
 	fmt.Println(rt.Is[int](to.First))
 	fmt.Println(rt.ToString(to.First))
-	x := AnyOf(&rt.Pair[*int, string]{First: rt.Ptr(12), Second: "x"}).First
+	x := rt.MakePair[any, any](AnyOf(&rt.Pair[*int, string]{First: rt.Ptr(12), Second: "x"})).First
 //line pair_widen_nested_components.kt:77:5
 	switch x := x.(type) {
 	case int:

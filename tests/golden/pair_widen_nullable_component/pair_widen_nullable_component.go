@@ -21,54 +21,56 @@ func NewPlan(n int) *Plan {
 }
 
 //line pair_widen_nullable_component.kt:5:1
-func Plan_2(fail bool) *rt.Pair[*Plan, *string] {
+func Plan_2(fail bool) (*Plan, *string) {
 	if fail {
 //line pair_widen_nullable_component.kt:6:15
-		return &rt.Pair[*Plan, *string]{First: nil, Second: rt.Ptr("refused")}
+		return nil, rt.Ptr("refused")
 	}
 //line pair_widen_nullable_component.kt:7:5
-	return &rt.Pair[*Plan, *string]{First: NewPlan(1), Second: nil}
+	return NewPlan(1), nil
 }
 
 //line pair_widen_nullable_component.kt:10:1
-func Counts() *rt.Pair[*int, *string] {
+func Counts() (*int, *string) {
 //line pair_widen_nullable_component.kt:10:49
-	return &rt.Pair[*int, *string]{First: rt.Ptr(3), Second: rt.Ptr("x")}
+	return rt.Ptr(3), rt.Ptr("x")
 }
 
 //line pair_widen_nullable_component.kt:12:1
-func Zeros() *rt.Pair[*int, *string] {
+func Zeros() (*int, *string) {
 //line pair_widen_nullable_component.kt:12:43
-	return &rt.Pair[*int, *string]{First: rt.Ptr(0), Second: rt.Ptr("")}
+	return rt.Ptr(0), rt.Ptr("")
 }
 
 //line pair_widen_nullable_component.kt:14:1
-func Tri(p *Plan) *rt.Triple[*int, *string, *Plan] {
+func Tri(p *Plan) (*int, *string, *Plan) {
 //line pair_widen_nullable_component.kt:14:69
-	return &rt.Triple[*int, *string, *Plan]{First: rt.Ptr(1), Second: rt.Ptr("two"), Third: p}
+	return rt.Ptr(1), rt.Ptr("two"), p
 }
 
 //line pair_widen_nullable_component.kt:16:1
-func Others() *rt.Triple[*float64, *bool, *rune] {
+func Others() (*float64, *bool, *rune) {
 //line pair_widen_nullable_component.kt:16:73
-	return &rt.Triple[*float64, *bool, *rune]{First: rt.Ptr(1.5), Second: rt.Ptr(false), Third: rt.Ptr('c')}
+	return rt.Ptr(1.5), rt.Ptr(false), rt.Ptr('c')
 }
 
 //line pair_widen_nullable_component.kt:18:1
-func FromVar() *rt.Pair[*int, *string] {
+func FromVar() (*int, *string) {
 	p := &rt.Pair[int, string]{First: 4, Second: "four"}
-	return rt.WidenPair[*int, *string](p)
+	_t1 := rt.WidenPair[*int, *string](p)
+//line pair_widen_nullable_component.kt:20:5
+	return _t1.First, _t1.Second
 }
 
 //line pair_widen_nullable_component.kt:23:1
-func Maybe(none bool) *rt.Pair[int, string] {
+func Maybe(none bool) (int, string, bool) {
 //line pair_widen_nullable_component.kt:23:52
 	if none {
 //line pair_widen_nullable_component.kt:23:58
-		return nil
+		return 0, "", false
 	}
 //line pair_widen_nullable_component.kt:23:68
-	return &rt.Pair[int, string]{First: 7, Second: "seven"}
+	return 7, "seven", true
 }
 
 //line pair_widen_nullable_component.kt:25:1
@@ -86,38 +88,26 @@ func Show(p *rt.Pair[*int, *string]) string {
 func main() {
 //line pair_widen_nullable_component.kt:27:1
 	defer rt.Uncaught()
-	_t1 := Plan_2(true)
-//line pair_widen_nullable_component.kt:28:10
-	p := _t1.First
-//line pair_widen_nullable_component.kt:28:13
-	problem := _t1.Second
+	p, problem := Plan_2(true)
 	fmt.Println(strconv.FormatBool(p == nil) + " " + rt.StrString(problem))
-	_t2 := Plan_2(false)
-//line pair_widen_nullable_component.kt:30:10
-	q := _t2.First
-//line pair_widen_nullable_component.kt:30:13
-	none := _t2.Second
-	var _t3 *int
+	q, none := Plan_2(false)
+	var _t1 *int
 //line pair_widen_nullable_component.kt:31:19
 	if q != nil {
 //line pair_widen_nullable_component.kt:31:19
-		_t3 = rt.Ptr(q.N)
+		_t1 = rt.Ptr(q.N)
 	}
 //line pair_widen_nullable_component.kt:31:5
-	fmt.Println(rt.StrInt(_t3) + " " + rt.StrString(none))
-	fmt.Println(rt.ToString(Counts()))
-	_t4 := Zeros()
-//line pair_widen_nullable_component.kt:33:10
-	z := _t4.First
-//line pair_widen_nullable_component.kt:33:13
-	e := _t4.Second
+	fmt.Println(rt.StrInt(_t1) + " " + rt.StrString(none))
+	fmt.Println(rt.ToString(rt.MakePair[*int, *string](Counts())))
+	z, e := Zeros()
 	fmt.Println(strconv.FormatBool(z == nil) + " " + strconv.Itoa(rt.Deref(z)+1) + " [" + rt.StrString(e) + "] " + strconv.FormatBool(e == nil))
 	shared := NewPlan(3)
-	t := Tri(shared)
+	t := rt.MakeTriple[*int, *string, *Plan](Tri(shared))
 	fmt.Println(rt.StrInt(t.First) + " " + rt.StrString(t.Second) + " " + strconv.FormatBool(t.Third == shared))
-	fmt.Println(rt.ToString(Others()))
-	fmt.Println(rt.ToString(FromVar()))
+	fmt.Println(rt.ToString(rt.MakeTriple[*float64, *bool, *rune](Others())))
+	fmt.Println(rt.ToString(rt.MakePair[*int, *string](FromVar())))
 	fmt.Println(Show(&rt.Pair[*int, *string]{First: rt.Ptr(5), Second: rt.Ptr("five")}))
-	fmt.Println(Show(rt.WidenPair[*int, *string](Maybe(false))))
-	fmt.Println(Show(rt.WidenPair[*int, *string](Maybe(true))))
+	fmt.Println(Show(rt.WidenPair[*int, *string](rt.MakePairOk[int, string](Maybe(false)))))
+	fmt.Println(Show(rt.WidenPair[*int, *string](rt.MakePairOk[int, string](Maybe(true)))))
 }

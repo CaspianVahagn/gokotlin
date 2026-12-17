@@ -551,15 +551,15 @@ func MaybeList(n int) []int {
 }
 
 //line export_types.kt:111:1
-func PairOf(a int, b string) *rt.Pair[int, string] {
+func PairOf(a int, b string) (int, string) {
 //line export_types.kt:111:62
-	return &rt.Pair[int, string]{First: a, Second: b}
+	return a, b
 }
 
 //line export_types.kt:113:1
-func Swap(p *rt.Pair[int, string]) *rt.Pair[string, int] {
+func Swap(p *rt.Pair[int, string]) (string, int) {
 //line export_types.kt:113:76
-	return &rt.Pair[string, int]{First: p.Second, Second: p.First}
+	return p.Second, p.First
 }
 
 //line export_types.kt:115:1
@@ -668,7 +668,7 @@ func main() {
 	fmt.Println(OrMinusOne(nil))
 	fmt.Println(SizeOrNeg(nil))
 	fmt.Println(rt.ToStringNull(MaybeList(-1)))
-	fmt.Println(rt.ToString(Swap(PairOf(1, "one"))))
+	fmt.Println(rt.ToString(rt.MakePair[string, int](Swap(rt.MakePair[int, string](PairOf(1, "one"))))))
 	_t2 := Attempt(4)
 //line export_types.kt:152:24
 	var _t3 *int

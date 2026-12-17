@@ -119,9 +119,9 @@ func Scores() map[string]*float64 {
 }
 
 //line map_nullable_value_from_tuple.kt:7:1
-func ScoresPair() *rt.Pair[map[string]*float64, int] {
+func ScoresPair() (map[string]*float64, int) {
 //line map_nullable_value_from_tuple.kt:7:70
-	return &rt.Pair[map[string]*float64, int]{First: Scores(), Second: 2}
+	return Scores(), 2
 }
 
 //line map_nullable_value_from_tuple.kt:9:1
@@ -132,7 +132,7 @@ func main() {
 	fmt.Println(rt.StrDouble(t.First["a"]))
 	fmt.Println(rt.StrDouble(t.First["b"]))
 	fmt.Println(rt.StrDouble(t.First["z"]))
-	fmt.Println(rt.StrDouble(ScoresPair().First["a"]))
+	fmt.Println(rt.StrDouble(rt.MakePair[map[string]*float64, int](ScoresPair()).First["a"]))
 	tr := &rt.Triple[int, string, map[string]*float64]{First: 1, Second: "x", Third: Scores()}
 	fmt.Println(rt.StrDouble(tr.Third["z"]))
 	m1 := t.First

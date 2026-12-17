@@ -203,7 +203,7 @@ func parseTaskLine(line string) []*ListedTask {
 				i++
 				continue
 			}
-			key := readJsonString(line, i)
+			key := rt.MakePair[string, int](readJsonString(line, i))
 			i = key.Second
 			for i < len(line) && strutil.CharAt(line, i) != ':' {
 //line ../../../src/main/kotlin/GradleTasks.kt:69:55
@@ -216,7 +216,7 @@ func parseTaskLine(line string) []*ListedTask {
 				i++
 			}
 //line ../../../src/main/kotlin/GradleTasks.kt:72:13
-			value := readJsonString(line, i)
+			value := rt.MakePair[string, int](readJsonString(line, i))
 			i = value.Second
 			members[key.First] = value.First
 		}
@@ -261,7 +261,7 @@ func parseTaskLine(line string) []*ListedTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:82:1
 
 // The JSON string that starts at the quote at [start]: its text and the index after the closing quote.
-func readJsonString(text string, start int) *rt.Pair[string, int] {
+func readJsonString(text string, start int) (string, int) {
 	sb := new(strings.Builder)
 	i := start + 1
 	for i < len(text) && strutil.CharAt(text, i) != '"' {
@@ -303,7 +303,7 @@ func readJsonString(text string, start int) *rt.Pair[string, int] {
 			i++
 		}
 	}
-	return &rt.Pair[string, int]{First: sb.String(), Second: i + 1}
+	return sb.String(), i + 1
 }
 
 //line ../../../src/main/kotlin/GradleTasks.kt:108:1

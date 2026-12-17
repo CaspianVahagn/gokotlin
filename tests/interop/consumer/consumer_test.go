@@ -18,9 +18,9 @@ func TestLibrary(t *testing.T) {
 	if got := shapes.Total(list); got != 7 {
 		t.Fatalf("Total = %v", got)
 	}
-	best := shapes.Largest(list)
-	if best.First != "rect" || best.Second != 6 {
-		t.Fatalf("Largest = %v", best)
+	name, area := shapes.Largest(list)
+	if name != "rect" || area != 6 {
+		t.Fatalf("Largest = %v, %v", name, area)
 	}
 	if shapes.UnitInch.String() != "INCH" || len(shapes.UnitEntries) != 2 {
 		t.Fatalf("unit %v", shapes.UnitEntries)

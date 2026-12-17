@@ -13,9 +13,9 @@ import (
 var Seen = &[]*rt.Pair[int, int]{}
 
 //line inline_pair_escape.kt:17:1
-func NotInline(a int) *rt.Pair[int, int] {
+func NotInline(a int) (int, int) {
 //line inline_pair_escape.kt:17:55
-	return &rt.Pair[int, int]{First: a, Second: a * a}
+	return a, a * a
 }
 
 //line inline_pair_escape.kt:19:1
@@ -69,10 +69,6 @@ func main() {
 //line inline_pair_escape.kt:29:13
 	f := _t5.Second
 	fmt.Println(strconv.Itoa(e) + " " + strconv.Itoa(f))
-	_t6 := NotInline(4)
-//line inline_pair_escape.kt:31:10
-	g := _t6.First
-//line inline_pair_escape.kt:31:13
-	h := _t6.Second
+	g, h := NotInline(4)
 	fmt.Println(strconv.Itoa(g) + " " + strconv.Itoa(h))
 }

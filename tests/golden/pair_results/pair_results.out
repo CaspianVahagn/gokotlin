@@ -1,0 +1,42 @@
+go|kotlin
+negative 3
+zero 0
+even 2
+odd 7
+(2, 1)
+(5, 3)
+(x, yz)
+paragraph(## title) NoChildren
+paragraph(text) NoChildren
+heading(2) Children
+heading(0) Children
+heading(0) Children
+paragraph(## title) NoChildren
+paragraph(text) NoChildren
+heading(3) Children
+(a, 2)
+null
+heading(2)
+null
+k 6 KOTLIN
+(1, heading(2), found)
+null
+(1, a)
+(3, b)
+null
+10 -> 15 (15)
+(v, v)
+paragraph(registered)
+null
+(2, 9)
+(0, -1)
+(0, 1)
+1
+12
+next 1
+next 0
+(4, ok)
+null
+go 2
+thrown empty
+7 item7

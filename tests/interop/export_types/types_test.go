@@ -145,6 +145,35 @@ func TestInterfaceImplementedByGo(t *testing.T) {
 	}
 }
 
+// a Go type that implements a Kotlin interface whose methods have Pair results (P-349): the same Go results, the marker too
+type goSplitter struct{}
+
+func (goSplitter) Split(s string) (string, string, bool) {
+	k, v, ok := strings.Cut(s, "=")
+	return k, v, ok
+}
+
+func (goSplitter) Named(s string) (shapes.Named, int) {
+	if s == "" {
+		return nil, 0
+	}
+	return goNamed{s}, len(s)
+}
+
+func (goSplitter) IsSplitter_() {}
+
+func TestPairResultsImplementedByGo(t *testing.T) {
+	if got := shapes.SplitAll(goSplitter{}, []string{"a=1", "b", "c=2"}); got != "a|1;c|2;" {
+		t.Errorf("SplitAll = %q", got)
+	}
+	if got := shapes.FirstNamed(goSplitter{}, "go"); got != "go#2" {
+		t.Errorf("FirstNamed = %q", got)
+	}
+	if got := shapes.FirstNamed(goSplitter{}, ""); got != "none" {
+		t.Errorf("FirstNamed(empty) = %q", got)
+	}
+}
+
 // fun interface Handler: a Go func is HandlerFunc (or any type with Handle and the marker IsHandler_)
 func TestFunInterface(t *testing.T) {
 	h := shapes.HandlerFunc(func(x int) int { return x + 1 })
@@ -251,15 +280,17 @@ func TestNullables(t *testing.T) {
 	}
 }
 
-// Pair / Result in a signature are rt types (ADR-0030 #12)
+// A Pair result is Go results; a Pair parameter and Result are rt types (ADR-0030 #12, P-349)
 func TestRtTypes(t *testing.T) {
-	var p *rt.Pair[int, string] = shapes.PairOf(1, "one")
-	if p.First != 1 || p.Second != "one" {
-		t.Errorf("PairOf: %+v", p)
+	var n int
+	var str string
+	n, str = shapes.PairOf(1, "one")
+	if n != 1 || str != "one" {
+		t.Errorf("PairOf: %v, %v", n, str)
 	}
-	s := shapes.Swap(p)
-	if s.First != "one" || s.Second != 1 {
-		t.Errorf("Swap: %+v", s)
+	s, i := shapes.Swap(&rt.Pair[int, string]{First: n, Second: str})
+	if s != "one" || i != 1 {
+		t.Errorf("Swap: %v, %v", s, i)
 	}
 	var ok *rt.Result[int] = shapes.Attempt(4)
 	if ok.IsFailure() || ok.Value() != 8 {

@@ -3,7 +3,7 @@
 # rt github.com/CaspianVahagn/gokotlin/rt v0.10.1-alpha
 # uses rt = github.com/CaspianVahagn/gokotlin/rt
 shapes: func Explode(string) int
-shapes: func Largest([]Shape) *rt.Pair[string, float64]
+shapes: func Largest([]Shape) (string, float64)
 shapes: type NegativeSize struct
 shapes: field NegativeSize.ExceptionBase rt.ExceptionBase
 shapes: method (*NegativeSize) AddSuppressed(rt.Throwable)

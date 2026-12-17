@@ -642,7 +642,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		_t3 = "relative"
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:211:5
-	compiled := CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t3, rt.Ptr(stage), stubs.Files), tui_)
+	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t3, rt.Ptr(stage), stubs.Files), tui_))
 	IdeStubsAfterCompile(binder, project)
 	response := compiled.Second
 	if compiled.First != 0 || response == nil {

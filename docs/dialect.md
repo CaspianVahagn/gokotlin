@@ -1159,6 +1159,43 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
   order of the arguments. An exit may be an `if` / `when` of such tuples, another such inline call, a `run { ... a to b }` or a `throw`. A tuple that is
   stored, passed, compared or returned as it is at some exit keeps the pair; when the inlined body names a variable like a component, the exits assign
   `_t<n>` temporaries that the components then read.
+- **A `Pair` / `Triple` result is Go results (P-349, [ADR-0055](adr/0055-struct-values.md) phase 3, 0.11.0).** A function, member or interface
+  method whose *root declaration* (the member that an override follows; the function itself when it overrides nothing) declares the result
+  `Pair<A, B>`, `Triple<A, B, C>` or a nullable one has the Go results of the components: `fun split(s: String): Pair<String, String>` is
+  `func Split(s string) (string, string)`, `fun open(line: String): Pair<Node, State>?` of an interface is `Open(line string) (Node, State)`. Overrides and
+  implementations follow the root (also delegation by `by`, a default method of an interface, an open class's `self` dispatch), so every implementation has the
+  same Go signature in every compilation. The Kotlin source does not change; the exported Go signature does (see Export to Go).
+
+  | Kotlin | Go |
+  |---|---|
+  | `return Pair(a, b)`, `return a to b`, `return Triple(a, b, c)`, also in the branches of an `if` / `when` and as an expression body | `return a, b` / `return a, b, c` |
+  | `return p` (any other pair) | `return p.First, p.Second` (`_t1 := p` first when it is not a variable) |
+  | `return g()` of a function with the same Go results | `return g()` |
+  | `val (a, b) = f()`, `val (_, b) = f()`, `f()` as a statement | `a, b := f()`, `_, b := f()`, `f()`: no pair |
+  | `val p = f()`, `f()` as an argument, an element, in `==`, a template, `f().first` | the pair made at the call: `rt.MakePair[A, B](f())` / `rt.MakeTriple` |
+  | `::f`, `obj::f`, `Type::f` | an adapter that makes the pair of the function type: `func(p0 int) *rt.Pair[int, string] { return rt.MakePair[int, string](F(p0)) }` (a bound receiver that is not a `val` or parameter is evaluated once, when the reference is made) |
+
+  **Null of a nullable result.** The *niche* is the first component whose Kotlin type is a non-null class, object or interface of the program (yours or a
+  gokotlin library's; not a value class, enum, `fun interface`, a class of the standard library or of a Go package): Go `nil` is never its value, so null is
+  that component `nil` and there is no extra result. Without such a component the results end with `ok bool` (`false` is null):
+
+  ```kotlin
+  fun open(line: String): Pair<Node, State>?          // Open(line string) (Node, State)      null: return nil, 0
+  fun nodeAt(i: Int): Pair<Int, Node>?                 // NodeAt(i int) (int, Node)            null: return 0, nil   (the niche is the 2nd)
+  fun keyValue(s: String): Pair<String, Int>?          // KeyValue(s string) (string, int, bool) null: return "", 0, false
+  fun <A, B> firstWith(xs: List<A>, b: B): Pair<A, B>? // FirstWith[A, B any](xs []A, b B) (A, B, bool)
+  ```
+
+  `val (node, state) = parser.open(line) ?: continue` is `node, state := parser.Open(line); if node == nil { continue }` (with the flag
+  `k, v, _t1 := KeyValue(s); if !_t1 { continue }`; `?: break`, `?: return`, `?: throw` the same); a nullable result kept as a value is made only when non-null
+  (`rt.MakePairNil1(f())`, `rt.MakePairNil2`, `rt.MakePairOk`, `rt.MakeTripleNil1` ...). An override with a non-null result (`override fun open(line: String):
+  Pair<Node, State>`) keeps the root's form: `return x, y` (with the flag `return x, y, true`).
+
+  Not affected: `inline` functions (above), lambdas, local functions and function types (`() -> Pair<A, B>` stays `func() *rt.Pair[A, B]`), properties of
+  type `Pair`, a generic `T` result instantiated with a pair, `Result<Pair<...>>`, `operator` functions, members that implement a method of a Go interface
+  (P-113), the stdlib, and a `@Throws` function (`(*rt.Pair[A, B], error)` as before; its `(A, B, error)` form is P-363). Reported: an override whose own
+  component type is another Go type than the root's (`override fun open(): Pair<Paragraph, State>` of `Pair<Node, State>?`: Go has no covariant results;
+  declare `Pair<Node, State>`), and a member that overrides two members with different Go forms (`class Both : A, B<Pair<Int, Int>>` of `A.get(): Pair<Int, Int>` and `B<T>.get(): T`; it compiled before 0.11.0, with the pair).
 - Variance (S3-27, P-192): Kotlin's `Pair<out A, out B>` is covariant, Go's generic type is not. Where a tuple of other type arguments is expected
   (an argument, a declared variable, a return), a new tuple of the target type is made. A literal `Pair(a, b)` / `a to b` / `Triple(...)` is
   made as the literal of the target type, each argument converted as any argument is (`return Pair(null, "refused")` as a `Pair<Plan?, String?>`
@@ -2887,7 +2924,7 @@ errors.As(err, &pe)                    // the error IS the Kotlin exception: the
 errors.Is(err, strconv.ErrSyntax)      // the cause chain (Unwrap) is the Kotlin cause chain
 ```
 
-- The exported name is the wrapper; the body is the unexported `parseUser`, which panics. A `Unit` function returns just `error`, a function with a `Pair` / `Triple` result still has one result value (`(*rt.Pair[A, B], error)`). A success returns a literal `nil` (never a typed nil).
+- The exported name is the wrapper; the body is the unexported `parseUser`, which panics. A `Unit` function returns just `error`, a function with a `Pair` / `Triple` result still has one result value (`(*rt.Pair[A, B], error)`; the Go results of P-349, `(A, B, error)`, are P-363). A success returns a literal `nil` (never a typed nil).
 - Kotlin code of **the same package** calls the body directly: the exception passes through as in any Kotlin function (`try` / `catch` behave as always). Kotlin code of **another package** of the project calls the wrapper and throws its error again (`rt.Must(core.ParseUser(s))`, `rt.Check(core.Verify(n))`, `rt.Rethrow` underneath): the same exception object, so the stack still shows the place of the original `throw`.
 - Allowed on a **public top-level function** (extensions too) and a **public method of a final class**. Everything else is an error at the declaration: a member of an interface, of an open or abstract class, an override (they cannot add a result), a private or internal function (no Go consumer), an object / companion member, a member function with type parameters of its own (it is a Go function), `inline` functions, `main`. A **generic** top-level function and a member of a generic final class are allowed (P-139): the wrapper repeats the type parameters (`func First[T any](xs []T) (T, error)`, `func (b *Box[T]) Get() (T, error)`) and passes them to the body; a Kotlin caller of another package passes the type arguments (`core.First[int](xs)`). A `suspend` function is allowed (see below).
 - `::parseUser` of a `@Throws` function in its own package is the body; from another package it is an error (call it in a lambda).
@@ -2965,7 +3002,8 @@ Every row is one assertion of `tests/interop/export_types/types_test.go` (a Go p
 | `List<T>`, `Map<K, V>`, `Set<T>` | `[]T`, `map[K]V`, `map[T]struct{}` |
 | `String?`, `Int?` | `*string`, `*int` (`rt.Ptr(5)` makes one) |
 | `List<T>?` | `[]T`: nil is `null`, **and** an empty list (Q292); `maybeList(-1)` gives nil |
-| `Pair<A, B>`, `Result<T>` | `*rt.Pair[A, B]` (fields `First`, `Second`), `*rt.Result[T]` (`IsFailure()`, `Value()`, `Exception()`): public signatures mention `rt` types, which is accepted (ADR-0030 #12), `rt` is versioned with the compiler (ADR-0022) |
+| `Pair<A, B>` / `Triple<A, B, C>` result of a function or method | Go results `(A, B)` / `(A, B, C)` (P-349; a nullable one has a `nil` niche component or a trailing `ok bool`, see [Pair, Triple and destructuring](#pair-triple-and-destructuring-s2-08)): `name, area := shapes.Largest(list)`. A Go type that implements a Kotlin interface with such a method declares the same results |
+| `Pair<A, B>` elsewhere (parameter, property, element, function type, `@Throws` result), `Result<T>` | `*rt.Pair[A, B]` (fields `First`, `Second`), `*rt.Result[T]` (`IsFailure()`, `Value()`, `Exception()`): public signatures mention `rt` types, which is accepted (ADR-0030 #12), `rt` is versioned with the compiler (ADR-0022) |
 | `class AppError(message: String, val code: Int) : Exception(message)` | `*AppError` is a Go `error`; a thrown one is a panic, `rt.Try` / `errors.As(err, &ae)` reach it and its fields |
 
 - **A `val` of a final class is a field that Go can write** (`n.V = 3`): Kotlin code does not expect it, so a Go consumer must not write a `val` field. Changing `val x = 1` into `val x get() = 1` turns the field `X` into the method `X()`: an API break that Kotlin does not see, which the API listing (P-43) is for (Q285).
@@ -3015,7 +3053,8 @@ geom: field Circle.Radius float64
 geom: method (*Circle) Grow(float64) *Circle
 geom: func Distance(*Point, *Point) float64
 geom: func FirstOr[T any]([]T, T) T
-geom: func Pair(int, string) *rt.Pair[int, string]
+geom: func Pair(int, string) (int, string)
+geom: func Pairs([]int) []*rt.Pair[int, string]
 geom: type Color int
 geom: const ColorRed Color
 geom: var ColorEntries []Color

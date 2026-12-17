@@ -5,6 +5,7 @@
 Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` / `Triple` results in 0.11.0 (P-349), Q812 box in phase 1 then `rt.Opt[T]` in phase 2 (P-348), no niche form. Open points Q813 .. Q816 (P-332, research)
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
+Phase 2 implemented in P-348 (2026-12-16), phase 3 in P-349 (2026-12-17, see the end of section 2).
 
 ## Date
 
@@ -152,6 +153,25 @@ Go signature, and a Go type can implement the interface (`Open(...) (ast.Node, S
 Not affected: inline functions (P-331), lambdas and function types, a property of type `Pair` (a field), a generic `T` result instantiated with a pair,
 `Result<Pair<...>>`, members that implement a Go method (P-113, unchanged). A `@Throws` function with such a result is `(A, B, error)` (in the ticket; reported
 until done). A `suspend` function follows the same rule.
+
+*Phase 3 implemented (P-349, 2026-12-17), automatic (Q811), for 0.11.0.* As above, decided by `PairResults` (backend) on the root declarations
+only: the members an override follows up to the ones that override nothing; all of them must give the same form, else the member is reported. A root
+qualifies when it is a top-level function or a member of a class, object or interface of the program (origin `DEFINED`), not `inline`, not an accessor, not
+an `operator` (the conventions call it in shapes of their own), not a local function, not a member of a `fun interface`, not a Go stub, intrinsic or
+`external`, nothing of the stdlib. The niche is the first component whose Kotlin type is a non-null class (final, open, abstract, sealed), object or
+interface (not a `fun interface`) of the program or a gokotlin library, not a value class or enum; without one the results end with `ok bool`. The
+implementation keeps the pair as the expression form of a call ("box canonical", as P-348's `rt.Opt`): `rt.MakePair[A, B](f())` / `rt.MakeTriple`, for a
+nullable result `rt.MakePairNil1` / `MakePairNil2` / `MakeTripleNil1..3` (nil when the niche is nil) or `rt.MakePairOk` / `rt.MakeTripleOk` (new in rt), so
+every existing use of a pair stays correct; the uses that do not need it read the results: `GoMultiResultLowering` groups `val (a, b) = f()` (also with
+the elvis of a nullable result that jumps, `?: continue` / `?: return` / `?: break` / `?: throw`) into `a, b := f()` plus the test of the niche or flag, a call as a
+statement drops its results, `return g()` of the same Go results passes them on, and `return Pair(a, b)` / `a to b` / `Triple(...)` / `null` are the values
+(any other pair is unpacked through a variable, also the result temporary of a `try` closure). A reference is an adapter that makes the pair (a bound
+receiver that can change is evaluated once, when the reference is made). Deviations: a covariant override is supported where its component types have the
+root's Go types (the nullability, `Pair<Node, State>` of `Pair<Node, State>?`); one that narrows a component's Go type (`Pair<Paragraph, State>`) is
+reported, because a call through the class would need the narrower Go value (Go has no covariant results; it was reported before as well, as a covariant result); so is a
+member whose roots disagree, which compiled before with the pair. A `@Throws` function keeps the pair, `(*rt.Pair[A, B], error)` (its `(A, B, error)` form is the follow-up P-363);
+`suspend` follows the rule. Goldens `pair_results`, `pair_results_call_sites` (with `.escape`
+files: no `&rt.Pair` where every caller destructures), `pair_results_unsupported`; rt `TestMakePairResults`.
 
 ### 3. Go structs from bindings held by value (chosen for immutable value types; phase 4, after P-310)
 

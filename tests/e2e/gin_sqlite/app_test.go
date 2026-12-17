@@ -167,9 +167,9 @@ func TestBlobRoundTrip(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := store.BlobRoundTrip(db, tc.in)
-			if got.Second != "blob" || fmt.Sprint(got.First) != fmt.Sprint(tc.in) {
-				t.Fatalf("round trip = %v as %s, want %v as blob", got.First, got.Second, tc.in)
+			data, kind := store.BlobRoundTrip(db, tc.in) // a Pair result is Go results (P-349)
+			if kind != "blob" || fmt.Sprint(data) != fmt.Sprint(tc.in) {
+				t.Fatalf("round trip = %v as %s, want %v as blob", data, kind, tc.in)
 			}
 			if n := store.BlobAsAny(db, tc.in); n != len(tc.in) {
 				t.Fatalf("scanned into an Any?: %d, want %d", n, len(tc.in))

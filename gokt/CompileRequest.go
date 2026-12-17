@@ -364,7 +364,7 @@ func ParseCompileResponse(text string) *CompileResponse {
 // Compiles [project]: writes the request, sends it to the compiler daemon of the toolchain (P-254, [compileViaDaemon]) or, when that cannot take it, starts
 // `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME` and the binder's environment as for a command
 // line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
-func CompileViaJvm(s *Settings, version string, classpath string, project *ResolvedProject, options *CompileOptions, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
+func CompileViaJvm(s *Settings, version string, classpath string, project *ResolvedProject, options *CompileOptions, tui_ *tui.Tui) (int, *CompileResponse) {
 //line ../../../src/main/kotlin/CompileRequest.kt:131:5
 	server := s.CompileServer
 	var address *string
@@ -393,10 +393,10 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 //line ../../../src/main/kotlin/CompileRequest.kt:138:27
 		rt.Check(os.Remove(response))
 	}
-	viaDaemon := CompileViaDaemon(s, version, classpath, project, tui_)
+	viaDaemon := rt.MakePairOk[int, *CompileResponse](CompileViaDaemon(s, version, classpath, project, tui_))
 	if viaDaemon != nil {
 //line ../../../src/main/kotlin/CompileRequest.kt:141:28
-		return viaDaemon
+		return viaDaemon.First, viaDaemon.Second
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:142:5
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
@@ -439,7 +439,7 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 	code := RunInherited(java, result_1, env, nil)
 	if code != 0 {
 //line ../../../src/main/kotlin/CompileRequest.kt:146:20
-		return &rt.Pair[int, *CompileResponse]{First: code, Second: nil}
+		return code, nil
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:147:18
 	var _t5 *CompileResponse
@@ -479,10 +479,10 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 //line ../../../src/main/kotlin/CompileRequest.kt:151:9
 	if _t6 {
 //line ../../../src/main/kotlin/CompileRequest.kt:151:9
-		return _t7
+		return _t7.First, _t7.Second
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:147:5
 	answer := _t5
 //line ../../../src/main/kotlin/CompileRequest.kt:156:5
-	return &rt.Pair[int, *CompileResponse]{First: answer.Exit, Second: answer}
+	return answer.Exit, answer
 }
