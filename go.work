@@ -6,4 +6,4 @@ use (
 	./gokt
 )
 
-replace github.com/CaspianVahagn/gokotlin/rt v0.11.0-alpha => ./rt
+replace github.com/CaspianVahagn/gokotlin/rt v0.12.0-alpha => ./rt
