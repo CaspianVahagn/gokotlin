@@ -124,9 +124,16 @@ func ViaProperty(h *Holder, start int) string {
 
 //line smart_cast_if_else.kt:41:1
 func ViaReceiver(h *Holder, start int) string {
-	if rt.Is[*Text](h.Last) && h.Last.(*Text).Start == start && !h.Last.(*Text).Soft() {
-		return "same " + strconv.Itoa(h.Last.(*Text).Stop)
+	if _t1, _t2 := h.Last.(*Text); _t2 {
+//line smart_cast_if_else.kt:42:27
+		if _t1.Start == start {
+//line smart_cast_if_else.kt:42:52
+			if !_t1.Soft() {
+				return "same " + strconv.Itoa(_t1.Stop)
+			}
+		}
 	}
+//line smart_cast_if_else.kt:45:9
 	return "new"
 }
 

@@ -230,13 +230,15 @@ func Describe(x any) string {
 
 //line smart_cast_type_assertion.kt:43:1
 func Big(x any) bool {
+//line smart_cast_type_assertion.kt:43:28
+	_, _t1 := x.(Shape)
 //line smart_cast_type_assertion.kt:43:54
-	return rt.Is[Shape](x) && x.(Shape).Area() > 3
+	return _t1 && x.(Shape).Area() > 3
 }
 
 //line smart_cast_type_assertion.kt:45:1
 func Guarded(x any) int {
-	if !rt.Is[Shape](x) {
+	if _, _t1 := x.(Shape); !_t1 {
 //line smart_cast_type_assertion.kt:46:22
 		return -1
 	}
@@ -413,32 +415,32 @@ func NotLeaving(x Shape) (result int) {
 //line smart_cast_type_assertion.kt:136:1
 func Mutable(start any) int {
 	v := start
-	if rt.Is[Shape](v) {
+	if _, _t1 := v.(Shape); _t1 {
 		v = "text"
-		var _t1 int
+		var _t2 int
 //line smart_cast_type_assertion.kt:140:16
 		func() {
 //line smart_cast_type_assertion.kt:140:16
 			defer func() {
 //line smart_cast_type_assertion.kt:140:16
-				if _t2 := recover(); _t2 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line smart_cast_type_assertion.kt:140:16
-					switch rt.ToThrowable(_t2).(type) {
+					switch rt.ToThrowable(_t3).(type) {
 					case rt.ClassCastException:
 //line smart_cast_type_assertion.kt:143:13
-						_t1 = -4
+						_t2 = -4
 					default:
 //line smart_cast_type_assertion.kt:140:16
-						panic(_t2)
+						panic(_t3)
 					}
 				}
 //line smart_cast_type_assertion.kt:140:16
 			}()
-			_t1 = rt.As[Shape](v.(string), "Shape").Area()
+			_t2 = rt.As[Shape](v.(string), "Shape").Area()
 //line smart_cast_type_assertion.kt:140:16
 		}()
 //line smart_cast_type_assertion.kt:140:9
-		return _t1
+		return _t2
 	}
 //line smart_cast_type_assertion.kt:146:5
 	return 0
@@ -449,20 +451,20 @@ var Current any = NewSq(1)
 //line smart_cast_type_assertion.kt:151:1
 func Reassigned() (result int) {
 	var y any = NewCircle(1)
-	if rt.Is[Shape](y) {
+	if _, _t1 := y.(Shape); _t1 {
 		y = "no longer a shape"
 	}
 	defer func() {
 //line smart_cast_type_assertion.kt:156:12
-		if _t1 := recover(); _t1 != nil {
+		if _t2 := recover(); _t2 != nil {
 //line smart_cast_type_assertion.kt:156:12
-			switch rt.ToThrowable(_t1).(type) {
+			switch rt.ToThrowable(_t2).(type) {
 			case rt.ClassCastException:
 //line smart_cast_type_assertion.kt:159:9
 				result = -2
 			default:
 //line smart_cast_type_assertion.kt:156:12
-				panic(_t1)
+				panic(_t2)
 			}
 		}
 //line smart_cast_type_assertion.kt:156:12

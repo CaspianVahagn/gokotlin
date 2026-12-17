@@ -18,7 +18,7 @@ func CCE(from, to string) ClassCastException {
 func As[T any](x any, to string) (v T) {
 	var ok bool
 	if v, ok = x.(T); !ok { // this shape costs 80, the budget of the inliner: a rewrite that is one node longer is a call again (the .escape pin of golden `cast_inline` fails)
-		castFail(x, to)
+		CastFail(x, to)
 	}
 	return
 }
@@ -28,16 +28,17 @@ func As[T any](x any, to string) (v T) {
 func AsView[T any](x any, to string) T {
 	v, ok := assert[T](x)
 	if !ok {
-		castFail(x, to)
+		CastFail(x, to)
 	}
 	return v
 }
 
-// castFail throws the exception of a failed `x as to`: NullPointerException for null, else ClassCastException. It is a call that is not inlined, so the
-// success path of [As] is a type assertion and a compare.
+// CastFail throws the exception of a failed `x as to`: NullPointerException for null, else ClassCastException. It is a call that is not inlined, so the
+// success path of [As] is a type assertion and a compare. The generated code calls it after the comma-ok assertion of a cast to an interface
+// (P-377: `v, ok := x.(I); if !ok { rt.CastFail(x, "I") }`), which Go caches per site where the inlined [As] asserts through its dictionary.
 //
 //go:noinline
-func castFail(x any, to string) {
+func CastFail(x any, to string) {
 	if x == nil {
 		m := "null cannot be cast to non-null type " + to
 		panic(NewNullPointerException(&m, nil))

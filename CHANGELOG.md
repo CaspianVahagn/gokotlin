@@ -2,6 +2,13 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### Changed
+
+- P-377 (Q880, performance; output change): `x is I`, `x !is I`, `x as I` and `x as? I` of an interface `I` (of the program, an open or abstract class, a Go interface) on an `Any` or an interface value are Go's type assertion at the site, which Go caches per site; the inlined `rt.Is[I]` / `rt.As[I]` / `rt.AsOrNil[I]` asserted through the dictionary of the generic function (`runtime.assertE2I2` -> `getitab`, a hash lookup at every call). As an `if` condition it is the `if`'s statement, `if _, _t1 := x.(I); _t1 && ... {` (`!_t1` for `!is`); as the value of a variable `_, b := x.(I)`, `i, _ := x.(I)`, or `i, _t1 := x.(I)` followed by `if !_t1 { rt.CastFail(x, "I") }` (the same `ClassCastException` / `NullPointerException` texts as `rt.As`); anywhere else in a statement (an argument, a receiver, a returned value) a temporary of that form right before the statement, where nothing the statement evaluates before the cast has an effect (a test or `as?` of a `val` or parameter moves from anywhere). Not covered, still `rt.Is` / `rt.As`: a cast after a call in the same statement, a later conjunct of an `if` whose operand may change, a cast nested in an `else if` or loop condition, a top-level property initializer. New in rt: `rt.CastFail` (the former unexported `castFail`). `-gcflags=-S` of golden `cast_interface_site`: no `runtime.assertE2I2` / `getitab` left. Goldens `cast_interface_site` (with `.escape`), `cast_interface_site_order`.
+- P-378 (Q881): a smart cast of a stable `val` property of another object binds the asserted value once, as P-370 does for a local: `if (h.last is Text && h.last.start == s) { h.last.stop = .. }` is `if _t1, _t2 := h.Last.(*Text); _t2 && _t1.Start == s { _t1.Stop = .. }` (it was `rt.Is[*Text](h.Last) && h.Last.(*Text).Start == s`, an assertion per use), also without an `else` and in `when (h.last) { is Text -> }` (the type switch binds it). Stable is what Kotlin smart-casts: a `val` without a custom getter, not `lateinit` or delegated, of a final class or itself final, read from a `val`, a parameter or `this`; a `var` or open property keeps its explicit casts. Golden `smart_cast_property_subject`.
+
 ## v0.12.0-alpha (2026-12-17)
 
 ### Changed (breaking first)

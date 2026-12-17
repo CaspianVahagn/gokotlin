@@ -150,6 +150,8 @@ func main() {
 	var l Labeled = QCompanion
 	fmt.Println(l.Label())
 	var any_ any = PCompanion
-	fmt.Println(rt.Is[Shape](any_))
+	_, _t1 := any_.(Shape)
+//line companion_supertype.kt:41:5
+	fmt.Println(_t1)
 	fmt.Println(QArea())
 }

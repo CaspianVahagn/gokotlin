@@ -112,14 +112,23 @@ func FirstFile(fsys fs.FS) string {
 
 //line go_iface_to_go_class_cast.kt:60:1
 func ReadVia(fsys fs.FS) string {
+//line go_iface_to_go_class_cast.kt:60:34
+	_t1, _t2 := fsys.(fs.ReadFileFS)
+//line go_iface_to_go_class_cast.kt:60:34
+	if !_t2 {
+//line go_iface_to_go_class_cast.kt:60:34
+		rt.CastFail(fsys, "go.io.fs.ReadFileFS")
+	}
 //line go_iface_to_go_class_cast.kt:60:88
-	return string(rt.Must(rt.As[fs.ReadFileFS](fsys, "go.io.fs.ReadFileFS").ReadFile("a.txt")))
+	return string(rt.Must(_t1.ReadFile("a.txt")))
 }
 
 //line go_iface_to_go_class_cast.kt:62:1
 func CanStat(fsys fs.FS) bool {
+//line go_iface_to_go_class_cast.kt:62:34
+	_, _t1 := fsys.(fs.StatFS)
 //line go_iface_to_go_class_cast.kt:62:48
-	return rt.Is[fs.StatFS](fsys)
+	return _t1
 }
 
 //line go_iface_to_go_class_cast.kt:64:1

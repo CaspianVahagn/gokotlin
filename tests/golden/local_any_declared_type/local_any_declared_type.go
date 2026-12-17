@@ -165,7 +165,7 @@ func Erased[T any](t T) string {
 //line local_any_declared_type.kt:34:1
 func Bounded[T Base](t T) string {
 	var a any = t
-	if rt.Is[Base](a) {
+	if _, _t1 := a.(Base); _t1 {
 //line local_any_declared_type.kt:36:20
 		a = len(a.(Base).Name())
 	}

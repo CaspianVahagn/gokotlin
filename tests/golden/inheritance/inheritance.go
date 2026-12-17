@@ -712,9 +712,18 @@ func main() {
 	fmt.Println(NewFancy().Label())
 	fmt.Println(NewBoth().Hi())
 	x := CubeAsShape()
-	fmt.Println(rt.Is[Square](x))
+	_, _t1 := x.(Square)
+//line inheritance.kt:122:5
+	fmt.Println(_t1)
 	fmt.Println(rt.Is[*Circle](x))
-	fmt.Println(rt.FormatDouble(rt.As[Square](x, "Square").Side()))
+	_t2, _t3 := x.(Square)
+//line inheritance.kt:124:14
+	if !_t3 {
+//line inheritance.kt:124:14
+		rt.CastFail(x, "Square")
+	}
+//line inheritance.kt:124:5
+	fmt.Println(rt.FormatDouble(_t2.Side()))
 	c, _ := x.(Square).(*Cube)
 	fmt.Println(c == nil)
 	fmt.Println(rt.AsOrNil[*Cube](shapes[0]) == nil)

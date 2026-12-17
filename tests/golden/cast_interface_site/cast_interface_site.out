@@ -1,0 +1,35 @@
+cond: inline
+cond miss: block
+cond not: not inline
+cond not null: not inline
+cond not hit: inline 3
+cond property: inline any
+cond property miss: other any
+cond else if shape: shape sq
+cond else if inline: inline 3
+cond else if other: other
+cond call: true
+cond call fail: ClassCastException *main.Block cannot be cast to Inline
+is value: true
+is value miss: false
+is not value: false
+is not value hit: true
+as value: 3
+as value fail: ClassCastException *main.Block cannot be cast to Inline
+as? value: 3
+as? value miss: -1
+as? value null: -1
+as return: 3
+as return fail: ClassCastException int cannot be cast to Inline
+as? return: sq
+as? return miss: null
+as call operand: 3
+as call operand null: NullPointerException null cannot be cast to non-null type Inline
+as argument: 3
+as argument fail: ClassCastException *main.Block cannot be cast to Inline
+is argument: p1 true
+is argument miss: p0 false
+as receiver: 4
+as receiver fail: ClassCastException *main.Block cannot be cast to Inline
+as? argument: w=3
+as? argument miss: none

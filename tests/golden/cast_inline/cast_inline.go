@@ -69,8 +69,10 @@ func AsAny(n any) *Text {
 
 //line cast_inline.kt:18:1
 func AsOpt(n any) Node {
+//line cast_inline.kt:18:28
+	_t1, _ := n.(Node)
 //line cast_inline.kt:18:38
-	return rt.AsOrNil[Node](n)
+	return _t1
 }
 
 //line cast_inline.kt:19:1
@@ -93,8 +95,10 @@ func IsText(n Node) bool {
 
 //line cast_inline.kt:22:1
 func IsNode(n any) bool {
+//line cast_inline.kt:22:31
+	_, _t1 := n.(Node)
 //line cast_inline.kt:22:40
-	return rt.Is[Node](n)
+	return _t1
 }
 
 //line cast_inline.kt:23:1

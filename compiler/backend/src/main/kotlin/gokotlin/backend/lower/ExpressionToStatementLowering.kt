@@ -1,6 +1,8 @@
 package gokotlin.backend.lower
 
 import gokotlin.backend.codegen.GoImplements
+import gokotlin.backend.codegen.GuaranteedCasts
+import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.Builtins
@@ -39,7 +41,9 @@ import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.statements
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.name.Name
 
 /**
@@ -82,19 +86,23 @@ import org.jetbrains.kotlin.name.Name
  */
 class ExpressionToStatementLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        for (file in module.files) for (d in file.declarations) declaration(d, ctx, file)
+        for (file in module.files) {
+            // P-377: the casts that a dominating `is` guarantees are smart casts in IrToGo (P-344), not candidates of [FunctionLowering.hoistSites]
+            val guaranteed = GuaranteedCasts.find(file)
+            for (d in file.declarations) declaration(d, ctx, file, guaranteed)
+        }
     }
 
-    private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile) {
+    private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile, guaranteed: Set<IrTypeOperatorCall>) {
         when (d) {
-            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
-            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
-            is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d), sites = guaranteed).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d), sites = guaranteed).run()
+            is IrClass -> d.declarations.forEach { declaration(it, ctx, file, guaranteed) }
             // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13); the arguments of an entry without one, a function (P-323)
-            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) } ?: entryArguments(d, ctx, file)
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file, guaranteed) } ?: entryArguments(d, ctx, file)
             is IrProperty -> {
-                d.getter?.let { declaration(it, ctx, file) }
-                d.setter?.let { declaration(it, ctx, file) }
+                d.getter?.let { declaration(it, ctx, file, guaranteed) }
+                d.setter?.let { declaration(it, ctx, file, guaranteed) }
                 d.backingField?.let { initializer(it, ctx, file) }
             }
             else -> {}
@@ -231,8 +239,15 @@ private class Store(val v: IrVariable, val fresh: Boolean) : Sink
 /** Returned by a copy of [r] in every branch. */
 private class Ret(val r: IrReturn) : Sink
 
-/** [selectBlock]: [fn] is the lambda of a `select { }` (P-232), whose statements are the cases of the Go `select`. */
-private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val declaredNames: DeclaredNames, private val selectBlock: Boolean = false) {
+/**
+ * [selectBlock]: [fn] is the lambda of a `select { }` (P-232), whose statements are the cases of the Go `select`. [sites]: the guaranteed casts of the file (P-344) when
+ * the interface assertions of [fn] go into statements of their own ([hoistSites], P-377); null for the function of a package variable's or enum entry's initializer,
+ * which stays one expression where it can.
+ */
+private class FunctionLowering(
+    private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val declaredNames: DeclaredNames,
+    private val selectBlock: Boolean = false, private val sites: Set<IrTypeOperatorCall>? = null,
+) {
     private val temps = TempNames()
     private val builtIns = ctx.irBuiltIns
 
@@ -471,7 +486,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 super.visitCall(expression)
             }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) {
-                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaredNames, declaration in selectBlocks).run()
+                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaredNames, declaration in selectBlocks, sites).run()
             }
         }, null)
     }
@@ -568,6 +583,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
 
             override fun visitTypeOperator(expression: IrTypeOperatorCall) {
                 if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) (expression.argument as? IrCall)?.let { discarded += it }
+                // P-377: an interface assertion may go into a statement of its own ([hoistSites])
+                if (sites != null && InterfaceSites.candidate(expression)) { found = true; return }
                 super.visitTypeOperator(expression)
             }
 
@@ -676,9 +693,152 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
 
     private fun isLogicalOrigin(w: IrWhen): Boolean = w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR
 
+    // ------------------------------------------------------------ interface assertions (P-377)
+
+    /**
+     * P-377 (Q880): the interface assertions of [s] ([InterfaceSites.candidate]) that Go cannot write in place are moved into temporaries right before it
+     * (`val _t1 = n as Inline`, `val _t2 = x is Node`), which IrToGo declares by the assertion of the site (`_t1, _t3 := n.(Inline)`, `_, _t2 := x.(Node)`). The
+     * statement then reads the temporary. Kotlin's order stays: an assertion moves only when nothing that [s] evaluates before it has an effect ([SiteScan]);
+     * an `is`, `!is` or `as?` of a `val` or parameter (no effect, cannot throw, the value cannot change) moves from anywhere in [s] that is not a literal's body.
+     * Not moved: the value of a variable that has the cast's type (`val i = n as Inline`, IrToGo declares it by the assertion itself), the tests that are
+     * conjuncts of the first condition of an `if` (IrToGo makes them the `if`'s own statement), the casts of the conditions of later branches and of loops.
+     */
+    private fun hoistSites(s: IrStatement, out: MutableList<IrStatement>) {
+        val guaranteed = sites ?: return
+        val scan = SiteScan(guaranteed)
+        when (s) {
+            is IrVariable -> s.initializer?.let { init ->
+                if (init is IrTypeOperatorCall && init.type == s.type && scan.isCandidate(init)) scan.expr(init.argument) else scan.expr(init)
+            }
+            is IrReturn -> scan.expr(s.value)
+            is IrSetValue -> scan.expr(s.value)
+            is IrSetField -> { s.receiver?.let { scan.expr(it) }; scan.expr(s.value) }
+            is IrThrow -> scan.expr(s.value)
+            is IrCall -> scan.expr(s)
+            is IrTypeOperatorCall -> if (s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) scan.expr(s.argument)
+            is IrWhen -> if (s.origin == IrStatementOrigin.IF || s.origin == IrStatementOrigin.WHEN || s.origin == null) {
+                s.branches.firstOrNull()?.takeIf { !isElse(it) }?.let { b ->
+                    // the tests that IrToGo makes the `if`'s statement stay where they are: `if _, ok := x.(I); ok && ...`
+                    val parts = ArrayList<IrExpression>().also { conjunctsOf(b.condition, it) }
+                    parts.forEach { c -> if (c is IrTypeOperatorCall && InterfaceSites.isTest(c) && scan.isCandidate(c)) scan.inPlace += c }
+                    scan.expr(b.condition)
+                }
+            }
+            else -> {}
+        }
+        if (scan.found.isEmpty()) return
+        val replacement = java.util.IdentityHashMap<IrTypeOperatorCall, IrExpression>()
+        val replace = object : IrElementTransformerVoid() {
+            override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression =
+                replacement[expression] ?: super.visitTypeOperator(expression)
+        }
+        // inner assertions first ([SiteScan.found] is in evaluation order): an outer one's operand reads their temporaries
+        for (e in scan.found) {
+            e.argument = e.argument.transform(replace, null)
+            val value = if (e.operator == IrTypeOperator.NOT_INSTANCEOF)
+                IrTypeOperatorCallImpl(e.startOffset, e.endOffset, builtIns.booleanType, IrTypeOperator.INSTANCEOF, e.typeOperand, e.argument) else e
+            val t = buildVariable(fn, e.startOffset, e.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, value.type, isVar = false)
+            t.initializer = value
+            out += t
+            replacement[e] = if (e.operator == IrTypeOperator.NOT_INSTANCEOF) not(read(t, e)) else read(t, e)
+        }
+        s.transformChildrenVoid(replace)
+    }
+
+    /** The conjuncts of `a && b && ...` (IR `when`s of origin ANDAND), in source order. */
+    private fun conjunctsOf(c: IrExpression, out: MutableList<IrExpression>) {
+        if (c is IrWhen && c.origin == IrStatementOrigin.ANDAND && c.branches.isNotEmpty()) {
+            conjunctsOf(c.branches[0].condition, out)
+            conjunctsOf(c.branches[0].result, out)
+        } else out += c
+    }
+
+    /**
+     * P-377: walks a statement's expressions in Kotlin's evaluation order and collects the interface assertions that may move before the statement ([found],
+     * inner ones first). [clean] stays true as long as nothing evaluated so far has an effect or may throw: a read of a value, a constant, an object, a field
+     * read (also by the default getter of a property with a backing field), a test or a safe cast. A call, a constructor, a cast that can fail, a string that runs
+     * a `toString`, a branching expression or a block end it. In the operands that Kotlin may not evaluate (after the first of `&&` / `||`), only a test or safe
+     * cast of a `val` or parameter moves: evaluating it once more than Kotlin does has no effect.
+     */
+    private inner class SiteScan(private val guaranteed: Set<IrTypeOperatorCall>) {
+        val found = ArrayList<IrTypeOperatorCall>()
+        val inPlace: MutableSet<IrTypeOperatorCall> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+        private var clean = true
+
+        fun isCandidate(e: IrTypeOperatorCall): Boolean = e !in guaranteed && InterfaceSites.candidate(e)
+
+        fun expr(e: IrExpression) {
+            when (e) {
+                is IrTypeOperatorCall -> typeOperator(e)
+                is IrGetValue -> if ((e.symbol.owner as? IrVariable)?.isLateinit == true) clean = false
+                is IrConst, is IrGetObjectValue, is IrGetEnumValue, is IrFunctionExpression -> {}
+                is IrGetField -> e.receiver?.let { expr(it) }
+                is IrCall -> {
+                    e.arguments.forEach { a -> a?.let { expr(it) } }
+                    if (!fieldRead(e)) clean = false
+                }
+                is IrFunctionAccessExpression -> { e.arguments.forEach { a -> a?.let { expr(it) } }; clean = false }
+                is IrStringConcatenation -> e.arguments.forEach { a -> expr(a); if (!isPlainValue(a.type)) clean = false }
+                is IrVararg -> e.elements.forEach { el -> if (el is IrSpreadElement) expr(el.expression) else if (el is IrExpression) expr(el) }
+                is IrWhen -> {
+                    if (isLogicalOrigin(e) && e.branches.isNotEmpty()) {
+                        expr(e.branches[0].condition)
+                        lazy(e.branches[0].result)
+                        e.branches.drop(1).forEach { b -> lazy(b.condition); lazy(b.result) }
+                    }
+                    clean = false
+                }
+                else -> clean = false
+            }
+        }
+
+        private fun typeOperator(e: IrTypeOperatorCall) {
+            val before = clean
+            expr(e.argument)
+            if (e in inPlace) return
+            if (isCandidate(e)) {
+                if (before || (e.operator != IrTypeOperator.CAST && stableValue(e.argument))) { found += e; clean = before; return }
+            }
+            when (e.operator) {
+                IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.SAFE_CAST,
+                IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, IrTypeOperator.SAM_CONVERSION -> {}
+                else -> clean = false
+            }
+        }
+
+        /** An operand that Kotlin may not evaluate: only a test or safe cast of a `val` or parameter moves. */
+        private fun lazy(e: IrExpression) {
+            when (e) {
+                is IrTypeOperatorCall -> {
+                    if (e !in inPlace && e.operator != IrTypeOperator.CAST && isCandidate(e) && stableValue(e.argument)) found += e
+                    else lazy(e.argument)
+                }
+                is IrWhen -> if (isLogicalOrigin(e)) e.branches.forEach { b -> lazy(b.condition); lazy(b.result) }
+                is IrCall -> e.arguments.forEach { a -> a?.let { lazy(it) } }
+                else -> {}
+            }
+        }
+
+        /** A read of a `val` or regular parameter: its value is the same wherever the statement reads it. */
+        private fun stableValue(e: IrExpression): Boolean = when (val v = (e as? IrGetValue)?.symbol?.owner) {
+            is IrVariable -> !v.isVar && !v.isLateinit
+            is org.jetbrains.kotlin.ir.declarations.IrValueParameter -> v.kind == IrParameterKind.Regular
+            else -> false
+        }
+
+        /** The default getter of a property that Go reads as a field ([isFieldRead]), not a `lateinit` one (its read throws before the first assignment). */
+        private fun fieldRead(c: IrCall): Boolean {
+            val f = c.symbol.owner
+            if (!isFieldRead(f)) return false
+            val property = (if (f.isFakeOverride) f.resolveFakeOverride() else f)?.correspondingPropertySymbol?.owner ?: return false
+            return !property.isLateinit
+        }
+    }
+
     // ------------------------------------------------------------ statements
 
     private fun statement(s: IrStatement, out: MutableList<IrStatement>) {
+        hoistSites(s, out)
         when (s) {
             is IrVariable -> {
                 // a variable initialised by a `Nothing` expression (`val s: String = error(...)`) is unreachable: its initializer is a statement

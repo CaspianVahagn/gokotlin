@@ -410,8 +410,12 @@ func main() {
 	fmt.Println(EmitSmart(gb, "never"))
 //line iface_go_writer_direct_call.kt:156:5
 	var any_ any = gb
-	fmt.Println(rt.Is[BufWriter](any_))
-	fmt.Println(rt.Is[PlainWriter](any_))
+	_, _t1 := any_.(BufWriter)
+//line iface_go_writer_direct_call.kt:157:5
+	fmt.Println(_t1)
+	_, _t2 := any_.(PlainWriter)
+//line iface_go_writer_direct_call.kt:158:5
+	fmt.Println(_t2)
 	fmt.Println(rt.Is[BufWriter](adapter))
 //line iface_go_writer_direct_call.kt:162:5
 	thrown := NewBroken("broken write")
@@ -420,15 +424,15 @@ func main() {
 //line iface_go_writer_direct_call.kt:164:5
 		defer func() {
 //line iface_go_writer_direct_call.kt:164:5
-			if _t1 := recover(); _t1 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line iface_go_writer_direct_call.kt:164:5
-				switch e := rt.ToThrowable(_t1).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case *Broken:
 //line iface_go_writer_direct_call.kt:167:9
 					fmt.Println("same: " + strconv.FormatBool(e == thrown) + " " + rt.StrString(e.Message()))
 				default:
 //line iface_go_writer_direct_call.kt:164:5
-					panic(_t1)
+					panic(_t3)
 				}
 			}
 //line iface_go_writer_direct_call.kt:164:5
@@ -441,15 +445,15 @@ func main() {
 //line iface_go_writer_direct_call.kt:170:5
 		defer func() {
 //line iface_go_writer_direct_call.kt:170:5
-			if _t2 := recover(); _t2 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line iface_go_writer_direct_call.kt:170:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case *Broken:
 //line iface_go_writer_direct_call.kt:173:9
 					fmt.Println("generic same: " + strconv.FormatBool(e == thrown))
 				default:
 //line iface_go_writer_direct_call.kt:170:5
-					panic(_t2)
+					panic(_t4)
 				}
 			}
 //line iface_go_writer_direct_call.kt:170:5
@@ -462,15 +466,15 @@ func main() {
 //line iface_go_writer_direct_call.kt:175:5
 		defer func() {
 //line iface_go_writer_direct_call.kt:175:5
-			if _t3 := recover(); _t3 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line iface_go_writer_direct_call.kt:175:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case *Broken:
 //line iface_go_writer_direct_call.kt:178:9
 					fmt.Println("through Go same: " + strconv.FormatBool(e == thrown))
 				default:
 //line iface_go_writer_direct_call.kt:175:5
-					panic(_t3)
+					panic(_t5)
 				}
 			}
 //line iface_go_writer_direct_call.kt:175:5
@@ -486,15 +490,15 @@ func main() {
 //line iface_go_writer_direct_call.kt:184:5
 		defer func() {
 //line iface_go_writer_direct_call.kt:184:5
-			if _t4 := recover(); _t4 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line iface_go_writer_direct_call.kt:184:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.GoError:
 //line iface_go_writer_direct_call.kt:187:9
 					fmt.Println("twin: " + strconv.FormatBool(rt.Equals(e, rt.NotNil(rt.WrapError(os.ErrClosed)))) + " " + e.Err().Error())
 				default:
 //line iface_go_writer_direct_call.kt:184:5
-					panic(_t4)
+					panic(_t6)
 				}
 			}
 //line iface_go_writer_direct_call.kt:184:5
@@ -505,15 +509,15 @@ func main() {
 //line iface_go_writer_direct_call.kt:189:5
 	defer func() {
 //line iface_go_writer_direct_call.kt:189:5
-		if _t5 := recover(); _t5 != nil {
+		if _t7 := recover(); _t7 != nil {
 //line iface_go_writer_direct_call.kt:189:5
-			switch e := rt.ToThrowable(_t5).(type) {
+			switch e := rt.ToThrowable(_t7).(type) {
 			case rt.GoError:
 //line iface_go_writer_direct_call.kt:192:9
 				fmt.Println("through Go: " + strconv.FormatBool(rt.Equals(e, rt.NotNil(rt.WrapError(os.ErrClosed)))) + " " + e.Err().Error())
 			default:
 //line iface_go_writer_direct_call.kt:189:5
-				panic(_t5)
+				panic(_t7)
 			}
 		}
 //line iface_go_writer_direct_call.kt:189:5

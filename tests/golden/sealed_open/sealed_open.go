@@ -181,5 +181,7 @@ func main() {
 	fmt.Println(Count(t))
 	fmt.Println(Count(NewLeaf(5)))
 	fmt.Println(Count(NewTagged("y")))
-	fmt.Println(rt.Is[Leaf](t.L))
+	_, _t1 := t.L.(Leaf)
+//line sealed_open.kt:19:5
+	fmt.Println(_t1)
 }

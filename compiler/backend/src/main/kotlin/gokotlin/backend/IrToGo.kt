@@ -6,6 +6,7 @@ import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.GoNilReads
 import gokotlin.backend.codegen.GuaranteedCasts
+import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
@@ -61,6 +62,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.substitute
@@ -2045,6 +2047,13 @@ class IrToGo(
                 if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return
             }
+            // P-377: `val b = x is I`, `val i = x as I`, `val i = x as? I` of an interface `I` (also the temporaries of ExpressionToStatementLowering.hoistSites)
+            // declare the variable by the assertion of the site, which Go caches: `_, b := x.(I)`, `i, ok := x.(I)` and `if !ok { rt.CastFail(x, "I") }`
+            val test = v.initializer as? IrTypeOperatorCall
+            if (init != null && !private && !zeroOpt && test != null && InterfaceSites.candidate(test) && siteDeclaration(test, init, name, type, p, out)) {
+                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+                return
+            }
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.type) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
@@ -2076,6 +2085,67 @@ class IrToGo(
             val toGoAny = TypeMapper.isGoAny(declared) && TypeMapper.map(initType) != TypeMapper.map(declared) && !convertsToGoAny(initType)
             return upcast || toAny || toGoAny
         }
+
+        /**
+         * P-377: [g], the Go of a [InterfaceSites.candidate], when it is the inlined rt helper of an interface: `rt.Is[I](x)` / `!rt.Is[I](x)` / `rt.As[I](x, "I")` /
+         * `rt.AsOrNil[I](x)`. The operand [RtAssertion.x] is the Go value that the helper asserts on; [RtAssertion.to] the text of a failed `as`. Null for any other Go
+         * (a folded test, a smart cast, a `View` helper), which stays as it is.
+         */
+        private fun rtAssertion(g: GoExpr): RtAssertion? {
+            val not = (g as? Unary)?.takeIf { it.op == "!" }
+            val negated = not != null
+            val call = (not?.x ?: g) as? Call ?: return null
+            val fn = call.fn as? Selector ?: return null
+            if ((fn.x as? Ident)?.name != imports.use(Templates.RT) || call.targs.size != 1 || call.targs[0] == GoType.Any()) return null
+            return when {
+                fn.sel == "Is" && call.args.size == 1 -> RtAssertion(RtAssertion.Kind.IS, negated, call.args[0], call.targs[0], null)
+                negated -> null
+                fn.sel == "AsOrNil" && call.args.size == 1 -> RtAssertion(RtAssertion.Kind.AS_OR_NIL, false, call.args[0], call.targs[0], null)
+                fn.sel == "As" && call.args.size == 2 -> RtAssertion(RtAssertion.Kind.AS, false, call.args[0], call.targs[0], call.args[1])
+                else -> null
+            }
+        }
+
+        /**
+         * P-377: the declaration of the variable [name] of the Go type [type] whose initializer is the candidate [e] ([InterfaceSites]) generated as [g], by the
+         * assertion of the site: `_, b := x.(I)` (`_, _t1 := x.(I)` and `b := !_t1` for `!is`), `i, _ := x.(I)`, and for `as` `i, _t1 := x.(I)` followed by
+         * `if !_t1 { rt.CastFail(x, "I") }`, the exception of `rt.As`; an operand that Go cannot read twice without effect is in a temporary first. False when
+         * [g] is no rt helper of an interface or the variable has another Go type: nothing was written.
+         */
+        private fun siteDeclaration(e: IrTypeOperatorCall, g: GoExpr, name: String, type: GoType, p: SourcePos?, out: MutableList<GoStmt>): Boolean {
+            val a = rtAssertion(g) ?: return false
+            if (a.negated != (e.operator == IrTypeOperator.NOT_INSTANCEOF)) return false
+            when (a.kind) {
+                RtAssertion.Kind.IS -> {
+                    if (type != BOOL) return false
+                    if (!a.negated) { out += Assign(listOf(Ident("_", p), Ident(name, p)), ":=", listOf(TypeAssert(a.x, a.target, p)), p); return true }
+                    val ok = freshTemp()
+                    out += Assign(listOf(Ident("_", p), Ident(ok, p)), ":=", listOf(TypeAssert(a.x, a.target, p)), p)
+                    out += Assign(listOf(Ident(name, p)), ":=", listOf(Unary("!", Ident(ok, p), p)), p)
+                }
+                RtAssertion.Kind.AS_OR_NIL -> {
+                    if (type != a.target) return false
+                    out += Assign(listOf(Ident(name, p), Ident("_", p)), ":=", listOf(TypeAssert(a.x, a.target, p)), p)
+                }
+                RtAssertion.Kind.AS -> {
+                    if (type != a.target) return false
+                    var x = a.x
+                    if (!rereadable(x)) {
+                        val tmp = freshTemp()
+                        out += Assign(listOf(Ident(tmp, p)), ":=", listOf(x), p)
+                        x = Ident(tmp, p)
+                    }
+                    val ok = freshTemp()
+                    out += Assign(listOf(Ident(name, p), Ident(ok, p)), ":=", listOf(TypeAssert(x, a.target, p)), p)
+                    val fail = Call(Selector(Ident(imports.use(Templates.RT), p), "CastFail", p), listOf(x, a.to!!), pos = p)
+                    out += If(cond = Unary("!", Ident(ok, p), p), then = Block(listOf(ExprStmt(fail, p)), p), pos = p)
+                }
+            }
+            return true
+        }
+
+        /** P-377: a Go value that reads the same twice in a row without an effect: a name, or a field of one (`h.Any`, `p.Last`). */
+        private fun rereadable(x: GoExpr): Boolean = x is Ident || (x is Selector && rereadable(x.x))
 
         /**
          * P-369: true when [e] is `x as? T` whose operand is an `Any` or an interface of the program that the class or interface `T` of the program implements, so that Go
@@ -2543,6 +2613,10 @@ class IrToGo(
                     if (i == w.branches.lastIndex) return guarded(parts, 0, b.result, pos(b)) { null }
                     // P-370: a conjunction with an else (or an else-if): one `if t, ok := x.(T); ok && ... { } else { }`, the else is not duplicated per conjunct
                     guardedElse(parts, b.result, pos(b)) { chain(i + 1) }?.let { return it }
+                } else if (parts.any { siteTest(it) }) {
+                    // P-377: `if (x is I && ...)`, `if (x !is I)` of an interface `I` that narrows nothing: the assertion is the `if`'s statement, `if _, ok := x.(I); ok && ...`
+                    if (parts.size == 1) return guarded(parts, 0, b.result, pos(b)) { chain(i + 1) }
+                    guardedElse(parts, b.result, pos(b), whole = b.condition) { chain(i + 1) }?.let { return it }
                 }
                 // P-244: `if (m[k] != null)` / `if (m[k] == null)` of a map of values: `if _, ok := m[k]; ok {` / `!ok`, no box
                 lookupNullTest(b.condition)?.let { (get, present) ->
@@ -2613,8 +2687,11 @@ class IrToGo(
             return found
         }
 
-        /** The `is` tests of local values that are narrowed in the branch they guard (S3-08): the Go name of the value and its type. */
-        private val narrowed = HashMap<IrSymbol, Narrowing>() // lookups only, never iterated
+        /**
+         * The `is` tests of local values that are narrowed in the branch they guard (S3-08): the Go name of the value and its type. The key is the symbol of the
+         * local or parameter, or the [PropertySubject] of a stable property (P-378, [narrowKey]).
+         */
+        private val narrowed = HashMap<Any, Narrowing>() // lookups only, never iterated
 
         /** The conjuncts of `a && b && ...` (the IR `when` of origin ANDAND), in source order. */
         private fun conjuncts(c: IrExpression, out: MutableList<IrExpression>) {
@@ -2624,30 +2701,98 @@ class IrToGo(
             } else out += c
         }
 
-        /** An `is` / `as`-free type test (`x is T`) of a local `val` or parameter, which narrows it; null for anything else. */
+        /**
+         * The key of [narrowed] for the subject [arg] of a type test that narrows it: the symbol of a local `val` or regular parameter, or (P-378) the
+         * [PropertySubject] of a stable property read ([stableProperty]); null for any other operand, which no test narrows.
+         */
+        private fun narrowKey(arg: IrExpression): Any? {
+            if (arg is IrGetValue) {
+                val v = arg.symbol.owner
+                return arg.symbol.takeIf { (v is IrValueParameter && v.kind == IrParameterKind.Regular) || (v is IrVariable && !v.isVar) }
+            }
+            return stableProperty(arg)
+        }
+
+        /**
+         * P-378 (Q881): [e] as the [PropertySubject] it reads when it is a read that Kotlin smart-casts like a local: a `val` property of a final class or a final
+         * `val` (no custom getter, not `lateinit`, not delegated; a field that Go reads as such, `h.Last`) read from a receiver that cannot change, a local `val`, a
+         * parameter or `this`. Its value is then the same at every read in the branch, and Kotlin smart-casts exactly those reads ([typeOperator] reads the narrowed
+         * value only for an implicit cast of such a read). Null otherwise: a `var`, an open or interface property, a getter, a read of another expression.
+         */
+        private fun stableProperty(e: IrExpression): PropertySubject? {
+            val receiver: IrExpression
+            val property: IrSymbol
+            when (e) {
+                is IrCall -> {
+                    if (e.arguments.size != 1) return null
+                    val f = e.symbol.owner.let { if (it.isFakeOverride) it.resolveFakeOverride() ?: return null else it }
+                    val prop = f.correspondingPropertySymbol?.owner ?: return null
+                    if (prop.getter !== f || f.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || prop.isVar || prop.isLateinit || prop.isDelegated || prop.backingField == null) return null
+                    val owner = f.parent as? IrClass ?: return null
+                    if (owner.isExternal || owner.isValue || (prop.modality != Modality.FINAL && owner.modality != Modality.FINAL) || owner.kind != ClassKind.CLASS) return null
+                    receiver = e.arguments[0] ?: return null
+                    property = prop.symbol
+                }
+                is IrGetField -> {
+                    val field = e.symbol.owner
+                    if (!field.isFinal || field.isStatic || (field.parent as? IrClass)?.let { it.isValue || it.isExternal } != false) return null
+                    if (field.correspondingPropertySymbol?.owner?.let { it.isVar || it.isLateinit || it.isDelegated } == true) return null
+                    receiver = e.receiver ?: return null
+                    property = field.correspondingPropertySymbol ?: field.symbol
+                }
+                else -> return null
+            }
+            if (!stableSubjectType(e.type)) return null
+            val r = (receiver as? IrGetValue)?.symbol ?: return null
+            val v = r.owner
+            if (!(v is IrValueParameter || (v is IrVariable && !v.isVar && !v.isLateinit))) return null
+            return PropertySubject(r, property)
+        }
+
+        /** P-378: the type of a property subject that Go holds as an interface value a type assertion takes: `Any` or an interface of Go, not a type parameter or a box. */
+        private fun stableSubjectType(t: IrType): Boolean =
+            !TypeMapper.isTypeParam(t) && !TypeMapper.isOpt(t) && !TypeMapper.isBoxed(t) && !TypeMapper.isIterable(t) && (TypeMapper.isGoAny(t) || TypeMapper.isInterface(t))
+
+        /** An `is` / `as`-free type test (`x is T`) of a local `val` or parameter (P-378: or of a stable property, [stableProperty]), which narrows it; null for anything else. */
         private fun narrowingTest(c: IrExpression): IrTypeOperatorCall? {
             val t = c as? IrTypeOperatorCall ?: return null
             if (t.operator != IrTypeOperator.INSTANCEOF) return null
-            val v = (t.argument as? IrGetValue)?.symbol?.owner ?: return null
-            val local = (v is IrValueParameter && v.kind == IrParameterKind.Regular) || (v is IrVariable && !v.isVar)
+            if (narrowKey(t.argument) == null) return null
             // P-184: a primitive or a box is no interface value, so no Go assertion narrows it (its test is `rt.Is` of [castOperand] in [typeOperator])
-            return t.takeIf { local && valueOperand(it.argument) == null && operatorTarget(it) != null }
+            return t.takeIf { valueOperand(it.argument) == null && operatorTarget(it) != null }
+        }
+
+        /** P-377: [c] is `x is I` / `x !is I` of an interface `I` ([InterfaceSites.candidate]) that may be the assertion of an `if`'s statement ([siteCondition]). */
+        private fun siteTest(c: IrExpression): Boolean = c is IrTypeOperatorCall && InterfaceSites.isTest(c) && c !in guaranteedCasts && InterfaceSites.candidate(c)
+
+        /**
+         * P-377: the Go of the test [c] ([siteTest]) as the statement of an `if` and the condition it gives: `_, _t1 := x.(I)` and `_t1` (`!_t1` for `!is`). The
+         * statement is null when the Go of [c] is no rt helper of an interface ([rtAssertion]); the condition is then that Go. Null after a diagnostic.
+         */
+        private fun siteCondition(c: IrTypeOperatorCall, p: SourcePos?): Pair<GoStmt?, GoExpr>? {
+            val g = expr(c) ?: return null
+            val a = rtAssertion(g)?.takeIf { it.kind == RtAssertion.Kind.IS } ?: return null to g
+            val ok = freshTemp()
+            val init = Assign(listOf(Ident("_", p), Ident(ok, p)), ":=", listOf(TypeAssert(a.x, a.target, p)), p)
+            return init to (if (a.negated) Unary("!", Ident(ok, p), p) else Ident(ok, p))
         }
 
         /**
          * `if cs[i] && ... { result } else els`, where cs[i] is a test of a local (S3-08): `if _t1, _t2 := a.(*Circle); _t2 { ... }`, and the
-         * body reads the narrowed value as `_t1` (`_` when it never does). A conjunct that is not a test is a nested `if`.
+         * body reads the narrowed value as `_t1` (`_` when it never does). A conjunct that is not a test is a nested `if`; P-377: one that is a test of an interface
+         * that narrows nothing ([siteTest]) is the assertion of its `if`, `if _, _t1 := x.(I); _t1 { ... }`.
          */
         private fun guarded(cs: List<IrExpression>, i: Int, result: IrExpression, p: SourcePos?, els: () -> GoStmt?): GoStmt? {
             val c = cs[i]
             val test = narrowingTest(c)
             val then: Block
             if (test == null) {
-                val cond = expr(c) ?: return null
+                val site = if (siteTest(c)) siteCondition(c as IrTypeOperatorCall, p) ?: return null else null
+                val cond = site?.second ?: expr(c) ?: return null
                 then = if (i + 1 == cs.size) block(result) else Block(listOfNotNull(guarded(cs, i + 1, result, p) { null }), p)
-                return If(cond = cond, then = then, els = els(), pos = pos(c))
+                return If(init = site?.first, cond = cond, then = then, els = els(), pos = pos(c))
             }
-            val local = (test.argument as IrGetValue).symbol
+            val local = narrowKey(test.argument)!!
             val goType = operatorTarget(test) ?: return null
             val x = expr(test.argument)?.let { unview(test.argument, anyOf(test.argument, it, test.typeOperand), test.typeOperand) } ?: return null
             val n = Narrowing(freshTemp(), goType)
@@ -2669,12 +2814,25 @@ class IrToGo(
          * P-370: `if (a is T && cs...) { result } else els`, where one conjunct is a test of a local ([narrowingTest]): `if _t1, _t2 := a.(*T); _t2 && ... { result } else els`.
          * The assertion of a local `val` or parameter has no effect and cannot panic (comma-ok), so it may stand before the conjuncts that come first; the conjuncts after it,
          * and the result, read the narrowed value as `_t1`. The `&&` chain stays one condition, so the else side is generated once. Null when [cs] has no such test.
+         * P-378: the same for a stable property (`h.last`, [stableProperty]): its read has no effect either.
+         * P-377: without a narrowing test, the first test of an interface ([siteTest]) is the assertion (`if _, _t1 := x.(I); _t1 && ...`), the first conjunct
+         * whatever its operand, a later one when its operand is a subject that cannot change ([narrowKey]); [whole], the condition, gives the branches its null facts.
          */
-        private fun guardedElse(cs: List<IrExpression>, result: IrExpression, p: SourcePos?, els: () -> GoStmt?): GoStmt? {
-            val k = cs.indexOfFirst { narrowingTest(it) != null }
-            if (k < 0) return null
+        private fun guardedElse(cs: List<IrExpression>, result: IrExpression, p: SourcePos?, whole: IrExpression? = null, els: () -> GoStmt?): GoStmt? {
+            val narrowing = cs.indexOfFirst { narrowingTest(it) != null }
+            if (narrowing < 0) {
+                val k = cs.indices.firstOrNull { j -> siteTest(cs[j]) && (j == 0 || narrowKey((cs[j] as IrTypeOperatorCall).argument) != null) } ?: return null
+                val site = siteCondition(cs[k] as IrTypeOperatorCall, p) ?: return null
+                val before = cs.subList(0, k).map { expr(it) ?: return null }
+                val after = cs.subList(k + 1, cs.size).map { expr(it) ?: return null }
+                val cond = (before + listOf(site.second) + after).reduce { l, r -> Binary("&&", l, r, p) }
+                val then = if (whole != null) assuming(whole, true) { block(result) } else block(result)
+                val elsStmt = if (whole != null) assuming(whole, false) { els() } else els()
+                return If(init = site.first, cond = cond, then = then, els = elsStmt as? Block ?: elsStmt as? If, pos = pos(cs[k]))
+            }
+            val k = narrowing
             val test = narrowingTest(cs[k])!!
-            val local = (test.argument as IrGetValue).symbol
+            val local = narrowKey(test.argument)!!
             val goType = operatorTarget(test) ?: return null
             val x = expr(test.argument)?.let { unview(test.argument, anyOf(test.argument, it, test.typeOperand), test.typeOperand) } ?: return null
             val n = Narrowing(freshTemp(), goType)
@@ -2905,6 +3063,8 @@ class IrToGo(
             // P-351 (Q820): the branches that assign the subject variable (also inside a lambda or local function of the branch)
             val assigning = w.branches.map { b -> subjectSymbol?.let { assignsSymbol(b.result, it) } == true }
             val bind = (x as? Ident)?.name?.takeIf { !retyped && assigning.none { it } } ?: freshTemp()
+            // P-378: the stable property (`h.last`) whose value the subject temporary of `when (h.last)` holds, smart-cast in the branches like the subject
+            val subjectAlias = (subjectSymbol?.owner as? IrVariable)?.takeIf { !it.isVar && it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }?.initializer?.let { stableProperty(it) }
             val uses = ArrayList<Narrowing>()
             val cases = ArrayList<TypeCase>()
             for ((i, b) in w.branches.withIndex()) {
@@ -2917,7 +3077,11 @@ class IrToGo(
                 // also none of an enclosing `when` on the same subject
                 val scoped = local?.takeIf { n != null || assigning[i] }
                 val previous = if (scoped != null) (if (n != null) narrowed.put(scoped, n) else narrowed.remove(scoped)) else null
+                // P-378: `when (h.last) { is Text -> h.last.start }`: Kotlin smart-casts the stable property that the subject temporary holds, the binding is its value
+                val alias = subjectAlias?.takeIf { n != null }
+                val previousAlias = if (alias != null) narrowed.put(alias, n!!) else null
                 var body = within(w) { block(b.result).stmts }
+                if (alias != null) { if (previousAlias == null) narrowed.remove(alias) else narrowed[alias] = previousAlias }
                 if (scoped != null) { if (previous == null) narrowed.remove(scoped) else narrowed[scoped] = previous }
                 // the struct of the branch (a value or a pointer in the interface) as the pointer that Kotlin reads (P-105)
                 if (n?.struct != null && n.used) body = listOf<GoStmt>(Assign(listOf(Ident(n.name, pos(w))), ":=", listOf(Call(Selector(Ident(imports.use(Templates.RT)), "StructPtr"), listOf(Ident(bind, pos(w))), targs = listOf(n.struct!!), pos = pos(w))), pos(w))) + body
@@ -3011,8 +3175,10 @@ class IrToGo(
             // P-244: the smart cast of a map lookup that is `v, ok := m[k]` reads `v`
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) splitLookups[arg.symbol]?.value?.let { return Ident(local(arg, arg.symbol.owner) ?: return null, p) }
             // a smart cast inside the branch of an `if (a is T)`: the narrowed temporary (S3-08)
-            if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) {
-                narrowed[arg.symbol]?.takeIf { it.type == TypeMapper.map(e.typeOperand) }?.let { n -> n.used = true; return Ident(n.name, p) }
+            // (P-378: also of a stable property, `if (h.last is Text)`; Kotlin smart-casts only a read whose value cannot have changed)
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST) {
+                val key: Any? = if (arg is IrGetValue) arg.symbol else stableProperty(arg)
+                key?.let { narrowed[it] }?.takeIf { it.type == TypeMapper.map(e.typeOperand) }?.let { n -> n.used = true; return Ident(n.name, p) }
             }
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
@@ -6600,6 +6766,19 @@ private enum class ValueOperand { VALUE, BOXED, NULL }
 
 /** A local value narrowed by an `if (x is T)` (S3-08): the Go name of its narrowed temporary, its Go type, and whether the branch reads it. */
 private class Narrowing(val name: String, val type: GoType) { var used = false; var struct: GoType.Named? = null }
+
+/**
+ * P-378 (Q881): the subject of a narrowing that is no local: a `val` property read from a stable receiver (`h.last`), which Kotlin smart-casts like a local.
+ * [receiver] is the local, parameter or `this` the property is read from, [property] the property (or the field of a field read).
+ */
+private data class PropertySubject(val receiver: IrSymbol, val property: IrSymbol)
+
+/** P-377: an inlined rt helper of an interface (`rt.Is[I](x)`, `!rt.Is[I](x)`, `rt.As[I](x, "I")`, `rt.AsOrNil[I](x)`), see `FileGen.rtAssertion`. */
+private class RtAssertion(val kind: Kind, val negated: Boolean, val x: GoExpr, val target: GoType, val to: GoExpr?) {
+    enum class Kind { IS, AS, AS_OR_NIL }
+}
+
+private val BOOL = GoType.Named(null, "bool")
 
 /** A way out of a `try` closure (S4-02): a `return` of the function, or a `break` / `continue` of a loop that is outside of the closure. */
 private data class EscapeKey(val kind: Int, val loop: IrElement?) {

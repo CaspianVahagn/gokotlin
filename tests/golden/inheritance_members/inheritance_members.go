@@ -304,6 +304,8 @@ func main() {
 	n = l
 	fmt.Println(n == nil)
 	var t Node = NewTop_0()
-	fmt.Println(rt.Is[Mid](t))
+	_, _t1 := t.(Mid)
+//line inheritance_members.kt:55:5
+	fmt.Println(_t1)
 	fmt.Println(rt.Is[*Leaf](t))
 }

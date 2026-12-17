@@ -206,8 +206,10 @@ func (s *ShapeBase) Sides() int {
 
 //line map_custom_equals.kt:13:14
 func (s *ShapeBase) Equals(other any) bool {
+//line map_custom_equals.kt:13:49
+	_, _t1 := other.(Shape)
 //line map_custom_equals.kt:13:87
-	return rt.Is[Shape](other) && other.(Shape).Sides() == s.sides_
+	return _t1 && other.(Shape).Sides() == s.sides_
 }
 
 //line map_custom_equals.kt:14:14

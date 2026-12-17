@@ -78,14 +78,23 @@ func Probe(x any) {
 	fmt.Println(rt.Is[int64](x))
 	fmt.Println(rt.Is[string](x))
 	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](x)))
-	fmt.Println(rt.Is[Named](x))
+	_, _t1 := x.(Named)
+//line casts.kt:19:5
+	fmt.Println(_t1)
 	fmt.Println(Kind(x))
 }
 
 //line casts.kt:23:1
 func AsNamed(x any) string {
+//line casts.kt:23:32
+	_t1, _t2 := x.(Named)
+//line casts.kt:23:32
+	if !_t2 {
+//line casts.kt:23:32
+		rt.CastFail(x, "Named")
+	}
 //line casts.kt:23:51
-	return rt.As[Named](x, "Named").Label()
+	return _t1.Label()
 }
 
 //line casts.kt:25:1

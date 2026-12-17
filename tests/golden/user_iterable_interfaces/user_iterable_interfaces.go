@@ -522,25 +522,27 @@ func main() {
 		fmt.Println(rt.ToString(x))
 	}
 	var any_ any = squares
-	fmt.Println(rt.Is[Squares](any_))
+	_, _t9 := any_.(Squares)
+//line user_iterable_interfaces.kt:148:5
+	fmt.Println(_t9)
 	back := FromSquares(squares)
 	fmt.Println(rt.Is[Squares](rt.Unview(back)))
 	fmt.Println(rt.Is[MoreSquares](rt.Unview(back)))
-	_t9 := rt.AsOrNil[Squares](rt.Unview(back))
+	_t10 := rt.AsOrNil[Squares](rt.Unview(back))
 //line user_iterable_interfaces.kt:152:33
-	var _t10 rt.Iterator[*Sq]
+	var _t11 rt.Iterator[*Sq]
 //line user_iterable_interfaces.kt:152:33
-	if _t9 != nil {
+	if _t10 != nil {
 //line user_iterable_interfaces.kt:152:33
-		_t10 = _t9.Iterator()
+		_t11 = _t10.Iterator()
 	}
 //line user_iterable_interfaces.kt:152:45
-	var _t11 *Sq
+	var _t12 *Sq
 //line user_iterable_interfaces.kt:152:45
-	if _t10 != nil {
+	if _t11 != nil {
 //line user_iterable_interfaces.kt:152:45
-		_t11 = _t10.Next()
+		_t12 = _t11.Next()
 	}
 //line user_iterable_interfaces.kt:152:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t11)))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t12)))
 }

@@ -37,7 +37,7 @@ fun viaProperty(h: Holder, start: Int): String {
     return if (last is Text && last.start == start) "same ${last.stop}" else "new"
 }
 
-// a stable property of another object: the same smart cast, no local to bind
+// a stable property of another object: bound once like a local (P-378), `if _t1, _t2 := h.Last.(*Text); _t2`
 fun viaReceiver(h: Holder, start: Int): String {
     if (h.last is Text && h.last.start == start && !h.last.soft()) {
         return "same ${h.last.stop}"

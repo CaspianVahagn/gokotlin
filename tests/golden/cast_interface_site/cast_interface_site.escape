@@ -1,0 +1,2 @@
+# P-377: no `rt.Is` / `rt.As` / `rt.AsOrNil` instantiated with an interface shape (runtime.assertE2I2 through the dictionary); every assertion is the site`s own
+!go.shape.interface

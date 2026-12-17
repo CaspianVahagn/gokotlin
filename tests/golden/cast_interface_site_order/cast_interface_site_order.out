@@ -1,0 +1,25 @@
+log first
+cast after call: 5/2
+log first
+cast after call fail: ClassCastException *main.Block cannot be cast to Inline
+log second
+cast before call: 2/true
+cast before call fail: ClassCastException *main.Block cannot be cast to Inline
+log third
+test after call: 5/true
+log fourth
+var after call: 6/false
+nested: 3
+nested fail: ClassCastException *main.Block cannot be cast to Inline
+nested null: NullPointerException null cannot be cast to non-null type Inline
+lazy and: true
+lazy and false: false
+lambda: 2
+elvis: 2
+elvis miss: -1
+walk: 2
+else if: narrow
+else if fail: ClassCastException *main.Block cannot be cast to Inline
+else if flag: flag
+unrelated: false
+top: 3

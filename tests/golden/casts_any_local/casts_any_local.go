@@ -140,6 +140,13 @@ func main() {
 //line casts_any_local.kt:14:19
 		fmt.Println(_t3.V())
 	}
+//line casts_any_local.kt:15:14
+	_t5, _t6 := any_.(A)
+//line casts_any_local.kt:15:14
+	if !_t6 {
+//line casts_any_local.kt:15:14
+		rt.CastFail(any_, "A")
+	}
 //line casts_any_local.kt:15:5
-	fmt.Println(rt.As[A](any_, "A").V())
+	fmt.Println(_t5.V())
 }
