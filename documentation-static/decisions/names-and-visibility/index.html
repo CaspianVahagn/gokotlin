@@ -105,6 +105,22 @@
 <td>the type keeps the name, then the property, then the function: <code dir="auto">type Pipeline struct</code>, <code dir="auto">func Pipeline_2</code>, with a warning</td>
 </tr>
 <tr>
+<td>a function <code dir="auto">newNode()</code> and the constructor of <code dir="auto">Node</code> (both <code dir="auto">NewNode</code>)</td>
+<td>the function keeps <code dir="auto">NewNode</code>, the constructor is <code dir="auto">NewNode_1</code> (mangled by its parameter count), with the warning for an exported overload (P-336)</td>
+</tr>
+<tr>
+<td>a property of a private class and a function of the class with its name (<code dir="auto">index</code>, <code dir="auto">fun index()</code>)</td>
+<td>the property is the unexported field <code dir="auto">index</code>, the method is <code dir="auto">Index()</code>. In a public class the property keeps <code dir="auto">Index</code> and the function is <code dir="auto">Index_2</code> (P-336)</td>
+</tr>
+<tr>
+<td>a method that <code dir="auto">go vet</code> (stdmethods) checks, e.g. <code dir="auto">writeByte(c: Byte)</code></td>
+<td>mangled by its parameters so vet is clean: <code dir="auto">WriteByte_Byte(c int8)</code>, <code dir="auto">readByte()</code> is <code dir="auto">ReadByte_None()</code> (P-336). <code dir="auto">peek()</code> keeps its name</td>
+</tr>
+<tr>
+<td>a local function and a value of one name (<code dir="auto">fun w()</code> next to a parameter <code dir="auto">w</code>)</td>
+<td>the function is <code dir="auto">w_1</code> (P-336)</td>
+</tr>
+<tr>
 <td>two declarations of one kind the rules cannot tell apart</td>
 <td>first keeps the name, the others get <code dir="auto">_2</code>, <code dir="auto">_3</code>, with a warning</td>
 </tr>
@@ -130,6 +146,7 @@
 </tr>
 </tbody>
 </table>
+<p>Test sources do not change the Go of main files: <code dir="auto">gokt test</code> and <code dir="auto">gokt build</code> write the same <code dir="auto">gen/</code> files for main code. A top-level name of a test source that is also an import qualifier of main code (<code dir="auto">private fun bytes()</code> in a test) is escaped in the test file (<code dir="auto">bytes_</code>), and main files keep their import aliases (P-336).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="why">Why</h2><a class="sl-anchor-link" href="#why"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Why”</span></a></div>
 <p><strong>Capitalisation is Go’s only visibility mechanism.</strong> A generated package that Go code imports can only expose what starts with an upper case letter, so D22 maps Kotlin’s default (<code dir="auto">public</code>) to the exported form. The plan fixes it as a rule; no further rationale is recorded in the sources.</p>
 <p><strong>One naming authority.</strong> Go has a single flat namespace per package where Kotlin has files, classes and overloads. A declaration and its uses are resolved by one <code dir="auto">GoNaming</code> over all files of a Go package (Q54, Q57), which makes clashes decidable and deterministic (the order is files as given, declarations in source order).</p>
