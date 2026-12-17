@@ -11,9 +11,11 @@ import (
 
 //line iterable_everyday_calls.kt:4:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line iterable_everyday_calls.kt:8:1
 type Sq struct {
 	Side int
 }
@@ -35,6 +37,9 @@ func (s *Sq) String() string {
 //line iterable_everyday_calls.kt:10:50
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
+
+//line iterable_everyday_calls.kt:8:1
+func (s *Sq) IsShape_() {}
 
 //line iterable_everyday_calls.kt:12:1
 

@@ -11,9 +11,11 @@ import (
 
 //line function_value_invoke_args.kt:4:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line function_value_invoke_args.kt:8:1
 type Circle struct {
 	R int
 }
@@ -36,6 +38,10 @@ func (c *Circle) String() string {
 	return "Circle(" + strconv.Itoa(c.R) + ")"
 }
 
+//line function_value_invoke_args.kt:8:1
+func (c *Circle) IsShape_() {}
+
+//line function_value_invoke_args.kt:13:1
 type Holder struct {
 	Cb    func(*int64) string
 	Maybe func(*int64)

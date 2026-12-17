@@ -172,9 +172,11 @@ func FieldReceiver(h *Holder) {
 
 //line try_defer_receiver.kt:115:1
 type Door interface {
+	IsDoor_()
 	Shut()
 }
 
+//line try_defer_receiver.kt:119:1
 type Window struct{}
 
 //line try_defer_receiver.kt:119:1
@@ -187,6 +189,9 @@ func NewWindow() *Window {
 func (w *Window) Shut() {
 	fmt.Println("window shut")
 }
+
+//line try_defer_receiver.kt:119:1
+func (w *Window) IsDoor_() {}
 
 //line try_defer_receiver.kt:126:1
 func Shutting(d Door) {

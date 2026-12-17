@@ -12,6 +12,7 @@ import (
 
 //line go_iface_kotlin_extends.kt:6:1
 type Logger interface {
+	IsLogger_()
 	Name() string
 	Write_(p []int8) int
 	io.Writer
@@ -51,6 +52,9 @@ func (c *Console) Write(p []byte) (int, error) {
 
 //line go_iface_kotlin_extends.kt:10:1
 var _ io.Writer = (*Console)(nil)
+
+//line go_iface_kotlin_extends.kt:10:1
+func (c *Console) IsLogger_() {}
 
 //line go_iface_kotlin_extends.kt:19:1
 func Log(l Logger, msg string) {

@@ -688,7 +688,11 @@ func (p *Point) Len() int          { return p.X + p.Y }
 ### Interfaces (S3-05)
 
 An interface is a Go interface with the same name; a value of its type is a Go interface value, and `null` is `nil` (nullable or not, the Go
-type is the same). A class implements an interface by having its methods (Go is structural), so a class only lists the interface in Kotlin.
+type is the same). A class implements an interface by having its methods (Go is structural), so a class only lists the interface in Kotlin. Every interface also has an
+empty **marker method** that only its implementers have (P-354, Q834): `IsShape_()` (exported when the interface is; `isShape()` for a private one and for a
+sealed interface), so that `x is Shape`, `x as Shape`, `x as? Shape` and `when (x) { is Shape -> }` answer as in Kotlin, which is nominal. Without it Go's
+type assertion would also accept any other type with the same Go methods: a class that implements another interface with identical members, a class that
+merely has the method, an object of `BufWriter` for `interface Deep : BufWriter` (no members of its own), a Go `*strings.Builder` for `interface S : fmt.Stringer`.
 
 ```kotlin
 interface Shape { val name: String; fun area(): Double; fun describe() = name + " area=" + area() }
@@ -696,6 +700,7 @@ class Circle(val r: Double) : Shape { override val name = "circle"; override fun
 ```
 ```go
 type Shape interface {
+	IsShape_()
 	Name() string
 	Area() float64
 	Describe() string
@@ -704,11 +709,14 @@ type Shape interface {
 func shape_describe(self Shape) string { return self.Name() + " area=" + rt.FormatDouble(self.Area()) }
 
 func (c *Circle) Describe() string { return shape_describe(c) } // forwarding method, generated
+
+func (c *Circle) IsShape_() {} // the marker, generated
 ```
 
 | Kotlin | Go |
 |---|---|
-| `interface A : B` | `type A interface { ...own methods; B }` (embedding) |
+| `interface A : B` | `type A interface { IsA_(); ...own methods; B }` (embedding; a value of A has the markers of A and B) |
+| `x is A`, `x as A`, `x as? A`, `is A` in a `when` | a type assertion (`rt.Is[A](x)`, `rt.As[A](x, "A")`, `rt.AsOrNil[A](x)`, a type switch case): the marker `IsA_()` makes it nominal. Every class, object, enum, value class, companion object, anonymous object and `fun interface` func type that implements A, directly or through a superinterface or a superclass, has the marker (a subclass gets it from its superclass's struct); a user member named like a marker is renamed (`IsA_2`) |
 | abstract and default members | all are methods of the Go interface; `private` members with a body are only the package function |
 | default method body | unexported package function `<interface>_<method>(self I, ...)`: other members are reached through `self` (virtual) |
 | class that does not override a default member | a forwarding method that calls the package function; a class that overrides keeps its own body and gets no forwarder |
@@ -757,7 +765,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 | constructor of a subclass | allocates, **sets `self` of every open level first**, then calls `initBase(&c.ShapeBase, args)` and runs its own initialisers and body |
 | property of an open class | accessor methods `Name()` / `SetName(v)` on the interface, the field is `name_` (inside its own class a final property is the field); `protected` is unexported (`name()` / `setName(v)`), exported in a project of several Kotlin packages (P-328) |
 | field of a subclass named like a base member | mangled: `sound_2` |
-| `x is Shape`, `x !is Shape` | `rt.Is[Shape](x)` (a type assertion; an unexported marker method `isShape()` keeps unrelated types out), `!rt.Is[...]` |
+| `x is Shape`, `x !is Shape` | `rt.Is[Shape](x)` (a type assertion; an unexported marker method `isShape()` keeps unrelated types out, as the marker `IsNamed_()` does for an interface, P-354), `!rt.Is[...]` |
 | `x as Shape`, `x as? Shape` | `rt.As[Shape](x, "Shape")` (panics with a ClassCastException message when it fails, S3-08), `rt.AsOrNil[Shape](x)`; a smart cast after `is` is `s.(*Circle).R`, or a narrowed temporary inside `if (s is Circle)` (see Casts) |
 | `a === b` of references of classes / interfaces | `a == b` (a pointer and an interface value that holds it compare in Go) |
 
@@ -2905,6 +2913,7 @@ n := core.PlainFetch(ctx, 21)               // no @Throws: a cancelled ctx panic
 core.Twice(ctx, func(ctx context.Context, x int) int { return x + 3 }, 1)
 type goSource struct{}
 func (goSource) Fetch(ctx context.Context, n int) int { ... }   // a Go type implements a suspend interface method; Kotlin calls it with the context of its caller
+func (goSource) IsSource_() {}                                   // and the marker of the Kotlin interface (P-354)
 ```
 
 - **With `@Throws`** the wrapper is `(T, error)` as in the section above, and a `CancellationException` that ends the call because `ctx` is done is returned as `ctx.Err()` (`context.Canceled` / `context.DeadlineExceeded`). Any other exception is the error itself, as for a function that does not suspend. A `CancellationException` that the function raised while `ctx` is still live (a `withTimeout` inside the body, a cancelled inner job, a thrown `CancellationException`, P-139) is an error that is the exception for `errors.As` / `errors.Unwrap` and the context error for `errors.Is`: `errors.Is(err, context.DeadlineExceeded)` for a `TimeoutCancellationException`, `errors.Is(err, context.Canceled)` for any other.
@@ -2948,8 +2957,8 @@ Every row is one assertion of `tests/interop/export_types/types_test.go` (a Go p
 | `data class Num(val v: Int, val label: String)` | `NewNum(v, label) *Num`, fields, `Copy(v, label)`, `Equals(other any)`, `HashCode()`, `String()`. `==` on two `*Num` compares the pointers, **not** Kotlin's `==`: use `Equals` (Q291) |
 | `enum class Color` | `type Color int`, `ColorRed` .., `ColorEntries`, `ColorValueOf(name)` (an unknown name panics with `IllegalArgumentException`), `String()`, member functions and properties as methods (`ColorBlue.Rgb()`) |
 | `object Registry` | the variable `Registry` of type `*RegistryType` (exported when the library has several Kotlin packages, else the unexported `*registry`) |
-| `interface Named` (default bodies allowed) | `type Named interface`; **a Go type can implement it** (all its methods, also those with a default body) and be passed to Kotlin |
-| `fun interface Handler` | `type Handler interface`, and `HandlerFunc` (a Go func is a `Handler`; exported with several Kotlin packages) |
+| `interface Named` (default bodies allowed) | `type Named interface` with the marker method `IsNamed_()`; **a Go type can implement it** (all its methods, also those with a default body, and the empty marker `func (g goNamed) IsNamed_() {}`, P-354) and be passed to Kotlin. The marker is what makes Kotlin's `is Named` nominal: a Go type with the other methods only is no `Named` (a compile error where Go converts it to one) |
+| `fun interface Handler` | `type Handler interface`, and `HandlerFunc` (a Go func is a `Handler`; exported with several Kotlin packages); `HandlerFunc` has the marker `IsHandler_()` |
 | `sealed interface Expr` | a Go interface with an unexported marker: a Go type cannot implement it (a compile error, not tested), the type switch `switch e := e.(type) { case *shapes.Lit: ... }` works |
 | `open class Animal` | `type Animal interface`, `AnimalBase`, `NewAnimal(name) Animal`, `NewDog(name) *Dog`; methods only, no fields. Extending it from Go: see [below](#open-classes-and-default-bodies-across-packages-p-41-adr-0030-8) |
 | `MutableList<T>` parameter or result | `*[]T`: `shapes.Total(&xs)`, and the elements Kotlin appends are seen by Go (ADR-0004, Q64). The `List` view of it is a snapshot |

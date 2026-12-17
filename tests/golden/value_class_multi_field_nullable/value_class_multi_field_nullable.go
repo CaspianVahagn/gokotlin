@@ -86,12 +86,15 @@ func (s Segment) Equals(other any) bool {
 	return true
 }
 
+//line value_class_multi_field_nullable.kt:5:1
+func (s Segment) IsSized_() {}
+
 //line value_class_multi_field_nullable.kt:13:1
 type Sized interface {
+	IsSized_()
 	Size() int
 }
 
-//line value_class_multi_field_nullable.kt:18:1
 type Point struct {
 	X float64
 	Y float64
@@ -368,9 +371,11 @@ func (t *Tok) Equals(other any) bool {
 
 //line value_class_multi_field_nullable.kt:38:1
 type Finder interface {
+	IsFinder_()
 	Find(k int) rt.Opt[Segment]
 }
 
+//line value_class_multi_field_nullable.kt:42:1
 type ListFinder struct {
 	xs []Segment
 }
@@ -394,11 +399,16 @@ func (l *ListFinder) Find(k int) rt.Opt[Segment] {
 	return rt.None[Segment]()
 }
 
+//line value_class_multi_field_nullable.kt:42:1
+func (l *ListFinder) IsFinder_() {}
+
 //line value_class_multi_field_nullable.kt:50:1
 type Source[T any] interface {
+	IsSource_()
 	Get() T
 }
 
+//line value_class_multi_field_nullable.kt:54:1
 type SegSource struct {
 	s rt.Opt[Segment]
 }
@@ -415,6 +425,10 @@ func (s *SegSource) Get() *Segment {
 	return s.s.Ptr()
 }
 
+//line value_class_multi_field_nullable.kt:54:1
+func (s *SegSource) IsSource_() {}
+
+//line value_class_multi_field_nullable.kt:58:1
 var Cached rt.Opt[Segment]
 
 //line value_class_multi_field_nullable.kt:60:1

@@ -11,9 +11,11 @@ import (
 
 //line user_iterable_widening.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line user_iterable_widening.kt:7:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line user_iterable_widening.kt:7:1
+func (s *Sq) IsShape_() {}
+
+//line user_iterable_widening.kt:12:1
 type ListIt[T any] struct {
 	items []T
 	at    int
@@ -198,6 +204,7 @@ func (n *Numbers) Iterator() rt.Iterator[int] {
 
 //line user_iterable_widening.kt:41:1
 type Squares interface {
+	IsSquares_()
 	rt.Iterable[*Sq]
 }
 
@@ -217,6 +224,9 @@ func (s *SqList) Iterator() rt.Iterator[*Sq] {
 //line user_iterable_widening.kt:44:58
 	return NewListIt(s.items)
 }
+
+//line user_iterable_widening.kt:43:1
+func (s *SqList) IsSquares_() {}
 
 //line user_iterable_widening.kt:47:1
 func Total(shapes rt.Iterable[Shape]) int {

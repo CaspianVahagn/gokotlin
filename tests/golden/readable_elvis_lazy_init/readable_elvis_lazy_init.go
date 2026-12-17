@@ -25,9 +25,11 @@ func NewSegmentList() *SegmentList {
 
 //line readable_elvis_lazy_init.kt:8:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line readable_elvis_lazy_init.kt:12:1
 type Square struct {
 	Side int
 }
@@ -44,6 +46,10 @@ func (s *Square) Area() int {
 	return s.Side * s.Side
 }
 
+//line readable_elvis_lazy_init.kt:12:1
+func (s *Square) IsShape_() {}
+
+//line readable_elvis_lazy_init.kt:16:1
 type Node struct {
 	Src   *SegmentList
 	Meta  map[string]int

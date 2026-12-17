@@ -112,6 +112,7 @@ func (d *Derived) Label(i int) string {
 }
 
 type Fmt interface {
+	IsFmt_()
 	G(i int) string
 	Use() string
 }
@@ -148,7 +149,9 @@ func (p *Plain) Use() string {
 	return fmt_use(p)
 }
 
-//line extensions_members.kt:24:1
+//line extensions_members.kt:22:1
+func (p *Plain) IsFmt_() {}
+
 type Custom struct{}
 
 //line extensions_members.kt:24:1
@@ -168,6 +171,9 @@ func (c *Custom) Use() string {
 //line extensions_members.kt:24:1
 	return fmt_use(c)
 }
+
+//line extensions_members.kt:24:1
+func (c *Custom) IsFmt_() {}
 
 //line extensions_members.kt:28:1
 type Holder struct {

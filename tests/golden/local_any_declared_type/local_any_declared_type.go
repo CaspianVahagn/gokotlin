@@ -12,6 +12,7 @@ import (
 
 //line local_any_declared_type.kt:1:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
@@ -32,7 +33,9 @@ func (s *Sq) Area() int {
 	return s.S * s.S
 }
 
-//line local_any_declared_type.kt:5:1
+//line local_any_declared_type.kt:3:1
+func (s *Sq) IsShape_() {}
+
 type Tag struct {
 	Name string
 }

@@ -36,3 +36,5 @@ Owner request 2026-12-15 after goktmark (allocs/op 3.7x upstream, MK-04/MK-22/MK
 - Decision (second acceptance criterion): no global escape budget in `goldenTest`; extend P-331's per-construct `.escape` pins and keep a per-project baseline (P-358).
 - Follow-ups: P-356, P-357, P-358; Q845..3.
 - **Still open (this ticket stays in `tbd/`):** the alloc profiles / allocs-per-op against upstream, the heap-growth run, `leakTest`, and the ohmyGO audit (owner approval needed). Commands: "Deferred" section of the research note.
+
+- 2026-12-17 (owner): the ohmyGO audit is won't fix (CHANGELOG, Launcher / tooling); the remaining scope is the idle-machine part (benches, pprof, heap growth).

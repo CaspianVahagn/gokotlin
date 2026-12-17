@@ -86,6 +86,7 @@ func init() {
 
 //line ../Shapes.kt:11:1
 type Named interface {
+	IsNamed_()
 	Label() string
 	Greet() string
 	Shout() string

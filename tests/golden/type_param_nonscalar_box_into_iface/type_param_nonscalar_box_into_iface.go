@@ -11,9 +11,11 @@ import (
 
 //line type_param_nonscalar_box_into_iface.kt:6:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line type_param_nonscalar_box_into_iface.kt:10:1
 type Ids []int
 
 //line type_param_nonscalar_box_into_iface.kt:10:16
@@ -65,6 +67,9 @@ func (i Ids) Equals(other any) bool {
 //line type_param_nonscalar_box_into_iface.kt:10:1
 	return true
 }
+
+//line type_param_nonscalar_box_into_iface.kt:10:1
+func (i Ids) IsNamed_() {}
 
 //line type_param_nonscalar_box_into_iface.kt:14:1
 type Lookup map[string]int
@@ -119,6 +124,9 @@ func (l Lookup) Equals(other any) bool {
 	return true
 }
 
+//line type_param_nonscalar_box_into_iface.kt:14:1
+func (l Lookup) IsNamed_() {}
+
 //line type_param_nonscalar_box_into_iface.kt:18:1
 type Tags map[string]struct{}
 
@@ -172,6 +180,9 @@ func (t Tags) Equals(other any) bool {
 	return true
 }
 
+//line type_param_nonscalar_box_into_iface.kt:18:1
+func (t Tags) IsNamed_() {}
+
 //line type_param_nonscalar_box_into_iface.kt:22:1
 type Tag struct {
 	S string
@@ -188,6 +199,9 @@ func (t *Tag) Name() string {
 //line type_param_nonscalar_box_into_iface.kt:23:45
 	return "tag " + t.S
 }
+
+//line type_param_nonscalar_box_into_iface.kt:22:1
+func (t *Tag) IsNamed_() {}
 
 //line type_param_nonscalar_box_into_iface.kt:26:1
 func TakeNamed(n Named) string {

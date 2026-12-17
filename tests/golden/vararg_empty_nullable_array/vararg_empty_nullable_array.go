@@ -232,9 +232,11 @@ func NewHolder(held ...int) *Holder {
 
 //line vararg_empty_nullable_array.kt:44:1
 type Source interface {
+	IsSource_()
 	Take(xs ...int64) []int64
 }
 
+//line vararg_empty_nullable_array.kt:48:1
 type Plain struct{}
 
 //line vararg_empty_nullable_array.kt:48:1
@@ -253,6 +255,9 @@ func (p *Plain) Take(xs ...int64) []int64 {
 //line vararg_empty_nullable_array.kt:49:56
 	return xs
 }
+
+//line vararg_empty_nullable_array.kt:48:1
+func (p *Plain) IsSource_() {}
 
 //line vararg_empty_nullable_array.kt:53:1
 func Forward(xs ...int) int {

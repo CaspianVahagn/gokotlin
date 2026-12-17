@@ -10,6 +10,7 @@ import (
 
 //line delegation.kt:1:1
 type Base interface {
+	IsBase_()
 	Greet() string
 	Twice() string
 }
@@ -42,6 +43,9 @@ func (i *Impl) Twice() string {
 	return base_twice(i)
 }
 
+//line delegation.kt:6:1
+func (i *Impl) IsBase_() {}
+
 //line delegation.kt:11:1
 type Wrap struct {
 	base_ Base
@@ -68,6 +72,9 @@ func (w *Wrap) Twice() string {
 //line delegation.kt:11:1
 	return w.base_.Twice()
 }
+
+//line delegation.kt:11:1
+func (w *Wrap) IsBase_() {}
 
 //line delegation.kt:16:1
 type Plain struct {
@@ -96,7 +103,9 @@ func (p *Plain) Twice() string {
 	return p.base_.Twice()
 }
 
-//line delegation.kt:18:1
+//line delegation.kt:16:1
+func (p *Plain) IsBase_() {}
+
 type Counter struct {
 	v_ *rt.Lazy[int]
 }

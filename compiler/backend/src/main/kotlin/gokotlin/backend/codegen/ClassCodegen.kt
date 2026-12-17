@@ -324,7 +324,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (isException(c)) decls += FuncDecl(Receiver(recv, self), "Kind", sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, "string")))),
             body = Block(listOf(Return(listOf(BasicLit.string(c.name.asString(), host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
-        decls += sealedMarkers(c, recv, self)
+        decls += interfaceMarkers(c, recv, self)
         if (c.kind == ClassKind.OBJECT) objectInstance(c, typeName, decls)
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
@@ -392,29 +392,16 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /**
-     * The marker methods of the sealed interfaces that [c] implements (S3-07): `func (n *Num) isExpr() {}`. Every sealed interface reached through its
-     * supertypes gets one, except those that the superclass of [c] already provides (its struct has the method, and [c] embeds it).
+     * The marker methods of the interfaces that [c] implements: `func (n *Num) isExpr() {}` of a sealed interface (S3-07), `func (d *Dog) IsNamed_() {}` of any
+     * other (P-354, Q834: Go's type assertion is structural, the marker makes `x is Named` Kotlin's nominal test). Every interface of the program reached through
+     * the supertypes of [c] gets one, except those that the superclass of [c] already provides (its struct has the method, and [c] embeds it).
      */
-    private fun sealedMarkers(c: IrClass, recv: String, self: GoType): List<GoDecl> {
-        val inherited = superclass(c)?.let { sealedInterfaces(it) }.orEmpty()
+    private fun interfaceMarkers(c: IrClass, recv: String, self: GoType): List<GoDecl> {
+        val inherited = superclass(c)?.let { names.markedInterfaces(it) }.orEmpty()
         val at = host.pos(c)
-        return sealedInterfaces(c).filter { it !in inherited }.map { s ->
+        return names.markedInterfaces(c).filter { it !in inherited }.map { s ->
             FuncDecl(Receiver(recv, self), names.marker(s), sig = Signature(), body = Block(emptyList(), at), pos = at)
         }
-    }
-
-    /** The sealed interfaces that the supertypes of [c] reach, the direct ones first (declaration order, deterministic). */
-    private fun sealedInterfaces(c: IrClass): List<IrClass> {
-        val out = LinkedHashSet<IrClass>()
-        fun walk(t: IrClass) {
-            for (st in t.superTypes) {
-                val u = TypeMapper.userClass(st) ?: continue
-                if (u.kind == ClassKind.INTERFACE && u.modality == Modality.SEALED) out += u
-                walk(u)
-            }
-        }
-        walk(c)
-        return out.toList()
     }
 
     /** The Go field of the delegate of `I by b` (S3-16): the lower-case interface name with `_` (`base_` for `Base`, which keeps it unexported). */
@@ -694,6 +681,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         decls += TypeDecl(typeName, type = GoType.Struct(emptyList()), pos = at)
         decls += methods
+        decls += interfaceMarkers(comp, recv, self) // P-354: the markers of the interfaces it implements
         decls += VarDecl(valueName, init = CompositeLit(self, emptyList(), at), pos = at)
     }
 
@@ -811,8 +799,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val self = names.receiver(c)
         val tps = if (c.typeParameters.isEmpty()) emptyList() else generics.typeParams(c, c) ?: return
         val selfType = GoType.Named(null, typeName, generics.selfArguments(c))
-        // a sealed interface has the unexported marker method that only its direct and indirect subtypes implement (S3-07, ADR-0002)
-        val methods = ArrayList<Method>(if (c.modality == Modality.SEALED) listOf(Method(names.marker(c), Signature())) else emptyList())
+        // the marker method that only its direct and indirect subtypes implement: unexported for a sealed interface (S3-07, ADR-0002), and since P-354 (Q834)
+        // for every other one (exported when the interface is, `IsNamed_`), so that a type with the same Go methods is no instance
+        val methods = arrayListOf(Method(names.marker(c), Signature()))
         val funcs = ArrayList<GoDecl>()
         var failed = false
         fun member(f: IrSimpleFunction) {
@@ -899,6 +888,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (f === m || f.modality == Modality.ABSTRACT || f.visibility == DescriptorVisibilities.PRIVATE) continue
             forwarder(c, f, recv, self)?.let { out += it }
         }
+        // P-354: the func type is a value of the interface and of its superinterfaces, so it has their markers
+        out += interfaceMarkers(c, recv, self)
         return out
     }
 
@@ -1009,7 +1000,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += TypeDecl(typeName, type = type, pos = at, doc = host.doc(c))
         decls += newFn
         decls += members
-        decls += sealedMarkers(c, recv, self)
+        decls += interfaceMarkers(c, recv, self)
         // P-347: a companion object of a value class (`Segment.EMPTY`, `Segment.of(n)`) is the one of a final class
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
@@ -1193,7 +1184,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             sig = Signature(emptyList(), listOf(Param(null, string))), body = Block(listOf(Return(listOf(Index(Ident(namesVar), listOf(Ident(recv)), at)), at)), at), pos = at)
         decls += methods
         decls += entryFunctions
-        decls += sealedMarkers(c, recv, self)
+        decls += interfaceMarkers(c, recv, self)
         if (valueOf != null) {
             // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90)
             val cases = entries.mapIndexed { i, e -> CaseClause(listOf(BasicLit.string(e.name.asString(), at)), listOf(Return(listOf(Ident(entryNames[i])), at))) }

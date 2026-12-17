@@ -11,6 +11,7 @@ import (
 
 //line fun_interface_sam.kt:1:1
 type Check interface {
+	IsCheck_()
 	Ok(x int) bool
 }
 
@@ -23,8 +24,12 @@ func (f checkFunc) Ok(x int) bool {
 	return f(x)
 }
 
+//line fun_interface_sam.kt:1:1
+func (f checkFunc) IsCheck_() {}
+
 //line fun_interface_sam.kt:5:1
 type Action interface {
+	IsAction_()
 	Run()
 }
 
@@ -37,8 +42,12 @@ func (f actionFunc) Run() {
 	f()
 }
 
+//line fun_interface_sam.kt:5:1
+func (f actionFunc) IsAction_() {}
+
 //line fun_interface_sam.kt:9:1
 type Transform[T, R any] interface {
+	IsTransform_()
 	Apply(value T) R
 }
 
@@ -50,6 +59,9 @@ func (f transformFunc[T, R]) Apply(value T) R {
 //line fun_interface_sam.kt:9:1
 	return f(value)
 }
+
+//line fun_interface_sam.kt:9:1
+func (f transformFunc[T, R]) IsTransform_() {}
 
 //line fun_interface_sam.kt:13:1
 type EvenCheck struct{}
@@ -65,6 +77,9 @@ func (e *EvenCheck) Ok(x int) bool {
 //line fun_interface_sam.kt:14:50
 	return x%2 == 0
 }
+
+//line fun_interface_sam.kt:13:1
+func (e *EvenCheck) IsCheck_() {}
 
 //line fun_interface_sam.kt:17:1
 func Count(xs []int, check Check) int {

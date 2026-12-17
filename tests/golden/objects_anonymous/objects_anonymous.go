@@ -10,6 +10,7 @@ import (
 
 //line objects_anonymous.kt:1:1
 type Shape interface {
+	IsShape_()
 	Area() float64
 }
 
@@ -68,6 +69,9 @@ func (m *makeObj1) Area() float64 {
 //line objects_anonymous.kt:6:32
 	return m.k * 2
 }
+
+//line objects_anonymous.kt:5:30
+func (m *makeObj1) IsShape_() {}
 
 //line objects_anonymous.kt:11:13
 type counterObj1 struct {
@@ -143,6 +147,9 @@ func (m *mainObj1) Area() float64 {
 	return 2.0
 }
 
+//line objects_anonymous.kt:29:20
+func (m *mainObj1) IsShape_() {}
+
 //line objects_anonymous.kt:36:13
 type mainObj2 struct{}
 
@@ -164,6 +171,10 @@ func (m *mainObj2) Doubled() float64 {
 	return m.Area() * 2
 }
 
+//line objects_anonymous.kt:36:13
+func (m *mainObj2) IsShape_() {}
+
+//line objects_anonymous.kt:41:13
 type mainObj3 struct {
 	X int
 }

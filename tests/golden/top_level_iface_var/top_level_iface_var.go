@@ -14,9 +14,11 @@ import (
 
 //line top_level_iface_var.kt:10:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line top_level_iface_var.kt:14:1
 type Circle struct {
 	R int
 }
@@ -33,6 +35,10 @@ func (c *Circle) Area() int {
 	return 3 * c.R * c.R
 }
 
+//line top_level_iface_var.kt:14:1
+func (c *Circle) IsShape_() {}
+
+//line top_level_iface_var.kt:18:1
 type Square struct {
 	S int
 }
@@ -49,6 +55,10 @@ func (s *Square) Area() int {
 	return s.S * s.S
 }
 
+//line top_level_iface_var.kt:18:1
+func (s *Square) IsShape_() {}
+
+//line top_level_iface_var.kt:22:1
 type Base interface {
 	isBase()
 	Who() string

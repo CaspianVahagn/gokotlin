@@ -224,6 +224,7 @@ func TagValueOf(name string) Tag {
 
 //line enums.kt:22:1
 type Describe interface {
+	IsDescribe_()
 	Describe() string
 	Twice() string
 }
@@ -265,6 +266,9 @@ func (d Dir) Twice() string {
 //line enums.kt:27:1
 	return describe_twice(d)
 }
+
+//line enums.kt:27:1
+func (d Dir) IsDescribe_() {}
 
 //line enums.kt:27:1
 func DirValueOf(name string) Dir {

@@ -21,8 +21,11 @@ func NewPingA(n int) *PingA {
 }
 
 //line reified_cast_primitive_operand.kt:5:1
-type Shape interface{}
+type Shape interface {
+	IsShape_()
+}
 
+//line reified_cast_primitive_operand.kt:7:1
 type B[S any] struct {
 	Tag S
 }

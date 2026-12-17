@@ -111,8 +111,11 @@ func NewChild(n string) *Child {
 }
 
 //line equality.kt:15:1
-type Shape interface{}
+type Shape interface {
+	IsShape_()
+}
 
+//line equality.kt:17:1
 type Dot struct {
 	D int
 }
@@ -128,6 +131,9 @@ func (d *Dot) String() string {
 //line equality.kt:18:41
 	return "dot " + strconv.Itoa(d.D)
 }
+
+//line equality.kt:17:1
+func (d *Dot) IsShape_() {}
 
 //line equality.kt:21:1
 func Describe(a any) string {

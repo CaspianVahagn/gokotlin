@@ -11,9 +11,11 @@ import (
 
 //line type_param_into_iface.kt:6:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line type_param_into_iface.kt:10:1
 type Tag struct {
 	S string
 }
@@ -30,6 +32,10 @@ func (t *Tag) Name() string {
 	return t.S
 }
 
+//line type_param_into_iface.kt:10:1
+func (t *Tag) IsNamed_() {}
+
+//line type_param_into_iface.kt:14:1
 type Label string
 
 //line type_param_into_iface.kt:14:18
@@ -81,6 +87,9 @@ func (l Label) Equals(other any) bool {
 //line type_param_into_iface.kt:14:1
 	return true
 }
+
+//line type_param_into_iface.kt:14:1
+func (l Label) IsNamed_() {}
 
 //line type_param_into_iface.kt:18:1
 type Shape interface {

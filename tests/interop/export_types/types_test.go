@@ -122,6 +122,15 @@ type goNamed struct{ n string }
 func (g goNamed) Name() string  { return g.n }
 func (g goNamed) Greet() string { return "Hi " + g.n }
 
+// IsNamed_ is the marker of Named (P-354): without it goNamed is no Named, as a Go type with the same methods is none in Kotlin.
+func (g goNamed) IsNamed_() {}
+
+// lookalike has the methods of Named but not its marker: Kotlin does not see a Named in it.
+type lookalike struct{}
+
+func (lookalike) Name() string  { return "look" }
+func (lookalike) Greet() string { return "Hi look" }
+
 func TestInterfaceImplementedByGo(t *testing.T) {
 	var n shapes.Named = goNamed{"go"}
 	if got := shapes.Describe(n); got != "Hi go / go" {
@@ -130,9 +139,13 @@ func TestInterfaceImplementedByGo(t *testing.T) {
 	if extras.ShoutName(n) != "GO" {
 		t.Error("ShoutName: a Go value through a Kotlin package")
 	}
+	// P-354: Kotlin's `is Named` holds for the Go type with the marker, not for one that only has the methods
+	if !shapes.IsNamed(goNamed{"go"}) || shapes.IsNamed(lookalike{}) {
+		t.Error("IsNamed: the marker decides")
+	}
 }
 
-// fun interface Handler: a Go func is HandlerFunc (or any type with Handle)
+// fun interface Handler: a Go func is HandlerFunc (or any type with Handle and the marker IsHandler_)
 func TestFunInterface(t *testing.T) {
 	h := shapes.HandlerFunc(func(x int) int { return x + 1 })
 	if shapes.RunHandler(h, 1) != 2 || extras.Twice(h, 1) != 3 {

@@ -11,9 +11,11 @@ import (
 
 //line iterable_print_templates.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line iterable_print_templates.kt:7:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line iterable_print_templates.kt:7:1
+func (s *Sq) IsShape_() {}
+
+//line iterable_print_templates.kt:12:1
 type ListIt[T any] struct {
 	items []T
 	at    int

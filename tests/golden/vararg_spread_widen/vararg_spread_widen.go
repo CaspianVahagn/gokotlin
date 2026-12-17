@@ -12,10 +12,13 @@ import (
 
 //line vararg_spread_widen.kt:6:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line vararg_spread_widen.kt:10:1
 type Titled interface {
+	IsTitled_()
 	Title() string
 	Named
 }
@@ -97,6 +100,13 @@ func (b *Book) Title() string {
 	return b.T
 }
 
+//line vararg_spread_widen.kt:18:1
+func (b *Book) IsTitled_() {}
+
+//line vararg_spread_widen.kt:18:1
+func (b *Book) IsNamed_() {}
+
+//line vararg_spread_widen.kt:24:1
 type Label string
 
 //line vararg_spread_widen.kt:24:18
@@ -148,6 +158,9 @@ func (l Label) Equals(other any) bool {
 //line vararg_spread_widen.kt:24:1
 	return true
 }
+
+//line vararg_spread_widen.kt:24:1
+func (l Label) IsNamed_() {}
 
 //line vararg_spread_widen.kt:28:1
 type Color int

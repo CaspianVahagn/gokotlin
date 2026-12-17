@@ -9,7 +9,9 @@ import (
 )
 
 //line type_param_vararg_iface.kt:1:1
-type Named interface{}
+type Named interface {
+	IsNamed_()
+}
 
 //line type_param_vararg_iface.kt:2:1
 type Tag struct {
@@ -21,6 +23,9 @@ func NewTag(s string) *Tag {
 //line type_param_vararg_iface.kt:2:10
 	return &Tag{S: s}
 }
+
+//line type_param_vararg_iface.kt:2:1
+func (t *Tag) IsNamed_() {}
 
 //line type_param_vararg_iface.kt:3:1
 func Vn(ns ...Named) string {

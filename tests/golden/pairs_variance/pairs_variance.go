@@ -11,9 +11,11 @@ import (
 
 //line pairs_variance.kt:1:1
 type Animal interface {
+	IsAnimal_()
 	Name() string
 }
 
+//line pairs_variance.kt:5:1
 type Dog struct{}
 
 //line pairs_variance.kt:5:1
@@ -27,6 +29,9 @@ func (d *Dog) Name() string {
 //line pairs_variance.kt:6:40
 	return "dog"
 }
+
+//line pairs_variance.kt:5:1
+func (d *Dog) IsAnimal_() {}
 
 //line pairs_variance.kt:9:1
 func Describe(p *rt.Pair[any, Animal]) string {

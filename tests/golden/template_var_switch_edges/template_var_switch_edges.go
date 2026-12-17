@@ -11,9 +11,11 @@ import (
 
 //line template_var_switch_edges.kt:4:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line template_var_switch_edges.kt:8:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line template_var_switch_edges.kt:8:1
+func (s *Sq) IsShape_() {}
+
+//line template_var_switch_edges.kt:13:1
 type Circle struct {
 	R int
 }
@@ -52,6 +58,10 @@ func (c *Circle) Area() int {
 	return 3 * c.R * c.R
 }
 
+//line template_var_switch_edges.kt:13:1
+func (c *Circle) IsShape_() {}
+
+//line template_var_switch_edges.kt:17:1
 type ListIt[T any] struct {
 	items []T
 	at    int

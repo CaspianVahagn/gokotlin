@@ -626,9 +626,11 @@ func (k TaggedKeyKey) HashCode() int {
 
 //line value_class_multi_field_uses.kt:30:1
 type Sized interface {
+	IsSized_()
 	Size() int
 }
 
+//line value_class_multi_field_uses.kt:34:1
 type Fixed struct {
 	N int
 }
@@ -645,6 +647,10 @@ func (f *Fixed) Size() int {
 	return f.N
 }
 
+//line value_class_multi_field_uses.kt:34:1
+func (f *Fixed) IsSized_() {}
+
+//line value_class_multi_field_uses.kt:38:1
 type Sizer struct {
 	Inner Sized
 	Tag   int
@@ -700,6 +706,9 @@ func (s Sizer) Size() int {
 //line value_class_multi_field_uses.kt:38:1
 	return s.Inner.Size()
 }
+
+//line value_class_multi_field_uses.kt:38:1
+func (s Sizer) IsSized_() {}
 
 //line value_class_multi_field_uses.kt:40:1
 func All(xs ...Segment) int {

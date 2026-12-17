@@ -10,9 +10,11 @@ import (
 
 //line readable_addall_array.kt:4:1
 type Option interface {
+	IsOption_()
 	Id() int
 }
 
+//line readable_addall_array.kt:8:1
 type Opt struct {
 	N int
 }
@@ -29,6 +31,10 @@ func (o *Opt) Id() int {
 	return o.N
 }
 
+//line readable_addall_array.kt:8:1
+func (o *Opt) IsOption_() {}
+
+//line readable_addall_array.kt:12:1
 type Builder struct {
 	Options *[]Option
 }

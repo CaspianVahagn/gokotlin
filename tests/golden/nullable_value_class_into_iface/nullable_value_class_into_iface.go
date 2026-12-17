@@ -12,9 +12,11 @@ import (
 
 //line nullable_value_class_into_iface.kt:4:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line nullable_value_class_into_iface.kt:8:1
 type Label string
 
 //line nullable_value_class_into_iface.kt:8:18
@@ -66,6 +68,9 @@ func (l Label) Equals(other any) bool {
 //line nullable_value_class_into_iface.kt:8:1
 	return true
 }
+
+//line nullable_value_class_into_iface.kt:8:1
+func (l Label) IsNamed_() {}
 
 //line nullable_value_class_into_iface.kt:12:1
 type Ids []int
@@ -120,6 +125,9 @@ func (i Ids) Equals(other any) bool {
 	return true
 }
 
+//line nullable_value_class_into_iface.kt:12:1
+func (i Ids) IsNamed_() {}
+
 //line nullable_value_class_into_iface.kt:16:1
 type Color int
 
@@ -146,6 +154,9 @@ func (c Color) Name() string {
 //line nullable_value_class_into_iface.kt:19:53
 	return "color " + strconv.Itoa(int(c))
 }
+
+//line nullable_value_class_into_iface.kt:16:1
+func (c Color) IsNamed_() {}
 
 //line nullable_value_class_into_iface.kt:16:1
 func ColorValueOf(name string) Color {
@@ -178,6 +189,9 @@ func (t *Tag) Name() string {
 //line nullable_value_class_into_iface.kt:23:45
 	return "tag " + t.S
 }
+
+//line nullable_value_class_into_iface.kt:22:1
+func (t *Tag) IsNamed_() {}
 
 //line nullable_value_class_into_iface.kt:26:1
 func TakeNamed(n Named) string {

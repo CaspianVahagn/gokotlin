@@ -10,6 +10,7 @@ import (
 
 //line interfaces.kt:1:1
 type Shape interface {
+	IsShape_()
 	Name() string
 	Area() float64
 	Describe() string
@@ -29,6 +30,7 @@ func shape_twice(self Shape, f int) int {
 }
 
 type Scalable interface {
+	IsScalable_()
 	Scale(k float64) float64
 	Shape
 }
@@ -40,6 +42,7 @@ func scalable_scale(self Scalable, k float64) float64 {
 }
 
 type Greeter interface {
+	IsGreeter_()
 	Hello() string
 }
 
@@ -50,6 +53,7 @@ func greeter_hello(self Greeter) string {
 }
 
 type Polite interface {
+	IsPolite_()
 	Bow() string
 }
 
@@ -94,6 +98,9 @@ func (c *Circle) Twice(f int) int {
 	return shape_twice(c, f)
 }
 
+//line interfaces.kt:20:1
+func (c *Circle) IsShape_() {}
+
 //line interfaces.kt:25:1
 type Square struct {
 	Side float64
@@ -135,6 +142,12 @@ func (s *Square) Twice(f int) int {
 	return shape_twice(s, f)
 }
 
+//line interfaces.kt:25:1
+func (s *Square) IsScalable_() {}
+
+//line interfaces.kt:25:1
+func (s *Square) IsShape_() {}
+
 //line interfaces.kt:32:1
 type Butler struct{}
 
@@ -155,6 +168,12 @@ func (b *Butler) Bow() string {
 //line interfaces.kt:32:1
 	return polite_bow(b)
 }
+
+//line interfaces.kt:32:1
+func (b *Butler) IsGreeter_() {}
+
+//line interfaces.kt:32:1
+func (b *Butler) IsPolite_() {}
 
 //line interfaces.kt:36:1
 type Holder struct {

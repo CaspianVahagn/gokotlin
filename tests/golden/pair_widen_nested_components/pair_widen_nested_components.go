@@ -11,6 +11,7 @@ import (
 
 //line pair_widen_nested_components.kt:1:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
@@ -30,6 +31,9 @@ func (s *Sq) Area() int {
 //line pair_widen_nested_components.kt:2:64
 	return s.S * s.S
 }
+
+//line pair_widen_nested_components.kt:2:1
+func (s *Sq) IsShape_() {}
 
 //line pair_widen_nested_components.kt:6:1
 func NestedClass(p *rt.Pair[*rt.Pair[*Sq, string], int]) *rt.Pair[*rt.Pair[Shape, string], int] {

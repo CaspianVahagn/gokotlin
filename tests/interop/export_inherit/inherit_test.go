@@ -64,6 +64,9 @@ func (g goNamed) Label() string { return g.n }
 func (g goNamed) Greet() string { return shapes.Named_Greet(g) }
 func (g goNamed) Shout() string { return shapes.Named_Shout(g) }
 
+// IsNamed_ is the marker of Named (P-354): a Go type that implements a Kotlin interface declares it, so that Kotlin's `is Named` is true for it.
+func (g goNamed) IsNamed_() {}
+
 func TestGoImplementsDefaultBodyInterface(t *testing.T) {
 	if got := shapes.Welcome(goNamed{"go"}); got != "Hello, go / HELLO, GO" {
 		t.Errorf("Welcome(goNamed) = %q", got)

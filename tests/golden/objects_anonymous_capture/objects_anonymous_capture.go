@@ -11,13 +11,17 @@ import (
 
 //line objects_anonymous_capture.kt:1:1
 type Counter interface {
+	IsCounter_()
 	Next() int
 }
 
+//line objects_anonymous_capture.kt:5:1
 type Named interface {
+	IsNamed_()
 	Label() string
 }
 
+//line objects_anonymous_capture.kt:9:1
 type Base interface {
 	isBase()
 	Start() int
@@ -236,6 +240,9 @@ func (g *greeterObj1) Next() int {
 	return g.outer.Calls + len(g.outer.Name)
 }
 
+//line objects_anonymous_capture.kt:16:30
+func (g *greeterObj1) IsCounter_() {}
+
 //line objects_anonymous_capture.kt:26:13
 type sharedVarObj1 struct {
 	n *int
@@ -252,6 +259,9 @@ func (s *sharedVarObj1) Next() int {
 	*s.n += 10
 	return *s.n
 }
+
+//line objects_anonymous_capture.kt:26:13
+func (s *sharedVarObj1) IsCounter_() {}
 
 //line objects_anonymous_capture.kt:40:13
 type localFunctionObj1 struct {
@@ -317,6 +327,9 @@ func (n *namedObj1) Label() string {
 //line objects_anonymous_capture.kt:61:50
 	return n.outer.name_ + "/" + n.outer.self.Tag()
 }
+
+//line objects_anonymous_capture.kt:60:26
+func (n *namedObj1) IsNamed_() {}
 
 //line objects_anonymous_capture.kt:78:19
 type mainObj1 struct {

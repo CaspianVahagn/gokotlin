@@ -114,6 +114,9 @@ func (s *goSource) Fetch(ctx context.Context, n int) int {
 	return n * 10
 }
 
+// IsSource_ is the marker of the Kotlin interface Source (P-354).
+func (s *goSource) IsSource_() {}
+
 func TestGoImplementsSuspendMethod(t *testing.T) {
 	src := &goSource{}
 	client := core.NewClient(src)

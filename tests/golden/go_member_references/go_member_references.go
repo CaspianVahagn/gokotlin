@@ -51,9 +51,11 @@ func (c *Counter) Describe() string {
 }
 
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line go_member_references.kt:23:1
 type Square struct {
 	Side int
 }
@@ -70,6 +72,10 @@ func (s *Square) Area() int {
 	return s.Side * s.Side
 }
 
+//line go_member_references.kt:23:1
+func (s *Square) IsShape_() {}
+
+//line go_member_references.kt:27:1
 type Animal interface {
 	isAnimal()
 	Name() string

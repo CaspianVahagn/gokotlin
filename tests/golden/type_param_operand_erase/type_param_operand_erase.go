@@ -85,9 +85,11 @@ func NewSq(side int) *Sq {
 
 //line type_param_operand_erase.kt:10:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line type_param_operand_erase.kt:14:1
 type Tag struct {
 	N string
 }
@@ -104,6 +106,10 @@ func (t *Tag) Name() string {
 	return t.N
 }
 
+//line type_param_operand_erase.kt:14:1
+func (t *Tag) IsNamed_() {}
+
+//line type_param_operand_erase.kt:18:1
 type marker struct{}
 
 //line type_param_operand_erase.kt:18:1

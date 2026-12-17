@@ -11,10 +11,13 @@ import (
 
 //line nullable_smart_cast_final_class.kt:5:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line nullable_smart_cast_final_class.kt:9:1
 type Named interface {
+	IsNamed_()
 	Name() string
 	Shape
 }
@@ -42,6 +45,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line nullable_smart_cast_final_class.kt:13:1
+func (s *Sq) IsShape_() {}
+
+//line nullable_smart_cast_final_class.kt:18:1
 type Circle struct {
 	R int
 }
@@ -64,6 +71,13 @@ func (c *Circle) Area() int {
 	return 3 * c.R * c.R
 }
 
+//line nullable_smart_cast_final_class.kt:18:1
+func (c *Circle) IsNamed_() {}
+
+//line nullable_smart_cast_final_class.kt:18:1
+func (c *Circle) IsShape_() {}
+
+//line nullable_smart_cast_final_class.kt:23:1
 type Base interface {
 	isBase()
 	Id() int

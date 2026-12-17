@@ -160,6 +160,9 @@ func (r *Robot) Shout() string {
 	return shapes.Named_Shout(r)
 }
 
+//line ../Zoo.kt:19:1
+func (r *Robot) IsNamed_() {}
+
 //line ../Zoo.kt:24:1
 type Polite struct {
 	Who string
@@ -188,6 +191,9 @@ func (p *Polite) Shout() string {
 //line ../Zoo.kt:24:1
 	return shapes.Named_Shout(p)
 }
+
+//line ../Zoo.kt:24:1
+func (p *Polite) IsNamed_() {}
 
 //line ../Zoo.kt:29:1
 func All() []string {

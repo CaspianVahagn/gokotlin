@@ -72,9 +72,11 @@ func Plain(ctx context.Context, n int) int {
 }
 
 type Source interface {
+	IsSource_()
 	Next(ctx context.Context) int
 }
 
+//line export_suspend.kt:29:1
 type Counter struct {
 	N int
 }
@@ -108,6 +110,9 @@ func (c *Counter) Add(ctx context.Context, by int) (int, error) {
 		return c.add(ctx, by)
 	})
 }
+
+//line export_suspend.kt:29:1
+func (c *Counter) IsSource_() {}
 
 //line export_suspend.kt:43:9
 func String_shout(ctx context.Context, s string) string {

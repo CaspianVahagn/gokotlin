@@ -149,9 +149,11 @@ func OuterColorValueOf(name string) OuterColor {
 
 //line nested_class.kt:10:5
 type OuterGreeter interface {
+	IsOuterGreeter_()
 	Greet(name string) string
 }
 
+//line nested_class.kt:14:5
 type outerRegistry struct{}
 
 //line nested_class.kt:14:5
@@ -253,6 +255,9 @@ func (p *Polite) Greet(name string) string {
 //line nested_class.kt:32:60
 	return "dear " + name
 }
+
+//line nested_class.kt:31:1
+func (p *Polite) IsOuterGreeter_() {}
 
 //line nested_class.kt:35:1
 func main() {

@@ -65,9 +65,11 @@ func (u UserId) Equals(other any) bool {
 
 //line value_class.kt:8:1
 type Labeled interface {
+	IsLabeled_()
 	Label() string
 }
 
+//line value_class.kt:12:1
 type Tag string
 
 //line value_class.kt:12:16
@@ -119,6 +121,9 @@ func (t Tag) Equals(other any) bool {
 //line value_class.kt:12:1
 	return true
 }
+
+//line value_class.kt:12:1
+func (t Tag) IsLabeled_() {}
 
 //line value_class.kt:16:1
 type Meters int

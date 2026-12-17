@@ -12,9 +12,11 @@ import (
 
 //line nullable_ref_into_iface_collection.kt:4:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line nullable_ref_into_iface_collection.kt:8:1
 type Tag struct {
 	S string
 }
@@ -31,6 +33,10 @@ func (t *Tag) Name() string {
 	return t.S
 }
 
+//line nullable_ref_into_iface_collection.kt:8:1
+func (t *Tag) IsNamed_() {}
+
+//line nullable_ref_into_iface_collection.kt:12:1
 type Shape interface {
 	isShape()
 }

@@ -11,9 +11,11 @@ import (
 
 //line user_iterator_widening.kt:5:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line user_iterator_widening.kt:9:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line user_iterator_widening.kt:9:1
+func (s *Sq) IsShape_() {}
+
+//line user_iterator_widening.kt:14:1
 type Circle struct {
 	R int
 }
@@ -58,6 +64,10 @@ func (c *Circle) String() string {
 	return "Circle(" + strconv.Itoa(c.R) + ")"
 }
 
+//line user_iterator_widening.kt:14:1
+func (c *Circle) IsShape_() {}
+
+//line user_iterator_widening.kt:19:1
 type ListIt[T any] struct {
 	items []T
 	at    int
@@ -144,6 +154,7 @@ func (i *Ints) Next() int {
 }
 
 type Cursor interface {
+	IsCursor_()
 	Position() int
 	rt.Iterator[*Sq]
 }
@@ -183,6 +194,9 @@ func (c *Cur) Next() *Sq {
 //line user_iterator_widening.kt:46:42
 	return _t1[_t2]
 }
+
+//line user_iterator_widening.kt:42:1
+func (c *Cur) IsCursor_() {}
 
 //line user_iterator_widening.kt:50:1
 type Shapes interface {

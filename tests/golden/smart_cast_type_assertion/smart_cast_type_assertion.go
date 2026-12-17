@@ -11,13 +11,17 @@ import (
 
 //line smart_cast_type_assertion.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line smart_cast_type_assertion.kt:7:1
 type Rejecter interface {
+	IsRejecter_()
 	Rejects(at int) bool
 }
 
+//line smart_cast_type_assertion.kt:11:1
 type Base interface {
 	isBase()
 	Tag() string
@@ -94,6 +98,13 @@ func (s *Sq) Rejects(at int) bool {
 	return at > s.Side
 }
 
+//line smart_cast_type_assertion.kt:13:1
+func (s *Sq) IsShape_() {}
+
+//line smart_cast_type_assertion.kt:13:1
+func (s *Sq) IsRejecter_() {}
+
+//line smart_cast_type_assertion.kt:18:1
 type Circle struct {
 	R int
 }
@@ -110,6 +121,10 @@ func (c *Circle) Area() int {
 	return 3 * c.R * c.R
 }
 
+//line smart_cast_type_assertion.kt:18:1
+func (c *Circle) IsShape_() {}
+
+//line smart_cast_type_assertion.kt:22:1
 type Node interface {
 	isNode()
 }

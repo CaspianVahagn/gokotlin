@@ -161,9 +161,11 @@ func (p *Pair2[A, B]) Swap() *Pair2[B, A] {
 }
 
 type Shape interface {
+	IsShape_()
 	Area() float64
 }
 
+//line generics.kt:36:1
 type Circle struct {
 	R float64
 }
@@ -180,6 +182,10 @@ func (c *Circle) Area() float64 {
 	return 3.0 * c.R * c.R
 }
 
+//line generics.kt:36:1
+func (c *Circle) IsShape_() {}
+
+//line generics.kt:40:1
 type Square struct {
 	S float64
 }
@@ -196,7 +202,12 @@ func (s *Square) Area() float64 {
 	return s.S * s.S
 }
 
+//line generics.kt:40:1
+func (s *Square) IsShape_() {}
+
+//line generics.kt:44:1
 type Source[T any] interface {
+	IsSource_()
 	Next() T
 	Label() string
 }
@@ -229,6 +240,9 @@ func (c *Counter) Label() string {
 	return source_label[int](c)
 }
 
+//line generics.kt:49:1
+func (c *Counter) IsSource_() {}
+
 //line generics.kt:56:1
 type Repeat[T any] struct {
 	Value T
@@ -252,6 +266,10 @@ func (r *Repeat[T]) Label() string {
 	return "repeat"
 }
 
+//line generics.kt:56:1
+func (r *Repeat[T]) IsSource_() {}
+
+//line generics.kt:61:1
 type Version struct {
 	Major int
 	Minor int

@@ -11,13 +11,17 @@ import (
 
 //line generics_more.kt:1:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line generics_more.kt:5:1
 type Sized interface {
+	IsSized_()
 	Size() int
 }
 
+//line generics_more.kt:9:1
 type Item struct {
 	N string
 	S int
@@ -40,6 +44,12 @@ func (i *Item) Size() int {
 //line generics_more.kt:11:28
 	return i.S
 }
+
+//line generics_more.kt:9:1
+func (i *Item) IsNamed_() {}
+
+//line generics_more.kt:9:1
+func (i *Item) IsSized_() {}
 
 //line generics_more.kt:14:1
 func DescribeBoth[T interface {
@@ -109,6 +119,7 @@ func List_second[T any](l []T) T {
 
 //line generics_more.kt:34:1
 type Transformer[A, B any] interface {
+	IsTransformer_()
 	Apply(a A) B
 	Twice(a A, f func(B) A) A
 }
@@ -139,6 +150,9 @@ func (l *Len) Twice(a string, f func(int) string) string {
 	return transformer_twice[string, int](l, a, f)
 }
 
+//line generics_more.kt:39:1
+func (l *Len) IsTransformer_() {}
+
 //line generics_more.kt:43:1
 type Chain[A any] struct {
 	First Transformer[A, A]
@@ -162,6 +176,9 @@ func (c *Chain[A]) Twice(a A, f func(A) A) A {
 	return transformer_twice[A, A](c, a, f)
 }
 
+//line generics_more.kt:43:1
+func (c *Chain[A]) IsTransformer_() {}
+
 //line generics_more.kt:47:1
 type Upper struct{}
 
@@ -182,6 +199,9 @@ func (u *Upper) Twice(a string, f func(string) string) string {
 //line generics_more.kt:47:1
 	return transformer_twice[string, string](u, a, f)
 }
+
+//line generics_more.kt:47:1
+func (u *Upper) IsTransformer_() {}
 
 //line generics_more.kt:51:1
 func Cast[T any](x any) T {

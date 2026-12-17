@@ -28,6 +28,7 @@ func NewConfig() *Config {
 
 //line readable_foreach_vararg.kt:8:1
 type Option interface {
+	IsOption_()
 	Apply(c *Config)
 }
 
@@ -39,6 +40,9 @@ func (f optionFunc) Apply(c *Config) {
 //line readable_foreach_vararg.kt:8:1
 	f(c)
 }
+
+//line readable_foreach_vararg.kt:8:1
+func (f optionFunc) IsOption_() {}
 
 //line readable_foreach_vararg.kt:12:1
 type Shape interface {

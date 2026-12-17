@@ -551,6 +551,7 @@ func (s *Step) Bump() int {
 
 //line inheritance.kt:74:1
 type Named interface {
+	IsNamed_()
 	Label() string
 }
 
@@ -601,6 +602,9 @@ func init() {
 	rt.RegisterClassName(new(TaggedBase), "Tagged")
 }
 
+//line inheritance.kt:78:1
+func (t *TaggedBase) IsNamed_() {}
+
 //line inheritance.kt:82:1
 type Fancy struct {
 	TaggedBase
@@ -620,6 +624,7 @@ func NewFancy() *Fancy {
 
 //line inheritance.kt:84:1
 type Left interface {
+	IsLeft_()
 	Hi() string
 }
 
@@ -630,6 +635,7 @@ func left_hi(self Left) string {
 }
 
 type Right interface {
+	IsRight_()
 	Hi() string
 }
 
@@ -652,6 +658,12 @@ func (b *Both) Hi() string {
 //line inheritance.kt:93:61
 	return left_hi(b) + right_hi(b)
 }
+
+//line inheritance.kt:92:1
+func (b *Both) IsLeft_() {}
+
+//line inheritance.kt:92:1
+func (b *Both) IsRight_() {}
 
 //line inheritance.kt:96:1
 func Kind(s Shape) string {

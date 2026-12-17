@@ -12,6 +12,7 @@ import (
 
 //line named_param_function_type.kt:4:1
 type Renderer interface {
+	IsRenderer_()
 	Render(n int) string
 }
 
@@ -23,6 +24,9 @@ func (f rendererFunc) Render(n int) string {
 //line named_param_function_type.kt:4:1
 	return f(n)
 }
+
+//line named_param_function_type.kt:4:1
+func (f rendererFunc) IsRenderer_() {}
 
 //line named_param_function_type.kt:10:1
 func Apply(d func(int) int, v int) int {

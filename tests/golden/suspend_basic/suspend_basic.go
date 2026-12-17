@@ -60,6 +60,7 @@ func TwiceOf(ctx context.Context, n int, f func(context.Context, int, int) int) 
 
 //line suspend_basic.kt:38:1
 type Source interface {
+	IsSource_()
 	Next(ctx context.Context) int
 	Label(ctx context.Context) string
 }
@@ -99,6 +100,9 @@ func (c *Counter) Label(ctx context.Context) string {
 	return source_label(c, ctx)
 }
 
+//line suspend_basic.kt:43:1
+func (c *Counter) IsSource_() {}
+
 //line suspend_basic.kt:54:1
 type Fixed struct{}
 
@@ -119,6 +123,9 @@ func (f *Fixed) Label(ctx context.Context) string {
 //line suspend_basic.kt:56:51
 	return "fixed"
 }
+
+//line suspend_basic.kt:54:1
+func (f *Fixed) IsSource_() {}
 
 //line suspend_basic.kt:59:9
 func Drain(ctx context.Context, s Source, count int) []int {
@@ -161,9 +168,11 @@ func Int_plusTwice(ctx context.Context, i int, other int) int {
 
 //line suspend_basic.kt:77:1
 type Repo[T any] interface {
+	IsRepo_()
 	Load(ctx context.Context, id int) T
 }
 
+//line suspend_basic.kt:81:1
 type Names struct{}
 
 //line suspend_basic.kt:81:1
@@ -178,6 +187,10 @@ func (n *Names) Load(ctx context.Context, id int) string {
 	return "n" + strconv.Itoa(Twice(ctx, id))
 }
 
+//line suspend_basic.kt:81:1
+func (n *Names) IsRepo_() {}
+
+//line suspend_basic.kt:85:1
 type Base interface {
 	isBase()
 	Step(ctx context.Context) int

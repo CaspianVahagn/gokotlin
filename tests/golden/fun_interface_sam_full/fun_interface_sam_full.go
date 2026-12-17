@@ -11,6 +11,7 @@ import (
 
 //line fun_interface_sam_full.kt:1:1
 type Check interface {
+	IsCheck_()
 	Ok(x int) bool
 	Not(x int) bool
 	Name() string
@@ -49,8 +50,12 @@ func (f checkFunc) Name() string {
 	return check_name(f)
 }
 
+//line fun_interface_sam_full.kt:1:1
+func (f checkFunc) IsCheck_() {}
+
 //line fun_interface_sam_full.kt:8:1
 type Described interface {
+	IsDescribed_()
 	Describe() string
 }
 
@@ -61,6 +66,7 @@ func described_describe(self Described) string {
 }
 
 type Handler interface {
+	IsHandler_()
 	Handle(s string) string
 	Twice(s string) string
 	Described
@@ -93,8 +99,15 @@ func (f handlerFunc) Describe() string {
 	return described_describe(f)
 }
 
+//line fun_interface_sam_full.kt:12:1
+func (f handlerFunc) IsHandler_() {}
+
+//line fun_interface_sam_full.kt:12:1
+func (f handlerFunc) IsDescribed_() {}
+
 //line fun_interface_sam_full.kt:17:1
 type Runner interface {
+	IsRunner_()
 	Run(x int) int
 }
 
@@ -107,8 +120,12 @@ func (f runnerFunc) Run(x int) int {
 	return f(x)
 }
 
+//line fun_interface_sam_full.kt:17:1
+func (f runnerFunc) IsRunner_() {}
+
 //line fun_interface_sam_full.kt:21:1
 type Doubler interface {
+	IsDoubler_()
 	TwiceRun(x int) int
 	Runner
 }
@@ -134,8 +151,15 @@ func (f doublerFunc) TwiceRun(x int) int {
 	return doubler_twiceRun(f, x)
 }
 
+//line fun_interface_sam_full.kt:21:1
+func (f doublerFunc) IsDoubler_() {}
+
+//line fun_interface_sam_full.kt:21:1
+func (f doublerFunc) IsRunner_() {}
+
 //line fun_interface_sam_full.kt:25:1
 type Mapper[T any] interface {
+	IsMapper_()
 	Map(x T) T
 	Twice(x T) T
 }
@@ -160,6 +184,9 @@ func (f mapperFunc[T]) Twice(x T) T {
 //line fun_interface_sam_full.kt:25:1
 	return mapper_twice[T](f, x)
 }
+
+//line fun_interface_sam_full.kt:25:1
+func (f mapperFunc[T]) IsMapper_() {}
 
 //line fun_interface_sam_full.kt:30:1
 type Upper struct{}
@@ -187,6 +214,12 @@ func (u *Upper) Twice(s string) string {
 //line fun_interface_sam_full.kt:30:1
 	return handler_twice(u, s)
 }
+
+//line fun_interface_sam_full.kt:30:1
+func (u *Upper) IsHandler_() {}
+
+//line fun_interface_sam_full.kt:30:1
+func (u *Upper) IsDescribed_() {}
 
 //line fun_interface_sam_full.kt:35:1
 func Apply(h Handler, s string) string {

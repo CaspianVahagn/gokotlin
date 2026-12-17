@@ -59,6 +59,9 @@ type dog struct{}
 
 func (dog) Name() string { return "dog" }
 
+// IsNamed_ is the marker of the Kotlin interface (P-354).
+func (dog) IsNamed_() {}
+
 var _ core.Named = dog{}
 
 // The Kotlin package `api` calls the renamed and the internal declarations of `core`: the names agree at every reference.

@@ -13,6 +13,7 @@ import (
 
 //line local_class.kt:2:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
@@ -400,6 +401,9 @@ func (r *shapesRectBase) String() string {
 //line local_class.kt:20:50
 	return "Rect(" + strconv.Itoa(r.w_) + " x " + strconv.Itoa(r.h_) + ")"
 }
+
+//line local_class.kt:18:5
+func (r *shapesRectBase) IsShape_() {}
 
 //line local_class.kt:22:5
 type shapesSquare struct {
@@ -871,6 +875,9 @@ func (i *inObjectObj1) Area() int {
 	return len(newAreaWord("hi").W)
 }
 
+//line local_class.kt:109:13
+func (i *inObjectObj1) IsShape_() {}
+
 //line local_class.kt:76:29
 type nextObj1 struct {
 	outer *counterCounter
@@ -889,3 +896,6 @@ func (n *nextObj1) Area() int {
 //line local_class.kt:77:38
 	return n.outer.N
 }
+
+//line local_class.kt:76:29
+func (n *nextObj1) IsShape_() {}

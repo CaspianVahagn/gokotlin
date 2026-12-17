@@ -78,6 +78,7 @@ func (p *Point) Text() string {
 
 // Shapes have an area.
 type Shape interface {
+	IsShape_()
 	// The area.
 	Area() float64
 	// The name of the shape.
@@ -108,6 +109,9 @@ func (s *Square) Name() string {
 //line kdoc_comments.kt:48:47
 	return "square"
 }
+
+//line kdoc_comments.kt:46:1
+func (s *Square) IsShape_() {}
 
 //line kdoc_comments.kt:50:1
 

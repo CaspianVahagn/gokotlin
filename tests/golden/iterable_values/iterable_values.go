@@ -11,9 +11,11 @@ import (
 
 //line iterable_values.kt:2:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line iterable_values.kt:6:1
 type Circle struct {
 	R int
 }
@@ -30,6 +32,10 @@ func (c *Circle) Area() int {
 	return c.R * 3
 }
 
+//line iterable_values.kt:6:1
+func (c *Circle) IsShape_() {}
+
+//line iterable_values.kt:10:1
 type CountIt struct {
 	left int
 }

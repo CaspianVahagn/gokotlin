@@ -13,6 +13,7 @@ import (
 
 //line iface_extends_go_writer.kt:5:1
 type BufWriter interface {
+	IsBufWriter_()
 	Flush()
 	Write_(p []int8) int
 	io.Writer
@@ -20,6 +21,7 @@ type BufWriter interface {
 
 //line iface_extends_go_writer.kt:10:1
 type Deep interface {
+	IsDeep_()
 	BufWriter
 }
 
@@ -63,6 +65,12 @@ func (b *Buf) Write(p []byte) (int, error) {
 
 //line iface_extends_go_writer.kt:12:1
 var _ io.Writer = (*Buf)(nil)
+
+//line iface_extends_go_writer.kt:12:1
+func (b *Buf) IsDeep_() {}
+
+//line iface_extends_go_writer.kt:12:1
+func (b *Buf) IsBufWriter_() {}
 
 //line iface_extends_go_writer.kt:27:1
 func Emit(w BufWriter, s string) {

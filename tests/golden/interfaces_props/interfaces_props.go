@@ -11,6 +11,7 @@ import (
 
 //line interfaces_props.kt:1:1
 type Counter interface {
+	IsCounter_()
 	Count() int
 	SetCount(v int)
 	Label() string
@@ -82,7 +83,9 @@ func (s *Simple) Scaled() int {
 	return counter_scaled(s)
 }
 
-//line interfaces_props.kt:12:1
+//line interfaces_props.kt:10:1
+func (s *Simple) IsCounter_() {}
+
 type Named struct {
 	N      string
 	count_ int
@@ -123,6 +126,9 @@ func (n *Named) Scaled() int {
 //line interfaces_props.kt:12:1
 	return counter_scaled(n)
 }
+
+//line interfaces_props.kt:12:1
+func (n *Named) IsCounter_() {}
 
 //line interfaces_props.kt:18:1
 func main() {

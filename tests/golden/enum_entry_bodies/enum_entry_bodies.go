@@ -198,9 +198,11 @@ func PlanetValueOf(name string) Planet {
 
 //line enum_entry_bodies.kt:34:1
 type Greeter interface {
+	IsGreeter_()
 	Greet() string
 }
 
+//line enum_entry_bodies.kt:38:1
 type Mood int
 
 //line enum_entry_bodies.kt:38:1
@@ -243,6 +245,9 @@ func moodSadGreet(m Mood) string {
 //line enum_entry_bodies.kt:43:36
 	return "oh"
 }
+
+//line enum_entry_bodies.kt:38:1
+func (m Mood) IsGreeter_() {}
 
 //line enum_entry_bodies.kt:38:1
 func MoodValueOf(name string) Mood {

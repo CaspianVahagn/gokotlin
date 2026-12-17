@@ -290,6 +290,7 @@ func ChooseDefaultS(n int) string {
 }
 
 type Greeter interface {
+	IsGreeter_()
 	Hi() string
 }
 
@@ -319,3 +320,6 @@ func (h *handlerObj1) Hi() string {
 //line ../More.kt:41:80
 	return "anon " + strconv.Itoa(limit)
 }
+
+//line ../More.kt:41:26
+func (h *handlerObj1) IsGreeter_() {}

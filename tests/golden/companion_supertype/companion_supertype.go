@@ -11,6 +11,7 @@ import (
 
 //line companion_supertype.kt:1:1
 type Shape interface {
+	IsShape_()
 	Area() int
 	Describe() string
 }
@@ -22,9 +23,11 @@ func shape_describe(self Shape) string {
 }
 
 type Labeled interface {
+	IsLabeled_()
 	Label() string
 }
 
+//line companion_supertype.kt:10:1
 type P struct{}
 
 //line companion_supertype.kt:10:1
@@ -53,6 +56,9 @@ func (c pCompanionType) Describe() string {
 //line companion_supertype.kt:11:5
 	return shape_describe(c)
 }
+
+//line companion_supertype.kt:11:5
+func (c pCompanionType) IsShape_() {}
 
 //line companion_supertype.kt:11:5
 var PCompanion = pCompanionType{}
@@ -112,6 +118,12 @@ func (c qCompanionType) Describe() string {
 //line companion_supertype.kt:17:5
 	return QDescribe()
 }
+
+//line companion_supertype.kt:17:5
+func (c qCompanionType) IsShape_() {}
+
+//line companion_supertype.kt:17:5
+func (c qCompanionType) IsLabeled_() {}
 
 //line companion_supertype.kt:17:5
 var QCompanion = qCompanionType{}

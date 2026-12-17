@@ -11,9 +11,11 @@ import (
 
 //line type_switch_nullable_branch.kt:5:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line type_switch_nullable_branch.kt:9:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line type_switch_nullable_branch.kt:9:1
+func (s *Sq) IsShape_() {}
+
+//line type_switch_nullable_branch.kt:14:1
 type Circle struct {
 	R int
 }
@@ -52,6 +58,10 @@ func (c *Circle) Area() int {
 	return 3 * c.R * c.R
 }
 
+//line type_switch_nullable_branch.kt:14:1
+func (c *Circle) IsShape_() {}
+
+//line type_switch_nullable_branch.kt:18:1
 type Tri struct {
 	B int
 }
@@ -67,6 +77,9 @@ func (t *Tri) Area() int {
 //line type_switch_nullable_branch.kt:19:33
 	return t.B
 }
+
+//line type_switch_nullable_branch.kt:18:1
+func (t *Tri) IsShape_() {}
 
 //line type_switch_nullable_branch.kt:23:1
 func F(s Shape) string {

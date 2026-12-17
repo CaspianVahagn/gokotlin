@@ -11,9 +11,11 @@ import (
 
 //line function_collection_adapters.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line function_collection_adapters.kt:7:1
 type Sq struct {
 	S int
 }
@@ -29,6 +31,9 @@ func (s *Sq) Area() int {
 //line function_collection_adapters.kt:8:37
 	return s.S * s.S
 }
+
+//line function_collection_adapters.kt:7:1
+func (s *Sq) IsShape_() {}
 
 //line function_collection_adapters.kt:11:1
 func Ml(f func() *[]int) func() []int {

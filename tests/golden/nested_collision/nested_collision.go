@@ -46,6 +46,7 @@ func NewBoxItem(label string) *BoxItem {
 
 //line nested_collision.kt:7:1
 type Source interface {
+	IsSource_()
 	Config() *SourceConfig
 }
 
@@ -80,6 +81,9 @@ func (d *Disk) Config() *SourceConfig {
 //line nested_collision.kt:13:65
 	return NewSourceConfig("/tmp")
 }
+
+//line nested_collision.kt:12:1
+func (d *Disk) IsSource_() {}
 
 //line nested_collision.kt:16:1
 func main() {

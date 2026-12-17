@@ -22,12 +22,15 @@ shapes: type Rect struct
 shapes: field Rect.Height float64
 shapes: field Rect.Width float64
 shapes: method (*Rect) Area() float64
+shapes: method (*Rect) IsShape_()
 shapes: method (*Rect) Name() string
 shapes: type Shape interface
 shapes: imethod Shape.Area() float64
+shapes: imethod Shape.IsShape_()
 shapes: imethod Shape.Name() string
 shapes: type Square struct
 shapes: method (*Square) Area() float64
+shapes: method (*Square) IsShape_()
 shapes: method (*Square) Name() string
 shapes: func SquareOf(float64) (*Square, error)
 shapes: func Total([]Shape) float64

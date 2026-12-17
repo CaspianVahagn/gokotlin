@@ -416,8 +416,37 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun kotlinName(c: IrClass): String =
         if (!NestedClasses.isLifted(c)) c.name.asString() else NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
 
-    /** The unexported marker method of an open class (`isShape`, from the final Go type name, so `Box.Item` = `BoxItem_2` and a top-level `BoxItem` differ, Q188) that makes `x is Shape` a type assertion that only subclasses satisfy. */
-    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
+    /**
+     * The marker method of an open class or an interface (`isShape`, from the final Go type name, so `Box.Item` = `BoxItem_2` and a top-level `BoxItem` differ, Q188)
+     * that makes `x is Shape` a type assertion that only subclasses / implementers satisfy. An open class (its subclasses embed its struct) and a sealed interface (its
+     * subtypes are in its package) have the unexported `isShape`. P-354 (Q834): any other interface has one too, so that a type with its Go method set but not its
+     * Kotlin supertype is no instance (Go's assertion is structural); exported (`IsNamed_`) when the interface is, so that an implementer in another Go package
+     * (another Kotlin package, a Go type, ADR-0030) can have it, with `_` so that it does not meet the getter `IsNamed()` of a property `isNamed`.
+     */
+    fun marker(c: IrClass): String {
+        val base = GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
+        val exportedIface = c.kind == ClassKind.INTERFACE && c.modality != Modality.SEALED && (types[c]?.first()?.isUpperCase() ?: exported(c))
+        return if (exportedIface) "Is${base}_" else "is$base"
+    }
+
+    /**
+     * P-354: the interfaces of the program whose marker ([marker]) a value of [c] has, the direct ones first (declaration order, deterministic): every interface
+     * of the program that the supertypes of [c] reach, sealed or not, and [c] itself when it is an interface.
+     */
+    fun markedInterfaces(c: IrClass): List<IrClass> {
+        val out = LinkedHashSet<IrClass>()
+        if (c.kind == ClassKind.INTERFACE && types[c] != null) out += c
+        fun walk(t: IrClass) {
+            for (st in t.superTypes) {
+                // the names of the program, not [TypeMapper.userClass]: members are named before code generation sets the class names
+                val u = (st as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.takeIf { types[it] != null } ?: continue
+                if (u.kind == ClassKind.INTERFACE) out += u
+                walk(u)
+            }
+        }
+        walk(c)
+        return out.toList()
+    }
 
     /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
     fun field(p: IrProperty): String? = embeddedField(p) ?: fields[p] ?: enumTables[p]
@@ -1219,7 +1248,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             embeddedName(sup)?.let { scope.taken.add(it) }
         }
         if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); if (guardsSelf) scope.taken.add(SELF_GUARD) }
-        if (c.modality == Modality.SEALED && c.kind == ClassKind.INTERFACE) scope.taken.add(marker(c))
+        // P-354: the markers of the interfaces that [c] is (an interface its own) are methods of it: no member takes their names
+        for (i in markedInterfaces(c)) scope.taken.add(marker(i))
         // the methods that rt.ThrowableBase gives an exception class are taken: a member of that name is renamed `Kind_` (Q116, P-09)
         resolve(entries, scope, packageLevel = false, reserved = if (isException(c)) EXCEPTION_METHODS else emptySet(), onSurface = exported(c))
         memberScopes[c] = LinkedHashSet(scope.taken)

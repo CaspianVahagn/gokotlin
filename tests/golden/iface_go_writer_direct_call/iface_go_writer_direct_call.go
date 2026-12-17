@@ -15,6 +15,7 @@ import (
 
 //line iface_go_writer_direct_call.kt:9:1
 type BufWriter interface {
+	IsBufWriter_()
 	Flush()
 	Write_(p []int8) int
 	io.Writer
@@ -22,12 +23,14 @@ type BufWriter interface {
 
 //line iface_go_writer_direct_call.kt:14:1
 type PlainWriter interface {
+	IsPlainWriter_()
 	Write_(p []int8) int
 	io.Writer
 }
 
 //line iface_go_writer_direct_call.kt:17:1
 type Deep interface {
+	IsDeep_()
 	BufWriter
 }
 
@@ -103,6 +106,12 @@ func (b *Buf) Write(p []byte) (int, error) {
 
 //line iface_go_writer_direct_call.kt:21:1
 var _ io.Writer = (*Buf)(nil)
+
+//line iface_go_writer_direct_call.kt:21:1
+func (b *Buf) IsDeep_() {}
+
+//line iface_go_writer_direct_call.kt:21:1
+func (b *Buf) IsBufWriter_() {}
 
 //line iface_go_writer_direct_call.kt:40:1
 type Counting interface {
@@ -192,6 +201,9 @@ func init() {
 //line iface_go_writer_direct_call.kt:40:1
 var _ io.Writer = (*CountingBase)(nil)
 
+//line iface_go_writer_direct_call.kt:40:1
+func (c *CountingBase) IsBufWriter_() {}
+
 //line iface_go_writer_direct_call.kt:54:1
 type Loud struct {
 	CountingBase
@@ -250,12 +262,17 @@ func (g *GoAdapter) Write(p []byte) (int, error) {
 //line iface_go_writer_direct_call.kt:59:1
 var _ io.Writer = (*GoAdapter)(nil)
 
+//line iface_go_writer_direct_call.kt:59:1
+func (g *GoAdapter) IsBufWriter_() {}
+
 //line iface_go_writer_direct_call.kt:66:1
 type Explicit interface {
+	IsExplicit_()
 	Write_(p []int8) int
 	io.Writer
 }
 
+//line iface_go_writer_direct_call.kt:71:1
 type Clash struct {
 	out *strings.Builder
 }
@@ -289,6 +306,9 @@ func (c *Clash) Write(p []byte) (int, error) {
 
 //line iface_go_writer_direct_call.kt:71:1
 var _ io.Writer = (*Clash)(nil)
+
+//line iface_go_writer_direct_call.kt:71:1
+func (c *Clash) IsExplicit_() {}
 
 //line iface_go_writer_direct_call.kt:80:1
 func EmitExplicit(e Explicit, s string) int {
@@ -547,3 +567,6 @@ func (m *mainObj1) Write(p []byte) (int, error) {
 
 //line iface_go_writer_direct_call.kt:133:16
 var _ io.Writer = (*mainObj1)(nil)
+
+//line iface_go_writer_direct_call.kt:133:16
+func (m *mainObj1) IsBufWriter_() {}

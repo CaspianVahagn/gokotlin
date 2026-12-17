@@ -50,6 +50,9 @@ interface Named {
 
 fun describe(n: Named): String = n.greet() + " / " + n.name
 
+// P-354: `is Named` is nominal: a Go type is a Named when it declares the marker IsNamed_(), not because it has Name() and Greet()
+fun isNamed(x: Any): Boolean = x is Named
+
 fun interface Handler {
     fun handle(x: Int): Int
 }

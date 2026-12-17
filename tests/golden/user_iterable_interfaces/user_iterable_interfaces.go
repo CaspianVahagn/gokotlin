@@ -11,9 +11,11 @@ import (
 
 //line user_iterable_interfaces.kt:4:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line user_iterable_interfaces.kt:8:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line user_iterable_interfaces.kt:8:1
+func (s *Sq) IsShape_() {}
+
+//line user_iterable_interfaces.kt:13:1
 type ListIt[T any] struct {
 	items []T
 	at    int
@@ -66,6 +72,7 @@ func (l *ListIt[T]) Next() T {
 }
 
 type Squares interface {
+	IsSquares_()
 	rt.Iterable[*Sq]
 }
 
@@ -86,8 +93,12 @@ func (s *SqBag) Iterator() rt.Iterator[*Sq] {
 	return NewListIt(s.items)
 }
 
+//line user_iterable_interfaces.kt:21:1
+func (s *SqBag) IsSquares_() {}
+
 //line user_iterable_interfaces.kt:26:1
 type MoreSquares interface {
+	IsMoreSquares_()
 	Count() int
 	Squares
 }
@@ -115,10 +126,19 @@ func (m *More) Count() int {
 	return len(m.items)
 }
 
+//line user_iterable_interfaces.kt:30:1
+func (m *More) IsMoreSquares_() {}
+
+//line user_iterable_interfaces.kt:30:1
+func (m *More) IsSquares_() {}
+
+//line user_iterable_interfaces.kt:35:1
 type Declared interface {
+	IsDeclared_()
 	Iterator() rt.Iterator[*Sq]
 }
 
+//line user_iterable_interfaces.kt:39:1
 type DeclaredBag struct {
 	items []*Sq
 }
@@ -135,7 +155,12 @@ func (d *DeclaredBag) Iterator() rt.Iterator[*Sq] {
 	return NewListIt(d.items)
 }
 
+//line user_iterable_interfaces.kt:39:1
+func (d *DeclaredBag) IsDeclared_() {}
+
+//line user_iterable_interfaces.kt:43:1
 type Counted interface {
+	IsCounted_()
 	N() int
 	Iterator() rt.Iterator[int]
 }
@@ -177,8 +202,12 @@ func (t *Three) Iterator() rt.Iterator[int] {
 	return counted_iterator(t)
 }
 
+//line user_iterable_interfaces.kt:48:1
+func (t *Three) IsCounted_() {}
+
 //line user_iterable_interfaces.kt:52:1
 type Generic[T any] interface {
+	IsGeneric_()
 	rt.Iterable[T]
 }
 
@@ -199,6 +228,10 @@ func (g *GenBag[T]) Iterator() rt.Iterator[T] {
 	return NewListIt(g.xs)
 }
 
+//line user_iterable_interfaces.kt:54:1
+func (g *GenBag[T]) IsGeneric_() {}
+
+//line user_iterable_interfaces.kt:58:1
 type Pile interface {
 	isPile()
 	rt.Iterable[*Sq]
@@ -226,6 +259,7 @@ func (o *OnePile) isPile() {}
 
 //line user_iterable_interfaces.kt:65:1
 type Cursor interface {
+	IsCursor_()
 	Position() int
 	rt.Iterator[*Sq]
 }
@@ -265,6 +299,9 @@ func (c *Cur) Next() *Sq {
 //line user_iterable_interfaces.kt:73:42
 	return _t1[_t2]
 }
+
+//line user_iterable_interfaces.kt:69:1
+func (c *Cur) IsCursor_() {}
 
 //line user_iterable_interfaces.kt:77:1
 type Shapes interface {

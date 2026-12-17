@@ -12,9 +12,11 @@ import (
 
 //line value_class_over_interface.kt:4:1
 type BufWriter interface {
+	IsBufWriter_()
 	WriteString(s string) int
 }
 
+//line value_class_over_interface.kt:8:1
 type Out struct {
 	Sb *strings.Builder
 }
@@ -36,10 +38,16 @@ func (o *Out) WriteString(s string) int {
 	return len(s)
 }
 
+//line value_class_over_interface.kt:8:1
+func (o *Out) IsBufWriter_() {}
+
+//line value_class_over_interface.kt:13:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
+//line value_class_over_interface.kt:17:1
 type Html struct {
 	w_ BufWriter
 }
@@ -116,6 +124,9 @@ func (h Html) Equals(other any) bool {
 //line value_class_over_interface.kt:17:1
 	return true
 }
+
+//line value_class_over_interface.kt:17:1
+func (h Html) IsNamed_() {}
 
 //line value_class_over_interface.kt:43:1
 func Render(w BufWriter, index string) {

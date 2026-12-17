@@ -12,6 +12,7 @@ geom: type Circle struct
 geom: field Circle.Radius float64
 geom: method (*Circle) Area() float64
 geom: method (*Circle) Grow(float64) *Circle
+geom: method (*Circle) IsShape_()
 geom: method (*Circle) Label() string
 geom: type Color int
 geom: method (Color) String() string
@@ -46,6 +47,7 @@ geom: func Secret() int // internal
 geom: func SetAnimalSelf(*AnimalBase, Animal) // protected
 geom: type Shape interface
 geom: imethod Shape.Area() float64
+geom: imethod Shape.IsShape_()
 geom: imethod Shape.Label() string
 util: type Dog struct
 util: field Dog.AnimalBase geom.AnimalBase

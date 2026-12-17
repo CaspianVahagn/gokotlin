@@ -251,6 +251,7 @@ var Registry = newRegistry()
 
 //line export_types.kt:47:1
 type Named interface {
+	IsNamed_()
 	Name() string
 	Greet() string
 }
@@ -269,6 +270,7 @@ func Describe(n Named) string {
 
 //line export_types.kt:54:1
 type Handler interface {
+	IsHandler_()
 	Handle(x int) int
 }
 
@@ -280,6 +282,9 @@ func (f handlerFunc) Handle(x int) int {
 //line export_types.kt:54:1
 	return f(x)
 }
+
+//line export_types.kt:54:1
+func (f handlerFunc) IsHandler_() {}
 
 //line export_types.kt:58:1
 func RunHandler(h Handler, x int) int {
@@ -619,6 +624,9 @@ func (s *Shout) Greet() string {
 //line export_types.kt:122:1
 	return named_greet(s)
 }
+
+//line export_types.kt:122:1
+func (s *Shout) IsNamed_() {}
 
 //line export_types.kt:124:1
 func main() {

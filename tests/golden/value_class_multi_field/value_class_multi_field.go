@@ -155,14 +155,16 @@ func (r Range) Equals(other any) bool {
 
 //line value_class_multi_field.kt:20:1
 type Sized interface {
+	IsSized_()
 	Size() int
 }
 
+//line value_class_multi_field.kt:24:1
 type Named interface {
+	IsNamed_()
 	Name() string
 }
 
-//line value_class_multi_field.kt:29:1
 type Label struct {
 	name_  string
 	Weight int
@@ -224,6 +226,12 @@ func (l Label) Equals(other any) bool {
 //line value_class_multi_field.kt:29:1
 	return true
 }
+
+//line value_class_multi_field.kt:29:1
+func (l Label) IsSized_() {}
+
+//line value_class_multi_field.kt:29:1
+func (l Label) IsNamed_() {}
 
 //line value_class_multi_field.kt:34:1
 type Point struct {

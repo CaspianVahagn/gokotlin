@@ -59,6 +59,7 @@ func KindValueOf(name string) Kind {
 
 //line readable_map_literal_lines.kt:5:1
 type Renderer interface {
+	IsRenderer_()
 	Render(depth int) string
 }
 
@@ -70,6 +71,9 @@ func (f rendererFunc) Render(depth int) string {
 //line readable_map_literal_lines.kt:5:1
 	return f(depth)
 }
+
+//line readable_map_literal_lines.kt:5:1
+func (f rendererFunc) IsRenderer_() {}
 
 //line readable_map_literal_lines.kt:9:1
 func RenderHeading(depth int) string {

@@ -11,9 +11,11 @@ import (
 
 //line function_type_widening.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line function_type_widening.kt:7:1
 type Circle struct {
 	R int
 }
@@ -30,6 +32,10 @@ func (c *Circle) Area() int {
 	return c.R * 3
 }
 
+//line function_type_widening.kt:7:1
+func (c *Circle) IsShape_() {}
+
+//line function_type_widening.kt:11:1
 type Button struct {
 	OnClick func()
 }

@@ -1,6 +1,6 @@
 # P-338 · Allocations, leak patterns and Go smells in generated Go (static part)
 
-Date 2026-12-17. Status: the static part is done; benches, pprof, heap-growth runs and the ohmyGO audit are deferred (last section). Nothing in
+Date 2026-12-17. Status: the static part is done; benches, pprof, heap-growth runs are deferred (last section); the ohmyGO audit is not run (owner, 2026-12-17: won't fix, the smell scan covers its rules). Nothing in
 this note was measured at run time; every number is a compile-time fact from `go build -gcflags=-m=2` or a source count.
 
 ## Method
@@ -130,7 +130,7 @@ cd /home/caspian/development/gokotlin/gokt-realword && scripts/bench.sh   # load
 # 4. compiler side
 cd /home/caspian/development/kotlin/gokotlin && mise exec -- ./gradlew :compiler:driver:leakTest
 
-# 5. ohmyGO audit (owner has to approve running third-party code): read-only, pinned version, one run per gen tree
+# 5. ohmyGO audit: not run (owner 2026-12-17, won't fix); kept for reference: read-only, pinned version, one run per gen tree
 for d in goktmark gokt-realword genki; do
   (cd /home/caspian/development/gokotlin/$d/gen && \
    go run github.com/boracomet/ohmyGO/cmd/ohmygo@<pinned version> audit --json --cwd .)

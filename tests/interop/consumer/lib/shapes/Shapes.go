@@ -27,10 +27,12 @@ func (n *NegativeSize) Kind() string {
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:7:1
 type Shape interface {
+	IsShape_()
 	Name() string
 	Area() float64
 }
 
+//line ../../../../src/main/kotlin/shapes/Shapes.kt:12:1
 type Rect struct {
 	Width  float64
 	Height float64
@@ -55,6 +57,10 @@ func (r *Rect) Area() float64 {
 	return r.Width * r.Height
 }
 
+//line ../../../../src/main/kotlin/shapes/Shapes.kt:12:1
+func (r *Rect) IsShape_() {}
+
+//line ../../../../src/main/kotlin/shapes/Shapes.kt:17:1
 type Square struct {
 	name_ string
 	side  float64
@@ -78,6 +84,10 @@ func (s *Square) Area() float64 {
 	return s.side * s.side
 }
 
+//line ../../../../src/main/kotlin/shapes/Shapes.kt:17:1
+func (s *Square) IsShape_() {}
+
+//line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
 type Unit int
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1

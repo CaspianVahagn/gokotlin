@@ -11,6 +11,7 @@ import (
 
 //line function_list_widen.kt:1:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
@@ -30,6 +31,9 @@ func (s *Sq) Area() int {
 //line function_list_widen.kt:2:64
 	return s.S * s.S
 }
+
+//line function_list_widen.kt:2:1
+func (s *Sq) IsShape_() {}
 
 //line function_list_widen.kt:7:1
 func Shapes(f func() []*Sq) func() []Shape {

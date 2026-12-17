@@ -12,9 +12,11 @@ import (
 
 //line mutable_list_iterable_view.kt:3:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line mutable_list_iterable_view.kt:7:1
 type Sq struct {
 	S int
 }
@@ -37,6 +39,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.S) + ")"
 }
 
+//line mutable_list_iterable_view.kt:7:1
+func (s *Sq) IsShape_() {}
+
+//line mutable_list_iterable_view.kt:12:1
 type Holder struct {
 	Items *[]int
 }

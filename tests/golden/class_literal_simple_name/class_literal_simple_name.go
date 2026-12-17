@@ -138,8 +138,11 @@ func ColorValueOf(name string) Color {
 }
 
 //line class_literal_simple_name.kt:8:1
-type Shape interface{}
+type Shape interface {
+	IsShape_()
+}
 
+//line class_literal_simple_name.kt:10:1
 type Outer struct{}
 
 //line class_literal_simple_name.kt:10:1

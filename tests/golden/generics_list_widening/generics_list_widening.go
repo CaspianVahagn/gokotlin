@@ -11,9 +11,11 @@ import (
 
 //line generics_list_widening.kt:2:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line generics_list_widening.kt:6:1
 type Circle struct {
 	R int
 }
@@ -30,6 +32,10 @@ func (c *Circle) Area() int {
 	return c.R * 3
 }
 
+//line generics_list_widening.kt:6:1
+func (c *Circle) IsShape_() {}
+
+//line generics_list_widening.kt:10:1
 type Sq struct {
 	S int
 }
@@ -46,6 +52,10 @@ func (s *Sq) Area() int {
 	return s.S * s.S
 }
 
+//line generics_list_widening.kt:10:1
+func (s *Sq) IsShape_() {}
+
+//line generics_list_widening.kt:14:1
 type Holder struct {
 	Shapes []Shape
 }

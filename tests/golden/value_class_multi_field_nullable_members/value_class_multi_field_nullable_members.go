@@ -68,6 +68,7 @@ func (s Segment) Equals(other any) bool {
 
 //line value_class_multi_field_nullable_members.kt:10:1
 type HasSeg interface {
+	IsHasSeg_()
 	Seg() rt.Opt[Segment]
 	Describe(prefix rt.Opt[Segment]) string
 }
@@ -175,6 +176,9 @@ func init() {
 //line value_class_multi_field_nullable_members.kt:16:1
 	rt.RegisterClassName(new(BaseBase), "Base")
 }
+
+//line value_class_multi_field_nullable_members.kt:16:1
+func (b *BaseBase) IsHasSeg_() {}
 
 //line value_class_multi_field_nullable_members.kt:22:1
 type Derived struct {
@@ -724,6 +728,7 @@ func (n Node) Equals(other any) bool {
 
 //line value_class_multi_field_nullable_members.kt:93:1
 type Sized interface {
+	IsSized_()
 	Size() int
 }
 
@@ -1223,3 +1228,6 @@ func (m *mainObj1) Size() int {
 //line value_class_multi_field_nullable_members.kt:133:73
 	return _t2 + _t4
 }
+
+//line value_class_multi_field_nullable_members.kt:132:17
+func (m *mainObj1) IsSized_() {}

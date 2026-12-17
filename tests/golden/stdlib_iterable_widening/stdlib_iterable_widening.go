@@ -11,9 +11,11 @@ import (
 
 //line stdlib_iterable_widening.kt:4:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line stdlib_iterable_widening.kt:8:1
 type Sq struct {
 	Side int
 }
@@ -36,6 +38,10 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+//line stdlib_iterable_widening.kt:8:1
+func (s *Sq) IsShape_() {}
+
+//line stdlib_iterable_widening.kt:13:1
 type ListIt[T any] struct {
 	items []T
 	at    int

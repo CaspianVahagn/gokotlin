@@ -32,9 +32,11 @@ func NewDog(name string) *Dog {
 
 //line casts.kt:4:1
 type Named interface {
+	IsNamed_()
 	Label() string
 }
 
+//line casts.kt:8:1
 type Cat struct {
 	Name string
 }
@@ -50,6 +52,9 @@ func (c *Cat) Label() string {
 //line casts.kt:9:49
 	return "cat " + c.Name
 }
+
+//line casts.kt:8:1
+func (c *Cat) IsNamed_() {}
 
 //line casts.kt:12:1
 func Kind(a any) string {
@@ -147,7 +152,9 @@ func main() {
 	OnlyFoldedRead()
 }
 
-type Node interface{}
+type Node interface {
+	IsNode_()
+}
 
 //line casts.kt:54:1
 type Pair2 struct {
@@ -159,6 +166,9 @@ func NewPair2(x int) *Pair2 {
 //line casts.kt:54:12
 	return &Pair2{X: x}
 }
+
+//line casts.kt:54:1
+func (p *Pair2) IsNode_() {}
 
 //line casts.kt:56:1
 func MadePair() *Pair2 {

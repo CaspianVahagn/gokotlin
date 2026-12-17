@@ -121,10 +121,10 @@ func Mapped[T, R any](b *Box[T], f func(T) R) *Box[R] {
 }
 
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
-//line export_goname.kt:59:1
 type Square struct {
 	Side int
 }
@@ -141,6 +141,10 @@ func (s *Square) Area() int {
 	return s.Side * s.Side
 }
 
+//line export_goname.kt:59:1
+func (s *Square) IsShape_() {}
+
+//line export_goname.kt:63:1
 type registry struct{}
 
 //line export_goname.kt:63:1

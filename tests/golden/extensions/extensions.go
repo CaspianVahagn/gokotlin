@@ -61,9 +61,11 @@ func (g *Greeter) Hi() string {
 }
 
 type Named interface {
+	IsNamed_()
 	Label() string
 }
 
+//line extensions.kt:17:1
 type Cat struct {
 	Name string
 }
@@ -79,6 +81,9 @@ func (c *Cat) Label() string {
 //line extensions.kt:18:49
 	return "cat " + c.Name
 }
+
+//line extensions.kt:17:1
+func (c *Cat) IsNamed_() {}
 
 //line extensions.kt:21:1
 func String_shout(s string) string {

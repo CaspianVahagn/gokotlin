@@ -13,9 +13,11 @@ import (
 
 //line list_copy_slices_clone.kt:5:1
 type Shape interface {
+	IsShape_()
 	Area() int
 }
 
+//line list_copy_slices_clone.kt:9:1
 type Square struct {
 	Side int
 }
@@ -32,6 +34,10 @@ func (s *Square) Area() int {
 	return s.Side * s.Side
 }
 
+//line list_copy_slices_clone.kt:9:1
+func (s *Square) IsShape_() {}
+
+//line list_copy_slices_clone.kt:13:1
 type Inventory struct {
 	Items []int
 }

@@ -83,7 +83,9 @@ func NewDog() *Dog {
 }
 
 //line default_tostring.kt:10:1
-type Shape interface{}
+type Shape interface {
+	IsShape_()
+}
 
 //line default_tostring.kt:11:1
 type Sq struct {
@@ -95,6 +97,9 @@ func NewSq(side int) *Sq {
 //line default_tostring.kt:11:9
 	return &Sq{Side: side}
 }
+
+//line default_tostring.kt:11:1
+func (s *Sq) IsShape_() {}
 
 //line default_tostring.kt:13:1
 func main() {
