@@ -27,13 +27,13 @@ func NewJdkPick(kind int, jdk *JdkInfo) *JdkPick {
 }
 
 //line ../../../src/main/kotlin/JdkChoose.kt:7:15
-const pICK_FOUND = 0
+const pickFound = 0
 
 //line ../../../src/main/kotlin/JdkChoose.kt:8:15
-const pICK_DOWNLOAD = 1
+const pickDownload = 1
 
 //line ../../../src/main/kotlin/JdkChoose.kt:9:15
-const pICK_PATH = 2
+const pickPath = 2
 
 //line ../../../src/main/kotlin/JdkChoose.kt:10:1
 
@@ -208,26 +208,26 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 //line ../../../src/main/kotlin/JdkChoose.kt:64:21
 					for _, j := range offered {
 //line ../../../src/main/kotlin/JdkChoose.kt:64:40
-						_this2.Option(jdkLabel(j, userHome), NewJdkPick(pICK_FOUND, j), false)
+						_this2.Option(jdkLabel(j, userHome), NewJdkPick(pickFound, j), false)
 					}
 //line ../../../src/main/kotlin/JdkChoose.kt:65:25
 					if !s.NoDownload {
 //line ../../../src/main/kotlin/JdkChoose.kt:65:40
-						_this2.Option("Download Temurin "+strconv.Itoa(REQUIRED_JAVA)+" into "+TildePath(s.Home, userHome)+" (about 190 MB)", NewJdkPick(pICK_DOWNLOAD, nil), len(offered) == 0)
+						_this2.Option("Download Temurin "+strconv.Itoa(REQUIRED_JAVA)+" into "+TildePath(s.Home, userHome)+" (about 190 MB)", NewJdkPick(pickDownload, nil), len(offered) == 0)
 					}
 //line ../../../src/main/kotlin/JdkChoose.kt:66:21
-					_this2.Option("Enter a path", NewJdkPick(pICK_PATH, nil), len(offered) == 0 && s.NoDownload)
+					_this2.Option("Enter a path", NewJdkPick(pickPath, nil), len(offered) == 0 && s.NoDownload)
 				})
 			})
 		})
 		pick := answer.Value
-		if pick.Kind == pICK_FOUND {
+		if pick.Kind == pickFound {
 			j := rt.NotNil(pick.Jdk)
 			StoreJdk(s, j.Home)
 			Note("using JDK " + strconv.Itoa(j.Major) + " at " + j.Home + " (chosen, stored in " + ConfigFile(s.Home) + ")")
 			return NewJdkChoice(j.Home, "chosen, stored in "+ConfigFile(s.Home), j.Major)
 		}
-		if pick.Kind == pICK_PATH {
+		if pick.Kind == pickPath {
 			j := askPath(tui_)
 			StoreJdk(s, j.Home)
 			Note("using JDK " + strconv.Itoa(j.Major) + " at " + j.Home + " (chosen, stored in " + ConfigFile(s.Home) + ")")

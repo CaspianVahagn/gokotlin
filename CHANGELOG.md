@@ -6,7 +6,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- none
+- P-367 (naming): a private or unexported `internal` SCREAMING_CASE name (`MAX_CHILD_RUNE_SCAN`, letters, digits and `_`) is lower camel case in Go (`maxChildRuneScan`, was `mAX_CHILD_RUNE_SCAN`). Only the Go name of an unexported declaration changes, and every reference is generated with it; an exported name keeps its spelling (`MAX_CHILD_RUNE_SCAN`), since it is the Go API. Golden `naming_screaming_case`; `docs/dialect.md` "Names".
 
 ### New
 
@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-365 (MK-36): a nullable `ByteBuilder?` compiles: `var buf: ByteBuilder? = null`, `buf == null`, the smart cast after a null check, `?:` and `?.` are the nil-able `*rt.ByteBuilder` (it was "unsupported: type kotlin.text.ByteBuilder?"). Golden `byte_builder_nullable`.
 
 ## v0.11.0-alpha (2026-12-17)
 

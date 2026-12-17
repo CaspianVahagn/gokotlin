@@ -545,9 +545,9 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
 | [ ] | P-363 | `@Throws` functions with a `Pair` / `Triple` result as `(A, B, error)` (P-349 follow-up; keeps `(*rt.Pair, error)` until then) | P-349 | major |
 | [x] | P-364 | **Silently wrong.** A bound reference to an `rt.Opt` member (`next()::find`, a `var` receiver) evaluates the receiver at every call (Q863) | P-348, P-349 | drone |
-| [ ] | P-365 | `ByteBuilder?` does not compile (goktmark MK-36) | P-333 | drone |
+| [x] | P-365 | `ByteBuilder?` does not compile (goktmark MK-36) | P-333 | drone |
 | [ ] | P-366 | Destructuring a Pair result through `var` / `if` makes `rt.MakePair` (goktmark MK-37) | P-349 | major |
-| [ ] | P-367 | Private SCREAMING_CASE constants are `mAX_CHILD_RUNE_SCAN` in Go | — | drone |
+| [x] | P-367 | Private SCREAMING_CASE constants are `mAX_CHILD_RUNE_SCAN` in Go | — | drone |
 | [x] | P-368 | goktmark is 0.81x / 0.73x goldmark's MB/s at equal allocations: CPU profile, ticket the causes | — | scout |
 | [ ] | P-369 | `rt.As` / `Is` / `AsOrNil` are not inlinable and use the uncached assertion path: emit `x.(T)` (P-368, 3-4 % CPU) | P-368 | drone |
 | [ ] | P-370 | A smart cast in an `if` with an `else` re-asserts the type at every use (P-368, 1.5-3 % CPU) | P-368, P-344 | drone |

@@ -394,7 +394,7 @@ func GradlePathOf(projectRoot string) string {
 
 // True when the build files of [root] declare the gokotlin plugin: a pinned version ([pinnedVersion]), or the plugin id without one (a local checkout as an included build).
 func DeclaresPlugin(root string) bool {
-	return PinnedVersion(root) != nil || strings.Contains(readIfFile(filepath.Join(root, "build.gradle.kts")), `"`+pLUGIN_ID+`"`) || strings.Contains(readIfFile(filepath.Join(root, "settings.gradle.kts")), `"`+pLUGIN_ID+`"`)
+	return PinnedVersion(root) != nil || strings.Contains(readIfFile(filepath.Join(root, "build.gradle.kts")), `"`+pluginId+`"`) || strings.Contains(readIfFile(filepath.Join(root, "settings.gradle.kts")), `"`+pluginId+`"`)
 }
 
 //line ../../../src/main/kotlin/Project.kt:161:1

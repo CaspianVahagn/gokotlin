@@ -134,7 +134,18 @@ object GoNameRules {
 
     /** Export rule: the first letter is upper case for an exported name, lower case otherwise (Go exports by the case of the first letter). */
     fun withCase(name: String, exported: Boolean): String =
-        if (exported) name.replaceFirstChar { it.uppercaseChar() } else name.replaceFirstChar { it.lowercaseChar() }
+        if (exported) name.replaceFirstChar { it.uppercaseChar() } else if (isScreamingCase(name)) screamingToCamel(name) else name.replaceFirstChar { it.lowercaseChar() }
+
+    /**
+     * P-367: a SCREAMING_CASE name (`MAX_CHILD_RUNE_SCAN`: upper case letters, digits and `_`, at least one `_`, starting with a letter). Its unexported Go name is
+     * lower camel case (`maxChildRuneScan`), not the first letter lowered (`mAX_CHILD_RUNE_SCAN`). An exported name keeps its spelling: the Kotlin name is the Go API.
+     */
+    fun isScreamingCase(name: String): Boolean =
+        name.contains('_') && name[0].isUpperCase() && name.all { it.isUpperCase() || it.isDigit() || it == '_' }
+
+    /** P-367: `MAX_CHILD_RUNE_SCAN` -> `maxChildRuneScan`; the words are the parts between the `_`, lower case, each after the first capitalised. */
+    fun screamingToCamel(name: String): String =
+        name.split('_').filter { it.isNotEmpty() }.mapIndexed { i, w -> w.lowercase().let { if (i == 0) it else it.replaceFirstChar { c -> c.uppercaseChar() } } }.joinToString("")
 
     private val TEST_PREFIXES = listOf("Test", "Benchmark", "Example", "Fuzz")
 

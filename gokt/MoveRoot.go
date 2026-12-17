@@ -31,10 +31,10 @@ func NewMovePlan(dir string, moves []string, writes []*rt.Pair[string, string], 
 
 //line ../../../src/main/kotlin/MoveRoot.kt:12:1
 type MoveRootType struct {
-	pLUGIN_ID_CALL      string
-	aLIAS_CALL          string
-	dEFAULT_SOURCE      string
-	dEFAULT_TEST_SOURCE string
+	pluginIdCall      string
+	aliasCall         string
+	defaultSource     string
+	defaultTestSource string
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:12:1
@@ -43,10 +43,10 @@ func newMoveRoot() *MoveRootType {
 	m := &MoveRootType{}
 //line ../../../src/main/kotlin/MoveRoot.kt:12:1
 	moveRootValue = m
-	m.pLUGIN_ID_CALL = `id("` + pLUGIN_ID + `")`
-	m.aLIAS_CALL = "alias(libs.plugins."
-	m.dEFAULT_SOURCE = "src/main/kotlin"
-	m.dEFAULT_TEST_SOURCE = "src/test/kotlin"
+	m.pluginIdCall = `id("` + pluginId + `")`
+	m.aliasCall = "alias(libs.plugins."
+	m.defaultSource = "src/main/kotlin"
+	m.defaultTestSource = "src/test/kotlin"
 //line ../../../src/main/kotlin/MoveRoot.kt:12:1
 	return m
 }
@@ -1235,7 +1235,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string,
 			code = text[0:index]
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:377:17
-		if strings.Contains(code, m.pLUGIN_ID_CALL) {
+		if strings.Contains(code, m.pluginIdCall) {
 			found = append(found, i)
 			continue
 		}
@@ -1304,11 +1304,11 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string,
 	comment := line[len(code):]
 	var rootLine string
 	var projectLine string
-	at := strings.Index(code, m.pLUGIN_ID_CALL)
+	at := strings.Index(code, m.pluginIdCall)
 	if at >= 0 {
-		after := code[at+len(m.pLUGIN_ID_CALL):]
+		after := code[at+len(m.pluginIdCall):]
 		if m.onlyClosing(after) {
-			rootLine = m.pLUGIN_ID_CALL + " apply false"
+			rootLine = m.pluginIdCall + " apply false"
 			projectLine = line
 		} else {
 			t := strutil.TrimStart(after)
@@ -1335,8 +1335,8 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string,
 				return "", "", false
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:410:17
-			rootLine = m.pLUGIN_ID_CALL + ` version "` + version + `" apply false`
-			projectLine = code[0:at+len(m.pLUGIN_ID_CALL)] + lit[close+1:] + comment
+			rootLine = m.pluginIdCall + ` version "` + version + `" apply false`
+			projectLine = code[0:at+len(m.pluginIdCall)] + lit[close+1:] + comment
 		}
 	} else {
 		a := strings.Index(code, "alias(libs.plugins.")
@@ -1347,7 +1347,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string,
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:417:13
 		rootLine = code[a:close+1] + " apply false"
-		projectLine = code[0:a] + m.pLUGIN_ID_CALL + code[close+1:] + comment
+		projectLine = code[0:a] + m.pluginIdCall + code[close+1:] + comment
 	}
 	root := `// The gokotlin plugin of every project of this workspace: declared here once, each project applies it without a version (gokt add --move-root wrote this file).
 plugins {
@@ -1385,7 +1385,7 @@ func (m *MoveRootType) onlyClosing(s string) bool {
 // True when the version catalog [catalog] has an entry for the accessor `libs.plugins.<alias>` (`a.b` is the key `a-b`, `a.b` or `a_b`) that names the gokotlin plugin.
 func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 	for _, raw := range strings.Split(catalog, "\n") {
-		if !strings.Contains(raw, pLUGIN_ID) {
+		if !strings.Contains(raw, pluginId) {
 //line ../../../src/main/kotlin/MoveRoot.kt:433:54
 			continue
 		}
@@ -1436,7 +1436,7 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 
 //line ../../../src/main/kotlin/MoveRoot.kt:443:13
 func (m *MoveRootType) problemOfBuild(build string) string {
-	_t1 := "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pLUGIN_ID_CALL + ` version "..." apply false } and the project's build.gradle.kts apply ` + m.pLUGIN_ID_CALL + " without a version"
+	_t1 := "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pluginIdCall + ` version "..." apply false } and the project's build.gradle.kts apply ` + m.pluginIdCall + " without a version"
 //line ../../../src/main/kotlin/MoveRoot.kt:446:14
 	var _t2 string
 //line ../../../src/main/kotlin/MoveRoot.kt:446:18

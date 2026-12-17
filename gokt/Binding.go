@@ -544,15 +544,15 @@ const BIND_DATA_REVISION = 12
 //line ../../../src/main/kotlin/Binding.kt:166:1
 
 // The characters of candidate paths per batched `go list` of [GoBinder.probe].
-const pROBE_ARGS = 8000
+const probeArgs = 8000
 
-var gO_META_PATTERNS = []string{"all", "std", "cmd", "tool", "work", "local"}
+var goMetaPatterns = []string{"all", "std", "cmd", "tool", "work", "local"}
 
 //line ../../../src/main/kotlin/Binding.kt:171:1
 
 // A path that `go list` takes as one import path and nothing else (`GoBindings.plainImportPath`).
 func PlainImportPath(path string) bool {
-	if slices.Contains(gO_META_PATTERNS, path) || strings.Contains(path, "...") || strings.HasPrefix(path, "-") {
+	if slices.Contains(goMetaPatterns, path) || strings.Contains(path, "...") || strings.HasPrefix(path, "-") {
 //line ../../../src/main/kotlin/Binding.kt:174:83
 		return false
 	}
@@ -1678,7 +1678,7 @@ func (g *GoBinder) Probe(dir string, candidates []string) map[string]bool {
 //line ../../../src/main/kotlin/Binding.kt:421:25
 		if len(_t2) > 0 {
 //line ../../../src/main/kotlin/Binding.kt:421:41
-			_t1 = size+len(path)+1 > pROBE_ARGS
+			_t1 = size+len(path)+1 > probeArgs
 		} else {
 //line ../../../src/main/kotlin/Binding.kt:421:41
 			_t1 = false

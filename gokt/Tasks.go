@@ -28,7 +28,7 @@ func NewEntry(name string, group string, summary string, gradle bool) *Entry {
 }
 
 //line ../../../src/main/kotlin/Tasks.kt:6:15
-const cOMMANDS_GROUP = "gokt commands"
+const commandsGroup = "gokt commands"
 
 //line ../../../src/main/kotlin/Tasks.kt:7:1
 
@@ -37,7 +37,7 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 	out := []*Entry{}
 	for _, c := range commands {
 //line ../../../src/main/kotlin/Tasks.kt:11:29
-		out = append(out, NewEntry(c.Name, cOMMANDS_GROUP, c.Summary, false))
+		out = append(out, NewEntry(c.Name, commandsGroup, c.Summary, false))
 	}
 //line ../../../src/main/kotlin/Tasks.kt:12:38
 	result := make([]string, 0, len(tasks))
@@ -287,12 +287,12 @@ func TasksJson(entries []*Entry) string {
 //line ../../../src/main/kotlin/Tasks.kt:54:1
 
 // The longest name column of the palette: a longer name pushes its description further right.
-const nAME_COLUMN = 22
+const nameColumn = 22
 
 //line ../../../src/main/kotlin/Tasks.kt:57:1
 
 // The longest description of a palette line; the full text is `gokt help <name>`.
-const sUMMARY_LENGTH = 46
+const summaryLength = 46
 
 //line ../../../src/main/kotlin/Tasks.kt:60:1
 
@@ -325,16 +325,16 @@ func PaletteLabel(e *Entry, width int) string {
 	}
 //line ../../../src/main/kotlin/Tasks.kt:63:5
 	first := strutil.Trim(strings.ReplaceAll(_t3, "\t", " "))
-	if len(first) > sUMMARY_LENGTH {
+	if len(first) > summaryLength {
 //line ../../../src/main/kotlin/Tasks.kt:64:40
-		first = strutil.TrimEnd(first[0:sUMMARY_LENGTH-3]) + "..."
+		first = strutil.TrimEnd(first[0:summaryLength-3]) + "..."
 	}
 //line ../../../src/main/kotlin/Tasks.kt:65:5
 	var column int
 //line ../../../src/main/kotlin/Tasks.kt:65:22
-	if width > nAME_COLUMN {
+	if width > nameColumn {
 //line ../../../src/main/kotlin/Tasks.kt:65:43
-		column = nAME_COLUMN
+		column = nameColumn
 	} else {
 //line ../../../src/main/kotlin/Tasks.kt:65:60
 		column = width

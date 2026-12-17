@@ -113,18 +113,18 @@ func NewReadinessEnv(goVersion *string, jdkMajor *int, launcherVersion string) *
 const RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 
 //line ../../../src/main/kotlin/Readiness.kt:21:15
-const pLUGIN_ID = "io.github.caspianvahagn.gokotlin"
+const pluginId = "io.github.caspianvahagn.gokotlin"
 
 //line ../../../src/main/kotlin/Readiness.kt:22:15
-const cONFIG_CACHE_LINE = "org.gradle.configuration-cache=true"
+const configCacheLine = "org.gradle.configuration-cache=true"
 
 //line ../../../src/main/kotlin/Readiness.kt:23:1
 
 // The Gradle versions that Kotlin Gradle Plugin 2.4.21 supports (docs/dev-setup.md: 9.5.0 is the newest).
-const gRADLE_MIN_MAJOR = 8
+const gradleMinMajor = 8
 
 //line ../../../src/main/kotlin/Readiness.kt:26:15
-const gRADLE_MAX = "9.5"
+const gradleMax = "9.5"
 
 //line ../../../src/main/kotlin/Readiness.kt:27:1
 
@@ -900,7 +900,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 			*out = append(*out, NewFinding(LevelInfo, "plugin", "the gokotlin Gradle plugin is the included build "+*local+" (a local checkout): no version to compare", "", nil))
 			return launcherVersion
 		}
-		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\""+pLUGIN_ID+"\") version \"...\"` line", "add `id(\""+pLUGIN_ID+`") version "`+launcherVersion+"\"` to the plugins block", nil))
+		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\""+pluginId+"\") version \"...\"` line", "add `id(\""+pluginId+`") version "`+launcherVersion+"\"` to the plugins block", nil))
 		return launcherVersion
 	}
 	c := CompareVersions(*pinned, launcherVersion)
@@ -922,7 +922,7 @@ func checkGradle(project string, out *[]*Finding) {
 //line ../../../src/main/kotlin/Readiness.kt:299:13
 		if hasGradleBuild(root) {
 //line ../../../src/main/kotlin/Readiness.kt:299:39
-			*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version "+gRADLE_MAX+" (or copy it from a gokt init project)", nil))
+			*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version "+gradleMax+" (or copy it from a gokt init project)", nil))
 		} else {
 //line ../../../src/main/kotlin/Readiness.kt:300:18
 			*out = append(*out, NewFinding(LevelInfo, "gradle", "no Gradle wrapper (gokt runs without Gradle)", "", nil))
@@ -936,9 +936,9 @@ func checkGradle(project string, out *[]*Finding) {
 	} else {
 		v := WrapperVersion(root)
 		if v == nil {
-			*out = append(*out, NewFinding(LevelWarn, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version "+gRADLE_MAX, nil))
-		} else if MajorOf(*v) < gRADLE_MIN_MAJOR || CompareVersions(*v, gRADLE_MAX+".99") > 0 {
-			*out = append(*out, NewFinding(LevelWarn, "gradle", "wrapper Gradle "+*v+": the Kotlin Gradle plugin of gokotlin supports Gradle "+strconv.Itoa(gRADLE_MIN_MAJOR)+" to "+gRADLE_MAX, "./gradlew wrapper --gradle-version "+gRADLE_MAX, nil))
+			*out = append(*out, NewFinding(LevelWarn, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version "+gradleMax, nil))
+		} else if MajorOf(*v) < gradleMinMajor || CompareVersions(*v, gradleMax+".99") > 0 {
+			*out = append(*out, NewFinding(LevelWarn, "gradle", "wrapper Gradle "+*v+": the Kotlin Gradle plugin of gokotlin supports Gradle "+strconv.Itoa(gradleMinMajor)+" to "+gradleMax, "./gradlew wrapper --gradle-version "+gradleMax, nil))
 		} else {
 			*out = append(*out, NewFinding(LevelOk, "gradle", "wrapper Gradle "+*v, "", nil))
 		}
@@ -957,7 +957,7 @@ func checkGradle(project string, out *[]*Finding) {
 	on := false
 	for _, raw := range strutil.Lines(text) {
 //line ../../../src/main/kotlin/Readiness.kt:319:35
-		if strings.ReplaceAll(strutil.Trim(raw), " ", "") == cONFIG_CACHE_LINE {
+		if strings.ReplaceAll(strutil.Trim(raw), " ", "") == configCacheLine {
 //line ../../../src/main/kotlin/Readiness.kt:319:85
 			on = true
 		}
@@ -968,7 +968,7 @@ func checkGradle(project string, out *[]*Finding) {
 		*out = append(*out, NewFinding(LevelOk, "gradle.properties", "configuration cache is on", "", nil))
 	} else {
 //line ../../../src/main/kotlin/Readiness.kt:321:14
-		*out = append(*out, NewFinding(LevelWarn, "gradle.properties", "the configuration cache is not on: Gradle prints a hint on every run", "add "+cONFIG_CACHE_LINE+" to gradle.properties", NewFix("gradle-properties", "gradle.properties: "+cONFIG_CACHE_LINE, props)))
+		*out = append(*out, NewFinding(LevelWarn, "gradle.properties", "the configuration cache is not on: Gradle prints a hint on every run", "add "+configCacheLine+" to gradle.properties", NewFix("gradle-properties", "gradle.properties: "+configCacheLine, props)))
 	}
 }
 
@@ -1397,7 +1397,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 			}
 //line ../../../src/main/kotlin/Readiness.kt:480:21
 			if key == "org.gradle.configuration-cache" {
-				lines = append(lines, cONFIG_CACHE_LINE)
+				lines = append(lines, configCacheLine)
 				replaced = true
 			} else {
 				lines = append(lines, raw)
@@ -1412,7 +1412,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line ../../../src/main/kotlin/Readiness.kt:488:17
 		if !replaced {
 //line ../../../src/main/kotlin/Readiness.kt:488:34
-			lines = append(lines, cONFIG_CACHE_LINE)
+			lines = append(lines, configCacheLine)
 		}
 //line ../../../src/main/kotlin/Readiness.kt:489:35
 		result := ""
@@ -1462,7 +1462,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 
 // [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the `v` prefix of the old text is kept); null when there is no such line.
 func WithPluginVersion(text string, version string) *string {
-	id := strings.Index(text, `id("`+pLUGIN_ID+`")`)
+	id := strings.Index(text, `id("`+pluginId+`")`)
 	if id < 0 {
 //line ../../../src/main/kotlin/Readiness.kt:507:17
 		return nil

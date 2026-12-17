@@ -15,16 +15,16 @@ import (
 // `compiler/driver/src/shared/kotlin/gokotlin/driver/MainDeclaration.kt` (the Gradle plugin's rule; keep the two bodies the same, the rule is described there): the tokens
 // `fun`, `main` and `(` at the top level of the file, outside comments, strings and character literals, not right after `=`. `gokt build` reads the parse; the corpus
 // `tests/main-detection` (MainDeclarationTest here, MainDetectionCorpusTest in cli) checks that they agree.
-const mAIN_STRING = 1
+const mainString = 1
 
 //line ../../../src/main/kotlin/MainDeclaration.kt:9:15
-const mAIN_RAW = 2
+const mainRaw = 2
 
 //line ../../../src/main/kotlin/MainDeclaration.kt:10:15
-const mAIN_TEMPLATE = 3
+const mainTemplate = 3
 
 //line ../../../src/main/kotlin/MainDeclaration.kt:11:15
-const mAIN_BOM = "\ufeff"
+const mainBom = "\ufeff"
 
 //line ../../../src/main/kotlin/MainDeclaration.kt:12:1
 
@@ -32,9 +32,9 @@ const mAIN_BOM = "\ufeff"
 func MainDeclaredIn(text string) bool {
 	n := len(text)
 	i := 0
-	if strings.HasPrefix(text, mAIN_BOM) {
+	if strings.HasPrefix(text, mainBom) {
 //line ../../../src/main/kotlin/MainDeclaration.kt:17:36
-		i = len(mAIN_BOM)
+		i = len(mainBom)
 	}
 //line ../../../src/main/kotlin/MainDeclaration.kt:18:9
 	if i+1 < n && strutil.CharAt(text, i) == '#' && strutil.CharAt(text, i+1) == '!' {
@@ -63,10 +63,10 @@ func MainDeclaredIn(text string) bool {
 			kind = kinds[len(kinds)-1]
 		}
 //line ../../../src/main/kotlin/MainDeclaration.kt:29:13
-		if kind == mAIN_STRING || kind == mAIN_RAW {
-			if kind == mAIN_STRING && c == '\\' {
+		if kind == mainString || kind == mainRaw {
+			if kind == mainString && c == '\\' {
 				i += 2
-			} else if kind == mAIN_STRING && (c == '"' || c == '\n') {
+			} else if kind == mainString && (c == '"' || c == '\n') {
 				_t1 := len(kinds) - 1
 //line ../../../src/main/kotlin/MainDeclaration.kt:33:23
 				kinds = slices.Delete(kinds, _t1, _t1+1)
@@ -76,7 +76,7 @@ func MainDeclaredIn(text string) bool {
 				counts = slices.Delete(counts, _t2, _t2+1)
 //line ../../../src/main/kotlin/MainDeclaration.kt:33:83
 				i++
-			} else if kind == mAIN_RAW && c == '"' {
+			} else if kind == mainRaw && c == '"' {
 				j := i
 				for j < n && strutil.CharAt(text, j) == '"' {
 //line ../../../src/main/kotlin/MainDeclaration.kt:36:49
@@ -104,7 +104,7 @@ func MainDeclaredIn(text string) bool {
 //line ../../../src/main/kotlin/MainDeclaration.kt:42:21
 				if j-i >= counts[len(counts)-1] && j < n && strutil.CharAt(text, j) == '{' {
 //line ../../../src/main/kotlin/MainDeclaration.kt:42:90
-					kinds = append(kinds, mAIN_TEMPLATE)
+					kinds = append(kinds, mainTemplate)
 //line ../../../src/main/kotlin/MainDeclaration.kt:42:117
 					counts = append(counts, 0)
 //line ../../../src/main/kotlin/MainDeclaration.kt:42:125
@@ -223,12 +223,12 @@ func MainDeclaredIn(text string) bool {
 //line ../../../src/main/kotlin/MainDeclaration.kt:88:17
 			if i+2 < n && strutil.CharAt(text, i+1) == '"' && strutil.CharAt(text, i+2) == '"' {
 //line ../../../src/main/kotlin/MainDeclaration.kt:88:80
-				kinds = append(kinds, mAIN_RAW)
+				kinds = append(kinds, mainRaw)
 //line ../../../src/main/kotlin/MainDeclaration.kt:88:95
 				i += 3
 			} else {
 //line ../../../src/main/kotlin/MainDeclaration.kt:88:117
-				kinds = append(kinds, mAIN_STRING)
+				kinds = append(kinds, mainString)
 //line ../../../src/main/kotlin/MainDeclaration.kt:88:135
 				i++
 			}

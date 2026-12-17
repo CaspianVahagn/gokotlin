@@ -1274,27 +1274,27 @@ func init() {
 //line ../../../src/main/kotlin/StubGen.kt:340:1
 
 // The underlying types of the named Go integer types that the conversions cover.
-var iNTEGER_TYPES = []string{"int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune"}
+var integerTypes = []string{"int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune"}
 
 //line ../../../src/main/kotlin/StubGen.kt:343:1
 
 // Members that every Kotlin class has or that the stub adds: a Go method of that name keeps its Go spelling.
-var rESERVED_MEMBERS = []string{"copy", "toString", "hashCode", "equals"}
+var reservedMembers = []string{"copy", "toString", "hashCode", "equals"}
 
 //line ../../../src/main/kotlin/StubGen.kt:346:1
 
 // P-295: the members of `Any`, which a member of the qualifier object must not hide.
-var aNY_MEMBERS = []string{"toString", "hashCode", "equals"}
+var anyMembers = []string{"toString", "hashCode", "equals"}
 
 //line ../../../src/main/kotlin/StubGen.kt:349:1
 
 // `\bnil\b`, case-insensitive as the JVM's (ASCII) is.
-var nIL_WORD = regexp.MustCompile("\\b[nN][iI][lL]\\b")
+var nilWord = regexp.MustCompile("\\b[nN][iI][lL]\\b")
 
 //line ../../../src/main/kotlin/StubGen.kt:352:1
 
 // What a Go doc says about an error or a non-nil value, not about a nil result (`PackageStub.NIL_ABOUT_ERRORS`; `\s` is the JVM's, ASCII case-insensitive).
-var nIL_ABOUT_ERRORS = func() *regexp.Regexp {
+var nilAboutErrors = func() *regexp.Regexp {
 	s := "[ \\t\\n\\x0B\\f\\r]"
 	nil_ := "[nN][iI][lL]"
 	err := "(?:[eE][rR][rR]|[eE][rR][rR][oO][rR]|[eE][rR][rR][oO][rR][sS])"
@@ -1309,7 +1309,7 @@ var aPPENDS = regexp.MustCompile("\\bappends\\b")
 //line ../../../src/main/kotlin/StubGen.kt:362:1
 
 // `\.(\s|$)` of the JVM: `$` is the end, or before a line terminator at the end (U+0085 is the one that `lines()` leaves).
-var sENTENCE_END = regexp.MustCompile("\\.(?:[ \\t\\n\\x0B\\f\\r]|$|\\x{85}$)")
+var sentenceEnd = regexp.MustCompile("\\.(?:[ \\t\\n\\x0B\\f\\r]|$|\\x{85}$)")
 
 type callable struct {
 	GoName   string
@@ -1451,7 +1451,7 @@ func (p *packageStub) Generate() *PackageBody {
 	for _, f := range p.Pkg.Funcs {
 		text := p.Function(f)
 		members = append(members, text)
-		if !strings.HasPrefix(text, "// omitted") && !slices.Contains(aNY_MEMBERS, p.KotlinNameOf(f.Name)) {
+		if !strings.HasPrefix(text, "// omitted") && !slices.Contains(anyMembers, p.KotlinNameOf(f.Name)) {
 //line ../../../src/main/kotlin/StubGen.kt:412:106
 			qualifierMembers = append(qualifierMembers, text)
 		}
@@ -1460,7 +1460,7 @@ func (p *packageStub) Generate() *PackageBody {
 	for _, v := range p.Pkg.Values {
 		text := p.Value(v)
 		members = append(members, text)
-		if !strings.HasPrefix(text, "// omitted") && !slices.Contains(aNY_MEMBERS, p.KotlinNameOf(v.Name)) {
+		if !strings.HasPrefix(text, "// omitted") && !slices.Contains(anyMembers, p.KotlinNameOf(v.Name)) {
 //line ../../../src/main/kotlin/StubGen.kt:417:106
 			qualifierMembers = append(qualifierMembers, text)
 		}
@@ -1932,7 +1932,7 @@ func (p *packageStub) ClassOrInterface(t *BindType) string {
 		}
 	}
 //line ../../../src/main/kotlin/StubGen.kt:530:9
-	scope := newNameScope(rESERVED_MEMBERS)
+	scope := newNameScope(reservedMembers)
 	body := []string{}
 	if t.Kind == "struct" {
 //line ../../../src/main/kotlin/StubGen.kt:532:38
@@ -2452,7 +2452,7 @@ func (p *packageStub) IntegerExtensions(t *BindType) []string {
 	}
 //line ../../../src/main/kotlin/StubGen.kt:655:9
 	u := _t1
-	if u.Kind != "basic" || !slices.Contains(iNTEGER_TYPES, u.Name) {
+	if u.Kind != "basic" || !slices.Contains(integerTypes, u.Name) {
 //line ../../../src/main/kotlin/StubGen.kt:656:60
 		return []string{}
 	}
@@ -2571,7 +2571,7 @@ func (p *packageStub) IntegerConversions(t *BindType, scope *nameScope) []string
 	}
 //line ../../../src/main/kotlin/StubGen.kt:684:9
 	u := _t1
-	if u.Kind != "basic" || !slices.Contains(iNTEGER_TYPES, u.Name) {
+	if u.Kind != "basic" || !slices.Contains(integerTypes, u.Name) {
 //line ../../../src/main/kotlin/StubGen.kt:685:60
 		return []string{}
 	}
@@ -3374,13 +3374,13 @@ func (p *packageStub) Mentions(t *TypeRef, r *TypeRef) bool {
 // P-160: the doc of a function with a `(T, error)` result says that the value can be nil without an error.
 func (p *packageStub) MentionsNilResult(doc string) bool {
 //line ../../../src/main/kotlin/StubGen.kt:861:114
-	return p.MentionsNil(nIL_ABOUT_ERRORS.ReplaceAllLiteralString(doc, " "))
+	return p.MentionsNil(nilAboutErrors.ReplaceAllLiteralString(doc, " "))
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:863:5
 func (p *packageStub) MentionsNil(doc string) bool {
 //line ../../../src/main/kotlin/StubGen.kt:863:70
-	return nIL_WORD.MatchString(doc)
+	return nilWord.MatchString(doc)
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:864:1
@@ -3823,7 +3823,7 @@ func (p *packageStub) FirstSentence(doc string) string {
 	}
 //line ../../../src/main/kotlin/StubGen.kt:944:9
 	paragraph := result
-	m := sENTENCE_END.FindStringIndex(paragraph)
+	m := sentenceEnd.FindStringIndex(paragraph)
 	if len(m) == 0 {
 //line ../../../src/main/kotlin/StubGen.kt:946:26
 		return paragraph
@@ -4844,7 +4844,7 @@ func (p *packageStub) Constant(v *BindValue) string {
 	} else if kt == "Char" && p.CharLiteral(v.ConstValue) == nil {
 //line ../../../src/main/kotlin/StubGen.kt:1188:13
 		value := strutil.ParseInt64OrNil(v.ConstValue)
-		if value == nil || *value < iNT32_MIN || *value > iNT32_MAX {
+		if value == nil || *value < int32Min || *value > int32Max {
 //line ../../../src/main/kotlin/StubGen.kt:1189:74
 			panic(NewUnmappable("constant " + v.ConstValue + " is not a rune"))
 		}
@@ -4854,7 +4854,7 @@ func (p *packageStub) Constant(v *BindValue) string {
 //line ../../../src/main/kotlin/StubGen.kt:1193:13
 		asLong := strutil.ParseInt64OrNil(v.ConstValue)
 		asULong := strutil.ParseUint64OrNil(v.ConstValue)
-		wide := kt == "Int" && asLong != nil && (*asLong < iNT32_MIN || *asLong > iNT32_MAX) || kt == "UInt" && asULong != nil && *asULong > 4294967295
+		wide := kt == "Int" && asLong != nil && (*asLong < int32Min || *asLong > int32Max) || kt == "UInt" && asULong != nil && *asULong > 4294967295
 		var wideKt string
 //line ../../../src/main/kotlin/StubGen.kt:1196:30
 		if kt == "UInt" {
@@ -4928,7 +4928,7 @@ func (p *packageStub) Literal(go_ string, kt string) string {
 //line ../../../src/main/kotlin/StubGen.kt:1210:13
 		v := *_t2
 //line ../../../src/main/kotlin/StubGen.kt:1212:24
-		if kt == "Int" && v == iNT32_MIN || v == -9223372036854775808 {
+		if kt == "Int" && v == int32Min || v == -9223372036854775808 {
 //line ../../../src/main/kotlin/StubGen.kt:1212:80
 			return strconv.FormatInt(v+1, 10) + " - 1"
 		}
@@ -5307,13 +5307,13 @@ func init() {
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:1319:15
-const iNT32_MIN int64 = -2147483648
+const int32Min int64 = -2147483648
 
 //line ../../../src/main/kotlin/StubGen.kt:1320:15
-const iNT32_MAX int64 = 2147483647
+const int32Max int64 = 2147483647
 
 //line ../../../src/main/kotlin/StubGen.kt:1321:15
-const uINT32_MAX uint64 = 4294967295
+const uint32Max uint64 = 4294967295
 
 //line ../../../src/main/kotlin/StubGen.kt:1322:1
 

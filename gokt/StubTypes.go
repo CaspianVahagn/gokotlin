@@ -98,12 +98,12 @@ func isCased(c rune) bool {
 var STUB_KEYWORDS = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while"}
 
 //line ../../../src/main/kotlin/StubTypes.kt:51:9
-var bUILTIN_TYPES = []string{"Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing", "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError"}
+var builtinTypes = []string{"Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing", "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError"}
 
 //line ../../../src/main/kotlin/StubTypes.kt:55:1
 
 // The Go keywords (`GoNames.KEYWORDS`).
-var gO_KEYWORDS = []string{"break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var"}
+var goKeywords = []string{"break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var"}
 
 //line ../../../src/main/kotlin/StubTypes.kt:61:1
 
@@ -112,7 +112,7 @@ func StubTypeParam(name string) string {
 //line ../../../src/main/kotlin/StubTypes.kt:63:54
 	var _t1 string
 //line ../../../src/main/kotlin/StubTypes.kt:63:58
-	if slices.Contains(bUILTIN_TYPES, name) {
+	if slices.Contains(builtinTypes, name) {
 //line ../../../src/main/kotlin/StubTypes.kt:63:81
 		_t1 = name + "_"
 	} else {
@@ -356,7 +356,7 @@ func GoDefaultPackageName(path string) string {
 		ident = cleaned
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:131:16
-	if slices.Contains(gO_KEYWORDS, ident) {
+	if slices.Contains(goKeywords, ident) {
 //line ../../../src/main/kotlin/StubTypes.kt:131:38
 		return ident + "_"
 	}
@@ -1473,7 +1473,7 @@ func (t *TypeMapper) Conv(t_ *TypeRef) string {
 			return n
 		}
 //line ../../../src/main/kotlin/StubTypes.kt:416:17
-		if slices.Contains(pLAIN_BASICS, n) {
+		if slices.Contains(plainBasics, n) {
 //line ../../../src/main/kotlin/StubTypes.kt:416:36
 			return ""
 		}
@@ -2442,4 +2442,4 @@ func (t *TypeMapper) GoError() string {
 	return t.Std("GoError", "kotlin")
 }
 
-var pLAIN_BASICS = []string{"int", "int8", "int16", "int64", "uint", "uint8", "byte", "uint16", "uint64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool"}
+var plainBasics = []string{"int", "int8", "int16", "int64", "uint", "uint8", "byte", "uint16", "uint64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool"}

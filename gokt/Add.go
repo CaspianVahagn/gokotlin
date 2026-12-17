@@ -44,18 +44,18 @@ var localPluginBuild = regexp.MustCompile(`includeBuild\s*\(\s*"([^"]+)/gradle-p
 //line ../../../src/main/kotlin/Add.kt:16:9
 var localGoktHome = regexp.MustCompile(`goktHome\s*=\s*file\s*\(\s*"([^"]+)/cli/build/install/gokt"\s*\)`)
 
-var rESERVED_NAMES = []string{"build", "buildSrc", "gen", "gradle", "src"}
+var reservedNames = []string{"build", "buildSrc", "gen", "gradle", "src"}
 
 //line ../../../src/main/kotlin/Add.kt:19:9
-var nOT_A_PACKAGE = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while", "case", "chan", "const", "default", "defer", "fallthrough", "func", "go", "goto", "import", "map", "range", "select", "struct", "switch", "type", "gokotlin", "java", "javax", "kotlin", "main"}
+var notAPackage = []string{"as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while", "case", "chan", "const", "default", "defer", "fallthrough", "func", "go", "goto", "import", "map", "range", "select", "struct", "switch", "type", "gokotlin", "java", "javax", "kotlin", "main"}
 
 //line ../../../src/main/kotlin/Add.kt:25:15
-const rT_MODULE_PATH = "github.com/CaspianVahagn/gokotlin/rt"
+const rtModulePath = "github.com/CaspianVahagn/gokotlin/rt"
 
 //line ../../../src/main/kotlin/Add.kt:26:1
 
 // The lowest `go` line of a `go.work` that gokt writes: the Go that gokotlin needs.
-const gO_WORK_BASELINE = "1.26"
+const goWorkBaseline = "1.26"
 
 //line ../../../src/main/kotlin/Add.kt:29:1
 
@@ -276,11 +276,11 @@ func ProjectNameProblem(name string, library bool) *string {
 	if !projectName.MatchString(name) || strings.HasSuffix(name, ".") || strings.Contains(name, "..") {
 		return rt.Ptr("'" + name + "' is not a project name: letters, digits, '-', '_' and '.', starting with a letter or digit (it names the directory, the Gradle project and the end of the Go module path)")
 	}
-	if slices.Contains(rESERVED_NAMES, name) {
+	if slices.Contains(reservedNames, name) {
 //line ../../../src/main/kotlin/Add.kt:114:95
 		result := ""
 //line ../../../src/main/kotlin/Add.kt:114:95
-		_t1 := len(rESERVED_NAMES)
+		_t1 := len(reservedNames)
 //line ../../../src/main/kotlin/Add.kt:114:95
 		for i := 0; i < _t1; i++ {
 //line ../../../src/main/kotlin/Add.kt:114:95
@@ -289,13 +289,13 @@ func ProjectNameProblem(name string, library bool) *string {
 				result += ", "
 			}
 //line ../../../src/main/kotlin/Add.kt:114:95
-			result += rESERVED_NAMES[i]
+			result += reservedNames[i]
 		}
 //line ../../../src/main/kotlin/Add.kt:114:33
 		return rt.Ptr("'" + name + "' is a directory of the build (" + result + "): pick another name")
 	}
 //line ../../../src/main/kotlin/Add.kt:115:9
-	if library && slices.Contains(nOT_A_PACKAGE, GoIdentOf(name)) {
+	if library && slices.Contains(notAPackage, GoIdentOf(name)) {
 //line ../../../src/main/kotlin/Add.kt:115:54
 		return rt.Ptr("'" + name + "' cannot be a library: its Kotlin package would be '" + GoIdentOf(name) + "', a keyword or a reserved package: pick another name")
 	}
@@ -474,7 +474,7 @@ func RtRequireOf(text string) *string {
 				continue
 			}
 			w := goModWords(line)
-			if len(w) >= 2 && w[0] == rT_MODULE_PATH {
+			if len(w) >= 2 && w[0] == rtModulePath {
 //line ../../../src/main/kotlin/Add.kt:186:56
 				return rt.Ptr(w[1])
 			}
@@ -486,7 +486,7 @@ func RtRequireOf(text string) *string {
 			continue
 		}
 		w := goModWords(line)
-		if len(w) >= 3 && w[0] == "require" && w[1] == rT_MODULE_PATH {
+		if len(w) >= 3 && w[0] == "require" && w[1] == rtModulePath {
 //line ../../../src/main/kotlin/Add.kt:194:73
 			return rt.Ptr(w[2])
 		}
@@ -527,7 +527,7 @@ func RtReplaceOf(text string) string {
 		} else {
 			continue
 		}
-		if !strings.HasPrefix(line, rT_MODULE_PATH) || !strings.Contains(line, "=>") {
+		if !strings.HasPrefix(line, rtModulePath) || !strings.Contains(line, "=>") {
 //line ../../../src/main/kotlin/Add.kt:216:71
 			continue
 		}
@@ -698,7 +698,7 @@ func setupOf(root string) *buildSetup {
 	}
 //line ../../../src/main/kotlin/Add.kt:267:5
 	catalog := readIfExists(filepath.Join(root, "gradle", "libs.versions.toml"))
-	shared := repo != nil || strings.Contains(build, pLUGIN_ID) || strings.Contains(catalog, pLUGIN_ID) && strings.Contains(build, "libs.plugins")
+	shared := repo != nil || strings.Contains(build, pluginId) || strings.Contains(catalog, pluginId) && strings.Contains(build, "libs.plugins")
 	return newBuildSetup(repo, version, RtReplaceOf(goMod), shared, !strings.Contains(settings, "dependencyResolutionManagement"), strings.Contains(build, "mavenLocal()") || strings.Contains(settings, "mavenLocal()"))
 }
 
@@ -973,7 +973,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 		workEdit = BuildFiles.GoWorkUse(workBefore, uses)
 	} else {
 //line ../../../src/main/kotlin/Add.kt:349:80
-		workEdit = NewTextEdit(BuildFiles.NewGoWork(AddTemplate("go.work.tmpl", []*rt.Pair[string, string]{}), gO_WORK_BASELINE, uses), true, nil)
+		workEdit = NewTextEdit(BuildFiles.NewGoWork(AddTemplate("go.work.tmpl", []*rt.Pair[string, string]{}), goWorkBaseline, uses), true, nil)
 	}
 //line ../../../src/main/kotlin/Add.kt:350:5
 	workMoved := workExists && workBefore != ReadText(workFile)
@@ -1036,7 +1036,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 	if repo != nil {
 		vars = append(vars, &rt.Pair[string, string]{First: "REPO", Second: *repo})
 		vars = append(vars, &rt.Pair[string, string]{First: "RT_VERSION", Second: "v0.0.0"})
-		vars = append(vars, &rt.Pair[string, string]{First: "RT_REPLACE", Second: "\nreplace " + rT_MODULE_PATH + " => " + *repo + "/rt"})
+		vars = append(vars, &rt.Pair[string, string]{First: "RT_REPLACE", Second: "\nreplace " + rtModulePath + " => " + *repo + "/rt"})
 		files = append(files, &rt.Pair[string, string]{First: name + "/build.gradle.kts", Second: AddTemplate("build.gradle.kts.local.tmpl", vars)})
 	} else {
 		vars = append(vars, &rt.Pair[string, string]{First: "RT_VERSION", Second: setup.Version})
@@ -1102,7 +1102,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 		files = append(files, &rt.Pair[string, string]{First: name + "/src/test/kotlin/" + GoIdentOf(name) + "/LibraryTest.kt", Second: AddTemplate("LibraryTest.kt.tmpl", vars)})
 	}
 //line ../../../src/main/kotlin/Add.kt:402:5
-	newest := gO_WORK_BASELINE
+	newest := goWorkBaseline
 	for _, d := range BuildFiles.GoWorkUses(workEdit.Text) {
 		var goMod string
 //line ../../../src/main/kotlin/Add.kt:404:25
@@ -1404,7 +1404,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 //line ../../../src/main/kotlin/Add.kt:431:9
 	if !setup.PluginShared {
 //line ../../../src/main/kotlin/Add.kt:431:30
-		fmt.Println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so " + name + `/build.gradle.kts names its version; declare it once in the root instead: plugins { id("` + pLUGIN_ID + `") version "` + setup.Version + `" apply false }`)
+		fmt.Println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so " + name + `/build.gradle.kts names its version; declare it once in the root instead: plugins { id("` + pluginId + `") version "` + setup.Version + `" apply false }`)
 	}
 //line ../../../src/main/kotlin/Add.kt:432:9
 	if app {
