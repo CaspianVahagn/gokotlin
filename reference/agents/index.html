@@ -110,7 +110,7 @@
 </tr>
 <tr>
 <td>interface</td>
-<td>Go interface; defaults are package functions with forwarders</td>
+<td>Go interface with the marker <code dir="auto">IsX_()</code> (nominal <code dir="auto">is</code> / <code dir="auto">as</code>); defaults are package functions with forwarders</td>
 </tr>
 <tr>
 <td>enum class</td>
@@ -166,7 +166,7 @@
 </tr>
 <tr>
 <td><code dir="auto">Pair</code>, <code dir="auto">Triple</code></td>
-<td><code dir="auto">*rt.Pair</code>, <code dir="auto">*rt.Triple</code></td>
+<td><code dir="auto">*rt.Pair</code>, <code dir="auto">*rt.Triple</code>; as a function’s result, Go’s results <code dir="auto">(A, B)</code> (P-349)</td>
 </tr>
 <tr>
 <td><code dir="auto">(A) -&gt; R</code></td>
@@ -202,7 +202,7 @@
 </tr>
 <tr>
 <td>Go multiple results</td>
-<td><code dir="auto">Pair</code>, <code dir="auto">Triple</code> (<code dir="auto">val (a, b) = f()</code>)</td>
+<td><code dir="auto">Pair</code>, <code dir="auto">Triple</code> (<code dir="auto">val (a, b) = f()</code>); a function returning <code dir="auto">Pair</code> / <code dir="auto">Triple</code> is Go’s results <code dir="auto">(A, B)</code> (P-349), a nullable one is niche <code dir="auto">nil</code> or a trailing <code dir="auto">bool</code></td>
 </tr>
 <tr>
 <td>Go defined func type (<code dir="auto">tea.Cmd</code>, <code dir="auto">http.HandlerFunc</code>)</td>

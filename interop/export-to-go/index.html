@@ -161,7 +161,7 @@
 </tr>
 <tr>
 <td><code dir="auto">interface Named</code> with defaults</td>
-<td>a Go interface; a Go type can implement it</td>
+<td>a Go interface with the marker <code dir="auto">IsNamed_()</code>; a Go type can implement it by declaring the marker too (<code dir="auto">func (g goNamed) IsNamed_() {}</code>, P-354)</td>
 </tr>
 <tr>
 <td><code dir="auto">sealed interface Expr</code></td>
@@ -180,7 +180,11 @@
 <td><code dir="auto">*string</code>, <code dir="auto">*int</code></td>
 </tr>
 <tr>
-<td><code dir="auto">Pair&lt;A, B&gt;</code>, <code dir="auto">Result&lt;T&gt;</code></td>
+<td><code dir="auto">Pair&lt;A, B&gt;</code> / <code dir="auto">Triple</code> result of a function or method</td>
+<td>Go results <code dir="auto">(A, B)</code> (P-349; a nullable one has a niche component or a trailing <code dir="auto">ok bool</code>, see <a href="/gokotlin/guide/data-classes/#pair-and-triple">Pair and Triple</a>); a Go type that implements a Kotlin interface with such a method declares the same results</td>
+</tr>
+<tr>
+<td><code dir="auto">Pair&lt;A, B&gt;</code> elsewhere (parameter, property, <code dir="auto">@Throws</code> result), <code dir="auto">Result&lt;T&gt;</code></td>
 <td><code dir="auto">*rt.Pair[A, B]</code>, <code dir="auto">*rt.Result[T]</code></td>
 </tr>
 </tbody>
@@ -198,7 +202,7 @@
 <li>The Go surface is derived from Kotlin visibility (D22), not from a separate API definition.</li>
 <li>Go subclasses of an exported open class are possible but not promised: they fix the layout of the class model as public API.</li>
 <li>Not supported: <code dir="auto">@Throws</code> on members of interfaces, open or abstract classes, overrides, member functions with type parameters of their own, <code dir="auto">inline</code> functions and <code dir="auto">main</code>. A generic top-level function and a member of a generic final class do have the wrapper (<code dir="auto">func First[T any](xs []T) (T, error)</code>).</li>
-<li>Public signatures mention <code dir="auto">rt</code> types (<code dir="auto">rt.Pair</code>, <code dir="auto">rt.Result</code>); the consumer’s <code dir="auto">go.mod</code> requires <code dir="auto">rt</code>.</li>
+<li>Public signatures mention <code dir="auto">rt</code> types (<code dir="auto">rt.Pair</code> of a parameter or a property, <code dir="auto">rt.Result</code>); the consumer’s <code dir="auto">go.mod</code> requires <code dir="auto">rt</code>. A <code dir="auto">Pair</code> or <code dir="auto">Triple</code> result is Go’s results, so it does not.</li>
 <li><code dir="auto">api.txt</code> lists the methods of a class that come from its embedded base (<code dir="auto">method (*Dog) Name() string</code>); struct tags, constant values and parameter names are not in it.</li>
 <li><code dir="auto">@GoOverloads</code> variants are for Go callers; Kotlin code calls the function with its defaults.</li>
 <li><code dir="auto">internal</code> and <code dir="auto">protected</code> declarations are exported when the library has several packages and are marked <code dir="auto">// internal</code> or <code dir="auto">// protected</code> in <code dir="auto">api.txt</code>, outside the stability promise (P-328).</li>
