@@ -1,5 +1,6 @@
 import go.os.getenv
 import go.os.remove
+import go.os.removeAll
 import go.os.setenv
 import go.path.filepath.join
 import kotlin.test.Test
@@ -34,9 +35,21 @@ class GoSumCompletionTest {
 
     @Test
     fun `go_sum without rt is completed and then a plain go build works`() {
-        val dir = scaffold("v0.7.0-alpha")
-        val proxy = getenv("GOPROXY")
-        setenv("GOPROXY", "off")
+        // P-376: rt at a fake version from a file:// proxy packed from the checkout, an empty module cache, no network: no released module is needed
+        val fake = "v0.0.0-test.1"
+        val repo = parentOf(parentOf(findUp("scripts/goproxy-pack.go")))
+        val scratch = tempDir()
+        val proxyDir = join(scratch, "proxy")
+        val modCache = join(scratch, "modcache")
+        val packed = runGo(repo, listOf("run", "scripts/goproxy-pack.go", repo, proxyDir, fake, "rt"))
+        assertEquals(0, packed.first, packed.second)
+        val dir = scaffold(fake)
+        val saved = listOf("GOPROXY", "GOMODCACHE", "GOSUMDB", "GONOSUMDB", "GOFLAGS").map { Pair(it, getenv(it)) }
+        setenv("GOPROXY", "file://" + proxyDir)
+        setenv("GOMODCACHE", modCache)
+        setenv("GOFLAGS", "-modcacherw")
+        setenv("GOSUMDB", "off")
+        setenv("GONOSUMDB", "")
         try {
             if (exists(join(dir, "go.sum"))) remove(join(dir, "go.sum"))
             assertTrue(goSumLacksModules(dir))
@@ -45,7 +58,8 @@ class GoSumCompletionTest {
             val r = runGo(dir, listOf("build", "-mod=readonly", "./gen/cmd/demo"))
             assertEquals(0, r.first, r.second)
         } finally {
-            setenv("GOPROXY", proxy)
+            for (e in saved) setenv(e.first, e.second)
+            removeAll(scratch)
         }
     }
 }
