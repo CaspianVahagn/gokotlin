@@ -557,6 +557,13 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-374 | A nullable multi-field value class result as `(V, bool)` instead of `rt.Opt[V]` (P-368, 1-1.5 % CPU, measure first) | P-368, P-349 | major |
 | [ ] | P-375 | The Kotlin twin of a Go method with several values (`ReadRune_`) returns `*rt.Pair`: Go results (Q868, decided in P-366) | P-349, P-345 | major |
 | [x] | P-376 | `GoSumCompletionTest` needs `rt v0.7.0-alpha` in the local Go module cache: serve rt from a `file://` proxy built from the checkout (hermetic, survives version bumps) | P-264 | scout |
+| [ ] | P-377 | `is` / `as` / `as?` to a Kotlin interface still call `runtime.assertE2I2`: site assertion (Q880) | P-369 | major |
+| [ ] | P-378 | Smart cast of another object's stable `val` property re-asserts at each use (Q881) | P-370 | major |
+| [ ] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
+| [ ] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR first) | owner | research → major |
+| [ ] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
+| [ ] | P-382 | Audit: `ByteArray` / `String` stdlib operations lower to Go `bytes` / `strings` (SIMD) | — | scout |
+| [ ] | P-383 | Non-null `ByteArray` parameter nil prologue: drop or shrink (measure first) | owner | research → major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
