@@ -100,6 +100,26 @@
 <td><code dir="auto">value class UserId(...)</code> without the annotation</td>
 </tr>
 <tr>
+<td><code dir="auto">enum class Ref(val s: String) { A("a"), B(A.s + "!") }</code>, an entry argument that reads a property of another entry of the same enum (Q842)</td>
+<td><code dir="auto">go vet</code>: <code dir="auto">initialization cycle for refS</code> (no gokotlin diagnostic yet)</td>
+<td>a value that does not go through the enum, e.g. a top-level <code dir="auto">val base = "a"</code> read by both entries</td>
+</tr>
+<tr>
+<td><code dir="auto">@Suppress(...)</code> on an expression, a type or a typealias (Q838)</td>
+<td>not supported (a known gap)</td>
+<td>put it on the declaration, a parameter, a local, a property or a constructor (all accepted, P-336)</td>
+</tr>
+<tr>
+<td><code dir="auto">e is PathError</code>, <code dir="auto">e as PathError</code> of a caught <code dir="auto">GoError</code> (also a <code dir="auto">when</code> subject) (P-322)</td>
+<td><code dir="auto">unsupported: is PathError of a kotlin.GoError: a GoError is the Kotlin exception around a Go error, never a Go type</code></td>
+<td><code dir="auto">e.err is PathError</code>, <code dir="auto">(e.err as? PathError)?.path</code> (Go’s type assertion on the error)</td>
+</tr>
+<tr>
+<td><code dir="auto">x is Pointer&lt;*&gt;</code>, <code dir="auto">x as Pointer&lt;*&gt;</code> of a generic Go type (<code dir="auto">sync/atomic</code>) (P-322)</td>
+<td><code dir="auto">unsupported: instanceof to go.sync.atomic.Pointer: a generic Go type cannot be tested for or cast to</code></td>
+<td>a Go type that the value holds, named in full, or keep the value as the Go interface</td>
+</tr>
+<tr>
 <td><code dir="auto">Regex("a+")</code>, <code dir="auto">"%d".format(3)</code></td>
 <td><code dir="auto">Unresolved reference 'Regex'</code>, <code dir="auto">... 'format' on receiver of type 'String'</code></td>
 <td><code dir="auto">strings</code>/<code dir="auto">regexp</code> from Go (<code dir="auto">import go.regexp.*</code>), string templates</td>
