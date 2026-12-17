@@ -149,13 +149,16 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
     }
 }
 
-// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean. P-337 (MK-35): an array of the
-// list's own element type is one Go `append` of its elements (`*l = append(*l, arr...)`); Kotlin picks that overload whenever it applies (`Array<E>` is more
-// specific than `Array<out E>`). An array of a subtype (`Array<Circle>` into a `MutableList<Shape>`, another Go slice type) keeps the loop, which converts each element.
+// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean. As in Kotlin there is one
+// `Array<out E>` form: a second, invariant `addAll(Array<E>)` made `buildList { addAll(outArray) }` infer a captured `out` element type, an error (Q852).
+// P-337 (MK-35): when the array's element type is the list's own (the same Go slice type), the compiler calls [appendArray] instead, one Go `append`
+// (`*l = append(*l, arr...)`); an array of a subtype (`Array<Circle>` into a `MutableList<Shape>`, another Go slice type) keeps the loop, which converts
+// each element.
 
-/** Appends every element of [elements] to the list. */
+/** The one-`append` form of `addAll(array)`, for an array of the list's own element type. Hidden: the compiler calls it (P-337, Q852). */
+@Deprecated("the compiler calls this for addAll(array)", level = DeprecationLevel.HIDDEN)
 @GoIntrinsic("append(\$0, \$1...)", into = "\$0")
-public fun <E> MutableList<E>.addAll(elements: Array<E>)
+public fun <E> MutableList<E>.appendArray(elements: Array<out E>)
 
 /** Appends every element of [elements] to the list. */
 public inline fun <E> MutableList<E>.addAll(elements: Array<out E>) {

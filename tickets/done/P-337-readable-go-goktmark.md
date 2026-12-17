@@ -66,3 +66,10 @@ Verification:
 - `launcherSync && (cd gokt && gofmt -l . && go vet ./...)`: clean
 - full `goldenTest` (no update, after the last compiler edit): 585 passed, 0 failed (the 8 new cases included)
 
+
+### Addendum (2026-12-17, Q852)
+The public overload `MutableList<E>.addAll(Array<E>)` from MK-35 broke builder inference: in goktmark's `buildList { addAll(opts) }` with an `Array<out T>`, the element type was inferred as a captured `out` type. The overload is gone, and `addAll(Array<out E>)` is again the only form, as in Kotlin. `InlinePhase.ArrayAddAll` (formerly `VarargAddAll`) points the call at the hidden intrinsic `appendArray` (`@Deprecated(level = HIDDEN)`) when two things hold:
+- the array's element type is the list's `E`;
+- its Go type is declared: an invariant `Array<E>`, or an `Array<out E>` that is a parameter of a named non-inline function, a field, or a final default getter.
+
+Calls inside `inline` functions and inside already-inlined bodies keep the loop. A local `val a: Array<out Shape> = circles` is `a := circles`, a `[]*Circle`, and keeps the loop. New golden `addall_array_builder_inference`. Full `goldenTest`: 599 passed. goktmark builds with the tree compiler.

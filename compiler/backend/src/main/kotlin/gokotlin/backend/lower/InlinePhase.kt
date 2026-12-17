@@ -17,11 +17,13 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrInlinedFunctionBlock
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.impl.IrRichFunctionReferenceImpl
 import org.jetbrains.kotlin.ir.types.classOrFail
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.AbstractIrTypeSubstitutor
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
@@ -93,7 +95,7 @@ class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
         files.forEach { MarkReified.lower(it) }
         files.forEach { UpgradeInlineLambdas(::inlined).lower(it) }
         files.forEach { SpecializeGenericReceivers(::inlined).lower(it) }
-        if (!userOnly) files.forEach { VarargAddAll.lower(it) }
+        if (!userOnly) files.forEach { ArrayAddAll().lower(it) }
         val inliner = object : FunctionInlining(lowering, resolver) {}
         files.forEach { inliner.lower(it) }
     }
@@ -210,32 +212,96 @@ private class SpecializeGenericReceivers(private val inlined: (IrFunctionSymbol)
 }
 
 /**
- * P-337 (MK-35): `list.addAll(opts)` of a `vararg opts: E` is the stdlib's `MutableList<E>.addAll(Array<out E>)`, a loop of `add` calls (an `Array<out E>` may be a Go
- * slice of a subtype, `[]*Circle` for `Array<out Shape>`, which one `append` cannot spread). The vararg parameter of a function that is not inline is the Go slice
- * `[]E` of its signature, so the call is pointed at the overload `addAll(Array<E>)`, the one `append(*l, opts...)`. Only for the parameter's own element type
- * (the list's `E`), and not for the parameter of an inline function, whose argument is the caller's array once inlined. Holds no state.
+ * P-337 (MK-35, Q852): `list.addAll(array)` is the stdlib's `MutableList<E>.addAll(Array<out E>)` (Kotlin's only form), a loop of `add` calls: an `Array<out E>`
+ * may be a Go slice of a subtype, `[]*Circle` for an `Array<Circle>` into a `MutableList<Shape>`, which one `append` cannot spread. When the argument's static
+ * element type is the list's `E` (an `Array<E>`, an `Array<out E>` such as a `vararg` parameter), its Go type is the `[]E` of the list, and the call is
+ * pointed at the hidden intrinsic `appendArray`, the one `append(*l, arr...)`. Implicit casts on the argument must keep the element type. Calls inside an
+ * `inline` function, and inside the body of one that the first round has already inlined (an `IrInlinedFunctionBlock`, lambda arguments included), are left
+ * alone: there an argument of the caller (`Array<Circle>` for `Array<out T>`, `T` = `Shape`) stands for the parameter with its own Go type. Runs in the second
+ * round before the stdlib is inlined (`buildList { }`, `apply { }` still are calls). One instance per file (the nesting depth is its only state).
  */
-private object VarargAddAll : IrElementTransformerVoid() {
+private class ArrayAddAll : IrElementTransformerVoid() {
+    private var inlineDepth = 0
+
     fun lower(file: IrFile) = file.transformChildrenVoid(this)
+
+    override fun visitFunction(declaration: IrFunction): org.jetbrains.kotlin.ir.IrStatement {
+        if (!declaration.isInline) return super.visitFunction(declaration)
+        inlineDepth++
+        try {
+            return super.visitFunction(declaration)
+        } finally {
+            inlineDepth--
+        }
+    }
+
+    override fun visitContainerExpression(expression: org.jetbrains.kotlin.ir.expressions.IrContainerExpression): IrExpression {
+        if (expression !is IrInlinedFunctionBlock) return super.visitContainerExpression(expression)
+        inlineDepth++
+        try {
+            return super.visitContainerExpression(expression)
+        } finally {
+            inlineDepth--
+        }
+    }
 
     override fun visitCall(expression: IrCall): IrExpression {
         expression.transformChildrenVoid(this)
+        if (inlineDepth > 0) return expression
         val callee = expression.symbol.takeIf { it.isBound }?.owner ?: return expression
         if (callee.name.asString() != "addAll" || !callee.isInline || (callee.parent as? IrFile)?.packageFqName?.asString() != "kotlin.collections") return expression
         val receiver = callee.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver } ?: return expression
         if (receiver.type.classOrNull?.owner?.name?.asString() != "MutableList" || expression.arguments.size != 2) return expression
-        val param = ((expression.arguments[1] as? org.jetbrains.kotlin.ir.expressions.IrGetValue)?.symbol?.owner as? org.jetbrains.kotlin.ir.declarations.IrValueParameter) ?: return expression
-        val elem = param.varargElementType ?: return expression
-        if ((param.parent as? IrFunction)?.isInline != false || elem != expression.typeArguments.singleOrNull()) return expression
+        val e = expression.typeArguments.singleOrNull() ?: return expression
+        val arg = expression.arguments[1] ?: return expression
+        if (!sameElements(arg, e)) return expression
         val target = (callee.parent as IrFile).declarations.firstOrNull { d ->
-            d is IrSimpleFunction && d.name == callee.name && !d.isInline && d.body == null && d.typeParameters.size == 1 && d.parameters.size == 2 &&
-                d.parameters[0].type.classOrNull == receiver.type.classOrNull &&
-                ((d.parameters[1].type as? IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.variance == org.jetbrains.kotlin.types.Variance.INVARIANT
+            d is IrSimpleFunction && d.name.asString() == "appendArray" && !d.isInline && d.body == null && d.typeParameters.size == 1 && d.parameters.size == 2 &&
+                d.parameters[0].type.classOrNull == receiver.type.classOrNull
         } as? IrSimpleFunction ?: return expression
         return org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl(expression.startOffset, expression.endOffset, expression.type, target.symbol, typeArgumentsCount = 1, origin = expression.origin).also { c ->
-            c.typeArguments[0] = expression.typeArguments[0]
+            c.typeArguments[0] = e
             c.arguments[0] = expression.arguments[0]
-            c.arguments[1] = expression.arguments[1]
+            c.arguments[1] = arg
         }
+    }
+
+    /**
+     * [arg] is a `kotlin.Array` of the element type [e] whose Go type is `[]E`. An invariant `Array<E>` holds only such arrays. An `Array<out E>` may hold
+     * an `Array<Circle>` that Go never converted (`val a: Array<out Shape> = cs` is `a := cs`, a `[]*Circle`), so only a value whose Go type is declared
+     * counts: a parameter of a named function that is not inline, a field, the default getter of a final property. Implicit casts keep the element type.
+     */
+    private fun sameElements(arg: IrExpression, e: IrType): Boolean {
+        val t = arg.type as? IrSimpleType ?: return false
+        if (t.isMarkedNullable() || t.classOrNull?.owner?.let { it.name.asString() == "Array" && (it.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin" } != true) return false
+        val p = t.arguments.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection ?: return false
+        if (p.type != e) return false
+        if (arg is org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall) return arg.operator in IMPLICIT && sameElements(arg.argument, e)
+        return when (p.variance) {
+            org.jetbrains.kotlin.types.Variance.INVARIANT -> true
+            org.jetbrains.kotlin.types.Variance.OUT_VARIANCE -> declaredGoType(arg)
+            else -> false
+        }
+    }
+
+    private fun declaredGoType(arg: IrExpression): Boolean = when (arg) {
+        is org.jetbrains.kotlin.ir.expressions.IrGetValue -> (arg.symbol.owner as? org.jetbrains.kotlin.ir.declarations.IrValueParameter)?.parent.let { f ->
+            f is IrSimpleFunction && !f.isInline && (f.parent is org.jetbrains.kotlin.ir.declarations.IrClass || f.parent is IrFile) ||
+                f is org.jetbrains.kotlin.ir.declarations.IrConstructor
+        }
+        is org.jetbrains.kotlin.ir.expressions.IrGetField -> true
+        is IrCall -> arg.symbol.takeIf { it.isBound }?.owner?.let { g ->
+            g.origin == org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !g.isFakeOverride &&
+                g.modality == org.jetbrains.kotlin.descriptors.Modality.FINAL && g.correspondingPropertySymbol?.owner?.backingField != null
+        } == true
+        else -> false
+    }
+
+    private companion object {
+        val IMPLICIT = setOf(
+            org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_CAST,
+            org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_NOTNULL,
+            org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_DYNAMIC_CAST,
+        )
     }
 }
