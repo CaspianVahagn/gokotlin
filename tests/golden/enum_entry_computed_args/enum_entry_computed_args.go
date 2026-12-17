@@ -533,7 +533,22 @@ var Unit2Entries = []Unit2{Unit2Kb}
 //line enum_entry_computed_args.kt:65:1
 var unit2Names = [...]string{"KB"}
 
-//line enum_entry_computed_args.kt:68:40
+//line enum_entry_computed_args.kt:66:7
+var unit2KbParts = func() []string {
+//line enum_entry_computed_args.kt:66:25
+	_t1 := []string{"k", "b"}
+//line enum_entry_computed_args.kt:66:25
+	result := make([]string, 0, len(_t1))
+//line enum_entry_computed_args.kt:66:25
+	for _, it := range _t1 {
+//line enum_entry_computed_args.kt:66:25
+		result = append(result, it+"!")
+	}
+//line enum_entry_computed_args.kt:66:7
+	return result
+//line enum_entry_computed_args.kt:66:7
+}()
+
 var unit2KbLabel, unit2KbSize = func() (string, int) {
 //line enum_entry_computed_args.kt:68:40
 	parts := unit2KbParts
@@ -549,22 +564,6 @@ var unit2KbLabel, unit2KbSize = func() (string, int) {
 //line enum_entry_computed_args.kt:68:40
 	return result, len(parts)
 //line enum_entry_computed_args.kt:68:40
-}()
-
-//line enum_entry_computed_args.kt:66:7
-var unit2KbParts = func() []string {
-//line enum_entry_computed_args.kt:66:25
-	_t1 := []string{"k", "b"}
-//line enum_entry_computed_args.kt:66:25
-	result := make([]string, 0, len(_t1))
-//line enum_entry_computed_args.kt:66:25
-	for _, it := range _t1 {
-//line enum_entry_computed_args.kt:66:25
-		result = append(result, it+"!")
-	}
-//line enum_entry_computed_args.kt:66:7
-	return result
-//line enum_entry_computed_args.kt:66:7
 }()
 
 //line enum_entry_computed_args.kt:65:18

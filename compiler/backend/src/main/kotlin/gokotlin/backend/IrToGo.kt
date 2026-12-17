@@ -1082,7 +1082,7 @@ class IrToGo(
         // ClassHost: the body of a member is a top-level body like a function's (its own `reads`)
         override fun functionBody(f: IrFunction, body: IrBlockBody): Block = inFunction(f, body) { functionBody0(f, body) }
 
-        override fun <T> inFunction(f: IrFunction, body: IrBlockBody, block: () -> T): T {
+        override fun <T> inFunction(f: IrFunction, body: IrElement, block: () -> T): T {
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
             sharedLocalNames = sharedNamesOf(f, body)

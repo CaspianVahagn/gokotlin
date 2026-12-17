@@ -1,0 +1,41 @@
+tick at.a 1
+tick at.b 2
+tick two.x.a 3
+tick two.y.a 4
+tick two.x.b 5
+tick two.y.b 6
+tick own.a 7
+tick own.id 8
+tick own.b 9
+tick own.id 10
+tick shape.triangle 11
+tick shape.5 12
+tick shout.loud.a 13
+tick shout.b 14
+tick shout.loud.y14A13 15
+tick mixed.a 16
+main 10 16
+A 1 at 1
+B 2 at 2
+A x 3 y 4
+B x 5 y 6
+A n 7 id 800 pure 14 sum 815 seen -1
+B n 9 id 1000 pure 18 sum 1019 seen 10
+triangle 11 11
+SQUARE 4 11
+PENTA 17 12
+A a A13
+B y14A13 Y14A1315
+SAFE -1 2 6
+SUM 0 15 6
+TWICE 0 10 6
+A a
+B a!
+C a!?
+A 1
+B 2
+C 6
+A 1 2
+B 2 1
+A m16
+B m16!

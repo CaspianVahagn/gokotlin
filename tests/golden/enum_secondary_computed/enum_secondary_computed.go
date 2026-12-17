@@ -98,6 +98,9 @@ var LabelEntries = []Label{LabelPlain, LabelJoined, LabelEmpty, LabelChained}
 //line enum_secondary_computed.kt:23:1
 var labelNames = [...]string{"PLAIN", "JOINED", "EMPTY", "CHAINED"}
 
+//line enum_secondary_computed.kt:29:5
+var labelPlainShout = strings.ToUpper("plain") + "!"
+
 //line enum_secondary_computed.kt:35:40
 var labelJoinedN, labelJoinedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
@@ -123,6 +126,9 @@ var labelJoinedN, labelJoinedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 }()
 
+//line enum_secondary_computed.kt:29:5
+var labelJoinedShout = strings.ToUpper(labelJoinedText) + "!"
+
 //line enum_secondary_computed.kt:35:40
 var labelEmptyN, labelEmptyText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
@@ -146,6 +152,27 @@ var labelEmptyN, labelEmptyText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 	return _t1, result
 //line enum_secondary_computed.kt:35:40
+}()
+
+//line enum_secondary_computed.kt:29:5
+var labelEmptyShout = strings.ToUpper(labelEmptyText) + "!"
+
+//line enum_secondary_computed.kt:40:33
+var labelChainedParts = func() []string {
+//line enum_secondary_computed.kt:40:33
+	spec := "a-b"
+//line enum_secondary_computed.kt:40:54
+	_t1 := strings.Split(spec, "-")
+//line enum_secondary_computed.kt:40:54
+	result := make([]string, 0, len(_t1))
+//line enum_secondary_computed.kt:40:54
+	for _, it := range _t1 {
+//line enum_secondary_computed.kt:40:54
+		result = append(result, strings.ToUpper(it))
+	}
+//line enum_secondary_computed.kt:40:33
+	return result
+//line enum_secondary_computed.kt:40:33
 }()
 
 //line enum_secondary_computed.kt:35:40
@@ -173,23 +200,8 @@ var labelChainedN, labelChainedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 }()
 
-//line enum_secondary_computed.kt:40:33
-var labelChainedParts = func() []string {
-//line enum_secondary_computed.kt:40:33
-	spec := "a-b"
-//line enum_secondary_computed.kt:40:54
-	_t1 := strings.Split(spec, "-")
-//line enum_secondary_computed.kt:40:54
-	result := make([]string, 0, len(_t1))
-//line enum_secondary_computed.kt:40:54
-	for _, it := range _t1 {
-//line enum_secondary_computed.kt:40:54
-		result = append(result, strings.ToUpper(it))
-	}
-//line enum_secondary_computed.kt:40:33
-	return result
-//line enum_secondary_computed.kt:40:33
-}()
+//line enum_secondary_computed.kt:29:5
+var labelChainedShout = strings.ToUpper(labelChainedText) + "!"
 
 //line enum_secondary_computed.kt:23:18
 var labelN = [...]int{1, labelJoinedN, labelEmptyN, labelChainedN}
@@ -198,7 +210,7 @@ var labelN = [...]int{1, labelJoinedN, labelEmptyN, labelChainedN}
 var labelText = [...]string{"plain", labelJoinedText, labelEmptyText, labelChainedText}
 
 //line enum_secondary_computed.kt:29:5
-var labelShout = [...]string{strings.ToUpper(LabelPlain.Text()) + "!", strings.ToUpper(LabelJoined.Text()) + "!", strings.ToUpper(LabelEmpty.Text()) + "!", strings.ToUpper(LabelChained.Text()) + "!"}
+var labelShout = [...]string{labelPlainShout, labelJoinedShout, labelEmptyShout, labelChainedShout}
 
 //line enum_secondary_computed.kt:23:1
 func init() {

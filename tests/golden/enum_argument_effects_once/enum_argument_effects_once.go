@@ -177,12 +177,21 @@ var shapeTriangleLabel = func() string {
 //line enum_argument_effects_once.kt:33:5
 }()
 
+//line enum_argument_effects_once.kt:41:5
+var shapeTriangleShout = strings.ToUpper(shapeTriangleLabel)
+
+//line enum_argument_effects_once.kt:41:5
+var shapeSquareShout = strings.ToUpper("square")
+
 //line enum_argument_effects_once.kt:37:5
 var shapePentagonLabel = func() string {
 //line enum_argument_effects_once.kt:37:5
 	return Tick("pentagon")
 //line enum_argument_effects_once.kt:37:5
 }()
+
+//line enum_argument_effects_once.kt:41:5
+var shapePentagonShout = strings.ToUpper(shapePentagonLabel)
 
 //line enum_argument_effects_once.kt:32:18
 var shapeLabel = [...]string{shapeTriangleLabel, "square", shapePentagonLabel}
@@ -191,7 +200,7 @@ var shapeLabel = [...]string{shapeTriangleLabel, "square", shapePentagonLabel}
 var shapeSides = [...]int{3, 4, 5}
 
 //line enum_argument_effects_once.kt:41:5
-var shapeShout = [...]string{strings.ToUpper(ShapeTriangle.Label()), strings.ToUpper(ShapeSquare.Label()), strings.ToUpper(ShapePentagon.Label())}
+var shapeShout = [...]string{shapeTriangleShout, shapeSquareShout, shapePentagonShout}
 
 //line enum_argument_effects_once.kt:32:1
 func (s Shape) String() string {
@@ -354,11 +363,13 @@ var seenOnlyS = func() string {
 //line enum_argument_effects_once.kt:55:9
 }()
 
+var seenOnlyAt = Calls
+
 //line enum_argument_effects_once.kt:54:17
 var seenS = [...]string{seenOnlyS}
 
 //line enum_argument_effects_once.kt:57:5
-var seenAt = [...]int{Calls}
+var seenAt = [...]int{seenOnlyAt}
 
 //line enum_argument_effects_once.kt:54:1
 func (s Seen) String() string {
