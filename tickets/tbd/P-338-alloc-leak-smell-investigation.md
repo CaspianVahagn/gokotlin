@@ -28,3 +28,11 @@ A measured catalogue of the allocation and leak patterns gokotlin's generated Go
 
 ## Notes
 Owner request 2026-12-15 after goktmark (allocs/op 3.7x upstream, MK-04/MK-22/MK-23). Benches and heap-growth runs only on an idle machine.
+
+## Progress (static part)
+- Date: 2026-12-17. Done without third-party tools and without benchmarks (machine busy): escape analysis, leak review of `rt/`, smell scan.
+- New: `scripts/gen-escape-report.sh` (`-gcflags=-m=2`, grouped by construct, `--goldens`, `--sites`, `--raw`), `scripts/gen-smell-scan.go` (go/ast scan: DEFER_IN_LOOP, BLANK_ASSIGN, CTX_BACKGROUND, GO_STMT, PANIC, LOOPVAR_CAPTURE, ANY_TYPE), `docs/research/2026-12-alloc-leak-smells.md`.
+- Result: goktmark 1424 gen escape sites (612 class instances, 403 slice / map / append, 104 closures), realworld 541, genki 2768 (stale gen), 490 goldens 17756. The constructs the ticket listed (`rt.NotNil`, `[]any` spreads, inline-able lambdas, `rt.Widen*`, `rt.Opt`) are not a cost in the real projects; `rt.NotNil` has 0 escapes in 118 uses. The only avoidable helper cost is `rt.Str` (`fmt.Sprint(*p)`); class instances and non-inline `Pair` results are the known P-332 / P-349 line. No leak found in `rt/` (small hygiene items only). Smells: nothing that costs memory.
+- Decision (second acceptance criterion): no global escape budget in `goldenTest`; extend P-331's per-construct `.escape` pins and keep a per-project baseline (P-358).
+- Follow-ups: P-356, P-357, P-358; Q845..3.
+- **Still open (this ticket stays in `tbd/`):** the alloc profiles / allocs-per-op against upstream, the heap-growth run, `leakTest`, and the ohmyGO audit (owner approval needed). Commands: "Deferred" section of the research note.
