@@ -68,3 +68,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0053 | bytearray-view | Accepted | P-312 |
 | 0054 | go-read-data-with-eof | Accepted | P-341 |
 | 0055 | struct-values | Accepted | P-332 |
+| 0056 | fixed-size-arrays | Proposed | P-380 |

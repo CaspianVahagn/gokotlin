@@ -561,7 +561,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-378 | Smart cast of another object's stable `val` property re-asserts at each use (Q881) | P-370 | major |
 | [ ] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
 | [ ] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR first) | owner | research → major |
-| [ ] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
+| [x] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
 | [ ] | P-382 | Audit: `ByteArray` / `String` stdlib operations lower to Go `bytes` / `strings` (SIMD) | — | scout |
 | [ ] | P-383 | Non-null `ByteArray` parameter nil prologue: drop or shrink (measure first) | owner | research → major |
 

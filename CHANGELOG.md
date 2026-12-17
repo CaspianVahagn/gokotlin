@@ -2,7 +2,7 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## v0.12.0-alpha (2026-12-17)
 
 ### Changed (breaking first)
 
@@ -354,6 +354,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 | Q269 | `Mutex.lock()` is not cancellable and not reentrant (ADR-0029 Open decision 7) | P-135 | `docs/dialect.md` (`Mutex`), ADR-0029 |
 | ADR-0055 | `@GoStruct` on final data classes (a data class as a Go struct value): rejected for the value class with several properties; a data class has identity (`===`, identity in maps) and `var` properties, so value semantics would change behaviour silently wherever an alias is mutated or compared by identity, with no IDE check | owner 2026-12-16 (P-332, P-347) | ADR-0055 "Alternatives rejected", `docs/dialect.md` (Value classes) |
 | ADR-0055 | `Pair` / `Triple` as struct values (`rt.Pair[A, B]` by value): rejected; Kotlin's `Pair` is a data class with identity (ADR-0007), every generic helper would handle two forms, and `Pair<A, B>?` would box again; non-inline `Pair` results become Go multiple results instead (P-349) | owner 2026-12-16 (P-332, P-347) | ADR-0055 "Alternatives rejected" |
+| P-381 (phase 2) | emitter changes to give byte- and list-walking loops a shape Go's bounds-check elimination proves: nothing to change; `for (i in x.indices)` / `0 until x.size` already prove, goktmark has 525 `check_bce` sites against goldmark's 391 and the gap is lookup tables that are slices (P-380) and port-side reads | owner 2026-12-17 | `docs/research/2026-12-goktmark-bounds-checks.md`, `tickets/done/P-381-bounds-check-friendly-loops.md` |
 
 ### Launcher / tooling
 
