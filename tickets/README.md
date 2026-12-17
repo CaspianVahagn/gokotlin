@@ -556,6 +556,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-373 | The `Write(p) (int, error)` bridge of a Kotlin member: no closure, `defer rt.CatchGo(&err)` (P-368, 0.5-1 % CPU) | P-368 | drone |
 | [ ] | P-374 | A nullable multi-field value class result as `(V, bool)` instead of `rt.Opt[V]` (P-368, 1-1.5 % CPU, measure first) | P-368, P-349 | major |
 | [ ] | P-375 | The Kotlin twin of a Go method with several values (`ReadRune_`) returns `*rt.Pair`: Go results (Q868, decided in P-366) | P-349, P-345 | major |
+| [ ] | P-376 | `GoSumCompletionTest` needs `rt v0.7.0-alpha` in the local Go module cache: serve rt from a `file://` proxy built from the checkout (hermetic, survives version bumps) | P-264 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
