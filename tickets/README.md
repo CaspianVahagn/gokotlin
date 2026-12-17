@@ -542,7 +542,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-359 | Enum initialisation leftovers: impure body initialisers per entry (**silently wrong**), lambda argument with `try` (crash), table-only init cycles (Q848, Q849, Q842) | P-355 | major |
 | [x] | P-360 | **Silently wrong.** `println` / templates of a nullable Go struct print Go's `<nil>` (Q840) | — | drone |
 | [x] | P-361 | **Probably silently wrong.** `x is Box<*>` tests the structural erased `BoxAny` interface (Q844) | P-354 | major |
-| [ ] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
+| [x] | P-362 | A reified `x is T` folded to a constant leaves an unused temporary: Go does not compile (Q862) | — | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -1325,9 +1325,13 @@ class IrToGo(
         /** The fields that the function being generated sets (a constructor, an `init` block); filled by [readsOf]. */
         private val assignedFields = HashSet<IrSymbol>()
 
+        /** P-362: the locals whose read a folded type test took (`x is T` that the static types decide, see [readVisitor]); filled by [readsOf]. */
+        private val foldedValues = HashSet<IrSymbol>()
+
         private fun readsOf(body: IrElement): Set<IrSymbol> {
             assignedValues.clear()
             assignedFields.clear()
+            foldedValues.clear()
             val counts = HashMap<IrSymbol, Int>()
             body.acceptChildren(readVisitor(counts, assignments = true), null)
             readCounts = counts
@@ -1343,13 +1347,20 @@ class IrToGo(
         private fun readVisitor(counts: HashMap<IrSymbol, Int>, assignments: Boolean, onRead: (IrGetValue) -> Unit = {}): IrVisitorVoid {
             fun found(s: IrSymbol) { counts[s] = (counts[s] ?: 0) + 1 }
             return object : IrVisitorVoid() {
+                /** The type switches around the node being visited (P-362). */
+                var switches = 0
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) { found(expression.symbol); onRead(expression) }
                 override fun visitSetValue(expression: IrSetValue) { if (assignments) assignedValues += expression.symbol; super.visitSetValue(expression) }
                 override fun visitSetField(expression: IrSetField) { if (assignments) assignedFields += expression.symbol; super.visitSetField(expression) }
                 // the read of a local under a type test that the static types decide is folded away (S3-21): Go sees no use, so `_ = x` follows its declaration
                 override fun visitTypeOperator(expression: IrTypeOperatorCall) {
-                    if (expression.argument is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) return
+                    val arg = expression.argument
+                    if (arg is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) {
+                        // P-362: a temporary of an inlined argument whose only read this was is evaluated for its effects alone (see [variable]); not a type switch's subject
+                        if (assignments && switches == 0) foldedValues += arg.symbol
+                        return
+                    }
                     super.visitTypeOperator(expression)
                 }
                 override fun visitCall(expression: IrCall) {
@@ -1359,7 +1370,13 @@ class IrToGo(
                 }
                 // P-138 (Q215): the test of an `if` that only appends the empty string is dropped (the separator of `joinToString("")`): its reads are no uses in Go
                 override fun visitWhen(expression: IrWhen) {
-                    if (!dropsAsEmptyAppend(expression)) return super.visitWhen(expression)
+                    if (!dropsAsEmptyAppend(expression)) {
+                        // P-362: a type switch reads its subject in every case, whatever the static types say (its tests are no folded reads, see [typeSwitchStmt])
+                        if (expression.origin != GoktOrigins.TYPE_SWITCH) return super.visitWhen(expression)
+                        switches++
+                        try { super.visitWhen(expression) } finally { switches-- }
+                        return
+                    }
                     expression.branches.forEach { it.result.accept(this, null) }
                 }
                 override fun visitFunctionReference(expression: IrFunctionReference) { found(expression.symbol); super.visitFunctionReference(expression) }
@@ -1855,6 +1872,13 @@ class IrToGo(
             val zeroOpt = optLocal(v) && v.initializer.let { it is IrConst && it.value == null }
             val init = v.initializer?.takeIf { !zeroOpt }?.let { (if (private) listValue(it) else exprInto(it, v)) ?: return }
             val p = pos(v)
+            // P-362 (Q862): a temporary of an inlined argument whose only read a folded type test took (`x is T` decided by the static types) has no Go local:
+            // its initializer is evaluated for its effects (a call as a statement, a pure value dropped), once, as Kotlin does
+            if (!private && v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol in foldedValues && v.symbol !in reads && init != null) {
+                // a pure initializer goes with its reads: the locals it reads need the `_ = x` that a dropped statement gets (P-328)
+                discarded(init, p)?.let { out += it } ?: v.initializer?.let { lostReads(it, out) }
+                return
+            }
             // P-328 (MK-05): a local that shadows a parameter in the function's outermost Go block (`var n = n`) and may be the parameter's variable (GoNaming.shadowedParameter)
             // is the parameter from here on: `n = n * 2`, nothing for the copy itself; with another Go type it is a variable of its own name (`n_1 := ...`)
             names.shadowedParameter(v)?.let { prm ->
