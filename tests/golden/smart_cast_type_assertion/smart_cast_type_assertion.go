@@ -509,7 +509,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalArgumentException:
 //line smart_cast_type_assertion.kt:192:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line smart_cast_type_assertion.kt:189:5
 					panic(_t2)

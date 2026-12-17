@@ -340,7 +340,7 @@ func SafeCasts[T any](t T) string {
 		_t2 = rt.Ptr(*si + 1)
 	}
 //line type_param_operand_erase.kt:93:5
-	return rt.Str(_t1) + " " + rt.Str(_t2) + " " + strconv.FormatBool(a == nil) + " " + strconv.FormatBool(rt.Is[int](a))
+	return rt.StrInt(_t1) + " " + rt.StrInt(_t2) + " " + strconv.FormatBool(a == nil) + " " + strconv.FormatBool(rt.Is[int](a))
 }
 
 //line type_param_operand_erase.kt:96:1
@@ -370,7 +370,7 @@ func AsNullableInt[T any](t T) (result string) {
 		_t3 = rt.Ptr(*_t2 + 2)
 	}
 //line type_param_operand_erase.kt:97:5
-	return rt.Str(_t3)
+	return rt.StrInt(_t3)
 }
 
 //line type_param_operand_erase.kt:103:1
@@ -551,7 +551,7 @@ func main() {
 	fmt.Println("legacy: " + Legacy([]Shape{nil, NewCircle(3), NewSq(1)}) + " " + Legacy([]*Circle{nil, NewCircle(4)}))
 	boxed := Unchecked[*int, *int](rt.Ptr(3))
 	none := Unchecked[*Circle, *Circle](nil)
-	fmt.Println("unchecked: " + rt.Str(boxed) + " " + strconv.FormatBool(none == nil))
+	fmt.Println("unchecked: " + rt.StrInt(boxed) + " " + strconv.FormatBool(none == nil))
 	fmt.Println("viaOpt: " + ViaOpt[int](rt.Some[int](3)) + " " + ViaOpt[int](rt.None[int]()) + " " + ViaOpt[*Circle](rt.None[*Circle]()) + " " + ViaOptLocal(4) + " " + ViaOptLocal[*Circle](nil) + " " + ViaOptLocal(NewCircle(2)))
 	fmt.Println("holder: " + NewHolder[*int](rt.Ptr(1)).Kind() + " " + NewHolder[*int](nil).Kind() + " " + NewHolder[*Circle](nil).Kind() + " " + NewHolder(NewCircle(1)).Kind())
 }

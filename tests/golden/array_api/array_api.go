@@ -108,7 +108,7 @@ func main() {
 //line array_api.kt:41:5
 	slots := make([]*string, 2)
 	slots[0] = rt.Ptr("x")
-	fmt.Println(rt.Str(slots[0]))
-	fmt.Println(rt.Str(slots[1]))
+	fmt.Println(rt.StrString(slots[0]))
+	fmt.Println(rt.StrString(slots[1]))
 	fmt.Println(len(slots))
 }

@@ -270,7 +270,7 @@ func OtherDeclarations(w *Out) {
 			switch w := rt.ToThrowable(_t4).(type) {
 			case rt.IllegalStateException:
 //line inline_receiver_shadowed_by_local.kt:197:13
-				_t3.Write("catch " + rt.Str(w.Message()))
+				_t3.Write("catch " + rt.StrString(w.Message()))
 			default:
 //line inline_receiver_shadowed_by_local.kt:194:9
 				panic(_t4)

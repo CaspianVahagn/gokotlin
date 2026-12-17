@@ -260,7 +260,7 @@ func main() {
 		break
 	}
 //line array_slice_ops.kt:18:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrString(_t12))
 	var _t13 *string
 //line array_slice_ops.kt:19:19
 	for {
@@ -275,7 +275,7 @@ func main() {
 		break
 	}
 //line array_slice_ops.kt:19:5
-	fmt.Println(rt.Str(_t13))
+	fmt.Println(rt.StrString(_t13))
 //line array_slice_ops.kt:21:5
 	nums := []int{10, 20, 30, 40, 50}
 	var start_6 int
@@ -385,7 +385,7 @@ func main() {
 		break
 	}
 //line array_slice_ops.kt:29:5
-	fmt.Println(rt.Str(_t19))
+	fmt.Println(rt.StrInt(_t19))
 	var _t20 *int
 //line array_slice_ops.kt:30:19
 	for {
@@ -400,7 +400,7 @@ func main() {
 		break
 	}
 //line array_slice_ops.kt:30:5
-	fmt.Println(rt.Str(_t20))
+	fmt.Println(rt.StrInt(_t20))
 	var start_8 int
 //line array_slice_ops.kt:31:19
 	if 1 < len(empty) {

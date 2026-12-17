@@ -195,7 +195,7 @@ func main() {
 		m2[key_1] = value_1
 	}
 //line list_plus_list.kt:25:5
-	fmt.Println(rt.Str(rt.Lookup(m2, "a")))
+	fmt.Println(rt.StrInt(rt.Lookup(m2, "a")))
 	fmt.Println(len(m2))
 	result_12 := map[string]int{}
 //line list_plus_list.kt:27:14

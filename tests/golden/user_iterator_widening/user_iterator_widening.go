@@ -380,7 +380,7 @@ func main() {
 			_t3 = rt.Ptr(*_t2 + 10)
 		}
 //line user_iterator_widening.kt:125:29
-		fmt.Println(rt.Str(_t3))
+		fmt.Println(rt.StrInt(_t3))
 	}
 	make := func() rt.Iterator[Shape] {
 //line user_iterator_widening.kt:127:48

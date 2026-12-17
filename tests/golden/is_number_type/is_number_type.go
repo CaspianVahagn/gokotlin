@@ -480,7 +480,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.ClassCastException:
 //line is_number_type.kt:169:9
-					fmt.Println("ClassCastException " + rt.Str(e.Message()))
+					fmt.Println("ClassCastException " + rt.StrString(e.Message()))
 				default:
 //line is_number_type.kt:166:5
 					panic(_t1)
@@ -501,7 +501,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.NullPointerException:
 //line is_number_type.kt:174:9
-					fmt.Println("NullPointerException " + rt.Str(e.Message()))
+					fmt.Println("NullPointerException " + rt.StrString(e.Message()))
 				default:
 //line is_number_type.kt:171:5
 					panic(_t2)
@@ -520,7 +520,7 @@ func main() {
 			switch e := rt.ToThrowable(_t3).(type) {
 			case rt.ClassCastException:
 //line is_number_type.kt:179:9
-				fmt.Println("ClassCastException " + rt.Str(e.Message()))
+				fmt.Println("ClassCastException " + rt.StrString(e.Message()))
 			default:
 //line is_number_type.kt:176:5
 				panic(_t3)

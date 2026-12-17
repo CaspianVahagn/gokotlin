@@ -3,6 +3,7 @@ package rt
 import (
 	"fmt"
 	"reflect"
+	"strconv"
 )
 
 // A nullable value type of Kotlin (`Int?`, `String?`, an enum?) is a Go pointer to a box that nobody writes after it was made, so copying the
@@ -179,6 +180,89 @@ func StrChar(p *rune) string {
 		return "null"
 	}
 	return string(*p)
+}
+
+// The Str of the other value types with a direct conversion (P-356): fmt.Sprint would box *p into an interface (one allocation per use, two for a
+// string); these convert the value in place, so p does not escape and an int above 255 costs only its result string.
+
+// StrInt is Str for an Int.
+func StrInt(p *int) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.Itoa(*p)
+}
+
+// StrLong is Str for a Long.
+func StrLong(p *int64) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatInt(*p, 10)
+}
+
+// StrShort is Str for a Short.
+func StrShort(p *int16) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatInt(int64(*p), 10)
+}
+
+// StrByte is Str for a Byte.
+func StrByte(p *int8) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatInt(int64(*p), 10)
+}
+
+// StrUInt is Str for a UInt (its unsigned number).
+func StrUInt(p *uint) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatUint(uint64(*p), 10)
+}
+
+// StrULong is Str for a ULong.
+func StrULong(p *uint64) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatUint(*p, 10)
+}
+
+// StrUShort is Str for a UShort.
+func StrUShort(p *uint16) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatUint(uint64(*p), 10)
+}
+
+// StrUByte is Str for a UByte.
+func StrUByte(p *uint8) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatUint(uint64(*p), 10)
+}
+
+// StrBool is Str for a Boolean.
+func StrBool(p *bool) string {
+	if p == nil {
+		return "null"
+	}
+	return strconv.FormatBool(*p)
+}
+
+// StrString is Str for a String: the string itself, or null.
+func StrString(p *string) string {
+	if p == nil {
+		return "null"
+	}
+	return *p
 }
 
 // Lookup is `m[k]` of a Map whose values are value types: the box of the value, or nil (null) when the key is missing.

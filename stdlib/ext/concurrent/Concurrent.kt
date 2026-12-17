@@ -131,6 +131,10 @@ external class Group {
 
     @GoName(name = "Wait", recv = "pointer")
     fun wait()
+
+    /** The end of a group that its block left by a panic (before [wait]): cancels the context and waits for the goroutines (P-357). */
+    @GoName(name = "Release", recv = "pointer")
+    fun release()
 }
 
 @GoName(name = "NewGroup", pkg = "github.com/CaspianVahagn/gokotlin/rt", results = 1)
@@ -142,16 +146,25 @@ external fun newGroup(parent: Context): Group
  */
 inline fun group(ctx: Context, block: Group.(Context) -> Unit) {
     val g = newGroup(ctx)
-    val gctx = g.context()
-    g.block(gctx)
-    g.wait()
+    try {
+        val gctx = g.context()
+        g.block(gctx)
+        g.wait()
+    } finally {
+        // P-357: a block that panics before wait does not leave the group registered with ctx
+        g.release()
+    }
 }
 
 /** `group(background()) { }`: structured joining and the first failure, without a context of the caller. */
 inline fun group(block: Group.() -> Unit) {
     val g = newGroup(go.context.background())
-    g.block()
-    g.wait()
+    try {
+        g.block()
+        g.wait()
+    } finally {
+        g.release()
+    }
 }
 
 // ---- select cases: read by the compiler like the members of SelectScope (the Go `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`)

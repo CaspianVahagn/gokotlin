@@ -28,7 +28,7 @@ func main() {
 		a = rt.Ptr("a")
 	}
 //line string_if_empty_generic.kt:6:5
-	fmt.Println(rt.Str(a))
+	fmt.Println(rt.StrString(a))
 	var _t1 string
 //line string_if_empty_generic.kt:7:17
 	if strutil.IsBlank(" ") {

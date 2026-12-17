@@ -72,7 +72,7 @@ func main() {
 		_t3 = rt.Ptr(rt.DecodeToString(_t2))
 	}
 //line go_defined_map_type.kt:32:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrString(_t3))
 	missing := fsys["x.txt"]
 	fmt.Println(missing == nil)
 //line go_defined_map_type.kt:37:5

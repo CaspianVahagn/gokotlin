@@ -75,7 +75,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:23:9
-						fmt.Println("caught " + rt.Str(e.Message()) + ", same object: " + strconv.FormatBool(e == boom))
+						fmt.Println("caught " + rt.StrString(e.Message()) + ", same object: " + strconv.FormatBool(e == boom))
 					default:
 //line coroutine_exceptions.kt:16:5
 						panic(_t1)
@@ -134,7 +134,7 @@ func main() {
 					switch e := rt.ToThrowable(_t3).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:42:9
-						fmt.Println("caught " + rt.Str(e.Message()))
+						fmt.Println("caught " + rt.StrString(e.Message()))
 					default:
 //line coroutine_exceptions.kt:36:5
 						panic(_t3)
@@ -162,7 +162,7 @@ func main() {
 					switch e := rt.ToThrowable(_t4).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:55:9
-						fmt.Println("caught " + rt.Str(e.Message()))
+						fmt.Println("caught " + rt.StrString(e.Message()))
 					default:
 //line coroutine_exceptions.kt:46:5
 						panic(_t4)
@@ -200,7 +200,7 @@ func main() {
 					switch e := rt.ToThrowable(_t5).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:77:9
-						fmt.Println("caught " + rt.Str(e.Message()) + " suppressing " + strconv.Itoa(len(e.Suppressed())) + " (" + rt.Str(e.Suppressed()[0].Message()) + ")")
+						fmt.Println("caught " + rt.StrString(e.Message()) + " suppressing " + strconv.Itoa(len(e.Suppressed())) + " (" + rt.StrString(e.Suppressed()[0].Message()) + ")")
 					default:
 //line coroutine_exceptions.kt:61:5
 						panic(_t5)
@@ -275,7 +275,7 @@ func main() {
 					switch e := rt.ToThrowable(_t7).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:104:9
-						fmt.Println("scope threw " + rt.Str(e.Message()) + " too")
+						fmt.Println("scope threw " + rt.StrString(e.Message()) + " too")
 					default:
 //line coroutine_exceptions.kt:93:5
 						panic(_t7)
@@ -298,7 +298,7 @@ func main() {
 							switch e := rt.ToThrowable(_t8).(type) {
 							case *Boom:
 //line coroutine_exceptions.kt:99:17
-								fmt.Println("await threw " + rt.Str(e.Message()))
+								fmt.Println("await threw " + rt.StrString(e.Message()))
 							default:
 //line coroutine_exceptions.kt:96:13
 								panic(_t8)
@@ -382,7 +382,7 @@ func main() {
 					switch e := rt.ToThrowable(_t8).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:129:9
-						fmt.Println("caught " + rt.Str(e.Message()))
+						fmt.Println("caught " + rt.StrString(e.Message()))
 					default:
 //line coroutine_exceptions.kt:123:5
 						panic(_t8)

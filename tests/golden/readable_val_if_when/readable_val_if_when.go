@@ -91,5 +91,5 @@ func main() {
 		return f
 	}
 //line readable_val_if_when.kt:21:5
-	fmt.Println(rt.Str(a) + " " + rt.Str(b) + " " + rt.Str(c) + " " + *d + " " + e + " " + rt.Str(fn()))
+	fmt.Println(rt.StrString(a) + " " + rt.StrString(b) + " " + rt.StrInt(c) + " " + *d + " " + e + " " + rt.StrString(fn()))
 }

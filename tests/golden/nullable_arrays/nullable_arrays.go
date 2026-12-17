@@ -52,11 +52,11 @@ func Read(path string) *string {
 func main() {
 //line nullable_arrays.kt:15:1
 	defer rt.Uncaught()
-	fmt.Println(rt.Str(Read("/nonexistent/gokt-nullable-arrays")))
+	fmt.Println(rt.StrString(Read("/nonexistent/gokt-nullable-arrays")))
 	f := rt.NonNil(rt.Must(os.CreateTemp("", "gokt-nullable-arrays")), "os.CreateTemp")
 	rt.Must(f.Write([]byte("abc")))
 	rt.Check(f.Close())
-	fmt.Println(rt.Str(Read(f.Name())))
+	fmt.Println(rt.StrString(Read(f.Name())))
 	rt.Check(os.Remove(f.Name()))
 //line nullable_arrays.kt:23:5
 	var prefix []int8 = nil
@@ -82,7 +82,7 @@ func main() {
 		_t1 = rt.Ptr(len(none))
 	}
 //line nullable_arrays.kt:35:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrInt(_t1))
 	fmt.Println(rt.ToStringNull(none))
 	fmt.Println("none=" + rt.ToStringNull(none))
 	defer func() {

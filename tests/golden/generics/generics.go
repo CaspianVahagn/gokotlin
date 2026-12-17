@@ -405,14 +405,14 @@ func main() {
 //line generics.kt:125:5
 	h := NewHolder[*int](rt.None[*int]())
 	fmt.Println(h.IsEmpty())
-	fmt.Println(rt.Str(h.Get().Value()))
+	fmt.Println(rt.StrInt(h.Get().Value()))
 	h.Item = rt.Some(rt.Ptr(7))
-	fmt.Println(rt.Str(h.Get().Value()))
-	fmt.Println(rt.Str(h.OrElse(rt.Ptr(0))))
+	fmt.Println(rt.StrInt(h.Get().Value()))
+	fmt.Println(rt.StrInt(h.OrElse(rt.Ptr(0))))
 	h2 := NewHolder[Shape](rt.None[Shape]())
 	fmt.Println(rt.FormatDouble(h2.OrElse(NewCircle(1.0)).Area()))
 	eb := EmptyBox[*int]()
-	fmt.Println(rt.Str(eb.Get()))
+	fmt.Println(rt.StrInt(eb.Get()))
 //line generics.kt:136:5
 	p := NewPair2("x", 2)
 	q := p.Swap()

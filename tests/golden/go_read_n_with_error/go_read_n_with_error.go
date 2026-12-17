@@ -159,7 +159,7 @@ func main() {
 		_t1 = rt.Ptr(first.Value())
 	}
 //line go_read_n_with_error.kt:86:5
-	fmt.Println("twin: " + rt.Str(_t1) + " then " + strconv.FormatBool(rt.ResultOf(rt.EOFLater(zr2.Read(rt.Bytes(buf)))).IsFailure()))
+	fmt.Println("twin: " + rt.StrInt(_t1) + " then " + strconv.FormatBool(rt.ResultOf(rt.EOFLater(zr2.Read(rt.Bytes(buf)))).IsFailure()))
 //line go_read_n_with_error.kt:89:5
 	fmt.Println("data err: " + ReadChunks(rt.NotNil(iotest.DataErrReader(strings.NewReader("hello"))), 2) + " / " + ReadChunks(rt.NotNil(iotest.DataErrReader(strings.NewReader("hello"))), 64))
 //line go_read_n_with_error.kt:91:5

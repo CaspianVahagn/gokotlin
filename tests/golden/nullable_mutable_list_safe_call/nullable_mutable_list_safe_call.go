@@ -77,7 +77,7 @@ func main() {
 		_t8 = rt.Ptr(len(*_t7))
 	}
 //line nullable_mutable_list_safe_call.kt:6:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrInt(_t8))
 	_t9 := m["a"]
 //line nullable_mutable_list_safe_call.kt:7:21
 	var _t10 *bool
@@ -87,7 +87,7 @@ func main() {
 		_t10 = rt.Ptr(slices.Contains(*_t9, "y"))
 	}
 //line nullable_mutable_list_safe_call.kt:7:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrBool(_t10))
 	_t11 := m["a"]
 //line nullable_mutable_list_safe_call.kt:8:21
 	var _t12 *string
@@ -113,7 +113,7 @@ func main() {
 		_t12 = rt.Ptr(result_2)
 	}
 //line nullable_mutable_list_safe_call.kt:8:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrString(_t12))
 	ro := map[string][]int{"k": []int{3, 1, 2}}
 	_t15 := ro["k"]
 //line nullable_mutable_list_safe_call.kt:10:22
@@ -149,7 +149,7 @@ func main() {
 		_t20 = rt.Ptr(_t19[0])
 	}
 //line nullable_mutable_list_safe_call.kt:12:5
-	fmt.Println(rt.Str(_t20))
+	fmt.Println(rt.StrInt(_t20))
 	n := m["a"]
 	var _t21 []string
 //line nullable_mutable_list_safe_call.kt:14:16
@@ -181,7 +181,7 @@ func main() {
 		_t23 = rt.Ptr(len(_t21))
 	}
 //line nullable_mutable_list_safe_call.kt:14:5
-	fmt.Println(rt.Str(_t23))
+	fmt.Println(rt.StrInt(_t23))
 	var _t24 []string
 //line nullable_mutable_list_safe_call.kt:15:16
 	if n != nil {
@@ -221,7 +221,7 @@ func main() {
 		_t29 = rt.Ptr(len(*_t28) == 0)
 	}
 //line nullable_mutable_list_safe_call.kt:18:5
-	fmt.Println(rt.Str(_t29))
+	fmt.Println(rt.StrBool(_t29))
 	_t30 := m["a"]
 //line nullable_mutable_list_safe_call.kt:19:21
 	var _t31 map[string]struct{}
@@ -259,7 +259,7 @@ func main() {
 		_t34 = rt.Ptr(total)
 	}
 //line nullable_mutable_list_safe_call.kt:20:5
-	fmt.Println(rt.Str(_t34))
+	fmt.Println(rt.StrInt(_t34))
 	_t36 := m["a"]
 //line nullable_mutable_list_safe_call.kt:21:21
 	var _t37 *int
@@ -269,7 +269,7 @@ func main() {
 		_t37 = rt.Ptr(len(*_t36) + 1)
 	}
 //line nullable_mutable_list_safe_call.kt:21:5
-	fmt.Println(rt.Str(_t37))
+	fmt.Println(rt.StrInt(_t37))
 	_t38 := m["a"]
 //line nullable_mutable_list_safe_call.kt:22:21
 	var _t39 *string
@@ -286,7 +286,7 @@ func main() {
 		_t39 = rt.Ptr(_t40[0])
 	}
 //line nullable_mutable_list_safe_call.kt:22:5
-	fmt.Println(rt.Str(_t39))
+	fmt.Println(rt.StrString(_t39))
 	_t41 := m["a"]
 //line nullable_mutable_list_safe_call.kt:23:21
 	var _t42 []string
@@ -318,7 +318,7 @@ func main() {
 		_t45 = rt.Ptr(slices.Index(*_t44, "y"))
 	}
 //line nullable_mutable_list_safe_call.kt:24:5
-	fmt.Println(rt.Str(_t45))
+	fmt.Println(rt.StrInt(_t45))
 	_t46 := m["a"]
 //line nullable_mutable_list_safe_call.kt:25:21
 	var _t47 []string
@@ -364,7 +364,7 @@ func main() {
 		_t53 = rt.Ptr(_t54[len(_t54)-1])
 	}
 //line nullable_mutable_list_safe_call.kt:28:5
-	fmt.Println(rt.Str(_t53))
+	fmt.Println(rt.StrString(_t53))
 	var maybe *[]int
 //line nullable_mutable_list_safe_call.kt:29:40
 	if len(m) > 5 {
@@ -389,7 +389,7 @@ func main() {
 		_t55 = rt.Ptr(total_1)
 	}
 //line nullable_mutable_list_safe_call.kt:30:5
-	fmt.Println(rt.Str(_t55))
+	fmt.Println(rt.StrInt(_t55))
 	var _t57 []int
 //line nullable_mutable_list_safe_call.kt:31:20
 	if maybe != nil {
@@ -430,5 +430,5 @@ func main() {
 		_t60 = rt.Ptr(found)
 	}
 //line nullable_mutable_list_safe_call.kt:32:5
-	fmt.Println(rt.Str(_t60))
+	fmt.Println(rt.StrBool(_t60))
 }

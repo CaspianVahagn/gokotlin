@@ -154,7 +154,7 @@ func main() {
 		_t1 = rt.Ptr(maybe.Len())
 	}
 //line hashed_collections_usage.kt:54:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrInt(_t1))
 	cache := rt.HashMapOf[[]int, int]()
 	_t2 := cache.Lookup([]int{5})
 //line hashed_collections_usage.kt:56:5
@@ -188,7 +188,7 @@ func main() {
 	removed := cache.Lookup(_t5)
 //line hashed_collections_usage.kt:60:25
 	cache.Remove(_t5)
-	fmt.Println(rt.Str(removed))
+	fmt.Println(rt.StrInt(removed))
 	fmt.Println(cache.Len() == 0)
 	for k := range idx.Rows.All() {
 //line hashed_collections_usage.kt:63:30

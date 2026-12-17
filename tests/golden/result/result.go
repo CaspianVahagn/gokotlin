@@ -72,7 +72,7 @@ func Chain() int {
 //line result.kt:7:25
 		_t5 := r.Exception()
 //line result.kt:7:57
-		_t4 = "err " + rt.Str(_t5.Message())
+		_t4 = "err " + rt.StrString(_t5.Message())
 	} else {
 //line result.kt:7:25
 		_t6 := r.Value()
@@ -137,7 +137,7 @@ func Rethrow() rt.Throwable {
 		_t3 = _t2.Message()
 	}
 //line result.kt:22:5
-	fmt.Println(_t1 + rt.Str(_t3))
+	fmt.Println(_t1 + rt.StrString(_t3))
 	var _t4 bool
 //line result.kt:23:5
 	var _t5 rt.Throwable
@@ -210,7 +210,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line result.kt:36:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	_t3 := Failing(-1)
 //line result.kt:37:25
 	var _t4 *int
@@ -220,7 +220,7 @@ func main() {
 		_t4 = rt.Ptr(_t3.Value())
 	}
 //line result.kt:37:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	_t5 := Failing(-2)
 //line result.kt:38:25
 	var _t6 int
@@ -270,7 +270,7 @@ func main() {
 		_t11 = e1.Message()
 	}
 //line result.kt:42:5
-	fmt.Println("rethrown " + rt.Str(_t11))
+	fmt.Println("rethrown " + rt.StrString(_t11))
 	z := 0
 	d := Divide(z)
 	_t12 := "divide " + strconv.FormatBool(d.IsFailure()) + " "
@@ -289,7 +289,7 @@ func main() {
 		_t14 = _t13.Message()
 	}
 //line result.kt:45:5
-	fmt.Println(_t12 + rt.Str(_t14))
+	fmt.Println(_t12 + rt.StrString(_t14))
 	fmt.Println(Divide(5))
 	_t15 := Divide(z)
 //line result.kt:47:23
@@ -312,7 +312,7 @@ func main() {
 		_t17 = rt.Ptr(_t16.Value())
 	}
 //line result.kt:47:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.StrInt(_t17))
 	_t18 := Failing(-4)
 //line result.kt:48:17
 	if !_t18.IsFailure() {
@@ -326,7 +326,7 @@ func main() {
 //line result.kt:48:58
 		_t20 := _t18.Exception()
 //line result.kt:48:75
-		fmt.Println("failed " + rt.Str(_t20.Message()))
+		fmt.Println("failed " + rt.StrString(_t20.Message()))
 	}
 //line result.kt:49:31
 	_t21 := rt.ResultSuccess[int](3)
@@ -384,7 +384,7 @@ func main() {
 		_t27 = _t26.Message()
 	}
 //line result.kt:51:5
-	fmt.Println(rt.Str(_t27))
+	fmt.Println(rt.StrString(_t27))
 	var _t28 *rt.Result[string]
 //line result.kt:52:13
 	func() {

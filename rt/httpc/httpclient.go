@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -48,8 +49,29 @@ func JoinURL(base, path string) string {
 	return strings.TrimRight(base, "/") + "/" + strings.TrimLeft(path, "/")
 }
 
+// clients holds one http.Client per timeout value: a request reuses the client of its timeout instead of making one (P-357). The key is the Timeout
+// read at each request, so a changed Timeout field applies from the next request on; a client has no state beyond its Timeout, so sharing is safe. The
+// map grows only with the distinct timeouts a program uses.
+var clients = struct {
+	sync.Mutex
+	byTimeout map[time.Duration]*http.Client
+}{byTimeout: map[time.Duration]*http.Client{}}
+
+// sharedClient is the http.Client with timeout d, made on first use.
+func sharedClient(d time.Duration) *http.Client {
+	clients.Lock()
+	defer clients.Unlock()
+	c, ok := clients.byTimeout[d]
+	if !ok {
+		c = &http.Client{Timeout: d}
+		clients.byTimeout[d] = c
+	}
+	return c
+}
+
 // Do sends the request and returns the response of a 2xx status; the caller closes its body. Any other status closes the body and returns a *HTTPStatusError.
-// contentType is set when it is not empty. The timeout covers the whole exchange including reading the body, as http.Client.Timeout does.
+// contentType is set when it is not empty. The timeout covers the whole exchange including reading the body, as http.Client.Timeout does. The client of the request is shared by
+// the requests with the same Timeout (sharedClient), so a changed Timeout applies from the next request on.
 func (c *HTTPClient) Do(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
 	url := JoinURL(c.BaseURL, path)
 	req, err := http.NewRequestWithContext(ctx, method, url, body)
@@ -59,7 +81,7 @@ func (c *HTTPClient) Do(ctx context.Context, method, path string, body io.Reader
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	resp, err := (&http.Client{Timeout: c.Timeout}).Do(req)
+	resp, err := sharedClient(c.Timeout).Do(req)
 	if err != nil {
 		return nil, err
 	}

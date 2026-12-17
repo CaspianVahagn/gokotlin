@@ -225,7 +225,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.UninitializedPropertyAccessException:
 //line lateinit_check.kt:32:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line lateinit_check.kt:29:5
 					panic(_t1)
@@ -246,7 +246,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.UninitializedPropertyAccessException:
 //line lateinit_check.kt:37:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line lateinit_check.kt:34:5
 					panic(_t2)
@@ -279,7 +279,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.RuntimeException:
 //line lateinit_check.kt:54:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line lateinit_check.kt:51:5
 					panic(_t3)
@@ -300,7 +300,7 @@ func main() {
 			switch e := rt.ToThrowable(_t4).(type) {
 			case rt.Exception:
 //line lateinit_check.kt:61:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line lateinit_check.kt:58:5
 				panic(_t4)

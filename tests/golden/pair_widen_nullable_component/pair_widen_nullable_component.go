@@ -79,7 +79,7 @@ func Show(p *rt.Pair[*int, *string]) string {
 		return "none"
 	}
 //line pair_widen_nullable_component.kt:25:72
-	return rt.Str(p.First) + " " + rt.Str(p.Second) + " " + strconv.FormatBool(p.First == nil)
+	return rt.StrInt(p.First) + " " + rt.StrString(p.Second) + " " + strconv.FormatBool(p.First == nil)
 }
 
 //line pair_widen_nullable_component.kt:27:1
@@ -91,7 +91,7 @@ func main() {
 	p := _t1.First
 //line pair_widen_nullable_component.kt:28:13
 	problem := _t1.Second
-	fmt.Println(strconv.FormatBool(p == nil) + " " + rt.Str(problem))
+	fmt.Println(strconv.FormatBool(p == nil) + " " + rt.StrString(problem))
 	_t2 := Plan_2(false)
 //line pair_widen_nullable_component.kt:30:10
 	q := _t2.First
@@ -104,17 +104,17 @@ func main() {
 		_t3 = rt.Ptr(q.N)
 	}
 //line pair_widen_nullable_component.kt:31:5
-	fmt.Println(rt.Str(_t3) + " " + rt.Str(none))
+	fmt.Println(rt.StrInt(_t3) + " " + rt.StrString(none))
 	fmt.Println(rt.ToString(Counts()))
 	_t4 := Zeros()
 //line pair_widen_nullable_component.kt:33:10
 	z := _t4.First
 //line pair_widen_nullable_component.kt:33:13
 	e := _t4.Second
-	fmt.Println(strconv.FormatBool(z == nil) + " " + strconv.Itoa(rt.Deref(z)+1) + " [" + rt.Str(e) + "] " + strconv.FormatBool(e == nil))
+	fmt.Println(strconv.FormatBool(z == nil) + " " + strconv.Itoa(rt.Deref(z)+1) + " [" + rt.StrString(e) + "] " + strconv.FormatBool(e == nil))
 	shared := NewPlan(3)
 	t := Tri(shared)
-	fmt.Println(rt.Str(t.First) + " " + rt.Str(t.Second) + " " + strconv.FormatBool(t.Third == shared))
+	fmt.Println(rt.StrInt(t.First) + " " + rt.StrString(t.Second) + " " + strconv.FormatBool(t.Third == shared))
 	fmt.Println(rt.ToString(Others()))
 	fmt.Println(rt.ToString(FromVar()))
 	fmt.Println(Show(&rt.Pair[*int, *string]{First: rt.Ptr(5), Second: rt.Ptr("five")}))

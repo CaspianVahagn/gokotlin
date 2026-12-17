@@ -191,7 +191,7 @@ func main() {
 	_ = pt
 	fmt.Println("Point")
 	label := rt.Ptr("Product")
-	fmt.Println(rt.Str(label))
+	fmt.Println(rt.StrString(label))
 //line class_literal_simple_name.kt:37:5
 	fmt.Println("Product")
 	fmt.Println("Point")

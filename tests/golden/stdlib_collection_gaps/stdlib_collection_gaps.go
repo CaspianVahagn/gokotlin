@@ -72,7 +72,7 @@ func main() {
 		_t2 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:25:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	_t6 := []string{"a", "ccc", "bb"}
 //line stdlib_collection_gaps.kt:26:38
 	var _t7 *int
@@ -100,7 +100,7 @@ func main() {
 		_t7 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:26:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrInt(_t7))
 	_t11 := []int{}
 //line stdlib_collection_gaps.kt:27:30
 	var _t12 *int
@@ -128,7 +128,7 @@ func main() {
 		_t12 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:27:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrInt(_t12))
 	_t16 := []int64{1, 5}
 //line stdlib_collection_gaps.kt:28:28
 	var _t17 *int64
@@ -156,7 +156,7 @@ func main() {
 		_t17 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:28:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.StrLong(_t17))
 	_t21 := []float64{1.5, 0.5}
 //line stdlib_collection_gaps.kt:29:30
 	var _t22 *float64

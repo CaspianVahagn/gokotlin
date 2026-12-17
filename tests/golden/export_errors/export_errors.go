@@ -198,7 +198,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *ParseException:
 //line export_errors.kt:51:9
-					fmt.Println("caught " + rt.Str(e.Message()) + " at " + strconv.Itoa(e.Position))
+					fmt.Println("caught " + rt.StrString(e.Message()) + " at " + strconv.Itoa(e.Position))
 				default:
 //line export_errors.kt:48:5
 					panic(_t1)
@@ -228,7 +228,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line export_errors.kt:65:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line export_errors.kt:62:5
 					panic(_t2)

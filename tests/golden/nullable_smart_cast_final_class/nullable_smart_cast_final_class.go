@@ -186,7 +186,7 @@ func Local(s Shape) string {
 		_t1 = rt.Ptr(q.Side)
 	}
 //line nullable_smart_cast_final_class.kt:47:5
-	return "local " + rt.Str(_t1)
+	return "local " + rt.StrInt(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:50:1
@@ -205,7 +205,7 @@ func SafeCall(s Shape) string {
 		_t2 = rt.Ptr(_t1.Side)
 	}
 //line nullable_smart_cast_final_class.kt:52:5
-	return "safe " + rt.Str(_t2)
+	return "safe " + rt.StrInt(_t2)
 }
 
 //line nullable_smart_cast_final_class.kt:55:1
@@ -267,7 +267,7 @@ func ToInterface(s Shape) string {
 		_t1 = rt.Ptr(n.Name())
 	}
 //line nullable_smart_cast_final_class.kt:73:5
-	return "named " + rt.Str(_t1)
+	return "named " + rt.StrString(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:76:1
@@ -286,7 +286,7 @@ func OpenClass(b Base) string {
 		_t2 = rt.Ptr(_t1.Id())
 	}
 //line nullable_smart_cast_final_class.kt:78:5
-	return "derived " + rt.Str(_t2)
+	return "derived " + rt.StrInt(_t2)
 }
 
 //line nullable_smart_cast_final_class.kt:81:1
@@ -305,7 +305,7 @@ func FromAny(x any) string {
 		_t2 = rt.Ptr(_t1.Side)
 	}
 //line nullable_smart_cast_final_class.kt:83:5
-	return "any " + rt.Str(_t2)
+	return "any " + rt.StrInt(_t2)
 }
 
 //line nullable_smart_cast_final_class.kt:86:1
@@ -322,7 +322,7 @@ func Generic[T any](x T) string {
 		_t1 = rt.Ptr(rt.Erase(x).(*Sq).Side)
 	}
 //line nullable_smart_cast_final_class.kt:88:5
-	return "generic " + rt.Str(_t1)
+	return "generic " + rt.StrInt(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:91:1
@@ -353,7 +353,7 @@ func Either(s Shape) string {
 			_t2 = rt.Ptr(_t1.Side)
 		}
 //line nullable_smart_cast_final_class.kt:102:31
-		return "sq or null " + rt.Str(_t2)
+		return "sq or null " + rt.StrInt(_t2)
 	}
 //line nullable_smart_cast_final_class.kt:103:5
 	return "other"
@@ -372,7 +372,7 @@ func Branch(s Shape) string {
 			_t2 = rt.Ptr(_t1.Side)
 		}
 //line nullable_smart_cast_final_class.kt:107:20
-		return "when " + rt.Str(_t2)
+		return "when " + rt.StrInt(_t2)
 	}
 //line nullable_smart_cast_final_class.kt:108:13
 	return "else"

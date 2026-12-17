@@ -134,11 +134,11 @@ func main() {
 //line reified_cast_primitive_operand.kt:55:5
 	_ = b
 //line reified_cast_primitive_operand.kt:57:5
-	fmt.Println(rt.Str((*int)(nil)))
-	fmt.Println(rt.Str(rt.Ptr("s")))
-	fmt.Println(rt.Str(rt.Ptr(4)))
+	fmt.Println(rt.StrInt((*int)(nil)))
+	fmt.Println(rt.StrString(rt.Ptr("s")))
+	fmt.Println(rt.StrInt(rt.Ptr(4)))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any]((*PingA)(nil))))
-	fmt.Println(rt.Str(rt.Ptr("t")))
+	fmt.Println(rt.StrString(rt.Ptr("t")))
 	fmt.Println(5 + 1)
 	var _t1 string
 //line reified_cast_primitive_operand.kt:63:15
@@ -184,17 +184,17 @@ func main() {
 //line reified_cast_primitive_operand.kt:65:57
 		return rt.As[*PingA](nil, "PingA")
 	})
-	fmt.Println(rt.Str(rt.Ptr("s")))
-	fmt.Println(rt.Str((*int)(nil)))
-	fmt.Println(rt.Str((*int64)(nil)))
-	fmt.Println(rt.Str((*int)(nil)))
+	fmt.Println(rt.StrString(rt.Ptr("s")))
+	fmt.Println(rt.StrInt((*int)(nil)))
+	fmt.Println(rt.StrLong((*int64)(nil)))
+	fmt.Println(rt.StrInt((*int)(nil)))
 	fmt.Println(rt.ToString(any(7)))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any]((*PingA)(nil))))
 	fmt.Println(rt.ToString(Shape(nil)))
-	fmt.Println(rt.Str((*int)(nil)))
+	fmt.Println(rt.StrInt((*int)(nil)))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any]((*PingA)(nil))))
-	fmt.Println(rt.Str((*int)(nil)))
-	fmt.Println(rt.Str(rt.Ptr(3)))
+	fmt.Println(rt.StrInt((*int)(nil)))
+	fmt.Println(rt.StrInt(rt.Ptr(3)))
 	fmt.Println(len("s"))
 	fmt.Println(true)
 	Attempt(`force<Int>("x")`, func() any {
@@ -231,22 +231,22 @@ func main() {
 		_t5 = rt.Ptr(len(*s))
 	}
 //line reified_cast_primitive_operand.kt:87:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.StrInt(_t5))
 //line reified_cast_primitive_operand.kt:89:13
 	_t6 := Next()
 //line reified_cast_primitive_operand.kt:89:5
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](_t6)))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](_t6)))
 	_t7 := Next()
 //line reified_cast_primitive_operand.kt:90:5
-	fmt.Println(rt.Str(rt.Ptr(_t7)))
+	fmt.Println(rt.StrString(rt.Ptr(_t7)))
 	fmt.Println(Calls)
 //line reified_cast_primitive_operand.kt:93:5
 	n := Boxed(3)
 	none := Boxed(0)
-	fmt.Println(rt.Str(n))
-	fmt.Println(rt.Str(none))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[string](rt.AnyOrNil(n))))
-	fmt.Println(rt.Str(none))
+	fmt.Println(rt.StrInt(n))
+	fmt.Println(rt.StrInt(none))
+	fmt.Println(rt.StrString(rt.AsPtrOrNil[string](rt.AnyOrNil(n))))
+	fmt.Println(rt.StrInt(none))
 	Attempt("force<Int>(none)", func() any {
 //line reified_cast_primitive_operand.kt:99:51
 		return rt.As[int](rt.AnyOrNil(none), "kotlin.Int")
@@ -254,8 +254,8 @@ func main() {
 //line reified_cast_primitive_operand.kt:100:5
 	fmt.Println(rt.As[int](rt.AnyOrNil(n), "kotlin.Int") * 2)
 	t := rt.Ptr("q")
-	fmt.Println(rt.Str(t))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](rt.AnyOrNil(t))))
+	fmt.Println(rt.StrString(t))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](rt.AnyOrNil(t))))
 //line reified_cast_primitive_operand.kt:105:5
 	fmt.Println(false)
 	fmt.Println(true)
@@ -265,7 +265,7 @@ func main() {
 	fmt.Println(none != nil)
 	fmt.Println(rt.ToString(rt.AnyOrNil(n)))
 	fmt.Println(t != nil)
-	fmt.Println(rt.Str(PickN[int](rt.Ptr(5)).Ptr()))
-	fmt.Println(rt.Str(PickN[int](none).Ptr()))
-	fmt.Println(rt.Str(Nul[int]().Ptr()))
+	fmt.Println(rt.StrInt(PickN[int](rt.Ptr(5)).Ptr()))
+	fmt.Println(rt.StrInt(PickN[int](none).Ptr()))
+	fmt.Println(rt.StrInt(Nul[int]().Ptr()))
 }

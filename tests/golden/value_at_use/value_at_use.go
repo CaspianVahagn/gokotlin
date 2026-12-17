@@ -370,9 +370,9 @@ func main() {
 	fmt.Println(Siblings(false))
 	fmt.Println(TryAssign())
 	fmt.Println(rt.ToString(AnyValue(false)))
-	fmt.Println(rt.Str(Shout(1)))
+	fmt.Println(rt.StrString(Shout(1)))
 //line value_at_use.kt:129:24
-	fmt.Println(rt.Str(Shout(2)))
+	fmt.Println(rt.StrString(Shout(2)))
 	fmt.Println(Twice(1))
 //line value_at_use.kt:130:24
 	fmt.Println(Twice(2))

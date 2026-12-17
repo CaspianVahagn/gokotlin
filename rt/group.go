@@ -17,7 +17,9 @@ type Group struct {
 	failure Throwable
 }
 
-// NewGroup is a group whose context is a child of parent: it is cancelled by the first failure, by Wait, or when parent is.
+// NewGroup is a group whose context is a child of parent: it is cancelled by the first failure, by Wait, or when parent is. The context stays registered
+// with parent until it is cancelled, so every group must reach Wait or Release: the generated `group { }` defers Release (P-357), which covers a panic of
+// its block before Wait.
 func NewGroup(parent context.Context) *Group {
 	g := &Group{}
 	g.ctx, g.cancel = context.WithCancel(parent)
@@ -47,4 +49,13 @@ func (g *Group) Wait() {
 	if g.failure != nil {
 		panic(g.failure)
 	}
+}
+
+// Release ends a group whose block did not reach Wait (a panic of the block): it cancels the context of the group, waits for its goroutines and does not
+// throw their failure, so the panic of the block goes on. After Wait it does nothing: the generated `group { }` defers it (P-357), so that a group that
+// is left by a panic is not kept registered with its parent. Like the end of a Kotlin coroutine scope, it waits for the goroutines, which must return once
+// their context is cancelled.
+func (g *Group) Release() {
+	g.cancel()
+	g.wg.Wait()
 }

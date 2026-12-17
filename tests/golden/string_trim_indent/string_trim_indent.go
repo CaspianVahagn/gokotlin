@@ -67,7 +67,7 @@ shallow
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalArgumentException:
 //line string_trim_indent.kt:69:9
-				fmt.Println("IAE: " + rt.Str(e.Message()))
+				fmt.Println("IAE: " + rt.StrString(e.Message()))
 			default:
 //line string_trim_indent.kt:66:5
 				panic(_t1)

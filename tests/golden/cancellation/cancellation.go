@@ -26,7 +26,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.CancellationException:
 //line cancellation.kt:16:13
-						fmt.Println("sleeper cancelled: " + rt.Str(e.Message()))
+						fmt.Println("sleeper cancelled: " + rt.StrString(e.Message()))
 						panic(e)
 					default:
 //line cancellation.kt:11:9
@@ -92,7 +92,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.TimeoutCancellationException:
 //line cancellation.kt:58:9
-						fmt.Println("timeout: " + rt.Str(e.Message()))
+						fmt.Println("timeout: " + rt.StrString(e.Message()))
 					default:
 //line cancellation.kt:54:5
 						panic(_t1)
@@ -138,7 +138,7 @@ func main() {
 			early = rt.Ptr(r_1.First)
 		}
 //line cancellation.kt:66:5
-		fmt.Println("late=" + rt.Str(late) + " early=" + rt.Str(early))
+		fmt.Println("late=" + rt.StrString(late) + " early=" + rt.StrString(early))
 //line cancellation.kt:69:5
 		plain := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {

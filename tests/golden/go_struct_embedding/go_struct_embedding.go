@@ -184,6 +184,6 @@ func main() {
 		_t2 = rt.Ptr(_t1.V)
 	}
 //line go_struct_embedding.kt:36:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	fmt.Println(string(rt.Must(json.Marshal(o))))
 }

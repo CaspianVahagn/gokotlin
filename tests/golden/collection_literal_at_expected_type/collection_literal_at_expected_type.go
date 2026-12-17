@@ -191,7 +191,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.Area())
 	}
 //line collection_literal_at_expected_type.kt:41:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	maybe := map[string]*float64{"a": rt.Ptr(3.5)}
 	var _t3 *float64
 //line collection_literal_at_expected_type.kt:43:20

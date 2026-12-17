@@ -370,3 +370,81 @@ func TestEraseCollection(t *testing.T) {
 		})
 	}
 }
+
+// TestStrValueTypes pins the Str helpers of the value types that convert directly (P-356): the text is what Kotlin prints, and a nil pointer is "null".
+func TestStrValueTypes(t *testing.T) {
+	var (
+		noInt    *int
+		noLong   *int64
+		noShort  *int16
+		noByte   *int8
+		noUInt   *uint
+		noULong  *uint64
+		noUShort *uint16
+		noUByte  *uint8
+		noBool   *bool
+		noString *string
+	)
+	i, l, s, b := 1000, int64(-1<<40), int16(-7), int8(-128)
+	ui, ul, us, ub := uint(4000000000), ^uint64(0), uint16(65535), uint8(255)
+	bo, str := false, ""
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"int", StrInt(&i), "1000"},
+		{"int zero", StrInt(Ptr(0)), "0"},
+		{"null int", StrInt(noInt), "null"},
+		{"long", StrLong(&l), "-1099511627776"},
+		{"null long", StrLong(noLong), "null"},
+		{"short", StrShort(&s), "-7"},
+		{"null short", StrShort(noShort), "null"},
+		{"byte", StrByte(&b), "-128"},
+		{"null byte", StrByte(noByte), "null"},
+		{"uint", StrUInt(&ui), "4000000000"},
+		{"null uint", StrUInt(noUInt), "null"},
+		{"ulong", StrULong(&ul), "18446744073709551615"},
+		{"null ulong", StrULong(noULong), "null"},
+		{"ushort", StrUShort(&us), "65535"},
+		{"null ushort", StrUShort(noUShort), "null"},
+		{"ubyte", StrUByte(&ub), "255"},
+		{"null ubyte", StrUByte(noUByte), "null"},
+		{"bool", StrBool(&bo), "false"},
+		{"null bool", StrBool(noBool), "null"},
+		{"string", StrString(&str), ""},
+		{"string text", StrString(Ptr("kt")), "kt"},
+		{"null string", StrString(noString), "null"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %q, want %q", tc.got, tc.want)
+			}
+		})
+	}
+}
+
+var strSink string
+
+// TestStrValueTypesAllocs: a string is returned as it is, and an int costs only the string it returns (its box, which fmt.Sprint made, is gone).
+func TestStrValueTypesAllocs(t *testing.T) {
+	n := 1000
+	str := "kotlin"
+	tests := []struct {
+		name string
+		f    func()
+		want float64
+	}{
+		{"string", func() { strSink = StrString(&str) }, 0},
+		{"int above 255", func() { strSink = StrInt(&n) }, 1},
+		{"Str of an int above 255 boxes it", func() { strSink = Str(&n) }, 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := testing.AllocsPerRun(100, tc.f); got != tc.want {
+				t.Fatalf("allocs per run = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

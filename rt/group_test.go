@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -118,4 +119,47 @@ func recoverValue(f func()) (r any) {
 	defer func() { r = recover() }()
 	f()
 	return nil
+}
+
+// A group whose block panics before Wait is released by its deferred Release (P-357): its context is cancelled, its goroutines have ended, and the panic
+// of the block goes on.
+func TestGroupReleaseAfterPanic(t *testing.T) {
+	parent, stop := context.WithCancel(context.Background())
+	defer stop()
+	before := runtime.NumGoroutine()
+	var ctx context.Context
+	var sibling atomic.Bool
+	r := recovered(func() {
+		g := NewGroup(parent)
+		defer g.Release()
+		ctx = g.Context()
+		g.Go(func() {
+			<-g.Context().Done()
+			sibling.Store(true)
+		})
+		panic("body failed")
+	})
+	if r != "body failed" {
+		t.Fatalf("the panic of the block was %v, want the block's own", r)
+	}
+	if ctx.Err() == nil {
+		t.Fatal("the context of the group must be cancelled by Release")
+	}
+	if !sibling.Load() {
+		t.Fatal("Release must wait for the goroutines of the group")
+	}
+	if after := runtime.NumGoroutine(); after > before {
+		t.Fatalf("goroutines %d after, %d before", after, before)
+	}
+}
+
+// Release after Wait changes nothing: the failure was thrown by Wait, and Release does not throw it again.
+func TestGroupReleaseAfterWait(t *testing.T) {
+	g := NewGroup(context.Background())
+	g.Go(func() {})
+	g.Wait()
+	g.Release()
+	if g.Context().Err() == nil {
+		t.Fatal("the context of the group is cancelled")
+	}
 }

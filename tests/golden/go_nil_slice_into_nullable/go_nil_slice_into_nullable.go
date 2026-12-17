@@ -73,7 +73,7 @@ func Describe_String_ByteArrayOrNull(label string, b []int8) {
 		_t3 = b
 	}
 //line go_nil_slice_into_nullable.kt:29:46
-	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.Str(_t2) + " or=" + strconv.Itoa(len(_t3)))
+	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t2) + " or=" + strconv.Itoa(len(_t3)))
 }
 
 //line go_nil_slice_into_nullable.kt:31:1
@@ -98,7 +98,7 @@ func Describe_String_ListStringOrNull(label string, xs []string) {
 		_t3 = xs
 	}
 //line go_nil_slice_into_nullable.kt:31:50
-	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.Str(_t2) + " or=" + strconv.Itoa(len(_t3)))
+	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t2) + " or=" + strconv.Itoa(len(_t3)))
 }
 
 //line go_nil_slice_into_nullable.kt:33:1
@@ -123,7 +123,7 @@ func DescribeMap(label string, m map[string]string) {
 		_t3 = m
 	}
 //line go_nil_slice_into_nullable.kt:33:59
-	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.Str(_t2) + " or=" + strconv.Itoa(len(_t3)))
+	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t2) + " or=" + strconv.Itoa(len(_t3)))
 }
 
 //line go_nil_slice_into_nullable.kt:35:1
@@ -243,7 +243,7 @@ func main() {
 		_t2 = rt.Ptr(len(v) == 0)
 	}
 //line go_nil_slice_into_nullable.kt:90:5
-	fmt.Println("variable local: null=" + strconv.FormatBool(_t1) + " empty=" + rt.Str(_t2))
+	fmt.Println("variable local: null=" + strconv.FormatBool(_t1) + " empty=" + rt.StrBool(_t2))
 //line go_nil_slice_into_nullable.kt:93:5
 	cmd := &exec.Cmd{}
 	env := rt.OrEmpty(cmd.Env)
@@ -364,7 +364,7 @@ func main() {
 		_t8 = rt.Ptr(len(anys))
 	}
 //line go_nil_slice_into_nullable.kt:163:5
-	fmt.Println("widened: null=" + strconv.FormatBool(_t7) + " " + rt.Str(_t8))
+	fmt.Println("widened: null=" + strconv.FormatBool(_t7) + " " + rt.StrInt(_t8))
 	boxes := rt.PtrList(rt.OrEmpty(slices.Sorted[int](maps.Keys[map[int]string, int, string](map[int]string{}))))
 	_t9 := boxes == nil
 //line go_nil_slice_into_nullable.kt:165:52
@@ -375,7 +375,7 @@ func main() {
 		_t10 = rt.Ptr(len(boxes))
 	}
 //line go_nil_slice_into_nullable.kt:165:5
-	fmt.Println("boxed: null=" + strconv.FormatBool(_t9) + " " + rt.Str(_t10))
+	fmt.Println("boxed: null=" + strconv.FormatBool(_t9) + " " + rt.StrInt(_t10))
 //line go_nil_slice_into_nullable.kt:168:32
 	var found []string
 //line go_nil_slice_into_nullable.kt:168:38
@@ -429,7 +429,7 @@ func main() {
 		_t14 = rt.Ptr(len(e))
 	}
 //line go_nil_slice_into_nullable.kt:178:5
-	fmt.Println("elvis " + strconv.Itoa(_t13) + " safe " + rt.Str(_t14) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
+	fmt.Println("elvis " + strconv.Itoa(_t13) + " safe " + rt.StrInt(_t14) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
 	fmt.Println("bang plain " + strconv.Itoa(len(rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))))
 //line go_nil_slice_into_nullable.kt:182:5
 	fmt.Println("size " + strconv.Itoa(len(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " count " + strconv.Itoa(Count(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " text '" + string(bytes.TrimSpace(rt.Bytes(Blank()))) + "'")

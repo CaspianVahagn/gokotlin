@@ -343,7 +343,7 @@ func main() {
 	}
 //line test_assertions.kt:44:5
 	e := thrown.(rt.IllegalStateException)
-	fmt.Println(rt.Str(e.Message()))
+	fmt.Println(rt.StrString(e.Message()))
 	var thrown_1 rt.Throwable = nil
 //line test_assertions.kt:46:13
 	func() {
@@ -375,7 +375,7 @@ func main() {
 		panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown_1)), thrown_1))
 	}
 //line test_assertions.kt:46:5
-	fmt.Println(rt.Str(thrown_1.(rt.RuntimeException).Message()))
+	fmt.Println(rt.StrString(thrown_1.(rt.RuntimeException).Message()))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:47:23
 		{
@@ -476,7 +476,7 @@ func main() {
 		panic(rt.NewAssertionError(rt.Ptr("Expected an exception to be thrown, but was completed successfully."), nil))
 	}
 //line test_assertions.kt:49:5
-	fmt.Println(rt.Str(thrown_2.Message()))
+	fmt.Println(rt.StrString(thrown_2.Message()))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:50:23
 		{

@@ -419,7 +419,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line inline_returnable_tail.kt:117:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line inline_returnable_tail.kt:114:5
 					panic(_t1)
@@ -441,7 +441,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line inline_returnable_tail.kt:123:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line inline_returnable_tail.kt:120:5
 					panic(_t2)
@@ -462,7 +462,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line inline_returnable_tail.kt:128:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line inline_returnable_tail.kt:125:5
 					panic(_t3)

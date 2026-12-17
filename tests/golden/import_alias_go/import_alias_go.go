@@ -37,6 +37,6 @@ func main() {
 //line import_alias_go.kt:26:14
 		e := rt.Catch[rt.Throwable](err)
 //line import_alias_go.kt:26:46
-		fmt.Println("empty archive: " + rt.Str(e.Message()))
+		fmt.Println("empty archive: " + rt.StrString(e.Message()))
 	}
 }

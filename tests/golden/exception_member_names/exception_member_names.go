@@ -153,7 +153,7 @@ func main() {
 	fmt.Println(e.Error_())
 	fmt.Println(e.Unwrap_)
 	fmt.Println(e.String_())
-	fmt.Println(rt.Str(e.Message()))
+	fmt.Println(rt.StrString(e.Message()))
 	func() {
 //line exception_member_names.kt:25:5
 		defer func() {
@@ -163,7 +163,7 @@ func main() {
 				switch x := rt.ToThrowable(_t1).(type) {
 				case *AppError:
 //line exception_member_names.kt:28:9
-					fmt.Println("caught " + x.Kind_ + " " + rt.Str(x.Message()))
+					fmt.Println("caught " + x.Kind_ + " " + rt.StrString(x.Message()))
 				default:
 //line exception_member_names.kt:25:5
 					panic(_t1)
@@ -177,5 +177,5 @@ func main() {
 //line exception_member_names.kt:30:5
 	var d Base = NewDerived()
 	fmt.Println(d.Kind_())
-	fmt.Println(rt.Str(d.Message()))
+	fmt.Println(rt.StrString(d.Message()))
 }

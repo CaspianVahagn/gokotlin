@@ -160,7 +160,7 @@ func ReadResponse(file string, code int) *rt.Pair[int, *CompileResponse] {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case *JsonException:
 //line ../../../src/main/kotlin/CompileServer.kt:52:9
-					Note("the compiler's response " + file + " cannot be read: " + rt.Str(e.Message()))
+					Note("the compiler's response " + file + " cannot be read: " + rt.StrString(e.Message()))
 					_t3 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 //line ../../../src/main/kotlin/CompileServer.kt:53:9
 					_t2 = true

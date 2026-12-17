@@ -50,7 +50,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.ArithmeticException:
 //line runtime_panics.kt:15:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line runtime_panics.kt:12:5
 					panic(_t2)

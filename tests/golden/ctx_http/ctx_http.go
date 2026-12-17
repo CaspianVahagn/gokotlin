@@ -65,7 +65,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.TimeoutCancellationException:
 //line ctx_http.kt:40:13
-						fmt.Println("timeout: " + rt.Str(e.Message()))
+						fmt.Println("timeout: " + rt.StrString(e.Message()))
 					default:
 //line ctx_http.kt:37:9
 						panic(_t1)
@@ -110,7 +110,7 @@ func main() {
 			inside = rt.Ptr(r_1.First)
 		}
 //line ctx_http.kt:54:9
-		fmt.Println("withTimeoutOrNull: " + rt.Str(inside))
+		fmt.Println("withTimeoutOrNull: " + rt.StrString(inside))
 		<-entered
 		fmt.Println("server: " + <-ended)
 //line ctx_http.kt:59:9

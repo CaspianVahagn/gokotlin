@@ -137,7 +137,7 @@ func main() {
 				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.IllegalStateException:
 //line use_go_closer.kt:27:9
-					fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
+					fmt.Println("caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 				default:
 //line use_go_closer.kt:24:5
 					panic(_t5)

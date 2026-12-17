@@ -96,7 +96,7 @@ func BodyFails() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalArgumentException:
 //line use.kt:25:9
-				fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
+				fmt.Println("caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 			default:
 //line use.kt:20:5
 				panic(_t1)
@@ -169,8 +169,8 @@ func BothFail() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalArgumentException:
 //line use.kt:36:9
-				fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
-				fmt.Println("suppressed " + rt.Str(e.Suppressed()[0].Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
+				fmt.Println("suppressed " + rt.StrString(e.Suppressed()[0].Message()))
 			default:
 //line use.kt:31:5
 				panic(_t1)
@@ -243,7 +243,7 @@ func CloseFails() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line use.kt:46:9
-				fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
+				fmt.Println("caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 			default:
 //line use.kt:43:5
 				panic(_t1)

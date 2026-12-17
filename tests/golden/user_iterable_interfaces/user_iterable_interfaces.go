@@ -415,7 +415,7 @@ func main() {
 		_t4 = rt.Ptr(Total(_t3))
 	}
 //line user_iterable_interfaces.kt:116:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	fmt.Println(Total(Later(func() Squares {
 //line user_iterable_interfaces.kt:117:34
 		return squares

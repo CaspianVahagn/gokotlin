@@ -40,7 +40,7 @@ func Work(fail bool) string {
 						fmt.Println("work: deferred in catch")
 					})
 //line defer_in_try.kt:11:9
-					fmt.Println("work: caught " + rt.Str(e.Message()))
+					fmt.Println("work: caught " + rt.StrString(e.Message()))
 				default:
 //line defer_in_try.kt:5:5
 					panic(_t2)

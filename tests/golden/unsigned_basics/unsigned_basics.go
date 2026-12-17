@@ -115,7 +115,7 @@ func main() {
 	counts := map[uint]string{}
 	counts[1] = "one"
 	counts[2] = "two"
-	fmt.Println(rt.Str(rt.Lookup(counts, 2)))
+	fmt.Println(rt.StrString(rt.Lookup(counts, 2)))
 	fmt.Println(len(counts))
 	var counter uint = 250
 	counter++

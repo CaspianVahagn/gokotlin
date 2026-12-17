@@ -85,7 +85,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.NumberFormatException:
 //line stdlib_binding_gaps.kt:33:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:30:5
 					panic(_t1)
@@ -270,7 +270,7 @@ func main() {
 				switch e := rt.ToThrowable(_t19).(type) {
 				case rt.NoSuchElementException:
 //line stdlib_binding_gaps.kt:65:9
-					fmt.Println("NoSuchElementException: " + rt.Str(e.Message()))
+					fmt.Println("NoSuchElementException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:62:5
 					panic(_t19)
@@ -303,7 +303,7 @@ func main() {
 				switch e := rt.ToThrowable(_t21).(type) {
 				case rt.IllegalArgumentException:
 //line stdlib_binding_gaps.kt:70:9
-					fmt.Println("IllegalArgumentException: " + rt.Str(e.Message()))
+					fmt.Println("IllegalArgumentException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:67:5
 					panic(_t21)
@@ -362,7 +362,7 @@ func main() {
 				switch e := rt.ToThrowable(_t25).(type) {
 				case rt.NoSuchElementException:
 //line stdlib_binding_gaps.kt:77:9
-					fmt.Println("NoSuchElementException: " + rt.Str(e.Message()))
+					fmt.Println("NoSuchElementException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:74:5
 					panic(_t25)
@@ -406,7 +406,7 @@ func main() {
 			switch e := rt.ToThrowable(_t28).(type) {
 			case rt.IllegalArgumentException:
 //line stdlib_binding_gaps.kt:86:9
-				fmt.Println("IllegalArgumentException: " + rt.Str(e.Message()) + " after " + strconv.Itoa(seen))
+				fmt.Println("IllegalArgumentException: " + rt.StrString(e.Message()) + " after " + strconv.Itoa(seen))
 			default:
 //line stdlib_binding_gaps.kt:80:5
 				panic(_t28)

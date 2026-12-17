@@ -236,7 +236,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *QueueClosed:
 //line select_all_cases_return.kt:87:51
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line select_all_cases_return.kt:87:5
 					panic(_t1)
@@ -259,7 +259,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *QueueClosed:
 //line select_all_cases_return.kt:90:49
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line select_all_cases_return.kt:90:5
 					panic(_t2)

@@ -121,11 +121,11 @@ func Order(n int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_catch.kt:18:9
-				fmt.Println("ISE " + rt.Str(e.Message()))
+				fmt.Println("ISE " + rt.StrString(e.Message()))
 			case rt.RuntimeException:
-				fmt.Println("RTE " + rt.Str(e.Message()))
+				fmt.Println("RTE " + rt.StrString(e.Message()))
 			case rt.Exception:
-				fmt.Println("EX " + rt.Str(e.Message()))
+				fmt.Println("EX " + rt.StrString(e.Message()))
 			default:
 //line try_catch.kt:15:5
 				panic(_t1)
@@ -179,7 +179,7 @@ func WithFinally(n int) int {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line try_catch.kt:45:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 					_t2 = 20
 //line try_catch.kt:46:9
 					_t1 = true
@@ -273,7 +273,7 @@ func Replaced() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.Exception:
 //line try_catch.kt:80:9
-					fmt.Println("got " + rt.Str(e.Message()))
+					fmt.Println("got " + rt.StrString(e.Message()))
 				default:
 //line try_catch.kt:72:5
 					panic(_t1)
@@ -288,7 +288,7 @@ func Replaced() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line try_catch.kt:76:13
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 					if rt.EqVal(e.Message(), "first") {
 //line try_catch.kt:77:39
 						panic(rt.NewIllegalArgumentException(rt.Ptr("second"), nil))
@@ -311,7 +311,7 @@ func Replaced() {
 			switch e := rt.ToThrowable(_t3).(type) {
 			case rt.Exception:
 //line try_catch.kt:90:9
-				fmt.Println("got " + rt.Str(e.Message()))
+				fmt.Println("got " + rt.StrString(e.Message()))
 			default:
 //line try_catch.kt:82:5
 				panic(_t3)
@@ -521,7 +521,7 @@ func Nested(n int) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *AppEx:
 //line try_catch.kt:161:9
-				result = "caught " + rt.Str(e.Message())
+				result = "caught " + rt.StrString(e.Message())
 			default:
 //line try_catch.kt:152:5
 				panic(_t1)
@@ -626,7 +626,7 @@ func main() {
 		_t1 = t.Message()
 	}
 //line try_catch.kt:191:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrString(_t1))
 	Replaced()
 	func() {
 //line try_catch.kt:193:5
@@ -637,7 +637,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line try_catch.kt:196:9
-					fmt.Println("alwaysThrows " + rt.Str(e.Message()))
+					fmt.Println("alwaysThrows " + rt.StrString(e.Message()))
 				default:
 //line try_catch.kt:193:5
 					panic(_t2)
@@ -670,7 +670,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line try_catch.kt:213:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line try_catch.kt:210:5
 					panic(_t3)

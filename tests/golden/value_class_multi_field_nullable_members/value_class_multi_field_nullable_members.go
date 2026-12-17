@@ -82,7 +82,7 @@ func hasSeg_describe(self HasSeg, prefix rt.Opt[Segment]) string {
 		_t1 = rt.Ptr(prefix.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:13:46
-	_t2 := rt.Str(_t1) + "/"
+	_t2 := rt.StrInt(_t1) + "/"
 //line value_class_multi_field_nullable_members.kt:13:73
 	_t3 := self.Seg()
 //line value_class_multi_field_nullable_members.kt:13:78
@@ -93,7 +93,7 @@ func hasSeg_describe(self HasSeg, prefix rt.Opt[Segment]) string {
 		_t4 = rt.Ptr(_t3.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:13:83
-	return _t2 + rt.Str(_t4)
+	return _t2 + rt.StrInt(_t4)
 }
 
 type Base interface {
@@ -745,7 +745,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:104:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	_t3 := d.Pick(hit)
 //line value_class_multi_field_nullable_members.kt:105:26
 	var _t4 *int
@@ -755,7 +755,7 @@ func main() {
 		_t4 = rt.Ptr(_t3.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:105:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	fmt.Println(rt.ToString(d.Pick(rt.None[Segment]())))
 	var hs HasSeg = b
 	fmt.Println(rt.ToString(hs.Seg()))
@@ -773,7 +773,7 @@ func main() {
 		_t6 = rt.Ptr(_t5.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:114:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.StrInt(_t6))
 	bases := []Base{b, d}
 	for _, x := range bases {
 //line value_class_multi_field_nullable_members.kt:116:22
@@ -789,7 +789,7 @@ func main() {
 		_t7 = rt.Ptr(fromBox.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:121:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrInt(_t7))
 	cell := NewCell[Segment](rt.None[Segment]())
 	fmt.Println(rt.ToString(cell.Get()))
 	cell.V = hit
@@ -802,7 +802,7 @@ func main() {
 		_t9 = rt.Ptr(_t8.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:125:5
-	fmt.Println(rt.Str(_t9))
+	fmt.Println(rt.StrInt(_t9))
 	fmt.Println(rt.ToString(cell.V))
 	_t10 := FirstOrNone([]Segment{NewSegment(5, 6)})
 //line value_class_multi_field_nullable_members.kt:127:49
@@ -813,7 +813,7 @@ func main() {
 		_t11 = rt.Ptr(_t10.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:127:5
-	fmt.Println(rt.Str(_t11))
+	fmt.Println(rt.StrInt(_t11))
 	fmt.Println(rt.ToString(FirstOrNone([]Segment{})))
 //line value_class_multi_field_nullable_members.kt:131:5
 	cur := hit
@@ -837,7 +837,7 @@ func main() {
 		_t13 = rt.Ptr(_t12.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:140:5
-	fmt.Println(rt.Str(_t13))
+	fmt.Println(rt.StrInt(_t13))
 //line value_class_multi_field_nullable_members.kt:143:5
 	fmt.Println(rt.ToString(NewCfg(rt.None[Segment](), 1).Seg))
 	_t14 := NewCfg(rt.Some(NewSegment(1, 2)), 1).Seg
@@ -849,7 +849,7 @@ func main() {
 		_t15 = rt.Ptr(_t14.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:144:5
-	fmt.Println(rt.Str(_t15))
+	fmt.Println(rt.StrInt(_t15))
 	tok := NewTok("a", hit)
 	name := tok.Name
 //line value_class_multi_field_nullable_members.kt:146:16
@@ -864,7 +864,7 @@ func main() {
 		_t17 = rt.Ptr(_t16.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:148:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.StrInt(_t17))
 	Registry.Last = hit
 	fmt.Println(rt.ToString(Registry.Last))
 	SharedSeg = rt.Some(NewSegment(3, 3))
@@ -877,7 +877,7 @@ func main() {
 		_t19 = rt.Ptr(_t18.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:152:5
-	fmt.Println(rt.Str(_t19))
+	fmt.Println(rt.StrInt(_t19))
 	fmt.Println(strconv.FormatBool(SegmentOrNull_getIsSet(hit)) + " " + strconv.FormatBool(SegmentOrNull_getIsSet(miss)))
 //line value_class_multi_field_nullable_members.kt:156:5
 	fmt.Println(parse(3).Get().Stop)
@@ -917,7 +917,7 @@ func main() {
 		_t20 = rt.Ptr(hit.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:174:5
-	fmt.Println("stop " + rt.Str(_t20) + " of " + rt.ToString(hit))
+	fmt.Println("stop " + rt.StrInt(_t20) + " of " + rt.ToString(hit))
 	var _t21 rt.Opt[Segment]
 //line value_class_multi_field_nullable_members.kt:175:18
 	if hit.IsNull() {
@@ -990,7 +990,7 @@ func main() {
 				switch e := rt.ToThrowable(_t26).(type) {
 				case rt.IllegalStateException:
 //line value_class_multi_field_nullable_members.kt:184:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line value_class_multi_field_nullable_members.kt:181:5
 					panic(_t26)
@@ -1029,7 +1029,7 @@ func main() {
 		_t28 = rt.Ptr((*_t27).Len())
 	}
 //line value_class_multi_field_nullable_members.kt:198:5
-	fmt.Println(rt.Str(_t28))
+	fmt.Println(rt.StrInt(_t28))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](NewWrap(nil).S())))
 //line value_class_multi_field_nullable_members.kt:203:5
 	mk := func(a string, b *Segment) *Tok {
@@ -1063,7 +1063,7 @@ func main() {
 		_t30 = rt.Ptr(_t29.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:213:5
-	fmt.Println(rt.Str(_t30))
+	fmt.Println(rt.StrInt(_t30))
 	fmt.Println(t.Or(NewSegment(9, 9)).String())
 	fmt.Println(rt.ToString(Three(rt.None[Segment](), rt.None[Segment](), rt.Some(NewSegment(7, 8)))))
 	fmt.Println(rt.ToString(Three(rt.None[Segment](), rt.None[Segment](), rt.None[Segment]())))
@@ -1078,7 +1078,7 @@ func main() {
 		_t32 = rt.Ptr(_t31.Value().Len())
 	}
 //line value_class_multi_field_nullable_members.kt:219:5
-	fmt.Println(rt.Str(_t32))
+	fmt.Println(rt.StrInt(_t32))
 	gn := NewGen[*Segment](nil)
 	fmt.Println(rt.ToString(gn.Opt()))
 	shapes := []Shape{NewLine()}
@@ -1115,7 +1115,7 @@ func main() {
 		_t37 = rt.Ptr((*_t36).V)
 	}
 //line value_class_multi_field_nullable_members.kt:227:5
-	fmt.Println(rt.Str(_t37))
+	fmt.Println(rt.StrInt(_t37))
 	_t38 := n.Next
 //line value_class_multi_field_nullable_members.kt:228:21
 	var _t39 rt.Opt[Node]
@@ -1153,7 +1153,7 @@ func main() {
 		_t40 = rt.Ptr(q.Value().Stop)
 	}
 //line value_class_multi_field_nullable_members.kt:239:5
-	fmt.Println(rt.Str(_t40))
+	fmt.Println(rt.StrInt(_t40))
 	s2 := t.Get(0)
 	if !s2.IsNull() && s2.Value().Len() > 0 {
 //line value_class_multi_field_nullable_members.kt:241:37

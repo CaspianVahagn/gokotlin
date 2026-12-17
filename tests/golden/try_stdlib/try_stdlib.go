@@ -18,7 +18,7 @@ func FirstOfEmpty() (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.NoSuchElementException:
 //line try_stdlib.kt:6:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 				result = -1
 			default:
 //line try_stdlib.kt:3:5
@@ -46,7 +46,7 @@ func BadNumber(s string) (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.NumberFormatException:
 //line try_stdlib.kt:15:9
-				fmt.Println("number " + rt.Str(e.Message()))
+				fmt.Println("number " + rt.StrString(e.Message()))
 				result = 0
 			default:
 //line try_stdlib.kt:12:5
@@ -67,7 +67,7 @@ func AsIllegalArgument(s string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalArgumentException:
 //line try_stdlib.kt:25:9
-				fmt.Println("as argument: " + rt.Str(e.Message()))
+				fmt.Println("as argument: " + rt.StrString(e.Message()))
 			default:
 //line try_stdlib.kt:22:5
 				panic(_t1)
@@ -87,7 +87,7 @@ func ReduceEmpty() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.UnsupportedOperationException:
 //line try_stdlib.kt:34:9
-				fmt.Println("unsupported " + rt.Str(e.Message()))
+				fmt.Println("unsupported " + rt.StrString(e.Message()))
 			default:
 //line try_stdlib.kt:31:5
 				panic(_t1)

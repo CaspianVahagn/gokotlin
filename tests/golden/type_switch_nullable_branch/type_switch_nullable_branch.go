@@ -86,7 +86,7 @@ func F(s Shape) string {
 			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:25:15
-		return "sq or null " + rt.Str(_t2)
+		return "sq or null " + rt.StrInt(_t2)
 	default:
 //line type_switch_nullable_branch.kt:26:13
 		return "other"
@@ -136,7 +136,7 @@ func First(a any) string {
 			_t2 = rt.Ptr(_t1.R)
 		}
 //line type_switch_nullable_branch.kt:44:19
-		return "circle or null " + rt.Str(_t2)
+		return "circle or null " + rt.StrInt(_t2)
 	}
 //line type_switch_nullable_branch.kt:45:5
 	if rt.IsOrNil[*Sq](a) {
@@ -170,7 +170,7 @@ func SqThenNullable(s Shape) string {
 			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:53:15
-		return "null " + rt.Str(_t2)
+		return "null " + rt.StrInt(_t2)
 	default:
 //line type_switch_nullable_branch.kt:54:13
 		return "other"
@@ -291,7 +291,7 @@ func SealedNullable(n Node) string {
 			_t2 = rt.Ptr(_t1.V)
 		}
 //line type_switch_nullable_branch.kt:93:17
-		return "leaf or null " + rt.Str(_t2)
+		return "leaf or null " + rt.StrInt(_t2)
 	default:
 //line type_switch_nullable_branch.kt:91:40
 		panic(rt.Unreachable())
@@ -315,7 +315,7 @@ func Returns(n Node) string {
 			_t2 = rt.Ptr(_t1.V)
 		}
 //line type_switch_nullable_branch.kt:100:21
-		return "returns leaf or null " + rt.Str(_t2)
+		return "returns leaf or null " + rt.StrInt(_t2)
 	default:
 //line type_switch_nullable_branch.kt:98:5
 		panic(rt.Unreachable())
@@ -343,7 +343,7 @@ func Reduced(s Shape) string {
 			_t3 = rt.Ptr(_t2.B)
 		}
 //line type_switch_nullable_branch.kt:108:16
-		return "reduced tri or null " + rt.Str(_t3)
+		return "reduced tri or null " + rt.StrInt(_t3)
 	default:
 //line type_switch_nullable_branch.kt:109:13
 		return "reduced other"
@@ -389,7 +389,7 @@ func SubjectVariable(k int) string {
 			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:122:15
-		return "val sq or null " + rt.Str(_t2)
+		return "val sq or null " + rt.StrInt(_t2)
 	default:
 //line type_switch_nullable_branch.kt:123:13
 		return "val other"
@@ -412,7 +412,7 @@ func Generic[T any](t T) string {
 			_t1 = rt.Ptr(rt.Erase(t).(*Sq).Side)
 		}
 //line type_switch_nullable_branch.kt:129:15
-		return "generic sq or null " + rt.Str(_t1)
+		return "generic sq or null " + rt.StrInt(_t1)
 	default:
 //line type_switch_nullable_branch.kt:130:13
 		return "generic other"
@@ -435,7 +435,7 @@ func NotIs(s Shape) string {
 		_t2 = rt.Ptr(_t1.Side)
 	}
 //line type_switch_nullable_branch.kt:136:13
-	return "sq or null " + rt.Str(_t2)
+	return "sq or null " + rt.StrInt(_t2)
 }
 
 //line type_switch_nullable_branch.kt:139:1

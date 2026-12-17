@@ -71,7 +71,7 @@ loop2:
 		}
 	}
 //line everyday_calls.kt:7:5
-	fmt.Println(rt.Str(first))
+	fmt.Println(rt.StrInt(first))
 	fmt.Println(slices.Index(xs, 3))
 	total := 0
 //line everyday_calls.kt:9:15
@@ -214,7 +214,7 @@ loop2:
 		break
 	}
 //line everyday_calls.kt:20:5
-	fmt.Println(rt.Str(_t15))
+	fmt.Println(rt.StrInt(_t15))
 	var _t16 *int
 //line everyday_calls.kt:21:16
 	for {
@@ -229,7 +229,7 @@ loop2:
 		break
 	}
 //line everyday_calls.kt:21:5
-	fmt.Println(rt.Str(_t16))
+	fmt.Println(rt.StrInt(_t16))
 	fmt.Println(len(xs) > 0)
 	_t17 := []int{}
 //line everyday_calls.kt:23:5

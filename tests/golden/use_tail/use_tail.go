@@ -474,7 +474,7 @@ func Guarded(fail bool) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *Boom:
 //line use_tail.kt:62:9
-				result = "caught " + rt.Str(e.Message())
+				result = "caught " + rt.StrString(e.Message())
 			default:
 //line use_tail.kt:55:5
 				panic(_t1)
@@ -553,7 +553,7 @@ func InClosure(fail bool) string {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *Boom:
 //line use_tail.kt:75:9
-					text = "caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed()))
+					text = "caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed()))
 				default:
 //line use_tail.kt:69:5
 					panic(_t1)
@@ -1026,7 +1026,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line use_tail.kt:138:9
-					fmt.Println("nested caught " + rt.Str(e.Message()))
+					fmt.Println("nested caught " + rt.StrString(e.Message()))
 				default:
 //line use_tail.kt:135:5
 					panic(_t1)
@@ -1047,7 +1047,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *Boom:
 //line use_tail.kt:143:9
-					fmt.Println("both caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())) + " " + rt.Str(e.Suppressed()[0].Message()))
+					fmt.Println("both caught " + rt.StrString(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())) + " " + rt.StrString(e.Suppressed()[0].Message()))
 				default:
 //line use_tail.kt:140:5
 					panic(_t2)
@@ -1073,7 +1073,7 @@ func main() {
 		_t4 = rt.Ptr(_t3.Value())
 	}
 //line use_tail.kt:150:13
-	_t5 := "parse " + rt.Str(_t4) + " "
+	_t5 := "parse " + rt.StrInt(_t4) + " "
 //line use_tail.kt:150:68
 	_t6 := Parse("")
 //line use_tail.kt:150:68
@@ -1091,7 +1091,7 @@ func main() {
 		_t8 = _t7.Message()
 	}
 //line use_tail.kt:150:5
-	fmt.Println(_t5 + rt.Str(_t8))
+	fmt.Println(_t5 + rt.StrString(_t8))
 	fmt.Println("lambda " + strconv.Itoa(ViaLambda(NewRes("lam", false))))
 	fmt.Println("picked " + strconv.Itoa(Picked(false, true)) + " " + strconv.Itoa(Picked(false, false)) + " " + strconv.Itoa(Picked(true, false)))
 	fmt.Println("readAfter " + strconv.Itoa(ReadAfter()))

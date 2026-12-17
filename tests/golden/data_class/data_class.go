@@ -92,7 +92,7 @@ func (n *Named) Copy(name *string, score *int) *Named {
 //line data_class.kt:4:1
 func (n *Named) String() string {
 //line data_class.kt:4:1
-	return "Named(name=" + rt.Str(n.Name) + ", score=" + rt.Str(n.Score) + ")"
+	return "Named(name=" + rt.StrString(n.Name) + ", score=" + rt.StrInt(n.Score) + ")"
 }
 
 //line data_class.kt:4:1

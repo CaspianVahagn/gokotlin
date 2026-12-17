@@ -210,7 +210,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.StatusCode)
 	}
 //line go_iface_nil_result.kt:76:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	var asInterface http.RoundTripper = c
 	fmt.Println(rt.NonNil(rt.Must(asInterface.RoundTrip(req)), "http.RoundTripper.RoundTrip").StatusCode)
 	var empty http.RoundTripper = NewNoResponse()
@@ -223,7 +223,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NullPointerException:
 //line go_iface_nil_result.kt:83:9
-					fmt.Println("NPE: " + rt.Str(e.Message()))
+					fmt.Println("NPE: " + rt.StrString(e.Message()))
 				default:
 //line go_iface_nil_result.kt:80:5
 					panic(_t3)
@@ -246,7 +246,7 @@ func main() {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.NullPointerException:
 //line go_iface_nil_result.kt:90:9
-					fmt.Println("NPE: " + rt.Str(e.Message()))
+					fmt.Println("NPE: " + rt.StrString(e.Message()))
 				default:
 //line go_iface_nil_result.kt:87:5
 					panic(_t4)

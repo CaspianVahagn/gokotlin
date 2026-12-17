@@ -46,7 +46,7 @@ func (o *Order) Copy(id int, customer string, total int, paid bool, note *string
 //line collection_fusion_inline.kt:5:1
 func (o *Order) String() string {
 //line collection_fusion_inline.kt:5:1
-	return "Order(id=" + strconv.Itoa(o.Id) + ", customer=" + o.Customer + ", total=" + strconv.Itoa(o.Total) + ", paid=" + strconv.FormatBool(o.Paid) + ", note=" + rt.Str(o.Note) + ")"
+	return "Order(id=" + strconv.Itoa(o.Id) + ", customer=" + o.Customer + ", total=" + strconv.Itoa(o.Total) + ", paid=" + strconv.FormatBool(o.Paid) + ", note=" + rt.StrString(o.Note) + ")"
 }
 
 //line collection_fusion_inline.kt:5:1
@@ -864,7 +864,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.ArithmeticException:
 //line collection_fusion_inline.kt:98:70
-					fmt.Println("divide: " + rt.Str(e.Message()))
+					fmt.Println("divide: " + rt.StrString(e.Message()))
 				default:
 //line collection_fusion_inline.kt:98:5
 					panic(_t1)

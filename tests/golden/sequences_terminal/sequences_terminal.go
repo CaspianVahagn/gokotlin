@@ -228,7 +228,7 @@ loop3:
 		break
 	}
 //line sequences_terminal.kt:21:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.StrInt(_t5))
 	var _t6 *int
 //line sequences_terminal.kt:22:21
 loop4:
@@ -245,7 +245,7 @@ loop4:
 		break
 	}
 //line sequences_terminal.kt:22:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.StrInt(_t6))
 	_t7 := func(_ func(string) bool) {}
 //line sequences_terminal.kt:23:37
 	var _t8 *string
@@ -264,7 +264,7 @@ loop5:
 		break
 	}
 //line sequences_terminal.kt:23:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrString(_t8))
 	var _t9 *int
 //line sequences_terminal.kt:24:21
 loop6:
@@ -284,7 +284,7 @@ loop6:
 		break
 	}
 //line sequences_terminal.kt:24:5
-	fmt.Println(rt.Str(_t9))
+	fmt.Println(rt.StrInt(_t9))
 	all := rt.SeqToList(numbers)
 //line sequences_terminal.kt:25:21
 	if len(all) == 0 {
@@ -309,7 +309,7 @@ loop6:
 		break
 	}
 //line sequences_terminal.kt:26:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrInt(_t10))
 	var _t11 int
 //line sequences_terminal.kt:27:21
 loop7:
@@ -357,7 +357,7 @@ loop8:
 		break
 	}
 //line sequences_terminal.kt:28:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrInt(_t12))
 	var _t13 bool
 //line sequences_terminal.kt:29:21
 loop9:
@@ -570,7 +570,7 @@ loop15:
 		break
 	}
 //line sequences_terminal.kt:38:5
-	fmt.Println(rt.Str(_t24))
+	fmt.Println(rt.StrInt(_t24))
 	_t25 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:39:34
 	_t26 := rt.SeqToList(_t25)
@@ -599,7 +599,7 @@ loop15:
 		break
 	}
 //line sequences_terminal.kt:39:5
-	fmt.Println(rt.Str(_t27))
+	fmt.Println(rt.StrInt(_t27))
 	accumulator := 0
 //line sequences_terminal.kt:40:21
 	for x := range numbers {
@@ -830,7 +830,7 @@ loop17:
 				switch e := rt.ToThrowable(_t38).(type) {
 				case rt.NoSuchElementException:
 //line sequences_terminal.kt:66:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:63:5
 					panic(_t38)
@@ -863,7 +863,7 @@ loop17:
 				switch e := rt.ToThrowable(_t40).(type) {
 				case rt.IndexOutOfBoundsException:
 //line sequences_terminal.kt:71:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:68:5
 					panic(_t40)
@@ -901,7 +901,7 @@ loop17:
 				switch e := rt.ToThrowable(_t41).(type) {
 				case rt.UnsupportedOperationException:
 //line sequences_terminal.kt:76:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:73:5
 					panic(_t41)
@@ -938,7 +938,7 @@ loop17:
 			switch e := rt.ToThrowable(_t45).(type) {
 			case rt.IllegalArgumentException:
 //line sequences_terminal.kt:81:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line sequences_terminal.kt:78:5
 				panic(_t45)

@@ -123,6 +123,6 @@ func main() {
 	fmt.Println(rt.NotNil(r[KindDocument]).Render(0))
 	fmt.Println(rt.NotNil(r[KindHeading]).Render(2))
 	fmt.Println(rt.NotNil(r[KindParagraph]).Render(1))
-	fmt.Println(rt.Str(rt.Lookup(Names(), "blockquote")))
-	fmt.Println(rt.Str(rt.Lookup(Short(), "b")))
+	fmt.Println(rt.StrInt(rt.Lookup(Names(), "blockquote")))
+	fmt.Println(rt.StrInt(rt.Lookup(Short(), "b")))
 }

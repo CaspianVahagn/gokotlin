@@ -32,7 +32,7 @@ func main() {
 	}
 //line stdlib_gaps_genki2.kt:9:5
 	fmt.Println(len(back))
-	fmt.Println(rt.Str(rt.Lookup(back, "c")))
+	fmt.Println(rt.StrString(rt.Lookup(back, "c")))
 //line stdlib_gaps_genki2.kt:12:5
 	empty := map[string]int{}
 	emptyCopy := map[string]int{}

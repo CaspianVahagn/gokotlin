@@ -457,7 +457,7 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 				switch e := rt.ToThrowable(_t8).(type) {
 				case *JsonException:
 //line ../../../src/main/kotlin/CompileRequest.kt:150:9
-					Note("the compiler's response " + response + " cannot be read: " + rt.Str(e.Message()))
+					Note("the compiler's response " + response + " cannot be read: " + rt.StrString(e.Message()))
 					_t7 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
 //line ../../../src/main/kotlin/CompileRequest.kt:151:9
 					_t6 = true

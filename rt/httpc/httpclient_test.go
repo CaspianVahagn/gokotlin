@@ -61,3 +61,33 @@ func TestHTTPClientDo(t *testing.T) {
 		t.Error("expected a timeout")
 	}
 }
+
+// The requests of one timeout share their http.Client (P-357); a changed Timeout applies from the next request on, and both kinds of request still work.
+func TestHTTPClientSharesClientPerTimeout(t *testing.T) {
+	if sharedClient(time.Second) != sharedClient(time.Second) {
+		t.Fatal("two requests with the same timeout must share one http.Client")
+	}
+	if sharedClient(time.Second) == sharedClient(2*time.Second) {
+		t.Fatal("clients of different timeouts must differ")
+	}
+	if got := sharedClient(2 * time.Second).Timeout; got != 2*time.Second {
+		t.Fatalf("client timeout = %v, want 2s", got)
+	}
+}
+
+func TestHTTPClientChangedTimeoutApplies(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+	}))
+	defer srv.Close()
+	c := &HTTPClient{BaseURL: srv.URL}
+	resp, err := c.Do(context.Background(), "GET", "/", nil, "")
+	if err != nil {
+		t.Fatalf("no timeout: %v", err)
+	}
+	resp.Body.Close()
+	c.Timeout = 50 * time.Millisecond
+	if _, err = c.Do(context.Background(), "GET", "/", nil, ""); err == nil {
+		t.Fatal("the changed timeout must apply to the next request")
+	}
+}

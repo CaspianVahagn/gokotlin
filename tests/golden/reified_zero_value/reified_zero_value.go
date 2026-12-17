@@ -62,7 +62,7 @@ func main() {
 	var counts map[string]int64
 //line reified_zero_value.kt:33:18
 	rt.Check(json.Unmarshal([]byte(`{"x":1,"y":2}`), &counts))
-	fmt.Println(rt.Str(rt.Lookup(counts, "y")))
+	fmt.Println(rt.StrLong(rt.Lookup(counts, "y")))
 	p := &image.Point{}
 //line reified_zero_value.kt:35:13
 	rt.Check(json.Unmarshal([]byte(`{"X":3,"Y":4}`), &p))
@@ -78,7 +78,7 @@ func main() {
 	var some *int64
 //line reified_zero_value.kt:42:16
 	rt.Check(json.Unmarshal([]byte("7"), &some))
-	fmt.Println(rt.Str(none) + " " + rt.Str(some))
+	fmt.Println(rt.StrLong(none) + " " + rt.StrLong(some))
 	var text *string
 //line reified_zero_value.kt:44:16
 	rt.Check(json.Unmarshal([]byte("null"), &text))
@@ -97,7 +97,7 @@ func main() {
 		_t1 = rt.Ptr(at.X)
 	}
 //line reified_zero_value.kt:49:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrInt(_t1))
 //line reified_zero_value.kt:52:17
 	var empty []string
 //line reified_zero_value.kt:52:17

@@ -322,7 +322,7 @@ func Back(l *Label) string {
 		_t3 = rt.Ptr((*_t2).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t4 := _t1 + rt.Str(_t3) + " "
+	_t4 := _t1 + rt.StrString(_t3) + " "
 //line nullable_value_class_into_iface.kt:85:58
 	_t5 := SafeAsLabel(n)
 //line nullable_value_class_into_iface.kt:85:74
@@ -333,7 +333,7 @@ func Back(l *Label) string {
 		_t6 = rt.Ptr((*_t5).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t7 := _t4 + rt.Str(_t6) + " "
+	_t7 := _t4 + rt.StrString(_t6) + " "
 //line nullable_value_class_into_iface.kt:85:87
 	var _t8 *string
 //line nullable_value_class_into_iface.kt:85:87
@@ -342,7 +342,7 @@ func Back(l *Label) string {
 		_t8 = rt.Ptr((*c).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t9 := _t7 + rt.Str(_t8) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
+	_t9 := _t7 + rt.StrString(_t8) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
 //line nullable_value_class_into_iface.kt:85:127
 	var _t10 *string
 //line nullable_value_class_into_iface.kt:85:127
@@ -351,7 +351,7 @@ func Back(l *Label) string {
 		_t10 = rt.Ptr((*d).S())
 	}
 //line nullable_value_class_into_iface.kt:85:5
-	return _t9 + rt.Str(_t10)
+	return _t9 + rt.StrString(_t10)
 }
 
 //line nullable_value_class_into_iface.kt:88:1
@@ -443,7 +443,7 @@ func main() {
 			_t2 = rt.Ptr(n.Name())
 		}
 //line nullable_value_class_into_iface.kt:131:9
-		fmt.Println(_t1 + rt.Str(_t2))
+		fmt.Println(_t1 + rt.StrString(_t2))
 		fmt.Println(TakeNamed(rt.BoxValue[Named](l)) + " " + Cast(rt.BoxValue[Named](l)) + " " + TakeNamed(Result(l)) + " " + TakeNamed(Branch(l, true)))
 		fmt.Println(Lam(l) + " " + Adapted(l) + " " + Paired(&rt.Pair[*Label, int]{First: l, Second: 1}) + " " + Prop(l) + " " + Reassigned(l))
 		fmt.Println(ListOps(l) + " " + Back(l))

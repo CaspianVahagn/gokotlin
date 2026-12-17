@@ -65,7 +65,7 @@ func main() {
 //line type_test_of_comparable_star.kt:19:5
 	fmt.Println(rt.Is[int](mixed["n"]))
 	fmt.Println(rt.As[int](mixed["n"], "kotlin.Int"))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[string](mixed["s"])))
+	fmt.Println(rt.StrString(rt.AsPtrOrNil[string](mixed["s"])))
 	_t1 := mixed["n"]
 //line type_test_of_comparable_star.kt:22:5
 	switch _t1.(type) {
@@ -96,8 +96,8 @@ func main() {
 //line type_test_of_comparable_star.kt:35:5
 	fmt.Println(rt.Is[int](mixed["missing"]))
 	fmt.Println(!rt.Is[int](mixed["missing"]))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[string](mixed["missing"])))
-	fmt.Println(rt.Str(rt.AsPtrOrNilCast[int](mixed["missing"], "kotlin.Int")))
+	fmt.Println(rt.StrString(rt.AsPtrOrNil[string](mixed["missing"])))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNilCast[int](mixed["missing"], "kotlin.Int")))
 	func() {
 //line type_test_of_comparable_star.kt:39:5
 		defer func() {
@@ -140,7 +140,7 @@ func main() {
 //line type_test_of_comparable_star.kt:45:5
 	}()
 //line type_test_of_comparable_star.kt:50:5
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](mixed["s"])))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](mixed["s"])))
 	fmt.Println(!rt.Is[string](mixed["n"]))
 	fmt.Println(rt.IsOrNil[int](mixed["n"]))
 //line type_test_of_comparable_star.kt:55:5
@@ -186,7 +186,7 @@ func main() {
 		_t11 = rt.Ptr(_t10.N)
 	}
 //line type_test_of_comparable_star.kt:75:5
-	fmt.Println(rt.Str(_t11))
+	fmt.Println(rt.StrInt(_t11))
 //line type_test_of_comparable_star.kt:78:5
 	items := []any{1, "a", 2.0}
 	result := []any{}

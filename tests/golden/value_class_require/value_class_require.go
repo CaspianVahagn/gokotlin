@@ -78,7 +78,7 @@ func TryPort(n int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalArgumentException:
 //line value_class_require.kt:16:9
-				fmt.Println("rejected: " + rt.Str(e.Message()))
+				fmt.Println("rejected: " + rt.StrString(e.Message()))
 			default:
 //line value_class_require.kt:12:5
 				panic(_t1)

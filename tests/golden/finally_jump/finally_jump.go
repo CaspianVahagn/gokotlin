@@ -289,7 +289,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line finally_jump.kt:98:9
-					fmt.Println("propagated " + rt.Str(e.Message()))
+					fmt.Println("propagated " + rt.StrString(e.Message()))
 				default:
 //line finally_jump.kt:95:5
 					panic(_t1)

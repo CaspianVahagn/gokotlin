@@ -51,7 +51,7 @@ func Branches(s string) {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line unit_locals.kt:24:9
-					Work("catch " + rt.Str(e.Message()))
+					Work("catch " + rt.StrString(e.Message()))
 				default:
 //line unit_locals.kt:20:19
 					panic(_t1)

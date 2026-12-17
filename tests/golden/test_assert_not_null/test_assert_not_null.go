@@ -74,7 +74,7 @@ func main() {
 			switch e := rt.ToThrowable(_t3).(type) {
 			case rt.AssertionError:
 //line test_assert_not_null.kt:23:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line test_assert_not_null.kt:20:5
 				panic(_t3)

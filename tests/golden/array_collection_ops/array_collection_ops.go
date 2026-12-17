@@ -217,7 +217,7 @@ loop:
 		break
 	}
 //line array_collection_ops.kt:24:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.StrString(_t5))
 	var _t6 *string
 //line array_collection_ops.kt:25:16
 loop2:
@@ -237,7 +237,7 @@ loop2:
 		break
 	}
 //line array_collection_ops.kt:25:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.StrString(_t6))
 	var _t7 *string
 //line array_collection_ops.kt:26:16
 loop3:
@@ -261,7 +261,7 @@ loop3:
 		break
 	}
 //line array_collection_ops.kt:26:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrString(_t7))
 	fmt.Println(slices.Index(xs, "bb"))
 	fmt.Println(slices.Contains(xs, "bb"))
 	total_1 := 0
@@ -447,7 +447,7 @@ loop:
 		break
 	}
 //line array_collection_ops.kt:54:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrString(_t1))
 	fmt.Println(rt.ToString(Mapped("p", "q")))
 	fmt.Println(rt.ToString(Chain("a", "bb", "ccc")))
 	fmt.Println(Total("a", "bb"))

@@ -22,7 +22,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line run_blocking_main_value.kt:12:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 //line run_blocking_main_value.kt:12:9
 					result = struct{}{}
 				default:

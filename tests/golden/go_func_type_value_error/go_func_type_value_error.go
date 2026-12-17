@@ -166,7 +166,7 @@ func ThrowingKotlin() (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *NoCompressor:
 //line go_func_type_value_error.kt:88:9
-				result = "same=" + strconv.FormatBool(e == boom) + " " + rt.Str(e.Message())
+				result = "same=" + strconv.FormatBool(e == boom) + " " + rt.StrString(e.Message())
 			default:
 //line go_func_type_value_error.kt:79:5
 				panic(_t1)
@@ -359,7 +359,7 @@ func Called() string {
 //line go_func_type_value_error.kt:132:5
 	failed := _t1
 //line go_func_type_value_error.kt:138:5
-	return buf.String() + " " + rt.Str(failed)
+	return buf.String() + " " + rt.StrString(failed)
 }
 
 //line go_func_type_value_error.kt:142:1
@@ -400,8 +400,8 @@ func main() {
 	fmt.Println(ThrowingGoError(false))
 	fmt.Println(ThrowingGoError(true))
 	fmt.Println(ThrowingKotlin())
-	fmt.Println(rt.Str(OnlyThrows()))
+	fmt.Println(rt.StrString(OnlyThrows()))
 	fmt.Println(rt.ToString(Values()))
 	fmt.Println(Called())
-	fmt.Println(rt.Str(AsResult()))
+	fmt.Println(rt.StrString(AsResult()))
 }

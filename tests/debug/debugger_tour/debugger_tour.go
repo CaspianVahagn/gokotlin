@@ -297,7 +297,7 @@ func main() {
 	pair := &rt.Pair[string, int]{First: "a", Second: 1}
 	present := Nullable(true)
 	absent := Nullable(false)
-	fmt.Println(counter.Label() + " " + color.String() + " " + point.String() + " " + rt.ToString(pair) + " " + rt.Str(present) + " " + rt.Str(absent) + " " + rt.ToString(doubled))
+	fmt.Println(counter.Label() + " " + color.String() + " " + point.String() + " " + rt.ToString(pair) + " " + rt.StrInt(present) + " " + rt.StrInt(absent) + " " + rt.ToString(doubled))
 	i := 0
 	for i < 5 {
 		counter.Add(i)
@@ -335,6 +335,6 @@ func main() {
 		_t3 = rt.Ptr(r.Value())
 	}
 //line debugger_tour.kt:71:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrInt(_t3))
 	fmt.Println(Fail())
 }

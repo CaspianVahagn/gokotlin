@@ -32,15 +32,15 @@ func main() {
 //line stdlib_gaps_p231.kt:13:1
 	defer rt.Uncaught()
 //line stdlib_gaps_p231.kt:15:5
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("12")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("x")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("9999999999")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("+7")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("-9223372036854775808")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("9223372036854775808")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNil("")))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNilRadix("ff", 16)))
-	fmt.Println(rt.Str(strutil.ParseInt64OrNilRadix("zz", 10)))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("12")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("x")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("9999999999")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("+7")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("-9223372036854775808")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("9223372036854775808")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("")))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNilRadix("ff", 16)))
+	fmt.Println(rt.StrLong(strutil.ParseInt64OrNilRadix("zz", 10)))
 	_t1 := strutil.ParseInt64OrNil("9999999999")
 //line stdlib_gaps_p231.kt:24:16
 	var _t2 int64

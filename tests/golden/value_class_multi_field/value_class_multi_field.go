@@ -642,7 +642,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.IsEmpty())
 	}
 //line value_class_multi_field.kt:98:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrBool(_t2))
 	fmt.Println(FirstOf(list).Stop)
 	result := make([]int, 0, len(list))
 //line value_class_multi_field.kt:100:18
@@ -654,11 +654,11 @@ func main() {
 	fmt.Println(rt.ToString(result))
 //line value_class_multi_field.kt:103:5
 	bySeg := map[Segment]string{a: "a", NewSegment(2, 3, 0): "b"}
-	fmt.Println(rt.Str(rt.Lookup(bySeg, NewSegment(1, 4, 0))))
+	fmt.Println(rt.StrString(rt.Lookup(bySeg, NewSegment(1, 4, 0))))
 	fmt.Println(len(map[Segment]struct{}{a: {}, b: {}, NewSegment(2, 3, 0): {}}))
 	byPoint := rt.HashMapOf[Point, string](rt.Entry[Point, string]{Key: NewPoint(0.0, 1.0), Value: "p"})
-	fmt.Println(rt.Str(byPoint.Lookup(NewPoint(0.0, 1.0))))
-	fmt.Println(rt.Str(byPoint.Lookup(NewPoint(math.Copysign(0, -1), 1.0))))
+	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(0.0, 1.0))))
+	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(math.Copysign(0, -1), 1.0))))
 //line value_class_multi_field.kt:111:5
 	zero := 0.0
 	nan := zero / zero
@@ -686,7 +686,7 @@ func main() {
 		_t4 = rt.Ptr((*_t3).V)
 	}
 //line value_class_multi_field.kt:128:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	fmt.Println(chain.Equals(NewChain(1, rt.Ptr(NewChain(2, rt.Ptr(NewChain(3, nil)))))))
 //line value_class_multi_field.kt:131:5
 	fmt.Println(NewLoose(1, "x").Equals(NewLoose(1, "y")))
@@ -711,7 +711,7 @@ func main() {
 				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.IllegalArgumentException:
 //line value_class_multi_field.kt:149:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line value_class_multi_field.kt:146:5
 					panic(_t5)
@@ -735,7 +735,7 @@ func main() {
 		_t7 = rt.Ptr(_t6.Value().Size())
 	}
 //line value_class_multi_field.kt:156:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrInt(_t7))
 	_t8 := rt.AsOpt[Segment](any_)
 //line value_class_multi_field.kt:157:32
 	var _t9 *int
@@ -745,7 +745,7 @@ func main() {
 		_t9 = rt.Ptr(_t8.Value().Stop)
 	}
 //line value_class_multi_field.kt:157:5
-	fmt.Println(rt.Str(_t9))
+	fmt.Println(rt.StrInt(_t9))
 	back := rt.As[Segment](any_, "Segment")
 	fmt.Println(back.Stop)
 	fmt.Println(any_.(Segment).String())
@@ -761,7 +761,7 @@ func main() {
 		_t10 = rt.Ptr(hit.Value().Len())
 	}
 //line value_class_multi_field.kt:167:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrInt(_t10))
 	var _t11 *int
 //line value_class_multi_field.kt:168:19
 	if !miss.IsNull() {
@@ -769,7 +769,7 @@ func main() {
 		_t11 = rt.Ptr(miss.Value().Len())
 	}
 //line value_class_multi_field.kt:168:5
-	fmt.Println(rt.Str(_t11))
+	fmt.Println(rt.StrInt(_t11))
 	var _t12 *int
 //line value_class_multi_field.kt:169:19
 	if !miss.IsNull() {

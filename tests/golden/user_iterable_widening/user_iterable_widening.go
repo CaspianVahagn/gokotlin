@@ -363,7 +363,7 @@ func Inspect(shapes rt.Iterable[Shape]) {
 		_t2 = rt.Ptr(_t1.Count())
 	}
 //line user_iterable_widening.kt:86:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	if _t3, _t4 := rt.Unview(shapes).(*Bag); _t4 {
 //line user_iterable_widening.kt:87:24
 		fmt.Println("narrowed " + strconv.Itoa(_t3.Count()))
@@ -445,7 +445,7 @@ func main() {
 		_t2 = rt.Ptr(Total(_t1))
 	}
 //line user_iterable_widening.kt:133:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	fmt.Println(NullableShapesOf(func() *Bag {
 //line user_iterable_widening.kt:134:36
 		return nil
@@ -463,7 +463,7 @@ func main() {
 		_t4 = rt.Ptr(Total(_t3))
 	}
 //line user_iterable_widening.kt:135:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 //line user_iterable_widening.kt:137:5
 	fmt.Println(Consumer(func(it rt.Iterable[Shape]) int {
 //line user_iterable_widening.kt:137:33
@@ -493,7 +493,7 @@ func main() {
 //line user_iterable_widening.kt:149:10
 		x := _t6.Next()
 //line user_iterable_widening.kt:149:44
-		fmt.Println(rt.Str(x))
+		fmt.Println(rt.StrInt(x))
 	}
 	fmt.Println(Total(PairOf(bag).First))
 	fmt.Println(Total(WidenPair(&rt.Pair[*Bag, int]{First: bag, Second: 2}).First))

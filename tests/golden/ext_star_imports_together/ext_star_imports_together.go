@@ -45,12 +45,22 @@ func main() {
 	{
 //line ext_star_imports_together.kt:32:5
 		g := rt.NewGroup(context.Background())
-		g.Go(func() {
-//line ext_star_imports_together.kt:33:14
-			sum += 1
-		})
 //line ext_star_imports_together.kt:32:5
-		g.Wait()
+		func() {
+//line ext_star_imports_together.kt:32:5
+			defer func() {
+//line ext_star_imports_together.kt:32:5
+				g.Release()
+//line ext_star_imports_together.kt:32:5
+			}()
+			g.Go(func() {
+//line ext_star_imports_together.kt:33:14
+				sum += 1
+			})
+//line ext_star_imports_together.kt:32:5
+			g.Wait()
+//line ext_star_imports_together.kt:32:5
+		}()
 	}
 //line ext_star_imports_together.kt:35:5
 	fmt.Println("group: " + strconv.Itoa(sum))

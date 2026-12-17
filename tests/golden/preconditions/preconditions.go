@@ -41,7 +41,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:16:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:13:5
 					panic(_t1)
@@ -62,7 +62,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:22:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:19:5
 					panic(_t2)
@@ -83,7 +83,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:27:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:24:5
 					panic(_t3)
@@ -109,7 +109,7 @@ func main() {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:35:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:32:5
 					panic(_t4)
@@ -130,7 +130,7 @@ func main() {
 				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:40:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:37:5
 					panic(_t5)
@@ -151,7 +151,7 @@ func main() {
 				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:46:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:43:5
 					panic(_t6)
@@ -172,7 +172,7 @@ func main() {
 				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:51:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:48:5
 					panic(_t7)
@@ -194,7 +194,7 @@ func main() {
 				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:57:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:54:5
 					panic(_t8)
@@ -215,7 +215,7 @@ func main() {
 				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:62:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line preconditions.kt:59:5
 					panic(_t9)

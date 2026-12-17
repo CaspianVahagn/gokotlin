@@ -247,7 +247,7 @@ func main() {
 						_t3 = _t2.Message()
 					}
 //line companion_init_errors.kt:66:9
-					fmt.Println("first: " + rt.Str(_t3) + " " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e.Cause())) + " " + rt.Str(e.Message()))
+					fmt.Println("first: " + rt.StrString(_t3) + " " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e.Cause())) + " " + rt.StrString(e.Message()))
 				default:
 //line companion_init_errors.kt:63:5
 					panic(_t1)
@@ -268,7 +268,7 @@ func main() {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.NoClassDefFoundError:
 //line companion_init_errors.kt:71:9
-					fmt.Println("second: " + rt.Str(e.Message()))
+					fmt.Println("second: " + rt.StrString(e.Message()))
 				default:
 //line companion_init_errors.kt:68:5
 					panic(_t4)
@@ -322,7 +322,7 @@ func main() {
 						_t9 = _t8.Message()
 					}
 //line companion_init_errors.kt:83:9
-					fmt.Println(_t7 + rt.Str(_t9))
+					fmt.Println(_t7 + rt.StrString(_t9))
 				}
 			}
 //line companion_init_errors.kt:80:5
@@ -340,7 +340,7 @@ func main() {
 				switch e := rt.ToThrowable(_t10).(type) {
 				case rt.Throwable:
 //line companion_init_errors.kt:88:9
-					fmt.Println("again: " + rt.Str(e.Message()))
+					fmt.Println("again: " + rt.StrString(e.Message()))
 				}
 			}
 //line companion_init_errors.kt:85:5
@@ -367,7 +367,7 @@ func main() {
 						_t13 = _t12.Message()
 					}
 //line companion_init_errors.kt:94:9
-					fmt.Println("object: " + rt.Str(_t13))
+					fmt.Println("object: " + rt.StrString(_t13))
 				default:
 //line companion_init_errors.kt:91:5
 					panic(_t11)
@@ -386,7 +386,7 @@ func main() {
 			switch e := rt.ToThrowable(_t14).(type) {
 			case rt.NoClassDefFoundError:
 //line companion_init_errors.kt:99:9
-				fmt.Println("object again: " + rt.Str(e.Message()))
+				fmt.Println("object again: " + rt.StrString(e.Message()))
 			default:
 //line companion_init_errors.kt:96:5
 				panic(_t14)

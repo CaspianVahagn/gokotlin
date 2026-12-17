@@ -182,7 +182,7 @@ func CollectorThrows(ctx context.Context) {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line flow.kt:68:13
-					fmt.Println("body saw: " + rt.Str(e.Message()))
+					fmt.Println("body saw: " + rt.StrString(e.Message()))
 					panic(e)
 				default:
 //line flow.kt:64:9
@@ -202,7 +202,7 @@ func CollectorThrows(ctx context.Context) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line flow.kt:78:9
-				fmt.Println("caller saw: " + rt.Str(e.Message()))
+				fmt.Println("caller saw: " + rt.StrString(e.Message()))
 			default:
 //line flow.kt:72:5
 				panic(_t1)
@@ -321,7 +321,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.IllegalArgumentException:
 //line flow.kt:123:9
-						fmt.Println(rt.Str(e.Message()))
+						fmt.Println(rt.StrString(e.Message()))
 					default:
 //line flow.kt:120:5
 						panic(_t1)
@@ -340,7 +340,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.NoSuchElementException:
 //line flow.kt:128:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line flow.kt:125:5
 					panic(_t2)

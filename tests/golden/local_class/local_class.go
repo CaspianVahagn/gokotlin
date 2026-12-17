@@ -106,7 +106,7 @@ func Parse(s string) (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *parseParseError:
 //line local_class.kt:68:9
-				fmt.Println(rt.Str(e.Message()) + " (" + strconv.Itoa(len(e.Input)) + ")")
+				fmt.Println(rt.StrString(e.Message()) + " (" + strconv.Itoa(len(e.Input)) + ")")
 				result = -1
 			default:
 //line local_class.kt:64:5

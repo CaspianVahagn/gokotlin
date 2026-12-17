@@ -26,5 +26,5 @@ func main() {
 		_t1 = rt.Ptr(a.Err().Error())
 	}
 //line go_error_identity.kt:10:5
-	fmt.Println(rt.Str(_t1))
+	fmt.Println(rt.StrString(_t1))
 }

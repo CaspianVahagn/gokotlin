@@ -94,7 +94,7 @@ func main() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line iface_extends_go_writer.kt:48:9
-				fmt.Println("caught: " + rt.Str(e.Message()))
+				fmt.Println("caught: " + rt.StrString(e.Message()))
 			default:
 //line iface_extends_go_writer.kt:45:5
 				panic(_t1)

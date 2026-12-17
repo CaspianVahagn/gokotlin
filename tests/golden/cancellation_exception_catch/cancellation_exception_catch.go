@@ -49,7 +49,7 @@ func main() {
 						switch e := rt.ToThrowable(_t1).(type) {
 						case rt.Exception:
 //line cancellation_exception_catch.kt:16:13
-							fmt.Println("swallowed: " + rt.Str(e.Message()))
+							fmt.Println("swallowed: " + rt.StrString(e.Message()))
 						default:
 //line cancellation_exception_catch.kt:12:9
 							panic(_t1)
@@ -147,7 +147,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.CancellationException:
 //line cancellation_exception_catch.kt:67:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line cancellation_exception_catch.kt:64:5
 					panic(_t1)

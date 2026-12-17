@@ -18,7 +18,7 @@ func main() {
 	key := rt.UnsafeString(bytes_[0:7:7])
 	fmt.Println(key)
 	m := map[string]int{"station": 1}
-	fmt.Println(rt.Str(rt.Lookup(m, key)))
+	fmt.Println(rt.StrInt(rt.Lookup(m, key)))
 	fmt.Println(len(rt.UnsafeString(bytes_)))
 //line bytes_unsafe_string.kt:13:5
 	shared := rt.EncodeToByteArray("abcd")

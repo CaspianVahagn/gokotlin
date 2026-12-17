@@ -45,7 +45,7 @@ func Big(x any) string {
 func OrNull(x any) string {
 	isBoxOrNull := rt.IsOrNil[*Box](x)
 	asInt := rt.AsPtrOrNil[int](x)
-	return strconv.FormatBool(isBoxOrNull) + " " + strconv.FormatBool(!rt.IsOrNil[*Box](x)) + " " + rt.Str(asInt)
+	return strconv.FormatBool(isBoxOrNull) + " " + strconv.FormatBool(!rt.IsOrNil[*Box](x)) + " " + rt.StrInt(asInt)
 }
 
 //line smart_casts_p13.kt:18:1
@@ -165,7 +165,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalArgumentException:
 //line smart_casts_p13.kt:66:9
-					fmt.Println("iae " + rt.Str(e.Message()))
+					fmt.Println("iae " + rt.StrString(e.Message()))
 				default:
 //line smart_casts_p13.kt:63:5
 					panic(_t2)

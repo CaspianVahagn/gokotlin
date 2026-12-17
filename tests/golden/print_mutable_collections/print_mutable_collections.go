@@ -38,6 +38,6 @@ func main() {
 	m := map[string]int{"k": 1}
 	m["j"] = 2
 	fmt.Println(len(m))
-	fmt.Println(rt.Str(rt.Lookup(m, "k")))
+	fmt.Println(rt.StrInt(rt.Lookup(m, "k")))
 	fmt.Println(rt.Equals(m, map[string]int{"k": 1, "j": 2}))
 }

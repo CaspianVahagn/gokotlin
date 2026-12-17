@@ -309,7 +309,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:74:54
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:74:5
 					panic(_t1)
@@ -331,7 +331,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line nothing_when_branch.kt:76:56
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:76:5
 					panic(_t2)
@@ -353,7 +353,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NotImplementedError:
 //line nothing_when_branch.kt:78:56
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:78:5
 					panic(_t3)
@@ -375,7 +375,7 @@ func main() {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:80:57
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:80:5
 					panic(_t4)
@@ -398,7 +398,7 @@ func main() {
 				switch e := rt.ToThrowable(_t5).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:83:60
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:83:5
 					panic(_t5)
@@ -420,7 +420,7 @@ func main() {
 				switch e := rt.ToThrowable(_t6).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:85:62
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:85:5
 					panic(_t6)
@@ -441,7 +441,7 @@ func main() {
 				switch e := rt.ToThrowable(_t7).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:86:57
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:86:5
 					panic(_t7)
@@ -462,7 +462,7 @@ func main() {
 				switch e := rt.ToThrowable(_t8).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:87:60
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:87:5
 					panic(_t8)
@@ -484,7 +484,7 @@ func main() {
 				switch e := rt.ToThrowable(_t9).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:89:51
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:89:5
 					panic(_t9)
@@ -506,7 +506,7 @@ func main() {
 				switch e := rt.ToThrowable(_t10).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:91:54
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:91:5
 					panic(_t10)
@@ -529,7 +529,7 @@ func main() {
 				switch e := rt.ToThrowable(_t11).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:94:65
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:94:5
 					panic(_t11)
@@ -565,7 +565,7 @@ func main() {
 				switch e := rt.ToThrowable(_t12).(type) {
 				case *ConfigException:
 //line nothing_when_branch.kt:97:51
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line nothing_when_branch.kt:97:5
 					panic(_t12)
@@ -585,7 +585,7 @@ func main() {
 			switch e := rt.ToThrowable(_t13).(type) {
 			case *ConfigException:
 //line nothing_when_branch.kt:99:67
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line nothing_when_branch.kt:99:5
 				panic(_t13)

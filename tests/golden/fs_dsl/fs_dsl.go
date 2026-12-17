@@ -369,7 +369,7 @@ gamma
 				switch e := rt.ToThrowable(_t19).(type) {
 				case rt.IllegalStateException:
 //line fs_dsl.kt:67:13
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line fs_dsl.kt:61:9
 					panic(_t19)

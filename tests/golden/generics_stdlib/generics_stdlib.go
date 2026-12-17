@@ -449,7 +449,7 @@ func main() {
 		_t8 = rt.Ptr(_t7.Name)
 	}
 //line generics_stdlib.kt:58:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrString(_t8))
 	_t9 := LastOrNullOf([]*Tag{}).Value()
 //line generics_stdlib.kt:59:45
 	var _t10 *string
@@ -459,7 +459,7 @@ func main() {
 		_t10 = rt.Ptr(_t9.Name)
 	}
 //line generics_stdlib.kt:59:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrString(_t10))
 	_t11 := SortedCopy([]int{3, 1, 2})
 //line generics_stdlib.kt:60:41
 	result_3 := ""
@@ -575,7 +575,7 @@ func main() {
 		_t21 = rt.Ptr(_t20.Name)
 	}
 //line generics_stdlib.kt:71:5
-	fmt.Println(rt.Str(_t21))
+	fmt.Println(rt.StrString(_t21))
 	fmt.Println(AllSame([]int{1, 1, 1}))
 	fmt.Println(AllSame([]string{"a", "b"}))
 	_t22 := Zipped([]int{1, 2}, []string{"a", "b"})

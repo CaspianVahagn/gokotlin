@@ -87,7 +87,7 @@ func Failing() (result string) {
 					_t2 = rt.Ptr(_t3.ProcessState.ExitCode())
 				}
 //line exec_stream.kt:20:9
-				result = rt.ToString(out) + " code=" + rt.Str(_t2)
+				result = rt.ToString(out) + " code=" + rt.StrInt(_t2)
 			default:
 //line exec_stream.kt:16:5
 				panic(_t1)
@@ -156,7 +156,7 @@ func Throwing() (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line exec_stream.kt:31:9
-				result = rt.Str(e.Message()) + " waited=" + strconv.FormatBool(cmd.ProcessState != nil) + " exited=" + strconv.FormatBool(rt.NotNil(cmd.ProcessState).Exited())
+				result = rt.StrString(e.Message()) + " waited=" + strconv.FormatBool(cmd.ProcessState != nil) + " exited=" + strconv.FormatBool(rt.NotNil(cmd.ProcessState).Exited())
 			default:
 //line exec_stream.kt:27:5
 				panic(_t1)
@@ -335,7 +335,7 @@ func Stubborn() (result string) {
 					_t3 = rt.Ptr(_t4.ProcessState.ExitCode())
 				}
 //line exec_stream.kt:63:9
-				result = rt.ToString(out) + " code=" + rt.Str(_t3) + " " + e.Err().Error()
+				result = rt.ToString(out) + " code=" + rt.StrInt(_t3) + " " + e.Err().Error()
 			default:
 //line exec_stream.kt:56:5
 				panic(_t2)

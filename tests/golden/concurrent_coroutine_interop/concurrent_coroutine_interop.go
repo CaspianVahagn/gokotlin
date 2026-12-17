@@ -33,18 +33,28 @@ func main() {
 		{
 //line concurrent_coroutine_interop.kt:18:5
 			g := rt.NewGroup(context.Background())
-			for worker := 1; worker <= 2; worker++ {
-//line concurrent_coroutine_interop.kt:19:30
-				g.Go(func() {
-//line concurrent_coroutine_interop.kt:19:35
-					for n := range raw {
-//line concurrent_coroutine_interop.kt:19:56
-						total.Add(int64(n))
-					}
-				})
-			}
 //line concurrent_coroutine_interop.kt:18:5
-			g.Wait()
+			func() {
+//line concurrent_coroutine_interop.kt:18:5
+				defer func() {
+//line concurrent_coroutine_interop.kt:18:5
+					g.Release()
+//line concurrent_coroutine_interop.kt:18:5
+				}()
+				for worker := 1; worker <= 2; worker++ {
+//line concurrent_coroutine_interop.kt:19:30
+					g.Go(func() {
+//line concurrent_coroutine_interop.kt:19:35
+						for n := range raw {
+//line concurrent_coroutine_interop.kt:19:56
+							total.Add(int64(n))
+						}
+					})
+				}
+//line concurrent_coroutine_interop.kt:18:5
+				g.Wait()
+//line concurrent_coroutine_interop.kt:18:5
+			}()
 		}
 //line concurrent_coroutine_interop.kt:21:5
 		fmt.Println("sum of squares: " + strconv.FormatInt(total.Load(), 10))

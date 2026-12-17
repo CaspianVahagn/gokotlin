@@ -299,7 +299,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line try_defer_receiver.kt:170:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line try_defer_receiver.kt:167:5
 					panic(_t1)

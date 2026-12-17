@@ -93,7 +93,7 @@ func main() {
 		byName[pair.First] = pair.Second
 	}
 //line pair_transforms.kt:14:5
-	fmt.Println(rt.Str(rt.Lookup(byName, "bob")))
+	fmt.Println(rt.StrInt(rt.Lookup(byName, "bob")))
 	fmt.Println(len(byName))
 //line pair_transforms.kt:17:10
 	var even []int
@@ -167,7 +167,7 @@ func main() {
 	}
 //line pair_transforms.kt:28:5
 	fmt.Println(len(high))
-	fmt.Println(rt.Str(rt.Lookup(high, "c")))
+	fmt.Println(rt.StrInt(rt.Lookup(high, "c")))
 	doubled := map[string]int{}
 //line pair_transforms.kt:30:26
 	for key, value := range scores {
@@ -179,7 +179,7 @@ func main() {
 		doubled[key] = v_1 * 2
 	}
 //line pair_transforms.kt:31:5
-	fmt.Println(rt.Str(rt.Lookup(doubled, "b")))
+	fmt.Println(rt.StrInt(rt.Lookup(doubled, "b")))
 	upper := map[string]int{}
 //line pair_transforms.kt:32:24
 	for key, value := range scores {
@@ -189,7 +189,7 @@ func main() {
 		upper[strings.ToUpper(_t8.Key)] = value
 	}
 //line pair_transforms.kt:33:5
-	fmt.Println(rt.Str(rt.Lookup(upper, "A")))
+	fmt.Println(rt.StrInt(rt.Lookup(upper, "A")))
 	small := map[string]int{}
 //line pair_transforms.kt:34:24
 	for key, value := range scores {

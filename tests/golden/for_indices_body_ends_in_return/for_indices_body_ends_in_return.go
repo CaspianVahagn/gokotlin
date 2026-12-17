@@ -173,7 +173,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line for_indices_body_ends_in_return.kt:95:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line for_indices_body_ends_in_return.kt:92:5
 					panic(_t1)

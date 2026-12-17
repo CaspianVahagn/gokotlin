@@ -171,7 +171,7 @@ func main() {
 					_t4 = rt.Ptr(_t3.Status)
 				}
 //line http_client.kt:35:13
-				fmt.Println(rt.Str(_t4))
+				fmt.Println(rt.StrInt(_t4))
 			default:
 //line http_client.kt:32:9
 				panic(_t2)

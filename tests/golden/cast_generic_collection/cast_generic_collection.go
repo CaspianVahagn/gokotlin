@@ -131,9 +131,9 @@ func main() {
 //line cast_generic_collection.kt:55:5
 	fmt.Println(len(m.(map[string]int)))
 	fmt.Println(rt.ToString(m.(map[string]int)))
-	fmt.Println(rt.Str(Lookup(m.(map[string]int), "r")))
-	fmt.Println(rt.Str(Lookup("text", "r")))
-	fmt.Println(rt.Str(Lookup(nil, "r")))
+	fmt.Println(rt.StrInt(Lookup(m.(map[string]int), "r")))
+	fmt.Println(rt.StrInt(Lookup("text", "r")))
+	fmt.Println(rt.StrInt(Lookup(nil, "r")))
 //line cast_generic_collection.kt:61:5
 	var s any = map[string]struct{}{"x": {}, "y": {}}
 	fmt.Println(rt.HasKey(rt.As[map[string]struct{}](s, "kotlin.collections.Set"), "y"))
@@ -155,7 +155,7 @@ func main() {
 		_t7 = rt.Ptr(len(*_t6))
 	}
 //line cast_generic_collection.kt:72:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrInt(_t7))
 	var _t8 []int
 //line cast_generic_collection.kt:73:23
 	if q != nil {
@@ -174,7 +174,7 @@ func main() {
 		_t10 = rt.Ptr(len(_t9))
 	}
 //line cast_generic_collection.kt:75:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrInt(_t10))
 //line cast_generic_collection.kt:77:5
 	var ints any = []int{1, 2}
 //line cast_generic_collection.kt:79:5

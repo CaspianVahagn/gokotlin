@@ -351,8 +351,8 @@ func main() {
 	fmt.Println(Emit(buf, "a"))
 	fmt.Println(EmitDeep(buf, "bc"))
 	fmt.Println(EmitGeneric(buf, "def"))
-	fmt.Println(rt.Str(EmitNullable(buf, "g")))
-	fmt.Println(rt.Str(EmitNullable(nil, "never")))
+	fmt.Println(rt.StrInt(EmitNullable(buf, "g")))
+	fmt.Println(rt.StrInt(EmitNullable(nil, "never")))
 	fmt.Println(buf.Write_(rt.EncodeToByteArray("h")))
 	fmt.Println(EmitGo(buf, "i"))
 	fmt.Println(EmitSmart(buf, "s"))
@@ -409,7 +409,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *Broken:
 //line iface_go_writer_direct_call.kt:167:9
-					fmt.Println("same: " + strconv.FormatBool(e == thrown) + " " + rt.Str(e.Message()))
+					fmt.Println("same: " + strconv.FormatBool(e == thrown) + " " + rt.StrString(e.Message()))
 				default:
 //line iface_go_writer_direct_call.kt:164:5
 					panic(_t1)

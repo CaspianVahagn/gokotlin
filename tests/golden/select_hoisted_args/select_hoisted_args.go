@@ -230,10 +230,10 @@ func main() {
 //line select_hoisted_args.kt:82:5
 	slots := make(chan *int, 1)
 	fmt.Println(Timed("fast", slots, 3))
-	fmt.Println(rt.Str(<-slots))
+	fmt.Println(rt.StrInt(<-slots))
 	fmt.Println(Timed("fast", slots, 0))
 	fmt.Println(Timed("slow", slots, 5))
-	fmt.Println(rt.Str(<-slots))
+	fmt.Println(rt.StrInt(<-slots))
 //line select_hoisted_args.kt:89:5
 	full := make(chan int, 1)
 	full <- 4

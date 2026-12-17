@@ -1065,7 +1065,7 @@ func StatusLine(key string, st map[string]string) string {
 //line ../../../src/main/kotlin/Serve.kt:335:5
 	up := time.Now().UnixMilli() - num("started")
 	rss := num("rss")
-	_t1 := "gokt: compiler daemon " + rt.Str(rt.Lookup(st, "pid")) + " (gokotlin " + rt.Str(rt.Lookup(st, "version")) + ", toolchain " + key + "): up " + minutes(up) + ", " + rt.Str(rt.Lookup(st, "builds")) + " builds (fresh one after " + rt.Str(rt.Lookup(st, "restartAfter")) + "), "
+	_t1 := "gokt: compiler daemon " + rt.StrString(rt.Lookup(st, "pid")) + " (gokotlin " + rt.StrString(rt.Lookup(st, "version")) + ", toolchain " + key + "): up " + minutes(up) + ", " + rt.StrString(rt.Lookup(st, "builds")) + " builds (fresh one after " + rt.StrString(rt.Lookup(st, "restartAfter")) + "), "
 	var _t2 string
 //line ../../../src/main/kotlin/Serve.kt:338:16
 	if num("active") > int64(0) {

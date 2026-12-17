@@ -27,9 +27,9 @@ func main() {
 	fmt.Println(cmp.Or[int](0, 0))
 //line go_generics.kt:14:5
 	p := &atomic.Pointer[string]{}
-	fmt.Println(rt.Str(p.Load()))
+	fmt.Println(rt.StrString(p.Load()))
 	p.Store(rt.Ptr("a"))
-	fmt.Println(rt.Str(p.Load()))
-	fmt.Println(rt.Str(p.Swap(rt.Ptr("b"))))
-	fmt.Println(rt.Str(p.Load()))
+	fmt.Println(rt.StrString(p.Load()))
+	fmt.Println(rt.StrString(p.Swap(rt.Ptr("b"))))
+	fmt.Println(rt.StrString(p.Load()))
 }

@@ -181,12 +181,12 @@ func main() {
 	}
 //line map_nullable_value_from_tuple.kt:29:5
 	counts["x"] = rt.Ptr(_t6 + 1)
-	fmt.Println(rt.Str(counts["x"]) + " " + rt.Str(counts["y"]) + " " + strconv.FormatBool(rt.HasKey(counts, "y")) + " " + rt.Str(counts["q"]))
+	fmt.Println(rt.StrInt(counts["x"]) + " " + rt.StrInt(counts["y"]) + " " + strconv.FormatBool(rt.HasKey(counts, "y")) + " " + rt.StrInt(counts["q"]))
 //line map_nullable_value_from_tuple.kt:32:5
 	byPoint := map[PKey]*string{NewP(1, 2).AsKey(): rt.Ptr("a"), NewP(3, 4).AsKey(): nil}
-	fmt.Println(rt.Str(byPoint[NewP(1, 2).AsKey()]) + " " + rt.Str(byPoint[NewP(3, 4).AsKey()]))
+	fmt.Println(rt.StrString(byPoint[NewP(1, 2).AsKey()]) + " " + rt.StrString(byPoint[NewP(3, 4).AsKey()]))
 	hashed := rt.HashMapOf[[]int, *int](rt.Entry[[]int, *int]{Key: []int{1}, Value: rt.Ptr(1)}, rt.Entry[[]int, *int]{Key: []int{2}, Value: nil})
-	fmt.Println(rt.Str(hashed.GetRef([]int{1})) + " " + rt.Str(hashed.GetRef([]int{2})) + " " + rt.Str(hashed.GetRef([]int{3})))
+	fmt.Println(rt.StrInt(hashed.GetRef([]int{1})) + " " + rt.StrInt(hashed.GetRef([]int{2})) + " " + rt.StrInt(hashed.GetRef([]int{3})))
 //line map_nullable_value_from_tuple.kt:37:5
 	any_ := map[string]any{"n": rt.AnyOrNil(t.First["a"]), "s": "x"}
 	fmt.Println(rt.Is[float64](any_["n"]))

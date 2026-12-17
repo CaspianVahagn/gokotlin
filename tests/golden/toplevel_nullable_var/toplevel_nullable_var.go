@@ -105,13 +105,13 @@ func main() {
 	defer rt.Uncaught()
 	fmt.Println(Remember("x"))
 	fmt.Println(Remember("y"))
-	fmt.Println(rt.Str(cached))
+	fmt.Println(rt.StrString(cached))
 	fmt.Println(Bump())
 	fmt.Println(Bump())
-	fmt.Println(rt.Str(count))
+	fmt.Println(rt.StrInt(count))
 	count = rt.Ptr(41)
 	count = rt.Ptr(rt.Deref(count) + 1)
-	fmt.Println(rt.Str(count))
+	fmt.Println(rt.StrInt(count))
 	fmt.Println(origin == nil)
 	p := NewPoint(1, 2)
 	origin = p
@@ -126,9 +126,9 @@ func main() {
 		_t2 = rt.Ptr(_t1.Y)
 	}
 //line toplevel_nullable_var.kt:49:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	Label = nil
-	fmt.Println(rt.Str(Label))
+	fmt.Println(rt.StrString(Label))
 	Label = rt.Ptr("end")
 	_t3 := Label
 //line toplevel_nullable_var.kt:53:20
@@ -139,7 +139,7 @@ func main() {
 		_t4 = rt.Ptr(len(*_t3))
 	}
 //line toplevel_nullable_var.kt:53:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	cached = nil
 	_t5 := cached
 //line toplevel_nullable_var.kt:55:13
@@ -156,10 +156,10 @@ func main() {
 	fmt.Println(_t6)
 //line toplevel_nullable_var.kt:57:5
 	big = rt.Ptr[int64](5)
-	fmt.Println(rt.Str(big))
+	fmt.Println(rt.StrLong(big))
 	n := 3
 	HolderCached = rt.Ptr("h" + strconv.Itoa(n))
-	fmt.Println(rt.Str(HolderCached))
+	fmt.Println(rt.StrString(HolderCached))
 	Cache.Hits = rt.Ptr(n)
-	fmt.Println(rt.Str(Cache.Hits))
+	fmt.Println(rt.StrInt(Cache.Hits))
 }

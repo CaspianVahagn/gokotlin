@@ -96,18 +96,18 @@ func main() {
 	none := rt.Lookup(m, "b")
 //line collection_op_results.kt:40:18
 	m["b"] = 3
-	fmt.Println(rt.Str(before))
-	fmt.Println(rt.Str(none))
+	fmt.Println(rt.StrInt(before))
+	fmt.Println(rt.StrInt(none))
 	_t7 := rt.Lookup(m, "a")
 //line collection_op_results.kt:43:15
 	delete(m, "a")
 //line collection_op_results.kt:43:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrInt(_t7))
 	_t8 := rt.Lookup(m, "zzz")
 //line collection_op_results.kt:44:15
 	delete(m, "zzz")
 //line collection_op_results.kt:44:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrInt(_t8))
 	fmt.Println(len(m))
 //line collection_op_results.kt:47:5
 	fmt.Println(rt.ToString(Unique([]string{"x", "y", "x", "z", "y"})))
@@ -132,7 +132,7 @@ func main() {
 			switch e := rt.ToThrowable(_t11).(type) {
 			case rt.NoSuchElementException:
 //line collection_op_results.kt:57:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line collection_op_results.kt:54:5
 				panic(_t11)

@@ -56,8 +56,8 @@ func main() {
 	}
 //line array_api_2.kt:10:5
 	fmt.Println(len(longer))
-	fmt.Println(rt.Str(longer[0]))
-	fmt.Println(rt.Str(longer[4]))
+	fmt.Println(rt.StrString(longer[0]))
+	fmt.Println(rt.StrString(longer[4]))
 	shorter := make([]*string, 2)
 //line array_api_2.kt:13:25
 	var count_1 int

@@ -315,7 +315,7 @@ func ShelfTitle(s ShelfAny) string {
 		_t3 = rt.Ptr(rt.ToString(_t2))
 	}
 //line star_projection.kt:34:97
-	return _t1 + rt.Str(_t3)
+	return _t1 + rt.StrString(_t3)
 }
 
 //line star_projection.kt:36:1
@@ -332,7 +332,7 @@ func MarkOf(m MarkAny) string {
 		_t3 = rt.Ptr(rt.ToString(_t2))
 	}
 //line star_projection.kt:36:68
-	return _t1 + rt.Str(_t3)
+	return _t1 + rt.StrString(_t3)
 }
 
 //line star_projection.kt:38:1

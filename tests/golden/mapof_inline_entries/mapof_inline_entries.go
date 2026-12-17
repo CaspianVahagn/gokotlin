@@ -271,7 +271,7 @@ func main() {
 	Show(Ordered(" v2 "), "k1", "k2", "k3")
 	Show(Mutable(" m "), "a", "q", "z")
 	c := Counted()
-	fmt.Println(rt.Str(rt.Lookup(c, "before")) + " " + rt.Str(rt.Lookup(c, "after")))
+	fmt.Println(rt.StrInt(rt.Lookup(c, "before")) + " " + rt.StrInt(rt.Lookup(c, "after")))
 	k := Keyed(" two ")
-	fmt.Println(strconv.Itoa(len(k)) + " " + rt.Str(rt.Lookup(k, NewKey(1).AsKey())) + " " + rt.Str(rt.Lookup(k, NewKey(2).AsKey())))
+	fmt.Println(strconv.Itoa(len(k)) + " " + rt.StrString(rt.Lookup(k, NewKey(1).AsKey())) + " " + rt.StrString(rt.Lookup(k, NewKey(2).AsKey())))
 }

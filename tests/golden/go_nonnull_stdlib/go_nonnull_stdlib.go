@@ -131,5 +131,5 @@ func main() {
 		_t8 = _t7.Message()
 	}
 //line go_nonnull_stdlib.kt:73:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrString(_t8))
 }

@@ -205,7 +205,7 @@ func main() {
 		_t5 = rt.Ptr(_t4.Area())
 	}
 //line pair_widen_nested_components.kt:47:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.StrInt(_t5))
 	t := Tri(&rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]{First: rt.Ptr(1.5), Second: func(i int) *Sq {
 //line pair_widen_nested_components.kt:48:46
 		return NewSq(i)
@@ -230,7 +230,7 @@ func main() {
 		_t7 = rt.Ptr(_t6.Area())
 	}
 //line pair_widen_nested_components.kt:55:5
-	fmt.Println(rt.Str(_t7) + " " + strconv.FormatBool(rt.Is[int64](nv.Second)))
+	fmt.Println(rt.StrInt(_t7) + " " + strconv.FormatBool(rt.Is[int64](nv.Second)))
 	g1 := Generic[*Sq](&rt.Pair[*Sq, *int]{First: nil, Second: rt.Ptr(1)})
 	fmt.Println(strconv.FormatBool(g1.First == nil) + " " + strconv.FormatBool(rt.Is[int](g1.Second)))
 	g2 := Generic[string](&rt.Pair[string, *int]{First: "s", Second: nil})

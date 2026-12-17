@@ -193,7 +193,7 @@ func Throwing(fsys fs.FS) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *Stop:
 //line go_func_type_error_result.kt:107:9
-				result = "same=" + strconv.FormatBool(e == boom) + " " + rt.Str(e.Message())
+				result = "same=" + strconv.FormatBool(e == boom) + " " + rt.StrString(e.Message())
 			default:
 //line go_func_type_error_result.kt:100:5
 				panic(_t1)
@@ -537,7 +537,7 @@ func main() {
 	fmt.Println(rt.ToString(Listed(fsys, []string{"a", "c"})))
 	fmt.Println(StopsWith(fsys))
 	fmt.Println(Throwing(fsys))
-	fmt.Println(rt.Str(Failure(fsys)))
+	fmt.Println(rt.StrString(Failure(fsys)))
 	fmt.Println(Missing(fsys))
 	fmt.Println(rt.ToString(Described(fsys)))
 	fmt.Println(rt.ToString(Numbered(fsys)))

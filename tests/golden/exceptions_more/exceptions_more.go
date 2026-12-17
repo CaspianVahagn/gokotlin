@@ -51,7 +51,7 @@ func main() {
 //line exceptions_more.kt:7:1
 	defer rt.Uncaught()
 	m := NewMsgEx()
-	fmt.Println(rt.Str(m.Message()))
+	fmt.Println(rt.StrString(m.Message()))
 	fmt.Println(m.String())
 	rt.PrintStackTrace(m)
 	fmt.Println(rt.ToString(m.Cause()))
@@ -59,7 +59,7 @@ func main() {
 	fmt.Println(rt.ToString(x))
 	fmt.Println(rt.ToString(Make(false)))
 	y := rt.NewExceptionCause(rt.NewIllegalStateException(rt.Ptr("inner"), nil))
-	fmt.Println(rt.Str(y.Message()))
+	fmt.Println(rt.StrString(y.Message()))
 	fmt.Println(rt.ToString(y.Cause()))
 	fmt.Println("t: " + rt.ToString(y))
 }

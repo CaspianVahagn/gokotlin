@@ -47,7 +47,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.IllegalArgumentException:
 //line suspend_main.kt:18:9
-						fmt.Println("caught " + rt.Str(e.Message()))
+						fmt.Println("caught " + rt.StrString(e.Message()))
 					default:
 //line suspend_main.kt:15:5
 						panic(_t1)

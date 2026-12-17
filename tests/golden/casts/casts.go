@@ -72,7 +72,7 @@ func Probe(x any) {
 	fmt.Println(rt.Is[int](x))
 	fmt.Println(rt.Is[int64](x))
 	fmt.Println(rt.Is[string](x))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](x)))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](x)))
 	fmt.Println(rt.Is[Named](x))
 	fmt.Println(Kind(x))
 }

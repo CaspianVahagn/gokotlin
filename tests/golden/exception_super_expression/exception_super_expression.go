@@ -100,7 +100,7 @@ func NewWrapped(inner rt.Throwable) *Wrapped {
 		_t1 = inner.Message()
 	}
 //line exception_super_expression.kt:7:62
-	_t2 := "wrapped: " + rt.Str(_t1)
+	_t2 := "wrapped: " + rt.StrString(_t1)
 //line exception_super_expression.kt:7:92
 	var _t3 rt.Throwable
 //line exception_super_expression.kt:7:92
@@ -467,7 +467,7 @@ func NewGuarded(s string) *Guarded {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalArgumentException:
 //line exception_super_expression.kt:43:93
-					_t1 = "guarded: " + rt.Str(e.Message())
+					_t1 = "guarded: " + rt.StrString(e.Message())
 				default:
 //line exception_super_expression.kt:43:38
 					panic(_t2)
@@ -533,7 +533,7 @@ func main() {
 				case *ApiException:
 //line exception_super_expression.kt:51:9
 					fmt.Println(e.Status)
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 					fmt.Println(len(e.Errors))
 				default:
 //line exception_super_expression.kt:48:5
@@ -555,7 +555,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.Exception:
 //line exception_super_expression.kt:58:9
-					fmt.Println("[" + rt.Str(e.Message()) + "]")
+					fmt.Println("[" + rt.StrString(e.Message()) + "]")
 					fmt.Println(rt.Is[*ApiException](e))
 				default:
 //line exception_super_expression.kt:55:5
@@ -568,10 +568,10 @@ func main() {
 //line exception_super_expression.kt:55:5
 	}()
 //line exception_super_expression.kt:61:5
-	fmt.Println(rt.Str(NewTemplated(7, nil).Message()))
-	fmt.Println(rt.Str(NewTemplated(8, rt.Ptr("main")).Message()))
+	fmt.Println(rt.StrString(NewTemplated(7, nil).Message()))
+	fmt.Println(rt.StrString(NewTemplated(8, rt.Ptr("main")).Message()))
 	w := NewWrapped(nil)
-	fmt.Println(rt.Str(w.Message()))
+	fmt.Println(rt.StrString(w.Message()))
 	_t3 := w.Cause()
 //line exception_super_expression.kt:65:22
 	var _t4 *string
@@ -581,7 +581,7 @@ func main() {
 		_t4 = _t3.Message()
 	}
 //line exception_super_expression.kt:65:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrString(_t4))
 	_t5 := NewWrapped(rt.NewIllegalStateException(rt.Ptr("boom"), nil)).Cause()
 //line exception_super_expression.kt:66:59
 	var _t6 *string
@@ -591,8 +591,8 @@ func main() {
 		_t6 = _t5.Message()
 	}
 //line exception_super_expression.kt:66:5
-	fmt.Println(rt.Str(_t6))
-	fmt.Println(rt.Str(NewByCause(rt.NewException(rt.Ptr("top"), rt.NewException(rt.Ptr("root"), nil))).Message()))
+	fmt.Println(rt.StrString(_t6))
+	fmt.Println(rt.StrString(NewByCause(rt.NewException(rt.Ptr("top"), rt.NewException(rt.Ptr("root"), nil))).Message()))
 	_t7 := NewByCause(rt.NewException(rt.Ptr("alone"), nil)).Cause()
 //line exception_super_expression.kt:68:48
 	var _t8 *string
@@ -602,10 +602,10 @@ func main() {
 		_t8 = _t7.Message()
 	}
 //line exception_super_expression.kt:68:5
-	fmt.Println(rt.Str(_t8))
-	fmt.Println(rt.Str(NewBranchy(3).Message()) + " " + rt.Str(NewBranchy(0).Message()) + " " + rt.Str(NewBranchy(-1).Message()))
+	fmt.Println(rt.StrString(_t8))
+	fmt.Println(rt.StrString(NewBranchy(3).Message()) + " " + rt.StrString(NewBranchy(0).Message()) + " " + rt.StrString(NewBranchy(-1).Message()))
 	leaf := NewLeaf(4)
-	fmt.Println(rt.Str(leaf.Message()) + " " + leaf.Y)
+	fmt.Println(rt.StrString(leaf.Message()) + " " + leaf.Y)
 	func() {
 //line exception_super_expression.kt:72:5
 		defer func() {
@@ -615,7 +615,7 @@ func main() {
 				switch e := rt.ToThrowable(_t9).(type) {
 				case AppEx:
 //line exception_super_expression.kt:75:9
-					fmt.Println("caught AppEx: " + rt.Str(e.Message()))
+					fmt.Println("caught AppEx: " + rt.StrString(e.Message()))
 				default:
 //line exception_super_expression.kt:72:5
 					panic(_t9)
@@ -628,10 +628,10 @@ func main() {
 	}()
 //line exception_super_expression.kt:77:5
 	b := NewBottom([]string{"a", "b"})
-	fmt.Println(rt.Str(b.Message()) + " " + strconv.Itoa(b.Count()))
+	fmt.Println(rt.StrString(b.Message()) + " " + strconv.Itoa(b.Count()))
 	fmt.Println(NewSecondary_ListInt([]int{1, 2, 3}).Text)
-	fmt.Println(rt.Str(NewSecondaryEx_2(404, []string{"x", "y"}).Message()))
-	fmt.Println(rt.Str(NewGuarded("ok").Message()))
-	fmt.Println(rt.Str(NewGuarded("").Message()))
-	fmt.Println(rt.Str(NewBuilt(3).Message()))
+	fmt.Println(rt.StrString(NewSecondaryEx_2(404, []string{"x", "y"}).Message()))
+	fmt.Println(rt.StrString(NewGuarded("ok").Message()))
+	fmt.Println(rt.StrString(NewGuarded("").Message()))
+	fmt.Println(rt.StrString(NewBuilt(3).Message()))
 }

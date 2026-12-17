@@ -23,7 +23,7 @@ func NewLeaf(tag *string, size *int) *Leaf {
 
 //line nullability.kt:2:5
 func (l *Leaf) Hello() {
-	fmt.Println("hello " + rt.Str(l.Tag))
+	fmt.Println("hello " + rt.StrString(l.Tag))
 }
 
 type Mid struct {
@@ -234,7 +234,7 @@ func Report(l *Leaf) {
 		size = l.Size
 	}
 //line nullability.kt:44:5
-	fmt.Println("size " + rt.Str(size))
+	fmt.Println("size " + rt.StrInt(size))
 	var _t1 *string
 //line nullability.kt:45:23
 	if l != nil {
@@ -242,7 +242,7 @@ func Report(l *Leaf) {
 		_t1 = l.Tag
 	}
 //line nullability.kt:45:5
-	fmt.Println("tag " + rt.Str(_t1))
+	fmt.Println("tag " + rt.StrString(_t1))
 }
 
 //line nullability.kt:48:1
@@ -348,7 +348,7 @@ func main() {
 	a := rt.Ptr(5)
 	b := a
 	a = rt.Ptr(6)
-	fmt.Println(rt.Str(b))
+	fmt.Println(rt.StrInt(b))
 	fmt.Println(*a)
 //line nullability.kt:92:5
 	fmt.Println(LenPlus(rt.Ptr("abc")))
@@ -420,7 +420,7 @@ func main() {
 	}
 //line nullability.kt:107:5
 	fmt.Println(total_2)
-	fmt.Println(rt.Str(strutil.AtoiOrNil("12")))
+	fmt.Println(rt.StrInt(strutil.AtoiOrNil("12")))
 	_t5 := strutil.AtoiOrNil("1x")
 //line nullability.kt:109:13
 	var _t6 int
@@ -437,9 +437,9 @@ func main() {
 	fmt.Println(rt.StrDouble(strutil.ParseFloatOrNil("2.5")))
 	fmt.Println(rt.StrDouble(strutil.ParseFloatOrNil("z")))
 	mm := map[string]int{"a": 1, "b": 0}
-	fmt.Println(rt.Str(rt.Lookup(mm, "a")))
-	fmt.Println(rt.Str(rt.Lookup(mm, "b")))
-	fmt.Println(rt.Str(rt.Lookup(mm, "c")))
+	fmt.Println(rt.StrInt(rt.Lookup(mm, "a")))
+	fmt.Println(rt.StrInt(rt.Lookup(mm, "b")))
+	fmt.Println(rt.StrInt(rt.Lookup(mm, "c")))
 	_t7, ok := mm["c"]
 //line nullability.kt:116:13
 	var _t8 int
@@ -464,7 +464,7 @@ func main() {
 		_t10 = _t9.Tag
 	}
 //line nullability.kt:119:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrString(_t10))
 	_t11 := leaves["q"]
 //line nullability.kt:120:26
 	var _t12 *string
@@ -474,7 +474,7 @@ func main() {
 		_t12 = _t11.Tag
 	}
 //line nullability.kt:120:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrString(_t12))
 	nums := []int{3, 1, 2}
 	var _t13 *int
 //line nullability.kt:122:18
@@ -490,7 +490,7 @@ func main() {
 		break
 	}
 //line nullability.kt:122:5
-	fmt.Println(rt.Str(_t13))
+	fmt.Println(rt.StrInt(_t13))
 	_t14 := []int{}
 //line nullability.kt:123:30
 	var _t15 *int
@@ -507,7 +507,7 @@ func main() {
 		break
 	}
 //line nullability.kt:123:5
-	fmt.Println(rt.Str(_t15))
+	fmt.Println(rt.StrInt(_t15))
 	var _t16 *int
 //line nullability.kt:124:18
 	for {
@@ -522,7 +522,7 @@ func main() {
 		break
 	}
 //line nullability.kt:124:5
-	fmt.Println(rt.Str(_t16))
+	fmt.Println(rt.StrInt(_t16))
 	var first *int
 //line nullability.kt:125:18
 	for _, it := range nums {
@@ -535,7 +535,7 @@ func main() {
 		}
 	}
 //line nullability.kt:125:5
-	fmt.Println(rt.Str(first))
+	fmt.Println(rt.StrInt(first))
 	var first_1 *int
 //line nullability.kt:126:18
 	for _, it := range nums {
@@ -548,7 +548,7 @@ func main() {
 		}
 	}
 //line nullability.kt:126:5
-	fmt.Println(rt.Str(first_1))
+	fmt.Println(rt.StrInt(first_1))
 	var first_2 *int
 //line nullability.kt:127:18
 	for _, it := range nums {
@@ -561,7 +561,7 @@ func main() {
 		}
 	}
 //line nullability.kt:127:5
-	fmt.Println(rt.Str(first_2))
+	fmt.Println(rt.StrInt(first_2))
 	var _t17 *int
 //line nullability.kt:128:18
 loop:
@@ -585,7 +585,7 @@ loop:
 		break
 	}
 //line nullability.kt:128:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.StrInt(_t17))
 	var _t19 *int
 //line nullability.kt:129:18
 	for {
@@ -610,7 +610,7 @@ loop:
 		break
 	}
 //line nullability.kt:129:5
-	fmt.Println(rt.Str(_t19))
+	fmt.Println(rt.StrInt(_t19))
 	var _t20 *int
 //line nullability.kt:130:18
 	for {
@@ -635,7 +635,7 @@ loop:
 		break
 	}
 //line nullability.kt:130:5
-	fmt.Println(rt.Str(_t20))
+	fmt.Println(rt.StrInt(_t20))
 	_t21 := []int{}
 //line nullability.kt:131:30
 	var _t22 *int
@@ -662,7 +662,7 @@ loop:
 		break
 	}
 //line nullability.kt:131:5
-	fmt.Println(rt.Str(_t22))
+	fmt.Println(rt.StrInt(_t22))
 	var _t23 *int
 //line nullability.kt:132:18
 	for {
@@ -697,7 +697,7 @@ loop:
 		break
 	}
 //line nullability.kt:132:5
-	fmt.Println(rt.Str(_t23))
+	fmt.Println(rt.StrInt(_t23))
 	var _t26 *int
 //line nullability.kt:133:18
 	for {
@@ -732,7 +732,7 @@ loop:
 		break
 	}
 //line nullability.kt:133:5
-	fmt.Println(rt.Str(_t26))
+	fmt.Println(rt.StrInt(_t26))
 	var _t29 *int
 //line nullability.kt:134:18
 	for {
@@ -758,7 +758,7 @@ loop:
 		break
 	}
 //line nullability.kt:134:5
-	fmt.Println(rt.Str(_t29))
+	fmt.Println(rt.StrInt(_t29))
 	_t32 := []int{}
 //line nullability.kt:135:30
 	var _t33 *int
@@ -786,19 +786,19 @@ loop:
 		break
 	}
 //line nullability.kt:135:5
-	fmt.Println(rt.Str(_t33))
+	fmt.Println(rt.StrInt(_t33))
 	Greet(NewLeaf(rt.Ptr("g"), rt.Ptr(1)))
 	Greet(nil)
 	fmt.Println(Same(rt.Ptr(3), rt.Ptr(3)))
 	fmt.Println(Same(nil, nil))
 	fmt.Println(Same(rt.Ptr(3), nil))
 	fmt.Println(Same(rt.Ptr(3), rt.Ptr(4)))
-	fmt.Println(rt.Str(Biggest([]int{2, 9, 4})))
-	fmt.Println(rt.Str(Biggest([]int{})))
+	fmt.Println(rt.StrInt(Biggest([]int{2, 9, 4})))
+	fmt.Println(rt.StrInt(Biggest([]int{})))
 	fmt.Println(rt.StrDouble(Half(rt.Ptr(5.0))))
 	fmt.Println(rt.StrDouble(Half(nil)))
 	fmt.Println(rt.StrChar(Initial(rt.Ptr("kt"))))
 	fmt.Println(rt.StrChar(Initial(rt.Ptr(""))))
 	l := rt.Ptr[int64](5)
-	fmt.Println(rt.Str(l))
+	fmt.Println(rt.StrLong(l))
 }

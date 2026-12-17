@@ -82,9 +82,9 @@ func Classify(n int) (result string) {
 					return
 				}
 //line try_tail.kt:26:9
-				result = "failure: " + rt.Str(e.Message())
+				result = "failure: " + rt.StrString(e.Message())
 			case rt.IllegalStateException:
-				result = "state: " + rt.Str(e.Message())
+				result = "state: " + rt.StrString(e.Message())
 			default:
 //line try_tail.kt:20:5
 				panic(_t1)
@@ -111,7 +111,7 @@ func Log(n int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line try_tail.kt:38:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 			default:
 //line try_tail.kt:35:5
 				panic(_t1)
@@ -159,7 +159,7 @@ func Wrapped(n int) int {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_tail.kt:60:9
-				panic(NewFailure("wrapped " + rt.Str(e.Message())))
+				panic(NewFailure("wrapped " + rt.StrString(e.Message())))
 			default:
 //line try_tail.kt:57:5
 				panic(_t1)
@@ -255,7 +255,7 @@ func Parser(prefix string) func(int) string {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.Exception:
 //line try_tail.kt:117:9
-					result = "lambda caught " + rt.Str(e.Message())
+					result = "lambda caught " + rt.StrString(e.Message())
 				default:
 //line try_tail.kt:114:5
 					panic(_t1)
@@ -276,7 +276,7 @@ func Nested(n int) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_tail.kt:131:9
-				result = "outer caught " + rt.Str(e.Message())
+				result = "outer caught " + rt.StrString(e.Message())
 			default:
 //line try_tail.kt:123:5
 				panic(_t1)
@@ -446,7 +446,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *Failure:
 //line try_tail.kt:193:9
-					fmt.Println("caller: " + rt.Str(e.Message()))
+					fmt.Println("caller: " + rt.StrString(e.Message()))
 				default:
 //line try_tail.kt:190:5
 					panic(_t1)
@@ -472,7 +472,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *Failure:
 //line try_tail.kt:203:9
-					fmt.Println("caller: " + rt.Str(e.Message()))
+					fmt.Println("caller: " + rt.StrString(e.Message()))
 				default:
 //line try_tail.kt:200:5
 					panic(_t2)

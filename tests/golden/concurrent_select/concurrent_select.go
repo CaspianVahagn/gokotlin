@@ -171,7 +171,7 @@ func main() {
 			_t4 = rt.Ptr(_t1.Err().Error())
 		}
 //line concurrent_select.kt:104:13
-		fmt.Println("deadline: " + rt.Str(_t4))
+		fmt.Println("deadline: " + rt.StrString(_t4))
 	case <-time.After(time.Second * 2):
 		fmt.Println("too late")
 	}

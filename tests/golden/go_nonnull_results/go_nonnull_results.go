@@ -34,7 +34,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.Err().Error())
 	}
 //line go_nonnull_results.kt:20:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrString(_t2))
 	timed := rt.MakePair(context.WithTimeout(ctx, time.Second))
 	timed.Second()
 	_t3 := rt.WrapError(timed.First.Err())
@@ -46,7 +46,7 @@ func main() {
 		_t4 = rt.Ptr(_t3.Err().Error())
 	}
 //line go_nonnull_results.kt:23:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrString(_t4))
 //line go_nonnull_results.kt:25:5
 	bad := rt.ResultOf(url.Parse(":"))
 	fmt.Println(bad.IsFailure())
@@ -66,7 +66,7 @@ func main() {
 		_t7 = rt.Ptr(_t6.Path)
 	}
 //line go_nonnull_results.kt:27:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrString(_t7))
 //line go_nonnull_results.kt:29:5
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
 //line go_nonnull_results.kt:31:9

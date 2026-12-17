@@ -82,5 +82,5 @@ func main() {
 		_t4 = _t3.Message()
 	}
 //line go_result_tuple.kt:12:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrString(_t4))
 }

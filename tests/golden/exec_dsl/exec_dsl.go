@@ -125,7 +125,7 @@ func Failing() (result string) {
 					_t5 = ""
 				}
 //line exec_dsl.kt:27:9
-				result = "code=" + rt.Str(_t2) + " stderr=" + strutil.TrimEnd(_t5)
+				result = "code=" + rt.StrInt(_t2) + " stderr=" + strutil.TrimEnd(_t5)
 			default:
 //line exec_dsl.kt:23:5
 				panic(_t1)

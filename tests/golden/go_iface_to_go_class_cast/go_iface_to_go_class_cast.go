@@ -256,12 +256,12 @@ func main() {
 	fmt.Println(DescribeErr(missing))
 	fmt.Println(DescribeErr("text"))
 	fmt.Println(OpOf(missing))
-	fmt.Println(rt.Str(PathOrNull(missing)))
-	fmt.Println(rt.Str(PathOrNull(42)))
+	fmt.Println(rt.StrString(PathOrNull(missing)))
+	fmt.Println(rt.StrString(PathOrNull(42)))
 //line go_iface_to_go_class_cast.kt:117:5
 	fsys := Files()
 	fmt.Println(MapSize(fsys))
-	fmt.Println(rt.Str(MapSizeOrNull(fsys)))
+	fmt.Println(rt.StrInt(MapSizeOrNull(fsys)))
 	fmt.Println(IsMap(fsys))
 	fmt.Println(NotMap(fsys))
 	fmt.Println(FirstFile(fsys))
@@ -287,7 +287,7 @@ func main() {
 		_t2 = rt.Ptr(len(*_t1))
 	}
 //line go_iface_to_go_class_cast.kt:136:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	fmt.Println(IsMapOrNull(nil))
 	fmt.Println(IsMapOrNull("x"))
 	_t3 := PathErrorOrNull(missing)
@@ -299,7 +299,7 @@ func main() {
 		_t4 = rt.Ptr(_t3.Op)
 	}
 //line go_iface_to_go_class_cast.kt:139:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrString(_t4))
 	fmt.Println(PathErrorOrNull(nil) == nil)
 //line go_iface_to_go_class_cast.kt:143:5
 	errs := scanner.ErrorList{}
@@ -333,7 +333,7 @@ func main() {
 		_t7 = rt.Ptr((*_t6).Milliseconds())
 	}
 //line go_iface_to_go_class_cast.kt:157:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.StrLong(_t7))
 //line go_iface_to_go_class_cast.kt:160:5
 	func() {
 //line go_iface_to_go_class_cast.kt:160:5
@@ -344,7 +344,7 @@ func main() {
 				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.ClassCastException:
 //line go_iface_to_go_class_cast.kt:163:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line go_iface_to_go_class_cast.kt:160:5
 					panic(_t8)
@@ -365,7 +365,7 @@ func main() {
 				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.NullPointerException:
 //line go_iface_to_go_class_cast.kt:168:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line go_iface_to_go_class_cast.kt:165:5
 					panic(_t9)

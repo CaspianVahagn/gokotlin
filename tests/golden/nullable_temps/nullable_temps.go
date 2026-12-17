@@ -146,7 +146,7 @@ func ViaLambda() string {
 		r = *_t2
 	}
 //line nullable_temps.kt:37:5
-	return r + " " + rt.Str(s)
+	return r + " " + rt.StrString(s)
 }
 
 //line nullable_temps.kt:41:1
@@ -216,7 +216,7 @@ func (t *Tagged) Copy(tag *string, n *int) *Tagged {
 //line nullable_temps.kt:59:1
 func (t *Tagged) String() string {
 //line nullable_temps.kt:59:1
-	return "Tagged(tag=" + rt.Str(t.Tag) + ", n=" + rt.Str(t.N) + ")"
+	return "Tagged(tag=" + rt.StrString(t.Tag) + ", n=" + rt.StrInt(t.N) + ")"
 }
 
 //line nullable_temps.kt:59:1
@@ -318,8 +318,8 @@ func main() {
 	fmt.Println(NewTagged(rt.Ptr("a"), rt.Ptr(1)).HashCode())
 	fmt.Println(NewTagged(nil, nil).HashCode())
 	fmt.Println(rt.Equals(NewTagged(rt.Ptr("a"), rt.Ptr(1)), NewTagged(rt.Ptr("a"), rt.Ptr(1))))
-	fmt.Println(rt.Str(Pick(true)))
-	fmt.Println(rt.Str(Pick(false)))
+	fmt.Println(rt.StrInt(Pick(true)))
+	fmt.Println(rt.StrInt(Pick(false)))
 	defer func() {
 //line nullable_temps.kt:91:5
 		if _t1 := recover(); _t1 != nil {

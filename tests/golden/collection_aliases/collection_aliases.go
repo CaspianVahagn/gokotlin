@@ -43,7 +43,7 @@ func main() {
 	lm["y"] = 25
 	for _, k := range rt.SortedKeys(rt.Keys(lm)) {
 //line collection_aliases.kt:26:33
-		fmt.Println(k + "=" + rt.Str(rt.Lookup(lm, k)))
+		fmt.Println(k + "=" + rt.StrInt(rt.Lookup(lm, k)))
 	}
 //line collection_aliases.kt:27:5
 	typed := lm

@@ -50,7 +50,7 @@ func Parse(n int) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *Boom:
 //line try_catch_more.kt:12:5
-				result = "bad " + rt.Str(e.Message())
+				result = "bad " + rt.StrString(e.Message())
 			default:
 //line try_catch_more.kt:9:29
 				panic(_t1)
@@ -256,7 +256,7 @@ func Names(n int) string {
 				switch a := rt.ToThrowable(_t3).(type) {
 				case *Boom:
 //line try_catch_more.kt:79:9
-					_t2 = "boom " + rt.Str(a.Message())
+					_t2 = "boom " + rt.StrString(a.Message())
 //line try_catch_more.kt:79:9
 					_t1 = true
 				case rt.Exception:
@@ -328,7 +328,7 @@ func Duplicates(n int) string {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case *Boom:
 //line try_catch_more.kt:96:9
-					_t2 = "first " + rt.Str(e.Message())
+					_t2 = "first " + rt.StrString(e.Message())
 //line try_catch_more.kt:96:9
 					_t1 = true
 				case rt.RuntimeException:

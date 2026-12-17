@@ -39,7 +39,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.ArithmeticException:
 //line numeric_edges.kt:26:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line numeric_edges.kt:23:5
 					panic(_t1)
@@ -60,7 +60,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.ArithmeticException:
 //line numeric_edges.kt:31:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line numeric_edges.kt:28:5
 					panic(_t2)
@@ -82,7 +82,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.ArithmeticException:
 //line numeric_edges.kt:37:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line numeric_edges.kt:34:5
 					panic(_t3)

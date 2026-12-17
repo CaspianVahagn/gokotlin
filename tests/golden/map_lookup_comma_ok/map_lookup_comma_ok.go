@@ -262,7 +262,7 @@ func Lookup(inventory map[string]int, sku string) *int {
 //line map_lookup_comma_ok.kt:41:1
 func Show(n *int) {
 //line map_lookup_comma_ok.kt:41:21
-	fmt.Println("show " + rt.Str(n))
+	fmt.Println("show " + rt.StrInt(n))
 }
 
 //line map_lookup_comma_ok.kt:43:1
@@ -285,7 +285,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line map_lookup_comma_ok.kt:54:9
-					fmt.Println("error: " + rt.Str(e.Message()))
+					fmt.Println("error: " + rt.StrString(e.Message()))
 				default:
 //line map_lookup_comma_ok.kt:51:5
 					panic(_t1)
@@ -297,8 +297,8 @@ func main() {
 //line map_lookup_comma_ok.kt:51:5
 	}()
 //line map_lookup_comma_ok.kt:56:5
-	fmt.Println(rt.Str(Doubled(inventory, "apple")))
-	fmt.Println(rt.Str(Doubled(inventory, "plum")))
+	fmt.Println(rt.StrInt(Doubled(inventory, "apple")))
+	fmt.Println(rt.StrInt(Doubled(inventory, "plum")))
 	PrintIfPresent(inventory, "pear")
 	PrintIfPresent(inventory, "plum")
 	fmt.Println(HasEntry(inventory, "pear") + " " + HasEntry(inventory, "plum"))
@@ -307,8 +307,8 @@ func main() {
 	fmt.Println(Total(inventory, map[string]int{"apple": 2}, "plum"))
 	grid := map[PointKey]rune{NewPoint(0, 0).AsKey(): '#'}
 	fmt.Println(string(At(grid, NewPoint(0, 0))) + string(At(grid, NewPoint(1, 0))))
-	fmt.Println(rt.Str(rt.Lookup(Counted([]string{"a", "b", "a"}), "a")))
-	fmt.Println(rt.Str(Lookup(inventory, "pear")))
+	fmt.Println(rt.StrInt(rt.Lookup(Counted([]string{"a", "b", "a"}), "a")))
+	fmt.Println(rt.StrInt(Lookup(inventory, "pear")))
 	Show(rt.Lookup(inventory, "apple"))
 	Show(rt.Lookup(inventory, "plum"))
 }

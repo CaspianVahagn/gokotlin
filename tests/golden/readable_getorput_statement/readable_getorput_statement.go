@@ -46,8 +46,8 @@ func main() {
 	Register(m, "abc")
 	Register(m, "abc")
 	Register(m, "de")
-	fmt.Println(rt.Str(rt.Lookup(m, "abc")))
-	fmt.Println(rt.Str(rt.Lookup(m, "de")))
+	fmt.Println(rt.StrInt(rt.Lookup(m, "abc")))
+	fmt.Println(rt.StrInt(rt.Lookup(m, "de")))
 	lists := map[string]*[]int{}
 	fmt.Println(Count(lists, "x", 1))
 	fmt.Println(Count(lists, "x", 2))
@@ -55,6 +55,6 @@ func main() {
 	keys := rt.HashMapOf[[]int, int]()
 	RegisterKey(keys, []int{7, 8})
 	RegisterKey(keys, []int{7, 8})
-	fmt.Println(rt.Str(keys.Lookup([]int{7, 8})))
+	fmt.Println(rt.StrInt(keys.Lookup([]int{7, 8})))
 	fmt.Println(keys.Len())
 }

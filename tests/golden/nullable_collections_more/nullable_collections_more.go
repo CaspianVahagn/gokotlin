@@ -221,5 +221,5 @@ func Xs_2() {
 		_t3 = rt.Ptr(len(y) == 0)
 	}
 //line nullable_collections_more.kt:50:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrBool(_t3))
 }

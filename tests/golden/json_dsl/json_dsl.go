@@ -181,7 +181,7 @@ func main() {
 	var some *int64
 //line json_dsl.kt:57:34
 	rt.Check(json.Unmarshal(rt.Bytes(_t1), &some))
-	fmt.Println(strconv.Itoa(n) + " " + rt.Str(maybe) + " " + rt.Str(some))
+	fmt.Println(strconv.Itoa(n) + " " + rt.StrLong(maybe) + " " + rt.StrLong(some))
 	func() {
 //line json_dsl.kt:59:5
 		defer func() {

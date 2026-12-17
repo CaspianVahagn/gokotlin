@@ -57,6 +57,6 @@ func main() {
 	fmt.Println(pairs[2].Second)
 //line go_iter_seq.kt:31:5
 	m := maps.Collect[string, int](rt.PairsToSeq2(slices.Values([]*rt.Pair[string, int]{&rt.Pair[string, int]{First: "one", Second: 1}, &rt.Pair[string, int]{First: "two", Second: 2}})))
-	fmt.Println(rt.Str(rt.Lookup(m, "two")))
+	fmt.Println(rt.StrInt(rt.Lookup(m, "two")))
 	fmt.Println(rt.ToString(slices.Sorted[string](maps.Keys[map[string]int, string, int](m))))
 }

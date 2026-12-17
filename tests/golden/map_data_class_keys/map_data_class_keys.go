@@ -320,8 +320,8 @@ func main() {
 //line map_data_class_keys.kt:13:1
 	defer rt.Uncaught()
 	grid := map[PointKey]string{NewPoint(1, 2).AsKey(): "a", NewPoint(3, 4).AsKey(): "b"}
-	fmt.Println(rt.Str(rt.Lookup(grid, NewPoint(1, 2).AsKey())))
-	fmt.Println(rt.Str(rt.Lookup(grid, NewPoint(9, 9).AsKey())))
+	fmt.Println(rt.StrString(rt.Lookup(grid, NewPoint(1, 2).AsKey())))
+	fmt.Println(rt.StrString(rt.Lookup(grid, NewPoint(9, 9).AsKey())))
 	grid[NewPoint(1, 2).AsKey()] = "again"
 	grid[NewPoint(5, 6).AsKey()] = "c"
 	fmt.Println(len(grid))
@@ -528,7 +528,7 @@ func main() {
 		_t15 = rt.Ptr(len(_t14))
 	}
 //line map_data_class_keys.kt:60:5
-	fmt.Println(rt.Str(_t15))
+	fmt.Println(rt.StrInt(_t15))
 	_t16 := byPoint[NewPoint(1, 0).AsKey()]
 //line map_data_class_keys.kt:61:35
 	var _t17 []string
@@ -563,7 +563,7 @@ func main() {
 		colorCells[it.AsKey()] = it.Tag
 	}
 //line map_data_class_keys.kt:67:5
-	fmt.Println(rt.Str(rt.Lookup(colorCells, NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false).AsKey())))
+	fmt.Println(rt.StrString(rt.Lookup(colorCells, NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false).AsKey())))
 	_t18 := rt.Keys(colorCells)
 //line map_data_class_keys.kt:68:29
 	result_10 := make([]Color, 0, len(_t18))
@@ -612,8 +612,8 @@ func main() {
 	owners[b] = 2
 	owners[a] = 3
 	fmt.Println(len(owners))
-	fmt.Println(rt.Str(rt.Lookup(owners, a)))
-	fmt.Println(rt.Str(rt.Lookup(owners, b)))
+	fmt.Println(rt.StrInt(rt.Lookup(owners, a)))
+	fmt.Println(rt.StrInt(rt.Lookup(owners, b)))
 	fmt.Println(rt.HasKey(owners, NewNode("a")))
 //line map_data_class_keys.kt:82:5
 	cells2 := map[rt.PairKey[int, int]]rune{

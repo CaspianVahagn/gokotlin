@@ -1,0 +1,13 @@
+# P-356: the Str helpers of Int?, Long?, Short?, Byte?, UInt?, Boolean? and String? are inlined and their pointer does not escape (the box of the value
+# that fmt.Sprint made is gone): `n` / `s` / `i` / `l` / `b` do not escape; `"n=" + ~r0` is the returned text, which escapes (the result, not a box)
+inlining call to rt.StrInt
+inlining call to rt.StrString
+inlining call to rt.StrLong
+inlining call to rt.StrBool
+n does not escape
+s does not escape
+i does not escape
+b does not escape
+!*rt.p escapes to heap
+!moved to heap: n
+!moved to heap: i

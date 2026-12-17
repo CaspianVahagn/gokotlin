@@ -131,3 +131,33 @@ func TestRunDeferred(t *testing.T) {
 		})
 	}
 }
+
+// RunDeferred clears the slot of each block it pops (P-357): while a block runs, and after the list is run, the array of the list holds no closure, so
+// what a block captured is not kept reachable by the list.
+func TestRunDeferredClearsPoppedSlots(t *testing.T) {
+	var list []func()
+	backing := make([]func(), 3)
+	list = backing[:0]
+	var seen []bool
+	for i := 0; i < 3; i++ {
+		list = append(list, func() {
+			// the block that runs has been popped: its slot is the one after the shrunk list
+			seen = append(seen, backing[len(list)] == nil)
+		})
+	}
+	copy(backing, list)
+	RunDeferred(&list)
+	for i, s := range backing {
+		if s != nil {
+			t.Fatalf("slot %d still holds its closure after RunDeferred", i)
+		}
+	}
+	if len(seen) != 3 {
+		t.Fatalf("ran %d blocks, want 3", len(seen))
+	}
+	for i, ok := range seen {
+		if !ok {
+			t.Fatalf("block %d saw its own slot still set", i)
+		}
+	}
+}

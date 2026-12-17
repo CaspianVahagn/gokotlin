@@ -210,7 +210,7 @@ func main() {
 		_t2 = rt.Ptr(Total(_t1))
 	}
 //line stdlib_iterable_widening.kt:49:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	fmt.Println(LaterNullable(func() rt.Iterable[*Sq] {
 //line stdlib_iterable_widening.kt:50:33
 		return nil
@@ -228,7 +228,7 @@ func main() {
 		_t4 = rt.Ptr(Total(_t3))
 	}
 //line stdlib_iterable_widening.kt:51:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	fmt.Println(Consumer(func(it rt.Iterable[Shape]) int {
 //line stdlib_iterable_widening.kt:52:33
 		return Total(it)
@@ -264,7 +264,7 @@ func main() {
 //line stdlib_iterable_widening.kt:57:10
 		x := _t7.Next()
 //line stdlib_iterable_widening.kt:57:33
-		fmt.Println(rt.Str(x))
+		fmt.Println(rt.StrInt(x))
 	}
 //line stdlib_iterable_widening.kt:58:5
 	fmt.Println(Total(Pair(sqs).First))

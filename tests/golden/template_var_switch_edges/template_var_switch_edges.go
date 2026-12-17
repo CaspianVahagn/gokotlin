@@ -265,7 +265,7 @@ func main() {
 		_t2 = rt.Ptr(Total(maybeIt))
 	}
 //line template_var_switch_edges.kt:102:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	maybeIt = nil
 	fmt.Println(maybeIt == nil)
 //line template_var_switch_edges.kt:106:5

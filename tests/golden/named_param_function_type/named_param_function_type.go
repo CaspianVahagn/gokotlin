@@ -106,7 +106,7 @@ func main() {
 		_t2 = rt.Ptr(_t1("ab", 3))
 	}
 //line named_param_function_type.kt:31:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrString(_t2))
 	inferred := Twice(func(value int) int {
 //line named_param_function_type.kt:32:46
 		return value * 2

@@ -212,7 +212,7 @@ func CompileStubs(binder *GoBinder, project *ResolvedProject) (result *NativeStu
 				Note(_t3)
 				result = nil
 			case rt.Exception:
-				Note("cannot bind the Go packages: " + rt.Str(e.Message()))
+				Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
 				result = nil
 			default:
 //line ../../../src/main/kotlin/NativeBind.kt:65:5
@@ -294,7 +294,7 @@ func IdeStubsAfterCompile(binder *GoBinder, project *ResolvedProject) {
 //line ../../../src/main/kotlin/NativeBind.kt:107:13
 				if VerboseOutput() {
 //line ../../../src/main/kotlin/NativeBind.kt:107:30
-					Note("the stubs of the tests were not written: " + rt.Str(e.Message()))
+					Note("the stubs of the tests were not written: " + rt.StrString(e.Message()))
 				}
 			default:
 //line ../../../src/main/kotlin/NativeBind.kt:102:5
@@ -334,7 +334,7 @@ func bindFailure(e rt.Exception) int {
 		Note(_t2)
 	} else {
 //line ../../../src/main/kotlin/NativeBind.kt:113:104
-		Note("cannot bind the Go packages: " + rt.Str(e.Message()))
+		Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:114:5
 	return 1
@@ -460,7 +460,7 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 					case rt.Exception:
 //line ../../../src/main/kotlin/NativeBind.kt:155:24
 						binder.StubsFor(own, into, []string{})
-						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.Str(e.Message()))
+						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.StrString(e.Message()))
 					default:
 //line ../../../src/main/kotlin/NativeBind.kt:152:13
 						panic(_t4)

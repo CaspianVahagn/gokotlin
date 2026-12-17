@@ -62,7 +62,7 @@ func (g *GoktDependency) String() string {
 		return "path: " + *g.Path
 	}
 //line ../../../src/main/kotlin/GoktYaml.kt:9:76
-	return "module: " + rt.Str(g.Module) + "@" + rt.Str(g.Version)
+	return "module: " + rt.StrString(g.Module) + "@" + rt.StrString(g.Version)
 }
 
 //line ../../../src/main/kotlin/GoktYaml.kt:13:1

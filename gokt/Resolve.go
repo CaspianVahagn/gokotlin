@@ -711,7 +711,7 @@ func ResolveDependencies(root string, config *GoktYaml, fetch func(string, strin
 //line ../../../src/main/kotlin/Resolve.kt:200:43
 	for _, m := range _t2 {
 //line ../../../src/main/kotlin/Resolve.kt:200:43
-		result = append(result, rt.NotNil(loaded[m+"@"+rt.Str(rt.Lookup(selected, m))]))
+		result = append(result, rt.NotNil(loaded[m+"@"+rt.StrString(rt.Lookup(selected, m))]))
 	}
 //line ../../../src/main/kotlin/Resolve.kt:200:12
 	result_1 := make([]*ResolvedLibrary, 0, len(paths)+len(result))

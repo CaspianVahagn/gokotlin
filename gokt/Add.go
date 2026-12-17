@@ -741,7 +741,7 @@ func RunAdd(o *AddOptions, cwd string) int {
 //line ../../../src/main/kotlin/Add.kt:278:9
 	if rel != nil && !rt.EqVal(rel, "..") && !strings.HasPrefix(*rel, "../") {
 		if !strings.Contains(settings, `"`+*rel+`"`) && !strings.Contains(settings, `":`+strings.ReplaceAll(*rel, "/", ":")+`"`) {
-			Note(rt.Str(own) + " is not a project of the Gradle build in " + root + ` (its settings.gradle.kts does not include "` + *rel + `"): run gokt add in the build that ` + *rel + " belongs to")
+			Note(rt.StrString(own) + " is not a project of the Gradle build in " + root + ` (its settings.gradle.kts does not include "` + *rel + `"): run gokt add in the build that ` + *rel + " belongs to")
 			return 1
 		}
 	}
@@ -1215,7 +1215,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 			result_3 += _t22[i]
 		}
 //line ../../../src/main/kotlin/Add.kt:418:9
-		fmt.Println("gokt: moved the root project into " + rt.Str(moveDir) + "/: " + result_3)
+		fmt.Println("gokt: moved the root project into " + rt.StrString(moveDir) + "/: " + result_3)
 		_t24 := plan.Rewritten
 //line ../../../src/main/kotlin/Add.kt:419:65
 		result_4 := ""
@@ -1300,7 +1300,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 	included := []string{}
 	if includedMoved {
 //line ../../../src/main/kotlin/Add.kt:426:33
-		included = append(included, `include("`+rt.Str(moveDir)+`")`)
+		included = append(included, `include("`+rt.StrString(moveDir)+`")`)
 	}
 //line ../../../src/main/kotlin/Add.kt:427:9
 	if settingsEdit.Changed {
@@ -1349,7 +1349,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 //line ../../../src/main/kotlin/Add.kt:429:78
 	if workMoved {
 //line ../../../src/main/kotlin/Add.kt:429:89
-		_t37 = "use . is use ./" + rt.Str(moveDir) + ", "
+		_t37 = "use . is use ./" + rt.StrString(moveDir) + ", "
 	} else {
 //line ../../../src/main/kotlin/Add.kt:429:122
 		_t37 = ""

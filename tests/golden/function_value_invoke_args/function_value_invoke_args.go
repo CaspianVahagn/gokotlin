@@ -102,7 +102,7 @@ func (e *Event[T]) Fire(x T) string {
 //line function_value_invoke_args.kt:30:1
 func TakesNullable(v *int64) string {
 //line function_value_invoke_args.kt:30:49
-	return "ref " + rt.Str(v)
+	return "ref " + rt.StrLong(v)
 }
 
 //line function_value_invoke_args.kt:32:1
@@ -152,7 +152,7 @@ func MakeLong() func(*int64) string {
 //line function_value_invoke_args.kt:49:57
 	return func(v *int64) string {
 //line function_value_invoke_args.kt:49:55
-		return "made " + rt.Str(v)
+		return "made " + rt.StrLong(v)
 	}
 }
 
@@ -163,7 +163,7 @@ func main() {
 //line function_value_invoke_args.kt:53:5
 	f := func(v *int64) string {
 //line function_value_invoke_args.kt:53:49
-		return "got " + rt.Str(v)
+		return "got " + rt.StrLong(v)
 	}
 //line function_value_invoke_args.kt:54:5
 	var n int64 = 5
@@ -178,7 +178,7 @@ func main() {
 	fmt.Println(RunLong(n, f))
 	fmt.Println(RunInvoke(n, func(v *int64) string {
 //line function_value_invoke_args.kt:64:45
-		return "block " + rt.Str(v)
+		return "block " + rt.StrLong(v)
 	}))
 //line function_value_invoke_args.kt:65:5
 	fs := []func(*int64) string{f}
@@ -186,7 +186,7 @@ func main() {
 //line function_value_invoke_args.kt:69:5
 	two := func(a *int64, b *int64) string {
 //line function_value_invoke_args.kt:69:59
-		return rt.Str(a) + ", " + rt.Str(b)
+		return rt.StrLong(a) + ", " + rt.StrLong(b)
 	}
 //line function_value_invoke_args.kt:70:5
 	fmt.Println(two(rt.Ptr(Log(1)), rt.Ptr(Log(2))))
@@ -272,7 +272,7 @@ func main() {
 //line function_value_invoke_args.kt:110:5
 	h := NewHolder(func(v *int64) string {
 //line function_value_invoke_args.kt:110:36
-		return "cb " + rt.Str(v)
+		return "cb " + rt.StrLong(v)
 	}, nil)
 //line function_value_invoke_args.kt:111:5
 	fmt.Println(h.Fire(9))
@@ -286,7 +286,7 @@ func main() {
 //line function_value_invoke_args.kt:114:7
 	h.Maybe = func(v *int64) {
 //line function_value_invoke_args.kt:114:22
-		fmt.Println("maybe " + rt.Str(v))
+		fmt.Println("maybe " + rt.StrLong(v))
 	}
 //line function_value_invoke_args.kt:115:7
 	_t2 := h.Maybe
@@ -305,7 +305,7 @@ func main() {
 //line function_value_invoke_args.kt:119:5
 	ext := func(this *int64) string {
 //line function_value_invoke_args.kt:119:50
-		return "ext " + rt.Str(this)
+		return "ext " + rt.StrLong(this)
 	}
 //line function_value_invoke_args.kt:120:5
 	fmt.Println(ext(rt.Ptr(n)))
@@ -327,12 +327,12 @@ func main() {
 //line function_value_invoke_args.kt:131:5
 	fmt.Println(ViaGeneric(rt.Ptr(n), func(v *int64) string {
 //line function_value_invoke_args.kt:131:64
-		return "nullable generic " + rt.Str(v)
+		return "nullable generic " + rt.StrLong(v)
 	}))
 //line function_value_invoke_args.kt:132:5
 	event := NewEvent(func(v *int64) string {
 //line function_value_invoke_args.kt:132:49
-		return "event " + rt.Str(v)
+		return "event " + rt.StrLong(v)
 	})
 //line function_value_invoke_args.kt:133:5
 	fmt.Println(event.Fire(rt.Ptr(n)))
@@ -340,12 +340,12 @@ func main() {
 	fmt.Println(event.Handler(nil))
 	fmt.Println(Optional(rt.Ptr(n), func(v *int64) string {
 //line function_value_invoke_args.kt:136:54
-		return "optional " + rt.Str(v)
+		return "optional " + rt.StrLong(v)
 	}))
 //line function_value_invoke_args.kt:137:5
 	fmt.Println(OptionalNull(func(v *int64) string {
 //line function_value_invoke_args.kt:137:55
-		return "optional " + rt.Str(v)
+		return "optional " + rt.StrLong(v)
 	}))
 //line function_value_invoke_args.kt:138:5
 	fmt.Println(Erased(n, func(v any) string {

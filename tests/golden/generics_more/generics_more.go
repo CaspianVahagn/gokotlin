@@ -285,9 +285,9 @@ func main() {
 		return it + "?"
 	}))
 	fmt.Println(Cast[string]("typed"))
-	fmt.Println(rt.Str(AsInt(5)))
-	fmt.Println(rt.Str(AsInt("s")))
-	fmt.Println(rt.Str(FirstNonNull[*string](rt.None[*string](), rt.Some(rt.Ptr("b"))).Value()))
+	fmt.Println(rt.StrInt(AsInt(5)))
+	fmt.Println(rt.StrInt(AsInt("s")))
+	fmt.Println(rt.StrString(FirstNonNull[*string](rt.None[*string](), rt.Some(rt.Ptr("b"))).Value()))
 	fmt.Println(FirstNonNull[*Item](rt.None[*Item](), rt.None[*Item]()).Value() == nil)
 	fmt.Println(CountMatches([]int{1, 2, 3, 4}, func(it int) bool {
 //line generics_more.kt:100:59

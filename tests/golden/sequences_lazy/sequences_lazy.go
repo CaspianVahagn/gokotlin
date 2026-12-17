@@ -138,7 +138,7 @@ loop4:
 		break
 	}
 //line sequences_lazy.kt:20:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.StrInt(_t6))
 	_t7 := Source("first")
 //line sequences_lazy.kt:21:29
 	var _t8 int
@@ -281,7 +281,7 @@ loop6:
 			switch e := rt.ToThrowable(_t11).(type) {
 			case rt.IllegalStateException:
 //line sequences_lazy.kt:58:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line sequences_lazy.kt:55:5
 				panic(_t11)

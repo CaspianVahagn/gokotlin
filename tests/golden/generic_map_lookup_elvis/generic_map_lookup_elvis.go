@@ -48,7 +48,7 @@ func main() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line generic_map_lookup_elvis.kt:13:9
-				fmt.Println(rt.Str(e.Message()))
+				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line generic_map_lookup_elvis.kt:10:5
 				panic(_t1)

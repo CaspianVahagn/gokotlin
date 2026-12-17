@@ -653,10 +653,10 @@ func main() {
 	fmt.Println(Total(xs))
 	fmt.Println(len(*xs))
 	fmt.Println(rt.ToString(Squares(3)))
-	fmt.Println(rt.Str(rt.Lookup(CountWords([]string{"a", "b", "a"}), "a")))
+	fmt.Println(rt.StrInt(rt.Lookup(CountWords([]string{"a", "b", "a"}), "a")))
 	fmt.Println(len(DistinctOf([]int{3, 1, 3})))
-	fmt.Println(rt.Str(LengthOrNull(nil)))
-	fmt.Println(rt.Str(LengthOrNull(rt.Ptr("abc"))))
+	fmt.Println(rt.StrInt(LengthOrNull(nil)))
+	fmt.Println(rt.StrInt(LengthOrNull(rt.Ptr("abc"))))
 	fmt.Println(OrMinusOne(nil))
 	fmt.Println(SizeOrNeg(nil))
 	fmt.Println(rt.ToStringNull(MaybeList(-1)))
@@ -670,7 +670,7 @@ func main() {
 		_t3 = rt.Ptr(_t2.Value())
 	}
 //line export_types.kt:152:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrInt(_t3))
 	fmt.Println(Attempt(-1).IsFailure())
 	defer func() {
 //line export_types.kt:154:5
@@ -679,7 +679,7 @@ func main() {
 			switch e := rt.ToThrowable(_t4).(type) {
 			case *AppError:
 //line export_types.kt:157:9
-				fmt.Println(rt.Str(e.Message()) + " " + strconv.Itoa(e.Code))
+				fmt.Println(rt.StrString(e.Message()) + " " + strconv.Itoa(e.Code))
 			default:
 //line export_types.kt:154:5
 				panic(_t4)

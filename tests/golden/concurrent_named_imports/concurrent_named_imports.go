@@ -101,38 +101,58 @@ func main() {
 	hits.Add(2)
 	flag.Store(true)
 	ref.Store(rt.Ptr("r"))
-	fmt.Println(strconv.FormatInt(hits.Load(), 10) + " " + strconv.FormatBool(flag.Load()) + " " + rt.Str(ref.Load()))
+	fmt.Println(strconv.FormatInt(hits.Load(), 10) + " " + strconv.FormatBool(flag.Load()) + " " + rt.StrString(ref.Load()))
 //line concurrent_named_imports.kt:76:5
 	total := &atomic.Int64{}
 	{
 //line concurrent_named_imports.kt:77:5
 		g := rt.NewGroup(root)
 //line concurrent_named_imports.kt:77:5
-		gctx := g.Context()
+		func() {
 //line concurrent_named_imports.kt:77:5
-		_ = gctx
-		g.Go(func() {
+			defer func() {
+//line concurrent_named_imports.kt:77:5
+				g.Release()
+//line concurrent_named_imports.kt:77:5
+			}()
+//line concurrent_named_imports.kt:77:5
+			gctx := g.Context()
+//line concurrent_named_imports.kt:77:5
+			_ = gctx
+			g.Go(func() {
 //line concurrent_named_imports.kt:78:20
-			total.Add(1)
-		})
+				total.Add(1)
+			})
 //line concurrent_named_imports.kt:79:9
-		g.Go(func() {
+			g.Go(func() {
 //line concurrent_named_imports.kt:79:20
-			total.Add(2)
-		})
+				total.Add(2)
+			})
 //line concurrent_named_imports.kt:77:5
-		g.Wait()
+			g.Wait()
+//line concurrent_named_imports.kt:77:5
+		}()
 	}
 //line concurrent_named_imports.kt:81:5
 	{
 //line concurrent_named_imports.kt:81:5
 		g_1 := rt.NewGroup(context.Background())
-		g_1.Go(func() {
-//line concurrent_named_imports.kt:82:20
-			total.Add(4)
-		})
 //line concurrent_named_imports.kt:81:5
-		g_1.Wait()
+		func() {
+//line concurrent_named_imports.kt:81:5
+			defer func() {
+//line concurrent_named_imports.kt:81:5
+				g_1.Release()
+//line concurrent_named_imports.kt:81:5
+			}()
+			g_1.Go(func() {
+//line concurrent_named_imports.kt:82:20
+				total.Add(4)
+			})
+//line concurrent_named_imports.kt:81:5
+			g_1.Wait()
+//line concurrent_named_imports.kt:81:5
+		}()
 	}
 //line concurrent_named_imports.kt:84:5
 	g := rt.NewGroup(root)

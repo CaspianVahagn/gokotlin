@@ -55,7 +55,7 @@ func Valued(n int) (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_tail_nested.kt:21:5
-				fmt.Println("outer caught " + rt.Str(e.Message()))
+				fmt.Println("outer caught " + rt.StrString(e.Message()))
 				result = -2
 			default:
 //line try_tail_nested.kt:13:27
@@ -73,7 +73,7 @@ func Valued(n int) (result int) {
 //line try_tail_nested.kt:17:13
 				if n == -2 {
 //line try_tail_nested.kt:17:22
-					panic(rt.NewIllegalStateException(rt.Ptr("rethrown "+rt.Str(e.Message())), nil))
+					panic(rt.NewIllegalStateException(rt.Ptr("rethrown "+rt.StrString(e.Message())), nil))
 				}
 //line try_tail_nested.kt:18:9
 				result = -1
@@ -102,7 +102,7 @@ func Ordered(n int) (result string) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_tail_nested.kt:39:9
-				fmt.Println("outer catch " + rt.Str(e.Message()))
+				fmt.Println("outer catch " + rt.StrString(e.Message()))
 				result = "caught"
 			default:
 //line try_tail_nested.kt:27:5
@@ -147,7 +147,7 @@ func Deep(n int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line try_tail_nested.kt:59:9
-				fmt.Println("level 1 caught " + rt.Str(e.Message()))
+				fmt.Println("level 1 caught " + rt.StrString(e.Message()))
 			default:
 //line try_tail_nested.kt:48:5
 				panic(_t1)
@@ -162,7 +162,7 @@ func Deep(n int) {
 			switch e := rt.ToThrowable(_t2).(type) {
 			case *Failure:
 //line try_tail_nested.kt:56:13
-				fmt.Println("level 2 caught " + rt.Str(e.Message()))
+				fmt.Println("level 2 caught " + rt.StrString(e.Message()))
 			default:
 //line try_tail_nested.kt:49:9
 				panic(_t2)
@@ -234,7 +234,7 @@ func InClosure(n int) string {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line try_tail_nested.kt:92:9
-					text = "outer " + rt.Str(e.Message())
+					text = "outer " + rt.StrString(e.Message())
 				default:
 //line try_tail_nested.kt:82:5
 					panic(_t1)
@@ -256,7 +256,7 @@ func InClosure(n int) string {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *Failure:
 //line try_tail_nested.kt:87:13
-					text = "inner " + rt.Str(e.Message())
+					text = "inner " + rt.StrString(e.Message())
 				default:
 //line try_tail_nested.kt:84:9
 					panic(_t2)
@@ -281,7 +281,7 @@ func NotLast(n int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_tail_nested.kt:108:9
-				fmt.Println("not last outer " + rt.Str(e.Message()))
+				fmt.Println("not last outer " + rt.StrString(e.Message()))
 			default:
 //line try_tail_nested.kt:100:5
 				panic(_t1)

@@ -75,16 +75,26 @@ func main() {
 //line concurrent_group.kt:46:5
 		g := rt.NewGroup(ctx)
 //line concurrent_group.kt:46:5
-		gctx := g.Context()
-		for n := 1; n <= 3; n++ {
-//line concurrent_group.kt:47:25
-			g.Go(func() {
-//line concurrent_group.kt:47:37
-				shards <- Fetch(gctx, server.URL+"/shard/"+strconv.Itoa(n))
-			})
-		}
+		func() {
 //line concurrent_group.kt:46:5
-		g.Wait()
+			defer func() {
+//line concurrent_group.kt:46:5
+				g.Release()
+//line concurrent_group.kt:46:5
+			}()
+//line concurrent_group.kt:46:5
+			gctx := g.Context()
+			for n := 1; n <= 3; n++ {
+//line concurrent_group.kt:47:25
+				g.Go(func() {
+//line concurrent_group.kt:47:37
+					shards <- Fetch(gctx, server.URL+"/shard/"+strconv.Itoa(n))
+				})
+			}
+//line concurrent_group.kt:46:5
+			g.Wait()
+//line concurrent_group.kt:46:5
+		}()
 	}
 //line concurrent_group.kt:49:12
 	close(shards)
@@ -105,7 +115,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line concurrent_group.kt:71:9
-					fmt.Println("group failed: " + rt.Str(e.Message()))
+					fmt.Println("group failed: " + rt.StrString(e.Message()))
 				default:
 //line concurrent_group.kt:55:5
 					panic(_t2)
@@ -115,33 +125,42 @@ func main() {
 		}()
 		g_1 := rt.NewGroup(ctx)
 //line concurrent_group.kt:56:9
-		gctx := g_1.Context()
-		g_1.Go(func() {
-			defer func() {
-//line concurrent_group.kt:58:17
-				if _t3 := recover(); _t3 != nil {
-//line concurrent_group.kt:58:17
-					switch e := rt.ToThrowable(_t3).(type) {
-					case rt.GoError:
-//line concurrent_group.kt:61:21
-						fmt.Println("sibling stopped early")
-						panic(e)
-					default:
-//line concurrent_group.kt:58:17
-						panic(_t3)
-					}
-				}
-//line concurrent_group.kt:58:17
-			}()
-			Fetch(gctx, server.URL+"/slow")
-		})
-//line concurrent_group.kt:65:13
-		g_1.Go(func() {
-			<-entered
-			Fetch(gctx, server.URL+"/broken")
-		})
+		defer func() {
 //line concurrent_group.kt:56:9
-		g_1.Wait()
+			g_1.Release()
+//line concurrent_group.kt:56:9
+		}()
+//line concurrent_group.kt:56:9
+		{
+//line concurrent_group.kt:56:9
+			gctx := g_1.Context()
+			g_1.Go(func() {
+				defer func() {
+//line concurrent_group.kt:58:17
+					if _t3 := recover(); _t3 != nil {
+//line concurrent_group.kt:58:17
+						switch e := rt.ToThrowable(_t3).(type) {
+						case rt.GoError:
+//line concurrent_group.kt:61:21
+							fmt.Println("sibling stopped early")
+							panic(e)
+						default:
+//line concurrent_group.kt:58:17
+							panic(_t3)
+						}
+					}
+//line concurrent_group.kt:58:17
+				}()
+				Fetch(gctx, server.URL+"/slow")
+			})
+//line concurrent_group.kt:65:13
+			g_1.Go(func() {
+				<-entered
+				Fetch(gctx, server.URL+"/broken")
+			})
+//line concurrent_group.kt:56:9
+			g_1.Wait()
+		}
 //line concurrent_group.kt:55:5
 	}()
 //line concurrent_group.kt:73:5
@@ -165,6 +184,12 @@ func main() {
 //line concurrent_group.kt:76:5
 		}()
 		g_2 := rt.NewGroup(context.Background())
+//line concurrent_group.kt:77:9
+		defer func() {
+//line concurrent_group.kt:77:9
+			g_2.Release()
+//line concurrent_group.kt:77:9
+		}()
 //line concurrent_group.kt:77:17
 		g_2.Go(func() {
 //line concurrent_group.kt:77:22
@@ -182,34 +207,54 @@ func main() {
 //line concurrent_group.kt:84:5
 		g_3 := rt.NewGroup(parent)
 //line concurrent_group.kt:84:5
-		gctx := g_3.Context()
-		g_3.Go(func() {
-			select {
-			case <-gctx.Done():
-//line concurrent_group.kt:87:32
-				fmt.Println("goroutine saw the cancellation")
-			case <-time.After(time.Second * 5):
-//line concurrent_group.kt:88:38
-				fmt.Println("too late")
-			}
-		})
-		stop()
+		func() {
 //line concurrent_group.kt:84:5
-		g_3.Wait()
+			defer func() {
+//line concurrent_group.kt:84:5
+				g_3.Release()
+//line concurrent_group.kt:84:5
+			}()
+//line concurrent_group.kt:84:5
+			gctx := g_3.Context()
+			g_3.Go(func() {
+				select {
+				case <-gctx.Done():
+//line concurrent_group.kt:87:32
+					fmt.Println("goroutine saw the cancellation")
+				case <-time.After(time.Second * 5):
+//line concurrent_group.kt:88:38
+					fmt.Println("too late")
+				}
+			})
+			stop()
+//line concurrent_group.kt:84:5
+			g_3.Wait()
+//line concurrent_group.kt:84:5
+		}()
 	}
 //line concurrent_group.kt:95:5
 	raw := make(chan string, 1)
 	{
 //line concurrent_group.kt:96:5
 		g_4 := rt.NewGroup(context.Background())
-//line concurrent_group.kt:96:20
-		go func() {
-//line concurrent_group.kt:96:29
-			raw <- "a raw goroutine"
-//line concurrent_group.kt:96:23
-		}()
 //line concurrent_group.kt:96:5
-		g_4.Wait()
+		func() {
+//line concurrent_group.kt:96:5
+			defer func() {
+//line concurrent_group.kt:96:5
+				g_4.Release()
+//line concurrent_group.kt:96:5
+			}()
+//line concurrent_group.kt:96:20
+			go func() {
+//line concurrent_group.kt:96:29
+				raw <- "a raw goroutine"
+//line concurrent_group.kt:96:23
+			}()
+//line concurrent_group.kt:96:5
+			g_4.Wait()
+//line concurrent_group.kt:96:5
+		}()
 	}
 //line concurrent_group.kt:97:5
 	fmt.Println(<-raw)

@@ -123,7 +123,7 @@ func main() {
 		_t2 = rt.Ptr(len(_t1))
 	}
 //line bytearray_any_boundary.kt:72:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 	_t3 := rt.AsOrNil[[]int8]("s")
 //line bytearray_any_boundary.kt:73:41
 	var _t4 *int
@@ -133,7 +133,7 @@ func main() {
 		_t4 = rt.Ptr(len(_t3))
 	}
 //line bytearray_any_boundary.kt:73:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.StrInt(_t4))
 	fmt.Println(Describe(rt.Bytes(rt.Unbytes(b).([]int8))))
 	fmt.Println(Describe(rt.Bytes(bytes)))
 	fmt.Println(Describe(rt.BytesOrNil(none)))

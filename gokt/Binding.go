@@ -2169,7 +2169,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 								break
 							}
 //line ../../../src/main/kotlin/Binding.kt:518:21
-							g.message("transitive binding skipped: " + rt.Str(_t8))
+							g.message("transitive binding skipped: " + rt.StrString(_t8))
 						default:
 //line ../../../src/main/kotlin/Binding.kt:514:17
 							panic(_t4)
@@ -2285,7 +2285,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 					switch e := rt.ToThrowable(_t11).(type) {
 					case *BindProblem:
 //line ../../../src/main/kotlin/Binding.kt:529:17
-						panic(NewBindProblem("bind.extra of gokt.yaml: " + rt.Str(e.Message())))
+						panic(NewBindProblem("bind.extra of gokt.yaml: " + rt.StrString(e.Message())))
 					default:
 //line ../../../src/main/kotlin/Binding.kt:526:20
 						panic(_t11)
@@ -3010,7 +3010,7 @@ func (g *GoBinder) closureCacheKey(pkg string, closure string, environment strin
 		result += _t2[i]
 	}
 //line ../../../src/main/kotlin/Binding.kt:720:181
-	return Sha256Text("schema=" + strconv.Itoa(BIND_CACHE_SCHEMA) + "\ndata=" + strconv.Itoa(BIND_DATA_REVISION) + "\nbinder=" + binder + "\ngo=" + rt.Str(_t1) + "\npkg=" + pkg + "\nclosure=" + closure + "\ntags=" + result + "\n" + environment + "\n")
+	return Sha256Text("schema=" + strconv.Itoa(BIND_CACHE_SCHEMA) + "\ndata=" + strconv.Itoa(BIND_DATA_REVISION) + "\nbinder=" + binder + "\ngo=" + rt.StrString(_t1) + "\npkg=" + pkg + "\nclosure=" + closure + "\ntags=" + result + "\n" + environment + "\n")
 }
 
 //line ../../../src/main/kotlin/Binding.kt:722:13
@@ -3033,7 +3033,7 @@ func (g *GoBinder) goModCacheKey(pkg string, modHash string, replaces string, en
 		result += _t2[i]
 	}
 //line ../../../src/main/kotlin/Binding.kt:723:199
-	return Sha256Text("schema=" + strconv.Itoa(BIND_CACHE_SCHEMA) + "\ndata=" + strconv.Itoa(BIND_DATA_REVISION) + "\nbinder=" + binder + "\ngo=" + rt.Str(_t1) + "\npkg=" + pkg + "\ngomod=" + modHash + "\nreplaces=" + replaces + "\ntags=" + result + "\n" + environment + "\n")
+	return Sha256Text("schema=" + strconv.Itoa(BIND_CACHE_SCHEMA) + "\ndata=" + strconv.Itoa(BIND_DATA_REVISION) + "\nbinder=" + binder + "\ngo=" + rt.StrString(_t1) + "\npkg=" + pkg + "\ngomod=" + modHash + "\nreplaces=" + replaces + "\ntags=" + result + "\n" + environment + "\n")
 }
 
 //line ../../../src/main/kotlin/Binding.kt:724:1
@@ -3675,7 +3675,7 @@ func (g *GoBinder) replacedContent(dir string) string {
 //line ../../../src/main/kotlin/Binding.kt:909:69
 		_t4 := result[i]
 //line ../../../src/main/kotlin/Binding.kt:909:69
-		result_2 = result_2 + _t4 + " " + rt.Str(rt.Lookup(lines, _t4))
+		result_2 = result_2 + _t4 + " " + rt.StrString(rt.Lookup(lines, _t4))
 	}
 //line ../../../src/main/kotlin/Binding.kt:909:9
 	text := result_2

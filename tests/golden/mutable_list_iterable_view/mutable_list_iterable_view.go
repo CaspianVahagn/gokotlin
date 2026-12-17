@@ -330,7 +330,7 @@ func main() {
 		_t8 = rt.Ptr(total_2)
 	}
 //line mutable_list_iterable_view.kt:135:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrInt(_t8))
 	fmt.Println(rt.ToString(someShapes))
 //line mutable_list_iterable_view.kt:139:5
 	g := Results(func() *[]*Sq {
@@ -397,7 +397,7 @@ func main() {
 		_t11 = rt.Ptr(total_4)
 	}
 //line mutable_list_iterable_view.kt:149:5
-	fmt.Println(rt.Str(_t11))
+	fmt.Println(rt.StrInt(_t11))
 	fmt.Println(rt.ToString(nothing))
 	sumAll := Params(func(xs rt.Iterable[int]) int {
 //line mutable_list_iterable_view.kt:151:42

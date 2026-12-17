@@ -177,5 +177,5 @@ func main() {
 		_t2 = rt.Ptr(*_t1 + 1)
 	}
 //line box_into_comparable_star.kt:91:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 }

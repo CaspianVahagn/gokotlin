@@ -1569,8 +1569,8 @@ func main() {
 	fmt.Println(TotalLong([]int{3, 4}))
 	fmt.Println(Folded(books))
 	fmt.Println(Reduced(books))
-	fmt.Println(rt.Str(FirstBig([]int{1, 4, 5})))
-	fmt.Println(rt.Str(FirstBig([]int{1, 2})))
+	fmt.Println(rt.StrInt(FirstBig([]int{1, 4, 5})))
+	fmt.Println(rt.StrInt(FirstBig([]int{1, 2})))
 	_t1 := Found(books)
 //line collection_fusion.kt:173:27
 	var _t2 *string
@@ -1580,8 +1580,8 @@ func main() {
 		_t2 = rt.Ptr(_t1.Title)
 	}
 //line collection_fusion.kt:173:5
-	fmt.Println(rt.Str(_t2))
-	fmt.Println(rt.Str(FirstOfNone([]int{1, 2})))
+	fmt.Println(rt.StrString(_t2))
+	fmt.Println(rt.StrInt(FirstOfNone([]int{1, 2})))
 	fmt.Println(rt.ToString(SquaresEven()))
 	fmt.Println(rt.ToString(Residues([]int{1, 2, 3, 4, 5, 6})))
 	fmt.Println(rt.ToString(ByTitle(books)))
@@ -1601,7 +1601,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NoSuchElementException:
 //line collection_fusion.kt:188:9
-					fmt.Println("first: " + rt.Str(e.Message()))
+					fmt.Println("first: " + rt.StrString(e.Message()))
 				default:
 //line collection_fusion.kt:185:5
 					panic(_t3)
@@ -1645,7 +1645,7 @@ func main() {
 				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.NoSuchElementException:
 //line collection_fusion.kt:193:9
-					fmt.Println("first { }: " + rt.Str(e.Message()))
+					fmt.Println("first { }: " + rt.StrString(e.Message()))
 				default:
 //line collection_fusion.kt:190:5
 					panic(_t5)
@@ -1691,7 +1691,7 @@ func main() {
 				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.UnsupportedOperationException:
 //line collection_fusion.kt:198:9
-					fmt.Println("reduce: " + rt.Str(e.Message()))
+					fmt.Println("reduce: " + rt.StrString(e.Message()))
 				default:
 //line collection_fusion.kt:195:5
 					panic(_t7)
@@ -1811,9 +1811,9 @@ func main() {
 	fmt.Println(TakeCount([]int{1, 2, 3}, 0))
 //line collection_fusion.kt:223:85
 	fmt.Println(TakeCount([]int{1, 2, 3}, 7))
-	fmt.Println(rt.Str(FirstThick(books)))
+	fmt.Println(rt.StrString(FirstThick(books)))
 //line collection_fusion.kt:224:33
-	fmt.Println(rt.Str(FirstThick([]*Book{})))
+	fmt.Println(rt.StrString(FirstThick([]*Book{})))
 //line collection_fusion.kt:224:67
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](FirstClassic(books))))
 }

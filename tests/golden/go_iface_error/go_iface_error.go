@@ -85,7 +85,7 @@ func main() {
 		_t2 = _t1.Message()
 	}
 //line go_iface_error.kt:28:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrString(_t2))
 //line go_iface_error.kt:31:5
 	func() {
 //line go_iface_error.kt:31:5
@@ -96,7 +96,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalStateException:
 //line go_iface_error.kt:34:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line go_iface_error.kt:31:5
 					panic(_t3)
@@ -118,7 +118,7 @@ func main() {
 			switch e := rt.ToThrowable(_t4).(type) {
 			case rt.UnsupportedOperationException:
 //line go_iface_error.kt:43:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 			default:
 //line go_iface_error.kt:40:5
 				panic(_t4)

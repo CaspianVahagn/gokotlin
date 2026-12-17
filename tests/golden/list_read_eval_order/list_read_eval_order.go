@@ -53,7 +53,7 @@ func Show(b *Box, x int) string {
 		_t1 = rt.Ptr(b.V)
 	}
 //line list_read_eval_order.kt:19:41
-	return rt.Str(_t1) + "," + strconv.Itoa(x)
+	return rt.StrInt(_t1) + "," + strconv.Itoa(x)
 }
 
 //line list_read_eval_order.kt:21:1

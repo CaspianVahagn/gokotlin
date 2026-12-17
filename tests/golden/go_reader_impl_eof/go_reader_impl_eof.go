@@ -261,7 +261,7 @@ third`
 				switch e := rt.ToThrowable(_t4).(type) {
 				case *Broken:
 //line go_reader_impl_eof.kt:86:9
-					fmt.Println("same=" + strconv.FormatBool(e == boom) + " " + rt.Str(e.Message()))
+					fmt.Println("same=" + strconv.FormatBool(e == boom) + " " + rt.StrString(e.Message()))
 				default:
 //line go_reader_impl_eof.kt:83:5
 					panic(_t4)

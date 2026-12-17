@@ -526,7 +526,7 @@ func main() {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NoWhenBranchMatchedException:
 //line when_exhaustive_smartcast.kt:155:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line when_exhaustive_smartcast.kt:152:5
 					panic(_t3)
@@ -546,7 +546,7 @@ func main() {
 			switch e := rt.ToThrowable(_t4).(type) {
 			case rt.RuntimeException:
 //line when_exhaustive_smartcast.kt:161:9
-				fmt.Println("caught " + strconv.FormatBool(rt.Is[rt.NoWhenBranchMatchedException](e)) + " " + rt.Str(e.Message()))
+				fmt.Println("caught " + strconv.FormatBool(rt.Is[rt.NoWhenBranchMatchedException](e)) + " " + rt.StrString(e.Message()))
 			default:
 //line when_exhaustive_smartcast.kt:158:5
 				panic(_t4)

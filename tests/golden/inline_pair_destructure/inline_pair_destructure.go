@@ -292,7 +292,7 @@ loop2:
 				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.IllegalArgumentException:
 //line inline_pair_destructure.kt:122:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
+					fmt.Println("caught: " + rt.StrString(e.Message()))
 				default:
 //line inline_pair_destructure.kt:118:5
 					panic(_t8)
@@ -351,7 +351,7 @@ loop2:
 	var nothing *string
 //line inline_pair_destructure.kt:132:27
 	some = "v"
-	fmt.Println(some + " " + rt.Str(nothing))
+	fmt.Println(some + " " + rt.StrString(nothing))
 	var _t10 int
 //line inline_pair_destructure.kt:134:15
 	var _t11 int

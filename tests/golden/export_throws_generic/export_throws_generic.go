@@ -190,7 +190,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case *MissingException:
 //line export_throws_generic.kt:52:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line export_throws_generic.kt:49:5
 					panic(_t1)

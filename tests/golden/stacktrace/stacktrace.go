@@ -62,7 +62,7 @@ func Guarded() (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line stacktrace.kt:18:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 				result = -1
 			default:
 //line stacktrace.kt:15:5

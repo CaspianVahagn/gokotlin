@@ -33,6 +33,8 @@ func RunDeferred(list *[]func()) {
 		return
 	}
 	f := (*list)[n-1]
+	// the popped slot is cleared: the list's array must not keep the closure (and what it captured) reachable until the function returns (P-357)
+	(*list)[n-1] = nil
 	*list = (*list)[:n-1]
 	defer RunDeferred(list)
 	f()

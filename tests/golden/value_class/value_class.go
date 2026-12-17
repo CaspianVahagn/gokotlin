@@ -191,8 +191,8 @@ func main() {
 	fmt.Println(u == NewUserId("bo"))
 	fmt.Println(u.String())
 	byId := map[UserId]int{NewUserId("a"): 1, NewUserId("b"): 2}
-	fmt.Println(rt.Str(rt.Lookup(byId, NewUserId("b"))))
-	fmt.Println(rt.Str(rt.Lookup(byId, NewUserId("c"))))
+	fmt.Println(rt.StrInt(rt.Lookup(byId, NewUserId("b"))))
+	fmt.Println(rt.StrInt(rt.Lookup(byId, NewUserId("c"))))
 	var l Labeled = NewTag("x")
 	fmt.Println(l.Label())
 	m := NewMeters(5)

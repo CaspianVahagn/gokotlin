@@ -147,7 +147,7 @@ func main() {
 		_t3 = rt.Ptr(len(_t2))
 	}
 //line go_nil_slice_callbacks.kt:67:5
-	fmt.Println("interface method: null=" + strconv.FormatBool(_t1) + " size=" + rt.Str(_t3))
+	fmt.Println("interface method: null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t3))
 	c := NewCount()
 	rt.Must(rt.NotNil(io.MultiWriter(c)).Write(rt.Bytes(blank)))
 	fmt.Println("interface method, size only: " + strconv.Itoa(c.N))

@@ -118,7 +118,7 @@ func main() {
 					switch e := rt.ToThrowable(_t1).(type) {
 					case *Boom:
 //line codegen_papercuts.kt:41:9
-						fmt.Println("never: " + rt.Str(e.Message()))
+						fmt.Println("never: " + rt.StrString(e.Message()))
 					default:
 //line codegen_papercuts.kt:38:5
 						panic(_t1)
@@ -139,7 +139,7 @@ func main() {
 					switch e := rt.ToThrowable(_t2).(type) {
 					case *Boom:
 //line codegen_papercuts.kt:46:9
-						fmt.Println("caught " + rt.Str(e.Message()))
+						fmt.Println("caught " + rt.StrString(e.Message()))
 					default:
 //line codegen_papercuts.kt:43:5
 						panic(_t2)
@@ -160,7 +160,7 @@ func main() {
 					switch e := rt.ToThrowable(_t3).(type) {
 					case *Boom:
 //line codegen_papercuts.kt:56:9
-						fmt.Println("scope: " + rt.Str(e.Message()))
+						fmt.Println("scope: " + rt.StrString(e.Message()))
 					default:
 //line codegen_papercuts.kt:50:5
 						panic(_t3)
@@ -188,7 +188,7 @@ func main() {
 					switch e := rt.ToThrowable(_t4).(type) {
 					case *Boom:
 //line codegen_papercuts.kt:61:9
-						fmt.Println("timeout: " + rt.Str(e.Message()))
+						fmt.Println("timeout: " + rt.StrString(e.Message()))
 					default:
 //line codegen_papercuts.kt:58:5
 						panic(_t4)

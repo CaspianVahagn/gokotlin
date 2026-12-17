@@ -247,7 +247,7 @@ func main() {
 	counts.Put(NewTag("GO"), 2)
 	counts.Put(NewTag("kotlin"), 3)
 	fmt.Println(counts.Len())
-	fmt.Println(rt.Str(counts.Lookup(NewTag("go"))))
+	fmt.Println(rt.StrInt(counts.Lookup(NewTag("go"))))
 	fmt.Println(counts.Has(NewTag("KOTLIN")))
 	fmt.Println(rt.ToString(counts))
 	for t, n := range counts.All() {
@@ -285,7 +285,7 @@ func main() {
 //line map_custom_equals.kt:42:5
 	measures := rt.HashMapOf[*Measure, string](rt.Entry[*Measure, string]{Key: NewMeasure(1.5, "m"), Value: "a"}, rt.Entry[*Measure, string]{Key: NewMeasure(1.5, "m"), Value: "b"}, rt.Entry[*Measure, string]{Key: NewMeasure(2.0, "m"), Value: "c"})
 	fmt.Println(measures.Len())
-	fmt.Println(rt.Str(measures.Lookup(NewMeasure(1.5, "m"))))
+	fmt.Println(rt.StrString(measures.Lookup(NewMeasure(1.5, "m"))))
 //line map_custom_equals.kt:46:5
 	shapes := rt.HashSetOf[Shape](NewShape(3), NewSquare())
 	fmt.Println(shapes.Len())

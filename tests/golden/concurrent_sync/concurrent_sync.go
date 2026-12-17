@@ -123,7 +123,7 @@ func main() {
 	wg.Wait()
 	closed.Store(true)
 	fmt.Println("counter=" + strconv.Itoa(counter.Get()) + " hits=" + strconv.FormatInt(hits.Load(), 10) + " bytes=" + strconv.FormatInt(bytes.Load(), 10) + " closed=" + strconv.FormatBool(closed.Load()) + " initialised=" + strconv.Itoa(initialised))
-	fmt.Println("keys=" + strconv.FormatBool(registry.Find("k0") != nil) + " missing=" + rt.Str(registry.Find("zz")))
+	fmt.Println("keys=" + strconv.FormatBool(registry.Find("k0") != nil) + " missing=" + rt.StrInt(registry.Find("zz")))
 //line concurrent_sync.kt:52:5
 	mu := &sync.Mutex{}
 	defer func() {
@@ -133,7 +133,7 @@ func main() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line concurrent_sync.kt:56:9
-				fmt.Println("caught " + rt.Str(e.Message()) + ", locked again: " + strconv.FormatBool(mu.TryLock()))
+				fmt.Println("caught " + rt.StrString(e.Message()) + ", locked again: " + strconv.FormatBool(mu.TryLock()))
 			default:
 //line concurrent_sync.kt:53:5
 				panic(_t1)

@@ -41,7 +41,7 @@ func Describe(ctx context.Context) string {
 		_t1 = rt.Ptr(id.Value)
 	}
 //line concurrent_context.kt:16:5
-	return "deadline=" + strconv.FormatBool(deadline) + " id=" + rt.Str(_t1)
+	return "deadline=" + strconv.FormatBool(deadline) + " id=" + rt.StrString(_t1)
 }
 
 //line concurrent_context.kt:19:1

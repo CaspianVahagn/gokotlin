@@ -56,7 +56,7 @@ func ClosedChannel(ctx context.Context) {
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line channels.kt:23:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrString(_t2))
 	func() {
 //line channels.kt:24:5
 		defer func() {
@@ -66,7 +66,7 @@ func ClosedChannel(ctx context.Context) {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.ClosedReceiveChannelException:
 //line channels.kt:27:9
-					fmt.Println("receive: " + rt.Str(e.Message()))
+					fmt.Println("receive: " + rt.StrString(e.Message()))
 				default:
 //line channels.kt:24:5
 					panic(_t3)
@@ -90,7 +90,7 @@ func ClosedChannel(ctx context.Context) {
 		_t6 = rt.Ptr(r.Value())
 	}
 //line channels.kt:30:5
-	fmt.Println("closed=" + strconv.FormatBool(_t4) + " success=" + strconv.FormatBool(_t5) + " value=" + rt.Str(_t6))
+	fmt.Println("closed=" + strconv.FormatBool(_t4) + " success=" + strconv.FormatBool(_t5) + " value=" + rt.StrString(_t6))
 	func() {
 //line channels.kt:31:5
 		defer func() {
@@ -100,7 +100,7 @@ func ClosedChannel(ctx context.Context) {
 				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.ClosedSendChannelException:
 //line channels.kt:34:9
-					fmt.Println("send: " + rt.Str(e.Message()))
+					fmt.Println("send: " + rt.StrString(e.Message()))
 				default:
 //line channels.kt:31:5
 					panic(_t7)
@@ -162,7 +162,7 @@ func TryOperations() {
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line channels.kt:46:5
-	fmt.Println("tryReceive: " + rt.Str(_t2))
+	fmt.Println("tryReceive: " + rt.StrInt(_t2))
 	rt.CloseChannel(ch)
 	fmt.Println("trySend closed: " + strconv.FormatBool(rt.TrySend(ch, 3).IsClosed()))
 	fmt.Println("tryReceive closed: " + strconv.FormatBool(rt.TryReceive(ch).IsClosed()))
@@ -223,7 +223,7 @@ func FailingProducer(ctx context.Context) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line channels.kt:99:9
-				fmt.Println("scope threw: " + rt.Str(e.Message()))
+				fmt.Println("scope threw: " + rt.StrString(e.Message()))
 			default:
 //line channels.kt:90:5
 				panic(_t1)

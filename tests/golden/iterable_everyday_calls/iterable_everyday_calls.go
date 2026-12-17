@@ -753,7 +753,7 @@ loop3:
 				switch e := rt.ToThrowable(_t38).(type) {
 				case rt.NoSuchElementException:
 //line iterable_everyday_calls.kt:105:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line iterable_everyday_calls.kt:102:5
 					panic(_t38)
@@ -790,7 +790,7 @@ loop3:
 				switch e := rt.ToThrowable(_t40).(type) {
 				case rt.NoSuchElementException:
 //line iterable_everyday_calls.kt:110:9
-					fmt.Println(rt.Str(e.Message()))
+					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line iterable_everyday_calls.kt:107:5
 					panic(_t40)
@@ -839,7 +839,7 @@ loop3:
 //line iterable_everyday_calls.kt:115:20
 		first_3 = false
 //line iterable_everyday_calls.kt:115:20
-		result_10 += rt.Str(element)
+		result_10 += rt.StrInt(element)
 	}
 //line iterable_everyday_calls.kt:115:5
 	fmt.Println(result_10)
@@ -926,7 +926,7 @@ loop3:
 		_t47 = rt.Ptr(total_11)
 	}
 //line iterable_everyday_calls.kt:124:5
-	fmt.Println(rt.Str(_t47))
+	fmt.Println(rt.StrInt(_t47))
 	maybeShapes = nil
 	var _t49 *int
 //line iterable_everyday_calls.kt:126:26
@@ -946,7 +946,7 @@ loop3:
 		_t49 = rt.Ptr(total_12)
 	}
 //line iterable_everyday_calls.kt:126:5
-	fmt.Println(rt.Str(_t49))
+	fmt.Println(rt.StrInt(_t49))
 //line iterable_everyday_calls.kt:129:5
 	ages := map[string]int{"ann": 31, "bob": 25, "cy": 40}
 	_t51 := rt.SliceIterable[int](rt.Values(ages))

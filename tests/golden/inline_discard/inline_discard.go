@@ -98,7 +98,7 @@ func DiscardedInTry() {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line inline_discard.kt:25:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 			default:
 //line inline_discard.kt:19:5
 				panic(_t1)
@@ -170,7 +170,7 @@ func NeverCompletes() int {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line inline_discard.kt:34:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line inline_discard.kt:31:5
 					panic(_t1)

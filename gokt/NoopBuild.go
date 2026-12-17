@@ -1614,7 +1614,7 @@ func BuildDigestCommand(s *Settings, version string, args []string) (result_1 in
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
 //line ../../../src/main/kotlin/NoopBuild.kt:511:9
-				Eprintln("delegate: " + rt.Str(e.Message()))
+				Eprintln("delegate: " + rt.StrString(e.Message()))
 				result_1 = 3
 			default:
 //line ../../../src/main/kotlin/NoopBuild.kt:503:5

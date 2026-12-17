@@ -344,7 +344,7 @@ func main() {
 		_t8 = rt.Ptr(_t7.Area())
 	}
 //line top_level_iface_var.kt:93:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.StrInt(_t8))
 	Maybe = nil
 	_t9 := Maybe
 //line top_level_iface_var.kt:95:20
@@ -355,7 +355,7 @@ func main() {
 		_t10 = rt.Ptr(_t9.Area())
 	}
 //line top_level_iface_var.kt:95:5
-	fmt.Println(rt.Str(_t10))
+	fmt.Println(rt.StrInt(_t10))
 	Maybe = NewSquare(4)
 	_t11 := Maybe
 //line top_level_iface_var.kt:97:20
@@ -366,7 +366,7 @@ func main() {
 		_t12 = rt.Ptr(_t11.Area())
 	}
 //line top_level_iface_var.kt:97:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.StrInt(_t12))
 	fmt.Println(SomeBase.Who())
 	SomeBase = NewBase()
 	fmt.Println(SomeBase.Who())
@@ -448,7 +448,7 @@ func main() {
 		_t17 = rt.Ptr(_t16.Area())
 	}
 //line top_level_iface_var.kt:138:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.StrInt(_t17))
 	h := NewHolder()
 	h.Xs = NewCountdown(2)
 	_t18 := h.Xs

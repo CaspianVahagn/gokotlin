@@ -261,7 +261,7 @@ func (m MaybeName) OrDefault() string {
 //line value_class_over_interface.kt:74:1
 func (m MaybeName) String() string {
 //line value_class_over_interface.kt:74:1
-	return "MaybeName(s=" + rt.Str(m.s_) + ")"
+	return "MaybeName(s=" + rt.StrString(m.s_) + ")"
 }
 
 //line value_class_over_interface.kt:74:1
@@ -671,5 +671,5 @@ func main() {
 	fmt.Println(NewNested(h).H().W() == o)
 //line value_class_over_interface.kt:144:5
 	fmt.Println(rt.HashSetOf[Html](NewHtml(o), h).Len())
-	fmt.Println(rt.Str(rt.HashMapOf[Html, int](rt.Entry[Html, int]{Key: h, Value: 1}).Lookup(NewHtml(o))))
+	fmt.Println(rt.StrInt(rt.HashMapOf[Html, int](rt.Entry[Html, int]{Key: h, Value: 1}).Lookup(NewHtml(o))))
 }

@@ -828,7 +828,7 @@ func main() {
 	fmt.Println(rt.ListContains(ps, NewPoint(0.0, 0.0)))
 	fmt.Println(NewLine(NewPoint(nan, 1.0), NewPoint(1.0, 1.0)).Equals(NewLine(NewPoint(nan, 1.0), NewPoint(1.0, 1.0))))
 	fmt.Println(NewTagged(KindA, NewName("x")) == NewTagged(KindA, NewName("x")))
-	fmt.Println(rt.Str(rt.Lookup(map[Tagged]int{NewTagged(KindB, NewName("y")): 1}, NewTagged(KindB, NewName("y")))))
+	fmt.Println(rt.StrInt(rt.Lookup(map[Tagged]int{NewTagged(KindB, NewName("y")): 1}, NewTagged(KindB, NewName("y")))))
 	fmt.Println(All(NewSegment(1, 1), NewSegment(2, 2)))
 	fmt.Println(Same(NewPoint(nan, 0.0), NewPoint(nan, 0.0)))
 	fmt.Println(Same(NewSegment(1, 1), NewSegment(1, 1)))
@@ -837,8 +837,8 @@ func main() {
 	fmt.Println(Pick(NewPoint(1.0, 2.0)))
 	fmt.Println(SegmentEmpty().String())
 	fmt.Println(SegmentOf(3).String())
-	fmt.Println(rt.Str(rt.Lookup(map[KKey]string{NewK(NewSegment(1, 2), 3).AsKey(): "k"}, NewK(NewSegment(1, 2), 3).AsKey())))
-	fmt.Println(rt.Str(rt.Lookup(map[rt.PairKey[Segment, int]]string{rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}): "p"}, rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}))))
+	fmt.Println(rt.StrString(rt.Lookup(map[KKey]string{NewK(NewSegment(1, 2), 3).AsKey(): "k"}, NewK(NewSegment(1, 2), 3).AsKey())))
+	fmt.Println(rt.StrString(rt.Lookup(map[rt.PairKey[Segment, int]]string{rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}): "p"}, rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}))))
 	var miss rt.Opt[Segment]
 	fmt.Println(rt.ToString(miss))
 	pa := rt.Some(NewPoint(nan, 1.0))
@@ -861,6 +861,6 @@ func main() {
 	fmt.Println(NewCelsius(0.0).Equals(NewCelsius(math.Copysign(0, -1))))
 	fmt.Println(!NewCelsius(0.0).Equals(NewCelsius(math.Copysign(0, -1))))
 	fmt.Println(rt.HashSetOf[Celsius](NewCelsius(nan), NewCelsius(nan)).Len())
-	fmt.Println(rt.Str(rt.Lookup(map[TaggedKeyKey]string{NewTaggedKey(NewTagged(KindA, NewName("x"))).AsKey(): "tk"}, NewTaggedKey(NewTagged(KindA, NewName("x"))).AsKey())))
+	fmt.Println(rt.StrString(rt.Lookup(map[TaggedKeyKey]string{NewTaggedKey(NewTagged(KindA, NewName("x"))).AsKey(): "tk"}, NewTaggedKey(NewTagged(KindA, NewName("x"))).AsKey())))
 	fmt.Println(NewPos(3, 4).String())
 }

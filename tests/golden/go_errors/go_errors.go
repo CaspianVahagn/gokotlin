@@ -26,7 +26,7 @@ func main() {
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line go_errors.kt:8:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrInt(_t2))
 //line go_errors.kt:10:9
 	if _, err := strconv.Atoi("x"); err != nil {
 //line go_errors.kt:10:9

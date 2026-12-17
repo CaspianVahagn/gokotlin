@@ -308,7 +308,7 @@ func BindStubsCommand(args []string) int {
 //line ../../../src/main/kotlin/BindCommands.kt:73:9
 					_t15 = true
 				case *BindProblem:
-					Note("cannot bind the Go packages: " + rt.Str(e.Message()))
+					Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
 					_t16 = 1
 //line ../../../src/main/kotlin/BindCommands.kt:76:9
 					_t15 = true

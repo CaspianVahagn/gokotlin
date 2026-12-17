@@ -31,7 +31,7 @@ func main() {
 	counts := map[string]int{}
 	counts["station"] = 1
 	semi := 7
-	fmt.Println(rt.Str(rt.Lookup(counts, string(rt.Bytes(buf[0:semi])))))
+	fmt.Println(rt.StrInt(rt.Lookup(counts, string(rt.Bytes(buf[0:semi])))))
 	fmt.Println(string(rt.Bytes(buf[semi+1 : semi+5])))
 	fmt.Println(strutil.Trim(string(rt.Bytes(buf[13:]))))
 //line bytearray_view.kt:26:5

@@ -68,7 +68,14 @@ object Templates {
 
     /** A nullable value type (a box, S3-09) as the Go string Kotlin prints: its value, or `null`. */
     fun nullableToString(fq: String?, e: GoExpr, pos: SourcePos?, imports: ImportRegistry): GoExpr {
-        val name = when (fq) { "kotlin.Double" -> "StrDouble"; "kotlin.Float" -> "StrFloat"; "kotlin.Char" -> "StrChar"; else -> "Str" }
+        // P-356: the value types with a direct conversion have their own helper (no box of the value, rt/null.go); the rest goes through fmt
+        val name = when (fq) {
+            "kotlin.Double" -> "StrDouble"; "kotlin.Float" -> "StrFloat"; "kotlin.Char" -> "StrChar"
+            "kotlin.Int" -> "StrInt"; "kotlin.Long" -> "StrLong"; "kotlin.Short" -> "StrShort"; "kotlin.Byte" -> "StrByte"
+            "kotlin.UInt" -> "StrUInt"; "kotlin.ULong" -> "StrULong"; "kotlin.UShort" -> "StrUShort"; "kotlin.UByte" -> "StrUByte"
+            "kotlin.Boolean" -> "StrBool"; "kotlin.String" -> "StrString"
+            else -> "Str"
+        }
         return Call(Selector(Ident(imports.use(RT)), name), listOf(e), pos = pos)
     }
 

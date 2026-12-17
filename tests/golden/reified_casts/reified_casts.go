@@ -65,7 +65,7 @@ func main() {
 			_t3 = rt.Ptr(p_2.N)
 		}
 //line reified_casts.kt:20:5
-		return "b" + rt.Str(_t3)
+		return "b" + rt.StrInt(_t3)
 	})
 //line reified_casts.kt:21:8
 	for _, it := range *Hs {

@@ -49,7 +49,7 @@ func main() {
 		_t3 = rt.Ptr(first.Value())
 	}
 //line go_iface_result.kt:12:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrInt(_t3))
 	var _t4 *rt.Result[int]
 //line go_iface_result.kt:13:25
 	func() {

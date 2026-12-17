@@ -90,16 +90,26 @@ func main() {
 //line concurrent_suspend_bridge.kt:46:5
 		g := rt.NewGroup(_t1)
 //line concurrent_suspend_bridge.kt:46:5
-		gctx := g.Context()
-		for id := 1; id <= 3; id++ {
-//line concurrent_suspend_bridge.kt:47:26
-			g.Go(func() {
-//line concurrent_suspend_bridge.kt:47:37
-				names <- UserName(gctx, id)
-			})
-		}
+		func() {
 //line concurrent_suspend_bridge.kt:46:5
-		g.Wait()
+			defer func() {
+//line concurrent_suspend_bridge.kt:46:5
+				g.Release()
+//line concurrent_suspend_bridge.kt:46:5
+			}()
+//line concurrent_suspend_bridge.kt:46:5
+			gctx := g.Context()
+			for id := 1; id <= 3; id++ {
+//line concurrent_suspend_bridge.kt:47:26
+				g.Go(func() {
+//line concurrent_suspend_bridge.kt:47:37
+					names <- UserName(gctx, id)
+				})
+			}
+//line concurrent_suspend_bridge.kt:46:5
+			g.Wait()
+//line concurrent_suspend_bridge.kt:46:5
+		}()
 	}
 //line concurrent_suspend_bridge.kt:49:11
 	close(names)
@@ -120,7 +130,7 @@ func main() {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line concurrent_suspend_bridge.kt:71:9
-					fmt.Println("group failed: " + rt.Str(e.Message()))
+					fmt.Println("group failed: " + rt.StrString(e.Message()))
 				default:
 //line concurrent_suspend_bridge.kt:55:5
 					panic(_t2)
@@ -132,30 +142,39 @@ func main() {
 //line concurrent_suspend_bridge.kt:56:9
 		g_1 := rt.NewGroup(_t3)
 //line concurrent_suspend_bridge.kt:56:9
-		gctx := g_1.Context()
-		g_1.Go(func() {
-			defer func() {
-//line concurrent_suspend_bridge.kt:58:17
-				if _t4 := recover(); _t4 != nil {
-//line concurrent_suspend_bridge.kt:58:17
-					switch e := rt.ToThrowable(_t4).(type) {
-					case rt.Throwable:
-//line concurrent_suspend_bridge.kt:61:21
-						fmt.Println("sibling stopped early")
-						panic(e)
-					}
-				}
-//line concurrent_suspend_bridge.kt:58:17
-			}()
-			SlowFetch(gctx, server.URL+"/slow")
-		})
-//line concurrent_suspend_bridge.kt:65:13
-		g_1.Go(func() {
-			<-entered
-			panic(rt.NewIllegalStateException(rt.Ptr("shard down"), nil))
-		})
+		defer func() {
 //line concurrent_suspend_bridge.kt:56:9
-		g_1.Wait()
+			g_1.Release()
+//line concurrent_suspend_bridge.kt:56:9
+		}()
+//line concurrent_suspend_bridge.kt:56:9
+		{
+//line concurrent_suspend_bridge.kt:56:9
+			gctx := g_1.Context()
+			g_1.Go(func() {
+				defer func() {
+//line concurrent_suspend_bridge.kt:58:17
+					if _t4 := recover(); _t4 != nil {
+//line concurrent_suspend_bridge.kt:58:17
+						switch e := rt.ToThrowable(_t4).(type) {
+						case rt.Throwable:
+//line concurrent_suspend_bridge.kt:61:21
+							fmt.Println("sibling stopped early")
+							panic(e)
+						}
+					}
+//line concurrent_suspend_bridge.kt:58:17
+				}()
+				SlowFetch(gctx, server.URL+"/slow")
+			})
+//line concurrent_suspend_bridge.kt:65:13
+			g_1.Go(func() {
+				<-entered
+				panic(rt.NewIllegalStateException(rt.Ptr("shard down"), nil))
+			})
+//line concurrent_suspend_bridge.kt:56:9
+			g_1.Wait()
+		}
 //line concurrent_suspend_bridge.kt:55:5
 	}()
 //line concurrent_suspend_bridge.kt:75:5
@@ -168,7 +187,7 @@ func main() {
 				switch e := rt.ToThrowable(_t4).(type) {
 				case *IdTooBig:
 //line concurrent_suspend_bridge.kt:80:9
-					fmt.Println("group threw: " + rt.Str(e.Message()))
+					fmt.Println("group threw: " + rt.StrString(e.Message()))
 				default:
 //line concurrent_suspend_bridge.kt:75:5
 					panic(_t4)
@@ -180,13 +199,22 @@ func main() {
 //line concurrent_suspend_bridge.kt:76:9
 		g_2 := rt.NewGroup(_t5)
 //line concurrent_suspend_bridge.kt:76:9
-		gctx := g_2.Context()
-		g_2.Go(func() {
-//line concurrent_suspend_bridge.kt:77:18
-			fmt.Println(UserName(gctx, 500))
-		})
+		defer func() {
 //line concurrent_suspend_bridge.kt:76:9
-		g_2.Wait()
+			g_2.Release()
+//line concurrent_suspend_bridge.kt:76:9
+		}()
+//line concurrent_suspend_bridge.kt:76:9
+		{
+//line concurrent_suspend_bridge.kt:76:9
+			gctx := g_2.Context()
+			g_2.Go(func() {
+//line concurrent_suspend_bridge.kt:77:18
+				fmt.Println(UserName(gctx, 500))
+			})
+//line concurrent_suspend_bridge.kt:76:9
+			g_2.Wait()
+		}
 //line concurrent_suspend_bridge.kt:75:5
 	}()
 //line concurrent_suspend_bridge.kt:84:38

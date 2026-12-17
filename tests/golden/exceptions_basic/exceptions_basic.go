@@ -92,7 +92,7 @@ func (b *BaseExBase) isBaseEx() {}
 //line exceptions_basic.kt:6:10
 func (b *BaseExBase) Describe() string {
 //line exceptions_basic.kt:6:52
-	return "base " + rt.Str(b.self.Message())
+	return "base " + rt.StrString(b.self.Message())
 }
 
 //line exceptions_basic.kt:5:1
@@ -158,7 +158,7 @@ func main() {
 //line exceptions_basic.kt:16:1
 	defer rt.Uncaught()
 	e := rt.NewIllegalStateException(rt.Ptr("x"), rt.NewRuntimeException(rt.Ptr("y"), nil))
-	fmt.Println(rt.Str(e.Message()))
+	fmt.Println(rt.StrString(e.Message()))
 	_t1 := e.Cause()
 //line exceptions_basic.kt:19:22
 	var _t2 *string
@@ -168,16 +168,16 @@ func main() {
 		_t2 = _t1.Message()
 	}
 //line exceptions_basic.kt:19:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.StrString(_t2))
 	fmt.Println(e)
 	fmt.Println(rt.NewIllegalArgumentException(nil, nil))
-	fmt.Println(rt.Str(rt.NewIllegalArgumentException(nil, nil).Message()))
+	fmt.Println(rt.StrString(rt.NewIllegalArgumentException(nil, nil).Message()))
 	fmt.Println(rt.NewRuntimeExceptionCause(e))
-	fmt.Println(rt.Str(rt.NewThrowable(rt.Ptr("plain"), nil).Message()))
+	fmt.Println(rt.StrString(rt.NewThrowable(rt.Ptr("plain"), nil).Message()))
 //line exceptions_basic.kt:26:5
 	a := NewAppEx("boom")
 	fmt.Println(a.String())
-	fmt.Println(rt.Str(a.Message()))
+	fmt.Println(rt.StrString(a.Message()))
 	var t rt.Throwable = a
 	fmt.Println(rt.Is[rt.Exception](t))
 	fmt.Println(rt.Is[rt.Throwable](t))
@@ -208,10 +208,10 @@ func main() {
 		_t3 = maybe.Message()
 	}
 //line exceptions_basic.kt:52:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.StrString(_t3))
 	fmt.Println(strings.HasPrefix(rt.StackTraceToString(a), "AppEx: boom"))
 	var any_ any = a
 	fmt.Println(rt.Is[rt.Exception](any_))
 	fmt.Println(rt.Is[rt.Error](any_))
-	fmt.Println(rt.Str(rt.As[rt.Exception](any_, "kotlin.Exception").Message()))
+	fmt.Println(rt.StrString(rt.As[rt.Exception](any_, "kotlin.Exception").Message()))
 }

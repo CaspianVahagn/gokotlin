@@ -56,7 +56,7 @@ func FirstNegative(xs []int) (result int) {
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.IllegalStateException:
 //line try_finally_infinite_loop.kt:41:9
-				fmt.Println("caught " + rt.Str(e.Message()))
+				fmt.Println("caught " + rt.StrString(e.Message()))
 				result = 0
 			default:
 //line try_finally_infinite_loop.kt:34:5
@@ -96,7 +96,7 @@ func FirstEven(xs []int) int {
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line try_finally_infinite_loop.kt:56:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line try_finally_infinite_loop.kt:49:5
 					panic(_t3)
@@ -476,7 +476,7 @@ func main() {
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line try_finally_infinite_loop.kt:204:9
-					fmt.Println("caught " + rt.Str(e.Message()))
+					fmt.Println("caught " + rt.StrString(e.Message()))
 				default:
 //line try_finally_infinite_loop.kt:201:5
 					panic(_t1)

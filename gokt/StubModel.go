@@ -293,7 +293,7 @@ func ParseBindPackage(text string) *BindPackage {
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *JsonException:
 //line ../../../src/main/kotlin/StubModel.kt:107:9
-					panic(NewStubGenException("bind JSON: " + rt.Str(e.Message())))
+					panic(NewStubGenException("bind JSON: " + rt.StrString(e.Message())))
 				default:
 //line ../../../src/main/kotlin/StubModel.kt:104:13
 					panic(_t2)
@@ -326,7 +326,7 @@ func ParseBindPackage(text string) *BindPackage {
 //line ../../../src/main/kotlin/StubModel.kt:111:9
 	if !rt.EqVal(version, BIND_SCHEMA_VERSION) {
 //line ../../../src/main/kotlin/StubModel.kt:111:41
-		panic(NewStubGenException("bind JSON schema version " + rt.Str(version) + " is not supported (this generator reads " + strconv.Itoa(BIND_SCHEMA_VERSION) + ")"))
+		panic(NewStubGenException("bind JSON schema version " + rt.StrInt(version) + " is not supported (this generator reads " + strconv.Itoa(BIND_SCHEMA_VERSION) + ")"))
 	}
 	_t5 := bindStr(m, "path")
 //line ../../../src/main/kotlin/StubModel.kt:113:29
