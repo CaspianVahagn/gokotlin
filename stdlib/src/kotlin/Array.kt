@@ -280,8 +280,17 @@ public inline fun ByteArray.fill(element: Byte, fromIndex: Int = 0, toIndex: Int
     for (i in fromIndex until toIndex) this[i] = element
 }
 
-@GoIntrinsic("slices.Equal(\$0, \$1)")
+/** `bytes.Equal` over the same memory (P-382): the assembly `memequal`, not the element loop of `slices.Equal`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualBytes(\$0, \$1)")
 public infix fun ByteArray.contentEquals(other: ByteArray): Boolean
+
+/** The index of the first element equal to [element], or -1 (P-382): `bytes.IndexByte` over the same memory (SIMD), no copy. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexByte(\$0, \$1)")
+public fun ByteArray.indexOf(element: Byte): Int
+
+/** The index of the last element equal to [element], or -1 (P-382): `bytes.LastIndexByte` over the same memory. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LastIndexByte(\$0, \$1)")
+public fun ByteArray.lastIndexOf(element: Byte): Int
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun ByteArray.contentToString(): String
@@ -1153,7 +1162,9 @@ public inline fun ByteArray.count(predicate: (Byte) -> Boolean): Int = asList().
 public inline fun ByteArray.forEach(action: (Byte) -> Unit) = asList().forEach(action)
 public inline fun ByteArray.forEachIndexed(action: (index: Int, Byte) -> Unit) = asList().forEachIndexed(action)
 public inline fun ByteArray.indexOfFirst(predicate: (Byte) -> Boolean): Int = asList().indexOfFirst(predicate)
-public inline operator fun ByteArray.contains(element: Byte): Boolean = asList().contains(element)
+/** `x in bytes` (P-382): `bytes.IndexByte` over the same memory (SIMD). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexByte(\$0, \$1) >= 0")
+public operator fun ByteArray.contains(element: Byte): Boolean
 
 @get:GoIntrinsic("len(\$0) - 1")
 public val ShortArray.lastIndex: Int get() = size - 1

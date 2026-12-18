@@ -91,7 +91,7 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:12:5
 	fmt.Println(index)
-	fmt.Println(slices.Contains(bs, 104))
+	fmt.Println(rt.IndexByte(bs, 104) >= 0)
 	fmt.Println(len(bs) - 1)
 	fmt.Println(len(bs) > 0)
 	fmt.Println(len(bs) == 0)

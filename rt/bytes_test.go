@@ -242,3 +242,27 @@ func TestByteBuilder(t *testing.T) {
 		t.Fatal("reuse")
 	}
 }
+
+func TestByteArraySearchAndEquality(t *testing.T) {
+	b := []int8{1, 2, -3, 2}
+	for _, c := range []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"first", IndexByte(b, 2), 1},
+		{"last", LastIndexByte(b, 2), 3},
+		{"negative", IndexByte(b, -3), 2},
+		{"absent", IndexByte(b, 9), -1},
+		{"absent last", LastIndexByte(b, 9), -1},
+		{"nil", IndexByte(nil, 1), -1},
+		{"empty", LastIndexByte([]int8{}, 1), -1},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, c.got, c.want)
+		}
+	}
+	if !EqualBytes(nil, []int8{}) || !EqualBytes(b, []int8{1, 2, -3, 2}) || EqualBytes(b, b[:3]) || EqualBytes(b, []int8{1, 2, 3, 2}) {
+		t.Error("EqualBytes")
+	}
+}

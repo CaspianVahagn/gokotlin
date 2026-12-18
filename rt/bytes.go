@@ -1,6 +1,9 @@
 package rt
 
-import "unsafe"
+import (
+	"bytes"
+	"unsafe"
+)
 
 // Kotlin's ByteArray (and `List<Byte>`) is the Go `[]int8` (D3, P-166): Kotlin's Byte is signed. Go code reads bytes as `[]byte`, so the two meet here,
 // always as a view of the same memory, never as a copy: a typed `[]byte` parameter or result of a Go function (`rt.Bytes` / `rt.Int8s`, ADR-0009), and,
@@ -90,3 +93,12 @@ func UnsafeBytes(s string) []int8 {
 
 // AppendString is `ByteBuilder.append(String)` (P-333, MK-02): the UTF-8 bytes of s appended to b, Go's `append(b, s...)` without a temporary `[]byte`.
 func AppendString(b []int8, s string) []int8 { return Int8s(append(Bytes(b), s...)) }
+
+// IndexByte is Kotlin's `ByteArray.indexOf(c)`: the index of the first element equal to c, or -1 (`bytes.IndexByte` over the same memory, P-382).
+func IndexByte(b []int8, c int8) int { return bytes.IndexByte(view[byte](b), byte(c)) }
+
+// LastIndexByte is Kotlin's `ByteArray.lastIndexOf(c)`: the index of the last element equal to c, or -1 (`bytes.LastIndexByte`, P-382).
+func LastIndexByte(b []int8, c int8) int { return bytes.LastIndexByte(view[byte](b), byte(c)) }
+
+// EqualBytes is Kotlin's `a.contentEquals(b)` of two ByteArrays: the same length and elements; nil and empty are equal (`bytes.Equal`, P-382).
+func EqualBytes(a, b []int8) bool { return bytes.Equal(view[byte](a), view[byte](b)) }
