@@ -3,9 +3,9 @@
 # throwaway container with a pinned gh (scripts/docker/gh-release/). The container asks for the token itself; it sees only the release script, the
 # launcher's Build.kt (the tag check), CHANGELOG.md (the release notes) and build/release/<tag>, all read-only, runs as the calling user (so it can read them under any umask), with a read-only root file system, no capabilities and a tmpfs for gh's config.
 #
-#   scripts/github-release-docker.sh vX.Y.Z [--no-build]     --no-build reuses build/release/vX.Y.Z from an earlier run (its SHA256SUMS is checked)
+#   scripts/github-release-docker.sh X.Y.Z [--no-build]     --no-build reuses build/release/X.Y.Z from an earlier run (its SHA256SUMS is checked); X.Y.Z is the root tag of ADR-0037 (vX.Y.Z for the old tags)
 set -euo pipefail
-tag=${1:?usage: github-release-docker.sh vX.Y.Z [--no-build]}
+tag=${1:?usage: github-release-docker.sh X.Y.Z [--no-build]}
 opt=${2:-}
 case $opt in ''|--no-build) ;; *) echo "github-release-docker: unknown option $opt" >&2; exit 2;; esac
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

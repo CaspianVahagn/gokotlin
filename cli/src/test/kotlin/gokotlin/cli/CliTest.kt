@@ -514,8 +514,8 @@ class CliTest {
     fun `--version prints the gokt version and the pinned Kotlin version, --help lists every command with its options and the exit codes (P-03)`(@TempDir dir: Path) {
         val v = gokt(dir, "--version")
         assertEquals(0, v.code)
-        assertEquals("gokt ${BuildInfo.version} (Kotlin ${BuildInfo.kotlin})\n", v.out)
-        assertTrue(BuildInfo.version.startsWith("v") && BuildInfo.kotlin.matches(Regex("""\d+\.\d+\.\d+""")), v.out)
+        assertEquals("gokt ${BuildInfo.goVersion} (Kotlin ${BuildInfo.kotlin})\n", v.out)
+        assertTrue(BuildInfo.goVersion.startsWith("v") && BuildInfo.kotlin.matches(Regex("""\d+\.\d+\.\d+""")), v.out)
 
         for (flag in listOf("--help", "-h", "help")) {
             val h = gokt(dir, flag)

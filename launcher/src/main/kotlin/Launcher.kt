@@ -58,7 +58,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         return found
     }
 
-    fun versionLine(): String = "gokt $GOKT_VERSION (Kotlin $KOTLIN_VERSION)"
+    fun versionLine(): String = "gokt $GOKT_GO_VERSION (Kotlin $KOTLIN_VERSION)"
 
     /** The wrapper of the build that the project at [root] belongs to (the root of a workspace, P-169); Gradle started in [root] runs the tasks of that project. */
     private fun gradlew(root: String): String = join(gradleRootFor(root), if (go.runtime.GOOS == "windows") "gradlew.bat" else "gradlew")
@@ -274,7 +274,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         }
         if (command.name == "setup") {
             val flags = parseFlags(command, rest) ?: return 2
-            return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
+            return setup(s, flags["--version"]?.let { mavenVersionOf(it) } ?: versionFor(cwd()), tui)
         }
         // P-252c: a JVM front end (gokt-jvm, the Gradle plugin, the tests) started this gokt and compiles the requests itself, with its own toolchain
         val server = s.compileServer
@@ -342,8 +342,8 @@ fun nativeBind(s: Settings, version: String, classpath: String, c: Command, args
 
 /** The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's. */
 fun frontEndFormatMismatch(version: String, format: Int?): String =
-    "the compiler of the front end (gokotlin $version) reads compile requests of format ${format ?: "none"}, this gokt ($GOKT_VERSION) writes format $REQUEST_FORMAT: " +
-        "run the native gokt of version $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
+    "the compiler of the front end (gokotlin ${goVersionOf(version)}) reads compile requests of format ${format ?: "none"}, this gokt ($GOKT_GO_VERSION) writes format $REQUEST_FORMAT: " +
+        "run the native gokt of version ${goVersionOf(version)} (go install github.com/CaspianVahagn/gokotlin/gokt@${goVersionOf(version)})"
 
 /** The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check). */
 val REQUEST_COMMANDS = setOf("build", "run", "test", "debug", "export", "api-dump", "api-check")

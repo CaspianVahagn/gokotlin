@@ -52,7 +52,7 @@ fun toolchainRequestFormat(classpath: String): Int? {
 
 /** The line for a toolchain of [version] that reads request format [format] instead of [REQUEST_FORMAT]: the `gokt` of that version writes what it reads. */
 fun requestFormatMismatch(version: String, format: Int): String =
-    "gokotlin $version reads compile requests of format $format, this gokt ($GOKT_VERSION) writes format $REQUEST_FORMAT: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
+    "gokotlin ${goVersionOf(version)} reads compile requests of format $format, this gokt ($GOKT_GO_VERSION) writes format $REQUEST_FORMAT: use gokt ${goVersionOf(version)} (go install github.com/CaspianVahagn/gokotlin/gokt@${goVersionOf(version)})"
 
 /**
  * What a build asks of the compile, besides the project. [linePaths] is `relative`, `absolute` (`gokt debug`, `build --debug`, P-252b) or `none` (`gokt export --no-line`).
@@ -74,7 +74,7 @@ fun responseFile(project: ResolvedProject): String = join(project.work, "respons
 fun compileRequestJson(project: ResolvedProject, options: CompileOptions): String {
     val lines = ArrayList<String>()
     lines.add("\"format\": $REQUEST_FORMAT")
-    lines.add("\"gokt\": ${jsonString(GOKT_VERSION)}")
+    lines.add("\"gokt\": ${jsonString(GOKT_GO_VERSION)}")
     lines.add("\"command\": \"compile\"")
     lines.add("\"root\": ${jsonString(project.root)}")
     lines.add("\"module\": ${jsonString(project.module)}")

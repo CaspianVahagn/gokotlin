@@ -40,7 +40,7 @@ func property(text, key string) string {
 
 func main() {
 	if len(os.Args) < 3 {
-		fail("usage: launcher-gen <repo> <launcherDir> [vX.Y.Z]")
+		fail("usage: launcher-gen <repo> <launcherDir> [X.Y.Z]")
 	}
 	repo, out := os.Args[1], os.Args[2]
 	version := ""
@@ -56,9 +56,7 @@ func main() {
 	if version == "" {
 		fail("no version: gokt.version is missing from gradle.properties")
 	}
-	if !strings.HasPrefix(version, "v") {
-		version = "v" + version
-	}
+	// the Maven version as it is (ADR-0037: `X.Y.Z`; the Go version `vX.Y.Z` is derived from it by goVersionOf in launcher/); only a release up to v0.2.0-alpha.4 has a `v` here
 	toml := string(must(os.ReadFile(filepath.Join(repo, "gradle", "libs.versions.toml"))))
 	m := regexp.MustCompile(`(?m)^kotlin\s*=\s*"([^"]+)"`).FindStringSubmatch(toml)
 	if m == nil {

@@ -144,8 +144,8 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 
 //line ../../../src/main/kotlin/Launcher.kt:61:5
 func (l *Launcher) VersionLine() string {
-//line ../../../src/main/kotlin/Launcher.kt:61:78
-	return "gokt " + GOKT_VERSION + " (Kotlin " + KOTLIN_VERSION + ")"
+//line ../../../src/main/kotlin/Launcher.kt:61:81
+	return "gokt " + GOKT_GO_VERSION + " (Kotlin " + KOTLIN_VERSION + ")"
 }
 
 //line ../../../src/main/kotlin/Launcher.kt:62:1
@@ -877,13 +877,13 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:277:49
 			_t26 := _t24
 //line ../../../src/main/kotlin/Launcher.kt:277:55
-			_t25 = rt.Ptr(NormalizeVersion(_t26))
+			_t25 = rt.Ptr(MavenVersionOf(_t26))
 		}
 //line ../../../src/main/kotlin/Launcher.kt:277:29
 		var _t27 string
 //line ../../../src/main/kotlin/Launcher.kt:277:29
 		if _t25 == nil {
-//line ../../../src/main/kotlin/Launcher.kt:277:81
+//line ../../../src/main/kotlin/Launcher.kt:277:79
 			_t27 = VersionFor(l.cwd())
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:277:29
@@ -1089,17 +1089,19 @@ func NativeBind(s *Settings, version string, classpath string, c *Command, args 
 
 // The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's.
 func FrontEndFormatMismatch(version string, format *int) string {
-	var _t1 any
-//line ../../../src/main/kotlin/Launcher.kt:345:91
+	_t1 := GoVersionOf(version)
+//line ../../../src/main/kotlin/Launcher.kt:345:106
+	var _t2 any
+//line ../../../src/main/kotlin/Launcher.kt:345:106
 	if format == nil {
-//line ../../../src/main/kotlin/Launcher.kt:345:101
-		_t1 = "none"
+//line ../../../src/main/kotlin/Launcher.kt:345:116
+		_t2 = "none"
 	} else {
-//line ../../../src/main/kotlin/Launcher.kt:345:91
-		_t1 = rt.AnyOrNil(format)
+//line ../../../src/main/kotlin/Launcher.kt:345:106
+		_t2 = rt.AnyOrNil(format)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:346:111
-	return "the compiler of the front end (gokotlin " + version + ") reads compile requests of format " + rt.ToString(_t1) + ", this gokt (" + GOKT_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": run the native gokt of version " + version + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + version + ")"
+//line ../../../src/main/kotlin/Launcher.kt:346:141
+	return "the compiler of the front end (gokotlin " + _t1 + ") reads compile requests of format " + rt.ToString(_t2) + ", this gokt (" + GOKT_GO_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": run the native gokt of version " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
 //line ../../../src/main/kotlin/Launcher.kt:347:1

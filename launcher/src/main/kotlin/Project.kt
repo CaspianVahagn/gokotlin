@@ -180,7 +180,7 @@ fun gradleRootFor(projectRoot: String): String {
 }
 
 /**
- * The gokotlin release a project pins (ADR-0033 #2, P-132): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
+ * The gokotlin release a project pins (ADR-0033 #2, P-132), as its Maven version ([mavenVersionOf], ADR-0037): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
  * (or `settings.gradle.kts`), where the version may also be a variable (`val goktVersion = "v0.2.0"`, `gradle.properties`) or `"$goktVersion"`, or the plugin comes from a version
  * catalog (`alias(libs.plugins.gokotlin)`, `gradle/libs.versions.toml`). Null when there is no such line (outside a project, a project without Gradle).
  */
@@ -201,13 +201,35 @@ private fun pinnedIn(root: String): String? {
         val m = pluginLine.findStringSubmatch(text)
         if (m.size < 3) continue
         val found = if (m[1].isNotEmpty()) interpolated(m[1], build + "\n" + settings, properties) else definedValue(m[2], build + "\n" + settings, properties)
-        if (found != null) return normalizeVersion(found)
+        if (found != null) return mavenVersionOf(found)
     }
-    return catalogVersion(root)?.let { normalizeVersion(it) }
+    return catalogVersion(root)?.let { mavenVersionOf(it) }
 }
 
-/** `0.2.0` and `v0.2.0` are the same release; the tags and the Maven versions carry the `v`. */
-fun normalizeVersion(v: String): String = if (v.startsWith("v")) v else "v$v"
+/**
+ * The Go version (`vX.Y.Z`: the tags `rt/vX.Y.Z`, `gokt/vX.Y.Z`, `go install ...@`, `rt` in go.mod) of a Maven version (what the plugin line says, what JitPack serves, the jar names:
+ * `X.Y.Z`; the releases up to `v0.2.0-alpha.4` carry the `v` there too) (ADR-0037). The one place that derives it.
+ */
+fun goVersionOf(maven: String): String = "v" + maven.removePrefix("v")
+
+/**
+ * The Maven version (JitPack coordinates, jar names, toolchain identity) that a pin names (ADR-0037, P-95): the releases below `0.13.0-alpha` are tagged `vX.Y.Z`, so `0.9.0` and
+ * `v0.9.0` both mean `v0.9.0`; from `0.13.0-alpha` on the tag has no `v`, so `v0.13.0-alpha` and `0.13.0-alpha` both mean `0.13.0-alpha`. SemVer precedence, no network. The dry
+ * versions (`0.0.0-dry.1`, the release dry run publishes them to a local repository as written) are never prefixed.
+ */
+fun mavenVersionOf(pin: String): String {
+    val bare = pin.removePrefix("v")
+    if (bare.contains("-dry.")) return bare
+    // the version of this build is exact, whatever its number: a tree that is not bumped yet (`0.12.0-alpha` as built, JitPack has `v0.12.0-alpha`) pins and runs itself
+    if (bare == GOKT_VERSION.removePrefix("v")) return GOKT_VERSION
+    return if (compareGoVersions(bare, FIRST_UNPREFIXED_VERSION) < 0) "v$bare" else bare
+}
+
+/** The first release of the tag scheme without `v` (ADR-0037). */
+const val FIRST_UNPREFIXED_VERSION = "0.13.0-alpha"
+
+/** The Go version of this `gokt` (`gokt --version`, `go install ...gokt@`); [GOKT_VERSION] is its Maven version. */
+val GOKT_GO_VERSION: String = goVersionOf(GOKT_VERSION)
 
 /** The version the commands of this directory use: the one the project pins, else the version of this `gokt`. */
 fun versionFor(cwd: String): String {

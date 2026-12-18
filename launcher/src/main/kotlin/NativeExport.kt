@@ -218,7 +218,7 @@ fun exportCommand(s: Settings, version: String, classpath: String, p: ParsedComm
         note("nothing to export: the only package is the program's (the package of fun main is not exported)")
         return 1
     }
-    val toolchain = response.toolchain ?: version
+    val toolchain = goVersionOf(response.toolchain ?: version) // the Go version: it names `rt` in go.mod and README
     val kotlin = response.kotlin ?: KOTLIN_VERSION
 
     // go.mod, go.sum

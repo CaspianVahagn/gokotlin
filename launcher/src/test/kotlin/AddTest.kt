@@ -214,7 +214,7 @@ class AddTest {
         assertEquals(0, runInit(InitOptions(ws, "example.com/ws", null, false, null, "v1.2.3", false, true)))
         assertEquals(0, runAdd(parseAdd(listOf("app", "web"))!!, ws))
         val web = join(ws, "web")
-        assertEquals("v1.2.3", pinnedVersion(web))
+        assertEquals("1.2.3", pinnedVersion(web))
         assertEquals(ws, gradleRootFor(web))
         // a directory below a build that does not include it is a project of its own
         val stray = join(ws, "stray")

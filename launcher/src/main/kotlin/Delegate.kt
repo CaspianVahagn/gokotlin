@@ -47,7 +47,7 @@ fun ensureBind(s: Settings, version: String): String {
     if (isFile(exe) && isFile(api)) return exe
     if (lookPathResult("go").isFailure) throw GoktException("go is not on PATH: gokt needs Go 1.26 or newer to bind Go packages (https://go.dev/dl/)")
     ensureDir(bin)
-    note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
+    note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@${goVersionOf(version)})")
     // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
     var attempt = goInstallBind(bin, version, "GOPROXY=off")
     if (attempt.first != 0 || !isFile(exe) || !isFile(api)) attempt = goInstallBind(bin, version, null)
@@ -63,7 +63,7 @@ fun ensureBind(s: Settings, version: String): String {
 
 /** Runs `go install` of `gokt-bind` and `gokt-api` of [version] into [bin] ([proxy]: an extra `GOPROXY=...` entry); the exit code (127: go could not be started) and the output. */
 fun goInstallBind(bin: String, version: String, proxy: String?): Pair<Int, String> {
-    val cmd = command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version")
+    val cmd = command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@${goVersionOf(version)}", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@${goVersionOf(version)}")
     cmd.env = (environ() + (listOf("GOBIN=$bin", "GOWORK=off") + (if (proxy != null) listOf(proxy) else emptyList()))).toMutableList()
     val out = Buffer()
     cmd.stdout = out

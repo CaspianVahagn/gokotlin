@@ -307,7 +307,7 @@ class NativeDigestTest {
         val r = native(app, other, "build")
         assertEquals(2, r.code)
         assertFalse(Files.exists(marker))
-        val version = Files.readString(repo.resolve("launcher/src/main/kotlin/Build.kt")).substringAfter("GOKT_VERSION = \"").substringBefore('"')
+        val version = "v" + Files.readString(repo.resolve("launcher/src/main/kotlin/Build.kt")).substringAfter("GOKT_VERSION = \"").substringBefore('"').removePrefix("v") // the Go version
         assertEquals("gokt: gokotlin $version reads compile requests of format 2, this gokt ($version) writes format 1: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)\n", r.err)
     }
 

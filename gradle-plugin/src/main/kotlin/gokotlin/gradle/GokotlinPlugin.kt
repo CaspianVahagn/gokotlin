@@ -99,7 +99,7 @@ class GokotlinPlugin : Plugin<Project> {
             c.isCanBeConsumed = false
             c.isCanBeResolved = true
             c.defaultDependencies { deps ->
-                if (!ext.goktHome.isPresent) deps.add(project.dependencies.create("com.github.CaspianVahagn.gokotlin:cli:${ext.version.get()}"))
+                if (!ext.goktHome.isPresent) deps.add(project.dependencies.create("com.github.CaspianVahagn.gokotlin:cli:${mavenVersionOf(ext.version.get())}"))
             }
         }
         val toolchain = project.files(toolchainConfig, project.provider {

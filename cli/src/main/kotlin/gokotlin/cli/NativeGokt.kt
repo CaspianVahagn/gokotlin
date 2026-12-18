@@ -57,11 +57,11 @@ object NativeGokt {
     ): Int {
         val command = args.firstOrNull() ?: return 2
         env[GUARD]?.takeIf { it.isNotEmpty() }?.let {
-            err.println("gokt: $it is not the native gokt: it started gokt-jvm again for gokt $command; install the native one (go install $MODULE@${BuildInfo.version}) or set GOKT_NATIVE to it")
+            err.println("gokt: $it is not the native gokt: it started gokt-jvm again for gokt $command; install the native one (go install $MODULE@${BuildInfo.goVersion}) or set GOKT_NATIVE to it")
             return 1
         }
         val bin = try { locate(env, distLib, err) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 } ?: run {
-            err.println("gokt: gokt-jvm $command runs the native gokt, which is not installed: go install $MODULE@${BuildInfo.version} (or set GOKT_NATIVE to its path)")
+            err.println("gokt: gokt-jvm $command runs the native gokt, which is not installed: go install $MODULE@${BuildInfo.goVersion} (or set GOKT_NATIVE to its path)")
             return 1
         }
         if (verboseEnabled(env)) err.println("gokt: gokt-jvm $command runs the native gokt $bin")
@@ -129,7 +129,7 @@ object NativeGokt {
         BindSetup.checkoutRoot(distLib)?.takeIf { Files.isRegularFile(it.resolve("gokt/go.mod")) }?.let { repo -> buildCheckout(repo, env, err)?.let { return it } }
         val bin = installDir(env)
         bin.resolve(exe).takeIf { Files.isRegularFile(it) && Files.isExecutable(it) }?.let { return it }
-        onPath(env["PATH"] ?: env["Path"])?.takeIf { versionOf(it, env) == BuildInfo.version }?.let { return it }
+        onPath(env["PATH"] ?: env["Path"])?.takeIf { versionOf(it, env) == BuildInfo.goVersion }?.let { return it }
         return install(bin, env, err)
     }
 
@@ -167,7 +167,7 @@ object NativeGokt {
      */
     private fun install(bin: Path, env: Map<String, String>, err: PrintStream): Path? {
         val go = onPath(env["PATH"] ?: env["Path"], if (windows) "go.exe" else "go") ?: return null
-        val version = BuildInfo.version
+        val version = BuildInfo.goVersion // the Go version: go install ...@ and the tag gokt/vX.Y.Z
         err.println("gokt: installing the native gokt $version (go install $MODULE@$version)")
         val cache = cacheProxy(go, env)
         var attempt = (if (cache == null) null else goInstall(go, bin, version, cache, env, err)) ?: Pair(1, "")

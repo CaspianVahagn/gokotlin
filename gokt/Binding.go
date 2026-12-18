@@ -3462,7 +3462,7 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 		}
 //line ../../../src/main/kotlin/Binding.kt:855:13
 		r = g.go_(_t3, result_2)
-		if !slices.Equal(rt.Int8s(rt.Must(os.ReadFile(filepath.Join(tmp, "go.mod")))), goMod) {
+		if !rt.EqualBytes(rt.Int8s(rt.Must(os.ReadFile(filepath.Join(tmp, "go.mod")))), goMod) {
 //line ../../../src/main/kotlin/Binding.kt:856:70
 			_t2 = map[string]string{}
 //line ../../../src/main/kotlin/Binding.kt:856:70
@@ -4248,7 +4248,7 @@ func WriteIfChanged(target string, text string) bool {
 		info = _t1.Value()
 	}
 //line ../../../src/main/kotlin/Binding.kt:1040:9
-	if info != nil && info.Mode().IsRegular() && info.Size() == int64(len(bytes)) && slices.Equal(rt.Int8s(rt.Must(os.ReadFile(target))), bytes) {
+	if info != nil && info.Mode().IsRegular() && info.Size() == int64(len(bytes)) && rt.EqualBytes(rt.Int8s(rt.Must(os.ReadFile(target))), bytes) {
 //line ../../../src/main/kotlin/Binding.kt:1040:129
 		return false
 	}

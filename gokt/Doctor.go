@@ -193,7 +193,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	show := func(status string, what string, text string) {
 		row(status, what, text, tui_)
 	}
-	fmt.Println("gokt " + GOKT_VERSION + " (Kotlin " + KOTLIN_VERSION + "), home " + s.Home)
+	fmt.Println("gokt " + GOKT_GO_VERSION + " (Kotlin " + KOTLIN_VERSION + "), home " + s.Home)
 	root := FindProjectRoot(cwd)
 //line ../../../src/main/kotlin/Doctor.kt:67:5
 	var workspace *string
@@ -510,7 +510,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 		_t26 = bind
 	} else {
 //line ../../../src/main/kotlin/Doctor.kt:150:88
-		_t26 = "not installed for " + version + ": the first build runs go install github.com/CaspianVahagn/gokotlin/bind@" + version
+		_t26 = "not installed for " + version + ": the first build runs go install github.com/CaspianVahagn/gokotlin/bind@" + GoVersionOf(version)
 	}
 //line ../../../src/main/kotlin/Doctor.kt:150:5
 	show(_t25, "gokt-bind", _t26)

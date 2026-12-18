@@ -42,20 +42,21 @@ object BindSetup {
 
     private fun installed(env: Map<String, String>, err: PrintStream): Path? {
         val version = BuildInfo.version
+        val goVersion = BuildInfo.goVersion
         val home = env["GOKT_HOME"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: Path.of(System.getProperty("user.home"), ".gokt")
         val bin = home.resolve("bind").resolve(version).resolve("bin")
         val windows = System.getProperty("os.name").lowercase().startsWith("windows")
         val exe = bin.resolve(if (windows) "bind.exe" else "bind")
         val api = bin.resolve(if (windows) "gokt-api.exe" else "gokt-api")
         if (Files.isRegularFile(exe) && Files.isRegularFile(api)) return exe
-        err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
+        err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$goVersion)")
         // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
-        var attempt = goInstall(bin, version, "off", env, err) ?: return null
-        if (attempt.first != 0 || !Files.isRegularFile(exe) || !Files.isRegularFile(api)) attempt = goInstall(bin, version, null, env, err) ?: return null
+        var attempt = goInstall(bin, goVersion, "off", env, err) ?: return null
+        if (attempt.first != 0 || !Files.isRegularFile(exe) || !Files.isRegularFile(api)) attempt = goInstall(bin, goVersion, null, env, err) ?: return null
         val code = attempt.first
         // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
         if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
-        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)" + indexHint(attempt.second) + offlineHint(attempt.second)); return null }
+        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $goVersion failed (exit $code)" + indexHint(attempt.second) + offlineHint(attempt.second)); return null }
         return exe
     }
 

@@ -28,7 +28,7 @@ type InitOptions struct {
 	Force bool
 	// A local `rt` checkout (`<repo>/rt`): the scaffold then depends on the checkout. Null: published artifacts.
 	LocalRt *string
-	// The gokotlin release the scaffold uses (`vX.Y.Z`); null: the version of this `gokt`.
+	// The gokotlin release the scaffold uses (the Maven version `X.Y.Z`); null: the version of this `gokt`.
 	Version *string
 	// Also resolve from `mavenLocal()` (a release dry run, docs/release.md).
 	MavenLocal bool
@@ -148,7 +148,7 @@ func ParseInit(args []string) *InitOptions {
 //line ../../../src/main/kotlin/Init.kt:74:17
 			if a == "--gokt-version" {
 //line ../../../src/main/kotlin/Init.kt:74:40
-				version = rt.Ptr(NormalizeVersion(*v))
+				version = rt.Ptr(MavenVersionOf(*v))
 			}
 		} else if a == "--force" {
 //line ../../../src/main/kotlin/Init.kt:76:13
@@ -374,7 +374,7 @@ loop:
 	text := func(path string, content string) {
 		files = append(files, &rt.Pair[string, []int8]{First: path, Second: rt.EncodeToByteArray(content)})
 	}
-	vars := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "NAME", Second: name}, &rt.Pair[string, string]{First: "MODULE", Second: module}, &rt.Pair[string, string]{First: "VERSION", Second: version}, &rt.Pair[string, string]{First: "RT_VERSION", Second: version}, &rt.Pair[string, string]{First: "RUN", Second: ""}, &rt.Pair[string, string]{First: "TASK", Second: ""}}
+	vars := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "NAME", Second: name}, &rt.Pair[string, string]{First: "MODULE", Second: module}, &rt.Pair[string, string]{First: "VERSION", Second: version}, &rt.Pair[string, string]{First: "RT_VERSION", Second: GoVersionOf(version)}, &rt.Pair[string, string]{First: "RUN", Second: ""}, &rt.Pair[string, string]{First: "TASK", Second: ""}}
 	set := func(key string, value string) {
 		at := -1
 //line ../../../src/main/kotlin/Init.kt:139:23
@@ -547,7 +547,7 @@ loop:
 	if localRt != nil {
 		fmt.Println("gokt: LOCAL SETUP: this project depends on the gokotlin checkout " + filepath.Dir(filepath.Clean(rt.Must(filepath.Abs(*localRt)))) + "; run `./gradlew :cli:installDist` there first")
 	} else {
-		fmt.Println("gokt: published setup: gokotlin " + version + " from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt " + version + ")")
+		fmt.Println("gokt: published setup: gokotlin " + version + " from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt " + GoVersionOf(version) + ")")
 	}
 	if o.Workspace {
 //line ../../../src/main/kotlin/Init.kt:206:22

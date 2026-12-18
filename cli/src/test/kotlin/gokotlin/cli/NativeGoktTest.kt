@@ -34,7 +34,7 @@ class NativeGoktTest {
     }
 
     /** A stand-in `gokt` of [version] (its `--version`) that prints how it was started and exits 7; it leaves `ran` next to itself. */
-    private fun fake(dir: Path, version: String = BuildInfo.version): Path {
+    private fun fake(dir: Path, version: String = BuildInfo.goVersion): Path {
         Files.createDirectories(dir)
         val bin = dir.resolve("gokt")
         Files.writeString(bin, "#!/bin/sh\nif [ \"\$1\" = --version ]; then echo \"gokt $version (Kotlin 2.4.21)\"; exit 0; fi\n: > \"\${0%/*}/ran\"\necho \"args:\$*\"\necho \"cwd:\$(pwd)\"\necho \"env:\$GOKT_VERBOSE,\$MINE,\$${NativeGokt.GUARD}\"\necho \"to stderr\" >&2\nexit 7\n")
@@ -77,7 +77,7 @@ class NativeGoktTest {
             val r = gokt(cwd, bare(tmp), *args.toTypedArray())
             assertEquals(1, r.code)
             assertEquals("", r.out)
-            assertEquals("gokt: gokt-jvm ${args[0]} runs the native gokt, which is not installed: go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.version} (or set GOKT_NATIVE to its path)\n", r.err)
+            assertEquals("gokt: gokt-jvm ${args[0]} runs the native gokt, which is not installed: go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.goVersion} (or set GOKT_NATIVE to its path)\n", r.err)
         }
         assertEquals(emptyList<Path>(), Files.list(cwd).use { it.toList() })
         val named = gokt(cwd, bare(tmp) + ("GOKT_NATIVE" to tmp.resolve("nope").toString()), "clean")

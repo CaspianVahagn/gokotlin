@@ -38,7 +38,7 @@ class WorkspaceTest {
             assertEquals(":$p", gradlePathOf(join(ws, p)))
         }
         assertEquals(":", gradlePathOf(ws))
-        assertEquals(v, versionFor(ws))
+        assertEquals("1.2.3", versionFor(ws))
         assertTrue(declaresPlugin(ws))
     }
 

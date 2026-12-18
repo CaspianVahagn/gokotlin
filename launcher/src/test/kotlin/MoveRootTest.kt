@@ -92,6 +92,6 @@ class MoveRootTest {
         assertNull(findProjectRoot(root))
         assertEquals(root, findWorkspaceRoot(root))
         assertEquals(listOf("app0", "app1"), includedProjects(root))
-        assertEquals(v, pinnedVersion(join(root, "app0")))
+        assertEquals("1.2.3", pinnedVersion(join(root, "app0")))
     }
 }

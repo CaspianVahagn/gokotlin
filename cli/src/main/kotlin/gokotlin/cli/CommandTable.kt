@@ -36,7 +36,7 @@ object CommandTable {
                 Flag("--name", "<app>", "the project name (default: the directory name)"),
                 Flag("--force", null, "write into a directory that is not empty (overwrites the files it writes)"),
                 Flag("--local-rt", "<gokotlin checkout>/rt", "depend on a gokotlin checkout instead of the published artifacts (development)"),
-                Flag("--gokt-version", "<vX.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
+                Flag("--gokt-version", "<X.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
                 Flag("--maven-local", null, "also resolve from mavenLocal() (release dry run)"),
                 Flag("--workspace", null, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths"),
             ),

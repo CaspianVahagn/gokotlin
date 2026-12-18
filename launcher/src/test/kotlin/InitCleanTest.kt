@@ -136,7 +136,7 @@ class InitCleanTest {
         assertEquals(app, findProjectRoot(deep))
         assertEquals(null, projectWithoutGoMod(deep))
         assertEquals(gen, findProjectRoot(join(gen, "src", "main")))
-        assertEquals("v9.9.9", versionFor(join(gen, "src", "main")))
+        assertEquals("9.9.9", versionFor(join(gen, "src", "main")))
     }
 
     @Test

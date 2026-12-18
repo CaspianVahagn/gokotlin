@@ -112,7 +112,7 @@ func EnsureBind(s *Settings, version string) string {
 	}
 //line ../../../src/main/kotlin/Delegate.kt:49:5
 	EnsureDir(bin)
-	Note("installing gokt-bind " + version + " (go install github.com/CaspianVahagn/gokotlin/bind@" + version + ")")
+	Note("installing gokt-bind " + version + " (go install github.com/CaspianVahagn/gokotlin/bind@" + GoVersionOf(version) + ")")
 //line ../../../src/main/kotlin/Delegate.kt:52:5
 	attempt := rt.MakePair[int, string](GoInstallBind(bin, version, rt.Ptr("GOPROXY=off")))
 	if attempt.First != 0 || !IsFile(exe) || !IsFile(api) {
@@ -142,7 +142,7 @@ func EnsureBind(s *Settings, version string) string {
 
 // Runs `go install` of `gokt-bind` and `gokt-api` of [version] into [bin] ([proxy]: an extra `GOPROXY=...` entry); the exit code (127: go could not be started) and the output.
 func GoInstallBind(bin string, version string, proxy *string) (int, string) {
-	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version)
+	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+GoVersionOf(version), "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+GoVersionOf(version))
 	_t1 := os.Environ()
 //line ../../../src/main/kotlin/Delegate.kt:67:29
 	_t2 := []string{"GOBIN=" + bin, "GOWORK=off"}

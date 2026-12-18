@@ -30,6 +30,27 @@ import java.io.File
 import javax.inject.Inject
 
 /** A tool that a task needs is missing: the message says what to install (Go and Delve are looked up on PATH, never downloaded). */
+/**
+ * The Go version (`vX.Y.Z`: the tags `rt/vX.Y.Z`, `bind/vX.Y.Z`, `gokt/vX.Y.Z`, what `go install ...@` takes) of a Maven version (the plugin version: `X.Y.Z`, what JitPack serves; the
+ * releases up to v0.12.0-alpha have the `v` there too) (ADR-0037, P-95).
+ */
+internal fun goModuleVersionOf(maven: String): String = "v" + maven.removePrefix("v")
+
+/**
+ * The Maven version (JitPack coordinates) that a version names (ADR-0037, P-95): below `0.13.0-alpha` the tag is `vX.Y.Z` (`0.9.0` and `v0.9.0` both mean `v0.9.0`), from there on
+ * it has no `v`. SemVer precedence; the dry versions (`-dry.N`, published to a local repository as written) are never prefixed. The same rule as `mavenVersionOf` of the launcher.
+ */
+internal fun mavenVersionOf(version: String): String {
+    val bare = version.removePrefix("v")
+    if (bare.contains("-dry.")) return bare
+    fun nums(s: String) = s.substringBefore("-").split(".").map { it.toLongOrNull() ?: 0L }
+    val a = nums(bare); val b = nums("0.13.0-alpha")
+    val core = (0 until maxOf(a.size, b.size)).map { (a.getOrElse(it) { 0L }).compareTo(b.getOrElse(it) { 0L }) }.firstOrNull { it != 0 } ?: 0
+    // the same numbers: `0.13.0-alpha` is the first release, a pre-release of 0.13.0 that sorts below `alpha` ("a" ...) is below it, the plain 0.13.0 above
+    val below = if (core != 0) core < 0 else if (!bare.contains("-")) false else bare.substringAfter("-").compareTo("alpha") < 0
+    return if (below) "v$bare" else bare
+}
+
 internal fun requireOnPath(tool: String, hint: String): File {
     val path = System.getenv("PATH").orEmpty().split(File.pathSeparator).filter { it.isNotBlank() }
     path.map { File(it, tool) }.firstOrNull { it.isFile && it.canExecute() }?.let { return it }
@@ -64,8 +85,8 @@ abstract class GoktBindTask : DefaultTask() {
             run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-o", out.absolutePath, if (sub.isEmpty()) "." else "./$sub"), "cannot build $name in ${bindDir.get().asFile}")
         } else {
             val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
-            run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind${if (sub.isEmpty()) "" else "/$sub"}@${version.get()}"),
-                "cannot install $name ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${version.get()} and reachable through GOPROXY?)")
+            run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind${if (sub.isEmpty()) "" else "/$sub"}@${goModuleVersionOf(version.get())}"),
+                "cannot install $name ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${goModuleVersionOf(version.get())} and reachable through GOPROXY?)")
             val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokotlin: go install produced no binary in $tmp")
             installed.copyTo(out, overwrite = true)
             out.setExecutable(true)
@@ -114,7 +135,7 @@ abstract class GoktNativeTask : DefaultTask() {
                 ?.let { throw GradleException("gokotlin: cannot build the native gokt in $root:\n$it") }
             return
         }
-        val module = "$MODULE@${version.get()}"
+        val module = "$MODULE@${goModuleVersionOf(version.get())}"
         val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
         val env = mapOf("GOBIN" to tmp.absolutePath, "GOWORK" to "off", "GOFLAGS" to "", "GOTOOLCHAIN" to "local")
         val cache = goEnv("GOMODCACHE")
@@ -122,7 +143,7 @@ abstract class GoktNativeTask : DefaultTask() {
         if (offline != null) {
             logger.info("gokotlin: the native gokt {} is not in the Go module cache ({}); go install through the proxy", version.get(), offline.trim())
             run(temporaryDir, env, listOf("go", "install", module))?.let {
-                throw GradleException("gokotlin: cannot install the native gokt ${version.get()} (go install $module; is the Go module $MODULE tagged gokt/${version.get()} and reachable through GOPROXY?):\n" +
+                throw GradleException("gokotlin: cannot install the native gokt ${version.get()} (go install $module; is the Go module $MODULE tagged gokt/${goModuleVersionOf(version.get())} and reachable through GOPROXY?):\n" +
                     "from the Go module cache: ${offline.trim()}\nthrough GOPROXY: $it")
             }
         }

@@ -153,7 +153,7 @@ func ToolchainRequestFormat(classpath string) *int {
 
 // The line for a toolchain of [version] that reads request format [format] instead of [REQUEST_FORMAT]: the `gokt` of that version writes what it reads.
 func RequestFormatMismatch(version string, format int) string {
-	return "gokotlin " + version + " reads compile requests of format " + strconv.Itoa(format) + ", this gokt (" + GOKT_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": use gokt " + version + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + version + ")"
+	return "gokotlin " + GoVersionOf(version) + " reads compile requests of format " + strconv.Itoa(format) + ", this gokt (" + GOKT_GO_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": use gokt " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
 //line ../../../src/main/kotlin/CompileRequest.kt:58:1
@@ -228,7 +228,7 @@ func ResponseFile(project *ResolvedProject) string {
 func CompileRequestJson(project *ResolvedProject, options *CompileOptions) string {
 	lines := []string{}
 	lines = append(lines, `"format": `+strconv.Itoa(REQUEST_FORMAT))
-	lines = append(lines, `"gokt": `+JsonString(GOKT_VERSION))
+	lines = append(lines, `"gokt": `+JsonString(GOKT_GO_VERSION))
 	lines = append(lines, `"command": "compile"`)
 	lines = append(lines, `"root": `+JsonString(project.Root))
 	lines = append(lines, `"module": `+JsonString(project.Module))

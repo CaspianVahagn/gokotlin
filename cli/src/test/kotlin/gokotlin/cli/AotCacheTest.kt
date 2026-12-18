@@ -56,7 +56,7 @@ class AotCacheTest {
         return code to log.toString()
     }
 
-    private val versionLine get() = "gokt ${BuildInfo.version} (Kotlin ${BuildInfo.kotlin})\n"
+    private val versionLine get() = "gokt ${BuildInfo.goVersion} (Kotlin ${BuildInfo.kotlin})\n"
 
     @Test
     fun `the options of a starter name the cache, and pass it only when it exists`(@TempDir tmp: Path) {

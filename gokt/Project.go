@@ -464,7 +464,7 @@ func GradleRootFor(projectRoot string) string {
 
 //line ../../../src/main/kotlin/Project.kt:183:1
 
-// The gokotlin release a project pins (ADR-0033 #2, P-132): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
+// The gokotlin release a project pins (ADR-0033 #2, P-132), as its Maven version ([mavenVersionOf], ADR-0037): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
 // (or `settings.gradle.kts`), where the version may also be a variable (`val goktVersion = "v0.2.0"`, `gradle.properties`) or `"$goktVersion"`, or the plugin comes from a version
 // catalog (`alias(libs.plugins.gokotlin)`, `gradle/libs.versions.toml`). Null when there is no such line (outside a project, a project without Gradle).
 func PinnedVersion(root string) *string {
@@ -511,7 +511,7 @@ func pinnedIn(root string) *string {
 //line ../../../src/main/kotlin/Project.kt:204:13
 		if found != nil {
 //line ../../../src/main/kotlin/Project.kt:204:28
-			return rt.Ptr(NormalizeVersion(*found))
+			return rt.Ptr(MavenVersionOf(*found))
 		}
 	}
 //line ../../../src/main/kotlin/Project.kt:206:12
@@ -524,51 +524,116 @@ func pinnedIn(root string) *string {
 //line ../../../src/main/kotlin/Project.kt:206:34
 	_t2 := *_t1
 //line ../../../src/main/kotlin/Project.kt:206:40
-	return rt.Ptr(NormalizeVersion(_t2))
+	return rt.Ptr(MavenVersionOf(_t2))
 }
 
-//line ../../../src/main/kotlin/Project.kt:208:1
+//line ../../../src/main/kotlin/Project.kt:210:1
 
-// `0.2.0` and `v0.2.0` are the same release; the tags and the Maven versions carry the `v`.
-func NormalizeVersion(v string) string {
-//line ../../../src/main/kotlin/Project.kt:210:47
-	if strings.HasPrefix(v, "v") {
-//line ../../../src/main/kotlin/Project.kt:210:66
-		return v
+// The Go version (`vX.Y.Z`: the tags `rt/vX.Y.Z`, `gokt/vX.Y.Z`, `go install ...@`, `rt` in go.mod) of a Maven version (what the plugin line says, what JitPack serves, the jar names:
+// `X.Y.Z`; the releases up to `v0.2.0-alpha.4` carry the `v` there too) (ADR-0037). The one place that derives it.
+func GoVersionOf(maven string) string {
+//line ../../../src/main/kotlin/Project.kt:213:54
+	text := maven
+//line ../../../src/main/kotlin/Project.kt:213:54
+	var _t1 string
+//line ../../../src/main/kotlin/Project.kt:213:54
+	if strings.HasPrefix(text, "v") {
+//line ../../../src/main/kotlin/Project.kt:213:54
+		_t1 = text[len("v"):]
+	} else {
+//line ../../../src/main/kotlin/Project.kt:213:54
+		_t1 = text
 	}
-//line ../../../src/main/kotlin/Project.kt:210:73
-	return "v" + v
+//line ../../../src/main/kotlin/Project.kt:213:71
+	return "v" + _t1
 }
 
-//line ../../../src/main/kotlin/Project.kt:211:1
+//line ../../../src/main/kotlin/Project.kt:216:1
+
+// The Maven version (JitPack coordinates, jar names, toolchain identity) that a pin names (ADR-0037, P-95): the releases below `0.13.0-alpha` are tagged `vX.Y.Z`, so `0.9.0` and
+// `v0.9.0` both mean `v0.9.0`; from `0.13.0-alpha` on the tag has no `v`, so `v0.13.0-alpha` and `0.13.0-alpha` both mean `0.13.0-alpha`. SemVer precedence, no network. The dry
+// versions (`0.0.0-dry.1`, the release dry run publishes them to a local repository as written) are never prefixed.
+func MavenVersionOf(pin string) string {
+	text := pin
+//line ../../../src/main/kotlin/Project.kt:221:5
+	var bare string
+//line ../../../src/main/kotlin/Project.kt:221:20
+	if strings.HasPrefix(text, "v") {
+//line ../../../src/main/kotlin/Project.kt:221:20
+		bare = text[len("v"):]
+	} else {
+//line ../../../src/main/kotlin/Project.kt:221:20
+		bare = text
+	}
+//line ../../../src/main/kotlin/Project.kt:222:9
+	if strings.Contains(bare, "-dry.") {
+//line ../../../src/main/kotlin/Project.kt:222:33
+		return bare
+	}
+	text_1 := GOKT_VERSION
+//line ../../../src/main/kotlin/Project.kt:224:30
+	var _t1 string
+//line ../../../src/main/kotlin/Project.kt:224:30
+	if strings.HasPrefix(text_1, "v") {
+//line ../../../src/main/kotlin/Project.kt:224:30
+		_t1 = text_1[len("v"):]
+	} else {
+//line ../../../src/main/kotlin/Project.kt:224:30
+		_t1 = text_1
+	}
+//line ../../../src/main/kotlin/Project.kt:224:9
+	if bare == _t1 {
+//line ../../../src/main/kotlin/Project.kt:224:49
+		return GOKT_VERSION
+	}
+//line ../../../src/main/kotlin/Project.kt:225:16
+	if CompareGoVersions(bare, FIRST_UNPREFIXED_VERSION) < 0 {
+//line ../../../src/main/kotlin/Project.kt:225:71
+		return "v" + bare
+	}
+//line ../../../src/main/kotlin/Project.kt:225:85
+	return bare
+}
+
+//line ../../../src/main/kotlin/Project.kt:227:1
+
+// The first release of the tag scheme without `v` (ADR-0037).
+const FIRST_UNPREFIXED_VERSION = "0.13.0-alpha"
+
+//line ../../../src/main/kotlin/Project.kt:230:1
+
+// The Go version of this `gokt` (`gokt --version`, `go install ...gokt@`); [GOKT_VERSION] is its Maven version.
+var GOKT_GO_VERSION = GoVersionOf(GOKT_VERSION)
+
+//line ../../../src/main/kotlin/Project.kt:233:1
 
 // The version the commands of this directory use: the one the project pins, else the version of this `gokt`.
 func VersionFor(cwd string) string {
-//line ../../../src/main/kotlin/Project.kt:216:16
+//line ../../../src/main/kotlin/Project.kt:238:16
 	_t1 := FindProjectDir(cwd)
-//line ../../../src/main/kotlin/Project.kt:216:16
+//line ../../../src/main/kotlin/Project.kt:238:16
 	var _t2 *string
-//line ../../../src/main/kotlin/Project.kt:216:16
+//line ../../../src/main/kotlin/Project.kt:238:16
 	if _t1 == nil {
-//line ../../../src/main/kotlin/Project.kt:216:39
+//line ../../../src/main/kotlin/Project.kt:238:39
 		_t2 = FindWorkspaceRoot(cwd)
 	} else {
-//line ../../../src/main/kotlin/Project.kt:216:16
+//line ../../../src/main/kotlin/Project.kt:238:16
 		_t2 = _t1
 	}
-//line ../../../src/main/kotlin/Project.kt:216:16
+//line ../../../src/main/kotlin/Project.kt:238:16
 	if _t2 == nil {
-//line ../../../src/main/kotlin/Project.kt:216:65
+//line ../../../src/main/kotlin/Project.kt:238:65
 		return GOKT_VERSION
 	}
-//line ../../../src/main/kotlin/Project.kt:216:5
+//line ../../../src/main/kotlin/Project.kt:238:5
 	root := *_t2
 	_t3 := PinnedVersion(root)
-//line ../../../src/main/kotlin/Project.kt:217:12
+//line ../../../src/main/kotlin/Project.kt:239:12
 	if _t3 == nil {
-//line ../../../src/main/kotlin/Project.kt:217:35
+//line ../../../src/main/kotlin/Project.kt:239:35
 		return GOKT_VERSION
 	}
-//line ../../../src/main/kotlin/Project.kt:217:12
+//line ../../../src/main/kotlin/Project.kt:239:12
 	return *_t3
 }

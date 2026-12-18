@@ -2,7 +2,10 @@
 # Installs the native `gokt` launcher from a GitHub release of gokotlin (P-86).
 #
 #   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh -s -- v0.4.0-alpha
+#   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh -s -- 0.13.0-alpha
+#
+# The version is the release tag: `0.13.0-alpha` (no v; ADR-0037, from 0.13.0-alpha on) or `v0.12.0-alpha` (the older releases); either form finds both. The binary is
+# named after the Go version, `gokt-v0.13.0-alpha-linux-amd64`.
 #
 # Without a version argument (or GOKT_VERSION) it takes the newest release, a pre-release included.
 # The binary is checked against the release's SHA256SUMS before it is installed.
@@ -35,21 +38,26 @@ esac
 if [ -z "$version" ]; then
   # /releases/latest skips pre-releases; the list is newest first and includes them
   version=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=1" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
-  [ -n "$version" ] || die "cannot find the newest release of $repo (GitHub API rate limit?); pass a version: sh -s -- vX.Y.Z"
+  [ -n "$version" ] || die "cannot find the newest release of $repo (GitHub API rate limit?); pass a version: sh -s -- X.Y.Z"
 fi
-case $version in v*) ;; *) version=v$version ;; esac
-
-asset=gokt-$version-$os-$arch
-base=https://github.com/$repo/releases/download/$version
+# the release tag has no v from 0.13.0-alpha on and has one before; the asset carries the Go version (v + the version without a leading v) in both
+gover=v${version#v}
+asset=gokt-$gover-$os-$arch
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t gokt-install)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
+tag=
+for t in "$version" "${version#v}" "v${version#v}"; do
+  if curl -fsSL -o "$tmp/SHA256SUMS" "https://github.com/$repo/releases/download/$t/SHA256SUMS" 2>/dev/null; then tag=$t; break; fi
+done
+[ -n "$tag" ] || die "cannot download the SHA256SUMS of $version from https://github.com/$repo/releases (is it a release of $repo?)"
+base=https://github.com/$repo/releases/download/$tag
+
 say "downloading $asset"
 curl -fsSL -o "$tmp/$asset" "$base/$asset" || die "cannot download $base/$asset (is $version a release with a $os/$arch binary?)"
-curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" || die "cannot download $base/SHA256SUMS"
 
 want=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$tmp/SHA256SUMS")
-[ -n "$want" ] || die "SHA256SUMS of $version has no entry for $asset"
+[ -n "$want" ] || die "SHA256SUMS of $tag has no entry for $asset"
 if command -v sha256sum >/dev/null 2>&1; then
   got=$(sha256sum "$tmp/$asset" | awk '{ print $1 }')
 elif command -v shasum >/dev/null 2>&1; then

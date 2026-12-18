@@ -50,7 +50,7 @@ class BinderTest {
         val other = "v0.0.1-other"
         val e = assertFailsWith<GoktException> { projectBinder(testSettings(tempDir()), other, "", project, true, emptyList(), null) }
         assertEquals(2, e.exitCode)
-        assertEquals("this gokt ($GOKT_VERSION) writes the stubs of gokotlin $GOKT_VERSION, the compiler is gokotlin $other: use gokt $other (go install github.com/CaspianVahagn/gokotlin/gokt@$other)", e.message)
+        assertEquals("this gokt ($GOKT_GO_VERSION) writes the stubs of gokotlin $GOKT_GO_VERSION, the compiler is gokotlin $other: use gokt $other (go install github.com/CaspianVahagn/gokotlin/gokt@$other)", e.message)
         assertFalse(exists(join(d, "build")), "nothing bound, nothing written")
     }
 

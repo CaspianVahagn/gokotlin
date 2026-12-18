@@ -133,7 +133,7 @@ func CompileServerFromEnvironment() *CompileServer {
 		_t6 = rt.Ptr(values[1])
 	}
 //line ../../../src/main/kotlin/CompileServer.kt:41:13
-	return NewCompileServer(address, _t6, NormalizeVersion(values[2]), values[3])
+	return NewCompileServer(address, _t6, values[2], values[3])
 }
 
 //line ../../../src/main/kotlin/CompileServer.kt:45:1

@@ -27,7 +27,7 @@ object CommandTable {
                 Flag("--name", "<app>", "the project name (default: the directory name)"),
                 Flag("--force", null, "write into a directory that is not empty (overwrites the files it writes)"),
                 Flag("--local-rt", "<gokotlin checkout>/rt", "depend on a gokotlin checkout instead of the published artifacts (development)"),
-                Flag("--gokt-version", "<vX.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
+                Flag("--gokt-version", "<X.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
                 Flag("--maven-local", null, "also resolve from mavenLocal() (release dry run)"),
                 Flag("--workspace", null, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths"),
             ),
@@ -140,8 +140,8 @@ object CommandTable {
             native = true,
         ),
         Command(
-            "setup", emptyList(), "[--version <vX.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)",
-            listOf(Flag("--version", "<vX.Y.Z>", "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
+            "setup", emptyList(), "[--version <X.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)",
+            listOf(Flag("--version", "<X.Y.Z>", "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
             native = true,
         ),
         Command(

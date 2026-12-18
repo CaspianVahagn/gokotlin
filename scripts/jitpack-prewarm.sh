@@ -2,9 +2,11 @@
 # Asks JitPack to build a tag and waits until the artifacts are served (S8-10, docs/release.md). JitPack builds on the first request, which is slow and can time out,
 # so a release does this before it is announced. The tag must already be pushed. Needs network access to https://jitpack.io; nothing is uploaded.
 #
-#   scripts/jitpack-prewarm.sh vX.Y.Z [timeoutSeconds]      (default 1800)
+#   scripts/jitpack-prewarm.sh X.Y.Z [timeoutSeconds]      (default 1800)
+# The tag is the root tag, which JitPack serves verbatim as the Maven version: `X.Y.Z` since ADR-0037 (P-95); `vX.Y.Z` for the releases up to v0.2.0-alpha.4 and their successors
+# up to v0.12.0-alpha, whose tags have the `v`.
 set -euo pipefail
-tag=${1:?usage: jitpack-prewarm.sh vX.Y.Z [timeoutSeconds]}
+tag=${1:?usage: jitpack-prewarm.sh X.Y.Z [timeoutSeconds]}
 timeout=${2:-1800}
 base=https://jitpack.io/com/github/CaspianVahagn/gokotlin
 # the artifacts exist when the last published module's POM is served; the build log says why not

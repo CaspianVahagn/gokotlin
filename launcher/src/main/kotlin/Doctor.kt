@@ -61,7 +61,7 @@ fun doctor(
     fun show(status: String, what: String, text: String) {
         row(status, what, text, tui)
     }
-    println("gokt $GOKT_VERSION (Kotlin $KOTLIN_VERSION), home ${s.home}")
+    println("gokt $GOKT_GO_VERSION (Kotlin $KOTLIN_VERSION), home ${s.home}")
     val root = findProjectRoot(cwd)
     // the root of a workspace (P-172): its own build files, and a line per project
     val workspace = if (root == null) findWorkspaceRoot(cwd) else null
@@ -147,7 +147,7 @@ fun doctor(
         show("--", "compiler", "gokotlin $version is not cached: the first build downloads its jars (about 60 MB, checksums verified)")
     }
     val bind = join(s.home, "bind", version, "bin", if (go.runtime.GOOS == "windows") "bind.exe" else "bind")
-    show(if (isFile(bind)) "ok" else "--", "gokt-bind", if (isFile(bind)) "$bind" else "not installed for $version: the first build runs go install github.com/CaspianVahagn/gokotlin/bind@$version")
+    show(if (isFile(bind)) "ok" else "--", "gokt-bind", if (isFile(bind)) "$bind" else "not installed for $version: the first build runs go install github.com/CaspianVahagn/gokotlin/bind@${goVersionOf(version)}")
 
     val base = mavenBase(s, "jitpack")
     if (base.startsWith("file://")) {

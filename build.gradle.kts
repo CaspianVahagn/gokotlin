@@ -11,9 +11,9 @@ plugins {
 // IntelliJ's Gradle import takes these as excluded folders: agent worktrees (full checkouts, gigabytes) and other generated trees are not indexed
 idea { module { excludeDirs.addAll(listOf(".claude", ".kotlin", "documentation-static", "build").map { file(it) }) } }
 
-// The release version of every artifact (lockstep, T24, docs/release.md): VERSION (JitPack sets it to the tag) > -Pgokt.version > gokt.version of gradle.properties; always `vX.Y.Z`
-// (the Maven version JitPack serves is the tag, and the Go tags are `rt/vX.Y.Z`). gradle-plugin/ computes the same.
-val goktVersion: String = (System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").get()).let { if (it.startsWith("v")) it else "v$it" }
+// The release version of every artifact (lockstep, T24, docs/release.md), as the Maven version: VERSION (JitPack sets it to the tag) > -Pgokt.version > gokt.version of gradle.properties,
+// as it is (ADR-0037, P-95: `X.Y.Z`; JitPack serves the tag verbatim, and the root tag has no `v`). The Go version, `v` + it (the tags `rt/vX.Y.Z`), is derived where it is needed (BuildInfo.goVersionOf, the plugin's goModuleVersionOf, the launcher's goVersionOf). gradle-plugin/ computes the same Maven version.
+val goktVersion: String = System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").get()
 allprojects { version = goktVersion }
 
 subprojects {
@@ -241,7 +241,7 @@ project(":cli") {
     }
 }
 // ---- Publishing (S8-10, ADR-0028, docs/release.md) ----
-// JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The Gradle plugin is its own build (gradle-plugin/, same coordinates).
+// JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:X.Y.Z` (the tag, no `v` since ADR-0037). The Gradle plugin is its own build (gradle-plugin/, same coordinates).
 // `./gradlew publishToMavenLocal -x test` is the whole JitPack build (jitpack.yml); it needs a JDK 25 and no Go. The dry run is scripts/release-dry-run.sh (`./gradlew releaseDryRun`).
 val publishedModules = mapOf(
     ":compiler:goast" to "Go AST model and printer of the gokotlin compiler",
@@ -280,11 +280,11 @@ tasks.register("publishToMavenLocal") {
 }
 tasks.register<Exec>("releaseDryRun") {
     group = "publishing"
-    description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -Pversion=v0.0.0-dry.1)"
+    description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -PdryVersion=0.0.0-dry.1: the Maven version; the Go version v0.0.0-dry.1 follows)"
     dependsOn(":cli:installDist", ":compiler:driver:leakTest") // leakTest: P-249
     workingDir = rootProject.projectDir
     environment("JAVA_HOME", System.getProperty("java.home"))
-    commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("v0.0.0-dry.1").get())
+    commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("0.0.0-dry.1").get())
 }
 
 project(":tests:runner") {

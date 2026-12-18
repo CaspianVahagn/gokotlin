@@ -22,7 +22,7 @@ class InitOptions(
     val force: Boolean,
     /** A local `rt` checkout (`<repo>/rt`): the scaffold then depends on the checkout. Null: published artifacts. */
     val localRt: String?,
-    /** The gokotlin release the scaffold uses (`vX.Y.Z`); null: the version of this `gokt`. */
+    /** The gokotlin release the scaffold uses (the Maven version `X.Y.Z`); null: the version of this `gokt`. */
     val version: String?,
     /** Also resolve from `mavenLocal()` (a release dry run, docs/release.md). */
     val mavenLocal: Boolean,
@@ -71,7 +71,7 @@ fun parseInit(args: List<String>): InitOptions? {
             if (a == "--module") module = v
             if (a == "--name") name = v
             if (a == "--local-rt") localRt = v
-            if (a == "--gokt-version") version = normalizeVersion(v)
+            if (a == "--gokt-version") version = mavenVersionOf(v)
         } else if (a == "--force") {
             force = true
         } else if (a == "--maven-local") {
@@ -134,7 +134,7 @@ fun runInit(o: InitOptions): Int {
     fun text(path: String, content: String) {
         files.add(Pair(path, content.encodeToByteArray()))
     }
-    val vars = mutableListOf("NAME" to name, "MODULE" to module, "VERSION" to version, "RT_VERSION" to version, "RUN" to "", "TASK" to "")
+    val vars = mutableListOf("NAME" to name, "MODULE" to module, "VERSION" to version, "RT_VERSION" to goVersionOf(version), "RUN" to "", "TASK" to "")
     fun set(key: String, value: String) {
         val at = vars.indexOfFirst { it.first == key }
         if (at >= 0) vars[at] = Pair(key, value) else vars.add(Pair(key, value))
@@ -201,7 +201,7 @@ fun runInit(o: InitOptions): Int {
     if (localRt != null) {
         println("gokt: LOCAL SETUP: this project depends on the gokotlin checkout ${dir(clean(abs(localRt)))}; run `./gradlew :cli:installDist` there first")
     } else {
-        println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt $version)")
+        println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt ${goVersionOf(version)})")
     }
     if (o.workspace) println("gokt: next: cd $target && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)")
     else println("gokt: next: cd $target && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")

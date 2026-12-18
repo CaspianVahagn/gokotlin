@@ -182,7 +182,7 @@ class CompileMainTest {
         val file = request(dir, null, tests = false, noStubs = true)
         val err = Captured()
         assertEquals(2, CompileMain.run(file, err.stream, env))
-        val v = BuildInfo.version
+        val v = BuildInfo.goVersion
         assertEquals(
             "gokt: the compile request $file (gokt v9.9.9-test) names no Go binding stubs: this toolchain (gokotlin $v) compiles with the stubs of the native gokt of its own " +
                 "version and binds nothing itself: use gokt $v (go install github.com/CaspianVahagn/gokotlin/gokt@$v)\n",
@@ -227,7 +227,7 @@ class CompileMainTest {
         val err = Captured()
         assertEquals(2, CompileMain.run(request(dir, null, tests = false, format = 2), err.stream, env))
         assertEquals(
-            "gokt: this toolchain (gokotlin ${BuildInfo.version}) reads compile requests of format 1; the request is format 2, written by gokt v9.9.9-test: use gokt ${BuildInfo.version}\n",
+            "gokt: this toolchain (gokotlin ${BuildInfo.goVersion}) reads compile requests of format 1; the request is format 2, written by gokt v9.9.9-test: use gokt ${BuildInfo.goVersion}\n",
             err.toString(),
         )
         assertFalse(Files.exists(dir.resolve("gen")), "nothing compiled")

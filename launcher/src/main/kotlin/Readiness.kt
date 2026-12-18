@@ -242,9 +242,9 @@ private fun checkRt(root: String, expected: String, out: MutableList<Finding>) {
     if (rt.replaced) {
         out.add(Finding(Level.OK, "rt", "go.mod replaces $RT_MODULE with a local checkout (version ${rt.version ?: "none"} is not used)"))
     } else if (rt.version == null) {
-        out.add(Finding(Level.WARN, "rt", "go.mod does not require $RT_MODULE: generated code imports it", "go get $RT_MODULE@$expected", Fix("rt", "go get $RT_MODULE@$expected", expected)))
-    } else if (normalizeVersion(rt.version) != normalizeVersion(expected)) {
-        out.add(Finding(Level.WARN, "rt", "go.mod requires $RT_MODULE ${rt.version}, gokotlin is $expected", "go get $RT_MODULE@$expected", Fix("rt", "go get $RT_MODULE@$expected", expected)))
+        out.add(Finding(Level.WARN, "rt", "go.mod does not require $RT_MODULE: generated code imports it", "go get $RT_MODULE@${goVersionOf(expected)}", Fix("rt", "go get $RT_MODULE@${goVersionOf(expected)}", goVersionOf(expected))))
+    } else if (goVersionOf(rt.version) != goVersionOf(expected)) {
+        out.add(Finding(Level.WARN, "rt", "go.mod requires $RT_MODULE ${rt.version}, gokotlin is $expected", "go get $RT_MODULE@${goVersionOf(expected)}", Fix("rt", "go get $RT_MODULE@${goVersionOf(expected)}", goVersionOf(expected))))
     } else {
         out.add(Finding(Level.OK, "rt", "go.mod requires $RT_MODULE ${rt.version}"))
     }
@@ -501,7 +501,7 @@ fun applyFix(root: String, fix: Fix, run: (String, List<String>, String) -> Int)
     }
 }
 
-/** [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the `v` prefix of the old text is kept); null when there is no such line. */
+/** [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the Maven version, as it is; ADR-0037); null when there is no such line. */
 fun withPluginVersion(text: String, version: String): String? {
     val id = text.indexOf("id(\"$PLUGIN_ID\")")
     if (id < 0) return null
@@ -511,9 +511,7 @@ fun withPluginVersion(text: String, version: String): String? {
     if (open < 0) return null
     val close = text.indexOf("\"", open + 1)
     if (close < 0) return null
-    val old = text.substring(open + 1, close)
-    val next = if (old.startsWith("v")) normalizeVersion(version) else version.removePrefix("v")
-    return text.substring(0, open + 1) + next + text.substring(close)
+    return text.substring(0, open + 1) + version + text.substring(close)
 }
 
 /** `ok` / `info` / `warn` / `FAIL`: the status column of a doctor line. */

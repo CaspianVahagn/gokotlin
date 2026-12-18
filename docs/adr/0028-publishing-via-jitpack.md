@@ -40,3 +40,7 @@ S8-10 realises the ADR-0022 JitPack amendment: JVM artifacts from the git tag, G
 - **Unpublished plugin marker only:** if JitPack does not serve it, every user build fails; the `useModule` fallback costs three lines in a generated file.
 - **Go in the publish build:** not needed, so JitPack's image would carry a dependency it does not use.
 - **Woodpecker pipeline for the release now:** P-05 owns CI and the runners and secrets are not available to the implementation (Q230).
+
+## Amendment 2026-12-18 (ADR-0037, P-95): the tag has no `v`, the Go version keeps it
+
+From `0.13.0-alpha` on the JitPack tag, and so the Maven version (the artifacts' version, the `version` of the plugin line, `gokt.version`, the jar names), is `X.Y.Z` without `v`; the Go tags stay `rt/vX.Y.Z`, `bind/vX.Y.Z`, `gokt/vX.Y.Z`. The rows "Artifacts", "Version source", "Dry run" and "Pre-warm, release" above read accordingly: the build no longer normalises to `vX.Y.Z` (it takes `VERSION` > `-Pgokt.version` > `gokt.version` as it is), `scripts/release-dry-run.sh [X.Y.Z-dry]` takes the Maven version and derives the Go version `v` + it, `scripts/jitpack-prewarm.sh X.Y.Z` and `scripts/github-release.sh X.Y.Z` take the root tag, `scripts/goproxy-prewarm.sh vX.Y.Z` the Go version. The releases up to `v0.12.0-alpha` keep their `v` tags and coordinates. Details: `docs/release.md`.

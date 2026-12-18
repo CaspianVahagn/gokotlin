@@ -142,7 +142,7 @@ class MoveRootTest {
 
     @Test
     fun `a move that cannot be done safely is refused and writes nothing (P-174)`(@TempDir tmp: Path) {
-        ok(tmp, "init", "app0", "--module", "example.com/app0", "--gokt-version", "0.9.0")
+        ok(tmp, "init", "app0", "--module", "example.com/app0", "--gokt-version", "v0.9.0")
         val root = tmp.resolve("app0")
         fun refused(code: Int, message: String, vararg args: String) {
             val snap = snapshot(root)

@@ -75,7 +75,7 @@ class StartScriptTest {
         val err = p.errorStream.readBytes().toString(Charsets.UTF_8)
         assertTrue(p.waitFor(1, TimeUnit.MINUTES))
         assertEquals(0, p.exitValue(), err)
-        assertEquals("gokt ${BuildInfo.version} (Kotlin ${BuildInfo.kotlin})\n", out)
+        assertEquals("gokt ${BuildInfo.goVersion} (Kotlin ${BuildInfo.kotlin})\n", out)
         assertFalse(Files.exists(tmp.resolve("aot")), "--version compiles nothing: no training")
     }
 }

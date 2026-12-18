@@ -842,9 +842,9 @@ func checkRt(root string, expected string, out *[]*Finding) {
 //line ../../../src/main/kotlin/Readiness.kt:243:13
 		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+RT_MODULE+" with a local checkout (version "+_t3+" is not used)", "", nil))
 	} else if rt.Version == nil {
-		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+expected, NewFix("rt", "go get "+RT_MODULE+"@"+expected, expected)))
-	} else if NormalizeVersion(*rt.Version) != NormalizeVersion(expected) {
-		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod requires "+RT_MODULE+" "+*rt.Version+", gokotlin is "+expected, "go get "+RT_MODULE+"@"+expected, NewFix("rt", "go get "+RT_MODULE+"@"+expected, expected)))
+		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+GoVersionOf(expected), NewFix("rt", "go get "+RT_MODULE+"@"+GoVersionOf(expected), GoVersionOf(expected))))
+	} else if GoVersionOf(*rt.Version) != GoVersionOf(expected) {
+		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod requires "+RT_MODULE+" "+*rt.Version+", gokotlin is "+expected, "go get "+RT_MODULE+"@"+GoVersionOf(expected), NewFix("rt", "go get "+RT_MODULE+"@"+GoVersionOf(expected), GoVersionOf(expected))))
 	} else {
 		*out = append(*out, NewFinding(LevelOk, "rt", "go.mod requires "+RT_MODULE+" "+*rt.Version, "", nil))
 	}
@@ -1460,7 +1460,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 
 //line ../../../src/main/kotlin/Readiness.kt:503:1
 
-// [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the `v` prefix of the old text is kept); null when there is no such line.
+// [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the Maven version, as it is; ADR-0037); null when there is no such line.
 func WithPluginVersion(text string, version string) *string {
 	id := strings.Index(text, `id("`+pluginId+`")`)
 	if id < 0 {
@@ -1486,101 +1486,82 @@ func WithPluginVersion(text string, version string) *string {
 		return nil
 	}
 //line ../../../src/main/kotlin/Readiness.kt:514:5
-	old := text[open+1 : close]
-	var next string
-//line ../../../src/main/kotlin/Readiness.kt:515:20
-	if strings.HasPrefix(old, "v") {
-//line ../../../src/main/kotlin/Readiness.kt:515:41
-		next = NormalizeVersion(version)
-	} else {
-//line ../../../src/main/kotlin/Readiness.kt:515:80
-		text_1 := version
-//line ../../../src/main/kotlin/Readiness.kt:515:80
-		if strings.HasPrefix(text_1, "v") {
-//line ../../../src/main/kotlin/Readiness.kt:515:80
-			next = text_1[len("v"):]
-		} else {
-//line ../../../src/main/kotlin/Readiness.kt:515:80
-			next = text_1
-		}
-	}
-//line ../../../src/main/kotlin/Readiness.kt:516:5
-	return rt.Ptr(text[0:open+1] + next + text[close:])
+	return rt.Ptr(text[0:open+1] + version + text[close:])
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:518:1
+//line ../../../src/main/kotlin/Readiness.kt:516:1
 
 // `ok` / `info` / `warn` / `FAIL`: the status column of a doctor line.
 func StatusOf(level Level) string {
-//line ../../../src/main/kotlin/Readiness.kt:520:38
+//line ../../../src/main/kotlin/Readiness.kt:518:38
 	switch level {
 	case LevelOk:
-//line ../../../src/main/kotlin/Readiness.kt:521:17
+//line ../../../src/main/kotlin/Readiness.kt:519:17
 		return "ok"
 	case LevelInfo:
-//line ../../../src/main/kotlin/Readiness.kt:522:19
+//line ../../../src/main/kotlin/Readiness.kt:520:19
 		return "--"
 	case LevelWarn:
-//line ../../../src/main/kotlin/Readiness.kt:523:19
+//line ../../../src/main/kotlin/Readiness.kt:521:19
 		return "warn"
 	default:
-//line ../../../src/main/kotlin/Readiness.kt:524:20
+//line ../../../src/main/kotlin/Readiness.kt:522:20
 		return "FAIL"
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:526:1
+//line ../../../src/main/kotlin/Readiness.kt:524:1
 
 // The short form that is shown before `build` / `run` on a terminal: one line per problem (at most [limit]), then where to go; empty when all is fine.
 func ReadinessSummary(findings []*Finding, limit int) []string {
 	problems := []*Finding{}
-//line ../../../src/main/kotlin/Readiness.kt:529:29
+//line ../../../src/main/kotlin/Readiness.kt:527:29
 	for _, it := range findings {
-//line ../../../src/main/kotlin/Readiness.kt:529:29
+//line ../../../src/main/kotlin/Readiness.kt:527:29
 		if it.Level == LevelWarn || it.Level == LevelError {
-//line ../../../src/main/kotlin/Readiness.kt:529:29
+//line ../../../src/main/kotlin/Readiness.kt:527:29
 			problems = append(problems, it)
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:530:9
+//line ../../../src/main/kotlin/Readiness.kt:528:9
 	if len(problems) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:530:29
+//line ../../../src/main/kotlin/Readiness.kt:528:29
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:531:5
+//line ../../../src/main/kotlin/Readiness.kt:529:5
 	lines := []string{}
 	var end int
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 	if limit < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 		end = 0
 	} else if limit < len(problems) {
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 		end = limit
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 		end = len(problems)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 	result_1 := make([]*Finding, 0, end)
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 	for i := 0; i < end; i++ {
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 		result_1 = append(result_1, problems[i])
 	}
-//line ../../../src/main/kotlin/Readiness.kt:532:24
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 	_t1 := result_1
-//line ../../../src/main/kotlin/Readiness.kt:532:5
+//line ../../../src/main/kotlin/Readiness.kt:530:5
 	for _, f := range _t1 {
-//line ../../../src/main/kotlin/Readiness.kt:532:43
+//line ../../../src/main/kotlin/Readiness.kt:530:43
 		lines = append(lines, StatusOf(f.Level)+" "+f.What+": "+f.Message)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:533:9
+//line ../../../src/main/kotlin/Readiness.kt:531:9
 	if len(problems) > limit {
-//line ../../../src/main/kotlin/Readiness.kt:533:38
+//line ../../../src/main/kotlin/Readiness.kt:531:38
 		lines = append(lines, "... and "+strconv.Itoa(len(problems)-limit)+" more")
 	}
-//line ../../../src/main/kotlin/Readiness.kt:534:11
+//line ../../../src/main/kotlin/Readiness.kt:532:11
 	lines = append(lines, "gokt doctor shows them, gokt doctor --fix repairs what is safe")
 	return lines
 }

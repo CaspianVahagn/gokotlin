@@ -38,7 +38,7 @@ class CompileServer(val address: String?, val token: String?, val version: Strin
             val missing = names.filterIndexed { i, _ -> values[i].isEmpty() && (i >= 2 || values[0].isNotEmpty() || values[1].isNotEmpty()) }
             if (missing.isNotEmpty()) throw GoktException("the compiler of the front end is named incompletely: ${missing.joinToString(", ")} not set", 2)
             val address = values[0].ifEmpty { null }
-            return CompileServer(address, if (address == null) null else values[1], normalizeVersion(values[2]), values[3])
+            return CompileServer(address, if (address == null) null else values[1], values[2], values[3])
         }
     }
 }

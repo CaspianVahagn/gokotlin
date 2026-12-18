@@ -78,7 +78,7 @@ class CompileRequest(
             val writer = o["gokt"] as? String ?: "unknown"
             val format = (o["format"] as? Long)?.toInt() ?: throw RequestException("the compile request $file has no format")
             if (format != FORMAT) {
-                throw RequestException("this toolchain (gokotlin ${BuildInfo.version}) reads compile requests of format $FORMAT; the request is format $format, written by gokt $writer: use gokt ${BuildInfo.version}")
+                throw RequestException("this toolchain (gokotlin ${BuildInfo.goVersion}) reads compile requests of format $FORMAT; the request is format $format, written by gokt $writer: use gokt ${BuildInfo.goVersion}")
             }
             fun fail(what: String): Nothing = throw RequestException("the compile request $file (format $format, gokt $writer): $what")
             fun str(m: Map<*, *>, k: String): String = m[k] as? String ?: fail("'$k' is not a string")
@@ -119,8 +119,8 @@ class CompileRequest(
      * native `gokt` of this toolchain's version writes the stubs this compiler reads, and it always names them.
      */
     fun noStubs(file: Path): String =
-        "the compile request $file (gokt $gokt) names no Go binding stubs: this toolchain (gokotlin ${BuildInfo.version}) compiles with the stubs of the native gokt of its own " +
-            "version and binds nothing itself: use gokt ${BuildInfo.version} (go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.version})"
+        "the compile request $file (gokt $gokt) names no Go binding stubs: this toolchain (gokotlin ${BuildInfo.goVersion}) compiles with the stubs of the native gokt of its own " +
+            "version and binds nothing itself: use gokt ${BuildInfo.goVersion} (go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.goVersion})"
 
     /** The settings the compile reads, as `gokt.yaml` would give them; the native `gokt` resolved them (sources, tests and dependencies are in the request itself). */
     val config: ProjectConfig get() = ProjectConfig(bindTransitive = transitive, bindExtra = extra, bindNonNull = nonNull, buildTags = tags, program = program)

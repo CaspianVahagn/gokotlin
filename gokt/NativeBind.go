@@ -484,7 +484,7 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 
 // The line for a toolchain of [version] whose stubs this `gokt` cannot write (they follow that compiler's stdlib and its `gokt-bind`).
 func OtherVersionStubs(version string) string {
-	return "this gokt (" + GOKT_VERSION + ") writes the stubs of gokotlin " + GOKT_VERSION + ", the compiler is gokotlin " + version + ": use gokt " + version + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + version + ")"
+	return "this gokt (" + GOKT_GO_VERSION + ") writes the stubs of gokotlin " + GOKT_GO_VERSION + ", the compiler is gokotlin " + GoVersionOf(version) + ": use gokt " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
 //line ../../../src/main/kotlin/NativeBind.kt:170:1

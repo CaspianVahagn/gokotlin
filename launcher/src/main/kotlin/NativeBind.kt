@@ -166,7 +166,7 @@ fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedComman
 
 /** The line for a toolchain of [version] whose stubs this `gokt` cannot write (they follow that compiler's stdlib and its `gokt-bind`). */
 fun otherVersionStubs(version: String): String =
-    "this gokt ($GOKT_VERSION) writes the stubs of gokotlin $GOKT_VERSION, the compiler is gokotlin $version: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
+    "this gokt ($GOKT_GO_VERSION) writes the stubs of gokotlin $GOKT_GO_VERSION, the compiler is gokotlin ${goVersionOf(version)}: use gokt ${goVersionOf(version)} (go install github.com/CaspianVahagn/gokotlin/gokt@${goVersionOf(version)})"
 
 /** The scratch Go module of loose sources (`GoBindings` without a module): an empty module, so that the standard library resolves offline. */
 const val LOOSE_MODULE = "module goldencase\n\ngo 1.26\n"

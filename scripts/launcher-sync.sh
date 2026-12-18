@@ -3,7 +3,7 @@
 #
 #   scripts/launcher-sync.sh                    regenerate launcher/src/main/kotlin/Build.kt, launcher/src/main/resources/init/, gokt/ (with go.mod, go.sum, tui/) and the rt replace of go.work in place
 #   scripts/launcher-sync.sh --check            regenerate into a temporary directory and fail when the committed Build.kt, resources/init/ or gokt/ differ (the gate)
-#   scripts/launcher-sync.sh --out DIR [--version vX.Y.Z]   write the module to DIR instead (the release dry run: version vX.Y.Z, rt required at vX.Y.Z)
+#   scripts/launcher-sync.sh --out DIR [--version X.Y.Z]   write the module to DIR instead (the release dry run: Maven version X.Y.Z, rt required at the Go version vX.Y.Z)
 #
 # Needs :cli:installDist (the compiler: GOKT_JVM_HOME or cli/build/install/gokt), Go 1.26 and a JDK 25 (JAVA_HOME or PATH).
 # gokt/ holds the generated Go of one Kotlin project (P-102a, Q455):
@@ -37,7 +37,9 @@ cp -R "$repo/launcher/src" "$repo/launcher/go.mod" "$work/launcher/"
 [ -f "$repo/launcher/go.sum" ] && cp "$repo/launcher/go.sum" "$work/launcher/"
 [ -f "$repo/launcher/gokt.yaml" ] && cp "$repo/launcher/gokt.yaml" "$work/launcher/"
 (cd "$repo" && go run scripts/launcher-gen.go "$repo" "$work/launcher" $version)
-resolved=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$work/launcher/src/main/kotlin/Build.kt")
+# Build.kt holds the Maven version (X.Y.Z, ADR-0037); the Go modules (rt in gokt/go.mod and go.work) take the Go version, `v` + the Maven version without a leading v
+maven=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$work/launcher/src/main/kotlin/Build.kt")
+resolved=v${maven#v}
 # the build resolves rt from the checkout, whatever version the committed go.mod will require
 sed -i.bak "s#=> \.\./rt#=> $repo/rt#" "$work/launcher/go.mod" && rm -f "$work/launcher/go.mod.bak"
 # Bootstrap after a version bump: `gokt-jvm` compiles through the native gokt of this checkout (built from the committed gokt/, P-252c), and since P-260 a native gokt
@@ -47,6 +49,7 @@ sed -i.bak "s#=> \.\./rt#=> $repo/rt#" "$work/launcher/go.mod" && rm -f "$work/l
 native=${GOKT_NATIVE:-}
 if [ -z "$native" ]; then
   toolchain=$("$jvm/bin/gokt-jvm" --version 2>/dev/null | awk '{print $2; exit}')
+  toolchain=${toolchain#v} # `gokt --version` prints the Go version, GOKT_VERSION is the Maven one
   committed=$(sed -n 's/^const GOKT_VERSION = "\(.*\)"$/\1/p' "$repo/gokt/Build.go")
   if [ -n "$toolchain" ] && [ -n "$committed" ] && [ "$toolchain" != "$committed" ]; then
     sed "s/^const GOKT_VERSION = \".*\"$/const GOKT_VERSION = \"$toolchain\"/" "$repo/gokt/Build.go" > "$work/Build.go"

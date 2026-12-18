@@ -99,7 +99,7 @@ class ReadinessTest {
         var findings = checkProject(dir, good)
         val plugin = find(findings, "plugin")
         assertEquals(Level.WARN, plugin.level)
-        assertTrue(plugin.message.contains("v1.0.0") && plugin.message.contains(v), plugin.message)
+        assertTrue(plugin.message.contains("1.0.0") && plugin.message.contains(v), plugin.message)
         // go.mod requires v1.2.3 but the project is on v1.0.0: the rt check follows the plugin, so rt differs too
         assertEquals(Level.WARN, find(findings, "rt").level)
         assertNull(applyFix(dir, plugin.fix!!) { _, _, _ -> 0 })
@@ -126,7 +126,7 @@ class ReadinessTest {
         writeText(join(dir, "go.mod"), "module example.com/demo\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.1.0\n")
         val rt = find(checkProject(dir, good), "rt")
         assertEquals(Level.WARN, rt.level)
-        assertTrue(rt.message.contains("v1.1.0") && rt.message.contains(v), rt.message)
+        assertTrue(rt.message.contains("v1.1.0") && rt.message.contains(v.removePrefix("v")), rt.message)
         val ran = ArrayList<String>()
         assertNull(applyFix(dir, rt.fix!!) { name, args, where ->
             ran.add("$name ${args.joinToString(" ")} in $where")
@@ -313,10 +313,10 @@ class ReadinessTest {
     }
 
     @Test
-    fun `the plugin line is rewritten in place and keeps the v prefix of the file`() {
+    fun `the plugin line is rewritten in place with the version as given`() {
         val text = "plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"v0.1.0\"\n}\n"
         assertEquals("plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"v0.2.0\"\n}\n", withPluginVersion(text, "v0.2.0"))
-        assertEquals("plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"0.2.0\"\n}\n", withPluginVersion(text.replace("v0.1.0", "0.1.0"), "v0.2.0"))
+        assertEquals("plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"0.2.0\"\n}\n", withPluginVersion(text.replace("v0.1.0", "0.1.0"), "0.2.0"))
         assertNull(withPluginVersion("plugins { }\n", "v0.2.0"))
     }
 

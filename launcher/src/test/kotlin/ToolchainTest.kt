@@ -68,9 +68,20 @@ class ToolchainTest {
     }
 
     @Test
-    fun `versions get their v and Go versions their minor`() {
-        assertEquals("v0.2.0", normalizeVersion("0.2.0"))
-        assertEquals("v0.2.0-alpha.1", normalizeVersion("v0.2.0-alpha.1"))
+    fun `Go versions get their v from the Maven version and their minor`() {
+        assertEquals("v0.2.0", goVersionOf("0.2.0"))
+        assertEquals("v0.2.0-alpha.1", goVersionOf("v0.2.0-alpha.1"))
+        assertEquals("v0.13.0-alpha", goVersionOf("0.13.0-alpha"))
+        assertEquals(goVersionOf(GOKT_VERSION), GOKT_GO_VERSION)
+        assertEquals("v0.9.0", mavenVersionOf("0.9.0"))
+        assertEquals("v0.2.0-alpha.4", mavenVersionOf("v0.2.0-alpha.4"))
+        assertEquals(GOKT_VERSION, mavenVersionOf(GOKT_VERSION), "the version of this build is exact")
+        assertEquals("0.13.0-alpha", mavenVersionOf("0.13.0-alpha"))
+        assertEquals("0.13.0-alpha", mavenVersionOf("v0.13.0-alpha"))
+        assertEquals("0.13.0", mavenVersionOf("0.13.0"))
+        assertEquals("1.0.0", mavenVersionOf("1.0.0"))
+        assertEquals("0.0.0-dry.1", mavenVersionOf("0.0.0-dry.1"))
+
         assertEquals(27, goMinor("go1.27.2"))
         assertEquals(27, goMinor("go1.27.2-X:nodwarf5"))
         assertEquals(28, goMinor("go1.28rc1"))
@@ -83,10 +94,10 @@ class ToolchainTest {
         writeText(join(root, "go.mod"), "module example.com/p\n\ngo 1.26\n")
         assertEquals(GOKT_VERSION, versionFor(root), "no build.gradle.kts")
         writeText(join(root, "build.gradle.kts"), "plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"v9.8.7\"\n}\n")
-        assertEquals("v9.8.7", pinnedVersion(root))
-        assertEquals("v9.8.7", versionFor(join(root, "src")), "found from a subdirectory")
+        assertEquals("9.8.7", pinnedVersion(root))
+        assertEquals("9.8.7", versionFor(join(root, "src")), "found from a subdirectory")
         writeText(join(root, "build.gradle.kts"), "plugins { id(\"io.github.caspianvahagn.gokotlin\")   version   \"1.0.0\" }\n")
-        assertEquals("v1.0.0", pinnedVersion(root))
+        assertEquals("1.0.0", pinnedVersion(root))
         writeText(join(root, "build.gradle.kts"), "plugins { kotlin(\"jvm\") }\n")
         assertNull(pinnedVersion(root))
         assertEquals(GOKT_VERSION, versionFor(root))

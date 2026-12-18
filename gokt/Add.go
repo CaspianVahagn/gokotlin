@@ -640,6 +640,7 @@ func modulePrefixOf(root string) string {
 type buildSetup struct {
 	Repo         *string
 	Version      string
+	RtVersion    string
 	RtReplace    string
 	PluginShared bool
 	Repositories bool
@@ -647,9 +648,9 @@ type buildSetup struct {
 }
 
 //line ../../../src/main/kotlin/Add.kt:252:25
-func newBuildSetup(repo *string, version string, rtReplace string, pluginShared bool, repositories bool, mavenLocal bool) *buildSetup {
+func newBuildSetup(repo *string, version string, rtVersion string, rtReplace string, pluginShared bool, repositories bool, mavenLocal bool) *buildSetup {
 //line ../../../src/main/kotlin/Add.kt:252:25
-	return &buildSetup{Repo: repo, Version: version, RtReplace: rtReplace, PluginShared: pluginShared, Repositories: repositories, MavenLocal: mavenLocal}
+	return &buildSetup{Repo: repo, Version: version, RtVersion: rtVersion, RtReplace: rtReplace, PluginShared: pluginShared, Repositories: repositories, MavenLocal: mavenLocal}
 }
 
 //line ../../../src/main/kotlin/Add.kt:252:1
@@ -677,68 +678,98 @@ func setupOf(root string) *buildSetup {
 //line ../../../src/main/kotlin/Add.kt:264:22
 	if len(pin) >= 2 {
 //line ../../../src/main/kotlin/Add.kt:264:37
-		pinned = rt.Ptr(NormalizeVersion(pin[1]))
+		pinned = rt.Ptr(MavenVersionOf(pin[1]))
 	}
 //line ../../../src/main/kotlin/Add.kt:265:5
 	required := RtRequireOf(goMod)
-	var version string
-//line ../../../src/main/kotlin/Add.kt:266:23
+//line ../../../src/main/kotlin/Add.kt:268:5
+	var rtRequired *string
+//line ../../../src/main/kotlin/Add.kt:268:26
 	if required != nil && !rt.EqVal(required, "v0.0.0") {
-//line ../../../src/main/kotlin/Add.kt:266:65
-		version = *required
-	} else {
-//line ../../../src/main/kotlin/Add.kt:266:79
-		if pinned == nil {
-//line ../../../src/main/kotlin/Add.kt:266:89
-			version = GOKT_VERSION
-		} else {
-//line ../../../src/main/kotlin/Add.kt:266:79
-			version = *pinned
-		}
+//line ../../../src/main/kotlin/Add.kt:268:68
+		rtRequired = rt.Ptr(*required)
 	}
-//line ../../../src/main/kotlin/Add.kt:267:5
+//line ../../../src/main/kotlin/Add.kt:269:19
+	var _t1 *string
+//line ../../../src/main/kotlin/Add.kt:269:19
+	if pinned == nil {
+//line ../../../src/main/kotlin/Add.kt:269:41
+		if rtRequired == nil {
+//line ../../../src/main/kotlin/Add.kt:269:41
+			_t1 = nil
+		} else {
+//line ../../../src/main/kotlin/Add.kt:269:41
+			_t2 := *rtRequired
+//line ../../../src/main/kotlin/Add.kt:269:47
+			_t1 = rt.Ptr(MavenVersionOf(_t2))
+		}
+	} else {
+//line ../../../src/main/kotlin/Add.kt:269:19
+		_t1 = pinned
+	}
+//line ../../../src/main/kotlin/Add.kt:269:5
+	var version string
+//line ../../../src/main/kotlin/Add.kt:269:19
+	if _t1 == nil {
+//line ../../../src/main/kotlin/Add.kt:269:71
+		version = GOKT_VERSION
+	} else {
+//line ../../../src/main/kotlin/Add.kt:269:19
+		version = *_t1
+	}
+//line ../../../src/main/kotlin/Add.kt:270:5
+	var rtVersion string
+//line ../../../src/main/kotlin/Add.kt:270:21
+	if rtRequired == nil {
+//line ../../../src/main/kotlin/Add.kt:270:35
+		rtVersion = GoVersionOf(version)
+	} else {
+//line ../../../src/main/kotlin/Add.kt:270:21
+		rtVersion = *rtRequired
+	}
+//line ../../../src/main/kotlin/Add.kt:271:5
 	catalog := readIfExists(filepath.Join(root, "gradle", "libs.versions.toml"))
 	shared := repo != nil || strings.Contains(build, pluginId) || strings.Contains(catalog, pluginId) && strings.Contains(build, "libs.plugins")
-	return newBuildSetup(repo, version, RtReplaceOf(goMod), shared, !strings.Contains(settings, "dependencyResolutionManagement"), strings.Contains(build, "mavenLocal()") || strings.Contains(settings, "mavenLocal()"))
+	return newBuildSetup(repo, version, rtVersion, RtReplaceOf(goMod), shared, !strings.Contains(settings, "dependencyResolutionManagement"), strings.Contains(build, "mavenLocal()") || strings.Contains(settings, "mavenLocal()"))
 }
 
-//line ../../../src/main/kotlin/Add.kt:271:1
+//line ../../../src/main/kotlin/Add.kt:275:1
 
 // `gokt add` (P-169, P-170; also `gokt-jvm add`, P-252d). Returns the exit code.
 func RunAdd(o *AddOptions, cwd string) int {
 	_t1 := gradleRootOf(cwd)
-//line ../../../src/main/kotlin/Add.kt:274:16
+//line ../../../src/main/kotlin/Add.kt:278:16
 	if _t1 == nil {
-//line ../../../src/main/kotlin/Add.kt:274:37
+//line ../../../src/main/kotlin/Add.kt:278:37
 		return 1
 	}
-//line ../../../src/main/kotlin/Add.kt:274:5
+//line ../../../src/main/kotlin/Add.kt:278:5
 	root := *_t1
 	settings := readIfExists(filepath.Join(root, "settings.gradle.kts"))
 	own := FindProjectRoot(cwd)
 	var rel *string
-//line ../../../src/main/kotlin/Add.kt:277:19
+//line ../../../src/main/kotlin/Add.kt:281:19
 	if own == nil || rt.EqVal(own, root) {
 	} else {
-//line ../../../src/main/kotlin/Add.kt:277:78
+//line ../../../src/main/kotlin/Add.kt:281:78
 		_t2 := rt.ResultOf(filepath.Rel(root, *own))
-//line ../../../src/main/kotlin/Add.kt:277:78
+//line ../../../src/main/kotlin/Add.kt:281:78
 		var _t3 *string
-//line ../../../src/main/kotlin/Add.kt:277:78
+//line ../../../src/main/kotlin/Add.kt:281:78
 		if !_t2.IsFailure() {
-//line ../../../src/main/kotlin/Add.kt:277:78
+//line ../../../src/main/kotlin/Add.kt:281:78
 			_t3 = rt.Ptr(_t2.Value())
 		}
-//line ../../../src/main/kotlin/Add.kt:277:91
+//line ../../../src/main/kotlin/Add.kt:281:91
 		if _t3 == nil {
-//line ../../../src/main/kotlin/Add.kt:277:91
+//line ../../../src/main/kotlin/Add.kt:281:91
 			rel = nil
 		} else {
-//line ../../../src/main/kotlin/Add.kt:277:91
+//line ../../../src/main/kotlin/Add.kt:281:91
 			rel = rt.Ptr(strings.ReplaceAll(*_t3, "\\", "/"))
 		}
 	}
-//line ../../../src/main/kotlin/Add.kt:278:9
+//line ../../../src/main/kotlin/Add.kt:282:9
 	if rel != nil && !rt.EqVal(rel, "..") && !strings.HasPrefix(*rel, "../") {
 		if !strings.Contains(settings, `"`+*rel+`"`) && !strings.Contains(settings, `":`+strings.ReplaceAll(*rel, "/", ":")+`"`) {
 			Note(rt.StrString(own) + " is not a project of the Gradle build in " + root + ` (its settings.gradle.kts does not include "` + *rel + `"): run gokt add in the build that ` + *rel + " belongs to")
@@ -746,14 +777,14 @@ func RunAdd(o *AddOptions, cwd string) int {
 		}
 	}
 	if o.Kind == "dep" {
-//line ../../../src/main/kotlin/Add.kt:284:33
+//line ../../../src/main/kotlin/Add.kt:288:33
 		return addDependency(o, root)
 	}
-//line ../../../src/main/kotlin/Add.kt:284:61
+//line ../../../src/main/kotlin/Add.kt:288:61
 	return addProject(o, root, settings)
 }
 
-//line ../../../src/main/kotlin/Add.kt:287:9
+//line ../../../src/main/kotlin/Add.kt:291:9
 func addProject(o *AddOptions, root string, settings string) int {
 	name := o.Names[0]
 	app := o.Kind == "app"
@@ -779,7 +810,7 @@ func addProject(o *AddOptions, root string, settings string) int {
 		Note(name + " exists in " + root + ": pick another name (gokt add dep <project> <lib> adds a dependency to an existing project)")
 		return 1
 	}
-//line ../../../src/main/kotlin/Add.kt:313:5
+//line ../../../src/main/kotlin/Add.kt:317:5
 	var plan *MovePlan = nil
 	if moveDir != nil {
 		if slices.Contains(o.Uses, ".") {
@@ -787,21 +818,21 @@ func addProject(o *AddOptions, root string, settings string) int {
 			return 1
 		}
 		_t1 := MoveRoot()
-//line ../../../src/main/kotlin/Add.kt:319:48
+//line ../../../src/main/kotlin/Add.kt:323:48
 		_t2 := *moveDir
-//line ../../../src/main/kotlin/Add.kt:319:57
+//line ../../../src/main/kotlin/Add.kt:323:57
 		_t3 := moduleLineOf(readIfExists(filepath.Join(root, "go.mod")))
-//line ../../../src/main/kotlin/Add.kt:319:57
+//line ../../../src/main/kotlin/Add.kt:323:57
 		var _t4 string
-//line ../../../src/main/kotlin/Add.kt:319:57
+//line ../../../src/main/kotlin/Add.kt:323:57
 		if _t3 == nil {
-//line ../../../src/main/kotlin/Add.kt:319:109
+//line ../../../src/main/kotlin/Add.kt:323:109
 			_t4 = ""
 		} else {
-//line ../../../src/main/kotlin/Add.kt:319:57
+//line ../../../src/main/kotlin/Add.kt:323:57
 			_t4 = *_t3
 		}
-//line ../../../src/main/kotlin/Add.kt:319:9
+//line ../../../src/main/kotlin/Add.kt:323:9
 		p, problem := _t1.Plan(root, _t2, _t4)
 		if problem != nil {
 			Note(*problem)
@@ -810,18 +841,18 @@ func addProject(o *AddOptions, root string, settings string) int {
 		}
 		plan = p
 	}
-//line ../../../src/main/kotlin/Add.kt:328:5
+//line ../../../src/main/kotlin/Add.kt:332:5
 	for _, lib := range o.Uses {
 		var _t5 string
-//line ../../../src/main/kotlin/Add.kt:329:42
+//line ../../../src/main/kotlin/Add.kt:333:42
 		if rt.EqVal(moveDir, lib) {
-//line ../../../src/main/kotlin/Add.kt:329:58
+//line ../../../src/main/kotlin/Add.kt:333:58
 			_t5 = "."
 		} else {
-//line ../../../src/main/kotlin/Add.kt:329:67
+//line ../../../src/main/kotlin/Add.kt:333:67
 			_t5 = lib
 		}
-//line ../../../src/main/kotlin/Add.kt:329:9
+//line ../../../src/main/kotlin/Add.kt:333:9
 		p := libraryProblem(root, _t5)
 		if p != nil {
 			Note("--uses " + lib + ": " + *p)
@@ -829,207 +860,207 @@ func addProject(o *AddOptions, root string, settings string) int {
 		}
 	}
 	_t6 := o.Module
-//line ../../../src/main/kotlin/Add.kt:335:5
+//line ../../../src/main/kotlin/Add.kt:339:5
 	var module string
-//line ../../../src/main/kotlin/Add.kt:335:18
+//line ../../../src/main/kotlin/Add.kt:339:18
 	if _t6 == nil {
-//line ../../../src/main/kotlin/Add.kt:335:31
+//line ../../../src/main/kotlin/Add.kt:339:31
 		module = modulePrefixOf(root) + "/" + name
 	} else {
-//line ../../../src/main/kotlin/Add.kt:335:18
+//line ../../../src/main/kotlin/Add.kt:339:18
 		module = *_t6
 	}
-//line ../../../src/main/kotlin/Add.kt:336:9
+//line ../../../src/main/kotlin/Add.kt:340:9
 	var _t7 bool
-//line ../../../src/main/kotlin/Add.kt:336:16
+//line ../../../src/main/kotlin/Add.kt:340:16
 	if strutil.IsBlank(module) {
-//line ../../../src/main/kotlin/Add.kt:336:16
+//line ../../../src/main/kotlin/Add.kt:340:16
 		_t7 = true
 	} else {
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 		var _t8 bool
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 	loop:
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 		for {
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 			for _, it := range module {
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 				if strutil.IsWhitespace(it) || it == '"' {
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 					_t8 = true
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 					break loop
 				}
 			}
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 			_t8 = false
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 			break
 		}
-//line ../../../src/main/kotlin/Add.kt:336:36
+//line ../../../src/main/kotlin/Add.kt:340:36
 		_t7 = _t8
 	}
-//line ../../../src/main/kotlin/Add.kt:336:9
+//line ../../../src/main/kotlin/Add.kt:340:9
 	if _t7 {
 		Note("'" + module + "' is not a Go module path")
 		return 2
 	}
 	setup := setupOf(root)
-//line ../../../src/main/kotlin/Add.kt:342:5
+//line ../../../src/main/kotlin/Add.kt:346:5
 	var movedInclude *TextEdit
-//line ../../../src/main/kotlin/Add.kt:342:28
+//line ../../../src/main/kotlin/Add.kt:346:28
 	if moveDir != nil {
-//line ../../../src/main/kotlin/Add.kt:342:56
+//line ../../../src/main/kotlin/Add.kt:346:56
 		movedInclude = BuildFiles.SettingsInclude(settings, *moveDir)
 	}
-//line ../../../src/main/kotlin/Add.kt:343:24
+//line ../../../src/main/kotlin/Add.kt:347:24
 	_t9 := BuildFiles
-//line ../../../src/main/kotlin/Add.kt:343:65
+//line ../../../src/main/kotlin/Add.kt:347:65
 	var _t10 *string
-//line ../../../src/main/kotlin/Add.kt:343:65
+//line ../../../src/main/kotlin/Add.kt:347:65
 	if movedInclude != nil {
-//line ../../../src/main/kotlin/Add.kt:343:65
+//line ../../../src/main/kotlin/Add.kt:347:65
 		_t10 = rt.Ptr(movedInclude.Text)
 	}
-//line ../../../src/main/kotlin/Add.kt:343:51
+//line ../../../src/main/kotlin/Add.kt:347:51
 	var _t11 string
-//line ../../../src/main/kotlin/Add.kt:343:51
+//line ../../../src/main/kotlin/Add.kt:347:51
 	if _t10 == nil {
-//line ../../../src/main/kotlin/Add.kt:343:73
+//line ../../../src/main/kotlin/Add.kt:347:73
 		_t11 = settings
 	} else {
-//line ../../../src/main/kotlin/Add.kt:343:51
+//line ../../../src/main/kotlin/Add.kt:347:51
 		_t11 = *_t10
 	}
-//line ../../../src/main/kotlin/Add.kt:343:5
+//line ../../../src/main/kotlin/Add.kt:347:5
 	settingsEdit := _t9.SettingsInclude(_t11, name)
 	workFile := filepath.Join(root, "go.work")
 	rootModule := moveDir == nil && IsFile(filepath.Join(root, "go.mod"))
 	var _t12 []string
-//line ../../../src/main/kotlin/Add.kt:346:21
+//line ../../../src/main/kotlin/Add.kt:350:21
 	if rootModule {
-//line ../../../src/main/kotlin/Add.kt:346:33
+//line ../../../src/main/kotlin/Add.kt:350:33
 		_t12 = []string{"."}
 	} else {
-//line ../../../src/main/kotlin/Add.kt:346:50
+//line ../../../src/main/kotlin/Add.kt:350:50
 		_t12 = []string{}
 	}
-//line ../../../src/main/kotlin/Add.kt:346:66
+//line ../../../src/main/kotlin/Add.kt:350:66
 	var _t13 []string
-//line ../../../src/main/kotlin/Add.kt:346:70
+//line ../../../src/main/kotlin/Add.kt:350:70
 	if moveDir != nil {
-//line ../../../src/main/kotlin/Add.kt:346:87
+//line ../../../src/main/kotlin/Add.kt:350:87
 		_t13 = []string{"./" + *moveDir}
 	} else {
-//line ../../../src/main/kotlin/Add.kt:346:113
+//line ../../../src/main/kotlin/Add.kt:350:113
 		_t13 = []string{}
 	}
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	result := make([]string, 0, len(_t12)+len(_t13))
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	for _, x := range _t12 {
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 		result = append(result, x)
 	}
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	for _, x_1 := range _t13 {
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 		result = append(result, x_1)
 	}
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	_t14 := []string{"./" + name}
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	uses := make([]string, 0, len(result)+len(_t14))
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	for _, x := range result {
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 		uses = append(uses, x)
 	}
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 	for _, x_2 := range _t14 {
-//line ../../../src/main/kotlin/Add.kt:346:16
+//line ../../../src/main/kotlin/Add.kt:350:16
 		uses = append(uses, x_2)
 	}
-//line ../../../src/main/kotlin/Add.kt:347:5
+//line ../../../src/main/kotlin/Add.kt:351:5
 	workExists := IsFile(workFile)
 	var workBefore string
-//line ../../../src/main/kotlin/Add.kt:348:26
+//line ../../../src/main/kotlin/Add.kt:352:26
 	if !workExists {
-//line ../../../src/main/kotlin/Add.kt:348:39
+//line ../../../src/main/kotlin/Add.kt:352:39
 		workBefore = ""
 	} else if moveDir != nil {
-//line ../../../src/main/kotlin/Add.kt:348:77
+//line ../../../src/main/kotlin/Add.kt:352:77
 		workBefore = MoveRoot().GoWorkMoved(ReadText(workFile), *moveDir)
 	} else {
-//line ../../../src/main/kotlin/Add.kt:348:123
+//line ../../../src/main/kotlin/Add.kt:352:123
 		workBefore = ReadText(workFile)
 	}
-//line ../../../src/main/kotlin/Add.kt:349:5
+//line ../../../src/main/kotlin/Add.kt:353:5
 	var workEdit *TextEdit
-//line ../../../src/main/kotlin/Add.kt:349:24
+//line ../../../src/main/kotlin/Add.kt:353:24
 	if workExists {
-//line ../../../src/main/kotlin/Add.kt:349:47
+//line ../../../src/main/kotlin/Add.kt:353:47
 		workEdit = BuildFiles.GoWorkUse(workBefore, uses)
 	} else {
-//line ../../../src/main/kotlin/Add.kt:349:80
+//line ../../../src/main/kotlin/Add.kt:353:80
 		workEdit = NewTextEdit(BuildFiles.NewGoWork(AddTemplate("go.work.tmpl", []*rt.Pair[string, string]{}), goWorkBaseline, uses), true, nil)
 	}
-//line ../../../src/main/kotlin/Add.kt:350:5
+//line ../../../src/main/kotlin/Add.kt:354:5
 	workMoved := workExists && workBefore != ReadText(workFile)
 	var workAdded []string
-//line ../../../src/main/kotlin/Add.kt:351:25
+//line ../../../src/main/kotlin/Add.kt:355:25
 	if workExists {
 		have := BuildFiles.GoWorkUses(workBefore)
 		result_2 := []string{}
-//line ../../../src/main/kotlin/Add.kt:353:14
+//line ../../../src/main/kotlin/Add.kt:357:14
 		for _, it := range uses {
-//line ../../../src/main/kotlin/Add.kt:353:14
+//line ../../../src/main/kotlin/Add.kt:357:14
 			if !slices.Contains(have, BuildFiles.NormalizeDir(it)) {
-//line ../../../src/main/kotlin/Add.kt:353:14
+//line ../../../src/main/kotlin/Add.kt:357:14
 				result_2 = append(result_2, it)
 			}
 		}
-//line ../../../src/main/kotlin/Add.kt:353:14
+//line ../../../src/main/kotlin/Add.kt:357:14
 		workAdded = result_2
 	} else {
 		workAdded = uses
 	}
 	problems := []string{}
 	var p0 *string
-//line ../../../src/main/kotlin/Add.kt:358:28
+//line ../../../src/main/kotlin/Add.kt:362:28
 	if movedInclude != nil {
-//line ../../../src/main/kotlin/Add.kt:358:28
+//line ../../../src/main/kotlin/Add.kt:362:28
 		p0 = movedInclude.Problem
 	}
-//line ../../../src/main/kotlin/Add.kt:359:9
+//line ../../../src/main/kotlin/Add.kt:363:9
 	if p0 != nil {
-//line ../../../src/main/kotlin/Add.kt:359:30
+//line ../../../src/main/kotlin/Add.kt:363:30
 		problems = append(problems, *p0)
 	}
-//line ../../../src/main/kotlin/Add.kt:360:5
+//line ../../../src/main/kotlin/Add.kt:364:5
 	p1 := settingsEdit.Problem
 	if p1 != nil {
-//line ../../../src/main/kotlin/Add.kt:361:30
+//line ../../../src/main/kotlin/Add.kt:365:30
 		problems = append(problems, *p1)
 	}
-//line ../../../src/main/kotlin/Add.kt:362:5
+//line ../../../src/main/kotlin/Add.kt:366:5
 	p2 := workEdit.Problem
 	if p2 != nil {
-//line ../../../src/main/kotlin/Add.kt:363:30
+//line ../../../src/main/kotlin/Add.kt:367:30
 		problems = append(problems, *p2)
 	}
-//line ../../../src/main/kotlin/Add.kt:364:9
+//line ../../../src/main/kotlin/Add.kt:368:9
 	if len(problems) > 0 {
 		for _, p := range problems {
-//line ../../../src/main/kotlin/Add.kt:365:29
+//line ../../../src/main/kotlin/Add.kt:369:29
 			Note(p)
 		}
-//line ../../../src/main/kotlin/Add.kt:366:9
+//line ../../../src/main/kotlin/Add.kt:370:9
 		Note("nothing was written")
 		return 1
 	}
-//line ../../../src/main/kotlin/Add.kt:370:5
+//line ../../../src/main/kotlin/Add.kt:374:5
 	files := []*rt.Pair[string, string]{}
 	vars := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "NAME", Second: name}, &rt.Pair[string, string]{First: "MODULE", Second: module}, &rt.Pair[string, string]{First: "PACKAGE", Second: GoIdentOf(name)}, &rt.Pair[string, string]{First: "RUN", Second: name + " "}, &rt.Pair[string, string]{First: "TASK", Second: ":" + name + ":"}}
 	repo := setup.Repo
@@ -1039,52 +1070,52 @@ func addProject(o *AddOptions, root string, settings string) int {
 		vars = append(vars, &rt.Pair[string, string]{First: "RT_REPLACE", Second: "\nreplace " + rtModulePath + " => " + *repo + "/rt"})
 		files = append(files, &rt.Pair[string, string]{First: name + "/build.gradle.kts", Second: AddTemplate("build.gradle.kts.local.tmpl", vars)})
 	} else {
-		vars = append(vars, &rt.Pair[string, string]{First: "RT_VERSION", Second: setup.Version})
+		vars = append(vars, &rt.Pair[string, string]{First: "RT_VERSION", Second: setup.RtVersion})
 		vars = append(vars, &rt.Pair[string, string]{First: "RT_REPLACE", Second: setup.RtReplace})
 		var repositories string
-//line ../../../src/main/kotlin/Add.kt:381:32
+//line ../../../src/main/kotlin/Add.kt:385:32
 		if setup.Repositories {
-//line ../../../src/main/kotlin/Add.kt:381:120
+//line ../../../src/main/kotlin/Add.kt:385:120
 			var _t15 string
-//line ../../../src/main/kotlin/Add.kt:381:124
+//line ../../../src/main/kotlin/Add.kt:385:124
 			if setup.MavenLocal {
-//line ../../../src/main/kotlin/Add.kt:381:142
+//line ../../../src/main/kotlin/Add.kt:385:142
 				_t15 = "    mavenLocal()\n"
 			} else {
-//line ../../../src/main/kotlin/Add.kt:381:168
+//line ../../../src/main/kotlin/Add.kt:385:168
 				_t15 = ""
 			}
-//line ../../../src/main/kotlin/Add.kt:381:52
+//line ../../../src/main/kotlin/Add.kt:385:52
 			repositories = AddTemplate("repositories.gradle.kts.tmpl", []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: _t15}})
 		} else {
-//line ../../../src/main/kotlin/Add.kt:381:178
+//line ../../../src/main/kotlin/Add.kt:385:178
 			repositories = ""
 		}
-//line ../../../src/main/kotlin/Add.kt:382:9
+//line ../../../src/main/kotlin/Add.kt:386:9
 		var pluginVersion string
-//line ../../../src/main/kotlin/Add.kt:382:33
+//line ../../../src/main/kotlin/Add.kt:386:33
 		if setup.PluginShared {
-//line ../../../src/main/kotlin/Add.kt:382:53
+//line ../../../src/main/kotlin/Add.kt:386:53
 			pluginVersion = ""
 		} else {
-//line ../../../src/main/kotlin/Add.kt:382:61
+//line ../../../src/main/kotlin/Add.kt:386:61
 			pluginVersion = ` version "` + setup.Version + `"`
 		}
-//line ../../../src/main/kotlin/Add.kt:383:15
+//line ../../../src/main/kotlin/Add.kt:387:15
 		files = append(files, &rt.Pair[string, string]{First: name + "/build.gradle.kts", Second: AddTemplate("build.gradle.kts.project.tmpl", []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "PLUGIN_VERSION", Second: pluginVersion}, &rt.Pair[string, string]{First: "REPOSITORIES", Second: repositories}})})
 	}
 	files = append(files, &rt.Pair[string, string]{First: name + "/go.mod", Second: strutil.TrimEnd(strings.ReplaceAll(AddTemplate("go.mod.tmpl", vars), "\n\n\n", "\n\n")) + "\n"})
 	yaml := AddTemplate("gokt.yaml.tmpl", vars)
 	if app {
-//line ../../../src/main/kotlin/Add.kt:387:14
+//line ../../../src/main/kotlin/Add.kt:391:14
 		yaml = strings.ReplaceAll(yaml, "# program: genki\n", "program: "+GoIdentOf(name)+"\n")
 	}
-//line ../../../src/main/kotlin/Add.kt:388:5
+//line ../../../src/main/kotlin/Add.kt:392:5
 	for _, lib := range o.Uses {
-//line ../../../src/main/kotlin/Add.kt:388:25
+//line ../../../src/main/kotlin/Add.kt:392:25
 		yaml = BuildFiles.YamlDependency(yaml, dependencyPath(name, lib), "gokt.yaml").Text
 	}
-//line ../../../src/main/kotlin/Add.kt:389:11
+//line ../../../src/main/kotlin/Add.kt:393:11
 	files = append(files, &rt.Pair[string, string]{First: name + "/gokt.yaml", Second: yaml})
 	if app {
 		files = append(files, &rt.Pair[string, string]{First: name + "/src/main/kotlin/Main.kt", Second: AddTemplate("Main.kt.tmpl", vars)})
@@ -1092,370 +1123,370 @@ func addProject(o *AddOptions, root string, settings string) int {
 		for _, run := range []string{"goktRun", "goktDebug"} {
 			path := ".run/" + name + "-" + run + ".run.xml"
 			if !Exists(filepath.Join(root, path)) {
-//line ../../../src/main/kotlin/Add.kt:395:50
+//line ../../../src/main/kotlin/Add.kt:399:50
 				files = append(files, &rt.Pair[string, string]{First: path, Second: AddTemplate("run-"+run+".xml.tmpl", vars)})
 			}
 		}
 	} else {
-//line ../../../src/main/kotlin/Add.kt:398:15
+//line ../../../src/main/kotlin/Add.kt:402:15
 		files = append(files, &rt.Pair[string, string]{First: name + "/src/main/kotlin/" + GoIdentOf(name) + "/Library.kt", Second: AddTemplate("Library.kt.tmpl", vars)})
 		files = append(files, &rt.Pair[string, string]{First: name + "/src/test/kotlin/" + GoIdentOf(name) + "/LibraryTest.kt", Second: AddTemplate("LibraryTest.kt.tmpl", vars)})
 	}
-//line ../../../src/main/kotlin/Add.kt:402:5
+//line ../../../src/main/kotlin/Add.kt:406:5
 	newest := goWorkBaseline
 	for _, d := range BuildFiles.GoWorkUses(workEdit.Text) {
 		var goMod string
-//line ../../../src/main/kotlin/Add.kt:404:25
+//line ../../../src/main/kotlin/Add.kt:408:25
 		if d == name {
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 			var _t16 *rt.Pair[string, string]
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 		loop2:
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 			for {
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 				for _, it := range files {
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 					if it.First == name+"/go.mod" {
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 						_t16 = it
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 						break loop2
 					}
 				}
-//line ../../../src/main/kotlin/Add.kt:404:42
+//line ../../../src/main/kotlin/Add.kt:408:42
 				panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 			}
-//line ../../../src/main/kotlin/Add.kt:404:79
+//line ../../../src/main/kotlin/Add.kt:408:79
 			goMod = _t16.Second
 		} else if rt.EqVal(moveDir, d) {
-//line ../../../src/main/kotlin/Add.kt:404:109
+//line ../../../src/main/kotlin/Add.kt:408:109
 			goMod = readIfExists(filepath.Join(root, "go.mod"))
 		} else {
-//line ../../../src/main/kotlin/Add.kt:404:167
+//line ../../../src/main/kotlin/Add.kt:408:167
 			var _t17 string
-//line ../../../src/main/kotlin/Add.kt:404:171
+//line ../../../src/main/kotlin/Add.kt:408:171
 			if strings.HasPrefix(d, "/") {
-//line ../../../src/main/kotlin/Add.kt:404:190
+//line ../../../src/main/kotlin/Add.kt:408:190
 				_t17 = d
 			} else {
-//line ../../../src/main/kotlin/Add.kt:404:197
+//line ../../../src/main/kotlin/Add.kt:408:197
 				_t17 = filepath.Join(root, d)
 			}
-//line ../../../src/main/kotlin/Add.kt:404:149
+//line ../../../src/main/kotlin/Add.kt:408:149
 			goMod = readIfExists(filepath.Join(_t17, "go.mod"))
 		}
-//line ../../../src/main/kotlin/Add.kt:405:17
+//line ../../../src/main/kotlin/Add.kt:409:17
 		_t18 := BuildFiles.GoDirective(goMod)
-//line ../../../src/main/kotlin/Add.kt:405:17
+//line ../../../src/main/kotlin/Add.kt:409:17
 		if _t18 == nil {
-//line ../../../src/main/kotlin/Add.kt:405:50
+//line ../../../src/main/kotlin/Add.kt:409:50
 			continue
 		}
-//line ../../../src/main/kotlin/Add.kt:405:9
+//line ../../../src/main/kotlin/Add.kt:409:9
 		v := *_t18
 		if BuildFiles.CompareGoVersions(v, newest) > 0 {
-//line ../../../src/main/kotlin/Add.kt:406:58
+//line ../../../src/main/kotlin/Add.kt:410:58
 			newest = v
 		}
 	}
-//line ../../../src/main/kotlin/Add.kt:408:5
+//line ../../../src/main/kotlin/Add.kt:412:5
 	goEdit := BuildFiles.GoWorkGo(workEdit.Text, newest)
 	goBefore := BuildFiles.GoDirective(workEdit.Text)
-//line ../../../src/main/kotlin/Add.kt:411:9
+//line ../../../src/main/kotlin/Add.kt:415:9
 	if plan != nil {
-//line ../../../src/main/kotlin/Add.kt:411:32
+//line ../../../src/main/kotlin/Add.kt:415:32
 		MoveRoot().Apply(root, plan)
 	}
-//line ../../../src/main/kotlin/Add.kt:412:5
+//line ../../../src/main/kotlin/Add.kt:416:5
 	for _, _t19 := range files {
-//line ../../../src/main/kotlin/Add.kt:412:11
+//line ../../../src/main/kotlin/Add.kt:416:11
 		path := _t19.First
-//line ../../../src/main/kotlin/Add.kt:412:17
+//line ../../../src/main/kotlin/Add.kt:416:17
 		text := _t19.Second
-//line ../../../src/main/kotlin/Add.kt:412:33
+//line ../../../src/main/kotlin/Add.kt:416:33
 		WriteText(filepath.Join(root, path), text)
 	}
-//line ../../../src/main/kotlin/Add.kt:413:39
+//line ../../../src/main/kotlin/Add.kt:417:39
 	var _t20 *bool
-//line ../../../src/main/kotlin/Add.kt:413:39
+//line ../../../src/main/kotlin/Add.kt:417:39
 	if movedInclude != nil {
-//line ../../../src/main/kotlin/Add.kt:413:39
+//line ../../../src/main/kotlin/Add.kt:417:39
 		_t20 = rt.Ptr(movedInclude.Changed)
 	}
-//line ../../../src/main/kotlin/Add.kt:413:5
+//line ../../../src/main/kotlin/Add.kt:417:5
 	includedMoved := rt.EqVal(_t20, true)
 	if settingsEdit.Changed || includedMoved {
-//line ../../../src/main/kotlin/Add.kt:414:48
+//line ../../../src/main/kotlin/Add.kt:418:48
 		WriteText(filepath.Join(root, "settings.gradle.kts"), settingsEdit.Text)
 	}
-//line ../../../src/main/kotlin/Add.kt:415:9
+//line ../../../src/main/kotlin/Add.kt:419:9
 	if workEdit.Changed || workMoved || goEdit.Changed {
-//line ../../../src/main/kotlin/Add.kt:415:58
+//line ../../../src/main/kotlin/Add.kt:419:58
 		WriteText(workFile, goEdit.Text)
 	}
 	if plan != nil {
 		_t21 := plan.Moves
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 		result_3 := ""
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 		_t22 := len(_t21)
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 		for i := 0; i < _t22; i++ {
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 				result_3 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:418:76
+//line ../../../src/main/kotlin/Add.kt:422:76
 			result_3 += _t21[i]
 		}
-//line ../../../src/main/kotlin/Add.kt:418:9
+//line ../../../src/main/kotlin/Add.kt:422:9
 		fmt.Println("gokt: moved the root project into " + rt.StrString(moveDir) + "/: " + result_3)
 		_t23 := plan.Rewritten
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 		result_4 := ""
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 		_t24 := len(_t23)
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 		for i := 0; i < _t24; i++ {
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 				result_4 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:419:65
+//line ../../../src/main/kotlin/Add.kt:423:65
 			result_4 += _t23[i]
 		}
-//line ../../../src/main/kotlin/Add.kt:419:9
+//line ../../../src/main/kotlin/Add.kt:423:9
 		fmt.Println("gokt: rewritten for the move: " + result_4)
 		fmt.Println("gokt: the files were moved, not git mv'd: git add -A records the moves as renames")
 	}
-//line ../../../src/main/kotlin/Add.kt:423:5
+//line ../../../src/main/kotlin/Add.kt:427:5
 	var used string
-//line ../../../src/main/kotlin/Add.kt:423:20
+//line ../../../src/main/kotlin/Add.kt:427:20
 	if len(o.Uses) == 0 {
-//line ../../../src/main/kotlin/Add.kt:423:38
+//line ../../../src/main/kotlin/Add.kt:427:38
 		used = ""
 	} else {
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 		_t25 := o.Uses
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 		result_5 := ""
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 		_t26 := len(_t25)
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 		for i := 0; i < _t26; i++ {
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 				result_5 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 			_t27 := _t25[i]
-//line ../../../src/main/kotlin/Add.kt:423:86
+//line ../../../src/main/kotlin/Add.kt:427:86
 			var _t28 string
-//line ../../../src/main/kotlin/Add.kt:423:90
+//line ../../../src/main/kotlin/Add.kt:427:90
 			if _t27 == "." {
-//line ../../../src/main/kotlin/Add.kt:423:101
+//line ../../../src/main/kotlin/Add.kt:427:101
 				_t28 = "the root project"
 			} else {
-//line ../../../src/main/kotlin/Add.kt:423:125
+//line ../../../src/main/kotlin/Add.kt:427:125
 				_t28 = _t27
 			}
-//line ../../../src/main/kotlin/Add.kt:423:65
+//line ../../../src/main/kotlin/Add.kt:427:65
 			result_5 += _t28
 		}
-//line ../../../src/main/kotlin/Add.kt:423:46
+//line ../../../src/main/kotlin/Add.kt:427:46
 		used = ", uses " + result_5
 	}
-//line ../../../src/main/kotlin/Add.kt:424:34
+//line ../../../src/main/kotlin/Add.kt:428:34
 	var _t29 string
-//line ../../../src/main/kotlin/Add.kt:424:38
+//line ../../../src/main/kotlin/Add.kt:428:38
 	if app {
-//line ../../../src/main/kotlin/Add.kt:424:43
+//line ../../../src/main/kotlin/Add.kt:428:43
 		_t29 = "app"
 	} else {
-//line ../../../src/main/kotlin/Add.kt:424:54
+//line ../../../src/main/kotlin/Add.kt:428:54
 		_t29 = "library"
 	}
-//line ../../../src/main/kotlin/Add.kt:424:13
+//line ../../../src/main/kotlin/Add.kt:428:13
 	_t30 := "gokt: created the " + _t29 + " " + name + " in " + filepath.Join(root, name) + ": module " + module
-//line ../../../src/main/kotlin/Add.kt:424:114
+//line ../../../src/main/kotlin/Add.kt:428:114
 	var _t31 string
-//line ../../../src/main/kotlin/Add.kt:424:118
+//line ../../../src/main/kotlin/Add.kt:428:118
 	if app {
-//line ../../../src/main/kotlin/Add.kt:424:123
+//line ../../../src/main/kotlin/Add.kt:428:123
 		_t31 = ", program " + GoIdentOf(name)
 	} else {
-//line ../../../src/main/kotlin/Add.kt:424:159
+//line ../../../src/main/kotlin/Add.kt:428:159
 		_t31 = ", package " + GoIdentOf(name)
 	}
-//line ../../../src/main/kotlin/Add.kt:424:5
+//line ../../../src/main/kotlin/Add.kt:428:5
 	fmt.Println(_t30 + _t31 + used)
 	included := []string{}
 	if includedMoved {
-//line ../../../src/main/kotlin/Add.kt:426:33
+//line ../../../src/main/kotlin/Add.kt:430:33
 		included = append(included, `include("`+rt.StrString(moveDir)+`")`)
 	}
-//line ../../../src/main/kotlin/Add.kt:427:9
+//line ../../../src/main/kotlin/Add.kt:431:9
 	if settingsEdit.Changed {
-//line ../../../src/main/kotlin/Add.kt:427:40
+//line ../../../src/main/kotlin/Add.kt:431:40
 		included = append(included, `include("`+name+`")`)
 	}
-//line ../../../src/main/kotlin/Add.kt:428:45
+//line ../../../src/main/kotlin/Add.kt:432:45
 	var _t32 string
-//line ../../../src/main/kotlin/Add.kt:428:49
+//line ../../../src/main/kotlin/Add.kt:432:49
 	if len(included) > 0 {
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 		result_6 := ""
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 		_t33 := len(included)
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 		for i := 0; i < _t33; i++ {
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 				result_6 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 			result_6 += included[i]
 		}
-//line ../../../src/main/kotlin/Add.kt:428:81
+//line ../../../src/main/kotlin/Add.kt:432:81
 		_t32 = result_6
 	} else {
-//line ../../../src/main/kotlin/Add.kt:428:105
+//line ../../../src/main/kotlin/Add.kt:432:105
 		_t32 = "includes " + name + " already"
 	}
-//line ../../../src/main/kotlin/Add.kt:428:5
+//line ../../../src/main/kotlin/Add.kt:432:5
 	fmt.Println("gokt: settings.gradle.kts: " + _t32)
 	var _t34 string
-//line ../../../src/main/kotlin/Add.kt:429:38
+//line ../../../src/main/kotlin/Add.kt:433:38
 	if workExists {
-//line ../../../src/main/kotlin/Add.kt:429:50
+//line ../../../src/main/kotlin/Add.kt:433:50
 		_t34 = ""
 	} else {
-//line ../../../src/main/kotlin/Add.kt:429:58
+//line ../../../src/main/kotlin/Add.kt:433:58
 		_t34 = "created, "
 	}
-//line ../../../src/main/kotlin/Add.kt:429:13
+//line ../../../src/main/kotlin/Add.kt:433:13
 	_t35 := "gokt: go.work: " + _t34
-//line ../../../src/main/kotlin/Add.kt:429:74
+//line ../../../src/main/kotlin/Add.kt:433:74
 	var _t36 string
-//line ../../../src/main/kotlin/Add.kt:429:78
+//line ../../../src/main/kotlin/Add.kt:433:78
 	if workMoved {
-//line ../../../src/main/kotlin/Add.kt:429:89
+//line ../../../src/main/kotlin/Add.kt:433:89
 		_t36 = "use . is use ./" + rt.StrString(moveDir) + ", "
 	} else {
-//line ../../../src/main/kotlin/Add.kt:429:122
+//line ../../../src/main/kotlin/Add.kt:433:122
 		_t36 = ""
 	}
-//line ../../../src/main/kotlin/Add.kt:429:13
+//line ../../../src/main/kotlin/Add.kt:433:13
 	_t37 := _t35 + _t36
-//line ../../../src/main/kotlin/Add.kt:429:129
+//line ../../../src/main/kotlin/Add.kt:433:129
 	var _t38 string
-//line ../../../src/main/kotlin/Add.kt:429:133
+//line ../../../src/main/kotlin/Add.kt:433:133
 	if len(workAdded) == 0 {
-//line ../../../src/main/kotlin/Add.kt:429:154
+//line ../../../src/main/kotlin/Add.kt:433:154
 		_t38 = "uses ./" + name + " already"
 	} else {
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 		result_7 := ""
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 		_t39 := len(workAdded)
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 		for i := 0; i < _t39; i++ {
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 				result_7 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 			_t40 := workAdded[i]
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 			result_7 = result_7 + "use " + _t40
 		}
-//line ../../../src/main/kotlin/Add.kt:429:192
+//line ../../../src/main/kotlin/Add.kt:433:192
 		_t38 = result_7
 	}
-//line ../../../src/main/kotlin/Add.kt:429:13
+//line ../../../src/main/kotlin/Add.kt:433:13
 	_t41 := _t37 + _t38
 	var _t42 string
-//line ../../../src/main/kotlin/Add.kt:430:13
+//line ../../../src/main/kotlin/Add.kt:434:13
 	if workExists && goEdit.Changed {
-//line ../../../src/main/kotlin/Add.kt:430:102
+//line ../../../src/main/kotlin/Add.kt:434:102
 		var _t43 string
-//line ../../../src/main/kotlin/Add.kt:430:102
+//line ../../../src/main/kotlin/Add.kt:434:102
 		if goBefore == nil {
-//line ../../../src/main/kotlin/Add.kt:430:114
+//line ../../../src/main/kotlin/Add.kt:434:114
 			_t43 = "missing"
 		} else {
-//line ../../../src/main/kotlin/Add.kt:430:102
+//line ../../../src/main/kotlin/Add.kt:434:102
 			_t43 = *goBefore
 		}
-//line ../../../src/main/kotlin/Add.kt:430:43
+//line ../../../src/main/kotlin/Add.kt:434:43
 		_t42 = ", go " + newest + " (the newest go line of its modules; it was " + _t43 + ")"
 	} else {
-//line ../../../src/main/kotlin/Add.kt:430:132
+//line ../../../src/main/kotlin/Add.kt:434:132
 		_t42 = ""
 	}
-//line ../../../src/main/kotlin/Add.kt:429:5
+//line ../../../src/main/kotlin/Add.kt:433:5
 	fmt.Println(_t41 + _t42)
-//line ../../../src/main/kotlin/Add.kt:431:9
+//line ../../../src/main/kotlin/Add.kt:435:9
 	if !setup.PluginShared {
-//line ../../../src/main/kotlin/Add.kt:431:30
+//line ../../../src/main/kotlin/Add.kt:435:30
 		fmt.Println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so " + name + `/build.gradle.kts names its version; declare it once in the root instead: plugins { id("` + pluginId + `") version "` + setup.Version + `" apply false }`)
 	}
-//line ../../../src/main/kotlin/Add.kt:432:9
+//line ../../../src/main/kotlin/Add.kt:436:9
 	if app {
-//line ../../../src/main/kotlin/Add.kt:432:14
+//line ../../../src/main/kotlin/Add.kt:436:14
 		fmt.Println("gokt: next: ./gradlew :" + name + ":goktRun, or cd " + name + " && gokt run")
 	} else {
-//line ../../../src/main/kotlin/Add.kt:433:10
+//line ../../../src/main/kotlin/Add.kt:437:10
 		fmt.Println("gokt: next: gokt add app <name> --uses " + name + ", or gokt add dep <app> " + name)
 	}
-//line ../../../src/main/kotlin/Add.kt:434:5
+//line ../../../src/main/kotlin/Add.kt:438:5
 	return 0
 }
 
-//line ../../../src/main/kotlin/Add.kt:437:9
+//line ../../../src/main/kotlin/Add.kt:441:9
 func addDependency(o *AddOptions, root string) int {
 	project := o.Names[0]
 	_t1 := o.Names
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 	var start int
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 	if 1 < len(_t1) {
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 		start = 1
 	} else {
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 		start = len(_t1)
 	}
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 	result := make([]string, 0, len(_t1)-start)
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 	_t2 := len(_t1)
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 	for i := start; i < _t2; i++ {
-//line ../../../src/main/kotlin/Add.kt:439:24
+//line ../../../src/main/kotlin/Add.kt:443:24
 		result = append(result, _t1[i])
 	}
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 	seen := map[string]struct{}{}
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 	libs := []string{}
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 	for _, element := range result {
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 		if _, ok := seen[element]; !ok {
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 			seen[element] = struct{}{}
-//line ../../../src/main/kotlin/Add.kt:439:32
+//line ../../../src/main/kotlin/Add.kt:443:32
 			libs = append(libs, element)
 		}
 	}
-//line ../../../src/main/kotlin/Add.kt:440:9
+//line ../../../src/main/kotlin/Add.kt:444:9
 	if project != "." {
 		bad := ProjectNameProblem(project, false)
 		if bad != nil {
@@ -1465,15 +1496,15 @@ func addDependency(o *AddOptions, root string) int {
 	}
 	dir := projectDirOf(root, project)
 	var label string
-//line ../../../src/main/kotlin/Add.kt:448:21
+//line ../../../src/main/kotlin/Add.kt:452:21
 	if project == "." {
-//line ../../../src/main/kotlin/Add.kt:448:37
+//line ../../../src/main/kotlin/Add.kt:452:37
 		label = "the root project"
 	} else {
-//line ../../../src/main/kotlin/Add.kt:448:61
+//line ../../../src/main/kotlin/Add.kt:452:61
 		label = project
 	}
-//line ../../../src/main/kotlin/Add.kt:449:9
+//line ../../../src/main/kotlin/Add.kt:453:9
 	if !IsFile(filepath.Join(dir, "go.mod")) {
 		Note(label + " is not a gokotlin project of this build: " + dir + " has no go.mod")
 		return 1
@@ -1483,15 +1514,15 @@ func addDependency(o *AddOptions, root string) int {
 		return 1
 	}
 	var file string
-//line ../../../src/main/kotlin/Add.kt:457:20
+//line ../../../src/main/kotlin/Add.kt:461:20
 	if project == "." {
-//line ../../../src/main/kotlin/Add.kt:457:36
+//line ../../../src/main/kotlin/Add.kt:461:36
 		file = "gokt.yaml"
 	} else {
-//line ../../../src/main/kotlin/Add.kt:457:53
+//line ../../../src/main/kotlin/Add.kt:461:53
 		file = project + "/gokt.yaml"
 	}
-//line ../../../src/main/kotlin/Add.kt:458:5
+//line ../../../src/main/kotlin/Add.kt:462:5
 	yaml := readIfExists(filepath.Join(dir, "gokt.yaml"))
 	added := []string{}
 	for _, lib := range libs {
@@ -1512,49 +1543,49 @@ func addDependency(o *AddOptions, root string) int {
 			return 1
 		}
 		if edit.Changed {
-//line ../../../src/main/kotlin/Add.kt:477:33
+//line ../../../src/main/kotlin/Add.kt:481:33
 			added = append(added, dependencyPath(project, lib))
 		}
-//line ../../../src/main/kotlin/Add.kt:478:9
+//line ../../../src/main/kotlin/Add.kt:482:9
 		yaml = edit.Text
 	}
 	if len(added) == 0 {
 		result_2 := ""
-//line ../../../src/main/kotlin/Add.kt:481:43
+//line ../../../src/main/kotlin/Add.kt:485:43
 		_t3 := len(libs)
-//line ../../../src/main/kotlin/Add.kt:481:43
+//line ../../../src/main/kotlin/Add.kt:485:43
 		for i := 0; i < _t3; i++ {
-//line ../../../src/main/kotlin/Add.kt:481:43
+//line ../../../src/main/kotlin/Add.kt:485:43
 			if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:481:43
+//line ../../../src/main/kotlin/Add.kt:485:43
 				result_2 += ", "
 			}
-//line ../../../src/main/kotlin/Add.kt:481:43
+//line ../../../src/main/kotlin/Add.kt:485:43
 			result_2 += libs[i]
 		}
-//line ../../../src/main/kotlin/Add.kt:481:9
+//line ../../../src/main/kotlin/Add.kt:485:9
 		fmt.Println("gokt: " + file + " lists " + result_2 + " already: nothing to change")
 		return 0
 	}
 	WriteText(filepath.Join(dir, "gokt.yaml"), yaml)
 	_t4 := "gokt: " + file + ": dependencies: "
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 	result_3 := ""
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 	_t5 := len(added)
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 	for i := 0; i < _t5; i++ {
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 		if i > 0 {
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 			result_3 += ", "
 		}
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 		_t6 := added[i]
-//line ../../../src/main/kotlin/Add.kt:485:51
+//line ../../../src/main/kotlin/Add.kt:489:51
 		result_3 = result_3 + "- path: " + _t6
 	}
-//line ../../../src/main/kotlin/Add.kt:485:5
+//line ../../../src/main/kotlin/Add.kt:489:5
 	fmt.Println(_t4 + result_3)
 	return 0
 }

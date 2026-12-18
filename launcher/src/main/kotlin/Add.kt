@@ -249,7 +249,7 @@ private fun modulePrefixOf(root: String): String {
 }
 
 /** How the build at a root gets gokotlin: the version, the local checkout or published artifacts, whether the root declares the plugin. */
-private class BuildSetup(val repo: String?, val version: String, val rtReplace: String, val pluginShared: Boolean, val repositories: Boolean, val mavenLocal: Boolean)
+private class BuildSetup(val repo: String?, val version: String, val rtVersion: String, val rtReplace: String, val pluginShared: Boolean, val repositories: Boolean, val mavenLocal: Boolean)
 
 private fun setupOf(root: String): BuildSetup {
     val settings = readIfExists(join(root, "settings.gradle.kts"))
@@ -261,12 +261,16 @@ private fun setupOf(root: String): BuildSetup {
         if (repo == null && m.size >= 2 && isFile(join(m[1], "rt", "go.mod"))) repo = m[1]
     }
     val pin = pluginVersionLine.findStringSubmatch(build)
-    val pinned = if (pin.size >= 2) normalizeVersion(pin[1]) else null
+    val pinned = if (pin.size >= 2) mavenVersionOf(pin[1]) else null
     val required = rtRequireOf(goMod)
-    val version = if (required != null && required != "v0.0.0") required else pinned ?: GOKT_VERSION
+    // `version` is the Maven version of the plugin line, as pinned; `rtVersion` the Go version that go.mod requires, which a new project takes over (ADR-0037); the Maven version
+    // of a go.mod that requires rt without a pin has no `v`
+    val rtRequired = if (required != null && required != "v0.0.0") required else null
+    val version = pinned ?: rtRequired?.let { mavenVersionOf(it) } ?: GOKT_VERSION
+    val rtVersion = rtRequired ?: goVersionOf(version)
     val catalog = readIfExists(join(root, "gradle", "libs.versions.toml"))
     val shared = repo != null || build.contains(BuildFiles.PLUGIN_ID) || (catalog.contains(BuildFiles.PLUGIN_ID) && build.contains("libs.plugins"))
-    return BuildSetup(repo, version, rtReplaceOf(goMod), shared, !settings.contains("dependencyResolutionManagement"), build.contains("mavenLocal()") || settings.contains("mavenLocal()"))
+    return BuildSetup(repo, version, rtVersion, rtReplaceOf(goMod), shared, !settings.contains("dependencyResolutionManagement"), build.contains("mavenLocal()") || settings.contains("mavenLocal()"))
 }
 
 /** `gokt add` (P-169, P-170; also `gokt-jvm add`, P-252d). Returns the exit code. */
@@ -376,7 +380,7 @@ private fun addProject(o: AddOptions, root: String, settings: String): Int {
         vars.add("RT_REPLACE" to "\nreplace $RT_MODULE_PATH => $repo/rt")
         files.add(Pair("$name/build.gradle.kts", addTemplate("build.gradle.kts.local.tmpl", vars)))
     } else {
-        vars.add("RT_VERSION" to setup.version)
+        vars.add("RT_VERSION" to setup.rtVersion)
         vars.add("RT_REPLACE" to setup.rtReplace)
         val repositories = if (setup.repositories) addTemplate("repositories.gradle.kts.tmpl", listOf("MAVEN_LOCAL" to if (setup.mavenLocal) "    mavenLocal()\n" else "")) else ""
         val pluginVersion = if (setup.pluginShared) "" else " version \"${setup.version}\""

@@ -6,12 +6,12 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
-// The release version (docs/release.md): VERSION (JitPack: the tag) > -Pgokt.version > gokt.version of the repository's gradle.properties; always `vX.Y.Z`
-// (the Maven version JitPack serves is the tag, and the Go tags are `rt/vX.Y.Z`).
-val goktVersion: String = (System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").orNull
-    ?: Properties().also { p -> file("../gradle.properties").inputStream().use(p::load) }.getProperty("gokt.version")).let { if (it.startsWith("v")) it else "v$it" }
+// The release version as the Maven version (docs/release.md): VERSION (JitPack: the tag) > -Pgokt.version > gokt.version of the repository's gradle.properties, as it is (ADR-0037,
+// P-95: `X.Y.Z`, no `v`; the Go tags `rt/vX.Y.Z` are `v` + it, derived by the plugin's goModuleVersionOf).
+val goktVersion: String = System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").orNull
+    ?: Properties().also { p -> file("../gradle.properties").inputStream().use(p::load) }.getProperty("gokt.version")
 
-// the JitPack coordinates (T22, ADR-0022 amendment): com.github.CaspianVahagn.gokotlin:gradle-plugin:vX.Y.Z
+// the JitPack coordinates (T22, ADR-0022 amendment): com.github.CaspianVahagn.gokotlin:gradle-plugin:X.Y.Z
 group = "com.github.CaspianVahagn.gokotlin"
 version = goktVersion
 

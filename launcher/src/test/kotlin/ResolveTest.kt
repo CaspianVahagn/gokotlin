@@ -207,7 +207,7 @@ class ResolveTest {
         assertEquals(text, compileRequestJson(resolveProject(d, false, ::noFetch), CompileOptions(false, listOf("a", "b"), true)))
         val o = parseJson(text) as JsonObject
         assertEquals(1, o.int("format"))
-        assertEquals(GOKT_VERSION, o.string("gokt"))
+        assertEquals(GOKT_GO_VERSION, o.string("gokt"))
         assertEquals("tool", o.string("program"))
         assertEquals(d, o.string("root"))
         val sources = (o.get("sources") as JsonArray).items.map { (it as JsonText).text }
