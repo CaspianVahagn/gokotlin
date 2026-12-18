@@ -65,6 +65,25 @@ object InterfaceSites {
         return isSubclass(target, from) || sets.compatible(from, target)
     }
 
+    /**
+     * P-386 (Q886): whether `go vet` accepts the assertion `x.(T)` (or the case `T` of a type switch on `x`) of the narrowing forms (the narrowing `if`, the
+     * smart cast, the type switch), for an operand of the Kotlin type [operand] and a target [target]. vet (ifaceassert) looks only at an assertion from one
+     * Go interface to another: an operand or target that is no Go interface with methods (`any`, a class, a primitive, a type parameter) passes. Between two
+     * interfaces it passes when one extends the other non-generic one (the Go interface embeds the other's; a generic one may be instantiated with other type
+     * arguments, `Source[int64]` of an `IntSource : Source<Int>`) or when their Go method sets ([GoMethodSets]) have no method of the same Go name with
+     * another signature; anything not known (a class without an IR class, an rt interface such as `Iterable` or `Throwable` whose Go
+     * methods the sets do not know) does not, and IrToGo asserts on `any(x)` instead, which vet does not look into and which gives the same answer.
+     */
+    fun assertable(operand: IrType, target: IrType, sets: GoMethodSets): Boolean {
+        if (!TypeMapper.isInterface(target) || TypeMapper.isGoAny(target)) return true
+        if (!TypeMapper.isInterface(operand) || TypeMapper.isGoAny(operand)) return true
+        val from = classOf(operand.makeNotNull()) ?: return false
+        val to = classOf(target.makeNotNull()) ?: return false
+        return (from.typeParameters.isEmpty() && isSubclass(to, from)) || (to.typeParameters.isEmpty() && isSubclass(from, to)) || sets.compatible(from, to)
+    }
+
+    private fun classOf(t: IrType): IrClass? = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
+
     /** A test (`is`, `!is`) among the [candidate]s: no effect, cannot throw. */
     fun isTest(e: IrTypeOperatorCall): Boolean = e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF
 

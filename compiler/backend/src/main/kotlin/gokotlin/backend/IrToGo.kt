@@ -2884,6 +2884,15 @@ class IrToGo(
         private val methodSets by lazy { GoMethodSets(names::hasType, names::method, names::marker) { f -> signature(f) } }
 
         /**
+         * P-386 (Q886): [g], the Go of [arg], as the operand of the assertion to [target] of a narrowing form (the narrowing `if`, the smart cast): `any(g)` when
+         * `go vet` would or might reject `g.(T)` as an impossible type assertion ([InterfaceSites.assertable]: two interfaces whose Go methods of the same name differ,
+         * or a pair it cannot decide), else [g]. The answer is Go's either way (false where no Go type implements both), the test stays at run time, never a constant.
+         * An operand that is already `rt.Unview` of it is an `any`.
+         */
+        private fun vetOperand(arg: IrExpression, target: IrType, g: GoExpr): GoExpr =
+            if (unviews(arg, target) || InterfaceSites.assertable(arg.type, target, methodSets)) g else Conversion(GoType.Any(), g, g.pos)
+
+        /**
          * P-377: the Go of the test [c] ([siteTest]) as the statement of an `if` and the condition it gives: `_, _t1 := x.(I)` and `_t1` (`!_t1` for `!is`). The
          * statement is null when the Go of [c] is no rt helper of an interface ([rtAssertion]); the condition is then that Go. Null after a diagnostic.
          */
@@ -2921,7 +2930,7 @@ class IrToGo(
             val value = if (n.used) n.name else "_"
             val st = structTarget(test.typeOperand)
             val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
-                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else x, goType, p)
+                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else vetOperand(test.argument, test.typeOperand, x), goType, p)
             return If(
                 init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p),
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
@@ -2969,7 +2978,7 @@ class IrToGo(
             val value = if (n.used) n.name else "_"
             val st = structTarget(test.typeOperand)
             val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
-                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else x, goType, p)
+                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else vetOperand(test.argument, test.typeOperand, x), goType, p)
             return If(init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p), cond = cond, then = then, els = els(), pos = pos(test))
         }
 
@@ -3123,6 +3132,7 @@ class IrToGo(
             var narrows = true
             var admitsNull = false // P-216: the branch being read has an `is T?` test
             val structs = ArrayList<GoType.Named>() // P-105: the Go structs of the branch being read, each is the cases `T` and `*T`
+            val targets = ArrayList<IrType>() // P-386: the tested types of every branch, for [InterfaceSites.assertable]
             fun types(c: IrExpression, out: MutableList<GoType>): Boolean {
                 if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return types(c.branches[0].condition, out) && types(c.branches[1].result, out)
                 val arg: IrExpression
@@ -3142,6 +3152,7 @@ class IrToGo(
                 // P-216: `is T?` is `is T` or null, `is Nothing?` null only
                 if (c is IrTypeOperatorCall && type.isMarkedNullable()) { admitsNull = true; if (type.makeNotNull().isNothing()) return true }
                 val tested = if (c is IrTypeOperatorCall) type.makeNotNull() else type
+                if (c is IrTypeOperatorCall) targets += tested
                 // P-322: `is PathError` of a GoError subject (its `err` is the Go value), `is Pointer<*>` of a generic Go type: reported as for an `if`
                 if (c is IrTypeOperatorCall && (goErrorProblem(c) != null || genericGoTarget(tested))) { unsupported(c, typeOperatorProblem(c)); return false }
                 if (TypeMapper.isTypeParam(tested)) typeParamCase = tested
@@ -3177,7 +3188,11 @@ class IrToGo(
                 branchStructs += if (one && NIL_CASE !in ts) structs.singleOrNull() else null
             }
             val sa = subjectArg ?: return null
-            val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }?.let { g -> if (unviewed) unviewCall(g) else if (unbytes) unbytesCall(g) else g } ?: return null
+            // P-386 (Q886): a case that `go vet` rejects on the subject's interface (`case Counted:` of a `Sized`, whose Go `Size` methods differ) switches on `any(s)`;
+            // the binding is then a temporary (named like the subject it would be an `any` in the branches that read the subject as it is)
+            val vetAny = !unviewed && !unbytes && targets.any { !InterfaceSites.assertable(sa.type, it, methodSets) }
+            val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }
+                ?.let { g -> if (unviewed) unviewCall(g) else if (unbytes) unbytesCall(g) else if (vetAny) Conversion(GoType.Any(), g, g.pos) else g } ?: return null
             // P-351 (Q820): the branches that assign the subject variable (also inside a lambda or local function of the branch)
             val assigning = w.branches.map { b -> subjectSymbol?.let { assignsSymbol(b.result, it) } == true }
             val bind = (x as? Ident)?.name?.takeIf { !retyped && assigning.none { it } } ?: freshTemp()
@@ -3436,7 +3451,7 @@ class IrToGo(
                 else -> if (keepsNull && (TypeMapper.isValueClass(e.typeOperand.makeNotNull()) || TypeMapper.isGoValueClass(e.typeOperand)))
                         Call(Selector(rt, "AsPtrOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOfNotNull(TypeMapper.map(e.typeOperand.makeNotNull())), pos = p)
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
-                    else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else x, goTarget, p)
+                    else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else vetOperand(arg, e.typeOperand, x), goTarget, p)
             }
         }
 

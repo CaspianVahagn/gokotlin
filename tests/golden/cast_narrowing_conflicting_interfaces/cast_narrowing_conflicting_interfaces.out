@@ -1,0 +1,20 @@
+narrow: 0 0
+narrow read: 3 4
+narrow nullable: not counted, not counted
+narrow local: -1 -1
+narrow property: 3
+narrow and: small 3, small 2
+log first
+narrow and no else: small
+narrow and value: small 3, small 2
+chain: sized 3, box true, tagged t4
+smart cast: -1 -2
+switch: sized 3, box true 2, tagged t4
+switch subject: sized 2, sized 3
+switch nullable: sized 3, null, sized 2, counted or null null
+switch property: sized 3, box true
+compatible: box true, tagged t4, sized
+compatible switch: box true, tagged t4, sized 3
+reader: reader, chunked 3
+source: 8, getter 10, source 6
+reverse: counted 70
