@@ -133,8 +133,10 @@ func CanStat(fsys fs.FS) bool {
 
 //line go_iface_to_go_class_cast.kt:64:1
 func WriterTo(r io.Reader) bool {
+//line go_iface_to_go_class_cast.kt:64:37
+	_t1, _ := r.(io.WriterTo)
 //line go_iface_to_go_class_cast.kt:64:60
-	return rt.AsOrNil[io.WriterTo](r) != nil
+	return _t1 != nil
 }
 
 //line go_iface_to_go_class_cast.kt:67:1

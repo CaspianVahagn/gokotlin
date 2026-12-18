@@ -269,7 +269,7 @@ func RedundantWhen(x any) int {
 
 //line smart_cast_type_assertion.kt:63:1
 func AfterGuard(x Shape) bool {
-	if !rt.Is[Rejecter](x) {
+	if _, _t1 := x.(Rejecter); !_t1 {
 //line smart_cast_type_assertion.kt:64:25
 		return false
 	}
@@ -279,7 +279,9 @@ func AfterGuard(x Shape) bool {
 
 //line smart_cast_type_assertion.kt:68:1
 func AfterThrowGuard(x Shape) bool {
-	if !rt.Is[Rejecter](x) {
+	_, _t1 := x.(Rejecter)
+//line smart_cast_type_assertion.kt:69:9
+	if !_t1 {
 		panic(rt.NewIllegalArgumentException(rt.Ptr("no rejecter"), nil))
 	}
 	return x.(Rejecter).Rejects(0)
@@ -287,19 +289,23 @@ func AfterThrowGuard(x Shape) bool {
 
 //line smart_cast_type_assertion.kt:75:1
 func Conjunction(x Shape) bool {
+//line smart_cast_type_assertion.kt:75:38
+	_, _t1 := x.(Rejecter)
 //line smart_cast_type_assertion.kt:75:81
-	return rt.Is[Rejecter](x) && x.(Rejecter).Rejects(4)
+	return _t1 && x.(Rejecter).Rejects(4)
 }
 
 //line smart_cast_type_assertion.kt:77:1
 func Disjunction(x Shape) bool {
+//line smart_cast_type_assertion.kt:77:38
+	_, _t1 := x.(Rejecter)
 //line smart_cast_type_assertion.kt:77:82
-	return !rt.Is[Rejecter](x) || x.(Rejecter).Rejects(5)
+	return !_t1 || x.(Rejecter).Rejects(5)
 }
 
 //line smart_cast_type_assertion.kt:79:1
 func LaterBranch(x Shape) int {
-	if !rt.Is[Rejecter](x) {
+	if _, _t1 := x.(Rejecter); !_t1 {
 //line smart_cast_type_assertion.kt:80:23
 		return 0
 	}
@@ -368,14 +374,28 @@ func Text(x any) int {
 
 //line smart_cast_type_assertion.kt:116:1
 func Unchecked(x Shape) bool {
+//line smart_cast_type_assertion.kt:116:37
+	_t1, _t2 := x.(Rejecter)
+//line smart_cast_type_assertion.kt:116:37
+	if !_t2 {
+//line smart_cast_type_assertion.kt:116:37
+		rt.CastFail(x, "Rejecter")
+	}
 //line smart_cast_type_assertion.kt:116:62
-	return rt.As[Rejecter](x, "Rejecter").Rejects(1)
+	return _t1.Rejects(1)
 }
 
 //line smart_cast_type_assertion.kt:118:1
 func AllReject(xs []Shape, at int) bool {
 	for _, x := range xs {
-		if !rt.As[Rejecter](x, "Rejecter").Rejects(at) {
+		_t1, _t2 := x.(Rejecter)
+//line smart_cast_type_assertion.kt:120:15
+		if !_t2 {
+//line smart_cast_type_assertion.kt:120:15
+			rt.CastFail(x, "Rejecter")
+		}
+//line smart_cast_type_assertion.kt:120:13
+		if !_t1.Rejects(at) {
 //line smart_cast_type_assertion.kt:120:43
 			return false
 		}
@@ -386,20 +406,20 @@ func AllReject(xs []Shape, at int) bool {
 
 //line smart_cast_type_assertion.kt:125:1
 func NotLeaving(x Shape) (result int) {
-	if !rt.Is[Rejecter](x) {
+	if _, _t1 := x.(Rejecter); !_t1 {
 		fmt.Println("not a rejecter")
 	}
 	defer func() {
 //line smart_cast_type_assertion.kt:129:12
-		if _t1 := recover(); _t1 != nil {
+		if _t2 := recover(); _t2 != nil {
 //line smart_cast_type_assertion.kt:129:12
-			switch rt.ToThrowable(_t1).(type) {
+			switch rt.ToThrowable(_t2).(type) {
 			case rt.ClassCastException:
 //line smart_cast_type_assertion.kt:132:9
 				result = -3
 			default:
 //line smart_cast_type_assertion.kt:129:12
-				panic(_t1)
+				panic(_t2)
 			}
 		}
 //line smart_cast_type_assertion.kt:129:12

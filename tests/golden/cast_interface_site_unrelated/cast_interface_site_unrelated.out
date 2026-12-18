@@ -1,0 +1,45 @@
+all reject: true
+all reject miss: false
+all reject fail: ClassCastException *main.Only cannot be cast to Rejecter
+cond: rejecter
+cond miss: parser
+cond not: no
+cond not hit: yes
+is value: true
+is value miss: false
+is not value: true
+as value: true
+as value fail: ClassCastException *main.Only cannot be cast to Rejecter
+as? value: r false
+as? value miss: none
+as? value null: none
+as nullable: false
+as nullable null: NullPointerException null cannot be cast to non-null type Rejecter
+as nullable fail: ClassCastException *main.Only cannot be cast to Rejecter
+is argument: rejecter=true
+is argument miss: rejecter=false
+as receiver: true
+as receiver fail: ClassCastException *main.Only cannot be cast to Rejecter
+as template: level 1 of intro
+as template fail: ClassCastException *main.Plain cannot be cast to Headed
+as? return: 1
+as? return miss: null
+shape rejects: true
+shape rejects miss: false
+parser shape: no shape
+rejecter area: 9
+rejecter area fail: ClassCastException *main.Both cannot be cast to Shape
+conflict value: false
+conflict argument: counted=false true
+conflict receiver: ClassCastException *main.SizedOnly cannot be cast to Counted
+log first
+conflict condition: not counted
+log before
+conflict order: ClassCastException *main.SizedOnly cannot be cast to Counted
+left right: 7
+named numbered: false
+box counted: false
+source getter: 4
+byte reader: true
+chunked reader: false
+reader chunked: no chunks

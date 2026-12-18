@@ -560,11 +560,13 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-377 | `is` / `as` / `as?` to a Kotlin interface still call `runtime.assertE2I2`: site assertion (Q880) | P-369 | major |
 | [x] | P-378 | Smart cast of another object's stable `val` property re-asserts at each use (Q881) | P-370 | major |
 | [ ] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
-| [ ] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR first) | owner | research → major |
+| [ ] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR-0056 accepted 2026-12-18) | — | major |
 | [x] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
 | [ ] | P-382 | Audit: `ByteArray` / `String` stdlib operations lower to Go `bytes` / `strings` (SIMD) | — | scout |
 | [ ] | P-383 | Non-null `ByteArray` parameter nil prologue: drop or shrink (measure first) | owner | research → major |
-| [ ] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
+| [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
+| [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
+| [ ] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -112,7 +112,7 @@ fun subclassTest(x: Shape): Boolean {
 
 fun text(x: Any): Int = if (x is String) (x as String).length else 0
 
-// The negative cases: nothing proves these casts, so they keep the checked `rt.As` and its ClassCastException.
+// The negative cases: nothing proves these casts, so they stay checked (the assertion of the site and `rt.CastFail` since P-384) with their ClassCastException.
 fun unchecked(x: Shape): Boolean = (x as Rejecter).rejects(1)
 
 fun allReject(xs: List<Shape>, at: Int): Boolean {

@@ -1,9 +1,12 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.TypeMapper
+import gokotlin.goast.Signature
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -28,9 +31,12 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
  *
  * IR only (the lowering runs before TypeMapper knows the classes of the program): a candidate is `x is I`, `x !is I`, `x as I` or `x as? I` where
  * - `I` is a non-null, non-generic interface or open / abstract / sealed class of the program (a Go interface, ADR-0002), or a non-generic Go interface of a binding stub;
- * - `x` is a value whose Go type is an interface: a read of a local or a regular parameter, a call or a field read, typed `Any` / `Any?` (Go's `any`) or an
- *   interface of the same kind of which `I` is a proper subtype (Go rejects an assertion that no type can pass, as between interfaces with conflicting methods).
- * IrToGo checks the Go it made (the inlined rt helper of the interface) before it writes the assertion; anything else keeps its form.
+ * - `x` is a value whose Go type is an interface: a read of a local or a regular parameter, a call or a field read, typed `Any` / `Any?` (Go's `any`) or another
+ *   interface of the same kind (P-384: also one that `I` does not extend, `ip as InlineRejecter` of an `InlineParser`).
+ * IrToGo checks the Go it made (the inlined rt helper of the interface) before it writes the assertion; anything else keeps its form. P-384: between two interfaces
+ * that are not subtype and supertype, it also checks that `go vet` accepts the assertion ([goAssertable]): vet reports "impossible type assertion" when the Go
+ * method sets of the two have a method of the same Go name with different signatures (no type can implement both). Such a pair keeps `rt.Is` / `rt.As`, also
+ * as the temporary that the lowering made for it (`_t1 := rt.As[I](x, "I")`, in the same place).
  */
 object InterfaceSites {
     fun candidate(e: IrTypeOperatorCall): Boolean {
@@ -44,7 +50,19 @@ object InterfaceSites {
         val operand = e.argument.type
         if (operand.classFqName?.asString() == "kotlin.Any") return true
         val from = ifaceClass(operand.makeNotNull()) ?: return false
-        return from != target && isSubclass(target, from)
+        return from != target
+    }
+
+    /**
+     * P-384: whether `go vet` accepts the assertion `x.(I)` of the [candidate] [e]: always for an `Any` operand and for a target that extends the operand's interface
+     * (its Go interface embeds the operand's), else when the Go method sets of the two ([GoMethodSets]) have no method of the same Go name with another signature.
+     */
+    fun goAssertable(e: IrTypeOperatorCall, sets: GoMethodSets): Boolean {
+        val target = ifaceClass(e.typeOperand) ?: return false
+        val operand = e.argument.type
+        if (operand.classFqName?.asString() == "kotlin.Any") return true
+        val from = ifaceClass(operand.makeNotNull()) ?: return false
+        return isSubclass(target, from) || sets.compatible(from, target)
     }
 
     /** A test (`is`, `!is`) among the [candidate]s: no effect, cannot throw. */
@@ -76,4 +94,111 @@ object InterfaceSites {
 
     private fun isSubclass(c: IrClass, ancestor: IrClass): Boolean =
         c == ancestor || c.superTypes.any { s -> s.classOrNull?.takeIf { it.isBound }?.owner?.let { isSubclass(it, ancestor) } == true }
+}
+
+/**
+ * P-384: the Go method sets of the Go interfaces of classes of the program (an interface, an open / abstract / sealed class) and of binding stub interfaces, as far as
+ * an assertion between two of them needs: [compatible] is false when both have a method of the same Go name whose Go signatures differ, which `go vet`
+ * (ifaceassert) reports as an impossible type assertion, or may differ. The set of a class is what its Go interface declares and embeds (ClassCodegen
+ * `declareInterface` and the interface of an open class): its marker method (`IsNode_()`, P-354), its own members by their Go names ([goName], after mangling
+ * and D22, the twin `Write_` of a Go method, P-345), and the sets of its supertypes; a stub interface has the Go names of its stub methods. A member counts
+ * whatever its visibility (a superset only makes the answer more cautious).
+ *
+ * Signatures: the same declaration of a non-generic class is the same Go method; two declarations of the program are compared by the Go types of their
+ * signatures ([signature], what the interface declares); markers all have `()`. Anything else of the same name (a stub method next to another declaration, a
+ * member of a generic interface, a generic member) counts as a conflict. A class whose set is not known (a Kotlin supertype other than `Any`, such as
+ * `Iterable` or `Throwable` whose Go methods come from rt; a generic class, whose star-projected form has methods of its own; a class without a Go type; a
+ * stub member that is no Go interface method) is compatible with nothing. The answer is a boolean of the sets; maps are only looked up, so the output does
+ * not depend on their order.
+ */
+class GoMethodSets(
+    /** Whether the class of the program has a Go type: the other arguments know its members. */
+    private val named: (IrClass) -> Boolean,
+    private val goName: (IrSimpleFunction) -> String?,
+    private val marker: (IrClass) -> String,
+    private val signature: (IrSimpleFunction) -> Signature,
+) {
+    /** A method of a Go interface: the marker of an interface, or the Go method of a declaration ([stub] for a binding stub, [generic] when its class or itself has type parameters). */
+    private sealed interface Member
+    private object Marker : Member
+    private class Fn(val f: IrSimpleFunction, val stub: Boolean, val generic: Boolean) : Member
+
+    private val sets = HashMap<IrClass, Map<String, List<Member>>?>() // lookups only
+    private val signatures = HashMap<IrSimpleFunction, List<Any>>() // lookups only
+
+    /** False when the Go interfaces of [a] and [b] have a method of the same Go name whose signatures differ (or may differ, or a set is unknown). */
+    fun compatible(a: IrClass, b: IrClass): Boolean {
+        val sa = set(a) ?: return false
+        val sb = set(b) ?: return false
+        for ((name, ma) in sa) {
+            val mb = sb[name] ?: continue
+            if (ma.any { x -> mb.any { y -> !same(x, y) } }) return false
+        }
+        return true
+    }
+
+    private fun same(x: Member, y: Member): Boolean = when {
+        x is Marker && y is Marker -> true
+        x !is Fn || y !is Fn -> false
+        x.generic || y.generic -> false
+        x.f === y.f -> true
+        x.stub || y.stub -> false
+        else -> signatureTypes(x.f) == signatureTypes(y.f)
+    }
+
+    /** The Go types of [f]'s signature, without the parameter names (Go's identity of signatures ignores them). */
+    private fun signatureTypes(f: IrSimpleFunction): List<Any> = signatures.getOrPut(f) {
+        val s = signature(f)
+        listOf(s.params.map { it.type }, s.results.map { it.type }, s.variadic)
+    }
+
+    private fun set(c: IrClass): Map<String, List<Member>>? {
+        if (c in sets) return sets[c]
+        val out = LinkedHashMap<String, MutableList<Member>>()
+        val known = collect(c, out, HashSet())
+        return (if (known) out else null).also { sets[c] = it }
+    }
+
+    /** Adds the Go methods of the Go interface of [k] to [out]; false when they are not known. */
+    private fun collect(k: IrClass, out: MutableMap<String, MutableList<Member>>, seen: MutableSet<IrClass>): Boolean {
+        if (!seen.add(k)) return true
+        fun add(name: String, m: Member) { out.getOrPut(name) { ArrayList() } += m }
+        val fq = k.kotlinFqName.asString()
+        if (fq == "kotlin.Any") return true
+        if (GoStub.isStubClass(k)) {
+            if (!GoStub.isInterface(k)) return false
+            val generic = k.typeParameters.isNotEmpty()
+            for (d in k.declarations) {
+                val f = d as? IrSimpleFunction ?: continue
+                if (f.isFakeOverride) continue
+                val stub = GoStub.of(f) ?: return false
+                if (stub.recv != "interface" || stub.name.isEmpty()) return false
+                add(stub.name, Fn(f, stub = true, generic = generic || f.typeParameters.isNotEmpty()))
+            }
+        } else {
+            if (k.isExternal || fq.startsWith("kotlin.") || fq.startsWith("kotlinx.") || !named(k)) return false
+            if (k.kind != ClassKind.INTERFACE && !TypeMapper.isOpenClass(k)) return false
+            // the interface of a generic open class has the methods of its star-projected form too (`GetAny`, Q113)
+            if (k.kind != ClassKind.INTERFACE && k.typeParameters.isNotEmpty()) return false
+            val generic = k.typeParameters.isNotEmpty()
+            add(marker(k), Marker)
+            // a member without a Go name is no Go method (ClassCodegen names every method it declares by [goName])
+            fun member(f: IrSimpleFunction) {
+                val name = goName(f) ?: return
+                add(name, Fn(f, stub = false, generic = generic || f.typeParameters.isNotEmpty()))
+            }
+            for (d in k.declarations) when (d) {
+                is IrSimpleFunction -> if (!d.isFakeOverride) member(d)
+                    // P-345: the twin of a Go method that a Kotlin interface inherits is a method of its own
+                    else if (k.kind == ClassKind.INTERFACE && GoImplements.declaresTwin(d)) member(d)
+                is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) member(a)
+                else -> {}
+            }
+        }
+        for (t in k.superTypes) {
+            val s = t.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+            if (!collect(s, out, seen)) return false
+        }
+        return true
+    }
 }

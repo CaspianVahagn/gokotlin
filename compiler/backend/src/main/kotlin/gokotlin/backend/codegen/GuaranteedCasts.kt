@@ -3,6 +3,7 @@ package gokotlin.backend.codegen
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
@@ -50,7 +51,8 @@ import java.util.IdentityHashMap
  * - or an earlier statement of the same block is a `when` whose every branch other than `else` never completes (`if (x !is S) return`, `throw`,
  *   `break`, `continue`, a call of type `Nothing`) and one of whose conditions is such a negative test, so only the paths that found it false go on.
  * A stable value never changes, so a fact holds in every lambda and local function inside the region too; it does not enter a class declaration.
- * Everything else (a `var`, a property, a test stored in a variable, loops, `as?`, `as T?`, generic targets) is not proven and keeps the checked cast.
+ * Everything else (a `var`, a property, a test stored in a variable of the user's, loops, `as?`, `as T?`, generic targets) is not proven and keeps the checked
+ * cast; a test that a lowering stored in a temporary `val` counts as the test (P-384).
  *
  * Stateless: [find] keeps its state in locals.
  */
@@ -152,15 +154,26 @@ object GuaranteedCasts {
             return facts
         }
 
-        /** `x is S` ([op] INSTANCEOF) or `x !is S` (NOT_INSTANCEOF) of a stable value and a non-null class `S`: the value and `S`. */
+        /**
+         * `x is S` ([op] INSTANCEOF) or `x !is S` (NOT_INSTANCEOF) of a stable value and a non-null class `S`: the value and `S`. P-384: also the read of a compiler
+         * temporary `val` whose initializer is such a test (ExpressionToStatementLowering moves an interface test into one, `val _t1 = x is S` before `if (!_t1)`):
+         * the temporary and the stable value cannot change, so it still holds the test's answer.
+         */
         private fun test(c: IrExpression, op: IrTypeOperator): Pair<IrValueSymbol, IrClass>? {
-            val t = c as? IrTypeOperatorCall ?: return null
+            val t = c as? IrTypeOperatorCall ?: storedTest(c) ?: return null
             if (t.operator != op || t.typeOperand.isMarkedNullable()) return null
             val cls = plainClass(t.typeOperand) ?: return null
             var arg = t.argument
             while (arg is IrTypeOperatorCall && arg.operator == IrTypeOperator.IMPLICIT_CAST) arg = arg.argument
             val v = stable(arg as? IrGetValue ?: return null) ?: return null
             return v to cls
+        }
+
+        /** P-384: the test that the temporary `val` read by [c] holds, or null (a user's `val b = x is S` is not looked into, see the class comment). */
+        private fun storedTest(c: IrExpression): IrTypeOperatorCall? {
+            val v = (c as? IrGetValue)?.symbol?.owner as? IrVariable ?: return null
+            if (v.isVar || v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.symbol in assigned) return null
+            return v.initializer as? IrTypeOperatorCall
         }
 
         /** The operand of `!c` (`Boolean.not`), or null. */

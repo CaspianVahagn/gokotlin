@@ -1,0 +1,13 @@
+# P-384: the assertions between unrelated interfaces that Go accepts are the site's own (no rt helper instantiated with their interface shape, runtime.assertE2I2)
+!go.shape.interface { IsRejecter_()
+!go.shape.interface { IsHeaded_()
+!go.shape.interface { Area() int; Name() string; main.isShape() }
+!go.shape.interface { ReadByte()
+!go.shape.interface { IsKeyed_(); IsRight_()
+# the conflicting pairs keep rt's helpers: `Size() int` / `Size() int64`, `Read(n int) int` / io.Reader's `Read`
+inlining call to rt.Is[go.shape.interface { IsCounted_(); Size() int64 }]
+inlining call to rt.As[go.shape.interface { IsCounted_(); Size() int64 }]
+inlining call to rt.AsOrNil[go.shape.interface { IsCounted_(); Size() int64 }]
+inlining call to rt.Is[go.shape.interface { Read([]uint8) (int, error) }]
+inlining call to rt.AsOrNil[go.shape.interface { IsChunked_(); Read(int) int }]
+inlining call to rt.Is[go.shape.interface { IsNumbered_(); Name() int }]

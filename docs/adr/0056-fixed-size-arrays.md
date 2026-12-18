@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (draft 2026-12-17, P-380). Needs the owner's decision on the open points at the end before implementation.
+Accepted (owner, 2026-12-18). Open points decided: Q-a automatic, Q-b limit 4096 elements, Q-c `internal` included (with a check that the test module sees the same Go type), Q-d not breaking (CHANGELOG "Changed").
 
 ## Date
 
@@ -110,13 +110,13 @@ P-380: the 96 table sites of the P-381 note gone in `check_bce`, `parseBlock` fr
   a local helps only inside one loop and not through the inlined helpers.
 - **Public declarations as arrays**: changes library API and Go export types for a speed gain that only hot tables need; tables are private in practice.
 
-## Open points (owner)
+## Open points (owner, decided 2026-12-18)
 
-- **Q-a** Automatic (section 1) or an annotation?
-- **Q-b** The size limit: 4096 elements, another number, or none?
-- **Q-c** `internal`: include (needed for goktmark's `charFlags`) and check that the test module of the same module sees the same Go type, or `private` only?
+- **Q-a** Automatic (section 1) or an annotation? **Decided: automatic.**
+- **Q-b** The size limit: 4096 elements, another number, or none? **Decided: 4096.**
+- **Q-c** `internal`: include (needed for goktmark's `charFlags`) and check that the test module of the same module sees the same Go type, or `private` only? **Decided: include `internal`, with the test-module check.**
 - **Q-d** Breaking? Only the Go type of private / internal declarations changes, so no API change; the CHANGELOG entry would be under "Changed" for the
-  generated Go, not breaking.
+  generated Go, not breaking. **Decided: not breaking.**
 
 ## Appendix: evidence
 

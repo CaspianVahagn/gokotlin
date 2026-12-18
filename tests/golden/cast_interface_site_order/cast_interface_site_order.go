@@ -231,8 +231,10 @@ type Other interface {
 
 //line cast_interface_site_order.kt:80:1
 func Unrelated(n Node) bool {
+//line cast_interface_site_order.kt:80:35
+	_, _t1 := n.(Other)
 //line cast_interface_site_order.kt:80:45
-	return rt.Is[Other](n)
+	return _t1
 }
 
 //line cast_interface_site_order.kt:82:1

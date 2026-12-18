@@ -74,7 +74,7 @@ fun elseIfCast(n: Node, flag: Boolean): String {
     return "narrow"
 }
 
-// unrelated interfaces: no Go assertion between them, `rt.Is` stays
+// unrelated interfaces: the assertion of the site since P-384 (no Go method of the same name in both)
 interface Other
 
 fun unrelated(n: Node): Boolean = n is Other

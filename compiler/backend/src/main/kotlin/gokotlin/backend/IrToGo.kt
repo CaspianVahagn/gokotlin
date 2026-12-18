@@ -6,6 +6,7 @@ import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.GoNilReads
 import gokotlin.backend.codegen.GuaranteedCasts
+import gokotlin.backend.codegen.GoMethodSets
 import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
@@ -2106,7 +2107,7 @@ class IrToGo(
             // P-377: `val b = x is I`, `val i = x as I`, `val i = x as? I` of an interface `I` (also the temporaries of ExpressionToStatementLowering.hoistSites)
             // declare the variable by the assertion of the site, which Go caches: `_, b := x.(I)`, `i, ok := x.(I)` and `if !ok { rt.CastFail(x, "I") }`
             val test = v.initializer as? IrTypeOperatorCall
-            if (init != null && !private && !zeroOpt && test != null && InterfaceSites.candidate(test) && siteDeclaration(test, init, name, type, p, out)) {
+            if (init != null && !private && !zeroOpt && test != null && siteCandidate(test) && siteDeclaration(test, init, name, type, p, out)) {
                 if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return
             }
@@ -2861,7 +2862,15 @@ class IrToGo(
         }
 
         /** P-377: [c] is `x is I` / `x !is I` of an interface `I` ([InterfaceSites.candidate]) that may be the assertion of an `if`'s statement ([siteCondition]). */
-        private fun siteTest(c: IrExpression): Boolean = c is IrTypeOperatorCall && InterfaceSites.isTest(c) && c !in guaranteedCasts && InterfaceSites.candidate(c)
+        private fun siteTest(c: IrExpression): Boolean = c is IrTypeOperatorCall && InterfaceSites.isTest(c) && c !in guaranteedCasts && siteCandidate(c)
+
+        /**
+         * P-377: [e] is a [InterfaceSites.candidate] whose assertion `x.(I)` Go accepts; P-384: between interfaces that are not subtype and supertype only when their Go
+         * method sets have no method of the same name with another signature ([InterfaceSites.goAssertable], `go vet`'s impossible type assertion).
+         */
+        private fun siteCandidate(e: IrTypeOperatorCall): Boolean = InterfaceSites.candidate(e) && InterfaceSites.goAssertable(e, methodSets)
+
+        private val methodSets by lazy { GoMethodSets(names::hasType, names::method, names::marker) { f -> signature(f) } }
 
         /**
          * P-377: the Go of the test [c] ([siteTest]) as the statement of an `if` and the condition it gives: `_, _t1 := x.(I)` and `_t1` (`!_t1` for `!is`). The

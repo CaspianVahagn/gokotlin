@@ -101,9 +101,10 @@ class GoMultiResultLowering : GoktLowering {
                     k = n
                     j++
                 }
-                if (j == i + 1) return false
                 // nothing else reads the temporary
                 for (s in stmts.drop(j)) if (reads(s, tmp.symbol)) return false
+                // Q884: `val (_, _) = g.readRune()` declares no component: the call as a statement (`rt.Check` of its error, the values dropped)
+                if (j == i + 1) { stmts[i] = call; return true }
                 val parent = function
                 val group = ArrayList<IrStatement>()
                 if (stub.error) {

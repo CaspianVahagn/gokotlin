@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (P-89, 2026-12-05). The owner decides: it changes the public release tags and the JitPack version string of every release after `v0.2.0-alpha.4`.
+Accepted (owner, 2026-12-18), Option 1, from v0.13.0-alpha on (implemented by P-95). Proposed 2026-12-05 (P-89).
 
 ## Date
 
@@ -36,7 +36,7 @@ So the only thing that avoids the download is that the root has no `vX.Y.Z` vers
 4. **A JitPack build of a commit hash or a branch** (`master-SNAPSHOT`): no tag to pin, not reproducible. Rejected.
 5. **Leave it**: 2.3 MB once per machine and per version, plus one extra `go: downloading` line (P-89 hides the lines, not the bytes).
 
-## Decision (proposed)
+## Decision
 
 Option 1. From the first release after this ADR is accepted:
 

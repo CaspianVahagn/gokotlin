@@ -49,7 +49,7 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0034 | go-version-range | Accepted | P-50 |
 | 0035 | license-apache-2 | Accepted | Q221 |
 | 0036 | bind-cache-key-without-go-sum | Accepted | P-87 |
-| 0037 | release-tag-scheme-go-root-module | Proposed | P-89 |
+| 0037 | release-tag-scheme-go-root-module | Accepted | P-89 |
 | 0038 | stdlib-ext-sources | Accepted | P-98 |
 | 0039 | go-native-concurrency-dsl | Accepted | P-99 |
 | 0040 | launcher-tui-bubbletea | Accepted | P-102 |
@@ -68,4 +68,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0053 | bytearray-view | Accepted | P-312 |
 | 0054 | go-read-data-with-eof | Accepted | P-341 |
 | 0055 | struct-values | Accepted | P-332 |
-| 0056 | fixed-size-arrays | Proposed | P-380 |
+| 0056 | fixed-size-arrays | Accepted | P-380 |

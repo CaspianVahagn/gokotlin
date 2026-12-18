@@ -365,6 +365,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The Go name of a class (struct, interface or enum type). */
     fun type(c: IrClass): String? = q(c, types[c])
 
+    /** P-384: whether [c] has a Go type name, without qualifying it ([type] registers the import of another Go package). */
+    fun hasType(c: IrClass): Boolean = types[c] != null
+
     /** The Go name of the key struct of a data class that is a map or set key (`PKey`, P-18, ADR-0024), null for any other class. */
     fun keyType(c: IrClass): String? = q(c, objectParts[ObjectPart(c, "key")])
 
