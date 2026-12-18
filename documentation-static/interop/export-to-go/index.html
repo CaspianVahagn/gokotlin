@@ -166,7 +166,7 @@
 </tr>
 <tr>
 <td><code dir="auto">interface Named</code> with defaults</td>
-<td>a Go interface with the marker <code dir="auto">IsNamed_()</code>; a Go type can implement it by declaring the marker too (<code dir="auto">func (g goNamed) IsNamed_() {}</code>, P-354)</td>
+<td>a Go interface with the marker <code dir="auto">IsNamed_()</code>; a Go type can implement it by declaring the marker too (<code dir="auto">func (g goNamed) IsNamed_() {}</code>, P-354). Pass the nil interface, not a typed nil pointer: after <code dir="auto">var p *goNamed</code>, <code dir="auto">k.Use(p)</code> is a non-nil interface for Go, so Kotlin’s <code dir="auto">!!</code> and <code dir="auto">== null</code> see a value and a call reaches a nil receiver (Go’s own typed-nil rule, by design, Q882). Write <code dir="auto">k.Use(nil)</code></td>
 </tr>
 <tr>
 <td><code dir="auto">sealed interface Expr</code></td>

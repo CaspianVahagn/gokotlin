@@ -89,6 +89,14 @@
 <td>the assertion at the site, <code dir="auto">_, ok := x.(I)</code>, which Go caches per site: as an <code dir="auto">if</code> condition <code dir="auto">if _, _t1 := x.(I); _t1 { ... }</code>; as the value of a variable <code dir="auto">_, b := x.(I)</code>, or <code dir="auto">i, _t1 := x.(I)</code> with <code dir="auto">if !_t1 { rt.CastFail(x, "I") }</code> for <code dir="auto">as</code>. Anywhere else in a statement a temporary of that form right before it. A cast that cannot be placed at the site (a later conjunct of an <code dir="auto">if</code> whose operand may change, a cast after a call in the same statement) stays <code dir="auto">rt.Is</code> / <code dir="auto">rt.As</code></td>
 </tr>
 <tr>
+<td><code dir="auto">x is I</code>, <code dir="auto">x as I</code>, <code dir="auto">x as? I</code> between two interfaces that do not extend each other (an open class or a Go interface of a binding also counts; P-384)</td>
+<td>the same site assertion: <code dir="auto">r, _t1 := p.(Rejecter)</code> + <code dir="auto">if !_t1 { rt.CastFail(p, "Rejecter") }</code>. Where <code dir="auto">go vet</code> would reject it as an impossible type assertion (both Go method sets have a method of the same name with another signature, <code dir="auto">Size() int</code> / <code dir="auto">Size() int64</code>), the pair keeps <code dir="auto">rt.Is</code> / <code dir="auto">rt.As</code> / <code dir="auto">rt.AsOrNil</code></td>
+</tr>
+<tr>
+<td>the narrowing forms of such a conflicting pair: <code dir="auto">if (s is Counted)</code>, the smart cast after <code dir="auto">if (s !is Counted) return</code>, <code dir="auto">when (s) { is Counted -&gt; }</code> (P-386)</td>
+<td>the assertion is on <code dir="auto">any(s)</code>: <code dir="auto">if _t1, _t2 := any(s).(Counted); _t2 {</code>, <code dir="auto">switch _t1 := any(s).(type) {</code>. Same answer at run time (false where no Go type implements both)</td>
+</tr>
+<tr>
 <td>smart cast of a stable <code dir="auto">val</code> property of another object (<code dir="auto">if (h.last is Text &amp;&amp; h.last.start == start)</code>, P-378)</td>
 <td>as for a local: the value is asserted once, <code dir="auto">if _t1, _t2 := h.Last.(*Text); _t2 &amp;&amp; _t1.Start == start { ... }</code>. Kotlin’s stable property is a <code dir="auto">val</code> without a custom getter, not <code dir="auto">lateinit</code> or delegated, of a final class or itself final, read from a <code dir="auto">val</code>, a parameter or <code dir="auto">this</code>; a <code dir="auto">var</code> or open property keeps its explicit casts</td>
 </tr>
