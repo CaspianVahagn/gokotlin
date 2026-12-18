@@ -1,0 +1,8 @@
+# P-380 (ADR-0056): a qualifying table is made by no `make` (a Go array: a package variable, a struct field); the 4097-element one over the limit is a slice
+!make([]bool, 256)
+!make([]*[]string, 256)
+!make([]int8, 4096)
+make([]int8, 4097) escapes to heap
+# the temporary of an initialiser (`_t1`, the inlined `result`) stays on the stack: nothing keeps a slice of it, so the copy into the declaration is the only one
+!moved to heap: _t1
+!moved to heap: result

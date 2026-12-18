@@ -99,6 +99,19 @@ P-380: the 96 table sites of the P-381 note gone in `check_bce`, `parseBlock` fr
 - A new compile error: a constant index outside a fixed-size array.
 - A class with a qualifying property is larger by `N` elements per instance (bounded by the limit of 1.4).
 - `docs/dialect.md` (Arrays) and the docs site (`guide/` arrays page, `reference/agents.mdx`) describe the rule and the error.
+- Implemented by P-380 (`compiler/backend/.../codegen/FixedArrays.kt`, decided once per module on the lowered IR, so the tests of a module see the same Go type:
+  golden `fixed_size_array_test_module`). Details the sections above leave open:
+  - the decision reads the lowered initialiser: the factory call itself (the zero value), or the top-level initialiser function / constructor statements whose
+    temporary is made by the factory and only indexed, measured, iterated and returned (stored) at the end; anything else, including an `.also` lambda that
+    stores, passes or captures its array, keeps the slice (section 2's "if `it` escapes"). The temporary is a local `[N]T` copied once into the declaration;
+    the golden's `.escape` checks that it stays on the stack;
+  - a compiler temporary that holds a read of the table and is only indexed (`t[i] += v`, a receiver read before a value with a loop) is `_t1 := &t`, so
+    `_t1[i]` keeps the array's bounds; any other temporary is the slice `t[:]`;
+  - a companion object that initialises on first use (its properties are read through accessor functions) and a property with accessor methods (an
+    `internal` property of an open class) keep the slice: an accessor would return a copy of the array;
+  - `t.size` is the Go constant `len(t)`: an expression of constants and `t.size` that overflows Go's `int` or divides by zero is a Go compile error (Kotlin
+    would compute or throw at run time). The constant-index check evaluates literals, `const val`s, `'c'.code`, `t.size` and `Int` arithmetic of those;
+  - a lazy `object` whose only stores were dropped zero values still sets its instance variable (the constructor's struct-literal shortcut is not taken).
 
 ## Alternatives rejected
 

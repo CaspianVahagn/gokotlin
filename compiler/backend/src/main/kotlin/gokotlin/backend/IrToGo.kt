@@ -4,6 +4,7 @@ import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.EmptyVarargs
+import gokotlin.backend.codegen.FixedArrays
 import gokotlin.backend.codegen.GoNilReads
 import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.GoMethodSets
@@ -186,7 +187,9 @@ class IrToGo(
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val erased = ErasedClasses.scan(userFiles)
             val goNil = GoNilReads(userFiles)
-            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil) } }
+            // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
+            val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics)
+            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil, fixed) } }
         }
     }
 
@@ -302,7 +305,7 @@ class IrToGo(
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads, private val fixed: FixedArrays) : ClassHost {
         /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
@@ -553,6 +556,8 @@ class IrToGo(
             if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p), doc = doc(p)); return }
             embedAnnotation(p)?.let { embedVariable(p, it, field, name, type, decls); return }
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
+            // P-380 (ADR-0056): `val t = BooleanArray(256)` of a fixed-size table is the zero value, `var t [256]bool`
+            if (fixed.isZeroValue(initExpr)) { decls += VarDecl(name, type, pos = pos(p), doc = doc(p)); return }
             // P-348: `var cached: Segment? = null` is the zero `rt.Opt[Segment]`
             if (optDecl(field) && initExpr is IrConst && initExpr.value == null) { decls += VarDecl(name, type, pos = pos(p), doc = doc(p)); return }
             val folded = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprInto(initExpr, field)
@@ -1999,6 +2004,8 @@ class IrToGo(
 
         /** `field = v`: inside a custom accessor of a top-level property the package variable of the property, in a class the field of the receiver. */
         private fun setField(e: IrSetField): GoStmt? {
+            // P-380 (ADR-0056): the store of a fixed-size table's zero value: the struct is allocated zeroed
+            if (fixedZeroStore(e)) { dropped = true; return null }
             if (isInstanceField(e.symbol.owner)) {
                 val target = classes.fieldTarget(e) ?: return null
                 val v = exprInto(e.value, e.symbol.owner) ?: return null
@@ -2040,6 +2047,10 @@ class IrToGo(
                 return
             }
             val name = local(v, v) ?: return
+            // P-380 (ADR-0056): the temporary of a fixed-size table's initialiser is the zero array, `var _t1 [256]bool`; a compiler temporary that only
+            // indexes a table points to it, `_t1 := &p.trig` (`_t1[i]` and `len(_t1)` as on the array, no copy)
+            if (fixed.declared(v) != null) { out += VarStmt(name, declType(v, v) ?: return, null, pos(v)); return }
+            if (fixed.alias(v) != null) { out += Assign(listOf(Ident(name)), ":=", listOf(Unary("&", expr(v.initializer ?: return) ?: return, pos(v))), pos(v)); return }
             // P-304: a local that holds a func value that Go made and goes only back to Go: Go's value itself, `opt := optlib.WithHost("h1")`
             goFuncLocals[v.symbol]?.let { producer ->
                 out += Assign(listOf(Ident(name)), ":=", listOf(goCalls.goFuncValue(producer) ?: return), pos(v))
@@ -3210,6 +3221,8 @@ class IrToGo(
             val reported = diagnostics.reports
             val g = expr0(e)
             if (g == null && diagnostics.reports == reported) unsupported(e, "${describe(e)} (no Go translation)")
+            // P-380 (ADR-0056): a read of a fixed-size table where the array itself is not meant (an argument, a receiver of another function, a `range`) is the slice over it
+            if (g != null && !fixed.isRaw(e) && fixed.read(e) != null) return Slice(g, pos = g.pos)
             // P-340 (Q793): a Go slice or map that may be nil, read where it may reach a nullable array or collection: the empty one instead of nil
             if (g != null && goNil.needs(e)) return Call(Selector(Ident(imports.use(Templates.RT)), if (GoNilReads.isMap(e.type)) "OrEmptyMap" else "OrEmpty"), listOf(g), pos = g.pos)
             // the read of a `T?` variable as a `T` (the else branch of an elvis, after a null check): the value of the `Opt` (Q112)
@@ -5861,6 +5874,15 @@ class IrToGo(
             else -> false
         }
 
+        /** P-380 (ADR-0056): `[256]bool`, the Go array of the fixed-size table [t] (its element type is the one of the slice the array type is otherwise). */
+        private fun fixedType(e: IrElement, t: FixedArrays.Table): GoType? {
+            val slice = goType(e, t.type) ?: return null
+            if (slice !is GoType.Slice) { unsupported(e, "fixed-size array ${t.name} of the Go type ${TypeMapper.describe(t.type)} (no slice)"); return null }
+            return GoType.Array(BasicLit.int(t.size.toLong()), slice.elem)
+        }
+
+        override fun fixedZeroStore(s: IrSetField): Boolean = fixed.field(s.symbol.owner) != null && fixed.isZeroValue(s.value)
+
         /** The Kotlin type that the Go type of the declaration [d] is made of: its type, the result type of a function. */
         private fun declaredType(d: IrDeclaration): IrType? = when (d) {
             is IrValueDeclaration -> d.type
@@ -5871,6 +5893,7 @@ class IrToGo(
 
         /** P-348: the Go type of the declaration [d]: `rt.Opt[X]` where [optDecl], else the Go type of its Kotlin type. */
         override fun declType(e: IrElement, d: IrDeclaration): GoType? {
+            fixed.declared(d)?.let { return fixedType(e, it) }
             val t = declaredType(d) ?: return null
             if (optDecl(d)) return TypeMapper.optType(t)?.also { imports.use(Templates.RT) } ?: goType(e, t)
             return goType(e, t)

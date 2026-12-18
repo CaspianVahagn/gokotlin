@@ -1,0 +1,5 @@
+fixed_size_array_index_error.kt:5:44: error: index 4 is outside the fixed-size array 'filled' (4 elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index
+fixed_size_array_index_error.kt:10:39: error: index 8 is outside the fixed-size array 'slots' (8 elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index
+fixed_size_array_index_error.kt:15:19: error: index 256 is outside the fixed-size array 'table' (256 elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index
+fixed_size_array_index_error.kt:16:11: error: index -1 is outside the fixed-size array 'table' (256 elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index
+fixed_size_array_index_error.kt:17:19: error: index 291 is outside the fixed-size array 'table' (256 elements, a Go array: ADR-0056); Kotlin would throw at run time, Go rejects the constant index

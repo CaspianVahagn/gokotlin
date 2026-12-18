@@ -75,6 +75,9 @@ interface ClassHost {
     /** P-348: the Go type of the declaration [d] (a field, parameter, local or the result of a function): `rt.Opt[X]` for a nullable struct value where it is one ([gokotlin.backend.TypeMapper.optField] ...), else [goType] of its type. */
     fun declType(e: IrElement, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoType?
 
+    /** P-380 (ADR-0056): true for the store of a fixed-size table's zero value (`trig = BooleanArray(256)`), which has no Go: the struct is allocated zeroed. */
+    fun fixedZeroStore(s: IrSetField): Boolean = false
+
     /** P-348: [e] stored into the declaration [d] (a field, parameter, local or result): [exprAs] of its type, converted to `rt.Opt[X]` where [declType] is one. */
     fun exprInto(e: IrExpression, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoExpr?
 
@@ -2340,6 +2343,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 var n = 0
                 for (s in rest) {
                     val set = s as? IrSetField ?: break
+                    if (host.fixedZeroStore(set)) { n++; continue } // P-380: no Go, the literal is zeroed
                     val value = set.value
                     val simple = value is IrConst || (value is IrGetValue && value.symbol.owner is IrValueParameter && (value.symbol.owner as IrValueParameter).kind == IrParameterKind.Regular)
                     if (!simple || (set.receiver as? IrGetValue)?.symbol != c.thisReceiver?.symbol) break
@@ -2350,7 +2354,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 rest = rest.drop(n)
                 literal = Unary("&", CompositeLit(named, elts, p), p)
             }
-            if (literal != null && rest.isEmpty()) {
+            // a lazy object sets its instance variable (P-380: also when only the dropped stores of fixed-size tables were left)
+            if (literal != null && rest.isEmpty() && (c.kind != ClassKind.OBJECT || names.objectInstance(c) == null)) {
                 out += Return(listOf(literal), p)
             } else {
                 if (literal != null) out += Assign(listOf(Ident(recv)), ":=", listOf(literal), p)

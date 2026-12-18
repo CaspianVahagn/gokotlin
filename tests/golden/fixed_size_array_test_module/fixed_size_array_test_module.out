@@ -1,0 +1,6 @@
+=== RUN   TestTableIsIndexed
+--- PASS: TestTableIsIndexed
+=== RUN   TestTableIsMeasuredAndPassed
+--- PASS: TestTableIsMeasuredAndPassed
+PASS
+ok  	goldencase
