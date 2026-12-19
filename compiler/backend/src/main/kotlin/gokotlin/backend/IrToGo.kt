@@ -4786,6 +4786,9 @@ class IrToGo(
             // P-318 (RW-05): `e.toString()` of a stdlib exception (a fake override of `Any.toString` in the exception class) is what a template prints: `Kind: message`, rt.ToString
             if (callee.name.asString() == "toString" && callee.isFakeOverride && callee.parameters.all { it.kind == IrParameterKind.DispatchReceiver } &&
                 c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it) } == true && StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
+            // P-388: `eof!!.equals(e.err)` of a stdlib exception is its `==`, rt.Equals: a GoError compares the Go errors (rt's GoErrorBase.Equals), any other exception its identity
+            if (callee.name.asString() == "equals" && callee.isFakeOverride && c.arguments.getOrNull(0)?.type?.let { TypeMapper.isException(it) } == true &&
+                StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
             // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608);
             // `n.toString()` / `hashCode()` / `equals(m)` of a `Number` (an `any`, P-352) those of the value it holds

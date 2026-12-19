@@ -749,16 +749,24 @@ func (b *GoErrorBase) Err() error { return b.err }
 func (b *GoErrorBase) Unwrap() error { return b.err }
 
 // Equals is Kotlin's `==` of two Go errors (P-19, Q162): the wrapper is made at every read of a Go `error` value, so two reads of `io.EOF` are two wrappers; they are equal
-// when they wrap the same error (Go's `==` of the two errors, false for an error type that is not comparable).
+// when they wrap the same error (Go's `==` of the two errors, false for an error type that is not comparable). The other side may also be the Go error itself, the
+// `e.err` of a caught GoError (an `Any` in Kotlin, P-388, Q776): `e.err == eof` is Go's `err == io.EOF`. A Kotlin exception is no Go error value: equal only to itself.
 func (b *GoErrorBase) Equals(other any) bool {
-	o, ok := other.(GoError)
-	if !ok || o == nil {
+	switch o := other.(type) {
+	case GoError:
+		if o == nil {
+			return false
+		}
+		if g, ok := other.(*GoErrorBase); ok && g == b {
+			return true
+		}
+		return sameError(b.err, o.Err())
+	case Throwable:
 		return false
+	case error:
+		return sameError(b.err, o)
 	}
-	if g, ok := other.(*GoErrorBase); ok && g == b {
-		return true
-	}
-	return sameError(b.err, o.Err())
+	return false
 }
 
 // HashCode is the hash of the text of the error: equal errors have equal texts, so it is consistent with Equals.

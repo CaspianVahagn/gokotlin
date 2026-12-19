@@ -27,6 +27,12 @@ func Equals(a, b any) bool {
 	if e, ok := a.(Equaler); ok {
 		return e.Equals(b)
 	}
+	// the Go error itself (`e.err`, an `Any`) against a GoError (`eof`, a Go error value read as `GoError?`): the GoError decides, by Go's `==` of the errors (P-388)
+	if _, ok := b.(GoError); ok {
+		if e, ok := b.(Equaler); ok {
+			return e.Equals(a)
+		}
+	}
 	if ca, ok := collectionOf(a); ok {
 		cb, ok := collectionOf(b)
 		return ok && collectionEquals(ca, cb)

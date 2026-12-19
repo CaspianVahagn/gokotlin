@@ -276,6 +276,35 @@ func TestGoErrorEquals(t *testing.T) {
 	}
 }
 
+// P-388 (Q776): the Go error itself (`e.err`, an `Any`) against a GoError (`eof`): Go's `==` of the errors, both ways round; a Kotlin exception is no Go error.
+func TestGoErrorEqualsRawError(t *testing.T) {
+	e1, e2 := errors.New("x"), errors.New("x")
+	kotlinErr := NewIllegalStateException(Ptr("x"), nil)
+	for _, tc := range []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"raw error and its wrapper", e1, WrapError(e1), true},
+		{"wrapper and its raw error", WrapError(e1), e1, true},
+		{"raw error and another wrapper with the same text", e1, WrapError(e2), false},
+		{"wrapper and another raw error with the same text", WrapError(e1), e2, false},
+		{"raw error and null", e1, WrapError(nil), false},
+		{"null and a wrapper", nil, WrapError(e1), false},
+		{"two raw errors", e1, e1, true},
+		{"two raw errors with one text", e1, e2, false},
+		{"Kotlin exception and a wrapper", kotlinErr, WrapError(e1), false},
+		{"wrapper and a Kotlin exception", WrapError(e1), kotlinErr, false},
+		{"wrapper of a Kotlin exception and the exception", WrapError(kotlinErr), kotlinErr, false},
+		{"Kotlin exception and itself", kotlinErr, kotlinErr, true},
+		{"raw error and a string", e1, "x", false},
+	} {
+		if got := Equals(tc.a, tc.b); got != tc.want {
+			t.Errorf("%s: Equals = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestTraceFrames(t *testing.T) {
 	f := func(fn string, line int) frame { return frame{fn, "x.kt", line} }
 	tests := []struct {
