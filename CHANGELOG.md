@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-420 (0.14.0 regression): `gokt test` (`go test ./...`) failed in a project with a library dependency (`[setup failed] cannot find module providing package gokt-library.invalid/...`): `./...` also compiled the Go of the library cache entries below `build/gokt/cache/libs/`, which imports the placeholder paths of library mode. The cache root now holds a `go.mod` (`module gokt-cache.invalid`), so `go test`, `go vet`, `go build ./...` and the IDE stop at it; it is written with the first entry and again by any build that finds it missing (a cache of 0.14.0 needs no clean). Tests: `tests/e2e/library_cache_go_test`, `LibraryBuildTest`.
 
 ## v0.14.0-alpha (2026-12-19)
 

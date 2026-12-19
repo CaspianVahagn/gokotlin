@@ -1,0 +1,3 @@
+# P-420: a library of two packages, one importing the other: the library cache copy in build/gokt/cache imports the placeholder path, so `go test ./...` of the project must not see it
+dependencies:
+  - path: lib

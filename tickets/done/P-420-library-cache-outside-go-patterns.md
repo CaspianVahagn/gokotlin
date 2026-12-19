@@ -16,7 +16,12 @@
 - out: other cache behaviour.
 
 ## Acceptance criteria
-- [ ] e2e case (new or extended `library_dependency_tests`) runs `gokt test` (default `./...`) in a project with a `path:` library after a cached build: passes; failed before the fix (state it)
-- [ ] `go vet ./...` and `go build ./...` in that project skip the cache
-- [ ] launcher tests; `launcherSync` + `launcherCheck`; CHANGELOG `## Unreleased` `### Fixed` entry (P-420, 0.14.0 regression)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] e2e case (new or extended `library_dependency_tests`) runs `gokt test` (default `./...`) in a project with a `path:` library after a cached build: passes; failed before the fix (state it)
+- [x] `go vet ./...` and `go build ./...` in that project skip the cache
+- [x] launcher tests; `launcherSync` + `launcherCheck`; CHANGELOG `## Unreleased` `### Fixed` entry (P-420, 0.14.0 regression)
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note (2026-12-19)
+Root cause: the cache entries (`build/gokt/cache/libs/<key>/gen`) hold Go that imports `gokt-library.invalid/...` placeholders (P-198d); `./...` of the project includes them, as the cache lies inside the project module. Only a library with a package importing another package of the library fails, which is why `library_dependency_tests` (single package, imports only `rt`) passed: its cache copy compiled.
+Fix: `LibraryCache.ensureRoot` (compiler/driver `LibraryBuild.kt`) writes `go.mod` (`module gokt-cache.invalid`, `go 1.26`) plus a README.txt into the cache root, on `make` and on `read` (so old caches get it on the next build, also a pure hit). The marker is safe for the binding cache: `gokt-bind` runs in the project root, `gokt-relocate` builds in its own temp module, stubs are JSON. Paths are unchanged, so `gokt clean` and the Gradle plugin are unaffected (the launcher needed no change; `launcherCheck` run).
+Tests: new e2e `tests/e2e/library_cache_go_test` (library of two packages, Kotlin test, runs `go test -race ./...`): FAILED before the fix with `[setup failed]` for the cache copy, passes after; `go vet ./...`, `go build ./...`, `go list ./...` there skip the cache (checked by hand); `LibraryBuildTest` "P-420 ..." (marker written, rewritten on a hit, `go list ./...` skips the cache). Docs: dialect.md library cache paragraph; CHANGELOG Fixed.

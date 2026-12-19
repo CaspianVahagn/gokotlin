@@ -117,6 +117,24 @@ class LibraryBuildTest {
     }
 
     @Test
+    fun `P-420 the cache root is a Go module of its own, written again when missing`(@TempDir dir: Path) {
+        val w = workspace(dir)
+        val st = stubs(w, dir.resolve("stubs"))
+        val app = program(w, "app", "example.com/app")
+        build(w, app, "example.com/app", st)
+        val mod = w.cache.resolve("go.mod")
+        assertEquals("module gokt-cache.invalid\n\ngo 1.26\n", Files.readString(mod))
+        // a cache of 0.14.0 has no marker: a build that only hits the cache writes it
+        Files.delete(mod)
+        assertEquals(emptyList<String>(), build(w, app, "example.com/app", st).compiled)
+        assertTrue(Files.isRegularFile(mod))
+        // the project's own package patterns stop at the cache
+        Files.writeString(app.resolve("go.mod"), "module example.com/app\n\ngo 1.26\n")
+        val pkgs = go(app, "list", "./...")
+        assertTrue(pkgs.lines().none { "cache" in it }, pkgs)
+    }
+
+    @Test
     fun `a hit skips the library compile, and the copied Go vets and runs`(@TempDir dir: Path) {
         val w = workspace(dir)
         val st = stubs(w, dir.resolve("stubs"))

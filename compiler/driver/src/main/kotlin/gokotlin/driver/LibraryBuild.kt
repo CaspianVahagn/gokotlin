@@ -225,8 +225,26 @@ object LibraryCache {
 
     fun hash(key: String): String = sha256(key.toByteArray())
 
+    /**
+     * P-420: the cache root is a Go module of its own (`go.mod`, `module gokt-cache.invalid`), so that the package patterns of the project (`go test ./...`, `go vet ./...`, `go build ./...`,
+     * the IDE) stop at it: the Go of an entry in `libs/` imports the placeholder path of library mode ([Driver.LIBRARY_IMPORT_PREFIX]) and does not build where it lies. Written with the
+     * cache's first library entry and again when missing (a cache of 0.14.0). The binding cache in the same root holds JSON, and its Go runs (`gokt-bind`, the relocate tool) use
+     * the project's or their own `go.mod`, so none of them is affected.
+     */
+    fun ensureRoot(cache: Path) {
+        val mod = cache.resolve("go.mod")
+        if (Files.isRegularFile(mod) || !Files.isDirectory(cache)) return
+        try {
+            Files.writeString(cache.resolve("README.txt"), "The gokt cache. go.mod makes this directory a Go module of its own, so that `go test ./...` and `go vet ./...` of the project do not compile the library output below libs/.\n")
+            val tmp = Files.createTempFile(cache, "go.mod-", ".tmp")
+            Files.writeString(tmp, "module gokt-cache.invalid\n\ngo 1.26\n")
+            Files.move(tmp, mod, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: IOException) { /* read-only cache: the build does not depend on the marker */ }
+    }
+
     /** The entry of [key] in [cache], or null when it is missing or incomplete (an incomplete one is removed). */
     fun read(cache: Path, key: String): Entry? {
+        ensureRoot(cache)
         val dir = cache.resolve("libs").resolve(hash(key))
         val manifest = dir.resolve(MANIFEST)
         if (!Files.isRegularFile(manifest)) return null
@@ -237,6 +255,7 @@ object LibraryCache {
     fun make(cache: Path, key: String, lib: LibraryInput, demand: LibraryDemand, deps: List<Pair<String, Entry>>, linePaths: LinePaths, env: Map<String, String>?): Made {
         val libs = cache.resolve("libs")
         Files.createDirectories(libs)
+        ensureRoot(cache)
         val tmp = Files.createTempDirectory(libs, "tmp-")
         try {
             val headers = LinkedHashMap<Path, String>()
