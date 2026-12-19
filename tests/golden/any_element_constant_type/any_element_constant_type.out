@@ -1,0 +1,7 @@
+true false true true | l=Long f=Float u=UInt s=Short b=Byte n=Long i=Int d=Double c=Char t=String z=Boolean pl=Long pf=Float pi=Int gl=Long 
+Long Float null UInt
+true false | Long Long Long Long Float UInt Int Double Char String Boolean Long Long | Long null Float
+Long Float Int null | Long UInt
+Long Float | Long Long Long
+Long true true 3 0 false Long Int Long
+Long Float Int | Long String

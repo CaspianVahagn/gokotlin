@@ -116,6 +116,13 @@ interface IntrinsicHoles {
     fun args(n: Int): List<GoExpr>
 
     /**
+     * P-393 (Q940): the Go expressions of argument [n] where the template passes it to a function of a Go package (`slices.Insert(x, 0, $2)`,
+     * `rt.ListContains(x, $1)`), which may infer a type parameter from it: Go infers no `any` from a typed `int64(3)`, so a value that [args] typed for an
+     * `any` element is `any(int64(3))` there. A builtin (`append`), an index (`$0[$1] = $2`) or a method takes [args] as they are.
+     */
+    fun packageCallArgs(n: Int): List<GoExpr> = args(n)
+
+    /**
      * P-308: the `vararg` argument [n] as one Go slice when it has a spread (`*xs`), else null. Only the last argument of a builtin `append(...)` takes it (`append(x, xs...)`):
      * `append` copies the elements and keeps no hold of the slice, so a single spread is the array as it is, no copy of its own.
      */
@@ -239,6 +246,9 @@ private class TemplateParser(
     private val toks = IntrinsicLexer.lex(text)
     private var i = 0
 
+    /** P-393: the `pkg.Name` selectors that [primary] read (by identity): a call of one of them passes its holes as [IntrinsicHoles.packageCallArgs]. */
+    private val packageFunctions: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
     private fun peek(k: Int = 0): Tok = toks.getOrElse(i + k) { Tok.Eof }
     private fun next(): Tok = toks[i].also { if (it != Tok.Eof) i++ }
     private fun isOp(t: Tok, op: String) = t is Tok.Op && t.text == op
@@ -299,7 +309,7 @@ private class TemplateParser(
                 "(" -> {
                     next()
                     val append = (e as? Ident)?.name == "append"
-                    val args = items(")", spreadable = append)
+                    val args = items(")", spreadable = append, packageCall = e in packageFunctions)
                     val ellipsis = isOp(peek(), "...") || spreadTail
                     if (isOp(peek(), "...")) next()
                     spreadTail = false
@@ -332,7 +342,7 @@ private class TemplateParser(
      * Comma separated items up to [close] (not consumed); a vararg placeholder or `$*` contributes several. [spreadable]: the items of a builtin `append(...)`, whose last
      * placeholder may be a vararg with a spread ([spreadTail]).
      */
-    private fun items(close: String, spreadable: Boolean = false): List<GoExpr> {
+    private fun items(close: String, spreadable: Boolean = false, packageCall: Boolean = false): List<GoExpr> {
         val out = ArrayList<GoExpr>()
         while (!isOp(peek(), close) && !isOp(peek(), "...") && peek() != Tok.Eof) {
             val t = peek()
@@ -345,8 +355,8 @@ private class TemplateParser(
                     out += holes.args(t.n).map { KeyValue(it, v, pos) }
                 }
                 t is Tok.Hole && spreadable && isOp(after, close) && out.isNotEmpty() && holes.spread(t.n) != null -> { next(); out += holes.spread(t.n)!!; spreadTail = true }
-                t is Tok.Hole && last -> { next(); out += holes.args(t.n) }
-                t is Tok.HoleAll && last -> { next(); for (n in 0 until holes.argCount) out += holes.args(n) }
+                t is Tok.Hole && last -> { next(); out += if (packageCall) holes.packageCallArgs(t.n) else holes.args(t.n) }
+                t is Tok.HoleAll && last -> { next(); for (n in 0 until holes.argCount) out += if (packageCall) holes.packageCallArgs(n) else holes.args(n) }
                 else -> {
                     val e = expr(1)
                     out += if (isOp(peek(), ":")) { next(); KeyValue(e, expr(1), pos) } else e
@@ -392,14 +402,14 @@ private class TemplateParser(
                 if (!isOp(peek(), ".")) fail("an import path must be followed by '.Name'")
                 next()
                 val n = next() as? Tok.Ident ?: fail("expected a name after the import path")
-                Selector(Ident(imports.use(t.path), pos), n.text, pos)
+                Selector(Ident(imports.use(t.path), pos), n.text, pos).also { packageFunctions += it }
             }
             is Tok.Ident -> {
                 val dot = peek()
                 val member = peek(1)
                 if (isOp(dot, ".") && member is Tok.Ident && member.text.first().isUpperCase()) {
                     next(); next()
-                    Selector(Ident(imports.use(t.text), pos), member.text, pos)
+                    Selector(Ident(imports.use(t.text), pos), member.text, pos).also { packageFunctions += it }
                 } else ident(t.text)
             }
             is Tok.Op -> when (t.text) {

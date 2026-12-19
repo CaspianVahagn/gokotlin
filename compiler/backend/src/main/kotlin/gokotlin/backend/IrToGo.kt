@@ -5052,6 +5052,8 @@ class IrToGo(
             val keyOperation = keyed && callee.name.asString() in MapKeys.KEY_OPERATIONS && args0.firstOrNull()?.type?.let { keyedCollection(it) } != null
             val holes = object : IntrinsicHoles {
                 private val cache = HashMap<Int, List<GoExpr>>()
+                // P-393: the arguments that [anyElement] typed (`int64(3)`), by index
+                private val typedForAnyArgs = HashSet<Int>()
                 override val argCount: Int get() = args.size
 
                 override fun args(n: Int): List<GoExpr> = cache.getOrPut(n) {
@@ -5059,9 +5061,12 @@ class IrToGo(
                     val a = args[n]
                     if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a, param.varargElementType?.classFqName?.asString() == "kotlin.Pair") // no element: an empty vararg
                     if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")
-                    val g = intrinsicArg(a, param, at, callee) ?: throw Reported
+                    val g0 = intrinsicArg(a, param, at, callee) ?: throw Reported
+                    val g = anyElement(a, g0, param, at, callee)?.also { typedForAnyArgs += n } ?: g0
                     listOf(if (keyOperation && n == 1) asKey(g, p, keyedCollection(args0[0]!!.type)!!) else g)
                 }
+
+                override fun packageCallArgs(n: Int): List<GoExpr> = args(n).let { gs -> if (n in typedForAnyArgs) gs.map { Conversion(GoType.Any(), it, it.pos) } else gs }
 
                 private val spreads = HashMap<Int, GoExpr?>()
 
@@ -5179,6 +5184,19 @@ class IrToGo(
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
                 else (exprAs(e, element) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }
             }
+        }
+
+        /**
+         * P-393 (Q940): [g], the Go of the argument [a] of an intrinsic whose parameter is a type parameter that the call instantiates with a type whose Go type is
+         * `any` (the element of a `MutableList<Any>`, the value of a `MutableMap<String, Any?>`, a `Number`): an untyped constant of a Kotlin type that Go does not
+         * default to is converted to its Go type ([typedForAny]: `m["a"] = 3L` is `m["a"] = int64(3)`, `ys.add(2.5f)` appends a `float32`), so the `any` holds
+         * what Kotlin's `Any` does. Null when nothing is converted (a Go default type, a typed value, another parameter).
+         */
+        private fun anyElement(a: IrExpression, g: GoExpr, param: IrValueParameter?, at: IrElement, callee: IrFunction): GoExpr? {
+            if (param == null || param.type.classifierOrNull !is IrTypeParameterSymbol || at !is IrFunctionAccessExpression) return null
+            val to = param.type.substitute(substitution(at, callee))
+            if (!TypeMapper.isGoAny(to) || TypeMapper.isTypeParam(to)) return null
+            return typedForAny(a, g).takeIf { it !== g }
         }
 
         /**
