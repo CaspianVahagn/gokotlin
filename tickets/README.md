@@ -572,7 +572,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-392 | Safe cast of a constant upcast to `Any` is a type assertion on an untyped constant (Q925; before beta) | — | major |
 | [x] | P-393 | Constant of a non-default type written into an `Any` collection element keeps its Kotlin type (Q940; before beta) | P-392 | major |
 | [x] | P-394 | Typed non-interface argument where a Go generic infers `any` (Q945; before beta) | P-393 | major |
-| [ ] | P-395 | stdlib: `MutableMap.putIfAbsent`, `Map.containsValue`, `MutableSet` `+=` | — | drone |
+| [x] | P-395 | stdlib: `MutableMap.putIfAbsent`, `Map.containsValue`, `MutableSet` `+=` | — | drone |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

@@ -100,6 +100,15 @@ public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V
     return getOrZero(key)
 }
 
+/** `m.putIfAbsent(k, v)` (P-395): the current value when the key is present with a non-null value, else puts [value] and returns null (Kotlin/JVM). */
+public inline fun <K, V> MutableMap<K, V>.putIfAbsent(key: K, value: V): V? {
+    val current = this[key]
+    if (current == null) {
+        this[key] = value
+    }
+    return current
+}
+
 /** `ms += x` on a `val` list (Q434, P-129): `ms.add(x)`. A `var` of a read-only list keeps `plus`. */
 public inline operator fun <E> MutableList<E>.plusAssign(element: E) {
     add(element)
@@ -110,6 +119,19 @@ public inline operator fun <E> MutableList<E>.plusAssign(elements: Collection<E>
 }
 
 public inline operator fun <E> MutableList<E>.minusAssign(element: E) {
+    remove(element)
+}
+
+/** `s += x` on a `val` set (P-395): `s.add(x)`. A `var` of a read-only set keeps `plus`. */
+public inline operator fun <E> MutableSet<E>.plusAssign(element: E) {
+    add(element)
+}
+
+public inline operator fun <E> MutableSet<E>.plusAssign(elements: Collection<E>) {
+    addAll(elements)
+}
+
+public inline operator fun <E> MutableSet<E>.minusAssign(element: E) {
     remove(element)
 }
 

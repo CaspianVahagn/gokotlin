@@ -193,3 +193,13 @@ public inline fun <K, V> Map<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean
 
 /** `key in map` (P-335, MK-25): `containsKey`. */
 public inline operator fun <K, V> Map<K, V>.contains(key: K): Boolean = containsKey(key)
+
+/** `m.containsValue(v)` (P-395): true when some value is equal to [value] by `==`. A loop over the values, no Go function. */
+public inline fun <K, V> Map<K, V>.containsValue(value: V): Boolean {
+    for ((_, v) in this) {
+        if (v == value) {
+            return true
+        }
+    }
+    return false
+}

@@ -10,7 +10,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
-- none
+- `MutableMap.putIfAbsent(k, v)` (returns the current value, or null after the put, as Kotlin/JVM), `Map.containsValue(v)` (by `==`), and `MutableSet` `plusAssign` / `minusAssign` (`s += x`, `s += xs`, `s -= x` on a `val` set) (P-395). Golden `map_put_if_absent_contains_value`.
 
 ### Fixed
 
