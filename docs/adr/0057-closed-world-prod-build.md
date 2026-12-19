@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed (P-389, 2026-12-19). **Recommendation: do not build the closed world now.** Do P-379 phase 2 (Go PGO, opt-in) first; keep `--prod`
-as the name of the release build, which in its first version only applies the project's profile; add the closed world (kind (b) below) under the
-same switch only when a CPU-bound program needs the 1 to 3.6 points it adds on top of PGO. Owner decision.
+Accepted (owner, 2026-12-19), as proposed by P-389: `--prod` is the name of the release build; its first version (P-379 phase 2) only applies
+the project's Go PGO profile. The closed world (kind (b), later kind (c)) is designed here but not built: it is added under the same switch when a
+CPU-bound program needs the 1 to 3.6 points it adds on top of PGO (parked ticket P-401 in `tickets/revisit_refine/`).
 
 ## Date
 
