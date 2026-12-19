@@ -19,7 +19,7 @@ func GoVersion() bool {
 //line exec_dsl.kt:7:28
 	c := exec.Command("go", "version")
 //line exec_dsl.kt:7:93
-	return strings.HasPrefix(string(rt.Must(c.Output())), "go version")
+	return strings.HasPrefix(string(rt.ValidUTF8(rt.Must(c.Output()))), "go version")
 }
 
 //line exec_dsl.kt:9:1
@@ -27,7 +27,7 @@ func Goos() string {
 //line exec_dsl.kt:9:22
 	c := exec.Command("go", "env", "GOOS")
 //line exec_dsl.kt:9:76
-	return strutil.TrimEnd(string(rt.Must(c.Output())))
+	return strutil.TrimEnd(string(rt.ValidUTF8(rt.Must(c.Output()))))
 }
 
 //line exec_dsl.kt:11:1
@@ -37,7 +37,7 @@ func Cat(text string) string {
 //line exec_dsl.kt:11:50
 	c.Stdin = strings.NewReader(text)
 //line exec_dsl.kt:11:80
-	return string(rt.Must(c.Output()))
+	return string(rt.ValidUTF8(rt.Must(c.Output())))
 }
 
 //line exec_dsl.kt:13:1
@@ -45,7 +45,7 @@ func Both() string {
 //line exec_dsl.kt:13:22
 	c := exec.Command("sh", "-c", "echo out; echo err >&2")
 //line exec_dsl.kt:13:85
-	return string(rt.Must(c.CombinedOutput()))
+	return string(rt.ValidUTF8(rt.Must(c.CombinedOutput())))
 }
 
 //line exec_dsl.kt:15:1
@@ -54,7 +54,7 @@ func ReadEnv() string {
 //line exec_dsl.kt:16:49
 	c.Env = append(os.Environ(), "GOKT_EXEC_K=v1")
 //line exec_dsl.kt:16:102
-	return strutil.TrimEnd(string(rt.Must(c.Output())))
+	return strutil.TrimEnd(string(rt.ValidUTF8(rt.Must(c.Output()))))
 }
 
 //line exec_dsl.kt:18:1
@@ -92,7 +92,7 @@ func InWorkDir() bool {
 //line exec_dsl.kt:20:45
 	c.Dir = "/"
 //line exec_dsl.kt:20:78
-	return string(rt.Must(c.Output())) == "/\n"
+	return string(rt.ValidUTF8(rt.Must(c.Output()))) == "/\n"
 }
 
 //line exec_dsl.kt:22:1
@@ -119,7 +119,7 @@ func Failing() (result string) {
 //line exec_dsl.kt:27:47
 				if _t6, _t7 := rt.StructOf[exec.ExitError](ee_1); _t7 {
 //line exec_dsl.kt:27:47
-					_t5 = string(_t6.Stderr)
+					_t5 = string(rt.ValidUTF8(_t6.Stderr))
 				} else {
 //line exec_dsl.kt:27:47
 					_t5 = ""
@@ -135,7 +135,7 @@ func Failing() (result string) {
 	}()
 	c := exec.Command("sh", "-c", "echo oops >&2; exit 3")
 //line exec_dsl.kt:24:57
-	rt.Must(c.Output())
+	rt.ValidUTF8(rt.Must(c.Output()))
 	return "no error"
 }
 

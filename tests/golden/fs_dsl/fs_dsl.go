@@ -146,14 +146,14 @@ func RoundTrip() string {
 //line fs_dsl.kt:39:9
 	_t3 := dir_2 + "/a.txt"
 //line fs_dsl.kt:39:9
-	return string(rt.Must(os.ReadFile(_t3)))
+	return string(rt.ValidUTF8(rt.Must(os.ReadFile(_t3))))
 }
 
 //line fs_dsl.kt:42:1
 func main() {
 //line fs_dsl.kt:42:1
 	defer rt.Uncaught()
-	fmt.Print(string(rt.Must(fs.ReadFile(EmbeddedFiles, "note.txt"))))
+	fmt.Print(string(rt.ValidUTF8(rt.Must(fs.ReadFile(EmbeddedFiles, "note.txt")))))
 	fmt.Println(RoundTrip())
 	dir := rt.Must(os.MkdirTemp("", "gokt-*"))
 //line fs_dsl.kt:45:5
@@ -231,7 +231,7 @@ func main() {
 //line fs_dsl.kt:49:17
 		}()
 //line fs_dsl.kt:49:17
-		_t7 = rt.Ptr(string(rt.Must(os.ReadFile(_t6))))
+		_t7 = rt.Ptr(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t6)))))
 //line fs_dsl.kt:49:17
 	}()
 //line fs_dsl.kt:49:9
@@ -274,7 +274,7 @@ gamma
 //line fs_dsl.kt:53:17
 	_t12 := dir + "/x/b.txt"
 //line fs_dsl.kt:53:9
-	fmt.Println(len(string(rt.Must(os.ReadFile(_t12)))))
+	fmt.Println(len(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t12))))))
 	_t13 := dir + "/x"
 //line fs_dsl.kt:54:9
 	_t14 := dir + "/z"
@@ -282,9 +282,9 @@ gamma
 	rt.Check(os.CopyFS(_t14, os.DirFS(_t13)))
 	_t15 := dir + "/z/b.txt"
 //line fs_dsl.kt:55:9
-	fmt.Println(len(string(rt.Must(os.ReadFile(_t15)))))
+	fmt.Println(len(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t15))))))
 	fsys := rt.NotNil(os.DirFS(dir))
-	fmt.Println(len(string(rt.Must(fs.ReadFile(fsys, "z/a.txt")))))
+	fmt.Println(len(string(rt.ValidUTF8(rt.Must(fs.ReadFile(fsys, "z/a.txt"))))))
 	_t16 := dir + "/atomic.txt"
 //line fs_dsl.kt:58:9
 	{
@@ -359,7 +359,7 @@ gamma
 //line fs_dsl.kt:60:17
 	_t18 := dir + "/atomic.txt"
 //line fs_dsl.kt:60:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t18))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t18)))))
 	func() {
 //line fs_dsl.kt:61:9
 		defer func() {
@@ -400,11 +400,11 @@ gamma
 //line fs_dsl.kt:69:17
 	_t21 := dir + "/atomic.txt"
 //line fs_dsl.kt:69:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t21))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t21)))))
 	StoreConfig(dir+"/config", "secret")
 	_t22 := dir + "/config"
 //line fs_dsl.kt:71:9
-	fmt.Println(string(rt.Must(os.ReadFile(_t22))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t22)))))
 	CopyBoth(dir+"/config", dir+"/config2")
 	PrintLines(dir + "/x/a.txt")
 	fmt.Println(len(rt.Must(os.ReadDir(dir))))

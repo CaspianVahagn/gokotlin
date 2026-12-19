@@ -274,9 +274,14 @@ object Operators {
         else -> null
     }
 
-    /** `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. */
-    fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?): GoExpr? {
+    /**
+     * `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. P-408: with [imports] (an
+     * explicit `compareTo`, not the operator `a < b`) a `Double` / `Float` keeps Kotlin's total order, `rt.Compare(a, b) <op> 0` (NaN greatest and equal to
+     * itself, -0.0 < 0.0), which Go's operators on floats are not; integers and `Char` order the same either way and stay `a <op> b`.
+     */
+    fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry? = null): GoExpr? {
         val wide = wider(l, r) ?: return null
+        if (imports != null && (wide == "kotlin.Double" || wide == "kotlin.Float")) return Binary(op, compareCall(wide, l, r, pos, imports) ?: return null, BasicLit.int(0, pos), pos)
         return Binary(op, convTo(l, wide, pos) ?: return null, convTo(r, wide, pos) ?: return null, pos)
     }
 

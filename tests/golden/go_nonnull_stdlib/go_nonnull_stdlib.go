@@ -63,7 +63,7 @@ func main() {
 	aad := rt.EncodeToByteArray("hdr")
 	sealed := rt.Int8s(gcm.Seal(nil, rt.Bytes(nonce), []byte("secret"), rt.Bytes(aad)))
 	fmt.Println(hex.EncodeToString(rt.Bytes(sealed)))
-	fmt.Println(string(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), rt.Bytes(aad)))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), rt.Bytes(aad))))))
 //line go_nonnull_stdlib.kt:55:5
 	var none []int8 = nil
 	fmt.Println("[" + hex.EncodeToString(rt.Bytes(none)) + "]")

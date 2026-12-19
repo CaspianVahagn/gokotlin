@@ -5159,9 +5159,14 @@ class IrToGo(
             val second = nullsOf(args[1] ?: return null)
             val name = m.groupValues[2]
             // a list lookup: the elements' depths and the argument's; an equality of two arrays: each side's
-            val (a, b) = if (name == "Equals") first to second else (first ushr 1) to second
+            // `shr`: the depths of a type parameter go on to the last one (a negative mask, P-405)
+            val (a, b) = if (name == "Equals") first to second else (first shr 1) to second
             if (name == "Equals" && (a or b) ushr 1 == 0L || name != "Equals" && (a or b) == 0L) return null
-            fun lit(n: Long) = if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n)
+            fun lit(n: Long) = when {
+                n == -1L -> "${m.groupValues[1]}.NullsAll"
+                n < 0L -> "${m.groupValues[1]}.NullsAll&^0b" + java.lang.Long.toBinaryString(n.inv())
+                else -> if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n)
+            }
             return IntrinsicSpec("${m.groupValues[1]}.${name}Nulls(\$0, \$1, ${lit(a)}, ${lit(b)})", null)
         }
 
@@ -6935,7 +6940,10 @@ class IrToGo(
                         val g = a?.let { expr(it) } ?: return null
                         Operand(g, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
                     }
-                    return Operators.compare(kind.op, ops[0], ops[1], p) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
+                    // P-408: an explicit `a.compareTo(b) > 0` of a Double / Float is Kotlin's total order; the operator `a > b` (the origin of the compareTo
+                    // that fir2ir writes for it, or an inlined `T : Comparable<T>` body) stays Go's IEEE comparison
+                    val total = cmp.origin !in COMPARISON_ORIGINS
+                    return Operators.compare(kind.op, ops[0], ops[1], p, if (total) imports else null) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
                 }
             }
             // `x > 2` on a smart-cast `Any` (`x is Int && x > 2`): the IR has no cast node, so the operand is asserted to the parameter type of the operator (Q99, Q102);
@@ -7024,7 +7032,9 @@ class IrToGo(
                     Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
                 }
                 TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isNumber(a.type) || TypeMapper.isNumber(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
-                    Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(equalsOperand(a) ?: return null, equalsOperand(b) ?: return null), pos = p)
+                    // P-405 (Q822): a type parameter that may be a collection reads a nil slice or map as null, at every depth (`same<List<Int>?>(null, emptyList())`)
+                    (if (TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type)) nullsEquality(a, b, p) else null)
+                        ?: Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(equalsOperand(a) ?: return null, equalsOperand(b) ?: return null), pos = p)
                 // P-327: a struct form (an interface or pointer inside) or a named slice, map or function type: the generated `Equals`, which compares the property
                 // with Kotlin's `equals` (Go's `==` would compare the interface by identity, or not compile)
                 sameClass && TypeMapper.valueEqualsByMethod(cls) -> Call(Selector(expr(a) ?: return null, "Equals", p), listOf(expr(b) ?: return null), pos = p)
@@ -7070,9 +7080,10 @@ class IrToGo(
         private fun nullsEquality(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr? {
             val na0 = nullsOf(a)
             val nb0 = nullsOf(b)
-            // a side whose type does not tell (`Any?`, `List<*>`) has the element depths of the other: Kotlin's equals of two lists compares their elements
-            val na = if (TypeMapper.nullsImprecise(uncast(a).type)) (na0 and 1L) or (nb0 and 1L.inv()) else na0
-            val nb = if (TypeMapper.nullsImprecise(uncast(b).type)) (nb0 and 1L) or (na0 and 1L.inv()) else nb0
+            // a side whose type does not tell (`Any?`, `List<*>`, `T`) has the element depths of the other as well: Kotlin's equals of two lists compares their
+            // elements (P-405: and its own, a `T` says that a nil inside it is null)
+            val na = if (TypeMapper.nullsImprecise(uncast(a).type)) na0 or (nb0 and 1L.inv()) else na0
+            val nb = if (TypeMapper.nullsImprecise(uncast(b).type)) nb0 or (na0 and 1L.inv()) else nb0
             if ((na or nb) ushr 1 == 0L) return null
             return Call(Selector(Ident(imports.use(Templates.RT)), "EqualsNulls"), listOf(wholeRead(a) ?: return null, wholeRead(b) ?: return null, nullsLit(na, p), nullsLit(nb, p)), pos = p)
         }
@@ -7087,8 +7098,15 @@ class IrToGo(
             return x
         }
 
-        /** An `rt.Nulls` value as a Go binary literal (`0b10`: the elements are nullable collections, P-346). */
-        private fun nullsLit(n: Long, p: SourcePos?): GoExpr = BasicLit(LitKind.INT, if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n), p)
+        /**
+         * An `rt.Nulls` value as a Go binary literal (`0b10`: the elements are nullable collections, P-346). P-405: a mask that holds every depth from some
+         * depth on (a type parameter, [TypeMapper.nulls] is negative) is `rt.NullsAll`, without the depths above it `rt.NullsAll &^ 0b1` (`List<T>`).
+         */
+        private fun nullsLit(n: Long, p: SourcePos?): GoExpr = when {
+            n == -1L -> Selector(Ident(imports.use(Templates.RT)), "NullsAll", p)
+            n < 0L -> Binary("&^", Selector(Ident(imports.use(Templates.RT)), "NullsAll", p), BasicLit(LitKind.INT, "0b" + java.lang.Long.toBinaryString(n.inv()), p), p)
+            else -> BasicLit(LitKind.INT, if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n), p)
+        }
 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
@@ -7141,6 +7159,9 @@ private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min",
 private val RESULT_WRAPPERS = mapOf("ResultErr" to 1, "ResultOf" to 2, "ResultOfBytes" to 2, "ResultOfPtr" to 2, "ResultOf2" to 3, "ResultOf3" to 4)
 
 private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
+
+/** The origins of the `compareTo` call that fir2ir writes for the operators `<`, `<=`, `>`, `>=` (`less(a.compareTo(b), 0)`, P-408). */
+private val COMPARISON_ORIGINS: Set<IrStatementOrigin> = setOf(IrStatementOrigin.LT, IrStatementOrigin.LTEQ, IrStatementOrigin.GT, IrStatementOrigin.GTEQ)
 
 /** P-346: the rt equality templates that have a `Nulls` form (`rt.ListContains($0, $1)` -> `rt.ListContainsNulls($0, $1, ne, nx)`): group 1 the package, group 2 the name. */
 private val NULLS_FORMS = Regex("""(`github\.com/CaspianVahagn/gokotlin/rt`)\.(ListContains|ListIndexOf|ListLastIndexOf|Equals)\(\$0, \$1\)""")

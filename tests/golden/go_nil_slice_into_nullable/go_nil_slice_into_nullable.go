@@ -432,7 +432,7 @@ func main() {
 	fmt.Println("elvis " + strconv.Itoa(_t13) + " safe " + rt.StrInt(_t14) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
 	fmt.Println("bang plain " + strconv.Itoa(len(rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))))
 //line go_nil_slice_into_nullable.kt:182:5
-	fmt.Println("size " + strconv.Itoa(len(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " count " + strconv.Itoa(Count(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " text '" + string(bytes.TrimSpace(rt.Bytes(Blank()))) + "'")
+	fmt.Println("size " + strconv.Itoa(len(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " count " + strconv.Itoa(Count(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " text '" + string(rt.ValidUTF8(bytes.TrimSpace(rt.Bytes(Blank())))) + "'")
 	for _, x := range rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))) {
 //line go_nil_slice_into_nullable.kt:183:35
 		fmt.Println(x)

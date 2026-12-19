@@ -1,0 +1,23 @@
+read: EOF
+read: EOF
+read: EOF
+*errors.errorString
+EOF
+text: EOF 7
+truncated after 0 bytes: unexpected EOF
+true false
+true *errors.errorString
+outer: truncated after 0 bytes: unexpected EOF true
+Broken: disk gone / Broken: disk gone
+io: Broken: disk gone
+EOF|*errors.errorString
+EOF|*errors.errorString
+Broken: disk gone|*main.Broken
+<nil>|<nil>
+caught: unexpected EOF
+GoError: EOF
+EOF
+kotlin: GoError: EOF / GoError: EOF / EOF
+<nil>
+npe
+1 EOF 2

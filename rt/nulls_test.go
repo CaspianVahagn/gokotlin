@@ -42,6 +42,21 @@ func TestEqualsNulls(t *testing.T) {
 		{"ints", 1, 1, 0b10, 0b10, true},
 		{"nil", nil, none, 0b10, 0b11, true},
 		{"list vs other", [][]int{nil}, 1, 0b10, 0b10, false},
+		// P-405: a value of a type parameter (NullsAll): nil is null at every depth, an empty collection the program made is not
+		{"T null vs empty", none, []int{}, NullsAll, NullsAll, false},
+		{"T null vs null", none, none, NullsAll, NullsAll, true},
+		{"T empty vs empty", []int{}, []int{}, NullsAll, NullsAll, true},
+		{"T null map vs empty", noMap, map[string]int{}, NullsAll, NullsAll, false},
+		{"T null element", [][]int{nil}, [][]int{{}}, NullsAll, NullsAll, false},
+		{"T null elements", [][]int{nil, {1}}, [][]int{nil, {1}}, NullsAll, NullsAll, true},
+		{"T depth 2", [][][]int{{nil}}, [][][]int{{{}}}, NullsAll, NullsAll, false},
+		// List<T>: the elements only
+		{"List<T> null element", [][]int{nil}, [][]int{{}}, NullsAll &^ 0b1, NullsAll &^ 0b1, false},
+		// a T against an Any? (whose null is the nil interface): the nil slice of the T is null, an empty list in the Any is not
+		{"T vs Any", none, any([]int{}), NullsAll, NullsAll &^ 0b1, false},
+		{"T vs Any null", none, nil, NullsAll, NullsAll &^ 0b1, true},
+		{"T ints", 3, 3, NullsAll, NullsAll, true},
+		{"T strings", "a", "b", NullsAll, NullsAll, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -136,6 +151,32 @@ func TestNullsAllocs(t *testing.T) {
 			t.Logf("allocations: Nulls form %v, plain form %v", helper, direct)
 			if helper > direct {
 				t.Fatalf("allocations: Nulls form %v, plain form %v", helper, direct)
+			}
+		})
+	}
+}
+
+// BenchmarkEqualsNullsAll compares the equality of generic code (P-405, NullsAll) with the plain Equals it replaced, for values that are no collections and
+// for lists.
+func BenchmarkEqualsNullsAll(b *testing.B) {
+	xs, ys := []int{1, 2, 3}, []int{1, 2, 3}
+	cases := []struct {
+		name string
+		a, c any
+	}{
+		{"int", 5, 5},
+		{"string", "abc", "abc"},
+		{"list", xs, ys},
+	}
+	for _, tc := range cases {
+		b.Run(tc.name+"/Equals", func(b *testing.B) {
+			for b.Loop() {
+				_ = Equals(tc.a, tc.c)
+			}
+		})
+		b.Run(tc.name+"/EqualsNulls", func(b *testing.B) {
+			for b.Loop() {
+				_ = EqualsNulls(tc.a, tc.c, NullsAll, NullsAll)
 			}
 		})
 	}

@@ -191,7 +191,7 @@ func L() *Log {
 //line list_contains_equality.kt:15:1
 func Has[T any](xs []T, x T) bool {
 //line list_contains_equality.kt:15:57
-	return rt.ListContains(xs, x)
+	return rt.ListContainsNulls(xs, x, rt.NullsAll, rt.NullsAll)
 }
 
 //line list_contains_equality.kt:17:1

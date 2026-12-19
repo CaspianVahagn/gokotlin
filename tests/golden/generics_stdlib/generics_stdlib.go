@@ -234,7 +234,7 @@ func AllSame[T any](xs []T) bool {
 //line generics_stdlib.kt:26:44
 	for _, it := range xs {
 //line generics_stdlib.kt:26:44
-		if !rt.Equals(it, xs[0]) {
+		if !rt.EqualsNulls(it, xs[0], rt.NullsAll, rt.NullsAll) {
 //line generics_stdlib.kt:26:44
 			holds = false
 //line generics_stdlib.kt:26:44

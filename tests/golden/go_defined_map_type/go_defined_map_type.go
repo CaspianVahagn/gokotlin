@@ -76,8 +76,8 @@ func main() {
 	missing := fsys["x.txt"]
 	fmt.Println(missing == nil)
 //line go_defined_map_type.kt:37:5
-	fmt.Println(string(rt.Must(fsys.ReadFile("b/c.txt"))))
-	fmt.Println(string(rt.Must(fs.ReadFile(fsys, "a.txt"))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(fsys.ReadFile("b/c.txt")))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(fs.ReadFile(fsys, "a.txt")))))
 //line go_defined_map_type.kt:41:5
 	fmt.Println(Describe(fsys))
 	total := 0

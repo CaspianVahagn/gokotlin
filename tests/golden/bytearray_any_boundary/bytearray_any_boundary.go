@@ -87,14 +87,14 @@ func main() {
 	var b any = rt.Bytes(bytes)
 	fmt.Println(fmt.Sprintf("%T", b))
 	fmt.Println(fmt.Sprintf("%T %v", rt.Bytes(bytes), rt.Bytes(bytes)))
-	fmt.Println(string(rt.Must(json.Marshal(rt.Bytes(bytes)))))
-	fmt.Println(string(rt.Must(json.Marshal(rt.Bytes(bytes)))))
-	fmt.Println(string(rt.Must(json.Marshal(rt.BytesList([][]int8{rt.EncodeToByteArray("x"), rt.EncodeToByteArray("yz")})))))
-	fmt.Println(string(rt.Must(json.Marshal(rt.BytesValues(map[string][]int8{"k": bytes})))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.Bytes(bytes))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.Bytes(bytes))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.BytesList([][]int8{rt.EncodeToByteArray("x"), rt.EncodeToByteArray("yz")}))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.BytesValues(map[string][]int8{"k": bytes}))))))
 	items := &[]any{}
 	*items = append(*items, rt.Bytes(bytes))
 	*items = append(*items, 1)
-	fmt.Println(string(rt.Must(json.Marshal(items))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(items)))))
 	fmt.Println(Supplier(func() any {
 //line bytearray_any_boundary.kt:53:29
 		return rt.Bytes(bytes)

@@ -1098,14 +1098,18 @@ object TypeMapper {
     /**
      * P-346 (Q809): the `rt.Nulls` of [type], the depths at which a nil slice or map is `null` in a value of this type: bit 0 when [type] itself is a nullable
      * collection or array, bit 1 when its elements (the elements of a list, set or `Array<T>`, the values of a map) are, and so on down the element types
-     * (`List<List<Int>?>` is `0b10`, `Map<String, List<Int>?>?` is `0b11`). A type parameter, a star projection, `Any` or any other element type ends the walk
-     * (rt sees its values as they are). Zero where no depth is nullable.
+     * (`List<List<Int>?>` is `0b10`, `Map<String, List<Int>?>?` is `0b11`). A star projection, `Any` or any other element type ends the walk (rt sees its
+     * values as they are). P-405 (Q822): a type parameter that may be instantiated by a collection ([mayBeCollection]) sets its depth and every depth
+     * below it (a negative mask, `List<T>` is `-2`): a nil slice or map inside a value of type `T` is `null`, as `x == null` of a `T` reads it (`rt.IsNil`),
+     * since every collection a program creates is non-nil and only `null` is nil. A type parameter bound to no collection (`T : Comparable<T>`) ends the
+     * walk like `Any`. Zero where no depth is nullable.
      */
     fun nulls(type: IrType): Long {
         var mask = 0L
         var t: IrType? = type
         var depth = 0
         while (t is IrSimpleType && depth < 64) {
+            typeParameter(t)?.let { tp -> if (mayBeCollection(tp, HashSet())) mask = mask or (-1L shl depth); return mask }
             if (isNullableCollection(t) || isNullableArray(t)) mask = mask or (1L shl depth)
             val nonNull = if (t.isMarkedNullable()) t.makeNotNull() else t
             val element = when {
@@ -1117,6 +1121,19 @@ object TypeMapper {
             depth++
         }
         return mask
+    }
+
+    /**
+     * P-405: true when [tp] may be instantiated by a collection or an array (whose `null` is a nil slice or map, ADR-0019): every upper bound is `Any` /
+     * `Any?`, a type of `kotlin.collections` or a type parameter that may be one ([seen] stops a cycle of bounds). `T : Comparable<T>`, `T : Shape` or
+     * `T : CharSequence` cannot be a collection, so their equality stays `rt.Equals`.
+     */
+    private fun mayBeCollection(tp: IrTypeParameter, seen: MutableSet<IrTypeParameter>): Boolean {
+        if (!seen.add(tp)) return true
+        return tp.superTypes.all { b ->
+            typeParameter(b)?.let { mayBeCollection(it, seen) }
+                ?: fqName(if (b.isMarkedNullable()) b.makeNotNull() else b).let { fq -> fq == null || fq == "kotlin.Any" || fq.startsWith(COLLECTIONS) }
+        }
     }
 
     /**

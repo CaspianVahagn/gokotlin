@@ -364,7 +364,7 @@ func Drain[T any](s Source[T], k int) []T {
 //line generics.kt:90:1
 func Same[T any](a T, b T) bool {
 //line generics.kt:90:43
-	return rt.Equals(a, b)
+	return rt.EqualsNulls(a, b, rt.NullsAll, rt.NullsAll)
 }
 
 //line generics.kt:92:1

@@ -398,7 +398,7 @@ func (d *Duo[A, B]) HashCode() int {
 		result = 0
 	} else {
 //line generic_class_nominal_type_tests.kt:50:1
-		result = rt.HashCode(d.A)
+		result = rt.HashCodeNulls(d.A, rt.NullsAll)
 	}
 //line generic_class_nominal_type_tests.kt:50:1
 	_t1 := result * 31
@@ -410,7 +410,7 @@ func (d *Duo[A, B]) HashCode() int {
 		_t2 = 0
 	} else {
 //line generic_class_nominal_type_tests.kt:50:1
-		_t2 = rt.HashCode(d.B)
+		_t2 = rt.HashCodeNulls(d.B, rt.NullsAll)
 	}
 //line generic_class_nominal_type_tests.kt:50:1
 	result = _t1 + _t2
@@ -433,12 +433,12 @@ func (d *Duo[A, B]) Equals(other any) bool {
 //line generic_class_nominal_type_tests.kt:50:1
 	_t1 := other.(*Duo[A, B])
 //line generic_class_nominal_type_tests.kt:50:1
-	if !rt.Equals(d.A, _t1.A) {
+	if !rt.EqualsNulls(d.A, _t1.A, rt.NullsAll, rt.NullsAll) {
 //line generic_class_nominal_type_tests.kt:50:1
 		return false
 	}
 //line generic_class_nominal_type_tests.kt:50:1
-	if !rt.Equals(d.B, _t1.B) {
+	if !rt.EqualsNulls(d.B, _t1.B, rt.NullsAll, rt.NullsAll) {
 //line generic_class_nominal_type_tests.kt:50:1
 		return false
 	}

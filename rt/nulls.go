@@ -10,6 +10,11 @@ import "reflect"
 // where some bit above bit 0 is set: every other comparison stays Equals / EqualsNull.
 type Nulls uint64
 
+// NullsAll says that a nil slice or map is null at every depth: the Nulls of a value whose static type is a type parameter (`fun <T> same(a: T, b: T) =
+// a == b`, P-405, Q822), which may be instantiated by a nullable collection (`same<List<Int>?>(null, emptyList())` is false) and in which, as in
+// IsNil, only null is nil: every collection a program creates is non-nil. `NullsAll &^ 0b1` is the same below the top (`List<T>`).
+const NullsAll = ^Nulls(0)
+
 // self reports whether a nil slice or map is null at the top of the value.
 func (n Nulls) self() bool { return n&1 != 0 }
 
@@ -24,6 +29,17 @@ func isNullAt(v any, n Nulls) bool { return isNilValue(v) || (n.self() && isNilC
 // is the empty list as in Equals. Values that are no collections compare as in Equals.
 func EqualsNulls(a, b any, na, nb Nulls) bool {
 	a, b = unOpt(a), unOpt(b)
+	// the common values of generic code (NullsAll, P-405) are never null: Equals of two Ints or two Strings without its reflection
+	switch x := a.(type) {
+	case int:
+		if y, ok := b.(int); ok {
+			return x == y
+		}
+	case string:
+		if y, ok := b.(string); ok {
+			return x == y
+		}
+	}
 	if an, bn := isNullAt(a, na), isNullAt(b, nb); an || bn {
 		return an && bn
 	}

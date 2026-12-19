@@ -116,11 +116,11 @@ func main() {
 	block.Type = "NOTE"
 	block.Bytes = []byte("gokotlin")
 	rt.Int8s(block.Bytes)[0] = 71
-	fmt.Println(string(block.Bytes))
-	fmt.Print(string(pem.EncodeToMemory(block)))
+	fmt.Println(string(rt.ValidUTF8(block.Bytes)))
+	fmt.Print(string(rt.ValidUTF8(pem.EncodeToMemory(block))))
 //line go_bytes_bytearray.kt:52:5
 	re := regexp.MustCompile("[a-z]+")
-	fmt.Println(string(re.ReplaceAllFunc([]byte("ab 12 cd"), func(p0 []byte) []byte {
+	fmt.Println(string(rt.ValidUTF8(re.ReplaceAllFunc([]byte("ab 12 cd"), func(p0 []byte) []byte {
 //line go_bytes_bytearray.kt:53:16
 		return rt.Bytes(func(word []int8) []int8 {
 //line go_bytes_bytearray.kt:53:72
@@ -131,7 +131,7 @@ func main() {
 			return result
 //line go_bytes_bytearray.kt:53:57
 		}(rt.Int8s(p0)))
-	})))
+	}))))
 //line go_bytes_bytearray.kt:56:5
 	fmt.Println(len(func() []int8 {
 //line go_bytes_bytearray.kt:56:13
@@ -141,7 +141,7 @@ func main() {
 //line go_bytes_bytearray.kt:56:13
 	}()))
 //line go_bytes_bytearray.kt:59:5
-	fmt.Println(string(bytes.Join(rt.BytesList([][]int8{rt.EncodeToByteArray("a"), rt.EncodeToByteArray("b")}), []byte(","))))
+	fmt.Println(string(rt.ValidUTF8(bytes.Join(rt.BytesList([][]int8{rt.EncodeToByteArray("a"), rt.EncodeToByteArray("b")}), []byte(",")))))
 	for part := range rt.SeqInt8s(bytes.SplitSeq([]byte("x-y-z"), []byte("-"))) {
 //line go_bytes_bytearray.kt:60:70
 		fmt.Print(rt.DecodeToString(part) + " ")

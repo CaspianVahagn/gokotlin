@@ -38,9 +38,9 @@ func main() {
 	}())) == hex.EncodeToString(h.Sum(nil)))
 	fmt.Println(32 + 64)
 //line go_package_qualifier.kt:28:5
-	fmt.Println(string(rt.Must(json.Marshal([]int{1, 2, 3}))))
-	fmt.Println(string(rt.Must(xml.Marshal("hi"))))
-	fmt.Println(string(rt.Must(json.Marshal(map[string]string{"k": "v"}))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal([]int{1, 2, 3})))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(xml.Marshal("hi")))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(map[string]string{"k": "v"})))))
 //line go_package_qualifier.kt:33:5
 	fmt.Println(rand.Intn(1))
 	buf := make([]int8, 8)

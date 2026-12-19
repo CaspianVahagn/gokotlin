@@ -20,6 +20,6 @@ func main() {
 	fmt.Println(hex.EncodeToString(h.Sum(nil)))
 	prefix := rt.Int8s(h.Sum([]byte("ff")))
 	fmt.Println(len(prefix))
-	fmt.Println(string(strconv.AppendInt(nil, 255, 16)))
-	fmt.Println(string(strconv.AppendInt([]byte("n="), 7, 10)))
+	fmt.Println(string(rt.ValidUTF8(strconv.AppendInt(nil, 255, 16))))
+	fmt.Println(string(rt.ValidUTF8(strconv.AppendInt([]byte("n="), 7, 10))))
 }

@@ -106,7 +106,7 @@ func Backend() *http.ServeMux {
 //line http_client.kt:13:5
 	mux.HandleFunc("POST /echo", func(w http.ResponseWriter, r *http.Request) {
 //line http_client.kt:13:31
-		_t1 := string(rt.Must(io.ReadAll(r.Body)))
+		_t1 := string(rt.ValidUTF8(rt.Must(io.ReadAll(r.Body))))
 //line http_client.kt:13:31
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_client.kt:13:31
@@ -125,7 +125,7 @@ func Hello(base string) string {
 	c.BaseURL = base
 //line http_client.kt:17:38
 	c.Timeout = time.Second * 5
-	return string(rt.Must(c.Fetch(context.Background(), "GET", "/hello", nil, "")))
+	return string(rt.ValidUTF8(rt.Must(c.Fetch(context.Background(), "GET", "/hello", nil, ""))))
 }
 
 //line http_client.kt:21:1
@@ -154,7 +154,7 @@ func main() {
 	c := &httpc.HTTPClient{}
 //line http_client.kt:30:26
 	c.BaseURL = srv.URL + "/"
-	fmt.Println(string(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8"))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(c.Fetch(context.Background(), "POST", "echo", strings.NewReader("ping"), "text/plain; charset=utf-8")))))
 	defer func() {
 //line http_client.kt:32:9
 		if _t2 := recover(); _t2 != nil {
@@ -179,5 +179,5 @@ func main() {
 		}
 //line http_client.kt:32:9
 	}()
-	rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, ""))
+	rt.ValidUTF8(rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, "")))
 }

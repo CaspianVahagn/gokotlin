@@ -336,8 +336,7 @@ public inline fun <T> List<T>.minBy(selector: (T) -> Double): T {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order < 0) {
+        if (key.compareTo(bestKey) < 0) {
             best = this[i]
             bestKey = key
         }
@@ -355,8 +354,7 @@ public inline fun <T> List<T>.minByOrNull(selector: (T) -> Double): T? {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order < 0) {
+        if (key.compareTo(bestKey) < 0) {
             best = this[i]
             bestKey = key
         }
@@ -374,8 +372,7 @@ public inline fun <T> List<T>.maxBy(selector: (T) -> Double): T {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order > 0) {
+        if (key.compareTo(bestKey) > 0) {
             best = this[i]
             bestKey = key
         }
@@ -393,8 +390,7 @@ public inline fun <T> List<T>.maxByOrNull(selector: (T) -> Double): T? {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order > 0) {
+        if (key.compareTo(bestKey) > 0) {
             best = this[i]
             bestKey = key
         }
@@ -412,8 +408,7 @@ public inline fun <T> List<T>.minBy(selector: (T) -> Float): T {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order < 0) {
+        if (key.compareTo(bestKey) < 0) {
             best = this[i]
             bestKey = key
         }
@@ -431,8 +426,7 @@ public inline fun <T> List<T>.minByOrNull(selector: (T) -> Float): T? {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order < 0) {
+        if (key.compareTo(bestKey) < 0) {
             best = this[i]
             bestKey = key
         }
@@ -450,8 +444,7 @@ public inline fun <T> List<T>.maxBy(selector: (T) -> Float): T {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order > 0) {
+        if (key.compareTo(bestKey) > 0) {
             best = this[i]
             bestKey = key
         }
@@ -469,8 +462,7 @@ public inline fun <T> List<T>.maxByOrNull(selector: (T) -> Float): T? {
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
-        if (order > 0) {
+        if (key.compareTo(bestKey) > 0) {
             best = this[i]
             bestKey = key
         }

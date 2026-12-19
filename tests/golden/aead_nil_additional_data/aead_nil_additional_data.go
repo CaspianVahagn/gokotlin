@@ -19,5 +19,5 @@ func main() {
 	nonce := make([]int8, gcm.NonceSize())
 	sealed := rt.Int8s(gcm.Seal(nil, rt.Bytes(nonce), []byte("secret"), nil))
 	fmt.Println(hex.EncodeToString(rt.Bytes(sealed)))
-	fmt.Println(string(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), nil))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), nil)))))
 }

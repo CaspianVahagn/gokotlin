@@ -156,7 +156,7 @@ func L() *Log {
 //line list_index_of_equality.kt:13:1
 func Position[T any](xs []T, x T) int {
 //line list_index_of_equality.kt:13:57
-	return rt.ListIndexOf(xs, x)
+	return rt.ListIndexOfNulls(xs, x, rt.NullsAll, rt.NullsAll)
 }
 
 //line list_index_of_equality.kt:15:1

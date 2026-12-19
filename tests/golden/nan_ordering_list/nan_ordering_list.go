@@ -213,9 +213,7 @@ func main() {
 //line nan_ordering_list.kt:23:16
 			key := _t11.D
 //line nan_ordering_list.kt:23:16
-			order := rt.Compare(key, bestKey)
-//line nan_ordering_list.kt:23:16
-			if order > 0 {
+			if rt.Compare(key, bestKey) > 0 {
 //line nan_ordering_list.kt:23:16
 				best = ps[i]
 //line nan_ordering_list.kt:23:16
@@ -257,9 +255,7 @@ func main() {
 //line nan_ordering_list.kt:24:16
 			key := _t15.D
 //line nan_ordering_list.kt:24:16
-			order := rt.Compare(key, bestKey)
-//line nan_ordering_list.kt:24:16
-			if order < 0 {
+			if rt.Compare(key, bestKey) < 0 {
 //line nan_ordering_list.kt:24:16
 				best = ps[i]
 //line nan_ordering_list.kt:24:16
@@ -297,9 +293,7 @@ func main() {
 //line nan_ordering_list.kt:25:16
 		key := _t18.D
 //line nan_ordering_list.kt:25:16
-		order := rt.Compare(key, bestKey)
-//line nan_ordering_list.kt:25:16
-		if order > 0 {
+		if rt.Compare(key, bestKey) > 0 {
 //line nan_ordering_list.kt:25:16
 			best_4 = ps[i]
 //line nan_ordering_list.kt:25:16
@@ -325,9 +319,7 @@ func main() {
 //line nan_ordering_list.kt:26:16
 		key := _t20.D
 //line nan_ordering_list.kt:26:16
-		order := rt.Compare(key, bestKey_1)
-//line nan_ordering_list.kt:26:16
-		if order < 0 {
+		if rt.Compare(key, bestKey_1) < 0 {
 //line nan_ordering_list.kt:26:16
 			best_5 = ps[i]
 //line nan_ordering_list.kt:26:16

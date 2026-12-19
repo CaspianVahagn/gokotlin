@@ -719,7 +719,7 @@ func All(xs ...Segment) int {
 //line value_class_multi_field_uses.kt:42:1
 func Same[T any](a T, b T) bool {
 //line value_class_multi_field_uses.kt:42:43
-	return rt.Equals(a, b)
+	return rt.EqualsNulls(a, b, rt.NullsAll, rt.NullsAll)
 }
 
 //line value_class_multi_field_uses.kt:44:1

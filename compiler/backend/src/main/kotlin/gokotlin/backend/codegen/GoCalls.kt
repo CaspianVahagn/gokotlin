@@ -483,6 +483,7 @@ class GoCalls(private val host: ClassHost) {
                 goMade(a, token, type)?.let { args += it() ?: return null; continue }
                 val direct = directLambda(a, token)
                 if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
+                errorIntoAny(a, param.type, token)?.let { args += it() ?: return null; continue }
                 args += aliasConverted(convertArgument(host.exprAs(a, type) ?: return null, token, c, stub, type) ?: return null, a, type, token, c)
                 continue
             }
@@ -511,11 +512,42 @@ class GoCalls(private val host: ClassHost) {
                     goMade(e, token, elem)?.let { args += it() ?: return null; continue }
                     val direct = directLambda(e, token)
                     if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
+                    errorIntoAny(e, param.varargElementType!!, token)?.let { args += it() ?: return null; continue }
                     args += convertArgument(host.exprAs(e, elem) ?: return null, token, c, stub, elem) ?: return null
                 }
             }
         }
         return GoArgs(args, ellipsis)
+    }
+
+    /**
+     * P-404 (Q797): the Go value of the argument [a] for a Go parameter of type `any` ([declared], the parameter's or the vararg element's type before the substitution of the
+     * call's type arguments, is Kotlin's `Any` / `Any?`; a type parameter is not: Go's `T` is the type the caller names, `rt.GoError` for a `T = GoError`). A Go error is
+     * Go's `error` there, as for a parameter of type `error` (`rt.ErrorOf`), so fmt prints Go's text (`EOF`, not `GoError: EOF`), `%w` wraps the Go error itself and `%T`
+     * is its Go type:
+     * - a value of the static type `GoError` / `GoError?` (a smart cast included) is `rt.ErrorOf(x)`, a Go error value read from Go (`rt.WrapError(io.EOF)`) the value itself;
+     * - a value of the static type `Throwable` / `Exception` (nullable or not, the classes of which GoError is a subclass) may hold a GoError: `rt.ErrorOfThrowable(x)`,
+     *   the Go error inside a GoError, the exception itself otherwise (every Kotlin exception is a Go `error` whose text is Kotlin's `toString`), nil for null.
+     * Null (the default path) for any other value: a Kotlin exception class (it cannot be a GoError, whose constructor is private), an `Any` (the Kotlin object, by design:
+     * `GoError: EOF`, its `toString`), a value that Go made. The result is a Go `error` in both cases, so `go vet` takes it as the operand of `%w`.
+     */
+    private fun errorIntoAny(a: IrExpression, declared: IrType, token: String): (() -> GoExpr?)? {
+        if (token.isNotEmpty() || !TypeMapper.isAny(declared)) return null
+        val fq = TypeMapper.fqName(a.type.makeNotNull())
+        val helper = when (fq) {
+            "kotlin.GoError" -> "ErrorOf"
+            "kotlin.Throwable", "kotlin.Exception" -> "ErrorOfThrowable"
+            else -> return null
+        }
+        return {
+            host.expr(a)?.let { x ->
+                when {
+                    (x as? Ident)?.name == "nil" -> x
+                    helper == "ErrorOf" -> unwrapped(x) ?: rtCall(helper, x, pos = host.pos(a))
+                    else -> rtCall(helper, x, pos = host.pos(a))
+                }
+            }
+        }
     }
 
     /**

@@ -24,7 +24,7 @@ func main() {
 	b.Clear()
 	fmt.Println(b.Len())
 	b.AppendString("Q")
-	fmt.Println(string(rt.Bytes(view[0:1])))
+	fmt.Println(string(rt.ValidUTF8(rt.Bytes(view[0:1]))))
 	fmt.Println(rt.DecodeToString(b.Copy()))
 	b.AppendString("rs")
 	fmt.Println(rt.DecodeToString(b.Bytes()))

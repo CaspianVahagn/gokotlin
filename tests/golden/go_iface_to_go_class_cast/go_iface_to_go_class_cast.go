@@ -104,7 +104,7 @@ func NotMap(fsys fs.FS) bool {
 func FirstFile(fsys fs.FS) string {
 	if _t1, _t2 := fsys.(fstest.MapFS); _t2 {
 //line go_iface_to_go_class_cast.kt:55:24
-		return string(rt.NotNilPtr(_t1["a.txt"]).Data)
+		return string(rt.ValidUTF8(rt.NotNilPtr(_t1["a.txt"]).Data))
 	}
 //line go_iface_to_go_class_cast.kt:56:5
 	return "-"
@@ -120,7 +120,7 @@ func ReadVia(fsys fs.FS) string {
 		rt.CastFail(fsys, "go.io.fs.ReadFileFS")
 	}
 //line go_iface_to_go_class_cast.kt:60:88
-	return string(rt.Must(_t1.ReadFile("a.txt")))
+	return string(rt.ValidUTF8(rt.Must(_t1.ReadFile("a.txt"))))
 }
 
 //line go_iface_to_go_class_cast.kt:62:1
@@ -146,7 +146,7 @@ func ReadOrDash(fsys fs.FS) string {
 		return "-"
 	}
 //line go_iface_to_go_class_cast.kt:69:5
-	return string(rt.Must(fsys.(fstest.MapFS).ReadFile("a.txt"))) + " of " + strconv.Itoa(len(fsys.(fstest.MapFS)))
+	return string(rt.ValidUTF8(rt.Must(fsys.(fstest.MapFS).ReadFile("a.txt")))) + " of " + strconv.Itoa(len(fsys.(fstest.MapFS)))
 }
 
 //line go_iface_to_go_class_cast.kt:72:1

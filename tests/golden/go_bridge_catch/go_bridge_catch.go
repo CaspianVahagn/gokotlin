@@ -188,7 +188,7 @@ func main() {
 //line go_bridge_catch.kt:58:5
 	fmt.Println(out.String())
 //line go_bridge_catch.kt:60:5
-	fmt.Println(string(rt.Must(io.ReadAll(NewStream("hello")))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(io.ReadAll(NewStream("hello"))))))
 //line go_bridge_catch.kt:62:5
 	ok := NewGate(false)
 	bad := NewGate(true)

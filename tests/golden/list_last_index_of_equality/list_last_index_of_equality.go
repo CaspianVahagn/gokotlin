@@ -155,7 +155,7 @@ func L() *Log {
 //line list_last_index_of_equality.kt:13:1
 func LastPosition[T any](xs []T, x T) int {
 //line list_last_index_of_equality.kt:13:65
-	return rt.ListLastIndexOf(xs, x)
+	return rt.ListLastIndexOfNulls(xs, x, rt.NullsAll, rt.NullsAll)
 }
 
 //line list_last_index_of_equality.kt:15:1

@@ -71,7 +71,7 @@ func (r *Registry[K]) Has(k K) bool {
 //line generic_class_key_comparable.kt:15:5
 func (r *Registry[K]) Position(k K) int {
 //line generic_class_key_comparable.kt:15:47
-	return rt.ListIndexOf(*r.order, k)
+	return rt.ListIndexOfNulls(*r.order, k, rt.NullsAll, rt.NullsAll)
 }
 
 type Bag[T any] struct {
@@ -87,7 +87,7 @@ func NewBag[T any](items []T) *Bag[T] {
 //line generic_class_key_comparable.kt:19:5
 func (b *Bag[T]) Has(x T) bool {
 //line generic_class_key_comparable.kt:19:47
-	return rt.ListContains(b.items, x)
+	return rt.ListContainsNulls(b.items, x, rt.NullsAll, rt.NullsAll)
 }
 
 //line generic_class_key_comparable.kt:22:1

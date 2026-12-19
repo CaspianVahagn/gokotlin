@@ -294,6 +294,20 @@ func ErrorOf(e GoError) error {
 	return e.Err()
 }
 
+// ErrorOfThrowable is ErrorOf for a value of the Kotlin type `Throwable` / `Exception` (P-404, Q797), where a Go function takes an `any`
+// (`fmt.Println(e)` in a `catch (e: Exception)`): the error that a GoError wraps, as ErrorOf gives it for a statically typed GoError, so fmt prints
+// Go's text and `%w` wraps the Go error itself; any other exception is itself (a Go `error` whose text is Kotlin's `toString`); null is nil. The
+// result is an `error`, not an `any`, so that `go vet` accepts it as the operand of `%w`.
+func ErrorOfThrowable(t Throwable) error {
+	if g, ok := t.(GoError); ok {
+		return g.Err()
+	}
+	if t == nil {
+		return nil
+	}
+	return t
+}
+
 // BytesList is the Kotlin `List<List<Byte>>`, a `[][]int8`, as the Go `[][]byte` (the outer slice is a copy, the byte slices share their memory).
 func BytesList(b [][]int8) [][]byte {
 	if b == nil {

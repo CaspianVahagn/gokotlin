@@ -123,7 +123,7 @@ func NewTruncatedReader() *TruncatedReader {
 
 //line go_reader_impl_eof.kt:47:14
 func (t *TruncatedReader) Read_(p []int8) int {
-	rt.Check(fmt.Errorf("truncated after %d bytes: %w", 0, rt.WrapError(io.ErrUnexpectedEOF)))
+	rt.Check(fmt.Errorf("truncated after %d bytes: %w", 0, io.ErrUnexpectedEOF))
 	return 0
 }
 
@@ -194,7 +194,7 @@ func main() {
 second line
 third`
 //line go_reader_impl_eof.kt:62:5
-	fmt.Println(string(rt.Must(io.ReadAll(NewStringReader(text, 4)))) == text)
+	fmt.Println(string(rt.ValidUTF8(rt.Must(io.ReadAll(NewStringReader(text, 4))))) == text)
 //line go_reader_impl_eof.kt:64:5
 	sc := bufio.NewScanner(NewStringReader(text, 5))
 	lines := []string{}
@@ -236,7 +236,7 @@ third`
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line go_reader_impl_eof.kt:79:9
-					fmt.Println("wrapped: " + strconv.FormatBool(strings.HasPrefix(e.Err().Error(), "truncated after 0 bytes: ")) + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), io.ErrUnexpectedEOF)) + " eof=" + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.EOF))))
+					fmt.Println("wrapped: " + e.Err().Error() + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), io.ErrUnexpectedEOF)) + " eof=" + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.EOF))))
 				default:
 //line go_reader_impl_eof.kt:76:5
 					panic(_t3)

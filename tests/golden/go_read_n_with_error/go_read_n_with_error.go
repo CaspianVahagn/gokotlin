@@ -50,7 +50,7 @@ func ReadChunks(r io.Reader, size int) string {
 		}()
 		for {
 			n := rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf))))
-			out.WriteString(string(rt.Bytes(buf[0:n])))
+			out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 		}
 //line go_read_n_with_error.kt:29:5
 	}()
@@ -77,7 +77,7 @@ func ReadChecked(r io.Reader) string {
 //line go_read_n_with_error.kt:47:13
 		n = _t1
 //line go_read_n_with_error.kt:52:13
-		out.WriteString(string(rt.Bytes(buf[0:n])))
+		out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 	}
 	return out.String()
 }
@@ -124,7 +124,7 @@ func ReadResults(r io.Reader) string {
 		}
 //line go_read_n_with_error.kt:62:9
 		n := *_t3
-		out.WriteString(string(rt.Bytes(buf[0:n])))
+		out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 	}
 	return out.String()
 }
@@ -138,7 +138,7 @@ func main() {
 	zr := rt.NonNil(rt.Must(gzip.NewReader(Bytes(Compressed(text)))), "gzip.NewReader")
 	buf := make([]int8, 64)
 	n := rt.Must(rt.EOFLater(zr.Read(rt.Bytes(buf))))
-	fmt.Println("first read: " + strconv.Itoa(n) + " " + string(rt.Bytes(buf[0:n])))
+	fmt.Println("first read: " + strconv.Itoa(n) + " " + string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 //line go_read_n_with_error.kt:76:12
 	if _, err := rt.EOFLater(zr.Read(rt.Bytes(buf))); err != nil {
 //line go_read_n_with_error.kt:76:12
@@ -165,7 +165,7 @@ func main() {
 //line go_read_n_with_error.kt:91:5
 	d := rt.NotNil(iotest.DataErrReader(strings.NewReader("abc")))
 	rt.Must(rt.EOFLater(d.Read(rt.Bytes(buf))))
-	fmt.Println("statement: " + string(rt.Bytes(buf[0:3])))
+	fmt.Println("statement: " + string(rt.ValidUTF8(rt.Bytes(buf[0:3]))))
 //line go_read_n_with_error.kt:95:5
 	dropped := rt.NotNil(iotest.DataErrReader(strings.NewReader("xyz")))
 	zr3 := rt.NonNil(rt.Must(gzip.NewReader(Bytes(Compressed("dropped")))), "gzip.NewReader")
@@ -173,7 +173,7 @@ func main() {
 //line go_read_n_with_error.kt:99:17
 	_, _ = dropped.Read(rt.Bytes(buf))
 //line go_read_n_with_error.kt:102:5
-	fmt.Println("dropped: " + string(rt.Bytes(buf[0:7])))
+	fmt.Println("dropped: " + string(rt.ValidUTF8(rt.Bytes(buf[0:7]))))
 //line go_read_n_with_error.kt:105:5
 	lines := []string{}
 	br := bufio.NewReader(strings.NewReader(`one
@@ -224,16 +224,16 @@ three`))
 //line go_read_n_with_error.kt:112:5
 	fmt.Println(strings.ReplaceAll(result, "\n", "\\n"))
 	bb := bufio.NewReader(strings.NewReader("x;y"))
-	fmt.Println(string(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';')))))) + string(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';')))))) + " " + strconv.FormatBool(rt.ResultOfBytes(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))).IsFailure()))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))))) + string(rt.ValidUTF8(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))))) + " " + strconv.FormatBool(rt.ResultOfBytes(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))).IsFailure()))
 	bs := bufio.NewReader(strings.NewReader("tail"))
-	fmt.Println(string(rt.Must(rt.EOFLater(bs.ReadSlice(uint8(int('\n')))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(rt.EOFLater(bs.ReadSlice(uint8(int('\n'))))))))
 	sb := &bytes.Buffer{}
 	rt.Must(sb.WriteString("buffered"))
 	fmt.Println(rt.Must(rt.EOFLater(sb.ReadString(uint8(int('\n'))))))
 //line go_read_n_with_error.kt:122:5
 	sr := strings.NewReader("hello")
 	at := make([]int8, 8)
-	fmt.Println("readAt: " + strconv.Itoa(rt.Must(rt.EOFLater(sr.ReadAt(rt.Bytes(at), 3)))) + " " + string(rt.Bytes(at[0:2])))
+	fmt.Println("readAt: " + strconv.Itoa(rt.Must(rt.EOFLater(sr.ReadAt(rt.Bytes(at), 3)))) + " " + string(rt.ValidUTF8(rt.Bytes(at[0:2]))))
 //line go_read_n_with_error.kt:126:12
 	if _, err := rt.EOFLater(sr.ReadAt(rt.Bytes(at), 5)); err != nil {
 //line go_read_n_with_error.kt:126:12

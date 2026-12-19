@@ -116,6 +116,38 @@ func TestResultOfBytesAndPtr(t *testing.T) {
 	}
 }
 
+func TestErrorOfThrowable(t *testing.T) {
+	m := "boom"
+	kotlin := NewIllegalStateException(&m, nil)
+	var nilException Exception
+	tests := []struct {
+		name string
+		in   Throwable
+		want error
+		text string
+	}{
+		{"go error", WrapError(io.EOF), io.EOF, "EOF"},
+		{"go error typed as exception", Exception(WrapError(io.ErrUnexpectedEOF)), io.ErrUnexpectedEOF, "unexpected EOF"},
+		{"kotlin exception", kotlin, kotlin, "IllegalStateException: boom"},
+		{"null", nil, nil, "<nil>"},
+		{"nil exception interface", nilException, nil, "<nil>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ErrorOfThrowable(tt.in)
+			if got != tt.want {
+				t.Fatalf("ErrorOfThrowable = %#v, want %#v", got, tt.want)
+			}
+			if s := fmt.Sprintf("%v", got); s != tt.text {
+				t.Fatalf("%%v = %q, want %q", s, tt.text)
+			}
+		})
+	}
+	if w := fmt.Errorf("read: %w", ErrorOfThrowable(WrapError(io.EOF))); errors.Unwrap(w) != io.EOF || w.Error() != "read: EOF" {
+		t.Fatalf("%%w of ErrorOfThrowable = %v", w)
+	}
+}
+
 func TestWrapErrorAndBytes(t *testing.T) {
 	if WrapError(nil) != nil {
 		t.Fatal("WrapError(nil) is not nil")

@@ -127,7 +127,7 @@ func Show[T any](x rt.Opt[T]) string {
 //line generic_nullable_t.kt:36:1
 func Same[T any](a rt.Opt[T], b rt.Opt[T]) bool {
 //line generic_nullable_t.kt:36:45
-	return rt.Equals(a, b)
+	return rt.EqualsNulls(a, b, rt.NullsAll, rt.NullsAll)
 }
 
 //line generic_nullable_t.kt:38:1

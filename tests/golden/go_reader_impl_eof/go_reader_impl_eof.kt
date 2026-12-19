@@ -76,7 +76,7 @@ fun main() {
     try {
         readAll(TruncatedReader())
     } catch (e: GoError) {
-        println("wrapped: " + e.message.startsWith("truncated after 0 bytes: ") + " is=" + `is`(e, errUnexpectedEOF) + " eof=" + (e == eof))
+        println("wrapped: " + e.message + " is=" + `is`(e, errUnexpectedEOF) + " eof=" + (e == eof))
     }
 
     val boom = Broken("disk gone")

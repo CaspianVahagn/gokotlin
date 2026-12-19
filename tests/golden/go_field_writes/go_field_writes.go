@@ -22,7 +22,7 @@ func main() {
 	*extra = append(*extra, "GOKT_B=two")
 	cmd.Env = *extra
 	fmt.Println(len(cmd.Env))
-	fmt.Println(strutil.Trim(string(rt.Must(cmd.Output()))))
+	fmt.Println(strutil.Trim(string(rt.ValidUTF8(rt.Must(cmd.Output())))))
 //line go_field_writes.kt:19:5
 	cmd2 := rt.NotNilPtr(exec.Command("true"))
 	cmd2.Args = []string{"echo", "args field"}
