@@ -129,6 +129,12 @@ internal object Pipeline {
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
             if (hasErrors(diagnostics)) return fail()
+            // P-198b: the header of the library's files is cut from the resolved FIR before fir2ir, which drops the FIR bodies
+            val headerDraft = if (options.headerSources.isEmpty()) null else {
+                val wanted = options.headerSources.mapTo(HashSet()) { it.toFile().path }
+                HeaderWriter.draft(firFiles.filter { it.sourceFile?.path in wanted })
+            }
+            if (headerDraft != null && headerDraft.problems.isNotEmpty()) return fail(headerDraft.problems.map { headerDiagnostic(it, options) })
 
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
@@ -165,7 +171,8 @@ internal object Pipeline {
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             ConstReferences.run(userFiles) // P-125: a read of a top-level `const val` is its name again, not the folded value
             val forms = SourceFormsCollector.collect(userFiles, constDrafts) // P-247: KDoc and constants as written
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms)
+            val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms, header)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))
@@ -218,6 +225,12 @@ internal object Pipeline {
                 "Go packages share one namespace: ${PrivateClassClash.describe(first)} in $firstPath and ${PrivateClassClash.describe(d)} in $path are one name in the package; rename one of them",
                 "PRIVATE_CLASS_CLASH")
         }
+    }
+
+    /** P-198b: a declaration that the library header cannot write, at its place in the library's file. */
+    private fun headerDiagnostic(p: HeaderWriter.Problem, options: FrontendOptions): Diagnostic {
+        val (line, col) = lineCol(p.text, p.offset)
+        return Diagnostic(Severity.ERROR, displayPath(p.path, options.root?.toAbsolutePath()?.normalize()), line, col, p.message, "LIBRARY_HEADER")
     }
 
     private fun constDiagnostic(p: ConstProblem, options: FrontendOptions, code: String = "INT_CONST_64BIT"): Diagnostic {

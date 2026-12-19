@@ -226,6 +226,7 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
         if (generic) helper.remapTypes(IrTypeParameterRemapper(typeMap))
 
         helpers[param] = helper // before its body is lowered: a default that leads back here finds it
+        ctx.defaultHelpers[param] = helper // P-198b: its Go name goes into a library header
         pending += Triple(file, topLevel(callee), helper)
         lower(file, helper)
         return helper

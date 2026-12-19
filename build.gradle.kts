@@ -290,6 +290,7 @@ tasks.register<Exec>("releaseDryRun") {
 project(":tests:runner") {
     dependencies {
         "implementation"(project(":compiler:driver"))
+        "implementation"(project(":compiler:frontend-bridge")) // P-198b: the header stage analyses the program with the library header (FrontendBridge only, no compiler internals)
         "implementation"(project(":cli")) // the e2e runner calls the `gokt build` API (S5-10)
     }
 

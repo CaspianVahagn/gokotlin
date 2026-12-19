@@ -66,6 +66,8 @@ enum class FailKind(val label: String) {
     DELVE("delve"),
     /** Not in the flowchart: Go's escape analysis disagrees with `<case>.escape` (P-331). */
     ESCAPE("escape"),
+    /** Not in the flowchart: the library header of a `.header` case is missing, or the program does not analyse with it (P-198b). */
+    HEADER("header"),
     /** Not in the flowchart: a SKIP turned into a FAIL by [StrictSkip] (P-05, CI). */
     STRICT_SKIP("strict skip"),
 }

@@ -17,6 +17,9 @@ import java.util.concurrent.Executors
  * - A case with `<name>.warn` holds the warnings of a case that compiles (P-293), compared like `.err`; `<name>.vet` holds the `go vet` findings that the case must produce (one substring per
  *   line), for Go that is wrong on purpose and that a warning names.
  * - A case with `<name>.packages` is compiled as a multi-package project (S8-02, P-41): every Kotlin package is a Go package (`<case module>/<package path>`); the package of the file with `fun main` is the program. Expected `.go` files sit next to the sources by file name.
+ * - A case with `<name>.header` (P-198b) also writes the library header of the sources it lists (one file name per line, `#` comments): the header of `Lib.kt` is compared with
+ *   `Lib.kt.header` next to it (not a `.kt` file, so that neither the case nor its IDE module compiles it), and the case's other sources must analyse with the header in
+ *   place of the listed ones (the frontend of a program that uses the library, FailKind.HEADER). The Go of the case is the same as without the marker.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`, the native `gokt`'s ([NativeBind], P-260); null for a runner whose cases call no Go.
@@ -61,7 +64,9 @@ class GoldenRunner(
 
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir) }
+        val headerSources = c.text("header")?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }?.map { c.dir.resolve(it) }
+        val header = headerSources?.let { gokotlin.driver.HeaderRequest(it, c.dir, out.resolve(HEADER_DIR)) }
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir, header = header) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
@@ -76,6 +81,8 @@ class GoldenRunner(
             val got = normalize(compiled.diagnostics.joinToString("\n"))
             if (got != normalize(warnExpected)) return fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(warnExpected), got) + "\nall warnings:\n$got")
         }
+
+        if (header != null) headerStage(c, header, compiled.headerFiles, stubs)?.let { return it }
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
@@ -168,6 +175,33 @@ class GoldenRunner(
     private fun normalizeTestOutput(s: String): String =
         s.lines().joinToString("\n") { it.replace(Regex(" \\(\\d+\\.\\d+s\\)$"), "").replace(Regex("\\t\\d+\\.\\d+s$"), "") }
 
+    /**
+     * Header stage (P-198b): every header file equals `<source>.header` (`Lib.kt.header`) (rewritten with [updateGolden]), every listed source has one, and the other sources of the case analyse
+     * without an error with the header in place of the listed sources (as a program's frontend would see the library). Null when all of that holds.
+     */
+    private fun headerStage(c: Case, header: gokotlin.driver.HeaderRequest, files: List<Path>, stubs: List<Path>): CaseResult? {
+        val written = files.associateBy { header.outDir.relativize(it).toString() }
+        for (src in header.sources) {
+            val rel = c.dir.relativize(src).toString()
+            val actual = written[rel]?.let { Files.readString(it) } ?: return fail(c, FailKind.HEADER, "header", "no header was written for $rel")
+            val expected = c.dir.resolve("$rel.header") // Lib.kt -> Lib.kt.header
+            if (Files.isRegularFile(expected)) {
+                val want = Files.readString(expected)
+                if (want == actual) continue
+                if (updateGolden) Files.writeString(expected, actual)
+                else return fail(c, FailKind.GOLDEN_DIFF, "header", "${expected.fileName}:\n" + diff(want, actual))
+            } else if (updateGolden) Files.writeString(expected, actual)
+            else return fail(c, FailKind.HEADER, "header", "${expected.fileName} is missing (-PupdateGolden writes it)")
+        }
+        val program = c.sources.filter { it !in header.sources }
+        val fe = synchronized(compileLock) { gokotlin.frontend.FrontendBridge.analyze(program, gokotlin.frontend.FrontendOptions(root = c.dir, stubSources = stubs + files)) }
+        val errors = fe.diagnostics.filter { it.severity == gokotlin.frontend.Severity.ERROR }
+        if (fe !is gokotlin.frontend.FrontendResult.Success || errors.isNotEmpty()) {
+            return fail(c, FailKind.HEADER, "header", "the program does not analyse with the library header in place of the library:\n" + errors.joinToString("\n") { it.render() })
+        }
+        return null
+    }
+
     /** Debug stage (spec 07#debug-cases-testsdebug): null when the case has no Delve script or everything matched. */
     private fun delve(c: Case, out: Path): CaseResult? {
         val scripts = c.delveScripts()
@@ -222,6 +256,8 @@ class GoldenRunner(
 
     companion object {
         const val DEBUG_BINARY = "case.bin"
+        /** P-198b: where a `.header` case's header is written, inside the case's work directory. */
+        const val HEADER_DIR = "_header"
         const val RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 
         /** Summary table: case, stage, status; details of every FAIL below it. */

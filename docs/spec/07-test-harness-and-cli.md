@@ -17,8 +17,14 @@ flowchart TD
   CE -->|no| WarnExp{case.warn exists?}
   WarnExp -->|yes| WarnCmp{warnings match case.warn?}
   WarnCmp -->|no| FailW([FAIL diag diff])
-  WarnCmp -->|yes| Fmt
-  WarnExp -->|no| Fmt{gofmt -l empty?}
+  WarnCmp -->|yes| Hdr
+  WarnExp -->|no| Hdr{case.header exists?}
+  Hdr -->|yes| HdrCmp{each header == Lib.kt.header, program analyses with the header?}
+  HdrCmp -->|header differs, --update-golden| HdrUpd[overwrite Lib.kt.header] --> Fmt
+  HdrCmp -->|header differs| FailHD([FAIL golden diff])
+  HdrCmp -->|header missing or program errors| FailH([FAIL header])
+  HdrCmp -->|yes| Fmt
+  Hdr -->|no| Fmt{gofmt -l empty?}
   Fmt -->|no| FailF([FAIL gofmt])
   Fmt -->|yes| Vet{go vet ok? with case.vet: fails with each line of case.vet?}
   Vet -->|no| FailV([FAIL vet])
@@ -54,6 +60,7 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 | `.export` | marker (content ignored): the case is compiled in export mode (an exported overload or a numbered exported name is an error, P-37, ADR-0030 #3); the same source without it builds with the mangled names | optional |
 | `.packages` | marker (content ignored): the case is a multi-package project (S8-02, P-41): each Kotlin package of its `.kt` files is a Go package `goldencase/<package path>`, the package of the file with `fun main` is the program; expected `.go` files sit next to the sources by file name, vet runs on `./...` | optional |
+| `.header` | the library sources (file names, one per line, `#` comments) whose library header (ADR-0045, P-198b) the compile also writes: each header must equal `<file>.header` next to its source (`Lib.kt.header`, not a `.kt` file so that neither the case nor its IDE module compiles it; `--update-golden` writes it), and the case's other sources must analyse without errors with the headers as stub sources in place of the listed files (FAIL kind `header`). The case's Go is the same as without it (goldens `header_library`, `header_cuts`) | optional |
 
 Multi-file cases: the same directory with several `.kt` files. Diagnostics and `//line` paths are relative to the case directory (`args.kt:3:5: error: ...`). Debug cases (`tests/debug/<case>/`) additionally hold their `*.dlv` scripts.
 

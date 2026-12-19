@@ -173,6 +173,27 @@ class IrToGo(
     var apiMarks: List<GoNaming.ApiMark> = emptyList()
         private set
 
+    /** P-198b: the naming of the last [generate], for [headerNames]. */
+    private var naming: GoNaming? = null
+
+    /** P-198b: the classes of the last [generate] that have the erased interface `XAny` (ADR-0021). */
+    private var erasedClasses: Set<IrClass> = emptySet()
+
+    /**
+     * P-198b (ADR-0045, amendment "Amended in P-198b": the header format): the Go names of the declaration [d] that a library header records, known after [generate]:
+     * [GoNaming.headerNames], `erased=XAny` for a class with the erased interface, `default.<parameter>=<helper>` for a parameter whose default argument has a helper
+     * function (P-230, [defaultHelpers] of the compile's [GoktContext]).
+     */
+    fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
+        val names = naming ?: return emptyList()
+        val out = ArrayList(names.headerNames(d))
+        if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
+        if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
+            names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
+        }
+        return out
+    }
+
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
@@ -182,11 +203,13 @@ class IrToGo(
         HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
         val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(userFiles.filter { !isTestFile(it) }))
         val referenced = referencedInline(userFiles)
+        naming = names
         reportRenames(names, users)
         apiMarks = names.apiMarks()
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val erased = ErasedClasses.scan(userFiles)
+            erasedClasses = erased
             val goNil = GoNilReads(userFiles)
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
             val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics)

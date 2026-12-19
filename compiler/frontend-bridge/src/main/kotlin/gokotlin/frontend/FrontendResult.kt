@@ -22,6 +22,8 @@ sealed interface FrontendResult {
         override val diagnostics: List<Diagnostic>,
         /** The KDoc of the user's declarations and the written form of their integer constants (P-247). */
         val sourceForms: SourceForms = SourceForms.NONE,
+        /** P-198b: the header of [FrontendOptions.headerSources], null when none was asked for. Its Go names are the backend's ([HeaderFile.text]). */
+        val header: LibraryHeader? = null,
     ) : FrontendResult {
         val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } }
     }

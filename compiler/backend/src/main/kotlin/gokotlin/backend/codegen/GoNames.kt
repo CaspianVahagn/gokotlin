@@ -859,6 +859,49 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The package variable `colorNames` (the entry names by ordinal). */
     fun enumNames(c: IrClass): String? = q(c, enumNameTables[c])
 
+    /**
+     * P-198b (ADR-0045, amendment "Amended in P-198b": the header format): every Go name that this naming holds for the declaration [d], unqualified, as `role=Name` in a
+     * fixed order: what a library header records, so that a program never computes a Go name of a library again. A role is there only when the name exists.
+     *
+     * - class: `type` (struct, interface or enum type; the unexported type of an object), `global` / `instance` / `clinit` (object value, lazy value, its init), `key`
+     *   (map-key struct, P-18), `base` / `setself` (open class, P-41), `samfunc` (`fun interface`), `wtype` / `wvalue` / `clinitfn` (companion as a value, its lazy init),
+     *   `names` (enum names table), `marker` (interface or open class), `baseof` (the struct accessor of an open class, P-387);
+     * - constructor: `new` (`NewX`), `init` (`InitX` of an open class);
+     * - function: `func` (package function: top level, companion, lifted generic member, enum entry member, default-method body, default-argument helper), `method`
+     *   (method of a class), `throws` (the panicking body of a `@Throws` function, whose wrapper is `func` / `method`);
+     * - property: `var` (package variable), `field` (struct field), `table` (enum property table), `lateinit` (its set flag), `value` / `setfn` (lazy companion property),
+     *   `get` / `set` (accessor methods), `getfunc` / `setfunc` (accessor package functions: custom top-level accessors, default bodies of an interface);
+     * - enum entry: `entry`.
+     */
+    fun headerNames(d: IrDeclaration): List<String> {
+        val out = ArrayList<String>()
+        fun add(role: String, name: String?) { if (name != null) out += "$role=$name" }
+        when (d) {
+            is IrClass -> {
+                add("type", types[d])
+                for (part in listOf("global", "instance", "clinit", "key", "base", "setself", "samfunc", "wtype", "wvalue", "clinitfn")) add(part, objectParts[ObjectPart(d, part)])
+                add("names", enumNameTables[d])
+                if (types[d] != null && (d.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(d))) add("marker", marker(d))
+                if (types[d] != null && TypeMapper.isOpenClass(d)) add("baseof", baseAccessor(d))
+            }
+            is IrConstructor -> { add("new", constructors[d]); add("init", initFunctions[d]) }
+            is IrSimpleFunction -> { add("func", functions[d]); add("method", methods[d]); add("throws", throwsBodies[d]) }
+            is IrProperty -> {
+                add("var", properties[d])
+                add("field", embeddedField(d) ?: fields[d])
+                add("table", enumTables[d])
+                add("lateinit", lateinitFlags[d])
+                add("value", propParts[PropPart(d, "value")])
+                add("setfn", propParts[PropPart(d, "setter")])
+                d.getter?.let { add("get", methods[it]); add("getfunc", functions[it]) }
+                d.setter?.let { add("set", methods[it]); add("setfunc", functions[it]) }
+            }
+            is IrEnumEntry -> add("entry", enumEntries[d])
+            else -> {}
+        }
+        return out
+    }
+
     /** True for a generic member function of a class: Go methods cannot have type parameters, so it is lifted to a package function (S3-13). */
     fun isLifted(f: IrSimpleFunction): Boolean {
         val c = f.parent as? IrClass ?: return false

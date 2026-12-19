@@ -13,6 +13,11 @@ data class FrontendOptions(
      * user files (no Go is generated for them) and their diagnostics are reported with the path of the stub.
      */
     val stubSources: List<Path> = emptyList(),
+    /**
+     * P-198b (ADR-0045, amendment "Amended for P-198"): the sources (a subset of the analysed ones, normally those of a library) whose header is written: [FrontendResult.Success.header]
+     * holds it. Empty: no header (every normal compile).
+     */
+    val headerSources: List<Path> = emptyList(),
 )
 
 /** Single entry point over the Kotlin compiler frontend (ADR-0001). Thread-confined: call from one thread at a time. */

@@ -28,7 +28,13 @@ import org.jetbrains.kotlin.ir.IrBuiltIns
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
 /** Everything a lowering may need besides the module itself. */
-class GoktContext(val irBuiltIns: IrBuiltIns, val diagnostics: GoktDiagnostics)
+class GoktContext(val irBuiltIns: IrBuiltIns, val diagnostics: GoktDiagnostics) {
+    /**
+     * P-198b: the helper function of a default argument (P-230, [gokotlin.backend.lower.DefaultArgHelpers]) by the parameter whose default it evaluates, for the Go names of a
+     * library header. Lookups only; it lives as long as the compile.
+     */
+    val defaultHelpers: MutableMap<org.jetbrains.kotlin.ir.declarations.IrValueParameter, org.jetbrains.kotlin.ir.declarations.IrSimpleFunction> = HashMap()
+}
 
 /** One IR -> IR transformation of the gokotlin pipeline (spec 01-pipeline.md#lowering-order). */
 fun interface GoktLowering {
