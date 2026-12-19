@@ -586,6 +586,15 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-406 | `Double` / `Float` `toByte()` / `toShort()` of NaN and out-of-range values (Q827; before beta) | — | scout |
 | [x] | P-407 | `db.readTransaction { }` (read-only transaction) and a warning for a transaction with a single statement | — | major |
 | [x] | P-408 | `a.compareTo(b) > 0` of `Double` / `Float` is an IEEE comparison, not Kotlin's total order (before beta) | — | major |
+| [ ] | P-409 | Go-interface `is` / `as` on a caught `Throwable` also tests the wrapped Go error (Q841; before beta) | — | major |
+| [ ] | P-410 | Readable Go names: no `label_` field, no false renames, receiver vs parameter, zero-value literals, `url` (Q599, Q607, Q705, Q710, Q867; before beta) | — | major |
+| [ ] | P-411 | `@JvmInline` accepted as a no-op (Q801; before beta) | — | drone |
+| [ ] | P-412 | Nil prologue for exported functions with a collection / array parameter (Q903; before beta) | — | scout |
+| [ ] | P-413 | GoError wrapper's `Error()` is the Go error's text, so an `Any` holding it prints as Go expects (Q1015) | P-404 | scout |
+| [ ] | P-414 | Build failures: generic `T?` of ByteArray, mixed-type `when` temporary, enum entry bodies, `runCatching` of Unit (Q589, Q808, Q196, Q1022) | — | major |
+| [ ] | P-415 | Stdlib gaps: `Set.sortedBy`, `replace(Char, Char)`, `replaceFirstChar`, List destructuring, `Double.NaN`, `toList`, `HashMap(capacity)` (Q606, Q610, Q778) | — | drone |
+| [ ] | P-416 | Text of a null collection inside a generic `T` and of a nil Go element (Q1020, Q1021; before beta) | P-405 | major |
+| [ ] | P-417 | String order is UTF-8 byte order by design; explicit `compareToUtf16` / code-point helpers (owner 2026-12-19) | — | scout |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
