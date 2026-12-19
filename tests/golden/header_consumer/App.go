@@ -13,32 +13,32 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line App.kt:30:1
+//line App.kt:32:1
 type Square struct {
 	lib.ShapeBase
 }
 
-//line App.kt:30:1
+//line App.kt:32:1
 func NewSquare() *Square {
-//line App.kt:30:1
+//line App.kt:32:1
 	s := &Square{}
-//line App.kt:30:1
+//line App.kt:32:1
 	lib.SetShapeSelf(&s.ShapeBase, s)
-//line App.kt:30:1
+//line App.kt:32:1
 	lib.InitShape(&s.ShapeBase, "square")
-//line App.kt:30:1
+//line App.kt:32:1
 	return s
 }
 
-//line App.kt:31:14
+//line App.kt:33:14
 func (s *Square) Sides() int {
-//line App.kt:31:29
+//line App.kt:33:29
 	return 4
 }
 
-//line App.kt:32:14
+//line App.kt:34:14
 func (s *Square) Describe() string {
-//line App.kt:32:56
+//line App.kt:34:56
 	return "big " + s.ShapeBase.Describe()
 }
 
@@ -47,22 +47,22 @@ type Dog struct {
 	legs_ int
 }
 
-//line App.kt:35:1
+//line App.kt:37:1
 func NewDog() *Dog {
-//line App.kt:35:1
+//line App.kt:37:1
 	d := &Dog{}
-//line App.kt:35:1
+//line App.kt:37:1
 	lib.SetAnimalSelf(&d.AnimalBase, d)
-//line App.kt:35:1
+//line App.kt:37:1
 	lib.InitAnimal(&d.AnimalBase)
 	d.legs_ = 4
-//line App.kt:35:1
+//line App.kt:37:1
 	return d
 }
 
-//line App.kt:36:14
+//line App.kt:38:14
 func (d *Dog) Legs() int {
-//line App.kt:36:14
+//line App.kt:38:14
 	return d.legs_
 }
 
@@ -70,49 +70,71 @@ type Friend struct {
 	who_ string
 }
 
-//line App.kt:39:13
+//line App.kt:41:13
 func NewFriend(who string) *Friend {
-//line App.kt:39:13
+//line App.kt:41:13
 	return &Friend{who_: who}
 }
 
-//line App.kt:39:23
+//line App.kt:41:23
 func (f *Friend) Who() string {
-//line App.kt:39:23
+//line App.kt:41:23
 	return f.who_
 }
 
-//line App.kt:39:1
+//line App.kt:41:1
 func (f *Friend) Greet() string {
-//line App.kt:39:1
+//line App.kt:41:1
 	return lib.Greeter_Greet(f)
 }
 
-//line App.kt:39:1
+//line App.kt:41:1
 func (f *Friend) IsGreeter_() {}
 
-//line App.kt:41:1
+//line App.kt:43:1
+func BoxKind(x any) string {
+//line App.kt:43:35
+	if _t1, _t2 := x.(lib.BoxAny); _t2 {
+//line App.kt:43:48
+		return FirstOf([]lib.BoxAny{_t1})
+	}
+//line App.kt:43:72
+	return "not a box"
+}
+
+//line App.kt:45:1
+func FirstOf(boxes []lib.BoxAny) string {
+//line App.kt:45:59
+	if len(boxes) == 0 {
+//line App.kt:45:59
+		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+	}
+//line App.kt:45:71
+	return "box " + rt.ToString(boxes[0].ItemAny())
+}
+
+//line App.kt:47:1
 func Kind(e lib.Event) string {
-//line App.kt:41:22
+//line App.kt:47:22
 	switch e := e.(type) {
 	case *lib.Click:
-//line App.kt:42:17
+//line App.kt:48:17
 		return "click " + strconv.Itoa(e.X)
 	case *lib.QuitType:
-//line App.kt:43:13
+//line App.kt:49:13
 		return "quit"
 	case *lib.Key:
-//line App.kt:44:15
+//line App.kt:50:15
 		return "key " + string(e.Code)
 	default:
-//line App.kt:41:22
+//line App.kt:47:22
 		panic(rt.Unreachable())
 	}
 }
 
-//line App.kt:48:1
+//line App.kt:54:1
 func main() {
-//line App.kt:48:1
+//line App.kt:54:1
 	defer rt.Uncaught()
 	c := lib.NewCounter(1)
 	c.Inc(1)
@@ -120,14 +142,14 @@ func main() {
 	fmt.Println(c.Count)
 	fmt.Println(NewSquare().Describe() + " " + strconv.Itoa(NewSquare().Area()))
 	_t1 := []lib.Event{lib.NewClick(1, 2), lib.Quit, lib.NewKey('k')}
-//line App.kt:54:49
+//line App.kt:60:49
 	result := make([]string, 0, len(_t1))
-//line App.kt:54:49
+//line App.kt:60:49
 	for _, it := range _t1 {
-//line App.kt:54:49
+//line App.kt:60:49
 		result = append(result, Kind(it))
 	}
-//line App.kt:54:5
+//line App.kt:60:5
 	fmt.Println(rt.ToString(result))
 	seen := map[lib.PointKey]string{}
 	seen[lib.NewPoint(1, 2).AsKey()] = "a"
@@ -137,10 +159,11 @@ func main() {
 		extra.NewTag("a").AsKey(): {},
 		extra.NewTag("b").AsKey(): {},
 	}
-//line App.kt:59:5
+//line App.kt:65:5
 	fmt.Println(len(tags))
-//line App.kt:61:5
+//line App.kt:67:5
 	fmt.Println(rt.ToString(lib.DescribeBoxes()))
+	fmt.Println(BoxKind(lib.NewBox(2.5)) + " " + BoxKind("no") + " " + lib.DescribeBox(lib.NewBox('c')))
 	f := lib.Double
 	fmt.Println(f(21) + util.Twice(1))
 	fmt.Println(lib.Label("x", lib.LabelDefaultMark("x")) + " " + lib.Label("y", "!"))
@@ -152,60 +175,60 @@ func main() {
 	fmt.Println(lib.ConfigCreate(3).Level + 3)
 	fmt.Println(rt.ToString(lib.ConfigMade()))
 	_t2 := strconv.FormatBool(lib.ColorGreen.Warm())
-//line App.kt:72:59
+//line App.kt:79:59
 	_t3 := lib.ColorEntries
-//line App.kt:72:59
+//line App.kt:79:59
 	result_1 := &[]int{}
-//line App.kt:72:59
+//line App.kt:79:59
 	*result_1 = slices.Grow(*result_1, len(_t3))
-//line App.kt:72:59
+//line App.kt:79:59
 	for _, it := range _t3 {
-//line App.kt:72:59
+//line App.kt:79:59
 		*result_1 = append(*result_1, it.Rgb())
 	}
-//line App.kt:72:5
+//line App.kt:79:5
 	fmt.Println(_t2 + rt.ToString(result_1))
 	fmt.Println(lib.CountIf([]int{1, 2, 3, 4}, lib.CheckFunc(func(it int) bool {
-//line App.kt:73:54
+//line App.kt:80:54
 		return it%2 == 0
 	})))
-//line App.kt:74:5
+//line App.kt:81:5
 	fmt.Println(NewFriend("bob").Greet())
 	func() {
-//line App.kt:75:5
+//line App.kt:82:5
 		defer func() {
-//line App.kt:75:5
+//line App.kt:82:5
 			if _t4 := recover(); _t4 != nil {
-//line App.kt:75:5
+//line App.kt:82:5
 				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.IllegalArgumentException:
-//line App.kt:78:9
+//line App.kt:85:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
-//line App.kt:75:5
+//line App.kt:82:5
 					panic(_t4)
 				}
 			}
-//line App.kt:75:5
+//line App.kt:82:5
 		}()
 		rt.Must(lib.Parse("q"))
-//line App.kt:75:5
+//line App.kt:82:5
 	}()
-//line App.kt:80:5
+//line App.kt:87:5
 	arr := []int{4, 5}
 	fmt.Println(lib.Sum(1, 2, 3) + lib.Sum(arr...))
 	fmt.Println(NewDog().Walk())
 	_t5 := []string{}
-//line App.kt:83:13
+//line App.kt:90:13
 	var _t6 string
-//line App.kt:83:13
+//line App.kt:90:13
 	if len(_t5) == 0 {
-//line App.kt:83:13
+//line App.kt:90:13
 		_t6 = "none"
 	} else {
-//line App.kt:83:13
+//line App.kt:90:13
 		_t6 = _t5[0]
 	}
-//line App.kt:83:5
+//line App.kt:90:5
 	fmt.Println(_t6)
 }

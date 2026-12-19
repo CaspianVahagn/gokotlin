@@ -25,7 +25,7 @@ class LibraryDemandTest {
 
         class Box<T : Any>(val v: T)
 
-        // star-projected in the library only: a star projection of a library class in the program is Q913
+        // star-projected in the library and in the program (P-391): the program demands the erased interface
         fun size(b: Box<*>): String = b.v.toString()
 
         @Suppress("NOTHING_TO_INLINE")
@@ -49,17 +49,20 @@ class LibraryDemandTest {
     private val app = """
         package app
 
+        import lib.Box
         import lib.Greeter
         import lib.Point
         import lib.label
         import lib.twice
         import other.Tag
 
+        fun boxed(x: Any): Boolean = x is Box<*>
+
         fun main() {
             val m = mapOf(Point(1, 2) to "a")
             val s = setOf(Tag("t"))
             val f = ::twice
-            println(m.getValue(Point(1, 2)) + s.size + f(3) + label("x") + Greeter("bob").greet())
+            println(m.getValue(Point(1, 2)) + s.size + f(3) + label("x") + Greeter("bob").greet() + boxed(Box(1)))
         }
     """.trimIndent() + "\n"
 
@@ -92,6 +95,7 @@ class LibraryDemandTest {
         assertEquals(
             LibraryDemand(
                 keyStructs = TreeSet(listOf("lib.Point")),
+                erasedInterfaces = TreeSet(listOf("lib.Box")),
                 inlineReferences = TreeSet(listOf("lib.Twice")),
                 defaultHelpers = TreeSet(listOf("lib.Greeter_Greet.punct", "lib.Label.mark")),
             ),
@@ -129,19 +133,21 @@ class LibraryDemandTest {
     @Test
     fun `a demanded helper the header does not name is an error with the demand still reported`() {
         val (program, h) = headers()
-        // a header written by a compile that did not need the key struct and the default helper (Q906): the program must not name them itself
+        // a header written by a compile that did not need the key struct, the erased interface and the default helper (Q906): the program must not name them itself
         val libHeader = h.getValue("Lib")
         val text = Files.readString(libHeader)
-        val cut = text.replace(Regex(""", "key=[A-Za-z]+""""), "").replace(Regex(""", "default\.mark=[A-Za-z_0-9]+""""), "")
+        val cut = text.replace(Regex(""", "key=[A-Za-z]+""""), "").replace(Regex(""", "erased=[A-Za-z]+""""), "").replace(Regex(""", "default\.mark=[A-Za-z_0-9]+""""), "")
         assertTrue(cut != text, "the header has a key and a default role to cut:\n$text")
         Files.writeString(libHeader, cut)
         val r = compileAgainst(program, mapOf(libHeader to "lib", h.getValue("Other") to "other"))
         assertFalse(r.ok)
         val errors = r.diagnostics.filter { "error:" in it }
-        assertEquals(2, errors.size, r.diagnostics.joinToString("\n"))
+        assertEquals(3, errors.size, r.diagnostics.joinToString("\n"))
         assertTrue(errors.any { "Lib.kt" in it && "no key struct for `Point` (role `key`)" in it }, errors.joinToString("\n"))
+        assertTrue(errors.any { "Lib.kt" in it && "no erased interface for `Box` (role `erased`)" in it }, errors.joinToString("\n"))
         assertTrue(errors.any { "App.kt:" in it && "no helper for the default of `mark` of `label` (role `default.mark`)" in it }, errors.joinToString("\n"))
         assertTrue("lib.Point" in r.demands.getValue("lib").keyStructs)
+        assertTrue("lib.Box" in r.demands.getValue("lib").erasedInterfaces)
         assertTrue("lib.Label.mark" in r.demands.getValue("lib").defaultHelpers)
     }
 

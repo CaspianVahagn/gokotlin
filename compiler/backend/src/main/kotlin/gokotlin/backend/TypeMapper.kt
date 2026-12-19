@@ -568,7 +568,8 @@ object TypeMapper {
         val c = userClass(type) ?: return null
         val name = classNames.get()!!.invoke(c)!!
         // a generic class is the Go generic type of the same name instantiated by the mapped arguments; `Box<*>` is erased (ADR-0003)
-        if (isErased(type)) return if (hasErasedInterface(type)) GoType.Named(null, name + ERASED_SUFFIX) else GoType.Named(null, "any")
+        // the erased interface lives in the class's Go package: of another package it is `lib.BoxAny`, the qualifier [name] carries (P-391, Q913)
+        if (isErased(type)) return if (hasErasedInterface(type)) QualifiedName.type(name + ERASED_SUFFIX) else GoType.Named(null, "any")
         val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
         if (c.typeParameters.isNotEmpty() && genericProblem(type) != null) return null
         return when {

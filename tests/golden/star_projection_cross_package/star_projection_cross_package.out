@@ -1,0 +1,22 @@
+box ints/ints/41
+box words/words/hi
+41
+box ints
+2
+box of box ints
+not a box
+box words
+shelf books 2
+mark star k
+null
+other
+words
+none
+words
+true
+box ints words
+shelf plain / plain / true
+books 3 / books / 3
+star x x
+(1, one) 1
+value 7 / ok 7; why bad

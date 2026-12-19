@@ -46,8 +46,7 @@ class LibraryModeTest {
     """.trimIndent() + "\n"
 
     /**
-     * What the program of [lib] uses that only a program can ask for: one use of each helper kind but the erased interface (a star projection of a class of another package
-     * fails under A with an internal error, Q913; golden library_mode_demand has the erased interface).
+     * What the program of [lib] uses that only a program can ask for: one use of each helper kind, the erased interface by a star projection of `Box` (P-391, Q913).
      */
     private val app = """
         package app
@@ -63,10 +62,12 @@ class LibraryModeTest {
             val c = Cart()
             println(c.add("a"))
             println(Holder("s").at())
+            val boxes: List<Box<*>> = listOf(Box(1), Box("b"))
+            println(boxes.map { it.describe() })
         }
     """.trimIndent() + "\n"
 
-    private val appDemand = demand(listOf("lib.Point"), emptyList(), listOf("lib.Twice"), listOf("lib.Greet.greeting", "lib.NewCart.owner", "lib.Cart_Add.qty", "lib.Holder_At.i"))
+    private val appDemand = demand(listOf("lib.Point"), listOf("lib.Box"), listOf("lib.Twice"), listOf("lib.Greet.greeting", "lib.NewCart.owner", "lib.Cart_Add.qty", "lib.Holder_At.i"))
 
     /**
      * Equal to A but for the nil guards that library mode adds for everything a program can reach (ADR-0045 "Amended in P-198d" rule 7): [lib] has no non-null array,
@@ -87,7 +88,7 @@ class LibraryModeTest {
         val fromB = Files.readString(dir.resolve("b/lib/Lib.go"))
         // the copy of P-198e rewrites the import prefix; nothing else may differ for this library
         assertEquals(fromA, fromB.replace(Driver.LIBRARY_IMPORT_PREFIX, "m/gen"))
-        for (helper in listOf("type PointKey struct", "func Twice(", "func GreetDefaultGreeting(", "func NewCartDefaultOwner(", "func Cart_addDefaultQty(", "func Holder_atDefaultI[")) assertTrue(helper in fromB, "$helper missing:\n$fromB")
+        for (helper in listOf("type PointKey struct", "func Twice(", "func GreetDefaultGreeting(", "func NewCartDefaultOwner(", "func Cart_addDefaultQty(", "func Holder_atDefaultI[", "type BoxAny interface")) assertTrue(helper in fromB, "$helper missing:\n$fromB")
     }
 
     @Test

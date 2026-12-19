@@ -1,4 +1,5 @@
 library keyStruct lib.Point
 library keyStruct lib.extra.Tag
+library erasedInterface lib.Box
 library inlineReference lib.Double
 library defaultHelper lib.Label.mark

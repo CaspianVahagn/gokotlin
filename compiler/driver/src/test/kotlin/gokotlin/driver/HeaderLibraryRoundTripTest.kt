@@ -45,6 +45,11 @@ class HeaderLibraryRoundTripTest {
             inline fun scaled(x: Int): Int = x * k
         }
 
+        // a generic class that only the program star-projects (P-391, Q912): library mode makes `BoxAny` because the demand asks for it
+        class Box<T>(val v: T) {
+            fun get(): T = v
+        }
+
         private val defaultGreeting = "hello"
 
         fun greet(name: String, greeting: String = defaultGreeting): String = greeting + ", " + name
@@ -63,6 +68,8 @@ class HeaderLibraryRoundTripTest {
 
         import lib.*
 
+        fun show(x: Any): String = if (x is Box<*>) "box " + x.get() else "no box"
+
         fun main() {
             val m = mapOf(Point(1, 2) to "a")
             println(m[Point(1, 2)])
@@ -76,6 +83,8 @@ class HeaderLibraryRoundTripTest {
             println(c.add("a") + c.owner.length)
             var held: List<String>? = makeDoc().items
             println(if (held == null) "none" else "some")
+            val boxes: List<Box<*>> = listOf(Box(1), Box("b"))
+            println(boxes.map { it.v }.toString() + " " + show(Box(2)) + " " + show(3))
         }
     """.trimIndent() + "\n"
 
@@ -100,6 +109,7 @@ class HeaderLibraryRoundTripTest {
         assertEquals(
             LibraryDemand(
                 keyStructs = TreeSet(listOf("lib.Point")),
+                erasedInterfaces = TreeSet(listOf("lib.Box")),
                 inlineReferences = TreeSet(listOf("lib.Scale_Scaled", "lib.Twice")),
                 defaultHelpers = TreeSet(listOf("lib.Cart_Add.qty", "lib.Greet.greeting", "lib.NewCart.owner")),
             ),
@@ -113,7 +123,7 @@ class HeaderLibraryRoundTripTest {
 
         // (b) its header names what the demand uses, and carries library mode's facts
         val headerB = Files.readString(dir.resolve("headerB/lib/Lib.kt"))
-        for (role in listOf("\"type=Point\", \"key=PointKey\"", "\"func=Twice\"", "\"method=Scaled\"", "\"default.greeting=GreetDefaultGreeting\"", "\"default.owner=NewCartDefaultOwner\"", "\"default.qty=Cart_addDefaultQty\"", "\"gofilled=Doc\"", "\"array=4\"")) {
+        for (role in listOf("\"type=Point\", \"key=PointKey\"", "\"func=Twice\"", "\"method=Scaled\"", "\"default.greeting=GreetDefaultGreeting\"", "\"default.owner=NewCartDefaultOwner\"", "\"default.qty=Cart_addDefaultQty\"", "\"gofilled=Doc\"", "\"array=4\"", "\"type=Box\", \"erased=BoxAny\"")) {
             assertTrue(role in headerB, "$role missing:\n$headerB")
         }
 
@@ -124,6 +134,7 @@ class HeaderLibraryRoundTripTest {
         val appGo = Files.readString(out.resolve("app/App.go"))
         assertTrue("held := rt.OrEmpty(lib.MakeDoc().Items)" in appGo, appGo) // gofilled: guarded as the library guards its own reads (rule 7)
         assertTrue("lib.TABLE[:]" in appGo, appGo) // array=4: the slice over the library's array where a slice is meant
+        assertTrue("x.(lib.BoxAny)" in appGo && "[]lib.BoxAny{" in appGo, appGo) // erased=BoxAny: the program's star projection names the library's erased interface
 
         // the two halves link: one Go module of the library's Go and the program's Go vets and runs
         Files.writeString(out.resolve("go.mod"), "module $prefix\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
@@ -136,6 +147,6 @@ class HeaderLibraryRoundTripTest {
             return text
         }
         go("vet", "./...")
-        assertEquals("a\n16\n[0, 0, 0, 0]\nhello, x\n8\nsome\n", go("run", "./app"))
+        assertEquals("a\n16\n[0, 0, 0, 0]\nhello, x\n8\nsome\n[1, b] box 2 no box\n", go("run", "./app"))
     }
 }

@@ -2,6 +2,7 @@ package app
 
 import app.util.twice
 import lib.Animal
+import lib.Box
 import lib.Check
 import lib.Click
 import lib.Color
@@ -15,6 +16,7 @@ import lib.Quit
 import lib.Registry
 import lib.Shape
 import lib.countIf
+import lib.describeBox
 import lib.describeBoxes
 import lib.double
 import lib.extra.Tag
@@ -38,6 +40,10 @@ class Dog : Animal() {
 
 class Friend(override val who: String) : Greeter
 
+fun boxKind(x: Any): String = if (x is Box<*>) firstOf(listOf(x)) else "not a box"
+
+fun firstOf(boxes: List<Box<*>>): String = "box " + boxes.first().item
+
 fun kind(e: Event) = when (e) {
     is Click -> "click ${e.x}"
     Quit -> "quit"
@@ -57,8 +63,9 @@ fun main() {
     println("${seen[Point(1, 2)]} ${seen.containsKey(origin())}")
     val tags = setOf(Tag("a"), Tag("a"), Tag("b"))
     println(tags.size)
-    // a star projection of a library class in the program (also a call of a library function with a `Box<*>` parameter) is Q913: the library's own here
+    // a star projection of a library class: the library's own, and the program's (P-391): its erased interface `lib.BoxAny` from the header's `erased=BoxAny`
     println(describeBoxes())
+    println(boxKind(Box(2.5)) + " " + boxKind("no") + " " + describeBox(Box('c')))
     val f = ::double
     println(f(21) + twice(1))
     println(label("x") + " " + label("y", "!"))
