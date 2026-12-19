@@ -712,6 +712,7 @@ The inheritance lowering makes the output less idiomatic, so classes stay final 
 * Each open level adds one pointer-sized `self` to the object. A virtual call is one interface method call.
 * A subclass field reads its Go zero value while the base constructor runs (`""`, not `null`; Q95).
 * `protected` is unexported like `private` in a project of one Kotlin package (D22). In a project of several packages it is exported like `internal` (P-328), so a subclass in another package can call and override it.
+* A `private` property is a field of the struct (`ShapeBase`). Read through another instance (`other.sides`), it is `other.shapeBase().sides`: an unexported method that only a class needing it gets (P-387).
 * Go has no covariance, so an override whose Go signature differs from the overridden member (a narrower return type) is reported as unsupported.
 * A generic `open`, `abstract` or `sealed` class gets the same scheme with type parameters (`Wrapper[T]` and `WrapperBase[T]`); a generic *member* of an open class is reported, because a Go method cannot have type parameters. See [Generics](/gokotlin/decisions/generics/).
 * A Go program cannot implement or extend these types outside the generated package unless the export rules say so (see [Export to Go](/gokotlin/decisions/export-to-go/), Q174, Q283).
