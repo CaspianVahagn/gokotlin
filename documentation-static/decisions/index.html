@@ -410,7 +410,7 @@
 </tr>
 <tr>
 <td>0045 gokotlin library dependency</td>
-<td><code dir="auto">dependencies:</code> in <code dir="auto">gokt.yaml</code>; library sources compiled with the app, <code dir="auto">internal</code> closed at the boundary</td>
+<td><code dir="auto">dependencies:</code> in <code dir="auto">gokt.yaml</code>; each library compiled once into a cache and copied into <code dir="auto">gen/</code>, the app analysed against its header; <code dir="auto">internal</code> closed at the boundary</td>
 <td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
 </tr>
 <tr>
