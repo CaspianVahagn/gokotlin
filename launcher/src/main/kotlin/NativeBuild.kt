@@ -1,5 +1,6 @@
 import go.bytes.Buffer
 import go.os.environ
+import go.os.readFile
 import go.os.exec.command
 import go.os.getenv
 import go.os.interrupt
@@ -119,6 +120,25 @@ fun buildTags(flag: List<String>?, config: GoktYaml): List<String> {
     return tags.distinct().sorted()
 }
 
+/**
+ * P-379 phase 2 (ADR-0057): the profile of the build in the directory of every main package, `gen/cmd/<app>/default.pgo`, where `go build` (`-pgo=auto`) finds it; without a
+ * profile a `default.pgo` of an earlier build is removed, so that a dev build of `gen/` is not silently PGO. One profile per project: the main packages of gen/cmd share it.
+ */
+fun applyProfile(project: ResolvedProject, profile: String?) {
+    val cmd = join(project.gen, "cmd")
+    val bytes = if (profile == null) null else readFile(profile)
+    for (name in listNames(cmd)) {
+        val dir = join(cmd, name)
+        if (!isDirectory(dir)) continue
+        val target = join(dir, PGO_FILE)
+        if (bytes == null) {
+            if (exists(target)) go.os.remove(target)
+        } else if (!isRegularFile(target) || sha256Hex(readFile(target)) != sha256Hex(bytes)) {
+            go.os.writeFile(target, bytes, go.os.FileMode("644".toInt(8)))
+        }
+    }
+}
+
 /** What the build of `build`, `run` or `test` leaves for the tail: the exit code, the project, the program's package (`./gen/cmd/app`, null for a library) and the tags. */
 class BuiltProject(val code: Int, val project: ResolvedProject?, val program: String?, val tags: List<String>)
 
@@ -141,6 +161,8 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     val transitiveFlag = transitiveFlagOf(p)
     val tagFlag = tagFlagOf(p)
     val exportCheck = p.has("--export-check")
+    val prod = p.has("--prod")
+    if (prod && exportCheck) throw UsageProblem("--prod and --export-check do not combine: a library built for export is never a prod build (ADR-0057)")
     val project = resolveProject(cwd, tests) { m, v, by -> goModDownloadDir(findBuildRoot(cwd), m, v, by) }
     if (project.root != clean(cwd) || verboseOutput()) note("project ${project.root}")
     val goVersion = goToolchainVersion()
@@ -158,13 +180,16 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     val env = { k: String -> getenv(k) }
     val transitive = resolveTransitive(transitiveFlag, project.config, env)
     val tags = buildTags(tagFlag, project.config)
-    val flags = BuildFlags(debug, tests, exportCheck, p.has("--no-cache"), transitiveFlag, tagFlag)
+    val pgoFlag = p.flags["--pgo"]
+    val profile = resolveProfile(prod, pgoFlag, project, cwd)
+    if (prod && profile == null) note("--prod without a profile (prod.pgo in gokt.yaml, or --pgo=<file>): this build is the same as without --prod")
+    val flags = BuildFlags(debug, tests, exportCheck, p.has("--no-cache"), transitiveFlag, tagFlag, prod, pgoFlag)
     val toolchain = try {
         toolchainOf(version, classpath)
     } catch (e: NoNativeDecision) {
         null
     }
-    val before = if (toolchain == null) null else projectDigest(project, flags, transitive, tags, toolchain, goVersion)
+    val before = if (toolchain == null) null else projectDigest(project, flags, transitive, tags, toolchain, goVersion, profile)
     if (!flags.noCache && before != null) {
         val record = lastBuild(project.root)
         val program = if (record == null) null else recorded(record, "program")
@@ -186,6 +211,7 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     val response = compiled.second
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
     val program = response.program?.let { "./$it" }
+    applyProfile(project, profile)
     // P-179 (GK-041): the indirect requirements and the checksums of the libraries' Go modules, so that a plain `go build` of gen/ works; a failure is a warning and keeps the next build from being skipped
     // P-264 (GK-099): also a project without libraries, when go.sum lacks the hash of a module go.mod requires (rt after `rm go.sum`); a complete project starts no go process here
     if (project.libraries.isNotEmpty() || goSumLacksModules(project.root)) {
@@ -203,7 +229,7 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     }
     // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
     if (before != null && toolchain != null) {
-        val after = projectDigest(project, flags, transitive, tags, toolchain, goVersion)
+        val after = projectDigest(project, flags, transitive, tags, toolchain, goVersion, profile)
         if (after != null && after.parts.firstOrNull { it.first == "sources" }?.second == before.parts.firstOrNull { it.first == "sources" }?.second) storeBuildRecord(project, after, program)
     }
     return BuiltProject(0, project, program, tags)

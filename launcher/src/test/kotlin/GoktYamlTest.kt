@@ -52,7 +52,7 @@ class GoktYamlTest {
     @Test
     fun `every problem names its line`() {
         val cases = listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -134,5 +134,18 @@ class GoktYamlTest {
         assertEquals(0, GoktYaml.parse("dependencies:\nsource: a\n").dependencies.size)
         assertEquals("../../shared", GoktYaml.parse("dependencies:\n  - path: ../../shared\n").dependencies[0].path)
         assertEquals("..", GoktYaml.parse("dependencies:\n  - path: ..\n").dependencies[0].path, "genki's app: the library is the parent")
+    }
+
+    @Test
+    fun `prod pgo is a profile file relative to the project (P-379 phase 2)`() {
+        val c = GoktYaml.parse("prod:\n  pgo: profiles/cpu.pgo\n")
+        assertEquals("profiles/cpu.pgo", c.prodPgo)
+        assertEquals(2, c.prodPgoLine)
+        assertNull(GoktYaml.parse("").prodPgo)
+        assertEquals("../shared/cpu.pgo", GoktYaml.parse("prod:\n  pgo: ..\\shared\\cpu.pgo\n").prodPgo)
+        assertTrue(error("prod:\n  pgo: /abs/cpu.pgo\n").startsWith("gokt.yaml:2: 'prod.pgo' is relative to the project"))
+        assertTrue(error("prod:\n  devirtualize: true\n").startsWith("gokt.yaml:2: unknown key 'prod.devirtualize'"))
+        assertTrue(error("pgo: x\n").startsWith("gokt.yaml:1: unknown key 'pgo'"), "no top-level pgo: plain builds take --pgo=<file>")
+        assertTrue(error("prod: x\n").startsWith("gokt.yaml:1: 'prod' needs nested keys"))
     }
 }

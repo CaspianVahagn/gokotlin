@@ -201,6 +201,39 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktBuildProd copies the profile of prod_pgo to gen_cmd, reruns for the profile bytes and goktBuild takes it away again (P-379 phase 2)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val installed = project.resolve("gen/cmd/sample/default.pgo")
+        fun prod(expected: TaskOutcome, what: String): BuildResult {
+            val r = runner(project, "goktBuildProd").build()
+            assertEquals(expected, outcome(r, ":goktBuildProd"), "$what:\n${r.output}")
+            return r
+        }
+        build(project, TaskOutcome.SUCCESS, "a dev build")
+        assertFalse(installed.exists(), "a dev build installs no profile")
+
+        // the profile is not read before prod.pgo names it; a name without a file is gokt's error at its place in gokt.yaml
+        project.resolve("gokt.yaml").writeText("prod:\n  pgo: profiles/cpu.pgo\n")
+        val missing = runner(project, "goktBuildProd").buildAndFail()
+        assertTrue(missing.output.contains("gokt.yaml:2: prod.pgo: no profile file 'profiles/cpu.pgo'"), missing.output)
+
+        project.resolve("profiles").mkdirs()
+        project.resolve("profiles/cpu.pgo").writeText("profile one")
+        prod(TaskOutcome.SUCCESS, "the first prod build")
+        assertEquals("profile one", installed.readText())
+        prod(TaskOutcome.UP_TO_DATE, "nothing changed")
+        project.resolve("profiles/cpu.pgo").writeText("profile two")
+        prod(TaskOutcome.SUCCESS, "a changed profile")
+        assertEquals("profile two", installed.readText())
+
+        build(project, TaskOutcome.SUCCESS, "a dev build after the prod build")
+        assertFalse(installed.exists(), "a dev build takes the profile away again")
+        prod(TaskOutcome.SUCCESS, "a prod build after the dev build")
+        assertEquals("profile two", installed.readText())
+    }
+
+    @Test
     fun `goktBuild reruns when a file below src_main_resources changes, is added or removed, and copies it next to the Go file (P-117)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)

@@ -62,7 +62,7 @@ class ProjectConfigTest {
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -167,5 +167,17 @@ class ProjectConfigTest {
         // the keys of one item may be on following lines
         val two = ProjectConfig.parse("dependencies:\n  - path: ../a\n  - module: m.x/y@v1.0.0\n")
         assertEquals(listOf("../a", null), two.dependencies.map { it.path })
+    }
+
+    @Test
+    fun `prod pgo is a profile file relative to the project (P-379 phase 2)`() {
+        val c = ProjectConfig.parse("prod:\n  pgo: profiles/cpu.pgo\n")
+        assertEquals("profiles/cpu.pgo", c.prodPgo)
+        assertEquals(2, c.prodPgoLine)
+        assertNull(ProjectConfig.parse("").prodPgo)
+        assertTrue(error("prod:\n  pgo: /abs/cpu.pgo\n").startsWith("gokt.yaml:2: 'prod.pgo' is relative to the project"))
+        assertTrue(error("prod:\n  devirtualize: true\n").startsWith("gokt.yaml:2: unknown key 'prod.devirtualize'"))
+        assertTrue(error("pgo: x\n").startsWith("gokt.yaml:1: unknown key 'pgo'"))
+        assertTrue(error("prod: x\n").startsWith("gokt.yaml:1: 'prod' needs nested keys"))
     }
 }

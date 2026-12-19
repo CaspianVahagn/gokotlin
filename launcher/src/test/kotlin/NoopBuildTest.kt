@@ -3,6 +3,7 @@ import go.path.filepath.join
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -29,6 +30,75 @@ class NoopBuildTest {
             listOf("--tags=a-b"), listOf("--tags=ä"), listOf("--listen", "x"))) {
             assertNull(parseBuildFlags(bad), "$bad")
         }
+    }
+
+    @Test
+    fun `--prod and --pgo are options of the build and part of its digest (P-379 phase 2)`() {
+        val none = parseBuildFlags(emptyList())!!
+        assertEquals(false, none.prod)
+        assertNull(none.pgo)
+        val prod = parseBuildFlags(listOf("--prod", "--pgo=cpu.pgo", "--pgo", "other.pgo"))!!
+        assertTrue(prod.prod)
+        assertEquals("other.pgo", prod.pgo, "the last one wins")
+        assertEquals("off", parseBuildFlags(listOf("--pgo=off"))!!.pgo)
+        for (bad in listOf(listOf("--prod=1"), listOf("--pgo"), listOf("--pgo="), listOf("--pgo", "--prod"))) assertNull(parseBuildFlags(bad), "$bad")
+
+        val d = tempDir()
+        val a = join(d, "a.pgo")
+        val b = join(d, "b.pgo")
+        writeText(a, "profile a")
+        writeText(b, "profile b")
+        assertEquals("mode=dev pgo=none", prodDigestPart(false, null))
+        assertEquals("mode=prod pgo=none", prodDigestPart(true, null))
+        assertEquals("mode=prod pgo=${sha256Text("profile a")}", prodDigestPart(true, a))
+        assertTrue(prodDigestPart(true, a) != prodDigestPart(true, b), "a changed profile is another build")
+        assertTrue(prodDigestPart(true, a) != prodDigestPart(false, a), "the mode is part of the digest")
+        writeText(a, "profile a2")
+        assertEquals("mode=prod pgo=${sha256Text("profile a2")}", prodDigestPart(true, a), "the bytes, not the name")
+    }
+
+    @Test
+    fun `the profile of a build is --pgo, else prod_pgo of a prod build, and a missing file is an error with its place`() {
+        val d = tempDir()
+        writeText(join(d, "profiles", "cpu.pgo"), "x")
+        writeText(join(d, "other.pgo"), "y")
+        fun project(yaml: String): ResolvedProject = ResolvedProject(d, "m", GoktYaml.parse(yaml), emptyList(), emptyList(), emptyList(), emptyList())
+        val withKey = project("prod:\n  pgo: profiles/cpu.pgo\n")
+        assertEquals(join(d, "profiles", "cpu.pgo"), resolveProfile(true, null, withKey, d))
+        assertNull(resolveProfile(false, null, withKey, d), "prod.pgo is the profile of --prod only")
+        assertNull(resolveProfile(true, "off", withKey, d), "--pgo=off beats prod.pgo")
+        assertEquals(join(d, "other.pgo"), resolveProfile(false, "other.pgo", withKey, d), "--pgo works without --prod")
+        assertEquals(join(d, "other.pgo"), resolveProfile(true, join(d, "other.pgo"), withKey, d), "--pgo beats prod.pgo, absolute or relative to the working directory")
+        assertNull(resolveProfile(true, null, project(""), d), "--prod without a profile")
+        val missing = project("source: src\nprod:\n  pgo: nope.pgo\n")
+        val e = assertFailsWith<GoktException> { resolveProfile(true, null, missing, d) }
+        assertTrue(e.message!!.startsWith("gokt.yaml:3: prod.pgo: no profile file 'nope.pgo'"), e.message)
+        assertNull(resolveProfile(false, null, missing, d), "a dev build does not read prod.pgo")
+        assertTrue(assertFailsWith<GoktException> { resolveProfile(false, "nope.pgo", withKey, d) }.message!!.startsWith("--pgo: no profile file 'nope.pgo'"))
+    }
+
+    @Test
+    fun `applyProfile copies the profile to every gen_cmd directory and a build without one removes it again`() {
+        val d = tempDir()
+        val profile = join(d, "cpu.pgo")
+        writeText(profile, "profile")
+        writeText(join(d, "gen", "cmd", "app", "main.go"), "package main")
+        writeText(join(d, "gen", "cmd", "tool", "main.go"), "package main")
+        writeText(join(d, "gen", "lib", "lib.go"), "package lib")
+        val project = ResolvedProject(d, "m", GoktYaml(), emptyList(), emptyList(), emptyList(), emptyList())
+        val before = treeDigest(join(d, "gen"))
+        applyProfile(project, profile)
+        assertEquals("profile", readText(join(d, "gen", "cmd", "app", "default.pgo")))
+        assertEquals("profile", readText(join(d, "gen", "cmd", "tool", "default.pgo")), "one profile per project, shared by every main package")
+        assertTrue(!exists(join(d, "gen", "lib", "default.pgo")))
+        val after = treeDigest(join(d, "gen"))
+        assertTrue(before != after)
+        writeText(profile, "profile 2")
+        applyProfile(project, profile)
+        assertEquals("profile 2", readText(join(d, "gen", "cmd", "app", "default.pgo")))
+        applyProfile(project, null)
+        assertTrue(!exists(join(d, "gen", "cmd", "app", "default.pgo")) && !exists(join(d, "gen", "cmd", "tool", "default.pgo")))
+        assertEquals(before, treeDigest(join(d, "gen")), "gen/ is what it was: deterministic per mode and profile")
     }
 
     @Test

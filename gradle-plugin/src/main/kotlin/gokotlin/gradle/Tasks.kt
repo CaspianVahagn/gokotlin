@@ -455,6 +455,18 @@ abstract class GoktBuildTask : GoktCommandTask() {
     @get:OutputDirectory abstract val genDir: DirectoryProperty
 }
 
+/**
+ * `goktBuildProd` (P-379 phase 2, ADR-0057): `gokt build --prod`, the same `gen/` plus the project's PGO profile (`prod.pgo` of `gokt.yaml`) copied to `gen/cmd/<app>/default.pgo`. The inputs of
+ * [GoktBuildTask] plus the profile file ([profile]: its bytes, not its name); the task type is the mode (a prod and a dev output never share a build cache entry). A `goktBuild` after it
+ * removes the profile again. The two tasks write the same directory, so run one of them per build.
+ */
+@CacheableTask
+abstract class GoktBuildProdTask : GoktBuildTask() {
+    /** `prod.pgo` of `gokt.yaml`, when the file exists (a missing one is reported by `gokt` with its place in `gokt.yaml`). */
+    @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.NONE) abstract val profile: RegularFileProperty
+    override fun flags(): List<String> = listOf("--prod")
+}
+
 @DisableCachingByDefault(because = "runs the program")
 abstract class GoktRunTask : GoktCommandTask() {
     @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated: --args=\"a b\"") abstract val args: Property<String>

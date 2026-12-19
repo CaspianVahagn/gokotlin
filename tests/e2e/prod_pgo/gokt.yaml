@@ -1,0 +1,3 @@
+# P-379 phase 2 (ADR-0057): the profile of `gokt build --prod`, copied to gen/cmd/prod_pgo/default.pgo
+prod:
+  pgo: profiles/cpu.pgo

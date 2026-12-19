@@ -39,6 +39,8 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
 
         if (determinism) deterministic(dir, kotlinTests, err, log)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "determinism", it) }
 
+        if (Files.isRegularFile(dir.resolve("prod.check"))) prodStep(dir)?.let { return CaseResult(name, Status.FAIL, FailKind.RUNTIME, "prod", it) }
+
         apiCheck(dir)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "api", it) }
         val exportTree = Files.isRegularFile(dir.resolve("export.out"))
         if (exportTree) exportStep(dir)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "export", it) }
@@ -132,6 +134,56 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
                 if (vet.exit != 0) return "go vet ./... of the exported tree:\n${vet.stdout}${vet.stderr}"
             } finally { vetDir.toFile().deleteRecursively() }
         } finally { listOf(a, b, c).forEach { it.toFile().deleteRecursively() } }
+        return null
+    }
+
+    /**
+     * P-379 phase 2 (ADR-0057): a project with a file `prod.check` and `prod.pgo` in its `gokt.yaml`. After the dev build there is no `gen/cmd/<app>/default.pgo`; `build --prod` copies the
+     * profile (and a second one is up to date), the binary Go builds from it records `-pgo=`, a dev build removes the file again and is not up to date, `--pgo=<file>` copies another
+     * profile, `--pgo=off` beats `prod.pgo`, and `--prod --export-check` is a usage error. Ends with a dev build. Null when everything holds.
+     */
+    private fun prodStep(dir: Path): String? {
+        val profile = dir.resolve(Regex("""pgo:\s*(\S+)""").find(Files.readString(dir.resolve("gokt.yaml")))!!.groupValues[1])
+        val app = Files.list(dir.resolve("gen/cmd")).use { s -> s.toList() }.single().fileName.toString()
+        val installed = dir.resolve("gen/cmd/$app/default.pgo")
+        fun run(vararg args: String): String? {
+            val r = gokt(dir, *args)
+            return if (r.first == 0) r.second + r.third else null
+        }
+        fun pgoOf(): String {
+            val bin = Files.createTempFile("gokt-prod", "")
+            try {
+                val b = GoTool.exec(dir, "go", "build", "-o", bin.toString(), "./gen/cmd/$app")
+                if (b.exit != 0) return "go build failed: ${b.stdout}${b.stderr}"
+                return GoTool.exec(dir, "go", "version", "-m", bin.toString()).stdout.lines().firstOrNull { "-pgo=" in it }?.trim() ?: ""
+            } finally { Files.deleteIfExists(bin) }
+        }
+        run("build") ?: return "gokt build failed"
+        if (Files.exists(installed)) return "a dev build left $installed"
+        if (pgoOf() != "") return "the binary of a dev build was built with a profile: ${pgoOf()}"
+        val prod = run("build", "--prod") ?: return "gokt build --prod failed"
+        if (!Files.isRegularFile(installed)) return "gokt build --prod did not write $installed:\n$prod"
+        if (!Files.readAllBytes(installed).contentEquals(Files.readAllBytes(profile))) return "$installed is not the profile $profile"
+        if (!pgoOf().contains("default.pgo")) return "go build after --prod did not use default.pgo: '${pgoOf()}'"
+        if ("up to date" !in (run("build", "--prod") ?: return "second gokt build --prod failed")) return "a second gokt build --prod was not up to date"
+        val dev = run("build") ?: return "gokt build after --prod failed"
+        if ("up to date" in dev) return "a dev build after --prod was up to date"
+        if (Files.exists(installed)) return "a dev build after --prod left $installed"
+        if ("up to date" !in (run("build") ?: return "second dev gokt build failed")) return "a second dev build was not up to date"
+        run("build", "--prod") ?: return "gokt build --prod after a dev build failed"
+        if (!Files.isRegularFile(installed)) return "gokt build --prod after a dev build did not write $installed"
+        val other = Files.createTempFile("gokt-other", ".pgo")
+        try {
+            Files.write(other, Files.readAllBytes(profile) + byteArrayOf(0))
+            val flagged = run("build", "--pgo=$other") ?: return "gokt build --pgo=<file> failed"
+            if ("up to date" in flagged) return "--pgo=<file> after --prod was up to date"
+            if (!Files.readAllBytes(installed).contentEquals(Files.readAllBytes(other))) return "--pgo=<file> did not install that file"
+        } finally { Files.deleteIfExists(other) }
+        run("build", "--prod", "--pgo=off") ?: return "gokt build --prod --pgo=off failed"
+        if (Files.exists(installed)) return "--pgo=off left $installed"
+        val bad = gokt(dir, "build", "--prod", "--export-check")
+        if (bad.first != 2) return "gokt build --prod --export-check exited ${bad.first}, expected 2:\n${bad.second}${bad.third}"
+        run("build") ?: return "the closing dev build failed"
         return null
     }
 

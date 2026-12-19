@@ -297,6 +297,11 @@ class GokotlinPlugin : Plugin<Project> {
                 t.wire("build", "Compiles the Kotlin sources to Go below gen/ (gokt build)")
                 t.genDir.convention(layout.projectDirectory.dir("gen"))
             }
+            project.tasks.register("goktBuildProd", GoktBuildProdTask::class.java) { t ->
+                t.wire("build", "The release build (gokt build --prod): gen/ plus the PGO profile prod.pgo of gokt.yaml as gen/cmd/<app>/default.pgo")
+                t.genDir.convention(layout.projectDirectory.dir("gen"))
+                t.profile.convention(layout.file(project.provider { projectConfig.get().prodPgo?.let { rel -> projectDir.resolve(rel).takeIf { it.isFile } } }))
+            }
             project.tasks.register("goktRun", GoktRunTask::class.java) { t ->
                 t.wire("run", "Builds and runs the program (gokt run); program arguments: --args=\"a b\"")
                 t.outputs.upToDateWhen { false } // runs a program: never up to date, never cached

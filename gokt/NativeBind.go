@@ -366,7 +366,7 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 			result = append(result, ResolveAgainst(cwd, it))
 		}
 //line ../../../src/main/kotlin/NativeBind.kt:129:9
-		return BindLooseSources(s, version, classpath, result, ResolveAgainst(cwd, work), ResolveTransitive(transitiveFlag, NewGoktYaml("src/main/kotlin", "src/test/kotlin", nil, []string{}, []string{}, []string{}, nil, []*GoktDependency{}), func(k string) string {
+		return BindLooseSources(s, version, classpath, result, ResolveAgainst(cwd, work), ResolveTransitive(transitiveFlag, NewGoktYaml("src/main/kotlin", "src/test/kotlin", nil, []string{}, []string{}, []string{}, nil, []*GoktDependency{}, nil, 0), func(k string) string {
 //line ../../../src/main/kotlin/NativeBind.kt:129:189
 			return os.Getenv(k)
 		}))

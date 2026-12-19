@@ -560,7 +560,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-376 | `GoSumCompletionTest` needs `rt v0.7.0-alpha` in the local Go module cache: serve rt from a `file://` proxy built from the checkout (hermetic, survives version bumps) | P-264 | scout |
 | [x] | P-377 | `is` / `as` / `as?` to a Kotlin interface still call `runtime.assertE2I2`: site assertion (Q880) | P-369 | major |
 | [x] | P-378 | Smart cast of another object's stable `val` property re-asserts at each use (Q881) | P-370 | major |
-| [ ] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
+| [x] | P-379 | Profile-guided optimisation: `default.pgo` for gokotlin programs (measure on goktmark first) | — | research → scout |
 | [x] | P-380 | Fixed-size arrays: a never-resized `val` lookup table as a Go array `[256]bool` (ADR-0056 accepted 2026-12-18) | — | major |
 | [x] | P-381 | Loops and slice fields in a shape Go's bounds-check elimination understands (check_bce first) | — | research → major |
 | [x] | P-382 | Audit: `ByteArray` / `String` stdlib operations lower to Go `bytes` / `strings` (SIMD) | — | scout |

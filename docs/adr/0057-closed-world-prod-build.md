@@ -47,7 +47,7 @@ The two stack (PGO devirtualises 61 calls on the default build, 32 on the protot
 
   ```yaml
   prod:
-    pgo: profiles/cpu.pgo       # P-379 phase 2; also used by plain builds when set at the top level
+    pgo: profiles/cpu.pgo       # P-379 phase 2; read by --prod only (no top-level pgo key: a plain build takes --pgo=<file>)
     devirtualize: true          # the closed world (this ADR); default true once implemented
   ```
 

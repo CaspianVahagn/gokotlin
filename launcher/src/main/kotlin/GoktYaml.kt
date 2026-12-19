@@ -24,6 +24,10 @@ class GoktYaml(
     val buildTags: List<String> = emptyList(),
     val program: String? = null,
     val dependencies: List<GoktDependency> = emptyList(),
+    /** `prod.pgo` (P-379 phase 2, ADR-0057): the PGO profile of `gokt build --prod`, relative to the project, `/`-separated; null when absent. */
+    val prodPgo: String? = null,
+    /** The line of `prod.pgo` in `gokt.yaml` (messages about a missing profile name it); 0 when absent. */
+    val prodPgoLine: Int = 0,
 ) {
     companion object {
         const val FILE = "gokt.yaml"
@@ -32,7 +36,7 @@ class GoktYaml(
         const val RESOURCES = "src/main/resources"
         /** The test fixtures (P-296, ADR-0052): a convention like [RESOURCES], not a setting. */
         const val TEST_FIXTURES = "src/testFixtures/kotlin"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "program", "dependencies")
 
         /** The settings in the directory [dir] (`gokt.yaml`), the defaults when there is no such regular file. */
         fun load(dir: String): GoktYaml {
@@ -56,6 +60,8 @@ class GoktYaml(
             var tags = emptyList<String>()
             var program: String? = null
             var dependencies = emptyList<GoktDependency>()
+            var prodPgo: String? = null
+            var prodPgoLine = 0
             for (entry in tree.entries) {
                 val key = entry.key
                 val line = entry.line
@@ -83,11 +89,28 @@ class GoktYaml(
                             else yamlFail(e.line, "unknown key 'build.${e.key}' (known: ${KEYS.joinToString()})")
                         }
                     }
+                    "prod" -> {
+                        if (value !is YamlMap) yamlFail(line, "'prod' needs nested keys (pgo)")
+                        for (e in value.entries) {
+                            if (e.key == "pgo") {
+                                prodPgo = checkPgo(e.line, scalar(e.line, "prod.pgo", e.node))
+                                prodPgoLine = e.line
+                            } else yamlFail(e.line, "unknown key 'prod.${e.key}' (known: ${KEYS.joinToString()})")
+                        }
+                    }
                     else -> yamlFail(line, "unknown key '$key' (known: ${KEYS.joinToString()})")
                 }
             }
             if (test == source) yamlFail(tree.entries.first { it.key == "test" }.line, "'test' and 'source' are the same directory '$source'")
-            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies)
+            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine)
+        }
+
+        /** `prod.pgo`: a file relative to the project (`..` allowed, as for `dependencies` paths), written with `/`. */
+        private fun checkPgo(line: Int, v: String): String {
+            val p = v.replace("\\", "/")
+            if (p.isEmpty() || p.endsWith("/")) yamlFail(line, "'prod.pgo' needs a profile file, got '$v'")
+            if (p.startsWith("/") || (p.length > 1 && p[1] == ':')) yamlFail(line, "'prod.pgo' is relative to the project, got '$v'")
+            return p
         }
 
         private fun checkSource(line: Int, key: String, v: String): String {

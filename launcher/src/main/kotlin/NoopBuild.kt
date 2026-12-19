@@ -31,7 +31,7 @@ class NoNativeDecision(reason: String) : Exception(reason)
 fun doubt(reason: String): Nothing = throw NoNativeDecision(reason)
 
 /** `FORMAT` of cli/.../BuildDigest.kt: the JVM bumps it when the set of inputs changes, and a record of another format never equals a digest of this one. */
-const val BUILD_DIGEST_FORMAT = 5
+const val BUILD_DIGEST_FORMAT = 6
 
 /** What `gokt build` prints when nothing changed, the JVM's line (cli/.../Main.kt, `Gokt.build`). */
 const val UP_TO_DATE = "gen/ is up to date (no input changed since the last build; --no-cache builds anyway)"
@@ -47,6 +47,10 @@ class BuildFlags(
     val noCache: Boolean,
     val bindTransitive: Boolean?,
     val tags: List<String>?,
+    /** `--prod` (P-379 phase 2, ADR-0057): the release build. */
+    val prod: Boolean = false,
+    /** `--pgo=<file|off>`: the profile of the build as written; null when absent. */
+    val pgo: String? = null,
 )
 
 /**
@@ -60,21 +64,24 @@ fun parseBuildFlags(args: List<String>): BuildFlags? {
     var noCache = false
     var transitive: Boolean? = null
     var tags: List<String>? = null
+    var prod = false
+    var pgo: String? = null
     var i = 0
     while (i < args.size) {
         val a = args[i++]
         if (!a.startsWith("--") || a == "--") return null
         val name = a.substringBefore("=")
         val inline = a.contains("=")
-        if (name == "--debug" || name == "--tests" || name == "--export-check" || name == "--no-cache") {
+        if (name == "--debug" || name == "--tests" || name == "--export-check" || name == "--no-cache" || name == "--prod") {
             if (inline) return null
             if (name == "--debug") debug = true
             if (name == "--tests") tests = true
             if (name == "--export-check") exportCheck = true
             if (name == "--no-cache") noCache = true
+            if (name == "--prod") prod = true
             continue
         }
-        if (name != "--bind-transitive" && name != "--tags") return null
+        if (name != "--bind-transitive" && name != "--tags" && name != "--pgo") return null
         val v: String
         if (inline) {
             v = a.substringAfter("=")
@@ -84,11 +91,14 @@ fun parseBuildFlags(args: List<String>): BuildFlags? {
         }
         if (name == "--bind-transitive") {
             transitive = if (v == "1") true else if (v == "0") false else return null
+        } else if (name == "--pgo") {
+            if (v.isEmpty()) return null
+            pgo = v
         } else {
             tags = parseTagList(v) ?: return null
         }
     }
-    return BuildFlags(debug, tests, exportCheck, noCache, transitive, tags)
+    return BuildFlags(debug, tests, exportCheck, noCache, transitive, tags, prod, pgo)
 }
 
 /** `a,b` -> `[a, b]` as `Gokt.parseTags`; null for a tag that is not ASCII letters, digits, `_` and `.` (the JVM accepts more letters, or rejects the value: it decides). */
@@ -322,12 +332,12 @@ fun resolveTagList(flag: List<String>?, config: GoktYaml, env: (String) -> Strin
 }
 
 /**
- * The parts of `BuildDigest.compute`, in its order and with its definition: format, toolchain, go, flags, env, sources, dependencies, resources, go.mod, go.sum, gokt.yaml,
+ * The parts of `BuildDigest.compute`, in its order and with its definition: format, toolchain, go, flags, prod, env, sources, dependencies, resources, go.mod, go.sum, gokt.yaml,
  * replaces. A change here is a change of the JVM's `BuildDigest` first (and of its FORMAT); NativeDigestTest fails when the two differ.
  */
 fun digestParts(
     layout: ResolvedProject, debug: Boolean, transitive: Boolean, tests: Boolean, exportCheck: Boolean, tags: List<String>,
-    toolchain: String, goVersion: String, env: (String) -> String,
+    toolchain: String, goVersion: String, env: (String) -> String, prod: Boolean = false, profile: String? = null,
 ): List<Pair<String, String>> {
     val root = layout.root
     val sources = layout.appSources.joinToString("\n") { "${relSlash(root, it)} ${fileSha(it)}" }
@@ -336,6 +346,7 @@ fun digestParts(
         Pair("toolchain", sha256Text(toolchain)),
         Pair("go", sha256Text(goVersion)),
         Pair("flags", "debug=$debug transitive=$transitive tests=$tests export=$exportCheck tags=${tags.joinToString(",")}"),
+        Pair("prod", prodDigestPart(prod, profile)),
         Pair("env", sha256Text(DIGEST_ENV_KEYS.joinToString("\n") { "$it=${env(it)}" })),
         Pair("sources", sha256Text(sources)),
         Pair("dependencies", sha256Text(layout.libraries.joinToString("\n") { dependencyLine(it) })),
@@ -345,6 +356,31 @@ fun digestParts(
         Pair("gokt.yaml", hashOrAbsent(join(root, GoktYaml.FILE))),
         Pair("replaces", localReplacesDigest(root)),
     )
+}
+
+/** The mode and the profile bytes of a build (P-379 phase 2, ADR-0057): `mode=prod pgo=<sha256 of the profile>`, `mode=dev pgo=none`; a changed profile or mode is another build. */
+fun prodDigestPart(prod: Boolean, profile: String?): String = "mode=${if (prod) "prod" else "dev"} pgo=${if (profile == null) "none" else fileSha(profile)}"
+
+/** The name of the profile file Go looks for in the directory of a main package (`-pgo=auto`). */
+const val PGO_FILE = "default.pgo"
+
+/**
+ * The profile of a build as an absolute file, or null for none (ADR-0057): `--pgo=off` is none, `--pgo=<file>` the file (relative to [cwd], also in a build without `--prod`),
+ * else with [prod] the `prod.pgo` of `gokt.yaml` (relative to the project; the key is not read by a build without `--prod`, so a missing file stops only a prod build). A
+ * missing file is a [GoktException] that names where the path was written.
+ */
+fun resolveProfile(prod: Boolean, pgoFlag: String?, project: ResolvedProject, cwd: String): String? {
+    if (pgoFlag != null) {
+        if (pgoFlag == "off") return null
+        val f = if (isAbs(pgoFlag)) clean(pgoFlag) else clean(join(cwd, pgoFlag))
+        if (!isRegularFile(f)) throw GoktException("--pgo: no profile file '$pgoFlag' (relative to the working directory $cwd); --pgo=off builds without one")
+        return f
+    }
+    val rel = project.config.prodPgo
+    if (!prod || rel == null) return null
+    val f = clean(join(project.root, rel))
+    if (!isRegularFile(f)) throw GoktException("${GoktYaml.FILE}:${project.config.prodPgoLine}: prod.pgo: no profile file '$rel' (relative to the project ${project.root})")
+    return f
 }
 
 /** `BuildDigest.value`: one sha256 over the `key=value` lines of [parts]. */
@@ -368,12 +404,12 @@ fun toolchainOf(version: String, classpath: String): String = toolchainFingerpri
  * The digest of a build of [project] (P-252a: the one digest of a build through a compile request; P-251: the no-op decision of a toolchain that gets a command line). Any doubt
  * ([NoNativeDecision]) is null: the build then compiles and records nothing.
  */
-fun projectDigest(project: ResolvedProject, flags: BuildFlags, transitive: Boolean, tags: List<String>, toolchain: String, goVersion: String?): NativeDigest? {
+fun projectDigest(project: ResolvedProject, flags: BuildFlags, transitive: Boolean, tags: List<String>, toolchain: String, goVersion: String?, profile: String? = null): NativeDigest? {
     try {
         if (go.runtime.GOOS == "windows") doubt("Windows paths compare and print differently")
         if (goVersion == null) doubt("go env GOVERSION failed")
         val env = { k: String -> getenv(k) }
-        return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env))
+        return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env, flags.prod, profile))
     } catch (e: NoNativeDecision) {
         return null
     }
@@ -388,7 +424,8 @@ fun computeNativeDigest(s: Settings, version: String, flags: BuildFlags, cwd: St
     val tags = resolveTagList(flags.tags, project.config, env)
     val classpath = cachedClasspath(s, version) ?: doubt("the compiler of $version is not cached")
     val goVersion = goToolchainVersion() ?: doubt("go env GOVERSION failed")
-    return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchainOf(version, classpath), goVersion, env))
+    val profile = resolveProfile(flags.prod, flags.pgo, project, cwd)
+    return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchainOf(version, classpath), goVersion, env, flags.prod, profile))
 }
 
 /** The `key value` lines of `build/gokt/last-build` (`BuildDigest.read`, a later line wins); null when there is no such file. */
