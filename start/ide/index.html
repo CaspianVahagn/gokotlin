@@ -86,6 +86,10 @@
 <td><code dir="auto">gokt build</code>; up to date when no input changed</td>
 </tr>
 <tr>
+<td><code dir="auto">goktBuildProd</code></td>
+<td><code dir="auto">gokt build --prod</code>: <code dir="auto">gen/</code> plus the profile of <code dir="auto">prod.pgo</code> in <code dir="auto">gokt.yaml</code> as <code dir="auto">gen/cmd/&lt;app&gt;/default.pgo</code>; up to date when no input and not the profile changed. Run it or <code dir="auto">goktBuild</code> per build, they write the same <code dir="auto">gen/</code></td>
+</tr>
+<tr>
 <td><code dir="auto">goktRun</code></td>
 <td><code dir="auto">gokt run</code>; program arguments with <code dir="auto">--args="a b"</code></td>
 </tr>
