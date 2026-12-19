@@ -2050,7 +2050,10 @@ class IrToGo(
             // P-291: `string(b)` (Q678) converts without an effect and cannot panic: what is left is `b`
             if (e is Conversion && (e.type as? GoType.Named)?.let { it.pkg == null && it.name == "string" } == true) return discarded(e.x, p)
             // P-403: nor the malformed-UTF-8 scan of a text nobody reads (`string(rt.ValidUTF8(b))` of a Go call's bytes): the inner expression alone
-            if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Selector)?.let { it.sel == "ValidUTF8" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
+            // P-421: a template's `string(x)` (`toGoString()`, `decodeToString(from, to)`) is a call to the builtin, not a Conversion node; and the
+            // `rt.Bytes(x)` view under it converts no memory: nor these, the inner expression alone
+            if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Ident)?.name == "string") return discarded(e.args[0], p)
+            if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Selector)?.let { (it.sel == "ValidUTF8" || it.sel == "Bytes") && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
             val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }

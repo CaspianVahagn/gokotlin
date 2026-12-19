@@ -626,6 +626,22 @@ public fun ByteArray.decodeToString(startIndex: Int, endIndex: Int): String
 public fun ByteArray.decodeToString(startIndex: Int): String
 
 /**
+ * The bytes as they are (P-421): Go's `string(b)`, no scan, so malformed UTF-8 is kept byte for byte, where [decodeToString] gives U+FFFD (P-403).
+ * For code ported from Go that relies on `string(b)` keeping the bytes (`url.QueryEscape(string(b))`); the text is not checked, so Kotlin string
+ * functions may see bytes that are not characters. One conversion, no copy beyond it.
+ */
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0))")
+public fun ByteArray.toGoString(): String
+
+/** As [toGoString], of the bytes `[startIndex, endIndex)`; the range rules of [decodeToString] (P-312): a range outside the array is a Go slice-bounds panic. */
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:\$2]))")
+public fun ByteArray.toGoString(startIndex: Int, endIndex: Int): String
+
+/** As `toGoString(startIndex, size)`: the rest of the array from [startIndex], the bytes as they are. */
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:]))")
+public fun ByteArray.toGoString(startIndex: Int): String
+
+/**
  * The bytes `[fromIndex, toIndex)` of the array as a `ByteArray` over **the same memory** (P-312, ADR-0053): Go's `b[fromIndex:toIndex:toIndex]`, no copy. A write
  * through the view changes the array and the other way round, like [asList]; Go code that is given the view reads and fills those bytes in place
  * (`r.read(buf.view(n))`, `bytes.equal(key, buf.view(a, b))`, `binary.uvarint(buf.view(i))`). The capacity ends at [toIndex], so a Go `append`

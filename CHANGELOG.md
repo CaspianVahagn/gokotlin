@@ -10,7 +10,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
-- none
+- P-421: `ByteArray.toGoString()` / `toGoString(from, to)` / `toGoString(from)`: Go's `string(b)`, malformed UTF-8 kept (for Go ports; `decodeToString` stays Kotlin's U+FFFD). Golden `bytes_to_go_string`.
 
 ### Fixed
 
