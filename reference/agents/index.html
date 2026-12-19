@@ -480,6 +480,10 @@
 <td>U+FFFD per maximal malformed subpart, as on the JVM (P-403)</td>
 </tr>
 <tr>
+<td><code dir="auto">bytes.toGoString()</code>, <code dir="auto">toGoString(from, to)</code></td>
+<td>Go’s <code dir="auto">string(b)</code>: malformed UTF-8 kept, no scan; for Go ports (P-421)</td>
+</tr>
+<tr>
 <td><code dir="auto">GoError</code> / <code dir="auto">Throwable</code> given to a Go <code dir="auto">any</code> parameter (<code dir="auto">sprintf("%v", e)</code>)</td>
 <td>the Go error it wraps (<code dir="auto">rt.ErrorOf</code>, P-404); an <code dir="auto">Any</code> holding a <code dir="auto">GoError</code> stays the Kotlin object</td>
 </tr>
