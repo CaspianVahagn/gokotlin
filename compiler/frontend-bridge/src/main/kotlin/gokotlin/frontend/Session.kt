@@ -199,10 +199,13 @@ internal object Pipeline {
     private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet()): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
+        // P-198f: a warning in a library header is the library's (an inline body or a default of its source): its own compile reports it at the source, as under A
+        val headerPaths = options.libraryHeaders.mapTo(HashSet()) { it.toFile().path }
         for ((file, all) in diagnostics.diagnosticsByFile) {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
+            val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot(::isDropped).let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val kept = all.filterNot { isDropped(it) || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list)

@@ -1,0 +1,4 @@
+# P-198f: a key that no selection's pass can serve is an error, reported once with the first pass's reason
+keyStructs lib.Nowhere
+keyStructs lib.SafeOnly
+defaultHelpers lib.NewConn.nope

@@ -210,6 +210,8 @@ class GoldenRunner(
         // a library-mode case (P-198d) has no program: its header is compared only
         if (!program) return null
         val programSources = c.sources.filter { it !in header.sources }
+        // P-198f: headers of `@file:GoBuild` sources that exclude each other cannot be analysed at once; the program stage compiles the program against them selection by selection
+        if (c.file("packages") != null && Driver.constrainedFiles(files).isNotEmpty()) return headerProgramStage(c, out, programSources, files, stubs, compiledA)
         val fe = synchronized(compileLock) { gokotlin.frontend.FrontendBridge.analyze(programSources, gokotlin.frontend.FrontendOptions(root = c.dir, stubSources = stubs + files)) }
         val errors = fe.diagnostics.filter { it.severity == gokotlin.frontend.Severity.ERROR }
         if (fe !is gokotlin.frontend.FrontendResult.Success || errors.isNotEmpty()) {

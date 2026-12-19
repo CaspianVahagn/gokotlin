@@ -1,0 +1,3 @@
+# P-198f: the library of tests/e2e/library_embed (its @GoEmbed files, P-175) in a test build (`gokt test`): the embedded files come from the library cache with its Go
+dependencies:
+  - path: ../library_embed/lib

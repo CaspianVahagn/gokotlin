@@ -32,8 +32,16 @@ import org.jetbrains.kotlin.ir.util.fileOrNull
  *   name that several classes have matches each of them (each gets its helper).
  *
  * A key that finds nothing, or a class that cannot have the helper, is an error: the program asked for a name that this library does not have.
+ *
+ * P-198f: with [selection] the compile is one pass of a library with `@file:GoBuild` files (P-126), which sees only the files of one selection; a key a pass cannot
+ * serve may be served by another (a class or a defaulted parameter of one variant). Its problem is then kept in [unserved] (`<kind> <key>` -> message) instead of
+ * being reported; the driver reports the keys that no pass served.
  */
-class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, private val userFiles: List<IrFile>) {
+class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, private val userFiles: List<IrFile>, private val selection: Boolean = false) {
+    /** P-198f: with [selection], the keys this pass could not serve, in the order of the demand, each with the message of its first problem. */
+    val unserved: Map<String, String> get() = unservedKeys
+    private val unservedKeys = LinkedHashMap<String, String>()
+
     /** What [resolve] found; null before it ran. */
     var resolved: Resolved? = null
         private set
@@ -154,7 +162,8 @@ class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, p
         }
 
         private fun error(kind: String, key: String, why: String) {
-            diagnostics.report(GoktDiagnostic(null, 0, 0, "the library demand ($kind) names `$key`, which this library cannot provide: $why"))
+            val message = "the library demand ($kind) names `$key`, which this library cannot provide: $why"
+            if (selection) unservedKeys.putIfAbsent("$kind $key", message) else diagnostics.report(GoktDiagnostic(null, 0, 0, message))
         }
     }
 

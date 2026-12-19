@@ -1,0 +1,2 @@
+error: the library demand (keyStructs) names `lib.Nowhere`, which this library cannot provide: the library has no class of that Go name
+error: the library demand (defaultHelpers) names `lib.NewConn.nope`, which this library cannot provide: the constructor of Conn (LibSafe.kt) has no parameter `nope` with a default

@@ -1,0 +1,5 @@
+# P-198f: each key is served by the pass whose selection has its declaration (ADR-0045 "Amended in P-198f")
+keyStructs lib.Point
+keyStructs lib.SafeOnly
+defaultHelpers lib.Greet.greeting
+defaultHelpers lib.NewConn.pool

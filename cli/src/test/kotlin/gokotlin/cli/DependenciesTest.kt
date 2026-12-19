@@ -325,6 +325,37 @@ class DependenciesTest {
         assertEquals(lib.sourceDir.toString() + "\n", Files.readString(tmp.resolve("app/build/gokt/dependencies.txt")), "the IDE reads the source roots from here")
     }
 
+    /** Every file below [dir] with its size and modification time. */
+    private fun snapshot(dir: Path): List<String> = Files.walk(dir).use { s -> s.toList() }.sorted().map { f ->
+        dir.relativize(f).toString() + (if (Files.isRegularFile(f)) " ${Files.size(f)} ${Files.getLastModifiedTime(f).toMillis()}" else "/")
+    }
+
+    @Test
+    fun `P-198f a module library is compiled from the read-only module cache, nothing is written beside its sources and its GoBuild files keep their constraints`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        val modes = mapOf(
+            "src/main/kotlin/greet/ModeFast.kt" to "@file:GoBuild(\"gokt_fast\")\n\npackage greet\n\nimport gokotlin.GoBuild\n\nfun mode(): String = \"fast\"\n",
+            "src/main/kotlin/greet/ModeSafe.kt" to "@file:GoBuild(\"!gokt_fast\")\n\npackage greet\n\nimport gokotlin.GoBuild\n\nfun mode(): String = \"safe\"\n",
+        )
+        p.publish("example.com/greet", "v1.0.0", goModOf("example.com/greet"), null, greeter + modes)
+        app(tmp.resolve("app"), "dependencies:\n  - module: example.com/greet@v1.0.0\n", main = "package app\n\nimport greet.hello\nimport greet.mode\n\nfun main() {\n    println(hello(mode()))\n}\n")
+        val lib = TestBuild.layout(tmp.resolve("app"), env = p.env).libraries.single()
+        val before = snapshot(lib.dir)
+        assertFalse(Files.isWritable(lib.sourceDir.resolve("greet")), "the Go module cache is read-only (the premise of the test)")
+        for (noCache in listOf(true, false)) {
+            val log = Captured()
+            assertEquals(0, TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = noCache, env = p.env).exitCode, log.toString())
+        }
+        assertEquals(before, snapshot(lib.dir), "the library's compile and header write nothing next to its sources")
+        val headers = Files.walk(tmp.resolve("app/build/gokt/cache/libs")).use { s -> s.filter { it.toString().endsWith("ModeFast.kt") }.toList() }
+        assertTrue(headers.isNotEmpty() && headers.all { "@file:GoBuild(\"gokt_fast\")" in Files.readString(it) }, "the header lives in the program's library cache: $headers")
+        val fast = Files.readString(tmp.resolve("app/gen/greet/ModeFast.go"))
+        assertTrue("\n//go:build gokt_fast\n" in fast, fast)
+        // the module lies outside the program's root: absolute //line paths, A's rule
+        assertTrue("//line ${lib.sourceDir.toAbsolutePath().normalize().resolve("greet/ModeFast.kt")}:" in fast, fast)
+        assertTrue("\n//go:build !gokt_fast\n" in Files.readString(tmp.resolve("app/gen/greet/ModeSafe.go")))
+    }
+
     @Test
     fun `versions resolve across the whole graph, the highest one wins (MVS)`(@TempDir tmp: Path) {
         val p = proxy(tmp)

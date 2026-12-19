@@ -31,3 +31,11 @@ Owner decision 2026-12-11: measure a header form before amending ADR-0045. Metho
 
 ## Owner decision 2026-12-14: build B' now
 ADR-0045 amendment "Amended for P-198 (2026-12-14)": B' (header + library Go generated once, copied into `gen/`). Helpers only a program needs: the program's demand set is part of the cache key. Relocation: import prefix and `//line` paths rewritten on copy (Go AST), program module not in the key. Order: re-measure on master (P-198a), then P-198b..f. This ticket closes when P-198a..f are done and the amendment has the measured gain.
+
+## Completion note
+- Date: 2026-12-19
+- Summary: closed with P-198a..f, all in `tickets/done/`. B' is built: header `.kt` from FIR (P-198b), library mode with a demand (P-198d), consumer against headers (P-198c), the library cache with relocation (P-198e), parity for `@file:GoBuild`, `@GoEmbed`, `internal` and `module:` libraries (P-198f). No fallback to A; `gokt export` stays on A (Q934, by design).
+- Acceptance: ADR-0045 amendments "Amended in P-198e" (mechanism, measured gain: genki `app/` hit 17 % cold / 21 % warm faster than A, miss 3.5..4.2 s slower, Q936) and "Amended in P-198f"; miss per key part and hit tests in `LibraryBuildTest`; byte-identical `gen/` cached vs uncached (`LibraryBuildTest`, genki in P-198f); parity with A in `LibraryParityTest`.
+- Deviations: none beyond the sub-tickets' notes. Q932 by design (owner 2026-12-19: a library sees only the libraries it lists, CHANGELOG won't-fix). Follow-up ticket P-397 (hint for an unlisted library).
+- Open: Q930, Q933, Q935, Q936, Q937, Q965, Q966.
+- Verification: sentinel full gate after P-198f (check, e2eTest, gradle-plugin check, rt / bind, releaseDryRun).
