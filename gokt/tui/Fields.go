@@ -427,7 +427,7 @@ func (i *InputBuilder) Validate(check func(string) *string) {
 
 //line ../../../src/main/kotlin/tui/Fields.kt:193:1
 
-// Go's `errors.New(message)` as a value: the stub throws it as a `GoError`, which is what a validator has to return (Q461).
+// Go's `errors.New(message)` as a value: the stub throws it as a `GoError`, which is what a validator returns (Q461; still fine after P-287, Q715).
 func goError(message string) rt.GoError {
 //line ../../../src/main/kotlin/tui/Fields.kt:197:9
 	if err := errors.New(message); err != nil {
