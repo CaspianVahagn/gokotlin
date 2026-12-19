@@ -149,4 +149,44 @@ class HeaderLibraryRoundTripTest {
         go("vet", "./...")
         assertEquals("a\n16\n[0, 0, 0, 0]\nhello, x\n8\nsome\n[1, b] box 2 no box\n", go("run", "./app"))
     }
+    /**
+     * P-198e (sentinel check from P-198c / P-198d): an `inline fun` of a companion has the header role `func`, and [gokotlin.backend.LibraryMode] makes Go on demand only for
+     * top-level inline functions. A companion's functions get their Go function always (under A and in library mode, with an empty demand too), so a demand that names one
+     * (the scan counts the call of `Registry.make` although the inliner replaced it) needs nothing more. A reference to a companion function is refused under A and against
+     * the header alike, with the same diagnostic.
+     */
+    @Test
+    fun `an inline function of a companion always has its Go in library mode, and a reference to it is refused as under A`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", "package lib\n\nclass Registry {\n    companion object {\n        @Suppress(\"NOTHING_TO_INLINE\")\n        inline fun make(x: Int): Int = x + 100\n    }\n}\n")
+        val refSrc = write(dir, "ref/App.kt", "package app\n\nimport lib.Registry.Companion.make\n\nfun main() {\n    val h = ::make\n    println(h(2))\n}\n")
+        val callSrc = write(dir, "call/App.kt", "package app\n\nimport lib.Registry\n\nfun main() {\n    println(Registry.make(1))\n}\n")
+        fun targets(out: Path): (String) -> PackageTarget = { k -> if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k)) }
+        val a = Driver.compile(listOf(refSrc, libSrc), dir.resolve("a"), dir, linePaths = LinePaths.NONE, packages = targets(dir.resolve("a")))
+        val refused = a.diagnostics.filter { "error:" in it }
+        assertEquals(1, refused.size, a.diagnostics.joinToString("\n"))
+        assertTrue("callable reference to make" in refused.single(), refused.single())
+
+        val out = dir.resolve("b")
+        val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
+        assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
+        assertTrue("func RegistryMake(x int) int" in Files.readString(out.resolve("lib/Lib.go")), "an empty demand: the companion's inline function has its Go")
+        val header = dir.resolve("header/lib/Lib.kt")
+        val ref = Driver.compile(listOf(refSrc), dir.resolve("r"), dir, linePaths = LinePaths.NONE, packages = targets(dir.resolve("r")), libraryHeaders = mapOf(header to "lib"))
+        assertEquals(refused, ref.diagnostics.filter { "error:" in it }, "the same diagnostic against the header")
+
+        val call = Driver.compile(listOf(callSrc), out, dir, linePaths = LinePaths.NONE, packages = targets(out), libraryHeaders = mapOf(header to "lib"))
+        assertEquals(0, call.exitCode, call.diagnostics.joinToString("\n"))
+        val demand = call.demands["lib"] ?: LibraryDemand()
+        // whatever the demand names, library mode serves it without a new function: the same Go as with the empty demand
+        val again = Driver.compileLibrary(listOf(libSrc), dir.resolve("b2"), dir, demand, linePaths = LinePaths.NONE)
+        assertEquals(0, again.exitCode, again.diagnostics.joinToString("\n"))
+        assertEquals(Files.readString(out.resolve("lib/Lib.go")), Files.readString(dir.resolve("b2/lib/Lib.go")))
+        Files.writeString(out.resolve("go.mod"), "module $prefix\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val pb = ProcessBuilder("go", "run", "./app").directory(out.toFile()).redirectErrorStream(true)
+        pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
+        val p = pb.start()
+        val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
+        assertEquals(0, p.waitFor(), text)
+        assertEquals("101\n", text)
+    }
 }

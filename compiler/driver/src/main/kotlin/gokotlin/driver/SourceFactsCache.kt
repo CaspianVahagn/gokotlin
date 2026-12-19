@@ -22,8 +22,8 @@ import java.util.TreeMap
  * their hash: the same sources give the same bytes.
  */
 object SourceFactsCache {
-    /** Bump when [SourceFacts] or the way it is written changes. */
-    const val FORMAT = 1
+    /** Bump when [SourceFacts] or the way it is written changes (2: P-198e, [SourceFacts.extNames]). */
+    const val FORMAT = 2
 
     /** The name of the cache file below the work directory (`build/gokt`). */
     const val FILE = "source-facts"
@@ -81,10 +81,14 @@ object SourceFactsCache {
         }
     }
 
-    /** `<hash>\t<package>\t<0|1>` and one `\t<I|Q>,<line>,<column>,<name>/<name>...` per `go.*` name; the strings URL-encoded (no tab, comma or slash in them). */
+    /**
+     * `<hash>\t<package>\t<0|1>` and one `\t<I|Q>,<line>,<column>,<name>/<name>...` per `go.*` name, then one `\tE,<name>` per extension name (P-198e); the strings URL-encoded
+     * (no tab, comma or slash in them).
+     */
     private fun encode(hash: String, f: SourceFacts): String {
         val sb = StringBuilder(hash).append('\t').append(enc(f.packageName)).append('\t').append(if (f.declaresMain) '1' else '0')
         for (g in f.goNames) sb.append('\t').append(if (g.isImport) 'I' else 'Q').append(',').append(g.line).append(',').append(g.column).append(',').append(g.path.joinToString("/") { enc(it) })
+        for (e in f.extNames) sb.append('\t').append("E,").append(enc(e))
         return sb.toString()
     }
 
@@ -92,12 +96,15 @@ object SourceFactsCache {
         val fields = line.split('\t')
         if (fields.size < 3 || fields[0].length != 64) return null
         val main = when (fields[2]) { "1" -> true; "0" -> false; else -> return null }
-        val goNames = fields.drop(3).map { g ->
+        val goNames = ArrayList<SourceFacts.GoName>()
+        val extNames = ArrayList<String>()
+        for (g in fields.drop(3)) {
             val p = g.split(',')
-            if (p.size != 4 || p[0] !in setOf("I", "Q") || p[3].isEmpty()) return null
-            SourceFacts.GoName(p[3].split('/').map { dec(it) }, p[1].toInt(), p[2].toInt(), p[0] == "I")
+            if (p.size == 2 && p[0] == "E" && p[1].isNotEmpty()) { extNames += dec(p[1]); continue }
+            if (p.size != 4 || p[0] !in setOf("I", "Q") || p[3].isEmpty() || extNames.isNotEmpty()) return null
+            goNames += SourceFacts.GoName(p[3].split('/').map { dec(it) }, p[1].toInt(), p[2].toInt(), p[0] == "I")
         }
-        return fields[0] to SourceFacts(dec(fields[1]), main, goNames)
+        return fields[0] to SourceFacts(dec(fields[1]), main, goNames, extNames)
     }
 
     private fun enc(s: String): String = URLEncoder.encode(s, StandardCharsets.UTF_8)

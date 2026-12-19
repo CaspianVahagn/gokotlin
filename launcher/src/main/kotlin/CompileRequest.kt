@@ -59,8 +59,9 @@ fun requestFormatMismatch(version: String, format: Int): String =
  * [exportStage]: the staging directory of `gokt export` (`"targets": {"export": <dir>}`, P-252b), null for `"targets": "gen"`.
  * [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM binds nothing. Null only for the hidden `build-request`, which shows the resolution: P-260,
  * a toolchain refuses a request without stubs (`CompileRequest.noStubs`).
+ * [noCache] (P-198e): `gokt build --no-cache`, the libraries are compiled without reading the library cache (ADR-0045 B' rule 5).
  */
-class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null)
+class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null, val noCache: Boolean = false)
 
 private fun jsonList(items: List<String>): String = "[" + items.joinToString(",") { jsonString(it) } + "]"
 
@@ -103,6 +104,8 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
     if (options.stubs != null) lines.add("\"stubs\": ${jsonList(options.stubs)}")
     lines.add("\"linePaths\": ${jsonString(options.linePaths)}")
     lines.add("\"exportCheck\": ${options.exportCheck}")
+    // P-198e: an optional member, no new format: a toolchain before P-198e ignores it, absent means false
+    if (options.noCache) lines.add("\"noCache\": true")
     lines.add("\"response\": ${jsonString(responseFile(project))}")
     return "{\n  " + lines.joinToString(",\n  ") + "\n}\n"
 }

@@ -650,7 +650,7 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 		_t7 = "relative"
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:184:5
-	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, exportCheck, _t7, nil, stubs.Files), tui_))
+	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, exportCheck, _t7, nil, stubs.Files, flags.NoCache), tui_))
 	IdeStubsAfterCompile(binder, project)
 	response := compiled.Second
 	if compiled.First != 0 || response == nil {
@@ -1191,6 +1191,6 @@ func BuildRequestCommand(args []string) (result int) {
 		_t7 = "relative"
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:353:9
-	fmt.Print(CompileRequestJson(project, NewCompileOptions(transitive, tags, _t6, _t7, nil, nil)))
+	fmt.Print(CompileRequestJson(project, NewCompileOptions(transitive, tags, _t6, _t7, nil, nil, false)))
 	return 0
 }

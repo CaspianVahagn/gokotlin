@@ -326,7 +326,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-198b | Library header emission from FIR with Go names | P-198a | major |
 | [x] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
 | [x] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
-| [ ] | P-198e | Library cache: key, demand set, relocating copy, byte-identical `gen/` | P-198c, P-198d | major |
+| [x] | P-198e | Library cache: key, demand set, relocating copy, byte-identical `gen/` | P-198c, P-198d | major |
 | [ ] | P-198f | Library cache parity: `@file:GoBuild`, `@GoEmbed`/resources, `internal`, `module:` libraries | P-198e | major |
 | [x] | P-199 | Import diagnostics from the FIR tree, not from regexes over source lines and messages (Driver.kt P-60/P-162/P-165/P-180) | P-193 | major |
 | [x] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |

@@ -135,7 +135,7 @@ class ProjectLayout private constructor(
         }
 
         /** What the cached source facts of a project are valid for ([SourceFactsCache]): this toolchain; the class path does not change while the JVM runs. */
-        private val toolchainKey: String by lazy { toolchainFingerprint(System.getProperty("java.class.path").orEmpty()) }
+        internal val toolchainKey: String by lazy { toolchainFingerprint(System.getProperty("java.class.path").orEmpty()) }
 
         /**
          * The version of gokt and Kotlin and name, size and modification time of every jar (every file below a class directory) of [classPath]: a rebuilt compiler or stdlib

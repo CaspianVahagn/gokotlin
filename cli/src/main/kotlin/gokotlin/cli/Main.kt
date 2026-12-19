@@ -1,7 +1,12 @@
 package gokotlin.cli
 
 import gokotlin.driver.Driver
+import gokotlin.driver.LibraryBuild
+import gokotlin.driver.LibraryCache
+import gokotlin.driver.LibraryInput
 import gokotlin.driver.LinePaths
+import gokotlin.driver.SourceFactsCache
+import gokotlin.driver.StubClosure
 import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -11,16 +16,27 @@ import kotlin.system.exitProcess
  * [Driver.compile] and the pruning of `gen/`, for a compile request ([CompileMain]). P-260: the JVM binds nothing; the stubs are the native `gokt`'s, named in the request.
  */
 object Gokt {
+    /** P-198e: the library cache of a build ([LibraryBuild]): the shared `build/gokt/cache` of the workspace ([dir]), whether it is read ([read], false for `--no-cache`), the build [tags]. */
+    class LibraryCacheUse(val dir: Path, val read: Boolean, val tags: List<String>)
+
     /**
      * The compile of a resolved [layout] into [gen] (the part of a build after the project resolution, the `go.mod` preparation and the binding, which the native `gokt` did):
      * [Driver.compile] with the [stubs] the request names, the diagnostics on [err], then `gen/` pruned to the files of this compile, or removed when the compile failed.
      * [resources] is the directory the `@GoEmbed` patterns of the project resolve against. Returns 0, 1 (project or compile errors) or 2 (an internal error).
+     * P-198e (ADR-0045 B'): a project with libraries compiles them alone, once per key of the library cache [libraries], and the program against their headers ([LibraryBuild]);
+     * the library's Go is copied into `gen/`.
      */
     internal fun compile(
         layout: ProjectLayout, stubs: List<Path>, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
+        libraries: LibraryCacheUse? = null,
     ): Int {
         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources, fixtureSources = layout.fixtureSources.toSet())
+        val result = if (layout.libraries.isEmpty()) {
+            Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, fixtureSources = layout.fixtureSources.toSet())
+        } else {
+            val use = libraries ?: LibraryCacheUse(layout.root.resolve("build/gokt/cache"), true, layout.config.buildTags)
+            compileWithLibraries(layout, stubs, env, gen, resources, linePaths, exportCheck, use)
+        }
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -30,6 +46,43 @@ object Gokt {
         gokotlin.driver.OutputFiles.prune(gen, result.outputs, removeEmptyRoot = true)
         return 0
     }
+
+    /** P-198e: [LibraryBuild] for [layout]: each library with the binding stubs it reaches ([StubClosure]) and the libraries it uses (its `gokt.yaml`, transitively). */
+    private fun compileWithLibraries(layout: ProjectLayout, stubs: List<Path>, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean, use: LibraryCacheUse): gokotlin.driver.CompileResult {
+        val work = layout.root.resolve("build/gokt")
+        val librarySources = layout.librarySources
+        // the parse of the stubs and the libraries' sources, kept by content like the project's (P-206): only a new or changed stub is parsed
+        val facts = SourceFactsCache.facts(work.resolve(LIBRARY_FACTS), ProjectLayout.toolchainKey, (layout.libraries.flatMap { it.sources } + stubs).distinct())
+        val fixtures = layout.fixtureSources.toSet()
+        val byModule = layout.libraries.associateBy { it.module }
+        val direct = layout.libraries.associate { lib ->
+            val config = try { gokotlin.driver.ProjectConfig.load(lib.dir) } catch (e: Exception) { gokotlin.driver.ProjectConfig() }
+            lib.name to config.dependencies.mapNotNull { d -> d.module?.let { byModule[it]?.name } }.filter { it != lib.name }
+        }
+        fun closure(name: String): List<String> {
+            val out = LinkedHashSet<String>()
+            val todo = ArrayDeque(direct[name].orEmpty())
+            while (todo.isNotEmpty()) { val n = todo.removeFirst(); if (n != name && out.add(n)) todo.addAll(direct[n].orEmpty()) }
+            return out.toList()
+        }
+        val inputs = layout.libraries.map { lib ->
+            LibraryInput(
+                lib.name, lib.dir, lib.sources, lib.resourcesDir, lib.dir.resolve("gokt.yaml"), StubClosure.of(lib.sources, stubs) { facts.getValue(it) }, closure(lib.name),
+                lib.sources.filter { it in fixtures }.toSet(),
+            )
+        }
+        val program = layout.sources.filter { it !in librarySources }
+        return LibraryBuild.compile(
+            program, layout.root, gen, "${layout.modulePath}/gen", layout.goPackage, layout::target, stubs, inputs, use.dir, use.read, ProjectLayout.toolchainKey, use.tags,
+            work.resolve(LIBRARY_DEMANDS), linePaths, env, layout.testSources.toSet(), layout.fixtureSources.filter { it !in librarySources }.toSet(), exportCheck, resources,
+        ).result
+    }
+
+    /** P-198e: the parse facts of the libraries' sources and the stubs ([StubClosure]) below `build/gokt`. */
+    const val LIBRARY_FACTS = "library-facts"
+
+    /** P-198e: the demand of the program on its libraries at its last build, the first guess of the next ([LibraryCache.writeMemo]), below `build/gokt`. */
+    const val LIBRARY_DEMANDS = "library-demands"
 }
 
 fun main(args: Array<String>) {

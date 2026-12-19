@@ -121,6 +121,11 @@ project(":compiler:driver") {
     }
     // LocalReplaces.kt (P-04) is shared with gradle-plugin/, which cannot depend on the driver: that plugin build compiles the same directory
     extensions.configure<KotlinJvmProjectExtension> { sourceSets.getByName("main").kotlin.srcDir("src/shared/kotlin") }
+    // P-198e: the Go source of gokt-relocate (the copy of a cached library's Go into a program's gen/), built on first use into the library cache (Relocate.kt);
+    // its module and tests stay in src/main/go/relocate (`GOWORK=off go vet ./... && go test ./...` there)
+    tasks.named<ProcessResources>("processResources") {
+        from("src/main/go/relocate") { include("main.go"); into("gokotlin/driver/relocate") }
+    }
 
     // `:stdlib:checkStdlibExt` runs this (P-98, ADR-0038): every extension of stdlib/ext analyses with the stubs of its Go packages and is all-inline
     tasks.register<Test>("checkStdlibExt") {

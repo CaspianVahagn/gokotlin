@@ -55,6 +55,11 @@ class CompileRequest(
      * P-296 (ADR-0052): the `.kt` files of `src/testFixtures/kotlin` when the build compiles the tests, sorted. An optional member, the format is not bumped: absent means none.
      */
     val fixtures: List<Path> = emptyList(),
+    /**
+     * P-198e: `gokt build --no-cache`: the libraries are compiled in library mode without reading the library cache (ADR-0045 B' rule 5: the same path, so the same bytes).
+     * An optional member, the format is not bumped: absent means false (a `gokt` before P-198e).
+     */
+    val noCache: Boolean = false,
 ) {
     companion object {
         /** The request format this toolchain reads; the launcher finds it in the cli jar ([FORMAT_RESOURCE]) before it writes a request. */
@@ -110,6 +115,7 @@ class CompileRequest(
                 format, writer, path(o, "root"), str(o, "module"), path(o, "gen"), strOrNull(o, "program"), paths(o, "sources"), paths(o, "tests"), paths(o, "uncompiledTests"),
                 path(o, "resources"), libraries, bool(bind, "transitive"), strings(bind, "extra"), strings(bind, "nonNull"), strings(bind, "tags"), path(bind, "cache"), linePaths,
                 bool(o, "exportCheck"), path(o, "response"), exportStage, if (o["stubs"] == null) null else paths(o, "stubs"), if (o["fixtures"] == null) emptyList() else paths(o, "fixtures"),
+                if (o["noCache"] == null) false else bool(o, "noCache"),
             )
         }
     }
@@ -161,7 +167,7 @@ object CompileMain {
             return respond(request, 1, null, err)
         }
         val stage = request.exportStage
-        val code = if (stage == null) Gokt.compile(layout, stubs, err, env, request.gen, request.resources, request.linePaths, request.exportCheck)
+        val code = if (stage == null) Gokt.compile(layout, stubs, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, Gokt.LibraryCacheUse(request.cache, !request.noCache, request.tags))
         // P-252b: `gokt export`; the launcher packages the staged tree (go.mod, api.txt, README, --check) itself
         else Export.compile(layout, stubs, stage, request.resources, request.linePaths, err, env)
         return respond(request, code, if (code == 0) layout else null, err)
