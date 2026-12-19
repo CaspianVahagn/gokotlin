@@ -647,7 +647,7 @@ class IrToGo(
             val init = source ?: folded
             // P-217: a property is declared at its type by the rule of a local; a constant as written has its type unless it is Go's default (a reference to an
             // untyped `Int` constant does not make a `Long` one `int64`)
-            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || (source == null && GoTyping.isTyped(init)))
+            val natural = !needsDeclaredType(field.type, p.isVar, goValueType(initExpr)) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || (source == null && GoTyping.isTyped(init)))
             val goType = if (natural) null else type
             decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p), doc = doc(p))
             else VarDecl(name, goType, init, pos(p), doc = doc(p))
@@ -2193,7 +2193,9 @@ class IrToGo(
             // which the dictionary of a generic helper cannot have
             if (init is Call && !private && !zeroOpt && siteAssertable(v.initializer) && init.args.size == 1 && init.targs.size == 1 && init.targs[0] == type && (init.fn as? Selector)?.sel == "AsOrNil" &&
                 ((init.fn as Selector).x as? Ident)?.name == imports.use(Templates.RT) && init.targs[0] != GoType.Any()) {
-                out += Assign(listOf(Ident(name, p), Ident("_", p)), ":=", listOf(TypeAssert(init.args[0], type, p)), p)
+                // P-392: an operand that is no Go interface (`(3 as Any) as? Circle`) is asserted as `any(3)` ([assertOperand])
+                val operand = assertOperand((v.initializer as IrTypeOperatorCall).argument, init.args[0])
+                out += Assign(listOf(Ident(name, p), Ident("_", p)), ":=", listOf(TypeAssert(operand, type, p)), p)
                 if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
                 return
             }
@@ -2205,7 +2207,7 @@ class IrToGo(
                 return
             }
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
-            val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.type) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
+            val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.let(::goValueType)) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
                 init == null -> VarStmt(name, type, null, p)
                 natural -> Assign(listOf(Ident(name)), ":=", listOf(init), p)
@@ -2215,6 +2217,12 @@ class IrToGo(
             // Compiler temporaries are always read, so a missing read there would be a bug that Go should report.
             if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
         }
+
+        /**
+         * P-392 (Q925): the Kotlin type whose Go type the Go of the initializer [e] has, for [needsDeclaredType]: through an upcast to `Any` that is the value itself
+         * ([anyUpcastValue]) the type of the value, so `val k = n as Any` of an `Int` is `var k any = n`, not the `int` of `k := n` (on which `k as? Circle` cannot assert).
+         */
+        private fun goValueType(e: IrExpression): IrType = (anyUpcastValue(e) ?: e).type
 
         /**
          * Whether a variable of the Kotlin type [declared] (a local or a top-level property, [isVar] for a `var`) with an initializer of the Kotlin type [initType] is declared at
@@ -2263,7 +2271,7 @@ class IrToGo(
          * [g] is no rt helper of an interface or the variable has another Go type: nothing was written.
          */
         private fun siteDeclaration(e: IrTypeOperatorCall, g: GoExpr, name: String, type: GoType, p: SourcePos?, out: MutableList<GoStmt>): Boolean {
-            val a = rtAssertion(g) ?: return false
+            val a = rtAssertion(g)?.let { RtAssertion(it.kind, it.negated, assertOperand(e.argument, it.x), it.target, it.to) } ?: return false
             if (a.negated != (e.operator == IrTypeOperator.NOT_INSTANCEOF)) return false
             when (a.kind) {
                 RtAssertion.Kind.IS -> {
@@ -2972,7 +2980,7 @@ class IrToGo(
          * An operand that is already `rt.Unview` of it is an `any`.
          */
         private fun vetOperand(arg: IrExpression, target: IrType, g: GoExpr): GoExpr =
-            if (unviews(arg, target) || InterfaceSites.assertable(arg.type, target, methodSets)) g else Conversion(GoType.Any(), g, g.pos)
+            if (unviews(arg, target)) g else if (InterfaceSites.assertable(arg.type, target, methodSets)) assertOperand(arg, g) else Conversion(GoType.Any(), g, g.pos)
 
         /**
          * P-377: the Go of the test [c] ([siteTest]) as the statement of an `if` and the condition it gives: `_, _t1 := x.(I)` and `_t1` (`!_t1` for `!is`). The
@@ -2982,7 +2990,7 @@ class IrToGo(
             val g = expr(c) ?: return null
             val a = rtAssertion(g)?.takeIf { it.kind == RtAssertion.Kind.IS } ?: return null to g
             val ok = freshTemp()
-            val init = Assign(listOf(Ident("_", p), Ident(ok, p)), ":=", listOf(TypeAssert(a.x, a.target, p)), p)
+            val init = Assign(listOf(Ident("_", p), Ident(ok, p)), ":=", listOf(TypeAssert(assertOperand(c.argument, a.x), a.target, p)), p)
             return init to (if (a.negated) Unary("!", Ident(ok, p), p) else Ident(ok, p))
         }
 
@@ -3439,7 +3447,8 @@ class IrToGo(
             // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) {
                 // P-218: a `T` that may hold a typed nil or a box ([erasesOperand]) is its `rt.Erase`; `t as Any` is the NullPointerException of `rt.As` for null
-                if (!erasesOperand(arg.type)) return expr(arg)
+                // P-392: an untyped constant keeps its Kotlin type ([typedForAny]: `3L as Any` is `int64(3)`, which the `any` holds)
+                if (!erasesOperand(arg.type)) return typedForAny(arg, expr(arg) ?: return null)
                 if (e.operator == IrTypeOperator.IMPLICIT_CAST) return eraseCall(expr(arg) ?: return null)
             }
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
@@ -3665,6 +3674,39 @@ class IrToGo(
             }
         }
 
+        /**
+         * P-392 (Q925): [g], the Go of [e], as the value that goes into an `any`: an untyped Go constant of a Kotlin type that Go does not default to (`3L`, `2.5f`, `3u`,
+         * also `-3L`) is converted to its Go type (`int64(3)`), so the `any` holds what Kotlin's `Any` does (`is Long` true, `is Int` false); Go's default types
+         * ([TypeMapper.CONST_DEFAULTS]: Int, Double, Boolean, String, Char) and typed Go stay as they are.
+         */
+        private fun typedForAny(e: IrExpression, g: GoExpr): GoExpr {
+            val fq = TypeMapper.fqName(e.type) ?: return g
+            if (fq in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(g)) return g
+            return TypeMapper.map(e.type)?.let { Conversion(it, g, g.pos) } ?: g
+        }
+
+        /**
+         * P-392 (Q925): the operand `x` of the upcast [e] that [typeOperator] generates as the Go of `x` itself: `x as Any` (also `as Any?` and the implicit cast, through
+         * nested ones) of a non-null value that is no box and no type parameter that [erasesOperand]. The Go type of such an `Any` is that of `x` (an `int`, a `*Point`,
+         * an untyped constant), not `any`. Null when [e] is no such upcast.
+         */
+        private fun anyUpcastValue(e: IrExpression): IrExpression? {
+            var a = e
+            while (a is IrTypeOperatorCall && (a.operator == IrTypeOperator.CAST || a.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(a.typeOperand) &&
+                !a.argument.type.isMarkedNullable() && !TypeMapper.isBoxed(a.argument.type) && !erasesOperand(a.argument.type)) a = a.argument
+            return a.takeIf { it !== e }
+        }
+
+        /**
+         * P-392 (Q925): [g], the Go of the operand [arg] of a type assertion, as a Go interface value: a constant, or an upcast to `Any` of a value whose Go type is no
+         * interface ([anyUpcastValue]: `(3 as Any) as? Circle`, `(n as Any) as? Shape`, `(Point(1, 2) as Any) is Shape`), is `any(g)`, the `any` that `rt.As` / `rt.Is`
+         * would get (Go asserts only on an interface: `3.(*Circle)` and `n.(*Circle)` do not compile). Any other operand is [g].
+         */
+        private fun assertOperand(arg: IrExpression, g: GoExpr): GoExpr {
+            val concrete = arg is IrConst || anyUpcastValue(arg)?.type?.let { t -> TypeMapper.isTypeParam(t) || !TypeMapper.isGoAny(t) && !TypeMapper.isInterface(t) } == true
+            return if (concrete && !(g is Conversion && g.type == GoType.Any())) Conversion(GoType.Any(), g, g.pos) else g
+        }
+
         /** [g], the Go value of the operand [arg] of a type test or cast, as the `any` that a Go type assertion takes: a box is unwrapped (`rt.AnyOrNil`, nil for null). */
         private fun castOperand(arg: IrExpression, g: GoExpr, target: IrType): GoExpr =
             if (valueOperand(arg) == ValueOperand.BOXED) Call(Selector(Ident(imports.use(Templates.RT)), "AnyOrNil"), listOf(g), pos = g.pos) else anyOf(arg, g, target)
@@ -3726,27 +3768,29 @@ class IrToGo(
             // `null as T?`, `null as? T`: null of the result type; `null as T`: the NullPointerException of `rt.As`
             if (kind == ValueOperand.NULL) return if (safe || nullable) typedNil(target.makeNullable()) else Call(Selector(rt, "As"), listOf(Ident("nil", p), to), targs = listOf(goTarget), pos = p)
             val x = expr(arg) ?: return null
+            // P-392: the value as it goes into an `any` keeps its Kotlin type (`3L as Int` is the ClassCastException of `rt.As[int](int64(3), ...)`, `2.5f as Number` a float32)
+            val ax = if (kind == ValueOperand.VALUE) typedForAny(arg, x) else x
             // P-352: `n as Number` (`as? Number`, `as Number?`) of a number is the value as an `any` (a box its value, or nil: null passes `as?` and `as Number?`);
             // of a Char, String, ... (or `as Number` of a null box) the rt cast that fails as Kotlin's does
             if (TypeMapper.isNumber(target)) {
-                if (instance && kind == ValueOperand.VALUE) return Conversion(GoType.Any(), x, p)
-                val v = if (kind == ValueOperand.BOXED) Call(Selector(rt, "AnyOrNil"), listOf(x), pos = p) else x
+                if (instance && kind == ValueOperand.VALUE) return Conversion(GoType.Any(), ax, p)
+                val v = if (kind == ValueOperand.BOXED) Call(Selector(rt, "AnyOrNil"), listOf(x), pos = p) else ax
                 if (instance && (safe || nullable)) return v
                 return numberCast(e, v)
             }
             if (kind == ValueOperand.VALUE) {
                 if (instance) return when {
-                    TypeMapper.isAny(target) -> Conversion(GoType.Any(), x, p)
+                    TypeMapper.isAny(target) -> Conversion(GoType.Any(), ax, p)
                     // the box of the value (`rt.Ptr`, see [box]): an untyped constant whose Go default type is not the target's gets the type argument
                     safe || nullable -> Call(Selector(rt, "Ptr"), listOf(x), targs = if (TypeMapper.fqName(target) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(x)) emptyList() else listOf(goTarget), pos = p)
                     else -> x
                 }
                 return when {
                     // `"x" as? Int`: null; the operand is evaluated unless it is a literal
-                    safe -> if (literal) typedNil(target.makeNullable()) else Call(Selector(rt, if (boxTarget) "AsPtrOrNil" else "AsOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
+                    safe -> if (literal) typedNil(target.makeNullable()) else Call(Selector(rt, if (boxTarget) "AsPtrOrNil" else "AsOrNil"), listOf(ax), targs = listOf(goTarget), pos = p)
                     // `"x" as Int` / `"x" as Int?`: the ClassCastException of the run-time cast
-                    nullable -> Call(Selector(rt, if (boxTarget) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(x, to), targs = listOf(goTarget), pos = p)
-                    else -> Call(Selector(rt, "As"), listOf(x, to), targs = listOf(goTarget), pos = p)
+                    nullable -> Call(Selector(rt, if (boxTarget) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(ax, to), targs = listOf(goTarget), pos = p)
+                    else -> Call(Selector(rt, "As"), listOf(ax, to), targs = listOf(goTarget), pos = p)
                 }
             }
             // a box: null passes `as?` and `as T?`, `as T` is the NullPointerException of `rt.As`

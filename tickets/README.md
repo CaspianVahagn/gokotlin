@@ -569,7 +569,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-389 | Research: closed-world `gokt build --prod` (static devirtualisation, with or instead of PGO) | P-379, P-198d | research |
 | [x] | P-390 | Cross-package default that calls a private `inline fun` fails (Q907; before beta) | — | major |
 | [x] | P-391 | Star projection of a generic class from another package: internal error (Q913; before beta) | — | major |
-| [ ] | P-392 | Safe cast of a constant upcast to `Any` is a type assertion on an untyped constant (Q925; before beta) | — | major |
+| [x] | P-392 | Safe cast of a constant upcast to `Any` is a type assertion on an untyped constant (Q925; before beta) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
