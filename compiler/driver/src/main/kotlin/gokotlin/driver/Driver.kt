@@ -226,6 +226,8 @@ object Driver {
         }
         // P-293: a Kotlin Pair where a slog key-value function expects a key is a warning, at the Pair, before the inliner moves it
         gokotlin.backend.KeyValuePairs.check(fe.userFiles, diagnostics)
+        // P-407: a gokotlin.sql transaction whose block runs a single statement is a warning, at the call, before the inliner splices the block in
+        gokotlin.backend.SingleStatementTransactions.check(fe.userFiles, diagnostics)
         Phases.run(fe.irModule, ctx)
         val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)

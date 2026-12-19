@@ -41,3 +41,13 @@ caught ctx boom
 ctx rollback: [apple, pear, plum, t1, t2, t3, normal, ctx1]
 caught conn boom
 conn: [apple, pear, plum, t1, t2, t3, normal, ctx1, conn1]
+read: 9 apple
+read ctx: 7/9
+read conn: [apple, pear, plum]
+write inside readTransaction on modernc: no error
+modernc ignores ReadOnly: [apple, pear, plum, t1, t2, t3, normal, ctx1, conn1, ro-written]
+caught read boom
+read rollback: [apple, pear, plum, t1, t2, t3, normal, ctx1, conn1, ro-written]
+honoured read: 1
+honoured write: attempt to write a readonly database (8)
+honoured after: [a, c, d]

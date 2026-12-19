@@ -6,6 +6,7 @@ import go.database.sql.*
 import go.time.Time
 import gokotlin.GoBlankImport
 import gokotlin.sql.*
+import go.example.com.rodriver.open as openReadOnlyHonoured
 
 // P-279: gokotlin.sql reads on modernc.org/sqlite: queryAll, queryFirst, queryFirstOrNull, forEachRow, the ctx forms, Tx, isNoRows, NULL into Long?.
 class Item(val id: Long, val name: String, val qty: Long?)
@@ -70,6 +71,13 @@ fun earlyReturn(db: DB, name: String): String {
         if (name.startsWith("e")) return "returned"
     }
     return "finished"
+}
+
+// P-407: several reads in one read-only transaction (one snapshot)
+fun countAndFirst(db: DB): String = db.readTransaction {
+    val n = queryValue<Long>("SELECT count(*) FROM item")
+    val first = queryValue<String>("SELECT name FROM item ORDER BY id LIMIT 1")
+    "$n $first"
 }
 
 fun main() {
@@ -263,4 +271,64 @@ fun main() {
     }
     conn2.close()
     dump(db, "conn")
+
+    // P-407: readTransaction reads, also in the ctx form and on a Conn
+    println("read: ${countAndFirst(db)}")
+    println("read ctx: " + db.readTransaction(ctx) {
+        val noQty = queryValue<Long>(ctx, "SELECT count(*) FROM item WHERE qty IS NULL")
+        val all = queryValue<Long>(ctx, "SELECT count(*) FROM item")
+        "$noQty/$all"
+    })
+    val conn3 = db.conn(ctx)
+    println("read conn: " + conn3.readTransaction(ctx) {
+        val names = queryAll(ctx, "SELECT name FROM item WHERE id <= ? ORDER BY id", 2) {
+            var n = ""
+            scan(ptr(n))
+            n
+        }
+        names + queryValue<String>(ctx, "SELECT name FROM item WHERE id = 3")
+    })
+    conn3.close()
+    // modernc.org/sqlite ignores TxOptions.ReadOnly: a write inside a readTransaction is committed like in any transaction
+    db.readTransaction {
+        exec("INSERT INTO item (name) VALUES (?)", "ro-written")
+        println("write inside readTransaction on modernc: no error")
+    }
+    dump(db, "modernc ignores ReadOnly")
+    // rollback on an exception, as transaction { }
+    try {
+        db.readTransaction {
+            exec("INSERT INTO item (name) VALUES (?)", "ro-lost")
+            throw IllegalStateException("read boom")
+        }
+    } catch (e: IllegalStateException) {
+        println("caught ${e.message}")
+    }
+    dump(db, "read rollback")
+
+    // a driver that honours ReadOnly (rodriver: modernc with PRAGMA query_only during a read-only transaction, as PostgreSQL / MySQL do it):
+    // reads work, a write inside is the driver's error and the transaction is rolled back; a normal transaction writes afterwards
+    val ro = openReadOnlyHonoured("sqlite", ":memory:")
+    ro.setMaxOpenConns(1)
+    ro.exec("CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    ro.exec("INSERT INTO item (name) VALUES (?)", "a")
+    try {
+        ro.readTransaction {
+            println("honoured read: ${queryValue<Long>("SELECT count(*) FROM item")}")
+            exec("INSERT INTO item (name) VALUES (?)", "b")
+            println("not reached")
+        }
+    } catch (e: GoError) {
+        println("honoured write: ${e.message}")
+    }
+    ro.transaction {
+        exec("INSERT INTO item (name) VALUES (?)", "c")
+        exec("INSERT INTO item (name) VALUES (?)", "d")
+    }
+    println("honoured after: " + ro.queryAll("SELECT name FROM item ORDER BY id") {
+        var n = ""
+        scan(ptr(n))
+        n
+    })
+    ro.close()
 }

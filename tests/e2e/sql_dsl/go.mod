@@ -2,7 +2,12 @@ module example.com/sql_dsl
 
 go 1.26.0
 
-require github.com/CaspianVahagn/gokotlin/rt v0.0.0
+require (
+	example.com/rodriver v0.0.0
+	github.com/CaspianVahagn/gokotlin/rt v0.0.0
+)
+
+replace example.com/rodriver => ./rodriver
 
 replace github.com/CaspianVahagn/gokotlin/rt => ../../../rt
 

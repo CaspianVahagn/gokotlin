@@ -1,0 +1,8 @@
+sql_transaction_single_statement.kt:17:40: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:22:8: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:28:32: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:32:57: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:41:10: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the Conn, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:48:10: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the Conn, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:53:44: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
+sql_transaction_single_statement.kt:64:8: warning: this transaction runs a single statement; a single statement is atomic on its own: call it on the DB, or keep the transaction for consistency with the surrounding code
