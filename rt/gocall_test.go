@@ -911,3 +911,40 @@ func TestMakePairResults(t *testing.T) {
 		t.Fatalf("components = %v", p)
 	}
 }
+
+// TestValidUTF8 (P-403): the JVM decoder's replacement of malformed UTF-8, one U+FFFD per maximal subpart of an ill-formed sequence.
+func TestValidUTF8(t *testing.T) {
+	const r = "\uFFFD"
+	for _, tc := range []struct {
+		name string
+		in   []byte
+		want string
+	}{
+		{"valid", []byte("héllo €𝄞"), "héllo €𝄞"},
+		{"empty", []byte{}, ""},
+		{"stray byte", []byte{0xFF, 'A'}, r + "A"},
+		{"two bad bytes are two", []byte{0xFF, 0xFF}, r + r},
+		{"run of continuation bytes", []byte{0x80, 0x80, 0x80}, r + r + r},
+		{"truncated 3-byte then ascii", []byte{0xE2, 0x82, 'A'}, r + "A"},
+		{"truncated 3-byte at the end", []byte{'A', 0xE2, 0x82}, "A" + r},
+		{"truncated 4-byte", []byte{0xF0, 0x9F, 0x98, 'x'}, r + "x"},
+		{"lead then lead", []byte{0xE2, 0xE2, 0x82, 0xAC}, r + "\u20AC"},
+		{"overlong C0 80", []byte{0xC0, 0x80}, r + r},
+		{"overlong E0 80 80", []byte{0xE0, 0x80, 0x80}, r + r + r},
+		{"surrogate ED A0 80 is one on the JVM", []byte{0xED, 0xA0, 0x80}, r},
+		{"surrogate prefix ED A0 A", []byte{0xED, 0xA0, 'A'}, r + "A"},
+		{"above U+10FFFF F4 90 80 80", []byte{0xF4, 0x90, 0x80, 0x80}, r + r + r + r},
+		{"F5", []byte{0xF5, 0x80}, r + r},
+		{"mixed", []byte{0xFF, 'A', 0xC3, 0xA9, 0xC3}, r + "Aé" + r},
+	} {
+		if got := string(ValidUTF8(tc.in)); got != tc.want {
+			t.Errorf("%s: ValidUTF8(% x) = %q, want %q", tc.name, tc.in, got, tc.want)
+		}
+	}
+	if b := []byte("ok"); &ValidUTF8(b)[0] != &b[0] {
+		t.Error("valid input is returned as it is, without a copy")
+	}
+	if got := DecodeToString([]int8{-1, 65}); got != r+"A" {
+		t.Errorf("DecodeToString = %q", got)
+	}
+}

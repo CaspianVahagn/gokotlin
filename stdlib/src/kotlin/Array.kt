@@ -609,20 +609,20 @@ public fun String.encodeToByteArray(): ByteArray
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EncodeToByteArray(\$0)")
 public fun String.toByteArray(): ByteArray
 
-/** The string that the UTF-8 bytes spell (a copy). */
+/** The string that the UTF-8 bytes spell (a copy); each malformed sequence is one U+FFFD as on the JVM (`rt.ValidUTF8`, P-403). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.DecodeToString(\$0)")
 public fun ByteArray.decodeToString(): String
 
 /**
  * The string that the bytes `[startIndex, endIndex)` spell (P-312): Go's `string(b[startIndex:endIndex])`, one conversion and no copy of the range before it,
  * so `m[bytes.decodeToString(a, b)]` is a map read without an allocation (Go reads `m[string(b)]` in place). A range outside the array is a Go slice-bounds
- * panic (Kotlin throws `IndexOutOfBoundsException`); malformed UTF-8 is kept byte for byte, as in [decodeToString]. Kotlin's `throwOnInvalidSequence` is not there.
+ * panic (Kotlin throws `IndexOutOfBoundsException`); malformed UTF-8 becomes U+FFFD, as in [decodeToString]. Kotlin's `throwOnInvalidSequence` is not there.
  */
-@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:\$2]))")
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.ValidUTF8(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:\$2])))")
 public fun ByteArray.decodeToString(startIndex: Int, endIndex: Int): String
 
 /** As `decodeToString(startIndex, size)` (P-312). */
-@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:]))")
+@GoIntrinsic("string(`github.com/CaspianVahagn/gokotlin/rt`.ValidUTF8(`github.com/CaspianVahagn/gokotlin/rt`.Bytes(\$0[\$1:])))")
 public fun ByteArray.decodeToString(startIndex: Int): String
 
 /**

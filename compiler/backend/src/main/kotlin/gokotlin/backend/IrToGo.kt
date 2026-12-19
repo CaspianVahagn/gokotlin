@@ -5009,9 +5009,9 @@ class IrToGo(
         }
 
         /**
-         * P-291 (X8, Q678): `decodeToString()` of the `[]byte` of a Go call (`rt.DecodeToString(rt.Int8s(b))`) is `string(b)`. rt.DecodeToString is
-         * `string(Bytes(x))` and rt.Bytes undoes rt.Int8s (both are views of the same memory), so the two are the same conversion of the same bytes, invalid
-         * UTF-8 included. Null for any other expression.
+         * P-291 (X8, Q678): `decodeToString()` of the `[]byte` of a Go call (`rt.DecodeToString(rt.Int8s(b))`) is `string(rt.ValidUTF8(b))`. rt.DecodeToString is
+         * `string(ValidUTF8(Bytes(x)))` and rt.Bytes undoes rt.Int8s (both are views of the same memory), so the round trip through `[]int8` is dropped; the
+         * malformed UTF-8 replacement stays (P-403), a scan that returns b itself for valid text. Null for any other expression.
          */
         private fun goBytesText(e: GoExpr, p: SourcePos?): GoExpr? {
             val rt = imports.use(Templates.RT)
@@ -5019,7 +5019,7 @@ class IrToGo(
                 c.targs.isEmpty() && c.args.size == 1 && (c.fn as? Selector)?.let { it.sel == name && (it.x as? Ident)?.name == rt } == true
             }?.args?.single()
             val bytes = rtCall(rtCall(e, "DecodeToString"), "Int8s") ?: return null
-            return Conversion(GoType.Named(null, "string"), bytes, p)
+            return Conversion(GoType.Named(null, "string"), Call(Selector(Ident(rt), "ValidUTF8"), listOf(bytes), pos = p), p)
         }
 
         /** `into = target` of a `@GoIntrinsic(target, into = ...)` call in statement position. */

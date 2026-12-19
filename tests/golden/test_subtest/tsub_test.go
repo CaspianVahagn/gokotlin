@@ -145,7 +145,7 @@ func Server(t *testing.T) {
 //line tsub_test.kt:30:37
 			defer body.Close()
 //line tsub_test.kt:30:37
-			_t2 = string(rt.Must(io.ReadAll(body)))
+			_t2 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line tsub_test.kt:30:37
 		}()
 	}

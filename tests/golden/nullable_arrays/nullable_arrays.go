@@ -60,9 +60,9 @@ func main() {
 	rt.Check(os.Remove(f.Name()))
 //line nullable_arrays.kt:23:5
 	var prefix []int8 = nil
-	fmt.Println(string(strconv.AppendInt(rt.Bytes(prefix), 7, 10)))
+	fmt.Println(string(rt.ValidUTF8(strconv.AppendInt(rt.Bytes(prefix), 7, 10))))
 	prefix = rt.EncodeToByteArray("n=")
-	fmt.Println(string(strconv.AppendInt(rt.Bytes(prefix), 7, 10)))
+	fmt.Println(string(rt.ValidUTF8(strconv.AppendInt(rt.Bytes(prefix), 7, 10))))
 //line nullable_arrays.kt:28:5
 	fmt.Println(SizeOf(nil))
 	fmt.Println(SizeOf([]int8{1, 2}))

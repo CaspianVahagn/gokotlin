@@ -212,6 +212,7 @@ public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<T>): List<T>
 }
 
 /** The elements ordered by the value of [selector], smallest first; stable (equal keys keep their order), the receiver is unchanged. */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K): List<T> {
     val result = cloneForSort()
     result.sortStableInPlace { a, b ->
@@ -223,6 +224,7 @@ public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: 
 }
 
 /** As [sortedBy], with the elements of larger keys first; equal keys keep their order. */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> {
     val result = cloneForSort()
     result.sortStableInPlace { a, b ->
@@ -230,6 +232,38 @@ public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline 
         val y = selector(b)
         if (x > y) -1 else if (x < y) 1 else 0
     }
+    return result
+}
+
+/** As [sortedBy] for a `Double` key: NaN is the largest key, -0.0 is less than 0.0 (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sortedBy(crossinline selector: (T) -> Double): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+    return result
+}
+
+/** As [sortedByDescending] for a `Double` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
+    return result
+}
+
+/** As [sortedBy] for a `Float` key: NaN is the largest key, -0.0 is less than 0.0 (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sortedBy(crossinline selector: (T) -> Float): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+    return result
+}
+
+/** As [sortedByDescending] for a `Float` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
     return result
 }
 

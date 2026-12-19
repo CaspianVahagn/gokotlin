@@ -6,6 +6,7 @@ import (
 	"io"
 	"reflect"
 	"runtime"
+	"unicode/utf8"
 )
 
 // Helpers of the code generated for calls into Go (S5-07, docs/spec/06-go-interop.md). A Go function that returns a value and an `error` is called as
@@ -320,8 +321,67 @@ func Int8sList(b [][]byte) [][]int8 {
 // EncodeToByteArray is Kotlin's `String.encodeToByteArray()`: the UTF-8 bytes of s (a copy).
 func EncodeToByteArray(s string) []int8 { return Int8s([]byte(s)) }
 
-// DecodeToString is Kotlin's `ByteArray.decodeToString()`: the bytes of b as a string (UTF-8, a copy).
-func DecodeToString(b []int8) string { return string(Bytes(b)) }
+// DecodeToString is Kotlin's `ByteArray.decodeToString()`: the bytes of b as a string (UTF-8, a copy). Malformed UTF-8 is replaced by U+FFFD as on the JVM
+// (P-403, see ValidUTF8); valid UTF-8 is the plain conversion.
+func DecodeToString(b []int8) string { return string(ValidUTF8(Bytes(b))) }
+
+// ValidUTF8 is b when it is valid UTF-8 (no copy, one scan), else a copy in which every malformed subsequence is one U+FFFD, as the JVM's decoder
+// (`String(bytes, UTF_8)`, Kotlin's `decodeToString()`) replaces it: a "maximal subpart" of an ill-formed sequence (a valid prefix of a well-formed sequence
+// that the next byte does not continue, or a byte that starts none) becomes one replacement, so `E2 82 41` is `\uFFFDA` and `FF FF` is two. Go's
+// `strings.ToValidUTF8` would give one replacement for a whole run, and ranging over a string one per byte of a truncated sequence. The generated code
+// writes `string(rt.ValidUTF8(b))`, which Go still compiles to an allocation-free `m[string(...)]` in a map read (P-312).
+func ValidUTF8(b []byte) []byte {
+	if utf8.Valid(b) {
+		return b
+	}
+	out := make([]byte, 0, len(b)+8)
+	for i := 0; i < len(b); {
+		r, size := utf8.DecodeRune(b[i:])
+		if r != utf8.RuneError || size != 1 {
+			out = append(out, b[i:i+size]...)
+			i += size
+			continue
+		}
+		out = utf8.AppendRune(out, utf8.RuneError)
+		i += malformedLen(b[i:])
+	}
+	return out
+}
+
+// malformedLen is the length of the maximal subpart of an ill-formed sequence at the start of b (b[0] is not the start of a valid sequence): the lead byte
+// and the continuation bytes of its well-formed prefix, at least 1: the maximal subparts of the Unicode standard, as the JDK's UTF-8 decoder counts them
+// (it differs from the standard only for an encoded surrogate, ED A0..BF xx, which is one replacement).
+func malformedLen(b []byte) int {
+	lo, hi := byte(0x80), byte(0xBF) // the range of the second byte
+	var need int                     // continuation bytes of a well-formed sequence
+	switch c := b[0]; {
+	case c >= 0xC2 && c <= 0xDF:
+		need = 1
+	case c == 0xE0:
+		need, lo = 2, 0xA0
+	case c >= 0xE1 && c <= 0xEC, c == 0xEE, c == 0xEF:
+		need = 2
+	case c == 0xED: // the JVM takes ED A0..BF (an encoded surrogate) as a continuation: ED A0 80 is one U+FFFD (Unicode's table would say three)
+		need = 2
+	case c == 0xF0:
+		need, lo = 3, 0x90
+	case c >= 0xF1 && c <= 0xF3:
+		need = 3
+	case c == 0xF4:
+		need, hi = 3, 0x8F
+	default: // a stray continuation byte, C0, C1, F5..FF
+		return 1
+	}
+	n := 1
+	for n <= need && n < len(b) {
+		if b[n] < lo || b[n] > hi {
+			break
+		}
+		lo, hi = 0x80, 0xBF
+		n++
+	}
+	return n
+}
 
 // The wrappers of a Kotlin body whose exception is a Go `error` (Try*, TryImpl*, the lambdas of Caught / CaughtValue): the body returns the values and may throw. A
 // Throwable that the body throws is the `error` that Go gets (the values are then the zero values); a panic that is not a Throwable is not Kotlin's and goes on.

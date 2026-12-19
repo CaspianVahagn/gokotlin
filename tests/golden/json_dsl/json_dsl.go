@@ -60,13 +60,13 @@ func ParseSeen(text string) (result map[string]string) {
 //line json_dsl.kt:18:1
 func EncodeBody(o *Order) string {
 //line json_dsl.kt:18:46
-	return string(rt.Must(json.Marshal(o)))
+	return string(rt.ValidUTF8(rt.Must(json.Marshal(o))))
 }
 
 //line json_dsl.kt:20:1
 func Pretty(o *Order) string {
 //line json_dsl.kt:20:50
-	return string(rt.Must(json.MarshalIndent(o, "", "  ")))
+	return string(rt.ValidUTF8(rt.Must(json.MarshalIndent(o, "", "  "))))
 }
 
 //line json_dsl.kt:22:1
@@ -211,7 +211,7 @@ func main() {
 {"id":2,"item":"x"}
 `), func(it *Order) {
 //line json_dsl.kt:66:78
-		fmt.Println(string(rt.Must(json.Marshal(it))))
+		fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(it)))))
 	})
 //line json_dsl.kt:67:5
 	buf := &bytes.Buffer{}

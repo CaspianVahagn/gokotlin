@@ -153,7 +153,50 @@ public inline fun <T : Comparable<T>> MutableList<T>.sortDescending() {
     }
 }
 
+/** Sorts the list in place in the order of `compareTo`: NaN last, -0.0 before 0.0 (`rt.SortInPlace`; `slices.Sort` would put NaN first, P-402). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+public fun MutableList<Double>.sort()
+
+/** Sorts the list in place, largest first, NaN first (as `Double.compareTo`, P-402); equal elements keep their order. */
+public inline fun MutableList<Double>.sortDescending() {
+    sortStableInPlace { a, b -> b.compareTo(a) }
+}
+
+/** As [sortBy] for a `Double` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> MutableList<T>.sortBy(crossinline selector: (T) -> Double) {
+    sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+}
+
+/** As [sortByDescending] for a `Double` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> MutableList<T>.sortByDescending(crossinline selector: (T) -> Double) {
+    sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
+}
+
+/** Sorts the list in place in the order of `compareTo`: NaN last, -0.0 before 0.0 (`rt.SortInPlace`; `slices.Sort` would put NaN first, P-402). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+public fun MutableList<Float>.sort()
+
+/** Sorts the list in place, largest first, NaN first (as `Float.compareTo`, P-402); equal elements keep their order. */
+public inline fun MutableList<Float>.sortDescending() {
+    sortStableInPlace { a, b -> b.compareTo(a) }
+}
+
+/** As [sortBy] for a `Float` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> MutableList<T>.sortBy(crossinline selector: (T) -> Float) {
+    sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+}
+
+/** As [sortByDescending] for a `Float` key: NaN is the largest key (P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> MutableList<T>.sortByDescending(crossinline selector: (T) -> Float) {
+    sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
+}
+
 /** Sorts the list in place by the value of [selector], smallest first; stable (equal keys keep their order). */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> MutableList<T>.sortBy(crossinline selector: (T) -> K) {
     sortStableInPlace { a, b ->
         val x = selector(a)
@@ -163,6 +206,7 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortBy(crossinline selec
 }
 
 /** As [sortBy], with the elements of larger keys first; equal keys keep their order. */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossinline selector: (T) -> K) {
     sortStableInPlace { a, b ->
         val x = selector(a)

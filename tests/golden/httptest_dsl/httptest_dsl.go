@@ -32,7 +32,7 @@ func App() http.Handler {
 //line httptest_dsl.kt:10:5
 	mux.HandleFunc("POST /echo", func(w http.ResponseWriter, r *http.Request) {
 //line httptest_dsl.kt:10:31
-		_t1 := string(rt.Must(io.ReadAll(r.Body)))
+		_t1 := string(rt.ValidUTF8(rt.Must(io.ReadAll(r.Body))))
 //line httptest_dsl.kt:10:31
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line httptest_dsl.kt:10:31
@@ -172,7 +172,7 @@ func main() {
 //line httptest_dsl.kt:33:14
 					defer body.Close()
 //line httptest_dsl.kt:33:14
-					_t9 = string(rt.Must(io.ReadAll(body)))
+					_t9 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:33:14
 				}()
 			}
@@ -208,7 +208,7 @@ func Tail() {
 //line httptest_dsl.kt:43:62
 			defer body.Close()
 //line httptest_dsl.kt:43:62
-			_t3 = string(rt.Must(io.ReadAll(body)))
+			_t3 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:43:62
 		}()
 	}
@@ -240,7 +240,7 @@ func Middle() {
 //line httptest_dsl.kt:50:61
 					defer body.Close()
 //line httptest_dsl.kt:50:61
-					_t3 = string(rt.Must(io.ReadAll(body)))
+					_t3 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:50:61
 				}()
 			}

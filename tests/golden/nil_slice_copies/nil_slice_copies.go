@@ -34,7 +34,7 @@ func NewDoc(names []string, ints []int, longs []int64, doubles []float64, floats
 //line nil_slice_copies.kt:21:1
 func Json(x any) string {
 //line nil_slice_copies.kt:21:47
-	return string(rt.Must(json.Marshal(x)))
+	return string(rt.ValidUTF8(rt.Must(json.Marshal(x))))
 }
 
 //line nil_slice_copies.kt:23:1
@@ -49,7 +49,7 @@ func main() {
 	d := NewDoc([]string{"x"}, []int{1}, []int64{1}, []float64{1.0}, []float32{1.0}, []int16{1}, []bool{true}, []rune{'a'}, []int8{1})
 	rt.Check(json.Unmarshal([]byte(`{"names": null, "ints": null, "longs": null, "doubles": null, "floats": null, "shorts": null, "bools": null, "chars": null, "bytes": null}`), d))
 //line nil_slice_copies.kt:34:5
-	fmt.Println(string(rt.Must(json.Marshal(d.Names))) + " " + strconv.Itoa(len(d.Names)) + " " + string(rt.Must(json.Marshal(d.Ints))) + " " + strconv.Itoa(len(d.Ints)))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(d.Names)))) + " " + strconv.Itoa(len(d.Names)) + " " + string(rt.ValidUTF8(rt.Must(json.Marshal(d.Ints)))) + " " + strconv.Itoa(len(d.Ints)))
 //line nil_slice_copies.kt:37:5
 	names := append([]string{}, d.Names...)
 	Report("Array.copyOf", rt.SliceOrNil(names))
@@ -84,7 +84,7 @@ func main() {
 	Report("ByteArray.toList", append([]int8{}, d.Bytes...))
 //line nil_slice_copies.kt:71:5
 	none := rt.Must(filepath.Glob("/gokotlin-p204-no-such-dir/*"))
-	fmt.Println(string(rt.Must(json.Marshal(none))) + " " + strconv.Itoa(len(none)))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(none)))) + " " + strconv.Itoa(len(none)))
 	Report("List.toTypedArray", append([]string{}, none...))
 	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line nil_slice_copies.kt:74:71

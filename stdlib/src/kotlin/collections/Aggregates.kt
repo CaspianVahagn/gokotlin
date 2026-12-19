@@ -194,7 +194,104 @@ public inline fun <T : Comparable<T>> List<T>.max(): T {
     return best
 }
 
-/** The first element with the smallest key; fails on an empty list (S4-02). Doubles: NaN keys are not ordered as in Kotlin (see dialect.md). */
+/** As [List.min] of `Double`s: NaN if any element is NaN, -0.0 is less than 0.0 (Go's `min`, as Kotlin; P-402). */
+public inline fun List<Double>.min(): Double {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        best = minOf(best, element)
+    }
+    return best
+}
+
+/** As [List.max] of `Double`s: NaN if any element is NaN, -0.0 is less than 0.0 (Go's `max`, as Kotlin; P-402). */
+public inline fun List<Double>.max(): Double {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        best = maxOf(best, element)
+    }
+    return best
+}
+
+/** As [List.minOrNull] of `Double`s: NaN if any element is NaN, -0.0 is less than 0.0 (P-402). */
+public inline fun List<Double>.minOrNull(): Double? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        best = minOf(best, element)
+    }
+    return best
+}
+
+/** As [List.maxOrNull] of `Double`s: NaN if any element is NaN, -0.0 is less than 0.0 (P-402). */
+public inline fun List<Double>.maxOrNull(): Double? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        best = maxOf(best, element)
+    }
+    return best
+}
+
+/** As [List.min] of `Float`s: NaN if any element is NaN, -0.0 is less than 0.0 (Go's `min`, as Kotlin; P-402). */
+public inline fun List<Float>.min(): Float {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        best = minOf(best, element)
+    }
+    return best
+}
+
+/** As [List.max] of `Float`s: NaN if any element is NaN, -0.0 is less than 0.0 (Go's `max`, as Kotlin; P-402). */
+public inline fun List<Float>.max(): Float {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        best = maxOf(best, element)
+    }
+    return best
+}
+
+/** As [List.minOrNull] of `Float`s: NaN if any element is NaN, -0.0 is less than 0.0 (P-402). */
+public inline fun List<Float>.minOrNull(): Float? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        best = minOf(best, element)
+    }
+    return best
+}
+
+/** As [List.maxOrNull] of `Float`s: NaN if any element is NaN, -0.0 is less than 0.0 (P-402). */
+public inline fun List<Float>.maxOrNull(): Float? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        best = maxOf(best, element)
+    }
+    return best
+}
+
+/** The first element with the smallest key; fails on an empty list (S4-02). Double and Float keys have their own overloads below (NaN ordering, P-402). */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.minBy(selector: (T) -> K): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
@@ -212,6 +309,7 @@ public inline fun <T, K : Comparable<K>> List<T>.minBy(selector: (T) -> K): T {
 }
 
 /** The first element with the largest key; fails on an empty list (S4-02). */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.maxBy(selector: (T) -> K): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
@@ -221,6 +319,158 @@ public inline fun <T, K : Comparable<K>> List<T>.maxBy(selector: (T) -> K): T {
     for (i in 1 until size) {
         val key = selector(this[i])
         if (key > bestKey) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.minBy] for a `Double` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.minBy(selector: (T) -> Double): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order < 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.minByOrNull] for a `Double` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.minByOrNull(selector: (T) -> Double): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order < 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.maxBy] for a `Double` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxBy(selector: (T) -> Double): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order > 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.maxByOrNull] for a `Double` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxByOrNull(selector: (T) -> Double): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order > 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.minBy] for a `Float` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.minBy(selector: (T) -> Float): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order < 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.minByOrNull] for a `Float` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.minByOrNull(selector: (T) -> Float): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order < 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.maxBy] for a `Float` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxBy(selector: (T) -> Float): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order > 0) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** As [List.maxByOrNull] for a `Float` key: NaN is the largest key (`compareTo`, P-402). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.maxByOrNull(selector: (T) -> Float): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        val order = key.compareTo(bestKey) // a variable: `key.compareTo(bestKey) > 0` would be the IEEE `key > bestKey`
+        if (order > 0) {
             best = this[i]
             bestKey = key
         }
@@ -300,6 +550,7 @@ public inline fun <T : Comparable<T>> List<T>.maxOrNull(): T? {
     return best
 }
 
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.minByOrNull(selector: (T) -> K): T? {
     if (isEmpty()) {
         return null
@@ -316,6 +567,7 @@ public inline fun <T, K : Comparable<K>> List<T>.minByOrNull(selector: (T) -> K)
     return best
 }
 
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.maxByOrNull(selector: (T) -> K): T? {
     if (isEmpty()) {
         return null

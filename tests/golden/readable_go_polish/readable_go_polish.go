@@ -17,7 +17,7 @@ import (
 func FirstLine(path string) string {
 	f := rt.NonNil(rt.Must(os.Open(path)), "os.Open")
 	defer f.Close()
-	text := string(rt.Must(io.ReadAll(f)))
+	text := string(rt.ValidUTF8(rt.Must(io.ReadAll(f))))
 	text_1 := text
 //line readable_go_polish.kt:25:21
 	index := strings.Index(text_1, "\n")
@@ -48,7 +48,7 @@ func Reopened(a string, b string) string {
 	}()
 	_ = f.Close()
 	f = rt.NonNil(rt.Must(os.Open(b)), "os.Open")
-	return strconv.Itoa(len(string(rt.Must(io.ReadAll(f)))))
+	return strconv.Itoa(len(string(rt.ValidUTF8(rt.Must(io.ReadAll(f))))))
 }
 
 //line readable_go_polish.kt:51:1
@@ -80,7 +80,7 @@ func QuietClose(c io.Closer) {
 func BodyOf(r io.ReadCloser) string {
 	body := rt.NotNil(r)
 	defer body.Close()
-	return string(rt.Must(io.ReadAll(body)))
+	return string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 }
 
 //line readable_go_polish.kt:86:1
@@ -90,7 +90,7 @@ func BodyOfParam(body io.ReadCloser) string {
 		_ = body.Close()
 //line readable_go_polish.kt:87:5
 	}()
-	return string(rt.Must(io.ReadAll(body)))
+	return string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 }
 
 //line readable_go_polish.kt:95:1
@@ -162,8 +162,8 @@ func main() {
 	fmt.Println(Exists(path))
 	fmt.Println(Exists(dir + "/nope"))
 //line readable_go_polish.kt:135:5
-	fmt.Println(len(string(rt.Must(os.ReadFile(path)))))
-	rt.Must(os.ReadFile(path))
+	fmt.Println(len(string(rt.ValidUTF8(rt.Must(os.ReadFile(path))))))
+	rt.ValidUTF8(rt.Must(os.ReadFile(path)))
 	_, _ = os.ReadFile(path)
 	_ = os.RemoveAll(dir + "/none")
 //line readable_go_polish.kt:140:5

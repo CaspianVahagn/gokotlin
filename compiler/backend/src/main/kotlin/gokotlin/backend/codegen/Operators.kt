@@ -67,6 +67,12 @@ object Operators {
                 val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr
                 return ok(Call(Selector(Ident(imports.use(Templates.RT)), if (target == "kotlin.Int") "DoubleToInt" else "DoubleToLong"), listOf(arg), pos = pos))
             }
+            // P-406 (Q827): `Double.toByte()` / `toShort()` are `toInt().toByte()` / `toInt().toShort()`: the saturating toInt, then the low bits (a plain Go
+            // conversion of NaN or of an out of range value is implementation defined)
+            if ((owner == "kotlin.Double" || owner == "kotlin.Float") && (target == "kotlin.Byte" || target == "kotlin.Short") && !recv.isConst) {
+                val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr
+                return ok(Conversion(go(target) ?: return fail(), Call(Selector(Ident(imports.use(Templates.RT)), "DoubleToInt"), listOf(arg), pos = pos), pos))
+            }
             // P-07: `Double.toUInt()` / `toULong()` saturate like `toInt()` (rt.DoubleToULong); `toUByte()` / `toUShort()` go through the Int
             if ((owner == "kotlin.Double" || owner == "kotlin.Float") && target in UNSIGNED && !recv.isConst) {
                 val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr

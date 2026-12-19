@@ -1,0 +1,46 @@
+// P-402 (Q497): the order of NaN and -0.0 in the MutableList / List forms is Double.compareTo's (NaN greatest, -0.0 < 0.0), as DoubleArray.
+class P(val name: String, val d: Double)
+class Q(val name: String, val f: Float)
+
+fun main() {
+    val nan = 0.0 / 0.0
+    val l = mutableListOf(1.0, nan, 3.0, 2.0)
+    l.sortDescending(); println(l)
+    l.sort(); println(l)
+    println(listOf(1.0, nan, 3.0, 2.0).sorted())
+    println(listOf(1.0, nan, 3.0, 2.0).sortedDescending())
+    println(listOf(1.0, nan, 3.0).maxOrNull())
+    println(listOf(1.0, nan, 3.0).minOrNull())
+    println(listOf(1.0, nan, 3.0).max())
+    println(listOf(1.0, nan, 3.0).min())
+    println(listOf(0.0, -0.0).max())
+    println(listOf(0.0, -0.0).min())
+    println(listOf(-0.0, 0.0).sorted())
+
+    val ps = listOf(P("a", 1.0), P("n", nan), P("c", 3.0), P("b", 2.0))
+    println(ps.sortedBy { it.d }.map { it.name })
+    println(ps.sortedByDescending { it.d }.map { it.name })
+    println(ps.maxByOrNull { it.d }?.name)
+    println(ps.minByOrNull { it.d }?.name)
+    println(ps.maxBy { it.d }.name)
+    println(ps.minBy { it.d }.name)
+    println(ps.maxOf { it.d })
+    println(ps.minOf { it.d })
+    val m = ps.toMutableList()
+    m.sortBy { it.d }; println(m.map { it.name })
+    m.sortByDescending { it.d }; println(m.map { it.name })
+
+    val fnan = nan.toFloat()
+    val fl = mutableListOf(1.0f, fnan, 3.0f, 2.0f)
+    fl.sortDescending(); println(fl)
+    fl.sort(); println(fl)
+    println(listOf(1.0f, fnan, 3.0f).maxOrNull())
+    println(listOf(1.0f, fnan, 3.0f).minOrNull())
+    val qs = listOf(Q("a", 1.0f), Q("n", fnan), Q("c", 3.0f))
+    println(qs.sortedBy { it.f }.map { it.name })
+    println(qs.sortedByDescending { it.f }.map { it.name })
+
+    val ints = mutableListOf(3, 1, 2)
+    ints.sortDescending(); println(ints)
+    println(listOf(3, 1, 2).sortedBy { it }.maxOrNull())
+}

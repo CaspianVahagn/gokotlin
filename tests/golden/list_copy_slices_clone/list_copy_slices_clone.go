@@ -189,9 +189,9 @@ func main() {
 	noneCopy := append([]string{}, none...)
 	fmt.Println(noneCopy == nil)
 	fmt.Println(rt.ToStringNull(noneCopy))
-	fmt.Println(string(rt.Must(json.Marshal(append([]string{}, none...)))))
-	fmt.Println(string(rt.Must(json.Marshal(rt.Ptr(append([]string{}, none...))))))
-	fmt.Println(string(rt.Must(json.Marshal(append([]int{}, empty...)))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(append([]string{}, none...))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.Ptr(append([]string{}, none...)))))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(append([]int{}, empty...))))))
 //line list_copy_slices_clone.kt:106:5
 	ages := map[string]int{"ann": 31}
 	fmt.Println(rt.ToString(append([]int{}, rt.Values(ages)...)))
