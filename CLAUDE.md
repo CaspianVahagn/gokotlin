@@ -10,7 +10,7 @@ Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, typ
 | Master plan, dialect rules D1–D22 | `gokotlin-implementation-plan.md` |
 | Locked decisions (stack, versions, scope) | `docs/spec/00-decisions.md` |
 | Diagram-first spec per area | `docs/spec/01-…07-*.md` |
-| Tickets (index + order) | `tickets/README.md`, open in `tickets/tbd/`, finished in `tickets/done/` |
+| Tickets (index + order) | `tickets/README.md`, open in `tickets/tbd/`, finished in `tickets/done/`, parked / not now in `tickets/revisit_refine/` (`[-]`, owner moves them back) |
 | Won't-fix decisions (and, from P-269, release notes) | `CHANGELOG.md` |
 | Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC); closed rows move to `docs/close_questions.md` |
 | ADRs | `docs/adr/NNNN-title.md` |

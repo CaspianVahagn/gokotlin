@@ -25,3 +25,8 @@ Installing `gokt` or `gokt-bind` fetches only the `gokt`, `bind` and `rt` module
 - Deviations: tag scheme not implemented (see above); docs/release.md only notes ADR-0037 and the quiet output.
 - Findings: Q427, Q428.
 - Open: ADR-0037 decision; acceptance 1 (ADR with the chosen scheme, scripts follow) after it; acceptance 2 (fresh container, `GOFLAGS=-x`) at the first release after P-95, the mechanism is proven locally; acceptance 3 met for the launcher and JVM CLI paths (see verification).
+
+## Completion note (2026-12-19)
+- Summary: closed by P-95 (ADR-0037 accepted 2026-12-18, implemented, released as `0.13.0-alpha`). The partial note above covers the quiet `go install` / `go mod download`.
+- Verification of the remaining criteria: fresh `golang:1.26` container, `GOFLAGS=-x go install github.com/CaspianVahagn/gokotlin/gokt@v0.13.0-alpha`: the root is probed (`.info` 404) and no root zip is fetched; the module cache holds `gokt` and `rt` only (`tickets/done/P-95-*.md`, "Release check"). ADR-0037, `docs/release.md` and `scripts/` follow the scheme (P-95).
+- Deviations: none beyond the split into P-95.

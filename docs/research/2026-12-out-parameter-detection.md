@@ -1,6 +1,6 @@
 # Out-parameter detection in gokt-bind (P-310 phase 1 spike)
 
-Date: 2026-12-17. Ticket: [P-310](../../tickets/tbd/P-310-pointer-syntax-design.md), phase 1. Prototype: `bind/internal/outparams/` (not wired into `gokt-bind`).
+Date: 2026-12-17. Ticket: [P-310](../../tickets/revisit_refine/P-310-pointer-syntax-design.md), phase 1. Prototype: `bind/internal/outparams/` (not wired into `gokt-bind`).
 
 ## Question
 

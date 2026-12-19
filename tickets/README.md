@@ -1,6 +1,7 @@
 # Tickets: gokotlin 0.1.0 POC (M0–M3)
 
 Workflow: open tickets live in `tickets/tbd/`. When done, append a **Completion note** (see `TEMPLATE.md`), move the file to `tickets/done/` and tick it here.
+Parked or not to be done now (owner, 2026-12-19): `tickets/revisit_refine/`, marked `[-]` here; they are not picked as next tickets until the owner moves them back to `tickets/tbd/`.
 Order = index order, respecting `Depends on`. Route is a hint for the implementation-sentinel (`drone` small · `scout` large/core · `research` spike, produces ADR/notes).
 Findings and open questions go to `docs/open-questions.md`; they do not block a ticket.
 
@@ -139,7 +140,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
 | [x] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08 (S8-06 dropped by the owner 2026-12-02) | scout |
 | [x] | S8-10 | Publishing: rt/bind tags, JitPack artifacts (not Maven Central; plugin via JitPack), gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
-| [ ] | S8-16 | After alpha: migrate JVM artifacts from JitPack to Maven Central (`io.github.caspianvahagn`) and the plugin to the Gradle Plugin Portal; owner accounts and signing key first | S8-10, owner ends alpha | scout |
+| [-] | S8-16 | After alpha: migrate JVM artifacts from JitPack to Maven Central (`io.github.caspianvahagn`) and the plugin to the Gradle Plugin Portal; owner accounts and signing key first | S8-10, owner ends alpha | scout |
 | [x] | S8-11 | IntelliJ debugger complete: all breakpoint kinds in `.kt` (line/lambda, conditional, logpoint, method, exception), step filters, Kotlin frames and variable renderers | S8-09 | research → scout |
 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
@@ -222,7 +223,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-86 | `install.sh`: `curl … \| sh` installer for the native `gokt` (release binary, `SHA256SUMS`) | P-51 | drone |
 | [x] | P-87 | `bind cache hit\|miss` lines on every build; misses on the second unchanged build (from the alpha.3 smoke test) | — | drone |
 | [x] | P-88 | First build prints 15 `gokt: downloading` lines with full URLs; one line per phase instead (from the alpha.4 smoke test) | P-51 | drone |
-| [ ] | P-89 | `go install` of gokt / gokt-bind downloads the repository root as a module (2.3 MB) because of the root release tag; `go: downloading` lines in the first build | P-51 | research -> scout |
+| [x] | P-89 | `go install` of gokt / gokt-bind downloads the repository root as a module (2.3 MB) because of the root release tag; `go: downloading` lines in the first build | P-51 | research -> scout |
 | [x] | P-90 | `gokt init`: next-step hint suggests `./gradlew` (needs a JDK) instead of `gokt run`; template without a sample test | S8-07, P-45, P-51 | drone |
 | [x] | P-91 | Scaffolded projects print Gradle's "Consider enabling configuration cache"; check plugin tasks for configuration-cache compatibility | S8-06 | research -> drone |
 | [x] | P-92 | 458 Kotlin compiler warnings in the JVM build (417 `UnsafeDuringIrConstructionAPI` opt-ins) hide new ones | — | drone |
@@ -272,7 +273,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-133 | Export-to-Go polish: `internal`, extension/companion names, `api.txt` gaps, `@Throws`/`@GoOverloads` (Q282..Q417) | — | scout |
 | [x] | P-134 | Docs hygiene + open-questions triage; owner decisions: `UInt` stays 64-bit, `split("")` keeps Go semantics (Q213, Q433, Q436, Q438, Q472) | — | drone |
 | [x] | P-135 | **Low priority.** Coroutine papercuts left by P-27..P-36 (Q248, Q251, Q253, Q254, Q256, Q259, Q261, Q263, Q264, Q267, Q269, Q279) | — | scout |
-| [ ] | P-136 | **Owner (manual, step-by-step blocks A-E).** Owner-run IDE, CI and release checks, and the deferred `gokt serve` decision (Q171, Q176, Q177, Q179, Q189, Q222, Q229, Q246, Q318, Q319, Q354, Q390..Q398, Q421) | — | owner |
+| [-] | P-136 | **Owner (manual, step-by-step blocks A-E).** Owner-run IDE, CI and release checks, and the deferred `gokt serve` decision (Q171, Q176, Q177, Q179, Q189, Q222, Q229, Q246, Q318, Q319, Q354, Q390..Q398, Q421) | — | owner |
 | [x] | P-137 | Channels of Go structs by value (`time.After`, `Ticker.C`) and aliased named types in nested positions (Q441, Q201; split from P-131) | P-131 | scout |
 | [x] | P-138 | Readable output, second half: noinline lambda temporaries, `_this_<type>` receiver names, forwarding `runSuspending` wrapper, dead locals (Q215, Q431, Q432, Q442, Q443; follow-up of P-130) | P-130 | scout |
 | [x] | P-139 | `@Throws` on generic functions, cancellation as context errors (Q407, Q416; split from P-133) | — | scout |
@@ -400,7 +401,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-252d | The JVM's `init`/`add`/`move-root`/`clean` forward to the native `gokt` (or are removed) | — | major |
 | [x] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252a | major |
 | [x] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
-| [ ] | P-255 | **Parked (owner review, 2026-12-13): proposal in the ticket, split into P-255a (no FIR checkers on stubs/stdlib, spike) and P-255b (pruned compile stubs, IDE keeps all, fallback to the full set).** Less frontend input | P-253 | parked |
+| [-] | P-255 | **Parked (owner review, 2026-12-13): proposal in the ticket, split into P-255a (no FIR checkers on stubs/stdlib, spike) and P-255b (pruned compile stubs, IDE keeps all, fallback to the full set).** Less frontend input | P-253 | parked |
 | [x] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
 | [x] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |
 | [x] | P-258 | Stdlib gaps hit by the native binding: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` / `Iterable`, `List.single()` (Q630) | — | drone |
@@ -412,7 +413,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-264 | `gokt build` without dependencies leaves `go.sum` without the `rt` hash: plain `go build` fails (GK-099) | — | scout |
 | [x] | P-265 | `-PideProbe` crashes in the JVM backend (`kotlin/ranges/ClosedRange`): stop after the frontend (GK-100) | — | scout |
 | [x] | P-266 | `gokt doctor` warnings for a Gradle-less project, `bind.nonNull` warning for a test-only symbol (GK-097, GK-098) | — | drone |
-| [ ] | P-268 | `null` for a `[]byte` parameter of a Go interface method (`AEAD.Seal(nil, …, nil)`, GK-075 rest) | — | scout |
+| [x] | P-268 | `null` for a `[]byte` parameter of a Go interface method (`AEAD.Seal(nil, …, nil)`, GK-075 rest) | — | scout |
 | [x] | P-269 | Release notes per release: `CHANGELOG.md` + GitHub release body (GK-106) | — | drone |
 | [x] | P-270 | **Silently wrong:** a Go struct value (`slog.Attr`) given to a Go `...any` is passed as `rt.Ptr(...)` (`!BADKEY`, vet fails) (DSL spec X2) | — | major |
 | [x] | P-271 | Any call of an inline function with a `vararg` parameter fails: `unsupported: vararg outside of a call` (DSL spec X1) | — | major |
@@ -473,8 +474,8 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 | [x] | P-307 | Test fixtures of a `path:` dependency in the consumer's tests, or a message (GK-115) | — (option A, owner 2026-12-13) | scout |
 | [x] | P-308 | Small redundancies in the Go of the inlined DSLs (GK-116) | — | major |
 | [x] | P-309 | **Silently wrong.** `ptr` of an inline function's parameter / receiver takes the address of a temporary copy | — | major |
-| [ ] | P-310 | Pointers: explicit `x.ptr` on known types, `GoOut` out-parameters, coded diagnostics, IDE folding (spike first: out-parameter detection cost) | P-309 | research → major |
-| [ ] | P-311 | Go reflection and gokotlin: research the hazard, guidance and checks (owner: later) | — | research |
+| [-] | P-310 | Pointers: explicit `x.ptr` on known types, `GoOut` out-parameters, coded diagnostics, IDE folding (spike first: out-parameter detection cost) | P-309 | research → major |
+| [-] | P-311 | Go reflection and gokotlin: research the hazard, guidance and checks (owner: later) | — | research |
 
 ## gokt-1brc findings (port of benhoyt/go-1brc, `../gokotlin/gokt-1brc`; other findings Q773..Q779)
 
@@ -486,7 +487,7 @@ GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, 
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-313 | RealWorld port findings RW-01..RW-16: JWT `Keyfunc` / `MapClaims` / nil interface results, JSON `null` into nested classes, `Exception(expr)`, stdlib gaps, Go noise (index; split into P-314..P-320, RW-10 joined P-310) | — | major / scout / drone per item |
+| [x] | P-313 | RealWorld port findings RW-01..RW-16: JWT `Keyfunc` / `MapClaims` / nil interface results, JSON `null` into nested classes, `Exception(expr)`, stdlib gaps, Go noise (index; split into P-314..P-320, RW-10 joined P-310) | — | major / scout / drone per item |
 | [x] | P-314 | Lambda for a named Go func type with `(T, error)` results (`jwt.Keyfunc`, RW-02) | — | major |
 | [x] | P-315 | Kotlin implementations of Go interfaces may return nil; `io.Discard`, `Listener.Addr` non-null (RW-03, RW-16) | — | major |
 | [x] | P-316 | Indexing and iteration on Go defined map types (`jwt.MapClaims`, RW-01) | — | major |
@@ -533,7 +534,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-347 | **Blocks goktmark.** Value classes with several properties are Go struct values (ADR-0055 phase 1, MK-04; 0.10.x) | P-332 | major |
 | [x] | P-348 | A nullable struct value class is `rt.Opt[T]`, not a box (ADR-0055 phase 2; 0.10.x) | P-347 | major |
 | [x] | P-349 | `Pair` / `Triple` results of non-inline functions are Go multiple results (ADR-0055 phase 3, MK-22; 0.11.0) | P-332, P-331 | major |
-| [ ] | P-350 | Go structs held by value: `time.Time` and other immutable Go value types (ADR-0055 phase 4, Q790; 0.11.0) | P-332, P-310 | research → major |
+| [-] | P-350 | Go structs held by value: `time.Time` and other immutable Go value types (ADR-0055 phase 4, Q790; 0.11.0) | P-332, P-310 | research → major |
 | [x] | P-351 | **Silently wrong.** An assignment to a `var` `when` subject inside an `is` branch writes the type-switch binding (Q820) | — | major |
 | [x] | P-352 | `is Number` / `as Number` on `Any` is unsupported | — | major |
 | [x] | P-353 | **Silently wrong.** Constants lose their Go type where Kotlin's type is `Comparable<*>` (Q826) | — | drone |

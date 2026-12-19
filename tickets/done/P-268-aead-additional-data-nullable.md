@@ -17,10 +17,15 @@ A call of a Go interface method may pass `null` to a `[]byte` parameter (Go's co
 - out: other parameter kinds.
 
 ## Acceptance criteria
-- [ ] golden: `gcm.seal(null, nonce, pt, null)` and `open(null, nonce, ct, null)` compile and run; a Kotlin class implementing a Go interface with a `[]byte` parameter still compiles (existing goldens unchanged)
-- [ ] ADR-0009 amendment, docs/dialect.md
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] golden: `gcm.seal(null, nonce, pt, null)` and `open(null, nonce, ct, null)` compile and run; a Kotlin class implementing a Go interface with a `[]byte` parameter still compiles (existing goldens unchanged)
+- [x] ADR-0009 amendment, docs/dialect.md
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 Verified 2026-12-13 on v0.7.0-alpha, but a corner case: one known API family (`cipher.AEAD`, maybe `hash.Hash.Sum`) and a trivial workaround; lowest priority of the genki batch, a candidate for won't fix (then into `CHANGELOG.md`).
 Today the stub has `additionalData: ByteArray`, giving `Null cannot be a value of a non-null type 'ByteArray'.` Workaround in genki: always pass an AAD / `ByteArray(0)` (`vault/Vault.kt`, `vault/Keys.kt`).
+
+## Completion note (2026-12-19)
+- Summary: already delivered by P-297 (option c, curated `NIL_PARAM_DEFAULTS`: `crypto/cipher.AEAD.Seal/Open.additionalData`; `dst` was nullable since P-236 through the append-style rule). Golden `aead_nil_additional_data` runs `gcm.seal(null, nonce, pt, null)` and `gcm.open(null, nonce, ct, null)`; ADR-0009 P-297 amendment and `docs/dialect.md` already describe it. Other options rejected: (a) Kotlin cannot narrow an override parameter, (b) an extension overload is shadowed by the member and adds stub bloat. A general rule for all interface `[]byte` parameters would break `override fun write(p: ByteArray)`; further entries are Q741.
+- Deviations: no code change in this ticket.
+- Verification: `./gradlew goldenTest -Pcase=aead_nil_additional_data` PASS.

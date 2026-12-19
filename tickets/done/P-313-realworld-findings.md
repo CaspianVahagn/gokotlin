@@ -111,3 +111,7 @@ Ordered by cost to the port. `RW-n` is the number in the project's README.
 ## Notes
 - Source: `/home/caspian/development/gokotlin/gokt-realword/README.md` "gokotlin findings" (2026-12-15); the workarounds are in the code (`auth/Jwt.kt`, the request body classes, `Main.kt` middleware).
 - What worked well (keep): `db.transaction(ctx) { }`, `queryFirstOrNull`, `w.json(v, status)`, `newServeMux { get(..) }`, `select { onReceive; onDone }`; no hand-written Go and no reflection of its own in the app.
+
+## Completion note (2026-12-19)
+- Summary: index closed. Every RW item is done through P-314..P-320, except RW-10, which moved into P-310 ("Added from P-313") and stays open there.
+- Deviations: none.
