@@ -163,7 +163,7 @@ func main() {
 	fmt.Println(Exists(dir + "/nope"))
 //line readable_go_polish.kt:135:5
 	fmt.Println(len(string(rt.ValidUTF8(rt.Must(os.ReadFile(path))))))
-	rt.ValidUTF8(rt.Must(os.ReadFile(path)))
+	rt.Must(os.ReadFile(path))
 	_, _ = os.ReadFile(path)
 	_ = os.RemoveAll(dir + "/none")
 //line readable_go_polish.kt:140:5

@@ -2049,6 +2049,8 @@ class IrToGo(
             droppedResults(e)?.let { (call, n) -> return Assign(List(n) { Ident("_", p) }, "=", listOf(call), p) }
             // P-291: `string(b)` (Q678) converts without an effect and cannot panic: what is left is `b`
             if (e is Conversion && (e.type as? GoType.Named)?.let { it.pkg == null && it.name == "string" } == true) return discarded(e.x, p)
+            // P-403: nor the malformed-UTF-8 scan of a text nobody reads (`string(rt.ValidUTF8(b))` of a Go call's bytes): the inner expression alone
+            if (e is Call && e.targs.isEmpty() && e.args.size == 1 && (e.fn as? Selector)?.let { it.sel == "ValidUTF8" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
             val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }

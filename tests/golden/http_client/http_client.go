@@ -179,5 +179,5 @@ func main() {
 		}
 //line http_client.kt:32:9
 	}()
-	rt.ValidUTF8(rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, "")))
+	rt.Must(c.Fetch(context.Background(), "GET", "/nope", nil, ""))
 }

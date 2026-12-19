@@ -135,7 +135,7 @@ func Failing() (result string) {
 	}()
 	c := exec.Command("sh", "-c", "echo oops >&2; exit 3")
 //line exec_dsl.kt:24:57
-	rt.ValidUTF8(rt.Must(c.Output()))
+	rt.Must(c.Output())
 	return "no error"
 }
 
