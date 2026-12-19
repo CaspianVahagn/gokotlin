@@ -2794,6 +2794,13 @@ class IrToGo(
             else -> null
         }
 
+        /** True for `x == null` / `x != null` (an equality call with a null literal operand). */
+        private fun nullComparison(e: IrExpression): Boolean {
+            val c = e as? IrCall ?: return false
+            if (c.symbol.owner.name.asString() != "EQEQ" && c.symbol.owner.name.asString() != "EQEQEQ") return false
+            return c.arguments.any { (it as? IrConst)?.value == null && it is IrConst }
+        }
+
         /** `when` in statement position: a `switch`, a type switch, or an if / else-if / else chain. */
         private fun whenStmt(w: IrWhen): GoStmt? {
             when (w.origin) {
@@ -2838,6 +2845,11 @@ class IrToGo(
                     return If(init = init, cond = if (negatedTest != null) Unary("!", flag, pos(b)) else flag, then = then, els = els as? Block ?: els as? If, pos = pos(b))
                 }
                 val cond = expr(b.condition)
+                // P-400: `x == null` of a non-null primitive (a reified helper instantiated with a number) folded to `false`, with no else: the branch is dead, nothing to emit
+                if (cond is Ident && cond.name == "false" && i + 1 >= w.branches.size && nullComparison(b.condition)) {
+                    if (i == 0) dropped = true
+                    return null
+                }
                 val then = assuming(b.condition, true) { block(b.result) }
                 val els = assuming(b.condition, false) { chain(i + 1) }
                 // `if x == nil { } else { f() }` (the safe call of a Unit member): the branch without a statement is dropped, `if x != nil { f() }`

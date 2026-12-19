@@ -9,6 +9,11 @@ or null: null 3
 nullable: null 5
 null into Long: false
 value no rows: true
+time: 2024
+time or null: 2024 true
+time nullable: true 2024
+null into Time: false
+null into Time or null: false
 tx value: 3 null
 ctx value: plum
 sum 5

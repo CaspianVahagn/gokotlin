@@ -3,6 +3,7 @@
 import go.context.background
 import go.context.withCancel
 import go.database.sql.*
+import go.time.Time
 import gokotlin.GoBlankImport
 import gokotlin.sql.*
 
@@ -112,6 +113,23 @@ fun main() {
         db.queryValue<Long>("SELECT id FROM item WHERE id = 99")
     } catch (e: GoError) {
         println("value no rows: ${e.isNoRows}")
+    }
+    // P-400: a Go struct T (Time) is scanned through a pointer: a NULL is the same scan error as for a number
+    db.exec("CREATE TABLE ev (id INTEGER PRIMARY KEY, at DATETIME)")
+    db.exec("INSERT INTO ev (id, at) VALUES (1, '2024-05-06 07:08:09')")
+    db.exec("INSERT INTO ev (id, at) VALUES (2, NULL)")
+    println("time: ${db.queryValue<Time>("SELECT at FROM ev WHERE id = 1").year()}")
+    println("time or null: ${db.queryValueOrNull<Time>("SELECT at FROM ev WHERE id = 1")?.year()} ${db.queryValueOrNull<Time>("SELECT at FROM ev WHERE id = 99") == null}")
+    println("time nullable: ${db.queryValue<Time?>("SELECT at FROM ev WHERE id = 2") == null} ${db.queryValue<Time?>("SELECT at FROM ev WHERE id = 1")?.year()}")
+    try {
+        db.queryValue<Time>("SELECT at FROM ev WHERE id = 2")
+    } catch (e: GoError) {
+        println("null into Time: ${e.isNoRows}")
+    }
+    try {
+        db.queryValueOrNull<Time>("SELECT at FROM ev WHERE id = 2")
+    } catch (e: GoError) {
+        println("null into Time or null: ${e.isNoRows}")
     }
     db.transaction {
         val inTx = queryValue<Long>("SELECT count(*) FROM item")

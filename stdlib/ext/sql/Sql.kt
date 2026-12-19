@@ -12,9 +12,19 @@ package gokotlin.sql
 import go.context.Context
 import go.database.sql.*
 import go.errors.`is`
+import go.errors.new as errorsNew
 
 /** `errors.Is(this, sql.ErrNoRows)`: true for the error [queryFirst] throws when there is no row (and for a `QueryRow(..).Scan(..)` that found none). */
 inline val GoError.isNoRows: Boolean get() = `is`(this, errNoRows)
+
+/** The value a `queryValue` scan produced. A Go struct `T` (`Time`) is scanned through a pointer, so `database/sql` sets it to nil on a NULL instead of failing like it does for a number: that is the same scan error for a non-null `T` (Q980); a nullable `T` (its zero value is null) keeps the null. For a number, `String` ... the test is false and Go emits nothing. */
+inline fun <reified T> scannedValue(v: T): T {
+    if (v == null) {
+        val zero = zeroValue<T>()
+        if (zero != null) errorsNew("sql: Scan error on column index 0: converting NULL to a non-null value is unsupported")
+    }
+    return v
+}
 
 // ---- DB
 
@@ -128,21 +138,21 @@ inline fun DB.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: Ro
     }
 }
 
-/** `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
+/** `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`, also for a Go struct such as `Time`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
 inline fun <reified T> DB.queryValue(sql: String, vararg args: Any?): T {
     var v = zeroValue<T>()
     queryRow(sql, *args).scan(ptr(v))
-    return v
+    return scannedValue(v)
 }
 
-/** The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error, use `queryValue<T?>` to tell the two apart. */
+/** The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error (also for a Go struct `T` such as `Time`), use `queryValue<T?>` to tell the two apart. */
 inline fun <reified T : Any> DB.queryValueOrNull(sql: String, vararg args: Any?): T? {
     val rows = query(sql, *args)
     return try {
         if (rows.next()) {
             var v = zeroValue<T>()
             rows.scan(ptr(v))
-            v
+            scannedValue(v)
         } else {
             gokotlin.internal.checkGoError(rows.err())
             null
@@ -152,21 +162,21 @@ inline fun <reified T : Any> DB.queryValueOrNull(sql: String, vararg args: Any?)
     }
 }
 
-/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
+/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`, also for a Go struct such as `Time`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
 inline fun <reified T> DB.queryValue(ctx: Context, sql: String, vararg args: Any?): T {
     var v = zeroValue<T>()
     queryRowContext(ctx, sql, *args).scan(ptr(v))
-    return v
+    return scannedValue(v)
 }
 
-/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error, use `queryValue<T?>` to tell the two apart. */
+/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error (also for a Go struct `T` such as `Time`), use `queryValue<T?>` to tell the two apart. */
 inline fun <reified T : Any> DB.queryValueOrNull(ctx: Context, sql: String, vararg args: Any?): T? {
     val rows = queryContext(ctx, sql, *args)
     return try {
         if (rows.next()) {
             var v = zeroValue<T>()
             rows.scan(ptr(v))
-            v
+            scannedValue(v)
         } else {
             gokotlin.internal.checkGoError(rows.err())
             null
@@ -288,21 +298,21 @@ inline fun Tx.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: Ro
     }
 }
 
-/** `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
+/** `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`, also for a Go struct such as `Time`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
 inline fun <reified T> Tx.queryValue(sql: String, vararg args: Any?): T {
     var v = zeroValue<T>()
     queryRow(sql, *args).scan(ptr(v))
-    return v
+    return scannedValue(v)
 }
 
-/** The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error, use `queryValue<T?>` to tell the two apart. */
+/** The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error (also for a Go struct `T` such as `Time`), use `queryValue<T?>` to tell the two apart. */
 inline fun <reified T : Any> Tx.queryValueOrNull(sql: String, vararg args: Any?): T? {
     val rows = query(sql, *args)
     return try {
         if (rows.next()) {
             var v = zeroValue<T>()
             rows.scan(ptr(v))
-            v
+            scannedValue(v)
         } else {
             gokotlin.internal.checkGoError(rows.err())
             null
@@ -312,21 +322,21 @@ inline fun <reified T : Any> Tx.queryValueOrNull(sql: String, vararg args: Any?)
     }
 }
 
-/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
+/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`, also for a Go struct such as `Time`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
 inline fun <reified T> Tx.queryValue(ctx: Context, sql: String, vararg args: Any?): T {
     var v = zeroValue<T>()
     queryRowContext(ctx, sql, *args).scan(ptr(v))
-    return v
+    return scannedValue(v)
 }
 
-/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error, use `queryValue<T?>` to tell the two apart. */
+/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error (also for a Go struct `T` such as `Time`), use `queryValue<T?>` to tell the two apart. */
 inline fun <reified T : Any> Tx.queryValueOrNull(ctx: Context, sql: String, vararg args: Any?): T? {
     val rows = queryContext(ctx, sql, *args)
     return try {
         if (rows.next()) {
             var v = zeroValue<T>()
             rows.scan(ptr(v))
-            v
+            scannedValue(v)
         } else {
             gokotlin.internal.checkGoError(rows.err())
             null
@@ -392,21 +402,21 @@ inline fun Conn.forEachRow(ctx: Context, sql: String, vararg args: Any?, onRow: 
     }
 }
 
-/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
+/** ctx-form: `QueryRowContext`. `QueryRow(sql, args...).Scan(&v)`: the single value of the first row (`queryValue<Long>("select count(*) from t")`); [T] is a Go scannable type (numbers, `String`, `Boolean`, `ByteArray`, `Time`), nullable for a column that may be NULL (`queryValue<Long?>`: a NULL into a non-null `T` is a scan error, a `GoError`, also for a Go struct such as `Time`). Throws the Go `sql.ErrNoRows` (`e.isNoRows`) when there is no row. A class `T` is rejected: scan with [queryFirst]. */
 inline fun <reified T> Conn.queryValue(ctx: Context, sql: String, vararg args: Any?): T {
     var v = zeroValue<T>()
     queryRowContext(ctx, sql, *args).scan(ptr(v))
-    return v
+    return scannedValue(v)
 }
 
-/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error, use `queryValue<T?>` to tell the two apart. */
+/** ctx-form: `QueryContext`. The single value of the first row like [queryValue], or null when there is no row (no `catch` of `ErrNoRows`: the rows are read as in [queryFirstOrNull]); a NULL value is a scan error (also for a Go struct `T` such as `Time`), use `queryValue<T?>` to tell the two apart. */
 inline fun <reified T : Any> Conn.queryValueOrNull(ctx: Context, sql: String, vararg args: Any?): T? {
     val rows = queryContext(ctx, sql, *args)
     return try {
         if (rows.next()) {
             var v = zeroValue<T>()
             rows.scan(ptr(v))
-            v
+            scannedValue(v)
         } else {
             gokotlin.internal.checkGoError(rows.err())
             null
