@@ -116,9 +116,10 @@ interface IntrinsicHoles {
     fun args(n: Int): List<GoExpr>
 
     /**
-     * P-393 (Q940): the Go expressions of argument [n] where the template passes it to a function of a Go package (`slices.Insert(x, 0, $2)`,
-     * `rt.ListContains(x, $1)`), which may infer a type parameter from it: Go infers no `any` from a typed `int64(3)`, so a value that [args] typed for an
-     * `any` element is `any(int64(3))` there. A builtin (`append`), an index (`$0[$1] = $2`) or a method takes [args] as they are.
+     * P-393 (Q940), P-394 (Q945): the Go expressions of argument [n] where the template passes it to a function of a Go package (`slices.Insert(x, 0, $2)`,
+     * `rt.GetOrDefault(m, $1, $2)`), which may infer a type parameter from it: Go infers no interface from a typed `int64(3)`, a `Long` local or a `*Circle`, so a
+     * value of another Go type than the interface its element is (`MutableList<Any>`, `MutableList<Shape>`) is converted there (`any(l)`, `Shape(c)`). A builtin
+     * (`append`), an index (`$0[$1] = $2`), a method, or a function whose parameter is `any` itself ([ANY_PARAMETER_FUNCTIONS]) takes [args] as they are.
      */
     fun packageCallArgs(n: Int): List<GoExpr> = args(n)
 
@@ -237,6 +238,14 @@ internal object IntrinsicLexer {
     }
 }
 
+/**
+ * P-394 (Q945): the functions of a Go package that templates call whose element parameter is `any` itself, not a type parameter (`rt.ListContains[E any](xs []E, x any)`,
+ * the equality of `==`): Go infers nothing from the value given there, so [IntrinsicHoles.packageCallArgs] does not convert it (`rt.ListContains(xs, l)`, not
+ * `rt.ListContains(xs, any(l))`). A function missing here costs a conversion, never a build; IntrinsicPackageCallTest checks the signatures in `rt`.
+ */
+internal val ANY_PARAMETER_FUNCTIONS: Set<Pair<String, String>> =
+    listOf("ListContains", "ListIndexOf", "ListLastIndexOf", "ListContainsNulls", "ListIndexOfNulls", "ListLastIndexOfNulls").map { Templates.RT to it }.toSet()
+
 private class TemplateParser(
     private val text: String,
     private val holes: IntrinsicHoles,
@@ -246,8 +255,14 @@ private class TemplateParser(
     private val toks = IntrinsicLexer.lex(text)
     private var i = 0
 
-    /** P-393: the `pkg.Name` selectors that [primary] read (by identity): a call of one of them passes its holes as [IntrinsicHoles.packageCallArgs]. */
+    /**
+     * P-393: the `pkg.Name` selectors that [primary] read (by identity): a call of one of them passes its holes as [IntrinsicHoles.packageCallArgs]; P-394: not one of
+     * [ANY_PARAMETER_FUNCTIONS], which infer nothing from the value they compare.
+     */
     private val packageFunctions: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+    private fun packageFunction(path: String, name: String): Selector =
+        Selector(Ident(imports.use(path), pos), name, pos).also { if ((path to name) !in ANY_PARAMETER_FUNCTIONS) packageFunctions += it }
 
     private fun peek(k: Int = 0): Tok = toks.getOrElse(i + k) { Tok.Eof }
     private fun next(): Tok = toks[i].also { if (it != Tok.Eof) i++ }
@@ -402,14 +417,14 @@ private class TemplateParser(
                 if (!isOp(peek(), ".")) fail("an import path must be followed by '.Name'")
                 next()
                 val n = next() as? Tok.Ident ?: fail("expected a name after the import path")
-                Selector(Ident(imports.use(t.path), pos), n.text, pos).also { packageFunctions += it }
+                packageFunction(t.path, n.text)
             }
             is Tok.Ident -> {
                 val dot = peek()
                 val member = peek(1)
                 if (isOp(dot, ".") && member is Tok.Ident && member.text.first().isUpperCase()) {
                     next(); next()
-                    Selector(Ident(imports.use(t.text), pos), member.text, pos).also { packageFunctions += it }
+                    packageFunction(t.text, member.text)
                 } else ident(t.text)
             }
             is Tok.Op -> when (t.text) {

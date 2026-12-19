@@ -324,15 +324,15 @@ func PackageCalls() string {
 	ps = append(ps, int64(3))
 	_t2 := Kinds(ys[1])
 //line any_element_constant_type.kt:112:31
-	_t3 := rt.ListContains(ys, any(int64(3)))
+	_t3 := rt.ListContains(ys, int64(3))
 //line any_element_constant_type.kt:112:46
-	_t4 := rt.ListContains(ys, any(float32(2.5)))
+	_t4 := rt.ListContains(ys, float32(2.5))
 //line any_element_constant_type.kt:112:67
 	_t5 := rt.ListIndexOf(ys, 3)
 //line any_element_constant_type.kt:112:84
-	_t6 := rt.ListIndexOf(ys, any(int64(3)))
+	_t6 := rt.ListIndexOf(ys, int64(3))
 //line any_element_constant_type.kt:112:102
-	_t7 := rt.ListContains(ys, any(int64(4)))
+	_t7 := rt.ListContains(ys, int64(4))
 //line any_element_constant_type.kt:112:118
 	_t8 := Kinds(d)
 //line any_element_constant_type.kt:112:133

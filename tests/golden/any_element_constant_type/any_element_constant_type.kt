@@ -102,7 +102,7 @@ fun generics(): String {
     return "${h.items.joinToString(" ") { kinds(it) }} | ${xs.joinToString(" ") { kinds(it) }}"
 }
 
-// a constant given to a Go function of the template (`slices.Insert`, `rt.ListContains`, `rt.GetOrDefault`) is `any(int64(3))`: Go infers no `any` from an `int64`
+// a constant given to a Go function of the template (`slices.Insert`, `rt.GetOrDefault`) is `any(int64(3))`: Go infers no `any` from an `int64` (P-394: `rt.ListContains` takes an `any`)
 fun packageCalls(): String {
     val ys = mutableListOf<Any>(3L, 2.5f, 3)
     ys.add(1, 7L)

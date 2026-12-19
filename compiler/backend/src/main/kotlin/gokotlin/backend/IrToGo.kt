@@ -5052,8 +5052,8 @@ class IrToGo(
             val keyOperation = keyed && callee.name.asString() in MapKeys.KEY_OPERATIONS && args0.firstOrNull()?.type?.let { keyedCollection(it) } != null
             val holes = object : IntrinsicHoles {
                 private val cache = HashMap<Int, List<GoExpr>>()
-                // P-393: the arguments that [anyElement] typed (`int64(3)`), by index
-                private val typedForAnyArgs = HashSet<Int>()
+                // P-393, P-394: the interface type that a Go package function of the template gets argument n as ([packageCallIface]: `Any` for `int64(3)` or a `Long` local)
+                private val packageIfaces = HashMap<Int, IrType>() // lookups only
                 override val argCount: Int get() = args.size
 
                 override fun args(n: Int): List<GoExpr> = cache.getOrPut(n) {
@@ -5062,11 +5062,13 @@ class IrToGo(
                     if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a, param.varargElementType?.classFqName?.asString() == "kotlin.Pair") // no element: an empty vararg
                     if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")
                     val g0 = intrinsicArg(a, param, at, callee) ?: throw Reported
-                    val g = anyElement(a, g0, param, at, callee)?.also { typedForAnyArgs += n } ?: g0
+                    val g = anyElement(a, g0, param, at, callee) ?: g0
+                    packageCallIface(a, g, param, at, callee)?.let { packageIfaces[n] = it }
                     listOf(if (keyOperation && n == 1) asKey(g, p, keyedCollection(args0[0]!!.type)!!) else g)
                 }
 
-                override fun packageCallArgs(n: Int): List<GoExpr> = args(n).let { gs -> if (n in typedForAnyArgs) gs.map { Conversion(GoType.Any(), it, it.pos) } else gs }
+                // the Go type only where a package call takes the argument: `rt.Throwable` must not import rt for an `append`
+                override fun packageCallArgs(n: Int): List<GoExpr> = args(n).let { gs -> packageIfaces[n]?.let { goType(at, it) }?.let { t -> gs.map { Conversion(t, it, it.pos) } } ?: gs }
 
                 private val spreads = HashMap<Int, GoExpr?>()
 
@@ -5197,6 +5199,17 @@ class IrToGo(
             val to = param.type.substitute(substitution(at, callee))
             if (!TypeMapper.isGoAny(to) || TypeMapper.isTypeParam(to)) return null
             return typedForAny(a, g).takeIf { it !== g }
+        }
+
+        /**
+         * P-394 (Q945): the interface type that [g], the Go of the argument [a] of an intrinsic, must be converted to where the template passes it to a function of a Go
+         * package ([IntrinsicHoles.packageCallArgs]): its parameter is a type parameter that the call instantiates with an interface (`MutableList<Any>`, `MutableList<Shape>`)
+         * and [g] is a typed value of another Go type ([contradictsIface]: a `Long` local, the `int64(3)` of [anyElement], a `*Circle`). Go infers the element type of
+         * `slices.Insert(xs, 0, l)` / `rt.GetOrDefault(m, k, l)` from it as `int64`, which contradicts `[]any`; `any(l)`, `Shape(c)` agree. Null for any other argument.
+         */
+        private fun packageCallIface(a: IrExpression, g: GoExpr, param: IrValueParameter?, at: IrElement, callee: IrFunction): IrType? {
+            if (param == null || param.varargElementType != null || param.type.classifierOrNull !is IrTypeParameterSymbol || at !is IrFunctionAccessExpression) return null
+            return param.type.substitute(substitution(at, callee)).takeIf { contradictsIface(a, g, it) }
         }
 
         /**
@@ -5991,10 +6004,12 @@ class IrToGo(
             val p = pos(a)
             val g = goType(a, u) ?: return null
             val x = exprAs(a, if (a.type.isMarkedNullable() && !TypeMapper.hasNil(u)) a.type else u) ?: return null
+            // P-394 (Q945): a typed value of another Go type than the interface [u] (`l` of a `Long` for `T? = Any?`) makes `rt.Some[any](l)`, not an `rt.Opt[int64]`
+            val targs = if (GoTyping.isTyped(x) && !contradictsIface(a, x, u)) emptyList() else listOf(g)
             return when {
                 a.type.isMarkedNullable() && TypeMapper.isBoxed(a.type) && !TypeMapper.isBoxed(u) -> Call(Selector(rt, "OptBox"), listOf(x), pos = p)
-                a.type.isMarkedNullable() || TypeMapper.hasNil(u) && TypeMapper.isNilable(a.type) -> Call(Selector(rt, "OptNil"), listOf(x), targs = if (GoTyping.isTyped(x)) emptyList() else listOf(g), pos = p)
-                else -> Call(Selector(rt, "Some"), listOf(x), targs = if (GoTyping.isTyped(x)) emptyList() else listOf(g), pos = p)
+                a.type.isMarkedNullable() || TypeMapper.hasNil(u) && TypeMapper.isNilable(a.type) -> Call(Selector(rt, "OptNil"), listOf(x), targs = targs, pos = p)
+                else -> Call(Selector(rt, "Some"), listOf(x), targs = targs, pos = p)
             }
         }
 
@@ -6247,7 +6262,51 @@ class IrToGo(
                     generics.mentions(declared, tp) && !TypeMapper.isOpt(declared) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
                 }
             }
-            return if (inferred && targs.none { TypeMapper.isUnit(it) }) emptyList() else goTargs
+            // P-394 (Q945): Go infers from every typed argument and finds no interface in an `int64` or a `*Circle`: one that goes to a parameter `T` instantiated with an
+            // interface (`addTo(xs, l)` with `xs: MutableList<Any>`) contradicts what the others agree on, so the type arguments stay (`AddTo[any](xs, l)`)
+            return if (inferred && targs.none { TypeMapper.isUnit(it) } && !contradictsInference(c, callee, tparams.map { it.symbol }.toSet(), subst, args)) emptyList() else goTargs
+        }
+
+        /**
+         * P-394 (Q945): true when an argument of [c] that Go infers a type argument from has a Go type other than the interface its parameter `T` (one of [tparams]) is
+         * instantiated with ([contradictsIface]): the argument of a `v: T`, or each element of a `vararg vs: T` without a spread. A parameter type that only mentions `T`
+         * (`MutableList<T>`) is converted to the instantiated type on the way where the Go types differ ([argAs]: `rt.WidenList[any](xs)`). [args] are the Go arguments
+         * of [callArgs] (after the `ctx` of a suspend function).
+         */
+        private fun contradictsInference(c: IrFunctionAccessExpression, callee: IrFunction, tparams: Set<IrTypeParameterSymbol>, subst: Map<IrTypeParameterSymbol, IrType>, args: GoArgs): Boolean {
+            var next = if (callee is IrSimpleFunction && callee.isSuspend) 1 else 0
+            for ((i, p) in callee.parameters.withIndex()) {
+                if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
+                val a = c.arguments.getOrNull(i)
+                val elem = p.varargElementType
+                if (elem == null) {
+                    val go = args.args.getOrNull(next++) ?: return false
+                    if (a != null && p.type.classifierOrNull in tparams && contradictsIface(a, go, p.type.substitute(subst))) return true
+                    continue
+                }
+                if (a !is IrVararg || args.ellipsis) return false // a spread is converted to the instantiated element type ([spreadSlice]); no element is no argument
+                for (part in varargParts(a)) {
+                    val go = args.args.getOrNull(next++) ?: return false
+                    if (elem.classifierOrNull in tparams && contradictsIface(part.expr, go, elem.substitute(subst))) return true
+                }
+            }
+            return false
+        }
+
+        /**
+         * P-394 (Q945): true when [g], the Go of the argument [a], is a typed Go value (no untyped constant, no `nil`) whose Go type is not the interface that [to], the
+         * instantiated type of its parameter, is in Go (`any` for `Any` / `Any?` / `Number`, `Shape` for an interface or open class): a `Long` (`int64`), a `*Circle`, another
+         * interface (`Named` for a `Shape`), a function. Go infers a type parameter from such a value as its own type, never as the interface. The Go type of [a] is that of
+         * its Kotlin type, or of the operand of an upcast to `Any` ([anyUpcastValue], `l as Any` is `l`). A value that [exprAs] converts to the interface by a call Go types
+         * as such is none ([convertsToGoAny]: `rt.AnyOrNil(n)` of an `Int?`; `rt.IfaceOrNil[Named](t)` of a `Tag?`, `rt.BoxValue[Named](l)` of a `Label?`).
+         */
+        private fun contradictsIface(a: IrExpression, g: GoExpr, to: IrType): Boolean {
+            if (!GoTyping.isTyped(g) || TypeMapper.isTypeParam(to) || TypeMapper.isBoxed(to) || !(TypeMapper.isGoAny(to) || TypeMapper.isInterface(to))) return false
+            val goTo = TypeMapper.map(to) ?: return false
+            if (g is Conversion && (g.type == goTo || TypeMapper.isGoAny(to) && g.type is GoType.Any)) return false
+            val own = anyUpcastValue(a)?.type ?: a.type
+            if (TypeMapper.isGoAny(to) && convertsToGoAny(own) || typeParamToIface(own, to) || nilRefToIface(own, to) || boxToIface(own, to)) return false
+            return TypeMapper.map(own) != goTo
         }
 
 
