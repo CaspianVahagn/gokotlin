@@ -1,6 +1,6 @@
 # P-338 · Allocations, leak patterns and Go smells in generated Go (static part)
 
-Date 2026-12-17. Status: the static part is done; benches, pprof, heap-growth runs are deferred (last section); the ohmyGO audit is not run (owner, 2026-12-17: won't fix, the smell scan covers its rules). Nothing in
+Date 2026-12-17 (static part), 2026-12-19 (idle-machine part, section "Idle-machine results"). Status: both parts done; the ohmyGO audit is not run (owner, 2026-12-17: won't fix, the smell scan covers its rules). Nothing in
 this note was measured at run time; every number is a compile-time fact from `go build -gcflags=-m=2` or a source count.
 
 ## Method
@@ -108,7 +108,7 @@ Real gokotlin smells found: none that costs memory. One readability item (`_ = e
 
 ## Deferred (idle machine and owner approval)
 
-Nothing below was run.
+Run on 2026-12-19, see the next section (items 1 to 4; item 5 is won't fix and was not run).
 
 ```bash
 # 1. goktmark: allocs/op and B/op against upstream goldmark (GM-07 / GM-08 harness; idle machine)
@@ -142,6 +142,107 @@ done
 
 Regenerating the three `gen/` trees with the current compiler before re-running the escape report is advisable (genki is stale; realworld uses
 rt v0.9.0-alpha): `gokt build` in each project, then `scripts/gen-escape-report.sh gen`.
+
+## Idle-machine results (2026-12-19)
+
+Tree compiler: master 6aa5c1c3 (`gokt-jvm build`), Go 1.27.5, Ryzen 7 3700X (16 threads), load 0.2 to 2.7 (the IDE's file indexer, `baloo_file`, is part of
+every measurement on this machine); rt of the tree, through a `replace` in a temporary copy of each project (`/tmp/bench-work/<project>`: the projects were not
+touched, `git status` identical before and after). `gen/` of both projects regenerated with the tree compiler (both compile with the tree compiler). Raw files: `/tmp/bench-results/` (item1-*, gk-mem-*, up-mem-*, item2-top.txt, item3-*, leaktest-result.xml, rw-alloc*).
+
+### 1. allocs/op and B/op against upstream goldmark (harness `build/prof`, `go test -bench -benchmem`, 300x, 3 counts, order up / gk / gk / up)
+
+| input | | ns/op (median, range of 6) | B/op | allocs/op |
+|---|---|--:|--:|--:|
+| `_data.md` | goldmark v2.2.0 | 5.73 ms (5.49 .. 5.88) | 1 441 938 | 10 625 |
+| `_data.md` | goktmark | 6.55 ms (6.35 .. 6.78) | 1 393 661 | 10 828 |
+| | ratio | 1.14 | **0.97** | **1.02** |
+| README `-gfm` | goldmark | 3.25 ms (3.05 .. 3.30) | 649 305 | 5 936 |
+| README `-gfm` | goktmark | 3.88 ms (3.77 .. 3.98) | 660 229 | 5 903 |
+| | ratio | 1.19 | **1.02** | **0.99** |
+
+The 3.7x allocs/op of the ticket's start (MK-04 / MK-22 / MK-23) is gone: P-331, P-347, P-349 brought goktmark to allocation parity (+1.9 % objects on `_data.md`,
+-0.6 % on the README, B/op within 3 %). The remaining 14 to 19 % in time is not allocation; it is the CPU profile of `2026-12-goktmark-cpu-profile.md`
+(interface calls, bridges, helpers near the inline budget: P-377, P-380, P-381, P-382).
+
+### 2. Alloc profile (`-memprofilerate=1`, 30x, `alloc_objects`, `//line` maps to Kotlin)
+
+`_data.md`, flat sites, share of all allocated objects (goktmark 357 737, upstream 351 047 over the same 31 conversions):
+
+| goktmark site (Kotlin) | objects | % | upstream counterpart | objects | % |
+|---|--:|--:|---|--:|--:|
+| `ast.NewText` `ast/Inline.kt:89` | 113 058 | 31.6 | `ast.NewText` | 103 092 | 29.4 |
+| `text.NewSegmentList` `text/Value.kt:608` | 51 117 | 14.3 | `text.NewBlockReader` | 25 377 | 7.2 |
+| `SegmentList.add` `text/Value.kt:639` | 45 375 | 12.7 | `Lines.AppendSegment` (2 sites) + `BaseBlock.AppendSource` + `CopyOnWriteBuffer.Write` | 23 298 + 17 754 + 15 873 + 17 952 | 21.1 |
+| `ast.NewParagraph` `ast/Block.kt:141` | 25 344 | 7.1 | `ast.NewParagraph` | 25 344 | 7.2 |
+| `text.NewLines` `text/Value.kt:376` | 23 298 | 6.5 | (inside `AppendSegment`) | | |
+| `ast.NewCodeBlock` `ast/Block.kt:226` | 23 265 | 6.5 | `NewCodeBlock` + `WithCodeBlockInfo` + `fencedCodeBlockParser.Open` | 23 265 + 23 166 + 23 166 | 19.8 |
+| `ast.NewCodeSpan` + `codeSpanParser.Parse` | 17 127 + 17 094 | 9.6 | same | 17 127 + 17 094 | 9.7 |
+| `parser.NewLinkLabelState` `parser/Link.kt:44` | 10 329 | 2.9 | (embedded `ast.Text` value) | 0 | |
+
+Reading: the sites of the two programs are the same AST constructors (`NewText`, `NewParagraph`, `NewCodeSpan`, `NewListItem`, `NewEmphasis` identical to the
+object); the differences are the port's own data structures, not a compiler construct. +9 966 `NewText` objects come from `LinkLabelState.ToText`
+(upstream's `linkLabelState` embeds `ast.Text` by value, the port converts at the end; documented in `parser/Link.kt:41`); `SegmentList` (one object per block,
+the first segment a field) replaces upstream's `[]Segment` growth and the block reader, and its total is lower than upstream's four sites together. By bytes
+(`alloc_space`) the top three are `NewText` 13.8 MB (30 %), `SegmentList.add` 11.7 MB (26 %), `NewParagraph` 4.3 MB (9 %); upstream `NewText` 11.3 MB, `Lines.AppendSegment` 6.3 + 2.9 MB.
+README `-gfm`: the top sites are identical in both programs (`NewText` 43 098 vs 43 098, `NewCodeSpan` / `codeSpanParser.Parse` 27 390 each, `NewParagraph` 12 540,
+`NewTableCell` 11 715 vs 11 716, `NewListItem` 5 907 vs 5 907). **No rt helper (`rt.NotNil`, `rt.Pair`, `rt.Ptr`, `rt.Str`, `rt.Widen*`) is in the top 14 of either input;** the only rt
+site is `rt.NewByteBuilder` (5 820 objects, 1.6 %, upstream's `CopyOnWriteBuffer` is the counterpart). The static table above (class instances are the cost) is confirmed at run time.
+
+### 3. Heap growth
+
+goktmark (throwaway `heap_test.go` in a temp copy of `build/prof`): 20 rounds of 500 conversions into a reused buffer, `runtime.GC()` twice then `ReadMemStats` after each round.
+
+| program, input | round 0 | round 1 | round 5 | round 10 | round 20 | goroutines |
+|---|--:|--:|--:|--:|--:|--:|
+| goktmark `_data.md`, HeapInuse KiB | 1152 | 1464 | 1472 | 1504 | 1536 | 2 |
+| goktmark `_data.md`, HeapAlloc KiB | 735 | 1014 | 1036 | 1044 | 1058 | 2 |
+| goktmark README `-gfm`, HeapInuse KiB | 1160 | 1312 | 1296 | 1352 | 1328 | 2 |
+| goktmark README `-gfm`, HeapAlloc KiB | 679 | 814 | 822 | 822 | 835 | 2 |
+| goktmark, a new `Markdown` per conversion (100 per round), HeapInuse KiB | 1168 | 1296 | 1296 | 1296 | 1296 | 2 |
+| goldmark `_data.md`, HeapInuse KiB | 1192 | 1736 | 2256 | 2248 | 2264 | 2 |
+| goldmark README `-gfm`, HeapInuse KiB | 1888 | 2032 | 1968 | 2032 | 2040 | 2 |
+
+After round 1 the heap is flat in all three goktmark series (`_data.md` HeapAlloc 1036 -> 1058 KiB between round 5 and round 20, +22 KiB over 7 500 conversions, about 3 B per conversion: runtime bookkeeping, no per-conversion retention; the
+fresh-`Markdown` series is exactly flat at 1296 KiB, so nothing is retained per parser). 10 000 `_data.md` conversions: 6 100 GCs, no growth. Upstream behaves
+the same (and keeps a higher HeapInuse: 2.2 MB against 1.5 MB).
+
+gokt-realword, both servers (`/tmp/bench-results/rw-heap.sh`): 4 rounds of 8 s, 16 clients, per scenario; after each round `/debug/pprof/heap?gc=1`, then
+`/debug/vars` memstats and the goroutine count. HeapInuse KiB after the forced GC (reference Go server `ref`, gokotlin `gokt`):
+
+| scenario | server | round 0 | 1 | 2 | 3 | 4 | requests per round | goroutines |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| articles | ref | 2312 | 4096 | 4120 | 3824 | 4224 | ~10.5 k | 7 |
+| articles | gokt | 2448 | 4456 | 4568 | 4520 | 4368 | ~10.2 k | 7 |
+| login | ref | 2272 | 4336 | 4264 | 4256 | 3776 | ~55 k | 7 |
+| login | gokt | 2456 | 4304 | 4432 | 2712 | 4232 | ~68 k | 7 |
+| article | ref | 2552 | 4192 | 4496 | 4488 | 4288 | ~27.6 k | 7 |
+| article | gokt | 2344 | 4384 | 4376 | 4496 | 4488 | ~28.1 k | 7 |
+
+Flat after round 1 (one step from the empty database to the working set, equal in both servers; the +-400 KiB wobble is the size classes after a GC and is as large in `ref`).
+Goroutines 7 at every snapshot, `Sys` 20.5 to 24.9 MB for both. No leak in the realworld server either: about 800 000 requests in total.
+
+### 4. Compiler side: `./gradlew :compiler:driver:leakTest` (tree 6aa5c1c3, `--rerun-tasks`)
+
+Pass (47 s): `WarmHeapTest`, 8 rounds of compilations in one JVM, **16 MB retained after a full collection in every round** (`leaktest-result.xml`).
+
+### Run-time allocation of gokt-realword (articles scenario, `/debug/pprof/allocs`, 8 s, 16 clients)
+
+| server | requests | Mallocs total | per request | TotalAlloc | top flat sites |
+|---|--:|--:|--:|--:|---|
+| ref | 10 761 | 12 822 678 | ~1190 | 708 MB (66 KB / request) | `stringslite.Clone`, `sqlite.rows.Next`, `columnText`, `time.newParseError`, `libc.GoString` (all in modernc sqlite / time) |
+| gokt | 9 508 | 15 927 715 | ~1675 | 608 MB (64 KB / request) | `sqlite.Rows_listRow` (Queries.kt) 15 %, `columnText`, `stringslite.Clone`, `rows.Next`, `time.newParseError`, `Placeholders`, `queries_listResponse` |
+
+Mallocs per request +41 %, bytes per request -3 %. Cause in the generated Go (`sqlite/Queries.go:211`): `Rows_listRow` has a local `createdAt := &time.Time{}` for the Kotlin
+`var createdAt = Time()`, passes `&createdAt` (a `**time.Time`) to `Scan`, so each time column costs the `&time.Time{}`, the moved-to-heap pointer variable
+and the `*time.Time` that `database/sql` allocates for the `**T`; the reference scans into a `time.Time` field. The pattern is the user's (`Time()` as the initial value, a Go struct bound as a
+class = pointer, ADR-0055 did not change bound Go structs), not a lowering. The p99 of `articles` is 2x the reference (55 ms against 30 ms, `article` 19.8 against 10.3 ms, while p50 is 15 to 25 %
+better and `login` p99 is better): not explained by the allocation profile; see the proposals in the report of this ticket.
+
+## Findings of the idle-machine part
+
+* goktmark has allocation parity with goldmark (allocs/op 1.02x / 0.99x, B/op 0.97x / 1.02x); no hot-path `rt` helper allocates; the remaining time gap (1.14 / 1.19) is not memory.
+* No leak: goktmark heap flat over 10 000 conversions (and over 2 000 with a new parser each), realworld flat over ~800 000 requests with 7 goroutines throughout, the compiler's warm heap constant (16 MB).
+* Fixable-pattern candidates (not ticketed by this note): the `Scan` target of a bound Go struct (`var t = Time()`, 3 extra allocations per time column and row), and the p99 tail of the realworld `articles` / `article` scenarios.
 
 ## Follow-ups
 

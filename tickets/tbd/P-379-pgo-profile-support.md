@@ -19,3 +19,6 @@ A gokotlin program can be built with a CPU profile so that Go inlines hot calls 
 - [ ] research note with the measured gain on goktmark (both inputs) and gokt-realword.
 - [ ] phase 2 only if phase 1 shows a gain: e2e or golden-runner case that builds with a profile; `gen/` deterministic for the same profile.
 - [ ] Definition of Done (CLAUDE.md) satisfied.
+
+## Progress
+- 2026-12-19: phase 1 completed on an idle machine (`docs/research/2026-12-pgo-goktmark.md`, section "Idle-machine measurement"): goktmark -4.9 % / -5.0 % ns/op (`_data.md` / README `-gfm`), gokt-realword no measurable gain (-3.0 % / -0.9 % / +3.1 %, inside the spread: SQLite and net/http dominate the profile), `go build` cold cache +6 %, one changed file +7 % (0.2 to 0.3 s), binary +3 to +4 %. Phase 2 recommended as an opt-in (`gokt.yaml` key, `--pgo=<file|off>`, copy to `gen/cmd/<app>/default.pgo`); not implemented, ticket stays open.

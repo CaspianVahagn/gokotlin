@@ -157,3 +157,73 @@ Reading:
 
 Updated recommendation: phase 2 is cheap (a copy into `gen/cmd/<app>/` plus a cache key) and safe, so it is worth doing as a small ticket,
 but it is not a performance priority over P-377, P-380, P-381. Owner decision.
+
+## Idle-machine measurement (2026-12-19)
+
+Tree compiler master 6aa5c1c3 (has P-377 .. P-392), Go 1.27.5, load 1.1 to 1.2 for goktmark (0.2 at the start; IDE only), 2.2 to 3.2 for realworld (the load
+generator and the server run on the same 16 threads). Both projects built in temporary copies (`/tmp/bench-work/`) with a `replace` of rt to this tree; the
+project directories were not touched. Method as above: one `gen/`, two binaries (`-pgo=off`, `-pgo=<profile>`), `scripts/bench.sh` order no PGO / PGO / PGO / no PGO.
+Raw files: `/tmp/bench-results/pgo-*`.
+
+### goktmark
+
+Profile: `gk.test -test.bench <X> -benchtime 1500x -cpuprofile` for `BenchmarkData` and `BenchmarkReadmeGFM`, merged with `go tool pprof -proto` (41 KB, `pgo-gk-merged.pgo`).
+`bench.sh` `RUNS=3`, `N_DATA=300`, `N_GFM=500`, 6 runs per variant and input; "go" is upstream goldmark without PGO, run next to every goktmark run (it cancels drift).
+
+| input | program | no PGO ms/op (median, range) | PGO ms/op | change |
+|---|---|--:|--:|--:|
+| `_data.md` | goktmark | 6.29 (6.22 .. 6.53) | 5.99 (5.71 .. 6.11) | **-4.9 %** |
+| `_data.md` | goldmark (no PGO in both) | 5.48 (5.44 .. 5.51) | 5.39 (5.21 .. 5.48) | -1.7 % (drift) |
+| README `-gfm` | goktmark | 3.69 (3.61 .. 3.85) | 3.51 (3.45 .. 3.56) | **-5.0 %** |
+| README `-gfm` | goldmark (no PGO in both) | 3.14 (3.08 .. 3.20) | 3.12 (3.03 .. 3.21) | -0.6 % (drift) |
+
+Ratio goktmark / goldmark ns/op in the same runs: `_data.md` 1.148 -> 1.111, README 1.176 -> 1.124. The ranges do not overlap on the README and barely on
+`_data.md` (the best PGO run, 5.71, is 8 % under the median no-PGO one). Allocations unchanged (10 828, 5 903). On this idle machine the gain is **5 %**
+on both inputs (the busy-machine runs of 2026-12-17 gave 3 to 5 % and 2.4 to 3.4 %), the same direction and a little larger.
+
+`-m=2 -d=pgodebug=1` (module packages): inlined call sites 6 105 -> 6 864 (+759), PGO-devirtualised interface calls 0 -> 69, hot functions with the raised inline
+budget 0 -> 228, hot-callsite threshold 0.044 % (CDF). Binary 5 388 074 -> 5 614 829 B (+4.2 %). The run counts are lower than the 2026-12-17 ones (6 477 / 7 166) because master has
+inlined or removed code since (P-377 .. P-392).
+
+Build time, `go build` wall clock, a fresh empty `GOCACHE` per run (std, rt and the module compiled; PGO applies to every package of the build, so it costs on std too), order off / pgo / pgo / off twice:
+
+| build | no PGO (median, range of 6) | PGO (median, range of 6) | change |
+|---|--:|--:|--:|
+| cold cache, full build of goktmark + rt + std | 3.72 s (3.60 .. 3.85) | 3.95 s (3.79 .. 4.13) | **+6 %** |
+| warm cache, one source file of `util` changed (a new function), rebuild + link | 1.07 s (1.06 .. 1.11) | 1.15 s (1.14 .. 1.20) | **+7 %** |
+
+(First series of the warm-cache test, a comment-only edit, was discarded: Go hit the content cache and measured 0.14 s; `pgo-buildtime.txt` holds it, `pgo-buildtime2.txt` the used runs.)
+The cost is about 0.2 to 0.3 s on a program of this size (about 24 900 lines of generated Go); `go build` is not the bottleneck of `gokt build` (the compiler run of goktmark took 19 s wall on this machine, cold JVM).
+
+### gokt-realword
+
+Profile: three captures of `/debug/pprof/profile?seconds=10` of `build/gokt-realword` while `tools/loadgen` ran the scenarios `articles`, `login`, `article` (16 clients, 14 s each, the
+capture starting 2 s in), merged (`pgo-rw-merged.pgo`, 121 KB). Same `gen/`, `-pgo=off` against `-pgo=<merged>` (binary 18 254 243 -> 18 765 035 B, +2.8 %). `scripts/bench.sh`
+unchanged (3 scenarios x 3 runs x 8 s x 2 servers, 16 clients), order no PGO / PGO / PGO / no PGO, 6 runs per cell; `go` is the reference server (no PGO), run next to each.
+
+| scenario | gokotlin rps no PGO (median, range) | PGO | change | reference Go rps, same runs | gokotlin / Go, no PGO -> PGO |
+|---|--:|--:|--:|--:|--:|
+| `articles` | 1 236 (1 202 .. 1 290) | 1 200 (1 141 .. 1 269) | -3.0 % | 1 299 -> 1 282 (-1.3 %) | 0.952 -> 0.936 |
+| `article` | 3 501 (3 479 .. 3 586) | 3 470 (3 437 .. 3 483) | -0.9 % | 3 473 -> 3 453 (-0.6 %) | 1.008 -> 1.005 |
+| `login` | 8 404 (7 930 .. 8 967) | 8 666 (7 547 .. 9 189) | +3.1 % | 7 062 -> 7 127 (+0.9 %) | 1.190 -> 1.216 |
+
+p99 unchanged (19.8 / 19.8 ms `article`, 55.1 / 56.9 `articles`, 8.4 / 8.2 `login`). **No measurable gain**: every difference is inside the spread of the runs (the PGO
+`login` range 7 547 .. 9 189 contains the whole no-PGO range). Why: the CPU profile is dominated by code the project does not own. For `articles` the top is `syscall`
+(13 %), the modernc SQLite engine (`_sqlite3RunParser` 16.5 %, `QueryContext` 32 % cumulative), `database/sql`, `net/http`; the generated Kotlin code is 1 to 2 % of the samples
+(`Queries.GetArticleTagsByArticleIds` 24 % cumulative is the SQL it waits for). The profile does list hot sites in std and sqlite, and those were compiled with it too (it applies to the whole
+build), without effect. PGO helps compute-bound code with interface calls and small helpers (goktmark); an I/O and database server gains nothing.
+
+### Recommendation for phase 2
+
+Phase 1 is complete: goktmark **-5 % ns/op on both inputs** (idle machine, above the 3 % bar), gokt-realword **0 %** (inside noise), build time **+6 to +7 %** (about +0.2 to 0.3 s),
+binary +3 to +4 %, parity 0 differences (measured on 2026-12-17; PGO is an optimisation only).
+
+1. **Do phase 2, as the small ticket the 2026-12-17 note described**, with the narrow framing "opt-in per project, off by default": a `gokt.yaml` key (e.g. `pgo: profiles/cpu.pgo`, one per main package) and
+   `gokt build --pgo=<file|off>`. The measured costs are small; the benefit is real only for CPU-bound programs, so it must not be on by default and not auto-collected.
+2. Mechanism: copy the file to `gen/cmd/<app>/default.pgo` (generated, byte-identical for the same input, so `go build` and `go run ./gen/cmd/<app>` pick it up with `-pgo=auto`
+   without gokt, which is the Go default), include the profile bytes in the build's up-to-date key (the Go cache already keys on it). `gokt run` ignores it unless asked.
+3. Do not add a staleness check; document that a profile is re-collected per release (Go ignores unmatched entries; goktmark's profile was taken from `gen/` of the same compiler version).
+   Document `-cpuprofile` / `net/http/pprof` collection and merging (`go tool pprof -proto a b`): the merged profile of all representative inputs beats a single one (table of 2026-12-17).
+4. Phase 2 acceptance should include an e2e or golden-runner case that builds with a profile and asserts `-m` shows a PGO inline or devirtualisation (not a speed assertion).
+5. The honest comparison stays "goktmark with PGO against goldmark as its users build it (no PGO)": 1.11 and 1.12 of goldmark's time, against 1.15 / 1.18 without. PGO narrows the gap by about 4 points
+   and does not replace P-377 / P-380 / P-381 / P-382; P-389 (closed-world `--prod`) is the larger lever for devirtualisation and should be compared against PGO before building both.

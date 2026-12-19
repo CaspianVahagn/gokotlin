@@ -505,7 +505,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-324 | goktmark findings MK-01..MK-31 (index; split into P-325..P-338) | — | — |
+| [x] | P-324 | goktmark findings MK-01..MK-31 (index; split into P-325..P-338) | — | — |
 | [x] | P-325 | **Silently wrong.** Empty `vararg` array read as `null` by a nullable array (MK-17) | — | major |
 | [x] | P-326 | **Blocks goktmark.** Compile time exponential in long `\|\|` chains / range `when` (MK-03) | — | major |
 | [x] | P-327 | **Blocks goktmark.** Value class over an interface: invalid Go (MK-26) | — | major |
@@ -519,7 +519,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-335 | Stdlib gaps over arrays and maps (MK-25, MK-15, MK-14, MK-16, MK-10, MK-09) | — | scout |
 | [x] | P-336 | Naming clashes and `@Suppress` targets (MK-07, MK-20, MK-06, MK-21, Q795) | — | scout |
 | [x] | P-337 | Readable Go: inline property in `&&`, default inline lambda, top-level `val` temporaries, `getOrPut`, lazy init (MK-27..MK-32) | — | major |
-| [ ] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
+| [x] | P-338 | Investigation: unnecessary allocations, memory-leak patterns, Go smells (`-gcflags=-m`, pprof, ohmyGO audit) in generated Go | P-331, P-332 | research |
 | [x] | P-356 | `"$x"` of a nullable value does not box: `rt.Str` without `fmt.Sprint` (P-338 finding) | P-338 | drone |
 | [x] | P-357 | rt resource hygiene: one `http.Client`, popped deferred closures released, `Group` without `Wait` (P-338 finding) | P-338 | drone |
 | [x] | P-358 | Escape regression guard: `.escape` pins for the rt helpers, per-project baseline of the escape report (P-338 recommendation) | P-338, P-331 | drone |
@@ -575,6 +575,8 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-395 | stdlib: `MutableMap.putIfAbsent`, `Map.containsValue`, `MutableSet` `+=` | — | drone |
 | [x] | P-396 | Type-argument evidence of a generic `suspend` call read one argument off (Q950; verify, before beta) | P-394 | major |
 | [x] | P-397 | Hint for a library that uses a library it does not list (Q932) | P-198f | scout |
+| [ ] | P-398 | Research: gokt-realword p99 tail about 2x the Go reference on list and detail reads | — | research |
+| [ ] | P-399 | `ptr(v)` of a bound Go struct variable is a `**T` (extra allocations in `Scan`) | — | major (design check first) |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

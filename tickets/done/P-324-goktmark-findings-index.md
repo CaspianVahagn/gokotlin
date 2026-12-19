@@ -35,3 +35,8 @@ Index of the gokotlin findings of the goktmark port; every MK item has a ticket 
 - P-326 blocks upstream's form of `util_cjk.go` (range tables instead of the `||` chains and the 173-case `switch`).
 
 The goktmark showcase removes each workaround (`// MK-nn` sites) when its ticket is released.
+
+## Completion note
+- Date: 2026-12-19
+- Summary: every MK item of the index has a done ticket: MK-17 P-325, MK-03 P-326, MK-26 P-327, MK-05 / MK-12 / MK-11 P-328, MK-18 P-329, MK-24 P-330, MK-23 / MK-22 P-331 (rest of MK-22 P-349), MK-04 P-332 -> P-347 / P-348 / P-349, MK-01 / MK-02 P-333, MK-08 / MK-19 / MK-13 P-334 (MK-08's bridge cost P-345), MK-25 / MK-15 / MK-14 / MK-16 / MK-10 / MK-09 P-335, MK-07 / MK-20 / MK-06 / MK-21 P-336, MK-27..MK-32 P-337, and the perf investigation P-338 (idle-machine part done today: goktmark allocation parity 1.02x / 0.99x). Findings after the index (MK-33 P-344, MK-34 P-345, MK-36 P-365, MK-37 P-366) are done too. Left open by decision, not by ticket: goktmark's two fixed-size array sites (a Go array value has no Kotlin form) and Q839 (public class with a property and a function of one name, MK-20).
+- Verification: `ls tickets/done/P-32[5-9]* P-33[0-8]*`, goktmark README findings table.
