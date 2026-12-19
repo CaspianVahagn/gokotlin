@@ -197,6 +197,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** The data classes that are the key of a `Map` / `Set` somewhere in the program: each gets its key struct (P-18, ADR-0024). */
     var keyClasses: Set<IrClass> = emptySet()
 
+    /** P-387 (Q888): the open classes whose private property the program reaches through another instance ([BaseReads.scan]): each gets the base accessor ([GoNaming.baseAccessor]). */
+    var baseReadClasses: Set<IrClass> = emptySet()
+
+    /** The calls `other.counterBase()` made by [selector] (identity, lookups only): a read of the struct of a value, no side effect, so `x.counterBase().n` is one target. */
+    private val baseCalls: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+    /** P-387: true for a call of the base accessor that [selector] made (`other.counterBase()`): it returns the same struct pointer every time it is evaluated. */
+    fun isBaseCall(e: GoExpr): Boolean = e in baseCalls
+
     /** The anonymous object whose declaration is being generated (S3-17): its members read its captured values through its fields. */
     private var frame: IrClass? = null
 
@@ -317,10 +326,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 (if (c.declarations.none { it is IrSimpleFunction && names.method(it) == null && StdlibMembers.inheritedIteratorName(it) != null }) emptyList()
                 else c.superTypes.filter { TypeMapper.isIterable(it) || TypeMapper.isIterator(it) }.map { t -> host.goType(c, t) ?: return })
             val marker = names.marker(c)
-            decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c), doc = host.doc(c))
+            // P-387 (Q888): `counterBase() *CounterBase`, the struct of a value of the interface, when a private property of the class is reached through another instance
+            val base = if (c in baseReadClasses) Method(names.baseAccessor(c), Signature(emptyList(), listOf(Param(null, self)))) else null
+            decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOfNotNull(Method(marker, Signature()), base) + vmethods, embeds), pos = host.pos(c), doc = host.doc(c))
             decls += TypeDecl(structName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
             decls += ctors
             decls += FuncDecl(Receiver(recv, self), marker, sig = Signature(), body = Block(emptyList(), host.pos(c)), pos = host.pos(c))
+            if (base != null) decls += FuncDecl(Receiver(recv, self), base.name, sig = base.sig, body = Block(listOf(Return(listOf(Ident(recv, host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
             selfDecls(c, tps, recv, self, structName, typeName)?.let { decls += it }
         } else {
             // the name the user sees of an object is its value: the KDoc is there ([objectInstance])
@@ -2418,6 +2430,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             return QualifiedName.expr(names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go variable"); return null }, host.pos(at))
         }
         val field = names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go field"); return null }
+        // P-387 (Q888): a private property of an open class on another instance (a value of the interface): the field of its struct, `other.counterBase().n`
+        if (BaseReads.viaBase(property, receiver)) {
+            val own = property.parent as IrClass
+            if (own !in baseReadClasses) { host.unsupported(at, "private property ${property.name} of open class ${own.name} read through another instance that the program scan did not see (P-387)"); return null }
+            val base = Call(Selector(receiverExpr(receiver) ?: return null, names.baseAccessor(own), host.pos(at)), emptyList(), pos = host.pos(at))
+            baseCalls += base
+            return Selector(base, field, host.pos(at))
+        }
         return Selector(receiverExpr(receiver) ?: return null, field, host.pos(at))
     }
 

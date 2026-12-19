@@ -445,6 +445,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /**
+     * P-387 (Q888): the unexported method of the open class [c] that returns its struct (`counterBase() *CounterBase`), through which a private property of [c] is
+     * reached on another instance (`other.counterBase().n`, [BaseReads]). Named after the class as the [marker] is; taken in the members of [c] and its subclasses
+     * whether or not [c] gets the method, so that a member's name depends on the declarations only.
+     */
+    fun baseAccessor(c: IrClass): String = GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.lowercaseChar() } + "Base"
+
+    /**
      * P-354: the interfaces of the program whose marker ([marker]) a value of [c] has, the direct ones first (declaration order, deterministic): every interface
      * of the program that the supertypes of [c] reach, sealed or not, and [c] itself when it is an interface.
      */
@@ -1262,7 +1269,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             memberScopes[sup]?.let { scope.taken.addAll(it) }
             embeddedName(sup)?.let { scope.taken.add(it) }
         }
-        if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); if (guardsSelf) scope.taken.add(SELF_GUARD) }
+        if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)); scope.taken.add(baseAccessor(c)); if (guardsSelf) scope.taken.add(SELF_GUARD) }
         // P-361 (Q844): a generic final class has the marker too when the program star-projects it (its erased interface `BoxAny`); the name is
         // taken for every such class, so that a member's name depends on the declaration only, not on whether some file says `Box<*>`
         else if (TypeMapper.isErasable(c)) scope.taken.add(marker(c))

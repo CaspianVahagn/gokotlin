@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-387 (Q888): a `private` property of an open (abstract, sealed) class read or written through another instance of the class (`fun sum(other: Counter) = other.n + n`) failed `go build` with `other.n undefined (type Counter has no field or method n)`: a private property is a field of the struct `CounterBase`, and `other` is a value of the interface `Counter`. The interface of such a class now has the unexported method `counterBase() *CounterBase` and the use is `other.counterBase().n`: reads, writes, `other.n += 10`, `other.n++` and elements of a fixed-size table (`other.bt[i] += 2`, P-380) are Go field operations; a subclass, also of another Go package, has the method through the embedded struct. A class whose private properties are only read through `this` is unchanged (`c.n`, no method). Golden `open_class_private_other_instance` (three packages: subclasses of another package passed as `other`, a nullable receiver, a smart cast, a lambda, the companion, a nested class, a type parameter, a generic and a sealed class); `docs/dialect.md` "Inheritance and its cost".
 
 ## v0.13.0-alpha (2026-12-18)
 

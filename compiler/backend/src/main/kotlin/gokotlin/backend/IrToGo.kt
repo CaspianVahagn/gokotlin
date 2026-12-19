@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
+import gokotlin.backend.codegen.BaseReads
 import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.FixedArrays
 import gokotlin.backend.codegen.GoNilReads
@@ -189,7 +190,9 @@ class IrToGo(
             val goNil = GoNilReads(userFiles)
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
             val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics)
-            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil, fixed) } }
+            // P-387 (Q888): the open classes whose private property is reached through another instance
+            val baseReads = BaseReads.scan(userFiles)
+            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
         }
     }
 
@@ -305,12 +308,12 @@ class IrToGo(
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads, private val fixed: FixedArrays) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads, private val fixed: FixedArrays, baseReads: Set<IrClass>) : ClassHost {
         /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
         private val imports = ImportRegistry(names.packageNamesFor(file))
-        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys }
+        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys; it.baseReadClasses = baseReads }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
@@ -1904,6 +1907,8 @@ class IrToGo(
             a is Ident && b is Ident -> a.name == b.name
             a is Star && b is Star -> sameTarget(a.x, b.x)
             a is Selector && b is Selector -> a.sel == b.sel && sameTarget(a.x, b.x)
+            // P-387: `other.counterBase()` of a private property of an open class on another instance returns the same struct pointer each time
+            a is Call && b is Call -> classes.isBaseCall(a) && classes.isBaseCall(b) && sameTarget(a.fn, b.fn)
             else -> false
         }
 
