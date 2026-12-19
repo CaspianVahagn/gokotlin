@@ -1,0 +1,7 @@
+# P-198d: what a program needs from the library (computed by the program's compile in P-198c)
+keyStructs lib.Point
+erasedInterfaces lib.Box
+inlineReferences lib.Twice
+defaultHelpers lib.Greet.greeting
+defaultHelpers lib.NewCart.owner
+defaultHelpers lib.Cart_Add.qty

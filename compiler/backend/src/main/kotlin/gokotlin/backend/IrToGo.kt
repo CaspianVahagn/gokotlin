@@ -125,6 +125,11 @@ class IrToGo(
     private val exportCheck: Boolean = false,
     /** The KDoc of the declarations and the written form of the constants (P-247). */
     private val sourceForms: gokotlin.frontend.SourceForms = gokotlin.frontend.SourceForms.NONE,
+    /**
+     * P-198d (ADR-0045 B'): a library compiled alone (the one of the compile's [GoktContext], resolved by the lowerings): the naming is that of library mode and the
+     * helpers of its demand are made on top of what the files themselves need.
+     */
+    private val library: LibraryMode? = null,
 ) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -197,20 +202,27 @@ class IrToGo(
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
-        val keyClasses = MapKeys.scan(userFiles)
+        // P-198d: in library mode the demand adds the helpers that the program's files would have asked for (resolved by DefaultArgsLowering)
+        val demanded = library?.let { it.resolved ?: run { diagnostics.report(GoktDiagnostic(null, 0, 0, "internal error: the library demand was not resolved before code generation")); return emptyList() } }
+        if (library != null && diagnostics.hasErrors) return emptyList()
+        val keyClasses = MapKeys.scan(userFiles, demanded?.keyClasses.orEmpty())
         // P-138: a chain's last local was named after the `val` that holds it (ExpressionToStatementLowering); a boxed list cannot be that `val` (a `*[]T` is dereferenced to the slice), so it keeps its own name
         val lists = MutableLists(userFiles)
         HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(userFiles.filter { !isTestFile(it) }))
-        val referenced = referencedInline(userFiles)
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(userFiles.filter { !isTestFile(it) }), libraryMode = library != null)
+        if (library != null) {
+            library.verify(names, diagnostics)
+            if (diagnostics.hasErrors) return emptyList()
+        }
+        val referenced = referencedInline(userFiles) + demanded?.inlineFunctions.orEmpty().map { it.symbol }
         naming = names
         reportRenames(names, users)
         apiMarks = names.apiMarks()
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
-            val erased = ErasedClasses.scan(userFiles)
+            val erased = LinkedHashSet(ErasedClasses.scan(userFiles)).apply { addAll(demanded?.erasedClasses.orEmpty()) }
             erasedClasses = erased
-            val goNil = GoNilReads(userFiles)
+            val goNil = GoNilReads(userFiles, libraryMode = library != null)
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
             val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics)
             // P-387 (Q888): the open classes whose private property is reached through another instance

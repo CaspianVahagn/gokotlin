@@ -1,0 +1,8 @@
+# P-198d: keys this library cannot provide are errors, never a silently missing helper
+keyStructs lib.Nope
+keyStructs lib.Box
+erasedInterfaces lib.Point
+inlineReferences lib.Missing
+defaultHelpers lib.Greet.nope
+defaultHelpers lib.Thrice.x
+defaultHelpers Greet

@@ -69,7 +69,8 @@ class ProjectLayout private constructor(
     /** Where the Kotlin package [kotlin] is generated: the program's package is `main` in [genDir], any other `gen/<path>` (S8-02). */
     fun target(kotlin: String): PackageTarget =
         if (isProgram && kotlin == mainPackage) PackageTarget("$modulePath/$genDir", "main", outDir)
-        else PackageTarget("$modulePath/gen/" + kotlin.replace('.', '/'), goIdent(kotlin.substringAfterLast('.')), root.resolve("gen/" + kotlin.replace('.', '/')))
+        // the Go package name is the one a library compiled alone gets too (P-198d, Driver.libraryTarget)
+        else PackageTarget("$modulePath/gen/" + kotlin.replace('.', '/'), gokotlin.driver.Driver.goPackageName(kotlin), root.resolve("gen/" + kotlin.replace('.', '/')))
 
     /**
      * Where the Kotlin package [kotlin] is written by `gokt export` (P-44, ADR-0030 #10): the import path is `<module>/<kotlin package path>` (no `gen/`), the directory is below [root] as

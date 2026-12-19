@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -93,8 +94,12 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  *   where that read may show the nil ([needsDeref]).
  * Not covered (docs/dialect.md): an element of a Go collection other than a `[][]byte` result (`m[k]` of a Go `map[K][]V` whose value is nil), a component of
  * the pairs of a Go `iter.Seq2`.
+ *
+ * P-198d ([libraryMode], ADR-0045 "Amended in P-198d" rule 7): a library compiled alone does not see the programs that hand its instances to Go or pass its functions
+ * to Go as values, so every class and every function that a program can reach ([consumerReachable]: no `private` on it or a class around it) counts as given to Go:
+ * its classes are [goFilled] seeds, its functions Go may call ([needsEntry]). Sound without the program's facts, and the library's Go does not depend on the program.
  */
-class GoNilReads(files: List<IrFile>) {
+class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false) {
     private val users = files.toSet()
     /** The node that holds a node of interest (an expression of a non-null slice / map type, a read of such a local or parameter, a `when` branch); identity keys. */
     private val parents = java.util.IdentityHashMap<IrElement, IrElement>()
@@ -145,6 +150,8 @@ class GoNilReads(files: List<IrFile>) {
                     // P-346: a class whose instance is given to Go (`unmarshal(data, doc)`), or that carries struct tags
                     if (element is IrFunctionAccessExpression && GoStub.ofFunction(element.symbol.owner) != null) for (a in element.arguments) if (a != null) seeds += classesIn(uncast(a).type)
                     if (element is IrClass && hasTags(element)) seeds += element
+                    // P-198d: in library mode a program may hand any instance of a class it can reach to Go
+                    if (libraryMode && element is IrClass && consumerReachable(element)) seeds += element
                     // P-346: `val env = cmd.env`, a MutableList local of a Go slice place
                     if (element is IrVariable && !element.isVar && mutableList(element.type) && (element.initializer as? IrCall)?.let { mutableList(it.type) && isGoRead(it) } == true) goMutableLocals += element.symbol
                     when (element) {
@@ -227,6 +234,24 @@ class GoNilReads(files: List<IrFile>) {
         (s.owner as? IrProperty)?.let { p -> p.getter?.let { referenced += it.symbol }; p.setter?.let { referenced += it.symbol } }
     }
 
+    /**
+     * P-198d: true when a program that uses the library can name [d]: neither [d] (for an accessor: its property) nor a class around it is `private` or local
+     * (`internal` and `protected` count: a library's internal is exported in library mode, and an `inline` body or a subclass of the program reaches them).
+     */
+    private fun consumerReachable(d: IrDeclaration): Boolean {
+        var x: IrDeclaration = (d as? IrSimpleFunction)?.correspondingPropertySymbol?.owner ?: d
+        repeat(64) {
+            val v = (x as? org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility)?.visibility
+            if (v == DescriptorVisibilities.PRIVATE || v == DescriptorVisibilities.PRIVATE_TO_THIS || v == DescriptorVisibilities.LOCAL) return false
+            x = when (val p = x.parent) {
+                is IrFile -> return true
+                is IrClass -> p
+                else -> return false
+            }
+        }
+        return false
+    }
+
     /** True when the Go read [e] is made non-nil (`rt.OrEmpty` / `rt.OrEmptyMap`, see [GoNilReads]). */
     fun needs(e: IrExpression): Boolean = (e is IrCall || e is IrGetField) && nilShaped(e.type) && e in sources
 
@@ -266,6 +291,8 @@ class GoNilReads(files: List<IrFile>) {
     /** A function that Go may call: a lambda, a function named by a reference (both may become a Go func value), an implementation of a Go interface's method. */
     private fun goMayCall(f: IrFunction): Boolean {
         if (f.symbol in referenced) return true
+        // P-198d: in library mode a program may name any function it can reach as a value and give it to Go
+        if (libraryMode && (f.parent is IrFile || f.parent is IrClass) && consumerReachable(f)) return true
         if (f.symbol in functionValues) return f.symbol !in onlyInvoked
         return f is IrSimpleFunction && implementsGo(f, 0)
     }

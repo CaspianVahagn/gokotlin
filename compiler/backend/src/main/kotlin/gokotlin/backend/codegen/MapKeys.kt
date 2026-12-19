@@ -132,8 +132,11 @@ object MapKeys {
         return "${TypeMapper.describe(t)}, which has no value equality in Go (a List, Set, Map or another class compares by identity or structure)"
     }
 
-    /** The data classes of [files] that are the key of a `Set` / `Map` type somewhere (any expression, variable, parameter, result or field), in the order met. */
-    fun scan(files: List<IrFile>): Set<IrClass> {
+    /**
+     * The data classes of [files] that are the key of a `Set` / `Map` type somewhere (any expression, variable, parameter, result or field), in the order met, then [demanded]
+     * (P-198d, library mode), with the data classes their key structs hold.
+     */
+    fun scan(files: List<IrFile>, demanded: Collection<IrClass> = emptyList()): Set<IrClass> {
         val found = LinkedHashSet<IrClass>()
         fun type(t: IrType) {
             if (t !is IrSimpleType) return
@@ -149,6 +152,8 @@ object MapKeys {
             override fun visitVariable(declaration: org.jetbrains.kotlin.ir.declarations.IrVariable) { type(declaration.type); super.visitVariable(declaration) }
             override fun visitField(declaration: org.jetbrains.kotlin.ir.declarations.IrField) { type(declaration.type); super.visitField(declaration) }
         }, null)
+        // P-198d: a library-mode compile adds the classes that a program uses as keys (its [gokotlin.backend.LibraryDemand]), after the ones met here
+        found += demanded
         // the key struct of a class has the key structs of the data classes in its fields
         val all = LinkedHashSet<IrClass>()
         fun add(c: IrClass) {

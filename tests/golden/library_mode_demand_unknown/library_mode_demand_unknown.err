@@ -1,0 +1,9 @@
+Lib.kt:16:1: warning: Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+Lib.kt:19:1: warning: Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+error: the library demand (keyStructs) names `lib.Box`, which this library cannot provide: class Box (Lib.kt) cannot be a map key: it is not a data class
+error: the library demand (keyStructs) names `lib.Nope`, which this library cannot provide: the library has no class of that Go name
+error: the library demand (erasedInterfaces) names `lib.Point`, which this library cannot provide: class Point (Lib.kt) has no erased interface (only a generic class that is final, open, abstract or sealed has one)
+error: the library demand (inlineReferences) names `lib.Missing`, which this library cannot provide: the library has no function of that Go name
+error: the library demand (defaultHelpers) names `Greet`, which this library cannot provide: it is no `<package>.<function Go name>.<parameter>`
+error: the library demand (defaultHelpers) names `lib.Greet.nope`, which this library cannot provide: function greet (Lib.kt) has no parameter `nope` with a default
+error: the library demand (defaultHelpers) names `lib.Thrice.x`, which this library cannot provide: function thrice (Lib.kt) has no parameter `x` with a default

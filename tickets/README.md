@@ -325,7 +325,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
 | [x] | P-198b | Library header emission from FIR with Go names | P-198a | major |
 | [ ] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
-| [ ] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
+| [x] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
 | [ ] | P-198e | Library cache: key, demand set, relocating copy, byte-identical `gen/` | P-198c, P-198d | major |
 | [ ] | P-198f | Library cache parity: `@file:GoBuild`, `@GoEmbed`/resources, `internal`, `module:` libraries | P-198e | major |
 | [x] | P-199 | Import diagnostics from the FIR tree, not from regexes over source lines and messages (Driver.kt P-60/P-162/P-165/P-180) | P-193 | major |
@@ -568,6 +568,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-388 | `e.err == eof` of a caught `GoError` is never true (Q776, silently wrong; before beta) | — | major |
 | [ ] | P-389 | Research: closed-world `gokt build --prod` (static devirtualisation, with or instead of PGO) | P-379, P-198d | research |
 | [ ] | P-390 | Cross-package default that calls a private `inline fun` fails (Q907; before beta) | — | major |
+| [ ] | P-391 | Star projection of a generic class from another package: internal error (Q913; before beta) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

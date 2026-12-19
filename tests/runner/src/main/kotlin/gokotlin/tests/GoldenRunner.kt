@@ -20,6 +20,10 @@ import java.util.concurrent.Executors
  * - A case with `<name>.header` (P-198b) also writes the library header of the sources it lists (one file name per line, `#` comments): the header of `Lib.kt` is compared with
  *   `Lib.kt.header` next to it (not a `.kt` file, so that neither the case nor its IDE module compiles it), and the case's other sources must analyse with the header in
  *   place of the listed ones (the frontend of a program that uses the library, FailKind.HEADER). The Go of the case is the same as without the marker.
+ * - A case with `<name>.library` (P-198d) is a library compiled alone in library mode (`Driver.compileLibrary`, ADR-0045 B'): the file is its demand, one `<kind> <key>` per line
+ *   (`keyStructs lib.Point`, `erasedInterfaces lib.Box`, `inlineReferences lib.Twice`, `defaultHelpers lib.Greet.greeting`; `#` comments; empty: no demand). The header of every source
+ *   is compared with `<source>.header` as in a `.header` case; the Go module of the case is [gokotlin.driver.Driver.LIBRARY_IMPORT_PREFIX], so the placeholder import paths resolve; gofmt, vet
+ *   and the `.go` comparison as usual; nothing runs (a library has no `main`).
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`, the native `gokt`'s ([NativeBind], P-260); null for a runner whose cases call no Go.
@@ -65,8 +69,12 @@ class GoldenRunner(
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
         val headerSources = c.text("header")?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }?.map { c.dir.resolve(it) }
-        val header = headerSources?.let { gokotlin.driver.HeaderRequest(it, c.dir, out.resolve(HEADER_DIR)) }
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir, header = header) }
+        val demand = c.text("library")?.let { text -> libraryDemand(text) ?: return fail(c, FailKind.COMPILE, "compile", "${c.name}.library: a line is no `<kind> <key>` with kind keyStructs, erasedInterfaces, inlineReferences or defaultHelpers") }
+        val header = if (demand != null) gokotlin.driver.HeaderRequest(c.sources, c.dir, out.resolve(HEADER_DIR)) else headerSources?.let { gokotlin.driver.HeaderRequest(it, c.dir, out.resolve(HEADER_DIR)) }
+        val compiled = synchronized(compileLock) {
+            if (demand != null) Driver.compileLibrary(c.sources, out, c.dir, demand, header!!.outDir, stubs = stubs, resources = c.dir.resolve("resources"))
+            else Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir, header = header)
+        }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
@@ -82,18 +90,18 @@ class GoldenRunner(
             if (got != normalize(warnExpected)) return fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(warnExpected), got) + "\nall warnings:\n$got")
         }
 
-        if (header != null) headerStage(c, header, compiled.headerFiles, stubs)?.let { return it }
+        if (header != null) headerStage(c, header, compiled.headerFiles, stubs, program = demand == null)?.let { return it }
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
-        writeGoMod(out, goFiles)
+        writeGoMod(out, goFiles, if (demand != null) Driver.LIBRARY_IMPORT_PREFIX else "goldencase")
 
         // gofmt -l
         val fmt = GoTool.gofmtList(out, goFiles)
         if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return fail(c, FailKind.GOFMT, "gofmt", "gofmt -l lists:\n${fmt.stdout}${fmt.stderr}")
 
         // go vet
-        val vet = GoTool.vet(out, all = c.file("packages") != null)
+        val vet = GoTool.vet(out, all = c.file("packages") != null || demand != null)
         // `<case>.vet` (P-293): the findings that go vet must report (one substring per line), for a case whose Go is wrong on purpose (a warning of the compiler says so)
         val vetSpec = c.text("vet")
         if (vetSpec != null) {
@@ -115,6 +123,9 @@ class GoldenRunner(
                 Files.writeString(expected, actual)
             }
         }
+
+        // P-198d: a library has no program to run
+        if (demand != null) return CaseResult(c.name, Status.PASS, null, "golden")
 
         // `<case>.escape` (P-331): what Go's escape analysis (`go build -gcflags=-m`) must say about the case's package, one substring per line (`p does not escape`,
         // `inlining call to rt.NotNilSlice`); a line `!text` is a substring it must not print (`!&rt.Pair`). For Go that must allocate nothing where Kotlin made nothing.
@@ -179,7 +190,7 @@ class GoldenRunner(
      * Header stage (P-198b): every header file equals `<source>.header` (`Lib.kt.header`) (rewritten with [updateGolden]), every listed source has one, and the other sources of the case analyse
      * without an error with the header in place of the listed sources (as a program's frontend would see the library). Null when all of that holds.
      */
-    private fun headerStage(c: Case, header: gokotlin.driver.HeaderRequest, files: List<Path>, stubs: List<Path>): CaseResult? {
+    private fun headerStage(c: Case, header: gokotlin.driver.HeaderRequest, files: List<Path>, stubs: List<Path>, program: Boolean = true): CaseResult? {
         val written = files.associateBy { header.outDir.relativize(it).toString() }
         for (src in header.sources) {
             val rel = c.dir.relativize(src).toString()
@@ -193,8 +204,10 @@ class GoldenRunner(
             } else if (updateGolden) Files.writeString(expected, actual)
             else return fail(c, FailKind.HEADER, "header", "${expected.fileName} is missing (-PupdateGolden writes it)")
         }
-        val program = c.sources.filter { it !in header.sources }
-        val fe = synchronized(compileLock) { gokotlin.frontend.FrontendBridge.analyze(program, gokotlin.frontend.FrontendOptions(root = c.dir, stubSources = stubs + files)) }
+        // a library-mode case (P-198d) has no program: its header is compared only
+        if (!program) return null
+        val programSources = c.sources.filter { it !in header.sources }
+        val fe = synchronized(compileLock) { gokotlin.frontend.FrontendBridge.analyze(programSources, gokotlin.frontend.FrontendOptions(root = c.dir, stubSources = stubs + files)) }
         val errors = fe.diagnostics.filter { it.severity == gokotlin.frontend.Severity.ERROR }
         if (fe !is gokotlin.frontend.FrontendResult.Success || errors.isNotEmpty()) {
             return fail(c, FailKind.HEADER, "header", "the program does not analyse with the library header in place of the library:\n" + errors.joinToString("\n") { it.render() })
@@ -236,14 +249,26 @@ class GoldenRunner(
         }
     }
 
-    private fun writeGoMod(out: Path, goFiles: List<Path>) {
+    private fun writeGoMod(out: Path, goFiles: List<Path>, module: String = "goldencase") {
         val usesRt = goFiles.any { Files.readString(it).contains("\"$RT_MODULE") }
-        val sb = StringBuilder("module goldencase\n\ngo 1.26\n")
+        val sb = StringBuilder("module $module\n\ngo 1.26\n")
         if (usesRt) sb.append("\nrequire $RT_MODULE v0.0.0\n\nreplace $RT_MODULE => ${rtDir.toAbsolutePath().normalize()}\n")
         Files.writeString(out.resolve("go.mod"), sb.toString())
     }
 
     private fun fail(c: Case, kind: FailKind, stage: String, detail: String) = CaseResult(c.name, Status.FAIL, kind, stage, detail)
+
+    /** The demand of a `.library` case (P-198d): `<kind> <key>` per line, `#` comments; null when a line is malformed. */
+    private fun libraryDemand(text: String): gokotlin.backend.LibraryDemand? {
+        val d = gokotlin.backend.LibraryDemand()
+        for (line in text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }) {
+            val parts = line.split(Regex("\\s+"))
+            if (parts.size != 2) return null
+            val set = when (parts[0]) { "keyStructs" -> d.keyStructs; "erasedInterfaces" -> d.erasedInterfaces; "inlineReferences" -> d.inlineReferences; "defaultHelpers" -> d.defaultHelpers; else -> return null }
+            set += parts[1]
+        }
+        return d
+    }
 
     private fun normalize(s: String): String = s.lines().joinToString("\n") { it.trimEnd() }.trim()
 

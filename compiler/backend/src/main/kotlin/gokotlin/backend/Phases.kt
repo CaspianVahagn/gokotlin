@@ -28,7 +28,12 @@ import org.jetbrains.kotlin.ir.IrBuiltIns
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
 /** Everything a lowering may need besides the module itself. */
-class GoktContext(val irBuiltIns: IrBuiltIns, val diagnostics: GoktDiagnostics) {
+class GoktContext(
+    val irBuiltIns: IrBuiltIns,
+    val diagnostics: GoktDiagnostics,
+    /** P-198d: set for a library-mode compile; [gokotlin.backend.lower.DefaultArgsLowering] resolves its demand and makes the demanded P-230 helpers. */
+    val library: LibraryMode? = null,
+) {
     /**
      * P-198b: the helper function of a default argument (P-230, [gokotlin.backend.lower.DefaultArgHelpers]) by the parameter whose default it evaluates, for the Go names of a
      * library header. Lookups only; it lives as long as the compile.

@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -49,6 +50,17 @@ class DefaultArgsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val helpers = DefaultArgHelpers(ctx)
         for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, helpers, file))
+        // P-198d (ADR-0045 B'): a library compiled alone has no program calls; its demand names the defaults whose helper a program's calls need
+        ctx.library?.let { library ->
+            for ((callee, i) in library.resolve(ctx.diagnostics).defaults) {
+                val file = callee.fileOrNull ?: continue
+                helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { why ->
+                    val p = callee.parameters[i]
+                    val at = if (p.startOffset >= 0) p.startOffset else callee.startOffset
+                    ctx.diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(at) + 1, file.fileEntry.getColumnNumber(at) + 1, why))
+                }
+            }
+        }
         helpers.place()
     }
 

@@ -171,12 +171,18 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers) {
-    /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
-    private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers, private val libraryMode: Boolean = false) {
+    /**
+     * True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02).
+     * P-198d ([libraryMode], ADR-0045 B' rule 6): a library compiled alone is always one of several packages, the program's being another, so it exports as under A.
+     */
+    private val exportInternal: Boolean = packages != null && (libraryMode || userFiles.map { it.packageFqName.asString() }.distinct().size > 1)
 
-    /** P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`. */
-    private val isLibrary: Boolean = userFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
+    /**
+     * P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`.
+     * P-198d: not a library-mode compile, the library of a program: its Go is read by the program's Go only (under A it was compiled with the program and said nothing either).
+     */
+    private val isLibrary: Boolean = !libraryMode && userFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
 
     private companion object { const val SELF_GUARD = "selfOrPanic" }
 
@@ -1052,7 +1058,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     private fun clashRank(e: Entry): Int = when (val d = e.decl) {
         is IrClass -> 0
-        is ObjectPart -> when (d.part) { "key", "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; else -> 1 }
+        // P-198d (ADR-0045 B'): in library mode the key struct, made only on demand, yields like a default-argument helper, so a demand never renames a declaration of the source
+        is ObjectPart -> when (d.part) { "key" -> if (libraryMode) 3 else 0; "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; else -> 1 }
         is IrSimpleFunction -> if (d.origin == GoktOrigins.DEFAULT_ARGUMENT) 3 else 2 // the helper of a default argument (P-230) yields to every declaration of the source
         is IrConstructor, is ThrowsBody, is InitKey -> 2
         else -> if (e.isFunction) 2 else 1

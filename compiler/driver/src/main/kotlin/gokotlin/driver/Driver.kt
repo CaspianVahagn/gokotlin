@@ -3,6 +3,8 @@ package gokotlin.driver
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostics
 import gokotlin.backend.IrToGo
+import gokotlin.backend.LibraryDemand
+import gokotlin.backend.LibraryMode
 import gokotlin.backend.codegen.GoPackage
 import gokotlin.backend.codegen.PackageMap
 import gokotlin.backend.Phases
@@ -76,8 +78,42 @@ object Driver {
      * directory relative to [outDir], so that the text does not depend on the machine's work directory. Null: the real directory.
      * [header] (P-198b): also write the library header of some of the [sources] ([HeaderRequest]); the Go output does not change. Not yet with `@file:GoBuild` files (P-198f).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null): CompileResult =
+        compileSelections(sources, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, libraryFiles, libraryResources, lineBase, fixtureSources, header, null)
+
+    /**
+     * P-198d (ADR-0045 B', amendment "Amended in P-198d"): the import path prefix of a library compiled alone. Package `a.b` of the library is `$LIBRARY_IMPORT_PREFIX/a/b`; the copy
+     * into a program's `gen/` (P-198e) rewrites the prefix to `<program module>/gen`, where A generates the package. A valid Go import path (`.invalid` is a reserved top-level domain, RFC 2606),
+     * so the files are gofmt-clean as written, and a Go module of this path vets them.
+     */
+    const val LIBRARY_IMPORT_PREFIX = "gokt-library.invalid"
+
+    /**
+     * P-198d: the start of a relative `//line` path of a library compiled alone: `//line @gokt-library/src/main/kotlin/lib/Lib.kt:3` for `<root>/src/main/kotlin/lib/Lib.kt`. The copy (P-198e) rewrites it to
+     * the path from the directory of the Go file to the library's root. A relative path Go would resolve against the Go file's directory; no real one starts with `@`.
+     */
+    const val LIBRARY_LINE_BASE = "@gokt-library"
+
+    /** The Go package name of the Kotlin package [kotlin] in a multi-package build: its last segment, made a Go identifier (`gokt build`, S8-02; library mode, P-198d). */
+    fun goPackageName(kotlin: String): String =
+        kotlin.substringAfterLast('.').map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("").let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }.ifEmpty { "app" }
+
+    /** P-198d: where package [kotlin] of a library compiled alone into [outDir] goes: `<outDir>/a/b`, imported as `$LIBRARY_IMPORT_PREFIX/a/b` (the layout of `gen/` under A). */
+    fun libraryTarget(kotlin: String, outDir: Path): PackageTarget =
+        PackageTarget("$LIBRARY_IMPORT_PREFIX/" + kotlin.replace('.', '/'), goPackageName(kotlin), outDir.resolve(kotlin.replace('.', '/')))
+
+    /**
+     * P-198d (ADR-0045 B'): compiles the library [sources] alone, in library mode: every Kotlin package is a Go package ([libraryTarget], import paths below [LIBRARY_IMPORT_PREFIX]),
+     * named as in a program that has several packages (P-41 exports, `internal` exported), with the helpers that a program needs from the library made exactly for [demand]
+     * ([gokotlin.backend.LibraryMode]) on top of what the library's files need; an empty demand makes none. With [LinePaths.RELATIVE] a source below [root] has the `//line` path
+     * `$LIBRARY_LINE_BASE/<path below root>`. [headerDir]: also write the library header of every source there ([HeaderRequest] with [root] as the base), whose Go names are
+     * those of this compile, the demanded helpers' included. Every class and function that a program can reach counts as reachable from Go (P-346 nil guards, ADR-0045 "Amended in P-198d" rule 7). [stubs] (Go bindings), [env] (of gofmt) and [resources] (`@GoEmbed`) as in [compile]. No program, no tests.
+     */
+    fun compileLibrary(sources: List<Path>, outDir: Path, root: Path, demand: LibraryDemand = LibraryDemand(), headerDir: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), env: Map<String, String>? = null, resources: Path? = null): CompileResult =
+        compileSelections(sources, outDir, root, linePaths, stubs, "main", { libraryTarget(it, outDir) }, env, emptySet(), false, null, resources, emptyMap(), emptyMap(), null, emptySet(), headerDir?.let { HeaderRequest(sources, root, it) }, demand)
+
+    private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library)
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
         val read = BuildTags.read(sources, root)
         if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
@@ -108,7 +144,7 @@ object Driver {
         return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList())
     }
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest? = null): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty()))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -127,8 +163,11 @@ object Driver {
             if (!names.add(dirOf(f).resolve(file).toString())) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$file'", emptyList())
         }
 
+        // P-198d: a library compiled alone has a package of its own for every file (the program's package is never one of them)
+        if (library != null) fe.userFiles.firstOrNull { it.packageFqName.isRoot }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: a file of a library must declare a package (ADR-0045 #5)", emptyList()) }
+        val packageMap = packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }
         val diagnostics = GoktDiagnostics()
-        val ctx = GoktContext(fe.irBuiltIns, diagnostics)
+        val ctx = GoktContext(fe.irBuiltIns, diagnostics, library?.let { LibraryMode(it, packageMap!!, fe.userFiles) })
         // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project
         if (libraryFiles.isNotEmpty()) {
             gokotlin.backend.LibraryBoundary.check(fe.userFiles, libraryFiles.mapKeys { it.key.toString() }, diagnostics)
@@ -144,7 +183,7 @@ object Driver {
         // P-293: a Kotlin Pair where a slog key-value function expects a key is a warning, at the Pair, before the inliner moves it
         gokotlin.backend.KeyValuePairs.check(fe.userFiles, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck, fe.sourceForms)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
@@ -175,6 +214,8 @@ object Driver {
         /** The `//line` path of [f] as written in a Go file of [goDir]: relative to that directory when the source lies below the root, else absolute. */
         fun linePath(f: String, goDir: Path): String {
             val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
+            // P-198d: a library compiled alone does not know where its Go will lie; the copy into a program rewrites the placeholder (P-198e)
+            if (library != null && linePaths == LinePaths.RELATIVE && rootAbs != null && abs.startsWith(rootAbs)) return LIBRARY_LINE_BASE + "/" + rootAbs.relativize(abs).toString().replace('\\', '/')
             val shown = if (linePaths == LinePaths.RELATIVE && rootAbs != null && abs.startsWith(rootAbs)) {
                 val dir = if (lineBase != null) lineBase.toAbsolutePath().normalize().resolve(outAbs.relativize(goDir)).normalize() else goDir
                 runCatching { dir.relativize(abs) }.getOrDefault(abs)

@@ -132,6 +132,15 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
         return result
     }
 
+    /**
+     * P-198d: makes the helper of parameter [i] of [callee] unless it exists (a library-mode compile, for a program's calls that it does not see: [gokotlin.backend.LibraryMode]);
+     * [problem] gets why it cannot be made.
+     */
+    fun ensure(callee: IrFunction, i: Int, lower: (IrFile, IrSimpleFunction) -> Unit, problem: (String) -> Unit) {
+        val param = callee.parameters[i]
+        if (helpers[param] == null && make(callee, i, lower) == null) problem(cannot(callee, param, "it mentions a type parameter that is not one of the function or its class"))
+    }
+
     /** Puts every helper made after the top-level declaration of its function (in the order made), so the later passes and the naming see it. */
     fun place() {
         val last = HashMap<IrDeclaration, IrDeclaration>() // lookups only: the anchor -> the declaration the next helper goes after
