@@ -567,7 +567,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [-] | P-383 | Non-null `ByteArray` parameter nil prologue: drop or shrink (measure first) | owner | research → major |
 | [x] | P-388 | `e.err == eof` of a caught `GoError` is never true (Q776, silently wrong; before beta) | — | major |
 | [ ] | P-389 | Research: closed-world `gokt build --prod` (static devirtualisation, with or instead of PGO) | P-379, P-198d | research |
-| [ ] | P-390 | Cross-package default that calls a private `inline fun` fails (Q907; before beta) | — | major |
+| [x] | P-390 | Cross-package default that calls a private `inline fun` fails (Q907; before beta) | — | major |
 | [ ] | P-391 | Star projection of a generic class from another package: internal error (Q913; before beta) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |

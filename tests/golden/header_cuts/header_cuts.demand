@@ -1,2 +1,3 @@
 library defaultHelper lib.Shelf_Describe.label
+library defaultHelper lib.Tagged.tag
 library defaultHelper lib.TokenOf.t

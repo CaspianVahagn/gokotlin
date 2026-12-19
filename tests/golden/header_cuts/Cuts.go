@@ -18,6 +18,12 @@ func Tagged(s string, tag string) string {
 	return tag
 }
 
+//line ../Cuts.kt:11:37
+func TaggedDefaultTag(s string) string {
+//line ../Cuts.kt:11:37
+	return "<" + s + close()
+}
+
 //line ../Cuts.kt:14:9
 func close() string {
 //line ../Cuts.kt:14:26

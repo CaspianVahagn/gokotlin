@@ -27,6 +27,11 @@ import lib.util.Tag
 /** A program calls it without `greeting`: the helper of the default, which names private declarations. */
 @gokotlin.internal.GoHeaderNames("func=Greet", "default.greeting=GreetDefaultGreeting") fun greet(name: String, greeting: String = defaultGreeting + suffix()): String
 
+/** P-390: a program calls it without `tag`: the helper of a default that calls a private inline function evaluates the inlined body. */
+@gokotlin.internal.GoHeaderNames("func=Tagged", "default.tag=TaggedDefaultTag") fun tagged(s: String, tag: String = wrap(s)): String
+@gokotlin.internal.GoHeaderNames("func=wrap") @Suppress("NOTHING_TO_INLINE")
+private inline fun wrap(s: String): String = "<" + s + suffix() + ">"
+
 /** Not demanded: no helper. */
 @gokotlin.internal.GoHeaderNames("func=Farewell") fun farewell(name: String, word: String = defaultGreeting): String
 

@@ -24,6 +24,11 @@ private fun suffix() = "!"
 /** A program calls it without `greeting`: the helper of the default, which names private declarations. */
 fun greet(name: String, greeting: String = defaultGreeting + suffix()): String = "$greeting, $name"
 
+/** P-390: a program calls it without `tag`: the helper of a default that calls a private inline function evaluates the inlined body. */
+fun tagged(s: String, tag: String = wrap(s)): String = tag
+@Suppress("NOTHING_TO_INLINE")
+private inline fun wrap(s: String): String = "<" + s + suffix() + ">"
+
 /** Not demanded: no helper. */
 fun farewell(name: String, word: String = defaultGreeting): String = "$word, $name"
 

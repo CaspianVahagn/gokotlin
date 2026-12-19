@@ -186,13 +186,27 @@ func GreetDefaultGreeting() string {
 
 //line @gokt-library/Lib.kt:26:1
 
+// P-390: a program calls it without `tag`: the helper of a default that calls a private inline function evaluates the inlined body.
+func Tagged(s string, tag string) string {
+//line @gokt-library/Lib.kt:28:59
+	return tag
+}
+
+//line @gokt-library/Lib.kt:28:37
+func TaggedDefaultTag(s string) string {
+//line @gokt-library/Lib.kt:28:37
+	return "<" + s + suffix() + ">"
+}
+
+//line @gokt-library/Lib.kt:31:1
+
 // Not demanded: no helper.
 func Farewell(name string, word string) string {
-//line @gokt-library/Lib.kt:28:84
+//line @gokt-library/Lib.kt:33:84
 	return word + ", " + name
 }
 
-//line @gokt-library/Lib.kt:30:9
+//line @gokt-library/Lib.kt:35:9
 var defaultOwner = "nobody"
 
 type Cart struct {
@@ -201,34 +215,34 @@ type Cart struct {
 	items      *[]string
 }
 
-//line @gokt-library/Lib.kt:32:11
+//line @gokt-library/Lib.kt:37:11
 func NewCart(owner string) *Cart {
-//line @gokt-library/Lib.kt:32:11
+//line @gokt-library/Lib.kt:37:11
 	c := &Cart{Owner: owner, defaultQty: 1}
-//line @gokt-library/Lib.kt:34:13
+//line @gokt-library/Lib.kt:39:13
 	c.items = &[]string{}
-//line @gokt-library/Lib.kt:32:11
+//line @gokt-library/Lib.kt:37:11
 	return c
 }
 
-//line @gokt-library/Lib.kt:35:1
+//line @gokt-library/Lib.kt:40:1
 
 // The member form `Cart_Add` of the demand.
 func (c *Cart) Add(item string, qty int) int {
 	_t1 := c.items
-//line @gokt-library/Lib.kt:38:15
+//line @gokt-library/Lib.kt:43:15
 	*_t1 = append(*_t1, item)
 	return qty
 }
 
-//line @gokt-library/Lib.kt:32:32
+//line @gokt-library/Lib.kt:37:32
 func NewCartDefaultOwner() string {
-//line @gokt-library/Lib.kt:32:32
+//line @gokt-library/Lib.kt:37:32
 	return defaultOwner
 }
 
-//line @gokt-library/Lib.kt:37:38
+//line @gokt-library/Lib.kt:42:38
 func Cart_addDefaultQty(c *Cart) int {
-//line @gokt-library/Lib.kt:37:38
+//line @gokt-library/Lib.kt:42:38
 	return c.defaultQty
 }

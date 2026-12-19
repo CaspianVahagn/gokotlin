@@ -78,7 +78,8 @@ import org.jetbrains.kotlin.name.Name
  *   reported (`null` result, the caller reports).
  * - **Same package**: never a helper, the default is copied as before.
  *
- * The helper's body is lowered by [DefaultArgsLowering] (its calls get their defaults) when it is made; the later passes see it as a plain top-level function.
+ * The helper's body is lowered by [DefaultArgsLowering] (its calls get their defaults) when it is made; the later passes see it as a plain top-level function, so
+ * [ReturnableBlocks] lowers the inlined body of a `private inline fun` that the default calls there (P-390).
  */
 internal class DefaultArgHelpers(private val ctx: GoktContext) {
     private val helpers = HashMap<IrValueParameter, IrSimpleFunction>() // lookups only

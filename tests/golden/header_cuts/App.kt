@@ -28,8 +28,8 @@ fun show(r: Result) = when (r) {
 }
 
 fun main() {
-    // tagged("a") needs the P-230 helper of a default that calls a private inline function, which fails today (Q907)
-    println(tagged("a", "<a>"))
+    // the P-230 helper of a default that calls a private inline function (P-390)
+    println(tagged("a"))
     println(Token.of("t").v + " " + Token(3).v)
     println(origin() + origin(Pair2(1, 2)))
     log("x")

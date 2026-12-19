@@ -3,5 +3,6 @@ keyStructs lib.Point
 erasedInterfaces lib.Box
 inlineReferences lib.Twice
 defaultHelpers lib.Greet.greeting
+defaultHelpers lib.Tagged.tag
 defaultHelpers lib.NewCart.owner
 defaultHelpers lib.Cart_Add.qty

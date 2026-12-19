@@ -43,6 +43,10 @@ import org.jetbrains.kotlin.name.Name
  *   copied: the call of an exported helper in the callee's package takes the copy's place ([DefaultArgHelpers]), with the reads of the parameters as its arguments,
  *   so the substitution and the evaluation order below treat it like any default that calls something.
  *
+ * - P-390: the inliner has already inlined the calls of `inline` functions inside a default (the stdlib's, a `private inline fun` of the file), so a copy (and a
+ *   P-230 helper's body) holds `IrReturnableBlock`s; this pass runs before [ReturnableBlocks], which lowers them in the function the copy landed in (its names
+ *   decide the renames, so an inlined local cannot capture a variable of the call site).
+ *
  * Named arguments need nothing here: fir2ir already evaluates them in source order into temporaries and passes them positionally.
  * A vararg parameter has no default; an omitted vararg stays `null` and means an empty list (IrToGo).
  */

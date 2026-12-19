@@ -10,7 +10,7 @@ package lib
 @gokotlin.internal.GoHeaderNames("var=nOTE") private const val NOTE = "old"
 
 // a private inline function reached from a default keeps its body, and what that body names
-@gokotlin.internal.GoHeaderNames("func=Tagged") fun tagged(s: String, tag: String = wrap(s)): kotlin.String
+@gokotlin.internal.GoHeaderNames("func=Tagged", "default.tag=TaggedDefaultTag") fun tagged(s: String, tag: String = wrap(s)): kotlin.String
 @gokotlin.internal.GoHeaderNames("func=wrap") @Suppress("NOTHING_TO_INLINE")
 private inline fun wrap(s: String): String = "<" + s + close()
 @gokotlin.internal.GoHeaderNames("func=close") private fun close(): kotlin.String
