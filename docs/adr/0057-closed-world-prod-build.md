@@ -6,6 +6,13 @@ Accepted (owner, 2026-12-19), as proposed by P-389: `--prod` is the name of the 
 the project's Go PGO profile. The closed world (kind (b), later kind (c)) is designed here but not built: it is added under the same switch when a
 CPU-bound program needs the 1 to 3.6 points it adds on top of PGO (parked ticket P-401 in `tickets/revisit_refine/`).
 
+## Amendment (owner, 2026-12-19, P-401 reopened)
+
+P-401 starts after the release being prepared. v1 narrows "Libraries": a type declared in a library compile is never closed (rule 6), so library
+compiles get no closed-set input and the P-198 cache path is unchanged; the closed set comes from the program (and tests / fixtures in a `--prod`
+test build). Sound because a library cannot implement a program's interface. `prod: devirtualize` defaults to true. The dev/prod golden comparison is
+a separate task `goldenProdTest` (in `check` and the batch gate, not in `goldenTest`).
+
 ## Date
 
 2026-12-19
