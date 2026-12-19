@@ -266,6 +266,17 @@ class LibraryBuildTest {
         val (undeclared, _) = chain(dir.resolve("a"), top, declared = false, expectOk = false)
         assertEquals(1, undeclared.result.exitCode)
         assertTrue(undeclared.result.diagnostics.any { it.startsWith("path: ../top: ") && "shout" in it }, undeclared.result.diagnostics.joinToString("\n"))
+        // P-397: the unresolved use of a library that exists in the build gets the line that names the fix, once, after the original diagnostics
+        val hint = "path: ../top uses path: ../base (base.shout) but does not list it: add \"path: ../base\" to the dependencies of ../top/gokt.yaml"
+        assertEquals(1, undeclared.result.diagnostics.count { "does not list it" in it }, undeclared.result.diagnostics.joinToString("\n"))
+        assertEquals(hint, undeclared.result.diagnostics.last())
+        assertTrue(undeclared.result.diagnostics.first().startsWith("path: ../top: src/main/kotlin/top/Top.kt:3:"), undeclared.result.diagnostics.joinToString("\n"))
+        val typo = chain(dir.resolve("c"), "package top\n\nfun hello(n: String): String = shoutt(n)\n", declared = false, expectOk = false).first
+        assertEquals(1, typo.result.exitCode)
+        assertTrue(typo.result.diagnostics.any { "Unresolved reference 'shoutt'" in it }, typo.result.diagnostics.joinToString("\n"))
+        assertTrue(typo.result.diagnostics.none { "does not list it" in it }, typo.result.diagnostics.joinToString("\n"))
+        val listed = chain(dir.resolve("d"), "package top\n\nfun hello(n: String): String = shoutt(n)\n", expectOk = false).first
+        assertTrue(listed.result.diagnostics.none { "does not list it" in it }, listed.result.diagnostics.joinToString("\n"))
         val (internal, _) = chain(dir.resolve("b"), "package top\n\nimport base.hidden\n\nfun hello(n: String): String = n + hidden()\n", expectOk = false)
         assertEquals(1, internal.result.exitCode)
         assertTrue(internal.result.diagnostics.any { "'hidden' is internal in the dependency path: ../base" in it }, internal.result.diagnostics.joinToString("\n"))

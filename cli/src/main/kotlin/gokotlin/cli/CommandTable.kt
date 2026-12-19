@@ -24,7 +24,7 @@ class Command(
 )
 
 object CommandTable {
-    val noCache = Flag("--no-cache", null, "build even when no input changed since the last build (the digest in build/gokt/last-build)")
+    val noCache = Flag("--no-cache", null, "build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache")
     val bindTransitive = Flag("--bind-transitive", "<0|1>", "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
     val tags = Flag("--tags", "<a,b>", "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
 

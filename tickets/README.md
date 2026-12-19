@@ -574,7 +574,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-394 | Typed non-interface argument where a Go generic infers `any` (Q945; before beta) | P-393 | major |
 | [x] | P-395 | stdlib: `MutableMap.putIfAbsent`, `Map.containsValue`, `MutableSet` `+=` | — | drone |
 | [x] | P-396 | Type-argument evidence of a generic `suspend` call read one argument off (Q950; verify, before beta) | P-394 | major |
-| [ ] | P-397 | Hint for a library that uses a library it does not list (Q932) | P-198f | scout |
+| [x] | P-397 | Hint for a library that uses a library it does not list (Q932) | P-198f | scout |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

@@ -22,6 +22,8 @@ import org.jetbrains.kotlin.util.getChildren
  * - [qualified]: each fully qualified name in an expression or a type that starts with a root: the chain of `.name` selectors on a receiver-less root (`go.path.filepath
  *   .base("a")` is `go.path.filepath.base`; a call ends the chain with its callee, a safe call, index, operator or callable reference before it), and the names of a user
  *   type (`go.net.http.Request`; a name with type arguments ends it); its position is the root's. Names in comments and string literals are not names of the program.
+ * - [declared]: the simple names of the top-level declarations (functions, properties, classes, interfaces, objects, type aliases; extensions by their own name) that
+ *   are not `private` or `internal`, backticks removed, in source order. P-397: a library build matches the unresolved name of a library's error against the declarations of the other libraries' sources.
  * - [fileAnnotations]: the `@file:` annotations (also the entries of `@file:[A B]`) with their type as written and their arguments.
  *
  * Names hold at least two names, in source order (duplicates kept). Positions are 1-based lines and columns (in characters).
@@ -32,6 +34,7 @@ class SourceNames private constructor(
     val imports: List<Name>,
     val qualified: List<Name>,
     val fileAnnotations: List<FileAnnotation>,
+    val declared: List<String> = emptyList(),
 ) {
     /** A dotted name: [names] without backticks; for an import its [alias] and whether it ends in `.*` ([allUnder]). */
     class Name(val names: List<String>, val line: Int, val column: Int, val alias: String? = null, val allUnder: Boolean = false) {
@@ -65,6 +68,7 @@ class SourceNames private constructor(
         val annotations = ArrayList<FileAnnotation>()
         var packageName = ""
         var declaresMain = false
+        val declared = ArrayList<String>()
 
         /** The offsets at which the lines of [text] start, for [line] and [column]. */
         private val lineStarts: IntArray = run {
@@ -80,7 +84,8 @@ class SourceNames private constructor(
                 when (c.tokenType) {
                     KtNodeTypes.PACKAGE_DIRECTIVE -> packageName = children(c).firstOrNull { it.tokenType == KtNodeTypes.REFERENCE_EXPRESSION || it.tokenType == KtNodeTypes.DOT_QUALIFIED_EXPRESSION }
                         ?.let { pathOf(it).joinToString(".") }.orEmpty()
-                    KtNodeTypes.FUN -> if (isMain(c)) declaresMain = true
+                    KtNodeTypes.FUN -> { if (isMain(c)) declaresMain = true; declaredName(c) }
+                    KtNodeTypes.PROPERTY, KtNodeTypes.CLASS, KtNodeTypes.OBJECT_DECLARATION, KtNodeTypes.TYPEALIAS -> declaredName(c)
                     KtNodeTypes.FILE_ANNOTATION_LIST -> fileAnnotations(c)
                 }
             }
@@ -102,7 +107,13 @@ class SourceNames private constructor(
                     stack.addLast(c to isInner)
                 }
             }
-            return SourceNames(packageName, declaresMain, imports, qualified, annotations)
+            return SourceNames(packageName, declaresMain, imports, qualified, annotations, declared)
+        }
+
+        /** The name of a top-level declaration: its own identifier (a receiver or a type is a node of its own, not an identifier child); not of a `private` or `internal` one (no other module sees it). */
+        private fun declaredName(d: LighterASTNode) {
+            val hidden = children(d).firstOrNull { it.tokenType == KtNodeTypes.MODIFIER_LIST }?.let { m -> children(m).any { it.tokenType == KtTokens.PRIVATE_KEYWORD || it.tokenType == KtTokens.INTERNAL_KEYWORD } } ?: false
+            if (!hidden) children(d).firstOrNull { it.tokenType == KtTokens.IDENTIFIER }?.let { declared += textOf(it).removeSurrounding("`") }
         }
 
         /** A top-level function named `main` (backticks removed) with a parameter list, no receiver type before the name and no type parameters. */

@@ -83,7 +83,7 @@ object LibraryBuild {
                             if (more != demand && round < rounds) { demand = more; continue@rounds }
                             // a remembered demand may name what the library no longer has (a class renamed since): start again from no demand
                             if (guessed && round < rounds) { guessed = false; demand = emptyMap(); continue@rounds }
-                            return LibraryBuildResult(made.result, compiled)
+                            return LibraryBuildResult(UnlistedLibraryHint.add(made.result, lib, order), compiled)
                         }
                         is LibraryCache.Made.Ok -> made.entry
                     }

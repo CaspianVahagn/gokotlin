@@ -11,6 +11,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- A library that uses a library its own `gokt.yaml` does not list gets a hint after the unresolved reference: `path: ../top uses path: ../base (base.shout) but does not list it: add "path: ../base" to the dependencies of ../top/gokt.yaml`. The name is matched against the public top-level declarations (read from the syntax trees of the sources, `SourceNames.declared`) and package names of the other libraries of the build; a name nobody provides gets no hint (P-397, Q932). Driver test `LibraryBuildTest`; `docs/dialect.md`, docs site `start/libraries`.
 - `MutableMap.putIfAbsent(k, v)` (returns the current value, or null after the put, as Kotlin/JVM), `Map.containsValue(v)` (by `==`), and `MutableSet` `plusAssign` / `minusAssign` (`s += x`, `s += xs`, `s -= x` on a `val` set) (P-395). Golden `map_put_if_absent_contains_value`.
 
 ### Fixed

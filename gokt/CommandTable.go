@@ -65,7 +65,7 @@ func newCommandTable() *CommandTableType {
 	c := &CommandTableType{}
 //line ../../../src/main/kotlin/CommandTable.kt:17:1
 	commandTableValue = c
-	c.NoCache = NewFlag("--no-cache", nil, "build even when no input changed since the last build (the digest in build/gokt/last-build)")
+	c.NoCache = NewFlag("--no-cache", nil, "build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache")
 	c.BindTransitive = NewFlag("--bind-transitive", rt.Ptr("<0|1>"), "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
 	c.Tags = NewFlag("--tags", rt.Ptr("<a,b>"), "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
 //line ../../../src/main/kotlin/CommandTable.kt:22:5

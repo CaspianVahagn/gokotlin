@@ -59,7 +59,7 @@ options:
   --debug                  write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)
   --tests                  also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files and the fixtures (src/testFixtures/kotlin), as gokt test does
   --export-check           build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)
-  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build)
+  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
@@ -72,7 +72,7 @@ usage: gokt run [options] [-- args...]
 build, then go run the program
 
 options:
-  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build)
+  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
@@ -86,7 +86,7 @@ usage: gokt test [options] [-- go test flags...]
 build with the Kotlin tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin), then go test ./...
 
 options:
-  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build)
+  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
@@ -102,7 +102,7 @@ build with absolute //line paths and start headless Delve
 options:
   --listen <host:port>     the Delve API address (default 127.0.0.1:2345)
   --break <File.kt:line>   a breakpoint, repeatable
-  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build)
+  --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
