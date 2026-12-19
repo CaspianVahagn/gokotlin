@@ -118,7 +118,7 @@ func ToolchainRequestFormat(classpath string) *int {
 						rt.Check(rc.Close())
 //line ../../../src/main/kotlin/CompileRequest.kt:37:17
 					}()
-					_t9 := strutil.AtoiOrNil(strutil.Trim(string(rt.Must(io.ReadAll(rc)))))
+					_t9 := strutil.AtoiOrNil(strutil.Trim(string(rt.ValidUTF8(rt.Must(io.ReadAll(rc))))))
 //line ../../../src/main/kotlin/CompileRequest.kt:38:28
 					if _t9 == nil {
 //line ../../../src/main/kotlin/CompileRequest.kt:38:81

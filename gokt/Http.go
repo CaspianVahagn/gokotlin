@@ -111,7 +111,7 @@ func FetchText(url string) string {
 		rt.Check(body.Close())
 //line ../../../src/main/kotlin/Http.kt:49:5
 	}()
-	return string(rt.Must(io.ReadAll(body)))
+	return string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 }
 
 //line ../../../src/main/kotlin/Http.kt:57:1

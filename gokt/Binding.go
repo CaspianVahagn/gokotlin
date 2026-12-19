@@ -296,7 +296,7 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 						_t8 = text
 					}
 //line ../../../src/main/kotlin/Binding.kt:73:21
-					texts[_t8] = string(rt.Must(io.ReadAll(rc)))
+					texts[_t8] = string(rt.ValidUTF8(rt.Must(io.ReadAll(rc))))
 //line ../../../src/main/kotlin/Binding.kt:72:17
 				}()
 			}
