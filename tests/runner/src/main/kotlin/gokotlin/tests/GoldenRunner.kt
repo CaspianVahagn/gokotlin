@@ -20,6 +20,9 @@ import java.util.concurrent.Executors
  * - A case with `<name>.header` (P-198b) also writes the library header of the sources it lists (one file name per line, `#` comments): the header of `Lib.kt` is compared with
  *   `Lib.kt.header` next to it (not a `.kt` file, so that neither the case nor its IDE module compiles it), and the case's other sources must analyse with the header in
  *   place of the listed ones (the frontend of a program that uses the library, FailKind.HEADER). The Go of the case is the same as without the marker.
+ *   With `<name>.packages` too (P-198c), the other sources are then compiled against the headers into `_header_program/`: each Go file must equal the case's own (or the
+ *   documented difference `<File>.go.header`, whose program must vet and print `.out` too), no Go is written for the headers, and the program's demand on the library is
+ *   `<name>.demand` ([headerProgramStage]).
  * - A case with `<name>.library` (P-198d) is a library compiled alone in library mode (`Driver.compileLibrary`, ADR-0045 B'): the file is its demand, one `<kind> <key>` per line
  *   (`keyStructs lib.Point`, `erasedInterfaces lib.Box`, `inlineReferences lib.Twice`, `defaultHelpers lib.Greet.greeting`; `#` comments; empty: no demand). The header of every source
  *   is compared with `<source>.header` as in a `.header` case; the Go module of the case is [gokotlin.driver.Driver.LIBRARY_IMPORT_PREFIX], so the placeholder import paths resolve; gofmt, vet
@@ -90,7 +93,7 @@ class GoldenRunner(
             if (got != normalize(warnExpected)) return fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(warnExpected), got) + "\nall warnings:\n$got")
         }
 
-        if (header != null) headerStage(c, header, compiled.headerFiles, stubs, program = demand == null)?.let { return it }
+        if (header != null) headerStage(c, out, header, compiled.headerFiles, stubs, compiled.files, program = demand == null)?.let { return it }
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
@@ -190,7 +193,7 @@ class GoldenRunner(
      * Header stage (P-198b): every header file equals `<source>.header` (`Lib.kt.header`) (rewritten with [updateGolden]), every listed source has one, and the other sources of the case analyse
      * without an error with the header in place of the listed sources (as a program's frontend would see the library). Null when all of that holds.
      */
-    private fun headerStage(c: Case, header: gokotlin.driver.HeaderRequest, files: List<Path>, stubs: List<Path>, program: Boolean = true): CaseResult? {
+    private fun headerStage(c: Case, out: Path, header: gokotlin.driver.HeaderRequest, files: List<Path>, stubs: List<Path>, compiledA: List<Path>, program: Boolean = true): CaseResult? {
         val written = files.associateBy { header.outDir.relativize(it).toString() }
         for (src in header.sources) {
             val rel = c.dir.relativize(src).toString()
@@ -211,6 +214,69 @@ class GoldenRunner(
         val errors = fe.diagnostics.filter { it.severity == gokotlin.frontend.Severity.ERROR }
         if (fe !is gokotlin.frontend.FrontendResult.Success || errors.isNotEmpty()) {
             return fail(c, FailKind.HEADER, "header", "the program does not analyse with the library header in place of the library:\n" + errors.joinToString("\n") { it.render() })
+        }
+        return if (c.file("packages") != null) headerProgramStage(c, out, programSources, files, stubs, compiledA) else null
+    }
+
+    /**
+     * Header program stage (P-198c): the program (the sources the `.header` file does not list) compiled against the headers in place of the library sources gives, file by file,
+     * the same Go as the compile of program and library together ([compiledA], ADR-0045 A), and generates no Go for the library. A documented difference (ADR-0045, "Amended in
+     * P-198c") is the expected `<File>.go.header` of the case, the Go of that file against the header; then the program against the header, with the library's Go of [compiledA],
+     * must pass gofmt, go vet and print `.out` too. `<name>.demand` is the program's demand on the library ([gokotlin.backend.LibraryDemand], one line per helper).
+     * [updateGolden] rewrites `.go.header` (deletes it when the difference is gone) and `.demand`. Null when all of that holds.
+     */
+    private fun headerProgramStage(c: Case, out: Path, program: List<Path>, headers: List<Path>, stubs: List<Path>, compiledA: List<Path>): CaseResult? {
+        val hOut = out.resolve(HEADER_PROGRAM_DIR)
+        val r = synchronized(compileLock) {
+            Driver.compile(program, hOut, c.dir, stubs = stubs, packages = packageTargets(c, hOut), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir,
+                libraryHeaders = headers.associateWith { "library" })
+        }
+        if (!r.ok) return fail(c, FailKind.HEADER, "header", "the program does not compile against the library header:\n" + (r.diagnostics + listOfNotNull(r.internalError)).joinToString("\n"))
+        val programA = compiledA.associateBy { out.relativize(it).toString() }
+        val written = r.files.associateBy { hOut.relativize(it).toString() }
+        val programFiles = program.map { Driver.goFileName(it.toString()) }.toSet()
+        for ((rel, a) in programA) if (a.fileName.toString() in programFiles && rel !in written) return fail(c, FailKind.HEADER, "header", "the compile against the header wrote no $rel")
+        var differs = false
+        for ((rel, f) in written) {
+            val a = programA[rel] ?: return fail(c, FailKind.HEADER, "header", "the compile against the header wrote $rel, which the compile of the sources did not (a library file?)")
+            val sameAsA = Files.readString(a)
+            val got = Files.readString(f)
+            val documented = c.dir.resolve("${f.fileName}.header")
+            if (got != sameAsA) differs = true
+            if (Files.isRegularFile(documented)) {
+                val want = Files.readString(documented)
+                when {
+                    got == sameAsA -> if (updateGolden) Files.delete(documented) else return fail(c, FailKind.GOLDEN_DIFF, "header", "$rel against the header no longer differs from the compile of the sources: delete ${documented.fileName}")
+                    want != got -> if (updateGolden) Files.writeString(documented, got) else return fail(c, FailKind.GOLDEN_DIFF, "header", "${documented.fileName}:\n" + diff(want, got))
+                }
+            } else if (got != sameAsA) {
+                if (updateGolden) Files.writeString(documented, got)
+                else return fail(c, FailKind.GOLDEN_DIFF, "header", "$rel against the header differs from the compile of the sources (a documented difference is a ${documented.fileName}):\n" + diff(sameAsA, got))
+            }
+        }
+        if (differs) {
+            // the program as it is against the header, with the library's Go: it must build, vet and run like the compile of the sources
+            val library = compiledA.filter { out.relativize(it).toString() !in written }
+            val all = written.values + library.map { a -> hOut.resolve(out.relativize(a).toString()).also { Files.createDirectories(it.parent); Files.copy(a, it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) } }
+            writeGoMod(hOut, all)
+            val fmt = GoTool.gofmtList(hOut, written.values.toList())
+            if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return fail(c, FailKind.GOFMT, "header", "gofmt -l lists (against the header):\n${fmt.stdout}${fmt.stderr}")
+            val vet = GoTool.vet(hOut, all = true)
+            if (vet.exit != 0) return fail(c, FailKind.VET, "header", "go vet (against the header):\n" + vet.stderr + vet.stdout)
+            val run = GoTool.run(hOut)
+            if (run.exit != 0) return fail(c, FailKind.RUNTIME, "header", "go run (against the header): exit ${run.exit}\n${run.stderr}")
+            c.text("out")?.let { want -> if (run.stdout != want) return fail(c, FailKind.STDOUT_DIFF, "header", "go run (against the header):\n" + diff(want, run.stdout)) }
+        }
+        val demand = r.demands.entries.flatMap { (lib, d) ->
+            d.keyStructs.map { "$lib keyStruct $it" } + d.erasedInterfaces.map { "$lib erasedInterface $it" } + d.inlineReferences.map { "$lib inlineReference $it" } + d.defaultHelpers.map { "$lib defaultHelper $it" }
+        }.joinToString("") { it + "\n" }
+        val expected = c.dir.resolve("${c.name}.demand")
+        if (Files.isRegularFile(expected)) {
+            if (Files.readString(expected) != demand) {
+                if (updateGolden) Files.writeString(expected, demand) else return fail(c, FailKind.GOLDEN_DIFF, "header", "${expected.fileName}:\n" + diff(Files.readString(expected), demand))
+            }
+        } else if (demand.isNotEmpty()) {
+            if (updateGolden) Files.writeString(expected, demand) else return fail(c, FailKind.GOLDEN_DIFF, "header", "the program has a demand on the library but the case has no ${expected.fileName}:\n$demand")
         }
         return null
     }
@@ -283,6 +349,8 @@ class GoldenRunner(
         const val DEBUG_BINARY = "case.bin"
         /** P-198b: where a `.header` case's header is written, inside the case's work directory. */
         const val HEADER_DIR = "_header"
+        /** P-198c: where a `.header` case's program is compiled against the header (a `_` directory: `go vet ./...` and `go run` leave it out). */
+        const val HEADER_PROGRAM_DIR = "_header_program"
         const val RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 
         /** Summary table: case, stage, status; details of every FAIL below it. */

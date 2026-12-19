@@ -324,7 +324,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B', amendment 2026-12-14) | P-198a..f | umbrella: closes with P-198a..f |
 | [x] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
 | [x] | P-198b | Library header emission from FIR with Go names | P-198a | major |
-| [ ] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
+| [x] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
 | [x] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
 | [ ] | P-198e | Library cache: key, demand set, relocating copy, byte-identical `gen/` | P-198c, P-198d | major |
 | [ ] | P-198f | Library cache parity: `@file:GoBuild`, `@GoEmbed`/resources, `internal`, `module:` libraries | P-198e | major |

@@ -24,8 +24,10 @@ sealed interface FrontendResult {
         val sourceForms: SourceForms = SourceForms.NONE,
         /** P-198b: the header of [FrontendOptions.headerSources], null when none was asked for. Its Go names are the backend's ([HeaderFile.text]). */
         val header: LibraryHeader? = null,
+        /** P-198c: the IR files of [FrontendOptions.libraryHeaders], in that order: reachable from the program, no Go is generated for them. */
+        val headerFiles: List<IrFile> = emptyList(),
     ) : FrontendResult {
-        val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } }
+        val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } && headerFiles.none { it === f } }
     }
 
     class Failure(override val diagnostics: List<Diagnostic>) : FrontendResult {

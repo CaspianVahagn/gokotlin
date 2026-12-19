@@ -93,7 +93,9 @@ internal object Pipeline {
         val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
-        val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + userSources
+        // P-198c: library headers are analysed like the stubs (no platform checkers), the backend reaches their declarations but generates no Go for them
+        val headerFiles: List<KtSourceFile> = options.libraryHeaders.map { KtIoFileSourceFile(it.toFile()) }
+        val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + headerFiles + userSources
         var firFiles: List<FirFile> = emptyList() // the resolved user files, once there are any (P-193: dropping the cascade of a failed destructuring)
         var clashes: List<PrivateClassClash.Clash> = emptyList() // P-240: classes of one name in several files, one of them private
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
@@ -169,10 +171,12 @@ internal object Pipeline {
 
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
-            ConstReferences.run(userFiles) // P-125: a read of a top-level `const val` is its name again, not the folded value
+            val headerIrFiles = headerFiles.mapNotNull { h -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == h.path } }
+            // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
+            ConstReferences.run(userFiles + headerIrFiles)
             val forms = SourceFormsCollector.collect(userFiles, constDrafts) // P-247: KDoc and constants as written
             val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms, header)
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms, header, headerIrFiles)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))

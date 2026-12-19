@@ -20,3 +20,8 @@ The second program that uses an unchanged library skips the library's frontend a
 - [ ] measured gain on genki `app/` (cold + warm) recorded in the ADR-0045 P-198 amendment
 - [ ] `docs/dialect.md` and docs site updated (library build caching)
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Input from P-198c / P-198d (sentinel, 2026-12-19)
+- `CompileResult.demands` exposes the backend type `LibraryDemand`: the cli needs a dependency on `:compiler:backend` (Q911); merge the library's `.gokt-marks` into the program's (Q911, Q916).
+- Relocating copy: rewrite import paths in the Go AST (placeholder `gokt-library.invalid`), then re-sort the import block; `//line @gokt-library/...` base; a module path without a dot groups imports differently from A (Q916).
+- Check: an `inline` function of a **companion** (header role `func`) referenced from a program (`::Companion.f`) is demanded as `lib.F`, but `LibraryMode` makes Go only for top-level inline functions (`f.parent is IrFile`): untested; add a case to the round trip (`HeaderLibraryRoundTripTest`) and fix if it fails.

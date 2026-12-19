@@ -100,7 +100,8 @@ object Builtins {
         if (packageLevel && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
             return if (callee.isSetter()) CalleeKind.PropertyWrite(property) else CalleeKind.PropertyRead(property)
         }
-        if (parent is IrFile && callee.body == null && !callee.isFakeOverride) {
+        // P-198c: a function of a library header has no body here, its Go is the library's own
+        if (parent is IrFile && callee.body == null && !callee.isFakeOverride && !HeaderDeclarations.isHeaderFile(parent)) {
             return CalleeKind.NoMapping("call of ${callee.kotlinFqName}: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
         }
         if (packageLevel && !callee.isFakeOverride) return CalleeKind.UserFunction

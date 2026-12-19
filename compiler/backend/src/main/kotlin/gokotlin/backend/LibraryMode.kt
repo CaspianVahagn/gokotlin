@@ -25,7 +25,8 @@ import org.jetbrains.kotlin.ir.util.fileOrNull
  * How a key finds its declaration, all within the Kotlin package of the key:
  * - `keyStructs`, `erasedInterfaces` (`lib.Point`): the class whose role `type` is the name; a key struct needs a data class that can be a key ([MapKeys.problem]), an
  *   erased interface a generic class that has one ([TypeMapper.isErasable]).
- * - `inlineReferences` (`lib.twice`): the function whose role `func` (or `method`) is the name. A member, or a function that is not `inline`, has its Go anyway: nothing to make.
+ * - `inlineReferences` (`lib.Twice`): the function whose role `func` (or `method`, or a member written `<type>_<method>`, `Box_Map`, the form P-198c writes) is the name.
+ *   A member, or a function that is not `inline`, has its Go anyway: nothing to make.
  * - `defaultHelpers` (`lib.Greet.greeting`): the function or constructor whose role `func`, `new`, `init` or `method` is the middle part, or a member written
  *   `<type>_<method>` (`Cart_Add`, unambiguous where two classes have a method of one name), with a parameter of the last part's name that has a default. A `method`
  *   name that several classes have matches each of them (each gets its helper).
@@ -89,7 +90,7 @@ class LibraryMode(val demand: LibraryDemand, private val packages: PackageMap, p
                 val split = split(key)
                 if (split == null) { error("inlineReferences", key, "it is no `<package>.<Go name>`"); continue }
                 val (pkg, name) = split
-                val found = find(pkg, listOf("func", "method"), name).filterIsInstance<IrSimpleFunction>()
+                val found = find(pkg, listOf("func", "method", MEMBER), name).filterIsInstance<IrSimpleFunction>()
                 if (found.isEmpty()) { error("inlineReferences", key, "the library has no function of that Go name"); continue }
                 // a member, or a function that is not inline, has its Go function anyway
                 for (f in found) if (f.isInline && f.parent is IrFile) inline += f

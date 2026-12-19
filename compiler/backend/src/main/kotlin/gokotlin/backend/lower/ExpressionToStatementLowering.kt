@@ -1434,7 +1434,8 @@ private class FunctionLowering(
         GoStub.ofFunction(callee)?.let { stub -> return stub.name.isNotEmpty() && stub.recv in GO_CALL_RECEIVERS }
         return when (kind) {
             CalleeKind.LocalFunction, CalleeKind.Invoke -> true
-            CalleeKind.UserFunction -> callee.body != null && !inLibraryPackage(callee)
+            // P-198c: a function of a library header is a Go function of the library's package (its body is not in the header)
+            CalleeKind.UserFunction -> (callee.body != null || gokotlin.backend.HeaderDeclarations.inHeader(callee)) && !inLibraryPackage(callee)
             else -> {
                 val f = if (callee.isFakeOverride) callee.resolveFakeOverride() ?: return false else callee
                 val owner = f.parent as? IrClass ?: return false
@@ -1558,6 +1559,8 @@ private class FunctionLowering(
     private fun companionMayInit(p: IrProperty): Boolean {
         val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
         if (p.isConst) return false
+        // P-198c: a companion of a library header has no initialisers left to look at: any non-const property may run its initialiser (conservative)
+        if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
         return comp.declarations.any { d ->
             (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
                 (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst })

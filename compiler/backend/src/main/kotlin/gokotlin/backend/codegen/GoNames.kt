@@ -2,6 +2,7 @@ package gokotlin.backend.codegen
 
 import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.HeaderDeclarations
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -171,20 +172,30 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers, private val libraryMode: Boolean = false) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet(), private val exportCheck: Boolean = false, mainGoQualifiers: Set<String> = goQualifiers, private val libraryMode: Boolean = false, private val header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap()) {
+    /**
+     * P-198c: the program's files and the library headers it is compiled against: what the source compile (ADR-0045 A) counts as the files of the project, for the
+     * package count, `main` and the package qualifiers. The header's declarations are named from the header only ([seedHeader]).
+     */
+    private val projectFiles: List<IrFile> = if (header == null) userFiles else userFiles + header.files
+
     /**
      * True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02).
      * P-198d ([libraryMode], ADR-0045 B' rule 6): a library compiled alone is always one of several packages, the program's being another, so it exports as under A.
      */
-    private val exportInternal: Boolean = packages != null && (libraryMode || userFiles.map { it.packageFqName.asString() }.distinct().size > 1)
+    private val exportInternal: Boolean = packages != null && (libraryMode || projectFiles.map { it.packageFqName.asString() }.distinct().size > 1)
 
     /**
      * P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`.
      * P-198d: not a library-mode compile, the library of a program: its Go is read by the program's Go only (under A it was compiled with the program and said nothing either).
      */
-    private val isLibrary: Boolean = !libraryMode && userFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
+    private val isLibrary: Boolean = !libraryMode && projectFiles.none { f -> f !in testFiles && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
 
-    private companion object { const val SELF_GUARD = "selfOrPanic" }
+    private companion object {
+        const val SELF_GUARD = "selfOrPanic"
+        /** The [ObjectPart]s of a class, as [headerNames] lists them. */
+        val OBJECT_PARTS = listOf("global", "instance", "clinit", "key", "base", "setself", "samfunc", "wtype", "wvalue", "clinitfn")
+    }
 
     private val renamed = ArrayList<Rename>()
     private val problemList = ArrayList<Problem>()
@@ -199,7 +210,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The Go name of the unexported panicking body of a `@Throws` function (`parseUser`), the exported name being its wrapper; lookups only. */
     private val throwsBodies = HashMap<IrSimpleFunction, String>()
 
-    private val userFileSet: Set<IrFile> = userFiles.toHashSet()
+    /** P-198c: the program's files and the library headers': a call into a header declaration runs the library's code, as a call into the program's does. */
+    private val projectFileSet: Set<IrFile> = projectFiles.toHashSet()
 
     /** The companion objects whose initialisers run lazily, on the first use of the companion (P-09, Q92); lookups only. */
     private val lazyCompanions = HashSet<IrClass>()
@@ -255,7 +267,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
     private val packageQualifiers: Set<String> =
-        if (packages != null) userFiles.map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
+        if (packages != null) projectFiles.map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
@@ -292,6 +304,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 else -> {}
             }
         }
+        // P-198c: the names of the library headers, as the library's compile chose them; they take part in no scope of the program's packages but are package-level names of the project
+        if (header != null) taken += seedHeader(header, defaultHelpers)
         packageLevelNames = taken
         testOnlyNames = entries.filter { inTest(it.decl) }.map { it.goName }.toSet() - entries.filter { !inTest(it.decl) }.map { it.goName }.toSet()
         for (file in userFiles) for (d in file.declarations) if (d !is IrClass) nameLocals(rootsOf(d))
@@ -309,6 +323,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 is IrProperty -> if (!d.isFakeOverride) nameLocals(rootsOf(d), setOf(receiver(c)))
                 else -> {}
             }
+        }
+        // P-198c: the member scopes of the header classes, which a program class that extends one starts from
+        if (header != null) {
+            val headerClasses = header.files.flatMap { f -> f.declarations.filterIsInstance<IrClass>() }
+            for (c in headerClasses.sortedBy { depth(it, headerClasses) }) headerMemberScope(c)
         }
         // supertypes first: a member that overrides one takes its Go name
         val classes = userFiles.flatMap { f -> f.declarations.filterIsInstance<IrClass>() }
@@ -445,6 +464,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * P-361 (Q844): a generic final class has the unexported `isBox` in its erased interface `BoxAny` (ADR-0021), which only its instantiations declare.
      */
     fun marker(c: IrClass): String {
+        header?.name(c, "marker")?.let { return it }
         val base = GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
         val exportedIface = c.kind == ClassKind.INTERFACE && c.modality != Modality.SEALED && (types[c]?.first()?.isUpperCase() ?: exported(c))
         return if (exportedIface) "Is${base}_" else "is$base"
@@ -455,7 +475,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * reached on another instance (`other.counterBase().n`, [BaseReads]). Named after the class as the [marker] is; taken in the members of [c] and its subclasses
      * whether or not [c] gets the method, so that a member's name depends on the declarations only.
      */
-    fun baseAccessor(c: IrClass): String = GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.lowercaseChar() } + "Base"
+    fun baseAccessor(c: IrClass): String = header?.name(c, "baseof") ?: GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.lowercaseChar() } + "Base"
 
     /**
      * P-354: the interfaces of the program whose marker ([marker]) a value of [c] has, the direct ones first (declaration order, deterministic): every interface
@@ -725,7 +745,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /**
-     * True when a property initialiser of the companion [comp] runs user code (a call of a function or constructor of the program, `println`): its effects
+     * True when a property initialiser of the companion [comp] runs user code (a call of a function or constructor of the program or of a library header, `println`): its effects
      * are observable, so the initialisers must run when Kotlin runs them, on the first use of the class. Initialisers of constants, literals and
      * library calls (`mutableListOf()`) have no effect and stay eager package variables.
      */
@@ -735,11 +755,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             override fun visitElement(element: IrElement) { if (!impure) element.acceptChildren(this, null) }
             override fun visitCall(expression: IrCall) {
                 val f = expression.symbol.owner
-                if (f.fileOrNull in userFileSet || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) impure = true
+                if (f.fileOrNull in projectFileSet || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) impure = true
                 super.visitCall(expression)
             }
             override fun visitConstructorCall(expression: IrConstructorCall) {
-                if (expression.symbol.owner.fileOrNull in userFileSet) impure = true
+                if (expression.symbol.owner.fileOrNull in projectFileSet) impure = true
                 super.visitConstructorCall(expression)
             }
         }
@@ -885,7 +905,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         when (d) {
             is IrClass -> {
                 add("type", types[d])
-                for (part in listOf("global", "instance", "clinit", "key", "base", "setself", "samfunc", "wtype", "wvalue", "clinitfn")) add(part, objectParts[ObjectPart(d, part)])
+                for (part in OBJECT_PARTS) add(part, objectParts[ObjectPart(d, part)])
                 add("names", enumNameTables[d])
                 if (types[d] != null && (d.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(d))) add("marker", marker(d))
                 if (types[d] != null && TypeMapper.isOpenClass(d)) add("baseof", baseAccessor(d))
@@ -906,6 +926,88 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             else -> {}
         }
         return out
+    }
+
+    // ------------------------------------------------------------ library headers (P-198c, ADR-0045 B')
+
+    /**
+     * P-198c: fills the maps of this naming with the Go names that the library headers record (`@GoHeaderNames`, [HeaderDeclarations]), the inverse of [headerNames]:
+     * every role is put where [headerNames] read it. A header declaration is never named by the rules here (ADR-0045 P-198 rule 1): a name the header lacks stays
+     * null. The P-230 helpers that the lowerings made in a header file ([defaultHelpers], by parameter) take the `default.<param>` name of their function. Returns the
+     * package-level names (what [resolve] would have put into the scope of the library's package), which the program's locals keep away from as under the source
+     * compile (ADR-0045 A).
+     */
+    private fun seedHeader(h: HeaderDeclarations, defaultHelpers: Map<IrValueParameter, IrSimpleFunction>): Set<String> {
+        val packageLevel = LinkedHashSet<String>()
+        fun pkg(name: String?) { if (name != null) packageLevel += name }
+        for (d in h.declarations) {
+            val r = h.roles(d)
+            when (d) {
+                is IrClass -> {
+                    r["type"]?.let { types[d] = it; pkg(it) }
+                    for (part in OBJECT_PARTS) r[part]?.let { objectParts[ObjectPart(d, part)] = it; pkg(it) }
+                    r["names"]?.let { enumNameTables[d] = it; pkg(it) }
+                    if (d.isCompanion && r["clinit"] != null) lazyCompanions += d
+                }
+                is IrConstructor -> {
+                    r["new"]?.let { constructors[d] = it; pkg(it) }
+                    r["init"]?.let { initFunctions[d] = it; pkg(it) }
+                }
+                is IrSimpleFunction -> {
+                    r["func"]?.let { functions[d] = it; pkg(it) }
+                    r["method"]?.let { methods[d] = it }
+                    r["throws"]?.let { throwsBodies[d] = it; if (d.parent is IrFile) pkg(it) }
+                }
+                is IrProperty -> {
+                    r["var"]?.let { properties[d] = it; pkg(it) }
+                    r["field"]?.let { fields[d] = it }
+                    r["table"]?.let { enumTables[d] = it; pkg(it) }
+                    r["lateinit"]?.let { lateinitFlags[d] = it }
+                    r["value"]?.let { propParts[PropPart(d, "value")] = it; pkg(it) }
+                    r["setfn"]?.let { propParts[PropPart(d, "setter")] = it; pkg(it) }
+                    d.getter?.let { g -> r["get"]?.let { methods[g] = it }; r["getfunc"]?.let { functions[g] = it; pkg(it) } }
+                    d.setter?.let { st -> r["set"]?.let { methods[st] = it }; r["setfunc"]?.let { functions[st] = it; pkg(it) } }
+                }
+                is IrEnumEntry -> r["entry"]?.let { enumEntries[d] = it; pkg(it) }
+                else -> {}
+            }
+        }
+        packageLevel += h.defaultHelperNames
+        for ((param, helper) in defaultHelpers) {
+            if (!h.declares(helper)) continue
+            val owner = param.parent as? IrFunction ?: continue
+            h.defaultHelper(owner, param.name.asString())?.let { functions[helper] = it }
+        }
+        return packageLevel
+    }
+
+    /**
+     * P-198c: the member scope of the header class [c] ([memberScopes]), from which a program class that extends it starts ([nameMembers]): the Go names of its members
+     * that the header records, the fake overrides' names, what its superclass's scope holds and the synthetic members of an open class, as [nameMembers] would have
+     * collected them. A private member that the header dropped is not in it (ADR-0045 "Amended in P-198c": Go keeps the unexported names of two packages apart).
+     */
+    private fun headerMemberScope(c: IrClass) {
+        val scope = LinkedHashSet<String>()
+        TypeMapper.superclass(c)?.let { sup ->
+            memberScopes[sup]?.let { scope.addAll(it) }
+            embeddedName(sup)?.let { scope.add(it) }
+        }
+        for (m in c.declarations) when (m) {
+            is IrSimpleFunction -> {
+                (methods[m] ?: if (m.isFakeOverride) method(m) else null)?.let { scope += it }
+                if (m.parent is IrClass) throwsBodies[m]?.let { scope += it }
+            }
+            is IrProperty -> {
+                fields[m]?.let { scope += it }
+                lateinitFlags[m]?.let { scope += it }
+                for (a in listOfNotNull(m.getter, m.setter)) (methods[a] ?: if (a.isFakeOverride) method(a) else null)?.let { scope += it }
+            }
+            else -> {}
+        }
+        if (TypeMapper.isOpenClass(c)) { scope.add("self"); scope.add(marker(c)); scope.add(baseAccessor(c)); if (guardsSelf) scope.add(SELF_GUARD) }
+        else if (TypeMapper.isErasable(c)) scope.add(marker(c))
+        for (i in markedInterfaces(c)) scope.add(marker(i))
+        memberScopes[c] = scope
     }
 
     /** True for a generic member function of a class: Go methods cannot have type parameters, so it is lifted to a package function (S3-13). */

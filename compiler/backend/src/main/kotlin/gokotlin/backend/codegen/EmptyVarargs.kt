@@ -76,7 +76,8 @@ object EmptyVarargs {
                 for ((i, a) in expression.arguments.withIndex()) {
                     if (a == null) continue
                     if (expression is IrCall && isTracked(a) && harmlessArgument(expression, expression.symbol.owner, i)) continue
-                    if (a is IrVararg && (callee.body != null || GoStub.packageOf(callee) != null)) {
+                    // P-198c: a function of a library header has its body in the library's Go, which treats its vararg as the source compile does
+                    if (a is IrVararg && (callee.body != null || GoStub.packageOf(callee) != null || gokotlin.backend.HeaderDeclarations.inHeader(callee))) {
                         // `g(*xs)`, `C(*xs)`, `this(*xs)`: the callee's vararg is a parameter of its own, made non-nil by it where that matters; a Go variadic takes nil
                         for (el in a.elements) {
                             if (el is IrSpreadElement && isTracked(el.expression)) continue

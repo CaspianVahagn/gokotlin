@@ -184,24 +184,52 @@ class IrToGo(
     /** P-198b: the classes of the last [generate] that have the erased interface `XAny` (ADR-0021). */
     private var erasedClasses: Set<IrClass> = emptySet()
 
+    /** P-198c: the Go nil reads of the last [generate], for the `gofilled` role of [headerNames]. */
+    private var goNilReads: GoNilReads? = null
+
+    /** P-198c: the fixed-size arrays of the last [generate] (ADR-0056), for the `array` role of [headerNames]. */
+    private var fixedArrays: FixedArrays? = null
+
     /**
      * P-198b (ADR-0045, amendment "Amended in P-198b": the header format): the Go names of the declaration [d] that a library header records, known after [generate]:
      * [GoNaming.headerNames], `erased=XAny` for a class with the erased interface, `default.<parameter>=<helper>` for a parameter whose default argument has a helper
-     * function (P-230, [defaultHelpers] of the compile's [GoktContext]).
+     * function (P-230, [defaultHelpers] of the compile's [GoktContext]). P-198c: `gofilled=X` for a class whose instances Go may fill ([GoNilReads.isFilled]: the library's code
+     * gives one to Go, or it has struct tags), which a program reads as Go values; `array=<n>` for a property whose Go type is an array of n elements
+     * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library.
      */
     fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
         val names = naming ?: return emptyList()
         val out = ArrayList(names.headerNames(d))
         if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
+        if (d is org.jetbrains.kotlin.ir.declarations.IrProperty) d.backingField?.let { fixedArrays?.field(it) }?.let { out += "array=${it.size}" }
+        if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
         return out
     }
 
-    /** One [GoFile] per user [IrFile], in the given order. */
-    fun generate(userFiles: List<IrFile>): List<GoFile> {
+    /**
+     * P-198c (ADR-0045 B'): what the program of the last [generate] needs from the library headers it was compiled against ([LibraryDemand], [HeaderDemand]), by the
+     * Kotlin package of the header declarations (a package belongs to one library); null for a compile without headers.
+     */
+    var demand: java.util.SortedMap<String, LibraryDemand>? = null
+        private set
+
+    /**
+     * One [GoFile] per user [IrFile], in the given order.
+     *
+     * [header] (P-198c, ADR-0045 B'): the library headers the program is compiled against. Their declarations are reachable like those of [userFiles] (calls, types,
+     * classes to extend, `inline` bodies already inlined by the lowerings), but they get no Go, and every Go name of them is the one the header records ([GoNaming]
+     * takes it from there, [defaultHelpers] are the P-230 helpers the lowerings made, by parameter). [demand] is set; a helper the program needs and the header does
+     * not name is an error.
+     */
+    fun generate(userFiles: List<IrFile>, header: HeaderDeclarations? = null, defaultHelpers: Map<IrValueParameter, IrSimpleFunction> = emptyMap()): List<GoFile> {
         val users = userFiles.toSet()
+        // P-198c: the files whose declarations the program's code may reach as the program's own (the userFiles gates); Go is generated for [userFiles] only
+        val reachable: Set<IrFile> = if (header == null) users else LinkedHashSet(userFiles + header.files)
+        // P-198c: what the source compile (ADR-0045 A) scans for the names of Go packages: the library's files are the header's
+        val project = if (header == null) userFiles else userFiles + header.files
         // P-198d: in library mode the demand adds the helpers that the program's files would have asked for (resolved by DefaultArgsLowering)
         val demanded = library?.let { it.resolved ?: run { diagnostics.report(GoktDiagnostic(null, 0, 0, "internal error: the library demand was not resolved before code generation")); return emptyList() } }
         if (library != null && diagnostics.hasErrors) return emptyList()
@@ -209,7 +237,7 @@ class IrToGo(
         // P-138: a chain's last local was named after the `val` that holds it (ExpressionToStatementLowering); a boxed list cannot be that `val` (a `*[]T` is dereferenced to the slice), so it keeps its own name
         val lists = MutableLists(userFiles)
         HoistedNames.restoreUnless(userFiles) { r -> !TypeMapper.isMutableList(r.type) || lists.isPrivate(r.symbol) }
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(userFiles.filter { !isTestFile(it) }), libraryMode = library != null)
+        val names = GoNaming(userFiles, packages, goQualifiers(project), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck, goQualifiers(project.filter { !isTestFile(it) }), libraryMode = library != null, header = header, defaultHelpers = defaultHelpers)
         if (library != null) {
             library.verify(names, diagnostics)
             if (diagnostics.hasErrors) return emptyList()
@@ -222,12 +250,26 @@ class IrToGo(
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val erased = LinkedHashSet(ErasedClasses.scan(userFiles)).apply { addAll(demanded?.erasedClasses.orEmpty()) }
             erasedClasses = erased
-            val goNil = GoNilReads(userFiles, libraryMode = library != null)
+            if (header != null) {
+                val scan = HeaderDemand.scan(userFiles, header, keyClasses, erased, defaultHelpers)
+                demand = scan.demand
+                for (m in scan.missing) diagnostics.report(m)
+                if (scan.missing.isNotEmpty()) return@withClassNames emptyList()
+            }
+            // P-198c: the header classes whose instances the library's code gives to Go (`gofilled`)
+            val goNil = GoNilReads(project, libraryMode = library != null, headerFilled = header?.declarations.orEmpty().filterIsInstance<IrClass>().filter { header!!.name(it, "gofilled") != null })
+            goNilReads = goNil
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
-            val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics)
+            // P-198c: the library's tables that an inlined body of the library reads (`array=<n>`)
+            val headerTables = header?.declarations.orEmpty().mapNotNull { d ->
+                val field = (d as? org.jetbrains.kotlin.ir.declarations.IrProperty)?.backingField ?: return@mapNotNull null
+                header!!.name(d, "array")?.toIntOrNull()?.let { field to it }
+            }.toMap()
+            val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics, headerTables)
+            fixedArrays = fixed
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
-            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
+            userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
         }
     }
 

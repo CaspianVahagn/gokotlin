@@ -98,8 +98,11 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  * P-198d ([libraryMode], ADR-0045 "Amended in P-198d" rule 7): a library compiled alone does not see the programs that hand its instances to Go or pass its functions
  * to Go as values, so every class and every function that a program can reach ([consumerReachable]: no `private` on it or a class around it) counts as given to Go:
  * its classes are [goFilled] seeds, its functions Go may call ([needsEntry]). Sound without the program's facts, and the library's Go does not depend on the program.
+ *
+ * P-198c (ADR-0045 B'): whether the library's own code gives a class's instances to Go is in its bodies, which a library header does not have: the header records
+ * it (`gofilled`, [isFilled] of the library's compile), and [headerFilled] are those classes of the headers a program is compiled against, [filled] from the start.
  */
-class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false) {
+class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, headerFilled: Collection<IrClass> = emptyList()) {
     private val users = files.toSet()
     /** The node that holds a node of interest (an expression of a non-null slice / map type, a read of such a local or parameter, a `when` branch); identity keys. */
     private val parents = java.util.IdentityHashMap<IrElement, IrElement>()
@@ -175,6 +178,8 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false) 
         }
         // a lambda that only Kotlin calls: kept in a local `val` whose every read is the receiver of its `invoke`
         for ((v, fn) in lambdaLocals) if (lambdaReads[v].orEmpty().all { (read, parent) -> parent is IrCall && parent.symbol.owner.name.asString() == "invoke" && parent.arguments.firstOrNull() === read }) onlyInvoked += fn
+        // P-198c: what the library's code gives to Go is not in its header, which records the classes it fills
+        seeds += headerFilled
         for (c in seeds) fill(c)
         for (r in propertyReads) if (propertyClass(r) in filled) candidates += r
         for (c in candidates) if (!harmless(c)) sources += c
@@ -251,6 +256,12 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false) 
         }
         return false
     }
+
+    /**
+     * P-198c: true when Go may write nil into a property of the class [c] of the program ([fill]) that holds an array, list, map or set (a read of it is made non-nil):
+     * the header role `gofilled`. A class without such a property of its own needs no role: the classes its properties hold are [fill]ed again by the program.
+     */
+    fun isFilled(c: IrClass): Boolean = c in filled && c.declarations.any { d -> (d as? org.jetbrains.kotlin.ir.declarations.IrProperty)?.backingField?.let { nilShaped(it.type) } == true }
 
     /** True when the Go read [e] is made non-nil (`rt.OrEmpty` / `rt.OrEmptyMap`, see [GoNilReads]). */
     fun needs(e: IrExpression): Boolean = (e is IrCall || e is IrGetField) && nilShaped(e.type) && e in sources
@@ -361,10 +372,13 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false) 
         return staticTarget(callee) && param.varargElementType == null && param.kind != IrParameterKind.DispatchReceiver && nilShaped(param.type) && harmlessSymbol(param.symbol)
     }
 
-    /** `*xs` into a function with a body (P-325 makes its vararg non-nil where that matters) or a Go variadic (Go passes nil for no arguments itself). */
+    /**
+     * `*xs` into a function with a body (P-325 makes its vararg non-nil where that matters), one of a library header (P-198c: the library's compile does so from
+     * its body) or a Go variadic (Go passes nil for no arguments itself).
+     */
     private fun spreadTarget(v: IrVararg): Boolean {
         val callee = calleeOfVararg(v) ?: return false
-        return GoStub.ofFunction(callee) != null || (callee.body != null && callee.fileOrNull in users)
+        return GoStub.ofFunction(callee) != null || (callee.body != null && callee.fileOrNull in users) || gokotlin.backend.HeaderDeclarations.inHeader(callee)
     }
 
     /** The function whose vararg argument [v] is ([parents] knows [v]: its type is a non-null array). */

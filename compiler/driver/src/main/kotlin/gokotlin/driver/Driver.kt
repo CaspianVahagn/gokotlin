@@ -34,6 +34,11 @@ class CompileResult(
     val outputs: List<Path> = files,
     /** P-198b: the header files written for [HeaderRequest], in the order of its sources; empty without a request. */
     val headerFiles: List<Path> = emptyList(),
+    /**
+     * P-198c (ADR-0045 B', rule 2): what the program needs from each library it was compiled against by header ([Driver.compile]'s `libraryHeaders`), by library name,
+     * sorted; empty without headers. Set also when the compile fails because a header lacks a demanded helper's name (the library's compile must generate it).
+     */
+    val demands: java.util.SortedMap<String, gokotlin.backend.LibraryDemand> = java.util.TreeMap(),
 ) {
     val ok: Boolean get() = exitCode == 0
 }
@@ -77,9 +82,12 @@ object Driver {
      * for `gen/cmd/app/Main.go`. A source outside [root] keeps its absolute path. [lineBase] (the golden runner) says where the Go files are *taken to lie*: the directory of a file is then [lineBase] plus its
      * directory relative to [outDir], so that the text does not depend on the machine's work directory. Null: the real directory.
      * [header] (P-198b): also write the library header of some of the [sources] ([HeaderRequest]); the Go output does not change. Not yet with `@file:GoBuild` files (P-198f).
+     * [libraryHeaders] (P-198c, ADR-0045 B'): the headers of the libraries (written by a [HeaderRequest]) that [sources] are compiled against instead of the libraries' sources, each with the
+     * name of its library: analysed with the program, no Go is written for them, every Go name of a library declaration is the one its header records, a use of an `internal` one is an error
+     * as for [libraryFiles], and [CompileResult.demands] says which helpers the program needs from each library. Needs [packages] (a library is another Go package, ADR-0045 #6).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null): CompileResult =
-        compileSelections(sources, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, libraryFiles, libraryResources, lineBase, fixtureSources, header, null)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null, libraryHeaders: Map<Path, String> = emptyMap()): CompileResult =
+        compileSelections(sources, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, libraryFiles, libraryResources, lineBase, fixtureSources, header, null, libraryHeaders)
 
     /**
      * P-198d (ADR-0045 B', amendment "Amended in P-198d"): the import path prefix of a library compiled alone. Package `a.b` of the library is `$LIBRARY_IMPORT_PREFIX/a/b`; the copy
@@ -112,8 +120,9 @@ object Driver {
     fun compileLibrary(sources: List<Path>, outDir: Path, root: Path, demand: LibraryDemand = LibraryDemand(), headerDir: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), env: Map<String, String>? = null, resources: Path? = null): CompileResult =
         compileSelections(sources, outDir, root, linePaths, stubs, "main", { libraryTarget(it, outDir) }, env, emptySet(), false, null, resources, emptyMap(), emptyMap(), null, emptySet(), headerDir?.let { HeaderRequest(sources, root, it) }, demand)
 
-    private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library)
+    private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap()): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, libraryHeaders)
+        if (libraryHeaders.isNotEmpty() && packages == null) return CompileResult(1, listOf("error: a compile against library headers needs a package map: every library is a Go package of its own (ADR-0045 #6)"), emptyList())
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
         val read = BuildTags.read(sources, root)
         if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
@@ -129,11 +138,13 @@ object Driver {
         val files = ArrayList<Path>()
         val outputs = LinkedHashSet<Path>()
         val emitted = HashSet<String>()
+        val demands = java.util.TreeMap<String, gokotlin.backend.LibraryDemand>()
         var first = true
         for (sel in selections) {
             val constrained = sel.filter { it in read.constraints }.map { it.toString() }.filter { it !in emitted }.toSet()
             val r = once(sel, if (first) null else constrained)
-            if (!r.ok) return CompileResult(r.exitCode, r.diagnostics + "note: while compiling the selection of @GoBuild files: ${BuildTags.describe(sel, read.constraints)}", r.files, r.internalError)
+            for ((lib, d) in r.demands) demands[lib] = demands[lib]?.let { it + d } ?: d
+            if (!r.ok) return CompileResult(r.exitCode, r.diagnostics + "note: while compiling the selection of @GoBuild files: ${BuildTags.describe(sel, read.constraints)}", r.files, r.internalError, demands = demands)
             diagnostics += r.diagnostics
             for (f in r.files) if (files.any { it == f }) return CompileResult(1, diagnostics.toList() + "error: two sources produce the same output file '${f.fileName}' (files with different @GoBuild constraints need different names)", files)
             files += r.files
@@ -141,11 +152,11 @@ object Driver {
             emitted += sel.filter { it in read.constraints }.map { it.toString() }
             first = false
         }
-        return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList())
+        return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList(), demands = demands)
     }
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?): CompileResult {
-        val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty()))
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap()): CompileResult {
+        val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList()))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
@@ -168,9 +179,13 @@ object Driver {
         val packageMap = packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics, library?.let { LibraryMode(it, packageMap!!, fe.userFiles) })
-        // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project
-        if (libraryFiles.isNotEmpty()) {
-            gokotlin.backend.LibraryBoundary.check(fe.userFiles, libraryFiles.mapKeys { it.key.toString() }, diagnostics)
+        // P-198c: a library header is a file the compiler wrote (`@file:gokotlin.internal.GoHeader`); its names are read before the lowerings, which keep the declarations' identity
+        fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile (P-198b)", emptyList()) }
+        val headerDecls = if (fe.headerFiles.isEmpty()) null else gokotlin.backend.HeaderDeclarations.read(fe.headerFiles)
+        val headerLibraries = fe.headerFiles.associate { f -> f.fileEntry.name to (libraryHeaders.entries.firstOrNull { it.key.toFile().path == f.fileEntry.name }?.value ?: "") }
+        // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project (P-198c: also of a library header)
+        if (libraryFiles.isNotEmpty() || headerLibraries.isNotEmpty()) {
+            gokotlin.backend.LibraryBoundary.check(fe.userFiles, libraryFiles.mapKeys { it.key.toString() } + headerLibraries, diagnostics)
             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         }
         // P-159 (GK-029): a test source is a `_test.go` file, which no other Go package sees; a use from another package is an error here, not in `go test`
@@ -184,8 +199,14 @@ object Driver {
         gokotlin.backend.KeyValuePairs.check(fe.userFiles, diagnostics)
         Phases.run(fe.irModule, ctx)
         val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library)
-        val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)
-        if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
+        val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
+        // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)
+        val demands = java.util.TreeMap<String, gokotlin.backend.LibraryDemand>()
+        toGo.demand?.let { byPackage ->
+            val libraryOfPackage = fe.headerFiles.associate { it.packageFqName.asString() to headerLibraries.getValue(it.fileEntry.name) }
+            for ((pkg, d) in byPackage) libraryOfPackage[pkg]?.let { lib -> demands[lib] = demands[lib]?.let { it + d } ?: d }
+        }
+        if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList(), demands = demands)
 
         if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
         // a file with a `@Test` function is a test file although nobody said so: its name is known only now
@@ -244,7 +265,7 @@ object Driver {
         if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)?.let(outputs::add)
         for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
         val headerFiles = if (header != null) writeHeader(header, fe.header, toGo, ctx) else emptyList()
-        return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written, outputs = outputs, headerFiles = headerFiles)
+        return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written, outputs = outputs, headerFiles = headerFiles, demands = demands)
     }
 
     /**

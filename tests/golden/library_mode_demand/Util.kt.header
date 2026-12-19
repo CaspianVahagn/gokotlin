@@ -9,7 +9,7 @@ package lib.util
 @gokotlin.internal.GoHeaderNames("func=DistinctCount") fun distinctCount(tags: List<Tag>): Int
 
 // P-198d: a program may hand a Doc to Go (`json.Unmarshal(data, doc)`), which can leave `items` nil; library mode assumes it does
-@gokotlin.internal.GoHeaderNames("type=Doc", "new=NewDoc") class Doc(@gokotlin.internal.GoHeaderNames("field=Items") val items: List<String>)
+@gokotlin.internal.GoHeaderNames("type=Doc", "gofilled=Doc", "new=NewDoc") class Doc(@gokotlin.internal.GoHeaderNames("field=Items") val items: List<String>)
 
 @gokotlin.internal.GoHeaderNames("func=FirstOrNone") fun firstOrNone(d: Doc): String
 

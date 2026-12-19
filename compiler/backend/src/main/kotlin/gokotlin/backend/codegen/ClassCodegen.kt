@@ -3090,8 +3090,9 @@ private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotli
 
 /**
  * True when the initialisers of [c] are constants only: after `ClassLowering` they are the stores at the start of its constructors, and
- * nothing else runs (a constant object needs no `sync.Once`, S3-03).
+ * nothing else runs (a constant object needs no `sync.Once`, S3-03). An object of a library header (P-198c) has no initialisers to look at: the library's compile
+ * decided, and its header records the lazy value (`instance`) only for an object that is not constant.
  */
-fun objectHasConstInit(c: IrClass): Boolean = c.declarations.filterIsInstance<IrConstructor>().all { ctor ->
+fun objectHasConstInit(c: IrClass): Boolean = if (gokotlin.backend.HeaderDeclarations.inHeader(c)) gokotlin.backend.HeaderDeclarations.recordedName(c, "instance") == null else c.declarations.filterIsInstance<IrConstructor>().all { ctor ->
     (ctor.body as? IrBlockBody)?.statements?.all { s -> s is IrSetField && s.value is IrConst } ?: true
 }

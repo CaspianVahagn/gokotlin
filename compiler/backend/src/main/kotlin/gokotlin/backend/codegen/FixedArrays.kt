@@ -118,9 +118,14 @@ class FixedArrays private constructor() {
             "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray",
         )
 
-        /** The tables of [files] (all files of the module, tests included); [lazyCompanion] tells a companion whose properties are read through accessors (P-09). */
-        fun scan(files: List<IrFile>, lazyCompanion: (IrClass) -> Boolean, diagnostics: GoktDiagnostics): FixedArrays {
+        /**
+         * The tables of [files] (all files of the module, tests included); [lazyCompanion] tells a companion whose properties are read through accessors (P-09).
+         * P-198c (ADR-0045 B'): [headerTables] are the backing fields of library header properties that the library's compile made a table (the header role
+         * `array=<n>`): the program declares none of them, its reads (through an inlined body of the library) are written as for a table of its own.
+         */
+        fun scan(files: List<IrFile>, lazyCompanion: (IrClass) -> Boolean, diagnostics: GoktDiagnostics, headerTables: Map<IrField, Int> = emptyMap()): FixedArrays {
             val r = FixedArrays()
+            for ((field, n) in headerTables) r.fields[field] = Table(n, field.type, field.name.asString())
             val uses = Uses()
             for (f in files) uses.collect(f)
             val properties = ArrayList<IrProperty>()

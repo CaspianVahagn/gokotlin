@@ -23,7 +23,12 @@ flowchart TD
   HdrCmp -->|header differs, --update-golden| HdrUpd[overwrite Lib.kt.header] --> Fmt
   HdrCmp -->|header differs| FailHD([FAIL golden diff])
   HdrCmp -->|header missing or program errors| FailH([FAIL header])
-  HdrCmp -->|yes| Fmt
+  HdrCmp -->|yes, no case.packages| Fmt
+  HdrCmp -->|yes, case.packages| HdrProg{program against the headers: Go == case Go or File.go.header, no library Go, demand == case.demand?}
+  HdrProg -->|differs, --update-golden| HdrProgUpd[write File.go.header, case.demand] --> Fmt
+  HdrProg -->|Go or demand differs| FailHD
+  HdrProg -->|does not compile, library Go written, or File.go.header program fails vet / run / .out| FailH
+  HdrProg -->|yes| Fmt
   Hdr -->|no| Fmt{gofmt -l empty?}
   Fmt -->|no| FailF([FAIL gofmt])
   Fmt -->|yes| Vet{go vet ok? with case.vet: fails with each line of case.vet?}
@@ -61,7 +66,7 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 | `.export` | marker (content ignored): the case is compiled in export mode (an exported overload or a numbered exported name is an error, P-37, ADR-0030 #3); the same source without it builds with the mangled names | optional |
 | `.packages` | marker (content ignored): the case is a multi-package project (S8-02, P-41): each Kotlin package of its `.kt` files is a Go package `goldencase/<package path>`, the package of the file with `fun main` is the program; expected `.go` files sit next to the sources by file name, vet runs on `./...` | optional |
-| `.header` | the library sources (file names, one per line, `#` comments) whose library header (ADR-0045, P-198b) the compile also writes: each header must equal `<file>.header` next to its source (`Lib.kt.header`, not a `.kt` file so that neither the case nor its IDE module compiles it; `--update-golden` writes it), and the case's other sources must analyse without errors with the headers as stub sources in place of the listed files (FAIL kind `header`). The case's Go is the same as without it (goldens `header_library`, `header_cuts`) | optional |
+| `.header` | the library sources (file names, one per line, `#` comments) whose library header (ADR-0045, P-198b) the compile also writes: each header must equal `<file>.header` next to its source (`Lib.kt.header`, not a `.kt` file so that neither the case nor its IDE module compiles it; `--update-golden` writes it), and the case's other sources must analyse without errors with the headers as stub sources in place of the listed files (FAIL kind `header`). The case's Go is the same as without it (goldens `header_library`, `header_cuts`). With `.packages` (P-198c) the other sources are also compiled against the headers (into `_header_program/`): each Go file must be byte-identical to the case's, or to `<File>.go.header`, a documented difference (ADR-0045, "Amended in P-198c"), in which case that program with the library's Go must pass gofmt, go vet and print `.out` too; no Go is written for the headers; the program's demand on the library (`LibraryDemand`) must equal `<case>.demand`, one line `library <kind> <key>` per helper (absent when empty). `--update-golden` writes, rewrites or deletes `.go.header` and `.demand` (goldens `header_consumer`, `header_consumer_classes`, `header_consumer_differences`) | optional |
 | `.library` | the case is a library compiled alone in library mode (`Driver.compileLibrary`, ADR-0045 "Amended in P-198d"); the file is its demand, one `<kind> <key>` per line (`keyStructs lib.Point`, `erasedInterfaces lib.Box`, `inlineReferences lib.Twice`, `defaultHelpers lib.Greet.greeting`, `#` comments; no line: the empty demand). The header of every source is compared with `<file>.header` as in a `.header` case (no program analysis); the work module is `gokt-library.invalid`, the import placeholder, so gofmt and `go vet ./...` check the files as written; the `.go` files are compared; nothing runs (goldens `library_mode_empty`, `library_mode_demand`, `library_mode_demand_unknown` with `.err`) | optional |
 
 Multi-file cases: the same directory with several `.kt` files. Diagnostics and `//line` paths are relative to the case directory (`args.kt:3:5: error: ...`). Debug cases (`tests/debug/<case>/`) additionally hold their `*.dlv` scripts.

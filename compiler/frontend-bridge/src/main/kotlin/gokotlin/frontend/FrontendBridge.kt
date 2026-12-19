@@ -18,6 +18,11 @@ data class FrontendOptions(
      * holds it. Empty: no header (every normal compile).
      */
     val headerSources: List<Path> = emptyList(),
+    /**
+     * P-198c (ADR-0045 B'): the library headers (written by P-198b) that the program is analysed against in place of the libraries' sources: analysed with the program
+     * like [stubSources] (no platform checkers, no Go is generated for them), their IR files are [FrontendResult.Success.headerFiles], in this order.
+     */
+    val libraryHeaders: List<Path> = emptyList(),
 )
 
 /** Single entry point over the Kotlin compiler frontend (ADR-0001). Thread-confined: call from one thread at a time. */

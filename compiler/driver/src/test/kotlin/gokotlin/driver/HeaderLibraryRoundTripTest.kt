@@ -1,0 +1,141 @@
+package gokotlin.driver
+
+import gokotlin.backend.LibraryDemand
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.TreeSet
+
+/**
+ * P-198c with P-198d (ADR-0045 B'): the two halves agree. The program's demand, computed against the header of the sources' compile, is served by the library compiled
+ * alone ([Driver.compileLibrary]); the program compiled against the header that library mode writes asks for the same demand, finds every name (the helpers', and the
+ * facts `gofilled` and `array` from library mode's own analyses), and its Go builds, vets and runs with the library's Go.
+ */
+class HeaderLibraryRoundTripTest {
+    private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
+
+    private fun write(dir: Path, name: String, text: String): Path = dir.resolve(name).also { Files.createDirectories(it.parent); Files.writeString(it, text) }
+
+    private val lib = """
+        package lib
+
+        data class Point(val x: Int, val y: Int)
+
+        // a class whose list property library mode guards (rule 7): the header says `gofilled`, the program guards its reads too
+        class Doc(val items: List<String>)
+
+        fun makeDoc(): Doc = Doc(listOf("a"))
+
+        // a Go array (ADR-0056) that the program reads through inlined bodies: the header says `array=4`
+        @PublishedApi
+        internal val TABLE = IntArray(4)
+
+        inline fun lookup(i: Int): Int = TABLE[i] + TABLE.size
+
+        inline fun all(): List<Int> = TABLE.toList()
+
+        @Suppress("NOTHING_TO_INLINE")
+        inline fun twice(x: Int): Int = x * 2
+
+        class Scale(val k: Int) {
+            @Suppress("NOTHING_TO_INLINE")
+            inline fun scaled(x: Int): Int = x * k
+        }
+
+        private val defaultGreeting = "hello"
+
+        fun greet(name: String, greeting: String = defaultGreeting): String = greeting + ", " + name
+
+        private val defaultOwner = "nobody"
+
+        class Cart(val owner: String = defaultOwner) {
+            private val defaultQty = 1
+
+            fun add(item: String, qty: Int = defaultQty): Int = qty + item.length
+        }
+    """.trimIndent() + "\n"
+
+    private val app = """
+        package app
+
+        import lib.*
+
+        fun main() {
+            val m = mapOf(Point(1, 2) to "a")
+            println(m[Point(1, 2)])
+            val f = ::twice
+            val s = Scale(3)
+            val g = s::scaled
+            println(f(3) + g(2) + lookup(1))
+            println(all())
+            println(greet("x"))
+            val c = Cart()
+            println(c.add("a") + c.owner.length)
+            var held: List<String>? = makeDoc().items
+            println(if (held == null) "none" else "some")
+        }
+    """.trimIndent() + "\n"
+
+    private val prefix = Driver.LIBRARY_IMPORT_PREFIX
+
+    @Test
+    fun `the demand against a header is served by library mode, whose header the program compiles and links against`(@TempDir dir: Path) {
+        val libSrc = write(dir, "lib/Lib.kt", lib)
+        val appSrc = write(dir, "app/App.kt", app)
+
+        // A, with the library's header: the program's demand is computed against that header
+        val a = Driver.compile(listOf(appSrc, libSrc), dir.resolve("a"), dir, linePaths = LinePaths.NONE, packages = { k ->
+            if (k == "app") PackageTarget("m", "main", dir.resolve("a")) else PackageTarget("m/" + k, k, dir.resolve("a/$k"))
+        }, header = HeaderRequest(listOf(libSrc), dir, dir.resolve("headerA")))
+        assertEquals(0, a.exitCode, a.diagnostics.joinToString("\n"))
+        fun programAgainst(header: Path, out: Path): CompileResult = Driver.compile(listOf(appSrc), out, dir, linePaths = LinePaths.NONE, packages = { k ->
+            if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k))
+        }, libraryHeaders = mapOf(header to "lib"))
+        val first = programAgainst(dir.resolve("headerA/lib/Lib.kt"), dir.resolve("h"))
+        assertEquals(0, first.exitCode, first.diagnostics.joinToString("\n"))
+        val demand = first.demands.getValue("lib")
+        assertEquals(
+            LibraryDemand(
+                keyStructs = TreeSet(listOf("lib.Point")),
+                inlineReferences = TreeSet(listOf("lib.Scale_Scaled", "lib.Twice")),
+                defaultHelpers = TreeSet(listOf("lib.Cart_Add.qty", "lib.Greet.greeting", "lib.NewCart.owner")),
+            ),
+            demand,
+        )
+
+        // (a) library mode serves every key of the demand
+        val out = dir.resolve("b")
+        val library = Driver.compileLibrary(listOf(libSrc), out, dir, demand, headerDir = dir.resolve("headerB"), linePaths = LinePaths.NONE)
+        assertEquals(0, library.exitCode, library.diagnostics.joinToString("\n"))
+
+        // (b) its header names what the demand uses, and carries library mode's facts
+        val headerB = Files.readString(dir.resolve("headerB/lib/Lib.kt"))
+        for (role in listOf("\"type=Point\", \"key=PointKey\"", "\"func=Twice\"", "\"method=Scaled\"", "\"default.greeting=GreetDefaultGreeting\"", "\"default.owner=NewCartDefaultOwner\"", "\"default.qty=Cart_addDefaultQty\"", "\"gofilled=Doc\"", "\"array=4\"")) {
+            assertTrue(role in headerB, "$role missing:\n$headerB")
+        }
+
+        // the program against library mode's header: the same demand (a fixed point), every name found, the facts applied
+        val second = programAgainst(dir.resolve("headerB/lib/Lib.kt"), out)
+        assertEquals(0, second.exitCode, second.diagnostics.joinToString("\n"))
+        assertEquals(demand, second.demands.getValue("lib"))
+        val appGo = Files.readString(out.resolve("app/App.go"))
+        assertTrue("held := rt.OrEmpty(lib.MakeDoc().Items)" in appGo, appGo) // gofilled: guarded as the library guards its own reads (rule 7)
+        assertTrue("lib.TABLE[:]" in appGo, appGo) // array=4: the slice over the library's array where a slice is meant
+
+        // the two halves link: one Go module of the library's Go and the program's Go vets and runs
+        Files.writeString(out.resolve("go.mod"), "module $prefix\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        fun go(vararg args: String): String {
+            val pb = ProcessBuilder("go", *args).directory(out.toFile()).redirectErrorStream(true)
+            pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
+            val p = pb.start()
+            val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertEquals(0, p.waitFor(), "go ${args.joinToString(" ")}:\n$text")
+            return text
+        }
+        go("vet", "./...")
+        assertEquals("a\n16\n[0, 0, 0, 0]\nhello, x\n8\nsome\n", go("run", "./app"))
+    }
+}
