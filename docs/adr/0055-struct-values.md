@@ -6,6 +6,7 @@ Accepted (owner, 2026-12-16): the design as recommended; Q811 automatic `Pair` /
 
 Phase 1 implemented in P-347 (2026-12-16): goldens `value_class_multi_field`, `value_class_multi_field_uses`, `value_class_multi_field_unsupported`.
 Phase 2 implemented in P-348 (2026-12-16), with the follow-up P-374 (2026-12-17, end of section 1); phase 3 in P-349 (2026-12-17, see the end of section 2), with the follow-ups P-366, P-363 and P-375 (2026-12-17, same place).
+Amended in P-399 (2026-12-19, end of section 3): `ptr(v)` of a Go struct variable stays `&v` (a `**T`); a Go destination that fills a struct takes the struct itself.
 
 ## Date
 
@@ -223,6 +224,48 @@ no exported fields Go code writes: `time.Time`, `net/netip.Addr`, `netip.Prefix`
 place only (a `var`, a property: Go takes `&row.CreatedAt` and writes into it); on a `val` or another expression it is reported. Passing such a value to a Go
 out-parameter (`rows.scan(row.createdAt)`, `json.unmarshal(b, t)`) needs the explicit pointer of P-310 (`row.createdAt.ptr`, `GOKT-PTR001` when missing):
 without P-310 the copy would be scanned into silently. Which types are values: a curated list in the binder plus `gokt.yaml` `bind.values` (Q814).
+
+#### Amended in P-399 (2026-12-19): `ptr(v)` of a Go struct variable stays `&v`
+
+**Question.** gokt-realword's `var createdAt = Time(); rows.scan(ptr(createdAt))` is `createdAt := &time.Time{}; r.Scan(&createdAt)`, a `**time.Time`
+(P-338: `Rows_listRow` holds 15 % of all objects). Is that what `ptr` promises, and may the compiler pass `createdAt` (the `*time.Time`) instead?
+
+**What `ptr` is.** `Ptr<T>` is `*` of the Go form of `T` (`TypeMapper.pointerType`), and Kotlin holds a Go struct by its pointer (ADR-0009), so `Ptr<Time>`
+is `**time.Time` and `ptr(x)` is the address of the *variable* `x`, for a struct as for an `Int` (dialect: a write through the pointer is seen by `x`,
+`x = y` is seen by `deref(p)`). `&createdAt` is what the program asked for, not an accident of the representation. `database/sql` accepts it through
+reflection: `convertAssignRows` reaches its `reflect.Pointer` case, sets the variable to a new `reflect.New(time.Time)` and scans into that; the
+`&time.Time{}` of the declaration becomes garbage, and the variable itself moves to the heap (its address escapes into `...any`).
+
+**Cost (measured, Go 1.27, a `database/sql` driver that returns two `time.Time` columns, 100 rows per query):** `Scan(&a, &b)` 908 allocs/op,
+70 us/op; `Scan(a, b)` 508 allocs/op, 30 us/op. Two allocations per time column and row: the heap cell of the variable and `reflect.New`.
+
+**Why the compiler does not pass `v` for `ptr(v)`.** `*T` and `**T` are different targets for a Go function that takes `any`, and gokotlin does not
+know what the callee does with the pointer. Counterexamples (the same Go probe):
+
+| Kotlin | `&v` (today) | `v` (the rewrite) |
+|---|---|---|
+| `var t = Time()` before a loop, `scan(ptr(t)); out.add(t)` per row | each row its own struct (`0 1 2`) | every row writes the one struct the list holds three times (`2 2 2`): silently wrong |
+| ``var pe = PathError(); `as`(err, ptr(pe))`` (`go.errors`) | `true`, `pe` is the error | `errors.As` panics (`*target must be interface or implement error`), and `go vet` rejects the call; the same for every "set this `*T` variable" API (DI containers such as `fx.Populate`) |
+| `ptr(t)` of a parameter `t: Time` | writes the function's copy of the reference | writes into the caller's struct |
+| a NULL column / JSON `null` | `t` becomes nil although Kotlin types it non-null (Q708) | a `Scan` error; JSON leaves the struct as it is |
+| a typed `Ptr<Time>` parameter (`fun stamp(p: Ptr<Time>)`) | `**time.Time` | not a `*time.Time`: does not type-check |
+
+A safe rewrite would need both a per-parameter fact that an `any` is a fill-a-value destination (`Rows.Scan`, `json.Unmarshal`; the bind data has no
+such hint, Q668) and a proof that `v` is a fresh local nobody else holds yet (its first use, not in a loop, not a parameter). That is a second, callee-
+dependent meaning of `ptr` for a performance gain the program can already have by writing the Go form, so it is **not done** (CHANGELOG, Won't fix).
+
+**Decision.** `ptr(v)` is `&v` for every variable, a Go struct included. The Go form of a scan into a struct is in the dialect already: pass the struct
+itself. A Go struct with a pointer-receiver method (`time.Time`, `sql.NullString`, `bytes.Buffer`) stays the pointer in an `any` (P-270), so
+`rows.scan(ptr(id), createdAt)` is `r.Scan(&id, createdAt)`: one allocation per column (the struct), no reflection, a NULL is a `Scan` error as for
+Go's `*time.Time`. The struct is written in place, so it must not be one that a list or another object already holds: declare it per row, as
+`Rows_listRow` does. A struct with value-receiver methods only (`image.Point`) is a copy in an `any` (P-270), so for it `ptr(p)` stays the way to fill
+it. Phase 4 (P-350, `time.Time` held by value) makes `ptr(createdAt)` the `*time.Time` (`&createdAt` of a `time.Time` variable) with no special case.
+Golden `ptr_go_struct_variable` (into `any`, the struct itself, `Scan`'s shape, a typed `Ptr<Time>` parameter, a `var` reassigned after `ptr`, a `val`, a field,
+`errors.As`, a value class with several properties, whose `ptr(s)` is `&s`, a `*Span`).
+
+gokt-realword: `scan(..., ptr(createdAt), ptr(updatedAt), ...)` -> `scan(..., createdAt, updatedAt, ...)` in `sqlite/Queries.kt` (six queries) is
+expected to remove two allocations per time column and row (`Rows_listRow`: four per row), not re-measured in P-399. `queryValue<Time>` of
+`gokotlin.sql` has the same `**time.Time` (Q980).
 
 ### 4. Release and migration
 
