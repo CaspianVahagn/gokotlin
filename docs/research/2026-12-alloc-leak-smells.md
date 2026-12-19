@@ -236,7 +236,54 @@ Mallocs per request +41 %, bytes per request -3 %. Cause in the generated Go (`s
 `var createdAt = Time()`, passes `&createdAt` (a `**time.Time`) to `Scan`, so each time column costs the `&time.Time{}`, the moved-to-heap pointer variable
 and the `*time.Time` that `database/sql` allocates for the `**T`; the reference scans into a `time.Time` field. The pattern is the user's (`Time()` as the initial value, a Go struct bound as a
 class = pointer, ADR-0055 did not change bound Go structs), not a lowering. The p99 of `articles` is 2x the reference (55 ms against 30 ms, `article` 19.8 against 10.3 ms, while p50 is 15 to 25 %
-better and `login` p99 is better): not explained by the allocation profile; see the proposals in the report of this ticket.
+better and `login` p99 is better): not explained by the allocation profile; explained by P-398 (section "P-398: realworld p99 tail"): the port's read handlers hold the only connection in a transaction.
+
+## P-398: realworld p99 tail (2026-12-19)
+
+Cause: **project-side, not gokotlin.** The port runs its two read handlers (`GET /api/articles`, `GET /api/articles/{slug}`) inside `db.transaction { ... }`; the Go reference runs the same queries on the pool without a transaction. With `db.SetMaxOpenConns(1)` (both servers, in-memory SQLite) a transaction holds the only connection for the whole request, and `database/sql` hands a freed connection to a **random** waiter (`connRequests.TakeRandom()`, `database/sql/sql.go`). That makes the tail.
+
+Setup: tree compiler at master 68632f27 (`gokt-jvm build`, rt of the tree through `replace`), Go 1.27.5, Ryzen 7 3700X (16 threads), load 0.2 at the start; loadgen and server share the machine (16 clients, 8 s per run, A B B A, `/tmp/p398-work/gokt-realword`, a copy: the owner's repo `git status` identical before and after). Raw files: `/tmp/p398-results/` (`a*-<server>-<scenario>.txt`, `repro.txt`, `gctrace/`, `e1-*`, `e2-*`, the two diffs `e1-ref-tx.diff`, `e2-port-no-tx.diff`, scripts `run.sh`, `abba.sh`).
+
+### Reproduced (A B B A, both orders, 4 runs per server and scenario)
+
+| scenario | server | p50 (4 runs) | p99 (4 runs) | rps |
+|---|---|---|---|---|
+| articles | Go reference | 10.9 .. 11.5 ms | 28.9 .. 30.6 ms | 1280 .. 1343 |
+| articles | gokotlin | 8.8 .. 9.6 ms | 53.9 .. 61.6 ms | 1165 .. 1299 |
+| article | Go reference | 4.16 .. 4.37 ms | 10.0 .. 10.2 ms | 3447 .. 3604 |
+| article | gokotlin | 3.09 .. 3.28 ms | 19.0 .. 19.9 ms | 3476 .. 3646 |
+
+The gap is stable (2x), not noise.
+
+### Ruled out: GC
+
+`GODEBUG=gctrace=1`, `articles`, 8 s, both servers (`gctrace/`): reference 564 / 573 GCs, gokotlin 439 / 440 (fewer, both 4 MB goal, 3->3->1 MB), stop-the-world 0.02 to 0.1 ms, concurrent phase 0.2 to 0.5 ms, 0 to 1 % CPU. No assist or pause explains a 25 ms excess. The extra mallocs per request (+41 %, the `**time.Time` scans) cost p50 / throughput at most; the port's p50 is lower anyway.
+
+### Mechanism and the numbers it predicts
+
+1. The reference's two read handlers use `sqlite.New(db)` (`article.go:204`, `:487`): every statement takes and returns the single connection, about 8 round trips per `articles` request. The port (`Article.kt`, `handleGetArticles`, `handleGetArticlesSlug`) wraps the same 6 to 8 queries in one transaction (`BeginTx` .. `Commit`): one connection wait per request, held for the whole request.
+2. Closed system, 16 clients, 15 waiters. A freed connection goes to a random waiter, so a request that waits once waits a geometric number of rounds: P(still waiting after k rounds) = (14/15)^k. The 99th percentile is at k = ln 0.01 / ln(14/15) = about 66 rounds. One round is one request's service time: `articles` 1 / 1200 rps = 0.83 ms, so p99 about 55 ms (measured 54 .. 62 ms); `article` 1 / 3550 rps = 0.28 ms, so p99 about 18.6 ms (measured 19.0 .. 19.9 ms). The median is 10 rounds (7.5 ms, 2.8 ms; measured 9.4 and 3.2): a winner-take-all lottery is faster at the median and worse in the tail. The reference draws about 8 times per request, which averages the lottery out (p99 / p50 = 2.7 against 6).
+3. Not a compiler cost: the same Kotlin source with a transaction and the same Go source with a transaction behave the same (E1); the port without the transaction behaves like the reference (E2).
+
+### Experiments (copies only, A B B A, 8 s, 16 clients)
+
+| experiment | change | p50 | p99 | rps |
+|---|---|---|---|---|
+| E1 `articles` | reference **with** a `BeginTx` around the queries (`e1-ref-tx.diff`) | 10.5 .. 10.7 ms (ref 11.0 .. 11.3) | **62.1 .. 64.8 ms** (ref 29.1 .. 30.3) | 1089 .. 1096 (ref 1300 .. 1339) |
+| E2 `articles` | port **without** the transaction: `Queries` over `DB` instead of `Tx` in the two read handlers (`e2-port-no-tx.diff`) | 11.5 .. 12.0 ms (port 9.4 .. 9.7) | **30.4 .. 31.8 ms** (port 56.2 .. 60.6) | 1225 .. 1290 (port 1183 .. 1225) |
+| E2 `article` | the same | 4.31 .. 4.36 ms (port 3.23) | **10.27 .. 10.32 ms** (port 19.5 .. 19.7) | 3450 .. 3472 (port 3546 .. 3549) |
+
+E1 moves the Go reference from 30 to 63 ms (its p99 becomes worse than the port's); E2 moves the port from 57 to 30.6 ms and from 19.6 to 10.3 ms, to the reference's numbers to within 0.3 ms, p50 included. Throughput is the same within 5 % in all four configurations: the transaction only changes who waits, not the work. (E1 only wraps the unfiltered path; the filtered path would take a second connection and deadlock with one connection, which the loadgen does not use.)
+
+### Not done
+
+`go tool trace`: not needed once E1 / E2 reproduce and remove the gap; the connection-wait arithmetic is from the `database/sql` source, not a measured `db.Stats().WaitDuration` (an easy check for the owner: `expvar` of `db.Stats()`).
+
+### Verdict
+
+Not a gokotlin cost: no compiler or rt change moves the tail. **Project-side suggestion for the port** (owner applies): run the read handlers `handleGetArticles` and `handleGetArticlesSlug` (and the other read-only ones: feed, comments, profile, tags) on `DB` instead of `db.transaction { }`, as the reference does. `Queries` takes a `Tx` only because the write handlers need one; keep a `Queries(DB)` next to `Queries(Tx)` (the DSL has `queryAll` / `queryFirst` / `queryValue` / `execContext` on `DB` and `Tx` alike, so the class body is the same). Keep a transaction only where several statements must see one snapshot; the reference reads without one. Alternatively `db.setMaxOpenConns(n)` with a file database: not the benchmark's setup.
+
+A note for the docs, not a ticket: a `db.transaction { }` around a read on a one-connection pool serialises requests and gives a long tail under concurrent load (documented Go behaviour). Whether `docs/` should say so is the owner's call.
 
 ## Findings of the idle-machine part
 

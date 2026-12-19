@@ -575,7 +575,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-395 | stdlib: `MutableMap.putIfAbsent`, `Map.containsValue`, `MutableSet` `+=` | — | drone |
 | [x] | P-396 | Type-argument evidence of a generic `suspend` call read one argument off (Q950; verify, before beta) | P-394 | major |
 | [x] | P-397 | Hint for a library that uses a library it does not list (Q932) | P-198f | scout |
-| [ ] | P-398 | Research: gokt-realword p99 tail about 2x the Go reference on list and detail reads | — | research |
+| [x] | P-398 | Research: gokt-realword p99 tail about 2x the Go reference on list and detail reads | — | research |
 | [x] | P-399 | `ptr(v)` of a bound Go struct variable is a `**T` (extra allocations in `Scan`) | — | major (design check first) |
 | [x] | P-400 | `queryValue<Time>` of a NULL column returns a nil non-null `Time` (Q980; before beta) | P-399 | scout |
 | [-] | P-401 | Closed world under `--prod`: single-implementation calls as direct calls (ADR-0057, parked) | P-379 | major |
