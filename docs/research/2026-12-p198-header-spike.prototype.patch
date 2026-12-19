@@ -1,106 +1,61 @@
 diff --git a/cli/src/main/kotlin/gokotlin/cli/Main.kt b/cli/src/main/kotlin/gokotlin/cli/Main.kt
-index 7e0e0ca..1708092 100644
+index e33a8305..f1ddeb00 100644
 --- a/cli/src/main/kotlin/gokotlin/cli/Main.kt
 +++ b/cli/src/main/kotlin/gokotlin/cli/Main.kt
-@@ -29,7 +29,10 @@ object Gokt {
-         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
-         goVersion: (() -> String)? = null, tags: List<String>? = null, toolchain: String? = null,
-     ): BuildOutcome {
-+        fun spikeMark(what: String) { if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms process cpu ${(java.lang.management.ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean).processCpuTime / 1_000_000} ms at $what") } // P-198 SPIKE
-+        spikeMark("build entry")
-         val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
-+        spikeMark("layout loaded")
-         ProjectLayout.announceRoot(layout.root, cwd, env, err)
-         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
-         val work = layout.root.resolve("build/gokt")
-@@ -41,13 +44,33 @@ object Gokt {
-             err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
-             return BuildOutcome(0, layout, skipped = true)
-         }
-+        spikeMark("digest computed")
-         BuildDigest.forget(work)
-         val bindings = bindingsOf(layout, err, bindDir, transitive, env, goTags)
-+        spikeMark("bindings object")
-         // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
-         val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
-+        spikeMark("testsBindMore decided")
-         val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags, bindings, compileStubs) ?: return BuildOutcome(1, layout)
+@@ -11,6 +11,7 @@ import kotlin.system.exitProcess
+  * [Driver.compile] and the pruning of `gen/`, for a compile request ([CompileMain]). P-260: the JVM binds nothing; the stubs are the native `gokt`'s, named in the request.
+  */
+ object Gokt {
++    private fun spikeLog(line: String) { runCatching { val f = java.io.File("/tmp/p198a-spike/times.log"); f.parentFile.mkdirs(); f.appendText("${System.currentTimeMillis()} $line\n") } } // P-198 SPIKE
+     /**
+      * The compile of a resolved [layout] into [gen] (the part of a build after the project resolution, the `go.mod` preparation and the binding, which the native `gokt` did):
+      * [Driver.compile] with the [stubs] the request names, the diagnostics on [err], then `gen/` pruned to the files of this compile, or removed when the compile failed.
+@@ -20,7 +21,15 @@ object Gokt {
+         layout: ProjectLayout, stubs: List<Path>, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
+     ): Int {
          // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
--        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
-+        spikeMark("stubs ready")
-+        // P-198 SPIKE (throwaway): GOKT_SPIKE_HEADER=<dir> compiles the program against a header form of its libraries (the .kt below <dir>, analysed like binding stubs); GOKT_SPIKE_REPEAT=n compiles n times in this JVM
-+        val spikeHeader = env["GOKT_SPIKE_HEADER"]?.let { d -> java.nio.file.Files.walk(Path.of(d)).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() } }
-+        // GOKT_SPIKE_EMPTY=1: one `fun main() {}` instead of every source (the floor: JVM, stdlib, the same stubs); GOKT_SPIKE_APP_STUBS=1 (with a header): bind only what the program and the header import
-+        val spikeEmpty = env["GOKT_SPIKE_EMPTY"]?.let { val d = java.nio.file.Files.createTempDirectory("spike-empty"); listOf(java.nio.file.Files.writeString(d.resolve("Empty.kt"), "package genki.cli\n\nfun main() {}\n")) }
-+        val spikeSources = spikeEmpty ?: if (spikeHeader != null) layout.sources.filter { it !in layout.libraryOf } else layout.sources
-+        val spikeBase = if (spikeHeader != null && env["GOKT_SPIKE_APP_STUBS"] != null) bindings.stubsFor("", bindings.request(spikeSources + spikeHeader), work.resolve("spike-stubs")) else stubs
-+        if (env["GOKT_SPIKE_TIMES"] != null && spikeBase !== stubs) err.println("spike: program+header stubs ${spikeBase.size} files ${spikeBase.sumOf { java.nio.file.Files.readAllLines(it).size }} lines")
-+        val spikeStubs = if (spikeHeader != null) spikeBase + spikeHeader else stubs
-+        val t0 = System.nanoTime()
-+        var result = Driver.compile(spikeSources, layout.outDir, layout.root, stubs = spikeStubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = if (spikeHeader != null) emptyMap() else layout.libraryOf, libraryResources = layout.libraryResources)
-+        if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: compile #1 ${(System.nanoTime() - t0) / 1_000_000} ms, stubs ${stubs.size} files ${stubs.sumOf { java.nio.file.Files.readAllLines(it).size }} lines")
-+        for (i in 2..(env["GOKT_SPIKE_REPEAT"]?.toInt() ?: 1)) {
-+            val t = System.nanoTime()
-+            result = Driver.compile(spikeSources, layout.outDir, layout.root, stubs = spikeStubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = if (spikeHeader != null) emptyMap() else layout.libraryOf, libraryResources = layout.libraryResources)
-+            err.println("spike: compile #$i ${(System.nanoTime() - t) / 1_000_000} ms")
-+        }
-+        spikeMark("compile done")
-         // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
-         testStubsAfterBuild(layout, bindings, err, env)
+-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources, fixtureSources = layout.fixtureSources.toSet())
++        // P-198 SPIKE (throwaway): the file <root>/spike-header holds a directory of header .kt files; then the library sources are dropped and the header is analysed like binding stubs
++        val spikeDir = layout.root.resolve("spike-header").takeIf { java.nio.file.Files.exists(it) }?.let { Path.of(java.nio.file.Files.readString(it).trim()) }
++        val spikeHeader = spikeDir?.let { d -> java.nio.file.Files.walk(d).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() } }
++        val spikeSources = if (spikeHeader != null) layout.sources.filter { it !in layout.libraryOf } else layout.sources
++        val spikeStubs = if (spikeHeader != null) stubs + spikeHeader else stubs
++        val spikeT = System.nanoTime()
++        spikeLog("compile start ${if (spikeHeader != null) "H" else "A"}")
++        val result = Driver.compile(spikeSources, layout.outDir, layout.root, stubs = spikeStubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = if (spikeHeader != null) emptyMap() else layout.libraryOf, libraryResources = layout.libraryResources, fixtureSources = layout.fixtureSources.toSet())
++        spikeLog("compile total ${(System.nanoTime() - spikeT) / 1_000_000} ms ok=${result.ok}")
          result.diagnostics.forEach(err::println)
-@@ -65,6 +88,7 @@ object Gokt {
-             if (problem != null) { err.println("gokt: warning: $problem"); return BuildOutcome(0, layout) }
-             if (was != null && runCatching { java.nio.file.Files.readString(goMod) }.getOrNull() != was) err.println("gokt: go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)")
-         }
-+        spikeMark("go.mod completed")
-         // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
-         runCatching {
-             val after = BuildDigest.compute(layout, debug, transitive, toolchain = toolchain ?: BuildDigest.toolchainFingerprint(), env = env, tests = tests, exportCheck = exportCheck, tags = goTags)
-@@ -81,10 +105,13 @@ object Gokt {
-         return try {
-             // the Go modules that the libraries import must be in go.mod before their packages are bound (P-145, ADR-0045 #5)
-             Dependencies.syncGoMod(layout.root, layout.libraries, env).takeIf { it.isNotEmpty() }?.let { err.println("gokt: go.mod now requires ${it.joinToString(", ")} (needed by the dependencies)") }
-+            if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms at go.mod synced")
-             Dependencies.writeSourceRoots(layout)
-             val blank = bindings.blankImportProblems(layout.sources, layout.root)
-             if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
--            bindings.stubsFor("", bindings.request(layout.sources), into)
-+            val rq = bindings.request(layout.sources)
-+            if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms at request computed")
-+            bindings.stubsFor("", rq, into)
-         } catch (e: ProjectException) {
-             err.println("gokt: ${e.message}"); null
-         } catch (e: Exception) {
+         result.internalError?.let(err::println)
+         if (!result.ok) {
 diff --git a/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt b/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
-index 94bed90..cfbfd6e 100644
+index 34e613fa..be44016f 100644
 --- a/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
 +++ b/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
-@@ -89,7 +89,13 @@ object Driver {
+@@ -94,7 +94,12 @@ object Driver {
      }
  
-     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
-+        val spike = System.getenv("GOKT_SPIKE_TIMES") != null // P-198 SPIKE (throwaway)
-+        var spikeT = System.nanoTime()
+     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>): CompileResult {
++        var spikeT = System.nanoTime() // P-198 SPIKE (throwaway)
 +        val spikeMx = java.lang.management.ManagementFactory.getThreadMXBean()
 +        var spikeC = spikeMx.currentThreadCpuTime
-+        fun spikeLap(what: String) { if (spike) { val n = System.nanoTime(); val c = spikeMx.currentThreadCpuTime; System.err.println("spike: $what ${(n - spikeT) / 1_000_000} ms cpu ${(c - spikeC) / 1_000_000} ms"); spikeT = n; spikeC = c } }
++        fun spikeLap(what: String) { val n = System.nanoTime(); val c = spikeMx.currentThreadCpuTime; gokotlin.frontend.SpikeLog.log("$what ${(n - spikeT) / 1_000_000} ms cpu ${(c - spikeC) / 1_000_000} ms"); spikeT = n; spikeC = c }
          val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
 +        spikeLap("analyze (${sources.size} sources, ${stubs.size} stubs)")
          // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
          val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
          if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
-@@ -120,8 +126,10 @@ object Driver {
-             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
-         }
+@@ -129,8 +134,10 @@ object Driver {
+         // P-293: a Kotlin Pair where a slog key-value function expects a key is a warning, at the Pair, before the inliner moves it
+         gokotlin.backend.KeyValuePairs.check(fe.userFiles, diagnostics)
          Phases.run(fe.irModule, ctx)
 +        spikeLap("lowerings")
-         val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck)
+         val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck, fe.sourceForms)
          val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)
 +        spikeLap("irToGo")
          if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
  
          if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
-@@ -168,6 +176,7 @@ object Driver {
+@@ -184,6 +191,7 @@ object Driver {
              OutputFiles.write(target, text) // an unchanged file keeps its time: gen/ is a source root of the IDE (P-188)
              written.add(target)
          }
@@ -108,31 +63,9 @@ index 94bed90..cfbfd6e 100644
          val outputs = ArrayList<Path>(written)
          if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)?.let(outputs::add)
          for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
-diff --git a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
-index aeebbc9..15ca0ca 100644
---- a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
-+++ b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
-@@ -84,6 +84,7 @@ internal object Pipeline {
- 
-     @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
-     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
-+        val spikeT0 = System.nanoTime() // P-198 SPIKE
-         val diagnostics = DiagnosticsCollectorImpl()
-         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
-         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
-@@ -117,6 +118,9 @@ internal object Pipeline {
-             val userPathSet = userSources.mapTo(HashSet()) { it.path }
-             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
-             if (hasErrors(diagnostics)) return fail()
-+            // P-198 SPIKE (throwaway): write a header form of the user's files
-+            System.getenv("GOKT_SPIKE_EMIT_HEADER")?.let { out -> HeaderSpike.emit(firFiles, outputs.first { o -> o.fir.any { it.sourceFile?.path in userPathSet } }.session, options.root, Path.of(out)) }
-+            System.getenv("GOKT_SPIKE_TIMES")?.let { System.err.println("spike: fir resolve+check done at ${(System.nanoTime() - spikeT0) / 1_000_000} ms") }
- 
-             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
-             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
 diff --git a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt
 new file mode 100644
-index 0000000..78171a8
+index 00000000..3b595be4
 --- /dev/null
 +++ b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt
 @@ -0,0 +1,206 @@
@@ -257,7 +190,7 @@ index 0000000..78171a8
 +            val typeText = if (type != null) ": $type" else ""
 +            if (type != null) edits += Edit(f.valueParameterList!!.textRange.endOffset, f.valueParameterList!!.textRange.endOffset, typeText)
 +            // an interface member with a body is not abstract: keep it so with the cheapest body; an open member likewise (no body would be suppressed, but stays clear)
-+            edits += Edit(start, body.textRange.endOffset, if (inInterface) "= TODO()" else "")
++            edits += Edit(start, body.textRange.endOffset, if (!inInterface) "" else if (f.hasBlockBody()) "{ TODO() }" else "= TODO()")
 +            stats.strippedBodies++
 +        }
 +
@@ -341,4 +274,35 @@ index 0000000..78171a8
 +        for ((s, e) in edits.asReversed()) sb.replace(s, e, "")
 +        return sb.toString()
 +    }
++}
+diff --git a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
+index 83cb8ada..ce815f03 100644
+--- a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
++++ b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
+@@ -89,6 +89,7 @@ internal object Pipeline {
+ 
+     @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
++        val spikeT0 = System.nanoTime() // P-198 SPIKE
+         val diagnostics = DiagnosticsCollectorImpl()
+         val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
+         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
+@@ -129,6 +130,9 @@ internal object Pipeline {
+             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
+             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
+             if (hasErrors(diagnostics)) return fail()
++            // P-198 SPIKE (throwaway): write a header form of the user's files; time of the FIR resolve + check
++            System.getenv("GOKT_SPIKE_EMIT_HEADER")?.let { out -> HeaderSpike.emit(firFiles, outputs.first { o -> o.fir.any { it.sourceFile?.path in userPathSet } }.session, options.root, Path.of(out)) }
++            SpikeLog.log("fir resolve+check ${(System.nanoTime() - spikeT0) / 1_000_000} ms")
+ 
+             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
+             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
+@@ -263,3 +267,8 @@ private class ExternalInterfaceChecks(private val inner: DiagnosticsCollectorImp
+         inner.report(diagnostic, context)
+     }
+ }
++
++/** P-198 SPIKE (throwaway): one line per phase to /tmp/p198a-spike/times.log (the daemon's stderr is not the caller's). */
++object SpikeLog {
++    fun log(line: String) { runCatching { val f = java.io.File("/tmp/p198a-spike/times.log"); f.parentFile.mkdirs(); f.appendText("${System.currentTimeMillis()} $line\n") } }
 +}

@@ -176,3 +176,72 @@ The prototype is **not** left in the source tree: it is saved as `docs/research/
 - `compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt`: `GOKT_SPIKE_TIMES` prints wall and thread CPU time per phase.
 - `cli/src/main/kotlin/gokotlin/cli/Main.kt`: `GOKT_SPIKE_HEADER`, `GOKT_SPIKE_APP_STUBS`, `GOKT_SPIKE_EMPTY`, `GOKT_SPIKE_REPEAT`, phase marks with JVM uptime.
 - Scripts and data outside the repo: `/tmp/p198/scripts/bench.sh`, `/tmp/p198/scripts/bench2.sh`, results in `/tmp/p198/bench*/results.txt`, headers in `/tmp/p198/header*`.
+
+## Re-measure on master 2026-12-19 (P-198a)
+
+Why: the spike (2026-12-11) was measured before P-229 (name resolution), P-250 (start-up cache), P-252 (the native `gokt` binds and resolves, the JVM only compiles) and P-254 (`gokt serve`). ADR-0045 (amendment of 2026-12-14) decided B' on those expectations; this re-measures the one number that decides it.
+
+**Result in short.** On master the header saves **about 3.5 s of a 15.1 s cold build (about 23 %)** and **about 1.7 s of a 7.1 s warm build through `gokt serve` (about 24 %)** of genki `app/`. Both are far outside the spread (cold IQR of the paired frontend difference 1.0 to 1.8 s, warm 0.68 to 0.76 s; every paired round positive). Stop condition of the ticket (warm saving inside the spread): **not met**, P-198b may start.
+
+### Method
+
+- **Tree and CLI.** A copy of master (`gokotlin-P198a`, 0.13.0-alpha, Kotlin 2.4.21), `./gradlew :cli:installDist`, `gokt-jvm` of that distribution; the native `gokt` is the checkout's (`build/gokt-native/gokt`). Prototype: `docs/research/2026-12-p198-header-spike.prototype.patch`, ported by hand (the JVM no longer binds: the switch is in `Gokt.compile` and the timers in `Driver.compileOnce` / `Pipeline.run`; every timer line goes to `/tmp/p198a-spike/times.log` with the epoch millisecond, because the daemon's stderr is not the caller's). The A / H switch is a file `app/spike-header` (holds the header directory): present = the library sources are dropped and the header `.kt` files are analysed like binding stubs; absent = today. A header fix of this port: an interface member with a block body is written `{ TODO() }` (the old `= TODO()` made `fun init(ctx: PluginContext) {}` a `Nothing` function: "Return type 'Nothing' needs to be specified explicitly").
+- **Project.** genki frozen copy of the cost work (`~/.cache/gokt-bench/genki`, copied to `/tmp/p198a/genki`, the original genki repo untouched; `rt` replaced by the tree's `rt`): the library is the repo root (84 files, 11 258 lines), `app/` the program (11 files, 3 195 lines, 22 % of the user lines), 103 stub files, binding cache warm, the start-up cache (AOT, P-250) of the toolchain present (the normal state of a user after the first build). The header of the library: 84 files, 11 342 -> 4 891 lines (228 non-public declarations dropped, 692 bodies and initialisers removed, 30 inferred types written, 410 imports pruned). The frontend accepts it without an error; the backend then stops at the first of the consumer-side "unsupported" diagnostics (the production work P-198c), so H's process wall is not a whole build and the backend of H is **estimated** (below), as in the spike.
+- **Cold.** One JVM per build: `GOKT_SERVE=off gokt-jvm build --no-cache` in `app/`, 10 rounds, A and H interleaved (the order alternates per round), paired by round, medians with IQR and min / max.
+- **Warm.** The native `gokt build --no-cache` with `GOKT_COMPILE_TOOLCHAIN` / `GOKT_COMPILE_CLASSPATH` of the distribution and a private `GOKT_SERVE_DIR`, so the compile goes to one daemon (`gokt serve`, default heap) that was started by the first build and stopped at the end; 3 A and 3 H builds as warm-up (not counted), then 12 rounds A / H interleaved in that one daemon.
+- **Phases.** `pre` = process start to the start of the compile (JVM start for cold, the native `gokt`: resolve, `go` calls, binding, stubs, request); `analyze` = `FrontendBridge.analyze` (of which `fir` = FIR resolve and check; the rest is Fir2Ir and the checkers after it); `lowerings`, `irToGo`, `print + gofmt + write` of `Driver`; `post` = end of the compile to the end of the process (the go.mod completion `go list -mod=mod -deps`, P-179).
+- **Quiet machine.** Another agent compiled in `gokotlin-P387` the whole time (many short Gradle runs). Before every build the series waited until no process with that path in its command line ran (checked per build, 30 s poll). Waits: cold series r0 A 90 s, r1 H 570 s, r1 A 30 s, r2 A 30 s, then none; **warm series: no wait**; the `go` timing run waited until quiet as well. Load average at the start of the cold builds 4 to 5 (desktop, the compile of the other agent between its runs), no other compile overlapped a measured build.
+
+### Numbers
+
+Cold (10 rounds, seconds; median, IQR, min .. max):
+
+| Phase | A (today) | H (header) | A - H paired median (min .. max) |
+|---|---|---|---|
+| process wall | 15.10 (14.81 .. 15.32; 14.71 .. 16.08) | 11.31 (a) | 3.81 (1.87 .. 4.57), 10 of 10 positive |
+| pre (JVM start, native resolve, binding, stubs) | 1.36 (1.30 .. 1.40) | 1.29 | 0.04 (not a saving) |
+| frontend: `analyze` | 9.46 (9.32 .. 9.57; 9.16 .. 9.79) | 7.99 (7.88 .. 8.16) | **1.46** (0.97 .. 1.95), IQR 1.04 .. 1.75 |
+| of it FIR resolve + check | 7.72 | 6.60 | 1.18 (0.73 .. 1.44) |
+| lowerings | 1.16 | 1.07 | 0.10 (-0.26 .. 0.15) |
+| IrToGo | 2.26 (2.22 .. 2.31) | (0.59) (a) | >= 1.71 |
+| print + gofmt + write | 0.42 | n/a (a) | |
+| compile of the request, total | 13.26 | (9.74) (a) | (3.58) |
+| post (go.mod completion) | 0.37 | n/a (a) | |
+
+Warm, `gokt serve` (12 rounds):
+
+| Phase | A (today) | H (header) | A - H paired median (min .. max) |
+|---|---|---|---|
+| process wall | 7.07 (7.02 .. 7.14; 6.91 .. 7.37) | 4.98 (a) | 2.08 (1.06 .. 2.38) |
+| pre | 0.98 | 0.99 | -0.02 |
+| frontend: `analyze` | 3.82 (3.80 .. 3.93) | 3.14 (3.13 .. 3.15) | **0.69** (0.62 .. 0.80), IQR 0.68 .. 0.76 |
+| of it FIR resolve + check | 3.12 | 2.56 | 0.58 |
+| lowerings | 0.55 | 0.41 | 0.13 (-0.01 .. 0.26) |
+| IrToGo | 1.03 (1.02 .. 1.04) | (0.19) (a) | >= 0.85 |
+| print + gofmt + write | 0.33 | n/a (a) | |
+| post | 0.32 | n/a (a) | |
+
+(a) H stops at the first backend diagnostic (no Go for header declarations yet): IrToGo is cut short, nothing is printed, no go.mod completion. Their wall and compile totals are not whole builds; the frontend rows are.
+
+**Where a cold build of `app/` spends its time now (A, 15.1 s):** the process start and the native binding 1.4 s (a `go` wrapper timeline of one A build: 14 `go` runs between 0.12 s and 1.36 s, 1.2 s of them in total; the 107 sequential `go` runs and the 7 s of the spike are gone, P-229), the compile 12.9 s (frontend 9.5 s, of which the floor of the stdlib and 103 stub files is most; lowerings 1.2 s; IrToGo 2.3 s; print + gofmt 0.4 s), the go.mod completion 0.3 s (3 `go list -mod=mod`, 0.1 s of `go` time). Warm (7.1 s): native binding and request 1.0 s, compile 5.8 s (frontend 3.8, lowerings 0.55, IrToGo 1.0, print 0.33), completion 0.3 s. With the start-up cache and the name-resolution fix the cold build went from 26.5 s (spike, other machine load) to 15.1 s, and the frontend floor is no longer 11.5 s; the library's share did not shrink with it.
+
+### Estimate of a production header build
+
+Library share of the backend by the program's 22 % of the user lines (11 of 95 files for the printed files). The IrToGo and lowerings of H are cut short, so the estimate takes A's numbers:
+
+| | cold | warm |
+|---|---|---|
+| frontend (measured, A - H) | -1.46 | -0.69 |
+| lowerings (measured) | -0.10 | -0.13 |
+| IrToGo: library part of A's (78 %) | -1.76 | -0.80 |
+| print + gofmt + write: library part of A's (88 % of the files) | -0.37 | -0.29 |
+| copy of the cached library Go with the rewrite (not measured, 84 files; estimate +0.1 .. +0.3) | +0.2 | +0.2 |
+| **net** | **about -3.5 s (3.2 .. 3.8) of 15.1 s, 23 %** | **about -1.7 s (1.5 .. 1.9) of 7.1 s, 24 %** |
+
+The measured walls point the same way (cold -3.8 s, warm -2.1 s, which also leave out the printing and the completion of H). The share of the library has grown relative to the spike (cold 13 to 17 %): the floor is cheaper now, the library is not. Frontend cost per library line with bodies: cold 0.13 ms (1.46 s / 11.3 k lines), warm 0.06 ms; backend about 0.3 ms cold and 0.12 ms warm per library line (IrToGo, lowerings and printing together).
+
+### What is not covered
+
+- The estimate of the backend is a share, not a measurement; P-198e measures the real copy (0.1 to 0.3 s was an estimate of the spike) and the miss cost (a cold library-mode compile is paid once per key; the header-emitting build of the library took the same time as a normal one).
+- One project (genki, frozen at 0.6.2-alpha sources: 84 library files). The header of the prototype keeps no Go names (production work); the saving of a production header can be a little lower from larger headers (Go-name annotations, default-argument dependencies) and from the cache hit path; the frontend part cannot be lower than measured here unless the header grows by more than a third.
+- Library and program in separate `gokt build`s of one workspace (a library built before) is the same cost to the program as measured; the first build with a cache miss pays the library compile once.

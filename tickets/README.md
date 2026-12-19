@@ -321,7 +321,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [x] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
 | [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B', amendment 2026-12-14) | P-198a..f | umbrella: closes with P-198a..f |
-| [ ] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
+| [x] | P-198a | Re-measure the library header on master (cold + `gokt serve` warm, genki `app/`) | P-183 | research |
 | [ ] | P-198b | Library header emission from FIR with Go names | P-198a | major |
 | [ ] | P-198c | Consumer side: library header declarations as a foreign Go package | P-198b | major |
 | [ ] | P-198d | Library mode: compile a library alone, helpers of a demand set | P-198b | major |
@@ -567,7 +567,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
-| [ ] | P-387 | Private property of an open class read through another instance fails `go build` (Q888) | — | major |
+| [x] | P-387 | Private property of an open class read through another instance fails `go build` (Q888) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

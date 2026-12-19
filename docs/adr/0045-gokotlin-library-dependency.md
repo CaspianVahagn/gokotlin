@@ -170,6 +170,8 @@ flowchart TB
 5. **One path.** B' replaces A's generation step for libraries; `--no-cache` runs the same library-mode compile without reading the cache. There is no fallback to A, so the byte-identity of cached and uncached `gen/` holds by construction and is tested.
 6. **Output change.** A library is always generated in multi-package mode (P-41 exports, clash numbers per library). The Go of a library may differ from A's output for the same program in Go names of clashing or helper declarations; the user-visible Kotlin API and rule 4 do not change. Golden cases with libraries are updated in the ticket that changes them.
 
+**Measured gain (P-198a, 2026-12-19, master, genki `app/`; method and tables in `docs/research/2026-12-p198-header-spike.md`, "Re-measure on master").** The frontend of the program with the header instead of the library sources is **1.46 s faster cold** (9.46 to 7.99 s, paired over 10 rounds, all positive) and **0.69 s faster warm through `gokt serve`** (3.82 to 3.14 s, 12 rounds, spread 0.62 to 0.80 s). With the library's share of lowerings, IrToGo and printing (the program is 22 % of the user lines) a production header build of `app/` is about **3.5 s of 15.1 s (23 %) faster cold and about 1.7 s of 7.1 s (24 %) faster warm**, less the copy of the cached Go (0.1 to 0.3 s, estimated). The warm saving is far outside the spread, so the condition of P-198a ("stop if not measurable") is not met. The numbers are with the P-229 name resolution (binding now 1.4 s cold instead of 8 s), the start-up cache and the warm daemon, and a header without Go names.
+
 **Tickets.** P-198 is split; P-198 itself closes when P-198a..f are done and this section has the measured gain.
 
 | Ticket | What | Size |
