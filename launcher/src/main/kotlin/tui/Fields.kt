@@ -191,7 +191,7 @@ class InputBuilder {
     }
 }
 
-/** Go's `errors.New(message)` as a value: the stub throws it as a `GoError`, which is what a validator has to return (Q461). */
+/** Go's `errors.New(message)` as a value: the stub throws it as a `GoError`, which is what a validator returns (Q461; still fine after P-287, Q715). */
 private fun goError(message: String): GoError? {
     try {
         errorsNew(message)
@@ -212,7 +212,7 @@ class InputItem(
         val check = builder.check
         var input = newInput().title(title).description(description).placeholder(builder.placeholder).password(builder.password)
         if (check != null) {
-            // Q461: a thrown exception in a validator is a panic of the form, not an error: the validator returns Go's errors.New(message) instead
+            // the validator returns Go's errors.New(message); since P-287 (Q715) a thrown exception would be the returned error too, this keeps the message as written
             input = input.validate { s ->
                 val message = check(s)
                 if (message != null) goError(message) else null

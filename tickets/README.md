@@ -595,6 +595,8 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-415 | Stdlib gaps: `Set.sortedBy`, `replace(Char, Char)`, `replaceFirstChar`, List destructuring, `Double.NaN`, `toList`, `HashMap(capacity)` (Q606, Q610, Q778) | — | drone |
 | [ ] | P-416 | Text of a null collection inside a generic `T` and of a nil Go element (Q1020, Q1021; before beta) | P-405 | major |
 | [ ] | P-417 | String order is UTF-8 byte order by design; explicit `compareToUtf16` / code-point helpers (owner 2026-12-19) | — | scout |
+| [ ] | P-418 | Warning: `!!` of a `flag.*` pointer before `flag.parse()` (Q775) | — | scout |
+| [ ] | P-419 | ByteArray property of a JSON-tagged class encodes as base64 like Go `[]byte` (Q588 guard) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
