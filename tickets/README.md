@@ -585,6 +585,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-405 | Generic `==` of a null and an empty list element (Q822; before beta) | — | major |
 | [x] | P-406 | `Double` / `Float` `toByte()` / `toShort()` of NaN and out-of-range values (Q827; before beta) | — | scout |
 | [ ] | P-407 | `db.readTransaction { }` (read-only transaction) and a warning for a transaction with a single statement | — | major |
+| [ ] | P-408 | `a.compareTo(b) > 0` of `Double` / `Float` is an IEEE comparison, not Kotlin's total order (before beta) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
