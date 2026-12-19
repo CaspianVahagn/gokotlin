@@ -403,6 +403,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 | Q454 | Bubble Tea without a TTY fails | 2026-12-07 | the launcher checks for a terminal first (ADR-0040 section 2) |
 | Q462 | huh has no progress bar | 2026-12-07 | `progress.viewAs` from the loop (ADR-0040) |
 | P-338 (ohmyGO) | the third-party `ohmygo audit` over generated `gen/` trees | 2026-12-17 (owner) | not run: `scripts/gen-smell-scan.go` (go/ast, same rules) covered them in P-338 without a third-party tool | docs/research/2026-12-alloc-leak-smells.md |
+| Q932 (P-198e) | A gokotlin library sees only the libraries its own `gokt.yaml` lists (transitively) and not their `internal` declarations: a library that used a library it did not list (it only built inside an app that also listed that library) or another library's `internal` is an error now (`unresolved reference`, `... is internal in the dependency path: ...`). No implicit dependencies on the app's other libraries | 2026-12-19 (owner) | by design, as Kotlin's module rules: a library builds the same in every app, and its cache entry depends only on what it lists. Breaking for such libraries; accepted in alpha (the project has no outside users yet) | ADR-0045 "Amended in P-198e" (Library-to-library), `docs/dialect.md` |
 
 ### Not planned until someone needs it
 
