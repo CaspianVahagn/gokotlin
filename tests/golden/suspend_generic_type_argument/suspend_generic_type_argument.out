@@ -1,0 +1,18 @@
+3 Long true
+2.5 Float false
+3 UInt false
+7 3 Long
+1 4 Long
+3 Long
+7 Int 5 Long
+3 Int false
+2.5 Double false
+s String false
+7 Int false
+8 Long true
+7 8 Long
+1 8 Long
+1 x String
+7 Int
+8 Long 7 Int
+8 Long true

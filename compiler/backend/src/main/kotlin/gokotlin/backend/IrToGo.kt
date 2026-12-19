@@ -6249,7 +6249,7 @@ class IrToGo(
             val subst = tparams.map { it.symbol }.zip(targs).toMap()
             val evidence = ArrayList<Triple<IrType, IrType, GoExpr>>()
             if (receiver != null) callee.dispatchReceiverParameter?.let { evidence += Triple(it.type, receiver.first.type, receiver.second) }
-            var next = 0
+            var next = firstValueArg(callee) // P-396 (Q950): the `ctx` of a suspend callee is no evidence
             for ((i, p) in callee.parameters.withIndex()) {
                 if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
                 if (p.varargElementType != null) break
@@ -6267,6 +6267,9 @@ class IrToGo(
             return if (inferred && targs.none { TypeMapper.isUnit(it) } && !contradictsInference(c, callee, tparams.map { it.symbol }.toSet(), subst, args)) emptyList() else goTargs
         }
 
+        /** The index in the Go arguments of [callArgs] of the first Kotlin value argument of [callee]: 1 after the `ctx` of a suspend function, else 0. */
+        private fun firstValueArg(callee: IrFunction): Int = if (callee is IrSimpleFunction && callee.isSuspend) 1 else 0
+
         /**
          * P-394 (Q945): true when an argument of [c] that Go infers a type argument from has a Go type other than the interface its parameter `T` (one of [tparams]) is
          * instantiated with ([contradictsIface]): the argument of a `v: T`, or each element of a `vararg vs: T` without a spread. A parameter type that only mentions `T`
@@ -6274,7 +6277,7 @@ class IrToGo(
          * of [callArgs] (after the `ctx` of a suspend function).
          */
         private fun contradictsInference(c: IrFunctionAccessExpression, callee: IrFunction, tparams: Set<IrTypeParameterSymbol>, subst: Map<IrTypeParameterSymbol, IrType>, args: GoArgs): Boolean {
-            var next = if (callee is IrSimpleFunction && callee.isSuspend) 1 else 0
+            var next = firstValueArg(callee)
             for ((i, p) in callee.parameters.withIndex()) {
                 if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
                 val a = c.arguments.getOrNull(i)
