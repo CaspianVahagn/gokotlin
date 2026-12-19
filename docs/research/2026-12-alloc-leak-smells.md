@@ -285,6 +285,19 @@ Not a gokotlin cost: no compiler or rt change moves the tail. **Project-side sug
 
 A note for the docs, not a ticket: a `db.transaction { }` around a read on a one-connection pool serialises requests and gives a long tail under concurrent load (documented Go behaviour). Whether `docs/` should say so is the owner's call.
 
+
+### Decision (owner, 2026-12-19): transactions in both servers
+
+The port keeps `db.transaction { }` in every handler. A read transaction is not about rollback but about one snapshot: the article list reads rows
+and a total count, an article reads the article, its tags, the favourite count and flag, and without a transaction a concurrent write can make these
+disagree. The two delete handlers of the reference (article, comment) read, check the author and delete in separate statements, a race without a
+transaction. The reference was inconsistent (transactions in `tags`, `profile`, `user`, the writes; none in the six handlers above), so the
+comparison measured two designs. The reference in `gokt-realword/reference/realworld.go` now opens a transaction in those six handlers (same
+pattern as its other handlers: `BeginTx`, deferred `Rollback`, `Commit` before the response; `listArticlesWithFilters` takes `sqlite.DBTX` so it
+runs in the transaction instead of waiting for the only connection). `go vet`, `go build` and its tests pass. Expected p99 with the change: as E1
+(the reference with a transaction, 62 to 65 ms on `articles`), i.e. the same tail as the port: the tail is a property of one connection plus one
+transaction per request, not of gokotlin. Re-measure at the next bench run.
+
 ## Findings of the idle-machine part
 
 * goktmark has allocation parity with goldmark (allocs/op 1.02x / 0.99x, B/op 0.97x / 1.02x); no hot-path `rt` helper allocates; the remaining time gap (1.14 / 1.19) is not memory.
