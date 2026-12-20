@@ -267,6 +267,18 @@ public inline fun <T> List<T>.sortedByDescending(crossinline selector: (T) -> Fl
     return result
 }
 
+/** As [List.sortedBy] for a `Set` (Q606): the elements in the order of the iteration, sorted stably. */
+public inline fun <T, K : Comparable<K>> Set<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
+
+/** As [List.sortedByDescending] for a `Set` (Q606). */
+public inline fun <T, K : Comparable<K>> Set<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
+
+/** As [List.sortedBy] for any other `Iterable` (`Map.values`, a class that implements it; Q606): the elements of the iteration, sorted stably. */
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
+
+/** As [List.sortedByDescending] for any other `Iterable` (Q606). */
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
+
 public inline fun <T> List<T>.reversed(): List<T> {
     val result = mutableListOf<T>()
     result.ensureCapacity(size)

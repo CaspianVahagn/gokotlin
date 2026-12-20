@@ -247,7 +247,7 @@
 <li><code dir="auto">Double</code> and <code dir="auto">Float</code> constants are IEEE like Kotlin, even where Go would compute them exactly: <code dir="auto">0.1 + 0.2</code> is <code dir="auto">0.30000000000000004</code>.</li>
 <li>Integer division by a constant zero throws <code dir="auto">ArithmeticException</code> at run time.</li>
 <li>Initialization order of top-level properties follows Go’s dependency order, not textual order. With <code dir="auto">val derived = next()</code> above <code dir="auto">val base = 5</code> and <code dir="auto">fun next() = base + 1</code>, the JVM reads <code dir="auto">base</code> as <code dir="auto">0</code> and gokotlin as <code dir="auto">5</code>.</li>
-<li><code dir="auto">@JvmInline</code> does not exist: write <code dir="auto">value class</code> without the annotation.</li>
+<li><code dir="auto">@JvmInline</code> from Kotlin/JVM is accepted and has no effect, with or without <code dir="auto">import kotlin.jvm.JvmInline</code>: the Go is the same as for a bare <code dir="auto">value class</code>.</li>
 <li>Reflection beyond <code dir="auto">::class.simpleName</code> and <code dir="auto">is</code> checks is not supported.</li>
 </ul>
 <p>Why: <a href="/gokotlin/decisions/numbers/">Numbers</a>, <a href="/gokotlin/decisions/names-and-visibility/">Names and visibility</a>, <a href="/gokotlin/decisions/reflection/">Reflection</a>. The rules are D1 to D6 and D22 in the <a href="/gokotlin/reference/dialect-rules/">dialect rules</a>.</p>

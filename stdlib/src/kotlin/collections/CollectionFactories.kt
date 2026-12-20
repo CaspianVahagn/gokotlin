@@ -85,6 +85,9 @@ public typealias HashMap<K, V> = MutableMap<K, V>
 public typealias LinkedHashMap<K, V> = MutableMap<K, V>
 public typealias HashSet<E> = MutableSet<E>
 
+/** The capacity is a hint (Q778): the set is empty, the Go map grows on its own. */
+public inline fun <E> HashSet(initialCapacity: Int): MutableSet<E> = mutableSetOf()
+
 @GoIntrinsic("\$R{}")
 public fun <E> HashSet(): MutableSet<E>
 
@@ -119,6 +122,9 @@ public inline fun <E> ArrayList(elements: Set<E>): MutableList<E> {
     }
     return result
 }
+
+/** The capacity is a hint (Q778): the map is empty, the Go map grows on its own. */
+public inline fun <K, V> HashMap(initialCapacity: Int): MutableMap<K, V> = mutableMapOf()
 
 @GoIntrinsic("\$R{}")
 public fun <K, V> HashMap(): MutableMap<K, V>

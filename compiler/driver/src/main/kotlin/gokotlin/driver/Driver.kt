@@ -241,6 +241,8 @@ object Driver {
         gokotlin.backend.KeyValuePairs.check(fe.userFiles, diagnostics)
         // P-407: a gokotlin.sql transaction whose block runs a single statement is a warning, at the call, before the inliner splices the block in
         gokotlin.backend.SingleStatementTransactions.check(fe.userFiles, diagnostics)
+        // P-418: `!!` of a flag pointer before flag.parse() is a warning, at the `!!`
+        gokotlin.backend.FlagDerefBeforeParse.check(fe.userFiles, diagnostics)
         Phases.run(fe.irModule, ctx)
         // P-401 (ADR-0057): the closed world of a `--prod` compile, from the lowered IR of this compile's files; never in library mode or an export build (rules 3, 4),
         // and the types of the libraries compiled with the program are never closed (rule 6; a library compiled against by header is no file of this compile)

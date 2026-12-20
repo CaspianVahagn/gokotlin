@@ -357,6 +357,13 @@ public class Float private constructor() : Number(), Comparable<Float> {
     public fun isFinite(): Boolean
 
     public companion object {
+        /** Not a constant: Go's `float32(math.NaN())` (Q610, Kotlin's `Float.NaN`). */
+        public val NaN: Float
+            @GoIntrinsic("float32(math.NaN())") get() = 0.0F / 0.0F
+        public val POSITIVE_INFINITY: Float
+            @GoIntrinsic("float32(math.Inf(1))") get() = 1.0F / 0.0F
+        public val NEGATIVE_INFINITY: Float
+            @GoIntrinsic("float32(math.Inf(-1))") get() = -1.0F / 0.0F
         public const val MAX_VALUE: Float = 3.4028235E38F
         public const val MIN_VALUE: Float = 1.4E-45F
     }
@@ -425,6 +432,13 @@ public class Double private constructor() : Number(), Comparable<Double> {
     public fun isFinite(): Boolean
 
     public companion object {
+        /** Not a constant (a Go constant cannot be NaN): Go's `math.NaN()` (Q610, Kotlin's `Double.NaN`). */
+        public val NaN: Double
+            @GoIntrinsic("math.NaN()") get() = 0.0 / 0.0
+        public val POSITIVE_INFINITY: Double
+            @GoIntrinsic("math.Inf(1)") get() = 1.0 / 0.0
+        public val NEGATIVE_INFINITY: Double
+            @GoIntrinsic("math.Inf(-1)") get() = -1.0 / 0.0
         public const val MAX_VALUE: Double = 1.7976931348623157E308
         public const val MIN_VALUE: Double = 4.9E-324
     }

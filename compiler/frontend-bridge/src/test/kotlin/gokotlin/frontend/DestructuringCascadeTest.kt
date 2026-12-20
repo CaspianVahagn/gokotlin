@@ -45,6 +45,18 @@ class DestructuringCascadeTest {
     }
 
     @Test
+    fun `a call with the failed variable as receiver is dropped, also when componentN resolves`() {
+        val got = errors("fun main() {\n    val (ctx, cancel) = background().withCancel()\n    println(ctx.err() == null)\n    println(cancel.nosuch)\n}")
+        assertEquals(listOf("2:38 UNRESOLVED_REFERENCE 'withCancel'"), got)
+    }
+
+    @Test
+    fun `a real List destructuring keeps an unresolved call on its variable`() {
+        val got = errors("fun main() {\n    val (a, b) = listOf(1, 2)\n    a.nosuch()\n    println(b)\n}")
+        assertEquals(listOf("3:7 UNRESOLVED_REFERENCE 'nosuch'"), got)
+    }
+
+    @Test
     fun `a receiver-less unresolved call keeps only the unresolved reference`() {
         assertEquals(listOf("2:25 UNRESOLVED_REFERENCE 'withCancel'"), errors("fun main() {\n    val (ctx, cancel) = withCancel(background())\n    cancel()\n}"))
     }

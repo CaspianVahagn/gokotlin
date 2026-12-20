@@ -51,8 +51,9 @@ import java.util.IdentityHashMap
  *   `componentN` error);
  * - the `COMPONENT_FUNCTION_MISSING` errors are matched by the source range the checker reports them at (the initializer; for a `for` loop the `next()` call, whose
  *   source is the `in` expression), the unresolved uses by the source range of their reference;
- * - a use is a call or access without receiver whose reference is unresolved, whose name is, at that place, the innermost local declaration of a failed
- *   destructured variable. The scopes are those of the tree: blocks in statement order (a local is visible after its declaration, a nested block's `val` of the same
+ * - a use is an unresolved call or access whose explicit receiver is a plain read of a failed destructured variable, or without receiver whose name is,
+ *   at that place, the innermost local declaration of a failed destructured variable (the `componentN()` of a failed expression may resolve, e.g. `List<T>.component1()`,
+ *   so it need not be an error). The scopes are those of the tree: blocks in statement order (a local is visible after its declaration, a nested block's `val` of the same
  *   name shadows), function and lambda parameters, `catch` parameters, `when` subjects, the members of an enclosing class or object (conservative: they shadow).
  *
  * Fail-safe: a destructuring is only dropped when an error inside its expression's source range is reported that it does not drop itself (the root), so the build
@@ -63,12 +64,12 @@ internal object DestructuringCascade {
     /** The diagnostics of [diagnostics] (all reported in [file]) that are consequences of a failed destructured expression; compared by identity. */
     fun consequences(file: FirFile, diagnostics: List<KtDiagnostic>): Set<KtDiagnostic> {
         val none = emptySet<KtDiagnostic>()
-        if (diagnostics.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING }) return none
+        if (diagnostics.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING || it.factory == FirErrors.UNRESOLVED_REFERENCE }) return none
         val cascades = runCatching { Walker().also { file.accept(it) }.cascades }.getOrNull() ?: return none
         val result: MutableSet<KtDiagnostic> = Collections.newSetFromMap(IdentityHashMap())
         for (c in cascades) {
             val drops = diagnostics.filter { d -> c.drops(d) }
-            if (drops.none { it.factory == FirErrors.COMPONENT_FUNCTION_MISSING }) continue
+            if (drops.isEmpty()) continue
             // the root: an error in the destructured expression that this destructuring does not drop (another one may: it is then explained by its own root, and the
             // chain ends, because a destructuring only drops diagnostics at or after its own expression)
             val rooted = diagnostics.any { d ->
@@ -187,9 +188,11 @@ internal object DestructuringCascade {
 
         /** An unresolved call or access without receiver of a name whose innermost local declaration is a failed destructured variable. */
         private fun use(e: FirQualifiedAccessExpression) {
-            if (e.explicitReceiver != null) return
             val ref = e.calleeReference as? FirErrorNamedReference ?: return
-            val cascade = lookup(ref.name) ?: return
+            val receiver = e.explicitReceiver
+            // with an explicit receiver: a plain read of a failed destructured variable (`ctx.err()`; its `componentN()` may resolve, e.g. `List<T>.component1()`)
+            val cascade = if (receiver == null) lookup(ref.name) else symbolOf(receiver)?.let { failed[it] } ?: return
+            if (cascade == null) return
             val src = ref.source ?: return
             cascade.uses += src.startOffset to src.endOffset
         }
@@ -198,7 +201,6 @@ internal object DestructuringCascade {
         private fun destructuringOf(p: FirProperty): Cascade? {
             if (p.source?.elementType != KtNodeTypes.DESTRUCTURING_DECLARATION_ENTRY) return null
             val call = p.initializer as? FirComponentCall ?: return null
-            if (!call.calleeReference.isError()) return null
             val destruct = locals[symbolOf(call.explicitReceiver)] ?: return null // a lambda's `<destruct>` parameter: not handled
             byDestruct[destruct.symbol]?.let { return it }
             val init = destruct.initializer ?: return null

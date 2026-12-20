@@ -588,14 +588,14 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-408 | `a.compareTo(b) > 0` of `Double` / `Float` is an IEEE comparison, not Kotlin's total order (before beta) | — | major |
 | [ ] | P-409 | Go-interface `is` / `as` on a caught `Throwable` also tests the wrapped Go error (Q841; before beta) | — | major |
 | [ ] | P-410 | Readable Go names: no `label_` field, no false renames, receiver vs parameter, zero-value literals, `url` (Q599, Q607, Q705, Q710, Q867; before beta) | — | major |
-| [ ] | P-411 | `@JvmInline` accepted as a no-op (Q801; before beta) | — | drone |
+| [x] | P-411 | `@JvmInline` accepted as a no-op (Q801; before beta) | — | drone |
 | [ ] | P-412 | Nil prologue for exported functions with a collection / array parameter (Q903; before beta) | — | scout |
 | [ ] | P-413 | GoError wrapper's `Error()` is the Go error's text, so an `Any` holding it prints as Go expects (Q1015) | P-404 | scout |
 | [ ] | P-414 | Build failures: generic `T?` of ByteArray, mixed-type `when` temporary, enum entry bodies, `runCatching` of Unit (Q589, Q808, Q196, Q1022) | — | major |
-| [ ] | P-415 | Stdlib gaps: `Set.sortedBy`, `replace(Char, Char)`, `replaceFirstChar`, List destructuring, `Double.NaN`, `toList`, `HashMap(capacity)` (Q606, Q610, Q778) | — | drone |
+| [x] | P-415 | Stdlib gaps: `Set.sortedBy`, `replace(Char, Char)`, `replaceFirstChar`, List destructuring, `Double.NaN`, `toList`, `HashMap(capacity)` (Q606, Q610, Q778) | — | drone |
 | [ ] | P-416 | Text of a null collection inside a generic `T` and of a nil Go element (Q1020, Q1021; before beta) | P-405 | major |
 | [ ] | P-417 | String order is UTF-8 byte order by design; explicit `compareToUtf16` / code-point helpers (owner 2026-12-19) | — | scout |
-| [ ] | P-418 | Warning: `!!` of a `flag.*` pointer before `flag.parse()` (Q775) | — | scout |
+| [x] | P-418 | Warning: `!!` of a `flag.*` pointer before `flag.parse()` (Q775) | — | scout |
 | [ ] | P-419 | ByteArray property of a JSON-tagged class encodes as base64 like Go `[]byte` (Q588 guard) | — | major |
 | [x] | P-420 | `gokt test` (`go test ./...`) compiles the library-cache copies and fails (0.14.0 regression; 0.14.1-alpha) | P-198e | scout |
 | [x] | P-421 | `ByteArray.toGoString()`: explicit raw `string(b)` without U+FFFD replacement (goktmark URLEscape after P-403) | P-403 | drone |

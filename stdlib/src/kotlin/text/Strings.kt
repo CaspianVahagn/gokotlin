@@ -109,9 +109,33 @@ public operator fun String.contains(other: String): Boolean
 @GoIntrinsic("strings.ContainsRune(\$0, \$1)")
 public operator fun String.contains(char: Char): Boolean
 
+/** As [replace] for a `Char` (Q610): every [oldChar] becomes [newChar]; with [ignoreCase] its upper and lower case match too. */
+public inline fun String.replace(oldChar: Char, newChar: Char, ignoreCase: Boolean = false): String {
+    if (!ignoreCase) return replace(oldChar.toString(), newChar.toString())
+    val result = StringBuilder()
+    for (c in this) {
+        val same = c == oldChar || c.uppercaseChar() == oldChar.uppercaseChar() || c.lowercaseChar() == oldChar.lowercaseChar()
+        result.append(if (same) newChar else c)
+    }
+    return result.toString()
+}
+
 /** Replaces every occurrence of [oldValue] (no `ignoreCase`). */
 @GoIntrinsic("strings.ReplaceAll(\$0, \$1, \$2)")
 public fun String.replace(oldValue: String, newValue: String): String
+
+/** The first char replaced by [transform] (Q610); the empty string is unchanged. */
+// the rest starts after the first rune's byte width (`substring` is by bytes; `length` of a `Char` is its UTF-8 bytes, D7)
+public inline fun String.replaceFirstChar(transform: (Char) -> Char): String =
+    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
+
+/** As the `Char` overload, for a transform that returns the replacement as a `CharSequence` (a `String`, Q610). */
+@OverloadResolutionByLambdaReturnType
+public inline fun String.replaceFirstChar(transform: (Char) -> CharSequence): String =
+    if (isEmpty()) this else "" + transform(this[0]) + substring(this[0].toString().length)
+
+/** The chars of the string, in order (Q610, Kotlin's `CharSequence.toList()`). */
+public inline fun String.toList(): List<Char> = toCharArray().toList()
 
 /** The bytes from [startIndex] (inclusive) to [endIndex] (exclusive); out of range is a Go panic until S4. */
 @GoIntrinsic("\$0[\$1:\$2]")
@@ -390,6 +414,23 @@ public inline fun Char.isLetterOrDigit(): Boolean = isLetter() || isDigit()
 /** Kotlin's `isWhitespace` set (`strutil.IsWhitespace`), not Go's `unicode.IsSpace`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IsWhitespace(\$0)")
 public fun Char.isWhitespace(): Boolean
+
+/** The upper case of the char (Go's `unicode.ToUpper`, one rune); the basis of `ignoreCase` in [replace]. */
+@GoIntrinsic("unicode.ToUpper(\$0)")
+public fun Char.uppercaseChar(): Char
+
+/** The lower case of the char (Go's `unicode.ToLower`, one rune). */
+@GoIntrinsic("unicode.ToLower(\$0)")
+public fun Char.lowercaseChar(): Char
+
+/**
+ * Kotlin's `Char.uppercase()` (Q1046): a `String`, with the full mapping of `'ß'` (`"SS"`). The other special casings of SpecialCasing.txt (ligatures, `'ŉ'`) are not
+ * in the library yet; `String.uppercase()` has the same gap.
+ */
+public inline fun Char.uppercase(): String = if (this == 'ß') "SS" else uppercaseChar().toString()
+
+/** Kotlin's `Char.lowercase()` (Q1046): a `String`, `'İ'` is `"i\u0307"` (i and a combining dot) as in Kotlin. */
+public inline fun Char.lowercase(): String = if (this == 'İ') "i\u0307" else lowercaseChar().toString()
 
 @GoIntrinsic("unicode.IsUpper(\$0)")
 public fun Char.isUpperCase(): Boolean

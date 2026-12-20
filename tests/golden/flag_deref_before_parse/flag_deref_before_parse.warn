@@ -1,0 +1,4 @@
+flag_deref_before_parse.kt:6:13: warning: this reads the flag before flag.parse(): keep the Int? and apply !! after parse()
+flag_deref_before_parse.kt:7:13: warning: this reads the flag before flag.parse(): keep the Int? and apply !! after parse()
+flag_deref_before_parse.kt:14:13: warning: this reads the flag before flag.parse(): keep the Int? and apply !! after parse()
+flag_deref_before_parse.kt:21:13: warning: this reads the flag before flag.parse(): keep the Int? and apply !! after parse()
