@@ -11,7 +11,7 @@ import (
 )
 
 //line ../Lib.kt:7:9
-func close() string {
+func close_() string {
 //line ../Lib.kt:7:26
 	return ">"
 }
@@ -25,7 +25,7 @@ func Tagged(s string, tag string) string {
 //line ../Lib.kt:9:37
 func TaggedDefaultTag(s string) string {
 //line ../Lib.kt:9:37
-	return "<" + s + close()
+	return "<" + s + close_()
 }
 
 //line ../Lib.kt:14:1
@@ -37,11 +37,11 @@ func Chained(s string, t string) string {
 //line ../Lib.kt:14:36
 func ChainedDefaultT(s string) string {
 //line ../Lib.kt:14:36
-	_t1 := "[" + s + close() + "]"
+	_t1 := "[" + s + close_() + "]"
 //line ../Lib.kt:14:36
 	_t2 := strings.ToUpper(s)
 //line ../Lib.kt:14:36
-	return _t1 + "[" + _t2 + close() + "]"
+	return _t1 + "[" + _t2 + close_() + "]"
 }
 
 var step = 10
@@ -124,7 +124,7 @@ func NewShelf(n int) *Shelf {
 //line ../Lib.kt:39:20
 func (s_ *Shelf) label(unit string) string {
 //line ../Lib.kt:39:65
-	return strconv.Itoa(s_.n) + unit + close()
+	return strconv.Itoa(s_.n) + unit + close_()
 }
 
 //line ../Lib.kt:40:5
@@ -136,7 +136,7 @@ func (s_ *Shelf) Describe(s string) string {
 //line ../Lib.kt:40:30
 func Shelf_describeDefaultS(s *Shelf) string {
 //line ../Lib.kt:40:30
-	return strconv.Itoa(s.n) + "cm" + close()
+	return strconv.Itoa(s.n) + "cm" + close_()
 }
 
 //line ../Lib.kt:42:1
@@ -154,7 +154,7 @@ func NewLabel(text string, shown string) *Label {
 //line ../Lib.kt:42:51
 func NewLabelDefaultShown(text string) string {
 //line ../Lib.kt:42:51
-	return "<" + text + close()
+	return "<" + text + close_()
 }
 
 //line ../Lib.kt:46:1
@@ -172,7 +172,7 @@ func IsString(x any, b bool) bool {
 //line ../Lib.kt:48:35
 func IsStringDefaultB(x any) bool {
 //line ../Lib.kt:48:35
-	return rt.Is[string](x) && close() == ">"
+	return rt.Is[string](x) && close_() == ">"
 }
 
 //line ../Lib.kt:52:1
@@ -184,11 +184,11 @@ func Paren(s string, p string) string {
 //line ../Lib.kt:55:1
 func Local() string {
 //line ../Lib.kt:55:15
-	_t1 := Tagged("lib", "<lib"+close()) + " "
+	_t1 := Tagged("lib", "<lib"+close_()) + " "
 //line ../Lib.kt:55:37
-	_t2 := "[x" + close() + "]"
+	_t2 := "[x" + close_() + "]"
 //line ../Lib.kt:55:37
 	_t3 := strings.ToUpper("x")
 //line ../Lib.kt:55:49
-	return _t1 + Chained("x", _t2+"["+_t3+close()+"]")
+	return _t1 + Chained("x", _t2+"["+_t3+close_()+"]")
 }

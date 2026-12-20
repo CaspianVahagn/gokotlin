@@ -510,11 +510,11 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 		c := strutil.CharAt(text, i)
 		if !frame.Raw && c == '\n' {
 //line ../../../src/main/kotlin/SourceScan.kt:223:13
-			close(frame, frames, out, i)
+			close_(frame, frames, out, i)
 			return i
 		}
 		if !frame.Raw && c == '"' {
-			close(frame, frames, out, i)
+			close_(frame, frames, out, i)
 			return i + 1
 		}
 		if frame.Raw && c == '"' {
@@ -532,7 +532,7 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 					frame.Text.WriteRune('"')
 				}
 //line ../../../src/main/kotlin/SourceScan.kt:235:17
-				close(frame, frames, out, j-3)
+				close_(frame, frames, out, j-3)
 				return j
 			}
 			for k := i; k < j; k++ {
@@ -592,12 +592,12 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 		frame.Text.WriteString(text[i : i+len_])
 		i += len_
 	}
-	close(frame, frames, out, n)
+	close_(frame, frames, out, n)
 	return n
 }
 
 //line ../../../src/main/kotlin/SourceScan.kt:279:9
-func close(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
+func close_(frame *lexFrame, frames *[]*lexFrame, out *[]*ScanToken, at int) {
 	_t1 := len(*frames) - 1
 //line ../../../src/main/kotlin/SourceScan.kt:280:12
 	*frames = slices.Delete(*frames, _t1, _t1+1)

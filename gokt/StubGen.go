@@ -1730,21 +1730,21 @@ func (p *packageStub) Closer(t *BindType) *string {
 		return nil
 	}
 //line ../../../src/main/kotlin/StubGen.kt:467:9
-	close_ := closes[0]
+	close__ := closes[0]
 	var _t4 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	var _t5 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	var _t6 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:26
-	_t7 := close_.Params
+	_t7 := close__.Params
 //line ../../../src/main/kotlin/StubGen.kt:468:26
 	if len(_t7) > 0 {
 //line ../../../src/main/kotlin/StubGen.kt:468:26
 		_t6 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:48
-		_t6 = close_.Variadic
+		_t6 = close__.Variadic
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t6 {
@@ -1752,7 +1752,7 @@ func (p *packageStub) Closer(t *BindType) *string {
 		_t5 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:60
-		_t5 = len(close_.Results) != 1
+		_t5 = len(close__.Results) != 1
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t5 {
@@ -1760,7 +1760,7 @@ func (p *packageStub) Closer(t *BindType) *string {
 		_t4 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:87
-		_t4 = !close_.Results[0].Type.IsError()
+		_t4 = !close__.Results[0].Type.IsError()
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t4 {

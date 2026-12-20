@@ -22,12 +22,12 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
  * P-289 (ADR-0050, spec 08 X5): `zeroValue<T>()` of `stdlib/src/gokotlin/Interop.kt`, Go's zero value of the type argument. The type parameter is reified, so the call reaches
  * IrToGo only with the type of an inlined call site (or written with a concrete type); [classify] tells whether Go's zero value of that type is a Kotlin value of it.
  *
- * - [Zero.Declared]: Go's zero value is the Kotlin value: a primitive or `String` (`0`, `""`, `false`), a read-only `List` / `Collection` / `Set` / `Map` (a nil slice or
- *   map reads as empty and is never written), a named Go number type (`time.Duration`), a named Go slice type, and every nullable type whose Go form has `nil` as null
+ * - [Zero.Declared]: Go's zero value is the Kotlin value: a primitive or `String` (`0`, `""`, `false`), a named Go number type (`time.Duration`), a named Go slice type, and every nullable type whose Go form has `nil` as null
  *   (a box `*int64`, a Go struct pointer, an interface, a nullable collection). A variable initialised with it is Go's `var v T`; elsewhere it is `*new(T)`, which
  *   [GoTidy] writes as the literal where the value is only stored (P-410).
  * - [Zero.Struct]: a Go struct is held by its pointer, whose zero value (`nil`) is no non-null value; the zero struct `&pkg.T{}` is (what `T()` makes, GoCalls).
- * - [Zero.Empty] (P-410, Q710): a non-null array (a nil slice is the `null` of a nullable array) and a hash-keyed `Set` / `Map` (a nil `*rt.HashSet`): the empty value.
+ * - [Zero.Empty] (P-410, Q710): a non-null array (a nil slice is the `null` of a nullable array), a read-only `List` / `Collection` / `Set` / `Map` (P-424, Q1076: `[]T{}`, `map[K]V{}`; a nil one
+ *   would be a collection the program did not create, ADR-0019) and a hash-keyed `Set` / `Map` (a nil `*rt.HashSet`): the empty value.
  * - [Zero.Rejected]: everything else, with the reason. A class of the program, also nullable (an object that Go allocates through `ptr(v)`, `new(T)`, skips the constructor,
  *   its defaults and `init`, spec 08 section 0.5), and so any type of the program (interface, enum, object); a non-null interface, function type or `Any` (nil); a
  *   mutable collection (a nil `*[]E`, a nil map that panics on a write); a named Go map or function type; a generic Go type; a type parameter (the Go function of an
@@ -75,7 +75,8 @@ object ZeroValues {
         val collection = fq?.takeIf { it.startsWith(COLLECTIONS) }?.removePrefix(COLLECTIONS)
         if (collection != null && collection in READ_ONLY) {
             return when (TypeMapper.map(t)) {
-                is GoType.Slice, is GoType.Map -> Zero.Declared
+                // P-424 (Q1076): a nil slice or map reads as empty but is no empty collection (ADR-0019: the collections of the program are never nil): the empty literal
+                is GoType.Slice, is GoType.Map -> Zero.Empty
                 null -> rejected("the collection has no Go type")
                 // P-410 (Q710): a set or map of keys stored by hash code (`*rt.HashMap`, P-25) is a pointer whose nil is no set: the empty one (`rt.HashSetOf[E]()`)
                 else -> if (hashed(t) != null) Zero.Empty else rejected("the collection is a Go pointer, whose zero value is nil; use $shown? if null is meant")

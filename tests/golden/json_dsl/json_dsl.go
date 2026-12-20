@@ -94,7 +94,7 @@ func Names(text string) []string {
 //line json_dsl.kt:27:1
 func NameList(text string) []string {
 //line json_dsl.kt:27:49
-	var v []string
+	v := []string{}
 //line json_dsl.kt:27:49
 	rt.Check(json.Unmarshal([]byte(text), &v))
 //line json_dsl.kt:27:75
@@ -104,7 +104,7 @@ func NameList(text string) []string {
 //line json_dsl.kt:29:1
 func Counts(text string) map[string]int64 {
 //line json_dsl.kt:29:52
-	var v map[string]int64
+	v := map[string]int64{}
 //line json_dsl.kt:29:52
 	rt.Check(json.Unmarshal([]byte(text), &v))
 //line json_dsl.kt:29:83
@@ -199,7 +199,7 @@ func main() {
 			}
 //line json_dsl.kt:59:5
 		}()
-		var v []string
+		v := []string{}
 //line json_dsl.kt:60:13
 		rt.Check(json.Unmarshal([]byte("{"), &v))
 //line json_dsl.kt:59:5

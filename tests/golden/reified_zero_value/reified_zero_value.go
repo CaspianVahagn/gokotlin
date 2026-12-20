@@ -55,11 +55,11 @@ func main() {
 	rt.Check(json.Unmarshal([]byte(`"kotlin"`), &word))
 	fmt.Println(strconv.Itoa(n) + " " + strconv.FormatInt(big, 10) + " " + rt.FormatDouble(ratio) + " " + strconv.FormatBool(on) + " " + word)
 //line reified_zero_value.kt:31:17
-	var names []string
+	names := []string{}
 //line reified_zero_value.kt:31:17
 	rt.Check(json.Unmarshal([]byte(`["a","b"]`), &names))
 	fmt.Println(strconv.Itoa(len(names)) + " " + rt.ToString(names))
-	var counts map[string]int64
+	counts := map[string]int64{}
 //line reified_zero_value.kt:33:18
 	rt.Check(json.Unmarshal([]byte(`{"x":1,"y":2}`), &counts))
 	fmt.Println(rt.StrLong(rt.Lookup(counts, "y")))
@@ -99,7 +99,7 @@ func main() {
 //line reified_zero_value.kt:49:5
 	fmt.Println(rt.StrInt(_t1))
 //line reified_zero_value.kt:52:17
-	var empty []string
+	empty := []string{}
 //line reified_zero_value.kt:52:17
 	rt.Check(json.Unmarshal([]byte("null"), &empty))
 	fmt.Println(len(empty) == 0)
@@ -148,7 +148,7 @@ func main() {
 //line reified_zero_value.kt:63:5
 	for _, s := range []string{"[1]", "null", "[2,3]"} {
 //line reified_zero_value.kt:63:55
-		var v_20 []int
+		v_20 := []int{}
 //line reified_zero_value.kt:63:55
 		rt.Check(json.Unmarshal([]byte(s), &v_20))
 //line reified_zero_value.kt:63:47

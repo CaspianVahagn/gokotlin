@@ -102,13 +102,9 @@ object GoNameRules {
         "bool", "byte", "rune", "string", "error", "any",
         "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "float32", "float64",
         "true", "false", "nil", "iota", "len", "cap", "append", "copy", "make", "new", "panic", "recover",
+        // P-424 (Q1075): the other builtins too (a template of the stdlib calls `max(a, b)`, `clear(m)`, `close(ch)`; a local `max` would hide them)
+        "min", "max", "clear", "close", "delete", "complex", "real", "imag", "print", "println", "comparable", "complex64", "complex128",
     )
-
-    /**
-     * P-410: the predeclared names of Go that [PREDECLARED] leaves out (a template of the stdlib calls `max(a, b)`, `clear(m)`, `close(ch)`): a name that a rule of
-     * P-410 would newly give (`MAX` -> `max`) is not one of them, so that the rule never hides a builtin from the code of the package.
-     */
-    val OTHER_BUILTINS: Set<String> = linkedSetOf("min", "max", "clear", "close", "delete", "complex", "real", "imag", "print", "println", "comparable", "complex64", "complex128")
 
     /** Qualifiers of the packages generated code imports; a local of that name would shadow the import. */
     val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
@@ -1098,7 +1094,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /**
      * P-410 (Q867): an unexported all-caps word is lower case in Go (`URL` -> `url`, [GoNameRules.withCase]) unless that name meets another one of the scope: a name
-     * another entry wants or has, a taken or reserved name, a name that is escaped anyway (`INT` -> `int`) or a Go builtin at package level (`MAX`; a field hides nothing), an import or the package's own qualifier at package
+     * another entry wants or has, a taken or reserved name, a name that is escaped anyway (`INT` -> `int`, `MAX` -> `max`) or an import or the package's own qualifier at package
      * level, or a name that [nearby] says a declaration of the same Go scope elsewhere may want (the members of a subclass). Then it keeps the first letter lowered
      * (`uRL`), as before P-410, so the lower case form never renames or hides a declaration that the old form left alone.
      */
@@ -1109,7 +1105,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val n = e.cased
             // P-336: a declaration of a main source does not look at the test sources, so that `gokt build` and `gokt test` give it one name (a test declaration yields)
             val main = !inTest(declarationOf(e.decl))
-            val clash = GoNameRules.needsEscape(n) || (packageLevel && n in GoNameRules.OTHER_BUILTINS) || n in scope.taken || n in reserved || nearby(n) ||
+            val clash = GoNameRules.needsEscape(n) || n in scope.taken || n in reserved || nearby(n) ||
                 (packageLevel && (isQualifier(n) || n in mainQualifiers || n in packageQualifiers || n == "main" || n == GoNameRules.CTX || n == "context")) ||
                 all.any { o -> o !== e && !(main && inTest(declarationOf(o.decl))) && (o.cased == n || o.desired == n || o.fixed == n) }
             if (clash) { e.cased = fallback; e.desired = fallback }
@@ -1651,7 +1647,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 n = "${n}_$i"
             } else {
                 if (!fine(n)) n += "_"
-                while (n in claimed || n in mapping.values) n += "_"
+                // P-424: an escaped `max_` is not the name of a package-level declaration (`private fun max` is `max_` too)
+                while (n in claimed || n in mapping.values || n in namesHere) n += "_"
             }
             mapping[k] = n
         }

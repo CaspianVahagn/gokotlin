@@ -48,7 +48,7 @@ func ZeroBox() *int64 {
 //line readable_zero_value_literal.kt:14:1
 func ZeroNames() []string {
 //line readable_zero_value_literal.kt:14:58
-	return nil
+	return []string{}
 }
 
 //line readable_zero_value_literal.kt:17:1

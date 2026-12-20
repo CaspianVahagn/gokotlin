@@ -89,12 +89,12 @@
 <td>suffix <code dir="auto">_</code>: <code dir="auto">type_</code></td>
 </tr>
 <tr>
-<td>predeclared name (<code dir="auto">len</code>, <code dir="auto">copy</code>, <code dir="auto">string</code>, <code dir="auto">error</code>, …) as a top-level name</td>
-<td>suffix <code dir="auto">_</code>: <code dir="auto">len_</code></td>
+<td>predeclared name (<code dir="auto">len</code>, <code dir="auto">copy</code>, <code dir="auto">max</code>, <code dir="auto">min</code>, <code dir="auto">clear</code>, <code dir="auto">close</code>, <code dir="auto">delete</code>, <code dir="auto">print</code>, <code dir="auto">string</code>, <code dir="auto">error</code>, …) as a top-level name</td>
+<td>suffix <code dir="auto">_</code>: <code dir="auto">len_</code>, <code dir="auto">max_</code> (<code dir="auto">private fun max</code>; <code dir="auto">fun max</code> stays <code dir="auto">Max</code>, P-424)</td>
 </tr>
 <tr>
 <td>predeclared name, imported package, own package or package-level name as a local</td>
-<td>kept as written; suffix <code dir="auto">_</code> (<code dir="auto">len_</code>) only when the same Go declaration also uses the name it would hide</td>
+<td>kept as written; suffix <code dir="auto">_</code> (<code dir="auto">len_</code>) only when the same Go declaration also uses the name it would hide (also a builtin that the stdlib writes: a local <code dir="auto">max</code> next to <code dir="auto">maxOf(3, 4)</code> is <code dir="auto">max_</code>, P-424)</td>
 </tr>
 <tr>
 <td>overloads</td>

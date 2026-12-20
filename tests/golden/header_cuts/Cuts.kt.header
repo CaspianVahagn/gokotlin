@@ -13,7 +13,7 @@ package lib
 @gokotlin.internal.GoHeaderNames("func=Tagged", "default.tag=TaggedDefaultTag") fun tagged(s: String, tag: String = wrap(s)): kotlin.String
 @gokotlin.internal.GoHeaderNames("func=wrap") @Suppress("NOTHING_TO_INLINE")
 private inline fun wrap(s: String): String = "<" + s + close()
-@gokotlin.internal.GoHeaderNames("func=close") private fun close(): kotlin.String
+@gokotlin.internal.GoHeaderNames("func=close_") private fun close(): kotlin.String
 
 // a private constructor and a private type alias, reached from a default through a constructor call
 @gokotlin.internal.GoHeaderNames("type=Token", "new=newToken") class Token private constructor(@gokotlin.internal.GoHeaderNames("field=V") val v: String) {

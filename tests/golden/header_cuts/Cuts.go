@@ -21,11 +21,11 @@ func Tagged(s string, tag string) string {
 //line ../Cuts.kt:11:37
 func TaggedDefaultTag(s string) string {
 //line ../Cuts.kt:11:37
-	return "<" + s + close()
+	return "<" + s + close_()
 }
 
 //line ../Cuts.kt:14:9
-func close() string {
+func close_() string {
 //line ../Cuts.kt:14:26
 	return ">"
 }

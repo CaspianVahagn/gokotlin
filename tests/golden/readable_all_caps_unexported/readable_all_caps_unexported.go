@@ -43,13 +43,13 @@ var jSON = "{}"
 
 type http struct {
 	Code int
-	max  int
+	mAX  int
 }
 
 //line readable_all_caps_unexported.kt:21:19
 func newHTTP(code int) *http {
 //line readable_all_caps_unexported.kt:21:19
-	return &http{Code: code, max: 3}
+	return &http{Code: code, mAX: 3}
 }
 
 //line readable_all_caps_unexported.kt:24:13
@@ -61,7 +61,7 @@ func (h *http) ok() bool {
 //line readable_all_caps_unexported.kt:25:5
 func (h *http) Describe() string {
 //line readable_all_caps_unexported.kt:25:57
-	return strconv.Itoa(h.Code) + " ok=" + strconv.FormatBool(h.ok()) + " max=" + strconv.Itoa(h.max)
+	return strconv.Itoa(h.Code) + " ok=" + strconv.FormatBool(h.ok()) + " max=" + strconv.Itoa(h.mAX)
 }
 
 //line readable_all_caps_unexported.kt:21:1

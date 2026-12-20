@@ -23,11 +23,19 @@ Two silently-wrong naming / nil cases found in P-410: a user name never hides a 
 - ADR-0050 second amendment (point 3), `docs/dialect.md`, CHANGELOG (Unreleased), Q1075 / Q1076 closed in `docs/close_questions.md`
 
 ## Acceptance criteria
-- [ ] both new goldens pass and their `.out` matches Kotlin semantics (`maxOf(3, 4)` is 4; `xs == null` false)
-- [ ] `goldenTest`, `goldenProdTest`, `:compiler:backend:test` green; `launcherSync` + `launcherCheck` OK
-- [ ] no exported Go identifier changes (export `.header` goldens and `export_api` unchanged)
-- [ ] Definition of Done (CLAUDE.md) satisfied; docs site text proposed to the sentinel
+- [x] both new goldens pass and their `.out` matches Kotlin semantics (`maxOf(3, 4)` is 4; `xs == null` false)
+- [x] `goldenTest`, `goldenProdTest`, `:compiler:backend:test` green; `launcherSync` + `launcherCheck` OK
+- [x] no exported Go identifier changes (export `.header` goldens and `export_api` unchanged)
+- [x] Definition of Done (CLAUDE.md) satisfied; docs site text proposed to the sentinel
 
 ## Notes
 - Locals are affected too (probe 2026-12-20): `val max = 10; maxOf(3, 4)` fails `go build` (`cannot call max (variable of type int)`).
 - A literal `[]T{}` does not allocate; `map[K]V{}` does, accepted.
+
+## Completion note (2026-12-20)
+
+- Q1075: `GoNameRules.OTHER_BUILTINS` merged into `PREDECLARED` (`GoNames.kt`); the P-410 special case in `allCapsClashes` is gone (`needsEscape` covers it). A local escaped to `max_` skips the package-level names (`private fun max` is `max_` too, the local is `max__`; `nameLocals`). The soft-name rule of P-245 is unchanged: a local `min` / `delete` stays when the Go of its declaration does not use the builtin. Exported names unchanged (`fun max` is `Max`).
+- Q1076: `ZeroValues.classify` gives `Zero.Empty` for a non-null read-only collection in slice / map form (`[]T{}`, `map[K]V{}`, also as a variable: `v := []string{}`, `ptr(v)` is `&v`); nullable collections keep nil. ADR-0050 second amendment, `docs/dialect.md`, CHANGELOG (Unreleased) updated; Q1075 / Q1076 in `docs/close_questions.md`.
+- Goldens new: `builtin_names_escaped`, `zero_value_collection_not_null`. Regenerated: `header_cuts` (`close` -> `close_`, also in the `.kt.header` of a private function: no exported name), `default_arg_private_inline_cross_package`, `readable_all_caps_unexported` (field `MAX`: `max` -> `mAX`, since a field of that name is now also escaped), and structural (Q1076): `json_dsl`, `reified_zero_value`, `readable_zero_value_literal` (`var v []string` -> `v := []string{}`, `return nil` -> `return []string{}`).
+- Deviations: none from the acceptance criteria; the field `MAX` result above is a consequence of one `PREDECLARED` set.
+- Verification: see the scout report (goldenTest, goldenProdTest, backend/goast tests, launcherSync + launcherCheck, interopTest).
