@@ -173,14 +173,14 @@ type Shape interface {
 
 //line map_custom_equals.kt:12:1
 type ShapeBase struct {
-	self   Shape
-	sides_ int
+	self  Shape
+	sides int
 }
 
 //line map_custom_equals.kt:12:17
 func initShape(s *ShapeBase, sides int) {
 //line map_custom_equals.kt:12:18
-	s.sides_ = sides
+	s.sides = sides
 }
 
 //line map_custom_equals.kt:12:17
@@ -201,7 +201,7 @@ func (s *ShapeBase) isShape() {}
 //line map_custom_equals.kt:12:18
 func (s *ShapeBase) Sides() int {
 //line map_custom_equals.kt:12:18
-	return s.sides_
+	return s.sides
 }
 
 //line map_custom_equals.kt:13:14
@@ -209,19 +209,19 @@ func (s *ShapeBase) Equals(other any) bool {
 //line map_custom_equals.kt:13:49
 	_, _t1 := other.(Shape)
 //line map_custom_equals.kt:13:87
-	return _t1 && other.(Shape).Sides() == s.sides_
+	return _t1 && other.(Shape).Sides() == s.sides
 }
 
 //line map_custom_equals.kt:14:14
 func (s *ShapeBase) HashCode() int {
 //line map_custom_equals.kt:14:41
-	return s.sides_
+	return s.sides
 }
 
 //line map_custom_equals.kt:15:14
 func (s *ShapeBase) String() string {
 //line map_custom_equals.kt:15:54
-	return "Shape(" + strconv.Itoa(s.sides_) + ")"
+	return "Shape(" + strconv.Itoa(s.sides) + ")"
 }
 
 type Square struct {

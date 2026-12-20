@@ -49,13 +49,13 @@ type Named interface {
 
 //line value_class_over_interface.kt:17:1
 type Html struct {
-	w_ BufWriter
+	w BufWriter
 }
 
 //line value_class_over_interface.kt:17:17
 func NewHtml(w BufWriter) Html {
 //line value_class_over_interface.kt:17:18
-	h := Html{w_: w}
+	h := Html{w: w}
 //line value_class_over_interface.kt:17:17
 	return h
 }
@@ -63,7 +63,7 @@ func NewHtml(w BufWriter) Html {
 //line value_class_over_interface.kt:17:18
 func (h Html) W() BufWriter {
 //line value_class_over_interface.kt:17:18
-	return h.w_
+	return h.w
 }
 
 //line value_class_over_interface.kt:18:12
@@ -98,13 +98,13 @@ func (h Html) Name() string {
 //line value_class_over_interface.kt:17:1
 func (h Html) String() string {
 //line value_class_over_interface.kt:17:1
-	return "Html(w=" + rt.ToString(h.w_) + ")"
+	return "Html(w=" + rt.ToString(h.w) + ")"
 }
 
 //line value_class_over_interface.kt:17:1
 func (h Html) HashCode() int {
 //line value_class_over_interface.kt:17:1
-	return rt.HashCode(h.w_)
+	return rt.HashCode(h.w)
 }
 
 //line value_class_over_interface.kt:17:1
@@ -117,7 +117,7 @@ func (h Html) Equals(other any) bool {
 //line value_class_over_interface.kt:17:1
 	_t1 := other.(Html)
 //line value_class_over_interface.kt:17:1
-	if !rt.Equals(h.w_, _t1.w_) {
+	if !rt.Equals(h.w, _t1.w) {
 //line value_class_over_interface.kt:17:1
 		return false
 	}
@@ -184,13 +184,13 @@ func NewTag(name string) *Tag {
 
 //line value_class_over_interface.kt:70:1
 type Wrapped struct {
-	t_ *Tag
+	t *Tag
 }
 
 //line value_class_over_interface.kt:70:20
 func NewWrapped(t *Tag) Wrapped {
 //line value_class_over_interface.kt:70:21
-	w := Wrapped{t_: t}
+	w := Wrapped{t: t}
 //line value_class_over_interface.kt:70:20
 	return w
 }
@@ -198,7 +198,7 @@ func NewWrapped(t *Tag) Wrapped {
 //line value_class_over_interface.kt:70:21
 func (w Wrapped) T() *Tag {
 //line value_class_over_interface.kt:70:21
-	return w.t_
+	return w.t
 }
 
 //line value_class_over_interface.kt:71:5
@@ -210,13 +210,13 @@ func (w Wrapped) Show() string {
 //line value_class_over_interface.kt:70:1
 func (w Wrapped) String() string {
 //line value_class_over_interface.kt:70:1
-	return "Wrapped(t=" + rt.ToString(w.t_) + ")"
+	return "Wrapped(t=" + rt.ToString(w.t) + ")"
 }
 
 //line value_class_over_interface.kt:70:1
 func (w Wrapped) HashCode() int {
 //line value_class_over_interface.kt:70:1
-	return rt.HashCode(w.t_)
+	return rt.HashCode(w.t)
 }
 
 //line value_class_over_interface.kt:70:1
@@ -229,7 +229,7 @@ func (w Wrapped) Equals(other any) bool {
 //line value_class_over_interface.kt:70:1
 	_t1 := other.(Wrapped)
 //line value_class_over_interface.kt:70:1
-	if w.t_ != _t1.t_ {
+	if w.t != _t1.t {
 //line value_class_over_interface.kt:70:1
 		return false
 	}
@@ -239,13 +239,13 @@ func (w Wrapped) Equals(other any) bool {
 
 //line value_class_over_interface.kt:74:1
 type MaybeName struct {
-	s_ *string
+	s *string
 }
 
 //line value_class_over_interface.kt:74:22
 func NewMaybeName(s *string) MaybeName {
 //line value_class_over_interface.kt:74:23
-	m := MaybeName{s_: s}
+	m := MaybeName{s: s}
 //line value_class_over_interface.kt:74:22
 	return m
 }
@@ -253,7 +253,7 @@ func NewMaybeName(s *string) MaybeName {
 //line value_class_over_interface.kt:74:23
 func (m MaybeName) S() *string {
 //line value_class_over_interface.kt:74:23
-	return m.s_
+	return m.s
 }
 
 //line value_class_over_interface.kt:75:5
@@ -272,18 +272,18 @@ func (m MaybeName) OrDefault() string {
 //line value_class_over_interface.kt:74:1
 func (m MaybeName) String() string {
 //line value_class_over_interface.kt:74:1
-	return "MaybeName(s=" + rt.StrString(m.s_) + ")"
+	return "MaybeName(s=" + rt.StrString(m.s) + ")"
 }
 
 //line value_class_over_interface.kt:74:1
 func (m MaybeName) HashCode() int {
 //line value_class_over_interface.kt:74:1
-	if m.s_ == nil {
+	if m.s == nil {
 //line value_class_over_interface.kt:74:1
 		return 0
 	}
 //line value_class_over_interface.kt:74:1
-	return rt.HashString(rt.Deref(m.s_))
+	return rt.HashString(rt.Deref(m.s))
 }
 
 //line value_class_over_interface.kt:74:1
@@ -296,7 +296,7 @@ func (m MaybeName) Equals(other any) bool {
 //line value_class_over_interface.kt:74:1
 	_t1 := other.(MaybeName)
 //line value_class_over_interface.kt:74:1
-	if !rt.EqPtr(m.s_, _t1.s_) {
+	if !rt.EqPtr(m.s, _t1.s) {
 //line value_class_over_interface.kt:74:1
 		return false
 	}
@@ -368,13 +368,13 @@ func (p *Point) Equals(other any) bool {
 
 //line value_class_over_interface.kt:80:1
 type At struct {
-	p_ any
+	p any
 }
 
 //line value_class_over_interface.kt:80:15
 func NewAt(p any) At {
 //line value_class_over_interface.kt:80:16
-	a := At{p_: p}
+	a := At{p: p}
 //line value_class_over_interface.kt:80:15
 	return a
 }
@@ -382,7 +382,7 @@ func NewAt(p any) At {
 //line value_class_over_interface.kt:80:16
 func (a At) P() any {
 //line value_class_over_interface.kt:80:16
-	return a.p_
+	return a.p
 }
 
 //line value_class_over_interface.kt:81:5
@@ -394,13 +394,13 @@ func (a At) Describe() string {
 //line value_class_over_interface.kt:80:1
 func (a At) String() string {
 //line value_class_over_interface.kt:80:1
-	return "At(p=" + rt.ToString(a.p_) + ")"
+	return "At(p=" + rt.ToString(a.p) + ")"
 }
 
 //line value_class_over_interface.kt:80:1
 func (a At) HashCode() int {
 //line value_class_over_interface.kt:80:1
-	return rt.HashCode(a.p_)
+	return rt.HashCode(a.p)
 }
 
 //line value_class_over_interface.kt:80:1
@@ -413,7 +413,7 @@ func (a At) Equals(other any) bool {
 //line value_class_over_interface.kt:80:1
 	_t1 := other.(At)
 //line value_class_over_interface.kt:80:1
-	if !rt.Equals(a.p_, _t1.p_) {
+	if !rt.Equals(a.p, _t1.p) {
 //line value_class_over_interface.kt:80:1
 		return false
 	}

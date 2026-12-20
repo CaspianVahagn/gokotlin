@@ -42,16 +42,16 @@ type Base interface {
 
 //line not_null_interface.kt:16:1
 type BaseBase struct {
-	self  Base
-	name_ string
-	last_ Node
+	self Base
+	name string
+	last Node
 }
 
 //line not_null_interface.kt:16:16
 func initBase(b *BaseBase, name string) {
 //line not_null_interface.kt:16:26
-	b.name_ = name
-	b.last_ = nil
+	b.name = name
+	b.last = nil
 }
 
 //line not_null_interface.kt:16:16
@@ -72,30 +72,30 @@ func (b *BaseBase) isBase() {}
 //line not_null_interface.kt:16:26
 func (b *BaseBase) Name() string {
 //line not_null_interface.kt:16:26
-	return b.name_
+	return b.name
 }
 
 //line not_null_interface.kt:17:5
 func (b *BaseBase) Last() Node {
 //line not_null_interface.kt:17:5
-	return b.last_
+	return b.last
 }
 
 //line not_null_interface.kt:17:5
 func (b *BaseBase) SetLast(v Node) {
 //line not_null_interface.kt:17:5
-	b.last_ = v
+	b.last = v
 }
 
 //line not_null_interface.kt:18:14
 func (b *BaseBase) Link(n Node) {
 //line not_null_interface.kt:18:35
-	b.last_ = n
+	b.last = n
 }
 
 //line not_null_interface.kt:19:5
 func (b *BaseBase) Append(c Node) {
-	l := rt.NotNilIface(b.last_)
+	l := rt.NotNilIface(b.last)
 	l.Link(c)
 }
 

@@ -22,14 +22,14 @@ type Shape interface {
 
 //line inheritance.kt:1:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line inheritance.kt:1:21
 func initShape(s *ShapeBase, name string) {
 //line inheritance.kt:1:22
-	s.name_ = name
+	s.name = name
 }
 
 //line inheritance.kt:1:1
@@ -38,13 +38,13 @@ func (s *ShapeBase) isShape() {}
 //line inheritance.kt:1:22
 func (s *ShapeBase) Name() string {
 //line inheritance.kt:1:22
-	return s.name_
+	return s.name
 }
 
 //line inheritance.kt:3:10
 func (s *ShapeBase) Describe() string {
 //line inheritance.kt:3:59
-	return s.name_ + " area=" + rt.FormatDouble(s.self.Area())
+	return s.name + " area=" + rt.FormatDouble(s.self.Area())
 }
 
 //line inheritance.kt:4:5
@@ -56,7 +56,7 @@ func (s *ShapeBase) Twice() string {
 //line inheritance.kt:5:15
 func (s *ShapeBase) tag() string {
 //line inheritance.kt:5:51
-	return "[" + s.name_ + "]"
+	return "[" + s.name + "]"
 }
 
 //line inheritance.kt:6:5
@@ -113,8 +113,8 @@ type Square interface {
 //line inheritance.kt:14:1
 type SquareBase struct {
 	ShapeBase
-	self  Square
-	side_ float64
+	self Square
+	side float64
 }
 
 //line inheritance.kt:14:18
@@ -122,7 +122,7 @@ func initSquare(s *SquareBase, side float64) {
 //line inheritance.kt:14:1
 	initShape(&s.ShapeBase, "square")
 //line inheritance.kt:14:19
-	s.side_ = side
+	s.side = side
 }
 
 //line inheritance.kt:14:18
@@ -145,13 +145,13 @@ func (s *SquareBase) isSquare() {}
 //line inheritance.kt:14:19
 func (s *SquareBase) Side() float64 {
 //line inheritance.kt:14:19
-	return s.side_
+	return s.side
 }
 
 //line inheritance.kt:15:14
 func (s *SquareBase) Area() float64 {
 //line inheritance.kt:15:38
-	return s.side_ * s.side_
+	return s.side * s.side
 }
 
 //line inheritance.kt:14:1
@@ -265,15 +265,15 @@ type Base interface {
 
 //line inheritance.kt:31:1
 type BaseBase struct {
-	self   Base
-	n_     int
-	early_ string
+	self  Base
+	n     int
+	early string
 }
 
 //line inheritance.kt:31:1
 func initBase(b *BaseBase) {
-	b.n_ = 7
-	b.early_ = b.self.Who()
+	b.n = 7
+	b.early = b.self.Who()
 //line inheritance.kt:35:9
 	fmt.Println("Base init sees " + b.self.Who())
 }
@@ -296,19 +296,19 @@ func (b *BaseBase) isBase() {}
 //line inheritance.kt:32:5
 func (b *BaseBase) N() int {
 //line inheritance.kt:32:5
-	return b.n_
+	return b.n
 }
 
 //line inheritance.kt:32:5
 func (b *BaseBase) SetN(v int) {
 //line inheritance.kt:32:5
-	b.n_ = v
+	b.n = v
 }
 
 //line inheritance.kt:33:5
 func (b *BaseBase) Early() string {
 //line inheritance.kt:33:5
-	return b.early_
+	return b.early
 }
 
 //line inheritance.kt:37:10
@@ -358,16 +358,16 @@ type Animal interface {
 
 //line inheritance.kt:45:1
 type AnimalBase struct {
-	self   Animal
-	legs_  int
-	sound_ string
+	self  Animal
+	legs  int
+	sound string
 }
 
 //line inheritance.kt:45:18
 func initAnimal(a *AnimalBase, legs int) {
 //line inheritance.kt:45:19
-	a.legs_ = legs
-	a.sound_ = "..."
+	a.legs = legs
+	a.sound = "..."
 }
 
 //line inheritance.kt:45:18
@@ -388,13 +388,13 @@ func (a *AnimalBase) isAnimal() {}
 //line inheritance.kt:45:19
 func (a *AnimalBase) Legs() int {
 //line inheritance.kt:45:19
-	return a.legs_
+	return a.legs
 }
 
 //line inheritance.kt:46:10
 func (a *AnimalBase) Sound() string {
 //line inheritance.kt:46:10
-	return a.sound_
+	return a.sound
 }
 
 //line inheritance.kt:48:9
@@ -406,7 +406,7 @@ func (a *AnimalBase) Kind() string {
 //line inheritance.kt:49:5
 func (a *AnimalBase) Intro() string {
 //line inheritance.kt:49:68
-	return a.self.Kind() + " says " + a.self.Sound() + " on " + strconv.Itoa(a.legs_) + " legs"
+	return a.self.Kind() + " says " + a.self.Sound() + " on " + strconv.Itoa(a.legs) + " legs"
 }
 
 //line inheritance.kt:45:1
@@ -418,7 +418,7 @@ func init() {
 //line inheritance.kt:52:1
 type Dog struct {
 	AnimalBase
-	sound_2 string
+	sound_ string
 }
 
 //line inheritance.kt:52:1
@@ -429,7 +429,7 @@ func NewDog() *Dog {
 	d.AnimalBase.self = d
 //line inheritance.kt:52:1
 	initAnimal(&d.AnimalBase, 4)
-	d.sound_2 = "woof"
+	d.sound_ = "woof"
 //line inheritance.kt:52:1
 	return d
 }
@@ -437,7 +437,7 @@ func NewDog() *Dog {
 //line inheritance.kt:53:14
 func (d *Dog) Sound() string {
 //line inheritance.kt:53:14
-	return d.sound_2
+	return d.sound_
 }
 
 //line inheritance.kt:55:9
@@ -455,14 +455,14 @@ type Counter interface {
 
 //line inheritance.kt:58:1
 type CounterBase struct {
-	self   Counter
-	count_ int
+	self  Counter
+	count int
 }
 
 //line inheritance.kt:58:19
 func initCounter_1(c *CounterBase, count int) {
 //line inheritance.kt:58:20
-	c.count_ = count
+	c.count = count
 }
 
 //line inheritance.kt:58:19
@@ -501,19 +501,19 @@ func (c *CounterBase) isCounter() {}
 //line inheritance.kt:58:20
 func (c *CounterBase) Count() int {
 //line inheritance.kt:58:20
-	return c.count_
+	return c.count
 }
 
 //line inheritance.kt:58:20
 func (c *CounterBase) SetCount(v int) {
 //line inheritance.kt:58:20
-	c.count_ = v
+	c.count = v
 }
 
 //line inheritance.kt:60:10
 func (c *CounterBase) Bump() int {
-	c.count_++
-	return c.count_
+	c.count++
+	return c.count
 }
 
 //line inheritance.kt:58:1

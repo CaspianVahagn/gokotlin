@@ -19,15 +19,15 @@ type Config interface {
 
 //line ../Base.kt:4:1
 type ConfigBase struct {
-	self        Config
-	name_       string
-	extensions_ *[]string
+	self       Config
+	name       string
+	extensions *[]string
 }
 
 //line ../Base.kt:4:1
 func InitConfig(c *ConfigBase) {
-	c.name_ = "base"
-	c.extensions_ = &[]string{}
+	c.name = "base"
+	c.extensions = &[]string{}
 }
 
 //line ../Base.kt:4:1
@@ -65,27 +65,27 @@ func SetConfigSelf(c *ConfigBase, self Config) {
 //line ../Base.kt:5:15
 func (c *ConfigBase) Name() string {
 //line ../Base.kt:5:15
-	return c.name_
+	return c.name
 }
 
 //line ../Base.kt:5:15
 func (c *ConfigBase) SetName(v string) {
 //line ../Base.kt:5:15
-	c.name_ = v
+	c.name = v
 }
 
 //line ../Base.kt:6:15
 func (c *ConfigBase) Extensions() *[]string {
 //line ../Base.kt:6:15
-	return c.extensions_
+	return c.extensions
 }
 
 //line ../Base.kt:9:15
 func (c *ConfigBase) CopyTo(to Config) {
-	to.SetName(c.name_)
+	to.SetName(c.name)
 	_t1 := to.Extensions()
 //line ../Base.kt:11:30
-	_t2 := c.extensions_
+	_t2 := c.extensions
 //line ../Base.kt:11:23
 	*_t1 = append(*_t1, *_t2...)
 }
@@ -93,7 +93,7 @@ func (c *ConfigBase) CopyTo(to Config) {
 //line ../Base.kt:14:20
 func (c *ConfigBase) Label() string {
 //line ../Base.kt:14:56
-	return "config " + c.name_
+	return "config " + c.name
 }
 
 //line ../Base.kt:17:20
@@ -105,12 +105,12 @@ func (c *ConfigBase) Kind() string {
 //line ../Base.kt:19:5
 func (c *ConfigBase) Describe() string {
 //line ../Base.kt:19:72
-	return c.selfOrPanic().Kind() + ": " + c.selfOrPanic().Label() + " " + rt.ToString(c.extensions_)
+	return c.selfOrPanic().Kind() + ": " + c.selfOrPanic().Label() + " " + rt.ToString(c.extensions)
 }
 
 //line ../Base.kt:21:5
 func (c *ConfigBase) Register(ext string) {
-	_t1 := c.extensions_
+	_t1 := c.extensions
 //line ../Base.kt:22:20
 	*_t1 = append(*_t1, ext)
 }

@@ -15,11 +15,19 @@ import gokotlin.goast.*
  *   name means is unchanged; a file that has a package-level `_t<n>` is left as it is.
  *
  * - `*&x` is `x` (P-320): the pair comes from a read through a pointer of a place whose address was taken for it (`*&os.Args`, `*&s.Hits = 10` of an inlined `ptr`).
+ * - `*new(T)`, Go's zero value of `T` (`zeroValue<T>()`, P-289), is the literal (P-410, Q710) where the value is only stored: the value of `=` / `:=`, of `var`, of
+ *   `return`, an element or field value of a composite literal. There it is a value of type `T` whatever it is spelled, so a literal of exactly that type means the
+ *   same: `0`, `""`, `false`, `0.0` (the types an untyped constant defaults to), `int64(0)`, `(*int64)(nil)`, `[]string(nil)`, and the untyped `0` / `nil` where the
+ *   declared type of the variable or result is `T`. Nowhere else: an operand of an operator or a conversion, an argument or an index would turn into a constant that
+ *   Go checks at compile time (`x / int64(0)`, `uint32(0) - 1`, `""[0]` are errors where `*new(T)` is a run-time value), and `&` needs a variable.
  *
  * Nothing here changes what the program does; every rule leaves a shape it does not recognise alone.
  */
 object GoTidy {
     private val TEMP = Regex("_t[0-9]+")
+
+    /** The predeclared number types other than `int` and `float64` (whose zero is `T(0)` unless the target is `T`, [Cleaner.stored]). */
+    private val NUMBERS = setOf("int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "float32", "rune", "byte")
 
     fun decls(decls: List<GoDecl>): List<GoDecl> {
         val packageTemp = decls.any { d -> when (d) {
@@ -32,12 +40,12 @@ object GoTidy {
         return decls.map { d ->
             when (d) {
                 is FuncDecl -> {
-                    val body = Cleaner(gotoFree = !hasGoto(d.body)).block(d.body)
+                    val body = Cleaner(gotoFree = !hasGoto(d.body)).inFunction(d.sig) { block(d.body) }
                     val tempParam = d.sig.params.any { p -> p.name?.let { TEMP.matches(it) } == true } || d.recv?.name?.let { TEMP.matches(it) } == true
                     d.copy(body = if (packageTemp || tempParam) body else Renumbering().apply { stmt(body) }.applyTo(body) as Block)
                 }
                 is VarDecl -> d.init?.let { init ->
-                    val e = Cleaner(gotoFree = !hasGoto(init)).expr(init)
+                    val e = Cleaner(gotoFree = !hasGoto(init)).run { stored(expr(init), d.type) }
                     d.copy(init = if (packageTemp) e else Renumbering().apply { expr(e) }.applyTo(e))
                 } ?: d
                 else -> d
@@ -49,6 +57,44 @@ object GoTidy {
 
     /** The rewrites of one declaration; [gotoFree]: it has no `goto`, so a statement is reached only from the one before it (or a loop around it). */
     private class Cleaner(private val gotoFree: Boolean) {
+        /** The results of the function (declaration or literal) being cleaned, innermost last, for the zero values of `return` ([stored]). */
+        private val results = ArrayList<List<Param>>()
+
+        fun <T> inFunction(sig: Signature, body: Cleaner.() -> T): T {
+            results += sig.results
+            try { return body() } finally { results.removeAt(results.size - 1) }
+        }
+
+        /**
+         * P-410 (Q710): [e] where it is only stored into a variable, a result or an element: `*new(T)` is the literal of `T` (see the class comment), untyped when
+         * [target] (the declared type of what takes the value) is `T`; any other expression, and a `T` without a plain literal (a named type of a package, a struct,
+         * an array), is left as it is.
+         */
+        fun stored(e: GoExpr, target: GoType?): GoExpr {
+            val call = (e as? Star)?.x as? Call ?: return e
+            if ((call.fn as? Ident)?.name != "new" || call.targs.isNotEmpty() || call.ellipsis || call.args.size != 1) return e
+            val t = (call.args.single() as? TypeExpr)?.type ?: return e
+            val p = e.pos
+            val untyped = target != null && sameType(target, t)
+            return when (t) {
+                is GoType.Pointer, is GoType.Slice, is GoType.Map, is GoType.Func, is GoType.Chan, is GoType.Any -> if (untyped) Ident("nil", p) else Conversion(t, Ident("nil", p), p)
+                is GoType.Named -> when {
+                    t.pkg != null || t.targs.isNotEmpty() -> e
+                    t.name == "error" -> if (untyped) Ident("nil", p) else Conversion(t, Ident("nil", p), p)
+                    t.name == "string" -> BasicLit.string("", p)
+                    t.name == "bool" -> Ident("false", p)
+                    t.name == "int" -> BasicLit.int(0, p)
+                    t.name == "float64" -> if (untyped) BasicLit.int(0, p) else BasicLit(LitKind.FLOAT, "0.0", p)
+                    t.name in NUMBERS -> if (untyped) BasicLit.int(0, p) else Conversion(t, BasicLit.int(0, p), p)
+                    else -> e
+                }
+                else -> e
+            }
+        }
+
+        /** True when [a] and [b] are one Go type (positions aside). */
+        private fun sameType(a: GoType, b: GoType): Boolean = a == b || Printer().print(a) == Printer().print(b)
+
         // ------------------------------------------------------------ statement lists
 
         fun block(b: Block): Block = b.copy(stmts = stmts(b.stmts))
@@ -157,16 +203,16 @@ object GoTidy {
         private fun stmt(s: GoStmt): GoStmt = when (s) {
             is Block -> block(s)
             is ExprStmt -> s.copy(expr = expr(s.expr))
-            is Assign -> s.copy(lhs = s.lhs.map(::expr), rhs = s.rhs.map(::expr))
+            is Assign -> s.copy(lhs = s.lhs.map(::expr), rhs = s.rhs.map(::expr).let { rhs -> if ((s.op == "=" || s.op == ":=") && s.lhs.size == rhs.size) rhs.map { stored(it, null) } else rhs })
             is IncDec -> s.copy(x = expr(s.x))
-            is VarStmt -> s.copy(init = s.init?.let(::expr))
+            is VarStmt -> s.copy(init = s.init?.let { stored(expr(it), s.type) })
             is If -> s.copy(init = s.init?.let(::stmt), cond = expr(s.cond), then = block(s.then), els = s.els?.let(::stmt))
             is For -> s.copy(init = s.init?.let(::stmt), cond = s.cond?.let(::expr), post = s.post?.let(::stmt), body = block(s.body))
             is ForRange -> s.copy(key = s.key?.let(::expr), value = s.value?.let(::expr), x = expr(s.x), body = block(s.body))
             is Switch -> s.copy(init = s.init?.let(::stmt), tag = s.tag?.let(::expr), cases = s.cases.map { c -> c.copy(exprs = c.exprs?.map(::expr), body = stmts(c.body)) })
             is TypeSwitch -> s.copy(init = s.init?.let(::stmt), x = expr(s.x), cases = s.cases.map { c -> c.copy(body = stmts(c.body)) })
             is Select -> s.copy(cases = s.cases.map { c -> c.copy(comm = c.comm?.let(::stmt), body = stmts(c.body)) })
-            is Return -> s.copy(results = s.results.map(::expr))
+            is Return -> s.copy(results = s.results.map(::expr).let { rs -> val out = results.lastOrNull()?.takeIf { it.size == rs.size }; rs.mapIndexed { i, r -> stored(r, out?.get(i)?.type) } })
             is Labeled -> s.copy(stmt = stmt(s.stmt))
             is Go -> s.copy(call = expr(s.call) as Call)
             is Defer -> s.copy(call = expr(s.call) as Call)
@@ -176,9 +222,13 @@ object GoTidy {
 
         /** Only the function literals inside an expression hold statements. */
         fun expr(e: GoExpr): GoExpr = when (e) {
-            is FuncLit -> e.copy(body = block(e.body))
+            is FuncLit -> e.copy(body = inFunction(e.sig) { block(e.body) })
             is Ident, is BasicLit, is TypeExpr -> e
-            is CompositeLit -> e.copy(elts = e.elts.map(::expr))
+            is CompositeLit -> {
+                // the element type of a slice, array or map literal is the target of its values (a struct's fields are not seen here)
+                val elem = when (val t = e.type) { is GoType.Slice -> t.elem; is GoType.Array -> t.elem; is GoType.Map -> t.value; else -> null }
+                e.copy(elts = e.elts.map { el -> if (el is KeyValue) el.copy(key = expr(el.key), value = stored(expr(el.value), elem)) else stored(expr(el), elem) })
+            }
             is Call -> e.copy(fn = expr(e.fn), args = e.args.map(::expr))
             is Selector -> e.copy(x = expr(e.x))
             is Index -> e.copy(x = expr(e.x), indices = e.indices.map(::expr))

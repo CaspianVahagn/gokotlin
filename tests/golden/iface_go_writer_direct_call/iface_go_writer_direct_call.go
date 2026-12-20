@@ -125,16 +125,16 @@ type Counting interface {
 
 //line iface_go_writer_direct_call.kt:40:1
 type CountingBase struct {
-	self   Counting
-	out_   *strings.Builder
-	bytes_ int
+	self  Counting
+	out_  *strings.Builder
+	bytes int
 }
 
 //line iface_go_writer_direct_call.kt:40:20
 func initCounting(c *CountingBase, out *strings.Builder) {
 //line iface_go_writer_direct_call.kt:40:31
 	c.out_ = out
-	c.bytes_ = 0
+	c.bytes = 0
 }
 
 //line iface_go_writer_direct_call.kt:40:20
@@ -161,25 +161,25 @@ func (c *CountingBase) out() *strings.Builder {
 //line iface_go_writer_direct_call.kt:41:5
 func (c *CountingBase) Bytes() int {
 //line iface_go_writer_direct_call.kt:41:5
-	return c.bytes_
+	return c.bytes
 }
 
 //line iface_go_writer_direct_call.kt:41:5
 func (c *CountingBase) SetBytes(v int) {
 //line iface_go_writer_direct_call.kt:41:5
-	c.bytes_ = v
+	c.bytes = v
 }
 
 //line iface_go_writer_direct_call.kt:43:14
 func (c *CountingBase) Write_(p []int8) int {
-	c.bytes_ += len(p)
+	c.bytes += len(p)
 	rt.Must(c.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
 }
 
 //line iface_go_writer_direct_call.kt:49:14
 func (c *CountingBase) Flush() {
-	fmt.Println("counted " + strconv.Itoa(c.bytes_))
+	fmt.Println("counted " + strconv.Itoa(c.bytes))
 }
 
 //line iface_go_writer_direct_call.kt:43:14

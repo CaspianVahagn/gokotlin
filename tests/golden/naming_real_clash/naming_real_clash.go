@@ -91,9 +91,9 @@ func NewBox(side int) *Box {
 }
 
 //line naming_real_clash.kt:50:5
-func (b *Box) Grow(b_ int) int {
+func (b_ *Box) Grow(b int) int {
 //line naming_real_clash.kt:50:37
-	return b.Side + b_
+	return b_.Side + b
 }
 
 //line naming_real_clash.kt:54:1

@@ -549,33 +549,33 @@ type TaggedKey struct {
 }
 
 //line value_class_multi_field_uses.kt:28:21
-func NewTaggedKey(t_ Tagged) *TaggedKey {
+func NewTaggedKey(t Tagged) *TaggedKey {
 //line value_class_multi_field_uses.kt:28:21
-	return &TaggedKey{T: t_}
+	return &TaggedKey{T: t}
 }
 
 //line value_class_multi_field_uses.kt:28:1
-func (t *TaggedKey) Copy(t_ Tagged) *TaggedKey {
+func (tk *TaggedKey) Copy(t Tagged) *TaggedKey {
 //line value_class_multi_field_uses.kt:28:1
-	return NewTaggedKey(t_)
+	return NewTaggedKey(t)
 }
 
 //line value_class_multi_field_uses.kt:28:1
-func (t *TaggedKey) String() string {
+func (tk *TaggedKey) String() string {
 //line value_class_multi_field_uses.kt:28:1
-	return "TaggedKey(t=" + t.T.String() + ")"
+	return "TaggedKey(t=" + tk.T.String() + ")"
 }
 
 //line value_class_multi_field_uses.kt:28:1
-func (t *TaggedKey) HashCode() int {
+func (tk *TaggedKey) HashCode() int {
 //line value_class_multi_field_uses.kt:28:1
-	return t.T.HashCode()
+	return tk.T.HashCode()
 }
 
 //line value_class_multi_field_uses.kt:28:1
-func (t *TaggedKey) Equals(other any) bool {
+func (tk *TaggedKey) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:28:1
-	if t == other {
+	if tk == other {
 //line value_class_multi_field_uses.kt:28:1
 		return true
 	}
@@ -587,7 +587,7 @@ func (t *TaggedKey) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:28:1
 	_t1 := other.(*TaggedKey)
 //line value_class_multi_field_uses.kt:28:1
-	if t.T != _t1.T {
+	if tk.T != _t1.T {
 //line value_class_multi_field_uses.kt:28:1
 		return false
 	}
@@ -601,9 +601,9 @@ type TaggedKeyKey struct {
 }
 
 //line value_class_multi_field_uses.kt:28:1
-func (t *TaggedKey) AsKey() TaggedKeyKey {
+func (tk *TaggedKey) AsKey() TaggedKeyKey {
 //line value_class_multi_field_uses.kt:28:1
-	return TaggedKeyKey{T: t.T}
+	return TaggedKeyKey{T: tk.T}
 }
 
 //line value_class_multi_field_uses.kt:28:1

@@ -36,19 +36,19 @@ type Shape interface {
 type Rect struct {
 	Width  float64
 	Height float64
-	name_  string
+	name   string
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:12:11
 func NewRect(width float64, height float64) *Rect {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:12:11
-	return &Rect{Width: width, Height: height, name_: "rect"}
+	return &Rect{Width: width, Height: height, name: "rect"}
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:13:14
 func (r *Rect) Name() string {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:13:14
-	return r.name_
+	return r.name
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:14:14
@@ -62,20 +62,20 @@ func (r *Rect) IsShape_() {}
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:17:1
 type Square struct {
-	name_ string
-	side  float64
+	name string
+	side float64
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:17:13
 func NewSquare(side float64) *Square {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:17:13
-	return &Square{name_: "square", side: side}
+	return &Square{name: "square", side: side}
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:18:14
 func (s *Square) Name() string {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:18:14
-	return s.name_
+	return s.name
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:20:14

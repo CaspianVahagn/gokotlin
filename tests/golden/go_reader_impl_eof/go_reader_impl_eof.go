@@ -90,9 +90,9 @@ type ReaderOnly struct {
 }
 
 //line go_reader_impl_eof.kt:40:17
-func NewReaderOnly(r_ io.Reader) *ReaderOnly {
+func NewReaderOnly(r io.Reader) *ReaderOnly {
 //line go_reader_impl_eof.kt:40:17
-	return &ReaderOnly{r: r_}
+	return &ReaderOnly{r: r}
 }
 
 //line go_reader_impl_eof.kt:41:14

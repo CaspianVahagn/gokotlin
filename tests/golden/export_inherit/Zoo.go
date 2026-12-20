@@ -43,8 +43,8 @@ type Pet interface {
 //line ../Zoo.kt:11:1
 type PetBase struct {
 	shapes.AnimalBase
-	self   Pet
-	owner_ string
+	self  Pet
+	owner string
 }
 
 //line ../Zoo.kt:11:15
@@ -52,7 +52,7 @@ func InitPet(p *PetBase, name string, owner string) {
 //line ../Zoo.kt:11:1
 	shapes.InitAnimal(&p.AnimalBase, name)
 //line ../Zoo.kt:11:30
-	p.owner_ = owner
+	p.owner = owner
 }
 
 //line ../Zoo.kt:11:15
@@ -92,7 +92,7 @@ func SetPetSelf(p *PetBase, self Pet) {
 //line ../Zoo.kt:11:30
 func (p *PetBase) Owner() string {
 //line ../Zoo.kt:11:30
-	return p.owner_
+	return p.owner
 }
 
 //line ../Zoo.kt:12:14

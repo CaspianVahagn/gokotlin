@@ -21,7 +21,7 @@ fun main() {
     // a mutable collection: a nil `*[]E` / a nil map
     val list = decode<MutableList<String>>("[]")
     val map = decode<MutableMap<String, Int>>("{}")
-    // nil for a non-null type: Any, a function type, a named Go map type, an array (a Go interface is the frontend's error: an external interface is no reified type argument)
+    // nil for a non-null type: Any, a function type, a named Go map type (a Go interface is the frontend's error); an array is the empty one (P-410, Q710)
     val a = decode<Any>("1")
     val f = zeroValue<() -> Unit>()
     val h = decode<Header>("{}")

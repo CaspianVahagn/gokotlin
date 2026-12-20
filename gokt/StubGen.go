@@ -1182,32 +1182,32 @@ type nameScope struct {
 //line ../../../src/main/kotlin/StubGen.kt:317:24
 func newNameScope(reserved []string) *nameScope {
 //line ../../../src/main/kotlin/StubGen.kt:317:24
-	n := &nameScope{reserved: reserved}
-	n.used = map[string]struct{}{}
-	n.order = &[]string{}
-	n.claims = &[]*rt.Pair[string, string]{}
+	ns := &nameScope{reserved: reserved}
+	ns.used = map[string]struct{}{}
+	ns.order = &[]string{}
+	ns.claims = &[]*rt.Pair[string, string]{}
 //line ../../../src/main/kotlin/StubGen.kt:317:24
-	return n
+	return ns
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:322:5
-func (n *nameScope) Claim(goName string, preferred string) string {
+func (ns *nameScope) Claim(goName string, preferred string) string {
 	candidate := preferred
-	if !n.free(candidate) {
+	if !ns.free(candidate) {
 //line ../../../src/main/kotlin/StubGen.kt:324:31
 		candidate = goName
 	}
 //line ../../../src/main/kotlin/StubGen.kt:325:9
-	for !n.free(candidate) {
+	for !ns.free(candidate) {
 //line ../../../src/main/kotlin/StubGen.kt:325:34
 		candidate += "_"
 	}
 //line ../../../src/main/kotlin/StubGen.kt:326:14
-	n.used[candidate] = struct{}{}
-	_t1 := n.order
+	ns.used[candidate] = struct{}{}
+	_t1 := ns.order
 //line ../../../src/main/kotlin/StubGen.kt:327:15
 	*_t1 = append(*_t1, candidate)
-	_t2 := n.claims
+	_t2 := ns.claims
 //line ../../../src/main/kotlin/StubGen.kt:328:20
 	_t3 := &rt.Pair[string, string]{First: goName, Second: candidate}
 //line ../../../src/main/kotlin/StubGen.kt:328:16
@@ -1218,9 +1218,9 @@ func (n *nameScope) Claim(goName string, preferred string) string {
 //line ../../../src/main/kotlin/StubGen.kt:331:1
 
 // The names handed out, in order (P-295).
-func (n *nameScope) Names() []string {
+func (ns *nameScope) Names() []string {
 //line ../../../src/main/kotlin/StubGen.kt:333:39
-	_t1 := *n.order
+	_t1 := *ns.order
 //line ../../../src/main/kotlin/StubGen.kt:333:39
 	result := make([]string, 0, len(_t1))
 //line ../../../src/main/kotlin/StubGen.kt:333:39
@@ -1235,11 +1235,11 @@ func (n *nameScope) Names() []string {
 //line ../../../src/main/kotlin/StubGen.kt:334:1
 
 // The name the first claim of [goName] got, or null (P-295).
-func (n *nameScope) ClaimOf(goName string) *string {
+func (ns *nameScope) ClaimOf(goName string) *string {
 //line ../../../src/main/kotlin/StubGen.kt:336:51
 	var first *rt.Pair[string, string]
 //line ../../../src/main/kotlin/StubGen.kt:336:51
-	for _, it := range *n.claims {
+	for _, it := range *ns.claims {
 //line ../../../src/main/kotlin/StubGen.kt:336:51
 		if it.First == goName {
 //line ../../../src/main/kotlin/StubGen.kt:336:51
@@ -1260,9 +1260,9 @@ func (n *nameScope) ClaimOf(goName string) *string {
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:338:13
-func (n *nameScope) free(n_ string) bool {
+func (ns *nameScope) free(n string) bool {
 //line ../../../src/main/kotlin/StubGen.kt:338:72
-	return !rt.HasKey(n.used, n_) && !slices.Contains(n.reserved, n_)
+	return !rt.HasKey(ns.used, n) && !slices.Contains(ns.reserved, n)
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:317:1
@@ -1304,7 +1304,7 @@ var nilAboutErrors = func() *regexp.Regexp {
 }()
 
 //line ../../../src/main/kotlin/StubGen.kt:361:9
-var aPPENDS = regexp.MustCompile("\\bappends\\b")
+var appends = regexp.MustCompile("\\bappends\\b")
 
 //line ../../../src/main/kotlin/StubGen.kt:362:1
 
@@ -1730,21 +1730,21 @@ func (p *packageStub) Closer(t *BindType) *string {
 		return nil
 	}
 //line ../../../src/main/kotlin/StubGen.kt:467:9
-	close := closes[0]
+	close_ := closes[0]
 	var _t4 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	var _t5 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	var _t6 bool
 //line ../../../src/main/kotlin/StubGen.kt:468:26
-	_t7 := close.Params
+	_t7 := close_.Params
 //line ../../../src/main/kotlin/StubGen.kt:468:26
 	if len(_t7) > 0 {
 //line ../../../src/main/kotlin/StubGen.kt:468:26
 		_t6 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:48
-		_t6 = close.Variadic
+		_t6 = close_.Variadic
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t6 {
@@ -1752,7 +1752,7 @@ func (p *packageStub) Closer(t *BindType) *string {
 		_t5 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:60
-		_t5 = len(close.Results) != 1
+		_t5 = len(close_.Results) != 1
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t5 {
@@ -1760,7 +1760,7 @@ func (p *packageStub) Closer(t *BindType) *string {
 		_t4 = true
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:468:87
-		_t4 = !close.Results[0].Type.IsError()
+		_t4 = !close_.Results[0].Type.IsError()
 	}
 //line ../../../src/main/kotlin/StubGen.kt:468:13
 	if _t4 {
@@ -3475,7 +3475,7 @@ func (p *packageStub) Signature(c *callable, received bool, nonNull bool, listed
 	params := result
 //line ../../../src/main/kotlin/StubGen.kt:895:9
 	accessor := len(c.Params) == 0 && len(c.Results) == 1 && c.Results[0].Type.IsError() && c.GoName == "Err"
-	var error bool
+	var error_ bool
 //line ../../../src/main/kotlin/StubGen.kt:896:21
 	var _t6 bool
 //line ../../../src/main/kotlin/StubGen.kt:896:31
@@ -3491,15 +3491,15 @@ func (p *packageStub) Signature(c *callable, received bool, nonNull bool, listed
 //line ../../../src/main/kotlin/StubGen.kt:896:21
 	if _t6 {
 //line ../../../src/main/kotlin/StubGen.kt:896:93
-		error = !accessor
+		error_ = !accessor
 	} else {
 //line ../../../src/main/kotlin/StubGen.kt:896:93
-		error = false
+		error_ = false
 	}
 //line ../../../src/main/kotlin/StubGen.kt:897:9
 	var values []*BindParam
 //line ../../../src/main/kotlin/StubGen.kt:897:26
-	if error {
+	if error_ {
 //line ../../../src/main/kotlin/StubGen.kt:897:43
 		_t8 := c.Results
 //line ../../../src/main/kotlin/StubGen.kt:897:43
@@ -3525,7 +3525,7 @@ func (p *packageStub) Signature(c *callable, received bool, nonNull bool, listed
 //line ../../../src/main/kotlin/StubGen.kt:897:62
 		values = c.Results
 	}
-	channel := !error && len(values) == 1 && values[0].Type.Kind == "chan" && !p.MentionsNil(c.Doc)
+	channel := !error_ && len(values) == 1 && values[0].Type.Kind == "chan" && !p.MentionsNil(c.Doc)
 	mapped := []string{}
 	_t9 := len(values)
 //line ../../../src/main/kotlin/StubGen.kt:901:9
@@ -3549,7 +3549,7 @@ func (p *packageStub) Signature(c *callable, received bool, nonNull bool, listed
 	}
 //line ../../../src/main/kotlin/StubGen.kt:902:9
 	checked := []int{}
-	if listed || option || error && len(values) == 1 && (received || !p.MentionsNilResult(c.Doc)) {
+	if listed || option || error_ && len(values) == 1 && (received || !p.MentionsNilResult(c.Doc)) {
 		_t13 := len(values)
 //line ../../../src/main/kotlin/StubGen.kt:904:13
 		for i := 0; i < _t13; i++ {
@@ -3645,7 +3645,7 @@ func (p *packageStub) Signature(c *callable, received bool, nonNull bool, listed
 		result_3 += strconv.Itoa(checked[i_3])
 	}
 //line ../../../src/main/kotlin/StubGen.kt:916:9
-	return newSignature(params, returns, valueType, _t19, error, paramConv, _t20, names, _t21, _t22, result_3)
+	return newSignature(params, returns, valueType, _t19, error_, paramConv, _t20, names, _t21, _t22, result_3)
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:918:1
@@ -3781,7 +3781,7 @@ func (p *packageStub) AppendStyle(c *callable) bool {
 		firstLine = *_t5
 	}
 //line ../../../src/main/kotlin/StubGen.kt:939:9
-	return aPPENDS.MatchString(firstLine) || aPPENDS.MatchString(p.FirstSentence(c.Doc))
+	return appends.MatchString(firstLine) || appends.MatchString(p.FirstSentence(c.Doc))
 }
 
 //line ../../../src/main/kotlin/StubGen.kt:941:1
@@ -3900,8 +3900,8 @@ func (p *packageStub) Convs(list []*TypeRef) string {
 //line ../../../src/main/kotlin/StubGen.kt:962:1
 
 // P-168 (GK-033): the KDoc of a function whose Go result is a tuple with an error starts with that Go result list.
-func (p *packageStub) KdocText(doc string, results []*BindParam, error bool) string {
-	if !error || len(results) < 2 {
+func (p *packageStub) KdocText(doc string, results []*BindParam, error_ bool) string {
+	if !error_ || len(results) < 2 {
 //line ../../../src/main/kotlin/StubGen.kt:965:41
 		return doc
 	}
@@ -4138,17 +4138,17 @@ func (p *packageStub) Function(f *BindFunc) (result_1 string) {
 	p.Types.Substitutions = cores
 	_t3 := f.TypeParams
 //line ../../../src/main/kotlin/StubGen.kt:999:37
-	kept := []*BindTypeParam{}
+	kept_ := []*BindTypeParam{}
 //line ../../../src/main/kotlin/StubGen.kt:999:37
 	for _, it := range _t3 {
 //line ../../../src/main/kotlin/StubGen.kt:999:37
 		if cores[it.Name] == nil {
 //line ../../../src/main/kotlin/StubGen.kt:999:37
-			kept = append(kept, it)
+			kept_ = append(kept_, it)
 		}
 	}
 //line ../../../src/main/kotlin/StubGen.kt:1000:13
-	tps := p.TypeParameters(kept)
+	tps := p.TypeParameters(kept_)
 	_t4 := newCallable(f.Name, f.Doc, f.Params, f.Variadic, f.Results)
 //line ../../../src/main/kotlin/StubGen.kt:1001:98
 	_t5 := p.IsConstructor(f)
@@ -5225,7 +5225,7 @@ func (p *packageStub) Bound(c *TypeRef, name string) *string {
 //line ../../../src/main/kotlin/StubGen.kt:1297:1
 
 // `@gokotlin.GoName(...)` with the arguments that are not the default.
-func (p *packageStub) Annotation(name string, pkg string, recv string, error bool, asResult bool, results int, via string, params string, returns string, typeParams string, nonNull string) string {
+func (p *packageStub) Annotation(name string, pkg string, recv string, error_ bool, asResult bool, results int, via string, params string, returns string, typeParams string, nonNull string) string {
 //line ../../../src/main/kotlin/StubGen.kt:1303:9
 	args := []string{}
 	if len(name) != 0 {
@@ -5243,7 +5243,7 @@ func (p *packageStub) Annotation(name string, pkg string, recv string, error boo
 		args = append(args, "recv = "+KotlinString(recv))
 	}
 //line ../../../src/main/kotlin/StubGen.kt:1307:13
-	if error {
+	if error_ {
 //line ../../../src/main/kotlin/StubGen.kt:1307:25
 		args = append(args, "error = true")
 	}

@@ -116,14 +116,14 @@ type Shape interface {
 
 //line cast_interface_site_unrelated.kt:79:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line cast_interface_site_unrelated.kt:79:17
 func initShape(s *ShapeBase, name string) {
 //line cast_interface_site_unrelated.kt:79:18
-	s.name_ = name
+	s.name = name
 }
 
 //line cast_interface_site_unrelated.kt:79:17
@@ -144,7 +144,7 @@ func (s *ShapeBase) isShape() {}
 //line cast_interface_site_unrelated.kt:79:18
 func (s *ShapeBase) Name() string {
 //line cast_interface_site_unrelated.kt:79:18
-	return s.name_
+	return s.name
 }
 
 //line cast_interface_site_unrelated.kt:80:10
@@ -967,19 +967,19 @@ func main() {
 
 //line cast_interface_site_unrelated.kt:272:46
 type mainObj1 struct {
-	name_ string
+	name string
 }
 
 //line cast_interface_site_unrelated.kt:272:46
 func newMainObj1() *mainObj1 {
 //line cast_interface_site_unrelated.kt:272:46
-	return &mainObj1{name_: "n"}
+	return &mainObj1{name: "n"}
 }
 
 //line cast_interface_site_unrelated.kt:272:72
 func (m *mainObj1) Name() string {
 //line cast_interface_site_unrelated.kt:272:72
-	return m.name_
+	return m.name
 }
 
 //line cast_interface_site_unrelated.kt:272:46

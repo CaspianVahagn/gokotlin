@@ -23,45 +23,45 @@ func NewBox(type_ string, range_ int) *Box {
 }
 
 //line classes_naming.kt:3:5
-func (b *Box) Size_2(extra int) int {
+func (b_ *Box) Size_2(extra int) int {
 //line classes_naming.kt:3:40
-	return b.Size + extra
+	return b_.Size + extra
 }
 
 //line classes_naming.kt:4:5
-func (b *Box) Scale(b_ *Box, p int) int {
+func (b_ *Box) Scale(b *Box, p int) int {
 //line classes_naming.kt:4:52
-	return b_.range_*p + b.range_
+	return b.range_*p + b_.range_
 }
 
 //line classes_naming.kt:5:5
-func (b *Box) Put_Int(x int) string {
+func (b_ *Box) Put_Int(x int) string {
 //line classes_naming.kt:5:33
 	return "int " + strconv.Itoa(x)
 }
 
 //line classes_naming.kt:6:5
-func (b *Box) Put_String(x string) string {
+func (b_ *Box) Put_String(x string) string {
 //line classes_naming.kt:6:39
 	return "string " + x
 }
 
 //line classes_naming.kt:7:14
-func (b *Box) tag() string {
+func (b_ *Box) tag() string {
 //line classes_naming.kt:7:36
-	return b.Type + "!"
+	return b_.Type + "!"
 }
 
 //line classes_naming.kt:8:13
-func (b *Box) secret() int {
+func (b_ *Box) secret() int {
 //line classes_naming.kt:8:33
-	return b.range_
+	return b_.range_
 }
 
 //line classes_naming.kt:9:5
-func (b *Box) Open() int {
+func (b_ *Box) Open() int {
 //line classes_naming.kt:9:26
-	return b.secret()
+	return b_.secret()
 }
 
 type Item struct {
@@ -75,15 +75,15 @@ func NewItem(n int) *Item {
 }
 
 //line classes_naming.kt:13:5
-func (i *Item) Same(i_ *Item) bool {
+func (i_ *Item) Same(i *Item) bool {
 //line classes_naming.kt:13:33
-	return i_.N == i.N
+	return i.N == i_.N
 }
 
 //line classes_naming.kt:14:5
-func (i *Item) Bump(i_ int) int {
-	it := i.N + i_
-	i.N = it
+func (i_ *Item) Bump(i int) int {
+	it := i_.N + i
+	i_.N = it
 	return it
 }
 

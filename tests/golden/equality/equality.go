@@ -57,14 +57,14 @@ type Named interface {
 
 //line equality.kt:9:1
 type NamedBase struct {
-	self  Named
-	name_ string
+	self Named
+	name string
 }
 
 //line equality.kt:9:17
 func initNamed(n *NamedBase, name string) {
 //line equality.kt:9:18
-	n.name_ = name
+	n.name = name
 }
 
 //line equality.kt:9:17
@@ -85,13 +85,13 @@ func (n *NamedBase) isNamed() {}
 //line equality.kt:9:18
 func (n *NamedBase) Name() string {
 //line equality.kt:9:18
-	return n.name_
+	return n.name
 }
 
 //line equality.kt:10:14
 func (n *NamedBase) String() string {
 //line equality.kt:10:46
-	return "named " + n.name_
+	return "named " + n.name
 }
 
 type Child struct {

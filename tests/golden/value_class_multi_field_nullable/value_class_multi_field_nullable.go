@@ -414,9 +414,9 @@ type SegSource struct {
 }
 
 //line value_class_multi_field_nullable.kt:54:16
-func NewSegSource(s_ rt.Opt[Segment]) *SegSource {
+func NewSegSource(s rt.Opt[Segment]) *SegSource {
 //line value_class_multi_field_nullable.kt:54:16
-	return &SegSource{s: s_}
+	return &SegSource{s: s}
 }
 
 //line value_class_multi_field_nullable.kt:55:14

@@ -107,14 +107,14 @@ func (p *Plain) Twice() string {
 func (p *Plain) IsBase_() {}
 
 type Counter struct {
-	v_ *rt.Lazy[int]
+	v *rt.Lazy[int]
 }
 
 //line delegation.kt:18:1
 func NewCounter() *Counter {
 //line delegation.kt:18:1
 	c := &Counter{}
-	c.v_ = rt.NewLazy(func() int {
+	c.v = rt.NewLazy(func() int {
 		fmt.Println("init")
 		return 42
 	})
@@ -125,12 +125,12 @@ func NewCounter() *Counter {
 //line delegation.kt:19:5
 func (c *Counter) V() int {
 //line delegation.kt:19:19
-	return c.v_.Get()
+	return c.v.Get()
 }
 
 //line delegation.kt:25:1
 type config struct {
-	level_ *rt.Lazy[int]
+	level *rt.Lazy[int]
 }
 
 //line delegation.kt:25:1
@@ -139,7 +139,7 @@ func newConfig() *config {
 	c := &config{}
 //line delegation.kt:25:1
 	configValue = c
-	c.level_ = rt.NewLazy(func() int {
+	c.level = rt.NewLazy(func() int {
 		fmt.Println("config")
 		return 3
 	})
@@ -150,7 +150,7 @@ func newConfig() *config {
 //line delegation.kt:26:5
 func (c *config) Level() int {
 //line delegation.kt:26:23
-	return c.level_.Get()
+	return c.level.Get()
 }
 
 //line delegation.kt:25:1

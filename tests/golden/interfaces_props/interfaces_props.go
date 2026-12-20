@@ -44,25 +44,25 @@ func counter_scaled(self Counter) int {
 }
 
 type Simple struct {
-	count_ int
+	count int
 }
 
 //line interfaces_props.kt:10:13
 func NewSimple(count int) *Simple {
 //line interfaces_props.kt:10:13
-	return &Simple{count_: count}
+	return &Simple{count: count}
 }
 
 //line interfaces_props.kt:10:23
 func (s *Simple) Count() int {
 //line interfaces_props.kt:10:23
-	return s.count_
+	return s.count
 }
 
 //line interfaces_props.kt:10:23
 func (s *Simple) SetCount(v int) {
 //line interfaces_props.kt:10:23
-	s.count_ = v
+	s.count = v
 }
 
 //line interfaces_props.kt:10:1
@@ -87,26 +87,26 @@ func (s *Simple) Scaled() int {
 func (s *Simple) IsCounter_() {}
 
 type Named struct {
-	N      string
-	count_ int
+	N     string
+	count int
 }
 
 //line interfaces_props.kt:12:12
 func NewNamed(n string) *Named {
 //line interfaces_props.kt:12:12
-	return &Named{N: n, count_: 0}
+	return &Named{N: n, count: 0}
 }
 
 //line interfaces_props.kt:13:14
 func (n *Named) Count() int {
 //line interfaces_props.kt:13:14
-	return n.count_
+	return n.count
 }
 
 //line interfaces_props.kt:14:9
 func (n *Named) SetCount(v int) {
 //line interfaces_props.kt:14:18
-	n.count_ = v * 2
+	n.count = v * 2
 }
 
 //line interfaces_props.kt:15:32

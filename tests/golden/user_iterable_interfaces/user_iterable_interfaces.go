@@ -181,19 +181,19 @@ func counted_iterator(self Counted) rt.Iterator[int] {
 }
 
 type Three struct {
-	n_ int
+	n int
 }
 
 //line user_iterable_interfaces.kt:48:1
 func NewThree() *Three {
 //line user_iterable_interfaces.kt:48:1
-	return &Three{n_: 3}
+	return &Three{n: 3}
 }
 
 //line user_iterable_interfaces.kt:49:14
 func (t *Three) N() int {
 //line user_iterable_interfaces.kt:49:14
-	return t.n_
+	return t.n
 }
 
 //line user_iterable_interfaces.kt:48:1

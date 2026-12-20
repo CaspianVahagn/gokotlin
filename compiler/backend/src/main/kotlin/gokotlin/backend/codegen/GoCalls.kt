@@ -973,7 +973,7 @@ class GoCalls(private val host: ClassHost) {
                 val names = results.indices.map { "_t${it + 1}" }
                 val pair = (kotlinResultType as? GoType.Pointer)?.elem ?: return null
                 listOf(Assign(names.map { Ident(it, p) }, ":=", listOf(call), p),
-                    gokotlin.goast.Return(listOf(Unary("&", CompositeLit(pair, results.mapIndexed { i, r -> gokotlin.goast.KeyValue(Ident(pairFields[i], p), forward(Ident(names[i], p), r), p) }, p), p)), p))
+                    gokotlin.goast.Return(listOf(Unary("&", CompositeLit(pair, results.mapIndexed { i, r -> gokotlin.goast.KeyValue(Ident(pairFields[i], p), forward(Ident(names[i], p), r), p, field = true) }, p), p)), p))
             }
         }
         val kotlinSig = gokotlin.goast.Signature(kotlinParamList, kotlinResultType?.let { listOf(gokotlin.goast.Param(null, it)) } ?: emptyList())
@@ -1086,7 +1086,7 @@ class GoCalls(private val host: ClassHost) {
         val callee = c.symbol.owner
         val elts = names.indices.map { i ->
             val value = convertResult(nonNull(Ident(names[i], p), i, callee, stub, p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null
-            gokotlin.goast.KeyValue(Ident(fields[i], p), orEmpty(value, parts[i], p), p)
+            gokotlin.goast.KeyValue(Ident(fields[i], p), orEmpty(value, parts[i], p), p, field = true)
         }
         val value = Unary("&", CompositeLit(tuple.elem, elts, p), p)
         body += gokotlin.goast.Return(listOf(if (stub.asResult) rtCall("ResultSuccess", value, pos = p) else value), p)

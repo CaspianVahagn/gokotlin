@@ -37,14 +37,14 @@ type Shape interface {
 
 //line ../Lib.kt:16:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line ../Lib.kt:16:17
 func InitShape(s *ShapeBase, name string) {
 //line ../Lib.kt:16:18
-	s.name_ = name
+	s.name = name
 }
 
 //line ../Lib.kt:16:17
@@ -82,7 +82,7 @@ func SetShapeSelf(s *ShapeBase, self Shape) {
 //line ../Lib.kt:16:18
 func (s *ShapeBase) Name() string {
 //line ../Lib.kt:16:18
-	return s.name_
+	return s.name
 }
 
 //line ../Lib.kt:17:20
@@ -94,7 +94,7 @@ func (s *ShapeBase) Sides() int {
 //line ../Lib.kt:18:10
 func (s *ShapeBase) Describe() string {
 //line ../Lib.kt:18:64
-	return s.name_ + " with " + strconv.Itoa(s.selfOrPanic().Sides()) + " sides"
+	return s.name + " with " + strconv.Itoa(s.selfOrPanic().Sides()) + " sides"
 }
 
 //line ../Lib.kt:19:5

@@ -17,13 +17,13 @@ type A interface {
 //line casts_any_local.kt:1:1
 type ABase struct {
 	self A
-	v_   int
+	v    int
 }
 
 //line casts_any_local.kt:1:13
 func initA(a *ABase, v int) {
 //line casts_any_local.kt:1:14
-	a.v_ = v
+	a.v = v
 }
 
 //line casts_any_local.kt:1:13
@@ -44,7 +44,7 @@ func (a *ABase) isA() {}
 //line casts_any_local.kt:1:14
 func (a *ABase) V() int {
 //line casts_any_local.kt:1:14
-	return a.v_
+	return a.v
 }
 
 //line casts_any_local.kt:1:1
@@ -79,13 +79,13 @@ type W[T any] interface {
 //line casts_any_local.kt:5:1
 type WBase[T any] struct {
 	self W[T]
-	t_   T
+	t    T
 }
 
 //line casts_any_local.kt:5:16
 func initW[T any](w *WBase[T], t T) {
 //line casts_any_local.kt:5:17
-	w.t_ = t
+	w.t = t
 }
 
 //line casts_any_local.kt:5:16
@@ -106,7 +106,7 @@ func (w *WBase[T]) isW() {}
 //line casts_any_local.kt:5:17
 func (w *WBase[T]) T() T {
 //line casts_any_local.kt:5:17
-	return w.t_
+	return w.t
 }
 
 //line casts_any_local.kt:7:1

@@ -4825,7 +4825,8 @@ class IrToGo(
         private val rejectedZeroValues = HashSet<String>()
 
         /**
-         * P-289 (ADR-0050): `zeroValue<T>()` as an expression: `*new(T)`, or the zero struct `&pkg.T{}` of a Go struct; a variable it initialises is `var v T` ([variable]).
+         * P-289 (ADR-0050): `zeroValue<T>()` as an expression: `*new(T)` (a literal where the value is stored or returned, [GoTidy], P-410), the zero struct `&pkg.T{}`
+         * of a Go struct, or (P-410, Q710) the empty array or hash-keyed collection; a variable it initialises is `var v T` ([variable]).
          * A type whose Go zero value is no Kotlin value of it (a class of the program, an interface, ...) is reported at the call, which after the inliner is the
          * outermost call site in the program's code ([ZeroValues.classify]).
          */
@@ -4836,6 +4837,13 @@ class IrToGo(
                 is ZeroValues.Zero.Rejected -> { if (rejectedZeroValues.add("$p ${zero.why}")) unsupported(c, zero.why) else diagnostics.suppress(); null }
                 ZeroValues.Zero.Declared -> Star(Call(Ident("new", p), listOf(TypeExpr(goType(c, t) ?: return null, p)), pos = p), p)
                 ZeroValues.Zero.Struct -> Unary("&", CompositeLit((goType(c, t) as? GoType.Pointer)?.elem ?: run { unsupported(c, "zeroValue<${TypeMapper.describe(t)}>(): the Go struct has no Go type"); return null }, pos = p), p)
+                // P-410 (Q710): an empty array `[]int{}`, an empty hash-keyed set or map `rt.HashSetOf[E]()`
+                ZeroValues.Zero.Empty -> {
+                    val g = goType(c, t) ?: return null
+                    val hashed = ZeroValues.hashed(t)
+                    if (hashed != null) Call(Selector(Ident(imports.use(Templates.RT), p), hashed.name + "Of", p), emptyList(), targs = hashed.targs, pos = p)
+                    else CompositeLit(g, pos = p)
+                }
             }
         }
 
@@ -5286,7 +5294,7 @@ class IrToGo(
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
                 val pair = (e as? IrCall)?.takeIf { entries && it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
-                if (pair != null && hashedEntry != null) CompositeLit(hashedEntry, listOf(KeyValue(Ident("Key", pos(e)), expr(pair.arguments[0]!!) ?: throw Reported, pos(e)), KeyValue(Ident("Value", pos(e)), entryValue(pair.arguments[1]!!, e, false) ?: throw Reported, pos(e))), pos(e))
+                if (pair != null && hashedEntry != null) CompositeLit(hashedEntry, listOf(KeyValue(Ident("Key", pos(e)), expr(pair.arguments[0]!!) ?: throw Reported, pos(e), field = true), KeyValue(Ident("Value", pos(e)), entryValue(pair.arguments[1]!!, e, false) ?: throw Reported, pos(e), field = true)), pos(e))
                 else if (pair != null) KeyValue((expr(pair.arguments[0]!!) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it },
                     entryValue(pair.arguments[1]!!, e, true) ?: throw Reported, pos(e))
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
@@ -5991,7 +5999,7 @@ class IrToGo(
         private fun tupleLiteral(c: IrFunctionAccessExpression, expected: IrType, ts: List<IrType>): GoExpr? {
             val target = (goType(c, expected.makeNotNull()) as? GoType.Pointer)?.elem as? GoType.Named ?: return null
             val p = pos(c)
-            val fields = c.arguments.mapIndexed { i, a -> KeyValue(Ident(TUPLE_FIELDS[i], p), exprAs(a!!, ts[i]) ?: return null, p) }
+            val fields = c.arguments.mapIndexed { i, a -> KeyValue(Ident(TUPLE_FIELDS[i], p), exprAs(a!!, ts[i]) ?: return null, p, field = true) }
             return Unary("&", CompositeLit(target, fields, p), p)
         }
 
@@ -6065,7 +6073,7 @@ class IrToGo(
             val src = goType(at, from.makeNotNull()) ?: return null
             val nullable = from.isMarkedNullable()
             val v = if (g is Ident && !nullable) g else Ident(if (named.name == "Pair") "p" else "t", p)
-            val fields = fs.indices.map { i -> KeyValue(Ident(TUPLE_FIELDS[i], p), widenPart(Selector(v, TUPLE_FIELDS[i], p), fs[i], ts[i], at) ?: return null, p) }
+            val fields = fs.indices.map { i -> KeyValue(Ident(TUPLE_FIELDS[i], p), widenPart(Selector(v, TUPLE_FIELDS[i], p), fs[i], ts[i], at) ?: return null, p, field = true) }
             val lit = Unary("&", CompositeLit(named, fields, p), p)
             if (v === g) return lit
             val body = (if (nullable) listOf(If(null, Binary("==", v, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p)) else emptyList()) + Return(listOf(lit), p)

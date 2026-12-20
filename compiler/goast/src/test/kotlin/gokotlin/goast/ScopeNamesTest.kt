@@ -70,4 +70,25 @@ class ScopeNamesTest {
         assertFalse(ScopeNames.renamedOnly(listOf(Selector(Ident("p"), "bytes_")), listOf(Selector(Ident("p"), "bytes")), mapOf("bytes_" to "bytes")))
         assertFalse(ScopeNames.renamedOnly(listOf(Ident("x", SourcePos("a.kt", 1, 1))), listOf(Ident("x", SourcePos("a.kt", 2, 1))), emptyMap()))
     }
+
+    /** P-410 (Q607): `&ByPriority{tasks: tasks_}`; [field] false is a map literal's key, an expression. */
+    private fun ctor(param: String, field: Boolean = true): FuncDecl = FuncDecl(
+        null, "NewByPriority", sig = Signature(listOf(Param(param, GoType.Slice(GoType.Named(null, "string"))))),
+        body = Block(listOf(Return(listOf(Unary("&", CompositeLit(GoType.Named(null, "ByPriority"), listOf(KeyValue(Ident("tasks"), Ident(param), field = field)))))))),
+    )
+
+    @Test
+    fun theFieldKeyOfAStructLiteralIsNoNameOfAScope() {
+        assertEquals(setOf("tasks_", "string", "ByPriority"), ScopeNames.of(listOf(ctor("tasks_"))))
+        // the key of a map literal is an expression: it names `tasks`
+        assertEquals(setOf("tasks_", "string", "ByPriority", "tasks"), ScopeNames.of(listOf(ctor("tasks_", field = false))))
+        // the renaming that keeps the parameter `tasks`: the field key stays as it is and pairs with nothing
+        assertTrue(ScopeNames.renamedOnly(listOf(ctor("tasks_")), listOf(ctor("tasks")), mapOf("tasks_" to "tasks")))
+        // with a map key `tasks` (an expression) the same renaming would merge two names
+        assertFalse(ScopeNames.renamedOnly(listOf(ctor("tasks_", field = false)), listOf(ctor("tasks", field = false)), mapOf("tasks_" to "tasks")))
+        // a field key is never renamed itself
+        val renamedKey = FuncDecl(null, "NewByPriority", body = Block(listOf(ExprStmt(CompositeLit(GoType.Named(null, "B"), listOf(KeyValue(Ident("a"), Ident("x"), field = true)))))))
+        val other = FuncDecl(null, "NewByPriority", body = Block(listOf(ExprStmt(CompositeLit(GoType.Named(null, "B"), listOf(KeyValue(Ident("b"), Ident("x"), field = true)))))))
+        assertFalse(ScopeNames.renamedOnly(listOf(renamedKey), listOf(other), mapOf("a" to "b")))
+    }
 }

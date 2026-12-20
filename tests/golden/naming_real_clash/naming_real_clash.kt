@@ -45,7 +45,7 @@ class Sq(val s: Int) {
     fun area(): Int = s * s
 }
 
-// a local named like the receiver inside a method: a real clash
+// a method parameter named like the class initial: the receiver gives way (`b_`, P-410), the parameter keeps `b`
 class Box(val side: Int) {
     fun grow(b: Int): Int = side + b
 }

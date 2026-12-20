@@ -15,7 +15,7 @@ import (
 //line reified_zero_value.kt:16:1
 func ZeroInt() int {
 //line reified_zero_value.kt:16:38
-	return *new(int)
+	return 0
 }
 
 //line reified_zero_value.kt:18:1

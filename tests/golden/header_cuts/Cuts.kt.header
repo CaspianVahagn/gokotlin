@@ -7,7 +7,7 @@ package lib
 // P-198b: what the cut must get right beyond the Q1 table: chains of private declarations, private constructors and type aliases reached from defaults,
 // expression bodies of Unit, `where` clauses, delegates, accessors with a visibility, extension properties, annotations that name a private constant
 
-@gokotlin.internal.GoHeaderNames("var=nOTE") private const val NOTE = "old"
+@gokotlin.internal.GoHeaderNames("var=note") private const val NOTE = "old"
 
 // a private inline function reached from a default keeps its body, and what that body names
 @gokotlin.internal.GoHeaderNames("func=Tagged", "default.tag=TaggedDefaultTag") fun tagged(s: String, tag: String = wrap(s)): kotlin.String

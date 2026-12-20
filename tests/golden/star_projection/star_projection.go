@@ -112,17 +112,17 @@ type Shelf[T any] interface {
 
 //line star_projection.kt:14:1
 type ShelfBase[T any] struct {
-	self  Shelf[T]
-	item_ T
-	name_ string
+	self Shelf[T]
+	item T
+	name string
 }
 
 //line star_projection.kt:14:20
 func initShelf[T any](s *ShelfBase[T], item T, name string) {
 //line star_projection.kt:14:21
-	s.item_ = item
+	s.item = item
 //line star_projection.kt:14:34
-	s.name_ = name
+	s.name = name
 }
 
 //line star_projection.kt:14:20
@@ -143,25 +143,25 @@ func (s *ShelfBase[T]) isShelf() {}
 //line star_projection.kt:14:21
 func (s *ShelfBase[T]) Item() T {
 //line star_projection.kt:14:21
-	return s.item_
+	return s.item
 }
 
 //line star_projection.kt:14:34
 func (s *ShelfBase[T]) Name() string {
 //line star_projection.kt:14:34
-	return s.name_
+	return s.name
 }
 
 //line star_projection.kt:15:10
 func (s *ShelfBase[T]) Title() string {
 //line star_projection.kt:15:47
-	return "shelf " + s.name_
+	return "shelf " + s.name
 }
 
 //line star_projection.kt:17:5
 func (s *ShelfBase[T]) Fetch() T {
 //line star_projection.kt:17:26
-	return s.item_
+	return s.item
 }
 
 //line star_projection.kt:14:1
@@ -234,13 +234,13 @@ type Mark[T any] interface {
 //line star_projection.kt:24:1
 type MarkBase[T any] struct {
 	self Mark[T]
-	tag_ T
+	tag  T
 }
 
 //line star_projection.kt:24:23
 func initMark[T any](m *MarkBase[T], tag T) {
 //line star_projection.kt:24:24
-	m.tag_ = tag
+	m.tag = tag
 }
 
 //line star_projection.kt:24:1
@@ -249,7 +249,7 @@ func (m *MarkBase[T]) isMark() {}
 //line star_projection.kt:24:24
 func (m *MarkBase[T]) Tag() T {
 //line star_projection.kt:24:24
-	return m.tag_
+	return m.tag
 }
 
 //line star_projection.kt:24:1

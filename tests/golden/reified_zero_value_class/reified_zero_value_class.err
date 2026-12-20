@@ -10,4 +10,3 @@ reified_zero_value_class.kt:23:15: error: unsupported: zeroValue<MutableMap<Stri
 reified_zero_value_class.kt:25:13: error: unsupported: zeroValue<Any>(): Go's zero value of the type (nil) is no non-null value of it; use Any? if null is meant
 reified_zero_value_class.kt:26:13: error: unsupported: zeroValue<Function0<Unit>>(): Go's zero value of the type (nil) is no non-null value of it; use Function0<Unit>? if null is meant
 reified_zero_value_class.kt:27:13: error: unsupported: zeroValue<Header>(): Go's zero value of the type (a nil map or function, or not known) is no non-null value of it
-reified_zero_value_class.kt:28:17: error: unsupported: zeroValue<IntArray>(): Go's zero value of the type (nil) is no non-null value of it; use IntArray? if null is meant

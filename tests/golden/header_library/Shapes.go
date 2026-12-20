@@ -190,14 +190,14 @@ type Animal interface {
 
 //line ../Shapes.kt:30:1
 type AnimalBase struct {
-	self  Animal
-	legs_ int
+	self Animal
+	legs int
 }
 
 //line ../Shapes.kt:30:18
 func InitAnimal(a *AnimalBase, legs int) {
 //line ../Shapes.kt:30:19
-	a.legs_ = legs
+	a.legs = legs
 }
 
 //line ../Shapes.kt:30:18
@@ -235,7 +235,7 @@ func SetAnimalSelf(a *AnimalBase, self Animal) {
 //line ../Shapes.kt:30:19
 func (a *AnimalBase) Legs() int {
 //line ../Shapes.kt:30:19
-	return a.legs_
+	return a.legs
 }
 
 //line ../Shapes.kt:31:31

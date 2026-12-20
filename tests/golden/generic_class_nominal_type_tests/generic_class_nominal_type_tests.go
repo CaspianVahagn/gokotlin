@@ -187,14 +187,14 @@ type Shelf[T any] interface {
 
 //line generic_class_nominal_type_tests.kt:30:1
 type ShelfBase[T any] struct {
-	self  Shelf[T]
-	item_ T
+	self Shelf[T]
+	item T
 }
 
 //line generic_class_nominal_type_tests.kt:30:20
 func initShelf[T any](s *ShelfBase[T], item T) {
 //line generic_class_nominal_type_tests.kt:30:21
-	s.item_ = item
+	s.item = item
 }
 
 //line generic_class_nominal_type_tests.kt:30:20
@@ -215,7 +215,7 @@ func (s *ShelfBase[T]) isShelf() {}
 //line generic_class_nominal_type_tests.kt:30:21
 func (s *ShelfBase[T]) Item() T {
 //line generic_class_nominal_type_tests.kt:30:21
-	return s.item_
+	return s.item
 }
 
 //line generic_class_nominal_type_tests.kt:31:10

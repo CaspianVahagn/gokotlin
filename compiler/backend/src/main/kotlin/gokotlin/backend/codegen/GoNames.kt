@@ -9,7 +9,6 @@ import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.lower.NestedClasses
-import gokotlin.backend.lower.TestLowering
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
@@ -105,6 +104,12 @@ object GoNameRules {
         "true", "false", "nil", "iota", "len", "cap", "append", "copy", "make", "new", "panic", "recover",
     )
 
+    /**
+     * P-410: the predeclared names of Go that [PREDECLARED] leaves out (a template of the stdlib calls `max(a, b)`, `clear(m)`, `close(ch)`): a name that a rule of
+     * P-410 would newly give (`MAX` -> `max`) is not one of them, so that the rule never hides a builtin from the code of the package.
+     */
+    val OTHER_BUILTINS: Set<String> = linkedSetOf("min", "max", "clear", "close", "delete", "complex", "real", "imag", "print", "println", "comparable", "complex64", "complex128")
+
     /** Qualifiers of the packages generated code imports; a local of that name would shadow the import. */
     val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
         "fmt", "math", "strconv", "strings", "errors", "os", "rt", "context",
@@ -135,7 +140,19 @@ object GoNameRules {
 
     /** Export rule: the first letter is upper case for an exported name, lower case otherwise (Go exports by the case of the first letter). */
     fun withCase(name: String, exported: Boolean): String =
-        if (exported) name.replaceFirstChar { it.uppercaseChar() } else if (isScreamingCase(name)) screamingToCamel(name) else name.replaceFirstChar { it.lowercaseChar() }
+        if (exported) name.replaceFirstChar { it.uppercaseChar() } else if (isScreamingCase(name)) screamingToCamel(name) else if (isAllCapsWord(name)) name.lowercase() else name.replaceFirstChar { it.lowercaseChar() }
+
+    /**
+     * P-410 (Q867): a single all-caps word (`URL`, `ABC`, `HTTP2`: upper case letters and digits, no `_`, starting with a letter, at least two letters). Its unexported
+     * Go name is the word in lower case (`url`), as Go writes an initialism, not the first letter lowered (`uRL`). [allCapsFallback] is the old form, which a scope
+     * takes back when the lower case name would meet another name of it.
+     */
+    fun isAllCapsWord(name: String): Boolean =
+        name.isNotEmpty() && name[0].isUpperCase() && name.all { (it.isLetter() && it.isUpperCase()) || it.isDigit() } && name.count { it.isLetter() } >= 2
+
+    /** P-410 (Q867): the name an unexported all-caps word had before (`uRL`) when [cased] is its lower case form ([withCase]) of [base]; null for any other name. */
+    fun allCapsFallback(base: String, cased: String): String? =
+        if (isAllCapsWord(base) && cased == base.lowercase() && cased != base.replaceFirstChar { it.lowercaseChar() }) base.replaceFirstChar { it.lowercaseChar() } else null
 
     /**
      * P-367: a SCREAMING_CASE name (`MAX_CHILD_RUNE_SCAN`: upper case letters, digits and `_`, at least one `_`, starting with a letter). Its unexported Go name is
@@ -271,6 +288,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
+
+    /** P-410: the program's classes by their direct superclass (declaration order), for [subclassNames]; filled on first use (while the init block names the members). */
+    private var subclassCache: Map<IrClass, List<IrClass>>? = null
+    private val subclassIndex: Map<IrClass, List<IrClass>> get() = subclassCache ?: LinkedHashMap<IrClass, MutableList<IrClass>>().also { out ->
+        for (f in projectFiles) for (d in f.declarations) if (d is IrClass) TypeMapper.superclass(d)?.let { out.getOrPut(it) { ArrayList() } += d }
+        subclassCache = out
+    }
 
     init {
         for (file in userFiles) for (d in file.declarations) if (d is IrClass && AnonymousObjects.isAnonymous(d)) anonymous[d] = AnonymousObjects.analyze(d)
@@ -537,20 +561,49 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun enumOfEntry(c: IrClass): IrClass? = (c.parent as? IrEnumEntry)?.parent as? IrClass ?: (c.parent as? IrClass)
 
     /**
-     * The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. A test class whose methods take
-     * `t: T` (`go.testing.T`, P-284) leaves `t` to that parameter: `TimerTest` has the receiver `tt` (the initials), not `t` with the parameter renamed `t_`.
+     * The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. P-410 (Q705): it avoids the parameter
+     * names of the methods and accessors of [c] (of the entry bodies too, for an enum class), so that a parameter keeps its Kotlin name: the first
+     * letter of the class, else its initials when they are two letters or more (`TimerTest` with `t: T` -> `tt`, as P-284 did for a `go.testing.T` parameter),
+     * else the first letter with `_` (`Tree` with `fun add(t: Int)` -> `func (t_ *Tree) Add(t int)`), never a parameter renamed `t_`.
      */
     fun receiver(c: IrClass): String = if (c.kind == ClassKind.ENUM_ENTRY) enumOfEntry(c)?.let(::receiver) ?: "o" else receivers.getOrPut(c) {
         var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
-        val testingT = testingTParameterNames(c)
-        if (n in testingT) n = c.name.asString().filter { it.isUpperCase() }.lowercase().takeIf { it.length > 1 } ?: n
-        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in testingT) n += "_"
+        val params = parameterNames(c)
+        if (n in params) n = c.name.asString().filter { it.isUpperCase() }.lowercase().takeIf { it.length > 1 && it !in params } ?: n
+        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in params) n += "_"
         n
     }
 
-    /** The names of the `go.testing.T` parameters of the own functions of [c] (P-284); empty for every class that is not a test class. */
-    private fun testingTParameterNames(c: IrClass): Set<String> =
-        c.declarations.filterIsInstance<IrSimpleFunction>().flatMap { f -> f.parameters.filter { it.kind == IrParameterKind.Regular && TestLowering.isTestingT(it.type) } }.mapTo(HashSet()) { it.name.asString() }
+    /** True when the fake override [f] is the forwarder of an interface default body in its class (what `ClassCodegen.defaultTarget` finds), not a member of a superclass. */
+    private fun forwardsDefault(f: IrSimpleFunction): Boolean {
+        if (!f.isFakeOverride) return f.body != null && (f.parent as? IrClass)?.kind == ClassKind.INTERFACE
+        if (f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.kind == ClassKind.CLASS }) return false
+        return f.overriddenSymbols.any { forwardsDefault(it.owner) }
+    }
+
+    /**
+     * P-410 (Q705): the Kotlin names of the parameters of the own functions and accessors of [c] (and of the fake overrides that forward to an interface default), and of
+     * the members of the entry bodies of an enum class (their bodies have the enum's receiver), which the receiver of [c] avoids ([receiver]). Includes P-284's
+     * `go.testing.T` parameters. Not the constructors': a constructor names its receiver only where it builds the value, and P-245 keeps a parameter's name there.
+     */
+    private fun parameterNames(c: IrClass): Set<String> {
+        val out = HashSet<String>()
+        fun of(f: IrSimpleFunction) {
+            // a fake override is a method of the class only when it forwards to an interface default (ClassCodegen.forwarder); one of a superclass is promoted
+            if (f.isFakeOverride && !forwardsDefault(f)) return
+            for (p in f.parameters) if (p.kind == IrParameterKind.Regular && !p.name.isSpecial) out += p.name.asString()
+        }
+        fun members(k: IrClass) {
+            for (d in k.declarations) when (d) {
+                is IrSimpleFunction -> of(d)
+                is IrProperty -> listOfNotNull(d.getter, d.setter).forEach(::of)
+                else -> {}
+            }
+        }
+        members(c)
+        if (c.kind == ClassKind.ENUM_CLASS) for (e in c.declarations.filterIsInstance<IrEnumEntry>()) e.correspondingClass?.let(::members)
+        return out
+    }
 
     /**
      * The Go name of a type parameter (S3-13): the Kotlin name, escaped like a local when it is a keyword, a predeclared identifier, an import qualifier or
@@ -576,7 +629,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     // ------------------------------------------------------------ package level
 
     /** What a package-level declaration wants to be called, before clashes are resolved. */
-    private class Entry(val decl: Any, val isFunction: Boolean, val base: String, val cased: String, val params: List<String>) {
+    private class Entry(val decl: Any, val isFunction: Boolean, val base: String, var cased: String, val params: List<String>) {
         var isMain = false
         /** A name that is not negotiable (a method that implements an interface method must be called like it). */
         var fixed: String? = null
@@ -1043,7 +1096,42 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun isException(c: IrClass): Boolean =
         c.kind == ClassKind.CLASS && (c.superTypes.any { TypeMapper.isException(it) } || TypeMapper.superclass(c)?.let(::isException) == true)
 
-    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reserved: Set<String> = emptySet(), onSurface: Boolean = true) {
+    /**
+     * P-410 (Q867): an unexported all-caps word is lower case in Go (`URL` -> `url`, [GoNameRules.withCase]) unless that name meets another one of the scope: a name
+     * another entry wants or has, a taken or reserved name, a name that is escaped anyway (`INT` -> `int`) or a Go builtin at package level (`MAX`; a field hides nothing), an import or the package's own qualifier at package
+     * level, or a name that [nearby] says a declaration of the same Go scope elsewhere may want (the members of a subclass). Then it keeps the first letter lowered
+     * (`uRL`), as before P-410, so the lower case form never renames or hides a declaration that the old form left alone.
+     */
+    private fun allCapsClashes(entries: List<Entry>, scope: PackageScope, packageLevel: Boolean, reserved: Set<String>, all: List<Entry>, nearby: (String) -> Boolean) {
+        for (e in entries) {
+            val fallback = GoNameRules.allCapsFallback(e.base, e.cased) ?: continue
+            if (e.desired != e.cased) continue
+            val n = e.cased
+            // P-336: a declaration of a main source does not look at the test sources, so that `gokt build` and `gokt test` give it one name (a test declaration yields)
+            val main = !inTest(declarationOf(e.decl))
+            val clash = GoNameRules.needsEscape(n) || (packageLevel && n in GoNameRules.OTHER_BUILTINS) || n in scope.taken || n in reserved || nearby(n) ||
+                (packageLevel && (isQualifier(n) || n in mainQualifiers || n in packageQualifiers || n == "main" || n == GoNameRules.CTX || n == "context")) ||
+                all.any { o -> o !== e && !(main && inTest(declarationOf(o.decl))) && (o.cased == n || o.desired == n || o.fixed == n) }
+            if (clash) { e.cased = fallback; e.desired = fallback }
+        }
+    }
+
+    /** The declaration of the program behind the key of an [Entry] (a part of a class, of a property, of a function, of an enum entry). */
+    private fun declarationOf(key: Any): IrDeclaration? = when (key) {
+        is IrDeclaration -> key
+        is ObjectPart -> key.obj
+        is PropPart -> key.property
+        is ThrowsBody -> key.function
+        is InitKey -> key.ctor
+        is EnumNamesKey -> key.enumClass
+        is EntryArgKey -> key.entry
+        is EntryInitKey -> key.entry
+        is CaptureKey -> key.cls
+        is LateinitFlagKey -> key.property
+        else -> null
+    }
+
+    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reserved: Set<String> = emptySet(), onSurface: Boolean = true, nearby: (String) -> Boolean = { false }) {
         // `@GoName` names first: two of them that agree, or one that the compiler's own names hold, are reported (P-37)
         val explicitOwners = HashMap<String, Entry>() // lookups only
         for (e in all) if (e.explicit) {
@@ -1054,6 +1142,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         for (e in all) e.fixed?.let { scope.taken.add(it); e.goName = it }
         val entries = all.filter { it.fixed == null }
+        allCapsClashes(entries, scope, packageLevel, reserved, all, nearby)
         // `main` of package main keeps its name: the function without parameters (or the only one)
         val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
@@ -1381,6 +1470,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (f in throwsOk) GoNameRules.sanitize(f.name.asString()).let { own -> entries += Entry(ThrowsBody(f), true, own, GoNameRules.withCase(own, false), params) } // the panicking body of a `@Throws` member (P-39)
         }
         val bodies = ArrayList<IrDeclaration>()
+        // P-410 (Q599): the fields behind accessor methods, with the name each takes when nothing of the struct has it (`label`, not `label_`)
+        val accessorFields = ArrayList<Pair<Entry, String>>()
         for (d in c.declarations) when (d) {
             is IrConstructor -> bodies += d
             is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
@@ -1402,7 +1493,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                             GoNameRules.withCase(GoNameRules.sanitize(f.name.asString()), true) == GoNameRules.withCase(name, true)
                     }
                     entries += if (!methodsOnly) Entry(d, false, name, GoNameRules.withCase(name, exported(d) && !yields), emptyList()).also { it.setExplicit(explicit) }
-                    else Entry(d, false, GoNameRules.withCase(name, false) + "_", GoNameRules.withCase(name, false) + "_", emptyList())
+                    else Entry(d, false, GoNameRules.withCase(name, false) + "_", GoNameRules.withCase(name, false) + "_", emptyList()).also { accessorFields += it to GoNameRules.withCase(name, false) }
                     if (d.isLateinit && !lateinitNilTest(d)) entries += Entry(LateinitFlagKey(d), false, name + "Set", name + "Set", emptyList())
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
@@ -1427,8 +1518,17 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         else if (TypeMapper.isErasable(c)) scope.taken.add(marker(c))
         // P-354: the markers of the interfaces that [c] is (an interface its own) are methods of it: no member takes their names
         for (i in markedInterfaces(c)) scope.taken.add(marker(i))
+        val nearby = subclassNames(c)
+        // P-410 (Q599): the field behind accessor methods drops the `_` when no member of the struct, of the structs it embeds or of a subclass in its Go package can
+        // have that name: Go keeps a field `label` and a method `Label()` apart, and only code of the package sees the unexported field
+        val blocked = embedsProgramStruct(c)
+        for ((e, plain) in accessorFields) {
+            val free = !blocked && GoSyntax.isValidIdentifier(plain) && !GoNameRules.needsEscape(plain) && plain !in scope.taken && !nearby(plain) &&
+                entries.none { o -> o !== e && (o.cased == plain || o.desired == plain || o.fixed == plain) }
+            if (free) e.desired = plain
+        }
         // the methods that rt.ThrowableBase gives an exception class are taken: a member of that name is renamed `Kind_` (Q116, P-09)
-        resolve(entries, scope, packageLevel = false, reserved = if (isException(c)) EXCEPTION_METHODS else emptySet(), onSurface = exported(c))
+        resolve(entries, scope, packageLevel = false, reserved = if (isException(c)) EXCEPTION_METHODS else emptySet(), onSurface = exported(c), nearby = nearby)
         memberScopes[c] = LinkedHashSet(scope.taken)
         for (e in entries) noteInternal(e)
         for (e in entries) when (val d = e.decl) {
@@ -1441,6 +1541,59 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         val reserved = setOf(receiver(c))
         for (b in bodies) nameLocals(rootsOf(b).ifEmpty { listOf(b) }, reserved)
+    }
+
+
+    /**
+     * P-410 (Q599, Q867): whether a member of a subclass of [c] in the same Go package may want the unexported Go name `n`: the subclass's struct embeds the struct
+     * of [c], so a new unexported name of [c] would take it from the subclass (`label_2`). These are the unexported names that the rules of [nameMembers] can
+     * give a member of the subclass: a field or method that is not exported, its lateinit flag, accessors that are methods, the body of a `@Throws` method, a
+     * captured value of an anonymous object, each also in the form before P-410 (`uRL`). A field behind accessor methods is no such member: it gives way itself.
+     */
+    private fun subclassNames(c: IrClass): (String) -> Boolean {
+        val pkg = c.fileOrNull?.let(::goPackageOf)
+        val wanted = HashSet<String>()
+        fun add(n: String) { wanted += GoNameRules.withCase(n, false); wanted += n.replaceFirstChar { it.lowercaseChar() } }
+        val seen = HashSet<IrClass>()
+        fun walk(k: IrClass) {
+            for (sub in subclassIndex[k].orEmpty()) {
+                if (!seen.add(sub)) continue
+                // P-336: a subclass of a test source does not change the names of a class of the main sources (it yields itself, `tag_2`)
+                if (inTest(sub) && !inTest(c)) continue
+                if (sub.fileOrNull?.let(::goPackageOf) == pkg) {
+                    for (m in sub.declarations) when (m) {
+                        is IrSimpleFunction -> if (!m.isFakeOverride && m.correspondingPropertySymbol == null) {
+                            val n = GoNameRules.sanitize(m.name.asString())
+                            if (!exported(m) || m in throwsOk) add(n)
+                        }
+                        is IrProperty -> if (!m.isFakeOverride) {
+                            val n = GoNameRules.sanitize(m.name.asString())
+                            if (!exported(m) || hiddenClass(sub)) { add(n); add("set" + n.replaceFirstChar { it.uppercaseChar() }) }
+                            if (m.isLateinit) wanted += n + "Set"
+                        }
+                        else -> {}
+                    }
+                    for (d in anonymous[sub]?.captures.orEmpty()) add(GoNameRules.sanitize(captureName(d)))
+                }
+                walk(sub)
+            }
+        }
+        walk(c)
+        return { n -> n in wanted }
+    }
+
+    /**
+     * P-410 (Q599): true when [c] or a superclass of it embeds a struct of the program (`@GoEmbedded`, P-153): its fields and methods are promoted into the struct of
+     * [c], and a field of that name would hide them (a promoted method leaves the method set). A field behind accessor methods keeps its `_` there.
+     */
+    private fun embedsProgramStruct(c: IrClass): Boolean {
+        var k: IrClass? = c
+        val seen = HashSet<IrClass>()
+        while (k != null && seen.add(k)) {
+            if (k.declarations.any { p -> p is IrProperty && isEmbedded(p) && p.backingField?.type?.classOrNull?.takeIf { it.isBound }?.owner.let { o -> o != null && (o in types || o.fileOrNull in projectFileSet) } }) return true
+            k = TypeMapper.superclass(k)
+        }
+        return false
     }
 
     /** True when [c] or a class around it is private (or local): no other Go package names it, so the members of it are not an API even when public. */

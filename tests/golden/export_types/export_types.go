@@ -357,14 +357,14 @@ type Animal interface {
 
 //line export_types.kt:72:1
 type AnimalBase struct {
-	self  Animal
-	name_ string
+	self Animal
+	name string
 }
 
 //line export_types.kt:72:18
 func initAnimal(a *AnimalBase, name string) {
 //line export_types.kt:72:19
-	a.name_ = name
+	a.name = name
 }
 
 //line export_types.kt:72:18
@@ -396,7 +396,7 @@ func (a *AnimalBase) selfOrPanic() Animal {
 //line export_types.kt:72:19
 func (a *AnimalBase) Name() string {
 //line export_types.kt:72:19
-	return a.name_
+	return a.name
 }
 
 //line export_types.kt:73:10
@@ -408,7 +408,7 @@ func (a *AnimalBase) Sound() string {
 //line export_types.kt:74:5
 func (a *AnimalBase) Describe() string {
 //line export_types.kt:74:53
-	return a.name_ + " says " + a.selfOrPanic().Sound()
+	return a.name + " says " + a.selfOrPanic().Sound()
 }
 
 //line export_types.kt:72:1
@@ -604,19 +604,19 @@ func Fail(code int) int {
 
 //line export_types.kt:122:1
 type Shout struct {
-	name_ string
+	name string
 }
 
 //line export_types.kt:122:12
 func NewShout(name string) *Shout {
 //line export_types.kt:122:12
-	return &Shout{name_: name}
+	return &Shout{name: name}
 }
 
 //line export_types.kt:122:22
 func (s *Shout) Name() string {
 //line export_types.kt:122:22
-	return s.name_
+	return s.name
 }
 
 //line export_types.kt:122:1

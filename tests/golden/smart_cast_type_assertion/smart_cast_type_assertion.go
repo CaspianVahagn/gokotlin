@@ -30,13 +30,13 @@ type Base interface {
 //line smart_cast_type_assertion.kt:11:1
 type BaseBase struct {
 	self Base
-	tag_ string
+	tag  string
 }
 
 //line smart_cast_type_assertion.kt:11:16
 func initBase(b *BaseBase, tag string) {
 //line smart_cast_type_assertion.kt:11:17
-	b.tag_ = tag
+	b.tag = tag
 }
 
 //line smart_cast_type_assertion.kt:11:16
@@ -57,7 +57,7 @@ func (b *BaseBase) isBase() {}
 //line smart_cast_type_assertion.kt:11:17
 func (b *BaseBase) Tag() string {
 //line smart_cast_type_assertion.kt:11:17
-	return b.tag_
+	return b.tag
 }
 
 //line smart_cast_type_assertion.kt:11:1

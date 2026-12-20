@@ -17,7 +17,7 @@ type Node interface {
 
 //line smart_cast_property_subject.kt:9:1
 type Text struct {
-	id_   int
+	id    int
 	Start int
 	Stop  int
 }
@@ -25,13 +25,13 @@ type Text struct {
 //line smart_cast_property_subject.kt:9:11
 func NewText(id int, start int, stop int) *Text {
 //line smart_cast_property_subject.kt:9:11
-	return &Text{id_: id, Start: start, Stop: stop}
+	return &Text{id: id, Start: start, Stop: stop}
 }
 
 //line smart_cast_property_subject.kt:9:21
 func (t *Text) Id() int {
 //line smart_cast_property_subject.kt:9:21
-	return t.id_
+	return t.id
 }
 
 //line smart_cast_property_subject.kt:10:5
@@ -45,19 +45,19 @@ func (t *Text) IsNode_() {}
 
 //line smart_cast_property_subject.kt:13:1
 type Block struct {
-	id_ int
+	id int
 }
 
 //line smart_cast_property_subject.kt:13:12
 func NewBlock(id int) *Block {
 //line smart_cast_property_subject.kt:13:12
-	return &Block{id_: id}
+	return &Block{id: id}
 }
 
 //line smart_cast_property_subject.kt:13:22
 func (b *Block) Id() int {
 //line smart_cast_property_subject.kt:13:22
-	return b.id_
+	return b.id
 }
 
 //line smart_cast_property_subject.kt:13:1
@@ -95,14 +95,14 @@ type Base interface {
 
 //line smart_cast_property_subject.kt:22:1
 type BaseBase struct {
-	self  Base
-	node_ Node
+	self Base
+	node Node
 }
 
 //line smart_cast_property_subject.kt:22:16
 func initBase(b *BaseBase, node Node) {
 //line smart_cast_property_subject.kt:22:22
-	b.node_ = node
+	b.node = node
 }
 
 //line smart_cast_property_subject.kt:22:16
@@ -123,7 +123,7 @@ func (b *BaseBase) isBase() {}
 //line smart_cast_property_subject.kt:22:22
 func (b *BaseBase) Node() Node {
 //line smart_cast_property_subject.kt:22:22
-	return b.node_
+	return b.node
 }
 
 //line smart_cast_property_subject.kt:22:1

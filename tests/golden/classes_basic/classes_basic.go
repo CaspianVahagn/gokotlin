@@ -36,7 +36,7 @@ func (p *Point) Shift(dx int, dy int) {
 //line classes_basic.kt:9:1
 type Counter struct {
 	Count  int
-	label_ string
+	label  string
 	Next   int
 	secret int
 }
@@ -44,7 +44,7 @@ type Counter struct {
 //line classes_basic.kt:9:14
 func NewCounter(start int) *Counter {
 //line classes_basic.kt:9:14
-	c := &Counter{Count: start, label_: "a"}
+	c := &Counter{Count: start, label: "a"}
 //line classes_basic.kt:17:12
 	fmt.Println("init 1: start=" + strconv.Itoa(start) + " count=" + strconv.Itoa(c.Count))
 //line classes_basic.kt:19:5
@@ -67,13 +67,13 @@ func (c *Counter) Doubled() int {
 //line classes_basic.kt:14:9
 func (c *Counter) Label() string {
 //line classes_basic.kt:14:28
-	return c.label_ + "!"
+	return c.label + "!"
 }
 
 //line classes_basic.kt:15:9
 func (c *Counter) SetLabel(v string) {
 //line classes_basic.kt:15:18
-	c.label_ = v + "?"
+	c.label = v + "?"
 }
 
 //line classes_basic.kt:28:5

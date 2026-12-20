@@ -78,14 +78,14 @@ type Shape interface {
 
 //line addall_array_builder_inference.kt:27:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line addall_array_builder_inference.kt:27:17
 func initShape(s *ShapeBase, name string) {
 //line addall_array_builder_inference.kt:27:18
-	s.name_ = name
+	s.name = name
 }
 
 //line addall_array_builder_inference.kt:27:17
@@ -106,7 +106,7 @@ func (s *ShapeBase) isShape() {}
 //line addall_array_builder_inference.kt:27:18
 func (s *ShapeBase) Name() string {
 //line addall_array_builder_inference.kt:27:18
-	return s.name_
+	return s.name
 }
 
 //line addall_array_builder_inference.kt:27:1

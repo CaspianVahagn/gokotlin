@@ -108,17 +108,17 @@ type Base interface {
 
 //line value_class_multi_field_nullable_members.kt:16:1
 type BaseBase struct {
-	self  Base
-	seg_  rt.Opt[Segment]
-	note_ rt.Opt[Segment]
+	self Base
+	seg  rt.Opt[Segment]
+	note rt.Opt[Segment]
 }
 
 //line value_class_multi_field_nullable_members.kt:16:16
 func initBase(b *BaseBase, seg rt.Opt[Segment]) {
 //line value_class_multi_field_nullable_members.kt:16:26
-	b.seg_ = seg
+	b.seg = seg
 //line value_class_multi_field_nullable_members.kt:19:5
-	b.note_ = rt.None[Segment]()
+	b.note = rt.None[Segment]()
 }
 
 //line value_class_multi_field_nullable_members.kt:16:16
@@ -139,7 +139,7 @@ func (b *BaseBase) isBase() {}
 //line value_class_multi_field_nullable_members.kt:16:26
 func (b *BaseBase) Seg() rt.Opt[Segment] {
 //line value_class_multi_field_nullable_members.kt:16:26
-	return b.seg_
+	return b.seg
 }
 
 //line value_class_multi_field_nullable_members.kt:17:10
@@ -156,13 +156,13 @@ func (b *BaseBase) Pick(other rt.Opt[Segment]) (Segment, bool) {
 //line value_class_multi_field_nullable_members.kt:19:5
 func (b *BaseBase) Note() rt.Opt[Segment] {
 //line value_class_multi_field_nullable_members.kt:19:5
-	return b.note_
+	return b.note
 }
 
 //line value_class_multi_field_nullable_members.kt:19:5
 func (b *BaseBase) SetNote(v rt.Opt[Segment]) {
 //line value_class_multi_field_nullable_members.kt:19:5
-	b.note_ = v
+	b.note = v
 }
 
 //line value_class_multi_field_nullable_members.kt:16:1
@@ -391,13 +391,13 @@ func SegmentOrNull_getIsSet(s rt.Opt[Segment]) bool {
 
 //line value_class_multi_field_nullable_members.kt:52:1
 type Wrap struct {
-	s_ *Segment
+	s *Segment
 }
 
 //line value_class_multi_field_nullable_members.kt:52:17
 func NewWrap(s *Segment) Wrap {
 //line value_class_multi_field_nullable_members.kt:52:18
-	w := Wrap{s_: s}
+	w := Wrap{s: s}
 //line value_class_multi_field_nullable_members.kt:52:17
 	return w
 }
@@ -405,24 +405,24 @@ func NewWrap(s *Segment) Wrap {
 //line value_class_multi_field_nullable_members.kt:52:18
 func (w Wrap) S() *Segment {
 //line value_class_multi_field_nullable_members.kt:52:18
-	return w.s_
+	return w.s
 }
 
 //line value_class_multi_field_nullable_members.kt:52:1
 func (w Wrap) String() string {
 //line value_class_multi_field_nullable_members.kt:52:1
-	return "Wrap(s=" + rt.Str(w.s_) + ")"
+	return "Wrap(s=" + rt.Str(w.s) + ")"
 }
 
 //line value_class_multi_field_nullable_members.kt:52:1
 func (w Wrap) HashCode() int {
 //line value_class_multi_field_nullable_members.kt:52:1
-	if w.s_ == nil {
+	if w.s == nil {
 //line value_class_multi_field_nullable_members.kt:52:1
 		return 0
 	}
 //line value_class_multi_field_nullable_members.kt:52:1
-	return w.s_.HashCode()
+	return w.s.HashCode()
 }
 
 //line value_class_multi_field_nullable_members.kt:52:1
@@ -435,7 +435,7 @@ func (w Wrap) Equals(other any) bool {
 //line value_class_multi_field_nullable_members.kt:52:1
 	_t1 := other.(Wrap)
 //line value_class_multi_field_nullable_members.kt:52:1
-	if !rt.EqPtr(w.s_, _t1.s_) {
+	if !rt.EqPtr(w.s, _t1.s) {
 //line value_class_multi_field_nullable_members.kt:52:1
 		return false
 	}

@@ -5,7 +5,8 @@ package gokotlin.goast
  *
  * A name in a scope position is every [String] field of the AST classes except the few that are not resolved in Go's scopes: literal text ([BasicLit.value]),
  * operators, struct tags, the selected name of a selector, the names of struct fields and interface methods, labels (a namespace of their own), file names of
- * positions, and the name that a top-level declaration declares (a use of it inside is an [Ident]) ([NOT_SCOPED]); these must stay as they are. [GoType.Any] is the predeclared `any`. A new node class with a [String] field is therefore treated as naming something in scope, which
+ * positions, the name that a top-level declaration declares (a use of it inside is an [Ident]) ([NOT_SCOPED]), and the field name that keys a struct literal
+ * ([KeyValue.field], P-410); these must stay as they are. [GoType.Any] is the predeclared `any`. A new node class with a [String] field is therefore treated as naming something in scope, which
  * is the cautious reading: it can only keep a name from changing.
  *
  * The walk reads the fields of the AST classes (data classes of this package) and the lists of them, like [Qualifiers].
@@ -30,6 +31,8 @@ object ScopeNames {
                 is GoType.Any -> { found += "any"; return }
             }
             if (x.javaClass.packageName != "gokotlin.goast" || x.javaClass.isEnum || seen.put(x, true) != null) return
+            // P-410 (Q607): the field name that keys a struct literal is no name of a scope
+            if (x is KeyValue && x.field) { visit(x.value); return }
             for (f in fields(x.javaClass)) {
                 val v = f.get(x)
                 if (v is String) { if (scoped(x.javaClass, f.name)) found += v } else visit(v)
@@ -64,6 +67,8 @@ object ScopeNames {
             if (a.javaClass != b.javaClass) return false
             if (a is GoType.Any) return pair("any", "any") && a.pos == (b as GoType.Any).pos
             if (a.javaClass.packageName != "gokotlin.goast" || a.javaClass.isEnum || a is SourcePos) return a == b
+            // P-410 (Q607): a field key stays as it is (not renamed, not paired with a name of a scope)
+            if (a is KeyValue && (a.field || (b as KeyValue).field)) return b is KeyValue && a.field == b.field && a.key == b.key && a.pos == b.pos && same(a.value, b.value)
             for (f in fields(a.javaClass)) {
                 val x = f.get(a)
                 val y = f.get(b)

@@ -86,13 +86,13 @@ type Base interface {
 //line nullable_smart_cast_final_class.kt:23:1
 type BaseBase struct {
 	self Base
-	id_  int
+	id   int
 }
 
 //line nullable_smart_cast_final_class.kt:23:16
 func initBase(b *BaseBase, id int) {
 //line nullable_smart_cast_final_class.kt:23:17
-	b.id_ = id
+	b.id = id
 }
 
 //line nullable_smart_cast_final_class.kt:23:16
@@ -113,7 +113,7 @@ func (b *BaseBase) isBase() {}
 //line nullable_smart_cast_final_class.kt:23:17
 func (b *BaseBase) Id() int {
 //line nullable_smart_cast_final_class.kt:23:17
-	return b.id_
+	return b.id
 }
 
 //line nullable_smart_cast_final_class.kt:23:1

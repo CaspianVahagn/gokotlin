@@ -51,13 +51,13 @@ type BoxItem_2 interface {
 //line nested_marker_clash.kt:2:5
 type BoxItem_2Base struct {
 	self BoxItem_2
-	id_  int
+	id   int
 }
 
 //line nested_marker_clash.kt:2:20
 func initBoxItem_2(i *BoxItem_2Base, id int) {
 //line nested_marker_clash.kt:2:21
-	i.id_ = id
+	i.id = id
 }
 
 //line nested_marker_clash.kt:2:20
@@ -78,7 +78,7 @@ func (i *BoxItem_2Base) isBoxItem_2() {}
 //line nested_marker_clash.kt:2:21
 func (i *BoxItem_2Base) Id() int {
 //line nested_marker_clash.kt:2:21
-	return i.id_
+	return i.id
 }
 
 //line nested_marker_clash.kt:2:5
@@ -94,14 +94,14 @@ type BoxItem interface {
 
 //line nested_marker_clash.kt:5:1
 type BoxItemBase struct {
-	self   BoxItem
-	label_ string
+	self  BoxItem
+	label string
 }
 
 //line nested_marker_clash.kt:5:19
 func initBoxItem(b *BoxItemBase, label string) {
 //line nested_marker_clash.kt:5:20
-	b.label_ = label
+	b.label = label
 }
 
 //line nested_marker_clash.kt:5:19
@@ -122,7 +122,7 @@ func (b *BoxItemBase) isBoxItem() {}
 //line nested_marker_clash.kt:5:20
 func (b *BoxItemBase) Label() string {
 //line nested_marker_clash.kt:5:20
-	return b.label_
+	return b.label
 }
 
 //line nested_marker_clash.kt:5:1

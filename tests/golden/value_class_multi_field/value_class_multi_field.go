@@ -166,20 +166,20 @@ type Named interface {
 }
 
 type Label struct {
-	name_  string
+	name   string
 	Weight int
 }
 
 //line value_class_multi_field.kt:29:18
 func NewLabel(name string, weight int) Label {
 //line value_class_multi_field.kt:29:46
-	return Label{name_: name, Weight: weight}
+	return Label{name: name, Weight: weight}
 }
 
 //line value_class_multi_field.kt:29:28
 func (l Label) Name() string {
 //line value_class_multi_field.kt:29:28
-	return l.name_
+	return l.name
 }
 
 //line value_class_multi_field.kt:30:14
@@ -191,13 +191,13 @@ func (l Label) Size() int {
 //line value_class_multi_field.kt:29:1
 func (l Label) String() string {
 //line value_class_multi_field.kt:29:1
-	return "Label(name=" + l.name_ + ", weight=" + strconv.Itoa(l.Weight) + ")"
+	return "Label(name=" + l.name + ", weight=" + strconv.Itoa(l.Weight) + ")"
 }
 
 //line value_class_multi_field.kt:29:1
 func (l Label) HashCode() int {
 //line value_class_multi_field.kt:29:1
-	result := rt.HashString(l.name_)
+	result := rt.HashString(l.name)
 //line value_class_multi_field.kt:29:1
 	result = result*31 + rt.HashInt(l.Weight)
 //line value_class_multi_field.kt:29:1
@@ -214,7 +214,7 @@ func (l Label) Equals(other any) bool {
 //line value_class_multi_field.kt:29:1
 	_t1 := other.(Label)
 //line value_class_multi_field.kt:29:1
-	if l.name_ != _t1.name_ {
+	if l.name != _t1.name {
 //line value_class_multi_field.kt:29:1
 		return false
 	}

@@ -48,7 +48,7 @@ package model
 
 // lateinit, a @Throws member
 @gokotlin.internal.GoHeaderNames("type=Session", "new=NewSession") class Session {
-    @gokotlin.internal.GoHeaderNames("field=user_", "lateinit=userSet", "get=User", "set=SetUser") lateinit var user: String
+    @gokotlin.internal.GoHeaderNames("field=user", "lateinit=userSet", "get=User", "set=SetUser") lateinit var user: String
 
     @gokotlin.internal.GoHeaderNames("method=Check", "throws=check") @Throws(IllegalStateException::class)
     fun check(): Int

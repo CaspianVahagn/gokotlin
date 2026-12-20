@@ -16,20 +16,20 @@ type Node interface {
 
 //line cast_inline.kt:8:1
 type Text struct {
-	V     int
-	next_ Node
+	V    int
+	next Node
 }
 
 //line cast_inline.kt:8:11
 func NewText(v int) *Text {
 //line cast_inline.kt:8:11
-	return &Text{V: v, next_: nil}
+	return &Text{V: v, next: nil}
 }
 
 //line cast_inline.kt:9:14
 func (t *Text) Next() Node {
 //line cast_inline.kt:9:14
-	return t.next_
+	return t.next
 }
 
 //line cast_inline.kt:8:1
@@ -37,19 +37,19 @@ func (t *Text) IsNode_() {}
 
 //line cast_inline.kt:12:1
 type Other struct {
-	next_ Node
+	next Node
 }
 
 //line cast_inline.kt:12:1
 func NewOther() *Other {
 //line cast_inline.kt:12:1
-	return &Other{next_: nil}
+	return &Other{next: nil}
 }
 
 //line cast_inline.kt:13:14
 func (o *Other) Next() Node {
 //line cast_inline.kt:13:14
-	return o.next_
+	return o.next
 }
 
 //line cast_inline.kt:12:1

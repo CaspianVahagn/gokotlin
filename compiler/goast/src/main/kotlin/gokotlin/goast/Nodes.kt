@@ -373,7 +373,11 @@ data class Binary(val op: String, val l: GoExpr, val r: GoExpr, override val pos
 
 data class Paren(val x: GoExpr, override val pos: SourcePos? = null) : GoExpr
 data class Star(val x: GoExpr, override val pos: SourcePos? = null) : GoExpr
-data class KeyValue(val key: GoExpr, val value: GoExpr, override val pos: SourcePos? = null) : GoExpr
+/**
+ * `key: value` of a composite literal. [field]: the key is the name of a field of a struct literal (`&Task{tasks: ts}`), which Go resolves in the struct type, not
+ * in a scope ([ScopeNames], P-410 Q607); false for the key expression of a map or index literal, and whenever the literal's kind is not known (a template).
+ */
+data class KeyValue(val key: GoExpr, val value: GoExpr, override val pos: SourcePos? = null, val field: Boolean = false) : GoExpr
 
 /** `T(x)`. */
 data class Conversion(val type: GoType, val x: GoExpr, override val pos: SourcePos? = null) : GoExpr

@@ -54,14 +54,14 @@ type Base interface {
 
 //line local_any_declared_type.kt:7:1
 type BaseBase struct {
-	self  Base
-	name_ string
+	self Base
+	name string
 }
 
 //line local_any_declared_type.kt:7:16
 func initBase(b *BaseBase, name string) {
 //line local_any_declared_type.kt:7:17
-	b.name_ = name
+	b.name = name
 }
 
 //line local_any_declared_type.kt:7:16
@@ -82,7 +82,7 @@ func (b *BaseBase) isBase() {}
 //line local_any_declared_type.kt:7:17
 func (b *BaseBase) Name() string {
 //line local_any_declared_type.kt:7:17
-	return b.name_
+	return b.name
 }
 
 //line local_any_declared_type.kt:7:1

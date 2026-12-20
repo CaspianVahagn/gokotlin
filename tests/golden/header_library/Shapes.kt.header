@@ -28,7 +28,7 @@ package lib
     @gokotlin.internal.GoHeaderNames("func=Named_Short", "method=Short") fun short(): kotlin.String { kotlin.TODO() }
 }
 
-@gokotlin.internal.GoHeaderNames("type=Animal", "base=AnimalBase", "setself=SetAnimalSelf", "marker=isAnimal", "baseof=animalBase", "new=NewAnimal", "init=InitAnimal") open class Animal(@gokotlin.internal.GoHeaderNames("field=legs_", "get=Legs") val legs: Int = 4) : Named {
+@gokotlin.internal.GoHeaderNames("type=Animal", "base=AnimalBase", "setself=SetAnimalSelf", "marker=isAnimal", "baseof=animalBase", "new=NewAnimal", "init=InitAnimal") open class Animal(@gokotlin.internal.GoHeaderNames("field=legs", "get=Legs") val legs: Int = 4) : Named {
     @gokotlin.internal.GoHeaderNames("get=Name") override val name: String get() = kotlin.TODO()
     @gokotlin.internal.GoHeaderNames("method=Sound") open fun sound(): kotlin.String
 }

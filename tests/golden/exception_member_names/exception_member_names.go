@@ -68,8 +68,8 @@ type Base interface {
 //line exception_member_names.kt:8:1
 type BaseBase struct {
 	rt.RuntimeExceptionBase
-	self      Base
-	message2_ string
+	self     Base
+	message2 string
 }
 
 //line exception_member_names.kt:8:16
@@ -77,7 +77,7 @@ func initBase(b *BaseBase, message2 string) {
 //line exception_member_names.kt:8:1
 	rt.InitThrowable(&b.ThrowableBase, b.self, rt.Ptr(message2), nil)
 //line exception_member_names.kt:8:17
-	b.message2_ = message2
+	b.message2 = message2
 }
 
 //line exception_member_names.kt:8:16
@@ -98,7 +98,7 @@ func (b *BaseBase) isBase() {}
 //line exception_member_names.kt:8:17
 func (b *BaseBase) Message2() string {
 //line exception_member_names.kt:8:17
-	return b.message2_
+	return b.message2
 }
 
 //line exception_member_names.kt:9:10

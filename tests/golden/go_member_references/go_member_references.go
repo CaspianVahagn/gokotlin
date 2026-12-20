@@ -85,14 +85,14 @@ type Animal interface {
 
 //line go_member_references.kt:27:1
 type AnimalBase struct {
-	self  Animal
-	name_ string
+	self Animal
+	name string
 }
 
 //line go_member_references.kt:27:18
 func initAnimal(a *AnimalBase, name string) {
 //line go_member_references.kt:27:19
-	a.name_ = name
+	a.name = name
 }
 
 //line go_member_references.kt:27:18
@@ -113,7 +113,7 @@ func (a *AnimalBase) isAnimal() {}
 //line go_member_references.kt:27:19
 func (a *AnimalBase) Name() string {
 //line go_member_references.kt:27:19
-	return a.name_
+	return a.name
 }
 
 //line go_member_references.kt:28:10

@@ -234,14 +234,14 @@ type Shape interface {
 
 //line ../Lib.kt:53:1
 type ShapeBase struct {
-	self   Shape
-	sides_ int
+	self  Shape
+	sides int
 }
 
 //line ../Lib.kt:53:17
 func InitShape(s *ShapeBase, sides int) {
 //line ../Lib.kt:53:18
-	s.sides_ = sides
+	s.sides = sides
 }
 
 //line ../Lib.kt:53:17
@@ -279,7 +279,7 @@ func SetShapeSelf(s *ShapeBase, self Shape) {
 //line ../Lib.kt:53:18
 func (s *ShapeBase) Sides() int {
 //line ../Lib.kt:53:18
-	return s.sides_
+	return s.sides
 }
 
 //line ../Lib.kt:53:1

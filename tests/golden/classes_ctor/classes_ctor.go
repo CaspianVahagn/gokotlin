@@ -64,7 +64,7 @@ func (r *Rect) Describe() string {
 type Node struct {
 	Value  int
 	Next   *Node
-	tag_   string
+	tag    string
 	tagSet bool
 }
 
@@ -82,13 +82,13 @@ func (n *Node) Tag() string {
 		rt.LateinitFailed("tag")
 	}
 //line classes_ctor.kt:21:14
-	return n.tag_
+	return n.tag
 }
 
 //line classes_ctor.kt:21:14
 func (n *Node) SetTag(v string) {
 //line classes_ctor.kt:21:14
-	n.tag_ = v
+	n.tag = v
 //line classes_ctor.kt:21:14
 	n.tagSet = true
 }

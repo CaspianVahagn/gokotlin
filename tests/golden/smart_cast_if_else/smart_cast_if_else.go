@@ -17,7 +17,7 @@ type Node interface {
 
 //line smart_cast_if_else.kt:7:1
 type Text struct {
-	id_   int
+	id    int
 	Start int
 	Stop  int
 }
@@ -25,13 +25,13 @@ type Text struct {
 //line smart_cast_if_else.kt:7:11
 func NewText(id int, start int, stop int) *Text {
 //line smart_cast_if_else.kt:7:11
-	return &Text{id_: id, Start: start, Stop: stop}
+	return &Text{id: id, Start: start, Stop: stop}
 }
 
 //line smart_cast_if_else.kt:7:21
 func (t *Text) Id() int {
 //line smart_cast_if_else.kt:7:21
-	return t.id_
+	return t.id
 }
 
 //line smart_cast_if_else.kt:8:5
@@ -45,19 +45,19 @@ func (t *Text) IsNode_() {}
 
 //line smart_cast_if_else.kt:11:1
 type Block struct {
-	id_ int
+	id int
 }
 
 //line smart_cast_if_else.kt:11:12
 func NewBlock(id int) *Block {
 //line smart_cast_if_else.kt:11:12
-	return &Block{id_: id}
+	return &Block{id: id}
 }
 
 //line smart_cast_if_else.kt:11:22
 func (b *Block) Id() int {
 //line smart_cast_if_else.kt:11:22
-	return b.id_
+	return b.id
 }
 
 //line smart_cast_if_else.kt:11:1

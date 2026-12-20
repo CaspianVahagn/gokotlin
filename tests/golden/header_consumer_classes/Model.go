@@ -432,7 +432,7 @@ func SetNamed(value string) {
 
 //line ../Model.kt:52:1
 type Session struct {
-	user_   string
+	user    string
 	userSet bool
 }
 
@@ -450,13 +450,13 @@ func (s *Session) User() string {
 		rt.LateinitFailed("user")
 	}
 //line ../Model.kt:53:14
-	return s.user_
+	return s.user
 }
 
 //line ../Model.kt:53:14
 func (s *Session) SetUser(v string) {
 //line ../Model.kt:53:14
-	s.user_ = v
+	s.user = v
 //line ../Model.kt:53:14
 	s.userSet = true
 }

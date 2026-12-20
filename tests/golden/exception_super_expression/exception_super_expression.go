@@ -271,8 +271,8 @@ type Mid interface {
 //line exception_super_expression.kt:26:1
 type MidBase struct {
 	AppExBase
-	self   Mid
-	count_ int
+	self  Mid
+	count int
 }
 
 //line exception_super_expression.kt:26:15
@@ -293,7 +293,7 @@ func initMid(m *MidBase, parts []string) {
 	}
 //line exception_super_expression.kt:26:1
 	initAppEx(&m.AppExBase, result)
-	m.count_ = len(parts)
+	m.count = len(parts)
 }
 
 //line exception_super_expression.kt:26:15
@@ -316,7 +316,7 @@ func (m *MidBase) isMid() {}
 //line exception_super_expression.kt:27:5
 func (m *MidBase) Count() int {
 //line exception_super_expression.kt:27:5
-	return m.count_
+	return m.count
 }
 
 //line exception_super_expression.kt:26:1

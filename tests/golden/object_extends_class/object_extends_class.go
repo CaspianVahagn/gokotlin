@@ -18,14 +18,14 @@ type Greeter interface {
 
 //line object_extends_class.kt:1:1
 type GreeterBase struct {
-	self      Greeter
-	greeting_ string
+	self     Greeter
+	greeting string
 }
 
 //line object_extends_class.kt:1:23
 func initGreeter(g *GreeterBase, greeting string) {
 //line object_extends_class.kt:1:24
-	g.greeting_ = greeting
+	g.greeting = greeting
 }
 
 //line object_extends_class.kt:1:1
@@ -34,13 +34,13 @@ func (g *GreeterBase) isGreeter() {}
 //line object_extends_class.kt:1:24
 func (g *GreeterBase) Greeting() string {
 //line object_extends_class.kt:1:24
-	return g.greeting_
+	return g.greeting
 }
 
 //line object_extends_class.kt:3:10
 func (g *GreeterBase) Greet() string {
 //line object_extends_class.kt:3:56
-	return g.greeting_ + ", " + g.self.Name()
+	return g.greeting + ", " + g.self.Name()
 }
 
 //line object_extends_class.kt:1:1
@@ -114,16 +114,16 @@ type Counter interface {
 
 //line object_extends_class.kt:11:1
 type CounterBase struct {
-	self   Counter
-	start_ int
-	count_ int
+	self  Counter
+	start int
+	count int
 }
 
 //line object_extends_class.kt:11:19
 func initCounter(c *CounterBase, start int) {
 //line object_extends_class.kt:11:20
-	c.start_ = start
-	c.count_ = c.start_
+	c.start = start
+	c.count = c.start
 }
 
 //line object_extends_class.kt:11:19
@@ -144,25 +144,25 @@ func (c *CounterBase) isCounter() {}
 //line object_extends_class.kt:11:20
 func (c *CounterBase) Start() int {
 //line object_extends_class.kt:11:20
-	return c.start_
+	return c.start
 }
 
 //line object_extends_class.kt:12:5
 func (c *CounterBase) Count() int {
 //line object_extends_class.kt:12:5
-	return c.count_
+	return c.count
 }
 
 //line object_extends_class.kt:12:5
 func (c *CounterBase) SetCount(v int) {
 //line object_extends_class.kt:12:5
-	c.count_ = v
+	c.count = v
 }
 
 //line object_extends_class.kt:13:10
 func (c *CounterBase) Next() int {
-	c.count_++
-	return c.count_
+	c.count++
+	return c.count
 }
 
 //line object_extends_class.kt:11:1

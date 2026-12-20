@@ -129,17 +129,17 @@ type Holder[T any] interface {
 
 //line ../More.kt:26:1
 type HolderBase[T any] struct {
-	self  Holder[T]
-	v_    T
-	list_ []T
+	self Holder[T]
+	v    T
+	list []T
 }
 
 //line ../More.kt:26:21
 func InitHolder[T any](h *HolderBase[T], v T, list []T) {
 //line ../More.kt:26:22
-	h.v_ = v
+	h.v = v
 //line ../More.kt:26:32
-	h.list_ = list
+	h.list = list
 }
 
 //line ../More.kt:26:21
@@ -177,19 +177,19 @@ func SetHolderSelf[T any](h *HolderBase[T], self Holder[T]) {
 //line ../More.kt:26:22
 func (h *HolderBase[T]) V() T {
 //line ../More.kt:26:22
-	return h.v_
+	return h.v
 }
 
 //line ../More.kt:26:32
 func (h *HolderBase[T]) List() []T {
 //line ../More.kt:26:32
-	return h.list_
+	return h.list
 }
 
 //line ../More.kt:27:5
 func (h *HolderBase[T]) Size() int {
 //line ../More.kt:27:27
-	return len(h.list_)
+	return len(h.list)
 }
 
 //line ../More.kt:26:52

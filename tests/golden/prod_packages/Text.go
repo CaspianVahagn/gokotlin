@@ -13,7 +13,7 @@ type BlockReader interface {
 
 //line ../Text.kt:10:1
 type blockReaderImpl struct {
-	position_ int
+	position int
 }
 
 //line ../Text.kt:8:1
@@ -24,19 +24,19 @@ type BlockReaderImpl_ = blockReaderImpl
 //line ../Text.kt:10:1
 func newBlockReaderImpl() *blockReaderImpl {
 //line ../Text.kt:10:1
-	return &blockReaderImpl{position_: 0}
+	return &blockReaderImpl{position: 0}
 }
 
 //line ../Text.kt:11:14
 func (b *blockReaderImpl) Position() int {
 //line ../Text.kt:11:14
-	return b.position_
+	return b.position
 }
 
 //line ../Text.kt:11:14
 func (b *blockReaderImpl) SetPosition(v int) {
 //line ../Text.kt:11:14
-	b.position_ = v
+	b.position = v
 }
 
 //line ../Text.kt:12:14

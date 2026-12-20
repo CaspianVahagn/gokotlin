@@ -21,13 +21,13 @@ type Wrapper[T any] interface {
 //line generics_open.kt:1:1
 type WrapperBase[T any] struct {
 	self Wrapper[T]
-	v_   T
+	v    T
 }
 
 //line generics_open.kt:1:22
 func initWrapper[T any](w *WrapperBase[T], v T) {
 //line generics_open.kt:1:23
-	w.v_ = v
+	w.v = v
 }
 
 //line generics_open.kt:1:22
@@ -48,7 +48,7 @@ func (w *WrapperBase[T]) isWrapper() {}
 //line generics_open.kt:1:23
 func (w *WrapperBase[T]) V() T {
 //line generics_open.kt:1:23
-	return w.v_
+	return w.v
 }
 
 //line generics_open.kt:2:10
@@ -60,13 +60,13 @@ func (w *WrapperBase[T]) Describe() string {
 //line generics_open.kt:3:5
 func (w *WrapperBase[T]) Show() string {
 //line generics_open.kt:3:32
-	return rt.ToStringNull(w.v_)
+	return rt.ToStringNull(w.v)
 }
 
 //line generics_open.kt:4:10
 func (w *WrapperBase[T]) Get() T {
 //line generics_open.kt:4:26
-	return w.v_
+	return w.v
 }
 
 //line generics_open.kt:5:5
@@ -139,7 +139,7 @@ type Mid[A, B any] interface {
 type MidBase[A, B any] struct {
 	WrapperBase[A]
 	self Mid[A, B]
-	b_   B
+	b    B
 }
 
 //line generics_open.kt:17:21
@@ -147,7 +147,7 @@ func initMid_2[A, B any](m *MidBase[A, B], a A, b B) {
 //line generics_open.kt:17:1
 	initWrapper(&m.WrapperBase, a)
 //line generics_open.kt:17:28
-	m.b_ = b
+	m.b = b
 }
 
 //line generics_open.kt:17:21
@@ -190,13 +190,13 @@ func (m *MidBase[A, B]) isMid() {}
 //line generics_open.kt:17:28
 func (m *MidBase[A, B]) B() B {
 //line generics_open.kt:17:28
-	return m.b_
+	return m.b
 }
 
 //line generics_open.kt:19:14
 func (m *MidBase[A, B]) Describe() string {
 //line generics_open.kt:19:74
-	return "mid " + m.WrapperBase.Describe() + "," + rt.ToStringNull(m.b_)
+	return "mid " + m.WrapperBase.Describe() + "," + rt.ToStringNull(m.b)
 }
 
 type Leaf struct {
@@ -251,14 +251,14 @@ type Shape[T any] interface {
 
 //line generics_open.kt:28:1
 type ShapeBase[T any] struct {
-	self  Shape[T]
-	name_ string
+	self Shape[T]
+	name string
 }
 
 //line generics_open.kt:28:24
 func initShape[T any](s *ShapeBase[T], name string) {
 //line generics_open.kt:28:25
-	s.name_ = name
+	s.name = name
 }
 
 //line generics_open.kt:28:1
@@ -267,13 +267,13 @@ func (s *ShapeBase[T]) isShape() {}
 //line generics_open.kt:28:25
 func (s *ShapeBase[T]) Name() string {
 //line generics_open.kt:28:25
-	return s.name_
+	return s.name
 }
 
 //line generics_open.kt:30:10
 func (s *ShapeBase[T]) Label() string {
 //line generics_open.kt:30:51
-	return s.name_ + "=" + rt.ToStringNull(s.self.Area())
+	return s.name + "=" + rt.ToStringNull(s.self.Area())
 }
 
 type Sq struct {

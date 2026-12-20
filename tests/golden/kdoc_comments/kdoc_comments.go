@@ -126,14 +126,14 @@ type Base interface {
 
 //line kdoc_comments.kt:52:1
 type BaseBase struct {
-	self   Base
-	label_ string
+	self  Base
+	label string
 }
 
 //line kdoc_comments.kt:52:16
 func initBase(b *BaseBase, label string) {
 //line kdoc_comments.kt:54:10
-	b.label_ = label
+	b.label = label
 }
 
 //line kdoc_comments.kt:52:16
@@ -156,7 +156,7 @@ func (b *BaseBase) isBase() {}
 // The label.
 func (b *BaseBase) Label() string {
 //line kdoc_comments.kt:54:10
-	return b.label_
+	return b.label
 }
 
 //line kdoc_comments.kt:55:1

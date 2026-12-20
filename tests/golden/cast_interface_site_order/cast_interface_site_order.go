@@ -25,7 +25,7 @@ type Inline interface {
 
 //line cast_interface_site_order.kt:13:1
 type Text struct {
-	id_ int
+	id  int
 	S   string
 	Nxt any
 }
@@ -33,13 +33,13 @@ type Text struct {
 //line cast_interface_site_order.kt:13:11
 func NewText(id int, s string, nxt any) *Text {
 //line cast_interface_site_order.kt:13:11
-	return &Text{id_: id, S: s, Nxt: nxt}
+	return &Text{id: id, S: s, Nxt: nxt}
 }
 
 //line cast_interface_site_order.kt:13:21
 func (t *Text) Id() int {
 //line cast_interface_site_order.kt:13:21
-	return t.id_
+	return t.id
 }
 
 //line cast_interface_site_order.kt:14:14
@@ -62,19 +62,19 @@ func (t *Text) IsNode_() {}
 
 //line cast_interface_site_order.kt:18:1
 type Block struct {
-	id_ int
+	id int
 }
 
 //line cast_interface_site_order.kt:18:12
 func NewBlock(id int) *Block {
 //line cast_interface_site_order.kt:18:12
-	return &Block{id_: id}
+	return &Block{id: id}
 }
 
 //line cast_interface_site_order.kt:18:22
 func (b *Block) Id() int {
 //line cast_interface_site_order.kt:18:22
-	return b.id_
+	return b.id
 }
 
 //line cast_interface_site_order.kt:18:1

@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.Builtins
 import gokotlin.backend.TypeMapper
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.descriptors.ClassKind
@@ -23,10 +24,12 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
  *
  * - [Zero.Declared]: Go's zero value is the Kotlin value: a primitive or `String` (`0`, `""`, `false`), a read-only `List` / `Collection` / `Set` / `Map` (a nil slice or
  *   map reads as empty and is never written), a named Go number type (`time.Duration`), a named Go slice type, and every nullable type whose Go form has `nil` as null
- *   (a box `*int64`, a Go struct pointer, an interface, a nullable collection). A variable initialised with it is Go's `var v T`; elsewhere it is `*new(T)`.
+ *   (a box `*int64`, a Go struct pointer, an interface, a nullable collection). A variable initialised with it is Go's `var v T`; elsewhere it is `*new(T)`, which
+ *   [GoTidy] writes as the literal where the value is only stored (P-410).
  * - [Zero.Struct]: a Go struct is held by its pointer, whose zero value (`nil`) is no non-null value; the zero struct `&pkg.T{}` is (what `T()` makes, GoCalls).
+ * - [Zero.Empty] (P-410, Q710): a non-null array (a nil slice is the `null` of a nullable array) and a hash-keyed `Set` / `Map` (a nil `*rt.HashSet`): the empty value.
  * - [Zero.Rejected]: everything else, with the reason. A class of the program, also nullable (an object that Go allocates through `ptr(v)`, `new(T)`, skips the constructor,
- *   its defaults and `init`, spec 08 section 0.5), and so any type of the program (interface, enum, object); a non-null interface, function type, `Any` or array (nil); a
+ *   its defaults and `init`, spec 08 section 0.5), and so any type of the program (interface, enum, object); a non-null interface, function type or `Any` (nil); a
  *   mutable collection (a nil `*[]E`, a nil map that panics on a write); a named Go map or function type; a generic Go type; a type parameter (the Go function of an
  *   inline function that a reference names, whose type is not known).
  */
@@ -34,6 +37,8 @@ object ZeroValues {
     sealed interface Zero {
         data object Declared : Zero
         data object Struct : Zero
+        /** P-410 (Q710): Go's zero value is no Kotlin value, an empty one is: a non-null array (a nil slice would be `null` of `IntArray?`), a hash-keyed `Set` / `Map`. */
+        data object Empty : Zero
         data class Rejected(val why: String) : Zero
     }
 
@@ -72,16 +77,22 @@ object ZeroValues {
             return when (TypeMapper.map(t)) {
                 is GoType.Slice, is GoType.Map -> Zero.Declared
                 null -> rejected("the collection has no Go type")
-                // a set or map of keys stored by hash code (`*rt.HashMap`, P-25): a nil pointer
-                else -> rejected("the collection is a Go pointer (its keys are stored by hash code), whose zero value is nil; use $shown? if null is meant")
+                // P-410 (Q710): a set or map of keys stored by hash code (`*rt.HashMap`, P-25) is a pointer whose nil is no set: the empty one (`rt.HashSetOf[E]()`)
+                else -> if (hashed(t) != null) Zero.Empty else rejected("the collection is a Go pointer, whose zero value is nil; use $shown? if null is meant")
             }
         }
+        // P-410 (Q710): an array is a Go slice whose nil is the `null` of the nullable array: the empty slice (`[]int{}`), as `IntArray(0)`
+        if (fq != null && Builtins.isArrayClass(fq)) return if (TypeMapper.map(t) is GoType.Slice) Zero.Empty else rejected("the array has no Go type")
         if (collection != null && collection.startsWith("Mutable")) {
             return rejected("Go's zero value of a mutable collection (a nil `*[]E`, a nil map) cannot be written to; use the read-only type (List, Set, Map), or a variable that holds an empty collection")
         }
         TypeMapper.goClass(t)?.let { c -> return goClass(c)?.let(::rejected) ?: if (GoStub.isStruct(c)) Zero.Struct else Zero.Declared }
         return rejected("Go's zero value of the type (nil) is no non-null value of it; use $shown? if null is meant")
     }
+
+    /** P-410 (Q710): the `rt.HashSet` / `rt.HashMap` type that the hash-keyed collection [t] is, null for any other type. */
+    fun hashed(t: IrType): GoType.Named? =
+        ((TypeMapper.map(t) as? GoType.Pointer)?.elem as? GoType.Named)?.takeIf { it.pkg == "rt" && (it.name == "HashSet" || it.name == "HashMap") }
 
     /** Why a type of the program has no zero value: an object that Go makes skips what Kotlin runs to make one (spec 08 section 0.5). */
     private fun userClass(c: IrClass): String {

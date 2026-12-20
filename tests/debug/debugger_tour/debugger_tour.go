@@ -19,14 +19,14 @@ type Shape interface {
 
 //line debugger_tour.kt:3:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line debugger_tour.kt:3:17
 func initShape(s *ShapeBase, name string) {
 //line debugger_tour.kt:3:18
-	s.name_ = name
+	s.name = name
 }
 
 //line debugger_tour.kt:3:17
@@ -47,7 +47,7 @@ func (s *ShapeBase) isShape() {}
 //line debugger_tour.kt:3:18
 func (s *ShapeBase) Name() string {
 //line debugger_tour.kt:3:18
-	return s.name_
+	return s.name
 }
 
 //line debugger_tour.kt:4:10
@@ -59,7 +59,7 @@ func (s *ShapeBase) Area() int {
 //line debugger_tour.kt:5:10
 func (s *ShapeBase) Describe() string {
 //line debugger_tour.kt:5:54
-	return s.name_ + " " + strconv.Itoa(s.self.Area())
+	return s.name + " " + strconv.Itoa(s.self.Area())
 }
 
 //line debugger_tour.kt:3:1
@@ -95,15 +95,15 @@ func (s *Square) Area() int {
 }
 
 type Counter struct {
-	label_ *rt.Lazy[string]
-	Total  int
+	label *rt.Lazy[string]
+	Total int
 }
 
 //line debugger_tour.kt:12:1
 func NewCounter() *Counter {
 //line debugger_tour.kt:12:1
 	c := &Counter{}
-	c.label_ = rt.NewLazy(func() string {
+	c.label = rt.NewLazy(func() string {
 //line debugger_tour.kt:13:42
 		return "counter"
 	})
@@ -116,7 +116,7 @@ func NewCounter() *Counter {
 //line debugger_tour.kt:13:5
 func (c *Counter) Label() string {
 //line debugger_tour.kt:13:26
-	return c.label_.Get()
+	return c.label.Get()
 }
 
 //line debugger_tour.kt:15:5

@@ -14,7 +14,7 @@ import (
 //line ../../../src/main/kotlin/Clean.kt:3:1
 
 // What a plain `clean` keeps below `build/gokt`: the built `gokt-bind` (`gokt-bind` by the CLI, `bin/` by the Gradle plugin) and the binding cache.
-var kEPT = []string{"gokt-bind", "gokt-api", "bin", "cache"}
+var kept = []string{"gokt-bind", "gokt-api", "bin", "cache"}
 
 //line ../../../src/main/kotlin/Clean.kt:6:1
 
@@ -48,7 +48,7 @@ func Clean(cwd string, all bool) int {
 	if IsDirectory(work) {
 		entries := ListNames(work)
 		for _, e := range entries {
-			if !all && slices.Contains(kEPT, e) {
+			if !all && slices.Contains(kept, e) {
 //line ../../../src/main/kotlin/Clean.kt:25:36
 				continue
 			}
@@ -67,7 +67,7 @@ func Clean(cwd string, all bool) int {
 //line ../../../src/main/kotlin/Clean.kt:29:28
 			for _, it := range entries {
 //line ../../../src/main/kotlin/Clean.kt:29:28
-				if slices.Contains(kEPT, it) {
+				if slices.Contains(kept, it) {
 //line ../../../src/main/kotlin/Clean.kt:29:28
 					holds = false
 //line ../../../src/main/kotlin/Clean.kt:29:28

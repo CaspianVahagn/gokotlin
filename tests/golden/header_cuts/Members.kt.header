@@ -19,7 +19,7 @@ package lib
 
 @gokotlin.internal.GoHeaderNames("func=Found") fun found(n: Int): Result
 
-@gokotlin.internal.GoHeaderNames("type=Meters", "toString.method=String", "hashCode.method=HashCode", "equals.method=Equals", "new=NewMeters") value class Meters(@gokotlin.internal.GoHeaderNames("field=m_", "get=M") val m: Int) {
+@gokotlin.internal.GoHeaderNames("type=Meters", "toString.method=String", "hashCode.method=HashCode", "equals.method=Equals", "new=NewMeters") value class Meters(@gokotlin.internal.GoHeaderNames("field=m", "get=M") val m: Int) {
     @gokotlin.internal.GoHeaderNames("method=Plus") operator fun plus(o: Meters): lib.Meters
 }
 

@@ -383,13 +383,13 @@ type Base interface {
 //line cast_constant_operand.kt:120:1
 type BaseBase struct {
 	self Base
-	n_   int
+	n    int
 }
 
 //line cast_constant_operand.kt:120:16
 func initBase(b *BaseBase, n int) {
 //line cast_constant_operand.kt:120:17
-	b.n_ = n
+	b.n = n
 }
 
 //line cast_constant_operand.kt:120:16
@@ -410,7 +410,7 @@ func (b *BaseBase) isBase() {}
 //line cast_constant_operand.kt:120:17
 func (b *BaseBase) N() int {
 //line cast_constant_operand.kt:120:17
-	return b.n_
+	return b.n
 }
 
 //line cast_constant_operand.kt:120:1

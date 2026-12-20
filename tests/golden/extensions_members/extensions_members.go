@@ -21,14 +21,14 @@ type Base interface {
 
 //line extensions_members.kt:1:1
 type BaseBase struct {
-	self  Base
-	name_ string
+	self Base
+	name string
 }
 
 //line extensions_members.kt:1:16
 func initBase(b *BaseBase, name string) {
 //line extensions_members.kt:1:17
-	b.name_ = name
+	b.name = name
 }
 
 //line extensions_members.kt:1:16
@@ -49,13 +49,13 @@ func (b *BaseBase) isBase() {}
 //line extensions_members.kt:1:17
 func (b *BaseBase) Name() string {
 //line extensions_members.kt:1:17
-	return b.name_
+	return b.name
 }
 
 //line extensions_members.kt:2:10
 func (b *BaseBase) F(i int) string {
 //line extensions_members.kt:2:54
-	return b.name_ + " base " + strconv.Itoa(i)
+	return b.name + " base " + strconv.Itoa(i)
 }
 
 //line extensions_members.kt:4:5

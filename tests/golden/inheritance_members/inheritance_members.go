@@ -31,18 +31,18 @@ type Node interface {
 //line inheritance_members.kt:1:1
 type NodeBase struct {
 	self    Node
-	id_     int
+	id      int
 	weight_ int
-	parent_ Node
+	parent  Node
 }
 
 //line inheritance_members.kt:1:20
 func initNode(n *NodeBase, id int) {
 //line inheritance_members.kt:1:21
-	n.id_ = id
+	n.id = id
 //line inheritance_members.kt:3:20
 	n.weight_ = 1
-	n.parent_ = nil
+	n.parent = nil
 }
 
 //line inheritance_members.kt:1:1
@@ -51,7 +51,7 @@ func (n *NodeBase) isNode() {}
 //line inheritance_members.kt:1:21
 func (n *NodeBase) Id() int {
 //line inheritance_members.kt:1:21
-	return n.id_
+	return n.id
 }
 
 //line inheritance_members.kt:3:20
@@ -63,18 +63,18 @@ func (n *NodeBase) weight() int {
 //line inheritance_members.kt:4:5
 func (n *NodeBase) Parent() Node {
 //line inheritance_members.kt:4:5
-	return n.parent_
+	return n.parent
 }
 
 //line inheritance_members.kt:4:5
 func (n *NodeBase) SetParent(v Node) {
 //line inheritance_members.kt:4:5
-	n.parent_ = v
+	n.parent = v
 }
 
 //line inheritance_members.kt:5:5
 func (n *NodeBase) Path() string {
-	p := n.parent_
+	p := n.parent
 	if p == nil {
 //line inheritance_members.kt:7:31
 		return n.self.Label()
@@ -86,12 +86,12 @@ func (n *NodeBase) Path() string {
 //line inheritance_members.kt:9:5
 func (n *NodeBase) Total() int {
 //line inheritance_members.kt:9:35
-	return n.self.weight() + n.id_
+	return n.self.weight() + n.id
 }
 
 //line inheritance_members.kt:10:5
 func (n *NodeBase) Attach(p Node) Node {
-	n.parent_ = p
+	n.parent = p
 	return n.self
 }
 
@@ -110,7 +110,7 @@ func (n *NodeBase) Twice(f func(Node) string) string {
 //line inheritance_members.kt:16:13
 func (n *NodeBase) secret() int {
 //line inheritance_members.kt:16:34
-	return n.id_ * 2
+	return n.id * 2
 }
 
 //line inheritance_members.kt:17:5
@@ -140,7 +140,7 @@ func init() {
 //line inheritance_members.kt:22:1
 type Leaf struct {
 	NodeBase
-	label_   string
+	label    string
 	weight_2 int
 }
 
@@ -153,7 +153,7 @@ func NewLeaf(id int, label string) *Leaf {
 //line inheritance_members.kt:22:1
 	initNode(&l.NodeBase, id)
 //line inheritance_members.kt:22:30
-	l.label_ = label
+	l.label = label
 	l.weight_2 = 5
 //line inheritance_members.kt:22:11
 	return l
@@ -162,7 +162,7 @@ func NewLeaf(id int, label string) *Leaf {
 //line inheritance_members.kt:22:30
 func (l *Leaf) Label() string {
 //line inheritance_members.kt:22:30
-	return l.label_
+	return l.label
 }
 
 //line inheritance_members.kt:23:14

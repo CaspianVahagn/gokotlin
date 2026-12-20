@@ -351,16 +351,16 @@ type shapesRect interface {
 //line local_class.kt:18:5
 type shapesRectBase struct {
 	self shapesRect
-	w_   int
-	h_   int
+	w    int
+	h    int
 }
 
 //line local_class.kt:18:20
 func initShapesRect(r *shapesRectBase, w int, h int) {
 //line local_class.kt:18:21
-	r.w_ = w
+	r.w = w
 //line local_class.kt:18:33
-	r.h_ = h
+	r.h = h
 }
 
 //line local_class.kt:18:20
@@ -381,25 +381,25 @@ func (r *shapesRectBase) isShapesRect() {}
 //line local_class.kt:18:21
 func (r *shapesRectBase) W() int {
 //line local_class.kt:18:21
-	return r.w_
+	return r.w
 }
 
 //line local_class.kt:18:33
 func (r *shapesRectBase) H() int {
 //line local_class.kt:18:33
-	return r.h_
+	return r.h
 }
 
 //line local_class.kt:19:18
 func (r *shapesRectBase) Area() int {
 //line local_class.kt:19:36
-	return r.w_ * r.h_
+	return r.w * r.h
 }
 
 //line local_class.kt:20:18
 func (r *shapesRectBase) String() string {
 //line local_class.kt:20:50
-	return "Rect(" + strconv.Itoa(r.w_) + " x " + strconv.Itoa(r.h_) + ")"
+	return "Rect(" + strconv.Itoa(r.w) + " x " + strconv.Itoa(r.h) + ")"
 }
 
 //line local_class.kt:18:5

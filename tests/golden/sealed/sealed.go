@@ -192,13 +192,13 @@ type Token interface {
 //line sealed.kt:37:1
 type TokenBase struct {
 	self Token
-	pos_ int
+	pos  int
 }
 
 //line sealed.kt:37:19
 func initToken(t *TokenBase, pos int) {
 //line sealed.kt:37:20
-	t.pos_ = pos
+	t.pos = pos
 }
 
 //line sealed.kt:37:1
@@ -207,13 +207,13 @@ func (t *TokenBase) isToken() {}
 //line sealed.kt:37:20
 func (t *TokenBase) Pos() int {
 //line sealed.kt:37:20
-	return t.pos_
+	return t.pos
 }
 
 //line sealed.kt:38:5
 func (t *TokenBase) Where() string {
 //line sealed.kt:38:38
-	return "at " + strconv.Itoa(t.pos_)
+	return "at " + strconv.Itoa(t.pos)
 }
 
 //line sealed.kt:37:1

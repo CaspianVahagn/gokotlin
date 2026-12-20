@@ -187,7 +187,7 @@
 <ul>
 <li>Exported names with a lower-case tail after an underscore (<code dir="auto">String_shout</code>, <code dir="auto">Box_map</code>, <code dir="auto">CounterCreate</code>) look unlike Go. <code dir="auto">@GoName</code> renames any of them; a PascalCase tail later would be an API change (Q293).</li>
 <li><code dir="auto">@GoName</code> renames one declaration. The Go names derived from a class name follow it (<code dir="auto">NewPt</code>, <code dir="auto">PtBase</code>, enum entries), but a finer rename of one enum entry is not possible (Q339).</li>
-<li>A local is renamed when the Go function it is in also uses the name it would hide, even where that use is outside the local’s block (Q599). The struct field behind accessor methods is <code dir="auto">name_</code> next to its method <code dir="auto">Name()</code>, a naming convention rather than a clash.</li>
+<li>A local is renamed when the Go function it is in also uses the name it would hide, even where that use is outside the local’s block (Q599). The struct field behind accessor methods is the property’s name (<code dir="auto">name</code> next to <code dir="auto">Name()</code>); it is <code dir="auto">name_</code> only where a member of the struct, of a struct it embeds or of a subclass in the package has that Go name (P-410).</li>
 <li>A top-level <code dir="auto">typealias</code> is not supported (Q287).</li>
 <li><code dir="auto">internal</code> is visible to Go consumers of a multi-package library.</li>
 </ul>

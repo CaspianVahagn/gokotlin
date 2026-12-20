@@ -114,10 +114,10 @@ func Secret() int {
 const LIMIT = 10
 
 //line ../Lib.kt:40:15
-const bASE = 2
+const base = 2
 
 //line ../Lib.kt:41:7
-const DOUBLE = bASE * LIMIT
+const DOUBLE = base * LIMIT
 
 //line ../Lib.kt:44:1
 func Numbers() []int {
@@ -131,7 +131,7 @@ var Table = map[string]int{"a": 1}
 //line ../Lib.kt:48:1
 type Counter struct {
 	Count    int
-	label_   string
+	label    string
 	labelSet bool
 }
 
@@ -164,13 +164,13 @@ func (c *Counter) Label() string {
 		rt.LateinitFailed("label")
 	}
 //line ../Lib.kt:52:14
-	return c.label_
+	return c.label
 }
 
 //line ../Lib.kt:52:14
 func (c *Counter) SetLabel(v string) {
 //line ../Lib.kt:52:14
-	c.label_ = v
+	c.label = v
 //line ../Lib.kt:52:14
 	c.labelSet = true
 }

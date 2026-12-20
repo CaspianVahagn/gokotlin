@@ -12,7 +12,7 @@ import (
 //line delegation_retry.kt:2:1
 type Holder struct {
 	Attempts int
-	v_       *rt.Lazy[int]
+	v        *rt.Lazy[int]
 }
 
 //line delegation_retry.kt:2:1
@@ -20,7 +20,7 @@ func NewHolder() *Holder {
 //line delegation_retry.kt:2:1
 	h := &Holder{Attempts: 0}
 //line delegation_retry.kt:5:5
-	h.v_ = rt.NewLazy(func() int {
+	h.v = rt.NewLazy(func() int {
 		h.Attempts++
 		fmt.Println("init " + strconv.Itoa(h.Attempts))
 		if h.Attempts == 1 {
@@ -37,7 +37,7 @@ func NewHolder() *Holder {
 //line delegation_retry.kt:5:5
 func (h *Holder) V() int {
 //line delegation_retry.kt:5:19
-	return h.v_.Get()
+	return h.v.Get()
 }
 
 //line delegation_retry.kt:13:1

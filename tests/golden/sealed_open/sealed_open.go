@@ -23,13 +23,13 @@ type Leaf interface {
 //line sealed_open.kt:2:1
 type LeafBase struct {
 	self Leaf
-	n_   int
+	n    int
 }
 
 //line sealed_open.kt:2:16
 func initLeaf(l *LeafBase, n int) {
 //line sealed_open.kt:2:17
-	l.n_ = n
+	l.n = n
 }
 
 //line sealed_open.kt:2:16
@@ -50,7 +50,7 @@ func (l *LeafBase) isLeaf() {}
 //line sealed_open.kt:2:17
 func (l *LeafBase) N() int {
 //line sealed_open.kt:2:17
-	return l.n_
+	return l.n
 }
 
 //line sealed_open.kt:2:1
@@ -106,14 +106,14 @@ type Box interface {
 
 //line sealed_open.kt:5:1
 type BoxBase struct {
-	self   Box
-	label_ string
+	self  Box
+	label string
 }
 
 //line sealed_open.kt:5:17
 func initBox(b *BoxBase, label string) {
 //line sealed_open.kt:5:18
-	b.label_ = label
+	b.label = label
 }
 
 //line sealed_open.kt:5:1
@@ -122,7 +122,7 @@ func (b *BoxBase) isBox() {}
 //line sealed_open.kt:5:18
 func (b *BoxBase) Label() string {
 //line sealed_open.kt:5:18
-	return b.label_
+	return b.label
 }
 
 //line sealed_open.kt:5:1

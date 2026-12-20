@@ -136,13 +136,13 @@ func NewParsed(text string) *Parsed {
 }
 
 //line go_twin_pair_results_kept.kt:43:14
-func (p *Parsed) Write_(p_ []int8) int {
+func (p_ *Parsed) Write_(p []int8) int {
 //line go_twin_pair_results_kept.kt:43:51
-	return len(p_)
+	return len(p)
 }
 
 //line go_twin_pair_results_kept.kt:44:14
-func (p *Parsed) Width_() (int, bool) {
+func (p_ *Parsed) Width_() (int, bool) {
 	var _t1 *rt.Pair[int, bool]
 //line go_twin_pair_results_kept.kt:45:9
 	func() {
@@ -162,12 +162,12 @@ func (p *Parsed) Width_() (int, bool) {
 			}
 //line go_twin_pair_results_kept.kt:45:9
 		}()
-		if len(p.text) == 0 {
+		if len(p_.text) == 0 {
 //line go_twin_pair_results_kept.kt:46:33
 			panic(rt.NewIllegalArgumentException(rt.Ptr("empty"), nil))
 		}
 //line go_twin_pair_results_kept.kt:47:13
-		_t1 = &rt.Pair[int, bool]{First: len(p.text), Second: true}
+		_t1 = &rt.Pair[int, bool]{First: len(p_.text), Second: true}
 //line go_twin_pair_results_kept.kt:45:9
 	}()
 //line go_twin_pair_results_kept.kt:47:13
@@ -175,29 +175,29 @@ func (p *Parsed) Width_() (int, bool) {
 }
 
 //line go_twin_pair_results_kept.kt:52:14
-func (p *Parsed) Precision() (int, bool) {
+func (p_ *Parsed) Precision() (int, bool) {
 //line go_twin_pair_results_kept.kt:52:66
 	return 0, false
 }
 
 //line go_twin_pair_results_kept.kt:53:14
-func (p *Parsed) Flag(c int) bool {
+func (p_ *Parsed) Flag(c int) bool {
 //line go_twin_pair_results_kept.kt:53:47
 	return false
 }
 
 //line go_twin_pair_results_kept.kt:43:14
-func (p *Parsed) Write(p_ []byte) (_r1 int, err error) {
+func (p_ *Parsed) Write(p []byte) (_r1 int, err error) {
 //line go_twin_pair_results_kept.kt:43:14
 	defer rt.CatchGo(&err)
 //line go_twin_pair_results_kept.kt:43:14
-	return p.Write_(rt.Int8s(p_)), nil
+	return p_.Write_(rt.Int8s(p)), nil
 }
 
 //line go_twin_pair_results_kept.kt:44:14
-func (p *Parsed) Width() (int, bool) {
+func (p_ *Parsed) Width() (int, bool) {
 //line go_twin_pair_results_kept.kt:44:14
-	return p.Width_()
+	return p_.Width_()
 }
 
 //line go_twin_pair_results_kept.kt:42:1

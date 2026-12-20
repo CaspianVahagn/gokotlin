@@ -22,16 +22,16 @@ type Sink interface {
 
 //line go_iface_open.kt:7:1
 type SinkBase struct {
-	self   Sink
-	out_   *strings.Builder
-	calls_ int
+	self  Sink
+	out_  *strings.Builder
+	calls int
 }
 
 //line go_iface_open.kt:7:16
 func initSink(s *SinkBase, out *strings.Builder) {
 //line go_iface_open.kt:7:27
 	s.out_ = out
-	s.calls_ = 0
+	s.calls = 0
 }
 
 //line go_iface_open.kt:7:16
@@ -58,18 +58,18 @@ func (s *SinkBase) out() *strings.Builder {
 //line go_iface_open.kt:8:5
 func (s *SinkBase) Calls() int {
 //line go_iface_open.kt:8:5
-	return s.calls_
+	return s.calls
 }
 
 //line go_iface_open.kt:8:5
 func (s *SinkBase) SetCalls(v int) {
 //line go_iface_open.kt:8:5
-	s.calls_ = v
+	s.calls = v
 }
 
 //line go_iface_open.kt:10:14
 func (s *SinkBase) Write_(p []int8) int {
-	s.calls_++
+	s.calls++
 	rt.Must(s.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
 }

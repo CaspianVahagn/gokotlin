@@ -11,7 +11,7 @@ var TABLE [4]int
 var NAMES = []string{"a", "b"}
 
 //line ../Lib.kt:19:15
-const hIDDEN = 7
+const hidden = 7
 
 //line ../Lib.kt:20:7
 const SHOWN = 8

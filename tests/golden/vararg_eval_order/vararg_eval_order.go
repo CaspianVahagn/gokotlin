@@ -56,13 +56,13 @@ type Base interface {
 //line vararg_eval_order.kt:26:1
 type BaseBase struct {
 	self Base
-	w_   int
+	w    int
 }
 
 //line vararg_eval_order.kt:26:16
 func initBase(b *BaseBase, w int) {
 //line vararg_eval_order.kt:26:17
-	b.w_ = w
+	b.w = w
 }
 
 //line vararg_eval_order.kt:26:16
@@ -83,13 +83,13 @@ func (b *BaseBase) isBase() {}
 //line vararg_eval_order.kt:26:17
 func (b *BaseBase) W() int {
 //line vararg_eval_order.kt:26:17
-	return b.w_
+	return b.w
 }
 
 //line vararg_eval_order.kt:26:17
 func (b *BaseBase) SetW(v int) {
 //line vararg_eval_order.kt:26:17
-	b.w_ = v
+	b.w = v
 }
 
 //line vararg_eval_order.kt:26:1

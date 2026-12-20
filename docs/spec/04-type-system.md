@@ -57,7 +57,7 @@ classDiagram
 ```
 
 - `init` blocks + property initialisers run in declaration order inside the constructor func
-- custom getter/setter → `X()` / `SetX(v)` methods, backing field `x_` unexported
+- custom getter/setter → `X()` / `SetX(v)` methods, backing field `x` unexported (`x_` when a member of the struct, of a struct it embeds or of a same-package subclass has the Go name `x`, P-410)
 - `private`/`internal` → unexported (D22); internal constructor name `newPoint`
 
 ## Inheritance (S3-06, ADR-0002 candidate)

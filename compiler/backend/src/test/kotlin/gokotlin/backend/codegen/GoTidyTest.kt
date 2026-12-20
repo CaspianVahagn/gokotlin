@@ -163,4 +163,62 @@ class GoTidyTest {
             print(d),
         )
     }
+
+    // ------------------------------------------------------------ P-410 (Q710): `*new(T)` where it is only stored
+
+    private fun zero(t: GoType) = Star(Call(id("new"), listOf(TypeExpr(t))))
+    private val int64 = GoType.Named(null, "int64")
+    private fun returning(result: GoType, vararg stmts: GoStmt) = FuncDecl(null, "f", sig = Signature(results = listOf(Param(null, result))), body = Block(stmts.toList()))
+
+    @Test
+    fun `a returned zero value is the untyped literal when the result has its type`() {
+        assertEquals(Printer.print(returning(int64, Return(listOf(BasicLit.int(0))))), print(returning(int64, Return(listOf(zero(int64))))))
+        val ptr = GoType.Pointer(int64)
+        assertEquals(Printer.print(returning(ptr, Return(listOf(nil)))), print(returning(ptr, Return(listOf(zero(ptr))))))
+        // a result of another type (an interface) keeps the type of the value
+        assertEquals(Printer.print(returning(GoType.Any(), Return(listOf(Conversion(int64, BasicLit.int(0)))))), print(returning(GoType.Any(), Return(listOf(zero(int64))))))
+        assertEquals(Printer.print(returning(GoType.Any(), Return(listOf(Conversion(ptr, nil))))), print(returning(GoType.Any(), Return(listOf(zero(ptr))))))
+    }
+
+    @Test
+    fun `a stored zero value is a literal of its own type`() {
+        val stored = fn(
+            assign("n", zero(int64)),
+            Assign(listOf(id("s")), ":=", listOf(zero(GoType.Named(null, "string")))),
+            Assign(listOf(id("i")), ":=", listOf(zero(GoType.Named(null, "int")))),
+            Assign(listOf(id("d")), ":=", listOf(zero(GoType.Named(null, "float64")))),
+            Assign(listOf(id("b")), ":=", listOf(zero(GoType.Named(null, "bool")))),
+            Assign(listOf(id("xs")), ":=", listOf(zero(GoType.Slice(GoType.Named(null, "string"))))),
+            VarStmt("v", int64, zero(int64)),
+            Assign(listOf(id("l")), ":=", listOf(CompositeLit(GoType.Slice(int64), listOf(zero(int64), zero(GoType.Named(null, "uint8")))))),
+        )
+        assertEquals(
+            Printer.print(fn(
+                assign("n", Conversion(int64, BasicLit.int(0))),
+                Assign(listOf(id("s")), ":=", listOf(BasicLit.string(""))),
+                Assign(listOf(id("i")), ":=", listOf(BasicLit.int(0))),
+                Assign(listOf(id("d")), ":=", listOf(BasicLit(LitKind.FLOAT, "0.0"))),
+                Assign(listOf(id("b")), ":=", listOf(id("false"))),
+                Assign(listOf(id("xs")), ":=", listOf(Conversion(GoType.Slice(GoType.Named(null, "string")), nil))),
+                VarStmt("v", int64, BasicLit.int(0)),
+                Assign(listOf(id("l")), ":=", listOf(CompositeLit(GoType.Slice(int64), listOf(BasicLit.int(0), Conversion(GoType.Named(null, "uint8"), BasicLit.int(0)))))),
+            )),
+            print(stored),
+        )
+    }
+
+    @Test
+    fun `a zero value as an operand, an argument, an address or of a named type stays a run-time value`() {
+        val kept = fn(
+            assign("q", Binary("/", id("n"), zero(int64))),
+            Assign(listOf(id("n")), "+=", listOf(zero(int64))),
+            ExprStmt(Call(id("f"), listOf(zero(int64)))),
+            assign("p", Unary("&", zero(int64))),
+            assign("c", Call(id("len"), listOf(zero(GoType.Named(null, "string"))))),
+            assign("d", zero(GoType.Named("time", "Duration"))),
+            assign("e", zero(GoType.Named(null, "Color"))),
+            assign("m", CompositeLit(GoType.Map(GoType.Named(null, "string"), int64), listOf(KeyValue(zero(GoType.Named(null, "string")), id("v"))))),
+        )
+        assertEquals(Printer.print(kept), print(kept))
+    }
 }

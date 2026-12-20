@@ -21,6 +21,6 @@ package shapes
 // one package, yet exported: the program is another Go package (P-41)
 @gokotlin.internal.GoHeaderNames("func=Hidden") internal fun hidden(): Int
 
-@gokotlin.internal.GoHeaderNames("type=Shape", "base=ShapeBase", "setself=SetShapeSelf", "marker=isShape", "baseof=shapeBase", "new=NewShape", "init=InitShape") open class Shape(@gokotlin.internal.GoHeaderNames("field=name_", "get=Name") val name: String) {
+@gokotlin.internal.GoHeaderNames("type=Shape", "base=ShapeBase", "setself=SetShapeSelf", "marker=isShape", "baseof=shapeBase", "new=NewShape", "init=InitShape") open class Shape(@gokotlin.internal.GoHeaderNames("field=name", "get=Name") val name: String) {
     @gokotlin.internal.GoHeaderNames("method=Area") open fun area(): Double
 }

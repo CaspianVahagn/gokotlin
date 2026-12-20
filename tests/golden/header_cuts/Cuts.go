@@ -10,7 +10,7 @@ import (
 )
 
 //line ../Cuts.kt:8:15
-const nOTE = "old"
+const note = "old"
 
 //line ../Cuts.kt:11:1
 func Tagged(s string, tag string) string {

@@ -52,14 +52,14 @@ type Shape interface {
 
 //line readable_foreach_vararg.kt:12:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line readable_foreach_vararg.kt:12:17
 func initShape(s *ShapeBase, name string) {
 //line readable_foreach_vararg.kt:12:18
-	s.name_ = name
+	s.name = name
 }
 
 //line readable_foreach_vararg.kt:12:17
@@ -80,7 +80,7 @@ func (s *ShapeBase) isShape() {}
 //line readable_foreach_vararg.kt:12:18
 func (s *ShapeBase) Name() string {
 //line readable_foreach_vararg.kt:12:18
-	return s.name_
+	return s.name
 }
 
 //line readable_foreach_vararg.kt:12:1

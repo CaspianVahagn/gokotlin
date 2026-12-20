@@ -79,17 +79,17 @@ type Shelf[T any] interface {
 
 //line ../Lib.kt:10:1
 type ShelfBase[T any] struct {
-	self  Shelf[T]
-	item_ T
-	name_ string
+	self Shelf[T]
+	item T
+	name string
 }
 
 //line ../Lib.kt:10:20
 func InitShelf[T any](s *ShelfBase[T], item T, name string) {
 //line ../Lib.kt:10:21
-	s.item_ = item
+	s.item = item
 //line ../Lib.kt:10:34
-	s.name_ = name
+	s.name = name
 }
 
 //line ../Lib.kt:10:20
@@ -127,25 +127,25 @@ func SetShelfSelf[T any](s *ShelfBase[T], self Shelf[T]) {
 //line ../Lib.kt:10:21
 func (s *ShelfBase[T]) Item() T {
 //line ../Lib.kt:10:21
-	return s.item_
+	return s.item
 }
 
 //line ../Lib.kt:10:34
 func (s *ShelfBase[T]) Name() string {
 //line ../Lib.kt:10:34
-	return s.name_
+	return s.name
 }
 
 //line ../Lib.kt:11:10
 func (s *ShelfBase[T]) Title() string {
 //line ../Lib.kt:11:47
-	return "shelf " + s.name_
+	return "shelf " + s.name
 }
 
 //line ../Lib.kt:13:5
 func (s *ShelfBase[T]) Fetch() T {
 //line ../Lib.kt:13:26
-	return s.item_
+	return s.item
 }
 
 //line ../Lib.kt:10:1
@@ -193,13 +193,13 @@ type Mark[T any] interface {
 //line ../Lib.kt:16:1
 type MarkBase[T any] struct {
 	self Mark[T]
-	tag_ T
+	tag  T
 }
 
 //line ../Lib.kt:16:23
 func InitMark[T any](m *MarkBase[T], tag T) {
 //line ../Lib.kt:16:24
-	m.tag_ = tag
+	m.tag = tag
 }
 
 //line ../Lib.kt:16:1
@@ -225,7 +225,7 @@ func SetMarkSelf[T any](m *MarkBase[T], self Mark[T]) {
 //line ../Lib.kt:16:24
 func (m *MarkBase[T]) Tag() T {
 //line ../Lib.kt:16:24
-	return m.tag_
+	return m.tag
 }
 
 //line ../Lib.kt:16:1

@@ -587,7 +587,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-407 | `db.readTransaction { }` (read-only transaction) and a warning for a transaction with a single statement | — | major |
 | [x] | P-408 | `a.compareTo(b) > 0` of `Double` / `Float` is an IEEE comparison, not Kotlin's total order (before beta) | — | major |
 | [x] | P-409 | Go-interface `is` / `as` on a caught `Throwable` also tests the wrapped Go error (Q841; before beta) | — | major |
-| [ ] | P-410 | Readable Go names: no `label_` field, no false renames, receiver vs parameter, zero-value literals, `url` (Q599, Q607, Q705, Q710, Q867; before beta) | — | major |
+| [x] | P-410 | Readable Go names: no `label_` field, no false renames, receiver vs parameter, zero-value literals, `url` (Q599, Q607, Q705, Q710, Q867; before beta) | — | major |
 | [x] | P-411 | `@JvmInline` accepted as a no-op (Q801; before beta) | — | drone |
 | [x] | P-412 | Nil prologue for exported functions with a collection / array parameter (Q903; before beta) | — | scout |
 | [x] | P-413 | GoError wrapper's `Error()` is the Go error's text, so an `Any` holding it prints as Go expects (Q1015) | P-404 | scout |

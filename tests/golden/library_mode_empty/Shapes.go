@@ -111,14 +111,14 @@ type Shape interface {
 
 //line @gokt-library/Shapes.kt:21:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line @gokt-library/Shapes.kt:21:17
 func InitShape(s *ShapeBase, name string) {
 //line @gokt-library/Shapes.kt:21:18
-	s.name_ = name
+	s.name = name
 }
 
 //line @gokt-library/Shapes.kt:21:17
@@ -156,7 +156,7 @@ func SetShapeSelf(s *ShapeBase, self Shape) {
 //line @gokt-library/Shapes.kt:21:18
 func (s *ShapeBase) Name() string {
 //line @gokt-library/Shapes.kt:21:18
-	return s.name_
+	return s.name
 }
 
 //line @gokt-library/Shapes.kt:22:10

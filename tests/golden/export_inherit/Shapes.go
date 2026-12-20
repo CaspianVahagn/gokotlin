@@ -18,14 +18,14 @@ type Animal interface {
 
 //line ../Shapes.kt:6:1
 type AnimalBase struct {
-	self  Animal
-	name_ string
+	self Animal
+	name string
 }
 
 //line ../Shapes.kt:6:18
 func InitAnimal(a *AnimalBase, name string) {
 //line ../Shapes.kt:6:19
-	a.name_ = name
+	a.name = name
 }
 
 //line ../Shapes.kt:6:18
@@ -63,7 +63,7 @@ func SetAnimalSelf(a *AnimalBase, self Animal) {
 //line ../Shapes.kt:6:19
 func (a *AnimalBase) Name() string {
 //line ../Shapes.kt:6:19
-	return a.name_
+	return a.name
 }
 
 //line ../Shapes.kt:7:10
@@ -75,7 +75,7 @@ func (a *AnimalBase) Sound() string {
 //line ../Shapes.kt:8:5
 func (a *AnimalBase) Describe() string {
 //line ../Shapes.kt:8:53
-	return a.name_ + " says " + a.selfOrPanic().Sound()
+	return a.name + " says " + a.selfOrPanic().Sound()
 }
 
 //line ../Shapes.kt:6:1

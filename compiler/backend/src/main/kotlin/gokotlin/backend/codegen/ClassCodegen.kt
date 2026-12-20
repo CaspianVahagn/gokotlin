@@ -411,7 +411,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             FuncDecl(Receiver(k.name, keyType), name, sig = Signature(emptyList(), listOf(Param(null, result))), body = Block(listOf(Return(listOf(value), at)), at), pos = at)
         decls += TypeDecl(keyName, type = GoType.Struct(fields), pos = at)
         decls += FuncDecl(Receiver(recv, self), MapKeys.TO_KEY, sig = Signature(emptyList(), listOf(Param(null, keyType))),
-            body = Block(listOf(Return(listOf(CompositeLit(keyType, props.indices.map { KeyValue(Ident(fields[it].name!!, at), toKey[it], at) }, at)), at)), at), pos = at)
+            body = Block(listOf(Return(listOf(CompositeLit(keyType, props.indices.map { KeyValue(Ident(fields[it].name!!, at), toKey[it], at, field = true) }, at)), at)), at), pos = at)
         decls += method(MapKeys.FROM_KEY, self, Call(QualifiedName.expr(newFn, at), fromKey, pos = at))
         decls += method("String", string, Call(Selector(Call(Selector(k, MapKeys.FROM_KEY, at), pos = at), "String", at), pos = at))
         decls += method("HashCode", int, Call(Selector(Call(Selector(k, MapKeys.FROM_KEY, at), pos = at), "HashCode", at), pos = at))
@@ -618,7 +618,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** `rt.ClassInit{Name: "Config"}`: the state of the initialisation of the class [name] (the name is in the message of `NoClassDefFoundError`). */
     private fun classInitValue(name: String, at: SourcePos?): GoExpr =
-        CompositeLit(GoType.Named(host.importPkg(Templates.RT), "ClassInit"), listOf(KeyValue(Ident("Name"), BasicLit.string(name, at), at)), at)
+        CompositeLit(GoType.Named(host.importPkg(Templates.RT), "ClassInit"), listOf(KeyValue(Ident("Name"), BasicLit.string(name, at), at, field = true)), at)
 
     /** The Go value of a read of the object [e]: the package variable, or the accessor call of a lazy object. */
     fun objectValue(e: IrGetObjectValue): GoExpr? {
@@ -1083,7 +1083,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (made) {
                     // a store after the value is made: one field of the variable (of a one-field form: the whole value, as before)
                     val value = host.exprInto(set.value, vf.field) ?: return@inFunction null
-                    out += if (single) Assign(listOf(Ident(recv)), "=", listOf(if (vf.name != null) CompositeLit(self, listOf(KeyValue(Ident(vf.name, at), value, at)), at) else Conversion(self, value, at)), at)
+                    out += if (single) Assign(listOf(Ident(recv)), "=", listOf(if (vf.name != null) CompositeLit(self, listOf(KeyValue(Ident(vf.name, at), value, at, field = true)), at) else Conversion(self, value, at)), at)
                         else Assign(listOf(Selector(Ident(recv), vf.name!!, at)), "=", listOf(value), at)
                     continue
                 }
@@ -1093,7 +1093,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val lf = storeOf(l)!!
                     val ls = l as IrSetField
                     val value = host.exprInto(ls.value, lf.field) ?: return@inFunction null
-                    elts += if (lf.name != null) KeyValue(Ident(lf.name, host.pos(ls)), value, host.pos(ls)) else value
+                    elts += if (lf.name != null) KeyValue(Ident(lf.name, host.pos(ls)), value, host.pos(ls), field = true) else value
                 }
                 val make = if (struct) CompositeLit(self, elts, at) else Conversion(self, elts.single(), at)
                 made = true
@@ -2279,7 +2279,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (toSameClass) {
             full += stmts // `recv := NewOther(...)` and the rest
         } else {
-            val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
+            val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p, field = true) }
             full += Assign(listOf(Ident(recv)), ":=", listOf(Unary("&", CompositeLit(structType, stores, p), p)), p)
             full += selves(c, recv, p)
             if (c.kind == ClassKind.OBJECT) names.objectInstance(c)?.let { full += Assign(listOf(Ident(it)), "=", listOf(Ident(recv)), p) } // visible to its own initialisers (Q93)
@@ -2340,7 +2340,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the captured values of an anonymous object come last, and the struct literal (or the first statements) stores them (S3-17)
         val captureParams = captureParams(c) ?: return null
         val sig = Signature(plain.params + captureParams.map { it.param }, plain.results, plain.variadic)
-        val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
+        val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p, field = true) }
         val block = host.inFunction(ctor, body) {
             val out = ArrayList<GoStmt>(host.varargEntry(ctor))
             val (pre, delegation, tail) = delegationHead(body)
@@ -2366,7 +2366,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val simple = value is IrConst || (value is IrGetValue && value.symbol.owner is IrValueParameter && (value.symbol.owner as IrValueParameter).kind == IrParameterKind.Regular)
                     if (!simple || (set.receiver as? IrGetValue)?.symbol != c.thisReceiver?.symbol) break
                     val field = names.field(set.symbol.owner.correspondingPropertySymbol?.owner ?: break) ?: break
-                    elts += KeyValue(Ident(field), host.exprInto(value, set.symbol.owner) ?: return@inFunction null, host.pos(set))
+                    elts += KeyValue(Ident(field), host.exprInto(value, set.symbol.owner) ?: return@inFunction null, host.pos(set), field = true)
                     n++
                 }
                 rest = rest.drop(n)

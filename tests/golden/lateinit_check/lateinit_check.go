@@ -21,10 +21,10 @@ func NewNode(label string) *Node {
 
 //line lateinit_check.kt:3:1
 type Holder struct {
-	name_   string
+	name    string
 	nameSet bool
-	node_   *Node
-	tags_   []string
+	node    *Node
+	tags    []string
 	tagsSet bool
 }
 
@@ -42,13 +42,13 @@ func (h *Holder) Name() string {
 		rt.LateinitFailed("name")
 	}
 //line lateinit_check.kt:4:14
-	return h.name_
+	return h.name
 }
 
 //line lateinit_check.kt:4:14
 func (h *Holder) SetName(v string) {
 //line lateinit_check.kt:4:14
-	h.name_ = v
+	h.name = v
 //line lateinit_check.kt:4:14
 	h.nameSet = true
 }
@@ -56,18 +56,18 @@ func (h *Holder) SetName(v string) {
 //line lateinit_check.kt:5:14
 func (h *Holder) Node() *Node {
 //line lateinit_check.kt:5:14
-	if h.node_ == nil {
+	if h.node == nil {
 //line lateinit_check.kt:5:14
 		rt.LateinitFailed("node")
 	}
 //line lateinit_check.kt:5:14
-	return h.node_
+	return h.node
 }
 
 //line lateinit_check.kt:5:14
 func (h *Holder) SetNode(v *Node) {
 //line lateinit_check.kt:5:14
-	h.node_ = v
+	h.node = v
 }
 
 //line lateinit_check.kt:6:14
@@ -78,13 +78,13 @@ func (h *Holder) Tags() []string {
 		rt.LateinitFailed("tags")
 	}
 //line lateinit_check.kt:6:14
-	return h.tags_
+	return h.tags
 }
 
 //line lateinit_check.kt:6:14
 func (h *Holder) SetTags(v []string) {
 //line lateinit_check.kt:6:14
-	h.tags_ = v
+	h.tags = v
 //line lateinit_check.kt:6:14
 	h.tagsSet = true
 }
@@ -98,7 +98,7 @@ func (h *Holder) Ready() bool {
 //line lateinit_check.kt:9:5
 func (h *Holder) HasNode() bool {
 //line lateinit_check.kt:9:41
-	return h.node_ != nil
+	return h.node != nil
 }
 
 //line lateinit_check.kt:11:5
@@ -138,7 +138,7 @@ type Base interface {
 //line lateinit_check.kt:17:1
 type BaseBase struct {
 	self  Base
-	id_   string
+	id    string
 	idSet bool
 }
 
@@ -168,13 +168,13 @@ func (b *BaseBase) Id() string {
 		rt.LateinitFailed("id")
 	}
 //line lateinit_check.kt:18:14
-	return b.id_
+	return b.id
 }
 
 //line lateinit_check.kt:18:14
 func (b *BaseBase) SetId(v string) {
 //line lateinit_check.kt:18:14
-	b.id_ = v
+	b.id = v
 //line lateinit_check.kt:18:14
 	b.idSet = true
 }

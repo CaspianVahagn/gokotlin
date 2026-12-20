@@ -20,13 +20,13 @@ type Animal interface {
 //line coroutines_papercuts.kt:7:1
 type AnimalBase struct {
 	self Animal
-	n_   string
+	n    string
 }
 
 //line coroutines_papercuts.kt:7:18
 func initAnimal(a *AnimalBase, n string) {
 //line coroutines_papercuts.kt:7:19
-	a.n_ = n
+	a.n = n
 }
 
 //line coroutines_papercuts.kt:7:18
@@ -47,7 +47,7 @@ func (a *AnimalBase) isAnimal() {}
 //line coroutines_papercuts.kt:7:19
 func (a *AnimalBase) N() string {
 //line coroutines_papercuts.kt:7:19
-	return a.n_
+	return a.n
 }
 
 //line coroutines_papercuts.kt:7:1

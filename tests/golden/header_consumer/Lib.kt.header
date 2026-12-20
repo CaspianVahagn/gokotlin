@@ -14,7 +14,7 @@ package lib
 }
 
 // an open class that the program extends: a protected open member, an open member that calls it, a final member
-@gokotlin.internal.GoHeaderNames("type=Shape", "base=ShapeBase", "setself=SetShapeSelf", "marker=isShape", "baseof=shapeBase", "new=NewShape", "init=InitShape") open class Shape(@gokotlin.internal.GoHeaderNames("field=name_", "get=Name") val name: String) {
+@gokotlin.internal.GoHeaderNames("type=Shape", "base=ShapeBase", "setself=SetShapeSelf", "marker=isShape", "baseof=shapeBase", "new=NewShape", "init=InitShape") open class Shape(@gokotlin.internal.GoHeaderNames("field=name", "get=Name") val name: String) {
     @gokotlin.internal.GoHeaderNames("method=Sides") protected open fun sides(): Int
     @gokotlin.internal.GoHeaderNames("method=Describe") open fun describe(): String
     @gokotlin.internal.GoHeaderNames("method=Area") fun area(): Int

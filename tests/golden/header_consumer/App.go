@@ -44,7 +44,7 @@ func (s *Square) Describe() string {
 
 type Dog struct {
 	lib.AnimalBase
-	legs_ int
+	legs int
 }
 
 //line App.kt:37:1
@@ -55,7 +55,7 @@ func NewDog() *Dog {
 	lib.SetAnimalSelf(&d.AnimalBase, d)
 //line App.kt:37:1
 	lib.InitAnimal(&d.AnimalBase)
-	d.legs_ = 4
+	d.legs = 4
 //line App.kt:37:1
 	return d
 }
@@ -63,23 +63,23 @@ func NewDog() *Dog {
 //line App.kt:38:14
 func (d *Dog) Legs() int {
 //line App.kt:38:14
-	return d.legs_
+	return d.legs
 }
 
 type Friend struct {
-	who_ string
+	who string
 }
 
 //line App.kt:41:13
 func NewFriend(who string) *Friend {
 //line App.kt:41:13
-	return &Friend{who_: who}
+	return &Friend{who: who}
 }
 
 //line App.kt:41:23
 func (f *Friend) Who() string {
 //line App.kt:41:23
-	return f.who_
+	return f.who
 }
 
 //line App.kt:41:1

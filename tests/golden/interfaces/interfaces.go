@@ -64,20 +64,20 @@ func polite_bow(self Polite) string {
 }
 
 type Circle struct {
-	R     float64
-	name_ string
+	R    float64
+	name string
 }
 
 //line interfaces.kt:20:13
 func NewCircle(r float64) *Circle {
 //line interfaces.kt:20:13
-	return &Circle{R: r, name_: "circle"}
+	return &Circle{R: r, name: "circle"}
 }
 
 //line interfaces.kt:21:14
 func (c *Circle) Name() string {
 //line interfaces.kt:21:14
-	return c.name_
+	return c.name
 }
 
 //line interfaces.kt:22:14

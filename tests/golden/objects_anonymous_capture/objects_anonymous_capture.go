@@ -30,14 +30,14 @@ type Base interface {
 
 //line objects_anonymous_capture.kt:9:1
 type BaseBase struct {
-	self   Base
-	start_ int
+	self  Base
+	start int
 }
 
 //line objects_anonymous_capture.kt:9:16
 func initBase(b *BaseBase, start int) {
 //line objects_anonymous_capture.kt:9:17
-	b.start_ = start
+	b.start = start
 }
 
 //line objects_anonymous_capture.kt:9:16
@@ -58,13 +58,13 @@ func (b *BaseBase) isBase() {}
 //line objects_anonymous_capture.kt:9:17
 func (b *BaseBase) Start() int {
 //line objects_anonymous_capture.kt:9:17
-	return b.start_
+	return b.start
 }
 
 //line objects_anonymous_capture.kt:10:10
 func (b *BaseBase) Describe() string {
 //line objects_anonymous_capture.kt:10:48
-	return "base " + strconv.Itoa(b.start_)
+	return "base " + strconv.Itoa(b.start)
 }
 
 //line objects_anonymous_capture.kt:9:1
@@ -133,14 +133,14 @@ type Shape interface {
 
 //line objects_anonymous_capture.kt:57:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line objects_anonymous_capture.kt:57:17
 func initShape(s *ShapeBase, name string) {
 //line objects_anonymous_capture.kt:57:18
-	s.name_ = name
+	s.name = name
 }
 
 //line objects_anonymous_capture.kt:57:17
@@ -161,7 +161,7 @@ func (s *ShapeBase) isShape() {}
 //line objects_anonymous_capture.kt:57:18
 func (s *ShapeBase) Name() string {
 //line objects_anonymous_capture.kt:57:18
-	return s.name_
+	return s.name
 }
 
 //line objects_anonymous_capture.kt:58:10
@@ -325,7 +325,7 @@ func newNamedObj1(outer *ShapeBase) *namedObj1 {
 //line objects_anonymous_capture.kt:61:18
 func (n *namedObj1) Label() string {
 //line objects_anonymous_capture.kt:61:50
-	return n.outer.name_ + "/" + n.outer.self.Tag()
+	return n.outer.name + "/" + n.outer.self.Tag()
 }
 
 //line objects_anonymous_capture.kt:60:26

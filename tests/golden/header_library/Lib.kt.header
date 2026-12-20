@@ -38,7 +38,7 @@ internal fun helper(x: Int): kotlin.Int
 @gokotlin.internal.GoHeaderNames("func=Secret") internal fun secret(): kotlin.Int
 
 @gokotlin.internal.GoHeaderNames("var=LIMIT") const val LIMIT = 10
-@gokotlin.internal.GoHeaderNames("var=bASE") private const val BASE = 2
+@gokotlin.internal.GoHeaderNames("var=base") private const val BASE = 2
 @gokotlin.internal.GoHeaderNames("var=DOUBLE") const val DOUBLE = BASE * LIMIT
 
 // inferred types are written out
@@ -50,7 +50,7 @@ internal fun helper(x: Int): kotlin.Int
     @gokotlin.internal.GoHeaderNames("field=Count") var count: kotlin.Int
         private set
     @gokotlin.internal.GoHeaderNames("get=Doubled") val doubled: Int get() = kotlin.TODO()
-    @gokotlin.internal.GoHeaderNames("field=label_", "lateinit=labelSet", "get=Label", "set=SetLabel") lateinit var label: String
+    @gokotlin.internal.GoHeaderNames("field=label", "lateinit=labelSet", "get=Label", "set=SetLabel") lateinit var label: String
 
 
     @gokotlin.internal.GoHeaderNames("method=Inc") fun inc()

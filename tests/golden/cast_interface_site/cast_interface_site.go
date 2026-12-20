@@ -30,14 +30,14 @@ type Shape interface {
 
 //line cast_interface_site.kt:14:1
 type ShapeBase struct {
-	self  Shape
-	name_ string
+	self Shape
+	name string
 }
 
 //line cast_interface_site.kt:14:17
 func initShape(s *ShapeBase, name string) {
 //line cast_interface_site.kt:14:18
-	s.name_ = name
+	s.name = name
 }
 
 //line cast_interface_site.kt:14:17
@@ -58,7 +58,7 @@ func (s *ShapeBase) isShape() {}
 //line cast_interface_site.kt:14:18
 func (s *ShapeBase) Name() string {
 //line cast_interface_site.kt:14:18
-	return s.name_
+	return s.name
 }
 
 //line cast_interface_site.kt:14:1
@@ -69,20 +69,20 @@ func init() {
 
 //line cast_interface_site.kt:16:1
 type Text struct {
-	id_ int
-	S   string
+	id int
+	S  string
 }
 
 //line cast_interface_site.kt:16:11
 func NewText(id int, s string) *Text {
 //line cast_interface_site.kt:16:11
-	return &Text{id_: id, S: s}
+	return &Text{id: id, S: s}
 }
 
 //line cast_interface_site.kt:16:21
 func (t *Text) Id() int {
 //line cast_interface_site.kt:16:21
-	return t.id_
+	return t.id
 }
 
 //line cast_interface_site.kt:17:14
@@ -99,19 +99,19 @@ func (t *Text) IsInline_() {}
 
 //line cast_interface_site.kt:20:1
 type Block struct {
-	id_ int
+	id int
 }
 
 //line cast_interface_site.kt:20:12
 func NewBlock(id int) *Block {
 //line cast_interface_site.kt:20:12
-	return &Block{id_: id}
+	return &Block{id: id}
 }
 
 //line cast_interface_site.kt:20:22
 func (b *Block) Id() int {
 //line cast_interface_site.kt:20:22
-	return b.id_
+	return b.id
 }
 
 //line cast_interface_site.kt:20:1
