@@ -599,6 +599,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [ ] | P-419 | ByteArray property of a JSON-tagged class encodes as base64 like Go `[]byte` (Q588 guard) | — | major |
 | [x] | P-420 | `gokt test` (`go test ./...`) compiles the library-cache copies and fails (0.14.0 regression; 0.14.1-alpha) | P-198e | scout |
 | [x] | P-421 | `ByteArray.toGoString()`: explicit raw `string(b)` without U+FFFD replacement (goktmark URLEscape after P-403) | P-403 | drone |
+| [ ] | P-422 | Follow-ups: `String::length`, `kotlin.jvm` default import + no-op Jvm annotations, `CharSequence.toString()`, doctor stub check (Q1045, Q1047, Q1048, Q1049) | P-411, P-415 | scout |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
