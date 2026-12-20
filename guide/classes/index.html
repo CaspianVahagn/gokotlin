@@ -159,11 +159,11 @@
 </tr>
 <tr>
 <td><code dir="auto">lateinit var x: T</code></td>
-<td>a field <code dir="auto">x_</code> with getter and setter; a read before the first write throws <code dir="auto">UninitializedPropertyAccessException</code></td>
+<td>a field <code dir="auto">x</code> (<code dir="auto">x_</code> on a clash) with getter and setter; a read before the first write throws <code dir="auto">UninitializedPropertyAccessException</code></td>
 </tr>
 <tr>
 <td><code dir="auto">val x by lazy { }</code></td>
-<td>a field <code dir="auto">x_ *rt.Lazy[T]</code>, computed on the first read, once, also across goroutines</td>
+<td>a field <code dir="auto">x *rt.Lazy[T]</code>, computed on the first read, once, also across goroutines</td>
 </tr>
 </tbody>
 </table>

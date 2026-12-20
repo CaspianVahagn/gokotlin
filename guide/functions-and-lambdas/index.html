@@ -170,6 +170,10 @@
 <td>the Go method expression <code dir="auto">(*Type).F</code>; the receiver is the first argument</td>
 </tr>
 <tr>
+<td><code dir="auto">Person::name</code>, <code dir="auto">String::length</code></td>
+<td>an unbound property reference is a function value, the lambda <code dir="auto">{ it.name }</code> (P-422); a bound <code dir="auto">p::name</code> is not supported, write <code dir="auto">{ p.name }</code></td>
+</tr>
+<tr>
 <td><code dir="auto">suspend (A) -&gt; R</code></td>
 <td><code dir="auto">func(context.Context, A) R</code></td>
 </tr>
