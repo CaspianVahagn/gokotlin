@@ -11,6 +11,21 @@ import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 
+/**
+ * A class with struct tags (`@GoTags` on it, a preset, `@GoTag` / `@GoTag.<Key>` / `@GoTagRaw` on a property): made for a Go codec that reads its fields by
+ * reflection (`encoding/json`, `encoding/xml`, a database mapper). P-340 reads its slices as possibly nil ([GoNilReads]), P-419 gives its public
+ * `ByteArray` properties a Go `[]byte` field ([TaggedBytes]; it leaves out [privateProperties]: the header of a library drops a private property, P-198).
+ * Reads the annotations only, no diagnostics.
+ */
+fun hasStructTags(c: IrClass, privateProperties: Boolean = true): Boolean {
+    fun tag(a: IrConstructorCall): Boolean {
+        val fq = a.type.classFqName?.asString() ?: return false
+        return fq.startsWith("gokotlin.GoTag") || a.type.classOrNull?.owner?.annotations?.any { it.type.classFqName?.asString() == "gokotlin.GoTags" } == true
+    }
+    return c.annotations.any(::tag) ||
+        c.declarations.any { d -> d is IrProperty && (privateProperties || d.visibility != org.jetbrains.kotlin.descriptors.DescriptorVisibilities.PRIVATE) && d.annotations.any(::tag) }
+}
+
 /** How a tag name is derived from the Kotlin property name (`gokotlin.GoTagNaming`, P-20, ADR-0016). */
 enum class TagNaming { AsWritten, SnakeCase, KebabCase, PascalCase, LowerCase }
 

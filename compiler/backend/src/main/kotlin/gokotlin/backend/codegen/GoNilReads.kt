@@ -223,13 +223,7 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     }
 
     /** A class with struct tags (`@GoTags("json")`, a preset, `@GoTag` on a property): made for a Go codec, which may write nil into its properties. */
-    private fun hasTags(c: IrClass): Boolean {
-        fun tag(a: org.jetbrains.kotlin.ir.expressions.IrConstructorCall): Boolean {
-            val fq = a.type.classFqName?.asString() ?: return false
-            return fq.startsWith("gokotlin.GoTag") || a.type.classOrNull?.owner?.annotations?.any { it.type.classFqName?.asString() == "gokotlin.GoTags" } == true
-        }
-        return c.annotations.any(::tag) || c.declarations.any { d -> d is IrProperty && d.annotations.any(::tag) }
-    }
+    private fun hasTags(c: IrClass): Boolean = hasStructTags(c)
 
     /** [e] without the implicit casts around it. */
     private fun uncast(e: IrExpression): IrExpression {

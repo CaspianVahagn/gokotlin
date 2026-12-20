@@ -22,13 +22,13 @@ type Doc struct {
 	Shorts  []int16   `json:"shorts"`
 	Bools   []bool    `json:"bools"`
 	Chars   []rune    `json:"chars"`
-	Bytes   []int8    `json:"bytes"`
+	Bytes   []byte    `json:"bytes"`
 }
 
 //line nil_slice_copies.kt:9:10
 func NewDoc(names []string, ints []int, longs []int64, doubles []float64, floats []float32, shorts []int16, bools []bool, chars []rune, bytes []int8) *Doc {
 //line nil_slice_copies.kt:9:10
-	return &Doc{Names: names, Ints: ints, Longs: longs, Doubles: doubles, Floats: floats, Shorts: shorts, Bools: bools, Chars: chars, Bytes: bytes}
+	return &Doc{Names: names, Ints: ints, Longs: longs, Doubles: doubles, Floats: floats, Shorts: shorts, Bools: bools, Chars: chars, Bytes: rt.Bytes(bytes)}
 }
 
 //line nil_slice_copies.kt:21:1
@@ -79,9 +79,9 @@ func main() {
 	Report("CharArray.copyOfRange", append([]rune{}, d.Chars[0:0]...))
 	Report("CharArray.toList", append([]rune{}, d.Chars...))
 //line nil_slice_copies.kt:66:5
-	Report("ByteArray.copyOf", rt.Bytes(append([]int8{}, d.Bytes...)))
-	Report("ByteArray.copyOfRange", rt.Bytes(append([]int8{}, d.Bytes[0:0]...)))
-	Report("ByteArray.toList", append([]int8{}, d.Bytes...))
+	Report("ByteArray.copyOf", rt.Bytes(append([]int8{}, rt.Int8s(d.Bytes)...)))
+	Report("ByteArray.copyOfRange", rt.Bytes(append([]int8{}, rt.Int8s(d.Bytes)[0:0]...)))
+	Report("ByteArray.toList", append([]int8{}, rt.Int8s(d.Bytes)...))
 //line nil_slice_copies.kt:71:5
 	none := rt.Must(filepath.Glob("/gokotlin-p204-no-such-dir/*"))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(none)))) + " " + strconv.Itoa(len(none)))

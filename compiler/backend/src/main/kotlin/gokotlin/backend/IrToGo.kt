@@ -6,6 +6,7 @@ import gokotlin.backend.lower.PointerEscapes
 import gokotlin.backend.codegen.BaseReads
 import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.FixedArrays
+import gokotlin.backend.codegen.TaggedBytes
 import gokotlin.backend.codegen.GoNilReads
 import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.GoMethodSets
@@ -2027,12 +2028,14 @@ class IrToGo(
             val p = pos(c)
             // the write of a field or variable of a Go binding stub (S5-07)
             c.symbol.owner.takeIf { goCalls.handles(it) && it.correspondingPropertySymbol?.owner?.setter === it }?.let { return goCalls.write(c, it) }
-            if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (_, target) ->
+            if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (prop, target) ->
                 val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                 // the declared type of a property of a generic class mentions its type parameters: the instantiated one decides how the value is stored
                 val subst = substitution(c, c.symbol.owner)
                 val declared = c.symbol.owner.parameters.last().type
-                val v = argAs(value, declared, subst)?.let { if (TypeMapper.optParam(c.symbol.owner.parameters.last())) intoOpt(it, declared) else it } ?: return null
+                val v = argAs(value, declared, subst)?.let { if (TypeMapper.optParam(c.symbol.owner.parameters.last())) intoOpt(it, declared) else it }
+                    // P-419: into the `[]byte` field of a tagged class, the `[]byte` view of the ByteArray
+                    ?.let { if (classes.taggedBytes.isProperty(prop)) goCalls.bytesOf(it, it.pos) else it } ?: return null
                 return assignment(target, c.origin, value, v, p) { a -> classes.readsSame(a, c) }
             }
             // `defer { … }` / `go { … }` (S5-05): the Go statement that calls the lambda's body as a func literal
@@ -3392,7 +3395,8 @@ class IrToGo(
                 is IrConst -> const(e)
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(imports.use(Templates.RT)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
-                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
+                // P-419: the `[]byte` field of a ByteArray property of a tagged class is read as the `[]int8` view ([TaggedBytes])
+                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e)?.let { g -> if (classes.taggedBytes.isField(e.symbol.owner)) TaggedBytes.view(g, imports.use(Templates.RT)) else g } else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> varargValue(e, p)
                 is IrGetValue -> if ((e.symbol.owner as? IrVariable)?.isLateinit == true) {
@@ -4935,6 +4939,13 @@ class IrToGo(
                 "ptr" -> {
                     val operand = args.singleOrNull()
                     if (operand !is IrGetValue) {
+                        // P-419: `ptr(m.body)` of a `[]byte` field ([TaggedBytes]): the `*[]int8` at the field's address, `rt.Int8sPtr(&m.Body)`
+                        (operand as? IrCall)?.takeIf { isFieldRead(it) }?.let { read ->
+                            val property = read.symbol.owner.correspondingPropertySymbol!!.owner
+                            if (!classes.taggedBytes.isProperty(property)) return@let
+                            val field = classes.selector(read.arguments[0], property, read) ?: return null
+                            return Call(Selector(Ident(imports.use(Templates.RT), p), "Int8sPtr", p), listOf(Unary("&", field, p)), pos = p)
+                        }
                         val addressable = (operand as? IrCall)?.takeIf { isFieldRead(it) || Builtins.isElementRead(it) }?.let { expr(it) }?.takeIf { it is Selector || it is Index }
                         // P-309: the argument of an inline function's parameter that `ReturnableBlocks` put here is reported as such
                         if (addressable == null) { InlinedPointers.message(c)?.let { problem(c, it); return null }; unsupported(c, "`ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)"); return null }
@@ -5479,6 +5490,11 @@ class IrToGo(
          * `ByteArray?` (the nil interface for null), `rt.BytesPtr(p)` for `ptr(b)` (the `*[]byte` at the same address: `rows.Scan` assigns the Kotlin variable),
          * `rt.BytesList(xs)` / `rt.BytesValues(m)` for a read-only list or map of ByteArrays (a copy of the list or map, the arrays shared). Null when [from] holds none.
          */
+        /** The argument `x` of the call `rt.<name>(x)` [g], or null for any other expression. */
+        private fun rtArg(g: GoExpr, name: String): GoExpr? = (g as? Call)?.takeIf { c ->
+            c.targs.isEmpty() && c.args.size == 1 && !c.ellipsis && (c.fn as? Selector)?.let { it.sel == name && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true
+        }?.args?.single()
+
         private fun bytesToAny(g: GoExpr, from: IrType, p: SourcePos?): GoExpr? {
             if (!holdsBytes(from)) return null
             val rt = { Ident(imports.use(Templates.RT)) }
@@ -5486,7 +5502,8 @@ class IrToGo(
             return when (from.classFqName?.asString()) {
                 "kotlin.ByteArray" -> if (from.isMarkedNullable()) call("BytesOrNil", g) else goCalls.bytesOf(g, p)
                 // a nullable `Ptr<ByteArray>?` is the nil interface for null, as any other nil pointer (S3-05)
-                "kotlin.Ptr" -> call("BytesPtr", g).let { if (from.isMarkedNullable()) Call(Selector(rt(), "IfaceOrNil"), listOf(it), targs = listOf(GoType.Any()), pos = p) else it }
+                // P-419: `ptr(m.body)` of a `[]byte` field is that field's address again (`&m.Body`, not `rt.BytesPtr(rt.Int8sPtr(&m.Body))`)
+                "kotlin.Ptr" -> (rtArg(g, "Int8sPtr") ?: call("BytesPtr", g)).let { if (from.isMarkedNullable()) Call(Selector(rt(), "IfaceOrNil"), listOf(it), targs = listOf(GoType.Any()), pos = p) else it }
                 // P-343: a nullable list or map of them is the nil interface for null
                 "kotlin.collections.List" -> call("BytesList", g).let { if (from.isMarkedNullable()) call("SliceOrNil", it) else it }
                 else -> call("BytesValues", g).let { if (from.isMarkedNullable()) call("MapOrNil", it) else it }
@@ -6166,6 +6183,8 @@ class IrToGo(
         /** P-348: the Go type of the declaration [d]: `rt.Opt[X]` where [optDecl], else the Go type of its Kotlin type. */
         override fun declType(e: IrElement, d: IrDeclaration): GoType? {
             fixed.declared(d)?.let { return fixedType(e, it) }
+            // P-419: the field of a ByteArray property of a class with struct tags is Go's `[]byte`
+            if (d is org.jetbrains.kotlin.ir.declarations.IrField && classes.taggedBytes.isField(d)) return TaggedBytes.GO_BYTES
             val t = declaredType(d) ?: return null
             if (optDecl(d)) return TypeMapper.optType(t)?.also { imports.use(Templates.RT) } ?: goType(e, t)
             return goType(e, t)
@@ -6175,6 +6194,8 @@ class IrToGo(
         override fun exprInto(e: IrExpression, d: IrDeclaration): GoExpr? {
             val t = declaredType(d) ?: return exprAs(e, null)
             val g = exprAs(e, t) ?: return null
+            // P-419: a store into a `[]byte` field ([TaggedBytes]) is the `[]byte` view of the ByteArray (`b` itself for the view `rt.Int8s(b)` of one)
+            if (d is org.jetbrains.kotlin.ir.declarations.IrField && classes.taggedBytes.isField(d)) return goCalls.bytesOf(g, g.pos)
             if (!optDecl(d)) return g
             // a declaration of the non-null `X` that is the Opt of another one (the tail `try`'s temporary of a `Segment?` result, [optAliases]): the value
             return if (t.isMarkedNullable()) intoOpt(g, t) else Call(Selector(Ident(imports.use(Templates.RT), g.pos), "Some", g.pos), listOf(g), pos = g.pos)

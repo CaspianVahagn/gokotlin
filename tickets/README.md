@@ -596,7 +596,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-416 | Text of a null collection inside a generic `T` and of a nil Go element (Q1020, Q1021; before beta) | P-405 | major |
 | [x] | P-417 | String order is UTF-8 byte order by design; explicit `compareToUtf16` / code-point helpers (owner 2026-12-19) | — | scout |
 | [x] | P-418 | Warning: `!!` of a `flag.*` pointer before `flag.parse()` (Q775) | — | scout |
-| [ ] | P-419 | ByteArray property of a JSON-tagged class encodes as base64 like Go `[]byte` (Q588 guard) | — | major |
+| [x] | P-419 | ByteArray property of a JSON-tagged class encodes as base64 like Go `[]byte` (Q588 guard) | — | major |
 | [x] | P-420 | `gokt test` (`go test ./...`) compiles the library-cache copies and fails (0.14.0 regression; 0.14.1-alpha) | P-198e | scout |
 | [x] | P-421 | `ByteArray.toGoString()`: explicit raw `string(b)` without U+FFFD replacement (goktmark URLEscape after P-403) | P-403 | drone |
 | [x] | P-422 | Follow-ups: `String::length`, `kotlin.jvm` default import + no-op Jvm annotations, `CharSequence.toString()`, doctor stub check (Q1045, Q1047, Q1048, Q1049) | P-411, P-415 | scout |

@@ -23,6 +23,10 @@ func view[To, From int8 | byte](s []From) []To {
 // (`rows.Scan` of a BLOB, `json.Unmarshal`) assigns the Kotlin variable. nil stays nil.
 func BytesPtr(p *[]int8) *[]byte { return (*[]byte)(unsafe.Pointer(p)) }
 
+// Int8sPtr is `ptr(m.body)` of a ByteArray property whose Go field is a `[]byte` (P-419: a public property of a class with struct tags): the `*[]int8`
+// at the same address, so a store through the pointer assigns the field. nil stays nil.
+func Int8sPtr(p *[]byte) *[]int8 { return (*[]int8)(unsafe.Pointer(p)) }
+
 // Int8s is the Go `[]byte` b as the `List<Byte>` / `ByteArray` of Kotlin, a `[]int8` (the same memory: the stubs of the Go packages say `[]byte`, Kotlin's Byte is signed).
 func Int8s(b []byte) []int8 { return view[int8](b) }
 

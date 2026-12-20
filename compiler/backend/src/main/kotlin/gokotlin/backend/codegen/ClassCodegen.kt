@@ -186,6 +186,9 @@ interface ClassHost {
  */
 class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private val generics = Generics(host, names)
+
+    /** P-419: the ByteArray fields that are a Go `[]byte` (a public property of a class with struct tags). */
+    val taggedBytes = TaggedBytes(names)
     private val interfaces = GoInterfaces(host) { recv, p -> selfRead(recv, p) }
 
     /** The methods that Go calls on the class being declared, for the members that implement a Go interface (S5-08): after the members, before the assertions. */
@@ -2531,7 +2534,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null && !accessorMethods(property, c.arguments[0])) {
             if (property.setter === callee) { host.unsupported(c, "assignment to ${property.name} used as a value"); return null }
-            return selector(c.arguments[0], property, c)
+            val read = selector(c.arguments[0], property, c) ?: return null
+            // P-419: the `[]byte` field of a ByteArray property of a tagged class is read as the `[]int8` view
+            return taggedBytes.read(property, read) { host.importPkg(Templates.RT) }
         }
         if (isEnumBuiltin(callee)) return enumCall(c, callee)
         if (!callee.isFakeOverride && (callee.parent as? IrClass)?.let(::isEntryClass) == true) return entryCall(c, callee, p)
@@ -2726,7 +2731,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             // an open class calls its members on `self`, so that an override runs (ADR-0002)
             val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(Ident(recv, p), p) else Ident(recv, p)
             val read: GoExpr = when {
-                m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) -> Selector(Ident(recv, p), names.field(m.property)!!, p)
+                m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) ->
+                    taggedBytes.read(m.property, Selector(Ident(recv, p), names.field(m.property)!!, p)) { host.importPkg(Templates.RT) } // P-419: the view of a `[]byte` field
                 target != null -> Call(Selector(self0, target, p), params.map { Ident(it.name!!, p) }, pos = p)
                 else -> continue
             }

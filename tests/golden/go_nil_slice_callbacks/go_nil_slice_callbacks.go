@@ -89,7 +89,7 @@ var _ io.Writer = (*Count)(nil)
 type Doc struct {
 	Names []string          `json:"names"`
 	Tags  map[string]string `json:"tags"`
-	Raw   []int8            `json:"raw"`
+	Raw   []byte            `json:"raw"`
 	Rows  [][]string        `json:"rows"`
 	Count []string          `json:"count"`
 }
@@ -97,7 +97,7 @@ type Doc struct {
 //line go_nil_slice_callbacks.kt:44:10
 func NewDoc(names []string, tags map[string]string, raw []int8, rows [][]string, count []string) *Doc {
 //line go_nil_slice_callbacks.kt:44:10
-	return &Doc{Names: names, Tags: tags, Raw: raw, Rows: rows, Count: count}
+	return &Doc{Names: names, Tags: tags, Raw: rt.Bytes(raw), Rows: rows, Count: count}
 }
 
 //line go_nil_slice_callbacks.kt:53:1
@@ -154,7 +154,7 @@ func main() {
 	rt.Check(json.Unmarshal([]byte(`{"names": null, "tags": null, "raw": null, "rows": [null, ["x"]], "count": null}`), d))
 	names := rt.OrEmpty(d.Names)
 	tags := rt.OrEmptyMap(d.Tags)
-	raw := rt.OrEmpty(d.Raw)
+	raw := rt.OrEmpty(rt.Int8s(d.Raw))
 	fmt.Println("json property: names=" + strconv.FormatBool(names == nil) + " tags=" + strconv.FormatBool(tags == nil) + " raw=" + strconv.FormatBool(raw == nil) + " any=" + strconv.FormatBool(IsNull(rt.OrEmpty(d.Names))) + " size=" + strconv.Itoa(len(d.Count)) + " text=" + rt.ToString(d.Count))
 	p := NewPlain([]int{1})
 	rt.Check(json.Unmarshal([]byte(`{"Items": null}`), p))

@@ -78,6 +78,33 @@ func TestBytesPtr(t *testing.T) {
 	}
 }
 
+func TestInt8sPtr(t *testing.T) {
+	tests := []struct {
+		name   string
+		assign []int8
+		want   string
+	}{
+		{"Kotlin assigns a new array", []int8{98, -1}, "[98 255]"},
+		{"and null", nil, "[]"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			field := []byte{9}
+			p := Int8sPtr(&field)
+			*p = tc.assign
+			if fmt.Sprint(field) != tc.want || (field == nil) != (tc.assign == nil) {
+				t.Fatalf("field = %v, want %s", field, tc.want)
+			}
+			if BytesPtr(p) != &field {
+				t.Fatal("BytesPtr(Int8sPtr(p)) is not p")
+			}
+		})
+	}
+	if Int8sPtr(nil) != nil {
+		t.Fatal("Int8sPtr(nil) is not nil")
+	}
+}
+
 func TestBytesAsAny(t *testing.T) {
 	tests := []struct {
 		name     string
