@@ -1,8 +1,10 @@
 package rt
 
 import (
+	"fmt"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -34,7 +36,11 @@ func isSetType(t reflect.Type) bool {
 
 // collectionString is `[a, b]` of a List, `[a, b]` of a Set and `{k=v}` of a Map. A map has no insertion order in Go (D14): the entries
 // are written in the order of their keys, so that the text of one map is always the same.
-func collectionString(rv reflect.Value) string {
+func collectionString(rv reflect.Value) string { return collectionStringNulls(rv, NullsAll) }
+
+// collectionStringNulls is collectionString whose elements (map values) are written by elementStringNulls with the Nulls e (P-416): a nil slice or map
+// among them is `null` where e says so, else the empty collection. The elements of a Set and the keys of a Map are never collections (Q11).
+func collectionStringNulls(rv reflect.Value, e Nulls) string {
 	var sb strings.Builder
 	switch {
 	case rv.Kind() == reflect.Slice:
@@ -43,7 +49,7 @@ func collectionString(rv reflect.Value) string {
 			if i > 0 {
 				sb.WriteString(", ")
 			}
-			sb.WriteString(elementString(rv.Index(i)))
+			sb.WriteString(elementStringNulls(rv.Index(i), e))
 		}
 		sb.WriteByte(']')
 	case isSetType(rv.Type()):
@@ -63,7 +69,7 @@ func collectionString(rv reflect.Value) string {
 			}
 			sb.WriteString(elementString(k))
 			sb.WriteByte('=')
-			sb.WriteString(elementString(rv.MapIndex(k)))
+			sb.WriteString(elementStringNulls(rv.MapIndex(k), e))
 		}
 		sb.WriteByte('}')
 	}
@@ -71,14 +77,33 @@ func collectionString(rv reflect.Value) string {
 }
 
 // elementString is the text of one element: what ToString gives, and `null` for a nil interface, slice or map (the null of a `List<T>?` element, ADR-0019).
-func elementString(v reflect.Value) string {
+func elementString(v reflect.Value) string { return elementStringNulls(v, NullsAll) }
+
+// elementStringNulls is the text of one element described by the Nulls n (P-416): `null` for a nil interface, and for a nil slice or map where bit 0 of n
+// is set (a `List<List<Int>?>` element, a type parameter), else the empty collection (a nil `[]string` in the `[][]string` of a `List<List<String>>` that Go
+// made, Q1021). NullsAll, what every depth below the static type's own is, is ToString's text.
+func elementStringNulls(v reflect.Value, n Nulls) string {
 	if v.Kind() == reflect.Interface && v.IsNil() {
 		return "null"
 	}
 	if (v.Kind() == reflect.Slice || v.Kind() == reflect.Map) && v.IsNil() {
-		return "null"
+		if n.self() {
+			return "null"
+		}
+		return emptyText(v.Type())
 	}
-	return ToString(v.Interface())
+	if n == NullsAll {
+		return ToString(v.Interface())
+	}
+	return ToStringNulls(v.Interface(), n)
+}
+
+// emptyText is the text of an empty collection of the Go type t: `[]` of a List or Set, `{}` of a Map.
+func emptyText(t reflect.Type) string {
+	if t.Kind() == reflect.Map && !isSetType(t) {
+		return "{}"
+	}
+	return "[]"
 }
 
 // sortedKeys is the keys of the map rv in the order of their values (numbers, strings), or of their text for any other key.
@@ -166,10 +191,40 @@ func isNullCollection(v any) bool { return isNilValue(v) || isNilCollection(v) }
 
 // ToStringNull is the text of a value of a nullable collection type: `null` for a nil slice, map or pointer, else ToString.
 func ToStringNull(v any) string {
-	if isNullCollection(v) {
+	v = unOpt(v) // the Opt of a `T?` (P-416)
+	// the common values of generic code (a `T`, P-416) without ToString's reflection
+	switch x := v.(type) {
+	case string:
+		return x
+	case int:
+		return strconv.Itoa(x)
+	}
+	if isNilCollection(v) {
 		return "null"
 	}
-	return ToString(v)
+	return ToString(v) // a nil pointer is "null" there
+}
+
+// ToStringNulls is Kotlin's text of a value whose static type says at which depths a nil slice or map is null (the Nulls n, as EqualsNulls, P-416): the
+// value itself where bit 0 is set, its elements (map values) where bit 1 is, and so on. A value of a type parameter is NullsAll, ToStringNull (`"$t"` of a
+// `T` holding a null `List<Int>?` prints `null`, Q1020); the elements of a non-null `List<List<String>>` are `NullsAll &^ 0b11`, a nil one that Go made
+// printing `[]` (Q1021). The generated code calls ToString or ToStringNull where n is NullsAll &^ 0b1 or NullsAll, the text below the static type.
+func ToStringNulls(v any, n Nulls) string {
+	v = unOpt(v)
+	if isNullAt(v, n) {
+		return "null"
+	}
+	if n.elements() == NullsAll {
+		return ToString(v)
+	}
+	if _, ok := v.(fmt.Stringer); ok {
+		return ToString(v)
+	}
+	rv, ok := collectionOf(v)
+	if !ok {
+		return ToString(v)
+	}
+	return collectionStringNulls(rv, n.elements())
 }
 
 // EqualsNull is `a == b` where one side is a nullable collection: null equals only null, otherwise the elements decide.

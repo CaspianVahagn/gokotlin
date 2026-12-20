@@ -1,0 +1,45 @@
+net error, timeout true
+net error, timeout false
+not a net error
+net error, timeout true
+temporary true
+-
+temporary true
+true
+false
+false
+false
+false
+true
+true
+true
+context.deadlineExceededError
+*main.SlowDown
+<nil>
+true
+false
+null
+true
+true
+true
+false
+true
+true
+true
+true
+false
+true
+true
+false
+false
+cause timeout true
+cause other
+[context.deadlineExceededError, *main.SlowDown, *net.OpError]
+net error true context.deadlineExceededError
+net error false *net.OpError
+net error true *main.SlowDown
+illegal state
+other Go error
+other Go error
+caught: *rt.GoErrorBase cannot be cast to go.net.Error
+caught: *rt.GoErrorBase cannot be cast to go.net.Error

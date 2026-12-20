@@ -131,7 +131,7 @@ func NewTagged[T any](out *strings.Builder, tag T) *Tagged[T] {
 //line ../Sinks.kt:19:5
 func (t *Tagged[T]) Describe() string {
 //line ../Sinks.kt:19:69
-	return "tag " + rt.ToString(t.Tag) + ", " + strconv.Itoa(t.Calls()) + " writes"
+	return "tag " + rt.ToStringNull(t.Tag) + ", " + strconv.Itoa(t.Calls()) + " writes"
 }
 
 //line ../Sinks.kt:18:1

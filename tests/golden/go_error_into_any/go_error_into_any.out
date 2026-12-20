@@ -15,7 +15,7 @@ EOF|*errors.errorString
 Broken: disk gone|*main.Broken
 <nil>|<nil>
 caught: unexpected EOF
-GoError: EOF
+EOF
 EOF
 kotlin: GoError: EOF / GoError: EOF / EOF
 <nil>

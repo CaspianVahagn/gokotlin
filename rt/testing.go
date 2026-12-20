@@ -53,12 +53,12 @@ func failureText(e Throwable) string {
 		return "AssertionError"
 	}
 	var sb strings.Builder
-	sb.WriteString("uncaught exception: " + e.Error())
+	sb.WriteString("uncaught exception: " + ThrowableText(e))
 	for _, f := range kotlinFrames(e.Stack()) {
 		sb.WriteString("\n\tat " + f)
 	}
 	for c := e.Cause(); c != nil; c = c.Cause() {
-		sb.WriteString("\nCaused by: " + c.Error())
+		sb.WriteString("\nCaused by: " + ThrowableText(c))
 		for _, f := range kotlinFrames(c.Stack()) {
 			sb.WriteString("\n\tat " + f)
 		}

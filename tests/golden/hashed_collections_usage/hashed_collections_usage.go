@@ -134,10 +134,10 @@ func main() {
 	fmt.Println(memo.Len())
 //line hashed_collections_usage.kt:46:5
 	nested := []*rt.HashSet[[]int]{rt.HashSetOf[[]int]([]int{1}), rt.HashSetOf[[]int]([]int{1, 2}, []int{3})}
-	fmt.Println(rt.ToString(nested))
+	fmt.Println(rt.ToStringNulls(nested, rt.NullsAll&^0b111))
 	fmt.Println(nested[1].Len())
 	byName := map[string]*rt.HashSet[[]int]{"x": rt.HashSetOf[[]int]([]int{7})}
-	fmt.Println(rt.ToStringNull(byName["x"]))
+	fmt.Println(rt.ToStringNulls(byName["x"], rt.NullsAll&^0b10))
 	fmt.Println(rt.GetValue(byName, "x").Has([]int{7}))
 //line hashed_collections_usage.kt:53:5
 	var maybe *rt.HashMap[[]int, int]

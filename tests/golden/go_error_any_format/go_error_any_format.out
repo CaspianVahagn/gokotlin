@@ -1,0 +1,12 @@
+EOF
+EOF|"EOF"
+read: EOF
+true true
+GoError: EOF
+GoError: EOF
+GoError: EOF
+EOF
+GoError: EOF
+Exception: GoError: EOF
+Failure(GoError: EOF)
+GoError: EOF

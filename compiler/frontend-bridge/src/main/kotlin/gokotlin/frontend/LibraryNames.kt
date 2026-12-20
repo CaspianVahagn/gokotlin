@@ -71,9 +71,9 @@ object LibraryNames {
 
     private val MOVED_TO_GO = mapOf("background" to listOf("go.context"), "todo" to listOf("go.context"))
 
-    /** The packages that every Kotlin file imports without an import directive (Kotlin's default imports; `kotlin.jvm` has no gokotlin sources). */
+    /** The packages that every Kotlin file imports without an import directive (Kotlin/JVM's default imports, P-422: `kotlin.jvm` is one, see [Session]). */
     val DEFAULT_IMPORTS: List<String> =
-        listOf("kotlin", "kotlin.annotation", "kotlin.collections", "kotlin.comparisons", "kotlin.io", "kotlin.ranges", "kotlin.sequences", "kotlin.text")
+        listOf("kotlin", "kotlin.annotation", "kotlin.collections", "kotlin.comparisons", "kotlin.io", "kotlin.jvm", "kotlin.ranges", "kotlin.sequences", "kotlin.text")
 
     /** The public top-level names of the stdlib sources in a [DEFAULT_IMPORTS] package, mapped to the first such package declaring them (in the order of [DEFAULT_IMPORTS]). */
     private val defaultImportedByName: Map<String, String> by lazy {

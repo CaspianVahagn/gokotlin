@@ -249,7 +249,7 @@ func main() {
 	ml[0] = 1
 	_t8 := []int{ml[0]}
 //line list_read_eval_order.kt:94:5
-	fmt.Println(rt.ToString([][]int{_t8, []int{setMl()}}))
+	fmt.Println(rt.ToStringNulls([][]int{_t8, []int{setMl()}}, rt.NullsAll&^0b11))
 //line list_read_eval_order.kt:96:5
 	c := NewCounter(&[]int{1})
 	_t9 := (*c.Xs)[0]

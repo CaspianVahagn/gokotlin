@@ -132,7 +132,7 @@ public inline fun String.replaceFirstChar(transform: (Char) -> Char): String =
 /** As the `Char` overload, for a transform that returns the replacement as a `CharSequence` (a `String`, Q610). */
 @OverloadResolutionByLambdaReturnType
 public inline fun String.replaceFirstChar(transform: (Char) -> CharSequence): String =
-    if (isEmpty()) this else "" + transform(this[0]) + substring(this[0].toString().length)
+    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
 
 /** The chars of the string, in order (Q610, Kotlin's `CharSequence.toList()`). */
 public inline fun String.toList(): List<Char> = toCharArray().toList()

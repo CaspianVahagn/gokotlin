@@ -127,6 +127,6 @@ func main() {
 	fmt.Println(rt.Equals(OrderStatusEntries, append([]OrderStatus{}, slices.Clone(OrderStatusEntries)...)))
 	var anything any = OrderStatusEntries
 	fmt.Println(rt.ToString(anything))
-	fmt.Println(rt.ToString([][]OrderStatus{OrderStatusEntries, shipped}))
+	fmt.Println(rt.ToStringNulls([][]OrderStatus{OrderStatusEntries, shipped}, rt.NullsAll&^0b11))
 	fmt.Println(OrderStatusPaid)
 }

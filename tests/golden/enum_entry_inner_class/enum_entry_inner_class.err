@@ -1,0 +1,1 @@
+enum_entry_inner_class.kt:7:9: error: unsupported: enum entry A has the inner class I (P-09, P-21: an entry body can override or add functions and properties; an inner class, a delegated or lateinit property is not supported)

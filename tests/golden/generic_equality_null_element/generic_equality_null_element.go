@@ -128,7 +128,7 @@ func (d *DBox[T]) Copy(v T) *DBox[T] {
 //line generic_equality_null_element.kt:36:1
 func (d *DBox[T]) String() string {
 //line generic_equality_null_element.kt:36:1
-	return "DBox(v=" + rt.ToString(d.V) + ")"
+	return "DBox(v=" + rt.ToStringNull(d.V) + ")"
 }
 
 //line generic_equality_null_element.kt:36:1

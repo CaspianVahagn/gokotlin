@@ -220,3 +220,66 @@ func TestSliceOrNilAllocs(t *testing.T) {
 		})
 	}
 }
+
+// timeouter is a Go interface that a Go error implements (as `net.Error`'s Timeout does), for the tests of IsGo (P-409).
+type timeouter interface{ Timeout() bool }
+
+type timeoutErr struct{}
+
+func (timeoutErr) Error() string { return "i/o timeout" }
+func (timeoutErr) Timeout() bool { return true }
+
+// slowDown is a Kotlin exception class that implements the Go interface itself.
+type slowDown struct{ ExceptionBase }
+
+func (*slowDown) Timeout() bool { return false }
+
+func TestIsGo(t *testing.T) {
+	slow := &slowDown{}
+	InitThrowable(&slow.ThrowableBase, slow, Ptr("slow"), nil)
+	wrapped := NewGoError(timeoutErr{})
+	tests := []struct {
+		name     string
+		in       any
+		is       bool
+		isOrNil  bool
+		wantType string // the dynamic type of the value of IsGoV, "" when there is none
+		castFail string // the panic of AsGo, "" when it passes
+	}{
+		{"a GoError is tested through its Go error", wrapped, true, true, "rt.timeoutErr", ""},
+		{"the Go error itself", timeoutErr{}, true, true, "rt.timeoutErr", ""},
+		{"a Kotlin exception that implements the interface is itself", slow, true, true, "*rt.slowDown", ""},
+		{"a GoError whose error is no I", NewGoError(fmt.Errorf("plain")), false, false, "", "ClassCastException: *rt.GoErrorBase cannot be cast to T"},
+		{"%w is not looked through", NewGoError(fmt.Errorf("call: %w", timeoutErr{})), false, false, "", "ClassCastException: *rt.GoErrorBase cannot be cast to T"},
+		{"a Kotlin exception that is no I", NewRuntimeException(Ptr("x"), nil), false, false, "", "ClassCastException: *rt.RuntimeExceptionBase cannot be cast to T"},
+		{"another value", "text", false, false, "", "ClassCastException: string cannot be cast to T"},
+		{"null", nil, false, true, "", "NullPointerException: null cannot be cast to non-null type T"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := IsGo[timeouter](tc.in); got != tc.is {
+				t.Errorf("IsGo = %v, want %v", got, tc.is)
+			}
+			if got := IsGoOrNil[timeouter](tc.in); got != tc.isOrNil {
+				t.Errorf("IsGoOrNil = %v, want %v", got, tc.isOrNil)
+			}
+			v, ok := IsGoV[timeouter](tc.in)
+			if ok != tc.is || (ok && fmt.Sprintf("%T", v) != tc.wantType) {
+				t.Errorf("IsGoV = %T, %v, want %s, %v", v, ok, tc.wantType, tc.is)
+			}
+			if got := AsGoOrNil[timeouter](tc.in); fmt.Sprintf("%T", got) != fmt.Sprintf("%T", v) {
+				t.Errorf("AsGoOrNil = %T, want %T", got, v)
+			}
+			if got := mustPanicWith(func() { _ = AsGo[timeouter](tc.in, "T") }); got != tc.castFail {
+				t.Errorf("AsGo panics with %q, want %q", got, tc.castFail)
+			}
+			wantOrNil := tc.castFail
+			if tc.in == nil {
+				wantOrNil = ""
+			}
+			if got := mustPanicWith(func() { _ = AsGoOrNilCast[timeouter](tc.in, "T") }); got != wantOrNil {
+				t.Errorf("AsGoOrNilCast panics with %q, want %q", got, wantOrNil)
+			}
+		})
+	}
+}

@@ -158,7 +158,7 @@ func main() {
 	fmt.Println(rt.Unbytes(fromGo).([]int8)[2])
 	u := Unchecked[[]int8](rt.Bytes(rt.Unbytes(b).([]int8)))
 	fmt.Println(len(u))
-	maybe := UncheckedOrNull[[]int8](rt.Bytes(rt.Unbytes(b).([]int8))).Ptr()
+	maybe := UncheckedOrNull[[]int8](rt.Bytes(rt.Unbytes(b).([]int8))).Value()
 	fmt.Println(maybe != nil)
 //line bytearray_any_boundary.kt:94:5
 	fmt.Println(true)

@@ -235,7 +235,7 @@ func B_describe[S, T any](b *B[S], m any, f func(S, T) string) string {
 //line inline_member_generic_reified_safe_cast.kt:53:76
 	if _t2 == nil {
 //line inline_member_generic_reified_safe_cast.kt:53:109
-		return rt.ToString(b.Tag) + ": not a match"
+		return rt.ToStringNull(b.Tag) + ": not a match"
 	}
 //line inline_member_generic_reified_safe_cast.kt:53:76
 	return *_t2

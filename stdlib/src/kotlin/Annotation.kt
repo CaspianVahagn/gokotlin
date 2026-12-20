@@ -41,9 +41,3 @@ public annotation class PublishedApi
  */
 @Target(AnnotationTarget.TYPE)
 public annotation class ParameterName(val name: String)
-
-/**
- * P-411 (Q801): Kotlin/JVM imports `kotlin.jvm.*` by default, so `@JvmInline` needs no import there. gokotlin's default imports are the Kotlin ones without `kotlin.jvm`,
- * so this alias in `kotlin` makes the name resolve without an import; `import kotlin.jvm.JvmInline` resolves to the same annotation.
- */
-public typealias JvmInline = kotlin.jvm.JvmInline

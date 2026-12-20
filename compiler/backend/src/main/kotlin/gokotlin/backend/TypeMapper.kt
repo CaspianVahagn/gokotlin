@@ -124,8 +124,11 @@ object TypeMapper {
     /** The type parameter `T` of a `T?` (not its `T & Any`, which would lose a nullable type argument when substituted). */
     fun optBase(type: IrType): IrType = typeParameter(type)!!.symbol.typeWith()
 
-    /** True when the Go type of the non-null type [u] has a nil (a class, interface, `Any`, a nullable type, a collection): its `u?` is the same Go type; otherwise `u?` is the box `*T`. */
-    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u)
+    /**
+     * True when the Go type of the non-null type [u] has a nil (a class, interface, `Any`, a nullable type, a collection, an array): its `u?` is the same Go type; otherwise `u?` is the box `*T`.
+     * P-414 (Q589): an array (`ByteArray`, `Array<T>`) is a Go slice whose nil is `null` ([isNullableArray]), so a `T?` of an array argument reads `.Value()`, not the box `*[]int8`.
+     */
+    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u) || (!u.isMarkedNullable() && arrayType(u) != null)
 
     /**
      * The Go type argument for a Kotlin type argument [type] of a Go generic whose `typeParams` token is [token] (P-26): a class is its pointer `*Config` (what Kotlin holds, right where the Go
@@ -1121,6 +1124,38 @@ object TypeMapper {
             depth++
         }
         return mask
+    }
+
+    /**
+     * P-416 (Q1020, Q1021): the `rt.Nulls` of the text of a value of [type], a collection, an array or a type parameter (`rt.ToStringNulls`): bit `d` set
+     * where a nil slice or map at depth `d` prints `null`, clear where it prints as the empty collection. Unlike [nulls] (whose clear bits are the plain
+     * equality, where a nil compares as the empty collection) the depths below the last that [type] describes are all set, the text of `rt.ToString`
+     * (a nil element of an `Any` or below a star projection is `null`): a non-null collection at depth `d` clears bit `d` (a nil `[]string` in the
+     * `[][]string` of a `List<List<String>>` that Go made prints `[]`), a nullable one sets it, a type parameter that may be a collection
+     * ([mayBeCollection], as [nulls]) sets its depth and all below. `List<List<Int>?>` is `-2` (`rt.ToString`), `List<Int>?` and `T` are `-1`
+     * (`rt.ToStringNull`), `List<List<String>>` is `-4`.
+     */
+    fun textNulls(type: IrType): Long {
+        var mask = 0L
+        var t: IrType? = type
+        var depth = 0
+        while (t is IrSimpleType && depth < 63) {
+            typeParameter(t)?.let { tp -> return mask or (-1L shl (if (mayBeCollection(tp, HashSet())) depth else depth + 1)) }
+            val nullable = t.isMarkedNullable()
+            val nonNull = if (nullable) t.makeNotNull() else t
+            val element = when {
+                isMap(nonNull) -> 1
+                isSliceView(nonNull) || isSet(nonNull) || isMutableList(nonNull) || fqName(nonNull) == "kotlin.Array" -> 0
+                arrayType(nonNull) != null -> -1 // `IntArray`: its elements are no collections
+                // `Any`, a class: rt's own text from here on (at the top, that of `rt.ToString`)
+                else -> return if (depth == 0) -2L else mask or (-1L shl depth)
+            }
+            if (nullable) mask = mask or (1L shl depth)
+            if (element < 0) return mask or (-1L shl (depth + 1))
+            t = ((nonNull as IrSimpleType).arguments.getOrNull(element) as? IrTypeProjection)?.type
+            depth++
+        }
+        return mask or (-1L shl depth)
     }
 
     /**

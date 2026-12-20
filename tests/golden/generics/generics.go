@@ -36,7 +36,7 @@ func Box_map[T, R any](b *Box[T], f func(T) R) *Box[R] {
 //line generics.kt:4:5
 func (b *Box[T]) Describe() string {
 //line generics.kt:4:46
-	return "Box(" + rt.ToString(b.V) + ")"
+	return "Box(" + rt.ToStringNull(b.V) + ")"
 }
 
 //line generics.kt:1:1
@@ -370,7 +370,7 @@ func Same[T any](a T, b T) bool {
 //line generics.kt:92:1
 func Show[T any](x T) string {
 //line generics.kt:92:43
-	return "<" + rt.ToString(x) + ">"
+	return "<" + rt.ToStringNull(x) + ">"
 }
 
 //line generics.kt:94:1

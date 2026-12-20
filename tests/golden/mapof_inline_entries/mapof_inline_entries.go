@@ -233,7 +233,7 @@ func Show[V any](m map[string]V, keys ...string) {
 	parts := []string{}
 	for _, k := range keys {
 //line mapof_inline_entries.kt:60:27
-		parts = append(parts, k+"="+rt.ToString(rt.LookupOpt(m, k)))
+		parts = append(parts, k+"="+rt.ToStringNull(rt.LookupOpt(m, k)))
 	}
 //line mapof_inline_entries.kt:61:18
 	_t1 := len(m)

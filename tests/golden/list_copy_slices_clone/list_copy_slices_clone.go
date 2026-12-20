@@ -284,6 +284,6 @@ func main() {
 	_t5 := nestedCopy[0]
 //line list_copy_slices_clone.kt:146:19
 	*_t5 = append(*_t5, 10)
-	fmt.Println(rt.ToString(nested))
+	fmt.Println(rt.ToStringNulls(nested, rt.NullsAll&^0b11))
 	fmt.Println(rt.ToString(rt.Ptr(append([]int{}, rt.Values(ages)...))))
 }

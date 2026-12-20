@@ -93,7 +93,7 @@ func (o *Opt[T]) OrElse(d T) T {
 //line generic_nullable_t.kt:27:5
 func (o *Opt[T]) Describe() string {
 //line generic_nullable_t.kt:27:40
-	return "opt " + rt.ToString(o.V)
+	return "opt " + rt.ToStringNull(o.V)
 }
 
 //line generic_nullable_t.kt:29:5
@@ -121,7 +121,7 @@ func Show[T any](x rt.Opt[T]) string {
 		return "none"
 	}
 //line generic_nullable_t.kt:34:58
-	return "some " + rt.ToString(x.Value())
+	return "some " + rt.ToStringNull(x.Value())
 }
 
 //line generic_nullable_t.kt:36:1
@@ -137,7 +137,7 @@ func Label[T any](x rt.Opt[T]) string {
 //line generic_nullable_t.kt:38:35
 	if !rt.IsNil(x) {
 //line generic_nullable_t.kt:38:35
-		_t1 = rt.Ptr(rt.ToString(x.Value()))
+		_t1 = rt.Ptr(rt.ToStringNull(x.Value()))
 	}
 //line generic_nullable_t.kt:38:32
 	if _t1 == nil {

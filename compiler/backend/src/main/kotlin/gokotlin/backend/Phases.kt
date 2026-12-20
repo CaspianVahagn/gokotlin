@@ -19,6 +19,7 @@ import gokotlin.backend.lower.LocalClassLowering
 import gokotlin.backend.lower.LocalObjectLowering
 import gokotlin.backend.lower.NestedClassLowering
 import gokotlin.backend.lower.ReturnableBlocks
+import gokotlin.backend.lower.PropertyReferenceLowering
 import gokotlin.backend.lower.RangeContainsLowering
 import gokotlin.backend.lower.TestLowering
 import gokotlin.backend.lower.UnitLocalsLowering
@@ -76,7 +77,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), LocalClassLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

@@ -666,12 +666,35 @@ func collectGoImports(dir string, into map[string]struct{}) {
 
 //line ../../../src/main/kotlin/Readiness.kt:181:1
 
-// The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import: `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`.
+// The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import, with the Kotlin package of the binder ([stubKotlinNames], Q1045): `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`, `go/github.com/golang-jwt/jwt/v5.kt` is `go.github.com.golang_jwt.jwt.v5`.
 // The qualifier file of a package (`go/crypto/sha256@qualifier.kt`, P-295) is no package of its own and not listed; [requestedQualifiers] says which packages have one.
 func StubbedPackages(bindings string) []string {
 	out := &[]string{}
-	collectStubs(filepath.Join(bindings, "go"), "go", out)
-	return rt.SortedOrdered(*out)
+	collectStubs(filepath.Join(bindings, "go"), "", out)
+	result_1 := make([]string, 0, len(*out))
+//line ../../../src/main/kotlin/Readiness.kt:187:16
+	for _, it := range *out {
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+		_t1 := StubKotlinNames(it)
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+		result := ""
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+		_t2 := len(_t1)
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+		for i := 0; i < _t2; i++ {
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+			if i > 0 {
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+				result += "."
+			}
+//line ../../../src/main/kotlin/Readiness.kt:187:42
+			result += _t1[i]
+		}
+//line ../../../src/main/kotlin/Readiness.kt:187:16
+		result_1 = append(result_1, result)
+	}
+//line ../../../src/main/kotlin/Readiness.kt:187:5
+	return rt.SortedOrdered(result_1)
 }
 
 //line ../../../src/main/kotlin/Readiness.kt:190:9
@@ -680,22 +703,22 @@ func collectStubs(dir string, prefix string, into *[]string) {
 		p := filepath.Join(dir, name)
 		if IsDirectory(p) {
 //line ../../../src/main/kotlin/Readiness.kt:193:29
-			collectStubs(p, prefix+"."+name, into)
+			collectStubs(p, prefix+name+"/", into)
 		} else if strings.HasSuffix(name, ".kt") && !strings.Contains(name, "@") {
-//line ../../../src/main/kotlin/Readiness.kt:193:147
+//line ../../../src/main/kotlin/Readiness.kt:193:146
 			text := name
-//line ../../../src/main/kotlin/Readiness.kt:193:147
+//line ../../../src/main/kotlin/Readiness.kt:193:146
 			var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:193:147
+//line ../../../src/main/kotlin/Readiness.kt:193:146
 			if strings.HasSuffix(text, ".kt") {
-//line ../../../src/main/kotlin/Readiness.kt:193:147
+//line ../../../src/main/kotlin/Readiness.kt:193:146
 				_t1 = text[0 : len(text)-len(".kt")]
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:193:147
+//line ../../../src/main/kotlin/Readiness.kt:193:146
 				_t1 = text
 			}
 //line ../../../src/main/kotlin/Readiness.kt:193:127
-			*into = append(*into, prefix+"."+_t1)
+			*into = append(*into, prefix+_t1)
 		}
 	}
 }
@@ -722,14 +745,30 @@ func RequestedQualifiers(bindings string) []string {
 		}
 	}
 //line ../../../src/main/kotlin/Readiness.kt:201:62
-	result_1 := make([]string, 0, len(result))
+	result_2 := make([]string, 0, len(result))
 //line ../../../src/main/kotlin/Readiness.kt:201:62
 	for _, it := range result {
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+		_t2 := StubKotlinNames(it)
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+		result_1 := ""
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+		_t3 := len(_t2)
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+		for i := 0; i < _t3; i++ {
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+			if i > 0 {
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+				result_1 += "."
+			}
+//line ../../../src/main/kotlin/Readiness.kt:201:88
+			result_1 += _t2[i]
+		}
 //line ../../../src/main/kotlin/Readiness.kt:201:62
-		result_1 = append(result_1, "go."+strings.ReplaceAll(it, "/", "."))
+		result_2 = append(result_2, result_1)
 	}
 //line ../../../src/main/kotlin/Readiness.kt:201:5
-	return rt.SortedOrdered(result_1)
+	return rt.SortedOrdered(result_2)
 }
 
 //line ../../../src/main/kotlin/Readiness.kt:205:1

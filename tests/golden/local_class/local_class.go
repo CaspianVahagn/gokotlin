@@ -504,7 +504,7 @@ func newPairsEntry[T any](key string, value T) *pairsEntry[T] {
 //line local_class.kt:55:22
 func (e *pairsEntry[T]) String() string {
 //line local_class.kt:55:52
-	return e.Key + "=" + rt.ToString(e.Value)
+	return e.Key + "=" + rt.ToStringNull(e.Value)
 }
 
 //line local_class.kt:54:9

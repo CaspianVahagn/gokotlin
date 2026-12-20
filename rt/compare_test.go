@@ -1,9 +1,12 @@
 package rt
 
 import (
+	"cmp"
 	"math"
 	"slices"
+	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 type version struct{ major, minor int }
@@ -183,9 +186,12 @@ func TestCompareStrings(t *testing.T) {
 		{"empty first", "", "abc", -3},
 		{"empty second", "abc", "", 3},
 		{"non-ascii", "é", "e", 0xe9 - 'e'},
-		{"supplementary is two units", "😀", "a", 0xD83D - 'a'},
+		{"supplementary is a code point", "😀", "a", 0x1F600 - 'a'},
 		{"supplementary length", "a", "a😀", -2},
-		{"supplementary before U+E000", "😀", "", 0xD83D - 0xE000},
+		{"supplementary above U+FFFF", "😀", "\uFFFF", 0x1F600 - 0xFFFF},
+		{"after a shared supplementary", "😀a", "😀c", -2},
+		{"invalid byte is U+FFFD", "\xff", "\uFFFD", 0},
+		{"invalid prefix tail", "a\xe2", "a\xe2\x82\xac", 0xFFFD - 0x20AC},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -193,5 +199,34 @@ func TestCompareStrings(t *testing.T) {
 				t.Errorf("CompareStrings(%q, %q) = %d, want %d", tc.a, tc.b, got, tc.want)
 			}
 		})
+	}
+}
+
+// P-423: the value has the sign of Go's `<` and, for characters below U+E000, is the JVM's value.
+func TestCompareStringsOrder(t *testing.T) {
+	alphabet := []string{"", "a", "b", "é", "\uD7FF", "\uFFFF", "\U0001F600", "\U00010000", "\xff", "\xe2"}
+	var all []string
+	var gen func(prefix string, depth int)
+	gen = func(prefix string, depth int) {
+		all = append(all, prefix)
+		if depth == 0 {
+			return
+		}
+		for _, s := range alphabet[1:] {
+			gen(prefix+s, depth-1)
+		}
+	}
+	gen("", 3)
+	sign := func(x int) int { return cmp.Compare(x, 0) }
+	for _, a := range all {
+		for _, b := range all {
+			got := CompareStrings(a, b)
+			if got != compareStringsRunes(a, b) {
+				t.Fatalf("CompareStrings(%q, %q) = %d, by definition %d", a, b, got, compareStringsRunes(a, b))
+			}
+			if utf8.ValidString(a) && utf8.ValidString(b) && sign(got) != strings.Compare(a, b) {
+				t.Fatalf("CompareStrings(%q, %q) = %d, Go says %d", a, b, got, strings.Compare(a, b))
+			}
+		}
 	}
 }

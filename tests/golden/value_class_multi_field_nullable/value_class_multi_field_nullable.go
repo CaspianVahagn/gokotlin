@@ -513,7 +513,7 @@ func OptOf[T any](t rt.Opt[T]) string {
 		return "null"
 	}
 //line value_class_multi_field_nullable.kt:79:59
-	return "some " + rt.ToString(t.Value())
+	return "some " + rt.ToStringNull(t.Value())
 }
 
 //line value_class_multi_field_nullable.kt:81:1

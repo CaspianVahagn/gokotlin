@@ -129,7 +129,7 @@ func Describe[T any](xs rt.Iterable[T]) string {
 //line iterable_everyday_calls.kt:35:76
 		first = false
 //line iterable_everyday_calls.kt:35:76
-		result += rt.ToString(element)
+		result += rt.ToStringNull(element)
 	}
 //line iterable_everyday_calls.kt:35:105
 	return _t2 + result + "}"

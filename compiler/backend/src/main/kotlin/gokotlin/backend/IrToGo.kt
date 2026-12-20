@@ -262,7 +262,9 @@ class IrToGo(
                 if (scan.missing.isNotEmpty()) return@withClassNames emptyList()
             }
             // P-198c: the header classes whose instances the library's code gives to Go (`gofilled`)
-            val goNil = GoNilReads(project, libraryMode = library != null, headerFilled = header?.declarations.orEmpty().filterIsInstance<IrClass>().filter { header!!.name(it, "gofilled") != null })
+            // P-412 (Q903): a project without a top-level `fun main` (tests do not count) is a library: Go code calls its exported functions
+            val exportedApi = library == null && userFiles.none { f -> !isTestFile(f) && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
+            val goNil = GoNilReads(project, libraryMode = library != null, headerFilled = header?.declarations.orEmpty().filterIsInstance<IrClass>().filter { header!!.name(it, "gofilled") != null }, exportedApi = exportedApi)
             goNilReads = goNil
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
             // P-198c: the library's tables that an inlined body of the library reads (`array=<n>`)
@@ -3066,9 +3068,7 @@ class IrToGo(
             then = if (i + 1 == cs.size) block(result) else Block(listOfNotNull(guarded(cs, i + 1, result, p) { null }), p)
             if (previous == null) narrowed.remove(local) else narrowed[local] = previous
             val value = if (n.used) n.name else "_"
-            val st = structTarget(test.typeOperand)
-            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
-                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else vetOperand(test.argument, test.typeOperand, x), goType, p)
+            val assertion = narrowingAssertion(test, x, goType, p)
             return If(
                 init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p),
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
@@ -3114,9 +3114,7 @@ class IrToGo(
             }
             val cond = (before + listOf<GoExpr>(Ident(ok, p)) + after).reduce { l, r -> Binary("&&", l, r, p) }
             val value = if (n.used) n.name else "_"
-            val st = structTarget(test.typeOperand)
-            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
-                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else vetOperand(test.argument, test.typeOperand, x), goType, p)
+            val assertion = narrowingAssertion(test, x, goType, p)
             return If(init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p), cond = cond, then = then, els = els(), pos = pos(test))
         }
 
@@ -3456,6 +3454,8 @@ class IrToGo(
                 val key: Any? = if (arg is IrGetValue) arg.symbol else stableProperty(arg)
                 key?.let { narrowed[it] }?.takeIf { it.type == TypeMapper.map(e.typeOperand) }?.let { n -> n.used = true; return Ident(n.name, p) }
             }
+            // P-409 (Q841): a Go interface test or cast of a value that may hold a GoError also looks into the GoError
+            if (InterfaceSites.unwrapsGoError(e)) return goErrorUnwrap(e)
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
@@ -3591,6 +3591,47 @@ class IrToGo(
                         Call(Selector(rt, "AsPtrOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOfNotNull(TypeMapper.map(e.typeOperand.makeNotNull())), pos = p)
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
                     else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else vetOperand(arg, e.typeOperand, x), goTarget, p)
+            }
+        }
+
+        /**
+         * P-409 (Q841): `is`, `!is`, `as`, `as?` and the smart cast of [e], a Go interface `I` tested on a value that may hold a GoError
+         * ([InterfaceSites.unwrapsGoError]): `rt.IsGo[I](x)`, `!rt.IsGo[I](x)`, `rt.AsGo[I](x, "I")` (also the smart cast, which reads the Go error where the test
+         * found it, outside of a narrowing `if`), `rt.AsGoOrNil[I](x)`; for `I?` `rt.IsGoOrNil[I](x)`, `rt.AsGoOrNilCast[I](x, "I")`, and the smart cast to `I?`
+         * of a value that may be null the latter (nil stays nil). The value is tested first, then the Go error inside a GoError; a failure is the exception of
+         * `rt.As` on the value. The narrowing `if` binds `rt.IsGoV` instead ([narrowingAssertion]).
+         */
+        private fun goErrorUnwrap(e: IrTypeOperatorCall): GoExpr? {
+            val p = pos(e)
+            val arg = e.argument
+            val nullable = e.typeOperand.isMarkedNullable()
+            val target = e.typeOperand.makeNotNull()
+            val goT = TypeMapper.map(target) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
+            val x = castOperand(arg, expr(arg) ?: return null, target)
+            val rt = Ident(imports.use(Templates.RT))
+            fun test(name: String) = Call(Selector(rt, name), listOf(x), targs = listOf(goT), pos = p)
+            fun cast(name: String) = Call(Selector(rt, name), listOf(x, BasicLit.string(TypeMapper.describe(target), p)), targs = listOf(goT), pos = p)
+            return when (e.operator) {
+                IrTypeOperator.INSTANCEOF -> test(if (nullable) "IsGoOrNil" else "IsGo")
+                IrTypeOperator.NOT_INSTANCEOF -> Unary("!", test(if (nullable) "IsGoOrNil" else "IsGo"), p)
+                IrTypeOperator.SAFE_CAST -> test("AsGoOrNil")
+                IrTypeOperator.CAST -> cast(if (nullable) "AsGoOrNilCast" else "AsGo")
+                // the smart cast: to `I?` of a value that may be null keeps null (as [typeOperator]'s keepsNull)
+                else -> cast(if (nullable && arg.type.isMarkedNullable()) "AsGoOrNilCast" else "AsGo")
+            }
+        }
+
+        /**
+         * The Go assertion of the narrowing test [test] (`if (x is T)`, [narrowingTest]) on [x], whose comma-ok results the `if` binds: `x.(T)`, `rt.StructOf[T](x)` for
+         * a Go struct (P-105), `rt.IsGoV[I](x)` for a Go interface on a value that may hold a GoError (P-409, [InterfaceSites.unwrapsGoError]: the narrowed value is
+         * the Go error where the test found it).
+         */
+        private fun narrowingAssertion(test: IrTypeOperatorCall, x: GoExpr, goType: GoType, p: SourcePos?): GoExpr {
+            val st = structTarget(test.typeOperand)
+            return when {
+                st != null -> Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
+                InterfaceSites.unwrapsGoError(test) -> Call(Selector(Ident(imports.use(Templates.RT)), "IsGoV"), listOf(x), targs = listOf(goType), pos = p)
+                else -> TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else vetOperand(test.argument, test.typeOperand, x), goType, p)
             }
         }
 
@@ -5139,7 +5180,8 @@ class IrToGo(
 
                 override fun typeArg(n: Int): GoType {
                     val t = (at as? IrMemberAccessExpression<*>)?.typeArguments?.getOrNull(n) ?: throw IntrinsicException("${callee.name} has no type argument $n")
-                    return TypeMapper.map(t) ?: throw IntrinsicException(TypeMapper.keyProblem(t) ?: "type ${TypeMapper.describe(t)} has no Go mapping")
+                    // P-414 (Q1022): a type argument `Unit` is `struct{}` (D9): `runCatching { check() }` is an `rt.Result[struct{}]`
+                    return TypeMapper.typeArgument(t) ?: throw IntrinsicException(TypeMapper.keyProblem(t) ?: "type ${TypeMapper.describe(t)} has no Go mapping")
                 }
             }
             return try {
@@ -6599,11 +6641,13 @@ class IrToGo(
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
             if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
-            if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // P-416 (Q1020): a nil slice or map in it is null (`rt.ToStringNull`), as its equality reads it (P-405)
+            if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
             // a collection prints `[a, b]` / `{k=v}` (P-10, Q169): the run-time function reads the slice or map
-            if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(e) ?: return false), pos = pos(e))); return true }
+            // P-416 (Q1021): a nil element of a non-null element type (a `[][]string` that Go made) prints `[]` (textOf)
+            if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(textOf(e, wholeRead(e) ?: return false)); return true }
             // a nullable collection prints `null` for a nil slice or map (ADR-0019), so does a nullable array (P-166)
-            if (TypeMapper.isNullableCollection(e.type) || TypeMapper.isNullableArray(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isNullableCollection(e.type) || TypeMapper.isNullableArray(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
             // P-214: an `Iterable`, nullable or not, prints as println prints it (argFor): rt.ToString of the rt.Iterable value, nil is "null"
             if (TypeMapper.isIterable(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // P-211: every other value whose Go type is `any` (`Comparable<*>`, the value type of a mixed `mapOf("n" to 1, "s" to "x")`; `Any?`) is printed at run time
@@ -6707,8 +6751,9 @@ class IrToGo(
          */
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
             // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: the run-time function prints a collection as Kotlin does (P-10, Q169)
-            if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(a) ?: return null), pos = pos(a))
-            if (TypeMapper.isNullableCollection(a.type) || TypeMapper.isNullableArray(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(a) ?: return null), pos = pos(a))
+            // P-416: the nil slices and maps that the static type makes null print `null`, the others as empty (textOf)
+            if (TypeMapper.isCollection(a.type)) return textOf(a, wholeRead(a) ?: return null)
+            if (TypeMapper.isNullableCollection(a.type) || TypeMapper.isNullableArray(a.type)) return textOf(a, expr(a) ?: return null)
             // P-214: an `Iterable` (the interface rt.Iterable: a list in rt.SliceIterable, a class, a WidenIterable view) prints its toString, a nil one `null`
             // (fmt printed `<nil>`); rt.ToString reads the slice of a list, asks a class (or the source of a view) for its String()
             if (TypeMapper.isIterable(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
@@ -6725,7 +6770,9 @@ class IrToGo(
             if (TypeMapper.isTuple(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)
             // P-352: and a `Number` (`3.0` prints `3.0`, null `null`)
-            if (TypeMapper.isAny(a.type) || TypeMapper.isNumber(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // P-416 (Q1020): a value of a type parameter whose nil slice or map is null (textOf)
+            if (TypeMapper.isTypeParam(a.type)) return textOf(a, g)
+            if (TypeMapper.isAny(a.type) || TypeMapper.isNumber(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
             if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
             // P-360 (Q840): a nullable Go struct pointer is `null` when nil (fmt would print `<nil>`); a value prints what fmt prints for the pointer (its Error / String)
@@ -7144,13 +7191,32 @@ class IrToGo(
             else -> BasicLit(LitKind.INT, if (n == 0L) "0" else "0b" + java.lang.Long.toBinaryString(n), p)
         }
 
+        /**
+         * P-416 (Q1020, Q1021): the text of [g], the Go value of [e] (a collection, an array or a value of a type parameter), with the depths at which its
+         * static type makes a nil slice or map `null` ([TypeMapper.textNulls]): `rt.ToString` where only the depths below the top are (the text of rt's
+         * elements: `List<Int>`, `List<List<Int>?>`, `List<T>`), `rt.ToStringNull` where every depth is (`List<Int>?`, a `T` that may be a collection), and
+         * `rt.ToStringNulls(v, n)` where some depth is a non-null collection below the top (`List<List<String>>`, whose nil element that Go made prints `[]`).
+         */
+        private fun textOf(e: IrExpression, g: GoExpr, p: SourcePos? = pos(e), type: IrType = e.type): GoExpr = when (val n = TypeMapper.textNulls(type)) {
+            -2L -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = p)
+            -1L -> Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(g), pos = p)
+            else -> Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNulls"), listOf(g, nullsLit(n, p)), pos = p)
+        }
+
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
             val nullable = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableCollection(it) } == true
             // P-166: a nullable array prints `null` for a nil slice too
             val nullableArray = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableArray(it) } == true
             return when (callee.name.asString()) {
-                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable || nullableArray) "ToStringNull" else "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "toString" -> {
+                    val recv = c.arguments[0] ?: return null
+                    val g = wholeRead(recv) ?: return null
+                    // P-416: a collection or a type parameter prints by the depths its static type makes null (textOf), any other value as it is
+                    val t = uncast(recv).type
+                    if (TypeMapper.isTypeParam(t) || TypeMapper.isCollection(t) || TypeMapper.isNullableCollection(t) || TypeMapper.isNullableArray(t)) textOf(recv, g, p, t)
+                    else Call(Selector(Ident(imports.use(Templates.RT)), if (nullable || nullableArray) "ToStringNull" else "ToString"), listOf(g), pos = p)
+                }
                 "equals" -> nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
                     ?: Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
                 // P-346 (Q809): a null element of a `List<List<Int>?>` hashes as 0, not as the empty list

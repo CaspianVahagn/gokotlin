@@ -1,0 +1,11 @@
+true
+Success(kotlin.Unit)
+true
+expected 1, got 2
+failed: expected 1, got 2
+ok: kotlin.Unit
+rethrown: expected 1, got 2
+2 true
+expected 2, got 3
+kotlin.Unit
+3

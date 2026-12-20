@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Comparer is a class of the program that implements Kotlin's Comparable<T>: the generated method CompareTo (S3-11).
@@ -123,10 +124,73 @@ func Sorted[T any](xs []T) []T {
 	return out
 }
 
-// CompareStrings is `a.compareTo(b)` of two Strings as Kotlin/JVM computes it: the difference of the first two differing UTF-16 code units, else the
-// difference of the lengths in UTF-16 code units. (Go's `<` on strings orders by UTF-8 bytes, which agrees except between a supplementary character
-// and U+E000..U+FFFF.)
+// CompareStrings is `a.compareTo(b)` of two Strings (P-423): the difference of the first two differing code points (the JVM's value for every pair below U+E000,
+// and the same sign as Go's `<`, which orders by UTF-8 bytes = code points), else the difference of the lengths in UTF-16 code units. An invalid byte is U+FFFD,
+// as in a `[]rune` conversion. [CompareUTF16] is the JVM's UTF-16 order.
 func CompareStrings(a, b string) int {
+	if a == b {
+		return 0
+	}
+	n := min(len(a), len(b))
+	i := 0
+	for i < n && a[i] == b[i] {
+		i++
+	}
+	if i == n {
+		short := a
+		if len(b) < len(a) {
+			short = b
+		}
+		// the shorter one ends on a character boundary: the longer one continues with whole characters
+		if utf8.ValidString(short) {
+			return utf16Len(a[i:]) - utf16Len(b[i:])
+		}
+		return compareStringsRunes(a, b)
+	}
+	if a[i] < utf8.RuneSelf && b[i] < utf8.RuneSelf {
+		// two ASCII bytes after the same bytes: the characters are these bytes
+		return int(a[i]) - int(b[i])
+	}
+	// the first byte of the character that holds the difference
+	start := i
+	for start > 0 && i-start < 3 && !utf8.RuneStart(a[start]) {
+		start--
+	}
+	ra, _ := utf8.DecodeRuneInString(a[start:])
+	rb, _ := utf8.DecodeRuneInString(b[start:])
+	if ra != rb && utf8.ValidString(a[:start]) {
+		return int(ra) - int(rb)
+	}
+	return compareStringsRunes(a, b)
+}
+
+// utf16Len is the length of s in UTF-16 code units, an invalid byte being U+FFFD (one unit).
+func utf16Len(s string) int {
+	n := 0
+	for _, r := range s {
+		n++
+		if r >= 0x10000 {
+			n++
+		}
+	}
+	return n
+}
+
+// compareStringsRunes is CompareStrings by the definition, over the runes of both strings.
+func compareStringsRunes(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
+	n := min(len(ra), len(rb))
+	for i := 0; i < n; i++ {
+		if ra[i] != rb[i] {
+			return int(ra[i]) - int(rb[i])
+		}
+	}
+	return len(utf16.Encode(ra)) - len(utf16.Encode(rb))
+}
+
+// compareStringsUTF16 is `a.compareTo(b)` as Kotlin/JVM computes it: the difference of the first two differing UTF-16 code units, else the difference of the
+// lengths in UTF-16 code units. It is the oracle of [CompareUTF16].
+func compareStringsUTF16(a, b string) int {
 	if a == b {
 		return 0
 	}

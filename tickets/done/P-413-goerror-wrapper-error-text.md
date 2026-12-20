@@ -22,3 +22,9 @@ Override `Error()` on GoErrorBase; route Kotlin text through a separate method (
 - [ ] rt table test for Error / String / Unwrap of the wrapper
 - [ ] Q1015 closed
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note (2026-12-20)
+
+- Summary: `GoErrorBase.Error()` is `err.Error()`. `ThrowableBase` keeps Kotlin's text in the unexported `kotlinText()` (`Error()` and `String()` of every other exception call it) and `rt.ThrowableText(t)` returns it for any Throwable. Audit of every `.Error()` that builds Kotlin text: `CauseMessage` (`Exception(cause)` message), `StackTraceToString` (head and `Caused by:`, hence the uncaught report in `try.go`), `failureText` (`testing.go`), `Result.String` (`result.go`) now use `ThrowableText`; `rt.ToString` / templates / `println` use `String()` (unchanged); `message` is the stored text; `HashCode` and `convert.go` read Go errors, not Throwables. No `.Error()` of a Throwable in the IrToGo templates (only the `@GoIntrinsic` `$0.Err().Error()` of `GoError.text`, a Go error).
+- Deviations: the golden is `go_error_any_format` as asked; `%w` takes the typed `e` there (`go vet` rejects `%w` with an `Any`); `go_error_into_any` changed on purpose: its `Any` line is `EOF` now (was `GoError: EOF`), comments and dialect.md (Go interop, Errors; exceptions list) updated.
+- Tests: rt `TestGoErrorTexts` (Error / String / ThrowableText / ToString / `%v` / Unwrap / Message / trace / cause message / Result), `TestErrorText` on `ThrowableText`; goldens `go_error_any_format`, `go_error_into_any` and the GoError neighbours pass. Q1015 closed.

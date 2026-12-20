@@ -133,6 +133,77 @@ func TestListIndexOfNulls(t *testing.T) {
 }
 
 // TestNullsAllocs: the Nulls forms allocate no more than the plain ones (P-346): the bits cost a shift, not an allocation.
+func TestToStringNulls(t *testing.T) {
+	var none []int
+	var noMap map[string]int
+	var noSet map[string]struct{}
+	var noPtr *[]int
+	tests := []struct {
+		name string
+		v    any
+		n    Nulls
+		want string
+	}{
+		// P-416 (Q1020): a value of a type parameter (NullsAll): a nil slice or map is null at every depth
+		{"T null list", none, NullsAll, "null"},
+		{"T null map", noMap, NullsAll, "null"},
+		{"T null set", noSet, NullsAll, "null"},
+		{"T empty list", []int{}, NullsAll, "[]"},
+		{"T list", []int{1, 2}, NullsAll, "[1, 2]"},
+		{"T null element", [][]int{nil, {}, {1}}, NullsAll, "[null, [], [1]]"},
+		{"T nil", nil, NullsAll, "null"},
+		{"T nil pointer", noPtr, NullsAll, "null"},
+		{"T int", 3, NullsAll, "3"},
+		{"T double", 3.0, NullsAll, "3.0"},
+		// List<T>: the elements only, the top as ToString
+		{"List<T> nil top", none, NullsAll &^ 0b1, "[]"},
+		{"List<T> null element", [][]int{nil}, NullsAll &^ 0b1, "[null]"},
+		// Q1021: List<List<String>> (NullsAll &^ 0b11): a nil element that Go made is the empty list, a nil map value the empty map
+		{"non-null nil element", [][]string{nil, {"x"}}, NullsAll &^ 0b11, "[[], [x]]"},
+		{"non-null nil top", [][]string(nil), NullsAll &^ 0b11, "[]"},
+		{"non-null nil map value", map[string][]string{"a": nil, "b": {"z"}}, NullsAll &^ 0b11, "{a=[], b=[z]}"},
+		{"non-null nil map element", []map[string]int{nil}, NullsAll &^ 0b11, "[{}]"},
+		{"non-null nil set element", []map[string]struct{}{nil}, NullsAll &^ 0b11, "[[]]"},
+		{"non-null nil bytes element", [][]byte{nil, {1}}, NullsAll &^ 0b11, "[[], [1]]"},
+		// List<List<String>>?: the top is null, the elements are not
+		{"nullable top", [][]string(nil), NullsAll &^ 0b10, "null"},
+		{"nullable top, nil element", [][]string{nil}, NullsAll &^ 0b10, "[[]]"},
+		// List<List<String>?>: what ToString prints
+		{"nullable element", [][]string{nil, {"y"}}, NullsAll &^ 0b1, "[null, [y]]"},
+		// List<List<List<String>>>: the depths 1 and 2 non-null, the strings below
+		{"depth 2", [][][]string{{nil}, nil}, NullsAll &^ 0b111, "[[[]], []]"},
+		// List<List<List<String>?>>: depth 2 nullable
+		{"depth 2 nullable", [][][]string{{nil}, nil}, NullsAll &^ 0b11, "[[null], []]"},
+		// List<List<Any>>: an Any keeps ToString's text (its nil interface is null, a non-nil one prints what it holds)
+		{"any element", [][]any{{nil, []int(nil)}, nil}, NullsAll &^ 0b11, "[[null, []], []]"},
+		// a MutableList<Int>? element is a pointer: nil is null with or without a bit
+		{"null pointer element", []*[]int{nil, {1}}, NullsAll &^ 0b11, "[null, [1]]"},
+		// a value of a class prints its String()
+		{"stringer element", [][]any{{nullsText{}}}, NullsAll &^ 0b11, "[[text]]"},
+		{"stringer", nullsText{}, NullsAll &^ 0b11, "text"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ToStringNulls(tc.v, tc.n); got != tc.want {
+				t.Fatalf("ToStringNulls(%#v, %b) = %q, want %q", tc.v, tc.n, got, tc.want)
+			}
+		})
+	}
+	// the forms the generated code keeps: ToString is NullsAll &^ 0b1, ToStringNull NullsAll
+	for _, v := range []any{none, [][]int{nil, {1}}, map[string][]int{"a": nil}, 1, -7, "a", "", 2.0, nil, noPtr, Some([]int(nil)), None[[]int]()} {
+		if a, b := ToString(v), ToStringNulls(v, NullsAll&^0b1); a != b {
+			t.Fatalf("ToString(%#v) = %q, ToStringNulls(_, NullsAll &^ 0b1) = %q", v, a, b)
+		}
+		if a, b := ToStringNull(v), ToStringNulls(v, NullsAll); a != b {
+			t.Fatalf("ToStringNull(%#v) = %q, ToStringNulls(_, NullsAll) = %q", v, a, b)
+		}
+	}
+}
+
+type nullsText struct{}
+
+func (nullsText) String() string { return "text" }
+
 func TestNullsAllocs(t *testing.T) {
 	xs := [][]int{nil, {1}, {}}
 	ys := [][]int{nil, {1}, {}}
@@ -143,6 +214,8 @@ func TestNullsAllocs(t *testing.T) {
 		{"equals", func() { _ = Equals(xs, ys) }, func() { _ = EqualsNulls(xs, ys, 0b10, 0b10) }},
 		{"hash", func() { _ = HashCode(xs) }, func() { _ = HashCodeNulls(xs, 0b10) }},
 		{"indexOf", func() { _ = ListIndexOf(xs, []int{2}) }, func() { _ = ListIndexOfNulls(xs, []int{2}, 0b1, 0b1) }},
+		{"text", func() { _ = ToString(xs) }, func() { _ = ToStringNulls(xs, NullsAll&^0b11) }},
+		{"text T", func() { _ = ToStringNull(xs) }, func() { _ = ToStringNulls(xs, NullsAll) }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -180,4 +253,31 @@ func BenchmarkEqualsNullsAll(b *testing.B) {
 			}
 		})
 	}
+}
+
+// BenchmarkToStringNulls: the text of a `List<List<String>>` with the bits of its static type (P-416) against the plain ToString.
+func BenchmarkToStringNulls(b *testing.B) {
+	rows := [][]string{nil, {"a", "b"}, {"c"}, {}}
+	b.Run("ToString", func(b *testing.B) {
+		for range b.N {
+			_ = ToString(rows)
+		}
+	})
+	b.Run("ToStringNulls", func(b *testing.B) {
+		for range b.N {
+			_ = ToStringNulls(rows, NullsAll&^0b11)
+		}
+	})
+	// the text of a `T` (Q1020): ToStringNull instead of ToString
+	var v any = "text"
+	b.Run("T ToString", func(b *testing.B) {
+		for range b.N {
+			_ = ToString(v)
+		}
+	})
+	b.Run("T ToStringNull", func(b *testing.B) {
+		for range b.N {
+			_ = ToStringNull(v)
+		}
+	})
 }

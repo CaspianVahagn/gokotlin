@@ -18,8 +18,9 @@ const NullsAll = ^Nulls(0)
 // self reports whether a nil slice or map is null at the top of the value.
 func (n Nulls) self() bool { return n&1 != 0 }
 
-// elements is the Nulls of the elements (or map values) of the value.
-func (n Nulls) elements() Nulls { return n >> 1 }
+// elements is the Nulls of the elements (or map values) of the value. The top bit stays (P-416): NullsAll and `NullsAll &^ 0b1` say "every depth from
+// here on", at any depth, so that NullsAll is a fixed point (the text of ToString below a static type).
+func (n Nulls) elements() Nulls { return n>>1 | n&(1<<63) }
 
 // isNullAt reports whether v is Kotlin's null where n describes it: the nil interface or a nil pointer always, a nil slice or map where bit 0 says so.
 func isNullAt(v any, n Nulls) bool { return isNilValue(v) || (n.self() && isNilCollection(v)) }

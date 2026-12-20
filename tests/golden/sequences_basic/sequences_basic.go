@@ -328,7 +328,7 @@ func main() {
 		return a + b
 	}))))
 //line sequences_basic.kt:44:5
-	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqChunked(numbers, 3))))
+	fmt.Println(rt.ToStringNulls(rt.SeqToList(rt.SeqChunked(numbers, 3)), rt.NullsAll&^0b11))
 	fmt.Println(rt.ToString(rt.SeqToList(Double(rt.SeqTake(numbers, 3)))))
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(rt.SeqMap(rt.SeqFilter(numbers, func(it int) bool {
 //line sequences_basic.kt:46:36

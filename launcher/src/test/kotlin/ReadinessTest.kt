@@ -214,6 +214,16 @@ class ReadinessTest {
     }
 
     @Test
+    fun `a dash in a module path is an underscore in the Kotlin package of the import (Q1045)`() {
+        val dir = project()
+        writeText(join(dir, "src", "main", "kotlin", "Main.kt"), "import go.github.com.golang_jwt.jwt.v5.*\n\nfun main() {}\n")
+        writeStubs(dir, join("github.com", "golang-jwt", "jwt", "v5.kt"))
+        assertEquals(listOf("go.github.com.golang_jwt.jwt.v5"), stubbedPackages(join(dir, "build", "gokt", "bindings")))
+        val f = find(checkProject(dir, good), "stubs")
+        assertEquals(Level.OK, f.level, f.message)
+    }
+
+    @Test
     fun `an import of a package as a qualifier is stale until the stubs were written for it (P-303)`() {
         val dir = project()
         val main = join(dir, "src", "main", "kotlin", "Main.kt")

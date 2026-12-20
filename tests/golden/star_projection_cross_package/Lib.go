@@ -277,7 +277,7 @@ func NewOuterPair[A, B any](first A, second B) *OuterPair[A, B] {
 //line ../Lib.kt:25:9
 func (p *OuterPair[A, B]) Show() string {
 //line ../Lib.kt:25:63
-	return "(" + rt.ToString(p.First) + ", " + rt.ToString(p.Second) + ")"
+	return "(" + rt.ToStringNull(p.First) + ", " + rt.ToStringNull(p.Second) + ")"
 }
 
 //line ../Lib.kt:24:5
@@ -379,7 +379,7 @@ func NewOk[T any](value T) *Ok[T] {
 //line ../Lib.kt:34:14
 func (o *Ok[T]) Text() string {
 //line ../Lib.kt:34:48
-	return "ok " + rt.ToString(o.Value)
+	return "ok " + rt.ToStringNull(o.Value)
 }
 
 //line ../Lib.kt:33:1

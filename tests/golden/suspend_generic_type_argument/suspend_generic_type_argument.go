@@ -41,19 +41,19 @@ func Kind(v any) string {
 //line suspend_generic_type_argument.kt:17:9
 func F[T any](ctx context.Context, v T) string {
 //line suspend_generic_type_argument.kt:17:63
-	return rt.ToString(v) + " " + Kind(rt.Erase(v)) + " " + strconv.FormatBool(rt.Is[int64](rt.Erase(v)))
+	return rt.ToStringNull(v) + " " + Kind(rt.Erase(v)) + " " + strconv.FormatBool(rt.Is[int64](rt.Erase(v)))
 }
 
 //line suspend_generic_type_argument.kt:20:9
 func G[T any](ctx context.Context, a int, v T) string {
 //line suspend_generic_type_argument.kt:20:61
-	return strconv.Itoa(a) + " " + rt.ToString(v) + " " + Kind(rt.Erase(v))
+	return strconv.Itoa(a) + " " + rt.ToStringNull(v) + " " + Kind(rt.Erase(v))
 }
 
 //line suspend_generic_type_argument.kt:23:9
 func Any_h[T any](ctx context.Context, r T) string {
 //line suspend_generic_type_argument.kt:23:54
-	return rt.ToString(r) + " " + Kind(rt.Erase(r))
+	return rt.ToStringNull(r) + " " + Kind(rt.Erase(r))
 }
 
 type Box[T any] struct {
@@ -69,7 +69,7 @@ func NewBox[T any](v T) *Box[T] {
 //line suspend_generic_type_argument.kt:27:13
 func Box_pair[T, R any](b *Box[T], ctx context.Context, r R) string {
 //line suspend_generic_type_argument.kt:27:71
-	return rt.ToString(b.V) + " " + Kind(rt.Erase(b.V)) + " " + rt.ToString(r) + " " + Kind(rt.Erase(r))
+	return rt.ToStringNull(b.V) + " " + Kind(rt.Erase(b.V)) + " " + rt.ToStringNull(r) + " " + Kind(rt.Erase(r))
 }
 
 //line suspend_generic_type_argument.kt:30:1

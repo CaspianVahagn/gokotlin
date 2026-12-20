@@ -257,7 +257,7 @@ func main() {
 //line vararg_eval_order.kt:86:20
 	_t19 := []int{n}
 //line vararg_eval_order.kt:86:5
-	fmt.Println(rt.ToString([][]int{_t19, []int{inc()}}))
+	fmt.Println(rt.ToStringNulls([][]int{_t19, []int{inc()}}, rt.NullsAll&^0b11))
 	_t20 := n
 //line vararg_eval_order.kt:87:5
 	fmt.Println(Lead(_t20, inc(), n))

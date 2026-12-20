@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.InterfaceSites
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -33,7 +34,8 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *     `Boolean` -> origin [GoktOrigins.SWITCH], printed as `switch subject { case a, b: ... default: ... }`. Duplicate constants are
  *     removed (Kotlin: the first match wins, Go: duplicate cases do not compile), a branch left without constants disappears.
  *     `Float`/`Double` subjects keep the `if` chain (NaN, `-0.0`).
- *   - every branch is `subject is T` -> [GoktOrigins.TYPE_SWITCH] (skeleton, classes arrive with S3-08).
+ *   - every branch is `subject is T` -> [GoktOrigins.TYPE_SWITCH] (skeleton, classes arrive with S3-08); not when one tests a Go interface on a subject that may
+ *     hold a GoError ([InterfaceSites.unwrapsGoError], P-409).
  *   - anything else (ranges, mixed conditions, no subject) stays an `if`/`else if` chain. A subject that is not a plain read stays
  *     a temporary `_t<n>` that the expression lowering emits before the chain.
  * - An enum subject whose branches are all `subject == ENTRY` is a `switch` too (S3-04); see [exhaustiveEnum] for the synthetic `else` of an exhaustive one.
@@ -166,7 +168,8 @@ class WhenLowering : GoktLowering {
             val obj = (c.arguments[1] as? IrGetObjectValue)?.symbol?.owner ?: return false
             return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
         }
-        return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol
+        // P-409: a Go interface test of a subject that may hold a GoError also tests the Go error inside it (`rt.IsGoV`), which no case of a type switch does: a chain
+        return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol && !InterfaceSites.unwrapsGoError(c)
     }
 
     /** First match wins: later repetitions of a constant are dropped; a branch without constants left is unreachable and removed. */

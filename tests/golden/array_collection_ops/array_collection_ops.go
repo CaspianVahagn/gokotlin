@@ -323,7 +323,7 @@ loop3:
 		groups[key] = append(groups[key], it)
 	}
 //line array_collection_ops.kt:35:5
-	fmt.Println(rt.ToString(groups))
+	fmt.Println(rt.ToStringNulls(groups, rt.NullsAll&^0b11))
 	result_8 := []string{}
 //line array_collection_ops.kt:36:16
 	for _, it := range xs {

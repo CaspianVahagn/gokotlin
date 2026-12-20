@@ -27,7 +27,7 @@ func (r *Result[T]) Exception() Throwable { return r.err }
 // String is Kotlin's `toString`: `Success(5)` or `Failure(ArithmeticException: / by zero)`, the text of the value or the exception.
 func (r *Result[T]) String() string {
 	if r.err != nil {
-		return "Failure(" + r.err.Error() + ")"
+		return "Failure(" + ThrowableText(r.err) + ")"
 	}
 	return "Success(" + ToString(r.value) + ")"
 }

@@ -86,7 +86,7 @@ func main() {
 //line mutable_list_elements.kt:31:5
 	fmt.Println(len(*out[1]))
 	fmt.Println(slices.Contains(*out[0], "z"))
-	fmt.Println(rt.ToString(out))
+	fmt.Println(rt.ToStringNulls(out, rt.NullsAll&^0b11))
 //line mutable_list_elements.kt:35:5
 	for _, b := range out {
 		*b = append(*b, "w")
@@ -97,7 +97,7 @@ func main() {
 //line mutable_list_elements.kt:38:9
 		fmt.Println()
 	}
-	fmt.Println(rt.ToString(out))
+	fmt.Println(rt.ToStringNulls(out, rt.NullsAll&^0b11))
 	m := map[string]*[]string{}
 	m["k"] = &[]string{"v"}
 	for k, v := range m {
@@ -109,7 +109,7 @@ func main() {
 		fmt.Println(len(*v) + (len(*v) - 1))
 	}
 //line mutable_list_elements.kt:48:5
-	fmt.Println(rt.ToString(m))
+	fmt.Println(rt.ToStringNulls(m, rt.NullsAll&^0b11))
 	pairs := []*rt.Pair[*[]int, string]{&rt.Pair[*[]int, string]{First: &[]int{1, 2}, Second: "p"}, &rt.Pair[*[]int, string]{First: &[]int{3}, Second: "q"}}
 	for _, _t3 := range pairs {
 //line mutable_list_elements.kt:50:11
@@ -141,7 +141,7 @@ func main() {
 		*b = append(*b, len(*b))
 	}
 //line mutable_list_elements.kt:52:5
-	fmt.Println(rt.ToString(ro))
+	fmt.Println(rt.ToStringNulls(ro, rt.NullsAll&^0b11))
 	total := 0
 	for _, it := range out {
 //line mutable_list_elements.kt:54:19

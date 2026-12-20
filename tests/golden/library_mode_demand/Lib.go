@@ -128,7 +128,7 @@ func NewBox[T any](value T) *Box[T] {
 //line @gokt-library/Lib.kt:12:5
 func (b *Box[T]) Describe() string {
 //line @gokt-library/Lib.kt:12:43
-	return "Box(" + rt.ToString(b.Value) + ")"
+	return "Box(" + rt.ToStringNull(b.Value) + ")"
 }
 
 //line @gokt-library/Lib.kt:11:1

@@ -178,19 +178,19 @@ private fun collectGoImports(dir: String, into: MutableSet<String>) {
 }
 
 /**
- * The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import: `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`.
+ * The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import, with the Kotlin package of the binder ([stubKotlinNames], Q1045): `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`, `go/github.com/golang-jwt/jwt/v5.kt` is `go.github.com.golang_jwt.jwt.v5`.
  * The qualifier file of a package (`go/crypto/sha256@qualifier.kt`, P-295) is no package of its own and not listed; [requestedQualifiers] says which packages have one.
  */
 fun stubbedPackages(bindings: String): List<String> {
     val out = ArrayList<String>()
-    collectStubs(join(bindings, "go"), "go", out)
-    return out.sorted()
+    collectStubs(join(bindings, "go"), "", out)
+    return out.map { stubKotlinNames(it).joinToString(".") }.sorted()
 }
 
 private fun collectStubs(dir: String, prefix: String, into: MutableList<String>) {
     for (name in listNames(dir)) {
         val p = join(dir, name)
-        if (isDirectory(p)) collectStubs(p, "$prefix.$name", into) else if (name.endsWith(".kt") && !name.contains("@")) into.add("$prefix.${name.removeSuffix(".kt")}")
+        if (isDirectory(p)) collectStubs(p, "$prefix$name/", into) else if (name.endsWith(".kt") && !name.contains("@")) into.add("$prefix${name.removeSuffix(".kt")}")
     }
 }
 
@@ -198,7 +198,7 @@ private fun collectStubs(dir: String, prefix: String, into: MutableList<String>)
 fun requestedQualifiers(bindings: String): List<String> {
     val file = join(bindings, QUALIFIERS_FILE)
     if (!isFile(file)) return emptyList()
-    return readText(file).lines().filter { it.isNotEmpty() }.map { "go." + it.replace("/", ".") }.sorted()
+    return readText(file).lines().filter { it.isNotEmpty() }.map { stubKotlinNames(it).joinToString(".") }.sorted()
 }
 
 /**

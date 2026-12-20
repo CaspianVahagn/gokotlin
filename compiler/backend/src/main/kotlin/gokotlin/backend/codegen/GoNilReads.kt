@@ -99,10 +99,15 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
  * to Go as values, so every class and every function that a program can reach ([consumerReachable]: no `private` on it or a class around it) counts as given to Go:
  * its classes are [goFilled] seeds, its functions Go may call ([needsEntry]). Sound without the program's facts, and the library's Go does not depend on the program.
  *
+ * P-412 (Q903): the same for the functions of a library that is built with its sources (a project without a top-level `fun main`, [exportedApi]): Go code calls its
+ * exported functions and members directly ([exported]: `public` or `protected` all the way up, `internal` where the project has several Go packages), so a non-null
+ * array, list, map or set parameter of one is non-nil on entry when the body lets it reach a nullable place. The `gokt export` wrappers (`@Throws`, `@GoOverloads`)
+ * only change the results and fill in defaults; they do not look at a nil argument.
+ *
  * P-198c (ADR-0045 B'): whether the library's own code gives a class's instances to Go is in its bodies, which a library header does not have: the header records
  * it (`gofilled`, [isFilled] of the library's compile), and [headerFilled] are those classes of the headers a program is compiled against, [filled] from the start.
  */
-class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, headerFilled: Collection<IrClass> = emptyList()) {
+class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, headerFilled: Collection<IrClass> = emptyList(), private val exportedApi: Boolean = false) {
     private val users = files.toSet()
     /** The node that holds a node of interest (an expression of a non-null slice / map type, a read of such a local or parameter, a `when` branch); identity keys. */
     private val parents = java.util.IdentityHashMap<IrElement, IrElement>()
@@ -239,6 +244,28 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         (s.owner as? IrProperty)?.let { p -> p.getter?.let { referenced += it.symbol }; p.setter?.let { referenced += it.symbol } }
     }
 
+    /** P-412: the project has several Go packages, so `internal` is exported (the rule of `GoNaming.exportInternal`). */
+    private val severalPackages: Boolean = files.map { it.packageFqName.asString() }.distinct().size > 1
+
+    /**
+     * P-412: true when Go code can name [d] (a function or constructor of a library): neither it, nor its property, nor a class around it is `private` or local, and
+     * none is `internal` unless the project has several Go packages (then `internal` is exported).
+     */
+    private fun exported(d: IrDeclaration): Boolean {
+        var x: IrDeclaration = (d as? IrSimpleFunction)?.correspondingPropertySymbol?.owner ?: d
+        repeat(64) {
+            val v = (x as? org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility)?.visibility
+            if (v == DescriptorVisibilities.PRIVATE || v == DescriptorVisibilities.PRIVATE_TO_THIS || v == DescriptorVisibilities.LOCAL) return false
+            if (v == DescriptorVisibilities.INTERNAL && !severalPackages) return false
+            x = when (val p = x.parent) {
+                is IrFile -> return true
+                is IrClass -> p
+                else -> return false
+            }
+        }
+        return false
+    }
+
     /**
      * P-198d: true when a program that uses the library can name [d]: neither [d] (for an accessor: its property) nor a class around it is `private` or local
      * (`internal` and `protected` count: a library's internal is exported in library mode, and an `inline` body or a subclass of the program reaches them).
@@ -304,6 +331,8 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         if (f.symbol in referenced) return true
         // P-198d: in library mode a program may name any function it can reach as a value and give it to Go
         if (libraryMode && (f.parent is IrFile || f.parent is IrClass) && consumerReachable(f)) return true
+        // P-412 (Q903): a function that Go code calls directly: the exported API of a library built from its sources
+        if (exportedApi && (f.parent is IrFile || f.parent is IrClass) && exported(f)) return true
         if (f.symbol in functionValues) return f.symbol !in onlyInvoked
         return f is IrSimpleFunction && implementsGo(f, 0)
     }

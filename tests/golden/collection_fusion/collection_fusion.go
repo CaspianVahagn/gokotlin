@@ -1585,13 +1585,13 @@ func main() {
 	fmt.Println(rt.ToString(SquaresEven()))
 	fmt.Println(rt.ToString(Residues([]int{1, 2, 3, 4, 5, 6})))
 	fmt.Println(rt.ToString(ByTitle(books)))
-	fmt.Println(rt.ToString(ByDecade(books)))
+	fmt.Println(rt.ToStringNulls(ByDecade(books), rt.NullsAll&^0b11))
 	fmt.Println(rt.ToString(Small([]int{1, 2, 3, 4, 1})))
 	fmt.Println(rt.ToString(NotTwo([]int{1, 2, 3})))
 	fmt.Println(rt.ToString(SortedTitles(books)))
 	fmt.Println(rt.ToString(Capture([]int{1, 3, 5})))
 	fmt.Println(rt.ToString(Outer([]int{1, 2, 3})))
-	fmt.Println(rt.ToString(Nested([]int{1, 2, 3}, []int{2, 3})))
+	fmt.Println(rt.ToStringNulls(Nested([]int{1, 2, 3}, []int{2, 3}), rt.NullsAll&^0b11))
 	func() {
 //line collection_fusion.kt:185:5
 		defer func() {

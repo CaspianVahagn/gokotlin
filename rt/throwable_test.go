@@ -55,8 +55,8 @@ func TestErrorText(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.e.Error(); got != tt.want {
-				t.Fatalf("Error() = %q, want %q", got, tt.want)
+			if got := ThrowableText(tt.e); got != tt.want {
+				t.Fatalf("ThrowableText = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -402,5 +402,59 @@ func TestConvertedNilDerefStartsAtPanicSite(t *testing.T) {
 		if strings.Contains(l, "gopanic") {
 			t.Errorf("gopanic in %q", text)
 		}
+	}
+}
+
+// P-413 (Q1015): Error() of the GoError wrapper is the Go text, Kotlin's toString (String, ThrowableText, stack traces) keeps `GoError: ...`.
+func TestGoErrorTexts(t *testing.T) {
+	boom := errors.New("disk gone")
+	wrapped := fmt.Errorf("read: %w", boom)
+	tests := []struct {
+		name string
+		err  error
+	}{
+		{"sentinel", io.EOF},
+		{"plain", boom},
+		{"wrapping", wrapped},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGoError(tc.err)
+			if got := g.Error(); got != tc.err.Error() {
+				t.Errorf("Error() = %q, want %q", got, tc.err.Error())
+			}
+			if got, want := g.(fmt.Stringer).String(), "GoError: "+tc.err.Error(); got != want {
+				t.Errorf("String() = %q, want %q", got, want)
+			}
+			if got, want := ThrowableText(g), "GoError: "+tc.err.Error(); got != want {
+				t.Errorf("ThrowableText = %q, want %q", got, want)
+			}
+			if got, want := ToString(g), "GoError: "+tc.err.Error(); got != want {
+				t.Errorf("ToString = %q, want %q", got, want)
+			}
+			if got := fmt.Sprintf("%v|%s", g, g); got != tc.err.Error()+"|"+tc.err.Error() {
+				t.Errorf("Sprintf = %q", got)
+			}
+			if g.Unwrap() != tc.err || !errors.Is(g, tc.err) {
+				t.Errorf("Unwrap/errors.Is lost the wrapped error")
+			}
+			if m := g.Message(); m == nil || *m != tc.err.Error() {
+				t.Errorf("Message() = %v, want %q", m, tc.err.Error())
+			}
+			if tr := StackTraceToString(g); !strings.HasPrefix(tr, "GoError: "+tc.err.Error()+"\n") && tr != "GoError: "+tc.err.Error() {
+				t.Errorf("trace starts %q", tr)
+			}
+			if got := ThrowableText(NewException(Ptr("x"), g)); got != "Exception: x" {
+				t.Errorf("cause text = %q", got)
+			}
+			if m := CauseMessage(g); *m != "GoError: "+tc.err.Error() {
+				t.Errorf("CauseMessage = %q", *m)
+			}
+		})
+	}
+	// every other exception: Error() is the Kotlin text, as before
+	e := NewIllegalStateException(Ptr("bad"), nil)
+	if e.Error() != "IllegalStateException: bad" || ThrowableText(e) != e.Error() {
+		t.Errorf("Error() = %q", e.Error())
 	}
 }

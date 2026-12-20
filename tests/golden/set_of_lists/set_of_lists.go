@@ -21,7 +21,7 @@ func main() {
 	fmt.Println(seen.Has([]int{1, 2}))
 	fmt.Println(seen.Has([]int{3}))
 	fmt.Println(seen.Remove([]int{2, 1}))
-	fmt.Println(rt.ToString(seen))
+	fmt.Println(rt.ToStringNulls(seen, rt.NullsAll&^0b11))
 //line set_of_lists.kt:14:5
 	paths := rt.HashMapOf[[]string, int]()
 	paths.Put([]string{"a", "b"}, 1)
@@ -76,7 +76,7 @@ func main() {
 //line set_of_lists.kt:30:5
 	fmt.Println(rt.ToString(result_1))
 	paths.Remove([]string{"a", "b"})
-	fmt.Println(rt.ToString(paths.Keys()))
+	fmt.Println(rt.ToStringNulls(paths.Keys(), rt.NullsAll&^0b11))
 //line set_of_lists.kt:34:5
 	nums := [][]int{[]int{3, 1, 2}, []int{1, 2, 3}, []int{5}, []int{2, 3, 1}, []int{4, 4}}
 	groups := rt.HashMapOf[[]int, [][]int]()
@@ -89,7 +89,7 @@ func main() {
 	}
 //line set_of_lists.kt:36:5
 	fmt.Println(groups.Len())
-	fmt.Println(rt.ToStringNull(groups.GetRef([]int{1, 2, 3})))
+	fmt.Println(rt.ToStringNulls(groups.GetRef([]int{1, 2, 3}), rt.NullsAll&^0b10))
 	result_2 := make([][]int, 0, len(nums))
 //line set_of_lists.kt:38:23
 	for _, n := range nums {

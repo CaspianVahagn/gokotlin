@@ -67,10 +67,11 @@ class ForLoopsLowering : GoktLowering {
         /**
          * P-144: the initializer of a top-level property has no function around it, yet its inlined calls leave loops and temporaries. They are lowered with a
          * stand-in function as the owner of the temporaries; ExpressionToStatementLowering later makes the statements the body of the package-level initializer.
+         * P-414 (Q196): so has a property of an enum entry body or of a companion object (package variables too, ClassLowering leaves their initializers in place).
          */
         override fun visitField(declaration: IrField): IrStatement {
             val init = declaration.initializer
-            if (fn != null || init == null || declaration.parent !is IrFile) return super.visitField(declaration)
+            if (fn != null || init == null) return super.visitField(declaration)
             val host = ctx.irBuiltIns.irFactory.buildFun {
                 name = Name.identifier("<init-${declaration.name}>")
                 returnType = declaration.type

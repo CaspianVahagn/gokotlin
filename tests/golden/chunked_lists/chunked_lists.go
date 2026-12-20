@@ -46,8 +46,8 @@ func Pairs(xs []string) [][]string {
 func main() {
 //line chunked_lists.kt:27:1
 	defer rt.Uncaught()
-	fmt.Println(rt.ToString(Groups([]int{1, 2, 3, 4, 5}, 2)))
-	fmt.Println(rt.ToString(Pairs([]string{"a", "b", "c"})))
+	fmt.Println(rt.ToStringNulls(Groups([]int{1, 2, 3, 4, 5}, 2), rt.NullsAll&^0b11))
+	fmt.Println(rt.ToStringNulls(Pairs([]string{"a", "b", "c"}), rt.NullsAll&^0b11))
 	_t1 := []int{1, 2, 3, 4, 5}
 //line chunked_lists.kt:30:35
 	result := [][]int{}
@@ -71,7 +71,7 @@ func main() {
 		start = end
 	}
 //line chunked_lists.kt:30:5
-	fmt.Println(rt.ToString(result))
+	fmt.Println(rt.ToStringNulls(result, rt.NullsAll&^0b11))
 	_t2 := []int{1, 2, 3, 4}
 //line chunked_lists.kt:31:32
 	result_1 := [][]int{}
@@ -83,5 +83,5 @@ func main() {
 		result_1 = append(result_1, slices.Clone(_t2[start:start+3]))
 	}
 //line chunked_lists.kt:31:5
-	fmt.Println(rt.ToString(result_1))
+	fmt.Println(rt.ToStringNulls(result_1, rt.NullsAll&^0b11))
 }

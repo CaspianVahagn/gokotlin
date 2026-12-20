@@ -1,0 +1,40 @@
+null
+[]
+[1]
+null
+null
+null
+null
+1
+[]
+[null]
+null
+[]
+<null>
+<[]>
+null
+[]
+[null, [], [1]]
+[null, [], [1]]
+[[null, []]]
+null|[]|[1]
+null|{}
+a
+null
+Box(v=null)
+Box(v=[])
+Box(v=null)
+Box(v=null)
+Box(v=[null, [], [1]])
+Pairs(a=null, b=[null, []])
+Box(v=Box(v=null))
+[[], [x]]
+[[], [x]]
+[[], [x]]
+[]|[x]
+true
+[null, [y]]
+{a=[], b=[z]}
+groups {a=[], b=[z]}
+[[[]], []]
+[[], [x]]

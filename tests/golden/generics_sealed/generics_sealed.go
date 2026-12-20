@@ -59,7 +59,7 @@ func Show[T any](m Maybe[T]) string {
 	switch m := m.(type) {
 	case *Some[T]:
 //line generics_sealed.kt:14:23
-		return "some " + rt.ToString(m.V)
+		return "some " + rt.ToStringNull(m.V)
 	case *Nothing2[T]:
 //line generics_sealed.kt:15:27
 		return "none"

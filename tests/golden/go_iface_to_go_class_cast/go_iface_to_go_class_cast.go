@@ -241,12 +241,12 @@ func Kind(x any) string {
 		return "duration " + rt.FormatDouble(_t7.Seconds())
 	}
 //line go_iface_to_go_class_cast.kt:103:5
-	if _, _t9 := x.(fs.ReadFileFS); _t9 {
+	if _, _t9 := rt.IsGoV[fs.ReadFileFS](x); _t9 {
 //line go_iface_to_go_class_cast.kt:103:22
 		return "read-file fs"
 	}
 //line go_iface_to_go_class_cast.kt:104:5
-	if _, _t10 := x.(io.Reader); _t10 {
+	if _, _t10 := rt.IsGoV[io.Reader](x); _t10 {
 //line go_iface_to_go_class_cast.kt:104:18
 		return "reader"
 	}

@@ -60,7 +60,7 @@ func (w *WrapperBase[T]) Describe() string {
 //line generics_open.kt:3:5
 func (w *WrapperBase[T]) Show() string {
 //line generics_open.kt:3:32
-	return rt.ToString(w.v_)
+	return rt.ToStringNull(w.v_)
 }
 
 //line generics_open.kt:4:10
@@ -196,7 +196,7 @@ func (m *MidBase[A, B]) B() B {
 //line generics_open.kt:19:14
 func (m *MidBase[A, B]) Describe() string {
 //line generics_open.kt:19:74
-	return "mid " + m.WrapperBase.Describe() + "," + rt.ToString(m.b_)
+	return "mid " + m.WrapperBase.Describe() + "," + rt.ToStringNull(m.b_)
 }
 
 type Leaf struct {
@@ -273,7 +273,7 @@ func (s *ShapeBase[T]) Name() string {
 //line generics_open.kt:30:10
 func (s *ShapeBase[T]) Label() string {
 //line generics_open.kt:30:51
-	return s.name_ + "=" + rt.ToString(s.self.Area())
+	return s.name_ + "=" + rt.ToStringNull(s.self.Area())
 }
 
 type Sq struct {
@@ -387,7 +387,7 @@ func Render[T any](r Result[T]) string {
 	switch r := r.(type) {
 	case *Ok[T]:
 //line generics_open.kt:46:14
-		return "ok " + rt.ToString(r.Value)
+		return "ok " + rt.ToStringNull(r.Value)
 	case *Fail[T]:
 //line generics_open.kt:47:16
 		return "fail " + r.Reason

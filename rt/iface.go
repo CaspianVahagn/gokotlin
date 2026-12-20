@@ -40,6 +40,71 @@ func AsOrNilView[T any](x any) T {
 	return v
 }
 
+// IsGo is Kotlin's `x is I` for an interface I of a Go binding stub when x may hold a GoError (its static type is `Any`, `Throwable` or `Exception`; P-409,
+// Q841): x itself first (a Kotlin exception class may implement a Go interface), then the Go error that a GoError wraps, so a caught `net.Error` is one.
+// It does not look through wrapped errors (`%w`); that is `errors.As`.
+//
+// It is inlined at the call site (cost 80, the inliner's budget; the .escape pin of golden `go_iface_test_caught_error`): the assertion on x, then the call
+// [isGoErrorOf] only where x is not an I.
+func IsGo[I any](x any) bool {
+	_, ok := x.(I)
+	return ok || isGoErrorOf[I](x)
+}
+
+//go:noinline
+func isGoErrorOf[I any](x any) bool {
+	_, ok := goErrorAs[I](x)
+	return ok
+}
+
+// IsGoV is [IsGo] with the value that passed: x itself, or the Go error of the GoError x, never the GoError around it. The narrowing `if` of a Kotlin `is`
+// binds it (`if v, ok := rt.IsGoV[net.Error](e); ok { v.Timeout() }`), so the smart cast calls the methods of the Go error. It is one call (cost 82, just over the
+// inliner's budget), [goErrorAs] a second one only where x is not an I; [AsGo] and [AsGoOrNil] go through it.
+func IsGoV[I any](x any) (v I, ok bool) {
+	if v, ok = x.(I); !ok {
+		v, ok = goErrorAs[I](x)
+	}
+	return
+}
+
+// goErrorAs is the Go error of the GoError x as an I.
+func goErrorAs[I any](x any) (v I, ok bool) {
+	if g, isGoError := x.(GoError); isGoError {
+		v, ok = g.Err().(I)
+	}
+	return
+}
+
+// AsGo is Kotlin's `x as I` (and the smart cast after an `x is I`) of [IsGo]: the value of [IsGoV], else the exception of [As] for x (NullPointerException
+// for null, ClassCastException `*rt.GoErrorBase cannot be cast to I` for a GoError whose error is no I).
+func AsGo[I any](x any, to string) I {
+	v, ok := IsGoV[I](x)
+	if !ok {
+		CastFail(x, to)
+	}
+	return v
+}
+
+// AsGoOrNil is Kotlin's `x as? I` of [IsGo]: the value of [IsGoV], nil when there is none.
+func AsGoOrNil[I any](x any) I {
+	v, _ := IsGoV[I](x)
+	return v
+}
+
+// IsGoOrNil is Kotlin's `x is I?` of [IsGo]: true for null.
+func IsGoOrNil[I any](x any) bool {
+	return x == nil || IsGo[I](x)
+}
+
+// AsGoOrNilCast is Kotlin's `x as I?` of [IsGo] (and the smart cast to `I?` of a value that may be null): nil for null, else [AsGo].
+func AsGoOrNilCast[I any](x any, to string) I {
+	if x == nil {
+		var none I
+		return none
+	}
+	return AsGo[I](x, to)
+}
+
 // AnyOrNil is a nullable value type (`Int?`, a `*int` box) given to `Any` / `Any?` (Q103): the value itself, nil for null, so that `x is Int` holds for it.
 func AnyOrNil[T any](p *T) any {
 	if p == nil {

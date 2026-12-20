@@ -29,7 +29,7 @@ func PairUp[T any](x T) string {
 	a = x
 //line inline_pair_destructure.kt:83:29
 	b = []T{x}
-	return rt.ToString(a) + " " + rt.ToString(b)
+	return rt.ToStringNull(a) + " " + rt.ToString(b)
 }
 
 //line inline_pair_destructure.kt:88:1

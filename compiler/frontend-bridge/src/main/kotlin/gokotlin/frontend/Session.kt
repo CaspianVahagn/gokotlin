@@ -34,6 +34,12 @@ import org.jetbrains.kotlin.fir.backend.Fir2IrConfiguration
 import org.jetbrains.kotlin.fir.backend.Fir2IrExtensions
 import org.jetbrains.kotlin.fir.backend.Fir2IrVisibilityConverter
 import org.jetbrains.kotlin.fir.declarations.FirFile
+import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolder
+import org.jetbrains.kotlin.fir.scopes.defaultImportsProvider
+import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.resolve.DefaultImportsProvider
+import org.jetbrains.kotlin.resolve.ImportPath
+import org.jetbrains.kotlin.wasm.resolve.WasmJsDefaultImportsProvider
 import org.jetbrains.kotlin.fir.pipeline.AllModulesFrontendOutput
 import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.pipeline.buildResolveAndCheckFirViaLightTree
@@ -87,7 +93,7 @@ internal object Pipeline {
         true
     }
 
-    @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+    @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class, org.jetbrains.kotlin.fir.SessionConfiguration::class)
     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
         val diagnostics = DiagnosticsCollectorImpl()
         val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
@@ -124,6 +130,8 @@ internal object Pipeline {
                 emptyList(),
                 { false }, { _, _ -> true }, null,
             )
+            // P-422 (Q1048): `kotlin.jvm.*` is a default import, as in Kotlin/JVM (before any file is resolved)
+            sessions.forEach { it.session.register(FirDefaultImportsProviderHolder::class, (FirDefaultImportsProviderHolder.of(JvmAwareDefaultImports) as org.jetbrains.kotlin.fir.FirSessionComponent)) }
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, reporter, null) }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
@@ -282,4 +290,10 @@ private class ExternalInterfaceChecks(private val inner: DiagnosticsCollectorImp
         if (diagnostic != null && (diagnostic.factory == FirWebCommonErrors.CANNOT_CHECK_FOR_EXTERNAL_INTERFACE || diagnostic.factory == FirWebCommonErrors.UNCHECKED_CAST_TO_EXTERNAL_INTERFACE)) return
         inner.report(diagnostic, context)
     }
+}
+
+/** The default imports of the Wasm JS platform plus `kotlin.jvm.*` (Q1048): `@JvmInline`, `@JvmStatic`, ... resolve without an import, as in Kotlin/JVM. */
+private object JvmAwareDefaultImports : DefaultImportsProvider() {
+    override val platformSpecificDefaultImports: List<ImportPath> = WasmJsDefaultImportsProvider.platformSpecificDefaultImports + ImportPath.fromString("kotlin.jvm.*")
+    override val excludedImports: List<FqName> get() = WasmJsDefaultImportsProvider.excludedImports
 }

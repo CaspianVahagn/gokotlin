@@ -152,7 +152,7 @@ func (m *Matrix) Copy(rows [][]int) *Matrix {
 //line data_class_collections.kt:6:1
 func (m *Matrix) String() string {
 //line data_class_collections.kt:6:1
-	return "Matrix(rows=" + rt.ToString(m.Rows) + ")"
+	return "Matrix(rows=" + rt.ToStringNulls(m.Rows, rt.NullsAll&^0b11) + ")"
 }
 
 //line data_class_collections.kt:6:1

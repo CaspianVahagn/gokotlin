@@ -22,7 +22,7 @@ func NewBox[T any](v T) *Box[T] {
 //line generic_class_nominal_type_tests.kt:5:5
 func (b *Box[T]) Describe() string {
 //line generic_class_nominal_type_tests.kt:5:56
-	return "box " + rt.ToString(b.V) + " " + b.isBox_2()
+	return "box " + rt.ToStringNull(b.V) + " " + b.isBox_2()
 }
 
 //line generic_class_nominal_type_tests.kt:8:13
@@ -385,7 +385,7 @@ func (d *Duo[A, B]) Copy(a A, b B) *Duo[A, B] {
 //line generic_class_nominal_type_tests.kt:50:1
 func (d *Duo[A, B]) String() string {
 //line generic_class_nominal_type_tests.kt:50:1
-	return "Duo(a=" + rt.ToString(d.A) + ", b=" + rt.ToString(d.B) + ")"
+	return "Duo(a=" + rt.ToStringNull(d.A) + ", b=" + rt.ToStringNull(d.B) + ")"
 }
 
 //line generic_class_nominal_type_tests.kt:50:1

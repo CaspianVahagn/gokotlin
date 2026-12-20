@@ -1,0 +1,3 @@
+# P-409: rt.IsGo and rt.AsGoOrNil are inlined at their call sites (the assertion on the value; the look-up of the Go error is a call where it fails)
+inlining call to rt.IsGo[
+inlining call to rt.AsGoOrNil[

@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty
@@ -32,7 +33,11 @@ import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.ir.util.isSubtypeOf
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isAny
+import org.jetbrains.kotlin.ir.types.isNullableAny
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
@@ -170,6 +175,7 @@ class ExpressionToStatementLowering : GoktLowering {
 }
 
 private val TEMP = Name.identifier("_t")
+private val STATEMENT_ONLY = setOf("defer", "go", "send", "select")
 
 /**
  * The variables that are assigned from inside a function other than the one declaring them (a lambda or local function that
@@ -603,7 +609,7 @@ private class FunctionLowering(
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments, isStringPlus(expression))) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(expression.arguments, isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
@@ -670,7 +676,7 @@ private class FunctionLowering(
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments, isStringPlus(expression))) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(expression.arguments, isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
@@ -907,7 +913,8 @@ private class FunctionLowering(
 
     /** The `when` that [e] is, or that ends the plain block [e] (no statement before it never completes), when it is a branching value of type [type] with an `else`. */
     private fun assignableWhen(e: IrExpression, type: IrType): IrWhen? = when {
-        e is IrWhen -> e.takeIf { !isLogical(it) && !it.type.isNothing() && it.type != builtIns.unitType && it.type == type && it.branches.any { b -> b is IrElseBranch } && hasHoist(it) }
+        // P-414 (Q808): a `when` whose branches do not fit its own type but fit the variable's (`val w: Any? = if (r == null) l else 3`) assigns the variable too
+        e is IrWhen -> e.takeIf { !isLogical(it) && !it.type.isNothing() && it.type != builtIns.unitType && (it.type == type || (branchesMisfit(it, it.type) && !branchesMisfit(it, type))) && it.branches.any { b -> b is IrElseBranch } && hasHoist(it) }
         e is IrContainerExpression && e.statements.isNotEmpty() && e.statements.dropLast(1).none { st -> st is IrExpression && neverCompletes(st) } ->
             (e.statements.last() as? IrExpression)?.let { assignableWhen(it, type) }
         else -> null
@@ -1189,13 +1196,17 @@ private class FunctionLowering(
                     // `when`'s type narrowed it, here the cast does
                     val v = value(last.result, pre)
                     if (v.type == e.type) v
+                    else if (misfits(v.type, e.type)) fitted(v, e.type, pre)
                     else IrTypeOperatorCallImpl(v.startOffset, v.endOffset, e.type, IrTypeOperator.IMPLICIT_CAST, e.type, v)
                 }
                 else {
-                    val t = temp(e.type, e)
+                    // P-414 (Q808): a branch whose value has another Go type than the `when` (a smart cast the IR does not spell, `if (r == null) l else 3`
+                    // typed `Int?` after `r = l`) makes the temporary the common type `Any?` (Go `any`); its read is the `when`'s type again
+                    val common = branchesMisfit(e, e.type)
+                    val t = temp(if (common) builtIns.anyNType else e.type, e)
                     pre += t
                     whenStmt(e, Store(t, fresh = true), pre)
-                    read(t, e)
+                    if (common) fitted(read(t, e), e.type, pre) else read(t, e)
                 }
             }
             is IrTry -> {
@@ -1267,7 +1278,7 @@ private class FunctionLowering(
      * unspecified (gc reads after the call), Kotlin reads first.
      */
     private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>, stringified: Boolean = false) {
-        val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { value(it, p) } } }
+        val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { unitArgument(value(it, p), p) } } }
         val last = parts.indexOfLast { it.first.isNotEmpty() }
         val lastCall = parts.indexOfLast { p -> p.second?.let { operandRunsCode(it, stringified) } == true }
         for ((i, part) in parts.withIndex()) {
@@ -1283,6 +1294,30 @@ private class FunctionLowering(
             }
             args[i] = r
         }
+    }
+
+    /**
+     * P-414 (Q1022): an operand of type `Unit` that runs code (`resultSuccess(check(a, b))` of an inlined `runCatching { check(a, b) }`, `println(f())`): Go has no
+     * value of a function without result, so the call is a statement of its own and the operand is the value `Unit` (`struct{}{}`, D9).
+     */
+    private fun unitOperand(e: IrExpression): Boolean = e.type.isUnit() && !statementOnly(e) &&
+        (e is IrCall || (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT))
+
+    /** `defer`, `go`, `send` and `select` of the dialect are statements (S5-05): used as a value they keep their diagnostic in IrToGo, never hoisted. */
+    private fun statementOnly(e: IrExpression): Boolean {
+        val callee = (e as? IrCall)?.symbol?.owner ?: return false
+        return (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
+            callee.name.asString() in STATEMENT_ONLY
+    }
+
+    /**
+     * P-414 (Q1022): the value [v] of an operand, or `Unit` after [v] went into [pre] as a statement ([unitOperand]); the read of a `Unit` property that is a
+     * field runs nothing and is dropped.
+     */
+    private fun unitArgument(v: IrExpression, pre: MutableList<IrStatement>): IrExpression {
+        if (!unitOperand(v)) return v
+        if (!(v is IrCall && isFieldRead(v.symbol.owner) && v.arguments.all { it == null || it is IrGetValue })) pre += v
+        return unitValue(v)
     }
 
     /** P-262: Kotlin's `a to b` with both arguments (not a `to` of the user's code, which may run anything): it only makes the Pair. */
@@ -1715,19 +1750,64 @@ private class FunctionLowering(
             // a Unit-valued branch (`println(..)`) is a statement, then the value is `Unit`: Go has no value to store (Q258, ADR-0003)
             e.type.isUnit() && e !is IrGetObjectValue -> {
                 statement(e, out)
-                target.take(unitValue(e), e)?.let { out += it }
+                target.take(unitValue(e), e, out)?.let { out += it }
             }
             else -> {
                 val v = value(e, out)
-                target.take(v, e)?.let { out += it }
+                target.take(v, e, out)?.let { out += it }
             }
         }
     }
 
-    /** The statement that hands [v] (made from [origin]) to the sink: `x = v` or `return v`; none for `x = x` (`best = if (x > best) x else best`). */
-    private fun Sink.take(v: IrExpression, origin: IrElement): IrStatement? = when (this) {
-        is Store -> if ((v as? IrGetValue)?.symbol == this.v.symbol) null else IrSetValueImpl(origin.startOffset, origin.endOffset, builtIns.unitType, this.v.symbol, unboxed(v, this.v.type), null)
-        is Ret -> IrReturnImpl(origin.startOffset, origin.endOffset, builtIns.nothingType, r.returnTargetSymbol, unboxed(v, (r.returnTargetSymbol.owner as? IrFunction)?.returnType))
+    /**
+     * The statement that hands [v] (made from [origin]) to the sink: `x = v` or `return v`; none for `x = x` (`best = if (x > best) x else best`). A value that
+     * [misfits] the sink is [fitted] (its statement goes to [out]).
+     */
+    private fun Sink.take(v: IrExpression, origin: IrElement, out: MutableList<IrStatement>): IrStatement? = when (this) {
+        is Store -> if ((v as? IrGetValue)?.symbol == this.v.symbol) null else IrSetValueImpl(origin.startOffset, origin.endOffset, builtIns.unitType, this.v.symbol, fitted(unboxed(v, this.v.type), this.v.type, out), null)
+        is Ret -> IrReturnImpl(origin.startOffset, origin.endOffset, builtIns.nothingType, r.returnTargetSymbol, (r.returnTargetSymbol.owner as? IrFunction)?.returnType.let { t -> unboxed(v, t).let { u -> if (t == null) u else fitted(u, t, out) } })
+    }
+
+    private val typeSystem by lazy { IrTypeSystemContextImpl(builtIns) }
+
+    /**
+     * P-414 (Q808): true when a value of [t] has another Go type than a variable of [target] although Kotlin hands it there: the frontend typed the `when` by a smart
+     * cast that the branch does not spell (`if (r == null) l else 3` is an `Int?` after `r = l`: `l` is null there). Not for a subtype (Go converts it), a type
+     * parameter or a type without a Go mapping (left as they are).
+     */
+    private fun misfits(t: IrType, target: IrType): Boolean {
+        if (t == target || t.isNothing() || target.isUnit() || TypeMapper.isTypeParam(t) || TypeMapper.isTypeParam(target)) return false
+        if (t.isSubtypeOf(target, typeSystem)) return false
+        // the `else` of an elvis is the nullable temporary itself (`tmp`, of `T?`, for a `T`): a smart cast that the IR does not spell either, which [unboxed] and IrToGo read
+        if (t.isMarkedNullable() && t.makeNotNull().isSubtypeOf(target, typeSystem)) return false
+        val from = TypeMapper.map(t) ?: return false
+        val to = TypeMapper.map(target) ?: return false
+        return from != to
+    }
+
+    /** P-414 (Q808): true when the value of a branch of [w] [misfits] [target]. */
+    private fun branchesMisfit(w: IrWhen, target: IrType): Boolean = w.branches.any { b -> tailOf(b.result)?.let { misfits(it.type, target) } == true }
+
+    /** The expression whose value [e] is: the last one of a block, else [e] itself; a nested `when` is checked where its own branches are stored. */
+    private fun tailOf(e: IrExpression): IrExpression? = when (e) {
+        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::tailOf)
+        else -> e
+    }
+
+    /**
+     * P-414 (Q808): [v] as a value of [target] when it [misfits] there: the checked cast `v as target` of the value held as an `Any?` (a temporary declared in [out]
+     * unless [v] is one already: `_t2 := rt.SliceOrNil(l)`, then `rt.AsPtrOrNilCast[int](_t2, "kotlin.Int")`). The frontend proved that the value is a [target]
+     * (the JVM checks the same cast), so the cast does not fail. Any other value is [v] itself.
+     */
+    private fun fitted(v: IrExpression, target: IrType, out: MutableList<IrStatement>): IrExpression {
+        if (!misfits(v.type, target)) return v
+        val any = if (v.type.isAny() || v.type.isNullableAny()) v
+        else {
+            val t = temp(builtIns.anyNType, v).also { it.initializer = v }
+            out += t
+            read(t, v)
+        }
+        return IrTypeOperatorCallImpl(v.startOffset, v.endOffset, target, IrTypeOperator.CAST, target, any)
     }
 
     /**

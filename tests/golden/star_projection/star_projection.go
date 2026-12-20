@@ -36,7 +36,7 @@ func (b *Box[T]) Describe() string {
 //line star_projection.kt:7:5
 func (b *Box[T]) Put(x T) string {
 //line star_projection.kt:7:39
-	return "put " + rt.ToString(x)
+	return "put " + rt.ToStringNull(x)
 }
 
 //line star_projection.kt:2:1

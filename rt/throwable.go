@@ -17,7 +17,7 @@ import (
 // embed their superclass' struct, so the markers of every ancestor are promoted. The constructors `NewX` return the interface and are called by
 // the code generated for `X(...)`; a user subclass calls `InitThrowable` from the generated constructor of its own class.
 //
-// Every value of these types is also a Go `error`: `Error()` is `Kind: message` (Kotlin's `toString`), `Unwrap()` is the cause.
+// Every value of these types is also a Go `error`: `Error()` is `Kind: message` (Kotlin's `toString`; for a GoError the Go text, see [ThrowableText]), `Unwrap()` is the cause.
 
 // Throwable is `kotlin.Throwable`: a Go `error` with a message, a cause, the Kotlin class name and the stack of its construction.
 type Throwable interface {
@@ -97,9 +97,12 @@ func (b *ThrowableBase) AddSuppressed(exception Throwable) {
 // Suppressed is a copy of the exceptions added by AddSuppressed (nil when there are none).
 func (b *ThrowableBase) Suppressed() []Throwable { return slices.Clone(b.suppressed) }
 
-// Error is Kotlin's `toString`: `Kind: message`, or just `Kind` when the message is null. It asks the most-derived object, so an override of
-// `message` and the `Kind` of a subclass are used.
-func (b *ThrowableBase) Error() string {
+// Error is Kotlin's `toString`: `Kind: message`, or just `Kind` when the message is null. The one exception is [GoErrorBase], whose `Error()` is the Go text
+// of the wrapped error (P-413); code that needs Kotlin's text of any Throwable calls [ThrowableText].
+func (b *ThrowableBase) Error() string { return b.kotlinText() }
+
+// kotlinText is Kotlin's `toString` of the exception. It asks the most-derived object, so an override of `message` and the `Kind` of a subclass are used.
+func (b *ThrowableBase) kotlinText() string {
 	var self Throwable = b
 	if b.self != nil {
 		self = b.self
@@ -110,8 +113,18 @@ func (b *ThrowableBase) Error() string {
 	return self.Kind()
 }
 
-// String is Error: Kotlin's `toString` of an exception (the method that `rt.ToString` and a string template call).
-func (b *ThrowableBase) String() string { return b.Error() }
+// String is Kotlin's `toString` of an exception (the method that `rt.ToString` and a string template call); for a GoError it is `GoError: EOF` where
+// `Error()` is `EOF`.
+func (b *ThrowableBase) String() string { return b.kotlinText() }
+
+// ThrowableText is Kotlin's `toString` of t (`Kind: message`): what `println(e)`, an uncaught-exception report and a stack trace print. It differs from
+// `t.Error()` only for a GoError, whose `Error()` is the Go text (`EOF`, not `GoError: EOF`).
+func ThrowableText(t Throwable) string {
+	if k, ok := t.(interface{ kotlinText() string }); ok {
+		return k.kotlinText()
+	}
+	return t.Error()
+}
 
 // InitThrowable runs the constructor of Throwable on b: self is the most-derived object (what `this` is in Kotlin), the stack is captured now,
 // at construction, and not when the exception is thrown. The generated constructor of a user subclass calls it for its stdlib superclass.
@@ -200,7 +213,7 @@ func CauseMessage(cause Throwable) *string {
 	if cause == nil {
 		return nil
 	}
-	s := cause.Error()
+	s := ThrowableText(cause)
 	return &s
 }
 
@@ -748,6 +761,10 @@ func (b *GoErrorBase) Err() error { return b.err }
 // Unwrap is the wrapped error.
 func (b *GoErrorBase) Unwrap() error { return b.err }
 
+// Error is the Go text of the wrapped error (`EOF`), so a GoError that reaches Go as an `error` or an `any` formats as the error it wraps (`%v`, `%s`, a
+// wrapping `%w`; P-413, Q1015). Kotlin's `toString` (`GoError: EOF`, `println(e)`, `"$e"`) is [GoErrorBase.String] and [ThrowableText].
+func (b *GoErrorBase) Error() string { return b.err.Error() }
+
 // Equals is Kotlin's `==` of two Go errors (P-19, Q162): the wrapper is made at every read of a Go `error` value, so two reads of `io.EOF` are two wrappers; they are equal
 // when they wrap the same error (Go's `==` of the two errors, false for an error type that is not comparable). The other side may also be the Go error itself, the
 // `e.err` of a caught GoError (an `Any` in Kotlin, P-388, Q776): `e.err == eof` is Go's `err == io.EOF`. A Kotlin exception is no Go error value: equal only to itself.
@@ -790,10 +807,10 @@ func NewGoError(err error) GoError {
 // for every cause behind `Caused by: `.
 func StackTraceToString(t Throwable) string {
 	var sb strings.Builder
-	sb.WriteString(t.Error())
+	sb.WriteString(ThrowableText(t))
 	writeFrames(&sb, t.Stack(), isFolded(t))
 	for c := t.Cause(); c != nil; c = c.Cause() {
-		sb.WriteString("\nCaused by: " + c.Error())
+		sb.WriteString("\nCaused by: " + ThrowableText(c))
 		writeFrames(&sb, c.Stack(), isFolded(c))
 	}
 	return sb.String()

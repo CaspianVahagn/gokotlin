@@ -206,7 +206,7 @@ loop5:
 		return it * 100
 	})), 2))))
 //line sequences_lazy.kt:44:5
-	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(rt.SeqChunked(Source("chunk"), 2), 1))))
+	fmt.Println(rt.ToStringNulls(rt.SeqToList(rt.SeqTake(rt.SeqChunked(Source("chunk"), 2), 1)), rt.NullsAll&^0b11))
 //line sequences_lazy.kt:47:72
 	_t9 := rt.SeqOnEach(slices.Values([]int{3, 1, 2}), func(it int) {
 //line sequences_lazy.kt:47:47

@@ -45,6 +45,8 @@ object InterfaceSites {
             else -> return false
         }
         if (e.typeOperand.isMarkedNullable()) return false
+        // P-409: a test that also looks into a GoError is the helper `rt.IsGo` / `rt.AsGo`, no assertion of the site
+        if (unwrapsGoError(e)) return false
         val target = ifaceClass(e.typeOperand) ?: return false
         if (!goInterfaceValue(e.argument)) return false
         val operand = e.argument.type
@@ -83,6 +85,28 @@ object InterfaceSites {
     }
 
     private fun classOf(t: IrType): IrClass? = (t as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
+
+    /**
+     * P-409 (Q841): whether [e] (`is`, `!is`, `as`, `as?`, or the smart cast after one of them) tests a value that may hold a `GoError` for a Go interface: the
+     * operand's static type is `Any`, `Throwable` or `Exception` (nullable or not; the classes that a `GoError` is), the target a non-generic interface of a
+     * binding stub (nullable or not). Its Go is rt's `IsGo` / `IsGoV` / `AsGo` / `AsGoOrNil` (`IsGoOrNil` / `AsGoOrNilCast` for `I?`), which test the value
+     * first (a Kotlin exception class may implement a Go interface) and then the Go error inside a GoError, so a caught `net.Error` is one and the smart cast
+     * is that Go error. No assertion of the site ([candidate]) and no case of a type switch (WhenLowering makes such a `when` a chain). An operand typed
+     * `GoError` is not one (reported by IrToGo with the `e.err` hint), nor a type parameter, nor a Kotlin interface or class target. IR only.
+     */
+    fun unwrapsGoError(e: IrTypeOperatorCall): Boolean {
+        when (e.operator) {
+            IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.IMPLICIT_CAST -> {}
+            else -> return false
+        }
+        val operand = e.argument.type as? IrSimpleType ?: return false
+        if (operand.classFqName?.asString() !in GO_ERROR_HOLDERS) return false
+        val c = (e.typeOperand as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+        return GoStub.isStubClass(c) && GoStub.isInterface(c) && c.typeParameters.isEmpty()
+    }
+
+    /** P-409: the classes whose values may be a `GoError` (a subclass of `Exception`), see [unwrapsGoError]. */
+    private val GO_ERROR_HOLDERS = setOf("kotlin.Any", "kotlin.Throwable", "kotlin.Exception")
 
     /** A test (`is`, `!is`) among the [candidate]s: no effect, cannot throw. */
     fun isTest(e: IrTypeOperatorCall): Boolean = e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF

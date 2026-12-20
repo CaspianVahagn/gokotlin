@@ -9,7 +9,7 @@ import go.io.errUnexpectedEOF
 // P-404 (Q797): a GoError that goes into a Go parameter of type `any` (the `...any` of fmt) is the Go error it wraps, as for a parameter of type
 // `error`: `%v` / `%s` print Go's text, `%w` wraps the Go error itself, `%T` is its Go type. A Kotlin exception is a Go `error` of its own, whose
 // text is Kotlin's `toString` (`Broken: disk gone`); a value typed `Exception` / `Throwable` is unwrapped at run time when it holds a GoError.
-// An `Any` holding a GoError stays the Kotlin object (`GoError: EOF`, its `toString`).
+// An `Any` holding a GoError stays the Kotlin object, whose Go text (`Error()`) is the text of the wrapped error too (P-413); its `toString` is `GoError: EOF`.
 
 class Broken(message: String) : Exception(message)
 
@@ -69,7 +69,7 @@ fun main() {
         goPrintln("caught:", x)
     }
 
-    // a smart cast to GoError counts; an Any holding a GoError is the Kotlin object, as Kotlin's own string of it
+    // a smart cast to GoError counts; an Any holding a GoError is the Kotlin object, whose Error() is the Go text (P-413)
     val s: Any = e
     goPrintln(sprintf("%v", s))
     if (s is GoError) goPrintln(sprintf("%v", s))

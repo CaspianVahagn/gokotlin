@@ -75,7 +75,7 @@ func NewCell_Any_String[A any](a A, label string) *Cell[A] {
 //line generics_naming.kt:17:5
 func (c *Cell[A]) Describe() string {
 //line generics_naming.kt:17:37
-	return rt.ToString(c.A) + "/" + strconv.Itoa(c.N)
+	return rt.ToStringNull(c.A) + "/" + strconv.Itoa(c.N)
 }
 
 //line generics_naming.kt:20:1

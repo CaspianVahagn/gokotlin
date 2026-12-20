@@ -213,8 +213,8 @@ func Va[T any](t T) string {
 
 //line type_param_value_to_any.kt:65:1
 func Printed[T any](t T) {
-	fmt.Println(rt.ToString(t))
-	fmt.Println("t=" + rt.ToString(t))
+	fmt.Println(rt.ToStringNull(t))
+	fmt.Println("t=" + rt.ToStringNull(t))
 }
 
 //line type_param_value_to_any.kt:70:1
