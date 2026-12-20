@@ -60,6 +60,12 @@ class CompileRequest(
      * An optional member, the format is not bumped: absent means false (a `gokt` before P-198e).
      */
     val noCache: Boolean = false,
+    /**
+     * P-401 (ADR-0057): `gokt build --prod` with `prod.devirtualize` on (the default): the program is compiled with its closed world, a call on a receiver whose class has
+     * one implementation is a direct call of it. An optional member, the format is not bumped: absent means false (a dev build, or a `gokt` before P-401, whose prod
+     * build was the profile only).
+     */
+    val devirtualize: Boolean = false,
 ) {
     companion object {
         /** The request format this toolchain reads; the launcher finds it in the cli jar ([FORMAT_RESOURCE]) before it writes a request. */
@@ -116,6 +122,7 @@ class CompileRequest(
                 path(o, "resources"), libraries, bool(bind, "transitive"), strings(bind, "extra"), strings(bind, "nonNull"), strings(bind, "tags"), path(bind, "cache"), linePaths,
                 bool(o, "exportCheck"), path(o, "response"), exportStage, if (o["stubs"] == null) null else paths(o, "stubs"), if (o["fixtures"] == null) emptyList() else paths(o, "fixtures"),
                 if (o["noCache"] == null) false else bool(o, "noCache"),
+                if (o["devirtualize"] == null) false else bool(o, "devirtualize"),
             )
         }
     }
@@ -167,7 +174,8 @@ object CompileMain {
             return respond(request, 1, null, err)
         }
         val stage = request.exportStage
-        val code = if (stage == null) Gokt.compile(layout, stubs, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, Gokt.LibraryCacheUse(request.cache, !request.noCache, request.tags))
+        // P-401: an export never has a closed world (ADR-0057 rule 3); the launcher refuses `--prod` with `--export-check`, and an export request ignores the member
+        val code = if (stage == null) Gokt.compile(layout, stubs, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, Gokt.LibraryCacheUse(request.cache, !request.noCache, request.tags), request.devirtualize && !request.exportCheck)
         // P-252b: `gokt export`; the launcher packages the staged tree (go.mod, api.txt, README, --check) itself
         else Export.compile(layout, stubs, stage, request.resources, request.linePaths, err, env)
         return respond(request, code, if (code == 0) layout else null, err)

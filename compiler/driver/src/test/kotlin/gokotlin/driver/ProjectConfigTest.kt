@@ -1,6 +1,7 @@
 package gokotlin.driver
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -62,7 +63,7 @@ class ProjectConfigTest {
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -176,7 +177,12 @@ class ProjectConfigTest {
         assertEquals(2, c.prodPgoLine)
         assertNull(ProjectConfig.parse("").prodPgo)
         assertTrue(error("prod:\n  pgo: /abs/cpu.pgo\n").startsWith("gokt.yaml:2: 'prod.pgo' is relative to the project"))
-        assertTrue(error("prod:\n  devirtualize: true\n").startsWith("gokt.yaml:2: unknown key 'prod.devirtualize'"))
+        // P-401: prod.devirtualize, on by default; a value that is no boolean is an error at its line
+        assertTrue(ProjectConfig.parse("").prodDevirtualize)
+        assertTrue(ProjectConfig.parse("prod:\n  devirtualize: true\n").prodDevirtualize)
+        assertFalse(ProjectConfig.parse("prod:\n  pgo: cpu.pgo\n  devirtualize: false\n").prodDevirtualize)
+        assertTrue(error("prod:\n  devirtualize: maybe\n").startsWith("gokt.yaml:2:"))
+        assertTrue(error("prod:\n  inline: true\n").startsWith("gokt.yaml:2: unknown key 'prod.inline'"))
         assertTrue(error("pgo: x\n").startsWith("gokt.yaml:1: unknown key 'pgo'"))
         assertTrue(error("prod: x\n").startsWith("gokt.yaml:1: 'prod' needs nested keys"))
     }

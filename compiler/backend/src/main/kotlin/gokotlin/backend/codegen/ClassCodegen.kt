@@ -200,6 +200,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** P-387 (Q888): the open classes whose private property the program reaches through another instance ([BaseReads.scan]): each gets the base accessor ([GoNaming.baseAccessor]). */
     var baseReadClasses: Set<IrClass> = emptySet()
 
+    /** P-401 (ADR-0057): the closed world of a `--prod` compile, whose one-implementation classes get direct calls ([closedReceiver]); null in every other compile. */
+    var closedWorld: gokotlin.backend.ClosedWorld? = null
+
     /** The calls `other.counterBase()` made by [selector] (identity, lookups only): a read of the struct of a value, no side effect, so `x.counterBase().n` is one target. */
     private val baseCalls: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
@@ -2577,13 +2580,52 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (names.inCurrentPackage(callee)) return Call(Selector(receiver ?: return null, bodyName, p), args.args, args.ellipsis, pos = p)
             return GoThrows.rethrow(host.importPkg(Templates.RT), Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p), host.throwsResults(callee), p, if (callee.isSuspend) host.signature(callee) else null)
         }
-        val goCall = Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
+        // P-401: on a receiver whose class has one implementation in the closed world of a `--prod` build, the call of that implementation's method (`x.(*K).M()`)
+        val direct = if (ownThis == null && receiver != null) closedReceiver(c, recvArg, callee, args.args, receiver, p) else null
+        val goCall = Call(Selector(direct ?: receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
         // P-113: the member has the several results of the Go method; Kotlin code gets the `Pair` / `Triple` back
         GoImplements.stubMethod(callee)?.takeIf { GoImplements.directMulti(callee, it) }?.let {
             val values = (callee.returnType as? IrSimpleType)?.arguments?.map { a -> host.goType(c, (a as? IrTypeProjection)?.type ?: return null) ?: return null } ?: return null
             return Call(Selector(Ident(host.importPkg(Templates.RT), p), if (values.size == 2) "MakePair" else "MakeTriple", p), listOf(goCall), targs = values, pos = p)
         }
         return goCall
+    }
+
+    /**
+     * P-401 (ADR-0057 kind (b)): the receiver `x.(*K)` of a call on [recvArg] whose static class has the one implementation `K` in the [closedWorld], so that Go
+     * calls `K`'s method directly (and may inline it); null keeps the interface call. The plain assertion is one compare of the itab word against a constant
+     * (a generic `rt` helper cost a conversion to `any`, a nil test and a dictionary compare per call, which ate the gain, P-401 review). On a nil interface
+     * it panics with Go's `TypeAssertionError` "... is nil, not *K", which `rt` maps to the NullPointerException of the interface call, with its message (Q991);
+     * a typed nil `*K` is the receiver as before.
+     * - `K` must be nameable without a new import edge: in the package of the call, or in the package of the class (which the call reaches already, it holds a
+     *   value of its type); an unexported `K` of the class's package is named by its exported alias (`text.BlockReaderImpl_`, declared after generation).
+     * - The arguments must be inert ([gokotlin.backend.ClosedWorld.inert]): the interface call checks a nil receiver after evaluating them, and Go leaves the
+     *   order of a type assertion against the calls of the arguments open.
+     * Every Go type, signature and name stays the same as without the closed world; only this expression changes, at the same position.
+     */
+    private fun closedReceiver(c: IrCall, recvArg: IrExpression, callee: IrSimpleFunction, args: List<GoExpr>, receiver: GoExpr, p: SourcePos?): GoExpr? {
+        val world = closedWorld ?: return null
+        val cls = (recvArg.type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        val k = world.implementation(cls) ?: return null
+        if (GoImplements.stubMethod(callee) != null) { world.stats.skip(c, gokotlin.backend.ClosedWorld.Skip.GO_METHOD); return null }
+        if (!args.all(gokotlin.backend.ClosedWorld::inert)) { world.stats.skip(c, gokotlin.backend.ClosedWorld.Skip.ARGUMENTS); return null }
+        val type: GoType = when {
+            names.inCurrentPackage(k) -> host.goType(c, k.defaultType) ?: return null
+            !names.samePackage(k, cls) -> { world.stats.skip(c, gokotlin.backend.ClosedWorld.Skip.IMPORT_EDGE); return null }
+            else -> {
+                val qualified = names.type(k) ?: return null
+                val simple = qualified.substringAfterLast('.')
+                if (simple.firstOrNull()?.isUpperCase() == true) host.goType(c, k.defaultType) ?: return null
+                else {
+                    val alias = world.alias(k)
+                    if (alias == null || world.selection) { world.stats.skip(c, gokotlin.backend.ClosedWorld.Skip.GROUP_SELECTION); return null }
+                    world.usedAliases += k
+                    GoType.Pointer(QualifiedName.type(QualifiedName.of(qualified.substringBeforeLast('.'), alias)))
+                }
+            }
+        }
+        world.stats.direct(c)
+        return TypeAssert(receiver, type, p)
     }
 
     /**

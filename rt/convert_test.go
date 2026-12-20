@@ -14,6 +14,8 @@ func TestRuntimePanicConversion(t *testing.T) {
 	var nilMap map[string]int
 	var small []int
 	var anyStr any = "s"
+	var nilIface io.Reader
+	var nilAny any
 	tests := []struct {
 		name    string
 		f       func()
@@ -26,6 +28,9 @@ func TestRuntimePanicConversion(t *testing.T) {
 		{"nil pointer", func() { _ = *nilPtr }, func(t Throwable) bool { return Is[NullPointerException](t) }, "invalid memory address or nil pointer dereference", true},
 		{"integer divide by zero", func() { _ = 1 / zero }, func(t Throwable) bool { return Is[ArithmeticException](t) }, "/ by zero", true},
 		{"interface conversion", func() { _ = anyStr.(int) }, func(t Throwable) bool { return Is[ClassCastException](t) }, "interface conversion: interface {} is string, not int", true},
+		{"interface conversion of a nil interface (P-401)", func() { _ = nilIface.(*errReader) }, func(t Throwable) bool { return Is[NullPointerException](t) }, "invalid memory address or nil pointer dereference", true},
+		{"interface conversion of a nil any (P-401)", func() { _ = nilAny.(int) }, func(t Throwable) bool { return Is[NullPointerException](t) }, "invalid memory address or nil pointer dereference", true},
+		{"missing method is not nil", func() { _ = anyStr.(io.Reader) }, func(t Throwable) bool { return Is[ClassCastException](t) }, "interface conversion: string is not io.Reader: missing method Read", true},
 		{"nil map write is not converted", func() { nilMap["k"] = 1 }, func(t Throwable) bool { return Is[GoError](t) }, "assignment to entry in nil map", true},
 		{"other value", func() { panic(42) }, func(t Throwable) bool { return Is[RuntimeException](t) && !Is[GoError](t) }, "42", true},
 		{"error value", func() { panic(io.EOF) }, func(t Throwable) bool { return Is[GoError](t) }, "EOF", true},
@@ -87,3 +92,8 @@ func TestIndexOutOfBoundsMessage(t *testing.T) {
 		})
 	}
 }
+
+// errReader is an io.Reader of the nil-interface row (P-401: the direct call x.(*K).M() of a closed-world build).
+type errReader struct{}
+
+func (*errReader) Read([]byte) (int, error) { return 0, io.EOF }

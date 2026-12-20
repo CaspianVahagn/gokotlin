@@ -43,8 +43,16 @@ class CompileResult(
     val apiMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(),
     /** P-198f: one pass of a library with `@file:GoBuild` files: the demand keys it could not serve (`<kind> <key>` -> message, [gokotlin.backend.LibraryMode.unserved]). */
     internal val unservedDemand: Map<String, String> = emptyMap(),
+    /** P-401 (ADR-0057): the call sites the closed world of a `--prod` compile made direct or left, over every selection; null for a compile without a closed world. */
+    val closedWorld: gokotlin.backend.ClosedWorld.Stats? = null,
 ) {
     val ok: Boolean get() = exitCode == 0
+
+    /** P-401: the direct calls of the closed world, null without one (for a caller that does not see the backend). */
+    val closedWorldDirect: Int? get() = closedWorld?.direct
+
+    /** P-401: [closedWorld] as one line, `N direct calls; skipped: ...`; null without a closed world. */
+    val closedWorldSummary: String? get() = closedWorld?.summary()
 }
 
 /**
@@ -94,8 +102,8 @@ object Driver {
      * the program files and the header files of one selection.
      * [libraryMarks] (P-198e): the `internal` / `protected` exports of those libraries ([CompileResult.apiMarks] of their compiles), written into [MARKS_FILE] with the program's.
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList()): CompileResult =
-        compileSelections(sources, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, libraryFiles, libraryResources, lineBase, fixtureSources, header, null, libraryHeaders, libraryMarks)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap(), lineBase: Path? = null, fixtureSources: Set<Path> = emptySet(), header: HeaderRequest? = null, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), closedWorld: Boolean = false): CompileResult =
+        compileSelections(sources, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, libraryFiles, libraryResources, lineBase, fixtureSources, header, null, libraryHeaders, libraryMarks, closedWorld = closedWorld)
 
     /**
      * P-198d (ADR-0045 B', amendment "Amended in P-198d"): the import path prefix of a library compiled alone. Package `a.b` of the library is `$LIBRARY_IMPORT_PREFIX/a/b`; the copy
@@ -134,8 +142,10 @@ object Driver {
     fun compileLibrary(sources: List<Path>, outDir: Path, root: Path, demand: LibraryDemand = LibraryDemand(), headerDir: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), env: Map<String, String>? = null, resources: Path? = null, libraryHeaders: Map<Path, String> = emptyMap(), fixtureSources: Set<Path> = emptySet(), name: String? = null): CompileResult =
         compileSelections(sources, outDir, root, linePaths, stubs, "main", { libraryTarget(it, outDir) }, env, emptySet(), false, null, resources, emptyMap(), emptyMap(), null, fixtureSources, headerDir?.let { HeaderRequest(sources, root, it) }, demand, libraryHeaders, embedOwner = name)
 
-    private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?, headers: Map<Path, String> = libraryHeaders, selection: Boolean = false) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, headers, libraryMarks, embedOwner, selection)
+    private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, closedWorld: Boolean = false): CompileResult {
+        // P-401: the `@file:GoBuild` files of every selection, whose implementations no selection may take as the only one (ADR-0057); filled below
+        var constrained: Set<String> = emptySet()
+        fun once(selected: List<Path>, emit: Set<String>?, headers: Map<Path, String> = libraryHeaders, selection: Boolean = false) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, headers, libraryMarks, embedOwner, selection, closedWorld, constrained)
         if (libraryHeaders.isNotEmpty() && packages == null) return CompileResult(1, listOf("error: a compile against library headers needs a package map: every library is a Go package of its own (ADR-0045 #6)"), emptyList())
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files.
         // P-198f: a library header keeps the `@file:GoBuild` of its source, so the headers take part in the selections as the library's sources did under A
@@ -147,6 +157,7 @@ object Driver {
             header.sources.firstOrNull { !it.toAbsolutePath().normalize().startsWith(header.base.toAbsolutePath().normalize()) }?.let { return CompileResult(1, listOf("error: the library source $it is not below ${header.base}, the base of its header"), emptyList()) }
         }
         if (read.constraints.isEmpty()) return once(sources, null)
+        constrained = read.constraints.keys.map { it.toString() }.toSet()
         val selections = BuildTags.selections(sources + headerPaths, read.constraints) ?: return CompileResult(1, listOf("error: the @GoBuild constraints of the project use more than ${BuildTags.MAX_VARIANTS} combinations of tags and platforms; use fewer different tags"), emptyList())
         val sourceSet = sources.toHashSet()
         val diagnostics = LinkedHashSet<String>()
@@ -158,6 +169,7 @@ object Driver {
         val demands = java.util.TreeMap<String, gokotlin.backend.LibraryDemand>()
         // P-198f: a demand key of a library is served when one pass serves it (a class or a default of one variant); null before the first pass
         var unserved: Map<String, String>? = null
+        var closedStats: gokotlin.backend.ClosedWorld.Stats? = null
         var first = true
         for (sel in selections) {
             val constrained = sel.filter { it in read.constraints }.map { it.toString() }.filter { it !in emitted }.toSet()
@@ -171,20 +183,21 @@ object Driver {
             headerFiles += r.headerFiles
             marks += r.apiMarks
             unserved = unserved?.filterKeys { it in r.unservedDemand } ?: r.unservedDemand
+            r.closedWorld?.let { closedStats = closedStats?.plus(it) ?: it }
             emitted += sel.filter { it in read.constraints }.map { it.toString() }
             first = false
         }
         if (!unserved.isNullOrEmpty()) return CompileResult(1, diagnostics.toList() + unserved.values.map { "error: $it" }, emptyList(), demands = demands)
         // the header files in the order of the header's sources, as a compile without constraints returns them
         val headerOrder = header?.let { h -> h.sources.map { h.outDir.resolve(h.base.toAbsolutePath().normalize().relativize(it.toAbsolutePath().normalize()).toString()) } }.orEmpty()
-        return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList(), headerFiles = headerFiles.sortedBy { headerOrder.indexOf(it) }, demands = demands, apiMarks = sortedMarks(marks))
+        return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList(), headerFiles = headerFiles.sortedBy { headerOrder.indexOf(it) }, demands = demands, apiMarks = sortedMarks(marks), closedWorld = closedStats)
     }
 
     /** [marks] without duplicates, in the order of [MARKS_FILE] (Kotlin package, name, mark). */
     private fun sortedMarks(marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>): List<gokotlin.backend.codegen.GoNaming.ApiMark> =
         marks.distinctBy { Triple(it.mark, it.kotlinPackage, it.name) }.sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet()): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList()))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -229,7 +242,12 @@ object Driver {
         // P-407: a gokotlin.sql transaction whose block runs a single statement is a warning, at the call, before the inliner splices the block in
         gokotlin.backend.SingleStatementTransactions.check(fe.userFiles, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library)
+        // P-401 (ADR-0057): the closed world of a `--prod` compile, from the lowered IR of this compile's files; never in library mode or an export build (rules 3, 4),
+        // and the types of the libraries compiled with the program are never closed (rule 6; a library compiled against by header is no file of this compile)
+        val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
+            gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
+        } else null
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
         // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)
         val demands = java.util.TreeMap<String, gokotlin.backend.LibraryDemand>()
@@ -299,7 +317,7 @@ object Driver {
         for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
         val headerFiles = if (header != null) writeHeader(header, fe.header, toGo, ctx, emit) else emptyList()
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written, outputs = outputs, headerFiles = headerFiles, demands = demands, apiMarks = toGo.apiMarks,
-            unservedDemand = ctx.library?.unserved.orEmpty())
+            unservedDemand = ctx.library?.unserved.orEmpty(), closedWorld = world?.stats)
     }
 
     /**

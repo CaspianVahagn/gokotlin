@@ -22,6 +22,7 @@ class ConfigException(message: String) : RuntimeException(message)
  *   tags: [fast, sqlite_fts5] # Go build tags (P-128): the binder sees the files of the Go packages per tag, `go run` / `go test` get `-tags`
  * prod:
  *   pgo: profiles/cpu.pgo     # P-379 phase 2, ADR-0057: the Go PGO profile that `gokt build --prod` copies to gen/cmd/<app>/default.pgo; relative to the project
+ *   devirtualize: true        # P-401, ADR-0057: `--prod` compiles the program as a closed world (direct calls for one-implementation types); false turns it off
  * program: genki             # the directory `gen/cmd/<program>` of the program (P-149, GK-007): a Go identifier; default: the last segment of the package of `fun main`
  * dependencies:                # gokotlin libraries whose Kotlin sources are compiled with the project (P-145, ADR-0045); one `path:` or `module:` per item
  *   - path: ../genki-dsl       # a gokotlin project on disk, relative to the directory of go.mod, may lie outside it
@@ -56,6 +57,8 @@ class ProjectConfig(
     val prodPgo: String? = null,
     /** The line of `prod.pgo` in `gokt.yaml`; 0 when absent. */
     val prodPgoLine: Int = 0,
+    /** `prod.devirtualize` (P-401, ADR-0057): whether `gokt build --prod` compiles the program as a closed world (direct calls for one-implementation types); default true. */
+    val prodDevirtualize: Boolean = true,
 ) {
     /**
      * One item of `dependencies`: either [path] (a gokotlin project on disk, `/`-separated, relative to the project, `..` allowed) or [module] and [version] (a Go module path and a
@@ -74,7 +77,7 @@ class ProjectConfig(
         const val RESOURCES = "src/main/resources"
         /** The test fixtures (P-296, ADR-0052): Kotlin sources that only a test build compiles, ordinary Go files of their packages; a convention, not a setting. */
         const val TEST_FIXTURES = "src/testFixtures/kotlin"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */
         fun load(root: Path): ProjectConfig {
@@ -97,6 +100,7 @@ class ProjectConfig(
             var dependencies = emptyList<Dependency>()
             var prodPgo: String? = null
             var prodPgoLine = 0
+            var prodDevirtualize = true
             for ((key, entry) in tree.entries) {
                 val (line, value) = entry
                 when (key) {
@@ -125,10 +129,11 @@ class ProjectConfig(
                         }
                     }
                     "prod" -> {
-                        val prod = value as? Node.Map ?: fail(line, "'prod' needs nested keys (pgo)")
+                        val prod = value as? Node.Map ?: fail(line, "'prod' needs nested keys (pgo, devirtualize)")
                         for ((k, e) in prod.entries) {
                             when (k) {
                                 "pgo" -> { prodPgo = checkPgo(e.first, scalar(e.first, "prod.pgo", e.second)); prodPgoLine = e.first }
+                                "devirtualize" -> prodDevirtualize = bool(e.first, "prod.devirtualize", scalar(e.first, "prod.devirtualize", e.second))
                                 else -> fail(e.first, "unknown key 'prod.$k' (known: ${KEYS.joinToString()})")
                             }
                         }
@@ -137,7 +142,7 @@ class ProjectConfig(
                 }
             }
             if (test == source) fail(tree.entries.getValue("test").first, "'test' and 'source' are the same directory '$source'")
-            return ProjectConfig(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine)
+            return ProjectConfig(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize)
         }
 
         /** `prod.pgo`: a file relative to the project (`..` allowed, as for `dependencies` paths), written with `/`. */

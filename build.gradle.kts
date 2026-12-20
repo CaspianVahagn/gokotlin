@@ -325,6 +325,29 @@ project(":tests:runner") {
     }
     tasks.named("check") { dependsOn(goldenTest) }
 
+    // goldenProdTest (P-401, ADR-0057 "Gate"): every tests/golden and tests/debug case compiled as `gokt build --prod` (the closed world of its files) must behave as in dev:
+    // the same diagnostics and the same run output (.out / .panic / .test); the expected .go of a `.prod` case is compared too. Part of `check`, not of `goldenTest`.
+    val goldenProdTest = tasks.register<JavaExec>("goldenProdTest") {
+        group = "verification"
+        description = "Builds every tests/golden and tests/debug case with the closed world of gokt build --prod and compares its behaviour with the dev expectations (-Pcase=<name>)"
+        val sourceSets = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("gokotlin.tests.GoldenRunnerKt")
+        workingDir = rootProject.projectDir
+        val case = providers.gradleProperty("case").orNull
+        val native = rootProject.tasks.named<Exec>("nativeGokt")
+        dependsOn(native)
+        environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
+        args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden-prod", "--rt", "rt", "--prod") +
+            (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
+        inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
+        inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
+        inputs.dir(rootProject.file("stdlib/src"))
+        inputs.dir(rootProject.file("stdlib/ext"))
+        outputs.upToDateWhen { false }
+    }
+    tasks.named("check") { dependsOn(goldenProdTest) }
+
     // P-252c: `gokt build` / `gokt run` of the runner run the native gokt of this checkout, which compiles its requests in the runner's JVM; the toolchain it fingerprints
     // and reads the request format from is the distribution of installDist (built from the same sources)
     fun JavaExec.nativeGokt() {

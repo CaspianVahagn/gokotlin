@@ -578,7 +578,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-398 | Research: gokt-realword p99 tail about 2x the Go reference on list and detail reads | — | research |
 | [x] | P-399 | `ptr(v)` of a bound Go struct variable is a `**T` (extra allocations in `Scan`) | — | major (design check first) |
 | [x] | P-400 | `queryValue<Time>` of a NULL column returns a nil non-null `Time` (Q980; before beta) | P-399 | scout |
-| [ ] | P-401 | Closed world under `--prod`: single-implementation calls as direct calls (ADR-0057; after the next release, owner 2026-12-19) | P-379 | major |
+| [x] | P-401 | Closed world under `--prod`: single-implementation calls as direct calls (ADR-0057; after the next release, owner 2026-12-19) | P-379 | major |
 | [x] | P-402 | NaN ordering of `MutableList<Double>` sort / sortDescending / sortedBy / maxOrNull (Q497; before beta) | — | scout |
 | [x] | P-403 | `decodeToString()` of malformed UTF-8 replaces with U+FFFD (Q745; before beta) | — | scout |
 | [x] | P-404 | `GoError` passed to a Go `any` parameter is the Go error, not the rt wrapper (Q797; before beta) | — | major |

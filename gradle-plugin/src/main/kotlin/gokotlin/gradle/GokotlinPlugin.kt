@@ -298,7 +298,7 @@ class GokotlinPlugin : Plugin<Project> {
                 t.genDir.convention(layout.projectDirectory.dir("gen"))
             }
             project.tasks.register("goktBuildProd", GoktBuildProdTask::class.java) { t ->
-                t.wire("build", "The release build (gokt build --prod): gen/ plus the PGO profile prod.pgo of gokt.yaml as gen/cmd/<app>/default.pgo")
+                t.wire("build", "The release build (gokt build --prod): gen/ of the closed world (prod.devirtualize of gokt.yaml) plus the PGO profile prod.pgo of gokt.yaml as gen/cmd/<app>/default.pgo")
                 t.genDir.convention(layout.projectDirectory.dir("gen"))
                 t.profile.convention(layout.file(project.provider { projectConfig.get().prodPgo?.let { rel -> projectDir.resolve(rel).takeIf { it.isFile } } }))
             }

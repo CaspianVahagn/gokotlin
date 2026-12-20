@@ -60,8 +60,9 @@ fun requestFormatMismatch(version: String, format: Int): String =
  * [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM binds nothing. Null only for the hidden `build-request`, which shows the resolution: P-260,
  * a toolchain refuses a request without stubs (`CompileRequest.noStubs`).
  * [noCache] (P-198e): `gokt build --no-cache`, the libraries are compiled without reading the library cache (ADR-0045 B' rule 5).
+ * [devirtualize] (P-401, ADR-0057): `gokt build --prod` with `prod.devirtualize` on, the program is compiled as a closed world ([devirtualizes]).
  */
-class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null, val noCache: Boolean = false)
+class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null, val noCache: Boolean = false, val devirtualize: Boolean = false)
 
 private fun jsonList(items: List<String>): String = "[" + items.joinToString(",") { jsonString(it) } + "]"
 
@@ -106,6 +107,8 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
     lines.add("\"exportCheck\": ${options.exportCheck}")
     // P-198e: an optional member, no new format: a toolchain before P-198e ignores it, absent means false
     if (options.noCache) lines.add("\"noCache\": true")
+    // P-401: an optional member, no new format: a toolchain before P-401 ignores it (its prod build was the profile only), absent means false
+    if (options.devirtualize) lines.add("\"devirtualize\": true")
     lines.add("\"response\": ${jsonString(responseFile(project))}")
     return "{\n  " + lines.joinToString(",\n  ") + "\n}\n"
 }

@@ -130,6 +130,11 @@ class IrToGo(
      * helpers of its demand are made on top of what the files themselves need.
      */
     private val library: LibraryMode? = null,
+    /**
+     * P-401 (ADR-0057): the closed world of a `gokt build --prod` compile ([ClosedWorld.compute] over the lowered IR of the same files): a call on a receiver whose class has
+     * one implementation is a direct call of it. Null in a dev build, an export build and library mode, whose Go does not depend on the whole program.
+     */
+    private val closedWorld: ClosedWorld? = null,
 ) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -269,8 +274,34 @@ class IrToGo(
             fixedArrays = fixed
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
-            userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
+            closedWorld?.assignAliases(names::type, names.packageLevelNames)
+            val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
+            closedWorldAliases(userFiles, files, names)
         }
+    }
+
+    /**
+     * P-401: `type BlockReaderImpl_ = blockReaderImpl` after the type of each unexported closed-world implementation that a direct call of another Go package names
+     * ([ClosedWorld.usedAliases]), in the Go file of the class; the files are generated in order, so the alias is added once all of them are.
+     */
+    private fun closedWorldAliases(userFiles: List<IrFile>, files: List<GoFile>, names: GoNaming): List<GoFile> {
+        val world = closedWorld ?: return files
+        if (world.usedAliases.isEmpty()) return files
+        val out = files.toMutableList()
+        for (k in world.usedAliases) {
+            val i = userFiles.indexOf(k.fileOrNull ?: continue).takeIf { it >= 0 } ?: continue
+            val goName = names.type(k) ?: continue
+            val alias = world.alias(k) ?: continue
+            val entry = userFiles[i].fileEntry
+            val at = if (k.startOffset < 0) null else SourcePos(entry.name, entry.getLineNumber(k.startOffset) + 1, entry.getColumnNumber(k.startOffset) + 1)
+            val decl = TypeDecl(alias, type = GoType.Named(null, goName), alias = true, pos = at,
+                doc = listOf("$alias names $goName for the direct calls of other packages in a closed-world build (gokt build --prod, ADR-0057)."))
+            val decls = out[i].decls.toMutableList()
+            val after = decls.indexOfFirst { it is TypeDecl && it.name == goName }
+            if (after >= 0) decls.add(after + 1, decl) else decls.add(decl)
+            out[i] = out[i].copy(decls = decls)
+        }
+        return out
     }
 
     /**
@@ -390,7 +421,7 @@ class IrToGo(
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
         private val imports = ImportRegistry(names.packageNamesFor(file))
-        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys; it.baseReadClasses = baseReads }
+        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys; it.baseReadClasses = baseReads; it.closedWorld = closedWorld }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)

@@ -28,6 +28,8 @@ class GoktYaml(
     val prodPgo: String? = null,
     /** The line of `prod.pgo` in `gokt.yaml` (messages about a missing profile name it); 0 when absent. */
     val prodPgoLine: Int = 0,
+    /** `prod.devirtualize` (P-401, ADR-0057): whether `gokt build --prod` compiles the program as a closed world (direct calls for one-implementation types); default true. */
+    val prodDevirtualize: Boolean = true,
 ) {
     companion object {
         const val FILE = "gokt.yaml"
@@ -36,7 +38,7 @@ class GoktYaml(
         const val RESOURCES = "src/main/resources"
         /** The test fixtures (P-296, ADR-0052): a convention like [RESOURCES], not a setting. */
         const val TEST_FIXTURES = "src/testFixtures/kotlin"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
 
         /** The settings in the directory [dir] (`gokt.yaml`), the defaults when there is no such regular file. */
         fun load(dir: String): GoktYaml {
@@ -62,6 +64,7 @@ class GoktYaml(
             var dependencies = emptyList<GoktDependency>()
             var prodPgo: String? = null
             var prodPgoLine = 0
+            var prodDevirtualize = true
             for (entry in tree.entries) {
                 val key = entry.key
                 val line = entry.line
@@ -90,11 +93,13 @@ class GoktYaml(
                         }
                     }
                     "prod" -> {
-                        if (value !is YamlMap) yamlFail(line, "'prod' needs nested keys (pgo)")
+                        if (value !is YamlMap) yamlFail(line, "'prod' needs nested keys (pgo, devirtualize)")
                         for (e in value.entries) {
                             if (e.key == "pgo") {
                                 prodPgo = checkPgo(e.line, scalar(e.line, "prod.pgo", e.node))
                                 prodPgoLine = e.line
+                            } else if (e.key == "devirtualize") {
+                                prodDevirtualize = bool(e.line, "prod.devirtualize", scalar(e.line, "prod.devirtualize", e.node))
                             } else yamlFail(e.line, "unknown key 'prod.${e.key}' (known: ${KEYS.joinToString()})")
                         }
                     }
@@ -102,7 +107,7 @@ class GoktYaml(
                 }
             }
             if (test == source) yamlFail(tree.entries.first { it.key == "test" }.line, "'test' and 'source' are the same directory '$source'")
-            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine)
+            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize)
         }
 
         /** `prod.pgo`: a file relative to the project (`..` allowed, as for `dependencies` paths), written with `/`. */

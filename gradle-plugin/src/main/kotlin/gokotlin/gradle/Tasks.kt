@@ -456,9 +456,10 @@ abstract class GoktBuildTask : GoktCommandTask() {
 }
 
 /**
- * `goktBuildProd` (P-379 phase 2, ADR-0057): `gokt build --prod`, the same `gen/` plus the project's PGO profile (`prod.pgo` of `gokt.yaml`) copied to `gen/cmd/<app>/default.pgo`. The inputs of
- * [GoktBuildTask] plus the profile file ([profile]: its bytes, not its name); the task type is the mode (a prod and a dev output never share a build cache entry). A `goktBuild` after it
- * removes the profile again. The two tasks write the same directory, so run one of them per build.
+ * `goktBuildProd` (P-379 phase 2, ADR-0057): `gokt build --prod`, `gen/` compiled as a closed world (P-401, `prod.devirtualize` of `gokt.yaml`, an input through [config]) plus the
+ * project's PGO profile (`prod.pgo` of `gokt.yaml`) copied to `gen/cmd/<app>/default.pgo`. The inputs of [GoktBuildTask] plus the profile file ([profile]: its bytes, not its name); the
+ * task type is the mode (a prod and a dev output never share a build cache entry). A `goktBuild` after it removes the profile again. The two tasks write the same directory, so
+ * run one of them per build.
  */
 @CacheableTask
 abstract class GoktBuildProdTask : GoktBuildTask() {

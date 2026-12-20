@@ -17,7 +17,7 @@ class Command(
 object CommandTable {
     val noCache = Flag("--no-cache", null, "build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache")
     val bindTransitive = Flag("--bind-transitive", "<0|1>", "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
-    val prod = Flag("--prod", null, "the release build (ADR-0057): copy the project's PGO profile (prod.pgo in gokt.yaml) to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check")
+    val prod = Flag("--prod", null, "the release build (ADR-0057): the program compiled as a closed world, a call of a type with one implementation is a direct call (prod.devirtualize in gokt.yaml, default true), and the project's PGO profile (prod.pgo in gokt.yaml) copied to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check")
     val pgo = Flag("--pgo", "<file|off>", "the PGO profile of this build, copied to gen/cmd/<app>/default.pgo (every main package of the project; relative to the working directory), also without --prod; off: none, not even prod.pgo")
     val tags = Flag("--tags", "<a,b>", "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
 

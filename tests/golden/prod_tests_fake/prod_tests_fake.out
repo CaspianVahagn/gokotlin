@@ -1,0 +1,4 @@
+=== RUN   TestFetchUsesTheStore
+--- PASS: TestFetchUsesTheStore
+PASS
+ok  	goldencase

@@ -59,7 +59,7 @@ options:
   --debug                  write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)
   --tests                  also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files and the fixtures (src/testFixtures/kotlin), as gokt test does
   --export-check           build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)
-  --prod                   the release build (ADR-0057): copy the project's PGO profile (prod.pgo in gokt.yaml) to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
+  --prod                   the release build (ADR-0057): the program compiled as a closed world, a call of a type with one implementation is a direct call (prod.devirtualize in gokt.yaml, default true), and the project's PGO profile (prod.pgo in gokt.yaml) copied to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
   --pgo <file|off>         the PGO profile of this build, copied to gen/cmd/<app>/default.pgo (every main package of the project; relative to the working directory), also without --prod; off: none, not even prod.pgo
   --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
@@ -74,7 +74,7 @@ usage: gokt run [options] [-- args...]
 build, then go run the program
 
 options:
-  --prod                   the release build (ADR-0057): copy the project's PGO profile (prod.pgo in gokt.yaml) to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
+  --prod                   the release build (ADR-0057): the program compiled as a closed world, a call of a type with one implementation is a direct call (prod.devirtualize in gokt.yaml, default true), and the project's PGO profile (prod.pgo in gokt.yaml) copied to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
   --pgo <file|off>         the PGO profile of this build, copied to gen/cmd/<app>/default.pgo (every main package of the project; relative to the working directory), also without --prod; off: none, not even prod.pgo
   --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
@@ -90,7 +90,7 @@ usage: gokt test [options] [-- go test flags...]
 build with the Kotlin tests (src/test/kotlin) and fixtures (src/testFixtures/kotlin), then go test ./...
 
 options:
-  --prod                   the release build (ADR-0057): copy the project's PGO profile (prod.pgo in gokt.yaml) to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
+  --prod                   the release build (ADR-0057): the program compiled as a closed world, a call of a type with one implementation is a direct call (prod.devirtualize in gokt.yaml, default true), and the project's PGO profile (prod.pgo in gokt.yaml) copied to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check
   --pgo <file|off>         the PGO profile of this build, copied to gen/cmd/<app>/default.pgo (every main package of the project; relative to the working directory), also without --prod; off: none, not even prod.pgo
   --no-cache               build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)

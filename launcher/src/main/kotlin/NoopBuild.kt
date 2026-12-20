@@ -337,7 +337,7 @@ fun resolveTagList(flag: List<String>?, config: GoktYaml, env: (String) -> Strin
  */
 fun digestParts(
     layout: ResolvedProject, debug: Boolean, transitive: Boolean, tests: Boolean, exportCheck: Boolean, tags: List<String>,
-    toolchain: String, goVersion: String, env: (String) -> String, prod: Boolean = false, profile: String? = null,
+    toolchain: String, goVersion: String, env: (String) -> String, prod: Boolean = false, profile: String? = null, devirtualize: Boolean = false,
 ): List<Pair<String, String>> {
     val root = layout.root
     val sources = layout.appSources.joinToString("\n") { "${relSlash(root, it)} ${fileSha(it)}" }
@@ -346,7 +346,7 @@ fun digestParts(
         Pair("toolchain", sha256Text(toolchain)),
         Pair("go", sha256Text(goVersion)),
         Pair("flags", "debug=$debug transitive=$transitive tests=$tests export=$exportCheck tags=${tags.joinToString(",")}"),
-        Pair("prod", prodDigestPart(prod, profile)),
+        Pair("prod", prodDigestPart(prod, profile, devirtualize)),
         Pair("env", sha256Text(DIGEST_ENV_KEYS.joinToString("\n") { "$it=${env(it)}" })),
         Pair("sources", sha256Text(sources)),
         Pair("dependencies", sha256Text(layout.libraries.joinToString("\n") { dependencyLine(it) })),
@@ -358,8 +358,15 @@ fun digestParts(
     )
 }
 
-/** The mode and the profile bytes of a build (P-379 phase 2, ADR-0057): `mode=prod pgo=<sha256 of the profile>`, `mode=dev pgo=none`; a changed profile or mode is another build. */
-fun prodDigestPart(prod: Boolean, profile: String?): String = "mode=${if (prod) "prod" else "dev"} pgo=${if (profile == null) "none" else fileSha(profile)}"
+/**
+ * The mode and the profile bytes of a build (P-379 phase 2, ADR-0057): `mode=prod pgo=<sha256 of the profile> devirtualize=on`, `mode=dev pgo=none`; a changed profile, mode or
+ * closed world (P-401, `prod.devirtualize`) is another build.
+ */
+fun prodDigestPart(prod: Boolean, profile: String?, devirtualize: Boolean = false): String =
+    "mode=${if (prod) "prod" else "dev"} pgo=${if (profile == null) "none" else fileSha(profile)}" + if (prod) " devirtualize=${if (devirtualize) "on" else "off"}" else ""
+
+/** P-401 (ADR-0057): a build compiles the program as a closed world when it is `--prod`, `prod.devirtualize` of `gokt.yaml` is not false, and it is no export check. */
+fun devirtualizes(prod: Boolean, exportCheck: Boolean, config: GoktYaml): Boolean = prod && !exportCheck && config.prodDevirtualize
 
 /** The name of the profile file Go looks for in the directory of a main package (`-pgo=auto`). */
 const val PGO_FILE = "default.pgo"
@@ -409,7 +416,7 @@ fun projectDigest(project: ResolvedProject, flags: BuildFlags, transitive: Boole
         if (go.runtime.GOOS == "windows") doubt("Windows paths compare and print differently")
         if (goVersion == null) doubt("go env GOVERSION failed")
         val env = { k: String -> getenv(k) }
-        return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env, flags.prod, profile))
+        return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env, flags.prod, profile, devirtualizes(flags.prod, flags.exportCheck, project.config)))
     } catch (e: NoNativeDecision) {
         return null
     }
@@ -425,7 +432,7 @@ fun computeNativeDigest(s: Settings, version: String, flags: BuildFlags, cwd: St
     val classpath = cachedClasspath(s, version) ?: doubt("the compiler of $version is not cached")
     val goVersion = goToolchainVersion() ?: doubt("go env GOVERSION failed")
     val profile = resolveProfile(flags.prod, flags.pgo, project, cwd)
-    return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchainOf(version, classpath), goVersion, env, flags.prod, profile))
+    return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchainOf(version, classpath), goVersion, env, flags.prod, profile, devirtualizes(flags.prod, flags.exportCheck, project.config)))
 }
 
 /** The `key value` lines of `build/gokt/last-build` (`BuildDigest.read`, a later line wins); null when there is no such file. */

@@ -1025,7 +1025,7 @@ func ResolveTagList(flag []string, config *GoktYaml, env func(string) string) []
 
 // The parts of `BuildDigest.compute`, in its order and with its definition: format, toolchain, go, flags, prod, env, sources, dependencies, resources, go.mod, go.sum, gokt.yaml,
 // replaces. A change here is a change of the JVM's `BuildDigest` first (and of its FORMAT); NativeDigestTest fails when the two differ.
-func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests bool, exportCheck bool, tags []string, toolchain string, goVersion string, env func(string) string, prod bool, profile *string) []*rt.Pair[string, string] {
+func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests bool, exportCheck bool, tags []string, toolchain string, goVersion string, env func(string) string, prod bool, profile *string, devirtualize bool) []*rt.Pair[string, string] {
 //line ../../../src/main/kotlin/NoopBuild.kt:342:5
 	root := layout.Root
 	_t1 := layout.AppSources()
@@ -1066,7 +1066,7 @@ func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests boo
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:348:9
 	_t8 := &rt.Pair[string, string]{First: "flags", Second: "debug=" + strconv.FormatBool(debug) + " transitive=" + strconv.FormatBool(transitive) + " tests=" + strconv.FormatBool(tests) + " export=" + strconv.FormatBool(exportCheck) + " tags=" + result_1}
-	_t9 := &rt.Pair[string, string]{First: "prod", Second: ProdDigestPart(prod, profile)}
+	_t9 := &rt.Pair[string, string]{First: "prod", Second: ProdDigestPart(prod, profile, devirtualize)}
 	result_2 := ""
 //line ../../../src/main/kotlin/NoopBuild.kt:350:48
 	_t10 := len(DIGEST_ENV_KEYS)
@@ -1106,40 +1106,70 @@ func DigestParts(layout *ResolvedProject, debug bool, transitive bool, tests boo
 	return []*rt.Pair[string, string]{_t4, _t5, _t6, _t8, _t9, _t12, _t13, &rt.Pair[string, string]{First: "dependencies", Second: Sha256Text(result_3)}, &rt.Pair[string, string]{First: "resources", Second: TreeDigest(filepath.Join(root, "src/main/resources"))}, &rt.Pair[string, string]{First: "go.mod", Second: hashOrAbsent(filepath.Join(root, "go.mod"))}, &rt.Pair[string, string]{First: "go.sum", Second: hashOrAbsent(filepath.Join(root, "go.sum"))}, &rt.Pair[string, string]{First: "gokt.yaml", Second: hashOrAbsent(filepath.Join(root, "gokt.yaml"))}, &rt.Pair[string, string]{First: "replaces", Second: LocalReplacesDigest(root)}}
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:360:1
+//line ../../../src/main/kotlin/NoopBuild.kt:362:1
 
-// The mode and the profile bytes of a build (P-379 phase 2, ADR-0057): `mode=prod pgo=<sha256 of the profile>`, `mode=dev pgo=none`; a changed profile or mode is another build.
-func ProdDigestPart(prod bool, profile *string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:362:71
+// The mode and the profile bytes of a build (P-379 phase 2, ADR-0057): `mode=prod pgo=<sha256 of the profile> devirtualize=on`, `mode=dev pgo=none`; a changed profile, mode or
+// closed world (P-401, `prod.devirtualize`) is another build.
+func ProdDigestPart(prod bool, profile *string, devirtualize bool) string {
 	var _t1 string
-//line ../../../src/main/kotlin/NoopBuild.kt:362:75
+//line ../../../src/main/kotlin/NoopBuild.kt:366:17
 	if prod {
-//line ../../../src/main/kotlin/NoopBuild.kt:362:81
+//line ../../../src/main/kotlin/NoopBuild.kt:366:23
 		_t1 = "prod"
 	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:362:93
+//line ../../../src/main/kotlin/NoopBuild.kt:366:35
 		_t1 = "dev"
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:362:106
+//line ../../../src/main/kotlin/NoopBuild.kt:366:48
 	var _t2 string
-//line ../../../src/main/kotlin/NoopBuild.kt:362:110
+//line ../../../src/main/kotlin/NoopBuild.kt:366:52
 	if profile == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:362:127
+//line ../../../src/main/kotlin/NoopBuild.kt:366:69
 		_t2 = "none"
 	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:362:139
+//line ../../../src/main/kotlin/NoopBuild.kt:366:81
 		_t2 = fileSha(*profile)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:362:157
-	return "mode=" + _t1 + " pgo=" + _t2
+//line ../../../src/main/kotlin/NoopBuild.kt:366:5
+	_t3 := "mode=" + _t1 + " pgo=" + _t2
+//line ../../../src/main/kotlin/NoopBuild.kt:366:102
+	var _t4 string
+//line ../../../src/main/kotlin/NoopBuild.kt:366:106
+	if prod {
+//line ../../../src/main/kotlin/NoopBuild.kt:366:129
+		var _t5 string
+//line ../../../src/main/kotlin/NoopBuild.kt:366:133
+		if devirtualize {
+//line ../../../src/main/kotlin/NoopBuild.kt:366:147
+			_t5 = "on"
+		} else {
+//line ../../../src/main/kotlin/NoopBuild.kt:366:157
+			_t5 = "off"
+		}
+//line ../../../src/main/kotlin/NoopBuild.kt:366:112
+		_t4 = " devirtualize=" + _t5
+	} else {
+//line ../../../src/main/kotlin/NoopBuild.kt:366:170
+		_t4 = ""
+	}
+//line ../../../src/main/kotlin/NoopBuild.kt:366:172
+	return _t3 + _t4
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:363:1
+//line ../../../src/main/kotlin/NoopBuild.kt:367:1
+
+// P-401 (ADR-0057): a build compiles the program as a closed world when it is `--prod`, `prod.devirtualize` of `gokt.yaml` is not false, and it is no export check.
+func Devirtualizes(prod bool, exportCheck bool, config *GoktYaml) bool {
+//line ../../../src/main/kotlin/NoopBuild.kt:369:132
+	return prod && !exportCheck && config.ProdDevirtualize
+}
+
+//line ../../../src/main/kotlin/NoopBuild.kt:370:1
 
 // The name of the profile file Go looks for in the directory of a main package (`-pgo=auto`).
 const PGO_FILE = "default.pgo"
 
-//line ../../../src/main/kotlin/NoopBuild.kt:368:1
+//line ../../../src/main/kotlin/NoopBuild.kt:375:1
 
 // The profile of a build as an absolute file, or null for none (ADR-0057): `--pgo=off` is none, `--pgo=<file>` the file (relative to [cwd], also in a build without `--prod`),
 // else with [prod] the `prod.pgo` of `gokt.yaml` (relative to the project; the key is not read by a build without `--prod`, so a missing file stops only a prod build). A
@@ -1147,67 +1177,67 @@ const PGO_FILE = "default.pgo"
 func ResolveProfile(prod bool, pgoFlag *string, project *ResolvedProject, cwd string) *string {
 	if pgoFlag != nil {
 		if rt.EqVal(pgoFlag, "off") {
-//line ../../../src/main/kotlin/NoopBuild.kt:374:31
+//line ../../../src/main/kotlin/NoopBuild.kt:381:31
 			return nil
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:375:9
+//line ../../../src/main/kotlin/NoopBuild.kt:382:9
 		var f string
-//line ../../../src/main/kotlin/NoopBuild.kt:375:21
+//line ../../../src/main/kotlin/NoopBuild.kt:382:21
 		if filepath.IsAbs(*pgoFlag) {
-//line ../../../src/main/kotlin/NoopBuild.kt:375:37
+//line ../../../src/main/kotlin/NoopBuild.kt:382:37
 			f = filepath.Clean(*pgoFlag)
 		} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:375:57
+//line ../../../src/main/kotlin/NoopBuild.kt:382:57
 			f = filepath.Clean(filepath.Join(cwd, *pgoFlag))
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:376:13
+//line ../../../src/main/kotlin/NoopBuild.kt:383:13
 		if !IsRegularFile(f) {
-//line ../../../src/main/kotlin/NoopBuild.kt:376:32
+//line ../../../src/main/kotlin/NoopBuild.kt:383:32
 			panic(NewGoktException("--pgo: no profile file '"+*pgoFlag+"' (relative to the working directory "+cwd+"); --pgo=off builds without one", 1))
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:377:9
+//line ../../../src/main/kotlin/NoopBuild.kt:384:9
 		return rt.Ptr(f)
 	}
 	rel := project.Config.ProdPgo
 	if !prod || rel == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:380:31
+//line ../../../src/main/kotlin/NoopBuild.kt:387:31
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:381:5
+//line ../../../src/main/kotlin/NoopBuild.kt:388:5
 	f := filepath.Clean(filepath.Join(project.Root, *rel))
 	if !IsRegularFile(f) {
-//line ../../../src/main/kotlin/NoopBuild.kt:382:28
+//line ../../../src/main/kotlin/NoopBuild.kt:389:28
 		panic(NewGoktException("gokt.yaml:"+strconv.Itoa(project.Config.ProdPgoLine)+": prod.pgo: no profile file '"+*rel+"' (relative to the project "+project.Root+")", 1))
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:383:5
+//line ../../../src/main/kotlin/NoopBuild.kt:390:5
 	return rt.Ptr(f)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:385:1
+//line ../../../src/main/kotlin/NoopBuild.kt:392:1
 
 // `BuildDigest.value`: one sha256 over the `key=value` lines of [parts].
 func DigestValue(parts []*rt.Pair[string, string]) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 	result := ""
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 	_t1 := len(parts)
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 	for i := 0; i < _t1; i++ {
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 		if i > 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 			result += "\n"
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 		_t2 := parts[i]
-//line ../../../src/main/kotlin/NoopBuild.kt:387:79
+//line ../../../src/main/kotlin/NoopBuild.kt:394:79
 		result = result + _t2.First + "=" + _t2.Second
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:387:129
+//line ../../../src/main/kotlin/NoopBuild.kt:394:129
 	return Sha256Text(result)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:388:1
+//line ../../../src/main/kotlin/NoopBuild.kt:395:1
 
 // The digest of a build of the project around [cwd] with [flags]: its root and its parts.
 type NativeDigest struct {
@@ -1215,189 +1245,189 @@ type NativeDigest struct {
 	Parts []*rt.Pair[string, string]
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:390:19
+//line ../../../src/main/kotlin/NoopBuild.kt:397:19
 func NewNativeDigest(root string, parts []*rt.Pair[string, string]) *NativeDigest {
-//line ../../../src/main/kotlin/NoopBuild.kt:390:19
+//line ../../../src/main/kotlin/NoopBuild.kt:397:19
 	return &NativeDigest{Root: root, Parts: parts}
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:391:23
+//line ../../../src/main/kotlin/NoopBuild.kt:398:23
 func (n *NativeDigest) Value() string {
-//line ../../../src/main/kotlin/NoopBuild.kt:391:49
+//line ../../../src/main/kotlin/NoopBuild.kt:398:49
 	return DigestValue(n.Parts)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:393:1
+//line ../../../src/main/kotlin/NoopBuild.kt:400:1
 
 // The working directory as the JVM sees it (`user.dir` is the physical path, symbolic links resolved).
 func PhysicalCwd() string {
 	wd := rt.Must(os.Getwd())
 	_t1 := rt.ResultOf(filepath.EvalSymlinks(wd))
-//line ../../../src/main/kotlin/NoopBuild.kt:397:35
+//line ../../../src/main/kotlin/NoopBuild.kt:404:35
 	var _t2 *string
-//line ../../../src/main/kotlin/NoopBuild.kt:397:35
+//line ../../../src/main/kotlin/NoopBuild.kt:404:35
 	if !_t1.IsFailure() {
-//line ../../../src/main/kotlin/NoopBuild.kt:397:35
+//line ../../../src/main/kotlin/NoopBuild.kt:404:35
 		_t2 = rt.Ptr(_t1.Value())
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:397:12
+//line ../../../src/main/kotlin/NoopBuild.kt:404:12
 	if _t2 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:397:50
+//line ../../../src/main/kotlin/NoopBuild.kt:404:50
 		Doubt("cannot resolve " + wd)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:397:12
+//line ../../../src/main/kotlin/NoopBuild.kt:404:12
 	return *_t2
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:399:1
+//line ../../../src/main/kotlin/NoopBuild.kt:406:1
 
 // The fingerprint of the toolchain of [version] on [classpath] (`BuildDigest.toolchainFingerprint`).
 func ToolchainOf(version string, classpath string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:401:122
+//line ../../../src/main/kotlin/NoopBuild.kt:408:122
 	return ToolchainFingerprint(version+" "+KOTLIN_VERSION, classpath)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:404:1
+//line ../../../src/main/kotlin/NoopBuild.kt:411:1
 
 // The digest of a build of [project] (P-252a: the one digest of a build through a compile request; P-251: the no-op decision of a toolchain that gets a command line). Any doubt
 // ([NoNativeDecision]) is null: the build then compiles and records nothing.
 func ProjectDigest(project *ResolvedProject, flags *BuildFlags, transitive bool, tags []string, toolchain string, goVersion *string, profile *string) (result *NativeDigest) {
 	defer func() {
-//line ../../../src/main/kotlin/NoopBuild.kt:408:5
+//line ../../../src/main/kotlin/NoopBuild.kt:415:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:408:5
+//line ../../../src/main/kotlin/NoopBuild.kt:415:5
 			switch rt.ToThrowable(_t1).(type) {
 			case *NoNativeDecision:
-//line ../../../src/main/kotlin/NoopBuild.kt:414:9
+//line ../../../src/main/kotlin/NoopBuild.kt:421:9
 				result = nil
 			default:
-//line ../../../src/main/kotlin/NoopBuild.kt:408:5
+//line ../../../src/main/kotlin/NoopBuild.kt:415:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:408:5
+//line ../../../src/main/kotlin/NoopBuild.kt:415:5
 	}()
 	if "linux" == "windows" {
-//line ../../../src/main/kotlin/NoopBuild.kt:409:43
+//line ../../../src/main/kotlin/NoopBuild.kt:416:43
 		Doubt("Windows paths compare and print differently")
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:410:13
+//line ../../../src/main/kotlin/NoopBuild.kt:417:13
 	if goVersion == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:410:32
+//line ../../../src/main/kotlin/NoopBuild.kt:417:32
 		Doubt("go env GOVERSION failed")
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:411:9
+//line ../../../src/main/kotlin/NoopBuild.kt:418:9
 	env := func(k string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:411:43
+//line ../../../src/main/kotlin/NoopBuild.kt:418:43
 		return os.Getenv(k)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:412:9
-	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, toolchain, *goVersion, env, flags.Prod, profile))
+//line ../../../src/main/kotlin/NoopBuild.kt:419:9
+	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, toolchain, *goVersion, env, flags.Prod, profile, Devirtualizes(flags.Prod, flags.ExportCheck, project.Config)))
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:417:1
+//line ../../../src/main/kotlin/NoopBuild.kt:424:1
 
 // The digest of a build in [cwd] for a toolchain that gets a command line (P-251): a `module:` dependency is the JVM's to resolve, any doubt throws.
 func ComputeNativeDigest(s *Settings, version string, flags *BuildFlags, cwd string) *NativeDigest {
 	if "linux" == "windows" {
-//line ../../../src/main/kotlin/NoopBuild.kt:420:39
+//line ../../../src/main/kotlin/NoopBuild.kt:427:39
 		Doubt("Windows paths compare and print differently")
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:421:5
+//line ../../../src/main/kotlin/NoopBuild.kt:428:5
 	project := ResolveProject(cwd, flags.Tests, func(_ string, _ string, _ string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:421:65
+//line ../../../src/main/kotlin/NoopBuild.kt:428:65
 		Doubt("a module: dependency")
-//line ../../../src/main/kotlin/NoopBuild.kt:421:65
+//line ../../../src/main/kotlin/NoopBuild.kt:428:65
 		panic(rt.Unreachable())
 	})
-//line ../../../src/main/kotlin/NoopBuild.kt:422:5
+//line ../../../src/main/kotlin/NoopBuild.kt:429:5
 	env := func(k string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:422:39
+//line ../../../src/main/kotlin/NoopBuild.kt:429:39
 		return os.Getenv(k)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:423:5
+//line ../../../src/main/kotlin/NoopBuild.kt:430:5
 	transitive := ResolveTransitive(flags.BindTransitive, project.Config, env)
 	tags := ResolveTagList(flags.Tags, project.Config, env)
 	_t1 := CachedClasspath(s, version)
-//line ../../../src/main/kotlin/NoopBuild.kt:425:21
+//line ../../../src/main/kotlin/NoopBuild.kt:432:21
 	if _t1 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:425:52
+//line ../../../src/main/kotlin/NoopBuild.kt:432:52
 		Doubt("the compiler of " + version + " is not cached")
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:425:5
+//line ../../../src/main/kotlin/NoopBuild.kt:432:5
 	classpath := *_t1
 	_t2 := GoToolchainVersion()
-//line ../../../src/main/kotlin/NoopBuild.kt:426:21
+//line ../../../src/main/kotlin/NoopBuild.kt:433:21
 	if _t2 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:426:45
+//line ../../../src/main/kotlin/NoopBuild.kt:433:45
 		Doubt("go env GOVERSION failed")
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:426:5
+//line ../../../src/main/kotlin/NoopBuild.kt:433:5
 	goVersion := *_t2
 	profile := ResolveProfile(flags.Prod, flags.Pgo, project, cwd)
-	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, ToolchainOf(version, classpath), goVersion, env, flags.Prod, profile))
+	return NewNativeDigest(project.Root, DigestParts(project, flags.Debug, transitive, flags.Tests, flags.ExportCheck, tags, ToolchainOf(version, classpath), goVersion, env, flags.Prod, profile, Devirtualizes(flags.Prod, flags.ExportCheck, project.Config)))
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:430:1
+//line ../../../src/main/kotlin/NoopBuild.kt:437:1
 
 // The `key value` lines of `build/gokt/last-build` (`BuildDigest.read`, a later line wins); null when there is no such file.
 func LastBuild(root string) []*rt.Pair[string, string] {
 	file := filepath.Join(root, "build", "gokt", "last-build")
 	if !IsRegularFile(file) {
-//line ../../../src/main/kotlin/NoopBuild.kt:434:31
+//line ../../../src/main/kotlin/NoopBuild.kt:441:31
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:435:5
+//line ../../../src/main/kotlin/NoopBuild.kt:442:5
 	out := []*rt.Pair[string, string]{}
 	for _, line := range strutil.Lines(ReadText(file)) {
 		sp := strings.IndexRune(line, ' ')
 		if sp < 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:438:21
+//line ../../../src/main/kotlin/NoopBuild.kt:445:21
 			continue
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:439:13
+//line ../../../src/main/kotlin/NoopBuild.kt:446:13
 		out = append(out, &rt.Pair[string, string]{First: line[0:sp], Second: line[sp+1:]})
 	}
 	return out
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:443:1
+//line ../../../src/main/kotlin/NoopBuild.kt:450:1
 
 // The value of [key] in a `last-build` record (a later line wins).
 func Recorded(record []*rt.Pair[string, string], key string) *string {
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 	var _t1 *rt.Pair[string, string]
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 loop:
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 	for {
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 		_t2 := len(record)
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 		for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 			it := record[len(record)-1-i]
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 			if it.First == key {
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 				_t1 = it
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 				break loop
 			}
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:445:81
+//line ../../../src/main/kotlin/NoopBuild.kt:452:81
 		break
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:445:113
+//line ../../../src/main/kotlin/NoopBuild.kt:452:113
 	if _t1 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:445:113
+//line ../../../src/main/kotlin/NoopBuild.kt:452:113
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:445:113
+//line ../../../src/main/kotlin/NoopBuild.kt:452:113
 	return rt.Ptr(_t1.Second)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:448:1
+//line ../../../src/main/kotlin/NoopBuild.kt:455:1
 
 // The directories of the `use` directives of a `go.work` (`Gokt.goWorkUses`).
 func GoWorkUseDirs(text string) []string {
@@ -1405,119 +1435,119 @@ func GoWorkUseDirs(text string) []string {
 	block := false
 	for _, raw := range strutil.Lines(text) {
 		text_1 := raw
-//line ../../../src/main/kotlin/NoopBuild.kt:454:24
+//line ../../../src/main/kotlin/NoopBuild.kt:461:24
 		index := strings.Index(text_1, "//")
-//line ../../../src/main/kotlin/NoopBuild.kt:454:24
+//line ../../../src/main/kotlin/NoopBuild.kt:461:24
 		var _t1 string
-//line ../../../src/main/kotlin/NoopBuild.kt:454:24
+//line ../../../src/main/kotlin/NoopBuild.kt:461:24
 		if index < 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:454:24
+//line ../../../src/main/kotlin/NoopBuild.kt:461:24
 			_t1 = raw
 		} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:454:24
+//line ../../../src/main/kotlin/NoopBuild.kt:461:24
 			_t1 = text_1[0:index]
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:454:9
+//line ../../../src/main/kotlin/NoopBuild.kt:461:9
 		line := strutil.Trim(_t1)
 		if len(line) == 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:455:29
+//line ../../../src/main/kotlin/NoopBuild.kt:462:29
 			continue
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:456:13
+//line ../../../src/main/kotlin/NoopBuild.kt:463:13
 		if block && line == ")" {
-//line ../../../src/main/kotlin/NoopBuild.kt:456:35
+//line ../../../src/main/kotlin/NoopBuild.kt:463:35
 			block = false
 		} else if block {
-//line ../../../src/main/kotlin/NoopBuild.kt:457:29
+//line ../../../src/main/kotlin/NoopBuild.kt:464:29
 			out = append(out, strings.TrimRight(strings.TrimLeft(line, string([]rune{'"', '`'})), string([]rune{'"', '`'})))
 		} else if line == "use (" || line == "use(" {
-//line ../../../src/main/kotlin/NoopBuild.kt:458:53
+//line ../../../src/main/kotlin/NoopBuild.kt:465:53
 			block = true
 		} else if strings.HasPrefix(line, "use ") || strings.HasPrefix(line, "use\t") {
-//line ../../../src/main/kotlin/NoopBuild.kt:459:84
+//line ../../../src/main/kotlin/NoopBuild.kt:466:84
 			text_2 := line
-//line ../../../src/main/kotlin/NoopBuild.kt:459:84
+//line ../../../src/main/kotlin/NoopBuild.kt:466:84
 			var _t2 string
-//line ../../../src/main/kotlin/NoopBuild.kt:459:84
+//line ../../../src/main/kotlin/NoopBuild.kt:466:84
 			if strings.HasPrefix(text_2, "use") {
-//line ../../../src/main/kotlin/NoopBuild.kt:459:84
+//line ../../../src/main/kotlin/NoopBuild.kt:466:84
 				_t2 = text_2[len("use"):]
 			} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:459:84
+//line ../../../src/main/kotlin/NoopBuild.kt:466:84
 				_t2 = text_2
 			}
-//line ../../../src/main/kotlin/NoopBuild.kt:459:75
+//line ../../../src/main/kotlin/NoopBuild.kt:466:75
 			out = append(out, strings.TrimRight(strings.TrimLeft(strutil.Trim(_t2), string([]rune{'"', '`'})), string([]rune{'"', '`'})))
 		}
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:461:5
+//line ../../../src/main/kotlin/NoopBuild.kt:468:5
 	return out
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:463:1
+//line ../../../src/main/kotlin/NoopBuild.kt:470:1
 
 // True when [a] and [b] are the same directory (`Files.isSameFile`).
 func SameDirectory(a string, b string) bool {
 	if a == b {
-//line ../../../src/main/kotlin/NoopBuild.kt:466:17
+//line ../../../src/main/kotlin/NoopBuild.kt:473:17
 		return true
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:467:27
+//line ../../../src/main/kotlin/NoopBuild.kt:474:27
 	_t1 := rt.ResultOf(os.Stat(a))
-//line ../../../src/main/kotlin/NoopBuild.kt:467:27
+//line ../../../src/main/kotlin/NoopBuild.kt:474:27
 	var _t2 fs.FileInfo
-//line ../../../src/main/kotlin/NoopBuild.kt:467:27
+//line ../../../src/main/kotlin/NoopBuild.kt:474:27
 	if !_t1.IsFailure() {
-//line ../../../src/main/kotlin/NoopBuild.kt:467:27
+//line ../../../src/main/kotlin/NoopBuild.kt:474:27
 		_t2 = _t1.Value()
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:467:13
+//line ../../../src/main/kotlin/NoopBuild.kt:474:13
 	if _t2 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:467:42
+//line ../../../src/main/kotlin/NoopBuild.kt:474:42
 		return false
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:467:5
+//line ../../../src/main/kotlin/NoopBuild.kt:474:5
 	x := _t2
 	_t3 := rt.ResultOf(os.Stat(b))
-//line ../../../src/main/kotlin/NoopBuild.kt:468:27
+//line ../../../src/main/kotlin/NoopBuild.kt:475:27
 	var _t4 fs.FileInfo
-//line ../../../src/main/kotlin/NoopBuild.kt:468:27
+//line ../../../src/main/kotlin/NoopBuild.kt:475:27
 	if !_t3.IsFailure() {
-//line ../../../src/main/kotlin/NoopBuild.kt:468:27
+//line ../../../src/main/kotlin/NoopBuild.kt:475:27
 		_t4 = _t3.Value()
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:468:13
+//line ../../../src/main/kotlin/NoopBuild.kt:475:13
 	if _t4 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:468:42
+//line ../../../src/main/kotlin/NoopBuild.kt:475:42
 		return false
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:468:5
+//line ../../../src/main/kotlin/NoopBuild.kt:475:5
 	y := _t4
 	return os.SameFile(x, y)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:471:1
+//line ../../../src/main/kotlin/NoopBuild.kt:478:1
 
 // `Gokt.goWorkHint`: the warning for a `go.work` that Go uses in [project] and that does not `use` it, or null.
 func GoWorkHint(project string, gowork string) *string {
 	if gowork == "off" {
-//line ../../../src/main/kotlin/NoopBuild.kt:474:26
+//line ../../../src/main/kotlin/NoopBuild.kt:481:26
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:475:5
+//line ../../../src/main/kotlin/NoopBuild.kt:482:5
 	var work *string = nil
 	if len(gowork) != 0 && gowork != "auto" {
 		if filepath.Clean(gowork) != gowork {
-//line ../../../src/main/kotlin/NoopBuild.kt:477:38
+//line ../../../src/main/kotlin/NoopBuild.kt:484:38
 			Doubt("GOWORK is not a clean path")
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:478:13
+//line ../../../src/main/kotlin/NoopBuild.kt:485:13
 		if filepath.IsAbs(gowork) && IsRegularFile(gowork) {
-//line ../../../src/main/kotlin/NoopBuild.kt:478:53
+//line ../../../src/main/kotlin/NoopBuild.kt:485:53
 			work = rt.Ptr(gowork)
 		}
 	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:480:9
+//line ../../../src/main/kotlin/NoopBuild.kt:487:9
 		d := project
 		for {
 			f := filepath.Join(d, "go.work")
@@ -1527,227 +1557,227 @@ func GoWorkHint(project string, gowork string) *string {
 			}
 			up := ParentOf(d)
 			if up == d {
-//line ../../../src/main/kotlin/NoopBuild.kt:488:26
+//line ../../../src/main/kotlin/NoopBuild.kt:495:26
 				break
 			}
-//line ../../../src/main/kotlin/NoopBuild.kt:489:13
+//line ../../../src/main/kotlin/NoopBuild.kt:496:13
 			d = up
 		}
 	}
 	if work == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:492:23
+//line ../../../src/main/kotlin/NoopBuild.kt:499:23
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 	var _t1 string
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 	var _t2 bool
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 	var _t3 *string
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 	func() {
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 		defer func() {
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 			if _t4 := recover(); _t4 != nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 				switch rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
-//line ../../../src/main/kotlin/NoopBuild.kt:496:9
+//line ../../../src/main/kotlin/NoopBuild.kt:503:9
 					_t3 = nil
-//line ../../../src/main/kotlin/NoopBuild.kt:496:9
+//line ../../../src/main/kotlin/NoopBuild.kt:503:9
 					_t2 = true
 				default:
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 					panic(_t4)
 				}
 			}
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 		}()
 		_t1 = ReadText(*work)
-//line ../../../src/main/kotlin/NoopBuild.kt:493:16
+//line ../../../src/main/kotlin/NoopBuild.kt:500:16
 	}()
-//line ../../../src/main/kotlin/NoopBuild.kt:496:9
+//line ../../../src/main/kotlin/NoopBuild.kt:503:9
 	if _t2 {
-//line ../../../src/main/kotlin/NoopBuild.kt:496:9
+//line ../../../src/main/kotlin/NoopBuild.kt:503:9
 		return _t3
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:493:5
+//line ../../../src/main/kotlin/NoopBuild.kt:500:5
 	text := _t1
-//line ../../../src/main/kotlin/NoopBuild.kt:498:5
+//line ../../../src/main/kotlin/NoopBuild.kt:505:5
 	dir := ParentOf(filepath.Clean(*work))
 	_t5 := GoWorkUseDirs(text)
-//line ../../../src/main/kotlin/NoopBuild.kt:499:29
+//line ../../../src/main/kotlin/NoopBuild.kt:506:29
 	found := false
-//line ../../../src/main/kotlin/NoopBuild.kt:499:29
+//line ../../../src/main/kotlin/NoopBuild.kt:506:29
 	for _, it := range _t5 {
-//line ../../../src/main/kotlin/NoopBuild.kt:499:29
+//line ../../../src/main/kotlin/NoopBuild.kt:506:29
 		if SameDirectory(resolveClean(dir, it), project) {
-//line ../../../src/main/kotlin/NoopBuild.kt:499:29
+//line ../../../src/main/kotlin/NoopBuild.kt:506:29
 			found = true
-//line ../../../src/main/kotlin/NoopBuild.kt:499:29
+//line ../../../src/main/kotlin/NoopBuild.kt:506:29
 			break
 		}
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:499:9
+//line ../../../src/main/kotlin/NoopBuild.kt:506:9
 	if found {
-//line ../../../src/main/kotlin/NoopBuild.kt:499:84
+//line ../../../src/main/kotlin/NoopBuild.kt:506:84
 		return nil
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:500:38
+//line ../../../src/main/kotlin/NoopBuild.kt:507:38
 	_t6 := RelSlash(dir, project)
-//line ../../../src/main/kotlin/NoopBuild.kt:500:5
+//line ../../../src/main/kotlin/NoopBuild.kt:507:5
 	var rel string
-//line ../../../src/main/kotlin/NoopBuild.kt:500:48
+//line ../../../src/main/kotlin/NoopBuild.kt:507:48
 	if _t6 == "." {
-//line ../../../src/main/kotlin/NoopBuild.kt:500:59
+//line ../../../src/main/kotlin/NoopBuild.kt:507:59
 		rel = ""
 	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:500:67
+//line ../../../src/main/kotlin/NoopBuild.kt:507:67
 		rel = _t6
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:501:5
+//line ../../../src/main/kotlin/NoopBuild.kt:508:5
 	var use string
-//line ../../../src/main/kotlin/NoopBuild.kt:501:19
+//line ../../../src/main/kotlin/NoopBuild.kt:508:19
 	if len(rel) == 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:501:34
+//line ../../../src/main/kotlin/NoopBuild.kt:508:34
 		use = "."
 	} else if rel == ".." || strings.HasPrefix(rel, "../") {
-//line ../../../src/main/kotlin/NoopBuild.kt:501:85
+//line ../../../src/main/kotlin/NoopBuild.kt:508:85
 		use = rel
 	} else {
-//line ../../../src/main/kotlin/NoopBuild.kt:501:94
+//line ../../../src/main/kotlin/NoopBuild.kt:508:94
 		use = "./" + rel
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:502:5
+//line ../../../src/main/kotlin/NoopBuild.kt:509:5
 	return rt.Ptr("warning: " + *work + " does not use this project, so go build, go vet and gopls in " + project + " stop with \"main module ... does not contain package\"; add the line `use " + use + "` to it (gokt builds with GOWORK=off and does not need it)")
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:509:1
+//line ../../../src/main/kotlin/NoopBuild.kt:516:1
 
 // `gokt build` with nothing to do (P-251): the exit code 0 after the JVM's lines (`gokt: project <root>` when the project is not the working directory or under
 // `--verbose`, the go.work warning, the up-to-date line), or null when the JVM compiler is to run: an input changed, `--no-cache`, `--debug` (it compiles a debug binary even
 // after a skipped build), or any doubt. Nothing is printed before the decision is made.
 func NoopBuild(s *Settings, version string, args []string) (result *int) {
 	defer func() {
-//line ../../../src/main/kotlin/NoopBuild.kt:514:5
+//line ../../../src/main/kotlin/NoopBuild.kt:521:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:514:5
+//line ../../../src/main/kotlin/NoopBuild.kt:521:5
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NoopBuild.kt:530:9
+//line ../../../src/main/kotlin/NoopBuild.kt:537:9
 				result = nil
 			default:
-//line ../../../src/main/kotlin/NoopBuild.kt:514:5
+//line ../../../src/main/kotlin/NoopBuild.kt:521:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:514:5
+//line ../../../src/main/kotlin/NoopBuild.kt:521:5
 	}()
 	_t2 := ParseBuildFlags(args)
-//line ../../../src/main/kotlin/NoopBuild.kt:515:21
+//line ../../../src/main/kotlin/NoopBuild.kt:522:21
 	if _t2 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:515:46
-		return nil
-	}
-//line ../../../src/main/kotlin/NoopBuild.kt:515:9
-	flags := _t2
-	if flags.NoCache || flags.Debug {
-//line ../../../src/main/kotlin/NoopBuild.kt:516:43
-		return nil
-	}
-//line ../../../src/main/kotlin/NoopBuild.kt:517:9
-	cwd := PhysicalCwd()
-	digest := ComputeNativeDigest(s, version, flags, cwd)
-	_t3 := LastBuild(digest.Root)
-//line ../../../src/main/kotlin/NoopBuild.kt:519:22
-	if _t3 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:519:48
-		return nil
-	}
-//line ../../../src/main/kotlin/NoopBuild.kt:519:9
-	record := _t3
-	if !rt.EqVal(Recorded(record, "inputs"), digest.Value()) {
-//line ../../../src/main/kotlin/NoopBuild.kt:520:57
-		return nil
-	}
-//line ../../../src/main/kotlin/NoopBuild.kt:521:13
-	if !rt.EqVal(Recorded(record, "gen"), TreeDigest(filepath.Join(digest.Root, "gen"))) {
-//line ../../../src/main/kotlin/NoopBuild.kt:521:78
+//line ../../../src/main/kotlin/NoopBuild.kt:522:46
 		return nil
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:522:9
-	lines := []string{}
-	if digest.Root != filepath.Clean(cwd) || VerboseOutput() {
-//line ../../../src/main/kotlin/NoopBuild.kt:523:65
-		lines = append(lines, "project "+digest.Root)
+	flags := _t2
+	if flags.NoCache || flags.Debug {
+//line ../../../src/main/kotlin/NoopBuild.kt:523:43
+		return nil
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:524:9
+	cwd := PhysicalCwd()
+	digest := ComputeNativeDigest(s, version, flags, cwd)
+	_t3 := LastBuild(digest.Root)
+//line ../../../src/main/kotlin/NoopBuild.kt:526:22
+	if _t3 == nil {
+//line ../../../src/main/kotlin/NoopBuild.kt:526:48
+		return nil
+	}
+//line ../../../src/main/kotlin/NoopBuild.kt:526:9
+	record := _t3
+	if !rt.EqVal(Recorded(record, "inputs"), digest.Value()) {
+//line ../../../src/main/kotlin/NoopBuild.kt:527:57
+		return nil
+	}
+//line ../../../src/main/kotlin/NoopBuild.kt:528:13
+	if !rt.EqVal(Recorded(record, "gen"), TreeDigest(filepath.Join(digest.Root, "gen"))) {
+//line ../../../src/main/kotlin/NoopBuild.kt:528:78
+		return nil
+	}
+//line ../../../src/main/kotlin/NoopBuild.kt:529:9
+	lines := []string{}
+	if digest.Root != filepath.Clean(cwd) || VerboseOutput() {
+//line ../../../src/main/kotlin/NoopBuild.kt:530:65
+		lines = append(lines, "project "+digest.Root)
+	}
+//line ../../../src/main/kotlin/NoopBuild.kt:531:9
 	hint := GoWorkHint(digest.Root, os.Getenv("GOWORK"))
 	if hint != nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:525:33
+//line ../../../src/main/kotlin/NoopBuild.kt:532:33
 		lines = append(lines, *hint)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:526:15
+//line ../../../src/main/kotlin/NoopBuild.kt:533:15
 	lines = append(lines, UP_TO_DATE)
 	for _, l := range lines {
-//line ../../../src/main/kotlin/NoopBuild.kt:527:26
+//line ../../../src/main/kotlin/NoopBuild.kt:534:26
 		Note(l)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:528:9
+//line ../../../src/main/kotlin/NoopBuild.kt:535:9
 	return rt.Ptr(0)
 }
 
-//line ../../../src/main/kotlin/NoopBuild.kt:535:1
+//line ../../../src/main/kotlin/NoopBuild.kt:542:1
 
 // The hidden `gokt build-digest [build options]` (P-251, for NativeDigestTest): the parts of the digest the native `gokt` computes for a build in the working directory,
 // `key=value` per line, then `inputs=<digest>` and `gen=<digest of gen/>`. `--debug` and `--no-cache` are accepted (they are part of the digest or not of it); a doubt is
 // `delegate: <reason>` on stderr and exit 3.
 func BuildDigestCommand(s *Settings, version string, args []string) (result_1 int) {
 	defer func() {
-//line ../../../src/main/kotlin/NoopBuild.kt:540:5
+//line ../../../src/main/kotlin/NoopBuild.kt:547:5
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:540:5
+//line ../../../src/main/kotlin/NoopBuild.kt:547:5
 			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.Exception:
-//line ../../../src/main/kotlin/NoopBuild.kt:548:9
+//line ../../../src/main/kotlin/NoopBuild.kt:555:9
 				Eprintln("delegate: " + rt.StrString(e.Message()))
 				result_1 = 3
 			default:
-//line ../../../src/main/kotlin/NoopBuild.kt:540:5
+//line ../../../src/main/kotlin/NoopBuild.kt:547:5
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:540:5
+//line ../../../src/main/kotlin/NoopBuild.kt:547:5
 	}()
 	_t2 := ParseBuildFlags(args)
-//line ../../../src/main/kotlin/NoopBuild.kt:541:21
+//line ../../../src/main/kotlin/NoopBuild.kt:548:21
 	if _t2 == nil {
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 		result := ""
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 		_t3 := len(args)
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 		for i := 0; i < _t3; i++ {
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 			if i > 0 {
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 				result += " "
 			}
-//line ../../../src/main/kotlin/NoopBuild.kt:541:98
+//line ../../../src/main/kotlin/NoopBuild.kt:548:98
 			result += args[i]
 		}
-//line ../../../src/main/kotlin/NoopBuild.kt:541:46
+//line ../../../src/main/kotlin/NoopBuild.kt:548:46
 		Doubt("options the launcher does not decide: " + result)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:541:9
+//line ../../../src/main/kotlin/NoopBuild.kt:548:9
 	flags := _t2
 	digest := ComputeNativeDigest(s, version, flags, PhysicalCwd())
 	for _, p := range digest.Parts {
-//line ../../../src/main/kotlin/NoopBuild.kt:543:33
+//line ../../../src/main/kotlin/NoopBuild.kt:550:33
 		fmt.Println(p.First + "=" + p.Second)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:544:9
+//line ../../../src/main/kotlin/NoopBuild.kt:551:9
 	fmt.Println("inputs=" + digest.Value())
 	fmt.Println("gen=" + TreeDigest(filepath.Join(digest.Root, "gen")))
 	return 0

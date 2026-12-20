@@ -6,15 +6,15 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- none
+- P-401 (ADR-0057): the Go of `gokt build --prod` (also `run` / `test --prod`) is no longer the dev Go plus `default.pgo`: a call on a receiver whose class has one implementation in the program is a direct call, `recv.(*K).M(...)`, and an unexported implementation of another package gets an exported alias (`type BlockReaderImpl_ = blockReaderImpl`). The build digest of a prod build records `devirtualize=on|off` (a prod build after this version builds once again); `--prod` without a profile is no longer the dev build (it says so only with `prod.devirtualize: false`). `prod.devirtualize: false` in `gokt.yaml` gives the previous prod Go. Dev builds are unchanged.
 
 ### New
 
-- none
+- Closed-world `gokt build --prod` (P-401, ADR-0057 kind (b)): the program is compiled as a closed world, from its lowered IR (main sources, and tests and fixtures in `gokt test --prod`). A Kotlin interface or open / abstract / sealed class with exactly one implementation `K` (a final, non-generic class or an object of a main source) gets direct calls of `K`'s methods, which Go can inline; behaviour is the same as dev, a nil receiver included (the assertion of a nil interface is the same `NullPointerException`, with the message of the interface call's nil dereference). Never closed: Go types, generic types, library types (`path:` / `module:`; libraries and the library cache are compiled as in dev), `Throwable` subtypes, types declared or implemented in `@file:GoBuild` files, export builds and library mode; a `fun interface` that a lambda is SAM-converted to (and its superinterfaces) has the func type as one more implementation. A closed call stays an interface call when `K` is in a third package (no new import edge) or an argument is not inert (the nil receiver must still panic after the arguments). On by default, `prod: devirtualize: false` in `gokt.yaml` turns it off (part of the build digest). `GOKT_VERBOSE=1` prints the number of direct calls. A Go interface among the supertypes keeps nothing open (owner 2026-12-20, Q1030: ADR-0057 rule 2 dropped; hand-written Go of the module implementing a Kotlin interface, Q990, is the one stated hazard). goktmark: 125 direct calls, -2.1 / -2.0 % alone (a second run -2.1 / -4.2 %) and -3.8 / -3.0 % on top of the same PGO profile (`_data.md` / README `-gfm`, paired medians against `--prod` without the closed world). New Gradle task `goldenProdTest` (in `check`, not in `goldenTest`): every golden case built prod must behave as its dev run. Goldens `prod_one_impl`, `prod_nil_receiver`, `prod_sam`, `prod_exclusions`, `prod_packages`, `prod_tests_fake`; driver test `ClosedWorldTest`; `docs/dialect.md` "The closed world of `--prod`".
 
 ### Fixed
 
-- none
+- A Go type assertion of a nil interface (`interface conversion: X is nil, not *K`) caught by Kotlin code, or uncaught in `main`, is a `NullPointerException` with the message `invalid memory address or nil pointer dereference` (was a `ClassCastException` with Go's text): it is a null where Kotlin had a non-null value, as the JVM reports it (P-401, needed for the direct calls of `--prod`, Q991). Other failed assertions stay `ClassCastException`s. rt `convert_test.go`; `docs/dialect.md` "Runtime panics as exceptions", spec 05.
 
 ## v0.14.1-alpha (2026-12-19)
 

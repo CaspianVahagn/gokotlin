@@ -182,7 +182,9 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     val tags = buildTags(tagFlag, project.config)
     val pgoFlag = p.flags["--pgo"]
     val profile = resolveProfile(prod, pgoFlag, project, cwd)
-    if (prod && profile == null) note("--prod without a profile (prod.pgo in gokt.yaml, or --pgo=<file>): this build is the same as without --prod")
+    // P-401 (ADR-0057): `--prod` compiles the program as a closed world unless `prod.devirtualize: false`; with neither that nor a profile it is a dev build
+    val devirtualize = devirtualizes(prod, exportCheck, project.config)
+    if (prod && profile == null && !devirtualize) note("--prod without a profile (prod.pgo in gokt.yaml, or --pgo=<file>) and with prod.devirtualize: false: this build is the same as without --prod")
     val flags = BuildFlags(debug, tests, exportCheck, p.has("--no-cache"), transitiveFlag, tagFlag, prod, pgoFlag)
     val toolchain = try {
         toolchainOf(version, classpath)
@@ -206,7 +208,7 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     // version is refused here, before a JVM starts (it would refuse a request without stubs, and the stubs of this gokt do not fit its compiler)
     val binder = projectBinder(s, version, classpath, project, transitive, tags, goVersion)
     val stubs = compileStubs(binder, project) ?: return BuiltProject(1, project, null, tags)
-    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck, if (debug) "absolute" else "relative", null, stubs.files, flags.noCache), tui)
+    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck, if (debug) "absolute" else "relative", null, stubs.files, flags.noCache, devirtualize), tui)
     ideStubsAfterCompile(binder, project)
     val response = compiled.second
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
@@ -376,7 +378,7 @@ fun buildRequestCommand(args: List<String>): Int {
         val tagFlag = tagFlagOf(p)
         val transitive = resolveTransitive(transitiveFlag, project.config) { k -> getenv(k) }
         val tags = buildTags(tagFlag, project.config)
-        print(compileRequestJson(project, CompileOptions(transitive, tags, p.has("--export-check"), if (p.has("--debug")) "absolute" else "relative")))
+        print(compileRequestJson(project, CompileOptions(transitive, tags, p.has("--export-check"), if (p.has("--debug")) "absolute" else "relative", devirtualize = devirtualizes(p.has("--prod"), p.has("--export-check"), project.config))))
         return 0
     } catch (e: UsageProblem) {
         note(e.message ?: "usage")

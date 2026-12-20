@@ -28,16 +28,18 @@ object Gokt {
      */
     internal fun compile(
         layout: ProjectLayout, stubs: List<Path>, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
-        libraries: LibraryCacheUse? = null,
+        libraries: LibraryCacheUse? = null, devirtualize: Boolean = false,
     ): Int {
         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
         val result = if (layout.libraries.isEmpty()) {
-            Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, fixtureSources = layout.fixtureSources.toSet())
+            Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, fixtureSources = layout.fixtureSources.toSet(), closedWorld = devirtualize)
         } else {
             val use = libraries ?: LibraryCacheUse(layout.root.resolve("build/gokt/cache"), true, layout.config.buildTags)
-            compileWithLibraries(layout, stubs, env, gen, resources, linePaths, exportCheck, use)
+            compileWithLibraries(layout, stubs, env, gen, resources, linePaths, exportCheck, use, devirtualize)
         }
         result.diagnostics.forEach(err::println)
+        // P-401: how many calls the closed world of a `--prod` build made direct, and why the others of a closed class stayed interface calls
+        result.closedWorldSummary?.takeIf { result.ok && gokotlin.driver.verboseEnabled(env) }?.let { err.println("gokt: closed world (--prod): $it") }
         result.internalError?.let(err::println)
         if (!result.ok) {
             gen.toFile().deleteRecursively()
@@ -48,7 +50,7 @@ object Gokt {
     }
 
     /** P-198e: [LibraryBuild] for [layout]: each library with the binding stubs it reaches ([StubClosure]) and the libraries it uses (its `gokt.yaml`, transitively). */
-    private fun compileWithLibraries(layout: ProjectLayout, stubs: List<Path>, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean, use: LibraryCacheUse): gokotlin.driver.CompileResult {
+    private fun compileWithLibraries(layout: ProjectLayout, stubs: List<Path>, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean, use: LibraryCacheUse, devirtualize: Boolean): gokotlin.driver.CompileResult {
         val work = layout.root.resolve("build/gokt")
         val librarySources = layout.librarySources
         // the parse of the stubs and the libraries' sources, kept by content like the project's (P-206): only a new or changed stub is parsed
@@ -74,7 +76,7 @@ object Gokt {
         val program = layout.sources.filter { it !in librarySources }
         return LibraryBuild.compile(
             program, layout.root, gen, "${layout.modulePath}/gen", layout.goPackage, layout::target, stubs, inputs, use.dir, use.read, ProjectLayout.toolchainKey, use.tags,
-            work.resolve(LIBRARY_DEMANDS), linePaths, env, layout.testSources.toSet(), layout.fixtureSources.filter { it !in librarySources }.toSet(), exportCheck, resources,
+            work.resolve(LIBRARY_DEMANDS), linePaths, env, layout.testSources.toSet(), layout.fixtureSources.filter { it !in librarySources }.toSet(), exportCheck, resources, devirtualize,
         ).result
     }
 

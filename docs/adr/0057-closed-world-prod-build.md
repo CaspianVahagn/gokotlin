@@ -6,12 +6,61 @@ Accepted (owner, 2026-12-19), as proposed by P-389: `--prod` is the name of the 
 the project's Go PGO profile. The closed world (kind (b), later kind (c)) is designed here but not built: it is added under the same switch when a
 CPU-bound program needs the 1 to 3.6 points it adds on top of PGO (parked ticket P-401 in `tickets/revisit_refine/`).
 
+Kind (b) implemented in P-401 (2026-12-19), see "Implemented" below; rule 2 dropped (owner 2026-12-20, Q1030), see "Amendment: rule 2 dropped"; kind (c) is a follow-up.
+
 ## Amendment (owner, 2026-12-19, P-401 reopened)
 
 P-401 starts after the release being prepared. v1 narrows "Libraries": a type declared in a library compile is never closed (rule 6), so library
 compiles get no closed-set input and the P-198 cache path is unchanged; the closed set comes from the program (and tests / fixtures in a `--prod`
 test build). Sound because a library cannot implement a program's interface. `prod: devirtualize` defaults to true. The dev/prod golden comparison is
 a separate task `goldenProdTest` (in `check` and the batch gate, not in `goldenTest`).
+
+## Implemented (P-401, 2026-12-19)
+
+Kind (b) is implemented in P-401 under the amendment above: the closed set comes from the lowered IR of the program's compile (`gokotlin.backend.ClosedWorld`, computed in
+the driver after the lowerings), the call is `recv.(*K).M(args)` (`ClassCodegen.closedReceiver`), and `goldenProdTest` is the gate. Details that the decision left open:
+- **Nil receiver (Q991):** the plain assertion on a nil interface panics with Go's `TypeAssertionError` (`... is nil, not *K`); `rt` converts that one text to the
+  `NullPointerException` of a nil dereference, with its message, so a Kotlin `catch`, `rt.Uncaught` and the trace see what the interface call gave (the
+  decision asked for the runtime nil-dereference panic itself; only Go code that recovers the panic on its own sees the other text). A typed nil `*K` passes the
+  assertion and the method runs on it, as through the interface; a value of another type is a `ClassCastException`, never a silent wrong call. The review of
+  P-401 measured the first form, a generic `rt.Only[*K](x)` that dereferenced nil itself: its GC-shape instance converts to `any`, tests nil and compares against a
+  dictionary entry at every call (cost 29 for the inliner), which ate the gain (goktmark: +0.7 / -0.1 % alone, +1.3 / +3.1 % with PGO); the plain assertion is one
+  compare of the itab word against a constant and repeated assertions of a value are merged. Go leaves the order of a type assertion against the calls of the
+  arguments open, and the interface call checked the receiver after them: a site is direct only when every argument is inert (no call, receive, index, slice,
+  assertion, division, shift, `==` / `!=`, or conversion to an array or pointer). Hoisting other arguments into temporaries was measured as an upper bound
+  (dropping the check): 15 more goktmark sites, 1 of them warm, no measurable change; not built.
+- **Nameable `K`:** a final, non-generic, non-inner, non-value class or a non-companion object, declared in a main source (not a test source or fixture, which main
+  code cannot name), not local or anonymous, not in a `@file:GoBuild` file. A type whose one implementation is not nameable keeps its calls. The SAM func type is
+  counted as an implementation but never called directly (a `fun interface` with a SAM conversion is not closed).
+- **More never-closed types:** a subtype of `Throwable`; an inner class; a type declared or implemented in a `@file:GoBuild` file (each selection sees other
+  implementations, and the file of a call may be emitted by another selection).
+- **Package graph:** `K` in the caller's package, or in the package of the receiver's class (the caller holds a value of it, so it reaches the package already);
+  any other package is skipped. An unexported `K` of the class's package is named through an exported alias declared after its type, only when a call uses it, with a
+  name no package-level name of the build takes (`BlockReaderImpl_`); not in a compile of several `@GoBuild` selections.
+- **Q990** stays a stated hazard (like reflection): hand-written Go of the module that implements a Kotlin interface is not seen; such a project sets
+  `prod.devirtualize: false`. Kind (c) is a follow-up.
+- **Rule 2:** dropped after the review measurement, see the next section.
+
+## Amendment: rule 2 dropped (owner, 2026-12-20, Q1030)
+
+goktmark's hottest one-implementation calls are those of `text.BlockReader` (14 sites in `parseBlock`), which extends `go.io.RuneReader` through `text.Reader`:
+rule 2 kept them virtual. The hazard rule 2 named (Go code of the module implementing the interface, Q990) is the same for every exported Kotlin interface,
+whose marker is exported since P-354 (`docs/dialect.md` documents a Go type implementing a Kotlin interface), so the rule only narrowed it to types that look made
+for Go. Decision: a Go supertype no longer keeps a type open; Q990 is the one stated hazard, `prod.devirtualize: false` the opt-out, the default stays on.
+A call of the Go method itself (`l.string()` of `interface Label : fmt.Stringer`) stays an interface call (it is the Go stub's method, skip `GO_METHOD`), and Go
+code that holds the value as the Go interface calls through its own interface as before (golden `prod_exclusions`).
+
+Measured in the P-401 review (goktmark, interleaved rounds, a fresh process per run, paired medians against `--prod` without the closed world, `-bench 400
+_data.md` / `-gfm -bench 600 README.md`; PGO: one profile of the build without the closed world, both inputs merged, for every PGO build):
+
+| build | alone | on top of the same PGO profile |
+|---|--:|--:|
+| `rt.Only[*K](x)`, rule 2 kept (the first form) | +0.7 / -0.1 % | +1.3 / +3.1 % |
+| `x.(*K)`, rule 2 kept | -0.7 / -2.7 % | -1.8 / +1.6 % |
+| `x.(*K)`, rule 2 dropped (this amendment) | -2.1 / -2.0 % (a second run of 16 rounds: -2.1 / -4.2 %) | -3.8 / -3.0 % |
+
+Against a plain build the last row with PGO is -6.3 / -10.5 % (the P-389 prototype: -6.9 / -10.2 %). Parity 2148 inputs / 0 differences for both `x.(*K)`
+builds. goktmark: 125 direct calls (113 with rule 2).
 
 ## Date
 
@@ -71,8 +120,9 @@ a `fun interface` that a lambda is SAM-converted to has its func type as one mor
 
 Never closed (the type keeps every interface call and assertion as in dev):
 1. Go types and Go interfaces (binding stubs): Go code may hold any implementation.
-2. A Kotlin interface or open class with a Go interface among its supertypes (it is meant to cross into Go; its marker method is exported since P-354, so
-   Go code of the module could implement it, Q990).
+2. ~~A Kotlin interface or open class with a Go interface among its supertypes~~ (dropped, owner 2026-12-20, Q1030, see "Amendment: rule 2 dropped"): a value
+   of a Kotlin interface carries its marker method, so a Go interface among the supertypes adds no implementer that the program does not declare; the one
+   implementer the closed world cannot see is hand-written Go of the module (Q990), and that holds for every exported Kotlin interface alike.
 3. Declarations exported to Go: `gokt export` and `--export-check` builds are never prod (`--prod` with them is a usage error).
 4. Library mode (P-198d): a library compiled for the cache is the open world; see "Libraries" for prod.
 5. Generic classes and interfaces (dictionaries, star projections and the erased `XAny` interface make the Go type of an implementation depend on the use).

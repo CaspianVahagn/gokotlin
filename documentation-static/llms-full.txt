@@ -1686,7 +1686,7 @@ An error check takes the Go function at its word, as Go code does: a panic insid
 
 An uncaught exception ends in `defer rt.Uncaught()` at the start of every `main`: it prints `Exception in thread "main" ...` with the trace to stderr and exits with status 2, which is also what Go’s own uncaught panic exits with.
 
-**Go runtime panics are converted** by `rt.ToThrowable`: an index out of range is `IndexOutOfBoundsException`, a division by zero `ArithmeticException` (`/ by zero`), a nil dereference `NullPointerException`, a failed assertion `ClassCastException`, other runtime errors a `GoError`.
+**Go runtime panics are converted** by `rt.ToThrowable`: an index out of range is `IndexOutOfBoundsException`, a division by zero `ArithmeticException` (`/ by zero`), a nil dereference `NullPointerException`, a failed assertion `ClassCastException` (the assertion of a nil interface, which a `--prod` direct call makes, is a `NullPointerException`), other runtime errors a `GoError`.
 
 **Go errors at the boundary.** The trailing `error` of a Go function is thrown as a `GoError` (`e.message` is its text, `e.err` the original). The `fResult` twin returns a `Result` instead. This keeps Kotlin’s `try` / `catch` as the one error-handling style while Go code keeps its `if err != nil`. `GoError.cause` is always `null` because a Go error is not a `Throwable`; use `e.err` and `errors.Is` (Q140).
 
@@ -2192,6 +2192,7 @@ A typealias alone would make a Kotlin-built value a plain `map[string]any` at ru
 * A `fun interface` is converted from a lambda by a generated func type, see [Classes](/gokotlin/decisions/classes-and-inheritance/).
 * A `Close() error` Go value gets a per-type `use` extension, because a Go `Close() error` is not the `rt.Closeable`.
 * An interface implemented from Go outside the generated package works when its marker is exported (the Go type declares `IsNotifier_() {}`, P-354); a `sealed interface` (unexported marker) and open classes cannot be implemented from Go ([Export to Go](/gokotlin/decisions/export-to-go/)).
+* Under `gokt build --prod` a call on an interface or open class with exactly one implementation in the program is a direct call, `recv.(*K).M()`, which Go can inline. Types and signatures stay the same; library types, generic types and Go stubs are never closed ([ADR-0057](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0057-closed-world-prod-build.md)).
 
 ## Sources
 
@@ -9405,13 +9406,14 @@ no price: / by zero
 no order: Index 5 out of bounds for length 2
 ```
 
-| Go panic                 | Kotlin exception                                                          |
-| ------------------------ | ------------------------------------------------------------------------- |
-| index out of range       | `IndexOutOfBoundsException`, message `Index 5 out of bounds for length 2` |
-| integer division by zero | `ArithmeticException`, message `/ by zero`                                |
-| failed type assertion    | `ClassCastException`                                                      |
-| nil dereference          | `NullPointerException`                                                    |
-| another Go `error`       | `GoError`; the Go error is `e.err`                                        |
+| Go panic                                                      | Kotlin exception                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| index out of range                                            | `IndexOutOfBoundsException`, message `Index 5 out of bounds for length 2` |
+| integer division by zero                                      | `ArithmeticException`, message `/ by zero`                                |
+| failed type assertion                                         | `ClassCastException`                                                      |
+| type assertion on a nil interface (a direct call of `--prod`) | `NullPointerException`, as on the JVM                                     |
+| nil dereference                                               | `NullPointerException`                                                    |
+| another Go `error`                                            | `GoError`; the Go error is `e.err`                                        |
 
 Fatal in Go and not catchable: stack overflow, a concurrent map write, a deadlock.
 
@@ -21452,7 +21454,7 @@ gokotlin is Kotlin syntax with Go semantics, compiled to Go source. This page is
 
   * go.mod Go module, requires github.com/CaspianVahagn/gokotlin/rt
 
-  * gokt.yaml source: src/main/kotlin, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, program, dependencies
+  * gokt.yaml source: src/main/kotlin, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies
 
   * src/main/kotlin/\*.kt sources (Kotlin package = Go package; the one with fun main = package main)
 
@@ -21471,7 +21473,7 @@ gokt add lib core ; gokt add app api --uses core ; gokt add dep api core
 gokt add app tool2 --move-root tool  # in a single project: move it into tool/, the root becomes a workspace
 gokt run [-- args]        # build + run; exits with the program's exit code, no `exit status` line (P-167)
 gokt build                # Kotlin -> gen/ (diagnostics: file.kt:line:col: error: ...)
-gokt build --prod         # release build: copies prod.pgo of gokt.yaml (a Go PGO profile) to gen/cmd/<app>/default.pgo; --pgo=<file|off> per build; opt-in, a dev build removes it
+gokt build --prod         # release build: closed world (one-implementation interface calls become recv.(*K).M(); prod.devirtualize: false turns it off; hazard: hand-written Go implementing a Kotlin interface) and copies prod.pgo of gokt.yaml (a Go PGO profile) to gen/cmd/<app>/default.pgo; --pgo=<file|off> per build; opt-in, a dev build removes it; GOKT_VERBOSE=1 prints the direct-call count
 gokt test [-- -v -run X]  # kotlin.test via go test; a package after -- narrows it: gokt test -- -count=1 ./gen/app/util/
 gokt bind                 # write Go binding stubs (imports of sources and tests)
 gokt debug --break Main.kt:20
@@ -22036,41 +22038,62 @@ Then `./gradlew :<name>:goktRun`, or `gokt run` in `<name>/`. A whole walk-throu
 * `--debug` writes absolute `//line` paths and a debug binary.
 * `--tests` compiles `src/test/kotlin` without running it.
 * `--export-check` builds as a library whose exported Go names are a promise ([Export to Go](/gokotlin/interop/export-to-go/)).
-* `--prod` is the release build: it copies the profile named by `prod.pgo` in `gokt.yaml` to `gen/cmd/<app>/default.pgo`, so that `go build` uses it ([Release builds and PGO](#release-builds-and-pgo)). `run` and `test` take it too. It does not combine with `--export-check` (exit 2).
+* `--prod` is the release build. It does two things: it copies the profile named by `prod.pgo` in `gokt.yaml` to `gen/cmd/<app>/default.pgo`, so that `go build` uses it (optional), and it compiles the program as a closed world, with direct calls for interfaces that have one implementation (`prod.devirtualize`, on by default). See [Release builds, PGO and the closed world](#release-builds-pgo-and-the-closed-world). `run` and `test` take it too. It does not combine with `--export-check` (exit 2).
 * `--pgo=<file|off>` names the profile of this build (relative to the working directory), with or without `--prod`; `off` builds without one, also when `prod.pgo` is set.
 
 Exit codes: 0 ok, 1 project or compile error, 2 usage error or internal compiler error. `gokt run` and `gokt debug` return the exit code of the program; `gokt run` prints no `exit status` line (P-167). A build that fails before the program starts is 1, a `go` that cannot be started is 127.
 
-## Release builds and PGO
+## Release builds, PGO and the closed world
 
-[Section titled “Release builds and PGO”](#release-builds-and-pgo)
+[Section titled “Release builds, PGO and the closed world”](#release-builds-pgo-and-the-closed-world)
 
-Go can build with a CPU profile (profile-guided optimisation, PGO): it inlines hot calls past its usual budget and calls the most likely implementation of a hot interface call directly. gokotlin programs call a lot through interfaces (every open or abstract class and every interface is a Go interface), so a profile helps there. `gokt build --prod` is the release build that applies it. It is opt-in: a plain `gokt build` never uses a profile.
+`gokt build --prod` is the release build. It is opt-in: a plain `gokt build` never uses a profile and never closes the world. It applies two things, which work alone or together.
+
+**The closed world.** Every open class and every interface is a Go interface, so a call on one is an interface call. In a prod build, a call on an interface or open class that has exactly one implementation `K` in the program becomes `recv.(*K).M()`, a direct call that Go can inline. Types, signatures and names are the same as in a dev build. Only the call expressions differ. It is on by default; `prod.devirtualize: false` turns it off.
+
+**PGO.** Go can build with a CPU profile (profile-guided optimisation): it inlines hot calls past its usual budget and calls the most likely implementation of a hot interface call directly. `prod.pgo` names the profile.
 
 gokt.yaml
 
 ```yaml
 prod:
-  pgo: profiles/cpu.pgo     # relative to the project
+  pgo: profiles/cpu.pgo     # relative to the project, optional
+  devirtualize: true        # the closed world, the default; false turns it off
 ```
 
 ```bash
-gokt build --prod            # copies profiles/cpu.pgo to gen/cmd/<app>/default.pgo
+gokt build --prod            # closed world, and copies profiles/cpu.pgo to gen/cmd/<app>/default.pgo
 go build -o app ./gen/cmd/app    # Go finds default.pgo (-pgo=auto); go version -m app shows build -pgo=...
 gokt build                   # a dev build removes default.pgo again
 gokt build --pgo=other.pgo   # another profile for one build, no --prod needed
+GOKT_VERBOSE=1 gokt build --prod   # gokt: closed world (--prod): N direct calls; skipped: ...
 ```
 
-**When to use it.** Use `--prod` for the release build of a CPU-bound or long-running program (a renderer, a parser, a compiler, a service that spends its time in your code), with a profile taken from real use. Do not use it in the dev loop, for tests, or for a program that waits on I/O (a database or the network): the profile then shows the driver and the kernel, and there is little of your code to speed up.
+**When to use it.** Use `--prod` for the release build of a CPU-bound or long-running program (a renderer, a parser, a compiler, a service that spends its time in your code). Add a profile taken from real use. Do not use it in the dev loop, or for a program that waits on I/O (a database or the network): there is little of your code to speed up. `gokt test --prod` runs your tests against the prod shape of the code.
 
-**What it costs.** There is no correctness risk. PGO only steers inlining and devirtualisation, and the program does the same thing. The price is about 6 to 7 % more `go build` time, a binary 3 to 4 % larger, and a profile that must be kept up to date. A profile from the wrong workload gains nothing.
+**What it costs.** There is no correctness risk beyond one case below. The program does the same thing. The price of PGO is about 6 to 7 % more `go build` time, a binary 3 to 4 % larger, and a profile that must be kept up to date. A profile from the wrong workload gains nothing.
+
+**What is never closed.** These types keep every interface call: library types (`path:` or `module:` dependencies), generic types, Go stubs, and everything in an export build. In `gokt test --prod`, tests and fixtures count as implementations too, so a fake in a test keeps its interface’s calls. A Kotlin type with a Go supertype (`interface Label : fmt.Stringer`) is closed.
+
+**The one hazard.** Hand-written Go in your module that implements a Kotlin interface and hands such a value to Kotlin code is not seen by the closed world. Set `prod.devirtualize: false` in that project.
 
 * One profile per project: every main package below `gen/cmd` (several programs of one project) gets a copy of the same file.
-* The mode and the profile’s bytes are part of the build digest, so `--prod` after a dev build (and the other way round) and an edited profile build again, and the same mode and profile give the same `gen/`. The Gradle task is `goktBuildProd`; its inputs are those of `goktBuild` plus the profile file.
-* A missing profile file is an error at `prod.pgo` in `gokt.yaml` (or at `--pgo`). `--prod` without a profile builds like a dev build and says so.
+* The mode, the setting `devirtualize` and the profile’s bytes are part of the build digest, so `--prod` after a dev build (and the other way round) and an edited profile build again, and the same mode and profile give the same `gen/`. The Gradle task is `goktBuildProd`; its inputs are those of `goktBuild` plus the profile file.
+* A missing profile file is an error at `prod.pgo` in `gokt.yaml` (or at `--pgo`). `--prod` without a profile still closes the world. Only with `devirtualize: false` and no profile does it build like a dev build, and it says so.
 * Collect a profile from the running program, with the usual workload. A `go test -cpuprofile cpu.pgo -bench .` of the generated package works, so does `net/http/pprof` on a server (`curl -o cpu.pgo 'http://localhost:6060/debug/pprof/profile?seconds=30'`) or `runtime/pprof` (`import go.runtime.pprof.*`) in the program. Merge profiles of several runs with `go tool pprof -proto a.pgo b.pgo > cpu.pgo`.
 * Take the profile from a prod build of the same program. A profile goes stale as the code changes: Go ignores the entries that no longer match (no error, less gain), so collect it again for each release.
-* What it buys depends on the program. Measured on an idle machine: a CPU-bound Markdown renderer (goktmark, many hot interface calls) about 5 % faster, a database-backed web service (SQLite and `net/http` dominate its profile) no measurable gain. `go build` takes 6 to 7 % longer and the binary grows 3 to 4 %. Measure your program before you keep a profile in the repository.
+* A nil receiver still fails as in dev: the assertion on a nil interface is converted to a `NullPointerException`.
+
+**What it buys.** It depends on the program. Measured on goktmark (a Markdown renderer with many hot interface calls) against Go’s goldmark, as the ratio of time per run (lower is better; 1.00 is as fast as the Go original), for `_data.md` and the README with GFM, 2026-12-20:
+
+| Build                   | `_data.md` | README gfm |
+| ----------------------- | ---------- | ---------- |
+| dev                     | 1.13       | 1.16       |
+| dev + PGO               | 1.06       | 1.11       |
+| `--prod` (closed world) | 1.10       | 1.16       |
+| `--prod` + PGO          | 1.00       | 1.02       |
+
+The closed world alone is about 2 % faster, and about 3 to 4 % on top of PGO. A database-backed web service (SQLite and `net/http` dominate its profile) gained nothing from PGO. Measure your program before you keep a profile in the repository.
 
 ## The compiler daemon
 
@@ -22305,18 +22328,18 @@ plugins { id("io.github.caspianvahagn.gokotlin") version "X.Y.Z" }
 
 The plugin models the project for the IDE (stdlib sources, Go stubs) and adds tasks:
 
-| Task                                                           | Does                                                                                                                                                                                                                            |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it                                                     |
-| `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                                                                               |
-| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs of the sources and tests to `build/gokt/bindings` (no compile)                                                                                                                              |
-| `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                                                                                  |
-| `goktBuildProd`                                                | `gokt build --prod`: `gen/` plus the profile of `prod.pgo` in `gokt.yaml` as `gen/cmd/<app>/default.pgo`; up to date when no input and not the profile changed. Run it or `goktBuild` per build, they write the same `gen/`     |
-| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                                                                               |
-| `goktTest`                                                     | `gokt test`, with the build tags of the project; flags with `--args="-run TestX -v"`                                                                                                                                            |
-| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                                                                             |
-| `goktNative`                                                   | provides the native `gokt` that the tasks run: `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`, from the Go module cache first (offline once cached), into `build/gokt/bin/gokt`; `GOKT_NATIVE` names one instead |
-| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                                                                            |
+| Task                                                           | Does                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it                                                                                                                                        |
+| `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                                                                                                                                                                  |
+| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs of the sources and tests to `build/gokt/bindings` (no compile)                                                                                                                                                                                                                 |
+| `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                                                                                                                                                                     |
+| `goktBuildProd`                                                | `gokt build --prod`: `gen/` with the closed world (direct calls for one-implementation types, `prod.devirtualize`) plus the profile of `prod.pgo` in `gokt.yaml` as `gen/cmd/<app>/default.pgo`; up to date when no input and not the profile changed. Run it or `goktBuild` per build, they write the same `gen/` |
+| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                                                                                                                                                                  |
+| `goktTest`                                                     | `gokt test`, with the build tags of the project; flags with `--args="-run TestX -v"`                                                                                                                                                                                                                               |
+| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                                                                                                                                                                |
+| `goktNative`                                                   | provides the native `gokt` that the tasks run: `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`, from the Go module cache first (offline once cached), into `build/gokt/bin/gokt`; `GOKT_NATIVE` names one instead                                                                                    |
+| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                                                                                                                                                               |
 
 Gradle itself must run on JDK 25. Each task runs the native `gokt`, which compiles in the compiler daemon of your user (`gokt serve`, see [Commands](/gokotlin/start/commands/#the-compiler-daemon)): one warm compiler JVM per gokotlin version, shared by every Gradle daemon, the terminal and the IDE sync, so repeated builds are fast. `goktSync` writes only the files below `build/gokt` and `gen/` whose content changed, so a sync that changes nothing does not make the IDE index them again.
 
@@ -23319,7 +23342,8 @@ bind:
 build:
   tags: [fast]              # Go build tags for the binder, go run and go test (also --tags, GOKT_TAGS)
 prod:
-  pgo: profiles/cpu.pgo     # the Go PGO profile of gokt build --prod, copied to gen/cmd/<app>/default.pgo (see Commands, "Release builds and PGO")
+  pgo: profiles/cpu.pgo     # the Go PGO profile of gokt build --prod, copied to gen/cmd/<app>/default.pgo (see Commands, "Release builds, PGO and the closed world")
+  devirtualize: true        # the closed world of --prod: direct calls for one-implementation types (the default); false turns it off
 program: genki              # the program directory gen/cmd/genki (a Go identifier): go build ./gen/cmd/genki gives the binary genki
 dependencies:               # gokotlin libraries compiled with this project (see below)
   - path: ../genki-dsl

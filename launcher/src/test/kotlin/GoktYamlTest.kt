@@ -1,6 +1,7 @@
 import go.path.filepath.join
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,7 +53,7 @@ class GoktYamlTest {
     @Test
     fun `every problem names its line`() {
         val cases = listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -144,7 +145,12 @@ class GoktYamlTest {
         assertNull(GoktYaml.parse("").prodPgo)
         assertEquals("../shared/cpu.pgo", GoktYaml.parse("prod:\n  pgo: ..\\shared\\cpu.pgo\n").prodPgo)
         assertTrue(error("prod:\n  pgo: /abs/cpu.pgo\n").startsWith("gokt.yaml:2: 'prod.pgo' is relative to the project"))
-        assertTrue(error("prod:\n  devirtualize: true\n").startsWith("gokt.yaml:2: unknown key 'prod.devirtualize'"))
+        // P-401: prod.devirtualize, on by default; a value that is no boolean is an error at its line
+        assertTrue(GoktYaml.parse("").prodDevirtualize)
+        assertTrue(GoktYaml.parse("prod:\n  devirtualize: true\n").prodDevirtualize)
+        assertFalse(GoktYaml.parse("prod:\n  pgo: cpu.pgo\n  devirtualize: false\n").prodDevirtualize)
+        assertTrue(error("prod:\n  devirtualize: maybe\n").startsWith("gokt.yaml:2:"))
+        assertTrue(error("prod:\n  inline: true\n").startsWith("gokt.yaml:2: unknown key 'prod.inline'"))
         assertTrue(error("pgo: x\n").startsWith("gokt.yaml:1: unknown key 'pgo'"), "no top-level pgo: plain builds take --pgo=<file>")
         assertTrue(error("prod: x\n").startsWith("gokt.yaml:1: 'prod' needs nested keys"))
     }

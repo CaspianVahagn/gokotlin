@@ -30,6 +30,12 @@ import java.util.concurrent.Executors
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`, the native `gokt`'s ([NativeBind], P-260); null for a runner whose cases call no Go.
+ * - A case with `<name>.prod` (P-401, ADR-0057) is compiled as a `gokt build --prod` compile, with the closed world of its files: its expected `.go` files pin the Go of a prod
+ *   build (a call on a one-implementation type is a direct call). The marker may hold `#` comments.
+ * - [prod] (P-401, `./gradlew goldenProdTest`): every case is compiled with the closed world and must behave as in dev: the same diagnostics (`.err`, `.warn`), gofmt, vet
+ *   (`.vet`), and the same run (`.out`, `.panic`, `.test`). The expected `.go` files are compared only for `.prod` cases (the others pin the dev Go); a `.library` or `.export`
+ *   case is skipped (library mode and export builds are never prod, ADR-0057 rules 3 and 4), and so are the stages that pin dev-only facts (the header program stage of
+ *   P-198c, `.escape`, Delve).
  */
 class GoldenRunner(
     private val goldenRoot: Path,
@@ -39,7 +45,11 @@ class GoldenRunner(
     private val afterCompile: (Case, List<Path>) -> Unit = { _, _ -> },
     private val parallelism: Int = minOf(4, Runtime.getRuntime().availableProcessors()),
     private val bindings: NativeBind? = null,
+    private val prod: Boolean = false,
 ) {
+    /** P-401: the direct calls of the closed world over the cases of this run (a `.prod` case in dev, every case in [prod] mode), for the summary. */
+    val directCalls = java.util.concurrent.atomic.AtomicInteger()
+
     /** The frontend bridge is one-at-a-time (Q27); everything after compilation runs in parallel. */
     private val compileLock = Any()
 
@@ -64,6 +74,10 @@ class GoldenRunner(
 
     private fun flow(c: Case): CaseResult {
         c.text("skip")?.let { return CaseResult(c.name, Status.SKIP, null, "skip", it.trim()) }
+        // P-401: library mode and export builds are never prod (ADR-0057 rules 3, 4)
+        if (prod && c.file("library") != null) return CaseResult(c.name, Status.SKIP, null, NOT_PROD, "a library-mode case (.library) is never compiled with a closed world (ADR-0057 rule 4)")
+        if (prod && c.file("export") != null) return CaseResult(c.name, Status.SKIP, null, NOT_PROD, "an export case (.export) is never a prod build (ADR-0057 rule 3)")
+        val closedWorld = prod || c.file("prod") != null
 
         val out = workRoot.resolve(c.name)
         out.toFile().deleteRecursively()
@@ -76,8 +90,9 @@ class GoldenRunner(
         val header = if (demand != null) gokotlin.driver.HeaderRequest(c.sources, c.dir, out.resolve(HEADER_DIR)) else headerSources?.let { gokotlin.driver.HeaderRequest(it, c.dir, out.resolve(HEADER_DIR)) }
         val compiled = synchronized(compileLock) {
             if (demand != null) Driver.compileLibrary(c.sources, out, c.dir, demand, header!!.outDir, stubs = stubs, resources = c.dir.resolve("resources"))
-            else Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir, header = header)
+            else Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources"), lineBase = c.dir, header = header, closedWorld = closedWorld)
         }
+        compiled.closedWorld?.let { directCalls.addAndGet(it.direct) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
@@ -93,7 +108,9 @@ class GoldenRunner(
             if (got != normalize(warnExpected)) return fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(warnExpected), got) + "\nall warnings:\n$got")
         }
 
-        if (header != null) headerStage(c, out, header, compiled.headerFiles, stubs, compiled.files, program = demand == null)?.let { return it }
+        // P-401: the header program stage compares the program against the header with the compile of all sources, where the library's types are the program's; a prod
+        // compile closes over the latter only (ADR-0057 rule 6), so in prod mode the stage would compare two different closed worlds
+        if (header != null && !prod) headerStage(c, out, header, compiled.headerFiles, stubs, compiled.files, program = demand == null)?.let { return it }
 
         val goFiles = compiled.files
         afterCompile(c, goFiles)
@@ -113,8 +130,8 @@ class GoldenRunner(
             if (missing.isNotEmpty()) return fail(c, FailKind.VET, "vet", "go vet lacks ${missing.joinToString()}:\n${vet.stderr}${vet.stdout}")
         } else if (vet.exit != 0) return fail(c, FailKind.VET, "vet", vet.stderr + vet.stdout)
 
-        // expected .go files
-        for (f in goFiles) {
+        // expected .go files (P-401: in prod mode those of a `.prod` case only, the others pin the Go of a dev build)
+        if (!prod || c.file("prod") != null) for (f in goFiles) {
             val expected = c.dir.resolve(f.fileName.toString())
             val actual = Files.readString(f)
             if (Files.isRegularFile(expected)) {
@@ -132,7 +149,7 @@ class GoldenRunner(
 
         // `<case>.escape` (P-331): what Go's escape analysis (`go build -gcflags=-m`) must say about the case's package, one substring per line (`p does not escape`,
         // `inlining call to rt.NotNilSlice`); a line `!text` is a substring it must not print (`!&rt.Pair`). For Go that must allocate nothing where Kotlin made nothing.
-        c.text("escape")?.let { spec ->
+        c.text("escape")?.takeIf { !prod }?.let { spec ->
             val m = GoTool.escapes(out)
             if (m.exit != 0) return fail(c, FailKind.ESCAPE, "escape", "go build -gcflags=-m failed:\n${m.stderr}${m.stdout}")
             val report = m.stderr + m.stdout
@@ -165,7 +182,7 @@ class GoldenRunner(
         } else if (run.stdout == want) CaseResult(c.name, Status.PASS, null, "stdout")
         else return fail(c, FailKind.STDOUT_DIFF, "stdout", diff(want, run.stdout))
 
-        return delve(c, out) ?: passed
+        return (if (prod) null else delve(c, out)) ?: passed
     }
 
     /**
@@ -349,6 +366,8 @@ class GoldenRunner(
 
     companion object {
         const val DEBUG_BINARY = "case.bin"
+        /** P-401: the stage of a case that `--prod` does not apply to (a library-mode or export case): a SKIP by design, which [StrictSkip] leaves a SKIP. */
+        const val NOT_PROD = "not-prod"
         /** P-198b: where a `.header` case's header is written, inside the case's work directory. */
         const val HEADER_DIR = "_header"
         /** P-198c: where a `.header` case's program is compiled against the header (a `_` directory: `go vet ./...` and `go run` leave it out). */
@@ -356,7 +375,7 @@ class GoldenRunner(
         const val RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 
         /** Summary table: case, stage, status; details of every FAIL below it. */
-        fun summary(results: List<CaseResult>): String {
+        fun summary(results: List<CaseResult>, directCalls: Int? = null): String {
             val w = maxOf(4, results.maxOfOrNull { it.name.length } ?: 0)
             val sb = StringBuilder()
             sb.appendLine("%-${w}s  %-8s  %s".format("case", "stage", "result"))
@@ -366,6 +385,7 @@ class GoldenRunner(
             }
             val n = { s: Status -> results.count { it.status == s } }
             sb.appendLine("${n(Status.PASS)} passed, ${n(Status.FAIL)} failed, ${n(Status.SKIP)} skipped")
+            if (directCalls != null) sb.appendLine("closed world (--prod): $directCalls direct calls")
             for (r in results) {
                 if (r.status == Status.FAIL || r.status == Status.SKIP && r.detail.isNotEmpty()) {
                     sb.appendLine().appendLine("${r.status} ${r.name}: ${r.detail.prependIndent("  ").trimStart()}")
@@ -376,7 +396,10 @@ class GoldenRunner(
     }
 }
 
-/** CLI entry: `--golden <dir> [--golden <dir2>…] --work <dir> --rt <dir> [--case <name>] [--update-golden]`. Exit 1 on any FAIL, 2 on usage errors. */
+/**
+ * CLI entry: `--golden <dir> [--golden <dir2>…] --work <dir> --rt <dir> [--case <name>] [--update-golden] [--prod]`. Exit 1 on any FAIL, 2 on usage errors. `--prod` (P-401,
+ * `goldenProdTest`): every case compiled with the closed world of `gokt build --prod` and compared with the dev expectations ([GoldenRunner] `prod`).
+ */
 fun main(args: Array<String>) {
     fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
     val cwd = Path.of("").toAbsolutePath()
@@ -386,6 +409,11 @@ fun main(args: Array<String>) {
     val rt = Path.of(opt("--rt") ?: "rt").toAbsolutePath()
     val only = opt("--case")?.takeIf { it.isNotBlank() }
     val update = "--update-golden" in args
+    val prod = "--prod" in args
+    if (prod && update) {
+        System.err.println("--prod with --update-golden: the expected .go of a case is that of a dev build (a .prod case is compiled prod in goldenTest too); update with goldenTest")
+        kotlin.system.exitProcess(2)
+    }
     // P-260: the native gokt of this checkout binds the cases' Go packages (the Gradle task goldenTest builds it: nativeGokt)
     if (System.getenv("GOKT_NATIVE").isNullOrBlank()) {
         System.err.println("GOKT_NATIVE is not set: the golden cases are bound by the native gokt of this checkout (./gradlew goldenTest builds it, task nativeGokt)")
@@ -396,10 +424,15 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
     // several roots (golden + debug): one work directory per root, results concatenated in root order
-    val results = StrictSkip.apply(goldens.flatMapIndexed { i, g ->
+    var direct = 0
+    val all = goldens.flatMapIndexed { i, g ->
         val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
-        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update, bindings = NativeBind.fromEnvironment(Path.of("bind").toAbsolutePath(), work.resolve("_bindings"))).runAll(only)
-    }, StrictSkip.enabled())
-    print(GoldenRunner.summary(results))
+        if (only != null && Case.discover(g).none { it.name == only }) emptyList()
+        else GoldenRunner(g, work, rt, update, bindings = NativeBind.fromEnvironment(Path.of("bind").toAbsolutePath(), work.resolve("_bindings")), prod = prod).let { r -> r.runAll(only).also { direct += r.directCalls.get() } }
+    }
+    // P-401: a case that --prod does not apply to stays a SKIP under strict SKIP (it is no missing tool)
+    val strict = StrictSkip.enabled()
+    val results = all.map { r -> if (r.stage == GoldenRunner.NOT_PROD) r else StrictSkip.apply(listOf(r), strict).single() }
+    print(GoldenRunner.summary(results, if (prod) direct else null))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)
 }

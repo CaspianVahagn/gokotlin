@@ -2,6 +2,7 @@ import go.os.symlink
 import go.path.filepath.join
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -49,12 +50,20 @@ class NoopBuildTest {
         writeText(a, "profile a")
         writeText(b, "profile b")
         assertEquals("mode=dev pgo=none", prodDigestPart(false, null))
-        assertEquals("mode=prod pgo=none", prodDigestPart(true, null))
-        assertEquals("mode=prod pgo=${sha256Text("profile a")}", prodDigestPart(true, a))
+        assertEquals("mode=prod pgo=none devirtualize=off", prodDigestPart(true, null))
+        assertEquals("mode=prod pgo=${sha256Text("profile a")} devirtualize=off", prodDigestPart(true, a))
         assertTrue(prodDigestPart(true, a) != prodDigestPart(true, b), "a changed profile is another build")
         assertTrue(prodDigestPart(true, a) != prodDigestPart(false, a), "the mode is part of the digest")
+        // P-401: the closed world of `--prod` (prod.devirtualize) is part of the digest of a prod build; a dev build has none
+        assertEquals("mode=prod pgo=none devirtualize=on", prodDigestPart(true, null, true))
+        assertTrue(prodDigestPart(true, null, true) != prodDigestPart(true, null, false), "prod.devirtualize is another build")
+        assertEquals("mode=dev pgo=none", prodDigestPart(false, null, false))
+        assertTrue(devirtualizes(true, false, GoktYaml()), "on by default")
+        assertFalse(devirtualizes(true, false, GoktYaml(prodDevirtualize = false)), "prod.devirtualize: false")
+        assertFalse(devirtualizes(false, false, GoktYaml()), "a dev build")
+        assertFalse(devirtualizes(true, true, GoktYaml()), "an export check is never closed")
         writeText(a, "profile a2")
-        assertEquals("mode=prod pgo=${sha256Text("profile a2")}", prodDigestPart(true, a), "the bytes, not the name")
+        assertEquals("mode=prod pgo=${sha256Text("profile a2")} devirtualize=off", prodDigestPart(true, a), "the bytes, not the name")
     }
 
     @Test

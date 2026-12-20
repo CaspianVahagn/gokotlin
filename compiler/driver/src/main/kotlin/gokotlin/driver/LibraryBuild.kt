@@ -58,7 +58,7 @@ object LibraryBuild {
     fun compile(
         sources: List<Path>, root: Path, genRoot: Path, importPrefix: String, packageName: String, packages: (String) -> PackageTarget, stubs: List<Path>, libraries: List<LibraryInput>,
         cache: Path, readCache: Boolean, compiler: String, tags: List<String>, memo: Path?, linePaths: LinePaths = LinePaths.RELATIVE, env: Map<String, String>? = null,
-        testSources: Set<Path> = emptySet(), fixtureSources: Set<Path> = emptySet(), exportCheck: Boolean = false, resources: Path? = null,
+        testSources: Set<Path> = emptySet(), fixtureSources: Set<Path> = emptySet(), exportCheck: Boolean = false, resources: Path? = null, closedWorld: Boolean = false,
     ): LibraryBuildResult {
         val order = try { dependencyOrder(libraries) } catch (e: IllegalStateException) { return LibraryBuildResult(CompileResult(1, listOf("error: ${e.message}"), emptyList()), emptyList()) }
         val gofmt = Relocate.executable("gofmt", env)?.let(Relocate::fingerprint) ?: "none"
@@ -97,6 +97,9 @@ object LibraryBuild {
                 sources, genRoot, root, linePaths = linePaths, stubs = stubs, packageName = packageName, packages = packages, env = env, testSources = testSources,
                 exportCheck = exportCheck, marksDir = genRoot, resources = resources, fixtureSources = fixtureSources, libraryHeaders = headers,
                 libraryMarks = entries.values.flatMap { it.marks },
+                // P-401 (ADR-0057, owner decision 2): only the program's compile has a closed world; each library is compiled as in dev (library mode is open), and its
+                // types, which the program sees through the headers, are never closed
+                closedWorld = closedWorld,
             )
             val next = TreeMap<String, LibraryDemand>()
             for ((lib, d) in program.demands) if (lib in names) next[lib] = d
@@ -114,7 +117,7 @@ object LibraryBuild {
                 }
                 LibraryCache.writeMemo(memo, wanted)
                 return LibraryBuildResult(
-                    CompileResult(0, libraryLines + program.diagnostics, program.files + copied.filter { it.toString().endsWith(".go") }, outputs = program.outputs + copied, demands = program.demands, apiMarks = program.apiMarks),
+                    CompileResult(0, libraryLines + program.diagnostics, program.files + copied.filter { it.toString().endsWith(".go") }, outputs = program.outputs + copied, demands = program.demands, apiMarks = program.apiMarks, closedWorld = program.closedWorld),
                     compiled,
                 )
             }

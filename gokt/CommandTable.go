@@ -69,7 +69,7 @@ func newCommandTable() *CommandTableType {
 	commandTableValue = c
 	c.NoCache = NewFlag("--no-cache", nil, "build even when no input changed since the last build (the digest in build/gokt/last-build), and compile the libraries without reading the library cache")
 	c.BindTransitive = NewFlag("--bind-transitive", rt.Ptr("<0|1>"), "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
-	c.Prod = NewFlag("--prod", nil, "the release build (ADR-0057): copy the project's PGO profile (prod.pgo in gokt.yaml) to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check")
+	c.Prod = NewFlag("--prod", nil, "the release build (ADR-0057): the program compiled as a closed world, a call of a type with one implementation is a direct call (prod.devirtualize in gokt.yaml, default true), and the project's PGO profile (prod.pgo in gokt.yaml) copied to gen/cmd/<app>/default.pgo, so that go build uses it; a build without --prod removes it again. Not with --export-check")
 	c.Pgo = NewFlag("--pgo", rt.Ptr("<file|off>"), "the PGO profile of this build, copied to gen/cmd/<app>/default.pgo (every main package of the project; relative to the working directory), also without --prod; off: none, not even prod.pgo")
 	c.Tags = NewFlag("--tags", rt.Ptr("<a,b>"), "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
 //line ../../../src/main/kotlin/CommandTable.kt:24:5

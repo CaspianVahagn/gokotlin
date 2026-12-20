@@ -78,6 +78,7 @@ flowchart LR
   K -->|runtime.Error index out of range| IOOBE[IndexOutOfBoundsException]
   K -->|runtime.Error nil pointer| NPE[NullPointerException]
   K -->|runtime.Error divide by zero| AE[ArithmeticException]
+  K -->|runtime.Error interface conversion of a nil interface, P-401| NPE
   K -->|runtime.Error interface conversion| CCE[ClassCastException]
   K -->|error| GE[GoError]
   K -->|other| RE[RuntimeException with fmt.Sprint value]
