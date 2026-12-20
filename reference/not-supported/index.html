@@ -60,7 +60,7 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="outside-the-dialect">Outside the dialect</h2><a class="sl-anchor-link" href="#outside-the-dialect"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Outside the dialect”</span></a></div>
 <ul>
 <li>Reflection beyond <code dir="auto">::class.simpleName</code> and <code dir="auto">is</code> checks (D19). <code dir="auto">::f.name</code> is not supported. <code dir="auto">simpleName</code> works on a class literal (<code dir="auto">Product::class</code>), a reified <code dir="auto">T::class</code> and <code dir="auto">x::class</code> when <code dir="auto">x</code> is a variable whose static type is final (a final class, data class, object, enum, Go struct); it is a compile-time <code dir="auto">String</code> constant. <code dir="auto">simpleName</code> of the run-time class of an open, abstract, sealed or interface-typed value, of an anonymous object, and <code dir="auto">qualifiedName</code> are a diagnostic.</li>
-<li>JVM APIs: <code dir="auto">java.*</code>, <code dir="auto">javax.*</code> and the JVM-only parts of the Kotlin standard library. <code dir="auto">@JvmInline</code>, <code dir="auto">@JvmStatic</code> (accepted and ignored) and similar annotations are not meaningful; <code dir="auto">@JvmInline</code> is an unresolved reference.</li>
+<li>JVM APIs: <code dir="auto">java.*</code>, <code dir="auto">javax.*</code> and the JVM-only parts of the Kotlin standard library. <code dir="auto">@JvmStatic</code> and similar annotations are not meaningful; <code dir="auto">@JvmInline</code> is accepted and has no effect.</li>
 <li><code dir="auto">kotlinx.*</code> libraries other than <code dir="auto">kotlinx.coroutines</code>.</li>
 <li>Generic members that are not final members of a final class: Go methods and Go interface methods cannot have type parameters. A bound must be an interface or an open class of the program.</li>
 <li>A type parameter as the key of a <code dir="auto">Set</code> or <code dir="auto">Map</code> instantiated with a data class or <code dir="auto">Pair</code>.</li>
@@ -93,11 +93,6 @@
 <td><code dir="auto">class Local(val x: Int)</code> inside a function</td>
 <td><code dir="auto">unsupported: local class Local (a class declared in a function; only anonymous objects are lifted, S3-17)</code>, once at the declaration (its uses are not reported again)</td>
 <td>a top-level class, or <code dir="auto">object : Interface { }</code></td>
-</tr>
-<tr>
-<td><code dir="auto">@JvmInline value class UserId(...)</code></td>
-<td><code dir="auto">Unresolved reference 'JvmInline'</code></td>
-<td><code dir="auto">value class UserId(...)</code> without the annotation</td>
 </tr>
 <tr>
 <td>an entry argument or a property initialiser of an enum that reads a property of another entry through a function or a member, and whose value runs code (Q842, P-359)</td>
