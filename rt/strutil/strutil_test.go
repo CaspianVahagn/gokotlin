@@ -2,6 +2,7 @@ package strutil
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"testing"
 	"unicode/utf8"
@@ -34,6 +35,54 @@ func TestParseInt64(t *testing.T) {
 func TestParseFloat(t *testing.T) {
 	if got := ParseFloat("0.25"); got != 0.25 {
 		t.Errorf("ParseFloat = %v", got)
+	}
+}
+
+func TestParseFloatRange(t *testing.T) {
+	tests := []struct {
+		in   string
+		want float64
+	}{
+		{"0.25", 0.25},
+		{"-2.5", -2.5},
+		{"1e400", math.Inf(1)},
+		{"-1e400", math.Inf(-1)},
+		{"1e-400", 0},
+	}
+	for _, tt := range tests {
+		if got := ParseFloat(tt.in); got != tt.want {
+			t.Errorf("ParseFloat(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+		got := ParseFloatOrNil(tt.in)
+		if got == nil || *got != tt.want {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestParseFloatOrNilBadInput(t *testing.T) {
+	for _, in := range []string{"x", "", "1.2.3", "abc"} {
+		if got := ParseFloatOrNil(in); got != nil {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want nil", in, *got)
+		}
+	}
+}
+
+func TestParseFloatBadInputPanics(t *testing.T) {
+	for _, in := range []string{"x", "", "1.2.3"} {
+		func() {
+			defer func() {
+				e, ok := recover().(rt.NumberFormatException)
+				if !ok {
+					t.Errorf("ParseFloat(%q): not a NumberFormatException", in)
+					return
+				}
+				if want := `For input string: "` + in + `"`; e.Message() == nil || *e.Message() != want {
+					t.Errorf("ParseFloat(%q) message = %v, want %q", in, e.Message(), want)
+				}
+			}()
+			ParseFloat(in)
+		}()
 	}
 }
 
@@ -232,6 +281,66 @@ func TestParseFloatOrNil(t *testing.T) {
 		got := ParseFloatOrNil(tt.in)
 		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
 			t.Errorf("ParseFloatOrNil(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestParseFloat32(t *testing.T) {
+	tests := []struct {
+		in   string
+		want float32
+	}{
+		{"0.5", 0.5},
+		{"-2.25", -2.25},
+		{"1e40", float32(math.Inf(1))},
+		{"-1e40", float32(math.Inf(-1))},
+		{"1e-50", 0},
+	}
+	for _, tt := range tests {
+		if got := ParseFloat32(tt.in); got != tt.want {
+			t.Errorf("ParseFloat32(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestParseFloat32OrNil(t *testing.T) {
+	half := float32(0.5)
+	tests := []struct {
+		in   string
+		want *float32
+	}{
+		{"0.5", &half},
+		{"1e40", ptr32(float32(math.Inf(1)))},
+		{"x", nil},
+		{"", nil},
+	}
+	for _, tt := range tests {
+		got := ParseFloat32OrNil(tt.in)
+		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+			t.Errorf("ParseFloat32OrNil(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func ptr32(f float32) *float32 { return &f }
+
+func TestLastIndexFrom(t *testing.T) {
+	tests := []struct {
+		s, sub string
+		start  int
+		want   int
+	}{
+		{"abcabc", "b", 5, 4},
+		{"abcabc", "b", 3, 1},
+		{"abcabc", "b", 0, -1},
+		{"abcabc", "b", -1, -1},
+		{"abcabc", "b", 100, 4},
+		{"abc", "", 1, 1},
+		{"", "a", 0, -1},
+	}
+	for _, tt := range tests {
+		if got := LastIndexFrom(tt.s, tt.sub, tt.start); got != tt.want {
+			t.Errorf("LastIndexFrom(%q, %q, %d) = %d, want %d", tt.s, tt.sub, tt.start, got, tt.want)
 		}
 	}
 }

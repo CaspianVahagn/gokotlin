@@ -7,13 +7,16 @@ import kotlin.collections.ULongIterator
 
 // Range and progression types exist only so the frontend can type-check `a..b`, `until`, `downTo`, `step`, `reversed`,
 // `x in a..b` and `for (i in ...)`. No Go type is generated for them: ForLoopsLowering turns every `for` over such an
-// expression into a counting Go loop and RangeContainsLowering turns `in` into comparisons. A range used as a value
-// (`val r = 1..5`) is reported as unsupported by the backend.
+// expression into a counting Go loop and RangeContainsLowering turns `in` into comparisons. P-440: `first`, `last`, `step`,
+// `isEmpty()` and `count()` of a range written at the call or kept in a local `val` are computed from its bounds by
+// RangeValueLowering (`val r = 0 until n; r.last` is `n - 1`). Any other range used as a value (a parameter, a property,
+// a `var`, an argument) is reported as unsupported by the backend.
 
 public open class IntProgression protected constructor() : Iterable<Int> {
     public val first: Int
     public val last: Int
     public val step: Int
+    public open fun isEmpty(): Boolean
     public operator fun iterator(): IntIterator
 }
 
@@ -25,6 +28,7 @@ public open class LongProgression protected constructor() : Iterable<Long> {
     public val first: Long
     public val last: Long
     public val step: Long
+    public open fun isEmpty(): Boolean
     public operator fun iterator(): LongIterator
 }
 
@@ -36,6 +40,7 @@ public open class CharProgression protected constructor() : Iterable<Char> {
     public val first: Char
     public val last: Char
     public val step: Int
+    public open fun isEmpty(): Boolean
     public operator fun iterator(): CharIterator
 }
 
@@ -64,6 +69,7 @@ public open class UIntProgression protected constructor() : Iterable<UInt> {
     public val first: UInt
     public val last: UInt
     public val step: Int
+    public open fun isEmpty(): Boolean
     public operator fun iterator(): UIntIterator
 }
 
@@ -75,6 +81,7 @@ public open class ULongProgression protected constructor() : Iterable<ULong> {
     public val first: ULong
     public val last: ULong
     public val step: Long
+    public open fun isEmpty(): Boolean
     public operator fun iterator(): ULongIterator
 }
 

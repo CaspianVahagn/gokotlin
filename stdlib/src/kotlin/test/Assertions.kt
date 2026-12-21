@@ -110,6 +110,34 @@ public inline fun assertNull(actual: Any?, message: String?) {
     }
 }
 
+/** Asserts that [expected] and [actual] are the same object (`===`: the same reference, or equal value-like values, as `===` compares them). */
+public inline fun <T> assertSame(expected: T, actual: T) {
+    if (expected !== actual) {
+        throw AssertionError("Expected <" + expected + ">, actual <" + actual + "> is not same.")
+    }
+}
+
+/** Asserts that [expected] and [actual] are the same object (`===`). */
+public inline fun <T> assertSame(expected: T, actual: T, message: String?) {
+    if (expected !== actual) {
+        throw AssertionError(messagePrefix(message) + "Expected <" + expected + ">, actual <" + actual + "> is not same.")
+    }
+}
+
+/** Asserts that [illegal] and [actual] are not the same object (`===`). */
+public inline fun <T> assertNotSame(illegal: T, actual: T) {
+    if (illegal === actual) {
+        throw AssertionError("Expected not same as <" + actual + ">.")
+    }
+}
+
+/** Asserts that [illegal] and [actual] are not the same object (`===`). */
+public inline fun <T> assertNotSame(illegal: T, actual: T, message: String?) {
+    if (illegal === actual) {
+        throw AssertionError(messagePrefix(message) + "Expected not same as <" + actual + ">.")
+    }
+}
+
 /** Asserts that [actual] is not null and returns it, smart-cast. */
 public inline fun <T : Any> assertNotNull(actual: T?): T {
     contract { returns() implies (actual != null) }

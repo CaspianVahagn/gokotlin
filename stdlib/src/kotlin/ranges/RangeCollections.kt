@@ -12,11 +12,25 @@ import gokotlin.internal.GoIntrinsic
 public fun progressionCount(p: IntProgression): Int
 public fun progressionCount(p: LongProgression): Int
 
-/** `rt.RangeLen`: the number of elements from [first] to [last] by [step] (negative: downwards), 0 when empty. */
+/** `rt.RangeLen`: the number of elements from [first] to [last] by [step] (negative: downwards), 0 when empty; also `count()` of a range value (P-440). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RangeLen(\$0, \$1, \$2)")
 public fun rangeLen(first: Int, last: Int, step: Int): Int
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RangeLen(\$0, \$1, \$2)")
 public fun rangeLen(first: Long, last: Long, step: Long): Int
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RangeLen(\$0, \$1, \$2)")
+public fun rangeLen(first: Char, last: Char, step: Int): Int
+
+/**
+ * P-440: `rt.ProgressionLast`, Kotlin's `getProgressionLastElement`: the last element of [first], [first] + [step], ... that does not pass [last] ([step] < 0: downwards).
+ * RangeValueLowering calls it for `last` of a stepped range whose bounds are not constants (`(0 until n step 3).last`); [step] is a constant there.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ProgressionLast(\$0, \$1, \$2)")
+public fun progressionLast(first: Int, last: Int, step: Int): Int
+// the Go type is named: with bounds that are constant expressions (`Long.MAX_VALUE - 10`) Go would infer `int`
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ProgressionLast[int64](\$0, \$1, \$2)")
+public fun progressionLast(first: Long, last: Long, step: Long): Long
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ProgressionLast(\$0, \$1, \$2)")
+public fun progressionLast(first: Char, last: Char, step: Int): Char
 
 public inline fun <R> IntProgression.map(transform: (Int) -> R): List<R> {
     val result = mutableListOf<R>()

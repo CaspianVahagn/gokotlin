@@ -52,6 +52,10 @@ public fun String.indexOf(string: String, startIndex: Int): Int
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexFrom(\$0, string(\$1), \$2)")
 public fun String.indexOf(char: Char, startIndex: Int): Int
 
+/** The byte index of the last occurrence of [char] that starts at or before [startIndex], or -1 (EV-017, as `indexOf(char, startIndex)`). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndexFrom(\$0, string(\$1), \$2)")
+public fun String.lastIndexOf(char: Char, startIndex: Int): Int
+
 /** The `Int` of the digits in base [radix] (2..36, else an `IllegalArgumentException`), a leading `-` or `+` allowed, or `null` (P-114, Q468). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ToIntOrNilRadix(\$0, \$1)")
 public fun String.toIntOrNull(radix: Int): Int?
@@ -223,6 +227,14 @@ public fun String.toDouble(): Double
 /** The number or `null` (a `*float64`, S3-09). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseFloatOrNil(\$0)")
 public fun String.toDoubleOrNull(): Double?
+
+/** A `Float` of the text (EV-019): as `toDouble`, the value is rounded to the `Float` range (Infinity beyond it), bad input throws `NumberFormatException`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseFloat32(\$0)")
+public fun String.toFloat(): Float
+
+/** The `Float` or `null` (a `*float32`, EV-019), as `toDoubleOrNull`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseFloat32OrNil(\$0)")
+public fun String.toFloatOrNull(): Float?
 
 /** The string padded at the start with [padChar] to [length] code points (not bytes like `length`, Q81). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.PadStart(\$0, \$1, \$2)")
@@ -396,6 +408,39 @@ public inline fun String.count(predicate: (Char) -> Boolean): Int {
 /** Without the leading and trailing code points that are one of [chars] (`strings.Trim`); no chars trim nothing. */
 @GoIntrinsic("strings.Trim(\$0, string([]rune{\$1}))")
 public fun String.trim(vararg chars: Char): String
+
+/** Without the leading and trailing code points for which [predicate] holds (EV-017). */
+public inline fun String.trim(predicate: (Char) -> Boolean): String = trimStart(predicate).trimEnd(predicate)
+
+/** Without the leading code points for which [predicate] holds (EV-017). The bytes are sliced, so the rest starts at a code point boundary. */
+public inline fun String.trimStart(predicate: (Char) -> Boolean): String {
+    val text = this
+    var start = 0
+    for (c in text) {
+        if (!predicate(c)) {
+            return text.substring(start)
+        }
+        start += c.toString().length
+    }
+    return ""
+}
+
+/** Without the trailing code points for which [predicate] holds (EV-017): the end is the byte after the last code point that is kept. */
+public inline fun String.trimEnd(predicate: (Char) -> Boolean): String {
+    val text = this
+    var end = 0
+    var pos = 0
+    for (c in text) {
+        pos += c.toString().length
+        if (!predicate(c)) {
+            end = pos
+        }
+    }
+    return text.substring(0, end)
+}
+
+/** The valid indices of the string: `0 until length`, in bytes (D7), as `s[i]` and `substring` index it (EV-017). */
+public val String.indices: kotlin.ranges.IntRange get() = 0..length - 1
 
 @GoIntrinsic("strings.HasPrefix(\$0, string(\$1))")
 public fun String.startsWith(char: Char): Boolean

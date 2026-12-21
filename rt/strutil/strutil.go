@@ -4,6 +4,7 @@
 package strutil
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"unicode"
@@ -89,22 +90,42 @@ func SetLength(b *strings.Builder, n int) {
 	}
 }
 
-// ParseFloat is Kotlin's String.toDouble.
+// ParseFloat is Kotlin's String.toDouble. A value beyond the Double range is Infinity and one below it 0, as in Kotlin (P-439).
 func ParseFloat(s string) float64 {
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil {
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		panic(numberFormatError(s))
 	}
 	return f
 }
 
-// ParseFloatOrNil is Kotlin's String.toDoubleOrNull: the box of the number, or nil (null) on bad input (S3-09).
+// ParseFloatOrNil is Kotlin's String.toDoubleOrNull: the box of the number, or nil (null) on bad input (S3-09). A value beyond the Double range is
+// Infinity, as in ParseFloat (P-439).
 func ParseFloatOrNil(s string) *float64 {
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil {
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		return nil
 	}
 	return &f
+}
+
+// ParseFloat32 is Kotlin's String.toFloat: a float32 of the text, or a panic on bad input. A value beyond the Float range is Infinity, as in Kotlin.
+func ParseFloat32(s string) float32 {
+	f, err := strconv.ParseFloat(s, 32)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		panic(numberFormatError(s))
+	}
+	return float32(f)
+}
+
+// ParseFloat32OrNil is Kotlin's String.toFloatOrNull: the box of the float32, or nil (null) on bad input.
+func ParseFloat32OrNil(s string) *float32 {
+	f, err := strconv.ParseFloat(s, 32)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return nil
+	}
+	r := float32(f)
+	return &r
 }
 
 // PadStart is Kotlin's String.padStart: s after as many copies of c as are needed to reach n code points (Q81).
@@ -398,4 +419,16 @@ func PrependIndent(s, indent string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// LastIndexFrom is Kotlin's String.lastIndexOf(string, startIndex): the byte index of the last sub that starts at or before start, or -1. A negative start finds nothing; a start past the end searches the whole string.
+func LastIndexFrom(s, sub string, start int) int {
+	if start < 0 {
+		return -1
+	}
+	end := start + len(sub)
+	if end > len(s) {
+		end = len(s)
+	}
+	return strings.LastIndex(s[:end], sub)
 }

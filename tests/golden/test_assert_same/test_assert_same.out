@@ -1,0 +1,7 @@
+passed
+Expected <Box(1)>, actual <Box(1)> is not same.
+boxes. Expected <Box(1)>, actual <Box(1)> is not same.
+passed
+Expected not same as <Box(1)>.
+same. Expected not same as <Box(1)>.
+passed

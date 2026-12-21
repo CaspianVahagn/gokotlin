@@ -1,0 +1,520 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktDiagnostic
+import gokotlin.backend.GoktLowering
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrBody
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstKind
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
+import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.Name
+
+/**
+ * P-440: `first`, `last`, `step`, `isEmpty()` and `count()` of a range, which is never a Go value (S1-04), are computed from its bounds, and `for (i in r)` walks
+ * the bounds directly. Two forms:
+ *
+ * - **A local `val`** initialised with a range expression of `Int`, `Long` or `Char` (`a..b`, `a until b`, `a..<b`, `a downTo b`, `... step <constant>`,
+ *   `reversed()`, `xs.indices` / `s.indices`; the shapes of [RangeShapes]) whose every read is one of `r.first`, `r.last`, `r.step`, `r.isEmpty()`, `r.count()`
+ *   and `for (i in r)` (also in a lambda or local function: only the bounds are captured, never a range). The `val` is replaced by the evaluation of its bounds
+ *   at its own place, in Kotlin's order: a bound that is a constant, a read of a `val` / parameter, `+ - *` of those, or the `size` of an array / `length` of a
+ *   string that is such a read stays an expression and is repeated where it is used; any other bound (a call, a read of a `var`, a list's `size`) goes to a
+ *   temporary `_t<n>`. Each read is then the bound arithmetic (`val r = 0 until n; r.last` is `n - 1`), and the range of `for (i in r)` is the range
+ *   expression rebuilt from the same bounds (`for (i in 0 until _t1)`), which [ForLoopsLowering] makes the counting loop. A temporary that no read needs (a
+ *   bound only evaluated for its effect: `val r = 0 until f(); r.first`) is the bare statement, or nothing when it has no effect ([RangeBoundTemps]).
+ * - **A range written at the call** (`(1..9 step 3).last`, `s.indices.last`, `(5 until 5).isEmpty()`): the same, as a value block (temporaries, then the
+ *   result) that the expression lowering hoists. `count()` of such a range is left to the stdlib's inline loop (as before P-440).
+ *
+ * Values, as Kotlin's `IntProgression` computes them: `first` is the first bound; `last` is the second bound (minus 1 for `until`) and, with a step,
+ * `getProgressionLastElement` (a constant folded here, else `rt.ProgressionLast(first, last, step)`); `step` is the constant (negative for `downTo`);
+ * `isEmpty()` is `first > last` (`first >= end` for `until`, `first < last` for `downTo`); `count()` is a constant or `rt.RangeLen(first, last, step)`.
+ * `a until <the minimum of the type>` is Kotlin's empty range `1..0` when the bound is a constant.
+ *
+ * A `val` read any other way (passed on, `x in r`, `r.map { }`, assigned) is not rewritten at all: its `first` / `last` / ... are reported at the read that is
+ * not supported, the other reads keep the diagnostics they had. A range that is a parameter, a property, a `var` or the result of a call is reported where
+ * `first` / `last` / `step` / `isEmpty()` / `count()` reads it. Runs before the inliners, so that `count()` is still the call the user wrote and the reads of a
+ * `val` in an inline function's body are rewritten once, in the function itself.
+ */
+class RangeValueLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val lib = RangeLib.find(module)
+        for (file in module.files) {
+            if (!UserCode.isUser(file)) continue
+            val scan = Scan(RangeShapes(ctx, "") { _, _ -> }).also { file.acceptVoid(it) }
+            if (!scan.relevant) continue
+            file.transformChildrenVoid(Rewriter(file, ctx, lib, scan))
+        }
+    }
+
+    private enum class Use(val text: String) { FIRST("first"), LAST("last"), STEP("step"), IS_EMPTY("isEmpty()"), COUNT("count()"), FOR("for") }
+
+    /**
+     * The element type of a range value, with the minimum Kotlin's `until` compares against (`a until MIN` is the empty range `1..0`). `Int` is 64 bit (D1):
+     * its `MIN_VALUE` is `Long`'s.
+     */
+    private enum class Elem(val fq: String, val min: Long) { INT("kotlin.Int", Long.MIN_VALUE), LONG("kotlin.Long", Long.MIN_VALUE), CHAR("kotlin.Char", 0L) }
+
+    /** A local `val` of a range: [template] is its range expression over the bounds as they are after the `val` ([prog] read from it). */
+    private class RangeValue(val template: IrExpression, val prog: Prog)
+
+    /** A local `val` initialised with a range expression; [badUse] is its first read that is not one of the supported forms. */
+    private class Candidate(val variable: IrVariable) {
+        var badUse: IrElement? = null
+        /** Its diagnostic is out (at [badUse], or the shape of its range): the other reads add none. */
+        var reported = false
+    }
+
+    /** The stdlib intrinsics of the computed values, by the element type of their first parameter (`kotlin.Int`, `kotlin.Long`, `kotlin.Char`). */
+    private class RangeLib(val rangeLen: Map<String, IrSimpleFunctionSymbol>, val progressionLast: Map<String, IrSimpleFunctionSymbol>) {
+        companion object {
+            fun find(module: IrModuleFragment): RangeLib {
+                val len = LinkedHashMap<String, IrSimpleFunctionSymbol>()
+                val last = LinkedHashMap<String, IrSimpleFunctionSymbol>()
+                for (f in module.files) {
+                    if (f.packageFqName.asString() != "kotlin.ranges") continue
+                    for (d in f.declarations) {
+                        if (d !is IrSimpleFunction || d.parameters.size != 3) continue
+                        val key = d.parameters[0].type.fq() ?: continue
+                        when (d.name.asString()) {
+                            "rangeLen" -> len.putIfAbsent(key, d.symbol)
+                            "progressionLast" -> last.putIfAbsent(key, d.symbol)
+                        }
+                    }
+                }
+                return RangeLib(len, last)
+            }
+        }
+    }
+
+    private companion object {
+        val RANGE_CLASSES = setOf(
+            "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression", "kotlin.ranges.LongRange", "kotlin.ranges.LongProgression",
+            "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression", "kotlin.ranges.UIntRange", "kotlin.ranges.UIntProgression",
+            "kotlin.ranges.ULongRange", "kotlin.ranges.ULongProgression",
+        )
+        val VALUE_CLASSES = setOf(
+            "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression", "kotlin.ranges.LongRange", "kotlin.ranges.LongProgression",
+            "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression",
+        )
+        val FIXED_SIZE = setOf(
+            "kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray",
+            "kotlin.FloatArray", "kotlin.DoubleArray",
+        )
+        val ARITHMETIC = setOf("plus", "minus", "times", "unaryMinus", "unaryPlus")
+
+        const val SUPPORTED = "a range written at the call, `(1..9 step 3).last`, or a local `val r = a..b` (`until`, `downTo`, `step`, `reversed()`, `indices`) " +
+            "of Int, Long or Char read only as `r.first`, `r.last`, `r.step`, `r.isEmpty()`, `r.count()` or `for (i in r)`"
+
+        /** Which read of a range [call] is, or null. Its receiver is `arguments[0]`. */
+        fun useOf(call: IrCall): Use? {
+            if (call.arguments.size != 1) return null
+            if (call.arguments[0]?.type?.fq() !in RANGE_CLASSES) return null
+            val f = call.symbol.owner
+            val member = (f.parent as? IrClass)?.kotlinFqName?.asString() in RANGE_CLASSES
+            return when (f.name.asString()) {
+                "<get-first>" -> Use.FIRST.takeIf { member }
+                "<get-last>" -> Use.LAST.takeIf { member }
+                "<get-step>" -> Use.STEP.takeIf { member }
+                "isEmpty" -> Use.IS_EMPTY.takeIf { member }
+                "iterator" -> Use.FOR.takeIf { member && call.origin == IrStatementOrigin.FOR_LOOP_ITERATOR }
+                "count" -> Use.COUNT.takeIf { (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.collections" }
+                else -> null
+            }
+        }
+
+        /** True for a range expression of a shape [RangeShapes] reads (its step not checked yet), of an `Int`, `Long` or `Char` range. */
+        fun isRangeShape(e: IrExpression, shapes: RangeShapes): Boolean {
+            if (e.type.fq() !in VALUE_CLASSES) return false
+            if (simpleRange(e) != null) return true
+            val call = e as? IrCall ?: return false
+            val args = call.arguments
+            return when {
+                call.symbol.owner.name.asString() == "<get-indices>" ->
+                    (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString()?.let { it == "kotlin" || it.startsWith("kotlin.") } == true && shapes.indicesOf(call) != null
+                isRangesFunction(e, "downTo") -> args.size == 2
+                isRangesFunction(e, "step") -> args.size == 2 && args[0]?.let { isRangeShape(it, shapes) } == true
+                isRangesFunction(e, "reversed") -> args.size == 1 && args[0]?.let { isRangeShape(it, shapes) } == true
+                else -> false
+            }
+        }
+    }
+
+    /** Finds the candidate `val`s of a file and checks their reads. */
+    private class Scan(private val shapes: RangeShapes) : IrVisitorVoid() {
+        val candidates = HashMap<IrValueSymbol, Candidate>() // lookups only
+        private val supported = HashSet<IrGetValue>()          // lookups only (identity)
+        /** False when the file has neither a range `val` nor a read of a range: nothing to do. */
+        val relevant: Boolean get() = reads || candidates.isNotEmpty()
+        private var reads = false
+
+        override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+
+        override fun visitVariable(declaration: IrVariable) {
+            val init = declaration.initializer
+            if (!declaration.isVar && init != null && isRangeShape(init, shapes)) candidates[declaration.symbol] = Candidate(declaration)
+            super.visitVariable(declaration)
+        }
+
+        override fun visitCall(expression: IrCall) {
+            val use = useOf(expression)
+            if (use != null) {
+                reads = true
+                val recv = expression.arguments[0] as? IrGetValue
+                if (recv != null && recv.symbol in candidates) supported += recv
+            }
+            super.visitCall(expression)
+        }
+
+        override fun visitGetValue(expression: IrGetValue) {
+            val c = candidates[expression.symbol] ?: return
+            if (expression !in supported && c.badUse == null) c.badUse = expression
+        }
+    }
+
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val lib: RangeLib, private val scan: Scan) : IrElementTransformerVoid() {
+        private val kit = IrKit(ctx)
+        private val shapes = RangeShapes(ctx, "of a range value") { at, message -> report(at, message) }
+        private val quiet = RangeShapes(ctx, "") { _, _ -> }
+        private val values = HashMap<IrValueSymbol, RangeValue>() // lookups only
+        private val parents = ArrayList<IrDeclarationParent>().apply { add(file) }
+
+        override fun visitFunction(declaration: IrFunction): IrStatement {
+            parents += declaration
+            try { return super.visitFunction(declaration) } finally { parents.removeAt(parents.size - 1) }
+        }
+
+        override fun visitClass(declaration: IrClass): IrStatement {
+            parents += declaration
+            try { return super.visitClass(declaration) } finally { parents.removeAt(parents.size - 1) }
+        }
+
+        override fun visitBlockBody(body: IrBlockBody): IrBody {
+            statements(body.statements)
+            return body
+        }
+
+        override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+            statements(expression.statements)
+            return expression
+        }
+
+        /** Lowers [list] in order; a supported range `val` becomes the evaluation of its bounds. */
+        private fun statements(list: MutableList<IrStatement>) {
+            val out = ArrayList<IrStatement>(list.size)
+            for (s in list) {
+                val c = (s as? IrVariable)?.let { scan.candidates[it.symbol] }
+                if (c != null && c.badUse == null) out += lowerVal(c.variable) else out += s.transform(this, null) as IrStatement
+            }
+            list.clear()
+            list.addAll(out)
+        }
+
+        private fun lowerVal(v: IrVariable): List<IrStatement> {
+            val init = v.initializer!!.transform(this, null) // a range read inside a bound (`val r2 = r.first..r.last`) first
+            v.initializer = init
+            if (shapes.progression(init) == null) { scan.candidates[v.symbol]?.reported = true; return listOf(v) } // reported (a non-constant step, ...)
+            val temps = ArrayList<IrVariable>()
+            val template = spill(init, v.parent, temps)
+            val prog = quiet.progression(template) ?: error("P-440: the range of ${v.name} lost its shape")
+            values[v.symbol] = RangeValue(template, prog)
+            return temps
+        }
+
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            val use = useOf(expression) ?: return expression
+            val recv = expression.arguments[0]!!
+            if (recv is IrGetValue) {
+                val rv = values[recv.symbol]
+                if (rv != null) {
+                    if (use == Use.FOR) {
+                        expression.arguments[0] = rv.template.deepCopyWithSymbols()
+                        return expression
+                    }
+                    return compute(use, rv.prog, expression) ?: expression
+                }
+                // `for (i in r)` and `r.count()` (an inlined loop over `r`) of a range that is not rewritten keep the diagnostic of ForLoopsLowering
+                if (use != Use.FOR && use != Use.COUNT) unsupported(expression, use, recv)
+                return expression
+            }
+            if (use == Use.FOR || use == Use.COUNT) return expression
+            if (!isRangeShape(recv, quiet)) {
+                unsupported(expression, use, recv)
+                return expression
+            }
+            if (shapes.progression(recv) == null) return expression // reported
+            val temps = ArrayList<IrVariable>()
+            val template = spill(recv, parents.last(), temps)
+            val prog = quiet.progression(template) ?: error("P-440: a range lost its shape")
+            val result = compute(use, prog, expression) ?: return expression
+            if (temps.isEmpty()) return result
+            return IrBlockImpl(expression.startOffset, expression.endOffset, result.type, null, temps + result)
+        }
+
+        // ------------------------------------------------------------ bounds
+
+        /**
+         * Replaces each bound of the range expression [e] (in Kotlin's evaluation order: receiver, then argument, the inner range of `step` / `reversed()`
+         * first) that is not [trivial] by the read of a new temporary added to [temps]. `xs.indices` becomes `0 until <size>`. Returns the expression.
+         */
+        private fun spill(e: IrExpression, parent: IrDeclarationParent, temps: MutableList<IrVariable>): IrExpression {
+            fun leaf(x: IrExpression): IrExpression {
+                if (trivial(x)) return x
+                val t = buildVariable(parent, x.startOffset, x.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, RANGE_BOUND, x.type, isVar = false)
+                t.initializer = x
+                temps += t
+                return kit.read(t, x)
+            }
+            val call = e as IrCall
+            val args = call.arguments
+            if (simpleRange(e) != null) {
+                args[0] = leaf(args[0]!!)
+                args[1] = leaf(args[1]!!)
+                return call
+            }
+            quiet.indicesOf(call)?.let { p -> return until(p.first, leaf(p.last), call) }
+            when {
+                isRangesFunction(e, "downTo") -> { args[0] = leaf(args[0]!!); args[1] = leaf(args[1]!!) }
+                isRangesFunction(e, "step") -> { args[0] = spill(args[0]!!, parent, temps); args[1] = leaf(args[1]!!) }
+                isRangesFunction(e, "reversed") -> args[0] = spill(args[0]!!, parent, temps)
+            }
+            return call
+        }
+
+        /** `first until last` of two `Int`s (`Int.rangeUntil`), the range of `xs.indices` with its size read once. */
+        private fun until(first: IrExpression, last: IrExpression, at: IrElement): IrExpression {
+            val f = ctx.irBuiltIns.intClass.owner.functions.first { it.name.asString() == "rangeUntil" && it.parameters.size == 2 && it.parameters[1].type.fq() == "kotlin.Int" }
+            val call = IrCallImpl(at.startOffset, at.endOffset, f.returnType, f.symbol, 0, IrStatementOrigin.RANGE_UNTIL, null)
+            call.arguments[0] = first
+            call.arguments[1] = last
+            return call
+        }
+
+        /**
+         * A bound that may be evaluated where it is read instead of at the `val`: it has no effect, cannot throw and reads nothing that changes. A constant, a
+         * read of a `val` or parameter, `+ - *` of such, the `size` of an array or the `length` of a string that is such a read.
+         */
+        private fun trivial(e: IrExpression): Boolean = when (e) {
+            is IrConst -> true
+            is IrGetValue -> (e.symbol.owner as? IrVariable)?.isVar != true
+            is IrCall -> {
+                val f = e.symbol.owner
+                val name = f.name.asString()
+                val owner = (f.parent as? IrClass)?.kotlinFqName?.asString()
+                val recv = e.arguments.getOrNull(0)
+                when {
+                    owner in Elem.entries.map { it.fq } && name in ARITHMETIC -> e.arguments.all { it != null && trivial(it) }
+                    name == "<get-size>" && owner in FIXED_SIZE && e.arguments.size == 1 -> recv != null && trivial(recv)
+                    name == "<get-length>" && owner == "kotlin.String" && e.arguments.size == 1 -> recv != null && trivial(recv)
+                    else -> false
+                }
+            }
+            else -> false
+        }
+
+        // ------------------------------------------------------------ values
+
+        /** The value of [use] of the range [prog] (its bounds trivial or temporaries), at the read [at]; null (reported) when it cannot be made. */
+        private fun compute(use: Use, prog: Prog, at: IrCall): IrExpression? =
+            value(use, prog, at) ?: null.also { report(at, "`${use.text}` of this range: its bounds could not be read (${prog.first.type.fq()} .. ${prog.last.type.fq()})") }
+
+        private fun value(use: Use, prog: Prog, at: IrCall): IrExpression? {
+            val elem = Elem.entries.firstOrNull { it.fq == prog.first.type.fq() }
+            if (elem == null || prog.last.type.fq() != elem.fq) return null
+            val signed = if (prog.down) -prog.step else prog.step
+            // Kotlin: `a until b` is `a..b - 1`, and the empty range `1..0` when b is the minimum of the type
+            val emptyUntil = prog.exclusive && constOf(prog.last) == elem.min
+            fun first(): IrExpression = if (emptyUntil) const(elem, 1, at) else prog.first.deepCopyWithSymbols()
+            fun lastBound(): IrExpression? = when {
+                !prog.exclusive -> prog.last.deepCopyWithSymbols()
+                emptyUntil -> const(elem, 0, at)
+                else -> constOf(prog.last)?.let { const(elem, it - 1, at) } ?: shapes.minusOne(prog.last.deepCopyWithSymbols())
+            }
+            fun stepConst(): IrExpression = if (elem == Elem.LONG) const(Elem.LONG, signed, at) else const(Elem.INT, signed, at)
+            val f = constOf(first())
+            val l = lastBound()?.let(::constOf)
+            return when (use) {
+                Use.FIRST -> first()
+                Use.STEP -> stepConst()
+                Use.LAST -> when {
+                    prog.step == 1L -> lastBound()
+                    f != null && l != null -> const(elem, progressionLast(f, l, signed), at)
+                    else -> intrinsic(lib.progressionLast, elem, at, first(), lastBound() ?: return null, stepConst())
+                }
+                Use.IS_EMPTY -> when {
+                    f != null && l != null -> kit.bool(if (prog.down) f < l else f > l, at)
+                    // `a until b` compares with b itself: no `b - 1` that could wrap
+                    prog.down -> kit.cmp(Cmp.LT, first(), prog.last.deepCopyWithSymbols(), at)
+                    prog.exclusive && !emptyUntil -> kit.cmp(Cmp.GE, first(), prog.last.deepCopyWithSymbols(), at)
+                    else -> kit.cmp(Cmp.GT, first(), lastBound() ?: return null, at)
+                }
+                Use.COUNT -> {
+                    val n = if (f != null && l != null) progressionSize(f, l, signed) else null
+                    if (n != null) const(Elem.INT, n, at)
+                    else intrinsic(lib.rangeLen, elem, at, first(), lastBound() ?: return null, stepConst())
+                }
+                Use.FOR -> null
+            }
+        }
+
+        private fun intrinsic(table: Map<String, IrSimpleFunctionSymbol>, elem: Elem, at: IrCall, vararg args: IrExpression): IrExpression? {
+            val f = table[elem.fq] ?: return null
+            val call = IrCallImpl(at.startOffset, at.endOffset, f.owner.returnType, f, 0, null, null)
+            for ((i, a) in args.withIndex()) call.arguments[i] = a
+            return call
+        }
+
+        /** A constant of [elem]; an `Int` beyond 32 bits is a `Long`-kind constant of type `Int`, as the bridge makes them (S0-09a). */
+        private fun const(elem: Elem, v: Long, at: IrElement): IrExpression = when (elem) {
+            Elem.INT -> if (v == v.toInt().toLong()) IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, v.toInt())
+            else IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, v)
+            Elem.LONG -> IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.longType, IrConstKind.Long, v)
+            Elem.CHAR -> IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.charType, IrConstKind.Char, v.toInt().toChar())
+        }
+
+        // ------------------------------------------------------------ diagnostics
+
+        private fun unsupported(at: IrCall, use: Use, recv: IrExpression) {
+            val c = (recv as? IrGetValue)?.let { scan.candidates[it.symbol] }
+            if (c != null && c.reported) return
+            val bad = c?.badUse
+            if (c != null && bad != null) {
+                c.reported = true
+                val name = c.variable.name.asString()
+                report(bad, "the range `$name` used as a value (a range is no Go value: a local `val $name = a..b` may only be read as `$name.first`, `$name.last`, " +
+                    "`$name.step`, `$name.isEmpty()`, `$name.count()` or in `for (i in $name)`; P-440)")
+                return
+            }
+            val owner = (recv as? IrGetValue)?.symbol?.owner
+            val what = when {
+                recv.type.fq()?.let { it.startsWith("kotlin.ranges.U") } == true -> "an unsigned range"
+                owner is IrValueParameter -> "the parameter `${owner.name}`"
+                owner is IrVariable && owner.isVar -> "the `var ${owner.name}`"
+                owner is IrVariable -> "the local `${owner.name}`, which is not initialised with a range expression"
+                else -> "a range that is not written at the call or kept in a local `val`"
+            }
+            report(at, "`${use.text}` of $what: a range is no Go value (supported: $SUPPORTED; P-440)")
+        }
+
+        private fun report(at: IrElement, message: String) {
+            val fe = file.fileEntry
+            val line = if (at.startOffset >= 0) fe.getLineNumber(at.startOffset) + 1 else 0
+            val col = if (at.startOffset >= 0) fe.getColumnNumber(at.startOffset) + 1 else 0
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, line, col, "unsupported: $message"))
+        }
+    }
+}
+
+/** The value of an `Int` / `Long` / `Char` constant (a `Char` as its code), or null. */
+private fun constOf(e: IrExpression): Long? = when (val v = (e as? IrConst)?.value) {
+    is Int -> v.toLong()
+    is Long -> v
+    is Char -> v.code.toLong()
+    else -> null
+}
+
+/** Kotlin's `getProgressionLastElement(start, end, step)` (step != 0): the remainders are taken apart, so `end - start` never overflows. */
+internal fun progressionLast(start: Long, end: Long, step: Long): Long {
+    fun mod(a: Long, b: Long): Long = (a % b).let { if (it >= 0) it else it + b }
+    fun differenceModulo(a: Long, b: Long, c: Long): Long = mod(mod(a, c) - mod(b, c), c)
+    return if (step > 0) (if (start >= end) end else end - differenceModulo(end, start, step))
+    else (if (start <= end) end else end + differenceModulo(start, end, -step))
+}
+
+/** The number of elements of `start`, `start + step`, ... up to `end` ([step] < 0: down), or null when it is beyond `Int` (64 bit, D1; Kotlin's `count()` throws then). */
+internal fun progressionSize(start: Long, end: Long, step: Long): Long? {
+    if (if (step > 0) start > end else start < end) return 0
+    val span = java.math.BigInteger.valueOf(end).subtract(java.math.BigInteger.valueOf(start)).abs()
+    val n = span.divide(java.math.BigInteger.valueOf(step).abs()).add(java.math.BigInteger.ONE)
+    return if (n.bitLength() < 64) n.toLong() else null
+}
+
+/** The IR name of the bound temporaries of [RangeValueLowering] until [RangeBoundTemps] has seen them; the expression lowering names every temporary `_t<n>`. */
+private val RANGE_BOUND = Name.identifier("_t_range_bound")
+private val TEMP = Name.identifier("_t")
+
+/**
+ * P-440: a bound temporary of [RangeValueLowering] that no expression reads (a bound only evaluated for its effect: `val r = 0 until f(); r.first`, or a read
+ * that an inlined constant condition dropped, [InlinedConstantConditions]) becomes the statement of its initializer, or nothing when that has no effect: Go
+ * refuses an unused variable, and S1-11 never adds `_ = x` for a compiler temporary (one is always read). Runs right after [InlinedConstantConditions]: the
+ * temporaries are made before the inliner, whose copies keep their name, so the name marks them until here; then they are plain `_t` temporaries.
+ */
+class RangeBoundTemps : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val kit = IrKit(ctx)
+        val unit: IrType = ctx.irBuiltIns.unitType
+        for (file in module.files) {
+            if (!UserCode.isUser(file)) continue
+            val bounds = ArrayList<IrVariable>()
+            val read = HashSet<IrValueSymbol>() // lookups only
+            file.acceptVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) {
+                    if (declaration.name == RANGE_BOUND && declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) bounds += declaration
+                    super.visitVariable(declaration)
+                }
+                override fun visitGetValue(expression: IrGetValue) { read += expression.symbol }
+            })
+            if (bounds.isEmpty()) continue
+            val unread = bounds.filter { it.symbol !in read }.toHashSet() // lookups only (identity)
+            for (v in bounds) v.name = TEMP
+            if (unread.isEmpty()) continue
+            fun replace(list: MutableList<IrStatement>) {
+                if (list.none { it in unread }) return
+                val out = ArrayList<IrStatement>(list.size)
+                for (s in list) {
+                    if (s !is IrVariable || s !in unread) { out += s; continue }
+                    val e = s.initializer!!
+                    if (!kit.isPure(e)) out += IrTypeOperatorCallImpl(e.startOffset, e.endOffset, unit, IrTypeOperator.IMPLICIT_COERCION_TO_UNIT, unit, e)
+                }
+                list.clear()
+                list.addAll(out)
+            }
+            file.transformChildrenVoid(object : IrElementTransformerVoid() {
+                override fun visitBlockBody(body: IrBlockBody): IrBody {
+                    body.transformChildrenVoid(this)
+                    replace(body.statements)
+                    return body
+                }
+
+                override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+                    expression.transformChildrenVoid(this)
+                    replace(expression.statements)
+                    return expression
+                }
+            })
+        }
+    }
+}

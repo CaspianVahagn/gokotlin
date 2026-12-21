@@ -312,8 +312,8 @@ func OrEmptyMap[M ~map[K]V, K comparable, V any](m M) M {
 }
 
 // RangeLen is the number of elements of the progression first, first+step, ... that does not pass last (step < 0 walks down); 0 when it is empty.
-// It is the capacity hint of `(a..b).map { }` (P-123).
-func RangeLen[T ~int | ~int64](first, last, step T) int {
+// It is the capacity hint of `(a..b).map { }` (P-123) and `count()` of a range value (P-440; a Char range is a rune range).
+func RangeLen[T ~int | ~int64 | ~int32](first, last, step T) int {
 	if step > 0 {
 		if first > last {
 			return 0
@@ -324,6 +324,35 @@ func RangeLen[T ~int | ~int64](first, last, step T) int {
 		return 0
 	}
 	return int((first-last)/-step) + 1
+}
+
+// ProgressionLast is Kotlin's getProgressionLastElement: the last element of the progression first, first+step, ... that does not pass last
+// (step < 0 walks down), last itself when the progression is empty. It is `last` of a stepped range value whose bounds are not constants
+// (`(0 until n step 3).last`, P-440). The remainders are taken apart, as in Kotlin, so last-first may exceed T. step is never 0.
+func ProgressionLast[T ~int | ~int64 | ~int32](first, last, step T) T {
+	if step > 0 {
+		if first >= last {
+			return last
+		}
+		return last - differenceModulo(last, first, step)
+	}
+	if first <= last {
+		return last
+	}
+	return last + differenceModulo(first, last, -step)
+}
+
+// differenceModulo is (a - b) mod c for c > 0, without computing a - b.
+func differenceModulo[T ~int | ~int64 | ~int32](a, b, c T) T {
+	return positiveMod(positiveMod(a, c)-positiveMod(b, c), c)
+}
+
+func positiveMod[T ~int | ~int64 | ~int32](a, b T) T {
+	m := a % b
+	if m < 0 {
+		m += b
+	}
+	return m
 }
 
 // ListIndexOf is `xs.indexOf(x)` of a list whose elements compare with equals, not with Go's `==` (P-176, GK-043): a class with an equals (a data

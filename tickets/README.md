@@ -614,6 +614,10 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [-] | P-434 | Go struct parameters and results stay values in overrides of Go interface methods (EV-013); won't fix (owner, 2026-12-21, CHANGELOG) | — | major |
 | [x] | P-435 | IDE stubs for the Go modules that go.mod requires (root + first-level packages), before any import (owner, for 0.16.0) | — | scout |
 | [x] | P-436 | IntelliJ plugin: goktSync + stub VFS refresh when go.mod, gokt.yaml or an `import go.` line changes, no sync or cache invalidation needed (owner, for 0.16.0) | P-435 | scout |
+| [x] | P-437 | Stdlib gaps from eva: `abs(Float)` + Float math, `String.toFloat()`/`toFloatOrNull()`, `String.indices`, `trim { }`, `lastIndexOf(Char, Int)` (EV-015, EV-017, EV-019) | — | drone |
+| [x] | P-438 | `kotlin.test` `assertSame` / `assertNotSame` (EV-016) | — | drone |
+| [x] | P-439 | `toDouble()` / `toDoubleOrNull()` beyond the Double range is ±Infinity / 0.0 as in Kotlin, not an error (P-437 follow-up) | P-437 | drone |
+| [x] | P-440 | `IntRange.first` / `last` / `isEmpty()` of a local range `val` (owner: local vals only; other range values keep a clear error) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

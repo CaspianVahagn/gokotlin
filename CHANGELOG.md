@@ -2,6 +2,18 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### New
+
+- P-440 (owner, Q1125, Q1126): `first`, `last`, `step`, `isEmpty()` and `count()` of a range kept in a local `val` (`val r = 0 until n`, `a..b`, `downTo`, `step <constant>`, `reversed()`, `xs.indices`, `s.indices`; `Int`, `Long`, `Char`) or written at the call (`(1..9 step 3).last`, `s.indices.last`) compile to the bound arithmetic: `r.last` is `n-1`, constant ranges fold, a stepped `last` is Kotlin's last reached element (`rt.ProgressionLast`). The bounds are evaluated once where the `val` is; `for (i in r)` over such a `val` works too. A range stays no Go value: a range parameter, property, `var` or return value, or a local `val` that is also passed on, keeps a diagnostic.
+- P-437 (eva EV-015, EV-017, EV-019): `Float` overloads of `kotlin.math` (`abs`, `sqrt`, `floor`, `ceil`, `round`, `sign`, `min`, `max`, `pow`, trigonometry, `ln`, `log10`, `exp`, `hypot`); `String.toFloat()` / `toFloatOrNull()`; `String.indices` (byte indices, D7); `trim { }`, `trimStart { }`, `trimEnd { }` with a predicate (no more misleading vararg error); `lastIndexOf(Char, startIndex)`.
+- P-438 (eva EV-016): `kotlin.test` `assertSame` / `assertNotSame` with kotlin.test's messages.
+
+### Fixed
+
+- P-439: `toDouble()` / `toDoubleOrNull()` of a number beyond the `Double` range is `Infinity` / `-Infinity` (or `0.0` for an underflow), as in Kotlin; it threw `NumberFormatException` / gave `null`.
+
 ## v0.16.0-alpha (2026-12-21)
 
 Closes the gaps that a gogpu/ui desktop app (eva-ui-task-manager, EV-001..EV-013) ran into: builder DSLs with a `vararg` before the trailing lambda, companion objects of interfaces and enums, more Go result shapes, Go `String()` in templates. `gokt build` now type-checks the generated Go, so a compiler bug is an error with the Kotlin line instead of a broken `go build` later. IDE: a new `require` in `go.mod` gets completion and auto-import before any `import go.…` (P-435), and the IntelliJ plugin re-runs `goktSync` on its own when `go.mod`, `gokt.yaml` or a go import changes, without a Gradle sync or Invalidate Caches (P-436). One breaking change: stub names of Go identifiers with digits (P-431); rename the uses the compiler reports (`httP2` is `http2`, `rgbA8` is `rgba8`). P-434 (struct values in Go interface overrides) was measured and closed as won't fix.

@@ -245,6 +245,31 @@ func TestRangeLen(t *testing.T) {
 	if got := RangeLen(int64(1), int64(3), int64(1)); got != 3 {
 		t.Errorf("int64: %d", got)
 	}
+	if got := RangeLen('a', 'e', 2); got != 3 {
+		t.Errorf("rune: %d", got)
+	}
+}
+
+func TestProgressionLast(t *testing.T) {
+	tests := []struct{ first, last, step, want int }{
+		{1, 10, 3, 10}, {1, 9, 3, 7}, {10, 1, -4, 2}, {0, 9, 3, 9}, {0, 8, 3, 6}, {5, 1, 2, 1}, {1, 5, -2, 5}, {3, 3, 2, 3},
+		{-7, 7, 4, 5}, {7, -7, -4, -5}, {-10, -1, 4, -2},
+	}
+	for _, tc := range tests {
+		if got := ProgressionLast(tc.first, tc.last, tc.step); got != tc.want {
+			t.Errorf("ProgressionLast(%d, %d, %d) = %d, want %d", tc.first, tc.last, tc.step, got, tc.want)
+		}
+	}
+	// the whole int64 range: last-first overflows, the remainders do not (Kotlin: (Long.MIN_VALUE..Long.MAX_VALUE step 2).last == Long.MAX_VALUE - 1)
+	if got := ProgressionLast(int64(math.MinInt64), int64(math.MaxInt64), 2); got != math.MaxInt64-1 {
+		t.Errorf("int64 limits up: %d", got)
+	}
+	if got := ProgressionLast(int64(math.MaxInt64), int64(math.MinInt64), -3); got != math.MinInt64 { // 2^64-1 is a multiple of 3
+		t.Errorf("int64 limits down: %d", got)
+	}
+	if got := ProgressionLast('a', 'z', 2); got != 'y' {
+		t.Errorf("rune: %c", got)
+	}
 }
 
 // eqShape stands for an interface of the program (a sealed interface): its implementations here are eqPoint (a data class) and plainBox (a class
