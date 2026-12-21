@@ -10120,6 +10120,8 @@ func AuditLog(fields []string) string {
 * Each element is converted to the element type like any single argument: `1` given to `vararg xs: Int?` is its box `rt.Ptr(1)`, an `Int?` given to `vararg xs: Any?` (or to a Go `...any` such as `fmt.Sprint`) is its value or nil, so `xs[0] is Int` gives Kotlin’s answer.
 * A spread of an array whose Go element type differs from the vararg’s (an `Array<Int?>` given to `vararg xs: Any?`, an `Array<Circle>` given to `vararg xs: Shape`) is passed as a converted copy (`rt.WidenList[any](arr)...`), so `is Int` sees the value and a `null` element is a nil interface (P-224).
 
+A `vararg` that is not the last parameter, the shape of a builder DSL, is a plain Go slice parameter in its place (P-428): `fun row(vararg tokens: String, onClick: (() -> Unit)? = null, block: () -> Unit)` is `func Row(tokens []string, onClick func(), block func())`, `row("a", "b") { }` passes `[]string{"a", "b"}`, a call without elements `[]string{}`, and `row(*arr) { }` passes `arr` (a copy where `row` may change it). Only a last `vararg` is a Go variadic.
+
 An empty `vararg` is an empty array, never `null`. Go passes a nil slice for a call with no vararg arguments, so a function that stores its `vararg` in a nullable place (a variable, a property, a result) first makes it an empty array in that case. `keep()` below returns an empty `IntArray`, and `intArrayOf(*empty)` is an empty array too.
 
 gokotlin.kt
@@ -13110,7 +13112,7 @@ An `object` whose initializers are constants is stored at package initialization
 
 `@JvmStatic` is accepted and ignored: every companion member is package-level already.
 
-An `object` may extend an open, abstract or sealed class, and a `companion object` may implement an interface of the program.
+An `object` may extend an open, abstract or sealed class, and a `companion object` may implement an interface of the program. An `interface` and an `enum class` may have a companion too (P-430): `enum class Preset { ...; companion object { fun byId(id: String): Preset? = entries.firstOrNull { it.id == id } } }` gives the package function `PresetById`, and `interface Mod { companion object : Mod }` makes `Mod` a value of the interface (`ModCompanion`).
 
 ## Differs from JVM Kotlin
 
@@ -16028,7 +16030,8 @@ Output
 * `ptr(b)` of a `var b = ByteArray(0)` is the `*[]byte` of the variable, so `rows.scan(ptr(b))` and `json.unmarshal(data, ptr(b))` assign it. The way back works too: `a is ByteArray`, `a as ByteArray`, `a as? ByteArray`, a `when` branch `is ByteArray` and an unchecked `a as T` read a Go `[]byte` in an `Any` (a BLOB scanned into an `Any?`, a value of a `Map<String, Any?>` that Go filled) as the `ByteArray`, without a copy. The `blobBytes` example below shows each direction.
 * A public `ByteArray` property of a class with struct tags is a `[]byte` field (base64 in JSON, see Struct tags, P-419). Not converted: a `ByteArray` inside another value that Go reads by reflection: a property of a class without struct tags (`class Msg(val body: ByteArray)` writes `{"Body":[120]}`), a `MutableList<ByteArray>`, an `Array<ByteArray>`, a nested list, or a value of a type parameter inside a generic function. For JSON, give such a class a tag, or give the value the type `String` (base64 via `go.encoding.base64`), or pass the `ByteArray` itself.
 * Up to 0.4.0-alpha `[]byte` was `List<Byte>` (changed by P-166). To migrate, pass `s.toByteArray()` where `s.bytes()` was passed and `buf` where `buf.asList()` was. Declare `ByteArray` where you wrote `List<Byte>`, including `override fun write(p: ByteArray)`, and drop the `.toByteArray()` before `.decodeToString()`. The compiler reports each place as a type mismatch.
-* `uint32` and `int32` are converted at the call; `uint`, `uint8`, `uint16`, `uint64` map to `UInt`, `UByte`, `UShort`, `ULong`.
+* `uint32` and `int32` are converted at the call; `uint`, `uint8`, `uint16`, `uint64` map to `UInt`, `UByte`, `UShort`, `ULong`. A slice of them is copied element by element at the call, in both directions: a Go `[]uint32` is a `List<UInt>`, `[]int32` a `List<Int>`, `[]uintptr` a `List<ULong>`; `[]byte` stays a `ByteArray` (P-429).
+* A Go `map[string]Struct` is a `Map<String, Struct>`, as `[]Struct` is a `List`; a struct read from it is a copy. A generic type alias (`type Signal[T any] = signals.Signal[T]`) works as its target type (P-429).
 * Named integer types (`time.Duration`, `os.FileMode`, `syscall.Signal`) are made like a constructor call: `Duration(5L)`. Arithmetic and comparison use Go’s operators: `Second * 30`, `d > Second`.
 * Kotlin has no octal literal. Write a file mode as `FileMode("600".toInt(8))`: a string literal with a literal radix of 2, 8, 10 or 16 folds to the Go constant in that base, so the Go code reads like hand-written Go. A `FileMode` literal from 1 to `0o777` is printed in octal as well, so `FileMode(384)` also becomes `0o600` (`saveSecret` below).
 * A Go array `[N]byte` is a `ByteArray`. A result is a copy.
@@ -16430,7 +16433,7 @@ Use them on bytes that are not written again. `decodeToString()` and `encodeToBy
 
 [Section titled “toString() of a Go value”](#tostring-of-a-go-value)
 
-`x.toString()` of a Go type with a `String() string` method is that method, whatever its receiver: `buf.toString()` is `buf.String()` (`*bytes.Buffer`), `(Second * 90).toString()` is `1m30s` (`time.Duration`, a value receiver), and `s.toString()` of a `fmt.Stringer` is `s.String()`. `println(x)` passes the value to `fmt.Println`, which calls the same method. A Go value in a string template is not supported yet (`"$buf"` is `unsupported: value of type go.bytes.Buffer in a string template`): write `"${buf.toString()}"`. A Go type without a `String()` method is an error that names the way out:
+`x.toString()` of a Go type with a `String() string` method is that method, whatever its receiver: `buf.toString()` is `buf.String()` (`*bytes.Buffer`), `(Second * 90).toString()` is `1m30s` (`time.Duration`, a value receiver), and `s.toString()` of a `fmt.Stringer` is `s.String()`. `println(x)` passes the value to `fmt.Println`, which calls the same method. A Go value with a `String()` method in a string template calls it too: `"$buf"` is `buf.String()`, `"took $d"` of a `time.Duration` is `"took " + d.String()` (P-433); a nullable Go value there is still reported (write `"${x?.toString()}"`). A Go type without a `String()` method is an error that names the way out:
 
 ```text
 Main.kt:5:29: error: unsupported: call to go.bytes.Reader.toString has no Go mapping: the Go type bytes.Reader has no String() method; format it with go.fmt.sprint(x) (Go's default format)
@@ -18237,7 +18240,7 @@ The block receiver of `server { }` is the bound `go.net.http.Server`, so every f
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * It is not ktor. There is no routing tree, no content negotiation and no `call` object; handlers are plain `(w, r)` lambdas.
-* The stub name of the Go field `HTTP2` is `httP2`; the block is `http2 { }`.
+* The stub name of the Go field `HTTP2` is `http2` (digits stay with their initialism: `RGBA8` is `rgba8`, P-431); the block is `http2 { }`.
 * `5.seconds` is a `go.time.Duration`, not a Kotlin `Duration`. It comes from `gokotlin.concurrent` (`import gokotlin.concurrent.seconds`, or `gokotlin.concurrent.*`), the one declaration of the durations, so `import gokotlin.http.*` and `import gokotlin.concurrent.*` together are not ambiguous. Without the import the error says which one to add: `Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)`.
 * Tic-tac-toe over HTTP with this DSL and a mutex is the e2e test `tests/e2e/http_dsl` in the repository.
 
@@ -21506,7 +21509,7 @@ gokt init ws --workspace  # Gradle root for several projects; then in ws/:
 gokt add lib core ; gokt add app api --uses core ; gokt add dep api core
 gokt add app tool2 --move-root tool  # in a single project: move it into tool/, the root becomes a workspace
 gokt run [-- args]        # build + run; exits with the program's exit code, no `exit status` line (P-167)
-gokt build                # Kotlin -> gen/ (diagnostics: file.kt:line:col: error: ...)
+gokt build                # Kotlin -> gen/ (diagnostics: file.kt:line:col: error: ...); the generated Go is type-checked (~0.2 s warm): `internal error: the compiler generated Go that does not type-check` is a gokotlin bug to report, exit 1; GOKT_TYPECHECK=0 skips the check (P-426)
 gokt build --prod         # release build: closed world (one-implementation interface calls become recv.(*K).M(); prod.devirtualize: false turns it off; hazard: hand-written Go implementing a Kotlin interface) and copies prod.pgo of gokt.yaml (a Go PGO profile) to gen/cmd/<app>/default.pgo; --pgo=<file|off> per build; opt-in, a dev build removes it; GOKT_VERBOSE=1 prints the direct-call count
 gokt test [-- -v -run X]  # kotlin.test via go test; a package after -- narrows it: gokt test -- -count=1 ./gen/app/util/
 gokt bind                 # write Go binding stubs (imports of sources and tests)
