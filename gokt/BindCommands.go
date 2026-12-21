@@ -277,7 +277,7 @@ func BindStubsCommand(args []string) int {
 	binder := NewGoBinder(root, work, _t7, transitive, _t8, _t9, _t10, _t11, _t12, ExtSourcesOf(_t14), func(line string) {
 //line ../../../src/main/kotlin/BindCommands.kt:67:110
 		Eprintln(line)
-	})
+	}, nil)
 	var _t15 bool
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
 	var _t16 int
@@ -323,7 +323,7 @@ func BindStubsCommand(args []string) int {
 //line ../../../src/main/kotlin/BindCommands.kt:70:58
 		_t21 := Absolute(out)
 //line ../../../src/main/kotlin/BindCommands.kt:70:26
-		_t22 := binder.StubsFor(_t20, _t21, []string{})
+		_t22 := binder.StubsFor(_t20, _t21, []string{}, false)
 //line ../../../src/main/kotlin/BindCommands.kt:70:9
 		for _, f := range _t22 {
 //line ../../../src/main/kotlin/BindCommands.kt:70:74

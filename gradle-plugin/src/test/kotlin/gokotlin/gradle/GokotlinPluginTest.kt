@@ -383,6 +383,31 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `a new require in go_mod reruns goktStubs and its stubs exist without an import, GOKT_IDE_STUBS=0 takes them away (P-435)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktStubs").build(), ":goktStubs"))
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(runner(project, "goktStubs").build(), ":goktStubs"))
+        val dep = dir.resolve("dep").toFile()
+        dep.resolve("go.mod").also { it.parentFile.mkdirs() }.writeText("module example.com/dep\n\ngo 1.26\n")
+        dep.resolve("dep.go").writeText("package dep\n\nfunc Hello() string { return \"hi\" }\n")
+        dep.resolve("sub").mkdirs()
+        dep.resolve("sub/sub.go").writeText("package sub\n\nfunc Sub() int { return 1 }\n")
+        edit(project.resolve("go.mod")) { it + "\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ../dep\n" }
+        val again = runner(project, "goktStubs").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(again, ":goktStubs"), "go.mod is an input: ${again.output}")
+        assertTrue(project.resolve("build/gokt/bindings/go/example.com/dep.kt").isFile, "the root package of the new requirement, no import")
+        assertTrue(project.resolve("build/gokt/bindings/go/example.com/dep/sub.kt").isFile, "its first-level package")
+        // the IDE model resolves a file that imports them (the import is written after the stubs exist)
+        project.resolve("src/main/kotlin/UsesDep.kt").writeText("import go.example.com.dep.hello\nimport go.example.com.dep.sub.sub\n\nfun usesDep(): String = hello() + sub()\n")
+        assertEquals(emptyList<String>(), probe(project))
+        project.resolve("src/main/kotlin/UsesDep.kt").delete()
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktStubs", env = mapOf("GOKT_IDE_STUBS" to "0")).build(), ":goktStubs"), "GOKT_IDE_STUBS is an input")
+        assertFalse(project.resolve("build/gokt/bindings/go/example.com/dep.kt").exists(), "off for the run")
+        assertTrue(project.resolve("build/gokt/bindings/go/strings.kt").isFile)
+    }
+
+    @Test
     fun `goktBuild and goktStubs come from the build cache after the outputs are gone, also in another checkout (P-48)`(@TempDir dir: Path) {
         toolchainPresent()
         val cache = dir.resolve("build-cache").toFile()

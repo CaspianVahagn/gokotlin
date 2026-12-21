@@ -224,7 +224,7 @@ class GokotlinPlugin : Plugin<Project> {
         }
         // the environment that changes what `go list` finds (Q36): inputs of the tasks that bind (P-48)
         val goEnvironmentValue = project.provider {
-            listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY", "GOKT_BIND_TRANSITIVE", "GOKT_TAGS").joinToString("\n") { "$it=${System.getenv(it).orEmpty()}" }
+            listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY", "GOKT_BIND_TRANSITIVE", "GOKT_TAGS", "GOKT_IDE_STUBS").joinToString("\n") { "$it=${System.getenv(it).orEmpty()}" }
         }
         val goVersionValue = project.providers.of(GoVersionSource::class.java) {}
         val projectDir = layout.projectDirectory.asFile

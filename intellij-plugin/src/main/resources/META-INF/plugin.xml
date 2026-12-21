@@ -19,7 +19,13 @@
               topic="com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImportListener"/>
   </projectListeners>
 
+  <applicationListeners>
+    <listener class="gokotlin.intellij.GoktAutoSyncDocumentListener"
+              topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
+  </applicationListeners>
+
   <extensions defaultExtensionNs="com.intellij">
+    <vfs.asyncListener implementation="gokotlin.intellij.GoktAutoSyncFileListener"/>
     <postStartupActivity implementation="gokotlin.intellij.GoktSdkStartupActivity"/>
     <sdkType implementation="gokotlin.intellij.GoktSdkType"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>

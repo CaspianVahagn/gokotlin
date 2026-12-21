@@ -30,6 +30,8 @@ class GoktYaml(
     val prodPgoLine: Int = 0,
     /** `prod.devirtualize` (P-401, ADR-0057): whether `gokt build --prod` compiles the program as a closed world (direct calls for one-implementation types); default true. */
     val prodDevirtualize: Boolean = true,
+    /** `bind.ide` (P-435): whether the stubs for the IDE include the root and first-level packages of the direct requirements of `go.mod`; default true. */
+    val bindIde: Boolean = true,
 ) {
     companion object {
         const val FILE = "gokt.yaml"
@@ -38,7 +40,7 @@ class GoktYaml(
         const val RESOURCES = "src/main/resources"
         /** The test fixtures (P-296, ADR-0052): a convention like [RESOURCES], not a setting. */
         const val TEST_FIXTURES = "src/testFixtures/kotlin"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "bind.ide", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
 
         /** The settings in the directory [dir] (`gokt.yaml`), the defaults when there is no such regular file. */
         fun load(dir: String): GoktYaml {
@@ -65,6 +67,7 @@ class GoktYaml(
             var prodPgo: String? = null
             var prodPgoLine = 0
             var prodDevirtualize = true
+            var ide = true
             for (entry in tree.entries) {
                 val key = entry.key
                 val line = entry.line
@@ -75,12 +78,13 @@ class GoktYaml(
                     "program" -> program = checkProgram(line, scalar(line, key, value))
                     "dependencies" -> dependencies = checkDependencies(line, value)
                     "bind" -> {
-                        if (value !is YamlMap) yamlFail(line, "'bind' needs nested keys (transitive, extra, nonNull)")
+                        if (value !is YamlMap) yamlFail(line, "'bind' needs nested keys (transitive, extra, ide, nonNull)")
                         for (e in value.entries) {
                             when (e.key) {
                                 "transitive" -> transitive = bool(e.line, "bind.transitive", scalar(e.line, "bind.transitive", e.node))
                                 "extra" -> extra = list(e.line, "bind.extra", e.node).map { checkImport(e.line, it) }.distinct().sorted()
                                 "nonNull" -> nonNull = list(e.line, "bind.nonNull", e.node).map { checkSymbol(e.line, it) }.distinct().sorted()
+                                "ide" -> ide = bool(e.line, "bind.ide", scalar(e.line, "bind.ide", e.node))
                                 else -> yamlFail(e.line, "unknown key 'bind.${e.key}' (known: ${KEYS.joinToString()})")
                             }
                         }
@@ -107,7 +111,7 @@ class GoktYaml(
                 }
             }
             if (test == source) yamlFail(tree.entries.first { it.key == "test" }.line, "'test' and 'source' are the same directory '$source'")
-            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize)
+            return GoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize, ide)
         }
 
         /** `prod.pgo`: a file relative to the project (`..` allowed, as for `dependencies` paths), written with `/`. */

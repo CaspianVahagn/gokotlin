@@ -50,6 +50,9 @@ class ProjectConfigTest {
         assertEquals(listOf("crypto/x509", "net/url"), flow.bindExtra, "distinct")
         assertEquals(emptyList<String>(), ProjectConfig.parse("bind:\n  extra: []\n").bindExtra)
         assertEquals(emptyList<String>(), ProjectConfig.parse("bind:\n  extra:\n").bindExtra)
+        assertEquals(true, ProjectConfig.parse("").bindIde, "P-435: on by default")
+        assertEquals(false, ProjectConfig.parse("bind:\n  ide: false\n").bindIde)
+        assertEquals(true, ProjectConfig.parse("bind:\n  ide: true\n  extra: [net/url]\n").bindIde)
         assertEquals(listOf("fast", "sqlite_fts5"), ProjectConfig.parse("build:\n  tags: [sqlite_fts5, fast, fast]\n").buildTags, "P-128: sorted and distinct")
         assertEquals(listOf("a", "b.c"), ProjectConfig.parse("build:\n  tags:\n    - b.c\n    - a\n").buildTags)
         assertEquals(emptyList<String>(), ProjectConfig.parse("source: a\n").buildTags)
@@ -63,7 +66,7 @@ class ProjectConfigTest {
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, bind.ide, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",

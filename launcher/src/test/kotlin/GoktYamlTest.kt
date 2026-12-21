@@ -39,6 +39,9 @@ class GoktYamlTest {
         assertEquals(listOf("crypto/x509", "net/url"), flow.bindExtra, "distinct")
         assertEquals(emptyList<String>(), GoktYaml.parse("bind:\n  extra: []\n").bindExtra)
         assertEquals(emptyList<String>(), GoktYaml.parse("bind:\n  extra:\n").bindExtra)
+        assertEquals(true, GoktYaml.parse("").bindIde, "P-435: on by default")
+        assertEquals(false, GoktYaml.parse("bind:\n  ide: false\n").bindIde)
+        assertEquals(true, GoktYaml.parse("bind:\n  ide: true\n  extra: [net/url]\n").bindIde)
         assertEquals(listOf("fast", "sqlite_fts5"), GoktYaml.parse("build:\n  tags: [sqlite_fts5, fast, fast]\n").buildTags, "sorted and distinct")
         assertEquals(listOf("a", "b.c"), GoktYaml.parse("build:\n  tags:\n    - b.c\n    - a\n").buildTags)
         assertEquals(emptyList<String>(), GoktYaml.parse("source: a\n").buildTags)
@@ -53,7 +56,7 @@ class GoktYamlTest {
     @Test
     fun `every problem names its line`() {
         val cases = listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, bind.ide, build.tags, prod.pgo, prod.devirtualize, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",

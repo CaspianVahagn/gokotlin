@@ -11,6 +11,7 @@ import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VfsUtil
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
@@ -63,26 +64,61 @@ object GoktSyncRunner {
         runSync(project, base, dirs, 0, reimport)
     }
 
+    /**
+     * P-436: one `goktSync` for [dir] after a change of go.mod, gokt.yaml or an `import go.*` line. False when a sync of the project is already in flight
+     * (the caller tries again); otherwise [onDone] runs on the EDT after the run and the refresh, with a re-import in between when
+     * [GoktAutoSyncPlan.reimportNeeded]. The re-import is ours: its import-finished event runs nothing (no loop).
+     */
+    fun runAuto(project: Project, dir: Path, onDone: () -> Unit): Boolean {
+        val base = project.basePath ?: return true
+        if (!running.add(base)) return false
+        runSync(project, base, listOf(dir), 0, false, AutoRun(GoktAutoSyncPlan.snapshot(dir), onDone))
+        return true
+    }
+
+    private class AutoRun(val before: GoktSyncSnapshot, val onDone: () -> Unit)
+
     /** The Gradle project directories that are gokotlin projects, in module order without duplicates. */
     private fun gokotlinProjectDirs(project: Project): List<Path> =
         ModuleManager.getInstance(project).modules.filter { GoktModuleSdk.isGoktProjectModule(it) }
             .mapNotNull { ExternalSystemApiUtil.getExternalProjectPath(it) }.map { Path.of(it) }.distinct()
             .filter { GoktModuleSdk.isGoktProjectDir(it) }
 
-    private fun runSync(project: Project, base: String, dirs: List<Path>, index: Int, reimport: Boolean) {
-        if (index >= dirs.size || project.isDisposed) return finish(project, base, dirs, reimport, index >= dirs.size)
+    private fun runSync(project: Project, base: String, dirs: List<Path>, index: Int, reimport: Boolean, auto: AutoRun? = null) {
+        if (index >= dirs.size || project.isDisposed) return finish(project, base, dirs, reimport, index >= dirs.size, auto)
         val settings = ExternalSystemTaskExecutionSettings().apply {
             externalProjectPath = dirs[index].toString()
             taskNames = listOf("goktSync")
             externalSystemIdString = gradle.id
         }
         ExternalSystemUtil.runTask(settings, DefaultRunExecutor.EXECUTOR_ID, project, gradle, object : TaskCallback {
-            override fun onSuccess() = runSync(project, base, dirs, index + 1, reimport)
-            override fun onFailure() = finish(project, base, dirs, reimport = false, completed = false) // the failure is in the Build window; no re-import on top
+            override fun onSuccess() = runSync(project, base, dirs, index + 1, reimport, auto)
+            override fun onFailure() = finish(project, base, dirs, reimport = false, completed = false, auto = auto) // the failure is in the Build window; no re-import on top
         }, ProgressExecutionMode.IN_BACKGROUND_ASYNC, false)
     }
 
-    private fun finish(project: Project, base: String, dirs: List<Path>, reimport: Boolean, completed: Boolean) {
+    private fun finishAuto(project: Project, base: String, dir: Path, completed: Boolean, auto: AutoRun) {
+        running.remove(base)
+        if (project.isDisposed) return
+        // off the EDT: a synchronous recursive refresh so the indexer sees the new stub files at once, then the decision on what the run changed
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val lfs = LocalFileSystem.getInstance()
+            val files = GoktAutoSyncPlan.refreshPaths.mapNotNull { lfs.refreshAndFindFileByNioFile(dir.resolve(it)) }
+            if (files.isNotEmpty()) VfsUtil.markDirtyAndRefresh(false, true, true, *files.toTypedArray())
+            val reimport = GoktAutoSyncPlan.reimportNeeded(auto.before, GoktAutoSyncPlan.snapshot(dir), completed)
+            ApplicationManager.getApplication().invokeLater {
+                if (project.isDisposed) return@invokeLater
+                if (reimport) {
+                    reimporting.add(base)
+                    ExternalSystemUtil.refreshProject(dir.toString(), com.intellij.openapi.externalSystem.importing.ImportSpecBuilder(project, gradle))
+                }
+                auto.onDone()
+            }
+        }
+    }
+
+    private fun finish(project: Project, base: String, dirs: List<Path>, reimport: Boolean, completed: Boolean, auto: AutoRun? = null) {
+        if (auto != null) return finishAuto(project, base, dirs[0], completed, auto)
         running.remove(base)
         if (project.isDisposed) return
         val files = dirs.flatMap { d -> GoktSyncPlan.generatedDirs.map { d.resolve(it) } }.map { it.toFile() }

@@ -657,4 +657,111 @@ class BinderTest {
         assertEquals(3, calls(counter), "another closure must miss")
         assertEquals(listOf("gokt: bind cache miss example.com/dep/x"), logs)
     }
+
+    // ---------------------------------------------------------------- the stubs for the IDE of the required modules (P-435)
+
+    /** A fake `gokt-bind` that writes a bind JSON with a path and a name per package (so that stubs are generated). */
+    private fun stubBind(dir: String): String {
+        val script = join(dir, "bin", "gokt-bind")
+        write(
+            script,
+            "#!/bin/sh\nout=\"\"\nwhile [ \$# -gt 0 ]; do\n  case \"\$1\" in\n    -dir) shift ;;\n    -out) out=\"\$2\"; shift ;;\n    -tags) shift ;;\n" +
+                "    -*) ;;\n    *) printf '{\"schemaVersion\":1,\"path\":\"%s\",\"name\":\"p\"}\\n' \"\$1\" > \"\$out/\$(echo \"\$1\" | tr / _).json\" ;;\n  esac\n  shift\ndone\n",
+        )
+        chmod(script, go.os.FileMode("755".toInt(8)))
+        return script
+    }
+
+    private fun goPackage(dir: String, path: String, name: String = path.substringAfterLast("/")) = write(join(dir, path, "$name.go"), "package $name\n\nfunc F() {}\n")
+
+    /** `example.com/dep` (root, `a`, `b`, a deeper `a/deep`, `internal/i`, `testdata/t`, `example/e`, `cmd/tool` and `m`, a main package), required directly, and `example.com/ind` required `// indirect`. */
+    private fun ideFixture(dir: String): String {
+        write(join(dir, "dep", "go.mod"), "module example.com/dep\n\ngo 1.26\n")
+        write(join(dir, "dep", "dep.go"), "package dep\n\nfunc F() {}\n")
+        for (p in listOf("a", "b", "a/deep", "internal/i", "testdata/t", "example/e", "examples/f", "cmd/tool")) goPackage(join(dir, "dep"), p)
+        write(join(dir, "dep", "m", "m.go"), "package main\n\nfunc main() {}\n")
+        write(join(dir, "ind", "go.mod"), "module example.com/ind\n\ngo 1.26\n")
+        write(join(dir, "ind", "ind.go"), "package ind\n\nfunc F() {}\n")
+        val mod = join(dir, "app")
+        write(
+            join(mod, "go.mod"),
+            "module example.com/app\n\ngo 1.26\n\nrequire (\n\texample.com/dep v0.0.0\n\texample.com/ind v0.0.0 // indirect\n)\n\nreplace example.com/dep => ../dep\n\nreplace example.com/ind => ../ind\n",
+        )
+        return mod
+    }
+
+    private fun ideBinder(mod: String, script: String, ide: IdeStubs?, logs: MutableList<String>): GoBinder =
+        GoBinder(mod, join(mod, "build", "gokt"), join(mod, "build", "gokt", "cache"), true, emptyList(), emptyList(), emptyList(), offline + listOf("GOKT_BIND=$script"), "go1.27.2", emptyList(), { line -> logs.add(line) }, ide)
+
+    @Test
+    fun `the root and first-level packages of a direct requirement are stubbed without an import, indirect modules, internal, testdata, examples, cmd and main are not (P-435)`() {
+        val dir = tempDir()
+        val mod = ideFixture(dir)
+        val out = join(dir, "out")
+        val logs = ArrayList<String>()
+        val files = ideBinder(mod, stubBind(dir), IdeStubs(emptyList()), logs).stubsFor(BindRequest(emptyList(), emptyList()), out, emptyList(), true)
+        assertEquals(emptyList<String>(), files, "nothing is part of a compile")
+        assertEquals(listOf("go/example.com/dep.kt", "go/example.com/dep/a.kt", "go/example.com/dep/b.kt"), relativeFiles(out).filter { it.endsWith(".kt") }, logs.joinToString("\n"))
+    }
+
+    @Test
+    fun `the IDE's packages are written only for the IDE and the compile's files are the same bytes with and without them (P-435)`() {
+        val dir = tempDir()
+        val mod = ideFixture(dir)
+        val script = stubBind(dir)
+        val request = BindRequest(listOf("example.com/dep/a"), emptyList())
+        val plain = join(dir, "plain")
+        val withIde = join(dir, "ide")
+        val plainFiles = ideBinder(mod, script, null, ArrayList()).stubsFor(request, plain, emptyList(), true)
+        val ideFiles = ideBinder(mod, script, IdeStubs(emptyList()), ArrayList()).stubsFor(request, withIde, emptyList(), true)
+        assertEquals(listOf("go/example.com/dep/a.kt"), plainFiles.map { relSlash(plain, it) })
+        assertEquals(plainFiles.map { relSlash(plain, it) }, ideFiles.map { relSlash(withIde, it) }, "what a compile is given")
+        assertEquals(readText(plainFiles[0]), readText(ideFiles[0]))
+        assertEquals(listOf("go/example.com/dep.kt", "go/example.com/dep/a.kt", "go/example.com/dep/b.kt"), relativeFiles(withIde).filter { it.endsWith(".kt") })
+        assertEquals(listOf("go/example.com/dep/a.kt"), relativeFiles(plain).filter { it.endsWith(".kt") })
+        // not asked for the IDE (the compile's own stubs directory): none
+        val compile = join(dir, "compile")
+        ideBinder(mod, script, IdeStubs(emptyList()), ArrayList()).stubsFor(request, compile)
+        assertEquals(listOf("go/example.com/dep/a.kt"), relativeFiles(compile).filter { it.endsWith(".kt") })
+        // turned off again: the IDE's files are removed
+        ideBinder(mod, script, null, ArrayList()).stubsFor(request, withIde, emptyList(), true)
+        assertEquals(listOf("go/example.com/dep/a.kt"), relativeFiles(withIde).filter { it.endsWith(".kt") })
+    }
+
+    @Test
+    fun `a module of the skip list, one over the cap and one that is not in the module cache are not (all) stubbed, with a note, and never fail (P-435)`() {
+        val dir = tempDir()
+        val mod = ideFixture(dir)
+        val script = stubBind(dir)
+        val skipped = join(dir, "skipped")
+        ideBinder(mod, script, IdeStubs(listOf("example.com/dep")), ArrayList()).stubsFor(BindRequest(emptyList(), emptyList()), skipped, emptyList(), true)
+        assertEquals(emptyList<String>(), relativeFiles(skipped).filter { it.endsWith(".kt") })
+
+        val capped = join(dir, "capped")
+        val logs = ArrayList<String>()
+        ideBinder(mod, script, IdeStubs(emptyList(), 2), logs).stubsFor(BindRequest(emptyList(), emptyList()), capped, emptyList(), true)
+        assertEquals(listOf("go/example.com/dep.kt"), relativeFiles(capped).filter { it.endsWith(".kt") })
+        assertEquals(listOf("gokt: IDE stubs of example.com/dep: 3 packages are over the limit of 2, only the root package is stubbed (bind.extra names more)"), logs)
+
+        // a requirement that is not downloaded (offline): a note, the others are stubbed
+        write(join(mod, "go.mod"), readText(join(mod, "go.mod")).replace("example.com/ind v0.0.0 // indirect", "example.com/ind v0.0.0 // indirect\n\texample.org/gone v1.0.0"))
+        val offline = join(dir, "offline")
+        val again = ArrayList<String>()
+        ideBinder(mod, script, IdeStubs(emptyList()), again).stubsFor(BindRequest(emptyList(), emptyList()), offline, emptyList(), true)
+        assertEquals(3, relativeFiles(offline).count { it.endsWith(".kt") })
+        assertTrue(again.any { it.contains("IDE stubs of example.org/gone skipped") || it.contains("IDE stubs skipped") }, again.joinToString("\n"))
+    }
+
+    @Test
+    fun `the selection takes the root and the first level, drops internal, testdata, vendor, examples, cmd, main packages and underscore names, and caps (P-435)`() {
+        fun c(vararg p: String) = p.map { IdeCandidate(it, it.substringAfterLast("/")) }
+        val m = "example.com/m"
+        val all = c(m, "$m/a", "$m/b", "$m/a/deep", "$m/internal", "$m/testdata", "$m/vendor", "$m/example", "$m/examples", "$m/cmd", "$m/_x") + listOf(IdeCandidate("$m/tool", "main"), IdeCandidate("other.com/x", "x"))
+        assertEquals(listOf(m, "$m/a", "$m/b"), idePackageSelection(m, all, 40).packages)
+        assertEquals(null, idePackageSelection(m, all, 3).note)
+        val over = idePackageSelection(m, all, 2)
+        assertEquals(listOf(m), over.packages)
+        assertEquals("3 packages are over the limit of 2, only the root package is stubbed (bind.extra names more)", over.note)
+        assertEquals(emptyList<String>(), idePackageSelection(m, c("$m/a", "$m/b", "$m/c"), 2).packages, "over the cap and no root package")
+    }
 }

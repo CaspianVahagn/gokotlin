@@ -17,6 +17,7 @@ class ConfigException(message: String) : RuntimeException(message)
  * bind:
  *   transitive: true          # bind the packages that the API of the imported ones names (P-19); false: only the imported ones
  *   extra: [crypto/x509]      # more Go packages to bind completely (one per item); also as a block list
+ *   ide: true                 # P-435: stubs of the root and first-level packages of the direct requirements of go.mod for the IDE, before any import (default true; false: none)
  *   nonNull: [charm.land/lipgloss/v2.Color]   # Go functions, methods (`Type.Method`) and package variables whose results are non-null in the stubs (P-160, ADR-0048)
  * build:
  *   tags: [fast, sqlite_fts5] # Go build tags (P-128): the binder sees the files of the Go packages per tag, `go run` / `go test` get `-tags`
@@ -59,6 +60,8 @@ class ProjectConfig(
     val prodPgoLine: Int = 0,
     /** `prod.devirtualize` (P-401, ADR-0057): whether `gokt build --prod` compiles the program as a closed world (direct calls for one-implementation types); default true. */
     val prodDevirtualize: Boolean = true,
+    /** `bind.ide` (P-435): whether the stubs for the IDE include the root and first-level packages of the direct requirements of `go.mod`; default true. */
+    val bindIde: Boolean = true,
 ) {
     /**
      * One item of `dependencies`: either [path] (a gokotlin project on disk, `/`-separated, relative to the project, `..` allowed) or [module] and [version] (a Go module path and a
@@ -77,7 +80,7 @@ class ProjectConfig(
         const val RESOURCES = "src/main/resources"
         /** The test fixtures (P-296, ADR-0052): Kotlin sources that only a test build compiles, ordinary Go files of their packages; a convention, not a setting. */
         const val TEST_FIXTURES = "src/testFixtures/kotlin"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "bind.ide", "build.tags", "prod.pgo", "prod.devirtualize", "program", "dependencies")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */
         fun load(root: Path): ProjectConfig {
@@ -101,6 +104,7 @@ class ProjectConfig(
             var prodPgo: String? = null
             var prodPgoLine = 0
             var prodDevirtualize = true
+            var ide = true
             for ((key, entry) in tree.entries) {
                 val (line, value) = entry
                 when (key) {
@@ -109,12 +113,13 @@ class ProjectConfig(
                     "program" -> program = checkProgram(line, scalar(line, key, value))
                     "dependencies" -> dependencies = checkDependencies(line, value)
                     "bind" -> {
-                        val bind = value as? Node.Map ?: fail(line, "'bind' needs nested keys (transitive, extra, nonNull)")
+                        val bind = value as? Node.Map ?: fail(line, "'bind' needs nested keys (transitive, extra, ide, nonNull)")
                         for ((k, e) in bind.entries) {
                             when (k) {
                                 "transitive" -> transitive = bool(e.first, "bind.transitive", scalar(e.first, "bind.transitive", e.second))
                                 "extra" -> extra = list(e.first, "bind.extra", e.second).map { checkImport(e.first, it) }.distinct().sorted()
                                 "nonNull" -> nonNull = list(e.first, "bind.nonNull", e.second).map { checkSymbol(e.first, it) }.distinct().sorted()
+                                "ide" -> ide = bool(e.first, "bind.ide", scalar(e.first, "bind.ide", e.second))
                                 else -> fail(e.first, "unknown key 'bind.$k' (known: ${KEYS.joinToString()})")
                             }
                         }
@@ -142,7 +147,7 @@ class ProjectConfig(
                 }
             }
             if (test == source) fail(tree.entries.getValue("test").first, "'test' and 'source' are the same directory '$source'")
-            return ProjectConfig(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize)
+            return ProjectConfig(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize, ide)
         }
 
         /** `prod.pgo`: a file relative to the project (`..` allowed, as for `dependencies` paths), written with `/`. */

@@ -218,6 +218,8 @@ class GoBinder(
     val goVersion: String?,
     val ext: List<ExtSource>,
     val log: (String) -> Unit,
+    /** P-435: the stubs for the IDE of the required modules ([IdeStubs]); null: none. */
+    val ide: IdeStubs? = null,
 ) {
     private val verbose = envValue("GOKT_VERBOSE") == "1"
     private val shownCacheLines = mutableSetOf<String>()
@@ -498,17 +500,19 @@ class GoBinder(
      * The stub files of [request] written below [into] (`go/...` and `gokotlin-ext/...`), sorted, the extension files last (`GoBindings.stubsFor`); none, and nothing written,
      * when it names no Go package. [testOnly]: the Go packages that only the tests import (P-266), whose `bind.nonNull` warnings are not said.
      */
-    fun stubsFor(request: BindRequest, into: String, testOnly: List<String> = emptyList()): List<String> {
+    fun stubsFor(request: BindRequest, into: String, testOnly: List<String> = emptyList(), forIde: Boolean = false): List<String> {
         val extFiles = ext.filter { it.name in request.extensions }
         val packages = request.packages
-        if (packages.isEmpty()) return emptyList()
-        var json = bind(packages)
+        // P-435: the packages of the required modules that the IDE reads (`forIde` and not disabled); never part of what a compile is given
+        val idePackages = if (forIde && ide != null) idePackagesOf(packages) else emptyMap()
+        if (packages.isEmpty() && idePackages.isEmpty()) return emptyList()
+        var json = if (packages.isEmpty()) emptyList() else bind(packages)
         // an interface that extends an interface of another standard package (Q168) needs that package bound
         val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
         if (extra.isNotEmpty()) json = bind((packages + extra).sorted())
         // P-19 (Q156): the packages that the exported API of the bound packages names get full stubs too, one level deep
         var bound = (packages + extra).distinct()
-        if (transitive) {
+        if (transitive && json.isNotEmpty()) {
             val deeper = referencedPackages(json).filter { it !in bound }
             if (deeper.isNotEmpty()) {
                 try {
@@ -528,8 +532,80 @@ class GoBinder(
             } catch (e: BindProblem) {
                 throw BindProblem("bind.extra of gokt.yaml: ${e.message}")
             }
+            bound = all
         }
-        return writeStubs(json, into, testOnly, request.qualifiers) + writeExtensions(into, extFiles)
+        val ideJson = try {
+            ideJsonOf(idePackages.mapValues { (_, v) -> v.filter { it !in bound } }.filter { it.value.isNotEmpty() }, bound)
+        } catch (e: BinderUnknown) {
+            // no binder here: the IDE's extras are not worth a failure of a build that needs none (a build without imports binds nothing)
+            if (packages.isNotEmpty()) throw e
+            if (verbose) message("IDE stubs skipped: ${e.message}")
+            emptyList()
+        }
+        return writeStubs(json, into, testOnly, request.qualifiers, ideJson) + (if (packages.isEmpty()) emptyList() else writeExtensions(into, extFiles))
+    }
+
+    /**
+     * P-435: the bind JSON of the IDE-only packages [wanted] (with the compile's [bound] ones, as the stubs of the whole are generated together); a package that cannot be bound
+     * is left out of the IDE's set with a note, never an error: all of them at once, else module by module.
+     */
+    private fun ideJsonOf(wanted: Map<String, List<String>>, bound: List<String>): List<String> {
+        val all = ArrayList<String>()
+        for (m in wanted.keys.sorted()) all.addAll(wanted[m]!!)
+        if (all.isEmpty()) return emptyList()
+        try {
+            return bind((bound + all).distinct().sorted())
+        } catch (e: BindProblem) {
+            if (wanted.size == 1) {
+                message("IDE stubs skipped: ${(e.message ?: "").lines().firstOrNull()}")
+                return emptyList()
+            }
+        }
+        val kept = ArrayList<String>()
+        for (m in wanted.keys.sorted()) {
+            val group = wanted[m]!!
+            try {
+                bind((bound + kept + group).distinct().sorted())
+                kept.addAll(group)
+            } catch (e: BindProblem) {
+                message("IDE stubs of $m skipped: ${(e.message ?: "").lines().firstOrNull()}")
+            }
+        }
+        return if (kept.isEmpty()) emptyList() else bind((bound + kept).distinct().sorted())
+    }
+
+    /**
+     * P-435: the packages of the direct requirements of `go.mod` that the stubs for the IDE get, besides [bound] ones: for each module (not `// indirect`, not `rt`, not
+     * [IdeStubs.skipModules]) its root package and its first-level packages ([idePackageSelection]). A module that is not in the Go module cache is skipped with a note (no
+     * download, never an error). Per module, sorted, distinct.
+     */
+    private fun idePackagesOf(bound: List<String>): Map<String, List<String>> {
+        val policy = ide ?: return emptyMap()
+        val r = go(root, listOf("list", "-m", "-e", "-f", "{{.Path}}\t{{.Main}}\t{{.Indirect}}\t{{.Dir}}", "all"))
+        if (r.exit != 0) {
+            message("IDE stubs skipped: go list -m all failed: ${r.stderr.lines().firstOrNull { it.isNotBlank() } ?: ""}")
+            return emptyMap()
+        }
+        val out = LinkedHashMap<String, List<String>>()
+        for (line in r.stdout.lines()) {
+            val f = line.split("\t")
+            if (f.size < 4 || f[1] == "true" || f[2] == "true" || f[0] == RT_MODULE || f[0] in policy.skipModules) continue
+            if (f[3].isEmpty() || !isDirectory(f[3])) {
+                message("IDE stubs of ${f[0]} skipped: the module is not in the Go module cache (go mod download ${f[0]})")
+                continue
+            }
+            val listed = go(root, listOf("list", "-e") + tagFlag() + listOf("-f", "{{.ImportPath}}\t{{.Name}}\t{{if or .Error .DepsErrors}}e{{end}}", f[0] + "/...")).stdout
+            val packages = ArrayList<IdeCandidate>()
+            for (l in listed.lines()) {
+                val c = l.split("\t")
+                if (c.size >= 2 && c[0].isNotEmpty() && !(c.size >= 3 && c[2] == "e")) packages.add(IdeCandidate(c[0], c[1]))
+            }
+            val selection = idePackageSelection(f[0], packages, policy.cap)
+            if (selection.note != null) message("IDE stubs of ${f[0]}: ${selection.note}")
+            val own = selection.packages.filter { it !in bound }.distinct().sorted()
+            if (own.isNotEmpty()) out[f[0]] = own
+        }
+        return out
     }
 
     private fun bindPackageOf(file: String): BindPackage = try {
@@ -556,7 +632,7 @@ class GoBinder(
      * The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted. [qualifiers]: the
      * packages imported as a qualifier (P-303), listed in [outDir]`/`[QUALIFIERS_FILE] for the readiness check (none: no file).
      */
-    private fun writeStubs(json: List<String>, outDir: String, testOnly: List<String>, qualifiers: List<String>): List<String> {
+    private fun writeStubs(json: List<String>, outDir: String, testOnly: List<String>, qualifiers: List<String>, ideJson: List<String> = emptyList()): List<String> {
         val set = stubSet(json, qualifiers)
         for (w in set.warnings) if (shownWarnings.add(w) && !nonNullTestOnly(w, testOnly)) message(w)
         val written = ArrayList<String>()
@@ -565,7 +641,20 @@ class GoBinder(
             writeIfChanged(target, f.text)
             written.add(target)
         }
-        pruneTree(join(outDir, "go"), written, true)
+        // P-435: the IDE-only stubs are the files of the whole set that the compile's own set does not have; the compile's files are written from its own set, so they are the same
+        // bytes with or without the IDE's, and only they are returned
+        val kept = ArrayList(written)
+        if (ideJson.isNotEmpty()) {
+            val all = stubSet(ideJson, qualifiers)
+            val own = written.toSet()
+            for (f in all.files) {
+                val target = join(outDir, f.path)
+                if (target in own) continue
+                writeIfChanged(target, f.text)
+                kept.add(target)
+            }
+        }
+        pruneTree(join(outDir, "go"), kept, true)
         val list = join(outDir, QUALIFIERS_FILE)
         if (qualifiers.isNotEmpty()) writeIfChanged(list, qualifiers.joinToString("") { "$it\n" }) else if (isRegularFile(list)) remove(list)
         return written.sorted()
@@ -1100,4 +1189,40 @@ private fun pruneDir(dir: String, kept: Set<String>, removeEmptyRoot: Boolean, i
     }
     if (isRoot && !removeEmptyRoot) return
     if (listNames(dir).isEmpty()) remove(dir)
+}
+
+/** P-435: the stubs for the IDE of the required modules: [skipModules] are not stubbed (their Kotlin API exists: `dependencies:`), [cap] is the most packages of one module. */
+class IdeStubs(val skipModules: List<String>, val cap: Int = IDE_PACKAGE_CAP)
+
+/** P-435: the most packages of one required module that the IDE's stubs hold; a module with more gets its root package only. */
+const val IDE_PACKAGE_CAP = 40
+
+/** A package of `go list` of a module: its import path and its package name. */
+class IdeCandidate(val path: String, val name: String)
+
+/** The packages of one module that the IDE gets ([packages], sorted) and the line that tells why not all of them ([note], else null). */
+class IdeSelection(val packages: List<String>, val note: String?)
+
+/**
+ * P-435: of the [candidates] (the packages `go list <module>/...` names) the root package and the first-level ones: the import path is [module] or has one more segment. Not
+ * `internal`, `testdata`, `vendor`, `example` / `examples`, `cmd`, a package `main`, nor a path with a segment starting with `_` or `.`. More than [cap] of them: the root package alone, with a note.
+ */
+fun idePackageSelection(module: String, candidates: List<IdeCandidate>, cap: Int): IdeSelection {
+    val skipped = listOf("internal", "testdata", "vendor", "example", "examples", "cmd")
+    val chosen = ArrayList<String>()
+    var root = false
+    for (c in candidates) {
+        if (c.name == "main") continue
+        val rest = if (c.path == module) "" else if (c.path.startsWith("$module/")) c.path.substring(module.length + 1) else continue
+        if (rest.isNotEmpty() && rest.contains("/")) continue
+        if (rest.isNotEmpty() && (rest in skipped || rest.startsWith("_") || rest.startsWith("."))) continue
+        if (rest.isEmpty()) root = true
+        chosen.add(c.path)
+    }
+    chosen.sort()
+    if (chosen.size > cap) {
+        val only = if (root) listOf(module) else emptyList()
+        return IdeSelection(only, "${chosen.size} packages are over the limit of $cap, only the root package is stubbed (bind.extra names more)")
+    }
+    return IdeSelection(chosen, null)
 }

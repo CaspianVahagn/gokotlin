@@ -28,7 +28,17 @@ fun projectBinder(s: Settings, version: String, classpath: String, project: Reso
     return GoBinder(
         project.root, project.work, cache, transitive, project.config.bindExtra, tags, project.bindNonNull, bindEnvironment(s, version), goVersion, extSourcesOf(classpath),
         { line -> eprintln(line) },
+        ideStubsOf(project),
     )
+}
+
+/**
+ * P-435: the policy of the stubs for the IDE of the required modules: on unless `bind.ide: false` in `gokt.yaml` or `GOKT_IDE_STUBS=0`; the modules of the gokotlin libraries
+ * (`dependencies:`, followed ones included) are left out, their Kotlin API is the one to use.
+ */
+fun ideStubsOf(project: ResolvedProject): IdeStubs? {
+    if (!project.config.bindIde || getenv("GOKT_IDE_STUBS") == "0") return null
+    return IdeStubs(project.libraries.map { it.module }.distinct().sorted())
 }
 
 /** The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources. */
@@ -69,7 +79,7 @@ fun compileStubs(binder: GoBinder, project: ResolvedProject): NativeStubs? {
             return null
         }
         val request = binder.request(sources)
-        return NativeStubs(binder.stubsFor(request, into, testOnlyPackages(binder, request, project.uncompiledTests)))
+        return NativeStubs(binder.stubsFor(request, into, testOnlyPackages(binder, request, project.uncompiledTests), into != compileDir))
     } catch (e: BinderUnknown) {
         note(e.message ?: "the bind module is unknown")
         return null
@@ -102,7 +112,7 @@ fun ideStubsAfterCompile(binder: GoBinder, project: ResolvedProject) {
     try {
         val sources = binder.request(compiledSources(project))
         val all = sources.plus(binder.request(tests))
-        if (!all.same(sources)) binder.stubsFor(all, join(project.work, "bindings"))
+        if (!all.same(sources)) binder.stubsFor(all, join(project.work, "bindings"), emptyList(), true)
     } catch (e: Exception) {
         if (verboseOutput()) note("the stubs of the tests were not written: ${e.message}")
     }
@@ -147,12 +157,12 @@ fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedComman
         }
         val own = binder.request(sources)
         if (tests.isEmpty()) {
-            binder.stubsFor(own, into)
+            binder.stubsFor(own, into, emptyList(), true)
         } else {
             try {
-                binder.stubsFor(own.plus(binder.request(tests)), into)
+                binder.stubsFor(own.plus(binder.request(tests)), into, emptyList(), true)
             } catch (e: Exception) {
-                binder.stubsFor(own, into) // a problem of the sources themselves fails the command
+                binder.stubsFor(own, into, emptyList(), true) // a problem of the sources themselves fails the command
                 note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: ${e.message}")
             }
         }

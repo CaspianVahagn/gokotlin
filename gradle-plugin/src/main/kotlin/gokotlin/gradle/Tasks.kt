@@ -226,7 +226,7 @@ abstract class GoktStdlibTask : DefaultTask() {
  *
  * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, `gokt.yaml` (P-03), the files of the local `replace` targets of
  * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the sources of the `path:` dependencies ([dependencySources], P-145), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
- * `GOKT_BIND_TRANSITIVE` / `GOKT_TAGS`, and the version and sources of `gokt-bind`. Paths are relative or by name, so another checkout of the same project has the same inputs.
+ * `GOKT_BIND_TRANSITIVE` / `GOKT_TAGS` / `GOKT_IDE_STUBS` (P-435), and the version and sources of `gokt-bind`. Paths are relative or by name, so another checkout of the same project has the same inputs.
  * Only [GoktBuildTask] and [GoktStubsTask] are cacheable; `run` and `debug` never are.
  */
 @DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
@@ -251,7 +251,7 @@ abstract class GoktCommandTask : DefaultTask() {
     /** [gokotlin.driver.LocalReplaces.digest] of the project: an edit of a `replace`d local module does not change `go.mod`. */
     @get:Input abstract val replaceDigest: Property<String>
     @get:Input abstract val goVersion: Property<String>
-    /** `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, `GOKT_BIND_TRANSITIVE`, `GOKT_TAGS` as `NAME=value` lines (the environment that changes `go list` and the bindings, Q36). */
+    /** `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, `GOKT_BIND_TRANSITIVE`, `GOKT_TAGS`, `GOKT_IDE_STUBS` as `NAME=value` lines (the environment that changes `go list` and the bindings, Q36). */
     @get:Input abstract val goEnvironment: Property<String>
     @get:Input abstract val bindVersion: Property<String>
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val bindSources: ConfigurableFileCollection
