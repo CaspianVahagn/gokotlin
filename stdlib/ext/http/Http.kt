@@ -59,7 +59,7 @@ inline fun Server.tlsConfig(block: go.crypto.tls.Config.() -> Unit) {
 inline fun Server.http2(block: HTTP2Config.() -> Unit) {
     val cfg = HTTP2Config()
     cfg.block()
-    httP2 = cfg // the stub names the Go field HTTP2 `httP2`
+    http2 = cfg // the stub names the Go field HTTP2 `http2` (P-431; it was `httP2`)
 }
 
 /** An `http.Protocols`, configured by [block] and set as `protocols`. */

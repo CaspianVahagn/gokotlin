@@ -24,6 +24,28 @@ public class StringBuilder {
     @GoIntrinsic("\$0.WriteRune(\$1)", statement = true)
     public fun append(value: Char): StringBuilder
 
+    /** P-432 (Q1089): the text Kotlin's `toString()` gives, as the string templates do (`Templates.toStringExpr`). */
+    @GoIntrinsic("\$0.WriteString(strconv.FormatInt(\$1, 10))", statement = true)
+    public fun append(value: Long): StringBuilder
+
+    /** `1.0`, `NaN`, `1.0E10` as Kotlin prints them: `rt.FormatDouble` (the template's helper). */
+    @GoIntrinsic("\$0.WriteString(`github.com/CaspianVahagn/gokotlin/rt`.FormatDouble(\$1))", statement = true)
+    public fun append(value: Double): StringBuilder
+
+    @GoIntrinsic("\$0.WriteString(`github.com/CaspianVahagn/gokotlin/rt`.FormatFloat(\$1))", statement = true)
+    public fun append(value: Float): StringBuilder
+
+    @GoIntrinsic("\$0.WriteString(strconv.FormatBool(\$1))", statement = true)
+    public fun append(value: Boolean): StringBuilder
+
+    /** The text of `toString()` of an `Any?`, `null` for null: the argument of an `Any?` parameter is already that text (`argFor`, as `println` gets it). */
+    @GoIntrinsic("\$0.WriteString(\$1)", statement = true)
+    public fun append(value: Any?): StringBuilder
+
+    /** A `CharSequence` is the Go string (P-422, a `String?` is a `*string`): `null` for null (`rt.StrString`). */
+    @GoIntrinsic("\$0.WriteString(`github.com/CaspianVahagn/gokotlin/rt`.StrString(\$1))", statement = true)
+    public fun append(value: CharSequence?): StringBuilder
+
     @GoIntrinsic("\$0.WriteString(\$1 + \"\\n\")", statement = true)
     public fun appendLine(value: String): StringBuilder
 

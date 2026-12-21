@@ -6682,6 +6682,13 @@ class IrToGo(
             // P-211: every other value whose Go type is `any` (`Comparable<*>`, the value type of a mixed `mapOf("n" to 1, "s" to "x")`; `Any?`) is printed at run time
             // as an `Any` is: rt.ToString prints each value as Kotlin does, a box as its value, nil as "null"
             if (TypeMapper.isGoAny(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // P-433 (Q598, EV-012): a Go value with a `String() string` method prints it, as `x.toString()` does (goToString, P-240); a nullable one stays reported
+            if (!e.type.isMarkedNullable()) e.type.classOrNull?.owner?.takeIf { GoStub.isStubClass(it) }?.let { cls ->
+                goCalls.stringMethod(cls)?.let { m ->
+                    out += Templates.Part.Dynamic(goCalls.stringOf(e, m) ?: return false)
+                    return true
+                }
+            }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method

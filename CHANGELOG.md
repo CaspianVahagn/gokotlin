@@ -6,14 +6,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Changed (breaking first)
 
-- none
+- P-431 (Q1088, eva EV-001): stub names of Go identifiers with digits after a run of capitals are one word: `RGBA8` binds as `rgba8` (was `rgbA8`), `RGB8` as `rgb8`, `HTTP2` as `http2` (the Go field `HTTP2` of `http.Server` is `srv.http2`, `p.http1()` / `p.http2()` of `Protocols`), `HTTP2Server` as `http2Server`, `X509KeyPair` as `x509KeyPair`, `IPv4` as `iPv4`. Breaking for code that used the old names; the golden `http_dsl_server` and the `stdlib/ext/http` extension were updated.
 
 ### New
 
 - P-426 (EV-011): `gokt build` (also `run`, `test`, `debug`, `export`) type-checks the generated Go with `go/types` (`gokt-bind -check ./gen/...`, dependencies from the Go build cache): generated Go that does not type-check is reported as an internal compiler error with the Go message, the `gen/...go:line:col` and the Kotlin origin of its `//line` directive, a request for a bug report and exit 1, instead of exit 0 and a failure of the later `go build`. On by default; `GOKT_TYPECHECK=0` turns it off. Warm cost on goktmark / genki about 0.15 / 0.2 s ([ADR-0058](docs/adr/0058-typecheck-generated-go.md)).
+- P-432 (Q1089, eva EV-006): `StringBuilder.append` of `Long`, `Double`, `Float`, `Boolean`, `Any?` and `CharSequence?` (the text Kotlin prints, as a string template does; `null` for null). `appendLine` and `insert` of these types are not there yet (Q1102).
 
 ### Fixed
 
+- P-433 (Q598, Q1090, eva EV-012): a Go value with a `String() string` method prints its `String()` in a string template, as `x.toString()` does: `"$buf"` of a `*bytes.Buffer`, `"$d"` of a `time.Duration`, of a `time.Time`. A nullable Go value stays reported.
+- P-427 (Q1081, eva EV-010): `for (v in a)` over a `FloatArray`, `DoubleArray` or `BooleanArray` (and `ShortArray`) did not resolve its iterator (`hasNext()` / `next()` missing on the stdlib iterator classes); it is `for _, v := range a` as dialect.md says.
 - P-425 (Q1080, eva EV-011): a `for` over a collection literal whose element needs a temporary before a later element runs code (`for (o in listOf<Any>(xs[0], Note(listOf("a"))))`, `rows[0].id`, an element of a `setOf` / `mapOf` / `arrayOf` / `sequenceOf` literal, `withIndex()` of one) compiled to `for _, _t1 := range true { if !([]any{...}) { break } ...`, which `go build` rejects. The temporary is now made once before the loop: `_t1 := xs[0]; for _, o := range []any{_t1, NewNote([]string{"a"})}`. Golden `for_list_literal_mixed_temps`.
 
 ## v0.15.0-alpha (2026-12-20)

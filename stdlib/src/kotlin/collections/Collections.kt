@@ -157,7 +157,10 @@ public val Collection<*>.lastIndex: Int
 /** Only meaningful as the source of a `for` loop: `for ((k, v) in map)`. */
 public operator fun <K, V> Map<K, V>.iterator(): Iterator<Map.Entry<K, V>>
 
-public abstract class BooleanIterator
+public abstract class BooleanIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Boolean
+}
 public abstract class CharIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): Char
@@ -167,7 +170,10 @@ public abstract class ByteIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): Byte
 }
-public abstract class ShortIterator
+public abstract class ShortIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Short
+}
 public abstract class IntIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): Int
@@ -184,5 +190,11 @@ public abstract class ULongIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): ULong
 }
-public abstract class FloatIterator
-public abstract class DoubleIterator
+public abstract class FloatIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Float
+}
+public abstract class DoubleIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Double
+}

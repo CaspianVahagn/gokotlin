@@ -137,6 +137,13 @@ class GoCalls(private val host: ClassHost) {
         return call(call, m)
     }
 
+    /** P-433 (Q598, EV-012): the `String()` of the Go value [receiver] that a string template prints: the call [stringCall] makes for `x.toString()`. */
+    fun stringOf(receiver: IrExpression, m: IrSimpleFunction): GoExpr? {
+        val call = org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl(receiver.startOffset, receiver.endOffset, m.returnType, m.symbol, 0, null, null)
+        call.arguments[0] = receiver
+        return call(call, m)
+    }
+
     /**
      * The explicit type arguments of the call of a generic Go function (`sync.OnceValue[int](f)`, P-19, Q159): the Go types of the Kotlin type arguments, in the order of the Go
      * type parameters, as the `typeParams` tokens of the stub say (P-26, ADR-0025 amendment). A class is a pointer in Kotlin and a struct by value in Go: written as the pointer `*Config` where

@@ -73,14 +73,24 @@ fun stubEscape(name: String): String {
     return if (plain) name else "`" + name.replace("`", "_") + "`"
 }
 
-/** `ServeHTTP` -> `serveHTTP`, `URL` -> `url`, `HTTPServer` -> `httpServer`: the leading run of capitals is lowered, except its last when a lower-case letter follows. */
+/**
+ * `ServeHTTP` -> `serveHTTP`, `URL` -> `url`, `HTTPServer` -> `httpServer`: the leading run of capitals is lowered, except its last when a lower-case letter follows.
+ * P-431 (EV-001): digits that follow the capitals belong to that word, so `RGBA8` -> `rgba8`, `HTTP2Server` -> `http2Server`, `X509KeyPair` -> `x509KeyPair`, `IPv4` -> `iPv4`.
+ */
 fun stubLowerCamel(name: String): String {
     if (name.isEmpty()) return name
     val cs = name.toCharArray()
     if (!jvmUpper(cs[0])) return name
     var run = 0
     while (run < cs.size && jvmUpper(cs[run])) run++
-    val lower = if (run == cs.size) run else if (run == 1) 1 else if (jvmLetter(cs[run]) || jvmDigit(cs[run])) run - 1 else run
+    var word = run
+    while (word < cs.size && jvmDigit(cs[word])) word++
+    val lower = when {
+        word == cs.size -> cs.size
+        run == 1 -> word
+        jvmLower(cs[word]) -> word - 1
+        else -> word
+    }
     val head = StringBuilder()
     val tail = StringBuilder()
     for (k in cs.indices) if (k < lower) head.append(cs[k]) else tail.append(cs[k])

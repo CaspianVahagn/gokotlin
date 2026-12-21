@@ -107,6 +107,10 @@ class BindingTest {
         val cases = listOf(
             Pair("Get", "get"), Pair("ServeHTTP", "serveHTTP"), Pair("URL", "url"), Pair("HTTPServer", "httpServer"), Pair("ID", "id"), Pair("X509Cert", "x509Cert"),
             Pair("a", "a"), Pair("", ""),
+            // P-431 (EV-001): a run of capitals followed only by digits is one word
+            Pair("RGBA8", "rgba8"), Pair("RGB8", "rgb8"), Pair("HTTP2Server", "http2Server"), Pair("SHA256Sum", "sha256Sum"),
+            Pair("X509KeyPair", "x509KeyPair"), Pair("UTF8Valid", "utf8Valid"), Pair("Int64", "int64"), Pair("IPv4", "iPv4"),
+            Pair("SHA256", "sha256"), Pair("HTTP2", "http2"), Pair("ServeHTTP2", "serveHTTP2"), Pair("A2b", "a2b"),
         )
         for (c in cases) assertEquals(c.second, stubLowerCamel(c.first), c.first)
     }

@@ -62,10 +62,10 @@ fun main() {
     println(srv.errorLog != null)
     println(srv.baseContext != null)
     println(srv.connContext != null)
-    val h2 = srv.httP2!!
+    val h2 = srv.http2!!
     println("${h2.maxConcurrentStreams} ${h2.maxReadFrameSize} ${h2.sendPingTimeout.seconds()} ${h2.pingTimeout.milliseconds()} ${h2.writeByteTimeout.seconds()}")
     val p = srv.protocols!!
-    println("${p.httP1()} ${p.httP2()} ${p.unencryptedHTTP2()}")
+    println("${p.http1()} ${p.http2()} ${p.unencryptedHTTP2()}")
     println(srv.disableClientPriority)
     println(srv.handler != null)
 }
