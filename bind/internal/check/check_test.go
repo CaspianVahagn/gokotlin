@@ -97,7 +97,7 @@ func TestTestFilesAreCheckedOnlyWithTests(t *testing.T) {
 	}
 }
 
-func TestMissingModuleIsALoadProblemNotATypeError(t *testing.T) {
+func TestImportWithoutModuleIsReported(t *testing.T) {
 	dir := module(t, map[string]string{
 		"gen/a/a.go": "package a\n\nimport _ \"example.org/nowhere/pkg\"\n",
 	})
@@ -107,6 +107,32 @@ func TestMissingModuleIsALoadProblemNotATypeError(t *testing.T) {
 	}
 	if len(problems) == 0 {
 		t.Fatal("no problem for an import that cannot be resolved")
+	}
+}
+
+// A module that go.mod requires but the module cache does not hold (an offline build, GOFLAGS=-mod=mod) has no export data: go/types reports
+// `could not import` and nothing else of the package is trusted, so the package is unchecked, not invalid (P-426 gate, the CLI test projects).
+func TestRequiredModuleNotDownloadedIsUnchecked(t *testing.T) {
+	dir := module(t, map[string]string{
+		"gen/a/a.go": "package a\n\nimport \"example.org/nowhere/pkg\"\n\nvar X int = pkg.Y\n\nvar Z int = \"z\"\n",
+	})
+	f, err := os.OpenFile(filepath.Join(dir, "go.mod"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString("\nrequire example.org/nowhere v1.0.0\n")
+	f.Close()
+	problems, err := Run(dir, testEnv(), "", false, "./gen/...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) == 0 {
+		t.Fatal("no problem for a module that is not downloaded")
+	}
+	for _, p := range problems {
+		if !p.Load {
+			t.Errorf("%v is reported as a type error", p)
+		}
 	}
 }
 

@@ -32,7 +32,8 @@ type Problem struct {
 	Col    int
 	Msg    string
 	Origin string // Kotlin "path:line" of the //line directive that covers the position; "" when none
-	Load   bool   // a list error (module, import, build constraint): not a statement of the generated Go, the go command reports it itself
+	Load   bool   // a list error (module, import, build constraint), or any error of a package with an import of a required module that could not be
+	// loaded (its errors may follow from the missing types): not a statement of the generated Go, the go command reports it itself (P-426)
 }
 
 // String is the one-line form: gen/x.go:3:5: message (Kotlin: src/x.kt:12).
@@ -90,13 +91,14 @@ func Run(dir string, env []string, tags string, tests bool, patterns ...string) 
 		for _, e := range p.Errors {
 			typed = typed || e.Kind != packages.ListError
 		}
+		unloaded := unloadedImport(p)
 		for _, e := range p.Errors {
 			// a list error that is the compiler's own output: go/types accepted what gc rejects, which is as much a bug of the generated Go
 			compiler := e.Kind == packages.ListError && strings.HasPrefix(e.Msg, "# ")
 			if compiler && typed {
 				continue
 			}
-			pr := Problem{Pkg: p.PkgPath, Msg: e.Msg, Load: e.Kind == packages.ListError && !compiler}
+			pr := Problem{Pkg: p.PkgPath, Msg: e.Msg, Load: unloaded || e.Kind == packages.ListError && !compiler}
 			pr.File, pr.Line, pr.Col = splitPos(e.Pos)
 			if pr.File != "" {
 				pr.Origin = mu.origin(pr.File, pr.Line)
@@ -119,6 +121,27 @@ func Run(dir string, env []string, tags string, tests bool, patterns ...string) 
 		return a.Col < b.Col
 	})
 	return out, nil
+}
+
+// unloadedImport reports whether an import of p belongs to a module that go.mod requires but that could not be loaded (not downloaded, an offline
+// build with GOPROXY=off): its types are missing, so nothing go/types says about p can be trusted. An import that no required module provides
+// ("cannot find module providing package") is not such a case: go.mod was completed before the check, so that import is the generated Go's fault.
+func unloadedImport(p *packages.Package) bool {
+	for _, ip := range p.Imports {
+		if len(ip.Errors) == 0 {
+			continue
+		}
+		provided := true
+		for _, e := range ip.Errors {
+			if strings.Contains(e.Msg, "cannot find module providing package") {
+				provided = false
+			}
+		}
+		if provided {
+			return true
+		}
+	}
+	return false
 }
 
 // splitPos splits "file:line:col" (the file may hold a colon, "-" and "" mean none).

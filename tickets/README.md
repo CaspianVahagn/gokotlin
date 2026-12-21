@@ -611,7 +611,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-431 | Binder lowerCamel keeps an initialism with trailing digits as one word: `RGBA8` is `rgba8` (EV-001) | — | drone |
 | [x] | P-432 | `StringBuilder.append` of `Long`, `Double`, `Float`, `Boolean`, `Any?`, `CharSequence?` (EV-006) | — | drone |
 | [x] | P-433 | A Go value with `String() string` in a string template calls it (EV-012, Q598) | — | drone |
-| [ ] | P-434 | Go struct parameters and results stay values in overrides of Go interface methods (EV-013) | — | major |
+| [-] | P-434 | Go struct parameters and results stay values in overrides of Go interface methods (EV-013); won't fix (owner, 2026-12-21, CHANGELOG) | — | major |
 | [x] | P-384 | `x as I` between unrelated interfaces as the site assertion (P-377 follow-up; goktmark `allReject`) | P-377 | major |
 | [x] | P-385 | `val (_, _) = g.readRune()` of a Go call with an `error` left an unused `_t1` (Q884) | — | drone |
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |

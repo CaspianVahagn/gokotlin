@@ -495,6 +495,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q861 | two exported interfaces with the same Go name in different packages share a marker method | owner 2026-12-19 (open-questions review): narrow (same name and members in two packages and a cross test); a qualified marker would lengthen every Go implementer | row, dialect (export) |
 | Q908 | a program compiled against a library header can name declarations differently from a whole-source compile | owner 2026-12-19 (open-questions review): the P-198 one-compile-path design | ADR-0045 A / B' |
 | Q909 | a library header carries `gofilled` and `array=<n>` facts | owner 2026-12-19 (open-questions review): the program's Go depends on library bodies | ADR-0045 B' |
+| Q1091 / P-434 (eva EV-013) | overrides of Go interface methods with struct parameters or results (gogpu/ui `Layout(ctx, constraints) Size`) keep the `rt.Ptr` box and the `Layout_` twin | 2026-12-21 (owner) | implemented and measured, not merged: Go already removes both boxes for inlinable bodies (0 allocations before and after); only a non-inlinable body saves 1 allocation per call, and the change would have made a Kotlin call of such a member on the class copy its structs while every other Kotlin function shares them (signature-only decision, the body is not visible to callers in other packages or library headers). Reopen when a profile shows the allocation | P-434 ticket note |
 
 ### Launcher / tooling
 

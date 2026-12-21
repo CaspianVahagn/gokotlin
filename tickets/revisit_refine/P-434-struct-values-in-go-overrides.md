@@ -40,3 +40,7 @@ Source: eva-ui-task-manager `docs/gokotlin-findings.md` (full text, diagnostic, 
 - Deviations from ticket/spec (+ ADR link):
 - Findings / open questions added to docs/open-questions.md: Q…
 - Verification:
+
+## Closed: won't fix (owner, 2026-12-21)
+
+Implemented by a major agent and measured, not merged. With `testing.AllocsPerRun`, Go calls of `Layout` had 0 allocations before and after for read-only, mutating, fresh-result and held-result bodies (Go already removes both boxes when the twin inlines). A non-inlinable body went from 1 to 0, and a `try`/catch body stayed at 1. The member's form has to be chosen from the signature, because callers in other packages and library headers cannot see the body. So the change would have made a Kotlin call of such a member on the class copy its structs, while every other Kotlin function shares them. That cost outweighed one allocation in rare cases. The full patch (ADR-0059 draft, goldens `go_iface_struct_values*`, e2e `go_value_overrides` with the allocation test) is kept outside the repo in `../p434-struct-values-not-merged.patch`. Reopen when a profile shows the allocation. See CHANGELOG Won't fix (Q1091).
