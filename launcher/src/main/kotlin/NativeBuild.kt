@@ -229,12 +229,42 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
         if (was != null && isRegularFile(goMod) && readText(goMod) != was) note("go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)")
         else if (isRegularFile(goSum) && readText(goSum) != sumWas) note("go.sum now lists the checksums of the Go modules of the generated packages")
     }
+    // P-426: the generated Go must type-check; a failure is the compiler's (exit 1) and is not recorded, so that the next build checks again instead of reporting "up to date"
+    if (!typeCheckGenerated(binder, project, tests)) return BuiltProject(1, project, null, tags)
     // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
     if (before != null && toolchain != null) {
         val after = projectDigest(project, flags, transitive, tags, toolchain, goVersion, profile)
         if (after != null && after.parts.firstOrNull { it.first == "sources" }?.second == before.parts.firstOrNull { it.first == "sources" }?.second) storeBuildRecord(project, after, program)
     }
     return BuiltProject(0, project, program, tags)
+}
+
+/** `GOKT_TYPECHECK=0` turns the type check of the generated Go (P-426) off, for an emergency; any other value, or none, leaves it on. */
+fun typeCheckEnabled(): Boolean = getenv("GOKT_TYPECHECK") != "0"
+
+/** At most this many problems of the generated Go are shown (P-426). */
+const val TYPECHECK_LIMIT = 10
+
+/**
+ * P-426: type-checks the packages below `gen/` of [project] (`gokt-bind -check`: go/types, the dependencies from the build cache). A package that does not check is a compiler bug:
+ * the problems with the Go position and the Kotlin origin, then a request for a bug report, false (exit 1). True when it checks, when nothing could be checked (the `go` command
+ * says why itself) or with `GOKT_TYPECHECK=0`; a gokt-bind that cannot be run is a warning only.
+ */
+fun typeCheckGenerated(binder: GoBinder, project: ResolvedProject, tests: Boolean): Boolean {
+    if (!typeCheckEnabled() || !isDirectory(join(project.root, "gen"))) return true
+    val result = try {
+        binder.typeCheck(listOf("./gen/..."), tests, TYPECHECK_LIMIT)
+    } catch (e: Exception) {
+        note("warning: the generated Go was not type-checked: ${e.message}")
+        return true
+    }
+    if (result.first == 0) return true
+    if (result.first != 3) {
+        note("warning: the generated Go was not type-checked (gokt-bind -check exited with ${result.first}):\n${result.second}")
+        return true
+    }
+    note("internal error: the compiler generated Go that does not type-check (a gokotlin bug, not a problem of your sources):\n${result.second}\nPlease report it at https://github.com/CaspianVahagn/gokotlin/issues with the Kotlin source and this output (GOKT_TYPECHECK=0 skips this check).")
+    return false
 }
 
 /** The exit code of [name] with [args] in [dir] with this process' stdio and [extraEnv] added; null with the reason on [why] when it cannot be started. Signals reach the child. */

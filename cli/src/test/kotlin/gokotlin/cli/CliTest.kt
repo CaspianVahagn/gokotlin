@@ -581,6 +581,32 @@ class CliTest {
     }
 
     @Test
+    fun `gokt build type-checks the generated Go, so a compiler that emits invalid Go is an internal error with the Go position and a bug-report request, exit 1, and the next build checks again (P-426)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        fun build(vararg env: Pair<String, String>, args: List<String> = listOf("build")): Result {
+            val out = Captured(); val err = Captured()
+            val code = Cli.execute(args, project, out.stream, err.stream, env = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString()) + env)
+            return Result(code, out.toString(), err.toString())
+        }
+        val broken = build("GOKT_TEST_INVALID_GO" to "1")
+        assertEquals(1, broken.code, broken.err)
+        assertTrue(broken.err.contains("internal error: the compiler generated Go that does not type-check"), broken.err)
+        assertTrue(Regex("gen/cmd/hello/\\w+\\.go:\\d+:\\d+: cannot use \"not an int\"").containsMatchIn(broken.err), broken.err)
+        assertTrue(broken.err.contains("(Kotlin: src/main/kotlin/hello/Main.kt:"), "the Kotlin origin of the directive, relative to the project: " + broken.err)
+        assertTrue(broken.err.contains("Please report it"), broken.err)
+        // the failure is not recorded as a build: the same inputs compile and check again (and are not "up to date")
+        val again = build("GOKT_TEST_INVALID_GO" to "1")
+        assertEquals(1, again.code, again.err)
+        // the escape hatch
+        val off = build("GOKT_TEST_INVALID_GO" to "1", "GOKT_TYPECHECK" to "0")
+        assertEquals(0, off.code, off.err)
+        // a compiler without the bug (the build with the check off was recorded, so --no-cache): the broken file is rewritten and the build is clean
+        val fixed = build(args = listOf("build", "--no-cache"))
+        assertEquals(0, fixed.code, fixed.err)
+        assertTrue(!Files.readString(project.resolve("gen/cmd/hello/Main.go")).contains("gokt_test_invalid_go"))
+    }
+
+    @Test
     fun `a plain build of a library warns about exported overloads with mangled Go names, a program and non-exported overloads stay silent (P-300, GK-110)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         val src = project.resolve("src/main/kotlin/hello")

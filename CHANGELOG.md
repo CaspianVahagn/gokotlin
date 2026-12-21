@@ -10,7 +10,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
-- none
+- P-426 (EV-011): `gokt build` (also `run`, `test`, `debug`, `export`) type-checks the generated Go with `go/types` (`gokt-bind -check ./gen/...`, dependencies from the Go build cache): generated Go that does not type-check is reported as an internal compiler error with the Go message, the `gen/...go:line:col` and the Kotlin origin of its `//line` directive, a request for a bug report and exit 1, instead of exit 0 and a failure of the later `go build`. On by default; `GOKT_TYPECHECK=0` turns it off. Warm cost on goktmark / genki about 0.15 / 0.2 s ([ADR-0058](docs/adr/0058-typecheck-generated-go.md)).
 
 ### Fixed
 

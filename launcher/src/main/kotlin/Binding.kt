@@ -804,6 +804,28 @@ class GoBinder(
         }
     }
 
+    /**
+     * P-426: `gokt-bind -check` of [patterns] (the generated packages) in [root]: the exit code (0 type-checks, 3 a generated package does not, 4 nothing could be checked, as
+     * `app.ExitInvalid` / `ExitUnchecked`) and the text of stderr, the problems one per line with their Kotlin origin. The environment is the one of the go command of this build
+     * (`GOWORK=off`, no `-mod=mod`: the check must not change go.mod).
+     */
+    fun typeCheck(patterns: List<String>, tests: Boolean, limit: Int): Pair<Int, String> {
+        val exe = bindBinary()
+        val args = listOf("-check", "-dir", root, "-limit", limit.toString()) + (if (tests) listOf("-test") else emptyList()) + (if (tags.isEmpty()) emptyList() else listOf("-tags", tags.joinToString(","))) + patterns
+        val cmd = command(exe, *args.toTypedArray())
+        cmd.dir = root
+        cmd.env = (environ() + bindEnv + "GOWORK=off").toMutableList()
+        val err = Buffer()
+        cmd.stderr = err
+        try {
+            cmd.run()
+        } catch (e: GoError) {
+            val state = cmd.processState ?: throw BindProblem("cannot run $exe: ${e.message}")
+            return Pair(state.exitCode(), err.string().trimEnd())
+        }
+        return Pair(0, "")
+    }
+
     // ---------------------------------------------------------------- closure keys (P-183)
 
     /**

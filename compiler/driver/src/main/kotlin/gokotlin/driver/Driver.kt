@@ -303,7 +303,9 @@ object Driver {
             val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
             val goDir = target.toAbsolutePath().normalize().parent
             val printer = Printer(if (linePaths == LinePaths.NONE) LineDirectivePolicy.None else LineDirectivePolicy.onChange { linePath(it, goDir) })
-            val raw = printer.print(goFile)
+            val printed = printer.print(goFile)
+            // P-426 test hook: GOKT_TEST_INVALID_GO=1 makes the compiler "emit" Go that parses but does not type-check, in the first file only, to prove that `gokt build` reports it
+            val raw = if (written.isEmpty() && (env ?: System.getenv())[INVALID_GO_HOOK] == "1" && !goFile.test) printed + "\nvar gokt_test_invalid_go int = \"not an int\"\n" else printed
             val text = try {
                 gofmt.format(raw)
             } catch (e: GofmtException) {
@@ -342,6 +344,9 @@ object Driver {
 
     /** The name of the sidecar that tells `gokt-api` which exported names are `internal` or `protected` (P-43); it lives next to the generated packages and is copied into an exported tree (P-44). */
     const val MARKS_FILE = ".gokt-marks"
+
+    /** The environment variable of the test hook that makes the first written Go file not type-check (P-426); not documented for users. */
+    const val INVALID_GO_HOOK = "GOKT_TEST_INVALID_GO"
 
     /**
      * Writes `<outDir>/.gokt-marks`: one line `<mark> <package directory relative to outDir> <Go name>` per internal / protected export (`internal shapes Counter.Hidden`), sorted;

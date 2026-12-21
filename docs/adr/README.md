@@ -70,3 +70,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0055 | struct-values | Accepted | P-332 |
 | 0056 | fixed-size-arrays | Accepted | P-380 |
 | 0057 | closed-world-prod-build | Accepted (2026-12-19: `--prod` = PGO first, closed world deferred, P-401) | P-389 |
+| 0058 | typecheck-generated-go | Accepted | P-426 |
