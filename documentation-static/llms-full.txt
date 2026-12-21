@@ -15290,6 +15290,12 @@ A constant of a basic type is a Kotlin `const val` (`MaxInt32`, `StatusOK`). A c
 
 The packages that the API of an imported package names are bound too, one level deep. With `import go.net.http.*`, `req.url` is a `url.URL` with `path` and `host`, although `net/url` is not imported. A type two levels away that no bound package declares is an opaque class: it can be passed on and has no members. Set `bind.transitive: false` in `gokt.yaml` to switch this off, or `bind.extra: [crypto/x509]` to bind a package fully.
 
+## A new dependency
+
+[Section titled “A new dependency”](#a-new-dependency)
+
+After `go get github.com/x/y` the IDE completes and auto-imports the root package of `y` and its first-level packages before any `import go.…` line exists (P-435): `goktSync`, `gokt bind` and `gokt build` write stubs for every module that `go.mod` requires directly. The gokotlin IntelliJ plugin runs `goktSync` by itself when `go.mod` changes. Not stubbed this way: `// indirect` modules, `rt`, gokotlin `dependencies:`, `internal`, `testdata`, `cmd`, example and `main` packages. A module with more than 40 packages gets its root package only (`bind.extra` names more), and a module that is not in the Go module cache is skipped with a note (`go mod download` it). The compiled Go does not change. `bind.ide: false` in `gokt.yaml` or `GOKT_IDE_STUBS=0` turns it off.
+
 ## What is left out
 
 [Section titled “What is left out”](#what-is-left-out)
@@ -21491,7 +21497,7 @@ gokotlin is Kotlin syntax with Go semantics, compiled to Go source. This page is
 
   * go.mod Go module, requires github.com/CaspianVahagn/gokotlin/rt
 
-  * gokt.yaml source: src/main/kotlin, test, bind.transitive, bind.extra, bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies
+  * gokt.yaml source: src/main/kotlin, test, bind.transitive, bind.extra, bind.ide (stubs of required modules for the IDE, default on; GOKT_IDE_STUBS=0), bind.nonNull, build.tags, prod.pgo, prod.devirtualize, program, dependencies
 
   * src/main/kotlin/\*.kt sources (Kotlin package = Go package; the one with fun main = package main)
 
@@ -22419,6 +22425,8 @@ Ctrl+click on `toUpper` opens the generated stub `build/gokt/bindings/go/strings
 [Section titled “The IntelliJ plugin”](#the-intellij-plugin)
 
 The gokotlin IntelliJ plugin adds a Run icon on `fun main`, a Debug action, and breakpoints in `.kt` files that stop the Go program. It targets IntelliJ IDEA 2026.2.x and needs the bundled Kotlin plugin (K2 mode), `gokt`, `go` and `dlv` on the IDE’s `PATH`. Under Settings, Tools, gokotlin you can set the paths of `gokt`, `go` and `dlv` (an empty field means detect) and turn off “Run goktSync after Gradle sync”. See [Debugging](/gokotlin/start/debugging/).
+
+**Stubs follow your dependencies (P-436).** You do not run `goktSync` by hand. When `go.mod` or `gokt.yaml` changes (`go get`, `gokt add dep`, an edit), or when you save a file whose `import go.…` lines changed, the plugin runs `goktSync` in the background and refreshes the generated stubs, so completion for the new package appears within seconds, with no Gradle sync and no Invalidate Caches / Restart. Changes within about 1.5 seconds are one run, one run goes at a time, and the Gradle project is re-imported only when the source roots changed. Turn it off under Settings, Tools, gokotlin: “Run goktSync when go.mod, gokt.yaml or go imports change”.
 
 The plugin adds `src/testFixtures/kotlin` as a source root next to `src/test/kotlin` (shared test helpers, see [Testing](/gokotlin/guide/testing/#helpers-shared-by-several-packages)). The IDE analyses it with the tests; `gokt build` does not compile it, so a main source that uses a fixture is flagged by the next `gokt build`, not by the IDE. The same holds for the fixtures of a `path:` library: they are source roots of the project that uses it.
 
@@ -23374,6 +23382,7 @@ source: src/main/kotlin     # the Kotlin sources, relative to this directory
 bind:
   transitive: true          # also bind the packages that the API of the imported ones names (one level)
   extra: [crypto/x509]      # more Go import paths to bind completely
+  ide: true                 # IDE stubs for the modules go.mod requires, before any import (default; GOKT_IDE_STUBS=0 for one run)
   nonNull: [charm.land/lipgloss/v2.Color]   # Go functions, Type.Methods and variables whose results are non-null (checked at the call)
 build:
   tags: [fast]              # Go build tags for the binder, go run and go test (also --tags, GOKT_TAGS)
