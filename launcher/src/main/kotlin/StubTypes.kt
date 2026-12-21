@@ -449,9 +449,16 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             val c = conv(e)
             if (c.isEmpty()) return ""
             if (c == "val") return "vals"
+            // P-429 (EV-009): a slice of the integers that Kotlin holds wider (`[]uint32` is `List<UInt>`, Go's `[]uint`) is copied element by element
+            if (c == "int32" || c == "uint32" || c == "uintptr") return "nums:$c"
             return "!"
         }
-        if (k == "map") return if (conv(t.key!!).isEmpty() && conv(t.elem!!).isEmpty()) "" else "!"
+        if (k == "map") {
+            if (!conv(t.key!!).isEmpty()) return "!"
+            val c = conv(t.elem!!)
+            // P-429 (EV-008): `map[string]Stat` (structs by value) is the `Map<String, Stat>` of pointers
+            return if (c.isEmpty()) "" else if (c == "val") "mapvals" else "!"
+        }
         if (k == "chan") return if (conv(t.elem!!).isEmpty() || (t.dir == "recv" && conv(t.elem) == "val")) "" else "!"
         if (k == "func") return funcConv(t)
         if (k == "array") return arrayToken(t)
@@ -538,8 +545,16 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             return ""
         }
         if (t.args.isNotEmpty()) {
-            if (!plainArguments(t)) return "!"
             val d = index.type(t.pkg, t.name) ?: return "!"
+            // P-429 (EV-002): an instance of a generic alias (`state.Signal[int]`, `type Signal[T any] = signals.Signal[T]`) converts as its target with the same type arguments
+            if (d.kind == "alias") {
+                val u = d.underlying ?: return "!"
+                if (d.typeParams.size != t.args.size) return "!"
+                val with = HashMap<String, TypeRef>()
+                for (k in d.typeParams.indices) with[d.typeParams[k].name] = t.args[k]
+                return conv(substituteTypeParams(u, with))
+            }
+            if (!plainArguments(t)) return "!"
             if (d.kind == "struct") return "val"
             if (d.kind == "interface") return ""
             return "!"
@@ -590,3 +605,14 @@ private val PLAIN_BASICS = listOf(
     "int", "int8", "int16", "int64", "uint", "uint8", "byte", "uint16", "uint64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float",
     "untyped string", "untyped bool",
 )
+
+/** P-429: [t] with each reference to a type parameter of [with] replaced by its argument (the target of a generic alias at one instance). */
+fun substituteTypeParams(t: TypeRef, with: Map<String, TypeRef>): TypeRef {
+    if (t.kind == "typeparam") return with[t.name] ?: t
+    fun sub(x: TypeRef?): TypeRef? = if (x == null) null else substituteTypeParams(x, with)
+    fun subs(ps: List<BindParam>): List<BindParam> = ps.map { BindParam(it.name, substituteTypeParams(it.type, with)) }
+    return TypeRef(
+        t.kind, t.name, t.pkg, t.pkgName, t.args.map { substituteTypeParams(it, with) }, sub(t.elem), sub(t.key), t.len, t.dir, t.variadic, subs(t.params), subs(t.results),
+        t.fields.map { BindField(it.name, substituteTypeParams(it.type, with), it.embedded, it.tag) }, t.methods, t.embeds.map { substituteTypeParams(it, with) }, t.unions, t.sealed,
+    )
+}

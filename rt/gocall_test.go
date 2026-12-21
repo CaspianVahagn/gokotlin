@@ -980,3 +980,46 @@ func TestValidUTF8(t *testing.T) {
 		t.Errorf("DecodeToString = %q", got)
 	}
 }
+
+func TestPtrValuesDerefValues(t *testing.T) {
+	if PtrValues[string, point](nil) != nil || DerefValues[string, point](nil) != nil {
+		t.Fatal("a nil map stays nil")
+	}
+	ptrs := PtrValues(map[string]point{"a": {1, 2}, "b": {3, 4}})
+	if len(ptrs) != 2 || *ptrs["a"] != (point{1, 2}) || *ptrs["b"] != (point{3, 4}) || ptrs["a"] == ptrs["b"] {
+		t.Fatalf("PtrValues = %v", ptrs)
+	}
+	vals := DerefValues(ptrs)
+	ptrs["a"].X = 9 // a copy: the Go values do not change
+	if len(vals) != 2 || vals["a"] != (point{1, 2}) || vals["b"] != (point{3, 4}) {
+		t.Fatalf("DerefValues = %v", vals)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a nil value is a NullPointerException")
+		}
+	}()
+	DerefValues(map[string]*point{"x": nil})
+}
+
+func TestConvertNums(t *testing.T) {
+	if ConvertNums[uint, uint32](nil) != nil || ConvertNums[uint32, uint](nil) != nil {
+		t.Fatal("a nil slice stays nil")
+	}
+	in := []uint32{0, 1000, 4294967295}
+	up := ConvertNums[uint](in)
+	if len(up) != 3 || up[2] != 4294967295 {
+		t.Fatalf("widened = %v", up)
+	}
+	up[0] = 5 // a copy
+	if in[0] != 0 {
+		t.Fatal("ConvertNums must copy")
+	}
+	down := ConvertNums[uint32]([]uint{1, 1 << 32, 1<<32 + 7})
+	if len(down) != 3 || down[0] != 1 || down[1] != 0 || down[2] != 7 {
+		t.Fatalf("narrowed = %v", down)
+	}
+	if got := ConvertNums[int]([]int32{-1, 2}); got[0] != -1 || got[1] != 2 {
+		t.Fatalf("signed = %v", got)
+	}
+}

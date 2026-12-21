@@ -876,6 +876,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables), pos = host.pos(c), doc = host.doc(c))
         decls += funcs
         samFuncDecls(c, tps)?.let { decls += it }
+        // P-430: the companion object of an interface is a package-level singleton as for a class (`ModCompanion` when it implements the interface: a value of it)
+        for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
 
     /**
@@ -1230,6 +1232,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             decls += FuncDecl(null, valueOf, sig = Signature(listOf(Param("name", string)), listOf(Param(null, self))),
                 body = Block(listOf(Switch(tag = Ident("name"), cases = cases, pos = at), ExprStmt(Call(Ident("panic"), listOf(illegalArgument(message, at)), pos = at), at)), at), pos = at)
         }
+        // P-430: the companion object of an enum class (`Preset.byId`) is a package-level singleton as for a class: `PresetByID`
+        for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
     }
 
     // ------------------------------------------------------------ enum entries with a body (P-09, Q13)
@@ -2056,7 +2060,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
             c.typeParameters.isNotEmpty() && c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE -> no("generic ${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
             c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (S3-06 follow-up: it needs an outer reference)"); false }
-            c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
             // a Go interface of a binding stub (S5-08, P-46): an open class has the wrappers on its base struct, which call through `self`; a generic class has none
             // P-115: a final generic class whose members have the Go signatures themselves (`class Answer<T> : Accessor<T>`, `Get() T`) needs no wrapper, which is what the generic receiver lacks

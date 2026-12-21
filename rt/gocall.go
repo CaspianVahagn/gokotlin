@@ -722,3 +722,47 @@ func PtrAll[T any](v []T) []*T {
 	}
 	return out
 }
+
+// PtrValues is the Kotlin `Map<K, V>` (`map[K]*V`) of the Go `map[K]V` of structs by value (P-429): each value is boxed (a copy), a nil map stays nil.
+func PtrValues[K comparable, V any](m map[K]V) map[K]*V {
+	if m == nil {
+		return nil
+	}
+	out := make(map[K]*V, len(m))
+	for k, x := range m {
+		out[k] = &x
+	}
+	return out
+}
+
+// DerefValues is the Go `map[K]V` of the Kotlin `Map<K, V>` (`map[K]*V`) of structs held by pointer (P-429): each value is copied out of its pointer, a nil map
+// stays nil. A nil value is a NullPointerException.
+func DerefValues[K comparable, V any](m map[K]*V) map[K]V {
+	if m == nil {
+		return nil
+	}
+	out := make(map[K]V, len(m))
+	for k, x := range m {
+		out[k] = Deref(x)
+	}
+	return out
+}
+
+// Integer is every Go integer type: the element types that [ConvertNums] converts.
+type Integer interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
+// ConvertNums is the slice [From] of the integers v as a slice of [To], each element converted as Go converts `To(x)` (a copy, a nil slice stays nil) (P-429): the Go
+// `[]uint32` is the Kotlin `List<UInt>` (`[]uint`, Q213), a Kotlin list that goes into a `[]uint32` parameter is converted back, a value above the range is truncated as
+// for a `UInt` that goes into a `uint32` parameter.
+func ConvertNums[To, From Integer](v []From) []To {
+	if v == nil {
+		return nil
+	}
+	out := make([]To, len(v))
+	for i, x := range v {
+		out[i] = To(x)
+	}
+	return out
+}

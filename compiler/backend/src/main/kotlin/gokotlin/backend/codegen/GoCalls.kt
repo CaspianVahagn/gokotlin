@@ -1011,8 +1011,12 @@ class GoCalls(private val host: ClassHost) {
         "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
         "seqvals" -> rtCall("SeqDerefs", arg, pos = host.pos(at)) // P-131: a `Sequence<Point>` (`iter.Seq[*Point]`) is the `iter.Seq[Point]` that Go takes
         "seqbytes" -> rtCall("SeqBytes", arg, pos = host.pos(at))
+        "mapvals" -> rtCall("DerefValues", arg, pos = host.pos(at)) // P-429: a `Map<String, Stat>` (`map[string]*Stat`) is the `map[string]Stat` that Go takes
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else Conversion(GoType.Named(null, token), arg, host.pos(at))
+        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null }
+            // P-429: a `List<UInt>` (`[]uint`) is the `[]uint32` that Go takes, each element converted
+            else if (token.startsWith("nums:")) Call(Selector(rt(), "ConvertNums"), listOf(arg), targs = listOf(GoType.Named(null, token.removePrefix("nums:"))), pos = host.pos(at))
+            else Conversion(GoType.Named(null, token), arg, host.pos(at))
     }
 
     /** P-47: why a parameter or result of a precise `!` token is reported: `!*int32` (a pointer to a Go integer that Kotlin has no type for), `!?time.Time` (a type of a package that is not bound). */
@@ -1049,6 +1053,12 @@ class GoCalls(private val host: ClassHost) {
         return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, listType))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
     }
 
+    /** P-429: the Go `[]uint32` [value] as the `List<UInt>` of Kotlin (`[]uint`): `rt.ConvertNums[uint](value)`, a copy; null after a diagnostic. */
+    private fun numsResult(value: GoExpr, kotlinType: IrType, at: IrElement): GoExpr? {
+        val elem = (host.goType(at, kotlinType) as? GoType.Slice)?.elem ?: run { host.unsupported(at, "a Go integer slice that Kotlin does not hold as a slice"); return null }
+        return Call(Selector(rt(), "ConvertNums"), listOf(value), targs = listOf(elem), pos = host.pos(at))
+    }
+
     private fun convertResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? = when {
         token.startsWith("bytes[") || token.startsWith("arr[") -> arrayResult(value, token, kotlinType, at)
         else -> convertPlainResult(value, token, kotlinType, at, stub)
@@ -1063,9 +1073,10 @@ class GoCalls(private val host: ClassHost) {
         "seq2" -> rtCall("Seq2ToPairs", value, pos = host.pos(at)) // P-80: the `iter.Seq2[K, V]` of Go is a `Sequence<Pair<K, V>>`
         "seqvals" -> rtCall("SeqPtrs", value, pos = host.pos(at)) // P-131: the `iter.Seq[Point]` of Go is the `Sequence<Point>` (`iter.Seq[*Point]`) that Kotlin holds
         "seqbytes" -> rtCall("SeqInt8s", value, pos = host.pos(at))
+        "mapvals" -> rtCall("PtrValues", value, pos = host.pos(at)) // P-429: the `map[string]Stat` of Go is the `Map<String, Stat>` (`map[string]*Stat`) that Kotlin holds
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
+        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else if (token.startsWith("nums:")) numsResult(value, kotlinType, at) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
     }
 
     /**

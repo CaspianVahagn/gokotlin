@@ -137,7 +137,8 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "error" -> GoType.Named(null, "error")
         "val" -> (mapped as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "a Go struct passed by value that Kotlin does not hold as a pointer"); null }
         "vals" -> ((mapped as? GoType.Slice)?.elem as? GoType.Pointer)?.elem?.let { GoType.Slice(it) } ?: run { host.unsupported(at, "a list of Go structs by value that Kotlin does not hold as pointers"); null }
-        else -> GoType.Named(null, token)
+        "mapvals" -> (mapped as? GoType.Map)?.let { m -> (m.value as? GoType.Pointer)?.elem?.let { GoType.Map(m.key, it) } } ?: run { host.unsupported(at, "a map of Go structs by value that Kotlin does not hold as pointers"); null }
+        else -> if (token.startsWith("nums:")) (mapped as? GoType.Slice)?.let { GoType.Slice(GoType.Named(null, token.removePrefix("nums:"))) } else GoType.Named(null, token)
     }
 
     /** The Go value [v] (a parameter of the Go method) as the Kotlin member takes it. */
@@ -147,7 +148,8 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "error" -> Call(Selector(rt(), "WrapError", at), listOf(v), pos = at)
         "val" -> Call(Selector(rt(), "Ptr", at), listOf(v), pos = at)
         "vals" -> Call(Selector(rt(), "PtrAll", at), listOf(v), pos = at)
-        else -> Conversion(kotlin, v, at)
+        "mapvals" -> Call(Selector(rt(), "PtrValues", at), listOf(v), pos = at)
+        else -> if (token.startsWith("nums:")) Call(Selector(rt(), "ConvertNums", at), listOf(v), targs = listOf((kotlin as? GoType.Slice)?.elem ?: return null), pos = at) else Conversion(kotlin, v, at)
     }
 
     /** The value [v] that the Kotlin member returned as the Go method returns it. */
@@ -157,6 +159,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "error" -> Call(Selector(rt(), "ErrorOf", at), listOf(v), pos = at)
         "val" -> Star(v, at)
         "vals" -> Call(Selector(rt(), "DerefAll", at), listOf(v), pos = at)
-        else -> Conversion(GoType.Named(null, token), v, at)
+        "mapvals" -> Call(Selector(rt(), "DerefValues", at), listOf(v), pos = at)
+        else -> if (token.startsWith("nums:")) Call(Selector(rt(), "ConvertNums", at), listOf(v), targs = listOf(GoType.Named(null, token.removePrefix("nums:"))), pos = at) else Conversion(GoType.Named(null, token), v, at)
     }
 }
