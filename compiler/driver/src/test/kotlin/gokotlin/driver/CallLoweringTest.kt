@@ -49,11 +49,23 @@ class CallLoweringTest {
     }
 
     @Test
-    fun `a vararg parameter that is not last is reported at the declaration and at the call`(@TempDir dir: Path) {
-        val r = compile(dir, "fun v(vararg xs: Int, tail: Int) = tail\n\nfun main() {\n    println(v(1, 2, tail = 3))\n}\n")
-        assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:1:1: error: unsupported: vararg parameter that is not the last") }, r.diagnostics.toString())
-        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:4:") && "vararg parameter that is not the last" in it }, r.diagnostics.toString())
+    fun `a vararg parameter that is not last is a Go slice parameter, the call passes the slice`(@TempDir dir: Path) {
+        // P-428: a last vararg stays a Go variadic; one that is not last is `[]T` in its place, the call builds the slice (`[]int{}` for none, never nil)
+        val code = go(dir, "fun v(vararg xs: Int, tail: Int) = xs.size + tail\nfun w(head: Int, vararg ys: Int) = head + ys.size\n\nfun main() {\n    println(v(1, 2, tail = 3))\n    println(v(tail = 3))\n    println(w(1, 2))\n}\n")
+        assertTrue("func V(xs []int, tail int) int {" in code, code)
+        assertTrue("func W(head int, ys ...int) int {" in code, code)
+        val m = body(code, "main")
+        assertTrue("V([]int{1, 2}, 3)" in m && "V([]int{}, 3)" in m && "W(1, 2)" in m, m)
+    }
+
+    @Test
+    fun `a default after a vararg that reads it sees the empty array of a call without elements`(@TempDir dir: Path) {
+        // P-428: the empty array is made at the call and moves into a temporary that the vararg and the default read; for a member of a generic class its
+        // type is the receiver's instantiation
+        val code = go(dir, "class G<T>(val t: T) {\n    fun f(vararg xs: T, n: Int = xs.size): Int = n\n}\n\nfun main() {\n    println(G(\"s\").f())\n    println(G(1).f(2, 3))\n}\n")
+        val m = body(code, "main")
+        assertTrue("_t2 := []string{}" in m && "_t1.F(_t2, len(_t2))" in m, m)
+        assertTrue("_t4 := []int{2, 3}" in m && "_t3.F(_t4, len(_t4))" in m, m)
     }
 
     // ---------------------------------------------------------------- default and named arguments

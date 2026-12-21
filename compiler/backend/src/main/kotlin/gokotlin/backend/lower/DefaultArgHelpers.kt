@@ -283,7 +283,7 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
     }
 
     /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (as `Generics.supertypeOf`). */
-    private fun supertypeOf(t: IrType, target: IrClass): IrType? {
+    internal fun supertypeOf(t: IrType, target: IrClass): IrType? {
         val st = t as? IrSimpleType ?: return null
         (st.classifier.owner as? IrTypeParameter)?.let { tp -> for (b in tp.superTypes) supertypeOf(b, target)?.let { return it }; return null }
         val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null

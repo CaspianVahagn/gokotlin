@@ -28,7 +28,8 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * code and through an interface). A nullable array is the slice itself with `nil` as `null` (ADR-0019, P-166 amendment), whose invariant is that every array the
  * program makes is non-nil: the nil of an empty vararg broke it, `var a: IntArray? = opts; a!!` threw a NullPointerException for `f()`. The function therefore
  * makes its vararg non-nil on entry (`if opts == nil { opts = []int{} }`, no allocation: an empty slice literal points at Go's zero-size base) when the body may
- * let the value reach a place where nil reads as null.
+ * let the value reach a place where nil reads as null. P-428: a vararg that is not the last parameter is a Go slice parameter (`opts []int`); a Kotlin call passes a
+ * non-nil slice for no elements, but the spread of a nil vararg and a Go caller can still pass nil, so the same rule holds for it.
  *
  * [mayShowNil] is conservative: only the reads that cannot pass the array on are known to be harmless, anything else (a store, a return, passing it to a user
  * function, capturing it in a value, a cast, `listOf(xs)`, `contentToString()` of an `IntArray?`) counts. Harmless are:
@@ -40,7 +41,8 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * - `xs.asList()` (the intrinsic `$0`, the same slice as a list, what the inlined `joinToString`, `map`, `filter`, `forEach` of an array start with), when that
  *   list is used in one of these ways itself;
  * - the spread `*xs` into a call of a function with a body (it makes its own vararg non-nil where that matters, [mayShowNil] of that function) or of a Go
- *   function (Go passes nil for no arguments itself: `f(nil...)` is `f()`);
+ *   function (Go passes nil for no arguments itself: `f(nil...)` is `f()`); the same for `xs` itself as the argument of a vararg that is not the callee's last
+ *   parameter (P-428, a Go slice parameter, which the callee treats as its own; what a `@GoOverloads` variant passes on);
  * - a `val` initialised by one of these values with a non-null array or list type (the receiver that the inliner binds for an inlined call), whose reads are
  *   judged the same way.
  */
@@ -76,6 +78,10 @@ object EmptyVarargs {
                 for ((i, a) in expression.arguments.withIndex()) {
                     if (a == null) continue
                     if (expression is IrCall && isTracked(a) && harmlessArgument(expression, expression.symbol.owner, i)) continue
+                    // P-428: the array itself as the argument of a vararg that is not the callee's last parameter (a Go slice parameter: the `@GoOverloads` variant passes
+                    // its vararg on as it is), which the callee makes non-nil itself where that matters
+                    if (a is IrGetValue && isTracked(a) && callee.parameters.getOrNull(i)?.varargElementType != null && i != callee.parameters.lastIndex &&
+                        (callee.body != null || gokotlin.backend.HeaderDeclarations.inHeader(callee))) continue
                     // P-198c: a function of a library header has its body in the library's Go, which treats its vararg as the source compile does
                     if (a is IrVararg && (callee.body != null || GoStub.packageOf(callee) != null || gokotlin.backend.HeaderDeclarations.inHeader(callee))) {
                         // `g(*xs)`, `C(*xs)`, `this(*xs)`: the callee's vararg is a parameter of its own, made non-nil by it where that matters; a Go variadic takes nil

@@ -154,7 +154,7 @@ interface ClassHost {
     /** The Go variable of the local function [f] at [at] (a Go func value, S3-26). */
     fun localFunctionRead(at: IrElement, f: IrSimpleFunction): GoExpr?
 
-    /** The Go arguments of a call of [callee] (positional, defaults already filled in by `DefaultArgsLowering`, a trailing `vararg` as a Go variadic). */
+    /** The Go arguments of a call of [callee] (positional, defaults already filled in by `DefaultArgsLowering`, a trailing `vararg` as a Go variadic, another one as a slice, P-428). */
     fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs?
 
     /**

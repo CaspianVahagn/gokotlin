@@ -605,7 +605,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-425 | `for` over a `listOf(...)` literal with a temporary and a nested collection literal compiles to `range true` (EV-011) | — | major |
 | [x] | P-426 | `gokt build` reports generated Go that does not compile instead of exiting 0 (EV-011 follow-up) | P-425 | scout |
 | [x] | P-427 | `for (x in floatArray)` / `DoubleArray` / `BooleanArray` (and the other primitive arrays) iterate as documented (EV-010) | — | scout |
-| [ ] | P-428 | A `vararg` that is not the last parameter is a Go slice parameter in place (EV-005) | — | major |
+| [x] | P-428 | A `vararg` that is not the last parameter is a Go slice parameter in place (EV-005) | — | major |
 | [x] | P-429 | Go result conversions: `map[string]Struct`, unsigned-int slices, generic type aliases (EV-008, EV-009, EV-002) | — | scout |
 | [x] | P-430 | Companion objects of interfaces and enum classes (EV-003, EV-007) | — | scout |
 | [x] | P-431 | Binder lowerCamel keeps an initialism with trailing digits as one word: `RGBA8` is `rgba8` (EV-001) | — | drone |

@@ -18,6 +18,15 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrVarargImpl
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.util.parentAsClass
+import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.fileOrNull
@@ -135,6 +144,9 @@ class DefaultArgsLowering : GoktLowering {
             val impure = copies.values.any { hasCall(it) }
             val referenced = HashSet<Int>()
             for (copy in copies.values) referenced += mentioned(copy, index)
+            // P-428: a default after a vararg may read it (`fun f(vararg xs: Int, n: Int = xs.size)`); a call without vararg elements has no argument there, so the
+            // empty array is made at the call (and moves into a temporary below, as any vararg that a default reads)
+            for (i in referenced) if (call.arguments[i] == null && params[i].varargElementType != null) call.arguments[i] = emptyVararg(call, callee, i) ?: return call
 
             // which operands move into temporaries
             val spill = LinkedHashSet<Int>()
@@ -190,6 +202,35 @@ class DefaultArgsLowering : GoktLowering {
             block.statements += call
             return block
         }
+
+        /**
+         * P-428: the empty vararg of parameter [i] of [callee] at [call], of the instantiated array type: the type arguments of the call name the function's type
+         * parameters (a constructor's call names its class's first), those of the class of a member are the receiver's. Null after a diagnostic when the type still
+         * mentions a type parameter of the callee or its class.
+         */
+        private fun emptyVararg(call: IrFunctionAccessExpression, callee: IrFunction, i: Int): IrVararg? {
+            val p = callee.parameters[i]
+            val tps = (if (callee is IrConstructor) callee.parentAsClass.typeParameters else emptyList()) + callee.typeParameters
+            val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
+            for ((k, tp) in tps.withIndex()) call.typeArguments.getOrNull(k)?.let { map[tp.symbol] = it }
+            val owner = callee.parent as? IrClass
+            if (callee !is IrConstructor && owner != null && owner.typeParameters.isNotEmpty() && callee.dispatchReceiverParameter != null) {
+                val sup = call.arguments.getOrNull(0)?.type?.let { helpers.supertypeOf(it, owner) } as? IrSimpleType
+                if (sup != null) for ((k, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(k) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
+            }
+            fun inst(t: IrType) = if (map.isEmpty()) t else t.substitute(map)
+            val type = inst(p.type)
+            val elem = inst(p.varargElementType!!)
+            val own = (tps + ((callee.parent as? IrClass)?.typeParameters ?: emptyList())).map { it.symbol }.toSet()
+            if (mentions(type, own)) {
+                report(call, "call of ${callee.name} without elements for its vararg '${p.name}', which a default argument reads, and whose type is not known at the call (write the elements, or `*emptyArray()`)")
+                return null
+            }
+            return IrVarargImpl(call.startOffset, call.endOffset, type, elem)
+        }
+
+        private fun mentions(t: IrType, tps: Set<IrTypeParameterSymbol>): Boolean =
+            t is IrSimpleType && (t.classifier in tps || t.arguments.any { a -> a is IrTypeProjection && mentions(a.type, tps) })
 
         /** Constants and reads of a `val` / parameter / temporary: the same value however often and whenever they are evaluated. */
         private fun stable(e: IrExpression): Boolean = e is IrConst || kit.isStable(e) && e is IrGetValue

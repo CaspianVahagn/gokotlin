@@ -916,9 +916,9 @@ class IrToGo(
         override fun signature(f: IrFunction, results: List<Param>?): Signature {
             // the extension receiver is the first Go parameter (S3-10); a dispatch receiver is the method's receiver, not a parameter
             val regular = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
-            // a Go variadic is the last parameter; `vararg x: T` is `x ...T` (the body sees the slice `[]T`)
+            // a Go variadic is the last parameter; `vararg x: T` is `x ...T` (the body sees the slice `[]T`). P-428: a `vararg` that is not the last parameter is the plain
+            // slice parameter `x []T` in its place ([declType] of its array type), the call passes the slice ([callArgs])
             val variadic = regular.lastOrNull()?.varargElementType != null
-            if (regular.dropLast(1).any { it.varargElementType != null }) unsupported(f, "vararg parameter that is not the last one of ${f.name} (a Go variadic parameter is last; S1-06)")
             val params = regular.map { p ->
                 // `{ _, y -> }`: the IR names the unused parameter `<anonymous parameter 0>` or `<unused var>`
                 val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else if (p.name.asString() == "<set-?>") "v" else local(p, p) ?: "_"
@@ -960,7 +960,9 @@ class IrToGo(
                 val type = goType(p, p.type) ?: continue
                 out += nilToEmpty(name, type, pos(p))
             }
-            val p = f.parameters.lastOrNull { it.kind == IrParameterKind.Regular }?.takeIf { it.varargElementType != null } ?: return out
+            // P-428: a vararg that is not the last parameter is a Go slice parameter; a Kotlin caller passes a non-nil one, but a spread of a nil vararg (`row(*xs)`
+            // in a function called without arguments, whose own vararg it leaves nil) and a Go caller of an exported function can pass nil, so the same rule holds
+            val p = f.parameters.firstOrNull { it.kind == IrParameterKind.Regular && it.varargElementType != null } ?: return out
             if (!EmptyVarargs.mayShowNil(f, p)) return out
             val name = local(p, p) ?: return out
             val elem = goType(p, p.varargElementType!!) ?: return out
@@ -6376,7 +6378,13 @@ class IrToGo(
             var next = firstValueArg(callee) // P-396 (Q950): the `ctx` of a suspend callee is no evidence
             for ((i, p) in callee.parameters.withIndex()) {
                 if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
-                if (p.varargElementType != null) break
+                if (p.varargElementType != null) {
+                    if (i == callee.parameters.lastIndex) break
+                    // P-428: a vararg that is not the last parameter is one Go argument, the slice of the instantiated element type ([notLastVararg]), or the array value
+                    val a = c.arguments.getOrNull(i)
+                    evidence += Triple(p.type, if (a is IrVararg || a == null) p.type.substitute(substitution(c, callee)) else a.type, args.args.getOrNull(next++) ?: break)
+                    continue
+                }
                 val a = c.arguments.getOrNull(i) ?: break
                 evidence += Triple(p.type, a.type, args.args.getOrNull(next++) ?: break)
             }
@@ -6411,6 +6419,8 @@ class IrToGo(
                     if (a != null && p.type.classifierOrNull in tparams && contradictsIface(a, go, p.type.substitute(subst))) return true
                     continue
                 }
+                // P-428: a vararg that is not the last parameter is one Go argument, a slice of the instantiated element type ([notLastVararg]), which Go infers from as it is
+                if (i != callee.parameters.lastIndex) { next++; continue }
                 if (a !is IrVararg || args.ellipsis) return false // a spread is converted to the instantiated element type ([spreadSlice]); no element is no argument
                 for (part in varargParts(a)) {
                     val go = args.args.getOrNull(next++) ?: return false
@@ -6457,7 +6467,7 @@ class IrToGo(
                     args += argAs(a, param.type, subst, optCallee(callee))?.let { if (TypeMapper.optParam(param)) intoOpt(it, param.type) else it } ?: return null
                     continue
                 }
-                if (i != callee.parameters.lastIndex) { unsupported(c, "call of ${callee.name} with a vararg parameter that is not the last (S1-06)"); return null }
+                if (i != callee.parameters.lastIndex) { args += notLastVararg(c, callee, param, a, subst, p) ?: return null; continue }
                 if (a == null) continue // no element: an empty Go variadic
                 if (a !is IrVararg) { unsupported(c, "vararg argument ${describe(a)}"); return null }
                 val parts = varargParts(a)
@@ -6477,6 +6487,31 @@ class IrToGo(
                 }
             }
             return GoArgs(args, ellipsis)
+        }
+
+        /**
+         * P-428: the argument of the `vararg` parameter [param] of [callee] that is not its last one, a plain Go slice parameter: the slice literal of the elements
+         * (`[]T{a, b}`, converted as the elements of a Go variadic are), `[]T{}` for none (never nil: an array the program makes is non-nil, P-325, ADR-0019), the spread
+         * `*xs` as for a last vararg (a copy, `slices.Clone(xs)`, when the callee may write to it, Q51), several parts the new slice of [sliceOf]. An array value instead of
+         * the elements (the temporary that [gokotlin.backend.lower.DefaultArgsLowering] moved the vararg into, the parameter that a `@GoOverloads` variant passes on) is
+         * that array.
+         */
+        private fun notLastVararg(c: IrFunctionAccessExpression, callee: IrFunction, param: IrValueParameter, a: IrExpression?, subst: Map<IrTypeParameterSymbol, IrType>, p: SourcePos?): GoExpr? {
+            val declared = param.varargElementType ?: return null
+            val elem = if (subst.isEmpty()) declared else declared.substitute(subst)
+            val type = GoType.Slice(goType(c, elem) ?: return null)
+            if (a == null) return CompositeLit(type, emptyList(), p)
+            if (a !is IrVararg) return argAs(a, param.type, subst, optCallee(callee))
+            val parts = varargParts(a)
+            return when {
+                // P-221 (Q568): each element is converted to the element type as for a Go variadic (a box given to an `Any?` element is its value or nil, ...)
+                parts.none { it.spread } -> CompositeLit(type, parts.map { argAs(it.expr, declared, subst, optCallee(callee)) ?: return null }, p)
+                parts.size == 1 -> {
+                    val (spread, copied) = spreadSlice(parts[0].expr, elem) ?: return null
+                    if (!copied && !newSlice(spread) && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                }
+                else -> sliceOf(a, type, p, elem)
+            }
         }
 
         /**
