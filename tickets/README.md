@@ -602,7 +602,7 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-422 | Follow-ups: `String::length`, `kotlin.jvm` default import + no-op Jvm annotations, `CharSequence.toString()`, doctor stub check (Q1045, Q1047, Q1048, Q1049) | P-411, P-415 | scout |
 | [x] | P-423 | `String.compareTo` as a value follows the Go order too (Q1050) | P-417 | scout |
 | [x] | P-424 | Go builtin names (`max`, `min`, `clear`, ...) always escaped; `zeroValue` of a read-only collection is the empty value (Q1075, Q1076) | P-410 | scout |
-| [ ] | P-425 | `for` over a `listOf(...)` literal with a temporary and a nested collection literal compiles to `range true` (EV-011) | — | major |
+| [x] | P-425 | `for` over a `listOf(...)` literal with a temporary and a nested collection literal compiles to `range true` (EV-011) | — | major |
 | [ ] | P-426 | `gokt build` reports generated Go that does not compile instead of exiting 0 (EV-011 follow-up) | P-425 | scout |
 | [ ] | P-427 | `for (x in floatArray)` / `DoubleArray` / `BooleanArray` (and the other primitive arrays) iterate as documented (EV-010) | — | scout |
 | [ ] | P-428 | A `vararg` that is not the last parameter is a Go slice parameter in place (EV-005) | — | major |

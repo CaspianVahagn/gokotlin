@@ -177,6 +177,9 @@ class ExpressionToStatementLowering : GoktLowering {
 private val TEMP = Name.identifier("_t")
 private val STATEMENT_ONLY = setOf("defer", "go", "send", "select")
 
+/** The Go `range` loops of ForLoopsLowering: their condition is the collection, evaluated once (P-425). */
+private val RANGE_OVER = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
+
 /**
  * The variables that are assigned from inside a function other than the one declaring them (a lambda or local function that
  * captures a `var` and writes it). Shared by the lowering of a top-level function and of all literals nested in it.
@@ -1062,6 +1065,16 @@ private class FunctionLowering(
         val condPre = ArrayList<IrStatement>()
         val cond = value(w.condition, condPre)
         val body = w.body?.let { countingLoopBody(w, it) ?: loopBody(it) }
+        // P-425 (Q1080): the condition of a Go `range` loop is its collection, evaluated once before the first element (Kotlin's `iterator()` call, Go's
+        // `range` operand): its statements (`_t1 := xs[0]` of `for (o in listOf(xs[0], Note(listOf("a"))))`) precede the loop. The `while (true)` form
+        // below is for a condition tested before every iteration; on a range loop it put them where IrToGo reads the loop variables.
+        if (w.origin in RANGE_OVER) {
+            out += condPre
+            w.condition = cond
+            w.body = body
+            out += w
+            return
+        }
         if (condPre.isEmpty()) {
             w.condition = cond
             w.body = body

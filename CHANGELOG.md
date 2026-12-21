@@ -14,7 +14,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
-- none
+- P-425 (Q1080, eva EV-011): a `for` over a collection literal whose element needs a temporary before a later element runs code (`for (o in listOf<Any>(xs[0], Note(listOf("a"))))`, `rows[0].id`, an element of a `setOf` / `mapOf` / `arrayOf` / `sequenceOf` literal, `withIndex()` of one) compiled to `for _, _t1 := range true { if !([]any{...}) { break } ...`, which `go build` rejects. The temporary is now made once before the loop: `_t1 := xs[0]; for _, o := range []any{_t1, NewNote([]string{"a"})}`. Golden `for_list_literal_mixed_temps`.
 
 ## v0.15.0-alpha (2026-12-20)
 

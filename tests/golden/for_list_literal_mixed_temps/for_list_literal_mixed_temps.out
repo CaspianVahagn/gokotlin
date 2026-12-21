@@ -1,0 +1,45 @@
+7
+Note(a)
+1
+Note(two)
+7
+{k=[1, 2]}
+[a=7, b=Note(b)]
+set sum 9
+7
+Note(d)
+0: 7
+1: Note(e)
+0. 7
+1. Note(f)
+7
+Note(g)
+tick a
+tick b
+body a
+body Note(b)
+ticks 2
+1
+11
+1 -> 1
+1 -> Note(one)
+2 -> 2
+2 -> Note(two)
+7 1
+Note(h) 1
+tick w
+tick w
+tick w
+while 2 ticks 3
+7
+Note(s)
+7/Note(p)
+2/Note(q)
+if 7
+if Note(if)
+[3, 4]
+3;Note(top);
+none
+Help
+Detail(pid=42)
+Notice(title=T, lines=[a])
