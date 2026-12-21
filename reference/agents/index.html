@@ -413,7 +413,7 @@
 </tr>
 <tr>
 <td>Ranges</td>
-<td>never values: write them in <code dir="auto">for</code>, <code dir="auto">in</code>, <code dir="auto">asSequence()</code>; <code dir="auto">step</code> must be a positive constant</td>
+<td>never Go values: write them in <code dir="auto">for</code>, <code dir="auto">in</code>, <code dir="auto">asSequence()</code>, or keep one in a local <code dir="auto">val</code> read only as <code dir="auto">r.first</code> / <code dir="auto">r.last</code> / <code dir="auto">r.step</code> / <code dir="auto">r.isEmpty()</code> / <code dir="auto">r.count()</code> / <code dir="auto">for (i in r)</code>; <code dir="auto">step</code> must be a positive constant</td>
 </tr>
 <tr>
 <td><code dir="auto">MutableList</code> kept as <code dir="auto">List</code></td>
@@ -531,8 +531,8 @@
 <td>top-level class, or <code dir="auto">object : Interface { }</code></td>
 </tr>
 <tr>
-<td><code dir="auto">val r = 1..5</code> then <code dir="auto">r.first</code>, <code dir="auto">r.toList()</code></td>
-<td>the range inline, or <code dir="auto">(1..5).asSequence().toList()</code></td>
+<td>a range parameter or property, then <code dir="auto">r.first</code>; <code dir="auto">val r = 1..5</code> then <code dir="auto">r.toList()</code></td>
+<td>pass the bounds (a local <code dir="auto">val r = a..b</code> has <code dir="auto">r.first</code> / <code dir="auto">r.last</code>); the range inline, or <code dir="auto">(1..5).asSequence().toList()</code></td>
 </tr>
 <tr>
 <td><code dir="auto">LinkedHashSet</code>, <code dir="auto">ms.subList(a, b).clear()</code> (write-through), <code dir="auto">toSortedMap</code></td>

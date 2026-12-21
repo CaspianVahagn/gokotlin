@@ -85,9 +85,9 @@
 <td>a nested class that receives the outer instance as a parameter</td>
 </tr>
 <tr>
-<td><code dir="auto">val r = 1..5; r.first</code></td>
-<td><code dir="auto">unsupported: type kotlin.ranges.IntRange</code></td>
-<td>write the range in the <code dir="auto">for</code> or <code dir="auto">in</code> expression</td>
+<td><code dir="auto">fun width(r: IntRange) = r.last - r.first</code></td>
+<td><code dir="auto">unsupported: `last` of the parameter `r`: a range is no Go value (supported: a range written at the call, `(1..9 step 3).last`, or a local `val r = a..b` ...)</code></td>
+<td>pass the bounds, or keep the range in a local <code dir="auto">val</code> of the function that reads it</td>
 </tr>
 <tr>
 <td><code dir="auto">class Local(val x: Int)</code> inside a function</td>
