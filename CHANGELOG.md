@@ -2,7 +2,9 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
-## Unreleased
+## v0.17.0-alpha (2026-12-22)
+
+Stdlib and range gaps found while porting the eva desktop app (EV-015..EV-019): `Float` overloads of `kotlin.math`, `String.toFloat()`, `String.indices`, `trim { }` with a predicate, `lastIndexOf(Char, startIndex)`, `kotlin.test` `assertSame` / `assertNotSame` (P-437, P-438). `first`, `last`, `step`, `isEmpty()` and `count()` of a range in a local `val` or written at the call compile to the bound arithmetic, and `for` works over such a `val` (P-440). `toDouble()` of a number beyond the `Double` range is now `±Infinity` as in Kotlin (P-439). No breaking changes.
 
 ### New
 
