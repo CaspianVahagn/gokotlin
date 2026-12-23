@@ -3391,6 +3391,7 @@ class IrToGo(
             // P-380 (ADR-0056): a read of a fixed-size table where the array itself is not meant (an argument, a receiver of another function, a `range`) is the slice over it
             if (g != null && !fixed.isRaw(e) && fixed.read(e) != null) return Slice(g, pos = g.pos)
             // P-340 (Q793): a Go slice or map that may be nil, read where it may reach a nullable array or collection: the empty one instead of nil
+            if (g != null) goNil.writeThroughNullable(e)?.let { unsupported(e, "a Go map or set that may be nil is given to the nullable `$it`, through which it is written: a write into a nil one would be lost in a new map; keep `$it` non-null") }
             if (g != null && goNil.needs(e)) return Call(Selector(Ident(imports.use(Templates.RT)), if (GoNilReads.isMap(e.type)) "OrEmptyMap" else "OrEmpty"), listOf(g), pos = g.pos)
             // the read of a `T?` variable as a `T` (the else branch of an elvis, after a null check): the value of the `Opt` (Q112)
             if (g != null && e is IrGetValue && TypeMapper.isOpt(e.symbol.owner.type) && !TypeMapper.isOpt(e.type)) return Call(Selector(g, "Value", g.pos), pos = g.pos)

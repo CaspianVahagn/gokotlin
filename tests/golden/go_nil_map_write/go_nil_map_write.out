@@ -4,7 +4,26 @@ getOrPut statement: assignment to entry in nil map
 putIfAbsent: assignment to entry in nil map
 also: assignment to entry in nil map
 apply: assignment to entry in nil map
-local: assignment to entry in nil map
 parameter: assignment to entry in nil map
+false 0 false null 0
+alias: assignment to entry in nil map
+look: false 0
+function: assignment to entry in nil map
+0
+false 0
+false 0
+apply to nullable: size=0
+false false
+branches: assignment to entry in nil map
+false false 0
+property: assignment to entry in nil map
+false 0
+result: assignment to entry in nil map
+0 false
+elvis, let: assignment to entry in nil map
+getOrPut to nullable: assignment to entry in nil map
 false 0 false null
-x x 3 3
+look: false 0
+1
+look: false 3
+x x 3 3 3

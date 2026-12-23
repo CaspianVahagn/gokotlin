@@ -49,6 +49,7 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.util.getPackageFragment
 import org.jetbrains.kotlin.ir.util.parentClassOrNull
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
@@ -116,9 +117,13 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     /** Per symbol: every read harmless; lookups only. A symbol in [deciding] counts as not harmless. */
     private val harmlessSymbols = HashMap<IrValueSymbol, Boolean>()
     private val deciding = HashSet<IrValueSymbol>()
-    /** P-455: per symbol, [insertedInto]; lookups only. */
+    /** P-455: per symbol, [insertedInto] over non-null places and over all places (also nullable ones); the symbols whose reads [convert] has judged; lookups only. */
     private val inserted = HashMap<IrValueSymbol, Boolean>()
+    private val written = HashMap<IrValueSymbol, Boolean>()
     private val inserting = HashSet<IrValueSymbol>()
+    private val converted = HashSet<IrValueSymbol>()
+    /** P-455: the conversions whose result reaches a nullable place that is written through, with the name of that place ([writeThroughNullable]). */
+    private val conflicts = java.util.IdentityHashMap<IrExpression, String>()
     private val sources: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
     /** P-346: the classes of the program whose properties Go may set ([goFilled]); the `MutableList` locals that hold a Go slice place; lookups only. */
     private val filled = HashSet<IrClass>()
@@ -148,8 +153,8 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
                     val parent = stack.lastOrNull()
                     if (parent != null) {
                         when {
-                            element is IrGetValue && nilShaped(element.symbol.owner.type) -> { parents[element] = parent; reads.getOrPut(element.symbol) { ArrayList() } += element }
-                            element is IrExpression && (nilShaped(element.type) || mutableList(element.type)) -> parents[element] = parent
+                            element is IrGetValue && (nilShaped(element.symbol.owner.type) || mapShaped(element.symbol.owner.type)) -> { parents[element] = parent; reads.getOrPut(element.symbol) { ArrayList() } += element }
+                            element is IrExpression && (nilShaped(element.type) || mutableList(element.type) || mapShaped(element.type)) -> parents[element] = parent
                             element is IrCall && isAppendToFresh(element.symbol.owner) -> parents[element] = parent
                             element is IrBranch || element is IrSpreadElement -> parents[element] = parent
                         }
@@ -190,7 +195,7 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         seeds += headerFilled
         for (c in seeds) fill(c)
         for (r in propertyReads) if (propertyClass(r) in filled) candidates += r
-        for (c in candidates) if (!harmless(c) && !(isMap(c.type) && insertedInto(c))) sources += c
+        for (c in candidates) if (isMap(c.type)) convert(c, c) else if (!harmless(c)) sources += c
     }
 
     /** P-346: [c] and the classes of the program that its properties hold (`List<Inner>`, `Map<String, Inner>`, `Inner?`) are [filled]. */
@@ -288,7 +293,13 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     fun isFilled(c: IrClass): Boolean = c in filled && c.declarations.any { d -> (d as? org.jetbrains.kotlin.ir.declarations.IrProperty)?.backingField?.let { nilShaped(it.type) } == true }
 
     /** True when the Go read [e] is made non-nil (`rt.OrEmpty` / `rt.OrEmptyMap`, see [GoNilReads]). */
-    fun needs(e: IrExpression): Boolean = (e is IrCall || e is IrGetField) && nilShaped(e.type) && e in sources
+    fun needs(e: IrExpression): Boolean = (e is IrCall || e is IrGetField || e is IrGetValue) && nilShaped(e.type) && e in sources
+
+    /**
+     * P-455: the name of the nullable variable or parameter when the conversion at [e] ([needs]) gives it a map or set that is written through it (`n!![k] = v`,
+     * `n?.put`): the write into a nil one would go into a new map and be lost, and keeping the nil would make the value `null`, so the program is reported.
+     */
+    fun writeThroughNullable(e: IrExpression): String? = conflicts[e]
 
     /**
      * True when the slice of the Go read [e], a `MutableList` (the address of a Go field or variable, `&r.Env`, never nil itself), is made non-nil where it is
@@ -305,11 +316,20 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     fun needsEntry(f: IrFunction, p: IrValueParameter): Boolean {
         if (p.kind != IrParameterKind.Regular || p.varargElementType != null || !nilShaped(p.type) || f.body == null) return false
         if (!goMayCall(f)) return false
-        return !readsHarmless(p.symbol) && !(isMap(p.type) && insertedInto(p.symbol))
+        return needsValue(p.symbol, p.type)
     }
 
     /** P-346 (Q799): true when the variable [v] of a destructured Go call (`val (lines, n) = f()`) is made non-nil after the call: its reads may show the nil. */
-    fun needsLocal(v: IrVariable): Boolean = nilShaped(v.type) && !readsHarmless(v.symbol) && !(isMap(v.type) && insertedInto(v.symbol))
+    fun needsLocal(v: IrVariable): Boolean = nilShaped(v.type) && needsValue(v.symbol, v.type)
+
+    /** True when the variable or parameter [s] is made non-nil where it is set; a map that is inserted into stays as it is, its other reads are converted (P-455). */
+    private fun needsValue(s: IrValueSymbol, type: IrType): Boolean {
+        if (isMap(type) && insertedInto(s, false)) {
+            convertReads(s)
+            return false
+        }
+        return !readsHarmless(s)
+    }
 
     /** Every read of [s] is harmless (see [harmlessSymbol], without its question who calls a parameter's function). */
     private fun readsHarmless(s: IrValueSymbol): Boolean {
@@ -374,46 +394,114 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     }
 
     /**
-     * P-455: true when the map or set [e] may be inserted into (`m[k] = v`, `put`, `add`), also through a local, the value of an inlined call (`apply`, `also`,
-     * `getOrPut`) or a parameter of a function of the program. Such a value is never replaced by an empty map: the entry would go into a map that nobody has,
-     * where Go's nil map panics (`assignment to entry in nil map`).
+     * P-455: where the map or set [e], which may be nil, is made non-nil. A value that is not inserted into is converted here when it is not [harmless]. One that
+     * may be inserted into ([insertedInto]) stays Go's own map, so that the write into a nil one panics and is never lost in a new map; the conversion moves on to
+     * the reads of it that are neither harmless nor inserted into (`val q: Map<K, V>? = m`). [leaf]: the innermost read on the way to [e], where it is emitted.
      */
-    private fun insertedInto(e: IrExpression): Boolean {
-        val p = parents[e] ?: return false
-        return when (p) {
-            is IrVariable -> p.initializer === e && nilShaped(p.type) && insertedInto(p.symbol)
-            is IrSetValue -> p.value === e && nilShaped(p.symbol.owner.type) && insertedInto(p.symbol)
-            is IrTypeOperatorCall -> nilShaped(p.type) && insertedInto(p)
-            is IrBranch -> p.result === e && (parents[p] as? IrWhen)?.let { nilShaped(it.type) && insertedInto(it) } == true
-            is IrContainerExpression -> p.statements.lastOrNull() === e && nilShaped(p.type) && insertedInto(p)
-            is IrReturn -> p.value === e && (p.returnTargetSymbol.owner as? IrReturnableBlock)?.let { nilShaped(it.type) && insertedInto(it) } == true
+    private fun convert(e: IrExpression, leaf: IrExpression) {
+        if (harmless(e)) return
+        val at = if (e is IrGetValue || e is IrCall || e is IrGetField) e else leaf
+        if (!insertedInto(e, false)) {
+            sources += at
+            writtenAlias(e)?.let { conflicts[at] = it.owner.name.asString() }
+            return
+        }
+        when (val p = parents[e]) {
+            is IrVariable -> convertReads(p.symbol)
+            is IrSetValue -> convertReads(p.symbol)
+            is IrTypeOperatorCall -> convert(p, at)
+            is IrBranch -> (parents[p] as? IrWhen)?.let { convert(it, at) }
+            is IrContainerExpression -> convert(p, at)
+            is IrReturn -> (p.returnTargetSymbol.owner as? IrReturnableBlock)?.let { convert(it, at) }
             is IrFunctionAccessExpression -> {
                 val i = p.arguments.indexOfFirst { it === e }
                 val callee = p.symbol.owner
+                if (!(i == 0 && isInsert(callee))) callee.parameters.getOrNull(i)?.let { convertReads(it.symbol) }
+            }
+            else -> {}
+        }
+    }
+
+    private fun convertReads(s: IrValueSymbol) {
+        if (converted.add(s)) reads[s].orEmpty().forEach { convert(it, it) }
+    }
+
+    /**
+     * The nullable map or set variable or parameter that the value [e] reaches, also through locals and parameters of the non-null type, and that is written
+     * through; null when there is none. [seen]: the non-null symbols already followed.
+     */
+    private fun writtenAlias(e: IrExpression, seen: MutableSet<IrValueSymbol> = HashSet()): IrValueSymbol? {
+        fun of(s: IrValueSymbol): IrValueSymbol? = when {
+            mapShaped(s.owner.type) && s.owner.type.isMarkedNullable() -> s.takeIf { insertedInto(it, true) }
+            nilShaped(s.owner.type) && seen.add(s) -> reads[s].orEmpty().firstNotNullOfOrNull { writtenAlias(it, seen) }
+            else -> null
+        }
+        return when (val p = parents[e]) {
+            is IrVariable -> of(p.symbol)
+            is IrSetValue -> of(p.symbol)
+            is IrTypeOperatorCall -> writtenAlias(p, seen)
+            is IrBranch -> (parents[p] as? IrWhen)?.let { writtenAlias(it, seen) }
+            is IrContainerExpression -> if (p.statements.lastOrNull() === e) writtenAlias(p, seen) else null
+            is IrReturn -> (p.returnTargetSymbol.owner as? IrReturnableBlock)?.let { writtenAlias(it, seen) }
+            is IrFunctionAccessExpression -> {
+                val callee = p.symbol.owner
+                callee.parameters.getOrNull(p.arguments.indexOfFirst { it === e })?.takeIf { staticTarget(callee) }?.let { of(it.symbol) }
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * P-455: true when the map or set [e] may be inserted into (`m[k] = v`, `put`, `add`), also through a local, the value of an inlined call (`apply`, `also`,
+     * `getOrPut`) or a parameter of a function of the program; with [nullable] also through nullable places and `!!`.
+     */
+    private fun insertedInto(e: IrExpression, nullable: Boolean): Boolean {
+        fun follows(t: IrType) = if (nullable) mapShaped(t) else nilShaped(t)
+        val p = parents[e] ?: return false
+        return when (p) {
+            is IrVariable -> p.initializer === e && follows(p.type) && insertedInto(p.symbol, nullable)
+            is IrSetValue -> p.value === e && follows(p.symbol.owner.type) && insertedInto(p.symbol, nullable)
+            is IrTypeOperatorCall -> follows(p.type) && insertedInto(p, nullable)
+            is IrBranch -> p.result === e && (parents[p] as? IrWhen)?.let { follows(it.type) && insertedInto(it, nullable) } == true
+            is IrContainerExpression -> p.statements.lastOrNull() === e && follows(p.type) && insertedInto(p, nullable)
+            is IrReturn -> p.value === e && (p.returnTargetSymbol.owner as? IrReturnableBlock)?.let { follows(it.type) && insertedInto(it, nullable) } == true
+            is IrFunctionAccessExpression -> {
+                val i = p.arguments.indexOfFirst { it === e }
+                val callee = p.symbol.owner
+                if (nullable && callee.name.asString() == "CHECK_NOT_NULL") return insertedInto(p, true)
                 val param = callee.parameters.getOrNull(i) ?: return false
-                (i == 0 && isInsert(callee)) || (staticTarget(callee) && nilShaped(param.type) && insertedInto(param.symbol))
+                (i == 0 && isInsert(callee)) || (staticTarget(callee) && follows(param.type) && insertedInto(param.symbol, nullable))
             }
             else -> false
         }
     }
 
-    private fun insertedInto(s: IrValueSymbol): Boolean {
-        inserted[s]?.let { return it }
+    private fun insertedInto(s: IrValueSymbol, nullable: Boolean): Boolean {
+        val memo = if (nullable) written else inserted
+        memo[s]?.let { return it }
         if (!inserting.add(s)) return false
-        val result = try { reads[s].orEmpty().any { insertedInto(it) } } finally { inserting.remove(s) }
+        val result = try { reads[s].orEmpty().any { insertedInto(it, nullable) } } finally { inserting.remove(s) }
         // a `false` found inside a recursion is not final
-        if (result || inserting.isEmpty()) inserted[s] = result
+        if (result || inserting.isEmpty()) memo[s] = result
         return result
     }
 
+    /** `m.get(k)`, `m.remove(k)`, the Go read `m[k]`: the result is an element, never the map, and Go reads a nil map. */
+    private fun isElementRead(f: IrFunction): Boolean = f.name.asString().let { it == "get" || it == "remove" || it == "getOrZero" } && isStdlib(f) &&
+        f.parameters.firstOrNull()?.type?.classFqName?.asString().let { it == "kotlin.collections.Map" || it == "kotlin.collections.MutableMap" }
+
+    /** A declaration of the stdlib, not a function of the program or of Go that has the same name (`fun add(m: MutableMap<K, V>)`). */
+    private fun isStdlib(f: IrFunction): Boolean = f.getPackageFragment().packageFqName.asString().let { it == "kotlin.collections" || it == "gokotlin.internal" }
+
     /** A member of `MutableMap` / `MutableSet` that adds an entry to its receiver (`putAll`, `addAll`, `getOrPut` and `+=` of the stdlib are inlined to these). */
-    private fun isInsert(f: IrFunction): Boolean = f.name.asString() in INSERTS && f.parameters.firstOrNull()?.type?.classFqName?.asString().let { it == "kotlin.collections.MutableMap" || it == "kotlin.collections.MutableSet" }
+    private fun isInsert(f: IrFunction): Boolean = f.name.asString() in INSERTS && isStdlib(f) && f.parameters.firstOrNull()?.type?.classFqName?.asString().let { it == "kotlin.collections.MutableMap" || it == "kotlin.collections.MutableSet" }
 
     /** The argument [i] of [c], a value of a non-null slice / map type. */
     private fun argument(c: IrFunctionAccessExpression, i: Int): Boolean {
         val callee = c.symbol.owner
         // Go takes nil as it is: a parameter, a receiver, the value of a field write
         if (GoStub.ofFunction(callee) != null) return true
+        if (i == 0 && isElementRead(callee)) return true
         if (c is IrCall) {
             val f = c.symbol.owner
             if (isPrint(f)) return true
@@ -520,6 +608,9 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
 
         /** A non-null `MutableList`: the address of a slice (`*[]T`), whose slice may be nil (a Go field or variable, `&r.Env`). */
         fun mutableList(t: IrType): Boolean = t is IrSimpleType && !t.isMarkedNullable() && t.classFqName?.asString() == "kotlin.collections.MutableList"
+
+        /** A map or set type, nullable or not. */
+        private fun mapShaped(t: IrType): Boolean = t is IrSimpleType && t.classFqName?.asString() in MAPS
 
         /** True for a map type ([nilShaped]): `rt.OrEmptyMap`, else `rt.OrEmpty`. */
         fun isMap(t: IrType): Boolean = t.classFqName?.asString() in MAPS
