@@ -31,6 +31,8 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isNullableNothing
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -123,7 +125,71 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private val receiverAliases = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // P-447: the variables whose name in [preferred] a receiver lent (`g` of `g.block(gctx)`), not a parameter that the user wrote; lookups only
     private val preferred = LinkedHashMap<IrVariable, String>() // callee variable -> the user name of the lambda parameter that was its alias
 
+    /** P-448: the inlined parameters that stay variables of their declared type ([narrowedElsewhere]); lookups only. */
+    private val keepsType = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+    private val keepsAny = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+
+    /**
+     * P-448 (MQ-018): fills [keepsType]. `inline fun show(x: Shape) { if (x is Circle) println(x.r) else if (x is Square) println(x.side) }` called with `val c = Circle(1)`: with `c`
+     * in the place of `x` the smart cast of the second branch would be one of a `Circle` to `Square`, which no Go type assertion can say. Such a parameter (its
+     * argument has a final type, and something in the body smart-casts it to a class the argument is not, or a `when (x)` tests it with `is`, which is a type switch in Go)
+     * is the variable `var x Shape = c`, and the tests and casts are the ones of the same function that is not inline. Reads through copies (the subject of a `when`, a
+     * parameter of a nested inline call) count.
+     */
+    private fun narrowedElsewhere() {
+        val copies = java.util.IdentityHashMap<IrVariable, MutableList<IrVariable>>()
+        val casts = java.util.IdentityHashMap<IrVariable, MutableList<IrType>>()
+        val switched = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // the subjects of a `when` with an `is`
+        val params = ArrayList<IrVariable>()
+        fun read(e: IrExpression?): IrVariable? = when (e) {
+            is IrGetValue -> e.symbol.owner as? IrVariable
+            is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_CAST) read(e.argument) else null
+            else -> null
+        }
+        fn.body!!.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                if (inlinedParam(declaration) && !declaration.isVar) params += declaration
+                read(declaration.initializer)?.let { copies.getOrPut(it) { ArrayList() } += declaration }
+                super.visitVariable(declaration)
+            }
+            override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+                if (expression.operator == IrTypeOperator.IMPLICIT_CAST) read(expression)?.let { casts.getOrPut(it) { ArrayList() } += expression.typeOperand }
+                else if (expression.operator == IrTypeOperator.INSTANCEOF || expression.operator == IrTypeOperator.NOT_INSTANCEOF)
+                    read(expression.argument)?.takeIf { it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }?.let { switched += it }
+                super.visitTypeOperator(expression)
+            }
+        }, null)
+        for (p in params) {
+            // what [collapse] would put in the place of the parameter: the argument behind the inliner's temporaries (`tmp0: Shape = c`)
+            var root: IrExpression? = p.initializer
+            val chain = arrayListOf(p)
+            while (true) {
+                if (root is IrTypeOperatorCall && root.operator == IrTypeOperator.IMPLICIT_CAST) { root = root.argument; continue }
+                val v = (root as? IrGetValue)?.symbol?.owner as? IrVariable ?: break
+                if (v.isVar || !(inlinedParam(v) || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)) break
+                chain += v
+                root = v.initializer
+            }
+            val given = root?.type ?: continue
+            val c = given.classOrNull?.takeIf { it.isBound }?.owner ?: continue
+            if (given.isNothing() || TypeMapper.isException(given) || (given.isNullableNothing() && !isErased(p.type))) continue
+            // a value of a Go interface type (an open class, an interface, `Any`) can be asserted to be another class; anything else has one Go type
+            val oneGoType = (c.kind != org.jetbrains.kotlin.descriptors.ClassKind.INTERFACE && c.modality == org.jetbrains.kotlin.descriptors.Modality.FINAL) ||
+                TypeMapper.isCollection(given.makeNotNull()) || TypeMapper.isMutableListOrNullable(given) || gokotlin.backend.codegen.FuncTypes.isFunctionType(given)
+            if (!oneGoType) continue
+            if (p.type.classOrNull.let { it == null || it == given.classOrNull }) continue
+            val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+            fun foreign(v: IrVariable): Boolean = seen.add(v) &&
+                (v in switched || casts[v].orEmpty().any { t -> t.classOrNull?.let { !given.isSubtypeOfClass(it) } == true } || copies[v].orEmpty().any(::foreign))
+            if (!foreign(p)) continue
+            // an argument that stays in a temporary has the declared type there: the parameter may be that temporary, only an `Any` must not take the type of the argument
+            if (root is IrGetValue || root is IrConst || root is IrGetObjectValue) keepsType += p else keepsAny += chain
+        }
+    }
+
     fun run() {
+        narrowedElsewhere()
         fn.body!!.transformChildrenVoid(StripCasts())
         // the locals of a fused chain (P-142) are numbered again with the hoisted locals of the inlined calls ([claim] in the transformer)
         fn.body!!.acceptChildren(object : IrVisitorVoid() {
@@ -492,7 +558,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         override fun visitVariable(declaration: IrVariable): IrStatement {
             declaration.transformChildrenVoid(this)
             val init = declaration.initializer
-            if (init != null && isErased(declaration.type) && !declaration.isVar && !isErased(init.type) &&
+            if (init != null && isErased(declaration.type) && !declaration.isVar && !isErased(init.type) && declaration !in keepsType && declaration !in keepsAny &&
                 (inlinedParam(declaration) || declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)) {
                 declaration.type = init.type
                 retyped[declaration] = true
@@ -552,6 +618,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             is IrTry -> { mark(e.tryResult, stmt || isUnitish(e.type)); e.catches.forEach { mark(it.result, stmt || isUnitish(e.type)) }; mark(e.finallyExpression, true) }
             is IrLoop -> { mark(e.condition, false); mark(e.body, true) }
             is IrTypeOperatorCall -> mark(e.argument, e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
+            // P-448: what a block whose value is dropped `return`s is dropped too (`lock.withLock { boxes[id]?.let(block) }` as a statement: the lambda's `Unit?`)
+            is IrReturn -> mark(e.value, (e.returnTargetSymbol.owner as? IrReturnableBlock)?.let { stmtBlocks.containsKey(it) || isUnitish(it.type) } == true)
             else -> e.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = mark(element, false)
             }, null)
@@ -651,7 +719,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             // P-291: the blocks of one expression around an argument (an inlined `3.seconds` in the argument container of `attr(..)`) are that expression
             v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && goValue(it, stmts.subList(i + 1, stmts.size))) v.initializer = it } }
             val init = v?.initializer
-            if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v))) { i++; continue }
+            if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v)) || v in keepsType) { i++; continue }
             // P-309: the copy of an argument that only `ptr` reads is that argument at each `ptr`: `&xs[1]`, `&s.Hits` ([pointersToArguments])
             if (locations.remove(v) != null) {
                 stmts.removeAt(i)
@@ -968,6 +1036,24 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private val FRESH_COPY = "append(\$R{}, \$0...)"
 
     private class Replace(val symbol: IrValueSymbol, val by: IrExpression) : IrElementTransformerVoid() {
+        /**
+         * P-448 (MQ-018): the smart cast `store as Store` of a parameter `store: Store?` that was given a value of a subtype (`val g = Gated()`): with the argument in place
+         * nothing is cast. A `Gated` is the value itself, a `Gated?` is cast to `Gated` (the null check that made the smart cast has run); the place that reads it
+         * converts it to `Store` as it does any other `Gated`.
+         */
+        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+            val replaced = (expression.argument as? IrGetValue)?.symbol == symbol
+            expression.transformChildrenVoid(this)
+            if (!replaced || expression.operator != IrTypeOperator.IMPLICIT_CAST) return expression
+            val given = expression.argument.type
+            val target = expression.type.classOrNull ?: return expression
+            if (given.classOrNull == null || given.isNothing() || given.isNullableNothing() || given.classOrNull == target || !given.isSubtypeOfClass(target)) return expression
+            if (!given.isMarkedNullable()) return expression.argument
+            expression.type = given.makeNotNull()
+            expression.typeOperand = expression.type
+            return expression
+        }
+
         override fun visitGetValue(expression: IrGetValue): IrExpression {
             if (expression.symbol != symbol) return expression
             val s = expression.startOffset; val e = expression.endOffset

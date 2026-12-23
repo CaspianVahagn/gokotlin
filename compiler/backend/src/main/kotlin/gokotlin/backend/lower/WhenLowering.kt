@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
@@ -57,6 +58,7 @@ class WhenLowering : GoktLowering {
         val subject = st.getOrNull(0) as? IrVariable ?: return null
         val w = st.getOrNull(1) as? IrWhen ?: return null
         if (st.size != 2) return null
+        narrow(subject, w)
 
         val strategy = strategy(w, subject)
         if (strategy == Strategy.SWITCH) dedupe(w, kit)
@@ -70,6 +72,21 @@ class WhenLowering : GoktLowering {
         if (!removable) return null
         replaceReads(w, subject.symbol, init)
         return w
+    }
+
+    /**
+     * P-448: `when (n)` of an inlined parameter `n: Int?` that was given an `Int`: the subject is that `Int`, not a box (`switch n { case 1: }`, not `rt.EqVal(n, 1)` of an
+     * `int`). The initializer of the subject is a read of the argument by then ([ReturnableBlocks]), its type is the subject's.
+     */
+    private fun narrow(subject: IrVariable, w: IrWhen) {
+        val given = (subject.initializer as? IrGetValue)?.type ?: return
+        if (subject.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || subject.isVar || given.isMarkedNullable() || !subject.type.isMarkedNullable()) return
+        if (given.classOrNull == null || given.classOrNull != subject.type.classOrNull) return
+        subject.type = given
+        w.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == subject.symbol) expression.type = given }
+        }, null)
     }
 
     private enum class Strategy { SWITCH, TYPE_SWITCH, CHAIN }

@@ -1241,7 +1241,11 @@ private class FunctionLowering(
                     else -> { statement(last, pre); unitValue(e) }
                 }
             }
-            is IrTypeOperatorCall -> { e.argument = value(e.argument, pre); e }
+            // P-448 (MQ-013): the last statement of an inlined `Unit` function where the call is a value (`fun show(id: String) = withBox(id) { }`): its own value (the `Unit?` of
+            // `boxes[id]?.let(block)`) is dropped, so it is a statement and needs no temporary
+            is IrTypeOperatorCall ->
+                if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT && e.argument.let { it is IrContainerExpression || it is IrWhen || it is IrTry }) { statement(e, pre); unitValue(e) }
+                else { e.argument = value(e.argument, pre); e }
             is IrStringConcatenation -> {
                 val args = e.arguments.toMutableList<IrExpression?>()
                 operands(args, pre, stringified = true)

@@ -218,21 +218,13 @@ func CallsInlined(db *sql.DB) {
 //line sql_transaction_single_statement.kt:67:28
 	tx_1 := rt.NonNil(rt.Must(db.Begin()), "sql.DB.Begin")
 //line sql_transaction_single_statement.kt:67:28
-	var _t1 sql.Result
+	defer tx_1.Rollback()
 //line sql_transaction_single_statement.kt:67:28
-	func() {
+	result := rt.NonNil(rt.Must(tx_1.Exec("DELETE FROM item")), "sql.Tx.Exec")
 //line sql_transaction_single_statement.kt:67:28
-		defer tx_1.Rollback()
+	_ = result
 //line sql_transaction_single_statement.kt:67:28
-		result := rt.NonNil(rt.Must(tx_1.Exec("DELETE FROM item")), "sql.Tx.Exec")
-//line sql_transaction_single_statement.kt:67:28
-		rt.Check(tx_1.Commit())
-//line sql_transaction_single_statement.kt:67:28
-		_t1 = result
-//line sql_transaction_single_statement.kt:67:28
-	}()
-//line sql_transaction_single_statement.kt:67:28
-	_ = _t1
+	rt.Check(tx_1.Commit())
 }
 
 //line sql_transaction_single_statement.kt:71:1

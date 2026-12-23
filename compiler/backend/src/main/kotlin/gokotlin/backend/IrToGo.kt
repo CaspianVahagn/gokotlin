@@ -7034,6 +7034,9 @@ class IrToGo(
                 if (nullIndex >= 0 && other is IrGetValue) splitLookups[other.symbol]?.flag?.let { ok -> return if (kind.op == "==") Unary("!", Ident(ok, p), p) else Ident(ok, p) }
                 // `message == null` of an inlined parameter whose argument was a literal (`assertEquals(1, 2, "text")`): a value of a non-null type is never null, and it has no effect to drop
                 if (nullIndex >= 0 && (other is IrConst || other is IrGetValue) && !other.type.isMarkedNullable() && !TypeMapper.isNilable(other.type) && !TypeMapper.isCollection(other.type) && !TypeMapper.isTypeParam(other.type)) return Ident(if (kind.op == "==") "false" else "true", p)
+                // P-448: any other expression of a type that Go has no nil for (`name() != null` of a `String`, which Kotlin only warns about) is evaluated, the answer is known
+                if (nullIndex >= 0 && TypeMapper.isPrimitive(other.type) && !other.type.isMarkedNullable())
+                    return Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(other) ?: return null, Ident(if (kind.op == "==") "false" else "true", p)), pos = p)
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
                 // P-287: `rt.WrapError(err) != nil` is `err != nil` (the wrapper of a nil error is nil, of any other one not)

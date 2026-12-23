@@ -52,6 +52,8 @@ import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.expressions.IrClassReference
 import org.jetbrains.kotlin.ir.types.makeNotNull
 
 /** The arguments of a Go call: [ellipsis] marks a trailing `xs...`. */
@@ -310,6 +312,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             }
             is IrSimpleFunction -> {
                 if (d.modality == Modality.ABSTRACT && !d.isFakeOverride) { abstractMember(d); continue }
+                if (inlineOnly(c, d)) continue
                 val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self, tps)
                 virtualMember(d)
                 if (decl != null) members += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
@@ -652,7 +655,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val accessors = ArrayList<GoDecl>()
         for (d in comp.declarations) when (d) {
             is IrSimpleFunction -> if (d.origin == GoktOrigins.INIT_BLOCK) companionInitBlock(comp, d, inits)
-                else if (!d.isFakeOverride) companionFunction(d, decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null)
+                else if (!d.isFakeOverride && !inlineOnly(comp, d)) companionFunction(d, decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null)
             is IrProperty -> if (!d.isFakeOverride) { if (lazy && !d.isConst) lazyCompanionProperty(comp, d, values, inits, accessors) else companionProperty(d, decls) }
             is IrClass -> host.unsupported(d, "nested class in the companion object of ${c.name} (S3-03 follow-up)")
             else -> {}
@@ -856,7 +859,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             funcs += FuncDecl(null, fn, tparams = tps, sig = Signature(listOf(Param(self, selfType)) + own.params, own.results, own.variadic), body = block, pos = host.pos(f))
         }
         for (d in c.declarations) when (d) {
-            is IrSimpleFunction -> if (!d.isFakeOverride) member(d)
+            is IrSimpleFunction -> if (inlineOnly(c, d)) continue else if (!d.isFakeOverride) member(d)
                 // P-345: the Kotlin twin `Write_(p []int8) int` of a Go method that the interface inherits: every implementer has it, Kotlin calls through the interface use it
                 else if (GoImplements.declaresTwin(d)) {
                     val name = names.method(d)
@@ -1020,6 +1023,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
             }
             is IrSimpleFunction -> {
+                if (inlineOnly(c, d)) continue
                 val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self)
                 if (decl != null) members += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
             }
@@ -1176,7 +1180,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     if (decl != null) methods += decl else if (!a.isFakeOverride || defaultTarget(a) != null) failed = true
                 }
             }
-            is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
+            is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && !inlineOnly(c, d)) {
                 val decl = when {
                     entries.any { overrideOf(it, d) != null } || (d.modality == Modality.ABSTRACT && !d.isFakeOverride) -> dispatch(c, d, entries, entryNames, recv, self)
                     d.isFakeOverride -> forwarder(c, d, recv, self)
@@ -1190,7 +1194,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val entryFunctions = ArrayList<GoDecl>()
         for (e in entries) e.correspondingClass?.let { ec ->
             for (d in ec.declarations) when (d) {
-                is IrSimpleFunction -> if (!d.isFakeOverride && d.origin != GoktOrigins.INIT_BLOCK) entryFunction(d, recv, self)?.let { entryFunctions += it } ?: run { failed = true }
+                is IrSimpleFunction -> if (!d.isFakeOverride && d.origin != GoktOrigins.INIT_BLOCK && !inlineOnly(ec, d)) entryFunction(d, recv, self)?.let { entryFunctions += it } ?: run { failed = true }
                 is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) if (a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) entryFunction(a, recv, self)?.let { entryFunctions += it } ?: run { failed = true }
                 else -> {}
             }
@@ -2153,6 +2157,23 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val opts = if (gokotlin.backend.OptResults.of(o)) host.optResultParams(o, o.returnType.substitute(map).makeNotNull()) ?: return null else null
         val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
+    }
+
+    /**
+     * P-448 (MQ-007): a generic `inline` member that has no Go function next to its class. Every call of it is inlined (it cannot be referenced or overridden), so the
+     * function would only be there for Go callers, and it is left out where Go cannot have it: its body needs the type argument itself (`T::class`, which only a call
+     * knows), or the class is one whose generic members are no package functions (an object, an enum, an interface, an open class; [liftedMember]).
+     */
+    private fun inlineOnly(c: IrClass, f: IrSimpleFunction): Boolean {
+        if (!f.isInline || f.isFakeOverride || f.typeParameters.isEmpty()) return false
+        if (!c.isCompanion && (c.kind != ClassKind.CLASS || TypeMapper.isOpenClass(c))) return true
+        val own = f.typeParameters.map { it.symbol }.toSet()
+        var needed = false
+        f.body?.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!needed) element.acceptChildren(this, null) }
+            override fun visitClassReference(expression: IrClassReference) { if (expression.classType.classifierOrNull in own) needed = true }
+        }, null)
+        return needed
     }
 
     /**

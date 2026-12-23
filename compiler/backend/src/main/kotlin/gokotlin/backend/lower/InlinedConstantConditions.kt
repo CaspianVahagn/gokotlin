@@ -2,11 +2,18 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.codegen.GoStub
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -29,6 +36,7 @@ import java.util.IdentityHashMap
  *
  * 64-bit only (S0-09, `docs/research/s0-09-int-folding.md`): the operands are compared as [Long] (an `Int` literal is a `Long`-kind constant after
  * `IntConstRewriter`, or an `Int`-kind one in code the bridge did not rewrite), never truncated to 32 bits, and no arithmetic is folded.
+ * P-448: `s == null` of an inlined parameter that was given a value of a type without null is decided too ([Folder.neverNull]).
  * Only reads of `val`s whose initialiser is a constant (or another such read) are followed, so a folded condition never had an effect and
  * dropping a branch never drops a call. Runs before the expression lowering: the `when` is still an expression.
  */
@@ -44,6 +52,10 @@ class InlinedConstantConditions : GoktLowering {
             }
         })
         module.transformChildrenVoid(Folder(ctx, assigned))
+    }
+
+    private companion object {
+        val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
     }
 
     private class Folder(private val ctx: GoktContext, private val assigned: Set<IrValueSymbol>) : IrElementTransformerVoid() {
@@ -66,6 +78,7 @@ class InlinedConstantConditions : GoktLowering {
                 return made(expression, !v)
             }
             val op = compareOp(expression) ?: return expression
+            if (op == ConstCompare.Op.EQ && args.size == 2 && ((isNull(args[0]) && neverNull(args[1])) || (isNull(args[1]) && neverNull(args[0])))) return made(expression, false)
             val l = args.getOrNull(0)?.let(::resolve) ?: return expression
             val r = args.getOrNull(1)?.let(::resolve) ?: return expression
             if (!l.viaParameter && !r.viaParameter) return expression
@@ -105,8 +118,26 @@ class InlinedConstantConditions : GoktLowering {
         /** What follows a decided branch that never completes (`if (flag) return a`, `throw`) is unreachable: it is dropped, Go vet rejects it. */
         override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
             expression.transformChildrenVoid(this)
+            if (expression.origin == IrStatementOrigin.WHEN || expression.origin == IrStatementOrigin.SAFE_CALL || expression.origin == IrStatementOrigin.ELVIS) dropUnreadSubject(expression.statements)
             if (cutAfterJumps(expression.statements) && !isReturnTarget(expression)) { jumps += expression; throws += expression }
             return expression
+        }
+
+        /**
+         * P-448: the temporary of a `when` subject, a safe call or an elvis (`{ val tmp = c; when { tmp == null -> .. } }`) that no condition reads any more, all of them being
+         * decided: Go has no unused variable. A value that runs something is a statement in its place.
+         */
+        private fun dropUnreadSubject(statements: MutableList<IrStatement>) {
+            val tmp = statements.firstOrNull() as? IrVariable ?: return
+            if (tmp.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || tmp.isVar || statements.size < 2) return
+            val init = tmp.initializer ?: return
+            var read = false
+            for (s in statements.drop(1)) s.acceptVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!read) element.acceptChildrenVoid(this) }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == tmp.symbol) read = true }
+            })
+            if (read) return
+            if (init is IrConst || init is IrGetValue) statements.removeAt(0) else statements[0] = init
         }
 
         /** A returnable block that something `return`s from completes, whatever its last statement does. */
@@ -228,6 +259,34 @@ class InlinedConstantConditions : GoktLowering {
                 else -> null
             }
         }
+
+        private fun isNull(e: IrExpression?): Boolean = e is IrConst && e.value == null
+
+        /**
+         * P-448 (NG-010): [e] reads an inlined parameter of a nullable type (`s: String?`) that was given a value of a type that is never null and has no null in Go either
+         * ([noNull]: `f()` with the default `s: String? = DEFAULT`, `f(name)`): `s == null` is decided. The read runs nothing, and what the argument itself does stays with the variable. A class or a collection is compared as it is (`x != nil`).
+         */
+        private fun neverNull(e: IrExpression?): Boolean {
+            var cur: IrExpression = e ?: return false
+            var viaParam = false
+            var steps = 0
+            while (steps++ < 16) {
+                val v = when (cur) {
+                    is IrTypeOperatorCall -> if (cur.operator == IrTypeOperator.IMPLICIT_CAST) { cur = cur.argument; continue } else null
+                    is IrGetValue -> (cur.symbol.owner as? IrVariable)?.takeIf { !it.isVar && !it.isLateinit && it.symbol !in assigned }
+                    else -> null
+                }
+                if (viaParam && !cur.type.isMarkedNullable() && noNull(cur.type)) return true
+                if (v == null) return false
+                if (v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER) viaParam = true
+                cur = v.initializer ?: return false
+            }
+            return false
+        }
+
+        /** A type whose Go form has no nil: a primitive, `String`, an enum or a value class of the program. */
+        private fun noNull(t: IrType): Boolean = t.classFqName?.asString() in NO_NULL ||
+            t.classOrNull?.takeIf { it.isBound }?.owner?.let { c -> (c.kind == ClassKind.ENUM_CLASS || c.isValue) && !GoStub.isStubClass(c) } == true
 
         private class Const(val value: Any, val viaParameter: Boolean)
 
