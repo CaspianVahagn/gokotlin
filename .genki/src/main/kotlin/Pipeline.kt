@@ -64,7 +64,9 @@ fun StageScope.gate(prepare: List<String>, vararg commands: String) {
     }
 }
 
-const val E2E_MODULES = "for d in tests/e2e/*/ tests/interop/*/; do if [ -f \"\$d/go.mod\" ]; then (cd \"\$d\" && go mod download) || exit 1; fi; done"
+// GOWORK=off: the go.work of the root does not list these projects, and go mod download would fetch the modules of the workspace instead.
+// go list -m all: gokt lists the whole module graph offline, and go mod download leaves out the go.mod files of the indirect part.
+const val E2E_MODULES = "for d in tests/e2e/*/ tests/interop/*/; do if [ -f \"\$d/go.mod\" ]; then (cd \"\$d\" && export GOWORK=off && go mod download && go list -m all > /dev/null) || exit 1; fi; done"
 
 fun main() = pipeline("gokotlin-release") {
     param("version")
@@ -99,6 +101,8 @@ fun main() = pipeline("gokotlin-release") {
             sh("sed -i \"s/^gokt.version=.*/gokt.version=\$V/\" gradle.properties && sed -i \"s/^pluginVersion=.*/pluginVersion=\$V/\" intellij-plugin/gradle.properties")
             sh(TOOLCHAIN + GRADLE + "launcherSync :cli:installDist")
             sh(TOOLCHAIN + "cd tests/interop/consumer_lib && mise exec -- ../../../cli/build/install/gokt/bin/gokt-jvm export --out ../consumer/lib")
+            // the library requires the new rt: without this the go command corrects the file after the release commit
+            sh("cd tests/interop/consumer && GOWORK=off go mod edit -require=github.com/CaspianVahagn/gokotlin/rt@v\$V")
         }
     }
 
@@ -145,7 +149,8 @@ fun main() = pipeline("gokotlin-release") {
     }
 
     stage("gradle-plugin") {
-        gate(emptyList(), GRADLE + "-p gradle-plugin check")
+        // the golang image sets GOTOOLCHAIN=local; a test sets the same value and expects a change
+        gate(emptyList(), "unset GOTOOLCHAIN; " + GRADLE + "-p gradle-plugin check")
     }
 
     stage("release-dry-run") {
