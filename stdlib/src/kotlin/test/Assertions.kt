@@ -340,3 +340,91 @@ public inline fun assertContentEquals(expected: BooleanArray, actual: BooleanArr
         throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
     }
 }
+
+/** Fails for two operands of `assertContentEquals` of which exactly one is null (the messages of kotlin.test); [expected] and [actual] are their texts. */
+public inline fun failNullContents(typeName: String, expected: String?, actual: String?, message: String?): Nothing =
+    if (expected == null) throw AssertionError(messagePrefix(message) + "Expected <null> " + typeName + ", actual <" + actual + ">.")
+    else throw AssertionError(messagePrefix(message) + "Expected non-null " + typeName + " <" + expected + ">, actual <null>.")
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun <T> assertContentEquals(expected: Iterable<T>?, actual: Iterable<T>?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Iterable", expected?.toList()?.toString(), actual?.toList()?.toString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun <T> assertContentEquals(expected: Array<T>?, actual: Array<T>?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: IntArray?, actual: IntArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: LongArray?, actual: LongArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: DoubleArray?, actual: DoubleArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: ByteArray?, actual: ByteArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: CharArray?, actual: CharArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** As [assertContentEquals] for operands that may be null: two nulls are equal. */
+public inline fun assertContentEquals(expected: BooleanArray?, actual: BooleanArray?, message: String? = null) {
+    if (expected != null && actual != null) {
+        assertContentEquals(expected, actual, message)
+    } else if (expected != null || actual != null) {
+        failNullContents("Array", expected?.contentToString(), actual?.contentToString(), message)
+    }
+}
+
+/** Asserts that [value] is a [T] and returns it (MQ-005); the message names the value, not the types (gokotlin has no `KClass`). */
+public inline fun <reified T> assertIs(value: Any?, message: String? = null): T {
+    contract {
+        returns() implies (value is T)
+    }
+    if (value !is T) {
+        throw AssertionError(messagePrefix(message) + "Expected value to be of the given type, actual <" + value + ">.")
+    }
+    return value
+}

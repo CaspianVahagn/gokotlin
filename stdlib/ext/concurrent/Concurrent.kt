@@ -32,12 +32,14 @@ inline val Int.milliseconds: Duration get() = go.time.Millisecond * this
 inline val Int.seconds: Duration get() = go.time.Second * this
 inline val Int.minutes: Duration get() = go.time.Minute * this
 inline val Int.hours: Duration get() = go.time.Hour * this
+inline val Int.days: Duration get() = go.time.Hour * (24 * this)
 inline val Long.nanoseconds: Duration get() = go.time.Nanosecond * this
 inline val Long.microseconds: Duration get() = go.time.Microsecond * this
 inline val Long.milliseconds: Duration get() = go.time.Millisecond * this
 inline val Long.seconds: Duration get() = go.time.Second * this
 inline val Long.minutes: Duration get() = go.time.Minute * this
 inline val Long.hours: Duration get() = go.time.Hour * this
+inline val Long.days: Duration get() = go.time.Hour * (24L * this)
 
 // ---- context: the constructors as extensions of the parent. The root context is the stub's `go.context.background()` (or `todo()`), non-null since P-160;
 // this package declares no `background()` of its own (P-162), so `import go.context.*` next to `import gokotlin.concurrent.*` is not ambiguous.
@@ -106,6 +108,20 @@ inline fun Once.doOnce(noinline block: () -> Unit) = `do`(block)
 typealias AtomicLong = go.sync.atomic.Int64
 typealias AtomicBoolean = go.sync.atomic.Bool
 typealias AtomicRef<T> = go.sync.atomic.Pointer<T>
+
+/** `AtomicLong(5)` as in `java.util.concurrent.atomic`: the zero value, then `Store`. The value is held by pointer, so it is never copied (NG-013). */
+inline fun AtomicLong(initial: Long): AtomicLong {
+    val atomic = AtomicLong()
+    atomic.store(initial)
+    return atomic
+}
+
+/** `AtomicBoolean(true)`: the zero value, then `Store`. */
+inline fun AtomicBoolean(initial: Boolean): AtomicBoolean {
+    val atomic = AtomicBoolean()
+    atomic.store(initial)
+    return atomic
+}
 
 // ---- ticker
 

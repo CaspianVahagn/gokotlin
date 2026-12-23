@@ -257,3 +257,15 @@ public inline operator fun <T> List<T>.component3(): T = this[2]
 public inline operator fun <T> List<T>.component4(): T = this[3]
 
 public inline operator fun <T> List<T>.component5(): T = this[4]
+
+/** The list, or an empty list for null. */
+public inline fun <T> List<T>?.orEmpty(): List<T> = this ?: emptyList()
+
+/** The collection, or an empty list for null. */
+public inline fun <T> Collection<T>?.orEmpty(): Collection<T> = this ?: emptyList()
+
+/** The set, or an empty set for null. */
+public inline fun <T> Set<T>?.orEmpty(): Set<T> = this ?: emptySet()
+
+/** The map, or an empty map for null. */
+public inline fun <K, V> Map<K, V>?.orEmpty(): Map<K, V> = this ?: emptyMap()

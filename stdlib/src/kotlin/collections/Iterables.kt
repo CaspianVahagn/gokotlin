@@ -157,6 +157,15 @@ public inline fun <T> Iterable<T>.toList(): List<T> {
     return result
 }
 
+/** The distinct elements as a new set. */
+public inline fun <T> Iterable<T>.toSet(): Set<T> {
+    val result = mutableSetOf<T>()
+    for (element in this) {
+        result.add(element)
+    }
+    return result
+}
+
 public inline fun <T> Iterable<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String {
     var result = prefix
     var first = true

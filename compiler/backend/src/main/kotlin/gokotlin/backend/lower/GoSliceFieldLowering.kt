@@ -299,7 +299,10 @@ class GoSliceFieldLowering : GoktLowering {
                 val spec = Builtins.intrinsic(callee)
                 if (i == 0 && spec != null && (spec.statement || spec.into != null)) {
                     keep(a)
-                    report(a, "sorting a Go slice of ${GoSlices.describe(tokenOf(a)!!)} in place: assign a sorted copy, `x.items = x.items.sortedBy { ... }.toMutableList()`")
+                    val what = GoSlices.describe(tokenOf(a)!!)
+                    // P-449: `removeAll` / `retainAll` of the stdlib are `deleteWhere`
+                    report(a, if (callee.name.asString() == "deleteWhere") "removing from a Go slice of $what in place: assign a filtered copy, `x.items = x.items.filter { ... }.toMutableList()`"
+                    else "sorting a Go slice of $what in place: assign a sorted copy, `x.items = x.items.sortedBy { ... }.toMutableList()`")
                     continue
                 }
                 expression.arguments[i] = value(a, callee.parameters.getOrNull(i)?.type ?: continue)

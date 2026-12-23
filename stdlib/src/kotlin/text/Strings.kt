@@ -384,6 +384,24 @@ public inline fun String.any(predicate: (Char) -> Boolean): Boolean {
     return false
 }
 
+/** True when [predicate] holds for no code point. */
+public inline fun String.none(predicate: (Char) -> Boolean): Boolean {
+    var holds = true
+    for (c in this) {
+        if (predicate(c)) {
+            holds = false
+            break
+        }
+    }
+    return holds
+}
+
+/** True when the string is empty. */
+public inline fun String.none(): Boolean = isEmpty()
+
+/** The string, or "" for null. */
+public inline fun String?.orEmpty(): String = this ?: ""
+
 /** True when [predicate] holds for every code point. */
 public inline fun String.all(predicate: (Char) -> Boolean): Boolean {
     for (c in this) {

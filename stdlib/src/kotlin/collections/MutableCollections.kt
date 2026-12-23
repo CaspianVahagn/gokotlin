@@ -93,6 +93,24 @@ public inline fun <E> MutableList<E>.remove(element: E): Boolean {
     return index >= 0
 }
 
+/** `slices.DeleteFunc`: the elements for which [predicate] holds are removed in place; it runs once per element, in order. */
+@GoIntrinsic("slices.DeleteFunc(\$0, \$1)", into = "\$0")
+@PublishedApi
+internal fun <E> MutableList<E>.deleteWhere(predicate: (E) -> Boolean)
+
+/** Removes every element for which [predicate] holds; true when one was removed (MQ-003). */
+public inline fun <E> MutableList<E>.removeAll(noinline predicate: (E) -> Boolean): Boolean = deleteShrinks(size, predicate)
+
+/** Keeps only the elements for which [predicate] holds; true when one was removed. */
+public inline fun <E> MutableList<E>.retainAll(crossinline predicate: (E) -> Boolean): Boolean = deleteShrinks(size) { element -> !predicate(element) }
+
+// the size before is a parameter, not a local: the inliner drops it where the result is not used
+@PublishedApi
+internal inline fun <E> MutableList<E>.deleteShrinks(before: Int, noinline predicate: (E) -> Boolean): Boolean {
+    deleteWhere(predicate)
+    return size < before
+}
+
 public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
     if (!containsKey(key)) {
         this[key] = defaultValue()

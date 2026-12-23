@@ -650,6 +650,15 @@ public inline fun <T> List<T>.toSet(): Set<T> {
     return result
 }
 
+/** A new set with the same elements. */
+public inline fun <T> Set<T>.toSet(): Set<T> {
+    val result = mutableSetOf<T>()
+    for (element in this) {
+        result.add(element)
+    }
+    return result
+}
+
 public inline fun <T> Set<T>.filter(predicate: (T) -> Boolean): List<T> {
     val result = mutableListOf<T>()
     for (element in this) {

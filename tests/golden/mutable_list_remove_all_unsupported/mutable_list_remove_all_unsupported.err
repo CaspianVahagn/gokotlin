@@ -1,0 +1,2 @@
+mutable_list_remove_all_unsupported.kt:6:28: error: unsupported: removing from a Go slice of structs by value in place: assign a filtered copy, `x.items = x.items.filter { ... }.toMutableList()`
+mutable_list_remove_all_unsupported.kt:8:20: error: unsupported: removing from a Go slice of structs by value in place: assign a filtered copy, `x.items = x.items.filter { ... }.toMutableList()`
