@@ -365,16 +365,9 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_fields.kt:116:22
 		var _t10 *xml.Attr
 //line go_slice_fields.kt:116:22
-		for {
-//line go_slice_fields.kt:116:22
-			if 1 >= len(*_t9) {
-//line go_slice_fields.kt:116:22
-				break
-			}
+		if 1 < len(*_t9) {
 //line go_slice_fields.kt:116:22
 			_t10 = &(*_t9)[1]
-//line go_slice_fields.kt:116:22
-			break
 		}
 //line go_slice_fields.kt:116:22
 		_t8 = _t10
@@ -402,16 +395,9 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_fields.kt:117:22
 		var _t15 *xml.Attr
 //line go_slice_fields.kt:117:22
-		for {
-//line go_slice_fields.kt:117:22
-			if len(*_t14) == 0 {
-//line go_slice_fields.kt:117:22
-				break
-			}
+		if len(*_t14) != 0 {
 //line go_slice_fields.kt:117:22
 			_t15 = &(*_t14)[len(*_t14)-1]
-//line go_slice_fields.kt:117:22
-			break
 		}
 //line go_slice_fields.kt:117:22
 		_t13 = _t15
@@ -439,16 +425,9 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_fields.kt:120:16
 	var _t20 *xml.Attr
 //line go_slice_fields.kt:120:16
-	for {
-//line go_slice_fields.kt:120:16
-		if 1 >= len(_t19) {
-//line go_slice_fields.kt:120:16
-			break
-		}
+	if 1 < len(_t19) {
 //line go_slice_fields.kt:120:16
 		_t20 = &_t19[1]
-//line go_slice_fields.kt:120:16
-		break
 	}
 //line go_slice_fields.kt:120:31
 	_t21 := rt.NotNilPtr(_t20)
@@ -458,16 +437,9 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_fields.kt:121:17
 	var _t23 *xml.Attr
 //line go_slice_fields.kt:121:17
-	for {
-//line go_slice_fields.kt:121:17
-		if 9 >= len(_t22) {
-//line go_slice_fields.kt:121:17
-			break
-		}
+	if 9 < len(_t22) {
 //line go_slice_fields.kt:121:17
 		_t23 = &_t22[9]
-//line go_slice_fields.kt:121:17
-		break
 	}
 //line go_slice_fields.kt:121:6
 	var _t24 *xml.Attr
@@ -503,16 +475,9 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_fields.kt:123:16
 	var _t28 *xml.Attr
 //line go_slice_fields.kt:123:16
-	for {
-//line go_slice_fields.kt:123:16
-		if len(_t27) == 0 {
-//line go_slice_fields.kt:123:16
-			break
-		}
+	if len(_t27) != 0 {
 //line go_slice_fields.kt:123:16
 		_t28 = &_t27[0]
-//line go_slice_fields.kt:123:16
-		break
 	}
 //line go_slice_fields.kt:123:31
 	if _t28 != nil {

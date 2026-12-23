@@ -96,16 +96,9 @@ func Lost(doc *Doc, start *xml.StartElement, first bool) {
 //line go_slice_copy_warning.kt:24:24
 	var _t4 *xml.Attr
 //line go_slice_copy_warning.kt:24:24
-	for {
-//line go_slice_copy_warning.kt:24:24
-		if 0 >= len(_t3) {
-//line go_slice_copy_warning.kt:24:24
-			break
-		}
+	if 0 < len(_t3) {
 //line go_slice_copy_warning.kt:24:24
 		_t4 = rt.Ptr(_t3[0])
-//line go_slice_copy_warning.kt:24:24
-		break
 	}
 //line go_slice_copy_warning.kt:24:13
 	if _t4 == nil {
@@ -174,16 +167,9 @@ func Kept(start *xml.StartElement) []*xml.Attr {
 //line go_slice_copy_warning.kt:37:24
 	var _t2 *xml.Attr
 //line go_slice_copy_warning.kt:37:24
-	for {
-//line go_slice_copy_warning.kt:37:24
-		if len(_t1) == 0 {
-//line go_slice_copy_warning.kt:37:24
-			break
-		}
+	if len(_t1) != 0 {
 //line go_slice_copy_warning.kt:37:24
 		_t2 = rt.Ptr(_t1[0])
-//line go_slice_copy_warning.kt:37:24
-		break
 	}
 //line go_slice_copy_warning.kt:37:13
 	if _t2 == nil {
