@@ -632,7 +632,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |
-| [ ] | P-447 | Go that fails the type check: safe-call `toString()` of a Go interface, `group { g -> }` shadowing, `===` of a type parameter, nullable `object` types (NG-009, NG-015, NG-001, MQ-006) | — | major |
+| [x] | P-447 | Go that fails the type check: safe-call `toString()` of a Go interface, `group { g -> }` shadowing, `===` of a type parameter, nullable `object` types (NG-009, NG-015, NG-001, MQ-006) | — | major |
 | [x] | P-443 | `add` to a Go slice field of funcs or struct values (lambda adapter, dereference) (MQ-016, MQ-017) | P-442 | major |
 | [x] | P-442 | Pointers to unsigned / named numbers (`*uint32` fields, `*time.Duration` results), named slice results (MQ-014, MQ-010, MQ-015) | — | scout |
 | [ ] | P-444 | Data classes with Go named-type (`Duration`) or array (`ByteArray`) properties (NG-003, MQ-001) | — | scout |

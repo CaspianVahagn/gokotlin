@@ -3512,6 +3512,10 @@ class IrToGo(
                 if (!erasesOperand(arg.type)) return typedForAny(arg, expr(arg) ?: return null)
                 if (e.operator == IrTypeOperator.IMPLICIT_CAST) return eraseCall(expr(arg) ?: return null)
             }
+            // P-447 (NG-009): the smart cast of a nullable reference to `Any` (`addr?.toString()` of a Go interface reads the not-null `addr` as the `Any` that declares toString) is the
+            // value itself as well, not the assertion `addr.(any)`, which would lose the methods of its Go type
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isAny(e.typeOperand) && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable() && TypeMapper.isNilable(arg.type) &&
+                !TypeMapper.isBoxed(arg.type) && !TypeMapper.isOpt(arg.type) && !TypeMapper.isTypeParam(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
                 unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a use-site variant generic class (`Box<in X>`) is erased to `any`, Go cannot test for it (cast to a concrete instantiation or use `Box<*>`, ADR-0021)"); return null
             }
@@ -7073,6 +7077,16 @@ class IrToGo(
                     val same = Call(Selector(Ident(imports.use(Templates.RT)), "SameArray"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
                     return if (kind.op == "!=") Unary("!", same, p) else same
                 }
+                // P-447 (NG-001): `a === b` with an operand of a type parameter: the type argument may be a class (its pointer), a list, a function (which Go's `==` cannot compare)
+                // or a value type (equality): rt.Same decides at run time. A type parameter whose bound is a class of the program is always a pointer or an interface: `any(a) == any(b)`
+                if (identity && nullIndex < 0 && args.any { TypeMapper.isTypeParam(it.type) } && args.all { TypeMapper.isTypeParam(it.type) || TypeMapper.isAny(it.type) || (TypeMapper.isNilable(it.type) && TypeMapper.userClass(it.type) != null) }) {
+                    val l = wholeRead(args[0]) ?: return null
+                    val r = wholeRead(args[1]) ?: return null
+                    if (args.all { boundedByClass(it.type) } && args[0].type == args[1].type)
+                        return Binary(kind.op, Conversion(GoType.Any(), l, p), Conversion(GoType.Any(), r, p), p)
+                    val same = Call(Selector(Ident(imports.use(Templates.RT)), "Same"), listOf(l, r), pos = p)
+                    return if (kind.op == "!=") Unary("!", same, p) else same
+                }
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
             }
             if (kind.unary) {
@@ -7251,6 +7265,17 @@ class IrToGo(
 
         /** [TypeMapper.nulls] of the static type of [e] before an implicit cast (the receiver of `xs.equals(ys)` / `xs.hashCode()` is cast to `Any` in the IR). */
         private fun nullsOf(e: IrExpression): Long = TypeMapper.nulls(uncast(e).type)
+
+        /** True for a type parameter with an upper bound that is a class of the program (not an interface, which a value class or an enum may implement): its values are pointers or null (P-447). */
+        private fun boundedByClass(t: IrType): Boolean {
+            val seen = HashSet<org.jetbrains.kotlin.ir.declarations.IrTypeParameter>()
+            fun bounded(x: IrType): Boolean = when (val owner = (x as? IrSimpleType)?.classifier?.owner) {
+                is org.jetbrains.kotlin.ir.declarations.IrTypeParameter -> seen.add(owner) && owner.superTypes.any(::bounded)
+                is IrClass -> TypeMapper.userClass(x) === owner && owner.kind == ClassKind.CLASS && !owner.isValue
+                else -> false
+            }
+            return TypeMapper.isTypeParam(t) && !TypeMapper.isOpt(t) && bounded(t)
+        }
 
         /** [e] without the implicit casts around it. */
         private fun uncast(e: IrExpression): IrExpression {

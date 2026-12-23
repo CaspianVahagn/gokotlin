@@ -120,6 +120,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private val stmtBlocks = java.util.IdentityHashMap<IrElement, Boolean>()
     private val functions = ArrayList<IrFunction>().apply { add(fn) }
     private val aliasName = java.util.IdentityHashMap<IrVariable, String>() // user temporary -> user name of the parameter that aliased it
+    private val receiverAliases = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // P-447: the variables whose name in [preferred] a receiver lent (`g` of `g.block(gctx)`), not a parameter that the user wrote; lookups only
     private val preferred = LinkedHashMap<IrVariable, String>() // callee variable -> the user name of the lambda parameter that was its alias
 
     fun run() {
@@ -678,6 +679,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                     val o = (init as? IrGetValue)?.symbol?.owner
                     if (o is IrVariable) {
                         val alias = if (inlinedParam(v) && !v.name.asString().startsWith("<")) v.name.asString() else aliasName[v]
+                        if (alias != null && (v in receiverVars || v in receiverAliases)) receiverAliases += o
                         if (alias != null && !FusedLocals.keepsName(o)) { if (o.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && calleeVars.any { it.first === o }) preferred[o] = alias else aliasName[o] = alias }
                     }
                     stmts.removeAt(i)
@@ -1062,14 +1064,18 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 reads += o.name.asString()
             }
         }, null)
-        val it = preferred.entries.iterator()
-        while (it.hasNext()) {
-            val (o, p) = it.next()
+        // P-447 (NG-015): a name that a variable of the body has taken is gone for the next one (`group(ctx) { g -> }`: the group and its context would both be `g`), and
+        // the parameter that the user wrote comes before the name of a receiver
+        for ((o, p) in preferred.entries.map { it.key to it.value }.sortedBy { it.first in receiverAliases }) {
             if (o !in declared) continue
-            it.remove()
+            preferred.remove(o)
             val old = o.name.asString()
             val clash = (names[p] ?: 0) > 0 || (p in reads && p != old)
-            if (!clash && !Regex("_t\\d*").matches(p)) { o.name = Name.identifier(p); names.merge(old, -1, Int::plus) }
+            if (!clash && !Regex("_t\\d*").matches(p)) {
+                o.name = Name.identifier(p)
+                names.merge(old, -1, Int::plus)
+                names.merge(p, 1, Int::plus)
+            }
         }
     }
 

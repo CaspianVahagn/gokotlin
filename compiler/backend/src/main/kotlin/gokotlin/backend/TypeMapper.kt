@@ -584,8 +584,9 @@ object TypeMapper {
             isOpenClass(c) && !c.isValue && !c.isInner -> QualifiedName.type(name, targs)
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
             c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> QualifiedName.type(name)
-            // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07)
-            c.kind == ClassKind.OBJECT && !c.isCompanion && !type.isMarkedNullable() -> GoType.Pointer(QualifiedName.type(name))
+            // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07); `Dot?` is that pointer with nil as null, as for
+            // every class (P-447, MQ-006)
+            c.kind == ClassKind.OBJECT && !c.isCompanion -> GoType.Pointer(QualifiedName.type(name))
             else -> null
         }
     }

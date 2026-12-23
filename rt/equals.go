@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"unsafe"
 )
 
 // Equaler is a class of the program that overrides Kotlin's equals(): the generated method Equals (S3-12, D20).
@@ -50,6 +51,45 @@ func Equals(a, b any) bool {
 		return ta.Kind() == reflect.Struct && reflect.DeepEqual(a, b)
 	}
 	return scalarEqual(a, b)
+}
+
+// Same is Kotlin's `a === b` of two values of a type parameter (P-447, NG-001), whatever the type argument is. Two references are the same when they are one object:
+// one pointer, one list, array or map (the same backing memory and length, as SameArray), one function value. A value type has no identity of its own in Go: numbers,
+// strings, enums and value classes, also in the box of a nullable one, are the same when they are equal. Null is the same only as null. A Go error is wrapped each time it is read, so
+// two GoErrors are the same when they are the same Go error.
+func Same(a, b any) bool {
+	a, b = unOpt(a), unOpt(b)
+	if isNilValue(a) || isNilValue(b) {
+		return isNilValue(a) && isNilValue(b)
+	}
+	if _, ok := a.(GoError); ok {
+		return Equals(a, b)
+	}
+	a, b = unbox(a), unbox(b)
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	if va.Type() != vb.Type() {
+		return false
+	}
+	if isCollectionValueClass(va.Type(), va.Kind()) {
+		return Equals(a, b)
+	}
+	switch va.Kind() {
+	case reflect.Pointer, reflect.Chan, reflect.UnsafePointer:
+		return a == b
+	case reflect.Slice:
+		return va.IsNil() == vb.IsNil() && va.Len() == vb.Len() && va.UnsafePointer() == vb.UnsafePointer()
+	case reflect.Map:
+		return va.UnsafePointer() == vb.UnsafePointer()
+	case reflect.Func:
+		return funcValue(a) == funcValue(b)
+	}
+	return Equals(a, b)
+}
+
+// funcValue is the closure that the non-nil function value f points to: two reads of one function value have the same, two closures of one func literal that
+// captured their own variables do not (reflect's Pointer is their common code).
+func funcValue(f any) unsafe.Pointer {
+	return (*[2]unsafe.Pointer)(unsafe.Pointer(&f))[1]
 }
 
 // unbox is the value in the box v of a nullable value type (a non-nil pointer to a Kotlin primitive or an enum, `*int` for `Int?`), any other v as it is.
