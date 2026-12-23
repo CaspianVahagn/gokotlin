@@ -5,6 +5,8 @@ import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.codegen.GoSlices
+import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -15,8 +17,11 @@ import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -55,7 +60,7 @@ class IntrinsicLowering : GoktLowering {
             val n = args.size
             fun rereadable(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetField || e is IrVararg ||
                 (e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead && e.arguments.all { it == null || rereadable0(it) }) ||
-                kit.isStable(e)
+                kit.isStable(e) || goSlicePlace(e, args)
             // P-141: the read of an intrinsic `val` (`Dispatchers.Unconfined`, the ignored context of `launch(context) { }`) runs nothing: dropping it leaves the block where it is
             fun droppable(e: IrExpression): Boolean = kit.isPure(e) ||
                 (e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false && Builtins.intrinsic(e.symbol.owner) != null && e.arguments.all { it == null || droppable(it) })
@@ -86,6 +91,27 @@ class IntrinsicLowering : GoktLowering {
                 args[i] = kit.read(t, a)
             }
             return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
+        }
+
+        /**
+         * P-443: true for the read [e] of a Go slice field or variable as a `MutableList`, the address of the place (`&s.Names`), when it is the same place wherever the template writes it:
+         * its receiver is a parameter or a `val`, or nothing else that the call evaluates ([args]) runs code. So `s.names.add(x)` is `s.Names = append(s.Names, x)`.
+         */
+        private fun goSlicePlace(e: IrExpression, args: List<IrExpression?>): Boolean {
+            if (e !is IrCall || !GoSlices.isPlace(e)) return false
+            return e.arguments.all { it == null || stablePath(it) } || (e.arguments.all { it == null || quiet(it) } && args.all { it == null || it === e || quiet(it) })
+        }
+
+        /** A `val` of a `val` ... of a parameter or a local `val`: the same pointer at every read (`this.sub`). */
+        private fun stablePath(e: IrExpression): Boolean =
+            kit.isStable(e) || (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && stablePath(e.argument)) || (e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false && isFieldRead(e.symbol.owner) && e.arguments.all { it == null || stablePath(it) })
+
+        /** An expression that runs no code of the program and changes nothing: reads, constants, a lambda, the conversion of such an element (P-443). */
+        private fun quiet(e: IrExpression): Boolean = when (e) {
+            is IrConst, is IrGetValue, is IrFunctionExpression -> true
+            is IrGetField -> e.receiver?.let(::quiet) != false
+            is IrCall -> (isFieldRead(e.symbol.owner) || GoSlices.marker(e.symbol.owner) != null || Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead) && e.arguments.all { it == null || quiet(it) }
+            else -> kit.isPure(e)
         }
 
         /** True for a slicing intrinsic (`$0[$1:$2]`, `$0[$1:]`) of a string constant with a constant bound that is out of range (negative, past the end, or `start > end`). */

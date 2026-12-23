@@ -67,6 +67,7 @@ class GoCalls(private val host: ClassHost) {
         val stub = GoStub.ofFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a declaration of a Go binding without its @GoName"); return null }
         // P-316: the `iterator()` of a defined Go map / slice type is no Go value, only a `for` loop walks it
         if (stub.recv == "range") { host.unsupported(c, "iterator() of the Go type ${(callee.parent as? IrClass)?.let { GoStub.of(it)?.name } ?: callee.parent}: only a `for` loop walks it (`for ((k, v) in x)` for a map, `for (e in x)` for a slice)"); return null }
+        if (GoSlices.isMarker(stub)) return sliceMarker(c, stub)
         val targs = goTypeArguments(c, callee, stub) ?: return null
         val property = callee.correspondingPropertySymbol?.owner
         if (property != null) {
@@ -76,7 +77,11 @@ class GoCalls(private val host: ClassHost) {
         val p = host.pos(c)
         val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
         if (stub.recv == "convert" || stub.recv == "operator") return integerMember(c, callee, stub, receiver ?: return null)
-        if (stub.recv == "copy") return rtCall("Ptr", Star(receiver ?: return null, p), pos = p)
+        if (stub.recv == "copy") {
+            val x = receiver ?: return null
+            // P-443: `s.items[0].copy()`: the element is read as a copy already
+            return if ((c.arguments[0] as? IrCall)?.let { GoSlices.marker(it.symbol.owner) }?.recv == GoSlices.GET) x else rtCall("Ptr", Star(x, p), pos = p)
+        }
         val fn: GoExpr = when {
             stub.recv == "call" -> receiver ?: return null
             receiver != null -> Selector(promoted(if (stub.recv == "value") unboxed(receiver) else receiver, stub, p), stub.name, p)
@@ -196,6 +201,10 @@ class GoCalls(private val host: ClassHost) {
         val target = place(c, callee, stub) ?: return null
         val value = c.arguments.last() ?: run { host.unsupported(c, "assignment without a value"); return null }
         val type = callee.parameters.last().type
+        // P-443: the slice of another field with the same Go elements is stored as it is (`t.Items = s.Items`)
+        (value as? IrCall)?.takeIf { GoSlices.marker(it.symbol.owner)?.recv == GoSlices.SLICE }?.let { v ->
+            return Assign(listOf(target), "=", listOf(sliceOf(v.arguments[0] ?: return null) ?: return null), p)
+        }
         // P-287: a lambda written at the place is the Go func literal of the field's type itself (`cmd.Cancel = func() error { ... }`)
         val token = stub.returns.firstOrNull().orEmpty()
         directLambda(value, token)?.let { return Assign(listOf(target), "=", listOf(goLambda(it, token) ?: return null), p) }
@@ -371,6 +380,8 @@ class GoCalls(private val host: ClassHost) {
     private fun receiverOf(r: IrExpression): GoExpr? {
         val getter = (r as? IrCall)?.symbol?.owner
         val stub = getter?.let { GoStub.ofFunction(it) }
+        // P-443: an element of a Go slice of structs is addressable: `s.Items[i].Name`
+        if (stub?.recv == GoSlices.PLACE) return host.expr(r.arguments[0] ?: return null)
         if (getter != null && stub != null && getter.correspondingPropertySymbol?.owner?.getter === getter && stub.returns.firstOrNull() == "val" && !isGeneric(getter)) return place(r, getter, stub)
         return host.expr(r)
     }
@@ -466,6 +477,43 @@ class GoCalls(private val host: ClassHost) {
         if (!property.isVar) return PointerArg.Immutable("the `val` property `${property.name}`")
         val g = host.expr(a)
         return if (g is Selector || g is Ident) PointerArg.Address(g) else PointerArg.Copy
+    }
+
+    /** P-443: the conversion of a marker call of [GoSlices], put around an element or a whole list of a Go slice whose elements Kotlin holds in another form. */
+    private fun sliceMarker(c: IrCall, stub: GoStub): GoExpr? {
+        val a = c.arguments[0] ?: return null
+        val p = host.pos(c)
+        val token = stub.returns[0]
+        val element = GoSlices.elementToken(token)
+        return when (stub.recv) {
+            GoSlices.ELEMENT -> {
+                val type = c.type
+                directLambda(a, element)?.let { return goLambda(it, element) }
+                goMade(a, element, type)?.let { return it() }
+                convertArgument(host.exprAs(a, type) ?: return null, element, c, stub, type)
+            }
+            GoSlices.ITEMS -> convertArgument((if (gokotlin.backend.Builtins.isArrayClass(a.type.classFqName?.asString())) host.expr(a) else host.exprAs(a, c.type)) ?: return null, token, c, stub, c.type)
+            GoSlices.GET -> sliceElement(c, host.expr(a) ?: return null, stub)
+            GoSlices.PLACE -> Unary("&", host.expr(a) ?: return null, p)
+            GoSlices.SLICE -> Unary("&", sliceOf(a) ?: return null, p)
+            else -> convertResult(sliceOf(a) ?: return null, token, c.type, c, stub)
+        }
+    }
+
+    /** P-443: the Go slice behind the read [a] of a field or of a local that holds its address, `s.Items` / `*xs`. */
+    private fun sliceOf(a: IrExpression): GoExpr? = host.expr(a)?.let { if (!TypeMapper.isMutableList(a.type)) it else if (it is Unary && it.op == "&") it.x else Star(it, host.pos(a)) }
+
+    /** P-443: the element [x] that Go holds as the Kotlin element of the marker call [c]. */
+    private fun sliceElement(c: IrCall, x: GoExpr, stub: GoStub): GoExpr? = convertResult(x, GoSlices.elementToken(stub.returns[0]), c.type, c, stub)
+
+    /** P-443: a `for` over the converted list [list] ([GoSlices.LIST]): the Go slice, and the conversion of the element that a turn has; null for any other expression. */
+    fun sliceRange(list: IrExpression, elementType: IrType): Pair<GoExpr, (GoExpr) -> GoExpr?>? {
+        val c = list as? IrCall ?: return null
+        val stub = GoSlices.marker(c.symbol.owner)?.takeIf { it.recv == GoSlices.LIST } ?: return null
+        val token = GoSlices.elementToken(stub.returns[0])
+        val slice = sliceOf(c.arguments[0] ?: return null) ?: return null
+        // the loop variable is a new struct per turn, its address is the copy
+        return slice to { x -> if (token == "val") Unary("&", x, x.pos) else convertResult(x, token, elementType, c, stub) }
     }
 
     /**
@@ -636,6 +684,7 @@ class GoCalls(private val host: ClassHost) {
 
     private fun convertArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub, kotlinType: IrType? = null): GoExpr? = when {
         token.startsWith("fn:") -> funcWrapper(arg, token, kotlinType, at, stub)
+        token.startsWith("fns:") -> functionsArgument(arg, GoSlices.elementToken(token), kotlinType, at, stub)
         else -> convertPlainArgument(arg, token, at, stub, kotlinType)
     }
 
@@ -884,7 +933,7 @@ class GoCalls(private val host: ClassHost) {
      * ```
      * A lambda that is written at the place is called in the wrapper as it is; a function value of another shape is evaluated once, and a null one stays `nil`.
      */
-    private fun funcWrapper(arg: GoExpr, token: String, kotlinType: IrType?, at: IrElement, stub: GoStub): GoExpr? {
+    private fun funcWrapper(arg: GoExpr, token: String, kotlinType: IrType?, at: IrElement, stub: GoStub, bare: Boolean = false): GoExpr? {
         val p = host.pos(at)
         val ft = kotlinType as? org.jetbrains.kotlin.ir.types.IrSimpleType
         val types = ft?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type }
@@ -943,7 +992,7 @@ class GoCalls(private val host: ClassHost) {
         return when {
             arg is Ident && arg.name == "nil" -> arg
             arg is gokotlin.goast.FuncLit -> wrapper(arg)
-            arg is Ident && !nullable -> wrapper(arg)
+            arg is Ident && (!nullable || bare) -> wrapper(arg)
             else -> {
                 val f = "f"
                 val goSig = (wrapper(Ident(f, p)) as gokotlin.goast.FuncLit).sig.let { s -> s.copy(results = s.results.map { it.copy(name = null) }) }
@@ -1025,14 +1074,46 @@ class GoCalls(private val host: ClassHost) {
         else -> convertPlainToken(arg, token, at, stub)
     }
 
+    /** P-443: a Kotlin list of functions as the Go `[]func(...)`: each one in the wrapper of [funcWrapper], `rt.ConvertEach(xs, func(f ...) ... { return ... })`. */
+    private fun functionsArgument(arg: GoExpr, token: String, list: IrType?, at: IrElement, stub: GoStub): GoExpr? {
+        if (arg is Ident && arg.name == "nil") return arg
+        val element = listElement(list) ?: run { host.unsupported(at, "the Go ${stub.name}: a slice of functions that is not given as a List"); return null }
+        val p = host.pos(at)
+        val wrapped = funcWrapper(Ident("f", p), token, element, at, stub, bare = true) as? gokotlin.goast.FuncLit ?: return null
+        return convertEach(arg, host.goType(at, element) ?: return null, GoType.Func(unnamed(wrapped.sig)), wrapped, element.isMarkedNullable(), p)
+    }
+
+    /** P-443: the Go `[]func(...)` [value] as the Kotlin list of functions, the inverse of [functionsArgument]. */
+    private fun functionsResult(value: GoExpr, token: String, list: IrType, at: IrElement, stub: GoStub): GoExpr? {
+        val element = listElement(list) ?: run { host.unsupported(at, "the Go ${stub.name}: a slice of functions that Kotlin does not hold as a List"); return null }
+        val p = host.pos(at)
+        val reader = funcReader(Ident("f", p), token, element, at, stub) as? Call ?: return null
+        return Call(Selector(rt(), "ConvertEach"), listOf(value, reader.fn), pos = p)
+    }
+
+    private fun convertEach(list: GoExpr, from: GoType, to: GoType, body: GoExpr, nullable: Boolean, p: gokotlin.goast.SourcePos?): GoExpr {
+        val stmts = ArrayList<GoStmt>()
+        if (nullable) stmts += gokotlin.goast.If(null, gokotlin.goast.Binary("==", Ident("f", p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Ident("nil", p)), p)), p), null, p)
+        stmts += gokotlin.goast.Return(listOf(body), p)
+        val each = gokotlin.goast.FuncLit(gokotlin.goast.Signature(listOf(gokotlin.goast.Param("f", from)), listOf(gokotlin.goast.Param(null, to))), gokotlin.goast.Block(stmts, p), p)
+        return Call(Selector(rt(), "ConvertEach"), listOf(list, each), pos = p)
+    }
+
+    private fun unnamed(sig: gokotlin.goast.Signature) = gokotlin.goast.Signature(sig.params.map { gokotlin.goast.Param(null, it.type) }, sig.results.map { gokotlin.goast.Param(null, it.type) })
+
+    private fun listElement(t: IrType?): IrType? = ((t as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type
+
     private fun convertPlainToken(arg: GoExpr, token: String, at: IrElement, stub: GoStub): GoExpr? = when (token) {
         "" -> arg
         // `errors.Is(e, io.eof)`: the `error` that Go gave is the Go value again, not the wrapper of the wrapper
         "error" -> unwrapped(arg) ?: rtCall("ErrorOf", arg, pos = host.pos(at))
         // `*rt.Ptr(x)` is `x`: a struct that a call returned is passed on by value
-        "val" -> ((arg as? Call)?.takeIf { (it.fn as? Selector)?.sel == "Ptr" && it.args.size == 1 && (((it.fn as Selector).x as? Ident)?.name == rt().name) }?.args?.single()) ?: Star(arg, host.pos(at))
+        "val" -> ((arg as? Call)?.takeIf { (it.fn as? Selector)?.sel == "Ptr" && it.args.size == 1 && (((it.fn as Selector).x as? Ident)?.name == rt().name) }?.args?.single())
+            ?: (arg as? Unary)?.takeIf { it.op == "&" && it.x is gokotlin.goast.CompositeLit }?.x // `Opt{}`, not `*&Opt{}` (P-443)
+            ?: Star(arg, host.pos(at))
         "bytes" -> bytesOf(arg, host.pos(at))
         "bytes2" -> rtCall("BytesList", arg, pos = host.pos(at))
+        "errors" -> rtCall("ConvertEach", arg, Selector(rt(), "ErrorOf"), pos = host.pos(at)) // P-443
         "vals" -> rtCall("DerefAll", arg, pos = host.pos(at)) // P-115: `[]*Option[T]` that Kotlin holds is the `[]Option[T]` that Go takes
         "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
         "seqvals" -> rtCall("SeqDerefs", arg, pos = host.pos(at)) // P-131: a `Sequence<Point>` (`iter.Seq[*Point]`) is the `iter.Seq[Point]` that Go takes
@@ -1090,6 +1171,7 @@ class GoCalls(private val host: ClassHost) {
 
     private fun convertResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? = when {
         token.startsWith("bytes[") || token.startsWith("arr[") -> arrayResult(value, token, kotlinType, at)
+        token.startsWith("fns:") -> functionsResult(value, GoSlices.elementToken(token), kotlinType, at, stub)
         else -> convertPlainResult(value, token, kotlinType, at, stub)
     }
 
@@ -1098,6 +1180,7 @@ class GoCalls(private val host: ClassHost) {
         "val" -> rtCall("Ptr", value, pos = host.pos(at))
         "bytes" -> rtCall("Int8s", value, pos = host.pos(at))
         "bytes2" -> rtCall("Int8sList", value, pos = host.pos(at))
+        "errors" -> rtCall("ConvertEach", value, Selector(rt(), "WrapError"), pos = host.pos(at)) // P-443
         "vals" -> rtCall("PtrAll", value, pos = host.pos(at)) // P-115: the `[]Option[T]` of Go is the list of pointers that Kotlin holds
         "seq2" -> rtCall("Seq2ToPairs", value, pos = host.pos(at)) // P-80: the `iter.Seq2[K, V]` of Go is a `Sequence<Pair<K, V>>`
         "seqvals" -> rtCall("SeqPtrs", value, pos = host.pos(at)) // P-131: the `iter.Seq[Point]` of Go is the `Sequence<Point>` (`iter.Seq[*Point]`) that Kotlin holds

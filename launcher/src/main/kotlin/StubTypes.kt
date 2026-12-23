@@ -472,6 +472,9 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             if (c == "val") return "vals"
             // P-429 (EV-009): a slice of the integers that Kotlin holds wider (`[]uint32` is `List<UInt>`, Go's `[]uint`) is copied element by element
             if (c == "int32" || c == "uint32" || c == "uintptr") return "nums:$c"
+            // P-443: functions that need the wrapper (`[]func(Event) (bool, error)`) and errors, one by one
+            if (c.startsWith("fn:")) return "fns:" + c.removePrefix("fn:")
+            if (c == "error") return "errors"
             return "!"
         }
         if (k == "map") {

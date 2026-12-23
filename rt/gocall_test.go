@@ -1002,6 +1002,19 @@ func TestPtrValuesDerefValues(t *testing.T) {
 	DerefValues(map[string]*point{"x": nil})
 }
 
+func TestConvertEach(t *testing.T) {
+	if ConvertEach(nil, ErrorOf) != nil {
+		t.Fatal("nil stays nil")
+	}
+	errs := ConvertEach([]error{io.EOF, nil}, WrapError)
+	if len(errs) != 2 || errs[0].Err() != io.EOF || errs[1] != nil {
+		t.Fatalf("wrapped = %v", errs)
+	}
+	if back := ConvertEach(errs, ErrorOf); back[0] != io.EOF || back[1] != nil {
+		t.Fatalf("back = %v", back)
+	}
+}
+
 func TestConvertPtr(t *testing.T) {
 	if ConvertPtr[uint, uint32](nil) != nil {
 		t.Fatal("nil stays nil")

@@ -111,6 +111,8 @@ object EmptyVarargs {
         if (kind is CalleeKind.ArrayOp) return i == 0
         val spec = stdlibIntrinsic(callee, kind) ?: return false
         if (!accepts(callee.parameters.getOrNull(i)?.type ?: return false)) return false
+        // the slice that the call changes (`$0 = slices.Delete($0, $1, $1 + 1)`, P-443): the place itself, whatever the result is
+        if (i == 0 && spec.into != null) return true
         // an element (`$0[$1]`, `List.get`) is never the array itself, whatever its type
         return scalar(c.type) || spec.target == "\$0[\$1]" || spec.target.startsWith("append(\$R{}")
     }

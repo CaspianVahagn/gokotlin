@@ -1,0 +1,25 @@
+got ok true
+false <nil>;true <nil>;false <nil>;<nil>;OK;ok!;
+got bad true
+false <nil>;true <nil>;false EOF;EOF;BAD;bad!;
+2
+got x true
+got x true
+got x true
+5 false EOF;true <nil>;false <nil>;false <nil>;false <nil>;<nil>;X;x!;
+false go saw 
+true
+[A, a!]
+got list false
+false <nil>;<nil>;LIST;list!;
+[{a/#! 2} {d 0} {e 1} {c 0}] [EOF <nil>] []
+[EOF, null]
+true
+[a/#!, e]
+[{a/#! 2} {d 0} {e 1} {c 0}] [EOF <nil>] [{default 1}]
+false <nil>;false EOF;
+true <nil>;[EOF <nil>]
+[false, false]
+[failure 0, failure 1]
+0 []
+[EOF <nil>]

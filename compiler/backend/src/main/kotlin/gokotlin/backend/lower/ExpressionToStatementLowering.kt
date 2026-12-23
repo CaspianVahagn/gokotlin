@@ -4,6 +4,7 @@ import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
@@ -1422,6 +1423,8 @@ private class FunctionLowering(
             }
             override fun visitCall(expression: IrCall) {
                 val callee = expression.symbol.owner
+                // P-443: `s.names` as a `MutableList` is the address of the Go field, which no call changes; the pointer in front of it may be read ([expression]'s arguments)
+                if (GoSlices.isPlace(expression)) { super.visitCall(expression); return }
                 val kind = Builtins.classify(callee, expression.arguments.size)
                 if (kind is CalleeKind.StringPlus) { // `s + n`: the text of `n` is a call that reads it ([textIsCall])
                     expression.arguments.forEachIndexed { i, a -> if (!found && a != null && (i == 0 || !textIsCall(a.type))) a.accept(this, null) }
@@ -1514,20 +1517,6 @@ private class FunctionLowering(
     }
 
     /**
-     * P-274: [getter] reads a field or variable that Go holds as such, not through a method, so the read runs no code: the default getter of a member property with
-     * a backing field and no accessor methods (Go's `p.field`; a property of an open class or an interface is `p.X()`), or the property of a Go binding stub (a struct
-     * field `r.Method`, a package variable). An inherited property is the declaration it comes from.
-     */
-    private fun isFieldRead(getter: IrSimpleFunction): Boolean {
-        val f = if (getter.isFakeOverride) getter.resolveFakeOverride() ?: return false else getter
-        val property = f.correspondingPropertySymbol?.owner ?: return false
-        if (property.getter !== f) return false
-        if (GoStub.ofFunction(f) != null) return true
-        return f.parent is IrClass && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property.backingField != null && !property.isDelegated &&
-            !GoNameRules.hasAccessorMethods(property)
-    }
-
-    /**
      * True when [e] evaluates to the same value after the statements [later] ran, so it needs no spill: constants, reads of
      * `val`s and compiler temporaries (assigned once before any read), and reads of a `var` that [later] never assigns.
      * A `var` that a lambda or local function assigns ([ClosureWrites]) may also change in any call, so such a read counts as assigned
@@ -1537,6 +1526,7 @@ private class FunctionLowering(
         if (e is IrConst) return true
         // P-337 (MK-29): a top-level `val` of the program is set before any function runs, like a local `val` it reads the same after any statement
         if (stableTopLevelVal(e, null) != null) return true
+        if (e is IrCall && GoSlices.isPlace(e)) return e.arguments.all { it == null || isPure(it, later) } // P-443: the address of a Go slice field
         val v = (e as? IrGetValue)?.symbol?.owner ?: return false
         if (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return true
         var assigned = false
@@ -1557,6 +1547,8 @@ private class FunctionLowering(
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
             override fun visitCall(expression: IrCall) {
                 val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
+                // P-443: the conversion of an element of a Go slice (`*o`, `rt.DerefAll(xs)`) runs no code of the program
+                if (GoSlices.marker(expression.symbol.owner) != null) { super.visitCall(expression); return }
                 // P-275: these run code of the program although their IR is an operator or a property read: `a == b` of values that are no `String` or
                 // primitive (Go's `a.Equals(b)`, `rt.Equals`), `s + x` of such an `x` (`x.String()`), a property of a companion that initialises lazily
                 // (`HolderSize()` runs the companion's `init`, P-09)

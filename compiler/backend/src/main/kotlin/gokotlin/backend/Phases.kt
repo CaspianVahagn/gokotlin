@@ -12,6 +12,7 @@ import gokotlin.backend.lower.GoMultiResultLowering
 import gokotlin.backend.lower.GoOverloadsLowering
 import gokotlin.backend.lower.GoPackageQualifierLowering
 import gokotlin.backend.lower.GoPointerReceiverLowering
+import gokotlin.backend.lower.GoSliceFieldLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
 import gokotlin.backend.lower.InlinedConstantConditions
@@ -68,6 +69,7 @@ fun interface GoktLowering {
  * P-390: after the default arguments, because the inliner also inlines the calls inside a default (`n: Int = xs.count { it > 0 }`, a private `inline fun`): a copy of the
  * default, and the body of a P-230 helper, still holds the inlined blocks, which are lowered there with the names of the function they landed in), a value-class temporary that is only read for its property is that property ([ValueClassTemporaries], P-327: the receiver of an inlined `Html.() -> Unit` DSL is the writer itself), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
+ * the element conversions of Go slice fields ([GoSliceFieldLowering], P-443, before the intrinsics order their arguments),
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
  * expression-to-statement (S1-02), which must stay last (but for the next two) because it flattens the blocks the earlier passes leave behind, then [UnitLocalsLowering] (P-294: a local of type `Unit`, also a
  * result temporary of the previous pass, is no Go variable: its initializer is a statement, a read is `Unit`), then [GoMultiResultLowering] (S5-07: `val (a, b) = f()` of a Go function with several results is `a, b := f()`).
@@ -80,7 +82,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

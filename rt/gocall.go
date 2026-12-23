@@ -753,6 +753,18 @@ type Integer interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
 }
 
+// ConvertEach is the slice of convert(x) for the elements x of xs, a new slice, nil for nil (P-443): a list of functions or errors whose Kotlin and Go types differ.
+func ConvertEach[From, To any](xs []From, convert func(From) To) []To {
+	if xs == nil {
+		return nil
+	}
+	out := make([]To, len(xs))
+	for i, x := range xs {
+		out[i] = convert(x)
+	}
+	return out
+}
+
 // ConvertPtr is a pointer to a new variable that holds *p converted to [To], nil for nil (P-442): a Go field or result `*uint32` is the Kotlin `UInt?`, a `*uint` (Q213), and
 // back. A copy: neither side sees what the other writes through its pointer later.
 func ConvertPtr[To, From Integer](p *From) *To {

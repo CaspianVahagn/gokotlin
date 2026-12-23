@@ -728,7 +728,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
 
     /**
      * P-442 (MQ-014): the conversion of a field or variable of the type [t]. One that can be neither read nor set is no property of the stub but a comment that names the reason, as
-     * for a type without a Kotlin form: a property that shows a type and then does not compile misleads. (A slice is a list of its own: its size and elements may still be read.)
+     * for a type without a Kotlin form: a property that shows a type and then does not compile misleads. (A slice stays: its size can be read whatever its elements are, P-443.)
      */
     fun placeConv(t: TypeRef): String {
         val c = types.conv(t)

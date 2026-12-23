@@ -2766,7 +2766,9 @@ class IrToGo(
             val body = w.body as? IrContainerExpression ?: run { unsupported(w, "range loop without a body"); return null }
             val count = if (w.origin == GoktOrigins.RANGE_PAIR) 2 else 1
             val vars = body.statements.take(count).map { it as? IrVariable ?: run { unsupported(w, "range loop without its variables"); return null } }
-            val coll0 = (if (TypeMapper.isMutableList(w.condition.type)) listValue(w.condition) else expr(w.condition)) ?: return null
+            // P-443: a Go slice whose elements Kotlin holds in another form (`[]Opt` of structs) is walked itself, each turn converts its element: `for _, _t1 := range s.Opts { o := &_t1`
+            val slice = if (w.origin == GoktOrigins.RANGE_VALUE || w.origin == GoktOrigins.RANGE_PAIR) goCalls.sliceRange(w.condition, vars.last().type) else null
+            val coll0 = slice?.first ?: (if (TypeMapper.isMutableList(w.condition.type)) listValue(w.condition) else expr(w.condition)) ?: return null
             // an rt.HashSet / rt.HashMap is walked through its iterator (P-25, ADR-0043)
             val coll = if (TypeMapper.isHashed(w.condition.type)) Call(Selector(coll0, "All", pos(w)), pos = pos(w)) else coll0
             // a loop variable that nothing reads must not be declared (Go rejects it): `_`
@@ -2778,6 +2780,11 @@ class IrToGo(
             if (value.isBlank()) value = null
             if (value == null && key.isBlank()) key = null // nothing used: `for range xs`
             val out = ArrayList<GoStmt>()
+            if (slice != null && value != null) {
+                val raw = Ident(freshTemp(), pos(w))
+                out += Assign(listOf(value), ":=", listOf(slice.second(raw) ?: return null), value.pos)
+                value = raw
+            }
             // P-140: a channel of a struct by value (`Ticker.C`) hands out the struct: `for _t1 := range ch { t := &_t1 ...`, the pointer that Kotlin holds (as in a `select` case, P-137)
             if (TypeMapper.isValChan(w.condition.type) && key is Ident && !key.isBlank()) {
                 val raw = Ident(freshTemp(), pos(w))

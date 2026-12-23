@@ -1672,215 +1672,236 @@ func (tm *TypeMapper) Conv(t *TypeRef) string {
 //line ../../../src/main/kotlin/StubTypes.kt:474:66
 			return "nums:" + c
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:475:13
+		if strings.HasPrefix(c, "fn:") {
+//line ../../../src/main/kotlin/StubTypes.kt:476:56
+			text := c
+//line ../../../src/main/kotlin/StubTypes.kt:476:56
+			var _t1 string
+//line ../../../src/main/kotlin/StubTypes.kt:476:56
+			if strings.HasPrefix(text, "fn:") {
+//line ../../../src/main/kotlin/StubTypes.kt:476:56
+				_t1 = text[len("fn:"):]
+			} else {
+//line ../../../src/main/kotlin/StubTypes.kt:476:56
+				_t1 = text
+			}
+//line ../../../src/main/kotlin/StubTypes.kt:476:38
+			return "fns:" + _t1
+		}
+//line ../../../src/main/kotlin/StubTypes.kt:477:17
+		if c == "error" {
+//line ../../../src/main/kotlin/StubTypes.kt:477:31
+			return "errors"
+		}
+//line ../../../src/main/kotlin/StubTypes.kt:478:13
 		return "!"
 	}
 	if k == "map" {
 		if len(tm.Conv(rt.NotNilPtr(t.Key))) != 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:478:43
+//line ../../../src/main/kotlin/StubTypes.kt:481:43
 			return "!"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:479:13
+//line ../../../src/main/kotlin/StubTypes.kt:482:13
 		c := tm.Conv(rt.NotNilPtr(t.Elem))
-//line ../../../src/main/kotlin/StubTypes.kt:481:24
+//line ../../../src/main/kotlin/StubTypes.kt:484:24
 		if len(c) == 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:481:37
+//line ../../../src/main/kotlin/StubTypes.kt:484:37
 			return ""
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:481:49
+//line ../../../src/main/kotlin/StubTypes.kt:484:49
 		if c == "val" {
-//line ../../../src/main/kotlin/StubTypes.kt:481:61
+//line ../../../src/main/kotlin/StubTypes.kt:484:61
 			return "mapvals"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:481:76
+//line ../../../src/main/kotlin/StubTypes.kt:484:76
 		return "!"
 	}
 	if k == "chan" {
-//line ../../../src/main/kotlin/StubTypes.kt:483:37
+//line ../../../src/main/kotlin/StubTypes.kt:486:37
 		if len(tm.Conv(rt.NotNilPtr(t.Elem))) == 0 || t.Dir == "recv" && tm.Conv(t.Elem) == "val" {
-//line ../../../src/main/kotlin/StubTypes.kt:483:109
+//line ../../../src/main/kotlin/StubTypes.kt:486:109
 			return ""
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:483:117
+//line ../../../src/main/kotlin/StubTypes.kt:486:117
 		return "!"
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:484:13
+//line ../../../src/main/kotlin/StubTypes.kt:487:13
 	if k == "func" {
-//line ../../../src/main/kotlin/StubTypes.kt:484:26
+//line ../../../src/main/kotlin/StubTypes.kt:487:26
 		return tm.funcConv(t)
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:485:13
+//line ../../../src/main/kotlin/StubTypes.kt:488:13
 	if k == "array" {
-//line ../../../src/main/kotlin/StubTypes.kt:485:27
+//line ../../../src/main/kotlin/StubTypes.kt:488:27
 		return tm.arrayToken(t)
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:486:13
+//line ../../../src/main/kotlin/StubTypes.kt:489:13
 	if k == "typeparam" {
 		s := tm.Substitutions[t.Name]
 		if s != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:488:35
+//line ../../../src/main/kotlin/StubTypes.kt:491:35
 			return tm.Conv(s)
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:488:48
+//line ../../../src/main/kotlin/StubTypes.kt:491:48
 		return ""
 	}
 	if k == "interface" || k == "struct" {
-//line ../../../src/main/kotlin/StubTypes.kt:490:48
+//line ../../../src/main/kotlin/StubTypes.kt:493:48
 		return ""
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:491:9
+//line ../../../src/main/kotlin/StubTypes.kt:494:9
 	return "!"
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:493:1
+//line ../../../src/main/kotlin/StubTypes.kt:496:1
 
 // A Go function type: `""` when Kotlin's function type is the same Go type, `fn:<params>><result>` (P-65) when a lambda needs a wrapper, else `!`.
 func (tm *TypeMapper) funcConv(t *TypeRef) string {
 	if len(t.Results) > 3 || t.Variadic {
-//line ../../../src/main/kotlin/StubTypes.kt:496:47
+//line ../../../src/main/kotlin/StubTypes.kt:499:47
 		return "!"
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:497:27
+//line ../../../src/main/kotlin/StubTypes.kt:500:27
 	_t1 := t.Params
-//line ../../../src/main/kotlin/StubTypes.kt:497:27
+//line ../../../src/main/kotlin/StubTypes.kt:500:27
 	ps := make([]string, 0, len(_t1))
-//line ../../../src/main/kotlin/StubTypes.kt:497:27
+//line ../../../src/main/kotlin/StubTypes.kt:500:27
 	for _, it := range _t1 {
-//line ../../../src/main/kotlin/StubTypes.kt:497:27
+//line ../../../src/main/kotlin/StubTypes.kt:500:27
 		ps = append(ps, tm.Conv(it.Type))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:498:28
+//line ../../../src/main/kotlin/StubTypes.kt:501:28
 	_t2 := t.Results
-//line ../../../src/main/kotlin/StubTypes.kt:498:28
+//line ../../../src/main/kotlin/StubTypes.kt:501:28
 	rs := make([]string, 0, len(_t2))
-//line ../../../src/main/kotlin/StubTypes.kt:498:28
+//line ../../../src/main/kotlin/StubTypes.kt:501:28
 	for _, it := range _t2 {
-//line ../../../src/main/kotlin/StubTypes.kt:498:28
+//line ../../../src/main/kotlin/StubTypes.kt:501:28
 		rs = append(rs, tm.Conv(it.Type))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:499:13
+//line ../../../src/main/kotlin/StubTypes.kt:502:13
 	var _t3 bool
-//line ../../../src/main/kotlin/StubTypes.kt:499:13
+//line ../../../src/main/kotlin/StubTypes.kt:502:13
 	var _t4 bool
-//line ../../../src/main/kotlin/StubTypes.kt:499:13
+//line ../../../src/main/kotlin/StubTypes.kt:502:13
 	if len(t.Results) < 2 {
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 		holds := true
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 		for _, it := range ps {
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 			if len(it) != 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 				holds = false
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 		_t4 = holds
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:499:38
+//line ../../../src/main/kotlin/StubTypes.kt:502:38
 		_t4 = false
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:499:13
+//line ../../../src/main/kotlin/StubTypes.kt:502:13
 	if _t4 {
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 		holds_1 := true
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 		for _, it := range rs {
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 			if len(it) != 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 				holds_1 = false
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 		_t3 = holds_1
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:499:65
+//line ../../../src/main/kotlin/StubTypes.kt:502:65
 		_t3 = false
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:499:13
+//line ../../../src/main/kotlin/StubTypes.kt:502:13
 	if _t3 {
-//line ../../../src/main/kotlin/StubTypes.kt:499:87
+//line ../../../src/main/kotlin/StubTypes.kt:502:87
 		return ""
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:500:13
+//line ../../../src/main/kotlin/StubTypes.kt:503:13
 	var _t5 bool
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 	found := false
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 	for _, it := range ps {
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 		if it != "" && it != "error" && it != "bytes" && it != "val" {
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 			found = true
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 			break
 		}
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 	if found {
-//line ../../../src/main/kotlin/StubTypes.kt:500:16
+//line ../../../src/main/kotlin/StubTypes.kt:503:16
 		_t5 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 		found_1 := false
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 		for _, it := range rs {
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 			if it != "" && it != "error" && it != "bytes" && it != "vals" && it != "val" {
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 				found_1 = true
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:500:88
+//line ../../../src/main/kotlin/StubTypes.kt:503:88
 		_t5 = found_1
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:500:13
+//line ../../../src/main/kotlin/StubTypes.kt:503:13
 	if _t5 {
-//line ../../../src/main/kotlin/StubTypes.kt:500:171
+//line ../../../src/main/kotlin/StubTypes.kt:503:171
 		return "!"
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 	result_2 := ""
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 	_t6 := len(ps)
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 	for i := 0; i < _t6; i++ {
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 		if i > 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 			result_2 += ";"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:501:27
+//line ../../../src/main/kotlin/StubTypes.kt:504:27
 		result_2 += ps[i]
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:501:16
+//line ../../../src/main/kotlin/StubTypes.kt:504:16
 	_t7 := "fn:" + result_2 + ">"
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 	result_3 := ""
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 	_t8 := len(rs)
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 	for i := 0; i < _t8; i++ {
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 		if i > 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 			result_3 += ";"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:501:56
+//line ../../../src/main/kotlin/StubTypes.kt:504:56
 		result_3 += rs[i]
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:501:9
+//line ../../../src/main/kotlin/StubTypes.kt:504:9
 	return _t7 + result_3
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:505:1
+//line ../../../src/main/kotlin/StubTypes.kt:508:1
 
 // P-287: the `fn:` conversion of the defined Go func type [decl] that the stub writes as a `typealias` of its Kotlin function type although a lambda needs the wrapper of P-65
 // (an `error` parameter or result: `fs.WalkDirFunc` is `(String, DirEntry, GoError?) -> GoError?`): not generic, not variadic, no methods but Go-side hooks, at most one
@@ -1890,628 +1911,628 @@ func (tm *TypeMapper) funcConv(t *TypeRef) string {
 // a converted `T`, or a `[]byte` / struct-by-value parameter stays a class that can be called.
 func (tm *TypeMapper) FuncAliasConv(decl *BindType) *string {
 	_t1 := decl.Underlying
-//line ../../../src/main/kotlin/StubTypes.kt:513:17
+//line ../../../src/main/kotlin/StubTypes.kt:516:17
 	if _t1 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:513:36
+//line ../../../src/main/kotlin/StubTypes.kt:516:36
 		return nil
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:513:9
+//line ../../../src/main/kotlin/StubTypes.kt:516:9
 	u := _t1
 	var _t2 bool
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	var _t3 bool
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	var _t4 bool
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	var _t5 bool
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	if decl.Kind != "named" || u.Kind != "func" {
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 		_t5 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:514:73
+//line ../../../src/main/kotlin/StubTypes.kt:517:73
 		_t6 := decl.TypeParams
-//line ../../../src/main/kotlin/StubTypes.kt:514:73
+//line ../../../src/main/kotlin/StubTypes.kt:517:73
 		_t5 = len(_t6) > 0
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	if _t5 {
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 		_t4 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:514:91
+//line ../../../src/main/kotlin/StubTypes.kt:517:91
 		_t4 = u.Variadic
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	if _t4 {
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 		_t3 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:514:103
+//line ../../../src/main/kotlin/StubTypes.kt:517:103
 		_t3 = len(u.Results) > 2
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 	if _t3 {
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
+//line ../../../src/main/kotlin/StubTypes.kt:517:13
 		_t2 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 		_t7 := decl.Methods
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 		holds := true
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 		for _, it := range _t7 {
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 			if !IsGoHook(it.Name) {
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 				holds = false
-//line ../../../src/main/kotlin/StubTypes.kt:514:139
+//line ../../../src/main/kotlin/StubTypes.kt:517:139
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:514:125
+//line ../../../src/main/kotlin/StubTypes.kt:517:125
 		_t2 = !holds
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:514:13
-	if _t2 {
-//line ../../../src/main/kotlin/StubTypes.kt:514:166
-		return nil
-	}
 //line ../../../src/main/kotlin/StubTypes.kt:517:13
+	if _t2 {
+//line ../../../src/main/kotlin/StubTypes.kt:517:166
+		return nil
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:520:13
 	if tm.NamesUnexported(u) {
-//line ../../../src/main/kotlin/StubTypes.kt:517:33
+//line ../../../src/main/kotlin/StubTypes.kt:520:33
 		return nil
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:518:9
-	c := tm.funcConv(u)
-	if !strings.HasPrefix(c, "fn:") {
-//line ../../../src/main/kotlin/StubTypes.kt:519:35
-		return nil
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:520:24
-	text := c
-//line ../../../src/main/kotlin/StubTypes.kt:520:24
-	var _t8 string
-//line ../../../src/main/kotlin/StubTypes.kt:520:24
-	if strings.HasPrefix(text, "fn:") {
-//line ../../../src/main/kotlin/StubTypes.kt:520:24
-		_t8 = text[len("fn:"):]
-	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:520:24
-		_t8 = text
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-	text_1 := _t8
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-	index := strings.Index(text_1, ">")
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-	var _t9 string
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-	if index < 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-		_t9 = _t8
-	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:520:44
-		_t9 = text_1[0:index]
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:520:9
-	params := strings.Split(_t9, ";")
-	text_2 := c
-//line ../../../src/main/kotlin/StubTypes.kt:521:25
-	index_1 := strings.Index(text_2, ">")
-//line ../../../src/main/kotlin/StubTypes.kt:521:25
-	var _t10 string
-//line ../../../src/main/kotlin/StubTypes.kt:521:25
-	if index_1 < 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:521:25
-		_t10 = c
-	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:521:25
-		_t10 = text_2[index_1+len(">"):]
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:521:9
+	c := tm.funcConv(u)
+	if !strings.HasPrefix(c, "fn:") {
+//line ../../../src/main/kotlin/StubTypes.kt:522:35
+		return nil
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:523:24
+	text := c
+//line ../../../src/main/kotlin/StubTypes.kt:523:24
+	var _t8 string
+//line ../../../src/main/kotlin/StubTypes.kt:523:24
+	if strings.HasPrefix(text, "fn:") {
+//line ../../../src/main/kotlin/StubTypes.kt:523:24
+		_t8 = text[len("fn:"):]
+	} else {
+//line ../../../src/main/kotlin/StubTypes.kt:523:24
+		_t8 = text
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+	text_1 := _t8
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+	index := strings.Index(text_1, ">")
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+	var _t9 string
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+	if index < 0 {
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+		_t9 = _t8
+	} else {
+//line ../../../src/main/kotlin/StubTypes.kt:523:44
+		_t9 = text_1[0:index]
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:523:9
+	params := strings.Split(_t9, ";")
+	text_2 := c
+//line ../../../src/main/kotlin/StubTypes.kt:524:25
+	index_1 := strings.Index(text_2, ">")
+//line ../../../src/main/kotlin/StubTypes.kt:524:25
+	var _t10 string
+//line ../../../src/main/kotlin/StubTypes.kt:524:25
+	if index_1 < 0 {
+//line ../../../src/main/kotlin/StubTypes.kt:524:25
+		_t10 = c
+	} else {
+//line ../../../src/main/kotlin/StubTypes.kt:524:25
+		_t10 = text_2[index_1+len(">"):]
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:524:9
 	results := strings.Split(_t10, ";")
 	holds_1 := true
-//line ../../../src/main/kotlin/StubTypes.kt:522:21
+//line ../../../src/main/kotlin/StubTypes.kt:525:21
 	for _, it := range params {
-//line ../../../src/main/kotlin/StubTypes.kt:522:21
+//line ../../../src/main/kotlin/StubTypes.kt:525:21
 		if !(it == "" || it == "error") {
-//line ../../../src/main/kotlin/StubTypes.kt:522:21
+//line ../../../src/main/kotlin/StubTypes.kt:525:21
 			holds_1 = false
-//line ../../../src/main/kotlin/StubTypes.kt:522:21
+//line ../../../src/main/kotlin/StubTypes.kt:525:21
 			break
 		}
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:522:13
+//line ../../../src/main/kotlin/StubTypes.kt:525:13
 	if !holds_1 {
-//line ../../../src/main/kotlin/StubTypes.kt:522:56
+//line ../../../src/main/kotlin/StubTypes.kt:525:56
 		return nil
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:523:13
+//line ../../../src/main/kotlin/StubTypes.kt:526:13
 	if len(results) == 1 {
-//line ../../../src/main/kotlin/StubTypes.kt:523:43
+//line ../../../src/main/kotlin/StubTypes.kt:526:43
 		if results[0] == "" || results[0] == "error" {
-//line ../../../src/main/kotlin/StubTypes.kt:523:86
+//line ../../../src/main/kotlin/StubTypes.kt:526:86
 			return rt.Ptr(c)
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:523:93
+//line ../../../src/main/kotlin/StubTypes.kt:526:93
 		return nil
 	}
 	if results[0] == "" && results[1] == "error" {
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 		text_3 := c
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 		index_2 := strings.Index(text_3, ">")
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 		var _t11 string
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 		if index_2 < 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 			_t11 = c
 		} else {
-//line ../../../src/main/kotlin/StubTypes.kt:525:65
+//line ../../../src/main/kotlin/StubTypes.kt:528:65
 			_t11 = text_3[0:index_2]
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:525:56
+//line ../../../src/main/kotlin/StubTypes.kt:528:56
 		return rt.Ptr(_t11 + ">;thrown")
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:526:9
+//line ../../../src/main/kotlin/StubTypes.kt:529:9
 	return nil
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:530:1
+//line ../../../src/main/kotlin/StubTypes.kt:533:1
 
 // P-314: the Kotlin function type of the alias of the named Go func type [decl] whose results are `(T, error)` ([funcAliasConv] ends with `;thrown`): `(Token?) -> Any?` for
 // `func(*Token) (any, error)`, the `error` is what the function throws, not a value of a `Pair`. Null for any other type (its alias is [map] of the underlying type).
 func (tm *TypeMapper) ThrownFunction(decl *BindType) *string {
 	_t1 := tm.FuncAliasConv(decl)
-//line ../../../src/main/kotlin/StubTypes.kt:534:34
+//line ../../../src/main/kotlin/StubTypes.kt:537:34
 	var _t2 *bool
-//line ../../../src/main/kotlin/StubTypes.kt:534:34
+//line ../../../src/main/kotlin/StubTypes.kt:537:34
 	if _t1 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:534:34
+//line ../../../src/main/kotlin/StubTypes.kt:537:34
 		_t2 = rt.Ptr(strings.HasSuffix(*_t1, ";thrown"))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:534:13
+//line ../../../src/main/kotlin/StubTypes.kt:537:13
 	if !rt.EqVal(_t2, true) {
-//line ../../../src/main/kotlin/StubTypes.kt:534:63
+//line ../../../src/main/kotlin/StubTypes.kt:537:63
 		return nil
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:535:9
+//line ../../../src/main/kotlin/StubTypes.kt:538:9
 	u := rt.NotNilPtr(decl.Underlying)
 	_t3 := u.Params
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 	result := ""
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 	_t4 := len(_t3)
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 	for i := 0; i < _t4; i++ {
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 		if i > 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 			result += ", "
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 		_t5 := _t3[i]
-//line ../../../src/main/kotlin/StubTypes.kt:536:31
+//line ../../../src/main/kotlin/StubTypes.kt:539:31
 		result += tm.Map(_t5.Type, POS_RECEIVED)
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:536:9
+//line ../../../src/main/kotlin/StubTypes.kt:539:9
 	params := result
 	return rt.Ptr("(" + params + ") -> " + tm.Map(u.Results[0].Type, POS_RESULT))
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:541:1
+//line ../../../src/main/kotlin/StubTypes.kt:544:1
 
 // P-304: [t] names a Go type that is not exported (`*clientConfig`), anywhere in it: an element, a key, a type argument, a parameter or result of a func type, a field or a method
 // (or its name) of a struct or interface literal. Go code outside the type's package cannot write such a type.
 func (tm *TypeMapper) NamesUnexported(t *TypeRef) bool {
 	if t.Kind == "named" && len(t.Pkg) != 0 && !tm.isExportedName(t.Name) {
-//line ../../../src/main/kotlin/StubTypes.kt:545:81
-		return true
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:546:13
-	var _t1 bool
-//line ../../../src/main/kotlin/StubTypes.kt:546:13
-	if t.Kind == "struct" {
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-		_t2 := t.Fields
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-		found := false
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-		for _, it := range _t2 {
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-			if !it.Embedded && !tm.isExportedName(it.Name) || tm.NamesUnexported(it.Type) {
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-				found = true
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-				break
-			}
-		}
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-		_t1 = found
-	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:546:44
-		_t1 = false
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:546:13
-	if _t1 {
-//line ../../../src/main/kotlin/StubTypes.kt:546:124
-		return true
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:547:13
-	var _t3 bool
-//line ../../../src/main/kotlin/StubTypes.kt:547:13
-	if t.Kind == "interface" {
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-		_t4 := t.Methods
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-		found_3 := false
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-		for _, m := range _t4 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-			var _t5 bool
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-			var _t6 bool
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-			if !tm.isExportedName(m.Name) {
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-				_t6 = true
-			} else {
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-				_t7 := m.Params
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-				found_1 := false
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-				for _, it := range _t7 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-					if tm.NamesUnexported(it.Type) {
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-						found_1 = true
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-						break
-					}
-				}
-//line ../../../src/main/kotlin/StubTypes.kt:547:95
-				_t6 = found_1
-			}
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-			if _t6 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:59
-				_t5 = true
-			} else {
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-				_t8 := m.Results
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-				found_2 := false
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-				for _, it := range _t8 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-					if tm.NamesUnexported(it.Type) {
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-						found_2 = true
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-						break
-					}
-				}
-//line ../../../src/main/kotlin/StubTypes.kt:547:141
-				_t5 = found_2
-			}
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-			if _t5 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-				found_3 = true
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-				break
-			}
-		}
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-		_t3 = found_3
-	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:547:48
-		_t3 = false
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:547:13
-	if _t3 {
-//line ../../../src/main/kotlin/StubTypes.kt:547:177
-		return true
-	}
-//line ../../../src/main/kotlin/StubTypes.kt:548:13
-	if t.Elem != nil && tm.NamesUnexported(t.Elem) {
-//line ../../../src/main/kotlin/StubTypes.kt:548:56
+//line ../../../src/main/kotlin/StubTypes.kt:548:81
 		return true
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:549:13
-	if t.Key != nil && tm.NamesUnexported(t.Key) {
-//line ../../../src/main/kotlin/StubTypes.kt:549:54
+	var _t1 bool
+//line ../../../src/main/kotlin/StubTypes.kt:549:13
+	if t.Kind == "struct" {
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+		_t2 := t.Fields
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+		found := false
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+		for _, it := range _t2 {
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+			if !it.Embedded && !tm.isExportedName(it.Name) || tm.NamesUnexported(it.Type) {
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+				found = true
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+				break
+			}
+		}
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+		_t1 = found
+	} else {
+//line ../../../src/main/kotlin/StubTypes.kt:549:44
+		_t1 = false
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:549:13
+	if _t1 {
+//line ../../../src/main/kotlin/StubTypes.kt:549:124
 		return true
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:550:13
+	var _t3 bool
+//line ../../../src/main/kotlin/StubTypes.kt:550:13
+	if t.Kind == "interface" {
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+		_t4 := t.Methods
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+		found_3 := false
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+		for _, m := range _t4 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+			var _t5 bool
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+			var _t6 bool
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+			if !tm.isExportedName(m.Name) {
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+				_t6 = true
+			} else {
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+				_t7 := m.Params
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+				found_1 := false
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+				for _, it := range _t7 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+					if tm.NamesUnexported(it.Type) {
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+						found_1 = true
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+						break
+					}
+				}
+//line ../../../src/main/kotlin/StubTypes.kt:550:95
+				_t6 = found_1
+			}
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+			if _t6 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:59
+				_t5 = true
+			} else {
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+				_t8 := m.Results
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+				found_2 := false
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+				for _, it := range _t8 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+					if tm.NamesUnexported(it.Type) {
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+						found_2 = true
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+						break
+					}
+				}
+//line ../../../src/main/kotlin/StubTypes.kt:550:141
+				_t5 = found_2
+			}
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+			if _t5 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+				found_3 = true
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+				break
+			}
+		}
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+		_t3 = found_3
+	} else {
+//line ../../../src/main/kotlin/StubTypes.kt:550:48
+		_t3 = false
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:550:13
+	if _t3 {
+//line ../../../src/main/kotlin/StubTypes.kt:550:177
+		return true
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:551:13
+	if t.Elem != nil && tm.NamesUnexported(t.Elem) {
+//line ../../../src/main/kotlin/StubTypes.kt:551:56
+		return true
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:552:13
+	if t.Key != nil && tm.NamesUnexported(t.Key) {
+//line ../../../src/main/kotlin/StubTypes.kt:552:54
+		return true
+	}
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 	var _t9 bool
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 	var _t10 bool
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 	_t11 := t.Args
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 	found_4 := false
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 	for _, it := range _t11 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 		if tm.NamesUnexported(it) {
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 			found_4 = true
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 			break
 		}
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 	if found_4 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:23
+//line ../../../src/main/kotlin/StubTypes.kt:553:23
 		_t10 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 		_t12 := t.Params
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 		found_5 := false
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 		for _, it := range _t12 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 			if tm.NamesUnexported(it.Type) {
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 				found_5 = true
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:550:63
+//line ../../../src/main/kotlin/StubTypes.kt:553:63
 		_t10 = found_5
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 	if _t10 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 		_t9 = true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 		_t13 := t.Results
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 		found_6 := false
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 		for _, it := range _t13 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 			if tm.NamesUnexported(it.Type) {
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 				found_6 = true
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:550:109
+//line ../../../src/main/kotlin/StubTypes.kt:553:109
 		_t9 = found_6
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 	if _t9 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:16
+//line ../../../src/main/kotlin/StubTypes.kt:553:16
 		return true
 	} else {
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 		_t14 := t.Embeds
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 		found_7 := false
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 		for _, it := range _t14 {
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 			if tm.NamesUnexported(it) {
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 				found_7 = true
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:550:154
+//line ../../../src/main/kotlin/StubTypes.kt:553:154
 		return found_7
 	}
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:552:1
+//line ../../../src/main/kotlin/StubTypes.kt:555:1
 
 // Go's rule of an exported identifier: its first letter is an upper-case letter (`token.IsExported`).
 func (tm *TypeMapper) isExportedName(name string) bool {
-//line ../../../src/main/kotlin/StubTypes.kt:554:62
+//line ../../../src/main/kotlin/StubTypes.kt:557:62
 	if len(name) != 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 		var _t1 rune
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 	loop:
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 		for {
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 			for _, c := range name {
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 				_t1 = c
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 				break loop
 			}
-//line ../../../src/main/kotlin/StubTypes.kt:554:102
+//line ../../../src/main/kotlin/StubTypes.kt:557:102
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:554:89
+//line ../../../src/main/kotlin/StubTypes.kt:557:89
 		return unicode.IsUpper(_t1)
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:554:89
+//line ../../../src/main/kotlin/StubTypes.kt:557:89
 	return false
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:555:1
+//line ../../../src/main/kotlin/StubTypes.kt:558:1
 
 // `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80).
 func (tm *TypeMapper) IsIterator(t *TypeRef) bool {
-//line ../../../src/main/kotlin/StubTypes.kt:557:143
+//line ../../../src/main/kotlin/StubTypes.kt:560:143
 	return t.Pkg == "iter" && (t.Name == "Seq" && len(t.Args) == 1 || t.Name == "Seq2" && len(t.Args) == 2)
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:559:13
+//line ../../../src/main/kotlin/StubTypes.kt:562:13
 func (tm *TypeMapper) namedConv(t *TypeRef) string {
 	if len(t.Pkg) == 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:560:41
+//line ../../../src/main/kotlin/StubTypes.kt:563:41
 		if t.Name == "error" {
-//line ../../../src/main/kotlin/StubTypes.kt:560:60
+//line ../../../src/main/kotlin/StubTypes.kt:563:60
 			return "error"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:560:73
+//line ../../../src/main/kotlin/StubTypes.kt:563:73
 		return ""
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:561:13
+//line ../../../src/main/kotlin/StubTypes.kt:564:13
 	if tm.IsIterator(t) {
 		if t.Name == "Seq" && tm.Conv(t.Args[0]) == "val" {
-//line ../../../src/main/kotlin/StubTypes.kt:562:62
+//line ../../../src/main/kotlin/StubTypes.kt:565:62
 			return "seqvals"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:563:17
+//line ../../../src/main/kotlin/StubTypes.kt:566:17
 		if t.Name == "Seq" && tm.Conv(t.Args[0]) == "bytes" {
-//line ../../../src/main/kotlin/StubTypes.kt:563:64
+//line ../../../src/main/kotlin/StubTypes.kt:566:64
 			return "seqbytes"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 		_t1 := t.Args
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 		found := false
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 		for _, it := range _t1 {
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 			if len(tm.Conv(it)) != 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 				found = true
-//line ../../../src/main/kotlin/StubTypes.kt:564:24
+//line ../../../src/main/kotlin/StubTypes.kt:567:24
 				break
 			}
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:564:17
+//line ../../../src/main/kotlin/StubTypes.kt:567:17
 		if found {
-//line ../../../src/main/kotlin/StubTypes.kt:564:55
+//line ../../../src/main/kotlin/StubTypes.kt:567:55
 			return "!"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:565:17
+//line ../../../src/main/kotlin/StubTypes.kt:568:17
 		if t.Name == "Seq2" {
-//line ../../../src/main/kotlin/StubTypes.kt:565:35
+//line ../../../src/main/kotlin/StubTypes.kt:568:35
 			return "seq2"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:566:13
+//line ../../../src/main/kotlin/StubTypes.kt:569:13
 		return ""
 	}
 	_t2 := t.Args
-//line ../../../src/main/kotlin/StubTypes.kt:568:13
+//line ../../../src/main/kotlin/StubTypes.kt:571:13
 	if len(_t2) > 0 {
 		_t3 := tm.index.Type_String_String(t.Pkg, t.Name)
-//line ../../../src/main/kotlin/StubTypes.kt:569:21
+//line ../../../src/main/kotlin/StubTypes.kt:572:21
 		if _t3 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:569:50
+//line ../../../src/main/kotlin/StubTypes.kt:572:50
 			return "!"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:569:13
+//line ../../../src/main/kotlin/StubTypes.kt:572:13
 		d := _t3
-//line ../../../src/main/kotlin/StubTypes.kt:571:17
+//line ../../../src/main/kotlin/StubTypes.kt:574:17
 		if d.Kind == "alias" {
 			_t4 := d.Underlying
-//line ../../../src/main/kotlin/StubTypes.kt:572:25
+//line ../../../src/main/kotlin/StubTypes.kt:575:25
 			if _t4 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:572:41
+//line ../../../src/main/kotlin/StubTypes.kt:575:41
 				return "!"
 			}
-//line ../../../src/main/kotlin/StubTypes.kt:572:17
+//line ../../../src/main/kotlin/StubTypes.kt:575:17
 			u := _t4
 			if len(d.TypeParams) != len(t.Args) {
-//line ../../../src/main/kotlin/StubTypes.kt:573:55
+//line ../../../src/main/kotlin/StubTypes.kt:576:55
 				return "!"
 			}
-//line ../../../src/main/kotlin/StubTypes.kt:574:17
+//line ../../../src/main/kotlin/StubTypes.kt:577:17
 			with := map[string]*TypeRef{}
 			_t5 := len(d.TypeParams)
-//line ../../../src/main/kotlin/StubTypes.kt:575:17
+//line ../../../src/main/kotlin/StubTypes.kt:578:17
 			for k := 0; k < _t5; k++ {
-//line ../../../src/main/kotlin/StubTypes.kt:575:49
+//line ../../../src/main/kotlin/StubTypes.kt:578:49
 				with[d.TypeParams[k].Name] = t.Args[k]
 			}
-//line ../../../src/main/kotlin/StubTypes.kt:576:17
+//line ../../../src/main/kotlin/StubTypes.kt:579:17
 			return tm.Conv(SubstituteTypeParams(u, with))
 		}
 		if !tm.plainArguments(t) {
-//line ../../../src/main/kotlin/StubTypes.kt:578:37
+//line ../../../src/main/kotlin/StubTypes.kt:581:37
 			return "!"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:579:17
+//line ../../../src/main/kotlin/StubTypes.kt:582:17
 		if d.Kind == "struct" {
-//line ../../../src/main/kotlin/StubTypes.kt:579:37
+//line ../../../src/main/kotlin/StubTypes.kt:582:37
 			return "val"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:580:17
+//line ../../../src/main/kotlin/StubTypes.kt:583:17
 		if d.Kind == "interface" {
-//line ../../../src/main/kotlin/StubTypes.kt:580:40
+//line ../../../src/main/kotlin/StubTypes.kt:583:40
 			return ""
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:581:13
+//line ../../../src/main/kotlin/StubTypes.kt:584:13
 		return "!"
 	}
 	_t6 := tm.index.Type_String_String(t.Pkg, t.Name)
-//line ../../../src/main/kotlin/StubTypes.kt:583:20
+//line ../../../src/main/kotlin/StubTypes.kt:586:20
 	if _t6 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:583:49
+//line ../../../src/main/kotlin/StubTypes.kt:586:49
 		return "!?" + t.Pkg + "." + t.Name
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:583:9
+//line ../../../src/main/kotlin/StubTypes.kt:586:9
 	decl := _t6
 	if decl.Kind == "struct" {
-//line ../../../src/main/kotlin/StubTypes.kt:584:36
+//line ../../../src/main/kotlin/StubTypes.kt:587:36
 		return "val"
 	}
 	aliased := tm.FuncAliasConv(decl)
 	if aliased != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:587:30
+//line ../../../src/main/kotlin/StubTypes.kt:590:30
 		return *aliased
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:588:13
+//line ../../../src/main/kotlin/StubTypes.kt:591:13
 	if decl.Kind == "alias" {
 		_t7 := decl.Underlying
-//line ../../../src/main/kotlin/StubTypes.kt:589:21
+//line ../../../src/main/kotlin/StubTypes.kt:592:21
 		if _t7 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:589:40
+//line ../../../src/main/kotlin/StubTypes.kt:592:40
 			return "!"
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:589:13
+//line ../../../src/main/kotlin/StubTypes.kt:592:13
 		u := _t7
 		return tm.Conv(u)
 	}
 	return ""
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:595:13
+//line ../../../src/main/kotlin/StubTypes.kt:598:13
 func (tm *TypeMapper) isGenericStruct(t *TypeRef) bool {
-//line ../../../src/main/kotlin/StubTypes.kt:595:63
+//line ../../../src/main/kotlin/StubTypes.kt:598:63
 	_t1 := t.Args
-//line ../../../src/main/kotlin/StubTypes.kt:595:63
+//line ../../../src/main/kotlin/StubTypes.kt:598:63
 	if len(_t1) > 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:595:85
+//line ../../../src/main/kotlin/StubTypes.kt:598:85
 		_t2 := tm.index.Type_String_String(t.Pkg, t.Name)
-//line ../../../src/main/kotlin/StubTypes.kt:595:106
+//line ../../../src/main/kotlin/StubTypes.kt:598:106
 		var _t3 *string
-//line ../../../src/main/kotlin/StubTypes.kt:595:106
+//line ../../../src/main/kotlin/StubTypes.kt:598:106
 		if _t2 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:595:106
+//line ../../../src/main/kotlin/StubTypes.kt:598:106
 			_t3 = rt.Ptr(_t2.Kind)
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:595:79
+//line ../../../src/main/kotlin/StubTypes.kt:598:79
 		return rt.EqVal(_t3, "struct")
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:595:79
+//line ../../../src/main/kotlin/StubTypes.kt:598:79
 	return false
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:596:1
+//line ../../../src/main/kotlin/StubTypes.kt:599:1
 
 // P-108: the type arguments of the instance [t] of a generic Go type are ones whose Kotlin type is the same Go type as the argument.
 func (tm *TypeMapper) plainArguments(t *TypeRef) bool {
 	for _, a := range t.Args {
 		var ok bool
-//line ../../../src/main/kotlin/StubTypes.kt:600:26
+//line ../../../src/main/kotlin/StubTypes.kt:603:26
 		if a.Kind == "typeparam" {
 			ok = true
 		} else if a.Kind == "slice" || a.Kind == "basic" {
@@ -2521,173 +2542,173 @@ func (tm *TypeMapper) plainArguments(t *TypeRef) bool {
 			ok = e != nil && e.Kind == "named" && len(e.Args) == 0 && len(e.Pkg) != 0 && len(tm.Conv(a)) == 0
 		} else if a.Kind == "named" {
 			var _t1 bool
-//line ../../../src/main/kotlin/StubTypes.kt:608:24
+//line ../../../src/main/kotlin/StubTypes.kt:611:24
 			if len(a.Args) == 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:608:44
+//line ../../../src/main/kotlin/StubTypes.kt:611:44
 				if len(a.Pkg) == 0 {
-//line ../../../src/main/kotlin/StubTypes.kt:608:44
+//line ../../../src/main/kotlin/StubTypes.kt:611:44
 					_t1 = true
 				} else {
-//line ../../../src/main/kotlin/StubTypes.kt:608:64
+//line ../../../src/main/kotlin/StubTypes.kt:611:64
 					_t2 := tm.index.Type_String_String(a.Pkg, a.Name)
-//line ../../../src/main/kotlin/StubTypes.kt:608:85
+//line ../../../src/main/kotlin/StubTypes.kt:611:85
 					var _t3 *string
-//line ../../../src/main/kotlin/StubTypes.kt:608:85
+//line ../../../src/main/kotlin/StubTypes.kt:611:85
 					if _t2 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:608:85
+//line ../../../src/main/kotlin/StubTypes.kt:611:85
 						_t3 = rt.Ptr(_t2.Kind)
 					}
-//line ../../../src/main/kotlin/StubTypes.kt:608:91
+//line ../../../src/main/kotlin/StubTypes.kt:611:91
 					var _t4 *bool
-//line ../../../src/main/kotlin/StubTypes.kt:608:91
+//line ../../../src/main/kotlin/StubTypes.kt:611:91
 					if _t3 != nil {
-//line ../../../src/main/kotlin/StubTypes.kt:608:91
+//line ../../../src/main/kotlin/StubTypes.kt:611:91
 						_t5 := *_t3
-//line ../../../src/main/kotlin/StubTypes.kt:608:97
+//line ../../../src/main/kotlin/StubTypes.kt:611:97
 						_t4 = rt.Ptr(_t5 != "struct")
 					}
-//line ../../../src/main/kotlin/StubTypes.kt:608:58
+//line ../../../src/main/kotlin/StubTypes.kt:611:58
 					if _t4 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:608:117
+//line ../../../src/main/kotlin/StubTypes.kt:611:117
 						_t1 = false
 					} else {
-//line ../../../src/main/kotlin/StubTypes.kt:608:58
+//line ../../../src/main/kotlin/StubTypes.kt:611:58
 						_t1 = *_t4
 					}
 				}
 			} else {
-//line ../../../src/main/kotlin/StubTypes.kt:608:38
+//line ../../../src/main/kotlin/StubTypes.kt:611:38
 				_t1 = false
 			}
-//line ../../../src/main/kotlin/StubTypes.kt:608:17
+//line ../../../src/main/kotlin/StubTypes.kt:611:17
 			if _t1 {
-//line ../../../src/main/kotlin/StubTypes.kt:608:136
+//line ../../../src/main/kotlin/StubTypes.kt:611:136
 				ok = len(tm.Conv(a)) == 0
 			} else {
-//line ../../../src/main/kotlin/StubTypes.kt:608:136
+//line ../../../src/main/kotlin/StubTypes.kt:611:136
 				ok = false
 			}
 		} else {
-//line ../../../src/main/kotlin/StubTypes.kt:610:17
+//line ../../../src/main/kotlin/StubTypes.kt:613:17
 			ok = false
 		}
 		if !ok {
-//line ../../../src/main/kotlin/StubTypes.kt:612:22
+//line ../../../src/main/kotlin/StubTypes.kt:615:22
 			return false
 		}
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:614:9
+//line ../../../src/main/kotlin/StubTypes.kt:617:9
 	return true
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:616:1
+//line ../../../src/main/kotlin/StubTypes.kt:619:1
 
 // `Result<R>` for the `fResult` twin of a function that can fail.
 func (tm *TypeMapper) ResultOf(value string) string {
-//line ../../../src/main/kotlin/StubTypes.kt:618:69
+//line ../../../src/main/kotlin/StubTypes.kt:621:69
 	return tm.Std("Result", "kotlin") + "<" + value + ">"
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:620:5
+//line ../../../src/main/kotlin/StubTypes.kt:623:5
 func (tm *TypeMapper) Unit() string {
-//line ../../../src/main/kotlin/StubTypes.kt:620:37
+//line ../../../src/main/kotlin/StubTypes.kt:623:37
 	return tm.Std("Unit", "kotlin")
 }
 
-//line ../../../src/main/kotlin/StubTypes.kt:622:5
+//line ../../../src/main/kotlin/StubTypes.kt:625:5
 func (tm *TypeMapper) GoError() string {
-//line ../../../src/main/kotlin/StubTypes.kt:622:43
+//line ../../../src/main/kotlin/StubTypes.kt:625:43
 	return tm.Std("GoError", "kotlin")
 }
 
 var plainBasics = []string{"int", "int8", "int16", "int64", "uint", "uint8", "byte", "uint16", "uint64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool"}
 
-//line ../../../src/main/kotlin/StubTypes.kt:629:1
+//line ../../../src/main/kotlin/StubTypes.kt:632:1
 
 // P-429: [t] with each reference to a type parameter of [with] replaced by its argument (the target of a generic alias at one instance).
 func SubstituteTypeParams(t *TypeRef, with map[string]*TypeRef) *TypeRef {
 	if t.Kind == "typeparam" {
-//line ../../../src/main/kotlin/StubTypes.kt:632:39
+//line ../../../src/main/kotlin/StubTypes.kt:635:39
 		_t1 := with[t.Name]
-//line ../../../src/main/kotlin/StubTypes.kt:632:39
+//line ../../../src/main/kotlin/StubTypes.kt:635:39
 		if _t1 == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:632:55
+//line ../../../src/main/kotlin/StubTypes.kt:635:55
 			return t
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:632:39
+//line ../../../src/main/kotlin/StubTypes.kt:635:39
 		return _t1
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:633:5
+//line ../../../src/main/kotlin/StubTypes.kt:636:5
 	sub := func(x *TypeRef) *TypeRef {
-//line ../../../src/main/kotlin/StubTypes.kt:633:42
+//line ../../../src/main/kotlin/StubTypes.kt:636:42
 		if x == nil {
-//line ../../../src/main/kotlin/StubTypes.kt:633:53
+//line ../../../src/main/kotlin/StubTypes.kt:636:53
 			return nil
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:633:63
+//line ../../../src/main/kotlin/StubTypes.kt:636:63
 		return SubstituteTypeParams(x, with)
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:634:5
+//line ../../../src/main/kotlin/StubTypes.kt:637:5
 	subs := func(ps []*BindParam) []*BindParam {
-//line ../../../src/main/kotlin/StubTypes.kt:634:57
+//line ../../../src/main/kotlin/StubTypes.kt:637:57
 		result := make([]*BindParam, 0, len(ps))
-//line ../../../src/main/kotlin/StubTypes.kt:634:57
+//line ../../../src/main/kotlin/StubTypes.kt:637:57
 		for _, it := range ps {
-//line ../../../src/main/kotlin/StubTypes.kt:634:57
+//line ../../../src/main/kotlin/StubTypes.kt:637:57
 			result = append(result, NewBindParam(it.Name, SubstituteTypeParams(it.Type, with)))
 		}
-//line ../../../src/main/kotlin/StubTypes.kt:634:120
+//line ../../../src/main/kotlin/StubTypes.kt:637:120
 		return result
 	}
 	_t2 := t.Kind
-//line ../../../src/main/kotlin/StubTypes.kt:636:19
+//line ../../../src/main/kotlin/StubTypes.kt:639:19
 	_t3 := t.Name
-//line ../../../src/main/kotlin/StubTypes.kt:636:27
+//line ../../../src/main/kotlin/StubTypes.kt:639:27
 	_t4 := t.Pkg
-//line ../../../src/main/kotlin/StubTypes.kt:636:34
+//line ../../../src/main/kotlin/StubTypes.kt:639:34
 	_t5 := t.PkgName
-//line ../../../src/main/kotlin/StubTypes.kt:636:50
+//line ../../../src/main/kotlin/StubTypes.kt:639:50
 	_t6 := t.Args
-//line ../../../src/main/kotlin/StubTypes.kt:636:50
+//line ../../../src/main/kotlin/StubTypes.kt:639:50
 	result_1 := make([]*TypeRef, 0, len(_t6))
-//line ../../../src/main/kotlin/StubTypes.kt:636:50
+//line ../../../src/main/kotlin/StubTypes.kt:639:50
 	for _, it := range _t6 {
-//line ../../../src/main/kotlin/StubTypes.kt:636:50
+//line ../../../src/main/kotlin/StubTypes.kt:639:50
 		result_1 = append(result_1, SubstituteTypeParams(it, with))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:636:90
+//line ../../../src/main/kotlin/StubTypes.kt:639:90
 	_t7 := sub(t.Elem)
-//line ../../../src/main/kotlin/StubTypes.kt:636:103
+//line ../../../src/main/kotlin/StubTypes.kt:639:103
 	_t8 := sub(t.Key)
-//line ../../../src/main/kotlin/StubTypes.kt:636:117
+//line ../../../src/main/kotlin/StubTypes.kt:639:117
 	_t9 := t.Len
-//line ../../../src/main/kotlin/StubTypes.kt:636:124
+//line ../../../src/main/kotlin/StubTypes.kt:639:124
 	_t10 := t.Dir
-//line ../../../src/main/kotlin/StubTypes.kt:636:131
+//line ../../../src/main/kotlin/StubTypes.kt:639:131
 	_t11 := t.Variadic
-//line ../../../src/main/kotlin/StubTypes.kt:636:141
+//line ../../../src/main/kotlin/StubTypes.kt:639:141
 	_t12 := subs(t.Params)
-//line ../../../src/main/kotlin/StubTypes.kt:636:157
+//line ../../../src/main/kotlin/StubTypes.kt:639:157
 	_t13 := subs(t.Results)
 	_t14 := t.Fields
-//line ../../../src/main/kotlin/StubTypes.kt:637:18
+//line ../../../src/main/kotlin/StubTypes.kt:640:18
 	result_2 := make([]*BindField, 0, len(_t14))
-//line ../../../src/main/kotlin/StubTypes.kt:637:18
+//line ../../../src/main/kotlin/StubTypes.kt:640:18
 	for _, it := range _t14 {
-//line ../../../src/main/kotlin/StubTypes.kt:637:18
+//line ../../../src/main/kotlin/StubTypes.kt:640:18
 		result_2 = append(result_2, NewBindField(it.Name, SubstituteTypeParams(it.Type, with), it.Embedded, it.Tag))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:637:106
+//line ../../../src/main/kotlin/StubTypes.kt:640:106
 	_t15 := t.Methods
-//line ../../../src/main/kotlin/StubTypes.kt:637:124
+//line ../../../src/main/kotlin/StubTypes.kt:640:124
 	_t16 := t.Embeds
-//line ../../../src/main/kotlin/StubTypes.kt:637:124
+//line ../../../src/main/kotlin/StubTypes.kt:640:124
 	result_3 := make([]*TypeRef, 0, len(_t16))
-//line ../../../src/main/kotlin/StubTypes.kt:637:124
+//line ../../../src/main/kotlin/StubTypes.kt:640:124
 	for _, it := range _t16 {
-//line ../../../src/main/kotlin/StubTypes.kt:637:124
+//line ../../../src/main/kotlin/StubTypes.kt:640:124
 		result_3 = append(result_3, SubstituteTypeParams(it, with))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:635:5
+//line ../../../src/main/kotlin/StubTypes.kt:638:5
 	return NewTypeRef(_t2, _t3, _t4, _t5, result_1, _t7, _t8, _t9, _t10, _t11, _t12, _t13, result_2, _t15, result_3, t.Unions, t.Sealed)
 }

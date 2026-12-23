@@ -79,6 +79,7 @@ class GoStub(
 
         /** The stub of a function, or of the property that a default accessor belongs to. */
         fun ofFunction(f: IrFunction): GoStub? {
+            (f as? IrSimpleFunction)?.let { GoSlices.marker(it) }?.let { return it } // P-443
             of(f)?.let { return it }
             val property = (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner ?: return null
             return of(property)

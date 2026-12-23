@@ -314,7 +314,7 @@ func main() {
 	fmt.Println(PathErrorOrNull(nil) == nil)
 //line go_iface_to_go_class_cast.kt:143:5
 	errs := scanner.ErrorList{}
-	errs.Add(*&token.Position{}, "bad")
+	errs.Add(token.Position{}, "bad")
 	_t5 := rt.WrapError(errs.Err())
 //line go_iface_to_go_class_cast.kt:145:5
 	var listErr any

@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.GoNames as GoSyntax
 import org.jetbrains.kotlin.ir.IrElement
@@ -939,7 +940,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         is IrConst -> true
         is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !declares(rest, o.name.asString()) }
         is IrConstructorCall -> goConstant(e)
-        is IrCall -> goConstantRead(e) || run {
+        // P-443: the address of a Go slice field (`this` of `s.names += x`), the same wherever it is taken
+        is IrCall -> goConstantRead(e) || (GoSlices.isPlace(e) && e.arguments.all { it == null || goValue(it, rest) }) || run {
             val callee = e.symbol.owner
             val stub = GoStub.ofFunction(callee)
             stub != null && (stub.recv == "operator" || stub.recv == "convert") && stub.name !in FALLIBLE_OPERATORS &&

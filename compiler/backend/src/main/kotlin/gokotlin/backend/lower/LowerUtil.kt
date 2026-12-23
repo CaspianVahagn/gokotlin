@@ -4,12 +4,16 @@ import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
@@ -21,6 +25,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.name.Name
 
 /**
@@ -260,4 +265,18 @@ internal fun stableTopLevelVal(e: IrExpression, pkg: org.jetbrains.kotlin.name.F
     if (pkg != null && file.packageFqName != pkg) return null
     if (gokotlin.backend.codegen.GoStub.ofFunction(getter) != null || UserCode.isLibrary(file) || !UserCode.isUser(file)) return null
     return property
+}
+
+/**
+ * P-274: [getter] reads a field or variable that Go holds as such, not through a method, so the read runs no code: the default getter of a member property with
+ * a backing field and no accessor methods (Go's `p.field`; a property of an open class or an interface is `p.X()`), or the property of a Go binding stub (a struct
+ * field `r.Method`, a package variable). An inherited property is the declaration it comes from.
+ */
+internal fun isFieldRead(getter: IrSimpleFunction): Boolean {
+    val f = if (getter.isFakeOverride) getter.resolveFakeOverride() ?: return false else getter
+    val property = f.correspondingPropertySymbol?.owner ?: return false
+    if (property.getter !== f) return false
+    if (GoStub.ofFunction(f) != null) return true
+    return f.parent is IrClass && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property.backingField != null && !property.isDelegated &&
+        !GoNameRules.hasAccessorMethods(property)
 }

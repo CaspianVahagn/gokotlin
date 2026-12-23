@@ -2765,7 +2765,7 @@ func (p *packageStub) Supertypes(t *BindType) []*rt.Pair[string, *BindType] {
 //line ../../../src/main/kotlin/StubGen.kt:730:1
 
 // P-442 (MQ-014): the conversion of a field or variable of the type [t]. One that can be neither read nor set is no property of the stub but a comment that names the reason, as
-// for a type without a Kotlin form: a property that shows a type and then does not compile misleads. (A slice is a list of its own: its size and elements may still be read.)
+// for a type without a Kotlin form: a property that shows a type and then does not compile misleads. (A slice stays: its size can be read whatever its elements are, P-443.)
 func (p *packageStub) PlaceConv(t *TypeRef) string {
 	c := p.Types.Conv(t)
 	if t.Kind == "slice" || !strings.HasPrefix(c, "!") {

@@ -1123,6 +1123,24 @@ class StubGeneratorTest {
         )
     }
 
+    @Test fun `a slice of functions or errors names the conversion of its elements (P-443, MQ-016)`() {
+        val event = struct("Event", fields = field("Name", string))
+        val hook = func(p("e", named("Event", "p")), p("", basic("bool")) + "," + p("", error))
+        val text = one(
+            "p", types = "$event," + struct(
+                "S", fields = field("Hooks", slice(hook)) + "," + field("Plain", slice(func(p("s", string), p("", int)))) + "," + field("Errs", slice(error)) + "," + field("Events", slice(named("Event", "p"))) + "," +
+                    field("Nested", slice(slice(named("Event", "p")))),
+            ),
+            funcs = fn("Run", params = p("hs", slice(hook)), results = p("", slice(error))),
+        )
+        assertHas(
+            text, "@gokotlin.GoName(name = \"Hooks\", returns = \"fns:val>;error\")\n    public var hooks: MutableList<(Event) -> Pair<Boolean, GoError?>>",
+            "@gokotlin.GoName(name = \"Plain\")\n    public var plain: MutableList<(String) -> Int>", "@gokotlin.GoName(name = \"Errs\", returns = \"errors\")\n    public var errs: MutableList<GoError?>",
+            "@gokotlin.GoName(name = \"Events\", returns = \"vals\")\n    public var events: MutableList<Event>", "@gokotlin.GoName(name = \"Nested\", returns = \"!\")",
+            "results = 1, params = \"fns:val>;error\", returns = \"errors\")\npublic external fun run(hs: List<(Event) -> Pair<Boolean, GoError?>>): List<GoError?>",
+        )
+    }
+
     @Test fun `a field or a variable that can be neither read nor set is a comment, no property (P-442)`() {
         val grid = """{"kind":"array","len":2,"elem":{"kind":"array","len":2,"elem":${basic("uint32")}}}"""
         val text = one(

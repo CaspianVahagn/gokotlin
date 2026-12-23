@@ -1,0 +1,22 @@
+<a id="top" href="/" rel="next" x="1" y="2" z="3"></a>
+<a id="bottom" href="/index" rel="prev" y="2" z="9"></a>
+bottom changed
+href=/index id=changed rel=prev y=2 z=9 
+id
+[/index, changed, prev, 2, 9]
+href,id,rel,y,z
+2
+5 false 4
+<a only="one"></a>
+<b only="one" k="v"></b>
+<o first="1" second="2"></o>
+1
+[safe]
+null
+null
+null
+null
+[leaf, intermediate, root]
+4
+[3, 7, 8, 9] 4 true
+27
