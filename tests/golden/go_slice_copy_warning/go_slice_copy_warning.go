@@ -10,57 +10,278 @@ import (
 )
 
 //line go_slice_copy_warning.kt:5:1
+type Doc struct {
+	Root *xml.StartElement
+}
+
+//line go_slice_copy_warning.kt:5:10
+func NewDoc(root *xml.StartElement) *Doc {
+//line go_slice_copy_warning.kt:5:10
+	return &Doc{Root: root}
+}
+
+//line go_slice_copy_warning.kt:7:1
+func Mark(a *xml.Attr) {
+	a.Value = "lost"
+}
+
+//line go_slice_copy_warning.kt:11:1
+func Attr_valued(a *xml.Attr, v string) *xml.Attr {
+	a.Value = v
+	return a
+}
+
+//line go_slice_copy_warning.kt:16:1
+func StartElement_named(s *xml.StartElement, name string) *xml.Attr {
+//line go_slice_copy_warning.kt:16:52
+	var first *xml.Attr
+//line go_slice_copy_warning.kt:16:52
+	for _, _t1 := range s.Attr {
+//line go_slice_copy_warning.kt:16:52
+		it := &_t1
+//line go_slice_copy_warning.kt:16:52
+		if it.Name.Local == name {
+//line go_slice_copy_warning.kt:16:52
+			first = it
+//line go_slice_copy_warning.kt:16:52
+			break
+		}
+	}
+//line go_slice_copy_warning.kt:16:89
+	return first
+}
+
+//line go_slice_copy_warning.kt:17:1
+
+// The write goes to a copy that a safe call, a branch, a list, a pair or a function handed on.
+func Lost(doc *Doc, start *xml.StartElement, first bool) {
+	var _t1 *xml.StartElement
+//line go_slice_copy_warning.kt:20:18
+	if doc != nil {
+//line go_slice_copy_warning.kt:20:18
+		_t1 = doc.Root
+	}
+//line go_slice_copy_warning.kt:20:5
+	var a *xml.Attr
+//line go_slice_copy_warning.kt:20:24
+	if _t1 != nil {
+//line go_slice_copy_warning.kt:20:30
+		a = rt.Ptr(_t1.Attr[0])
+	}
+//line go_slice_copy_warning.kt:21:8
+	if a != nil {
+//line go_slice_copy_warning.kt:21:8
+		a.Value = "lost"
+	}
+//line go_slice_copy_warning.kt:22:5
+	var b *xml.Attr
+//line go_slice_copy_warning.kt:22:17
+	if first {
+//line go_slice_copy_warning.kt:22:24
+		b = rt.Ptr(start.Attr[0])
+	} else {
+//line go_slice_copy_warning.kt:22:54
+		_t2 := start.Attr
+//line go_slice_copy_warning.kt:22:54
+		if len(_t2) == 0 {
+//line go_slice_copy_warning.kt:22:54
+			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+		}
+//line go_slice_copy_warning.kt:22:54
+		b = rt.Ptr(_t2[len(_t2)-1])
+	}
+//line go_slice_copy_warning.kt:23:7
+	b.Value = "lost"
+	_t3 := start.Attr
+//line go_slice_copy_warning.kt:24:24
+	var _t4 *xml.Attr
+//line go_slice_copy_warning.kt:24:24
+	for {
+//line go_slice_copy_warning.kt:24:24
+		if 0 >= len(_t3) {
+//line go_slice_copy_warning.kt:24:24
+			break
+		}
+//line go_slice_copy_warning.kt:24:24
+		_t4 = rt.Ptr(_t3[0])
+//line go_slice_copy_warning.kt:24:24
+		break
+	}
+//line go_slice_copy_warning.kt:24:13
+	if _t4 == nil {
+//line go_slice_copy_warning.kt:24:40
+		return
+	}
+//line go_slice_copy_warning.kt:24:5
+	c := _t4
+	c.Name.Local = "lost"
+	result := []*xml.Attr{}
+//line go_slice_copy_warning.kt:26:16
+	for _, _t5 := range start.Attr {
+//line go_slice_copy_warning.kt:26:16
+		it := &_t5
+//line go_slice_copy_warning.kt:26:16
+		if it.Value == "" {
+//line go_slice_copy_warning.kt:26:16
+			result = append(result, it)
+		}
+	}
+//line go_slice_copy_warning.kt:26:42
+	for _, it := range result {
+//line go_slice_copy_warning.kt:26:55
+		it.Value = "lost"
+	}
+//line go_slice_copy_warning.kt:27:5
+	for _, _t6 := range start.Attr {
+//line go_slice_copy_warning.kt:27:14
+		d := &_t6
+//line go_slice_copy_warning.kt:27:46
+		d.Value = "lost"
+	}
+//line go_slice_copy_warning.kt:28:11
+	_t7 := StartElement_named(start, "")
+//line go_slice_copy_warning.kt:28:22
+	if _t7 != nil {
+//line go_slice_copy_warning.kt:28:22
+		_t7.Value = "lost"
+	}
+//line go_slice_copy_warning.kt:29:5
+	for _, _t8 := range start.Attr {
+//line go_slice_copy_warning.kt:29:10
+		e := &_t8
+//line go_slice_copy_warning.kt:29:27
+		Mark(e)
+	}
+//line go_slice_copy_warning.kt:30:16
+	_t9 := Mark
+//line go_slice_copy_warning.kt:30:16
+	for _, _t10 := range start.Attr {
+//line go_slice_copy_warning.kt:30:16
+		element := &_t10
+//line go_slice_copy_warning.kt:30:16
+		_t9(element)
+	}
+//line go_slice_copy_warning.kt:31:5
+	f := Attr_valued(rt.Ptr(start.Attr[0]), "lost")
+	fmt.Println(f.Value)
+}
+
+//line go_slice_copy_warning.kt:34:1
+
+// No warning: put back or passed on.
+func Kept(start *xml.StartElement) []*xml.Attr {
+	_t1 := start.Attr
+//line go_slice_copy_warning.kt:37:24
+	var _t2 *xml.Attr
+//line go_slice_copy_warning.kt:37:24
+	for {
+//line go_slice_copy_warning.kt:37:24
+		if len(_t1) == 0 {
+//line go_slice_copy_warning.kt:37:24
+			break
+		}
+//line go_slice_copy_warning.kt:37:24
+		_t2 = rt.Ptr(_t1[0])
+//line go_slice_copy_warning.kt:37:24
+		break
+	}
+//line go_slice_copy_warning.kt:37:13
+	if _t2 == nil {
+//line go_slice_copy_warning.kt:37:41
+		return []*xml.Attr{}
+	}
+//line go_slice_copy_warning.kt:37:5
+	a := _t2
+	a.Value = "a"
+	start.Attr[0] = *Attr_valued(a, "b")
+	byName := map[string]*xml.Attr{}
+	for _, _t3 := range start.Attr {
+//line go_slice_copy_warning.kt:41:10
+		x := &_t3
+		x.Value = x.Value + "c"
+		byName[x.Name.Local] = x
+	}
+	_t4 := rt.SliceIterable[*xml.Attr](rt.Values(byName))
+//line go_slice_copy_warning.kt:45:27
+	result := []string{}
+//line go_slice_copy_warning.kt:45:27
+	_t5 := _t4.Iterator()
+//line go_slice_copy_warning.kt:45:27
+	for _t5.HasNext() {
+//line go_slice_copy_warning.kt:45:27
+		it := _t5.Next()
+//line go_slice_copy_warning.kt:45:27
+		result = append(result, it.Value)
+	}
+//line go_slice_copy_warning.kt:45:5
+	fmt.Println(rt.ToString(result))
+	_t6 := start.Attr
+//line go_slice_copy_warning.kt:46:23
+	result_1 := make([]*xml.Attr, 0, len(_t6))
+//line go_slice_copy_warning.kt:46:23
+	for _, _t7 := range _t6 {
+//line go_slice_copy_warning.kt:46:23
+		it := &_t7
+//line go_slice_copy_warning.kt:46:23
+		result_1 = append(result_1, Attr_valued(it, "d"))
+	}
+//line go_slice_copy_warning.kt:46:5
+	return result_1
+}
+
+//line go_slice_copy_warning.kt:49:1
 func main() {
-//line go_slice_copy_warning.kt:5:1
+//line go_slice_copy_warning.kt:49:1
 	defer rt.Uncaught()
 	start := &xml.StartElement{}
 	start.Attr = append(start.Attr, xml.Attr{})
 	for _, _t1 := range start.Attr {
-//line go_slice_copy_warning.kt:8:10
+//line go_slice_copy_warning.kt:52:10
 		a := &_t1
-//line go_slice_copy_warning.kt:8:29
+//line go_slice_copy_warning.kt:52:29
 		a.Value = "lost"
 	}
-//line go_slice_copy_warning.kt:9:16
+//line go_slice_copy_warning.kt:53:16
 	for _, _t2 := range start.Attr {
-//line go_slice_copy_warning.kt:9:16
+//line go_slice_copy_warning.kt:53:16
 		it := &_t2
-//line go_slice_copy_warning.kt:9:29
+//line go_slice_copy_warning.kt:53:29
 		it.Value = "lost"
 	}
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 	var _t3 *xml.Attr
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 loop:
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 	for {
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 		for _, _t4 := range start.Attr {
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 			it := &_t4
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 			if it.Value == "" {
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 				_t3 = it
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 				break loop
 			}
 		}
-//line go_slice_copy_warning.kt:10:16
+//line go_slice_copy_warning.kt:54:16
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
-//line go_slice_copy_warning.kt:10:41
+//line go_slice_copy_warning.kt:54:41
 	_t3.Value = "lost"
 	a := rt.Ptr(start.Attr[0])
 	a.Value = "lost"
-	fmt.Println(start.Attr[0].Value == "")
-//line go_slice_copy_warning.kt:16:19
+	Lost(NewDoc(start), start, true)
+	fmt.Println(start.Attr[0].Value == "" && start.Attr[0].Name.Local == "")
+//line go_slice_copy_warning.kt:61:19
 	start.Attr[0].Value = "a"
 	_t5 := &start.Attr[0]
-//line go_slice_copy_warning.kt:17:27
+//line go_slice_copy_warning.kt:62:27
 	_t5.Value = _t5.Value + "b"
 	_t6 := len(start.Attr)
-//line go_slice_copy_warning.kt:18:5
+//line go_slice_copy_warning.kt:63:5
 	for i := 0; i < _t6; i++ {
 		x := rt.Ptr(start.Attr[i])
 		x.Value = x.Value + "c"
@@ -72,15 +293,28 @@ loop:
 	copy := rt.Ptr(start.Attr[0])
 	copy.Value = "e"
 	_t7 := start.Attr
-//line go_slice_copy_warning.kt:28:24
+//line go_slice_copy_warning.kt:73:24
 	result := make([]string, 0, len(_t7))
-//line go_slice_copy_warning.kt:28:24
+//line go_slice_copy_warning.kt:73:24
 	for _, _t8 := range _t7 {
-//line go_slice_copy_warning.kt:28:24
+//line go_slice_copy_warning.kt:73:24
 		it := &_t8
-//line go_slice_copy_warning.kt:28:24
+//line go_slice_copy_warning.kt:73:24
 		result = append(result, it.Value)
 	}
-//line go_slice_copy_warning.kt:28:5
+//line go_slice_copy_warning.kt:73:5
 	fmt.Println(rt.ToString(result))
+	fmt.Println(len(Kept(start)))
+	_t9 := start.Attr
+//line go_slice_copy_warning.kt:75:24
+	result_1 := make([]string, 0, len(_t9))
+//line go_slice_copy_warning.kt:75:24
+	for _, _t10 := range _t9 {
+//line go_slice_copy_warning.kt:75:24
+		it := &_t10
+//line go_slice_copy_warning.kt:75:24
+		result_1 = append(result_1, it.Value)
+	}
+//line go_slice_copy_warning.kt:75:5
+	fmt.Println(rt.ToString(result_1))
 }

@@ -7,15 +7,19 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.name
 import org.jetbrains.kotlin.ir.expressions.IrBranch
@@ -24,10 +28,13 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
@@ -36,11 +43,14 @@ import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
+import org.jetbrains.kotlin.ir.symbols.IrFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.util.getPackageFragment
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
@@ -65,14 +75,13 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  */
 class GoSliceFieldLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        var found = false
         for (file in module.files) {
             val rewriter = Rewriter(file, ctx)
             file.transformChildrenVoid(rewriter)
-            if (rewriter.found) {
-                file.acceptChildrenVoid(rewriter.Rest())
-                CopyWrites(file, ctx).run()
-            }
+            if (rewriter.found) { file.acceptChildrenVoid(rewriter.Rest()); found = true }
         }
+        if (found) CopyWrites(module.files, ctx).run()
     }
 
     private class Rewriter(private val file: IrFile, private val ctx: GoktContext) : IrElementTransformerVoid() {
@@ -86,9 +95,14 @@ class GoSliceFieldLowering : GoktLowering {
         private fun tokenOf(e: IrExpression?): String? = when (e) {
             is IrGetValue -> places[e.symbol]
             is IrCall -> GoSlices.fieldToken(e)
-            is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isMutableList(e.typeOperand)) tokenOf(e.argument) else null
+            is IrTypeOperatorCall -> if (isListCast(e)) tokenOf(e.argument) else null
             else -> null
         }
+
+        /** The smart cast or the cast of the inliner from the list to itself. */
+        private fun isListCast(e: IrTypeOperatorCall): Boolean = e.operator == IrTypeOperator.IMPLICIT_CAST && (TypeMapper.isMutableList(e.typeOperand) || TypeMapper.isSliceView(e.typeOperand))
+
+        private fun uncast(e: IrExpression): IrExpression = if (e is IrTypeOperatorCall && isListCast(e)) uncast(e.argument) else e
 
         private fun report(at: IrElement, message: String) {
             val fe = file.fileEntry
@@ -112,7 +126,7 @@ class GoSliceFieldLowering : GoktLowering {
                     "copy it with toMutableList() and assign the copy when it is finished, or give the place a read-only `List` type")
                 return e
             }
-            return GoSlices.call(ctx, GoSlices.LIST, token, GoSlices.readOnly(e.type), e)
+            return uncast(e).let { GoSlices.call(ctx, GoSlices.LIST, token, GoSlices.readOnly(it.type), it) }
         }
 
         override fun visitVariable(declaration: IrVariable): IrStatement {
@@ -123,9 +137,18 @@ class GoSliceFieldLowering : GoktLowering {
             if (!declaration.isVar && (TypeMapper.isMutableList(declaration.type) || (temporary(declaration) && TypeMapper.isSliceView(declaration.type)))) {
                 found = true
                 keep(init)
+                val place = uncast(init)
+                declaration.initializer = place
+                // another name of a local that holds the address holds the address too
+                if (place is IrGetValue) declaration.type = place.type
                 places[declaration.symbol] = token
             } else declaration.initializer = value(init, declaration.type)
             return declaration
+        }
+
+        override fun visitGetValue(expression: IrGetValue): IrExpression {
+            if (expression.symbol in places) expression.type = expression.symbol.owner.type
+            return expression
         }
 
         override fun visitSetValue(expression: IrSetValue): IrExpression {
@@ -214,8 +237,7 @@ class GoSliceFieldLowering : GoktLowering {
 
         override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
             expression.transformChildrenVoid(this)
-            // the cast of the inliner from the list to itself is looked through ([tokenOf])
-            if (expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isMutableList(expression.typeOperand)) return expression
+            if (isListCast(expression)) return expression // looked through ([tokenOf])
             expression.argument = value(expression.argument, if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) expression.type else expression.typeOperand)
             return expression
         }
@@ -318,126 +340,288 @@ class GoSliceFieldLowering : GoktLowering {
     }
 
     /**
-     * The `val`s that hold an element of a slice of Go structs: a copy. One that the compiler made (the receiver of `apply` / `with` / `run` or of `x.n++`, a parameter of an inlined
-     * lambda) and that is only used through its members is the element itself instead. A write to a member of any other copy that is used through its members alone
-     * (`for (o in s.items) o.qoS = 1`), so is neither put back nor passed on, does not reach Go: a warning says how to write it back.
+     * Where the elements of a slice of Go structs go that were read out of it: a copy each ([GoSlices.GET], [GoSlices.LIST]), unless nobody can tell. An element whose value only compiler-made
+     * variables hold (the receiver of `apply` / `with` / `?.`, the parameter of an inlined lambda, the result of an inlined `last()`, `if` or `?:`), and that is only used through its members,
+     * is the element itself ([GoSlices.PLACE]): `s.items[0]?.let { it.qoS = 1 }`, `(s.items.getOrNull(3) ?: s.items[0]).qoS = 1`. A write to a member of any other copy that is neither put back nor
+     * passed on (`for (o in s.items) o.qoS = 1`, `s.items.filter { }.forEach { it.qoS = 1 }`) does not reach Go: a warning says how to write it back.
+     *
+     * The analysis does not look at the order of statements: [flows] has an edge from each origin (a copy or a variable) to each variable that may hold it, a list and its elements being
+     * one thing. A copy escapes when one of its holders is an argument of a function, a result, a property, an element that is put into a Go slice. The call of a function of the program
+     * (or of a lambda in a `val`) that returns a copy is a copy of its own there. A function that writes to its parameter and does not let it out of its body (`fun mark(o: Option) { o.qoS = 1 }`)
+     * is a write as well: `mark(s.items[0])` gives it the element, a copy given to it is a lost write; when it returns its parameter, the call is another name of the argument. A function that
+     * only reads its parameter is passed the copy.
      */
-    private class CopyWrites(private val file: IrFile, private val ctx: GoktContext) {
-        private class Copy(val variable: IrVariable, val from: IrValueSymbol?) {
-            val writes = ArrayList<IrCall>()
-            val copies = ArrayList<IrValueSymbol>()
-            var escapes = false
+    private class CopyWrites(private val files: List<IrFile>, private val ctx: GoktContext) {
+        /**
+         * What an origin (an `IrCall` of [GoSlices.GET] / [GoSlices.LIST], an [IrValueSymbol]) flows into: variables, and a call of the stdlib that is given a lambda (a sequence holds what its
+         * lambda yields). Lookups only.
+         */
+        private val flows = HashMap<Any, LinkedHashSet<Any>>()
+        private val escaped = HashSet<Any>()
+        /** What a function returns: gone for a copy, not for a parameter, which the caller has anyway. */
+        private val returned = HashSet<Any>()
+        /** What was put into a list, a map, a pair of the program: a write to it is seen there, no matter what happens to that. A write through the list (`found[0].qoS = 1`) is not. */
+        private val stored = HashSet<Any>()
+        /** The copies, in source order; a call of a function of the program is one when that function returns a copy ([results]). */
+        private val copies = ArrayList<IrCall>()
+        private val calls = ArrayList<Pair<IrCall, IrFunctionSymbol>>()
+        private val results = HashMap<IrFunctionSymbol, LinkedHashSet<Any>>()
+        /** The assignment to a member, or the change of a list member, with what its receiver may be. */
+        private val writes = ArrayList<Write>()
+
+        private class Write(val file: IrFile, val call: IrCall, val receiver: Set<Any>)
+
+        /** The argument [index] of the call [call] of a function of the program, for its parameter [parameter]. */
+        private class Pass(val file: IrFile, val call: IrFunctionAccessExpression, val index: Int, val from: Set<Any>, val parameter: IrValueSymbol) {
+            val function: IrFunctionSymbol? get() = (parameter.owner.parent as? IrFunction)?.symbol
+        }
+        private val passes = ArrayList<Pass>()
+        /** The stdlib call that a lambda, or a parameter of one, belongs to. */
+        private val lambdaCalls = HashMap<Any, IrFunctionAccessExpression>()
+        /** The list fields (`x.tags`, the address of the Go slice) that a variable is another name of. */
+        private val listFields = HashMap<IrValueSymbol, Set<IrCall>>()
+
+        /** The list fields that [e] may be. */
+        private fun listFields(e: IrElement?): Set<IrCall> = when (e) {
+            is IrGetValue -> listFields[e.symbol].orEmpty()
+            is IrTypeOperatorCall -> listFields(e.argument)
+            is IrContainerExpression -> listFields(e.statements.lastOrNull())
+            is IrWhen -> e.branches.flatMapTo(LinkedHashSet()) { listFields(it.result) }
+            is IrCall -> if (GoSlices.isPlace(e)) setOf(e) else emptySet()
+            else -> emptySet()
         }
 
-        private val copies = LinkedHashMap<IrValueSymbol, Copy>()
-        /** The temporaries that also hold something else. */
-        private val others = HashSet<IrValueSymbol>()
-
-        /** What [e] evaluates to: the last statement of a block, the operand of a smart cast. */
-        private fun valueOf(e: IrExpression): IrExpression = when {
-            e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST -> valueOf(e.argument)
-            e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::valueOf) ?: e
-            else -> e
+        /**
+         * What the value of [e] may be or hold: copies and variables. A list, an iterator, an indexed value or a pair that the stdlib makes of a copy holds it; a number or a text does not.
+         * The struct in a field (`x.name`, held by value) is a part of `x`.
+         */
+        private fun origins(e: IrElement?): Set<Any> = when (e) {
+            is IrGetValue -> setOf(e.symbol)
+            is IrTypeOperatorCall -> if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) emptySet() else origins(e.argument)
+            is IrContainerExpression -> origins(e.statements.lastOrNull())
+            is IrWhen -> e.branches.flatMapTo(LinkedHashSet()) { origins(it.result) }
+            is IrTry -> e.catches.flatMapTo(LinkedHashSet(origins(e.tryResult))) { origins(it.result) }
+            is IrVararg -> e.elements.flatMapTo(LinkedHashSet()) { origins(if (it is IrSpreadElement) it.expression else it) }
+            is IrFunctionAccessExpression -> {
+                val callee = e.symbol.owner
+                val marker = (callee as? IrSimpleFunction)?.let { GoSlices.marker(it) }
+                val stub = GoStub.ofFunction(callee)
+                when {
+                    marker != null -> if (e is IrCall && (marker.recv == GoSlices.GET || marker.recv == GoSlices.LIST) && marker.returns.firstOrNull() == "vals") setOf(e) else emptySet()
+                    stub != null -> if (isStructField(callee, stub) || (e is IrCall && GoSlices.isPlace(e))) origins(e.arguments.firstOrNull()) else emptySet()
+                    e is IrCall && programFunction(e) != null -> setOf(e)
+                    inStdlib(callee) && !isScalar(e.type) -> e.arguments.flatMapTo(if (e.arguments.any { it is IrFunctionExpression }) linkedSetOf<Any>(e) else LinkedHashSet()) { origins(it) }
+                    else -> emptySet()
+                }
+            }
+            else -> emptySet()
         }
+
+        private fun isStructField(callee: IrFunction, stub: GoStub): Boolean =
+            (callee as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.getter === callee && callee.parameters.isNotEmpty() && stub.returns.firstOrNull() == "val"
+
+        /** The function that [c] calls when its body is in the program: a function, a getter, a lambda in a local `val`. */
+        private fun programFunction(c: IrCall): IrFunctionSymbol? = if (isScalar(c.type)) null else program(c)?.symbol
+
+        private fun program(c: IrCall): IrFunction? {
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "invoke") return callee.takeIf { it.body != null && !inStdlib(it) && (it.dispatchReceiverParameter == null || it.modality == Modality.FINAL) }
+            val local = ((c.arguments.firstOrNull() as? IrGetValue)?.symbol?.owner as? IrVariable)?.takeIf { !it.isVar }
+            return when (val value = local?.initializer) {
+                is IrFunctionExpression -> value.function
+                is IrFunctionReference -> value.symbol.owner.takeIf { f -> value.arguments.all { it == null } && f.body != null && !inStdlib(f) }
+                else -> null
+            }
+        }
+
+        private fun inStdlib(f: IrFunction): Boolean = f.getPackageFragment().packageFqName.asString().let { it == "kotlin" || it.startsWith("kotlin.") || it == "gokotlin.internal" }
+
+        private fun isScalar(t: IrType): Boolean = t.isUnit() || t.classFqName?.asString() in SCALARS
+
+        private fun flow(from: Set<Any>, to: Any) { for (o in from) if (o != to) flows.getOrPut(o) { LinkedHashSet() } += to }
+
+        private fun escape(e: IrElement?) { escaped.addAll(origins(e)) }
 
         fun run() {
-            // the reads that use the element through its members or as another name, the other reads let it escape; a block's value is read after its statements, so both are judged at the end
-            val receivers: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
-            val reads = ArrayList<IrGetValue>()
-            val writes = ArrayList<Pair<IrValueSymbol, IrCall>>()
+            for (f in files) collect(f)
+            // `fun Option.named(t: String): Option { topic = t; return this }`: the call is its argument
+            do {
+                val reach = HashMap<IrValueSymbol, Set<Any>>()
+                val more = passes.filter { p ->
+                    val result = p.function?.let { results[it] }.orEmpty()
+                    result.isNotEmpty() && p.from.any { p.call !in flows[it].orEmpty() } && reach.getOrPut(p.parameter) { holders(p.parameter) }.any { it in result }
+                }
+                for (p in more) flow(p.from, p.call)
+            } while (more.isNotEmpty())
+            // a function that returns the copy that another one returns: until no call becomes one (each round adds a function)
+            val returning = HashSet<IrFunctionSymbol>()
+            while (true) {
+                val held = copies.flatMapTo(HashSet<Any>()) { holders(it) }
+                val more = results.filter { (f, origins) -> f !in returning && origins.any { it in held } }.keys
+                if (more.isEmpty()) break
+                returning += more
+                for ((c, f) in calls) if (f in more) copies += c
+            }
+            judge()
+        }
+
+        private fun collect(file: IrFile) {
             file.acceptChildrenVoid(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
 
                 override fun visitVariable(declaration: IrVariable) {
+                    flow(origins(declaration.initializer), declaration.symbol)
+                    listFields(declaration.initializer).takeIf { it.isNotEmpty() }?.let { listFields[declaration.symbol] = it }
                     super.visitVariable(declaration)
-                    val init = declaration.initializer
-                    if (!declaration.isLateinit) {
-                        val read = init?.let(::valueOf) as? IrGetValue
-                        val source = read?.symbol?.takeIf { it in copies }
-                        if (source != null) {
-                            copies[declaration.symbol] = Copy(declaration, source)
-                            copies.getValue(source).copies += declaration.symbol
-                            receivers += read
-                        } else if ((init?.let(::valueOf) as? IrCall)?.let(::isElement) == true) copies[declaration.symbol] = Copy(declaration, null)
-                    }
                 }
 
-                /** A `var`, also the result of an inlined `first { }` / `find { }`: another name of the elements that are stored in it. */
                 override fun visitSetValue(expression: IrSetValue) {
+                    flow(origins(expression.value), expression.symbol)
                     super.visitSetValue(expression)
-                    val target = expression.symbol.owner as? IrVariable
-                    if (target != null) {
-                        val value = valueOf(expression.value)
-                        val source = (value as? IrGetValue)?.takeIf { it.symbol in copies && it.symbol != target.symbol }
-                        if (source != null) {
-                            copies.getOrPut(target.symbol) { Copy(target, source.symbol) }
-                            copies.getValue(source.symbol).copies += target.symbol
-                            receivers += source
-                        } else if (value is IrCall && isElement(value)) copies.getOrPut(target.symbol) { Copy(target, null) }
-                        else if (value !is IrConst) others += target.symbol
+                }
+
+                override fun visitField(declaration: IrField) { escape(declaration.initializer?.expression); super.visitField(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { escape(declaration.defaultValue?.expression); super.visitValueParameter(declaration) }
+                override fun visitSetField(expression: IrSetField) { escape(expression.value); super.visitSetField(expression) }
+                override fun visitReturn(expression: IrReturn) {
+                    val lambda = lambdaCalls[expression.returnTargetSymbol]
+                    if (lambda != null) flow(origins(expression.value), lambda) else returned.addAll(origins(expression.value))
+                    (expression.returnTargetSymbol as? IrFunctionSymbol)?.let { f -> results.getOrPut(f) { LinkedHashSet() }.addAll(origins(expression.value)) }
+                    super.visitReturn(expression)
+                }
+                override fun visitStringConcatenation(expression: IrStringConcatenation) { expression.arguments.forEach(::escape); super.visitStringConcatenation(expression) }
+
+                override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
+                    if (inStdlib(expression.symbol.owner)) for (a in expression.arguments) if (a is IrFunctionExpression) {
+                        lambdaCalls[a.function.symbol] = expression
+                        for (p in a.function.parameters) {
+                            lambdaCalls[p.symbol] = expression
+                            for (x in expression.arguments) if (x !== a) flow(origins(x), p.symbol)
+                        }
                     }
+                    super.visitFunctionAccess(expression)
+                    if (expression is IrCall) { GoSlices.marker(expression.symbol.owner)?.let { if (it.recv == GoSlices.GET || it.recv == GoSlices.LIST) copies += expression } }
+                    if (expression is IrCall && GoStub.ofFunction(expression.symbol.owner) == null) programFunction(expression)?.let { calls += expression to it }
+                    call(file, expression)
                 }
-
-                override fun visitCall(expression: IrCall) {
-                    val callee = expression.symbol.owner
-                    // `x == null`, the test of `x?.n = 1`
-                    if (callee.name.asString() == "EQEQ" && expression.arguments.any { it is IrConst && it.value == null }) for (a in expression.arguments) if (a is IrGetValue) receivers += a
-                    val receiver = expression.arguments.firstOrNull()?.let(::valueOf)
-                    if (receiver is IrGetValue && callee.parameters.firstOrNull()?.kind == IrParameterKind.DispatchReceiver && GoStub.ofFunction(callee) != null) {
-                        receivers += receiver
-                        if (callee.correspondingPropertySymbol?.owner?.setter === callee) writes += receiver.symbol to expression
-                    }
-                    super.visitCall(expression)
-                }
-
-                override fun visitContainerExpression(expression: IrContainerExpression) {
-                    for ((i, s) in expression.statements.withIndex()) if (s is IrGetValue && (i < expression.statements.lastIndex || expression.type.isUnit())) receivers += s
-                    super.visitContainerExpression(expression)
-                }
-
-                override fun visitTypeOperator(expression: IrTypeOperatorCall) {
-                    if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) (expression.argument as? IrGetValue)?.let { receivers += it }
-                    super.visitTypeOperator(expression)
-                }
-
-                override fun visitGetValue(expression: IrGetValue) { reads += expression }
             })
-            for (x in reads) if (x !in receivers) copies[x.symbol]?.escapes = true
-            for ((v, w) in writes) copies[v]?.writes?.add(w)
-            for (c in copies.values) {
-                if (escapes(c)) continue
-                val init = c.variable.initializer
-                if (c.from == null && !c.variable.isVar && temporary(c.variable) && init != null) placeOf(ctx, init)?.let { c.variable.initializer = it; continue }
-                if (isPlace(c)) continue
-                for (w in c.writes) warn(w)
+        }
+
+        private fun judge() {
+            val given = HashMap<Any, ArrayList<Pass>>()
+            for (p in passes) for (o in p.from) given.getOrPut(o) { ArrayList() } += p
+            val changed = writes.flatMapTo(HashSet()) { it.receiver }
+            val reach = HashMap<IrValueSymbol, Set<Any>>()
+            for (p in passes) reach.getOrPut(p.parameter) { holders(p.parameter) }
+            // the parameters that a function lets out of its body, and those it writes to: both also through the calls it makes with them
+            val out = reach.keys.filterTo(HashSet()) { p -> reach.getValue(p).any { it in escaped } }
+            val writtenTo = reach.keys.filterTo(HashSet()) { p -> reach.getValue(p).any { it in changed } }
+            do {
+                val before = out.size + writtenTo.size
+                for ((p, held) in reach) for (o in held) for (x in given[o].orEmpty()) {
+                    if (x.parameter in out) out += p
+                    if (x.parameter in writtenTo) writtenTo += p
+                }
+            } while (out.size + writtenTo.size > before)
+
+            val places = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrCall, Boolean>())
+            val lost = HashSet<Any>() // what holds a copy that goes nowhere
+            for (c in copies) {
+                val holders = holders(c)
+                val passed = holders.flatMap { given[it].orEmpty() }
+                if (holders.any { it in escaped || it in returned } || passed.any { it.parameter in out }) continue
+                val nameless = holders.all { h -> h === c || ((h as? IrValueSymbol)?.owner as? IrVariable)?.let(::temporary) == true || passed.any { it.call === h } }
+                // a function that only reads its parameter is given the copy, unless the element was written to before
+                val written = passed.isEmpty() || passed.any { it.parameter in writtenTo } || holders.any { it in changed }
+                if (GoSlices.marker(c.symbol.owner)?.recv == GoSlices.GET && nameless && written) places += c
+                else if (passed.all { it.parameter in writtenTo }) lost.addAll(holders)
+            }
+            if (places.isNotEmpty()) for (f in files) f.transformChildrenVoid(object : IrElementTransformerVoid() {
+                override fun visitCall(expression: IrCall): IrExpression {
+                    expression.transformChildrenVoid(this)
+                    return if (expression in places) GoSlices.toPlace(ctx, expression) ?: expression else expression
+                }
+            })
+            val gone = { from: Set<Any> -> from.any { it in lost } && from.none { o -> holders(o).any { it in stored } } }
+            for (w in writes) if (gone(w.receiver)) warn(w.file, w.call)
+            for (p in passes) if (p.parameter in writtenTo && gone(p.from)) warn(p)
+        }
+
+        /** The copy or variable [c] and everything that may hold it. */
+        private fun holders(c: Any): Set<Any> {
+            val seen = LinkedHashSet<Any>()
+            val todo = ArrayDeque<Any>().apply { add(c) }
+            while (todo.isNotEmpty()) {
+                val o = todo.removeFirst()
+                if (seen.add(o)) flows[o]?.let { todo.addAll(it) }
+            }
+            return seen
+        }
+
+        /** What the call [c] does with its arguments. */
+        private fun call(file: IrFile, c: IrFunctionAccessExpression) {
+            val callee = c.symbol.owner
+            val stub = GoStub.ofFunction(callee)
+            val receiver = c.arguments.firstOrNull()
+            if (stub != null) {
+                val member = callee.parameters.firstOrNull()?.kind == IrParameterKind.DispatchReceiver
+                // a member of the copy: only an assignment is of interest
+                if (member && (callee as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.setter === callee) writes += Write(file, c as IrCall, origins(receiver))
+                for ((i, a) in c.arguments.withIndex()) if (i > 0 || !member) escape(a)
+                // `s.items[0].copy()` is one copy already
+                if (stub.recv == "copy") origins(receiver).filterTo(escaped) { it is IrCall }
+                return
+            }
+            if (!inStdlib(callee) || callee.name.asString() in PRINTS || callee.name.asString() == "invoke") {
+                // the `yield` of a sequence, any function parameter of a lambda that the stdlib calls
+                val yields = if (callee.name.asString() == "invoke") (receiver as? IrGetValue)?.let { lambdaCalls[it.symbol] } else null
+                val target = if (yields == null) (c as? IrCall)?.let { program(it) } else null
+                val offset = if (callee.name.asString() == "invoke") 1 else 0
+                for ((i, a) in c.arguments.withIndex()) {
+                    val from = origins(a)
+                    if (from.isEmpty()) continue
+                    val p = target?.parameters?.getOrNull(i - offset)
+                    if (yields != null) flow(from, yields) else if (p != null) passes += Pass(file, c, i, from, p.symbol) else escaped.addAll(from)
+                }
+                return
+            }
+            val spec = (c as? IrCall)?.let { Builtins.intrinsic(it.symbol.owner) }
+            // `x.tags.add("b")`: the new slice is stored in the copy
+            if (spec?.into == "\$0") for (field in listFields(receiver)) writes += Write(file, c, origins(field.arguments.firstOrNull()))
+            val extension = callee.parameters.firstOrNull()?.let { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.ExtensionReceiver } == true && callee.name.asString() != "to"
+            if (!isScalar(c.type)) c.arguments.drop(if (extension) 1 else 0).forEach { stored.addAll(origins(it)) }
+            // `found.add(x)`: the list holds the copy; a list that is no local variable passes it on
+            val to = origins(receiver)
+            for (i in 1 until c.arguments.size) {
+                val from = origins(c.arguments[i])
+                if (from.isEmpty() || (spec != null && spec.into == null && !spec.statement && callee.name.asString() != "add")) continue
+                stored.addAll(from)
+                if (to.isEmpty()) escaped.addAll(from)
+                for (t in to) if (t is IrValueSymbol && t.owner is IrVariable && t !in listFields) flow(from, t) else escaped.addAll(from)
             }
         }
 
-        private fun escapes(c: Copy, seen: MutableSet<IrValueSymbol> = HashSet()): Boolean =
-            seen.add(c.variable.symbol) && (c.escapes || c.variable.symbol in others || c.copies.any { escapes(copies.getValue(it), seen) })
-
-        /** [c] is another name of a variable that became the element itself. */
-        private fun isPlace(c: Copy): Boolean {
-            var x = c
-            repeat(copies.size) { x = copies[x.from ?: return@repeat] ?: return@repeat }
-            val init = x.variable.initializer?.let(::valueOf) as? IrCall ?: return false
-            return GoSlices.marker(init.symbol.owner)?.recv == GoSlices.PLACE
-        }
-
-        /** An element of a slice of structs: `s.items[i]`, or what the iterator of a `for` over the slice hands out. */
-        private fun isElement(c: IrCall): Boolean {
-            GoSlices.marker(c.symbol.owner)?.let { return it.recv == GoSlices.GET && it.returns.firstOrNull() == "vals" }
-            if (c.symbol.owner.name.asString() != "next") return false
-            val iterator = (c.arguments.firstOrNull() as? IrGetValue)?.symbol?.owner as? IrVariable ?: return false
-            val list = (iterator.initializer as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "iterator" }?.arguments?.firstOrNull()
-            return (list as? IrCall)?.let { GoSlices.marker(it.symbol.owner) }?.let { it.recv == GoSlices.LIST && it.returns.firstOrNull() == "vals" } == true
-        }
-
-        private fun warn(w: IrCall) {
+        private fun warn(file: IrFile, w: IrCall) {
             val fe = file.fileEntry
-            val name = w.symbol.owner.correspondingPropertySymbol?.owner?.name?.asString()
+            val setter = w.symbol.owner.correspondingPropertySymbol?.owner
+            val name = (setter ?: (w.arguments.firstOrNull() as? IrCall)?.symbol?.owner?.correspondingPropertySymbol?.owner)?.name?.asString()
+            val (does, how) = if (setter != null) "sets" to "`items[i].$name = ...`" else "changes" to "`items[i].$name.${w.symbol.owner.name.asString()}(...)`"
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(w.startOffset) + 1, fe.getColumnNumber(w.startOffset) + 1,
-                "this sets `$name` of a copy: Go holds the structs of this slice by value, and an element read into a variable is a copy (write it at the element, `items[i].$name = ...`, or put the copy back, `items[i] = x`)", warning = true))
+                "this $does `$name` of a copy: Go holds the structs of this slice by value, and an element read into a variable is a copy (write it at the element, $how, or put the copy back, `items[i] = x`)", warning = true))
+        }
+
+        private fun warn(p: Pass) {
+            val fe = p.file.fileEntry
+            val at = p.call.arguments[p.index]?.takeIf { it.startOffset >= 0 } ?: p.call
+            val name = p.call.symbol.owner.name.asString().let { if (it == "invoke") "the function" else "`$it`" }
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at.startOffset) + 1, fe.getColumnNumber(at.startOffset) + 1,
+                "$name changes a copy here: Go holds the structs of this slice by value, and an element read into a variable is a copy (pass the element itself, `items[i]`, or put the copy back, `items[i] = x`)", warning = true))
+        }
+
+        private companion object {
+            val PRINTS = setOf("print", "println")
+            /** Types that cannot hold a struct. */
+            val SCALARS = setOf("Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Double", "Float", "Boolean", "Char", "String", "Unit").map { "kotlin.$it" }.toSet()
         }
     }
 

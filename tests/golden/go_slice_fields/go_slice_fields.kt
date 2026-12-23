@@ -100,6 +100,31 @@ fun safeCalls(doc: Doc?) {
     println(doc?.root?.attr?.map { it.name.local })
 }
 
+fun Attr.valued(v: String): Attr {
+    value = v
+    return this
+}
+
+fun mark(a: Attr) {
+    a.value += "!"
+}
+
+/** An element that only the compiler's own variables hold is the element: the write reaches Go. */
+fun writesThrough(doc: Doc?, start: StartElement, first: Boolean) {
+    doc?.root?.attr?.get(0)?.value = "get"
+    doc?.root?.attr?.first()?.name?.local = "first"
+    doc?.root?.attr?.getOrNull(1)?.let { it.value = "let" }
+    doc?.root?.attr?.lastOrNull()?.apply { value = "apply" }
+    println(text(start))
+    start.attr.first().value += "+"
+    start.attr.getOrNull(1)!!.also { it.value += "also" }
+    (start.attr.getOrNull(9) ?: start.attr.last()).value = "elvis"
+    (if (first) start.attr[0] else start.attr[1]).name.space = "ns"
+    start.attr.firstOrNull()?.valued("fluent")
+    mark(start.attr[1])
+    println(text(start))
+}
+
 fun bytesAndNumbers() {
     val cert = Certificate()
     cert.certificate.add("leaf".encodeToByteArray())
@@ -127,5 +152,9 @@ fun main() {
     safeCalls(Doc(StartElement()))
     safeCalls(Doc(null))
     safeCalls(null)
+    val start = StartElement()
+    start.name.local = "w"
+    for (n in listOf("a", "b", "c")) start.attr.add(attr(n, n))
+    writesThrough(Doc(start), start, true)
     bytesAndNumbers()
 }

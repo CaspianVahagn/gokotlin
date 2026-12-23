@@ -268,11 +268,11 @@ func SafeCalls(doc *Doc) {
 //line go_slice_fields.kt:100:24
 		_t6 := &_t4.Attr
 //line go_slice_fields.kt:100:30
-		_t7 := rt.PtrAll(*_t6)
+		result := make([]string, 0, len(*_t6))
 //line go_slice_fields.kt:100:30
-		result := make([]string, 0, len(_t7))
+		for _, _t7 := range *_t6 {
 //line go_slice_fields.kt:100:30
-		for _, it := range _t7 {
+			it := &_t7
 //line go_slice_fields.kt:100:30
 			result = append(result, it.Name.Local)
 		}
@@ -284,54 +284,303 @@ func SafeCalls(doc *Doc) {
 }
 
 //line go_slice_fields.kt:103:1
+func Attr_valued(a *xml.Attr, v string) *xml.Attr {
+	a.Value = v
+	return a
+}
+
+//line go_slice_fields.kt:108:1
+func Mark(a *xml.Attr) {
+	a.Value = a.Value + "!"
+}
+
+//line go_slice_fields.kt:111:1
+
+// An element that only the compiler's own variables hold is the element: the write reaches Go.
+func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
+	var _t1 *xml.StartElement
+//line go_slice_fields.kt:114:10
+	if doc != nil {
+//line go_slice_fields.kt:114:10
+		_t1 = doc.Root
+	}
+//line go_slice_fields.kt:114:16
+	var _t2 *xml.Attr
+//line go_slice_fields.kt:114:16
+	if _t1 != nil {
+//line go_slice_fields.kt:114:22
+		_t2 = &_t1.Attr[0]
+	}
+//line go_slice_fields.kt:114:30
+	if _t2 != nil {
+//line go_slice_fields.kt:114:30
+		_t2.Value = "get"
+	}
+//line go_slice_fields.kt:115:10
+	var _t3 *xml.StartElement
+//line go_slice_fields.kt:115:10
+	if doc != nil {
+//line go_slice_fields.kt:115:10
+		_t3 = doc.Root
+	}
+//line go_slice_fields.kt:115:16
+	var _t4 *xml.Attr
+//line go_slice_fields.kt:115:16
+	if _t3 != nil {
+//line go_slice_fields.kt:115:16
+		_t5 := &_t3.Attr
+//line go_slice_fields.kt:115:22
+		if len(*_t5) == 0 {
+//line go_slice_fields.kt:115:22
+			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+		}
+//line go_slice_fields.kt:115:22
+		_t4 = &(*_t5)[0]
+	}
+//line go_slice_fields.kt:115:31
+	var _t6 *xml.Name
+//line go_slice_fields.kt:115:31
+	if _t4 != nil {
+//line go_slice_fields.kt:115:31
+		_t6 = &_t4.Name
+	}
+//line go_slice_fields.kt:115:37
+	if _t6 != nil {
+//line go_slice_fields.kt:115:37
+		_t6.Local = "first"
+	}
+//line go_slice_fields.kt:116:10
+	var _t7 *xml.StartElement
+//line go_slice_fields.kt:116:10
+	if doc != nil {
+//line go_slice_fields.kt:116:10
+		_t7 = doc.Root
+	}
+//line go_slice_fields.kt:116:16
+	var _t8 *xml.Attr
+//line go_slice_fields.kt:116:16
+	if _t7 != nil {
+//line go_slice_fields.kt:116:16
+		_t9 := &_t7.Attr
+//line go_slice_fields.kt:116:22
+		var _t10 *xml.Attr
+//line go_slice_fields.kt:116:22
+		for {
+//line go_slice_fields.kt:116:22
+			if 1 >= len(*_t9) {
+//line go_slice_fields.kt:116:22
+				break
+			}
+//line go_slice_fields.kt:116:22
+			_t10 = &(*_t9)[1]
+//line go_slice_fields.kt:116:22
+			break
+		}
+//line go_slice_fields.kt:116:22
+		_t8 = _t10
+	}
+//line go_slice_fields.kt:116:36
+	if _t8 != nil {
+//line go_slice_fields.kt:116:36
+		_t11 := _t8
+//line go_slice_fields.kt:116:45
+		_t11.Value = "let"
+	}
+//line go_slice_fields.kt:117:10
+	var _t12 *xml.StartElement
+//line go_slice_fields.kt:117:10
+	if doc != nil {
+//line go_slice_fields.kt:117:10
+		_t12 = doc.Root
+	}
+//line go_slice_fields.kt:117:16
+	var _t13 *xml.Attr
+//line go_slice_fields.kt:117:16
+	if _t12 != nil {
+//line go_slice_fields.kt:117:16
+		_t14 := &_t12.Attr
+//line go_slice_fields.kt:117:22
+		var _t15 *xml.Attr
+//line go_slice_fields.kt:117:22
+		for {
+//line go_slice_fields.kt:117:22
+			if len(*_t14) == 0 {
+//line go_slice_fields.kt:117:22
+				break
+			}
+//line go_slice_fields.kt:117:22
+			_t15 = &(*_t14)[len(*_t14)-1]
+//line go_slice_fields.kt:117:22
+			break
+		}
+//line go_slice_fields.kt:117:22
+		_t13 = _t15
+	}
+//line go_slice_fields.kt:117:36
+	if _t13 != nil {
+//line go_slice_fields.kt:117:36
+		_t16 := _t13
+//line go_slice_fields.kt:117:44
+		_t16.Value = "apply"
+	}
+//line go_slice_fields.kt:118:5
+	fmt.Println(Text(start))
+	_t17 := start.Attr
+//line go_slice_fields.kt:119:16
+	if len(_t17) == 0 {
+//line go_slice_fields.kt:119:16
+		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+	}
+//line go_slice_fields.kt:119:5
+	_t18 := &_t17[0]
+//line go_slice_fields.kt:119:24
+	_t18.Value = _t18.Value + "+"
+	_t19 := start.Attr
+//line go_slice_fields.kt:120:16
+	var _t20 *xml.Attr
+//line go_slice_fields.kt:120:16
+	for {
+//line go_slice_fields.kt:120:16
+		if 1 >= len(_t19) {
+//line go_slice_fields.kt:120:16
+			break
+		}
+//line go_slice_fields.kt:120:16
+		_t20 = &_t19[1]
+//line go_slice_fields.kt:120:16
+		break
+	}
+//line go_slice_fields.kt:120:31
+	_t21 := rt.NotNilPtr(_t20)
+//line go_slice_fields.kt:120:41
+	_t21.Value = _t21.Value + "also"
+	_t22 := start.Attr
+//line go_slice_fields.kt:121:17
+	var _t23 *xml.Attr
+//line go_slice_fields.kt:121:17
+	for {
+//line go_slice_fields.kt:121:17
+		if 9 >= len(_t22) {
+//line go_slice_fields.kt:121:17
+			break
+		}
+//line go_slice_fields.kt:121:17
+		_t23 = &_t22[9]
+//line go_slice_fields.kt:121:17
+		break
+	}
+//line go_slice_fields.kt:121:6
+	var _t24 *xml.Attr
+//line go_slice_fields.kt:121:6
+	if _t23 == nil {
+//line go_slice_fields.kt:121:44
+		_t25 := start.Attr
+//line go_slice_fields.kt:121:44
+		if len(_t25) == 0 {
+//line go_slice_fields.kt:121:44
+			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+		}
+//line go_slice_fields.kt:121:44
+		_t24 = &_t25[len(_t25)-1]
+	} else {
+//line go_slice_fields.kt:121:6
+		_t24 = _t23
+	}
+//line go_slice_fields.kt:121:52
+	_t24.Value = "elvis"
+	var _t26 *xml.Attr
+//line go_slice_fields.kt:122:10
+	if first {
+//line go_slice_fields.kt:122:17
+		_t26 = &start.Attr[0]
+	} else {
+//line go_slice_fields.kt:122:36
+		_t26 = &start.Attr[1]
+	}
+//line go_slice_fields.kt:122:56
+	_t26.Name.Space = "ns"
+	_t27 := start.Attr
+//line go_slice_fields.kt:123:16
+	var _t28 *xml.Attr
+//line go_slice_fields.kt:123:16
+	for {
+//line go_slice_fields.kt:123:16
+		if len(_t27) == 0 {
+//line go_slice_fields.kt:123:16
+			break
+		}
+//line go_slice_fields.kt:123:16
+		_t28 = &_t27[0]
+//line go_slice_fields.kt:123:16
+		break
+	}
+//line go_slice_fields.kt:123:31
+	if _t28 != nil {
+//line go_slice_fields.kt:123:31
+		Attr_valued(_t28, "fluent")
+	}
+//line go_slice_fields.kt:124:5
+	Mark(&start.Attr[1])
+	fmt.Println(Text(start))
+}
+
+//line go_slice_fields.kt:128:1
 func BytesAndNumbers() {
 	cert := &tls.Certificate{}
 	cert.Certificate = append(cert.Certificate, rt.OrEmpty([]byte("leaf")))
 	cert.Certificate = append(cert.Certificate, rt.BytesList([][]int8{rt.EncodeToByteArray("mid"), rt.EncodeToByteArray("root")})...)
 	cert.Certificate[1] = rt.OrEmpty([]byte("intermediate"))
 	_t1 := cert.Certificate
-//line go_slice_fields.kt:108:30
+//line go_slice_fields.kt:133:30
 	result := make([]string, 0, len(_t1))
-//line go_slice_fields.kt:108:30
+//line go_slice_fields.kt:133:30
 	for _, _t2 := range _t1 {
-//line go_slice_fields.kt:108:30
+//line go_slice_fields.kt:133:30
 		it := rt.Int8s(_t2)
-//line go_slice_fields.kt:108:30
+//line go_slice_fields.kt:133:30
 		result = append(result, rt.DecodeToString(it))
 	}
-//line go_slice_fields.kt:108:5
+//line go_slice_fields.kt:133:5
 	fmt.Println(rt.ToString(result))
 	fmt.Println(len(rt.Int8s(cert.Certificate[0])))
-//line go_slice_fields.kt:111:5
+//line go_slice_fields.kt:136:5
 	table := &macho.Dysymtab{}
 	var n uint = 7
 	table.IndirectSyms = append(table.IndirectSyms, uint32(n))
 	table.IndirectSyms = slices.Insert(table.IndirectSyms, 0, uint32(9))
 	_t3 := []uint{3, 5}
-//line go_slice_fields.kt:115:5
+//line go_slice_fields.kt:140:5
 	table.IndirectSyms = append(table.IndirectSyms, rt.ConvertNums[uint32](_t3)...)
 	table.IndirectSyms[3] = uint32(n + 1)
 	slices.Sort(table.IndirectSyms)
 	fmt.Println(rt.ToString(rt.ConvertNums[uint](table.IndirectSyms)) + " " + strconv.FormatUint(uint64(uint(table.IndirectSyms[0])+1), 10) + " " + strconv.FormatBool(slices.Contains(rt.ConvertNums[uint](table.IndirectSyms), n)))
 	var sum uint = 0
 	for _, _t4 := range table.IndirectSyms {
-//line go_slice_fields.kt:120:10
+//line go_slice_fields.kt:145:10
 		s := uint(_t4)
-//line go_slice_fields.kt:120:35
+//line go_slice_fields.kt:145:35
 		sum += s
 	}
-//line go_slice_fields.kt:121:5
+//line go_slice_fields.kt:146:5
 	fmt.Println(sum)
 }
 
-//line go_slice_fields.kt:124:1
+//line go_slice_fields.kt:149:1
 func main() {
-//line go_slice_fields.kt:124:1
+//line go_slice_fields.kt:149:1
 	defer rt.Uncaught()
 	Structs()
 	Order()
 	SafeCalls(NewDoc(&xml.StartElement{}))
 	SafeCalls(NewDoc(nil))
 	SafeCalls(nil)
+	start := &xml.StartElement{}
+	start.Name.Local = "w"
+	for _, n := range []string{"a", "b", "c"} {
+//line go_slice_fields.kt:157:49
+		start.Attr = append(start.Attr, *Attr(n, n))
+	}
+//line go_slice_fields.kt:158:5
+	WritesThrough(NewDoc(start), start, true)
 	BytesAndNumbers()
 }

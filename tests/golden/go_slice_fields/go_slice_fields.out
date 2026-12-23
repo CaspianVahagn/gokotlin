@@ -16,6 +16,8 @@ null
 null
 null
 null
+<w first="get" b="let" c="apply"></w>
+<w xmlns:ns="ns" ns:first="fluent" b="letalso!" c="elvis"></w>
 [leaf, intermediate, root]
 4
 [3, 7, 8, 9] 4 true
