@@ -129,7 +129,8 @@ func HashCode(v any) int {
 }
 
 // definedHash is the hash of a value of a defined Go number, string, bool or array type (`time.Duration`, `[16]byte`): the hash of the underlying
-// value, that of the elements for an array, that of its text for a struct with fields (P-444). False for every other kind (Unit among them).
+// value, that of the elements for an array, that of its text for a struct with fields (P-444). A function value hashes its identity, as Equals compares
+// it, a nil one as null (P-461). False for every other kind (Unit among them).
 func definedHash(rv reflect.Value) (int, bool) {
 	switch rv.Kind() {
 	case reflect.Int:
@@ -152,6 +153,8 @@ func definedHash(rv reflect.Value) (int, bool) {
 		return HashString(rv.String()), true
 	case reflect.Bool:
 		return HashBool(rv.Bool()), true
+	case reflect.Func:
+		return HashLong(int64(uintptr(funcValue(rv.Interface())))), true
 	case reflect.Array:
 		h := 1
 		for i := 0; i < rv.Len(); i++ {

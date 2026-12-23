@@ -39,3 +39,13 @@ A function value compares by identity, as in Kotlin, wherever `rt` compares elem
 ## Notes
 - `rt/equals.go`. An `any` that holds a func has the closure pointer as its data word: comparing it is identity, comparing the code pointer (`reflect.Value.Pointer`) is not (two closures of one lambda share it).
 - Where codegen wraps a function for another func type (adapters, method values, bound references) each wrap is a new closure: find out where that breaks identity.
+
+## Completion note (2026-12-23)
+
+- `rt.Equals` compares two functions by their closure pointer (`funcValue`, the helper of `rt.Same`), only where it answered `false` before; a nil func is `null` in `Equals` and `Same`; `rt.HashCode` hashes a function by the same pointer (it panicked, Q107). Table test `TestEqualsFunctions`.
+- Codegen (`IrToGo.neverEqualFunction`): a diagnostic where an operand of `contains` / `indexOf` / `lastIndexOf` (so `remove`, `-`), `equals` or `==` with an `Any` is made for that comparison alone: a bound or adapted reference, or a function used as another function type. Temporaries of inlined calls are followed only when read once; a `val` of the program is not.
+- Acceptance: golden `function_value_equality` (stdout equals JVM Kotlin 2.4.21), `function_value_equality_unsupported` (`.err`); `rt` table test; no reflection in generated Go (`rt` itself uses `reflect` as before); dialect.md ("Function values"), CHANGELOG. `containsValue`, `assertEquals`, `==` / `===` of two function variables and a data class with a function property stay the diagnostics they were; functions as map keys / set elements are reported (P-18).
+- Deviations: none; no ADR.
+- Not detected, false in Go (in dialect.md): one member referenced twice through variables or parameters; a function wrapped into another function type where it is stored.
+- Noticed, not changed: `val n: (() -> Unit)? = null; val a: Any? = n; a == null` is `false` (the nil func in `any` is not a nil interface); a generic function reference (`listOf<(Int) -> Int>(::identity)`) generates Go that fails the type check (`cannot infer T`); a `Set<Pair<(Int) -> Int, Int>>` compiles.
+- Verification (targeted): `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` pass; `./gradlew goldenTest` (all golden and debug cases) 745 passed, 0 failed; `./gradlew launcherSync` no diff. Full gate pending at the sentinel.

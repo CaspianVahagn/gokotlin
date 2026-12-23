@@ -5182,6 +5182,11 @@ class IrToGo(
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             val reported = diagnostics.reports
+            // P-461: `contains` / `indexOf` of a function value that equals no element
+            if (RT_LOOKUPS.containsMatchIn(spec.target)) {
+                val element = ((args0.firstOrNull()?.type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type
+                if (args0.getOrNull(1)?.let { neverEqualFunction(it, element) } == true) return null
+            }
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
             val keyed = hashedType == null && (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
             if (keyed && callee.name.asString() !in MapKeys.KNOWN_OPERATIONS) {
@@ -7093,6 +7098,8 @@ class IrToGo(
                     val named = namedGoInteger(args[0].type)
                     if (named != null && named === namedGoInteger(args[1].type)) return bin(kind.op, args[0], args[1], p)
                 }
+                // P-461: `a == obj::method` of an `Any`
+                if (nullIndex < 0 && !identity && args.any { TypeMapper.isAny(it.type) } && args.any { neverEqualFunction(it, null) }) return null
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)
                 if (identity && nullIndex < 0 && args.all { TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type) }) return bin(kind.op, args[0], args[1], p)
@@ -7304,6 +7311,41 @@ class IrToGo(
             return TypeMapper.isTypeParam(t) && !TypeMapper.isOpt(t) && bounded(t)
         }
 
+        /**
+         * P-461: reports and is true when [x], an operand that `rt` compares (compared with values of the type [wanted]), is a function value that Go makes for this
+         * comparison alone, so that no other value is equal to it while Kotlin may find one: a bound reference (`obj::m` is a new Go method value each time, Kotlin
+         * compares the receivers), an adapted reference (a new func literal), or a function value used as another function type (a new wrapper). The temporaries of an
+         * inlined call that are read once (`remove(x)`) are followed; a `val` of the program is not, its value may be the one that was stored.
+         */
+        private fun neverEqualFunction(x: IrExpression, wanted: IrType?): Boolean {
+            var v = uncast(x)
+            var wrapped = wanted != null && funcWidens(v.type, wanted)
+            while (!wrapped && v is IrGetValue) {
+                val d = v.symbol.owner as? IrVariable ?: break
+                if (d.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && d.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER) break
+                if (reads(d) != 1) break
+                v = uncast(d.initializer ?: break)
+                wrapped = funcWidens(v.type, d.type)
+            }
+            val reference = ((v as? IrBlock)?.takeIf { it.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE }?.statements?.lastOrNull() ?: v) as? IrFunctionReference
+            val made = v is IrBlock && reference != null || reference?.arguments?.any { it != null } == true
+            if (!wrapped && !made) return false
+            unsupported(v, "comparison with a function value that is made here: " +
+                (if (wrapped) "a function value used as another function type is a new Go wrapper" else "a bound or adapted function reference (`obj::method`) is a new Go func value each time") +
+                ", which equals no other value, while Kotlin may find it equal. Keep the function value in a `val` and use that `val` here and where it is stored (P-461)")
+            return true
+        }
+
+        /** How often the body of the current function reads [d]. */
+        private fun reads(d: IrVariable): Int {
+            var n = 0
+            currentFn?.body?.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == d.symbol) n++ }
+            }, null)
+            return n
+        }
+
         /** [e] without the implicit casts around it. */
         private fun uncast(e: IrExpression): IrExpression {
             var x = e
@@ -7390,7 +7432,7 @@ class IrToGo(
                     if (TypeMapper.isTypeParam(t) || TypeMapper.isCollection(t) || TypeMapper.isNullableCollection(t) || TypeMapper.isNullableArray(t)) textOf(recv, g, p, t)
                     else Call(Selector(Ident(imports.use(Templates.RT)), if (nullable || nullableArray) "ToStringNull" else "ToString"), listOf(g), pos = p)
                 }
-                "equals" -> nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
+                "equals" -> if (c.arguments.any { a -> a != null && neverEqualFunction(a, null) }) null else nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
                     ?: Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
                 // P-346 (Q809): a null element of a `List<List<Int>?>` hashes as 0, not as the empty list
                 "hashCode" -> nullsOf(c.arguments[0] ?: return null).takeIf { it ushr 1 != 0L }?.let { n ->
@@ -7449,6 +7491,9 @@ private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, G
 
 /** The origins of the `compareTo` call that fir2ir writes for the operators `<`, `<=`, `>`, `>=` (`less(a.compareTo(b), 0)`, P-408). */
 private val COMPARISON_ORIGINS: Set<IrStatementOrigin> = setOf(IrStatementOrigin.LT, IrStatementOrigin.LTEQ, IrStatementOrigin.GT, IrStatementOrigin.GTEQ)
+
+/** P-461: the templates of `contains` / `indexOf` / `lastIndexOf` that compare with `rt.Equals`. */
+private val RT_LOOKUPS = Regex("`\\.(ListContains|ListIndexOf|ListLastIndexOf)\\(")
 
 /** P-346: the rt equality templates that have a `Nulls` form (`rt.ListContains($0, $1)` -> `rt.ListContainsNulls($0, $1, ne, nx)`): group 1 the package, group 2 the name. */
 private val NULLS_FORMS = Regex("""(`github\.com/CaspianVahagn/gokotlin/rt`)\.(ListContains|ListIndexOf|ListLastIndexOf|Equals)\(\$0, \$1\)""")

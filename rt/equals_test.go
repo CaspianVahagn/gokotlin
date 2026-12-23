@@ -169,3 +169,51 @@ func TestToStringClassName(t *testing.T) {
 		t.Errorf("ToString(generic class) = %q, want the boxBase@ shape", got)
 	}
 }
+
+// P-461: a function value is equal to itself only.
+func TestEqualsFunctions(t *testing.T) {
+	made := func(n int) func() int { return func() int { return n } }
+	c, d := made(1), made(2)
+	e := made(1)
+	var none func() int
+	var other func(int)
+	var ptr *int
+	type named func() int
+	for _, tc := range []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"one closure", c, c, true},
+		{"two closures of one literal, other captures", c, d, false},
+		{"two closures of one literal, same captures", c, e, false},
+		{"nil funcs", none, none, true},
+		{"nil funcs of two types", none, other, true},
+		{"nil func and null", none, nil, true},
+		{"null and nil func", nil, none, true},
+		{"nil func and typed nil pointer", none, ptr, true},
+		{"nil func and a func", none, c, false},
+		{"a func and null", c, nil, false},
+		{"a func and a non-func", c, 1, false},
+		{"a non-func and a func", "x", c, false},
+		{"one closure as two types", c, named(c), false},
+		{"different func types", c, func(int) {}, false},
+	} {
+		if got := Equals(tc.a, tc.b); got != tc.want {
+			t.Errorf("%s: Equals = %v, want %v", tc.name, got, tc.want)
+		}
+		if tc.want && HashCode(tc.a) != HashCode(tc.b) {
+			t.Errorf("%s: equal values hash differently", tc.name)
+		}
+	}
+	fs := []func() int{c, d}
+	if !Equals(fs, fs) || !Equals(fs, []func() int{c, d}) || ListIndexOf(fs, d) != 1 || !ListContains(fs, c) || ListContains(fs, e) {
+		t.Error("functions in a slice")
+	}
+	if HashCode(fs) != HashCode([]func() int{c, d}) || HashAny(c) != HashCode(c) {
+		t.Error("hash of functions")
+	}
+	if !Same(none, nil) || Same(none, c) {
+		t.Error("Same of a nil func")
+	}
+}

@@ -19,11 +19,12 @@ type Equaler interface {
 // and int64(1) differ, as the boxes of Int and Long do in Kotlin, and two class instances without equals are equal only when they are the same
 // pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver. Floats compare by their bits, as Kotlin's boxed
 // equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE). A Go struct value
-// whose type == cannot compare (`slog.Attr`) is equal to one of the same type with the same contents (reflect.DeepEqual, P-270).
+// whose type == cannot compare (`slog.Attr`) is equal to one of the same type with the same contents (reflect.DeepEqual, P-270). A function value
+// is equal only to itself, by identity as in Kotlin, and a nil one is null (P-461).
 func Equals(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
-		return isNilValue(a) && isNilValue(b)
+		return isNull(a) && isNull(b)
 	}
 	if e, ok := a.(Equaler); ok {
 		return e.Equals(b)
@@ -43,11 +44,14 @@ func Equals(a, b any) bool {
 	a, b = unbox(a), unbox(b)
 	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
 	if ta != tb {
-		return false
+		return isNull(a) && isNull(b) // two nil functions of different types are both null
 	}
 	// a Go struct by value that Go cannot compare with == (`slog.Attr`), which Go or Kotlin put into an `any` (P-105, P-270): equal by its contents, so
 	// `xs.contains(attr)` of a `List<Any>` finds the struct that Kotlin stored there
 	if !ta.Comparable() {
+		if ta.Kind() == reflect.Func {
+			return funcValue(a) == funcValue(b)
+		}
 		return ta.Kind() == reflect.Struct && reflect.DeepEqual(a, b)
 	}
 	return scalarEqual(a, b)
@@ -60,7 +64,7 @@ func Equals(a, b any) bool {
 func Same(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
-		return isNilValue(a) && isNilValue(b)
+		return isNull(a) && isNull(b)
 	}
 	if _, ok := a.(GoError); ok {
 		return Equals(a, b)
@@ -86,10 +90,19 @@ func Same(a, b any) bool {
 	return Equals(a, b)
 }
 
-// funcValue is the closure that the non-nil function value f points to: two reads of one function value have the same, two closures of one func literal that
-// captured their own variables do not (reflect's Pointer is their common code).
+// funcValue is the closure that the function value f points to, nil for a nil func: two reads of one function value have the same, two closures of one func
+// literal that captured their own variables do not (reflect's Pointer is their common code). f must hold a func: it is the data word of the interface.
 func funcValue(f any) unsafe.Pointer {
 	return (*[2]unsafe.Pointer)(unsafe.Pointer(&f))[1]
+}
+
+// isNull reports whether v is Kotlin's null: what isNilValue is, or a nil function (a `(() -> Unit)?` that Go holds in an `any`).
+func isNull(v any) bool {
+	if isNilValue(v) {
+		return true
+	}
+	rv := reflect.ValueOf(v)
+	return rv.Kind() == reflect.Func && rv.IsNil()
 }
 
 // unbox is the value in the box v of a nullable value type (a non-nil pointer to a Kotlin primitive or an enum, `*int` for `Int?`), any other v as it is.
