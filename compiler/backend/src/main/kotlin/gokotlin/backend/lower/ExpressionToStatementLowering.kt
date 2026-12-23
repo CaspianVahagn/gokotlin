@@ -2066,6 +2066,8 @@ private class FunctionLowering(
         }
         fun again(i: Int): IrExpression = c.arguments[i]!!.deepCopyWithSymbols(fn)
         fun call(cls: IrClass, name: String, vararg args: Int): IrExpression {
+            // P-452: the old value in a Go map of structs is a pointer to a copy
+            if (name == "get" && GoSlices.isOnMap(c)) return GoSlices.call(ctx, GoSlices.MAP_GET, GoSlices.MAP, c.type, again(0), again(1))
             val f = memberOf(cls, name, args.size - 1) ?: error("no member $name in ${cls.name}")
             val g = IrCallImpl(c.startOffset, c.endOffset, if (name == "contains") builtIns.booleanType else c.type, f.symbol, 0, null, null)
             for ((k, i) in args.withIndex()) g.arguments[k] = again(i)

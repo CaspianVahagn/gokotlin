@@ -1,0 +1,38 @@
+map[a:{Name:kt Count:0 Tags:[] Size:{W:0 H:0}} b:{Name:new Count:0 Tags:[] Size:{W:0 H:0}}]
+new
+true
+first
+true
+ktmade
+made
+map[a:{Name:kt Count:0 Tags:[] Size:{W:0 H:0}} b:{Name:put Count:0 Tags:[] Size:{W:0 H:0}} d:{Name:made Count:0 Tags:[] Size:{W:0 H:0}}]
+map[b:{Name:put Count:0 Tags:[] Size:{W:0 H:0}} local:{Name:l Count:0 Tags:[] Size:{W:0 H:0}}] 2
+seven
+[b, filled, local]
+map[]
+shelf key value shelf key value v
+map[a:{Name:go Count:0 Tags:[] Size:{W:0 H:0}} k:{Name:w Count:0 Tags:[] Size:{W:0 H:0}}]
+2 s true map[safe:{Name:s Count:0 Tags:[] Size:{W:0 H:0}} safe2:{Name:s2 Count:0 Tags:[] Size:{W:0 H:0}}]
+null null null null
+null null null null
+map[a:{Name:go Count:0 Tags:[] Size:{W:0 H:0}} m:{Name:main Count:0 Tags:[] Size:{W:0 H:0}}] map[n:{Name:nested Count:0 Tags:[] Size:{W:0 H:0}} p:{Name:apply Count:0 Tags:[] Size:{W:0 H:0}} w:{Name:with Count:0 Tags:[] Size:{W:0 H:0}}]
+0 true false null 0 {}
+16 3 2 2
+true true true true
+exdefaultwhy
+[y]
+[x1, y2]
+Key z is missing in the map.
+[shared, x, y]
+map[x:{Name:ex Count:1 Tags:[] Size:{W:0 H:0}}]
+nil
+assignment to entry in nil map
+assignment to entry in nil map
+assignment to entry in nil map
+map[a:{Name:a Count:0 Tags:[] Size:{W:0 H:0}}]
+map[a:{Name:go Count:0 Tags:[] Size:{W:0 H:0}}]
+map[a:{Name:fluent Count:2 Tags:[] Size:{W:0 H:0}}]
+map[a:{Name:fluent Count:12 Tags:[] Size:{W:0 H:0}}]
+map[a:{Name:all Count:12 Tags:[] Size:{W:0 H:0}}]
+map[]
+gone

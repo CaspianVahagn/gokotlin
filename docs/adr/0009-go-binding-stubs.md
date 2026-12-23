@@ -255,3 +255,12 @@ Found by P-124 (Q481): `regexp.MustCompile(s) *Regexp` was `Regexp?` and `string
 - **Tokens.** `fns:<params>><results>` (a slice of functions whose element is `fn:<params>><results>`) and `errors` (`[]error`) replace `!`; both use `rt.ConvertEach(xs, f)`, also for parameters and results. A method of a Go interface that a Kotlin class implements rejects them, as `fn:`.
 - **One statement.** The read of a Go slice field through a `val` or parameter is the same place each time a template writes it, so `s.names.add(x)` is `s.Names = append(s.Names, x)`, for every element type.
 - **Tests.** `StubGeneratorTest` ("P-443"), `rt` `TestConvertEach`, goldens `go_slice_fields`, `go_slice_fields_unsupported`, `go_slice_copy_warning`, e2e `go_slice_func_fields`.
+
+## Amendment (P-452, 2026-12-23): a Go field `map[K]Struct` is the Go map
+
+- **Problem.** The field is a `MutableMap<K, Struct>` (P-429), but each read of it was `rt.PtrValues(s.Items)`, a new `map[K]*Struct`: `s.items[k] = v`, `remove`, `clear` changed that copy, silently.
+- **Decision.** The read of the field is the Go map, a reference that Go shares. `GoSliceFieldLowering` converts each use as it does for a slice (P-443): the value of `put` / `set` is dereferenced, `get` is `rt.Lookup(m, k)` (a pointer to a copy, nil for a missing key; marker `map-get`), a read-only use is `rt.PtrValues(m)`, a `for` over it converts one value per turn. A map read from Go and given to Go is passed as it is.
+- **No place.** `&m[k]` does not exist in Go, so a value is always a copy, and every lost write is a warning (`CopyWrites`, as for a copied slice element). Rejected: writing the value back after each member assignment (`x := m[k]; x.N = 1; m[k] = x`): right for one statement, but the pointer that `let`, a function or a `val` holds would not follow, and a value would come back that was removed in between.
+- **A nil map** panics on a write, the rule that Go maps with the same values on both sides follow already (dialect.md, Runtime errors). Rejected: making the map at the first write, which would have to change those as well.
+- **No shared `MutableMap`** in another place, and no `==` (every read has new pointers): diagnostics.
+- **Tests.** E2e `go_map_struct_fields` (with `expected.warn`, the warnings of the build), golden `go_map_struct_fields_unsupported`.

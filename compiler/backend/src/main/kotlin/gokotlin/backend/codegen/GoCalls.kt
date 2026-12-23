@@ -422,6 +422,7 @@ class GoCalls(private val host: ClassHost) {
         val place = place(c, callee, stub) ?: return null
         val token = stub.returns.firstOrNull().orEmpty()
         if (TypeMapper.isMutableList(callee.returnType)) return Unary("&", place, p)
+        if (GoSlices.isMapPlace(c)) return place // P-452: the Go map itself, each use converts what it moves (GoSliceFieldLowering)
         return when {
             token == "val" -> Unary("&", place, p)
             raw && token.startsWith("fn:") -> nonNull(place, 0, callee, stub, p)
@@ -494,13 +495,17 @@ class GoCalls(private val host: ClassHost) {
             }
             GoSlices.ITEMS -> convertArgument((if (gokotlin.backend.Builtins.isArrayClass(a.type.classFqName?.asString())) host.expr(a) else host.exprAs(a, c.type)) ?: return null, token, c, stub, c.type)
             GoSlices.GET -> sliceElement(c, host.expr(a) ?: return null, stub)
+            GoSlices.MAP_GET -> {
+                val key = c.arguments[1] ?: return null
+                rtCall("Lookup", host.expr(a) ?: return null, host.exprAs(key, key.type) ?: return null, pos = p)
+            }
             GoSlices.PLACE -> Unary("&", host.expr(a) ?: return null, p)
             GoSlices.SLICE -> Unary("&", sliceOf(a) ?: return null, p)
             else -> convertResult(sliceOf(a) ?: return null, token, c.type, c, stub)
         }
     }
 
-    /** P-443: the Go slice behind the read [a] of a field or of a local that holds its address, `s.Items` / `*xs`. */
+    /** P-443: the Go slice behind the read [a] of a field or of a local that holds its address, `s.Items` / `*xs`; a Go map is no address (P-452). */
     private fun sliceOf(a: IrExpression): GoExpr? = host.expr(a)?.let { if (!TypeMapper.isMutableList(a.type)) it else if (it is Unary && it.op == "&") it.x else Star(it, host.pos(a)) }
 
     /** P-443: the element [x] that Go holds as the Kotlin element of the marker call [c]. */
@@ -1118,7 +1123,8 @@ class GoCalls(private val host: ClassHost) {
         "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
         "seqvals" -> rtCall("SeqDerefs", arg, pos = host.pos(at)) // P-131: a `Sequence<Point>` (`iter.Seq[*Point]`) is the `iter.Seq[Point]` that Go takes
         "seqbytes" -> rtCall("SeqBytes", arg, pos = host.pos(at))
-        "mapvals" -> rtCall("DerefValues", arg, pos = host.pos(at)) // P-429: a `Map<String, Stat>` (`map[string]*Stat`) is the `map[string]Stat` that Go takes
+        // P-452: a map that Go gave (`lst.Fill(s.Items)`) is passed as it is, a write that Go does to it is a write to the field
+        "mapvals" -> (arg as? Call)?.takeIf { it.isRt("PtrValues") }?.args?.singleOrNull() ?: rtCall("DerefValues", arg, pos = host.pos(at)) // P-429: a `Map<String, Stat>` (`map[string]*Stat`) is the `map[string]Stat` that Go takes
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
         else -> if (token.startsWith("!") || token.startsWith(PTR)) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null }
             // P-429: a `List<UInt>` (`[]uint`) is the `[]uint32` that Go takes, each element converted

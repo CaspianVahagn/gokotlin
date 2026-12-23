@@ -465,7 +465,8 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         val callee = c.symbol.owner
         val property = callee.correspondingPropertySymbol?.owner
         if (property != null && property.setter === callee) return false
-        return GoStub.ofFunction(callee) != null
+        // P-452: a Go map of structs itself is only read by operations that take nil; an empty map in its place would swallow a write (`rt.OrEmptyMap(s.Items)[k] = v`)
+        return GoStub.ofFunction(callee) != null && !GoSlices.isMapPlace(c)
     }
 
     private fun IrType.isUnitType(): Boolean = classFqName?.asString() == "kotlin.Unit"

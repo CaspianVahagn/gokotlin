@@ -70,6 +70,10 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * - a local `val` (also one that the inliner makes) is the same place under another name. Any other place of the type `MutableList<E>` (a `var`, a parameter, a property, a result)
  *   would need a `*[]E` that shares the Go slice, which does not exist: reported.
  *
+ * P-452: a Go field or variable of the type `map[K]Struct` is the same: a `MutableMap<K, V>` whose values are pointers in Kotlin. `s.m[k] = v` is `s.M[k] = *v`, `s.m[k]` a pointer to a copy or
+ * null (`rt.Lookup(s.M, k)`), `remove`, `clear`, `size`, `k in s.m`, `keys` work on the Go map, any other read-only use is a converted map. The value of a Go map has no address, so an element of
+ * it is never the place. A write to a nil map panics, as for every Go map.
+ *
  * Runs on inlined bodies ([ReturnableBlocks] is done) and before [IntrinsicLowering], which orders the arguments, conversions included. Slices whose elements are the same Go type on
  * both sides (`[]string`, `[]*T`) are not touched.
  */
@@ -99,8 +103,11 @@ class GoSliceFieldLowering : GoktLowering {
             else -> null
         }
 
-        /** The smart cast or the cast of the inliner from the list to itself. */
-        private fun isListCast(e: IrTypeOperatorCall): Boolean = e.operator == IrTypeOperator.IMPLICIT_CAST && (TypeMapper.isMutableList(e.typeOperand) || TypeMapper.isSliceView(e.typeOperand))
+        /** The smart cast or the cast of the inliner from the list or map to itself. */
+        private fun isListCast(e: IrTypeOperatorCall): Boolean =
+            e.operator == IrTypeOperator.IMPLICIT_CAST && (TypeMapper.isMutableList(e.typeOperand) || TypeMapper.isSliceView(e.typeOperand) || TypeMapper.isMap(e.typeOperand))
+
+        private fun isMutableMap(t: IrType): Boolean = t.classFqName?.asString() == "kotlin.collections.MutableMap"
 
         private fun uncast(e: IrExpression): IrExpression = if (e is IrTypeOperatorCall && isListCast(e)) uncast(e.argument) else e
 
@@ -121,6 +128,11 @@ class GoSliceFieldLowering : GoktLowering {
             keep(e)
             if (expected.isUnit()) return e
             if (token.startsWith("!")) { report(e, "the elements of this Go slice have no conversion to Kotlin yet: only its size can be read"); return e }
+            if (token == GoSlices.MAP && (isMutableMap(expected) || expected.classifierOrNull is IrTypeParameterSymbol)) {
+                report(e, "a Go map of ${GoSlices.describe(token)} used as a `MutableMap` value: Kotlin's map has other values, so the two cannot share it. Change the Go map where it is (`x.items[k] = v`, `x.items.remove(k)`), " +
+                    "copy it with toMutableMap() and assign the copy when it is finished, or give the place a read-only `Map` type")
+                return e
+            }
             if (TypeMapper.isMutableListOrNullable(expected) || expected.classifierOrNull is IrTypeParameterSymbol) {
                 report(e, "a Go slice of ${GoSlices.describe(token)} used as a `MutableList` value: Kotlin's list has other elements, so the two cannot share it. Change the Go slice where it is (`x.items.add(v)`, `x.items[i] = v`), " +
                     "copy it with toMutableList() and assign the copy when it is finished, or give the place a read-only `List` type")
@@ -134,7 +146,7 @@ class GoSliceFieldLowering : GoktLowering {
             val init = declaration.initializer ?: return declaration
             val token = tokenOf(init) ?: return declaration
             // the receiver of an inlined `map { }` or `last()` is the Go slice itself (`xs := s.Items`), so its loop converts one element per turn
-            if (!declaration.isVar && (TypeMapper.isMutableList(declaration.type) || (temporary(declaration) && TypeMapper.isSliceView(declaration.type)))) {
+            if (!declaration.isVar && (TypeMapper.isMutableList(declaration.type) || isMutableMap(declaration.type) || (temporary(declaration) && (TypeMapper.isSliceView(declaration.type) || TypeMapper.isMap(declaration.type))))) {
                 found = true
                 keep(init)
                 val place = uncast(init)
@@ -213,7 +225,7 @@ class GoSliceFieldLowering : GoktLowering {
             val value = use.branches[1].result.transform(object : IrElementTransformerVoid() {
                 private fun isRead(e: IrExpression): Boolean = (e as? IrGetValue)?.symbol == t.symbol || (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && isRead(e.argument))
                 override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression =
-                    if (isRead(expression) && TypeMapper.isMutableList(expression.typeOperand)) expression.argument.transform(this, null) else super.visitTypeOperator(expression)
+                    if (isRead(expression) && (TypeMapper.isMutableList(expression.typeOperand) || isMutableMap(expression.typeOperand))) expression.argument.transform(this, null) else super.visitTypeOperator(expression)
                 override fun visitGetValue(expression: IrGetValue): IrExpression {
                     if (expression.symbol != t.symbol) return expression
                     return IrGetValueImpl(expression.startOffset, expression.endOffset, items.type, t.symbol, expression.origin).also { reads += it }
@@ -261,13 +273,21 @@ class GoSliceFieldLowering : GoktLowering {
                 elementPlace(expression)
                 val receiver = expression.arguments.firstOrNull()
                 val token = tokenOf(receiver)
-                if (receiver != null && token != null) listOperation(expression, callee as IrSimpleFunction, receiver, token)?.let { return it }
+                if (receiver != null && token != null) (if (token == GoSlices.MAP) mapOperation(expression, callee as IrSimpleFunction, receiver) else listOperation(expression, callee as IrSimpleFunction, receiver, token))?.let { return it }
             }
             for (i in expression.arguments.indices) {
                 val a = expression.arguments[i] ?: continue
                 if (a in kept || tokenOf(a) == null) continue
                 // `s.items == null`: the place is never null, a list made of a nil slice would be
                 if (expression.arguments.any { it is IrConst && it.value == null } && callee.name.asString() == "EQEQ") { keep(a); found = true; continue }
+                // each read of the map would be a map of new pointers: never equal to anything
+                if (tokenOf(a) == GoSlices.MAP && callee.name.asString() in EQUALS) {
+                    found = true
+                    keep(a)
+                    report(a, "comparing a Go map of structs by value: its values are copies, and Kotlin compares a Go struct by identity. Compare the keys or the members you need")
+                    expression.arguments.forEach { x -> if (tokenOf(x) == GoSlices.MAP) keep(x!!) }
+                    return expression
+                }
                 // `t.items = s.items`: Go's own slice, as for elements without a conversion
                 if (callee is IrSimpleFunction && callee.correspondingPropertySymbol?.owner?.setter === callee && !tokenOf(a)!!.startsWith("!") && GoStub.ofFunction(callee)?.returns?.firstOrNull() == tokenOf(a)) {
                     found = true
@@ -314,6 +334,26 @@ class GoSliceFieldLowering : GoktLowering {
             return c
         }
 
+        /** P-452: the operation [c] of `MutableMap` on the Go map [map] itself; null when it is another call, which takes a converted map. */
+        private fun mapOperation(c: IrCall, callee: IrSimpleFunction, map: IrExpression): IrExpression? {
+            if (callee.getPackageFragment().packageFqName.asString().let { it != "kotlin.collections" && it != "gokotlin.internal" }) return null
+            val name = (callee.correspondingPropertySymbol?.owner?.takeIf { it.getter === callee } ?: callee).let { (it as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString() }
+            val result = when (name) {
+                in VALUE_FREE -> c
+                "remove" -> c.also { GoSlices.markOnMap(it) }
+                "put", "set" -> c.also {
+                    GoSlices.markOnMap(it)
+                    c.arguments[2] = c.arguments[2]?.let { v -> GoSlices.call(ctx, GoSlices.ELEMENT, GoSlices.MAP, GoSlices.elementOf(map.type) ?: v.type, v) }
+                }
+                "get" -> GoSlices.call(ctx, GoSlices.MAP_GET, GoSlices.MAP, c.type, map, c.arguments[1]!!).also { it.startOffset = c.startOffset; it.endOffset = c.endOffset }
+                "getValue", "getOrZero" -> GoSlices.call(ctx, GoSlices.GET, GoSlices.MAP, c.type, c)
+                else -> return null
+            }
+            found = true
+            keep(map)
+            return result
+        }
+
         /** `addAll(es)`: [es] may be a converted slice itself (`a.items.addAll(b.items)`), a list then ([value]). */
         private fun items(c: IrCall, token: String) {
             val given = c.arguments[1] ?: return
@@ -333,7 +373,10 @@ class GoSliceFieldLowering : GoktLowering {
         inner class Rest : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitExpression(expression: IrExpression) {
-                if (expression !in kept && tokenOf(expression) != null && (expression is IrCall || expression is IrGetValue)) report(expression, "a Go slice of ${GoSlices.describe(tokenOf(expression)!!)} used here: copy it with toList() into a `val` first")
+                if (expression !in kept && tokenOf(expression) != null && (expression is IrCall || expression is IrGetValue)) {
+                    val map = tokenOf(expression) == GoSlices.MAP
+                    report(expression, "a Go ${if (map) "map" else "slice"} of ${GoSlices.describe(tokenOf(expression)!!)} used here: copy it with ${if (map) "toMap()" else "toList()"} into a `val` first")
+                }
                 super.visitExpression(expression)
             }
         }
@@ -369,7 +412,8 @@ class GoSliceFieldLowering : GoktLowering {
         /** The assignment to a member, or the change of a list member, with what its receiver may be. */
         private val writes = ArrayList<Write>()
 
-        private class Write(val file: IrFile, val call: IrCall, val receiver: Set<Any>)
+        /** [call] is the setter, or changes the list that [list] reads. */
+        private class Write(val file: IrFile, val call: IrCall, val receiver: Set<Any>, val list: IrCall? = null)
 
         /** The argument [index] of the call [call] of a function of the program, for its parameter [parameter]. */
         private class Pass(val file: IrFile, val call: IrFunctionAccessExpression, val index: Int, val from: Set<Any>, val parameter: IrValueSymbol) {
@@ -407,7 +451,7 @@ class GoSliceFieldLowering : GoktLowering {
                 val marker = (callee as? IrSimpleFunction)?.let { GoSlices.marker(it) }
                 val stub = GoStub.ofFunction(callee)
                 when {
-                    marker != null -> if (e is IrCall && (marker.recv == GoSlices.GET || marker.recv == GoSlices.LIST) && marker.returns.firstOrNull() == "vals") setOf(e) else emptySet()
+                    marker != null -> if (e is IrCall && isCopy(e)) setOf(e) else emptySet()
                     stub != null -> if (isStructField(callee, stub) || (e is IrCall && GoSlices.isPlace(e))) origins(e.arguments.firstOrNull()) else emptySet()
                     e is IrCall && programFunction(e) != null -> setOf(e)
                     inStdlib(callee) && !isScalar(e.type) -> e.arguments.flatMapTo(if (e.arguments.any { it is IrFunctionExpression }) linkedSetOf<Any>(e) else LinkedHashSet()) { origins(it) }
@@ -416,6 +460,11 @@ class GoSliceFieldLowering : GoktLowering {
             }
             else -> emptySet()
         }
+
+        /** [e] reads elements out of a Go slice or map of structs: the marker calls that copy. */
+        private fun isCopy(e: IrCall): Boolean = GoSlices.marker(e.symbol.owner)?.let { it.recv in COPIES && (it.returns[0] == "vals" || it.returns[0] == GoSlices.MAP) } == true
+
+        private fun isMapCopy(c: IrCall): Boolean = GoSlices.marker(c.symbol.owner)?.returns?.firstOrNull() == GoSlices.MAP
 
         private fun isStructField(callee: IrFunction, stub: GoStub): Boolean =
             (callee as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.getter === callee && callee.parameters.isNotEmpty() && stub.returns.firstOrNull() == "val"
@@ -500,7 +549,7 @@ class GoSliceFieldLowering : GoktLowering {
                         }
                     }
                     super.visitFunctionAccess(expression)
-                    if (expression is IrCall) { GoSlices.marker(expression.symbol.owner)?.let { if (it.recv == GoSlices.GET || it.recv == GoSlices.LIST) copies += expression } }
+                    if (expression is IrCall && isCopy(expression)) copies += expression
                     if (expression is IrCall && GoStub.ofFunction(expression.symbol.owner) == null) programFunction(expression)?.let { calls += expression to it }
                     call(file, expression)
                 }
@@ -526,6 +575,7 @@ class GoSliceFieldLowering : GoktLowering {
 
             val places = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrCall, Boolean>())
             val lost = HashSet<Any>() // what holds a copy that goes nowhere
+            val ofMaps = HashSet<Any>() // those of a Go map
             for (c in copies) {
                 val holders = holders(c)
                 val passed = holders.flatMap { given[it].orEmpty() }
@@ -533,8 +583,8 @@ class GoSliceFieldLowering : GoktLowering {
                 val nameless = holders.all { h -> h === c || ((h as? IrValueSymbol)?.owner as? IrVariable)?.let(::temporary) == true || passed.any { it.call === h } }
                 // a function that only reads its parameter is given the copy, unless the element was written to before
                 val written = passed.isEmpty() || passed.any { it.parameter in writtenTo } || holders.any { it in changed }
-                if (GoSlices.marker(c.symbol.owner)?.recv == GoSlices.GET && nameless && written) places += c
-                else if (passed.all { it.parameter in writtenTo }) lost.addAll(holders)
+                if (GoSlices.marker(c.symbol.owner)?.recv == GoSlices.GET && !isMapCopy(c) && nameless && written) places += c
+                else if (passed.all { it.parameter in writtenTo }) { lost.addAll(holders); if (isMapCopy(c)) ofMaps.addAll(holders) }
             }
             if (places.isNotEmpty()) for (f in files) f.transformChildrenVoid(object : IrElementTransformerVoid() {
                 override fun visitCall(expression: IrCall): IrExpression {
@@ -543,8 +593,8 @@ class GoSliceFieldLowering : GoktLowering {
                 }
             })
             val gone = { from: Set<Any> -> from.any { it in lost } && from.none { o -> holders(o).any { it in stored } } }
-            for (w in writes) if (gone(w.receiver)) warn(w.file, w.call)
-            for (p in passes) if (p.parameter in writtenTo && gone(p.from)) warn(p)
+            for (w in writes) if (gone(w.receiver)) warn(w.file, w.call, w.list, w.receiver.any { it in ofMaps })
+            for (p in passes) if (p.parameter in writtenTo && gone(p.from)) warn(p, p.from.any { it in ofMaps })
         }
 
         /** The copy or variable [c] and everything that may hold it. */
@@ -587,9 +637,9 @@ class GoSliceFieldLowering : GoktLowering {
             }
             val spec = (c as? IrCall)?.let { Builtins.intrinsic(it.symbol.owner) }
             // `x.tags.add("b")`: the new slice is stored in the copy
-            if (spec?.into == "\$0") for (field in listFields(receiver)) writes += Write(file, c, origins(field.arguments.firstOrNull()))
+            if (spec?.into == "\$0") for (field in listFields(receiver)) writes += Write(file, c, origins(field.arguments.firstOrNull()), field)
             val extension = callee.parameters.firstOrNull()?.let { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.ExtensionReceiver } == true && callee.name.asString() != "to"
-            if (!isScalar(c.type)) c.arguments.drop(if (extension) 1 else 0).forEach { stored.addAll(origins(it)) }
+            if (!isScalar(c.type) && callee.name.asString() !in PASSING) c.arguments.drop(if (extension) 1 else 0).forEach { stored.addAll(origins(it)) }
             // `found.add(x)`: the list holds the copy; a list that is no local variable passes it on
             val to = origins(receiver)
             for (i in 1 until c.arguments.size) {
@@ -601,25 +651,29 @@ class GoSliceFieldLowering : GoktLowering {
             }
         }
 
-        private fun warn(file: IrFile, w: IrCall) {
+        private fun warn(file: IrFile, w: IrCall, list: IrCall?, map: Boolean) {
             val fe = file.fileEntry
             val setter = w.symbol.owner.correspondingPropertySymbol?.owner
-            val name = (setter ?: (w.arguments.firstOrNull() as? IrCall)?.symbol?.owner?.correspondingPropertySymbol?.owner)?.name?.asString()
+            val name = (list?.symbol?.owner?.correspondingPropertySymbol?.owner ?: setter)?.name?.asString()
             val (does, how) = if (setter != null) "sets" to "`items[i].$name = ...`" else "changes" to "`items[i].$name.${w.symbol.owner.name.asString()}(...)`"
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(w.startOffset) + 1, fe.getColumnNumber(w.startOffset) + 1,
-                "this $does `$name` of a copy: Go holds the structs of this slice by value, and an element read into a variable is a copy (write it at the element, $how, or put the copy back, `items[i] = x`)", warning = true))
+                "this $does `$name` of a copy: " + (if (map) MAP_COPY else "Go holds the structs of this slice by value, and an element read into a variable is a copy (write it at the element, $how, or put the copy back, `items[i] = x`)"), warning = true))
         }
 
-        private fun warn(p: Pass) {
+        private fun warn(p: Pass, map: Boolean) {
             val fe = p.file.fileEntry
             val at = p.call.arguments[p.index]?.takeIf { it.startOffset >= 0 } ?: p.call
             val name = p.call.symbol.owner.name.asString().let { if (it == "invoke") "the function" else "`$it`" }
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at.startOffset) + 1, fe.getColumnNumber(at.startOffset) + 1,
-                "$name changes a copy here: Go holds the structs of this slice by value, and an element read into a variable is a copy (pass the element itself, `items[i]`, or put the copy back, `items[i] = x`)", warning = true))
+                "$name changes a copy here: " + (if (map) MAP_COPY else "Go holds the structs of this slice by value, and an element read into a variable is a copy (pass the element itself, `items[i]`, or put the copy back, `items[i] = x`)"), warning = true))
         }
 
         private companion object {
+            const val MAP_COPY = "Go holds the structs of this map by value, and a value read from it is a copy (put the copy back: `val x = items[k]`, change `x`, `items[k] = x`)"
+            val COPIES = setOf(GoSlices.GET, GoSlices.LIST, GoSlices.MAP_GET)
             val PRINTS = setOf("print", "println")
+            /** `x!!`, `m.getOrDefault(k, x)`: the value is `x` itself, nothing holds it. */
+            val PASSING = setOf("CHECK_NOT_NULL", "getOrDefault")
             /** Types that cannot hold a struct. */
             val SCALARS = setOf("Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Double", "Float", "Boolean", "Char", "String", "Unit").map { "kotlin.$it" }.toSet()
         }
@@ -637,6 +691,11 @@ class GoSliceFieldLowering : GoktLowering {
         /** A variable that the compiler made: a receiver that is evaluated once, the receiver or a parameter of an inlined function or lambda. */
         fun temporary(v: IrVariable): Boolean =
             v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER
+
+        val EQUALS = setOf("EQEQ", "EQEQEQ", "equals")
+
+        /** P-452: the operations of a map that do not look at a value. */
+        val VALUE_FREE = setOf("size", "isEmpty", "isNotEmpty", "containsKey", "contains", "clear", "keys")
 
         /** The operations that do not look at an element (and the ones whose element nobody can use: `removeAt` is a statement, Q63). */
         val ELEMENT_FREE = setOf("size", "isEmpty", "isNotEmpty", "indices", "lastIndex", "clear", "removeAt", "ensureCapacity")

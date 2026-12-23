@@ -15,6 +15,8 @@ import kotlin.io.path.name
  * - a project with `*_test.go` files at its root: `go test -race ./...`,
  * - else the program (`gen/cmd/<name>`) runs and its stdout is compared with `expected.out`.
  *
+ * A project with `expected.warn` is built without the cache, and the warnings of the build (`<file>.kt:<line>:<col>: warning: ...`) must be the lines of that file (P-452).
+ *
  * A project whose third-party modules are not in the Go module cache is SKIPped with the reason (the runs are offline: GOPROXY=off in the Gradle task).
  */
 class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private val exportCheck: Boolean = false, private val determinism: Boolean = false) {
@@ -31,8 +33,10 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         val err = PrintStream(log, true)
         val fixtures = Files.isDirectory(dir.resolve("src/testFixtures/kotlin"))
         val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin")) || fixtures
-        val built = try { build(dir, err, kotlinTests, noCache = false) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
+        val built = try { build(dir, err, kotlinTests, noCache = Files.isRegularFile(dir.resolve("expected.warn"))) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
         if (built != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
+
+        warnings(dir, log.toString())?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "warnings", it) }
 
         val gofmt = GoTool.exec(dir, "gofmt", "-l", "gen")
         if (gofmt.exit != 0 || gofmt.stdout.isNotBlank()) return CaseResult(name, Status.FAIL, FailKind.GOFMT, "gofmt", "gofmt -l gen lists:\n${gofmt.stdout}${gofmt.stderr}")
@@ -276,6 +280,15 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
     }
 
     /** `gokt build` of [dir] (P-252c: the native gokt resolves the project, the JVM of the runner compiles its request), with the tests and `--export-check` of the run. */
+    /** The first difference between the warnings in [log], the output of the build, and `expected.warn`; null when there is none or no such file. */
+    private fun warnings(dir: Path, log: String): String? {
+        val file = dir.resolve("expected.warn")
+        if (!Files.isRegularFile(file)) return null
+        val want = Files.readAllLines(file).filter { it.isNotBlank() }
+        val got = log.lines().filter { ".kt:" in it && ": warning: " in it }
+        return if (want == got) null else "expected (expected.warn)\n${want.joinToString("\n")}\nactual\n${got.joinToString("\n")}"
+    }
+
     private fun build(dir: Path, err: PrintStream, tests: Boolean, noCache: Boolean): Int {
         val args = listOf("build") + (if (tests) listOf("--tests") else emptyList()) + (if (exportCheck) listOf("--export-check") else emptyList()) + (if (noCache) listOf("--no-cache") else emptyList())
         return Cli.execute(args, dir, err, err, env = bindEnv())
