@@ -632,6 +632,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-455 | **Silently wrong.** `val r = s.m.getOrPut(k) { v }` on a nil Go map field writes into a map that nobody has (other writes panic) (found in P-452) | — | scout |
 | [x] | P-460 | **Silently wrong.** `==`, `contains`, `indexOf` on a Go slice field of structs compare fresh copies: never equal (noticed in P-452) | P-443, P-452 | major |
 | [x] | P-461 | **Silently wrong.** A function value in a list is never equal to itself: `==`, `contains`, `indexOf`, `remove` (noticed in P-460, confirmed) | — | scout |
+| [ ] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |
