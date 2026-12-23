@@ -170,8 +170,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code dir="auto">2.seconds</code>, <code dir="auto">nanoseconds</code>, <code dir="auto">microseconds</code>, <code dir="auto">milliseconds</code>, <code dir="auto">minutes</code>, <code dir="auto">hours</code> (<code dir="auto">Int</code>, <code dir="auto">Long</code>)</td>
-<td><code dir="auto">2 * time.Second</code></td>
+<td><code dir="auto">2.seconds</code>, <code dir="auto">nanoseconds</code>, <code dir="auto">microseconds</code>, <code dir="auto">milliseconds</code>, <code dir="auto">minutes</code>, <code dir="auto">hours</code>, <code dir="auto">days</code> (<code dir="auto">Int</code>, <code dir="auto">Long</code>; a day is 24 hours)</td>
+<td><code dir="auto">2 * time.Second</code>; <code dir="auto">7.days</code> is <code dir="auto">time.Hour * time.Duration(24*7)</code></td>
 </tr>
 <tr>
 <td><code dir="auto">background()</code>, <code dir="auto">todo()</code> of <code dir="auto">go.context</code> (the binding, not this package)</td>
@@ -220,6 +220,10 @@
 <tr>
 <td><code dir="auto">AtomicLong</code>, <code dir="auto">AtomicBoolean</code>, <code dir="auto">AtomicRef&lt;T&gt;</code></td>
 <td><code dir="auto">atomic.Int64</code>, <code dir="auto">atomic.Bool</code>, <code dir="auto">atomic.Pointer[T]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">AtomicLong(5)</code>, <code dir="auto">AtomicBoolean(true)</code></td>
+<td>the zero value, then <code dir="auto">Store</code>: <code dir="auto">n := &amp;atomic.Int64{}</code> and <code dir="auto">n.Store(5)</code>; held by pointer, never copied</td>
 </tr>
 </tbody>
 </table>
