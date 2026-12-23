@@ -1,5 +1,6 @@
 package kotlin.test
 
+import gokotlin.internal.GoIntrinsic
 import kotlin.contracts.contract
 
 /**
@@ -228,7 +229,56 @@ public inline fun <T> assertContentEquals(expected: Iterable<T>, actual: Iterabl
     val a = mutableListOf<T>()
     for (x in actual) a.add(x)
     if (e != a) {
-        throw AssertionError("contents differ: expected:<" + e + "> but was:<" + a + ">")
+        throw AssertionError(iterableDifference(e, a))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun <T> assertContentEquals(expected: Array<T>, actual: Array<T>) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.asList(), actual.asList()))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: IntArray, actual: IntArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList(), actual.toList()))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: LongArray, actual: LongArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList(), actual.toList()))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: DoubleArray, actual: DoubleArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList().map { it.toString() }, actual.toList().map { it.toString() }))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: ByteArray, actual: ByteArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList(), actual.toList()))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: CharArray, actual: CharArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList(), actual.toList()))
+    }
+}
+
+/** Asserts that the elements of [actual] equal those of [expected], in order. */
+public inline fun assertContentEquals(expected: BooleanArray, actual: BooleanArray) {
+    if (!(expected contentEquals actual)) {
+        throw AssertionError(arrayDifference(expected.toList(), actual.toList()))
     }
 }
 
@@ -239,107 +289,68 @@ public inline fun <T> assertContentEquals(expected: Iterable<T>, actual: Iterabl
     val a = mutableListOf<T>()
     for (x in actual) a.add(x)
     if (e != a) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + e + "> but was:<" + a + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun <T> assertContentEquals(expected: Array<T>, actual: Array<T>) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + iterableDifference(e, a))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun <T> assertContentEquals(expected: Array<T>, actual: Array<T>, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: IntArray, actual: IntArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.asList(), actual.asList()))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: IntArray, actual: IntArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: LongArray, actual: LongArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList(), actual.toList()))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: LongArray, actual: LongArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: DoubleArray, actual: DoubleArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList(), actual.toList()))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: DoubleArray, actual: DoubleArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: ByteArray, actual: ByteArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList().map { it.toString() }, actual.toList().map { it.toString() }))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: ByteArray, actual: ByteArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: CharArray, actual: CharArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList(), actual.toList()))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: CharArray, actual: CharArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
-    }
-}
-
-/** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun assertContentEquals(expected: BooleanArray, actual: BooleanArray) {
-    if (!(expected contentEquals actual)) {
-        throw AssertionError("contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList(), actual.toList()))
     }
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
 public inline fun assertContentEquals(expected: BooleanArray, actual: BooleanArray, message: String?) {
     if (!(expected contentEquals actual)) {
-        throw AssertionError(messagePrefix(message) + "contents differ: expected:<" + expected.contentToString() + "> but was:<" + actual.contentToString() + ">")
+        throw AssertionError(messagePrefix(message) + arrayDifference(expected.toList(), actual.toList()))
     }
 }
+
+/** The message of kotlin.test for two iterables that differ (`rt.IterableDiff`). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IterableDiff(\$0, \$1)")
+@Suppress("NON_MEMBER_FUNCTION_NO_BODY")
+public fun <T> iterableDifference(expected: List<T>, actual: List<T>): String
+
+/** The message of kotlin.test for two arrays that differ (`rt.ArrayDiff`). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ArrayDiff(\$0, \$1)")
+@Suppress("NON_MEMBER_FUNCTION_NO_BODY")
+public fun <T> arrayDifference(expected: List<T>, actual: List<T>): String
 
 /** Fails for two operands of `assertContentEquals` of which exactly one is null (the messages of kotlin.test); [expected] and [actual] are their texts. */
 public inline fun failNullContents(typeName: String, expected: String?, actual: String?, message: String?): Nothing =
@@ -418,13 +429,13 @@ public inline fun assertContentEquals(expected: BooleanArray?, actual: BooleanAr
     }
 }
 
-/** Asserts that [value] is a [T] and returns it (MQ-005); the message names the value, not the types (gokotlin has no `KClass`). */
+/** Asserts that [value] is a [T] and returns it (MQ-005); the message names the value, not its class as kotlin.test does (no `KClass` of a run-time value). */
 public inline fun <reified T> assertIs(value: Any?, message: String? = null): T {
     contract {
         returns() implies (value is T)
     }
     if (value !is T) {
-        throw AssertionError(messagePrefix(message) + "Expected value to be of the given type, actual <" + value + ">.")
+        throw AssertionError(messagePrefix(message) + "Expected value to be of type <" + T::class.simpleName + ">, actual <" + value + ">.")
     }
     return value
 }

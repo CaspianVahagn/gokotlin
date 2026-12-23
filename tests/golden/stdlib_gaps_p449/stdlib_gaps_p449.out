@@ -17,8 +17,8 @@ true [echo, b]
 3 3 3
 t
 u
-Expected value to be of the given type, actual <Connect>.
-first packet. Expected value to be of the given type, actual <Connect>.
+Expected value to be of type <Publish>, actual <Connect>.
+first packet. Expected value to be of type <Publish>, actual <Connect>.
 passed
 passed
 Expected <null> Array, actual <[1, 2]>.
@@ -27,3 +27,27 @@ passed
 Expected non-null Iterable <[1]>, actual <null>.
 Expected non-null Array <[a]>, actual <null>.
 Expected <null> Array, actual <[1]>.
+Array sizes differ. Expected size is 2, actual size is 1.
+Expected <[1, 2]>, actual <[1]>.
+ints. Array elements differ at index 1. Expected element <2>, actual element <3>.
+Expected <[1, 2]>, actual <[1, 3]>.
+Array elements differ at index 0. Expected element <1>, actual element <2>.
+Expected <[1]>, actual <[2]>.
+Array elements differ at index 1. Expected element <1.0>, actual element <2.0>.
+Expected <[NaN, 1.0]>, actual <[NaN, 2.0]>.
+Array elements differ at index 0. Expected element <a>, actual element <b>.
+Expected <[a]>, actual <[b]>.
+Array elements differ at index 0. Expected element <true>, actual element <false>.
+Expected <[true]>, actual <[false]>.
+Array elements differ at index 1. Expected element <b>, actual element <c>.
+Expected <[a, b]>, actual <[a, c]>.
+Array sizes differ. Expected size is 2, actual size is 1.
+Expected <[1, 2]>, actual <[1]>.
+Iterable elements differ at index 1. Expected element <2>, actual element <3>.
+list. Iterable lengths differ. Expected length is bigger than 1, actual length is 1.
+Iterable lengths differ. Expected length is 1, actual length is bigger than 1.
+Iterable elements differ at index 0. Expected element <1>, actual element <2>.
+removed [2, 3, 4]
+nothing to remove [2, 3, 4]
+false [3, 4]
+[]

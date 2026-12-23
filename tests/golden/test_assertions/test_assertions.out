@@ -16,9 +16,10 @@ expected a non-null value, but was null
 always
 -
 passed
-contents differ: expected:<[1, 2]> but was:<[1, 3]>
+Iterable elements differ at index 1. Expected element <2>, actual element <3>.
 passed
-contents differ: expected:<[a]> but was:<[b]>
+Array elements differ at index 0. Expected element <a>, actual element <b>.
+Expected <[a]>, actual <[b]>.
 boom
 sub
 nothing thrown

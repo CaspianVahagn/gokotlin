@@ -116,6 +116,18 @@ fun asserts() {
     failure { assertContentEquals(arrayOf("a"), names) }
     val ints: IntArray? = null
     failure { assertContentEquals(ints, intArrayOf(1)) }
+    failure { assertContentEquals(intArrayOf(1, 2), intArrayOf(1)) }
+    failure { assertContentEquals(intArrayOf(1, 2), intArrayOf(1, 3), "ints") }
+    failure { assertContentEquals(longArrayOf(1L), longArrayOf(2L)) }
+    failure { assertContentEquals(doubleArrayOf(Double.NaN, 1.0), doubleArrayOf(Double.NaN, 2.0)) }
+    failure { assertContentEquals(charArrayOf('a'), charArrayOf('b')) }
+    failure { assertContentEquals(booleanArrayOf(true), booleanArrayOf(false)) }
+    failure { assertContentEquals(arrayOf("a", "b"), arrayOf("a", "c")) }
+    failure { assertContentEquals(bytes(true), byteArrayOf(1)) }
+    failure { assertContentEquals(listOf(1, 2), listOf(1, 3)) }
+    failure { assertContentEquals(listOf(1, 2), listOf(1), "list") }
+    failure { assertContentEquals(listOf(1), maybeList(true).orEmpty() + 2) }
+    failure { assertContentEquals(maybeList(true), listOf(2)) }
 }
 
 fun main() {
@@ -126,4 +138,16 @@ fun main() {
     removals()
     sets()
     asserts()
+    conditions()
+}
+
+fun conditions() {
+    val xs = mutableListOf(1, 2, 3, 4)
+    if (xs.removeAll { it == 1 }) println("removed $xs")
+    if (!xs.removeAll { it == 1 }) println("nothing to remove $xs")
+    val kept = !xs.retainAll { it > 2 }
+    println("$kept $xs")
+    if (xs.size > 0) xs.retainAll { it > 3 }
+    xs.also { it.removeAll { x -> x > 0 } }
+    println(xs)
 }

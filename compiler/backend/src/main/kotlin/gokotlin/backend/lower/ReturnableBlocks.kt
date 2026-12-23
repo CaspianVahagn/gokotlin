@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isNullableNothing
@@ -780,6 +781,12 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     // ------------------------------------------------------------ 3 + 4: the rewrite
 
     private inner class Transformer : IrElementTransformerVoid() {
+        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+            // before the blocks inside are converted, so that the argument variables only the result read are unread ([collapse])
+            if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) dropDiscardedResult(expression.argument, null)
+            return super.visitTypeOperator(expression)
+        }
+
         override fun visitFunction(declaration: IrFunction): IrStatement {
             functions += declaration
             val r = super.visitFunction(declaration)
@@ -845,6 +852,40 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private fun isRangeType(t: IrType) = t.classFqName?.asString() in RANGE_TYPES
 
     private val RANGE_TYPES = setOf("IntRange", "IntProgression", "LongRange", "LongProgression", "CharRange", "CharProgression").map { "kotlin.ranges.$it" }.toSet()
+
+    /**
+     * P-449: [e] is a statement. The result of an inlined call that nothing reads and that cannot have an effect or panic (a comparison of variables, constants and
+     * sizes: `return size < before` of `removeAll`) is taken out, so that an argument only it read (`before`) is no Go local with a `_ = x`. [target]: the
+     * returnable block around [e] whose last `return` is the value.
+     */
+    private fun dropDiscardedResult(e: IrStatement, target: IrReturnableBlock?) {
+        when (e) {
+            is IrReturnableBlock -> e.statements.lastOrNull()?.let { dropDiscardedResult(it, e) }
+            is IrContainerExpression -> e.statements.lastOrNull()?.let { dropDiscardedResult(it, target) }
+            is IrReturn -> if (target != null && e.returnTargetSymbol == target.symbol) {
+                if (e.value is IrContainerExpression) dropDiscardedResult(e.value, target)
+                else if (isComparisonOfReads(e.value)) e.value = IrGetObjectValueImpl(e.value.startOffset, e.value.endOffset, b.unitType, b.unitClass)
+            }
+            else -> {}
+        }
+    }
+
+    private fun isComparisonOfReads(e: IrExpression): Boolean {
+        fun read(x: IrExpression?): Boolean = when (x) {
+            is IrConst, is IrGetValue -> true
+            is IrTypeOperatorCall -> x.operator == IrTypeOperator.IMPLICIT_CAST && read(x.argument)
+            // the size of a collection: `len` of a receiver that is a value
+            is IrCall -> x.symbol.owner.correspondingPropertySymbol?.owner?.name?.asString() == "size" &&
+                x.symbol.owner.parent.let { (it as? org.jetbrains.kotlin.ir.declarations.IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true } &&
+                x.arguments.all { read(it) }
+            else -> false
+        }
+        if (e !is IrCall) return false
+        val f = e.symbol.owner
+        val comparison = f.symbol in b.lessFunByOperandType.values || f.symbol in b.greaterFunByOperandType.values ||
+            f.symbol in b.lessOrEqualFunByOperandType.values || f.symbol in b.greaterOrEqualFunByOperandType.values
+        return comparison && e.arguments.all { read(it) }
+    }
 
     private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
 

@@ -104,7 +104,7 @@ public inline fun <E> MutableList<E>.removeAll(noinline predicate: (E) -> Boolea
 /** Keeps only the elements for which [predicate] holds; true when one was removed. */
 public inline fun <E> MutableList<E>.retainAll(crossinline predicate: (E) -> Boolean): Boolean = deleteShrinks(size) { element -> !predicate(element) }
 
-// the size before is a parameter, not a local: the inliner drops it where the result is not used
+// the size before is a parameter: where the result is not used, its comparison is dropped (ReturnableBlocks) and with it this unread argument
 @PublishedApi
 internal inline fun <E> MutableList<E>.deleteShrinks(before: Int, noinline predicate: (E) -> Boolean): Boolean {
     deleteWhere(predicate)

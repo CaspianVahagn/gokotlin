@@ -221,7 +221,7 @@ func main() {
 //line test_assertions.kt:39:23
 		{
 //line test_assertions.kt:39:23
-			e_1 := &[]int{}
+			e_1 := []int{}
 //line test_assertions.kt:39:23
 			_t3 := _t1.Iterator()
 //line test_assertions.kt:39:23
@@ -229,10 +229,10 @@ func main() {
 //line test_assertions.kt:39:23
 				x := _t3.Next()
 //line test_assertions.kt:39:23
-				*e_1 = append(*e_1, x)
+				e_1 = append(e_1, x)
 			}
 //line test_assertions.kt:39:23
-			a := &[]int{}
+			a := []int{}
 //line test_assertions.kt:39:23
 			_t4 := _t2.Iterator()
 //line test_assertions.kt:39:23
@@ -240,12 +240,12 @@ func main() {
 //line test_assertions.kt:39:23
 				x_1 := _t4.Next()
 //line test_assertions.kt:39:23
-				*a = append(*a, x_1)
+				a = append(a, x_1)
 			}
 //line test_assertions.kt:39:23
 			if !rt.Equals(e_1, a) {
 //line test_assertions.kt:39:23
-				panic(rt.NewAssertionError(rt.Ptr("contents differ: expected:<"+rt.ToString(e_1)+"> but was:<"+rt.ToString(a)+">"), nil))
+				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e_1, a)), nil))
 			}
 		}
 	}))
@@ -258,7 +258,7 @@ func main() {
 //line test_assertions.kt:40:23
 		{
 //line test_assertions.kt:40:23
-			e_2 := &[]int{}
+			e_2 := []int{}
 //line test_assertions.kt:40:23
 			_t3 := _t1.Iterator()
 //line test_assertions.kt:40:23
@@ -266,10 +266,10 @@ func main() {
 //line test_assertions.kt:40:23
 				x := _t3.Next()
 //line test_assertions.kt:40:23
-				*e_2 = append(*e_2, x)
+				e_2 = append(e_2, x)
 			}
 //line test_assertions.kt:40:23
-			a := &[]int{}
+			a := []int{}
 //line test_assertions.kt:40:23
 			_t4 := _t2.Iterator()
 //line test_assertions.kt:40:23
@@ -277,12 +277,12 @@ func main() {
 //line test_assertions.kt:40:23
 				x_2 := _t4.Next()
 //line test_assertions.kt:40:23
-				*a = append(*a, x_2)
+				a = append(a, x_2)
 			}
 //line test_assertions.kt:40:23
 			if !rt.Equals(e_2, a) {
 //line test_assertions.kt:40:23
-				panic(rt.NewAssertionError(rt.Ptr("contents differ: expected:<"+rt.ToString(e_2)+"> but was:<"+rt.ToString(a)+">"), nil))
+				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e_2, a)), nil))
 			}
 		}
 	}))
@@ -295,7 +295,7 @@ func main() {
 //line test_assertions.kt:41:23
 		if !slices.Equal(_t1, _t2) {
 //line test_assertions.kt:41:23
-			panic(rt.NewAssertionError(rt.Ptr("contents differ: expected:<"+rt.ToString(_t1)+"> but was:<"+rt.ToString(_t2)+">"), nil))
+			panic(rt.NewAssertionError(rt.Ptr(rt.ArrayDiff(append([]int{}, _t1...), append([]int{}, _t2...))), nil))
 		}
 	}))
 //line test_assertions.kt:42:5
@@ -307,7 +307,7 @@ func main() {
 //line test_assertions.kt:42:23
 		if !rt.Equals(_t1, _t2) {
 //line test_assertions.kt:42:23
-			panic(rt.NewAssertionError(rt.Ptr("contents differ: expected:<"+rt.ToString(_t1)+"> but was:<"+rt.ToString(_t2)+">"), nil))
+			panic(rt.NewAssertionError(rt.Ptr(rt.ArrayDiff(_t1, _t2)), nil))
 		}
 	}))
 //line test_assertions.kt:44:13
