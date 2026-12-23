@@ -13,23 +13,24 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line concurrent_named_imports.kt:37:9
+//line concurrent_named_imports.kt:38:9
 func Twice(ctx context.Context, n int) int {
-//line concurrent_named_imports.kt:37:39
+//line concurrent_named_imports.kt:38:39
 	return n * 2
 }
 
-//line concurrent_named_imports.kt:39:1
+//line concurrent_named_imports.kt:40:1
 func main() {
-//line concurrent_named_imports.kt:39:1
+//line concurrent_named_imports.kt:40:1
 	defer rt.Uncaught()
 	fmt.Println(time.Nanosecond*1 + time.Microsecond*2 + time.Millisecond*3)
 	fmt.Println(time.Second*1 + time.Minute*2 + time.Hour*1)
+	fmt.Println(time.Hour * time.Duration(24*2))
 	root := context.Background()
 	c1, stop1 := context.WithCancel(root)
 	c2, stop2 := context.WithTimeout(root, time.Hour*1)
 	_t1 := rt.Ptr(time.Now().Add(time.Hour * 1))
-//line concurrent_named_imports.kt:45:5
+//line concurrent_named_imports.kt:47:5
 	c3, stop3 := context.WithDeadline(root, *_t1)
 	c4 := context.WithValue(root, "k", "v")
 	c5, stop5 := context.WithCancel(root)
@@ -40,61 +41,61 @@ func main() {
 	fmt.Println(rt.ToString(c8.Value("k")))
 	fmt.Println(strconv.FormatBool(c1.Err() == nil) + " " + strconv.FormatBool(c2.Err() == nil) + " " + strconv.FormatBool(c3.Err() == nil))
 	stop1()
-//line concurrent_named_imports.kt:54:14
+//line concurrent_named_imports.kt:56:14
 	stop2()
-//line concurrent_named_imports.kt:54:23
+//line concurrent_named_imports.kt:56:23
 	stop3()
-//line concurrent_named_imports.kt:54:32
+//line concurrent_named_imports.kt:56:32
 	stop5()
-//line concurrent_named_imports.kt:54:41
+//line concurrent_named_imports.kt:56:41
 	stop6()
-//line concurrent_named_imports.kt:54:50
+//line concurrent_named_imports.kt:56:50
 	stop7()
 	fmt.Println(strconv.FormatBool(c1.Err() != nil) + " " + strconv.FormatBool(c5.Err() != nil) + " " + strconv.FormatBool(c6.Err() != nil) + " " + strconv.FormatBool(c7.Err() != nil))
-//line concurrent_named_imports.kt:57:5
+//line concurrent_named_imports.kt:59:5
 	mu := &sync.Mutex{}
 	rw := &sync.RWMutex{}
 	once := &sync.Once{}
 	n := 0
 	mu.Lock()
-//line concurrent_named_imports.kt:61:8
+//line concurrent_named_imports.kt:63:8
 	func() {
-//line concurrent_named_imports.kt:61:8
+//line concurrent_named_imports.kt:63:8
 		defer mu.Unlock()
-//line concurrent_named_imports.kt:61:19
+//line concurrent_named_imports.kt:63:19
 		n++
-//line concurrent_named_imports.kt:61:8
+//line concurrent_named_imports.kt:63:8
 	}()
 	rw.Lock()
-//line concurrent_named_imports.kt:62:8
+//line concurrent_named_imports.kt:64:8
 	func() {
-//line concurrent_named_imports.kt:62:8
+//line concurrent_named_imports.kt:64:8
 		defer rw.Unlock()
-//line concurrent_named_imports.kt:62:19
-		n++
-//line concurrent_named_imports.kt:62:8
-	}()
-	rw.RLock()
-//line concurrent_named_imports.kt:63:8
-	func() {
-//line concurrent_named_imports.kt:63:8
-		defer rw.RUnlock()
-//line concurrent_named_imports.kt:63:20
-		n++
-//line concurrent_named_imports.kt:63:8
-	}()
-	once.Do(func() {
 //line concurrent_named_imports.kt:64:19
 		n++
-	})
-//line concurrent_named_imports.kt:65:10
+//line concurrent_named_imports.kt:64:8
+	}()
+	rw.RLock()
+//line concurrent_named_imports.kt:65:8
+	func() {
+//line concurrent_named_imports.kt:65:8
+		defer rw.RUnlock()
+//line concurrent_named_imports.kt:65:20
+		n++
+//line concurrent_named_imports.kt:65:8
+	}()
 	once.Do(func() {
-//line concurrent_named_imports.kt:65:19
+//line concurrent_named_imports.kt:66:19
 		n++
 	})
-//line concurrent_named_imports.kt:66:5
-	fmt.Println(n)
+//line concurrent_named_imports.kt:67:10
+	once.Do(func() {
+//line concurrent_named_imports.kt:67:19
+		n++
+	})
 //line concurrent_named_imports.kt:68:5
+	fmt.Println(n)
+//line concurrent_named_imports.kt:70:5
 	hits := &atomic.Int64{}
 	flag := &atomic.Bool{}
 	ref := &atomic.Pointer[string]{}
@@ -102,77 +103,77 @@ func main() {
 	flag.Store(true)
 	ref.Store(rt.Ptr("r"))
 	fmt.Println(strconv.FormatInt(hits.Load(), 10) + " " + strconv.FormatBool(flag.Load()) + " " + rt.StrString(ref.Load()))
-//line concurrent_named_imports.kt:76:5
+//line concurrent_named_imports.kt:78:5
 	total := &atomic.Int64{}
 	{
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 		g := rt.NewGroup(root)
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 		func() {
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 			defer func() {
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 				g.Release()
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 			}()
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 			gctx := g.Context()
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 			_ = gctx
 			g.Go(func() {
-//line concurrent_named_imports.kt:78:20
+//line concurrent_named_imports.kt:80:20
 				total.Add(1)
 			})
-//line concurrent_named_imports.kt:79:9
+//line concurrent_named_imports.kt:81:9
 			g.Go(func() {
-//line concurrent_named_imports.kt:79:20
+//line concurrent_named_imports.kt:81:20
 				total.Add(2)
 			})
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 			g.Wait()
-//line concurrent_named_imports.kt:77:5
+//line concurrent_named_imports.kt:79:5
 		}()
 	}
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 	{
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 		g_1 := rt.NewGroup(context.Background())
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 		func() {
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 			defer func() {
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 				g_1.Release()
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 			}()
 			g_1.Go(func() {
-//line concurrent_named_imports.kt:82:20
+//line concurrent_named_imports.kt:84:20
 				total.Add(4)
 			})
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 			g_1.Wait()
-//line concurrent_named_imports.kt:81:5
+//line concurrent_named_imports.kt:83:5
 		}()
 	}
-//line concurrent_named_imports.kt:84:5
+//line concurrent_named_imports.kt:86:5
 	g := rt.NewGroup(root)
 	g.Go(func() {
-//line concurrent_named_imports.kt:85:18
+//line concurrent_named_imports.kt:87:18
 		total.Add(8)
 	})
-//line concurrent_named_imports.kt:86:7
+//line concurrent_named_imports.kt:88:7
 	g.Wait()
 	fmt.Println(total.Load())
-//line concurrent_named_imports.kt:89:5
+//line concurrent_named_imports.kt:91:5
 	t := time.NewTicker(time.Millisecond * 1)
 	ticks := 0
 	for ticks < 2 {
 		select {
 		case <-t.C:
-//line concurrent_named_imports.kt:93:25
+//line concurrent_named_imports.kt:95:25
 			ticks++
 		case <-time.After(time.Second * 5):
-//line concurrent_named_imports.kt:94:34
+//line concurrent_named_imports.kt:96:34
 			ticks = 99
 		}
 	}
@@ -182,10 +183,10 @@ func main() {
 	answer := ""
 	select {
 	case <-done.Done():
-//line concurrent_named_imports.kt:102:24
+//line concurrent_named_imports.kt:104:24
 		answer = "done"
 	case <-time.After(time.Second * 5):
-//line concurrent_named_imports.kt:103:30
+//line concurrent_named_imports.kt:105:30
 		answer = "timeout"
 	}
 	fmt.Println(strconv.Itoa(ticks) + " " + answer)

@@ -11,6 +11,7 @@ import gokotlin.concurrent.contextWithCancel
 import gokotlin.concurrent.contextWithDeadline
 import gokotlin.concurrent.contextWithTimeout
 import gokotlin.concurrent.contextWithValue
+import gokotlin.concurrent.days
 import gokotlin.concurrent.doOnce
 import gokotlin.concurrent.group
 import gokotlin.concurrent.hours
@@ -39,6 +40,7 @@ suspend fun twice(n: Int): Int = n * 2
 fun main() {
     println(1.nanoseconds + 2.microseconds + 3.milliseconds)
     println(1.seconds + 2.minutes + 1L.hours)
+    println(2.days)
     val root = background()
     val (c1, stop1) = root.withCancel()
     val (c2, stop2) = root.withTimeout(1.hours)
