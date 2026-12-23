@@ -106,16 +106,9 @@ func ParseAdd(args []string) *AddOptions {
 //line ../../../src/main/kotlin/Add.kt:49:33
 				var _t2 *string
 //line ../../../src/main/kotlin/Add.kt:49:33
-				for {
-//line ../../../src/main/kotlin/Add.kt:49:33
-					if _t1 < 0 || _t1 >= len(args) {
-//line ../../../src/main/kotlin/Add.kt:49:33
-						break
-					}
+				if _t1 >= 0 && _t1 < len(args) {
 //line ../../../src/main/kotlin/Add.kt:49:33
 					_t2 = rt.Ptr(args[_t1])
-//line ../../../src/main/kotlin/Add.kt:49:33
-					break
 				}
 //line ../../../src/main/kotlin/Add.kt:49:17
 				next := _t2
@@ -147,16 +140,9 @@ func ParseAdd(args []string) *AddOptions {
 	}
 	var _t3 *string
 //line ../../../src/main/kotlin/Add.kt:72:27
-	for {
-//line ../../../src/main/kotlin/Add.kt:72:27
-		if len(positional) == 0 {
-//line ../../../src/main/kotlin/Add.kt:72:27
-			break
-		}
+	if len(positional) != 0 {
 //line ../../../src/main/kotlin/Add.kt:72:27
 		_t3 = rt.Ptr(positional[0])
-//line ../../../src/main/kotlin/Add.kt:72:27
-		break
 	}
 //line ../../../src/main/kotlin/Add.kt:72:5
 	kind := _t3
@@ -749,8 +735,7 @@ func RunAdd(o *AddOptions, cwd string) int {
 	own := FindProjectRoot(cwd)
 	var rel *string
 //line ../../../src/main/kotlin/Add.kt:281:19
-	if own == nil || rt.EqVal(own, root) {
-	} else {
+	if !(own == nil || rt.EqVal(own, root)) {
 //line ../../../src/main/kotlin/Add.kt:281:78
 		_t2 := rt.ResultOf(filepath.Rel(root, *own))
 //line ../../../src/main/kotlin/Add.kt:281:78

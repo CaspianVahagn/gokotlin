@@ -29,14 +29,12 @@ func (r *Runes) ReadRune_() (rune, int) {
 //line go_twin_pair_results_kept.kt:11:28
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
 	}
-//line go_twin_pair_results_kept.kt:12:16
-	_t1 := r.s
 //line go_twin_pair_results_kept.kt:12:18
-	_t2 := r.i
+	_t1 := r.i
 //line go_twin_pair_results_kept.kt:12:18
-	r.i = _t2 + 1
+	r.i = _t1 + 1
 //line go_twin_pair_results_kept.kt:12:9
-	return strutil.CharAt(_t1, _t2), 1
+	return strutil.CharAt(r.s, _t1), 1
 }
 
 //line go_twin_pair_results_kept.kt:10:14

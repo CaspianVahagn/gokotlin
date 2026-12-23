@@ -138,27 +138,16 @@ func Describe[T any](xs rt.Iterable[T]) string {
 //line iterable_everyday_calls.kt:36:1
 func FirstOf[T any](xs rt.Iterable[T]) T {
 //line iterable_everyday_calls.kt:36:42
-	var _t1 T
+	_t1 := xs.Iterator()
 //line iterable_everyday_calls.kt:36:42
-loop:
+	for _t1.HasNext() {
 //line iterable_everyday_calls.kt:36:42
-	for {
+		element := _t1.Next()
 //line iterable_everyday_calls.kt:36:42
-		_t2 := xs.Iterator()
-//line iterable_everyday_calls.kt:36:42
-		for _t2.HasNext() {
-//line iterable_everyday_calls.kt:36:42
-			element := _t2.Next()
-//line iterable_everyday_calls.kt:36:42
-			_t1 = element
-//line iterable_everyday_calls.kt:36:42
-			break loop
-		}
-//line iterable_everyday_calls.kt:36:42
-		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+		return element
 	}
-//line iterable_everyday_calls.kt:36:49
-	return _t1
+//line iterable_everyday_calls.kt:36:42
+	panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 }
 
 //line iterable_everyday_calls.kt:37:1
@@ -1155,13 +1144,11 @@ func (i *iteratorObj1) HasNext() bool {
 //line iterable_everyday_calls.kt:19:18
 func (i *iteratorObj1) Next() int {
 	i.outer.HandedOut++
-	_t1 := i.outer.items
+	_t1 := i.At
 //line iterable_everyday_calls.kt:21:26
-	_t2 := i.At
-//line iterable_everyday_calls.kt:21:26
-	i.At = _t2 + 1
+	i.At = _t1 + 1
 //line iterable_everyday_calls.kt:21:13
-	return _t1[_t2]
+	return i.outer.items[_t1]
 }
 
 //line iterable_everyday_calls.kt:27:46

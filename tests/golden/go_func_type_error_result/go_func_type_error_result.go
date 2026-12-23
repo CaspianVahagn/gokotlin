@@ -341,19 +341,17 @@ func Numbered(fsys fs.FS) []int {
 					}
 //line go_func_type_error_result.kt:143:17
 				}()
-				_t3 := len(path)
-//line go_func_type_error_result.kt:144:28
-				var _t4 int
+				var _t3 int
 //line go_func_type_error_result.kt:144:32
 				if d.IsDir() {
 //line go_func_type_error_result.kt:144:43
-					_t4 = 0
+					_t3 = 0
 				} else {
 //line go_func_type_error_result.kt:144:50
-					_t4 = 1
+					_t3 = 1
 				}
 //line go_func_type_error_result.kt:144:13
-				_t1 = _t3 / _t4
+				_t1 = len(path) / _t3
 //line go_func_type_error_result.kt:143:17
 			}()
 //line go_func_type_error_result.kt:143:9

@@ -93,12 +93,10 @@ func (i *iteratorObj1) HasNext() bool {
 
 //line pair_collection_components.kt:7:18
 func (i *iteratorObj1) Next() int {
-//line pair_collection_components.kt:7:36
-	_t1 := i.outer.xs
 //line pair_collection_components.kt:7:39
-	_t2 := i.I
+	_t1 := i.I
 //line pair_collection_components.kt:7:39
-	i.I = _t2 + 1
+	i.I = _t1 + 1
 //line pair_collection_components.kt:7:43
-	return _t1[_t2]
+	return i.outer.xs[_t1]
 }

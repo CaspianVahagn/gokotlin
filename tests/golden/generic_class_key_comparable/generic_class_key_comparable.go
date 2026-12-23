@@ -29,24 +29,22 @@ func NewRegistry[K comparable]() *Registry[K] {
 //line generic_class_key_comparable.kt:7:5
 func (r *Registry[K]) Add(k K) {
 	r.seen[k] = struct{}{}
-	_t1 := r.counts
+	_t1, ok := r.counts[k]
 //line generic_class_key_comparable.kt:9:22
-	_t2, ok := r.counts[k]
-//line generic_class_key_comparable.kt:9:22
-	var _t3 int
+	var _t2 int
 //line generic_class_key_comparable.kt:9:22
 	if !ok {
 //line generic_class_key_comparable.kt:9:35
-		_t3 = 0
+		_t2 = 0
 	} else {
 //line generic_class_key_comparable.kt:9:22
-		_t3 = _t2
+		_t2 = _t1
 	}
 //line generic_class_key_comparable.kt:9:9
-	_t1[k] = _t3 + 1
-	_t4 := r.order
+	r.counts[k] = _t2 + 1
+	_t3 := r.order
 //line generic_class_key_comparable.kt:10:15
-	*_t4 = append(*_t4, k)
+	*_t3 = append(*_t3, k)
 }
 
 //line generic_class_key_comparable.kt:13:5

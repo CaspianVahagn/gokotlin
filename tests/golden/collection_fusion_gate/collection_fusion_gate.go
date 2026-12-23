@@ -112,18 +112,12 @@ func main() {
 	for _, it := range _t3 {
 //line collection_fusion_gate.kt:31:29
 		var _t4 bool
-//line collection_fusion_gate.kt:31:29
-		for {
-			if it > 1 {
+		if it > 1 {
 //line collection_fusion_gate.kt:32:35
-				_t4 = true
-//line collection_fusion_gate.kt:32:21
-				break
-			}
+			_t4 = true
+		} else {
 //line collection_fusion_gate.kt:33:9
 			_t4 = false
-//line collection_fusion_gate.kt:31:29
-			break
 		}
 //line collection_fusion_gate.kt:31:29
 		if _t4 {

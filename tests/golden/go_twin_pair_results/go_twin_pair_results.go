@@ -31,14 +31,12 @@ func (r *Runes) ReadRune_() (rune, int) {
 //line go_twin_pair_results.kt:14:28
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
 	}
-//line go_twin_pair_results.kt:15:16
-	_t1 := r.s
 //line go_twin_pair_results.kt:15:18
-	_t2 := r.i
+	_t1 := r.i
 //line go_twin_pair_results.kt:15:18
-	r.i = _t2 + 1
+	r.i = _t1 + 1
 //line go_twin_pair_results.kt:15:9
-	return strutil.CharAt(_t1, _t2), 1
+	return strutil.CharAt(r.s, _t1), 1
 }
 
 //line go_twin_pair_results.kt:13:14
@@ -175,14 +173,12 @@ func (l *LettersBase) ReadRune_() (rune, int) {
 //line go_twin_pair_results.kt:44:28
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
 	}
-//line go_twin_pair_results.kt:45:21
-	_t1 := l.s
 //line go_twin_pair_results.kt:45:23
-	_t2 := l.i_
+	_t1 := l.i_
 //line go_twin_pair_results.kt:45:23
-	l.i_ = _t2 + 1
+	l.i_ = _t1 + 1
 //line go_twin_pair_results.kt:45:9
-	return strutil.CharAt(_t1, _t2), 1
+	return strutil.CharAt(l.s, _t1), 1
 }
 
 //line go_twin_pair_results.kt:49:5

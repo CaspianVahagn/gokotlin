@@ -61,14 +61,12 @@ func (l *ListIt[T]) HasNext() bool {
 
 //line user_iterable_interfaces.kt:16:14
 func (l *ListIt[T]) Next() T {
-//line user_iterable_interfaces.kt:16:30
-	_t1 := l.items
 //line user_iterable_interfaces.kt:16:36
-	_t2 := l.at
+	_t1 := l.at
 //line user_iterable_interfaces.kt:16:36
-	l.at = _t2 + 1
+	l.at = _t1 + 1
 //line user_iterable_interfaces.kt:16:41
-	return _t1[_t2]
+	return l.items[_t1]
 }
 
 type Squares interface {
@@ -290,14 +288,12 @@ func (c *Cur) HasNext() bool {
 
 //line user_iterable_interfaces.kt:73:14
 func (c *Cur) Next() *Sq {
-//line user_iterable_interfaces.kt:73:31
-	_t1 := c.items
 //line user_iterable_interfaces.kt:73:37
-	_t2 := c.at
+	_t1 := c.at
 //line user_iterable_interfaces.kt:73:37
-	c.at = _t2 + 1
+	c.at = _t1 + 1
 //line user_iterable_interfaces.kt:73:42
-	return _t1[_t2]
+	return c.items[_t1]
 }
 
 //line user_iterable_interfaces.kt:69:1

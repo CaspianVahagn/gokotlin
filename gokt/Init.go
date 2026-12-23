@@ -114,16 +114,9 @@ func ParseInit(args []string) *InitOptions {
 			i++
 			var _t1 *string
 //line ../../../src/main/kotlin/Init.kt:66:26
-			for {
-//line ../../../src/main/kotlin/Init.kt:66:26
-				if i < 0 || i >= len(args) {
-//line ../../../src/main/kotlin/Init.kt:66:26
-					break
-				}
+			if i >= 0 && i < len(args) {
 //line ../../../src/main/kotlin/Init.kt:66:26
 				_t1 = rt.Ptr(args[i])
-//line ../../../src/main/kotlin/Init.kt:66:26
-				break
 			}
 //line ../../../src/main/kotlin/Init.kt:66:13
 			v := _t1

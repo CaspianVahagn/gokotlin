@@ -52,237 +52,155 @@ func ColorValueOf(name string) Color {
 //line inline_returnable_tail.kt:12:1
 func P(a bool, c bool) int {
 //line inline_returnable_tail.kt:12:38
-	var _t1 int
+	if a {
 //line inline_returnable_tail.kt:12:38
-	for {
-//line inline_returnable_tail.kt:12:38
-		if a {
-//line inline_returnable_tail.kt:12:38
-			_t1 = 1
-//line inline_returnable_tail.kt:12:38
-			break
-		}
-//line inline_returnable_tail.kt:12:38
-		if c {
-//line inline_returnable_tail.kt:12:38
-			_t1 = 2
-		} else {
-//line inline_returnable_tail.kt:12:38
-			_t1 = 3
-		}
-//line inline_returnable_tail.kt:12:38
-		break
+		return 1
 	}
-//line inline_returnable_tail.kt:12:48
-	return _t1
+//line inline_returnable_tail.kt:12:38
+	if c {
+//line inline_returnable_tail.kt:12:38
+		return 2
+	}
+//line inline_returnable_tail.kt:12:38
+	return 3
 }
 
 //line inline_returnable_tail.kt:87:1
 func G(n int) string {
 //line inline_returnable_tail.kt:87:25
-	var _t1 string
+	if n < 0 {
 //line inline_returnable_tail.kt:87:25
-	for {
-//line inline_returnable_tail.kt:87:25
-		if n < 0 {
-//line inline_returnable_tail.kt:87:25
-			_t1 = "negative"
-//line inline_returnable_tail.kt:87:25
-			break
-		}
-//line inline_returnable_tail.kt:87:25
-		if n == 0 {
-//line inline_returnable_tail.kt:87:25
-			_t1 = "zero"
-		} else if n < 10 {
-//line inline_returnable_tail.kt:87:25
-			_t1 = "small"
-		} else {
-//line inline_returnable_tail.kt:87:25
-			_t1 = "big"
-		}
-//line inline_returnable_tail.kt:87:25
-		break
+		return "negative"
 	}
-//line inline_returnable_tail.kt:87:33
-	return _t1
+//line inline_returnable_tail.kt:87:25
+	if n == 0 {
+//line inline_returnable_tail.kt:87:25
+		return "zero"
+	}
+//line inline_returnable_tail.kt:87:25
+	if n < 10 {
+//line inline_returnable_tail.kt:87:25
+		return "small"
+	}
+//line inline_returnable_tail.kt:87:25
+	return "big"
 }
 
 //line inline_returnable_tail.kt:88:1
 func N(a bool, c bool, d bool) int {
 //line inline_returnable_tail.kt:88:50
-	var _t1 int
+	if a {
 //line inline_returnable_tail.kt:88:50
-	for {
-//line inline_returnable_tail.kt:88:50
-		if a {
-//line inline_returnable_tail.kt:88:50
-			_t1 = 1
-//line inline_returnable_tail.kt:88:50
-			break
-		}
-//line inline_returnable_tail.kt:88:50
-		if c {
-//line inline_returnable_tail.kt:88:50
-			_t1 = 2
-		} else {
-//line inline_returnable_tail.kt:88:50
-			fmt.Println("not c")
-//line inline_returnable_tail.kt:88:50
-			if d {
-//line inline_returnable_tail.kt:88:50
-				_t1 = 3
-			} else {
-//line inline_returnable_tail.kt:88:50
-				_t1 = 4
-			}
-		}
-//line inline_returnable_tail.kt:88:50
-		break
+		return 1
 	}
-//line inline_returnable_tail.kt:88:65
-	return _t1
+//line inline_returnable_tail.kt:88:50
+	if c {
+//line inline_returnable_tail.kt:88:50
+		return 2
+	}
+//line inline_returnable_tail.kt:88:50
+	fmt.Println("not c")
+//line inline_returnable_tail.kt:88:50
+	if d {
+//line inline_returnable_tail.kt:88:50
+		return 3
+	}
+//line inline_returnable_tail.kt:88:50
+	return 4
 }
 
 //line inline_returnable_tail.kt:89:1
 func Ei(a bool, c bool, d bool) int {
 //line inline_returnable_tail.kt:89:51
-	var _t1 int
+	if a {
 //line inline_returnable_tail.kt:89:51
-	for {
-//line inline_returnable_tail.kt:89:51
-		if a {
-//line inline_returnable_tail.kt:89:51
-			_t1 = 1
-//line inline_returnable_tail.kt:89:51
-			break
-		}
-//line inline_returnable_tail.kt:89:51
-		if c {
-//line inline_returnable_tail.kt:89:51
-			_t1 = 2
-		} else if d {
-//line inline_returnable_tail.kt:89:51
-			_t1 = 3
-		} else {
-//line inline_returnable_tail.kt:89:51
-			_t1 = 4
-		}
-//line inline_returnable_tail.kt:89:51
-		break
+		return 1
 	}
-//line inline_returnable_tail.kt:89:66
-	return _t1
+//line inline_returnable_tail.kt:89:51
+	if c {
+//line inline_returnable_tail.kt:89:51
+		return 2
+	}
+//line inline_returnable_tail.kt:89:51
+	if d {
+//line inline_returnable_tail.kt:89:51
+		return 3
+	}
+//line inline_returnable_tail.kt:89:51
+	return 4
 }
 
 //line inline_returnable_tail.kt:90:1
 func W(skip bool, c Color) int {
 //line inline_returnable_tail.kt:90:39
-	var _t1 int
+	if skip {
 //line inline_returnable_tail.kt:90:39
-	for {
-//line inline_returnable_tail.kt:90:39
-		if skip {
-//line inline_returnable_tail.kt:90:39
-			_t1 = 0
-//line inline_returnable_tail.kt:90:39
-			break
-		}
-//line inline_returnable_tail.kt:90:39
-		switch c {
-		case ColorRed:
-//line inline_returnable_tail.kt:90:39
-			_t1 = 10
-		case ColorGreen:
-//line inline_returnable_tail.kt:90:39
-			_t1 = 20
-		case ColorBlue:
-//line inline_returnable_tail.kt:90:39
-			_t1 = 30
-		}
-//line inline_returnable_tail.kt:90:39
-		break
+		return 0
 	}
-//line inline_returnable_tail.kt:90:54
-	return _t1
+//line inline_returnable_tail.kt:90:39
+	switch c {
+	case ColorRed:
+//line inline_returnable_tail.kt:90:39
+		return 10
+	case ColorGreen:
+//line inline_returnable_tail.kt:90:39
+		return 20
+	default:
+//line inline_returnable_tail.kt:90:39
+		return 30
+	}
 }
 
 //line inline_returnable_tail.kt:91:1
 func Ch(a bool, c bool) int {
 //line inline_returnable_tail.kt:91:39
-	var _t1 int
+	if a {
 //line inline_returnable_tail.kt:91:39
-	for {
-//line inline_returnable_tail.kt:91:39
-		if a {
-//line inline_returnable_tail.kt:91:39
-			_t1 = 1
-//line inline_returnable_tail.kt:91:39
-			break
-		}
-//line inline_returnable_tail.kt:91:39
-		if c {
-//line inline_returnable_tail.kt:91:39
-			_t1 = 2
-		} else {
-//line inline_returnable_tail.kt:91:39
-			panic(rt.NewIllegalStateException(rt.Ptr("not c"), nil))
-		}
-//line inline_returnable_tail.kt:91:39
-		break
+		return 1
 	}
-//line inline_returnable_tail.kt:91:52
-	return _t1
+//line inline_returnable_tail.kt:91:39
+	if c {
+//line inline_returnable_tail.kt:91:39
+		return 2
+	}
+//line inline_returnable_tail.kt:91:39
+	panic(rt.NewIllegalStateException(rt.Ptr("not c"), nil))
 }
 
 //line inline_returnable_tail.kt:92:1
 func F(a bool, c bool) int {
 //line inline_returnable_tail.kt:92:38
-	var _t1 int
+	if a {
 //line inline_returnable_tail.kt:92:38
-	for {
-//line inline_returnable_tail.kt:92:38
-		if a {
-//line inline_returnable_tail.kt:92:38
-			_t1 = 1
-//line inline_returnable_tail.kt:92:38
-			break
-		}
-//line inline_returnable_tail.kt:92:38
-		if c {
-//line inline_returnable_tail.kt:92:38
-			panic(rt.NewIllegalStateException(rt.Ptr("c"), nil))
-		}
-//line inline_returnable_tail.kt:92:38
-		panic(rt.NewIllegalArgumentException(rt.Ptr("not c"), nil))
+		return 1
 	}
-//line inline_returnable_tail.kt:92:51
-	return _t1
+//line inline_returnable_tail.kt:92:38
+	if c {
+//line inline_returnable_tail.kt:92:38
+		panic(rt.NewIllegalStateException(rt.Ptr("c"), nil))
+	}
+//line inline_returnable_tail.kt:92:38
+	panic(rt.NewIllegalArgumentException(rt.Ptr("not c"), nil))
 }
 
 //line inline_returnable_tail.kt:93:1
 func S(a bool, c bool) {
 //line inline_returnable_tail.kt:93:33
-	for {
+	if a {
 //line inline_returnable_tail.kt:93:33
-		if a {
+		fmt.Println("say a")
 //line inline_returnable_tail.kt:93:33
-			fmt.Println("say a")
-//line inline_returnable_tail.kt:93:33
-			break
-		}
-//line inline_returnable_tail.kt:93:33
-		if c {
-//line inline_returnable_tail.kt:93:33
-			fmt.Println("say c")
-//line inline_returnable_tail.kt:93:33
-			break
-		}
-//line inline_returnable_tail.kt:93:33
-		fmt.Println("say not c")
-//line inline_returnable_tail.kt:93:33
-		break
+		return
 	}
+//line inline_returnable_tail.kt:93:33
+	if c {
+//line inline_returnable_tail.kt:93:33
+		fmt.Println("say c")
+//line inline_returnable_tail.kt:93:33
+		return
+	}
+//line inline_returnable_tail.kt:93:33
+	fmt.Println("say not c")
 }
 
 //line inline_returnable_tail.kt:94:1
@@ -320,14 +238,10 @@ func Counted(a bool, answer bool) string {
 	calls := 0
 	var _t1 string
 //line inline_returnable_tail.kt:98:13
-	for {
+	if a {
 //line inline_returnable_tail.kt:98:13
-		if a {
-//line inline_returnable_tail.kt:98:13
-			_t1 = "a"
-//line inline_returnable_tail.kt:98:13
-			break
-		}
+		_t1 = "a"
+	} else {
 //line inline_returnable_tail.kt:98:25
 		calls++
 //line inline_returnable_tail.kt:98:13
@@ -338,8 +252,6 @@ func Counted(a bool, answer bool) string {
 //line inline_returnable_tail.kt:98:13
 			_t1 = "no"
 		}
-//line inline_returnable_tail.kt:98:13
-		break
 	}
 //line inline_returnable_tail.kt:98:5
 	r := _t1
@@ -351,48 +263,30 @@ func Sum(a bool, c bool) int {
 //line inline_returnable_tail.kt:103:40
 	var _t1 int
 //line inline_returnable_tail.kt:103:40
-	for {
+	if a {
 //line inline_returnable_tail.kt:103:40
-		if a {
+		_t1 = 1
+	} else if c {
 //line inline_returnable_tail.kt:103:40
-			_t1 = 1
+		_t1 = 2
+	} else {
 //line inline_returnable_tail.kt:103:40
-			break
-		}
-//line inline_returnable_tail.kt:103:40
-		if c {
-//line inline_returnable_tail.kt:103:40
-			_t1 = 2
-		} else {
-//line inline_returnable_tail.kt:103:40
-			_t1 = 3
-		}
-//line inline_returnable_tail.kt:103:40
-		break
+		_t1 = 3
 	}
 //line inline_returnable_tail.kt:103:53
 	_t2 := !c
 //line inline_returnable_tail.kt:103:53
 	var _t3 int
 //line inline_returnable_tail.kt:103:53
-	for {
+	if a {
 //line inline_returnable_tail.kt:103:53
-		if a {
+		_t3 = 1
+	} else if _t2 {
 //line inline_returnable_tail.kt:103:53
-			_t3 = 1
+		_t3 = 2
+	} else {
 //line inline_returnable_tail.kt:103:53
-			break
-		}
-//line inline_returnable_tail.kt:103:53
-		if _t2 {
-//line inline_returnable_tail.kt:103:53
-			_t3 = 2
-		} else {
-//line inline_returnable_tail.kt:103:53
-			_t3 = 3
-		}
-//line inline_returnable_tail.kt:103:53
-		break
+		_t3 = 3
 	}
 //line inline_returnable_tail.kt:103:69
 	return _t1 + _t3*10

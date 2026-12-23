@@ -289,21 +289,19 @@ func Both(a string, b string) {
 
 //line inline_receiver_shadowed_by_local.kt:205:1
 func Hoisted(w *Out) {
-//line inline_receiver_shadowed_by_local.kt:207:14
-	_t1 := w.Name
+//line inline_receiver_shadowed_by_local.kt:208:13
 	w_1 := NewOut("hoisted")
 //line inline_receiver_shadowed_by_local.kt:207:9
-	Both(_t1, w_1.Name)
+	Both(w.Name, w_1.Name)
 }
 
 //line inline_receiver_shadowed_by_local.kt:215:1
 func HoistedNested(w *Out, flag bool) {
 	if flag {
-//line inline_receiver_shadowed_by_local.kt:218:18
-		_t1 := w.Name
+//line inline_receiver_shadowed_by_local.kt:219:17
 		w_1 := NewOut("hoisted nested")
 //line inline_receiver_shadowed_by_local.kt:218:13
-		Both(_t1, w_1.Name)
+		Both(w.Name, w_1.Name)
 //line inline_receiver_shadowed_by_local.kt:222:13
 		w.Write("after hoisted")
 	}

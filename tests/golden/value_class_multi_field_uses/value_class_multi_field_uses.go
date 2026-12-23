@@ -805,14 +805,10 @@ func main() {
 	fmt.Println(rt.ToString(first))
 	var _t1 rt.Opt[Segment]
 //line value_class_multi_field_uses.kt:69:16
-	for {
+	if len(xs) == 0 {
 //line value_class_multi_field_uses.kt:69:16
-		if len(xs) == 0 {
-//line value_class_multi_field_uses.kt:69:16
-			_t1 = rt.None[Segment]()
-//line value_class_multi_field_uses.kt:69:16
-			break
-		}
+		_t1 = rt.None[Segment]()
+	} else {
 //line value_class_multi_field_uses.kt:69:16
 		best := xs[0]
 //line value_class_multi_field_uses.kt:69:16
@@ -825,8 +821,6 @@ func main() {
 		}
 //line value_class_multi_field_uses.kt:69:16
 		_t1 = rt.Some(best)
-//line value_class_multi_field_uses.kt:69:16
-		break
 	}
 //line value_class_multi_field_uses.kt:69:5
 	fmt.Println(rt.ToString(_t1))

@@ -2840,7 +2840,7 @@ class IrToGo(
             c is Binary && c.op == "==" -> Binary("!=", c.l, c.r, c.pos)
             c is Binary && c.op == "!=" -> Binary("==", c.l, c.r, c.pos)
             c is Unary && c.op == "!" -> c.x
-            c is Ident || c is Call -> Unary("!", c, c.pos)
+            c is Ident || c is Call || c is Selector -> Unary("!", c, c.pos)
             else -> null
         }
 
@@ -2903,7 +2903,11 @@ class IrToGo(
                 val then = assuming(b.condition, true) { block(b.result) }
                 val els = assuming(b.condition, false) { chain(i + 1) }
                 // `if x == nil { } else { f() }` (the safe call of a Unit member): the branch without a statement is dropped, `if x != nil { f() }`
-                if (cond != null && then.stmts.isEmpty() && els is Block && els.stmts.isNotEmpty()) negated(cond)?.let { return If(cond = it, then = els, pos = pos(b)) }
+                if (cond != null && then.stmts.isEmpty() && els is Block && els.stmts.isNotEmpty()) {
+                    // `if i >= n { } else { f() }` is `if i < n { f() }`; not for floats, where NaN makes the two differ
+                    val turned = if (cond is Binary && cond.op in NEGATED_COMPARISON && readsNoFloat(b.condition)) Binary(NEGATED_COMPARISON.getValue(cond.op), cond.l, cond.r, cond.pos) else negated(cond)
+                    turned?.let { return If(cond = it, then = els, pos = pos(b)) }
+                }
                 // `if i > 0 { }` with nothing in it and no else (the separator of `joinToString("")` was an empty string): the test has no effect, nothing to emit
                 if (cond != null && then.stmts.isEmpty() && els == null && pure(cond)) { if (i == 0) dropped = true; return null }
                 return cond?.let { If(cond = it, then = then, els = els as? Block ?: els as? If, pos = pos(b)) }
@@ -7334,6 +7338,18 @@ class IrToGo(
         }
 
         /** True for `less(a, b)` and friends whose operands are integers or `Char` (a total order, so `!(a < b)` is `a >= b`). */
+        /** True when nothing in [e] is a `Float` or a `Double`, so no comparison that its Go form is left with (`i < 0 || i >= n` of a constant `i`) can meet a NaN. */
+        private fun readsNoFloat(e: IrExpression): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) {
+                    if (element is IrExpression && element.type.classFqName?.asString().let { it == "kotlin.Float" || it == "kotlin.Double" }) found = true
+                    if (!found) element.acceptChildren(this, null)
+                }
+            }, null)
+            return !found
+        }
+
         private fun isNonFloatComparison(e: IrExpression): Boolean {
             val c = e as? IrCall ?: return false
             val fq = TypeMapper.fqName(c.arguments.firstOrNull()?.type ?: return false)

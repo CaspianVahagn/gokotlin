@@ -321,16 +321,9 @@ func ParseTasksText(text string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:118:26
 		var _t2 *string
 //line ../../../src/main/kotlin/GradleTasks.kt:118:26
-		for {
-//line ../../../src/main/kotlin/GradleTasks.kt:118:26
-			if _t1 < 0 || _t1 >= len(lines) {
-//line ../../../src/main/kotlin/GradleTasks.kt:118:26
-				break
-			}
+		if _t1 >= 0 && _t1 < len(lines) {
 //line ../../../src/main/kotlin/GradleTasks.kt:118:26
 			_t2 = rt.Ptr(lines[_t1])
-//line ../../../src/main/kotlin/GradleTasks.kt:118:26
-			break
 		}
 //line ../../../src/main/kotlin/GradleTasks.kt:118:44
 		var _t3 *string

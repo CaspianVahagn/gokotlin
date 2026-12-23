@@ -202,31 +202,17 @@ loop2:
 	fmt.Println(rt.ToString(result_1))
 	var _t15 *int
 //line everyday_calls.kt:20:16
-	for {
-//line everyday_calls.kt:20:16
-		if 9 >= len(xs) {
-//line everyday_calls.kt:20:16
-			break
-		}
+	if 9 < len(xs) {
 //line everyday_calls.kt:20:16
 		_t15 = rt.Ptr(xs[9])
-//line everyday_calls.kt:20:16
-		break
 	}
 //line everyday_calls.kt:20:5
 	fmt.Println(rt.StrInt(_t15))
 	var _t16 *int
 //line everyday_calls.kt:21:16
-	for {
-//line everyday_calls.kt:21:16
-		if 1 >= len(xs) {
-//line everyday_calls.kt:21:16
-			break
-		}
+	if 1 < len(xs) {
 //line everyday_calls.kt:21:16
 		_t16 = rt.Ptr(xs[1])
-//line everyday_calls.kt:21:16
-		break
 	}
 //line everyday_calls.kt:21:5
 	fmt.Println(rt.StrInt(_t16))

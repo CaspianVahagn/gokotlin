@@ -2660,55 +2660,39 @@ func SubstituteTypeParams(t *TypeRef, with map[string]*TypeRef) *TypeRef {
 //line ../../../src/main/kotlin/StubTypes.kt:637:120
 		return result
 	}
-	_t2 := t.Kind
-//line ../../../src/main/kotlin/StubTypes.kt:639:19
-	_t3 := t.Name
-//line ../../../src/main/kotlin/StubTypes.kt:639:27
-	_t4 := t.Pkg
-//line ../../../src/main/kotlin/StubTypes.kt:639:34
-	_t5 := t.PkgName
+	_t2 := t.Args
 //line ../../../src/main/kotlin/StubTypes.kt:639:50
-	_t6 := t.Args
+	result_1 := make([]*TypeRef, 0, len(_t2))
 //line ../../../src/main/kotlin/StubTypes.kt:639:50
-	result_1 := make([]*TypeRef, 0, len(_t6))
-//line ../../../src/main/kotlin/StubTypes.kt:639:50
-	for _, it := range _t6 {
+	for _, it := range _t2 {
 //line ../../../src/main/kotlin/StubTypes.kt:639:50
 		result_1 = append(result_1, SubstituteTypeParams(it, with))
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:639:90
-	_t7 := sub(t.Elem)
+	_t3 := sub(t.Elem)
 //line ../../../src/main/kotlin/StubTypes.kt:639:103
-	_t8 := sub(t.Key)
-//line ../../../src/main/kotlin/StubTypes.kt:639:117
-	_t9 := t.Len
-//line ../../../src/main/kotlin/StubTypes.kt:639:124
-	_t10 := t.Dir
-//line ../../../src/main/kotlin/StubTypes.kt:639:131
-	_t11 := t.Variadic
+	_t4 := sub(t.Key)
 //line ../../../src/main/kotlin/StubTypes.kt:639:141
-	_t12 := subs(t.Params)
+	_t5 := subs(t.Params)
 //line ../../../src/main/kotlin/StubTypes.kt:639:157
-	_t13 := subs(t.Results)
-	_t14 := t.Fields
+	_t6 := subs(t.Results)
+	_t7 := t.Fields
 //line ../../../src/main/kotlin/StubTypes.kt:640:18
-	result_2 := make([]*BindField, 0, len(_t14))
+	result_2 := make([]*BindField, 0, len(_t7))
 //line ../../../src/main/kotlin/StubTypes.kt:640:18
-	for _, it := range _t14 {
+	for _, it := range _t7 {
 //line ../../../src/main/kotlin/StubTypes.kt:640:18
 		result_2 = append(result_2, NewBindField(it.Name, SubstituteTypeParams(it.Type, with), it.Embedded, it.Tag))
 	}
-//line ../../../src/main/kotlin/StubTypes.kt:640:106
-	_t15 := t.Methods
 //line ../../../src/main/kotlin/StubTypes.kt:640:124
-	_t16 := t.Embeds
+	_t8 := t.Embeds
 //line ../../../src/main/kotlin/StubTypes.kt:640:124
-	result_3 := make([]*TypeRef, 0, len(_t16))
+	result_3 := make([]*TypeRef, 0, len(_t8))
 //line ../../../src/main/kotlin/StubTypes.kt:640:124
-	for _, it := range _t16 {
+	for _, it := range _t8 {
 //line ../../../src/main/kotlin/StubTypes.kt:640:124
 		result_3 = append(result_3, SubstituteTypeParams(it, with))
 	}
 //line ../../../src/main/kotlin/StubTypes.kt:638:5
-	return NewTypeRef(_t2, _t3, _t4, _t5, result_1, _t7, _t8, _t9, _t10, _t11, _t12, _t13, result_2, _t15, result_3, t.Unions, t.Sealed)
+	return NewTypeRef(t.Kind, t.Name, t.Pkg, t.PkgName, result_1, _t3, _t4, t.Len, t.Dir, t.Variadic, _t5, _t6, result_2, t.Methods, result_3, t.Unions, t.Sealed)
 }

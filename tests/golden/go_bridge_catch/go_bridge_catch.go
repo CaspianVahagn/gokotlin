@@ -133,14 +133,12 @@ func (d *Digits) ReadRune_() (rune, int) {
 //line go_bridge_catch.kt:42:33
 		panic(rt.NotNil(rt.WrapError(io.EOF)))
 	}
-//line go_bridge_catch.kt:43:21
-	_t1 := d.text
 //line go_bridge_catch.kt:43:26
-	_t2 := d.pos
+	_t1 := d.pos
 //line go_bridge_catch.kt:43:26
-	d.pos = _t2 + 1
+	d.pos = _t1 + 1
 //line go_bridge_catch.kt:43:9
-	return strutil.CharAt(_t1, _t2), 1
+	return strutil.CharAt(d.text, _t1), 1
 }
 
 //line go_bridge_catch.kt:41:14

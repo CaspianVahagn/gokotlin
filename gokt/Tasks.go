@@ -302,16 +302,9 @@ func PaletteLabel(e *Entry, width int) string {
 //line ../../../src/main/kotlin/Tasks.kt:63:36
 	var _t2 *string
 //line ../../../src/main/kotlin/Tasks.kt:63:36
-	for {
-//line ../../../src/main/kotlin/Tasks.kt:63:36
-		if len(_t1) == 0 {
-//line ../../../src/main/kotlin/Tasks.kt:63:36
-			break
-		}
+	if len(_t1) != 0 {
 //line ../../../src/main/kotlin/Tasks.kt:63:36
 		_t2 = rt.Ptr(_t1[0])
-//line ../../../src/main/kotlin/Tasks.kt:63:36
-		break
 	}
 //line ../../../src/main/kotlin/Tasks.kt:63:18
 	var _t3 string

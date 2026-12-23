@@ -52,8 +52,15 @@ class Parser {
         val list = parsers[c.code] ?: mutableListOf<String>().also { parsers[c.code] = it }
         list += name
         counts[c.code and 15] += 1
-        // the receiver is read before the value (a loop): a temporary that points to the array, `_t1 := &p.rejectable`
+        // the receiver is read before the value (a loop), a `val` field of `this` in place (P-450)
         rejectable[c.code] = parsers[c.code]!!.all { it.length > 4 }
+    }
+
+    fun addTo(first: Parser, c: Char) {
+        var p = first
+        // the field of a `var` receiver that the value changes: a temporary that points to the array, `_t1 := &p.rejectable`
+        p.rejectable[c.code] = parsers[c.code]!!.all { p = this; it.length > 4 }
+        println(p === this)
     }
 
     fun rejects(c: Char): Boolean = rejectable[c.code and 0xff]
@@ -154,6 +161,10 @@ fun main() {
     println(p.parse("a*b`c"))
     println(p.countsText())
     println("${p.rejects('*')} ${p.rejects('`')} ${p.rejects('x')}")
+    val other = Parser()
+    other.add('x', "longer")
+    other.addTo(p, 'x')
+    println("${p.rejects('x')} ${other.rejects('x')}")
     println(p.visible.size)
 
     val box = Box<Int?>()

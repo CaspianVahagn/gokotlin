@@ -49,7 +49,7 @@ func Listed(root string) []string {
 //line fs_walk.kt:19:5
 		var _t1 rt.GoError
 //line fs_walk.kt:19:5
-		for {
+		{
 			text := path
 //line fs_walk.kt:20:24
 			var _t2 string
@@ -77,24 +77,21 @@ func Listed(root string) []string {
 			if entry.IsDir() && rel == "a/b" {
 //line fs_walk.kt:21:56
 				_t1 = rt.WrapError(fs.SkipDir)
-//line fs_walk.kt:21:44
-				break
-			}
-//line fs_walk.kt:22:18
-			var _t3 string
-//line fs_walk.kt:22:22
-			if entry.IsDir() {
-//line fs_walk.kt:22:37
-				_t3 = "d "
 			} else {
+//line fs_walk.kt:22:18
+				var _t3 string
+//line fs_walk.kt:22:22
+				if entry.IsDir() {
+//line fs_walk.kt:22:37
+					_t3 = "d "
+				} else {
 //line fs_walk.kt:22:47
-				_t3 = "f "
-			}
+					_t3 = "f "
+				}
 //line fs_walk.kt:22:13
-			out = append(out, _t3+rel)
-			_t1 = nil
-//line fs_walk.kt:19:5
-			break
+				out = append(out, _t3+rel)
+				_t1 = nil
+			}
 		}
 //line fs_walk.kt:19:5
 		return rt.ErrorOf(_t1)

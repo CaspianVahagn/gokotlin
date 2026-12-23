@@ -61,14 +61,12 @@ func (l *ListIt[T]) HasNext() bool {
 
 //line iterable_print_templates.kt:15:14
 func (l *ListIt[T]) Next() T {
-//line iterable_print_templates.kt:15:30
-	_t1 := l.items
 //line iterable_print_templates.kt:15:36
-	_t2 := l.at
+	_t1 := l.at
 //line iterable_print_templates.kt:15:36
-	l.at = _t2 + 1
+	l.at = _t1 + 1
 //line iterable_print_templates.kt:15:41
-	return _t1[_t2]
+	return l.items[_t1]
 }
 
 type Bag struct {

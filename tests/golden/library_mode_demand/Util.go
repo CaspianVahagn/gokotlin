@@ -126,16 +126,9 @@ func FirstOrNone(d *Doc) string {
 //line @gokt-library/Util.kt:17:47
 	var _t1 *string
 //line @gokt-library/Util.kt:17:47
-	for {
-//line @gokt-library/Util.kt:17:47
-		if len(held) == 0 {
-//line @gokt-library/Util.kt:17:47
-			break
-		}
+	if len(held) != 0 {
 //line @gokt-library/Util.kt:17:47
 		_t1 = rt.Ptr(held[0])
-//line @gokt-library/Util.kt:17:47
-		break
 	}
 //line @gokt-library/Util.kt:17:42
 	if _t1 == nil {

@@ -240,16 +240,9 @@ func FirstBig(shapes []Shape) int {
 //line readable_elvis_lazy_init.kt:88:45
 	var _t1 Shape
 //line readable_elvis_lazy_init.kt:88:45
-	for {
-//line readable_elvis_lazy_init.kt:88:45
-		if len(result) == 0 {
-//line readable_elvis_lazy_init.kt:88:45
-			break
-		}
+	if len(result) != 0 {
 //line readable_elvis_lazy_init.kt:88:45
 		_t1 = result[0]
-//line readable_elvis_lazy_init.kt:88:45
-		break
 	}
 //line readable_elvis_lazy_init.kt:88:5
 	s := _t1

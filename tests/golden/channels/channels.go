@@ -79,31 +79,27 @@ func ClosedChannel(ctx context.Context) {
 	}()
 //line channels.kt:29:5
 	r := rt.ReceiveCatching(ctx, ch)
-	_t4 := r.IsClosed()
-//line channels.kt:30:47
-	_t5 := !r.IsFailure()
-//line channels.kt:30:68
-	var _t6 *string
+	var _t4 *string
 //line channels.kt:30:68
 	if !r.IsFailure() {
 //line channels.kt:30:68
-		_t6 = rt.Ptr(r.Value())
+		_t4 = rt.Ptr(r.Value())
 	}
 //line channels.kt:30:5
-	fmt.Println("closed=" + strconv.FormatBool(_t4) + " success=" + strconv.FormatBool(_t5) + " value=" + rt.StrString(_t6))
+	fmt.Println("closed=" + strconv.FormatBool(r.IsClosed()) + " success=" + strconv.FormatBool(!r.IsFailure()) + " value=" + rt.StrString(_t4))
 	func() {
 //line channels.kt:31:5
 		defer func() {
 //line channels.kt:31:5
-			if _t7 := recover(); _t7 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line channels.kt:31:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.ClosedSendChannelException:
 //line channels.kt:34:9
 					fmt.Println("send: " + rt.StrString(e.Message()))
 				default:
 //line channels.kt:31:5
-					panic(_t7)
+					panic(_t5)
 				}
 			}
 //line channels.kt:31:5
@@ -112,36 +108,36 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:31:5
 	}()
 //line channels.kt:37:19
-	var _t8 *rt.Result[int]
+	var _t6 *rt.Result[int]
 //line channels.kt:37:19
 	func() {
 //line channels.kt:37:19
 		defer func() {
 //line channels.kt:37:19
-			if _t9 := recover(); _t9 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line channels.kt:37:19
-				switch e_1 := rt.ToThrowable(_t9).(type) {
+				switch e_1 := rt.ToThrowable(_t7).(type) {
 				case rt.Throwable:
 //line channels.kt:37:19
-					_t8 = rt.ResultFailure[int](e_1)
+					_t6 = rt.ResultFailure[int](e_1)
 				}
 			}
 //line channels.kt:37:19
 		}()
 //line channels.kt:37:48
-		_t10 := make(chan int)
+		_t8 := make(chan int)
 //line channels.kt:37:58
-		rt.CloseChannel(_t10)
+		rt.CloseChannel(_t8)
 //line channels.kt:37:19
-		_t8 = rt.ResultSuccess[int](rt.Receive(ctx, _t10))
+		_t6 = rt.ResultSuccess[int](rt.Receive(ctx, _t8))
 //line channels.kt:37:19
 	}()
 //line channels.kt:37:5
 	var failure rt.Throwable
 //line channels.kt:37:80
-	if _t8.IsFailure() {
+	if _t6.IsFailure() {
 //line channels.kt:37:80
-		failure = _t8.Exception()
+		failure = _t6.Exception()
 	}
 //line channels.kt:38:5
 	fmt.Println(rt.Is[rt.NoSuchElementException](failure))

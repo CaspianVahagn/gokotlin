@@ -39,103 +39,99 @@ func SourceScanLines(text string) []string {
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:15:55
 		_t3 := result
-//line ../../../src/main/kotlin/BindCommands.kt:15:78
-		_t4 := n.Line
-//line ../../../src/main/kotlin/BindCommands.kt:15:88
-		_t5 := n.Column
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-		_t6 := n.Alias
+		_t4 := n.Alias
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-		var _t7 string
+		var _t5 string
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-		if _t6 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:15:115
-			_t7 = "-"
+			_t5 = "-"
 		} else {
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-			_t7 = *_t6
+			_t5 = *_t4
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:15:33
-		out = append(out, "import "+_t3+" "+strconv.Itoa(_t4)+":"+strconv.Itoa(_t5)+" alias="+_t7+" all="+strconv.FormatBool(n.AllUnder))
+		out = append(out, "import "+_t3+" "+strconv.Itoa(n.Line)+":"+strconv.Itoa(n.Column)+" alias="+_t5+" all="+strconv.FormatBool(n.AllUnder))
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:16:5
 	for _, n := range scan.Qualified {
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
-		_t8 := n.Names
+		_t6 := n.Names
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
 		result_1 := ""
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
-		_t9 := len(_t8)
+		_t7 := len(_t6)
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
-		for i := 0; i < _t9; i++ {
+		for i := 0; i < _t7; i++ {
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
 			if i > 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
 				result_1 += "."
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:16:60
-			result_1 += _t8[i]
+			result_1 += _t6[i]
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:16:35
 		out = append(out, "qualified "+result_1+" "+strconv.Itoa(n.Line)+":"+strconv.Itoa(n.Column))
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:17:5
 	for _, a := range scan.FileAnnotations {
-		_t10 := a.Arguments
+		_t8 := a.Arguments
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 		result_2 := ""
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-		_t11 := len(_t10)
+		_t9 := len(_t8)
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-		for i := 0; i < _t11; i++ {
+		for i := 0; i < _t9; i++ {
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 			if i > 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 				result_2 += " "
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-			_t12 := _t10[i]
+			_t10 := _t8[i]
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-			_t13 := _t12.Name
+			_t11 := _t10.Name
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-			var _t14 string
+			var _t12 string
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-			if _t13 == nil {
+			if _t11 == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:18:66
-				_t14 = "-"
+				_t12 = "-"
 			} else {
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-				_t14 = *_t13
+				_t12 = *_t11
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:73
-			var _t15 string
+			var _t13 string
 //line ../../../src/main/kotlin/BindCommands.kt:18:77
-			if _t12.String == nil {
+			if _t10.String == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:18:96
-				_t15 = "-"
+				_t13 = "-"
 			} else {
 //line ../../../src/main/kotlin/BindCommands.kt:18:105
-				_t15 = Hex(rt.EncodeToByteArray(*_t12.String))
+				_t13 = Hex(rt.EncodeToByteArray(*_t10.String))
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-			result_2 = result_2 + _t14 + "=" + _t15
+			result_2 = result_2 + _t12 + "=" + _t13
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:18:9
 		args := result_2
-		_t16 := a.Type
+		_t14 := a.Type
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
 		result_3 := ""
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
-		_t17 := len(_t16)
+		_t15 := len(_t14)
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
-		for i := 0; i < _t17; i++ {
+		for i := 0; i < _t15; i++ {
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
 			if i > 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
 				result_3 += "."
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:19:38
-			result_3 += _t16[i]
+			result_3 += _t14[i]
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:19:13
 		out = append(out, strutil.TrimEnd("annotation "+result_3+" "+strconv.Itoa(a.Line)+":"+strconv.Itoa(a.Column)+" "+args))

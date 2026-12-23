@@ -283,24 +283,22 @@ func daemonLine(d *DaemonConnection, seconds int) (result *string) {
 		}
 //line ../../../src/main/kotlin/Serve.kt:117:5
 	}()
-//line ../../../src/main/kotlin/Serve.kt:119:11
-	_t2 := d.Conn
 //line ../../../src/main/kotlin/Serve.kt:119:32
-	_t3 := rt.Ptr(time.Now())
+	_t2 := rt.Ptr(time.Now())
 //line ../../../src/main/kotlin/Serve.kt:119:42
-	_t4 := time.Second
+	_t3 := time.Second
 //line ../../../src/main/kotlin/Serve.kt:119:52
-	var _t5 int
+	var _t4 int
 //line ../../../src/main/kotlin/Serve.kt:119:56
 	if seconds > 0 {
 //line ../../../src/main/kotlin/Serve.kt:119:69
-		_t5 = seconds
+		_t4 = seconds
 	} else {
 //line ../../../src/main/kotlin/Serve.kt:119:82
-		_t5 = 604800
+		_t4 = 604800
 	}
 //line ../../../src/main/kotlin/Serve.kt:119:16
-	rt.Check(_t2.SetReadDeadline(_t3.Add(_t4 * time.Duration(_t5))))
+	rt.Check(d.Conn.SetReadDeadline(_t2.Add(_t3 * time.Duration(_t4))))
 	line := rt.Must(rt.EOFLater(d.Reader.ReadString(uint8(int('\n')))))
 	if !strings.HasSuffix(line, string('\n')) {
 //line ../../../src/main/kotlin/Serve.kt:121:35

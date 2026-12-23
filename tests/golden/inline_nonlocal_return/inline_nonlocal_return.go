@@ -32,39 +32,18 @@ func FirstOver(limit int) int {
 //line inline_nonlocal_return.kt:16:1
 func Labeled(limit int) string {
 	seen := 0
-	for {
-		if 1 > limit {
-//line inline_nonlocal_return.kt:19:25
-			break
-		}
-//line inline_nonlocal_return.kt:20:9
+//line inline_nonlocal_return.kt:19:9
+	if 1 <= limit {
 		seen += 1
-//line inline_nonlocal_return.kt:18:5
-		break
 	}
-//line inline_nonlocal_return.kt:18:5
-	for {
-		if 2 > limit {
-//line inline_nonlocal_return.kt:19:25
-			break
-		}
-//line inline_nonlocal_return.kt:20:9
+//line inline_nonlocal_return.kt:19:9
+	if 2 <= limit {
 		seen += 2
-//line inline_nonlocal_return.kt:18:5
-		break
 	}
-//line inline_nonlocal_return.kt:18:5
-	for {
-		if 3 > limit {
-//line inline_nonlocal_return.kt:19:25
-			break
-		}
-//line inline_nonlocal_return.kt:20:9
+//line inline_nonlocal_return.kt:19:9
+	if 3 <= limit {
 		seen += 3
-//line inline_nonlocal_return.kt:18:5
-		break
 	}
-//line inline_nonlocal_return.kt:22:5
 	return "seen=" + strconv.Itoa(seen)
 }
 

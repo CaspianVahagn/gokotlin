@@ -248,31 +248,17 @@ func main() {
 	fmt.Println(names[len(names)-1])
 	var _t12 *string
 //line array_slice_ops.kt:18:19
-	for {
-//line array_slice_ops.kt:18:19
-		if len(names) == 0 {
-//line array_slice_ops.kt:18:19
-			break
-		}
+	if len(names) != 0 {
 //line array_slice_ops.kt:18:19
 		_t12 = rt.Ptr(names[0])
-//line array_slice_ops.kt:18:19
-		break
 	}
 //line array_slice_ops.kt:18:5
 	fmt.Println(rt.StrString(_t12))
 	var _t13 *string
 //line array_slice_ops.kt:19:19
-	for {
-//line array_slice_ops.kt:19:19
-		if len(names) == 0 {
-//line array_slice_ops.kt:19:19
-			break
-		}
+	if len(names) != 0 {
 //line array_slice_ops.kt:19:19
 		_t13 = rt.Ptr(names[len(names)-1])
-//line array_slice_ops.kt:19:19
-		break
 	}
 //line array_slice_ops.kt:19:5
 	fmt.Println(rt.StrString(_t13))
@@ -373,31 +359,17 @@ func main() {
 	empty := make([]int, 0)
 	var _t19 *int
 //line array_slice_ops.kt:29:19
-	for {
-//line array_slice_ops.kt:29:19
-		if len(empty) == 0 {
-//line array_slice_ops.kt:29:19
-			break
-		}
+	if len(empty) != 0 {
 //line array_slice_ops.kt:29:19
 		_t19 = rt.Ptr(empty[0])
-//line array_slice_ops.kt:29:19
-		break
 	}
 //line array_slice_ops.kt:29:5
 	fmt.Println(rt.StrInt(_t19))
 	var _t20 *int
 //line array_slice_ops.kt:30:19
-	for {
-//line array_slice_ops.kt:30:19
-		if len(empty) == 0 {
-//line array_slice_ops.kt:30:19
-			break
-		}
+	if len(empty) != 0 {
 //line array_slice_ops.kt:30:19
 		_t20 = rt.Ptr(empty[len(empty)-1])
-//line array_slice_ops.kt:30:19
-		break
 	}
 //line array_slice_ops.kt:30:5
 	fmt.Println(rt.StrInt(_t20))

@@ -61,14 +61,12 @@ func (l *ListIt[T]) HasNext() bool {
 
 //line stdlib_iterable_widening.kt:16:14
 func (l *ListIt[T]) Next() T {
-//line stdlib_iterable_widening.kt:16:30
-	_t1 := l.items
 //line stdlib_iterable_widening.kt:16:36
-	_t2 := l.at
+	_t1 := l.at
 //line stdlib_iterable_widening.kt:16:36
-	l.at = _t2 + 1
+	l.at = _t1 + 1
 //line stdlib_iterable_widening.kt:16:41
-	return _t1[_t2]
+	return l.items[_t1]
 }
 
 type Bag struct {

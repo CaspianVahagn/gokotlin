@@ -305,10 +305,39 @@ object GoTidy {
         private fun negated(c: GoExpr): GoExpr? = when {
             c is Binary && c.op == "==" -> c.copy(op = "!=")
             c is Binary && c.op == "!=" -> c.copy(op = "==")
+            c is Binary && (c.op in OPPOSITE || c.op == "||" || c.op == "&&") -> opposite(c, lengthsIn(c)) ?: Unary("!", c, c.pos)
             c is Unary && c.op == "!" -> c.x
             c is Ident || c is Call -> Unary("!", c, c.pos)
             else -> null
         }
+    }
+
+    private val OPPOSITE = mapOf("<" to ">=", "<=" to ">", ">" to "<=", ">=" to "<")
+
+    private fun isLen(e: GoExpr): Boolean = e is Call && (e.fn as? Ident)?.name == "len"
+
+    /** The names that [c] compares with a length, so ints. */
+    private fun lengthsIn(c: GoExpr): Set<String> = when {
+        c !is Binary -> emptySet()
+        c.op == "||" || c.op == "&&" -> lengthsIn(c.l) + lengthsIn(c.r)
+        isLen(c.r) -> setOfNotNull((c.l as? Ident)?.name)
+        isLen(c.l) -> setOfNotNull((c.r as? Ident)?.name)
+        else -> emptySet()
+    }
+
+    /**
+     * The negation of a test without a `!`: `i < 0 || i >= len(xs)` is `i >= 0 && i < len(xs)`. Only a comparison with a length or of one of [ints] turns around;
+     * of floats, a NaN would make the two differ. Null when a part stays.
+     */
+    private fun opposite(c: GoExpr, ints: Set<String>): GoExpr? {
+        if (c !is Binary) return null
+        if (c.op == "||" || c.op == "&&") {
+            val l = opposite(c.l, ints) ?: return null
+            return Binary(if (c.op == "||") "&&" else "||", l, opposite(c.r, ints) ?: return null, c.pos)
+        }
+        if (c.op == "==" || c.op == "!=") return c.copy(op = if (c.op == "==") "!=" else "==")
+        fun int(e: GoExpr) = isLen(e) || e is Ident && e.name in ints
+        return OPPOSITE[c.op]?.takeIf { int(c.l) || int(c.r) }?.let { c.copy(op = it) }
     }
 
     private fun hasGoto(n: GoNode): Boolean {

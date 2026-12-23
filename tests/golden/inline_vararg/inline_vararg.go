@@ -274,39 +274,37 @@ func main() {
 //line inline_vararg.kt:95:5
 	fmt.Println(len(_t34) * 2)
 	xs := []int{1, 2}
-//line inline_vararg.kt:96:13
-	_t35 := len(xs)
 //line inline_vararg.kt:96:29
-	_t36 := []int{9}
+	_t35 := []int{9}
 //line inline_vararg.kt:96:5
-	fmt.Println(_t35 + len(_t36))
+	fmt.Println(len(xs) + len(_t35))
 //line inline_vararg.kt:98:13
-	_t37 := rt.WidenList[any](arr)
+	_t36 := rt.WidenList[any](arr)
 //line inline_vararg.kt:98:13
 	result_5 := ""
 //line inline_vararg.kt:98:13
-	_t38 := len(_t37)
+	_t37 := len(_t36)
 //line inline_vararg.kt:98:13
-	for i := 0; i < _t38; i++ {
+	for i := 0; i < _t37; i++ {
 //line inline_vararg.kt:98:13
 		if i > 0 {
 //line inline_vararg.kt:98:13
 			result_5 += " "
 		}
 //line inline_vararg.kt:98:13
-		_t39 := _t37[i]
+		_t38 := _t36[i]
 //line inline_vararg.kt:98:13
-		var _t40 string
+		var _t39 string
 //line inline_vararg.kt:98:13
-		if _t39 == nil {
+		if _t38 == nil {
 //line inline_vararg.kt:98:13
-			_t40 = "null"
+			_t39 = "null"
 		} else {
 //line inline_vararg.kt:98:13
-			_t40 = rt.ToString(_t39)
+			_t39 = rt.ToString(_t38)
 		}
 //line inline_vararg.kt:98:13
-		result_5 += _t40
+		result_5 += _t39
 	}
 //line inline_vararg.kt:98:5
 	fmt.Println(result_5)

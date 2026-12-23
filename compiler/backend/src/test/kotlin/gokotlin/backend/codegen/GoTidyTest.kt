@@ -48,6 +48,26 @@ class GoTidyTest {
     }
 
     @Test
+    fun `a comparison with a length turns around and one of other values gets a not`() {
+        fun guard(c: GoExpr) = fn(
+            VarStmt("_t1", GoType.Pointer(GoType.Named(null, "int"))),
+            If(cond = c, then = Block(listOf(assign("_t1", nil))), els = Block(listOf(assign("_t1", id("p"))))),
+        )
+        fun turned(c: GoExpr) = Printer.print(fn(VarStmt("_t1", GoType.Pointer(GoType.Named(null, "int"))), If(cond = c, then = Block(listOf(assign("_t1", id("p")))))))
+        val len = Call(id("len"), listOf(id("xs")))
+        assertEquals(turned(Binary("<", id("i"), len)), print(guard(Binary(">=", id("i"), len))))
+        // `getOrNull`: `i < 0 || i >= len(xs)`
+        val outside = Binary("||", Binary("<", id("i"), BasicLit.int(0)), Binary(">=", id("i"), len))
+        assertEquals(turned(Binary("&&", Binary(">=", id("i"), BasicLit.int(0)), Binary("<", id("i"), len))), print(guard(outside)))
+        // `x` and `n` may be floats: `!(x >= n)` is not `x < n` for a NaN
+        val floats = Binary(">=", id("x"), id("n"))
+        assertEquals(turned(Unary("!", floats)), print(guard(floats)))
+        assertEquals(true, "!(x >= n)" in print(guard(floats)))
+        val mixed = Binary("||", floats, Binary(">=", id("i"), len))
+        assertEquals(turned(Unary("!", mixed)), print(guard(mixed)))
+    }
+
+    @Test
     fun `switch cases drop the nil too`() {
         val d = fn(
             VarStmt("x", GoType.Pointer(GoType.Named(null, "int"))),

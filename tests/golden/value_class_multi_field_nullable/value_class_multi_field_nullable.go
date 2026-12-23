@@ -159,50 +159,48 @@ func NewChain(v int, next *Chain, seg rt.Opt[Segment]) Chain {
 
 //line value_class_multi_field_nullable.kt:22:5
 func (c Chain) Sum() int {
-//line value_class_multi_field_nullable.kt:22:22
-	_t1 := c.V
 //line value_class_multi_field_nullable.kt:22:27
-	_t2 := c.Next
+	_t1 := c.Next
 //line value_class_multi_field_nullable.kt:22:33
-	var _t3 *int
+	var _t2 *int
 //line value_class_multi_field_nullable.kt:22:33
-	if _t2 != nil {
+	if _t1 != nil {
 //line value_class_multi_field_nullable.kt:22:33
-		_t3 = rt.Ptr((*_t2).Sum())
+		_t2 = rt.Ptr((*_t1).Sum())
 	}
 //line value_class_multi_field_nullable.kt:22:27
-	var _t4 int
+	var _t3 int
 //line value_class_multi_field_nullable.kt:22:27
-	if _t3 == nil {
+	if _t2 == nil {
 //line value_class_multi_field_nullable.kt:22:42
-		_t4 = 0
+		_t3 = 0
 	} else {
 //line value_class_multi_field_nullable.kt:22:27
-		_t4 = *_t3
+		_t3 = *_t2
 	}
 //line value_class_multi_field_nullable.kt:22:22
-	_t5 := _t1 + _t4
+	_t4 := c.V + _t3
 //line value_class_multi_field_nullable.kt:22:48
-	_t6 := c.Seg
+	_t5 := c.Seg
 //line value_class_multi_field_nullable.kt:22:53
-	var _t7 *int
+	var _t6 *int
 //line value_class_multi_field_nullable.kt:22:53
-	if !_t6.IsNull() {
+	if !_t5.IsNull() {
 //line value_class_multi_field_nullable.kt:22:53
-		_t7 = rt.Ptr(_t6.Value().Len())
+		_t6 = rt.Ptr(_t5.Value().Len())
 	}
 //line value_class_multi_field_nullable.kt:22:48
-	var _t8 int
+	var _t7 int
 //line value_class_multi_field_nullable.kt:22:48
-	if _t7 == nil {
+	if _t6 == nil {
 //line value_class_multi_field_nullable.kt:22:62
-		_t8 = 0
+		_t7 = 0
 	} else {
 //line value_class_multi_field_nullable.kt:22:48
-		_t8 = *_t7
+		_t7 = *_t6
 	}
 //line value_class_multi_field_nullable.kt:22:64
-	return _t5 + _t8
+	return _t4 + _t7
 }
 
 //line value_class_multi_field_nullable.kt:21:1

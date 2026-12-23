@@ -272,24 +272,18 @@ func Early(stop int) int {
 	}()
 //line use_tail.kt:32:33
 	var _t4 int
-//line use_tail.kt:32:33
-	for {
-		if stop == 1 {
+	if stop == 1 {
 //line use_tail.kt:33:24
-			return 100
-		}
+		return 100
+	}
 //line use_tail.kt:34:13
-		if stop == 2 {
+	if stop == 2 {
 //line use_tail.kt:34:35
-			_t4 = 200
-//line use_tail.kt:34:24
-			break
-		}
+		_t4 = 200
+	} else {
 //line use_tail.kt:35:9
 		fmt.Println("not stopped " + _t1.Name)
 		_t4 = 300
-//line use_tail.kt:32:33
-		break
 	}
 //line use_tail.kt:32:33
 	return _t4
@@ -826,50 +820,35 @@ func ViaLambda(r *Res) int {
 }
 
 //line use_tail.kt:112:1
-func Picked(a bool, c bool) int {
+func Picked(a bool, c bool) (result int) {
 //line use_tail.kt:112:43
-	var _t1 int
+	if a {
 //line use_tail.kt:112:43
-	for {
+		return 1
+	}
 //line use_tail.kt:112:43
-		if a {
+	defer func() {
 //line use_tail.kt:112:43
-			_t1 = 1
+		if _t1 := recover(); _t1 != nil {
 //line use_tail.kt:112:43
-			break
+			switch rt.ToThrowable(_t1).(type) {
+			case *Boom:
+//line use_tail.kt:112:43
+				result = 3
+			default:
+//line use_tail.kt:112:43
+				panic(_t1)
+			}
 		}
 //line use_tail.kt:112:43
-		func() {
+	}()
 //line use_tail.kt:112:43
-			defer func() {
+	if c {
 //line use_tail.kt:112:43
-				if _t2 := recover(); _t2 != nil {
-//line use_tail.kt:112:43
-					switch rt.ToThrowable(_t2).(type) {
-					case *Boom:
-//line use_tail.kt:112:43
-						_t1 = 3
-					default:
-//line use_tail.kt:112:43
-						panic(_t2)
-					}
-				}
-//line use_tail.kt:112:43
-			}()
-//line use_tail.kt:112:43
-			if c {
-//line use_tail.kt:112:43
-				panic(NewBoom("c"))
-			}
-//line use_tail.kt:112:43
-			_t1 = 2
-//line use_tail.kt:112:43
-		}()
-//line use_tail.kt:112:43
-		break
+		panic(NewBoom("c"))
 	}
-//line use_tail.kt:112:56
-	return _t1
+//line use_tail.kt:112:43
+	return 2
 }
 
 //line use_tail.kt:115:1

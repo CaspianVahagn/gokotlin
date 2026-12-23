@@ -193,16 +193,9 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 		} else {
 			var _t4 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:58:26
-			for {
-//line ../../../src/main/kotlin/NativeBuild.kt:58:26
-				if i < 0 || i >= len(rest) {
-//line ../../../src/main/kotlin/NativeBuild.kt:58:26
-					break
-				}
+			if i >= 0 && i < len(rest) {
 //line ../../../src/main/kotlin/NativeBuild.kt:58:26
 				_t4 = rt.Ptr(rest[i])
-//line ../../../src/main/kotlin/NativeBuild.kt:58:26
-				break
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:58:13
 			v := _t4

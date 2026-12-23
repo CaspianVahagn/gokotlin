@@ -95,14 +95,12 @@ func (w *WordIt) HasNext() bool {
 
 //line iterable_values.kt:26:14
 func (w *WordIt) Next() string {
-//line iterable_values.kt:26:35
-	_t1 := w.words
 //line iterable_values.kt:26:41
-	_t2 := w.at
+	_t1 := w.at
 //line iterable_values.kt:26:41
-	w.at = _t2 + 1
+	w.at = _t1 + 1
 //line iterable_values.kt:26:46
-	return _t1[_t2]
+	return w.words[_t1]
 }
 
 type hidden struct{}

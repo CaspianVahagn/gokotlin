@@ -2,6 +2,7 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoNameRules
 import gokotlin.backend.codegen.GoSlices
@@ -53,7 +54,9 @@ import org.jetbrains.kotlin.name.Name
  *    variable of that name is declared in its scope); one that is never read is dropped (its argument is kept as a statement when it
  *    has an effect). Everything else stays a local, so an argument is evaluated once and in order.
  * 4. **Blocks.** `return@block v`: a single `return` at the end is just the block's value (`{ stmts; v }`); returns in tail position of
- *    `if`/`when` become assignments of a result temporary `_t` (no jump); any other return becomes `_t = v; break` out of a
+ *    `if`/`when` become assignments of a result temporary `_t` (no jump). P-450: an early return where the block is the end of the function (or the value it
+ *    returns) is the function's own `return`; any other early return of a guard (`if (c) return`, `val x = y ?: return`) leaves what follows it to the other branch
+ *    (`if !c { ... }`, [restructured]). What is left (a return out of a loop, a `try`, a guard with more than one way on) becomes `_t = v; break` out of a
  *    wrapper `for { ...; break }` (Go has no labeled block to break out of; labels of the wrapper come from the usual loop labels).
  *    A block that declares variables and is used as a value is `var _t T; { ...; _t = v }; _t`, so its variables stay in their own braces.
  *
@@ -202,6 +205,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         prepare()
         pointersToArguments()
         mark(fn.body, true)
+        markTails()
         Transformer().let { fn.body!!.transformChildrenVoid(it) }
         // a copy that no [collapse] replaced by its argument would leave `&_t1`: never silently (none is known; the argument containers and inlined bodies are all collapsed)
         for ((_, at) in locations) report(at, "`ptr` of a parameter of an inline function takes the address of a copy of the argument; call `ptr` at the call site (P-309)")
@@ -624,6 +628,153 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 override fun visitElement(element: IrElement) = mark(element, false)
             }, null)
         }
+    }
+
+    // ------------------------------------------------------------ P-450: early returns without a loop
+
+    /** The blocks after which their function returns at once: the last statement of a function without result, or the value of a `return`; with that function. Lookups only. */
+    private val tailOf = java.util.IdentityHashMap<IrReturnableBlock, IrSimpleFunction>()
+
+    /**
+     * Fills [tailOf] for this function and the local functions in it (a lambda is left out: its `return` may be read by the construct that takes it, as in `select`).
+     * A `try` without `catch` at the end of the function (`withLock`, `use`) is `defer` and the body in place, where a `return` is as good as anywhere.
+     */
+    private fun markTails() {
+        fun ofFunction(f: IrSimpleFunction) {
+            val body = f.body as? IrBlockBody ?: return
+            val unit = TypeMapper.isUnit(f.returnType)
+            fun target(rb: IrReturnableBlock) { if (unit || rb.type == f.returnType) tailOf[rb] = f }
+            // [e] is the last thing that [f] does ([last]), or the value of one of its `return`s; what a tail block returns to itself is too
+            fun end(e: IrStatement?, last: Boolean) {
+                when (e) {
+                    is IrReturnableBlock -> { target(e); if (tailOf[e] === f) end(e.statements.lastOrNull(), last) }
+                    is IrContainerExpression -> end(e.statements.lastOrNull(), last)
+                    is IrReturn -> if (e.returnTargetSymbol == f.symbol || tailOf[e.returnTargetSymbol.owner as? IrReturnableBlock] === f) end(e.value, last)
+                    is IrTypeOperatorCall -> if (unit && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) end(e.argument, last)
+                    is IrWhen -> if (unit) e.branches.forEach { end(it.result, last) }
+                    is IrTry -> if (last && e.catches.isEmpty()) end(e.tryResult, true)
+                    else -> {}
+                }
+            }
+            end(body.statements.lastOrNull(), true)
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitReturn(expression: IrReturn) {
+                    if (expression.returnTargetSymbol == f.symbol && expression !== body.statements.lastOrNull()) end(expression.value, false)
+                    super.visitReturn(expression)
+                }
+            }, null)
+        }
+        (fn as? IrSimpleFunction)?.takeIf { it.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA }?.let(::ofFunction)
+        fn.body!!.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                if (declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA) ofFunction(declaration)
+                super.visitSimpleFunction(declaration)
+            }
+        }, null)
+    }
+
+    private fun returnsTo(e: IrElement, target: IrReturnTargetSymbol): Boolean {
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitReturn(expression: IrReturn) { if (expression.returnTargetSymbol == target) found = true else super.visitReturn(expression) }
+        }, null)
+        return found
+    }
+
+    /**
+     * [body] without its early `return`s to [target], or null when one of them needs a jump. `if (c) { a; return@target v }; rest` is `if (c) { a; <v> } else { rest }`, and `if (!c)
+     * { rest }` when the branch has nothing left; `val x = y ?: return@target v; rest` is `val tmp = y; if (tmp == null) <v> else { val x = tmp; rest }`. [value] makes the statements
+     * of `<v>`. Nothing runs twice or in another order: a guard has one branch that goes on, and what follows the guard moves to the end of that branch. Nothing is
+     * changed unless all of it can be.
+     */
+    private fun restructured(body: List<IrStatement>, target: IrReturnTargetSymbol, value: (IrExpression) -> List<IrStatement>): List<IrStatement>? {
+        val i = body.indexOfFirst { returnsTo(it, target) }
+        if (i < 0) return body
+        val st = body[i]
+        val before = body.subList(0, i)
+        val rest = body.subList(i + 1, body.size)
+        if (st is IrReturn && st.returnTargetSymbol == target) return if (returnsTo(st.value, target)) null else before + value(st.value)
+        // a plain block at the end (`run { if (c) return@target; ... }`): its end is the end of [body]
+        if (rest.isEmpty() && st is IrBlock && st.origin == null && st !is IrReturnableBlock && st !is IrInlinedFunctionBlock)
+            return restructured(st.statements, target, value)?.let { before + IrBlockImpl(st.startOffset, st.endOffset, b.unitType, null, it) }
+        // the parts of the guard: what runs before its `when`, the `when`, and the variable that takes the value of the branch that goes on
+        val v = st as? IrVariable
+        var e: IrExpression = v?.initializer ?: st as? IrExpression ?: return null
+        val pre = ArrayList<IrStatement>()
+        var subject = false // `when (x) { .. }`: the temporary and the `when` stay together, WhenLowering makes a `switch` of them
+        while (e !is IrWhen) {
+            if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) { e = e.argument; continue }
+            if (e !is IrBlock || e is IrReturnableBlock || e is IrInlinedFunctionBlock) return null
+            subject = pre.isEmpty() && e.origin == IrStatementOrigin.WHEN && e.statements.size == 2
+            pre += e.statements.dropLast(1)
+            e = e.statements.lastOrNull() as? IrExpression ?: return null
+        }
+        val w: IrWhen = e
+        if (w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR || pre.any { returnsTo(it, target) } || w.branches.any { returnsTo(it.condition, target) }) return null
+        // a name of the user's code must not meet another one in the scope it moves to
+        if (pre.any { it !is IrVariable || it.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }) return null
+        val hasElse = w.branches.lastOrNull().let { it is IrElseBranch || (it?.condition as? IrConst)?.value == true }
+        if (v != null && !hasElse) return null
+        val goesOn = w.branches.filterNot { cannotComplete(it.result) }
+        if (goesOn.size + (if (hasElse) 0 else 1) != 1) return null
+        fun statements(x: IrExpression): List<IrStatement> = if (x is IrBlock && x !is IrReturnableBlock && x !is IrInlinedFunctionBlock) x.statements else listOf(x)
+
+        val branches = ArrayList<IrBranch>()
+        fun block(at: IrElement, list: List<IrStatement>) = IrBlockImpl(at.startOffset, at.endOffset, b.unitType, null, list)
+        fun empty(br: IrBranch) = (br.result as? IrBlock)?.statements?.isEmpty() == true
+        // the `else`; when all it does is the next guard (`if (a) return 1; if (b) return 2; ...`), the chain goes on: `if a { } else if b { }`
+        fun last(at: IrElement, done: List<IrStatement>) {
+            val next = (done.singleOrNull() as? IrWhen)?.takeIf { !subject && it.origin == IrStatementOrigin.IF && branches.none(::empty) && it.branches.none(::empty) }
+            if (next != null) branches += next.branches else branches += IrElseBranchImpl(at.startOffset, at.endOffset, trueConst(at), block(at, done))
+        }
+        for (br in w.branches) {
+            val on = br === goesOn.singleOrNull()
+            val done: List<IrStatement> = when {
+                !on -> restructured(statements(br.result), target, value)
+                v == null -> restructured(statements(br.result) + rest, target, value)
+                returnsTo(br.result, target) -> null
+                else -> {
+                    val given = br.result
+                    // the declaration moves with the statements that read it; it gets its new initializer once the whole body is restructured
+                    moved[v] = if (given.type == w.type) given else IrTypeOperatorCallImpl(given.startOffset, given.endOffset, w.type, IrTypeOperator.IMPLICIT_CAST, w.type, given)
+                    restructured(rest, target, value)?.let { listOf(v) + it }
+                }
+            } ?: return null
+            if (br === w.branches.last() && hasElse) last(br, done) else branches += IrBranchImpl(br.startOffset, br.endOffset, br.condition, block(br.result, done))
+        }
+        if (!hasElse) {
+            val done = restructured(rest, target, value) ?: return null
+            if (done.isNotEmpty()) last(st, done)
+        }
+        val nw = IrWhenImpl(st.startOffset, st.endOffset, b.unitType, IrStatementOrigin.IF)
+        when {
+            branches.none(::empty) -> {
+                nw.branches += branches
+                if (subject) {
+                    nw.origin = IrStatementOrigin.WHEN
+                    return before + IrBlockImpl(st.startOffset, st.endOffset, b.unitType, IrStatementOrigin.WHEN, pre + nw)
+                }
+            }
+            branches.size == 2 && branches[1] is IrElseBranch && empty(branches[0]) && !empty(branches[1]) ->
+                nw.branches += IrBranchImpl(st.startOffset, st.endOffset, not(branches[0].condition), branches[1].result)
+            branches.size == 2 && branches[1] is IrElseBranch && empty(branches[1]) && !empty(branches[0]) -> nw.branches += branches[0]
+            branches.size == 1 && empty(branches[0]) -> nw.branches += branches // the guard at the very end: only its condition runs
+            else -> return null
+        }
+        return before + pre + nw
+    }
+
+    /** The initializers that [restructured] will give the variables of the guards (`val x = y ?: return`) once it has succeeded; in order. */
+    private val moved = LinkedHashMap<IrVariable, IrExpression>()
+
+    private fun trueConst(at: IrElement) = IrConstImpl(at.startOffset, at.endOffset, b.booleanType, IrConstKind.Boolean, true)
+
+    private fun not(c: IrExpression): IrExpression {
+        if (c is IrCall && c.symbol == b.booleanNotSymbol) return c.arguments[0]!!
+        return IrCallImpl(c.startOffset, c.endOffset, b.booleanType, b.booleanNotSymbol, 0, IrStatementOrigin.EXCL).also { it.arguments[0] = c }
     }
 
     // ------------------------------------------------------------ 3 + 4: the rewrite
@@ -1187,6 +1338,19 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         else -> cannotComplete(e)
     }
 
+    /** True when every `return` to [target] in [list] is at an end of it, where `tail` of [convertBody] makes it a store: no jump, and nothing to gain from [tailOf]. */
+    private fun endsOnly(list: List<IrStatement>, target: IrReturnTargetSymbol): Boolean {
+        fun end(e: IrStatement): Boolean = when {
+            !returnsTo(e, target) -> true
+            e is IrReturn -> e.returnTargetSymbol == target && !returnsTo(e.value, target)
+            e is IrContainerExpression -> endsOnly(e.statements, target)
+            e is IrWhen -> e.branches.all { !returnsTo(it.condition, target) && end(it.result) }
+            e is IrTry -> end(e.tryResult) && e.catches.all { end(it.result) } && e.finallyExpression?.let { returnsTo(it, target) } != true
+            else -> false
+        }
+        return list.dropLast(1).none { returnsTo(it, target) } && list.lastOrNull()?.let(::end) != false
+    }
+
     private fun convert(rb: IrReturnableBlock): IrExpression {
         val body = ArrayList<IrStatement>()
         for (st in rb.statements) if (st is IrInlinedFunctionBlock) body += st.statements else body += st
@@ -1228,6 +1392,26 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             return IrBlockImpl(s, e, plainType, null, body)
         }
 
+        // the `return` that ends a block without a value is nothing (P-450: what stands before it is the end of the block, `if (c) return` there needs no jump)
+        if (!wantValue) (body.last() as? IrReturn)?.takeIf { it.returnTargetSymbol == target }?.let { body.removeAt(body.size - 1); effect(body, it.value) }
+        // P-450: an early return of a block that ends its function is the function's `return`: `if !b.on { return }; ...`
+        tailOf[target.owner as? IrReturnableBlock]?.takeIf { it === functions.last() && !endsOnly(body, target) }?.let { f ->
+            val toFunction = object : IrElementTransformerVoid() {
+                override fun visitReturn(expression: IrReturn): IrExpression {
+                    expression.transformChildrenVoid(this)
+                    if (expression.returnTargetSymbol != target) return expression
+                    if (!TypeMapper.isUnit(f.returnType)) return IrReturnImpl(expression.startOffset, expression.endOffset, b.nothingType, f.symbol, expression.value)
+                    val out = ArrayList<IrStatement>()
+                    effect(out, expression.value)
+                    val leave = IrReturnImpl(expression.startOffset, expression.endOffset, b.nothingType, f.symbol, IrGetObjectValueImpl(expression.startOffset, expression.endOffset, b.unitType, b.unitClass))
+                    if (out.isEmpty()) return leave
+                    return IrBlockImpl(expression.startOffset, expression.endOffset, b.nothingType, null, out + leave)
+                }
+            }
+            for (i in body.indices) body[i] = body[i].transform(toFunction, null) as IrStatement
+            return IrBlockImpl(s, e, if (TypeMapper.isUnit(f.returnType)) b.unitType else b.nothingType, GoktOrigins.TAIL_BODY, body)
+        }
+
         val tmp = if (wantValue) temp(type, s, e) else null
         fun assign(v: IrExpression, out: MutableList<IrStatement>) {
             if (tmp != null) out += IrSetValueImpl(v.startOffset, v.endOffset, b.unitType, tmp.symbol, v, null) else effect(out, v)
@@ -1266,6 +1450,12 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         // `if (c) return a else return b` stayed `Nothing`, so the `for { }` of an earlier `return` got no `break` after it and looped for ever (and without
         // such a `return` a value of the block in an expression was Go that does not compile, `struct{}{}` for an `int`).
         (body.lastOrNull() as? IrExpression)?.let(::retype)
+        moved.clear()
+        restructured(body, target) { v -> ArrayList<IrStatement>().also { assign(v, it) } }?.let { done ->
+            for ((v, init) in moved) v.initializer = init
+            if (done !== body) { body.clear(); body += done }
+        }
+        moved.clear()
         var needsJump = false
         val loop = IrWhileLoopImpl(s, e, b.unitType, null)
         val jump = object : IrElementTransformerVoid() {

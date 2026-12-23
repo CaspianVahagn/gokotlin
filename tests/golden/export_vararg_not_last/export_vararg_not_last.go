@@ -43,19 +43,17 @@ func Row(tokens []string, onClick func(), block func()) {
 
 //line export_vararg_not_last.kt:11:1
 func Tail(prefix string, rest ...int) int {
-//line export_vararg_not_last.kt:11:58
-	_t1 := len(prefix)
 //line export_vararg_not_last.kt:11:72
 	total := 0
 //line export_vararg_not_last.kt:11:72
-	_t2 := len(rest)
+	_t1 := len(rest)
 //line export_vararg_not_last.kt:11:72
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line export_vararg_not_last.kt:11:72
 		total += rest[i]
 	}
 //line export_vararg_not_last.kt:11:77
-	return _t1 + total
+	return len(prefix) + total
 }
 
 //line export_vararg_not_last.kt:14:1

@@ -154,18 +154,12 @@ func main() {
 //line inline_constant_conditions.kt:37:13
 	var _t5 int
 //line inline_constant_conditions.kt:37:13
-	for {
+	if _t4 {
 //line inline_constant_conditions.kt:37:13
-		if _t4 {
-//line inline_constant_conditions.kt:37:13
-			_t5 = 3
-//line inline_constant_conditions.kt:37:13
-			break
-		}
+		_t5 = 3
+	} else {
 //line inline_constant_conditions.kt:37:13
 		_t5 = 4
-//line inline_constant_conditions.kt:37:13
-		break
 	}
 //line inline_constant_conditions.kt:37:5
 	fmt.Println(_t5)

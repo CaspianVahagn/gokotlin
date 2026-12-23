@@ -393,18 +393,12 @@ func Legacy[T Named](t T, xs []T) string {
 //line type_param_into_iface.kt:110:46
 	var _t2 T
 //line type_param_into_iface.kt:110:46
-	for {
+	if len(xs) == 0 {
 //line type_param_into_iface.kt:110:46
-		if len(xs) == 0 {
-//line type_param_into_iface.kt:110:46
-			_t2 = rt.Zero[T]()
-//line type_param_into_iface.kt:110:46
-			break
-		}
+		_t2 = rt.Zero[T]()
+	} else {
 //line type_param_into_iface.kt:110:46
 		_t2 = xs[0]
-//line type_param_into_iface.kt:110:46
-		break
 	}
 //line type_param_into_iface.kt:110:5
 	return _t1 + TakeNamed(rt.Widen[Named](_t2))

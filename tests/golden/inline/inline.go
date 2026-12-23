@@ -25,25 +25,15 @@ func main() {
 //line inline.kt:24:13
 	var _t2 int
 //line inline.kt:24:13
-	for {
+	if _t1 < 0 {
 //line inline.kt:24:13
-		if _t1 < 0 {
+		_t2 = 0
+	} else if _t1 > 3 {
 //line inline.kt:24:13
-			_t2 = 0
-//line inline.kt:24:13
-			break
-		}
-//line inline.kt:24:13
-		if _t1 > 3 {
-//line inline.kt:24:13
-			_t2 = 3
-//line inline.kt:24:13
-			break
-		}
+		_t2 = 3
+	} else {
 //line inline.kt:24:13
 		_t2 = _t1
-//line inline.kt:24:13
-		break
 	}
 //line inline.kt:24:5
 	fmt.Println(_t2)

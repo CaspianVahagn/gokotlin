@@ -408,29 +408,27 @@ func NewChain(v int, next *Chain) Chain {
 
 //line value_class_multi_field.kt:46:5
 func (c Chain) Sum() int {
-//line value_class_multi_field.kt:46:22
-	_t1 := c.V
 //line value_class_multi_field.kt:46:27
-	_t2 := c.Next
+	_t1 := c.Next
 //line value_class_multi_field.kt:46:33
-	var _t3 *int
+	var _t2 *int
 //line value_class_multi_field.kt:46:33
-	if _t2 != nil {
+	if _t1 != nil {
 //line value_class_multi_field.kt:46:33
-		_t3 = rt.Ptr((*_t2).Sum())
+		_t2 = rt.Ptr((*_t1).Sum())
 	}
 //line value_class_multi_field.kt:46:27
-	var _t4 int
+	var _t3 int
 //line value_class_multi_field.kt:46:27
-	if _t3 == nil {
+	if _t2 == nil {
 //line value_class_multi_field.kt:46:42
-		_t4 = 0
+		_t3 = 0
 	} else {
 //line value_class_multi_field.kt:46:27
-		_t4 = *_t3
+		_t3 = *_t2
 	}
 //line value_class_multi_field.kt:46:44
-	return _t1 + _t4
+	return c.V + _t3
 }
 
 //line value_class_multi_field.kt:45:1

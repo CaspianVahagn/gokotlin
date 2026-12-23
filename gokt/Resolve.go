@@ -596,22 +596,12 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 //line ../../../src/main/kotlin/Resolve.kt:157:29
 		return lib
 	}
-//line ../../../src/main/kotlin/Resolve.kt:158:32
-	_t4 := lib.Name
-//line ../../../src/main/kotlin/Resolve.kt:158:42
-	_t5 := lib.Module
-//line ../../../src/main/kotlin/Resolve.kt:158:54
-	_t6 := lib.Version
-//line ../../../src/main/kotlin/Resolve.kt:158:67
-	_t7 := lib.Dir
-//line ../../../src/main/kotlin/Resolve.kt:158:76
-	_t8 := lib.SourceDir
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	_t9 := lib.Sources
+	_t4 := lib.Sources
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	result_1 := make([]string, 0, len(_t9)+len(fixtures))
+	result_1 := make([]string, 0, len(_t4)+len(fixtures))
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	for _, x := range _t9 {
+	for _, x := range _t4 {
 //line ../../../src/main/kotlin/Resolve.kt:158:87
 		result_1 = append(result_1, x)
 	}
@@ -621,7 +611,7 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 		result_1 = append(result_1, x_1)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:158:5
-	return NewResolvedLibrary(_t4, _t5, _t6, _t7, _t8, result_1, lib.Requires, lib.BindNonNull, fixtures)
+	return NewResolvedLibrary(lib.Name, lib.Module, lib.Version, lib.Dir, lib.SourceDir, result_1, lib.Requires, lib.BindNonNull, fixtures)
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:162:1
@@ -1434,39 +1424,35 @@ func WantedModules(goMod string, libraries []*ResolvedLibrary) []*WantedModule {
 			}
 //line ../../../src/main/kotlin/Resolve.kt:414:13
 			had := wanted[r.Module]
-			_t2 := r.Module
-//line ../../../src/main/kotlin/Resolve.kt:415:32
-			var _t3 *WantedModule
+			var _t2 *WantedModule
 //line ../../../src/main/kotlin/Resolve.kt:415:36
 			if had == nil {
 //line ../../../src/main/kotlin/Resolve.kt:415:49
-				_t3 = NewWantedModule(r.Module, r.Version, r.Indirect)
+				_t2 = NewWantedModule(r.Module, r.Version, r.Indirect)
 			} else {
-//line ../../../src/main/kotlin/Resolve.kt:416:37
-				_t4 := r.Module
 //line ../../../src/main/kotlin/Resolve.kt:416:45
-				var _t5 string
+				var _t3 string
 //line ../../../src/main/kotlin/Resolve.kt:416:49
 				if CompareGoVersions(had.Version, r.Version) >= 0 {
 //line ../../../src/main/kotlin/Resolve.kt:416:101
-					_t5 = had.Version
+					_t3 = had.Version
 				} else {
 //line ../../../src/main/kotlin/Resolve.kt:416:116
-					_t5 = r.Version
+					_t3 = r.Version
 				}
 //line ../../../src/main/kotlin/Resolve.kt:416:22
-				_t3 = NewWantedModule(_t4, _t5, had.Indirect && r.Indirect)
+				_t2 = NewWantedModule(r.Module, _t3, had.Indirect && r.Indirect)
 			}
 //line ../../../src/main/kotlin/Resolve.kt:415:13
-			wanted[_t2] = _t3
+			wanted[r.Module] = _t2
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:419:33
-	_t6 := rt.SortedKeys(rt.Keys(wanted))
+	_t4 := rt.SortedKeys(rt.Keys(wanted))
 //line ../../../src/main/kotlin/Resolve.kt:419:33
-	result_3 := make([]*WantedModule, 0, len(_t6))
+	result_3 := make([]*WantedModule, 0, len(_t4))
 //line ../../../src/main/kotlin/Resolve.kt:419:33
-	for _, it := range _t6 {
+	for _, it := range _t4 {
 //line ../../../src/main/kotlin/Resolve.kt:419:33
 		result_3 = append(result_3, rt.NotNilPtr(wanted[it]))
 	}

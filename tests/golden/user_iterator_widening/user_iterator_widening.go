@@ -87,14 +87,12 @@ func (l *ListIt[T]) HasNext() bool {
 
 //line user_iterator_widening.kt:22:14
 func (l *ListIt[T]) Next() T {
-//line user_iterator_widening.kt:22:30
-	_t1 := l.items
 //line user_iterator_widening.kt:22:36
-	_t2 := l.at
+	_t1 := l.at
 //line user_iterator_widening.kt:22:36
-	l.at = _t2 + 1
+	l.at = _t1 + 1
 //line user_iterator_widening.kt:22:41
-	return _t1[_t2]
+	return l.items[_t1]
 }
 
 type SqIt struct {
@@ -185,14 +183,12 @@ func (c *Cur) HasNext() bool {
 
 //line user_iterator_widening.kt:46:14
 func (c *Cur) Next() *Sq {
-//line user_iterator_widening.kt:46:31
-	_t1 := c.items
 //line user_iterator_widening.kt:46:37
-	_t2 := c.at
+	_t1 := c.at
 //line user_iterator_widening.kt:46:37
-	c.at = _t2 + 1
+	c.at = _t1 + 1
 //line user_iterator_widening.kt:46:42
-	return _t1[_t2]
+	return c.items[_t1]
 }
 
 //line user_iterator_widening.kt:42:1

@@ -639,7 +639,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-448 | Inline-function gaps: nullable `val` default, `Unit?` expression body, smart cast of a nullable parameter, reified `simpleName` in a member (NG-010, MQ-013, MQ-018, MQ-007) | P-447 | major |
 | [ ] | P-449 | Stdlib gaps: `days`, `orEmpty`, `AtomicLong(initial)`, `CharSequence.none`, `MutableList.removeAll { }`, `Iterable.toSet()`, `assertIs` (NG-002, NG-005, NG-013, NG-014, MQ-003..MQ-005) | — | drone |
 | [ ] | P-446 | Builder DSL naming collisions (`fun options` / `class Options`) and property `@GoTag.Json` dropping the class naming (NG-004, NG-007) | — | scout |
-| [ ] | P-450 | Readable Go: early `return` in an inline helper as `for { break }`, needless temporaries before a hoisted argument (MQ-012, MQ-019) | — | major |
+| [x] | P-450 | Readable Go: early `return` in an inline helper as `for { break }`, needless temporaries before a hoisted argument (MQ-012, MQ-019) | — | major |
 | [ ] | P-451 | Tooling: `gen/` kept on a failed build, external test packages for fixtures, `go.` import hint, `bind.nonNull` additions, docs for struct results (MQ-020, MQ-008, NG-011, NG-006, NG-016) | — | scout |
 
 ## DOC · Documentation site

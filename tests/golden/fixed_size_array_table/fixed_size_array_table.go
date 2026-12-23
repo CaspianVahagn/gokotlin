@@ -182,16 +182,12 @@ func (p *Parser) Add(c rune, name string) {
 	_t2 := int(c) & 15
 //line fixed_size_array_table.kt:54:9
 	_t1[_t2] = _t1[_t2] + 1
-//line fixed_size_array_table.kt:56:9
-	_t3 := &p.rejectable
-//line fixed_size_array_table.kt:56:22
-	_t4 := int(c)
 //line fixed_size_array_table.kt:56:48
-	_t5 := *rt.NotNilPtr(p.parsers[int(c)])
+	_t3 := *rt.NotNilPtr(p.parsers[int(c)])
 //line fixed_size_array_table.kt:56:48
 	holds := true
 //line fixed_size_array_table.kt:56:48
-	for _, it := range _t5 {
+	for _, it := range _t3 {
 //line fixed_size_array_table.kt:56:48
 		if len(it) <= 4 {
 //line fixed_size_array_table.kt:56:48
@@ -201,38 +197,64 @@ func (p *Parser) Add(c rune, name string) {
 		}
 	}
 //line fixed_size_array_table.kt:56:9
-	_t3[_t4] = holds
+	p.rejectable[int(c)] = holds
 }
 
 //line fixed_size_array_table.kt:59:5
+func (p *Parser) AddTo(first *Parser, c rune) {
+	p_ := first
+//line fixed_size_array_table.kt:62:11
+	_t1 := &p_.rejectable
+//line fixed_size_array_table.kt:62:50
+	_t2 := *rt.NotNilPtr(p.parsers[int(c)])
+//line fixed_size_array_table.kt:62:50
+	holds := true
+//line fixed_size_array_table.kt:62:50
+	for _, it := range _t2 {
+//line fixed_size_array_table.kt:62:56
+		p_ = p
+//line fixed_size_array_table.kt:62:50
+		if len(it) <= 4 {
+//line fixed_size_array_table.kt:62:50
+			holds = false
+//line fixed_size_array_table.kt:62:50
+			break
+		}
+	}
+//line fixed_size_array_table.kt:62:9
+	_t1[int(c)] = holds
+	fmt.Println(p_ == p)
+}
+
+//line fixed_size_array_table.kt:66:5
 func (p *Parser) Rejects(c rune) bool {
-//line fixed_size_array_table.kt:59:64
+//line fixed_size_array_table.kt:66:64
 	return p.rejectable[int(c)&255]
 }
 
-//line fixed_size_array_table.kt:61:5
+//line fixed_size_array_table.kt:68:5
 func (p *Parser) Parse(s string) []string {
 	out := []string{}
 	for _, c := range s {
 		if !p.triggerable[int(c)&255] {
-//line fixed_size_array_table.kt:64:48
+//line fixed_size_array_table.kt:71:48
 			continue
 		}
-//line fixed_size_array_table.kt:65:13
+//line fixed_size_array_table.kt:72:13
 		_t1 := p.parsers[int(c)&255]
-//line fixed_size_array_table.kt:65:39
+//line fixed_size_array_table.kt:72:39
 		if _t1 != nil {
-//line fixed_size_array_table.kt:65:49
+//line fixed_size_array_table.kt:72:49
 			out = append(out, *_t1...)
 		}
 	}
-//line fixed_size_array_table.kt:67:9
+//line fixed_size_array_table.kt:74:9
 	return out
 }
 
-//line fixed_size_array_table.kt:70:5
+//line fixed_size_array_table.kt:77:5
 func (p *Parser) CountsText() string {
-//line fixed_size_array_table.kt:70:56
+//line fixed_size_array_table.kt:77:56
 	return rt.ToString(p.counts[:])
 }
 
@@ -241,33 +263,33 @@ type Box[T any] struct {
 	typed [2]*string
 }
 
-//line fixed_size_array_table.kt:73:1
+//line fixed_size_array_table.kt:80:1
 func NewBox[T any]() *Box[T] {
-//line fixed_size_array_table.kt:73:1
+//line fixed_size_array_table.kt:80:1
 	b := &Box[T]{}
-//line fixed_size_array_table.kt:75:13
+//line fixed_size_array_table.kt:82:13
 	b.slots = make([]T, 2)
-//line fixed_size_array_table.kt:73:1
+//line fixed_size_array_table.kt:80:1
 	return b
 }
 
-//line fixed_size_array_table.kt:77:5
+//line fixed_size_array_table.kt:84:5
 func (b *Box[T]) Put(i int, v T, s string) {
-//line fixed_size_array_table.kt:77:40
+//line fixed_size_array_table.kt:84:40
 	b.slots[i] = v
-//line fixed_size_array_table.kt:77:54
+//line fixed_size_array_table.kt:84:54
 	b.typed[i] = rt.Ptr(s)
 }
 
-//line fixed_size_array_table.kt:78:5
+//line fixed_size_array_table.kt:85:5
 func (b *Box[T]) Get(i int) T {
-//line fixed_size_array_table.kt:78:35
+//line fixed_size_array_table.kt:85:35
 	return b.slots[i]
 }
 
-//line fixed_size_array_table.kt:79:5
+//line fixed_size_array_table.kt:86:5
 func (b *Box[T]) Text(i int) *string {
-//line fixed_size_array_table.kt:79:41
+//line fixed_size_array_table.kt:86:41
 	return b.typed[i]
 }
 
@@ -277,259 +299,259 @@ type Base interface {
 	At(i int) int
 }
 
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 type BaseBase struct {
 	self    Base
 	table   [4]int
 	shared_ []int
 }
 
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 func initBase(b *BaseBase) {
-//line fixed_size_array_table.kt:84:37
+//line fixed_size_array_table.kt:91:37
 	var _t1 [4]int
-//line fixed_size_array_table.kt:84:44
+//line fixed_size_array_table.kt:91:44
 	_t1[2] = 2
-//line fixed_size_array_table.kt:84:13
+//line fixed_size_array_table.kt:91:13
 	b.table = _t1
-//line fixed_size_array_table.kt:86:14
+//line fixed_size_array_table.kt:93:14
 	b.shared_ = make([]int, 2)
 }
 
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 func NewBase() Base {
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 	b := &BaseBase{}
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 	b.self = b
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 	initBase(b)
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 	return b
 }
 
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 func (b *BaseBase) isBase() {}
 
-//line fixed_size_array_table.kt:86:14
+//line fixed_size_array_table.kt:93:14
 func (b *BaseBase) shared() []int {
-//line fixed_size_array_table.kt:86:14
+//line fixed_size_array_table.kt:93:14
 	return b.shared_
 }
 
-//line fixed_size_array_table.kt:87:5
+//line fixed_size_array_table.kt:94:5
 func (b *BaseBase) At(i int) int {
-//line fixed_size_array_table.kt:87:27
+//line fixed_size_array_table.kt:94:27
 	_t1 := b.table[i]
-//line fixed_size_array_table.kt:87:49
+//line fixed_size_array_table.kt:94:49
 	return _t1 + len(b.shared_)
 }
 
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 func init() {
-//line fixed_size_array_table.kt:82:1
+//line fixed_size_array_table.kt:89:1
 	rt.RegisterClassName(new(BaseBase), "Base")
 }
 
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 type Derived struct {
 	BaseBase
 }
 
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 func NewDerived() *Derived {
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 	d := &Derived{}
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 	d.BaseBase.self = d
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 	initBase(&d.BaseBase)
-//line fixed_size_array_table.kt:90:1
+//line fixed_size_array_table.kt:97:1
 	return d
 }
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 type tables struct {
 	digits [10]int
 }
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 func newTables() *tables {
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	t := &tables{}
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	tablesValue = t
 	var result [10]int
-//line fixed_size_array_table.kt:93:26
+//line fixed_size_array_table.kt:100:26
 	for it := 0; it < 10; it++ {
-//line fixed_size_array_table.kt:93:26
+//line fixed_size_array_table.kt:100:26
 		result[it] = it * 10
 	}
-//line fixed_size_array_table.kt:93:13
+//line fixed_size_array_table.kt:100:13
 	t.digits = result
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	return t
 }
 
-//line fixed_size_array_table.kt:94:5
+//line fixed_size_array_table.kt:101:5
 func (t *tables) Digit(i int) int {
-//line fixed_size_array_table.kt:94:39
+//line fixed_size_array_table.kt:101:39
 	return t.digits[i]
 }
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 func init() {
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	rt.RegisterClassName(new(tables), "Tables")
 }
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 var tablesValue *tables
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 var tablesClassInit = rt.ClassInit{Name: "Tables"}
 
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 func Tables() *tables {
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	tablesClassInit.Run(func() {
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 		newTables()
 	})
-//line fixed_size_array_table.kt:92:1
+//line fixed_size_array_table.kt:99:1
 	return tablesValue
 }
 
-//line fixed_size_array_table.kt:97:1
+//line fixed_size_array_table.kt:104:1
 type Holder struct{}
 
-//line fixed_size_array_table.kt:97:1
+//line fixed_size_array_table.kt:104:1
 func NewHolder() *Holder {
-//line fixed_size_array_table.kt:97:1
+//line fixed_size_array_table.kt:104:1
 	return &Holder{}
 }
 
-//line fixed_size_array_table.kt:99:17
+//line fixed_size_array_table.kt:106:17
 var holderTable = func() [4]int {
-//line fixed_size_array_table.kt:99:41
+//line fixed_size_array_table.kt:106:41
 	var _t1 [4]int
-//line fixed_size_array_table.kt:99:48
+//line fixed_size_array_table.kt:106:48
 	_t1[1] = 7
-//line fixed_size_array_table.kt:99:41
+//line fixed_size_array_table.kt:106:41
 	return _t1
-//line fixed_size_array_table.kt:99:41
+//line fixed_size_array_table.kt:106:41
 }()
 
-//line fixed_size_array_table.kt:100:9
+//line fixed_size_array_table.kt:107:9
 func HolderAt(i int) int {
-//line fixed_size_array_table.kt:100:39
+//line fixed_size_array_table.kt:107:39
 	return holderTable[i]
 }
 
-//line fixed_size_array_table.kt:104:1
+//line fixed_size_array_table.kt:111:1
 func main() {
-//line fixed_size_array_table.kt:104:1
+//line fixed_size_array_table.kt:111:1
 	defer rt.Uncaught()
 	fmt.Println(IsSpace(int8(int(' '))))
 	fmt.Println(IsSpace(int8(int('x'))))
 	fmt.Println(IsSpace(int8(-1)))
-//line fixed_size_array_table.kt:110:5
+//line fixed_size_array_table.kt:117:5
 	fmt.Println(len(flags))
 	fmt.Println(len(squares[:]) - 1)
 	sum := 0
 	_t1 := len(squares)
-//line fixed_size_array_table.kt:113:5
+//line fixed_size_array_table.kt:120:5
 	for i := 0; i < _t1; i++ {
-//line fixed_size_array_table.kt:113:32
+//line fixed_size_array_table.kt:120:32
 		sum += squares[i]
 	}
-//line fixed_size_array_table.kt:114:5
+//line fixed_size_array_table.kt:121:5
 	fmt.Println(sum)
-//line fixed_size_array_table.kt:116:5
+//line fixed_size_array_table.kt:123:5
 	for _, s := range names[:] {
-//line fixed_size_array_table.kt:116:22
+//line fixed_size_array_table.kt:123:22
 		fmt.Print(s + " ")
 	}
-//line fixed_size_array_table.kt:117:5
+//line fixed_size_array_table.kt:124:5
 	fmt.Println()
 	for i, w := range weights[:] {
-//line fixed_size_array_table.kt:118:41
+//line fixed_size_array_table.kt:125:41
 		fmt.Print(strconv.Itoa(i) + "=" + strconv.FormatInt(w, 10) + " ")
 	}
-//line fixed_size_array_table.kt:119:5
+//line fixed_size_array_table.kt:126:5
 	fmt.Println()
-//line fixed_size_array_table.kt:122:5
+//line fixed_size_array_table.kt:129:5
 	trig := make([]bool, 4)
 	Mark(trig, 1)
 	fmt.Println(trig[1])
-//line fixed_size_array_table.kt:126:5
+//line fixed_size_array_table.kt:133:5
 	alias := squares[:]
 	alias[1] = 100
 	fmt.Println(squares[1])
-//line fixed_size_array_table.kt:130:5
+//line fixed_size_array_table.kt:137:5
 	copy := append([]int{}, squares[:]...)
 	copy[2] = -1
 	fmt.Println(squares[2])
 	fmt.Println(slices.Equal(copy, squares[:]))
 	{
-//line fixed_size_array_table.kt:134:11
+//line fixed_size_array_table.kt:141:11
 		toIndex := len(flags)
-//line fixed_size_array_table.kt:134:11
+//line fixed_size_array_table.kt:141:11
 		for i_1 := 0; i_1 < toIndex; i_1++ {
-//line fixed_size_array_table.kt:134:11
+//line fixed_size_array_table.kt:141:11
 			flags[i_1] = 3
 		}
 	}
-//line fixed_size_array_table.kt:135:5
+//line fixed_size_array_table.kt:142:5
 	_t2 := &flags
-//line fixed_size_array_table.kt:135:11
+//line fixed_size_array_table.kt:142:11
 	_t3 := 0
-//line fixed_size_array_table.kt:135:5
+//line fixed_size_array_table.kt:142:5
 	_t2[_t3] = _t2[_t3] + 2
 	fmt.Println(rt.ToString(flags[:]))
 	fmt.Println(Total(flags[:]))
 	_t4 := escapes[int('<')]
-//line fixed_size_array_table.kt:138:32
+//line fixed_size_array_table.kt:145:32
 	var _t5 *string
-//line fixed_size_array_table.kt:138:32
+//line fixed_size_array_table.kt:145:32
 	if _t4 != nil {
-//line fixed_size_array_table.kt:138:32
+//line fixed_size_array_table.kt:145:32
 		_t5 = rt.Ptr(rt.DecodeToString(_t4))
 	}
-//line fixed_size_array_table.kt:138:5
+//line fixed_size_array_table.kt:145:5
 	fmt.Println(rt.StrString(_t5))
 	fmt.Println(escapes[int('a')] == nil)
 	fmt.Println(len(atLimit))
 	fmt.Println(len(overLimit))
 	fmt.Println(rt.ToString(names[:]) + " " + rt.ToString(weights[:]))
-//line fixed_size_array_table.kt:144:5
+//line fixed_size_array_table.kt:151:5
 	PublicTable[0] = 1
 	varTable = make([]int, 2)
 	_t6 := PublicTable[0] + len(varTable) + len(sized)
-//line fixed_size_array_table.kt:146:60
+//line fixed_size_array_table.kt:153:60
 	_t7 := nullable
-//line fixed_size_array_table.kt:146:70
+//line fixed_size_array_table.kt:153:70
 	var _t8 *int
-//line fixed_size_array_table.kt:146:70
+//line fixed_size_array_table.kt:153:70
 	if _t7 != nil {
-//line fixed_size_array_table.kt:146:70
+//line fixed_size_array_table.kt:153:70
 		_t8 = rt.Ptr(len(_t7))
 	}
-//line fixed_size_array_table.kt:146:60
+//line fixed_size_array_table.kt:153:60
 	var _t9 int
-//line fixed_size_array_table.kt:146:60
+//line fixed_size_array_table.kt:153:60
 	if _t8 == nil {
-//line fixed_size_array_table.kt:146:78
+//line fixed_size_array_table.kt:153:78
 		_t9 = 0
 	} else {
-//line fixed_size_array_table.kt:146:60
+//line fixed_size_array_table.kt:153:60
 		_t9 = *_t8
 	}
-//line fixed_size_array_table.kt:146:5
+//line fixed_size_array_table.kt:153:5
 	fmt.Println(_t6 + _t9)
 	saved[0] = 9
 	fmt.Println(escaping[0])
-//line fixed_size_array_table.kt:150:5
+//line fixed_size_array_table.kt:157:5
 	p := NewParser()
 	p.Add('*', "emphasis")
 	p.Add('*', "strong")
@@ -537,8 +559,12 @@ func main() {
 	fmt.Println(rt.ToString(p.Parse("a*b`c")))
 	fmt.Println(p.CountsText())
 	fmt.Println(strconv.FormatBool(p.Rejects('*')) + " " + strconv.FormatBool(p.Rejects('`')) + " " + strconv.FormatBool(p.Rejects('x')))
+	other := NewParser()
+	other.Add('x', "longer")
+	other.AddTo(p, 'x')
+	fmt.Println(strconv.FormatBool(p.Rejects('x')) + " " + strconv.FormatBool(other.Rejects('x')))
 	fmt.Println(len(p.Visible))
-//line fixed_size_array_table.kt:159:5
+//line fixed_size_array_table.kt:170:5
 	box := NewBox[*int]()
 	box.Put(1, rt.Ptr(1), "one")
 	fmt.Println(rt.StrInt(box.Get(1)) + " " + rt.StrString(box.Text(1)))

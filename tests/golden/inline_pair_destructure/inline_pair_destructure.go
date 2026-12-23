@@ -68,7 +68,7 @@ func main() {
 //line inline_pair_destructure.kt:100:13
 	var _t2 int
 //line inline_pair_destructure.kt:100:20
-	for {
+	{
 //line inline_pair_destructure.kt:100:20
 		w_1 := 0
 //line inline_pair_destructure.kt:100:20
@@ -97,15 +97,12 @@ func main() {
 			_t1 = -1
 //line inline_pair_destructure.kt:100:20
 			_t2 = -1
+		} else {
 //line inline_pair_destructure.kt:100:20
-			break
+			_t1 = w_1
+//line inline_pair_destructure.kt:100:20
+			_t2 = i
 		}
-//line inline_pair_destructure.kt:100:20
-		_t1 = w_1
-//line inline_pair_destructure.kt:100:20
-		_t2 = i
-//line inline_pair_destructure.kt:100:20
-		break
 	}
 //line inline_pair_destructure.kt:100:10
 	w := _t1
@@ -118,7 +115,7 @@ func main() {
 //line inline_pair_destructure.kt:102:22
 	_t3 := rt.EncodeToByteArray("   ")
 //line inline_pair_destructure.kt:102:22
-	for {
+	{
 //line inline_pair_destructure.kt:102:22
 		w_2 := 0
 //line inline_pair_destructure.kt:102:22
@@ -147,15 +144,12 @@ func main() {
 			w2 = -1
 //line inline_pair_destructure.kt:102:22
 			pos2 = -1
+		} else {
 //line inline_pair_destructure.kt:102:22
-			break
+			w2 = w_2
+//line inline_pair_destructure.kt:102:22
+			pos2 = i
 		}
-//line inline_pair_destructure.kt:102:22
-		w2 = w_2
-//line inline_pair_destructure.kt:102:22
-		pos2 = i
-//line inline_pair_destructure.kt:102:22
-		break
 	}
 //line inline_pair_destructure.kt:103:5
 	fmt.Println(strconv.Itoa(w2) + " " + strconv.Itoa(pos2))

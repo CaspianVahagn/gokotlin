@@ -333,14 +333,10 @@ func main() {
 //line result.kt:49:31
 	var _t22 *rt.Result[int]
 //line result.kt:49:31
-	for {
+	if _t21.IsFailure() {
 //line result.kt:49:31
-		if _t21.IsFailure() {
-//line result.kt:49:31
-			_t22 = rt.ResultFailure[int](_t21.Exception())
-//line result.kt:49:31
-			break
-		}
+		_t22 = rt.ResultFailure[int](_t21.Exception())
+	} else {
 //line result.kt:49:31
 		func() {
 //line result.kt:49:31
@@ -362,8 +358,6 @@ func main() {
 			_t22 = rt.ResultSuccess[int](12 / (_t24 - 3))
 //line result.kt:49:31
 		}()
-//line result.kt:49:31
-		break
 	}
 //line result.kt:49:5
 	fmt.Println(_t22.IsFailure())

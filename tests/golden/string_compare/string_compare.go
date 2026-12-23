@@ -82,12 +82,7 @@ func main() {
 	fmt.Println(rt.ToString(rt.Sorted(people)))
 	var _t1 *Person
 //line string_compare.kt:35:20
-	for {
-//line string_compare.kt:35:20
-		if len(people) == 0 {
-//line string_compare.kt:35:20
-			break
-		}
+	if len(people) != 0 {
 //line string_compare.kt:35:20
 		best := people[0]
 //line string_compare.kt:35:20
@@ -100,8 +95,6 @@ func main() {
 		}
 //line string_compare.kt:35:20
 		_t1 = best
-//line string_compare.kt:35:20
-		break
 	}
 //line string_compare.kt:35:5
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t1)))

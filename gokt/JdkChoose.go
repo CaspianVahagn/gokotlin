@@ -335,18 +335,16 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	}
 //line ../../../src/main/kotlin/JdkChoose.kt:132:5
 	userHome := env.UserHome
-	_t3 := r.Candidates
-//line ../../../src/main/kotlin/JdkChoose.kt:133:44
-	var _t4 *string
+	var _t3 *string
 //line ../../../src/main/kotlin/JdkChoose.kt:133:44
 	if c != nil {
 //line ../../../src/main/kotlin/JdkChoose.kt:133:44
-		_t4 = rt.Ptr(c.Home)
+		_t3 = rt.Ptr(c.Home)
 	}
 //line ../../../src/main/kotlin/JdkChoose.kt:133:18
-	_t5 := JdkLines(_t3, _t4, userHome)
+	_t4 := JdkLines(r.Candidates, _t3, userHome)
 //line ../../../src/main/kotlin/JdkChoose.kt:133:5
-	for _, line := range _t5 {
+	for _, line := range _t4 {
 //line ../../../src/main/kotlin/JdkChoose.kt:133:61
 		fmt.Println("  " + line)
 	}

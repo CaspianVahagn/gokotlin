@@ -54,7 +54,7 @@ func main() {
 //line inline_folded_argument_unused.kt:58:13
 	var _t2 *rt.Pair[int, int]
 //line inline_folded_argument_unused.kt:58:13
-	for {
+	{
 //line inline_folded_argument_unused.kt:58:13
 		w := 0
 //line inline_folded_argument_unused.kt:58:13
@@ -94,13 +94,10 @@ func main() {
 		if w >= 2 {
 //line inline_folded_argument_unused.kt:58:13
 			_t2 = &rt.Pair[int, int]{First: i - 0, Second: w - 2}
+		} else {
 //line inline_folded_argument_unused.kt:58:13
-			break
+			_t2 = &rt.Pair[int, int]{First: -1, Second: -1}
 		}
-//line inline_folded_argument_unused.kt:58:13
-		_t2 = &rt.Pair[int, int]{First: -1, Second: -1}
-//line inline_folded_argument_unused.kt:58:13
-		break
 	}
 //line inline_folded_argument_unused.kt:58:5
 	fmt.Println(rt.ToString(_t2))

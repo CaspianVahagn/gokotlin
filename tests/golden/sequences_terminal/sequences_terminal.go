@@ -295,18 +295,17 @@ loop6:
 	fmt.Println(all[len(all)-1])
 	var _t10 *int
 //line sequences_terminal.kt:26:21
-	for {
+	{
 //line sequences_terminal.kt:26:21
 		all := rt.SeqToList(numbers)
 //line sequences_terminal.kt:26:21
 		if len(all) == 0 {
 //line sequences_terminal.kt:26:21
-			break
+			_t10 = nil
+		} else {
+//line sequences_terminal.kt:26:21
+			_t10 = rt.Ptr(all[len(all)-1])
 		}
-//line sequences_terminal.kt:26:21
-		_t10 = rt.Ptr(all[len(all)-1])
-//line sequences_terminal.kt:26:21
-		break
 	}
 //line sequences_terminal.kt:26:5
 	fmt.Println(rt.StrInt(_t10))
@@ -548,12 +547,7 @@ loop15:
 //line sequences_terminal.kt:38:21
 	var _t24 *int
 //line sequences_terminal.kt:38:21
-	for {
-//line sequences_terminal.kt:38:21
-		if len(_t23) == 0 {
-//line sequences_terminal.kt:38:21
-			break
-		}
+	if len(_t23) != 0 {
 //line sequences_terminal.kt:38:21
 		best := _t23[0]
 //line sequences_terminal.kt:38:21
@@ -566,8 +560,6 @@ loop15:
 		}
 //line sequences_terminal.kt:38:21
 		_t24 = rt.Ptr(best)
-//line sequences_terminal.kt:38:21
-		break
 	}
 //line sequences_terminal.kt:38:5
 	fmt.Println(rt.StrInt(_t24))
@@ -577,12 +569,7 @@ loop15:
 //line sequences_terminal.kt:39:34
 	var _t27 *int
 //line sequences_terminal.kt:39:34
-	for {
-//line sequences_terminal.kt:39:34
-		if len(_t26) == 0 {
-//line sequences_terminal.kt:39:34
-			break
-		}
+	if len(_t26) != 0 {
 //line sequences_terminal.kt:39:34
 		best := _t26[0]
 //line sequences_terminal.kt:39:34
@@ -595,8 +582,6 @@ loop15:
 		}
 //line sequences_terminal.kt:39:34
 		_t27 = rt.Ptr(best)
-//line sequences_terminal.kt:39:34
-		break
 	}
 //line sequences_terminal.kt:39:5
 	fmt.Println(rt.StrInt(_t27))

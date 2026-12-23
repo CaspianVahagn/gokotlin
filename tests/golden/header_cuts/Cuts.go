@@ -89,14 +89,10 @@ func Largest[T any](xs []T) T {
 //line ../Cuts.kt:29:62
 	var _t1 rt.Opt[T]
 //line ../Cuts.kt:29:62
-	for {
+	if len(xs) == 0 {
 //line ../Cuts.kt:29:62
-		if len(xs) == 0 {
-//line ../Cuts.kt:29:62
-			_t1 = rt.None[T]()
-//line ../Cuts.kt:29:62
-			break
-		}
+		_t1 = rt.None[T]()
+	} else {
 //line ../Cuts.kt:29:62
 		best := xs[0]
 //line ../Cuts.kt:29:62
@@ -109,8 +105,6 @@ func Largest[T any](xs []T) T {
 		}
 //line ../Cuts.kt:29:62
 		_t1 = rt.Some(best)
-//line ../Cuts.kt:29:62
-		break
 	}
 //line ../Cuts.kt:29:75
 	return _t1.Get()

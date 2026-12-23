@@ -869,8 +869,7 @@ func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) 
 		v := text[start:end]
 		var mapped *string
 //line ../../../src/main/kotlin/MoveRoot.kt:275:30
-		if len(v) == 0 || strings.Contains(v, "$") {
-		} else {
+		if !(len(v) == 0 || strings.Contains(v, "$")) {
 //line ../../../src/main/kotlin/MoveRoot.kt:275:72
 			mapped = map_(v)
 		}

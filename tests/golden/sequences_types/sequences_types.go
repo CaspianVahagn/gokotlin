@@ -215,12 +215,10 @@ func (i *iteratorObj1) HasNext() bool {
 
 //line sequences_types.kt:6:18
 func (i *iteratorObj1) Next() int {
-//line sequences_types.kt:6:36
-	_t1 := i.outer.Items
 //line sequences_types.kt:6:42
-	_t2 := i.I
+	_t1 := i.I
 //line sequences_types.kt:6:42
-	i.I = _t2 + 1
+	i.I = _t1 + 1
 //line sequences_types.kt:6:46
-	return _t1[_t2]
+	return i.outer.Items[_t1]
 }

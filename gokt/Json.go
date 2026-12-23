@@ -504,14 +504,12 @@ func (j *JsonParser) Str() string {
 //line ../../../src/main/kotlin/Json.kt:152:32
 			j.Fail("an unterminated string")
 		}
-//line ../../../src/main/kotlin/Json.kt:153:21
-		_t1 := j.s
 //line ../../../src/main/kotlin/Json.kt:153:23
-		_t2 := j.I
+		_t1 := j.I
 //line ../../../src/main/kotlin/Json.kt:153:23
-		j.I = _t2 + 1
+		j.I = _t1 + 1
 //line ../../../src/main/kotlin/Json.kt:153:13
-		e := strutil.CharAt(_t1, _t2)
+		e := strutil.CharAt(j.s, _t1)
 		if e == 'n' {
 //line ../../../src/main/kotlin/Json.kt:154:30
 			sb.WriteRune('\n')

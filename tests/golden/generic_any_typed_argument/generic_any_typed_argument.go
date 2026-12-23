@@ -278,8 +278,7 @@ func MoreGenerics() string {
 //line generic_any_typed_argument.kt:104:5
 	var maybe *int64
 //line generic_any_typed_argument.kt:104:28
-	if len(*xs) > 100 {
-	} else {
+	if len(*xs) <= 100 {
 //line generic_any_typed_argument.kt:104:53
 		maybe = rt.Ptr[int64](5)
 	}

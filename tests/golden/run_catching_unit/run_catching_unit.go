@@ -193,14 +193,10 @@ func main() {
 //line run_catching_unit.kt:35:46
 	var _t13 *rt.Result[struct{}]
 //line run_catching_unit.kt:35:46
-	for {
+	if _t11.IsFailure() {
 //line run_catching_unit.kt:35:46
-		if _t11.IsFailure() {
-//line run_catching_unit.kt:35:46
-			_t13 = rt.ResultFailure[struct{}](_t11.Exception())
-//line run_catching_unit.kt:35:46
-			break
-		}
+		_t13 = rt.ResultFailure[struct{}](_t11.Exception())
+	} else {
 //line run_catching_unit.kt:35:46
 		func() {
 //line run_catching_unit.kt:35:46
@@ -224,8 +220,6 @@ func main() {
 			_t13 = rt.ResultSuccess[struct{}](struct{}{})
 //line run_catching_unit.kt:35:46
 		}()
-//line run_catching_unit.kt:35:46
-		break
 	}
 //line run_catching_unit.kt:35:5
 	m := _t13

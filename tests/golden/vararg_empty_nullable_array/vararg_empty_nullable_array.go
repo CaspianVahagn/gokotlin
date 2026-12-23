@@ -282,14 +282,12 @@ func ReadOnly(xs ...int) string {
 //line vararg_empty_nullable_array.kt:59:45
 		first = -1
 	}
-//line vararg_empty_nullable_array.kt:60:18
-	_t1 := len(xs)
 //line vararg_empty_nullable_array.kt:60:42
 	result := ""
 //line vararg_empty_nullable_array.kt:60:42
-	_t2 := len(xs)
+	_t1 := len(xs)
 //line vararg_empty_nullable_array.kt:60:42
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_empty_nullable_array.kt:60:42
 		if i > 0 {
 //line vararg_empty_nullable_array.kt:60:42
@@ -299,7 +297,7 @@ func ReadOnly(xs ...int) string {
 		result += strconv.Itoa(xs[i])
 	}
 //line vararg_empty_nullable_array.kt:60:5
-	return strconv.Itoa(_t1) + " " + strconv.Itoa(first) + " " + strconv.Itoa(sum) + " [" + result + "] " + rt.ToString(append([]int{}, xs...))
+	return strconv.Itoa(len(xs)) + " " + strconv.Itoa(first) + " " + strconv.Itoa(sum) + " [" + result + "] " + rt.ToString(append([]int{}, xs...))
 }
 
 //line vararg_empty_nullable_array.kt:63:1

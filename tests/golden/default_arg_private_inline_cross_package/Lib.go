@@ -69,28 +69,15 @@ func FirstOr(xs []int, d int) int {
 //line ../Lib.kt:26:37
 func FirstOrDefaultD(xs []int) int {
 //line ../Lib.kt:26:37
-	var _t1 int
+	for _, x := range xs {
 //line ../Lib.kt:26:37
-loop:
+		if x > step {
 //line ../Lib.kt:26:37
-	for {
-//line ../Lib.kt:26:37
-		for _, x := range xs {
-//line ../Lib.kt:26:37
-			if x > step {
-//line ../Lib.kt:26:37
-				_t1 = x
-//line ../Lib.kt:26:37
-				break loop
-			}
+			return x
 		}
-//line ../Lib.kt:26:37
-		_t1 = -1
-//line ../Lib.kt:26:37
-		break
 	}
 //line ../Lib.kt:26:37
-	return _t1
+	return -1
 }
 
 var calls = 0

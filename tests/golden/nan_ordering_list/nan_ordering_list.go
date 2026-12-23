@@ -55,12 +55,7 @@ func main() {
 //line nan_ordering_list.kt:12:35
 	var _t2 *float64
 //line nan_ordering_list.kt:12:35
-	for {
-//line nan_ordering_list.kt:12:35
-		if len(_t1) == 0 {
-//line nan_ordering_list.kt:12:35
-			break
-		}
+	if len(_t1) != 0 {
 //line nan_ordering_list.kt:12:35
 		best := _t1[0]
 //line nan_ordering_list.kt:12:35
@@ -70,8 +65,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:12:35
 		_t2 = rt.Ptr(best)
-//line nan_ordering_list.kt:12:35
-		break
 	}
 //line nan_ordering_list.kt:12:5
 	fmt.Println(rt.StrDouble(_t2))
@@ -79,12 +72,7 @@ func main() {
 //line nan_ordering_list.kt:13:35
 	var _t4 *float64
 //line nan_ordering_list.kt:13:35
-	for {
-//line nan_ordering_list.kt:13:35
-		if len(_t3) == 0 {
-//line nan_ordering_list.kt:13:35
-			break
-		}
+	if len(_t3) != 0 {
 //line nan_ordering_list.kt:13:35
 		best := _t3[0]
 //line nan_ordering_list.kt:13:35
@@ -94,8 +82,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:13:35
 		_t4 = rt.Ptr(best)
-//line nan_ordering_list.kt:13:35
-		break
 	}
 //line nan_ordering_list.kt:13:5
 	fmt.Println(rt.StrDouble(_t4))
@@ -194,12 +180,7 @@ func main() {
 	fmt.Println(rt.ToString(result_3))
 	var _t9 *P
 //line nan_ordering_list.kt:23:16
-	for {
-//line nan_ordering_list.kt:23:16
-		if len(ps) == 0 {
-//line nan_ordering_list.kt:23:16
-			break
-		}
+	if len(ps) != 0 {
 //line nan_ordering_list.kt:23:16
 		best := ps[0]
 //line nan_ordering_list.kt:23:16
@@ -222,8 +203,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:23:16
 		_t9 = best
-//line nan_ordering_list.kt:23:16
-		break
 	}
 //line nan_ordering_list.kt:23:38
 	var _t12 *string
@@ -236,12 +215,7 @@ func main() {
 	fmt.Println(rt.StrString(_t12))
 	var _t13 *P
 //line nan_ordering_list.kt:24:16
-	for {
-//line nan_ordering_list.kt:24:16
-		if len(ps) == 0 {
-//line nan_ordering_list.kt:24:16
-			break
-		}
+	if len(ps) != 0 {
 //line nan_ordering_list.kt:24:16
 		best := ps[0]
 //line nan_ordering_list.kt:24:16
@@ -264,8 +238,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:24:16
 		_t13 = best
-//line nan_ordering_list.kt:24:16
-		break
 	}
 //line nan_ordering_list.kt:24:38
 	var _t16 *string
@@ -413,12 +385,7 @@ func main() {
 //line nan_ordering_list.kt:37:38
 	var _t28 *float32
 //line nan_ordering_list.kt:37:38
-	for {
-//line nan_ordering_list.kt:37:38
-		if len(_t27) == 0 {
-//line nan_ordering_list.kt:37:38
-			break
-		}
+	if len(_t27) != 0 {
 //line nan_ordering_list.kt:37:38
 		best := _t27[0]
 //line nan_ordering_list.kt:37:38
@@ -428,8 +395,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:37:38
 		_t28 = rt.Ptr(best)
-//line nan_ordering_list.kt:37:38
-		break
 	}
 //line nan_ordering_list.kt:37:5
 	fmt.Println(rt.StrFloat(_t28))
@@ -437,12 +402,7 @@ func main() {
 //line nan_ordering_list.kt:38:38
 	var _t30 *float32
 //line nan_ordering_list.kt:38:38
-	for {
-//line nan_ordering_list.kt:38:38
-		if len(_t29) == 0 {
-//line nan_ordering_list.kt:38:38
-			break
-		}
+	if len(_t29) != 0 {
 //line nan_ordering_list.kt:38:38
 		best := _t29[0]
 //line nan_ordering_list.kt:38:38
@@ -452,8 +412,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:38:38
 		_t30 = rt.Ptr(best)
-//line nan_ordering_list.kt:38:38
-		break
 	}
 //line nan_ordering_list.kt:38:5
 	fmt.Println(rt.StrFloat(_t30))
@@ -531,12 +489,7 @@ func main() {
 //line nan_ordering_list.kt:45:45
 	var _t32 *int
 //line nan_ordering_list.kt:45:45
-	for {
-//line nan_ordering_list.kt:45:45
-		if len(result_10) == 0 {
-//line nan_ordering_list.kt:45:45
-			break
-		}
+	if len(result_10) != 0 {
 //line nan_ordering_list.kt:45:45
 		best := result_10[0]
 //line nan_ordering_list.kt:45:45
@@ -549,8 +502,6 @@ func main() {
 		}
 //line nan_ordering_list.kt:45:45
 		_t32 = rt.Ptr(best)
-//line nan_ordering_list.kt:45:45
-		break
 	}
 //line nan_ordering_list.kt:45:5
 	fmt.Println(rt.StrInt(_t32))

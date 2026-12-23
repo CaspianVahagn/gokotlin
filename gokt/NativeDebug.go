@@ -179,8 +179,7 @@ func ResolveBreak(root string, sources []string, spec string) (string, int) {
 	i := strings.LastIndex(spec, string(':'))
 	var line *int
 //line ../../../src/main/kotlin/NativeDebug.kt:80:20
-	if i < 0 {
-	} else {
+	if !(i < 0) {
 //line ../../../src/main/kotlin/NativeDebug.kt:80:59
 		line = strutil.AtoiOrNil(spec[i+1:])
 	}

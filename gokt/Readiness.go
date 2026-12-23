@@ -229,16 +229,9 @@ func MajorOf(version string) int {
 //line ../../../src/main/kotlin/Readiness.kt:53:56
 	var _t2 *int
 //line ../../../src/main/kotlin/Readiness.kt:53:56
-	for {
-//line ../../../src/main/kotlin/Readiness.kt:53:56
-		if len(_t1) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:53:56
-			break
-		}
+	if len(_t1) != 0 {
 //line ../../../src/main/kotlin/Readiness.kt:53:56
 		_t2 = rt.Ptr(_t1[0])
-//line ../../../src/main/kotlin/Readiness.kt:53:56
-		break
 	}
 //line ../../../src/main/kotlin/Readiness.kt:53:37
 	if _t2 == nil {
@@ -259,16 +252,9 @@ func CompareVersions(a string, b string) int {
 	for i < len(x) || i < len(y) {
 		var _t1 *int
 //line ../../../src/main/kotlin/Readiness.kt:61:19
-		for {
-//line ../../../src/main/kotlin/Readiness.kt:61:19
-			if i < 0 || i >= len(x) {
-//line ../../../src/main/kotlin/Readiness.kt:61:19
-				break
-			}
+		if i >= 0 && i < len(x) {
 //line ../../../src/main/kotlin/Readiness.kt:61:19
 			_t1 = rt.Ptr(x[i])
-//line ../../../src/main/kotlin/Readiness.kt:61:19
-			break
 		}
 //line ../../../src/main/kotlin/Readiness.kt:61:9
 		var p int
@@ -283,16 +269,9 @@ func CompareVersions(a string, b string) int {
 //line ../../../src/main/kotlin/Readiness.kt:62:19
 		var _t2 *int
 //line ../../../src/main/kotlin/Readiness.kt:62:19
-		for {
-//line ../../../src/main/kotlin/Readiness.kt:62:19
-			if i < 0 || i >= len(y) {
-//line ../../../src/main/kotlin/Readiness.kt:62:19
-				break
-			}
+		if i >= 0 && i < len(y) {
 //line ../../../src/main/kotlin/Readiness.kt:62:19
 			_t2 = rt.Ptr(y[i])
-//line ../../../src/main/kotlin/Readiness.kt:62:19
-			break
 		}
 //line ../../../src/main/kotlin/Readiness.kt:62:9
 		var q int

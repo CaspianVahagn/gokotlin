@@ -179,28 +179,26 @@ func (c *CounterBase) OfMid(m Mid) string {
 
 //line ../Base.kt:53:10
 func (c *CounterBase) Describe() string {
-//line ../Base.kt:53:37
-	_t1 := c.label
 //line ../Base.kt:53:46
-	_t2 := c.n
+	_t1 := c.n
 //line ../Base.kt:53:56
-	_t3 := c.bt[:]
+	_t2 := c.bt[:]
 //line ../Base.kt:53:56
 	result := ""
 //line ../Base.kt:53:56
-	_t4 := len(_t3)
+	_t3 := len(_t2)
 //line ../Base.kt:53:56
-	for i := 0; i < _t4; i++ {
+	for i := 0; i < _t3; i++ {
 //line ../Base.kt:53:56
 		if i > 0 {
 //line ../Base.kt:53:56
 			result += ","
 		}
 //line ../Base.kt:53:56
-		result += strconv.Itoa(_t3[i])
+		result += strconv.Itoa(_t2[i])
 	}
 //line ../Base.kt:53:75
-	return _t1 + " n=" + strconv.Itoa(_t2) + " bt=" + result
+	return c.label + " n=" + strconv.Itoa(_t1) + " bt=" + result
 }
 
 //line ../Base.kt:6:1

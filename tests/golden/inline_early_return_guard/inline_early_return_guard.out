@@ -1,0 +1,324 @@
+then 2
+after 5
+6
+7
+guarded
+deferred
+then 0
+after 0
+-1
+0
+== -1
+-1
+0
+w
+w
+other
+w2
+f7
+body
+fin
+after try
+f10
+body
+fin
+after try
+r2
+2
+end
+end
+f15
+l
+x
+l
+1
+t zz
+outer end
+f18
+neg
+6
+[1]
+w-1
+== 0
+1
+4
+w
+w
+other
+w2
+f7
+fin
+f10
+fin
+r0
+0
+0
+end
+0
+end
+f15
+l
+x
+l
+f18
+1
+t q
+2
+nc
+i0
+loop 0
+zero
+null
+s
+== 1
+3
+8
+one
+f7
+body
+fin
+after try
+f10
+body
+fin
+after try
+r1
+1
+0
+1
+end
+0
+1
+end
+f15
+l
+x
+l
+1
+t zz
+outer end
+f18
+1
+t q
+2
+nc
+i0
+loop 0
+1
+t q
+2
+nc
+pos
+1
+1
+w1
+== 2
+5
+12
+two
+two
+two
+f7
+body
+fin
+after try
+f10
+body
+fin
+after try
+r2
+2
+0
+1
+0
+1
+f15
+l
+x
+l
+1
+t zz
+outer end
+f18
+1
+t q
+2
+nc
+i0
+loop 0
+1
+t q
+2
+nc
+1
+t q
+2
+nc
+pos
+6
+[1]
+w2
+== 3
+7
+16
+three
+w
+three
+w
+other
+w2
+f7
+body
+fin
+after try
+f10
+body
+fin
+after try
+r2
+2
+0
+1
+0
+1
+f15
+l
+x
+l
+1
+t zz
+outer end
+f18
+1
+t q
+2
+nc
+i0
+loop 0
+1
+t q
+2
+nc
+1
+t q
+2
+nc
+pos
+6
+[1]
+w3
+== 6
+big
+10
+big
+big
+20
+w
+w
+other
+w2
+f7
+body
+fin
+after try
+f10
+body
+fin
+after try
+r2
+2
+0
+1
+0
+1
+f15
+l
+x
+l
+1
+t zz
+outer end
+f18
+1
+t q
+2
+nc
+i0
+loop 0
+1
+t q
+2
+nc
+1
+t q
+2
+nc
+gt5
+6
+[1]
+w6
+3
+-1
+f5
+1
+t bb
+1
+t bb
+f5
+1
+t b
+2
+nc
+blk
+1
+t b
+2
+nc
+blk
+f5
+1
+t c
+2
+c
+1
+t c
+2
+c
+f5
+5
+-5
+1
+done
+1
+done
+6
+lam 1
+done
+loc 1
+done
+1
+5
+done
+5
+done
+15
+lam 5
+done
+loc 5
+done
+7
+f16
+a only
+blk
+f16
+a only
+blk
+blk
+f16
+blk
+blk
+f16
+blk
+4
+9
+[0, 4, 9]

@@ -81,14 +81,12 @@ func (l *ListIt[T]) HasNext() bool {
 
 //line template_var_switch_edges.kt:20:14
 func (l *ListIt[T]) Next() T {
-//line template_var_switch_edges.kt:20:30
-	_t1 := l.items
 //line template_var_switch_edges.kt:20:36
-	_t2 := l.at
+	_t1 := l.at
 //line template_var_switch_edges.kt:20:36
-	l.at = _t2 + 1
+	l.at = _t1 + 1
 //line template_var_switch_edges.kt:20:41
-	return _t1[_t2]
+	return l.items[_t1]
 }
 
 type Bag struct {

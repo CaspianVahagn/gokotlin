@@ -118,16 +118,9 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 		} else {
 			var _t3 *string
 //line ../../../src/main/kotlin/Launcher.kt:49:30
-			for {
-//line ../../../src/main/kotlin/Launcher.kt:49:30
-				if i < 0 || i >= len(args) {
-//line ../../../src/main/kotlin/Launcher.kt:49:30
-					break
-				}
+			if i >= 0 && i < len(args) {
 //line ../../../src/main/kotlin/Launcher.kt:49:30
 				_t3 = rt.Ptr(args[i])
-//line ../../../src/main/kotlin/Launcher.kt:49:30
-				break
 			}
 //line ../../../src/main/kotlin/Launcher.kt:49:17
 			v := _t3
@@ -523,16 +516,9 @@ func (l *Launcher) readinessNote() {
 func (l *Launcher) Execute(argv []string) int {
 	var _t1 *string
 //line ../../../src/main/kotlin/Launcher.kt:190:26
-	for {
-//line ../../../src/main/kotlin/Launcher.kt:190:26
-		if len(argv) == 0 {
-//line ../../../src/main/kotlin/Launcher.kt:190:26
-			break
-		}
+	if len(argv) != 0 {
 //line ../../../src/main/kotlin/Launcher.kt:190:26
 		_t1 = rt.Ptr(argv[0])
-//line ../../../src/main/kotlin/Launcher.kt:190:26
-		break
 	}
 //line ../../../src/main/kotlin/Launcher.kt:190:9
 	first := _t1
@@ -585,10 +571,8 @@ func (l *Launcher) Execute(argv []string) int {
 		return TuiDemo(l.tui)
 	}
 	if rt.EqVal(first, "build-digest") {
-//line ../../../src/main/kotlin/Launcher.kt:213:64
-		_t5 := l.s
 //line ../../../src/main/kotlin/Launcher.kt:213:67
-		_t6 := VersionFor(l.cwd())
+		_t5 := VersionFor(l.cwd())
 //line ../../../src/main/kotlin/Launcher.kt:213:91
 		var start int
 //line ../../../src/main/kotlin/Launcher.kt:213:91
@@ -602,14 +586,14 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:213:91
 		result := make([]string, 0, len(argv)-start)
 //line ../../../src/main/kotlin/Launcher.kt:213:91
-		_t7 := len(argv)
+		_t6 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:213:91
-		for i := start; i < _t7; i++ {
+		for i := start; i < _t6; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:213:91
 			result = append(result, argv[i])
 		}
 //line ../../../src/main/kotlin/Launcher.kt:213:38
-		return BuildDigestCommand(_t5, _t6, result)
+		return BuildDigestCommand(l.s, _t5, result)
 	}
 	if rt.EqVal(first, "build-request") {
 //line ../../../src/main/kotlin/Launcher.kt:215:71
@@ -625,9 +609,9 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:215:71
 		result_1 := make([]string, 0, len(argv)-start_1)
 //line ../../../src/main/kotlin/Launcher.kt:215:71
-		_t8 := len(argv)
+		_t7 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:215:71
-		for i := start_1; i < _t8; i++ {
+		for i := start_1; i < _t7; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:215:71
 			result_1 = append(result_1, argv[i])
 		}
@@ -649,9 +633,9 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:218:69
 		result_2 := make([]string, 0, len(argv)-start_2)
 //line ../../../src/main/kotlin/Launcher.kt:218:69
-		_t9 := len(argv)
+		_t8 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:218:69
-		for i := start_2; i < _t9; i++ {
+		for i := start_2; i < _t8; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:218:69
 			result_2 = append(result_2, argv[i])
 		}
@@ -673,9 +657,9 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:219:65
 		result_3 := make([]string, 0, len(argv)-start_3)
 //line ../../../src/main/kotlin/Launcher.kt:219:65
-		_t10 := len(argv)
+		_t9 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:219:65
-		for i := start_3; i < _t10; i++ {
+		for i := start_3; i < _t9; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:219:65
 			result_3 = append(result_3, argv[i])
 		}
@@ -697,9 +681,9 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:220:61
 		result_4 := make([]string, 0, len(argv)-start_4)
 //line ../../../src/main/kotlin/Launcher.kt:220:61
-		_t11 := len(argv)
+		_t10 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:220:61
-		for i := start_4; i < _t11; i++ {
+		for i := start_4; i < _t10; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:220:61
 			result_4 = append(result_4, argv[i])
 		}
@@ -718,15 +702,15 @@ func (l *Launcher) Execute(argv []string) int {
 			known = CachedTasks(*root)
 		}
 //line ../../../src/main/kotlin/Launcher.kt:226:17
-		var _t12 bool
+		var _t11 bool
 //line ../../../src/main/kotlin/Launcher.kt:226:17
 		if root != nil && known != nil {
 //line ../../../src/main/kotlin/Launcher.kt:226:62
-			_t13 := known.Tasks
+			_t12 := known.Tasks
 //line ../../../src/main/kotlin/Launcher.kt:226:62
 			found := false
 //line ../../../src/main/kotlin/Launcher.kt:226:62
-			for _, it := range _t13 {
+			for _, it := range _t12 {
 //line ../../../src/main/kotlin/Launcher.kt:226:62
 				if rt.EqVal(first, it.Name) {
 //line ../../../src/main/kotlin/Launcher.kt:226:62
@@ -736,21 +720,21 @@ func (l *Launcher) Execute(argv []string) int {
 				}
 			}
 //line ../../../src/main/kotlin/Launcher.kt:226:62
-			_t12 = found
+			_t11 = found
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:226:62
-			_t12 = false
+			_t11 = false
 		}
 //line ../../../src/main/kotlin/Launcher.kt:226:17
-		if _t12 {
+		if _t11 {
 			return RunInherited(l.gradlew(*root), argv, GradleEnvironment(l.javaHome(*root)), rt.Ptr(*root))
 		}
 		Note("unknown command '" + *first + "'")
-		_t14 := os.Stderr
+		_t13 := os.Stderr
 //line ../../../src/main/kotlin/Launcher.kt:230:28
-		_t15 := CommandTable()
+		_t14 := CommandTable()
 //line ../../../src/main/kotlin/Launcher.kt:230:13
-		rt.Must(fmt.Fprint(_t14, _t15.Usage(_t15.Commands)))
+		rt.Must(fmt.Fprint(_t13, _t14.Usage(_t14.Commands)))
 		return 2
 	}
 	var start_5 int
@@ -765,9 +749,9 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:233:25
 	rest := make([]string, 0, len(argv)-start_5)
 //line ../../../src/main/kotlin/Launcher.kt:233:25
-	_t16 := len(argv)
+	_t15 := len(argv)
 //line ../../../src/main/kotlin/Launcher.kt:233:25
-	for i := start_5; i < _t16; i++ {
+	for i := start_5; i < _t15; i++ {
 //line ../../../src/main/kotlin/Launcher.kt:233:25
 		rest = append(rest, argv[i])
 	}
@@ -805,42 +789,42 @@ func (l *Launcher) Execute(argv []string) int {
 		return RunAdd(opts, l.cwd())
 	}
 	if command.Name == "clean" {
-		_t17 := l.parseFlags(command, rest)
+		_t16 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:256:25
-		if _t17 == nil {
+		if _t16 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:256:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:256:13
-		flags := _t17
+		flags := _t16
 		return Clean(l.cwd(), rt.HasKey(flags, "--all"))
 	}
 	if command.Name == "doctor" {
-		_t18 := l.parseFlags(command, rest)
+		_t17 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:260:25
-		if _t18 == nil {
+		if _t17 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:260:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:260:13
-		flags := _t18
+		flags := _t17
 		return Doctor(l.s, l.cwd(), JdkEnvProcess(l.cwd()), l.tui, rt.HasKey(flags, "--fix"), nil)
 	}
 	if command.Name == "tasks" {
-		_t19 := l.parseFlags(command, rest)
+		_t18 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:264:25
-		if _t19 == nil {
+		if _t18 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:264:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:264:13
-		flags := _t19
+		flags := _t18
 		return l.tasksCommand(flags)
 	}
 	if command.Name == "sync" {
-		_t20 := l.parseFlags(command, rest)
+		_t19 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:268:13
-		if _t20 == nil {
+		if _t19 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:268:42
 			return 2
 		}
@@ -848,61 +832,59 @@ func (l *Launcher) Execute(argv []string) int {
 		return l.syncCommand()
 	}
 	if command.Name == "jdk" {
-		_t21 := l.parseFlags(command, rest)
+		_t20 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:272:25
-		if _t21 == nil {
+		if _t20 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:272:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:272:13
-		flags := _t21
+		flags := _t20
 		return JdkCommand(l.s, l.tui, JdkEnvProcess(l.cwd()), flags)
 	}
 	if command.Name == "setup" {
-		_t22 := l.parseFlags(command, rest)
+		_t21 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:276:25
-		if _t22 == nil {
+		if _t21 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:276:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:276:13
-		flags := _t22
-		_t23 := l.s
-//line ../../../src/main/kotlin/Launcher.kt:277:29
-		_t24, ok := flags["--version"]
+		flags := _t21
+		_t22, ok := flags["--version"]
 //line ../../../src/main/kotlin/Launcher.kt:277:49
-		var _t25 *string
+		var _t23 *string
 //line ../../../src/main/kotlin/Launcher.kt:277:49
 		if ok {
 //line ../../../src/main/kotlin/Launcher.kt:277:49
-			_t26 := _t24
+			_t24 := _t22
 //line ../../../src/main/kotlin/Launcher.kt:277:55
-			_t25 = rt.Ptr(MavenVersionOf(_t26))
+			_t23 = rt.Ptr(MavenVersionOf(_t24))
 		}
 //line ../../../src/main/kotlin/Launcher.kt:277:29
-		var _t27 string
+		var _t25 string
 //line ../../../src/main/kotlin/Launcher.kt:277:29
-		if _t25 == nil {
+		if _t23 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:277:79
-			_t27 = VersionFor(l.cwd())
+			_t25 = VersionFor(l.cwd())
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:277:29
-			_t27 = *_t25
+			_t25 = *_t23
 		}
 //line ../../../src/main/kotlin/Launcher.kt:277:13
-		return Setup(_t23, _t27, l.tui)
+		return Setup(l.s, _t25, l.tui)
 	}
 //line ../../../src/main/kotlin/Launcher.kt:280:9
 	server := l.s.CompileServer
 	if command.Name == "serve" {
-		_t28 := l.parseFlags(command, rest)
+		_t26 := l.parseFlags(command, rest)
 //line ../../../src/main/kotlin/Launcher.kt:282:25
-		if _t28 == nil {
+		if _t26 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:282:54
 			return 2
 		}
 //line ../../../src/main/kotlin/Launcher.kt:282:13
-		flags := _t28
+		flags := _t26
 		if rt.HasKey(flags, "--stop") && rt.HasKey(flags, "--status") {
 //line ../../../src/main/kotlin/Launcher.kt:283:79
 			return l.usageError(command, "--stop and --status do not go together")
@@ -951,16 +933,16 @@ func (l *Launcher) Execute(argv []string) int {
 	if command.Name == "bind" {
 //line ../../../src/main/kotlin/Launcher.kt:298:13
 		version := VersionFor(l.cwd())
-		_t29 := CachedClasspath(l.s, version)
+		_t27 := CachedClasspath(l.s, version)
 //line ../../../src/main/kotlin/Launcher.kt:299:13
 		var classpath string
 //line ../../../src/main/kotlin/Launcher.kt:299:29
-		if _t29 == nil {
+		if _t27 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:299:60
 			classpath = EnsureCompiler(l.s, version)
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:299:29
-			classpath = *_t29
+			classpath = *_t27
 		}
 //line ../../../src/main/kotlin/Launcher.kt:300:17
 		if version == GOKT_VERSION && rt.EqVal(ToolchainRequestFormat(classpath), REQUEST_FORMAT) {
@@ -981,11 +963,11 @@ func (l *Launcher) Execute(argv []string) int {
 			classpath = *cached
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:309:27
-			_t30 := l.s
+			_t28 := l.s
 //line ../../../src/main/kotlin/Launcher.kt:309:30
-			_t31 := l.tui
+			_t29 := l.tui
 //line ../../../src/main/kotlin/Launcher.kt:309:17
-			EnsureJdk(_t30, _t31, JdkEnvProcess(rt.Must(os.Getwd())))
+			EnsureJdk(_t28, _t29, JdkEnvProcess(rt.Must(os.Getwd())))
 			classpath = EnsureCompiler(l.s, version)
 		}
 		format := ToolchainRequestFormat(classpath)

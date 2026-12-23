@@ -82,23 +82,12 @@ func Keep[T any](xs []T, p func(T) bool) []T {
 //line generics_stdlib.kt:12:1
 func LastOrNullOf[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:12:44
-	var _t1 rt.Opt[T]
+	if len(xs) == 0 {
 //line generics_stdlib.kt:12:44
-	for {
-//line generics_stdlib.kt:12:44
-		if len(xs) == 0 {
-//line generics_stdlib.kt:12:44
-			_t1 = rt.None[T]()
-//line generics_stdlib.kt:12:44
-			break
-		}
-//line generics_stdlib.kt:12:44
-		_t1 = rt.Some(xs[len(xs)-1])
-//line generics_stdlib.kt:12:44
-		break
+		return rt.None[T]()
 	}
-//line generics_stdlib.kt:12:56
-	return _t1
+//line generics_stdlib.kt:12:44
+	return rt.Some(xs[len(xs)-1])
 }
 
 //line generics_stdlib.kt:14:1
@@ -131,33 +120,22 @@ func Biggest[T any](xs []T) T {
 //line generics_stdlib.kt:18:1
 func SmallestOrNull[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:18:62
-	var _t1 rt.Opt[T]
+	if len(xs) == 0 {
 //line generics_stdlib.kt:18:62
-	for {
-//line generics_stdlib.kt:18:62
-		if len(xs) == 0 {
-//line generics_stdlib.kt:18:62
-			_t1 = rt.None[T]()
-//line generics_stdlib.kt:18:62
-			break
-		}
-//line generics_stdlib.kt:18:62
-		best := xs[0]
-//line generics_stdlib.kt:18:62
-		for _, element := range xs {
-//line generics_stdlib.kt:18:62
-			if rt.Compare(element, best) < 0 {
-//line generics_stdlib.kt:18:62
-				best = element
-			}
-		}
-//line generics_stdlib.kt:18:62
-		_t1 = rt.Some(best)
-//line generics_stdlib.kt:18:62
-		break
+		return rt.None[T]()
 	}
-//line generics_stdlib.kt:18:73
-	return _t1
+//line generics_stdlib.kt:18:62
+	best := xs[0]
+//line generics_stdlib.kt:18:62
+	for _, element := range xs {
+//line generics_stdlib.kt:18:62
+		if rt.Compare(element, best) < 0 {
+//line generics_stdlib.kt:18:62
+			best = element
+		}
+	}
+//line generics_stdlib.kt:18:62
+	return rt.Some(best)
 }
 
 //line generics_stdlib.kt:20:1
@@ -203,28 +181,15 @@ func Total[T, R any](xs []T, init R, f func(R, T) R) R {
 //line generics_stdlib.kt:24:1
 func FirstMatch[T any](xs []T, p func(T) bool) rt.Opt[T] {
 //line generics_stdlib.kt:24:61
-	var _t1 rt.Opt[T]
+	for _, element := range xs {
 //line generics_stdlib.kt:24:61
-loop:
+		if p(element) {
 //line generics_stdlib.kt:24:61
-	for {
-//line generics_stdlib.kt:24:61
-		for _, element := range xs {
-//line generics_stdlib.kt:24:61
-			if p(element) {
-//line generics_stdlib.kt:24:61
-				_t1 = rt.Some(element)
-//line generics_stdlib.kt:24:61
-				break loop
-			}
+			return rt.Some(element)
 		}
-//line generics_stdlib.kt:24:61
-		_t1 = rt.None[T]()
-//line generics_stdlib.kt:24:61
-		break
 	}
-//line generics_stdlib.kt:24:75
-	return _t1
+//line generics_stdlib.kt:24:61
+	return rt.None[T]()
 }
 
 //line generics_stdlib.kt:26:1

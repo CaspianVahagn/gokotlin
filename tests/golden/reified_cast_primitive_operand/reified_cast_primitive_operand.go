@@ -145,36 +145,24 @@ func main() {
 	fmt.Println(5 + 1)
 	var _t1 string
 //line reified_cast_primitive_operand.kt:63:15
-	for {
+	if true {
 //line reified_cast_primitive_operand.kt:63:15
-		if true {
-//line reified_cast_primitive_operand.kt:63:15
-			_t1 = "yes"
-//line reified_cast_primitive_operand.kt:63:15
-			break
-		}
+		_t1 = "yes"
+	} else {
 //line reified_cast_primitive_operand.kt:63:15
 		_t1 = "no"
-//line reified_cast_primitive_operand.kt:63:15
-		break
 	}
 //line reified_cast_primitive_operand.kt:63:13
 	_t2 := _t1 + " "
 //line reified_cast_primitive_operand.kt:63:38
 	var _t3 string
 //line reified_cast_primitive_operand.kt:63:38
-	for {
+	if false {
 //line reified_cast_primitive_operand.kt:63:38
-		if false {
-//line reified_cast_primitive_operand.kt:63:38
-			_t3 = "yes"
-//line reified_cast_primitive_operand.kt:63:38
-			break
-		}
+		_t3 = "yes"
+	} else {
 //line reified_cast_primitive_operand.kt:63:38
 		_t3 = "no"
-//line reified_cast_primitive_operand.kt:63:38
-		break
 	}
 //line reified_cast_primitive_operand.kt:63:5
 	fmt.Println(_t2 + _t3)

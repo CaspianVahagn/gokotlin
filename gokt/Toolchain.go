@@ -348,16 +348,9 @@ func DownloadedJdkUrl(s *Settings) *string {
 //line ../../../src/main/kotlin/Toolchain.kt:123:37
 	var _t2 *string
 //line ../../../src/main/kotlin/Toolchain.kt:123:37
-	for {
-//line ../../../src/main/kotlin/Toolchain.kt:123:37
-		if len(_t1) == 0 {
-//line ../../../src/main/kotlin/Toolchain.kt:123:37
-			break
-		}
+	if len(_t1) != 0 {
 //line ../../../src/main/kotlin/Toolchain.kt:123:37
 		_t2 = rt.Ptr(_t1[0])
-//line ../../../src/main/kotlin/Toolchain.kt:123:37
-		break
 	}
 //line ../../../src/main/kotlin/Toolchain.kt:123:52
 	var _t3 *string

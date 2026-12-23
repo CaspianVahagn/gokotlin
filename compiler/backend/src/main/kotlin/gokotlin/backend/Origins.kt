@@ -69,6 +69,12 @@ object GoktOrigins {
      */
     val SELECT_ARGS = IrStatementOriginImpl("GOKT_SELECT_ARGS")
 
+    /**
+     * `IrBlock` made by `ReturnableBlocks` (P-450): the statements of an inlined body that ends its function, with the function's own `return`s for its early ones. The
+     * expression lowering puts them in the scope around the block unless a name they declare is declared elsewhere in the function too (then the block keeps its braces).
+     */
+    val TAIL_BODY = IrStatementOriginImpl("GOKT_TAIL_BODY")
+
     /** `IrBlock` made by `IntrinsicLowering` (S2-06): temporaries for the arguments of an intrinsic call, then the call as its value. Flattened by the expression lowering. */
     val INTRINSIC_ARGS = IrStatementOriginImpl("GOKT_INTRINSIC_ARGS")
 

@@ -74,16 +74,8 @@ func main() {
 	fmt.Println(Render(result_3))
 //line collection_transforms.kt:22:8
 	for _, x := range xs {
-//line collection_transforms.kt:22:8
-		for {
-			if x == 0 {
-//line collection_transforms.kt:23:21
-				break
-			}
-//line collection_transforms.kt:24:9
+		if x != 0 {
 			fmt.Println("nonzero " + strconv.Itoa(x))
-//line collection_transforms.kt:22:8
-			break
 		}
 	}
 //line collection_transforms.kt:26:8

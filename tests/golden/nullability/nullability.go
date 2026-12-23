@@ -478,16 +478,9 @@ func main() {
 	nums := []int{3, 1, 2}
 	var _t13 *int
 //line nullability.kt:122:18
-	for {
-//line nullability.kt:122:18
-		if len(nums) == 0 {
-//line nullability.kt:122:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:122:18
 		_t13 = rt.Ptr(nums[0])
-//line nullability.kt:122:18
-		break
 	}
 //line nullability.kt:122:5
 	fmt.Println(rt.StrInt(_t13))
@@ -495,31 +488,17 @@ func main() {
 //line nullability.kt:123:30
 	var _t15 *int
 //line nullability.kt:123:30
-	for {
-//line nullability.kt:123:30
-		if len(_t14) == 0 {
-//line nullability.kt:123:30
-			break
-		}
+	if len(_t14) != 0 {
 //line nullability.kt:123:30
 		_t15 = rt.Ptr(_t14[0])
-//line nullability.kt:123:30
-		break
 	}
 //line nullability.kt:123:5
 	fmt.Println(rt.StrInt(_t15))
 	var _t16 *int
 //line nullability.kt:124:18
-	for {
-//line nullability.kt:124:18
-		if len(nums) == 0 {
-//line nullability.kt:124:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:124:18
 		_t16 = rt.Ptr(nums[len(nums)-1])
-//line nullability.kt:124:18
-		break
 	}
 //line nullability.kt:124:5
 	fmt.Println(rt.StrInt(_t16))
@@ -588,12 +567,7 @@ loop:
 	fmt.Println(rt.StrInt(_t17))
 	var _t19 *int
 //line nullability.kt:129:18
-	for {
-//line nullability.kt:129:18
-		if len(nums) == 0 {
-//line nullability.kt:129:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:129:18
 		best := nums[0]
 //line nullability.kt:129:18
@@ -606,19 +580,12 @@ loop:
 		}
 //line nullability.kt:129:18
 		_t19 = rt.Ptr(best)
-//line nullability.kt:129:18
-		break
 	}
 //line nullability.kt:129:5
 	fmt.Println(rt.StrInt(_t19))
 	var _t20 *int
 //line nullability.kt:130:18
-	for {
-//line nullability.kt:130:18
-		if len(nums) == 0 {
-//line nullability.kt:130:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:130:18
 		best := nums[0]
 //line nullability.kt:130:18
@@ -631,8 +598,6 @@ loop:
 		}
 //line nullability.kt:130:18
 		_t20 = rt.Ptr(best)
-//line nullability.kt:130:18
-		break
 	}
 //line nullability.kt:130:5
 	fmt.Println(rt.StrInt(_t20))
@@ -640,12 +605,7 @@ loop:
 //line nullability.kt:131:30
 	var _t22 *int
 //line nullability.kt:131:30
-	for {
-//line nullability.kt:131:30
-		if len(_t21) == 0 {
-//line nullability.kt:131:30
-			break
-		}
+	if len(_t21) != 0 {
 //line nullability.kt:131:30
 		best := _t21[0]
 //line nullability.kt:131:30
@@ -658,19 +618,12 @@ loop:
 		}
 //line nullability.kt:131:30
 		_t22 = rt.Ptr(best)
-//line nullability.kt:131:30
-		break
 	}
 //line nullability.kt:131:5
 	fmt.Println(rt.StrInt(_t22))
 	var _t23 *int
 //line nullability.kt:132:18
-	for {
-//line nullability.kt:132:18
-		if len(nums) == 0 {
-//line nullability.kt:132:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:132:18
 		best := nums[0]
 //line nullability.kt:132:18
@@ -693,19 +646,12 @@ loop:
 		}
 //line nullability.kt:132:18
 		_t23 = rt.Ptr(best)
-//line nullability.kt:132:18
-		break
 	}
 //line nullability.kt:132:5
 	fmt.Println(rt.StrInt(_t23))
 	var _t26 *int
 //line nullability.kt:133:18
-	for {
-//line nullability.kt:133:18
-		if len(nums) == 0 {
-//line nullability.kt:133:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:133:18
 		best := nums[0]
 //line nullability.kt:133:18
@@ -728,19 +674,12 @@ loop:
 		}
 //line nullability.kt:133:18
 		_t26 = rt.Ptr(best)
-//line nullability.kt:133:18
-		break
 	}
 //line nullability.kt:133:5
 	fmt.Println(rt.StrInt(_t26))
 	var _t29 *int
 //line nullability.kt:134:18
-	for {
-//line nullability.kt:134:18
-		if len(nums) == 0 {
-//line nullability.kt:134:18
-			break
-		}
+	if len(nums) != 0 {
 //line nullability.kt:134:18
 		accumulator := nums[0]
 //line nullability.kt:134:18
@@ -754,8 +693,6 @@ loop:
 		}
 //line nullability.kt:134:18
 		_t29 = rt.Ptr(accumulator)
-//line nullability.kt:134:18
-		break
 	}
 //line nullability.kt:134:5
 	fmt.Println(rt.StrInt(_t29))
@@ -763,12 +700,7 @@ loop:
 //line nullability.kt:135:30
 	var _t33 *int
 //line nullability.kt:135:30
-	for {
-//line nullability.kt:135:30
-		if len(_t32) == 0 {
-//line nullability.kt:135:30
-			break
-		}
+	if len(_t32) != 0 {
 //line nullability.kt:135:30
 		accumulator := _t32[0]
 //line nullability.kt:135:30
@@ -782,8 +714,6 @@ loop:
 		}
 //line nullability.kt:135:30
 		_t33 = rt.Ptr(accumulator)
-//line nullability.kt:135:30
-		break
 	}
 //line nullability.kt:135:5
 	fmt.Println(rt.StrInt(_t33))

@@ -999,7 +999,7 @@ private class FunctionLowering(
     private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {
         incrementOf(c)?.let { out += it; return }
         // a user block only needs Go braces when it declares something (a `do { } while` is wrapped in a block of its own)
-        if (c is IrBlock && c.origin == null && c.statements.any { it is IrVariable }) {
+        if (c is IrBlock && (c.origin == null || (c.origin == GoktOrigins.TAIL_BODY && !flattenable(c))) && c.statements.any { it is IrVariable }) {
             val inner = ArrayList<IrStatement>()
             for (s in c.statements) { statement(s, inner); if (terminates(s)) break }
             out += IrBlockImpl(c.startOffset, c.endOffset, builtIns.unitType, null, inner)
@@ -1531,6 +1531,7 @@ private class FunctionLowering(
         // P-337 (MK-29): a top-level `val` of the program is set before any function runs, like a local `val` it reads the same after any statement
         if (stableTopLevelVal(e, null) != null) return true
         if (e is IrCall && GoSlices.isPlace(e)) return e.arguments.all { it == null || isPure(it, later) } // P-443: the address of a Go slice field
+        if (isStableField(e)) return true
         val v = (e as? IrGetValue)?.symbol?.owner ?: return false
         if (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return true
         var assigned = false
@@ -1543,6 +1544,29 @@ private class FunctionLowering(
         }, null)
         if (!assigned && v.symbol in closureWrites && later.any { containsCall(it) }) assigned = true
         return !assigned
+    }
+
+    /**
+     * P-450 (MQ-019): [e] is `p.topic`, the read of a `val` property that is a field of a class of the program ([isFieldRead]: no getter, not delegated, not of an open class or an
+     * interface, whose read is a method), of an object that cannot be another one after any statement: a parameter, a local `val`, a top-level `val`, or such a field of one
+     * (`p.head.id`). Nothing assigns the field once the object is constructed, so it is read where it is used: `NewMessage(p.Topic, _t1)`. A field of a Go struct is not one: Go writes it.
+     * Of a class of the stdlib only what can never change: the size of an array, a property of a `String`, a `Char` or a number (`StringBuilder.length` and `Channel.isEmpty` are `val`s too).
+     * The receiver is not null, by its type or by a check that has run; `p!!.topic` is no such read (it fails before what follows it).
+     */
+    private fun isStableField(e: IrExpression): Boolean {
+        val c = e as? IrCall ?: return false
+        val getter = c.symbol.owner
+        val property = getter.correspondingPropertySymbol?.owner ?: return false
+        if (property.isVar || c.superQualifierSymbol != null || c.arguments.size != 1 || !isFieldRead(getter) || GoStub.ofFunction(if (getter.isFakeOverride) getter.resolveFakeOverride() ?: return false else getter) != null) return false
+        fun stable(r: IrExpression): Boolean = when {
+            r is IrTypeOperatorCall -> r.operator == IrTypeOperator.IMPLICIT_CAST && r.type.classOrNull == r.argument.type.classOrNull && stable(r.argument)
+            r is IrGetValue -> r.symbol.owner.let { o -> o !is IrVariable || !o.isVar }
+            else -> stableTopLevelVal(r, null) != null || isStableField(r)
+        }
+        val receiver = c.arguments[0] ?: return false
+        if (inLibraryPackage(property) && !TypeMapper.isPrimitive(receiver.type) &&
+            !(property.name.asString() == "size" && receiver.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { Builtins.isArrayClass(it) } == true)) return false
+        return stable(receiver)
     }
 
     private fun containsCall(s: IrStatement): Boolean {

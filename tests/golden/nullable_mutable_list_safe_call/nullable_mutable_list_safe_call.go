@@ -367,8 +367,7 @@ func main() {
 	fmt.Println(rt.StrString(_t53))
 	var maybe *[]int
 //line nullable_mutable_list_safe_call.kt:29:40
-	if len(m) > 5 {
-	} else {
+	if len(m) <= 5 {
 //line nullable_mutable_list_safe_call.kt:29:62
 		maybe = &[]int{4, 5}
 	}
