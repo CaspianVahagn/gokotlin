@@ -94,6 +94,39 @@ object GoNameRules {
         }
     }
 
+    /** The Go methods of `toString`, `hashCode` and `equals` (S3-12): only an override of those members has them (P-445). */
+    private val ANY_METHODS = setOf("String", "HashCode", "Equals")
+
+    /**
+     * P-445 (MQ-002): true when Go would call the member [f], whose exported Go name is [goName], by itself: `fmt` prints a value through `String() string`, `GoString() string` or
+     * `Error() string`, `rt` compares and hashes one through `Equals(any) bool` and `HashCode() int`, `errors` asks `As(any) bool`, the encoders ask `MarshalText`, `AppendText` and their
+     * binary twins. Go looks such a method up by its name and its exact signature, so `fun error(message: String)` and `fun string(key: String)` keep their names. In an open class
+     * or an interface the three methods of `Any` are taken whatever the signature is: a subclass may override `toString`, and one Go method set has one `String`.
+     * `Format`, `MarshalJSON` and the other names that `go vet` checks are [breaksStdMethod]'s. `Len`, `Less` and `Swap` are free: Go never looks for a `sort.Interface` in a
+     * value, the program names it. The caller leaves out what is meant to be that method: an override of `toString`, a member that implements a Go interface, `@GoName`.
+     */
+    fun pickedUpByGo(goName: String, f: IrSimpleFunction): Boolean {
+        val owner = f.parent as? IrClass
+        if (goName in ANY_METHODS && owner != null && (owner.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(owner))) return true
+        if (f.isSuspend) return false // it takes the context
+        val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+        if (params.any { it.varargElementType != null }) return false
+        val throws = f.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" }
+        // a type parameter of a generic class may be the type: `Box[string]` has `String() string` when `Box[T]` has `String() T`
+        fun result(fqName: String): Boolean = !throws && f.returnType.let { t -> (t as? IrSimpleType)?.classifier?.owner is IrTypeParameter || (TypeMapper.fqName(t) == fqName && !t.isMarkedNullable()) }
+        fun anyParam(): Boolean = params.singleOrNull()?.type?.let { it.classFqName?.asString() == "kotlin.Any" || (it as? IrSimpleType)?.classifier?.owner is IrTypeParameter } == true
+        fun bytes(t: IrType): Boolean = !t.isMarkedNullable() && (TypeMapper.map(t) as? GoType.Slice)?.elem.let { it is GoType.Named && it.pkg == null && (it.name == "uint8" || it.name == "byte") }
+        return when (goName) {
+            "String", "GoString", "Error" -> params.isEmpty() && result("kotlin.String")
+            "HashCode" -> params.isEmpty() && result("kotlin.Int")
+            "Equals", "As" -> anyParam() && result("kotlin.Boolean")
+            "MarshalText", "MarshalBinary" -> throws && params.isEmpty() && bytes(f.returnType)
+            "UnmarshalText", "UnmarshalBinary" -> throws && params.size == 1 && bytes(params[0].type) && TypeMapper.isUnit(f.returnType)
+            "AppendText", "AppendBinary" -> throws && params.size == 1 && bytes(params[0].type) && bytes(f.returnType)
+            else -> false
+        }
+    }
+
     /** The context parameter of every suspend function, method and lambda (ADR-0029, P-27): a user name `ctx` in a function that has one is renamed (`ctx_`). */
     const val CTX = "ctx"
 
@@ -633,6 +666,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         var escaped = false
         /** A name that is the library's own (an override of `message`, `toString`): the reserved names of an exception class do not rename it. */
         var keep = false
+        /** P-445: a member that Go would call by its name and signature although it is not that method in Kotlin ([GoNameRules.pickedUpByGo]): `String_`. */
+        var pickedUp = false
         /** The Go name comes from `@GoName("X")` in the user's code ([fixed] holds it, P-37): two of them that agree, or one that a name of the compiler already holds, is a diagnostic. */
         var explicit = false
         /** A constructor: overloads of a different parameter count are told apart by the count (`NewMid_2`), by the types only on a tie (Q128). */
@@ -1127,7 +1162,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         else -> null
     }
 
-    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reserved: Set<String> = emptySet(), onSurface: Boolean = true, nearby: (String) -> Boolean = { false }) {
+    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true, reservedNames: Set<String> = emptySet(), onSurface: Boolean = true, nearby: (String) -> Boolean = { false }) {
+        // P-445: the library's own methods of a class (`String()` of its `toString`) keep their names whatever else the class declares: they are no overloads of a member of the
+        // user (`fun string(x: Int)`), and a field or method that wants the name is escaped (`String_`), as next to the methods of an exception
+        val kept = all.filter { it.keep }
+        val reserved = if (kept.isEmpty()) reservedNames else reservedNames + kept.map { it.fixed ?: it.desired }
         // `@GoName` names first: two of them that agree, or one that the compiler's own names hold, are reported (P-37)
         val explicitOwners = HashMap<String, Entry>() // lookups only
         for (e in all) if (e.explicit) {
@@ -1137,7 +1176,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             explicitOwners.putIfAbsent(n, e)
         }
         for (e in all) e.fixed?.let { scope.taken.add(it); e.goName = it }
-        val entries = all.filter { it.fixed == null }
+        for (e in kept) if (e.fixed == null) { e.goName = e.desired; scope.taken.add(e.desired) }
+        val entries = all.filter { it.fixed == null && !it.keep }
         allCapsClashes(entries, scope, packageLevel, reserved, all, nearby)
         // `main` of package main keeps its name: the function without parameters (or the only one)
         val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
@@ -1163,7 +1203,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val importName = packageLevel && inTest(e.decl) && (e.desired in GoNameRules.IMPORT_QUALIFIERS || e.desired in mainQualifiers || e.desired in packageQualifiers)
             e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") ||
                 // P-135 (Q254): an unexported package-level name `ctx` would be hit by the context parameter of a suspend function, `context` hides the import (like a keyword: `ctx_`, `context_`)
-                (packageLevel && (e.desired == GoNameRules.CTX || e.desired == "context")) || (!e.keep && e.desired in reserved) || importName)
+                (packageLevel && (e.desired == GoNameRules.CTX || e.desired == "context")) || e.desired in reserved || (e.pickedUp && e.desired == e.cased) || importName)
             if (e.isMain) e.desired = "main"
         }
         val count = HashMap<String, Int>()
@@ -1439,6 +1479,23 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * A member that overrides an interface member takes the name of the member it overrides (the Go method set must match), and so does a
      * fake override that becomes a forwarding method (S3-05); interfaces are named before the classes that implement them.
      */
+    /**
+     * P-445: the Go name that the member [f] has through a Kotlin supertype when that is not [goName], the Go interface method that [f] implements too: `class Tag : Show, Stringer`,
+     * whose `string()` is `String_` in `Show` and `String` in `fmt.Stringer`. The member then has the Kotlin name and `String()` is the wrapper that calls it ([needsGoWrapper]).
+     */
+    private fun kotlinRootName(f: IrSimpleFunction, goName: String): String? {
+        for (o in f.overriddenSymbols) {
+            val owner = o.owner
+            if ((owner.parent as? IrClass)?.let { GoStub.isStubClass(it) } != false) continue
+            val name = if (owner.isFakeOverride) kotlinRootName(owner, goName) else methods[owner]
+            if (name != null && name != goName) return name
+        }
+        return null
+    }
+
+    /** P-445: true when the Go method [goMethod] that [f] implements with its very signature needs a wrapper all the same: the member has the name of its Kotlin supertype. */
+    fun needsGoWrapper(f: IrSimpleFunction, goMethod: GoStub): Boolean = GoImplements.isDirect(f, goMethod) && methods[f].let { it != null && it != goMethod.name }
+
     private fun nameMembers(c: IrClass) {
         val entries = ArrayList<Entry>()
         // a captured value of an anonymous object is a field of the struct (S3-17), named like the members
@@ -1456,12 +1513,15 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val wrapped = goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod)
             val e = Entry(f, true, base, GoNameRules.withCase(base, exported && !wrapped), params)
             // P-345: a wrapped member, and the fake override of a Kotlin interface that inherits the Go method, is the Kotlin twin `Write_` (exported: the same in every package)
-            e.fixed = if (goMethod != null && !wrapped) goMethod.name else GoImplements.twin(f) ?: f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
+            val kotlinName = goMethod?.takeIf { !wrapped }?.let { kotlinRootName(f, it.name) }
+            if (kotlinName != null) wrapperNames += goMethod.name
+            e.fixed = if (goMethod != null && !wrapped) kotlinName ?: goMethod.name else GoImplements.twin(f) ?: f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (wrapped) wrapperNames += goMethod.name
             e.setExplicit(explicit)
             // P-336 (MK-06): `go vet` (stdmethods) rejects a method named like one of the standard library's (`WriteByte`) whose signature is not that one's
             if (explicit == null && e.fixed == null && GoNameRules.breaksStdMethod(e.cased, f)) e.desired = e.cased + "_" + params.joinToString("_").ifEmpty { "None" }
             if (StdlibMembers.anyGoName(f) != null || StdlibMembers.overridesThrowable(f)) e.keep = true
+            else if (GoNameRules.pickedUpByGo(e.cased, f)) e.pickedUp = true
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
             if (f in throwsOk) GoNameRules.sanitize(f.name.asString()).let { own -> entries += Entry(ThrowsBody(f), true, own, GoNameRules.withCase(own, false), params) } // the panicking body of a `@Throws` member (P-39)
         }
@@ -1524,7 +1584,14 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (free) e.desired = plain
         }
         // the methods that rt.ThrowableBase gives an exception class are taken: a member of that name is renamed `Kind_` (Q116, P-09)
-        resolve(entries, scope, packageLevel = false, reserved = if (isException(c)) EXCEPTION_METHODS else emptySet(), onSurface = exported(c), nearby = nearby)
+        resolve(entries, scope, packageLevel = false, reservedNames = when {
+            isException(c) -> EXCEPTION_METHODS
+            // P-445: `go vet` checks these of every type that is a Go error, whatever they take
+            c.declarations.any { f -> f is IrSimpleFunction && GoImplements.stubMethod(f)?.name == "Error" } -> ERROR_METHODS
+            // the `String()` that every enum has (S3-04)
+            c.kind == ClassKind.ENUM_CLASS -> ENUM_METHODS
+            else -> emptySet()
+        }, onSurface = exported(c), nearby = nearby)
         memberScopes[c] = LinkedHashSet(scope.taken)
         for (e in entries) noteInternal(e)
         for (e in entries) when (val d = e.decl) {
@@ -1775,7 +1842,12 @@ object QualifiedName {
 }
 
 /** The Go methods of `rt.ThrowableBase` and the `Kind()` of every exception class (ADR-0006): a member of an exception subclass cannot have these names (Q116). */
-private val EXCEPTION_METHODS = setOf("Kind", "Message", "Cause", "Stack", "Unwrap", "Error", "String", "AddSuppressed", "Suppressed")
+private val EXCEPTION_METHODS = setOf("Kind", "Message", "Cause", "Stack", "Unwrap", "Error", "String", "AddSuppressed", "Suppressed", "Is", "As")
+
+/** P-445: the methods that package `errors` asks a Go error for; `go vet` (stdmethods) rejects them on one with another signature than Go's. */
+private val ERROR_METHODS = setOf("Unwrap", "Is", "As")
+
+private val ENUM_METHODS = setOf("String")
 
 /**
  * True when the property [p] of an enum entry body is a package variable of that entry (P-21, Q193): it has a backing field and is either the entry's own

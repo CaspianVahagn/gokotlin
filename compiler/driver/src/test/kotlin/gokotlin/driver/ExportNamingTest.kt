@@ -92,4 +92,56 @@ class ExportNamingTest {
         // one Go package: protected is unexported, nothing to mark
         assertTrue(GoNaming(fe.userFiles).apiMarks().none { it.mark == "protected" && "Label" in it.name })
     }
+
+    @Test
+    fun `a member is not the method that Go calls by itself, with the exact signature only (P-445)`(@TempDir dir: Path) {
+        val src = write(dir, "src/m.kt", """
+            import gokotlin.GoName
+
+            class A(val n: Int) {
+                fun string(): String = "a"
+                fun goString(): String = "g"
+                fun error(): String = "e"
+                fun HashCode(): Int = 1
+                fun Equals(o: Any?): Boolean = true
+                @Throws fun marshalText(): List<UByte> = emptyList()
+                @Throws fun unmarshalText(p: List<UByte>) {}
+            }
+            class B(val n: Int) {
+                fun string(key: String): String = key
+                fun error(message: String): String = message
+                fun goString(): String? = null
+                fun hashCode(seed: Int): Int = seed
+                fun len(): Int = 1
+                fun less(i: Int, j: Int): Boolean = i < j
+                fun swap(i: Int, j: Int) {}
+                fun unwrap(): Int = 1
+                @Throws fun marshalText(): List<Byte> = emptyList()
+            }
+            class C(val string: String) { override fun toString(): String = string }
+            class D(val n: Int) { @GoName("String") fun string(): String = "d" }
+            class E(val n: Int) { fun string(): String = "e"; fun string(n: Int): String = "e" }
+        """.trimIndent())
+        val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        val go = Files.readString(dir.resolve("out/m.go"))
+        val methods = Regex("(?m)^func \\(\\w+ \\*([A-Z])\\) (\\w+)\\(").findAll(go).map { it.groupValues[1] + "." + it.groupValues[2] }.toList()
+        assertEquals(
+            listOf("A.String_", "A.GoString_", "A.Error_", "A.HashCode_", "A.Equals_", "A.marshalText", "A.unmarshalText", "A.MarshalText_", "A.UnmarshalText_"),
+            methods.filter { it.startsWith("A.") },
+        )
+        assertEquals(listOf("B.String", "B.Error", "B.GoString", "B.HashCode", "B.Len", "B.Less", "B.Swap", "B.Unwrap", "B.marshalText", "B.MarshalText"), methods.filter { it.startsWith("B.") })
+        assertEquals(listOf("C.String"), methods.filter { it.startsWith("C.") })
+        assertTrue("String_ string" in go, go)
+        assertEquals(listOf("D.String"), methods.filter { it.startsWith("D.") })
+        assertEquals(listOf("E.String_None", "E.String_Int"), methods.filter { it.startsWith("E.") })
+    }
+
+    @Test
+    fun `GoName cannot take the String of a class with toString (P-445)`(@TempDir dir: Path) {
+        val src = write(dir, "src/m.kt", "import gokotlin.GoName\n\nclass A(val n: Int) {\n    @GoName(\"String\") fun text(): String = \"a\"\n    override fun toString(): String = \"t\"\n}\n")
+        val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.any { "@GoName(\"String\") is taken" in it }, r.diagnostics.toString())
+    }
 }

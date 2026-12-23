@@ -2099,7 +2099,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
         }
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
-        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
+        if (goMethod != null && (if (GoImplements.isDirect(f, goMethod)) names.needsGoWrapper(f, goMethod) else !GoImplements.directMulti(f, goMethod)) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)
@@ -2132,7 +2132,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun wrapperInherited(f: IrSimpleFunction): Boolean = f.overriddenSymbols.any { o ->
         val owner = o.owner
         val k = owner.parent as? IrClass
-        k != null && k.kind == ClassKind.CLASS && !GoStub.isStubClass(k) && owner.modality != Modality.ABSTRACT && TypeMapper.isOpenClass(k) && (GoImplements.stubMethod(owner) != null)
+        k != null && k.kind == ClassKind.CLASS && !GoStub.isStubClass(k) && owner.modality != Modality.ABSTRACT && TypeMapper.isOpenClass(k) && GoImplements.stubMethod(owner).let { m -> m != null && (!GoImplements.isDirect(owner, m) || names.needsGoWrapper(owner, m)) }
     }
 
     /**
