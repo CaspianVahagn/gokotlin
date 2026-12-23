@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.fir.references.FirNamedReference
 import org.jetbrains.kotlin.fir.references.isError
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType
 import org.jetbrains.kotlin.fir.types.ConeKotlinType
+import org.jetbrains.kotlin.fir.types.ConeTypeParameterType
 import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef
 import org.jetbrains.kotlin.fir.types.FirUserTypeRef
 import org.jetbrains.kotlin.fir.types.hasError
@@ -69,6 +70,8 @@ import java.util.IdentityHashMap
  *   `Context` ([LibraryNames.extensionPackagesOf]).
  * - P-240 (GK-061): `Unresolved reference 'FileHeader' on receiver of type 'File'.` of a bound Go type (a class of a `go.*` package) whose member has that Go name
  *   (`@GoName(name = "FileHeader")`, the class or one of its supertypes) names the Kotlin member: `(the embedded Go field FileHeader is 'fileHeader')`.
+ * - P-441 (MQ-011): `Unresolved reference 'closeResult' on receiver of type 'Conn'.` of a bound Go type gets the import of the extension function that the stub of the type,
+ *   or of one of its supertypes, declares (`import go.net.closeResult`).
  * - P-240 (GK-071): an unresolved `onTimeout` in the block of `select` (or on a `SelectScope`) names the Go timeout case `onAfter(d) { }`.
  * - P-295 (ADR-0051): `json.Decoder` (a type, or its constructor `json.Decoder()`) after `import go.encoding.json`: the package qualifier has the package's functions,
  *   variables and constants only; when the Go package declares the type, the hint is its import (`import go.encoding.json.Decoder`).
@@ -264,6 +267,7 @@ internal object ImportDiagnostics {
                     val cls = classId.shortClassName.asString()
                     imports(LibraryNames.extensionPackagesOf(name, cls), name)
                         ?: session?.let { s -> runCatching { goMember(s, classId, name) }.getOrNull() }
+                        ?: session?.let { s -> runCatching { goExtension(s, classId, name) }.getOrNull() }
                         ?: if (classId == SELECT_SCOPE) selectCase(name) else null
                 } else {
                     libraryImport(name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
@@ -314,6 +318,35 @@ internal object ImportDiagnostics {
             for (t in cls.superTypeRefs) (t.coneType as? ConeClassLikeType)?.lookupTag?.classId?.let(queue::add)
         }
         return null
+    }
+
+    /**
+     * P-441 (MQ-011): the import of [name], an extension function that the stub of a bound Go type declares for it (`closeResult`, the `Result` twin of a method of a Go
+     * interface, or `use`): in the package of the receiver [classId], else in the package of a supertype.
+     */
+    @OptIn(SymbolInternals::class)
+    private fun goExtension(session: FirSession, classId: ClassId, name: String): String? {
+        val seen = HashSet<ClassId>()
+        val queue = ArrayDeque(listOf(classId))
+        while (queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!seen.add(id)) continue
+            val cls = session.symbolProvider.getClassLikeSymbolByClassId(id)?.fir as? FirRegularClass ?: continue
+            if (id.packageFqName.pathSegments().firstOrNull()?.asString() == GO) {
+                val found = session.symbolProvider.getTopLevelFunctionSymbols(id.packageFqName, Name.identifier(name)).any { f -> receiverClass(f.fir) == id }
+                if (found) return "an extension function of its Go package: import ${render(id.packageFqName.pathSegments() + Name.identifier(name))}"
+            }
+            for (t in cls.superTypeRefs) (t.coneType as? ConeClassLikeType)?.lookupTag?.classId?.let(queue::add)
+        }
+        return null
+    }
+
+    /** The class of the extension receiver of [f], for a type parameter (`GoRes.use`) the class of its first bound. */
+    @OptIn(SymbolInternals::class)
+    private fun receiverClass(f: FirNamedFunction): ClassId? = when (val t = f.receiverParameter?.typeRef?.coneType) {
+        is ConeClassLikeType -> t.lookupTag.classId
+        is ConeTypeParameterType -> (t.lookupTag.typeParameterSymbol.fir.bounds.firstOrNull()?.coneType as? ConeClassLikeType)?.lookupTag?.classId
+        else -> null
     }
 
     /** The argument [argument] of the `@gokotlin.GoName` of [d] (a member of a binding stub), or null. */

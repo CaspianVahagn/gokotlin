@@ -93,12 +93,23 @@ internal object Pipeline {
         true
     }
 
-    @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class, org.jetbrains.kotlin.fir.SessionConfiguration::class)
+    /** P-441: one analysis, and another one per round of [StubRepair] while a Go binding stub has a declaration that Kotlin rejects. */
     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
+        val repair = StubRepair()
+        while (true) {
+            val result = analyse(sources, options, repair)
+            if (result is FrontendResult.Failure && repair.apply()) continue
+            val warnings = repair.warnings { displayPath(it, options.root?.toAbsolutePath()?.normalize()) }
+            return if (warnings.isEmpty()) result else result.withDiagnostics(warnings)
+        }
+    }
+
+    @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class, org.jetbrains.kotlin.fir.SessionConfiguration::class)
+    private fun analyse(sources: List<Path>, options: FrontendOptions, repair: StubRepair): FrontendResult {
         val diagnostics = DiagnosticsCollectorImpl()
         val reporter = ExternalInterfaceChecks(diagnostics) // P-322: what the frontend and fir2ir report into
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
-        val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
+        val stubFiles: List<KtSourceFile> = options.stubSources.map { p -> repair.source(p) { KtIoFileSourceFile(it.toFile()) } }
         // P-198c: library headers are analysed like the stubs (no platform checkers), the backend reaches their declarations but generates no Go for them
         val headerFiles: List<KtSourceFile> = options.libraryHeaders.map { KtIoFileSourceFile(it.toFile()) }
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + headerFiles + userSources
@@ -138,7 +149,11 @@ internal object Pipeline {
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
-            if (hasErrors(diagnostics)) return fail()
+            if (hasErrors(diagnostics)) {
+                val stubPaths = stubFiles.mapTo(HashSet()) { it.path }
+                repair.collect(outputs.flatMap { it.fir }.filter { it.sourceFile?.path in stubPaths }, diagnostics.diagnosticsByFile.filterKeys { it?.path in stubPaths }.mapValues { (_, all) -> all.filter { it.severity == KSeverity.ERROR && !isDropped(it) } })
+                return fail()
+            }
             // P-198b: the header of the library's files is cut from the resolved FIR before fir2ir, which drops the FIR bodies
             val headerDraft = if (options.headerSources.isEmpty()) null else {
                 val wanted = options.headerSources.mapTo(HashSet()) { it.toFile().path }

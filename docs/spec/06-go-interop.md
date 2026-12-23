@@ -63,6 +63,7 @@ erDiagram
   FUNC ||--o{ TYPE_PARAM : has
   METHOD ||--o{ PARAM : takes
   METHOD ||--o{ RESULT : returns
+  METHOD ||--o{ TYPE_PARAM : has
 
   PACKAGE {
     int schemaVersion
@@ -193,7 +194,7 @@ classDiagram
 ## Constraints
 
 - bind JSON is deterministic (sorted keys and members) → golden-testable
-- bind JSON encoding notes (schema v1): one file per package named `<import path with "/" replaced by "_">.json`; `goVersion` is major.minor only; struct fields keep declaration order, all other members are sorted by name; variadic params keep the slice type `[]T` with `variadic: true`; `IMPLEMENTS.iface` is `<import path>.<Name>`; constraint unions are recorded in `TypeRef.unions`, embedded interfaces in `embeds`, interfaces with unexported methods carry `sealed: true`; a named `TypeRef` has `pkgName` (the package clause name) only when it differs from the last element of `pkg` (a `/vN` element skipped), an additive optional key (P-103, no version bump; the cache revision changes); generic type params are `TYPE.typeParams` / `FUNC.typeParams`
+- bind JSON encoding notes (schema v1): one file per package named `<import path with "/" replaced by "_">.json`; `goVersion` is major.minor only; struct fields keep declaration order, all other members are sorted by name; variadic params keep the slice type `[]T` with `variadic: true`; `IMPLEMENTS.iface` is `<import path>.<Name>`; constraint unions are recorded in `TypeRef.unions`, embedded interfaces in `embeds`, interfaces with unexported methods carry `sealed: true`; a named `TypeRef` has `pkgName` (the package clause name) only when it differs from the last element of `pkg` (a `/vN` element skipped), an additive optional key (P-103, no version bump; the cache revision changes); generic type params are `TYPE.typeParams` / `FUNC.typeParams` / `METHOD.typeParams` (Go 1.27 generic methods, P-441)
 - stubs never hand-edited; regenerated when cache key changes
 - cache key and place (P-183, GK-042): a package is keyed by the Go modules of its import closure (`go list -mod=mod -deps` on a copy of `go.mod` / `go.sum`, `-modfile`: path and version of each, a replacement by path and version, a local replacement by the content of its directory without nested modules) plus Go version, `gokt-bind` identity, schema / data revision, tags and `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY`, not by the bytes of the project's `go.mod`; so the projects of a workspace share the entries. A package of the main module or with a `go list` error in its closure, a listing that would add a requirement to `go.mod`, a module with a `vendor` directory and a `GOFLAGS` with other flags than `-mod=mod` / `-mod=readonly` keep the key over `go.mod` and the local replace targets. The cache directory is `build/gokt/cache` below the nearest `go.work` (at the project or above) that lists the project in a `use` directive, else the project's own `build/gokt/cache`. Entries are written atomically (temp file, rename), so two builds may share the directory
-- untranslatable API (unsafe.Pointer, complex generics constraints) → stub omitted + comment in stub file, never a frontend error
+- untranslatable API (unsafe.Pointer, complex generics constraints) → stub omitted + comment in stub file, never a frontend error; a stub declaration that Kotlin rejects all the same is left out of the analysis with a warning (P-441)

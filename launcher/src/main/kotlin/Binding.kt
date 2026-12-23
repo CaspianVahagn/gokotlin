@@ -162,7 +162,7 @@ const val STUB_SET_FORMAT = 1
 const val BIND_CACHE_SCHEMA = 1
 
 /** What `gokt-bind` records (`BindingCache.DATA_REVISION` of the removed JVM binder, whose entries stay valid): bump it when `gokt-bind` writes other JSON. */
-const val BIND_DATA_REVISION = 12
+const val BIND_DATA_REVISION = 13
 
 /** The characters of candidate paths per batched `go list` of [GoBinder.probe]. */
 private const val PROBE_ARGS = 8000

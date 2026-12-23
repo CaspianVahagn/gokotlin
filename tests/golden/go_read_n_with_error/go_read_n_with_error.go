@@ -87,43 +87,21 @@ func ReadResults(r io.Reader) string {
 	out := new(strings.Builder)
 	buf := make([]int8, 64)
 	for {
-		var _t1 *rt.Result[int]
-//line go_read_n_with_error.kt:62:19
-		func() {
-//line go_read_n_with_error.kt:62:19
-			defer func() {
-//line go_read_n_with_error.kt:62:19
-				if _t2 := recover(); _t2 != nil {
-//line go_read_n_with_error.kt:62:19
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.GoError:
-//line go_read_n_with_error.kt:62:19
-						_t1 = rt.ResultFailure[int](e)
-					default:
-//line go_read_n_with_error.kt:62:19
-						panic(_t2)
-					}
-				}
-//line go_read_n_with_error.kt:62:19
-			}()
-//line go_read_n_with_error.kt:62:19
-			_t1 = rt.ResultSuccess[int](rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf)))))
-//line go_read_n_with_error.kt:62:19
-		}()
+		_t1 := rt.ResultOf(rt.EOFLater(r.Read(rt.Bytes(buf))))
 //line go_read_n_with_error.kt:62:35
-		var _t3 *int
+		var _t2 *int
 //line go_read_n_with_error.kt:62:35
 		if !_t1.IsFailure() {
 //line go_read_n_with_error.kt:62:35
-			_t3 = rt.Ptr(_t1.Value())
+			_t2 = rt.Ptr(_t1.Value())
 		}
 //line go_read_n_with_error.kt:62:17
-		if _t3 == nil {
+		if _t2 == nil {
 //line go_read_n_with_error.kt:62:50
 			break
 		}
 //line go_read_n_with_error.kt:62:9
-		n := *_t3
+		n := *_t2
 		out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 	}
 	return out.String()

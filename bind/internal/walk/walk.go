@@ -64,6 +64,10 @@ type walker struct {
 	// uses: the type that the declaring package gives an untyped integer constant where it
 	// uses it (P-131, Q429); a constant whose uses disagree has no entry.
 	uses map[*types.Const]types.Type
+	// recv: the type parameters as the methods of a generic type name them in their
+	// receiver (`func (b Box[V]) Get() V`), with the name of the type's declaration
+	// (`type Box[T any]`), which is the one a stub declares (P-441).
+	recv map[*types.TypeParam]string
 }
 
 // constUses finds, for every untyped integer constant of pkg that the package itself uses,
@@ -160,6 +164,7 @@ func (w *walker) typeDecl(o *types.TypeName) model.Type {
 				continue
 			}
 			sig := m.Type().(*types.Signature)
+			w.recvTypeParams(sig, named)
 			_, ptr := types.Unalias(sig.Recv().Type()).(*types.Pointer)
 			me := w.method(m.Name(), sig, w.docs[o.Name()+"."+m.Name()])
 			me.PointerRecv = ptr
@@ -182,7 +187,19 @@ func (w *walker) funcDecl(f *types.Func) model.Func {
 func (w *walker) method(name string, sig *types.Signature, doc string) model.Method {
 	return model.Method{
 		Name: name, Variadic: sig.Variadic(), Doc: doc,
-		Params: w.params(sig.Params()), Results: w.params(sig.Results()),
+		TypeParams: w.typeParams(sig.TypeParams()),
+		Params:     w.params(sig.Params()), Results: w.params(sig.Results()),
+	}
+}
+
+// recvTypeParams records the type parameters of the receiver of sig, a method of named, under the names of named's own declaration.
+func (w *walker) recvTypeParams(sig *types.Signature, named *types.Named) {
+	of, decl := sig.RecvTypeParams(), named.TypeParams()
+	for i := 0; i < of.Len() && i < decl.Len(); i++ {
+		if w.recv == nil {
+			w.recv = map[*types.TypeParam]string{}
+		}
+		w.recv[of.At(i)] = decl.At(i).Obj().Name()
 	}
 }
 
@@ -307,7 +324,11 @@ func (w *walker) ref(t types.Type) model.TypeRef {
 	case *types.Struct:
 		return model.TypeRef{Kind: "struct", Fields: w.fields(t)}
 	case *types.TypeParam:
-		return model.TypeRef{Kind: "typeparam", Name: t.Obj().Name()}
+		name := t.Obj().Name()
+		if declared, ok := w.recv[t]; ok {
+			name = declared
+		}
+		return model.TypeRef{Kind: "typeparam", Name: name}
 	}
 	// Tuple/Union never appear as standalone types of declarations.
 	return model.TypeRef{Kind: "basic", Name: t.String()}

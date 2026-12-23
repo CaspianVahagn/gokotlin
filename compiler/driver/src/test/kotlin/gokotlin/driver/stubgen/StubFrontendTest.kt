@@ -107,6 +107,37 @@ class StubFrontendTest {
         assertTrue(result is FrontendResult.Success && errors.isEmpty(), "frontend errors:\n" + errors.take(40).joinToString("\n") { it.render() } + "\n" + stubs.joinToString("\n") { Files.readString(it) })
     }
 
+    /**
+     * P-441: a Go package with a declaration that has no Kotlin form still has a stub that compiles: the inline twins with lambdas (a `typealias` too, NG-012), a generic method (NG-008)
+     * and a type parameter that the bind data does not declare.
+     */
+    @Test fun `the stub of a package with declarations that cannot be mapped compiles with zero errors (P-441)`(@TempDir dir: Path) {
+        val error = """{"name":"","type":{"kind":"named","name":"error"}}"""
+        val tp = """{"kind":"typeparam","name":"Int"}"""
+        val json = """
+        {"schemaVersion":1,"path":"syn","name":"syn","module":"example.com/syn","moduleVersion":"v1.0.0","goVersion":"go1.27",
+         "types":[
+          {"name":"Handler","kind":"named","underlying":{"kind":"func","params":[{"name":"m","type":{"kind":"basic","name":"string"}}]}},
+          {"name":"Js","kind":"interface","underlying":{"kind":"interface"},"methods":[{"name":"Sub","params":[{"name":"cb","type":{"kind":"named","name":"Handler","pkg":"syn"}}],"results":[{"name":"","type":{"kind":"slice","elem":{"kind":"basic","name":"uint32"}}},$error]}]},
+          {"name":"Bus","kind":"interface","underlying":{"kind":"interface"},"typeParams":[{"name":"T","constraint":{"kind":"named","name":"any"}}],
+           "methods":[{"name":"Stop","results":[$error]},{"name":"Sub","params":[{"name":"cb","type":{"kind":"named","name":"Handler","pkg":"syn"}},{"name":"f","type":{"kind":"func","params":[{"name":"","type":{"kind":"typeparam","name":"T"}}]}}],"results":[{"name":"","type":{"kind":"typeparam","name":"T"}},$error]}]},
+          {"name":"Rand","kind":"struct","methods":[
+            {"name":"N","pointerRecv":true,"typeParams":[{"name":"Int","constraint":{"kind":"named","name":"intType","pkg":"syn"}}],"params":[{"name":"n","type":$tp}],"results":[{"name":"","type":$tp}]},
+            {"name":"Odd","pointerRecv":true,"params":[{"name":"n","type":$tp}],"results":[{"name":"","type":$tp}]},
+            {"name":"One","pointerRecv":true,"results":[{"name":"","type":{"kind":"basic","name":"int"}}]}]}],
+         "funcs":[{"name":"N","params":[{"name":"n","type":$tp}],"typeParams":[{"name":"Int","constraint":{"kind":"named","name":"intType","pkg":"syn"}}]}],
+         "values":[]}
+        """.trimIndent()
+        val bindJson = dir.resolve("syn.json")
+        Files.writeString(bindJson, json)
+        val stubs = NativeStubs.generate(listOf(bindJson), dir.resolve("bindings")).files
+        val user = dir.resolve("use.kt")
+        Files.writeString(user, "import go.syn.*\n\nfun main() {\n    println(Rand().one())\n}\n")
+        val result = FrontendBridge.analyze(listOf(user), FrontendOptions(root = dir, stubSources = stubs))
+        assertTrue(result is FrontendResult.Success, result.diagnostics.joinToString("\n") { it.render() })
+        assertEquals(emptyList<String>(), result.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.map { it.render() })
+    }
+
     /** The driver passes the stubs to the frontend and generates no Go for them; a program that does not call Go yet compiles as before (the calls are S5-07). */
     @Test fun `the driver compiles a program next to the stubs and writes no Go for them`(@TempDir dir: Path) {
         val stubs = NativeStubs.generate(jsonFiles(), dir.resolve("bindings")).files

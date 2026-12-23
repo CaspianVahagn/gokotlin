@@ -2,6 +2,16 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### Changed (breaking first)
+
+- P-441: The `fResult` twin of a method of a Go interface (`reader.readResult(buf)`) is the Go call itself, `rt.ResultOf(reader.Read(buf))`, as for a struct (it was a closure with `recover` around the throwing call). An exception that a Kotlin implementation of the interface throws is the failure of the `Result`, whatever its class; the old form let everything but a `GoError` through.
+
+### Fixed
+
+- P-441 (nats-gokt NG-012, NG-008, gokt-mqqt MQ-011): Go packages whose stub did not compile are usable: `github.com/nats-io/nats.go` (`Result` twins of interface methods that take a handler) and `math/rand/v2` (the Go 1.27 generic method `(*Rand).N`, now left out with a comment). `conn.closeResult()` works on `net.Conn`, `net.Listener`, `io.Closer` and every other Go interface (`import go.net.closeResult`; the unresolved reference names the import). A stub declaration that Kotlin rejects is left out with the warning `gokt-bind: left out: <name>: <reason>` instead of failing the whole package. Goldens `go_iface_result_twins`, `go_rand_v2`, e2e `nats_client`.
+
 ## v0.17.0-alpha (2026-12-22)
 
 Stdlib and range gaps found while porting the eva desktop app (EV-015..EV-019): `Float` overloads of `kotlin.math`, `String.toFloat()`, `String.indices`, `trim { }` with a predicate, `lastIndexOf(Char, startIndex)`, `kotlin.test` `assertSame` / `assertNotSame` (P-437, P-438). `first`, `last`, `step`, `isEmpty()` and `count()` of a range in a local `val` or written at the call compile to the bound arithmetic, and `for` works over such a `val` (P-440). `toDouble()` of a number beyond the `Double` range is now `±Infinity` as in Kotlin (P-439). No breaking changes.

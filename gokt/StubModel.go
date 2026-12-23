@@ -135,7 +135,9 @@ func NewBindField(name string, type_ *TypeRef, embedded bool, tag string) *BindF
 	return &BindField{Name: name, Type: type_, Embedded: embedded, Tag: tag, Listed: false}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:52:1
+//line ../../../src/main/kotlin/StubModel.kt:51:1
+
+// [typeParams]: the type parameters of the method itself (Go 1.27, P-441), not those of its receiver.
 type BindMethod struct {
 	Name        string
 	PointerRecv bool
@@ -143,23 +145,24 @@ type BindMethod struct {
 	Doc         string
 	Params      []*BindParam
 	Results     []*BindParam
+	TypeParams  []*BindTypeParam
 	Listed      bool
 	Trusted     bool
 	// P-297: the indices of the `[]byte` parameters of an interface method that accept nil (`NIL_PARAM_DEFAULTS`).
 	NilParams map[int]struct{}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:52:17
-func NewBindMethod(name string, pointerRecv bool, variadic bool, doc string, params []*BindParam, results []*BindParam) *BindMethod {
-//line ../../../src/main/kotlin/StubModel.kt:52:17
-	b := &BindMethod{Name: name, PointerRecv: pointerRecv, Variadic: variadic, Doc: doc, Params: params, Results: results, Listed: false, Trusted: false}
-//line ../../../src/main/kotlin/StubModel.kt:57:5
+//line ../../../src/main/kotlin/StubModel.kt:53:17
+func NewBindMethod(name string, pointerRecv bool, variadic bool, doc string, params []*BindParam, results []*BindParam, typeParams []*BindTypeParam) *BindMethod {
+//line ../../../src/main/kotlin/StubModel.kt:53:17
+	b := &BindMethod{Name: name, PointerRecv: pointerRecv, Variadic: variadic, Doc: doc, Params: params, Results: results, TypeParams: typeParams, Listed: false, Trusted: false}
+//line ../../../src/main/kotlin/StubModel.kt:61:5
 	b.NilParams = map[int]struct{}{}
-//line ../../../src/main/kotlin/StubModel.kt:52:17
+//line ../../../src/main/kotlin/StubModel.kt:53:17
 	return b
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:60:1
+//line ../../../src/main/kotlin/StubModel.kt:64:1
 type BindFunc struct {
 	Name       string
 	Variadic   bool
@@ -171,49 +174,49 @@ type BindFunc struct {
 	Trusted    bool
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:60:15
+//line ../../../src/main/kotlin/StubModel.kt:64:15
 func NewBindFunc(name string, variadic bool, doc string, typeParams []*BindTypeParam, params []*BindParam, results []*BindParam) *BindFunc {
-//line ../../../src/main/kotlin/StubModel.kt:60:15
+//line ../../../src/main/kotlin/StubModel.kt:64:15
 	return &BindFunc{Name: name, Variadic: variadic, Doc: doc, TypeParams: typeParams, Params: params, Results: results, Listed: false, Trusted: false}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:65:1
+//line ../../../src/main/kotlin/StubModel.kt:69:1
 type BindParam struct {
 	Name string
 	Type *TypeRef
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:65:16
+//line ../../../src/main/kotlin/StubModel.kt:69:16
 func NewBindParam(name string, type_ *TypeRef) *BindParam {
-//line ../../../src/main/kotlin/StubModel.kt:65:16
+//line ../../../src/main/kotlin/StubModel.kt:69:16
 	return &BindParam{Name: name, Type: type_}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:67:1
+//line ../../../src/main/kotlin/StubModel.kt:71:1
 type BindTypeParam struct {
 	Name       string
 	Constraint *TypeRef
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:67:20
+//line ../../../src/main/kotlin/StubModel.kt:71:20
 func NewBindTypeParam(name string, constraint *TypeRef) *BindTypeParam {
-//line ../../../src/main/kotlin/StubModel.kt:67:20
+//line ../../../src/main/kotlin/StubModel.kt:71:20
 	return &BindTypeParam{Name: name, Constraint: constraint}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:69:1
+//line ../../../src/main/kotlin/StubModel.kt:73:1
 type BindImplements struct {
 	Iface      string
 	ViaPointer bool
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:69:21
+//line ../../../src/main/kotlin/StubModel.kt:73:21
 func NewBindImplements(iface string, viaPointer bool) *BindImplements {
-//line ../../../src/main/kotlin/StubModel.kt:69:21
+//line ../../../src/main/kotlin/StubModel.kt:73:21
 	return &BindImplements{Iface: iface, ViaPointer: viaPointer}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:71:1
+//line ../../../src/main/kotlin/StubModel.kt:75:1
 type BindValue struct {
 	Name       string
 	Kind       string
@@ -224,25 +227,25 @@ type BindValue struct {
 	Trusted    bool
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:71:16
+//line ../../../src/main/kotlin/StubModel.kt:75:16
 func NewBindValue(name string, kind string, type_ *TypeRef, constValue string, doc string) *BindValue {
-//line ../../../src/main/kotlin/StubModel.kt:71:16
+//line ../../../src/main/kotlin/StubModel.kt:75:16
 	return &BindValue{Name: name, Kind: kind, Type: type_, ConstValue: constValue, Doc: doc, Listed: false, Trusted: false}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:76:1
+//line ../../../src/main/kotlin/StubModel.kt:80:1
 type Term struct {
 	Tilde bool
 	Type  *TypeRef
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:76:11
+//line ../../../src/main/kotlin/StubModel.kt:80:11
 func NewTerm(tilde bool, type_ *TypeRef) *Term {
-//line ../../../src/main/kotlin/StubModel.kt:76:11
+//line ../../../src/main/kotlin/StubModel.kt:80:11
 	return &Term{Tilde: tilde, Type: type_}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:77:1
+//line ../../../src/main/kotlin/StubModel.kt:81:1
 
 // A Go type reference: `kind` is basic|named|pointer|slice|array|map|chan|func|interface|struct|typeparam; the other members depend on it.
 type TypeRef struct {
@@ -266,342 +269,351 @@ type TypeRef struct {
 	Sealed   bool
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:79:14
+//line ../../../src/main/kotlin/StubModel.kt:83:14
 func NewTypeRef(kind string, name string, pkg string, pkgName string, args []*TypeRef, elem *TypeRef, key *TypeRef, len *int64, dir string, variadic bool, params []*BindParam, results []*BindParam, fields []*BindField, methods []*BindMethod, embeds []*TypeRef, unions [][]*Term, sealed bool) *TypeRef {
-//line ../../../src/main/kotlin/StubModel.kt:79:14
+//line ../../../src/main/kotlin/StubModel.kt:83:14
 	return &TypeRef{Kind: kind, Name: name, Pkg: pkg, PkgName: pkgName, Args: args, Elem: elem, Key: key, Len: len, Dir: dir, Variadic: variadic, Params: params, Results: results, Fields: fields, Methods: methods, Embeds: embeds, Unions: unions, Sealed: sealed}
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:99:26
+//line ../../../src/main/kotlin/StubModel.kt:103:26
 func (t *TypeRef) IsError() bool {
-//line ../../../src/main/kotlin/StubModel.kt:99:85
+//line ../../../src/main/kotlin/StubModel.kt:103:85
 	return t.Kind == "named" && t.Name == "error" && len(t.Pkg) == 0
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:101:1
+//line ../../../src/main/kotlin/StubModel.kt:105:1
 
 // The bind JSON [text] of one package.
 func ParseBindPackage(text string) *BindPackage {
 	var _t1 JsonValue
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 	func() {
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 		defer func() {
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 			if _t2 := recover(); _t2 != nil {
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 				switch e := rt.ToThrowable(_t2).(type) {
 				case *JsonException:
-//line ../../../src/main/kotlin/StubModel.kt:107:9
+//line ../../../src/main/kotlin/StubModel.kt:111:9
 					panic(NewStubGenException("bind JSON: " + rt.StrString(e.Message())))
 				default:
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 					panic(_t2)
 				}
 			}
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 		}()
 		_t1 = ParseJson(text)
-//line ../../../src/main/kotlin/StubModel.kt:104:13
+//line ../../../src/main/kotlin/StubModel.kt:108:13
 	}()
-//line ../../../src/main/kotlin/StubModel.kt:104:5
+//line ../../../src/main/kotlin/StubModel.kt:108:5
 	v := _t1
-//line ../../../src/main/kotlin/StubModel.kt:109:5
+//line ../../../src/main/kotlin/StubModel.kt:113:5
 	m := bindObject(v, "package")
 	_t3, _ := m.Get("schemaVersion").(*JsonNumber)
-//line ../../../src/main/kotlin/StubModel.kt:110:60
+//line ../../../src/main/kotlin/StubModel.kt:114:60
 	var _t4 *string
-//line ../../../src/main/kotlin/StubModel.kt:110:60
+//line ../../../src/main/kotlin/StubModel.kt:114:60
 	if _t3 != nil {
-//line ../../../src/main/kotlin/StubModel.kt:110:60
+//line ../../../src/main/kotlin/StubModel.kt:114:60
 		_t4 = rt.Ptr(_t3.Text)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:110:5
+//line ../../../src/main/kotlin/StubModel.kt:114:5
 	var version *int
-//line ../../../src/main/kotlin/StubModel.kt:110:66
+//line ../../../src/main/kotlin/StubModel.kt:114:66
 	if _t4 != nil {
-//line ../../../src/main/kotlin/StubModel.kt:110:66
+//line ../../../src/main/kotlin/StubModel.kt:114:66
 		version = strutil.AtoiOrNil(*_t4)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:111:9
+//line ../../../src/main/kotlin/StubModel.kt:115:9
 	if !rt.EqVal(version, BIND_SCHEMA_VERSION) {
-//line ../../../src/main/kotlin/StubModel.kt:111:41
+//line ../../../src/main/kotlin/StubModel.kt:115:41
 		panic(NewStubGenException("bind JSON schema version " + rt.StrInt(version) + " is not supported (this generator reads " + strconv.Itoa(BIND_SCHEMA_VERSION) + ")"))
 	}
 	_t5 := bindStr(m, "path")
-//line ../../../src/main/kotlin/StubModel.kt:113:29
+//line ../../../src/main/kotlin/StubModel.kt:117:29
 	_t6 := bindStr(m, "name")
-//line ../../../src/main/kotlin/StubModel.kt:113:49
+//line ../../../src/main/kotlin/StubModel.kt:117:49
 	_t7 := bindStr(m, "module")
-//line ../../../src/main/kotlin/StubModel.kt:113:71
+//line ../../../src/main/kotlin/StubModel.kt:117:71
 	_t8 := bindStr(m, "moduleVersion")
 	_t9 := bindList(m, "types")
-//line ../../../src/main/kotlin/StubModel.kt:114:30
+//line ../../../src/main/kotlin/StubModel.kt:118:30
 	result := make([]*BindType, 0, len(_t9))
-//line ../../../src/main/kotlin/StubModel.kt:114:30
+//line ../../../src/main/kotlin/StubModel.kt:118:30
 	for _, it := range _t9 {
-//line ../../../src/main/kotlin/StubModel.kt:114:30
+//line ../../../src/main/kotlin/StubModel.kt:118:30
 		result = append(result, bindTypeOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:114:75
+//line ../../../src/main/kotlin/StubModel.kt:118:75
 	_t10 := bindList(m, "funcs")
-//line ../../../src/main/kotlin/StubModel.kt:114:75
+//line ../../../src/main/kotlin/StubModel.kt:118:75
 	result_1 := make([]*BindFunc, 0, len(_t10))
-//line ../../../src/main/kotlin/StubModel.kt:114:75
+//line ../../../src/main/kotlin/StubModel.kt:118:75
 	for _, it := range _t10 {
-//line ../../../src/main/kotlin/StubModel.kt:114:75
+//line ../../../src/main/kotlin/StubModel.kt:118:75
 		result_1 = append(result_1, bindFuncOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:114:121
+//line ../../../src/main/kotlin/StubModel.kt:118:121
 	_t11 := bindList(m, "values")
-//line ../../../src/main/kotlin/StubModel.kt:114:121
+//line ../../../src/main/kotlin/StubModel.kt:118:121
 	result_2 := make([]*BindValue, 0, len(_t11))
-//line ../../../src/main/kotlin/StubModel.kt:114:121
+//line ../../../src/main/kotlin/StubModel.kt:118:121
 	for _, it := range _t11 {
-//line ../../../src/main/kotlin/StubModel.kt:114:121
+//line ../../../src/main/kotlin/StubModel.kt:118:121
 		result_2 = append(result_2, bindValueOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:112:5
+//line ../../../src/main/kotlin/StubModel.kt:116:5
 	return NewBindPackage(_t5, _t6, _t7, _t8, result, result_1, result_2)
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:118:9
+//line ../../../src/main/kotlin/StubModel.kt:122:9
 func bindObject(v JsonValue, what string) *JsonObject {
 	if _t1, _t2 := v.(*JsonObject); _t2 {
-//line ../../../src/main/kotlin/StubModel.kt:119:26
+//line ../../../src/main/kotlin/StubModel.kt:123:26
 		return _t1
 	}
-//line ../../../src/main/kotlin/StubModel.kt:120:5
+//line ../../../src/main/kotlin/StubModel.kt:124:5
 	panic(NewStubGenException("bind JSON: " + what + " is not an object"))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:123:9
+//line ../../../src/main/kotlin/StubModel.kt:127:9
 func bindList(m *JsonObject, key string) []*JsonObject {
 	v := m.Get(key)
 	if !rt.Is[*JsonArray](v) {
-//line ../../../src/main/kotlin/StubModel.kt:125:26
+//line ../../../src/main/kotlin/StubModel.kt:129:26
 		return []*JsonObject{}
 	}
-//line ../../../src/main/kotlin/StubModel.kt:126:20
+//line ../../../src/main/kotlin/StubModel.kt:130:20
 	_t1 := v.(*JsonArray).Items
-//line ../../../src/main/kotlin/StubModel.kt:126:20
+//line ../../../src/main/kotlin/StubModel.kt:130:20
 	result := make([]*JsonObject, 0, len(_t1))
-//line ../../../src/main/kotlin/StubModel.kt:126:20
+//line ../../../src/main/kotlin/StubModel.kt:130:20
 	for _, it := range _t1 {
-//line ../../../src/main/kotlin/StubModel.kt:126:20
+//line ../../../src/main/kotlin/StubModel.kt:130:20
 		result = append(result, bindObject(it, key))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:126:5
+//line ../../../src/main/kotlin/StubModel.kt:130:5
 	return result
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:129:9
+//line ../../../src/main/kotlin/StubModel.kt:133:9
 func bindStr(m *JsonObject, key string) string {
 	v := m.Get(key)
 	if _t1, _t2 := v.(*JsonText); _t2 {
-//line ../../../src/main/kotlin/StubModel.kt:131:33
+//line ../../../src/main/kotlin/StubModel.kt:135:33
 		return _t1.Text
 	}
-//line ../../../src/main/kotlin/StubModel.kt:131:43
+//line ../../../src/main/kotlin/StubModel.kt:135:43
 	return ""
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:134:9
+//line ../../../src/main/kotlin/StubModel.kt:138:9
 func bindBool(m *JsonObject, key string) bool {
 	v := m.Get(key)
 	return rt.Is[*JsonBool](v) && v.(*JsonBool).Value
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:139:9
+//line ../../../src/main/kotlin/StubModel.kt:143:9
 func bindTypeOf(m *JsonObject) *BindType {
 	u := m.Get("underlying")
 	implementedBy := m.Get("implementedBy")
-//line ../../../src/main/kotlin/StubModel.kt:143:9
+//line ../../../src/main/kotlin/StubModel.kt:147:9
 	_t1 := bindStr(m, "name")
-//line ../../../src/main/kotlin/StubModel.kt:143:29
+//line ../../../src/main/kotlin/StubModel.kt:147:29
 	_t2 := bindStr(m, "kind")
-//line ../../../src/main/kotlin/StubModel.kt:143:49
+//line ../../../src/main/kotlin/StubModel.kt:147:49
 	var _t3 *TypeRef
-//line ../../../src/main/kotlin/StubModel.kt:143:53
+//line ../../../src/main/kotlin/StubModel.kt:147:53
 	if _t4, _t5 := u.(*JsonObject); _t5 {
-//line ../../../src/main/kotlin/StubModel.kt:143:70
+//line ../../../src/main/kotlin/StubModel.kt:147:70
 		_t3 = typeRefOf(_t4)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:143:94
+//line ../../../src/main/kotlin/StubModel.kt:147:94
 	_t6 := bindStr(m, "doc")
 	_t7 := bindList(m, "typeParams")
-//line ../../../src/main/kotlin/StubModel.kt:144:35
+//line ../../../src/main/kotlin/StubModel.kt:148:35
 	result := make([]*BindTypeParam, 0, len(_t7))
-//line ../../../src/main/kotlin/StubModel.kt:144:35
+//line ../../../src/main/kotlin/StubModel.kt:148:35
 	for _, it := range _t7 {
-//line ../../../src/main/kotlin/StubModel.kt:144:35
+//line ../../../src/main/kotlin/StubModel.kt:148:35
 		result = append(result, bindTypeParamOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:144:86
+//line ../../../src/main/kotlin/StubModel.kt:148:86
 	_t8 := bindList(m, "fields")
-//line ../../../src/main/kotlin/StubModel.kt:144:86
+//line ../../../src/main/kotlin/StubModel.kt:148:86
 	result_1 := make([]*BindField, 0, len(_t8))
-//line ../../../src/main/kotlin/StubModel.kt:144:86
+//line ../../../src/main/kotlin/StubModel.kt:148:86
 	for _, it := range _t8 {
-//line ../../../src/main/kotlin/StubModel.kt:144:86
+//line ../../../src/main/kotlin/StubModel.kt:148:86
 		result_1 = append(result_1, bindFieldOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:144:134
+//line ../../../src/main/kotlin/StubModel.kt:148:134
 	_t9 := bindList(m, "methods")
-//line ../../../src/main/kotlin/StubModel.kt:144:134
+//line ../../../src/main/kotlin/StubModel.kt:148:134
 	result_2 := make([]*BindMethod, 0, len(_t9))
-//line ../../../src/main/kotlin/StubModel.kt:144:134
+//line ../../../src/main/kotlin/StubModel.kt:148:134
 	for _, it := range _t9 {
-//line ../../../src/main/kotlin/StubModel.kt:144:134
+//line ../../../src/main/kotlin/StubModel.kt:148:134
 		result_2 = append(result_2, bindMethodOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:145:35
+//line ../../../src/main/kotlin/StubModel.kt:149:35
 	_t10 := bindList(m, "implements")
-//line ../../../src/main/kotlin/StubModel.kt:145:35
+//line ../../../src/main/kotlin/StubModel.kt:149:35
 	result_3 := make([]*BindImplements, 0, len(_t10))
-//line ../../../src/main/kotlin/StubModel.kt:145:35
+//line ../../../src/main/kotlin/StubModel.kt:149:35
 	for _, it := range _t10 {
-//line ../../../src/main/kotlin/StubModel.kt:145:35
+//line ../../../src/main/kotlin/StubModel.kt:149:35
 		result_3 = append(result_3, NewBindImplements(bindStr(it, "iface"), bindBool(it, "viaPointer")))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:146:9
+//line ../../../src/main/kotlin/StubModel.kt:150:9
 	var _t11 []string
-//line ../../../src/main/kotlin/StubModel.kt:146:13
+//line ../../../src/main/kotlin/StubModel.kt:150:13
 	if _t12, _t13 := implementedBy.(*JsonArray); _t13 {
-//line ../../../src/main/kotlin/StubModel.kt:146:61
+//line ../../../src/main/kotlin/StubModel.kt:150:61
 		_t14 := _t12.Items
-//line ../../../src/main/kotlin/StubModel.kt:146:61
+//line ../../../src/main/kotlin/StubModel.kt:150:61
 		result_4 := make([]string, 0, len(_t14))
-//line ../../../src/main/kotlin/StubModel.kt:146:61
+//line ../../../src/main/kotlin/StubModel.kt:150:61
 		for _, it := range _t14 {
-//line ../../../src/main/kotlin/StubModel.kt:146:61
+//line ../../../src/main/kotlin/StubModel.kt:150:61
 			result_4 = append(result_4, jsonItemText(it))
 		}
-//line ../../../src/main/kotlin/StubModel.kt:146:61
+//line ../../../src/main/kotlin/StubModel.kt:150:61
 		_t11 = result_4
 	} else {
-//line ../../../src/main/kotlin/StubModel.kt:146:91
+//line ../../../src/main/kotlin/StubModel.kt:150:91
 		_t11 = []string{}
 	}
-//line ../../../src/main/kotlin/StubModel.kt:142:5
+//line ../../../src/main/kotlin/StubModel.kt:146:5
 	return NewBindType(_t1, _t2, _t3, _t6, result, result_1, result_2, result_3, _t11)
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:149:1
+//line ../../../src/main/kotlin/StubModel.kt:153:1
 
 // `toString()` of an element the JVM reader made: a string itself, a number its text.
 func jsonItemText(v JsonValue) string {
 	if _t1, _t2 := v.(*JsonText); _t2 {
-//line ../../../src/main/kotlin/StubModel.kt:152:24
+//line ../../../src/main/kotlin/StubModel.kt:156:24
 		return _t1.Text
 	}
-//line ../../../src/main/kotlin/StubModel.kt:153:9
+//line ../../../src/main/kotlin/StubModel.kt:157:9
 	if _t3, _t4 := v.(*JsonNumber); _t4 {
-//line ../../../src/main/kotlin/StubModel.kt:153:26
+//line ../../../src/main/kotlin/StubModel.kt:157:26
 		return _t3.Text
 	}
-//line ../../../src/main/kotlin/StubModel.kt:154:9
+//line ../../../src/main/kotlin/StubModel.kt:158:9
 	if _t5, _t6 := v.(*JsonBool); _t6 {
-//line ../../../src/main/kotlin/StubModel.kt:154:24
+//line ../../../src/main/kotlin/StubModel.kt:158:24
 		return strconv.FormatBool(_t5.Value)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:155:5
+//line ../../../src/main/kotlin/StubModel.kt:159:5
 	return "null"
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:158:9
+//line ../../../src/main/kotlin/StubModel.kt:162:9
 func bindFieldOf(m *JsonObject) *BindField {
-//line ../../../src/main/kotlin/StubModel.kt:158:178
+//line ../../../src/main/kotlin/StubModel.kt:162:178
 	return NewBindField(bindStr(m, "name"), typeRefOf(bindObject(m.Get("type"), "field type")), bindBool(m, "embedded"), bindStr(m, "tag"))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:160:9
+//line ../../../src/main/kotlin/StubModel.kt:164:9
 func bindParamOf(m *JsonObject) *BindParam {
-//line ../../../src/main/kotlin/StubModel.kt:160:134
+//line ../../../src/main/kotlin/StubModel.kt:164:134
 	return NewBindParam(bindStr(m, "name"), typeRefOf(bindObject(m.Get("type"), "param type")))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:162:9
+//line ../../../src/main/kotlin/StubModel.kt:166:9
 func bindTypeParamOf(m *JsonObject) *BindTypeParam {
-//line ../../../src/main/kotlin/StubModel.kt:162:152
+//line ../../../src/main/kotlin/StubModel.kt:166:152
 	return NewBindTypeParam(bindStr(m, "name"), typeRefOf(bindObject(m.Get("constraint"), "constraint")))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:164:9
+//line ../../../src/main/kotlin/StubModel.kt:168:9
 func bindMethodOf(m *JsonObject) *BindMethod {
 	_t1 := bindStr(m, "name")
-//line ../../../src/main/kotlin/StubModel.kt:165:25
+//line ../../../src/main/kotlin/StubModel.kt:169:25
 	_t2 := bindBool(m, "pointerRecv")
-//line ../../../src/main/kotlin/StubModel.kt:165:53
+//line ../../../src/main/kotlin/StubModel.kt:169:53
 	_t3 := bindBool(m, "variadic")
-//line ../../../src/main/kotlin/StubModel.kt:165:78
+//line ../../../src/main/kotlin/StubModel.kt:169:78
 	_t4 := bindStr(m, "doc")
-//line ../../../src/main/kotlin/StubModel.kt:165:119
+//line ../../../src/main/kotlin/StubModel.kt:169:119
 	_t5 := bindList(m, "params")
-//line ../../../src/main/kotlin/StubModel.kt:165:119
+//line ../../../src/main/kotlin/StubModel.kt:169:119
 	result := make([]*BindParam, 0, len(_t5))
-//line ../../../src/main/kotlin/StubModel.kt:165:119
+//line ../../../src/main/kotlin/StubModel.kt:169:119
 	for _, it := range _t5 {
-//line ../../../src/main/kotlin/StubModel.kt:165:119
+//line ../../../src/main/kotlin/StubModel.kt:169:119
 		result = append(result, bindParamOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:165:167
+//line ../../../src/main/kotlin/StubModel.kt:169:167
 	_t6 := bindList(m, "results")
-//line ../../../src/main/kotlin/StubModel.kt:165:167
+//line ../../../src/main/kotlin/StubModel.kt:169:167
 	result_1 := make([]*BindParam, 0, len(_t6))
-//line ../../../src/main/kotlin/StubModel.kt:165:167
+//line ../../../src/main/kotlin/StubModel.kt:169:167
 	for _, it := range _t6 {
-//line ../../../src/main/kotlin/StubModel.kt:165:167
+//line ../../../src/main/kotlin/StubModel.kt:169:167
 		result_1 = append(result_1, bindParamOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:166:2
-	return NewBindMethod(_t1, _t2, _t3, _t4, result, result_1)
-}
-
-//line ../../../src/main/kotlin/StubModel.kt:168:9
-func bindFuncOf(m *JsonObject) *BindFunc {
-	_t1 := bindStr(m, "name")
-//line ../../../src/main/kotlin/StubModel.kt:169:25
-	_t2 := bindBool(m, "variadic")
-//line ../../../src/main/kotlin/StubModel.kt:169:50
-	_t3 := bindStr(m, "doc")
-//line ../../../src/main/kotlin/StubModel.kt:169:95
-	_t4 := bindList(m, "typeParams")
-//line ../../../src/main/kotlin/StubModel.kt:169:95
-	result := make([]*BindTypeParam, 0, len(_t4))
-//line ../../../src/main/kotlin/StubModel.kt:169:95
-	for _, it := range _t4 {
-//line ../../../src/main/kotlin/StubModel.kt:169:95
-		result = append(result, bindTypeParamOf(it))
-	}
-//line ../../../src/main/kotlin/StubModel.kt:169:146
-	_t5 := bindList(m, "params")
-//line ../../../src/main/kotlin/StubModel.kt:169:146
-	result_1 := make([]*BindParam, 0, len(_t5))
-//line ../../../src/main/kotlin/StubModel.kt:169:146
-	for _, it := range _t5 {
-//line ../../../src/main/kotlin/StubModel.kt:169:146
-		result_1 = append(result_1, bindParamOf(it))
-	}
-//line ../../../src/main/kotlin/StubModel.kt:170:28
-	_t6 := bindList(m, "results")
-//line ../../../src/main/kotlin/StubModel.kt:170:28
-	result_2 := make([]*BindParam, 0, len(_t6))
-//line ../../../src/main/kotlin/StubModel.kt:170:28
-	for _, it := range _t6 {
-//line ../../../src/main/kotlin/StubModel.kt:170:28
-		result_2 = append(result_2, bindParamOf(it))
+//line ../../../src/main/kotlin/StubModel.kt:170:31
+	_t7 := bindList(m, "typeParams")
+//line ../../../src/main/kotlin/StubModel.kt:170:31
+	result_2 := make([]*BindTypeParam, 0, len(_t7))
+//line ../../../src/main/kotlin/StubModel.kt:170:31
+	for _, it := range _t7 {
+//line ../../../src/main/kotlin/StubModel.kt:170:31
+		result_2 = append(result_2, bindTypeParamOf(it))
 	}
 //line ../../../src/main/kotlin/StubModel.kt:171:2
-	return NewBindFunc(_t1, _t2, _t3, result, result_1, result_2)
+	return NewBindMethod(_t1, _t2, _t3, _t4, result, result_1, result_2)
 }
 
 //line ../../../src/main/kotlin/StubModel.kt:173:9
+func bindFuncOf(m *JsonObject) *BindFunc {
+	_t1 := bindStr(m, "name")
+//line ../../../src/main/kotlin/StubModel.kt:174:25
+	_t2 := bindBool(m, "variadic")
+//line ../../../src/main/kotlin/StubModel.kt:174:50
+	_t3 := bindStr(m, "doc")
+//line ../../../src/main/kotlin/StubModel.kt:174:95
+	_t4 := bindList(m, "typeParams")
+//line ../../../src/main/kotlin/StubModel.kt:174:95
+	result := make([]*BindTypeParam, 0, len(_t4))
+//line ../../../src/main/kotlin/StubModel.kt:174:95
+	for _, it := range _t4 {
+//line ../../../src/main/kotlin/StubModel.kt:174:95
+		result = append(result, bindTypeParamOf(it))
+	}
+//line ../../../src/main/kotlin/StubModel.kt:174:146
+	_t5 := bindList(m, "params")
+//line ../../../src/main/kotlin/StubModel.kt:174:146
+	result_1 := make([]*BindParam, 0, len(_t5))
+//line ../../../src/main/kotlin/StubModel.kt:174:146
+	for _, it := range _t5 {
+//line ../../../src/main/kotlin/StubModel.kt:174:146
+		result_1 = append(result_1, bindParamOf(it))
+	}
+//line ../../../src/main/kotlin/StubModel.kt:175:28
+	_t6 := bindList(m, "results")
+//line ../../../src/main/kotlin/StubModel.kt:175:28
+	result_2 := make([]*BindParam, 0, len(_t6))
+//line ../../../src/main/kotlin/StubModel.kt:175:28
+	for _, it := range _t6 {
+//line ../../../src/main/kotlin/StubModel.kt:175:28
+		result_2 = append(result_2, bindParamOf(it))
+	}
+//line ../../../src/main/kotlin/StubModel.kt:176:2
+	return NewBindFunc(_t1, _t2, _t3, result, result_1, result_2)
+}
+
+//line ../../../src/main/kotlin/StubModel.kt:178:9
 func bindValueOf(m *JsonObject) *BindValue {
 	return NewBindValue(bindStr(m, "name"), bindStr(m, "kind"), typeRefOf(bindObject(m.Get("type"), "value type")), bindStr(m, "constValue"), bindStr(m, "doc"))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:176:9
+//line ../../../src/main/kotlin/StubModel.kt:181:9
 func typeRefOf(m *JsonObject) *TypeRef {
 	elem := m.Get("elem")
 	key := m.Get("key")
@@ -611,114 +623,114 @@ func typeRefOf(m *JsonObject) *TypeRef {
 	if _t1, _t2 := u.(*JsonArray); _t2 {
 		for _, group := range _t1.Items {
 			if !rt.Is[*JsonArray](group) {
-//line ../../../src/main/kotlin/StubModel.kt:184:38
+//line ../../../src/main/kotlin/StubModel.kt:189:38
 				panic(NewStubGenException("bind JSON: a union is not a list"))
 			}
-//line ../../../src/main/kotlin/StubModel.kt:185:36
+//line ../../../src/main/kotlin/StubModel.kt:190:36
 			_t3 := group.(*JsonArray).Items
-//line ../../../src/main/kotlin/StubModel.kt:185:36
+//line ../../../src/main/kotlin/StubModel.kt:190:36
 			result := make([]*Term, 0, len(_t3))
-//line ../../../src/main/kotlin/StubModel.kt:185:36
+//line ../../../src/main/kotlin/StubModel.kt:190:36
 			for _, t := range _t3 {
-//line ../../../src/main/kotlin/StubModel.kt:185:47
+//line ../../../src/main/kotlin/StubModel.kt:190:47
 				tm := bindObject(t, "term")
-//line ../../../src/main/kotlin/StubModel.kt:185:36
+//line ../../../src/main/kotlin/StubModel.kt:190:36
 				result = append(result, NewTerm(bindBool(tm, "tilde"), typeRefOf(bindObject(tm.Get("type"), "term type"))))
 			}
-//line ../../../src/main/kotlin/StubModel.kt:185:20
+//line ../../../src/main/kotlin/StubModel.kt:190:20
 			unions = append(unions, result)
 		}
 	}
-//line ../../../src/main/kotlin/StubModel.kt:189:9
+//line ../../../src/main/kotlin/StubModel.kt:194:9
 	_t4 := bindStr(m, "kind")
-//line ../../../src/main/kotlin/StubModel.kt:189:29
+//line ../../../src/main/kotlin/StubModel.kt:194:29
 	_t5 := bindStr(m, "name")
-//line ../../../src/main/kotlin/StubModel.kt:189:49
+//line ../../../src/main/kotlin/StubModel.kt:194:49
 	_t6 := bindStr(m, "pkg")
-//line ../../../src/main/kotlin/StubModel.kt:189:68
+//line ../../../src/main/kotlin/StubModel.kt:194:68
 	_t7 := bindStr(m, "pkgName")
 	_t8 := bindList(m, "args")
-//line ../../../src/main/kotlin/StubModel.kt:190:29
+//line ../../../src/main/kotlin/StubModel.kt:195:29
 	result_1 := make([]*TypeRef, 0, len(_t8))
-//line ../../../src/main/kotlin/StubModel.kt:190:29
+//line ../../../src/main/kotlin/StubModel.kt:195:29
 	for _, it := range _t8 {
-//line ../../../src/main/kotlin/StubModel.kt:190:29
+//line ../../../src/main/kotlin/StubModel.kt:195:29
 		result_1 = append(result_1, typeRefOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:191:9
+//line ../../../src/main/kotlin/StubModel.kt:196:9
 	var _t9 *TypeRef
-//line ../../../src/main/kotlin/StubModel.kt:191:13
+//line ../../../src/main/kotlin/StubModel.kt:196:13
 	if _t10, _t11 := elem.(*JsonObject); _t11 {
-//line ../../../src/main/kotlin/StubModel.kt:191:33
+//line ../../../src/main/kotlin/StubModel.kt:196:33
 		_t9 = typeRefOf(_t10)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:191:60
+//line ../../../src/main/kotlin/StubModel.kt:196:60
 	var _t12 *TypeRef
-//line ../../../src/main/kotlin/StubModel.kt:191:64
+//line ../../../src/main/kotlin/StubModel.kt:196:64
 	if _t13, _t14 := key.(*JsonObject); _t14 {
-//line ../../../src/main/kotlin/StubModel.kt:191:83
+//line ../../../src/main/kotlin/StubModel.kt:196:83
 		_t12 = typeRefOf(_t13)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:192:9
+//line ../../../src/main/kotlin/StubModel.kt:197:9
 	var _t15 *int64
-//line ../../../src/main/kotlin/StubModel.kt:192:13
+//line ../../../src/main/kotlin/StubModel.kt:197:13
 	if _t16, _t17 := len_.(*JsonNumber); _t17 {
-//line ../../../src/main/kotlin/StubModel.kt:192:41
+//line ../../../src/main/kotlin/StubModel.kt:197:41
 		_t15 = strutil.ParseInt64OrNil(_t16.Text)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:192:67
+//line ../../../src/main/kotlin/StubModel.kt:197:67
 	_t18 := bindStr(m, "dir")
-//line ../../../src/main/kotlin/StubModel.kt:192:86
+//line ../../../src/main/kotlin/StubModel.kt:197:86
 	_t19 := bindBool(m, "variadic")
 	_t20 := bindList(m, "params")
-//line ../../../src/main/kotlin/StubModel.kt:193:31
+//line ../../../src/main/kotlin/StubModel.kt:198:31
 	result_2 := make([]*BindParam, 0, len(_t20))
-//line ../../../src/main/kotlin/StubModel.kt:193:31
+//line ../../../src/main/kotlin/StubModel.kt:198:31
 	for _, it := range _t20 {
-//line ../../../src/main/kotlin/StubModel.kt:193:31
+//line ../../../src/main/kotlin/StubModel.kt:198:31
 		result_2 = append(result_2, bindParamOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:193:79
+//line ../../../src/main/kotlin/StubModel.kt:198:79
 	_t21 := bindList(m, "results")
-//line ../../../src/main/kotlin/StubModel.kt:193:79
+//line ../../../src/main/kotlin/StubModel.kt:198:79
 	result_3 := make([]*BindParam, 0, len(_t21))
-//line ../../../src/main/kotlin/StubModel.kt:193:79
+//line ../../../src/main/kotlin/StubModel.kt:198:79
 	for _, it := range _t21 {
-//line ../../../src/main/kotlin/StubModel.kt:193:79
+//line ../../../src/main/kotlin/StubModel.kt:198:79
 		result_3 = append(result_3, bindParamOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:194:31
+//line ../../../src/main/kotlin/StubModel.kt:199:31
 	_t22 := bindList(m, "fields")
-//line ../../../src/main/kotlin/StubModel.kt:194:31
+//line ../../../src/main/kotlin/StubModel.kt:199:31
 	result_4 := make([]*BindField, 0, len(_t22))
-//line ../../../src/main/kotlin/StubModel.kt:194:31
+//line ../../../src/main/kotlin/StubModel.kt:199:31
 	for _, it := range _t22 {
-//line ../../../src/main/kotlin/StubModel.kt:194:31
+//line ../../../src/main/kotlin/StubModel.kt:199:31
 		result_4 = append(result_4, bindFieldOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:194:79
+//line ../../../src/main/kotlin/StubModel.kt:199:79
 	_t23 := bindList(m, "methods")
-//line ../../../src/main/kotlin/StubModel.kt:194:79
+//line ../../../src/main/kotlin/StubModel.kt:199:79
 	result_5 := make([]*BindMethod, 0, len(_t23))
-//line ../../../src/main/kotlin/StubModel.kt:194:79
+//line ../../../src/main/kotlin/StubModel.kt:199:79
 	for _, it := range _t23 {
-//line ../../../src/main/kotlin/StubModel.kt:194:79
+//line ../../../src/main/kotlin/StubModel.kt:199:79
 		result_5 = append(result_5, bindMethodOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:195:31
+//line ../../../src/main/kotlin/StubModel.kt:200:31
 	_t24 := bindList(m, "embeds")
-//line ../../../src/main/kotlin/StubModel.kt:195:31
+//line ../../../src/main/kotlin/StubModel.kt:200:31
 	result_6 := make([]*TypeRef, 0, len(_t24))
-//line ../../../src/main/kotlin/StubModel.kt:195:31
+//line ../../../src/main/kotlin/StubModel.kt:200:31
 	for _, it := range _t24 {
-//line ../../../src/main/kotlin/StubModel.kt:195:31
+//line ../../../src/main/kotlin/StubModel.kt:200:31
 		result_6 = append(result_6, typeRefOf(it))
 	}
-//line ../../../src/main/kotlin/StubModel.kt:188:5
+//line ../../../src/main/kotlin/StubModel.kt:193:5
 	return NewTypeRef(_t4, _t5, _t6, _t7, result_1, _t9, _t12, _t15, _t18, _t19, result_2, result_3, result_4, result_5, result_6, unions, bindBool(m, "sealed"))
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:200:1
+//line ../../../src/main/kotlin/StubModel.kt:205:1
 
 // The import paths of the Go packages that the exported API of [p] names in a type, other than the package itself and the predeclared ones; sorted (`referencedPackages`,
 // P-19, Q156): it depends on the API alone, so the binding cache stays stable.
@@ -727,122 +739,122 @@ func ReferencedPackagesOf(p *BindPackage) []string {
 	for _, t := range p.Types {
 		referencedIn(t.Underlying, p.Path, found)
 		for _, tp := range t.TypeParams {
-//line ../../../src/main/kotlin/StubModel.kt:207:34
+//line ../../../src/main/kotlin/StubModel.kt:212:34
 			referencedIn(tp.Constraint, p.Path, found)
 		}
-//line ../../../src/main/kotlin/StubModel.kt:208:9
+//line ../../../src/main/kotlin/StubModel.kt:213:9
 		for _, f := range t.Fields {
-//line ../../../src/main/kotlin/StubModel.kt:208:29
+//line ../../../src/main/kotlin/StubModel.kt:213:29
 			referencedIn(f.Type, p.Path, found)
 		}
-//line ../../../src/main/kotlin/StubModel.kt:209:9
+//line ../../../src/main/kotlin/StubModel.kt:214:9
 		for _, m := range t.Methods {
 			for _, x := range m.Params {
-//line ../../../src/main/kotlin/StubModel.kt:210:33
+//line ../../../src/main/kotlin/StubModel.kt:215:33
 				referencedIn(x.Type, p.Path, found)
 			}
-//line ../../../src/main/kotlin/StubModel.kt:211:13
+//line ../../../src/main/kotlin/StubModel.kt:216:13
 			for _, x := range m.Results {
-//line ../../../src/main/kotlin/StubModel.kt:211:34
+//line ../../../src/main/kotlin/StubModel.kt:216:34
 				referencedIn(x.Type, p.Path, found)
 			}
-		}
-	}
-//line ../../../src/main/kotlin/StubModel.kt:214:5
-	for _, f := range p.Funcs {
-		for _, tp := range f.TypeParams {
-//line ../../../src/main/kotlin/StubModel.kt:215:34
-			referencedIn(tp.Constraint, p.Path, found)
-		}
-//line ../../../src/main/kotlin/StubModel.kt:216:9
-		for _, x := range f.Params {
-//line ../../../src/main/kotlin/StubModel.kt:216:29
-			referencedIn(x.Type, p.Path, found)
-		}
-//line ../../../src/main/kotlin/StubModel.kt:217:9
-		for _, x := range f.Results {
-//line ../../../src/main/kotlin/StubModel.kt:217:30
-			referencedIn(x.Type, p.Path, found)
 		}
 	}
 //line ../../../src/main/kotlin/StubModel.kt:219:5
+	for _, f := range p.Funcs {
+		for _, tp := range f.TypeParams {
+//line ../../../src/main/kotlin/StubModel.kt:220:34
+			referencedIn(tp.Constraint, p.Path, found)
+		}
+//line ../../../src/main/kotlin/StubModel.kt:221:9
+		for _, x := range f.Params {
+//line ../../../src/main/kotlin/StubModel.kt:221:29
+			referencedIn(x.Type, p.Path, found)
+		}
+//line ../../../src/main/kotlin/StubModel.kt:222:9
+		for _, x := range f.Results {
+//line ../../../src/main/kotlin/StubModel.kt:222:30
+			referencedIn(x.Type, p.Path, found)
+		}
+	}
+//line ../../../src/main/kotlin/StubModel.kt:224:5
 	for _, v := range p.Values {
-//line ../../../src/main/kotlin/StubModel.kt:219:25
+//line ../../../src/main/kotlin/StubModel.kt:224:25
 		referencedIn(v.Type, p.Path, found)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 	seen := map[string]struct{}{}
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 	result := []string{}
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 	for _, element := range *found {
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 		if _, ok := seen[element]; !ok {
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 			seen[element] = struct{}{}
-//line ../../../src/main/kotlin/StubModel.kt:220:18
+//line ../../../src/main/kotlin/StubModel.kt:225:18
 			result = append(result, element)
 		}
 	}
-//line ../../../src/main/kotlin/StubModel.kt:220:5
+//line ../../../src/main/kotlin/StubModel.kt:225:5
 	return rt.SortedOrdered(result)
 }
 
-//line ../../../src/main/kotlin/StubModel.kt:223:9
+//line ../../../src/main/kotlin/StubModel.kt:228:9
 func referencedIn(t *TypeRef, self string, found *[]string) {
 	if t == nil {
-//line ../../../src/main/kotlin/StubModel.kt:224:20
+//line ../../../src/main/kotlin/StubModel.kt:229:20
 		return
 	}
-//line ../../../src/main/kotlin/StubModel.kt:225:9
+//line ../../../src/main/kotlin/StubModel.kt:230:9
 	if t.Kind == "named" && len(t.Pkg) != 0 && t.Pkg != self {
-//line ../../../src/main/kotlin/StubModel.kt:225:73
+//line ../../../src/main/kotlin/StubModel.kt:230:73
 		*found = append(*found, t.Pkg)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:226:5
+//line ../../../src/main/kotlin/StubModel.kt:231:5
 	for _, a := range t.Args {
-//line ../../../src/main/kotlin/StubModel.kt:226:23
+//line ../../../src/main/kotlin/StubModel.kt:231:23
 		referencedIn(a, self, found)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:227:5
+//line ../../../src/main/kotlin/StubModel.kt:232:5
 	referencedIn(t.Elem, self, found)
 	referencedIn(t.Key, self, found)
 	for _, x := range t.Params {
-//line ../../../src/main/kotlin/StubModel.kt:229:25
+//line ../../../src/main/kotlin/StubModel.kt:234:25
 		referencedIn(x.Type, self, found)
 	}
-//line ../../../src/main/kotlin/StubModel.kt:230:5
+//line ../../../src/main/kotlin/StubModel.kt:235:5
 	for _, x := range t.Results {
-//line ../../../src/main/kotlin/StubModel.kt:230:26
+//line ../../../src/main/kotlin/StubModel.kt:235:26
 		referencedIn(x.Type, self, found)
-	}
-//line ../../../src/main/kotlin/StubModel.kt:231:5
-	for _, f := range t.Fields {
-//line ../../../src/main/kotlin/StubModel.kt:231:25
-		referencedIn(f.Type, self, found)
-	}
-//line ../../../src/main/kotlin/StubModel.kt:232:5
-	for _, m := range t.Methods {
-		for _, x := range m.Params {
-//line ../../../src/main/kotlin/StubModel.kt:233:29
-			referencedIn(x.Type, self, found)
-		}
-//line ../../../src/main/kotlin/StubModel.kt:234:9
-		for _, x := range m.Results {
-//line ../../../src/main/kotlin/StubModel.kt:234:30
-			referencedIn(x.Type, self, found)
-		}
 	}
 //line ../../../src/main/kotlin/StubModel.kt:236:5
-	for _, e := range t.Embeds {
+	for _, f := range t.Fields {
 //line ../../../src/main/kotlin/StubModel.kt:236:25
-		referencedIn(e, self, found)
+		referencedIn(f.Type, self, found)
 	}
 //line ../../../src/main/kotlin/StubModel.kt:237:5
+	for _, m := range t.Methods {
+		for _, x := range m.Params {
+//line ../../../src/main/kotlin/StubModel.kt:238:29
+			referencedIn(x.Type, self, found)
+		}
+//line ../../../src/main/kotlin/StubModel.kt:239:9
+		for _, x := range m.Results {
+//line ../../../src/main/kotlin/StubModel.kt:239:30
+			referencedIn(x.Type, self, found)
+		}
+	}
+//line ../../../src/main/kotlin/StubModel.kt:241:5
+	for _, e := range t.Embeds {
+//line ../../../src/main/kotlin/StubModel.kt:241:25
+		referencedIn(e, self, found)
+	}
+//line ../../../src/main/kotlin/StubModel.kt:242:5
 	for _, u := range t.Unions {
-//line ../../../src/main/kotlin/StubModel.kt:237:25
+//line ../../../src/main/kotlin/StubModel.kt:242:25
 		for _, term := range u {
-//line ../../../src/main/kotlin/StubModel.kt:237:41
+//line ../../../src/main/kotlin/StubModel.kt:242:41
 			referencedIn(term.Type, self, found)
 		}
 	}

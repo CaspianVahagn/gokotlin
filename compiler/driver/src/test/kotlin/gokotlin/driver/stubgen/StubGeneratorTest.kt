@@ -54,8 +54,8 @@ class StubGeneratorTest {
     private fun p(name: String, type: String) = """{"name":"$name","type":$type}"""
     private fun fn(name: String, params: String = "", results: String = "", variadic: Boolean = false, doc: String = "", tparams: String = "") =
         """{"name":"$name","variadic":$variadic,"doc":${q(doc)},"typeParams":[$tparams],"params":[$params],"results":[$results]}"""
-    private fun method(name: String, params: String = "", results: String = "", ptrRecv: Boolean = false, variadic: Boolean = false, doc: String = "") =
-        """{"name":"$name","pointerRecv":$ptrRecv,"variadic":$variadic,"doc":${q(doc)},"params":[$params],"results":[$results]}"""
+    private fun method(name: String, params: String = "", results: String = "", ptrRecv: Boolean = false, variadic: Boolean = false, doc: String = "", tparams: String = "") =
+        """{"name":"$name","pointerRecv":$ptrRecv,"variadic":$variadic,"doc":${q(doc)},"typeParams":[$tparams],"params":[$params],"results":[$results]}"""
     private fun field(name: String, type: String, embedded: Boolean = false) = """{"name":"$name","type":$type,"embedded":$embedded}"""
     private fun struct(name: String, fields: String = "", methods: String = "", impl: String = "", doc: String = "", tparams: String = "") =
         """{"name":"$name","kind":"struct","doc":${q(doc)},"typeParams":[$tparams],"fields":[$fields],"methods":[$methods],"implements":[$impl]}"""
@@ -124,7 +124,7 @@ class StubGeneratorTest {
         val own = files.getValue("go/crypto/sha256.kt")
         assertHas(
             own,
-            "\"PACKAGE_CONFLICTS_WITH_CLASSIFIER\", \"WRONG_INITIALIZER_OF_EXTERNAL_DECLARATION\")\npackage go.crypto.sha256\n",
+            "\"PACKAGE_CONFLICTS_WITH_CLASSIFIER\", \"WRONG_INITIALIZER_OF_EXTERNAL_DECLARATION\", \"WRONG_EXTERNAL_DECLARATION\")\npackage go.crypto.sha256\n",
             "@gokotlin.GoName(pkg = \"crypto/sha256\", recv = \"package\")\npublic external object `package` {\n",
             // the members are the top-level text, without `external`, in the same file (so `Digest` is this package's)
             "    @gokotlin.GoName(name = \"New\", pkg = \"crypto/sha256\", results = 1",
@@ -399,7 +399,7 @@ class StubGeneratorTest {
         )
         // P-26: the twin is not a member (a Kotlin class implementing the interface would have to implement it) but an extension of the interface
         assertLacks(text, "    public fun writeResult")
-        assertHas(text, "public inline fun Writer.writeResult(p: ByteArray): Result<Int> =")
+        assertHas(text, "public external fun Writer.writeResult(p: ByteArray): Result<Int>\n")
     }
 
     @Test fun `a type is a subtype of the interfaces it satisfies, its methods override`() {
@@ -552,7 +552,7 @@ class StubGeneratorTest {
             // an interface method and the method of a struct that implements it agree; the extension twin of the interface keeps the nullable value
             "@gokotlin.GoName(name = \"Accept\", recv = \"interface\", error = true, results = 1, nonNull = \"0\")\n    public fun accept(): Conn\n",
             "@gokotlin.GoName(name = \"Accept\", recv = \"pointer\", error = true, results = 1, nonNull = \"0\")\n    public override fun accept(): Conn\n",
-            "public fun acceptResult(): Result<Conn?>", "public inline fun Listener.acceptResult(): Result<Conn?> =",
+            "public fun acceptResult(): Result<Conn?>", "public external fun Listener.acceptResult(): Result<Conn?>\n",
             "public var open: (() -> Pair<File?, GoError?>)?",
             // the doc says the value can be nil without an error: nullable; what it says about the error or a non-nil value does not count
             "public external fun proxy(r: String): File?\n", "nonNull = \"0\")\npublic external fun `do`(r: String): File\n",
@@ -666,7 +666,7 @@ class StubGeneratorTest {
             "@gokotlin.GoName(name = \"Body\", returns = \"bytes\")\n    public var body: ByteArray\n",
             "@gokotlin.GoName(name = \"Sum\", returns = \"bytes[32]\")\n    public var sum: ByteArray\n",
             "public var hook: ((ByteArray) -> ByteArray)?\n",
-            "public fun write(p: ByteArray): Int\n", "public inline fun Writer.writeResult(p: ByteArray): Result<Int> =",
+            "public fun write(p: ByteArray): Int\n", "public external fun Writer.writeResult(p: ByteArray): Result<Int>\n",
         )
         assertLacks(text, "List<Byte>", "MutableList<Byte>")
     }
@@ -1095,8 +1095,53 @@ class StubGeneratorTest {
             "p", types = iface("Reader", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error))) + "," +
                 iface("ReadCloser", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error)) + "," + method("Close", results = p("", error)), impl = impl("p.Reader")),
         )
-        assertHas(text, "public inline fun Reader.readResult(b: ByteArray): Result<Int> =", "kotlin.Result.success(this.read(b))", "public inline fun ReadCloser.closeResult(): Result<Unit> =")
+        assertHas(
+            text, "@gokotlin.GoName(name = \"Read\", recv = \"interface\", error = true, asResult = true, results = 1, params = \"bytes\")\npublic external fun Reader.readResult(b: ByteArray): Result<Int>\n",
+            "@gokotlin.GoName(name = \"Close\", recv = \"interface\", error = true, asResult = true)\npublic external fun ReadCloser.closeResult(): Result<Unit>\n",
+        )
         assertLacks(text, "ReadCloser.readResult")
+    }
+
+    @Test fun `an interface has the fResult twin of a method that it inherits from an interface of another package (P-441, MQ-011)`() {
+        val files = gen(
+            pkg("io", types = iface("Closer", methods = method("Close", results = p("", error)))),
+            pkg("net", types = iface("Conn", methods = method("Close", results = p("", error)) + "," + method("Flush", results = p("", error)), impl = impl("io.Closer"))),
+        )
+        assertHas(files.getValue("go/io.kt"), "public external fun Closer.closeResult(): Result<Unit>")
+        assertHas(files.getValue("go/net.kt"), "public external fun Conn.closeResult(): Result<Unit>", "public external fun Conn.flushResult(): Result<Unit>")
+    }
+
+    @Test fun `a twin that stays an inline function does not inline its lambdas, also behind a typealias (P-441, NG-012)`() {
+        val any = """{"kind":"named","name":"any"}"""
+        val t = """{"kind":"typeparam","name":"T"}"""
+        val handler = namedType("Handler", func(p("m", string)))
+        val alias = """{"name":"OnMsg","kind":"alias","underlying":${named("Handler", "p")}}"""
+        val params = p("h", named("Handler", "p")) + "," + p("a", named("OnMsg", "p")) + "," + p("f", func(p("x", t))) + "," + p("n", int)
+        val bus = """{"name":"Bus","kind":"interface","underlying":{"kind":"interface"},"typeParams":[{"name":"T","constraint":$any}],"methods":[${method("Sub", params = params, results = p("", t) + "," + p("", error))},${method("Stop", results = p("", error))}]}"""
+        // `*uint32` has no form in `rt.ResultOf...`
+        val plain = iface("Plain", methods = method("Sub", params = p("h", named("Handler", "p")), results = p("", slice(basic("uint32"))) + "," + p("", error)))
+        val text = one("p", types = "$handler,$alias,$bus,$plain")
+        assertHas(
+            text, "public inline fun <T> Bus<T>.subResult(noinline h: Handler, noinline a: OnMsg, noinline f: (T) -> Unit, n: Int): Result<T> =", "kotlin.Result.success(this.sub(h, a, f, n))",
+            "public inline fun <T> Bus<T>.stopResult(): Result<Unit> =", "        this.stop()\n        kotlin.Result.success(Unit)\n", "public inline fun Plain.subResult(noinline h: Handler): Result<List<UInt>> =",
+        )
+    }
+
+    @Test fun `a method with type parameters of its own is left out, and so is a type parameter that the declaration does not have (P-441, NG-008)`() {
+        val t = """{"kind":"typeparam","name":"Int"}"""
+        val constraint = named("intType", "q")
+        val text = one(
+            "q", types = struct(
+                "Rand", methods = method("IntN", params = p("n", int), results = p("", int), ptrRecv = true) + "," +
+                    method("N", params = p("n", t), results = p("", t), ptrRecv = true, tparams = """{"name":"Int","constraint":$constraint}""") + "," +
+                    method("Old", params = p("n", t), results = p("", t), ptrRecv = true),
+            ),
+        )
+        assertHas(
+            text, "public fun intN(n: Int): Int", "// omitted: method N: a method with type parameters of its own (Int)",
+            "// omitted: method Old: the type parameter Int is not one of the declaration",
+        )
+        assertLacks(text, "Int_")
     }
 
     // ------------------------------------------------------------ constants and variables, doc

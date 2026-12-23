@@ -60,12 +60,15 @@ type Field struct {
 // Method is a method of a named type or interface, also used for interface
 // literals inside a TypeRef.
 type Method struct {
-	Name        string  `json:"name"`
-	PointerRecv bool    `json:"pointerRecv"`
-	Variadic    bool    `json:"variadic"`
-	Doc         string  `json:"doc,omitempty"`
-	Params      []Param `json:"params,omitempty"`
-	Results     []Param `json:"results,omitempty"`
+	Name        string `json:"name"`
+	PointerRecv bool   `json:"pointerRecv"`
+	Variadic    bool   `json:"variadic"`
+	Doc         string `json:"doc,omitempty"`
+	// TypeParams are the type parameters of the method itself (Go 1.27:
+	// `func (r *Rand) N[Int intType](n Int) Int`), not those of its receiver.
+	TypeParams []TypeParam `json:"typeParams,omitempty"`
+	Params     []Param     `json:"params,omitempty"`
+	Results    []Param     `json:"results,omitempty"`
 }
 
 // Func is an exported package-level function.

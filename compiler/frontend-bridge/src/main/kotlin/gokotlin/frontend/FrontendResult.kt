@@ -9,6 +9,12 @@ sealed interface FrontendResult {
     /** Non-error diagnostics are kept so the driver can print warnings. */
     val diagnostics: List<Diagnostic>
 
+    /** This result with [more] in front of its diagnostics (P-441: the declarations left out of the binding stubs). */
+    fun withDiagnostics(more: List<Diagnostic>): FrontendResult = when (this) {
+        is Success -> Success(irModule, irBuiltIns, symbolTable, userFiles, more + diagnostics, sourceForms, header, headerFiles)
+        is Failure -> Failure(more + diagnostics)
+    }
+
     /**
      * One IR module holding the gokotlin stdlib sources and the user sources (ADR-0001).
      * Only IR types are exposed, never FIR/CLI types (T11).

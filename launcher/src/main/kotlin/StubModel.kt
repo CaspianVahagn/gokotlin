@@ -49,7 +49,11 @@ class BindField(val name: String, val type: TypeRef, val embedded: Boolean, val 
     var listed = false
 }
 
-class BindMethod(val name: String, val pointerRecv: Boolean, val variadic: Boolean, val doc: String, val params: List<BindParam>, val results: List<BindParam>) {
+/** [typeParams]: the type parameters of the method itself (Go 1.27, P-441), not those of its receiver. */
+class BindMethod(
+    val name: String, val pointerRecv: Boolean, val variadic: Boolean, val doc: String, val params: List<BindParam>, val results: List<BindParam>,
+    val typeParams: List<BindTypeParam>,
+) {
     var listed = false
     var trusted = false
 
@@ -163,6 +167,7 @@ private fun bindTypeParamOf(m: JsonObject): BindTypeParam = BindTypeParam(bindSt
 
 private fun bindMethodOf(m: JsonObject): BindMethod = BindMethod(
     bindStr(m, "name"), bindBool(m, "pointerRecv"), bindBool(m, "variadic"), bindStr(m, "doc"), bindList(m, "params").map { bindParamOf(it) }, bindList(m, "results").map { bindParamOf(it) },
+    bindList(m, "typeParams").map { bindTypeParamOf(it) },
 )
 
 private fun bindFuncOf(m: JsonObject): BindFunc = BindFunc(

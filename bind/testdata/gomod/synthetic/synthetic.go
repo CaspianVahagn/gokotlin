@@ -81,3 +81,6 @@ func (p *Pen[T]) Set(v T) *Pen[T] { p.v = v; return p }
 type Slot[T any] struct{ v T }
 
 func (s Slot[T]) Speak() T { return s.v }
+
+// Peek names the type parameter of its receiver differently from the declaration of Slot (P-441).
+func (s Slot[Elem]) Peek(def Elem) []Elem { return []Elem{s.v, def} }

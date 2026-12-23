@@ -1,0 +1,14 @@
+false
+io: read/write on closed pipe
+false
+-1
+true
+true
+3
+EOF
+IllegalStateException: bad: not now
+IllegalArgumentException: bad: too long
+2
+true
+1
+3

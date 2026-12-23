@@ -2,8 +2,10 @@ package walk_test
 
 import (
 	"flag"
+	"go/version"
 	"os"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/CaspianVahagn/gokotlin/bind/internal/load"
@@ -196,4 +198,40 @@ func TestUntypedConstantTakesTheTypeOfItsUse(t *testing.T) {
 	if got := typeOf(httpPkg, "StatusOK"); got != "untyped int" {
 		t.Errorf("http.StatusOK = %s, want untyped int", got)
 	}
+}
+
+// P-441: a method names the type parameters of its receiver as it likes; the reference carries the name of the type's declaration.
+func TestReceiverTypeParameterNames(t *testing.T) {
+	for _, m := range find(t, loadPkg(t, "example.com/gomod/synthetic"), "Slot").Methods {
+		if m.Name != "Peek" {
+			continue
+		}
+		if got := m.Params[0].Type; got.Kind != "typeparam" || got.Name != "T" {
+			t.Errorf("parameter = %+v, want the type parameter T", got)
+		}
+		if got := m.Results[0].Type.Elem; got.Kind != "typeparam" || got.Name != "T" {
+			t.Errorf("result element = %+v, want the type parameter T", got)
+		}
+		if len(m.TypeParams) != 0 {
+			t.Errorf("type parameters = %+v, want none of its own", m.TypeParams)
+		}
+		return
+	}
+	t.Error("Slot.Peek not found")
+}
+
+// P-441: a method with type parameters of its own (Go 1.27) records them.
+func TestMethodTypeParams(t *testing.T) {
+	if version.Compare(runtime.Version(), "go1.27") < 0 {
+		t.Skip("generic methods are Go 1.27")
+	}
+	for _, m := range find(t, loadPkg(t, "math/rand/v2"), "Rand").Methods {
+		if m.Name == "N" {
+			if len(m.TypeParams) != 1 || m.TypeParams[0].Name != "Int" || m.TypeParams[0].Constraint.Name != "intType" {
+				t.Errorf("type parameters of Rand.N = %+v", m.TypeParams)
+			}
+			return
+		}
+	}
+	t.Error("math/rand/v2.Rand.N not found")
 }

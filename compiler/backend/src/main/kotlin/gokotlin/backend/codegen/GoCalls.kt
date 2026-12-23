@@ -74,7 +74,7 @@ class GoCalls(private val host: ClassHost) {
             return read(c, callee, stub, raw)
         }
         val p = host.pos(c)
-        val receiver = receiver(c, callee) ?: if (callee.dispatchReceiverParameter != null) return null else null
+        val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
         if (stub.recv == "convert" || stub.recv == "operator") return integerMember(c, callee, stub, receiver ?: return null)
         if (stub.recv == "copy") return rtCall("Ptr", Star(receiver ?: return null, p), pos = p)
         val fn: GoExpr = when {
@@ -100,7 +100,7 @@ class GoCalls(private val host: ClassHost) {
         val stub = GoStub.ofFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a declaration of a Go binding without its @GoName"); return null }
         val targs = goTypeArguments(c, callee, stub) ?: return null
         val p = host.pos(c)
-        val receiver = receiver(c, callee) ?: if (callee.dispatchReceiverParameter != null) return null else null
+        val receiver = receiver(c, callee) ?: if (hasReceiver(callee)) return null else null
         val fn: GoExpr = if (receiver != null) Selector(if (stub.recv == "value") unboxed(receiver) else receiver, stub.name, p)
             else Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         if (mixedUse(c, callee, stub)) return null
@@ -330,11 +330,20 @@ class GoCalls(private val host: ClassHost) {
         return (if (cls != null) "$pkg.$cls." else if (pkg.isNotEmpty()) "$pkg." else "") + stub.name
     }
 
-    /** The Go receiver of a member, or null for a function (and after a diagnostic: check [IrSimpleFunction.dispatchReceiverParameter]). */
+    /**
+     * True when the stub [callee] is called on a Go receiver: a member, or the `Result` twin of a method of a Go interface, which the stub writes as an extension function of
+     * the interface (`external fun Conn.closeResult()`, P-441; a member would be one more method that every Kotlin implementation has to have).
+     */
+    private fun hasReceiver(callee: IrSimpleFunction): Boolean = callee.parameters.any { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.ExtensionReceiver }
+
+    /** The Go receiver of a member or of a twin of an interface method, or null for a function (and after a diagnostic: check [hasReceiver]). */
     private fun receiver(c: IrCall, callee: IrSimpleFunction): GoExpr? {
-        val index = callee.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
+        val index = callee.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.ExtensionReceiver }
         if (index < 0) return null
         val r = c.arguments[index] ?: run { host.unsupported(c, "call of ${callee.name} without a receiver"); return null }
+        // P-441: the receiver of a twin of an interface method that is a `T : Closer` has no Go method set: the interface value (`rt.Widen[io.Closer](x)`), as for any argument
+        val param = callee.parameters[index]
+        if (param.kind == IrParameterKind.ExtensionReceiver && (r.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.classifier is org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol) return host.exprAs(r, param.type)
         return receiverOf(r)
     }
 

@@ -219,8 +219,11 @@ class OpaqueTypes {
  * written bare unless the package declares a type of the same name, then fully qualified.
  */
 class TypeMapper(private val index: PackageIndex, private val pkg: String, private val shadowed: Set<String>, private val opaque: OpaqueTypes) {
-    /** The type parameters in scope: a `typeparam` reference is one of them. */
-    var typeParams: Set<String> = emptySet()
+    /**
+     * The type parameters in scope: a `typeparam` reference is one of them. P-441 (NG-008): one that is not has no declaration to refer to, so the stub's name of it would fail
+     * the whole package in the frontend; the declaration that mentions it is left out instead. Null: not checked (a query outside of a declaration, `bind.nonNull`).
+     */
+    var typeParams: Set<String>? = emptySet()
 
     /** P-26: the type parameters that a Kotlin signature writes as their core type: a reference to one is the mapped core type. */
     var substitutions: Map<String, TypeRef> = emptyMap()
@@ -233,7 +236,10 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         if (k == "named") return named(t, pos)
         if (k == "typeparam") {
             val s = substitutions[t.name]
-            return if (s != null) map(s, pos) else stubTypeParam(t.name)
+            if (s != null) return map(s, pos)
+            val scope = typeParams
+            if (scope != null && t.name !in scope) throw Unmappable("the type parameter ${t.name} is not one of the declaration")
+            return stubTypeParam(t.name)
         }
         if (k == "pointer") return pointer(t, pos)
         if (k == "slice") return slice(t, pos)

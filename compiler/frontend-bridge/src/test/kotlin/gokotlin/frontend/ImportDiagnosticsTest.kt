@@ -360,4 +360,46 @@ class ImportDiagnosticsTest {
             got,
         )
     }
+
+    @Test
+    fun `the Result twin of a Go interface method names its import (P-441, MQ-011)`() {
+        val io = dir.resolve("io.kt").also {
+            it.writeText("""
+                @file:Suppress("WRONG_MODIFIER_TARGET", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "WRONG_EXTERNAL_DECLARATION")
+                package go.io
+
+                @gokotlin.GoName(name = "Closer", pkg = "io")
+                public external interface Closer { public fun close(); public fun sync() }
+
+                @gokotlin.GoName(name = "Close", recv = "interface", error = true, asResult = true)
+                public external fun Closer.closeResult(): Result<Unit>
+
+                @gokotlin.GoName(name = "Sync", recv = "interface", error = true, asResult = true)
+                public external fun Closer.syncResult(): Result<Unit>
+            """.trimIndent() + "\n")
+        }
+        val net = dir.resolve("net.kt").also {
+            it.writeText("""
+                @file:Suppress("WRONG_MODIFIER_TARGET", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "WRONG_EXTERNAL_DECLARATION")
+                package go.net
+
+                @gokotlin.GoName(name = "Conn", pkg = "net")
+                public external interface Conn : go.io.Closer
+
+                @gokotlin.GoName(name = "Close", recv = "interface", error = true, asResult = true)
+                public external fun Conn.closeResult(): Result<Unit>
+            """.trimIndent() + "\n")
+        }
+        val main = dir.resolve("a.kt").also { it.writeText("fun f(c: go.net.Conn) {\n    c.closeResult()\n    c.syncResult()\n    c.openResult()\n}\n") }
+        val got = FrontendBridge.analyze(listOf(main), FrontendOptions(root = dir, stubSources = listOf(io, net))).diagnostics
+            .filter { it.file == "a.kt" && it.severity == Severity.ERROR }.map { "${it.line}:${it.col} ${it.message}" }
+        assertEquals(
+            listOf(
+                "2:7 Unresolved reference 'closeResult' on receiver of type 'Conn'. (an extension function of its Go package: import go.net.closeResult)",
+                "3:7 Unresolved reference 'syncResult' on receiver of type 'Conn'. (an extension function of its Go package: import go.io.syncResult)",
+                "4:7 Unresolved reference 'openResult' on receiver of type 'Conn'.",
+            ),
+            got,
+        )
+    }
 }
