@@ -179,8 +179,6 @@ func main() {
 	c_4 := exec.Command("true")
 //line inline_vararg_fresh_spread.kt:70:31
 	c_4.Env = os.Environ()
-//line inline_vararg_fresh_spread.kt:70:50
-	_t6 := len(c_4.Env)
 //line inline_vararg_fresh_spread.kt:70:5
-	fmt.Println(_t6 == len(os.Environ()))
+	fmt.Println(len(c_4.Env) == len(os.Environ()))
 }
