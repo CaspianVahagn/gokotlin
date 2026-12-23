@@ -38,3 +38,5 @@ Estimate: more than a day (naming and the codegen qualifiers), so not done insid
 ## Notes
 Workaround until then (documented): move the helpers that need nothing of `a` into their own package, or write the test in the package that imports `a` (gokt-mqqt
 `src/testFixtures/kotlin/mqqt/testutil/TestUtil.kt`, `src/test/kotlin/mqqt/config/AclTest.kt`).
+
+Noticed in the docs pass (2026-12-23): a Kotlin test package that is itself named `a_test` ends in `gokt: internal error: the compiler generated Go that does not type-check` (`gen/a_test/AddTest_test.go`: `"ordertest/gen/a" imported and not used`, `a.Add undefined`). Go reads the `_test` suffix of a package name in a `_test.go` file as an external test package. It needs a diagnostic or another Go package name, also before this ticket is done.
