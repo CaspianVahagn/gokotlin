@@ -623,6 +623,24 @@ Priority order = table order (P-324 explains the ranking). **Blocks goktmark** =
 | [x] | P-386 | Narrowing `is` / smart cast / type switch between interfaces with conflicting Go methods fails `go vet` (Q886) | P-384 | major |
 | [x] | P-387 | Private property of an open class read through another instance fails `go build` (Q888) | — | major |
 
+## Broker demo findings (nats-gokt `NG-`, gokt-mqqt `MQ-`, `../../gokotlin/nats-gokt`, `../../gokotlin/gokt-mqqt`, on v0.17.0-alpha, 2026-12-23)
+
+Priority order = table order: silently wrong first, then the blocker, then generated Go that fails the type check. Design question MQ-009 is Q1127.
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
+| [ ] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |
+| [ ] | P-447 | Go that fails the type check: safe-call `toString()` of a Go interface, `group { g -> }` shadowing, `===` of a type parameter, nullable `object` types (NG-009, NG-015, NG-001, MQ-006) | — | major |
+| [ ] | P-443 | `add` to a Go slice field of funcs or struct values (lambda adapter, dereference) (MQ-016, MQ-017) | P-442 | major |
+| [ ] | P-442 | Pointers to unsigned / named numbers (`*uint32` fields, `*time.Duration` results), named slice results (MQ-014, MQ-010, MQ-015) | — | scout |
+| [ ] | P-444 | Data classes with Go named-type (`Duration`) or array (`ByteArray`) properties (NG-003, MQ-001) | — | scout |
+| [ ] | P-448 | Inline-function gaps: nullable `val` default, `Unit?` expression body, smart cast of a nullable parameter, reified `simpleName` in a member (NG-010, MQ-013, MQ-018, MQ-007) | P-447 | major |
+| [ ] | P-449 | Stdlib gaps: `days`, `orEmpty`, `AtomicLong(initial)`, `CharSequence.none`, `MutableList.removeAll { }`, `Iterable.toSet()`, `assertIs` (NG-002, NG-005, NG-013, NG-014, MQ-003..MQ-005) | — | drone |
+| [ ] | P-446 | Builder DSL naming collisions (`fun options` / `class Options`) and property `@GoTag.Json` dropping the class naming (NG-004, NG-007) | — | scout |
+| [ ] | P-450 | Readable Go: early `return` in an inline helper as `for { break }`, needless temporaries before a hoisted argument (MQ-012, MQ-019) | — | major |
+| [ ] | P-451 | Tooling: `gen/` kept on a failed build, external test packages for fixtures, `go.` import hint, `bind.nonNull` additions, docs for struct results (MQ-020, MQ-008, NG-011, NG-006, NG-016) | — | scout |
+
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
