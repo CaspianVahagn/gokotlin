@@ -264,3 +264,11 @@ Found by P-124 (Q481): `regexp.MustCompile(s) *Regexp` was `Regexp?` and `string
 - **A nil map** panics on a write, the rule that Go maps with the same values on both sides follow already (dialect.md, Runtime errors). Rejected: making the map at the first write, which would have to change those as well.
 - **No shared `MutableMap`** in another place, and no `==` (every read has new pointers): diagnostics.
 - **Tests.** E2e `go_map_struct_fields` (with `expected.warn`, the warnings of the build), golden `go_map_struct_fields_unsupported`.
+
+## Amendment (P-460, 2026-12-23): comparisons of copied structs
+
+- **Problem.** Go structs are compared by identity (ADR-0055) and an element of a slice or map of structs is a new copy at each read, so `s.attr == s.attr` and `s.attr.contains(a)` were false without a message.
+- **Decision.** The flow graph of `CopyWrites` knows which copies a value may hold. A comparison (`==`, `===`, `contentEquals`, `contains`, `indexOf`, `lastIndexOf`; the stdlib functions built on them are inlined at that point) is an error when one operand holds only copies that did not escape and the other operand holds none of these. Whatever the graph does not know makes the comparison possible, so a diagnostic is never false; a copy that went through a property or a loop variable is not reported.
+- **Parameters** stand for the arguments of each call, so `has(l, l[0])` is accepted and `has(s.attr, s.attr[0])` reported at the call, as a warning: the function is right for its other callers.
+- Rejected: reporting every comparison of a list of Go structs. A snapshot (`val l: List<Attr> = s.attr`) has stable elements, and `l.indexOf(x)` is right there.
+- **Tests.** Goldens `go_struct_identity_unsupported`, `go_struct_identity`, `go_struct_set_unsupported`.

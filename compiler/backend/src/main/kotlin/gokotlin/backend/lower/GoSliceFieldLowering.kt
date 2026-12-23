@@ -46,9 +46,12 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.symbols.IrFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.util.getPackageFragment
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -396,6 +399,8 @@ class GoSliceFieldLowering : GoktLowering {
      * (or of a lambda in a `val`) that returns a copy is a copy of its own there. A function that writes to its parameter and does not let it out of its body (`fun mark(o: Option) { o.qoS = 1 }`)
      * is a write as well: `mark(s.items[0])` gives it the element, a copy given to it is a lost write; when it returns its parameter, the call is another name of the argument. A function that
      * only reads its parameter is passed the copy.
+     *
+     * P-460: the same graph tells which comparisons by identity can never be true ([Comparisons]).
      */
     private class CopyWrites(private val files: List<IrFile>, private val ctx: GoktContext) {
         /**
@@ -411,6 +416,8 @@ class GoSliceFieldLowering : GoktLowering {
         /** The copies, in source order; a call of a function of the program is one when that function returns a copy ([results]). */
         private val copies = ArrayList<IrCall>()
         private val calls = ArrayList<Pair<IrCall, IrFunctionSymbol>>()
+        /** P-460: every call of a function of the program, also of one that returns a number, with its file. */
+        private val callSites = ArrayList<Triple<IrFile, IrCall, IrFunction>>()
         private val results = HashMap<IrFunctionSymbol, LinkedHashSet<Any>>()
         /** The assignment to a member, or the change of a list member, with what its receiver may be. */
         private val writes = ArrayList<Write>()
@@ -423,6 +430,7 @@ class GoSliceFieldLowering : GoktLowering {
             val function: IrFunctionSymbol? get() = (parameter.owner.parent as? IrFunction)?.symbol
         }
         private val passes = ArrayList<Pass>()
+        private val comparisons = Comparisons()
         /** The stdlib call that a lambda, or a parameter of one, belongs to. */
         private val lambdaCalls = HashMap<Any, IrFunctionAccessExpression>()
         /** The list fields (`x.tags`, the address of the Go slice) that a variable is another name of. */
@@ -523,12 +531,14 @@ class GoSliceFieldLowering : GoktLowering {
 
                 override fun visitVariable(declaration: IrVariable) {
                     flow(origins(declaration.initializer), declaration.symbol)
+                    comparisons.given(declaration.initializer, declaration.symbol)
                     listFields(declaration.initializer).takeIf { it.isNotEmpty() }?.let { listFields[declaration.symbol] = it }
                     super.visitVariable(declaration)
                 }
 
                 override fun visitSetValue(expression: IrSetValue) {
                     flow(origins(expression.value), expression.symbol)
+                    comparisons.given(expression.value, expression.symbol)
                     super.visitSetValue(expression)
                 }
 
@@ -537,6 +547,7 @@ class GoSliceFieldLowering : GoktLowering {
                 override fun visitSetField(expression: IrSetField) { escape(expression.value); super.visitSetField(expression) }
                 override fun visitReturn(expression: IrReturn) {
                     val lambda = lambdaCalls[expression.returnTargetSymbol]
+                    comparisons.given(expression.value, lambda ?: expression.returnTargetSymbol)
                     if (lambda != null) flow(origins(expression.value), lambda) else returned.addAll(origins(expression.value))
                     (expression.returnTargetSymbol as? IrFunctionSymbol)?.let { f -> results.getOrPut(f) { LinkedHashSet() }.addAll(origins(expression.value)) }
                     super.visitReturn(expression)
@@ -548,12 +559,14 @@ class GoSliceFieldLowering : GoktLowering {
                         lambdaCalls[a.function.symbol] = expression
                         for (p in a.function.parameters) {
                             lambdaCalls[p.symbol] = expression
-                            for (x in expression.arguments) if (x !== a) flow(origins(x), p.symbol)
+                            for (x in expression.arguments) if (x !== a) { flow(origins(x), p.symbol); comparisons.given(x, p.symbol) }
+                            comparisons.yields(expression, p.symbol)
                         }
                     }
                     super.visitFunctionAccess(expression)
                     if (expression is IrCall && isCopy(expression)) copies += expression
                     if (expression is IrCall && GoStub.ofFunction(expression.symbol.owner) == null) programFunction(expression)?.let { calls += expression to it }
+                    if (expression is IrCall && (!inStdlib(expression.symbol.owner) || expression.symbol.owner.name.asString() == "invoke")) program(expression)?.let { callSites += Triple(file, expression, it) }
                     call(file, expression)
                 }
             })
@@ -575,6 +588,7 @@ class GoSliceFieldLowering : GoktLowering {
                     if (x.parameter in writtenTo) writtenTo += p
                 }
             } while (out.size + writtenTo.size > before)
+            comparisons.judge { holders -> holders.any { it in escaped } || holders.any { h -> given[h].orEmpty().any { it.parameter in out } } }
 
             val places = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrCall, Boolean>())
             val lost = HashSet<Any>() // what holds a copy that goes nowhere
@@ -614,6 +628,7 @@ class GoSliceFieldLowering : GoktLowering {
         /** What the call [c] does with its arguments. */
         private fun call(file: IrFile, c: IrFunctionAccessExpression) {
             val callee = c.symbol.owner
+            if (c is IrCall && inStdlib(callee) && callee.name.asString() in COMPARING && c.arguments.size == 2) { comparisons.add(file, c); return } // neither operand holds the other
             val stub = GoStub.ofFunction(callee)
             val receiver = c.arguments.firstOrNull()
             if (stub != null) {
@@ -623,6 +638,7 @@ class GoSliceFieldLowering : GoktLowering {
                 for ((i, a) in c.arguments.withIndex()) if (i > 0 || !member) escape(a)
                 // `s.items[0].copy()` is one copy already
                 if (stub.recv == "copy") origins(receiver).filterTo(escaped) { it is IrCall }
+                for ((i, a) in c.arguments.withIndex()) if (i > 0 || !member) comparisons.passed(origins(a))
                 return
             }
             if (!inStdlib(callee) || callee.name.asString() in PRINTS || callee.name.asString() == "invoke") {
@@ -632,6 +648,7 @@ class GoSliceFieldLowering : GoktLowering {
                 val offset = if (callee.name.asString() == "invoke") 1 else 0
                 for ((i, a) in c.arguments.withIndex()) {
                     val from = origins(a)
+                    comparisons.passed(from)
                     if (from.isEmpty()) continue
                     val p = target?.parameters?.getOrNull(i - offset)
                     if (yields != null) flow(from, yields) else if (p != null) passes += Pass(file, c, i, from, p.symbol) else escaped.addAll(from)
@@ -647,10 +664,185 @@ class GoSliceFieldLowering : GoktLowering {
             val to = origins(receiver)
             for (i in 1 until c.arguments.size) {
                 val from = origins(c.arguments[i])
-                if (from.isEmpty() || (spec != null && spec.into == null && !spec.statement && callee.name.asString() != "add")) continue
+                if (spec != null && spec.into == null && !spec.statement && callee.name.asString() != "add") continue
+                comparisons.put(c.arguments[i], to)
+                if (from.isEmpty()) continue
                 stored.addAll(from)
                 if (to.isEmpty()) escaped.addAll(from)
                 for (t in to) if (t is IrValueSymbol && t.owner is IrVariable && t !in listFields) flow(from, t) else escaped.addAll(from)
+            }
+        }
+
+        /**
+         * P-460: the comparisons of structs that can never be true. Kotlin compares a Go struct by identity, and an element of a Go slice or map of structs is a new copy at each read
+         * ([copies]). So `s.opts.contains(s.opts[0])`, `s.opts == s.opts`, `s.opts.remove(a)` find nothing, silently, while Kotlin's list would. The stdlib functions are inlined here: `minus`,
+         * `containsAll`, `assertEquals`, `assertContentEquals` are comparisons of what their variables hold.
+         *
+         * A comparison is reported when one side holds nothing but copies that nobody else can have (none escaped), and the other side holds none of these: `val l: List<Opt> = s.opts;
+         * l.contains(l[0])` is true and stays, as is a list with an element of another origin. What is not known makes a comparison possible, never impossible. Two lists that are both empty are
+         * equal, so `==` with an empty list stays as well. A parameter stands for the argument: `has(s.opts, a)` is judged, and warned about, at the call.
+         */
+        private inner class Comparisons {
+            /** The operands of [call], the comparison or (P-460, [through]) the call of the function that compares its parameters. */
+            private inner class Comparison(val file: IrFile, val call: IrFunctionAccessExpression, val equality: Boolean, val left: Side, val right: Side, val through: Boolean)
+
+            /** What an operand may hold, by its [origins]; [opaque] when it may hold something that these do not name. */
+            private inner class Side(val origins: Set<Any>, val opaque: Boolean)
+
+            /** All that a side holds in the end. */
+            private inner class Held(val copies: Set<Any>, val parameters: Set<IrValueParameter>, val unknown: Boolean) {
+                val onlyCopies: Boolean get() = copies.isNotEmpty() && parameters.isEmpty() && !unknown
+                val nothing: Boolean get() = copies.isEmpty() && parameters.isEmpty() && !unknown
+            }
+
+            private val found = ArrayList<Comparison>()
+            /** The holders that may hold what [origins] does not name (a new struct, a property). */
+            private val opaqueHolders = HashSet<Any>()
+            /** The elements put into a list, a map (by the variables that name it), which its other names see too. */
+            private val puts = ArrayList<Pair<Side, Set<Any>>>()
+            private val lambdaParameters = ArrayList<Pair<Any, Any>>()
+            /** What a function was given: it may change a list. */
+            private val given = HashSet<Any>()
+            private val sites = HashMap<IrFunction, ArrayList<Pair<IrFile, IrCall>>>()
+            /** What flows into a holder: the reverse of [flows], with [puts] and [lambdaParameters]. */
+            private val sources = HashMap<Any, LinkedHashSet<Any>>()
+
+            fun given(e: IrElement?, to: Any) { if (opaque(e)) opaqueHolders += to }
+            fun yields(call: Any, parameter: Any) { lambdaParameters += call to parameter }
+            fun put(e: IrElement?, to: Set<Any>) { puts += side(e) to to }
+            fun passed(from: Set<Any>) { given.addAll(from) }
+
+            private fun side(e: IrElement?) = Side(origins(e), opaque(e))
+
+            fun add(file: IrFile, c: IrCall) {
+                val (a, b) = c.arguments
+                if (a == null || b == null || isNull(a) || isNull(b)) return
+                val equality = c.symbol.owner.name.asString() !in LOOKUPS
+                // `l.keys == s.m.keys`: no struct is compared, although the map holds some
+                if (!holdsStruct(a.type) || !holdsStruct(b.type) || (!equality && TypeMapper.isMap(a.type))) return
+                found += Comparison(file, c, equality, side(a), side(b), false)
+            }
+
+            private fun isNull(e: IrExpression): Boolean = (e as? IrConst)?.let { it.value == null } == true
+
+            /** A value of the type [t] holds Go structs: the struct, a type parameter, a type with such an argument. An `Any` may be a text, which is equal to another one. */
+            private fun holdsStruct(t: IrType): Boolean {
+                if (t.classifierOrNull is IrTypeParameterSymbol) return true
+                val s = t as? IrSimpleType ?: return false
+                return (s.classifier.owner as? IrClass)?.let { GoStub.isStubClass(it) } == true || s.arguments.any { a -> a is IrTypeProjection && holdsStruct(a.type) }
+            }
+
+            /** Whether the value of [e] may hold a struct that [origins] does not name. */
+            private fun opaque(e: IrElement?): Boolean = when (e) {
+                null, is IrConst, is IrGetValue, is IrFunctionExpression, is IrFunctionReference -> false
+                is IrTypeOperatorCall -> e.operator != IrTypeOperator.IMPLICIT_COERCION_TO_UNIT && opaque(e.argument)
+                is IrContainerExpression -> opaque(e.statements.lastOrNull())
+                is IrWhen -> e.branches.any { opaque(it.result) }
+                is IrTry -> opaque(e.tryResult) || e.catches.any { opaque(it.result) }
+                is IrVararg -> e.elements.any { opaque(if (it is IrSpreadElement) it.expression else it) }
+                is IrExpression -> when {
+                    isScalar(e.type) || e.type.isNothing() -> false
+                    e !is IrFunctionAccessExpression -> true
+                    GoStub.ofFunction(e.symbol.owner) != null -> origins(e).isEmpty()
+                    e is IrCall && programFunction(e) != null -> false // by what the function returns
+                    inStdlib(e.symbol.owner) -> e.arguments.any(::opaque)
+                    else -> true
+                }
+                else -> false
+            }
+
+            fun judge(shared: (Set<Any>) -> Boolean) {
+                if (found.isEmpty()) return
+                for ((from, to) in flows) for (t in to) source(from, t)
+                for ((call, p) in lambdaParameters) source(call, p)
+                for ((file, c, f) in callSites) sites.getOrPut(f) { ArrayList() } += file to c
+                // `val b = a; b.add(x)`: `a` holds it too. Only a list or map can be another name of one
+                for ((what, to) in puts) for (t in to.flatMapTo(LinkedHashSet()) { names(it) }) {
+                    for (o in what.origins) source(o, t)
+                    if (what.opaque) opaqueHolders += t
+                }
+                for (g in given) for (n in names(g)) if (n is IrValueSymbol && isMutable(n.owner.type)) opaqueHolders += n
+                val copySet = copies.toHashSet<Any>()
+                val own = HashMap<Any, Boolean>()
+                fun owned(c: Any): Boolean = own.getOrPut(c) {
+                    own[c] = false // a recursive function: not known
+                    // the copy that a function returns may be kept by it; its caller has it under the name of the call
+                    !shared(holders(c)) && ((c as? IrCall)?.let(::programFunction)?.let { f -> held(Side(results[f].orEmpty(), f in opaqueHolders), copySet).let { h -> !h.unknown && h.copies.all(::owned) } } ?: true)
+                }
+                val seen = HashSet<Pair<IrElement, IrElement>>()
+                val reported = HashSet<Pair<IrFile, Int>>()
+                val todo = ArrayDeque<Pair<Comparison, IrElement>>()
+                for (c in found) todo += c to c.call
+                while (todo.isNotEmpty()) {
+                    val (c, root) = todo.removeFirst()
+                    val left = held(c.left, copySet)
+                    val right = held(c.right, copySet)
+                    val common = left.copies.any { it in right.copies } || left.parameters.any { it in right.parameters }
+                    if (common || (c.equality && (left.nothing || right.nothing))) continue
+                    // a parameter may hold what its function is given anywhere (`val l: List<Opt> = s.opts; val f = { o: Opt -> o in l }; f(l[0])`), and a copy that the function returned before
+                    val given = arguments(left.parameters + right.parameters)
+                    if (listOf(left, right).any { h -> h.onlyCopies && h.copies.all { owned(it) && it !in given && holders(it).none { x -> x in returned } } }) {
+                        if (reported.add(c.file to c.call.startOffset)) report(c)
+                        continue
+                    }
+                    for (f in (left.parameters + right.parameters).mapNotNullTo(LinkedHashSet()) { it.parent as? IrFunction }) for ((file, call) in sites[f].orEmpty()) {
+                        if (seen.add(root to call)) todo += Comparison(file, call, c.equality, at(left, f, call), at(right, f, call), true) to root
+                    }
+                }
+            }
+
+            private fun source(from: Any, to: Any) { if (from != to) sources.getOrPut(to) { LinkedHashSet() } += from }
+
+            private fun isMutable(t: IrType): Boolean = t.classFqName?.asString()?.let { it.startsWith("kotlin.collections.") && ("Mutable" in it || it.endsWith("ArrayDeque") || it.endsWith("ArrayList")) } == true
+
+            /** [holder] and the variables of a collection type that name the same one, or one that is a part of the other. */
+            private fun names(holder: Any): Set<Any> {
+                val all = LinkedHashSet(holders(holder))
+                all.addAll(closure(holder))
+                return all.filterTo(LinkedHashSet()) { it === holder || (it as? IrValueSymbol)?.owner?.type?.classFqName?.asString()?.startsWith("kotlin.") == true }
+            }
+
+            private fun closure(o: Any): Set<Any> {
+                val seen = LinkedHashSet<Any>()
+                val todo = ArrayDeque<Any>().apply { add(o) }
+                while (todo.isNotEmpty()) {
+                    val x = todo.removeFirst()
+                    if (seen.add(x)) sources[x]?.let { todo.addAll(it) }
+                }
+                return seen
+            }
+
+            private fun held(s: Side, copySet: Set<Any>): Held {
+                val all = s.origins.flatMapTo(LinkedHashSet()) { closure(it) }
+                val parameters = all.mapNotNullTo(LinkedHashSet()) { ((it as? IrValueSymbol)?.owner as? IrValueParameter)?.takeIf { p -> p.symbol !in lambdaCalls } }
+                val unknown = s.opaque || all.any { o -> o in opaqueHolders || (o is IrCall && o !in copySet && programFunction(o)?.let { f -> sources[o] == null || f in opaqueHolders } == true) }
+                return Held(all.filterTo(LinkedHashSet()) { it in copySet }, parameters, unknown)
+            }
+
+            /** Everything that the calls of the program give to [parameters], also through the parameters of the callers. */
+            private fun arguments(parameters: Set<IrValueParameter>): Set<Any> {
+                val seen = LinkedHashSet<Any>()
+                val todo = ArrayDeque<Any>(parameters.map { it.symbol })
+                while (todo.isNotEmpty()) {
+                    val p = todo.removeFirst()
+                    for (x in passes) if (x.parameter == p) for (o in x.from) for (h in closure(o)) if (seen.add(h)) todo += h
+                }
+                return seen
+            }
+
+            /** [h] of the function [f] as its call [call] has it: the arguments for the parameters. */
+            private fun at(h: Held, f: IrFunction, call: IrCall): Side {
+                val offset = if (call.symbol.owner.name.asString() == "invoke" && call.symbol.owner !== f) 1 else 0
+                val sides = h.parameters.map { p -> if (p.parent !== f) Side(setOf(p.symbol), false) else call.arguments.getOrNull(f.parameters.indexOf(p) + offset)?.takeIf { holdsStruct(it.type) }?.let(::side) ?: Side(emptySet(), true) }
+                return Side(sides.flatMapTo(LinkedHashSet(h.copies)) { it.origins }, h.unknown || sides.any { it.opaque })
+            }
+
+            private fun report(c: Comparison) {
+                val fe = c.file.fileEntry
+                val why = "a struct read from a Go slice or map that holds structs by value is a new copy each time, and Kotlin compares a Go struct by identity"
+                val how = if (c.equality) "Compare the members you need, `a.map { it.name } == b.map { it.name }`" else "Look for a member, `any { it.name == x.name }`, `indexOfFirst { it.name == x.name }`, `filter { it.name != x.name }`"
+                val what = if (c.through) c.call.symbol.owner.name.asString().let { (if (it == "invoke") "the function" else "`$it`") + " compares structs by identity here that are never the same" } else "unsupported: comparing structs by identity that are never the same"
+                ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(c.call.startOffset) + 1, fe.getColumnNumber(c.call.startOffset) + 1, "$what: $why. $how", warning = c.through))
             }
         }
 
@@ -675,6 +867,9 @@ class GoSliceFieldLowering : GoktLowering {
             const val MAP_COPY = "Go holds the structs of this map by value, and a value read from it is a copy (put the copy back: `val x = items[k]`, change `x`, `items[k] = x`)"
             val COPIES = setOf(GoSlices.GET, GoSlices.LIST, GoSlices.MAP_GET)
             val PRINTS = setOf("print", "println")
+            /** P-460: the operations that look for an element, and with [EQUALS] all that compare. */
+            val LOOKUPS = setOf("contains", "indexOf", "lastIndexOf")
+            val COMPARING = LOOKUPS + EQUALS + "contentEquals"
             /** `x!!`, `m.getOrDefault(k, x)`: the value is `x` itself, nothing holds it. */
             val PASSING = setOf("CHECK_NOT_NULL", "getOrDefault")
             /** Types that cannot hold a struct. */

@@ -190,6 +190,15 @@ fun kept(s: Shelf): Item {
     return gone
 }
 
+/** P-460: the values of a copy are found in it; the keys are compared by value. */
+fun identity(s: Shelf) {
+    val m: Map<String, Item> = s.items
+    println(m == m)
+    println(m.values.contains(m.getValue("a")))
+    println(m.keys == s.items.keys)
+    println(s.items.any { it.value.name == m.getValue("a").name })
+}
+
 fun main() {
     writes()
     order()
@@ -203,4 +212,5 @@ fun main() {
     lost(s, Doc(s))
     println(s.text())
     println(kept(s).name)
+    identity(newShelf())
 }
