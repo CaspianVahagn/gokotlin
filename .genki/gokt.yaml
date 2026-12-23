@@ -1,0 +1,8 @@
+# The release pipeline of gokotlin, a genki agent (docs/release.md). The Sentinel builds it from this directory.
+source: src/main/kotlin
+
+dependencies:
+  - module: github.com/CaspianVahagn/genki-gokt@v0.1.0
+
+# go build -o out/agent ./gen/cmd/agent
+program: agent
