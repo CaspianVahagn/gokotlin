@@ -169,6 +169,21 @@
 <td><code dir="auto">Unresolved reference</code> with the hint to import the type</td>
 <td><code dir="auto">import go.encoding.json.Decoder</code> (P-295)</td>
 </tr>
+<tr>
+<td>a Go slice of structs as a <code dir="auto">MutableList</code>: <code dir="auto">val l: MutableList&lt;Attr&gt; = s.attr</code> (<code dir="auto">StartElement.attr</code>), or <code dir="auto">s.attr.sortBy { }</code></td>
+<td><code dir="auto">unsupported: a Go slice of structs by value used as a MutableList value: ...</code>, and <code dir="auto">unsupported: sorting a Go slice of structs by value in place: ...</code></td>
+<td><code dir="auto">s.attr = s.attr.sortedBy { ... }.toMutableList()</code>; <code dir="auto">add</code> and <code dir="auto">s.attr[i]</code> work on the field itself</td>
+</tr>
+<tr>
+<td>a comparison of structs of a Go slice or map: <code dir="auto">s.attr == s.attr</code>, <code dir="auto">s.attr.contains(a)</code>, <code dir="auto">s.attr.indexOf(a)</code>, <code dir="auto">s.attr.remove(a)</code>; <code dir="auto">==</code> of a Go map of structs, <code dir="auto">s.items.containsValue(v)</code></td>
+<td><code dir="auto">unsupported: comparing structs by identity that are never the same: a struct read from a Go slice or map that holds structs by value is a new copy each time, and Kotlin compares a Go struct by identity ...</code>; <code dir="auto">==</code> of a map says <code dir="auto">unsupported: comparing a Go map of structs by value: its values are copies ...</code></td>
+<td>compare members: <code dir="auto">s.attr.any { it.value == "x" }</code>, <code dir="auto">indexOfFirst { }</code>, <code dir="auto">s.attr.map { it.value } == t.attr.map { it.value }</code></td>
+</tr>
+<tr>
+<td>an external test package: a test file that says <code dir="auto">package a_test</code></td>
+<td>not diagnosed yet: <code dir="auto">gokt test</code> stops with an internal error, because the generated Go does not type-check</td>
+<td>put the test in package <code dir="auto">a</code> itself, or in another package that imports <code dir="auto">a</code></td>
+</tr>
 </tbody>
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="limits-listed-in-the-guide">Limits listed in the guide</h2><a class="sl-anchor-link" href="#limits-listed-in-the-guide"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Limits listed in the guide”</span></a></div>
