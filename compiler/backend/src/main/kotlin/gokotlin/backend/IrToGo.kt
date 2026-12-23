@@ -4114,6 +4114,8 @@ class IrToGo(
             return when {
                 TypeMapper.isOpt(arg.type) -> Call(Selector(x, "Get", pos(c)), pos = pos(c))
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
+                // P-451: `resp.body!!` of a Go value that the binding declares non-null is checked by its `rt.NonNil` already
+                x is Call && (x.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true -> x
                 TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type) -> Call(Selector(rt, notNilHelper(arg.type)), listOf(x), pos = pos(c))
                 // P-67: the operand is already known to be non-null (smart cast, elvis, null check); the frontend warns, the value is the operand
                 !arg.type.isMarkedNullable() -> x

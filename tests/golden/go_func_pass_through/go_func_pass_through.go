@@ -39,7 +39,7 @@ func main() {
 	second.CheckRedirect = first.CheckRedirect
 	response := rt.NonNil(rt.Must(second.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(response.Status)
-	rt.Check(rt.NotNil(response.Body).Close())
+	rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 //line go_func_pass_through.kt:31:9
 	base := rt.AsStruct[http.Transport](http.DefaultTransport, "go.net.http.Transport")
 	direct := &http.Transport{}
@@ -52,7 +52,7 @@ func main() {
 		client.Transport = t
 		r := rt.NonNil(rt.Must(client.Get(server.URL+"/b")), "http.Client.Get")
 		fmt.Println(r.Status)
-		rt.Check(rt.NotNil(r.Body).Close())
+		rt.Check(rt.NonNil(r.Body, "http.Response.Body").Close())
 	}
 //line go_func_pass_through.kt:46:9
 	policy := rt.NotNil(func(f func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) rt.GoError {
@@ -87,5 +87,5 @@ func main() {
 	}(policy)
 	again := rt.NonNil(rt.Must(third.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(again.Status)
-	rt.Check(rt.NotNil(again.Body).Close())
+	rt.Check(rt.NonNil(again.Body, "http.Response.Body").Close())
 }

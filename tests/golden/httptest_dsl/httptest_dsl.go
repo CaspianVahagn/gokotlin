@@ -166,7 +166,7 @@ func main() {
 //line httptest_dsl.kt:33:14
 			{
 //line httptest_dsl.kt:33:14
-				body := rt.NotNil(resp.Body)
+				body := rt.NonNil(resp.Body, "http.Response.Body")
 //line httptest_dsl.kt:33:14
 				func() {
 //line httptest_dsl.kt:33:14
@@ -202,7 +202,7 @@ func Tail() {
 //line httptest_dsl.kt:43:62
 	{
 //line httptest_dsl.kt:43:62
-		body := rt.NotNil(_t2.Body)
+		body := rt.NonNil(_t2.Body, "http.Response.Body")
 //line httptest_dsl.kt:43:62
 		func() {
 //line httptest_dsl.kt:43:62
@@ -234,7 +234,7 @@ func Middle() {
 //line httptest_dsl.kt:50:61
 			{
 //line httptest_dsl.kt:50:61
-				body := rt.NotNil(_t2.Body)
+				body := rt.NonNil(_t2.Body, "http.Response.Body")
 //line httptest_dsl.kt:50:61
 				func() {
 //line httptest_dsl.kt:50:61

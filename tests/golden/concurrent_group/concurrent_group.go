@@ -19,7 +19,7 @@ func Fetch(ctx context.Context, url string) string {
 	response := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
 //line concurrent_group.kt:16:29
-		rt.Check(rt.NotNil(response.Body).Close())
+		rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 //line concurrent_group.kt:16:11
 	}()
 	_t1 := response.StatusCode == 200

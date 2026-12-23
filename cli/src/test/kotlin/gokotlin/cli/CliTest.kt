@@ -490,9 +490,10 @@ class CliTest {
         val good = Files.readString(main)
         val log = Captured()
         assertEquals(0, TestBuild.build(project, log.stream, bindDir).exitCode, log.toString())
+        val generated = tree(project.resolve("gen"))
         Files.writeString(main, good + "\nval bad: Int = \"x\"\n")
         assertEquals(1, TestBuild.build(project, log.stream, bindDir).exitCode)
-        assertFalse(Files.exists(project.resolve("gen")))
+        assertEquals(generated, tree(project.resolve("gen")), "a failed build leaves gen/ byte-identical (P-451, MQ-020)")
         Files.writeString(main, good)
         val again = TestBuild.build(project, log.stream, bindDir)
         assertEquals(0, again.exitCode, log.toString())
@@ -675,13 +676,14 @@ class CliTest {
         assertEquals(0, viaSources.code, viaSources.err)
         assertTrue(Files.isRegularFile(dir.resolve("work/bindings/go/strings.kt")))
 
-        // a compile error: exit 1, the diagnostics on stderr, no gen/
+        // a compile error: exit 1, the diagnostics on stderr, gen/ as the last good build left it
+        val generated = tree(project.resolve("gen"))
         Files.writeString(sub.resolve("Main.kt"), Files.readString(sub.resolve("Main.kt")) + "\nval bad: Int = \"x\"\n")
         val broken = gokt(project, "build")
         assertEquals(1, broken.code)
         assertTrue(broken.err.contains("Main.kt:") && broken.err.contains("error"), broken.err)
         assertEquals(1, gokt(project, "run").code)
-        assertFalse(Files.exists(project.resolve("gen")))
+        assertEquals(generated, tree(project.resolve("gen")))
         // debug without a value or a project problem is a usage or project error, not a start of Delve
         assertEquals(1, gokt(project, "debug").code)
     }
@@ -965,11 +967,14 @@ class CliTest {
         assertEquals(0, none.code, none.err + none.program)
         assertTrue(none.program.contains("no test files"), none.program)
 
+        val good = tree(project.resolve("gen"))
+        assertTrue(good.isNotEmpty())
         writeKotlinTest(project, "@Test fun broken() { assertEquals(1, \"a\" + ) }")
         val broken = goktTest(project)
         assertEquals(1, broken.code, broken.err)
         assertTrue(broken.err.contains("MainTest.kt:"), broken.err)
-        assertFalse(Files.exists(project.resolve("gen")), "a failed build leaves no generated code")
+        assertEquals(good, tree(project.resolve("gen")), "a failed build leaves gen/ byte-identical (P-451)")
+        assertEquals(emptyList<String>(), Files.list(project).use { l -> l.map { it.fileName.toString() }.filter { it.startsWith(".gen-staging") }.toList() })
         // a plain build does not read the tests
         assertEquals(0, gokt(project, "build").code)
 
@@ -1177,4 +1182,8 @@ class CliTest {
             System.setProperty("gokt.toolchain", base)
         }
     }
+
+    /** Every file below [root] with its text, in the order of its path. */
+    private fun tree(root: Path): List<String> = Files.walk(root).use { s -> s.filter { Files.isRegularFile(it) }.sorted().map { root.relativize(it).toString() + "\n" + Files.readString(it) }.toList() }
+
 }

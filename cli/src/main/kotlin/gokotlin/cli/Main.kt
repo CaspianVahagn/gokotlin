@@ -21,7 +21,8 @@ object Gokt {
 
     /**
      * The compile of a resolved [layout] into [gen] (the part of a build after the project resolution, the `go.mod` preparation and the binding, which the native `gokt` did):
-     * [Driver.compile] with the [stubs] the request names, the diagnostics on [err], then `gen/` pruned to the files of this compile, or removed when the compile failed.
+     * [Driver.compile] with the [stubs] the request names into a staging tree ([StagedGen]), the diagnostics on [err], then `gen/` brought to the files of this compile; a failed compile
+     * leaves `gen/` as it was (P-451).
      * [resources] is the directory the `@GoEmbed` patterns of the project resolve against. Returns 0, 1 (project or compile errors) or 2 (an internal error).
      * P-198e (ADR-0045 B'): a project with libraries compiles them alone, once per key of the library cache [libraries], and the program against their headers ([LibraryBuild]);
      * the library's Go is copied into `gen/`.
@@ -30,27 +31,36 @@ object Gokt {
         layout: ProjectLayout, stubs: List<Path>, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
         libraries: LibraryCacheUse? = null, devirtualize: Boolean = false,
     ): Int {
-        // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
-        val result = if (layout.libraries.isEmpty()) {
-            Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, fixtureSources = layout.fixtureSources.toSet(), closedWorld = devirtualize)
-        } else {
-            val use = libraries ?: LibraryCacheUse(layout.root.resolve("build/gokt/cache"), true, layout.config.buildTags)
-            compileWithLibraries(layout, stubs, env, gen, resources, linePaths, exportCheck, use, devirtualize)
+        // P-451 (MQ-020): the compile writes a staging tree next to gen/ (the same depth, so that the relative `//line` paths are those of gen/) and gen/ gets it only when the
+        // compile succeeded: a failed or interrupted build leaves the last good gen/ as it was
+        val stage = StagedGen.create(gen)
+        var keep = false
+        try {
+            val result = if (layout.libraries.isEmpty()) {
+                Driver.compile(layout.sources, stage.path(layout.outDir), layout.root, stubs = stubs, packageName = layout.goPackage, packages = stage.targets(layout::target), linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = stage.dir, resources = resources, fixtureSources = layout.fixtureSources.toSet(), closedWorld = devirtualize)
+            } else {
+                val use = libraries ?: LibraryCacheUse(layout.root.resolve("build/gokt/cache"), true, layout.config.buildTags)
+                compileWithLibraries(layout, stubs, env, stage, resources, linePaths, exportCheck, use, devirtualize)
+            }
+            result.diagnostics.forEach(err::println)
+            // P-401: how many calls the closed world of a `--prod` build made direct, and why the others of a closed class stayed interface calls
+            result.closedWorldSummary?.takeIf { result.ok && gokotlin.driver.verboseEnabled(env) }?.let { err.println("gokt: closed world (--prod): $it") }
+            result.internalError?.let(err::println)
+            if (!result.ok) {
+                // an internal error leaves the staging tree: it holds the Go that gofmt rejected
+                keep = result.exitCode != 1
+                return if (result.exitCode == 1) 1 else 2
+            }
+            // P-188: only the files whose bytes changed are written and the rest of gen/ is removed (gen/ is a source root of the IDE, a rewritten file is indexed again)
+            stage.publish(result.outputs)
+            return 0
+        } finally {
+            if (!keep) stage.delete()
         }
-        result.diagnostics.forEach(err::println)
-        // P-401: how many calls the closed world of a `--prod` build made direct, and why the others of a closed class stayed interface calls
-        result.closedWorldSummary?.takeIf { result.ok && gokotlin.driver.verboseEnabled(env) }?.let { err.println("gokt: closed world (--prod): $it") }
-        result.internalError?.let(err::println)
-        if (!result.ok) {
-            gen.toFile().deleteRecursively()
-            return if (result.exitCode == 1) 1 else 2
-        }
-        gokotlin.driver.OutputFiles.prune(gen, result.outputs, removeEmptyRoot = true)
-        return 0
     }
 
     /** P-198e: [LibraryBuild] for [layout]: each library with the binding stubs it reaches ([StubClosure]) and the libraries it uses (its `gokt.yaml`, transitively). */
-    private fun compileWithLibraries(layout: ProjectLayout, stubs: List<Path>, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean, use: LibraryCacheUse, devirtualize: Boolean): gokotlin.driver.CompileResult {
+    private fun compileWithLibraries(layout: ProjectLayout, stubs: List<Path>, env: Map<String, String>, stage: StagedGen, resources: Path, linePaths: LinePaths, exportCheck: Boolean, use: LibraryCacheUse, devirtualize: Boolean): gokotlin.driver.CompileResult {
         val work = layout.root.resolve("build/gokt")
         val librarySources = layout.librarySources
         // the parse of the stubs and the libraries' sources, kept by content like the project's (P-206): only a new or changed stub is parsed
@@ -75,7 +85,7 @@ object Gokt {
         }
         val program = layout.sources.filter { it !in librarySources }
         return LibraryBuild.compile(
-            program, layout.root, gen, "${layout.modulePath}/gen", layout.goPackage, layout::target, stubs, inputs, use.dir, use.read, ProjectLayout.toolchainKey, use.tags,
+            program, layout.root, stage.dir, "${layout.modulePath}/gen", layout.goPackage, stage.targets(layout::target), stubs, inputs, use.dir, use.read, ProjectLayout.toolchainKey, use.tags,
             work.resolve(LIBRARY_DEMANDS), linePaths, env, layout.testSources.toSet(), layout.fixtureSources.filter { it !in librarySources }.toSet(), exportCheck, resources, devirtualize,
         ).result
     }

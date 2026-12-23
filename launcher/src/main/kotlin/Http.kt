@@ -37,10 +37,10 @@ fun openUrl(url: String): ReadCloser {
         throw GoktException("cannot download $url: ${e.message}")
     }
     if (resp.statusCode != 200) {
-        resp.body!!.close()
+        resp.body.close()
         throw GoktException("cannot download $url: HTTP ${resp.status}")
     }
-    return resp.body!!
+    return resp.body
 }
 
 /** The whole content of [url] as text (a checksum file, a manifest). */
@@ -96,7 +96,7 @@ fun firstRedirect(url: String): String {
     } catch (e: GoError) {
         throw GoktException("cannot reach $url: ${e.message}")
     }
-    resp.body!!.close()
+    resp.body.close()
     if (resp.statusCode in 300..399) {
         val loc = resp.header.get("Location")
         if (loc.isNotEmpty()) return loc
@@ -110,7 +110,7 @@ fun probe(url: String, timeout: Duration): String {
     c.timeout = timeout
     return try {
         val r = c.head(url)
-        r.body?.close()
+        r.body.close()
         r.status
     } catch (e: GoError) {
         "unreachable: ${e.message}"

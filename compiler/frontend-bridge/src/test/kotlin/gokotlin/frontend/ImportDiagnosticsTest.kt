@@ -25,6 +25,28 @@ class ImportDiagnosticsTest {
     }
 
     @Test
+    fun `an import that spells the package of a go_mod module wrong names it (P-451, NG-011)`() {
+        dir.resolve("go.mod").writeText("module example.com/app\n\ngo 1.26\n\nrequire (\n\tgithub.com/nats-io/nats.go v1.52.0 // indirect\n)\n\nrequire gopkg.in/yaml.v3 v3.0.1\n")
+        val got = errors(
+            """
+            import go.github.com.nats_io.nats_go.connect
+            import go.github.com.nats_io.nats.go.jetstream.nope
+            import go.gopkg.in_yaml.v3.marshal
+            """,
+        )
+        val nats = "is not bound: the Go module github.com/nats-io/nats.go is the Kotlin package go.github.com.nats_io.nats.go"
+        assertEquals(
+            listOf(
+                "1:8 the Go package of 'go.github.com.nats_io.nats_go.connect' $nats",
+                // spelled right: only the package below it is missing
+                "2:8 the Go package of 'go.github.com.nats_io.nats.go.jetstream.nope' $unbound",
+                "3:8 the Go package of 'go.gopkg.in_yaml.v3.marshal' is not bound: the Go module gopkg.in/yaml.v3 is the Kotlin package go.gopkg.in.yaml.v3",
+            ),
+            got,
+        )
+    }
+
+    @Test
     fun `an unbound Go package in an import is named whatever the import looks like (P-60)`() {
         val got = errors(
             """

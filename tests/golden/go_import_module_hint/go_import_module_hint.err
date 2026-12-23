@@ -1,0 +1,2 @@
+go_import_module_hint.kt:2:8: error: the Go package of 'go.github.com.nats_io.nats_go.connect' is not bound: the Go module github.com/nats-io/nats.go is the Kotlin package go.github.com.nats_io.nats.go
+go_import_module_hint.kt:5:13: error: Unresolved reference 'connect'.

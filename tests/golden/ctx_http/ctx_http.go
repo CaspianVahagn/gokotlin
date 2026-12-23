@@ -17,7 +17,7 @@ import (
 func Fetch(ctx context.Context, url string) string {
 	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
 	response := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(request)), "http.Client.Do")
-	rt.Check(rt.NotNil(response.Body).Close())
+	rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 	return response.Status
 }
 

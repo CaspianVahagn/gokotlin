@@ -535,7 +535,7 @@ class StubGeneratorTest {
                 fn("Token", results = p("", any) + "," + p("", error)),
                 fn("Count", results = p("", ptr(int)) + "," + p("", error)),
                 fn("Fail", results = p("", error) + "," + p("", error)),
-                fn("Pipe", results = p("", file) + "," + p("", file) + "," + p("", error)),
+                fn("Split", results = p("", file) + "," + p("", file) + "," + p("", error)),
                 fn("Lines", results = p("", slice(string)) + "," + p("", error)),
                 fn("Proxy", p("r", string), p("", file) + "," + p("", error), doc = "Proxy returns the proxy. A nil URL and nil error are returned if no proxy is defined."),
                 fn("Do", p("r", string), p("", file) + "," + p("", error), doc = "If the returned error is nil, the File will contain a non-nil Body. When err != nil, ignore it."),
@@ -547,7 +547,7 @@ class StubGeneratorTest {
             "nonNull = \"0\")\npublic external fun open(name: String): File\n", "public external fun openResult(name: String): Result<File?>",
             "error = true, results = 1)\npublic external fun parseInt(s: String): Long\n",
             "public external fun token(): Any?\n", "public external fun count(): Int?\n", "public external fun fail(): GoError?\n",
-            "error = true, results = 2)\npublic external fun pipe(): Pair<File?, File?>\n",
+            "error = true, results = 2)\npublic external fun split(): Pair<File?, File?>\n",
             "error = true, results = 1)\npublic external fun lines(): List<String>\n",
             // an interface method and the method of a struct that implements it agree; the extension twin of the interface keeps the nullable value
             "@gokotlin.GoName(name = \"Accept\", recv = \"interface\", error = true, results = 1, nonNull = \"0\")\n    public fun accept(): Conn\n",
@@ -557,7 +557,7 @@ class StubGeneratorTest {
             // the doc says the value can be nil without an error: nullable; what it says about the error or a non-nil value does not count
             "public external fun proxy(r: String): File?\n", "nonNull = \"0\")\npublic external fun `do`(r: String): File\n",
         )
-        assertLacks(text, "fun token(): Any\n", "fun count(): Int\n", "nonNull = \"0\")\npublic external fun parseInt", "nonNull = \"0\")\npublic external fun pipe")
+        assertLacks(text, "fun token(): Any\n", "fun count(): Int\n", "nonNull = \"0\")\npublic external fun parseInt", "nonNull = \"0\")\npublic external fun split")
     }
 
     @Test fun `P-160 bind-nonNull makes a function result, a method result and a package variable non-null, a symbol that cannot be listed warns`() {

@@ -191,6 +191,9 @@ val NON_NULL_DEFAULTS = listOf(
     // address"; TCPListener / UnixListener return the address they listen on), an interface method: the call through the interface is checked, a Kotlin implementation may
     // still return null (ADR-0048 amendment P-315). net.Conn.LocalAddr / RemoteAddr are not listed: "if known" (an unconnected UDPConn has no remote address)
     "io.Discard", "net.Listener.Addr",
+    // P-451 (NG-006): net.Pipe returns the two ends of an in-memory connection, never nil. http.Response.Body is a field ("The http Client and Transport guarantee that
+    // Body is always non-nil"), checked at each read like Request.URL: a `Response()` built in Kotlin has none
+    "net.Pipe", "net/http.Response.Body",
 )
 
 /**

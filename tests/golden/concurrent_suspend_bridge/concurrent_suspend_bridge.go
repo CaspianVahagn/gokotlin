@@ -54,7 +54,7 @@ func SlowFetch(ctx context.Context, url string) string {
 	response := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
 //line concurrent_suspend_bridge.kt:25:29
-		rt.Check(rt.NotNil(response.Body).Close())
+		rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 //line concurrent_suspend_bridge.kt:25:11
 	}()
 	return "answered"

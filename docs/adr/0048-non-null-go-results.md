@@ -93,3 +93,8 @@ RW-15 (gokt-realword, P-313). Decision 3 ("checked at the call") changes for the
 ## Note (P-442, 2026-12-23)
 
 The rules above are about pointers to structs. A pointer to a named value type (`*time.Duration`, `*UserProperties`) is never made non-null, as `*int` is not: the non-null Kotlin type is the value itself, a different Go type. See the P-442 amendment of [ADR-0009](0009-go-binding-stubs.md).
+
+## Amendment (P-451, 2026-12-23): `net.Pipe`, `http.Response.Body`
+
+The built-in list has `net.Pipe` (both results, a function: trusted) and the field `net/http.Response.Body` (the Go doc of the client and transport: "always non-nil"; a field, so
+each read keeps the `rt.NonNil` check like `net/http.Request.URL`). `x!!` of a value that is already checked by `rt.NonNil` adds no second check.

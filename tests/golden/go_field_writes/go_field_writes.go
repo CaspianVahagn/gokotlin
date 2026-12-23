@@ -80,9 +80,9 @@ func main() {
 	}
 	response := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(response.Status + " " + strconv.Itoa(seen))
-	rt.Check(rt.NotNil(response.Body).Close())
+	rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 	client.CheckRedirect = nil
 	followed := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(followed.Status)
-	rt.Check(rt.NotNil(followed.Body).Close())
+	rt.Check(rt.NonNil(followed.Body, "http.Response.Body").Close())
 }

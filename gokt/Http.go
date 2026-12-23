@@ -95,10 +95,10 @@ func OpenUrl(url string) io.ReadCloser {
 	resp := _t3
 //line ../../../src/main/kotlin/Http.kt:39:9
 	if resp.StatusCode != 200 {
-		rt.Check(rt.NotNil(resp.Body).Close())
+		rt.Check(rt.NonNil(resp.Body, "http.Response.Body").Close())
 		panic(NewGoktException("cannot download "+url+": HTTP "+resp.Status, 1))
 	}
-	return rt.NotNil(resp.Body)
+	return rt.NonNil(resp.Body, "http.Response.Body")
 }
 
 //line ../../../src/main/kotlin/Http.kt:45:1
@@ -200,8 +200,8 @@ func FirstRedirect(url string) string {
 	}()
 //line ../../../src/main/kotlin/Http.kt:94:5
 	resp := _t1
-//line ../../../src/main/kotlin/Http.kt:99:17
-	rt.Check(rt.NotNil(resp.Body).Close())
+//line ../../../src/main/kotlin/Http.kt:99:15
+	rt.Check(rt.NonNil(resp.Body, "http.Response.Body").Close())
 	_t3 := resp.StatusCode
 //line ../../../src/main/kotlin/Http.kt:100:9
 	if _t3 >= 300 && _t3 <= 399 {
@@ -237,12 +237,6 @@ func Probe(url string, timeout time.Duration) (result string) {
 //line ../../../src/main/kotlin/Http.kt:111:12
 	}()
 	r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
-	_t2 := r.Body
-//line ../../../src/main/kotlin/Http.kt:113:17
-	if _t2 != nil {
-//line ../../../src/main/kotlin/Http.kt:113:17
-		rt.Check(_t2.Close())
-	}
-//line ../../../src/main/kotlin/Http.kt:114:11
+	rt.Check(rt.NonNil(r.Body, "http.Response.Body").Close())
 	return r.Status
 }

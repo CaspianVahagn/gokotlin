@@ -139,7 +139,7 @@ func Server(t *testing.T) {
 //line tsub_test.kt:30:37
 	{
 //line tsub_test.kt:30:37
-		body := rt.NotNil(resp.Body)
+		body := rt.NonNil(resp.Body, "http.Response.Body")
 //line tsub_test.kt:30:37
 		func() {
 //line tsub_test.kt:30:37

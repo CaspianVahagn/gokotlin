@@ -87,14 +87,16 @@ internal object ImportDiagnostics {
     private const val UNBOUND = "is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)"
 
     /** [diagnostics] (all of [file]; null: a file without FIR, such as a binding stub) without the consequences dropped here, each with its new message (null: Kotlin's). */
-    fun rewrite(file: FirFile?, diagnostics: List<KtDiagnostic>): List<Pair<KtDiagnostic, String?>> {
+    fun rewrite(file: FirFile?, diagnostics: List<KtDiagnostic>, goModules: () -> List<String> = { emptyList() }): List<Pair<KtDiagnostic, String?>> {
         val tree = file?.let { f -> runCatching { Tree(f) }.getOrNull() }
         val messages: MutableMap<KtDiagnostic, String> = IdentityHashMap()
         val dropped: MutableSet<KtDiagnostic> = Collections.newSetFromMap(IdentityHashMap())
         if (tree != null) {
             for (d in diagnostics) {
                 unboundGoName(d, tree)?.let { go ->
-                    messages[d] = "the Go package of '${go.name}' $UNBOUND"
+                    // P-451: a module of go.mod spelled differently is the better explanation than the general one
+                    val meant = GoModuleHint.of(go.name.split('.').map { it.removeSurrounding("`") }, goModules())
+                    messages[d] = "the Go package of '${go.name}' " + if (meant != null) "is not bound: $meant" else UNBOUND
                     dropped += diagnostics.filter { it !== d && rangeOf(it) in go.links }
                 }
                 // P-295: two Go package qualifiers with the same name (`import go.math.rand`, `import go.crypto.rand`): the conflict says which alias helps, the ambiguous uses go
@@ -111,7 +113,7 @@ internal object ImportDiagnostics {
             }
         }
         val session = file?.let { f -> runCatching { f.moduleData.session }.getOrNull() }
-        return diagnostics.filter { it !in dropped }.map { d -> d to (messages[d] ?: hint(d, tree, session)?.let { "${d.renderMessage()} ($it)" }) }
+        return diagnostics.filter { it !in dropped }.map { d -> d to (messages[d] ?: (tree?.let { goModuleHint(d, it, goModules) } ?: hint(d, tree, session))?.let { "${d.renderMessage()} ($it)" }) }
     }
 
     /** A Go name whose `go` failed: [name] as the source spells it (backticks only where Kotlin needs them), [links] the source ranges of its names. */
@@ -247,6 +249,14 @@ internal object ImportDiagnostics {
         val session = file?.moduleData?.session ?: return null
         if (session.symbolProvider.getClassLikeSymbolByClassId(ClassId(fq, Name.identifier("package"))) == null) return null
         return render(fq.pathSegments()) to fq.shortName().asString()
+    }
+
+    /** P-451 (NG-011): the hint for an unresolved name of an import directive below `go` whose module `go.mod` requires under another Kotlin package ([GoModuleHint]). */
+    private fun goModuleHint(d: KtDiagnostic, tree: Tree, goModules: () -> List<String>): String? {
+        if (d.severity != KSeverity.ERROR || d.factory != FirErrors.UNRESOLVED_IMPORT && d.factory != FirErrors.UNRESOLVED_REFERENCE) return null
+        val names = importOf(d, tree)?.importedFqName?.pathSegments()?.map { it.asString() } ?: return null
+        if (names.firstOrNull() != GO) return null
+        return GoModuleHint.of(names, goModules())
     }
 
     /** The hint of an unresolved reference or import (P-148, P-162, P-180, P-187, P-240), without parentheses, or null. */
