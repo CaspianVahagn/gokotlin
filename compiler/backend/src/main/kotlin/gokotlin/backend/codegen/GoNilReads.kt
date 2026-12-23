@@ -116,6 +116,9 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     /** Per symbol: every read harmless; lookups only. A symbol in [deciding] counts as not harmless. */
     private val harmlessSymbols = HashMap<IrValueSymbol, Boolean>()
     private val deciding = HashSet<IrValueSymbol>()
+    /** P-455: per symbol, [insertedInto]; lookups only. */
+    private val inserted = HashMap<IrValueSymbol, Boolean>()
+    private val inserting = HashSet<IrValueSymbol>()
     private val sources: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
     /** P-346: the classes of the program whose properties Go may set ([goFilled]); the `MutableList` locals that hold a Go slice place; lookups only. */
     private val filled = HashSet<IrClass>()
@@ -187,7 +190,7 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
         seeds += headerFilled
         for (c in seeds) fill(c)
         for (r in propertyReads) if (propertyClass(r) in filled) candidates += r
-        for (c in candidates) if (!harmless(c)) sources += c
+        for (c in candidates) if (!harmless(c) && !(isMap(c.type) && insertedInto(c))) sources += c
     }
 
     /** P-346: [c] and the classes of the program that its properties hold (`List<Inner>`, `Map<String, Inner>`, `Inner?`) are [filled]. */
@@ -302,11 +305,11 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     fun needsEntry(f: IrFunction, p: IrValueParameter): Boolean {
         if (p.kind != IrParameterKind.Regular || p.varargElementType != null || !nilShaped(p.type) || f.body == null) return false
         if (!goMayCall(f)) return false
-        return !readsHarmless(p.symbol)
+        return !readsHarmless(p.symbol) && !(isMap(p.type) && insertedInto(p.symbol))
     }
 
     /** P-346 (Q799): true when the variable [v] of a destructured Go call (`val (lines, n) = f()`) is made non-nil after the call: its reads may show the nil. */
-    fun needsLocal(v: IrVariable): Boolean = nilShaped(v.type) && !readsHarmless(v.symbol)
+    fun needsLocal(v: IrVariable): Boolean = nilShaped(v.type) && !readsHarmless(v.symbol) && !(isMap(v.type) && insertedInto(v.symbol))
 
     /** Every read of [s] is harmless (see [harmlessSymbol], without its question who calls a parameter's function). */
     private fun readsHarmless(s: IrValueSymbol): Boolean {
@@ -369,6 +372,42 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
             else -> false
         }
     }
+
+    /**
+     * P-455: true when the map or set [e] may be inserted into (`m[k] = v`, `put`, `add`), also through a local, the value of an inlined call (`apply`, `also`,
+     * `getOrPut`) or a parameter of a function of the program. Such a value is never replaced by an empty map: the entry would go into a map that nobody has,
+     * where Go's nil map panics (`assignment to entry in nil map`).
+     */
+    private fun insertedInto(e: IrExpression): Boolean {
+        val p = parents[e] ?: return false
+        return when (p) {
+            is IrVariable -> p.initializer === e && nilShaped(p.type) && insertedInto(p.symbol)
+            is IrSetValue -> p.value === e && nilShaped(p.symbol.owner.type) && insertedInto(p.symbol)
+            is IrTypeOperatorCall -> nilShaped(p.type) && insertedInto(p)
+            is IrBranch -> p.result === e && (parents[p] as? IrWhen)?.let { nilShaped(it.type) && insertedInto(it) } == true
+            is IrContainerExpression -> p.statements.lastOrNull() === e && nilShaped(p.type) && insertedInto(p)
+            is IrReturn -> p.value === e && (p.returnTargetSymbol.owner as? IrReturnableBlock)?.let { nilShaped(it.type) && insertedInto(it) } == true
+            is IrFunctionAccessExpression -> {
+                val i = p.arguments.indexOfFirst { it === e }
+                val callee = p.symbol.owner
+                val param = callee.parameters.getOrNull(i) ?: return false
+                (i == 0 && isInsert(callee)) || (staticTarget(callee) && nilShaped(param.type) && insertedInto(param.symbol))
+            }
+            else -> false
+        }
+    }
+
+    private fun insertedInto(s: IrValueSymbol): Boolean {
+        inserted[s]?.let { return it }
+        if (!inserting.add(s)) return false
+        val result = try { reads[s].orEmpty().any { insertedInto(it) } } finally { inserting.remove(s) }
+        // a `false` found inside a recursion is not final
+        if (result || inserting.isEmpty()) inserted[s] = result
+        return result
+    }
+
+    /** A member of `MutableMap` / `MutableSet` that adds an entry to its receiver (`putAll`, `addAll`, `getOrPut` and `+=` of the stdlib are inlined to these). */
+    private fun isInsert(f: IrFunction): Boolean = f.name.asString() in INSERTS && f.parameters.firstOrNull()?.type?.classFqName?.asString().let { it == "kotlin.collections.MutableMap" || it == "kotlin.collections.MutableSet" }
 
     /** The argument [i] of [c], a value of a non-null slice / map type. */
     private fun argument(c: IrFunctionAccessExpression, i: Int): Boolean {
@@ -487,6 +526,8 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
 
         /** The template of a stdlib copy into a new slice: `append([]$T0{}, $0...)`, `&append($R{}, $0...)`. */
         private val FRESH_COPY = Regex("""&?append\((\[]\$\w+|\$\w+)\{}, \$0\.\.\.\)""")
+
+        private val INSERTS = setOf("set", "put", "putAll", "add", "addAll")
 
         private val MAPS = setOf("kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.Set", "kotlin.collections.MutableSet")
         private val COLLECTIONS = MAPS + setOf("kotlin.collections.List", "kotlin.collections.Collection")

@@ -1,0 +1,10 @@
+set: assignment to entry in nil map
+getOrPut value: assignment to entry in nil map
+getOrPut statement: assignment to entry in nil map
+putIfAbsent: assignment to entry in nil map
+also: assignment to entry in nil map
+apply: assignment to entry in nil map
+local: assignment to entry in nil map
+parameter: assignment to entry in nil map
+false 0 false null
+x x 3 3
