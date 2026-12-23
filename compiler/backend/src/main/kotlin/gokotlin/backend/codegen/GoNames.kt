@@ -327,6 +327,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         subclassCache = out
     }
 
+    /** P-454: the program's classes and interfaces by each supertype they declare, for [libraryMethodNames]. */
+    private var subtypeCache: Map<IrClass, List<IrClass>>? = null
+    private val subtypeIndex: Map<IrClass, List<IrClass>> get() = subtypeCache ?: LinkedHashMap<IrClass, MutableList<IrClass>>().also { out ->
+        for (f in projectFiles) for (d in f.declarations) if (d is IrClass) for (t in d.superTypes) t.classOrNull?.owner?.let { out.getOrPut(it) { ArrayList() } += d }
+        subtypeCache = out
+    }
+
     init {
         for (file in userFiles) for (d in file.declarations) if (d is IrClass && AnonymousObjects.isAnonymous(d)) anonymous[d] = AnonymousObjects.analyze(d)
         for (file in userFiles) checkThrows(file)
@@ -670,6 +677,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         var keep = false
         /** P-445: a member that Go would call by its name and signature although it is not that method in Kotlin ([GoNameRules.pickedUpByGo]): `String_`. */
         var pickedUp = false
+        /** P-454: an overload of a library method of the class (`compareTo(s: String)` next to the override): mangled although the method keeps the name. */
+        var besideLibrary = false
         /** The Go name comes from `@GoName("X")` in the user's code ([fixed] holds it, P-37): two of them that agree, or one that a name of the compiler already holds, is a diagnostic. */
         var explicit = false
         /** A constructor: overloads of a different parameter count are told apart by the count (`NewMid_2`), by the types only on a tie (Q128). */
@@ -1189,6 +1198,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (e in entries) if (e.isFunction && (e.decl as? IrDeclaration)?.origin != GoktOrigins.DEFAULT_ARGUMENT) byCased.getOrPut(e.cased) { ArrayList() } += e
         // overloads: every function of a shared name is mangled by its parameter types
         val overloads = ArrayList<List<Entry>>()
+        // P-454: the overloads of a library method are mangled already ([nameMembers]); the export check says the same of them as of any others
+        for ((name, group) in entries.filter { it.besideLibrary }.groupBy { it.cased }) overloads += kept.filter { it.cased == name } + group
         for ((_, group) in byCased) {
             if (group.size < 2) continue
             overloads += group.filter { !it.isMain }
@@ -1515,6 +1526,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         // the Go names of the methods of Go interfaces that wrappers implement (S5-08): the member itself is the twin `Write_` (P-345), the wrapper has the Go name
         val wrapperNames = ArrayList<String>()
+        val libraryNames = libraryMethodNames(c)
         fun method(f: IrSimpleFunction, base: String, exported: Boolean, explicit: String? = null) {
             // the extension receiver of a member extension is a parameter of the method: overloads differ by it (S3-10)
             val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { typeName(it.type) }
@@ -1530,8 +1542,14 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             e.setExplicit(explicit)
             // P-336 (MK-06): `go vet` (stdmethods) rejects a method named like one of the standard library's (`WriteByte`) whose signature is not that one's
             if (explicit == null && e.fixed == null && GoNameRules.breaksStdMethod(e.cased, f)) e.desired = e.cased + "_" + params.joinToString("_").ifEmpty { "None" }
-            if (StdlibMembers.anyGoName(f) != null || StdlibMembers.overridesThrowable(f)) e.keep = true
+            // P-454: `rt` finds these through a Go interface (`rt.Comparer`, `rt.Iterator`, `rt.AutoCloseable`): an overload of the class does not rename them
+            if (StdlibMembers.overridesKnown(f)) e.keep = true
             else if (GoNameRules.pickedUpByGo(e.cased, f)) e.pickedUp = true
+            // the overload is mangled by its parameters, as two overloads are (`CompareTo_String`)
+            else if (e.cased in libraryNames && f.correspondingPropertySymbol == null && e.desired == e.cased) {
+                e.desired = e.cased + "_" + params.joinToString("_").ifEmpty { "None" }
+                e.besideLibrary = true
+            }
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
             if (f in throwsOk) GoNameRules.sanitize(f.name.asString()).let { own -> entries += Entry(ThrowsBody(f), true, own, GoNameRules.withCase(own, false), params) } // the panicking body of a `@Throws` member (P-39)
         }
@@ -1653,6 +1671,28 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         walk(c)
         return { n -> n in wanted }
+    }
+
+    /**
+     * P-454: the Go names of the library methods that `rt` finds through a Go interface (`CompareTo`, `Next`, `Close`) and that [c] has, as its own override or an inherited one, or that a
+     * subtype of [c] declares (`class Leaf : Node(), Comparable<Leaf>`: one Go method set has one `CompareTo`). A member of [c] of that name that is not the method is mangled.
+     */
+    private fun libraryMethodNames(c: IrClass): Set<String> {
+        val names = HashSet<String>() // lookups only
+        fun add(m: IrDeclaration) {
+            if (m is IrSimpleFunction && m.correspondingPropertySymbol == null && StdlibMembers.overridesKnown(m) && StdlibMembers.anyGoName(m) == null) names += GoNameRules.withCase(m.name.asString(), true)
+        }
+        c.declarations.forEach(::add)
+        val seen = HashSet<IrClass>()
+        fun walk(k: IrClass) {
+            for (sub in subtypeIndex[k].orEmpty()) {
+                if (!seen.add(sub)) continue
+                if (!inTest(sub) || inTest(c)) sub.declarations.forEach(::add)
+                walk(sub)
+            }
+        }
+        walk(c)
+        return names
     }
 
     /**

@@ -644,7 +644,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-450 | Readable Go: early `return` in an inline helper as `for { break }`, needless temporaries before a hoisted argument (MQ-012, MQ-019) | — | major |
 | [x] | P-451 | Tooling: `gen/` kept on a failed build, external test packages for fixtures, `go.` import hint, `bind.nonNull` additions, docs for struct results (MQ-020, MQ-008, NG-011, NG-006, NG-016) | — | scout |
 | [ ] | P-453 | External test packages (`package a_test`), so that fixtures may import the package under test (MQ-008, split from P-451) | — | scout |
-| [ ] | P-454 | A second `compareTo` in a `Comparable` class renames the Go method: `sorted()` throws `ClassCastException` (noticed in P-445, confirmed) | P-445 | major |
+| [x] | P-454 | A second `compareTo` in a `Comparable` class renames the Go method: `sorted()` throws `ClassCastException` (noticed in P-445, confirmed) | P-445 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

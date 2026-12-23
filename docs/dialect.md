@@ -290,6 +290,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
   - In an exception class, and in a class that implements Go's `error`, `Unwrap`, `Is` and `As` are taken whatever the signature is (`go vet` checks them there).
   - `Len`, `Less` and `Swap` keep their names: Go never looks for a `sort.Interface` in a value, the program passes one.
   - To be the Go method on purpose, implement the Go interface (`class Name(val n: String) : Stringer { override fun string() = n }`) or write `@GoName("String")`. A member that implements the Go interface and a Kotlin interface with the same member (`class Tag : Show, Stringer`) is `String_`, the name it has in `Show`, and `String()` is a wrapper that calls it.
+  - **The method that the runtime looks for keeps its name (P-454).** `rt` finds an override of `Comparable.compareTo` as `CompareTo`, `Iterator.next` / `hasNext` as `Next` / `HasNext`, `Iterable.iterator` as `Iterator`, `AutoCloseable.close` as `Close`, `Comparator.compare` as `Compare`. An overload of the class, of a base class or of a subclass does not rename it: beside `override fun compareTo(other: P)`, `fun compareTo(s: String)` is `CompareTo_String` and the override `CompareTo` (before, the two were `CompareTo_String` and `CompareTo_P`, and `sorted()` threw a `ClassCastException`). Golden `overload_beside_compare_to`.
 
 ### Top-level properties and `const val` (S1-09)
 
