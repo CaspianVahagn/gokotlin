@@ -57,6 +57,14 @@ class GoTagsTest {
     }
 
     @Test
+    fun `a property tag without a name keeps the class's naming and brings its options (P-446, NG-007)`() {
+        val cls = listOf(key("json", naming = TagNaming.SnakeCase))
+        assertEquals("json:\"client_id,omitempty\"", GoTagText.render("clientId", cls, listOf(TagItem.Key(KeySpec("json", options = listOf("omitempty"))))))
+        assertEquals("json:\"id\"", GoTagText.render("clientId", cls, listOf(TagItem.Key(key("json", "id")))))
+        assertEquals("json:\"-\"", GoTagText.render("clientId", cls, listOf(TagItem.Key(KeySpec("json", skip = true)))))
+    }
+
+    @Test
     fun `tag keys`() {
         assertTrue(GoTagText.isValidKey("json"))
         assertFalse(GoTagText.isValidKey(""))

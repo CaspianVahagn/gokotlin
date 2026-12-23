@@ -7,6 +7,8 @@ import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.util.isFunction
+import org.jetbrains.kotlin.ir.util.isSuspendFunction
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.lower.NestedClasses
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -1220,6 +1222,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             renamed += rename
             // the helper of a default argument (P-230) has no source of its own to put a @GoName on: it yields without a warning
             if (e.decl.origin == GoktOrigins.DEFAULT_ARGUMENT) { rename.reported = true; continue }
+            // P-446 (NG-004, ADR-0047): the builder of a Kotlin DSL (`inline fun limits(block)` next to `val limits`, `inline fun options(block)` next to `class Options`) yields
+            // silently in a program: Kotlin inlines its calls, and a program has no Go consumer that would call it by name
+            if (!isLibrary && !exportCheck && isInlineBuilder(e.decl)) { rename.reported = true; continue }
             // when exporting, an exported name that depends on the order of the declarations is an error (ADR-0030 #3, Q86)
             if (exportCheck && onSurface && isApi(e)) {
                 rename.reported = true
@@ -1234,6 +1239,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
     }
 
+
+    /** True for an `inline` function (no property accessor) that takes a function, the shape of a builder of a DSL. */
+    private fun isInlineBuilder(d: IrDeclaration): Boolean =
+        d is IrSimpleFunction && d.isInline && d.correspondingPropertySymbol == null &&
+            d.parameters.any { it.kind == IrParameterKind.Regular && it.type.let { t -> t.isFunction() || t.isSuspendFunction() } }
 
     // ------------------------------------------------------------ @Throws (P-39, ADR-0030 #5)
 

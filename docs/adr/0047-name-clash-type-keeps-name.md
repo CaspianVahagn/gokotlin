@@ -49,3 +49,22 @@ Where the ranking above would number a name, four common patterns get a better a
 - A local function and a value of one name are two Go names (`w_1`).
 
 Also: a package-level name of a test source that main code could import under (`bytes`) is escaped in the test file (`bytes_`), so the Go of a main file does not depend on test sources.
+
+## Amendment P-446 (2026-12-23): the builders of a DSL yield silently in a program
+
+The usual Kotlin builder DSL clashes in Go: `inline fun options(block)` next to `class Options`, `inline fun limits(block)` next to `val limits` (nats-gokt NG-004). In a **program** (the
+project has a top-level `fun main`; not the export check) an `inline` function that takes a function and yields its name is **not warned about**. No Go name changes: the
+ranks above apply as before. Kotlin inlines the calls of such a function and a program has no Go consumer (the reason overload names are not reported there either, P-300).
+A top-level one whose every call is inlined has no Go function at all; a member has one, `Limits_2`. A library (no `fun main`) and the export check report it as before, since
+there the name is API.
+
+### Draft, not decided (Q1140): libraries and non-inline builders
+
+Still warned about: a DSL published as a library, and a builder that is not `inline` (`fun html { }` next to `class Html`). Each way out changes exported names, so it needs the owner:
+
+1. **Keep** (current): `@GoName` on the builder. Nothing changes for anyone.
+2. **A verb prefix for a yielding builder** (`BuildOptions`, `ConfigureLimits`). Reads well in Go; renames `Options_2` / `Limits_2` for Go callers of existing programs and
+   libraries, is a second naming scheme and can clash in turn.
+3. **No Go function for a public inline builder of a library.** Removes API that Go callers have today (P-177, `gokt export` lists it).
+
+Recommendation: 1. The library author is the one who owes Go callers a good name, and `@GoName("BuildOptions")` is one line.

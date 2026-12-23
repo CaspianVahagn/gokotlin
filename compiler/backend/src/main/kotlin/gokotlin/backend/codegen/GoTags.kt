@@ -94,7 +94,7 @@ object GoTagText {
     fun render(property: String, classKeys: List<KeySpec>, items: List<TagItem>): String {
         val own = items.filterIsInstance<TagItem.Key>().associateBy { it.spec.key }
         val out = ArrayList<String>()
-        for (k in classKeys) out += pair(own[k.key]?.spec ?: k, property)
+        for (k in classKeys) out += pair(own[k.key]?.spec?.let { named(it, k) } ?: k, property)
         val inClass = classKeys.mapTo(HashSet()) { it.key }
         for (it in items) when (it) {
             is TagItem.Key -> if (it.spec.key !in inClass) out += pair(it.spec, property)
@@ -102,6 +102,10 @@ object GoTagText {
         }
         return out.joinToString(" ")
     }
+
+    /** P-446 (NG-007): a property's tag that gives no name (`@GoTag.Json(omitEmpty = true)`) has its own options and the name that the class's tag of the key makes. */
+    private fun named(own: KeySpec, ofClass: KeySpec): KeySpec =
+        if (own.skip || own.bare || own.name.isNotEmpty() || own.naming != TagNaming.AsWritten) own else own.copy(name = ofClass.name, naming = ofClass.naming)
 
     private fun pair(s: KeySpec, property: String) = s.key + ":" + BasicLit.quote(value(s, property))
 }
