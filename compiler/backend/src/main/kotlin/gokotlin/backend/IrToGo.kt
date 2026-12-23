@@ -5013,6 +5013,8 @@ class IrToGo(
             classes.twinTarget(c)?.let { return classes.twinCall(c, it) }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
+            // P-444: `x.hashCode()` / `x.equals(y)` of a Go type, and `x.toString()` of a defined type without a String method: of the value (GoStubs.isContainer)
+            goValueMember(c, callee, p)?.let { return it }
             // P-240 (GK-091): `x.toString()` of a Go type is its `String() string` method (`fmt.Stringer`), with a value or a pointer receiver
             goToString(callee)?.let { type ->
                 val m = goCalls.stringMethod(type) ?: run {
@@ -5075,6 +5077,15 @@ class IrToGo(
                     Call(fn, (if (callee.isSuspend) listOf(suspendContext(c)) else emptyList()) + (invokeArgs(c, callee) ?: return null), pos = p)
                 }
                 is CalleeKind.StringPlus -> stringConcat(c, p)
+                // P-444: `[a, b]` / the hash of the elements of an array property of a data class; a null array is "null" / 0 as on the JVM
+                is CalleeKind.ArrayMember -> {
+                    val a = c.arguments.getOrNull(0) ?: return null
+                    val g = wholeRead(a) ?: return null
+                    if (!kind.hash) return textOf(a, g, p, uncast(a).type)
+                    val nulls = nullsOf(a)
+                    if (nulls ushr 1 != 0L) Call(Selector(Ident(imports.use(Templates.RT)), "HashCodeNulls"), listOf(g, nullsLit(nulls, p)), pos = p)
+                    else Call(Selector(Ident(imports.use(Templates.RT)), if (TypeMapper.isNullableArray(uncast(a).type)) "HashCodeNull" else "HashCode"), listOf(g), pos = p)
+                }
                 is CalleeKind.ArrayFactory -> {
                     val type = TypeMapper.map(c.type) as? GoType.Slice ?: run { unsupported(c, "array of ${TypeMapper.describe(c.type)}"); return null }
                     sliceOf(args.singleOrNull() as? IrVararg, type, p)
@@ -6739,6 +6750,11 @@ class IrToGo(
                     return true
                 }
             }
+            // P-444: the generated `toString` of a data class prints every other Go value but a defined map, slice or func type at run time: its String(), a
+            // defined number or string as its underlying value, a struct without String() as `Name@hash`, nil as "null"
+            val generatedText = currentFn?.let { it.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || it.origin == IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER } == true
+            val goClass = if (generatedText) TypeMapper.classOf(if (e.type.isMarkedNullable()) e.type.makeNotNull() else e.type)?.takeIf { GoStub.isStubClass(it) && !GoStub.isContainer(it) } else null
+            if (goClass != null) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -7029,6 +7045,7 @@ class IrToGo(
         private fun operator(c: IrCall, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
             val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
             dataClassFloatEquality(args, kind, p)?.let { return it }
+            dataClassGoEquality(args, kind, p)?.let { return it }
             // `p == null` of a class reference is a nil test (D11); `a == b` of two references of one class is pointer equality (the class has no `equals`, S3-12)
             if (!kind.unary && (kind.op == "==" || kind.op == "!=")) {
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
@@ -7311,6 +7328,49 @@ class IrToGo(
             -2L -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = p)
             -1L -> Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(g), pos = p)
             else -> Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNulls"), listOf(g, nullsLit(n, p)), pos = p)
+        }
+
+        /**
+         * P-444: the members that a Go type inherits from `Any`, when they are those of the value: `hashCode` and `equals` of every Go type but a defined map, slice
+         * or func type (`rt.HashCode` hashes a defined number or string as its underlying value, a struct pointer by its address), and `toString` of a defined type
+         * that is neither a struct nor an interface and has no String method. Null for any other call.
+         */
+        private fun goValueMember(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
+            val name = callee.name.asString()
+            if (name != "hashCode" && name != "equals" && name != "toString") return null
+            val owner = callee.parent as? IrClass ?: return null
+            if (!GoStub.isStubClass(owner) || GoStub.isContainer(owner) || !StdlibMembers.overridesAny(callee)) return null
+            if (name == "toString" && (!GoStub.isValue(owner) || goCalls.stringMethod(owner) != null)) return null
+            val args = c.arguments.map { a -> a?.let { wholeRead(it) } ?: return null }
+            val helper = when (name) { "hashCode" -> "HashCode"; "equals" -> "Equals"; else -> "ToString" }
+            return Call(Selector(Ident(imports.use(Templates.RT)), helper), args, pos = p)
+        }
+
+        /**
+         * P-444: `==` / `!=` of the generated `equals` of a data class over a property of an array (identity, as on the JVM) or of a Go type: a struct pointer is
+         * compared by identity (the Kotlin object without an `equals` of its own), a defined number, string or array type by Go's `==`, a nullable one and an
+         * interface by `rt.Equals`. A defined map, slice or func type is not comparable and stays reported.
+         */
+        private fun dataClassGoEquality(args: List<IrExpression>, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
+            val fn = currentFn
+            if (fn == null || (fn.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && fn.origin != IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER) || fn.name.asString() != "equals") return null
+            if ((kind.op != "==" && kind.op != "!=") || args.size != 2 || args.any { it is IrConst }) return null
+            val type = args[0].type
+            val notNull = if (type.isMarkedNullable()) type.makeNotNull() else type
+            val array = TypeMapper.fqName(notNull)?.let(Builtins::isArrayClass) == true
+            val stub = TypeMapper.classOf(notNull)?.takeIf { GoStub.isStubClass(it) && !GoStub.isContainer(it) }
+            val helper = when {
+                array -> "SameArray"
+                stub == null -> return null
+                GoStub.isStruct(stub) -> null
+                GoStub.isInterface(stub) || type.isMarkedNullable() && GoStub.isValue(stub) -> "Equals"
+                else -> null
+            }
+            val l = wholeRead(args[0]) ?: return null
+            val r = wholeRead(args[1]) ?: return null
+            if (helper == null) return Binary(kind.op, l, r, p)
+            val eq = Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(l, r), pos = p)
+            return if (kind.op == "!=") Unary("!", eq, p) else eq
         }
 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */

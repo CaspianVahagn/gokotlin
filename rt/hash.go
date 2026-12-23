@@ -73,7 +73,7 @@ type Hasher interface {
 // held in the 64-bit Int, sign-extended like the helpers above, so `println(x.hashCode())` prints what Kotlin prints for the same value.
 // Null hashes to 0 (`Any?.hashCode()`). A value that has a HashCode method decides itself; the primitive types hash as the helpers above
 // (`int` is an Int, `int64` a Long, `int16` / `int8` a Short / Byte, `rune` a Char, `float64` / `float32` a Double / Float) and a `string` as a
-// String. A class instance without hashCode hashes its address, the Go form of Kotlin's identity hash (Q107: it differs per run, as in
+// String. A value of a defined Go type (`time.Duration`, a named string or array) hashes as its underlying value (P-444). A class instance without hashCode hashes its address, the Go form of Kotlin's identity hash (Q107: it differs per run, as in
 // Kotlin). Any other value panics, rather than returning a hash Kotlin would not.
 func HashCode(v any) int {
 	v = unOpt(v)
@@ -113,6 +113,9 @@ func HashCode(v any) int {
 	if rv, ok := collectionOf(v); ok {
 		return collectionHash(rv)
 	}
+	if h, ok := definedHash(reflect.ValueOf(v)); ok {
+		return h
+	}
 	// the box of a nullable value type (`Int?` is a `*int`, S3-09) hashes its value; a class instance hashes its address
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {
@@ -123,4 +126,43 @@ func HashCode(v any) int {
 		}
 	}
 	panic(fmt.Sprintf("hashCode of a value of type %T is not supported (Q107)", v))
+}
+
+// definedHash is the hash of a value of a defined Go number, string, bool or array type (`time.Duration`, `[16]byte`): the hash of the underlying
+// value, that of the elements for an array, that of its text for a struct with fields (P-444). False for every other kind (Unit among them).
+func definedHash(rv reflect.Value) (int, bool) {
+	switch rv.Kind() {
+	case reflect.Int:
+		return HashInt(int(rv.Int())), true
+	case reflect.Int64:
+		return HashLong(rv.Int()), true
+	case reflect.Int8, reflect.Int16:
+		return HashInt(int(rv.Int())), true
+	case reflect.Int32:
+		return HashChar(rune(rv.Int())), true
+	case reflect.Uint, reflect.Uint32, reflect.Uint16, reflect.Uint8:
+		return HashUInt(uint(rv.Uint())), true
+	case reflect.Uint64, reflect.Uintptr:
+		return HashULong(rv.Uint()), true
+	case reflect.Float64:
+		return HashDouble(rv.Float()), true
+	case reflect.Float32:
+		return HashFloat(float32(rv.Float())), true
+	case reflect.String:
+		return HashString(rv.String()), true
+	case reflect.Bool:
+		return HashBool(rv.Bool()), true
+	case reflect.Array:
+		h := 1
+		for i := 0; i < rv.Len(); i++ {
+			h = HashCombine(h, HashCode(rv.Index(i).Interface()))
+		}
+		return h, true
+	case reflect.Struct:
+		// a Go struct held by value in an interface (`context.Background()`): the hash of its text, the same for two equal values
+		if rv.NumField() > 0 {
+			return HashString(fmt.Sprintf("%v", rv.Interface())), true
+		}
+	}
+	return 0, false
 }

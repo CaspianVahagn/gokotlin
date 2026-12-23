@@ -1,0 +1,21 @@
+Publish(topic=[97, 47, 98], qos=0)
+3861453
+true
+true
+false
+true
+true
+Arrays(bools=[true, false], chars=[a, b], shorts=[1, -2], ints=[3, -4], longs=[5, -6], floats=[1.0, -2.5], doubles=[3.0, 0.5], words=[x, y])
+30584
+true
+false
+Optional(payload=null, names=null, nested=[null, [1], []])
+30784
+true
+Optional(payload=[-1], names=[n, null], nested=[])
+164332
+false
+false
+Box(items=[1, 2])
+994
+2

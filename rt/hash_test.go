@@ -165,3 +165,33 @@ func TestHashCodeUnsupportedPanics(t *testing.T) {
 		})
 	}
 }
+
+type definedInt int64
+
+type definedName string
+
+type definedArray [2]byte
+
+type definedFloat float64
+
+func TestHashCodeOfDefinedTypes(t *testing.T) {
+	d := definedInt(-7)
+	cases := []struct {
+		name      string
+		got, want int
+	}{
+		{"int64", HashCode(d), HashLong(-7)},
+		{"box", HashCode(&d), HashLong(-7)},
+		{"string", HashCode(definedName("ab")), HashString("ab")},
+		{"array", HashCode(definedArray{1, 2}), HashCombine(HashCombine(1, 1), 2)},
+		{"component", HashAny(d), HashLong(-7)},
+	}
+	for _, c := range cases {
+		if c.got != c.want {
+			t.Errorf("%s: hash = %d, want %d", c.name, c.got, c.want)
+		}
+	}
+	if got := ToString(definedFloat(2)); got != "2.0" {
+		t.Errorf("ToString of a defined float = %q, want 2.0", got)
+	}
+}

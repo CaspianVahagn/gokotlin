@@ -637,7 +637,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-447 | Go that fails the type check: safe-call `toString()` of a Go interface, `group { g -> }` shadowing, `===` of a type parameter, nullable `object` types (NG-009, NG-015, NG-001, MQ-006) | — | major |
 | [x] | P-443 | `add` to a Go slice field of funcs or struct values (lambda adapter, dereference) (MQ-016, MQ-017) | P-442 | major |
 | [x] | P-442 | Pointers to unsigned / named numbers (`*uint32` fields, `*time.Duration` results), named slice results (MQ-014, MQ-010, MQ-015) | — | scout |
-| [ ] | P-444 | Data classes with Go named-type (`Duration`) or array (`ByteArray`) properties (NG-003, MQ-001) | — | scout |
+| [x] | P-444 | Data classes with Go named-type (`Duration`) or array (`ByteArray`) properties (NG-003, MQ-001) | — | scout |
 | [x] | P-448 | Inline-function gaps: nullable `val` default, `Unit?` expression body, smart cast of a nullable parameter, reified `simpleName` in a member (NG-010, MQ-013, MQ-018, MQ-007) | P-447 | major |
 | [ ] | P-449 | Stdlib gaps: `days`, `orEmpty`, `AtomicLong(initial)`, `CharSequence.none`, `MutableList.removeAll { }`, `Iterable.toSet()`, `assertIs` (NG-002, NG-005, NG-013, NG-014, MQ-003..MQ-005) | — | drone |
 | [ ] | P-446 | Builder DSL naming collisions (`fun options` / `class Options`) and property `@GoTag.Json` dropping the class naming (NG-004, NG-007) | — | scout |

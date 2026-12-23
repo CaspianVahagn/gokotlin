@@ -170,6 +170,15 @@ func ToString(v any) string {
 			return ToString(rv.Elem().Interface()) // the box of `Int?` prints its value (a generic `T` instantiated by `Int?`, ADR-0003)
 		}
 	}
+	// a defined float type without String() and Error() (P-444): the text of its underlying value, `1.0` as Kotlin's Double
+	if _, isErr := v.(error); !isErr {
+		switch rv := reflect.ValueOf(v); rv.Kind() {
+		case reflect.Float64:
+			return FormatDouble(rv.Float())
+		case reflect.Float32:
+			return FormatFloat(float32(rv.Float()))
+		}
+	}
 	return fmt.Sprint(v)
 }
 

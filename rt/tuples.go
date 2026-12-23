@@ -127,7 +127,8 @@ func HashAny(v any) int {
 	case string:
 		return HashString(x)
 	}
-	return 0
+	h, _ := definedHash(reflect.ValueOf(v))
+	return h
 }
 
 // isPair and isTriple are the marker methods of the tuples: a Go type of an uninstantiated generic type cannot be tested for (`x is Pair<*, *>`

@@ -112,6 +112,12 @@ class GoStub(
             isValue(c) && c.declarations.any { it is IrSimpleFunction && it.name.asString() == "invoke" && of(it)?.recv == "call" }
 
         /**
+         * P-444: true for the stub class of a defined Go map, slice or func type, whose values Go's `==` does not compare: a map or slice type is made by a `make` /
+         * `empty` constructor, a func type has `invoke`. Every other defined type (number, string, bool, array, channel) and every struct is comparable.
+         */
+        fun isContainer(c: IrClass): Boolean = isFuncType(c) || isValue(c) && c.constructors.any { of(it)?.recv.let { r -> r == "make" || r == "empty" } }
+
+        /**
          * P-316: how a `for` loop walks a value of the stub class [c] of a defined map or slice type (`jwt.MapClaims`, `sort.StringSlice`): [RangeKind.MAP] (`for ((k, v) in x)`,
          * Go's `for k, v := range x`) or [RangeKind.SLICE] (`for (e in x)`, `for _, e := range x`); null for any other class. The stub says it by its `iterator()`, which carries
          * `@GoName(recv = "range")` and returns the `Iterator` of `Map.Entry` for a map.

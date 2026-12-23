@@ -1,0 +1,15 @@
+true
+true
+Timeouts(read=2s, idle=null, mode=-rw-r--r--, month=March)
+Timeouts(read=2s, idle=1s, mode=-rw-r--r--, month=March)
+false
+true
+true
+false
+2
+1000000000
+true
+true
+false
+Stamped(at=1970-01-01 00:00:00 +0000 UTC, addr=10.0.0.1, ctx=context.Background)
+true

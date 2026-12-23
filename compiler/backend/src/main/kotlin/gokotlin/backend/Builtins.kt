@@ -54,6 +54,9 @@ sealed interface CalleeKind {
     data class PropertyWrite(val property: IrProperty) : CalleeKind
 
     data class Unsupported(val what: String) : CalleeKind
+
+    /** P-444: the `toString` (`hashCode`) of an array property in the generated member of a data class, `Arrays.toString` (`Arrays.hashCode`) of the JVM: of the elements. */
+    data class ArrayMember(val hash: Boolean) : CalleeKind
 }
 
 object Builtins {
@@ -75,7 +78,9 @@ object Builtins {
             return when (name) {
                 "not" -> CalleeKind.Operator("!", unary = true)
                 in INTRINSIC_OPS -> CalleeKind.Operator(INTRINSIC_OPS.getValue(name))
-                else -> CalleeKind.Unsupported("intrinsic $IR_INTRINSICS.$name")
+                "dataClassArrayMemberToString" -> CalleeKind.ArrayMember(hash = false)
+                "dataClassArrayMemberHashCode" -> CalleeKind.ArrayMember(hash = true)
+                else -> CalleeKind.Unsupported("an operation of the compiler that has no Go form ($name)")
             }
         }
         if (parent is IrFunction && callee.visibility == DescriptorVisibilities.LOCAL) return CalleeKind.LocalFunction

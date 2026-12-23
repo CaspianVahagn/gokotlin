@@ -1183,6 +1183,19 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 - `val (a, b) = p` and `p.component1()` read the fields (`a := p.X`); the `componentN` methods are not emitted.
 - A nullable field (`String?`, `Int?`) compares by value (`rt.EqPtr`) and prints `null` (`rt.Str`); its hash is 0 for null.
 - A nested data class field uses its own `Equals`, `String` and `HashCode`.
+- **Array properties (P-444)** behave as on JVM Kotlin: `toString` and `hashCode` are those of the elements (`Publish(topic=[97, 47, 98])`,
+  `rt.ToString` / `rt.HashCode`; a null array is `null` / 0), `equals` is the identity of the array (`rt.SameArray`: `a == a.copy()` is true,
+  two arrays with the same elements are not equal; two empty arrays made apart may be, as with `===`). Every primitive array and `Array<T>`,
+  nullable ones too. Write your own `equals` (`contentEquals`) where the elements should decide. An array element of an `Array<Array<..>>` is
+  printed with its elements (the JVM prints `[I@1b6d...`) and hashed by them.
+- **Properties of Go types (P-444).** A defined Go number, string or bool (`time.Duration`, `fs.FileMode`, `time.Month`) is its
+  underlying value: `==`, `hashCode` (`rt.HashCode`, so `Second.hashCode()` is the hash of the `Long` 1000000000) and `toString`, which is the
+  type's `String()` where it has one (`read=2s`, `mode=-rw-r--r--`). A defined array type compares and hashes by its elements. A **Go struct**
+  is a pointer in Kotlin and an object without an `equals` of its own: `equals` and `hashCode` are its identity (two `time.Time` of the same
+  instant are different unless they are one value: compare with `at.equal(other.at)` in your own `equals`), `toString` is its `String()`, else
+  `Name@hash`. A Go interface property compares with Go's `==` (`rt.Equals`). `x.hashCode()` and `x.equals(y)` of any of these types are the
+  same operations outside a data class. A defined Go **map, slice or func** type (`url.Values`, `net.IP`) is not comparable: a data class with
+  such a property is reported.
 - A `toString`, `equals` or `hashCode` declared in the body is the one that is used; the generated member is not emitted for it.
 - `hashCode` is Kotlin's: the hash of an `Int` is its value, of a `Long` the fold of its halves, of a `Boolean` 1231 / 1237, of a `Char` its code, of a
   `String` Java's hash over the UTF-16 units (the `rt` helpers of `rt/hash.go`). The values are reproduced; Kotlin does not promise them (D21).
