@@ -205,9 +205,26 @@ class GoCalls(private val host: ClassHost) {
         // P-65: a `MutableList` is the pointer `*[]T`, the field is the slice itself: the slice is stored (`cmd.Env = *l`). Go and Kotlin hold the same elements from then on, but not the same
         // length: an `add` to the list that happens later is not seen by the field (docs/dialect.md, Calling Go)
         val slice = if (TypeMapper.isMutableList(type)) (IntrinsicCodegen.boxedSlice(given, host.importPkg(Templates.RT)) ?: Star(given, p)) else given
-        val v = convertArgument(slice, token, c, stub, type) ?: return null
+        val v = if (token.startsWith(PTR)) numberPointer(slice, token.removePrefix(PTR), p) else convertArgument(slice, token, c, stub, type) ?: return null
         return Assign(listOf(target), "=", listOf(v), p)
     }
+
+    /**
+     * P-442 (MQ-014): the box [given] of a Kotlin number (`UInt?`, Go's `*uint`) as the pointer to a new variable of the Go type [elem] (`uint32`) that a Go field takes: `nil` for
+     * null, `rt.Ptr(uint32(60))` for a value that was just boxed, else `rt.ConvertPtr[uint32](x)`.
+     */
+    private fun numberPointer(given: GoExpr, elem: String, p: gokotlin.goast.SourcePos?): GoExpr {
+        val type = GoType.Named(null, elem)
+        if (given is Ident && given.name == "nil") return given
+        val boxed = (given as? Call)?.takeIf { it.isRt("Ptr") }?.args?.singleOrNull()
+        if (boxed != null) return rtCall("Ptr", Conversion(type, (boxed as? Conversion)?.x?.takeIf { it is BasicLit } ?: boxed, p), pos = p)
+        // the value of another such field (`q.expiry = p.expiry`): one copy, `rt.ConvertPtr[uint32](p.Expiry)`
+        val source = (given as? Call)?.takeIf { it.isRt("ConvertPtr") }?.args?.singleOrNull() ?: given
+        return Call(Selector(rt(), "ConvertPtr", p), listOf(source), targs = listOf(type), pos = p)
+    }
+
+    /** [this] is `rt.<name>(...)`. */
+    private fun Call.isRt(name: String): Boolean = (fn as? Selector)?.let { it.sel == name && (it.x as? Ident)?.name == rt().name } == true
 
     /**
      * P-64: the members that the stub of a named Go integer type adds. `x.toInt()` / `x.toLong()` is the Go conversion `int(x)` / `int64(x)`; `a + b`, `a - b` are Go's own, and so are
@@ -380,11 +397,11 @@ class GoCalls(private val host: ClassHost) {
         return Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
     }
 
-    /** P-76: the Go place of a read of a function field / variable (`client.CheckRedirect`) without the wrapper, for `== nil`; null for anything else. */
+    /** P-76, P-442: the Go place of a read of a function (`client.CheckRedirect`) or `*uint32` field / variable without its conversion, for `== nil`; null for anything else. */
     fun funcPlace(c: IrCall): GoExpr? {
         val callee = c.symbol.owner
         val stub = GoStub.ofFunction(callee) ?: return null
-        if (callee.correspondingPropertySymbol?.owner?.getter !== callee || stub.returns.firstOrNull()?.startsWith("fn:") != true) return null
+        if (callee.correspondingPropertySymbol?.owner?.getter !== callee || stub.returns.firstOrNull()?.let { it.startsWith("fn:") || it.startsWith(PTR) } != true) return null
         return place(c, callee, stub)
     }
 
@@ -1022,14 +1039,17 @@ class GoCalls(private val host: ClassHost) {
         "seqbytes" -> rtCall("SeqBytes", arg, pos = host.pos(at))
         "mapvals" -> rtCall("DerefValues", arg, pos = host.pos(at)) // P-429: a `Map<String, Stat>` (`map[string]*Stat`) is the `map[string]Stat` that Go takes
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null }
+        else -> if (token.startsWith("!") || token.startsWith(PTR)) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null }
             // P-429: a `List<UInt>` (`[]uint`) is the `[]uint32` that Go takes, each element converted
             else if (token.startsWith("nums:")) Call(Selector(rt(), "ConvertNums"), listOf(arg), targs = listOf(GoType.Named(null, token.removePrefix("nums:"))), pos = host.pos(at))
             else Conversion(GoType.Named(null, token), arg, host.pos(at))
     }
 
-    /** P-47: why a parameter or result of a precise `!` token is reported: `!*int32` (a pointer to a Go integer that Kotlin has no type for), `!?time.Time` (a type of a package that is not bound). */
-    private fun bangReason(token: String): String = if (token.startsWith("!?")) "the Go type ${token.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound)" else "a pointer to the Go ${token.removePrefix("!*")} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
+    /**
+     * P-47: why a value of a precise token is reported: `!?time.Time` (a type of a package that is not bound), and `ptr:int32` as a parameter (P-442): Go may write through the
+     * pointer (`atomic.AddInt32`), and a write into the converted copy would be lost.
+     */
+    private fun bangReason(token: String): String = if (token.startsWith("!?")) "the Go type ${token.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound)" else "a pointer to the Go ${token.removePrefix(PTR)} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
 
     /** The Go `[]byte` of the Kotlin bytes [arg]: `[]byte(s)` for `s.encodeToByteArray()`, `x` for `rt.Int8s(x)` (a result that goes straight into a parameter), else `rt.Bytes(arg)`. */
     fun bytesOf(arg: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr {
@@ -1085,7 +1105,9 @@ class GoCalls(private val host: ClassHost) {
         "mapvals" -> rtCall("PtrValues", value, pos = host.pos(at)) // P-429: the `map[string]Stat` of Go is the `Map<String, Stat>` (`map[string]*Stat`) that Kotlin holds
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else if (token.startsWith("nums:")) numsResult(value, kotlinType, at) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
+        // P-442: a Go `*uint32` is read as the `UInt?` (`*uint`) of a copy, nil stays nil
+        else -> if (token.startsWith(PTR)) TypeMapper.boxedElem(kotlinType)?.let { Call(Selector(rt(), "ConvertPtr", host.pos(at)), listOf(value), targs = listOf(it), pos = host.pos(at)) }
+            else if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else if (token.startsWith("nums:")) numsResult(value, kotlinType, at) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
     }
 
     /**
@@ -1190,6 +1212,9 @@ class GoCalls(private val host: ClassHost) {
         }
     }
 }
+
+/** P-442: the head of the conversion token of a pointer to a Go integer that Kotlin holds in a wider type: `ptr:uint32`, `ptr:int32`, `ptr:uintptr`. */
+internal const val PTR = "ptr:"
 
 /** P-341: the receivers of a Go method (not a package function, a field or a synthesised member) whose read may come with `io.EOF`. */
 private val EOF_LATER_RECEIVERS = setOf("value", "pointer", "interface")

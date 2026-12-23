@@ -272,7 +272,8 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
     fun nonNullResult(t: TypeRef): String? {
         val eligible = if (t.kind == "pointer") {
             val e = t.elem
-            e != null && ((e.kind == "named" && e.pkg.isNotEmpty()) || e.kind == "slice")
+            // P-442: not `*time.Duration`: its non-null Kotlin type is the value, another Go type (as `*int`)
+            e != null && ((e.kind == "named" && e.pkg.isNotEmpty() && !(index.type(e.pkg, e.name)?.let { isValueType(it) } ?: false)) || e.kind == "slice")
         } else if (t.kind == "named") {
             t.pkg.isNotEmpty() && !isIterator(t)
         } else {
@@ -383,10 +384,23 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             val decl = index.type(e.pkg, e.name)
             if (decl != null && decl.kind == "interface") throw Unmappable("pointer to an interface")
             if (decl != null && decl.kind == "alias") throw Unmappable("pointer to the alias ${e.name}")
+            // P-442: `*time.Duration` is `Duration?` wherever it stands, as `*int` is `Int?`: Kotlin's `Duration` is the Go value, not a pointer
+            if (decl != null && isValueType(decl)) return map(e, POS_ELEMENT) + "?"
             return nullablePointer(map(e, POS_ELEMENT).removeSuffix("?"), pos)
         }
         if (e.kind == "typeparam") return nullablePointer(map(e, POS_ELEMENT), pos)
         throw Unmappable("pointer to a ${e.kind} type")
+    }
+
+    /**
+     * P-442 (MQ-010, MQ-015): the stub of the named Go type [d] is a class whose Kotlin value is the Go value itself (`time.Duration`, `paho.UserProperties`), so its `T?` is Go's
+     * `*T`. Not a func type (its `T?` is the func, nil is null), nor a map or slice type without methods, which may be a `typealias` of a Kotlin collection.
+     */
+    private fun isValueType(d: BindType): Boolean {
+        val u = d.underlying ?: return false
+        if (d.kind != "named" || d.typeParams.isNotEmpty()) return false
+        if (u.kind == "map" || u.kind == "slice") return d.methods.any { !isGoHook(it.name) }
+        return u.kind == "basic" || u.kind == "array" || u.kind == "chan"
     }
 
     private fun slice(t: TypeRef, pos: Int): String {
@@ -437,12 +451,13 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             val e = t.elem!!
             if (e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty()) {
                 val d = index.type(e.pkg, e.name)
-                return if (d == null || d.kind == "struct") "" else "!"
+                return if (d == null || d.kind == "struct" || isValueType(d)) "" else "!"
             }
             if (e.kind == "named" && e.pkg.isNotEmpty() && isGenericStruct(e) && plainArguments(e)) return ""
             if (e.kind == "basic") {
                 val c = conv(e)
-                return if (c.isEmpty()) "" else "!*" + e.name
+                // P-442 (MQ-014): `*uint32` is `UInt?`, which Kotlin holds as `*uint`: a pointer to a converted copy where a value moves (a field, a result), reported as a parameter
+                return if (c.isEmpty()) "" else if (c == "!") "!" else "ptr:$c"
             }
             if (e.kind == "slice") return if (conv(e).isEmpty()) "" else "!"
             if (e.kind == "typeparam") return ""

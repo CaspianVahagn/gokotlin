@@ -1,0 +1,34 @@
+expiry=nil max=nil qos=nil size=nil offset=nil addr=nil wide=nil count=nil ratio=nil timeout=nil level=nil
+null true true
+expiry=60 max=10 qos=2 size=-5 offset=-7 addr=9 wide=18446744073709551615 count=3 ratio=0.5 timeout=1.5s level=high
+ttl 61
+61
+11
+-8
+93
+true
+true
+true
+1500000000
+60 -7 -5 9
+8 8 7 2500000000
+expiry=nil max=nil qos=2 size=-5 offset=nil addr=9 wide=18446744073709551615 count=3 ratio=0.5 timeout=nil level=nil
+no ttl
+40
+5
+true
+null 4294967295
+13
+failed: negative: -1
+3 both
+true
+2000000000
+1500000000
+2500000000
+2 2000000000 true
+[{k v} {a b}]
+[{k v} {a b} {c d} {e f}]
+true
+y
+6s
+nil

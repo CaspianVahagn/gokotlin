@@ -8,6 +8,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-441: The `fResult` twin of a method of a Go interface (`reader.readResult(buf)`) is the Go call itself, `rt.ResultOf(reader.Read(buf))`, as for a struct (it was a closure with `recover` around the throwing call). An exception that a Kotlin implementation of the interface throws is the failure of the `Result`, whatever its class; the old form let everything but a `GoError` through.
 
+### New
+
+- P-442 (gokt-mqqt MQ-014, MQ-010, MQ-015): Optional numbers of Go APIs. A Go `*uint32` / `*int32` / `*uintptr` field, variable or result is a `UInt?` / `Int?` / `ULong?` that can be set and read (`props.sessionExpiryInterval = 60u` is `rt.Ptr(uint32(60))`, `null` is `nil`); a pointer to a named Go number, string or slice type is its nullable class (`fs.duration("every", 1.seconds, "")` is a `Duration?`, `fs.durationVar(limit, ...)` takes the address of the `var`, `UserProperties.add` returns `UserProperties?`). As a parameter `*uint32` stays reported. A field whose type has no conversion at all is an `// omitted:` comment of the stub instead of a property that never compiles. Golden `go_flag_duration`, e2e `go_optional_numbers`.
+
 ### Fixed
 
 - P-441 (nats-gokt NG-012, NG-008, gokt-mqqt MQ-011): Go packages whose stub did not compile are usable: `github.com/nats-io/nats.go` (`Result` twins of interface methods that take a handler) and `math/rand/v2` (the Go 1.27 generic method `(*Rand).N`, now left out with a comment). `conn.closeResult()` works on `net.Conn`, `net.Listener`, `io.Closer` and every other Go interface (`import go.net.closeResult`; the unresolved reference names the import). A stub declaration that Kotlin rejects is left out with the warning `gokt-bind: left out: <name>: <reason>` instead of failing the whole package. Goldens `go_iface_result_twins`, `go_rand_v2`, e2e `nats_client`.

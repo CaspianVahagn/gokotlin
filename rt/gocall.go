@@ -753,6 +753,16 @@ type Integer interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
 }
 
+// ConvertPtr is a pointer to a new variable that holds *p converted to [To], nil for nil (P-442): a Go field or result `*uint32` is the Kotlin `UInt?`, a `*uint` (Q213), and
+// back. A copy: neither side sees what the other writes through its pointer later.
+func ConvertPtr[To, From Integer](p *From) *To {
+	if p == nil {
+		return nil
+	}
+	v := To(*p)
+	return &v
+}
+
 // ConvertNums is the slice [From] of the integers v as a slice of [To], each element converted as Go converts `To(x)` (a copy, a nil slice stays nil) (P-429): the Go
 // `[]uint32` is the Kotlin `List<UInt>` (`[]uint`, Q213), a Kotlin list that goes into a `[]uint32` parameter is converted back, a value above the range is truncated as
 // for a `UInt` that goes into a `uint32` parameter.

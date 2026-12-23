@@ -726,6 +726,17 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         return byName.keys.sortedWith { a, b -> a.compareTo(b) }.map { byName[it]!! }
     }
 
+    /**
+     * P-442 (MQ-014): the conversion of a field or variable of the type [t]. One that can be neither read nor set is no property of the stub but a comment that names the reason, as
+     * for a type without a Kotlin form: a property that shows a type and then does not compile misleads. (A slice is a list of its own: its size and elements may still be read.)
+     */
+    fun placeConv(t: TypeRef): String {
+        val c = types.conv(t)
+        if (t.kind == "slice" || !c.startsWith("!")) return c
+        if (c.startsWith("!?")) throw Unmappable("the Go type ${c.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it)")
+        throw Unmappable("no conversion between Go and Kotlin yet for this type (${t.kind})")
+    }
+
     fun field(f: BindField, scope: NameScope, via: String): String {
         val name = scope.claim(f.name, stubLowerCamel(f.name))
         return try {
@@ -737,7 +748,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
                 val nn = types.nonNullResult(f.type)
                 if (nn != type) listed = nn
             }
-            "${annotation(name = f.name, via = via, returns = types.conv(f.type), nonNull = if (listed != null) "0" else "")}\npublic var ${stubEscape(name)}: ${listed ?: type}"
+            "${annotation(name = f.name, via = via, returns = placeConv(f.type), nonNull = if (listed != null) "0" else "")}\npublic var ${stubEscape(name)}: ${listed ?: type}"
         } catch (e: Unmappable) {
             "// omitted: field ${f.name}: ${e.reason}"
         }
@@ -1205,7 +1216,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val name = top.claim(v.name, stubLowerCamel(v.name))
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type), nonNull = if (listed != null && !v.trusted) "0" else "")).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = placeConv(v.type), nonNull = if (listed != null && !v.trusted) "0" else "")).append('\n')
         sb.append("public external var ${stubEscape(name)}: $type")
         return sb.toString()
     }

@@ -1002,6 +1002,26 @@ func TestPtrValuesDerefValues(t *testing.T) {
 	DerefValues(map[string]*point{"x": nil})
 }
 
+func TestConvertPtr(t *testing.T) {
+	if ConvertPtr[uint, uint32](nil) != nil {
+		t.Fatal("nil stays nil")
+	}
+	for _, v := range []uint32{0, 60, 4294967295} {
+		p := ConvertPtr[uint](&v)
+		if *p != uint(v) {
+			t.Fatalf("widened %d = %d", v, *p)
+		}
+		*p = 7 // a copy
+		if back := ConvertPtr[uint32](ConvertPtr[uint](&v)); *back != v || back == &v {
+			t.Fatalf("round trip of %d = %d", v, *back)
+		}
+	}
+	neg, wide := int32(-5), uint(1<<32+7)
+	if *ConvertPtr[int](&neg) != -5 || *ConvertPtr[uint32](&wide) != 7 {
+		t.Fatal("sign or truncation")
+	}
+}
+
 func TestConvertNums(t *testing.T) {
 	if ConvertNums[uint, uint32](nil) != nil || ConvertNums[uint32, uint](nil) != nil {
 		t.Fatal("a nil slice stays nil")

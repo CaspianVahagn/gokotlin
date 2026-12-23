@@ -1001,7 +1001,7 @@ class StubGeneratorTest {
 
     @Test fun `a pointer to int32 and a type of an unbound package by value are reported with their reason (P-47)`() {
         val text = one("p", funcs = fn("Add", params = p("addr", ptr(basic("int32"))) + "," + p("t", named("Time", "unbound.pkg"))))
-        assertHas(text, "params = \"!*int32,!?unbound.pkg.Time\"")
+        assertHas(text, "params = \"ptr:int32,!?unbound.pkg.Time\"")
     }
 
     @Test fun `the unsigned Go integers are the unsigned Kotlin types, int32 and uint32 keep a conversion`() {
@@ -1100,6 +1100,40 @@ class StubGeneratorTest {
             "@gokotlin.GoName(name = \"Close\", recv = \"interface\", error = true, asResult = true)\npublic external fun ReadCloser.closeResult(): Result<Unit>\n",
         )
         assertLacks(text, "ReadCloser.readResult")
+    }
+
+    @Test fun `a pointer to a number, a named number or a named slice is the nullable Kotlin type in every position (P-442)`() {
+        val text = one(
+            "p", types = struct(
+                "S", fields = field("A", ptr(basic("uint32"))) + "," + field("B", ptr(basic("uint16"))) + "," + field("C", ptr(basic("int64"))) + "," + field("D", ptr(named("D", "p"))) + "," +
+                    field("Ds", slice(ptr(named("D", "p")))) + "," + field("L", ptr(named("L", "p"))) + "," + field("M", ptr(named("M", "p"))) + "," + field("Cb", func(p("d", ptr(named("D", "p"))))),
+            ) + "," + namedType("D", basic("int64"), methods = method("String", results = p("", string))) +
+                "," + namedType("L", slice(string), methods = method("Add", params = p("s", string), results = p("", ptr(named("L", "p"))), ptrRecv = true)) +
+                "," + namedType("M", """{"kind":"map","key":$string,"elem":$string}"""),
+            funcs = fn("NewD", results = p("", ptr(named("D", "p"))) + "," + p("", error)) + "," + fn("Get", results = p("", ptr(basic("int32")))) + "," + fn("Put", params = p("x", ptr(basic("uint32")))),
+        )
+        assertHas(
+            text, "@gokotlin.GoName(name = \"A\", returns = \"ptr:uint32\")\n    public var a: UInt?", "@gokotlin.GoName(name = \"B\")\n    public var b: UShort?",
+            "@gokotlin.GoName(name = \"C\")\n    public var c: Long?", "@gokotlin.GoName(name = \"D\")\n    public var d: D?", "public var ds: MutableList<D?>", "@gokotlin.GoName(name = \"L\")\n    public var l: L?",
+            "public var cb: ((D?) -> Unit)?", "public fun add(s: String): L?",
+            // the pointer is no reference to an object: null stays possible, also next to an `error` (it was a value where Go has a pointer)
+            "results = 1)\npublic external fun newD(): D?", "returns = \"ptr:int32\")\npublic external fun get(): Int?", "params = \"ptr:uint32\")\npublic external fun put(x: UInt?)",
+            // a pointer to a map type that is a Kotlin `Map` has no form
+            "// omitted: field M: no conversion between Go and Kotlin yet for this type (pointer)",
+        )
+    }
+
+    @Test fun `a field or a variable that can be neither read nor set is a comment, no property (P-442)`() {
+        val grid = """{"kind":"array","len":2,"elem":{"kind":"array","len":2,"elem":${basic("uint32")}}}"""
+        val text = one(
+            "p", types = struct("S", fields = field("Grid", grid) + "," + field("At", named("Time", "unbound.pkg")) + "," + field("Ok", int)),
+            values = variable("Table", grid) + "," + variable("Count", ptr(basic("uint32"))),
+        )
+        assertHas(
+            text, "// omitted: field Grid: no conversion between Go and Kotlin yet for this type (array)", "// omitted: field At: the Go type unbound.pkg.Time is held by value but its package is not bound",
+            "public var ok: Int", "// omitted: var Table: no conversion", "returns = \"ptr:uint32\")\npublic external var count: UInt?",
+        )
+        assertLacks(text, "var grid", "var at:", "var table")
     }
 
     @Test fun `an interface has the fResult twin of a method that it inherits from an interface of another package (P-441, MQ-011)`() {
