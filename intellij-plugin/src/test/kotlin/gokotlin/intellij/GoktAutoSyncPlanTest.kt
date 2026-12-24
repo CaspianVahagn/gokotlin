@@ -110,29 +110,33 @@ class GoktAutoSyncPlanTest {
     }
 
     // --- re-import
-    private fun snap(deps: String?, roots: Boolean = true) = GoktSyncSnapshot(deps, roots)
+    private val bindings = "build/gokt/bindings"
+    private val stdlib = "build/gokt/stdlib"
+    private fun snap(deps: String?, vararg roots: String = arrayOf(bindings, stdlib)) = GoktSyncSnapshot(deps, roots.toSet())
 
     @Test fun reimportOnlyWhenDependenciesChangedOrRootsAppeared() {
         assertFalse(GoktAutoSyncPlan.reimportNeeded(snap("a\n"), snap("a\n"), true))
         assertTrue(GoktAutoSyncPlan.reimportNeeded(snap("a\n"), snap("a\nb\n"), true))
         assertTrue(GoktAutoSyncPlan.reimportNeeded(snap(null), snap("a\n"), true))
-        assertTrue(GoktAutoSyncPlan.reimportNeeded(snap("a", roots = false), snap("a", roots = true), true))
-        assertFalse(GoktAutoSyncPlan.reimportNeeded(snap("a", roots = true), snap("a", roots = true), true))
+        assertTrue(GoktAutoSyncPlan.reimportNeeded(snap("a", bindings), snap("a", bindings, stdlib), true))
+        assertFalse(GoktAutoSyncPlan.reimportNeeded(snap("a"), snap("a"), true))
+        // P-464: a project with its own stdlibDir never gets build/gokt/stdlib; that is not a fresh clone
+        assertFalse(GoktAutoSyncPlan.reimportNeeded(snap("a", bindings), snap("a", bindings), true))
     }
 
     @Test fun aFailedRunNeverReimports() = assertFalse(GoktAutoSyncPlan.reimportNeeded(snap("a"), snap("b"), false))
 
     @Test fun theReimportItTriggersRunsNothing() {
-        // no loop with the after-sync path: our re-import is flagged self-triggered, so the import-finished decision is NOTHING
-        assertEquals(GoktSyncAction.NOTHING, GoktSyncPlan.decide(enabled = true, isGoktProject = true, selfTriggered = true, sourceRootsExisted = true))
+        // no loop with the after-sync path: our re-import is flagged self-triggered, so the import-finished event runs nothing
+        assertFalse(GoktSyncPlan.runAfterImport(enabled = true, isGoktProject = true, selfTriggered = true))
     }
 
     @Test fun snapshotReadsDependenciesAndRoots() {
         val d = tmp.newFolder("proj").toPath()
-        assertEquals(GoktSyncSnapshot(null, false), GoktAutoSyncPlan.snapshot(d))
+        assertEquals(GoktSyncSnapshot(null, emptySet()), GoktAutoSyncPlan.snapshot(d))
         d.resolve("build/gokt/bindings").toFile().mkdirs()
         d.resolve("build/gokt/stdlib").toFile().mkdirs()
         d.resolve("build/gokt/dependencies.txt").toFile().writeText("x\n")
-        assertEquals(GoktSyncSnapshot("x\n", true), GoktAutoSyncPlan.snapshot(d))
+        assertEquals(snap("x\n"), GoktAutoSyncPlan.snapshot(d))
     }
 }

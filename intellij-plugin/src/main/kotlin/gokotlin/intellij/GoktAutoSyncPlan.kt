@@ -4,7 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** What `goktSync` left behind that decides a re-import (P-436). */
-data class GoktSyncSnapshot(val dependencies: String?, val sourceRootsExist: Boolean)
+data class GoktSyncSnapshot(val dependencies: String?, val sourceRoots: Set<String>)
 
 /**
  * P-436: the decisions of "run goktSync when go.mod, gokt.yaml or a go import changes", free of the IDE (GoktAutoSyncPlanTest).
@@ -45,15 +45,15 @@ object GoktAutoSyncPlan {
     /** The set of go imports of a file changed; [before] null (never seen and unreadable) is no change, a file cannot trigger on a guess. */
     fun importsChanged(before: Set<String>?, after: Set<String>): Boolean = before != null && before != after
 
-    /** A re-import (new source roots) is needed after a run: `dependencies.txt` changed, or the source roots appeared. A failed run never re-imports. */
+    /** A re-import (new source roots) is needed after a run: `dependencies.txt` changed, or a source root appeared. A failed run never re-imports. */
     fun reimportNeeded(before: GoktSyncSnapshot, after: GoktSyncSnapshot, completed: Boolean): Boolean =
-        completed && (before.dependencies != after.dependencies || (!before.sourceRootsExist && after.sourceRootsExist))
+        completed && (before.dependencies != after.dependencies || !before.sourceRoots.containsAll(after.sourceRoots))
 
     fun snapshot(dir: Path): GoktSyncSnapshot {
         val deps = dir.resolve("build/gokt/dependencies.txt")
         return GoktSyncSnapshot(
             dependencies = if (Files.isRegularFile(deps)) runCatching { Files.readString(deps) }.getOrNull() else null,
-            sourceRootsExist = GoktSyncPlan.sourceRootsExist(listOf(dir)),
+            sourceRoots = GoktSyncPlan.sourceRoots(dir),
         )
     }
 
@@ -62,7 +62,7 @@ object GoktAutoSyncPlan {
 }
 
 /**
- * The single-flight queue of one project directory: a change arms the debounce timer (again, while it waits), the timer starts at most one run, a change
+ * The single-flight queue of one IDE project: a change arms the debounce timer (again, while it waits), the timer starts at most one run, a change
  * during a run schedules exactly one more after it. A run that was itself followed by changes at most [maxChain] times in a row stops there, so a
  * `goktSync` that rewrites `go.mod` cannot loop; the next change that arrives while idle starts a new chain.
  */

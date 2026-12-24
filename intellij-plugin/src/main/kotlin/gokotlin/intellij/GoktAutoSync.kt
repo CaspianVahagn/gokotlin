@@ -26,12 +26,13 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * P-436: runs `goktSync` (and refreshes the stub files in the VFS) when `go.mod` or `gokt.yaml` of a gokotlin project directory changes, or when the set
- * of `import go.*` lines of a Kotlin file under `src/` changes on save. One [GoktSyncQueue] per project directory: debounced, single-flight, changes
+ * of `import go.*` lines of a Kotlin file under `src/` changes on save. One [GoktSyncQueue] per IDE project (P-464: a branch switch changes many `go.mod` at once): debounced, single-flight, changes
  * during a run schedule one more. The decisions are in [GoktAutoSyncPlan]; the run, the refresh and the re-import in [GoktSyncRunner.runAuto].
  */
 @Service(Service.Level.PROJECT)
 class GoktAutoSync(private val project: Project) : Disposable {
-    private val queues = ConcurrentHashMap<String, GoktSyncQueue>()
+    private val queue = GoktSyncQueue()
+    private val changed = linkedSetOf<Path>() // the directories of the next run, guarded by queue
     private val imports = ConcurrentHashMap<String, Set<String>>()
     private val alarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
 
@@ -39,24 +40,23 @@ class GoktAutoSync(private val project: Project) : Disposable {
     fun request(dir: Path) {
         if (project.isDisposed || !GoktSettings.getInstance().runSyncOnChange) return
         if (!GoktModuleSdk.isGoktProjectDir(dir) && !java.nio.file.Files.isRegularFile(dir.resolve("go.mod"))) return
-        val key = dir.toString()
-        val queue = queues.computeIfAbsent(key) { GoktSyncQueue() }
-        val arm = synchronized(queue) { queue.request() }
-        if (arm) arm(key, queue)
+        val arm = synchronized(queue) { changed.add(dir); queue.request() }
+        if (arm) arm()
     }
 
-    private fun arm(key: String, queue: GoktSyncQueue) {
-        alarm.addRequest({ fire(key, queue) }, GoktAutoSyncPlan.DEBOUNCE_MS, ModalityState.nonModal())
+    private fun arm() {
+        alarm.addRequest(::fire, GoktAutoSyncPlan.DEBOUNCE_MS, ModalityState.nonModal())
     }
 
-    private fun fire(key: String, queue: GoktSyncQueue) {
-        if (project.isDisposed || !synchronized(queue) { queue.fire() }) return
-        val started = GoktSyncRunner.runAuto(project, Path.of(key)) {
-            if (synchronized(queue) { queue.finished() }) arm(key, queue)
+    private fun fire() {
+        if (project.isDisposed) return
+        val dirs = synchronized(queue) { if (queue.fire()) changed.toList().also { changed.clear() } else return }
+        val started = GoktSyncRunner.runAuto(project, dirs) {
+            if (synchronized(queue) { queue.finished() }) arm()
         }
         if (!started) { // the sync after a Gradle import is in flight: try again later, not counted as a chain
-            synchronized(queue) { queue.busy() }
-            arm(key, queue)
+            synchronized(queue) { changed.addAll(dirs); queue.busy() }
+            arm()
         }
     }
 
@@ -81,7 +81,7 @@ class GoktAutoSync(private val project: Project) : Disposable {
             .firstOrNull { GoktModuleSdk.isGoktProjectDir(Path.of(it.path)) }?.path
     }
 
-    override fun dispose() { queues.clear(); imports.clear() }
+    override fun dispose() { imports.clear() }
 }
 
 /** The VFS side: a change, creation, deletion, copy or move of a `go.mod` / `gokt.yaml` outside `build/`, `gen/` and `.gradle/`. */

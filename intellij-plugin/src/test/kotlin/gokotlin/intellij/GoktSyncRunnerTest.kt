@@ -6,46 +6,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.Path
 
-/** P-101: the after-sync decision runs without the IDE. */
+/** P-101, P-464: the after-sync decisions run without the IDE. */
 class GoktSyncRunnerTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun decide(enabled: Boolean = true, goktProject: Boolean = true, self: Boolean = false, roots: Boolean = true) =
-        GoktSyncPlan.decide(enabled, goktProject, self, roots)
+    private fun run(enabled: Boolean = true, goktProject: Boolean = true, self: Boolean = false) = GoktSyncPlan.runAfterImport(enabled, goktProject, self)
 
-    @Test fun runsForAGokotlinProjectWithItsSourceRoots() = assertEquals(GoktSyncAction.RUN, decide())
-
-    @Test fun missingSourceRootsMeanOneReimportAfterTheRun() = assertEquals(GoktSyncAction.RUN_THEN_REIMPORT, decide(roots = false))
-
-    @Test fun settingOffRunsNothing() {
-        assertEquals(GoktSyncAction.NOTHING, decide(enabled = false))
-        assertEquals(GoktSyncAction.NOTHING, decide(enabled = false, roots = false))
+    @Test fun runsForAGokotlinProjectOnly() {
+        assertTrue(run())
+        assertFalse(run(goktProject = false))
     }
 
-    @Test fun otherProjectsRunNothing() = assertEquals(GoktSyncAction.NOTHING, decide(goktProject = false, roots = false))
+    @Test fun settingOffRunsNothing() = assertFalse(run(enabled = false))
 
-    @Test fun theImportWeTriggeredNeverRunsAgain() {
-        // no loop: the re-import's own import-finished event is NOTHING, whether or not the roots exist now
-        assertEquals(GoktSyncAction.NOTHING, decide(self = true, roots = false))
-        assertEquals(GoktSyncAction.NOTHING, decide(self = true, roots = true))
-    }
+    @Test fun theImportWeTriggeredNeverRunsAgain() = assertFalse(run(self = true)) // no loop
 
-    @Test fun atMostOneReimportInASequence() {
-        // import 1 (fresh clone) -> run + reimport; import 2 (ours) -> nothing; a later user sync with roots present -> run, no reimport
-        val actions = listOf(decide(roots = false), decide(self = true, roots = true), decide(roots = true))
-        assertEquals(listOf(GoktSyncAction.RUN_THEN_REIMPORT, GoktSyncAction.NOTHING, GoktSyncAction.RUN), actions)
-        assertEquals(1, actions.count { it == GoktSyncAction.RUN_THEN_REIMPORT })
-    }
-
-    @Test fun sourceRootsExistNeedsBindingsAndStdlibInEveryProjectDir() {
+    @Test fun sourceRootsAreTheExistingOnes() {
         val a = tmp.newFolder("a").toPath()
-        val b = tmp.newFolder("b").toPath()
-        assertFalse(GoktSyncPlan.sourceRootsExist(listOf(a)))
+        assertEquals(emptySet<String>(), GoktSyncPlan.sourceRoots(a))
         a.resolve("build/gokt/bindings").toFile().mkdirs()
-        assertFalse(GoktSyncPlan.sourceRootsExist(listOf(a)))
+        assertEquals(setOf("build/gokt/bindings"), GoktSyncPlan.sourceRoots(a))
         a.resolve("build/gokt/stdlib").toFile().mkdirs()
-        assertTrue(GoktSyncPlan.sourceRootsExist(listOf(a)))
-        assertFalse(GoktSyncPlan.sourceRootsExist(listOf(a, b)))
+        assertEquals(setOf("build/gokt/bindings", "build/gokt/stdlib"), GoktSyncPlan.sourceRoots(a))
+    }
+
+    /** P-464: 46 projects of one build were 46 runs and 46 re-imports at once, a Gradle daemon each. */
+    @Test fun theProjectsOfOneBuildShareOneRun() {
+        val root = Path.of("/r")
+        val dirs = (1..46).map { root.resolve("p$it") }
+        assertEquals(listOf(root), GoktSyncPlan.runDirs(dirs) { root })
+    }
+
+    @Test fun aSingleProjectRunsInItsOwnDirectory() {
+        val p = Path.of("/r/p")
+        assertEquals(listOf(p), GoktSyncPlan.runDirs(listOf(p, p)) { Path.of("/r") })
+        assertEquals(listOf(p), GoktSyncPlan.runDirs(listOf(p)) { null }) // not a Gradle module (yet)
+    }
+
+    @Test fun everyBuildHasItsOwnRun() {
+        val dirs = listOf("/a/x", "/b/z", "/a/y").map { Path.of(it) }
+        assertEquals(listOf(Path.of("/a"), Path.of("/b/z")), GoktSyncPlan.runDirs(dirs) { it.parent })
     }
 }
