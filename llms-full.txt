@@ -22460,7 +22460,7 @@ Set these Gradle properties in `~/.gradle/gradle.properties`, or pass them with 
 
 2. Do not click “Configure Kotlin in project”. It edits the build files and breaks them.
 
-3. Sync Gradle. The gokotlin IntelliJ plugin then runs `goktSync` in the background (stdlib sources, Go stubs, `gen/`), so a version bump or a changed `import go.*` needs no manual task; it re-imports once when a fresh clone had no stubs yet. Without the plugin run `./gradlew goktSync` and sync again, or put it on the Gradle tool window’s right-click menu, Execute After Sync.
+3. Sync Gradle. The gokotlin IntelliJ plugin then runs `goktSync` in the background (stdlib sources, Go stubs, `gen/`), so a version bump or a changed `import go.*` needs no manual task; it re-imports once when a fresh clone had no stubs yet. All projects of one Gradle build share that one run, and it uses few workers when memory is short; below 3 GB of available memory it does not start and the IDE tells you. Without the plugin run `./gradlew goktSync` and sync again, or put it on the Gradle tool window’s right-click menu, Execute After Sync.
 
 4. The modules of a gokotlin project get no JDK on purpose, so the IDE uses the gokotlin stdlib instead of the JDK classes. The gokotlin IntelliJ plugin gives them the empty `gokotlin` SDK (no classes) after each sync; Project Structure, Modules, `<project>.main` shows Module SDK `gokotlin`. If you see “Project JDK is not defined”, do not click “Setup SDK”: it would put the JDK back.
 
