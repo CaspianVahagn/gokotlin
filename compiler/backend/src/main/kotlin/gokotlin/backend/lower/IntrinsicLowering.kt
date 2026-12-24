@@ -47,10 +47,15 @@ class IntrinsicLowering : GoktLowering {
     private class Rewriter(private val kit: IrKit) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
+        /** Of the outermost function around the call, so that what a lambda beside it changes is known; made when the first call asks. */
+        private var effects: Lazy<Effects>? = null
+
         override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = fn
+            val outer = effects
             fn = declaration
-            try { return super.visitFunction(declaration) } finally { fn = saved }
+            if (saved == null) effects = lazy { Effects(declaration) }
+            try { return super.visitFunction(declaration) } finally { fn = saved; effects = outer }
         }
 
         override fun visitCall(expression: IrCall): IrExpression {
@@ -74,8 +79,8 @@ class IntrinsicLowering : GoktLowering {
             val ordered = spec.inCallOrder(n - receiver)
             val moving = (receiver until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
             // P-473: Go leaves open whether `*b.Items` in `append(*b.Items, b.Grow())` is read before the call runs, which may append to the same list: such an argument is evaluated first
-            val changedByCall = (receiver until n).any { i -> uses[i] > 1 && args[i]?.let(::isStableField) == true } &&
-                moving.any { i -> Effects(args[i]!!).of(args[i]) and Effects.RUNS != 0 }
+            fun bits(i: Int) = effects!!.value.of(args[i])
+            val changedByCall = (receiver until n).any { i -> uses[i] > 1 && args[i]?.let(::isStableField) == true } && moving.any { i -> bits(i) and Effects.RUNS != 0 }
             val needed = changedByCall || (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !droppable(a))) } ||
                 (!ordered && moving.size > 1)
             // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
@@ -84,6 +89,13 @@ class IntrinsicLowering : GoktLowering {
             val constBounds = badConstantSubListBounds(expression)
             if (!needed && !constSlice && !constBounds) return expression
 
+            // P-476: a read that stays in the call is evaluated after the arguments that move: it moves too when one of them may change what it reads (`xs.subList(n, bump())`, `xs.subList(n, ++n)`)
+            fun overtaken(i: Int): Boolean {
+                val a = bits(i)
+                val later = (i + 1 until n).filter { args[it]?.let { x -> !rereadable(x) } == true }.fold(0) { b, j -> b or bits(j) }
+                return (a and Effects.SHARED != 0 && later and Effects.RUNS != 0) || (a and Effects.VARIABLE != 0 && later and Effects.WRITES != 0)
+            }
+
             val pre = ArrayList<IrStatement>()
             for (i in 0 until n) {
                 val a = args[i] ?: continue
@@ -91,7 +103,7 @@ class IntrinsicLowering : GoktLowering {
                     if (i >= receiver && !droppable(a)) pre += a
                     continue
                 }
-                if (rereadable(a) && !(constSlice && i == 0) && !(constBounds && i >= 1)) continue
+                if (rereadable(a) && !(constSlice && i == 0) && !(constBounds && i >= 1) && !overtaken(i)) continue
                 val t = kit.temp(owner, a)
                 pre += t
                 args[i] = kit.read(t, a)

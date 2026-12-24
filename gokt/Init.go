@@ -480,14 +480,16 @@ loop:
 		text(".run/goktDebug.run.xml", template("run-goktDebug.xml.tmpl", vars))
 	}
 	for _, f := range []string{"gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "gradlew", "gradlew.bat"} {
+//line ../../../src/main/kotlin/Init.kt:183:140
+		_t11 := &rt.Pair[string, []int8]{First: f, Second: resource(f)}
 //line ../../../src/main/kotlin/Init.kt:183:136
-		files = append(files, &rt.Pair[string, []int8]{First: f, Second: resource(f)})
+		files = append(files, _t11)
 	}
-	for _, _t11 := range files {
+	for _, _t12 := range files {
 //line ../../../src/main/kotlin/Init.kt:185:11
-		path := _t11.First
+		path := _t12.First
 //line ../../../src/main/kotlin/Init.kt:185:17
-		bytes := _t11.Second
+		bytes := _t12.Second
 		file := filepath.Join(target, path)
 		EnsureDir(ParentOf(file))
 		if path == "gradlew" {

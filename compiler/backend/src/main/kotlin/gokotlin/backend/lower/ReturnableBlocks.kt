@@ -932,8 +932,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             }
             val rest = stmts.subList(i + 1, stmts.size)
             val reads = countReads(rest, v.symbol)
-            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && goValue(init, rest)) || topLevelVal(init, rest) || sameGoCast(init, rest) ||
-                (init is IrGetValue && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
+            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
+                (init is IrGetValue && !movesAddressed(v, init) && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
             when {
                 trivial -> {
                     val o = (init as? IrGetValue)?.symbol?.owner
@@ -982,6 +982,20 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 else -> i++
             }
         }
+    }
+
+    /**
+     * P-476 (Q1172): the argument [init] of [v] reads a variable that a pointer may write while the inlined body runs (`late(n) { sscan("42", ptr(n)) }`, [addressTaken]): the
+     * argument is the value at the call, a variable of its own. Not when the body takes the address of [v] itself, which is the caller's variable (P-309).
+     */
+    private fun movesAddressed(v: IrVariable, init: IrExpression): Boolean {
+        if (v.isAddressed) return false
+        var found = false
+        init.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner.isAddressed) found = true }
+        }, null)
+        return found
     }
 
     /**
@@ -1087,7 +1101,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         val (stmts, v) = flat(e) ?: return null
         val read = v as? IrGetValue ?: return null
         val local = read.symbol.owner as? IrVariable ?: return null
-        return if (!local.isVar && stmts.any { it === local }) stmts to read else null
+        return if (!local.isVar && !local.isAddressed && stmts.any { it === local }) stmts to read else null
     }
 
     /**
@@ -1097,7 +1111,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private fun stableElement(e: IrVarargElement, rest: List<IrStatement>): Boolean = when (e) {
         is IrConst, is IrGetObjectValue -> true
         is IrExpression if goConstant(e) -> true
-        is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !declares(rest, o.name.asString()) }
+        is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !o.isAddressed && !declares(rest, o.name.asString()) }
         else -> false
     }
 

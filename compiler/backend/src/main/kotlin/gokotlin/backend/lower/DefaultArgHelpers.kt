@@ -96,8 +96,8 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
      * `protected`, local), itself or through the default of a call of its own package that it leaves out (which lowering it in its package copies in): the answer
      * does not depend on whether the callee's file was lowered before the call's.
      */
-    fun hidden(callee: IrFunction, i: Int): Boolean =
-        Scan(callee.parameters[i].defaultValue!!.expression, callee.fileOrNull!!.packageFqName, hashSetOf(callee.parameters[i])).hidden
+    fun hidden(callee: IrFunction, i: Int, internalHidden: Boolean = false): Boolean =
+        Scan(callee.parameters[i].defaultValue!!.expression, callee.fileOrNull!!.packageFqName, hashSetOf(callee.parameters[i]), internalHidden).hidden
 
     /**
      * The call of the helper of parameter [i] of [callee] for [call]: its arguments are reads of the callee's own parameters, which [DefaultArgsLowering] replaces by
@@ -301,7 +301,7 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
      * of a function of [pkg] (the package of the default) that leaves out an argument brings in that default too ([visited] stops a cycle); one of another package
      * gets its own helper there when it needs one.
      */
-    private class Scan(e: IrExpression, private val pkg: FqName, private val visited: MutableSet<IrValueParameter>) {
+    private class Scan(e: IrExpression, private val pkg: FqName, private val visited: MutableSet<IrValueParameter>, private val internalHidden: Boolean = false) {
         var hidden = false
         val typeParameters = HashSet<IrTypeParameterSymbol>()
         private val inside = HashSet<IrDeclaration>()
@@ -343,7 +343,7 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
             for ((j, p) in target.parameters.withIndex()) {
                 val default = p.defaultValue?.expression ?: continue
                 if (call.arguments[j] != null || !visited.add(p)) continue
-                if (Scan(default, pkg, visited).hidden) { hidden = true; return }
+                if (Scan(default, pkg, visited, internalHidden).hidden) { hidden = true; return }
             }
         }
 
@@ -369,7 +369,7 @@ internal class DefaultArgHelpers(private val ctx: GoktContext) {
                     is IrDeclarationWithVisibility -> cur.visibility
                     else -> null
                 }
-                if (visibility != null && visibility != DescriptorVisibilities.PUBLIC && visibility != DescriptorVisibilities.INTERNAL) { hidden = true; return }
+                if (visibility != null && visibility != DescriptorVisibilities.PUBLIC && (visibility != DescriptorVisibilities.INTERNAL || internalHidden)) { hidden = true; return }
                 cur = cur.parent as? IrDeclaration
             }
         }

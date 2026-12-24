@@ -28,7 +28,9 @@ func Qty(db *sql.DB) *int64 {
 //line sql_query_value_time.kt:9:29
 	rt.Check(db.QueryRow("SELECT qty FROM run WHERE id = 1").Scan(&v))
 //line sql_query_value_time.kt:9:29
-	if v == nil {
+	_t1 := v
+//line sql_query_value_time.kt:9:29
+	if _t1 == nil {
 //line sql_query_value_time.kt:9:29
 		var zero *int64
 //line sql_query_value_time.kt:9:29
@@ -38,7 +40,7 @@ func Qty(db *sql.DB) *int64 {
 		}
 	}
 //line sql_query_value_time.kt:9:82
-	return v
+	return _t1
 }
 
 //line sql_query_value_time.kt:11:1
@@ -48,7 +50,9 @@ func Created(db *sql.DB) *time.Time {
 //line sql_query_value_time.kt:11:32
 	rt.Check(db.QueryRow("SELECT created FROM run WHERE id = 1").Scan(&v))
 //line sql_query_value_time.kt:11:32
-	if v == nil {
+	_t1 := v
+//line sql_query_value_time.kt:11:32
+	if _t1 == nil {
 //line sql_query_value_time.kt:11:32
 		zero := &time.Time{}
 //line sql_query_value_time.kt:11:32
@@ -58,7 +62,7 @@ func Created(db *sql.DB) *time.Time {
 		}
 	}
 //line sql_query_value_time.kt:11:88
-	return v
+	return _t1
 }
 
 //line sql_query_value_time.kt:13:1
@@ -68,7 +72,9 @@ func CreatedOrNull(db *sql.DB) *time.Time {
 //line sql_query_value_time.kt:13:39
 	rt.Check(db.QueryRow("SELECT created FROM run WHERE id = 1").Scan(&v))
 //line sql_query_value_time.kt:13:39
-	if v == nil {
+	_t1 := v
+//line sql_query_value_time.kt:13:39
+	if _t1 == nil {
 //line sql_query_value_time.kt:13:39
 		var zero *time.Time
 //line sql_query_value_time.kt:13:39
@@ -78,7 +84,7 @@ func CreatedOrNull(db *sql.DB) *time.Time {
 		}
 	}
 //line sql_query_value_time.kt:13:96
-	return v
+	return _t1
 }
 
 //line sql_query_value_time.kt:15:1
@@ -94,7 +100,9 @@ func Maybe(tx *sql.Tx) *time.Time {
 //line sql_query_value_time.kt:15:31
 		rt.Check(rows.Scan(&v))
 //line sql_query_value_time.kt:15:31
-		if v == nil {
+		_t1 := v
+//line sql_query_value_time.kt:15:31
+		if _t1 == nil {
 //line sql_query_value_time.kt:15:31
 			zero := &time.Time{}
 //line sql_query_value_time.kt:15:31
@@ -104,7 +112,7 @@ func Maybe(tx *sql.Tx) *time.Time {
 			}
 		}
 //line sql_query_value_time.kt:15:31
-		return v
+		return _t1
 	}
 //line sql_query_value_time.kt:15:31
 	rt.Check(rows.Err())

@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.lower.ClassLowering
+import gokotlin.backend.lower.AddressedValues
 import gokotlin.backend.lower.CollectionChainFusion
 import gokotlin.backend.lower.DataClassLowering
 import gokotlin.backend.lower.DestructuringLowering
@@ -19,6 +20,7 @@ import gokotlin.backend.lower.InlinedConstantConditions
 import gokotlin.backend.lower.LocalClassLowering
 import gokotlin.backend.lower.LocalObjectLowering
 import gokotlin.backend.lower.NestedClassLowering
+import gokotlin.backend.lower.NotNullTypes
 import gokotlin.backend.lower.ReturnableBlocks
 import gokotlin.backend.lower.PropertyReferenceLowering
 import gokotlin.backend.lower.RangeBoundTemps
@@ -39,6 +41,9 @@ class GoktContext(
     /** P-198d: set for a library-mode compile; [gokotlin.backend.lower.DefaultArgsLowering] resolves its demand and makes the demanded P-230 helpers. */
     val library: LibraryMode? = null,
 ) {
+    /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
+    var internalUnexported = false
+
     /**
      * P-198b: the helper function of a default argument (P-230, [gokotlin.backend.lower.DefaultArgHelpers]) by the parameter whose default it evaluates, for the Go names of a
      * library header. Lookups only; it lives as long as the compile.
@@ -63,6 +68,8 @@ fun interface GoktLowering {
  * transforms; a chain whose lambdas pass its effect gate becomes one loop (fir2ir's `for` shape, the lambdas applied through `fusedApply`, which the inliner then splices in).
  * P-143 (ADR-0044 amendment): `InlinePhase(userOnly = true)` runs before it and inlines the program's own inline functions only, so the gate judges their bodies with the
  * arguments in place and a chain inside one is fused per call site with the caller's lambdas; the full [InlinePhase] after the fusion inlines the stdlib.
+ * `x!!` types (P-478): [NotNullTypes] right after the full inliner makes the type of `CHECK_NOT_NULL` non-null, before any pass asks whether a value needs a box.
+ * Addressed locals (P-476): [AddressedValues] right after the full inliner marks the locals and parameters whose address the program takes (`ptr(x)`, a pointer-receiver method of a Go value); every later pass that asks whether a read may move reads the mark.
  * Data classes (S3-02): [DataClassLowering] follows [ClassLowering]; its `componentN` calls become field reads. Nested classes (P-15): [NestedClassLowering] lifts them to the file level right after the inliner. Anonymous objects (S3-17): [LocalObjectLowering] right after the inliner (every inlined copy of an object is lifted), so the class lowerings see them as file-level classes. Delegation (S3-16): [DelegationLowering] reads a `by lazy` value through the Lazy (no property reference reaches the backend). Current order (S2-01 .. S1-06): the chain fusion ([CollectionChainFusion], P-142), the IR inliner ([InlinePhase], first after it: every later pass sees the inlined bodies, so a lambda
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made; P-331: neither for a pair an inline function builds at its exits),
  * the variants of `@GoOverloads` functions ([GoOverloadsLowering], P-38: calls that omit the trailing defaults, which the next pass fills in), call-site default arguments ([DefaultArgsLowering], early so the later passes see complete
@@ -83,7 +90,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), NotNullTypes(), AddressedValues(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

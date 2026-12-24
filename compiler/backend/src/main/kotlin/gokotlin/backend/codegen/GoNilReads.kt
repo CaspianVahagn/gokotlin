@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -247,7 +248,7 @@ class GoNilReads(files: List<IrFile>, private val libraryMode: Boolean = false, 
     }
 
     /** P-412: the project has several Go packages, so `internal` is exported (the rule of `GoNaming.exportInternal`). */
-    private val severalPackages: Boolean = files.map { it.packageFqName.asString() }.distinct().size > 1
+    private val severalPackages: Boolean = files.filter(ExternalTests::countsAsPackage).map { it.packageFqName.asString() }.distinct().size > 1
 
     /**
      * P-412: true when Go code can name [d] (a function or constructor of a library): neither it, nor its property, nor a class around it is `private` or local, and

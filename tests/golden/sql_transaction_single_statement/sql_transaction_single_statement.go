@@ -255,12 +255,14 @@ func ReadTwice(db *sql.DB) int64 {
 	var v int64
 //line sql_transaction_single_statement.kt:77:5
 	rt.Check(tx.QueryRow(COUNT).Scan(&v))
+//line sql_transaction_single_statement.kt:77:5
+	_t1 := v
 //line sql_transaction_single_statement.kt:77:31
 	var v_3 int64
 //line sql_transaction_single_statement.kt:77:31
 	rt.Check(tx.QueryRow("SELECT count(*) FROM other").Scan(&v_3))
 //line sql_transaction_single_statement.kt:76:34
-	result := v + v_3
+	result := _t1 + v_3
 //line sql_transaction_single_statement.kt:76:34
 	rt.Check(tx.Commit())
 //line sql_transaction_single_statement.kt:76:34

@@ -43,6 +43,7 @@ import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.codegen.ZeroValues
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.neverChanges
+import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.HoistedNames
 import gokotlin.backend.lower.SelectCalls
 import gokotlin.backend.codegen.GoTyping
@@ -7457,7 +7458,7 @@ class IrToGo(
                 (args[0] is IrConst || args[0] is IrGetValue) -> Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
                 // P-116 (Q467): `computed() == n`: `rt.EqVal` takes the box first, but Kotlin computes the left operand first. A right operand that cannot change (a `val`, a parameter) is read
                 // after it either way; any other is read inside a function literal that is called with the computed value
-                args[1].let { it is IrGetValue && (it.symbol.owner as? IrVariable)?.isVar != true } -> Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
+                args[1].let { it is IrGetValue && (it.symbol.owner as? IrVariable)?.isVar != true && !it.symbol.owner.isAddressed } -> Call(Selector(rt, eqVal), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
                 else -> {
                     val valueType = TypeMapper.map(args[0].type) ?: run { unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null }
                     val value = Ident("_v", p)

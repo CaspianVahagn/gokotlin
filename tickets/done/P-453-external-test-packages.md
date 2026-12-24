@@ -31,12 +31,27 @@ Estimate: more than a day (naming and the codegen qualifiers), so not done insid
 - out: —
 
 ## Acceptance criteria
-- [ ] The gokt-mqqt fixture layout works (`mqqt.codec` tests using `mqqt.testkit`, `mqqt.auth` tests using the DSL of `mqqt.config`): e2e case.
-- [ ] A use of a declaration that Go does not export to `a_test` is a diagnostic at the use.
-- [ ] Definition of Done (CLAUDE.md) satisfied.
+- [x] The gokt-mqqt fixture layout works (`mqqt.codec` tests using `mqqt.testkit`, `mqqt.auth` tests using the DSL of `mqqt.config`): e2e case.
+- [x] A use of a declaration that Go does not export to `a_test` is a diagnostic at the use.
+- [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
 Workaround until then (documented): move the helpers that need nothing of `a` into their own package, or write the test in the package that imports `a` (gokt-mqqt
 `src/testFixtures/kotlin/mqqt/testutil/TestUtil.kt`, `src/test/kotlin/mqqt/config/AclTest.kt`).
 
 Noticed in the docs pass (2026-12-23): a Kotlin test package that is itself named `a_test` ends in `gokt: internal error: the compiler generated Go that does not type-check` (`gen/a_test/AddTest_test.go`: `"ordertest/gen/a" imported and not used`, `a.Add undefined`). Go reads the `_test` suffix of a package name in a `_test.go` file as an external test package. It needs a diagnostic or another Go package name, also before this ticket is done.
+
+## Completion note
+2026-12-24. `@file:GoExternalTest` (`stdlib/src/gokotlin/GoExternalTest.kt`) writes a test file as `package a_test` in the directory of `a`.
+
+**One place answers "same Go package"** (`compiler/backend/.../ExternalTests.kt`): after the frontend, `ExternalTests.apply` moves the annotated `IrFile` to the Kotlin package `a.<external test>` (no source can write that name). Every place that compares `packageFqName` then sees two packages without a change of its own: `PackageTarget` / `PackageMap` (the driver's `withExternalTests`: same directory, `name_test`), the import qualifiers of `IrToGo` / `GoNames` / `ClassCodegen`, `GoPackageQualifierLowering`, `TestBoundary`, `packageProblem`, `DefaultArgHelpers.crossPackage`. Places that had to know the difference:
+- `GoNaming.exportInternal`, its package qualifiers, and `GoNilReads.severalPackages` do not count external test packages (a test must not change production Go).
+- `TestBoundary`: the external test sees the public declarations of the tests of `a`; messages name the external tests.
+- `ExternalTests.Scanner`: `internal` of a one-package program is a diagnostic at the use.
+- `DefaultArgsLowering` / `DefaultArgHelpers.hidden`: a left out default that Go does not export to `a_test` is a diagnostic (the P-230 helper would be a new declaration of the package under test).
+- `Driver.packageProblem`: names the external tests; a cycle of a test build mentions the annotation.
+A test file of a package whose Go name ends in `_test` is a diagnostic.
+
+Tests: `ExternalTestPackagesTest` (driver), e2e `external_tests` (fixtures `testkit` importing `codec`; `auth` tests with the DSL of `config`; internal and external files side by side; `round trip`-style same Go test name in both).
+Checked: `go test -cover` counts the external tests for `a`; `-run` names unchanged; the production files of `gokt build` and `gokt test` are the same. The Gradle plugin does not key on package names (no change). A scratch copy of `library_dependency_tests` with the annotation (a `path:` library with fixtures) builds and passes.
+Deviations: the module move instead of a per-file "same package" function at every site.

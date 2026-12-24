@@ -94,7 +94,7 @@ class ValueClassTemporaries : GoktLowering {
         val reads = propertyReads(rest, v.symbol, field) ?: return false
         if (reads == 0) return false
         val owner = (arg as? IrGetValue)?.symbol?.owner
-        val stable = owner != null && (owner is IrValueParameter || (owner is IrVariable && !owner.isVar)) && !assigned(rest, arg.symbol) &&
+        val stable = owner != null && (owner is IrValueParameter || (owner is IrVariable && !owner.isVar)) && !owner.isAddressed && !assigned(rest, arg.symbol) &&
             aliasNames(owner).none { declares(rest, it) }
         if (stable) {
             stmts.removeAt(i)

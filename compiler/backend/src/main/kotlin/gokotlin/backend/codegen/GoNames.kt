@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.HeaderDeclarations
@@ -231,7 +232,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02).
      * P-198d ([libraryMode], ADR-0045 B' rule 6): a library compiled alone is always one of several packages, the program's being another, so it exports as under A.
      */
-    private val exportInternal: Boolean = packages != null && (libraryMode || projectFiles.map { it.packageFqName.asString() }.distinct().size > 1)
+    private val exportInternal: Boolean = packages != null && (libraryMode || projectFiles.filter(ExternalTests::countsAsPackage).map { it.packageFqName.asString() }.distinct().size > 1)
 
     /**
      * P-300: a library is a compile without a program, no file of the project declares a top-level `fun main`; its exported overloads are a Go API even without `--export-check`.
@@ -315,7 +316,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
     private val packageQualifiers: Set<String> =
-        if (packages != null) projectFiles.map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
+        if (packages != null) projectFiles.filter(ExternalTests::countsAsPackage).map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>

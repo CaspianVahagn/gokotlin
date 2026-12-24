@@ -458,8 +458,10 @@ func Sizes(root string, skipped string) []string {
 //line go_func_type_error_result.kt:194:45
 				_t1 = text
 			}
+//line go_func_type_error_result.kt:194:40
+			_t2 := _t1 + "=" + strconv.FormatInt(info.Size(), 10)
 //line go_func_type_error_result.kt:194:36
-			out = append(out, _t1+"="+strconv.FormatInt(info.Size(), 10))
+			out = append(out, _t2)
 		}
 //line go_func_type_error_result.kt:195:13
 		return nil

@@ -49,9 +49,11 @@ func (g *Grid) BumpTotal() {
 func ScanFirst(p int64) {
 	q := p
 	rt.Must(fmt.Sscan("3", &q))
+	_t1 := q
+//line ptr_inline_param.kt:37:19
 	rt.Must(fmt.Sscan("4", &p))
 //line ptr_inline_param.kt:37:5
-	fmt.Println(strconv.FormatInt(q, 10) + " " + strconv.FormatInt(p, 10) + " " + strconv.FormatInt(p, 10))
+	fmt.Println(strconv.FormatInt(_t1, 10) + " " + strconv.FormatInt(p, 10) + " " + strconv.FormatInt(p, 10))
 }
 
 //line ptr_inline_param.kt:40:1

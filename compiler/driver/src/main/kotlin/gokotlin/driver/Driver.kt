@@ -197,7 +197,8 @@ object Driver {
     private fun sortedMarks(marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>): List<gokotlin.backend.codegen.GoNaming.ApiMark> =
         marks.distinctBy { Triple(it.mark, it.kotlinPackage, it.name) }.sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet()): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, projectPackages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet()): CompileResult {
+        val packages = projectPackages?.let(::withExternalTests)
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList()))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -210,6 +211,10 @@ object Driver {
         fun targetOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): PackageTarget? = packages?.invoke(f.packageFqName.asString())
         fun dirOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): Path = targetOf(f)?.dir ?: outDir
         val testNames = testSources.map { it.toString() }.toSet()
+        // P-453: the external test packages; from here on such a file is in a package of its own, which [targetsOfAll] puts into the directory of the package under test
+        val external = GoktDiagnostics()
+        val internalUnexported = gokotlin.backend.ExternalTests.apply(fe.userFiles, testNames, packages?.let { m -> { k: String -> m(k).name } }, fe.headerFiles.isNotEmpty(), external)
+        if (external.hasErrors) return CompileResult(1, rendered + external.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         val names = HashSet<String>()
         for (f in fe.userFiles) {
             val file = goFileName(f.fileEntry.name, f.fileEntry.name in testNames)
@@ -221,6 +226,7 @@ object Driver {
         val packageMap = packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics, library?.let { LibraryMode(it, packageMap!!, fe.userFiles, selection) })
+        ctx.internalUnexported = internalUnexported
         // P-198c: a library header is a file the compiler wrote (`@file:gokotlin.internal.GoHeader`); its names are read before the lowerings, which keep the declarations' identity
         fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile (P-198b)", emptyList()) }
         val headerDecls = if (fe.headerFiles.isEmpty()) null else gokotlin.backend.HeaderDeclarations.read(fe.headerFiles)
@@ -365,6 +371,12 @@ object Driver {
         return outDir.resolve(MARKS_FILE).also { OutputFiles.write(it, text) }
     }
 
+    /** [packages] with the external test package of a Kotlin package (P-453): the directory of the package under test, the Go name with `_test`, an import path that no file names. */
+    private fun withExternalTests(packages: (String) -> PackageTarget): (String) -> PackageTarget = { k ->
+        if (!gokotlin.backend.ExternalTests.isExternal(k)) packages(k)
+        else packages(gokotlin.backend.ExternalTests.base(k)).let { PackageTarget(it.importPath + " [external test]", it.name + "_test", it.dir) }
+    }
+
     /**
      * The first dependency problem between the generated packages: a package that imports `main`, or a cycle (packages and files in sorted order, so the report is the same
      * on every run). Null when there is none.
@@ -378,7 +390,7 @@ object Driver {
             val into = edges.getOrPut(from) { java.util.TreeSet() }
             for (i in g.imports) byPath[i.path]?.takeIf { it != from }?.let { into += it }
         }
-        fun show(p: String) = p.ifEmpty { "<default package>" }
+        fun show(p: String) = gokotlin.backend.ExternalTests.base(p).ifEmpty { "<default package>" } + if (gokotlin.backend.ExternalTests.isExternal(p)) " (external tests)" else ""
         for ((from, tos) in edges) for (to in tos) if (packages(to).name == "main") {
             return "error: package ${show(from)} uses package ${show(to)}, the program's `main` package, which Go cannot import: move the shared declarations into another package"
         }
@@ -391,7 +403,9 @@ object Driver {
             stack.removeLast(); state[p] = 2
             return null
         }
-        for (p in edges.keys) visit(p)?.let { return "error: Kotlin packages depend on each other (${it.joinToString(" -> ") { q -> show(q) }}); Go forbids import cycles: move the shared declarations into a third package" }
+        // P-453: a cycle that only a test closes has a second way out
+        val tests = goFiles.any { it.test }
+        for (p in edges.keys) visit(p)?.let { return "error: Kotlin packages depend on each other (${it.joinToString(" -> ") { q -> show(q) }}); Go forbids import cycles: move the shared declarations into a third package" + if (tests) " (a test file that closes the cycle can be in the external test package: @file:GoExternalTest)" else "" }
         return null
     }
 

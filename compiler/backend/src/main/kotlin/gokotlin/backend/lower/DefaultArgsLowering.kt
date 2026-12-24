@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
@@ -56,6 +57,9 @@ import org.jetbrains.kotlin.name.Name
  *   P-230 helper's body) holds `IrReturnableBlock`s; this pass runs before [ReturnableBlocks], which lowers them in the function the copy landed in (its names
  *   decide the renames, so an inlined local cannot capture a variable of the call site).
  *
+ * - P-476: an operand that stays in the call although one that Kotlin evaluates later moved into a temporary, or is a default to its left, moves too when that one may
+ *   change it (`f(e(a), n, bump())` with a default that reads the third parameter).
+ *
  * Named arguments need nothing here: fir2ir already evaluates them in source order into temporaries and passes them positionally.
  * A vararg parameter has no default; an omitted vararg stays `null` and means an empty list (IrToGo).
  */
@@ -82,10 +86,15 @@ class DefaultArgsLowering : GoktLowering {
         private var parent: IrDeclarationParent = start
         private var depth = 0
 
+        /** The [Effects] of the outermost function around the calls: what its lambdas and local functions assign. */
+        private var effects: Lazy<Effects>? = null
+
         override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = parent
+            val outer = effects
             parent = declaration
-            try { return super.visitFunction(declaration) } finally { parent = saved }
+            if (outer == null) effects = lazy { Effects(declaration) }
+            try { return super.visitFunction(declaration) } finally { parent = saved; effects = outer }
         }
 
         override fun visitCall(expression: IrCall): IrExpression {
@@ -133,6 +142,12 @@ class DefaultArgsLowering : GoktLowering {
             val crossPackage = helpers.crossPackage(file, callee)
             for (i in missing) {
                 val default = params[i].defaultValue!!.expression
+                // P-453: the helper that such a call needs would be a new declaration of the package under test: adding a test must not change the program's Go
+                val under = callee.fileOrNull?.packageFqName?.asString()
+                if (under != null && file.packageFqName.asString().let { ExternalTests.isExternal(it) && ExternalTests.base(it) == under } && helpers.hidden(callee, i, ctx.internalUnexported)) {
+                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default names a declaration that Go does not export to the external test package (@file:GoExternalTest): pass the argument, or remove the annotation")
+                    return call
+                }
                 if (crossPackage && helpers.hidden(callee, i)) {
                     copies[i] = helpers.call(callee, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { report(call, it) } ?: return call
                     continue
@@ -162,6 +177,8 @@ class DefaultArgsLowering : GoktLowering {
             if (spill.any { call.arguments[it] == null }) {
                 for (i in params.indices) if (call.arguments[i] != null && !kit.isPure(call.arguments[i]!!)) spill += i
             }
+
+            keepOrder(call, copies, missing, spill)
 
             val temps = HashMap<Int, IrVariable>()
             val decls = ArrayList<IrStatement>()
@@ -201,6 +218,26 @@ class DefaultArgsLowering : GoktLowering {
             block.statements += decls
             block.statements += call
             return block
+        }
+
+        /**
+         * P-476: adds to [spill] every operand that would be evaluated after one that Kotlin evaluates later and that may change it. The operands that are in no temporary are
+         * evaluated in the call, in the order of the parameters: after all temporaries, and a passed argument after the defaults to its left. Decided from the operand
+         * evaluated last to the first, since each temporary may need the ones before it.
+         */
+        private fun keepOrder(call: IrFunctionAccessExpression, copies: Map<Int, IrExpression>, missing: List<Int>, spill: MutableSet<Int>) {
+            val passed = call.arguments.indices.filter { call.arguments[it] != null }
+            if (spill.isEmpty() && (passed.isEmpty() || missing.isEmpty() || missing.first() > passed.last())) return
+            val known = effects?.value ?: Effects(call)
+            var moved = 0 // what the temporaries after the operand read and do
+            val inCall = HashMap<Int, Int>() // the defaults that stay in the call; lookups only
+            for (i in (passed + missing).asReversed()) {
+                val bits = known.of(call.arguments[i] ?: copies.getValue(i))
+                val before = if (i in copies) moved else missing.fold(moved) { b, d -> if (d < i) b or (inCall[d] ?: 0) else b }
+                // a local that an operand itself assigns (`f(n, ++n)`) is read before it
+                if (i !in spill && (Effects.mustPrecede(bits, before) || (bits and Effects.VARIABLE != 0 && before and Effects.WRITES != 0))) spill += i
+                if (i in spill) moved = moved or bits else if (i in copies) inCall[i] = bits
+            }
         }
 
         /**

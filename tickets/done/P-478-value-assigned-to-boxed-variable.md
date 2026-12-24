@@ -18,7 +18,12 @@ A non-null value assigned to a nullable variable is boxed, whatever expression i
 - out: evaluation order (P-476); Q1191 (integer division by zero before a later call)
 
 ## Acceptance criteria
-- [ ] golden with the shapes above for `Int?`, `String?`, an enum and a value class; output as Kotlin's
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] golden with the shapes above for `Int?`, `String?`, an enum and a value class; output as Kotlin's
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+
+2026-12-24. Cause: where the expected type is nullable, fir2ir gives the `CHECK_NOT_NULL` call the nullable type (`Int?`), so `exprAs` took the value for a box. The new lowering `lower/NotNullTypes.kt`, right after the full inliner, makes the type non-null; every consumer (assignment, field, element, branches, `try`) then boxes as for any non-null value.
+Golden `nullable_assign_boxes` (`Int?`, `String?`, enum, value class; variable, property, top-level `var`, array and list element, `if` / `when` / `?:` / `try`, argument, return).
+Deviations: none. Findings: Q1190 closed.
+Verification: `goldenTest -Pcase=nullable_assign_boxes` pass; full gate with P-453.

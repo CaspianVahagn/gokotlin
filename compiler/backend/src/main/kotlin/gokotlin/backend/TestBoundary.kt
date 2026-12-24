@@ -47,18 +47,26 @@ object TestBoundary {
                 home !in tests -> return
                 file in fixtures -> "TESTS_IN_FIXTURE"
                 pkg(home) == pkg(file) -> return
+                // P-453: Go gives the external test package what the tests of its package export
+                isExternalTestOf(file, home) && !ExternalTests.isInternal(d) -> return
                 else -> "TESTS_ELSEWHERE"
             }
             val name = displayName(d) ?: return
             if (offset < 0 || !reported.add(offset to name)) return
-            val kotlinPackage = home.packageFqName.asString().ifEmpty { "<default package>" }
+            val declared = home.packageFqName.asString()
+            val kotlinPackage = ExternalTests.base(declared).ifEmpty { "<default package>" }
             val text = when (message) {
                 "FIXTURES_IN_MAIN" -> "$name is declared in the test fixtures of $kotlinPackage (src/testFixtures/kotlin), which only `gokt test` builds; main sources cannot use it: move the declaration to src/main/kotlin, or use it from a test"
                 "TESTS_IN_FIXTURE" -> "$name is declared in the tests of $kotlinPackage; a test fixture is an ordinary Go file and does not see test declarations (Go _test.go): move the declaration to src/testFixtures/kotlin"
+                "TESTS_ELSEWHERE" if isExternalTestOf(file, home) -> "$name is internal in the tests of $kotlinPackage, and this file is in the external test package (@file:GoExternalTest), which Go gives only what is exported: make it public, or move it to src/testFixtures/kotlin"
+                "TESTS_ELSEWHERE" if ExternalTests.isExternal(declared) -> "$name is declared in the external tests of $kotlinPackage (@file:GoExternalTest, the Go package of its own): only such a file of the same package set sees it; move the helper to src/testFixtures/kotlin, which the tests of every package see"
                 else -> "$name is declared in the tests of $kotlinPackage; test declarations are not visible to other packages (Go _test.go): move the helper to src/testFixtures/kotlin, which the tests of every package see"
             }
             diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(offset) + 1, file.fileEntry.getColumnNumber(offset) + 1, text))
         }
+
+        private fun isExternalTestOf(file: IrFile, home: IrFile): Boolean =
+            file.packageFqName.asString().let { ExternalTests.isExternal(it) && ExternalTests.base(it) == home.packageFqName.asString() }
 
         /** `'TEST_IMAGE'`, `'Fixture'` (also for its constructor), `'Fixture.get'` (a member); the accessor of a property is the property. */
         private fun displayName(d: IrDeclaration): String? {

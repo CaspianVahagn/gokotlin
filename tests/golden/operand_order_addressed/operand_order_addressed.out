@@ -1,0 +1,27 @@
+var 1 42
+val 1 43
+parameter 1 44
+through addr 42 45
+nested 45 47
+expression 90 48
+held 43 49
+let 48 50
+1/1/42
+1/1/43
+[43, 1, 44]
+44 1 45
+460145
+false
+42/1/2
+6
+6 8
+1 2 3
+{7=[a, b]}
+late INFO ERROR
+val INFO ERROR
+branch WARN
+captured ERROR+1
+field WARN 1
+field, branch ERROR 2
+field of a call INFO 4
+INFO/5/DEBUG

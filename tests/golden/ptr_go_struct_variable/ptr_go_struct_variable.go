@@ -77,7 +77,9 @@ func ReadRow(rows *sql.Rows) (int64, *Row) {
 	var id int64 = 0
 	at := &time.Time{}
 	rt.Check(rows.Scan(&id, at))
-	return id, NewRow(at)
+	_t1 := id
+//line ptr_go_struct_variable.kt:30:5
+	return _t1, NewRow(at)
 }
 
 //line ptr_go_struct_variable.kt:33:1

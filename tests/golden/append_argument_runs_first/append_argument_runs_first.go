@@ -265,20 +265,24 @@ func main() {
 //line append_argument_runs_first.kt:33:35
 		return len(xs)
 	}
+//line append_argument_runs_first.kt:34:12
+	_t1 := g()
 //line append_argument_runs_first.kt:34:8
-	xs = append(xs, g())
+	xs = append(xs, _t1)
 //line append_argument_runs_first.kt:34:18
 	fmt.Println(rt.ToString(xs))
 //line append_argument_runs_first.kt:34:46
-	_t1 := g()
+	_t2 := g()
 //line append_argument_runs_first.kt:34:42
-	xs = append(xs, _t1)
+	xs = append(xs, _t2)
 //line append_argument_runs_first.kt:34:31
 	fmt.Println(true)
 //line append_argument_runs_first.kt:34:53
 	fmt.Println(rt.ToString(xs))
+//line append_argument_runs_first.kt:34:74
+	_t3 := g()
 //line append_argument_runs_first.kt:34:66
-	xs[0] = g()
+	xs[0] = _t3
 //line append_argument_runs_first.kt:34:79
 	fmt.Println(rt.ToString(xs))
 	ConfigCreate(3)

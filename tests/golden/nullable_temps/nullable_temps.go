@@ -126,24 +126,24 @@ func ViaLambda() string {
 //line nullable_temps.kt:35:32
 		return "!"
 	}
+//line nullable_temps.kt:36:16
+	var _t1 *string
+//line nullable_temps.kt:36:16
+	if s != nil {
 //line nullable_temps.kt:36:13
-	_t1 := s
+		_t2 := *s
 //line nullable_temps.kt:36:16
-	var _t2 *string
-//line nullable_temps.kt:36:16
-	if _t1 != nil {
-//line nullable_temps.kt:36:16
-		_t2 = rt.Ptr(*_t1 + change())
+		_t1 = rt.Ptr(_t2 + change())
 	}
 //line nullable_temps.kt:36:5
 	var r string
 //line nullable_temps.kt:36:13
-	if _t2 == nil {
+	if _t1 == nil {
 //line nullable_temps.kt:36:34
 		r = "gone"
 	} else {
 //line nullable_temps.kt:36:13
-		r = *_t2
+		r = *_t1
 	}
 //line nullable_temps.kt:37:5
 	return r + " " + rt.StrString(s)

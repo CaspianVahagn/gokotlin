@@ -123,7 +123,7 @@ internal class IrKit(private val ctx: GoktContext) {
         is IrConst, is IrGetEnumValue -> true
         is IrGetValue -> {
             val v = e.symbol.owner
-            v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
+            (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) && !v.isAddressed
         }
         is IrCall -> isOperator(e) && e.arguments.all { it != null && isStable(it) }
         else -> false

@@ -646,9 +646,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-473 | Readable Go: temporaries that are read once (C1, C6) | P-450 | major |
 | [x] | P-474 | `coerceIn` with `min > max` throws `IllegalArgumentException` as in Kotlin (owner decision 2026-12-24; behaviour change) | — | scout |
 | [x] | P-475 | **Silently wrong.** Equality of boxed values: `Double?` properties, `List<Id?>` (Q1160, Q1161, Q1163) | P-472 | scout |
-| [ ] | P-476 | **Silently wrong.** Evaluation order: a field read before an earlier call, a value changed through `ptr` (Q1170, Q1172) | P-473 | major |
+| [x] | P-476 | **Silently wrong.** Evaluation order: a field read before an earlier call, a value changed through `ptr` (Q1170, Q1172) | P-473 | major |
 | [x] | P-477 | **Memory.** `MutableList.clear()` keeps the removed elements reachable (EV-022); `kotlin.math.acos` (EV-023) | — | scout |
-| [ ] | P-478 | `var v = m["a"]; v = m["b"]!!` generates Go that does not compile (Q1190) | P-476 | scout |
+| [x] | P-478 | `var v = m["a"]; v = m["b"]!!` generates Go that does not compile (Q1190) | P-476 | scout |
 | [ ] | P-479 | Constant expressions that Go rejects (overflow, narrowing, division by zero, slice bounds, shifts) | P-476 | scout |
 | [ ] | P-480 | Members of generic classes and overriding properties whose Go types do not match | P-476 | major |
 | [ ] | P-481 | **Silently wrong.** Equality of lists, sets and maps with different static element types | P-476 | major |
@@ -666,7 +666,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-446 | Builder DSL naming collisions (`fun options` / `class Options`) and property `@GoTag.Json` dropping the class naming (NG-004, NG-007) | — | scout |
 | [x] | P-450 | Readable Go: early `return` in an inline helper as `for { break }`, needless temporaries before a hoisted argument (MQ-012, MQ-019) | — | major |
 | [x] | P-451 | Tooling: `gen/` kept on a failed build, external test packages for fixtures, `go.` import hint, `bind.nonNull` additions, docs for struct results (MQ-020, MQ-008, NG-011, NG-006, NG-016) | — | scout |
-| [ ] | P-453 | External test packages (`package a_test`), so that fixtures may import the package under test (MQ-008, split from P-451) | — | scout |
+| [x] | P-453 | External test packages (`package a_test`), so that fixtures may import the package under test (MQ-008, split from P-451) | — | scout |
 | [x] | P-454 | A second `compareTo` in a `Comparable` class renames the Go method: `sorted()` throws `ClassCastException` (noticed in P-445, confirmed) | P-445 | major |
 
 ## DOC · Documentation site

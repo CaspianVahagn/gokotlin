@@ -355,36 +355,38 @@ outer:
 	}
 //line for_list_literal_mixed_temps.kt:102:27
 	_t15 := xs[0]
+//line for_list_literal_mixed_temps.kt:102:36
+	_t16 := NewNote([]string{"p"})
 //line for_list_literal_mixed_temps.kt:102:63
-	_t16 := rows[1].Id
+	_t17 := rows[1].Id
 //line for_list_literal_mixed_temps.kt:102:5
-	for _, _t17 := range []*rt.Pair[int, *Note]{&rt.Pair[int, *Note]{First: _t15, Second: NewNote([]string{"p"})}, &rt.Pair[int, *Note]{First: _t16, Second: NewNote([]string{"q"})}} {
+	for _, _t18 := range []*rt.Pair[int, *Note]{&rt.Pair[int, *Note]{First: _t15, Second: _t16}, &rt.Pair[int, *Note]{First: _t17, Second: NewNote([]string{"q"})}} {
 //line for_list_literal_mixed_temps.kt:102:11
-		a := _t17.First
+		a := _t18.First
 //line for_list_literal_mixed_temps.kt:102:14
-		b := _t17.Second
+		b := _t18.Second
 //line for_list_literal_mixed_temps.kt:102:89
 		fmt.Println(strconv.Itoa(a) + "/" + b.String())
 	}
 //line for_list_literal_mixed_temps.kt:103:9
 	if len(xs) == 1 {
-		_t18 := xs[0]
+		_t19 := xs[0]
 //line for_list_literal_mixed_temps.kt:104:9
-		for _, o := range []any{_t18, NewNote([]string{"if"})} {
+		for _, o := range []any{_t19, NewNote([]string{"if"})} {
 //line for_list_literal_mixed_temps.kt:104:59
 			fmt.Println("if " + rt.ToString(o))
 		}
 	}
 //line for_list_literal_mixed_temps.kt:106:30
-	_t19 := []int{1, 2}
+	_t20 := []int{1, 2}
 //line for_list_literal_mixed_temps.kt:106:30
-	sizes := make([]int, 0, len(_t19))
+	sizes := make([]int, 0, len(_t20))
 //line for_list_literal_mixed_temps.kt:106:30
-	for _, n := range _t19 {
+	for _, n := range _t20 {
 		c := 0
-		_t20 := xs[0]
+		_t21 := xs[0]
 //line for_list_literal_mixed_temps.kt:108:9
-		for range []any{_t20, NewNote([]string{"map" + strconv.Itoa(n)})} {
+		for range []any{_t21, NewNote([]string{"map" + strconv.Itoa(n)})} {
 //line for_list_literal_mixed_temps.kt:108:62
 			c++
 		}
@@ -396,20 +398,20 @@ outer:
 	fmt.Println(Joined)
 //line for_list_literal_mixed_temps.kt:114:5
 	app := NewApp([]*Line{NewLine(NewProc(42))})
-	_t21 := NewDetail(app.Rows[0].Proc.Pid)
+	_t22 := NewDetail(app.Rows[0].Proc.Pid)
 //line for_list_literal_mixed_temps.kt:115:5
-	for _, o := range []Overlay{nil, Help, _t21, NewNotice("T", []string{"a"})} {
+	for _, o := range []Overlay{nil, Help, _t22, NewNotice("T", []string{"a"})} {
 //line for_list_literal_mixed_temps.kt:115:109
-		var _t22 any
+		var _t23 any
 //line for_list_literal_mixed_temps.kt:115:109
 		if o == nil {
 //line for_list_literal_mixed_temps.kt:115:114
-			_t22 = "none"
+			_t23 = "none"
 		} else {
 //line for_list_literal_mixed_temps.kt:115:109
-			_t22 = o
+			_t23 = o
 		}
 //line for_list_literal_mixed_temps.kt:115:101
-		fmt.Println(rt.ToString(_t22))
+		fmt.Println(rt.ToString(_t23))
 	}
 }

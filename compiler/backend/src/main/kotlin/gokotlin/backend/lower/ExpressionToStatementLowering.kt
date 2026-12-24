@@ -76,7 +76,8 @@ import org.jetbrains.kotlin.name.Name
  *   so the names cannot collide). The enclosing function's statement list is not touched by them.
  * - A `var` that some lambda or local function assigns is not stable: a call between two operands may change it (S1-07, Q41), so
  *   such a read is spilled like a call result when a later operand contains a call. The same holds for a `var` top-level property, an array element and a
- *   `var` field (P-274), and the elements of a vararg literal (`listOf(n, inc())`, the key and value of a `mapOf` entry) are operands like call arguments.
+ *   `var` field (P-274), a local whose address the program takes (P-476), and the elements of a vararg literal (`listOf(n, inc())`, the key and value of a `mapOf` entry) are operands like call arguments.
+ *   An operand before a spilled one is spilled too when it must be evaluated first (P-476, [FunctionLowering.operands]).
  *
  * Source offsets of the originating expression are copied to every node created here, which keeps `//line` mapping.
  * - `try` (S4-02) is handled like a `when`: as a value it gets a temporary that the body and every `catch` assign (a branch that ends in
@@ -101,8 +102,8 @@ class ExpressionToStatementLowering : GoktLowering {
 
     private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile, guaranteed: Set<IrTypeOperatorCall>) {
         when (d) {
-            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d), sites = guaranteed).run()
-            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d), sites = guaranteed).run()
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d), DeclaredNames.of(d), sites = guaranteed).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, Effects(d), DeclaredNames.of(d), sites = guaranteed).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file, guaranteed) }
             // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13); the arguments of an entry without one, a function (P-323)
             is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file, guaranteed) } ?: entryArguments(d, ctx, file)
@@ -135,7 +136,7 @@ class ExpressionToStatementLowering : GoktLowering {
         block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
         fn.body = block
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
-        FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
+        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
         val single = block.statements.singleOrNull() as? IrReturn
         if (single != null) { body.expression = single.value; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
@@ -166,7 +167,7 @@ class ExpressionToStatementLowering : GoktLowering {
         block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
         fn.body = block
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
-        FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
+        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
         val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
         if (call != null && call.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(call, it, functions = false) }) { body.expression = call; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, init.type, GoktOrigins.ENTRY_ARGS)
@@ -176,47 +177,13 @@ class ExpressionToStatementLowering : GoktLowering {
 }
 
 private val TEMP = Name.identifier("_t")
+/** The templates that read a list without a call of the program ([FunctionLowering.evaluation]): its size, a copy of it. */
+private val READS_LIST = listOf("len(\$0)", "append([]\$T0{}, \$0...)", "append(\$R{}, \$0...)")
+private val PLAIN_MAP_ACCESS = setOf("get", "getOrZero", "containsKey", "put", "set")
 private val STATEMENT_ONLY = setOf("defer", "go", "send", "select")
 
 /** The Go `range` loops of ForLoopsLowering: their condition is the collection, evaluated once (P-425). */
 private val RANGE_OVER = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
-
-/**
- * The variables that are assigned from inside a function other than the one declaring them (a lambda or local function that
- * captures a `var` and writes it). Shared by the lowering of a top-level function and of all literals nested in it.
- */
-private class ClosureWrites(private val symbols: Set<IrValueSymbol>) {
-    operator fun contains(s: IrValueSymbol) = s in symbols
-
-    val isEmpty: Boolean get() = symbols.isEmpty()
-
-    companion object {
-        fun of(root: IrFunction): ClosureWrites {
-            val declaredIn = HashMap<IrValueSymbol, IrFunction>()
-            val written = HashSet<IrValueSymbol>()
-            val stack = ArrayList<IrFunction>().apply { add(root) }
-            root.body?.acceptChildren(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitFunction(declaration: IrFunction) {
-                    stack += declaration
-                    super.visitFunction(declaration)
-                    stack.removeAt(stack.size - 1)
-                }
-                override fun visitVariable(declaration: IrVariable) {
-                    declaredIn[declaration.symbol] = stack.last()
-                    super.visitVariable(declaration)
-                }
-                override fun visitSetValue(expression: IrSetValue) {
-                    // a variable of the enclosing function that is not declared in the literal being visited
-                    val owner = declaredIn[expression.symbol]
-                    if (owner != null && owner !== stack.last()) written += expression.symbol
-                    super.visitSetValue(expression)
-                }
-            }, null)
-            return ClosureWrites(written)
-        }
-    }
-}
 
 /**
  * P-243: how many locals, parameters and local functions of a top-level function (literals included) have each name. GoNames gives every local of one Kotlin
@@ -255,7 +222,7 @@ private class Ret(val r: IrReturn) : Sink
  * which stays one expression where it can.
  */
 private class FunctionLowering(
-    private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val declaredNames: DeclaredNames,
+    private val fn: IrFunction, private val ctx: GoktContext, private val effects: Effects, private val declaredNames: DeclaredNames,
     private val selectBlock: Boolean = false, private val sites: Set<IrTypeOperatorCall>? = null,
 ) {
     private val temps = TempNames()
@@ -418,9 +385,45 @@ private class FunctionLowering(
         later.forEach { it.accept(visitor, null) }
         if (count != (reads[v.symbol] ?: 0)) return false
         if (hidden(v, source, later)) return false
-        val stable = (source is IrVariable && !source.isVar) || (source !is IrVariable && source.symbol !in assigned)
+        val shared = effects.isShared(source.symbol) // P-476 (Q1172): also a `val` or a parameter that a pointer may write
+        val stable = !shared && ((source is IrVariable && !source.isVar) || (source !is IrVariable && source.symbol !in assigned))
         if (stable) return true
-        return !written && !inLiteral && (source.symbol !in closureWrites || later.none { containsCall(it) })
+        return !written && !inLiteral && (!shared || !readAfterCall(v.symbol, later))
+    }
+
+    /** `k in m`, `m[k]`, `m[k] = v` of a Go map: a key that is a `String` or a primitive runs no code of the program. What the arguments run is theirs. */
+    private fun isPlainMapAccess(c: IrCall): Boolean = c.symbol.owner.name.asString() in PLAIN_MAP_ACCESS && inLibraryPackage(c.symbol.owner) && Builtins.intrinsic(c.symbol.owner) != null &&
+        c.arguments.size >= 2 && c.arguments[0]?.type?.let { t -> TypeMapper.fqName(t).let { it == "kotlin.collections.Map" || it == "kotlin.collections.MutableMap" } && !TypeMapper.isHashed(t) } == true &&
+        c.arguments[1]?.type?.let(::isPlainValue) == true
+
+    /** True when [v] is read in [stmts] (not in a literal) after something that may run code of the program: a branch that does not complete (`tmp ?: throw e()`) is no such place for what follows it. */
+    private fun readAfterCall(v: IrValueSymbol, stmts: List<IrStatement>): Boolean {
+        var called = false
+        var found = false
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (called && expression.symbol == v) found = true }
+            override fun visitFunction(declaration: IrFunction) {}
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitWhen(expression: IrWhen) {
+                var after = false
+                for (b in expression.branches) {
+                    b.condition.accept(this, null)
+                    val before = called
+                    b.result.accept(this, null)
+                    if (!cannotComplete(b.result)) after = after || called
+                    called = before
+                }
+                called = called || after
+            }
+            override fun visitLoop(loop: IrLoop) { if (containsCall(loop)) called = true; super.visitLoop(loop) }
+            override fun visitTry(aTry: IrTry) { if (containsCall(aTry)) called = true; super.visitTry(aTry) }
+            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (containsCall(expression)) called = true }
+            override fun visitStringConcatenation(expression: IrStringConcatenation) { super.visitStringConcatenation(expression); if (containsCall(expression)) called = true }
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) { super.visitMemberAccess(expression); if (if (expression is IrCall) !isPlainMapAccess(expression) && callRunsCode(expression) else containsCall(expression)) called = true }
+        }
+        for (st in stmts) st.accept(visitor, null)
+        return found
     }
 
     /**
@@ -495,7 +498,7 @@ private class FunctionLowering(
                 super.visitCall(expression)
             }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) {
-                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaredNames, declaration in selectBlocks, sites).run()
+                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, effects, declaredNames, declaration in selectBlocks, sites).run()
             }
         }, null)
     }
@@ -612,7 +615,7 @@ private class FunctionLowering(
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments, isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(evaluated(expression), isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
@@ -679,7 +682,7 @@ private class FunctionLowering(
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
-                if (hasClosureHazard(expression.arguments, isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
+                if (hasClosureHazard(evaluated(expression), isStringPlus(expression)) || expression.arguments.any { it != null && unitOperand(it) }) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
@@ -908,7 +911,7 @@ private class FunctionLowering(
             is IrBreak, is IrContinue -> out += s
             is IrConst, is IrGetValue -> {} // a value without effect
             // a statement-template call whose value is dropped stays the one statement (its operands may still need statements)
-            is IrCall -> if (hasValueForm(s)) { operands(s.arguments, out); out += s } else { val v = value(s, out); if (!hasNoEffect(v)) out += v }
+            is IrCall -> if (hasValueForm(s)) { operands(s.arguments, out); beforeList(s, out); out += s } else { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             is IrExpression -> { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             else -> out += s
         }
@@ -1253,7 +1256,18 @@ private class FunctionLowering(
                 e
             }
             is IrCall -> {
-                if (!hasValueForm(e)) { operands(e.arguments, pre, isStringPlus(e)); e }
+                if (!hasValueForm(e)) {
+                    val place = addressRead(e)
+                    if (place == null) operands(e.arguments, pre, isStringPlus(e))
+                    else {
+                        val args = evaluated(e).toMutableList()
+                        operands(args, pre)
+                        if (place is IrCall) place.arguments[0] = args[0]
+                        args[0] = place
+                        args.forEachIndexed { i, a -> e.arguments[i] = a }
+                    }
+                    e
+                }
                 else {
                     val form = valueForm(e, pre)
                     if (form.before == null) { pre += e; form.after!! }
@@ -1291,19 +1305,28 @@ private class FunctionLowering(
 
     /**
      * Evaluation order: operands before the last one that needs statements are spilled unless they are pure. A read that a call may
-     * change ([readsClosureVar]: a `var` a closure assigns, a `var` property or field, an array element) is also spilled when a later operand calls something: Go leaves the order of such a read and the call
-     * unspecified (gc reads after the call), Kotlin reads first.
+     * change ([readsClosureVar]: a `var` a closure assigns, a variable that a pointer may write, a `var` property or field, an array element) is also spilled when a later operand calls something:
+     * Go leaves the order of such a read and the call unspecified (gc reads after the call), Kotlin reads first.
+     *
+     * P-476 (Q1170): a spilled operand is evaluated before the whole expression, so an earlier one that must come before it ([mustPrecede]) is spilled too:
+     * `f(e(a), a.x, g(a))` is `_t1 := e(a); _t2 := a.X; f(_t1, _t2, g(a))`. The operands are therefore decided from the last one to the first.
      */
     private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>, stringified: Boolean = false) {
         val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { unitArgument(value(it, p), p) } } }
         val last = parts.indexOfLast { it.first.isNotEmpty() }
         val lastCall = parts.indexOfLast { p -> p.second?.let { operandRunsCode(it, stringified) } == true }
+        val spill = BooleanArray(parts.size)
+        var spilled = 0 // what the evaluation of the later operands that are spilled reads and does ([evaluation])
+        for (i in parts.indices.reversed()) {
+            val r = parts[i].second ?: continue
+            spill[i] = (i < last && !isPure(r, parts.drop(i + 1).flatMap { it.first })) || (i < lastCall && readsClosureVar(r, stringified)) ||
+                (spilled != 0 && Effects.mustPrecede(evaluation(r, stringified), spilled))
+            if (spill[i]) spilled = spilled or evaluation(r, stringified)
+        }
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
-            val later = parts.drop(i + 1)
-            val spill = r != null && ((i < last && !isPure(r, later.flatMap { it.first })) || (i < lastCall && readsClosureVar(r, stringified)))
-            if (spill) {
+            if (r != null && spill[i]) {
                 val t = temp(r.type, r)
                 t.initializer = r
                 pre += t
@@ -1311,6 +1334,54 @@ private class FunctionLowering(
             }
             args[i] = r
         }
+    }
+
+    /**
+     * P-476 (Q1173): [c] writes a local list that a lambda or local function makes another slice (`xs = append(xs, g())`, `xs[0] = g()` where `g` appends to `xs`). Go does not say whether `xs` is
+     * read before the calls of the other operands or after them, so an operand that runs code is evaluated in a statement of its own ([out]), and the ones before it that it may change.
+     */
+    private fun beforeList(c: IrCall, out: MutableList<IrStatement>) {
+        val list = (c.arguments.firstOrNull() as? IrGetValue)?.symbol ?: return
+        if (!effects.isChangedInside(list) || Builtins.intrinsic(c.symbol.owner)?.into == null) return
+        val last = c.arguments.indexOfLast { it != null && containsCall(it) }
+        for (i in 1..last) {
+            val a = c.arguments[i] ?: continue
+            if (a is IrConst || !(containsCall(a) || readsClosureVar(a))) continue
+            val t = temp(a.type, a)
+            t.initializer = a
+            out += t
+            c.arguments[i] = read(t, a)
+        }
+    }
+
+    /**
+     * P-476: the receiver of the pointer-receiver method [e] of a named non-struct Go type, when it is a variable or a field: Go takes its address (`c.Level.UnmarshalText(b)` is
+     * `(&c.Level).UnmarshalText(b)`), so its value is not read before the arguments, and a copy of it in a temporary would be what the method changes.
+     */
+    private fun addressRead(e: IrExpression): IrExpression? = (e as? IrCall)?.takeIf { !Effects.isPtr(it) }?.let(::addressOperand)?.takeIf { r ->
+        r is IrGetValue || (r is IrCall && r.arguments.size == 1 && isFieldRead(r.symbol.owner))
+    }
+
+    /** What Go evaluates as the operands of [e], in order: its arguments, of an [addressRead] only the object whose field it is. */
+    private fun evaluated(e: IrMemberAccessExpression<*>): List<IrExpression?> {
+        val place = addressRead(e) ?: return e.arguments
+        return listOf((place as? IrCall)?.arguments?.get(0)) + e.arguments.drop(1)
+    }
+
+    /** The bits of [Effects] of the operand [e]. What runs code of the program is [operandRunsCode], which knows the Go forms that are no call (a map index, an object without an initialiser). */
+    private fun evaluation(e: IrExpression, stringified: Boolean): Int {
+        if (e is IrCall && e.arguments.size == 1) {
+            // `len(xs)` and the copy `append([]T{}, xs...)` only read the list: they change nothing and cannot fail
+            if (Builtins.intrinsic(e.symbol.owner)?.let { it.into == null && READS_LIST.any(it.target::startsWith) } == true) return evaluation(e.arguments[0]!!, false) or Effects.SHARED
+            // a `val` field of a smart cast `val`, which [isStableField] leaves to the cast's Go form
+            val receiver = (e.arguments[0] as? IrTypeOperatorCall)?.takeIf { it.operator == IrTypeOperator.IMPLICIT_CAST && it.argument is IrGetValue }
+            if (receiver != null && isStableField(e.deepCopyWithSymbols(fn).also { it.arguments[0] = receiver.argument })) return 0
+        }
+        if (operandRunsCode(e, stringified)) return effects.of(e) or Effects.RUNS
+        if (e is IrGetObjectValue || (e is IrCall && Effects.isPtr(e) && e.arguments[0] is IrGetValue)) return 0
+        if (e is IrCall && GoSlices.isPlace(e)) return e.arguments.fold(0) { b, a -> if (a == null) b else b or evaluation(a, false) } // the address of a Go slice field
+        val bits = effects.of(e)
+        return if (bits and Effects.RUNS == 0) bits else bits and Effects.RUNS.inv() or Effects.SHARED or Effects.FAILS
     }
 
     /**
@@ -1400,7 +1471,7 @@ private class FunctionLowering(
         var found = false
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in closureWrites) found = true }
+            override fun visitGetValue(expression: IrGetValue) { if (effects.isShared(expression.symbol)) found = true }
             override fun visitGetField(expression: IrGetField) { if (!expression.symbol.owner.isFinal) found = true else super.visitGetField(expression) }
             override fun visitStringConcatenation(expression: IrStringConcatenation) {
                 expression.arguments.forEach { a -> if (!found && !textIsCall(a.type)) a.accept(this, null) }
@@ -1409,6 +1480,7 @@ private class FunctionLowering(
                 val callee = expression.symbol.owner
                 // P-443: `s.names` as a `MutableList` is the address of the Go field, which no call changes; the pointer in front of it may be read ([expression]'s arguments)
                 if (GoSlices.isPlace(expression)) { super.visitCall(expression); return }
+                if (Effects.isPtr(expression) && expression.arguments[0] is IrGetValue) return // P-476: so is `ptr(x)`
                 val kind = Builtins.classify(callee, expression.arguments.size)
                 if (kind is CalleeKind.StringPlus) { // `s + n`: the text of `n` is a call that reads it ([textIsCall])
                     expression.arguments.forEachIndexed { i, a -> if (!found && a != null && (i == 0 || !textIsCall(a.type))) a.accept(this, null) }
@@ -1495,7 +1567,7 @@ private class FunctionLowering(
     /**
      * True when [e] evaluates to the same value after the statements [later] ran, so it needs no spill: constants, reads of
      * `val`s and compiler temporaries (assigned once before any read), and reads of a `var` that [later] never assigns.
-     * A `var` that a lambda or local function assigns ([ClosureWrites]) may also change in any call, so such a read counts as assigned
+     * A `var` that a lambda or local function assigns ([Effects.isShared]) may also change in any call, so such a read counts as assigned
      * when [later] contains a call that is not a primitive operator (S1-07, Q41).
      */
     private fun isPure(e: IrExpression, later: List<IrStatement>): Boolean {
@@ -1507,7 +1579,7 @@ private class FunctionLowering(
         // P-473: an operator that cannot fail, or the text of strings and numbers, over such values is the same later too (`NewRect(a.X + left, _t1)`); the generated `hashCode` keeps its form
         if (!SingleUseTemporaries.isGenerated(fn)) operandsOfStable(e)?.let { ops -> return ops.all { isPure(it, later) } }
         val v = (e as? IrGetValue)?.symbol?.owner ?: return false
-        if (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return true
+        if ((v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) && !v.isAddressed) return true
         var assigned = false
         for (s in later) s.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -1516,30 +1588,33 @@ private class FunctionLowering(
                 super.visitSetValue(expression)
             }
         }, null)
-        if (!assigned && v.symbol in closureWrites && later.any { containsCall(it) }) assigned = true
+        if (!assigned && effects.isShared(v.symbol) && later.any { containsCall(it) }) assigned = true
         return !assigned
+    }
+
+    /** [containsCall] of the call itself, not of what its arguments run. */
+    private fun callRunsCode(expression: IrCall): Boolean {
+        val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
+        // P-443: the conversion of an element of a Go slice (`*o`, `rt.DerefAll(xs)`) runs no code of the program
+        if (GoSlices.marker(expression.symbol.owner) != null) return false
+        // P-275: these run code of the program although their IR is an operator or a property read: `a == b` of values that are no `String` or
+        // primitive (Go's `a.Equals(b)`, `rt.Equals`), `s + x` of such an `x` (`x.String()`), a property of a companion that initialises lazily
+        // (`HolderSize()` runs the companion's `init`, P-09)
+        if (isUserEquals(expression) || (kind is CalleeKind.StringPlus && expression.arguments.getOrNull(1)?.let { !isPlainValue(it.type) } == true) ||
+            (kind is CalleeKind.PropertyRead && companionMayInit(kind.property))) return true
+        // P-275: a list element `xs[i]` is Go's slice index, as an array element is, and so is a map entry Go reads as `m[k]`: they run no code; so does an
+        // intrinsic whose Go forms have no call (`len(xs)`, a collection literal), unless its receiver is an rt.HashSet / rt.HashMap (methods, P-25)
+        return !(kind is CalleeKind.Operator || kind is CalleeKind.Primitive || kind is CalleeKind.StringPlus || kind is CalleeKind.ArrayOp ||
+            kind is CalleeKind.ArrayFactory || kind is CalleeKind.PropertyRead || isFieldRead(expression.symbol.owner) || Builtins.isElementRead(expression) ||
+            mapIndexForm(expression) == true || (kind is CalleeKind.GoIntrinsic && kind.spec.isCallFree && expression.arguments.none { a -> a?.type?.let { TypeMapper.isHashed(it) } == true } &&
+                !TypeMapper.isHashed(expression.type)))
     }
 
     private fun containsCall(s: IrStatement): Boolean {
         var found = false
         s.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-            override fun visitCall(expression: IrCall) {
-                val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
-                // P-443: the conversion of an element of a Go slice (`*o`, `rt.DerefAll(xs)`) runs no code of the program
-                if (GoSlices.marker(expression.symbol.owner) != null) { super.visitCall(expression); return }
-                // P-275: these run code of the program although their IR is an operator or a property read: `a == b` of values that are no `String` or
-                // primitive (Go's `a.Equals(b)`, `rt.Equals`), `s + x` of such an `x` (`x.String()`), a property of a companion that initialises lazily
-                // (`HolderSize()` runs the companion's `init`, P-09)
-                if (isUserEquals(expression) || (kind is CalleeKind.StringPlus && expression.arguments.getOrNull(1)?.let { !isPlainValue(it.type) } == true) ||
-                    (kind is CalleeKind.PropertyRead && companionMayInit(kind.property))) { found = true; return }
-                // P-275: a list element `xs[i]` is Go's slice index, as an array element is, and so is a map entry Go reads as `m[k]`: they run no code; so does an
-                // intrinsic whose Go forms have no call (`len(xs)`, a collection literal), unless its receiver is an rt.HashSet / rt.HashMap (methods, P-25)
-                if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive || kind is CalleeKind.StringPlus || kind is CalleeKind.ArrayOp ||
-                    kind is CalleeKind.ArrayFactory || kind is CalleeKind.PropertyRead || isFieldRead(expression.symbol.owner) || Builtins.isElementRead(expression) ||
-                    mapIndexForm(expression) == true || (kind is CalleeKind.GoIntrinsic && kind.spec.isCallFree && expression.arguments.none { a -> a?.type?.let { TypeMapper.isHashed(it) } == true } &&
-                        !TypeMapper.isHashed(expression.type))) super.visitCall(expression) else found = true
-            }
+            override fun visitCall(expression: IrCall) { if (callRunsCode(expression)) found = true else super.visitCall(expression) }
             // P-275: a constructor runs the code of the class (`init`, property initialisers), and so does the first read of an object that is not a constant (S3-03).
             // A class of the stdlib runs none of the program's code unless it is handed something that has some (`Array(n) { f(it) }`, a set of the program's
             // classes that hashes them): only plain values
