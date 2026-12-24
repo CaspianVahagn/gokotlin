@@ -4,7 +4,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-## v0.19.0-alpha (2026-12-24)
+## v0.19.0-alpha (2026-12-25)
 
 Readable and typed Go, and results that agree with Kotlin. The generated Go of `nats-gokt`, `gokt-mqqt`, `goktmark` and other projects was read line by line: data classes compare and hash by their static types, there are fewer temporaries, enums are shorter and `joinToString` is linear. Every silently wrong result and every case of Go that does not compile that was found on the way is fixed: equality of collections with different element types, null function values, the order of evaluation, constant expressions, members of generic classes. One silent difference is accepted and documented: an array whose type is hidden (in an `Any`, a `Pair`, a list in a list) is compared by its elements (P-486, Won't fix list).
 
