@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -47,29 +48,9 @@ func (i *Item) HashCode() int {
 //line mutable_list_sort.kt:2:1
 func (i *Item) Equals(other any) bool {
 //line mutable_list_sort.kt:2:1
-	if i == other {
+	o, ok := other.(*Item)
 //line mutable_list_sort.kt:2:1
-		return true
-	}
-//line mutable_list_sort.kt:2:1
-	if !rt.Is[*Item](other) {
-//line mutable_list_sort.kt:2:1
-		return false
-	}
-//line mutable_list_sort.kt:2:1
-	_t1 := other.(*Item)
-//line mutable_list_sort.kt:2:1
-	if i.Name != _t1.Name {
-//line mutable_list_sort.kt:2:1
-		return false
-	}
-//line mutable_list_sort.kt:2:1
-	if i.Rank != _t1.Rank {
-//line mutable_list_sort.kt:2:1
-		return false
-	}
-//line mutable_list_sort.kt:2:1
-	return true
+	return ok && (i == o || i.Name == o.Name && i.Rank == o.Rank)
 }
 
 //line mutable_list_sort.kt:4:1
@@ -188,7 +169,7 @@ func main() {
 	words := []string{"ccc", "a", "bb"}
 	slices.SortStableFunc(words, rt.ComparatorFunc[string](func(a string, b string) int {
 //line mutable_list_sort.kt:26:20
-		return rt.CompareValues(len(a), len(b))
+		return cmp.Compare(len(a), len(b))
 	}).Compare)
 //line mutable_list_sort.kt:27:5
 	fmt.Println(rt.ToString(words))

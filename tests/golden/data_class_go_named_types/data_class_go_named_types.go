@@ -41,25 +41,13 @@ func (t *Timeouts) String() string {
 //line data_class_go_named_types.kt:14:1
 func (t *Timeouts) HashCode() int {
 //line data_class_go_named_types.kt:14:1
-	result := rt.HashCode(t.Read)
+	result := rt.HashLong(int64(t.Read))
 //line data_class_go_named_types.kt:14:1
-	_t1 := result * 31
+	result = result*31 + rt.HashPtr((*int64)(t.Idle), rt.HashLong)
 //line data_class_go_named_types.kt:14:1
-	var _t2 int
+	result = result*31 + rt.HashUInt(uint(t.Mode))
 //line data_class_go_named_types.kt:14:1
-	if t.Idle == nil {
-//line data_class_go_named_types.kt:14:1
-		_t2 = 0
-	} else {
-//line data_class_go_named_types.kt:14:1
-		_t2 = rt.HashCode(t.Idle)
-	}
-//line data_class_go_named_types.kt:14:1
-	result = _t1 + _t2
-//line data_class_go_named_types.kt:14:1
-	result = result*31 + rt.HashCode(t.Mode)
-//line data_class_go_named_types.kt:14:1
-	result = result*31 + rt.HashCode(t.Month)
+	result = result*31 + rt.HashInt(int(t.Month))
 //line data_class_go_named_types.kt:14:1
 	return result
 }
@@ -67,39 +55,9 @@ func (t *Timeouts) HashCode() int {
 //line data_class_go_named_types.kt:14:1
 func (t *Timeouts) Equals(other any) bool {
 //line data_class_go_named_types.kt:14:1
-	if t == other {
+	o, ok := other.(*Timeouts)
 //line data_class_go_named_types.kt:14:1
-		return true
-	}
-//line data_class_go_named_types.kt:14:1
-	if !rt.Is[*Timeouts](other) {
-//line data_class_go_named_types.kt:14:1
-		return false
-	}
-//line data_class_go_named_types.kt:14:1
-	_t1 := other.(*Timeouts)
-//line data_class_go_named_types.kt:14:1
-	if t.Read != _t1.Read {
-//line data_class_go_named_types.kt:14:1
-		return false
-	}
-//line data_class_go_named_types.kt:14:1
-	if !rt.Equals(t.Idle, _t1.Idle) {
-//line data_class_go_named_types.kt:14:1
-		return false
-	}
-//line data_class_go_named_types.kt:14:1
-	if t.Mode != _t1.Mode {
-//line data_class_go_named_types.kt:14:1
-		return false
-	}
-//line data_class_go_named_types.kt:14:1
-	if t.Month != _t1.Month {
-//line data_class_go_named_types.kt:14:1
-		return false
-	}
-//line data_class_go_named_types.kt:14:1
-	return true
+	return ok && (t == o || t.Read == o.Read && rt.EqPtr(t.Idle, o.Idle) && t.Mode == o.Mode && t.Month == o.Month)
 }
 
 //line data_class_go_named_types.kt:16:1
@@ -142,34 +100,9 @@ func (s *Stamped) HashCode() int {
 //line data_class_go_named_types.kt:16:1
 func (s *Stamped) Equals(other any) bool {
 //line data_class_go_named_types.kt:16:1
-	if s == other {
+	o, ok := other.(*Stamped)
 //line data_class_go_named_types.kt:16:1
-		return true
-	}
-//line data_class_go_named_types.kt:16:1
-	if !rt.Is[*Stamped](other) {
-//line data_class_go_named_types.kt:16:1
-		return false
-	}
-//line data_class_go_named_types.kt:16:1
-	_t1 := other.(*Stamped)
-//line data_class_go_named_types.kt:16:1
-	if s.At != _t1.At {
-//line data_class_go_named_types.kt:16:1
-		return false
-	}
-//line data_class_go_named_types.kt:16:1
-	if s.Addr != _t1.Addr {
-//line data_class_go_named_types.kt:16:1
-		return false
-	}
-//line data_class_go_named_types.kt:16:1
-	if !rt.Equals(s.Ctx, _t1.Ctx) {
-//line data_class_go_named_types.kt:16:1
-		return false
-	}
-//line data_class_go_named_types.kt:16:1
-	return true
+	return ok && (s == o || s.At == o.At && s.Addr == o.Addr && rt.Equals(s.Ctx, o.Ctx))
 }
 
 //line data_class_go_named_types.kt:19:1
@@ -178,20 +111,20 @@ func main() {
 	defer rt.Uncaught()
 	a := NewTimeouts(time.Second*2, nil, fs.FileMode(0o644), time.Month(3))
 	b := NewTimeouts(time.Second*2, nil, fs.FileMode(0o644), time.Month(3))
-	fmt.Println(rt.Equals(a, b))
+	fmt.Println(rt.EqualsRef(a, b))
 	fmt.Println(a.HashCode() == b.HashCode())
 	fmt.Println(a.String())
 	_t1 := time.Second
 //line data_class_go_named_types.kt:25:5
 	fmt.Println(NewTimeouts(time.Second*2, rt.Ptr(_t1), fs.FileMode(0o644), time.Month(3)).String())
-	fmt.Println(rt.Equals(a, a.Copy(a.Read, rt.Ptr(time.Second), a.Mode, a.Month)))
+	fmt.Println(rt.EqualsRef(a, a.Copy(a.Read, rt.Ptr(time.Second), a.Mode, a.Month)))
 	_t2 := time.Second
 //line data_class_go_named_types.kt:27:13
 	_t3 := NewTimeouts(time.Second*2, rt.Ptr(_t2), fs.FileMode(0o644), time.Month(3))
 //line data_class_go_named_types.kt:27:56
 	_t4 := time.Second
 //line data_class_go_named_types.kt:27:5
-	fmt.Println(rt.Equals(_t3, NewTimeouts(time.Second*2, rt.Ptr(_t4), fs.FileMode(0o644), time.Month(3))))
+	fmt.Println(rt.EqualsRef(_t3, NewTimeouts(time.Second*2, rt.Ptr(_t4), fs.FileMode(0o644), time.Month(3))))
 	_t5 := time.Second
 //line data_class_go_named_types.kt:28:37
 	_t6 := NewTimeouts(time.Second*2, rt.Ptr(_t5), fs.FileMode(0o644), time.Month(3)).HashCode()
@@ -199,15 +132,15 @@ func main() {
 	_t7 := time.Second
 //line data_class_go_named_types.kt:28:5
 	fmt.Println(_t6 == NewTimeouts(time.Second*2, rt.Ptr(_t7), fs.FileMode(0o644), time.Month(3)).HashCode())
-	fmt.Println(rt.Equals(a, a.Copy(time.Second, a.Idle, a.Mode, a.Month)))
+	fmt.Println(rt.EqualsRef(a, a.Copy(time.Second, a.Idle, a.Mode, a.Month)))
 	fmt.Println(rt.HashSetOf[*Timeouts](a, b, a.Copy(a.Read, a.Idle, a.Mode, time.Month(4))).Len())
-	fmt.Println(rt.HashCode(time.Second))
+	fmt.Println(rt.HashLong(int64(time.Second)))
 	fmt.Println(rt.Equals(time.Second, time.Second))
 //line data_class_go_named_types.kt:34:5
 	t := rt.Ptr(time.Unix(0, 0).UTC())
 	s := NewStamped(t, rt.Ptr(netip.MustParseAddr("10.0.0.1")), context.Background())
-	fmt.Println(rt.Equals(s, s.Copy(s.At, s.Addr, s.Ctx)))
-	fmt.Println(rt.Equals(s, s.Copy(rt.Ptr(time.Unix(0, 0).UTC()), s.Addr, s.Ctx)))
+	fmt.Println(rt.EqualsRef(s, s.Copy(s.At, s.Addr, s.Ctx)))
+	fmt.Println(rt.EqualsRef(s, s.Copy(rt.Ptr(time.Unix(0, 0).UTC()), s.Addr, s.Ctx)))
 	fmt.Println(s.String())
 	fmt.Println(s.HashCode() == s.Copy(s.At, s.Addr, s.Ctx).HashCode())
 }

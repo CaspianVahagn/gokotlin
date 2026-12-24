@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -46,7 +47,7 @@ func main() {
 	items := []*Item{NewItem("b", 2), NewItem("a", 2), NewItem("c", 1)}
 	_t1 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:9:35
-		return rt.CompareValues(a.Size, b.Size)
+		return cmp.Compare(a.Size, b.Size)
 	})
 //line comparator_compare_by.kt:9:24
 	bySize := append([]*Item{}, items...)
@@ -62,7 +63,7 @@ func main() {
 	fmt.Println(rt.ToString(result_1))
 	_t2 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:11:33
-		return rt.CompareValues(a.Size, b.Size)
+		return cmp.Compare(a.Size, b.Size)
 	})
 //line comparator_compare_by.kt:11:61
 	first := _t2
@@ -76,7 +77,7 @@ func main() {
 			return c
 		}
 //line comparator_compare_by.kt:11:61
-		return rt.CompareValues(a.Name, b.Name)
+		return cmp.Compare(a.Name, b.Name)
 	})
 //line comparator_compare_by.kt:11:22
 	both := append([]*Item{}, items...)
@@ -92,7 +93,7 @@ func main() {
 	fmt.Println(rt.ToString(result_3))
 	_t4 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:13:33
-		return rt.CompareValues(b.Size, a.Size)
+		return cmp.Compare(b.Size, a.Size)
 	})
 //line comparator_compare_by.kt:13:71
 	first_1 := _t4
@@ -106,7 +107,7 @@ func main() {
 			return c
 		}
 //line comparator_compare_by.kt:13:71
-		return rt.CompareValues(b.Name, a.Name)
+		return cmp.Compare(b.Name, a.Name)
 	})
 //line comparator_compare_by.kt:13:22
 	desc := append([]*Item{}, items...)
@@ -134,7 +135,7 @@ func main() {
 	fmt.Println(rt.ToString(result_7))
 	_t6 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:16:30
-		return rt.CompareValues(a.Size, b.Size)
+		return cmp.Compare(a.Size, b.Size)
 	})
 //line comparator_compare_by.kt:16:58
 	first_2 := _t6
@@ -159,7 +160,7 @@ func main() {
 	m := append([]*Item{}, items...)
 	slices.SortStableFunc(m, rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:18:16
-		return rt.CompareValues(a.Name, b.Name)
+		return cmp.Compare(a.Name, b.Name)
 	}).Compare)
 //line comparator_compare_by.kt:19:15
 	result_10 := make([]string, 0, len(m))

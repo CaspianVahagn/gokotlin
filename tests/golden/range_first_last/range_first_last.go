@@ -137,9 +137,7 @@ func main() {
 	}
 //line range_first_last.kt:105:5
 	fmt.Println(show())
-	_t7 := []int{1}
-//line range_first_last.kt:106:15
-	for _, it := range _t7 {
+	for _, it := range []int{1} {
 //line range_first_last.kt:106:25
 		fmt.Println(rt.RangeLen(2, n-1, 1) + it)
 	}

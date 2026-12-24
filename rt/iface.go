@@ -113,6 +113,16 @@ func AnyOrNil[T any](p *T) any {
 	return *p
 }
 
+// FuncOrNil is a nullable function value (`(() -> Unit)?`, a Go func whose nil is null) given to `Any` / `Any?` (P-462): the func as an `any`, the nil interface for
+// null, so that `x == null` holds for it. F is a func type, which Go has no constraint for; the test reads the data word of the interface, as funcValue does.
+func FuncOrNil[F any](f F) any {
+	v := any(f)
+	if funcValue(v) == nil {
+		return nil
+	}
+	return v
+}
+
 // SliceOrNil is a nullable list or array (`List<T>?`, `IntArray?`, a slice whose nil is null, ADR-0019) given to `Any` / `Any?` (P-343): the slice as an
 // `any`, the nil interface for null, so that `x == null` holds for it (a nil slice in an interface is != nil). Only for a nullable static type: a non-null
 // list that is a nil slice is an empty list and goes into the `any` as it is.

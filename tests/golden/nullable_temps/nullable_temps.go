@@ -183,10 +183,8 @@ func Greet(n *Node) {
 	}
 //line nullable_temps.kt:53:14
 	if _t1 != nil {
-//line nullable_temps.kt:53:14
-		_t2 := *_t1
 //line nullable_temps.kt:53:20
-		fmt.Println("hi " + _t2)
+		fmt.Println("hi " + *_t1)
 	}
 }
 
@@ -222,29 +220,9 @@ func (t *Tagged) String() string {
 //line nullable_temps.kt:59:1
 func (t *Tagged) HashCode() int {
 //line nullable_temps.kt:59:1
-	var result int
+	result := rt.HashPtr(t.Tag, rt.HashString)
 //line nullable_temps.kt:59:1
-	if t.Tag == nil {
-//line nullable_temps.kt:59:1
-		result = 0
-	} else {
-//line nullable_temps.kt:59:1
-		result = rt.HashString(*t.Tag)
-	}
-//line nullable_temps.kt:59:1
-	_t1 := result * 31
-//line nullable_temps.kt:59:1
-	var _t2 int
-//line nullable_temps.kt:59:1
-	if t.N == nil {
-//line nullable_temps.kt:59:1
-		_t2 = 0
-	} else {
-//line nullable_temps.kt:59:1
-		_t2 = rt.HashInt(*t.N)
-	}
-//line nullable_temps.kt:59:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashPtr(t.N, rt.HashInt)
 //line nullable_temps.kt:59:1
 	return result
 }
@@ -252,29 +230,9 @@ func (t *Tagged) HashCode() int {
 //line nullable_temps.kt:59:1
 func (t *Tagged) Equals(other any) bool {
 //line nullable_temps.kt:59:1
-	if t == other {
+	o, ok := other.(*Tagged)
 //line nullable_temps.kt:59:1
-		return true
-	}
-//line nullable_temps.kt:59:1
-	if !rt.Is[*Tagged](other) {
-//line nullable_temps.kt:59:1
-		return false
-	}
-//line nullable_temps.kt:59:1
-	_t1 := other.(*Tagged)
-//line nullable_temps.kt:59:1
-	if !rt.EqPtr(t.Tag, _t1.Tag) {
-//line nullable_temps.kt:59:1
-		return false
-	}
-//line nullable_temps.kt:59:1
-	if !rt.EqPtr(t.N, _t1.N) {
-//line nullable_temps.kt:59:1
-		return false
-	}
-//line nullable_temps.kt:59:1
-	return true
+	return ok && (t == o || rt.EqPtr(t.Tag, o.Tag) && rt.EqPtr(t.N, o.N))
 }
 
 //line nullable_temps.kt:63:1
@@ -317,7 +275,7 @@ func main() {
 	fmt.Println(MustName(chain))
 	fmt.Println(NewTagged(rt.Ptr("a"), rt.Ptr(1)).HashCode())
 	fmt.Println(NewTagged(nil, nil).HashCode())
-	fmt.Println(rt.Equals(NewTagged(rt.Ptr("a"), rt.Ptr(1)), NewTagged(rt.Ptr("a"), rt.Ptr(1))))
+	fmt.Println(rt.EqualsRef(NewTagged(rt.Ptr("a"), rt.Ptr(1)), NewTagged(rt.Ptr("a"), rt.Ptr(1))))
 	fmt.Println(rt.StrInt(Pick(true)))
 	fmt.Println(rt.StrInt(Pick(false)))
 	defer func() {

@@ -64,6 +64,27 @@ func HashString(s string) int {
 // HashCombine is the step of a hash over several fields (`31 * result + h`, the combination of Kotlin's data classes), in 32-bit arithmetic.
 func HashCombine(result, h int) int { return int(int32(31*int32(result) + int32(h))) }
 
+// HashPtr is `x?.hashCode() ?: 0` of a nullable value type (P-472), the box p of `Int?`, `String?`, an enum or a value class: 0 for null, else the hash of the
+// value: `rt.HashPtr(p.Age, rt.HashInt)`, `rt.HashPtr(p.Id, UserId.HashCode)`.
+func HashPtr[T any](p *T, hash func(T) int) int {
+	if p == nil {
+		return 0
+	}
+	return hash(*p)
+}
+
+// HashRef is `x?.hashCode() ?: 0` of a nullable reference of a class of the program that has a hashCode, the Go pointer *T (P-472): 0 for null.
+func HashRef[T interface {
+	comparable
+	Hasher
+}](x T) int {
+	var zero T
+	if x == zero {
+		return 0
+	}
+	return x.HashCode()
+}
+
 // Hasher is a class of the program that overrides Kotlin's hashCode(): the generated method HashCode (S3-20).
 type Hasher interface {
 	HashCode() int

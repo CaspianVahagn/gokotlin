@@ -66,9 +66,7 @@ func main() {
 //line collection_transforms.kt:19:23
 	for i := 0; i < _t1; i++ {
 //line collection_transforms.kt:19:23
-		_t2 := xs[i]
-//line collection_transforms.kt:19:23
-		result_3 = append(result_3, i*10+_t2)
+		result_3 = append(result_3, i*10+xs[i])
 	}
 //line collection_transforms.kt:19:5
 	fmt.Println(Render(result_3))
@@ -79,22 +77,20 @@ func main() {
 		}
 	}
 //line collection_transforms.kt:26:8
-	_t3 := len(xs)
+	_t2 := len(xs)
 //line collection_transforms.kt:26:8
-	for i := 0; i < _t3; i++ {
-//line collection_transforms.kt:26:8
-		_t4 := xs[i]
-		if _t4 < 0 {
+	for i := 0; i < _t2; i++ {
+		if xs[i] < 0 {
 //line collection_transforms.kt:27:20
 			fmt.Println("negative at " + strconv.Itoa(i))
 		}
 	}
 //line collection_transforms.kt:31:33
-	_t5 := []int{1, 2}
+	_t3 := []int{1, 2}
 //line collection_transforms.kt:31:33
 	result_4 := []int{}
 //line collection_transforms.kt:31:33
-	for _, it := range _t5 {
+	for _, it := range _t3 {
 //line collection_transforms.kt:31:33
 		for _, inner := range []int{it, it * 10} {
 //line collection_transforms.kt:31:33
@@ -103,11 +99,11 @@ func main() {
 	}
 //line collection_transforms.kt:31:5
 	fmt.Println(Render(result_4))
-	_t6 := [][]int{[]int{1, 2}, []int{3}}
+	_t4 := [][]int{[]int{1, 2}, []int{3}}
 //line collection_transforms.kt:32:52
 	result_5 := []int{}
 //line collection_transforms.kt:32:52
-	for _, inner := range _t6 {
+	for _, inner := range _t4 {
 //line collection_transforms.kt:32:52
 		for _, element := range inner {
 //line collection_transforms.kt:32:52
@@ -117,13 +113,13 @@ func main() {
 //line collection_transforms.kt:32:5
 	fmt.Println(Render(result_5))
 //line collection_transforms.kt:35:42
-	_t7 := []int{1, 2, 1, 3, 2}
+	_t5 := []int{1, 2, 1, 3, 2}
 //line collection_transforms.kt:35:42
 	seen := map[int]struct{}{}
 //line collection_transforms.kt:35:42
 	result_6 := []int{}
 //line collection_transforms.kt:35:42
-	for _, element := range _t7 {
+	for _, element := range _t5 {
 //line collection_transforms.kt:35:42
 		if _, ok := seen[element]; !ok {
 //line collection_transforms.kt:35:42
@@ -136,9 +132,9 @@ func main() {
 	fmt.Println(Render(result_6))
 	result_7 := make([]int, 0, len(xs))
 //line collection_transforms.kt:36:23
-	_t8 := len(xs)
+	_t6 := len(xs)
 //line collection_transforms.kt:36:23
-	for i_1 := 0; i_1 < _t8; i_1++ {
+	for i_1 := 0; i_1 < _t6; i_1++ {
 //line collection_transforms.kt:36:23
 		result_7 = append(result_7, xs[len(xs)-1-i_1])
 	}
@@ -174,9 +170,9 @@ func main() {
 //line collection_transforms.kt:38:23
 	result_9 := make([]int, 0, len(xs)-start)
 //line collection_transforms.kt:38:23
-	_t9 := len(xs)
+	_t7 := len(xs)
 //line collection_transforms.kt:38:23
-	for i_3 := start; i_3 < _t9; i_3++ {
+	for i_3 := start; i_3 < _t7; i_3++ {
 //line collection_transforms.kt:38:23
 		result_9 = append(result_9, xs[i_3])
 	}
@@ -212,9 +208,9 @@ func main() {
 //line collection_transforms.kt:40:23
 	result_11 := make([]int, 0, len(xs)-start_1)
 //line collection_transforms.kt:40:23
-	_t10 := len(xs)
+	_t8 := len(xs)
 //line collection_transforms.kt:40:23
-	for i_5 := start_1; i_5 < _t10; i_5++ {
+	for i_5 := start_1; i_5 < _t8; i_5++ {
 //line collection_transforms.kt:40:23
 		result_11 = append(result_11, xs[i_5])
 	}
@@ -230,19 +226,19 @@ func main() {
 	result_12 = append(result_12, 9)
 //line collection_transforms.kt:41:5
 	fmt.Println(Render(result_12))
-	_t11 := []int{1, 2, 1}
+	_t9 := []int{1, 2, 1}
 //line collection_transforms.kt:42:20
-	index := slices.Index(_t11, 1)
+	index := slices.Index(_t9, 1)
 //line collection_transforms.kt:42:20
-	result_13 := make([]int, 0, len(_t11))
+	result_13 := make([]int, 0, len(_t9))
 //line collection_transforms.kt:42:20
-	_t12 := len(_t11)
+	_t10 := len(_t9)
 //line collection_transforms.kt:42:20
-	for i_6 := 0; i_6 < _t12; i_6++ {
+	for i_6 := 0; i_6 < _t10; i_6++ {
 //line collection_transforms.kt:42:20
 		if i_6 != index {
 //line collection_transforms.kt:42:20
-			result_13 = append(result_13, _t11[i_6])
+			result_13 = append(result_13, _t9[i_6])
 		}
 	}
 //line collection_transforms.kt:42:5
@@ -271,9 +267,7 @@ func main() {
 	})
 //line collection_transforms.kt:46:5
 	fmt.Println(Render(result_14))
-	_t13 := []int{10, 21, 12, 31, 5}
-//line collection_transforms.kt:47:46
-	result_15 := append([]int{}, _t13...)
+	result_15 := append([]int{}, []int{10, 21, 12, 31, 5}...)
 //line collection_transforms.kt:47:46
 	slices.SortStableFunc(result_15, func(a int, b int) int {
 //line collection_transforms.kt:47:46
@@ -295,9 +289,7 @@ func main() {
 	})
 //line collection_transforms.kt:47:5
 	fmt.Println(Render(result_15))
-	_t14 := []int{10, 21, 12, 31, 5}
-//line collection_transforms.kt:48:46
-	result_16 := append([]int{}, _t14...)
+	result_16 := append([]int{}, []int{10, 21, 12, 31, 5}...)
 //line collection_transforms.kt:48:46
 	slices.SortStableFunc(result_16, func(a int, b int) int {
 //line collection_transforms.kt:48:46
@@ -341,25 +333,25 @@ func main() {
 		start_2 = end
 	}
 //line collection_transforms.kt:51:22
-	_t15 := result_17
+	_t11 := result_17
 //line collection_transforms.kt:51:5
-	for _, chunk := range _t15 {
+	for _, chunk := range _t11 {
 		fmt.Println(Render(chunk))
 	}
-	_t16 := []int{1, 2, 3, 4}
+	_t12 := []int{1, 2, 3, 4}
 //line collection_transforms.kt:54:39
 	result_18 := [][]int{}
 //line collection_transforms.kt:54:39
-	_t17 := len(_t16) - 3 + 1
+	_t13 := len(_t12) - 3 + 1
 //line collection_transforms.kt:54:39
-	for start := 0; start < _t17; start++ {
+	for start := 0; start < _t13; start++ {
 //line collection_transforms.kt:54:39
-		result_18 = append(result_18, slices.Clone(_t16[start:start+3]))
+		result_18 = append(result_18, slices.Clone(_t12[start:start+3]))
 	}
 //line collection_transforms.kt:54:39
-	_t18 := result_18
+	_t14 := result_18
 //line collection_transforms.kt:54:5
-	for _, window := range _t18 {
+	for _, window := range _t14 {
 		fmt.Println(Render(window))
 	}
 //line collection_transforms.kt:59:21
@@ -382,31 +374,31 @@ func main() {
 //line collection_transforms.kt:60:5
 	fmt.Println("pos " + Render(rt.GetValue(groups, "pos")))
 	fmt.Println("non " + Render(rt.GetValue(groups, "non")))
-	_t19 := []int{10, 21, 32}
+	_t15 := []int{10, 21, 32}
 //line collection_transforms.kt:62:37
 	byLast := map[int]int{}
 //line collection_transforms.kt:62:37
-	for _, it := range _t19 {
+	for _, it := range _t15 {
 //line collection_transforms.kt:62:37
 		byLast[it%10] = it
 	}
 //line collection_transforms.kt:63:5
 	fmt.Println(strconv.Itoa(rt.GetValue(byLast, 1)) + " " + strconv.Itoa(len(byLast)))
-	_t20 := []int{1, 2, 3}
+	_t16 := []int{1, 2, 3}
 //line collection_transforms.kt:64:35
 	squares := map[int]int{}
 //line collection_transforms.kt:64:35
-	for _, it := range _t20 {
+	for _, it := range _t16 {
 //line collection_transforms.kt:64:35
 		squares[it] = it * it
 	}
 //line collection_transforms.kt:65:5
 	fmt.Println(rt.GetValue(squares, 3))
-	_t21 := map[int]int{1: 10, 2: 20, 3: 30}
+	_t17 := map[int]int{1: 10, 2: 20, 3: 30}
 //line collection_transforms.kt:66:46
 	result_21 := map[int]int{}
 //line collection_transforms.kt:66:46
-	for it, value := range _t21 {
+	for it, value := range _t17 {
 //line collection_transforms.kt:66:46
 		if it > 1 {
 //line collection_transforms.kt:66:46
@@ -416,21 +408,21 @@ func main() {
 //line collection_transforms.kt:66:5
 	fmt.Println(len(result_21))
 //line collection_transforms.kt:69:37
-	_t22 := []int{}
+	_t18 := []int{}
 //line collection_transforms.kt:69:37
-	result_22 := make([]int, 0, len(_t22))
+	result_22 := make([]int, 0, len(_t18))
 //line collection_transforms.kt:69:37
-	for _, it := range _t22 {
+	for _, it := range _t18 {
 //line collection_transforms.kt:69:37
 		result_22 = append(result_22, it+1)
 	}
 //line collection_transforms.kt:69:5
 	fmt.Println(Render(result_22))
-	_t23 := []int{}
+	_t19 := []int{}
 //line collection_transforms.kt:70:37
 	result_23 := []int{}
 //line collection_transforms.kt:70:37
-	for _, it := range _t23 {
+	for _, it := range _t19 {
 //line collection_transforms.kt:70:37
 		if it > 0 {
 //line collection_transforms.kt:70:37

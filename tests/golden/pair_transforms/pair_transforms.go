@@ -75,11 +75,7 @@ func main() {
 //line pair_transforms.kt:10:24
 	for i := 0; i < n_3; i++ {
 //line pair_transforms.kt:10:24
-		_t3 := names[i]
-//line pair_transforms.kt:10:24
-		_t4 := ages[i]
-//line pair_transforms.kt:10:24
-		labels = append(labels, _t3+strconv.Itoa(_t4))
+		labels = append(labels, names[i]+strconv.Itoa(ages[i]))
 	}
 //line pair_transforms.kt:11:5
 	fmt.Println(labels[2])
@@ -100,7 +96,7 @@ func main() {
 //line pair_transforms.kt:17:16
 	var odd []int
 //line pair_transforms.kt:17:45
-	_t5 := []int{1, 2, 3, 4, 5}
+	_t3 := []int{1, 2, 3, 4, 5}
 //line pair_transforms.kt:17:45
 	{
 //line pair_transforms.kt:17:45
@@ -108,7 +104,7 @@ func main() {
 //line pair_transforms.kt:17:45
 		rest := []int{}
 //line pair_transforms.kt:17:45
-		for _, it := range _t5 {
+		for _, it := range _t3 {
 //line pair_transforms.kt:17:45
 			if it%2 == 0 {
 //line pair_transforms.kt:17:45
@@ -158,9 +154,9 @@ func main() {
 //line pair_transforms.kt:27:23
 	for key, value := range scores {
 //line pair_transforms.kt:27:23
-		_t6 := rt.Entry[string, int]{Key: key, Value: value}
+		_t4 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:27:23
-		if _t6.Value > 3 {
+		if _t4.Value > 3 {
 //line pair_transforms.kt:27:23
 			high[key] = value
 		}
@@ -172,9 +168,9 @@ func main() {
 //line pair_transforms.kt:30:26
 	for key, value := range scores {
 //line pair_transforms.kt:30:26
-		_t7 := rt.Entry[string, int]{Key: key, Value: value}
+		_t5 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:30:42
-		v_1 := _t7.Value
+		v_1 := _t5.Value
 //line pair_transforms.kt:30:26
 		doubled[key] = v_1 * 2
 	}
@@ -184,9 +180,9 @@ func main() {
 //line pair_transforms.kt:32:24
 	for key, value := range scores {
 //line pair_transforms.kt:32:24
-		_t8 := rt.Entry[string, int]{Key: key, Value: value}
+		_t6 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:32:24
-		upper[strings.ToUpper(_t8.Key)] = value
+		upper[strings.ToUpper(_t6.Key)] = value
 	}
 //line pair_transforms.kt:33:5
 	fmt.Println(rt.StrInt(rt.Lookup(upper, "A")))
@@ -194,11 +190,11 @@ func main() {
 //line pair_transforms.kt:34:24
 	for key, value := range scores {
 //line pair_transforms.kt:34:24
-		_t9 := rt.Entry[string, int]{Key: key, Value: value}
+		_t7 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:34:34
-		k_1 := _t9.Key
+		k_1 := _t7.Key
 //line pair_transforms.kt:34:37
-		v_2 := _t9.Value
+		v_2 := _t7.Value
 //line pair_transforms.kt:34:24
 		if k_1 == "a" && v_2 == 1 {
 //line pair_transforms.kt:34:24
@@ -209,11 +205,11 @@ func main() {
 	for k, v := range small {
 		fmt.Println(k + "=" + strconv.Itoa(v))
 	}
-	_t10 := map[string]int{"only": 9}
+	_t8 := map[string]int{"only": 9}
 //line pair_transforms.kt:38:34
 	one := []*rt.Pair[string, int]{}
 //line pair_transforms.kt:38:34
-	for key, value := range _t10 {
+	for key, value := range _t8 {
 //line pair_transforms.kt:38:34
 		one = append(one, &rt.Pair[string, int]{First: key, Second: value})
 	}

@@ -360,7 +360,7 @@ func main() {
 	ShowNullable(rt.MakePairOk[string, int](Entry("q=2")))
 	ShowNullable(rt.MakePairOk[string, int](Entry("q")))
 	fmt.Println(rt.ToString([]*rt.Pair[int, int]{rt.MakePair[int, int](Ticked()), rt.MakePair[int, int](Ticked())}))
-	fmt.Println(rt.Equals(rt.MakePair[int, int](Ticked()), &rt.Pair[int, int]{First: 23, Second: 24}))
+	fmt.Println(rt.EqualsRef(rt.MakePair[int, int](Ticked()), &rt.Pair[int, int]{First: 23, Second: 24}))
 	fmt.Println("template " + rt.ToString(rt.MakePair[int, int](Ticked())) + " " + rt.ToString(rt.MakePairOk[string, int](Entry("n=1"))))
 	fmt.Println(rt.HashCode(rt.MakePair[int, int](Ticked())) == rt.HashCode(&rt.Pair[int, int]{First: 27, Second: 28}))
 //line pair_results_call_sites.kt:108:5

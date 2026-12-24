@@ -86,29 +86,9 @@ func (p *OuterPair2) HashCode() int {
 //line nested_class.kt:6:5
 func (p *OuterPair2) Equals(other any) bool {
 //line nested_class.kt:6:5
-	if p == other {
+	o, ok := other.(*OuterPair2)
 //line nested_class.kt:6:5
-		return true
-	}
-//line nested_class.kt:6:5
-	if !rt.Is[*OuterPair2](other) {
-//line nested_class.kt:6:5
-		return false
-	}
-//line nested_class.kt:6:5
-	_t1 := other.(*OuterPair2)
-//line nested_class.kt:6:5
-	if p.A != _t1.A {
-//line nested_class.kt:6:5
-		return false
-	}
-//line nested_class.kt:6:5
-	if p.B != _t1.B {
-//line nested_class.kt:6:5
-		return false
-	}
-//line nested_class.kt:6:5
-	return true
+	return ok && (p == o || p.A == o.A && p.B == o.B)
 }
 
 //line nested_class.kt:8:5
@@ -135,16 +115,7 @@ func (c OuterColor) String() string {
 //line nested_class.kt:8:5
 func OuterColorValueOf(name string) OuterColor {
 //line nested_class.kt:8:5
-	switch name {
-	case "RED":
-//line nested_class.kt:8:5
-		return OuterColorRed
-	case "GREEN":
-//line nested_class.kt:8:5
-		return OuterColorGreen
-	}
-//line nested_class.kt:8:5
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return OuterColor(rt.EnumOrdinal(outerColorNames[:], name, "Color"))
 }
 
 //line nested_class.kt:10:5

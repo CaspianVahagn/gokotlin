@@ -218,7 +218,7 @@ func main() {
 	fmt.Println(rt.ToString(rt.MakePairOk[rune, int](Maybe(NewFixed('m'), false))))
 	fmt.Println(rt.MakePair[rune, int](r.ReadRune_()).Second)
 	p := rt.MakePair[rune, int](r.ReadRune_())
-	fmt.Println(rt.Equals(p, &rt.Pair[rune, int]{First: 'c', Second: 1}))
+	fmt.Println(rt.EqualsRef(p, &rt.Pair[rune, int]{First: 'c', Second: 1}))
 //line go_twin_pair_results_kept.kt:71:5
 	next := func() *rt.Pair[rune, int] {
 //line go_twin_pair_results_kept.kt:71:39

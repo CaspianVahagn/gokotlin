@@ -283,3 +283,22 @@ func TestIsGo(t *testing.T) {
 		})
 	}
 }
+
+func TestFuncOrNil(t *testing.T) {
+	var null func()
+	if FuncOrNil(null) != nil {
+		t.Error("a nil func must be the nil interface")
+	}
+	calls := 0
+	f, ok := FuncOrNil(func() { calls++ }).(func())
+	if !ok {
+		t.Fatal("the func must be in the interface")
+	}
+	f()
+	if calls != 1 {
+		t.Errorf("calls = %d", calls)
+	}
+	if Erase(null) != nil {
+		t.Error("Erase of a nil func must be the nil interface")
+	}
+}

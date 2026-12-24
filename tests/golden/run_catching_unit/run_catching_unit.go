@@ -96,10 +96,8 @@ func main() {
 //line run_catching_unit.kt:19:5
 	fmt.Println(rt.StrString(_t6))
 	if bad.IsFailure() {
-//line run_catching_unit.kt:20:9
-		_t7 := bad.Exception()
 //line run_catching_unit.kt:20:21
-		fmt.Println("failed: " + rt.StrString(_t7.Message()))
+		fmt.Println("failed: " + rt.StrString(bad.Exception().Message()))
 	}
 //line run_catching_unit.kt:21:8
 	if !ok.IsFailure() {
@@ -119,15 +117,15 @@ func main() {
 //line run_catching_unit.kt:23:5
 		defer func() {
 //line run_catching_unit.kt:23:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line run_catching_unit.kt:23:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.IllegalStateException:
 //line run_catching_unit.kt:26:9
 					fmt.Println("rethrown: " + rt.StrString(e.Message()))
 				default:
 //line run_catching_unit.kt:23:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line run_catching_unit.kt:23:5
@@ -141,18 +139,18 @@ func main() {
 //line run_catching_unit.kt:23:5
 	}()
 //line run_catching_unit.kt:29:13
-	var _t9 *rt.Result[struct{}]
+	var _t8 *rt.Result[struct{}]
 //line run_catching_unit.kt:29:13
 	func() {
 //line run_catching_unit.kt:29:13
 		defer func() {
 //line run_catching_unit.kt:29:13
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line run_catching_unit.kt:29:13
-				switch e_3 := rt.ToThrowable(_t10).(type) {
+				switch e_3 := rt.ToThrowable(_t9).(type) {
 				case rt.Throwable:
 //line run_catching_unit.kt:29:13
-					_t9 = rt.ResultFailure[struct{}](e_3)
+					_t8 = rt.ResultFailure[struct{}](e_3)
 				}
 			}
 //line run_catching_unit.kt:29:13
@@ -160,26 +158,26 @@ func main() {
 		Count()
 		Count()
 //line run_catching_unit.kt:29:13
-		_t9 = rt.ResultSuccess[struct{}](struct{}{})
+		_t8 = rt.ResultSuccess[struct{}](struct{}{})
 //line run_catching_unit.kt:29:13
 	}()
 //line run_catching_unit.kt:29:5
-	r := _t9
+	r := _t8
 //line run_catching_unit.kt:33:5
 	fmt.Println(strconv.Itoa(Calls) + " " + strconv.FormatBool(!r.IsFailure()))
 //line run_catching_unit.kt:35:15
-	var _t11 *rt.Result[struct{}]
+	var _t10 *rt.Result[struct{}]
 //line run_catching_unit.kt:35:15
 	func() {
 //line run_catching_unit.kt:35:15
 		defer func() {
 //line run_catching_unit.kt:35:15
-			if _t12 := recover(); _t12 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line run_catching_unit.kt:35:15
-				switch e_4 := rt.ToThrowable(_t12).(type) {
+				switch e_4 := rt.ToThrowable(_t11).(type) {
 				case rt.Throwable:
 //line run_catching_unit.kt:35:15
-					_t11 = rt.ResultFailure[struct{}](e_4)
+					_t10 = rt.ResultFailure[struct{}](e_4)
 				}
 			}
 //line run_catching_unit.kt:35:15
@@ -187,57 +185,57 @@ func main() {
 //line run_catching_unit.kt:35:29
 		Check(5, 5)
 //line run_catching_unit.kt:35:15
-		_t11 = rt.ResultSuccess[struct{}](struct{}{})
+		_t10 = rt.ResultSuccess[struct{}](struct{}{})
 //line run_catching_unit.kt:35:15
 	}()
 //line run_catching_unit.kt:35:46
-	var _t13 *rt.Result[struct{}]
+	var _t12 *rt.Result[struct{}]
 //line run_catching_unit.kt:35:46
-	if _t11.IsFailure() {
+	if _t10.IsFailure() {
 //line run_catching_unit.kt:35:46
-		_t13 = rt.ResultFailure[struct{}](_t11.Exception())
+		_t12 = rt.ResultFailure[struct{}](_t10.Exception())
 	} else {
 //line run_catching_unit.kt:35:46
 		func() {
 //line run_catching_unit.kt:35:46
 			defer func() {
 //line run_catching_unit.kt:35:46
-				if _t14 := recover(); _t14 != nil {
+				if _t13 := recover(); _t13 != nil {
 //line run_catching_unit.kt:35:46
-					switch x := rt.ToThrowable(_t14).(type) {
+					switch x := rt.ToThrowable(_t13).(type) {
 					case rt.Throwable:
 //line run_catching_unit.kt:35:46
-						_t13 = rt.ResultFailure[struct{}](x)
+						_t12 = rt.ResultFailure[struct{}](x)
 					}
 				}
 //line run_catching_unit.kt:35:46
 			}()
 //line run_catching_unit.kt:35:46
-			_t11.Value()
+			_t10.Value()
 //line run_catching_unit.kt:35:60
 			Check(2, 3)
 //line run_catching_unit.kt:35:46
-			_t13 = rt.ResultSuccess[struct{}](struct{}{})
+			_t12 = rt.ResultSuccess[struct{}](struct{}{})
 //line run_catching_unit.kt:35:46
 		}()
 	}
 //line run_catching_unit.kt:35:5
-	m := _t13
-	var _t15 rt.Throwable
+	m := _t12
+	var _t14 rt.Throwable
 //line run_catching_unit.kt:36:15
 	if m.IsFailure() {
 //line run_catching_unit.kt:36:15
-		_t15 = m.Exception()
+		_t14 = m.Exception()
 	}
 //line run_catching_unit.kt:36:34
-	var _t16 *string
+	var _t15 *string
 //line run_catching_unit.kt:36:34
-	if _t15 != nil {
+	if _t14 != nil {
 //line run_catching_unit.kt:36:34
-		_t16 = _t15.Message()
+		_t15 = _t14.Message()
 	}
 //line run_catching_unit.kt:36:5
-	fmt.Println(rt.StrString(_t16))
+	fmt.Println(rt.StrString(_t15))
 //line run_catching_unit.kt:38:13
 	Count()
 //line run_catching_unit.kt:38:5

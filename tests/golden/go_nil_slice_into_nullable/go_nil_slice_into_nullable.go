@@ -443,25 +443,9 @@ func main() {
 //line go_nil_slice_into_nullable.kt:185:5
 	fmt.Println(len(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))) == 0)
 	used := strings.Fields("a b")
-	_t14 := len(used)
-//line go_nil_slice_into_nullable.kt:187:29
-	_t15 := used[0]
-//line go_nil_slice_into_nullable.kt:187:45
-	result_4 := ""
-//line go_nil_slice_into_nullable.kt:187:45
-	_t16 := len(used)
-//line go_nil_slice_into_nullable.kt:187:45
-	for i := 0; i < _t16; i++ {
-//line go_nil_slice_into_nullable.kt:187:45
-		if i > 0 {
-//line go_nil_slice_into_nullable.kt:187:45
-			result_4 += ", "
-		}
-//line go_nil_slice_into_nullable.kt:187:45
-		result_4 += used[i]
-	}
+	_t14 := used[0]
 //line go_nil_slice_into_nullable.kt:187:5
-	fmt.Println(strconv.Itoa(_t14) + " " + _t15 + " " + result_4)
+	fmt.Println(strconv.Itoa(len(used)) + " " + _t14 + " " + strings.Join(used, ", "))
 	fmt.Println(len(rt.Int8s(bytes.TrimSpace(bytes.TrimSpace(rt.Bytes(Blank()))))))
 	fmt.Println(rt.ToString(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))))
 	fmt.Println(rt.ToString(maps.Clone[map[string]string, string, string](b.Headers)) + " " + strconv.Itoa(Spread(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))...)))

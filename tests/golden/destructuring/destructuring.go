@@ -46,29 +46,9 @@ func (p *Point) HashCode() int {
 //line destructuring.kt:1:1
 func (p *Point) Equals(other any) bool {
 //line destructuring.kt:1:1
-	if p == other {
+	o, ok := other.(*Point)
 //line destructuring.kt:1:1
-		return true
-	}
-//line destructuring.kt:1:1
-	if !rt.Is[*Point](other) {
-//line destructuring.kt:1:1
-		return false
-	}
-//line destructuring.kt:1:1
-	_t1 := other.(*Point)
-//line destructuring.kt:1:1
-	if p.X != _t1.X {
-//line destructuring.kt:1:1
-		return false
-	}
-//line destructuring.kt:1:1
-	if p.Y != _t1.Y {
-//line destructuring.kt:1:1
-		return false
-	}
-//line destructuring.kt:1:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line destructuring.kt:3:1

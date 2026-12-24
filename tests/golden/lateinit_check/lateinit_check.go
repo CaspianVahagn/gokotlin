@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -107,24 +108,8 @@ func (h *Holder) Describe() string {
 //line lateinit_check.kt:12:40
 		return "no tags"
 	}
-//line lateinit_check.kt:13:21
-	_t1 := h.Tags()
-//line lateinit_check.kt:13:21
-	result := ""
-//line lateinit_check.kt:13:21
-	_t2 := len(_t1)
-//line lateinit_check.kt:13:21
-	for i := 0; i < _t2; i++ {
-//line lateinit_check.kt:13:21
-		if i > 0 {
-//line lateinit_check.kt:13:21
-			result += ","
-		}
-//line lateinit_check.kt:13:21
-		result += _t1[i]
-	}
 //line lateinit_check.kt:13:9
-	return result
+	return strings.Join(h.Tags(), ",")
 }
 
 //line lateinit_check.kt:17:1

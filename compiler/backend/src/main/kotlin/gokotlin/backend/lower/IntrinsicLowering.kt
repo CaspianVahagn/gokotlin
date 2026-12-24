@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -56,11 +57,13 @@ class IntrinsicLowering : GoktLowering {
             expression.transformChildrenVoid(this)
             val owner = fn ?: return expression
             val spec = Builtins.intrinsic(expression.symbol.owner) ?: return expression
+            if (provenRange(expression)) return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, emptyList())
             val args = expression.arguments
             val n = args.size
             fun rereadable(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetField || e is IrVararg ||
-                (e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead && e.arguments.all { it == null || rereadable0(it) }) ||
-                kit.isStable(e) || goSlicePlace(e, args)
+                // P-473: not the getter of a lazy companion, which would run twice (`*ConfigMade() = append(*ConfigMade(), x)`)
+                (e is IrCall && (Builtins.classify(e.symbol.owner, e.arguments.size) as? CalleeKind.PropertyRead)?.let { !isLazyCompanionRead(it.property) } == true && e.arguments.all { it == null || rereadable0(it) }) ||
+                kit.isStable(e) || isStableField(e) || goSlicePlace(e, args) // P-473: `*c.items = append(*c.items, x)` of a `val items`
             // P-141: the read of an intrinsic `val` (`Dispatchers.Unconfined`, the ignored context of `launch(context) { }`) runs nothing: dropping it leaves the block where it is
             fun droppable(e: IrExpression): Boolean = kit.isPure(e) ||
                 (e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false && Builtins.intrinsic(e.symbol.owner) != null && e.arguments.all { it == null || droppable(it) })
@@ -70,7 +73,10 @@ class IntrinsicLowering : GoktLowering {
             val uses = (0 until n).map { if (it < receiver) 0 else spec.uses(it - receiver, n - receiver) }
             val ordered = spec.inCallOrder(n - receiver)
             val moving = (receiver until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
-            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !droppable(a))) } ||
+            // P-473: Go leaves open whether `*b.Items` in `append(*b.Items, b.Grow())` is read before the call runs, which may append to the same list: such an argument is evaluated first
+            val changedByCall = (receiver until n).any { i -> uses[i] > 1 && args[i]?.let(::isStableField) == true } &&
+                moving.any { i -> Effects(args[i]!!).of(args[i]) and Effects.RUNS != 0 }
+            val needed = changedByCall || (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !droppable(a))) } ||
                 (!ordered && moving.size > 1)
             // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
             val constSlice = outOfRangeConstantSlice(expression)
@@ -91,6 +97,38 @@ class IntrinsicLowering : GoktLowering {
                 args[i] = kit.read(t, a)
             }
             return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
+        }
+
+        /** P-474: the range check of `coerceIn` with two constant limits in the right order, which cannot fail: no Go is written for it. */
+        private fun provenRange(c: IrCall): Boolean {
+            val callee = c.symbol.owner
+            val name = callee.name.asString()
+            if (name != "checkRange" && name != "checkComparableRange") return false
+            if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.ranges" || c.arguments.size != 2) return false
+            val min = c.arguments[0]?.let(::constantValue) ?: return false
+            val max = c.arguments[1]?.let(::constantValue) ?: return false
+            return when {
+                min is Int && max is Int -> min <= max
+                min is Long && max is Long -> min <= max
+                min is Double && max is Double -> !(min > max)
+                min is Char && max is Char -> min <= max
+                // Go orders strings by code point, Kotlin by UTF-16 unit: both must agree
+                min is String && max is String -> min <= max && min.codePoints().toArray().let { a -> java.util.Arrays.compare(a, max.codePoints().toArray()) <= 0 }
+                else -> false
+            }
+        }
+
+        /** The value of a literal, of a negated number literal (`-2L`), or of a `val` that holds one (the temporary the inliner makes for it). */
+        private fun constantValue(e: IrExpression): Any? = when {
+            e is IrConst -> e.value
+            e is IrCall && e.symbol.owner.name.asString() == "unaryMinus" && e.arguments.size == 1 -> when (val v = e.arguments[0]?.let(::constantValue)) {
+                is Int -> -v
+                is Long -> -v
+                is Double -> -v
+                else -> null
+            }
+            e is IrGetValue -> (e.symbol.owner as? IrVariable)?.takeIf { !it.isVar }?.initializer?.let(::constantValue)
+            else -> null
         }
 
         /**

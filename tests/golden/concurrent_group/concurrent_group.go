@@ -22,9 +22,7 @@ func Fetch(ctx context.Context, url string) string {
 		rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
 //line concurrent_group.kt:16:11
 	}()
-	_t1 := response.StatusCode == 200
-//line concurrent_group.kt:17:5
-	if !_t1 {
+	if response.StatusCode != 200 {
 //line concurrent_group.kt:17:5
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("shard answered "+strconv.Itoa(response.StatusCode))), nil))
 	}
@@ -199,10 +197,8 @@ func main() {
 		g_2.Wait()
 //line concurrent_group.kt:76:5
 	}()
-//line concurrent_group.kt:83:39
-	_t4 := context.Background()
 //line concurrent_group.kt:83:5
-	parent, stop := context.WithCancel(_t4)
+	parent, stop := context.WithCancel(context.Background())
 	{
 //line concurrent_group.kt:84:5
 		g_3 := rt.NewGroup(parent)

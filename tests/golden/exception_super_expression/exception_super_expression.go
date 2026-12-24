@@ -21,22 +21,8 @@ type ApiException struct {
 func NewApiException(status int, errors []string) *ApiException {
 //line exception_super_expression.kt:3:19
 	a := &ApiException{}
-//line exception_super_expression.kt:3:82
-	result := ""
-//line exception_super_expression.kt:3:82
-	_t1 := len(errors)
-//line exception_super_expression.kt:3:82
-	for i := 0; i < _t1; i++ {
-//line exception_super_expression.kt:3:82
-		if i > 0 {
-//line exception_super_expression.kt:3:82
-			result += "; "
-		}
-//line exception_super_expression.kt:3:82
-		result += errors[i]
-	}
 //line exception_super_expression.kt:3:1
-	rt.InitThrowable(&a.ThrowableBase, a, rt.Ptr(result), nil)
+	rt.InitThrowable(&a.ThrowableBase, a, rt.Ptr(strings.Join(errors, "; ")), nil)
 //line exception_super_expression.kt:3:20
 	a.Status = status
 //line exception_super_expression.kt:3:37
@@ -277,22 +263,8 @@ type MidBase struct {
 
 //line exception_super_expression.kt:26:15
 func initMid(m *MidBase, parts []string) {
-//line exception_super_expression.kt:26:51
-	result := ""
-//line exception_super_expression.kt:26:51
-	_t1 := len(parts)
-//line exception_super_expression.kt:26:51
-	for i := 0; i < _t1; i++ {
-//line exception_super_expression.kt:26:51
-		if i > 0 {
-//line exception_super_expression.kt:26:51
-			result += "+"
-		}
-//line exception_super_expression.kt:26:51
-		result += parts[i]
-	}
 //line exception_super_expression.kt:26:1
-	initAppEx(&m.AppExBase, result)
+	initAppEx(&m.AppExBase, strings.Join(parts, "+"))
 	m.count = len(parts)
 }
 
@@ -371,7 +343,7 @@ func NewSecondary_String(text string) *Secondary {
 //line exception_super_expression.kt:33:5
 func NewSecondary_ListInt(xs []int) *Secondary {
 //line exception_super_expression.kt:33:42
-	result := ""
+	joined := new(strings.Builder)
 //line exception_super_expression.kt:33:42
 	_t1 := len(xs)
 //line exception_super_expression.kt:33:42
@@ -379,15 +351,13 @@ func NewSecondary_ListInt(xs []int) *Secondary {
 //line exception_super_expression.kt:33:42
 		if i > 0 {
 //line exception_super_expression.kt:33:42
-			result += ","
+			joined.WriteString(",")
 		}
 //line exception_super_expression.kt:33:42
-		_t2 := xs[i]
-//line exception_super_expression.kt:33:42
-		result = result + "#" + strconv.Itoa(_t2)
+		joined.WriteString("#" + strconv.Itoa(xs[i]))
 	}
 //line exception_super_expression.kt:33:34
-	s := NewSecondary_String(result)
+	s := NewSecondary_String(joined.String())
 //line exception_super_expression.kt:33:5
 	return s
 }
@@ -408,24 +378,8 @@ func NewSecondaryEx_1(msg string) *SecondaryEx {
 
 //line exception_super_expression.kt:37:5
 func NewSecondaryEx_2(code int, xs []string) *SecondaryEx {
-//line exception_super_expression.kt:37:53
-	_t1 := strconv.Itoa(code) + ": "
-//line exception_super_expression.kt:37:68
-	result := ""
-//line exception_super_expression.kt:37:68
-	_t2 := len(xs)
-//line exception_super_expression.kt:37:68
-	for i := 0; i < _t2; i++ {
-//line exception_super_expression.kt:37:68
-		if i > 0 {
-//line exception_super_expression.kt:37:68
-			result += ", "
-		}
-//line exception_super_expression.kt:37:68
-		result += xs[i]
-	}
 //line exception_super_expression.kt:37:48
-	s := NewSecondaryEx_1(_t1 + result)
+	s := NewSecondaryEx_1(strconv.Itoa(code) + ": " + strings.Join(xs, ", "))
 //line exception_super_expression.kt:37:5
 	return s
 }

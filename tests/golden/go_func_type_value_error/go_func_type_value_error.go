@@ -298,9 +298,7 @@ func Values() []string {
 		zw.RegisterCompressor(99, func(out io.Writer) (_ io.WriteCloser, err error) {
 //line go_func_type_value_error.kt:117:40
 			defer rt.CaughtValue(&err)
-			_t2 := []int{1, 2}
-//line go_func_type_value_error.kt:118:30
-			for _, it := range _t2 {
+			for _, it := range []int{1, 2} {
 //line go_func_type_value_error.kt:118:44
 				if it == 2 {
 //line go_func_type_value_error.kt:118:53

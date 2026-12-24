@@ -24,6 +24,7 @@ import gokotlin.backend.lower.PropertyReferenceLowering
 import gokotlin.backend.lower.RangeBoundTemps
 import gokotlin.backend.lower.RangeContainsLowering
 import gokotlin.backend.lower.RangeValueLowering
+import gokotlin.backend.lower.SingleUseTemporaries
 import gokotlin.backend.lower.TestLowering
 import gokotlin.backend.lower.UnitLocalsLowering
 import gokotlin.backend.lower.ValueClassTemporaries
@@ -67,7 +68,7 @@ fun interface GoktLowering {
  * the variants of `@GoOverloads` functions ([GoOverloadsLowering], P-38: calls that omit the trailing defaults, which the next pass fills in), call-site default arguments ([DefaultArgsLowering], early so the later passes see complete
  * calls), then [ReturnableBlocks] (inlined-function blocks and their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop;
  * P-390: after the default arguments, because the inliner also inlines the calls inside a default (`n: Int = xs.count { it > 0 }`, a private `inline fun`): a copy of the
- * default, and the body of a P-230 helper, still holds the inlined blocks, which are lowered there with the names of the function they landed in), a value-class temporary that is only read for its property is that property ([ValueClassTemporaries], P-327: the receiver of an inlined `Html.() -> Unit` DSL is the writer itself), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
+ * default, and the body of a P-230 helper, still holds the inlined blocks, which are lowered there with the names of the function they landed in), a value-class temporary that is only read for its property is that property ([ValueClassTemporaries], P-327: the receiver of an inlined `Html.() -> Unit` DSL is the writer itself), the initializer of a compiler temporary that is read once goes where it is read when its value is the same there ([SingleUseTemporaries], P-473: before the passes that make temporaries for Go's order of evaluation, which see the expression as if the program had written it there), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * the element conversions of Go slice fields ([GoSliceFieldLowering], P-443, before the intrinsics order their arguments),
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
@@ -82,7 +83,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

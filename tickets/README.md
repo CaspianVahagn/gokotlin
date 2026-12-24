@@ -632,8 +632,28 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-455 | **Silently wrong.** `val r = s.m.getOrPut(k) { v }` on a nil Go map field writes into a map that nobody has (other writes panic) (found in P-452) | — | scout |
 | [x] | P-460 | **Silently wrong.** `==`, `contains`, `indexOf` on a Go slice field of structs compare fresh copies: never equal (noticed in P-452) | P-443, P-452 | major |
 | [x] | P-461 | **Silently wrong.** A function value in a list is never equal to itself: `==`, `contains`, `indexOf`, `remove` (noticed in P-460, confirmed) | — | scout |
-| [ ] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout |
-| [ ] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
+| [x] | P-462 | **Silently wrong.** A null function value stored in an `Any?` is not `null` (noticed in P-461, confirmed; after 0.18.0-alpha) | P-461 | scout, then major (owner, 2026-12-24) |
+| [x] | P-463 | Readable Go: a close in `finally` of a value that the binding declares non-null is `defer x.Close()` (found in the 0.18.0-alpha gate) | P-451 | scout |
+| [x] | P-464 | IntelliJ plugin: one Gradle run and one re-import per build after a sync, limited by the available memory (44 daemons at once, owner report) | P-101, P-436 | sentinel |
+| [ ] | P-465 | IntelliJ plugin: highlighting and completion for a gokotlin project without a Gradle build (`.genki/`), nothing written into it (owner request) | P-464, P-435, P-223 | research, then scout |
+| [x] | P-466 | **Silently wrong.** `list + args` of a `vararg` adds the array as one element (nats-gokt NG-018, confirmed); `assertContains` | — | scout |
+| [x] | P-467 | **Silently wrong.** `getOrPut` keeps a null value where Kotlin puts the default (found in the smell analysis, confirmed) | P-452, P-455 | scout |
+| [x] | P-468 | `compareBy` / `thenBy` compare typed keys (sort of 200: 3972 → 1 allocations) (smell analysis A1) | — | scout |
+| [x] | P-469 | `joinToString` in linear time: `strings.Join` / `strings.Builder` (A2) | — | scout |
+| [x] | P-470 | Enums: `ValueOf` through the name table, constant entry arguments in the tables (B2, B3) | — | scout |
+| [x] | P-471 | Value class constructors and nullable results in loops inline in Go (A4, A5) | — | scout |
+| [x] | P-472 | Data classes: typed and shorter `equals` / `hashCode` (A3, B1) | P-444 | major |
+| [x] | P-473 | Readable Go: temporaries that are read once (C1, C6) | P-450 | major |
+| [x] | P-474 | `coerceIn` with `min > max` throws `IllegalArgumentException` as in Kotlin (owner decision 2026-12-24; behaviour change) | — | scout |
+| [x] | P-475 | **Silently wrong.** Equality of boxed values: `Double?` properties, `List<Id?>` (Q1160, Q1161, Q1163) | P-472 | scout |
+| [ ] | P-476 | **Silently wrong.** Evaluation order: a field read before an earlier call, a value changed through `ptr` (Q1170, Q1172) | P-473 | major |
+| [x] | P-477 | **Memory.** `MutableList.clear()` keeps the removed elements reachable (EV-022); `kotlin.math.acos` (EV-023) | — | scout |
+| [ ] | P-478 | `var v = m["a"]; v = m["b"]!!` generates Go that does not compile (Q1190) | P-476 | scout |
+| [ ] | P-479 | Constant expressions that Go rejects (overflow, narrowing, division by zero, slice bounds, shifts) | P-476 | scout |
+| [ ] | P-480 | Members of generic classes and overriding properties whose Go types do not match | P-476 | major |
+| [ ] | P-481 | **Silently wrong.** Equality of lists, sets and maps with different static element types | P-476 | major |
+| [ ] | P-482 | **Silently wrong.** An integer division by zero fails after the later calls of the argument list | P-476 | scout |
+| [ ] | P-483 | Go of `@file:GoBuild` variants that does not build on the other platform | P-476 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |

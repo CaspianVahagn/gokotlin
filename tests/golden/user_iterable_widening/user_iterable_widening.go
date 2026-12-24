@@ -87,10 +87,8 @@ func (b *Bag) Iterator() rt.Iterator[*Sq] {
 
 //line user_iterable_widening.kt:20:5
 func (b *Bag) Add(s *Sq) {
-//line user_iterable_widening.kt:20:22
-	_t1 := b.items
 //line user_iterable_widening.kt:20:28
-	*_t1 = append(*_t1, s)
+	*b.items = append(*b.items, s)
 }
 
 //line user_iterable_widening.kt:21:5

@@ -48,29 +48,9 @@ func (i *Item) HashCode() int {
 //line sequences_terminal.kt:2:1
 func (i *Item) Equals(other any) bool {
 //line sequences_terminal.kt:2:1
-	if i == other {
+	o, ok := other.(*Item)
 //line sequences_terminal.kt:2:1
-		return true
-	}
-//line sequences_terminal.kt:2:1
-	if !rt.Is[*Item](other) {
-//line sequences_terminal.kt:2:1
-		return false
-	}
-//line sequences_terminal.kt:2:1
-	_t1 := other.(*Item)
-//line sequences_terminal.kt:2:1
-	if i.Name != _t1.Name {
-//line sequences_terminal.kt:2:1
-		return false
-	}
-//line sequences_terminal.kt:2:1
-	if i.Price != _t1.Price {
-//line sequences_terminal.kt:2:1
-		return false
-	}
-//line sequences_terminal.kt:2:1
-	return true
+	return ok && (i == o || i.Name == o.Name && i.Price == o.Price)
 }
 
 //line sequences_terminal.kt:4:1
@@ -152,27 +132,23 @@ func main() {
 	}
 //line sequences_terminal.kt:16:5
 	fmt.Println(rt.FormatDouble(total_3))
-	_t1 := slices.Values([]int64{1, 2})
-//line sequences_terminal.kt:17:32
 	var total_4 int64 = 0
 //line sequences_terminal.kt:17:32
-	for element := range _t1 {
+	for element := range slices.Values([]int64{1, 2}) {
 //line sequences_terminal.kt:17:32
 		total_4 += element
 	}
 //line sequences_terminal.kt:17:5
 	fmt.Println(total_4)
-	_t2 := slices.Values([]float64{0.5, 0.25})
-//line sequences_terminal.kt:18:35
 	total_5 := 0.0
 //line sequences_terminal.kt:18:35
-	for element := range _t2 {
+	for element := range slices.Values([]float64{0.5, 0.25}) {
 //line sequences_terminal.kt:18:35
 		total_5 += element
 	}
 //line sequences_terminal.kt:18:5
 	fmt.Println(rt.FormatDouble(total_5))
-	var _t3 int
+	var _t1 int
 //line sequences_terminal.kt:19:21
 loop:
 //line sequences_terminal.kt:19:21
@@ -180,7 +156,7 @@ loop:
 //line sequences_terminal.kt:19:21
 		for element := range numbers {
 //line sequences_terminal.kt:19:21
-			_t3 = element
+			_t1 = element
 //line sequences_terminal.kt:19:21
 			break loop
 		}
@@ -188,8 +164,8 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Sequence is empty."), nil))
 	}
 //line sequences_terminal.kt:19:5
-	fmt.Println(_t3)
-	var _t4 int
+	fmt.Println(_t1)
+	var _t2 int
 //line sequences_terminal.kt:20:21
 loop2:
 //line sequences_terminal.kt:20:21
@@ -199,7 +175,7 @@ loop2:
 //line sequences_terminal.kt:20:21
 			if it > 15 {
 //line sequences_terminal.kt:20:21
-				_t4 = it
+				_t2 = it
 //line sequences_terminal.kt:20:21
 				break loop2
 			}
@@ -208,8 +184,8 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Sequence contains no element matching the predicate."), nil))
 	}
 //line sequences_terminal.kt:20:5
-	fmt.Println(_t4)
-	var _t5 *int
+	fmt.Println(_t2)
+	var _t3 *int
 //line sequences_terminal.kt:21:21
 loop3:
 //line sequences_terminal.kt:21:21
@@ -219,7 +195,7 @@ loop3:
 //line sequences_terminal.kt:21:21
 			if it > 100 {
 //line sequences_terminal.kt:21:21
-				_t5 = rt.Ptr(it)
+				_t3 = rt.Ptr(it)
 //line sequences_terminal.kt:21:21
 				break loop3
 			}
@@ -228,8 +204,8 @@ loop3:
 		break
 	}
 //line sequences_terminal.kt:21:5
-	fmt.Println(rt.StrInt(_t5))
-	var _t6 *int
+	fmt.Println(rt.StrInt(_t3))
+	var _t4 *int
 //line sequences_terminal.kt:22:21
 loop4:
 //line sequences_terminal.kt:22:21
@@ -237,7 +213,7 @@ loop4:
 //line sequences_terminal.kt:22:21
 		for element := range numbers {
 //line sequences_terminal.kt:22:21
-			_t6 = rt.Ptr(element)
+			_t4 = rt.Ptr(element)
 //line sequences_terminal.kt:22:21
 			break loop4
 		}
@@ -245,18 +221,18 @@ loop4:
 		break
 	}
 //line sequences_terminal.kt:22:5
-	fmt.Println(rt.StrInt(_t6))
-	_t7 := func(_ func(string) bool) {}
+	fmt.Println(rt.StrInt(_t4))
+	_t5 := func(_ func(string) bool) {}
 //line sequences_terminal.kt:23:37
-	var _t8 *string
+	var _t6 *string
 //line sequences_terminal.kt:23:37
 loop5:
 //line sequences_terminal.kt:23:37
 	for {
 //line sequences_terminal.kt:23:37
-		for element := range _t7 {
+		for element := range _t5 {
 //line sequences_terminal.kt:23:37
-			_t8 = rt.Ptr(element)
+			_t6 = rt.Ptr(element)
 //line sequences_terminal.kt:23:37
 			break loop5
 		}
@@ -264,8 +240,8 @@ loop5:
 		break
 	}
 //line sequences_terminal.kt:23:5
-	fmt.Println(rt.StrString(_t8))
-	var _t9 *int
+	fmt.Println(rt.StrString(_t6))
+	var _t7 *int
 //line sequences_terminal.kt:24:21
 loop6:
 //line sequences_terminal.kt:24:21
@@ -275,7 +251,7 @@ loop6:
 //line sequences_terminal.kt:24:21
 			if it%5 == 0 {
 //line sequences_terminal.kt:24:21
-				_t9 = rt.Ptr(it)
+				_t7 = rt.Ptr(it)
 //line sequences_terminal.kt:24:21
 				break loop6
 			}
@@ -284,7 +260,7 @@ loop6:
 		break
 	}
 //line sequences_terminal.kt:24:5
-	fmt.Println(rt.StrInt(_t9))
+	fmt.Println(rt.StrInt(_t7))
 	all := rt.SeqToList(numbers)
 //line sequences_terminal.kt:25:21
 	if len(all) == 0 {
@@ -293,7 +269,7 @@ loop6:
 	}
 //line sequences_terminal.kt:25:5
 	fmt.Println(all[len(all)-1])
-	var _t10 *int
+	var _t8 *int
 //line sequences_terminal.kt:26:21
 	{
 //line sequences_terminal.kt:26:21
@@ -301,15 +277,15 @@ loop6:
 //line sequences_terminal.kt:26:21
 		if len(all) == 0 {
 //line sequences_terminal.kt:26:21
-			_t10 = nil
+			_t8 = nil
 		} else {
 //line sequences_terminal.kt:26:21
-			_t10 = rt.Ptr(all[len(all)-1])
+			_t8 = rt.Ptr(all[len(all)-1])
 		}
 	}
 //line sequences_terminal.kt:26:5
-	fmt.Println(rt.StrInt(_t10))
-	var _t11 int
+	fmt.Println(rt.StrInt(_t8))
+	var _t9 int
 //line sequences_terminal.kt:27:21
 loop7:
 //line sequences_terminal.kt:27:21
@@ -321,7 +297,7 @@ loop7:
 //line sequences_terminal.kt:27:21
 			if position == 2 {
 //line sequences_terminal.kt:27:21
-				_t11 = element
+				_t9 = element
 //line sequences_terminal.kt:27:21
 				break loop7
 			}
@@ -332,8 +308,8 @@ loop7:
 		panic(rt.NewIndexOutOfBoundsException(rt.Ptr("Sequence doesn't contain element at index 2."), nil))
 	}
 //line sequences_terminal.kt:27:5
-	fmt.Println(_t11)
-	var _t12 *int
+	fmt.Println(_t9)
+	var _t10 *int
 //line sequences_terminal.kt:28:21
 loop8:
 //line sequences_terminal.kt:28:21
@@ -345,7 +321,7 @@ loop8:
 //line sequences_terminal.kt:28:21
 			if position == 10 {
 //line sequences_terminal.kt:28:21
-				_t12 = rt.Ptr(element)
+				_t10 = rt.Ptr(element)
 //line sequences_terminal.kt:28:21
 				break loop8
 			}
@@ -356,8 +332,8 @@ loop8:
 		break
 	}
 //line sequences_terminal.kt:28:5
-	fmt.Println(rt.StrInt(_t12))
-	var _t13 bool
+	fmt.Println(rt.StrInt(_t10))
+	var _t11 bool
 //line sequences_terminal.kt:29:21
 loop9:
 //line sequences_terminal.kt:29:21
@@ -365,18 +341,18 @@ loop9:
 //line sequences_terminal.kt:29:21
 		for range numbers {
 //line sequences_terminal.kt:29:21
-			_t13 = true
+			_t11 = true
 //line sequences_terminal.kt:29:21
 			break loop9
 		}
 //line sequences_terminal.kt:29:21
-		_t13 = false
+		_t11 = false
 //line sequences_terminal.kt:29:21
 		break
 	}
 //line sequences_terminal.kt:29:5
-	fmt.Println(_t13)
-	var _t14 bool
+	fmt.Println(_t11)
+	var _t12 bool
 //line sequences_terminal.kt:30:21
 loop10:
 //line sequences_terminal.kt:30:21
@@ -386,19 +362,19 @@ loop10:
 //line sequences_terminal.kt:30:21
 			if it > 40 {
 //line sequences_terminal.kt:30:21
-				_t14 = true
+				_t12 = true
 //line sequences_terminal.kt:30:21
 				break loop10
 			}
 		}
 //line sequences_terminal.kt:30:21
-		_t14 = false
+		_t12 = false
 //line sequences_terminal.kt:30:21
 		break
 	}
 //line sequences_terminal.kt:30:5
-	fmt.Println(_t14)
-	var _t15 bool
+	fmt.Println(_t12)
+	var _t13 bool
 //line sequences_terminal.kt:31:21
 loop11:
 //line sequences_terminal.kt:31:21
@@ -408,19 +384,19 @@ loop11:
 //line sequences_terminal.kt:31:21
 			if it <= 3 {
 //line sequences_terminal.kt:31:21
-				_t15 = false
+				_t13 = false
 //line sequences_terminal.kt:31:21
 				break loop11
 			}
 		}
 //line sequences_terminal.kt:31:21
-		_t15 = true
+		_t13 = true
 //line sequences_terminal.kt:31:21
 		break
 	}
 //line sequences_terminal.kt:31:5
-	fmt.Println(_t15)
-	var _t16 bool
+	fmt.Println(_t13)
+	var _t14 bool
 //line sequences_terminal.kt:32:21
 loop12:
 //line sequences_terminal.kt:32:21
@@ -430,40 +406,40 @@ loop12:
 //line sequences_terminal.kt:32:21
 			if it > 40 {
 //line sequences_terminal.kt:32:21
-				_t16 = false
+				_t14 = false
 //line sequences_terminal.kt:32:21
 				break loop12
 			}
 		}
 //line sequences_terminal.kt:32:21
-		_t16 = true
+		_t14 = true
 //line sequences_terminal.kt:32:21
 		break
 	}
 //line sequences_terminal.kt:32:5
-	fmt.Println(_t16)
-	_t17 := func(_ func(int) bool) {}
+	fmt.Println(_t14)
+	_t15 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:33:34
-	var _t18 bool
+	var _t16 bool
 //line sequences_terminal.kt:33:34
 loop13:
 //line sequences_terminal.kt:33:34
 	for {
 //line sequences_terminal.kt:33:34
-		for range _t17 {
+		for range _t15 {
 //line sequences_terminal.kt:33:34
-			_t18 = false
+			_t16 = false
 //line sequences_terminal.kt:33:34
 			break loop13
 		}
 //line sequences_terminal.kt:33:34
-		_t18 = true
+		_t16 = true
 //line sequences_terminal.kt:33:34
 		break
 	}
 //line sequences_terminal.kt:33:5
-	fmt.Println(_t18)
-	var _t19 bool
+	fmt.Println(_t16)
+	var _t17 bool
 //line sequences_terminal.kt:34:21
 loop14:
 //line sequences_terminal.kt:34:21
@@ -473,19 +449,19 @@ loop14:
 //line sequences_terminal.kt:34:21
 			if candidate == 15 {
 //line sequences_terminal.kt:34:21
-				_t19 = true
+				_t17 = true
 //line sequences_terminal.kt:34:21
 				break loop14
 			}
 		}
 //line sequences_terminal.kt:34:21
-		_t19 = false
+		_t17 = false
 //line sequences_terminal.kt:34:21
 		break
 	}
 //line sequences_terminal.kt:34:5
-	fmt.Println(_t19)
-	var _t20 bool
+	fmt.Println(_t17)
+	var _t18 bool
 //line sequences_terminal.kt:35:13
 loop15:
 //line sequences_terminal.kt:35:13
@@ -495,28 +471,28 @@ loop15:
 //line sequences_terminal.kt:35:13
 			if candidate == 15 {
 //line sequences_terminal.kt:35:13
-				_t20 = true
+				_t18 = true
 //line sequences_terminal.kt:35:13
 				break loop15
 			}
 		}
 //line sequences_terminal.kt:35:13
-		_t20 = false
+		_t18 = false
 //line sequences_terminal.kt:35:13
 		break
 	}
 //line sequences_terminal.kt:35:5
-	fmt.Println(_t20)
-	_t21 := rt.SeqToList(numbers)
+	fmt.Println(_t18)
+	_t19 := rt.SeqToList(numbers)
 //line sequences_terminal.kt:36:21
-	if len(_t21) == 0 {
+	if len(_t19) == 0 {
 //line sequences_terminal.kt:36:21
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line sequences_terminal.kt:36:21
-	best := _t21[0]
+	best := _t19[0]
 //line sequences_terminal.kt:36:21
-	for _, element := range _t21 {
+	for _, element := range _t19 {
 //line sequences_terminal.kt:36:21
 		if element > best {
 //line sequences_terminal.kt:36:21
@@ -525,16 +501,16 @@ loop15:
 	}
 //line sequences_terminal.kt:36:5
 	fmt.Println(best)
-	_t22 := rt.SeqToList(numbers)
+	_t20 := rt.SeqToList(numbers)
 //line sequences_terminal.kt:37:21
-	if len(_t22) == 0 {
+	if len(_t20) == 0 {
 //line sequences_terminal.kt:37:21
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line sequences_terminal.kt:37:21
-	best_1 := _t22[0]
+	best_1 := _t20[0]
 //line sequences_terminal.kt:37:21
-	for _, element := range _t22 {
+	for _, element := range _t20 {
 //line sequences_terminal.kt:37:21
 		if element < best_1 {
 //line sequences_terminal.kt:37:21
@@ -543,15 +519,15 @@ loop15:
 	}
 //line sequences_terminal.kt:37:5
 	fmt.Println(best_1)
-	_t23 := rt.SeqToList(numbers)
+	_t21 := rt.SeqToList(numbers)
 //line sequences_terminal.kt:38:21
-	var _t24 *int
+	var _t22 *int
 //line sequences_terminal.kt:38:21
-	if len(_t23) != 0 {
+	if len(_t21) != 0 {
 //line sequences_terminal.kt:38:21
-		best := _t23[0]
+		best := _t21[0]
 //line sequences_terminal.kt:38:21
-		for _, element := range _t23 {
+		for _, element := range _t21 {
 //line sequences_terminal.kt:38:21
 			if element > best {
 //line sequences_terminal.kt:38:21
@@ -559,21 +535,21 @@ loop15:
 			}
 		}
 //line sequences_terminal.kt:38:21
-		_t24 = rt.Ptr(best)
+		_t22 = rt.Ptr(best)
 	}
 //line sequences_terminal.kt:38:5
-	fmt.Println(rt.StrInt(_t24))
-	_t25 := func(_ func(int) bool) {}
+	fmt.Println(rt.StrInt(_t22))
+	_t23 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:39:34
-	_t26 := rt.SeqToList(_t25)
+	_t24 := rt.SeqToList(_t23)
 //line sequences_terminal.kt:39:34
-	var _t27 *int
+	var _t25 *int
 //line sequences_terminal.kt:39:34
-	if len(_t26) != 0 {
+	if len(_t24) != 0 {
 //line sequences_terminal.kt:39:34
-		best := _t26[0]
+		best := _t24[0]
 //line sequences_terminal.kt:39:34
-		for _, element := range _t26 {
+		for _, element := range _t24 {
 //line sequences_terminal.kt:39:34
 			if element < best {
 //line sequences_terminal.kt:39:34
@@ -581,10 +557,10 @@ loop15:
 			}
 		}
 //line sequences_terminal.kt:39:34
-		_t27 = rt.Ptr(best)
+		_t25 = rt.Ptr(best)
 	}
 //line sequences_terminal.kt:39:5
-	fmt.Println(rt.StrInt(_t27))
+	fmt.Println(rt.StrInt(_t25))
 	accumulator := 0
 //line sequences_terminal.kt:40:21
 	for x := range numbers {
@@ -610,17 +586,15 @@ loop15:
 //line sequences_terminal.kt:42:21
 	accumulator_2 := all_1[0]
 //line sequences_terminal.kt:42:21
-	_t28 := len(all_1)
+	_t26 := len(all_1)
 //line sequences_terminal.kt:42:21
-	for i_1 := 1; i_1 < _t28; i_1++ {
+	for i_1 := 1; i_1 < _t26; i_1++ {
 //line sequences_terminal.kt:42:21
-		_t29 := all_1[i_1]
-//line sequences_terminal.kt:42:21
-		accumulator_2 = accumulator_2 - _t29
+		accumulator_2 = accumulator_2 - all_1[i_1]
 	}
 //line sequences_terminal.kt:42:5
 	fmt.Println(accumulator_2)
-	result_2 := ""
+	joined := new(strings.Builder)
 //line sequences_terminal.kt:43:21
 	index := 0
 //line sequences_terminal.kt:43:21
@@ -628,35 +602,39 @@ loop15:
 //line sequences_terminal.kt:43:21
 		if index > 0 {
 //line sequences_terminal.kt:43:21
-			result_2 += ", "
+			joined.WriteString(", ")
 		}
 //line sequences_terminal.kt:43:21
 		index++
 //line sequences_terminal.kt:43:21
-		result_2 += strconv.Itoa(element)
+		joined.WriteString(strconv.Itoa(element))
 	}
 //line sequences_terminal.kt:43:5
-	fmt.Println(result_2)
-	_t30 := rt.SeqTake(numbers, 3)
+	fmt.Println(joined.String())
+	_t27 := rt.SeqTake(numbers, 3)
 //line sequences_terminal.kt:44:29
-	result_3 := "<"
+	joined_1 := new(strings.Builder)
+//line sequences_terminal.kt:44:29
+	joined_1.WriteString("<")
 //line sequences_terminal.kt:44:29
 	index_1 := 0
 //line sequences_terminal.kt:44:29
-	for element := range _t30 {
+	for element := range _t27 {
 //line sequences_terminal.kt:44:29
 		if index_1 > 0 {
 //line sequences_terminal.kt:44:29
-			result_3 += "-"
+			joined_1.WriteString("-")
 		}
 //line sequences_terminal.kt:44:29
 		index_1++
 //line sequences_terminal.kt:44:29
-		result_3 += strconv.Itoa(element)
+		joined_1.WriteString(strconv.Itoa(element))
 	}
+//line sequences_terminal.kt:44:29
+	joined_1.WriteString(">")
 //line sequences_terminal.kt:44:5
-	fmt.Println(result_3 + ">")
-	result_4 := ""
+	fmt.Println(joined_1.String())
+	joined_2 := new(strings.Builder)
 //line sequences_terminal.kt:45:21
 	index_2 := 0
 //line sequences_terminal.kt:45:21
@@ -664,30 +642,26 @@ loop15:
 //line sequences_terminal.kt:45:21
 		if index_2 > 0 {
 //line sequences_terminal.kt:45:21
-			result_4 += ", "
+			joined_2.WriteString(", ")
 		}
 //line sequences_terminal.kt:45:21
 		index_2++
 //line sequences_terminal.kt:45:21
-		result_4 = result_4 + "#" + strconv.Itoa(it)
+		joined_2.WriteString("#" + strconv.Itoa(it))
 	}
 //line sequences_terminal.kt:45:5
-	fmt.Println(result_4)
-	_t31 := rt.SeqTake(numbers, 2)
-//line sequences_terminal.kt:46:21
-	for it := range _t31 {
+	fmt.Println(joined_2.String())
+	for it := range rt.SeqTake(numbers, 2) {
 //line sequences_terminal.kt:46:31
 		fmt.Print("[" + strconv.Itoa(it) + "]")
 	}
 //line sequences_terminal.kt:47:5
 	fmt.Println()
-	_t32 := rt.SeqTake(numbers, 3)
-//line sequences_terminal.kt:48:21
 	{
 //line sequences_terminal.kt:48:21
 		index := 0
 //line sequences_terminal.kt:48:21
-		for x := range _t32 {
+		for x := range rt.SeqTake(numbers, 3) {
 //line sequences_terminal.kt:48:46
 			fmt.Print(strconv.Itoa(index) + ":" + strconv.Itoa(x) + " ")
 //line sequences_terminal.kt:48:21
@@ -719,7 +693,7 @@ loop15:
 	}
 //line sequences_terminal.kt:55:5
 	fmt.Println(total_6)
-	var _t33 *Item
+	var _t28 *Item
 //line sequences_terminal.kt:56:19
 loop16:
 //line sequences_terminal.kt:56:19
@@ -729,7 +703,7 @@ loop16:
 //line sequences_terminal.kt:56:19
 			if it.Price > 10 {
 //line sequences_terminal.kt:56:19
-				_t33 = it
+				_t28 = it
 //line sequences_terminal.kt:56:19
 				break loop16
 			}
@@ -738,8 +712,8 @@ loop16:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Sequence contains no element matching the predicate."), nil))
 	}
 //line sequences_terminal.kt:56:5
-	fmt.Println(_t33.String())
-	var _t34 *Item
+	fmt.Println(_t28.String())
+	var _t29 *Item
 //line sequences_terminal.kt:57:19
 loop17:
 //line sequences_terminal.kt:57:19
@@ -749,7 +723,7 @@ loop17:
 //line sequences_terminal.kt:57:19
 			if it.Name == "cup" {
 //line sequences_terminal.kt:57:19
-				_t34 = it
+				_t29 = it
 //line sequences_terminal.kt:57:19
 				break loop17
 			}
@@ -758,7 +732,7 @@ loop17:
 		break
 	}
 //line sequences_terminal.kt:57:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t34)))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t29)))
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(rt.SeqSortedBy(items, func(it *Item) int {
 //line sequences_terminal.kt:58:39
 		return -it.Price
@@ -767,11 +741,11 @@ loop17:
 		return it.Name
 	}))))
 //line sequences_terminal.kt:59:39
-	_t35 := slices.Values([]string{"b", "c", "a"})
+	_t30 := slices.Values([]string{"b", "c", "a"})
 //line sequences_terminal.kt:59:48
-	_t36 := func(yield func(string) bool) {
+	_t31 := func(yield func(string) bool) {
 //line sequences_terminal.kt:59:39
-		for _, element := range rt.SortedOrdered(rt.SeqToList(_t35)) {
+		for _, element := range rt.SortedOrdered(rt.SeqToList(_t30)) {
 //line sequences_terminal.kt:59:39
 			if !yield(element) {
 //line sequences_terminal.kt:59:39
@@ -780,56 +754,56 @@ loop17:
 		}
 	}
 //line sequences_terminal.kt:59:48
-	result_5 := ""
+	joined_3 := new(strings.Builder)
 //line sequences_terminal.kt:59:48
 	index_3 := 0
 //line sequences_terminal.kt:59:48
-	for element := range _t36 {
+	for element := range _t31 {
 //line sequences_terminal.kt:59:48
 		index_3++
 //line sequences_terminal.kt:59:48
-		result_5 += element
+		joined_3.WriteString(element)
 	}
 //line sequences_terminal.kt:59:5
-	fmt.Println(result_5)
-	_t37 := rt.SeqMap(slices.Values([]string{"x", "y"}), func(it string) string {
+	fmt.Println(joined_3.String())
+	_t32 := rt.SeqMap(slices.Values([]string{"x", "y"}), func(it string) string {
 //line sequences_terminal.kt:60:47
 		return it + it
 	})
 //line sequences_terminal.kt:60:50
-	result_6 := map[string]struct{}{}
+	result_2 := map[string]struct{}{}
 //line sequences_terminal.kt:60:50
-	for element := range _t37 {
+	for element := range _t32 {
 //line sequences_terminal.kt:60:50
-		result_6[element] = struct{}{}
+		result_2[element] = struct{}{}
 	}
 //line sequences_terminal.kt:60:5
-	fmt.Println(rt.ToString(result_6))
+	fmt.Println(rt.ToString(result_2))
 //line sequences_terminal.kt:63:5
 	func() {
 //line sequences_terminal.kt:63:5
 		defer func() {
 //line sequences_terminal.kt:63:5
-			if _t38 := recover(); _t38 != nil {
+			if _t33 := recover(); _t33 != nil {
 //line sequences_terminal.kt:63:5
-				switch e := rt.ToThrowable(_t38).(type) {
+				switch e := rt.ToThrowable(_t33).(type) {
 				case rt.NoSuchElementException:
 //line sequences_terminal.kt:66:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:63:5
-					panic(_t38)
+					panic(_t33)
 				}
 			}
 //line sequences_terminal.kt:63:5
 		}()
-		_t39 := func(_ func(int) bool) {}
+		_t34 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:64:30
 	loop18:
 //line sequences_terminal.kt:64:30
 		for {
 //line sequences_terminal.kt:64:30
-			for range _t39 {
+			for range _t34 {
 //line sequences_terminal.kt:64:30
 				break loop18
 			}
@@ -843,15 +817,15 @@ loop17:
 //line sequences_terminal.kt:68:5
 		defer func() {
 //line sequences_terminal.kt:68:5
-			if _t40 := recover(); _t40 != nil {
+			if _t35 := recover(); _t35 != nil {
 //line sequences_terminal.kt:68:5
-				switch e := rt.ToThrowable(_t40).(type) {
+				switch e := rt.ToThrowable(_t35).(type) {
 				case rt.IndexOutOfBoundsException:
 //line sequences_terminal.kt:71:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:68:5
-					panic(_t40)
+					panic(_t35)
 				}
 			}
 //line sequences_terminal.kt:68:5
@@ -881,22 +855,22 @@ loop17:
 //line sequences_terminal.kt:73:5
 		defer func() {
 //line sequences_terminal.kt:73:5
-			if _t41 := recover(); _t41 != nil {
+			if _t36 := recover(); _t36 != nil {
 //line sequences_terminal.kt:73:5
-				switch e := rt.ToThrowable(_t41).(type) {
+				switch e := rt.ToThrowable(_t36).(type) {
 				case rt.UnsupportedOperationException:
 //line sequences_terminal.kt:76:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line sequences_terminal.kt:73:5
-					panic(_t41)
+					panic(_t36)
 				}
 			}
 //line sequences_terminal.kt:73:5
 		}()
-		_t42 := func(_ func(int) bool) {}
+		_t37 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:74:30
-		all := rt.SeqToList(_t42)
+		all := rt.SeqToList(_t37)
 //line sequences_terminal.kt:74:30
 		if len(all) == 0 {
 //line sequences_terminal.kt:74:30
@@ -905,28 +879,26 @@ loop17:
 //line sequences_terminal.kt:74:30
 		accumulator := all[0]
 //line sequences_terminal.kt:74:30
-		_t43 := len(all)
+		_t38 := len(all)
 //line sequences_terminal.kt:74:30
-		for i_2 := 1; i_2 < _t43; i_2++ {
+		for i_2 := 1; i_2 < _t38; i_2++ {
 //line sequences_terminal.kt:74:30
-			_t44 := all[i_2]
-//line sequences_terminal.kt:74:30
-			accumulator = accumulator + _t44
+			accumulator = accumulator + all[i_2]
 		}
 //line sequences_terminal.kt:73:5
 	}()
 //line sequences_terminal.kt:78:5
 	defer func() {
 //line sequences_terminal.kt:78:5
-		if _t45 := recover(); _t45 != nil {
+		if _t39 := recover(); _t39 != nil {
 //line sequences_terminal.kt:78:5
-			switch e := rt.ToThrowable(_t45).(type) {
+			switch e := rt.ToThrowable(_t39).(type) {
 			case rt.IllegalArgumentException:
 //line sequences_terminal.kt:81:9
 				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line sequences_terminal.kt:78:5
-				panic(_t45)
+				panic(_t39)
 			}
 		}
 //line sequences_terminal.kt:78:5

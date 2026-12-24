@@ -26,7 +26,7 @@ func Table() {
 		fmt.Println(c.String() + " ok=" + strconv.FormatBool(len(c.Input) == c.Want))
 	}
 //line local_class.kt:10:5
-	fmt.Println(rt.Equals(newTableCase("a", 1), cases[0]))
+	fmt.Println(rt.EqualsRef(newTableCase("a", 1), cases[0]))
 	fmt.Println(newTableCase("a", 1).HashCode() == cases[0].HashCode())
 	_t1 := cases[1]
 //line local_class.kt:12:10
@@ -313,29 +313,9 @@ func (c *tableCase) HashCode() int {
 //line local_class.kt:7:5
 func (c *tableCase) Equals(other any) bool {
 //line local_class.kt:7:5
-	if c == other {
+	o, ok := other.(*tableCase)
 //line local_class.kt:7:5
-		return true
-	}
-//line local_class.kt:7:5
-	if !rt.Is[*tableCase](other) {
-//line local_class.kt:7:5
-		return false
-	}
-//line local_class.kt:7:5
-	_t1 := other.(*tableCase)
-//line local_class.kt:7:5
-	if c.Input != _t1.Input {
-//line local_class.kt:7:5
-		return false
-	}
-//line local_class.kt:7:5
-	if c.Want != _t1.Want {
-//line local_class.kt:7:5
-		return false
-	}
-//line local_class.kt:7:5
-	return true
+	return ok && (c == o || c.Input == o.Input && c.Want == o.Want)
 }
 
 //line local_class.kt:18:5
@@ -715,29 +695,9 @@ func (k *keysKey) HashCode() int {
 //line local_class.kt:130:5
 func (k *keysKey) Equals(other any) bool {
 //line local_class.kt:130:5
-	if k == other {
+	o, ok := other.(*keysKey)
 //line local_class.kt:130:5
-		return true
-	}
-//line local_class.kt:130:5
-	if !rt.Is[*keysKey](other) {
-//line local_class.kt:130:5
-		return false
-	}
-//line local_class.kt:130:5
-	_t1 := other.(*keysKey)
-//line local_class.kt:130:5
-	if k.A != _t1.A {
-//line local_class.kt:130:5
-		return false
-	}
-//line local_class.kt:130:5
-	if k.B != _t1.B {
-//line local_class.kt:130:5
-		return false
-	}
-//line local_class.kt:130:5
-	return true
+	return ok && (k == o || k.A == o.A && k.B == o.B)
 }
 
 //line local_class.kt:130:5

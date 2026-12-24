@@ -46,29 +46,9 @@ func (p *Point) HashCode() int {
 //line map_lookup_comma_ok.kt:3:1
 func (p *Point) Equals(other any) bool {
 //line map_lookup_comma_ok.kt:3:1
-	if p == other {
+	o, ok := other.(*Point)
 //line map_lookup_comma_ok.kt:3:1
-		return true
-	}
-//line map_lookup_comma_ok.kt:3:1
-	if !rt.Is[*Point](other) {
-//line map_lookup_comma_ok.kt:3:1
-		return false
-	}
-//line map_lookup_comma_ok.kt:3:1
-	_t1 := other.(*Point)
-//line map_lookup_comma_ok.kt:3:1
-	if p.X != _t1.X {
-//line map_lookup_comma_ok.kt:3:1
-		return false
-	}
-//line map_lookup_comma_ok.kt:3:1
-	if p.Y != _t1.Y {
-//line map_lookup_comma_ok.kt:3:1
-		return false
-	}
-//line map_lookup_comma_ok.kt:3:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line map_lookup_comma_ok.kt:3:1
@@ -147,10 +127,8 @@ func Doubled(inventory map[string]int, sku string) *int {
 //line map_lookup_comma_ok.kt:15:79
 		return nil
 	}
-//line map_lookup_comma_ok.kt:15:79
-	_t2 := _t1
 //line map_lookup_comma_ok.kt:15:85
-	return rt.Ptr(_t2 * 2)
+	return rt.Ptr(_t1 * 2)
 }
 
 //line map_lookup_comma_ok.kt:17:1
@@ -158,10 +136,8 @@ func PrintIfPresent(inventory map[string]int, sku string) {
 	_t1, ok := inventory[sku]
 //line map_lookup_comma_ok.kt:18:21
 	if ok {
-//line map_lookup_comma_ok.kt:18:21
-		_t2 := _t1
 //line map_lookup_comma_ok.kt:18:27
-		fmt.Println("present " + sku + "=" + strconv.Itoa(_t2))
+		fmt.Println("present " + sku + "=" + strconv.Itoa(_t1))
 	}
 }
 

@@ -14,9 +14,7 @@ type Bare int
 //line Bare.kt:4:17
 func NewBare(v int) Bare {
 //line Bare.kt:4:18
-	b := Bare(v)
-//line Bare.kt:4:17
-	return b
+	return Bare(v)
 }
 
 //line Bare.kt:4:18
@@ -40,19 +38,9 @@ func (b Bare) HashCode() int {
 //line Bare.kt:3:1
 func (b Bare) Equals(other any) bool {
 //line Bare.kt:3:1
-	if !rt.Is[Bare](other) {
+	o, ok := rt.Unboxed[Bare](other)
 //line Bare.kt:3:1
-		return false
-	}
-//line Bare.kt:3:1
-	_t1 := other.(Bare)
-//line Bare.kt:3:1
-	if int(b) != int(_t1) {
-//line Bare.kt:3:1
-		return false
-	}
-//line Bare.kt:3:1
-	return true
+	return ok && int(b) == int(o)
 }
 
 //line Bare.kt:6:1

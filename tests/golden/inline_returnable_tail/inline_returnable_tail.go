@@ -34,19 +34,7 @@ func (c Color) String() string {
 //line inline_returnable_tail.kt:4:1
 func ColorValueOf(name string) Color {
 //line inline_returnable_tail.kt:4:1
-	switch name {
-	case "RED":
-//line inline_returnable_tail.kt:4:1
-		return ColorRed
-	case "GREEN":
-//line inline_returnable_tail.kt:4:1
-		return ColorGreen
-	case "BLUE":
-//line inline_returnable_tail.kt:4:1
-		return ColorBlue
-	}
-//line inline_returnable_tail.kt:4:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line inline_returnable_tail.kt:12:1
@@ -215,22 +203,18 @@ func Bo(c bool) int {
 //line inline_returnable_tail.kt:94:27
 		_t1 = 3
 	}
-//line inline_returnable_tail.kt:94:27
-	_t2 := _t1 * 10
 //line inline_returnable_tail.kt:94:42
-	_t3 := !c
+	var _t2 int
 //line inline_returnable_tail.kt:94:42
-	var _t4 int
+	if !c {
 //line inline_returnable_tail.kt:94:42
-	if _t3 {
-//line inline_returnable_tail.kt:94:42
-		_t4 = 2
+		_t2 = 2
 	} else {
 //line inline_returnable_tail.kt:94:42
-		_t4 = 3
+		_t2 = 3
 	}
 //line inline_returnable_tail.kt:94:50
-	return _t2 + _t4
+	return _t1*10 + _t2
 }
 
 //line inline_returnable_tail.kt:96:1
@@ -274,22 +258,20 @@ func Sum(a bool, c bool) int {
 		_t1 = 3
 	}
 //line inline_returnable_tail.kt:103:53
-	_t2 := !c
-//line inline_returnable_tail.kt:103:53
-	var _t3 int
+	var _t2 int
 //line inline_returnable_tail.kt:103:53
 	if a {
 //line inline_returnable_tail.kt:103:53
-		_t3 = 1
-	} else if _t2 {
+		_t2 = 1
+	} else if !c {
 //line inline_returnable_tail.kt:103:53
-		_t3 = 2
+		_t2 = 2
 	} else {
 //line inline_returnable_tail.kt:103:53
-		_t3 = 3
+		_t2 = 3
 	}
 //line inline_returnable_tail.kt:103:69
-	return _t1 + _t3*10
+	return _t1 + _t2*10
 }
 
 //line inline_returnable_tail.kt:105:1

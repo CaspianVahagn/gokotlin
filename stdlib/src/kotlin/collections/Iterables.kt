@@ -167,16 +167,22 @@ public inline fun <T> Iterable<T>.toSet(): Set<T> {
 }
 
 public inline fun <T> Iterable<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String {
-    var result = prefix
+    val joined = StringBuilder()
+    if (prefix != "") {
+        joined.append(prefix)
+    }
     var first = true
     for (element in this) {
         if (!first) {
-            result += separator
+            joined.append(separator)
         }
         first = false
-        result += element
+        joined.append("${element}")
     }
-    return result + postfix
+    if (postfix != "") {
+        joined.append(postfix)
+    }
+    return joined.toString()
 }
 
 public inline fun <T> Iterable<T>.joinToString(
@@ -185,14 +191,20 @@ public inline fun <T> Iterable<T>.joinToString(
     postfix: String = "",
     transform: (T) -> String,
 ): String {
-    var result = prefix
+    val joined = StringBuilder()
+    if (prefix != "") {
+        joined.append(prefix)
+    }
     var first = true
     for (element in this) {
         if (!first) {
-            result += separator
+            joined.append(separator)
         }
         first = false
-        result += transform(element)
+        joined.append(transform(element))
     }
-    return result + postfix
+    if (postfix != "") {
+        joined.append(postfix)
+    }
+    return joined.toString()
 }

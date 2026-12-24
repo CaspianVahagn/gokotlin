@@ -384,10 +384,8 @@ func Mlist(d *Deep, x *int64) string {
 	var _t2 *int
 //line hoisted_args_val_reads.kt:32:71
 	if x != nil {
-//line hoisted_args_val_reads.kt:32:79
-		_t3 := d.List
 //line hoisted_args_val_reads.kt:32:84
-		*_t3 = append(*_t3, 4)
+		*d.List = append(*d.List, 4)
 //line hoisted_args_val_reads.kt:32:92
 		_t2 = rt.Ptr(1)
 	}
@@ -519,34 +517,30 @@ func NewDt(a int, b int) *Dt {
 //line hoisted_args_val_reads.kt:39:41
 func (d *Dt) Sum(x *int) int {
 //line hoisted_args_val_reads.kt:39:69
-	_t1 := NewDt(d.A, d.B)
-//line hoisted_args_val_reads.kt:39:69
-	d_1 := _t1
-//line hoisted_args_val_reads.kt:39:80
-	_t2 := d_1.A + d_1.B
+	d_1 := NewDt(d.A, d.B)
 //line hoisted_args_val_reads.kt:39:96
-	var _t3 *int
+	var _t1 *int
 //line hoisted_args_val_reads.kt:39:96
 	if x != nil {
 //line hoisted_args_val_reads.kt:39:96
-		_t4 := *x
+		_t2 := *x
 //line hoisted_args_val_reads.kt:39:102
 		Calls = 0
 //line hoisted_args_val_reads.kt:39:113
-		_t3 = rt.Ptr(_t4)
+		_t1 = rt.Ptr(_t2)
 	}
 //line hoisted_args_val_reads.kt:39:93
-	var _t5 int
+	var _t3 int
 //line hoisted_args_val_reads.kt:39:93
-	if _t3 == nil {
+	if _t1 == nil {
 //line hoisted_args_val_reads.kt:39:121
-		_t5 = 0
+		_t3 = 0
 	} else {
 //line hoisted_args_val_reads.kt:39:93
-		_t5 = *_t3
+		_t3 = *_t1
 	}
 //line hoisted_args_val_reads.kt:39:125
-	return _t2 + _t5
+	return d_1.A + d_1.B + _t3
 }
 
 //line hoisted_args_val_reads.kt:39:1
@@ -574,29 +568,9 @@ func (d *Dt) HashCode() int {
 //line hoisted_args_val_reads.kt:39:1
 func (d *Dt) Equals(other any) bool {
 //line hoisted_args_val_reads.kt:39:1
-	if d == other {
+	o, ok := other.(*Dt)
 //line hoisted_args_val_reads.kt:39:1
-		return true
-	}
-//line hoisted_args_val_reads.kt:39:1
-	if !rt.Is[*Dt](other) {
-//line hoisted_args_val_reads.kt:39:1
-		return false
-	}
-//line hoisted_args_val_reads.kt:39:1
-	_t1 := other.(*Dt)
-//line hoisted_args_val_reads.kt:39:1
-	if d.A != _t1.A {
-//line hoisted_args_val_reads.kt:39:1
-		return false
-	}
-//line hoisted_args_val_reads.kt:39:1
-	if d.B != _t1.B {
-//line hoisted_args_val_reads.kt:39:1
-		return false
-	}
-//line hoisted_args_val_reads.kt:39:1
-	return true
+	return ok && (d == o || d.A == o.A && d.B == o.B)
 }
 
 //line hoisted_args_val_reads.kt:40:1

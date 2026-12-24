@@ -129,9 +129,7 @@ func main() {
 	rt.Check(os.WriteFile(path, []byte("first\nsecond\n"), fs.FileMode(0o600)))
 	fmt.Println(FirstLine(path))
 	fmt.Println(CloseTwice(path))
-	_t1 := dir + "/u.txt"
-//line readable_go_polish.kt:120:5
-	rt.Check(os.WriteFile(_t1, []byte("four"), fs.FileMode(0o644)))
+	rt.Check(os.WriteFile(dir+"/u.txt", []byte("four"), fs.FileMode(0o644)))
 	fmt.Println(Reopened(path, dir+"/u.txt"))
 	fmt.Println(InTempDir())
 	fmt.Println(InTempSub())
@@ -142,15 +140,15 @@ func main() {
 //line readable_go_polish.kt:127:5
 		defer func() {
 //line readable_go_polish.kt:127:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line readable_go_polish.kt:127:5
-				switch rt.ToThrowable(_t2).(type) {
+				switch rt.ToThrowable(_t1).(type) {
 				case rt.NullPointerException:
 //line readable_go_polish.kt:130:9
 					fmt.Println("null body")
 				default:
 //line readable_go_polish.kt:127:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line readable_go_polish.kt:127:5
@@ -170,13 +168,9 @@ func main() {
 	n := 7
 	fmt.Println(fmt.Sprint("a", n, nil))
 	fmt.Println(fmt.Sprint())
-	_t3 := []any{Next(), Next()}
-//line readable_go_polish.kt:143:5
-	fmt.Println(fmt.Sprint(_t3...))
+	fmt.Println(fmt.Sprint([]any{Next(), Next()}...))
 	v := 1
-	_t4 := []any{v}
-//line readable_go_polish.kt:145:5
-	fmt.Println(fmt.Sprint(_t4...))
+	fmt.Println(fmt.Sprint([]any{v}...))
 	v++
 	s := "/" + strconv.Itoa(Next())
 //line readable_go_polish.kt:147:5

@@ -47,29 +47,9 @@ func (b *Book) HashCode() int {
 //line fused_chain.kt:1:1
 func (b *Book) Equals(other any) bool {
 //line fused_chain.kt:1:1
-	if b == other {
+	o, ok := other.(*Book)
 //line fused_chain.kt:1:1
-		return true
-	}
-//line fused_chain.kt:1:1
-	if !rt.Is[*Book](other) {
-//line fused_chain.kt:1:1
-		return false
-	}
-//line fused_chain.kt:1:1
-	_t1 := other.(*Book)
-//line fused_chain.kt:1:1
-	if b.Title != _t1.Title {
-//line fused_chain.kt:1:1
-		return false
-	}
-//line fused_chain.kt:1:1
-	if b.Pages != _t1.Pages {
-//line fused_chain.kt:1:1
-		return false
-	}
-//line fused_chain.kt:1:1
-	return true
+	return ok && (b == o || b.Title == o.Title && b.Pages == o.Pages)
 }
 
 //line fused_chain.kt:3:1

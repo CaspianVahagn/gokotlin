@@ -155,7 +155,7 @@ func main() {
 	items = slices.Delete(items, 0, 1)
 	fmt.Println(rt.ToString(inventory.Items))
 	fmt.Println(rt.ToString(items))
-	fmt.Println(rt.Equals(inventory.Snapshot(), inventory.Items))
+	fmt.Println(slices.Equal(inventory.Snapshot(), inventory.Items))
 //line list_copy_slices_clone.kt:66:5
 	shared := &[]int{1, 2}
 	Grow(shared)
@@ -179,7 +179,7 @@ func main() {
 	emptyMutable := append([]int{}, empty...)
 	fmt.Println(len(emptyCopy) == 0)
 	fmt.Println(len(emptyCopy))
-	fmt.Println(rt.Equals(emptyCopy, empty))
+	fmt.Println(slices.Equal(emptyCopy, empty))
 	fmt.Println(rt.ToString(emptyCopy))
 	emptyMutable = append(emptyMutable, 1)
 	fmt.Println(rt.ToString(emptyMutable))
@@ -274,16 +274,14 @@ func main() {
 	fmt.Println(rt.ToString(held))
 	bag := NewBag()
 	snap := bag.Snapshot()
-	_t4 := bag.Stuff
-//line list_copy_slices_clone.kt:141:15
-	*_t4 = append(*_t4, 2)
+	*bag.Stuff = append(*bag.Stuff, 2)
 	fmt.Println(rt.ToString(snap))
 	fmt.Println(rt.ToString(bag.Stuff))
 	nested := []*[]int{&[]int{1}, &[]int{2}}
 	nestedCopy := append([]*[]int{}, nested...)
-	_t5 := nestedCopy[0]
+	_t4 := nestedCopy[0]
 //line list_copy_slices_clone.kt:146:19
-	*_t5 = append(*_t5, 10)
+	*_t4 = append(*_t4, 10)
 	fmt.Println(rt.ToStringNulls(nested, rt.NullsAll&^0b11))
 	fmt.Println(rt.ToString(rt.Ptr(append([]int{}, rt.Values(ages)...))))
 }

@@ -55,29 +55,9 @@ func (u *User) HashCode() int {
 //line http_client.kt:7:1
 func (u *User) Equals(other any) bool {
 //line http_client.kt:7:1
-	if u == other {
+	o, ok := other.(*User)
 //line http_client.kt:7:1
-		return true
-	}
-//line http_client.kt:7:1
-	if !rt.Is[*User](other) {
-//line http_client.kt:7:1
-		return false
-	}
-//line http_client.kt:7:1
-	_t1 := other.(*User)
-//line http_client.kt:7:1
-	if u.Id != _t1.Id {
-//line http_client.kt:7:1
-		return false
-	}
-//line http_client.kt:7:1
-	if u.Name != _t1.Name {
-//line http_client.kt:7:1
-		return false
-	}
-//line http_client.kt:7:1
-	return true
+	return ok && (u == o || u.Id == o.Id && u.Name == o.Name)
 }
 
 //line http_client.kt:10:1

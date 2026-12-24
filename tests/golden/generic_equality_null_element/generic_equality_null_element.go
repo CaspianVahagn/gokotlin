@@ -134,35 +134,15 @@ func (d *DBox[T]) String() string {
 //line generic_equality_null_element.kt:36:1
 func (d *DBox[T]) HashCode() int {
 //line generic_equality_null_element.kt:36:1
-	if rt.IsNil(d.V) {
-//line generic_equality_null_element.kt:36:1
-		return 0
-	}
-//line generic_equality_null_element.kt:36:1
 	return rt.HashCodeNulls(d.V, rt.NullsAll)
 }
 
 //line generic_equality_null_element.kt:36:1
 func (d *DBox[T]) Equals(other any) bool {
 //line generic_equality_null_element.kt:36:1
-	if d == other {
+	o, ok := other.(*DBox[T])
 //line generic_equality_null_element.kt:36:1
-		return true
-	}
-//line generic_equality_null_element.kt:36:1
-	if !rt.Is[*DBox[T]](other) {
-//line generic_equality_null_element.kt:36:1
-		return false
-	}
-//line generic_equality_null_element.kt:36:1
-	_t1 := other.(*DBox[T])
-//line generic_equality_null_element.kt:36:1
-	if !rt.EqualsNulls(d.V, _t1.V, rt.NullsAll, rt.NullsAll) {
-//line generic_equality_null_element.kt:36:1
-		return false
-	}
-//line generic_equality_null_element.kt:36:1
-	return true
+	return ok && (d == o || rt.EqualsNulls(d.V, o.V, rt.NullsAll, rt.NullsAll))
 }
 
 //line generic_equality_null_element.kt:38:1
@@ -202,7 +182,7 @@ func main() {
 	fmt.Println(SameArrays([][]int{nil}, [][]int{[]int{}}))
 	fmt.Println(Hash(l))
 	fmt.Println(rt.StrInt(HashOrNull[[]int](nil)))
-	fmt.Println(rt.Equals(NewDBox[[]int](nil), NewDBox([]int{})))
+	fmt.Println(rt.EqualsRef(NewDBox[[]int](nil), NewDBox([]int{})))
 	fmt.Println(NewDBox[[]int](nil).HashCode() == NewDBox([]int{}).HashCode())
 	fmt.Println(SameOrdered("a", "a"))
 	func() {

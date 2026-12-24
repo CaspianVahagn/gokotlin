@@ -80,19 +80,7 @@ func (l Loud) Describe() string {
 //line enum_init.kt:1:1
 func LoudValueOf(name string) Loud {
 //line enum_init.kt:1:1
-	switch name {
-	case "ONE":
-//line enum_init.kt:1:1
-		return LoudOne
-	case "TWO":
-//line enum_init.kt:1:1
-		return LoudTwo
-	case "THREE":
-//line enum_init.kt:1:1
-		return LoudThree
-	}
-//line enum_init.kt:1:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Loud."+name), nil))
+	return Loud(rt.EnumOrdinal(loudNames[:], name, "Loud"))
 }
 
 //line enum_init.kt:19:1
@@ -147,16 +135,7 @@ func (q Quiet) Code() int {
 //line enum_init.kt:19:1
 func QuietValueOf(name string) Quiet {
 //line enum_init.kt:19:1
-	switch name {
-	case "A":
-//line enum_init.kt:19:1
-		return QuietA
-	case "B":
-//line enum_init.kt:19:1
-		return QuietB
-	}
-//line enum_init.kt:19:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Quiet."+name), nil))
+	return Quiet(rt.EnumOrdinal(quietNames[:], name, "Quiet"))
 }
 
 //line enum_init.kt:28:1

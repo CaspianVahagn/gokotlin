@@ -48,9 +48,7 @@ func ParseSeen(text string) (result map[string]string) {
 //line json_dsl.kt:15:12
 	}()
 //line json_dsl.kt:15:23
-	_t2 := map[string]string{}
-//line json_dsl.kt:15:23
-	m := _t2
+	m := map[string]string{}
 //line json_dsl.kt:15:23
 	rt.Check(json.Unmarshal([]byte(text), &m))
 //line json_dsl.kt:15:23
@@ -82,9 +80,7 @@ func DecodeOrder(line string) *Order {
 //line json_dsl.kt:24:1
 func Names(text string) []string {
 //line json_dsl.kt:24:46
-	_t1 := []string{}
-//line json_dsl.kt:24:46
-	l := _t1
+	l := []string{}
 //line json_dsl.kt:24:46
 	rt.Check(json.Unmarshal([]byte(text), &l))
 //line json_dsl.kt:24:74
@@ -296,9 +292,7 @@ func main() {
 		}
 //line json_dsl.kt:81:5
 	}()
-	_t10 := []int{}
-//line json_dsl.kt:82:15
-	l := _t10
+	l := []int{}
 //line json_dsl.kt:82:15
 	rt.Check(json.Unmarshal([]byte("[1,"), &l))
 }

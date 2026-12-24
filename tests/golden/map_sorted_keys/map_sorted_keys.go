@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -33,16 +34,7 @@ func (c Color) String() string {
 //line map_sorted_keys.kt:2:1
 func ColorValueOf(name string) Color {
 //line map_sorted_keys.kt:2:1
-	switch name {
-	case "RED":
-//line map_sorted_keys.kt:2:1
-		return ColorRed
-	case "GREEN":
-//line map_sorted_keys.kt:2:1
-		return ColorGreen
-	}
-//line map_sorted_keys.kt:2:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line map_sorted_keys.kt:3:1
@@ -60,6 +52,6 @@ func main() {
 //line map_sorted_keys.kt:9:5
 	fmt.Println(rt.ToString(rt.SortedKeys(map[int]struct{}{3: {}, 1: {}, 2: {}})))
 	fmt.Println(rt.ToString(rt.SortedKeys(map[Color]struct{}{ColorGreen: {}, ColorRed: {}})))
-	fmt.Println(rt.Equals(rt.SortedKeys(map[int]struct{}{}), []int{}))
+	fmt.Println(slices.Equal(rt.SortedKeys(map[int]struct{}{}), []int{}))
 	fmt.Println(rt.HasKey(rt.Keys(m), "a"))
 }

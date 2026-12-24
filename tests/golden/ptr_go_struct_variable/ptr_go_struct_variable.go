@@ -57,24 +57,9 @@ func (s Span) HashCode() int {
 //line ptr_go_struct_variable.kt:14:1
 func (s Span) Equals(other any) bool {
 //line ptr_go_struct_variable.kt:14:1
-	if !rt.Is[Span](other) {
+	o, ok := rt.Unboxed[Span](other)
 //line ptr_go_struct_variable.kt:14:1
-		return false
-	}
-//line ptr_go_struct_variable.kt:14:1
-	_t1 := other.(Span)
-//line ptr_go_struct_variable.kt:14:1
-	if s.Start != _t1.Start {
-//line ptr_go_struct_variable.kt:14:1
-		return false
-	}
-//line ptr_go_struct_variable.kt:14:1
-	if s.Stop != _t1.Stop {
-//line ptr_go_struct_variable.kt:14:1
-		return false
-	}
-//line ptr_go_struct_variable.kt:14:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
 //line ptr_go_struct_variable.kt:16:1

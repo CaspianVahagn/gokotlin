@@ -104,12 +104,10 @@ func newCommandTable() *CommandTableType {
 
 //line ../../../src/main/kotlin/CommandTable.kt:174:5
 func (ct *CommandTableType) Find(name string) *Command {
-//line ../../../src/main/kotlin/CommandTable.kt:174:40
-	_t1 := ct.Commands
 //line ../../../src/main/kotlin/CommandTable.kt:174:49
 	var first *Command
 //line ../../../src/main/kotlin/CommandTable.kt:174:49
-	for _, it := range _t1 {
+	for _, it := range ct.Commands {
 //line ../../../src/main/kotlin/CommandTable.kt:174:49
 		if name == it.Name || slices.Contains(it.Aliases, name) {
 //line ../../../src/main/kotlin/CommandTable.kt:174:49
@@ -135,20 +133,18 @@ func (ct *CommandTableType) flagText(f *Flag) string {
 
 //line ../../../src/main/kotlin/CommandTable.kt:178:13
 func (ct *CommandTableType) commandLine(c *Command) string {
-//line ../../../src/main/kotlin/CommandTable.kt:178:43
-	_t1 := "gokt " + c.Name
 //line ../../../src/main/kotlin/CommandTable.kt:178:62
-	var _t2 string
+	var _t1 string
 //line ../../../src/main/kotlin/CommandTable.kt:178:66
 	if len(c.Synopsis) == 0 {
 //line ../../../src/main/kotlin/CommandTable.kt:178:88
-		_t2 = ""
+		_t1 = ""
 	} else {
 //line ../../../src/main/kotlin/CommandTable.kt:178:96
-		_t2 = " " + c.Synopsis
+		_t1 = " " + c.Synopsis
 	}
 //line ../../../src/main/kotlin/CommandTable.kt:178:112
-	return _t1 + _t2
+	return "gokt " + c.Name + _t1
 }
 
 //line ../../../src/main/kotlin/CommandTable.kt:179:1
@@ -193,7 +189,7 @@ func (ct *CommandTableType) Usage(list []*Command) string {
 		builder.WriteString("\n")
 		_t4 := CommandTable().GlobalFlags
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
-		result := ""
+		joined := new(strings.Builder)
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
 		_t5 := len(_t4)
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
@@ -201,22 +197,20 @@ func (ct *CommandTableType) Usage(list []*Command) string {
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
 			if i > 0 {
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
-				result += ", "
+				joined.WriteString(", ")
 			}
 //line ../../../src/main/kotlin/CommandTable.kt:188:61
-			_t6 := _t4[i]
-//line ../../../src/main/kotlin/CommandTable.kt:188:61
-			result += _t6.Name
+			joined.WriteString(_t4[i].Name)
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:188:9
-		builder.WriteString("options of every command: " + result + "; `gokt <command> --help` lists the options of a command" + "\n")
+		builder.WriteString("options of every command: " + joined.String() + "; `gokt <command> --help` lists the options of a command" + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("exit codes:" + "\n")
-		for _, _t7 := range CommandTable().ExitCodes {
+		for _, _t6 := range CommandTable().ExitCodes {
 //line ../../../src/main/kotlin/CommandTable.kt:191:15
-			code := _t7.First
+			code := _t6.First
 //line ../../../src/main/kotlin/CommandTable.kt:191:21
-			text := _t7.Second
+			text := _t6.Second
 //line ../../../src/main/kotlin/CommandTable.kt:191:41
 			builder.WriteString("  " + strconv.Itoa(code) + "  " + text + "\n")
 		}
@@ -234,57 +228,53 @@ func (ct *CommandTableType) Help(c *Command) string {
 //line ../../../src/main/kotlin/CommandTable.kt:195:36
 	{
 		builder.WriteString("usage: " + CommandTable().commandLine(c) + "\n")
-		_t1 := c.Aliases
-//line ../../../src/main/kotlin/CommandTable.kt:197:13
-		if len(_t1) > 0 {
+		if len(c.Aliases) > 0 {
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-			_t2 := c.Aliases
+			_t1 := c.Aliases
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-			result := ""
+			joined := new(strings.Builder)
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-			_t3 := len(_t2)
+			_t2 := len(_t1)
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-			for i := 0; i < _t3; i++ {
+			for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
 				if i > 0 {
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-					result += ", "
+					joined.WriteString(", ")
 				}
 //line ../../../src/main/kotlin/CommandTable.kt:197:68
-				_t4 := _t2[i]
-//line ../../../src/main/kotlin/CommandTable.kt:197:68
-				result = result + "gokt " + _t4
+				joined.WriteString("gokt " + _t1[i])
 			}
 //line ../../../src/main/kotlin/CommandTable.kt:197:37
-			builder.WriteString("alias: " + result + "\n")
+			builder.WriteString("alias: " + joined.String() + "\n")
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:198:9
 		builder.WriteString("\n")
 		builder.WriteString(c.Summary + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("options:" + "\n")
-		_t5 := c.Flags
+		_t3 := c.Flags
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
-		_t6 := CommandTable().GlobalFlags
+		_t4 := CommandTable().GlobalFlags
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
-		result_1 := []*Flag{}
+		result := []*Flag{}
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
-		for _, it := range _t6 {
+		for _, it := range _t4 {
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
 			if it.Name != "--version" {
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
-				result_1 = append(result_1, it)
+				result = append(result, it)
 			}
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
-		all := make([]*Flag, 0, len(_t5)+len(result_1))
+		all := make([]*Flag, 0, len(_t3)+len(result))
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
-		for _, x := range _t5 {
+		for _, x := range _t3 {
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
 			all = append(all, x)
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
-		for _, x_1 := range result_1 {
+		for _, x_1 := range result {
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
 			all = append(all, x_1)
 		}
@@ -294,17 +284,17 @@ func (ct *CommandTableType) Help(c *Command) string {
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		_t7 := all[0]
+		_t5 := all[0]
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		width := len(CommandTable().flagText(_t7))
+		width := len(CommandTable().flagText(_t5))
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		_t8 := len(all)
+		_t6 := len(all)
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		for i := 1; i < _t8; i++ {
+		for i := 1; i < _t6; i++ {
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-			_t9 := all[i]
+			_t7 := all[i]
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-			v := len(CommandTable().flagText(_t9))
+			v := len(CommandTable().flagText(_t7))
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
 			if v > width {
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
@@ -323,19 +313,19 @@ func (ct *CommandTableType) Help(c *Command) string {
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:206:9
 		builder.WriteString("\n")
-		_t10 := c.Exit
+		_t8 := c.Exit
 //line ../../../src/main/kotlin/CommandTable.kt:207:37
-		var _t11 string
+		var _t9 string
 //line ../../../src/main/kotlin/CommandTable.kt:207:37
-		if _t10 == nil {
+		if _t8 == nil {
 //line ../../../src/main/kotlin/CommandTable.kt:207:47
-			_t11 = "0 ok, 1 project or compile error, 2 usage or internal error"
+			_t9 = "0 ok, 1 project or compile error, 2 usage or internal error"
 		} else {
 //line ../../../src/main/kotlin/CommandTable.kt:207:37
-			_t11 = *_t10
+			_t9 = *_t8
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:207:9
-		builder.WriteString("exit code: " + _t11 + "\n")
+		builder.WriteString("exit code: " + _t9 + "\n")
 	}
 //line ../../../src/main/kotlin/CommandTable.kt:208:6
 	return builder.String()

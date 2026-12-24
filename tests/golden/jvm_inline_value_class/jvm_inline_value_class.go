@@ -15,9 +15,7 @@ type Named int
 //line jvm_inline_value_class.kt:5:18
 func NewNamed(v int) Named {
 //line jvm_inline_value_class.kt:5:19
-	n := Named(v)
-//line jvm_inline_value_class.kt:5:18
-	return n
+	return Named(v)
 }
 
 //line jvm_inline_value_class.kt:5:19
@@ -41,19 +39,9 @@ func (n Named) HashCode() int {
 //line jvm_inline_value_class.kt:4:1
 func (n Named) Equals(other any) bool {
 //line jvm_inline_value_class.kt:4:1
-	if !rt.Is[Named](other) {
+	o, ok := rt.Unboxed[Named](other)
 //line jvm_inline_value_class.kt:4:1
-		return false
-	}
-//line jvm_inline_value_class.kt:4:1
-	_t1 := other.(Named)
-//line jvm_inline_value_class.kt:4:1
-	if int(n) != int(_t1) {
-//line jvm_inline_value_class.kt:4:1
-		return false
-	}
-//line jvm_inline_value_class.kt:4:1
-	return true
+	return ok && int(n) == int(o)
 }
 
 type Plain int
@@ -61,9 +49,7 @@ type Plain int
 //line jvm_inline_value_class.kt:7:18
 func NewPlain(v int) Plain {
 //line jvm_inline_value_class.kt:7:19
-	p := Plain(v)
-//line jvm_inline_value_class.kt:7:18
-	return p
+	return Plain(v)
 }
 
 //line jvm_inline_value_class.kt:7:19
@@ -87,19 +73,9 @@ func (p Plain) HashCode() int {
 //line jvm_inline_value_class.kt:7:1
 func (p Plain) Equals(other any) bool {
 //line jvm_inline_value_class.kt:7:1
-	if !rt.Is[Plain](other) {
+	o, ok := rt.Unboxed[Plain](other)
 //line jvm_inline_value_class.kt:7:1
-		return false
-	}
-//line jvm_inline_value_class.kt:7:1
-	_t1 := other.(Plain)
-//line jvm_inline_value_class.kt:7:1
-	if int(p) != int(_t1) {
-//line jvm_inline_value_class.kt:7:1
-		return false
-	}
-//line jvm_inline_value_class.kt:7:1
-	return true
+	return ok && int(p) == int(o)
 }
 
 //line jvm_inline_value_class.kt:9:1

@@ -37,11 +37,7 @@ func Chained(s string, t string) string {
 //line ../Lib.kt:14:36
 func ChainedDefaultT(s string) string {
 //line ../Lib.kt:14:36
-	_t1 := "[" + s + close_() + "]"
-//line ../Lib.kt:14:36
-	_t2 := strings.ToUpper(s)
-//line ../Lib.kt:14:36
-	return _t1 + "[" + _t2 + close_() + "]"
+	return "[" + s + close_() + "][" + strings.ToUpper(s) + close_() + "]"
 }
 
 var step = 10
@@ -55,9 +51,7 @@ func Twice(n int, r int) int {
 //line ../Lib.kt:19:28
 func TwiceDefaultR(n int) int {
 //line ../Lib.kt:19:28
-	_t1 := n + step
-//line ../Lib.kt:19:28
-	return _t1 + step
+	return n + step + step
 }
 
 //line ../Lib.kt:26:1
@@ -170,12 +164,6 @@ func Paren(s string, p string) string {
 
 //line ../Lib.kt:55:1
 func Local() string {
-//line ../Lib.kt:55:15
-	_t1 := Tagged("lib", "<lib"+close_()) + " "
-//line ../Lib.kt:55:37
-	_t2 := "[x" + close_() + "]"
-//line ../Lib.kt:55:37
-	_t3 := strings.ToUpper("x")
 //line ../Lib.kt:55:49
-	return _t1 + Chained("x", _t2+"["+_t3+close_()+"]")
+	return Tagged("lib", "<lib"+close_()) + " " + Chained("x", "[x"+close_()+"]["+strings.ToUpper("x")+close_()+"]")
 }

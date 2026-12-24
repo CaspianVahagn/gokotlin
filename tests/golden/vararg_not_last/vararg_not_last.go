@@ -13,7 +13,7 @@ import (
 
 //line vararg_not_last.kt:4:1
 func Row(tokens []string, onClick func(), block func()) {
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_not_last.kt:5:27
 	_t1 := len(tokens)
 //line vararg_not_last.kt:5:27
@@ -21,13 +21,13 @@ func Row(tokens []string, onClick func(), block func()) {
 //line vararg_not_last.kt:5:27
 		if i > 0 {
 //line vararg_not_last.kt:5:27
-			result += ","
+			joined.WriteString(",")
 		}
 //line vararg_not_last.kt:5:27
-		result += tokens[i]
+		joined.WriteString(tokens[i])
 	}
 //line vararg_not_last.kt:5:5
-	fmt.Print("row[" + result + "]")
+	fmt.Print("row[" + joined.String() + "]")
 	if onClick != nil {
 //line vararg_not_last.kt:6:26
 		onClick()
@@ -39,19 +39,17 @@ func Row(tokens []string, onClick func(), block func()) {
 
 //line vararg_not_last.kt:12:1
 func Sized(xs []int, n int) int {
-//line vararg_not_last.kt:12:52
-	_t1 := n * 10
 //line vararg_not_last.kt:12:64
 	total := 0
 //line vararg_not_last.kt:12:64
-	_t2 := len(xs)
+	_t1 := len(xs)
 //line vararg_not_last.kt:12:64
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_not_last.kt:12:64
 		total += xs[i]
 	}
 //line vararg_not_last.kt:12:69
-	return _t1 + total
+	return n*10 + total
 }
 
 //line vararg_not_last.kt:15:1
@@ -138,7 +136,7 @@ func (u *Ui) Col(parts []string, block func(*Ui)) {
 
 //line vararg_not_last.kt:50:1
 func Ui_label(u *Ui, words []string, upper bool) {
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_not_last.kt:51:19
 	_t1 := len(words)
 //line vararg_not_last.kt:51:19
@@ -146,26 +144,24 @@ func Ui_label(u *Ui, words []string, upper bool) {
 //line vararg_not_last.kt:51:19
 		if i > 0 {
 //line vararg_not_last.kt:51:19
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_not_last.kt:51:19
-		result += words[i]
+		joined.WriteString(words[i])
 	}
 //line vararg_not_last.kt:51:5
-	s := result
-	_t2 := u.Name + ":"
-//line vararg_not_last.kt:52:26
-	var _t3 string
+	s := joined.String()
+	var _t2 string
 //line vararg_not_last.kt:52:30
 	if upper {
 //line vararg_not_last.kt:52:39
-		_t3 = strings.ToUpper(s)
+		_t2 = strings.ToUpper(s)
 	} else {
 //line vararg_not_last.kt:52:56
-		_t3 = s
+		_t2 = s
 	}
 //line vararg_not_last.kt:52:5
-	fmt.Println(_t2 + _t3)
+	fmt.Println(u.Name + ":" + _t2)
 }
 
 type Box struct {
@@ -206,7 +202,7 @@ func (b *Box) Open() string {
 //line vararg_not_last.kt:60:1
 func Describe(xs []any, sep string) string {
 //line vararg_not_last.kt:60:57
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_not_last.kt:60:57
 	_t1 := len(xs)
 //line vararg_not_last.kt:60:57
@@ -214,9 +210,9 @@ func Describe(xs []any, sep string) string {
 //line vararg_not_last.kt:60:57
 		if i > 0 {
 //line vararg_not_last.kt:60:57
-			result += sep
+			joined.WriteString(sep)
 		}
-//line vararg_not_last.kt:60:57
+//line vararg_not_last.kt:60:77
 		_t2 := xs[i]
 //line vararg_not_last.kt:60:81
 		var _t3 *string
@@ -236,10 +232,10 @@ func Describe(xs []any, sep string) string {
 			_t4 = *_t3
 		}
 //line vararg_not_last.kt:60:57
-		result += _t4
+		joined.WriteString(_t4)
 	}
 //line vararg_not_last.kt:60:103
-	return result
+	return joined.String()
 }
 
 //line vararg_not_last.kt:62:1

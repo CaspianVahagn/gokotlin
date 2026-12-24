@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -106,7 +107,7 @@ func AsShapes(cs []*Circle) []Shape {
 //line generics_list_widening.kt:32:1
 func Describe(xs []any) string {
 //line generics_list_widening.kt:32:42
-	result := ""
+	joined := new(strings.Builder)
 //line generics_list_widening.kt:32:42
 	_t1 := len(xs)
 //line generics_list_widening.kt:32:42
@@ -114,13 +115,13 @@ func Describe(xs []any) string {
 //line generics_list_widening.kt:32:42
 		if i > 0 {
 //line generics_list_widening.kt:32:42
-			result += ","
+			joined.WriteString(",")
 		}
 //line generics_list_widening.kt:32:42
-		result += rt.ToString(xs[i])
+		joined.WriteString(rt.ToString(xs[i]))
 	}
 //line generics_list_widening.kt:32:59
-	return result
+	return joined.String()
 }
 
 //line generics_list_widening.kt:34:1

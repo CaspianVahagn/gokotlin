@@ -118,9 +118,7 @@ func main() {
 	fmt.Println(strconv.Itoa(echo.Code) + " " + rt.NotNilPtr(echo.Body).String())
 	_t3 := App()
 //line httptest_dsl.kt:25:22
-	_t4 := map[string]int{"a": 1}
-//line httptest_dsl.kt:25:22
-	req_3 := httptest.NewRequest("POST", "/echo", bytes.NewReader(rt.Must(json.Marshal(_t4))))
+	req_3 := httptest.NewRequest("POST", "/echo", bytes.NewReader(rt.Must(json.Marshal(map[string]int{"a": 1}))))
 //line httptest_dsl.kt:25:22
 	req_3.Header.Set("Content-Type", "application/json")
 //line httptest_dsl.kt:25:22
@@ -129,16 +127,16 @@ func main() {
 	_t3.ServeHTTP(json_, req_3)
 	fmt.Println(strconv.Itoa(json_.Code) + " " + rt.NotNilPtr(json_.Body).String())
 //line httptest_dsl.kt:28:23
-	_t5 := Guarded()
+	_t4 := Guarded()
 //line httptest_dsl.kt:28:23
 	req_4 := httptest.NewRequest("GET", "/ping", nil)
 //line httptest_dsl.kt:28:23
 	rec_4 := httptest.NewRecorder()
 //line httptest_dsl.kt:28:23
-	_t5.ServeHTTP(rec_4, req_4)
+	_t4.ServeHTTP(rec_4, req_4)
 //line httptest_dsl.kt:28:5
 	fmt.Println(rec_4.Code)
-	_t6 := Guarded()
+	_t5 := Guarded()
 //line httptest_dsl.kt:29:23
 	req_1 := httptest.NewRequest("GET", "/ping", nil)
 //line httptest_dsl.kt:29:54
@@ -146,23 +144,21 @@ func main() {
 //line httptest_dsl.kt:29:23
 	rec_5 := httptest.NewRecorder()
 //line httptest_dsl.kt:29:23
-	_t6.ServeHTTP(rec_5, req_1)
+	_t5.ServeHTTP(rec_5, req_1)
 //line httptest_dsl.kt:29:5
 	fmt.Println(rt.NotNilPtr(rec_5.Body).String())
 //line httptest_dsl.kt:31:16
-	_t7 := App()
-//line httptest_dsl.kt:31:16
-	var _t8 string
+	var _t6 string
 //line httptest_dsl.kt:31:16
 	{
 //line httptest_dsl.kt:31:16
-		srv := httptest.NewServer(_t7)
+		srv := httptest.NewServer(App())
 //line httptest_dsl.kt:31:16
 		func() {
 //line httptest_dsl.kt:31:16
 			defer srv.Close()
 			resp := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Bob")), "http.Client.Get")
-			var _t9 string
+			var _t7 string
 //line httptest_dsl.kt:33:14
 			{
 //line httptest_dsl.kt:33:14
@@ -172,17 +168,17 @@ func main() {
 //line httptest_dsl.kt:33:14
 					defer body.Close()
 //line httptest_dsl.kt:33:14
-					_t9 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
+					_t7 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:33:14
 				}()
 			}
 //line httptest_dsl.kt:31:16
-			_t8 = _t9
+			_t6 = _t7
 //line httptest_dsl.kt:31:16
 		}()
 	}
 //line httptest_dsl.kt:31:5
-	text := _t8
+	text := _t6
 //line httptest_dsl.kt:35:5
 	fmt.Println(text)
 	Tail()
@@ -191,61 +187,53 @@ func main() {
 
 //line httptest_dsl.kt:41:1
 func Tail() {
-	_t1 := App()
-//line httptest_dsl.kt:42:5
-	srv := httptest.NewServer(_t1)
+	srv := httptest.NewServer(App())
 //line httptest_dsl.kt:42:5
 	defer srv.Close()
-	_t2 := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Tail")), "http.Client.Get")
-//line httptest_dsl.kt:43:62
-	var _t3 string
+	var _t1 string
 //line httptest_dsl.kt:43:62
 	{
 //line httptest_dsl.kt:43:62
-		body := rt.NonNil(_t2.Body, "http.Response.Body")
+		body := rt.NonNil(rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Tail")), "http.Client.Get").Body, "http.Response.Body")
 //line httptest_dsl.kt:43:62
 		func() {
 //line httptest_dsl.kt:43:62
 			defer body.Close()
 //line httptest_dsl.kt:43:62
-			_t3 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
+			_t1 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:43:62
 		}()
 	}
 //line httptest_dsl.kt:43:9
-	fmt.Println(_t3)
+	fmt.Println(_t1)
 }
 
 //line httptest_dsl.kt:47:1
 func Middle() {
 	fmt.Println("before")
-	_t1 := App()
-//line httptest_dsl.kt:49:5
 	{
 //line httptest_dsl.kt:49:5
-		srv := httptest.NewServer(_t1)
+		srv := httptest.NewServer(App())
 //line httptest_dsl.kt:49:5
 		func() {
 //line httptest_dsl.kt:49:5
 			defer srv.Close()
-			_t2 := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Mid")), "http.Client.Get")
-//line httptest_dsl.kt:50:61
-			var _t3 string
+			var _t1 string
 //line httptest_dsl.kt:50:61
 			{
 //line httptest_dsl.kt:50:61
-				body := rt.NonNil(_t2.Body, "http.Response.Body")
+				body := rt.NonNil(rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Mid")), "http.Client.Get").Body, "http.Response.Body")
 //line httptest_dsl.kt:50:61
 				func() {
 //line httptest_dsl.kt:50:61
 					defer body.Close()
 //line httptest_dsl.kt:50:61
-					_t3 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
+					_t1 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line httptest_dsl.kt:50:61
 				}()
 			}
 //line httptest_dsl.kt:50:9
-			fmt.Println(_t3)
+			fmt.Println(_t1)
 //line httptest_dsl.kt:49:5
 		}()
 	}

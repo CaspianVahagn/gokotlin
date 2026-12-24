@@ -94,16 +94,7 @@ func (s State) String() string {
 //line pair_results.kt:9:1
 func StateValueOf(name string) State {
 //line pair_results.kt:9:1
-	switch name {
-	case "Children":
-//line pair_results.kt:9:1
-		return StateChildren
-	case "NoChildren":
-//line pair_results.kt:9:1
-		return StateNoChildren
-	}
-//line pair_results.kt:9:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant State."+name), nil))
+	return State(rt.EnumOrdinal(stateNames[:], name, "State"))
 }
 
 //line pair_results.kt:12:1
@@ -407,24 +398,9 @@ func (s Span) HashCode() int {
 //line pair_results.kt:91:1
 func (s Span) Equals(other any) bool {
 //line pair_results.kt:91:1
-	if !rt.Is[Span](other) {
+	o, ok := rt.Unboxed[Span](other)
 //line pair_results.kt:91:1
-		return false
-	}
-//line pair_results.kt:91:1
-	_t1 := other.(Span)
-//line pair_results.kt:91:1
-	if s.From != _t1.From {
-//line pair_results.kt:91:1
-		return false
-	}
-//line pair_results.kt:91:1
-	if s.To != _t1.To {
-//line pair_results.kt:91:1
-		return false
-	}
-//line pair_results.kt:91:1
-	return true
+	return ok && s.From == o.From && s.To == o.To
 }
 
 //line pair_results.kt:95:1
@@ -462,16 +438,7 @@ func (d Dir) Delta() (int, int) {
 //line pair_results.kt:95:1
 func DirValueOf(name string) Dir {
 //line pair_results.kt:95:1
-	switch name {
-	case "Up":
-//line pair_results.kt:95:1
-		return DirUp
-	case "Down":
-//line pair_results.kt:95:1
-		return DirDown
-	}
-//line pair_results.kt:95:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Dir."+name), nil))
+	return Dir(rt.EnumOrdinal(dirNames[:], name, "Dir"))
 }
 
 //line pair_results.kt:101:1

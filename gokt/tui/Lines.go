@@ -100,7 +100,7 @@ func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int 
 		l.Say("  " + strconv.Itoa(i+1) + ") " + labels[i])
 	}
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
-	result := ""
+	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
 	_t2 := len(defaults)
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
@@ -108,25 +108,23 @@ func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int 
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
 		if i_1 > 0 {
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
-			result += ","
+			joined.WriteString(",")
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:43:30
-		_t3 := defaults[i_1]
-//line ../../../src/main/kotlin/tui/Lines.kt:43:30
-		result += strconv.Itoa(_t3 + 1)
+		joined.WriteString(strconv.Itoa(defaults[i_1] + 1))
 	}
 //line ../../../src/main/kotlin/tui/Lines.kt:43:9
-	shown := result
+	shown := joined.String()
 	for {
 		rt.Must(fmt.Fprint(l.out, "Choose numbers 1-"+strconv.Itoa(len(labels))+" separated by commas ["+shown+"]: "))
-		_t4 := l.readLine()
+		_t3 := l.readLine()
 //line ../../../src/main/kotlin/tui/Lines.kt:46:26
-		if _t4 == nil {
+		if _t3 == nil {
 //line ../../../src/main/kotlin/tui/Lines.kt:46:40
 			return defaults
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:46:13
-		answer := *_t4
+		answer := *_t3
 		if len(answer) == 0 {
 //line ../../../src/main/kotlin/tui/Lines.kt:47:35
 			return defaults

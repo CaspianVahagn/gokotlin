@@ -52,29 +52,9 @@ func (l *Log) HashCode() int {
 //line list_contains_equality.kt:5:1
 func (l *Log) Equals(other any) bool {
 //line list_contains_equality.kt:5:1
-	if l == other {
+	o, ok := other.(*Log)
 //line list_contains_equality.kt:5:1
-		return true
-	}
-//line list_contains_equality.kt:5:1
-	if !rt.Is[*Log](other) {
-//line list_contains_equality.kt:5:1
-		return false
-	}
-//line list_contains_equality.kt:5:1
-	_t1 := other.(*Log)
-//line list_contains_equality.kt:5:1
-	if l.Stream != _t1.Stream {
-//line list_contains_equality.kt:5:1
-		return false
-	}
-//line list_contains_equality.kt:5:1
-	if l.Text != _t1.Text {
-//line list_contains_equality.kt:5:1
-		return false
-	}
-//line list_contains_equality.kt:5:1
-	return true
+	return ok && (l == o || l.Stream == o.Stream && l.Text == o.Text)
 }
 
 //line list_contains_equality.kt:5:1
@@ -111,24 +91,9 @@ func (e *Exit) HashCode() int {
 //line list_contains_equality.kt:7:1
 func (e *Exit) Equals(other any) bool {
 //line list_contains_equality.kt:7:1
-	if e == other {
+	o, ok := other.(*Exit)
 //line list_contains_equality.kt:7:1
-		return true
-	}
-//line list_contains_equality.kt:7:1
-	if !rt.Is[*Exit](other) {
-//line list_contains_equality.kt:7:1
-		return false
-	}
-//line list_contains_equality.kt:7:1
-	_t1 := other.(*Exit)
-//line list_contains_equality.kt:7:1
-	if e.Code != _t1.Code {
-//line list_contains_equality.kt:7:1
-		return false
-	}
-//line list_contains_equality.kt:7:1
-	return true
+	return ok && (e == o || e.Code == o.Code)
 }
 
 //line list_contains_equality.kt:7:1
@@ -170,16 +135,7 @@ func (l Level) String() string {
 //line list_contains_equality.kt:11:1
 func LevelValueOf(name string) Level {
 //line list_contains_equality.kt:11:1
-	switch name {
-	case "LOW":
-//line list_contains_equality.kt:11:1
-		return LevelLow
-	case "HIGH":
-//line list_contains_equality.kt:11:1
-		return LevelHigh
-	}
-//line list_contains_equality.kt:11:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line list_contains_equality.kt:13:1
@@ -243,7 +199,7 @@ loop:
 //line list_contains_equality.kt:55:34
 		for candidate := range _t1 {
 //line list_contains_equality.kt:55:34
-			if rt.Equals(candidate, _t2) {
+			if rt.EqualsRef(candidate, _t2) {
 //line list_contains_equality.kt:55:34
 				_t3 = true
 //line list_contains_equality.kt:55:34
@@ -270,11 +226,9 @@ loop:
 	fmt.Println(rt.ListContains(shapes, NewShape()))
 //line list_contains_equality.kt:72:5
 	inbox := NewInbox()
-	_t4 := inbox.Items
-//line list_contains_equality.kt:73:21
-	_t5 := L()
+	_t4 := L()
 //line list_contains_equality.kt:73:17
-	*_t4 = append(*_t4, _t5)
+	*inbox.Items = append(*inbox.Items, _t4)
 	fmt.Println(inbox.Has(L()))
 //line list_contains_equality.kt:77:5
 	fmt.Println(slices.Contains([]int{1, 2, 3}, 2))

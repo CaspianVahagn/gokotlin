@@ -51,24 +51,9 @@ func (s Segment) HashCode() int {
 //line escape_pins_rt_helpers.kt:7:1
 func (s Segment) Equals(other any) bool {
 //line escape_pins_rt_helpers.kt:7:1
-	if !rt.Is[Segment](other) {
+	o, ok := rt.Unboxed[Segment](other)
 //line escape_pins_rt_helpers.kt:7:1
-		return false
-	}
-//line escape_pins_rt_helpers.kt:7:1
-	_t1 := other.(Segment)
-//line escape_pins_rt_helpers.kt:7:1
-	if s.Start != _t1.Start {
-//line escape_pins_rt_helpers.kt:7:1
-		return false
-	}
-//line escape_pins_rt_helpers.kt:7:1
-	if s.Stop != _t1.Stop {
-//line escape_pins_rt_helpers.kt:7:1
-		return false
-	}
-//line escape_pins_rt_helpers.kt:7:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
 //line escape_pins_rt_helpers.kt:9:1

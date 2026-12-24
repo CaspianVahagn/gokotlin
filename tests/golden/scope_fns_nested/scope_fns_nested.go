@@ -18,21 +18,16 @@ func Twice(x int) int {
 func main() {
 //line scope_fns_nested.kt:3:1
 	defer rt.Uncaught()
-	_t1 := Twice(3)
-//line scope_fns_nested.kt:4:22
-	outer_1 := _t1
-	_t2 := Twice(outer_1)
+	outer_1 := Twice(3)
 //line scope_fns_nested.kt:4:5
-	a := _t2 + outer_1
+	a := Twice(outer_1) + outer_1
 //line scope_fns_nested.kt:7:5
 	fmt.Println(a)
-	_t3 := Twice(2)
-//line scope_fns_nested.kt:8:22
-	it_2 := _t3
+	it_2 := Twice(2)
 //line scope_fns_nested.kt:8:38
-	_t4 := Twice(it_2)
+	_t1 := Twice(it_2)
 //line scope_fns_nested.kt:8:5
-	b := Twice(_t4) + _t4
+	b := Twice(_t1) + _t1
 	fmt.Println(b)
 	fmt.Println("s")
 //line scope_fns_nested.kt:10:5

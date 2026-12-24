@@ -88,7 +88,7 @@ func Entries(m map[string]int) {
 
 //line expression_body_unit_inline.kt:7:1
 func Times(xs []int) {
-//line expression_body_unit_inline.kt:7:28
+//line expression_body_unit_inline.kt:7:38
 	_t1 := len(xs)
 //line expression_body_unit_inline.kt:7:28
 	for it := 0; it < _t1; it++ {

@@ -212,21 +212,19 @@ func main() {
 	result := rt.CopyInto(_t11, target, 1, 0, endIndex)
 	fmt.Println(rt.ToString(target))
 	fmt.Println(slices.Equal(result, target))
-	_t12 := []int{7, 8, 9}
-//line array_api_2.kt:62:25
-	rt.CopyInto(_t12, target, 0, 1, 3)
+	rt.CopyInto([]int{7, 8, 9}, target, 0, 1, 3)
 	fmt.Println(rt.ToString(target))
 	shift := []int{1, 2, 3, 4}
 	rt.CopyInto(shift, shift, 1, 0, 3)
 	fmt.Println(rt.ToString(shift))
 	dest := []string{"-", "-", "-"}
-	_t13 := []string{"x", "y"}
+	_t12 := []string{"x", "y"}
 //line array_api_2.kt:68:23
 	{
 //line array_api_2.kt:68:23
-		endIndex := len(_t13)
+		endIndex := len(_t12)
 //line array_api_2.kt:68:23
-		rt.CopyInto(_t13, dest, 1, 0, endIndex)
+		rt.CopyInto(_t12, dest, 1, 0, endIndex)
 	}
 //line array_api_2.kt:69:5
 	fmt.Println(rt.ToString(dest))

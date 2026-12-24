@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -33,11 +34,11 @@ func main() {
 	set[2] = struct{}{}
 	fmt.Println(rt.ToString(set))
 	fmt.Println("set=" + rt.ToString(set))
-	fmt.Println(rt.Equals(set, map[int]struct{}{2: {}, 1: {}}))
+	fmt.Println(maps.Equal(set, map[int]struct{}{2: {}, 1: {}}))
 //line print_mutable_collections.kt:25:5
 	m := map[string]int{"k": 1}
 	m["j"] = 2
 	fmt.Println(len(m))
 	fmt.Println(rt.StrInt(rt.Lookup(m, "k")))
-	fmt.Println(rt.Equals(m, map[string]int{"k": 1, "j": 2}))
+	fmt.Println(maps.Equal(m, map[string]int{"k": 1, "j": 2}))
 }

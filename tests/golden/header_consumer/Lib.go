@@ -198,29 +198,9 @@ func (c *Click) HashCode() int {
 //line ../Lib.kt:30:1
 func (c *Click) Equals(other any) bool {
 //line ../Lib.kt:30:1
-	if c == other {
+	o, ok := other.(*Click)
 //line ../Lib.kt:30:1
-		return true
-	}
-//line ../Lib.kt:30:1
-	if !rt.Is[*Click](other) {
-//line ../Lib.kt:30:1
-		return false
-	}
-//line ../Lib.kt:30:1
-	_t1 := other.(*Click)
-//line ../Lib.kt:30:1
-	if c.X != _t1.X {
-//line ../Lib.kt:30:1
-		return false
-	}
-//line ../Lib.kt:30:1
-	if c.Y != _t1.Y {
-//line ../Lib.kt:30:1
-		return false
-	}
-//line ../Lib.kt:30:1
-	return true
+	return ok && (c == o || c.X == o.X && c.Y == o.Y)
 }
 
 //line ../Lib.kt:30:1
@@ -298,29 +278,9 @@ func (p *Point) HashCode() int {
 //line ../Lib.kt:35:1
 func (p *Point) Equals(other any) bool {
 //line ../Lib.kt:35:1
-	if p == other {
+	o, ok := other.(*Point)
 //line ../Lib.kt:35:1
-		return true
-	}
-//line ../Lib.kt:35:1
-	if !rt.Is[*Point](other) {
-//line ../Lib.kt:35:1
-		return false
-	}
-//line ../Lib.kt:35:1
-	_t1 := other.(*Point)
-//line ../Lib.kt:35:1
-	if p.X != _t1.X {
-//line ../Lib.kt:35:1
-		return false
-	}
-//line ../Lib.kt:35:1
-	if p.Y != _t1.Y {
-//line ../Lib.kt:35:1
-		return false
-	}
-//line ../Lib.kt:35:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line ../Lib.kt:35:1
@@ -477,18 +437,14 @@ func newRegistry() *RegistryType {
 	registryValue = r
 	r.names = &[]string{}
 //line ../Lib.kt:72:9
-	_t1 := r.names
-//line ../Lib.kt:72:9
-	*_t1 = append(*_t1, "boot")
+	*r.names = append(*r.names, "boot")
 //line ../Lib.kt:68:1
 	return r
 }
 
 //line ../Lib.kt:75:5
 func (r *RegistryType) Add(n string) {
-	_t1 := r.names
-//line ../Lib.kt:76:9
-	*_t1 = append(*_t1, n)
+	*r.names = append(*r.names, n)
 }
 
 //line ../Lib.kt:79:19
@@ -623,16 +579,7 @@ func colorGreenWarm(c Color) bool {
 //line ../Lib.kt:99:1
 func ColorValueOf(name string) Color {
 //line ../Lib.kt:99:1
-	switch name {
-	case "RED":
-//line ../Lib.kt:99:1
-		return ColorRed
-	case "GREEN":
-//line ../Lib.kt:99:1
-		return ColorGreen
-	}
-//line ../Lib.kt:99:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant lib.Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "lib.Color"))
 }
 
 //line ../Lib.kt:108:1

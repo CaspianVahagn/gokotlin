@@ -57,19 +57,7 @@ func (c Color) IsWarm() bool {
 //line enums.kt:1:1
 func ColorValueOf(name string) Color {
 //line enums.kt:1:1
-	switch name {
-	case "RED":
-//line enums.kt:1:1
-		return ColorRed
-	case "GREEN":
-//line enums.kt:1:1
-		return ColorGreen
-	case "DARK_BLUE":
-//line enums.kt:1:1
-		return ColorDarkBlue
-	}
-//line enums.kt:1:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line enums.kt:8:1
@@ -129,16 +117,7 @@ func (l Level) Shout() string {
 //line enums.kt:8:1
 func LevelValueOf(name string) Level {
 //line enums.kt:8:1
-	switch name {
-	case "LOW":
-//line enums.kt:8:1
-		return LevelLow
-	case "HIGH":
-//line enums.kt:8:1
-		return LevelHigh
-	}
-//line enums.kt:8:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line enums.kt:14:1
@@ -165,16 +144,7 @@ func (p Plain) String() string {
 //line enums.kt:14:1
 func PlainValueOf(name string) Plain {
 //line enums.kt:14:1
-	switch name {
-	case "A":
-//line enums.kt:14:1
-		return PlainA
-	case "B":
-//line enums.kt:14:1
-		return PlainB
-	}
-//line enums.kt:14:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Plain."+name), nil))
+	return Plain(rt.EnumOrdinal(plainNames[:], name, "Plain"))
 }
 
 //line enums.kt:16:1
@@ -210,16 +180,7 @@ func (t Tag) String() string {
 //line enums.kt:16:1
 func TagValueOf(name string) Tag {
 //line enums.kt:16:1
-	switch name {
-	case "ALPHA":
-//line enums.kt:16:1
-		return TagAlpha
-	case "BETA":
-//line enums.kt:16:1
-		return TagBeta
-	}
-//line enums.kt:16:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Tag."+name), nil))
+	return Tag(rt.EnumOrdinal(tagNames[:], name, "Tag"))
 }
 
 //line enums.kt:22:1
@@ -273,16 +234,7 @@ func (d Dir) IsDescribe_() {}
 //line enums.kt:27:1
 func DirValueOf(name string) Dir {
 //line enums.kt:27:1
-	switch name {
-	case "NORTH":
-//line enums.kt:27:1
-		return DirNorth
-	case "SOUTH":
-//line enums.kt:27:1
-		return DirSouth
-	}
-//line enums.kt:27:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Dir."+name), nil))
+	return Dir(rt.EnumOrdinal(dirNames[:], name, "Dir"))
 }
 
 //line enums.kt:33:1
@@ -359,22 +311,8 @@ func main() {
 //line enums.kt:75:27
 		result = append(result, it.String())
 	}
-//line enums.kt:75:43
-	result_1 := ""
-//line enums.kt:75:43
-	_t2 := len(result)
-//line enums.kt:75:43
-	for i := 0; i < _t2; i++ {
-//line enums.kt:75:43
-		if i > 0 {
-//line enums.kt:75:43
-			result_1 += ","
-		}
-//line enums.kt:75:43
-		result_1 += result[i]
-	}
 //line enums.kt:75:5
-	fmt.Println(result_1)
+	fmt.Println(strings.Join(result, ","))
 //line enums.kt:77:5
 	var d Describe = DirSouth
 	fmt.Println(d.Describe())

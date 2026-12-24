@@ -146,6 +146,23 @@ func EqPtr[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
+// EqPtrDouble is EqPtr of two `Double?` in the `equals` of a data class (P-475): equal as Kotlin's boxed values are (EqDouble: NaN equals NaN, 0.0 is not
+// -0.0), which is what their hashes say. `a == b` of two `Double?` elsewhere is IEEE (EqPtr).
+func EqPtrDouble(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return EqDouble(*a, *b)
+}
+
+// EqPtrFloat is EqPtrDouble of two `Float?`.
+func EqPtrFloat(a, b *float32) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return EqFloat(*a, *b)
+}
+
 // EqVal is `a == v` of a nullable value and a value.
 func EqVal[T comparable](a *T, v T) bool { return a != nil && *a == v }
 

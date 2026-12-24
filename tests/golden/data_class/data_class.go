@@ -47,29 +47,9 @@ func (p *P) HashCode() int {
 //line data_class.kt:1:1
 func (p *P) Equals(other any) bool {
 //line data_class.kt:1:1
-	if p == other {
+	o, ok := other.(*P)
 //line data_class.kt:1:1
-		return true
-	}
-//line data_class.kt:1:1
-	if !rt.Is[*P](other) {
-//line data_class.kt:1:1
-		return false
-	}
-//line data_class.kt:1:1
-	_t1 := other.(*P)
-//line data_class.kt:1:1
-	if p.X != _t1.X {
-//line data_class.kt:1:1
-		return false
-	}
-//line data_class.kt:1:1
-	if p.Y != _t1.Y {
-//line data_class.kt:1:1
-		return false
-	}
-//line data_class.kt:1:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 type Named struct {
@@ -98,29 +78,9 @@ func (n *Named) String() string {
 //line data_class.kt:4:1
 func (n *Named) HashCode() int {
 //line data_class.kt:4:1
-	var result int
+	result := rt.HashPtr(n.Name, rt.HashString)
 //line data_class.kt:4:1
-	if n.Name == nil {
-//line data_class.kt:4:1
-		result = 0
-	} else {
-//line data_class.kt:4:1
-		result = rt.HashString(*n.Name)
-	}
-//line data_class.kt:4:1
-	_t1 := result * 31
-//line data_class.kt:4:1
-	var _t2 int
-//line data_class.kt:4:1
-	if n.Score == nil {
-//line data_class.kt:4:1
-		_t2 = 0
-	} else {
-//line data_class.kt:4:1
-		_t2 = rt.HashInt(*n.Score)
-	}
-//line data_class.kt:4:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashPtr(n.Score, rt.HashInt)
 //line data_class.kt:4:1
 	return result
 }
@@ -128,29 +88,9 @@ func (n *Named) HashCode() int {
 //line data_class.kt:4:1
 func (n *Named) Equals(other any) bool {
 //line data_class.kt:4:1
-	if n == other {
+	o, ok := other.(*Named)
 //line data_class.kt:4:1
-		return true
-	}
-//line data_class.kt:4:1
-	if !rt.Is[*Named](other) {
-//line data_class.kt:4:1
-		return false
-	}
-//line data_class.kt:4:1
-	_t1 := other.(*Named)
-//line data_class.kt:4:1
-	if !rt.EqPtr(n.Name, _t1.Name) {
-//line data_class.kt:4:1
-		return false
-	}
-//line data_class.kt:4:1
-	if !rt.EqPtr(n.Score, _t1.Score) {
-//line data_class.kt:4:1
-		return false
-	}
-//line data_class.kt:4:1
-	return true
+	return ok && (n == o || rt.EqPtr(n.Name, o.Name) && rt.EqPtr(n.Score, o.Score))
 }
 
 type Line struct {
@@ -189,29 +129,9 @@ func (l *Line) HashCode() int {
 //line data_class.kt:7:1
 func (l *Line) Equals(other any) bool {
 //line data_class.kt:7:1
-	if l == other {
+	o, ok := other.(*Line)
 //line data_class.kt:7:1
-		return true
-	}
-//line data_class.kt:7:1
-	if !rt.Is[*Line](other) {
-//line data_class.kt:7:1
-		return false
-	}
-//line data_class.kt:7:1
-	_t1 := other.(*Line)
-//line data_class.kt:7:1
-	if !rt.Equals(l.From, _t1.From) {
-//line data_class.kt:7:1
-		return false
-	}
-//line data_class.kt:7:1
-	if !rt.Equals(l.To, _t1.To) {
-//line data_class.kt:7:1
-		return false
-	}
-//line data_class.kt:7:1
-	return true
+	return ok && (l == o || rt.EqualsRef(l.From, o.From) && rt.EqualsRef(l.To, o.To))
 }
 
 type Tagged struct {
@@ -245,24 +165,9 @@ func (t *Tagged) HashCode() int {
 //line data_class.kt:10:1
 func (t *Tagged) Equals(other any) bool {
 //line data_class.kt:10:1
-	if t == other {
+	o, ok := other.(*Tagged)
 //line data_class.kt:10:1
-		return true
-	}
-//line data_class.kt:10:1
-	if !rt.Is[*Tagged](other) {
-//line data_class.kt:10:1
-		return false
-	}
-//line data_class.kt:10:1
-	_t1 := other.(*Tagged)
-//line data_class.kt:10:1
-	if t.Id != _t1.Id {
-//line data_class.kt:10:1
-		return false
-	}
-//line data_class.kt:10:1
-	return true
+	return ok && (t == o || t.Id == o.Id)
 }
 
 //line data_class.kt:15:1
@@ -302,29 +207,9 @@ func (m *Measure) HashCode() int {
 //line data_class.kt:15:1
 func (m *Measure) Equals(other any) bool {
 //line data_class.kt:15:1
-	if m == other {
+	o, ok := other.(*Measure)
 //line data_class.kt:15:1
-		return true
-	}
-//line data_class.kt:15:1
-	if !rt.Is[*Measure](other) {
-//line data_class.kt:15:1
-		return false
-	}
-//line data_class.kt:15:1
-	_t1 := other.(*Measure)
-//line data_class.kt:15:1
-	if !rt.EqDouble(m.V, _t1.V) {
-//line data_class.kt:15:1
-		return false
-	}
-//line data_class.kt:15:1
-	if !rt.EqFloat(m.F, _t1.F) {
-//line data_class.kt:15:1
-		return false
-	}
-//line data_class.kt:15:1
-	return true
+	return ok && (m == o || rt.EqDouble(m.V, o.V) && rt.EqFloat(m.F, o.F))
 }
 
 //line data_class.kt:17:1
@@ -333,40 +218,40 @@ func main() {
 	defer rt.Uncaught()
 	p := NewP(1, 2)
 	fmt.Println(p.String())
-	fmt.Println(rt.Equals(p, NewP(1, 2)))
+	fmt.Println(rt.EqualsRef(p, NewP(1, 2)))
 	fmt.Println(p == NewP(1, 2))
-	fmt.Println(!rt.Equals(p, NewP(2, 2)))
+	fmt.Println(!rt.EqualsRef(p, NewP(2, 2)))
 	q := p.Copy(p.X, 5)
 	fmt.Println(q.String())
 	fmt.Println(p.String())
 	fmt.Println(q == p)
-	fmt.Println(rt.Equals(p.Copy(p.X, p.Y), p))
+	fmt.Println(rt.EqualsRef(p.Copy(p.X, p.Y), p))
 	a := p.X
 //line data_class.kt:28:13
 	b := p.Y
 	fmt.Println(a + b)
-	fmt.Println(rt.Equals(NewNamed(rt.Ptr("ann"), rt.Ptr(3)), NewNamed(rt.Ptr("ann"), rt.Ptr(3))))
-	fmt.Println(rt.Equals(NewNamed(nil, nil), NewNamed(nil, nil)))
+	fmt.Println(rt.EqualsRef(NewNamed(rt.Ptr("ann"), rt.Ptr(3)), NewNamed(rt.Ptr("ann"), rt.Ptr(3))))
+	fmt.Println(rt.EqualsRef(NewNamed(nil, nil), NewNamed(nil, nil)))
 	fmt.Println(NewNamed(nil, nil).String())
 	fmt.Println(NewNamed(rt.Ptr("bob"), nil).String())
-	fmt.Println(rt.Equals(NewNamed(rt.Ptr("bob"), nil), NewNamed(rt.Ptr("bob"), rt.Ptr(1))))
-	fmt.Println(rt.Equals(NewNamed(rt.Ptr("bob"), rt.Ptr(1)), NewNamed(rt.Ptr("bob"), rt.Ptr(1))))
+	fmt.Println(rt.EqualsRef(NewNamed(rt.Ptr("bob"), nil), NewNamed(rt.Ptr("bob"), rt.Ptr(1))))
+	fmt.Println(rt.EqualsRef(NewNamed(rt.Ptr("bob"), rt.Ptr(1)), NewNamed(rt.Ptr("bob"), rt.Ptr(1))))
 	line := NewLine(NewP(0, 0), NewP(3, 4))
 	fmt.Println(line.String())
-	fmt.Println(rt.Equals(line, NewLine(NewP(0, 0), NewP(3, 4))))
+	fmt.Println(rt.EqualsRef(line, NewLine(NewP(0, 0), NewP(3, 4))))
 	fmt.Println(line.To.X)
 	fmt.Println(NewTagged(7).String())
-	fmt.Println(rt.Equals(NewTagged(7), NewTagged(7)))
+	fmt.Println(rt.EqualsRef(NewTagged(7), NewTagged(7)))
 	fmt.Println(NewP(1, 2).HashCode())
 	fmt.Println(p.HashCode() == NewP(1, 2).HashCode())
 	zero := 0.0
 	nan := zero / zero
-	fmt.Println(rt.Equals(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
-	fmt.Println(!rt.Equals(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
-	fmt.Println(rt.Equals(NewMeasure(0.0, 0.0), NewMeasure(-zero, 0.0)))
-	fmt.Println(rt.Equals(NewMeasure(1.0, 0.0), NewMeasure(1.0, float32(math.Copysign(0, -1)))))
-	fmt.Println(rt.Equals(NewMeasure(1.5, 2.5), NewMeasure(1.5, 2.5)))
-	fmt.Println(rt.Equals(NewMeasure(nan, 0.0), NewMeasure(1.0, 0.0)))
+	fmt.Println(rt.EqualsRef(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
+	fmt.Println(!rt.EqualsRef(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
+	fmt.Println(rt.EqualsRef(NewMeasure(0.0, 0.0), NewMeasure(-zero, 0.0)))
+	fmt.Println(rt.EqualsRef(NewMeasure(1.0, 0.0), NewMeasure(1.0, float32(math.Copysign(0, -1)))))
+	fmt.Println(rt.EqualsRef(NewMeasure(1.5, 2.5), NewMeasure(1.5, 2.5)))
+	fmt.Println(rt.EqualsRef(NewMeasure(nan, 0.0), NewMeasure(1.0, 0.0)))
 	fmt.Println(nan == nan)
 	fmt.Println(zero == -zero)
 }

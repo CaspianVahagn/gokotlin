@@ -140,9 +140,7 @@ func NewCounter(start int) *Counter {
 //line ../Lib.kt:48:14
 	c := &Counter{Count: start}
 //line ../Lib.kt:55:9
-	_t1 := start >= 0
-//line ../Lib.kt:55:9
-	if !_t1 {
+	if start < 0 {
 //line ../Lib.kt:55:9
 		panic(rt.NewIllegalArgumentException(rt.Ptr("Failed requirement."), nil))
 	}

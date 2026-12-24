@@ -359,8 +359,8 @@ class TryShapes(
      *
      * P-291 (X8): a Go method whose `error` the block drops is deferred as well, Go drops a deferred call's results: the `fResult` twin as a statement
      * (`rows.closeResult()`, `recv = "pointer"`, `asResult`, no value result) and the call alone in a `try` whose only catch is an empty `catch (_: Throwable)`
-     * ([droppedError]). The receiver may then also be a Go interface when it is a local `val` that holds `x!!` (`val body = resp.body!!`): the check made it a
-     * non-nil interface, so registering `body.Close` cannot panic.
+     * ([droppedError]). The receiver may then also be a Go interface when it is a local `val` that holds `x!!` (`val body = resp.body!!`) or a checked read of a
+     * value that the binding declares non-null (`val body = resp.body`, `rt.NonNil`, P-463): the check made it a non-nil interface, so registering `body.Close` cannot panic.
      *
      * IrToGo checks the Go of the block as well: one statement `x.M()` (or `_ = x.M()`) with no arguments.
      */
@@ -442,14 +442,17 @@ class TryShapes(
     }
 
     /**
-     * See [deferredCall]: [owner] is a local `val` whose initializer is `x!!` and [callee] a method of the Go interface (`recv = "interface"`) that returns only an
+     * See [deferredCall]: [owner] is a local `val` whose initializer is `x!!`, or a call or property read of a binding whose one result is checked for nil (P-463: the
+     * stub's `nonNull`; a result that is trusted without a check, P-320, is not), and [callee] a method of the Go interface (`recv = "interface"`) that returns only an
      * `error`. Not a parameter: a Go caller may pass a nil interface for a non-null one.
      */
     private fun checkedInterface(owner: IrValueDeclaration, callee: IrSimpleFunction): Boolean {
         val v = owner as? IrVariable ?: return false
         val init = v.initializer as? IrCall ?: return false
         val f = init.symbol.owner
-        val notNull = f.name.asString() == "CHECK_NOT_NULL" && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir"
+        val notNull = f.name.asString() == "CHECK_NOT_NULL" && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir" ||
+            // P-463: `rt.NonNil` around the read of the one result, which is not nullable
+            !init.type.isMarkedNullable() && GoStub.ofFunction(f)?.let { 0 in it.nonNull && it.results <= 1 && !it.asResult } == true
         val stub = GoStub.ofFunction(callee) ?: return false
         return notNull && stub.recv == "interface" && stub.via.isEmpty() && stub.error && !stub.asResult && stub.results == 0 && stub.nonNull.isEmpty()
     }

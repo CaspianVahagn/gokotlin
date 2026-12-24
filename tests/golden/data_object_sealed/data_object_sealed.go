@@ -72,24 +72,9 @@ func (o *ResultOk) HashCode() int {
 //line data_object_sealed.kt:2:5
 func (o *ResultOk) Equals(other any) bool {
 //line data_object_sealed.kt:2:5
-	if o == other {
+	that, ok := other.(*ResultOk)
 //line data_object_sealed.kt:2:5
-		return true
-	}
-//line data_object_sealed.kt:2:5
-	if !rt.Is[*ResultOk](other) {
-//line data_object_sealed.kt:2:5
-		return false
-	}
-//line data_object_sealed.kt:2:5
-	_t1 := other.(*ResultOk)
-//line data_object_sealed.kt:2:5
-	if o.Value != _t1.Value {
-//line data_object_sealed.kt:2:5
-		return false
-	}
-//line data_object_sealed.kt:2:5
-	return true
+	return ok && (o == that || o.Value == that.Value)
 }
 
 //line data_object_sealed.kt:3:5

@@ -129,147 +129,135 @@ func main() {
 		_t4 = "hello"
 	} else {
 //line stdlib_gaps_q610.kt:17:21
-		_t5 := strutil.CharAt("hello", 0)
-//line stdlib_gaps_q610.kt:17:21
-		_t4 = string(unicode.ToUpper(_t5)) + "hello"[len(string(strutil.CharAt("hello", 0))):]
+		_t4 = string(unicode.ToUpper(strutil.CharAt("hello", 0))) + "hello"[len(string(strutil.CharAt("hello", 0))):]
 	}
 //line stdlib_gaps_q610.kt:17:5
 	fmt.Println(_t4)
-	var _t6 string
+	var _t5 string
 //line stdlib_gaps_q610.kt:18:21
 	if len("world") == 0 {
 //line stdlib_gaps_q610.kt:18:21
-		_t6 = "world"
+		_t5 = "world"
 	} else {
 //line stdlib_gaps_q610.kt:18:21
-		_t7 := strutil.CharAt("world", 0)
-//line stdlib_gaps_q610.kt:18:21
-		_t6 = strings.ToUpper(string(_t7)) + "world"[len(string(strutil.CharAt("world", 0))):]
+		_t5 = strings.ToUpper(string(strutil.CharAt("world", 0))) + "world"[len(string(strutil.CharAt("world", 0))):]
 	}
 //line stdlib_gaps_q610.kt:18:5
-	fmt.Println(_t6)
-	var _t8 string
+	fmt.Println(_t5)
+	var _t6 string
 //line stdlib_gaps_q610.kt:19:16
 	if len("") == 0 {
 //line stdlib_gaps_q610.kt:19:16
-		_t8 = ""
+		_t6 = ""
 	} else {
 //line stdlib_gaps_q610.kt:19:16
-		_t9 := strutil.CharAt("", 0)
-//line stdlib_gaps_q610.kt:19:16
-		_t8 = string(unicode.ToUpper(_t9)) + ""[len(string(strutil.CharAt("", 0))):]
+		_t6 = string(unicode.ToUpper(strutil.CharAt("", 0))) + ""[len(string(strutil.CharAt("", 0))):]
 	}
 //line stdlib_gaps_q610.kt:19:5
-	fmt.Println(_t8)
+	fmt.Println(_t6)
 //line stdlib_gaps_q610.kt:21:21
-	var _t10 string
+	var _t7 string
 //line stdlib_gaps_q610.kt:21:21
 	if len("hello") == 0 {
 //line stdlib_gaps_q610.kt:21:21
-		_t10 = "hello"
+		_t7 = "hello"
 	} else {
 //line stdlib_gaps_q610.kt:21:21
-		_t11 := strutil.CharAt("hello", 0)
+		_t8 := strutil.CharAt("hello", 0)
 //line stdlib_gaps_q610.kt:21:43
-		var _t12 string
+		var _t9 string
 //line stdlib_gaps_q610.kt:21:43
-		if _t11 == '\u00df' {
+		if _t8 == '\u00df' {
 //line stdlib_gaps_q610.kt:21:43
-			_t12 = "SS"
+			_t9 = "SS"
 		} else {
 //line stdlib_gaps_q610.kt:21:43
-			_t12 = string(unicode.ToUpper(_t11))
+			_t9 = string(unicode.ToUpper(_t8))
 		}
 //line stdlib_gaps_q610.kt:21:21
-		_t10 = _t12 + "hello"[len(string(strutil.CharAt("hello", 0))):]
+		_t7 = _t9 + "hello"[len(string(strutil.CharAt("hello", 0))):]
 	}
 //line stdlib_gaps_q610.kt:21:5
-	fmt.Println(_t10)
-	var _t13 string
+	fmt.Println(_t7)
+	var _t10 string
 //line stdlib_gaps_q610.kt:22:20
 	if len("\u00e9lan") == 0 {
 //line stdlib_gaps_q610.kt:22:20
-		_t13 = "\u00e9lan"
+		_t10 = "\u00e9lan"
 	} else {
 //line stdlib_gaps_q610.kt:22:20
-		_t14 := strutil.CharAt("\u00e9lan", 0)
-//line stdlib_gaps_q610.kt:22:20
-		_t13 = string(unicode.ToUpper(_t14)) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
+		_t10 = string(unicode.ToUpper(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
 	}
 //line stdlib_gaps_q610.kt:22:5
-	fmt.Println(_t13)
-	var _t15 string
+	fmt.Println(_t10)
+	var _t11 string
 //line stdlib_gaps_q610.kt:23:20
 	if len("\u00e9lan") == 0 {
 //line stdlib_gaps_q610.kt:23:20
-		_t15 = "\u00e9lan"
+		_t11 = "\u00e9lan"
 	} else {
 //line stdlib_gaps_q610.kt:23:20
-		_t16 := strutil.CharAt("\u00e9lan", 0)
-//line stdlib_gaps_q610.kt:23:20
-		_t15 = strings.ToUpper(string(_t16)) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
+		_t11 = strings.ToUpper(string(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
 	}
 //line stdlib_gaps_q610.kt:23:5
-	fmt.Println(_t15)
-	var _t17 string
+	fmt.Println(_t11)
+	var _t12 string
 //line stdlib_gaps_q610.kt:24:18
 	if len("\u00dfx") == 0 {
 //line stdlib_gaps_q610.kt:24:18
-		_t17 = "\u00dfx"
+		_t12 = "\u00dfx"
 	} else {
 //line stdlib_gaps_q610.kt:24:18
-		_t18 := strutil.CharAt("\u00dfx", 0)
+		_t13 := strutil.CharAt("\u00dfx", 0)
 //line stdlib_gaps_q610.kt:24:40
-		var _t19 string
+		var _t14 string
 //line stdlib_gaps_q610.kt:24:40
-		if _t18 == '\u00df' {
+		if _t13 == '\u00df' {
 //line stdlib_gaps_q610.kt:24:40
-			_t19 = "SS"
+			_t14 = "SS"
 		} else {
 //line stdlib_gaps_q610.kt:24:40
-			_t19 = string(unicode.ToUpper(_t18))
+			_t14 = string(unicode.ToUpper(_t13))
 		}
 //line stdlib_gaps_q610.kt:24:18
-		_t17 = _t19 + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
+		_t12 = _t14 + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
 	}
 //line stdlib_gaps_q610.kt:24:5
-	fmt.Println(_t17)
-	var _t20 string
+	fmt.Println(_t12)
+	var _t15 string
 //line stdlib_gaps_q610.kt:25:18
 	if len("\u00dfx") == 0 {
 //line stdlib_gaps_q610.kt:25:18
-		_t20 = "\u00dfx"
+		_t15 = "\u00dfx"
 	} else {
 //line stdlib_gaps_q610.kt:25:18
-		_t21 := strutil.CharAt("\u00dfx", 0)
-//line stdlib_gaps_q610.kt:25:18
-		_t20 = string(unicode.ToUpper(_t21)) + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
+		_t15 = string(unicode.ToUpper(strutil.CharAt("\u00dfx", 0))) + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
 	}
 //line stdlib_gaps_q610.kt:25:5
-	fmt.Println(_t20)
+	fmt.Println(_t15)
 	fmt.Println("SS")
 	fmt.Println(string(unicode.ToLower('A')))
 	fmt.Println("i\u0307")
 //line stdlib_gaps_q610.kt:31:5
 	fmt.Println(rt.ToString(append([]rune{}, []rune("abc")...)))
 //line stdlib_gaps_q610.kt:34:5
-	_t22 := strings.Split("x,y", ",")
+	_t16 := strings.Split("x,y", ",")
 //line stdlib_gaps_q610.kt:34:10
-	a := _t22[0]
+	a := _t16[0]
 //line stdlib_gaps_q610.kt:34:13
-	b := _t22[1]
+	b := _t16[1]
 	fmt.Println(a + b)
-	_t23 := []int{1, 2, 3, 4, 5}
+	_t17 := []int{1, 2, 3, 4, 5}
 //line stdlib_gaps_q610.kt:36:10
-	p := _t23[0]
+	p := _t17[0]
 //line stdlib_gaps_q610.kt:36:13
-	q := _t23[1]
+	q := _t17[1]
 //line stdlib_gaps_q610.kt:36:16
-	r := _t23[2]
+	r := _t17[2]
 //line stdlib_gaps_q610.kt:36:19
-	s4 := _t23[3]
+	s4 := _t17[3]
 //line stdlib_gaps_q610.kt:36:23
-	t := _t23[4]
+	t := _t17[4]
 	fmt.Println(p + q + r + s4 + t)
 //line stdlib_gaps_q610.kt:40:5
 	fmt.Println(rt.FormatDouble(math.NaN()))

@@ -98,9 +98,7 @@ func (w *WorkTest) AnAssertionInAChildFailsTheTest() {
 //line work_test.kt:24:9
 		e := thrown
 //line work_test.kt:31:9
-		_t2 := rt.Is[rt.AssertionError](e)
-//line work_test.kt:31:9
-		if !_t2 {
+		if !rt.Is[rt.AssertionError](e) {
 //line work_test.kt:31:9
 			panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 		}

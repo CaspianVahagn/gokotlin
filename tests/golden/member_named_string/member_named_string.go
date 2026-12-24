@@ -180,29 +180,9 @@ func (t *Tag) HashCode() int {
 //line member_named_string.kt:17:1
 func (t *Tag) Equals(other any) bool {
 //line member_named_string.kt:17:1
-	if t == other {
+	o, ok := other.(*Tag)
 //line member_named_string.kt:17:1
-		return true
-	}
-//line member_named_string.kt:17:1
-	if !rt.Is[*Tag](other) {
-//line member_named_string.kt:17:1
-		return false
-	}
-//line member_named_string.kt:17:1
-	_t1 := other.(*Tag)
-//line member_named_string.kt:17:1
-	if t.String_ != _t1.String_ {
-//line member_named_string.kt:17:1
-		return false
-	}
-//line member_named_string.kt:17:1
-	if t.N != _t1.N {
-//line member_named_string.kt:17:1
-		return false
-	}
-//line member_named_string.kt:17:1
-	return true
+	return ok && (t == o || t.String_ == o.String_ && t.N == o.N)
 }
 
 //line member_named_string.kt:18:1
@@ -211,9 +191,7 @@ type Name string
 //line member_named_string.kt:18:28
 func NewName(string_ string) Name {
 //line member_named_string.kt:18:29
-	n := Name(string_)
-//line member_named_string.kt:18:28
-	return n
+	return Name(string_)
 }
 
 //line member_named_string.kt:18:29
@@ -237,19 +215,9 @@ func (n Name) HashCode() int {
 //line member_named_string.kt:18:1
 func (n Name) Equals(other any) bool {
 //line member_named_string.kt:18:1
-	if !rt.Is[Name](other) {
+	o, ok := rt.Unboxed[Name](other)
 //line member_named_string.kt:18:1
-		return false
-	}
-//line member_named_string.kt:18:1
-	_t1 := other.(Name)
-//line member_named_string.kt:18:1
-	if string(n) != string(_t1) {
-//line member_named_string.kt:18:1
-		return false
-	}
-//line member_named_string.kt:18:1
-	return true
+	return ok && string(n) == string(o)
 }
 
 //line member_named_string.kt:19:1
@@ -282,16 +250,7 @@ func (m Mode) String_() string {
 //line member_named_string.kt:19:1
 func ModeValueOf(name string) Mode {
 //line member_named_string.kt:19:1
-	switch name {
-	case "ON":
-//line member_named_string.kt:19:1
-		return ModeOn
-	case "OFF":
-//line member_named_string.kt:19:1
-		return ModeOff
-	}
-//line member_named_string.kt:19:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Mode."+name), nil))
+	return Mode(rt.EnumOrdinal(modeNames[:], name, "Mode"))
 }
 
 type Shape interface {

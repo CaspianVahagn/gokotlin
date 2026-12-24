@@ -479,9 +479,7 @@ func MavenBase(s *Settings, repo string) string {
 	mirror := s.MavenUrl
 	if mirror != nil {
 //line ../../../src/main/kotlin/Toolchain.kt:150:39
-		_t1 := *mirror
-//line ../../../src/main/kotlin/Toolchain.kt:150:39
-		text := _t1
+		text := *mirror
 //line ../../../src/main/kotlin/Toolchain.kt:150:39
 		if strings.HasSuffix(text, "/") {
 //line ../../../src/main/kotlin/Toolchain.kt:150:39
@@ -603,24 +601,8 @@ func EnsureCompiler(s *Settings, version string) string {
 //line ../../../src/main/kotlin/Toolchain.kt:202:21
 			result_1 = append(result_1, filepath.Join(lib, it))
 		}
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-		_t2 := PathListSeparator()
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-		result_2 := ""
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-		_t3 := len(result_1)
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-		for i_1 := 0; i_1 < _t3; i_1++ {
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-			if i_1 > 0 {
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-				result_2 += _t2
-			}
-//line ../../../src/main/kotlin/Toolchain.kt:202:43
-			result_2 += result_1[i_1]
-		}
 //line ../../../src/main/kotlin/Toolchain.kt:202:9
-		return result_2
+		return strings.Join(result_1, PathListSeparator())
 	}
 	dir := JarsDir(s, version)
 	if !CompilerCached(s, version) {
@@ -651,58 +633,40 @@ func EnsureCompiler(s *Settings, version string) string {
 		}
 //line ../../../src/main/kotlin/Toolchain.kt:227:9
 		Note("compiler " + version + " ready: " + strconv.Itoa(len(entries)) + " jars, " + Megabytes(total))
-		_t4 := filepath.Join(part, "classpath.txt")
+		_t2 := filepath.Join(part, "classpath.txt")
 //line ../../../src/main/kotlin/Toolchain.kt:228:56
-		result_3 := ""
+		joined := new(strings.Builder)
 //line ../../../src/main/kotlin/Toolchain.kt:228:56
-		_t5 := len(entries)
+		_t3 := len(entries)
 //line ../../../src/main/kotlin/Toolchain.kt:228:56
-		for i_2 := 0; i_2 < _t5; i_2++ {
+		for i_1 := 0; i_1 < _t3; i_1++ {
 //line ../../../src/main/kotlin/Toolchain.kt:228:56
-			_t6 := entries[i_2]
-//line ../../../src/main/kotlin/Toolchain.kt:228:56
-			result_3 = result_3 + _t6.FileName() + "\n"
+			joined.WriteString(entries[i_1].FileName() + "\n")
 		}
 //line ../../../src/main/kotlin/Toolchain.kt:228:9
-		WriteText(_t4, result_3)
+		WriteText(_t2, joined.String())
 		WriteText(filepath.Join(part, ".gokt-complete"), version+"\n")
 		rt.Check(os.RemoveAll(dir))
 		rt.Check(os.Rename(part, dir))
 	}
-	_t7 := strutil.Lines(ReadText(filepath.Join(dir, "classpath.txt")))
+	_t4 := strutil.Lines(ReadText(filepath.Join(dir, "classpath.txt")))
 //line ../../../src/main/kotlin/Toolchain.kt:233:57
-	result_4 := []string{}
+	result_2 := []string{}
 //line ../../../src/main/kotlin/Toolchain.kt:233:57
-	for _, it := range _t7 {
+	for _, it := range _t4 {
 //line ../../../src/main/kotlin/Toolchain.kt:233:57
 		if len(it) != 0 {
 //line ../../../src/main/kotlin/Toolchain.kt:233:57
-			result_4 = append(result_4, it)
+			result_2 = append(result_2, it)
 		}
 	}
 //line ../../../src/main/kotlin/Toolchain.kt:233:84
-	result_5 := make([]string, 0, len(result_4))
+	result_3 := make([]string, 0, len(result_2))
 //line ../../../src/main/kotlin/Toolchain.kt:233:84
-	for _, it := range result_4 {
+	for _, it := range result_2 {
 //line ../../../src/main/kotlin/Toolchain.kt:233:84
-		result_5 = append(result_5, filepath.Join(dir, it))
-	}
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-	_t8 := PathListSeparator()
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-	result_6 := ""
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-	_t9 := len(result_5)
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-	for i_3 := 0; i_3 < _t9; i_3++ {
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-		if i_3 > 0 {
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-			result_6 += _t8
-		}
-//line ../../../src/main/kotlin/Toolchain.kt:233:106
-		result_6 += result_5[i_3]
+		result_3 = append(result_3, filepath.Join(dir, it))
 	}
 //line ../../../src/main/kotlin/Toolchain.kt:233:5
-	return result_6
+	return strings.Join(result_3, PathListSeparator())
 }

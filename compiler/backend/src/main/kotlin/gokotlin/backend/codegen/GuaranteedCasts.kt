@@ -1,5 +1,7 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.lower.neverChanges
+import gokotlin.backend.lower.settledBeforeReads
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -62,7 +64,7 @@ object GuaranteedCasts {
         file.acceptChildrenVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitSetValue(expression: IrSetValue) {
-                assigned += expression.symbol
+                if ((expression.symbol.owner as? IrVariable)?.settledBeforeReads != true) assigned += expression.symbol
                 super.visitSetValue(expression)
             }
         })
@@ -193,7 +195,8 @@ object GuaranteedCasts {
                 when (val o = s.owner) {
                     is IrValueParameter -> return s.takeIf { o.kind == IrParameterKind.Regular }
                     is IrVariable -> {
-                        if (o.isVar) return null
+                        if (!o.neverChanges) return null
+                        if (o.isVar) return s // its initializer is only the left side of an elvis
                         val init = o.initializer as? IrGetValue ?: return s
                         if (init.symbol in assigned || init.symbol.owner.let { it is IrVariable && it.isVar || it is IrValueParameter && it.kind != IrParameterKind.Regular }) return s
                         s = init.symbol

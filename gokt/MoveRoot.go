@@ -195,21 +195,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:40:13
 		goFile := *_t5
-		result_4 := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:41:124
-		_t6 := len(moved)
-//line ../../../src/main/kotlin/MoveRoot.kt:41:124
-		for i := 0; i < _t6; i++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:41:124
-			if i > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:41:124
-				result_4 += ", "
-			}
-//line ../../../src/main/kotlin/MoveRoot.kt:41:124
-			result_4 += moved[i]
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:41:13
-		return m.refused("--move-root: " + goFile + " is Go code of the root module, which gokt does not move (it moves " + result_4 + "): move the root project by hand")
+		return m.refused("--move-root: " + goFile + " is Go code of the root module, which gokt does not move (it moves " + strings.Join(moved, ", ") + "): move the root project by hand")
 	}
 	newBase := filepath.Join(root, dir)
 	writes := &[]*rt.Pair[string, string]{}
@@ -220,15 +206,14 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 //line ../../../src/main/kotlin/MoveRoot.kt:49:30
 		return m.refused(m.problemOfBuild(build))
 	}
+//line ../../../src/main/kotlin/MoveRoot.kt:50:9
+	split := rt.MakePairOk[string, string](m.SplitBuild(build, m.read(filepath.Join(root, "gradle", "libs.versions.toml"))))
 //line ../../../src/main/kotlin/MoveRoot.kt:50:21
-	_t7 := rt.MakePairOk[string, string](m.SplitBuild(build, m.read(filepath.Join(root, "gradle", "libs.versions.toml"))))
-//line ../../../src/main/kotlin/MoveRoot.kt:50:21
-	if _t7 == nil {
+	if split == nil {
 //line ../../../src/main/kotlin/MoveRoot.kt:50:92
 		return m.refused(m.problemOfBuild(build))
 	}
-//line ../../../src/main/kotlin/MoveRoot.kt:50:9
-	split := _t7
+//line ../../../src/main/kotlin/MoveRoot.kt:51:16
 	*writes = append(*writes, &rt.Pair[string, string]{First: "build.gradle.kts", Second: split.First})
 	*rewritten = append(*rewritten, "build.gradle.kts")
 	*writes = append(*writes, &rt.Pair[string, string]{First: dir + "/build.gradle.kts", Second: m.RewriteFileCalls(split.Second, func(it string) *string {
@@ -267,19 +252,19 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 	deletes := []string{}
 	runDir := filepath.Join(root, ".run")
 	if IsDirectory(runDir) {
-		_t8 := ListNames(runDir)
+		_t6 := ListNames(runDir)
 //line ../../../src/main/kotlin/MoveRoot.kt:74:43
-		result_5 := []string{}
+		result_4 := []string{}
 //line ../../../src/main/kotlin/MoveRoot.kt:74:43
-		for _, it := range _t8 {
+		for _, it := range _t6 {
 //line ../../../src/main/kotlin/MoveRoot.kt:74:43
 			if strings.HasSuffix(it, ".xml") {
 //line ../../../src/main/kotlin/MoveRoot.kt:74:43
-				result_5 = append(result_5, it)
+				result_4 = append(result_4, it)
 			}
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:74:13
-		names := rt.SortedOrdered(result_5)
+		names := rt.SortedOrdered(result_4)
 		for _, n := range names {
 			text := m.read(filepath.Join(runDir, n))
 			if !strings.Contains(text, "GradleRunConfiguration") {
@@ -326,15 +311,13 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 	m.put(writes, rewritten, ".gitignore", ignore, m.GitignoreCopies(ignore, dir, owned))
 //line ../../../src/main/kotlin/MoveRoot.kt:93:9
 	props := m.read(filepath.Join(root, "gradle.properties"))
-	var _t9 bool
+	var _t7 bool
 //line ../../../src/main/kotlin/MoveRoot.kt:94:20
 	if len(module) != 0 {
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
-		_t10 := strings.Split(props, "\n")
-//line ../../../src/main/kotlin/MoveRoot.kt:94:54
 		found := false
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
-		for _, it := range _t10 {
+		for _, it := range strings.Split(props, "\n") {
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
 			if strings.HasPrefix(strutil.Trim(it), "gokt.modulePrefix") {
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
@@ -344,13 +327,13 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			}
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
-		_t9 = !found
+		_t7 = !found
 	} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:94:54
-		_t9 = false
+		_t7 = false
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:94:13
-	if _t9 {
+	if _t7 {
 		var nl string
 //line ../../../src/main/kotlin/MoveRoot.kt:95:26
 		if strings.Contains(props, "\r\n") {
@@ -377,17 +360,17 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			}
 		} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:97:76
-			var _t11 string
+			var _t8 string
 //line ../../../src/main/kotlin/MoveRoot.kt:97:80
 			if strings.HasSuffix(props, "\n") {
 //line ../../../src/main/kotlin/MoveRoot.kt:97:102
-				_t11 = props
+				_t8 = props
 			} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:97:113
-				_t11 = props + nl
+				_t8 = props + nl
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:97:75
-			text = _t11 + strings.ReplaceAll(block, "\n", nl)
+			text = _t8 + strings.ReplaceAll(block, "\n", nl)
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:98:13
 		m.put(writes, rewritten, "gradle.properties", props, text)
@@ -567,21 +550,7 @@ func (m *MoveRootType) GoWorkMoved(text string, dir string) string {
 		}
 		out = append(out, raw)
 	}
-	result := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:173:20
-	_t2 := len(out)
-//line ../../../src/main/kotlin/MoveRoot.kt:173:20
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:173:20
-		if i > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:173:20
-			result += "\n"
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:173:20
-		result += out[i]
-	}
-//line ../../../src/main/kotlin/MoveRoot.kt:173:9
-	return result
+	return strings.Join(out, "\n")
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:177:1
@@ -707,21 +676,7 @@ func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string)
 		trail := value[len(strutil.TrimEnd(value)):]
 		lines[i] = line[0:keyAt] + lead + q + mapped + q + trail + parts.Second + cr
 	}
-	result := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:219:22
-	_t4 := len(lines)
-//line ../../../src/main/kotlin/MoveRoot.kt:219:22
-	for i_1 := 0; i_1 < _t4; i_1++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:219:22
-		if i_1 > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:219:22
-			result += "\n"
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:219:22
-		result += lines[i_1]
-	}
-//line ../../../src/main/kotlin/MoveRoot.kt:219:9
-	return result
+	return strings.Join(lines, "\n")
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:221:1
@@ -815,21 +770,7 @@ func (m *MoveRootType) RewriteGoModReplaces(text string, map_ func(string) *stri
 		at := strutil.IndexFrom(lines[i], t, arrow)
 		lines[i] = lines[i][0:at] + mapped + lines[i][at+len(t):]
 	}
-	result_1 := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:249:22
-	_t7 := len(lines)
-//line ../../../src/main/kotlin/MoveRoot.kt:249:22
-	for i_1 := 0; i_1 < _t7; i_1++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:249:22
-		if i_1 > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:249:22
-			result_1 += "\n"
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:249:22
-		result_1 += lines[i_1]
-	}
-//line ../../../src/main/kotlin/MoveRoot.kt:249:9
-	return result_1
+	return strings.Join(lines, "\n")
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:253:1
@@ -873,22 +814,20 @@ func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) 
 //line ../../../src/main/kotlin/MoveRoot.kt:275:72
 			mapped = map_(v)
 		}
-//line ../../../src/main/kotlin/MoveRoot.kt:276:28
-		_t1 := text[i:start]
 //line ../../../src/main/kotlin/MoveRoot.kt:276:16
-		sb.WriteString(_t1)
+		sb.WriteString(text[i:start])
 //line ../../../src/main/kotlin/MoveRoot.kt:276:56
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/MoveRoot.kt:276:56
 		if mapped == nil {
 //line ../../../src/main/kotlin/MoveRoot.kt:276:66
-			_t2 = v
+			_t1 = v
 		} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:276:56
-			_t2 = *mapped
+			_t1 = *mapped
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:276:49
-		sb.WriteString(_t2)
+		sb.WriteString(_t1)
 		i = end
 	}
 	sb.WriteString(text[i:])
@@ -1185,22 +1124,8 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 			out = append(out, copy+_t3)
 		}
 	}
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-	result_1 := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-	_t4 := len(out)
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-	for i := 0; i < _t4; i++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-		if i > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-			result_1 += "\n"
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:364:20
-		result_1 += out[i]
-	}
 //line ../../../src/main/kotlin/MoveRoot.kt:364:9
-	return result_1
+	return strings.Join(out, "\n")
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:368:1
@@ -1267,9 +1192,7 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) (string, string,
 		cr = ""
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:389:29
-	_t3 := lines[i]
-//line ../../../src/main/kotlin/MoveRoot.kt:389:29
-	text_1 := _t3
+	text_1 := lines[i]
 //line ../../../src/main/kotlin/MoveRoot.kt:389:9
 	var line string
 //line ../../../src/main/kotlin/MoveRoot.kt:389:29
@@ -1354,21 +1277,7 @@ plugins {
 //line ../../../src/main/kotlin/MoveRoot.kt:422:9
 	project := append([]string{}, lines...)
 	project[i] = projectLine + cr
-	result := ""
-//line ../../../src/main/kotlin/MoveRoot.kt:424:35
-	_t4 := len(project)
-//line ../../../src/main/kotlin/MoveRoot.kt:424:35
-	for i_1 := 0; i_1 < _t4; i_1++ {
-//line ../../../src/main/kotlin/MoveRoot.kt:424:35
-		if i_1 > 0 {
-//line ../../../src/main/kotlin/MoveRoot.kt:424:35
-			result += "\n"
-		}
-//line ../../../src/main/kotlin/MoveRoot.kt:424:35
-		result += project[i_1]
-	}
-//line ../../../src/main/kotlin/MoveRoot.kt:424:9
-	return root, result, true
+	return root, strings.Join(project, "\n"), true
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:426:1
@@ -1389,9 +1298,7 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 			continue
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:434:35
-		_t1 := strutil.Trim(raw)
-//line ../../../src/main/kotlin/MoveRoot.kt:434:35
-		text := _t1
+		text := strutil.Trim(raw)
 //line ../../../src/main/kotlin/MoveRoot.kt:434:13
 		var line string
 //line ../../../src/main/kotlin/MoveRoot.kt:434:35
@@ -1409,21 +1316,19 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 				continue
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:437:48
-			_t2 := line[len(key):]
+			text_1 := line[len(key):]
 //line ../../../src/main/kotlin/MoveRoot.kt:437:48
-			text_1 := _t2
-//line ../../../src/main/kotlin/MoveRoot.kt:437:48
-			var _t3 string
+			var _t1 string
 //line ../../../src/main/kotlin/MoveRoot.kt:437:48
 			if strings.HasPrefix(text_1, `"`) {
 //line ../../../src/main/kotlin/MoveRoot.kt:437:48
-				_t3 = text_1[len(`"`):]
+				_t1 = text_1[len(`"`):]
 			} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:437:48
-				_t3 = text_1
+				_t1 = text_1
 			}
 //line ../../../src/main/kotlin/MoveRoot.kt:437:21
-			if strings.HasPrefix(strutil.TrimStart(_t3), "=") {
+			if strings.HasPrefix(strutil.TrimStart(_t1), "=") {
 //line ../../../src/main/kotlin/MoveRoot.kt:437:96
 				return true
 			}
@@ -1435,19 +1340,18 @@ func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 
 //line ../../../src/main/kotlin/MoveRoot.kt:443:13
 func (m *MoveRootType) problemOfBuild(build string) string {
-	_t1 := "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pluginIdCall + ` version "..." apply false } and the project's build.gradle.kts apply ` + m.pluginIdCall + " without a version"
 //line ../../../src/main/kotlin/MoveRoot.kt:446:14
-	var _t2 string
+	var _t1 string
 //line ../../../src/main/kotlin/MoveRoot.kt:446:18
 	if len(build) == 0 {
 //line ../../../src/main/kotlin/MoveRoot.kt:446:35
-		_t2 = " (there is no build.gradle.kts in the root)"
+		_t1 = " (there is no build.gradle.kts in the root)"
 	} else {
 //line ../../../src/main/kotlin/MoveRoot.kt:446:86
-		_t2 = ""
+		_t1 = ""
 	}
 //line ../../../src/main/kotlin/MoveRoot.kt:446:89
-	return _t1 + _t2
+	return "--move-root: build.gradle.kts cannot be split safely (gokt splits a root script that applies the gokotlin plugin on one line, by id with a literal version or none, or by a version catalog alias, and has no allprojects / subprojects block): move by hand, or make the root build.gradle.kts declare plugins { " + m.pluginIdCall + ` version "..." apply false } and the project's build.gradle.kts apply ` + m.pluginIdCall + " without a version" + _t1
 }
 
 //line ../../../src/main/kotlin/MoveRoot.kt:12:1

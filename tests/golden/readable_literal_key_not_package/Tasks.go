@@ -45,9 +45,7 @@ func (b *ByPriority) Top() *Task {
 //line ../Tasks.kt:9:29
 	for i := 1; i < _t2; i++ {
 //line ../Tasks.kt:9:29
-		_t3 := _t1[i]
-//line ../Tasks.kt:9:29
-		key := _t3.Priority
+		key := _t1[i].Priority
 //line ../Tasks.kt:9:29
 		if key > bestKey {
 //line ../Tasks.kt:9:29
@@ -62,10 +60,8 @@ func (b *ByPriority) Top() *Task {
 
 //line ../Tasks.kt:10:5
 func (b *ByPriority) Add(task *Task) {
-//line ../Tasks.kt:10:27
-	_t1 := b.tasks
 //line ../Tasks.kt:10:33
-	*_t1 = append(*_t1, task)
+	*b.tasks = append(*b.tasks, task)
 }
 
 //line ../Tasks.kt:14:1

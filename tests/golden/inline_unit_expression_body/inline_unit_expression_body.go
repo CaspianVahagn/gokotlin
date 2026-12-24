@@ -49,9 +49,7 @@ func (b *Boxes) withBox(id string, block func(*Box)) {
 //line inline_unit_expression_body.kt:13:36
 	if _t2 != nil {
 //line inline_unit_expression_body.kt:13:36
-		_t3 := _t2
-//line inline_unit_expression_body.kt:13:36
-		block(_t3)
+		block(_t2)
 	}
 }
 
@@ -60,10 +58,8 @@ func (b *Boxes) lastLet(id string, block func(*Box)) {
 	_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:17:20
 	if _t1 != nil {
-//line inline_unit_expression_body.kt:17:20
-		_t2 := _t1
 //line inline_unit_expression_body.kt:17:26
-		block(_t2)
+		block(_t1)
 	}
 }
 
@@ -76,9 +72,7 @@ func (b *Boxes) lastWhen(id string, block func(*Box)) {
 //line inline_unit_expression_body.kt:22:31
 		if _t1 != nil {
 //line inline_unit_expression_body.kt:22:31
-			_t2 := _t1
-//line inline_unit_expression_body.kt:22:31
-			block(_t2)
+			block(_t1)
 		}
 	default:
 //line inline_unit_expression_body.kt:23:21
@@ -98,10 +92,8 @@ func (b *Boxes) Show(id string) {
 	_t2 := b.boxes[id]
 //line inline_unit_expression_body.kt:27:28
 	if _t2 != nil {
-//line inline_unit_expression_body.kt:27:28
-		_t3 := _t2
 //line inline_unit_expression_body.kt:27:42
-		fmt.Println("box " + strconv.Itoa(_t3.N))
+		fmt.Println("box " + strconv.Itoa(_t2.N))
 	}
 }
 
@@ -111,10 +103,8 @@ func (b *Boxes) Last(id string) {
 	_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:28:34
 	if _t1 != nil {
-//line inline_unit_expression_body.kt:28:34
-		_t2 := _t1
 //line inline_unit_expression_body.kt:28:48
-		fmt.Println("last " + strconv.Itoa(_t2.N))
+		fmt.Println("last " + strconv.Itoa(_t1.N))
 	}
 }
 
@@ -127,10 +117,8 @@ func (b *Boxes) ViaWhen(id string) {
 		_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:29:31
 		if _t1 != nil {
-//line inline_unit_expression_body.kt:29:31
-			_t2 := _t1
 //line inline_unit_expression_body.kt:29:46
-			fmt.Println("when " + strconv.Itoa(_t2.N))
+			fmt.Println("when " + strconv.Itoa(_t1.N))
 		}
 	default:
 //line inline_unit_expression_body.kt:29:31
@@ -149,10 +137,8 @@ func (b *Boxes) Returned(id string) {
 	_t2 := b.boxes[id]
 //line inline_unit_expression_body.kt:31:16
 	if _t2 != nil {
-//line inline_unit_expression_body.kt:31:16
-		_t3 := _t2
 //line inline_unit_expression_body.kt:31:30
-		fmt.Println("returned " + strconv.Itoa(_t3.N))
+		fmt.Println("returned " + strconv.Itoa(_t2.N))
 	}
 }
 
@@ -172,10 +158,8 @@ func (b *Boxes) Branch(id string) {
 			_t2 := b.boxes[id]
 //line inline_unit_expression_body.kt:33:45
 			if _t2 != nil {
-//line inline_unit_expression_body.kt:33:45
-				_t3 := _t2
 //line inline_unit_expression_body.kt:33:59
-				fmt.Println("branch " + strconv.Itoa(_t3.N))
+				fmt.Println("branch " + strconv.Itoa(_t2.N))
 			}
 //line inline_unit_expression_body.kt:33:45
 		}()

@@ -40,24 +40,9 @@ func (j *Job) HashCode() int {
 //line select_all_cases_return.kt:2:1
 func (j *Job) Equals(other any) bool {
 //line select_all_cases_return.kt:2:1
-	if j == other {
+	o, ok := other.(*Job)
 //line select_all_cases_return.kt:2:1
-		return true
-	}
-//line select_all_cases_return.kt:2:1
-	if !rt.Is[*Job](other) {
-//line select_all_cases_return.kt:2:1
-		return false
-	}
-//line select_all_cases_return.kt:2:1
-	_t1 := other.(*Job)
-//line select_all_cases_return.kt:2:1
-	if j.Name != _t1.Name {
-//line select_all_cases_return.kt:2:1
-		return false
-	}
-//line select_all_cases_return.kt:2:1
-	return true
+	return ok && (j == o || j.Name == o.Name)
 }
 
 //line select_all_cases_return.kt:4:1

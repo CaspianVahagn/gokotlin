@@ -91,6 +91,8 @@ func main() {
 //line numeric_members.kt:23:22
 	_t6 := NewLevel(5)
 //line numeric_members.kt:23:22
+	rt.CheckRangeOf(_t5, _t6)
+//line numeric_members.kt:23:22
 	var _t7 *Level
 //line numeric_members.kt:23:22
 	if rt.Compare(_t4, _t5) < 0 {

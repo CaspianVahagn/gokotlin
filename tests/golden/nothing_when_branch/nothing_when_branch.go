@@ -67,9 +67,7 @@ func Kind(code int) string {
 		return "two"
 	default:
 //line nothing_when_branch.kt:17:13
-		_t1 := "bad code " + strconv.Itoa(code)
-//line nothing_when_branch.kt:17:13
-		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(_t1)), nil))
+		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("bad code "+strconv.Itoa(code))), nil))
 	}
 }
 
@@ -80,9 +78,7 @@ func Later(x int) string {
 		return "positive"
 	}
 //line nothing_when_branch.kt:22:13
-	_t1 := "negative " + strconv.Itoa(x)
-//line nothing_when_branch.kt:22:13
-	panic(rt.NewNotImplementedError(rt.Ptr("An operation is not implemented: "+_t1), nil))
+	panic(rt.NewNotImplementedError(rt.Ptr("An operation is not implemented: negative "+strconv.Itoa(x)), nil))
 }
 
 //line nothing_when_branch.kt:26:1

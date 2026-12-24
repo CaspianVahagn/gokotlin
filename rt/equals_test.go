@@ -3,6 +3,7 @@ package rt
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -215,5 +216,154 @@ func TestEqualsFunctions(t *testing.T) {
 	}
 	if !Same(none, nil) || Same(none, c) {
 		t.Error("Same of a nil func")
+	}
+}
+
+type boxID string
+
+func (i boxID) Equals(other any) bool { o, ok := Unboxed[boxID](other); return ok && i == o }
+func (i boxID) HashCode() int         { return HashString(string(i)) }
+
+type boxIDs []int
+
+func (i boxIDs) Equals(other any) bool {
+	o, ok := Unboxed[boxIDs](other)
+	return ok && slices.Equal([]int(i), []int(o))
+}
+
+func (i boxIDs) HashCode() int { return HashCode([]int(i)) }
+
+type boxPoint struct {
+	x int
+	y float64
+}
+
+func (p boxPoint) Equals(other any) bool {
+	o, ok := Unboxed[boxPoint](other)
+	return ok && p.x == o.x && EqDouble(p.y, o.y)
+}
+
+func (p boxPoint) HashCode() int { return HashInt(p.x)*31 + HashDouble(p.y) }
+
+type boxRef struct{ n int }
+
+func (r *boxRef) Equals(other any) bool { o, ok := other.(*boxRef); return ok && r.n == o.n }
+
+func TestEqualsValueClassBoxes(t *testing.T) {
+	id := func(s boxID) *boxID { return &s }
+	tests := []struct {
+		name string
+		a, b any
+		want bool
+	}{
+		{"boxes", id("a"), id("a"), true},
+		{"different boxes", id("a"), id("b"), false},
+		{"box and value", id("a"), boxID("a"), true},
+		{"value and box", boxID("a"), id("a"), true},
+		{"null box", (*boxID)(nil), id("a"), false},
+		{"null boxes", (*boxID)(nil), nil, true},
+		{"list of boxes", []*boxID{id("a"), nil}, []*boxID{id("a"), nil}, true},
+		{"map of boxes", map[string]*boxID{"k": id("a")}, map[string]*boxID{"k": id("a")}, true},
+		{"nested list", [][]*boxID{{id("a")}}, [][]*boxID{{id("a")}}, true},
+		{"slice value class", &boxIDs{1}, &boxIDs{1}, true},
+		{"several properties", &boxPoint{1, math.NaN()}, &boxPoint{1, math.NaN()}, true},
+		{"several properties differ", &boxPoint{1, 0}, &boxPoint{1, math.Copysign(0, -1)}, false},
+		{"class references", &boxRef{1}, &boxRef{1}, true},
+		{"class references differ", &boxRef{1}, &boxRef{2}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Equals(tt.a, tt.b); got != tt.want {
+				t.Errorf("Equals = %v, want %v", got, tt.want)
+			}
+			if tt.want && HashCode(tt.a) != HashCode(tt.b) && tt.a != nil && tt.name != "class references" {
+				t.Errorf("hashes differ: %d, %d", HashCode(tt.a), HashCode(tt.b))
+			}
+		})
+	}
+}
+
+func TestEqPtrDouble(t *testing.T) {
+	f := func(x float64) *float64 { return &x }
+	g := func(x float32) *float32 { return &x }
+	nan, negZero := math.NaN(), math.Copysign(0, -1)
+	tests := []struct {
+		name string
+		a, b *float64
+		want bool
+	}{
+		{"NaN", f(nan), f(nan), true},
+		{"signed zero", f(0), f(negZero), false},
+		{"equal", f(1.5), f(1.5), true},
+		{"nulls", nil, nil, true},
+		{"null", nil, f(0), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := EqPtrDouble(tt.a, tt.b); got != tt.want {
+				t.Errorf("EqPtrDouble = %v, want %v", got, tt.want)
+			}
+			var x, y *float32
+			if tt.a != nil {
+				x = g(float32(*tt.a))
+			}
+			if tt.b != nil {
+				y = g(float32(*tt.b))
+			}
+			if got := EqPtrFloat(x, y); got != tt.want {
+				t.Errorf("EqPtrFloat = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUnbox(t *testing.T) {
+	id := boxID("a")
+	ref := &boxRef{1}
+	tests := []struct {
+		name  string
+		x     any
+		value any
+		ok    bool
+	}{
+		{"value", id, id, true},
+		{"box", &id, id, true},
+		{"null box", (*boxID)(nil), (*boxID)(nil), false},
+		{"null", nil, nil, false},
+		{"other type", "a", "a", false},
+		{"class reference", ref, ref, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v, ok := Unboxed[boxID](tt.x)
+			if ok != tt.ok || ok && v != id || !ok && v != "" {
+				t.Errorf("Unboxed = %q, %v, want ok %v", v, ok, tt.ok)
+			}
+			if got := Unbox[boxID](tt.x); got != tt.value {
+				t.Errorf("Unbox = %v, want %v", got, tt.value)
+			}
+		})
+	}
+}
+
+// BenchmarkEquals: a class and a value class pay nothing for the box of a value class (P-475).
+func BenchmarkEquals(b *testing.B) {
+	x, y := boxID("abc"), boxID("abc")
+	for _, bb := range []struct {
+		name string
+		a, b any
+	}{
+		{"class", &boxRef{1}, &boxRef{1}},
+		{"class differs", &boxRef{1}, &boxRef{2}},
+		{"value class", x, y},
+		{"boxes", &x, &y},
+		{"list of classes", []*boxRef{{1}, {2}, {3}, {4}}, []*boxRef{{1}, {2}, {3}, {4}}},
+	} {
+		b.Run(bb.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				Equals(bb.a, bb.b)
+			}
+		})
 	}
 }

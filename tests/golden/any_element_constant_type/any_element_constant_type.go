@@ -88,9 +88,7 @@ func NewHolder[T any](items *[]T) *Holder[T] {
 
 //line any_element_constant_type.kt:21:5
 func (h *Holder[T]) Put(v T) {
-	_t1 := h.Items
-//line any_element_constant_type.kt:22:15
-	*_t1 = append(*_t1, v)
+	*h.Items = append(*h.Items, v)
 }
 
 //line any_element_constant_type.kt:26:7
@@ -161,7 +159,7 @@ func Lists() string {
 //line any_element_constant_type.kt:78:32
 	_t2 := rt.Is[float32](ys[1])
 //line any_element_constant_type.kt:78:55
-	result := ""
+	joined := new(strings.Builder)
 //line any_element_constant_type.kt:78:55
 	_t3 := len(ys)
 //line any_element_constant_type.kt:78:55
@@ -169,33 +167,29 @@ func Lists() string {
 //line any_element_constant_type.kt:78:55
 		if i > 0 {
 //line any_element_constant_type.kt:78:55
-			result += " "
+			joined.WriteString(" ")
 		}
 //line any_element_constant_type.kt:78:55
-		_t4 := ys[i]
-//line any_element_constant_type.kt:78:55
-		result += Kinds(_t4)
+		joined.WriteString(Kinds(ys[i]))
 	}
 //line any_element_constant_type.kt:78:55
-	_t5 := result
+	_t4 := joined.String()
 //line any_element_constant_type.kt:78:95
-	result_1 := ""
+	joined_1 := new(strings.Builder)
 //line any_element_constant_type.kt:78:95
-	_t6 := len(zs)
+	_t5 := len(zs)
 //line any_element_constant_type.kt:78:95
-	for i := 0; i < _t6; i++ {
+	for i := 0; i < _t5; i++ {
 //line any_element_constant_type.kt:78:95
 		if i > 0 {
 //line any_element_constant_type.kt:78:95
-			result_1 += " "
+			joined_1.WriteString(" ")
 		}
 //line any_element_constant_type.kt:78:95
-		_t7 := zs[i]
-//line any_element_constant_type.kt:78:95
-		result_1 += Kinds(_t7)
+		joined_1.WriteString(Kinds(zs[i]))
 	}
 //line any_element_constant_type.kt:78:5
-	return strconv.FormatBool(_t1) + " " + strconv.FormatBool(_t2) + " | " + _t5 + " | " + result_1
+	return strconv.FormatBool(_t1) + " " + strconv.FormatBool(_t2) + " | " + _t4 + " | " + joined_1.String()
 }
 
 //line any_element_constant_type.kt:81:1
@@ -213,7 +207,7 @@ func Arrays() string {
 //line any_element_constant_type.kt:87:5
 	b[0] = int64(9)
 	b[1] = uint(3)
-	result_1 := ""
+	joined := new(strings.Builder)
 //line any_element_constant_type.kt:89:17
 	_t1 := len(a)
 //line any_element_constant_type.kt:89:17
@@ -221,33 +215,29 @@ func Arrays() string {
 //line any_element_constant_type.kt:89:17
 		if i > 0 {
 //line any_element_constant_type.kt:89:17
-			result_1 += " "
+			joined.WriteString(" ")
 		}
 //line any_element_constant_type.kt:89:17
-		_t2 := a[i]
-//line any_element_constant_type.kt:89:17
-		result_1 += Kinds(_t2)
+		joined.WriteString(Kinds(a[i]))
 	}
 //line any_element_constant_type.kt:89:17
-	_t3 := result_1
+	_t2 := joined.String()
 //line any_element_constant_type.kt:89:56
-	result_2 := ""
+	joined_1 := new(strings.Builder)
 //line any_element_constant_type.kt:89:56
-	_t4 := len(b)
+	_t3 := len(b)
 //line any_element_constant_type.kt:89:56
-	for i := 0; i < _t4; i++ {
+	for i := 0; i < _t3; i++ {
 //line any_element_constant_type.kt:89:56
 		if i > 0 {
 //line any_element_constant_type.kt:89:56
-			result_2 += " "
+			joined_1.WriteString(" ")
 		}
 //line any_element_constant_type.kt:89:56
-		_t5 := b[i]
-//line any_element_constant_type.kt:89:56
-		result_2 += Kinds(_t5)
+		joined_1.WriteString(Kinds(b[i]))
 	}
 //line any_element_constant_type.kt:89:5
-	return _t3 + " | " + result_2
+	return _t2 + " | " + joined_1.String()
 }
 
 //line any_element_constant_type.kt:92:1
@@ -263,7 +253,7 @@ func Generics() string {
 	xs = append(xs, l+1)
 	_t1 := *h.Items
 //line any_element_constant_type.kt:102:23
-	result := ""
+	joined := new(strings.Builder)
 //line any_element_constant_type.kt:102:23
 	_t2 := len(_t1)
 //line any_element_constant_type.kt:102:23
@@ -271,33 +261,29 @@ func Generics() string {
 //line any_element_constant_type.kt:102:23
 		if i > 0 {
 //line any_element_constant_type.kt:102:23
-			result += " "
+			joined.WriteString(" ")
 		}
 //line any_element_constant_type.kt:102:23
-		_t3 := _t1[i]
-//line any_element_constant_type.kt:102:23
-		result += Kinds(_t3)
+		joined.WriteString(Kinds(_t1[i]))
 	}
 //line any_element_constant_type.kt:102:23
-	_t4 := result
+	_t3 := joined.String()
 //line any_element_constant_type.kt:102:63
-	result_1 := ""
+	joined_1 := new(strings.Builder)
 //line any_element_constant_type.kt:102:63
-	_t5 := len(xs)
+	_t4 := len(xs)
 //line any_element_constant_type.kt:102:63
-	for i := 0; i < _t5; i++ {
+	for i := 0; i < _t4; i++ {
 //line any_element_constant_type.kt:102:63
 		if i > 0 {
 //line any_element_constant_type.kt:102:63
-			result_1 += " "
+			joined_1.WriteString(" ")
 		}
 //line any_element_constant_type.kt:102:63
-		_t6 := xs[i]
-//line any_element_constant_type.kt:102:63
-		result_1 += Kinds(_t6)
+		joined_1.WriteString(Kinds(xs[i]))
 	}
 //line any_element_constant_type.kt:102:5
-	return _t4 + " | " + result_1
+	return _t3 + " | " + joined_1.String()
 }
 
 //line any_element_constant_type.kt:106:1
@@ -336,7 +322,7 @@ func PackageCalls() string {
 //line any_element_constant_type.kt:112:118
 	_t8 := Kinds(d)
 //line any_element_constant_type.kt:112:133
-	result_1 := ""
+	joined := new(strings.Builder)
 //line any_element_constant_type.kt:112:133
 	_t9 := len(ps)
 //line any_element_constant_type.kt:112:133
@@ -344,15 +330,13 @@ func PackageCalls() string {
 //line any_element_constant_type.kt:112:133
 		if i > 0 {
 //line any_element_constant_type.kt:112:133
-			result_1 += " "
+			joined.WriteString(" ")
 		}
 //line any_element_constant_type.kt:112:133
-		_t10 := ps[i]
-//line any_element_constant_type.kt:112:133
-		result_1 += Kinds(_t10)
+		joined.WriteString(Kinds(ps[i]))
 	}
 //line any_element_constant_type.kt:112:5
-	return _t2 + " " + strconv.FormatBool(_t3) + " " + strconv.FormatBool(_t4) + " " + strconv.Itoa(_t5) + " " + strconv.Itoa(_t6) + " " + strconv.FormatBool(_t7) + " " + _t8 + " " + result_1
+	return _t2 + " " + strconv.FormatBool(_t3) + " " + strconv.FormatBool(_t4) + " " + strconv.Itoa(_t5) + " " + strconv.Itoa(_t6) + " " + strconv.FormatBool(_t7) + " " + _t8 + " " + joined.String()
 }
 
 //line any_element_constant_type.kt:116:1
@@ -364,7 +348,7 @@ func Numbers() string {
 	cs := map[string]any{}
 	cs["l"] = int64(3)
 	cs["s"] = "s"
-	result := ""
+	joined := new(strings.Builder)
 //line any_element_constant_type.kt:124:18
 	_t1 := len(ns)
 //line any_element_constant_type.kt:124:18
@@ -372,15 +356,13 @@ func Numbers() string {
 //line any_element_constant_type.kt:124:18
 		if i > 0 {
 //line any_element_constant_type.kt:124:18
-			result += " "
+			joined.WriteString(" ")
 		}
 //line any_element_constant_type.kt:124:18
-		_t2 := ns[i]
-//line any_element_constant_type.kt:124:18
-		result += Kinds(_t2)
+		joined.WriteString(Kinds(ns[i]))
 	}
 //line any_element_constant_type.kt:124:5
-	return result + " | " + Kinds(cs["l"]) + " " + Kinds(cs["s"])
+	return joined.String() + " | " + Kinds(cs["l"]) + " " + Kinds(cs["s"])
 }
 
 //line any_element_constant_type.kt:127:1

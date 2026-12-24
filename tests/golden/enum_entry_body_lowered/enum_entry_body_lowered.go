@@ -47,29 +47,9 @@ func (p *P) HashCode() int {
 //line enum_entry_body_lowered.kt:5:1
 func (p *P) Equals(other any) bool {
 //line enum_entry_body_lowered.kt:5:1
-	if p == other {
+	o, ok := other.(*P)
 //line enum_entry_body_lowered.kt:5:1
-		return true
-	}
-//line enum_entry_body_lowered.kt:5:1
-	if !rt.Is[*P](other) {
-//line enum_entry_body_lowered.kt:5:1
-		return false
-	}
-//line enum_entry_body_lowered.kt:5:1
-	_t1 := other.(*P)
-//line enum_entry_body_lowered.kt:5:1
-	if p.X != _t1.X {
-//line enum_entry_body_lowered.kt:5:1
-		return false
-	}
-//line enum_entry_body_lowered.kt:5:1
-	if p.Y != _t1.Y {
-//line enum_entry_body_lowered.kt:5:1
-		return false
-	}
-//line enum_entry_body_lowered.kt:5:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line enum_entry_body_lowered.kt:7:1
@@ -137,7 +117,7 @@ func init() {
 //line enum_entry_body_lowered.kt:20:38
 		_t1 := []string{"a", "b"}
 //line enum_entry_body_lowered.kt:20:38
-		result := ""
+		joined := new(strings.Builder)
 //line enum_entry_body_lowered.kt:20:38
 		_t2 := len(_t1)
 //line enum_entry_body_lowered.kt:20:38
@@ -145,15 +125,15 @@ func init() {
 //line enum_entry_body_lowered.kt:20:38
 			if i > 0 {
 //line enum_entry_body_lowered.kt:20:38
-				result += "+"
+				joined.WriteString("+")
 			}
 //line enum_entry_body_lowered.kt:20:38
 			_t3 := _t1[i]
 //line enum_entry_body_lowered.kt:20:38
-			result += strings.ToUpper(_t3)
+			joined.WriteString(strings.ToUpper(_t3))
 		}
 //line enum_entry_body_lowered.kt:20:38
-		return result
+		return joined.String()
 //line enum_entry_body_lowered.kt:20:38
 	}()
 //line enum_entry_body_lowered.kt:22:9
@@ -215,15 +195,13 @@ func eAG(e E) int {
 //line enum_entry_body_lowered.kt:30:18
 func eBG(e E) int {
 //line enum_entry_body_lowered.kt:30:58
-	_t1 := []*P{NewP(1, 2), NewP(3, 4)}
-//line enum_entry_body_lowered.kt:30:58
 	total := 0
 //line enum_entry_body_lowered.kt:30:58
-	for _, _t2 := range _t1 {
+	for _, _t1 := range []*P{NewP(1, 2), NewP(3, 4)} {
 //line enum_entry_body_lowered.kt:30:67
-		x := _t2.X
+		x := _t1.X
 //line enum_entry_body_lowered.kt:30:70
-		y := _t2.Y
+		y := _t1.Y
 //line enum_entry_body_lowered.kt:30:58
 		total += x * y
 	}
@@ -246,19 +224,7 @@ func eCG(e E) int {
 //line enum_entry_body_lowered.kt:7:1
 func EValueOf(name string) E {
 //line enum_entry_body_lowered.kt:7:1
-	switch name {
-	case "A":
-//line enum_entry_body_lowered.kt:7:1
-		return EA
-	case "B":
-//line enum_entry_body_lowered.kt:7:1
-		return EB
-	case "C":
-//line enum_entry_body_lowered.kt:7:1
-		return EC
-	}
-//line enum_entry_body_lowered.kt:7:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant E."+name), nil))
+	return E(rt.EnumOrdinal(eNames[:], name, "E"))
 }
 
 //line enum_entry_body_lowered.kt:41:1

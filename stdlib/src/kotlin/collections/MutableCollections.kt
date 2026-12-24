@@ -28,7 +28,8 @@ public interface MutableList<E> : List<E>, MutableCollection<E> {
     @GoIntrinsic("slices.Delete(\$0, \$1, \$1 + 1)", into = "\$0")
     public fun removeAt(index: Int): E
 
-    @GoIntrinsic("\$0[:0]", into = "\$0")
+    /** Empties the list and keeps its capacity. The elements are zeroed (`slices.Delete`), so that nothing they point to stays alive (P-477). */
+    @GoIntrinsic("slices.Delete(\$0, 0, len(\$0))", into = "\$0", scalarTarget = "\$0[:0]")
     public fun clear()
 }
 
@@ -65,6 +66,22 @@ public inline fun <E> MutableSet<E>.retainAll(elements: Collection<E>) {
     val keep = HashSet(elements)
     for (x in this) {
         if (x !in keep) {
+            remove(x)
+        }
+    }
+}
+
+/** Removes every element of [elements] (an array, a `vararg`) from the set. */
+public inline fun <E> MutableSet<E>.removeAll(elements: Array<out E>) {
+    for (x in elements) {
+        remove(x)
+    }
+}
+
+/** Keeps only the elements of the set that are in [elements] (an array, a `vararg`). */
+public inline fun <E> MutableSet<E>.retainAll(elements: Array<out E>) {
+    for (x in this) {
+        if (x !in elements) {
             remove(x)
         }
     }
@@ -111,7 +128,16 @@ internal inline fun <E> MutableList<E>.deleteShrinks(before: Int, noinline predi
     return size < before
 }
 
+/** `m.getOrPut(k) { v }`: the value of [key]; when the key is missing **or its value is null**, [defaultValue] is put first (Kotlin, P-467). */
 public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
+    if (this[key] == null) {
+        this[key] = defaultValue()
+    }
+    return getOrZero(key)
+}
+
+/** As the other `getOrPut`, chosen for values that are never null: the test is for the key alone (`if _, ok := m[k]; !ok`), which needs no look at the value. */
+public inline fun <K, V : Any> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
     if (!containsKey(key)) {
         this[key] = defaultValue()
     }
@@ -140,6 +166,21 @@ public inline operator fun <E> MutableList<E>.minusAssign(element: E) {
     remove(element)
 }
 
+public inline operator fun <E> MutableList<E>.plusAssign(elements: Array<out E>) {
+    addAll(elements)
+}
+
+/** `list -= array`: every occurrence of the elements is removed (Kotlin's `removeAll`). */
+public inline operator fun <E> MutableList<E>.minusAssign(elements: Array<out E>) {
+    removeAll(elements)
+}
+
+/** Removes every occurrence of the elements of [elements] (an array, a `vararg`); true when one was removed. */
+public inline fun <E> MutableList<E>.removeAll(elements: Array<out E>): Boolean = removeAll { it in elements }
+
+/** Keeps only the elements that are in [elements] (an array, a `vararg`); true when one was removed. */
+public inline fun <E> MutableList<E>.retainAll(elements: Array<out E>): Boolean = retainAll { it in elements }
+
 /** `s += x` on a `val` set (P-395): `s.add(x)`. A `var` of a read-only set keeps `plus`. */
 public inline operator fun <E> MutableSet<E>.plusAssign(element: E) {
     add(element)
@@ -151,6 +192,16 @@ public inline operator fun <E> MutableSet<E>.plusAssign(elements: Collection<E>)
 
 public inline operator fun <E> MutableSet<E>.minusAssign(element: E) {
     remove(element)
+}
+
+public inline operator fun <E> MutableSet<E>.plusAssign(elements: Array<out E>) {
+    addAll(elements)
+}
+
+public inline operator fun <E> MutableSet<E>.minusAssign(elements: Array<out E>) {
+    for (x in elements) {
+        remove(x)
+    }
 }
 
 /** Sorts the list in place by [comparator], stably (`slices.SortStableFunc`, P-129). */

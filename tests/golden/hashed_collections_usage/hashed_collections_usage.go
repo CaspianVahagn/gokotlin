@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -60,39 +61,11 @@ func Count(words [][]string) *rt.HashMap[[]string, int] {
 func Describe(m *rt.HashMap[[]string, int]) string {
 	parts := []string{}
 	for k, v := range m.All() {
-//line hashed_collections_usage.kt:22:38
-		result := ""
-//line hashed_collections_usage.kt:22:38
-		_t1 := len(k)
-//line hashed_collections_usage.kt:22:38
-		for i := 0; i < _t1; i++ {
-//line hashed_collections_usage.kt:22:38
-			if i > 0 {
-//line hashed_collections_usage.kt:22:38
-				result += "+"
-			}
-//line hashed_collections_usage.kt:22:38
-			result += k[i]
-		}
 //line hashed_collections_usage.kt:22:29
-		parts = append(parts, result+":"+strconv.Itoa(v))
-	}
-//line hashed_collections_usage.kt:23:18
-	result_1 := ""
-//line hashed_collections_usage.kt:23:18
-	_t2 := len(parts)
-//line hashed_collections_usage.kt:23:18
-	for i := 0; i < _t2; i++ {
-//line hashed_collections_usage.kt:23:18
-		if i > 0 {
-//line hashed_collections_usage.kt:23:18
-			result_1 += ","
-		}
-//line hashed_collections_usage.kt:23:18
-		result_1 += parts[i]
+		parts = append(parts, strings.Join(k, "+")+":"+strconv.Itoa(v))
 	}
 //line hashed_collections_usage.kt:23:5
-	return result_1
+	return strings.Join(parts, ",")
 }
 
 //line hashed_collections_usage.kt:26:1

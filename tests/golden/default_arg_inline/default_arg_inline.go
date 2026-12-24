@@ -119,16 +119,7 @@ func (l Level) N() int {
 //line default_arg_inline.kt:24:1
 func LevelValueOf(name string) Level {
 //line default_arg_inline.kt:24:1
-	switch name {
-	case "LOW":
-//line default_arg_inline.kt:24:1
-		return LevelLow
-	case "HIGH":
-//line default_arg_inline.kt:24:1
-		return LevelHigh
-	}
-//line default_arg_inline.kt:24:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line default_arg_inline.kt:26:1

@@ -693,24 +693,9 @@ func (s Segment) HashCode() int {
 //line pair_results_destructure_forms.kt:194:1
 func (s Segment) Equals(other any) bool {
 //line pair_results_destructure_forms.kt:194:1
-	if !rt.Is[Segment](other) {
+	o, ok := rt.Unboxed[Segment](other)
 //line pair_results_destructure_forms.kt:194:1
-		return false
-	}
-//line pair_results_destructure_forms.kt:194:1
-	_t1 := other.(Segment)
-//line pair_results_destructure_forms.kt:194:1
-	if s.Start != _t1.Start {
-//line pair_results_destructure_forms.kt:194:1
-		return false
-	}
-//line pair_results_destructure_forms.kt:194:1
-	if s.Stop != _t1.Stop {
-//line pair_results_destructure_forms.kt:194:1
-		return false
-	}
-//line pair_results_destructure_forms.kt:194:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
 //line pair_results_destructure_forms.kt:195:1
@@ -766,27 +751,25 @@ func OptComponent(i int) int {
 //line pair_results_destructure_forms.kt:201:13
 		_t4 = *_t3
 	}
-//line pair_results_destructure_forms.kt:201:12
-	_t5 := _t4 + n
 //line pair_results_destructure_forms.kt:201:38
-	var _t6 *int
+	var _t5 *int
 //line pair_results_destructure_forms.kt:201:38
 	if !t.IsNull() {
 //line pair_results_destructure_forms.kt:201:38
-		_t6 = rt.Ptr(t.Value().Start)
+		_t5 = rt.Ptr(t.Value().Start)
 	}
 //line pair_results_destructure_forms.kt:201:35
-	var _t7 int
+	var _t6 int
 //line pair_results_destructure_forms.kt:201:35
-	if _t6 == nil {
+	if _t5 == nil {
 //line pair_results_destructure_forms.kt:201:47
-		_t7 = -5
+		_t6 = -5
 	} else {
 //line pair_results_destructure_forms.kt:201:35
-		_t7 = *_t6
+		_t6 = *_t5
 	}
 //line pair_results_destructure_forms.kt:201:5
-	return _t5 + _t7 + m
+	return _t4 + n + _t6 + m
 }
 
 //line pair_results_destructure_forms.kt:205:1

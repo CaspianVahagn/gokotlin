@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -22,9 +23,7 @@ type Label string
 //line nullable_value_class_into_iface.kt:8:18
 func NewLabel(s string) Label {
 //line nullable_value_class_into_iface.kt:8:19
-	l := Label(s)
-//line nullable_value_class_into_iface.kt:8:18
-	return l
+	return Label(s)
 }
 
 //line nullable_value_class_into_iface.kt:8:19
@@ -54,19 +53,9 @@ func (l Label) HashCode() int {
 //line nullable_value_class_into_iface.kt:8:1
 func (l Label) Equals(other any) bool {
 //line nullable_value_class_into_iface.kt:8:1
-	if !rt.Is[Label](other) {
+	o, ok := rt.Unboxed[Label](other)
 //line nullable_value_class_into_iface.kt:8:1
-		return false
-	}
-//line nullable_value_class_into_iface.kt:8:1
-	_t1 := other.(Label)
-//line nullable_value_class_into_iface.kt:8:1
-	if string(l) != string(_t1) {
-//line nullable_value_class_into_iface.kt:8:1
-		return false
-	}
-//line nullable_value_class_into_iface.kt:8:1
-	return true
+	return ok && string(l) == string(o)
 }
 
 //line nullable_value_class_into_iface.kt:8:1
@@ -78,9 +67,7 @@ type Ids []int
 //line nullable_value_class_into_iface.kt:12:16
 func NewIds(xs []int) Ids {
 //line nullable_value_class_into_iface.kt:12:17
-	i := Ids(xs)
-//line nullable_value_class_into_iface.kt:12:16
-	return i
+	return Ids(xs)
 }
 
 //line nullable_value_class_into_iface.kt:12:17
@@ -110,19 +97,9 @@ func (i Ids) HashCode() int {
 //line nullable_value_class_into_iface.kt:12:1
 func (i Ids) Equals(other any) bool {
 //line nullable_value_class_into_iface.kt:12:1
-	if !rt.Is[Ids](other) {
+	o, ok := rt.Unboxed[Ids](other)
 //line nullable_value_class_into_iface.kt:12:1
-		return false
-	}
-//line nullable_value_class_into_iface.kt:12:1
-	_t1 := other.(Ids)
-//line nullable_value_class_into_iface.kt:12:1
-	if !rt.Equals([]int(i), []int(_t1)) {
-//line nullable_value_class_into_iface.kt:12:1
-		return false
-	}
-//line nullable_value_class_into_iface.kt:12:1
-	return true
+	return ok && slices.Equal([]int(i), []int(o))
 }
 
 //line nullable_value_class_into_iface.kt:12:1
@@ -161,16 +138,7 @@ func (c Color) IsNamed_() {}
 //line nullable_value_class_into_iface.kt:16:1
 func ColorValueOf(name string) Color {
 //line nullable_value_class_into_iface.kt:16:1
-	switch name {
-	case "RED":
-//line nullable_value_class_into_iface.kt:16:1
-		return ColorRed
-	case "GREEN":
-//line nullable_value_class_into_iface.kt:16:1
-		return ColorGreen
-	}
-//line nullable_value_class_into_iface.kt:16:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line nullable_value_class_into_iface.kt:22:1
@@ -325,47 +293,45 @@ func Back(l *Label) string {
 	var any_ any = rt.AnyOrNil(l)
 	d := rt.AsPtrOrNilCast[Label](any_, "Label")
 	eq := rt.Equals(n, NewLabel("a"))
-	_t1 := strconv.FormatBool(eq) + " "
-//line nullable_value_class_into_iface.kt:85:28
-	_t2 := AsNullableLabel(n)
+	_t1 := AsNullableLabel(n)
 //line nullable_value_class_into_iface.kt:85:48
-	var _t3 *string
+	var _t2 *string
 //line nullable_value_class_into_iface.kt:85:48
-	if _t2 != nil {
+	if _t1 != nil {
 //line nullable_value_class_into_iface.kt:85:48
-		_t3 = rt.Ptr((*_t2).S())
+		_t2 = rt.Ptr((*_t1).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t4 := _t1 + rt.StrString(_t3) + " "
+	_t3 := strconv.FormatBool(eq) + " " + rt.StrString(_t2) + " "
 //line nullable_value_class_into_iface.kt:85:58
-	_t5 := SafeAsLabel(n)
+	_t4 := SafeAsLabel(n)
 //line nullable_value_class_into_iface.kt:85:74
-	var _t6 *string
+	var _t5 *string
 //line nullable_value_class_into_iface.kt:85:74
-	if _t5 != nil {
+	if _t4 != nil {
 //line nullable_value_class_into_iface.kt:85:74
-		_t6 = rt.Ptr((*_t5).S())
+		_t5 = rt.Ptr((*_t4).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t7 := _t4 + rt.StrString(_t6) + " "
+	_t6 := _t3 + rt.StrString(_t5) + " "
 //line nullable_value_class_into_iface.kt:85:87
-	var _t8 *string
+	var _t7 *string
 //line nullable_value_class_into_iface.kt:85:87
 	if c != nil {
 //line nullable_value_class_into_iface.kt:85:87
-		_t8 = rt.Ptr((*c).S())
+		_t7 = rt.Ptr((*c).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t9 := _t7 + rt.StrString(_t8) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
+	_t8 := _t6 + rt.StrString(_t7) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
 //line nullable_value_class_into_iface.kt:85:127
-	var _t10 *string
+	var _t9 *string
 //line nullable_value_class_into_iface.kt:85:127
 	if d != nil {
 //line nullable_value_class_into_iface.kt:85:127
-		_t10 = rt.Ptr((*d).S())
+		_t9 = rt.Ptr((*d).S())
 	}
 //line nullable_value_class_into_iface.kt:85:5
-	return _t9 + rt.StrString(_t10)
+	return _t8 + rt.StrString(_t9)
 }
 
 //line nullable_value_class_into_iface.kt:88:1
@@ -407,7 +373,7 @@ func Literals(l *Label) string {
 //line nullable_value_class_into_iface.kt:112:1
 func Varargs(ns ...Named) string {
 //line nullable_value_class_into_iface.kt:112:45
-	result := ""
+	joined := new(strings.Builder)
 //line nullable_value_class_into_iface.kt:112:45
 	_t1 := len(ns)
 //line nullable_value_class_into_iface.kt:112:45
@@ -415,15 +381,13 @@ func Varargs(ns ...Named) string {
 //line nullable_value_class_into_iface.kt:112:45
 		if i > 0 {
 //line nullable_value_class_into_iface.kt:112:45
-			result += " "
+			joined.WriteString(" ")
 		}
 //line nullable_value_class_into_iface.kt:112:45
-		_t2 := ns[i]
-//line nullable_value_class_into_iface.kt:112:45
-		result += TakeNamed(_t2)
+		joined.WriteString(TakeNamed(ns[i]))
 	}
 //line nullable_value_class_into_iface.kt:112:80
-	return result
+	return joined.String()
 }
 
 //line nullable_value_class_into_iface.kt:114:1

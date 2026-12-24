@@ -63,6 +63,40 @@ func cmpOrdered[T ordered](a, b T) int {
 	return 0
 }
 
+// CompareDoubles is `compareValues(a, b)` of two Doubles (or Floats) without boxing them: -1, 0 or 1 in Kotlin's order, NaN greatest and -0.0 < 0.0 (P-468).
+func CompareDoubles(a, b float64) int { return cmpFloat(a, b) }
+
+// CompareRefs is `compareValues(a, b)` of two keys `T?` of a class whose compareTo takes a T (P-468): null (the zero value, nil) is the least, else the
+// result of CompareTo. The type is known at the call, so nothing is decided at run time.
+func CompareRefs[T interface {
+	comparable
+	CompareTo(T) int
+}](a, b T) int {
+	var null T
+	switch {
+	case a == null && b == null:
+		return 0
+	case a == null:
+		return -1
+	case b == null:
+		return 1
+	}
+	return a.CompareTo(b)
+}
+
+// CompareBoxed is CompareRefs of two boxes: the `V?` of a value class V, a *V that is nil for null (P-468).
+func CompareBoxed[T interface{ CompareTo(T) int }](a, b *T) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return -1
+	case b == nil:
+		return 1
+	}
+	return (*a).CompareTo(*b)
+}
+
 // cmpFloat is the order of Kotlin's Double.compareTo: NaN is greater than everything (and equal to itself), -0.0 is less than 0.0.
 func cmpFloat(a, b float64) int {
 	switch {

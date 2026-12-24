@@ -89,6 +89,60 @@ public fun atan2(y: Double, x: Double): Double
 @GoIntrinsic("float32(math.Atan2(float64(\$0), float64(\$1)))")
 public fun atan2(y: Float, x: Float): Float
 
+@GoIntrinsic("math.Asin(\$0)")
+public fun asin(x: Double): Double
+
+@GoIntrinsic("float32(math.Asin(float64(\$0)))")
+public fun asin(x: Float): Float
+
+@GoIntrinsic("math.Acos(\$0)")
+public fun acos(x: Double): Double
+
+@GoIntrinsic("float32(math.Acos(float64(\$0)))")
+public fun acos(x: Float): Float
+
+@GoIntrinsic("math.Atan(\$0)")
+public fun atan(x: Double): Double
+
+@GoIntrinsic("float32(math.Atan(float64(\$0)))")
+public fun atan(x: Float): Float
+
+@GoIntrinsic("math.Sinh(\$0)")
+public fun sinh(x: Double): Double
+
+@GoIntrinsic("float32(math.Sinh(float64(\$0)))")
+public fun sinh(x: Float): Float
+
+@GoIntrinsic("math.Cosh(\$0)")
+public fun cosh(x: Double): Double
+
+@GoIntrinsic("float32(math.Cosh(float64(\$0)))")
+public fun cosh(x: Float): Float
+
+@GoIntrinsic("math.Tanh(\$0)")
+public fun tanh(x: Double): Double
+
+@GoIntrinsic("float32(math.Tanh(float64(\$0)))")
+public fun tanh(x: Float): Float
+
+@GoIntrinsic("math.Asinh(\$0)")
+public fun asinh(x: Double): Double
+
+@GoIntrinsic("float32(math.Asinh(float64(\$0)))")
+public fun asinh(x: Float): Float
+
+@GoIntrinsic("math.Acosh(\$0)")
+public fun acosh(x: Double): Double
+
+@GoIntrinsic("float32(math.Acosh(float64(\$0)))")
+public fun acosh(x: Float): Float
+
+@GoIntrinsic("math.Atanh(\$0)")
+public fun atanh(x: Double): Double
+
+@GoIntrinsic("float32(math.Atanh(float64(\$0)))")
+public fun atanh(x: Float): Float
+
 /** The natural logarithm (Kotlin `ln`). */
 @GoIntrinsic("math.Log(\$0)")
 public fun ln(x: Double): Double

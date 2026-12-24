@@ -40,24 +40,9 @@ func (s Segment) HashCode() int {
 //line opt_bound_reference_receiver.kt:5:1
 func (s Segment) Equals(other any) bool {
 //line opt_bound_reference_receiver.kt:5:1
-	if !rt.Is[Segment](other) {
+	o, ok := rt.Unboxed[Segment](other)
 //line opt_bound_reference_receiver.kt:5:1
-		return false
-	}
-//line opt_bound_reference_receiver.kt:5:1
-	_t1 := other.(Segment)
-//line opt_bound_reference_receiver.kt:5:1
-	if s.Start != _t1.Start {
-//line opt_bound_reference_receiver.kt:5:1
-		return false
-	}
-//line opt_bound_reference_receiver.kt:5:1
-	if s.Stop != _t1.Stop {
-//line opt_bound_reference_receiver.kt:5:1
-		return false
-	}
-//line opt_bound_reference_receiver.kt:5:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
 //line opt_bound_reference_receiver.kt:7:1

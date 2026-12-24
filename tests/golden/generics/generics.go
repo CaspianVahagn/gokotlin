@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -84,19 +85,15 @@ func NewStack[T any]() *Stack[T] {
 
 //line generics.kt:9:5
 func (s *Stack[T]) Push(x T) {
-	_t1 := s.items
-//line generics.kt:10:15
-	*_t1 = append(*_t1, x)
+	*s.items = append(*s.items, x)
 }
 
 //line generics.kt:12:5
 func (s *Stack[T]) Pop() T {
 	last := (*s.items)[len(*s.items)-1]
-	_t1 := s.items
-//line generics.kt:14:24
-	_t2 := len(*s.items) - 1
+	_t1 := len(*s.items) - 1
 //line generics.kt:14:15
-	*_t1 = slices.Delete(*_t1, _t2, _t2+1)
+	*s.items = slices.Delete(*s.items, _t1, _t1+1)
 	return last
 }
 
@@ -450,7 +447,7 @@ func main() {
 //line generics.kt:144:29
 	_t1 := ListOfTwo(1, 2)
 //line generics.kt:144:29
-	result := ""
+	joined := new(strings.Builder)
 //line generics.kt:144:29
 	_t2 := len(_t1)
 //line generics.kt:144:29
@@ -458,13 +455,13 @@ func main() {
 //line generics.kt:144:29
 		if i > 0 {
 //line generics.kt:144:29
-			result += ","
+			joined.WriteString(",")
 		}
 //line generics.kt:144:29
-		result += strconv.Itoa(_t1[i])
+		joined.WriteString(strconv.Itoa(_t1[i]))
 	}
 //line generics.kt:144:5
-	fmt.Println(result)
+	fmt.Println(joined.String())
 	fmt.Println(len(ListOfTwo[any](1, "z")))
 //line generics.kt:147:5
 	fmt.Println(Max(3, 9))
@@ -479,7 +476,7 @@ func main() {
 	c := NewCounter(0)
 	_t3 := Drain[int](c, 3)
 //line generics.kt:157:25
-	result_1 := ""
+	joined_1 := new(strings.Builder)
 //line generics.kt:157:25
 	_t4 := len(_t3)
 //line generics.kt:157:25
@@ -487,32 +484,16 @@ func main() {
 //line generics.kt:157:25
 		if i > 0 {
 //line generics.kt:157:25
-			result_1 += ","
+			joined_1.WriteString(",")
 		}
 //line generics.kt:157:25
-		result_1 += strconv.Itoa(_t3[i])
+		joined_1.WriteString(strconv.Itoa(_t3[i]))
 	}
 //line generics.kt:157:5
-	fmt.Println(result_1)
+	fmt.Println(joined_1.String())
 	fmt.Println(c.Label())
 	r := NewRepeat("z")
-	_t5 := Drain[string](r, 2)
-//line generics.kt:160:25
-	result_2 := ""
-//line generics.kt:160:25
-	_t6 := len(_t5)
-//line generics.kt:160:25
-	for i := 0; i < _t6; i++ {
-//line generics.kt:160:25
-		if i > 0 {
-//line generics.kt:160:25
-			result_2 += ","
-		}
-//line generics.kt:160:25
-		result_2 += _t5[i]
-	}
-//line generics.kt:160:5
-	fmt.Println(result_2)
+	fmt.Println(strings.Join(Drain[string](r, 2), ","))
 	fmt.Println(r.Label())
 	var src Source[int] = NewCounter(10)
 	fmt.Println(src.Next())

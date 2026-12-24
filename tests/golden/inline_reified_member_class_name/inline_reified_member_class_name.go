@@ -232,16 +232,7 @@ func (m Mode) String() string {
 //line inline_reified_member_class_name.kt:36:1
 func ModeValueOf(name string) Mode {
 //line inline_reified_member_class_name.kt:36:1
-	switch name {
-	case "ON":
-//line inline_reified_member_class_name.kt:36:1
-		return ModeOn
-	case "OFF":
-//line inline_reified_member_class_name.kt:36:1
-		return ModeOff
-	}
-//line inline_reified_member_class_name.kt:36:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Mode."+name), nil))
+	return Mode(rt.EnumOrdinal(modeNames[:], name, "Mode"))
 }
 
 //line inline_reified_member_class_name.kt:42:1
@@ -250,9 +241,7 @@ type Id int
 //line inline_reified_member_class_name.kt:43:15
 func NewId(n int) Id {
 //line inline_reified_member_class_name.kt:43:16
-	i := Id(n)
-//line inline_reified_member_class_name.kt:43:15
-	return i
+	return Id(n)
 }
 
 //line inline_reified_member_class_name.kt:43:16
@@ -276,19 +265,9 @@ func (i Id) HashCode() int {
 //line inline_reified_member_class_name.kt:42:1
 func (i Id) Equals(other any) bool {
 //line inline_reified_member_class_name.kt:42:1
-	if !rt.Is[Id](other) {
+	o, ok := rt.Unboxed[Id](other)
 //line inline_reified_member_class_name.kt:42:1
-		return false
-	}
-//line inline_reified_member_class_name.kt:42:1
-	_t1 := other.(Id)
-//line inline_reified_member_class_name.kt:42:1
-	if int(i) != int(_t1) {
-//line inline_reified_member_class_name.kt:42:1
-		return false
-	}
-//line inline_reified_member_class_name.kt:42:1
-	return true
+	return ok && int(i) == int(o)
 }
 
 //line inline_reified_member_class_name.kt:47:1
@@ -412,11 +391,7 @@ func main() {
 	fmt.Println("String")
 	fmt.Println("Circle")
 	fmt.Println("Circle")
-	_t14 := ModeOn
-//line inline_reified_member_class_name.kt:65:5
-	fmt.Println(_t14.String() + "Dot")
-	_t15 := 3
-//line inline_reified_member_class_name.kt:66:5
-	fmt.Println(strconv.Itoa(_t15) + "Int")
+	fmt.Println(ModeOn.String() + "Dot")
+	fmt.Println("3" + "Int")
 	fmt.Println(NewRunner().Run())
 }

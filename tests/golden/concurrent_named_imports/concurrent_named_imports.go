@@ -29,9 +29,7 @@ func main() {
 	root := context.Background()
 	c1, stop1 := context.WithCancel(root)
 	c2, stop2 := context.WithTimeout(root, time.Hour*1)
-	_t1 := rt.Ptr(time.Now().Add(time.Hour * 1))
-//line concurrent_named_imports.kt:47:5
-	c3, stop3 := context.WithDeadline(root, *_t1)
+	c3, stop3 := context.WithDeadline(root, time.Now().Add(time.Hour*1))
 	c4 := context.WithValue(root, "k", "v")
 	c5, stop5 := context.WithCancel(root)
 	c6, stop6 := context.WithTimeout(root, time.Hour*1)

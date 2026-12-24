@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -80,26 +81,12 @@ func main() {
 //line concurrent_coroutine_interop.kt:31:30
 			seen = append(seen, w)
 		}
-//line concurrent_coroutine_interop.kt:32:18
-		result := ""
-//line concurrent_coroutine_interop.kt:32:18
-		_t2 := len(seen)
-//line concurrent_coroutine_interop.kt:32:18
-		for i_1 := 0; i_1 < _t2; i_1++ {
-//line concurrent_coroutine_interop.kt:32:18
-			if i_1 > 0 {
-//line concurrent_coroutine_interop.kt:32:18
-				result += " "
-			}
-//line concurrent_coroutine_interop.kt:32:18
-			result += seen[i_1]
-		}
 //line concurrent_coroutine_interop.kt:32:5
-		fmt.Println(result)
+		fmt.Println(strings.Join(seen, " "))
 //line concurrent_coroutine_interop.kt:35:38
-		_t3 := context.Background()
+		_t2 := context.Background()
 //line concurrent_coroutine_interop.kt:35:5
-		ctx_, cancel := context.WithTimeout(_t3, time.Millisecond*20)
+		ctx_, cancel := context.WithTimeout(_t2, time.Millisecond*20)
 		defer func() {
 //line concurrent_coroutine_interop.kt:36:13
 			cancel()

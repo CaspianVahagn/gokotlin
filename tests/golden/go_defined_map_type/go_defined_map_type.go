@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/url"
 	"strconv"
+	"strings"
 	"testing/fstest"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -27,23 +28,7 @@ func Describe(fsys fstest.MapFS) string {
 	for name, f := range fsys {
 		names = append(names, name+":"+strconv.Itoa(len(rt.Int8s(f.Data))))
 	}
-	_t1 := rt.SortedOrdered(names)
-//line go_defined_map_type.kt:22:27
-	result := ""
-//line go_defined_map_type.kt:22:27
-	_t2 := len(_t1)
-//line go_defined_map_type.kt:22:27
-	for i := 0; i < _t2; i++ {
-//line go_defined_map_type.kt:22:27
-		if i > 0 {
-//line go_defined_map_type.kt:22:27
-			result += ","
-		}
-//line go_defined_map_type.kt:22:27
-		result += _t1[i]
-	}
-//line go_defined_map_type.kt:22:5
-	return result
+	return strings.Join(rt.SortedOrdered(names), ",")
 }
 
 //line go_defined_map_type.kt:25:1
@@ -100,23 +85,7 @@ func main() {
 	fmt.Println(strconv.Itoa(len(q)) + " " + strconv.FormatBool(rt.HasKey(q, "a")) + " " + q.Get("a"))
 	pairs := []string{}
 	for k, vs := range q {
-		_t4 := k + "="
-//line go_defined_map_type.kt:63:32
-		result := ""
-//line go_defined_map_type.kt:63:32
-		_t5 := len(vs)
-//line go_defined_map_type.kt:63:32
-		for i := 0; i < _t5; i++ {
-//line go_defined_map_type.kt:63:32
-			if i > 0 {
-//line go_defined_map_type.kt:63:32
-				result += "|"
-			}
-//line go_defined_map_type.kt:63:32
-			result += vs[i]
-		}
-//line go_defined_map_type.kt:63:15
-		pairs = append(pairs, _t4+result)
+		pairs = append(pairs, k+"="+strings.Join(vs, "|"))
 	}
 	fmt.Println(rt.ToString(rt.SortedOrdered(pairs)))
 	delete(q, "b")

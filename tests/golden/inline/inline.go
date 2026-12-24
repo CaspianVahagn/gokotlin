@@ -48,10 +48,8 @@ func main() {
 //line inline.kt:28:5
 	fmt.Println(base_1 + k)
 	base_2 := 3 + 1
-//line inline.kt:29:13
-	_t4 := base_2 + 3
 //line inline.kt:29:37
 	base_3 := 4 + 2
 //line inline.kt:29:5
-	fmt.Println(_t4 + (base_3 + 4))
+	fmt.Println(base_2 + 3 + (base_3 + 4))
 }

@@ -103,11 +103,9 @@ func (r *ResolvedProject) AllFixtureSources() []string {
 //line ../../../src/main/kotlin/Resolve.kt:62:49
 	_t1 := r.FixtureSources
 //line ../../../src/main/kotlin/Resolve.kt:62:76
-	_t2 := r.Libraries
-//line ../../../src/main/kotlin/Resolve.kt:62:76
 	result := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:62:76
-	for _, it := range _t2 {
+	for _, it := range r.Libraries {
 //line ../../../src/main/kotlin/Resolve.kt:62:76
 		for _, inner := range it.FixtureSources {
 //line ../../../src/main/kotlin/Resolve.kt:62:76
@@ -164,11 +162,9 @@ func (r *ResolvedProject) AppSources() []string {
 		own = append(own, x_2)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:67:38
-	_t4 := r.Libraries
-//line ../../../src/main/kotlin/Resolve.kt:67:38
 	result_2 := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:67:38
-	for _, it := range _t4 {
+	for _, it := range r.Libraries {
 //line ../../../src/main/kotlin/Resolve.kt:67:38
 		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/Resolve.kt:67:38
@@ -209,11 +205,9 @@ func (r *ResolvedProject) BindNonNull() []string {
 //line ../../../src/main/kotlin/Resolve.kt:72:44
 	_t1 := r.Config.BindNonNull
 //line ../../../src/main/kotlin/Resolve.kt:72:75
-	_t2 := r.Libraries
-//line ../../../src/main/kotlin/Resolve.kt:72:75
 	result := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:72:75
-	for _, it := range _t2 {
+	for _, it := range r.Libraries {
 //line ../../../src/main/kotlin/Resolve.kt:72:75
 		for _, inner := range it.BindNonNull {
 //line ../../../src/main/kotlin/Resolve.kt:72:75
@@ -392,20 +386,18 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 	config := loadYaml(root, "")
 	srcDir := filepath.Join(root, config.Source)
 	if !IsDirectory(srcDir) {
-//line ../../../src/main/kotlin/Resolve.kt:129:51
-		_t2 := "no Kotlin sources: " + srcDir + " does not exist"
 //line ../../../src/main/kotlin/Resolve.kt:129:97
-		var _t3 string
+		var _t2 string
 //line ../../../src/main/kotlin/Resolve.kt:129:101
 		if config.Source != "src/main/kotlin" {
 //line ../../../src/main/kotlin/Resolve.kt:129:143
-			_t3 = " (source in gokt.yaml)"
+			_t2 = " (source in gokt.yaml)"
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:129:173
-			_t3 = ""
+			_t2 = ""
 		}
 //line ../../../src/main/kotlin/Resolve.kt:129:31
-		panic(NewGoktException(_t2+_t3, 1))
+		panic(NewGoktException("no Kotlin sources: "+srcDir+" does not exist"+_t2, 1))
 	}
 //line ../../../src/main/kotlin/Resolve.kt:130:5
 	mainSources := KotlinFiles(srcDir)
@@ -425,15 +417,15 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 		testSources = []string{}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:134:62
-	_t4 := ResolveDependencies(root, config, fetch)
+	_t3 := ResolveDependencies(root, config, fetch)
 //line ../../../src/main/kotlin/Resolve.kt:134:5
 	var libraries []*ResolvedLibrary
 //line ../../../src/main/kotlin/Resolve.kt:134:79
 	if tests {
 //line ../../../src/main/kotlin/Resolve.kt:134:90
-		result := make([]*ResolvedLibrary, 0, len(_t4))
+		result := make([]*ResolvedLibrary, 0, len(_t3))
 //line ../../../src/main/kotlin/Resolve.kt:134:90
-		for _, it := range _t4 {
+		for _, it := range _t3 {
 //line ../../../src/main/kotlin/Resolve.kt:134:90
 			result = append(result, withFixtures(it, config))
 		}
@@ -441,7 +433,7 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 		libraries = result
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:134:128
-		libraries = _t4
+		libraries = _t3
 	}
 //line ../../../src/main/kotlin/Resolve.kt:135:5
 	fixtureDir := filepath.Join(root, "src/testFixtures/kotlin")
@@ -552,11 +544,9 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 		_t1 = true
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:153:44
-		_t2 := config.Dependencies
-//line ../../../src/main/kotlin/Resolve.kt:153:44
 		found := false
 //line ../../../src/main/kotlin/Resolve.kt:153:44
-		for _, it := range _t2 {
+		for _, it := range config.Dependencies {
 //line ../../../src/main/kotlin/Resolve.kt:153:44
 			if it.Path != nil && it.String() == lib.Name {
 //line ../../../src/main/kotlin/Resolve.kt:153:44
@@ -580,11 +570,11 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 		return lib
 	}
 //line ../../../src/main/kotlin/Resolve.kt:156:37
-	_t3 := KotlinFiles(dir)
+	_t2 := KotlinFiles(dir)
 //line ../../../src/main/kotlin/Resolve.kt:156:37
 	fixtures := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:156:37
-	for _, it := range _t3 {
+	for _, it := range _t2 {
 //line ../../../src/main/kotlin/Resolve.kt:156:37
 		if !slices.Contains(lib.Sources, it) {
 //line ../../../src/main/kotlin/Resolve.kt:156:37
@@ -597,11 +587,11 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 		return lib
 	}
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	_t4 := lib.Sources
+	_t3 := lib.Sources
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	result_1 := make([]string, 0, len(_t4)+len(fixtures))
+	result_1 := make([]string, 0, len(_t3)+len(fixtures))
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	for _, x := range _t4 {
+	for _, x := range _t3 {
 //line ../../../src/main/kotlin/Resolve.kt:158:87
 		result_1 = append(result_1, x)
 	}
@@ -790,10 +780,8 @@ func loadLibrary(dir string, name string, version *string, where string) *Resolv
 	}
 //line ../../../src/main/kotlin/Resolve.kt:243:76
 	_t2 := GoModRequirements(text)
-//line ../../../src/main/kotlin/Resolve.kt:243:108
-	_t3 := config.BindNonNull
 //line ../../../src/main/kotlin/Resolve.kt:243:5
-	return NewResolvedLibrary(name, module, version, dir, sourceDir, sources, _t2, _t3, []string{})
+	return NewResolvedLibrary(name, module, version, dir, sourceDir, sources, _t2, config.BindNonNull, []string{})
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:247:1
@@ -1269,11 +1257,9 @@ var jsonError = regexp.MustCompile(`"Error":\s*"((?:[^"\\]|\\.)*)"`)
 
 //line ../../../src/main/kotlin/Resolve.kt:366:9
 func isNetworkProblem(s string) bool {
-	_t1 := []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "network is unreachable"}
-//line ../../../src/main/kotlin/Resolve.kt:367:143
 	found := false
 //line ../../../src/main/kotlin/Resolve.kt:367:143
-	for _, it := range _t1 {
+	for _, it := range []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "network is unreachable"} {
 //line ../../../src/main/kotlin/Resolve.kt:367:143
 		if strings.Contains(s, it) {
 //line ../../../src/main/kotlin/Resolve.kt:367:143
@@ -1353,18 +1339,18 @@ func GoModDownloadDir(root string, module string, version string, by string) str
 //line ../../../src/main/kotlin/Resolve.kt:388:19
 			why = *error
 		}
-		_t2 := "cannot fetch the dependency " + module + "@" + version + ": " + why
-		var _t3 string
+//line ../../../src/main/kotlin/Resolve.kt:391:18
+		var _t2 string
 //line ../../../src/main/kotlin/Resolve.kt:391:22
 		if isNetworkProblem(why) {
 //line ../../../src/main/kotlin/Resolve.kt:391:45
-			_t3 = "\n  (the Go proxy cannot be reached: the module must be in the Go module cache, or set GOPROXY / GOFLAGS=-mod=mod)"
+			_t2 = "\n  (the Go proxy cannot be reached: the module must be in the Go module cache, or set GOPROXY / GOFLAGS=-mod=mod)"
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:391:167
-			_t3 = ""
+			_t2 = ""
 		}
 //line ../../../src/main/kotlin/Resolve.kt:389:9
-		panic(NewGoktException(_t2+_t3+" (required by "+by+")", 1))
+		panic(NewGoktException("cannot fetch the dependency "+module+"@"+version+": "+why+_t2+" (required by "+by+")", 1))
 	}
 //line ../../../src/main/kotlin/Resolve.kt:395:5
 	return dir
@@ -1476,17 +1462,8 @@ func NewGoModSync(direct []string, indirect []string) *GoModSync {
 
 //line ../../../src/main/kotlin/Resolve.kt:424:26
 func (g *GoModSync) Changed() bool {
-//line ../../../src/main/kotlin/Resolve.kt:424:41
-	_t1 := g.Direct
-//line ../../../src/main/kotlin/Resolve.kt:424:41
-	if len(_t1) > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:424:41
-		return true
-	}
-//line ../../../src/main/kotlin/Resolve.kt:424:66
-	_t2 := g.Indirect
-//line ../../../src/main/kotlin/Resolve.kt:424:66
-	return len(_t2) > 0
+//line ../../../src/main/kotlin/Resolve.kt:424:78
+	return len(g.Direct) > 0 || len(g.Indirect) > 0
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:428:1
@@ -1577,7 +1554,7 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 		r := rt.MakePair[int, string](RunGo(root, result_5))
 		if r.First != 0 {
 //line ../../../src/main/kotlin/Resolve.kt:447:83
-			result_6 := ""
+			joined := new(strings.Builder)
 //line ../../../src/main/kotlin/Resolve.kt:447:83
 			_t3 := len(edit)
 //line ../../../src/main/kotlin/Resolve.kt:447:83
@@ -1585,15 +1562,15 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 //line ../../../src/main/kotlin/Resolve.kt:447:83
 				if i > 0 {
 //line ../../../src/main/kotlin/Resolve.kt:447:83
-					result_6 += ", "
+					joined.WriteString(", ")
 				}
 //line ../../../src/main/kotlin/Resolve.kt:447:83
 				_t4 := edit[i]
 //line ../../../src/main/kotlin/Resolve.kt:447:83
-				result_6 = result_6 + _t4.Module + "@" + _t4.Version
+				joined.WriteString(_t4.Module + "@" + _t4.Version)
 			}
 //line ../../../src/main/kotlin/Resolve.kt:447:27
-			panic(NewGoktException("cannot add the requirements "+result_6+" of the dependencies to go.mod: "+strutil.Trim(r.Second), 1))
+			panic(NewGoktException("cannot add the requirements "+joined.String()+" of the dependencies to go.mod: "+strutil.Trim(r.Second), 1))
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:449:9
@@ -1619,27 +1596,27 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 //line ../../../src/main/kotlin/Resolve.kt:455:9
 		WriteText(goMod, _t5+block.String())
 	}
-	result_7 := make([]string, 0, len(missing))
+	result_6 := make([]string, 0, len(missing))
 //line ../../../src/main/kotlin/Resolve.kt:457:30
 	for _, it := range missing {
 //line ../../../src/main/kotlin/Resolve.kt:457:30
 		if !it.Indirect {
 //line ../../../src/main/kotlin/Resolve.kt:457:54
-			result_7 = append(result_7, it.Module+"@"+it.Version)
+			result_6 = append(result_6, it.Module+"@"+it.Version)
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:457:100
-	result_8 := make([]string, 0, len(missing))
+	result_7 := make([]string, 0, len(missing))
 //line ../../../src/main/kotlin/Resolve.kt:457:100
 	for _, it := range missing {
 //line ../../../src/main/kotlin/Resolve.kt:457:100
 		if it.Indirect {
 //line ../../../src/main/kotlin/Resolve.kt:457:123
-			result_8 = append(result_8, it.Module+"@"+it.Version)
+			result_7 = append(result_7, it.Module+"@"+it.Version)
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:457:5
-	return NewGoModSync(result_7, result_8)
+	return NewGoModSync(result_6, result_7)
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:461:1
@@ -1665,21 +1642,19 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 		if strings.HasSuffix(f[1], "/go.mod") {
 			_t1 := f[0] + " "
 //line ../../../src/main/kotlin/Resolve.kt:473:45
-			_t2 := f[1]
+			text := f[1]
 //line ../../../src/main/kotlin/Resolve.kt:473:45
-			text := _t2
-//line ../../../src/main/kotlin/Resolve.kt:473:45
-			var _t3 string
+			var _t2 string
 //line ../../../src/main/kotlin/Resolve.kt:473:45
 			if strings.HasSuffix(text, "/go.mod") {
 //line ../../../src/main/kotlin/Resolve.kt:473:45
-				_t3 = text[0 : len(text)-len("/go.mod")]
+				_t2 = text[0 : len(text)-len("/go.mod")]
 			} else {
 //line ../../../src/main/kotlin/Resolve.kt:473:45
-				_t3 = text
+				_t2 = text
 			}
 //line ../../../src/main/kotlin/Resolve.kt:473:23
-			goModSums[_t1+_t3] = struct{}{}
+			goModSums[_t1+_t2] = struct{}{}
 		} else {
 			versions := code[f[0]]
 //line ../../../src/main/kotlin/Resolve.kt:475:28
@@ -1693,34 +1668,34 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 		}
 	}
 	for _, m := range modules {
-		_t4, ok := listed[m]
+		_t3, ok := listed[m]
 //line ../../../src/main/kotlin/Resolve.kt:481:17
 		if !ok {
 //line ../../../src/main/kotlin/Resolve.kt:481:30
 			return false
 		}
 //line ../../../src/main/kotlin/Resolve.kt:481:9
-		v := _t4
+		v := _t3
 		if _, ok_1 := goModSums[m+" "+v]; !ok_1 {
 //line ../../../src/main/kotlin/Resolve.kt:482:43
 			return false
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		_t5 := code[m]
+		_t4 := code[m]
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		var _t6 []string
+		var _t5 []string
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		if _t5 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/Resolve.kt:483:25
-			_t6 = []string{}
+			_t5 = []string{}
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-			_t6 = *_t5
+			_t5 = *_t4
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 		found := false
 //line ../../../src/main/kotlin/Resolve.kt:483:46
-		for _, it := range _t6 {
+		for _, it := range _t5 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 			if CompareGoVersions(it, v) >= 0 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
@@ -1817,9 +1792,7 @@ func CompleteSums(root string, libraries []*ResolvedLibrary, force bool) bool {
 			first = "go mod download exited with " + strconv.Itoa(r.First)
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:503:97
-			_t4 := lines[0]
-//line ../../../src/main/kotlin/Resolve.kt:503:97
-			text := _t4
+			text := lines[0]
 //line ../../../src/main/kotlin/Resolve.kt:503:97
 			if strings.HasPrefix(text, "go: ") {
 //line ../../../src/main/kotlin/Resolve.kt:503:97
@@ -1868,36 +1841,20 @@ func GoModChange(sync *GoModSync) string {
 //line ../../../src/main/kotlin/Resolve.kt:516:32
 		return modules + " that the dependencies require indirectly"
 	}
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-	_t1 := sync.Direct
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-	result := ""
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-	_t2 := len(_t1)
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-		if i > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-			result += ", "
-		}
-//line ../../../src/main/kotlin/Resolve.kt:517:24
-		result += _t1[i]
-	}
 //line ../../../src/main/kotlin/Resolve.kt:517:12
-	_t3 := result + " (needed by the dependencies)"
+	_t1 := strings.Join(sync.Direct, ", ") + " (needed by the dependencies)"
 //line ../../../src/main/kotlin/Resolve.kt:517:79
-	var _t4 string
+	var _t2 string
 //line ../../../src/main/kotlin/Resolve.kt:517:83
 	if n == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:517:91
-		_t4 = ""
+		_t2 = ""
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:517:99
-		_t4 = " and " + modules + " that they require indirectly"
+		_t2 = " and " + modules + " that they require indirectly"
 	}
 //line ../../../src/main/kotlin/Resolve.kt:517:5
-	return _t3 + _t4
+	return _t1 + _t2
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:519:1
@@ -1994,22 +1951,8 @@ func TagArgs(tags []string) []string {
 //line ../../../src/main/kotlin/Resolve.kt:552:69
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-	result := ""
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-	_t1 := len(tags)
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-	for i := 0; i < _t1; i++ {
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-		if i > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-			result += ","
-		}
-//line ../../../src/main/kotlin/Resolve.kt:552:109
-		result += tags[i]
-	}
 //line ../../../src/main/kotlin/Resolve.kt:552:86
-	return []string{"-tags=" + result}
+	return []string{"-tags=" + strings.Join(tags, ",")}
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:555:1
@@ -2185,7 +2128,7 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 //line ../../../src/main/kotlin/Resolve.kt:588:24
 	_t5 := strutil.Lines(r.Second)
 //line ../../../src/main/kotlin/Resolve.kt:588:32
-	result_3 := ""
+	result_3 := new(strings.Builder)
 //line ../../../src/main/kotlin/Resolve.kt:588:32
 	first := true
 //line ../../../src/main/kotlin/Resolve.kt:588:32
@@ -2195,16 +2138,16 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 //line ../../../src/main/kotlin/Resolve.kt:588:59
 			if !first {
 //line ../../../src/main/kotlin/Resolve.kt:588:59
-				result_3 += "\n  "
+				result_3.WriteString("\n  ")
 			}
 //line ../../../src/main/kotlin/Resolve.kt:588:59
 			first = false
 //line ../../../src/main/kotlin/Resolve.kt:588:59
-			result_3 += it
+			result_3.WriteString(it)
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:588:80
-	_t6 := result_3
+	_t6 := result_3.String()
 //line ../../../src/main/kotlin/Resolve.kt:588:5
 	var why string
 //line ../../../src/main/kotlin/Resolve.kt:588:80
@@ -2223,11 +2166,9 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 		offline = true
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:589:178
-		_t7 := []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "network is unreachable"}
-//line ../../../src/main/kotlin/Resolve.kt:589:178
 		found := false
 //line ../../../src/main/kotlin/Resolve.kt:589:178
-		for _, it := range _t7 {
+		for _, it := range []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "network is unreachable"} {
 //line ../../../src/main/kotlin/Resolve.kt:589:178
 			if strings.Contains(why, it) {
 //line ../../../src/main/kotlin/Resolve.kt:589:178
@@ -2239,19 +2180,17 @@ func CompleteGoMod(root string, tests bool, tags []string) *string {
 //line ../../../src/main/kotlin/Resolve.kt:589:178
 		offline = found
 	}
-//line ../../../src/main/kotlin/Resolve.kt:590:12
-	_t8 := "go.mod and go.sum could not be completed for the Go modules of the dependencies, so `go build` will ask for `go mod tidy` (gen/ itself is complete):\n  " + why
-	var _t9 string
+	var _t7 string
 //line ../../../src/main/kotlin/Resolve.kt:591:13
 	if offline {
 //line ../../../src/main/kotlin/Resolve.kt:591:22
-		_t9 = "\n  (offline: the modules must be in the Go module cache; run `go mod tidy` or the build again when the Go proxy can be reached)"
+		_t7 = "\n  (offline: the modules must be in the Go module cache; run `go mod tidy` or the build again when the Go proxy can be reached)"
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:591:158
-		_t9 = ""
+		_t7 = ""
 	}
 //line ../../../src/main/kotlin/Resolve.kt:590:5
-	return rt.Ptr(_t8 + _t9)
+	return rt.Ptr("go.mod and go.sum could not be completed for the Go modules of the dependencies, so `go build` will ask for `go mod tidy` (gen/ itself is complete):\n  " + why + _t7)
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:593:1
@@ -2269,18 +2208,16 @@ func WriteSourceRoots(project *ResolvedProject) {
 	}
 	_t1 := project.Libraries
 //line ../../../src/main/kotlin/Resolve.kt:601:34
-	result := ""
+	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/Resolve.kt:601:34
 	_t2 := len(_t1)
 //line ../../../src/main/kotlin/Resolve.kt:601:34
 	for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/Resolve.kt:601:34
-		_t3 := _t1[i]
-//line ../../../src/main/kotlin/Resolve.kt:601:34
-		result = result + _t3.SourceDir + "\n"
+		joined.WriteString(_t1[i].SourceDir + "\n")
 	}
 //line ../../../src/main/kotlin/Resolve.kt:601:5
-	text := result
+	text := joined.String()
 	if IsRegularFile(file) && ReadText(file) == text {
 //line ../../../src/main/kotlin/Resolve.kt:602:56
 		return
@@ -2305,10 +2242,8 @@ func BindCacheDir(root string) string {
 			var _t2 []string
 //line ../../../src/main/kotlin/Resolve.kt:617:42
 			if _t1 != nil {
-//line ../../../src/main/kotlin/Resolve.kt:617:42
-				_t3 := *_t1
 //line ../../../src/main/kotlin/Resolve.kt:617:48
-				_t2 = GoWorkUseDirs(_t3)
+				_t2 = GoWorkUseDirs(*_t1)
 			}
 //line ../../../src/main/kotlin/Resolve.kt:617:13
 			uses := _t2
@@ -2323,17 +2258,17 @@ func BindCacheDir(root string) string {
 //line ../../../src/main/kotlin/Resolve.kt:619:29
 			for _, it := range uses {
 //line ../../../src/main/kotlin/Resolve.kt:619:49
-				var _t4 string
+				var _t3 string
 //line ../../../src/main/kotlin/Resolve.kt:619:53
 				if filepath.IsAbs(it) {
 //line ../../../src/main/kotlin/Resolve.kt:619:81
-					_t4 = filepath.Clean(it)
+					_t3 = filepath.Clean(it)
 				} else {
 //line ../../../src/main/kotlin/Resolve.kt:619:96
-					_t4 = filepath.Clean(filepath.Join(dir, it))
+					_t3 = filepath.Clean(filepath.Join(dir, it))
 				}
 //line ../../../src/main/kotlin/Resolve.kt:619:29
-				if SameDirectory(_t4, project) {
+				if SameDirectory(_t3, project) {
 //line ../../../src/main/kotlin/Resolve.kt:619:29
 					found = true
 //line ../../../src/main/kotlin/Resolve.kt:619:29

@@ -52,29 +52,9 @@ func (l *Log) HashCode() int {
 //line list_contains_all_equality.kt:5:1
 func (l *Log) Equals(other any) bool {
 //line list_contains_all_equality.kt:5:1
-	if l == other {
+	o, ok := other.(*Log)
 //line list_contains_all_equality.kt:5:1
-		return true
-	}
-//line list_contains_all_equality.kt:5:1
-	if !rt.Is[*Log](other) {
-//line list_contains_all_equality.kt:5:1
-		return false
-	}
-//line list_contains_all_equality.kt:5:1
-	_t1 := other.(*Log)
-//line list_contains_all_equality.kt:5:1
-	if l.Stream != _t1.Stream {
-//line list_contains_all_equality.kt:5:1
-		return false
-	}
-//line list_contains_all_equality.kt:5:1
-	if l.Text != _t1.Text {
-//line list_contains_all_equality.kt:5:1
-		return false
-	}
-//line list_contains_all_equality.kt:5:1
-	return true
+	return ok && (l == o || l.Stream == o.Stream && l.Text == o.Text)
 }
 
 //line list_contains_all_equality.kt:5:1
@@ -141,24 +121,9 @@ func (e *Exit) HashCode() int {
 //line list_contains_all_equality.kt:7:1
 func (e *Exit) Equals(other any) bool {
 //line list_contains_all_equality.kt:7:1
-	if e == other {
+	o, ok := other.(*Exit)
 //line list_contains_all_equality.kt:7:1
-		return true
-	}
-//line list_contains_all_equality.kt:7:1
-	if !rt.Is[*Exit](other) {
-//line list_contains_all_equality.kt:7:1
-		return false
-	}
-//line list_contains_all_equality.kt:7:1
-	_t1 := other.(*Exit)
-//line list_contains_all_equality.kt:7:1
-	if e.Code != _t1.Code {
-//line list_contains_all_equality.kt:7:1
-		return false
-	}
-//line list_contains_all_equality.kt:7:1
-	return true
+	return ok && (e == o || e.Code == o.Code)
 }
 
 //line list_contains_all_equality.kt:7:1

@@ -52,29 +52,9 @@ func (l *Log) HashCode() int {
 //line list_remove_equality.kt:5:1
 func (l *Log) Equals(other any) bool {
 //line list_remove_equality.kt:5:1
-	if l == other {
+	o, ok := other.(*Log)
 //line list_remove_equality.kt:5:1
-		return true
-	}
-//line list_remove_equality.kt:5:1
-	if !rt.Is[*Log](other) {
-//line list_remove_equality.kt:5:1
-		return false
-	}
-//line list_remove_equality.kt:5:1
-	_t1 := other.(*Log)
-//line list_remove_equality.kt:5:1
-	if l.Stream != _t1.Stream {
-//line list_remove_equality.kt:5:1
-		return false
-	}
-//line list_remove_equality.kt:5:1
-	if l.Text != _t1.Text {
-//line list_remove_equality.kt:5:1
-		return false
-	}
-//line list_remove_equality.kt:5:1
-	return true
+	return ok && (l == o || l.Stream == o.Stream && l.Text == o.Text)
 }
 
 //line list_remove_equality.kt:5:1
@@ -111,24 +91,9 @@ func (e *Exit) HashCode() int {
 //line list_remove_equality.kt:7:1
 func (e *Exit) Equals(other any) bool {
 //line list_remove_equality.kt:7:1
-	if e == other {
+	o, ok := other.(*Exit)
 //line list_remove_equality.kt:7:1
-		return true
-	}
-//line list_remove_equality.kt:7:1
-	if !rt.Is[*Exit](other) {
-//line list_remove_equality.kt:7:1
-		return false
-	}
-//line list_remove_equality.kt:7:1
-	_t1 := other.(*Exit)
-//line list_remove_equality.kt:7:1
-	if e.Code != _t1.Code {
-//line list_remove_equality.kt:7:1
-		return false
-	}
-//line list_remove_equality.kt:7:1
-	return true
+	return ok && (e == o || e.Code == o.Code)
 }
 
 //line list_remove_equality.kt:7:1
@@ -165,9 +130,7 @@ func main() {
 	defer rt.Uncaught()
 //line list_remove_equality.kt:17:5
 	logs := []*Log{L(), NewLog("stderr", "y"), L()}
-	_t1 := L()
-//line list_remove_equality.kt:18:18
-	index := rt.ListIndexOf(logs, _t1)
+	index := rt.ListIndexOf(logs, L())
 //line list_remove_equality.kt:18:18
 	if index >= 0 {
 //line list_remove_equality.kt:18:18
@@ -176,9 +139,7 @@ func main() {
 //line list_remove_equality.kt:18:5
 	fmt.Println(index >= 0)
 	fmt.Println(rt.ToString(logs))
-	_t2 := NewLog("stderr", "x")
-//line list_remove_equality.kt:20:18
-	index_1 := rt.ListIndexOf(logs, _t2)
+	index_1 := rt.ListIndexOf(logs, NewLog("stderr", "x"))
 //line list_remove_equality.kt:20:18
 	if index_1 >= 0 {
 //line list_remove_equality.kt:20:18
@@ -187,11 +148,9 @@ func main() {
 //line list_remove_equality.kt:20:5
 	fmt.Println(index_1 >= 0)
 	fmt.Println(len(logs))
-	_t3 := NewLog("stderr", "y")
-//line list_remove_equality.kt:22:5
 	{
 //line list_remove_equality.kt:22:5
-		index := rt.ListIndexOf(logs, _t3)
+		index := rt.ListIndexOf(logs, NewLog("stderr", "y"))
 //line list_remove_equality.kt:22:5
 		if index >= 0 {
 //line list_remove_equality.kt:22:5
@@ -203,9 +162,9 @@ func main() {
 //line list_remove_equality.kt:26:5
 	tick := NewTick(1)
 	messages := []Message{NewExit(0), L(), tick}
-	var _t4 Message = NewTick(1)
+	var _t1 Message = NewTick(1)
 //line list_remove_equality.kt:28:22
-	index_2 := rt.ListIndexOf(messages, _t4)
+	index_2 := rt.ListIndexOf(messages, _t1)
 //line list_remove_equality.kt:28:22
 	if index_2 >= 0 {
 //line list_remove_equality.kt:28:22
@@ -221,9 +180,9 @@ func main() {
 	}
 //line list_remove_equality.kt:29:5
 	fmt.Println(index_3 >= 0)
-	var _t5 Message = L()
+	var _t2 Message = L()
 //line list_remove_equality.kt:30:22
-	index_4 := rt.ListIndexOf(messages, _t5)
+	index_4 := rt.ListIndexOf(messages, _t2)
 //line list_remove_equality.kt:30:22
 	if index_4 >= 0 {
 //line list_remove_equality.kt:30:22
@@ -234,9 +193,9 @@ func main() {
 	fmt.Println(rt.ToString(messages))
 //line list_remove_equality.kt:34:5
 	maybe := []*Log{L(), nil, L()}
-	var _t6 *Log = nil
+	var _t3 *Log = nil
 //line list_remove_equality.kt:35:19
-	index_5 := rt.ListIndexOf(maybe, _t6)
+	index_5 := rt.ListIndexOf(maybe, _t3)
 //line list_remove_equality.kt:35:19
 	if index_5 >= 0 {
 //line list_remove_equality.kt:35:19
@@ -247,15 +206,15 @@ func main() {
 	fmt.Println(rt.ToString(maybe))
 //line list_remove_equality.kt:39:5
 	all := []Message{L(), NewExit(1), L()}
-	var _t7 Message = L()
+	var _t4 Message = L()
 //line list_remove_equality.kt:40:13
-	index_6 := rt.ListIndexOf(all, _t7)
+	index_6 := rt.ListIndexOf(all, _t4)
 //line list_remove_equality.kt:40:13
 	result := make([]Message, 0, len(all))
 //line list_remove_equality.kt:40:13
-	_t8 := len(all)
+	_t5 := len(all)
 //line list_remove_equality.kt:40:13
-	for i := 0; i < _t8; i++ {
+	for i := 0; i < _t5; i++ {
 //line list_remove_equality.kt:40:13
 		if i != index_6 {
 //line list_remove_equality.kt:40:13
@@ -264,26 +223,26 @@ func main() {
 	}
 //line list_remove_equality.kt:40:5
 	fmt.Println(rt.ToString(result))
-	_t9 := []Message{L()}
+	_t6 := []Message{L()}
 //line list_remove_equality.kt:41:13
 	result_1 := make([]Message, 0, len(all))
 //line list_remove_equality.kt:41:13
 	for _, x := range all {
 //line list_remove_equality.kt:41:13
-		if !rt.ListContains(_t9, x) {
+		if !rt.ListContains(_t6, x) {
 //line list_remove_equality.kt:41:13
 			result_1 = append(result_1, x)
 		}
 	}
 //line list_remove_equality.kt:41:5
 	fmt.Println(rt.ToString(result_1))
-	_t10 := []Message{NewExit(2)}
+	_t7 := []Message{NewExit(2)}
 //line list_remove_equality.kt:42:13
 	result_2 := make([]Message, 0, len(all))
 //line list_remove_equality.kt:42:13
 	for _, x := range all {
 //line list_remove_equality.kt:42:13
-		if !rt.ListContains(_t10, x) {
+		if !rt.ListContains(_t7, x) {
 //line list_remove_equality.kt:42:13
 			result_2 = append(result_2, x)
 		}

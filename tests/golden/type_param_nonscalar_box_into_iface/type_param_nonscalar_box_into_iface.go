@@ -4,7 +4,10 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -21,9 +24,7 @@ type Ids []int
 //line type_param_nonscalar_box_into_iface.kt:10:16
 func NewIds(xs []int) Ids {
 //line type_param_nonscalar_box_into_iface.kt:10:17
-	i := Ids(xs)
-//line type_param_nonscalar_box_into_iface.kt:10:16
-	return i
+	return Ids(xs)
 }
 
 //line type_param_nonscalar_box_into_iface.kt:10:17
@@ -53,19 +54,9 @@ func (i Ids) HashCode() int {
 //line type_param_nonscalar_box_into_iface.kt:10:1
 func (i Ids) Equals(other any) bool {
 //line type_param_nonscalar_box_into_iface.kt:10:1
-	if !rt.Is[Ids](other) {
+	o, ok := rt.Unboxed[Ids](other)
 //line type_param_nonscalar_box_into_iface.kt:10:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:10:1
-	_t1 := other.(Ids)
-//line type_param_nonscalar_box_into_iface.kt:10:1
-	if !rt.Equals([]int(i), []int(_t1)) {
-//line type_param_nonscalar_box_into_iface.kt:10:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:10:1
-	return true
+	return ok && slices.Equal([]int(i), []int(o))
 }
 
 //line type_param_nonscalar_box_into_iface.kt:10:1
@@ -77,9 +68,7 @@ type Lookup map[string]int
 //line type_param_nonscalar_box_into_iface.kt:14:19
 func NewLookup(m map[string]int) Lookup {
 //line type_param_nonscalar_box_into_iface.kt:14:20
-	l := Lookup(m)
-//line type_param_nonscalar_box_into_iface.kt:14:19
-	return l
+	return Lookup(m)
 }
 
 //line type_param_nonscalar_box_into_iface.kt:14:20
@@ -109,19 +98,9 @@ func (l Lookup) HashCode() int {
 //line type_param_nonscalar_box_into_iface.kt:14:1
 func (l Lookup) Equals(other any) bool {
 //line type_param_nonscalar_box_into_iface.kt:14:1
-	if !rt.Is[Lookup](other) {
+	o, ok := rt.Unboxed[Lookup](other)
 //line type_param_nonscalar_box_into_iface.kt:14:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:14:1
-	_t1 := other.(Lookup)
-//line type_param_nonscalar_box_into_iface.kt:14:1
-	if !rt.Equals(map[string]int(l), map[string]int(_t1)) {
-//line type_param_nonscalar_box_into_iface.kt:14:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:14:1
-	return true
+	return ok && maps.Equal(map[string]int(l), map[string]int(o))
 }
 
 //line type_param_nonscalar_box_into_iface.kt:14:1
@@ -133,9 +112,7 @@ type Tags map[string]struct{}
 //line type_param_nonscalar_box_into_iface.kt:18:17
 func NewTags(s map[string]struct{}) Tags {
 //line type_param_nonscalar_box_into_iface.kt:18:18
-	t := Tags(s)
-//line type_param_nonscalar_box_into_iface.kt:18:17
-	return t
+	return Tags(s)
 }
 
 //line type_param_nonscalar_box_into_iface.kt:18:18
@@ -165,19 +142,9 @@ func (t Tags) HashCode() int {
 //line type_param_nonscalar_box_into_iface.kt:18:1
 func (t Tags) Equals(other any) bool {
 //line type_param_nonscalar_box_into_iface.kt:18:1
-	if !rt.Is[Tags](other) {
+	o, ok := rt.Unboxed[Tags](other)
 //line type_param_nonscalar_box_into_iface.kt:18:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:18:1
-	_t1 := other.(Tags)
-//line type_param_nonscalar_box_into_iface.kt:18:1
-	if !rt.Equals(map[string]struct{}(t), map[string]struct{}(_t1)) {
-//line type_param_nonscalar_box_into_iface.kt:18:1
-		return false
-	}
-//line type_param_nonscalar_box_into_iface.kt:18:1
-	return true
+	return ok && maps.Equal(map[string]struct{}(t), map[string]struct{}(o))
 }
 
 //line type_param_nonscalar_box_into_iface.kt:18:1
@@ -340,7 +307,7 @@ func ViaDnn[U any](u U) string {
 //line type_param_nonscalar_box_into_iface.kt:77:1
 func Names(ns ...Named) string {
 //line type_param_nonscalar_box_into_iface.kt:77:43
-	result := ""
+	joined := new(strings.Builder)
 //line type_param_nonscalar_box_into_iface.kt:77:43
 	_t1 := len(ns)
 //line type_param_nonscalar_box_into_iface.kt:77:43
@@ -348,21 +315,19 @@ func Names(ns ...Named) string {
 //line type_param_nonscalar_box_into_iface.kt:77:43
 		if i > 0 {
 //line type_param_nonscalar_box_into_iface.kt:77:43
-			result += " "
+			joined.WriteString(" ")
 		}
 //line type_param_nonscalar_box_into_iface.kt:77:43
-		_t2 := ns[i]
-//line type_param_nonscalar_box_into_iface.kt:77:43
-		result += TakeNamed(_t2)
+		joined.WriteString(TakeNamed(ns[i]))
 	}
 //line type_param_nonscalar_box_into_iface.kt:77:78
-	return result
+	return joined.String()
 }
 
 //line type_param_nonscalar_box_into_iface.kt:79:1
 func Anys(xs ...any) string {
 //line type_param_nonscalar_box_into_iface.kt:79:40
-	result := ""
+	joined := new(strings.Builder)
 //line type_param_nonscalar_box_into_iface.kt:79:40
 	_t1 := len(xs)
 //line type_param_nonscalar_box_into_iface.kt:79:40
@@ -370,15 +335,13 @@ func Anys(xs ...any) string {
 //line type_param_nonscalar_box_into_iface.kt:79:40
 		if i > 0 {
 //line type_param_nonscalar_box_into_iface.kt:79:40
-			result += " "
+			joined.WriteString(" ")
 		}
 //line type_param_nonscalar_box_into_iface.kt:79:40
-		_t2 := xs[i]
-//line type_param_nonscalar_box_into_iface.kt:79:40
-		result += TakeAny(_t2)
+		joined.WriteString(TakeAny(xs[i]))
 	}
 //line type_param_nonscalar_box_into_iface.kt:79:73
-	return result
+	return joined.String()
 }
 
 //line type_param_nonscalar_box_into_iface.kt:81:1

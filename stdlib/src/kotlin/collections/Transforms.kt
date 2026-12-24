@@ -378,8 +378,8 @@ public inline operator fun <T> List<T>.plus(elements: Iterable<T>): List<T> {
     return result
 }
 
-/** `xs + array`: a new list with the elements of the array appended. */
-public inline operator fun <T> List<T>.plus(elements: Array<T>): List<T> {
+/** `xs + array`: a new list with the elements of the array appended. `Array<out T>` as in Kotlin: a `vararg` is one (P-466). */
+public inline operator fun <T> List<T>.plus(elements: Array<out T>): List<T> {
     val result = mutableListOf<T>()
     result.ensureCapacity(size + elements.size)
     for (x in this) {
@@ -397,6 +397,19 @@ public inline operator fun <T> List<T>.minus(elements: List<T>): List<T> {
     result.ensureCapacity(size)
     for (x in this) {
         if (!elements.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `xs - elements` for any other `Iterable` (a `Collection`, `m.values`, a class of the program): without every occurrence of its elements (Q1142). */
+public inline operator fun <T> List<T>.minus(elements: Iterable<T>): List<T> {
+    val other = elements.toList()
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (x in this) {
+        if (!other.contains(x)) {
             result.add(x)
         }
     }
@@ -433,6 +446,76 @@ public inline operator fun <T> Set<T>.plus(elements: List<T>): Set<T> {
     }
     for (x in elements) {
         result.add(x)
+    }
+    return result
+}
+
+/** `set + elements` for any other `Iterable`: a new set with the elements of both (Q1142). */
+public inline operator fun <T> Set<T>.plus(elements: Iterable<T>): Set<T> {
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+/** `set - list`: a new set without the elements of the list (Q1142). */
+public inline operator fun <T> Set<T>.minus(elements: List<T>): Set<T> {
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        if (!elements.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `set - elements` for any other `Iterable` (Q1142). */
+public inline operator fun <T> Set<T>.minus(elements: Iterable<T>): Set<T> {
+    val other = elements.toList()
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        if (!other.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `set + array` (a `vararg`): a new set with the elements of both. */
+public inline operator fun <T> Set<T>.plus(elements: Array<out T>): Set<T> {
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        result.add(x)
+    }
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+/** `set - array` (a `vararg`): a new set without the elements of [elements]. */
+public inline operator fun <T> Set<T>.minus(elements: Array<out T>): Set<T> {
+    val result = mutableSetOf<T>()
+    for (x in this) {
+        if (!elements.contains(x)) {
+            result.add(x)
+        }
+    }
+    return result
+}
+
+/** `list - array` (a `vararg`): a new list without the elements that are in [elements]. */
+public inline operator fun <T> List<T>.minus(elements: Array<out T>): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (x in this) {
+        if (!elements.contains(x)) {
+            result.add(x)
+        }
     }
     return result
 }

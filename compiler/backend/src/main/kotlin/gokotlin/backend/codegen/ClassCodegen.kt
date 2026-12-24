@@ -1063,7 +1063,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * primary constructor) makes the receiver variable; the other statements of the constructor (initialisers, `init` blocks) run on it.
      * P-347: the struct form stores its fields with one composite literal, `Segment{Start: start, Stop: stop}`, when the constructor begins with the stores of
      * every field (what fir2ir makes of the properties of the primary constructor); the constructor of a value class whose constructor does nothing else is
-     * `return Segment{...}`. Any other order assigns the fields of the variable one by one (`s.Start = start`), in the order of the statements.
+     * `return Segment{...}`, of a one-field class `return UserId(raw)` (P-471: the shorter form stays within Go's inlining budget). Any other order assigns the fields of the variable one by one (`s.Start = start`), in the order of the statements.
      */
     private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, fields: List<ValueField>, struct: Boolean): FuncDecl? {
         val name = names.constructor(ctor) ?: run { host.unsupported(ctor, "constructor of ${c.name} has no Go name"); return null }
@@ -1103,8 +1103,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
                 val make = if (struct) CompositeLit(self, elts, at) else Conversion(self, elts.single(), at)
                 made = true
-                // P-347: nothing else in the constructor (several fields): the literal is the result
-                if (!single && body.statements.dropWhile { it !== s }.drop(1).none { it !is IrDelegatingConstructorCall && it !is IrInstanceInitializerCall }) {
+                // P-347, P-471: nothing else in the constructor: the literal or the conversion is the result
+                if (body.statements.dropWhile { it !== s }.drop(1).none { it !is IrDelegatingConstructorCall && it !is IrInstanceInitializerCall }) {
                     out += Return(listOf(make), at)
                     return@inFunction Block(out, p)
                 }
@@ -1125,12 +1125,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * expressions of them into properties (that is all an enum constructor does in practice); the entry values are substituted for the parameters.
      * Methods have value receivers (an enum value is an `int`), so an enum can implement an interface (`var s Shape = ColorRed`).
      */
-    /** `rt.NewIllegalArgumentException(rt.Ptr(message), nil)`: the exception of `valueOf` with an unknown name. */
-    private fun illegalArgument(message: GoExpr, at: SourcePos?): GoExpr {
-        val rt = Ident(host.importPkg(Templates.RT))
-        return Call(Selector(rt, "NewIllegalArgumentException"), listOf(Call(Selector(rt, "Ptr"), listOf(message), pos = at), Ident("nil")), pos = at)
-    }
-
     private fun declareEnum(c: IrClass, typeName: String, decls: MutableList<GoDecl>) {
         val recv = names.receiver(c)
         val self = GoType.Named(null, typeName)
@@ -1216,7 +1210,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (failed) return
         decls += TypeDecl(typeName, type = GoType.Named(null, "int"), pos = at, doc = host.doc(c))
-        decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null, host.doc(e)) }, at)
+        if (entries.isNotEmpty()) decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null, host.doc(e)) }, at)
         if (entriesVar != null) decls += VarDecl(entriesVar, init = CompositeLit(GoType.Slice(self), entryNames.map { Ident(it) }, at), pos = at)
         decls += VarDecl(namesVar, init = CompositeLit(GoType.Array(null, string), entries.map { BasicLit.string(it.name.asString(), at) }, at), pos = at)
         decls += argumentVars
@@ -1230,11 +1224,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += entryFunctions
         decls += interfaceMarkers(c, recv, self)
         if (valueOf != null) {
-            // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90)
-            val cases = entries.mapIndexed { i, e -> CaseClause(listOf(BasicLit.string(e.name.asString(), at)), listOf(Return(listOf(Ident(entryNames[i])), at))) }
-            val message = Binary("+", BasicLit.string("No enum constant ${c.kotlinFqName}.", at), Ident("name"), at)
+            // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90); P-470: the lookup is over the name table, in rt
+            val lookup = Call(Selector(Ident(host.importPkg(Templates.RT)), "EnumOrdinal"),
+                listOf(Slice(Ident(namesVar)), Ident("name"), BasicLit.string(c.kotlinFqName.asString(), at)), pos = at)
             decls += FuncDecl(null, valueOf, sig = Signature(listOf(Param("name", string)), listOf(Param(null, self))),
-                body = Block(listOf(Switch(tag = Ident("name"), cases = cases, pos = at), ExprStmt(Call(Ident("panic"), listOf(illegalArgument(message, at)), pos = at), at)), at), pos = at)
+                body = Block(listOf(Return(listOf(Conversion(self, lookup, at)), at)), at), pos = at)
         }
         // P-430: the companion object of an enum class (`Preset.byId`) is a package-level singleton as for a class: `PresetByID`
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
@@ -2826,6 +2820,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** True when [c] or a superclass overrides `equals` (S3-12): the references of its class then compare with `rt.Equals`. */
     fun hasEquals(c: IrClass): Boolean = overrides(c, "equals")
 
+    /** True when [c] or a superclass overrides `hashCode`: its Go type has the method `HashCode()` (P-472). */
+    fun hasHashCode(c: IrClass): Boolean = overrides(c, "hashCode")
+
     /** True when [c] or a superclass overrides `toString` (S3-12): its text is the Go method `String()`. */
     fun hasToString(c: IrClass): Boolean = overrides(c, "toString")
 
@@ -3016,7 +3013,7 @@ internal fun entryArgumentPure(e: IrExpression, params: Set<org.jetbrains.kotlin
     is org.jetbrains.kotlin.ir.expressions.IrVararg -> e.elements.all { it is IrExpression && entryArgumentPure(it, params, functions) }
     is org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall -> (e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_CAST ||
         e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_INTEGER_COERCION) && entryArgumentPure(e.argument, params, functions)
-    is IrCall -> if (stableEntryRead(e, params)) true else {
+    is IrCall -> if (stableEntryRead(e, params) || constValRead(e)) true else {
         val callee = e.symbol.owner
         val args = e.arguments.all { it == null || entryArgumentPure(it, params, functions) }
         // a division may throw: it keeps its place among the effects
@@ -3028,6 +3025,50 @@ internal fun entryArgumentPure(e: IrExpression, params: Set<org.jetbrains.kotlin
         }
     }
     else -> false
+}
+
+/** P-470: the read of a `const val` (the getter call that keeps the constant's name, P-125): it is a Go constant, it runs no code and reads no state. */
+private fun constValRead(e: IrExpression): Boolean = e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.let { it.isConst && it.getter === e.symbol.owner } == true
+
+/**
+ * P-470: true when the argument [i] of the constructor call [call] of an enum stays in the tables: [entryArgumentPure] (with [params], [functions]), and, when it names
+ * a `const val`, only when Go sees in each table the constant expression as written: it reads no parameter, and the constructor stores the parameter as it is. Otherwise
+ * (`val half = 100 / p`, `val byte = p.toByte()`) Go would evaluate the constructor's expression on constants and could reject what Kotlin computes when the program runs.
+ */
+internal fun entryArgumentInTable(call: IrFunctionAccessExpression, i: Int, params: Set<org.jetbrains.kotlin.ir.symbols.IrValueSymbol> = emptySet(), functions: Boolean = true): Boolean {
+    val a = call.arguments.getOrNull(i) ?: return true
+    if (!entryArgumentPure(a, params, functions)) return false
+    var constant = false
+    var parameter = false
+    a.acceptVoid(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) {
+            if (element is IrExpression && constValRead(element)) constant = true
+            if (element is IrGetValue && element.symbol in params) parameter = true
+            element.acceptChildren(this, null)
+        }
+    })
+    return !constant || (!parameter && storedAsIs(call.symbol.owner, i, HashSet()))
+}
+
+/** P-470: true when each read of the parameter [i] of the enum constructor [ctor] is the whole value stored into a field of its type, or an argument of a `this(...)` of which the same holds. */
+private fun storedAsIs(ctor: IrFunction, i: Int, seen: MutableSet<IrFunction>): Boolean {
+    if (!seen.add(ctor)) return false
+    val parameter = ctor.parameters.getOrNull(i) ?: return false
+    val body = ctor.body ?: return false
+    var reads = 0
+    var asIs = 0
+    fun isIt(e: IrExpression?) = (e as? IrGetValue)?.symbol == parameter.symbol
+    body.acceptVoid(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) {
+            if (element is IrGetValue && element.symbol == parameter.symbol) reads++
+            if (element is IrSetField && isIt(element.value) && element.symbol.owner.type == parameter.type) asIs++
+            if (element is IrDelegatingConstructorCall || element is IrEnumConstructorCall) {
+                element.arguments.forEachIndexed { k, a -> if (isIt(a) && storedAsIs(element.symbol.owner, k, seen.toHashSet())) asIs++ }
+            }
+            element.acceptChildren(this, null)
+        }
+    })
+    return reads == asIs
 }
 
 /**
@@ -3082,7 +3123,7 @@ internal fun variableParameters(fn: IrFunction, head: List<IrStatement>, call: I
     val target = call.symbol.owner
     if (head.isNotEmpty()) return target.parameters
     val params = fn.parameters.mapTo(HashSet()) { it.symbol }
-    return target.parameters.filterIndexed { i, _ -> call.arguments.getOrNull(i)?.let { !entryArgumentPure(it, params) } == true }
+    return target.parameters.filterIndexed { i, _ -> !entryArgumentInTable(call, i, params) }
 }
 
 /** True when the `this(...)` [call] of the enum constructor [ctor] (after the statements [head]) has arguments in package variables ([variableParameters]). */

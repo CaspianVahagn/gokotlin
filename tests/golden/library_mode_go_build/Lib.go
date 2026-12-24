@@ -45,29 +45,9 @@ func (p *Point) HashCode() int {
 //line @gokt-library/Lib.kt:4:1
 func (p *Point) Equals(other any) bool {
 //line @gokt-library/Lib.kt:4:1
-	if p == other {
+	o, ok := other.(*Point)
 //line @gokt-library/Lib.kt:4:1
-		return true
-	}
-//line @gokt-library/Lib.kt:4:1
-	if !rt.Is[*Point](other) {
-//line @gokt-library/Lib.kt:4:1
-		return false
-	}
-//line @gokt-library/Lib.kt:4:1
-	_t1 := other.(*Point)
-//line @gokt-library/Lib.kt:4:1
-	if p.X != _t1.X {
-//line @gokt-library/Lib.kt:4:1
-		return false
-	}
-//line @gokt-library/Lib.kt:4:1
-	if p.Y != _t1.Y {
-//line @gokt-library/Lib.kt:4:1
-		return false
-	}
-//line @gokt-library/Lib.kt:4:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line @gokt-library/Lib.kt:4:1

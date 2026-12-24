@@ -43,22 +43,7 @@ func (l Level) String() string {
 //line ../../../src/main/kotlin/Readiness.kt:6:1
 func LevelValueOf(name string) Level {
 //line ../../../src/main/kotlin/Readiness.kt:6:1
-	switch name {
-	case "OK":
-//line ../../../src/main/kotlin/Readiness.kt:6:1
-		return LevelOk
-	case "INFO":
-//line ../../../src/main/kotlin/Readiness.kt:6:1
-		return LevelInfo
-	case "WARN":
-//line ../../../src/main/kotlin/Readiness.kt:6:1
-		return LevelWarn
-	case "ERROR":
-//line ../../../src/main/kotlin/Readiness.kt:6:1
-		return LevelError
-	}
-//line ../../../src/main/kotlin/Readiness.kt:6:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line ../../../src/main/kotlin/Readiness.kt:9:1
@@ -608,35 +593,19 @@ func collectGoImports(dir string, into map[string]struct{}) {
 			for _, i := range ScanSource(ReadText(p)).Imports {
 				if len(i.Names) > 1 && i.Names[0] == "go" {
 //line ../../../src/main/kotlin/Readiness.kt:174:78
-					_t1 := i.Names
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-					result := ""
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-					_t2 := len(_t1)
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-					for i_1 := 0; i_1 < _t2; i_1++ {
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-						if i_1 > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-							result += "."
-						}
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-						result += _t1[i_1]
-					}
-//line ../../../src/main/kotlin/Readiness.kt:174:78
-					_t3 := result
+					_t1 := strings.Join(i.Names, ".")
 //line ../../../src/main/kotlin/Readiness.kt:174:98
-					var _t4 string
+					var _t2 string
 //line ../../../src/main/kotlin/Readiness.kt:174:102
 					if i.AllUnder {
 //line ../../../src/main/kotlin/Readiness.kt:174:114
-						_t4 = ".*"
+						_t2 = ".*"
 					} else {
 //line ../../../src/main/kotlin/Readiness.kt:174:124
-						_t4 = ""
+						_t2 = ""
 					}
 //line ../../../src/main/kotlin/Readiness.kt:174:66
-					into[_t3+_t4] = struct{}{}
+					into[_t1+_t2] = struct{}{}
 				}
 			}
 		}
@@ -650,30 +619,14 @@ func collectGoImports(dir string, into map[string]struct{}) {
 func StubbedPackages(bindings string) []string {
 	out := &[]string{}
 	collectStubs(filepath.Join(bindings, "go"), "", out)
-	result_1 := make([]string, 0, len(*out))
+	result := make([]string, 0, len(*out))
 //line ../../../src/main/kotlin/Readiness.kt:187:16
 	for _, it := range *out {
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-		_t1 := StubKotlinNames(it)
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-		result := ""
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-		_t2 := len(_t1)
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-		for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-			if i > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-				result += "."
-			}
-//line ../../../src/main/kotlin/Readiness.kt:187:42
-			result += _t1[i]
-		}
 //line ../../../src/main/kotlin/Readiness.kt:187:16
-		result_1 = append(result_1, result)
+		result = append(result, strings.Join(StubKotlinNames(it), "."))
 	}
 //line ../../../src/main/kotlin/Readiness.kt:187:5
-	return rt.SortedOrdered(result_1)
+	return rt.SortedOrdered(result)
 }
 
 //line ../../../src/main/kotlin/Readiness.kt:190:9
@@ -724,30 +677,14 @@ func RequestedQualifiers(bindings string) []string {
 		}
 	}
 //line ../../../src/main/kotlin/Readiness.kt:201:62
-	result_2 := make([]string, 0, len(result))
+	result_1 := make([]string, 0, len(result))
 //line ../../../src/main/kotlin/Readiness.kt:201:62
 	for _, it := range result {
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-		_t2 := StubKotlinNames(it)
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-		result_1 := ""
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-		_t3 := len(_t2)
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-		for i := 0; i < _t3; i++ {
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-			if i > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-				result_1 += "."
-			}
-//line ../../../src/main/kotlin/Readiness.kt:201:88
-			result_1 += _t2[i]
-		}
 //line ../../../src/main/kotlin/Readiness.kt:201:62
-		result_2 = append(result_2, result_1)
+		result_1 = append(result_1, strings.Join(StubKotlinNames(it), "."))
 	}
 //line ../../../src/main/kotlin/Readiness.kt:201:5
-	return rt.SortedOrdered(result_2)
+	return rt.SortedOrdered(result_1)
 }
 
 //line ../../../src/main/kotlin/Readiness.kt:205:1
@@ -1140,7 +1077,7 @@ func checkStubs(root string, out *[]*Finding) {
 //line ../../../src/main/kotlin/Readiness.kt:392:31
 		_t4 := LevelWarn
 //line ../../../src/main/kotlin/Readiness.kt:392:76
-		result_2 := ""
+		result_2 := new(strings.Builder)
 //line ../../../src/main/kotlin/Readiness.kt:392:76
 		first := true
 //line ../../../src/main/kotlin/Readiness.kt:392:76
@@ -1150,12 +1087,12 @@ func checkStubs(root string, out *[]*Finding) {
 //line ../../../src/main/kotlin/Readiness.kt:392:84
 			if !first {
 //line ../../../src/main/kotlin/Readiness.kt:392:84
-				result_2 += ", "
+				result_2.WriteString(", ")
 			}
 //line ../../../src/main/kotlin/Readiness.kt:392:84
 			first = false
 //line ../../../src/main/kotlin/Readiness.kt:392:84
-			result_2 += element
+			result_2.WriteString(element)
 //line ../../../src/main/kotlin/Readiness.kt:392:76
 			taken++
 //line ../../../src/main/kotlin/Readiness.kt:392:76
@@ -1165,7 +1102,7 @@ func checkStubs(root string, out *[]*Finding) {
 			}
 		}
 //line ../../../src/main/kotlin/Readiness.kt:392:46
-		_t5 := "stale: no stub for " + result_2
+		_t5 := "stale: no stub for " + result_2.String()
 //line ../../../src/main/kotlin/Readiness.kt:392:107
 		var _t6 string
 //line ../../../src/main/kotlin/Readiness.kt:392:111
@@ -1290,22 +1227,18 @@ func ProjectSummaries(root string, env *ReadinessEnv, rootFindings []*Finding) [
 //line ../../../src/main/kotlin/Readiness.kt:443:83
 			more = ""
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:35
-		_t2 := first.What + ": " + first.Message + more
 //line ../../../src/main/kotlin/Readiness.kt:444:103
-		var _t3 string
+		var _t2 string
 //line ../../../src/main/kotlin/Readiness.kt:444:107
 		if len(problems) == 1 {
 //line ../../../src/main/kotlin/Readiness.kt:444:127
-			_t3 = "it"
+			_t2 = "it"
 		} else {
 //line ../../../src/main/kotlin/Readiness.kt:444:137
-			_t3 = "them"
+			_t2 = "them"
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:75
-		_t4 := "gokt doctor in " + p + "/ shows " + _t3
 //line ../../../src/main/kotlin/Readiness.kt:444:148
-		var _t5 string
+		var _t3 string
 //line ../../../src/main/kotlin/Readiness.kt:444:156
 		found_2 := false
 //line ../../../src/main/kotlin/Readiness.kt:444:156
@@ -1321,13 +1254,13 @@ func ProjectSummaries(root string, env *ReadinessEnv, rootFindings []*Finding) [
 //line ../../../src/main/kotlin/Readiness.kt:444:152
 		if found_2 {
 //line ../../../src/main/kotlin/Readiness.kt:444:180
-			_t5 = " and fixes what is safe"
+			_t3 = " and fixes what is safe"
 		} else {
 //line ../../../src/main/kotlin/Readiness.kt:444:211
-			_t5 = ""
+			_t3 = ""
 		}
 //line ../../../src/main/kotlin/Readiness.kt:444:13
-		out = append(out, NewFinding(level, p, _t2, _t4+_t5, nil))
+		out = append(out, NewFinding(level, p, first.What+": "+first.Message+more, "gokt doctor in "+p+"/ shows "+_t2+_t3, nil))
 	}
 	return out
 }
@@ -1432,22 +1365,8 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line ../../../src/main/kotlin/Readiness.kt:488:34
 			lines = append(lines, configCacheLine)
 		}
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-		result := ""
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-		_t3 := len(lines)
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-		for i := 0; i < _t3; i++ {
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-			if i > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-				result += "\n"
-			}
-//line ../../../src/main/kotlin/Readiness.kt:489:35
-			result += lines[i]
-		}
 //line ../../../src/main/kotlin/Readiness.kt:489:13
-		WriteText(file, result+"\n")
+		WriteText(file, strings.Join(lines, "\n")+"\n")
 		return nil
 	case "gradlew":
 //line ../../../src/main/kotlin/Readiness.kt:493:13

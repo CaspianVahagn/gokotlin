@@ -34,19 +34,7 @@ func (s Screen) String() string {
 //line when_exhaustive_smartcast.kt:3:1
 func ScreenValueOf(name string) Screen {
 //line when_exhaustive_smartcast.kt:3:1
-	switch name {
-	case "A":
-//line when_exhaustive_smartcast.kt:3:1
-		return ScreenA
-	case "B":
-//line when_exhaustive_smartcast.kt:3:1
-		return ScreenB
-	case "C":
-//line when_exhaustive_smartcast.kt:3:1
-		return ScreenC
-	}
-//line when_exhaustive_smartcast.kt:3:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Screen."+name), nil))
+	return Screen(rt.EnumOrdinal(screenNames[:], name, "Screen"))
 }
 
 //line when_exhaustive_smartcast.kt:6:1

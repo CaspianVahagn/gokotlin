@@ -82,16 +82,7 @@ func (a At) At() int {
 //line enum_init_leftovers.kt:13:1
 func AtValueOf(name string) At {
 //line enum_init_leftovers.kt:13:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:13:1
-		return AtA
-	case "B":
-//line enum_init_leftovers.kt:13:1
-		return AtB
-	}
-//line enum_init_leftovers.kt:13:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant At."+name), nil))
+	return At(rt.EnumOrdinal(atNames[:], name, "At"))
 }
 
 //line enum_init_leftovers.kt:21:1
@@ -157,16 +148,7 @@ func (t Two) Y() int {
 //line enum_init_leftovers.kt:21:1
 func TwoValueOf(name string) Two {
 //line enum_init_leftovers.kt:21:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:21:1
-		return TwoA
-	case "B":
-//line enum_init_leftovers.kt:21:1
-		return TwoB
-	}
-//line enum_init_leftovers.kt:21:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Two."+name), nil))
+	return Two(rt.EnumOrdinal(twoNames[:], name, "Two"))
 }
 
 //line enum_init_leftovers.kt:30:1
@@ -273,16 +255,7 @@ func (o Own) SetSeen(v int) {
 //line enum_init_leftovers.kt:30:1
 func OwnValueOf(name string) Own {
 //line enum_init_leftovers.kt:30:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:30:1
-		return OwnA
-	case "B":
-//line enum_init_leftovers.kt:30:1
-		return OwnB
-	}
-//line enum_init_leftovers.kt:30:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Own."+name), nil))
+	return Own(rt.EnumOrdinal(ownNames[:], name, "Own"))
 }
 
 //line enum_init_leftovers.kt:41:1
@@ -370,19 +343,7 @@ func shapeTriangleDescribe(s Shape) string {
 //line enum_init_leftovers.kt:41:1
 func ShapeValueOf(name string) Shape {
 //line enum_init_leftovers.kt:41:1
-	switch name {
-	case "TRIANGLE":
-//line enum_init_leftovers.kt:41:1
-		return ShapeTriangle
-	case "SQUARE":
-//line enum_init_leftovers.kt:41:1
-		return ShapeSquare
-	case "PENTA":
-//line enum_init_leftovers.kt:41:1
-		return ShapePenta
-	}
-//line enum_init_leftovers.kt:41:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Shape."+name), nil))
+	return Shape(rt.EnumOrdinal(shapeNames[:], name, "Shape"))
 }
 
 //line enum_init_leftovers.kt:56:1
@@ -439,16 +400,7 @@ func (s Shout) Loud() string {
 //line enum_init_leftovers.kt:56:1
 func ShoutValueOf(name string) Shout {
 //line enum_init_leftovers.kt:56:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:56:1
-		return ShoutA
-	case "B":
-//line enum_init_leftovers.kt:56:1
-		return ShoutB
-	}
-//line enum_init_leftovers.kt:56:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Shout."+name), nil))
+	return Shout(rt.EnumOrdinal(shoutNames[:], name, "Shout"))
 }
 
 //line enum_init_leftovers.kt:64:1
@@ -505,36 +457,30 @@ var opF = [...]func(int) int{func(x int) (result int) {
 
 //line enum_init_leftovers.kt:69:5
 var opG = [...]func(int) int{func(y int) int {
-//line enum_init_leftovers.kt:69:34
-	_t1 := []int{y, 3}
 //line enum_init_leftovers.kt:69:47
 	total := 0
 //line enum_init_leftovers.kt:69:47
-	for _, it := range _t1 {
+	for _, it := range []int{y, 3} {
 //line enum_init_leftovers.kt:69:62
 		total += it + 1
 	}
 //line enum_init_leftovers.kt:69:67
 	return total
 }, func(y int) int {
-//line enum_init_leftovers.kt:69:34
-	_t1 := []int{y, 3}
 //line enum_init_leftovers.kt:69:47
 	total := 0
 //line enum_init_leftovers.kt:69:47
-	for _, it := range _t1 {
+	for _, it := range []int{y, 3} {
 //line enum_init_leftovers.kt:69:62
 		total += it + 1
 	}
 //line enum_init_leftovers.kt:69:67
 	return total
 }, func(y int) int {
-//line enum_init_leftovers.kt:69:34
-	_t1 := []int{y, 3}
 //line enum_init_leftovers.kt:69:47
 	total := 0
 //line enum_init_leftovers.kt:69:47
-	for _, it := range _t1 {
+	for _, it := range []int{y, 3} {
 //line enum_init_leftovers.kt:69:62
 		total += it + 1
 	}
@@ -563,19 +509,7 @@ func (o Op) G() func(int) int {
 //line enum_init_leftovers.kt:64:1
 func OpValueOf(name string) Op {
 //line enum_init_leftovers.kt:64:1
-	switch name {
-	case "SAFE":
-//line enum_init_leftovers.kt:64:1
-		return OpSafe
-	case "SUM":
-//line enum_init_leftovers.kt:64:1
-		return OpSum
-	case "TWICE":
-//line enum_init_leftovers.kt:64:1
-		return OpTwice
-	}
-//line enum_init_leftovers.kt:64:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Op."+name), nil))
+	return Op(rt.EnumOrdinal(opNames[:], name, "Op"))
 }
 
 //line enum_init_leftovers.kt:73:1
@@ -612,19 +546,7 @@ func (r Ref) S() string {
 //line enum_init_leftovers.kt:73:1
 func RefValueOf(name string) Ref {
 //line enum_init_leftovers.kt:73:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:73:1
-		return RefA
-	case "B":
-//line enum_init_leftovers.kt:73:1
-		return RefB
-	case "C":
-//line enum_init_leftovers.kt:73:1
-		return RefC
-	}
-//line enum_init_leftovers.kt:73:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Ref."+name), nil))
+	return Ref(rt.EnumOrdinal(refNames[:], name, "Ref"))
 }
 
 //line enum_init_leftovers.kt:79:1
@@ -661,19 +583,7 @@ func (n Num) N() int64 {
 //line enum_init_leftovers.kt:79:1
 func NumValueOf(name string) Num {
 //line enum_init_leftovers.kt:79:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:79:1
-		return NumA
-	case "B":
-//line enum_init_leftovers.kt:79:1
-		return NumB
-	case "C":
-//line enum_init_leftovers.kt:79:1
-		return NumC
-	}
-//line enum_init_leftovers.kt:79:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Num."+name), nil))
+	return Num(rt.EnumOrdinal(numNames[:], name, "Num"))
 }
 
 //line enum_init_leftovers.kt:86:1
@@ -718,16 +628,7 @@ func (s Swap) B() int {
 //line enum_init_leftovers.kt:86:1
 func SwapValueOf(name string) Swap {
 //line enum_init_leftovers.kt:86:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:86:1
-		return SwapA
-	case "B":
-//line enum_init_leftovers.kt:86:1
-		return SwapB
-	}
-//line enum_init_leftovers.kt:86:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Swap."+name), nil))
+	return Swap(rt.EnumOrdinal(swapNames[:], name, "Swap"))
 }
 
 //line enum_init_leftovers.kt:92:1
@@ -770,16 +671,7 @@ func (m Mixed) S() string {
 //line enum_init_leftovers.kt:92:1
 func MixedValueOf(name string) Mixed {
 //line enum_init_leftovers.kt:92:1
-	switch name {
-	case "A":
-//line enum_init_leftovers.kt:92:1
-		return MixedA
-	case "B":
-//line enum_init_leftovers.kt:92:1
-		return MixedB
-	}
-//line enum_init_leftovers.kt:92:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Mixed."+name), nil))
+	return Mixed(rt.EnumOrdinal(mixedNames[:], name, "Mixed"))
 }
 
 //line enum_init_leftovers.kt:97:1

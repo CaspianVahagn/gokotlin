@@ -345,6 +345,9 @@ private class NameScope(private val reserved: List<String>) {
 /** The underlying types of the named Go integer types that the conversions cover. */
 private val INTEGER_TYPES = listOf("int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune")
 
+/** The other underlying types that a stub names (P-472). */
+private val OTHER_BASIC_TYPES = listOf("float32", "float64", "string", "bool")
+
 /** Members that every Kotlin class has or that the stub adds: a Go method of that name keeps its Go spelling. */
 private val RESERVED_MEMBERS = listOf("copy", "toString", "hashCode", "equals")
 
@@ -570,7 +573,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         kdoc(t.doc, "", sb)
         // a named type that is not a struct is the Go value itself in Kotlin, not a pointer to one (S5-07)
         val tokens = typeTokens(t.typeParams, typeRefsOf(t), HashMap())
-        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}${if (t.kind == "named") ", recv = \"value\"" else ""}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
+        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}${if (t.kind == "named") ", recv = \"value\"" else ""}${underlyingArgument(t)}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${stubEscape(t.name)}${typeParameters(t.typeParams)}")
         if (supers.isNotEmpty()) sb.append(" : ").append(supers.joinToString(", ") { it.first })
         if (body.isNotEmpty()) {
@@ -582,6 +585,12 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             sb.append("}")
         }
         return sb.toString()
+    }
+
+    /** P-472: `, underlying = "int64"` of a defined Go number, string or bool type (`time.Duration`), empty for any other declaration. */
+    private fun underlyingArgument(t: BindType): String {
+        val u = t.underlying ?: return ""
+        return if (t.kind == "named" && t.typeParams.isEmpty() && u.kind == "basic" && (u.name in INTEGER_TYPES || u.name in OTHER_BASIC_TYPES)) ", underlying = \"${u.name}\"" else ""
     }
 
     /** P-158: a defined map type that stays a class is made empty by `Header()` (`make`), a defined slice type by `StringSlice()` (the empty slice). */

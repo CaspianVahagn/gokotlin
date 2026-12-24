@@ -260,8 +260,18 @@ class StubGeneratorTest {
         assertHas(text, "@gokotlin.GoName(name = \"Err\", pkg = \"p\", error = true, results = 1, params = \"error\", returns = \"error\")")
         // what needs no conversion has none: the same Go type on both sides, an interface, a named non-struct type
         assertHas(text, "@gokotlin.GoName(name = \"Plain\", pkg = \"p\", results = 1)")
-        assertHas(text, "@gokotlin.GoName(name = \"Mode\", pkg = \"p\", recv = \"value\")", "@gokotlin.GoName(name = \"Point\", pkg = \"p\")")
+        assertHas(text, "@gokotlin.GoName(name = \"Mode\", pkg = \"p\", recv = \"value\", underlying = \"uint32\")", "@gokotlin.GoName(name = \"Point\", pkg = \"p\")")
         assertLacks(annotationOf(text, "fun plain("), "params")
+    }
+
+    @Test fun `a defined number, string or bool type names its underlying type (P-472)`() {
+        val text = one("under", types = namedType("Wait", basic("int64")) + "," + namedType("Name", basic("string")) + "," + namedType("On", basic("bool")) + "," + namedType("Rate", basic("float32")) + "," + struct("Point"))
+        assertHas(
+            text,
+            "@gokotlin.GoName(name = \"Wait\", pkg = \"under\", recv = \"value\", underlying = \"int64\")", "@gokotlin.GoName(name = \"Name\", pkg = \"under\", recv = \"value\", underlying = \"string\")",
+            "@gokotlin.GoName(name = \"On\", pkg = \"under\", recv = \"value\", underlying = \"bool\")", "@gokotlin.GoName(name = \"Rate\", pkg = \"under\", recv = \"value\", underlying = \"float32\")",
+            "@gokotlin.GoName(name = \"Point\", pkg = \"under\")",
+        )
     }
 
     @Test fun `the numbers of a named integer type are kotlin-Int and kotlin-Long also in a package with a Go type Int`() {

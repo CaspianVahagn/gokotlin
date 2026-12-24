@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -45,29 +47,9 @@ func (t *Team) HashCode() int {
 //line data_class_collections.kt:2:1
 func (t *Team) Equals(other any) bool {
 //line data_class_collections.kt:2:1
-	if t == other {
+	o, ok := other.(*Team)
 //line data_class_collections.kt:2:1
-		return true
-	}
-//line data_class_collections.kt:2:1
-	if !rt.Is[*Team](other) {
-//line data_class_collections.kt:2:1
-		return false
-	}
-//line data_class_collections.kt:2:1
-	_t1 := other.(*Team)
-//line data_class_collections.kt:2:1
-	if t.Name != _t1.Name {
-//line data_class_collections.kt:2:1
-		return false
-	}
-//line data_class_collections.kt:2:1
-	if !rt.Equals(t.Members, _t1.Members) {
-//line data_class_collections.kt:2:1
-		return false
-	}
-//line data_class_collections.kt:2:1
-	return true
+	return ok && (t == o || t.Name == o.Name && slices.Equal(t.Members, o.Members))
 }
 
 //line data_class_collections.kt:4:1
@@ -107,29 +89,9 @@ func (i *Index) HashCode() int {
 //line data_class_collections.kt:4:1
 func (i *Index) Equals(other any) bool {
 //line data_class_collections.kt:4:1
-	if i == other {
+	o, ok := other.(*Index)
 //line data_class_collections.kt:4:1
-		return true
-	}
-//line data_class_collections.kt:4:1
-	if !rt.Is[*Index](other) {
-//line data_class_collections.kt:4:1
-		return false
-	}
-//line data_class_collections.kt:4:1
-	_t1 := other.(*Index)
-//line data_class_collections.kt:4:1
-	if !rt.Equals(i.Ids, _t1.Ids) {
-//line data_class_collections.kt:4:1
-		return false
-	}
-//line data_class_collections.kt:4:1
-	if !rt.Equals(i.Scores, _t1.Scores) {
-//line data_class_collections.kt:4:1
-		return false
-	}
-//line data_class_collections.kt:4:1
-	return true
+	return ok && (i == o || maps.Equal(i.Ids, o.Ids) && maps.Equal(i.Scores, o.Scores))
 }
 
 //line data_class_collections.kt:6:1
@@ -164,24 +126,9 @@ func (m *Matrix) HashCode() int {
 //line data_class_collections.kt:6:1
 func (m *Matrix) Equals(other any) bool {
 //line data_class_collections.kt:6:1
-	if m == other {
+	o, ok := other.(*Matrix)
 //line data_class_collections.kt:6:1
-		return true
-	}
-//line data_class_collections.kt:6:1
-	if !rt.Is[*Matrix](other) {
-//line data_class_collections.kt:6:1
-		return false
-	}
-//line data_class_collections.kt:6:1
-	_t1 := other.(*Matrix)
-//line data_class_collections.kt:6:1
-	if !rt.Equals(m.Rows, _t1.Rows) {
-//line data_class_collections.kt:6:1
-		return false
-	}
-//line data_class_collections.kt:6:1
-	return true
+	return ok && (m == o || slices.EqualFunc(m.Rows, o.Rows, slices.Equal))
 }
 
 //line data_class_collections.kt:8:1
@@ -192,27 +139,27 @@ func main() {
 	b := NewTeam("core", []string{"ann", "bob"})
 	c := NewTeam("core", []string{"ann"})
 	fmt.Println(a.String())
-	fmt.Println(rt.Equals(a, b))
-	fmt.Println(rt.Equals(a, c))
+	fmt.Println(rt.EqualsRef(a, b))
+	fmt.Println(rt.EqualsRef(a, c))
 	fmt.Println(a.HashCode() == b.HashCode())
 	fmt.Println(a.HashCode())
 	fmt.Println(a.Copy("ops", a.Members).String())
 //line data_class_collections.kt:19:5
 	i := NewIndex(map[int]struct{}{1: {}, 2: {}, 3: {}}, map[string]int{"x": 1, "y": 2})
 	fmt.Println(i.String())
-	fmt.Println(rt.Equals(i, NewIndex(map[int]struct{}{1: {}, 2: {}, 3: {}}, map[string]int{"y": 2, "x": 1})))
+	fmt.Println(rt.EqualsRef(i, NewIndex(map[int]struct{}{1: {}, 2: {}, 3: {}}, map[string]int{"y": 2, "x": 1})))
 	fmt.Println(i.HashCode() == NewIndex(map[int]struct{}{2: {}, 3: {}, 1: {}}, map[string]int{"x": 1, "y": 2}).HashCode())
 //line data_class_collections.kt:24:5
 	m := NewMatrix([][]int{[]int{1, 2}, []int{3}})
 	fmt.Println(m.String())
-	fmt.Println(rt.Equals(m, NewMatrix([][]int{[]int{1, 2}, []int{3}})))
-	fmt.Println(rt.Equals([]int{1, 2}, []int{1, 2}))
-	fmt.Println(!rt.Equals([]int{1, 2}, []int{2, 1}))
+	fmt.Println(rt.EqualsRef(m, NewMatrix([][]int{[]int{1, 2}, []int{3}})))
+	fmt.Println(slices.Equal([]int{1, 2}, []int{1, 2}))
+	fmt.Println(!slices.Equal([]int{1, 2}, []int{2, 1}))
 	fmt.Println(rt.HashCode([]int{1, 2, 3}))
 	fmt.Println(rt.ToString([]string{"a", "b"}))
-	fmt.Println(rt.Equals(map[int]struct{}{1: {}}, map[int]struct{}{1: {}}))
-	fmt.Println(rt.Equals(map[int]string{1: "a"}, map[int]string{1: "a"}))
+	fmt.Println(maps.Equal(map[int]struct{}{1: {}}, map[int]struct{}{1: {}}))
+	fmt.Println(maps.Equal(map[int]string{1: "a"}, map[int]string{1: "a"}))
 	mutable := []int{1, 2}
-	fmt.Println(rt.Equals(mutable, []int{1, 2}))
+	fmt.Println(slices.Equal(mutable, []int{1, 2}))
 	fmt.Println("list: " + rt.ToString(mutable))
 }

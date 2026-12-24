@@ -142,29 +142,9 @@ func (n *Num) HashCode() int {
 //line export_types.kt:33:1
 func (n *Num) Equals(other any) bool {
 //line export_types.kt:33:1
-	if n == other {
+	o, ok := other.(*Num)
 //line export_types.kt:33:1
-		return true
-	}
-//line export_types.kt:33:1
-	if !rt.Is[*Num](other) {
-//line export_types.kt:33:1
-		return false
-	}
-//line export_types.kt:33:1
-	_t1 := other.(*Num)
-//line export_types.kt:33:1
-	if n.V != _t1.V {
-//line export_types.kt:33:1
-		return false
-	}
-//line export_types.kt:33:1
-	if n.Label != _t1.Label {
-//line export_types.kt:33:1
-		return false
-	}
-//line export_types.kt:33:1
-	return true
+	return ok && (n == o || n.V == o.V && n.Label == o.Label)
 }
 
 type Color int
@@ -206,19 +186,7 @@ func (c Color) Next() Color {
 //line export_types.kt:36:1
 func ColorValueOf(name string) Color {
 //line export_types.kt:36:1
-	switch name {
-	case "Red":
-//line export_types.kt:36:1
-		return ColorRed
-	case "Green":
-//line export_types.kt:36:1
-		return ColorGreen
-	case "Blue":
-//line export_types.kt:36:1
-		return ColorBlue
-	}
-//line export_types.kt:36:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line export_types.kt:41:1

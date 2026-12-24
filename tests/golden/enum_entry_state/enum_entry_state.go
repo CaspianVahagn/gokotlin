@@ -134,19 +134,7 @@ func opMulApply(o Op, a int, b int) int {
 //line enum_entry_state.kt:1:1
 func OpValueOf(name string) Op {
 //line enum_entry_state.kt:1:1
-	switch name {
-	case "ADD":
-//line enum_entry_state.kt:1:1
-		return OpAdd
-	case "SUB":
-//line enum_entry_state.kt:1:1
-		return OpSub
-	case "MUL":
-//line enum_entry_state.kt:1:1
-		return OpMul
-	}
-//line enum_entry_state.kt:1:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Op."+name), nil))
+	return Op(rt.EnumOrdinal(opNames[:], name, "Op"))
 }
 
 //line enum_entry_state.kt:36:1
@@ -227,19 +215,7 @@ func (l Level) SetBonus(v int) {
 //line enum_entry_state.kt:36:1
 func LevelValueOf(name string) Level {
 //line enum_entry_state.kt:36:1
-	switch name {
-	case "LOW":
-//line enum_entry_state.kt:36:1
-		return LevelLow
-	case "HIGH":
-//line enum_entry_state.kt:36:1
-		return LevelHigh
-	case "NONE":
-//line enum_entry_state.kt:36:1
-		return LevelNone
-	}
-//line enum_entry_state.kt:36:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line enum_entry_state.kt:51:1

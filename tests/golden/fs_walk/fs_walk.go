@@ -15,24 +15,12 @@ import (
 
 //line fs_walk.kt:7:1
 func Build(root string) {
-	_t1 := root + "/a/b"
-//line fs_walk.kt:8:5
-	rt.Check(os.MkdirAll(_t1, fs.FileMode(0o755)))
-	_t2 := root + "/c"
-//line fs_walk.kt:9:5
-	rt.Check(os.MkdirAll(_t2, fs.FileMode(0o755)))
-	_t3 := root + "/a/x.txt"
-//line fs_walk.kt:10:5
-	rt.Check(os.WriteFile(_t3, []byte("x"), fs.FileMode(0o644)))
-	_t4 := root + "/a/b/y.kt"
-//line fs_walk.kt:11:5
-	rt.Check(os.WriteFile(_t4, []byte("yy"), fs.FileMode(0o644)))
-	_t5 := root + "/c/z.kt"
-//line fs_walk.kt:12:5
-	rt.Check(os.WriteFile(_t5, []byte("zzz"), fs.FileMode(0o644)))
-	_t6 := root + "/top.kt"
-//line fs_walk.kt:13:5
-	rt.Check(os.WriteFile(_t6, []byte("top"), fs.FileMode(0o644)))
+	rt.Check(os.MkdirAll(root+"/a/b", fs.FileMode(0o755)))
+	rt.Check(os.MkdirAll(root+"/c", fs.FileMode(0o755)))
+	rt.Check(os.WriteFile(root+"/a/x.txt", []byte("x"), fs.FileMode(0o644)))
+	rt.Check(os.WriteFile(root+"/a/b/y.kt", []byte("yy"), fs.FileMode(0o644)))
+	rt.Check(os.WriteFile(root+"/c/z.kt", []byte("zzz"), fs.FileMode(0o644)))
+	rt.Check(os.WriteFile(root+"/top.kt", []byte("top"), fs.FileMode(0o644)))
 }
 
 //line fs_walk.kt:17:1
@@ -285,9 +273,7 @@ func Missing(root string) (result string) {
 		}
 //line fs_walk.kt:62:5
 	}()
-	_t2 := root + "/nope"
-//line fs_walk.kt:63:9
-	rt.Check(filepath.WalkDir(_t2, func(path string, entry fs.DirEntry, err error) error {
+	rt.Check(filepath.WalkDir(root+"/nope", func(path string, entry fs.DirEntry, err error) error {
 //line fs_walk.kt:63:9
 		if err != nil {
 //line fs_walk.kt:63:9
@@ -317,13 +303,11 @@ func MissingFiles(root string) (result bool) {
 		}
 //line fs_walk.kt:74:5
 	}()
-	_t2 := root + "/nope"
-//line fs_walk.kt:75:9
 	{
 //line fs_walk.kt:75:9
 		out := []string{}
 //line fs_walk.kt:75:9
-		rt.Check(filepath.WalkDir(_t2, func(path string, entry fs.DirEntry, err error) (result error) {
+		rt.Check(filepath.WalkDir(root+"/nope", func(path string, entry fs.DirEntry, err error) (result error) {
 //line fs_walk.kt:75:9
 			defer rt.Caught(&result)
 //line fs_walk.kt:75:9

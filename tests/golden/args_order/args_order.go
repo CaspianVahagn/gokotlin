@@ -64,20 +64,18 @@ func main() {
 //line args_order.kt:34:1
 	defer rt.Uncaught()
 	_t1 := X()
-//line args_order.kt:35:31
-	_t2 := Y()
 //line args_order.kt:35:5
-	fmt.Println(Diff(_t2, _t1))
-	_t3 := Z()
+	fmt.Println(Diff(Y(), _t1))
+	_t2 := Z()
 //line args_order.kt:36:5
-	fmt.Println(Mid(1, Y(), _t3))
-	_t4 := X()
+	fmt.Println(Mid(1, Y(), _t2))
+	_t3 := X()
 //line args_order.kt:37:13
-	_t5 := _t4 + 1
+	_t4 := _t3 + 1
 //line args_order.kt:37:5
-	fmt.Println(Dep(_t4, _t5, _t5*2))
+	fmt.Println(Dep(_t3, _t4, _t4*2))
 	fmt.Println(Dep(X(), 5, 5*2))
-	_t6 := Next()
+	_t5 := Next()
 //line args_order.kt:39:5
-	fmt.Println(Reads(_t6, Counter))
+	fmt.Println(Reads(_t5, Counter))
 }

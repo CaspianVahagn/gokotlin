@@ -51,33 +51,31 @@ func main() {
 		panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 	}
 //line test_assert_not_null.kt:17:5
-	_t1 := !flag
-//line test_assert_not_null.kt:17:5
-	if _t1 {
+	if !flag {
 //line test_assert_not_null.kt:17:5
 		panic(rt.NewAssertionError(rt.Ptr("expected:<false> but was:<true>"), nil))
 	}
 //line test_assert_not_null.kt:18:13
-	_t2 := Find(2)
+	_t1 := Find(2)
 //line test_assert_not_null.kt:18:13
-	if _t2 == nil {
+	if _t1 == nil {
 //line test_assert_not_null.kt:18:13
 		panic(rt.NewAssertionError(rt.Ptr("expected a non-null value, but was null"), nil))
 	}
 //line test_assert_not_null.kt:18:5
-	fmt.Println(_t2.Name)
+	fmt.Println(_t1.Name)
 	missing := Find(0)
 	defer func() {
 //line test_assert_not_null.kt:20:5
-		if _t3 := recover(); _t3 != nil {
+		if _t2 := recover(); _t2 != nil {
 //line test_assert_not_null.kt:20:5
-			switch e := rt.ToThrowable(_t3).(type) {
+			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.AssertionError:
 //line test_assert_not_null.kt:23:9
 				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line test_assert_not_null.kt:20:5
-				panic(_t3)
+				panic(_t2)
 			}
 		}
 //line test_assert_not_null.kt:20:5

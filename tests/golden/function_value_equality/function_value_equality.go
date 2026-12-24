@@ -35,35 +35,15 @@ func (b *Box[T]) String() string {
 //line function_value_equality.kt:2:1
 func (b *Box[T]) HashCode() int {
 //line function_value_equality.kt:2:1
-	if rt.IsNil(b.Value) {
-//line function_value_equality.kt:2:1
-		return 0
-	}
-//line function_value_equality.kt:2:1
 	return rt.HashCodeNulls(b.Value, rt.NullsAll)
 }
 
 //line function_value_equality.kt:2:1
 func (b *Box[T]) Equals(other any) bool {
 //line function_value_equality.kt:2:1
-	if b == other {
+	o, ok := other.(*Box[T])
 //line function_value_equality.kt:2:1
-		return true
-	}
-//line function_value_equality.kt:2:1
-	if !rt.Is[*Box[T]](other) {
-//line function_value_equality.kt:2:1
-		return false
-	}
-//line function_value_equality.kt:2:1
-	_t1 := other.(*Box[T])
-//line function_value_equality.kt:2:1
-	if !rt.EqualsNulls(b.Value, _t1.Value, rt.NullsAll, rt.NullsAll) {
-//line function_value_equality.kt:2:1
-		return false
-	}
-//line function_value_equality.kt:2:1
-	return true
+	return ok && (b == o || rt.EqualsNulls(b.Value, o.Value, rt.NullsAll, rt.NullsAll))
 }
 
 //line function_value_equality.kt:4:1
@@ -102,9 +82,7 @@ func NewEvents() *Events {
 
 //line function_value_equality.kt:12:5
 func (e *Events) Add(listener func(int)) {
-	_t1 := e.listeners
-//line function_value_equality.kt:13:19
-	*_t1 = append(*_t1, listener)
+	*e.listeners = append(*e.listeners, listener)
 }
 
 //line function_value_equality.kt:16:5
@@ -222,11 +200,11 @@ func main() {
 	fmt.Println(rt.ListIndexOf([]func(int) int{one, two}, two))
 	fmt.Println(rt.ListContains([]func(int) int{Top}, Top))
 //line function_value_equality.kt:67:5
-	fmt.Println(rt.Equals(&rt.Pair[func(int) int, int]{First: f, Second: 1}, &rt.Pair[func(int) int, int]{First: f, Second: 1}))
-	fmt.Println(rt.Equals(&rt.Pair[func(int) int, int]{First: f, Second: 1}, &rt.Pair[func(int) int, int]{First: g, Second: 1}))
+	fmt.Println(rt.EqualsRef(&rt.Pair[func(int) int, int]{First: f, Second: 1}, &rt.Pair[func(int) int, int]{First: f, Second: 1}))
+	fmt.Println(rt.EqualsRef(&rt.Pair[func(int) int, int]{First: f, Second: 1}, &rt.Pair[func(int) int, int]{First: g, Second: 1}))
 	fmt.Println(rt.HashCode(&rt.Pair[func(int) int, int]{First: f, Second: 1}) == rt.HashCode(&rt.Pair[func(int) int, int]{First: f, Second: 1}))
-	fmt.Println(rt.Equals(NewBox(f), NewBox(f)))
-	fmt.Println(rt.Equals(NewBox(f), NewBox(g)))
+	fmt.Println(rt.EqualsRef(NewBox(f), NewBox(f)))
+	fmt.Println(rt.EqualsRef(NewBox(f), NewBox(g)))
 	fmt.Println(NewBox(f).HashCode() == NewBox(f).HashCode())
 	fmt.Println(rt.Equals(map[string]func(int) int{"x": f}, map[string]func(int) int{"x": f}))
 	fmt.Println(rt.Equals(map[string]func(int) int{"x": f}, map[string]func(int) int{"x": g}))

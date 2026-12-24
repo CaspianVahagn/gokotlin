@@ -47,28 +47,7 @@ func (r Role) String() string {
 //line ../../../src/main/kotlin/tui/Tui.kt:25:1
 func RoleValueOf(name string) Role {
 //line ../../../src/main/kotlin/tui/Tui.kt:25:1
-	switch name {
-	case "OK":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleOk
-	case "WARNING":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleWarning
-	case "ERROR":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleError
-	case "INFO":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleInfo
-	case "ACCENT":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleAccent
-	case "MUTED":
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-		return RoleMuted
-	}
-//line ../../../src/main/kotlin/tui/Tui.kt:25:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.Role."+name), nil))
+	return Role(rt.EnumOrdinal(roleNames[:], name, "gokotlin.tui.Role"))
 }
 
 //line ../../../src/main/kotlin/tui/Tui.kt:26:1

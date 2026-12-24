@@ -58,24 +58,9 @@ func (s *SafeOnly) HashCode() int {
 //line @gokt-library/LibSafe.kt:12:1
 func (s *SafeOnly) Equals(other any) bool {
 //line @gokt-library/LibSafe.kt:12:1
-	if s == other {
+	o, ok := other.(*SafeOnly)
 //line @gokt-library/LibSafe.kt:12:1
-		return true
-	}
-//line @gokt-library/LibSafe.kt:12:1
-	if !rt.Is[*SafeOnly](other) {
-//line @gokt-library/LibSafe.kt:12:1
-		return false
-	}
-//line @gokt-library/LibSafe.kt:12:1
-	_t1 := other.(*SafeOnly)
-//line @gokt-library/LibSafe.kt:12:1
-	if s.Id != _t1.Id {
-//line @gokt-library/LibSafe.kt:12:1
-		return false
-	}
-//line @gokt-library/LibSafe.kt:12:1
-	return true
+	return ok && (s == o || s.Id == o.Id)
 }
 
 //line @gokt-library/LibSafe.kt:12:1

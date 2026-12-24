@@ -115,29 +115,9 @@ func (c *Cell) HashCode() int {
 //line App.kt:38:1
 func (c *Cell) Equals(other any) bool {
 //line App.kt:38:1
-	if c == other {
+	o, ok := other.(*Cell)
 //line App.kt:38:1
-		return true
-	}
-//line App.kt:38:1
-	if !rt.Is[*Cell](other) {
-//line App.kt:38:1
-		return false
-	}
-//line App.kt:38:1
-	_t1 := other.(*Cell)
-//line App.kt:38:1
-	if !rt.Equals(c.At, _t1.At) {
-//line App.kt:38:1
-		return false
-	}
-//line App.kt:38:1
-	if c.Tag != _t1.Tag {
-//line App.kt:38:1
-		return false
-	}
-//line App.kt:38:1
-	return true
+	return ok && (c == o || rt.EqualsRef(c.At, o.At) && c.Tag == o.Tag)
 }
 
 //line App.kt:38:1
@@ -274,7 +254,7 @@ func main() {
 	fmt.Println(model.NewOuterInner(2).Sum(model.NewOuter(3)) + Outer_twice(model.NewOuter(4)))
 	fmt.Println(int(model.LevelValueOf("HIGH")) + len(model.LevelEntries))
 	vs := rt.Sorted([]*model.Version{model.NewVersion(1, 2), model.NewVersion(1, 0), model.NewVersion(0, 9)})
-	fmt.Println(rt.ToString(vs) + " " + strconv.FormatBool(rt.Equals(model.NewVersion(1, 0), model.NewVersion(1, 0))))
+	fmt.Println(rt.ToString(vs) + " " + strconv.FormatBool(rt.EqualsRef(model.NewVersion(1, 0), model.NewVersion(1, 0))))
 	model.Counter += 5
 	model.SetNamed("  spaced  ")
 	fmt.Println(strconv.Itoa(model.Counter) + " [" + model.Named + "]")

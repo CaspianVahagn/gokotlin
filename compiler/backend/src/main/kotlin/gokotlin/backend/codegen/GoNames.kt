@@ -606,7 +606,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     fun receiver(c: IrClass): String = if (c.kind == ClassKind.ENUM_ENTRY) enumOfEntry(c)?.let(::receiver) ?: "o" else receivers.getOrPut(c) {
         var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
-        val params = parameterNames(c)
+        // Q1163: nor a type parameter (`class Ox<o>`: its receiver is no second `o`)
+        val params = parameterNames(c) + generateSequence(c) { it.parent as? IrClass }.flatMap { it.typeParameters }.map { it.name.asString() }
         if (n in params) n = c.name.asString().filter { it.isUpperCase() }.lowercase().takeIf { it.length > 1 && it !in params } ?: n
         while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in params) n += "_"
         n
@@ -1425,7 +1426,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     private fun checkExplicit(d: IrDeclaration, ann: IrConstructorCall, visible: Boolean): String? {
         fun bad(message: String): String? { problem(d, "@GoName$message", offset = ann.startOffset.takeIf { it >= 0 }); return null }
-        val stubOnly = listOf("pkg", "pkgName", "recv", "via", "params", "returns", "nonNull").filter { (GoStub.argument(ann, it) as? String).orEmpty().isNotEmpty() } +
+        val stubOnly = listOf("pkg", "pkgName", "recv", "via", "params", "returns", "nonNull", "underlying").filter { (GoStub.argument(ann, it) as? String).orEmpty().isNotEmpty() } +
             listOf("error", "asResult").filter { GoStub.argument(ann, it) == true } + (if (((GoStub.argument(ann, "results") as? Int) ?: 0) != 0) listOf("results") else emptyList())
         if (stubOnly.isNotEmpty()) return bad(": ${stubOnly.joinToString(", ")} ${if (stubOnly.size == 1) "is" else "are"} for the generated Go binding stubs; user code writes only the name: @GoName(\"ParseUser\")")
         val name = (GoStub.argument(ann, "name") as? String).orEmpty()

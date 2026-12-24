@@ -80,9 +80,7 @@ func main() {
 //line stdlib_primitive_array_ops.kt:12:16
 	for i_1 := 0; i_1 < _t1; i_1++ {
 //line stdlib_primitive_array_ops.kt:12:16
-		_t2 := bs[i_1]
-//line stdlib_primitive_array_ops.kt:12:16
-		if int(_t2) == int(l) {
+		if int(bs[i_1]) == int(l) {
 //line stdlib_primitive_array_ops.kt:12:16
 			index = i_1
 //line stdlib_primitive_array_ops.kt:12:16
@@ -102,21 +100,17 @@ func main() {
 	fmt.Println(slices.Contains(ints, 4))
 	fmt.Println(!slices.Contains(ints, 9))
 	fmt.Println(len(ints) - 1)
-	_t3 := len(ints)
+	_t2 := len(ints)
 //line stdlib_primitive_array_ops.kt:24:10
-	for i := 0; i < _t3; i++ {
-//line stdlib_primitive_array_ops.kt:24:10
-		_t4 := ints[i]
+	for i := 0; i < _t2; i++ {
 //line stdlib_primitive_array_ops.kt:24:35
-		fmt.Print(strconv.Itoa(i) + "=" + strconv.Itoa(_t4) + " ")
+		fmt.Print(strconv.Itoa(i) + "=" + strconv.Itoa(ints[i]) + " ")
 	}
 //line stdlib_primitive_array_ops.kt:25:5
 	fmt.Println()
-	_t5 := []float64{1.5, 2.5}
-//line stdlib_primitive_array_ops.kt:26:37
 	found_2 := false
 //line stdlib_primitive_array_ops.kt:26:37
-	for _, it := range _t5 {
+	for _, it := range []float64{1.5, 2.5} {
 //line stdlib_primitive_array_ops.kt:26:37
 		if it > 2.0 {
 //line stdlib_primitive_array_ops.kt:26:37
@@ -127,11 +121,9 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:26:5
 	fmt.Println(found_2)
-	_t6 := []int64{1, 2}
-//line stdlib_primitive_array_ops.kt:27:33
 	total_1 := 0
 //line stdlib_primitive_array_ops.kt:27:33
-	for _, it := range _t6 {
+	for _, it := range []int64{1, 2} {
 //line stdlib_primitive_array_ops.kt:27:33
 		if it > 1 {
 //line stdlib_primitive_array_ops.kt:27:33
@@ -140,17 +132,15 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:27:5
 	fmt.Println(total_1)
-	_t7 := []rune{'a', 'b'}
+	_t3 := []rune{'a', 'b'}
 //line stdlib_primitive_array_ops.kt:28:35
 	index_1 := -1
 //line stdlib_primitive_array_ops.kt:28:35
-	_t8 := len(_t7)
+	_t4 := len(_t3)
 //line stdlib_primitive_array_ops.kt:28:35
-	for i_2 := 0; i_2 < _t8; i_2++ {
+	for i_2 := 0; i_2 < _t4; i_2++ {
 //line stdlib_primitive_array_ops.kt:28:35
-		_t9 := _t7[i_2]
-//line stdlib_primitive_array_ops.kt:28:35
-		if _t9 == 'b' {
+		if _t3[i_2] == 'b' {
 //line stdlib_primitive_array_ops.kt:28:35
 			index_1 = i_2
 //line stdlib_primitive_array_ops.kt:28:35
@@ -159,11 +149,9 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:28:5
 	fmt.Println(index_1)
-	_t10 := []bool{true, false}
-//line stdlib_primitive_array_ops.kt:29:41
 	holds_1 := true
 //line stdlib_primitive_array_ops.kt:29:41
-	for _, it := range _t10 {
+	for _, it := range []bool{true, false} {
 //line stdlib_primitive_array_ops.kt:29:41
 		if !it {
 //line stdlib_primitive_array_ops.kt:29:41
@@ -174,9 +162,7 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:29:5
 	fmt.Println(holds_1)
-	_t11 := []int16{1, 2}
-//line stdlib_primitive_array_ops.kt:30:5
-	fmt.Println(slices.Contains(_t11, 2))
+	fmt.Println(slices.Contains([]int16{1, 2}, 2))
 	fmt.Println(len([]float32{1.0}) - 1)
 	fmt.Println(len([]string{"a", "b"}) - 1)
 //line stdlib_primitive_array_ops.kt:34:5
@@ -184,9 +170,7 @@ func main() {
 	list = append(list, []int{2, 3}...)
 	fmt.Println(rt.ToString(list))
 	set := map[int]struct{}{1: {}}
-	_t12 := []int{1, 2}
-//line stdlib_primitive_array_ops.kt:38:9
-	for _, x_1 := range _t12 {
+	for _, x_1 := range []int{1, 2} {
 //line stdlib_primitive_array_ops.kt:38:9
 		set[x_1] = struct{}{}
 	}
@@ -197,21 +181,17 @@ func main() {
 	fmt.Println(rt.HasKey(m, "a"))
 	fmt.Println(rt.HasKey(m, "z"))
 	fmt.Println(!rt.HasKey(m, "z"))
-	_t13 := []int{1, 2, 3}
-//line stdlib_primitive_array_ops.kt:45:29
 	total_2 := 0
 //line stdlib_primitive_array_ops.kt:45:29
-	for _, element := range _t13 {
+	for _, element := range []int{1, 2, 3} {
 //line stdlib_primitive_array_ops.kt:45:29
 		total_2 += element
 	}
 //line stdlib_primitive_array_ops.kt:45:5
 	fmt.Println(total_2)
-	_t14 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line stdlib_primitive_array_ops.kt:46:28
 	total_3 := 0
 //line stdlib_primitive_array_ops.kt:46:28
-	for element := range _t14 {
+	for element := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line stdlib_primitive_array_ops.kt:46:28
 		total_3 += element
 	}
@@ -226,21 +206,17 @@ func main() {
 	}
 //line stdlib_primitive_array_ops.kt:48:5
 	fmt.Println(total_4)
-	_t15 := map[int64]struct{}{1: {}, 2: {}}
-//line stdlib_primitive_array_ops.kt:49:27
 	var total_5 int64 = 0
 //line stdlib_primitive_array_ops.kt:49:27
-	for element := range _t15 {
+	for element := range map[int64]struct{}{1: {}, 2: {}} {
 //line stdlib_primitive_array_ops.kt:49:27
 		total_5 += element
 	}
 //line stdlib_primitive_array_ops.kt:49:5
 	fmt.Println(total_5)
-	_t16 := rt.HashSetOf[float64](1.5, 2.5)
-//line stdlib_primitive_array_ops.kt:50:29
 	total_6 := 0.0
 //line stdlib_primitive_array_ops.kt:50:29
-	for element := range _t16.All() {
+	for element := range rt.HashSetOf[float64](1.5, 2.5).All() {
 //line stdlib_primitive_array_ops.kt:50:29
 		total_6 += element
 	}

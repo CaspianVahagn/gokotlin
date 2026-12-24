@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -283,7 +284,7 @@ func ReadOnly(xs ...int) string {
 		first = -1
 	}
 //line vararg_empty_nullable_array.kt:60:42
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_empty_nullable_array.kt:60:42
 	_t1 := len(xs)
 //line vararg_empty_nullable_array.kt:60:42
@@ -291,13 +292,13 @@ func ReadOnly(xs ...int) string {
 //line vararg_empty_nullable_array.kt:60:42
 		if i > 0 {
 //line vararg_empty_nullable_array.kt:60:42
-			result += ", "
+			joined.WriteString(", ")
 		}
 //line vararg_empty_nullable_array.kt:60:42
-		result += strconv.Itoa(xs[i])
+		joined.WriteString(strconv.Itoa(xs[i]))
 	}
 //line vararg_empty_nullable_array.kt:60:5
-	return strconv.Itoa(len(xs)) + " " + strconv.Itoa(first) + " " + strconv.Itoa(sum) + " [" + result + "] " + rt.ToString(append([]int{}, xs...))
+	return strconv.Itoa(len(xs)) + " " + strconv.Itoa(first) + " " + strconv.Itoa(sum) + " [" + joined.String() + "] " + rt.ToString(append([]int{}, xs...))
 }
 
 //line vararg_empty_nullable_array.kt:63:1

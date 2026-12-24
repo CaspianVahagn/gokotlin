@@ -46,29 +46,9 @@ func (p *Publish) HashCode() int {
 //line data_class_array_members.kt:2:1
 func (p *Publish) Equals(other any) bool {
 //line data_class_array_members.kt:2:1
-	if p == other {
+	o, ok := other.(*Publish)
 //line data_class_array_members.kt:2:1
-		return true
-	}
-//line data_class_array_members.kt:2:1
-	if !rt.Is[*Publish](other) {
-//line data_class_array_members.kt:2:1
-		return false
-	}
-//line data_class_array_members.kt:2:1
-	_t1 := other.(*Publish)
-//line data_class_array_members.kt:2:1
-	if !rt.SameArray(p.Topic, _t1.Topic) {
-//line data_class_array_members.kt:2:1
-		return false
-	}
-//line data_class_array_members.kt:2:1
-	if p.Qos != _t1.Qos {
-//line data_class_array_members.kt:2:1
-		return false
-	}
-//line data_class_array_members.kt:2:1
-	return true
+	return ok && (p == o || rt.SameArray(p.Topic, o.Topic) && p.Qos == o.Qos)
 }
 
 //line data_class_array_members.kt:4:1
@@ -126,59 +106,9 @@ func (a *Arrays) HashCode() int {
 //line data_class_array_members.kt:4:1
 func (a *Arrays) Equals(other any) bool {
 //line data_class_array_members.kt:4:1
-	if a == other {
+	o, ok := other.(*Arrays)
 //line data_class_array_members.kt:4:1
-		return true
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.Is[*Arrays](other) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	_t1 := other.(*Arrays)
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Bools, _t1.Bools) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Chars, _t1.Chars) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Shorts, _t1.Shorts) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Ints, _t1.Ints) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Longs, _t1.Longs) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Floats, _t1.Floats) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Doubles, _t1.Doubles) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	if !rt.SameArray(a.Words, _t1.Words) {
-//line data_class_array_members.kt:4:1
-		return false
-	}
-//line data_class_array_members.kt:4:1
-	return true
+	return ok && (a == o || rt.SameArray(a.Bools, o.Bools) && rt.SameArray(a.Chars, o.Chars) && rt.SameArray(a.Shorts, o.Shorts) && rt.SameArray(a.Ints, o.Ints) && rt.SameArray(a.Longs, o.Longs) && rt.SameArray(a.Floats, o.Floats) && rt.SameArray(a.Doubles, o.Doubles) && rt.SameArray(a.Words, o.Words))
 }
 
 //line data_class_array_members.kt:9:1
@@ -209,29 +139,9 @@ func (o *Optional) String() string {
 //line data_class_array_members.kt:9:1
 func (o *Optional) HashCode() int {
 //line data_class_array_members.kt:9:1
-	var result int
+	result := rt.HashCodeNull(o.Payload)
 //line data_class_array_members.kt:9:1
-	if o.Payload == nil {
-//line data_class_array_members.kt:9:1
-		result = 0
-	} else {
-//line data_class_array_members.kt:9:1
-		result = rt.HashCodeNull(o.Payload)
-	}
-//line data_class_array_members.kt:9:1
-	_t1 := result * 31
-//line data_class_array_members.kt:9:1
-	var _t2 int
-//line data_class_array_members.kt:9:1
-	if o.Names == nil {
-//line data_class_array_members.kt:9:1
-		_t2 = 0
-	} else {
-//line data_class_array_members.kt:9:1
-		_t2 = rt.HashCodeNull(o.Names)
-	}
-//line data_class_array_members.kt:9:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashCodeNull(o.Names)
 //line data_class_array_members.kt:9:1
 	result = result*31 + rt.HashCodeNulls(o.Nested, 0b10)
 //line data_class_array_members.kt:9:1
@@ -241,34 +151,9 @@ func (o *Optional) HashCode() int {
 //line data_class_array_members.kt:9:1
 func (o *Optional) Equals(other any) bool {
 //line data_class_array_members.kt:9:1
-	if o == other {
+	that, ok := other.(*Optional)
 //line data_class_array_members.kt:9:1
-		return true
-	}
-//line data_class_array_members.kt:9:1
-	if !rt.Is[*Optional](other) {
-//line data_class_array_members.kt:9:1
-		return false
-	}
-//line data_class_array_members.kt:9:1
-	_t1 := other.(*Optional)
-//line data_class_array_members.kt:9:1
-	if !rt.SameArray(o.Payload, _t1.Payload) {
-//line data_class_array_members.kt:9:1
-		return false
-	}
-//line data_class_array_members.kt:9:1
-	if !rt.SameArray(o.Names, _t1.Names) {
-//line data_class_array_members.kt:9:1
-		return false
-	}
-//line data_class_array_members.kt:9:1
-	if !rt.SameArray(o.Nested, _t1.Nested) {
-//line data_class_array_members.kt:9:1
-		return false
-	}
-//line data_class_array_members.kt:9:1
-	return true
+	return ok && (o == that || rt.SameArray(o.Payload, that.Payload) && rt.SameArray(o.Names, that.Names) && rt.SameArray(o.Nested, that.Nested))
 }
 
 //line data_class_array_members.kt:11:1
@@ -303,24 +188,9 @@ func (b *Box[T]) HashCode() int {
 //line data_class_array_members.kt:11:1
 func (b *Box[T]) Equals(other any) bool {
 //line data_class_array_members.kt:11:1
-	if b == other {
+	o, ok := other.(*Box[T])
 //line data_class_array_members.kt:11:1
-		return true
-	}
-//line data_class_array_members.kt:11:1
-	if !rt.Is[*Box[T]](other) {
-//line data_class_array_members.kt:11:1
-		return false
-	}
-//line data_class_array_members.kt:11:1
-	_t1 := other.(*Box[T])
-//line data_class_array_members.kt:11:1
-	if !rt.SameArray(b.Items, _t1.Items) {
-//line data_class_array_members.kt:11:1
-		return false
-	}
-//line data_class_array_members.kt:11:1
-	return true
+	return ok && (b == o || rt.SameArray(b.Items, o.Items))
 }
 
 //line data_class_array_members.kt:13:1
@@ -331,10 +201,10 @@ func main() {
 	p := NewPublish(topic, 0)
 	fmt.Println(p.String())
 	fmt.Println(p.HashCode())
-	fmt.Println(rt.Equals(p, p.Copy(p.Topic, p.Qos)))
-	fmt.Println(rt.Equals(p, NewPublish(topic, 0)))
-	fmt.Println(rt.Equals(p, NewPublish([]int8{97, 47, 98}, 0)))
-	fmt.Println(!rt.Equals(p, NewPublish([]int8{97, 47, 98}, 0)))
+	fmt.Println(rt.EqualsRef(p, p.Copy(p.Topic, p.Qos)))
+	fmt.Println(rt.EqualsRef(p, NewPublish(topic, 0)))
+	fmt.Println(rt.EqualsRef(p, NewPublish([]int8{97, 47, 98}, 0)))
+	fmt.Println(!rt.EqualsRef(p, NewPublish([]int8{97, 47, 98}, 0)))
 	fmt.Println(p.HashCode() == NewPublish([]int8{97, 47, 98}, 0).HashCode())
 //line data_class_array_members.kt:24:5
 	a := NewArrays([]bool{true, false}, []rune{'a', 'b'}, []int16{1, -2}, []int{3, -4}, []int64{5, -6}, []float32{1.0, -2.5}, []float64{3.0, 0.5}, []string{"x", "y"})
@@ -342,18 +212,18 @@ func main() {
 	fmt.Println(a.String())
 //line data_class_array_members.kt:30:5
 	fmt.Println(a.HashCode() & 65535)
-	fmt.Println(rt.Equals(a, a.Copy(a.Bools, a.Chars, a.Shorts, a.Ints, a.Longs, a.Floats, a.Doubles, a.Words)))
-	fmt.Println(rt.Equals(a, a.Copy(a.Bools, a.Chars, a.Shorts, []int{3, -4}, a.Longs, a.Floats, a.Doubles, a.Words)))
+	fmt.Println(rt.EqualsRef(a, a.Copy(a.Bools, a.Chars, a.Shorts, a.Ints, a.Longs, a.Floats, a.Doubles, a.Words)))
+	fmt.Println(rt.EqualsRef(a, a.Copy(a.Bools, a.Chars, a.Shorts, []int{3, -4}, a.Longs, a.Floats, a.Doubles, a.Words)))
 //line data_class_array_members.kt:34:5
 	none := NewOptional(nil, nil, [][]int{nil, []int{1}, []int{}})
 	fmt.Println(none.String())
 	fmt.Println(none.HashCode())
-	fmt.Println(rt.Equals(none, none.Copy(none.Payload, none.Names, none.Nested)))
+	fmt.Println(rt.EqualsRef(none, none.Copy(none.Payload, none.Names, none.Nested)))
 	some := NewOptional([]int8{-1}, []*string{rt.Ptr("n"), nil}, [][]int{})
 	fmt.Println(some.String())
 	fmt.Println(some.HashCode())
-	fmt.Println(rt.Equals(some, none))
-	fmt.Println(rt.Equals(none, none.Copy([]int8{}, none.Names, none.Nested)))
+	fmt.Println(rt.EqualsRef(some, none))
+	fmt.Println(rt.EqualsRef(none, none.Copy([]int8{}, none.Names, none.Nested)))
 //line data_class_array_members.kt:44:5
 	fmt.Println(NewBox([]int{1, 2}).String())
 	fmt.Println(NewBox([]int{1, 2}).HashCode())

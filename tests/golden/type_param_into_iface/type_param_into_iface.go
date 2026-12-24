@@ -41,9 +41,7 @@ type Label string
 //line type_param_into_iface.kt:14:18
 func NewLabel(s string) Label {
 //line type_param_into_iface.kt:14:19
-	l := Label(s)
-//line type_param_into_iface.kt:14:18
-	return l
+	return Label(s)
 }
 
 //line type_param_into_iface.kt:14:19
@@ -73,19 +71,9 @@ func (l Label) HashCode() int {
 //line type_param_into_iface.kt:14:1
 func (l Label) Equals(other any) bool {
 //line type_param_into_iface.kt:14:1
-	if !rt.Is[Label](other) {
+	o, ok := rt.Unboxed[Label](other)
 //line type_param_into_iface.kt:14:1
-		return false
-	}
-//line type_param_into_iface.kt:14:1
-	_t1 := other.(Label)
-//line type_param_into_iface.kt:14:1
-	if string(l) != string(_t1) {
-//line type_param_into_iface.kt:14:1
-		return false
-	}
-//line type_param_into_iface.kt:14:1
-	return true
+	return ok && string(l) == string(o)
 }
 
 //line type_param_into_iface.kt:14:1

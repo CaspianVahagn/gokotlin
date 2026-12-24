@@ -151,7 +151,7 @@ func Others(t *Tag) string {
 	}
 //line nullable_ref_into_iface_collection.kt:44:5
 	m := map[string]Named{}
-	if _, ok := m["k"]; !ok {
+	if m["k"] == nil {
 //line nullable_ref_into_iface_collection.kt:45:15
 		m["k"] = rt.IfaceOrNil[Named](t)
 	}

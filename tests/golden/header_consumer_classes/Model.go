@@ -63,9 +63,7 @@ func SetRepoSelf[T any](r *RepoBase[T], self Repo[T]) {
 
 //line ../Model.kt:9:10
 func (r *RepoBase[T]) Add(x T) {
-	_t1 := r.items
-//line ../Model.kt:10:15
-	*_t1 = append(*_t1, x)
+	*r.items = append(*r.items, x)
 }
 
 //line ../Model.kt:13:5
@@ -241,24 +239,9 @@ func (o *ResultOk) HashCode() int {
 //line ../Model.kt:23:5
 func (o *ResultOk) Equals(other any) bool {
 //line ../Model.kt:23:5
-	if o == other {
+	that, ok := other.(*ResultOk)
 //line ../Model.kt:23:5
-		return true
-	}
-//line ../Model.kt:23:5
-	if !rt.Is[*ResultOk](other) {
-//line ../Model.kt:23:5
-		return false
-	}
-//line ../Model.kt:23:5
-	_t1 := other.(*ResultOk)
-//line ../Model.kt:23:5
-	if o.Value != _t1.Value {
-//line ../Model.kt:23:5
-		return false
-	}
-//line ../Model.kt:23:5
-	return true
+	return ok && (o == that || o.Value == that.Value)
 }
 
 //line ../Model.kt:24:5
@@ -367,16 +350,7 @@ func (l Level) String() string {
 //line ../Model.kt:34:1
 func LevelValueOf(name string) Level {
 //line ../Model.kt:34:1
-	switch name {
-	case "LOW":
-//line ../Model.kt:34:1
-		return LevelLow
-	case "HIGH":
-//line ../Model.kt:34:1
-		return LevelHigh
-	}
-//line ../Model.kt:34:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant model.Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "model.Level"))
 }
 
 type Version struct {
@@ -582,29 +556,9 @@ func (c *Coord) HashCode() int {
 //line ../Model.kt:75:1
 func (c *Coord) Equals(other any) bool {
 //line ../Model.kt:75:1
-	if c == other {
+	o, ok := other.(*Coord)
 //line ../Model.kt:75:1
-		return true
-	}
-//line ../Model.kt:75:1
-	if !rt.Is[*Coord](other) {
-//line ../Model.kt:75:1
-		return false
-	}
-//line ../Model.kt:75:1
-	_t1 := other.(*Coord)
-//line ../Model.kt:75:1
-	if c.X != _t1.X {
-//line ../Model.kt:75:1
-		return false
-	}
-//line ../Model.kt:75:1
-	if c.Y != _t1.Y {
-//line ../Model.kt:75:1
-		return false
-	}
-//line ../Model.kt:75:1
-	return true
+	return ok && (c == o || c.X == o.X && c.Y == o.Y)
 }
 
 //line ../Model.kt:75:1

@@ -267,10 +267,8 @@ func main() {
 	fmt.Println(rt.StrString(_t19))
 	d := NewDerived()
 	if d != nil {
-//line inline_param_smart_cast.kt:75:5
-		_t20 := d.Id()
 //line inline_param_smart_cast.kt:75:19
-		fmt.Println(_t20)
+		fmt.Println(d.Id())
 	} else {
 //line inline_param_smart_cast.kt:75:19
 		fmt.Println("no base")
@@ -278,31 +276,29 @@ func main() {
 //line inline_param_smart_cast.kt:76:22
 	fmt.Println("no base")
 	if g != nil {
-//line inline_param_smart_cast.kt:77:5
-		_t21 := []Store{g}
 //line inline_param_smart_cast.kt:77:20
-		fmt.Println(len(_t21))
+		fmt.Println(len([]Store{g}))
 	}
 //line inline_param_smart_cast.kt:77:5
-	var _t22 Store = g
+	var _t20 Store = g
 //line inline_param_smart_cast.kt:77:5
-	if _t22 == nil {
+	if _t20 == nil {
 //line inline_param_smart_cast.kt:77:5
-		_t22 = NewGated()
+		_t20 = NewGated()
 	}
 //line inline_param_smart_cast.kt:77:5
-	fmt.Println(Use(_t22))
+	fmt.Println(Use(_t20))
 	p := NewPlain("t")
 	{
 //line inline_param_smart_cast.kt:79:5
 		var x Store = g
 //line inline_param_smart_cast.kt:79:5
-		if _t23, _t24 := x.(*Plain); _t24 {
+		if _t21, _t22 := x.(*Plain); _t22 {
 //line inline_param_smart_cast.kt:79:5
-			fmt.Println(_t23.Tag)
-		} else if _t25, _t26 := x.(*Gated); _t26 {
+			fmt.Println(_t21.Tag)
+		} else if _t23, _t24 := x.(*Gated); _t24 {
 //line inline_param_smart_cast.kt:79:5
-			fmt.Println("is " + _t25.Name())
+			fmt.Println("is " + _t23.Name())
 		}
 //line inline_param_smart_cast.kt:79:17
 		fmt.Println("1")
@@ -312,25 +308,25 @@ func main() {
 //line inline_param_smart_cast.kt:80:5
 		var x Store = p
 //line inline_param_smart_cast.kt:80:5
-		if _t27, _t28 := x.(*Plain); _t28 {
+		if _t25, _t26 := x.(*Plain); _t26 {
 //line inline_param_smart_cast.kt:80:5
-			fmt.Println(_t27.Tag)
-		} else if _t29, _t30 := x.(*Gated); _t30 {
+			fmt.Println(_t25.Tag)
+		} else if _t27, _t28 := x.(*Gated); _t28 {
 //line inline_param_smart_cast.kt:80:5
-			fmt.Println("is " + _t29.Name())
+			fmt.Println("is " + _t27.Name())
 		}
 //line inline_param_smart_cast.kt:80:17
 		fmt.Println("2")
 	}
 //line inline_param_smart_cast.kt:81:5
-	var _t31 Store = NewPlain("u")
+	var _t29 Store = NewPlain("u")
 //line inline_param_smart_cast.kt:81:5
-	if _t32, _t33 := _t31.(*Plain); _t33 {
+	if _t30, _t31 := _t29.(*Plain); _t31 {
 //line inline_param_smart_cast.kt:81:5
-		fmt.Println(_t32.Tag)
-	} else if _t34, _t35 := _t31.(*Gated); _t35 {
+		fmt.Println(_t30.Tag)
+	} else if _t32, _t33 := _t29.(*Gated); _t33 {
 //line inline_param_smart_cast.kt:81:5
-		fmt.Println("is " + _t34.Name())
+		fmt.Println("is " + _t32.Name())
 	}
 //line inline_param_smart_cast.kt:81:26
 	fmt.Println("3")
@@ -340,24 +336,24 @@ func main() {
 //line inline_param_smart_cast.kt:84:5
 		var x any = s
 //line inline_param_smart_cast.kt:84:5
-		var _t36 string
+		var _t34 string
 //line inline_param_smart_cast.kt:84:5
 		switch x := x.(type) {
 		case string:
 //line inline_param_smart_cast.kt:84:5
-			_t36 = x + "!"
+			_t34 = x + "!"
 		case int:
 //line inline_param_smart_cast.kt:84:5
-			_t36 = "int " + strconv.Itoa(x+1)
+			_t34 = "int " + strconv.Itoa(x+1)
 		case *Plain:
 //line inline_param_smart_cast.kt:84:5
-			_t36 = "plain " + x.Tag
+			_t34 = "plain " + x.Tag
 		default:
 //line inline_param_smart_cast.kt:84:5
-			_t36 = "else"
+			_t34 = "else"
 		}
 //line inline_param_smart_cast.kt:84:5
-		fmt.Println(_t36)
+		fmt.Println(_t34)
 //line inline_param_smart_cast.kt:84:19
 		fmt.Println("4")
 	}
@@ -366,24 +362,24 @@ func main() {
 //line inline_param_smart_cast.kt:85:5
 		var x any = i
 //line inline_param_smart_cast.kt:85:5
-		var _t37 string
+		var _t35 string
 //line inline_param_smart_cast.kt:85:5
 		switch x := x.(type) {
 		case string:
 //line inline_param_smart_cast.kt:85:5
-			_t37 = x + "!"
+			_t35 = x + "!"
 		case int:
 //line inline_param_smart_cast.kt:85:5
-			_t37 = "int " + strconv.Itoa(x+1)
+			_t35 = "int " + strconv.Itoa(x+1)
 		case *Plain:
 //line inline_param_smart_cast.kt:85:5
-			_t37 = "plain " + x.Tag
+			_t35 = "plain " + x.Tag
 		default:
 //line inline_param_smart_cast.kt:85:5
-			_t37 = "else"
+			_t35 = "else"
 		}
 //line inline_param_smart_cast.kt:85:5
-		fmt.Println(_t37)
+		fmt.Println(_t35)
 //line inline_param_smart_cast.kt:85:19
 		fmt.Println("5")
 	}
@@ -392,26 +388,26 @@ func main() {
 //line inline_param_smart_cast.kt:86:5
 		var x any = p
 //line inline_param_smart_cast.kt:86:5
-		var _t38 string
+		var _t36 string
 //line inline_param_smart_cast.kt:86:5
-		if _t39, _t40 := x.(string); _t40 {
+		if _t37, _t38 := x.(string); _t38 {
 //line inline_param_smart_cast.kt:86:5
-			_t38 = _t39 + "!"
-		} else if _t41, _t42 := x.(int); _t42 {
+			_t36 = _t37 + "!"
+		} else if _t39, _t40 := x.(int); _t40 {
 //line inline_param_smart_cast.kt:86:5
-			_t38 = "int " + strconv.Itoa(_t41+1)
-		} else if _t43, _t44 := x.(*Plain); _t44 {
+			_t36 = "int " + strconv.Itoa(_t39+1)
+		} else if _t41, _t42 := x.(*Plain); _t42 {
 //line inline_param_smart_cast.kt:86:5
-			_t38 = "plain " + _t43.Tag
+			_t36 = "plain " + _t41.Tag
 		} else if x == nil {
 //line inline_param_smart_cast.kt:86:5
-			_t38 = "null"
+			_t36 = "null"
 		} else {
 //line inline_param_smart_cast.kt:86:5
-			_t38 = "else"
+			_t36 = "else"
 		}
 //line inline_param_smart_cast.kt:86:5
-		fmt.Println(_t38)
+		fmt.Println(_t36)
 //line inline_param_smart_cast.kt:86:19
 		fmt.Println("6")
 	}
@@ -420,26 +416,26 @@ func main() {
 //line inline_param_smart_cast.kt:87:5
 		var x any = g
 //line inline_param_smart_cast.kt:87:5
-		var _t45 string
+		var _t43 string
 //line inline_param_smart_cast.kt:87:5
-		if _t46, _t47 := x.(string); _t47 {
+		if _t44, _t45 := x.(string); _t45 {
 //line inline_param_smart_cast.kt:87:5
-			_t45 = _t46 + "!"
-		} else if _t48, _t49 := x.(int); _t49 {
+			_t43 = _t44 + "!"
+		} else if _t46, _t47 := x.(int); _t47 {
 //line inline_param_smart_cast.kt:87:5
-			_t45 = "int " + strconv.Itoa(_t48+1)
-		} else if _t50, _t51 := x.(*Plain); _t51 {
+			_t43 = "int " + strconv.Itoa(_t46+1)
+		} else if _t48, _t49 := x.(*Plain); _t49 {
 //line inline_param_smart_cast.kt:87:5
-			_t45 = "plain " + _t50.Tag
+			_t43 = "plain " + _t48.Tag
 		} else if x == nil {
 //line inline_param_smart_cast.kt:87:5
-			_t45 = "null"
+			_t43 = "null"
 		} else {
 //line inline_param_smart_cast.kt:87:5
-			_t45 = "else"
+			_t43 = "else"
 		}
 //line inline_param_smart_cast.kt:87:5
-		fmt.Println(_t45)
+		fmt.Println(_t43)
 //line inline_param_smart_cast.kt:87:19
 		fmt.Println("7")
 	}
@@ -448,74 +444,74 @@ func main() {
 //line inline_param_smart_cast.kt:88:5
 		var x any = nil
 //line inline_param_smart_cast.kt:88:5
-		var _t52 string
+		var _t50 string
 //line inline_param_smart_cast.kt:88:5
 		switch x := x.(type) {
 		case string:
 //line inline_param_smart_cast.kt:88:5
-			_t52 = x + "!"
+			_t50 = x + "!"
 		case int:
 //line inline_param_smart_cast.kt:88:5
-			_t52 = "int " + strconv.Itoa(x+1)
+			_t50 = "int " + strconv.Itoa(x+1)
 		case *Plain:
 //line inline_param_smart_cast.kt:88:5
-			_t52 = "plain " + x.Tag
+			_t50 = "plain " + x.Tag
 		default:
 //line inline_param_smart_cast.kt:88:5
-			_t52 = "null"
+			_t50 = "null"
 		}
 //line inline_param_smart_cast.kt:88:5
-		fmt.Println(_t52)
+		fmt.Println(_t50)
 //line inline_param_smart_cast.kt:88:22
 		fmt.Println("8")
 	}
 //line inline_param_smart_cast.kt:89:5
-	var _t53 any = NewPlain("v")
+	var _t51 any = NewPlain("v")
 //line inline_param_smart_cast.kt:89:5
-	var _t54 string
+	var _t52 string
 //line inline_param_smart_cast.kt:89:5
-	if _t55, _t56 := _t53.(string); _t56 {
+	if _t53, _t54 := _t51.(string); _t54 {
 //line inline_param_smart_cast.kt:89:5
-		_t54 = _t55 + "!"
-	} else if _t57, _t58 := _t53.(int); _t58 {
+		_t52 = _t53 + "!"
+	} else if _t55, _t56 := _t51.(int); _t56 {
 //line inline_param_smart_cast.kt:89:5
-		_t54 = "int " + strconv.Itoa(_t57+1)
-	} else if _t59, _t60 := _t53.(*Plain); _t60 {
+		_t52 = "int " + strconv.Itoa(_t55+1)
+	} else if _t57, _t58 := _t51.(*Plain); _t58 {
 //line inline_param_smart_cast.kt:89:5
-		_t54 = "plain " + _t59.Tag
-	} else if _t53 == nil {
+		_t52 = "plain " + _t57.Tag
+	} else if _t51 == nil {
 //line inline_param_smart_cast.kt:89:5
-		_t54 = "null"
+		_t52 = "null"
 	} else {
 //line inline_param_smart_cast.kt:89:5
-		_t54 = "else"
+		_t52 = "else"
 	}
 //line inline_param_smart_cast.kt:89:5
-	fmt.Println(_t54)
+	fmt.Println(_t52)
 //line inline_param_smart_cast.kt:89:28
 	fmt.Println("9")
-	var _t61 any = []int{1}
+	var _t59 any = []int{1}
 //line inline_param_smart_cast.kt:90:5
-	var _t62 string
+	var _t60 string
 //line inline_param_smart_cast.kt:90:5
-	if _t63, _t64 := _t61.(string); _t64 {
+	if _t61, _t62 := _t59.(string); _t62 {
 //line inline_param_smart_cast.kt:90:5
-		_t62 = _t63 + "!"
-	} else if _t65, _t66 := _t61.(int); _t66 {
+		_t60 = _t61 + "!"
+	} else if _t63, _t64 := _t59.(int); _t64 {
 //line inline_param_smart_cast.kt:90:5
-		_t62 = "int " + strconv.Itoa(_t65+1)
-	} else if _t67, _t68 := _t61.(*Plain); _t68 {
+		_t60 = "int " + strconv.Itoa(_t63+1)
+	} else if _t65, _t66 := _t59.(*Plain); _t66 {
 //line inline_param_smart_cast.kt:90:5
-		_t62 = "plain " + _t67.Tag
-	} else if _t61 == nil {
+		_t60 = "plain " + _t65.Tag
+	} else if _t59 == nil {
 //line inline_param_smart_cast.kt:90:5
-		_t62 = "null"
+		_t60 = "null"
 	} else {
 //line inline_param_smart_cast.kt:90:5
-		_t62 = "else"
+		_t60 = "else"
 	}
 //line inline_param_smart_cast.kt:90:5
-	fmt.Println(_t62)
+	fmt.Println(_t60)
 //line inline_param_smart_cast.kt:90:27
 	fmt.Println("10")
 	xs := []int{1}
@@ -523,83 +519,83 @@ func main() {
 //line inline_param_smart_cast.kt:92:5
 		var x any = xs
 //line inline_param_smart_cast.kt:92:5
-		var _t69 string
+		var _t67 string
 //line inline_param_smart_cast.kt:92:5
-		if _t70, _t71 := x.(string); _t71 {
+		if _t68, _t69 := x.(string); _t69 {
 //line inline_param_smart_cast.kt:92:5
-			_t69 = _t70 + "!"
-		} else if _t72, _t73 := x.(int); _t73 {
+			_t67 = _t68 + "!"
+		} else if _t70, _t71 := x.(int); _t71 {
 //line inline_param_smart_cast.kt:92:5
-			_t69 = "int " + strconv.Itoa(_t72+1)
-		} else if _t74, _t75 := x.(*Plain); _t75 {
+			_t67 = "int " + strconv.Itoa(_t70+1)
+		} else if _t72, _t73 := x.(*Plain); _t73 {
 //line inline_param_smart_cast.kt:92:5
-			_t69 = "plain " + _t74.Tag
+			_t67 = "plain " + _t72.Tag
 		} else if x == nil {
 //line inline_param_smart_cast.kt:92:5
-			_t69 = "null"
+			_t67 = "null"
 		} else {
 //line inline_param_smart_cast.kt:92:5
-			_t69 = "else"
+			_t67 = "else"
 		}
 //line inline_param_smart_cast.kt:92:5
-		fmt.Println(_t69)
+		fmt.Println(_t67)
 //line inline_param_smart_cast.kt:92:20
 		fmt.Println("11")
 	}
 //line inline_param_smart_cast.kt:93:13
 	var x Store = g
 //line inline_param_smart_cast.kt:93:13
-	var _t76 string
+	var _t74 string
 //line inline_param_smart_cast.kt:93:13
-	if _, _t77 := x.(*Plain); _t77 {
+	if _, _t75 := x.(*Plain); _t75 {
 //line inline_param_smart_cast.kt:93:13
-		_t76 = "p"
-	} else if _, _t78 := x.(*Gated); _t78 {
+		_t74 = "p"
+	} else if _, _t76 := x.(*Gated); _t76 {
 //line inline_param_smart_cast.kt:93:13
-		_t76 = "g"
+		_t74 = "g"
 	} else if x == nil {
 //line inline_param_smart_cast.kt:93:13
-		_t76 = "null"
+		_t74 = "null"
 	} else {
 //line inline_param_smart_cast.kt:93:13
-		_t76 = "?"
+		_t74 = "?"
 	}
 //line inline_param_smart_cast.kt:93:5
-	fmt.Println(_t76)
+	fmt.Println(_t74)
 	var x_1 Store = p
 //line inline_param_smart_cast.kt:94:13
-	var _t79 string
+	var _t77 string
 //line inline_param_smart_cast.kt:94:13
-	if _, _t80 := x_1.(*Plain); _t80 {
+	if _, _t78 := x_1.(*Plain); _t78 {
 //line inline_param_smart_cast.kt:94:13
-		_t79 = "p"
-	} else if _, _t81 := x_1.(*Gated); _t81 {
+		_t77 = "p"
+	} else if _, _t79 := x_1.(*Gated); _t79 {
 //line inline_param_smart_cast.kt:94:13
-		_t79 = "g"
+		_t77 = "g"
 	} else if x_1 == nil {
 //line inline_param_smart_cast.kt:94:13
-		_t79 = "null"
+		_t77 = "null"
 	} else {
 //line inline_param_smart_cast.kt:94:13
-		_t79 = "?"
+		_t77 = "?"
 	}
 //line inline_param_smart_cast.kt:94:5
-	fmt.Println(_t79)
+	fmt.Println(_t77)
 	var x_2 Store = rt.IfaceOrNil[Store](none)
 //line inline_param_smart_cast.kt:95:13
-	var _t82 string
+	var _t80 string
 //line inline_param_smart_cast.kt:95:13
 	switch x_2.(type) {
 	case *Plain:
 //line inline_param_smart_cast.kt:95:13
-		_t82 = "p"
+		_t80 = "p"
 	case *Gated:
 //line inline_param_smart_cast.kt:95:13
-		_t82 = "g"
+		_t80 = "g"
 	default:
 //line inline_param_smart_cast.kt:95:13
-		_t82 = "null"
+		_t80 = "null"
 	}
 //line inline_param_smart_cast.kt:95:5
-	fmt.Println(_t82)
+	fmt.Println(_t80)
 }

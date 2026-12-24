@@ -72,24 +72,9 @@ func (b Block) HashCode() int {
 //line value_class_nullable_result.kt:13:1
 func (b Block) Equals(other any) bool {
 //line value_class_nullable_result.kt:13:1
-	if !rt.Is[Block](other) {
+	o, ok := rt.Unboxed[Block](other)
 //line value_class_nullable_result.kt:13:1
-		return false
-	}
-//line value_class_nullable_result.kt:13:1
-	_t1 := other.(Block)
-//line value_class_nullable_result.kt:13:1
-	if !rt.Equals(b.Node, _t1.Node) {
-//line value_class_nullable_result.kt:13:1
-		return false
-	}
-//line value_class_nullable_result.kt:13:1
-	if b.Id != _t1.Id {
-//line value_class_nullable_result.kt:13:1
-		return false
-	}
-//line value_class_nullable_result.kt:13:1
-	return true
+	return ok && rt.Equals(b.Node, o.Node) && b.Id == o.Id
 }
 
 type Reg interface {
@@ -155,9 +140,7 @@ func (c *CtxBase) isCtx() {}
 
 //line value_class_nullable_result.kt:26:5
 func (c *CtxBase) Push(b Block) {
-	_t1 := c.blocks
-//line value_class_nullable_result.kt:27:16
-	*_t1 = append(*_t1, b)
+	*c.blocks = append(*c.blocks, b)
 }
 
 //line value_class_nullable_result.kt:30:14
@@ -441,24 +424,9 @@ func (s Span) HashCode() int {
 //line value_class_nullable_result.kt:109:1
 func (s Span) Equals(other any) bool {
 //line value_class_nullable_result.kt:109:1
-	if !rt.Is[Span](other) {
+	o, ok := rt.Unboxed[Span](other)
 //line value_class_nullable_result.kt:109:1
-		return false
-	}
-//line value_class_nullable_result.kt:109:1
-	_t1 := other.(Span)
-//line value_class_nullable_result.kt:109:1
-	if s.From != _t1.From {
-//line value_class_nullable_result.kt:109:1
-		return false
-	}
-//line value_class_nullable_result.kt:109:1
-	if s.To != _t1.To {
-//line value_class_nullable_result.kt:109:1
-		return false
-	}
-//line value_class_nullable_result.kt:109:1
-	return true
+	return ok && s.From == o.From && s.To == o.To
 }
 
 //line value_class_nullable_result.kt:109:1
@@ -506,10 +474,8 @@ func Uses(r Reg, other rt.Opt[Block]) string {
 	var _t1 *int
 //line value_class_nullable_result.kt:126:21
 	if ok {
-//line value_class_nullable_result.kt:126:21
-		_t2 := b
 //line value_class_nullable_result.kt:126:27
-		_t1 = rt.Ptr(_t2.Id * 10)
+		_t1 = rt.Ptr(b.Id * 10)
 	}
 //line value_class_nullable_result.kt:126:5
 	var viaLet int
@@ -652,24 +618,9 @@ func (p Pos) HashCode() int {
 //line value_class_nullable_result.kt:153:1
 func (p Pos) Equals(other any) bool {
 //line value_class_nullable_result.kt:153:1
-	if !rt.Is[Pos](other) {
+	o, ok := rt.Unboxed[Pos](other)
 //line value_class_nullable_result.kt:153:1
-		return false
-	}
-//line value_class_nullable_result.kt:153:1
-	_t1 := other.(Pos)
-//line value_class_nullable_result.kt:153:1
-	if p.Value != _t1.Value {
-//line value_class_nullable_result.kt:153:1
-		return false
-	}
-//line value_class_nullable_result.kt:153:1
-	if p.Line != _t1.Line {
-//line value_class_nullable_result.kt:153:1
-		return false
-	}
-//line value_class_nullable_result.kt:153:1
-	return true
+	return ok && p.Value == o.Value && p.Line == o.Line
 }
 
 //line value_class_nullable_result.kt:155:1

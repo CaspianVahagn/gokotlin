@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -263,22 +264,8 @@ func All(it rt.Iterator[Shape]) string {
 //line user_iterator_widening.kt:65:32
 		parts = append(parts, rt.ToString(it.Next()))
 	}
-//line user_iterator_widening.kt:66:18
-	result := "["
-//line user_iterator_widening.kt:66:18
-	_t1 := len(parts)
-//line user_iterator_widening.kt:66:18
-	for i := 0; i < _t1; i++ {
-//line user_iterator_widening.kt:66:18
-		if i > 0 {
-//line user_iterator_widening.kt:66:18
-			result += ", "
-		}
-//line user_iterator_widening.kt:66:18
-		result += parts[i]
-	}
 //line user_iterator_widening.kt:66:5
-	return result + "]"
+	return "[" + strings.Join(parts, ", ") + "]"
 }
 
 //line user_iterator_widening.kt:69:1

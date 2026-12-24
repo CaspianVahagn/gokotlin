@@ -42,24 +42,9 @@ func (p Pos) HashCode() int {
 //line value_class_multi_field_uses.kt:9:1
 func (p Pos) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:9:1
-	if !rt.Is[Pos](other) {
+	o, ok := rt.Unboxed[Pos](other)
 //line value_class_multi_field_uses.kt:9:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:9:1
-	_t1 := other.(Pos)
-//line value_class_multi_field_uses.kt:9:1
-	if p.LineNo != _t1.LineNo {
-//line value_class_multi_field_uses.kt:9:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:9:1
-	if p.Col != _t1.Col {
-//line value_class_multi_field_uses.kt:9:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:9:1
-	return true
+	return ok && p.LineNo == o.LineNo && p.Col == o.Col
 }
 
 type Segment struct {
@@ -98,24 +83,9 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field_uses.kt:12:1
 func (s Segment) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:12:1
-	if !rt.Is[Segment](other) {
+	o, ok := rt.Unboxed[Segment](other)
 //line value_class_multi_field_uses.kt:12:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:12:1
-	_t1 := other.(Segment)
-//line value_class_multi_field_uses.kt:12:1
-	if s.Start != _t1.Start {
-//line value_class_multi_field_uses.kt:12:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:12:1
-	if s.Stop != _t1.Stop {
-//line value_class_multi_field_uses.kt:12:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:12:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
 //line value_class_multi_field_uses.kt:16:9
@@ -176,24 +146,9 @@ func (p Point) HashCode() int {
 //line value_class_multi_field_uses.kt:19:1
 func (p Point) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:19:1
-	if !rt.Is[Point](other) {
+	o, ok := rt.Unboxed[Point](other)
 //line value_class_multi_field_uses.kt:19:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:19:1
-	_t1 := other.(Point)
-//line value_class_multi_field_uses.kt:19:1
-	if !rt.EqDouble(p.X, _t1.X) {
-//line value_class_multi_field_uses.kt:19:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:19:1
-	if !rt.EqDouble(p.Y, _t1.Y) {
-//line value_class_multi_field_uses.kt:19:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:19:1
-	return true
+	return ok && rt.EqDouble(p.X, o.X) && rt.EqDouble(p.Y, o.Y)
 }
 
 //line value_class_multi_field_uses.kt:20:1
@@ -227,24 +182,9 @@ func (l Line) HashCode() int {
 //line value_class_multi_field_uses.kt:20:1
 func (l Line) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:20:1
-	if !rt.Is[Line](other) {
+	o, ok := rt.Unboxed[Line](other)
 //line value_class_multi_field_uses.kt:20:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:20:1
-	_t1 := other.(Line)
-//line value_class_multi_field_uses.kt:20:1
-	if !l.A.Equals(_t1.A) {
-//line value_class_multi_field_uses.kt:20:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:20:1
-	if !l.B.Equals(_t1.B) {
-//line value_class_multi_field_uses.kt:20:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:20:1
-	return true
+	return ok && l.A.Equals(o.A) && l.B.Equals(o.B)
 }
 
 //line value_class_multi_field_uses.kt:21:1
@@ -253,9 +193,7 @@ type Celsius float64
 //line value_class_multi_field_uses.kt:21:20
 func NewCelsius(degrees float64) Celsius {
 //line value_class_multi_field_uses.kt:21:21
-	c := Celsius(degrees)
-//line value_class_multi_field_uses.kt:21:20
-	return c
+	return Celsius(degrees)
 }
 
 //line value_class_multi_field_uses.kt:21:21
@@ -279,19 +217,9 @@ func (c Celsius) HashCode() int {
 //line value_class_multi_field_uses.kt:21:1
 func (c Celsius) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:21:1
-	if !rt.Is[Celsius](other) {
+	o, ok := rt.Unboxed[Celsius](other)
 //line value_class_multi_field_uses.kt:21:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:21:1
-	_t1 := other.(Celsius)
-//line value_class_multi_field_uses.kt:21:1
-	if !rt.EqDouble(float64(c), float64(_t1)) {
-//line value_class_multi_field_uses.kt:21:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:21:1
-	return true
+	return ok && rt.EqDouble(float64(c), float64(o))
 }
 
 //line value_class_multi_field_uses.kt:22:1
@@ -318,16 +246,7 @@ func (k Kind) String() string {
 //line value_class_multi_field_uses.kt:22:1
 func KindValueOf(name string) Kind {
 //line value_class_multi_field_uses.kt:22:1
-	switch name {
-	case "A":
-//line value_class_multi_field_uses.kt:22:1
-		return KindA
-	case "B":
-//line value_class_multi_field_uses.kt:22:1
-		return KindB
-	}
-//line value_class_multi_field_uses.kt:22:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Kind."+name), nil))
+	return Kind(rt.EnumOrdinal(kindNames[:], name, "Kind"))
 }
 
 //line value_class_multi_field_uses.kt:23:1
@@ -336,9 +255,7 @@ type Name string
 //line value_class_multi_field_uses.kt:23:17
 func NewName(s string) Name {
 //line value_class_multi_field_uses.kt:23:18
-	n := Name(s)
-//line value_class_multi_field_uses.kt:23:17
-	return n
+	return Name(s)
 }
 
 //line value_class_multi_field_uses.kt:23:18
@@ -362,19 +279,9 @@ func (n Name) HashCode() int {
 //line value_class_multi_field_uses.kt:23:1
 func (n Name) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:23:1
-	if !rt.Is[Name](other) {
+	o, ok := rt.Unboxed[Name](other)
 //line value_class_multi_field_uses.kt:23:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:23:1
-	_t1 := other.(Name)
-//line value_class_multi_field_uses.kt:23:1
-	if string(n) != string(_t1) {
-//line value_class_multi_field_uses.kt:23:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:23:1
-	return true
+	return ok && string(n) == string(o)
 }
 
 //line value_class_multi_field_uses.kt:24:1
@@ -398,7 +305,7 @@ func (t Tagged) String() string {
 //line value_class_multi_field_uses.kt:24:1
 func (t Tagged) HashCode() int {
 //line value_class_multi_field_uses.kt:24:1
-	result := rt.HashCode(t.Kind)
+	result := rt.HashInt(int(t.Kind))
 //line value_class_multi_field_uses.kt:24:1
 	result = result*31 + t.Name.HashCode()
 //line value_class_multi_field_uses.kt:24:1
@@ -408,24 +315,9 @@ func (t Tagged) HashCode() int {
 //line value_class_multi_field_uses.kt:24:1
 func (t Tagged) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:24:1
-	if !rt.Is[Tagged](other) {
+	o, ok := rt.Unboxed[Tagged](other)
 //line value_class_multi_field_uses.kt:24:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:24:1
-	_t1 := other.(Tagged)
-//line value_class_multi_field_uses.kt:24:1
-	if t.Kind != _t1.Kind {
-//line value_class_multi_field_uses.kt:24:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:24:1
-	if t.Name != _t1.Name {
-//line value_class_multi_field_uses.kt:24:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:24:1
-	return true
+	return ok && t.Kind == o.Kind && t.Name == o.Name
 }
 
 //line value_class_multi_field_uses.kt:25:1
@@ -488,29 +380,9 @@ func (k *K) HashCode() int {
 //line value_class_multi_field_uses.kt:27:1
 func (k *K) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:27:1
-	if k == other {
+	o, ok := other.(*K)
 //line value_class_multi_field_uses.kt:27:1
-		return true
-	}
-//line value_class_multi_field_uses.kt:27:1
-	if !rt.Is[*K](other) {
-//line value_class_multi_field_uses.kt:27:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:27:1
-	_t1 := other.(*K)
-//line value_class_multi_field_uses.kt:27:1
-	if k.S != _t1.S {
-//line value_class_multi_field_uses.kt:27:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:27:1
-	if k.N != _t1.N {
-//line value_class_multi_field_uses.kt:27:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:27:1
-	return true
+	return ok && (k == o || k.S == o.S && k.N == o.N)
 }
 
 //line value_class_multi_field_uses.kt:27:1
@@ -575,24 +447,9 @@ func (tk *TaggedKey) HashCode() int {
 //line value_class_multi_field_uses.kt:28:1
 func (tk *TaggedKey) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:28:1
-	if tk == other {
+	o, ok := other.(*TaggedKey)
 //line value_class_multi_field_uses.kt:28:1
-		return true
-	}
-//line value_class_multi_field_uses.kt:28:1
-	if !rt.Is[*TaggedKey](other) {
-//line value_class_multi_field_uses.kt:28:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:28:1
-	_t1 := other.(*TaggedKey)
-//line value_class_multi_field_uses.kt:28:1
-	if tk.T != _t1.T {
-//line value_class_multi_field_uses.kt:28:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:28:1
-	return true
+	return ok && (tk == o || tk.T == o.T)
 }
 
 //line value_class_multi_field_uses.kt:28:1
@@ -681,24 +538,9 @@ func (s Sizer) HashCode() int {
 //line value_class_multi_field_uses.kt:38:1
 func (s Sizer) Equals(other any) bool {
 //line value_class_multi_field_uses.kt:38:1
-	if !rt.Is[Sizer](other) {
+	o, ok := rt.Unboxed[Sizer](other)
 //line value_class_multi_field_uses.kt:38:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:38:1
-	_t1 := other.(Sizer)
-//line value_class_multi_field_uses.kt:38:1
-	if !rt.Equals(s.Inner, _t1.Inner) {
-//line value_class_multi_field_uses.kt:38:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:38:1
-	if s.Tag != _t1.Tag {
-//line value_class_multi_field_uses.kt:38:1
-		return false
-	}
-//line value_class_multi_field_uses.kt:38:1
-	return true
+	return ok && rt.Equals(s.Inner, o.Inner) && s.Tag == o.Tag
 }
 
 //line value_class_multi_field_uses.kt:38:1

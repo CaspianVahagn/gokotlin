@@ -237,126 +237,96 @@ func Empties() {
 	fmt.Println("[" + _t2 + "] [" + _t4 + "]")
 	_t5 := MaybeList(true)
 //line stdlib_gaps_p449.kt:58:32
-	var _t6 []int
-//line stdlib_gaps_p449.kt:58:32
 	if _t5 == nil {
 //line stdlib_gaps_p449.kt:58:32
-		_t6 = []int{}
-	} else {
-//line stdlib_gaps_p449.kt:58:32
-		_t6 = _t5
+		_t5 = []int{}
 	}
 //line stdlib_gaps_p449.kt:58:62
-	_t7 := MaybeList(false)
+	_t6 := MaybeList(false)
 //line stdlib_gaps_p449.kt:58:62
+	if _t6 == nil {
+//line stdlib_gaps_p449.kt:58:62
+		_t6 = []int{}
+	}
+//line stdlib_gaps_p449.kt:58:94
+	_t7 := rt.ListOrNil(MaybeMutable(true))
+//line stdlib_gaps_p449.kt:58:94
 	var _t8 []int
-//line stdlib_gaps_p449.kt:58:62
+//line stdlib_gaps_p449.kt:58:94
 	if _t7 == nil {
-//line stdlib_gaps_p449.kt:58:62
+//line stdlib_gaps_p449.kt:58:94
 		_t8 = []int{}
 	} else {
-//line stdlib_gaps_p449.kt:58:62
+//line stdlib_gaps_p449.kt:58:94
 		_t8 = _t7
 	}
-//line stdlib_gaps_p449.kt:58:94
-	_t9 := rt.ListOrNil(MaybeMutable(true))
-//line stdlib_gaps_p449.kt:58:94
+//line stdlib_gaps_p449.kt:58:127
+	_t9 := rt.ListOrNil(MaybeMutable(false))
+//line stdlib_gaps_p449.kt:58:127
 	var _t10 []int
-//line stdlib_gaps_p449.kt:58:94
+//line stdlib_gaps_p449.kt:58:127
 	if _t9 == nil {
-//line stdlib_gaps_p449.kt:58:94
+//line stdlib_gaps_p449.kt:58:127
 		_t10 = []int{}
 	} else {
-//line stdlib_gaps_p449.kt:58:94
+//line stdlib_gaps_p449.kt:58:127
 		_t10 = _t9
 	}
-//line stdlib_gaps_p449.kt:58:127
-	_t11 := rt.ListOrNil(MaybeMutable(false))
-//line stdlib_gaps_p449.kt:58:127
-	var _t12 []int
-//line stdlib_gaps_p449.kt:58:127
-	if _t11 == nil {
-//line stdlib_gaps_p449.kt:58:127
-		_t12 = []int{}
-	} else {
-//line stdlib_gaps_p449.kt:58:127
-		_t12 = _t11
-	}
 //line stdlib_gaps_p449.kt:58:5
-	fmt.Println(rt.ToString(_t6) + " " + rt.ToString(_t8) + " " + rt.ToString(_t10) + " " + rt.ToString(_t12))
-	_t13 := MaybeSet(true)
+	fmt.Println(rt.ToString(_t5) + " " + rt.ToString(_t6) + " " + rt.ToString(_t8) + " " + rt.ToString(_t10))
+	_t11 := MaybeSet(true)
 //line stdlib_gaps_p449.kt:59:31
-	var _t14 map[int]struct{}
+	if _t11 == nil {
 //line stdlib_gaps_p449.kt:59:31
-	if _t13 == nil {
-//line stdlib_gaps_p449.kt:59:31
-		_t14 = map[int]struct{}{}
-	} else {
-//line stdlib_gaps_p449.kt:59:31
-		_t14 = _t13
+		_t11 = map[int]struct{}{}
 	}
 //line stdlib_gaps_p449.kt:59:41
-	_t15 := len(_t14)
+	_t12 := len(_t11)
 //line stdlib_gaps_p449.kt:59:65
-	_t16 := MaybeSet(false)
+	_t13 := MaybeSet(false)
 //line stdlib_gaps_p449.kt:59:65
-	var _t17 map[int]struct{}
+	if _t13 == nil {
 //line stdlib_gaps_p449.kt:59:65
-	if _t16 == nil {
-//line stdlib_gaps_p449.kt:59:65
-		_t17 = map[int]struct{}{}
-	} else {
-//line stdlib_gaps_p449.kt:59:65
-		_t17 = _t16
+		_t13 = map[int]struct{}{}
 	}
 //line stdlib_gaps_p449.kt:59:75
-	_t18 := len(_t17)
+	_t14 := len(_t13)
 //line stdlib_gaps_p449.kt:59:98
-	_t19 := MaybeMap(true)
+	_t15 := MaybeMap(true)
 //line stdlib_gaps_p449.kt:59:98
-	var _t20 map[string]int
+	if _t15 == nil {
 //line stdlib_gaps_p449.kt:59:98
-	if _t19 == nil {
-//line stdlib_gaps_p449.kt:59:98
-		_t20 = map[string]int{}
-	} else {
-//line stdlib_gaps_p449.kt:59:98
-		_t20 = _t19
+		_t15 = map[string]int{}
 	}
 //line stdlib_gaps_p449.kt:59:127
-	_t21 := MaybeMap(false)
+	_t16 := MaybeMap(false)
 //line stdlib_gaps_p449.kt:59:127
-	var _t22 map[string]int
+	if _t16 == nil {
 //line stdlib_gaps_p449.kt:59:127
-	if _t21 == nil {
-//line stdlib_gaps_p449.kt:59:127
-		_t22 = map[string]int{}
-	} else {
-//line stdlib_gaps_p449.kt:59:127
-		_t22 = _t21
+		_t16 = map[string]int{}
 	}
 //line stdlib_gaps_p449.kt:59:5
-	fmt.Println(strconv.Itoa(_t15) + " " + strconv.Itoa(_t18) + " " + rt.ToString(_t20) + " " + rt.ToString(_t22))
-	_t23 := MaybeMap(false)
+	fmt.Println(strconv.Itoa(_t12) + " " + strconv.Itoa(_t14) + " " + rt.ToString(_t15) + " " + rt.ToString(_t16))
+	_t17 := MaybeMap(false)
 //line stdlib_gaps_p449.kt:60:5
 	var values []int
 //line stdlib_gaps_p449.kt:60:53
-	if _t23 != nil {
+	if _t17 != nil {
 //line stdlib_gaps_p449.kt:60:53
-		values = rt.Values(_t23)
+		values = rt.Values(_t17)
 	}
 //line stdlib_gaps_p449.kt:61:23
-	var _t24 []int
+	var _t18 []int
 //line stdlib_gaps_p449.kt:61:23
 	if values == nil {
 //line stdlib_gaps_p449.kt:61:23
-		_t24 = []int{}
+		_t18 = []int{}
 	} else {
 //line stdlib_gaps_p449.kt:61:23
-		_t24 = values
+		_t18 = values
 	}
 //line stdlib_gaps_p449.kt:61:5
-	fmt.Println(strconv.Itoa(len(_t24)))
+	fmt.Println(strconv.Itoa(len(_t18)))
 }
 
 //line stdlib_gaps_p449.kt:64:1
@@ -800,7 +770,7 @@ func Asserts() {
 				a = append(a, x_1)
 			}
 //line stdlib_gaps_p449.kt:113:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:113:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e, a)), nil))
 			}
@@ -895,7 +865,7 @@ func Asserts() {
 				a = append(a, x_2)
 			}
 //line stdlib_gaps_p449.kt:114:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:114:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e, a)), nil))
 			}
@@ -1187,7 +1157,7 @@ func Asserts() {
 				a = append(a, x_3)
 			}
 //line stdlib_gaps_p449.kt:127:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:127:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e, a)), nil))
 			}
@@ -1224,7 +1194,7 @@ func Asserts() {
 				a = append(a, x_4)
 			}
 //line stdlib_gaps_p449.kt:128:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:128:15
 				panic(rt.NewAssertionError(rt.Ptr("list"+". "+rt.IterableDiff(e, a)), nil))
 			}
@@ -1234,22 +1204,17 @@ func Asserts() {
 	Failure(func() {
 //line stdlib_gaps_p449.kt:129:15
 		_t1 := rt.SliceIterable[int]([]int{1})
-//line stdlib_gaps_p449.kt:129:62
+//line stdlib_gaps_p449.kt:129:46
 		_t2 := MaybeList(true)
-//line stdlib_gaps_p449.kt:129:62
-		var _t3 []int
 //line stdlib_gaps_p449.kt:129:62
 		if _t2 == nil {
 //line stdlib_gaps_p449.kt:129:62
-			_t3 = []int{}
-		} else {
-//line stdlib_gaps_p449.kt:129:62
-			_t3 = _t2
+			_t2 = []int{}
 		}
 //line stdlib_gaps_p449.kt:129:46
-		result_7 := make([]int, 0, len(_t3)+1)
+		result_7 := make([]int, 0, len(_t2)+1)
 //line stdlib_gaps_p449.kt:129:46
-		for _, x := range _t3 {
+		for _, x := range _t2 {
 //line stdlib_gaps_p449.kt:129:46
 			result_7 = append(result_7, x)
 		}
@@ -1276,7 +1241,7 @@ func Asserts() {
 				a = append(a, x_5)
 			}
 //line stdlib_gaps_p449.kt:129:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:129:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e, a)), nil))
 			}
@@ -1313,7 +1278,7 @@ func Asserts() {
 				a = append(a, x_6)
 			}
 //line stdlib_gaps_p449.kt:130:15
-			if !rt.Equals(e, a) {
+			if !slices.Equal(e, a) {
 //line stdlib_gaps_p449.kt:130:15
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e, a)), nil))
 			}

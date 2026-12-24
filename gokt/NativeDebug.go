@@ -56,11 +56,9 @@ func FindDlv() *string {
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:37:5
 	gopath := *_t2
-	_t3 := PathListSeparator()
-//line ../../../src/main/kotlin/NativeDebug.kt:38:24
 	text := gopath
 //line ../../../src/main/kotlin/NativeDebug.kt:38:24
-	index := strings.Index(text, _t3)
+	index := strings.Index(text, PathListSeparator())
 //line ../../../src/main/kotlin/NativeDebug.kt:38:5
 	var first string
 //line ../../../src/main/kotlin/NativeDebug.kt:38:24
@@ -76,14 +74,14 @@ func FindDlv() *string {
 //line ../../../src/main/kotlin/NativeDebug.kt:39:26
 		return nil
 	}
-	_t4 := rt.ResultOf(exec.LookPath(filepath.Join(first, "bin", "dlv")))
+	_t3 := rt.ResultOf(exec.LookPath(filepath.Join(first, "bin", "dlv")))
 //line ../../../src/main/kotlin/NativeDebug.kt:41:54
-	if _t4.IsFailure() {
+	if _t3.IsFailure() {
 //line ../../../src/main/kotlin/NativeDebug.kt:41:54
 		return nil
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:41:54
-	return rt.Ptr(_t4.Value())
+	return rt.Ptr(_t3.Value())
 }
 
 //line ../../../src/main/kotlin/NativeDebug.kt:43:1
@@ -207,25 +205,21 @@ func ResolveBreak(root string, sources []string, spec string) (string, int) {
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:88:9
 	if len(found) > 1 {
-		_t1 := "--break " + spec + ": '" + name + "' is ambiguous, give more of the path:\n"
+		joined := new(strings.Builder)
 //line ../../../src/main/kotlin/NativeDebug.kt:89:101
-		result_1 := ""
+		_t1 := len(found)
 //line ../../../src/main/kotlin/NativeDebug.kt:89:101
-		_t2 := len(found)
-//line ../../../src/main/kotlin/NativeDebug.kt:89:101
-		for i_1 := 0; i_1 < _t2; i_1++ {
+		for i_1 := 0; i_1 < _t1; i_1++ {
 //line ../../../src/main/kotlin/NativeDebug.kt:89:101
 			if i_1 > 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:89:101
-				result_1 += "\n"
+				joined.WriteString("\n")
 			}
 //line ../../../src/main/kotlin/NativeDebug.kt:89:101
-			_t3 := found[i_1]
-//line ../../../src/main/kotlin/NativeDebug.kt:89:101
-			result_1 = result_1 + "  " + RelativePath(root, _t3)
+			joined.WriteString("  " + RelativePath(root, found[i_1]))
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:89:9
-		panic(NewGoktException(_t1+result_1, 1))
+		panic(NewGoktException("--break "+spec+": '"+name+"' is ambiguous, give more of the path:\n"+joined.String(), 1))
 	}
 	return found[0], *line
 }
@@ -263,54 +257,38 @@ func AttachInstructions(address string, breakpoints []string) string {
 		shown = "none"
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:99:68
-		result := ""
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-		_t1 := len(breakpoints)
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-		for i := 0; i < _t1; i++ {
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-			if i > 0 {
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-				result += ", "
-			}
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-			result += breakpoints[i]
-		}
-//line ../../../src/main/kotlin/NativeDebug.kt:99:68
-		shown = result
+		shown = strings.Join(breakpoints, ", ")
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:100:12
-	_t2 := "gokt: Delve listens on " + address + " (program stopped at its entry; breakpoints: " + shown + ")\n"
-	_t3 := "  terminal : dlv connect " + address + "   then: continue\n"
+//line ../../../src/main/kotlin/NativeDebug.kt:102:98
 	text := address
 //line ../../../src/main/kotlin/NativeDebug.kt:102:98
 	index := strings.LastIndex(text, ":")
 //line ../../../src/main/kotlin/NativeDebug.kt:102:98
-	var _t4 string
+	var _t1 string
 //line ../../../src/main/kotlin/NativeDebug.kt:102:98
 	if index < 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:102:98
-		_t4 = address
+		_t1 = address
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:102:98
-		_t4 = text[0:index]
+		_t1 = text[0:index]
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
 	text_1 := address
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
 	index_1 := strings.LastIndex(text_1, ":")
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
-	var _t5 string
+	var _t2 string
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
 	if index_1 < 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
-		_t5 = address
+		_t2 = address
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:102:140
-		_t5 = text_1[index_1+len(":"):]
+		_t2 = text_1[index_1+len(":"):]
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:100:5
-	return _t2 + _t3 + "  GoLand / IntelliJ + Go plugin : Run | Edit Configurations | Go Remote, host " + _t4 + ", port " + _t5 + `
+	return "gokt: Delve listens on " + address + " (program stopped at its entry; breakpoints: " + shown + ")\n  terminal : dlv connect " + address + "   then: continue\n  GoLand / IntelliJ + Go plugin : Run | Edit Configurations | Go Remote, host " + _t1 + ", port " + _t2 + `
   VS Code  : a "request": "attach", "mode": "remote" launch configuration (docs/debugging.md)`
 }
 
@@ -358,23 +336,22 @@ func DelveReplyError(reply string) *string {
 //line ../../../src/main/kotlin/NativeDebug.kt:113:27
 		return rt.Ptr("an unreadable reply: " + reply)
 	}
+//line ../../../src/main/kotlin/NativeDebug.kt:114:5
+	error := v.(*JsonObject).Get("error")
 //line ../../../src/main/kotlin/NativeDebug.kt:114:17
-	_t5 := v.(*JsonObject).Get("error")
-//line ../../../src/main/kotlin/NativeDebug.kt:114:17
-	if _t5 == nil {
+	if error == nil {
 //line ../../../src/main/kotlin/NativeDebug.kt:114:35
 		return nil
 	}
-//line ../../../src/main/kotlin/NativeDebug.kt:114:5
-	error := _t5
-	if _, _t6 := error.(*JsonNull); _t6 {
+//line ../../../src/main/kotlin/NativeDebug.kt:115:9
+	if _, _t5 := error.(*JsonNull); _t5 {
 //line ../../../src/main/kotlin/NativeDebug.kt:115:28
 		return nil
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:116:9
-	if _t7, _t8 := error.(*JsonText); _t8 {
+	if _t6, _t7 := error.(*JsonText); _t7 {
 //line ../../../src/main/kotlin/NativeDebug.kt:116:28
-		return rt.Ptr(_t7.Text)
+		return rt.Ptr(_t6.Text)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:117:5
 	return rt.Ptr(reply)
@@ -434,11 +411,9 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		result_1 = append(result_1, x_2)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
-	_t5 := project.Libraries
-//line ../../../src/main/kotlin/NativeDebug.kt:137:106
 	result_2 := []string{}
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
-	for _, it := range _t5 {
+	for _, it := range project.Libraries {
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
 		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/NativeDebug.kt:137:106
@@ -458,16 +433,16 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		sources = append(sources, x_3)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	_t6 := p.All("--break")
+	_t5 := p.All("--break")
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	breaks := make([]*rt.Pair[string, int], 0, len(_t6))
+	breaks := make([]*rt.Pair[string, int], 0, len(_t5))
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
-	for _, it := range _t6 {
+	for _, it := range _t5 {
 //line ../../../src/main/kotlin/NativeDebug.kt:138:35
 		breaks = append(breaks, rt.MakePair[string, int](ResolveBreak(project.Root, sources, it)))
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
-	_t7, ok := p.Flags["--listen"]
+	_t6, ok := p.Flags["--listen"]
 //line ../../../src/main/kotlin/NativeDebug.kt:139:5
 	var listen string
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
@@ -476,44 +451,44 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		listen = DEFAULT_LISTEN
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:139:18
-		listen = _t7
+		listen = _t6
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	_t8 := []string{"exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen}
-	var _t9 []string
+	_t7 := []string{"exec", binary, "--headless", "--api-version=2", "--accept-multiclient", "--listen", listen}
+	var _t8 []string
 //line ../../../src/main/kotlin/NativeDebug.kt:141:13
 	if len(p.Program) == 0 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:34
-		_t9 = []string{}
+		_t8 = []string{}
 	} else {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t10 := []string{"--"}
+		_t9 := []string{"--"}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t11 := p.Program
+		_t10 := p.Program
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		result_5 := make([]string, 0, len(_t10)+len(_t11))
+		result_5 := make([]string, 0, len(_t9)+len(_t10))
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		for _, x := range _t10 {
+		for _, x := range _t9 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
 			result_5 = append(result_5, x)
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		for _, x_4 := range _t11 {
+		for _, x_4 := range _t10 {
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
 			result_5 = append(result_5, x_4)
 		}
 //line ../../../src/main/kotlin/NativeDebug.kt:141:51
-		_t9 = result_5
+		_t8 = result_5
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	args := make([]string, 0, len(_t8)+len(_t9))
+	args := make([]string, 0, len(_t7)+len(_t8))
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	for _, x := range _t8 {
+	for _, x := range _t7 {
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
 		args = append(args, x)
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
-	for _, x_5 := range _t9 {
+	for _, x_5 := range _t8 {
 //line ../../../src/main/kotlin/NativeDebug.kt:140:16
 		args = append(args, x_5)
 	}
@@ -602,7 +577,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		awaitCopy(copied)
 		return 1
 	}
-	_t12 := *address
+	_t11 := *address
 //line ../../../src/main/kotlin/NativeDebug.kt:195:53
 	result_7 := make([]string, 0, len(breaks))
 //line ../../../src/main/kotlin/NativeDebug.kt:195:53
@@ -611,7 +586,7 @@ func DebugProgram(project *ResolvedProject, program *string, p *ParsedCommand, t
 		result_7 = append(result_7, filepath.Base(it.First)+":"+strconv.Itoa(it.Second))
 	}
 //line ../../../src/main/kotlin/NativeDebug.kt:195:9
-	Eprintln(AttachInstructions(_t12, result_7))
+	Eprintln(AttachInstructions(_t11, result_7))
 	_ = cmd.Wait()
 	awaitCopy(copied)
 	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()

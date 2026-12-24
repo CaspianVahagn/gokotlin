@@ -69,24 +69,22 @@ func Show(e rt.Exception) {
 //line panic_trace_order.kt:19:52
 				_t1 = text[0:index]
 			}
-//line panic_trace_order.kt:19:47
-			_t2 := _t1 + "("
 //line panic_trace_order.kt:19:86
 			text_1 := line
 //line panic_trace_order.kt:19:86
 			index_1 := strings.LastIndex(text_1, "/")
 //line panic_trace_order.kt:19:86
-			var _t3 string
+			var _t2 string
 //line panic_trace_order.kt:19:86
 			if index_1 < 0 {
 //line panic_trace_order.kt:19:86
-				_t3 = line
+				_t2 = line
 			} else {
 //line panic_trace_order.kt:19:86
-				_t3 = text_1[index_1+len("/"):]
+				_t2 = text_1[index_1+len("/"):]
 			}
 //line panic_trace_order.kt:19:39
-			fmt.Println(_t2 + _t3)
+			fmt.Println(_t1 + "(" + _t2)
 		} else {
 //line panic_trace_order.kt:19:116
 			fmt.Println(line)

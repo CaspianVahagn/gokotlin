@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os/exec"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
@@ -38,23 +39,7 @@ func main() {
 	result = append(result, "again")
 //line go_field_writes.kt:21:10
 	cmd2.Args = append([]string{}, result...)
-	_t2 := cmd2.Args
-//line go_field_writes.kt:22:23
-	result_1 := ""
-//line go_field_writes.kt:22:23
-	_t3 := len(_t2)
-//line go_field_writes.kt:22:23
-	for i := 0; i < _t3; i++ {
-//line go_field_writes.kt:22:23
-		if i > 0 {
-//line go_field_writes.kt:22:23
-			result_1 += " "
-		}
-//line go_field_writes.kt:22:23
-		result_1 += _t2[i]
-	}
-//line go_field_writes.kt:22:5
-	fmt.Println(result_1)
+	fmt.Println(strings.Join(cmd2.Args, " "))
 //line go_field_writes.kt:25:5
 	mux := rt.NotNilPtr(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {

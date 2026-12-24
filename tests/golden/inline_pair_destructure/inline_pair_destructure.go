@@ -349,9 +349,7 @@ loop2:
 	var _t10 int
 //line inline_pair_destructure.kt:134:15
 	var _t11 int
-//line inline_pair_destructure.kt:134:22
-	_t12 := len("abc")
-	res_1 := _t12 * 2
+	res_1 := len("abc") * 2
 //line inline_pair_destructure.kt:134:22
 	_t10 = res_1 + 1
 //line inline_pair_destructure.kt:134:22
@@ -378,7 +376,7 @@ loop2:
 //line inline_pair_destructure.kt:141:20
 	for {
 //line inline_pair_destructure.kt:141:20
-		var _t13 bool
+		var _t12 bool
 //line inline_pair_destructure.kt:141:20
 		func() {
 //line inline_pair_destructure.kt:141:20
@@ -390,9 +388,9 @@ loop2:
 //line inline_pair_destructure.kt:141:20
 			defer func() {
 //line inline_pair_destructure.kt:141:20
-				if _t14 := recover(); _t14 != nil {
+				if _t13 := recover(); _t13 != nil {
 //line inline_pair_destructure.kt:141:20
-					switch rt.ToThrowable(_t14).(type) {
+					switch rt.ToThrowable(_t13).(type) {
 					case rt.NumberFormatException:
 //line inline_pair_destructure.kt:141:20
 						n = -1
@@ -400,7 +398,7 @@ loop2:
 						why = "bad"
 					default:
 //line inline_pair_destructure.kt:141:20
-						panic(_t14)
+						panic(_t13)
 					}
 				}
 //line inline_pair_destructure.kt:141:20
@@ -412,7 +410,7 @@ loop2:
 //line inline_pair_destructure.kt:141:20
 				why = "empty"
 //line inline_pair_destructure.kt:141:20
-				_t13 = true
+				_t12 = true
 //line inline_pair_destructure.kt:141:20
 				return
 			}
@@ -423,7 +421,7 @@ loop2:
 //line inline_pair_destructure.kt:141:20
 		}()
 //line inline_pair_destructure.kt:141:20
-		if _t13 {
+		if _t12 {
 //line inline_pair_destructure.kt:141:20
 			break
 		}
@@ -438,7 +436,7 @@ loop2:
 //line inline_pair_destructure.kt:143:22
 	for {
 //line inline_pair_destructure.kt:143:22
-		var _t15 bool
+		var _t14 bool
 //line inline_pair_destructure.kt:143:22
 		func() {
 //line inline_pair_destructure.kt:143:22
@@ -450,9 +448,9 @@ loop2:
 //line inline_pair_destructure.kt:143:22
 			defer func() {
 //line inline_pair_destructure.kt:143:22
-				if _t16 := recover(); _t16 != nil {
+				if _t15 := recover(); _t15 != nil {
 //line inline_pair_destructure.kt:143:22
-					switch rt.ToThrowable(_t16).(type) {
+					switch rt.ToThrowable(_t15).(type) {
 					case rt.NumberFormatException:
 //line inline_pair_destructure.kt:143:22
 						n2 = -1
@@ -460,7 +458,7 @@ loop2:
 						why2 = "bad"
 					default:
 //line inline_pair_destructure.kt:143:22
-						panic(_t16)
+						panic(_t15)
 					}
 				}
 //line inline_pair_destructure.kt:143:22
@@ -472,7 +470,7 @@ loop2:
 //line inline_pair_destructure.kt:143:22
 				why2 = "empty"
 //line inline_pair_destructure.kt:143:22
-				_t15 = true
+				_t14 = true
 //line inline_pair_destructure.kt:143:22
 				return
 			}
@@ -483,7 +481,7 @@ loop2:
 //line inline_pair_destructure.kt:143:22
 		}()
 //line inline_pair_destructure.kt:143:22
-		if _t15 {
+		if _t14 {
 //line inline_pair_destructure.kt:143:22
 			break
 		}
@@ -498,7 +496,7 @@ loop2:
 //line inline_pair_destructure.kt:145:22
 	for {
 //line inline_pair_destructure.kt:145:22
-		var _t17 bool
+		var _t16 bool
 //line inline_pair_destructure.kt:145:22
 		func() {
 //line inline_pair_destructure.kt:145:22
@@ -510,9 +508,9 @@ loop2:
 //line inline_pair_destructure.kt:145:22
 			defer func() {
 //line inline_pair_destructure.kt:145:22
-				if _t18 := recover(); _t18 != nil {
+				if _t17 := recover(); _t17 != nil {
 //line inline_pair_destructure.kt:145:22
-					switch rt.ToThrowable(_t18).(type) {
+					switch rt.ToThrowable(_t17).(type) {
 					case rt.NumberFormatException:
 //line inline_pair_destructure.kt:145:22
 						n3 = -1
@@ -520,7 +518,7 @@ loop2:
 						why3 = "bad"
 					default:
 //line inline_pair_destructure.kt:145:22
-						panic(_t18)
+						panic(_t17)
 					}
 				}
 //line inline_pair_destructure.kt:145:22
@@ -532,7 +530,7 @@ loop2:
 //line inline_pair_destructure.kt:145:22
 				why3 = "empty"
 //line inline_pair_destructure.kt:145:22
-				_t17 = true
+				_t16 = true
 //line inline_pair_destructure.kt:145:22
 				return
 			}
@@ -543,7 +541,7 @@ loop2:
 //line inline_pair_destructure.kt:145:22
 		}()
 //line inline_pair_destructure.kt:145:22
-		if _t17 {
+		if _t16 {
 //line inline_pair_destructure.kt:145:22
 			break
 		}

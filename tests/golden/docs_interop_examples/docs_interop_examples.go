@@ -50,34 +50,9 @@ func (t *Task) HashCode() int {
 //line docs_interop_examples.kt:7:1
 func (t *Task) Equals(other any) bool {
 //line docs_interop_examples.kt:7:1
-	if t == other {
+	o, ok := other.(*Task)
 //line docs_interop_examples.kt:7:1
-		return true
-	}
-//line docs_interop_examples.kt:7:1
-	if !rt.Is[*Task](other) {
-//line docs_interop_examples.kt:7:1
-		return false
-	}
-//line docs_interop_examples.kt:7:1
-	_t1 := other.(*Task)
-//line docs_interop_examples.kt:7:1
-	if t.Id != _t1.Id {
-//line docs_interop_examples.kt:7:1
-		return false
-	}
-//line docs_interop_examples.kt:7:1
-	if t.Title != _t1.Title {
-//line docs_interop_examples.kt:7:1
-		return false
-	}
-//line docs_interop_examples.kt:7:1
-	if t.Done != _t1.Done {
-//line docs_interop_examples.kt:7:1
-		return false
-	}
-//line docs_interop_examples.kt:7:1
-	return true
+	return ok && (t == o || t.Id == o.Id && t.Title == o.Title && t.Done == o.Done)
 }
 
 //line docs_interop_examples.kt:10:1

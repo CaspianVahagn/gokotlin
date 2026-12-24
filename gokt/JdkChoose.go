@@ -113,22 +113,8 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 //line ../../../src/main/kotlin/JdkChoose.kt:28:29
 		lines = append(lines, "... and "+strconv.Itoa(len(old)-6)+" more that are too old")
 	}
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-	result_2 := ""
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-	_t2 := len(lines)
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-		if i > 0 {
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-			result_2 += "\n"
-		}
-//line ../../../src/main/kotlin/JdkChoose.kt:29:18
-		result_2 += lines[i]
-	}
 //line ../../../src/main/kotlin/JdkChoose.kt:29:5
-	return result_2
+	return strings.Join(lines, "\n")
 }
 
 //line ../../../src/main/kotlin/JdkChoose.kt:32:9
@@ -285,14 +271,13 @@ func JdkLines(candidates []*JdkInfo, used *string, userHome string) []string {
 func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string) int {
 	if _, ok := flags["--set"]; ok {
 		path := rt.Deref(rt.Lookup(flags, "--set"))
-		_t1 := ReadJdk(path, "entered")
+		j := ReadJdk(path, "entered")
 //line ../../../src/main/kotlin/JdkChoose.kt:111:17
-		if _t1 == nil {
+		if j == nil {
 //line ../../../src/main/kotlin/JdkChoose.kt:111:45
 			panic(NewGoktException(path+" is no JDK: expected bin/java and a release file", 1))
 		}
-//line ../../../src/main/kotlin/JdkChoose.kt:111:9
-		j := _t1
+//line ../../../src/main/kotlin/JdkChoose.kt:112:13
 		if !Usable(j) {
 //line ../../../src/main/kotlin/JdkChoose.kt:112:25
 			panic(NewGoktException(path+" is JDK "+strconv.Itoa(j.Major)+": gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", 1))
@@ -313,15 +298,14 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 //line ../../../src/main/kotlin/JdkChoose.kt:124:27
 			panic(NewGoktException("gokt jdk --choose needs a terminal: use gokt jdk --set <path>", 1))
 		}
+//line ../../../src/main/kotlin/JdkChoose.kt:125:9
+		picked := ChooseJdk(s, tui_, r.Candidates)
 //line ../../../src/main/kotlin/JdkChoose.kt:125:22
-		_t2 := ChooseJdk(s, tui_, r.Candidates)
-//line ../../../src/main/kotlin/JdkChoose.kt:125:22
-		if _t2 == nil {
+		if picked == nil {
 //line ../../../src/main/kotlin/JdkChoose.kt:125:57
 			panic(NewGoktException("no JDK was chosen", 1))
 		}
-//line ../../../src/main/kotlin/JdkChoose.kt:125:9
-		picked := _t2
+//line ../../../src/main/kotlin/JdkChoose.kt:126:9
 		fmt.Println("gokt: JDK " + strconv.Itoa(picked.Major) + " at " + picked.Home + " (" + picked.Source + ")")
 		return 0
 	}
@@ -335,16 +319,16 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	}
 //line ../../../src/main/kotlin/JdkChoose.kt:132:5
 	userHome := env.UserHome
-	var _t3 *string
+	var _t1 *string
 //line ../../../src/main/kotlin/JdkChoose.kt:133:44
 	if c != nil {
 //line ../../../src/main/kotlin/JdkChoose.kt:133:44
-		_t3 = rt.Ptr(c.Home)
+		_t1 = rt.Ptr(c.Home)
 	}
 //line ../../../src/main/kotlin/JdkChoose.kt:133:18
-	_t4 := JdkLines(r.Candidates, _t3, userHome)
+	_t2 := JdkLines(r.Candidates, _t1, userHome)
 //line ../../../src/main/kotlin/JdkChoose.kt:133:5
-	for _, line := range _t4 {
+	for _, line := range _t2 {
 //line ../../../src/main/kotlin/JdkChoose.kt:133:61
 		fmt.Println("  " + line)
 	}

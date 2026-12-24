@@ -76,43 +76,18 @@ func NewBindType(name string, kind string, underlying *TypeRef, doc string, type
 
 // A named interface with no methods, embeds or type-set terms and no type parameters (`type Event any`, P-105): it is `Any?` in Kotlin.
 func (b *BindType) IsEmptyInterface() bool {
-	var _t1 bool
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-	var _t2 bool
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-	if b.Kind != "interface" {
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-		_t2 = true
-	} else {
-//line ../../../src/main/kotlin/StubModel.kt:37:51
-		_t3 := b.TypeParams
-//line ../../../src/main/kotlin/StubModel.kt:37:51
-		_t2 = len(_t3) > 0
-	}
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-	if _t2 {
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-		_t1 = true
-	} else {
-//line ../../../src/main/kotlin/StubModel.kt:37:75
-		_t4 := b.Methods
-//line ../../../src/main/kotlin/StubModel.kt:37:75
-		_t1 = len(_t4) > 0
-	}
-//line ../../../src/main/kotlin/StubModel.kt:37:17
-	if _t1 {
+	if b.Kind != "interface" || len(b.TypeParams) > 0 || len(b.Methods) > 0 {
 //line ../../../src/main/kotlin/StubModel.kt:37:89
 		return false
 	}
+//line ../../../src/main/kotlin/StubModel.kt:38:13
+	u := b.Underlying
 //line ../../../src/main/kotlin/StubModel.kt:38:21
-	_t5 := b.Underlying
-//line ../../../src/main/kotlin/StubModel.kt:38:21
-	if _t5 == nil {
+	if u == nil {
 //line ../../../src/main/kotlin/StubModel.kt:38:35
 		return true
 	}
-//line ../../../src/main/kotlin/StubModel.kt:38:13
-	u := _t5
+//line ../../../src/main/kotlin/StubModel.kt:39:13
 	return len(u.Embeds) == 0 && len(u.Unions) == 0 && len(u.Methods) == 0
 }
 

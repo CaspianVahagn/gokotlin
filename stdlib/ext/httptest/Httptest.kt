@@ -74,11 +74,10 @@ inline fun ResponseRecorder.bodyText(): String = body!!.string()
 
 /**
  * The body of this response as text (`io.ReadAll`). The body is closed on every way out; the error of the close is dropped (release-only cleanup, spec 08 0.3).
- * The Go is `defer body.Close()` (P-291): a body that is null fails at `body!!` before the read.
+ * The Go is `defer body.Close()` (P-291): a body that is null fails at the read of `body` (the binding's check, P-463).
  */
 inline fun Response.bodyText(): String {
-    // the `!!` tells the defer rule that the value is checked (P-463: a binding's own non-null check is not seen yet)
-    @Suppress("UNNECESSARY_NOT_NULL_ASSERTION") val body = body!!
+    val body = body
     try {
         return go.io.readAll(body).decodeToString()
     } finally {

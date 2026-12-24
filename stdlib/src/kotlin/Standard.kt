@@ -29,3 +29,7 @@ public inline fun <T> T.also(block: (T) -> Unit): T {
 public inline fun <T> T.takeIf(predicate: (T) -> Boolean): T? = if (predicate(this)) this else null
 
 public inline fun <T> T.takeUnless(predicate: (T) -> Boolean): T? = if (!predicate(this)) this else null
+
+/** `x.toString()` of a nullable value: "null" for null. The member of a non-null value wins, so this is only the call on an `Any?`, an `Int?`, a `T` ... (P-462, Q1180). */
+@Suppress("EXTENSION_SHADOWED_BY_MEMBER")
+public inline fun Any?.toString(): String = "$this"

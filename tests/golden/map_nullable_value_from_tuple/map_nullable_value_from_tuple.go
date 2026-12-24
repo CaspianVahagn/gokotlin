@@ -57,29 +57,9 @@ func (p *P) HashCode() int {
 //line map_nullable_value_from_tuple.kt:4:1
 func (p *P) Equals(other any) bool {
 //line map_nullable_value_from_tuple.kt:4:1
-	if p == other {
+	o, ok := other.(*P)
 //line map_nullable_value_from_tuple.kt:4:1
-		return true
-	}
-//line map_nullable_value_from_tuple.kt:4:1
-	if !rt.Is[*P](other) {
-//line map_nullable_value_from_tuple.kt:4:1
-		return false
-	}
-//line map_nullable_value_from_tuple.kt:4:1
-	_t1 := other.(*P)
-//line map_nullable_value_from_tuple.kt:4:1
-	if p.X != _t1.X {
-//line map_nullable_value_from_tuple.kt:4:1
-		return false
-	}
-//line map_nullable_value_from_tuple.kt:4:1
-	if p.Y != _t1.Y {
-//line map_nullable_value_from_tuple.kt:4:1
-		return false
-	}
-//line map_nullable_value_from_tuple.kt:4:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line map_nullable_value_from_tuple.kt:4:1

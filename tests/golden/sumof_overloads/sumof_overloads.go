@@ -74,11 +74,9 @@ func main() {
 	}
 //line sumof_overloads.kt:14:5
 	fmt.Println(rt.FormatDouble(total_6))
-	_t1 := []int{1, 2, 3}
-//line sumof_overloads.kt:15:29
 	total_7 := 0.0
 //line sumof_overloads.kt:15:29
-	for _, it := range _t1 {
+	for _, it := range []int{1, 2, 3} {
 //line sumof_overloads.kt:15:29
 		total_7 += float64(it) / 2
 	}

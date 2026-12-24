@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -51,7 +52,7 @@ func main() {
 	}
 //line collection_empty.kt:8:5
 	fmt.Println(found)
-	result := ""
+	joined := new(strings.Builder)
 //line collection_empty.kt:9:24
 	_t1 := len(none)
 //line collection_empty.kt:9:24
@@ -59,13 +60,13 @@ func main() {
 //line collection_empty.kt:9:24
 		if i > 0 {
 //line collection_empty.kt:9:24
-			result += "+"
+			joined.WriteString("+")
 		}
 //line collection_empty.kt:9:24
-		result += strconv.Itoa(none[i])
+		joined.WriteString(strconv.Itoa(none[i]))
 	}
 //line collection_empty.kt:9:5
-	fmt.Println("[" + result + "]")
+	fmt.Println("[" + joined.String() + "]")
 //line collection_empty.kt:11:18
 	if len(none) == 0 {
 //line collection_empty.kt:11:18

@@ -52,42 +52,15 @@ func (c *Case) HashCode() int {
 //line tsub_test.kt:10:1
 func (c *Case) Equals(other any) bool {
 //line tsub_test.kt:10:1
-	if c == other {
+	o, ok := other.(*Case)
 //line tsub_test.kt:10:1
-		return true
-	}
-//line tsub_test.kt:10:1
-	if !rt.Is[*Case](other) {
-//line tsub_test.kt:10:1
-		return false
-	}
-//line tsub_test.kt:10:1
-	_t1 := other.(*Case)
-//line tsub_test.kt:10:1
-	if c.Name != _t1.Name {
-//line tsub_test.kt:10:1
-		return false
-	}
-//line tsub_test.kt:10:1
-	if c.Input != _t1.Input {
-//line tsub_test.kt:10:1
-		return false
-	}
-//line tsub_test.kt:10:1
-	if c.Want != _t1.Want {
-//line tsub_test.kt:10:1
-		return false
-	}
-//line tsub_test.kt:10:1
-	return true
+	return ok && (c == o || c.Name == o.Name && c.Input == o.Input && c.Want == o.Want)
 }
 
 //line tsub_test.kt:13:1
 func Table(t *testing.T) {
 	for _, c := range []*Case{NewCase("two", 2, 4), NewCase("wrong", 3, 7), NewCase("boom", 4, 8)} {
-		_t1 := c.Name
-//line tsub_test.kt:15:11
-		rt.Subtest(t, _t1, func(st *testing.T) {
+		rt.Subtest(t, c.Name, func(st *testing.T) {
 			if c.Name == "boom" {
 //line tsub_test.kt:16:35
 				panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("exploded")), nil))
@@ -125,9 +98,7 @@ func App() http.Handler {
 
 //line tsub_test.kt:27:1
 func Server(t *testing.T) {
-	_t1 := App()
-//line tsub_test.kt:28:17
-	srv := httptest.NewServer(_t1)
+	srv := httptest.NewServer(App())
 //line tsub_test.kt:28:17
 	t.Cleanup(func() {
 //line tsub_test.kt:28:17
@@ -135,7 +106,7 @@ func Server(t *testing.T) {
 	})
 //line tsub_test.kt:29:5
 	resp := rt.NonNil(rt.Must(rt.NotNilPtr(http.DefaultClient).Get(srv.URL+"/hello/Test")), "http.Client.Get")
-	var _t2 string
+	var _t1 string
 //line tsub_test.kt:30:37
 	{
 //line tsub_test.kt:30:37
@@ -145,14 +116,14 @@ func Server(t *testing.T) {
 //line tsub_test.kt:30:37
 			defer body.Close()
 //line tsub_test.kt:30:37
-			_t2 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
+			_t1 = string(rt.ValidUTF8(rt.Must(io.ReadAll(body))))
 //line tsub_test.kt:30:37
 		}()
 	}
 //line tsub_test.kt:30:5
-	if "Hello Test" != _t2 {
+	if "Hello Test" != _t1 {
 //line tsub_test.kt:30:5
-		panic(rt.NewAssertionError(rt.Ptr("expected:<Hello Test> but was:<"+_t2+">"), nil))
+		panic(rt.NewAssertionError(rt.Ptr("expected:<Hello Test> but was:<"+_t1+">"), nil))
 	}
 }
 

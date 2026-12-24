@@ -184,7 +184,7 @@ func NewCompileOptions(transitive bool, tags []string, exportCheck bool, linePat
 //line ../../../src/main/kotlin/CompileRequest.kt:67:9
 func jsonList(items []string) string {
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
-	result := ""
+	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
 	_t1 := len(items)
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
@@ -192,15 +192,13 @@ func jsonList(items []string) string {
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
 		if i > 0 {
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
-			result += ","
+			joined.WriteString(",")
 		}
 //line ../../../src/main/kotlin/CompileRequest.kt:67:65
-		_t2 := items[i]
-//line ../../../src/main/kotlin/CompileRequest.kt:67:65
-		result += JsonString(_t2)
+		joined.WriteString(JsonString(items[i]))
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:67:107
-	return "[" + result + "]"
+	return "[" + joined.String() + "]"
 }
 
 //line ../../../src/main/kotlin/CompileRequest.kt:69:9
@@ -253,40 +251,24 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 	lines = append(lines, `"targets": `+_t1)
 	lines = append(lines, `"sources": `+jsonList(project.MainSources))
 	lines = append(lines, `"tests": `+jsonList(project.TestSources))
-//line ../../../src/main/kotlin/CompileRequest.kt:92:35
-	_t2 := project.AllFixtureSources()
 //line ../../../src/main/kotlin/CompileRequest.kt:92:9
-	if len(_t2) > 0 {
+	if len(project.AllFixtureSources()) > 0 {
 //line ../../../src/main/kotlin/CompileRequest.kt:92:55
 		lines = append(lines, `"fixtures": `+jsonList(project.AllFixtureSources()))
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:93:11
 	lines = append(lines, `"uncompiledTests": `+jsonList(project.UncompiledTests))
 	lines = append(lines, `"resources": `+JsonString(filepath.Join(project.Root, "src/main/resources")))
-	_t3 := project.Libraries
+	_t2 := project.Libraries
 //line ../../../src/main/kotlin/CompileRequest.kt:95:39
-	libraries := make([]string, 0, len(_t3))
+	libraries := make([]string, 0, len(_t2))
 //line ../../../src/main/kotlin/CompileRequest.kt:95:39
-	for _, l := range _t3 {
+	for _, l := range _t2 {
 //line ../../../src/main/kotlin/CompileRequest.kt:95:39
 		libraries = append(libraries, `{"name": `+JsonString(l.Name)+`, "module": `+JsonString(l.Module)+`, "version": `+jsonOrNull(l.Version)+`, "dir": `+JsonString(l.Dir)+`, "sourceDir": `+JsonString(l.SourceDir)+`, "sources": `+jsonList(l.Sources)+`, "resources": `+JsonString(l.ResourcesDir())+"}")
 	}
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-	result_1 := ""
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-	_t4 := len(libraries)
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-	for i := 0; i < _t4; i++ {
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-		if i > 0 {
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-			result_1 += ", "
-		}
-//line ../../../src/main/kotlin/CompileRequest.kt:99:46
-		result_1 += libraries[i]
-	}
 //line ../../../src/main/kotlin/CompileRequest.kt:99:11
-	lines = append(lines, `"libraries": [`+result_1+"]")
+	lines = append(lines, `"libraries": [`+strings.Join(libraries, ", ")+"]")
 	lines = append(lines, `"bind": {"transitive": `+strconv.FormatBool(options.Transitive)+`, "extra": `+jsonList(project.Config.BindExtra)+`, "nonNull": `+jsonList(project.BindNonNull())+`, "tags": `+jsonList(options.Tags)+`, "cache": `+JsonString(BindCacheDir(project.Root))+"}")
 //line ../../../src/main/kotlin/CompileRequest.kt:105:9
 	if options.Stubs != nil {
@@ -307,21 +289,7 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:112:11
 	lines = append(lines, `"response": `+JsonString(ResponseFile(project)))
-	result_2 := ""
-//line ../../../src/main/kotlin/CompileRequest.kt:113:28
-	_t5 := len(lines)
-//line ../../../src/main/kotlin/CompileRequest.kt:113:28
-	for i := 0; i < _t5; i++ {
-//line ../../../src/main/kotlin/CompileRequest.kt:113:28
-		if i > 0 {
-//line ../../../src/main/kotlin/CompileRequest.kt:113:28
-			result_2 += ",\n  "
-		}
-//line ../../../src/main/kotlin/CompileRequest.kt:113:28
-		result_2 += lines[i]
-	}
-//line ../../../src/main/kotlin/CompileRequest.kt:113:5
-	return "{\n  " + result_2 + "\n}\n"
+	return "{\n  " + strings.Join(lines, ",\n  ") + "\n}\n"
 }
 
 //line ../../../src/main/kotlin/CompileRequest.kt:117:1

@@ -17,9 +17,7 @@ func Probe(tag string) string {
 
 //line preconditions.kt:6:1
 func Positive(x int) int {
-	_t1 := x > 0
-//line preconditions.kt:7:5
-	if !_t1 {
+	if x <= 0 {
 //line preconditions.kt:7:5
 		panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("bad "+strconv.Itoa(x))), nil))
 	}
@@ -223,9 +221,7 @@ func main() {
 			}
 //line preconditions.kt:59:5
 		}()
-		_t10 := "boom 1"
-//line preconditions.kt:60:9
-		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(_t10)), nil))
+		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("boom 1")), nil))
 //line preconditions.kt:59:5
 	}()
 //line preconditions.kt:64:5

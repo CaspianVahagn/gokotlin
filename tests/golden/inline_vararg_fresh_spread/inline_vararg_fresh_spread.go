@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -42,9 +43,7 @@ func Copied(words []string) []string {
 //line inline_vararg_fresh_spread.kt:16:1
 func GitIn(ctx context.Context, repo string, args []string) []string {
 //line inline_vararg_fresh_spread.kt:16:75
-	_t1 := append([]string{"-C", repo}, args...)
-//line inline_vararg_fresh_spread.kt:16:75
-	c := exec.CommandContext(ctx, "git", _t1...)
+	c := exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...)
 //line inline_vararg_fresh_spread.kt:16:136
 	return rt.OrEmpty(c.Args)
 }
@@ -52,9 +51,7 @@ func GitIn(ctx context.Context, repo string, args []string) []string {
 //line inline_vararg_fresh_spread.kt:19:1
 func Echo(words []string) []string {
 //line inline_vararg_fresh_spread.kt:19:48
-	_t1 := slices.Clone(words)
-//line inline_vararg_fresh_spread.kt:19:48
-	c := exec.Command("echo", _t1...)
+	c := exec.Command("echo", slices.Clone(words)...)
 //line inline_vararg_fresh_spread.kt:19:79
 	return rt.OrEmpty(c.Args)
 }
@@ -68,7 +65,7 @@ func Count(a ...string) int {
 //line inline_vararg_fresh_spread.kt:23:1
 func ZeroFirst(a ...int) string {
 	a[0] = 0
-	result := ""
+	joined := new(strings.Builder)
 //line inline_vararg_fresh_spread.kt:25:14
 	_t1 := len(a)
 //line inline_vararg_fresh_spread.kt:25:14
@@ -76,13 +73,13 @@ func ZeroFirst(a ...int) string {
 //line inline_vararg_fresh_spread.kt:25:14
 		if i > 0 {
 //line inline_vararg_fresh_spread.kt:25:14
-			result += ","
+			joined.WriteString(",")
 		}
 //line inline_vararg_fresh_spread.kt:25:14
-		result += strconv.Itoa(a[i])
+		joined.WriteString(strconv.Itoa(a[i]))
 	}
 //line inline_vararg_fresh_spread.kt:25:5
-	return result
+	return joined.String()
 }
 
 //line inline_vararg_fresh_spread.kt:45:1

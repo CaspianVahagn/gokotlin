@@ -361,16 +361,7 @@ func (c Color) String() string {
 //line try_finally_infinite_loop.kt:155:1
 func ColorValueOf(name string) Color {
 //line try_finally_infinite_loop.kt:155:1
-	switch name {
-	case "RED":
-//line try_finally_infinite_loop.kt:155:1
-		return ColorRed
-	case "GREEN":
-//line try_finally_infinite_loop.kt:155:1
-		return ColorGreen
-	}
-//line try_finally_infinite_loop.kt:155:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line try_finally_infinite_loop.kt:157:1

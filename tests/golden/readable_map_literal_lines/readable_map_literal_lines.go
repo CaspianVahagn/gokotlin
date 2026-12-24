@@ -36,25 +36,7 @@ func (k Kind) String() string {
 //line readable_map_literal_lines.kt:3:1
 func KindValueOf(name string) Kind {
 //line readable_map_literal_lines.kt:3:1
-	switch name {
-	case "DOCUMENT":
-//line readable_map_literal_lines.kt:3:1
-		return KindDocument
-	case "HEADING":
-//line readable_map_literal_lines.kt:3:1
-		return KindHeading
-	case "BLOCKQUOTE":
-//line readable_map_literal_lines.kt:3:1
-		return KindBlockquote
-	case "CODE_BLOCK":
-//line readable_map_literal_lines.kt:3:1
-		return KindCodeBlock
-	case "PARAGRAPH":
-//line readable_map_literal_lines.kt:3:1
-		return KindParagraph
-	}
-//line readable_map_literal_lines.kt:3:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Kind."+name), nil))
+	return Kind(rt.EnumOrdinal(kindNames[:], name, "Kind"))
 }
 
 //line readable_map_literal_lines.kt:5:1

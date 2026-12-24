@@ -97,11 +97,9 @@ func main() {
 				}))
 			}
 //line structured.kt:40:26
-			_t2 := rt.AwaitAllList(ctx, parts)
-//line structured.kt:40:26
 			total_1 := 0
 //line structured.kt:40:26
-			for _, element := range _t2 {
+			for _, element := range rt.AwaitAllList(ctx, parts) {
 //line structured.kt:40:26
 				total_1 += element
 			}

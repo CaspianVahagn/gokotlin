@@ -200,26 +200,10 @@ third`
 	lines := []string{}
 	for sc.Scan() {
 //line go_reader_impl_eof.kt:66:23
-		_t1 := sc.Text()
-//line go_reader_impl_eof.kt:66:23
-		lines = append(lines, _t1)
-	}
-//line go_reader_impl_eof.kt:67:19
-	result := ""
-//line go_reader_impl_eof.kt:67:19
-	_t2 := len(lines)
-//line go_reader_impl_eof.kt:67:19
-	for i := 0; i < _t2; i++ {
-//line go_reader_impl_eof.kt:67:19
-		if i > 0 {
-//line go_reader_impl_eof.kt:67:19
-			result += "|"
-		}
-//line go_reader_impl_eof.kt:67:19
-		result += lines[i]
+		lines = append(lines, sc.Text())
 	}
 //line go_reader_impl_eof.kt:67:5
-	fmt.Println(result + " err=" + rt.ToString(rt.WrapError(sc.Err())))
+	fmt.Println(strings.Join(lines, "|") + " err=" + rt.ToString(rt.WrapError(sc.Err())))
 //line go_reader_impl_eof.kt:69:5
 	out := &strings.Builder{}
 	fmt.Println(strconv.FormatInt(rt.Must(io.Copy(out, NewStringReader("copied", 2))), 10) + " " + out.String())
@@ -231,15 +215,15 @@ third`
 //line go_reader_impl_eof.kt:76:5
 		defer func() {
 //line go_reader_impl_eof.kt:76:5
-			if _t3 := recover(); _t3 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line go_reader_impl_eof.kt:76:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
 //line go_reader_impl_eof.kt:79:9
 					fmt.Println("wrapped: " + e.Err().Error() + " is=" + strconv.FormatBool(errors.Is(rt.ErrorOf(e), io.ErrUnexpectedEOF)) + " eof=" + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.EOF))))
 				default:
 //line go_reader_impl_eof.kt:76:5
-					panic(_t3)
+					panic(_t1)
 				}
 			}
 //line go_reader_impl_eof.kt:76:5
@@ -253,15 +237,15 @@ third`
 //line go_reader_impl_eof.kt:83:5
 		defer func() {
 //line go_reader_impl_eof.kt:83:5
-			if _t4 := recover(); _t4 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line go_reader_impl_eof.kt:83:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case *Broken:
 //line go_reader_impl_eof.kt:86:9
 					fmt.Println("same=" + strconv.FormatBool(e == boom) + " " + rt.StrString(e.Message()))
 				default:
 //line go_reader_impl_eof.kt:83:5
-					panic(_t4)
+					panic(_t2)
 				}
 			}
 //line go_reader_impl_eof.kt:83:5

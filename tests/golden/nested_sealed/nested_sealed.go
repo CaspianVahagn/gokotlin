@@ -98,24 +98,9 @@ func (f *LookupFailed) HashCode() int {
 //line nested_sealed.kt:3:5
 func (f *LookupFailed) Equals(other any) bool {
 //line nested_sealed.kt:3:5
-	if f == other {
+	o, ok := other.(*LookupFailed)
 //line nested_sealed.kt:3:5
-		return true
-	}
-//line nested_sealed.kt:3:5
-	if !rt.Is[*LookupFailed](other) {
-//line nested_sealed.kt:3:5
-		return false
-	}
-//line nested_sealed.kt:3:5
-	_t1 := other.(*LookupFailed)
-//line nested_sealed.kt:3:5
-	if f.Reason != _t1.Reason {
-//line nested_sealed.kt:3:5
-		return false
-	}
-//line nested_sealed.kt:3:5
-	return true
+	return ok && (f == o || f.Reason == o.Reason)
 }
 
 //line nested_sealed.kt:4:5

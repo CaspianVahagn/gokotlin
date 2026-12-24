@@ -83,9 +83,7 @@ func Run(label string, xs ...string) {
 //line array_collection_ops.kt:9:16
 	for i := 0; i < _t1; i++ {
 //line array_collection_ops.kt:9:16
-		_t2 := xs[i]
-//line array_collection_ops.kt:9:16
-		result_1 = append(result_1, strconv.Itoa(i)+_t2)
+		result_1 = append(result_1, strconv.Itoa(i)+xs[i])
 	}
 //line array_collection_ops.kt:9:5
 	fmt.Println(rt.ToString(result_1))
@@ -135,13 +133,11 @@ func Run(label string, xs ...string) {
 		seen += it
 	}
 //line array_collection_ops.kt:15:8
-	_t3 := len(xs)
+	_t2 := len(xs)
 //line array_collection_ops.kt:15:8
-	for i := 0; i < _t3; i++ {
-//line array_collection_ops.kt:15:8
-		_t4 := xs[i]
+	for i := 0; i < _t2; i++ {
 //line array_collection_ops.kt:15:33
-		seen = seen + strconv.Itoa(i) + _t4
+		seen = seen + strconv.Itoa(i) + xs[i]
 	}
 //line array_collection_ops.kt:16:5
 	fmt.Println(seen)
@@ -198,7 +194,7 @@ func Run(label string, xs ...string) {
 	}
 //line array_collection_ops.kt:23:5
 	fmt.Println(total)
-	var _t5 *string
+	var _t3 *string
 //line array_collection_ops.kt:24:16
 loop:
 //line array_collection_ops.kt:24:16
@@ -208,7 +204,7 @@ loop:
 //line array_collection_ops.kt:24:16
 			if len(it) > 1 {
 //line array_collection_ops.kt:24:16
-				_t5 = rt.Ptr(it)
+				_t3 = rt.Ptr(it)
 //line array_collection_ops.kt:24:16
 				break loop
 			}
@@ -217,8 +213,8 @@ loop:
 		break
 	}
 //line array_collection_ops.kt:24:5
-	fmt.Println(rt.StrString(_t5))
-	var _t6 *string
+	fmt.Println(rt.StrString(_t3))
+	var _t4 *string
 //line array_collection_ops.kt:25:16
 loop2:
 //line array_collection_ops.kt:25:16
@@ -228,7 +224,7 @@ loop2:
 //line array_collection_ops.kt:25:16
 			if len(it) == 1 {
 //line array_collection_ops.kt:25:16
-				_t6 = rt.Ptr(it)
+				_t4 = rt.Ptr(it)
 //line array_collection_ops.kt:25:16
 				break loop2
 			}
@@ -237,22 +233,22 @@ loop2:
 		break
 	}
 //line array_collection_ops.kt:25:5
-	fmt.Println(rt.StrString(_t6))
-	var _t7 *string
+	fmt.Println(rt.StrString(_t4))
+	var _t5 *string
 //line array_collection_ops.kt:26:16
 loop3:
 //line array_collection_ops.kt:26:16
 	for {
 //line array_collection_ops.kt:26:16
-		_t8 := len(xs)
+		_t6 := len(xs)
 //line array_collection_ops.kt:26:16
-		for i_1 := 0; i_1 < _t8; i_1++ {
+		for i_1 := 0; i_1 < _t6; i_1++ {
 //line array_collection_ops.kt:26:16
 			it := xs[len(xs)-1-i_1]
 //line array_collection_ops.kt:26:16
 			if len(it) == 1 {
 //line array_collection_ops.kt:26:16
-				_t7 = rt.Ptr(it)
+				_t5 = rt.Ptr(it)
 //line array_collection_ops.kt:26:16
 				break loop3
 			}
@@ -261,7 +257,7 @@ loop3:
 		break
 	}
 //line array_collection_ops.kt:26:5
-	fmt.Println(rt.StrString(_t7))
+	fmt.Println(rt.StrString(_t5))
 	fmt.Println(slices.Index(xs, "bb"))
 	fmt.Println(slices.Contains(xs, "bb"))
 	total_1 := 0
@@ -370,9 +366,9 @@ loop3:
 	fmt.Println(rt.ToString(m))
 	result_11 := make([]string, 0, len(xs))
 //line array_collection_ops.kt:42:16
-	_t9 := len(xs)
+	_t7 := len(xs)
 //line array_collection_ops.kt:42:16
-	for i_2 := 0; i_2 < _t9; i_2++ {
+	for i_2 := 0; i_2 < _t7; i_2++ {
 //line array_collection_ops.kt:42:16
 		result_11 = append(result_11, xs[len(xs)-1-i_2])
 	}

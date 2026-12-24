@@ -38,13 +38,14 @@ func Read(path string) *string {
 //line nullable_arrays.kt:11:37
 		_t2 = _t1.Value()
 	}
+//line nullable_arrays.kt:11:5
+	data := _t2
 //line nullable_arrays.kt:11:16
-	if _t2 == nil {
+	if data == nil {
 //line nullable_arrays.kt:11:52
 		return nil
 	}
-//line nullable_arrays.kt:11:5
-	data := _t2
+//line nullable_arrays.kt:12:5
 	return rt.Ptr(rt.DecodeToString(data))
 }
 

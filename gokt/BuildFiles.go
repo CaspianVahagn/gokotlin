@@ -129,25 +129,21 @@ func (bf *BuildFilesType) AddToBlock(text string, lines []string, file string, i
 		return NewTextEdit(sb.String(), true, nil)
 	}
 	if len(begins) != 1 || len(ends) != 1 || begins[0] > ends[0] {
-		_t2 := file + ": the markers `// gokt:projects begin` and `// gokt:projects end` are not one pair in this order, so gokt does not edit it; add by hand:\n"
+		joined := new(strings.Builder)
 //line ../../../src/main/kotlin/BuildFiles.kt:51:164
-		result := ""
+		_t2 := len(lines)
 //line ../../../src/main/kotlin/BuildFiles.kt:51:164
-		_t3 := len(lines)
-//line ../../../src/main/kotlin/BuildFiles.kt:51:164
-		for i_1 := 0; i_1 < _t3; i_1++ {
+		for i_1 := 0; i_1 < _t2; i_1++ {
 //line ../../../src/main/kotlin/BuildFiles.kt:51:164
 			if i_1 > 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:51:164
-				result += "\n"
+				joined.WriteString("\n")
 			}
 //line ../../../src/main/kotlin/BuildFiles.kt:51:164
-			_t4 := lines[i_1]
-//line ../../../src/main/kotlin/BuildFiles.kt:51:164
-			result = result + "  " + _t4
+			joined.WriteString("  " + lines[i_1])
 		}
 //line ../../../src/main/kotlin/BuildFiles.kt:51:13
-		return NewTextEdit(text, false, rt.Ptr(_t2+result))
+		return NewTextEdit(text, false, rt.Ptr(file+": the markers `// gokt:projects begin` and `// gokt:projects end` are not one pair in this order, so gokt does not edit it; add by hand:\n"+joined.String()))
 	}
 	end := ends[0]
 	indent := bf.leading(all[end])
@@ -162,9 +158,9 @@ func (bf *BuildFilesType) AddToBlock(text string, lines []string, file string, i
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:56:9
 	out := []string{}
-	_t5 := len(all)
+	_t3 := len(all)
 //line ../../../src/main/kotlin/BuildFiles.kt:57:9
-	for i := 0; i < _t5; i++ {
+	for i := 0; i < _t3; i++ {
 		if i == end {
 //line ../../../src/main/kotlin/BuildFiles.kt:58:27
 			for _, l := range lines {
@@ -175,21 +171,7 @@ func (bf *BuildFilesType) AddToBlock(text string, lines []string, file string, i
 //line ../../../src/main/kotlin/BuildFiles.kt:59:17
 		out = append(out, all[i])
 	}
-	result_1 := ""
-//line ../../../src/main/kotlin/BuildFiles.kt:61:29
-	_t6 := len(out)
-//line ../../../src/main/kotlin/BuildFiles.kt:61:29
-	for i_2 := 0; i_2 < _t6; i_2++ {
-//line ../../../src/main/kotlin/BuildFiles.kt:61:29
-		if i_2 > 0 {
-//line ../../../src/main/kotlin/BuildFiles.kt:61:29
-			result_1 += "\n"
-		}
-//line ../../../src/main/kotlin/BuildFiles.kt:61:29
-		result_1 += out[i_2]
-	}
-//line ../../../src/main/kotlin/BuildFiles.kt:61:9
-	return NewTextEdit(result_1, true, nil)
+	return NewTextEdit(strings.Join(out, "\n"), true, nil)
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:64:5
@@ -239,22 +221,8 @@ func (bf *BuildFilesType) NormalizeDir(path string) string {
 			parts = append(parts, it)
 		}
 	}
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-	result_1 := ""
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-	_t2 := len(parts)
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-		if i > 0 {
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-			result_1 += "/"
-		}
-//line ../../../src/main/kotlin/BuildFiles.kt:79:28
-		result_1 += parts[i]
-	}
 //line ../../../src/main/kotlin/BuildFiles.kt:79:9
-	joined := result_1
+	joined := strings.Join(parts, "/")
 	var absolute string
 //line ../../../src/main/kotlin/BuildFiles.kt:80:28
 	if strings.HasPrefix(p, "/") {
@@ -459,14 +427,13 @@ func (bf *BuildFilesType) cutGoInt(s string) (string, string, bool) {
 //line ../../../src/main/kotlin/BuildFiles.kt:143:13
 func (bf *BuildFilesType) parseGoVersion(v string) []string {
 	invalid := []string{"", "", "", "", ""}
-	_t1 := rt.MakePairOk[string, string](bf.cutGoInt(v))
+	major := rt.MakePairOk[string, string](bf.cutGoInt(v))
 //line ../../../src/main/kotlin/BuildFiles.kt:145:21
-	if _t1 == nil {
+	if major == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:145:36
 		return invalid
 	}
-//line ../../../src/main/kotlin/BuildFiles.kt:145:9
-	major := _t1
+//line ../../../src/main/kotlin/BuildFiles.kt:146:13
 	if len(major.Second) == 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:146:37
 		return []string{major.First, "0", "0", "", ""}
@@ -476,44 +443,42 @@ func (bf *BuildFilesType) parseGoVersion(v string) []string {
 //line ../../../src/main/kotlin/BuildFiles.kt:147:37
 		return invalid
 	}
+//line ../../../src/main/kotlin/BuildFiles.kt:148:9
+	minor := rt.MakePairOk[string, string](bf.cutGoInt(major.Second[1:]))
 //line ../../../src/main/kotlin/BuildFiles.kt:148:21
-	_t2 := rt.MakePairOk[string, string](bf.cutGoInt(major.Second[1:]))
-//line ../../../src/main/kotlin/BuildFiles.kt:148:21
-	if _t2 == nil {
+	if minor == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:148:60
 		return invalid
 	}
-//line ../../../src/main/kotlin/BuildFiles.kt:148:9
-	minor := _t2
+//line ../../../src/main/kotlin/BuildFiles.kt:149:9
 	rest := minor.Second
 	if len(rest) == 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:150:49
-		_t3 := major.First
+		_t1 := major.First
 //line ../../../src/main/kotlin/BuildFiles.kt:150:62
-		_t4 := minor.First
+		_t2 := minor.First
 //line ../../../src/main/kotlin/BuildFiles.kt:150:69
-		var _t5 string
+		var _t3 string
 //line ../../../src/main/kotlin/BuildFiles.kt:150:73
 		if bf.compareGoInt(minor.First, "21") < 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:150:110
-			_t5 = "0"
+			_t3 = "0"
 		} else {
 //line ../../../src/main/kotlin/BuildFiles.kt:150:119
-			_t5 = ""
+			_t3 = ""
 		}
 //line ../../../src/main/kotlin/BuildFiles.kt:150:29
-		return []string{_t3, _t4, _t5, "", ""}
+		return []string{_t1, _t2, _t3, "", ""}
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:151:13
 	if strutil.CharAt(rest, 0) == '.' {
-		_t6 := rt.MakePairOk[string, string](bf.cutGoInt(rest[1:]))
+		patch := rt.MakePairOk[string, string](bf.cutGoInt(rest[1:]))
 //line ../../../src/main/kotlin/BuildFiles.kt:152:25
-		if _t6 == nil {
+		if patch == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:152:56
 			return invalid
 		}
-//line ../../../src/main/kotlin/BuildFiles.kt:152:13
-		patch := _t6
+//line ../../../src/main/kotlin/BuildFiles.kt:153:24
 		if len(patch.Second) == 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:153:48
 			return []string{major.First, minor.First, patch.First, "", ""}
@@ -541,15 +506,14 @@ func (bf *BuildFilesType) parseGoVersion(v string) []string {
 //line ../../../src/main/kotlin/BuildFiles.kt:163:29
 		return []string{major.First, minor.First, "", kind, ""}
 	}
+//line ../../../src/main/kotlin/BuildFiles.kt:164:9
+	pre := rt.MakePairOk[string, string](bf.cutGoInt(rest))
 //line ../../../src/main/kotlin/BuildFiles.kt:164:19
-	_t7 := rt.MakePairOk[string, string](bf.cutGoInt(rest))
-//line ../../../src/main/kotlin/BuildFiles.kt:164:19
-	if _t7 == nil {
+	if pre == nil {
 //line ../../../src/main/kotlin/BuildFiles.kt:164:37
 		return invalid
 	}
-//line ../../../src/main/kotlin/BuildFiles.kt:164:9
-	pre := _t7
+//line ../../../src/main/kotlin/BuildFiles.kt:165:20
 	if len(pre.Second) == 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:165:42
 		return []string{major.First, minor.First, "", kind, pre.First}
@@ -595,54 +559,36 @@ func (bf *BuildFilesType) GoWorkGo(text string, version string) *TextEdit {
 //line ../../../src/main/kotlin/BuildFiles.kt:177:13
 		at := strutil.IndexFrom(line, have, strings.Index(line, "go ")+3)
 		lines[i] = line[0:at] + version + line[at+len(have):]
-		result := ""
-//line ../../../src/main/kotlin/BuildFiles.kt:179:35
-		_t3 := len(lines)
-//line ../../../src/main/kotlin/BuildFiles.kt:179:35
-		for i_1 := 0; i_1 < _t3; i_1++ {
-//line ../../../src/main/kotlin/BuildFiles.kt:179:35
-			if i_1 > 0 {
-//line ../../../src/main/kotlin/BuildFiles.kt:179:35
-				result += "\n"
-			}
-//line ../../../src/main/kotlin/BuildFiles.kt:179:35
-			result += lines[i_1]
-		}
-//line ../../../src/main/kotlin/BuildFiles.kt:179:13
-		return NewTextEdit(result, true, nil)
+		return NewTextEdit(strings.Join(lines, "\n"), true, nil)
 	}
 	nl := bf.newline(text)
-	_t4 := "go " + version + nl
-//line ../../../src/main/kotlin/BuildFiles.kt:182:45
-	var _t5 string
+	var _t3 string
 //line ../../../src/main/kotlin/BuildFiles.kt:182:49
 	if strutil.IsBlank(text) {
 //line ../../../src/main/kotlin/BuildFiles.kt:182:65
-		_t5 = ""
+		_t3 = ""
 	} else {
 //line ../../../src/main/kotlin/BuildFiles.kt:182:73
-		_t5 = nl
+		_t3 = nl
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:182:9
-	return NewTextEdit(_t4+_t5+text, true, nil)
+	return NewTextEdit("go "+version+nl+_t3+text, true, nil)
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:185:5
 func (bf *BuildFilesType) NewGoWork(template string, goVersion string, dirs []string) string {
 	_t1 := strings.ReplaceAll(template, "@@GO@@", goVersion)
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
-	result := ""
+	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
 	_t2 := len(dirs)
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
 	for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
-		_t3 := dirs[i]
-//line ../../../src/main/kotlin/BuildFiles.kt:186:72
-		result = result + "use " + _t3 + "\n"
+		joined.WriteString("use " + dirs[i] + "\n")
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:186:105
-	return strings.ReplaceAll(_t1, "@@USES@@", result)
+	return strings.ReplaceAll(_t1, "@@USES@@", joined.String())
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:188:5
@@ -734,21 +680,7 @@ func (bf *BuildFilesType) YamlDependency(text string, path string, file string) 
 //line ../../../src/main/kotlin/BuildFiles.kt:235:13
 		out[key] = "dependencies:" + _t2 + cr
 		out = slices.Insert(out, key+1, "  "+item+cr)
-		result := ""
-//line ../../../src/main/kotlin/BuildFiles.kt:237:33
-		_t3 := len(out)
-//line ../../../src/main/kotlin/BuildFiles.kt:237:33
-		for i_1 := 0; i_1 < _t3; i_1++ {
-//line ../../../src/main/kotlin/BuildFiles.kt:237:33
-			if i_1 > 0 {
-//line ../../../src/main/kotlin/BuildFiles.kt:237:33
-				result += "\n"
-			}
-//line ../../../src/main/kotlin/BuildFiles.kt:237:33
-			result += out[i_1]
-		}
-//line ../../../src/main/kotlin/BuildFiles.kt:237:13
-		return NewTextEdit(result, true, nil)
+		return NewTextEdit(strings.Join(out, "\n"), true, nil)
 	}
 	if strutil.IsNotBlank(value) {
 		return NewTextEdit(text, false, rt.Ptr(file+":"+strconv.Itoa(key+1)+": `dependencies:` holds '"+strutil.Trim(value)+`', which gokt does not rewrite; make it a list of items and add by hand:
@@ -786,17 +718,17 @@ func (bf *BuildFilesType) YamlDependency(text string, path string, file string) 
 //line ../../../src/main/kotlin/BuildFiles.kt:262:27
 		text_1 := t
 //line ../../../src/main/kotlin/BuildFiles.kt:262:27
-		var _t4 string
+		var _t3 string
 //line ../../../src/main/kotlin/BuildFiles.kt:262:27
 		if strings.HasPrefix(text_1, "-") {
 //line ../../../src/main/kotlin/BuildFiles.kt:262:27
-			_t4 = text_1[len("-"):]
+			_t3 = text_1[len("-"):]
 		} else {
 //line ../../../src/main/kotlin/BuildFiles.kt:262:27
-			_t4 = text_1
+			_t3 = text_1
 		}
 //line ../../../src/main/kotlin/BuildFiles.kt:262:13
-		field := strutil.Trim(_t4)
+		field := strutil.Trim(_t3)
 		if strings.HasPrefix(field, "path:") && bf.NormalizeDir(rt.MakePair[string, string](bf.SplitComment(field[5:])).First) == want {
 //line ../../../src/main/kotlin/BuildFiles.kt:263:108
 			return NewTextEdit(text, false, nil)
@@ -814,35 +746,19 @@ func (bf *BuildFilesType) YamlDependency(text string, path string, file string) 
 //line ../../../src/main/kotlin/BuildFiles.kt:267:64
 		itemCr = cr
 	}
-//line ../../../src/main/kotlin/BuildFiles.kt:268:17
-	_t5 := last + 1
 //line ../../../src/main/kotlin/BuildFiles.kt:268:38
-	var _t6 int
+	var _t4 int
 //line ../../../src/main/kotlin/BuildFiles.kt:268:42
 	if indent < 0 {
 //line ../../../src/main/kotlin/BuildFiles.kt:268:54
-		_t6 = 2
+		_t4 = 2
 	} else {
 //line ../../../src/main/kotlin/BuildFiles.kt:268:61
-		_t6 = indent
+		_t4 = indent
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:268:13
-	out = slices.Insert(out, _t5, strings.Repeat(" ", _t6)+item+itemCr)
-	result_1 := ""
-//line ../../../src/main/kotlin/BuildFiles.kt:269:29
-	_t7 := len(out)
-//line ../../../src/main/kotlin/BuildFiles.kt:269:29
-	for i_2 := 0; i_2 < _t7; i_2++ {
-//line ../../../src/main/kotlin/BuildFiles.kt:269:29
-		if i_2 > 0 {
-//line ../../../src/main/kotlin/BuildFiles.kt:269:29
-			result_1 += "\n"
-		}
-//line ../../../src/main/kotlin/BuildFiles.kt:269:29
-		result_1 += out[i_2]
-	}
-//line ../../../src/main/kotlin/BuildFiles.kt:269:9
-	return NewTextEdit(result_1, true, nil)
+	out = slices.Insert(out, last+1, strings.Repeat(" ", _t4)+item+itemCr)
+	return NewTextEdit(strings.Join(out, "\n"), true, nil)
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:272:5

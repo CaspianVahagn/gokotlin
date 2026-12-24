@@ -42,9 +42,7 @@ func (r *Registry[K]) Add(k K) {
 	}
 //line generic_class_key_comparable.kt:9:9
 	r.counts[k] = _t2 + 1
-	_t3 := r.order
-//line generic_class_key_comparable.kt:10:15
-	*_t3 = append(*_t3, k)
+	*r.order = append(*r.order, k)
 }
 
 //line generic_class_key_comparable.kt:13:5

@@ -32,7 +32,7 @@ class IntrinsicException(message: String) : Exception(message)
  * without a value (`delete(m, k)`). A target that is only a (qualified)
  * function name is a call with all arguments (`fmt.Println` is `fmt.Println($*)`).
  */
-class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null, val unitTarget: String? = null, val equalsTarget: String? = null) {
+class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null, val unitTarget: String? = null, val equalsTarget: String? = null, val scalarTarget: String? = null) {
     // `ctx` alone is the context of the calling suspend function (a value, `goContext()` of P-34), not a function to call
     val target: String = if (target != "ctx" && FUNCTION_NAME.matches(target)) "$target($*)" else target
 
@@ -73,6 +73,9 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
     /** The spec to use when the elements of the receiver do not compare with Go's `==` (see `GoIntrinsic.equalsTarget`, P-176): [equalsTarget] as the target. */
     fun forEquals(): IntrinsicSpec = if (equalsTarget == null) this else IntrinsicSpec(equalsTarget, into, statement)
 
+    /** The spec to use when the elements of the receiver hold no pointer (see `GoIntrinsic.scalarTarget`, P-477): [scalarTarget] as the target. */
+    fun forScalar(): IntrinsicSpec = if (scalarTarget == null) this else IntrinsicSpec(scalarTarget, into, statement)
+
     val isStatement: Boolean get() = into != null || statement
 
     /**
@@ -83,7 +86,7 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
      * never one too few.
      */
     val isCallFree: Boolean by lazy {
-        !isStatement && listOfNotNull(target, refTarget, unorderedTarget, unitTarget, equalsTarget).all { form ->
+        !isStatement && listOfNotNull(target, refTarget, unorderedTarget, unitTarget, equalsTarget, scalarTarget).all { form ->
             val toks = runCatching { IntrinsicLexer.lex(if (form != "ctx" && FUNCTION_NAME.matches(form)) "$form(\$*)" else form) }.getOrNull() ?: return@all false
             toks.withIndex().none { (i, t) ->
                 (t is Tok.Op && t.text == "<-") || (t is Tok.Op && t.text == "(" && i > 0 && toks[i - 1].let { b ->

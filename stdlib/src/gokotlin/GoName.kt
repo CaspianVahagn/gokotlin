@@ -34,6 +34,7 @@ package gokotlin
  * - [nonNull]: the value results (0-based, comma separated; `0` for a field or variable) that the stub declares non-null although Go may hand back `nil` there (P-160, ADR-0048): the `T` of a
  *   `(T, error)` result, a symbol of `bind.nonNull` in `gokt.yaml` (`context.Background`), a defined func type that a function of its own package makes (`progress.WithWidth`). The call checks each of
  *   them on the Go value, so that a `nil` is a `NullPointerException` at the call (naming the Go declaration), not a nil dereference later. Empty: nothing to check.
+ * - [underlying]: the underlying type (`int64`) of the class of a defined Go number, string or bool type (`time.Duration`, P-472): the compiler hashes a value as that type.
  */
 @Target(
     AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR,
@@ -51,6 +52,7 @@ public annotation class GoName(
     val typeParams: String = "",
     val pkgName: String = "",
     val nonNull: String = "",
+    val underlying: String = "",
 )
 
 /**

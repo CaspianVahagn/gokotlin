@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -186,7 +187,7 @@ func Lam[T any](t T) string {
 //line type_param_value_to_any.kt:61:1
 func Varargs[T any](xs ...any) string {
 //line type_param_value_to_any.kt:61:47
-	result := ""
+	joined := new(strings.Builder)
 //line type_param_value_to_any.kt:61:47
 	_t1 := len(xs)
 //line type_param_value_to_any.kt:61:47
@@ -194,15 +195,13 @@ func Varargs[T any](xs ...any) string {
 //line type_param_value_to_any.kt:61:47
 		if i > 0 {
 //line type_param_value_to_any.kt:61:47
-			result += " "
+			joined.WriteString(" ")
 		}
 //line type_param_value_to_any.kt:61:47
-		_t2 := xs[i]
-//line type_param_value_to_any.kt:61:47
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(xs[i]))
 	}
 //line type_param_value_to_any.kt:61:81
-	return result
+	return joined.String()
 }
 
 //line type_param_value_to_any.kt:63:1

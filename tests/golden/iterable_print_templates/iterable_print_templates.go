@@ -87,10 +87,8 @@ func (b *Bag) Iterator() rt.Iterator[*Sq] {
 
 //line iterable_print_templates.kt:20:5
 func (b *Bag) Add(s *Sq) {
-//line iterable_print_templates.kt:20:22
-	_t1 := b.items
 //line iterable_print_templates.kt:20:28
-	*_t1 = append(*_t1, s)
+	*b.items = append(*b.items, s)
 }
 
 //line iterable_print_templates.kt:21:14

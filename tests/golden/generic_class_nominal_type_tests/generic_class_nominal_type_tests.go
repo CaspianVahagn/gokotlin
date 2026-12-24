@@ -391,29 +391,9 @@ func (d *Duo[A, B]) String() string {
 //line generic_class_nominal_type_tests.kt:50:1
 func (d *Duo[A, B]) HashCode() int {
 //line generic_class_nominal_type_tests.kt:50:1
-	var result int
+	result := rt.HashCodeNulls(d.A, rt.NullsAll)
 //line generic_class_nominal_type_tests.kt:50:1
-	if rt.IsNil(d.A) {
-//line generic_class_nominal_type_tests.kt:50:1
-		result = 0
-	} else {
-//line generic_class_nominal_type_tests.kt:50:1
-		result = rt.HashCodeNulls(d.A, rt.NullsAll)
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	_t1 := result * 31
-//line generic_class_nominal_type_tests.kt:50:1
-	var _t2 int
-//line generic_class_nominal_type_tests.kt:50:1
-	if rt.IsNil(d.B) {
-//line generic_class_nominal_type_tests.kt:50:1
-		_t2 = 0
-	} else {
-//line generic_class_nominal_type_tests.kt:50:1
-		_t2 = rt.HashCodeNulls(d.B, rt.NullsAll)
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashCodeNulls(d.B, rt.NullsAll)
 //line generic_class_nominal_type_tests.kt:50:1
 	return result
 }
@@ -421,29 +401,9 @@ func (d *Duo[A, B]) HashCode() int {
 //line generic_class_nominal_type_tests.kt:50:1
 func (d *Duo[A, B]) Equals(other any) bool {
 //line generic_class_nominal_type_tests.kt:50:1
-	if d == other {
+	o, ok := other.(*Duo[A, B])
 //line generic_class_nominal_type_tests.kt:50:1
-		return true
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	if !rt.Is[*Duo[A, B]](other) {
-//line generic_class_nominal_type_tests.kt:50:1
-		return false
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	_t1 := other.(*Duo[A, B])
-//line generic_class_nominal_type_tests.kt:50:1
-	if !rt.EqualsNulls(d.A, _t1.A, rt.NullsAll, rt.NullsAll) {
-//line generic_class_nominal_type_tests.kt:50:1
-		return false
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	if !rt.EqualsNulls(d.B, _t1.B, rt.NullsAll, rt.NullsAll) {
-//line generic_class_nominal_type_tests.kt:50:1
-		return false
-	}
-//line generic_class_nominal_type_tests.kt:50:1
-	return true
+	return ok && (d == o || rt.EqualsNulls(d.A, o.A, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(d.B, o.B, rt.NullsAll, rt.NullsAll))
 }
 
 //line generic_class_nominal_type_tests.kt:50:1

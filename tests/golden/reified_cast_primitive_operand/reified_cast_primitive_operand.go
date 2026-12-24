@@ -152,20 +152,18 @@ func main() {
 //line reified_cast_primitive_operand.kt:63:15
 		_t1 = "no"
 	}
-//line reified_cast_primitive_operand.kt:63:13
-	_t2 := _t1 + " "
 //line reified_cast_primitive_operand.kt:63:38
-	var _t3 string
+	var _t2 string
 //line reified_cast_primitive_operand.kt:63:38
 	if false {
 //line reified_cast_primitive_operand.kt:63:38
-		_t3 = "yes"
+		_t2 = "yes"
 	} else {
 //line reified_cast_primitive_operand.kt:63:38
-		_t3 = "no"
+		_t2 = "no"
 	}
 //line reified_cast_primitive_operand.kt:63:5
-	fmt.Println(_t2 + _t3)
+	fmt.Println(_t1 + " " + _t2)
 	Attempt(`b.cast<Int>("x")`, func() any {
 //line reified_cast_primitive_operand.kt:64:53
 		return rt.As[int]("x", "kotlin.Int")
@@ -203,33 +201,29 @@ func main() {
 		return rt.AnyOrNil(rt.AsPtrOrNilCast[int]("x", "kotlin.Int"))
 	})
 	i := rt.Ptr(41)
-	var _t4 int
+	var _t3 int
 //line reified_cast_primitive_operand.kt:85:17
 	if i != nil {
 //line reified_cast_primitive_operand.kt:85:28
-		_t4 = *i + 1
+		_t3 = *i + 1
 	} else {
 //line reified_cast_primitive_operand.kt:85:39
-		_t4 = -1
+		_t3 = -1
 	}
 //line reified_cast_primitive_operand.kt:85:5
-	fmt.Println(_t4)
+	fmt.Println(_t3)
 	s := rt.Ptr("abc")
-	var _t5 *int
+	var _t4 *int
 //line reified_cast_primitive_operand.kt:87:16
 	if s != nil {
 //line reified_cast_primitive_operand.kt:87:16
-		_t5 = rt.Ptr(len(*s))
+		_t4 = rt.Ptr(len(*s))
 	}
 //line reified_cast_primitive_operand.kt:87:5
-	fmt.Println(rt.StrInt(_t5))
-//line reified_cast_primitive_operand.kt:89:13
-	_t6 := Next()
+	fmt.Println(rt.StrInt(_t4))
 //line reified_cast_primitive_operand.kt:89:5
-	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](_t6)))
-	_t7 := Next()
-//line reified_cast_primitive_operand.kt:90:5
-	fmt.Println(rt.StrString(rt.Ptr(_t7)))
+	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](Next())))
+	fmt.Println(rt.StrString(rt.Ptr(Next())))
 	fmt.Println(Calls)
 //line reified_cast_primitive_operand.kt:93:5
 	n := Boxed(3)

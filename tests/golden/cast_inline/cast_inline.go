@@ -239,10 +239,8 @@ func main() {
 	})
 //line cast_inline.kt:60:5
 	Report("reified as miss", func() any {
-//line cast_inline.kt:60:33
-		_t1 := NewOther()
 //line cast_inline.kt:60:54
-		return rt.As[*Text](_t1, "Text")
+		return rt.As[*Text](NewOther(), "Text")
 	})
 //line cast_inline.kt:61:5
 	Report("reified is", func() any {

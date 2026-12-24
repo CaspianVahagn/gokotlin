@@ -230,3 +230,37 @@ func TestCompareStringsOrder(t *testing.T) {
 		}
 	}
 }
+
+type reversed int
+
+func (r reversed) CompareTo(o reversed) int { return int(o - r) }
+
+// P-468: the typed helpers of a class key, a nullable one and a boxed value class, and CompareDoubles in Kotlin's order.
+func TestCompareTypedKeys(t *testing.T) {
+	nan := math.NaN()
+	one, five := reversed(1), reversed(5)
+	var none *version
+	tests := []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"class", CompareRefs(&version{5, 0}, &version{2, 0}), 3},
+		{"class equal", CompareRefs(&version{5, 1}, &version{5, 1}), 0},
+		{"null class first", CompareRefs(none, &version{2, 0}), -1},
+		{"null class second", CompareRefs(&version{2, 0}, none), 1},
+		{"both null", CompareRefs(none, none), 0},
+		{"value class", CompareBoxed(&one, &five), 4},
+		{"null value class", CompareBoxed(nil, &five), -1},
+		{"value class and null", CompareBoxed(&one, nil), 1},
+		{"both boxes null", CompareBoxed[reversed](nil, nil), 0},
+		{"NaN greatest", CompareDoubles(nan, math.Inf(1)), 1},
+		{"NaN equal", CompareDoubles(nan, nan), 0},
+		{"minus zero", CompareDoubles(math.Copysign(0, -1), 0), -1},
+	}
+	for _, tt := range tests {
+		if tt.got != tt.want {
+			t.Errorf("%s: got %d, want %d", tt.name, tt.got, tt.want)
+		}
+	}
+}

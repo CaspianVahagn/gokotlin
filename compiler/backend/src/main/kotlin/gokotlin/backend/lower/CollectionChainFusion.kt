@@ -1,5 +1,7 @@
 package gokotlin.backend.lower
 
+import org.jetbrains.kotlin.ir.symbols.IrConstructorSymbol
+import org.jetbrains.kotlin.ir.expressions.impl.IrConstructorCallImpl
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
@@ -143,6 +145,7 @@ private class FusionLib(
     val mutableMapOf: IrSimpleFunctionSymbol, val ensureCapacity: IrSimpleFunctionSymbol, val mapSet: IrSimpleFunctionSymbol, val listWithAppended: IrSimpleFunctionSymbol,
     val getOrZero: IrSimpleFunctionSymbol, val panicEmpty: IrSimpleFunctionSymbol, val panicUnsupported: IrSimpleFunctionSymbol, val progressionCount: IrSimpleFunctionSymbol,
     val minInt: IrSimpleFunctionSymbol, val maxInt: IrSimpleFunctionSymbol, val indexedValue: IrSimpleFunctionSymbol,
+    val newBuilder: IrConstructorSymbol, val builderAppend: IrSimpleFunctionSymbol, val builderText: IrSimpleFunctionSymbol,
 ) {
     companion object {
         private val PACKAGES = setOf("kotlin.collections", "kotlin.ranges", "kotlin.math", "gokotlin.internal")
@@ -154,6 +157,10 @@ private class FusionLib(
                 if (pkg !in PACKAGES) continue
                 for (d in f.declarations) if (d is IrSimpleFunction) top.getOrPut("$pkg.${d.name.asString()}") { ArrayList() } += d
             }
+            val stringBuilder = module.files.asSequence().filter { it.packageFqName.asString() == "kotlin.text" }.flatMap { it.declarations.asSequence() }
+                .filterIsInstance<IrClass>().firstOrNull { it.name.asString() == "StringBuilder" } ?: return null
+            fun builderMember(name: String, ok: (IrSimpleFunction) -> Boolean = { true }): IrSimpleFunctionSymbol? =
+                stringBuilder.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == name && ok(it) }?.symbol
             fun one(key: String, ok: (IrSimpleFunction) -> Boolean = { true }): IrSimpleFunctionSymbol? = top[key]?.firstOrNull(ok)?.symbol
             fun regular(f: IrSimpleFunction) = f.parameters.filter { it.kind == IrParameterKind.Regular }
             fun ext(f: IrSimpleFunction) = f.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.type?.classOrNull?.owner?.kotlinFqName?.asString()
@@ -173,6 +180,9 @@ private class FusionLib(
                 one("kotlin.math.min") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
                 one("kotlin.math.max") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
                 one("gokotlin.internal.indexedValue") ?: return null,
+                stringBuilder.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.parameters.isEmpty() }?.symbol ?: return null,
+                builderMember("append") { it.parameters.size == 2 && it.parameters[1].type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.String" && !it.parameters[1].type.isMarkedNullable() } ?: return null,
+                builderMember("toString") ?: return null,
             )
         }
     }
@@ -522,6 +532,9 @@ private class Fusion(
         return v
     }
 
+    private fun construct(fn: IrConstructorSymbol, type: IrType, at: IrElement): IrExpression =
+        IrConstructorCallImpl.fromSymbolOwner(at.startOffset, at.endOffset, type, fn)
+
     private fun call(fn: IrSimpleFunctionSymbol, type: IrType, at: IrElement, typeArgs: List<IrType>, vararg args: IrExpression?, origin: IrStatementOrigin? = null): IrCall {
         val c = IrCallImpl(at.startOffset, at.endOffset, type, fn, typeArgs.size, origin, null)
         typeArgs.forEachIndexed { i, t -> c.typeArguments[i] = t }
@@ -582,6 +595,10 @@ private class Fusion(
             ?: error("no plus on ${a.type}")
         return call(f.symbol, a.type, at, emptyList(), a, bv, origin = IrStatementOrigin.PLUS)
     }
+
+    /** `builder.append(text)` of a `StringBuilder` as a statement. */
+    private fun append(builder: IrVariable, text: IrExpression, at: IrElement): IrExpression =
+        coerce(call(lib.builderAppend, builder.type, at, emptyList(), get(builder, at), text))
 
     private fun increment(v: IrVariable, at: IrElement) = set(v, plus(get(v, at), const(1, at), at), at, IrStatementOrigin.POSTFIX_INCR)
 
@@ -870,8 +887,11 @@ private class Fusion(
                 // G7: a separator that is no constant and no read is evaluated once, before the loop (it passed the gate: the order is free)
                 val sep0 = t.args[0]
                 if (sep0 != null && sep0 !is IrConst && sep0 !is IrGetValue) separator = decl(variable(outerName("separator", generic = true), sep0.type, sep0, at, isVar = false))
+                // P-469: the text is built in a `strings.Builder`, so the loop is linear in the length of the result
                 val prefix = t.args[1] ?: defaultArg(t, 1)
-                val r = decl(variable(outerName("result", generic = true), b.stringType, prefix, at, isVar = true))
+                val builder = lib.newBuilder.owner.returnType
+                val r = decl(variable(outerName("result", generic = true), builder, construct(lib.newBuilder, builder, at), at, isVar = false))
+                if (!(prefix is IrConst && prefix.value == "")) pre += append(r, prefix, at)
                 // `joinToString("")`: no separator, so no flag for the first element
                 Acc(r, if (noSeparator(t)) null else decl(variable(outerName("first", generic = true), b.booleanType, bool(true, at), at, isVar = true)))
             }
@@ -909,7 +929,8 @@ private class Fusion(
             }
             FusionKind.JOIN -> {
                 val postfix = t.args[2] ?: defaultArg(t, 2)
-                if (postfix is IrConst && postfix.value == "") get(acc.main!!, at) else plus(get(acc.main!!, at), postfix, at)
+                val text = call(lib.builderText, b.stringType, at, emptyList(), get(acc.main!!, at))
+                if (postfix is IrConst && postfix.value == "") text else plus(text, postfix, at)
             }
             FusionKind.FOR_EACH -> null
             else -> error("not a terminal: ${t.kind}")
@@ -1039,11 +1060,12 @@ private class Fusion(
             FusionKind.JOIN -> {
                 val sep = separator?.let { get(it, at) } ?: (t.args[0] ?: defaultArg(t, 0)).deepCopyWithSymbols(fn)
                 if (acc.flag != null) {
-                    out += ifThen(not(get(acc.flag, at), at), listOf(set(acc.main!!, plus(get(acc.main, at), sep, at), at, IrStatementOrigin.PLUSEQ)), at)
+                    out += ifThen(not(get(acc.flag, at), at), listOf(append(acc.main!!, sep, at)), at)
                     out += set(acc.flag, bool(false, at), at)
                 }
-                val text = if (t.lambda != null) apply(t, listOf(value), out) else read(value, at)
-                out += set(acc.main!!, plus(get(acc.main, at), text, at), at, IrStatementOrigin.PLUSEQ)
+                // an element that is no `String` is its template text, `"" + it`
+                val text = if (t.lambda != null) apply(t, listOf(value), out) else read(value, at).let { if (it.type == b.stringType) it else plus(stringConst("", at), it, at) }
+                out += append(acc.main!!, text, at)
             }
             FusionKind.ASSOCIATE_BY, FusionKind.ASSOCIATE_WITH -> {
                 val v = asVar(value, t.fn!!.parameters[0].name.asString(), out, at)

@@ -39,22 +39,8 @@ var joinedNames = [...]string{"A", "B"}
 var joinedAS = func() string {
 //line enum_entry_computed_args.kt:13:24
 	_t1 := []string{"x", "y"}
-//line enum_entry_computed_args.kt:13:24
-	result := ""
-//line enum_entry_computed_args.kt:13:24
-	_t2 := len(_t1)
-//line enum_entry_computed_args.kt:13:24
-	for i := 0; i < _t2; i++ {
-//line enum_entry_computed_args.kt:13:24
-		if i > 0 {
-//line enum_entry_computed_args.kt:13:24
-			result += "+"
-		}
-//line enum_entry_computed_args.kt:13:24
-		result += _t1[i]
-	}
 //line enum_entry_computed_args.kt:13:6
-	return result
+	return strings.Join(_t1, "+")
 //line enum_entry_computed_args.kt:13:6
 }()
 
@@ -76,16 +62,7 @@ func (j Joined) S() string {
 //line enum_entry_computed_args.kt:12:1
 func JoinedValueOf(name string) Joined {
 //line enum_entry_computed_args.kt:12:1
-	switch name {
-	case "A":
-//line enum_entry_computed_args.kt:12:1
-		return JoinedA
-	case "B":
-//line enum_entry_computed_args.kt:12:1
-		return JoinedB
-	}
-//line enum_entry_computed_args.kt:12:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Joined."+name), nil))
+	return Joined(rt.EnumOrdinal(joinedNames[:], name, "Joined"))
 }
 
 //line enum_entry_computed_args.kt:18:1
@@ -105,19 +82,8 @@ var opNames = [...]string{"ADD", "SUB"}
 
 //line enum_entry_computed_args.kt:19:5
 var opAddSym = func() string {
-//line enum_entry_computed_args.kt:19:26
-	_t1 := []string{"+", "+"}
-//line enum_entry_computed_args.kt:19:26
-	result := ""
-//line enum_entry_computed_args.kt:19:26
-	_t2 := len(_t1)
-//line enum_entry_computed_args.kt:19:26
-	for i := 0; i < _t2; i++ {
-//line enum_entry_computed_args.kt:19:26
-		result += _t1[i]
-	}
 //line enum_entry_computed_args.kt:19:5
-	return result
+	return strings.Join([]string{"+", "+"}, "")
 //line enum_entry_computed_args.kt:19:5
 }()
 
@@ -164,16 +130,7 @@ func opSubApply(o Op, a int, b int) int {
 //line enum_entry_computed_args.kt:18:1
 func OpValueOf(name string) Op {
 //line enum_entry_computed_args.kt:18:1
-	switch name {
-	case "ADD":
-//line enum_entry_computed_args.kt:18:1
-		return OpAdd
-	case "SUB":
-//line enum_entry_computed_args.kt:18:1
-		return OpSub
-	}
-//line enum_entry_computed_args.kt:18:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Op."+name), nil))
+	return Op(rt.EnumOrdinal(opNames[:], name, "Op"))
 }
 
 //line enum_entry_computed_args.kt:31:1
@@ -208,22 +165,8 @@ var mixedFirstN, mixedFirstText, mixedFirstFlag = func() (int, string, bool) {
 //line enum_entry_computed_args.kt:32:45
 		result = append(result, strings.ToUpper(it))
 	}
-//line enum_entry_computed_args.kt:32:68
-	result_1 := ""
-//line enum_entry_computed_args.kt:32:68
-	_t3 := len(result)
-//line enum_entry_computed_args.kt:32:68
-	for i := 0; i < _t3; i++ {
-//line enum_entry_computed_args.kt:32:68
-		if i > 0 {
-//line enum_entry_computed_args.kt:32:68
-			result_1 += "-"
-		}
-//line enum_entry_computed_args.kt:32:68
-		result_1 += result[i]
-	}
 //line enum_entry_computed_args.kt:32:10
-	return _t1, result_1, true
+	return _t1, strings.Join(result, "-"), true
 //line enum_entry_computed_args.kt:32:10
 }()
 
@@ -360,28 +303,7 @@ func mixedFifthDescribe(m Mixed) string {
 //line enum_entry_computed_args.kt:31:1
 func MixedValueOf(name string) Mixed {
 //line enum_entry_computed_args.kt:31:1
-	switch name {
-	case "FIRST":
-//line enum_entry_computed_args.kt:31:1
-		return MixedFirst
-	case "SECOND":
-//line enum_entry_computed_args.kt:31:1
-		return MixedSecond
-	case "THIRD":
-//line enum_entry_computed_args.kt:31:1
-		return MixedThird
-	case "FOURTH":
-//line enum_entry_computed_args.kt:31:1
-		return MixedFourth
-	case "FIFTH":
-//line enum_entry_computed_args.kt:31:1
-		return MixedFifth
-	case "PLAIN":
-//line enum_entry_computed_args.kt:31:1
-		return MixedPlain
-	}
-//line enum_entry_computed_args.kt:31:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Mixed."+name), nil))
+	return Mixed(rt.EnumOrdinal(mixedNames[:], name, "Mixed"))
 }
 
 //line enum_entry_computed_args.kt:53:1
@@ -405,7 +327,7 @@ var chainAllLabel = func() string {
 //line enum_entry_computed_args.kt:56:22
 	_t1 := []Chain{ChainA, ChainB}
 //line enum_entry_computed_args.kt:56:22
-	result := ""
+	joined := new(strings.Builder)
 //line enum_entry_computed_args.kt:56:22
 	_t2 := len(_t1)
 //line enum_entry_computed_args.kt:56:22
@@ -413,15 +335,15 @@ var chainAllLabel = func() string {
 //line enum_entry_computed_args.kt:56:22
 		if i > 0 {
 //line enum_entry_computed_args.kt:56:22
-			result += "|"
+			joined.WriteString("|")
 		}
 //line enum_entry_computed_args.kt:56:22
 		_t3 := _t1[i]
 //line enum_entry_computed_args.kt:56:22
-		result += strings.ToLower(_t3.String())
+		joined.WriteString(strings.ToLower(_t3.String()))
 	}
 //line enum_entry_computed_args.kt:56:8
-	return result
+	return joined.String()
 //line enum_entry_computed_args.kt:56:8
 }()
 
@@ -443,19 +365,7 @@ func (c Chain) Label() string {
 //line enum_entry_computed_args.kt:53:1
 func ChainValueOf(name string) Chain {
 //line enum_entry_computed_args.kt:53:1
-	switch name {
-	case "A":
-//line enum_entry_computed_args.kt:53:1
-		return ChainA
-	case "B":
-//line enum_entry_computed_args.kt:53:1
-		return ChainB
-	case "ALL":
-//line enum_entry_computed_args.kt:53:1
-		return ChainAll
-	}
-//line enum_entry_computed_args.kt:53:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Chain."+name), nil))
+	return Chain(rt.EnumOrdinal(chainNames[:], name, "Chain"))
 }
 
 //line enum_entry_computed_args.kt:60:1
@@ -510,13 +420,7 @@ func (n Named) B() int {
 //line enum_entry_computed_args.kt:60:1
 func NamedValueOf(name string) Named {
 //line enum_entry_computed_args.kt:60:1
-	switch name {
-	case "X":
-//line enum_entry_computed_args.kt:60:1
-		return NamedX
-	}
-//line enum_entry_computed_args.kt:60:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Named."+name), nil))
+	return Named(rt.EnumOrdinal(namedNames[:], name, "Named"))
 }
 
 //line enum_entry_computed_args.kt:65:1
@@ -549,20 +453,11 @@ var unit2KbParts = func() []string {
 //line enum_entry_computed_args.kt:66:7
 }()
 
-var unit2KbLabel, unit2KbSize = func() (string, int) {
+var unit2KbLabel = func() string {
 //line enum_entry_computed_args.kt:68:40
 	parts := unit2KbParts
-//line enum_entry_computed_args.kt:68:51
-	result := ""
-//line enum_entry_computed_args.kt:68:51
-	_t1 := len(parts)
-//line enum_entry_computed_args.kt:68:51
-	for i := 0; i < _t1; i++ {
-//line enum_entry_computed_args.kt:68:51
-		result += parts[i]
-	}
 //line enum_entry_computed_args.kt:68:40
-	return result, len(parts)
+	return strings.Join(parts, "")
 //line enum_entry_computed_args.kt:68:40
 }()
 
@@ -570,7 +465,7 @@ var unit2KbLabel, unit2KbSize = func() (string, int) {
 var unit2Label = [...]string{unit2KbLabel}
 
 //line enum_entry_computed_args.kt:65:37
-var unit2Size = [...]int{unit2KbSize}
+var unit2Size = [...]int{len(unit2KbParts)}
 
 //line enum_entry_computed_args.kt:65:1
 func (u Unit2) String() string {
@@ -593,13 +488,7 @@ func (u Unit2) Size() int {
 //line enum_entry_computed_args.kt:65:1
 func Unit2ValueOf(name string) Unit2 {
 //line enum_entry_computed_args.kt:65:1
-	switch name {
-	case "KB":
-//line enum_entry_computed_args.kt:65:1
-		return Unit2Kb
-	}
-//line enum_entry_computed_args.kt:65:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Unit2."+name), nil))
+	return Unit2(rt.EnumOrdinal(unit2Names[:], name, "Unit2"))
 }
 
 //line enum_entry_computed_args.kt:71:1

@@ -50,9 +50,7 @@ func (t *TallyTest) First() {
 		panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<"+strconv.Itoa(_t2)+">"), nil))
 	}
 //line counter_test.kt:20:9
-	_t3 := t.prepared
-//line counter_test.kt:20:9
-	if !_t3 {
+	if !t.prepared {
 //line counter_test.kt:20:9
 		panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 	}
@@ -107,9 +105,7 @@ func newSharedStateTest() *sharedStateTest {
 //line counter_test.kt:42:5
 func (s *sharedStateTest) AnObjectIsUsedAsItIs() {
 	s.Runs++
-	_t1 := s.Runs >= 1
-//line counter_test.kt:44:9
-	if !_t1 {
+	if s.Runs < 1 {
 //line counter_test.kt:44:9
 		panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 	}

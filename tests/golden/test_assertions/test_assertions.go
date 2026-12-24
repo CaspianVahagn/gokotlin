@@ -106,7 +106,7 @@ func main() {
 //line test_assertions.kt:23:23
 		_t2 := NewBox(2)
 //line test_assertions.kt:23:23
-		if !rt.Equals(_t1, _t2) {
+		if !rt.EqualsRef(_t1, _t2) {
 //line test_assertions.kt:23:23
 			panic(rt.NewAssertionError(rt.Ptr("expected:<"+_t1.String()+"> but was:<"+_t2.String()+">"), nil))
 		}
@@ -167,9 +167,7 @@ func main() {
 //line test_assertions.kt:29:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:29:23
-		_t1 := 1 > 2
-//line test_assertions.kt:29:23
-		if !_t1 {
+		if 1 <= 2 {
 //line test_assertions.kt:29:23
 			panic(rt.NewAssertionError(rt.Ptr("ordering"+". expected:<true> but was:<false>"), nil))
 		}
@@ -243,7 +241,7 @@ func main() {
 				a = append(a, x_1)
 			}
 //line test_assertions.kt:39:23
-			if !rt.Equals(e_1, a) {
+			if !slices.Equal(e_1, a) {
 //line test_assertions.kt:39:23
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e_1, a)), nil))
 			}
@@ -280,7 +278,7 @@ func main() {
 				a = append(a, x_2)
 			}
 //line test_assertions.kt:40:23
-			if !rt.Equals(e_2, a) {
+			if !slices.Equal(e_2, a) {
 //line test_assertions.kt:40:23
 				panic(rt.NewAssertionError(rt.Ptr(rt.IterableDiff(e_2, a)), nil))
 			}

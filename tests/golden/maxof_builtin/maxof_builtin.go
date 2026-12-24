@@ -76,17 +76,13 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:59:16
-	_t1 := ds[0]
+	best := ds[0]
 //line maxof_builtin.kt:59:16
-	best := _t1
+	_t1 := len(ds)
 //line maxof_builtin.kt:59:16
-	_t2 := len(ds)
+	for i := 1; i < _t1; i++ {
 //line maxof_builtin.kt:59:16
-	for i := 1; i < _t2; i++ {
-//line maxof_builtin.kt:59:16
-		_t3 := ds[i]
-//line maxof_builtin.kt:59:16
-		v := _t3
+		v := ds[i]
 //line maxof_builtin.kt:59:16
 		best = max(best, v)
 	}
@@ -97,233 +93,193 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:60:16
-	_t4 := ds[0]
+	best_1 := ds[0]
 //line maxof_builtin.kt:60:16
-	best_1 := _t4
+	_t2 := len(ds)
 //line maxof_builtin.kt:60:16
-	_t5 := len(ds)
+	for i := 1; i < _t2; i++ {
 //line maxof_builtin.kt:60:16
-	for i := 1; i < _t5; i++ {
-//line maxof_builtin.kt:60:16
-		_t6 := ds[i]
-//line maxof_builtin.kt:60:16
-		v := _t6
+		v := ds[i]
 //line maxof_builtin.kt:60:16
 		best_1 = min(best_1, v)
 	}
 //line maxof_builtin.kt:60:5
 	fmt.Println(rt.FormatDouble(best_1))
-	var _t7 *float64
+	var _t3 *float64
 //line maxof_builtin.kt:61:16
 	if len(ds) != 0 {
 //line maxof_builtin.kt:61:16
-		_t8 := ds[0]
+		best := ds[0]
 //line maxof_builtin.kt:61:16
-		best := _t8
+		_t4 := len(ds)
 //line maxof_builtin.kt:61:16
-		_t9 := len(ds)
+		for i := 1; i < _t4; i++ {
 //line maxof_builtin.kt:61:16
-		for i := 1; i < _t9; i++ {
-//line maxof_builtin.kt:61:16
-			_t10 := ds[i]
-//line maxof_builtin.kt:61:16
-			v := _t10
+			v := ds[i]
 //line maxof_builtin.kt:61:16
 			best = max(best, v)
 		}
 //line maxof_builtin.kt:61:16
-		_t7 = rt.Ptr(best)
+		_t3 = rt.Ptr(best)
 	}
 //line maxof_builtin.kt:61:5
-	fmt.Println(rt.StrDouble(_t7))
-	_t11 := []float64{3.0, 1.0, 2.0}
+	fmt.Println(rt.StrDouble(_t3))
+	_t5 := []float64{3.0, 1.0, 2.0}
 //line maxof_builtin.kt:62:35
-	if len(_t11) == 0 {
+	if len(_t5) == 0 {
 //line maxof_builtin.kt:62:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:62:35
-	_t12 := _t11[0]
+	best_2 := _t5[0] * 2.0
 //line maxof_builtin.kt:62:35
-	best_2 := _t12 * 2.0
+	_t6 := len(_t5)
 //line maxof_builtin.kt:62:35
-	_t13 := len(_t11)
+	for i := 1; i < _t6; i++ {
 //line maxof_builtin.kt:62:35
-	for i := 1; i < _t13; i++ {
-//line maxof_builtin.kt:62:35
-		_t14 := _t11[i]
-//line maxof_builtin.kt:62:35
-		v := _t14 * 2.0
+		v := _t5[i] * 2.0
 //line maxof_builtin.kt:62:35
 		best_2 = max(best_2, v)
 	}
 //line maxof_builtin.kt:62:5
 	fmt.Println(rt.FormatDouble(best_2))
-	_t15 := []float64{3.0, 1.0, 2.0}
+	_t7 := []float64{3.0, 1.0, 2.0}
 //line maxof_builtin.kt:63:35
-	if len(_t15) == 0 {
+	if len(_t7) == 0 {
 //line maxof_builtin.kt:63:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:63:35
-	_t16 := _t15[0]
+	best_3 := _t7[0] * 2.0
 //line maxof_builtin.kt:63:35
-	best_3 := _t16 * 2.0
+	_t8 := len(_t7)
 //line maxof_builtin.kt:63:35
-	_t17 := len(_t15)
+	for i := 1; i < _t8; i++ {
 //line maxof_builtin.kt:63:35
-	for i := 1; i < _t17; i++ {
-//line maxof_builtin.kt:63:35
-		_t18 := _t15[i]
-//line maxof_builtin.kt:63:35
-		v := _t18 * 2.0
+		v := _t7[i] * 2.0
 //line maxof_builtin.kt:63:35
 		best_3 = min(best_3, v)
 	}
 //line maxof_builtin.kt:63:5
 	fmt.Println(rt.FormatDouble(best_3))
-	_t19 := []float64{zero, negZero}
+	_t9 := []float64{zero, negZero}
 //line maxof_builtin.kt:64:35
-	if len(_t19) == 0 {
+	if len(_t9) == 0 {
 //line maxof_builtin.kt:64:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:64:35
-	_t20 := _t19[0]
+	best_4 := _t9[0]
 //line maxof_builtin.kt:64:35
-	best_4 := _t20
+	_t10 := len(_t9)
 //line maxof_builtin.kt:64:35
-	_t21 := len(_t19)
+	for i := 1; i < _t10; i++ {
 //line maxof_builtin.kt:64:35
-	for i := 1; i < _t21; i++ {
-//line maxof_builtin.kt:64:35
-		_t22 := _t19[i]
-//line maxof_builtin.kt:64:35
-		v := _t22
+		v := _t9[i]
 //line maxof_builtin.kt:64:35
 		best_4 = max(best_4, v)
 	}
 //line maxof_builtin.kt:64:5
 	fmt.Println(rt.FormatDouble(best_4))
-	_t23 := []float64{negZero, zero}
+	_t11 := []float64{negZero, zero}
 //line maxof_builtin.kt:65:35
-	if len(_t23) == 0 {
+	if len(_t11) == 0 {
 //line maxof_builtin.kt:65:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:65:35
-	_t24 := _t23[0]
+	best_5 := _t11[0]
 //line maxof_builtin.kt:65:35
-	best_5 := _t24
+	_t12 := len(_t11)
 //line maxof_builtin.kt:65:35
-	_t25 := len(_t23)
+	for i := 1; i < _t12; i++ {
 //line maxof_builtin.kt:65:35
-	for i := 1; i < _t25; i++ {
-//line maxof_builtin.kt:65:35
-		_t26 := _t23[i]
-//line maxof_builtin.kt:65:35
-		v := _t26
+		v := _t11[i]
 //line maxof_builtin.kt:65:35
 		best_5 = max(best_5, v)
 	}
 //line maxof_builtin.kt:65:5
 	fmt.Println(rt.FormatDouble(best_5))
-	_t27 := []float64{zero, negZero}
+	_t13 := []float64{zero, negZero}
 //line maxof_builtin.kt:66:35
-	if len(_t27) == 0 {
+	if len(_t13) == 0 {
 //line maxof_builtin.kt:66:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:66:35
-	_t28 := _t27[0]
+	best_6 := _t13[0]
 //line maxof_builtin.kt:66:35
-	best_6 := _t28
+	_t14 := len(_t13)
 //line maxof_builtin.kt:66:35
-	_t29 := len(_t27)
+	for i := 1; i < _t14; i++ {
 //line maxof_builtin.kt:66:35
-	for i := 1; i < _t29; i++ {
-//line maxof_builtin.kt:66:35
-		_t30 := _t27[i]
-//line maxof_builtin.kt:66:35
-		v := _t30
+		v := _t13[i]
 //line maxof_builtin.kt:66:35
 		best_6 = min(best_6, v)
 	}
 //line maxof_builtin.kt:66:5
 	fmt.Println(rt.FormatDouble(best_6))
-	_t31 := []float64{negZero, zero}
+	_t15 := []float64{negZero, zero}
 //line maxof_builtin.kt:67:35
-	if len(_t31) == 0 {
+	if len(_t15) == 0 {
 //line maxof_builtin.kt:67:35
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line maxof_builtin.kt:67:35
-	_t32 := _t31[0]
+	best_7 := _t15[0]
 //line maxof_builtin.kt:67:35
-	best_7 := _t32
+	_t16 := len(_t15)
 //line maxof_builtin.kt:67:35
-	_t33 := len(_t31)
+	for i := 1; i < _t16; i++ {
 //line maxof_builtin.kt:67:35
-	for i := 1; i < _t33; i++ {
-//line maxof_builtin.kt:67:35
-		_t34 := _t31[i]
-//line maxof_builtin.kt:67:35
-		v := _t34
+		v := _t15[i]
 //line maxof_builtin.kt:67:35
 		best_7 = min(best_7, v)
 	}
 //line maxof_builtin.kt:67:5
 	fmt.Println(rt.FormatDouble(best_7))
-	_t35 := []float64{negZero, zero}
+	_t17 := []float64{negZero, zero}
 //line maxof_builtin.kt:68:35
-	var _t36 *float64
+	var _t18 *float64
 //line maxof_builtin.kt:68:35
-	if len(_t35) != 0 {
+	if len(_t17) != 0 {
 //line maxof_builtin.kt:68:35
-		_t37 := _t35[0]
+		best := _t17[0]
 //line maxof_builtin.kt:68:35
-		best := _t37
+		_t19 := len(_t17)
 //line maxof_builtin.kt:68:35
-		_t38 := len(_t35)
+		for i := 1; i < _t19; i++ {
 //line maxof_builtin.kt:68:35
-		for i := 1; i < _t38; i++ {
-//line maxof_builtin.kt:68:35
-			_t39 := _t35[i]
-//line maxof_builtin.kt:68:35
-			v := _t39
+			v := _t17[i]
 //line maxof_builtin.kt:68:35
 			best = max(best, v)
 		}
 //line maxof_builtin.kt:68:35
-		_t36 = rt.Ptr(best)
+		_t18 = rt.Ptr(best)
 	}
 //line maxof_builtin.kt:68:5
-	fmt.Println(rt.StrDouble(_t36))
-	_t40 := []float64{}
+	fmt.Println(rt.StrDouble(_t18))
+	_t20 := []float64{}
 //line maxof_builtin.kt:69:33
-	var _t41 *float64
+	var _t21 *float64
 //line maxof_builtin.kt:69:33
-	if len(_t40) != 0 {
+	if len(_t20) != 0 {
 //line maxof_builtin.kt:69:33
-		_t42 := _t40[0]
+		best := _t20[0]
 //line maxof_builtin.kt:69:33
-		best := _t42
+		_t22 := len(_t20)
 //line maxof_builtin.kt:69:33
-		_t43 := len(_t40)
+		for i := 1; i < _t22; i++ {
 //line maxof_builtin.kt:69:33
-		for i := 1; i < _t43; i++ {
-//line maxof_builtin.kt:69:33
-			_t44 := _t40[i]
-//line maxof_builtin.kt:69:33
-			v := _t44
+			v := _t20[i]
 //line maxof_builtin.kt:69:33
 			best = max(best, v)
 		}
 //line maxof_builtin.kt:69:33
-		_t41 = rt.Ptr(best)
+		_t21 = rt.Ptr(best)
 	}
 //line maxof_builtin.kt:69:5
-	fmt.Println(rt.StrDouble(_t41))
+	fmt.Println(rt.StrDouble(_t21))
 //line maxof_builtin.kt:72:5
 	lc := int64(max(1, 2))
 	fmt.Println(lc * 3000000000)
@@ -331,26 +287,26 @@ func main() {
 	fmt.Println(rt.FormatFloat(fc))
 	fmt.Println(int64(max(3, 4)) * 3000000000)
 //line maxof_builtin.kt:79:13
-	var _t45 string
+	var _t23 string
 //line maxof_builtin.kt:79:13
 	if "pear" >= "apple" {
 //line maxof_builtin.kt:79:13
-		_t45 = "pear"
+		_t23 = "pear"
 	} else {
 //line maxof_builtin.kt:79:13
-		_t45 = "apple"
+		_t23 = "apple"
 	}
 //line maxof_builtin.kt:79:5
-	fmt.Println(_t45)
-	var _t46 rune
+	fmt.Println(_t23)
+	var _t24 rune
 //line maxof_builtin.kt:80:13
 	if 'x' <= 'c' {
 //line maxof_builtin.kt:80:13
-		_t46 = 'x'
+		_t24 = 'x'
 	} else {
 //line maxof_builtin.kt:80:13
-		_t46 = 'c'
+		_t24 = 'c'
 	}
 //line maxof_builtin.kt:80:5
-	fmt.Println(string(_t46))
+	fmt.Println(string(_t24))
 }

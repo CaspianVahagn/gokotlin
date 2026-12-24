@@ -22,9 +22,7 @@ func main() {
 	sb.WriteString(rt.FormatDouble(1.0))
 //line stringbuilder_append_kinds.kt:5:20
 	sb.WriteRune(' ')
-	_t1 := math.NaN()
-//line stringbuilder_append_kinds.kt:6:8
-	sb.WriteString(rt.FormatDouble(_t1))
+	sb.WriteString(rt.FormatDouble(math.NaN()))
 //line stringbuilder_append_kinds.kt:6:27
 	sb.WriteRune(' ')
 	sb.WriteString(rt.FormatDouble(1.0e10))

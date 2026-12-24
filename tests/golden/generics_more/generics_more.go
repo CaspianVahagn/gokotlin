@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -320,7 +321,7 @@ func main() {
 		return it * it
 	})
 //line generics_more.kt:102:49
-	result := ""
+	joined := new(strings.Builder)
 //line generics_more.kt:102:49
 	_t2 := len(_t1)
 //line generics_more.kt:102:49
@@ -328,11 +329,11 @@ func main() {
 //line generics_more.kt:102:49
 		if i > 0 {
 //line generics_more.kt:102:49
-			result += "-"
+			joined.WriteString("-")
 		}
 //line generics_more.kt:102:49
-		result += strconv.Itoa(_t1[i])
+		joined.WriteString(strconv.Itoa(_t1[i]))
 	}
 //line generics_more.kt:102:5
-	fmt.Println(result)
+	fmt.Println(joined.String())
 }

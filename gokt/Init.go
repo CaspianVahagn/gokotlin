@@ -221,29 +221,7 @@ func RunInit(o *InitOptions) int {
 		Note(target + " is not a directory")
 		return 1
 	}
-	var _t2 bool
-//line ../../../src/main/kotlin/Init.kt:111:9
-	var _t3 bool
-//line ../../../src/main/kotlin/Init.kt:111:9
-	if existing != nil {
-//line ../../../src/main/kotlin/Init.kt:111:38
-		_t4 := existing
-//line ../../../src/main/kotlin/Init.kt:111:38
-		_t3 = len(_t4) > 0
-	} else {
-//line ../../../src/main/kotlin/Init.kt:111:38
-		_t3 = false
-	}
-//line ../../../src/main/kotlin/Init.kt:111:9
-	if _t3 {
-//line ../../../src/main/kotlin/Init.kt:111:54
-		_t2 = !o.Force
-	} else {
-//line ../../../src/main/kotlin/Init.kt:111:54
-		_t2 = false
-	}
-//line ../../../src/main/kotlin/Init.kt:111:9
-	if _t2 {
+	if existing != nil && len(existing) > 0 && !o.Force {
 		Note(target + " is not empty: gokt init needs an empty directory (or --force to overwrite the files it writes)")
 		return 1
 	}
@@ -258,19 +236,19 @@ func RunInit(o *InitOptions) int {
 		dirName = baseName
 	}
 //line ../../../src/main/kotlin/Init.kt:117:16
-	_t5 := o.Name
+	_t2 := o.Name
 //line ../../../src/main/kotlin/Init.kt:117:5
 	var name string
 //line ../../../src/main/kotlin/Init.kt:117:16
-	if _t5 == nil {
+	if _t2 == nil {
 //line ../../../src/main/kotlin/Init.kt:117:26
 		name = dirName
 	} else {
 //line ../../../src/main/kotlin/Init.kt:117:16
-		name = *_t5
+		name = *_t2
 	}
 //line ../../../src/main/kotlin/Init.kt:118:14
-	var _t6 bool
+	var _t3 bool
 //line ../../../src/main/kotlin/Init.kt:118:14
 loop:
 //line ../../../src/main/kotlin/Init.kt:118:14
@@ -280,41 +258,41 @@ loop:
 //line ../../../src/main/kotlin/Init.kt:118:14
 			if it == '"' || it == '\\' || it == '$' || isControl(it) {
 //line ../../../src/main/kotlin/Init.kt:118:14
-				_t6 = true
+				_t3 = true
 //line ../../../src/main/kotlin/Init.kt:118:14
 				break loop
 			}
 		}
 //line ../../../src/main/kotlin/Init.kt:118:14
-		_t6 = false
+		_t3 = false
 //line ../../../src/main/kotlin/Init.kt:118:14
 		break
 	}
 //line ../../../src/main/kotlin/Init.kt:118:9
-	if _t6 {
+	if _t3 {
 		Note("the project name '" + name + "' must not contain quotes, backslashes, '$' or control characters")
 		return 2
 	}
-	_t7 := o.Module
+	_t4 := o.Module
 //line ../../../src/main/kotlin/Init.kt:122:5
 	var module string
 //line ../../../src/main/kotlin/Init.kt:122:18
-	if _t7 == nil {
+	if _t4 == nil {
 //line ../../../src/main/kotlin/Init.kt:122:31
 		module = "example.com/" + DeriveModulePart(dirName)
 	} else {
 //line ../../../src/main/kotlin/Init.kt:122:18
-		module = *_t7
+		module = *_t4
 	}
 //line ../../../src/main/kotlin/Init.kt:123:9
-	var _t8 bool
+	var _t5 bool
 //line ../../../src/main/kotlin/Init.kt:123:16
 	if strutil.IsBlank(module) {
 //line ../../../src/main/kotlin/Init.kt:123:16
-		_t8 = true
+		_t5 = true
 	} else {
 //line ../../../src/main/kotlin/Init.kt:123:36
-		var _t9 bool
+		var _t6 bool
 //line ../../../src/main/kotlin/Init.kt:123:36
 	loop2:
 //line ../../../src/main/kotlin/Init.kt:123:36
@@ -324,21 +302,21 @@ loop:
 //line ../../../src/main/kotlin/Init.kt:123:36
 				if strutil.IsWhitespace(it) || it == '"' {
 //line ../../../src/main/kotlin/Init.kt:123:36
-					_t9 = true
+					_t6 = true
 //line ../../../src/main/kotlin/Init.kt:123:36
 					break loop2
 				}
 			}
 //line ../../../src/main/kotlin/Init.kt:123:36
-			_t9 = false
+			_t6 = false
 //line ../../../src/main/kotlin/Init.kt:123:36
 			break
 		}
 //line ../../../src/main/kotlin/Init.kt:123:36
-		_t8 = _t9
+		_t5 = _t6
 	}
 //line ../../../src/main/kotlin/Init.kt:123:9
-	if _t8 {
+	if _t5 {
 		Note("'" + module + "' is not a Go module path")
 		return 2
 	}
@@ -352,16 +330,16 @@ loop:
 		}
 	}
 //line ../../../src/main/kotlin/Init.kt:131:19
-	_t10 := o.Version
+	_t7 := o.Version
 //line ../../../src/main/kotlin/Init.kt:131:5
 	var version string
 //line ../../../src/main/kotlin/Init.kt:131:19
-	if _t10 == nil {
+	if _t7 == nil {
 //line ../../../src/main/kotlin/Init.kt:131:32
 		version = GOKT_VERSION
 	} else {
 //line ../../../src/main/kotlin/Init.kt:131:19
-		version = *_t10
+		version = *_t7
 	}
 	files := []*rt.Pair[string, []int8]{}
 	text := func(path string, content string) {
@@ -375,9 +353,7 @@ loop:
 //line ../../../src/main/kotlin/Init.kt:139:23
 		for i := 0; i < _t1; i++ {
 //line ../../../src/main/kotlin/Init.kt:139:23
-			_t2 := vars[i]
-//line ../../../src/main/kotlin/Init.kt:139:23
-			if _t2.First == key {
+			if vars[i].First == key {
 //line ../../../src/main/kotlin/Init.kt:139:23
 				at = i
 //line ../../../src/main/kotlin/Init.kt:139:23
@@ -442,16 +418,16 @@ loop:
 	}
 	if o.Workspace {
 //line ../../../src/main/kotlin/Init.kt:163:26
-		_t11 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalPlugin}}
+		_t8 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalPlugin}}
 //line ../../../src/main/kotlin/Init.kt:163:26
-		withPlugin := make([]*rt.Pair[string, string], 0, len(vars)+len(_t11))
+		withPlugin := make([]*rt.Pair[string, string], 0, len(vars)+len(_t8))
 //line ../../../src/main/kotlin/Init.kt:163:26
 		for _, x := range vars {
 //line ../../../src/main/kotlin/Init.kt:163:26
 			withPlugin = append(withPlugin, x)
 		}
 //line ../../../src/main/kotlin/Init.kt:163:26
-		for _, x_1 := range _t11 {
+		for _, x_1 := range _t8 {
 //line ../../../src/main/kotlin/Init.kt:163:26
 			withPlugin = append(withPlugin, x_1)
 		}
@@ -463,40 +439,36 @@ loop:
 		text("gradle.properties", template("gradle.properties.tmpl", vars)+template("gradle.properties.workspace.tmpl", vars))
 		text("README.md", template("README.workspace.md.tmpl", vars))
 	} else {
-		_t12 := "settings.gradle.kts." + setup + ".tmpl"
+		_t9 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalPlugin}}
 //line ../../../src/main/kotlin/Init.kt:171:81
-		_t13 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalPlugin}}
-//line ../../../src/main/kotlin/Init.kt:171:81
-		result_1 := make([]*rt.Pair[string, string], 0, len(vars)+len(_t13))
+		result_1 := make([]*rt.Pair[string, string], 0, len(vars)+len(_t9))
 //line ../../../src/main/kotlin/Init.kt:171:81
 		for _, x := range vars {
 //line ../../../src/main/kotlin/Init.kt:171:81
 			result_1 = append(result_1, x)
 		}
 //line ../../../src/main/kotlin/Init.kt:171:81
-		for _, x_2 := range _t13 {
+		for _, x_2 := range _t9 {
 //line ../../../src/main/kotlin/Init.kt:171:81
 			result_1 = append(result_1, x_2)
 		}
 //line ../../../src/main/kotlin/Init.kt:171:9
-		text("settings.gradle.kts", template(_t12, result_1))
-		_t14 := "build.gradle.kts." + setup + ".tmpl"
+		text("settings.gradle.kts", template("settings.gradle.kts."+setup+".tmpl", result_1))
+		_t10 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalProject}}
 //line ../../../src/main/kotlin/Init.kt:172:75
-		_t15 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalProject}}
-//line ../../../src/main/kotlin/Init.kt:172:75
-		result_2 := make([]*rt.Pair[string, string], 0, len(vars)+len(_t15))
+		result_2 := make([]*rt.Pair[string, string], 0, len(vars)+len(_t10))
 //line ../../../src/main/kotlin/Init.kt:172:75
 		for _, x := range vars {
 //line ../../../src/main/kotlin/Init.kt:172:75
 			result_2 = append(result_2, x)
 		}
 //line ../../../src/main/kotlin/Init.kt:172:75
-		for _, x_3 := range _t15 {
+		for _, x_3 := range _t10 {
 //line ../../../src/main/kotlin/Init.kt:172:75
 			result_2 = append(result_2, x_3)
 		}
 //line ../../../src/main/kotlin/Init.kt:172:9
-		text("build.gradle.kts", template(_t14, result_2))
+		text("build.gradle.kts", template("build.gradle.kts."+setup+".tmpl", result_2))
 		text("go.mod", strutil.TrimEnd(strings.ReplaceAll(template("go.mod.tmpl", vars), "\n\n\n", "\n\n"))+"\n")
 		text("gokt.yaml", template("gokt.yaml.tmpl", vars))
 		text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
@@ -511,11 +483,11 @@ loop:
 //line ../../../src/main/kotlin/Init.kt:183:136
 		files = append(files, &rt.Pair[string, []int8]{First: f, Second: resource(f)})
 	}
-	for _, _t16 := range files {
+	for _, _t11 := range files {
 //line ../../../src/main/kotlin/Init.kt:185:11
-		path := _t16.First
+		path := _t11.First
 //line ../../../src/main/kotlin/Init.kt:185:17
-		bytes := _t16.Second
+		bytes := _t11.Second
 		file := filepath.Join(target, path)
 		EnsureDir(ParentOf(file))
 		if path == "gradlew" {

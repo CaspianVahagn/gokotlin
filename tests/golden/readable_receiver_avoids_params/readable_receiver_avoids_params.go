@@ -69,29 +69,9 @@ func (p_ *Point) HashCode() int {
 //line readable_receiver_avoids_params.kt:10:1
 func (p_ *Point) Equals(other any) bool {
 //line readable_receiver_avoids_params.kt:10:1
-	if p_ == other {
+	o, ok := other.(*Point)
 //line readable_receiver_avoids_params.kt:10:1
-		return true
-	}
-//line readable_receiver_avoids_params.kt:10:1
-	if !rt.Is[*Point](other) {
-//line readable_receiver_avoids_params.kt:10:1
-		return false
-	}
-//line readable_receiver_avoids_params.kt:10:1
-	_t1 := other.(*Point)
-//line readable_receiver_avoids_params.kt:10:1
-	if p_.X != _t1.X {
-//line readable_receiver_avoids_params.kt:10:1
-		return false
-	}
-//line readable_receiver_avoids_params.kt:10:1
-	if p_.Y != _t1.Y {
-//line readable_receiver_avoids_params.kt:10:1
-		return false
-	}
-//line readable_receiver_avoids_params.kt:10:1
-	return true
+	return ok && (p_ == o || p_.X == o.X && p_.Y == o.Y)
 }
 
 //line readable_receiver_avoids_params.kt:15:1
@@ -218,16 +198,7 @@ func opMulApply(o_ Op, o int, p int) int {
 //line readable_receiver_avoids_params.kt:39:1
 func OpValueOf(name string) Op {
 //line readable_receiver_avoids_params.kt:39:1
-	switch name {
-	case "ADD":
-//line readable_receiver_avoids_params.kt:39:1
-		return OpAdd
-	case "MUL":
-//line readable_receiver_avoids_params.kt:39:1
-		return OpMul
-	}
-//line readable_receiver_avoids_params.kt:39:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Op."+name), nil))
+	return Op(rt.EnumOrdinal(opNames[:], name, "Op"))
 }
 
 //line readable_receiver_avoids_params.kt:46:1

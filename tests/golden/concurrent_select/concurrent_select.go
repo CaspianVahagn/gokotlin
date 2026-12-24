@@ -89,20 +89,14 @@ func WaitFor(ch chan string, limit time.Duration) string {
 //line concurrent_select.kt:60:1
 func Scaled(ch chan string, n int) string {
 	answer := ""
-	{
-//line concurrent_select.kt:64:25
-		_t1 := n * 2
-//line concurrent_select.kt:62:5
-		select {
-		case it := <-ch:
+	select {
+	case it := <-ch:
 //line concurrent_select.kt:63:25
-			answer = it
-		case <-time.After(time.Millisecond * time.Duration(_t1)):
+		answer = it
+	case <-time.After(time.Millisecond * time.Duration(n*2)):
 //line concurrent_select.kt:64:41
-			answer = "timeout after " + strconv.Itoa(n*2) + " ms"
-		}
+		answer = "timeout after " + strconv.Itoa(n*2) + " ms"
 	}
-//line concurrent_select.kt:66:5
 	return answer
 }
 
@@ -132,9 +126,7 @@ func Ticks() int {
 func main() {
 //line concurrent_select.kt:83:1
 	defer rt.Uncaught()
-	_t1 := context.Background()
-//line concurrent_select.kt:84:5
-	ctx, cancel := context.WithCancel(_t1)
+	ctx, cancel := context.WithCancel(context.Background())
 	results := make(chan string, 1)
 	results <- "a"
 	fmt.Println(First(ctx, results))
@@ -145,16 +137,14 @@ func main() {
 	nums <- 2
 	nums <- 3
 	close(nums)
-	_t2 := context.Background()
-//line concurrent_select.kt:95:5
-	open, closeOpen := context.WithCancel(_t2)
+	open, closeOpen := context.WithCancel(context.Background())
 	fmt.Println(Drain(open, nums))
 	closeOpen()
 	fmt.Println(PollUntilDone(ctx, make(chan int)))
 //line concurrent_select.kt:100:38
-	_t3 := context.Background()
+	_t1 := context.Background()
 //line concurrent_select.kt:100:5
-	timed, stop := context.WithTimeout(_t3, time.Millisecond*5)
+	timed, stop := context.WithTimeout(_t1, time.Millisecond*5)
 	defer func() {
 //line concurrent_select.kt:101:13
 		stop()
@@ -162,16 +152,16 @@ func main() {
 	}()
 	select {
 	case <-timed.Done():
-		_t1 := rt.WrapError(timed.Err())
+		_t2 := rt.WrapError(timed.Err())
 //line concurrent_select.kt:104:47
-		var _t4 *string
+		var _t3 *string
 //line concurrent_select.kt:104:47
-		if _t1 != nil {
+		if _t2 != nil {
 //line concurrent_select.kt:104:47
-			_t4 = rt.Ptr(_t1.Err().Error())
+			_t3 = rt.Ptr(_t2.Err().Error())
 		}
 //line concurrent_select.kt:104:13
-		fmt.Println("deadline: " + rt.StrString(_t4))
+		fmt.Println("deadline: " + rt.StrString(_t3))
 	case <-time.After(time.Second * 2):
 		fmt.Println("too late")
 	}

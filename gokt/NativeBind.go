@@ -123,11 +123,9 @@ func CompiledSources(project *ResolvedProject) []string {
 		result_1 = append(result_1, x_2)
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:45:150
-	_t4 := project.Libraries
-//line ../../../src/main/kotlin/NativeBind.kt:45:150
 	result_2 := []string{}
 //line ../../../src/main/kotlin/NativeBind.kt:45:150
-	for _, it := range _t4 {
+	for _, it := range project.Libraries {
 //line ../../../src/main/kotlin/NativeBind.kt:45:150
 		for _, inner := range it.Sources {
 //line ../../../src/main/kotlin/NativeBind.kt:45:150

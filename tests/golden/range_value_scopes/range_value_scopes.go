@@ -42,12 +42,9 @@ type Grid struct {
 func NewGrid(w int) *Grid {
 //line range_value_scopes.kt:10:11
 	g := &Grid{W: w}
-	_t1 := g.W
-//line range_value_scopes.kt:11:5
-	g.LastColumn = _t1 - 1
-//line range_value_scopes.kt:15:23
-	_t2 := Size("rows", 3)
-	g.Cells = rt.RangeLen(1, _t2, 1) * g.W
+	g.LastColumn = g.W - 1
+//line range_value_scopes.kt:16:9
+	g.Cells = rt.RangeLen(1, Size("rows", 3), 1) * g.W
 //line range_value_scopes.kt:10:11
 	return g
 }
@@ -74,10 +71,8 @@ func main() {
 	}
 //line range_value_scopes.kt:44:5
 	fmt.Println()
-//line range_value_scopes.kt:46:5
-	_t3 := rt.ProgressionLast(7, 1, -2)
 //line range_value_scopes.kt:46:15
-	fmt.Print(strconv.Itoa(_t3) + " ")
+	fmt.Print(strconv.Itoa(rt.ProgressionLast(7, 1, -2)) + " ")
 //line range_value_scopes.kt:46:5
 	for it := 7; it >= 1; it -= 2 {
 //line range_value_scopes.kt:46:15
@@ -87,7 +82,7 @@ func main() {
 	fmt.Println()
 //line range_value_scopes.kt:51:5
 	seen := 0
-	for i, _t4 := int64(9223372036854775807-2), true; _t4; i, _t4 = i+1, i < 9223372036854775807 {
+	for i, _t3 := int64(9223372036854775807-2), true; _t3; i, _t3 = i+1, i < 9223372036854775807 {
 //line range_value_scopes.kt:52:20
 		seen++
 	}
@@ -106,10 +101,5 @@ func main() {
 	fmt.Println(strconv.FormatInt(rt.ProgressionLast[int64](9223372036854775807-10, 9223372036854775807, 3), 10) + " " + strconv.Itoa(rt.RangeLen(9223372036854775807-10, 9223372036854775807, 3)))
 //line range_value_scopes.kt:68:5
 	Size("lastIf", 3)
-	{
-//line range_value_scopes.kt:69:5
-		_t5 := Size("lastIf", 3)
-//line range_value_scopes.kt:69:5
-		fmt.Println(_t5 - 1)
-	}
+	fmt.Println(Size("lastIf", 3) - 1)
 }

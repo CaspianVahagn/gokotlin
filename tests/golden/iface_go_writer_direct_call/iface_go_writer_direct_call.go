@@ -74,10 +74,8 @@ func (b *Buf) Write_(p []int8) int {
 	_t1 := b.Failure
 //line iface_go_writer_direct_call.kt:27:18
 	if _t1 != nil {
-//line iface_go_writer_direct_call.kt:27:18
-		_t2 := _t1
 //line iface_go_writer_direct_call.kt:27:24
-		panic(_t2)
+		panic(_t1)
 	}
 //line iface_go_writer_direct_call.kt:28:13
 	if b.Closed {
@@ -538,11 +536,9 @@ func newMainObj1(counted *strings.Builder) *mainObj1 {
 
 //line iface_go_writer_direct_call.kt:134:18
 func (m *mainObj1) Write_(p []int8) int {
-	_t1 := rt.DecodeToString(p)
-//line iface_go_writer_direct_call.kt:135:52
 	result := ""
 //line iface_go_writer_direct_call.kt:135:52
-	for _, c := range _t1 {
+	for _, c := range rt.DecodeToString(p) {
 //line iface_go_writer_direct_call.kt:135:52
 		result = string(c) + result
 	}

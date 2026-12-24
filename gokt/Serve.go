@@ -941,14 +941,13 @@ func DaemonKeys(dir string) []string {
 
 // The `status` line of the daemon of [key] (its `key=value` pairs), null when none answers.
 func DaemonStatus(dir string, key string) map[string]string {
-	_t1 := ConnectDaemon(dir, key)
+	d := ConnectDaemon(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:301:13
-	if _t1 == nil {
+	if d == nil {
 //line ../../../src/main/kotlin/Serve.kt:301:40
 		return nil
 	}
-//line ../../../src/main/kotlin/Serve.kt:301:5
-	d := _t1
+//line ../../../src/main/kotlin/Serve.kt:302:5
 	defer func() {
 //line ../../../src/main/kotlin/Serve.kt:313:16
 		rt.Check(d.Conn.Close())
@@ -959,14 +958,14 @@ func DaemonStatus(dir string, key string) map[string]string {
 		return nil
 	}
 //line ../../../src/main/kotlin/Serve.kt:304:20
-	_t2 := daemonLine(d, 5)
+	_t1 := daemonLine(d, 5)
 //line ../../../src/main/kotlin/Serve.kt:304:20
-	if _t2 == nil {
+	if _t1 == nil {
 //line ../../../src/main/kotlin/Serve.kt:304:40
 		return nil
 	}
 //line ../../../src/main/kotlin/Serve.kt:304:9
-	line := *_t2
+	line := *_t1
 	if !strings.HasPrefix(line, "status ") {
 //line ../../../src/main/kotlin/Serve.kt:305:42
 		return nil
@@ -975,19 +974,19 @@ func DaemonStatus(dir string, key string) map[string]string {
 	m := map[string]string{}
 	text := line
 //line ../../../src/main/kotlin/Serve.kt:307:27
-	var _t3 string
+	var _t2 string
 //line ../../../src/main/kotlin/Serve.kt:307:27
 	if strings.HasPrefix(text, "status ") {
 //line ../../../src/main/kotlin/Serve.kt:307:27
-		_t3 = text[len("status "):]
+		_t2 = text[len("status "):]
 	} else {
 //line ../../../src/main/kotlin/Serve.kt:307:27
-		_t3 = text
+		_t2 = text
 	}
 //line ../../../src/main/kotlin/Serve.kt:307:51
-	_t4 := strings.Split(_t3, " ")
+	_t3 := strings.Split(_t2, " ")
 //line ../../../src/main/kotlin/Serve.kt:307:9
-	for _, pair := range _t4 {
+	for _, pair := range _t3 {
 		eq := strings.IndexRune(pair, '=')
 		if eq > 0 {
 //line ../../../src/main/kotlin/Serve.kt:309:25
@@ -1002,14 +1001,13 @@ func DaemonStatus(dir string, key string) map[string]string {
 
 // Asks the daemon of [key] to stop (after the compile in progress); true when it said so.
 func StopDaemon(dir string, key string) bool {
-	_t1 := ConnectDaemon(dir, key)
+	d := ConnectDaemon(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:319:13
-	if _t1 == nil {
+	if d == nil {
 //line ../../../src/main/kotlin/Serve.kt:319:40
 		return false
 	}
-//line ../../../src/main/kotlin/Serve.kt:319:5
-	d := _t1
+//line ../../../src/main/kotlin/Serve.kt:320:5
 	defer func() {
 //line ../../../src/main/kotlin/Serve.kt:324:16
 		rt.Check(d.Conn.Close())
@@ -1116,14 +1114,13 @@ func ServeCommand(s *Settings, flags map[string]string, version string, classpat
 	if _, ok := flags["--status"]; ok {
 		found := 0
 		for _, key := range DaemonKeys(dir) {
-			_t1 := DaemonStatus(dir, key)
+			st := DaemonStatus(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:363:22
-			if _t1 == nil {
+			if st == nil {
 //line ../../../src/main/kotlin/Serve.kt:363:48
 				continue
 			}
-//line ../../../src/main/kotlin/Serve.kt:363:13
-			st := _t1
+//line ../../../src/main/kotlin/Serve.kt:364:13
 			fmt.Println(StatusLine(key, st))
 			found++
 		}
@@ -1160,15 +1157,14 @@ func ServeCommand(s *Settings, flags map[string]string, version string, classpat
 //line ../../../src/main/kotlin/Serve.kt:376:95
 		panic(NewGoktException("the compiler daemon did not start (see "+filepath.Join(dir, key+".log")+")", 1))
 	}
+//line ../../../src/main/kotlin/Serve.kt:377:5
+	st := DaemonStatus(dir, key)
 //line ../../../src/main/kotlin/Serve.kt:377:14
-	_t2 := DaemonStatus(dir, key)
-//line ../../../src/main/kotlin/Serve.kt:377:14
-	if _t2 == nil {
+	if st == nil {
 //line ../../../src/main/kotlin/Serve.kt:377:40
 		panic(NewGoktException("the compiler daemon does not answer (see "+filepath.Join(dir, key+".log")+")", 1))
 	}
-//line ../../../src/main/kotlin/Serve.kt:377:5
-	st := _t2
+//line ../../../src/main/kotlin/Serve.kt:378:5
 	fmt.Println(StatusLine(key, st))
 	return 0
 }

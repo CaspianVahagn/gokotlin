@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -55,9 +57,7 @@ type Html struct {
 //line value_class_over_interface.kt:17:17
 func NewHtml(w BufWriter) Html {
 //line value_class_over_interface.kt:17:18
-	h := Html{w: w}
-//line value_class_over_interface.kt:17:17
-	return h
+	return Html{w: w}
 }
 
 //line value_class_over_interface.kt:17:18
@@ -110,19 +110,9 @@ func (h Html) HashCode() int {
 //line value_class_over_interface.kt:17:1
 func (h Html) Equals(other any) bool {
 //line value_class_over_interface.kt:17:1
-	if !rt.Is[Html](other) {
+	o, ok := rt.Unboxed[Html](other)
 //line value_class_over_interface.kt:17:1
-		return false
-	}
-//line value_class_over_interface.kt:17:1
-	_t1 := other.(Html)
-//line value_class_over_interface.kt:17:1
-	if !rt.Equals(h.w, _t1.w) {
-//line value_class_over_interface.kt:17:1
-		return false
-	}
-//line value_class_over_interface.kt:17:1
-	return true
+	return ok && rt.Equals(h.w, o.w)
 }
 
 //line value_class_over_interface.kt:17:1
@@ -134,9 +124,7 @@ func Render(w BufWriter, index string) {
 	w.WriteString("<sup>")
 	w.WriteString("<a>")
 //line value_class_over_interface.kt:46:24
-	_t1 := "#fn:" + index
-//line value_class_over_interface.kt:46:24
-	w.WriteString(` href="` + _t1 + `"`)
+	w.WriteString(` href="#fn:` + index + `"`)
 //line value_class_over_interface.kt:46:52
 	w.WriteString("#fn:")
 //line value_class_over_interface.kt:46:61
@@ -190,9 +178,7 @@ type Wrapped struct {
 //line value_class_over_interface.kt:70:20
 func NewWrapped(t *Tag) Wrapped {
 //line value_class_over_interface.kt:70:21
-	w := Wrapped{t: t}
-//line value_class_over_interface.kt:70:20
-	return w
+	return Wrapped{t: t}
 }
 
 //line value_class_over_interface.kt:70:21
@@ -222,19 +208,9 @@ func (w Wrapped) HashCode() int {
 //line value_class_over_interface.kt:70:1
 func (w Wrapped) Equals(other any) bool {
 //line value_class_over_interface.kt:70:1
-	if !rt.Is[Wrapped](other) {
+	o, ok := rt.Unboxed[Wrapped](other)
 //line value_class_over_interface.kt:70:1
-		return false
-	}
-//line value_class_over_interface.kt:70:1
-	_t1 := other.(Wrapped)
-//line value_class_over_interface.kt:70:1
-	if w.t != _t1.t {
-//line value_class_over_interface.kt:70:1
-		return false
-	}
-//line value_class_over_interface.kt:70:1
-	return true
+	return ok && w.t == o.t
 }
 
 //line value_class_over_interface.kt:74:1
@@ -245,9 +221,7 @@ type MaybeName struct {
 //line value_class_over_interface.kt:74:22
 func NewMaybeName(s *string) MaybeName {
 //line value_class_over_interface.kt:74:23
-	m := MaybeName{s: s}
-//line value_class_over_interface.kt:74:22
-	return m
+	return MaybeName{s: s}
 }
 
 //line value_class_over_interface.kt:74:23
@@ -278,30 +252,15 @@ func (m MaybeName) String() string {
 //line value_class_over_interface.kt:74:1
 func (m MaybeName) HashCode() int {
 //line value_class_over_interface.kt:74:1
-	if m.s == nil {
-//line value_class_over_interface.kt:74:1
-		return 0
-	}
-//line value_class_over_interface.kt:74:1
-	return rt.HashString(rt.Deref(m.s))
+	return rt.HashPtr(m.s, rt.HashString)
 }
 
 //line value_class_over_interface.kt:74:1
 func (m MaybeName) Equals(other any) bool {
 //line value_class_over_interface.kt:74:1
-	if !rt.Is[MaybeName](other) {
+	o, ok := rt.Unboxed[MaybeName](other)
 //line value_class_over_interface.kt:74:1
-		return false
-	}
-//line value_class_over_interface.kt:74:1
-	_t1 := other.(MaybeName)
-//line value_class_over_interface.kt:74:1
-	if !rt.EqPtr(m.s, _t1.s) {
-//line value_class_over_interface.kt:74:1
-		return false
-	}
-//line value_class_over_interface.kt:74:1
-	return true
+	return ok && rt.EqPtr(m.s, o.s)
 }
 
 //line value_class_over_interface.kt:78:1
@@ -341,29 +300,9 @@ func (p *Point) HashCode() int {
 //line value_class_over_interface.kt:78:1
 func (p *Point) Equals(other any) bool {
 //line value_class_over_interface.kt:78:1
-	if p == other {
+	o, ok := other.(*Point)
 //line value_class_over_interface.kt:78:1
-		return true
-	}
-//line value_class_over_interface.kt:78:1
-	if !rt.Is[*Point](other) {
-//line value_class_over_interface.kt:78:1
-		return false
-	}
-//line value_class_over_interface.kt:78:1
-	_t1 := other.(*Point)
-//line value_class_over_interface.kt:78:1
-	if p.X != _t1.X {
-//line value_class_over_interface.kt:78:1
-		return false
-	}
-//line value_class_over_interface.kt:78:1
-	if p.Y != _t1.Y {
-//line value_class_over_interface.kt:78:1
-		return false
-	}
-//line value_class_over_interface.kt:78:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line value_class_over_interface.kt:80:1
@@ -374,9 +313,7 @@ type At struct {
 //line value_class_over_interface.kt:80:15
 func NewAt(p any) At {
 //line value_class_over_interface.kt:80:16
-	a := At{p: p}
-//line value_class_over_interface.kt:80:15
-	return a
+	return At{p: p}
 }
 
 //line value_class_over_interface.kt:80:16
@@ -406,19 +343,9 @@ func (a At) HashCode() int {
 //line value_class_over_interface.kt:80:1
 func (a At) Equals(other any) bool {
 //line value_class_over_interface.kt:80:1
-	if !rt.Is[At](other) {
+	o, ok := rt.Unboxed[At](other)
 //line value_class_over_interface.kt:80:1
-		return false
-	}
-//line value_class_over_interface.kt:80:1
-	_t1 := other.(At)
-//line value_class_over_interface.kt:80:1
-	if !rt.Equals(a.p, _t1.p) {
-//line value_class_over_interface.kt:80:1
-		return false
-	}
-//line value_class_over_interface.kt:80:1
-	return true
+	return ok && rt.Equals(a.p, o.p)
 }
 
 //line value_class_over_interface.kt:84:1
@@ -437,9 +364,7 @@ type Ids []int
 //line value_class_over_interface.kt:87:16
 func NewIds(xs []int) Ids {
 //line value_class_over_interface.kt:87:17
-	i := Ids(xs)
-//line value_class_over_interface.kt:87:16
-	return i
+	return Ids(xs)
 }
 
 //line value_class_over_interface.kt:87:17
@@ -463,19 +388,9 @@ func (i Ids) HashCode() int {
 //line value_class_over_interface.kt:87:1
 func (i Ids) Equals(other any) bool {
 //line value_class_over_interface.kt:87:1
-	if !rt.Is[Ids](other) {
+	o, ok := rt.Unboxed[Ids](other)
 //line value_class_over_interface.kt:87:1
-		return false
-	}
-//line value_class_over_interface.kt:87:1
-	_t1 := other.(Ids)
-//line value_class_over_interface.kt:87:1
-	if !rt.Equals([]int(i), []int(_t1)) {
-//line value_class_over_interface.kt:87:1
-		return false
-	}
-//line value_class_over_interface.kt:87:1
-	return true
+	return ok && slices.Equal([]int(i), []int(o))
 }
 
 //line value_class_over_interface.kt:89:1
@@ -484,9 +399,7 @@ type Lookup map[string]int
 //line value_class_over_interface.kt:89:19
 func NewLookup(m map[string]int) Lookup {
 //line value_class_over_interface.kt:89:20
-	l := Lookup(m)
-//line value_class_over_interface.kt:89:19
-	return l
+	return Lookup(m)
 }
 
 //line value_class_over_interface.kt:89:20
@@ -510,19 +423,9 @@ func (l Lookup) HashCode() int {
 //line value_class_over_interface.kt:89:1
 func (l Lookup) Equals(other any) bool {
 //line value_class_over_interface.kt:89:1
-	if !rt.Is[Lookup](other) {
+	o, ok := rt.Unboxed[Lookup](other)
 //line value_class_over_interface.kt:89:1
-		return false
-	}
-//line value_class_over_interface.kt:89:1
-	_t1 := other.(Lookup)
-//line value_class_over_interface.kt:89:1
-	if !rt.Equals(map[string]int(l), map[string]int(_t1)) {
-//line value_class_over_interface.kt:89:1
-		return false
-	}
-//line value_class_over_interface.kt:89:1
-	return true
+	return ok && maps.Equal(map[string]int(l), map[string]int(o))
 }
 
 //line value_class_over_interface.kt:91:1
@@ -531,9 +434,7 @@ type Outer Ids
 //line value_class_over_interface.kt:91:18
 func NewOuter(ids Ids) Outer {
 //line value_class_over_interface.kt:91:19
-	o := Outer(ids)
-//line value_class_over_interface.kt:91:18
-	return o
+	return Outer(ids)
 }
 
 //line value_class_over_interface.kt:91:19
@@ -557,19 +458,9 @@ func (o Outer) HashCode() int {
 //line value_class_over_interface.kt:91:1
 func (o Outer) Equals(other any) bool {
 //line value_class_over_interface.kt:91:1
-	if !rt.Is[Outer](other) {
+	that, ok := rt.Unboxed[Outer](other)
 //line value_class_over_interface.kt:91:1
-		return false
-	}
-//line value_class_over_interface.kt:91:1
-	_t1 := other.(Outer)
-//line value_class_over_interface.kt:91:1
-	if !Ids(o).Equals(Ids(_t1)) {
-//line value_class_over_interface.kt:91:1
-		return false
-	}
-//line value_class_over_interface.kt:91:1
-	return true
+	return ok && Ids(o).Equals(Ids(that))
 }
 
 type Nested Html
@@ -577,9 +468,7 @@ type Nested Html
 //line value_class_over_interface.kt:94:19
 func NewNested(h Html) Nested {
 //line value_class_over_interface.kt:94:20
-	n := Nested(h)
-//line value_class_over_interface.kt:94:19
-	return n
+	return Nested(h)
 }
 
 //line value_class_over_interface.kt:94:20
@@ -603,19 +492,9 @@ func (n Nested) HashCode() int {
 //line value_class_over_interface.kt:94:1
 func (n Nested) Equals(other any) bool {
 //line value_class_over_interface.kt:94:1
-	if !rt.Is[Nested](other) {
+	o, ok := rt.Unboxed[Nested](other)
 //line value_class_over_interface.kt:94:1
-		return false
-	}
-//line value_class_over_interface.kt:94:1
-	_t1 := other.(Nested)
-//line value_class_over_interface.kt:94:1
-	if !Html(n).Equals(Html(_t1)) {
-//line value_class_over_interface.kt:94:1
-		return false
-	}
-//line value_class_over_interface.kt:94:1
-	return true
+	return ok && Html(n).Equals(Html(o))
 }
 
 //line value_class_over_interface.kt:96:1

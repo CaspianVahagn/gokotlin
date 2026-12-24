@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -30,7 +31,7 @@ func (t *Tag) IsNamed_() {}
 //line type_param_vararg_iface.kt:3:1
 func Vn(ns ...Named) string {
 //line type_param_vararg_iface.kt:3:32
-	result := ""
+	joined := new(strings.Builder)
 //line type_param_vararg_iface.kt:3:32
 	_t1 := len(ns)
 //line type_param_vararg_iface.kt:3:32
@@ -38,25 +39,23 @@ func Vn(ns ...Named) string {
 //line type_param_vararg_iface.kt:3:32
 		if i > 0 {
 //line type_param_vararg_iface.kt:3:32
-			result += " "
+			joined.WriteString(" ")
 		}
-//line type_param_vararg_iface.kt:3:32
-		_t2 := ns[i]
 //line type_param_vararg_iface.kt:3:52
-		var _t3 string
+		var _t2 string
 //line type_param_vararg_iface.kt:3:56
-		if _t2 == nil {
+		if ns[i] == nil {
 //line type_param_vararg_iface.kt:3:68
-			_t3 = "null"
+			_t2 = "null"
 		} else {
 //line type_param_vararg_iface.kt:3:80
-			_t3 = "named"
+			_t2 = "named"
 		}
 //line type_param_vararg_iface.kt:3:32
-		result += _t3
+		joined.WriteString(_t2)
 	}
 //line type_param_vararg_iface.kt:3:89
-	return result
+	return joined.String()
 }
 
 //line type_param_vararg_iface.kt:4:1

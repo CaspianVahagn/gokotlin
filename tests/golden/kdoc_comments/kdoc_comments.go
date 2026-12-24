@@ -223,16 +223,7 @@ func (c Color) String() string {
 //line kdoc_comments.kt:65:1
 func ColorValueOf(name string) Color {
 //line kdoc_comments.kt:65:1
-	switch name {
-	case "RED":
-//line kdoc_comments.kt:65:1
-		return ColorRed
-	case "GREEN":
-//line kdoc_comments.kt:65:1
-		return ColorGreen
-	}
-//line kdoc_comments.kt:65:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line kdoc_comments.kt:72:1

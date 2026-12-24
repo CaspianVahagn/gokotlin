@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -241,22 +242,8 @@ func Tests[T any](t T) string {
 			parts = append(parts, "big")
 		}
 	}
-//line type_param_operand_erase.kt:62:18
-	result := ""
-//line type_param_operand_erase.kt:62:18
-	_t6 := len(parts)
-//line type_param_operand_erase.kt:62:18
-	for i := 0; i < _t6; i++ {
-//line type_param_operand_erase.kt:62:18
-		if i > 0 {
-//line type_param_operand_erase.kt:62:18
-			result += ","
-		}
-//line type_param_operand_erase.kt:62:18
-		result += parts[i]
-	}
 //line type_param_operand_erase.kt:62:5
-	return result
+	return strings.Join(parts, ",")
 }
 
 //line type_param_operand_erase.kt:66:1
@@ -458,7 +445,7 @@ func OfShape[T Shape](t T) string {
 //line type_param_operand_erase.kt:129:1
 func Legacy[T Shape](xs []T) string {
 //line type_param_operand_erase.kt:129:51
-	result := ""
+	result := new(strings.Builder)
 //line type_param_operand_erase.kt:129:51
 	first := true
 //line type_param_operand_erase.kt:129:51
@@ -466,7 +453,7 @@ func Legacy[T Shape](xs []T) string {
 //line type_param_operand_erase.kt:129:103
 		if !first {
 //line type_param_operand_erase.kt:129:103
-			result += ","
+			result.WriteString(",")
 		}
 //line type_param_operand_erase.kt:129:103
 		first = false
@@ -481,10 +468,10 @@ func Legacy[T Shape](xs []T) string {
 			_t1 = "other"
 		}
 //line type_param_operand_erase.kt:129:103
-		result += _t1
+		result.WriteString(_t1)
 	}
 //line type_param_operand_erase.kt:129:120
-	return result
+	return result.String()
 }
 
 //line type_param_operand_erase.kt:133:1

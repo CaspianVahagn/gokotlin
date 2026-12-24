@@ -244,24 +244,8 @@ func GoktYamlParse(text string) *GoktYaml {
 //line ../../../src/main/kotlin/GoktYaml.kt:87:42
 					ide = goktYamlBool(e.Line, "bind.ide", goktYamlScalar(e.Line, "bind.ide", e.Node))
 				default:
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-					_t3 := GoktYamlKeys
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-					result_4 := ""
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-					_t4 := len(_t3)
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-					for i := 0; i < _t4; i++ {
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-						if i > 0 {
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-							result_4 += ", "
-						}
-//line ../../../src/main/kotlin/GoktYaml.kt:88:102
-						result_4 += _t3[i]
-					}
 //line ../../../src/main/kotlin/GoktYaml.kt:88:41
-					YamlFail(e.Line, "unknown key 'bind."+e.Key+"' (known: "+result_4+")")
+					YamlFail(e.Line, "unknown key 'bind."+e.Key+"' (known: "+strings.Join(GoktYamlKeys, ", ")+")")
 				}
 			}
 		case "build":
@@ -274,49 +258,33 @@ func GoktYamlParse(text string) *GoktYaml {
 			for _, e := range value.(*YamlMap).Entries {
 				if e.Key == "tags" {
 //line ../../../src/main/kotlin/GoktYaml.kt:95:92
-					_t5 := goktYamlList(e.Line, "build.tags", e.Node)
+					_t3 := goktYamlList(e.Line, "build.tags", e.Node)
 //line ../../../src/main/kotlin/GoktYaml.kt:95:92
-					result_5 := make([]string, 0, len(_t5))
+					result_4 := make([]string, 0, len(_t3))
 //line ../../../src/main/kotlin/GoktYaml.kt:95:92
-					for _, it := range _t5 {
+					for _, it := range _t3 {
 //line ../../../src/main/kotlin/GoktYaml.kt:95:92
-						result_5 = append(result_5, GoktYamlCheckTag(e.Line, it))
+						result_4 = append(result_4, GoktYamlCheckTag(e.Line, it))
 					}
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
 					seen_2 := map[string]struct{}{}
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
-					result_6 := []string{}
+					result_5 := []string{}
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
-					for _, element := range result_5 {
+					for _, element := range result_4 {
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
 						if _, ok := seen_2[element]; !ok {
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
 							seen_2[element] = struct{}{}
 //line ../../../src/main/kotlin/GoktYaml.kt:95:121
-							result_6 = append(result_6, element)
+							result_5 = append(result_5, element)
 						}
 					}
 //line ../../../src/main/kotlin/GoktYaml.kt:95:50
-					tags = rt.SortedOrdered(result_6)
+					tags = rt.SortedOrdered(result_5)
 				} else {
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-					_t6 := GoktYamlKeys
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-					result_7 := ""
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-					_t7 := len(_t6)
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-					for i := 0; i < _t7; i++ {
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-						if i > 0 {
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-							result_7 += ", "
-						}
-//line ../../../src/main/kotlin/GoktYaml.kt:96:96
-						result_7 += _t6[i]
-					}
 //line ../../../src/main/kotlin/GoktYaml.kt:96:34
-					YamlFail(e.Line, "unknown key 'build."+e.Key+"' (known: "+result_7+")")
+					YamlFail(e.Line, "unknown key 'build."+e.Key+"' (known: "+strings.Join(GoktYamlKeys, ", ")+")")
 				}
 			}
 		case "prod":
@@ -332,62 +300,30 @@ func GoktYamlParse(text string) *GoktYaml {
 				} else if e.Key == "devirtualize" {
 					prodDevirtualize = goktYamlBool(e.Line, "prod.devirtualize", goktYamlScalar(e.Line, "prod.devirtualize", e.Node))
 				} else {
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-					_t8 := GoktYamlKeys
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-					result_8 := ""
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-					_t9 := len(_t8)
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-					for i := 0; i < _t9; i++ {
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-						if i > 0 {
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-							result_8 += ", "
-						}
-//line ../../../src/main/kotlin/GoktYaml.kt:107:97
-						result_8 += _t8[i]
-					}
 //line ../../../src/main/kotlin/GoktYaml.kt:107:36
-					YamlFail(e.Line, "unknown key 'prod."+e.Key+"' (known: "+result_8+")")
+					YamlFail(e.Line, "unknown key 'prod."+e.Key+"' (known: "+strings.Join(GoktYamlKeys, ", ")+")")
 				}
 			}
 		default:
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-			_t10 := GoktYamlKeys
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-			result_9 := ""
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-			_t11 := len(_t10)
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-			for i := 0; i < _t11; i++ {
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-				if i > 0 {
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-					result_9 += ", "
-				}
-//line ../../../src/main/kotlin/GoktYaml.kt:110:79
-				result_9 += _t10[i]
-			}
 //line ../../../src/main/kotlin/GoktYaml.kt:110:29
-			YamlFail(line, "unknown key '"+key+"' (known: "+result_9+")")
+			YamlFail(line, "unknown key '"+key+"' (known: "+strings.Join(GoktYamlKeys, ", ")+")")
 		}
 	}
 	if test == source {
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
-		_t12 := tree.Entries
+		_t4 := tree.Entries
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
-		var _t13 *YamlEntry
+		var _t5 *YamlEntry
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
 	loop:
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
 		for {
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
-			for _, it := range _t12 {
+			for _, it := range _t4 {
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
 				if it.Key == "test" {
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
-					_t13 = it
+					_t5 = it
 //line ../../../src/main/kotlin/GoktYaml.kt:113:55
 					break loop
 				}
@@ -396,7 +332,7 @@ func GoktYamlParse(text string) *GoktYaml {
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:113:33
-		YamlFail(_t13.Line, "'test' and 'source' are the same directory '"+source+"'")
+		YamlFail(_t5.Line, "'test' and 'source' are the same directory '"+source+"'")
 	}
 //line ../../../src/main/kotlin/GoktYaml.kt:114:13
 	return NewGoktYaml(source, test, transitive, extra, nonNull, tags, program, dependencies, prodPgo, prodPgoLine, prodDevirtualize, ide)
@@ -435,11 +371,9 @@ func goktYamlCheckSource(line int, key string, v string) string {
 		_t1 = true
 	} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:128:84
-		_t2 := strings.Split(s, "/")
-//line ../../../src/main/kotlin/GoktYaml.kt:128:84
 		found := false
 //line ../../../src/main/kotlin/GoktYaml.kt:128:84
-		for _, it := range _t2 {
+		for _, it := range strings.Split(s, "/") {
 //line ../../../src/main/kotlin/GoktYaml.kt:128:84
 			if it == ".." {
 //line ../../../src/main/kotlin/GoktYaml.kt:128:84
@@ -457,27 +391,28 @@ func goktYamlCheckSource(line int, key string, v string) string {
 		YamlFail(line, "'"+key+"' must be a directory below the project, got '"+v+"'")
 	}
 //line ../../../src/main/kotlin/GoktYaml.kt:129:25
-	_t3 := strings.Split(s, "/")
+	_t2 := strings.Split(s, "/")
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
-	out := ""
+	result := new(strings.Builder)
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
 	first := true
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
-	for _, it := range _t3 {
+	for _, it := range _t2 {
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
 		if it != "." {
 //line ../../../src/main/kotlin/GoktYaml.kt:129:57
 			if !first {
 //line ../../../src/main/kotlin/GoktYaml.kt:129:57
-				out += "/"
+				result.WriteString("/")
 			}
 //line ../../../src/main/kotlin/GoktYaml.kt:129:57
 			first = false
 //line ../../../src/main/kotlin/GoktYaml.kt:129:57
-			out += it
+			result.WriteString(it)
 		}
 	}
-//line ../../../src/main/kotlin/GoktYaml.kt:130:17
+//line ../../../src/main/kotlin/GoktYaml.kt:129:13
+	out := result.String()
 	if len(out) == 0 {
 //line ../../../src/main/kotlin/GoktYaml.kt:130:32
 		YamlFail(line, "'"+key+"' is empty")
@@ -1379,21 +1314,19 @@ func (y *YamlBlock) seq(indent int) YamlNode {
 			YamlFail(l.No, "a list item must start with '- '")
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:421:31
-		_t1 := l.Text
+		text := l.Text
 //line ../../../src/main/kotlin/GoktYaml.kt:421:31
-		text := _t1
-//line ../../../src/main/kotlin/GoktYaml.kt:421:31
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/GoktYaml.kt:421:31
 		if strings.HasPrefix(text, "-") {
 //line ../../../src/main/kotlin/GoktYaml.kt:421:31
-			_t2 = text[len("-"):]
+			_t1 = text[len("-"):]
 		} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:421:31
-			_t2 = text
+			_t1 = text
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:421:13
-		item := strutil.Trim(_t2)
+		item := strutil.Trim(_t1)
 		if len(item) == 0 {
 //line ../../../src/main/kotlin/GoktYaml.kt:422:33
 			YamlFail(l.No, "empty list item")

@@ -72,29 +72,9 @@ func (p *Point) HashCode() int {
 //line collection_literal_at_expected_type.kt:11:1
 func (p *Point) Equals(other any) bool {
 //line collection_literal_at_expected_type.kt:11:1
-	if p == other {
+	o, ok := other.(*Point)
 //line collection_literal_at_expected_type.kt:11:1
-		return true
-	}
-//line collection_literal_at_expected_type.kt:11:1
-	if !rt.Is[*Point](other) {
-//line collection_literal_at_expected_type.kt:11:1
-		return false
-	}
-//line collection_literal_at_expected_type.kt:11:1
-	_t1 := other.(*Point)
-//line collection_literal_at_expected_type.kt:11:1
-	if p.X != _t1.X {
-//line collection_literal_at_expected_type.kt:11:1
-		return false
-	}
-//line collection_literal_at_expected_type.kt:11:1
-	if p.Y != _t1.Y {
-//line collection_literal_at_expected_type.kt:11:1
-		return false
-	}
-//line collection_literal_at_expected_type.kt:11:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line collection_literal_at_expected_type.kt:11:1

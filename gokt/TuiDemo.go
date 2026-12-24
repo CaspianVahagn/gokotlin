@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/CaspianVahagn/gokotlin/gokt/tui"
@@ -98,23 +99,7 @@ func TuiDemo(tui_ *tui.Tui) int {
 	})
 	rt.Must(fmt.Println("jdk=" + a.Jdk.Value.Path + " " + a.Jdk.Value.Version))
 	rt.Must(fmt.Println("shell=" + a.Shell.Value))
-	_t1 := a.Tools.Value
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-	result := ""
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-	_t2 := len(_t1)
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-	for i_1 := 0; i_1 < _t2; i_1++ {
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-		if i_1 > 0 {
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-			result += ","
-		}
-//line ../../../src/main/kotlin/TuiDemo.kt:60:38
-		result += _t1[i_1]
-	}
-//line ../../../src/main/kotlin/TuiDemo.kt:60:5
-	rt.Must(fmt.Println("tools=" + result))
+	rt.Must(fmt.Println("tools=" + strings.Join(a.Tools.Value, ",")))
 	rt.Must(fmt.Println("confirm=" + strconv.FormatBool(a.Ok.Value)))
 	rt.Must(fmt.Println("name=" + a.Name.Value))
 	return 0

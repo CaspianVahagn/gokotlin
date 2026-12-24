@@ -23,29 +23,25 @@ func main() {
 	fmt.Println(rt.CompareUTF16(emoji, bmp))
 	fmt.Println(rt.CompareUTF16("abc", "abd"))
 	fmt.Println(rt.CompareUTF16("same", "same"))
-	fmt.Println(rt.Equals(rt.SortedOrdered([]string{emoji, bmp, "a"}), []string{"a", bmp, emoji}))
-	_t1 := []string{bmp, "a", emoji}
-//line string_order_utf16_explicit.kt:18:37
-	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
+	fmt.Println(slices.Equal(rt.SortedOrdered([]string{emoji, bmp, "a"}), []string{"a", bmp, emoji}))
+	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line string_order_utf16_explicit.kt:18:48
 		return rt.CompareUTF16(a, b)
 	})
 //line string_order_utf16_explicit.kt:18:37
-	result := append([]string{}, _t1...)
+	result := append([]string{}, []string{bmp, "a", emoji}...)
 //line string_order_utf16_explicit.kt:18:37
-	slices.SortStableFunc(result, _t2.Compare)
+	slices.SortStableFunc(result, _t1.Compare)
 //line string_order_utf16_explicit.kt:18:5
-	fmt.Println(rt.Equals(result, []string{"a", emoji, bmp}))
-	_t3 := []string{"b", "a"}
-//line string_order_utf16_explicit.kt:19:30
-	_t4 := rt.ComparatorFunc[string](func(a string, b string) int {
+	fmt.Println(slices.Equal(result, []string{"a", emoji, bmp}))
+	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line string_order_utf16_explicit.kt:19:41
 		return rt.CompareUTF16(a, b)
 	})
 //line string_order_utf16_explicit.kt:19:30
-	result_1 := append([]string{}, _t3...)
+	result_1 := append([]string{}, []string{"b", "a"}...)
 //line string_order_utf16_explicit.kt:19:30
-	slices.SortStableFunc(result_1, _t4.Compare)
+	slices.SortStableFunc(result_1, _t2.Compare)
 //line string_order_utf16_explicit.kt:19:5
 	fmt.Println(rt.ToString(result_1))
 	fmt.Println(int(strutil.CharAt(emoji, 0)))

@@ -28,22 +28,8 @@ var tagNames = [...]string{"A"}
 var tagALabel = func() string {
 //line enum_secondary_computed.kt:11:40
 	parts := []string{"x", "y"}
-//line enum_secondary_computed.kt:11:51
-	result := ""
-//line enum_secondary_computed.kt:11:51
-	_t1 := len(parts)
-//line enum_secondary_computed.kt:11:51
-	for i := 0; i < _t1; i++ {
-//line enum_secondary_computed.kt:11:51
-		if i > 0 {
-//line enum_secondary_computed.kt:11:51
-			result += "+"
-		}
-//line enum_secondary_computed.kt:11:51
-		result += parts[i]
-	}
 //line enum_secondary_computed.kt:11:40
-	return result
+	return strings.Join(parts, "+")
 //line enum_secondary_computed.kt:11:40
 }()
 
@@ -62,13 +48,7 @@ func (t Tag) String() string {
 //line enum_secondary_computed.kt:4:1
 func TagValueOf(name string) Tag {
 //line enum_secondary_computed.kt:4:1
-	switch name {
-	case "A":
-//line enum_secondary_computed.kt:4:1
-		return TagA
-	}
-//line enum_secondary_computed.kt:4:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Tag."+name), nil))
+	return Tag(rt.EnumOrdinal(tagNames[:], name, "Tag"))
 }
 
 //line enum_secondary_computed.kt:14:1
@@ -105,24 +85,8 @@ var labelPlainShout = strings.ToUpper("plain") + "!"
 var labelJoinedN, labelJoinedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 	parts := []string{"p", "q", "r"}
-//line enum_secondary_computed.kt:35:45
-	_t1 := Next()
-//line enum_secondary_computed.kt:35:59
-	result := ""
-//line enum_secondary_computed.kt:35:59
-	_t2 := len(parts)
-//line enum_secondary_computed.kt:35:59
-	for i := 0; i < _t2; i++ {
-//line enum_secondary_computed.kt:35:59
-		if i > 0 {
-//line enum_secondary_computed.kt:35:59
-			result += "-"
-		}
-//line enum_secondary_computed.kt:35:59
-		result += parts[i]
-	}
 //line enum_secondary_computed.kt:35:40
-	return _t1, result
+	return Next(), strings.Join(parts, "-")
 //line enum_secondary_computed.kt:35:40
 }()
 
@@ -133,24 +97,8 @@ var labelJoinedShout = strings.ToUpper(labelJoinedText) + "!"
 var labelEmptyN, labelEmptyText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 	parts := []string{}
-//line enum_secondary_computed.kt:35:45
-	_t1 := Next()
-//line enum_secondary_computed.kt:35:59
-	result := ""
-//line enum_secondary_computed.kt:35:59
-	_t2 := len(parts)
-//line enum_secondary_computed.kt:35:59
-	for i := 0; i < _t2; i++ {
-//line enum_secondary_computed.kt:35:59
-		if i > 0 {
-//line enum_secondary_computed.kt:35:59
-			result += "-"
-		}
-//line enum_secondary_computed.kt:35:59
-		result += parts[i]
-	}
 //line enum_secondary_computed.kt:35:40
-	return _t1, result
+	return Next(), strings.Join(parts, "-")
 //line enum_secondary_computed.kt:35:40
 }()
 
@@ -179,24 +127,8 @@ var labelChainedParts = func() []string {
 var labelChainedN, labelChainedText = func() (int, string) {
 //line enum_secondary_computed.kt:35:40
 	parts := labelChainedParts
-//line enum_secondary_computed.kt:35:45
-	_t1 := Next()
-//line enum_secondary_computed.kt:35:59
-	result := ""
-//line enum_secondary_computed.kt:35:59
-	_t2 := len(parts)
-//line enum_secondary_computed.kt:35:59
-	for i := 0; i < _t2; i++ {
-//line enum_secondary_computed.kt:35:59
-		if i > 0 {
-//line enum_secondary_computed.kt:35:59
-			result += "-"
-		}
-//line enum_secondary_computed.kt:35:59
-		result += parts[i]
-	}
 //line enum_secondary_computed.kt:35:40
-	return _t1, result
+	return Next(), strings.Join(parts, "-")
 //line enum_secondary_computed.kt:35:40
 }()
 
@@ -257,22 +189,7 @@ func (l Label) Shout() string {
 //line enum_secondary_computed.kt:23:1
 func LabelValueOf(name string) Label {
 //line enum_secondary_computed.kt:23:1
-	switch name {
-	case "PLAIN":
-//line enum_secondary_computed.kt:23:1
-		return LabelPlain
-	case "JOINED":
-//line enum_secondary_computed.kt:23:1
-		return LabelJoined
-	case "EMPTY":
-//line enum_secondary_computed.kt:23:1
-		return LabelEmpty
-	case "CHAINED":
-//line enum_secondary_computed.kt:23:1
-		return LabelChained
-	}
-//line enum_secondary_computed.kt:23:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Label."+name), nil))
+	return Label(rt.EnumOrdinal(labelNames[:], name, "Label"))
 }
 
 //line enum_secondary_computed.kt:43:1

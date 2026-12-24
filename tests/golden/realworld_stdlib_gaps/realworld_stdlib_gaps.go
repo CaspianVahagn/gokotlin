@@ -25,27 +25,23 @@ func main() {
 	fmt.Println("e=" + rt.ToString(e))
 //line realworld_stdlib_gaps.kt:18:5
 	s := map[int64]struct{}{}
-	_t1 := []int64{1, 2, 3, 4}
-//line realworld_stdlib_gaps.kt:19:7
-	for _, x := range _t1 {
+	for _, x := range []int64{1, 2, 3, 4} {
 //line realworld_stdlib_gaps.kt:19:7
 		s[x] = struct{}{}
 	}
 //line realworld_stdlib_gaps.kt:20:7
-	_t2 := []int64{1}
-//line realworld_stdlib_gaps.kt:20:7
-	for _, x := range _t2 {
+	for _, x := range []int64{1} {
 //line realworld_stdlib_gaps.kt:20:7
 		delete(s, x)
 	}
 //line realworld_stdlib_gaps.kt:21:7
-	_t3 := []int64{2, 3, 9}
+	_t1 := []int64{2, 3, 9}
 //line realworld_stdlib_gaps.kt:21:7
 	{
 //line realworld_stdlib_gaps.kt:21:7
 		keep := map[int64]struct{}{}
 //line realworld_stdlib_gaps.kt:21:7
-		for _, x := range _t3 {
+		for _, x := range _t1 {
 //line realworld_stdlib_gaps.kt:21:7
 			keep[x] = struct{}{}
 		}

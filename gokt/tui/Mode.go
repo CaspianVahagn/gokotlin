@@ -59,19 +59,7 @@ func (u UiKind) String() string {
 //line ../../../src/main/kotlin/tui/Mode.kt:21:1
 func UiKindValueOf(name string) UiKind {
 //line ../../../src/main/kotlin/tui/Mode.kt:21:1
-	switch name {
-	case "FULL":
-//line ../../../src/main/kotlin/tui/Mode.kt:21:1
-		return UiKindFull
-	case "ACCESSIBLE":
-//line ../../../src/main/kotlin/tui/Mode.kt:21:1
-		return UiKindAccessible
-	case "PLAIN":
-//line ../../../src/main/kotlin/tui/Mode.kt:21:1
-		return UiKindPlain
-	}
-//line ../../../src/main/kotlin/tui/Mode.kt:21:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.UiKind."+name), nil))
+	return UiKind(rt.EnumOrdinal(uiKindNames[:], name, "gokotlin.tui.UiKind"))
 }
 
 //line ../../../src/main/kotlin/tui/Mode.kt:33:1

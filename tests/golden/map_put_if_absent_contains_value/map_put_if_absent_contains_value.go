@@ -46,29 +46,9 @@ func (p *Point) HashCode() int {
 //line map_put_if_absent_contains_value.kt:1:1
 func (p *Point) Equals(other any) bool {
 //line map_put_if_absent_contains_value.kt:1:1
-	if p == other {
+	o, ok := other.(*Point)
 //line map_put_if_absent_contains_value.kt:1:1
-		return true
-	}
-//line map_put_if_absent_contains_value.kt:1:1
-	if !rt.Is[*Point](other) {
-//line map_put_if_absent_contains_value.kt:1:1
-		return false
-	}
-//line map_put_if_absent_contains_value.kt:1:1
-	_t1 := other.(*Point)
-//line map_put_if_absent_contains_value.kt:1:1
-	if p.X != _t1.X {
-//line map_put_if_absent_contains_value.kt:1:1
-		return false
-	}
-//line map_put_if_absent_contains_value.kt:1:1
-	if p.Y != _t1.Y {
-//line map_put_if_absent_contains_value.kt:1:1
-		return false
-	}
-//line map_put_if_absent_contains_value.kt:1:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line map_put_if_absent_contains_value.kt:3:1
@@ -159,7 +139,7 @@ loop3:
 //line map_put_if_absent_contains_value.kt:15:16
 		for _, v := range pm {
 //line map_put_if_absent_contains_value.kt:15:16
-			if rt.Equals(v, _t3) {
+			if rt.EqualsRef(v, _t3) {
 //line map_put_if_absent_contains_value.kt:15:16
 				_t4 = true
 //line map_put_if_absent_contains_value.kt:15:16
@@ -183,7 +163,7 @@ loop4:
 //line map_put_if_absent_contains_value.kt:16:16
 		for _, v := range pm {
 //line map_put_if_absent_contains_value.kt:16:16
-			if rt.Equals(v, _t5) {
+			if rt.EqualsRef(v, _t5) {
 //line map_put_if_absent_contains_value.kt:16:16
 				_t6 = true
 //line map_put_if_absent_contains_value.kt:16:16
@@ -199,9 +179,7 @@ loop4:
 	fmt.Println(_t6)
 	s := map[string]struct{}{"x": {}}
 	s["y"] = struct{}{}
-	_t7 := []string{"z"}
-//line map_put_if_absent_contains_value.kt:19:5
-	for _, x := range _t7 {
+	for _, x := range []string{"z"} {
 //line map_put_if_absent_contains_value.kt:19:5
 		s[x] = struct{}{}
 	}

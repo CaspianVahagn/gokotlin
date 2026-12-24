@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -74,7 +75,7 @@ func main() {
 //line generic_opt_primitive_array.kt:17:20
 		_t7 := bytes
 //line generic_opt_primitive_array.kt:17:20
-		result := ""
+		joined := new(strings.Builder)
 //line generic_opt_primitive_array.kt:17:20
 		_t8 := len(_t7)
 //line generic_opt_primitive_array.kt:17:20
@@ -82,13 +83,13 @@ func main() {
 //line generic_opt_primitive_array.kt:17:20
 			if i > 0 {
 //line generic_opt_primitive_array.kt:17:20
-				result += ", "
+				joined.WriteString(", ")
 			}
 //line generic_opt_primitive_array.kt:17:20
-			result += strconv.Itoa(int(_t7[i]))
+			joined.WriteString(strconv.Itoa(int(_t7[i])))
 		}
 //line generic_opt_primitive_array.kt:17:20
-		_t6 = rt.Ptr(result)
+		_t6 = rt.Ptr(joined.String())
 	}
 //line generic_opt_primitive_array.kt:17:5
 	fmt.Println(rt.StrString(_t6))
@@ -100,7 +101,7 @@ func main() {
 //line generic_opt_primitive_array.kt:18:64
 		_t11 := _t9
 //line generic_opt_primitive_array.kt:18:64
-		result_1 := ""
+		joined_1 := new(strings.Builder)
 //line generic_opt_primitive_array.kt:18:64
 		_t12 := len(_t11)
 //line generic_opt_primitive_array.kt:18:64
@@ -108,13 +109,13 @@ func main() {
 //line generic_opt_primitive_array.kt:18:64
 			if i > 0 {
 //line generic_opt_primitive_array.kt:18:64
-				result_1 += "+"
+				joined_1.WriteString("+")
 			}
 //line generic_opt_primitive_array.kt:18:64
-			result_1 += _t11[i]
+			joined_1.WriteString(_t11[i])
 		}
 //line generic_opt_primitive_array.kt:18:64
-		_t10 = rt.Ptr(result_1)
+		_t10 = rt.Ptr(joined_1.String())
 	}
 //line generic_opt_primitive_array.kt:18:5
 	fmt.Println(rt.StrString(_t10))

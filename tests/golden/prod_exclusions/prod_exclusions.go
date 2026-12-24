@@ -243,13 +243,7 @@ func (c Color) IsHue_() {}
 //line prod_exclusions.kt:32:1
 func ColorValueOf(name string) Color {
 //line prod_exclusions.kt:32:1
-	switch name {
-	case "RED":
-//line prod_exclusions.kt:32:1
-		return ColorRed
-	}
-//line prod_exclusions.kt:32:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line prod_exclusions.kt:34:1
@@ -303,11 +297,9 @@ type Sized interface {
 type Meters int
 
 //line prod_exclusions.kt:40:19
-func NewMeters(m_ int) Meters {
+func NewMeters(m int) Meters {
 //line prod_exclusions.kt:40:20
-	m := Meters(m_)
-//line prod_exclusions.kt:40:19
-	return m
+	return Meters(m)
 }
 
 //line prod_exclusions.kt:40:20
@@ -337,19 +329,9 @@ func (m Meters) HashCode() int {
 //line prod_exclusions.kt:40:1
 func (m Meters) Equals(other any) bool {
 //line prod_exclusions.kt:40:1
-	if !rt.Is[Meters](other) {
+	o, ok := rt.Unboxed[Meters](other)
 //line prod_exclusions.kt:40:1
-		return false
-	}
-//line prod_exclusions.kt:40:1
-	_t1 := other.(Meters)
-//line prod_exclusions.kt:40:1
-	if int(m) != int(_t1) {
-//line prod_exclusions.kt:40:1
-		return false
-	}
-//line prod_exclusions.kt:40:1
-	return true
+	return ok && int(m) == int(o)
 }
 
 //line prod_exclusions.kt:40:1

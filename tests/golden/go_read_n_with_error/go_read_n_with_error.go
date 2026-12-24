@@ -167,9 +167,7 @@ three`))
 				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
 //line go_read_n_with_error.kt:110:9
-					_t3 := "<" + e.Err().Error() + ">"
-//line go_read_n_with_error.kt:110:9
-					lines = append(lines, _t3)
+					lines = append(lines, "<"+e.Err().Error()+">")
 				default:
 //line go_read_n_with_error.kt:107:5
 					panic(_t2)
@@ -179,28 +177,12 @@ three`))
 		}()
 		for {
 //line go_read_n_with_error.kt:108:22
-			_t4 := rt.Must(rt.EOFLater(br.ReadString(uint8(int('\n')))))
-//line go_read_n_with_error.kt:108:22
-			lines = append(lines, _t4)
+			lines = append(lines, rt.Must(rt.EOFLater(br.ReadString(uint8(int('\n'))))))
 		}
 //line go_read_n_with_error.kt:107:5
 	}()
-//line go_read_n_with_error.kt:112:19
-	result := ""
-//line go_read_n_with_error.kt:112:19
-	_t5 := len(lines)
-//line go_read_n_with_error.kt:112:19
-	for i := 0; i < _t5; i++ {
-//line go_read_n_with_error.kt:112:19
-		if i > 0 {
-//line go_read_n_with_error.kt:112:19
-			result += "|"
-		}
-//line go_read_n_with_error.kt:112:19
-		result += lines[i]
-	}
 //line go_read_n_with_error.kt:112:5
-	fmt.Println(strings.ReplaceAll(result, "\n", "\\n"))
+	fmt.Println(strings.ReplaceAll(strings.Join(lines, "|"), "\n", "\\n"))
 	bb := bufio.NewReader(strings.NewReader("x;y"))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))))) + string(rt.ValidUTF8(rt.Must(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))))) + " " + strconv.FormatBool(rt.ResultOfBytes(rt.EOFLater(bb.ReadBytes(uint8(int(';'))))).IsFailure()))
 	bs := bufio.NewReader(strings.NewReader("tail"))
@@ -233,15 +215,15 @@ three`))
 //line go_read_n_with_error.kt:139:5
 		defer func() {
 //line go_read_n_with_error.kt:139:5
-			if _t6 := recover(); _t6 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line go_read_n_with_error.kt:139:5
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line go_read_n_with_error.kt:142:9
 					fmt.Println("readFull: " + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.ErrUnexpectedEOF))))
 				default:
 //line go_read_n_with_error.kt:139:5
-					panic(_t6)
+					panic(_t3)
 				}
 			}
 //line go_read_n_with_error.kt:139:5
@@ -252,15 +234,15 @@ three`))
 //line go_read_n_with_error.kt:144:5
 	defer func() {
 //line go_read_n_with_error.kt:144:5
-		if _t7 := recover(); _t7 != nil {
+		if _t4 := recover(); _t4 != nil {
 //line go_read_n_with_error.kt:144:5
-			switch e := rt.ToThrowable(_t7).(type) {
+			switch e := rt.ToThrowable(_t4).(type) {
 			case rt.GoError:
 //line go_read_n_with_error.kt:147:9
 				fmt.Println("peek: " + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.EOF))))
 			default:
 //line go_read_n_with_error.kt:144:5
-				panic(_t7)
+				panic(_t4)
 			}
 		}
 //line go_read_n_with_error.kt:144:5

@@ -148,13 +148,13 @@ class ExpressionToStatementLowering : GoktLowering {
      * like the initializer of a top-level property, as the body of a function `<entry-A>` that returns it: the statements that its arguments need (the loop of an inlined
      * `joinToString`, the temporaries of an `if`) come before `return A(...)`, in Kotlin's order. The initializer becomes a block of origin [GoktOrigins.ENTRY_ARGS] that
      * holds the function, which ClassCodegen turns into package variables of the entry ([gokotlin.backend.codegen.entryCall]); it stays the plain call when that needs no
-     * statements and every argument is a value without effects ([gokotlin.backend.codegen.entryArgumentPure]).
+     * statements and every argument can stay in the tables ([gokotlin.backend.codegen.entryArgumentInTable]).
      */
     private fun entryArguments(e: org.jetbrains.kotlin.ir.declarations.IrEnumEntry, ctx: GoktContext, file: IrFile) {
         val body = e.initializerExpression ?: return
         val init = body.expression
         // a lambda argument is lowered in the argument function, which stays its parent (ClassCodegen keeps a call whose arguments are pure in the tables, P-355)
-        if (init is IrFunctionAccessExpression && init.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it, functions = false) }) return
+        if (init is IrFunctionAccessExpression && init.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(init, it, functions = false) }) return
         val fn = ctx.irBuiltIns.irFactory.buildFun {
             name = Name.identifier("<entry-${e.name}>")
             returnType = init.type
@@ -168,7 +168,7 @@ class ExpressionToStatementLowering : GoktLowering {
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
         FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
         val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
-        if (call != null && call.arguments.all { it == null || gokotlin.backend.codegen.entryArgumentPure(it, functions = false) }) { body.expression = call; return }
+        if (call != null && call.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(call, it, functions = false) }) { body.expression = call; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, init.type, GoktOrigins.ENTRY_ARGS)
         wrapper.statements += fn
         body.expression = wrapper
@@ -273,7 +273,6 @@ private class FunctionLowering(
         else for (s in body.statements) { statement(s, out); if (terminates(s)) break }
         body.statements.clear()
         body.statements.addAll(out)
-        castReadsOfNullableVals(body)
         // P-349: so does a function with pair results ([gokotlin.backend.PairResults])
         if (fn is IrSimpleFunction && (GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true || gokotlin.backend.PairResults.of(fn) != null || gokotlin.backend.OptResults.of(fn))) returnInBranches(body)
         numberTemporaries(body)
@@ -864,7 +863,7 @@ private class FunctionLowering(
                     return
                 }
                 // P-337 (MK-31): `val l = src ?: SegmentList().also { src = it }` is `l := src; if l == nil { l = NewSegmentList(); src = l }`
-                if (init != null && elvisIntoVal(s, init, out)) return
+                if (init != null && (elvisIntoVal(s, init, out) || elvisJumpIntoVal(s, init, out))) return
                 // P-141: `val x: T? = if (c) a else b` / `when` (also as the value of an inlined block, `withTimeoutOrNull`): the variable is declared first and the branches assign it, no result temporary that is copied to it
                 if (s.origin == IrDeclarationOrigin.DEFINED && init != null && assignableWhen(init, s.type)?.let { jumpingElse(it) == null } == true) {
                     declareThenAssign(s, init, out)
@@ -1371,25 +1370,6 @@ private class FunctionLowering(
     private fun operandRunsCode(e: IrExpression, stringified: Boolean): Boolean = (stringified && !isPlainValue(e.type)) || containsCall(e)
 
     /**
-     * P-275: a `String`, a primitive or a collection or array of such values (nullable or not): Go prints and compares it without running code of the
-     * program (`strconv.Itoa(n)`, `rt.ToString(xs)` of a `[]string`, `rt.Equals`). A class, an interface, a type parameter or `Any` may run its `toString` / `equals`.
-     */
-    private fun isPlainValue(t: IrType): Boolean {
-        val type = t as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: return false
-        val fq = type.classOrNull?.owner?.kotlinFqName?.asString() ?: return false
-        if (fq == "kotlin.String" || fq in gokotlin.backend.codegen.Operators.OWNERS || fq in gokotlin.backend.codegen.Operators.UNSIGNED) return true
-        if (Builtins.isArrayClass(fq) && type.arguments.isEmpty()) return true // IntArray, ...
-        if (fq !in PLAIN_CONTAINERS) return false
-        return type.arguments.all { a -> (a as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type?.let { isPlainValue(it) } == true }
-    }
-
-    /** The collections whose text and equality Go computes from their elements alone ([isPlainValue]). */
-    private val PLAIN_CONTAINERS = setOf(
-        "kotlin.Array", "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.collections.Set", "kotlin.collections.MutableSet",
-        "kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.Collection", "kotlin.collections.ArrayList",
-    )
-
-    /**
      * P-275: Go writes a template operand of type [t] as a call that receives it: `strconv.Itoa(n)`, `strconv.FormatBool(b)`, `rt.FormatDouble(d)`,
      * `rt.Str(p)` of a nullable box (`Int?`, `String?`; IrToGo's `templateParts`, `Templates`). Go evaluates that call's argument before the call and the
      * calls of the expression in order, so a read there needs no temporary before a later call ([readsClosureVar]). Not a `String` (no call) nor a `Char`
@@ -1512,14 +1492,6 @@ private class FunctionLowering(
     /** The `recv` of a Go binding's function or method whose Go form is a call (`""`: a package function; `call`: a value of a Go function type). */
     private val GO_CALL_RECEIVERS = setOf("", "value", "pointer", "interface", "call")
 
-    /** A declaration of the stdlib (`kotlin.*`, `gokotlin.*`): its members and functions may have a Go form that is no call. */
-    private fun inLibraryPackage(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): Boolean {
-        var p: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent? = d.parent
-        while (p is org.jetbrains.kotlin.ir.declarations.IrDeclaration) p = p.parent
-        val pkg = (p as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() ?: return true
-        return pkg == "kotlin" || pkg.startsWith("kotlin.") || pkg == "gokotlin" || pkg.startsWith("gokotlin.")
-    }
-
     /**
      * True when [e] evaluates to the same value after the statements [later] ran, so it needs no spill: constants, reads of
      * `val`s and compiler temporaries (assigned once before any read), and reads of a `var` that [later] never assigns.
@@ -1532,6 +1504,8 @@ private class FunctionLowering(
         if (stableTopLevelVal(e, null) != null) return true
         if (e is IrCall && GoSlices.isPlace(e)) return e.arguments.all { it == null || isPure(it, later) } // P-443: the address of a Go slice field
         if (isStableField(e)) return true
+        // P-473: an operator that cannot fail, or the text of strings and numbers, over such values is the same later too (`NewRect(a.X + left, _t1)`); the generated `hashCode` keeps its form
+        if (!SingleUseTemporaries.isGenerated(fn)) operandsOfStable(e)?.let { ops -> return ops.all { isPure(it, later) } }
         val v = (e as? IrGetValue)?.symbol?.owner ?: return false
         if (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return true
         var assigned = false
@@ -1544,29 +1518,6 @@ private class FunctionLowering(
         }, null)
         if (!assigned && v.symbol in closureWrites && later.any { containsCall(it) }) assigned = true
         return !assigned
-    }
-
-    /**
-     * P-450 (MQ-019): [e] is `p.topic`, the read of a `val` property that is a field of a class of the program ([isFieldRead]: no getter, not delegated, not of an open class or an
-     * interface, whose read is a method), of an object that cannot be another one after any statement: a parameter, a local `val`, a top-level `val`, or such a field of one
-     * (`p.head.id`). Nothing assigns the field once the object is constructed, so it is read where it is used: `NewMessage(p.Topic, _t1)`. A field of a Go struct is not one: Go writes it.
-     * Of a class of the stdlib only what can never change: the size of an array, a property of a `String`, a `Char` or a number (`StringBuilder.length` and `Channel.isEmpty` are `val`s too).
-     * The receiver is not null, by its type or by a check that has run; `p!!.topic` is no such read (it fails before what follows it).
-     */
-    private fun isStableField(e: IrExpression): Boolean {
-        val c = e as? IrCall ?: return false
-        val getter = c.symbol.owner
-        val property = getter.correspondingPropertySymbol?.owner ?: return false
-        if (property.isVar || c.superQualifierSymbol != null || c.arguments.size != 1 || !isFieldRead(getter) || GoStub.ofFunction(if (getter.isFakeOverride) getter.resolveFakeOverride() ?: return false else getter) != null) return false
-        fun stable(r: IrExpression): Boolean = when {
-            r is IrTypeOperatorCall -> r.operator == IrTypeOperator.IMPLICIT_CAST && r.type.classOrNull == r.argument.type.classOrNull && stable(r.argument)
-            r is IrGetValue -> r.symbol.owner.let { o -> o !is IrVariable || !o.isVar }
-            else -> stableTopLevelVal(r, null) != null || isStableField(r)
-        }
-        val receiver = c.arguments[0] ?: return false
-        if (inLibraryPackage(property) && !TypeMapper.isPrimitive(receiver.type) &&
-            !(property.name.asString() == "size" && receiver.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { Builtins.isArrayClass(it) } == true)) return false
-        return stable(receiver)
     }
 
     private fun containsCall(s: IrStatement): Boolean {
@@ -1608,31 +1559,6 @@ private class FunctionLowering(
             override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
         }, null)
         return found
-    }
-
-    /** P-275: `a == b` (`EQEQ`) whose Go form may call the program's `equals`: neither operand is `null` and not both are a `String`, a primitive or an enum. */
-    private fun isUserEquals(c: IrCall): Boolean {
-        val f = c.symbol.owner
-        if (f.name.asString() != "EQEQ" || (f.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() != "kotlin.internal.ir") return false
-        val args = c.arguments.filterNotNull()
-        if (args.any { it is IrConst && it.value == null }) return false
-        return !args.all { isPlainValue(it.type) || it.type.classOrNull?.owner?.kind == org.jetbrains.kotlin.descriptors.ClassKind.ENUM_CLASS }
-    }
-
-    /**
-     * P-275: the read of [p], a property of a companion object, may run the companion's initialisers: IrToGo makes a companion lazy (`HolderSize()`
-     * runs its `init` on the first use, P-09) when an initialiser calls code of the program or it has an `init` block. Here: any initialiser that is no
-     * constant, or an `init` block (a temporary too many, never one too few). A `const val` is a Go constant.
-     */
-    private fun companionMayInit(p: IrProperty): Boolean {
-        val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
-        if (p.isConst) return false
-        // P-198c: a companion of a library header has no initialisers left to look at: any non-const property may run its initialiser (conservative)
-        if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
-        return comp.declarations.any { d ->
-            (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
-                (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst })
-        }
     }
 
     /** `when` lowered to an if chain; each branch hands its value to [target] (null: value unused or Unit). */
@@ -1881,7 +1807,10 @@ private class FunctionLowering(
      * `?: return` already is `if tmp == nil { return }`), and `null` is Go's `nil` of the very Go type of the value ([nilIsSameGoValue]): a class, an interface, a
      * collection, a function, not a box (`Int?` is `*int`, `Int` is `int`), an `Opt` or a type parameter. Null for any other expression.
      */
-    private fun elvisAssign(e: IrExpression): Elvis? {
+    private fun elvisAssign(e: IrExpression): Elvis? = elvisOf(e)?.takeIf { !neverCompletes(it.rhs) }
+
+    /** [e] as an [Elvis] whose left side and value are one Go value, whatever its right side does ([elvisAssign], [elvisJumpIntoVal]). */
+    private fun elvisOf(e: IrExpression): Elvis? {
         val b = e as? IrBlock ?: return null
         if (b.origin != IrStatementOrigin.ELVIS || b.statements.size != 2) return null
         val tmp = b.statements[0] as? IrVariable ?: return null
@@ -1893,7 +1822,7 @@ private class FunctionLowering(
         val test = w.branches[0].condition as? IrCall ?: return null
         if (test.symbol != builtIns.eqeqSymbol || test.arguments.size != 2 || (test.arguments[0] as? IrGetValue)?.symbol != tmp.symbol || (test.arguments[1] as? IrConst)?.value != null || test.arguments[1] !is IrConst) return null
         val rhs = w.branches[0].result
-        if (neverCompletes(rhs) || !tmp.type.isMarkedNullable() || b.type != tmp.type.makeNotNull() || !nilIsSameGoValue(tmp.type)) return null
+        if (!tmp.type.isMarkedNullable() || b.type != tmp.type.makeNotNull() || !nilIsSameGoValue(tmp.type)) return null
         // a list that the variable would hold as a private bare slice (ADR-0004) is no `*[]T` that may be nil
         if (TypeMapper.isMutableListOrNullable(tmp.type) && (init as? IrCall)?.let { Builtins.intrinsic(it.symbol.owner)?.target?.trimStart()?.startsWith("&") } == true) return null
         var reads = 0
@@ -1917,50 +1846,77 @@ private class FunctionLowering(
         return (c.kind == org.jetbrains.kotlin.descriptors.ClassKind.CLASS || c.kind == org.jetbrains.kotlin.descriptors.ClassKind.INTERFACE) && c.parent !is IrFunction
     }
 
-    /** The variables of the program whose type this pass made nullable ([elvisIntoVal]): the type of their reads, which [castReadsOfNullableVals] casts back. */
-    private val nullableVals = java.util.IdentityHashMap<IrVariable, IrType>()
+    /** The null test of [v], a variable that holds the nullable left side of an elvis: a read of its own nullable type. */
+    private fun nullableRead(v: IrVariable, at: IrElement): IrGetValue = IrGetValueImpl(at.startOffset, at.endOffset, v.type, v.symbol, null)
 
-    /** The reads of a variable of [nullableVals] that are of its nullable value (the null test): not cast. */
-    private val rawReads: MutableSet<IrGetValue> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
-
-    private fun rawRead(v: IrVariable, at: IrElement): IrGetValue = IrGetValueImpl(at.startOffset, at.endOffset, v.type, v.symbol, null).also { rawReads += it }
-
-    /** A read of [v] (of a nullable type) as its non-null [type], the smart cast after its null test; nothing in Go ([nilIsSameGoValue]). */
-    private fun castRead(v: IrVariable, type: IrType, at: IrElement): IrExpression =
-        IrTypeOperatorCallImpl(at.startOffset, at.endOffset, type, IrTypeOperator.IMPLICIT_CAST, type, rawRead(v, at))
+    /**
+     * A read of [v] (of a nullable type) after its null test: of the non-null [type], which is the same Go value ([nilIsSameGoValue]). It is a plain read, as the program's own
+     * reads of a `val x = a ?: rhs` are (they keep the type the program gave `x`), so whatever looks for a read of a local (a type test that narrows it) finds one.
+     */
+    private fun nonNullRead(v: IrVariable, type: IrType, at: IrElement): IrGetValue = IrGetValueImpl(at.startOffset, at.endOffset, type, v.symbol, null)
 
     /** `a ?: rhs` as a value: `tmp := a; if tmp == nil { tmp = rhs }`, the value is `tmp`. */
     private fun elvisValue(el: Elvis, pre: MutableList<IrStatement>): IrExpression {
         val tmp = el.tmp
         tmp.isVar = true
+        tmp.settledBeforeReads = true
         tmp.initializer = value(tmp.initializer!!, pre)
         pre += tmp
         elvisIf(el, tmp, pre)
-        return castRead(tmp, el.type, el.at)
+        return nonNullRead(tmp, el.type, el.at)
     }
 
     /**
      * `val x = a ?: rhs` of the program (or a compiler temporary of an earlier pass, the receiver of `(a ?: rhs).add(e)`): `x := a; if x == nil { x = rhs }`. The variable
-     * takes the nullable type of `a` (its reads are cast back to the elvis's type at the end, [castReadsOfNullableVals]) and becomes a `var` for the passes after this one
-     * (it is assigned after its declaration). Only for a `val` of the elvis's own type.
+     * takes the nullable type of `a` (its reads keep the elvis's type, [nonNullRead]) and becomes a `var` for the passes after this one, which is assigned after its declaration
+     * and before any read of the program ([settledBeforeReads]). Only for a `val` of the elvis's own type.
      */
     private fun elvisIntoVal(x: IrVariable, init: IrExpression, out: MutableList<IrStatement>): Boolean {
         if ((x.origin != IrDeclarationOrigin.DEFINED && x.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) || x.isVar || x.isLateinit) return false
         val el = elvisAssign(init)?.takeIf { x.type == it.type } ?: return false
         // no [nameHoistedAfter]: a hoisted local that took the name of [x] would be the variable that is assigned below, which IrToGo prints as the same Go variable only for a `val`
         x.initializer = value(el.tmp.initializer!!, out)
-        nullableVals[x] = x.type
         x.type = el.tmp.type
         x.isVar = true
+        x.settledBeforeReads = true
         out += x
         elvisIf(el, x, out)
+        return true
+    }
+
+    /**
+     * P-473: `val x = a ?: return` (any right side that jumps) is `x := a; if x == nil { return }`: the variable is the temporary of the elvis, of the nullable type of `a`, its
+     * reads keep the type the program gave it ([nonNullRead]). Not when `null` is another Go value than the variable's type has (`Int?` is `*int`: the temporary is read through), nor when the
+     * right side reads another local or parameter of the same name (`val x = f() ?: return x`): Go's `x` is the new variable there. A function, a property, a type or a package has a Go
+     * name that no local takes (GoNames.nameLocals).
+     */
+    private fun elvisJumpIntoVal(x: IrVariable, init: IrExpression, out: MutableList<IrStatement>): Boolean {
+        if ((x.origin != IrDeclarationOrigin.DEFINED && x.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) || x.isVar || x.isLateinit) return false
+        // the pair of a destructuring: GoMultiResultLowering reads the results of the call from the temporary, the test and the copy (`a, b, _t1 := f(); if !_t1 { return }`)
+        if (x.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && TypeMapper.isTuple(x.type)) return false
+        val el = elvisOf(init)?.takeIf { x.type == it.type && neverCompletes(it.rhs) } ?: return false
+        var hidden = false
+        el.rhs.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!hidden) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner.name == x.name) hidden = true }
+            override fun visitSetValue(expression: IrSetValue) { if (expression.symbol.owner.name == x.name) hidden = true else super.visitSetValue(expression) }
+        }, null)
+        if (hidden) return false
+        x.initializer = value(el.tmp.initializer!!, out)
+        x.type = el.tmp.type
+        out += x
+        val test = el.test
+        test.arguments[0] = nullableRead(x, test.arguments[0]!!)
+        val w = IrWhenImpl(el.at.startOffset, el.at.endOffset, builtIns.unitType, IrStatementOrigin.IF)
+        w.branches += IrBranchImpl(test.startOffset, test.endOffset, test, branchBody(el.rhs, null))
+        out += w
         return true
     }
 
     /** `if holder == nil { holder = rhs }`: the elvis's null test of [holder], the right side stored into it (its `also { }` value is [holder] itself, [aliasedTail]). */
     private fun elvisIf(el: Elvis, holder: IrVariable, out: MutableList<IrStatement>) {
         val test = el.test
-        test.arguments[0] = rawRead(holder, test.arguments[0]!!)
+        test.arguments[0] = nullableRead(holder, test.arguments[0]!!)
         val rhs = aliasInto(el.rhs, holder, el.type)
         val w = IrWhenImpl(el.at.startOffset, el.at.endOffset, builtIns.unitType, IrStatementOrigin.IF)
         w.branches += IrBranchImpl(test.startOffset, test.endOffset, test, branchBody(rhs, Store(holder, fresh = false)))
@@ -1998,25 +1954,11 @@ private class FunctionLowering(
             }
             override fun visitGetValue(expression: IrGetValue): IrExpression = when {
                 expression.symbol != v.symbol -> expression
-                expression === tail -> rawRead(holder, expression)
-                else -> castRead(holder, type, expression)
+                expression === tail -> nullableRead(holder, expression)
+                else -> nonNullRead(holder, type, expression)
             }
         }
         return rhs.transform(t, null)
-    }
-
-    /** Every read of a variable of [nullableVals] that this pass did not make itself is cast to the type the program gave the variable (the smart cast after its null test). */
-    private fun castReadsOfNullableVals(body: IrBlockBody) {
-        if (nullableVals.isEmpty()) return
-        body.transformChildren(object : org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid() {
-            override fun visitGetValue(expression: IrGetValue): IrExpression {
-                val v = expression.symbol.owner as? IrVariable ?: return expression
-                val type = nullableVals[v] ?: return expression
-                if (expression in rawReads) return expression
-                return IrTypeOperatorCallImpl(expression.startOffset, expression.endOffset, type, IrTypeOperator.IMPLICIT_CAST, type,
-                    IrGetValueImpl(expression.startOffset, expression.endOffset, v.type, v.symbol, expression.origin).also { rawReads += it })
-            }
-        }, null)
     }
 
     // ------------------------------------------------------------ values of statement-template intrinsics (P-10)
@@ -2056,9 +1998,13 @@ private class FunctionLowering(
     private fun valueForm(c: IrCall, pre: MutableList<IrStatement>): ValueForm {
         val key = formKey(c)!!
         operands(c.arguments, pre)
+        // P-473: a value that is known without the operands (`true`, `Unit`, the receiver of `append`) leaves the ones that run no code where they are, in the call
+        val read = when (valueForms[key]) { "true", null -> IntRange.EMPTY; "receiver" -> 0..0; else -> c.arguments.indices }
         for (i in c.arguments.indices) {
             val a = c.arguments[i] ?: continue
-            if (a is IrConst || a is IrGetValue) continue
+            // an argument that runs code may change the list: Go leaves open whether `append(xs, g())` reads `xs` before the call (a `StringBuilder` is a pointer)
+            if (i !in read && (valueForms[key] == "receiver" || !containsCall(a))) continue
+            if (a is IrConst || a is IrGetValue || isStableField(a)) continue
             val t = temp(a.type, a)
             t.initializer = a
             pre += t

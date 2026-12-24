@@ -54,29 +54,9 @@ func (p *Point) HashCode() int {
 //line go_bytes_bytearray.kt:14:1
 func (p *Point) Equals(other any) bool {
 //line go_bytes_bytearray.kt:14:1
-	if p == other {
+	o, ok := other.(*Point)
 //line go_bytes_bytearray.kt:14:1
-		return true
-	}
-//line go_bytes_bytearray.kt:14:1
-	if !rt.Is[*Point](other) {
-//line go_bytes_bytearray.kt:14:1
-		return false
-	}
-//line go_bytes_bytearray.kt:14:1
-	_t1 := other.(*Point)
-//line go_bytes_bytearray.kt:14:1
-	if p.X != _t1.X {
-//line go_bytes_bytearray.kt:14:1
-		return false
-	}
-//line go_bytes_bytearray.kt:14:1
-	if p.Y != _t1.Y {
-//line go_bytes_bytearray.kt:14:1
-		return false
-	}
-//line go_bytes_bytearray.kt:14:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line go_bytes_bytearray.kt:17:1

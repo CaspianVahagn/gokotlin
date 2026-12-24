@@ -59,10 +59,8 @@ func (s *Seen) Add(a *xml.Attr) bool {
 //line go_struct_identity.kt:27:23
 		return false
 	}
-//line go_struct_identity.kt:28:9
-	_t1 := s.all
 //line go_struct_identity.kt:28:13
-	*_t1 = append(*_t1, a)
+	*s.all = append(*s.all, a)
 	return true
 }
 
@@ -98,15 +96,13 @@ loop:
 	}
 //line go_struct_identity.kt:42:5
 	fmt.Println(slices.Index(l, _t1))
-	_t2 := l[0]
-//line go_struct_identity.kt:43:14
-	index := slices.Index(l, _t2)
+	index := slices.Index(l, l[0])
 //line go_struct_identity.kt:43:14
 	result := make([]*xml.Attr, 0, len(l))
 //line go_struct_identity.kt:43:14
-	_t3 := len(l)
+	_t2 := len(l)
 //line go_struct_identity.kt:43:14
-	for i := 0; i < _t3; i++ {
+	for i := 0; i < _t2; i++ {
 //line go_struct_identity.kt:43:14
 		if i != index {
 //line go_struct_identity.kt:43:14
@@ -125,7 +121,7 @@ loop:
 		}
 	}
 //line go_struct_identity.kt:44:15
-	var _t4 bool
+	var _t3 bool
 //line go_struct_identity.kt:44:15
 loop2:
 //line go_struct_identity.kt:44:15
@@ -135,18 +131,18 @@ loop2:
 //line go_struct_identity.kt:44:15
 			if !slices.Contains(l, x) {
 //line go_struct_identity.kt:44:15
-				_t4 = false
+				_t3 = false
 //line go_struct_identity.kt:44:15
 				break loop2
 			}
 		}
 //line go_struct_identity.kt:44:15
-		_t4 = true
+		_t3 = true
 //line go_struct_identity.kt:44:15
 		break
 	}
 //line go_struct_identity.kt:44:5
-	fmt.Println(_t4)
+	fmt.Println(_t3)
 	result_2 := append([]*xml.Attr{}, l...)
 //line go_struct_identity.kt:45:15
 	slices.SortStableFunc(result_2, func(a *xml.Attr, b *xml.Attr) int {
@@ -170,9 +166,9 @@ loop2:
 //line go_struct_identity.kt:45:47
 	result_3 := make([]*xml.Attr, 0, len(result_2))
 //line go_struct_identity.kt:45:47
-	_t5 := len(result_2)
+	_t4 := len(result_2)
 //line go_struct_identity.kt:45:47
-	for i := 0; i < _t5; i++ {
+	for i := 0; i < _t4; i++ {
 //line go_struct_identity.kt:45:47
 		result_3 = append(result_3, result_2[len(result_2)-1-i])
 	}
@@ -198,7 +194,7 @@ loop2:
 		panic(rt.NewAssertionError(rt.Ptr("expected:<"+rt.ToString(l)+"> but was:<"+rt.ToString(l)+">"), nil))
 	}
 //line go_struct_identity.kt:51:5
-	_t6 := rt.SliceIterable[*xml.Attr](append([]*xml.Attr{}, l...))
+	_t5 := rt.SliceIterable[*xml.Attr](append([]*xml.Attr{}, l...))
 //line go_struct_identity.kt:51:5
 	{
 //line go_struct_identity.kt:51:5
@@ -211,11 +207,11 @@ loop2:
 //line go_struct_identity.kt:51:5
 		a_1 := []*xml.Attr{}
 //line go_struct_identity.kt:51:5
-		_t7 := _t6.Iterator()
+		_t6 := _t5.Iterator()
 //line go_struct_identity.kt:51:5
-		for _t7.HasNext() {
+		for _t6.HasNext() {
 //line go_struct_identity.kt:51:5
-			x_1 := _t7.Next()
+			x_1 := _t6.Next()
 //line go_struct_identity.kt:51:5
 			a_1 = append(a_1, x_1)
 		}
@@ -279,9 +275,7 @@ func Members(s *xml.StartElement) {
 //line go_struct_identity.kt:75:20
 	for i := 0; i < _t3; i++ {
 //line go_struct_identity.kt:75:20
-		_t4 := &_t2[i]
-//line go_struct_identity.kt:75:20
-		if _t4.Value == "c" {
+		if _t2[i].Value == "c" {
 //line go_struct_identity.kt:75:20
 			index = i
 //line go_struct_identity.kt:75:20
@@ -290,49 +284,49 @@ func Members(s *xml.StartElement) {
 	}
 //line go_struct_identity.kt:75:5
 	fmt.Println(index)
-	_t5 := s.Attr
+	_t4 := s.Attr
 //line go_struct_identity.kt:76:20
-	result := make([]string, 0, len(_t5))
+	result := make([]string, 0, len(_t4))
 //line go_struct_identity.kt:76:20
-	for _, _t6 := range _t5 {
+	for _, _t5 := range _t4 {
 //line go_struct_identity.kt:76:20
-		it := &_t6
+		it := &_t5
 //line go_struct_identity.kt:76:20
 		result = append(result, it.Value)
 	}
 //line go_struct_identity.kt:76:47
-	_t7 := s.Attr
+	_t6 := s.Attr
 //line go_struct_identity.kt:76:47
-	result_1 := make([]string, 0, len(_t7))
+	result_1 := make([]string, 0, len(_t6))
 //line go_struct_identity.kt:76:47
-	for _, _t8 := range _t7 {
+	for _, _t7 := range _t6 {
 //line go_struct_identity.kt:76:47
-		it := &_t8
+		it := &_t7
 //line go_struct_identity.kt:76:47
 		result_1 = append(result_1, it.Value)
 	}
 //line go_struct_identity.kt:76:5
-	fmt.Println(rt.Equals(result, result_1))
+	fmt.Println(slices.Equal(result, result_1))
 	fmt.Println(rt.Equals(rt.OrEmpty(rt.PtrAll((&xml.StartElement{}).Attr)), []*xml.Attr{}))
-	_t9 := []*xml.Attr{}
+	_t8 := []*xml.Attr{}
 //line go_struct_identity.kt:78:5
-	_t10 := (&xml.StartElement{}).Attr
+	_t9 := (&xml.StartElement{}).Attr
 //line go_struct_identity.kt:78:5
-	if !rt.Equals(_t9, rt.OrEmpty(rt.PtrAll(_t10))) {
+	if !rt.Equals(_t8, rt.OrEmpty(rt.PtrAll(_t9))) {
 //line go_struct_identity.kt:78:5
-		panic(rt.NewAssertionError(rt.Ptr("expected:<"+rt.ToString(_t9)+"> but was:<"+rt.ToString(rt.PtrAll(_t10))+">"), nil))
+		panic(rt.NewAssertionError(rt.Ptr("expected:<"+rt.ToString(_t8)+"> but was:<"+rt.ToString(rt.PtrAll(_t9))+">"), nil))
 	}
 //line go_struct_identity.kt:79:20
-	_t11 := s.Attr
+	_t10 := s.Attr
 //line go_struct_identity.kt:79:20
-	var _t12 *xml.Attr
+	var _t11 *xml.Attr
 //line go_struct_identity.kt:79:20
-	if 7 < len(_t11) {
+	if 7 < len(_t10) {
 //line go_struct_identity.kt:79:20
-		_t12 = &_t11[7]
+		_t11 = &_t10[7]
 	}
 //line go_struct_identity.kt:79:5
-	fmt.Println(_t12 == nil)
+	fmt.Println(_t11 == nil)
 }
 
 //line go_struct_identity.kt:82:1

@@ -366,7 +366,7 @@ object TypeMapper {
      * (a box compares by address), a class (identity or its `equals`), an interface or `Any` (Go panics on an uncomparable dynamic type), a collection, a
      * Go type of a binding (a named Go map or slice cannot be compared).
      */
-    private fun goEqualsIsEquals(t: IrType): Boolean {
+    internal fun goEqualsIsEquals(t: IrType): Boolean {
         if (t.isMarkedNullable()) return false
         if (isKeyPrimitive(t)) return true
         // the class itself, not [userClass]: the answer must not depend on the naming context (MapKeys asks it before the names exist), as [MapKeys.problem]

@@ -108,9 +108,7 @@ func ReduceEmpty() {
 //line try_stdlib.kt:32:31
 	for i := 1; i < _t3; i++ {
 //line try_stdlib.kt:32:31
-		_t4 := _t2[i]
-//line try_stdlib.kt:32:31
-		accumulator = accumulator + _t4
+		accumulator = accumulator + _t2[i]
 	}
 //line try_stdlib.kt:32:9
 	fmt.Println(accumulator)

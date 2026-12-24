@@ -256,16 +256,7 @@ func (c Color) Show(s string) string {
 //line extensions_members.kt:42:1
 func ColorValueOf(name string) Color {
 //line extensions_members.kt:42:1
-	switch name {
-	case "RED":
-//line extensions_members.kt:42:1
-		return ColorRed
-	case "GREEN":
-//line extensions_members.kt:42:1
-		return ColorGreen
-	}
-//line extensions_members.kt:42:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line extensions_members.kt:50:1

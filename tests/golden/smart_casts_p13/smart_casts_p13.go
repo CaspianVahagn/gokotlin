@@ -90,16 +90,12 @@ func Own(n int) bool {
 
 //line smart_casts_p13.kt:32:1
 func Contracts(s *string, t *string) int {
-	_t1 := s != nil
-//line smart_casts_p13.kt:33:5
-	if !_t1 {
+	if !(s != nil) {
 //line smart_casts_p13.kt:33:5
 		panic(rt.NewIllegalArgumentException(rt.Ptr("Failed requirement."), nil))
 	}
 //line smart_casts_p13.kt:34:5
-	_t2 := t != nil
-//line smart_casts_p13.kt:34:5
-	if !_t2 {
+	if !(t != nil) {
 //line smart_casts_p13.kt:34:5
 		panic(rt.NewIllegalStateException(rt.Ptr("Check failed."), nil))
 	}

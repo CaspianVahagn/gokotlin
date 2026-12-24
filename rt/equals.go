@@ -2,7 +2,6 @@ package rt
 
 import (
 	"fmt"
-	"math"
 	"reflect"
 	"strings"
 	"sync"
@@ -24,8 +23,9 @@ type Equaler interface {
 func Equals(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
-		return isNull(a) && isNull(b)
+		return isNilValue(a) && isNilValue(b)
 	}
+	// the box of a value class (`Id?` is a `*Id`, in a list, a map or an `Any`) has the Equals of its value, which reads b through Unboxed (P-475)
 	if e, ok := a.(Equaler); ok {
 		return e.Equals(b)
 	}
@@ -44,7 +44,7 @@ func Equals(a, b any) bool {
 	a, b = unbox(a), unbox(b)
 	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
 	if ta != tb {
-		return isNull(a) && isNull(b) // two nil functions of different types are both null
+		return false
 	}
 	// a Go struct by value that Go cannot compare with == (`slog.Attr`), which Go or Kotlin put into an `any` (P-105, P-270): equal by its contents, so
 	// `xs.contains(attr)` of a `List<Any>` finds the struct that Kotlin stored there
@@ -64,7 +64,7 @@ func Equals(a, b any) bool {
 func Same(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
-		return isNull(a) && isNull(b)
+		return isNilValue(a) && isNilValue(b)
 	}
 	if _, ok := a.(GoError); ok {
 		return Equals(a, b)
@@ -96,15 +96,6 @@ func funcValue(f any) unsafe.Pointer {
 	return (*[2]unsafe.Pointer)(unsafe.Pointer(&f))[1]
 }
 
-// isNull reports whether v is Kotlin's null: what isNilValue is, or a nil function (a `(() -> Unit)?` that Go holds in an `any`).
-func isNull(v any) bool {
-	if isNilValue(v) {
-		return true
-	}
-	rv := reflect.ValueOf(v)
-	return rv.Kind() == reflect.Func && rv.IsNil()
-}
-
 // unbox is the value in the box v of a nullable value type (a non-nil pointer to a Kotlin primitive or an enum, `*int` for `Int?`), any other v as it is.
 func unbox(v any) any {
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && !rv.IsNil() && isScalarKind(rv.Elem().Kind()) {
@@ -113,13 +104,34 @@ func unbox(v any) any {
 	return v
 }
 
-// scalarEqual is `a == b` of two values of the same comparable type, with floats compared by their bits (Q105).
+// Unboxed is the T that x holds, as the value or in the box of a nullable value class (`Id?` is a `*Id`), and whether it holds one: `other as Id` in the Equals of
+// the value class T, which so compares a value and a box in both directions (P-475). It costs nothing where no value class is compared.
+func Unboxed[T any](x any) (v T, ok bool) {
+	if v, ok = x.(T); ok {
+		return v, true
+	}
+	if p, isBox := x.(*T); isBox && p != nil {
+		return *p, true
+	}
+	return v, false
+}
+
+// Unbox is x with the value of the type T in the place of its box (a `*T`): what an Equals that the program writes for the value class T reads as its argument.
+func Unbox[T any](x any) any {
+	if p, ok := x.(*T); ok && p != nil {
+		return *p
+	}
+	return x
+}
+
+// scalarEqual is `a == b` of two values of the same comparable type, with floats compared by EqDouble / EqFloat (Q105): every NaN is the canonical one, as in
+// the hash (HashDouble) and in the typed comparisons of the generated code (P-472).
 func scalarEqual(a, b any) bool {
 	switch reflect.ValueOf(a).Kind() {
 	case reflect.Float64:
-		return math.Float64bits(reflect.ValueOf(a).Float()) == math.Float64bits(reflect.ValueOf(b).Float())
+		return EqDouble(reflect.ValueOf(a).Float(), reflect.ValueOf(b).Float())
 	case reflect.Float32:
-		return math.Float32bits(float32(reflect.ValueOf(a).Float())) == math.Float32bits(float32(reflect.ValueOf(b).Float()))
+		return EqFloat(float32(reflect.ValueOf(a).Float()), float32(reflect.ValueOf(b).Float()))
 	}
 	return a == b
 }
@@ -142,14 +154,18 @@ func isCollectionValueClass(e reflect.Type, k reflect.Kind) bool {
 	return (k == reflect.Slice || k == reflect.Map || k == reflect.Func || k == reflect.Chan) && e.NumMethod() > 0
 }
 
-// EqualsRef is `a == b` of two nullable class references, the Go pointers of classes of the program (S3-12): null is equal only to null, and
-// otherwise the Equals of the class decides (a class without equals compares the pointers).
-func EqualsRef[T comparable](a, b T) bool {
+// EqualsRef is `a == b` of two references of one class of the program that has an equals, the Go pointers *T (S3-12, P-472): null (nil) is equal only to null, and
+// otherwise the Equals of the class decides, what Equals finds at run time. It needs no reflection, and it is the element comparison of a list of such a class:
+// `slices.EqualFunc(xs, ys, rt.EqualsRef)`.
+func EqualsRef[T interface {
+	comparable
+	Equaler
+}](a, b T) bool {
 	var zero T
 	if a == zero || b == zero {
-		return a == zero && b == zero
+		return a == b
 	}
-	return Equals(a, b)
+	return a.Equals(b)
 }
 
 // ToString is Kotlin's `x.toString()` and `"$x"` of a value of type Any or of an interface of the program (S3-12): "null" for null, the String
@@ -218,14 +234,15 @@ func className(t reflect.Type) string {
 	return n
 }
 
-// isNilValue reports whether v is the nil interface or an interface holding a nil pointer, which both are Kotlin's null.
+// isNilValue reports whether v is Kotlin's null: the nil interface, an interface holding a nil pointer, or a nil function (a `(() -> Unit)?` that Go holds in an
+// `any`, P-461, P-462).
 func isNilValue(v any) bool {
 	v = unOpt(v)
 	if v == nil {
 		return true
 	}
 	rv := reflect.ValueOf(v)
-	return rv.Kind() == reflect.Pointer && rv.IsNil()
+	return (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Func) && rv.IsNil()
 }
 
 // unOpt is the value inside an Opt (nil when null), the value that a view such as WidenIterable or PtrIterable shows (P-208, P-215: equals, hashCode

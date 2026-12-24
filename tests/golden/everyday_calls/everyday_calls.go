@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -108,17 +109,13 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:15:16
-	_t5 := xs[0]
+	best := xs[0] * 2
 //line everyday_calls.kt:15:16
-	best := _t5 * 2
+	_t5 := len(xs)
 //line everyday_calls.kt:15:16
-	_t6 := len(xs)
+	for i_2 := 1; i_2 < _t5; i_2++ {
 //line everyday_calls.kt:15:16
-	for i_2 := 1; i_2 < _t6; i_2++ {
-//line everyday_calls.kt:15:16
-		_t7 := xs[i_2]
-//line everyday_calls.kt:15:16
-		v := _t7 * 2
+		v := xs[i_2] * 2
 //line everyday_calls.kt:15:16
 		if v > best {
 //line everyday_calls.kt:15:16
@@ -132,17 +129,13 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:16:16
-	_t8 := xs[0]
+	best_1 := xs[0] * 2
 //line everyday_calls.kt:16:16
-	best_1 := _t8 * 2
+	_t6 := len(xs)
 //line everyday_calls.kt:16:16
-	_t9 := len(xs)
+	for i_3 := 1; i_3 < _t6; i_3++ {
 //line everyday_calls.kt:16:16
-	for i_3 := 1; i_3 < _t9; i_3++ {
-//line everyday_calls.kt:16:16
-		_t10 := xs[i_3]
-//line everyday_calls.kt:16:16
-		v := _t10 * 2
+		v := xs[i_3] * 2
 //line everyday_calls.kt:16:16
 		if v < best_1 {
 //line everyday_calls.kt:16:16
@@ -156,17 +149,13 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:17:16
-	_t11 := xs[0]
+	best_2 := float64(xs[0]) * 0.5
 //line everyday_calls.kt:17:16
-	best_2 := float64(_t11) * 0.5
+	_t7 := len(xs)
 //line everyday_calls.kt:17:16
-	_t12 := len(xs)
+	for i_4 := 1; i_4 < _t7; i_4++ {
 //line everyday_calls.kt:17:16
-	for i_4 := 1; i_4 < _t12; i_4++ {
-//line everyday_calls.kt:17:16
-		_t13 := xs[i_4]
-//line everyday_calls.kt:17:16
-		v := float64(_t13) * 0.5
+		v := float64(xs[i_4]) * 0.5
 //line everyday_calls.kt:17:16
 		best_2 = max(best_2, v)
 	}
@@ -187,9 +176,9 @@ loop2:
 	fmt.Println(rt.ToString(result))
 	result_1 := []int{}
 //line everyday_calls.kt:19:16
-	_t14 := len(xs)
+	_t8 := len(xs)
 //line everyday_calls.kt:19:16
-	for i := 0; i < _t14; i++ {
+	for i := 0; i < _t8; i++ {
 //line everyday_calls.kt:19:16
 		unused_var := xs[i]
 //line everyday_calls.kt:19:16
@@ -200,30 +189,26 @@ loop2:
 	}
 //line everyday_calls.kt:19:5
 	fmt.Println(rt.ToString(result_1))
-	var _t15 *int
+	var _t9 *int
 //line everyday_calls.kt:20:16
 	if 9 < len(xs) {
 //line everyday_calls.kt:20:16
-		_t15 = rt.Ptr(xs[9])
+		_t9 = rt.Ptr(xs[9])
 	}
 //line everyday_calls.kt:20:5
-	fmt.Println(rt.StrInt(_t15))
-	var _t16 *int
+	fmt.Println(rt.StrInt(_t9))
+	var _t10 *int
 //line everyday_calls.kt:21:16
 	if 1 < len(xs) {
 //line everyday_calls.kt:21:16
-		_t16 = rt.Ptr(xs[1])
+		_t10 = rt.Ptr(xs[1])
 	}
 //line everyday_calls.kt:21:5
-	fmt.Println(rt.StrInt(_t16))
+	fmt.Println(rt.StrInt(_t10))
 	fmt.Println(len(xs) > 0)
-	_t17 := []int{}
-//line everyday_calls.kt:23:5
-	fmt.Println(len(_t17) > 0)
+	fmt.Println(len([]int{}) > 0)
 	fmt.Println(len(s) > 0)
-	_t18 := map[int]int{1: 2}
-//line everyday_calls.kt:25:5
-	fmt.Println(len(_t18) > 0)
+	fmt.Println(len(map[int]int{1: 2}) > 0)
 	copy := append([]int{}, xs...)
 	copy = append(copy, 5)
 	fmt.Println(rt.ToString(xs))
@@ -240,19 +225,8 @@ loop2:
 	fmt.Println(len(s))
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))
 	fmt.Println(len([]rune("h\u00e9llo")))
-//line everyday_calls.kt:37:35
-	_t19 := []string{"a", "b", "c"}
-//line everyday_calls.kt:37:35
-	result_3 := ""
-//line everyday_calls.kt:37:35
-	_t20 := len(_t19)
-//line everyday_calls.kt:37:35
-	for i_5 := 0; i_5 < _t20; i_5++ {
-//line everyday_calls.kt:37:35
-		result_3 += _t19[i_5]
-	}
 //line everyday_calls.kt:37:5
-	fmt.Println(result_3)
+	fmt.Println(strings.Join([]string{"a", "b", "c"}, ""))
 	text := "x"
 //line everyday_calls.kt:41:5
 	fmt.Println(text)

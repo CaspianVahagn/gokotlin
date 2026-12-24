@@ -180,7 +180,7 @@ class ForLoopsLowering : GoktLowering {
             var first = prog.first
             var last = prog.last
             val spillLast = !kit.isStable(last)
-            if (!kit.isStable(first) && (spillLast || !noControlFlow(first))) {
+            if (!kit.isStable(first) && !isStableField(first) && (spillLast || !noControlFlow(first))) {
                 val t = kit.temp(owner, first)
                 stmts += t
                 first = kit.read(t, first)

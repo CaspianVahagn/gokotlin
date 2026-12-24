@@ -52,16 +52,7 @@ func (p Preset) Level() int {
 //line companion_of_enum.kt:1:1
 func PresetValueOf(name string) Preset {
 //line companion_of_enum.kt:1:1
-	switch name {
-	case "LOW":
-//line companion_of_enum.kt:1:1
-		return PresetLow
-	case "HIGH":
-//line companion_of_enum.kt:1:1
-		return PresetHigh
-	}
-//line companion_of_enum.kt:1:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Preset."+name), nil))
+	return Preset(rt.EnumOrdinal(presetNames[:], name, "Preset"))
 }
 
 //line companion_of_enum.kt:6:15
@@ -159,16 +150,7 @@ func (k Kind) IsNamed_() {}
 //line companion_of_enum.kt:33:1
 func KindValueOf(name string) Kind {
 //line companion_of_enum.kt:33:1
-	switch name {
-	case "A":
-//line companion_of_enum.kt:33:1
-		return KindA
-	case "B":
-//line companion_of_enum.kt:33:1
-		return KindB
-	}
-//line companion_of_enum.kt:33:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Kind."+name), nil))
+	return Kind(rt.EnumOrdinal(kindNames[:], name, "Kind"))
 }
 
 //line companion_of_enum.kt:39:18

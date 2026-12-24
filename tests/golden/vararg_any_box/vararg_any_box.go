@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -93,7 +94,7 @@ func TakeAnyN(a any) string {
 //line vararg_any_box.kt:13:1
 func VaN(xs ...any) string {
 //line vararg_any_box.kt:13:39
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_any_box.kt:13:39
 	_t1 := len(xs)
 //line vararg_any_box.kt:13:39
@@ -101,21 +102,19 @@ func VaN(xs ...any) string {
 //line vararg_any_box.kt:13:39
 		if i > 0 {
 //line vararg_any_box.kt:13:39
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_any_box.kt:13:39
-		_t2 := xs[i]
-//line vararg_any_box.kt:13:39
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(xs[i]))
 	}
 //line vararg_any_box.kt:13:73
-	return result
+	return joined.String()
 }
 
 //line vararg_any_box.kt:15:1
 func Va(xs ...any) string {
 //line vararg_any_box.kt:15:37
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_any_box.kt:15:37
 	_t1 := len(xs)
 //line vararg_any_box.kt:15:37
@@ -123,21 +122,19 @@ func Va(xs ...any) string {
 //line vararg_any_box.kt:15:37
 		if i > 0 {
 //line vararg_any_box.kt:15:37
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_any_box.kt:15:37
-		_t2 := xs[i]
-//line vararg_any_box.kt:15:37
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(xs[i]))
 	}
 //line vararg_any_box.kt:15:71
-	return result
+	return joined.String()
 }
 
 //line vararg_any_box.kt:17:1
 func VaInts(xs ...*int) string {
 //line vararg_any_box.kt:17:42
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_any_box.kt:17:42
 	_t1 := len(xs)
 //line vararg_any_box.kt:17:42
@@ -145,7 +142,7 @@ func VaInts(xs ...*int) string {
 //line vararg_any_box.kt:17:42
 		if i > 0 {
 //line vararg_any_box.kt:17:42
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_any_box.kt:17:42
 		_t2 := xs[i]
@@ -160,16 +157,16 @@ func VaInts(xs ...*int) string {
 			_t3 = strconv.Itoa(*_t2)
 		}
 //line vararg_any_box.kt:17:42
-		result += _t3
+		joined.WriteString(_t3)
 	}
 //line vararg_any_box.kt:17:97
-	return result
+	return joined.String()
 }
 
 //line vararg_any_box.kt:19:1
 func VaShapes(xs ...Shape) string {
 //line vararg_any_box.kt:19:46
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_any_box.kt:19:46
 	_t1 := len(xs)
 //line vararg_any_box.kt:19:46
@@ -177,31 +174,29 @@ func VaShapes(xs ...Shape) string {
 //line vararg_any_box.kt:19:46
 		if i > 0 {
 //line vararg_any_box.kt:19:46
-			result += " "
+			joined.WriteString(" ")
 		}
-//line vararg_any_box.kt:19:46
-		_t2 := xs[i]
 //line vararg_any_box.kt:19:66
-		var _t3 string
+		var _t2 string
 //line vararg_any_box.kt:19:70
-		if _t2 == nil {
+		if xs[i] == nil {
 //line vararg_any_box.kt:19:82
-			_t3 = "null"
+			_t2 = "null"
 		} else {
 //line vararg_any_box.kt:19:94
-			_t3 = "shape"
+			_t2 = "shape"
 		}
 //line vararg_any_box.kt:19:46
-		result += _t3
+		joined.WriteString(_t2)
 	}
 //line vararg_any_box.kt:19:103
-	return result
+	return joined.String()
 }
 
 //line vararg_any_box.kt:21:1
 func VaT[T any](xs ...T) string {
 //line vararg_any_box.kt:21:40
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_any_box.kt:21:40
 	_t1 := len(xs)
 //line vararg_any_box.kt:21:40
@@ -209,15 +204,13 @@ func VaT[T any](xs ...T) string {
 //line vararg_any_box.kt:21:40
 		if i > 0 {
 //line vararg_any_box.kt:21:40
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_any_box.kt:21:40
-		_t2 := xs[i]
-//line vararg_any_box.kt:21:40
-		result += TakeAnyN(rt.Erase(_t2))
+		joined.WriteString(TakeAnyN(rt.Erase(xs[i])))
 	}
 //line vararg_any_box.kt:21:74
-	return result
+	return joined.String()
 }
 
 //line vararg_any_box.kt:23:1

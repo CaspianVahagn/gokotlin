@@ -83,15 +83,8 @@ func (i *Ids) IsNew(key string) bool {
 
 //line readable_inline_property_and.kt:48:1
 func Small(n int) bool {
-//line readable_inline_property_and.kt:48:30
-	if n > 0 && n*2 < 10 {
-//line readable_inline_property_and.kt:48:56
-		_t1 := Next()
-//line readable_inline_property_and.kt:48:56
-		return _t1*2 > 0
-	}
-//line readable_inline_property_and.kt:48:56
-	return false
+//line readable_inline_property_and.kt:48:73
+	return n > 0 && n*2 < 10 && Next()*2 > 0
 }
 
 //line readable_inline_property_and.kt:50:1

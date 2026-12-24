@@ -48,19 +48,9 @@ func (u UserId) HashCode() int {
 //line value_class.kt:2:1
 func (u UserId) Equals(other any) bool {
 //line value_class.kt:2:1
-	if !rt.Is[UserId](other) {
+	o, ok := rt.Unboxed[UserId](other)
 //line value_class.kt:2:1
-		return false
-	}
-//line value_class.kt:2:1
-	_t1 := other.(UserId)
-//line value_class.kt:2:1
-	if string(u) != string(_t1) {
-//line value_class.kt:2:1
-		return false
-	}
-//line value_class.kt:2:1
-	return true
+	return ok && string(u) == string(o)
 }
 
 //line value_class.kt:8:1
@@ -75,9 +65,7 @@ type Tag string
 //line value_class.kt:12:16
 func NewTag(s string) Tag {
 //line value_class.kt:12:17
-	t := Tag(s)
-//line value_class.kt:12:16
-	return t
+	return Tag(s)
 }
 
 //line value_class.kt:12:17
@@ -107,19 +95,9 @@ func (t Tag) HashCode() int {
 //line value_class.kt:12:1
 func (t Tag) Equals(other any) bool {
 //line value_class.kt:12:1
-	if !rt.Is[Tag](other) {
+	o, ok := rt.Unboxed[Tag](other)
 //line value_class.kt:12:1
-		return false
-	}
-//line value_class.kt:12:1
-	_t1 := other.(Tag)
-//line value_class.kt:12:1
-	if string(t) != string(_t1) {
-//line value_class.kt:12:1
-		return false
-	}
-//line value_class.kt:12:1
-	return true
+	return ok && string(t) == string(o)
 }
 
 //line value_class.kt:12:1
@@ -131,9 +109,7 @@ type Meters int
 //line value_class.kt:16:19
 func NewMeters(v int) Meters {
 //line value_class.kt:16:20
-	m := Meters(v)
-//line value_class.kt:16:19
-	return m
+	return Meters(v)
 }
 
 //line value_class.kt:16:20
@@ -157,19 +133,9 @@ func (m Meters) HashCode() int {
 //line value_class.kt:16:1
 func (m Meters) Equals(other any) bool {
 //line value_class.kt:16:1
-	if !rt.Is[Meters](other) {
+	o, ok := rt.Unboxed[Meters](other)
 //line value_class.kt:16:1
-		return false
-	}
-//line value_class.kt:16:1
-	_t1 := other.(Meters)
-//line value_class.kt:16:1
-	if int(m) != int(_t1) {
-//line value_class.kt:16:1
-		return false
-	}
-//line value_class.kt:16:1
-	return true
+	return ok && int(m) == int(o)
 }
 
 //line value_class.kt:18:1

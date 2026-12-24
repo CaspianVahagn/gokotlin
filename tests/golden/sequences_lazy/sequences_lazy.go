@@ -25,9 +25,7 @@ func Source(name string) iter.Seq[int] {
 				return
 			}
 //line sequences_lazy.kt:2:43
-			_t1 := rt.Deref(current)
-//line sequences_lazy.kt:2:43
-			current = rt.Ptr(_t1 + 1)
+			current = rt.Ptr(rt.Deref(current) + 1)
 		}
 	}, func(it int) {
 //line sequences_lazy.kt:2:83

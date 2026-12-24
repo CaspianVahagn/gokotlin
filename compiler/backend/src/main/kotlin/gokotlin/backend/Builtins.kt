@@ -164,7 +164,8 @@ object Builtins {
             val unordered = ((ann.arguments.getOrNull(4) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
             val unit = ((ann.arguments.getOrNull(5) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
             val equals = ((ann.arguments.getOrNull(6) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
-            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref, unordered, unit, equals)
+            val scalar = ((ann.arguments.getOrNull(7) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
+            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref, unordered, unit, equals, scalar)
         }
         if (f is IrSimpleFunction && f.isFakeOverride) {
             for (o in f.overriddenSymbols) intrinsic(o.owner)?.let { return it }

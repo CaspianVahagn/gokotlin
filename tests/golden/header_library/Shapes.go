@@ -166,9 +166,7 @@ func Named_Describe(self Named) string {
 //line ../Shapes.kt:27:5
 func Named_Short(self Named) string {
 //line ../Shapes.kt:27:24
-	_t1 := self.Name()
-//line ../Shapes.kt:27:24
-	text := _t1
+	text := self.Name()
 //line ../Shapes.kt:27:24
 	count := 3
 //line ../Shapes.kt:27:24
@@ -328,16 +326,7 @@ func colorGreenWarm(c Color) bool {
 //line ../Shapes.kt:35:1
 func ColorValueOf(name string) Color {
 //line ../Shapes.kt:35:1
-	switch name {
-	case "RED":
-//line ../Shapes.kt:35:1
-		return ColorRed
-	case "GREEN":
-//line ../Shapes.kt:35:1
-		return ColorGreen
-	}
-//line ../Shapes.kt:35:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant lib.Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "lib.Color"))
 }
 
 //line ../Shapes.kt:44:1
@@ -377,29 +366,9 @@ func (p *Point) HashCode() int {
 //line ../Shapes.kt:44:1
 func (p *Point) Equals(other any) bool {
 //line ../Shapes.kt:44:1
-	if p == other {
+	o, ok := other.(*Point)
 //line ../Shapes.kt:44:1
-		return true
-	}
-//line ../Shapes.kt:44:1
-	if !rt.Is[*Point](other) {
-//line ../Shapes.kt:44:1
-		return false
-	}
-//line ../Shapes.kt:44:1
-	_t1 := other.(*Point)
-//line ../Shapes.kt:44:1
-	if p.X != _t1.X {
-//line ../Shapes.kt:44:1
-		return false
-	}
-//line ../Shapes.kt:44:1
-	if p.Y != _t1.Y {
-//line ../Shapes.kt:44:1
-		return false
-	}
-//line ../Shapes.kt:44:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line ../Shapes.kt:46:1
@@ -420,9 +389,7 @@ func newRegistry() *RegistryType {
 
 //line ../Shapes.kt:48:5
 func (r *RegistryType) Add(s string) {
-	_t1 := r.items
-//line ../Shapes.kt:49:9
-	*_t1 = append(*_t1, s)
+	*r.items = append(*r.items, s)
 }
 
 //line ../Shapes.kt:51:14

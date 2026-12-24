@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -37,7 +38,7 @@ func Text(start *xml.StartElement) string {
 // A snapshot: a read-only list of Kotlin's elements.
 func Names(attrs []*xml.Attr) string {
 //line go_slice_fields.kt:27:46
-	result := ""
+	joined := new(strings.Builder)
 //line go_slice_fields.kt:27:46
 	_t1 := len(attrs)
 //line go_slice_fields.kt:27:46
@@ -45,15 +46,13 @@ func Names(attrs []*xml.Attr) string {
 //line go_slice_fields.kt:27:46
 		if i > 0 {
 //line go_slice_fields.kt:27:46
-			result += ","
+			joined.WriteString(",")
 		}
 //line go_slice_fields.kt:27:46
-		_t2 := attrs[i]
-//line go_slice_fields.kt:27:46
-		result += _t2.Name.Local
+		joined.WriteString(attrs[i].Name.Local)
 	}
 //line go_slice_fields.kt:27:81
-	return result
+	return joined.String()
 }
 
 //line go_slice_fields.kt:29:1
@@ -175,7 +174,7 @@ func Structs() {
 	fmt.Println(strconv.Itoa(len(start.Attr)) + " " + strconv.FormatBool(len(start.Attr) == 0) + " " + strconv.Itoa(len(start.Attr)-1))
 //line go_slice_fields.kt:75:5
 	attrs := &start.Attr
-	*attrs = (*attrs)[:0]
+	*attrs = slices.Delete(*attrs, 0, len(*attrs))
 	*attrs = append(*attrs, *Attr("only", "one"))
 	fmt.Println(Text(start))
 //line go_slice_fields.kt:80:5
@@ -374,115 +373,111 @@ func WritesThrough(doc *Doc, start *xml.StartElement, first bool) {
 	}
 //line go_slice_fields.kt:116:36
 	if _t8 != nil {
-//line go_slice_fields.kt:116:36
-		_t11 := _t8
 //line go_slice_fields.kt:116:45
-		_t11.Value = "let"
+		_t8.Value = "let"
 	}
 //line go_slice_fields.kt:117:10
-	var _t12 *xml.StartElement
+	var _t11 *xml.StartElement
 //line go_slice_fields.kt:117:10
 	if doc != nil {
 //line go_slice_fields.kt:117:10
-		_t12 = doc.Root
+		_t11 = doc.Root
 	}
 //line go_slice_fields.kt:117:16
-	var _t13 *xml.Attr
+	var _t12 *xml.Attr
 //line go_slice_fields.kt:117:16
-	if _t12 != nil {
+	if _t11 != nil {
 //line go_slice_fields.kt:117:16
-		_t14 := &_t12.Attr
+		_t13 := &_t11.Attr
 //line go_slice_fields.kt:117:22
-		var _t15 *xml.Attr
+		var _t14 *xml.Attr
 //line go_slice_fields.kt:117:22
-		if len(*_t14) != 0 {
+		if len(*_t13) != 0 {
 //line go_slice_fields.kt:117:22
-			_t15 = &(*_t14)[len(*_t14)-1]
+			_t14 = &(*_t13)[len(*_t13)-1]
 		}
 //line go_slice_fields.kt:117:22
-		_t13 = _t15
+		_t12 = _t14
 	}
 //line go_slice_fields.kt:117:36
-	if _t13 != nil {
-//line go_slice_fields.kt:117:36
-		_t16 := _t13
+	if _t12 != nil {
 //line go_slice_fields.kt:117:44
-		_t16.Value = "apply"
+		_t12.Value = "apply"
 	}
 //line go_slice_fields.kt:118:5
 	fmt.Println(Text(start))
-	_t17 := start.Attr
+	_t15 := start.Attr
 //line go_slice_fields.kt:119:16
-	if len(_t17) == 0 {
+	if len(_t15) == 0 {
 //line go_slice_fields.kt:119:16
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line go_slice_fields.kt:119:5
-	_t18 := &_t17[0]
+	_t16 := &_t15[0]
 //line go_slice_fields.kt:119:24
-	_t18.Value = _t18.Value + "+"
-	_t19 := start.Attr
+	_t16.Value = _t16.Value + "+"
+	_t17 := start.Attr
 //line go_slice_fields.kt:120:16
-	var _t20 *xml.Attr
+	var _t18 *xml.Attr
 //line go_slice_fields.kt:120:16
-	if 1 < len(_t19) {
+	if 1 < len(_t17) {
 //line go_slice_fields.kt:120:16
-		_t20 = &_t19[1]
+		_t18 = &_t17[1]
 	}
 //line go_slice_fields.kt:120:31
-	_t21 := rt.NotNilPtr(_t20)
+	_t19 := rt.NotNilPtr(_t18)
 //line go_slice_fields.kt:120:41
-	_t21.Value = _t21.Value + "also"
-	_t22 := start.Attr
+	_t19.Value = _t19.Value + "also"
+	_t20 := start.Attr
 //line go_slice_fields.kt:121:17
-	var _t23 *xml.Attr
+	var _t21 *xml.Attr
 //line go_slice_fields.kt:121:17
-	if 9 < len(_t22) {
+	if 9 < len(_t20) {
 //line go_slice_fields.kt:121:17
-		_t23 = &_t22[9]
+		_t21 = &_t20[9]
 	}
 //line go_slice_fields.kt:121:6
-	var _t24 *xml.Attr
+	var _t22 *xml.Attr
 //line go_slice_fields.kt:121:6
-	if _t23 == nil {
+	if _t21 == nil {
 //line go_slice_fields.kt:121:44
-		_t25 := start.Attr
+		_t23 := start.Attr
 //line go_slice_fields.kt:121:44
-		if len(_t25) == 0 {
+		if len(_t23) == 0 {
 //line go_slice_fields.kt:121:44
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line go_slice_fields.kt:121:44
-		_t24 = &_t25[len(_t25)-1]
+		_t22 = &_t23[len(_t23)-1]
 	} else {
 //line go_slice_fields.kt:121:6
-		_t24 = _t23
+		_t22 = _t21
 	}
 //line go_slice_fields.kt:121:52
-	_t24.Value = "elvis"
-	var _t26 *xml.Attr
+	_t22.Value = "elvis"
+	var _t24 *xml.Attr
 //line go_slice_fields.kt:122:10
 	if first {
 //line go_slice_fields.kt:122:17
-		_t26 = &start.Attr[0]
+		_t24 = &start.Attr[0]
 	} else {
 //line go_slice_fields.kt:122:36
-		_t26 = &start.Attr[1]
+		_t24 = &start.Attr[1]
 	}
 //line go_slice_fields.kt:122:56
-	_t26.Name.Space = "ns"
-	_t27 := start.Attr
+	_t24.Name.Space = "ns"
+	_t25 := start.Attr
 //line go_slice_fields.kt:123:16
-	var _t28 *xml.Attr
+	var _t26 *xml.Attr
 //line go_slice_fields.kt:123:16
-	if len(_t27) != 0 {
+	if len(_t25) != 0 {
 //line go_slice_fields.kt:123:16
-		_t28 = &_t27[0]
+		_t26 = &_t25[0]
 	}
 //line go_slice_fields.kt:123:31
-	if _t28 != nil {
+	if _t26 != nil {
 //line go_slice_fields.kt:123:31
-		Attr_valued(_t28, "fluent")
+		Attr_valued(_t26, "fluent")
 	}
 //line go_slice_fields.kt:124:5
 	Mark(&start.Attr[1])

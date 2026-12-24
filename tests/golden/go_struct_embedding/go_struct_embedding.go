@@ -50,34 +50,9 @@ func (e *Envelope) HashCode() int {
 //line go_struct_embedding.kt:7:1
 func (e *Envelope) Equals(other any) bool {
 //line go_struct_embedding.kt:7:1
-	if e == other {
+	o, ok := other.(*Envelope)
 //line go_struct_embedding.kt:7:1
-		return true
-	}
-//line go_struct_embedding.kt:7:1
-	if !rt.Is[*Envelope](other) {
-//line go_struct_embedding.kt:7:1
-		return false
-	}
-//line go_struct_embedding.kt:7:1
-	_t1 := other.(*Envelope)
-//line go_struct_embedding.kt:7:1
-	if e.V != _t1.V {
-//line go_struct_embedding.kt:7:1
-		return false
-	}
-//line go_struct_embedding.kt:7:1
-	if e.Type != _t1.Type {
-//line go_struct_embedding.kt:7:1
-		return false
-	}
-//line go_struct_embedding.kt:7:1
-	if e.Ts != _t1.Ts {
-//line go_struct_embedding.kt:7:1
-		return false
-	}
-//line go_struct_embedding.kt:7:1
-	return true
+	return ok && (e == o || e.V == o.V && e.Type == o.Type && e.Ts == o.Ts)
 }
 
 type Msg struct {
@@ -116,29 +91,9 @@ func (m *Msg) HashCode() int {
 //line go_struct_embedding.kt:10:1
 func (m *Msg) Equals(other any) bool {
 //line go_struct_embedding.kt:10:1
-	if m == other {
+	o, ok := other.(*Msg)
 //line go_struct_embedding.kt:10:1
-		return true
-	}
-//line go_struct_embedding.kt:10:1
-	if !rt.Is[*Msg](other) {
-//line go_struct_embedding.kt:10:1
-		return false
-	}
-//line go_struct_embedding.kt:10:1
-	_t1 := other.(*Msg)
-//line go_struct_embedding.kt:10:1
-	if !rt.Equals(m.Envelope, _t1.Envelope) {
-//line go_struct_embedding.kt:10:1
-		return false
-	}
-//line go_struct_embedding.kt:10:1
-	if m.Payload != _t1.Payload {
-//line go_struct_embedding.kt:10:1
-		return false
-	}
-//line go_struct_embedding.kt:10:1
-	return true
+	return ok && (m == o || rt.EqualsRef(m.Envelope, o.Envelope) && m.Payload == o.Payload)
 }
 
 //line go_struct_embedding.kt:14:1
@@ -166,7 +121,7 @@ func main() {
 	back := NewMsg(NewEnvelope(1, "", 0), "")
 	rt.Check(json.Unmarshal([]byte(`{"v":7,"type":"bye","ts":1,"payload":"p"}`), back))
 	fmt.Println(back.String())
-	fmt.Println(rt.Equals(back, NewMsg(NewEnvelope(7, "bye", 1), "p")))
+	fmt.Println(rt.EqualsRef(back, NewMsg(NewEnvelope(7, "bye", 1), "p")))
 	fmt.Println(back.HashCode() == NewMsg(NewEnvelope(7, "bye", 1), "p").HashCode())
 	c := back.Copy(back.Envelope, "q")
 	fmt.Println(c.String())

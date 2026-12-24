@@ -52,39 +52,9 @@ func (u *User) HashCode() int {
 //line gotag.kt:3:1
 func (u *User) Equals(other any) bool {
 //line gotag.kt:3:1
-	if u == other {
+	o, ok := other.(*User)
 //line gotag.kt:3:1
-		return true
-	}
-//line gotag.kt:3:1
-	if !rt.Is[*User](other) {
-//line gotag.kt:3:1
-		return false
-	}
-//line gotag.kt:3:1
-	_t1 := other.(*User)
-//line gotag.kt:3:1
-	if u.Name != _t1.Name {
-//line gotag.kt:3:1
-		return false
-	}
-//line gotag.kt:3:1
-	if u.Age != _t1.Age {
-//line gotag.kt:3:1
-		return false
-	}
-//line gotag.kt:3:1
-	if u.Note != _t1.Note {
-//line gotag.kt:3:1
-		return false
-	}
-//line gotag.kt:3:1
-	if u.Plain != _t1.Plain {
-//line gotag.kt:3:1
-		return false
-	}
-//line gotag.kt:3:1
-	return true
+	return ok && (u == o || u.Name == o.Name && u.Age == o.Age && u.Note == o.Note && u.Plain == o.Plain)
 }
 
 //line gotag.kt:10:1

@@ -148,16 +148,7 @@ func (e E) String() string {
 //line identity_type_param.kt:7:1
 func EValueOf(name string) E {
 //line identity_type_param.kt:7:1
-	switch name {
-	case "A":
-//line identity_type_param.kt:7:1
-		return EA
-	case "B":
-//line identity_type_param.kt:7:1
-		return EB
-	}
-//line identity_type_param.kt:7:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant E."+name), nil))
+	return E(rt.EnumOrdinal(eNames[:], name, "E"))
 }
 
 //line identity_type_param.kt:8:1
@@ -168,9 +159,7 @@ func MutableList_removeIdentity[S any](m *[]S, value S) bool {
 //line identity_type_param.kt:9:13
 	for i_1 := 0; i_1 < _t1; i_1++ {
 //line identity_type_param.kt:9:13
-		_t2 := (*m)[i_1]
-//line identity_type_param.kt:9:13
-		if rt.Same(_t2, value) {
+		if rt.Same((*m)[i_1], value) {
 //line identity_type_param.kt:9:13
 			i = i_1
 //line identity_type_param.kt:9:13

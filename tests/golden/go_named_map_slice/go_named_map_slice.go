@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -20,23 +21,7 @@ func main() {
 	h.Add("X-Count", "1")
 	h.Add("X-Count", "2")
 	fmt.Println(h.Get("Content-Type"))
-	_t1 := h.Values("X-Count")
-//line go_named_map_slice.kt:14:33
-	result := ""
-//line go_named_map_slice.kt:14:33
-	_t2 := len(_t1)
-//line go_named_map_slice.kt:14:33
-	for i := 0; i < _t2; i++ {
-//line go_named_map_slice.kt:14:33
-		if i > 0 {
-//line go_named_map_slice.kt:14:33
-			result += ","
-		}
-//line go_named_map_slice.kt:14:33
-		result += _t1[i]
-	}
-//line go_named_map_slice.kt:14:5
-	fmt.Println(result)
+	fmt.Println(strings.Join(h.Values("X-Count"), ","))
 //line go_named_map_slice.kt:16:5
 	copy := h.Clone()
 	copy.Del("X-Count")

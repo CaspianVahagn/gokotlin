@@ -50,34 +50,9 @@ func (p *Pixel) HashCode() int {
 //line unsigned_more.kt:2:1
 func (p *Pixel) Equals(other any) bool {
 //line unsigned_more.kt:2:1
-	if p == other {
+	o, ok := other.(*Pixel)
 //line unsigned_more.kt:2:1
-		return true
-	}
-//line unsigned_more.kt:2:1
-	if !rt.Is[*Pixel](other) {
-//line unsigned_more.kt:2:1
-		return false
-	}
-//line unsigned_more.kt:2:1
-	_t1 := other.(*Pixel)
-//line unsigned_more.kt:2:1
-	if p.R != _t1.R {
-//line unsigned_more.kt:2:1
-		return false
-	}
-//line unsigned_more.kt:2:1
-	if p.G != _t1.G {
-//line unsigned_more.kt:2:1
-		return false
-	}
-//line unsigned_more.kt:2:1
-	if p.Alpha != _t1.Alpha {
-//line unsigned_more.kt:2:1
-		return false
-	}
-//line unsigned_more.kt:2:1
-	return true
+	return ok && (p == o || p.R == o.R && p.G == o.G && p.Alpha == o.Alpha)
 }
 
 //line unsigned_more.kt:4:1
@@ -118,7 +93,7 @@ func main() {
 	p := NewPixel(10, 20, 255)
 	fmt.Println(p.String())
 	fmt.Println(p.HashCode())
-	fmt.Println(rt.Equals(p, NewPixel(10, 20, 255)))
+	fmt.Println(rt.EqualsRef(p, NewPixel(10, 20, 255)))
 	var any_ any = uint(5)
 	fmt.Println(rt.ToString(any_))
 	fmt.Println(rt.Is[uint](any_))

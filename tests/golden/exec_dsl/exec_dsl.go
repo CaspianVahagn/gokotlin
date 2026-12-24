@@ -197,30 +197,28 @@ func NotFound() (result bool) {
 
 //line exec_dsl.kt:40:1
 func Cancelled() (result bool) {
-	_t1 := context.Background()
-//line exec_dsl.kt:41:5
-	ctx, cancel := context.WithCancel(_t1)
+	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	defer func() {
 //line exec_dsl.kt:43:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line exec_dsl.kt:43:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line exec_dsl.kt:47:18
 				ee := e.Err()
 //line exec_dsl.kt:47:18
-				var _t3 *int
+				var _t2 *int
 //line exec_dsl.kt:47:18
-				if _t4, _t5 := rt.StructOf[exec.ExitError](ee); _t5 {
+				if _t3, _t4 := rt.StructOf[exec.ExitError](ee); _t4 {
 //line exec_dsl.kt:47:18
-					_t3 = rt.Ptr(_t4.ProcessState.ExitCode())
+					_t2 = rt.Ptr(_t3.ProcessState.ExitCode())
 				}
 //line exec_dsl.kt:47:9
-				result = _t3 == nil
+				result = _t2 == nil
 			default:
 //line exec_dsl.kt:43:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line exec_dsl.kt:43:5
@@ -239,9 +237,9 @@ func Cancelled() (result bool) {
 //line exec_dsl.kt:44:39
 			ee := e_1.Err()
 //line exec_dsl.kt:44:39
-			if _t6, _t7 := rt.StructOf[exec.ExitError](ee); _t7 {
+			if _t5, _t6 := rt.StructOf[exec.ExitError](ee); _t6 {
 //line exec_dsl.kt:44:39
-				code = _t6.ProcessState.ExitCode()
+				code = _t5.ProcessState.ExitCode()
 			} else if errors.Is(rt.ErrorOf(e_1), exec.ErrWaitDelay) {
 //line exec_dsl.kt:44:39
 				code = rt.NotNilPtr(c.ProcessState).ExitCode()
@@ -262,23 +260,7 @@ func main() {
 	fmt.Println(GoVersion())
 	fmt.Println(Goos() == "linux")
 	fmt.Println(Cat("hello"))
-	_t1 := rt.SortedOrdered(strutil.Lines(Both()))
-//line exec_dsl.kt:55:35
-	result := ""
-//line exec_dsl.kt:55:35
-	_t2 := len(_t1)
-//line exec_dsl.kt:55:35
-	for i := 0; i < _t2; i++ {
-//line exec_dsl.kt:55:35
-		if i > 0 {
-//line exec_dsl.kt:55:35
-			result += "|"
-		}
-//line exec_dsl.kt:55:35
-		result += _t1[i]
-	}
-//line exec_dsl.kt:55:5
-	fmt.Print(result)
+	fmt.Print(strings.Join(rt.SortedOrdered(strutil.Lines(Both())), "|"))
 	fmt.Println()
 	fmt.Println(ReadEnv())
 	fmt.Println(ExitThree())

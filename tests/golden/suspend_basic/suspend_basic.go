@@ -258,9 +258,7 @@ func NewHtml() *Html {
 
 //line suspend_basic.kt:96:5
 func (h *Html) Add(s string) {
-	_t1 := h.Parts
-//line suspend_basic.kt:97:15
-	*_t1 = append(*_t1, s)
+	*h.Parts = append(*h.Parts, s)
 }
 
 //line suspend_basic.kt:102:9

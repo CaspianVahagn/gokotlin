@@ -1,28 +1,38 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+
 package kotlin.ranges
 
-// `coerceIn` / `coerceAtLeast` / `coerceAtMost` (S2-10): inline comparisons. A `min` above the `max` of `coerceIn` throws in Kotlin
-// (IllegalArgumentException, S4); here it returns `min` (documented in dialect.md).
+import gokotlin.internal.GoIntrinsic
+
+// `coerceIn` / `coerceAtLeast` / `coerceAtMost` (S2-10): inline comparisons. A `min` above the `max` of `coerceIn` throws IllegalArgumentException with
+// Kotlin's message (P-474, ADR-0059): [checkRange] is one call of rt, which no Go code is written for when both limits are constants in the right order.
 
 public inline fun Int.coerceAtLeast(minimumValue: Int): Int = if (this < minimumValue) minimumValue else this
 
 public inline fun Int.coerceAtMost(maximumValue: Int): Int = if (this > maximumValue) maximumValue else this
 
-public inline fun Int.coerceIn(minimumValue: Int, maximumValue: Int): Int =
-    if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+public inline fun Int.coerceIn(minimumValue: Int, maximumValue: Int): Int {
+    checkRange(minimumValue, maximumValue)
+    return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+}
 
 public inline fun Long.coerceAtLeast(minimumValue: Long): Long = if (this < minimumValue) minimumValue else this
 
 public inline fun Long.coerceAtMost(maximumValue: Long): Long = if (this > maximumValue) maximumValue else this
 
-public inline fun Long.coerceIn(minimumValue: Long, maximumValue: Long): Long =
-    if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+public inline fun Long.coerceIn(minimumValue: Long, maximumValue: Long): Long {
+    checkRange(minimumValue, maximumValue)
+    return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+}
 
 public inline fun Double.coerceAtLeast(minimumValue: Double): Double = if (this < minimumValue) minimumValue else this
 
 public inline fun Double.coerceAtMost(maximumValue: Double): Double = if (this > maximumValue) maximumValue else this
 
-public inline fun Double.coerceIn(minimumValue: Double, maximumValue: Double): Double =
-    if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+public inline fun Double.coerceIn(minimumValue: Double, maximumValue: Double): Double {
+    checkRange(minimumValue, maximumValue)
+    return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+}
 
 // The generic forms for any `Comparable` (P-10, Q84): `String`, a class of the program that implements `Comparable`. The `Int`, `Long` and `Double`
 // functions above are the more specific overloads; the comparison of a `T : Comparable<T>` is `compareTo` (`rt.Compare` at run time, ADR-0003).
@@ -31,5 +41,17 @@ public inline fun <T : Comparable<T>> T.coerceAtLeast(minimumValue: T): T = if (
 
 public inline fun <T : Comparable<T>> T.coerceAtMost(maximumValue: T): T = if (this > maximumValue) maximumValue else this
 
-public inline fun <T : Comparable<T>> T.coerceIn(minimumValue: T, maximumValue: T): T =
-    if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+public inline fun <T : Comparable<T>> T.coerceIn(minimumValue: T, maximumValue: T): T {
+    checkComparableRange(minimumValue, maximumValue)
+    return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+}
+
+/** `rt.CheckRange`: panics when [maximumValue] is below [minimumValue] by Go's `<` (a NaN limit is no empty range, as in Kotlin). `Int`, `Long`, `Double`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckRange(\$0, \$1)", statement = true)
+@PublishedApi
+internal fun <T : Comparable<T>> checkRange(minimumValue: T, maximumValue: T)
+
+/** `rt.CheckRangeOf`: the same for any `Comparable`, by `compareTo`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckRangeOf(\$0, \$1)", statement = true)
+@PublishedApi
+internal fun <T : Comparable<T>> checkComparableRange(minimumValue: T, maximumValue: T)

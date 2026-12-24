@@ -25,20 +25,16 @@ func NewB[S any]() *B[S] {
 
 //line inline_member_generic_class.kt:3:12
 func B_on[S, T any](b *B[S], f func(S, T) *rt.Pair[S, int]) {
-//line inline_member_generic_class.kt:3:69
-	_t1 := b.Fns
-//line inline_member_generic_class.kt:3:77
-	_t2 := func(s S, m any) *rt.Pair[S, int] {
+//line inline_member_generic_class.kt:3:73
+	*b.Fns = append(*b.Fns, func(s S, m any) *rt.Pair[S, int] {
 //line inline_member_generic_class.kt:3:91
-		if _t3, _t4 := m.(T); _t4 {
+		if _t1, _t2 := m.(T); _t2 {
 //line inline_member_generic_class.kt:3:99
-			return f(s, _t3)
+			return f(s, _t1)
 		}
 //line inline_member_generic_class.kt:3:112
 		return nil
-	}
-//line inline_member_generic_class.kt:3:73
-	*_t1 = append(*_t1, _t2)
+	})
 }
 
 //line inline_member_generic_class.kt:4:12
@@ -78,24 +74,9 @@ func (t *Tally) HashCode() int {
 //line inline_member_generic_class.kt:7:1
 func (t *Tally) Equals(other any) bool {
 //line inline_member_generic_class.kt:7:1
-	if t == other {
+	o, ok := other.(*Tally)
 //line inline_member_generic_class.kt:7:1
-		return true
-	}
-//line inline_member_generic_class.kt:7:1
-	if !rt.Is[*Tally](other) {
-//line inline_member_generic_class.kt:7:1
-		return false
-	}
-//line inline_member_generic_class.kt:7:1
-	_t1 := other.(*Tally)
-//line inline_member_generic_class.kt:7:1
-	if t.A != _t1.A {
-//line inline_member_generic_class.kt:7:1
-		return false
-	}
-//line inline_member_generic_class.kt:7:1
-	return true
+	return ok && (t == o || t.A == o.A)
 }
 
 //line inline_member_generic_class.kt:8:1
@@ -112,25 +93,22 @@ func main() {
 //line inline_member_generic_class.kt:10:1
 	defer rt.Uncaught()
 	b := NewB[*Tally]()
-	_t1 := b.Fns
+	*b.Fns = append(*b.Fns, func(s *Tally, m any) *rt.Pair[*Tally, int] {
 //line inline_member_generic_class.kt:12:7
-	_t2 := func(s *Tally, m any) *rt.Pair[*Tally, int] {
-//line inline_member_generic_class.kt:12:7
-		if _, _t3 := m.(*PingA); _t3 {
+		if _, _t1 := m.(*PingA); _t1 {
 //line inline_member_generic_class.kt:12:27
 			return &rt.Pair[*Tally, int]{First: s.Copy(s.A + 1), Second: 1}
 		}
 //line inline_member_generic_class.kt:12:7
 		return nil
-	}
-//line inline_member_generic_class.kt:12:7
-	*_t1 = append(*_t1, _t2)
+	})
+//line inline_member_generic_class.kt:13:5
 	for _, f := range *b.Fns {
 		r := f(NewTally(1), NewPingA())
 		fmt.Println(rt.ToString(r))
 		fmt.Println(rt.ToString(f(NewTally(1), "other")))
 	}
-	_t4 := NewTally(5)
+	_t2 := NewTally(5)
 //line inline_member_generic_class.kt:18:5
-	fmt.Println(_t4.Copy(_t4.A * 2).String())
+	fmt.Println(_t2.Copy(_t2.A * 2).String())
 }

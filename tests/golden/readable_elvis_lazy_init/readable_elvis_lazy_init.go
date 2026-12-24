@@ -79,10 +79,8 @@ func (n *Node) Add(s string) int {
 //line readable_elvis_lazy_init.kt:26:45
 		n.Src = l
 	}
-//line readable_elvis_lazy_init.kt:27:11
-	_t1 := l.Items
 //line readable_elvis_lazy_init.kt:27:17
-	*_t1 = append(*_t1, s)
+	*l.Items = append(*l.Items, s)
 	return len(*l.Items)
 }
 
@@ -148,10 +146,8 @@ func (n *Node) Logged() func() int {
 		l = NewSegmentList()
 //line readable_elvis_lazy_init.kt:53:45
 		n.Src = l
-//line readable_elvis_lazy_init.kt:53:58
-		_t1 := l.Items
 //line readable_elvis_lazy_init.kt:53:64
-		*_t1 = append(*_t1, "first")
+		*l.Items = append(*l.Items, "first")
 	}
 //line readable_elvis_lazy_init.kt:54:9
 	return func() int {
@@ -200,14 +196,13 @@ func (n *Node) Named() string {
 
 //line readable_elvis_lazy_init.kt:69:5
 func (n *Node) First() string {
-	_t1 := n.Src
+	l := n.Src
 //line readable_elvis_lazy_init.kt:70:17
-	if _t1 == nil {
+	if l == nil {
 //line readable_elvis_lazy_init.kt:70:24
 		return "none"
 	}
-//line readable_elvis_lazy_init.kt:70:9
-	l := _t1
+//line readable_elvis_lazy_init.kt:71:9
 	return (*l.Items)[0]
 }
 
@@ -217,9 +212,7 @@ func (n *Node) Built() int {
 //line readable_elvis_lazy_init.kt:76:17
 	if l == nil {
 		made := NewSegmentList()
-		_t1 := made.Items
-//line readable_elvis_lazy_init.kt:78:24
-		*_t1 = append(*_t1, "made")
+		*made.Items = append(*made.Items, "made")
 		n.Src = made
 		l = made
 	}

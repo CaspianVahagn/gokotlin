@@ -190,9 +190,7 @@ func main() {
 //line nan_ordering_list.kt:23:16
 		for i := 1; i < _t10; i++ {
 //line nan_ordering_list.kt:23:16
-			_t11 := ps[i]
-//line nan_ordering_list.kt:23:16
-			key := _t11.D
+			key := ps[i].D
 //line nan_ordering_list.kt:23:16
 			if rt.Compare(key, bestKey) > 0 {
 //line nan_ordering_list.kt:23:16
@@ -205,15 +203,15 @@ func main() {
 		_t9 = best
 	}
 //line nan_ordering_list.kt:23:38
-	var _t12 *string
+	var _t11 *string
 //line nan_ordering_list.kt:23:38
 	if _t9 != nil {
 //line nan_ordering_list.kt:23:38
-		_t12 = rt.Ptr(_t9.Name)
+		_t11 = rt.Ptr(_t9.Name)
 	}
 //line nan_ordering_list.kt:23:5
-	fmt.Println(rt.StrString(_t12))
-	var _t13 *P
+	fmt.Println(rt.StrString(_t11))
+	var _t12 *P
 //line nan_ordering_list.kt:24:16
 	if len(ps) != 0 {
 //line nan_ordering_list.kt:24:16
@@ -221,13 +219,11 @@ func main() {
 //line nan_ordering_list.kt:24:16
 		bestKey := best.D
 //line nan_ordering_list.kt:24:16
-		_t14 := len(ps)
+		_t13 := len(ps)
 //line nan_ordering_list.kt:24:16
-		for i := 1; i < _t14; i++ {
+		for i := 1; i < _t13; i++ {
 //line nan_ordering_list.kt:24:16
-			_t15 := ps[i]
-//line nan_ordering_list.kt:24:16
-			key := _t15.D
+			key := ps[i].D
 //line nan_ordering_list.kt:24:16
 			if rt.Compare(key, bestKey) < 0 {
 //line nan_ordering_list.kt:24:16
@@ -237,17 +233,17 @@ func main() {
 			}
 		}
 //line nan_ordering_list.kt:24:16
-		_t13 = best
+		_t12 = best
 	}
 //line nan_ordering_list.kt:24:38
-	var _t16 *string
+	var _t14 *string
 //line nan_ordering_list.kt:24:38
-	if _t13 != nil {
+	if _t12 != nil {
 //line nan_ordering_list.kt:24:38
-		_t16 = rt.Ptr(_t13.Name)
+		_t14 = rt.Ptr(_t12.Name)
 	}
 //line nan_ordering_list.kt:24:5
-	fmt.Println(rt.StrString(_t16))
+	fmt.Println(rt.StrString(_t14))
 	if len(ps) == 0 {
 //line nan_ordering_list.kt:25:16
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
@@ -257,13 +253,11 @@ func main() {
 //line nan_ordering_list.kt:25:16
 	bestKey := best_4.D
 //line nan_ordering_list.kt:25:16
-	_t17 := len(ps)
+	_t15 := len(ps)
 //line nan_ordering_list.kt:25:16
-	for i := 1; i < _t17; i++ {
+	for i := 1; i < _t15; i++ {
 //line nan_ordering_list.kt:25:16
-		_t18 := ps[i]
-//line nan_ordering_list.kt:25:16
-		key := _t18.D
+		key := ps[i].D
 //line nan_ordering_list.kt:25:16
 		if rt.Compare(key, bestKey) > 0 {
 //line nan_ordering_list.kt:25:16
@@ -283,13 +277,11 @@ func main() {
 //line nan_ordering_list.kt:26:16
 	bestKey_1 := best_5.D
 //line nan_ordering_list.kt:26:16
-	_t19 := len(ps)
+	_t16 := len(ps)
 //line nan_ordering_list.kt:26:16
-	for i := 1; i < _t19; i++ {
+	for i := 1; i < _t16; i++ {
 //line nan_ordering_list.kt:26:16
-		_t20 := ps[i]
-//line nan_ordering_list.kt:26:16
-		key := _t20.D
+		key := ps[i].D
 //line nan_ordering_list.kt:26:16
 		if rt.Compare(key, bestKey_1) < 0 {
 //line nan_ordering_list.kt:26:16
@@ -305,17 +297,13 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line nan_ordering_list.kt:27:16
-	_t21 := ps[0]
+	best_6 := ps[0].D
 //line nan_ordering_list.kt:27:16
-	best_6 := _t21.D
+	_t17 := len(ps)
 //line nan_ordering_list.kt:27:16
-	_t22 := len(ps)
+	for i := 1; i < _t17; i++ {
 //line nan_ordering_list.kt:27:16
-	for i := 1; i < _t22; i++ {
-//line nan_ordering_list.kt:27:16
-		_t23 := ps[i]
-//line nan_ordering_list.kt:27:16
-		v := _t23.D
+		v := ps[i].D
 //line nan_ordering_list.kt:27:16
 		best_6 = max(best_6, v)
 	}
@@ -326,17 +314,13 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line nan_ordering_list.kt:28:16
-	_t24 := ps[0]
+	best_7 := ps[0].D
 //line nan_ordering_list.kt:28:16
-	best_7 := _t24.D
+	_t18 := len(ps)
 //line nan_ordering_list.kt:28:16
-	_t25 := len(ps)
+	for i := 1; i < _t18; i++ {
 //line nan_ordering_list.kt:28:16
-	for i := 1; i < _t25; i++ {
-//line nan_ordering_list.kt:28:16
-		_t26 := ps[i]
-//line nan_ordering_list.kt:28:16
-		v := _t26.D
+		v := ps[i].D
 //line nan_ordering_list.kt:28:16
 		best_7 = min(best_7, v)
 	}
@@ -381,40 +365,40 @@ func main() {
 	rt.SortInPlace(fl)
 //line nan_ordering_list.kt:36:16
 	fmt.Println(rt.ToString(fl))
-	_t27 := []float32{1.0, fnan, 3.0}
+	_t19 := []float32{1.0, fnan, 3.0}
 //line nan_ordering_list.kt:37:38
-	var _t28 *float32
+	var _t20 *float32
 //line nan_ordering_list.kt:37:38
-	if len(_t27) != 0 {
+	if len(_t19) != 0 {
 //line nan_ordering_list.kt:37:38
-		best := _t27[0]
+		best := _t19[0]
 //line nan_ordering_list.kt:37:38
-		for _, element := range _t27 {
+		for _, element := range _t19 {
 //line nan_ordering_list.kt:37:38
 			best = max(best, element)
 		}
 //line nan_ordering_list.kt:37:38
-		_t28 = rt.Ptr(best)
+		_t20 = rt.Ptr(best)
 	}
 //line nan_ordering_list.kt:37:5
-	fmt.Println(rt.StrFloat(_t28))
-	_t29 := []float32{1.0, fnan, 3.0}
+	fmt.Println(rt.StrFloat(_t20))
+	_t21 := []float32{1.0, fnan, 3.0}
 //line nan_ordering_list.kt:38:38
-	var _t30 *float32
+	var _t22 *float32
 //line nan_ordering_list.kt:38:38
-	if len(_t29) != 0 {
+	if len(_t21) != 0 {
 //line nan_ordering_list.kt:38:38
-		best := _t29[0]
+		best := _t21[0]
 //line nan_ordering_list.kt:38:38
-		for _, element := range _t29 {
+		for _, element := range _t21 {
 //line nan_ordering_list.kt:38:38
 			best = min(best, element)
 		}
 //line nan_ordering_list.kt:38:38
-		_t30 = rt.Ptr(best)
+		_t22 = rt.Ptr(best)
 	}
 //line nan_ordering_list.kt:38:5
-	fmt.Println(rt.StrFloat(_t30))
+	fmt.Println(rt.StrFloat(_t22))
 	qs := []*Q{NewQ("a", 1.0), NewQ("n", fnan), NewQ("c", 3.0)}
 	result_6 := append([]*Q{}, qs...)
 //line nan_ordering_list.kt:40:16
@@ -464,9 +448,7 @@ func main() {
 	})
 //line nan_ordering_list.kt:44:28
 	fmt.Println(rt.ToString(ints))
-	_t31 := []int{3, 1, 2}
-//line nan_ordering_list.kt:45:29
-	result_10 := append([]int{}, _t31...)
+	result_10 := append([]int{}, []int{3, 1, 2}...)
 //line nan_ordering_list.kt:45:29
 	slices.SortStableFunc(result_10, func(a int, b int) int {
 //line nan_ordering_list.kt:45:29
@@ -487,7 +469,7 @@ func main() {
 		return 0
 	})
 //line nan_ordering_list.kt:45:45
-	var _t32 *int
+	var _t23 *int
 //line nan_ordering_list.kt:45:45
 	if len(result_10) != 0 {
 //line nan_ordering_list.kt:45:45
@@ -501,8 +483,8 @@ func main() {
 			}
 		}
 //line nan_ordering_list.kt:45:45
-		_t32 = rt.Ptr(best)
+		_t23 = rt.Ptr(best)
 	}
 //line nan_ordering_list.kt:45:5
-	fmt.Println(rt.StrInt(_t32))
+	fmt.Println(rt.StrInt(_t23))
 }

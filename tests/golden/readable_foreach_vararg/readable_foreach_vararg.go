@@ -119,10 +119,8 @@ func WithWidth(w int) Option {
 func WithName(n string) Option {
 //line readable_foreach_vararg.kt:18:53
 	return optionFunc(func(it *Config) {
-//line readable_foreach_vararg.kt:18:39
-		_t1 := it.Names
 //line readable_foreach_vararg.kt:18:45
-		*_t1 = append(*_t1, n)
+		*it.Names = append(*it.Names, n)
 	})
 }
 

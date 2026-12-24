@@ -227,9 +227,7 @@ type Id int
 //line iface_nominal_type_tests.kt:65:15
 func NewId(v int) Id {
 //line iface_nominal_type_tests.kt:65:16
-	i := Id(v)
-//line iface_nominal_type_tests.kt:65:15
-	return i
+	return Id(v)
 }
 
 //line iface_nominal_type_tests.kt:65:16
@@ -259,19 +257,9 @@ func (i Id) HashCode() int {
 //line iface_nominal_type_tests.kt:65:1
 func (i Id) Equals(other any) bool {
 //line iface_nominal_type_tests.kt:65:1
-	if !rt.Is[Id](other) {
+	o, ok := rt.Unboxed[Id](other)
 //line iface_nominal_type_tests.kt:65:1
-		return false
-	}
-//line iface_nominal_type_tests.kt:65:1
-	_t1 := other.(Id)
-//line iface_nominal_type_tests.kt:65:1
-	if int(i) != int(_t1) {
-//line iface_nominal_type_tests.kt:65:1
-		return false
-	}
-//line iface_nominal_type_tests.kt:65:1
-	return true
+	return ok && int(i) == int(o)
 }
 
 //line iface_nominal_type_tests.kt:65:1
@@ -363,16 +351,7 @@ func (c Color) IsLabelled_() {}
 //line iface_nominal_type_tests.kt:77:1
 func ColorValueOf(name string) Color {
 //line iface_nominal_type_tests.kt:77:1
-	switch name {
-	case "RED":
-//line iface_nominal_type_tests.kt:77:1
-		return ColorRed
-	case "GREEN":
-//line iface_nominal_type_tests.kt:77:1
-		return ColorGreen
-	}
-//line iface_nominal_type_tests.kt:77:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line iface_nominal_type_tests.kt:84:1
@@ -630,15 +609,13 @@ func main() {
 	fmt.Println(rt.Is[hidden](NewDog()))
 	fmt.Println(rt.Is[hidden](newSecret()))
 //line iface_nominal_type_tests.kt:175:77
-	_t7 := []any{NewCat(), NewCow(), Solo, NewId(1), RegistryCompanion, NewWrapped(Solo)}
-//line iface_nominal_type_tests.kt:175:77
 	holds := true
 //line iface_nominal_type_tests.kt:175:77
-	for _, it := range _t7 {
+	for _, it := range []any{NewCat(), NewCow(), Solo, NewId(1), RegistryCompanion, NewWrapped(Solo)} {
 //line iface_nominal_type_tests.kt:175:83
-		_, _t8 := it.(Named)
+		_, _t7 := it.(Named)
 //line iface_nominal_type_tests.kt:175:77
-		if !_t8 {
+		if !_t7 {
 //line iface_nominal_type_tests.kt:175:77
 			holds = false
 //line iface_nominal_type_tests.kt:175:77
@@ -648,19 +625,19 @@ func main() {
 //line iface_nominal_type_tests.kt:175:5
 	fmt.Println(holds)
 	fmt.Println(rt.Is[Labelled](ColorRed))
-	_, _t9 := dog.(Named)
+	_, _t8 := dog.(Named)
 //line iface_nominal_type_tests.kt:177:5
-	fmt.Println(_t9)
-	_, _t10 := plain.(Named)
+	fmt.Println(_t8)
+	_, _t9 := plain.(Named)
 //line iface_nominal_type_tests.kt:178:5
-	fmt.Println(_t10)
+	fmt.Println(_t9)
 	result := []Named{}
 //line iface_nominal_type_tests.kt:179:20
 	for _, element := range values {
 //line iface_nominal_type_tests.kt:179:20
-		if _t11, _t12 := element.(Named); _t12 {
+		if _t10, _t11 := element.(Named); _t11 {
 //line iface_nominal_type_tests.kt:179:20
-			result = append(result, _t11)
+			result = append(result, _t10)
 		}
 	}
 //line iface_nominal_type_tests.kt:179:5
@@ -669,64 +646,64 @@ func main() {
 //line iface_nominal_type_tests.kt:180:20
 	for _, element := range values {
 //line iface_nominal_type_tests.kt:180:20
-		if _t13, _t14 := element.(Labelled); _t14 {
+		if _t12, _t13 := element.(Labelled); _t13 {
 //line iface_nominal_type_tests.kt:180:20
-			result_1 = append(result_1, _t13)
+			result_1 = append(result_1, _t12)
 		}
 	}
 //line iface_nominal_type_tests.kt:180:5
 	fmt.Println(len(result_1))
 //line iface_nominal_type_tests.kt:183:14
-	_t15, _ := plain.(Named)
+	_t14, _ := plain.(Named)
 //line iface_nominal_type_tests.kt:183:32
-	var _t16 *string
+	var _t15 *string
 //line iface_nominal_type_tests.kt:183:32
-	if _t15 != nil {
+	if _t14 != nil {
 //line iface_nominal_type_tests.kt:183:32
-		_t16 = rt.Ptr(_t15.Label())
+		_t15 = rt.Ptr(_t14.Label())
 	}
 //line iface_nominal_type_tests.kt:183:5
-	fmt.Println(rt.StrString(_t16))
-	_t17, _ := dog.(Named)
+	fmt.Println(rt.StrString(_t15))
+	_t16, _ := dog.(Named)
 //line iface_nominal_type_tests.kt:184:30
-	var _t18 *string
+	var _t17 *string
 //line iface_nominal_type_tests.kt:184:30
-	if _t17 != nil {
+	if _t16 != nil {
 //line iface_nominal_type_tests.kt:184:30
-		_t18 = rt.Ptr(_t17.Label())
+		_t17 = rt.Ptr(_t16.Label())
 	}
 //line iface_nominal_type_tests.kt:184:5
-	fmt.Println(rt.StrString(_t18))
-	_t19, _ := go_.(S)
+	fmt.Println(rt.StrString(_t17))
+	_t18, _ := go_.(S)
 //line iface_nominal_type_tests.kt:185:5
-	fmt.Println(_t19 == nil)
+	fmt.Println(_t18 == nil)
 	fmt.Println(rt.AsOrNil[Deep](anon) == nil)
 //line iface_nominal_type_tests.kt:189:5
 	func() {
 //line iface_nominal_type_tests.kt:189:5
 		defer func() {
 //line iface_nominal_type_tests.kt:189:5
-			if _t20 := recover(); _t20 != nil {
+			if _t19 := recover(); _t19 != nil {
 //line iface_nominal_type_tests.kt:189:5
-				switch rt.ToThrowable(_t20).(type) {
+				switch rt.ToThrowable(_t19).(type) {
 				case rt.ClassCastException:
 //line iface_nominal_type_tests.kt:192:9
 					fmt.Println("CCE Named")
 				default:
 //line iface_nominal_type_tests.kt:189:5
-					panic(_t20)
+					panic(_t19)
 				}
 			}
 //line iface_nominal_type_tests.kt:189:5
 		}()
-		_t21, _t22 := plain.(Named)
+		_t20, _t21 := plain.(Named)
 //line iface_nominal_type_tests.kt:190:18
-		if !_t22 {
+		if !_t21 {
 //line iface_nominal_type_tests.kt:190:18
 			rt.CastFail(plain, "Named")
 		}
 //line iface_nominal_type_tests.kt:190:9
-		fmt.Println(_t21.Label())
+		fmt.Println(_t20.Label())
 //line iface_nominal_type_tests.kt:189:5
 	}()
 //line iface_nominal_type_tests.kt:194:5
@@ -734,27 +711,27 @@ func main() {
 //line iface_nominal_type_tests.kt:194:5
 		defer func() {
 //line iface_nominal_type_tests.kt:194:5
-			if _t23 := recover(); _t23 != nil {
+			if _t22 := recover(); _t22 != nil {
 //line iface_nominal_type_tests.kt:194:5
-				switch rt.ToThrowable(_t23).(type) {
+				switch rt.ToThrowable(_t22).(type) {
 				case rt.ClassCastException:
 //line iface_nominal_type_tests.kt:197:9
 					fmt.Println("CCE S")
 				default:
 //line iface_nominal_type_tests.kt:194:5
-					panic(_t23)
+					panic(_t22)
 				}
 			}
 //line iface_nominal_type_tests.kt:194:5
 		}()
-		_t24, _t25 := go_.(S)
+		_t23, _t24 := go_.(S)
 //line iface_nominal_type_tests.kt:195:18
-		if !_t25 {
+		if !_t24 {
 //line iface_nominal_type_tests.kt:195:18
 			rt.CastFail(go_, "S")
 		}
 //line iface_nominal_type_tests.kt:195:9
-		fmt.Println(_t24.String())
+		fmt.Println(_t23.String())
 //line iface_nominal_type_tests.kt:194:5
 	}()
 //line iface_nominal_type_tests.kt:199:5
@@ -762,15 +739,15 @@ func main() {
 //line iface_nominal_type_tests.kt:199:5
 		defer func() {
 //line iface_nominal_type_tests.kt:199:5
-			if _t26 := recover(); _t26 != nil {
+			if _t25 := recover(); _t25 != nil {
 //line iface_nominal_type_tests.kt:199:5
-				switch rt.ToThrowable(_t26).(type) {
+				switch rt.ToThrowable(_t25).(type) {
 				case rt.ClassCastException:
 //line iface_nominal_type_tests.kt:202:9
 					fmt.Println("CCE Deep")
 				default:
 //line iface_nominal_type_tests.kt:199:5
-					panic(_t26)
+					panic(_t25)
 				}
 			}
 //line iface_nominal_type_tests.kt:199:5
@@ -779,20 +756,20 @@ func main() {
 //line iface_nominal_type_tests.kt:199:5
 	}()
 //line iface_nominal_type_tests.kt:204:14
-	_t27, _t28 := dog.(Named)
+	_t26, _t27 := dog.(Named)
 //line iface_nominal_type_tests.kt:204:14
-	if !_t28 {
+	if !_t27 {
 //line iface_nominal_type_tests.kt:204:14
 		rt.CastFail(dog, "Named")
 	}
 //line iface_nominal_type_tests.kt:204:5
-	fmt.Println(_t27.Label())
+	fmt.Println(_t26.Label())
 //line iface_nominal_type_tests.kt:207:5
 	for _, v := range []any{dog.(Named), plain, NewTag()} {
 //line iface_nominal_type_tests.kt:207:51
-		if _t29, _t30 := v.(Named); _t30 {
+		if _t28, _t29 := v.(Named); _t29 {
 //line iface_nominal_type_tests.kt:207:63
-			fmt.Println("smart " + _t29.Label())
+			fmt.Println("smart " + _t28.Label())
 		} else {
 //line iface_nominal_type_tests.kt:207:98
 			fmt.Println("not named")

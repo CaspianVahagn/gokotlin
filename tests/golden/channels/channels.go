@@ -319,13 +319,11 @@ func main() {
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		before := runtime.NumGoroutine()
 //line channels.kt:144:25
-		_t1 := CoroutineScope_squares(this, CoroutineScope_numbers(this, 5))
+		_t1 := rt.NewChannelIterator(CoroutineScope_squares(this, CoroutineScope_numbers(this, 5)))
 //line channels.kt:144:25
-		_t2 := rt.NewChannelIterator(_t1)
+		for _t1.HasNext(ctx) {
 //line channels.kt:144:25
-		for _t2.HasNext(ctx) {
-//line channels.kt:144:25
-			it := _t2.Next()
+			it := _t1.Next()
 //line channels.kt:144:39
 			fmt.Println("square " + strconv.Itoa(it))
 		}

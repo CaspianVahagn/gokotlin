@@ -106,29 +106,9 @@ func (p *Point) HashCode() int {
 //line cast_constant_operand.kt:17:1
 func (p *Point) Equals(other any) bool {
 //line cast_constant_operand.kt:17:1
-	if p == other {
+	o, ok := other.(*Point)
 //line cast_constant_operand.kt:17:1
-		return true
-	}
-//line cast_constant_operand.kt:17:1
-	if !rt.Is[*Point](other) {
-//line cast_constant_operand.kt:17:1
-		return false
-	}
-//line cast_constant_operand.kt:17:1
-	_t1 := other.(*Point)
-//line cast_constant_operand.kt:17:1
-	if p.X != _t1.X {
-//line cast_constant_operand.kt:17:1
-		return false
-	}
-//line cast_constant_operand.kt:17:1
-	if p.Y != _t1.Y {
-//line cast_constant_operand.kt:17:1
-		return false
-	}
-//line cast_constant_operand.kt:17:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line cast_constant_operand.kt:19:1
@@ -248,9 +228,7 @@ func HardCasts() string {
 				}
 //line cast_constant_operand.kt:66:9
 			}()
-			_t2 := Show(v())
-//line cast_constant_operand.kt:67:17
-			out.WriteString(_t2)
+			out.WriteString(Show(v()))
 //line cast_constant_operand.kt:67:35
 			out.WriteString(" ")
 //line cast_constant_operand.kt:66:9

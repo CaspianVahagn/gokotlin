@@ -48,29 +48,9 @@ func (p *Point) HashCode() int {
 //line sequences_basic.kt:2:1
 func (p *Point) Equals(other any) bool {
 //line sequences_basic.kt:2:1
-	if p == other {
+	o, ok := other.(*Point)
 //line sequences_basic.kt:2:1
-		return true
-	}
-//line sequences_basic.kt:2:1
-	if !rt.Is[*Point](other) {
-//line sequences_basic.kt:2:1
-		return false
-	}
-//line sequences_basic.kt:2:1
-	_t1 := other.(*Point)
-//line sequences_basic.kt:2:1
-	if p.X != _t1.X {
-//line sequences_basic.kt:2:1
-		return false
-	}
-//line sequences_basic.kt:2:1
-	if p.Y != _t1.Y {
-//line sequences_basic.kt:2:1
-		return false
-	}
-//line sequences_basic.kt:2:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line sequences_basic.kt:4:1
@@ -120,9 +100,7 @@ func main() {
 				return
 			}
 //line sequences_basic.kt:18:13
-			_t1 := rt.Deref(current)
-//line sequences_basic.kt:18:13
-			current = rt.Ptr(_t1 * 2)
+			current = rt.Ptr(rt.Deref(current) * 2)
 		}
 	}, 6))))
 //line sequences_basic.kt:19:5

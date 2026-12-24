@@ -1,0 +1,1 @@
+Exception in thread "main" IllegalArgumentException: No enum constant Color.PINK

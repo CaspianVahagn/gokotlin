@@ -11,9 +11,7 @@ import (
 
 //line precondition_panic.kt:1:1
 func Check2(x int) {
-	_t1 := x > 10
-//line precondition_panic.kt:2:5
-	if !_t1 {
+	if x <= 10 {
 //line precondition_panic.kt:2:5
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("too small: "+strconv.Itoa(x))), nil))
 	}

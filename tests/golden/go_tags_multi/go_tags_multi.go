@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -135,22 +136,8 @@ func Show(label string, t reflect.Type) {
 		}
 //line go_tags_multi.kt:49:24
 		_t2 := f.Name
-//line go_tags_multi.kt:49:39
-		result := ""
-//line go_tags_multi.kt:49:39
-		_t3 := len(parts)
-//line go_tags_multi.kt:49:39
-		for i_1 := 0; i_1 < _t3; i_1++ {
-//line go_tags_multi.kt:49:39
-			if i_1 > 0 {
-//line go_tags_multi.kt:49:39
-				result += " "
-			}
-//line go_tags_multi.kt:49:39
-			result += parts[i_1]
-		}
 //line go_tags_multi.kt:49:9
-		fmt.Println("  " + _t2 + ": " + result)
+		fmt.Println("  " + _t2 + ": " + strings.Join(parts, " "))
 	}
 }
 

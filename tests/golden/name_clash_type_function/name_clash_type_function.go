@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -62,9 +63,7 @@ func (p *PipelineBuilder) Settings_2(block func(*Settings)) {
 
 //line name_clash_type_function.kt:24:5
 func (p *PipelineBuilder) Stage(s string) {
-	_t1 := p.stages
-//line name_clash_type_function.kt:25:9
-	*_t1 = append(*_t1, s)
+	*p.stages = append(*p.stages, s)
 }
 
 //line name_clash_type_function.kt:28:5
@@ -109,28 +108,10 @@ func main() {
 //line name_clash_type_function.kt:46:9
 		fmt.Println(this.Settings.Retries)
 	})
-	_t1 := p.Name + " "
-//line name_clash_type_function.kt:48:37
-	_t2 := p.Stages
-//line name_clash_type_function.kt:48:37
-	result := ""
-//line name_clash_type_function.kt:48:37
-	_t3 := len(_t2)
-//line name_clash_type_function.kt:48:37
-	for i := 0; i < _t3; i++ {
-//line name_clash_type_function.kt:48:37
-		if i > 0 {
-//line name_clash_type_function.kt:48:37
-			result += ","
-		}
-//line name_clash_type_function.kt:48:37
-		result += _t2[i]
-	}
-//line name_clash_type_function.kt:48:5
-	fmt.Println(_t1 + result)
+	fmt.Println(p.Name + " " + strings.Join(p.Stages, ","))
 	fmt.Println(Version_2())
-	_t4 := Counter_2
+	_t1 := Counter_2
 //line name_clash_type_function.kt:50:5
-	Counter_2 = _t4 + NewCounter(2).N
+	Counter_2 = _t1 + NewCounter(2).N
 	fmt.Println(Counter_2)
 }

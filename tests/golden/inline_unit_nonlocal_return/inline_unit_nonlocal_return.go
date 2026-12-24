@@ -339,9 +339,7 @@ func main() {
 	dir := rt.Must(os.MkdirTemp("", "gokt-*"))
 //line inline_unit_nonlocal_return.kt:117:5
 	defer os.RemoveAll(dir)
-	_t1 := dir + "/a.txt"
-//line inline_unit_nonlocal_return.kt:118:9
-	rt.Check(os.WriteFile(_t1, []byte(`alpha
+	rt.Check(os.WriteFile(dir+"/a.txt", []byte(`alpha
 beta
 gamma
 `), fs.FileMode(0o644)))
@@ -350,7 +348,5 @@ gamma
 	fmt.Println(FirstLine(dir+"/a.txt", "x"))
 	fmt.Println(Store(dir+"/s.txt", "kept", false))
 	fmt.Println(Store(dir+"/s.txt", "lost", true))
-	_t2 := dir + "/s.txt"
-//line inline_unit_nonlocal_return.kt:123:9
-	fmt.Println(string(rt.ValidUTF8(rt.Must(os.ReadFile(_t2)))))
+	fmt.Println(string(rt.ValidUTF8(rt.Must(os.ReadFile(dir + "/s.txt")))))
 }

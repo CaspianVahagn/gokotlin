@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -112,9 +113,7 @@ type Label string
 //line vararg_spread_widen.kt:24:18
 func NewLabel(s string) Label {
 //line vararg_spread_widen.kt:24:19
-	l := Label(s)
-//line vararg_spread_widen.kt:24:18
-	return l
+	return Label(s)
 }
 
 //line vararg_spread_widen.kt:24:19
@@ -144,19 +143,9 @@ func (l Label) HashCode() int {
 //line vararg_spread_widen.kt:24:1
 func (l Label) Equals(other any) bool {
 //line vararg_spread_widen.kt:24:1
-	if !rt.Is[Label](other) {
+	o, ok := rt.Unboxed[Label](other)
 //line vararg_spread_widen.kt:24:1
-		return false
-	}
-//line vararg_spread_widen.kt:24:1
-	_t1 := other.(Label)
-//line vararg_spread_widen.kt:24:1
-	if string(l) != string(_t1) {
-//line vararg_spread_widen.kt:24:1
-		return false
-	}
-//line vararg_spread_widen.kt:24:1
-	return true
+	return ok && string(l) == string(o)
 }
 
 //line vararg_spread_widen.kt:24:1
@@ -186,16 +175,7 @@ func (c Color) String() string {
 //line vararg_spread_widen.kt:28:1
 func ColorValueOf(name string) Color {
 //line vararg_spread_widen.kt:28:1
-	switch name {
-	case "RED":
-//line vararg_spread_widen.kt:28:1
-		return ColorRed
-	case "GREEN":
-//line vararg_spread_widen.kt:28:1
-		return ColorGreen
-	}
-//line vararg_spread_widen.kt:28:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line vararg_spread_widen.kt:30:1
@@ -231,7 +211,7 @@ func TakeAnyN(a any) string {
 //line vararg_spread_widen.kt:33:1
 func VaN(xs ...any) string {
 //line vararg_spread_widen.kt:33:39
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:33:39
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:33:39
@@ -239,21 +219,19 @@ func VaN(xs ...any) string {
 //line vararg_spread_widen.kt:33:39
 		if i > 0 {
 //line vararg_spread_widen.kt:33:39
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:33:39
-		_t2 := xs[i]
-//line vararg_spread_widen.kt:33:39
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(xs[i]))
 	}
 //line vararg_spread_widen.kt:33:73
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:35:1
 func Texts(xs ...any) string {
 //line vararg_spread_widen.kt:35:41
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:35:41
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:35:41
@@ -261,21 +239,19 @@ func Texts(xs ...any) string {
 //line vararg_spread_widen.kt:35:41
 		if i > 0 {
 //line vararg_spread_widen.kt:35:41
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:35:41
-		_t2 := xs[i]
-//line vararg_spread_widen.kt:35:41
-		result += rt.ToString(_t2)
+		joined.WriteString(rt.ToString(xs[i]))
 	}
 //line vararg_spread_widen.kt:35:68
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:37:1
 func Va(xs ...any) string {
 //line vararg_spread_widen.kt:37:37
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:37:37
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:37:37
@@ -283,21 +259,19 @@ func Va(xs ...any) string {
 //line vararg_spread_widen.kt:37:37
 		if i > 0 {
 //line vararg_spread_widen.kt:37:37
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:37:37
-		_t2 := xs[i]
-//line vararg_spread_widen.kt:37:37
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(xs[i]))
 	}
 //line vararg_spread_widen.kt:37:71
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:39:1
 func VaInts(xs ...*int) string {
 //line vararg_spread_widen.kt:39:42
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:39:42
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:39:42
@@ -305,7 +279,7 @@ func VaInts(xs ...*int) string {
 //line vararg_spread_widen.kt:39:42
 		if i > 0 {
 //line vararg_spread_widen.kt:39:42
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:39:42
 		_t2 := xs[i]
@@ -320,16 +294,16 @@ func VaInts(xs ...*int) string {
 			_t3 = strconv.Itoa(*_t2)
 		}
 //line vararg_spread_widen.kt:39:42
-		result += _t3
+		joined.WriteString(_t3)
 	}
 //line vararg_spread_widen.kt:39:97
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:41:1
 func VaShapes(xs ...Shape) string {
 //line vararg_spread_widen.kt:41:46
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:41:46
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:41:46
@@ -337,7 +311,7 @@ func VaShapes(xs ...Shape) string {
 //line vararg_spread_widen.kt:41:46
 		if i > 0 {
 //line vararg_spread_widen.kt:41:46
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:41:46
 		_t2 := xs[i]
@@ -355,16 +329,16 @@ func VaShapes(xs ...Shape) string {
 			_t3 = "shape"
 		}
 //line vararg_spread_widen.kt:41:46
-		result += _t3
+		joined.WriteString(_t3)
 	}
 //line vararg_spread_widen.kt:41:135
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:43:1
 func VaNamed(xs ...Named) string {
 //line vararg_spread_widen.kt:43:45
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:43:45
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:43:45
@@ -372,7 +346,7 @@ func VaNamed(xs ...Named) string {
 //line vararg_spread_widen.kt:43:45
 		if i > 0 {
 //line vararg_spread_widen.kt:43:45
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:43:45
 		_t2 := xs[i]
@@ -390,16 +364,16 @@ func VaNamed(xs ...Named) string {
 			_t3 = _t2.Name()
 		}
 //line vararg_spread_widen.kt:43:45
-		result += _t3
+		joined.WriteString(_t3)
 	}
 //line vararg_spread_widen.kt:43:147
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:45:1
 func VaT[T any](xs ...T) string {
 //line vararg_spread_widen.kt:45:40
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:45:40
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:45:40
@@ -407,21 +381,19 @@ func VaT[T any](xs ...T) string {
 //line vararg_spread_widen.kt:45:40
 		if i > 0 {
 //line vararg_spread_widen.kt:45:40
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:45:40
-		_t2 := xs[i]
-//line vararg_spread_widen.kt:45:40
-		result += TakeAnyN(rt.Erase(_t2))
+		joined.WriteString(TakeAnyN(rt.Erase(xs[i])))
 	}
 //line vararg_spread_widen.kt:45:74
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:47:1
 func VaTN[T any](xs ...T) string {
 //line vararg_spread_widen.kt:47:42
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:47:42
 	_t1 := len(xs)
 //line vararg_spread_widen.kt:47:42
@@ -429,15 +401,13 @@ func VaTN[T any](xs ...T) string {
 //line vararg_spread_widen.kt:47:42
 		if i > 0 {
 //line vararg_spread_widen.kt:47:42
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:47:42
-		_t2 := xs[i]
-//line vararg_spread_widen.kt:47:42
-		result += TakeAnyN(rt.Erase(_t2))
+		joined.WriteString(TakeAnyN(rt.Erase(xs[i])))
 	}
 //line vararg_spread_widen.kt:47:76
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:50:1
@@ -455,7 +425,7 @@ func ForwardNamed[T Named](xs ...T) string {
 //line vararg_spread_widen.kt:55:1
 func PassOn(xs ...any) string {
 	ys := xs
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:57:15
 	_t1 := len(ys)
 //line vararg_spread_widen.kt:57:15
@@ -463,15 +433,13 @@ func PassOn(xs ...any) string {
 //line vararg_spread_widen.kt:57:15
 		if i > 0 {
 //line vararg_spread_widen.kt:57:15
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:57:15
-		_t2 := ys[i]
-//line vararg_spread_widen.kt:57:15
-		result += TakeAnyN(_t2)
+		joined.WriteString(TakeAnyN(ys[i]))
 	}
 //line vararg_spread_widen.kt:57:5
-	return result
+	return joined.String()
 }
 
 //line vararg_spread_widen.kt:60:1
@@ -531,7 +499,7 @@ func main() {
 	fmt.Println(ForwardNamed[Named](NewLabel("c"), NewBook("d")))
 //line vararg_spread_widen.kt:100:5
 	fmt.Println(PassOn(rt.WidenList[any](arr)...))
-	result := ""
+	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:101:17
 	_t1 := len(arr)
 //line vararg_spread_widen.kt:101:17
@@ -539,15 +507,13 @@ func main() {
 //line vararg_spread_widen.kt:101:17
 		if i > 0 {
 //line vararg_spread_widen.kt:101:17
-			result += " "
+			joined.WriteString(" ")
 		}
 //line vararg_spread_widen.kt:101:17
-		_t2 := arr[i]
-//line vararg_spread_widen.kt:101:17
-		result += TakeAnyN(rt.AnyOrNil(_t2))
+		joined.WriteString(TakeAnyN(rt.AnyOrNil(arr[i])))
 	}
 //line vararg_spread_widen.kt:101:5
-	fmt.Println(result)
+	fmt.Println(joined.String())
 //line vararg_spread_widen.kt:103:5
 	nums := []int{1, 2, 3}
 	fmt.Println(Sum(nums...))

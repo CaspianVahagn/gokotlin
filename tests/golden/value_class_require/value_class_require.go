@@ -17,9 +17,7 @@ func NewPort(n int) Port {
 //line value_class_require.kt:2:18
 	p := Port(n)
 //line value_class_require.kt:4:9
-	_t1 := p.N() > 0
-//line value_class_require.kt:4:9
-	if !_t1 {
+	if p.N() <= 0 {
 //line value_class_require.kt:4:9
 		panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("port must be positive: "+strconv.Itoa(p.N()))), nil))
 	}
@@ -54,19 +52,9 @@ func (p Port) HashCode() int {
 //line value_class_require.kt:2:1
 func (p Port) Equals(other any) bool {
 //line value_class_require.kt:2:1
-	if !rt.Is[Port](other) {
+	o, ok := rt.Unboxed[Port](other)
 //line value_class_require.kt:2:1
-		return false
-	}
-//line value_class_require.kt:2:1
-	_t1 := other.(Port)
-//line value_class_require.kt:2:1
-	if int(p) != int(_t1) {
-//line value_class_require.kt:2:1
-		return false
-	}
-//line value_class_require.kt:2:1
-	return true
+	return ok && int(p) == int(o)
 }
 
 //line value_class_require.kt:11:1

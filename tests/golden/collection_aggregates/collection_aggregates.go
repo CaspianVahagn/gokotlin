@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -42,9 +43,7 @@ func main() {
 //line collection_aggregates.kt:7:16
 	for i := 1; i < _t1; i++ {
 //line collection_aggregates.kt:7:16
-		_t2 := xs[i]
-//line collection_aggregates.kt:7:16
-		accumulator_2 = accumulator_2 + _t2
+		accumulator_2 = accumulator_2 + xs[i]
 	}
 //line collection_aggregates.kt:7:5
 	fmt.Println(accumulator_2)
@@ -56,21 +55,17 @@ func main() {
 	}
 //line collection_aggregates.kt:8:5
 	fmt.Println(total)
-	_t3 := []int64{10000000000, 5}
-//line collection_aggregates.kt:9:38
 	var total_1 int64 = 0
 //line collection_aggregates.kt:9:38
-	for _, element := range _t3 {
+	for _, element := range []int64{10000000000, 5} {
 //line collection_aggregates.kt:9:38
 		total_1 += element
 	}
 //line collection_aggregates.kt:9:5
 	fmt.Println(total_1)
-	_t4 := []float64{0.5, 0.25}
-//line collection_aggregates.kt:10:31
 	total_2 := 0.0
 //line collection_aggregates.kt:10:31
-	for _, element := range _t4 {
+	for _, element := range []float64{0.5, 0.25} {
 //line collection_aggregates.kt:10:31
 		total_2 += element
 	}
@@ -84,16 +79,16 @@ func main() {
 	}
 //line collection_aggregates.kt:11:5
 	fmt.Println(rt.FormatDouble(total_3 / float64(len(xs))))
-	_t5 := []float64{0.5, 0.25}
+	_t2 := []float64{0.5, 0.25}
 //line collection_aggregates.kt:12:31
 	total_4 := 0.0
 //line collection_aggregates.kt:12:31
-	for _, element := range _t5 {
+	for _, element := range _t2 {
 //line collection_aggregates.kt:12:31
 		total_4 += element
 	}
 //line collection_aggregates.kt:12:5
-	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t5))))
+	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t2))))
 	fmt.Println(len(xs))
 	total_5 := 0
 //line collection_aggregates.kt:14:16
@@ -148,13 +143,11 @@ func main() {
 //line collection_aggregates.kt:19:16
 	bestKey := -best_2
 //line collection_aggregates.kt:19:16
-	_t6 := len(xs)
+	_t3 := len(xs)
 //line collection_aggregates.kt:19:16
-	for i := 1; i < _t6; i++ {
+	for i := 1; i < _t3; i++ {
 //line collection_aggregates.kt:19:16
-		_t7 := xs[i]
-//line collection_aggregates.kt:19:16
-		key := -_t7
+		key := -xs[i]
 //line collection_aggregates.kt:19:16
 		if key < bestKey {
 //line collection_aggregates.kt:19:16
@@ -174,13 +167,11 @@ func main() {
 //line collection_aggregates.kt:20:16
 	bestKey_1 := -best_3
 //line collection_aggregates.kt:20:16
-	_t8 := len(xs)
+	_t4 := len(xs)
 //line collection_aggregates.kt:20:16
-	for i := 1; i < _t8; i++ {
+	for i := 1; i < _t4; i++ {
 //line collection_aggregates.kt:20:16
-		_t9 := xs[i]
-//line collection_aggregates.kt:20:16
-		key := -_t9
+		key := -xs[i]
 //line collection_aggregates.kt:20:16
 		if key > bestKey_1 {
 //line collection_aggregates.kt:20:16
@@ -191,16 +182,16 @@ func main() {
 	}
 //line collection_aggregates.kt:20:5
 	fmt.Println(best_3)
-	_t10 := []string{"pear", "fig", "apple"}
+	_t5 := []string{"pear", "fig", "apple"}
 //line collection_aggregates.kt:21:44
-	if len(_t10) == 0 {
+	if len(_t5) == 0 {
 //line collection_aggregates.kt:21:44
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line collection_aggregates.kt:21:44
-	best_4 := _t10[0]
+	best_4 := _t5[0]
 //line collection_aggregates.kt:21:44
-	for _, element := range _t10 {
+	for _, element := range _t5 {
 //line collection_aggregates.kt:21:44
 		if element > best_4 {
 //line collection_aggregates.kt:21:44
@@ -210,68 +201,54 @@ func main() {
 //line collection_aggregates.kt:21:5
 	fmt.Println(best_4)
 //line collection_aggregates.kt:24:16
-	result := ""
+	joined := new(strings.Builder)
 //line collection_aggregates.kt:24:16
-	_t11 := len(xs)
+	_t6 := len(xs)
 //line collection_aggregates.kt:24:16
-	for i := 0; i < _t11; i++ {
+	for i := 0; i < _t6; i++ {
 //line collection_aggregates.kt:24:16
 		if i > 0 {
 //line collection_aggregates.kt:24:16
-			result += ", "
+			joined.WriteString(", ")
 		}
 //line collection_aggregates.kt:24:16
-		result += strconv.Itoa(xs[i])
+		joined.WriteString(strconv.Itoa(xs[i]))
 	}
 //line collection_aggregates.kt:24:5
-	fmt.Println(result)
-	result_1 := "<"
+	fmt.Println(joined.String())
+	joined_1 := new(strings.Builder)
 //line collection_aggregates.kt:25:16
-	_t12 := len(xs)
+	joined_1.WriteString("<")
 //line collection_aggregates.kt:25:16
-	for i := 0; i < _t12; i++ {
+	_t7 := len(xs)
+//line collection_aggregates.kt:25:16
+	for i := 0; i < _t7; i++ {
 //line collection_aggregates.kt:25:16
 		if i > 0 {
 //line collection_aggregates.kt:25:16
-			result_1 += " | "
+			joined_1.WriteString(" | ")
 		}
 //line collection_aggregates.kt:25:16
-		result_1 += strconv.Itoa(xs[i])
+		joined_1.WriteString(strconv.Itoa(xs[i]))
 	}
+//line collection_aggregates.kt:25:16
+	joined_1.WriteString(">")
 //line collection_aggregates.kt:25:5
-	fmt.Println(result_1 + ">")
-	result_2 := ""
+	fmt.Println(joined_1.String())
+	joined_2 := new(strings.Builder)
 //line collection_aggregates.kt:26:16
-	_t13 := len(xs)
+	_t8 := len(xs)
 //line collection_aggregates.kt:26:16
-	for i := 0; i < _t13; i++ {
+	for i := 0; i < _t8; i++ {
 //line collection_aggregates.kt:26:16
 		if i > 0 {
 //line collection_aggregates.kt:26:16
-			result_2 += ", "
+			joined_2.WriteString(", ")
 		}
 //line collection_aggregates.kt:26:16
-		_t14 := xs[i]
-//line collection_aggregates.kt:26:16
-		result_2 = result_2 + "#" + strconv.Itoa(_t14)
+		joined_2.WriteString("#" + strconv.Itoa(xs[i]))
 	}
 //line collection_aggregates.kt:26:5
-	fmt.Println(result_2)
-	_t15 := []string{"a", "b"}
-//line collection_aggregates.kt:27:30
-	result_3 := ""
-//line collection_aggregates.kt:27:30
-	_t16 := len(_t15)
-//line collection_aggregates.kt:27:30
-	for i := 0; i < _t16; i++ {
-//line collection_aggregates.kt:27:30
-		if i > 0 {
-//line collection_aggregates.kt:27:30
-			result_3 += "-"
-		}
-//line collection_aggregates.kt:27:30
-		result_3 += _t15[i]
-	}
-//line collection_aggregates.kt:27:5
-	fmt.Println(result_3)
+	fmt.Println(joined_2.String())
+	fmt.Println(strings.Join([]string{"a", "b"}, "-"))
 }

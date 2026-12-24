@@ -116,9 +116,7 @@ func (c *Counter) Add0() int {
 
 //line export_defaults.kt:40:1
 func divide(a int, b int) int {
-	_t1 := b != 0
-//line export_defaults.kt:41:5
-	if !_t1 {
+	if !(b != 0) {
 //line export_defaults.kt:41:5
 		panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("zero")), nil))
 	}

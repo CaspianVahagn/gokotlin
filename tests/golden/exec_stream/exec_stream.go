@@ -45,10 +45,8 @@ func Lines(script string) []string {
 			scanner := bufio.NewScanner(pipe)
 //line exec_stream.kt:9:36
 			for scanner.Scan() {
-//line exec_stream.kt:9:36
-				_t1 := scanner.Text()
 //line exec_stream.kt:9:60
-				out = append(out, _t1)
+				out = append(out, scanner.Text())
 			}
 //line exec_stream.kt:9:36
 			scanError = rt.WrapError(scanner.Err())
@@ -123,10 +121,8 @@ func Failing() (result string) {
 			scanner := bufio.NewScanner(pipe)
 //line exec_stream.kt:17:61
 			for scanner.Scan() {
-//line exec_stream.kt:17:61
-				_t5 := scanner.Text()
 //line exec_stream.kt:17:85
-				out = append(out, _t5)
+				out = append(out, scanner.Text())
 			}
 //line exec_stream.kt:17:61
 			scanError = rt.WrapError(scanner.Err())
@@ -218,9 +214,7 @@ func Throwing() (result string) {
 
 //line exec_stream.kt:36:1
 func Graceful() (result string) {
-	_t1 := context.Background()
-//line exec_stream.kt:37:5
-	ctx, cancel := context.WithCancel(_t1)
+	ctx, cancel := context.WithCancel(context.Background())
 	out := []string{}
 	cmd := exec.CommandContext(ctx, "sh", "-c", "trap 'echo term; exit 0' TERM; echo ready; while :; do sleep 0.05; done")
 //line exec_stream.kt:39:117
@@ -236,15 +230,15 @@ func Graceful() (result string) {
 	cmd.WaitDelay = time.Millisecond * 1000
 	defer func() {
 //line exec_stream.kt:40:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line exec_stream.kt:40:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line exec_stream.kt:47:9
 				result = rt.ToString(out) + " " + e.Err().Error() + " code=" + strconv.Itoa(rt.NotNilPtr(cmd.ProcessState).ExitCode())
 			default:
 //line exec_stream.kt:40:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line exec_stream.kt:40:5
@@ -276,9 +270,9 @@ func Graceful() (result string) {
 //line exec_stream.kt:41:13
 			for scanner.Scan() {
 //line exec_stream.kt:41:13
-				_t3 := scanner.Text()
-				out = append(out, _t3)
-				if _t3 == "ready" {
+				_t2 := scanner.Text()
+				out = append(out, _t2)
+				if _t2 == "ready" {
 //line exec_stream.kt:43:32
 					cancel()
 				}
@@ -303,9 +297,7 @@ func Graceful() (result string) {
 
 //line exec_stream.kt:52:1
 func Stubborn() (result string) {
-	_t1 := context.Background()
-//line exec_stream.kt:53:5
-	ctx, cancel := context.WithCancel(_t1)
+	ctx, cancel := context.WithCancel(context.Background())
 	out := []string{}
 	cmd := exec.CommandContext(ctx, "sh", "-c", "trap '' TERM; echo ready; while :; do sleep 0.05; done")
 //line exec_stream.kt:55:100
@@ -321,24 +313,24 @@ func Stubborn() (result string) {
 	cmd.WaitDelay = time.Millisecond * 200
 	defer func() {
 //line exec_stream.kt:56:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line exec_stream.kt:56:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
 //line exec_stream.kt:63:31
 				ee := e.Err()
 //line exec_stream.kt:63:31
-				var _t3 *int
+				var _t2 *int
 //line exec_stream.kt:63:31
-				if _t4, _t5 := rt.StructOf[exec.ExitError](ee); _t5 {
+				if _t3, _t4 := rt.StructOf[exec.ExitError](ee); _t4 {
 //line exec_stream.kt:63:31
-					_t3 = rt.Ptr(_t4.ProcessState.ExitCode())
+					_t2 = rt.Ptr(_t3.ProcessState.ExitCode())
 				}
 //line exec_stream.kt:63:9
-				result = rt.ToString(out) + " code=" + rt.StrInt(_t3) + " " + e.Err().Error()
+				result = rt.ToString(out) + " code=" + rt.StrInt(_t2) + " " + e.Err().Error()
 			default:
 //line exec_stream.kt:56:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line exec_stream.kt:56:5
@@ -370,9 +362,9 @@ func Stubborn() (result string) {
 //line exec_stream.kt:57:13
 			for scanner.Scan() {
 //line exec_stream.kt:57:13
-				_t6 := scanner.Text()
-				out = append(out, _t6)
-				if _t6 == "ready" {
+				_t5 := scanner.Text()
+				out = append(out, _t5)
+				if _t5 == "ready" {
 //line exec_stream.kt:59:32
 					cancel()
 				}

@@ -37,11 +37,9 @@ func (r *Res) Close() {
 func main() {
 //line inline_lambda_param_names.kt:21:1
 	defer rt.Uncaught()
-	_t1 := context.Background()
-//line inline_lambda_param_names.kt:22:5
 	{
 //line inline_lambda_param_names.kt:22:5
-		g_7 := rt.NewGroup(_t1)
+		g_7 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:22:5
 		func() {
 //line inline_lambda_param_names.kt:22:5
@@ -63,11 +61,9 @@ func main() {
 		}()
 	}
 //line inline_lambda_param_names.kt:23:5
-	_t2 := context.Background()
-//line inline_lambda_param_names.kt:23:5
 	{
 //line inline_lambda_param_names.kt:23:5
-		g_1 := rt.NewGroup(_t2)
+		g_1 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:23:5
 		func() {
 //line inline_lambda_param_names.kt:23:5
@@ -89,11 +85,9 @@ func main() {
 		}()
 	}
 //line inline_lambda_param_names.kt:24:5
-	_t3 := context.Background()
-//line inline_lambda_param_names.kt:24:5
 	{
 //line inline_lambda_param_names.kt:24:5
-		g_2 := rt.NewGroup(_t3)
+		g_2 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:24:5
 		func() {
 //line inline_lambda_param_names.kt:24:5
@@ -115,11 +109,9 @@ func main() {
 		}()
 	}
 //line inline_lambda_param_names.kt:25:5
-	_t4 := context.Background()
-//line inline_lambda_param_names.kt:25:5
 	{
 //line inline_lambda_param_names.kt:25:5
-		g_3 := rt.NewGroup(_t4)
+		g_3 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:25:5
 		func() {
 //line inline_lambda_param_names.kt:25:5
@@ -165,11 +157,9 @@ func main() {
 	}
 //line inline_lambda_param_names.kt:29:5
 	g := 7
-	_t5 := context.Background()
-//line inline_lambda_param_names.kt:30:5
 	{
 //line inline_lambda_param_names.kt:30:5
-		g_5 := rt.NewGroup(_t5)
+		g_5 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:30:5
 		func() {
 //line inline_lambda_param_names.kt:30:5
@@ -197,11 +187,9 @@ func main() {
 //line inline_lambda_param_names.kt:31:5
 	fmt.Println(g)
 	gctx := "outer"
-	_t6 := context.Background()
-//line inline_lambda_param_names.kt:33:5
 	{
 //line inline_lambda_param_names.kt:33:5
-		g_6 := rt.NewGroup(_t6)
+		g_6 := rt.NewGroup(context.Background())
 //line inline_lambda_param_names.kt:33:5
 		func() {
 //line inline_lambda_param_names.kt:33:5
@@ -223,13 +211,13 @@ func main() {
 	}
 //line inline_lambda_param_names.kt:34:5
 	m := &sync.Mutex{}
-	_t7 := m
+	_t1 := m
 //line inline_lambda_param_names.kt:35:7
-	_t7.Lock()
+	_t1.Lock()
 //line inline_lambda_param_names.kt:35:7
 	func() {
 //line inline_lambda_param_names.kt:35:7
-		defer _t7.Unlock()
+		defer _t1.Unlock()
 //line inline_lambda_param_names.kt:35:18
 		m := 3
 //line inline_lambda_param_names.kt:35:29
@@ -239,7 +227,7 @@ func main() {
 	rw := &sync.RWMutex{}
 	rw.RLock()
 //line inline_lambda_param_names.kt:37:16
-	var _t8 int
+	var _t2 int
 //line inline_lambda_param_names.kt:37:16
 	func() {
 //line inline_lambda_param_names.kt:37:16
@@ -247,16 +235,14 @@ func main() {
 //line inline_lambda_param_names.kt:37:28
 		rw_1 := 4
 //line inline_lambda_param_names.kt:37:40
-		_t8 = rw_1 + 1
+		_t2 = rw_1 + 1
 //line inline_lambda_param_names.kt:37:16
 	}()
 //line inline_lambda_param_names.kt:37:5
-	fmt.Println(_t8)
+	fmt.Println(_t2)
 	g_14 := 1
-//line inline_lambda_param_names.kt:38:13
-	_t9 := g_14 + 1
 //line inline_lambda_param_names.kt:38:26
-	r_3 := _t9 * 2
+	r_3 := (g_14 + 1) * 2
 //line inline_lambda_param_names.kt:38:13
 	r_1 := r_3 + 1
 //line inline_lambda_param_names.kt:38:13
@@ -264,10 +250,8 @@ func main() {
 //line inline_lambda_param_names.kt:38:5
 	fmt.Println(r_1)
 	g_15 := 1
-//line inline_lambda_param_names.kt:39:13
-	_t10 := g_15 + 1
 //line inline_lambda_param_names.kt:39:26
-	g_16 := _t10 * 2
+	g_16 := (g_15 + 1) * 2
 //line inline_lambda_param_names.kt:39:13
 	r_2 := g_16 + 1
 //line inline_lambda_param_names.kt:39:13
@@ -305,9 +289,9 @@ func main() {
 	sb_1.WriteString(strconv.Itoa(n_4))
 //line inline_lambda_param_names.kt:41:5
 	fmt.Println(sb_1.String())
-	_t11 := NewRes("a")
+	_t3 := NewRes("a")
 //line inline_lambda_param_names.kt:42:22
-	var _t12 string
+	var _t4 string
 //line inline_lambda_param_names.kt:42:22
 	{
 //line inline_lambda_param_names.kt:42:22
@@ -317,20 +301,20 @@ func main() {
 //line inline_lambda_param_names.kt:42:22
 			defer func() {
 //line inline_lambda_param_names.kt:42:22
-				if _t11 != nil {
+				if _t3 != nil {
 //line inline_lambda_param_names.kt:42:22
 					if primary_1 == nil {
 //line inline_lambda_param_names.kt:42:22
-						_t11.Close()
+						_t3.Close()
 					} else {
 //line inline_lambda_param_names.kt:42:22
 						func() {
 //line inline_lambda_param_names.kt:42:22
 							defer func() {
 //line inline_lambda_param_names.kt:42:22
-								if _t13 := recover(); _t13 != nil {
+								if _t5 := recover(); _t5 != nil {
 //line inline_lambda_param_names.kt:42:22
-									switch closeException_1 := rt.ToThrowable(_t13).(type) {
+									switch closeException_1 := rt.ToThrowable(_t5).(type) {
 									case rt.Throwable:
 //line inline_lambda_param_names.kt:42:22
 										primary_1.AddSuppressed(closeException_1)
@@ -339,7 +323,7 @@ func main() {
 //line inline_lambda_param_names.kt:42:22
 							}()
 //line inline_lambda_param_names.kt:42:22
-							_t11.Close()
+							_t3.Close()
 //line inline_lambda_param_names.kt:42:22
 						}()
 					}
@@ -349,9 +333,9 @@ func main() {
 //line inline_lambda_param_names.kt:42:22
 			defer func() {
 //line inline_lambda_param_names.kt:42:22
-				if _t14 := recover(); _t14 != nil {
+				if _t6 := recover(); _t6 != nil {
 //line inline_lambda_param_names.kt:42:22
-					switch e_1 := rt.ToThrowable(_t14).(type) {
+					switch e_1 := rt.ToThrowable(_t6).(type) {
 					case rt.Throwable:
 //line inline_lambda_param_names.kt:42:22
 						primary_1 = e_1
@@ -362,16 +346,16 @@ func main() {
 //line inline_lambda_param_names.kt:42:22
 			}()
 //line inline_lambda_param_names.kt:42:39
-			e := _t11.N
+			e := _t3.N
 //line inline_lambda_param_names.kt:42:58
 			closeException := 1
 //line inline_lambda_param_names.kt:42:22
-			_t12 = e + strconv.Itoa(closeException)
+			_t4 = e + strconv.Itoa(closeException)
 //line inline_lambda_param_names.kt:42:22
 		}()
 	}
 //line inline_lambda_param_names.kt:42:5
-	fmt.Println(_t12)
+	fmt.Println(_t4)
 	d := rt.Must(os.MkdirTemp("", "gokt-*"))
 //line inline_lambda_param_names.kt:43:5
 	defer os.RemoveAll(d)
@@ -390,10 +374,8 @@ func main() {
 				scanner_1 := bufio.NewScanner(f_1)
 //line inline_lambda_param_names.kt:46:9
 				for scanner_1.Scan() {
-//line inline_lambda_param_names.kt:46:9
-					_t15 := scanner_1.Text()
 //line inline_lambda_param_names.kt:46:34
-					line := _t15
+					line := scanner_1.Text()
 //line inline_lambda_param_names.kt:46:48
 					fmt.Println(line)
 				}
@@ -414,10 +396,8 @@ func main() {
 				scanner_2 := bufio.NewScanner(f_2)
 //line inline_lambda_param_names.kt:47:9
 				for scanner_2.Scan() {
-//line inline_lambda_param_names.kt:47:9
-					_t16 := scanner_2.Text()
 //line inline_lambda_param_names.kt:47:40
-					fmt.Println(_t16)
+					fmt.Println(scanner_2.Text())
 				}
 //line inline_lambda_param_names.kt:47:9
 				rt.Check(scanner_2.Err())
@@ -475,10 +455,8 @@ func main() {
 				scanner_3 := bufio.NewScanner(f_3)
 //line inline_lambda_param_names.kt:49:9
 				for scanner_3.Scan() {
-//line inline_lambda_param_names.kt:49:9
-					_t17 := scanner_3.Text()
 //line inline_lambda_param_names.kt:49:37
-					fmt.Println(_t17)
+					fmt.Println(scanner_3.Text())
 				}
 //line inline_lambda_param_names.kt:49:9
 				rt.Check(scanner_3.Err())

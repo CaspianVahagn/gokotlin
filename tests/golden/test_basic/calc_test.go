@@ -18,9 +18,7 @@ func AdditionWorks() {
 		panic(rt.NewAssertionError(rt.Ptr("expected:<3> but was:<"+strconv.Itoa(_t1)+">"), nil))
 	}
 //line calc_test.kt:7:5
-	_t2 := Add(2, 2) == 4
-//line calc_test.kt:7:5
-	if !_t2 {
+	if Add(2, 2) != 4 {
 //line calc_test.kt:7:5
 		panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 	}

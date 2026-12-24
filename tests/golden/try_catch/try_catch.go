@@ -721,14 +721,5 @@ func (c Color) String() string {
 //line try_catch.kt:222:1
 func ColorValueOf(name string) Color {
 //line try_catch.kt:222:1
-	switch name {
-	case "RED":
-//line try_catch.kt:222:1
-		return ColorRed
-	case "GREEN":
-//line try_catch.kt:222:1
-		return ColorGreen
-	}
-//line try_catch.kt:222:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }

@@ -654,7 +654,7 @@ class GoCalls(private val host: ClassHost) {
     fun aliasAsAny(go: GoExpr, arg: IrExpression, expected: IrType?, at: IrElement): GoExpr {
         if (expected == null || goAlias(expected) != null) return go
         // converted already (the argument of a Go call went through `exprAs` first; P-343: also into the `any` of a nullable map or list, `rt.MapOrNil(gin.H(h))`)
-        if (go is Conversion && go.type is GoType.Named || go is Call && (go.fn as? Selector)?.sel.let { it == "ConvertAll" || it == "ConvertValues" || it == "SliceOrNil" || it == "MapOrNil" }) return go
+        if (go is Conversion && go.type is GoType.Named || go is Call && (go.fn as? Selector)?.sel.let { it == "ConvertAll" || it == "ConvertValues" || it == "SliceOrNil" || it == "MapOrNil" || it == "FuncOrNil" }) return go
         val declared = ((arg as? IrGetValue)?.symbol?.owner)?.type
         goAlias(arg.type)?.let { return Conversion(namedType(it), go, host.pos(at)) }
         declared?.let { goAlias(it) }?.let { return Conversion(namedType(it), go, host.pos(at)) }

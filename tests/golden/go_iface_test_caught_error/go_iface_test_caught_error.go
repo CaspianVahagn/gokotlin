@@ -215,10 +215,8 @@ func NetErrors(xs []any) []string {
 		var value *string
 //line go_iface_test_caught_error.kt:70:81
 		if _t1 != nil {
-//line go_iface_test_caught_error.kt:70:81
-			_t2 := _t1
 //line go_iface_test_caught_error.kt:70:92
-			value = rt.Ptr(GoType(_t2))
+			value = rt.Ptr(GoType(_t1))
 		}
 //line go_iface_test_caught_error.kt:70:49
 		if value != nil {

@@ -21,6 +21,8 @@ package gokotlin.internal
  * [equalsTarget] is the template for a call on a list or array (`$0`) whose elements do not compare with Go's `==` as Kotlin's `equals` does: a class with an
  * equals (a data class), an interface, `Any`, a type parameter, a nullable element, a `Double` (`contains`: `slices.Contains` for `Int` / `String`,
  * `rt.ListContains` for a data class or a sealed interface; P-176).
+ * [scalarTarget] is the template for a call on a list (`$0`) whose elements hold no pointer (numbers, `Boolean`, `Char`, an enum), where [target] does work only for the
+ * garbage collector (`clear()`: `$0[:0]` for `Int`, `slices.Delete`, which zeroes the elements, for any other element; P-477).
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.CONSTRUCTOR)
-public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "", val unitTarget: String = "", val equalsTarget: String = "")
+public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "", val unitTarget: String = "", val equalsTarget: String = "", val scalarTarget: String = "")

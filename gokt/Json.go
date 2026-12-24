@@ -232,22 +232,21 @@ loop:
 
 // The string member [key]; null when it is absent or `null`, a [JsonException] when it is something else.
 func (j *JsonObject) String(key string) *string {
-	_t1 := j.Get(key)
+	v := j.Get(key)
 //line ../../../src/main/kotlin/Json.kt:25:17
-	if _t1 == nil {
+	if v == nil {
 //line ../../../src/main/kotlin/Json.kt:25:29
 		return nil
 	}
-//line ../../../src/main/kotlin/Json.kt:25:9
-	v := _t1
-	if _, _t2 := v.(*JsonNull); _t2 {
+//line ../../../src/main/kotlin/Json.kt:26:13
+	if _, _t1 := v.(*JsonNull); _t1 {
 //line ../../../src/main/kotlin/Json.kt:26:28
 		return nil
 	}
 //line ../../../src/main/kotlin/Json.kt:27:13
-	if _t3, _t4 := v.(*JsonText); _t4 {
+	if _t2, _t3 := v.(*JsonText); _t3 {
 //line ../../../src/main/kotlin/Json.kt:27:28
-		return rt.Ptr(_t3.Text)
+		return rt.Ptr(_t2.Text)
 	}
 //line ../../../src/main/kotlin/Json.kt:28:9
 	panic(NewJsonException("'" + key + "' is not a string"))

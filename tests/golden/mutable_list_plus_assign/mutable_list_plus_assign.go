@@ -15,9 +15,7 @@ func main() {
 	defer rt.Uncaught()
 	ms := []int{1}
 	ms = append(ms, 2)
-	_t1 := []int{3, 4}
-//line mutable_list_plus_assign.kt:4:5
-	ms = append(ms, _t1...)
+	ms = append(ms, []int{3, 4}...)
 	{
 //line mutable_list_plus_assign.kt:5:5
 		index := slices.Index(ms, 1)

@@ -60,19 +60,7 @@ func (o *Order) HashCode() int {
 //line collection_fusion_inline.kt:5:1
 	result = result*31 + rt.HashBool(o.Paid)
 //line collection_fusion_inline.kt:5:1
-	_t1 := result * 31
-//line collection_fusion_inline.kt:5:1
-	var _t2 int
-//line collection_fusion_inline.kt:5:1
-	if o.Note == nil {
-//line collection_fusion_inline.kt:5:1
-		_t2 = 0
-	} else {
-//line collection_fusion_inline.kt:5:1
-		_t2 = rt.HashString(*o.Note)
-	}
-//line collection_fusion_inline.kt:5:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashPtr(o.Note, rt.HashString)
 //line collection_fusion_inline.kt:5:1
 	return result
 }
@@ -80,44 +68,9 @@ func (o *Order) HashCode() int {
 //line collection_fusion_inline.kt:5:1
 func (o *Order) Equals(other any) bool {
 //line collection_fusion_inline.kt:5:1
-	if o == other {
+	that, ok := other.(*Order)
 //line collection_fusion_inline.kt:5:1
-		return true
-	}
-//line collection_fusion_inline.kt:5:1
-	if !rt.Is[*Order](other) {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	_t1 := other.(*Order)
-//line collection_fusion_inline.kt:5:1
-	if o.Id != _t1.Id {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	if o.Customer != _t1.Customer {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	if o.Total != _t1.Total {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	if o.Paid != _t1.Paid {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	if !rt.EqPtr(o.Note, _t1.Note) {
-//line collection_fusion_inline.kt:5:1
-		return false
-	}
-//line collection_fusion_inline.kt:5:1
-	return true
+	return ok && (o == that || o.Id == that.Id && o.Customer == that.Customer && o.Total == that.Total && o.Paid == that.Paid && rt.EqPtr(o.Note, that.Note))
 }
 
 //line collection_fusion_inline.kt:21:24
@@ -627,9 +580,7 @@ func Again(o *Order, n int) bool {
 		return o.Paid
 	}
 //line collection_fusion_inline.kt:81:64
-	_t1 := n - 1
-//line collection_fusion_inline.kt:81:64
-	return Again(o, _t1)
+	return Again(o, n-1)
 }
 
 //line collection_fusion_inline.kt:84:1

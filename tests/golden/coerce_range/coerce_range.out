@@ -1,0 +1,29 @@
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum 3.0 is less than minimum 5.0.
+Cannot coerce value to an empty range: maximum c is less than minimum h.
+Cannot coerce value to an empty range: maximum L3 is less than minimum L5.
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+5
+b
+3.0
+L3
+7
+vlh
+Cannot coerce value to an empty range: maximum 1 is less than minimum 7.
+vlh
+Cannot coerce value to an empty range: maximum -1 is less than minimum 0.
+10
+-2
+1.0
+h
+Cannot coerce value to an empty range: maximum 3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum -3 is less than minimum 5.
+Cannot coerce value to an empty range: maximum 3.0 is less than minimum 5.0.
+Cannot coerce value to an empty range: maximum c is less than minimum h.
+1.0
+3.0
+3.0
+NaN

@@ -40,24 +40,9 @@ func (t *Tag) HashCode() int {
 //line @gokt-library/Util.kt:3:1
 func (t *Tag) Equals(other any) bool {
 //line @gokt-library/Util.kt:3:1
-	if t == other {
+	o, ok := other.(*Tag)
 //line @gokt-library/Util.kt:3:1
-		return true
-	}
-//line @gokt-library/Util.kt:3:1
-	if !rt.Is[*Tag](other) {
-//line @gokt-library/Util.kt:3:1
-		return false
-	}
-//line @gokt-library/Util.kt:3:1
-	_t1 := other.(*Tag)
-//line @gokt-library/Util.kt:3:1
-	if t.Name != _t1.Name {
-//line @gokt-library/Util.kt:3:1
-		return false
-	}
-//line @gokt-library/Util.kt:3:1
-	return true
+	return ok && (t == o || t.Name == o.Name)
 }
 
 //line @gokt-library/Util.kt:3:1

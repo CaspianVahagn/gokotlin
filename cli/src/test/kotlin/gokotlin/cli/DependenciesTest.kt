@@ -25,6 +25,14 @@ class DependenciesTest {
 
     // ---- fixtures
 
+    /**
+     * The rt of this repository, never a published one: without a `replace`, the type check of the generated Go would take the newest released rt, which lacks what the
+     * compiler of this tree calls (and right after a version bump the matching one is not published yet).
+     */
+    private val rtModule = "github.com/CaspianVahagn/gokotlin/rt"
+    private val rtDir: Path = bindDir.toAbsolutePath().resolveSibling("rt").normalize()
+    private val appGoMod get() = "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n"
+
     private fun write(file: Path, text: String): Path { Files.createDirectories(file.parent); Files.writeString(file, text); return file }
 
     /** A gokotlin project: `go.mod`, `gokt.yaml` when [yaml] is given, and [files] (path below the project -> text). */
@@ -38,7 +46,7 @@ class DependenciesTest {
     private val greeter = mapOf("src/main/kotlin/greet/Greet.kt" to "package greet\n\nfun hello(name: String): String = \"hello \" + name\n\ninternal fun secret(): Int = 42\n\ninternal class Hidden(val n: Int)\n\nclass Open internal constructor(val n: Int) {\n    internal val inner = n\n    internal fun helper() = n\n}\n\nfun open(n: Int) = Open(n)\n")
 
     private fun app(dir: Path, yaml: String, main: String = "package app\n\nimport greet.hello\n\nfun main() {\n    println(hello(\"x\"))\n}\n", files: Map<String, String> = emptyMap()) =
-        project(dir, "example.com/app", yaml, mapOf("src/main/kotlin/app/Main.kt" to main) + files)
+        project(dir, "example.com/app", yaml, mapOf("src/main/kotlin/app/Main.kt" to main) + files, appGoMod)
 
     private fun layoutError(dir: Path, env: Map<String, String> = System.getenv()): String = assertThrows<ProjectException> { TestBuild.layout(dir, env = env) }.message!!
 
@@ -371,7 +379,7 @@ class DependenciesTest {
         assertEquals(listOf("a", "app", "b", "c"), layout.kotlinPackages)
         assertTrue(Files.readString(layout.libraries.first().sources.single()).contains("a() = 10"))
         // the project's own go.mod is not changed by resolving
-        assertEquals("module example.com/app\n\ngo 1.26\n", Files.readString(tmp.resolve("app/go.mod")))
+        assertEquals(appGoMod, Files.readString(tmp.resolve("app/go.mod")))
     }
 
     @Test
@@ -414,8 +422,6 @@ class DependenciesTest {
 
     // ---- P-179 (GK-041): go.mod and go.sum complete for a plain `go build`
 
-    private val rtModule = "github.com/CaspianVahagn/gokotlin/rt"
-    private val rtDir: Path = bindDir.toAbsolutePath().resolveSibling("rt").normalize()
 
     /** Plain Go modules on the proxy: `example.com/mid` (its API names only strings) imports `example.com/leaf`, so leaf is an indirect requirement of whoever imports mid. */
     private fun publishMidAndLeaf(p: Proxy) {
@@ -441,8 +447,6 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/loud", null, libFiles("loud", "import go.example.com.mid.shout\n\nfun loud(s: String): String = shout(s)"),
             goMod = goModOf("example.com/loud", "$rtModule v0.0.0", "example.com/mid v1.0.0", "example.com/leaf v1.0.0 // indirect"))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport loud.loud\n\nfun main() {\n    println(loud(\"hi\"))\n}\n")
-        val appMod = "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n"
-        Files.writeString(tmp.resolve("app/go.mod"), appMod)
         val env = p.env + prebuiltBind(tmp)
         val log = Captured()
         val outcome = TestBuild.build(tmp.resolve("app"), log.stream, bindDir, env = env)
@@ -487,7 +491,6 @@ class DependenciesTest {
             goMod = goModOf("example.com/loud", "$rtModule v0.0.0", "example.com/pen v1.0.0", "example.com/ink v1.1.0 // indirect"))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport loud.loud\n\nfun main() {\n    println(loud(\"hi\"))\n}\n",
             files = mapOf("src/test/kotlin/app/MainTest.kt" to "package app\n\nimport go.strings.toUpper\n\nfun upper(s: String): String = toUpper(s)\n"))
-        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n")
         return tmp.resolve("app")
     }
 
@@ -658,7 +661,6 @@ class DependenciesTest {
         p.publish("example.com/greet", "v1.1.0", goModOf("example.com/greet"), null, greeter)
         val env = p.env + prebuiltBind(tmp)
         app(tmp.resolve("app"), "dependencies: []\n")
-        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n")
         var log = Captured()
         fun build(yaml: String): TestBuild.Outcome {
             Files.writeString(tmp.resolve("app/gokt.yaml"), yaml)

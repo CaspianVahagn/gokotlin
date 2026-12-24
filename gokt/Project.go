@@ -310,19 +310,7 @@ func FindWorkspaceRoot(start string) *string {
 		settings := SettingsTextOf(d)
 		if settings != nil {
 //line ../../../src/main/kotlin/Project.kt:138:42
-			var _t1 bool
-//line ../../../src/main/kotlin/Project.kt:138:51
-			if strings.Contains(*settings, "// gokt:projects begin") {
-//line ../../../src/main/kotlin/Project.kt:138:51
-				_t1 = true
-			} else {
-//line ../../../src/main/kotlin/Project.kt:138:101
-				_t2 := IncludedProjects(d)
-//line ../../../src/main/kotlin/Project.kt:138:101
-				_t1 = len(_t2) > 0
-			}
-//line ../../../src/main/kotlin/Project.kt:138:42
-			if _t1 {
+			if strings.Contains(*settings, "// gokt:projects begin") || len(IncludedProjects(d)) > 0 {
 //line ../../../src/main/kotlin/Project.kt:138:115
 				return rt.Ptr(d)
 			}
@@ -521,10 +509,8 @@ func pinnedIn(root string) *string {
 //line ../../../src/main/kotlin/Project.kt:206:34
 		return nil
 	}
-//line ../../../src/main/kotlin/Project.kt:206:34
-	_t2 := *_t1
 //line ../../../src/main/kotlin/Project.kt:206:40
-	return rt.Ptr(MavenVersionOf(_t2))
+	return rt.Ptr(MavenVersionOf(*_t1))
 }
 
 //line ../../../src/main/kotlin/Project.kt:210:1

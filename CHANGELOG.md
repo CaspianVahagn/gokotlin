@@ -2,6 +2,35 @@
 
 Release notes per version (changed / new / fixed, newest first; `scripts/github-release.sh` publishes the section of a tag as its GitHub release body). This file also records every **won't fix** decision, so a consumer does not re-probe them. Rule: a finding (genki `GK-`, open question `Q`) closed as won't fix or by design goes into the list below, with the date, the reason and where it is documented.
 
+## Unreleased
+
+### Changed (breaking first)
+
+- **Breaking** P-474 ([ADR-0059](docs/adr/0059-kotlin-contract-where-go-has-no-rule.md)): `x.coerceIn(min, max)` with `min > max` throws `IllegalArgumentException` with Kotlin's message (was a number out of nowhere: `min` for a value below it, `max` for one above). The usual case is a computed limit, `i.coerceIn(0, list.size - 1)` of an empty list; `coerceAtLeast(0).coerceAtMost(n)` never throws. Constant limits in the right order cost nothing, other limits one line, `rt.CheckRange(a, b)`.
+- P-477: `MutableList.clear()` is `slices.Delete(xs, 0, len(xs))` (was `xs[:0]`, which kept every element alive until it was overwritten: 64 MiB stayed on the heap after clearing a list that held them); lists of numbers, `Boolean`, `Char` and enums stay `xs[:0]`. A `List` view of a `MutableList` taken before `clear()` now reads zero values (`null`) where it read the old elements (in Kotlin it is empty): take `toList()` before emptying a list whose elements are still wanted.
+- P-470: enums are shorter Go. `XValueOf` looks the name up in the entry-name table (`rt.EnumOrdinal`) instead of a `switch` with a `case` per entry (same exception), and an entry argument that names a `const val` (`A(PUBLISH or WILL)`) is a constant in the table, not a package variable with a function literal. An enum without entries compiles
+- P-472: the generated `equals` / `hashCode` of data classes compare and hash each property by its static type (`slices.Equal`, `maps.Equal`, `rt.EqualsRef`, `rt.HashLong(int64(d))`, `rt.HashPtr(n, rt.HashInt)`), in 37 % of the lines (four sample projects) and without reflection where the type is known (a list or map is still hashed at run time); `xs == ys` of two lists, sets or maps and `a == b` of two data classes use the same rule. Hash values are unchanged. One result changes (was wrong): a NaN computed at run time (`0.0 / 0.0`) equals `Double.NaN` inside a list, a map or an `Any`, as in Kotlin.
+- P-471: the constructor of a value class that only stores its value is `return T(value)`, which keeps a small factory (`fun of(s): T?`) within Go's inlining budget
+- P-473: fewer temporaries in the generated Go. An argument of an inlined function (also of the stdlib) that is read once is written where it is read, `val x = f() ?: return` is `x := f(); if x == nil { return }`, and an inlined property in `&&` / `||` stays in the condition (`b[i].u == 0xef && b[i + 1].u == 0xbf`). Evaluation order and behaviour are unchanged.
+
+### New
+
+- P-463 (readable Go): the close in `finally` of a value that the binding declares non-null (`val body = resp.body`) is `defer body.Close()`, as with `resp.body!!`.
+- P-477: `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` of `kotlin.math` (`Double` and `Float`).
+- P-469: `joinToString` is linear: `strings.Join` for a `List<String>` without a `transform`, a `strings.Builder` for every other list, array, `Iterable`, `Sequence` and fused chain (was `result += ...`, quadratic).
+- P-466: `kotlin.test.assertContains` (`Iterable`, `Set`, `Sequence`, `Array`, `Map` key, `CharSequence`).
+- P-468: `compareBy` / `compareByDescending` / `thenBy` / `thenByDescending` and `compareValues` compare a non-null integer, `Char`, `String`, `Double` or `Float` key typed (`cmp.Compare`, `rt.CompareDoubles`) instead of boxing it into `any` (a sort of 200 items by two keys: 3981 allocations to 1); a key of a class with `compareTo` calls it directly.
+
+### Fixed
+
+- P-462 (was silently wrong): a null function value in an `Any?`, a type parameter value, a list or a `vararg` was not `null` (`val a: Any? = n; a == null` was false). `listOf(::twice).contains(::id)` of a generic `id` generated Go that did not compile (`cannot infer T`). A reference to a generic function (`val f: (Int) -> Int = ::id`, `g<(Int) -> Int>(::id)`, also with a `T?` or a `Pair` in its signature) generated Go that did not compile: it is instantiated where Go infers nothing (`Id[int]`). `x.toString()` of a nullable value (Q1180), a function value in a string template, `println(f)` (Q1181, `go vet` rejected it), `f is Any` and `f as Any?` work.
+- P-475 (was silently wrong, Q1160, Q1161, Q1163): two equal `List<Id?>` / `Map<K, Id?>` / `Any?` holding an `Id?` of a value class were unequal; a data class property `Double?` / `Float?` compared with Go's `==` although its hash follows Kotlin (NaN is equal to NaN, `0.0` is not `-0.0`); a type parameter spelled like the receiver of its class (`class Ox<o>`) generated Go that does not type-check.
+- P-467 (was silently wrong): `getOrPut` puts the default also when the key is present with a null value, as Kotlin does (it kept the null).
+- P-466 (was silently wrong): `list + args` of a `vararg` added the array as one element. The array forms take `Array<out T>` (`plus`, `contentEquals`, `assertContentEquals`), and `list - array`, `set + array`, `set - array`, `+=` / `-=` / `removeAll` / `retainAll` with an array exist, all with Kotlin's duplicate semantics.
+- P-466 (was silently wrong, Q1142): `List<Any> - iterable` removed nothing. `list - iterable`, `set + iterable`, `set - list` and `set - iterable` exist.
+- P-468: a nullable primitive or `String` key, and a key of a class of the program with `compareTo`, of `compareBy` / `thenBy` threw `ClassCastException` at run time.
+- P-464: the IntelliJ plugin no longer starts a Gradle daemon per gokotlin project after a sync (44 at once in this repository, up to 3 GB each). It runs one `goktSync` for all projects of a Gradle build and re-imports the build once, only when there are new source roots. A run gets 1 to 4 workers by the available memory; below 3 GB it does not start and the IDE says so. The same holds when a branch switch changes many `go.mod` or `gokt.yaml` files.
+
 ## v0.18.0-alpha (2026-12-23)
 
 The findings of two message brokers ported to gokotlin, `nats-gokt` (NG-001..NG-016) and `gokt-mqqt` (MQ-001..MQ-020). Several silently wrong results are right or reported now: writes to Go map fields and nil Go maps, members named `string()` or `error()`, comparisons of Go structs and of function values. More Go packages bind (`nats.go`), optional numbers of Go APIs can be set, inline functions with an early `return` give plain Go, and a failed `gokt build` leaves `gen/` as it was. Generated code needs `rt` of the same version.
@@ -554,6 +583,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q462 | huh has no progress bar | 2026-12-07 | `progress.viewAs` from the loop (ADR-0040) |
 | P-338 (ohmyGO) | the third-party `ohmygo audit` over generated `gen/` trees | 2026-12-17 (owner) | not run: `scripts/gen-smell-scan.go` (go/ast, same rules) covered them in P-338 without a third-party tool | docs/research/2026-12-alloc-leak-smells.md |
 | Q932 (P-198e) | A gokotlin library sees only the libraries its own `gokt.yaml` lists (transitively) and not their `internal` declarations: a library that used a library it did not list (it only built inside an app that also listed that library) or another library's `internal` is an error now (`unresolved reference`, `... is internal in the dependency path: ...`). No implicit dependencies on the app's other libraries | 2026-12-19 (owner) | by design, as Kotlin's module rules: a library builds the same in every app, and its cache entry depends only on what it lists. Breaking for such libraries; accepted in alpha (the project has no outside users yet) | ADR-0045 "Amended in P-198e" (Library-to-library), `docs/dialect.md` |
+| `by lazy` of a local | `val x by lazy { }` inside a function is refused (`unsupported: LocalDelegatedProperty`) | 2026-12-24 (owner) | small gap: `val x = lazy { }` and `x.value` do the same; class, object and top-level properties are supported | `docs/dialect.md` (Delegation and `lazy`), docs site guide/classes |
 
 ### Not planned until someone needs it
 

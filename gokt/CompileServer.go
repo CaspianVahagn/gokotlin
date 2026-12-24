@@ -99,41 +99,27 @@ func CompileServerFromEnvironment() *CompileServer {
 	}
 //line ../../../src/main/kotlin/CompileServer.kt:39:17
 	if len(missing) > 0 {
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-		result_2 := ""
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-		_t4 := len(missing)
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-		for i_1 := 0; i_1 < _t4; i_1++ {
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-			if i_1 > 0 {
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-				result_2 += ", "
-			}
-//line ../../../src/main/kotlin/CompileServer.kt:39:123
-			result_2 += missing[i_1]
-		}
 //line ../../../src/main/kotlin/CompileServer.kt:39:39
-		panic(NewGoktException("the compiler of the front end is named incompletely: "+result_2+" not set", 2))
+		panic(NewGoktException("the compiler of the front end is named incompletely: "+strings.Join(missing, ", ")+" not set", 2))
 	}
 //line ../../../src/main/kotlin/CompileServer.kt:40:37
-	_t5 := values[0]
+	_t4 := values[0]
 //line ../../../src/main/kotlin/CompileServer.kt:40:13
 	var address *string
 //line ../../../src/main/kotlin/CompileServer.kt:40:37
-	if len(_t5) != 0 {
+	if len(_t4) != 0 {
 //line ../../../src/main/kotlin/CompileServer.kt:40:37
-		address = rt.Ptr(_t5)
+		address = rt.Ptr(_t4)
 	}
 //line ../../../src/main/kotlin/CompileServer.kt:41:43
-	var _t6 *string
+	var _t5 *string
 //line ../../../src/main/kotlin/CompileServer.kt:41:47
 	if address != nil {
 //line ../../../src/main/kotlin/CompileServer.kt:41:74
-		_t6 = rt.Ptr(values[1])
+		_t5 = rt.Ptr(values[1])
 	}
 //line ../../../src/main/kotlin/CompileServer.kt:41:13
-	return NewCompileServer(address, _t6, values[2], values[3])
+	return NewCompileServer(address, _t5, values[2], values[3])
 }
 
 //line ../../../src/main/kotlin/CompileServer.kt:45:1

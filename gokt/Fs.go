@@ -100,13 +100,14 @@ func ListNames(dir string) []string {
 //line ../../../src/main/kotlin/Fs.kt:35:44
 		_t2 = _t1.Value()
 	}
+//line ../../../src/main/kotlin/Fs.kt:35:5
+	entries := _t2
 //line ../../../src/main/kotlin/Fs.kt:35:19
-	if _t2 == nil {
+	if entries == nil {
 //line ../../../src/main/kotlin/Fs.kt:35:59
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Fs.kt:35:5
-	entries := _t2
+//line ../../../src/main/kotlin/Fs.kt:36:20
 	result := make([]string, 0, len(entries))
 //line ../../../src/main/kotlin/Fs.kt:36:20
 	for _, it := range entries {

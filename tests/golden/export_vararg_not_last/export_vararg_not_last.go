@@ -5,13 +5,14 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line export_vararg_not_last.kt:6:1
 func Row(tokens []string, onClick func(), block func()) {
-	result := ""
+	joined := new(strings.Builder)
 //line export_vararg_not_last.kt:7:29
 	_t1 := len(tokens)
 //line export_vararg_not_last.kt:7:29
@@ -19,13 +20,13 @@ func Row(tokens []string, onClick func(), block func()) {
 //line export_vararg_not_last.kt:7:29
 		if i > 0 {
 //line export_vararg_not_last.kt:7:29
-			result += ","
+			joined.WriteString(",")
 		}
 //line export_vararg_not_last.kt:7:29
-		result += tokens[i]
+		joined.WriteString(tokens[i])
 	}
 //line export_vararg_not_last.kt:7:13
-	_t2 := "row " + result
+	_t2 := "row " + joined.String()
 //line export_vararg_not_last.kt:7:50
 	var _t3 string
 //line export_vararg_not_last.kt:7:54
@@ -67,7 +68,7 @@ func Styled(styles []string, width int, height int) string {
 	a := styles
 	_t1 := rt.NotNilSlice(a)
 //line export_vararg_not_last.kt:16:16
-	result := ""
+	joined := new(strings.Builder)
 //line export_vararg_not_last.kt:16:16
 	_t2 := len(_t1)
 //line export_vararg_not_last.kt:16:16
@@ -75,13 +76,13 @@ func Styled(styles []string, width int, height int) string {
 //line export_vararg_not_last.kt:16:16
 		if i > 0 {
 //line export_vararg_not_last.kt:16:16
-			result += "+"
+			joined.WriteString("+")
 		}
 //line export_vararg_not_last.kt:16:16
-		result += _t1[i]
+		joined.WriteString(_t1[i])
 	}
 //line export_vararg_not_last.kt:16:5
-	return result + "@" + strconv.Itoa(width) + "x" + strconv.Itoa(height)
+	return joined.String() + "@" + strconv.Itoa(width) + "x" + strconv.Itoa(height)
 }
 
 //line export_vararg_not_last.kt:14:1

@@ -108,19 +108,7 @@ func opMulApply(o Op, a int, b int) int {
 //line enum_entry_bodies.kt:1:1
 func OpValueOf(name string) Op {
 //line enum_entry_bodies.kt:1:1
-	switch name {
-	case "ADD":
-//line enum_entry_bodies.kt:1:1
-		return OpAdd
-	case "SUB":
-//line enum_entry_bodies.kt:1:1
-		return OpSub
-	case "MUL":
-//line enum_entry_bodies.kt:1:1
-		return OpMul
-	}
-//line enum_entry_bodies.kt:1:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Op."+name), nil))
+	return Op(rt.EnumOrdinal(opNames[:], name, "Op"))
 }
 
 //line enum_entry_bodies.kt:22:1
@@ -181,19 +169,7 @@ func planetBigTitle(p Planet) string {
 //line enum_entry_bodies.kt:22:1
 func PlanetValueOf(name string) Planet {
 //line enum_entry_bodies.kt:22:1
-	switch name {
-	case "SMALL":
-//line enum_entry_bodies.kt:22:1
-		return PlanetSmall
-	case "BIG":
-//line enum_entry_bodies.kt:22:1
-		return PlanetBig
-	case "PLAIN":
-//line enum_entry_bodies.kt:22:1
-		return PlanetPlain
-	}
-//line enum_entry_bodies.kt:22:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Planet."+name), nil))
+	return Planet(rt.EnumOrdinal(planetNames[:], name, "Planet"))
 }
 
 //line enum_entry_bodies.kt:34:1
@@ -252,16 +228,7 @@ func (m Mood) IsGreeter_() {}
 //line enum_entry_bodies.kt:38:1
 func MoodValueOf(name string) Mood {
 //line enum_entry_bodies.kt:38:1
-	switch name {
-	case "HAPPY":
-//line enum_entry_bodies.kt:38:1
-		return MoodHappy
-	case "SAD":
-//line enum_entry_bodies.kt:38:1
-		return MoodSad
-	}
-//line enum_entry_bodies.kt:38:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Mood."+name), nil))
+	return Mood(rt.EnumOrdinal(moodNames[:], name, "Mood"))
 }
 
 //line enum_entry_bodies.kt:47:1
@@ -330,7 +297,7 @@ func statEvensApply(s Stat, xs []int) string {
 		}
 	}
 //line enum_entry_bodies.kt:58:33
-	result_1 := ""
+	joined := new(strings.Builder)
 //line enum_entry_bodies.kt:58:33
 	_t1 := len(r)
 //line enum_entry_bodies.kt:58:33
@@ -338,17 +305,13 @@ func statEvensApply(s Stat, xs []int) string {
 //line enum_entry_bodies.kt:58:33
 		if i > 0 {
 //line enum_entry_bodies.kt:58:33
-			result_1 += ","
+			joined.WriteString(",")
 		}
 //line enum_entry_bodies.kt:58:33
-		result_1 += strconv.Itoa(r[i])
+		joined.WriteString(strconv.Itoa(r[i]))
 	}
-//line enum_entry_bodies.kt:58:20
-	_t2 := "evens " + result_1 + " "
-//line enum_entry_bodies.kt:58:67
-	_t3 := len(xs)
 //line enum_entry_bodies.kt:58:13
-	return _t2 + strconv.Itoa(_t3+1)
+	return "evens " + joined.String() + " " + strconv.Itoa(len(xs)+1)
 }
 
 //line enum_entry_bodies.kt:62:18
@@ -369,19 +332,7 @@ func statKindApply(s Stat, xs []int) string {
 //line enum_entry_bodies.kt:47:1
 func StatValueOf(name string) Stat {
 //line enum_entry_bodies.kt:47:1
-	switch name {
-	case "MAX":
-//line enum_entry_bodies.kt:47:1
-		return StatMax
-	case "EVENS":
-//line enum_entry_bodies.kt:47:1
-		return StatEvens
-	case "KIND":
-//line enum_entry_bodies.kt:47:1
-		return StatKind
-	}
-//line enum_entry_bodies.kt:47:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Stat."+name), nil))
+	return Stat(rt.EnumOrdinal(statNames[:], name, "Stat"))
 }
 
 //line enum_entry_bodies.kt:72:1

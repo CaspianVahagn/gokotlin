@@ -123,9 +123,7 @@ func NestedInlineLambda(w *Out) {
 	{
 //line inline_receiver_shadowed_by_local.kt:85:7
 		out := w
-		_t1 := []int{1, 2}
-//line inline_receiver_shadowed_by_local.kt:86:22
-		for _, i := range _t1 {
+		for _, i := range []int{1, 2} {
 			w := NewOut("inner" + strconv.Itoa(i))
 			out.Write("forEach " + strconv.Itoa(i))
 			w.Write("forEach local")
@@ -220,10 +218,8 @@ func SafeCallValue(w *Out) string {
 	var _t1 *string
 //line inline_receiver_shadowed_by_local.kt:163:41
 	if w != nil {
-//line inline_receiver_shadowed_by_local.kt:163:41
-		_t2 := w
 		w_1 := NewOut("inner")
-		_t1 = rt.Ptr(_t2.Name + "/" + w_1.Name)
+		_t1 = rt.Ptr(w.Name + "/" + w_1.Name)
 	}
 //line inline_receiver_shadowed_by_local.kt:163:38
 	if _t1 == nil {

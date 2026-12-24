@@ -149,16 +149,7 @@ func (c Color) String() string {
 //line debugger_tour.kt:21:1
 func ColorValueOf(name string) Color {
 //line debugger_tour.kt:21:1
-	switch name {
-	case "RED":
-//line debugger_tour.kt:21:1
-		return ColorRed
-	case "GREEN":
-//line debugger_tour.kt:21:1
-		return ColorGreen
-	}
-//line debugger_tour.kt:21:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line debugger_tour.kt:23:1
@@ -198,29 +189,9 @@ func (p *Point) HashCode() int {
 //line debugger_tour.kt:23:1
 func (p *Point) Equals(other any) bool {
 //line debugger_tour.kt:23:1
-	if p == other {
+	o, ok := other.(*Point)
 //line debugger_tour.kt:23:1
-		return true
-	}
-//line debugger_tour.kt:23:1
-	if !rt.Is[*Point](other) {
-//line debugger_tour.kt:23:1
-		return false
-	}
-//line debugger_tour.kt:23:1
-	_t1 := other.(*Point)
-//line debugger_tour.kt:23:1
-	if p.X != _t1.X {
-//line debugger_tour.kt:23:1
-		return false
-	}
-//line debugger_tour.kt:23:1
-	if p.Y != _t1.Y {
-//line debugger_tour.kt:23:1
-		return false
-	}
-//line debugger_tour.kt:23:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line debugger_tour.kt:25:1

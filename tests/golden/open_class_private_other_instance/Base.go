@@ -4,6 +4,7 @@ package base
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -116,7 +117,7 @@ func (c *CounterBase) Table(other Counter) string {
 //line ../Base.kt:38:50
 	_t1 := other.counterBase().bt[:]
 //line ../Base.kt:38:50
-	result := ""
+	joined := new(strings.Builder)
 //line ../Base.kt:38:50
 	_t2 := len(_t1)
 //line ../Base.kt:38:50
@@ -124,13 +125,13 @@ func (c *CounterBase) Table(other Counter) string {
 //line ../Base.kt:38:50
 		if i > 0 {
 //line ../Base.kt:38:50
-			result += ","
+			joined.WriteString(",")
 		}
 //line ../Base.kt:38:50
-		result += strconv.Itoa(_t1[i])
+		joined.WriteString(strconv.Itoa(_t1[i]))
 	}
 //line ../Base.kt:38:67
-	return result
+	return joined.String()
 }
 
 //line ../Base.kt:41:5
@@ -184,7 +185,7 @@ func (c *CounterBase) Describe() string {
 //line ../Base.kt:53:56
 	_t2 := c.bt[:]
 //line ../Base.kt:53:56
-	result := ""
+	joined := new(strings.Builder)
 //line ../Base.kt:53:56
 	_t3 := len(_t2)
 //line ../Base.kt:53:56
@@ -192,13 +193,13 @@ func (c *CounterBase) Describe() string {
 //line ../Base.kt:53:56
 		if i > 0 {
 //line ../Base.kt:53:56
-			result += ","
+			joined.WriteString(",")
 		}
 //line ../Base.kt:53:56
-		result += strconv.Itoa(_t2[i])
+		joined.WriteString(strconv.Itoa(_t2[i]))
 	}
 //line ../Base.kt:53:75
-	return c.label + " n=" + strconv.Itoa(_t1) + " bt=" + result
+	return c.label + " n=" + strconv.Itoa(_t1) + " bt=" + joined.String()
 }
 
 //line ../Base.kt:6:1

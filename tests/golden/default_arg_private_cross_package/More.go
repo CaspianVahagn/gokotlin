@@ -241,29 +241,9 @@ func (p *Point) HashCode() int {
 //line ../More.kt:31:1
 func (p *Point) Equals(other any) bool {
 //line ../More.kt:31:1
-	if p == other {
+	o, ok := other.(*Point)
 //line ../More.kt:31:1
-		return true
-	}
-//line ../More.kt:31:1
-	if !rt.Is[*Point](other) {
-//line ../More.kt:31:1
-		return false
-	}
-//line ../More.kt:31:1
-	_t1 := other.(*Point)
-//line ../More.kt:31:1
-	if p.X != _t1.X {
-//line ../More.kt:31:1
-		return false
-	}
-//line ../More.kt:31:1
-	if p.y != _t1.y {
-//line ../More.kt:31:1
-		return false
-	}
-//line ../More.kt:31:1
-	return true
+	return ok && (p == o || p.X == o.X && p.y == o.y)
 }
 
 //line ../More.kt:31:1

@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 
@@ -43,24 +44,9 @@ func (r *Row) HashCode() int {
 //line null_collection_elements.kt:10:1
 func (r *Row) Equals(other any) bool {
 //line null_collection_elements.kt:10:1
-	if r == other {
+	o, ok := other.(*Row)
 //line null_collection_elements.kt:10:1
-		return true
-	}
-//line null_collection_elements.kt:10:1
-	if !rt.Is[*Row](other) {
-//line null_collection_elements.kt:10:1
-		return false
-	}
-//line null_collection_elements.kt:10:1
-	_t1 := other.(*Row)
-//line null_collection_elements.kt:10:1
-	if !rt.EqualsNulls(r.Cells, _t1.Cells, 0b10, 0b10) {
-//line null_collection_elements.kt:10:1
-		return false
-	}
-//line null_collection_elements.kt:10:1
-	return true
+	return ok && (r == o || rt.EqualsNulls(r.Cells, o.Cells, 0b10, 0b10))
 }
 
 //line null_collection_elements.kt:12:1
@@ -109,11 +95,11 @@ func main() {
 	ms = append(ms, []int{2})
 	fmt.Println("mutable: " + strconv.FormatBool(rt.ListContainsNulls(ms, nil, 0b1, 0)) + " " + strconv.Itoa(rt.ListIndexOfNulls(ms, []int{}, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(ms, &[][]int{nil, []int{2}}, 0b10, 0b10)))
 	arr := [][]int{none, []int{}}
-	fmt.Println("array: " + strconv.FormatBool(rt.ListContainsNulls(arr, nil, 0b1, 0)) + " " + strconv.Itoa(rt.ListIndexOfNulls(arr, nil, 0b1, 0)) + " " + strconv.Itoa(rt.ListLastIndexOfNulls(arr, []int{}, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(arr, [][]int{[]int{}, []int{}}, 0b10, 0b10)) + " " + strconv.FormatBool(rt.EqualsNulls(arr, [][]int{nil, []int{}}, 0b10, 0b10)))
+	fmt.Println("array: " + strconv.FormatBool(rt.ListContainsNulls(arr, nil, 0b1, 0)) + " " + strconv.Itoa(rt.ListIndexOfNulls(arr, nil, 0b1, 0)) + " " + strconv.Itoa(rt.ListLastIndexOfNulls(arr, []int{}, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(arr, [][]int{[]int{}, []int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(arr, [][]int{nil, []int{}}, 0b10, 0b10)))
 	bytes := [][]int8{nil, []int8{}}
 	fmt.Println("bytes: " + strconv.Itoa(rt.ListIndexOfNulls(bytes, nil, 0b1, 0)) + " " + strconv.FormatBool(rt.ListContainsNulls(bytes, nil, 0b1, 0)))
-	maps := []map[string]int{map[string]int{"a": 1}, nil}
-	fmt.Println("maps: " + strconv.Itoa(rt.ListIndexOfNulls(maps, nil, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(maps, []map[string]int{map[string]int{"a": 1}, map[string]int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(maps, []map[string]int{map[string]int{"a": 1}, nil}, 0b10, 0b10)))
+	maps_ := []map[string]int{map[string]int{"a": 1}, nil}
+	fmt.Println("maps: " + strconv.Itoa(rt.ListIndexOfNulls(maps_, nil, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(maps_, []map[string]int{map[string]int{"a": 1}, map[string]int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(maps_, []map[string]int{map[string]int{"a": 1}, nil}, 0b10, 0b10)))
 //line null_collection_elements.kt:52:5
 	deep := [][][]int{[][]int{none}, [][]int{[]int{}}}
 	fmt.Println("deep: " + strconv.FormatBool(rt.EqualsNulls(deep, [][][]int{[][]int{[]int{}}, [][]int{[]int{}}}, 0b100, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(deep, [][][]int{[][]int{nil}, [][]int{[]int{}}}, 0b100, 0b100)) + " " + strconv.Itoa(rt.ListIndexOfNulls(deep, [][]int{nil}, 0b10, 0b10)) + " " + strconv.Itoa(rt.ListIndexOfNulls(deep, [][]int{[]int{}}, 0b10, 0b10)))
@@ -158,11 +144,11 @@ func main() {
 //line null_collection_elements.kt:57:5
 	fmt.Println("map: " + strconv.FormatBool(_t1) + " " + strconv.Itoa(rt.ListIndexOfNulls(result_2, []int{}, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(m, map[string][]int{"a": []int{}, "b": []int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(m, map[string][]int{"a": nil, "b": []int{}}, 0b10, 0b10)) + " " + strconv.FormatBool(rt.HashCodeNulls(m, 0b10) == rt.HashCode(map[string][]int{"a": []int{}, "b": []int{}})))
 //line null_collection_elements.kt:60:5
-	fmt.Println("data: " + strconv.FormatBool(rt.Equals(NewRow([][]int{none}), NewRow([][]int{[]int{}}))) + " " + strconv.FormatBool(rt.Equals(NewRow([][]int{none}), NewRow([][]int{nil}))) + " " + strconv.FormatBool(NewRow([][]int{none}).HashCode() == NewRow([][]int{[]int{}}).HashCode()))
+	fmt.Println("data: " + strconv.FormatBool(rt.EqualsRef(NewRow([][]int{none}), NewRow([][]int{[]int{}}))) + " " + strconv.FormatBool(rt.EqualsRef(NewRow([][]int{none}), NewRow([][]int{nil}))) + " " + strconv.FormatBool(NewRow([][]int{none}).HashCode() == NewRow([][]int{[]int{}}).HashCode()))
 //line null_collection_elements.kt:63:5
 	pair := &rt.Pair[[]int, int]{First: none, Second: 1}
 	triple := &rt.Triple[[]int, map[string]int, int]{First: nil, Second: nil, Third: 1}
-	fmt.Println("pair: " + rt.ToString(pair) + " " + strconv.FormatBool(rt.Equals(pair, &rt.Pair[[]int, int]{First: []int{}, Second: 1})) + " " + strconv.FormatBool(rt.Equals(pair, &rt.Pair[[]int, int]{First: nil, Second: 1})) + " " + rt.ToString(triple) + " " + strconv.FormatBool(rt.Equals(triple, &rt.Triple[[]int, map[string]int, int]{First: []int{}, Second: nil, Third: 1})))
+	fmt.Println("pair: " + rt.ToString(pair) + " " + strconv.FormatBool(rt.EqualsRef(pair, &rt.Pair[[]int, int]{First: []int{}, Second: 1})) + " " + strconv.FormatBool(rt.EqualsRef(pair, &rt.Pair[[]int, int]{First: nil, Second: 1})) + " " + rt.ToString(triple) + " " + strconv.FormatBool(rt.EqualsRef(triple, &rt.Triple[[]int, map[string]int, int]{First: []int{}, Second: nil, Third: 1})))
 	pairs := []*rt.Pair[[]int, int]{pair, &rt.Pair[[]int, int]{First: []int{}, Second: 2}}
 	fmt.Println("pairs: " + rt.ToString(pairs) + " " + strconv.Itoa(rt.ListIndexOf(pairs, &rt.Pair[[]int, int]{First: []int{}, Second: 1})) + " " + strconv.Itoa(rt.ListIndexOf(pairs, &rt.Pair[[]int, int]{First: nil, Second: 1})))
 //line null_collection_elements.kt:70:5
@@ -170,12 +156,12 @@ func main() {
 //line null_collection_elements.kt:73:5
 	g := NewGroups(map[string][]string{}, [][]string{})
 	rt.Check(json.Unmarshal([]byte(`{"groups": {"a": null, "b": []}, "rows": [null, ["x"]]}`), g))
-	_t2 := rt.Equals(rt.OrEmptyMap(g.Groups), map[string][]string{"a": []string{}, "b": []string{}})
+	_t2 := maps.EqualFunc(rt.OrEmptyMap(g.Groups), map[string][]string{"a": []string{}, "b": []string{}}, slices.Equal)
 //line null_collection_elements.kt:75:102
 	_t3 := rt.HashCode(rt.OrEmptyMap(g.Groups))
 //line null_collection_elements.kt:75:5
 	fmt.Println("go map: " + strconv.FormatBool(_t2) + " " + strconv.FormatBool(_t3 == rt.HashCode(map[string][]string{"a": []string{}, "b": []string{}})))
-	_t4 := rt.Equals(rt.OrEmpty(g.Rows), [][]string{[]string{}, []string{"x"}})
+	_t4 := slices.EqualFunc(rt.OrEmpty(g.Rows), [][]string{[]string{}, []string{"x"}}, slices.Equal)
 //line null_collection_elements.kt:76:78
 	_t5 := rt.ListIndexOf(g.Rows, []string{})
 //line null_collection_elements.kt:76:109

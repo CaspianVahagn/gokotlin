@@ -158,15 +158,14 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 				break
 			}
 		}
+//line ../../../src/main/kotlin/NativeBuild.kt:51:9
+		flag := first
 //line ../../../src/main/kotlin/NativeBuild.kt:51:20
-		_t2 := first
-//line ../../../src/main/kotlin/NativeBuild.kt:51:20
-		if _t2 == nil {
+		if flag == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:51:63
 			panic(NewUsageProblem("unknown option '" + a + "' for gokt " + c.Name))
 		}
-//line ../../../src/main/kotlin/NativeBuild.kt:51:9
-		flag := _t2
+//line ../../../src/main/kotlin/NativeBuild.kt:52:13
 		if flag.Value == nil {
 			if strings.Contains(a, "=") {
 //line ../../../src/main/kotlin/NativeBuild.kt:53:34
@@ -179,26 +178,26 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:56:29
 			index_1 := strings.Index(text_1, "=")
 //line ../../../src/main/kotlin/NativeBuild.kt:56:29
-			var _t3 string
+			var _t2 string
 //line ../../../src/main/kotlin/NativeBuild.kt:56:29
 			if index_1 < 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:56:29
-				_t3 = a
+				_t2 = a
 			} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:56:29
-				_t3 = text_1[index_1+len("="):]
+				_t2 = text_1[index_1+len("="):]
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:56:13
-			flags[name] = _t3
+			flags[name] = _t2
 		} else {
-			var _t4 *string
+			var _t3 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:58:26
 			if i >= 0 && i < len(rest) {
 //line ../../../src/main/kotlin/NativeBuild.kt:58:26
-				_t4 = rt.Ptr(rest[i])
+				_t3 = rt.Ptr(rest[i])
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:58:13
-			v := _t4
+			v := _t3
 			if v == nil || strings.HasPrefix(*v, "--") {
 //line ../../../src/main/kotlin/NativeBuild.kt:59:50
 				panic(NewUsageProblem(flag.Name + " needs a value " + *flag.Value))
@@ -207,42 +206,42 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 			i++
 			flags[name] = *v
 		}
-		_t5 := repeated[name]
+		_t4 := repeated[name]
 //line ../../../src/main/kotlin/NativeBuild.kt:63:27
-		if _t5 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:63:45
-			_t5 = []string{}
+			_t4 = []string{}
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
-		_t6 := rt.Deref(rt.Lookup(flags, name))
+		_t5 := rt.Deref(rt.Lookup(flags, name))
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
 		result_1 := &[]string{}
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
-		*result_1 = slices.Grow(*result_1, len(_t5)+1)
+		*result_1 = slices.Grow(*result_1, len(_t4)+1)
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
-		for _, x := range _t5 {
+		for _, x := range _t4 {
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
 			*result_1 = append(*result_1, x)
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:63:26
-		*result_1 = append(*result_1, _t6)
+		*result_1 = append(*result_1, _t5)
 //line ../../../src/main/kotlin/NativeBuild.kt:63:9
 		repeated[name] = *result_1
 	}
-	var _t7 []string
+	var _t6 []string
 //line ../../../src/main/kotlin/NativeBuild.kt:65:37
 	if dashes >= 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		_t8 := dashes + 1
+		_t7 := dashes + 1
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 		var start int
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		if _t8 < 0 {
+		if _t7 < 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 			start = 0
-		} else if _t8 < len(args) {
+		} else if _t7 < len(args) {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-			start = _t8
+			start = _t7
 		} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 			start = len(args)
@@ -250,20 +249,20 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 		result_2 := make([]string, 0, len(args)-start)
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		_t9 := len(args)
+		_t8 := len(args)
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		for i_2 := start; i_2 < _t9; i_2++ {
+		for i_2 := start; i_2 < _t8; i_2++ {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 			result_2 = append(result_2, args[i_2])
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		_t7 = result_2
+		_t6 = result_2
 	} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:77
-		_t7 = []string{}
+		_t6 = []string{}
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:65:5
-	return NewParsedCommand(flags, _t7, repeated)
+	return NewParsedCommand(flags, _t6, repeated)
 }
 
 //line ../../../src/main/kotlin/NativeBuild.kt:67:1
@@ -675,68 +674,53 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	WriteSourceRoots(project)
 //line ../../../src/main/kotlin/NativeBuild.kt:209:5
 	binder := ProjectBinder(s, version, classpath, project, transitive, tags, goVersion)
-	_t6 := CompileStubs(binder, project)
+	stubs := CompileStubs(binder, project)
 //line ../../../src/main/kotlin/NativeBuild.kt:210:17
-	if _t6 == nil {
+	if stubs == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:210:50
 		return NewBuiltProject(1, project, nil, tags)
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:210:5
-	stubs := _t6
-	var _t7 string
+//line ../../../src/main/kotlin/NativeBuild.kt:211:112
+	var _t6 string
 //line ../../../src/main/kotlin/NativeBuild.kt:211:116
 	if debug {
 //line ../../../src/main/kotlin/NativeBuild.kt:211:123
-		_t7 = "absolute"
+		_t6 = "absolute"
 	} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:211:139
-		_t7 = "relative"
+		_t6 = "relative"
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:211:5
-	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, exportCheck, _t7, nil, stubs.Files, flags.NoCache, devirtualize), tui_))
+	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, exportCheck, _t6, nil, stubs.Files, flags.NoCache, devirtualize), tui_))
 	IdeStubsAfterCompile(binder, project)
 	response := compiled.Second
 	if compiled.First != 0 || response == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:214:70
-		var _t8 int
+		var _t7 int
 //line ../../../src/main/kotlin/NativeBuild.kt:214:74
 		if compiled.First == 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:214:95
-			_t8 = 2
+			_t7 = 2
 		} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:214:111
-			_t8 = compiled.First
+			_t7 = compiled.First
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:214:50
-		return NewBuiltProject(_t8, project, nil, tags)
+		return NewBuiltProject(_t7, project, nil, tags)
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:215:28
-	_t9 := response.Program
+	_t8 := response.Program
 //line ../../../src/main/kotlin/NativeBuild.kt:215:5
 	var program *string
 //line ../../../src/main/kotlin/NativeBuild.kt:215:37
-	if _t9 != nil {
-//line ../../../src/main/kotlin/NativeBuild.kt:215:37
-		_t10 := *_t9
+	if _t8 != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:215:43
-		program = rt.Ptr("./" + _t10)
+		program = rt.Ptr("./" + *_t8)
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:216:5
 	ApplyProfile(project, profile)
 //line ../../../src/main/kotlin/NativeBuild.kt:219:9
-	var _t11 bool
-//line ../../../src/main/kotlin/NativeBuild.kt:219:27
-	_t12 := project.Libraries
-//line ../../../src/main/kotlin/NativeBuild.kt:219:27
-	if len(_t12) > 0 {
-//line ../../../src/main/kotlin/NativeBuild.kt:219:27
-		_t11 = true
-	} else {
-//line ../../../src/main/kotlin/NativeBuild.kt:219:43
-		_t11 = GoSumLacksModules(project.Root)
-	}
-//line ../../../src/main/kotlin/NativeBuild.kt:219:9
-	if _t11 {
+	if len(project.Libraries) > 0 || GoSumLacksModules(project.Root) {
 		goMod := filepath.Join(project.Root, "go.mod")
 		goSum := filepath.Join(project.Root, "go.sum")
 		var was *string
@@ -772,7 +756,7 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	}
 	if before != nil && toolchain != nil {
 		after := ProjectDigest(project, flags, transitive, tags, *toolchain, goVersion, profile)
-		var _t13 bool
+		var _t9 bool
 //line ../../../src/main/kotlin/NativeBuild.kt:237:13
 		if after != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:237:42
@@ -788,13 +772,13 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 				}
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:237:42
-			_t14 := first
+			_t10 := first
 //line ../../../src/main/kotlin/NativeBuild.kt:237:81
-			var _t15 *string
+			var _t11 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:237:81
-			if _t14 != nil {
+			if _t10 != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:237:81
-				_t15 = rt.Ptr(_t14.Second)
+				_t11 = rt.Ptr(_t10.Second)
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:237:104
 			var first_1 *rt.Pair[string, string]
@@ -809,22 +793,22 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 				}
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:237:104
-			_t16 := first_1
+			_t12 := first_1
 //line ../../../src/main/kotlin/NativeBuild.kt:237:143
-			var _t17 *string
+			var _t13 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:237:143
-			if _t16 != nil {
+			if _t12 != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:237:143
-				_t17 = rt.Ptr(_t16.Second)
+				_t13 = rt.Ptr(_t12.Second)
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:237:30
-			_t13 = rt.EqPtr(_t15, _t17)
+			_t9 = rt.EqPtr(_t11, _t13)
 		} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:237:30
-			_t13 = false
+			_t9 = false
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:237:13
-		if _t13 {
+		if _t9 {
 //line ../../../src/main/kotlin/NativeBuild.kt:237:151
 			StoreBuildRecord(project, after, program)
 		}

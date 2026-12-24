@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -173,10 +174,8 @@ type Bag[T any] struct {
 func NewBag[T any](items *[]T, first T) *Bag[T] {
 //line generic_any_typed_argument.kt:52:13
 	b := &Bag[T]{Items: items}
-//line generic_any_typed_argument.kt:54:9
-	_t1 := b.Items
 //line generic_any_typed_argument.kt:54:15
-	*_t1 = append(*_t1, first)
+	*b.Items = append(*b.Items, first)
 //line generic_any_typed_argument.kt:52:13
 	return b
 }
@@ -214,7 +213,7 @@ func UserGenerics() string {
 	AddTo(ns, nil)
 	e := []any{}
 	d := FirstOr[any](e, l)
-	result := ""
+	joined := new(strings.Builder)
 //line generic_any_typed_argument.kt:86:18
 	_t1 := len(*xs)
 //line generic_any_typed_argument.kt:86:18
@@ -222,39 +221,35 @@ func UserGenerics() string {
 //line generic_any_typed_argument.kt:86:18
 		if i > 0 {
 //line generic_any_typed_argument.kt:86:18
-			result += " "
+			joined.WriteString(" ")
 		}
 //line generic_any_typed_argument.kt:86:18
-		_t2 := (*xs)[i]
-//line generic_any_typed_argument.kt:86:18
-		result += Kinds(_t2)
+		joined.WriteString(Kinds((*xs)[i]))
 	}
 //line generic_any_typed_argument.kt:86:18
-	_t3 := result
+	_t2 := joined.String()
 //line generic_any_typed_argument.kt:86:55
-	_t4 := (*ints)[0]
+	_t3 := (*ints)[0]
 //line generic_any_typed_argument.kt:86:66
-	_t5 := (*ls)[0]
+	_t4 := (*ls)[0]
 //line generic_any_typed_argument.kt:86:85
-	_t6 := (*shapes)[0].Area()
+	_t5 := (*shapes)[0].Area()
 //line generic_any_typed_argument.kt:86:100
-	result_1 := ""
+	joined_1 := new(strings.Builder)
 //line generic_any_typed_argument.kt:86:100
-	_t7 := len(*ns)
+	_t6 := len(*ns)
 //line generic_any_typed_argument.kt:86:100
-	for i := 0; i < _t7; i++ {
+	for i := 0; i < _t6; i++ {
 //line generic_any_typed_argument.kt:86:100
 		if i > 0 {
 //line generic_any_typed_argument.kt:86:100
-			result_1 += " "
+			joined_1.WriteString(" ")
 		}
 //line generic_any_typed_argument.kt:86:100
-		_t8 := (*ns)[i]
-//line generic_any_typed_argument.kt:86:100
-		result_1 += Kinds(_t8)
+		joined_1.WriteString(Kinds((*ns)[i]))
 	}
 //line generic_any_typed_argument.kt:86:5
-	return _t3 + " | " + strconv.Itoa(_t4) + " " + strconv.FormatInt(_t5, 10) + " " + strconv.Itoa(_t6) + " | " + result_1 + " | " + Kinds(d)
+	return _t2 + " | " + strconv.Itoa(_t3) + " " + strconv.FormatInt(_t4, 10) + " " + strconv.Itoa(_t5) + " | " + joined_1.String() + " | " + Kinds(d)
 }
 
 //line generic_any_typed_argument.kt:90:1
@@ -297,7 +292,7 @@ func MoreGenerics() string {
 	ints := &[]int{1}
 	AddAll(ints, 2, 3)
 	MutableList_push(ints, 4)
-	result := ""
+	joined := new(strings.Builder)
 //line generic_any_typed_argument.kt:113:18
 	_t1 := len(*xs)
 //line generic_any_typed_argument.kt:113:18
@@ -305,15 +300,13 @@ func MoreGenerics() string {
 //line generic_any_typed_argument.kt:113:18
 		if i > 0 {
 //line generic_any_typed_argument.kt:113:18
-			result += " "
+			joined.WriteString(" ")
 		}
 //line generic_any_typed_argument.kt:113:18
-		_t2 := (*xs)[i]
-//line generic_any_typed_argument.kt:113:18
-		result += Kinds(_t2)
+		joined.WriteString(Kinds((*xs)[i]))
 	}
 //line generic_any_typed_argument.kt:113:5
-	return result + " | " + strconv.Itoa((*shapes)[0].Area()) + " " + o + " " + strconv.Itoa(len(*ints)) + " | " + Kinds((*ns)[0]) + " " + strconv.FormatBool((*nshapes)[0] == nil)
+	return joined.String() + " | " + strconv.Itoa((*shapes)[0].Area()) + " " + o + " " + strconv.Itoa(len(*ints)) + " | " + Kinds((*ns)[0]) + " " + strconv.FormatBool((*nshapes)[0] == nil)
 }
 
 //line generic_any_typed_argument.kt:116:1
@@ -321,29 +314,25 @@ func Classes() string {
 	var l int64 = 5
 	xs := &[]any{}
 	b := NewBag[any](xs, l)
-	_t1 := b.Items
-//line generic_any_typed_argument.kt:120:13
-	*_t1 = append(*_t1, "x")
+	*b.Items = append(*b.Items, "x")
 	t := Bag_tag[any, float32](b, l, 2.5) + " " + Bag_tag[any, string](b, l, "s")
 	shapes := &[]Shape{}
 	NewBag[Shape](shapes, NewCircle(2))
-	result := ""
+	joined := new(strings.Builder)
 //line generic_any_typed_argument.kt:124:18
-	_t2 := len(*xs)
+	_t1 := len(*xs)
 //line generic_any_typed_argument.kt:124:18
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line generic_any_typed_argument.kt:124:18
 		if i > 0 {
 //line generic_any_typed_argument.kt:124:18
-			result += " "
+			joined.WriteString(" ")
 		}
 //line generic_any_typed_argument.kt:124:18
-		_t3 := (*xs)[i]
-//line generic_any_typed_argument.kt:124:18
-		result += Kinds(_t3)
+		joined.WriteString(Kinds((*xs)[i]))
 	}
 //line generic_any_typed_argument.kt:124:5
-	return result + " " + t + " " + strconv.Itoa((*shapes)[0].Area())
+	return joined.String() + " " + t + " " + strconv.Itoa((*shapes)[0].Area())
 }
 
 //line generic_any_typed_argument.kt:128:1
@@ -377,7 +366,7 @@ func Templates() string {
 	atC := rt.ListIndexOf(shapes, c)
 	shapes = slices.Insert(shapes, 0, Shape(NewCircle(2)))
 	arr := []any{1, int64(7)}
-	result := ""
+	joined := new(strings.Builder)
 //line generic_any_typed_argument.kt:145:49
 	_t1 := len(xs)
 //line generic_any_typed_argument.kt:145:49
@@ -385,15 +374,13 @@ func Templates() string {
 //line generic_any_typed_argument.kt:145:49
 		if i > 0 {
 //line generic_any_typed_argument.kt:145:49
-			result += " "
+			joined.WriteString(" ")
 		}
 //line generic_any_typed_argument.kt:145:49
-		_t2 := xs[i]
-//line generic_any_typed_argument.kt:145:49
-		result += Kinds(_t2)
+		joined.WriteString(Kinds(xs[i]))
 	}
 //line generic_any_typed_argument.kt:145:5
-	return strconv.FormatBool(has) + " " + strconv.Itoa(at) + " " + strconv.Itoa(last) + " " + strconv.FormatBool(removed) + " " + strconv.Itoa(after) + " " + result + " " + Kinds(g) + " " + strconv.FormatBool(hasC) + " " + strconv.Itoa(atC) + " " + strconv.Itoa(rt.ListIndexOf(shapes, c)) + " " + strconv.FormatBool(rt.ListContains(arr, l)) + " " + strconv.Itoa(rt.ListIndexOf(arr, l))
+	return strconv.FormatBool(has) + " " + strconv.Itoa(at) + " " + strconv.Itoa(last) + " " + strconv.FormatBool(removed) + " " + strconv.Itoa(after) + " " + joined.String() + " " + Kinds(g) + " " + strconv.FormatBool(hasC) + " " + strconv.Itoa(atC) + " " + strconv.Itoa(rt.ListIndexOf(shapes, c)) + " " + strconv.FormatBool(rt.ListContains(arr, l)) + " " + strconv.Itoa(rt.ListIndexOf(arr, l))
 }
 
 //line generic_any_typed_argument.kt:149:1

@@ -347,7 +347,7 @@ func main() {
 	Counter_2 = 0
 	_t18 := Counter_2
 //line list_read_eval_order.kt:139:5
-	fmt.Println(rt.ToString([]any{_t18, rt.Equals(s1, s2)}))
+	fmt.Println(rt.ToString([]any{_t18, rt.EqualsRef(s1, s2)}))
 	lab := NewLabeller()
 	_t19 := Label
 //line list_read_eval_order.kt:141:5

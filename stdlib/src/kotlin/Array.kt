@@ -173,7 +173,7 @@ public inline fun <T> Array<T>.fill(element: T, fromIndex: Int = 0, toIndex: Int
 
 /** Equal sizes and equal elements (`rt.Equals`, so a class with an `equals` is compared by it). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Equals(\$0, \$1)")
-public infix fun <T> Array<T>.contentEquals(other: Array<T>): Boolean
+public infix fun <T> Array<out T>.contentEquals(other: Array<out T>): Boolean
 
 /** `[a, b]`, the text of a list. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")

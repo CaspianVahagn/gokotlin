@@ -73,13 +73,7 @@ func (d Dup) B() string {
 //line enum_argument_effects_once.kt:13:1
 func DupValueOf(name string) Dup {
 //line enum_argument_effects_once.kt:13:1
-	switch name {
-	case "A":
-//line enum_argument_effects_once.kt:13:1
-		return DupA
-	}
-//line enum_argument_effects_once.kt:13:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Dup."+name), nil))
+	return Dup(rt.EnumOrdinal(dupNames[:], name, "Dup"))
 }
 
 //line enum_argument_effects_once.kt:25:1
@@ -139,19 +133,7 @@ func (p Pair2) Second() string {
 //line enum_argument_effects_once.kt:25:1
 func Pair2ValueOf(name string) Pair2 {
 //line enum_argument_effects_once.kt:25:1
-	switch name {
-	case "A":
-//line enum_argument_effects_once.kt:25:1
-		return Pair2A
-	case "B":
-//line enum_argument_effects_once.kt:25:1
-		return Pair2B
-	case "C":
-//line enum_argument_effects_once.kt:25:1
-		return Pair2C
-	}
-//line enum_argument_effects_once.kt:25:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Pair2."+name), nil))
+	return Pair2(rt.EnumOrdinal(pair2Names[:], name, "Pair2"))
 }
 
 //line enum_argument_effects_once.kt:32:1
@@ -256,19 +238,7 @@ func shapePentagonDescribe(s Shape) string {
 //line enum_argument_effects_once.kt:32:1
 func ShapeValueOf(name string) Shape {
 //line enum_argument_effects_once.kt:32:1
-	switch name {
-	case "TRIANGLE":
-//line enum_argument_effects_once.kt:32:1
-		return ShapeTriangle
-	case "SQUARE":
-//line enum_argument_effects_once.kt:32:1
-		return ShapeSquare
-	case "PENTAGON":
-//line enum_argument_effects_once.kt:32:1
-		return ShapePentagon
-	}
-//line enum_argument_effects_once.kt:32:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Shape."+name), nil))
+	return Shape(rt.EnumOrdinal(shapeNames[:], name, "Shape"))
 }
 
 //line enum_argument_effects_once.kt:47:1
@@ -327,19 +297,7 @@ func (d Def) Extra() string {
 //line enum_argument_effects_once.kt:47:1
 func DefValueOf(name string) Def {
 //line enum_argument_effects_once.kt:47:1
-	switch name {
-	case "A":
-//line enum_argument_effects_once.kt:47:1
-		return DefA
-	case "B":
-//line enum_argument_effects_once.kt:47:1
-		return DefB
-	case "C":
-//line enum_argument_effects_once.kt:47:1
-		return DefC
-	}
-//line enum_argument_effects_once.kt:47:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Def."+name), nil))
+	return Def(rt.EnumOrdinal(defNames[:], name, "Def"))
 }
 
 //line enum_argument_effects_once.kt:54:1
@@ -392,13 +350,7 @@ func (s Seen) At() int {
 //line enum_argument_effects_once.kt:54:1
 func SeenValueOf(name string) Seen {
 //line enum_argument_effects_once.kt:54:1
-	switch name {
-	case "ONLY":
-//line enum_argument_effects_once.kt:54:1
-		return SeenOnly
-	}
-//line enum_argument_effects_once.kt:54:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Seen."+name), nil))
+	return Seen(rt.EnumOrdinal(seenNames[:], name, "Seen"))
 }
 
 //line enum_argument_effects_once.kt:61:1
@@ -482,16 +434,7 @@ func (s Sec) Q() string {
 //line enum_argument_effects_once.kt:61:1
 func SecValueOf(name string) Sec {
 //line enum_argument_effects_once.kt:61:1
-	switch name {
-	case "Z":
-//line enum_argument_effects_once.kt:61:1
-		return SecZ
-	case "W":
-//line enum_argument_effects_once.kt:61:1
-		return SecW
-	}
-//line enum_argument_effects_once.kt:61:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Sec."+name), nil))
+	return Sec(rt.EnumOrdinal(secNames[:], name, "Sec"))
 }
 
 //line enum_argument_effects_once.kt:76:1
@@ -542,16 +485,7 @@ func (c Cross) B() string {
 //line enum_argument_effects_once.kt:76:1
 func CrossValueOf(name string) Cross {
 //line enum_argument_effects_once.kt:76:1
-	switch name {
-	case "A":
-//line enum_argument_effects_once.kt:76:1
-		return CrossA
-	case "B":
-//line enum_argument_effects_once.kt:76:1
-		return CrossB
-	}
-//line enum_argument_effects_once.kt:76:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Cross."+name), nil))
+	return Cross(rt.EnumOrdinal(crossNames[:], name, "Cross"))
 }
 
 //line enum_argument_effects_once.kt:83:1
@@ -610,19 +544,7 @@ func (r Resolved) B() string {
 //line enum_argument_effects_once.kt:83:1
 func ResolvedValueOf(name string) Resolved {
 //line enum_argument_effects_once.kt:83:1
-	switch name {
-	case "A":
-//line enum_argument_effects_once.kt:83:1
-		return ResolvedA
-	case "B":
-//line enum_argument_effects_once.kt:83:1
-		return ResolvedB
-	case "C":
-//line enum_argument_effects_once.kt:83:1
-		return ResolvedC
-	}
-//line enum_argument_effects_once.kt:83:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Resolved."+name), nil))
+	return Resolved(rt.EnumOrdinal(resolvedNames[:], name, "Resolved"))
 }
 
 //line enum_argument_effects_once.kt:90:1
@@ -686,16 +608,7 @@ func (c Color) Dark() int {
 //line enum_argument_effects_once.kt:90:1
 func ColorValueOf(name string) Color {
 //line enum_argument_effects_once.kt:90:1
-	switch name {
-	case "RED":
-//line enum_argument_effects_once.kt:90:1
-		return ColorRed
-	case "GREEN":
-//line enum_argument_effects_once.kt:90:1
-		return ColorGreen
-	}
-//line enum_argument_effects_once.kt:90:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line enum_argument_effects_once.kt:97:1

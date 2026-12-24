@@ -5,6 +5,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -54,7 +56,7 @@ func ShowNested[T any](xs [][]T) string {
 //line generic_null_collection_text.kt:22:1
 func Joined[T any](xs []T) string {
 //line generic_null_collection_text.kt:22:34
-	result := ""
+	joined := new(strings.Builder)
 //line generic_null_collection_text.kt:22:34
 	_t1 := len(xs)
 //line generic_null_collection_text.kt:22:34
@@ -62,13 +64,13 @@ func Joined[T any](xs []T) string {
 //line generic_null_collection_text.kt:22:34
 		if i > 0 {
 //line generic_null_collection_text.kt:22:34
-			result += "|"
+			joined.WriteString("|")
 		}
 //line generic_null_collection_text.kt:22:34
-		result += rt.ToStringNull(xs[i])
+		joined.WriteString(rt.ToStringNull(xs[i]))
 	}
 //line generic_null_collection_text.kt:22:51
-	return result
+	return joined.String()
 }
 
 //line generic_null_collection_text.kt:25:1
@@ -103,35 +105,15 @@ func (b *Box[T]) String() string {
 //line generic_null_collection_text.kt:27:1
 func (b *Box[T]) HashCode() int {
 //line generic_null_collection_text.kt:27:1
-	if rt.IsNil(b.V) {
-//line generic_null_collection_text.kt:27:1
-		return 0
-	}
-//line generic_null_collection_text.kt:27:1
 	return rt.HashCodeNulls(b.V, rt.NullsAll)
 }
 
 //line generic_null_collection_text.kt:27:1
 func (b *Box[T]) Equals(other any) bool {
 //line generic_null_collection_text.kt:27:1
-	if b == other {
+	o, ok := other.(*Box[T])
 //line generic_null_collection_text.kt:27:1
-		return true
-	}
-//line generic_null_collection_text.kt:27:1
-	if !rt.Is[*Box[T]](other) {
-//line generic_null_collection_text.kt:27:1
-		return false
-	}
-//line generic_null_collection_text.kt:27:1
-	_t1 := other.(*Box[T])
-//line generic_null_collection_text.kt:27:1
-	if !rt.EqualsNulls(b.V, _t1.V, rt.NullsAll, rt.NullsAll) {
-//line generic_null_collection_text.kt:27:1
-		return false
-	}
-//line generic_null_collection_text.kt:27:1
-	return true
+	return ok && (b == o || rt.EqualsNulls(b.V, o.V, rt.NullsAll, rt.NullsAll))
 }
 
 //line generic_null_collection_text.kt:29:1
@@ -161,15 +143,7 @@ func (p *Pairs[A, B]) String() string {
 //line generic_null_collection_text.kt:29:1
 func (p *Pairs[A, B]) HashCode() int {
 //line generic_null_collection_text.kt:29:1
-	var result int
-//line generic_null_collection_text.kt:29:1
-	if rt.IsNil(p.A) {
-//line generic_null_collection_text.kt:29:1
-		result = 0
-	} else {
-//line generic_null_collection_text.kt:29:1
-		result = rt.HashCodeNulls(p.A, rt.NullsAll)
-	}
+	result := rt.HashCodeNulls(p.A, rt.NullsAll)
 //line generic_null_collection_text.kt:29:1
 	result = result*31 + rt.HashCodeNulls(p.B, rt.NullsAll&^0b1)
 //line generic_null_collection_text.kt:29:1
@@ -179,29 +153,9 @@ func (p *Pairs[A, B]) HashCode() int {
 //line generic_null_collection_text.kt:29:1
 func (p *Pairs[A, B]) Equals(other any) bool {
 //line generic_null_collection_text.kt:29:1
-	if p == other {
+	o, ok := other.(*Pairs[A, B])
 //line generic_null_collection_text.kt:29:1
-		return true
-	}
-//line generic_null_collection_text.kt:29:1
-	if !rt.Is[*Pairs[A, B]](other) {
-//line generic_null_collection_text.kt:29:1
-		return false
-	}
-//line generic_null_collection_text.kt:29:1
-	_t1 := other.(*Pairs[A, B])
-//line generic_null_collection_text.kt:29:1
-	if !rt.EqualsNulls(p.A, _t1.A, rt.NullsAll, rt.NullsAll) {
-//line generic_null_collection_text.kt:29:1
-		return false
-	}
-//line generic_null_collection_text.kt:29:1
-	if !rt.EqualsNulls(p.B, _t1.B, rt.NullsAll&^0b1, rt.NullsAll&^0b1) {
-//line generic_null_collection_text.kt:29:1
-		return false
-	}
-//line generic_null_collection_text.kt:29:1
-	return true
+	return ok && (p == o || rt.EqualsNulls(p.A, o.A, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(p.B, o.B, rt.NullsAll&^0b1, rt.NullsAll&^0b1))
 }
 
 //line generic_null_collection_text.kt:31:1
@@ -265,7 +219,7 @@ func main() {
 	fmt.Println(rt.ToStringNulls(rt.OrEmpty(d.Rows), rt.NullsAll&^0b11))
 	_t1 := d.Rows
 //line generic_null_collection_text.kt:85:20
-	result := ""
+	joined := new(strings.Builder)
 //line generic_null_collection_text.kt:85:20
 	_t2 := len(_t1)
 //line generic_null_collection_text.kt:85:20
@@ -273,14 +227,14 @@ func main() {
 //line generic_null_collection_text.kt:85:20
 		if i > 0 {
 //line generic_null_collection_text.kt:85:20
-			result += "|"
+			joined.WriteString("|")
 		}
 //line generic_null_collection_text.kt:85:20
-		result += rt.ToString(_t1[i])
+		joined.WriteString(rt.ToString(_t1[i]))
 	}
 //line generic_null_collection_text.kt:85:5
-	fmt.Println(result)
-	fmt.Println(rt.Equals(rt.OrEmpty(d.Rows), [][]string{[]string{}, []string{"x"}}))
+	fmt.Println(joined.String())
+	fmt.Println(slices.EqualFunc(rt.OrEmpty(d.Rows), [][]string{[]string{}, []string{"x"}}, slices.Equal))
 	fmt.Println(rt.ToString(d.Opt))
 	fmt.Println(rt.ToStringNulls(d.Groups, rt.NullsAll&^0b11))
 	fmt.Println("groups " + rt.ToStringNulls(d.Groups, rt.NullsAll&^0b11))

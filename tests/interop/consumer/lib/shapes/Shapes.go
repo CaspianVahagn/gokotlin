@@ -111,16 +111,7 @@ func (u Unit) String() string {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
 func UnitValueOf(name string) Unit {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
-	switch name {
-	case "CM":
-//line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
-		return UnitCm
-	case "INCH":
-//line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
-		return UnitInch
-	}
-//line ../../../../src/main/kotlin/shapes/Shapes.kt:23:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant shapes.Unit."+name), nil))
+	return Unit(rt.EnumOrdinal(unitNames[:], name, "shapes.Unit"))
 }
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:25:1
@@ -169,9 +160,7 @@ func SquareOf(side float64) (*Square, error) {
 
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:44:1
 func Explode(reason string) int {
-	_t1 := len(reason) == 0
-//line ../../../../src/main/kotlin/shapes/Shapes.kt:45:5
-	if !_t1 {
+	if len(reason) != 0 {
 //line ../../../../src/main/kotlin/shapes/Shapes.kt:45:5
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("exploded: "+reason)), nil))
 	}

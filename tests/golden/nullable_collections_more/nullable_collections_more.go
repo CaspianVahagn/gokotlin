@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -36,29 +38,9 @@ func (b *Box) String() string {
 //line nullable_collections_more.kt:2:1
 func (b *Box) HashCode() int {
 //line nullable_collections_more.kt:2:1
-	var result int
+	result := rt.HashCodeNull(b.Items)
 //line nullable_collections_more.kt:2:1
-	if b.Items == nil {
-//line nullable_collections_more.kt:2:1
-		result = 0
-	} else {
-//line nullable_collections_more.kt:2:1
-		result = rt.HashCodeNull(b.Items)
-	}
-//line nullable_collections_more.kt:2:1
-	_t1 := result * 31
-//line nullable_collections_more.kt:2:1
-	var _t2 int
-//line nullable_collections_more.kt:2:1
-	if b.Index == nil {
-//line nullable_collections_more.kt:2:1
-		_t2 = 0
-	} else {
-//line nullable_collections_more.kt:2:1
-		_t2 = rt.HashCodeNull(b.Index)
-	}
-//line nullable_collections_more.kt:2:1
-	result = _t1 + _t2
+	result = result*31 + rt.HashCodeNull(b.Index)
 //line nullable_collections_more.kt:2:1
 	return result
 }
@@ -66,29 +48,9 @@ func (b *Box) HashCode() int {
 //line nullable_collections_more.kt:2:1
 func (b *Box) Equals(other any) bool {
 //line nullable_collections_more.kt:2:1
-	if b == other {
+	o, ok := other.(*Box)
 //line nullable_collections_more.kt:2:1
-		return true
-	}
-//line nullable_collections_more.kt:2:1
-	if !rt.Is[*Box](other) {
-//line nullable_collections_more.kt:2:1
-		return false
-	}
-//line nullable_collections_more.kt:2:1
-	_t1 := other.(*Box)
-//line nullable_collections_more.kt:2:1
-	if !rt.EqualsNull(b.Items, _t1.Items) {
-//line nullable_collections_more.kt:2:1
-		return false
-	}
-//line nullable_collections_more.kt:2:1
-	if !rt.EqualsNull(b.Index, _t1.Index) {
-//line nullable_collections_more.kt:2:1
-		return false
-	}
-//line nullable_collections_more.kt:2:1
-	return true
+	return ok && (b == o || (b.Items == nil) == (o.Items == nil) && slices.Equal(b.Items, o.Items) && (b.Index == nil) == (o.Index == nil) && maps.Equal(b.Index, o.Index))
 }
 
 //line nullable_collections_more.kt:3:1
@@ -163,8 +125,8 @@ func main() {
 	defer rt.Uncaught()
 	b := NewBox([]int{1}, nil)
 	fmt.Println(b.String())
-	fmt.Println(rt.Equals(b, NewBox([]int{1}, nil)))
-	fmt.Println(rt.Equals(b, NewBox(nil, nil)))
+	fmt.Println(rt.EqualsRef(b, NewBox([]int{1}, nil)))
+	fmt.Println(rt.EqualsRef(b, NewBox(nil, nil)))
 	fmt.Println(b.HashCode() == NewBox([]int{1}, nil).HashCode())
 	fmt.Println(b.Copy(nil, b.Index).String())
 	h := NewHolder[[]int](rt.None[[]int]())

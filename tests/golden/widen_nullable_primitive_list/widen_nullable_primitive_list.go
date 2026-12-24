@@ -40,24 +40,9 @@ func (r *Reading) HashCode() int {
 //line widen_nullable_primitive_list.kt:1:1
 func (r *Reading) Equals(other any) bool {
 //line widen_nullable_primitive_list.kt:1:1
-	if r == other {
+	o, ok := other.(*Reading)
 //line widen_nullable_primitive_list.kt:1:1
-		return true
-	}
-//line widen_nullable_primitive_list.kt:1:1
-	if !rt.Is[*Reading](other) {
-//line widen_nullable_primitive_list.kt:1:1
-		return false
-	}
-//line widen_nullable_primitive_list.kt:1:1
-	_t1 := other.(*Reading)
-//line widen_nullable_primitive_list.kt:1:1
-	if !rt.Equals(r.Values, _t1.Values) {
-//line widen_nullable_primitive_list.kt:1:1
-		return false
-	}
-//line widen_nullable_primitive_list.kt:1:1
-	return true
+	return ok && (r == o || rt.Equals(r.Values, o.Values))
 }
 
 //line widen_nullable_primitive_list.kt:3:1

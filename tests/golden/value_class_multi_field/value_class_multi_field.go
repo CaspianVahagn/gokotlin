@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -62,29 +63,9 @@ func (s Segment) HashCode() int {
 //line value_class_multi_field.kt:3:1
 func (s Segment) Equals(other any) bool {
 //line value_class_multi_field.kt:3:1
-	if !rt.Is[Segment](other) {
+	o, ok := rt.Unboxed[Segment](other)
 //line value_class_multi_field.kt:3:1
-		return false
-	}
-//line value_class_multi_field.kt:3:1
-	_t1 := other.(Segment)
-//line value_class_multi_field.kt:3:1
-	if s.Start != _t1.Start {
-//line value_class_multi_field.kt:3:1
-		return false
-	}
-//line value_class_multi_field.kt:3:1
-	if s.Stop != _t1.Stop {
-//line value_class_multi_field.kt:3:1
-		return false
-	}
-//line value_class_multi_field.kt:3:1
-	if s.Padding != _t1.Padding {
-//line value_class_multi_field.kt:3:1
-		return false
-	}
-//line value_class_multi_field.kt:3:1
-	return true
+	return ok && s.Start == o.Start && s.Stop == o.Stop && s.Padding == o.Padding
 }
 
 //line value_class_multi_field.kt:12:1
@@ -98,9 +79,7 @@ func NewRange(from int, to int) Range {
 //line value_class_multi_field.kt:12:34
 	r := Range{From: from, To: to}
 //line value_class_multi_field.kt:14:9
-	_t1 := r.From <= r.To
-//line value_class_multi_field.kt:14:9
-	if !_t1 {
+	if r.From > r.To {
 //line value_class_multi_field.kt:14:9
 		panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("from "+strconv.Itoa(r.From)+" > to "+strconv.Itoa(r.To))), nil))
 	}
@@ -133,24 +112,9 @@ func (r Range) HashCode() int {
 //line value_class_multi_field.kt:12:1
 func (r Range) Equals(other any) bool {
 //line value_class_multi_field.kt:12:1
-	if !rt.Is[Range](other) {
+	o, ok := rt.Unboxed[Range](other)
 //line value_class_multi_field.kt:12:1
-		return false
-	}
-//line value_class_multi_field.kt:12:1
-	_t1 := other.(Range)
-//line value_class_multi_field.kt:12:1
-	if r.From != _t1.From {
-//line value_class_multi_field.kt:12:1
-		return false
-	}
-//line value_class_multi_field.kt:12:1
-	if r.To != _t1.To {
-//line value_class_multi_field.kt:12:1
-		return false
-	}
-//line value_class_multi_field.kt:12:1
-	return true
+	return ok && r.From == o.From && r.To == o.To
 }
 
 //line value_class_multi_field.kt:20:1
@@ -207,24 +171,9 @@ func (l Label) HashCode() int {
 //line value_class_multi_field.kt:29:1
 func (l Label) Equals(other any) bool {
 //line value_class_multi_field.kt:29:1
-	if !rt.Is[Label](other) {
+	o, ok := rt.Unboxed[Label](other)
 //line value_class_multi_field.kt:29:1
-		return false
-	}
-//line value_class_multi_field.kt:29:1
-	_t1 := other.(Label)
-//line value_class_multi_field.kt:29:1
-	if l.name != _t1.name {
-//line value_class_multi_field.kt:29:1
-		return false
-	}
-//line value_class_multi_field.kt:29:1
-	if l.Weight != _t1.Weight {
-//line value_class_multi_field.kt:29:1
-		return false
-	}
-//line value_class_multi_field.kt:29:1
-	return true
+	return ok && l.name == o.name && l.Weight == o.Weight
 }
 
 //line value_class_multi_field.kt:29:1
@@ -264,24 +213,9 @@ func (p Point) HashCode() int {
 //line value_class_multi_field.kt:34:1
 func (p Point) Equals(other any) bool {
 //line value_class_multi_field.kt:34:1
-	if !rt.Is[Point](other) {
+	o, ok := rt.Unboxed[Point](other)
 //line value_class_multi_field.kt:34:1
-		return false
-	}
-//line value_class_multi_field.kt:34:1
-	_t1 := other.(Point)
-//line value_class_multi_field.kt:34:1
-	if !rt.EqDouble(p.X, _t1.X) {
-//line value_class_multi_field.kt:34:1
-		return false
-	}
-//line value_class_multi_field.kt:34:1
-	if !rt.EqDouble(p.Y, _t1.Y) {
-//line value_class_multi_field.kt:34:1
-		return false
-	}
-//line value_class_multi_field.kt:34:1
-	return true
+	return ok && rt.EqDouble(p.X, o.X) && rt.EqDouble(p.Y, o.Y)
 }
 
 type Span struct {
@@ -314,24 +248,9 @@ func (s Span) HashCode() int {
 //line value_class_multi_field.kt:37:1
 func (s Span) Equals(other any) bool {
 //line value_class_multi_field.kt:37:1
-	if !rt.Is[Span](other) {
+	o, ok := rt.Unboxed[Span](other)
 //line value_class_multi_field.kt:37:1
-		return false
-	}
-//line value_class_multi_field.kt:37:1
-	_t1 := other.(Span)
-//line value_class_multi_field.kt:37:1
-	if s.Seg != _t1.Seg {
-//line value_class_multi_field.kt:37:1
-		return false
-	}
-//line value_class_multi_field.kt:37:1
-	if s.Tag != _t1.Tag {
-//line value_class_multi_field.kt:37:1
-		return false
-	}
-//line value_class_multi_field.kt:37:1
-	return true
+	return ok && s.Seg == o.Seg && s.Tag == o.Tag
 }
 
 type Box struct {
@@ -375,24 +294,9 @@ func (h Holder) HashCode() int {
 //line value_class_multi_field.kt:42:1
 func (h Holder) Equals(other any) bool {
 //line value_class_multi_field.kt:42:1
-	if !rt.Is[Holder](other) {
+	o, ok := rt.Unboxed[Holder](other)
 //line value_class_multi_field.kt:42:1
-		return false
-	}
-//line value_class_multi_field.kt:42:1
-	_t1 := other.(Holder)
-//line value_class_multi_field.kt:42:1
-	if h.Box != _t1.Box {
-//line value_class_multi_field.kt:42:1
-		return false
-	}
-//line value_class_multi_field.kt:42:1
-	if !rt.Equals(h.Items, _t1.Items) {
-//line value_class_multi_field.kt:42:1
-		return false
-	}
-//line value_class_multi_field.kt:42:1
-	return true
+	return ok && h.Box == o.Box && slices.Equal(h.Items, o.Items)
 }
 
 type Chain struct {
@@ -462,24 +366,9 @@ func (c Chain) HashCode() int {
 //line value_class_multi_field.kt:45:1
 func (c Chain) Equals(other any) bool {
 //line value_class_multi_field.kt:45:1
-	if !rt.Is[Chain](other) {
+	o, ok := rt.Unboxed[Chain](other)
 //line value_class_multi_field.kt:45:1
-		return false
-	}
-//line value_class_multi_field.kt:45:1
-	_t1 := other.(Chain)
-//line value_class_multi_field.kt:45:1
-	if c.V != _t1.V {
-//line value_class_multi_field.kt:45:1
-		return false
-	}
-//line value_class_multi_field.kt:45:1
-	if !rt.EqPtrEquals(c.Next, _t1.Next) {
-//line value_class_multi_field.kt:45:1
-		return false
-	}
-//line value_class_multi_field.kt:45:1
-	return true
+	return ok && c.V == o.V && rt.EqPtrEquals(c.Next, o.Next)
 }
 
 //line value_class_multi_field.kt:50:1
@@ -496,6 +385,8 @@ func NewLoose(a int, note string) Loose {
 
 //line value_class_multi_field.kt:51:14
 func (l Loose) Equals(other any) bool {
+//line value_class_multi_field.kt:51:14
+	other = rt.Unbox[Loose](other)
 //line value_class_multi_field.kt:51:79
 	return rt.Is[Loose](other) && other.(Loose).A == l.A
 }
@@ -549,24 +440,9 @@ func (s Secret) HashCode() int {
 //line value_class_multi_field.kt:57:1
 func (s Secret) Equals(other any) bool {
 //line value_class_multi_field.kt:57:1
-	if !rt.Is[Secret](other) {
+	o, ok := rt.Unboxed[Secret](other)
 //line value_class_multi_field.kt:57:1
-		return false
-	}
-//line value_class_multi_field.kt:57:1
-	_t1 := other.(Secret)
-//line value_class_multi_field.kt:57:1
-	if s.code != _t1.code {
-//line value_class_multi_field.kt:57:1
-		return false
-	}
-//line value_class_multi_field.kt:57:1
-	if s.Hint != _t1.Hint {
-//line value_class_multi_field.kt:57:1
-		return false
-	}
-//line value_class_multi_field.kt:57:1
-	return true
+	return ok && s.code == o.code && s.Hint == o.Hint
 }
 
 //line value_class_multi_field.kt:61:1

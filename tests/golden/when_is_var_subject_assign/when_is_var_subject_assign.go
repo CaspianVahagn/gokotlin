@@ -81,29 +81,9 @@ func (p *Pt) HashCode() int {
 //line when_is_var_subject_assign.kt:11:1
 func (p *Pt) Equals(other any) bool {
 //line when_is_var_subject_assign.kt:11:1
-	if p == other {
+	o, ok := other.(*Pt)
 //line when_is_var_subject_assign.kt:11:1
-		return true
-	}
-//line when_is_var_subject_assign.kt:11:1
-	if !rt.Is[*Pt](other) {
-//line when_is_var_subject_assign.kt:11:1
-		return false
-	}
-//line when_is_var_subject_assign.kt:11:1
-	_t1 := other.(*Pt)
-//line when_is_var_subject_assign.kt:11:1
-	if p.X != _t1.X {
-//line when_is_var_subject_assign.kt:11:1
-		return false
-	}
-//line when_is_var_subject_assign.kt:11:1
-	if p.Y != _t1.Y {
-//line when_is_var_subject_assign.kt:11:1
-		return false
-	}
-//line when_is_var_subject_assign.kt:11:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y)
 }
 
 //line when_is_var_subject_assign.kt:11:1
@@ -143,15 +123,11 @@ func ReadAfter(start any) string {
 	out := new(strings.Builder)
 	switch v.(type) {
 	case int:
-		_t1 := v.(int) * 10
-//line when_is_var_subject_assign.kt:43:17
-		out.WriteString(strconv.Itoa(_t1))
+		out.WriteString(strconv.Itoa(v.(int) * 10))
 //line when_is_var_subject_assign.kt:43:32
 		out.WriteRune(' ')
 		v = v.(int) + 5
-		_t2 := v.(int) * 10
-//line when_is_var_subject_assign.kt:45:17
-		out.WriteString(strconv.Itoa(_t2))
+		out.WriteString(strconv.Itoa(v.(int) * 10))
 //line when_is_var_subject_assign.kt:45:32
 		out.WriteRune(' ')
 		if v.(int) > 7 {
@@ -159,15 +135,13 @@ func ReadAfter(start any) string {
 			out.WriteString("big ")
 		}
 //line when_is_var_subject_assign.kt:47:13
-		_t3 := v.(int)
+		_t1 := v.(int)
 //line when_is_var_subject_assign.kt:47:13
-		v = _t3 + 1
+		v = _t1 + 1
 		out.WriteString(strconv.Itoa(v.(int)))
 	case string:
-//line when_is_var_subject_assign.kt:51:26
-		_t4 := len(v.(string))
 //line when_is_var_subject_assign.kt:51:17
-		out.WriteString(strconv.Itoa(_t4))
+		out.WriteString(strconv.Itoa(len(v.(string))))
 //line when_is_var_subject_assign.kt:51:34
 		out.WriteRune(' ')
 		v = v.(string) + "!"
@@ -270,9 +244,7 @@ loop:
 	for {
 		switch _t1 := v.(type) {
 		case int:
-			_t2 := v.(int)
-//line when_is_var_subject_assign.kt:109:21
-			out.WriteString(strconv.Itoa(_t2))
+			out.WriteString(strconv.Itoa(v.(int)))
 //line when_is_var_subject_assign.kt:109:31
 			out.WriteRune(' ')
 			if v.(int) > 0 {

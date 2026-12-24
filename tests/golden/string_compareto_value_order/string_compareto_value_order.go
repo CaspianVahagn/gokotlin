@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -19,19 +20,17 @@ func main() {
 	fmt.Println(c < 0)
 	fmt.Println(c)
 	fmt.Println(bmp < emoji)
-	fmt.Println(rt.Equals(rt.SortedOrdered([]string{emoji, bmp, "a"}), []string{"a", bmp, emoji}))
-	_t1 := []string{emoji, bmp, "a"}
-//line string_compareto_value_order.kt:10:37
-	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
+	fmt.Println(slices.Equal(rt.SortedOrdered([]string{emoji, bmp, "a"}), []string{"a", bmp, emoji}))
+	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line string_compareto_value_order.kt:10:48
-		return rt.CompareValues(a, b)
+		return cmp.Compare(a, b)
 	})
 //line string_compareto_value_order.kt:10:37
-	result := append([]string{}, _t1...)
+	result := append([]string{}, []string{emoji, bmp, "a"}...)
 //line string_compareto_value_order.kt:10:37
-	slices.SortStableFunc(result, _t2.Compare)
+	slices.SortStableFunc(result, _t1.Compare)
 //line string_compareto_value_order.kt:10:5
-	fmt.Println(rt.Equals(result, []string{"a", bmp, emoji}))
+	fmt.Println(slices.Equal(result, []string{"a", bmp, emoji}))
 	fmt.Println(rt.CompareStrings("a", "c"))
 	fmt.Println(rt.CompareStrings("ab", "a"))
 	fmt.Println(rt.CompareStrings("a", "ab"))

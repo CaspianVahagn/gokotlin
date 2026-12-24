@@ -141,10 +141,8 @@ func SafeCall(t string, b *Box) string {
 	var _t2 *string
 //line else_if_hoisted_condition.kt:25:23
 	if _t1 != nil {
-//line else_if_hoisted_condition.kt:25:23
-		_t3 := *_t1
 //line else_if_hoisted_condition.kt:25:29
-		_t2 = rt.Ptr(Log(_t3))
+		_t2 = rt.Ptr(Log(*_t1))
 	}
 //line else_if_hoisted_condition.kt:25:14
 	if rt.EqVal(_t2, "box") {
@@ -152,31 +150,31 @@ func SafeCall(t string, b *Box) string {
 		return "named box"
 	}
 //line else_if_hoisted_condition.kt:26:14
-	var _t4 bool
+	var _t3 bool
 //line else_if_hoisted_condition.kt:26:14
 	if t == "c" {
 //line else_if_hoisted_condition.kt:26:29
-		var _t5 *string
+		var _t4 *string
 //line else_if_hoisted_condition.kt:26:29
 		if b != nil {
 //line else_if_hoisted_condition.kt:26:29
-			_t5 = rt.Ptr(b.Name)
+			_t4 = rt.Ptr(b.Name)
 		}
 //line else_if_hoisted_condition.kt:26:35
-		var _t6 *int
+		var _t5 *int
 //line else_if_hoisted_condition.kt:26:35
-		if _t5 != nil {
+		if _t4 != nil {
 //line else_if_hoisted_condition.kt:26:35
-			_t6 = rt.Ptr(len(*_t5))
+			_t5 = rt.Ptr(len(*_t4))
 		}
 //line else_if_hoisted_condition.kt:26:26
-		_t4 = rt.EqVal(_t6, 3)
+		_t3 = rt.EqVal(_t5, 3)
 	} else {
 //line else_if_hoisted_condition.kt:26:26
-		_t4 = false
+		_t3 = false
 	}
 //line else_if_hoisted_condition.kt:26:14
-	if _t4 {
+	if _t3 {
 //line else_if_hoisted_condition.kt:26:48
 		return "c with a three-letter box"
 	}

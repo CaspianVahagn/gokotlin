@@ -58,29 +58,9 @@ func (p *Pair2) HashCode() int {
 //line class_literal_simple_name.kt:5:1
 func (p *Pair2) Equals(other any) bool {
 //line class_literal_simple_name.kt:5:1
-	if p == other {
+	o, ok := other.(*Pair2)
 //line class_literal_simple_name.kt:5:1
-		return true
-	}
-//line class_literal_simple_name.kt:5:1
-	if !rt.Is[*Pair2](other) {
-//line class_literal_simple_name.kt:5:1
-		return false
-	}
-//line class_literal_simple_name.kt:5:1
-	_t1 := other.(*Pair2)
-//line class_literal_simple_name.kt:5:1
-	if p.A != _t1.A {
-//line class_literal_simple_name.kt:5:1
-		return false
-	}
-//line class_literal_simple_name.kt:5:1
-	if p.B != _t1.B {
-//line class_literal_simple_name.kt:5:1
-		return false
-	}
-//line class_literal_simple_name.kt:5:1
-	return true
+	return ok && (p == o || p.A == o.A && p.B == o.B)
 }
 
 //line class_literal_simple_name.kt:6:1
@@ -125,16 +105,7 @@ func (c Color) String() string {
 //line class_literal_simple_name.kt:7:1
 func ColorValueOf(name string) Color {
 //line class_literal_simple_name.kt:7:1
-	switch name {
-	case "RED":
-//line class_literal_simple_name.kt:7:1
-		return ColorRed
-	case "GREEN":
-//line class_literal_simple_name.kt:7:1
-		return ColorGreen
-	}
-//line class_literal_simple_name.kt:7:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line class_literal_simple_name.kt:8:1

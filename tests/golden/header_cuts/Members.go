@@ -74,24 +74,9 @@ func (o *ResultOk) HashCode() int {
 //line ../Members.kt:13:5
 func (o *ResultOk) Equals(other any) bool {
 //line ../Members.kt:13:5
-	if o == other {
+	that, ok := other.(*ResultOk)
 //line ../Members.kt:13:5
-		return true
-	}
-//line ../Members.kt:13:5
-	if !rt.Is[*ResultOk](other) {
-//line ../Members.kt:13:5
-		return false
-	}
-//line ../Members.kt:13:5
-	_t1 := other.(*ResultOk)
-//line ../Members.kt:13:5
-	if o.V != _t1.V {
-//line ../Members.kt:13:5
-		return false
-	}
-//line ../Members.kt:13:5
-	return true
+	return ok && (o == that || o.V == that.V)
 }
 
 //line ../Members.kt:13:5
@@ -153,11 +138,9 @@ func Found(n int) Result {
 type Meters int
 
 //line ../Members.kt:20:19
-func NewMeters(m_ int) Meters {
+func NewMeters(m int) Meters {
 //line ../Members.kt:20:20
-	m := Meters(m_)
-//line ../Members.kt:20:19
-	return m
+	return Meters(m)
 }
 
 //line ../Members.kt:20:20
@@ -187,19 +170,9 @@ func (m Meters) HashCode() int {
 //line ../Members.kt:20:1
 func (m Meters) Equals(other any) bool {
 //line ../Members.kt:20:1
-	if !rt.Is[Meters](other) {
+	o, ok := rt.Unboxed[Meters](other)
 //line ../Members.kt:20:1
-		return false
-	}
-//line ../Members.kt:20:1
-	_t1 := other.(Meters)
-//line ../Members.kt:20:1
-	if int(m) != int(_t1) {
-//line ../Members.kt:20:1
-		return false
-	}
-//line ../Members.kt:20:1
-	return true
+	return ok && int(m) == int(o)
 }
 
 //line ../Members.kt:24:1

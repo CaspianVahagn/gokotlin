@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -40,22 +41,8 @@ func TagVar() string {
 	_t1 := MutableFilter
 //line readable_top_level_val_args.kt:23:52
 	MutableFilter = []string{"changed"}
-//line readable_top_level_val_args.kt:23:24
-	result := ""
-//line readable_top_level_val_args.kt:23:24
-	_t2 := len(_t1)
-//line readable_top_level_val_args.kt:23:24
-	for i := 0; i < _t2; i++ {
-//line readable_top_level_val_args.kt:23:24
-		if i > 0 {
-//line readable_top_level_val_args.kt:23:24
-			result += ","
-		}
-//line readable_top_level_val_args.kt:23:24
-		result += _t1[i]
-	}
 //line readable_top_level_val_args.kt:23:87
-	return result
+	return strings.Join(_t1, ",")
 }
 
 //line readable_top_level_val_args.kt:25:1
@@ -74,11 +61,9 @@ func TagComputed() string {
 //line readable_top_level_val_args.kt:33:1
 func Shadowed() int {
 //line readable_top_level_val_args.kt:33:23
-	_t1 := EmphasisFilter
-//line readable_top_level_val_args.kt:33:23
 	EmphasisFilter_ := 1
 //line readable_top_level_val_args.kt:33:48
-	return len(_t1) + EmphasisFilter_
+	return len(EmphasisFilter) + EmphasisFilter_
 }
 
 //line readable_top_level_val_args.kt:36:1

@@ -82,9 +82,7 @@ func main() {
 //line double_compareto_total_order.kt:44:16
 	for i_1 := 1; i_1 < _t1; i_1++ {
 //line double_compareto_total_order.kt:44:16
-		_t2 := ps[i_1]
-//line double_compareto_total_order.kt:44:16
-		key := _t2
+		key := ps[i_1]
 //line double_compareto_total_order.kt:44:16
 		if rt.Compare(key, bestKey) > 0 {
 //line double_compareto_total_order.kt:44:16
@@ -104,13 +102,11 @@ func main() {
 //line double_compareto_total_order.kt:45:16
 	bestKey_1 := best_1
 //line double_compareto_total_order.kt:45:16
-	_t3 := len(ps)
+	_t2 := len(ps)
 //line double_compareto_total_order.kt:45:16
-	for i_2 := 1; i_2 < _t3; i_2++ {
+	for i_2 := 1; i_2 < _t2; i_2++ {
 //line double_compareto_total_order.kt:45:16
-		_t4 := ps[i_2]
-//line double_compareto_total_order.kt:45:16
-		key := _t4
+		key := ps[i_2]
 //line double_compareto_total_order.kt:45:16
 		if rt.Compare(key, bestKey_1) < 0 {
 //line double_compareto_total_order.kt:45:16
@@ -121,28 +117,26 @@ func main() {
 	}
 //line double_compareto_total_order.kt:45:5
 	fmt.Println(rt.FormatDouble(best_1))
-	_t5 := []float64{0.0, math.Copysign(0, -1)}
+	_t3 := []float64{0.0, math.Copysign(0, -1)}
 //line double_compareto_total_order.kt:46:31
-	if len(_t5) == 0 {
+	if len(_t3) == 0 {
 //line double_compareto_total_order.kt:46:31
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line double_compareto_total_order.kt:46:31
-	best_2 := _t5[0]
+	best_2 := _t3[0]
 //line double_compareto_total_order.kt:46:31
 	bestKey_2 := best_2
 //line double_compareto_total_order.kt:46:31
-	_t6 := len(_t5)
+	_t4 := len(_t3)
 //line double_compareto_total_order.kt:46:31
-	for i_3 := 1; i_3 < _t6; i_3++ {
+	for i_3 := 1; i_3 < _t4; i_3++ {
 //line double_compareto_total_order.kt:46:31
-		_t7 := _t5[i_3]
-//line double_compareto_total_order.kt:46:31
-		key := _t7
+		key := _t3[i_3]
 //line double_compareto_total_order.kt:46:31
 		if rt.Compare(key, bestKey_2) < 0 {
 //line double_compareto_total_order.kt:46:31
-			best_2 = _t5[i_3]
+			best_2 = _t3[i_3]
 //line double_compareto_total_order.kt:46:31
 			bestKey_2 = key
 		}

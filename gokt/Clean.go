@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -90,22 +91,8 @@ func Clean(cwd string, all bool) int {
 //line ../../../src/main/kotlin/Clean.kt:31:36
 		_t4 = "gokt: nothing to clean"
 	} else {
-//line ../../../src/main/kotlin/Clean.kt:31:91
-		result := ""
-//line ../../../src/main/kotlin/Clean.kt:31:91
-		_t5 := len(removed)
-//line ../../../src/main/kotlin/Clean.kt:31:91
-		for i := 0; i < _t5; i++ {
-//line ../../../src/main/kotlin/Clean.kt:31:91
-			if i > 0 {
-//line ../../../src/main/kotlin/Clean.kt:31:91
-				result += ", "
-			}
-//line ../../../src/main/kotlin/Clean.kt:31:91
-			result += removed[i]
-		}
 //line ../../../src/main/kotlin/Clean.kt:31:66
-		_t4 = "gokt: removed " + result
+		_t4 = "gokt: removed " + strings.Join(removed, ", ")
 	}
 //line ../../../src/main/kotlin/Clean.kt:31:5
 	fmt.Println(_t4)

@@ -97,9 +97,7 @@ loop2:
 //line collection_search.kt:14:16
 	for i := 0; i < _t4; i++ {
 //line collection_search.kt:14:16
-		_t5 := xs[i]
-//line collection_search.kt:14:16
-		if _t5 > 3 {
+		if xs[i] > 3 {
 //line collection_search.kt:14:16
 			index = i
 //line collection_search.kt:14:16

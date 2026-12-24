@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -75,29 +76,9 @@ func (t *Team) HashCode() int {
 //line map_custom_equals.kt:8:1
 func (t *Team) Equals(other any) bool {
 //line map_custom_equals.kt:8:1
-	if t == other {
+	o, ok := other.(*Team)
 //line map_custom_equals.kt:8:1
-		return true
-	}
-//line map_custom_equals.kt:8:1
-	if !rt.Is[*Team](other) {
-//line map_custom_equals.kt:8:1
-		return false
-	}
-//line map_custom_equals.kt:8:1
-	_t1 := other.(*Team)
-//line map_custom_equals.kt:8:1
-	if t.Name != _t1.Name {
-//line map_custom_equals.kt:8:1
-		return false
-	}
-//line map_custom_equals.kt:8:1
-	if !rt.Equals(t.Members, _t1.Members) {
-//line map_custom_equals.kt:8:1
-		return false
-	}
-//line map_custom_equals.kt:8:1
-	return true
+	return ok && (t == o || t.Name == o.Name && slices.Equal(t.Members, o.Members))
 }
 
 //line map_custom_equals.kt:10:1
@@ -137,29 +118,9 @@ func (m *Measure) HashCode() int {
 //line map_custom_equals.kt:10:1
 func (m *Measure) Equals(other any) bool {
 //line map_custom_equals.kt:10:1
-	if m == other {
+	o, ok := other.(*Measure)
 //line map_custom_equals.kt:10:1
-		return true
-	}
-//line map_custom_equals.kt:10:1
-	if !rt.Is[*Measure](other) {
-//line map_custom_equals.kt:10:1
-		return false
-	}
-//line map_custom_equals.kt:10:1
-	_t1 := other.(*Measure)
-//line map_custom_equals.kt:10:1
-	if !rt.EqDouble(m.V, _t1.V) {
-//line map_custom_equals.kt:10:1
-		return false
-	}
-//line map_custom_equals.kt:10:1
-	if m.Unit != _t1.Unit {
-//line map_custom_equals.kt:10:1
-		return false
-	}
-//line map_custom_equals.kt:10:1
-	return true
+	return ok && (m == o || rt.EqDouble(m.V, o.V) && m.Unit == o.Unit)
 }
 
 //line map_custom_equals.kt:12:1
@@ -323,5 +284,5 @@ func main() {
 	}
 //line map_custom_equals.kt:55:5
 	fmt.Println(unique.Len())
-	fmt.Println(rt.Equals(tags, rt.HashSetOf[*Tag](NewTag("B"), NewTag("A"))))
+	fmt.Println(rt.EqualsRef(tags, rt.HashSetOf[*Tag](NewTag("B"), NewTag("A"))))
 }

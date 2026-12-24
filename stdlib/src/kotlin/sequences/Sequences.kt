@@ -496,16 +496,22 @@ public inline fun <T> Sequence<T>.sumOf(selector: (T) -> Double): Double {
 }
 
 public inline fun <T> Sequence<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String {
-    var result = prefix
+    val joined = StringBuilder()
+    if (prefix != "") {
+        joined.append(prefix)
+    }
     var index = 0
     for (element in this) {
         if (index > 0) {
-            result += separator
+            joined.append(separator)
         }
         index++
-        result += element
+        joined.append("${element}")
     }
-    return result + postfix
+    if (postfix != "") {
+        joined.append(postfix)
+    }
+    return joined.toString()
 }
 
 public inline fun <T> Sequence<T>.joinToString(
@@ -514,16 +520,22 @@ public inline fun <T> Sequence<T>.joinToString(
     postfix: String = "",
     transform: (T) -> String,
 ): String {
-    var result = prefix
+    val joined = StringBuilder()
+    if (prefix != "") {
+        joined.append(prefix)
+    }
     var index = 0
     for (element in this) {
         if (index > 0) {
-            result += separator
+            joined.append(separator)
         }
         index++
-        result += transform(element)
+        joined.append(transform(element))
     }
-    return result + postfix
+    if (postfix != "") {
+        joined.append(postfix)
+    }
+    return joined.toString()
 }
 
 // ------------------------------------------------------------ the builders that need suspend functions (not provided, Q214)

@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -148,7 +149,7 @@ func main() {
 		return len(s) * 2
 	}))
 //line fun_interface_sam.kt:46:77
-	result := ""
+	joined := new(strings.Builder)
 //line fun_interface_sam.kt:46:77
 	_t2 := len(_t1)
 //line fun_interface_sam.kt:46:77
@@ -156,13 +157,13 @@ func main() {
 //line fun_interface_sam.kt:46:77
 		if i > 0 {
 //line fun_interface_sam.kt:46:77
-			result += ","
+			joined.WriteString(",")
 		}
 //line fun_interface_sam.kt:46:77
-		result += strconv.Itoa(_t1[i])
+		joined.WriteString(strconv.Itoa(_t1[i]))
 	}
 //line fun_interface_sam.kt:46:5
-	fmt.Println(result)
+	fmt.Println(joined.String())
 	f := func(it int) bool {
 //line fun_interface_sam.kt:47:39
 		return it < 0

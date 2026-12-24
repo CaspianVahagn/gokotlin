@@ -2,6 +2,8 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.codegen.NullableHash
+import gokotlin.backend.codegen.isGeneratedMember
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -9,9 +11,12 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetFieldImpl
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
@@ -28,6 +33,8 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
  *   them maps to the Kotlin line of the class, DoD 4);
  * - `componentN()` is a read of the field it returns (`p.X`), at every call site, and the `componentN` members are dropped, so the Go
  *   output has no method that nothing calls (the destructuring `val (a, b) = p` reads the fields directly);
+ * - P-472: `if (this.x == null) 0 else this.x.hashCode()` in the generated `hashCode` is `this.x.hashCode()` where the Go of that call answers 0 for null itself
+ *   ([gokotlin.backend.codegen.NullableHash]): one Go expression (`rt.HashPtr(p.X, rt.HashInt)`), no temporary and no `if`;
  * - nothing else changes: the bodies of equals / hashCode / toString / copy are the Kotlin ones (`hashCode` of a primitive is an rt helper,
  *   `===` with `Any?` is the Go comparison, both in the codegen).
  *
@@ -84,6 +91,7 @@ class DataClassLowering : GoktLowering {
     private fun place(c: IrClass) {
         for (f in generated(c)) {
             f.acceptChildrenVoidSelf(c.startOffset, c.endOffset)
+            if (isGeneratedMember(f, "hashCode")) f.transformChildrenVoid(NullTests)
         }
         for (d in c.declarations) if (d is IrClass) place(d)
     }
@@ -97,6 +105,22 @@ class DataClassLowering : GoktLowering {
             }
         }
         visitor.visitElement(this)
+    }
+
+    /** P-472: the null test of a property in a generated `hashCode`: the two reads of the test and of the call are the same field of `this`, which nothing writes in between. */
+    private object NullTests : IrElementTransformerVoid() {
+        override fun visitWhen(expression: IrWhen): IrExpression {
+            expression.transformChildrenVoid(this)
+            val (isNull, hash) = expression.branches.takeIf { it.size == 2 } ?: return expression
+            if ((isNull.result as? IrConst)?.value != 0 || (hash.condition as? IrConst)?.value != true) return expression
+            val test = isNull.condition as? IrCall ?: return expression
+            if (test.symbol.owner.name.asString() != "EQEQ" || test.arguments.size != 2 || (test.arguments[1] as? IrConst)?.let { it.value == null } != true) return expression
+            val tested = test.arguments[0] as? IrGetField ?: return expression
+            val call = hash.result as? IrCall ?: return expression
+            val hashed = call.arguments.singleOrNull() as? IrGetField ?: return expression
+            if (hashed.symbol != tested.symbol || (hashed.receiver as? IrGetValue)?.symbol != (tested.receiver as? IrGetValue)?.symbol) return expression
+            return if (NullableHash.nullSafe(tested.type)) call else expression
+        }
     }
 
     /** `p.component1()` is `p.X`: the call's receiver read through the field of the component. */

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
@@ -167,24 +168,9 @@ func (k *Key) HashCode() int {
 //line mapof_inline_entries.kt:53:1
 func (k *Key) Equals(other any) bool {
 //line mapof_inline_entries.kt:53:1
-	if k == other {
+	o, ok := other.(*Key)
 //line mapof_inline_entries.kt:53:1
-		return true
-	}
-//line mapof_inline_entries.kt:53:1
-	if !rt.Is[*Key](other) {
-//line mapof_inline_entries.kt:53:1
-		return false
-	}
-//line mapof_inline_entries.kt:53:1
-	_t1 := other.(*Key)
-//line mapof_inline_entries.kt:53:1
-	if k.Id != _t1.Id {
-//line mapof_inline_entries.kt:53:1
-		return false
-	}
-//line mapof_inline_entries.kt:53:1
-	return true
+	return ok && (k == o || k.Id == o.Id)
 }
 
 //line mapof_inline_entries.kt:53:1
@@ -235,24 +221,8 @@ func Show[V any](m map[string]V, keys ...string) {
 //line mapof_inline_entries.kt:60:27
 		parts = append(parts, k+"="+rt.ToStringNull(rt.LookupOpt(m, k)))
 	}
-//line mapof_inline_entries.kt:61:18
-	_t1 := len(m)
-//line mapof_inline_entries.kt:61:32
-	result := ""
-//line mapof_inline_entries.kt:61:32
-	_t2 := len(parts)
-//line mapof_inline_entries.kt:61:32
-	for i := 0; i < _t2; i++ {
-//line mapof_inline_entries.kt:61:32
-		if i > 0 {
-//line mapof_inline_entries.kt:61:32
-			result += ", "
-		}
-//line mapof_inline_entries.kt:61:32
-		result += parts[i]
-	}
 //line mapof_inline_entries.kt:61:5
-	fmt.Println(strconv.Itoa(_t1) + " " + result)
+	fmt.Println(strconv.Itoa(len(m)) + " " + strings.Join(parts, ", "))
 }
 
 //line mapof_inline_entries.kt:64:1

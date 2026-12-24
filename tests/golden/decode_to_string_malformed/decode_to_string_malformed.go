@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -16,21 +17,7 @@ func Show(s string) string {
 	for _, c := range s {
 		parts = append(parts, strutil.FormatRadix(int64(int(c)), 16))
 	}
-	result := ""
-//line decode_to_string_malformed.kt:7:18
-	_t1 := len(parts)
-//line decode_to_string_malformed.kt:7:18
-	for i := 0; i < _t1; i++ {
-//line decode_to_string_malformed.kt:7:18
-		if i > 0 {
-//line decode_to_string_malformed.kt:7:18
-			result += " "
-		}
-//line decode_to_string_malformed.kt:7:18
-		result += parts[i]
-	}
-//line decode_to_string_malformed.kt:7:5
-	return result
+	return strings.Join(parts, " ")
 }
 
 //line decode_to_string_malformed.kt:10:1

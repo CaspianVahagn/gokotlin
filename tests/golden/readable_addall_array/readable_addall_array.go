@@ -50,9 +50,7 @@ func NewBuilder() *Builder {
 
 //line readable_addall_array.kt:15:5
 func (b *Builder) With(opts ...Option) *Builder {
-	_t1 := b.Options
-//line readable_addall_array.kt:16:17
-	*_t1 = append(*_t1, opts...)
+	*b.Options = append(*b.Options, opts...)
 	return b
 }
 

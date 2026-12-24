@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -35,22 +36,8 @@ func main() {
 	fmt.Println(paths.GetValue([]string{"a", "c"}))
 	fmt.Println(rt.ToString(paths))
 	for k, v := range paths.All() {
-//line set_of_lists.kt:25:40
-		result := ""
-//line set_of_lists.kt:25:40
-		_t1 := len(k)
-//line set_of_lists.kt:25:40
-		for i := 0; i < _t1; i++ {
-//line set_of_lists.kt:25:40
-			if i > 0 {
-//line set_of_lists.kt:25:40
-				result += "/"
-			}
-//line set_of_lists.kt:25:40
-			result += k[i]
-		}
 //line set_of_lists.kt:25:27
-		fmt.Println(result + " -> " + strconv.Itoa(v))
+		fmt.Println(strings.Join(k, "/") + " -> " + strconv.Itoa(v))
 	}
 //line set_of_lists.kt:26:5
 	for k := range paths.All() {
@@ -65,16 +52,16 @@ func main() {
 	}
 //line set_of_lists.kt:29:5
 	fmt.Println(total)
-	_t2 := paths.Entries()
+	_t1 := paths.Entries()
 //line set_of_lists.kt:30:27
-	result_1 := make([]int, 0, len(_t2))
+	result := make([]int, 0, len(_t1))
 //line set_of_lists.kt:30:27
-	for _, it := range _t2 {
+	for _, it := range _t1 {
 //line set_of_lists.kt:30:27
-		result_1 = append(result_1, len(it.Key)+it.Value)
+		result = append(result, len(it.Key)+it.Value)
 	}
 //line set_of_lists.kt:30:5
-	fmt.Println(rt.ToString(result_1))
+	fmt.Println(rt.ToString(result))
 	paths.Remove([]string{"a", "b"})
 	fmt.Println(rt.ToStringNulls(paths.Keys(), rt.NullsAll&^0b11))
 //line set_of_lists.kt:34:5
@@ -90,69 +77,69 @@ func main() {
 //line set_of_lists.kt:36:5
 	fmt.Println(groups.Len())
 	fmt.Println(rt.ToStringNulls(groups.GetRef([]int{1, 2, 3}), rt.NullsAll&^0b10))
-	result_2 := make([][]int, 0, len(nums))
+	result_1 := make([][]int, 0, len(nums))
 //line set_of_lists.kt:38:23
 	for _, n := range nums {
 //line set_of_lists.kt:38:23
-		result_2 = append(result_2, rt.SortedOrdered(n))
+		result_1 = append(result_1, rt.SortedOrdered(n))
 	}
 //line set_of_lists.kt:38:47
 	unique := rt.HashSetOf[[]int]()
 //line set_of_lists.kt:38:47
-	for _, element := range result_2 {
+	for _, element := range result_1 {
 //line set_of_lists.kt:38:47
 		unique.Add(element)
 	}
 //line set_of_lists.kt:39:5
 	fmt.Println(unique.Len())
-	result_4 := make([][]int, 0, len(nums))
+	result_3 := make([][]int, 0, len(nums))
 //line set_of_lists.kt:40:18
 	for _, n := range nums {
 //line set_of_lists.kt:40:18
-		result_4 = append(result_4, rt.SortedOrdered(n))
+		result_3 = append(result_3, rt.SortedOrdered(n))
 	}
 //line set_of_lists.kt:40:42
 	seen_1 := rt.HashSetOf[[]int]()
 //line set_of_lists.kt:40:42
-	result_5 := [][]int{}
+	result_4 := [][]int{}
 //line set_of_lists.kt:40:42
-	for _, element := range result_4 {
+	for _, element := range result_3 {
 //line set_of_lists.kt:40:42
 		if !seen_1.Has(element) {
 //line set_of_lists.kt:40:42
 			seen_1.Add(element)
 //line set_of_lists.kt:40:42
-			result_5 = append(result_5, element)
+			result_4 = append(result_4, element)
 		}
 	}
 //line set_of_lists.kt:40:5
-	fmt.Println(len(result_5))
-	result_6 := rt.HashMapOf[[]int, [][]int]()
+	fmt.Println(len(result_4))
+	result_5 := rt.HashMapOf[[]int, [][]int]()
 //line set_of_lists.kt:41:24
 	for key, value := range groups.All() {
 //line set_of_lists.kt:41:24
-		_t3 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
+		_t2 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
 //line set_of_lists.kt:41:24
-		if len(_t3.Value) > 1 {
+		if len(_t2.Value) > 1 {
 //line set_of_lists.kt:41:24
-			result_6.Put(key, value)
+			result_5.Put(key, value)
 		}
 	}
 //line set_of_lists.kt:41:53
 	sizes := rt.HashMapOf[[]int, int]()
 //line set_of_lists.kt:41:53
-	for key, value := range result_6.All() {
+	for key, value := range result_5.All() {
 //line set_of_lists.kt:41:53
-		_t4 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
+		_t3 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
 //line set_of_lists.kt:41:53
-		sizes.Put(key, len(_t4.Value))
+		sizes.Put(key, len(_t3.Value))
 	}
 //line set_of_lists.kt:42:5
 	fmt.Println(rt.ToString(sizes))
 //line set_of_lists.kt:44:5
-	fmt.Println(rt.Equals(rt.HashSetOf[[]int]([]int{1}, []int{1}), rt.HashSetOf[[]int]([]int{1})))
-	fmt.Println(rt.Equals(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"})))
-	fmt.Println(rt.Equals(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "x"})))
+	fmt.Println(rt.EqualsRef(rt.HashSetOf[[]int]([]int{1}, []int{1}), rt.HashSetOf[[]int]([]int{1})))
+	fmt.Println(rt.EqualsRef(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"})))
+	fmt.Println(rt.EqualsRef(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "x"}), rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "x"})))
 	doubles := rt.HashSetOf[float64](0.0, 1.5)
 	doubles.Add(0.0)
 	fmt.Println(doubles.Len())

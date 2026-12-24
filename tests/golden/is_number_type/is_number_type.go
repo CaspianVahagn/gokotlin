@@ -197,29 +197,9 @@ func (m *Measure) HashCode() int {
 //line is_number_type.kt:66:1
 func (m *Measure) Equals(other any) bool {
 //line is_number_type.kt:66:1
-	if m == other {
+	o, ok := other.(*Measure)
 //line is_number_type.kt:66:1
-		return true
-	}
-//line is_number_type.kt:66:1
-	if !rt.Is[*Measure](other) {
-//line is_number_type.kt:66:1
-		return false
-	}
-//line is_number_type.kt:66:1
-	_t1 := other.(*Measure)
-//line is_number_type.kt:66:1
-	if !rt.Equals(m.V, _t1.V) {
-//line is_number_type.kt:66:1
-		return false
-	}
-//line is_number_type.kt:66:1
-	if m.Unit != _t1.Unit {
-//line is_number_type.kt:66:1
-		return false
-	}
-//line is_number_type.kt:66:1
-	return true
+	return ok && (m == o || rt.Equals(m.V, o.V) && m.Unit == o.Unit)
 }
 
 //line is_number_type.kt:69:1
@@ -339,13 +319,7 @@ func (c Color) String() string {
 //line is_number_type.kt:109:1
 func ColorValueOf(name string) Color {
 //line is_number_type.kt:109:1
-	switch name {
-	case "RED":
-//line is_number_type.kt:109:1
-		return ColorRed
-	}
-//line is_number_type.kt:109:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
+	return Color(rt.EnumOrdinal(colorNames[:], name, "Color"))
 }
 
 //line is_number_type.kt:111:1
@@ -354,9 +328,7 @@ type Meters int
 //line is_number_type.kt:111:19
 func NewMeters(v int) Meters {
 //line is_number_type.kt:111:20
-	m := Meters(v)
-//line is_number_type.kt:111:19
-	return m
+	return Meters(v)
 }
 
 //line is_number_type.kt:111:20
@@ -380,19 +352,9 @@ func (m Meters) HashCode() int {
 //line is_number_type.kt:111:1
 func (m Meters) Equals(other any) bool {
 //line is_number_type.kt:111:1
-	if !rt.Is[Meters](other) {
+	o, ok := rt.Unboxed[Meters](other)
 //line is_number_type.kt:111:1
-		return false
-	}
-//line is_number_type.kt:111:1
-	_t1 := other.(Meters)
-//line is_number_type.kt:111:1
-	if int(m) != int(_t1) {
-//line is_number_type.kt:111:1
-		return false
-	}
-//line is_number_type.kt:111:1
-	return true
+	return ok && int(m) == int(o)
 }
 
 //line is_number_type.kt:113:1
@@ -463,7 +425,7 @@ func main() {
 	fmt.Println(Show(int64(3), 3))
 	fmt.Println(Show(2.0, float32(2.0)))
 	fmt.Println(NewMeasure(2.5, "m").String())
-	fmt.Println(strconv.FormatBool(rt.Equals(NewMeasure(1, "m"), NewMeasure(1, "m"))) + strconv.FormatBool(rt.Equals(NewMeasure(1, "m"), NewMeasure(int64(1), "m"))) + strconv.FormatBool(NewMeasure(1, "m").HashCode() == NewMeasure(1, "m").HashCode()))
+	fmt.Println(strconv.FormatBool(rt.EqualsRef(NewMeasure(1, "m"), NewMeasure(1, "m"))) + strconv.FormatBool(rt.EqualsRef(NewMeasure(1, "m"), NewMeasure(int64(1), "m"))) + strconv.FormatBool(NewMeasure(1, "m").HashCode() == NewMeasure(1, "m").HashCode()))
 	ns := []any{1, int64(2), float32(0.5)}
 	fmt.Println(rt.ToString(ns))
 	fmt.Println(rt.ToString(NullableCast(nil)))

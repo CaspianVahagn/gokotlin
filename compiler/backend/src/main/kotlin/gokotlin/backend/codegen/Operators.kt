@@ -46,6 +46,9 @@ object Operators {
         "kotlin.UInt" to "HashUInt", "kotlin.ULong" to "HashULong", "kotlin.UShort" to "HashUInt", "kotlin.UByte" to "HashUInt", "kotlin.Double" to "HashDouble", "kotlin.Float" to "HashFloat", "kotlin.String" to "HashString",
     )
 
+    /** The rt helper of the hash of the primitive [owner] (P-472, `rt.HashPtr(x, rt.HashInt)`). */
+    fun hashHelper(owner: String): String = HASH.getValue(owner)
+
     /**
      * `-0.0`, which a Go constant cannot be (constants have no sign of zero): `math.Copysign(0, -1)`, a float32 for a Float (S3-25).
      */

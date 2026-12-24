@@ -495,9 +495,7 @@ func Counted(fsys fs.FS) int {
 
 //line go_func_type_error_result.kt:213:1
 func Cancelled(throwing bool) string {
-	_t1 := context.Background()
-//line go_func_type_error_result.kt:214:5
-	ctx, cancel := context.WithCancel(_t1)
+	ctx, cancel := context.WithCancel(context.Background())
 	cmd := exec.CommandContext(ctx, "sleep", "5")
 	calls := 0
 	cmd.Cancel = func() (result error) {

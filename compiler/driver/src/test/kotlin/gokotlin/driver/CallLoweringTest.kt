@@ -64,8 +64,8 @@ class CallLoweringTest {
         // type is the receiver's instantiation
         val code = go(dir, "class G<T>(val t: T) {\n    fun f(vararg xs: T, n: Int = xs.size): Int = n\n}\n\nfun main() {\n    println(G(\"s\").f())\n    println(G(1).f(2, 3))\n}\n")
         val m = body(code, "main")
-        assertTrue("_t2 := []string{}" in m && "_t1.F(_t2, len(_t2))" in m, m)
-        assertTrue("_t4 := []int{2, 3}" in m && "_t3.F(_t4, len(_t4))" in m, m)
+        assertTrue("_t1 := []string{}" in m && "NewG(\"s\").F(_t1, len(_t1))" in m, m)
+        assertTrue("_t2 := []int{2, 3}" in m && "NewG(1).F(_t2, len(_t2))" in m, m)
     }
 
     // ---------------------------------------------------------------- default and named arguments
@@ -89,7 +89,8 @@ class CallLoweringTest {
     fun `named arguments are evaluated in source order and passed positionally`(@TempDir dir: Path) {
         val code = go(dir, "private fun x(): Int = 1\nprivate fun y(): Int = 2\nprivate fun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
         val m = body(code, "main")
-        assertTrue(m.indexOf("_t1 := x()") in 0 until m.indexOf("_t2 := y()") && "h(_t2, _t1)" in m, m)
+        // P-473: only the argument that moves ahead of the other needs a temporary, x() still runs before y()
+        assertTrue(m.indexOf("_t1 := x()") in 0 until m.indexOf("h(y(), _t1)"), m)
     }
 
     @Test

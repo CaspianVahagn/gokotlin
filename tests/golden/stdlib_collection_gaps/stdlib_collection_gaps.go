@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -51,17 +52,13 @@ func main() {
 //line stdlib_collection_gaps.kt:25:29
 	if len(_t1) != 0 {
 //line stdlib_collection_gaps.kt:25:29
-		_t3 := _t1[0]
+		best := _t1[0] * 2
 //line stdlib_collection_gaps.kt:25:29
-		best := _t3 * 2
+		_t3 := len(_t1)
 //line stdlib_collection_gaps.kt:25:29
-		_t4 := len(_t1)
+		for i := 1; i < _t3; i++ {
 //line stdlib_collection_gaps.kt:25:29
-		for i := 1; i < _t4; i++ {
-//line stdlib_collection_gaps.kt:25:29
-			_t5 := _t1[i]
-//line stdlib_collection_gaps.kt:25:29
-			v := _t5 * 2
+			v := _t1[i] * 2
 //line stdlib_collection_gaps.kt:25:29
 			if v > best {
 //line stdlib_collection_gaps.kt:25:29
@@ -73,23 +70,19 @@ func main() {
 	}
 //line stdlib_collection_gaps.kt:25:5
 	fmt.Println(rt.StrInt(_t2))
-	_t6 := []string{"a", "ccc", "bb"}
+	_t4 := []string{"a", "ccc", "bb"}
 //line stdlib_collection_gaps.kt:26:38
-	var _t7 *int
+	var _t5 *int
 //line stdlib_collection_gaps.kt:26:38
-	if len(_t6) != 0 {
+	if len(_t4) != 0 {
 //line stdlib_collection_gaps.kt:26:38
-		_t8 := _t6[0]
+		best := len(_t4[0])
 //line stdlib_collection_gaps.kt:26:38
-		best := len(_t8)
+		_t6 := len(_t4)
 //line stdlib_collection_gaps.kt:26:38
-		_t9 := len(_t6)
+		for i := 1; i < _t6; i++ {
 //line stdlib_collection_gaps.kt:26:38
-		for i := 1; i < _t9; i++ {
-//line stdlib_collection_gaps.kt:26:38
-			_t10 := _t6[i]
-//line stdlib_collection_gaps.kt:26:38
-			v := len(_t10)
+			v := len(_t4[i])
 //line stdlib_collection_gaps.kt:26:38
 			if v > best {
 //line stdlib_collection_gaps.kt:26:38
@@ -97,27 +90,23 @@ func main() {
 			}
 		}
 //line stdlib_collection_gaps.kt:26:38
-		_t7 = rt.Ptr(best)
+		_t5 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:26:5
-	fmt.Println(rt.StrInt(_t7))
-	_t11 := []int{}
+	fmt.Println(rt.StrInt(_t5))
+	_t7 := []int{}
 //line stdlib_collection_gaps.kt:27:30
-	var _t12 *int
+	var _t8 *int
 //line stdlib_collection_gaps.kt:27:30
-	if len(_t11) != 0 {
+	if len(_t7) != 0 {
 //line stdlib_collection_gaps.kt:27:30
-		_t13 := _t11[0]
+		best := _t7[0]
 //line stdlib_collection_gaps.kt:27:30
-		best := _t13
+		_t9 := len(_t7)
 //line stdlib_collection_gaps.kt:27:30
-		_t14 := len(_t11)
+		for i := 1; i < _t9; i++ {
 //line stdlib_collection_gaps.kt:27:30
-		for i := 1; i < _t14; i++ {
-//line stdlib_collection_gaps.kt:27:30
-			_t15 := _t11[i]
-//line stdlib_collection_gaps.kt:27:30
-			v := _t15
+			v := _t7[i]
 //line stdlib_collection_gaps.kt:27:30
 			if v > best {
 //line stdlib_collection_gaps.kt:27:30
@@ -125,27 +114,23 @@ func main() {
 			}
 		}
 //line stdlib_collection_gaps.kt:27:30
-		_t12 = rt.Ptr(best)
+		_t8 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:27:5
-	fmt.Println(rt.StrInt(_t12))
-	_t16 := []int64{1, 5}
+	fmt.Println(rt.StrInt(_t8))
+	_t10 := []int64{1, 5}
 //line stdlib_collection_gaps.kt:28:28
-	var _t17 *int64
+	var _t11 *int64
 //line stdlib_collection_gaps.kt:28:28
-	if len(_t16) != 0 {
+	if len(_t10) != 0 {
 //line stdlib_collection_gaps.kt:28:28
-		_t18 := _t16[0]
+		best := _t10[0] * 10
 //line stdlib_collection_gaps.kt:28:28
-		best := _t18 * 10
+		_t12 := len(_t10)
 //line stdlib_collection_gaps.kt:28:28
-		_t19 := len(_t16)
+		for i := 1; i < _t12; i++ {
 //line stdlib_collection_gaps.kt:28:28
-		for i := 1; i < _t19; i++ {
-//line stdlib_collection_gaps.kt:28:28
-			_t20 := _t16[i]
-//line stdlib_collection_gaps.kt:28:28
-			v := _t20 * 10
+			v := _t10[i] * 10
 //line stdlib_collection_gaps.kt:28:28
 			if v > best {
 //line stdlib_collection_gaps.kt:28:28
@@ -153,52 +138,44 @@ func main() {
 			}
 		}
 //line stdlib_collection_gaps.kt:28:28
-		_t17 = rt.Ptr(best)
+		_t11 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:28:5
-	fmt.Println(rt.StrLong(_t17))
-	_t21 := []float64{1.5, 0.5}
+	fmt.Println(rt.StrLong(_t11))
+	_t13 := []float64{1.5, 0.5}
 //line stdlib_collection_gaps.kt:29:30
-	var _t22 *float64
+	var _t14 *float64
 //line stdlib_collection_gaps.kt:29:30
-	if len(_t21) != 0 {
+	if len(_t13) != 0 {
 //line stdlib_collection_gaps.kt:29:30
-		_t23 := _t21[0]
+		best := _t13[0] * 2.0
 //line stdlib_collection_gaps.kt:29:30
-		best := _t23 * 2.0
+		_t15 := len(_t13)
 //line stdlib_collection_gaps.kt:29:30
-		_t24 := len(_t21)
+		for i := 1; i < _t15; i++ {
 //line stdlib_collection_gaps.kt:29:30
-		for i := 1; i < _t24; i++ {
-//line stdlib_collection_gaps.kt:29:30
-			_t25 := _t21[i]
-//line stdlib_collection_gaps.kt:29:30
-			v := _t25 * 2.0
+			v := _t13[i] * 2.0
 //line stdlib_collection_gaps.kt:29:30
 			best = max(best, v)
 		}
 //line stdlib_collection_gaps.kt:29:30
-		_t22 = rt.Ptr(best)
+		_t14 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:29:5
-	fmt.Println(rt.StrDouble(_t22))
-	_t26 := []string{}
+	fmt.Println(rt.StrDouble(_t14))
+	_t16 := []string{}
 //line stdlib_collection_gaps.kt:30:33
-	var _t27 *int
+	var _t17 *int
 //line stdlib_collection_gaps.kt:30:33
-	if len(_t26) != 0 {
+	if len(_t16) != 0 {
 //line stdlib_collection_gaps.kt:30:33
-		_t28 := _t26[0]
+		best := len(_t16[0])
 //line stdlib_collection_gaps.kt:30:33
-		best := len(_t28)
+		_t18 := len(_t16)
 //line stdlib_collection_gaps.kt:30:33
-		_t29 := len(_t26)
+		for i := 1; i < _t18; i++ {
 //line stdlib_collection_gaps.kt:30:33
-		for i := 1; i < _t29; i++ {
-//line stdlib_collection_gaps.kt:30:33
-			_t30 := _t26[i]
-//line stdlib_collection_gaps.kt:30:33
-			v := len(_t30)
+			v := len(_t16[i])
 //line stdlib_collection_gaps.kt:30:33
 			if v > best {
 //line stdlib_collection_gaps.kt:30:33
@@ -206,43 +183,39 @@ func main() {
 			}
 		}
 //line stdlib_collection_gaps.kt:30:33
-		_t27 = rt.Ptr(best)
+		_t17 = rt.Ptr(best)
 	}
 //line stdlib_collection_gaps.kt:30:13
-	var _t31 int
+	var _t19 int
 //line stdlib_collection_gaps.kt:30:13
-	if _t27 == nil {
+	if _t17 == nil {
 //line stdlib_collection_gaps.kt:30:62
-		_t31 = -1
+		_t19 = -1
 	} else {
 //line stdlib_collection_gaps.kt:30:13
-		_t31 = *_t27
+		_t19 = *_t17
 	}
 //line stdlib_collection_gaps.kt:30:5
-	fmt.Println(_t31)
+	fmt.Println(_t19)
 //line stdlib_collection_gaps.kt:33:44
-	_t32 := []string{"bb", "a", "ccc", "dd"}
-//line stdlib_collection_gaps.kt:33:44
-	_t33 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t20 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:33:55
-		return rt.CompareValues(len(a), len(b))
+		return cmp.Compare(len(a), len(b))
 	})
 //line stdlib_collection_gaps.kt:33:44
-	result := append([]string{}, _t32...)
+	result := append([]string{}, []string{"bb", "a", "ccc", "dd"}...)
 //line stdlib_collection_gaps.kt:33:44
-	slices.SortStableFunc(result, _t33.Compare)
+	slices.SortStableFunc(result, _t20.Compare)
 //line stdlib_collection_gaps.kt:33:5
 	fmt.Println(rt.ToString(result))
-	_t34 := []string{"bb", "a", "ccc", "dd"}
-//line stdlib_collection_gaps.kt:34:44
-	_t35 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t21 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:34:55
-		return rt.CompareValues(len(b), len(a))
+		return cmp.Compare(len(b), len(a))
 	})
 //line stdlib_collection_gaps.kt:34:44
-	result_1 := append([]string{}, _t34...)
+	result_1 := append([]string{}, []string{"bb", "a", "ccc", "dd"}...)
 //line stdlib_collection_gaps.kt:34:44
-	slices.SortStableFunc(result_1, _t35.Compare)
+	slices.SortStableFunc(result_1, _t21.Compare)
 //line stdlib_collection_gaps.kt:34:5
 	fmt.Println(rt.ToString(result_1))
 	byLast := rt.ComparatorFunc[string](func(a string, b string) int {
@@ -274,34 +247,30 @@ func main() {
 		return int(result_2) - int(result_3)
 	})
 //line stdlib_collection_gaps.kt:36:44
-	_t36 := []string{"xb", "ya", "zc", "wa"}
-//line stdlib_collection_gaps.kt:36:44
-	result_4 := append([]string{}, _t36...)
+	result_4 := append([]string{}, []string{"xb", "ya", "zc", "wa"}...)
 //line stdlib_collection_gaps.kt:36:44
 	slices.SortStableFunc(result_4, byLast.Compare)
 //line stdlib_collection_gaps.kt:36:5
 	fmt.Println(rt.ToString(result_4))
-	_t37 := []int{}
-//line stdlib_collection_gaps.kt:37:30
-	_t38 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t22 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:37:41
-		return rt.CompareValues(a, b)
+		return cmp.Compare(a, b)
 	})
 //line stdlib_collection_gaps.kt:37:30
-	result_5 := append([]int{}, _t37...)
+	result_5 := append([]int{}, []int{}...)
 //line stdlib_collection_gaps.kt:37:30
-	slices.SortStableFunc(result_5, _t38.Compare)
+	slices.SortStableFunc(result_5, _t22.Compare)
 //line stdlib_collection_gaps.kt:37:5
 	fmt.Println(rt.ToString(result_5))
 	people := []*Person{NewPerson("ann", 30), NewPerson("bob", 25), NewPerson("cy", 30)}
-	_t39 := rt.ComparatorFunc[*Person](func(a *Person, b *Person) int {
+	_t23 := rt.ComparatorFunc[*Person](func(a *Person, b *Person) int {
 //line stdlib_collection_gaps.kt:39:31
-		return rt.CompareValues(b.Age, a.Age)
+		return cmp.Compare(b.Age, a.Age)
 	})
 //line stdlib_collection_gaps.kt:39:20
 	result_6 := append([]*Person{}, people...)
 //line stdlib_collection_gaps.kt:39:20
-	slices.SortStableFunc(result_6, _t39.Compare)
+	slices.SortStableFunc(result_6, _t23.Compare)
 //line stdlib_collection_gaps.kt:39:63
 	result_7 := make([]string, 0, len(result_6))
 //line stdlib_collection_gaps.kt:39:63
@@ -312,14 +281,14 @@ func main() {
 //line stdlib_collection_gaps.kt:39:5
 	fmt.Println(rt.ToString(result_7))
 	original := []int{3, 1, 2}
-	_t40 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t24 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:41:33
-		return rt.CompareValues(a, b)
+		return cmp.Compare(a, b)
 	})
 //line stdlib_collection_gaps.kt:41:22
 	result_8 := append([]int{}, original...)
 //line stdlib_collection_gaps.kt:41:22
-	slices.SortStableFunc(result_8, _t40.Compare)
+	slices.SortStableFunc(result_8, _t24.Compare)
 //line stdlib_collection_gaps.kt:41:5
 	fmt.Println(rt.ToString(result_8))
 	fmt.Println(rt.ToString(original))

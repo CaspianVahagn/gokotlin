@@ -150,19 +150,17 @@ func main() {
 	}
 //line inline_constant_conditions.kt:36:5
 	fmt.Println(rt.ToString(result_5))
-	_t4 := n > 0
+	var _t4 int
 //line inline_constant_conditions.kt:37:13
-	var _t5 int
+	if n > 0 {
 //line inline_constant_conditions.kt:37:13
-	if _t4 {
-//line inline_constant_conditions.kt:37:13
-		_t5 = 3
+		_t4 = 3
 	} else {
 //line inline_constant_conditions.kt:37:13
-		_t5 = 4
+		_t4 = 4
 	}
 //line inline_constant_conditions.kt:37:5
-	fmt.Println(_t5)
+	fmt.Println(_t4)
 //line inline_constant_conditions.kt:40:16
 	result_6 := make([]int, 0, len(xs))
 //line inline_constant_conditions.kt:40:16
@@ -180,11 +178,9 @@ func main() {
 //line inline_constant_conditions.kt:40:5
 	fmt.Println(rt.ToString(result_6))
 //line inline_constant_conditions.kt:42:13
-	_t6 := []string{"a", "bb", "ccc"}
-//line inline_constant_conditions.kt:42:13
 	n_8 := 0
 //line inline_constant_conditions.kt:42:13
-	for i, x := range _t6 {
+	for i, x := range []string{"a", "bb", "ccc"} {
 //line inline_constant_conditions.kt:42:13
 		if i > 0 {
 //line inline_constant_conditions.kt:42:13

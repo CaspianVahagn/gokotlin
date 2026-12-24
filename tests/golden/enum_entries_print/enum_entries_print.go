@@ -37,22 +37,7 @@ func (o OrderStatus) String() string {
 //line enum_entries_print.kt:2:1
 func OrderStatusValueOf(name string) OrderStatus {
 //line enum_entries_print.kt:2:1
-	switch name {
-	case "PLACED":
-//line enum_entries_print.kt:2:1
-		return OrderStatusPlaced
-	case "PAID":
-//line enum_entries_print.kt:2:1
-		return OrderStatusPaid
-	case "SHIPPED":
-//line enum_entries_print.kt:2:1
-		return OrderStatusShipped
-	case "DELIVERED":
-//line enum_entries_print.kt:2:1
-		return OrderStatusDelivered
-	}
-//line enum_entries_print.kt:2:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant OrderStatus."+name), nil))
+	return OrderStatus(rt.EnumOrdinal(orderStatusNames[:], name, "OrderStatus"))
 }
 
 //line enum_entries_print.kt:4:1
@@ -72,7 +57,7 @@ func main() {
 	fmt.Println(rt.ToString(OrderStatusEntries))
 	_t1 := OrderStatusEntries
 //line enum_entries_print.kt:12:33
-	result := ""
+	joined := new(strings.Builder)
 //line enum_entries_print.kt:12:33
 	_t2 := len(_t1)
 //line enum_entries_print.kt:12:33
@@ -80,16 +65,16 @@ func main() {
 //line enum_entries_print.kt:12:33
 		if i > 0 {
 //line enum_entries_print.kt:12:33
-			result += ", "
+			joined.WriteString(", ")
 		}
 //line enum_entries_print.kt:12:33
-		result += _t1[i].String()
+		joined.WriteString(_t1[i].String())
 	}
 //line enum_entries_print.kt:12:5
-	fmt.Println(result)
+	fmt.Println(joined.String())
 	_t3 := OrderStatusEntries
 //line enum_entries_print.kt:13:33
-	result_1 := ""
+	joined_1 := new(strings.Builder)
 //line enum_entries_print.kt:13:33
 	_t4 := len(_t3)
 //line enum_entries_print.kt:13:33
@@ -97,34 +82,32 @@ func main() {
 //line enum_entries_print.kt:13:33
 		if i > 0 {
 //line enum_entries_print.kt:13:33
-			result_1 += " -> "
+			joined_1.WriteString(" -> ")
 		}
 //line enum_entries_print.kt:13:33
-		_t5 := _t3[i]
-//line enum_entries_print.kt:13:33
-		result_1 += strings.ToLower(_t5.String())
+		joined_1.WriteString(strings.ToLower(_t3[i].String()))
 	}
 //line enum_entries_print.kt:13:5
-	fmt.Println(result_1)
+	fmt.Println(joined_1.String())
 	fmt.Println(rt.ToString(append([]OrderStatus{}, slices.Clone(OrderStatusEntries)...)))
 	fmt.Println(rt.ToString(slices.Clone(OrderStatusEntries)))
 	fmt.Println(Describe(OrderStatusEntries))
 	shipped := []OrderStatus{OrderStatusShipped, OrderStatusDelivered}
 	fmt.Println(rt.ToString(shipped))
-	_t6 := OrderStatusEntries
+	_t5 := OrderStatusEntries
 //line enum_entries_print.kt:19:33
-	result_2 := []OrderStatus{}
+	result := []OrderStatus{}
 //line enum_entries_print.kt:19:33
-	for _, it := range _t6 {
+	for _, it := range _t5 {
 //line enum_entries_print.kt:19:33
 		if int(it) >= 2 {
 //line enum_entries_print.kt:19:33
-			result_2 = append(result_2, it)
+			result = append(result, it)
 		}
 	}
 //line enum_entries_print.kt:19:5
-	fmt.Println(rt.Equals(result_2, shipped))
-	fmt.Println(rt.Equals(OrderStatusEntries, append([]OrderStatus{}, slices.Clone(OrderStatusEntries)...)))
+	fmt.Println(slices.Equal(result, shipped))
+	fmt.Println(slices.Equal(OrderStatusEntries, append([]OrderStatus{}, slices.Clone(OrderStatusEntries)...)))
 	var anything any = OrderStatusEntries
 	fmt.Println(rt.ToString(anything))
 	fmt.Println(rt.ToStringNulls([][]OrderStatus{OrderStatusEntries, shipped}, rt.NullsAll&^0b11))

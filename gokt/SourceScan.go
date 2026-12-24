@@ -43,24 +43,8 @@ func NewScanName(names []string, line int, column int, alias *string, allUnder b
 
 //line ../../../src/main/kotlin/SourceScan.kt:18:14
 func (s *ScanName) String() string {
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-	_t1 := s.Names
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-	result := ""
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-	_t2 := len(_t1)
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-	for i := 0; i < _t2; i++ {
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-		if i > 0 {
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-			result += "."
-		}
-//line ../../../src/main/kotlin/SourceScan.kt:18:45
-		result += _t1[i]
-	}
 //line ../../../src/main/kotlin/SourceScan.kt:18:62
-	return result
+	return strings.Join(s.Names, ".")
 }
 
 //line ../../../src/main/kotlin/SourceScan.kt:20:1
@@ -737,14 +721,13 @@ func (s *sourceScanner) Tok(k int) *ScanToken {
 
 //line ../../../src/main/kotlin/SourceScan.kt:332:5
 func (s *sourceScanner) IsOp(k int, op string) bool {
-	_t1 := s.Tok(k)
+	t := s.Tok(k)
 //line ../../../src/main/kotlin/SourceScan.kt:333:17
-	if _t1 == nil {
+	if t == nil {
 //line ../../../src/main/kotlin/SourceScan.kt:333:27
 		return false
 	}
-//line ../../../src/main/kotlin/SourceScan.kt:333:9
-	t := _t1
+//line ../../../src/main/kotlin/SourceScan.kt:334:9
 	return t.Kind == tkOp && t.Text == op
 }
 
@@ -825,12 +808,10 @@ func (s *sourceScanner) Chain(root int, declaration bool) {
 	}
 //line ../../../src/main/kotlin/SourceScan.kt:378:13
 	if len(names) >= 2 {
-//line ../../../src/main/kotlin/SourceScan.kt:378:30
-		_t2 := s.Qualified
 //line ../../../src/main/kotlin/SourceScan.kt:378:44
-		_t3 := NewScanName(names, s.Line(s.Tokens[root].Start), s.Column(s.Tokens[root].Start), nil, false)
+		_t2 := NewScanName(names, s.Line(s.Tokens[root].Start), s.Column(s.Tokens[root].Start), nil, false)
 //line ../../../src/main/kotlin/SourceScan.kt:378:40
-		*_t2 = append(*_t2, _t3)
+		*s.Qualified = append(*s.Qualified, _t2)
 	}
 }
 
@@ -973,12 +954,10 @@ func (s *sourceScanner) Header() int {
 		}
 //line ../../../src/main/kotlin/SourceScan.kt:449:17
 		if len(*names) >= 2 && slices.Contains(SCAN_ROOTS, (*names)[0]) {
-//line ../../../src/main/kotlin/SourceScan.kt:449:60
-			_t7 := s.Imports
 //line ../../../src/main/kotlin/SourceScan.kt:449:72
-			_t8 := NewScanName(*names, s.Line(start.Start), s.Column(start.Start), alias, allUnder)
+			_t7 := NewScanName(*names, s.Line(start.Start), s.Column(start.Start), alias, allUnder)
 //line ../../../src/main/kotlin/SourceScan.kt:449:68
-			*_t7 = append(*_t7, _t8)
+			*s.Imports = append(*s.Imports, _t7)
 		}
 	}
 //line ../../../src/main/kotlin/SourceScan.kt:451:9
@@ -1082,11 +1061,9 @@ func (s *sourceScanner) AnnotationEntry(from int, at int) int {
 			i++
 		}
 	}
-	_t1 := s.Annotations
-//line ../../../src/main/kotlin/SourceScan.kt:504:25
-	_t2 := NewScanAnnotation(type_, arguments, s.Line(at), s.Column(at))
+	_t1 := NewScanAnnotation(type_, arguments, s.Line(at), s.Column(at))
 //line ../../../src/main/kotlin/SourceScan.kt:504:21
-	*_t1 = append(*_t1, _t2)
+	*s.Annotations = append(*s.Annotations, _t1)
 	return i
 }
 

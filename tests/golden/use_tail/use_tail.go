@@ -292,11 +292,9 @@ func Early(stop int) int {
 //line use_tail.kt:42:1
 func Nested(failInner bool) string {
 //line use_tail.kt:42:55
-	_t1 := NewRes("outer", false)
-//line use_tail.kt:42:55
 	{
 //line use_tail.kt:42:55
-		a := _t1
+		a := NewRes("outer", false)
 //line use_tail.kt:42:55
 		var primary rt.Throwable = nil
 //line use_tail.kt:42:55
@@ -313,9 +311,9 @@ func Nested(failInner bool) string {
 //line use_tail.kt:42:55
 						defer func() {
 //line use_tail.kt:42:55
-							if _t2 := recover(); _t2 != nil {
+							if _t1 := recover(); _t1 != nil {
 //line use_tail.kt:42:55
-								switch closeException := rt.ToThrowable(_t2).(type) {
+								switch closeException := rt.ToThrowable(_t1).(type) {
 								case rt.Throwable:
 //line use_tail.kt:42:55
 									primary.AddSuppressed(closeException)
@@ -334,9 +332,9 @@ func Nested(failInner bool) string {
 //line use_tail.kt:42:55
 		defer func() {
 //line use_tail.kt:42:55
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line use_tail.kt:42:55
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.Throwable:
 //line use_tail.kt:42:55
 					primary = e
@@ -346,7 +344,7 @@ func Nested(failInner bool) string {
 			}
 //line use_tail.kt:42:55
 		}()
-		_t4 := NewRes("inner", failInner)
+		_t3 := NewRes("inner", failInner)
 //line use_tail.kt:43:43
 		{
 //line use_tail.kt:43:43
@@ -354,20 +352,20 @@ func Nested(failInner bool) string {
 //line use_tail.kt:43:43
 			defer func() {
 //line use_tail.kt:43:43
-				if _t4 != nil {
+				if _t3 != nil {
 //line use_tail.kt:43:43
 					if primary == nil {
 //line use_tail.kt:43:43
-						_t4.Close()
+						_t3.Close()
 					} else {
 //line use_tail.kt:43:43
 						func() {
 //line use_tail.kt:43:43
 							defer func() {
 //line use_tail.kt:43:43
-								if _t5 := recover(); _t5 != nil {
+								if _t4 := recover(); _t4 != nil {
 //line use_tail.kt:43:43
-									switch closeException := rt.ToThrowable(_t5).(type) {
+									switch closeException := rt.ToThrowable(_t4).(type) {
 									case rt.Throwable:
 //line use_tail.kt:43:43
 										primary.AddSuppressed(closeException)
@@ -376,7 +374,7 @@ func Nested(failInner bool) string {
 //line use_tail.kt:43:43
 							}()
 //line use_tail.kt:43:43
-							_t4.Close()
+							_t3.Close()
 //line use_tail.kt:43:43
 						}()
 					}
@@ -386,9 +384,9 @@ func Nested(failInner bool) string {
 //line use_tail.kt:43:43
 			defer func() {
 //line use_tail.kt:43:43
-				if _t6 := recover(); _t6 != nil {
+				if _t5 := recover(); _t5 != nil {
 //line use_tail.kt:43:43
-					switch e := rt.ToThrowable(_t6).(type) {
+					switch e := rt.ToThrowable(_t5).(type) {
 					case rt.Throwable:
 //line use_tail.kt:43:43
 						primary = e
@@ -398,7 +396,7 @@ func Nested(failInner bool) string {
 				}
 //line use_tail.kt:43:43
 			}()
-			return a.Name + "+" + _t4.Name
+			return a.Name + "+" + _t3.Name
 		}
 	}
 }

@@ -150,17 +150,13 @@ func TasksText(entries []*Entry, source string) string {
 //line ../../../src/main/kotlin/Tasks.kt:28:25
 	if len(entries) != 0 {
 //line ../../../src/main/kotlin/Tasks.kt:28:25
-		_t2 := entries[0]
+		best := len(entries[0].Name)
 //line ../../../src/main/kotlin/Tasks.kt:28:25
-		best := len(_t2.Name)
+		_t2 := len(entries)
 //line ../../../src/main/kotlin/Tasks.kt:28:25
-		_t3 := len(entries)
+		for i := 1; i < _t2; i++ {
 //line ../../../src/main/kotlin/Tasks.kt:28:25
-		for i := 1; i < _t3; i++ {
-//line ../../../src/main/kotlin/Tasks.kt:28:25
-			_t4 := entries[i]
-//line ../../../src/main/kotlin/Tasks.kt:28:25
-			v := len(_t4.Name)
+			v := len(entries[i].Name)
 //line ../../../src/main/kotlin/Tasks.kt:28:25
 			if v > best {
 //line ../../../src/main/kotlin/Tasks.kt:28:25
@@ -190,42 +186,42 @@ func TasksText(entries []*Entry, source string) string {
 			}
 //line ../../../src/main/kotlin/Tasks.kt:33:13
 			group = e.Group
-			var _t5 string
+			var _t3 string
 //line ../../../src/main/kotlin/Tasks.kt:34:27
 			if e.Gradle {
 //line ../../../src/main/kotlin/Tasks.kt:34:37
-				_t5 = group + " tasks (./gradlew, " + source + "):"
+				_t3 = group + " tasks (./gradlew, " + source + "):"
 			} else {
 //line ../../../src/main/kotlin/Tasks.kt:34:79
-				_t5 = group + ":"
+				_t3 = group + ":"
 			}
 //line ../../../src/main/kotlin/Tasks.kt:34:16
-			sb.WriteString(_t5)
+			sb.WriteString(_t3)
 //line ../../../src/main/kotlin/Tasks.kt:34:90
 			sb.WriteRune('\n')
 		}
 		sb.WriteString("  ")
 //line ../../../src/main/kotlin/Tasks.kt:36:32
-		var _t6 string
+		var _t4 string
 //line ../../../src/main/kotlin/Tasks.kt:36:36
 		if len(e.Summary) == 0 {
 //line ../../../src/main/kotlin/Tasks.kt:36:59
-			_t6 = e.Name
+			_t4 = e.Name
 		} else {
 //line ../../../src/main/kotlin/Tasks.kt:36:69
-			_t7 := strutil.PadEnd(e.Name, width, ' ') + "  "
+			_t5 := strutil.PadEnd(e.Name, width, ' ') + "  "
 //line ../../../src/main/kotlin/Tasks.kt:36:117
-			_t8 := strutil.Lines(e.Summary)
+			_t6 := strutil.Lines(e.Summary)
 //line ../../../src/main/kotlin/Tasks.kt:36:117
-			if len(_t8) == 0 {
+			if len(_t6) == 0 {
 //line ../../../src/main/kotlin/Tasks.kt:36:117
 				panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 			}
 //line ../../../src/main/kotlin/Tasks.kt:36:69
-			_t6 = _t7 + _t8[0]
+			_t4 = _t5 + _t6[0]
 		}
 //line ../../../src/main/kotlin/Tasks.kt:36:25
-		sb.WriteString(_t6)
+		sb.WriteString(_t4)
 //line ../../../src/main/kotlin/Tasks.kt:36:126
 		sb.WriteRune('\n')
 	}
@@ -247,35 +243,29 @@ func TasksJson(entries []*Entry) string {
 //line ../../../src/main/kotlin/Tasks.kt:48:9
 		first = false
 		sb.WriteString(`{"name":`)
-//line ../../../src/main/kotlin/Tasks.kt:49:40
-		_t1 := JsonString(e.Name)
 //line ../../../src/main/kotlin/Tasks.kt:49:33
-		sb.WriteString(_t1)
+		sb.WriteString(JsonString(e.Name))
 //line ../../../src/main/kotlin/Tasks.kt:49:60
 		sb.WriteString(`,"kind":`)
 //line ../../../src/main/kotlin/Tasks.kt:49:99
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/Tasks.kt:49:103
 		if e.Gradle {
 //line ../../../src/main/kotlin/Tasks.kt:49:113
-			_t2 = "gradle"
+			_t1 = "gradle"
 		} else {
 //line ../../../src/main/kotlin/Tasks.kt:49:127
-			_t2 = "command"
+			_t1 = "command"
 		}
 //line ../../../src/main/kotlin/Tasks.kt:49:81
-		sb.WriteString(JsonString(_t2))
+		sb.WriteString(JsonString(_t1))
 		sb.WriteString(`,"group":`)
-//line ../../../src/main/kotlin/Tasks.kt:50:41
-		_t3 := JsonString(e.Group)
 //line ../../../src/main/kotlin/Tasks.kt:50:34
-		sb.WriteString(_t3)
+		sb.WriteString(JsonString(e.Group))
 //line ../../../src/main/kotlin/Tasks.kt:50:62
 		sb.WriteString(`,"description":`)
-//line ../../../src/main/kotlin/Tasks.kt:50:97
-		_t4 := JsonString(e.Summary)
 //line ../../../src/main/kotlin/Tasks.kt:50:90
-		sb.WriteString(_t4)
+		sb.WriteString(JsonString(e.Summary))
 //line ../../../src/main/kotlin/Tasks.kt:50:120
 		sb.WriteRune('}')
 	}
@@ -380,17 +370,13 @@ func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line ../../../src/main/kotlin/Tasks.kt:89:25
-	_t1 := entries[0]
+	width := len(entries[0].Name)
 //line ../../../src/main/kotlin/Tasks.kt:89:25
-	width := len(_t1.Name)
+	_t1 := len(entries)
 //line ../../../src/main/kotlin/Tasks.kt:89:25
-	_t2 := len(entries)
+	for i := 1; i < _t1; i++ {
 //line ../../../src/main/kotlin/Tasks.kt:89:25
-	for i := 1; i < _t2; i++ {
-//line ../../../src/main/kotlin/Tasks.kt:89:25
-		_t3 := entries[i]
-//line ../../../src/main/kotlin/Tasks.kt:89:25
-		v := len(_t3.Name)
+		v := len(entries[i].Name)
 //line ../../../src/main/kotlin/Tasks.kt:89:25
 		if v > width {
 //line ../../../src/main/kotlin/Tasks.kt:89:25

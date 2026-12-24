@@ -18,5 +18,12 @@
 - out: —
 
 ## Acceptance criteria
-- [ ] Golden for `resp.body` and a trusted result (`net.pipe()`); `httptest_dsl` unchanged.
-- [ ] Definition of Done (CLAUDE.md) satisfied.
+- [x] Golden for `resp.body` and a trusted result (`net.pipe()`); `httptest_dsl` unchanged.
+- [x] Definition of Done (CLAUDE.md) satisfied.
+## Completion note
+
+- Date: 2026-12-24
+- Summary: `TryShapes.checkedInterface` also takes an initializer that is a binding's call or property read whose one result is checked (`nonNull` of the stub, not nullable); the `!!` and `@Suppress` of `bodyText` in `stdlib/ext/httptest` are gone, `httptest_dsl.go` is unchanged. Golden `defer_bound_nonnull` (`resp.body`, `resp.body!!`, `net.pipe()`, which keeps the func literal as it has no check). `docs/dialect.md`, CHANGELOG.
+- Deviations: none.
+- Findings: none.
+- Verification: `goldenTest -Pcase=defer_bound_nonnull|httptest_dsl` pass; full `goldenTest` at the end of the batch.

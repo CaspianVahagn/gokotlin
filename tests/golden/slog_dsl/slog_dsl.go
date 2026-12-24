@@ -91,9 +91,7 @@ func main() {
 	defer rt.Uncaught()
 	j := Json().With("service", "sentinel")
 	j.Info("typed", slog.String("s", "str"), slog.Int("i", 1), slog.Int64("l", 2), slog.Bool("b", true), slog.Float64("f", 1.5), slog.Duration("d", time.Second*3))
-	_t1 := NewSecret("x")
-//line slog_dsl.kt:34:7
-	j.Info("any", slog.Any("secret", _t1), slog.Any("nil", nil))
+	j.Info("any", slog.Any("secret", NewSecret("x")), slog.Any("nil", nil))
 	j.Info("key-value", "repo", "r", "run", 7)
 //line slog_dsl.kt:37:5
 	t := Text()
@@ -114,17 +112,15 @@ func main() {
 		t.Info("guarded", slog.Int("n", 1))
 	}
 //line slog_dsl.kt:43:7
-	_t2 := context.Background()
+	_t1 := context.Background()
 //line slog_dsl.kt:43:7
-	if t.Enabled(_t2, slog.LevelInfo) {
+	if t.Enabled(_t1, slog.LevelInfo) {
 //line slog_dsl.kt:43:44
 		t.Info("guarded ctx")
 	}
 //line slog_dsl.kt:44:7
 	if j.Enabled(context.Background(), slog.LevelDebug) {
-//line slog_dsl.kt:44:49
-		_t3 := &time.Time{}
 //line slog_dsl.kt:44:31
-		j.Debug("debug on", slog.Time("at", *_t3))
+		j.Debug("debug on", slog.Time("at", time.Time{}))
 	}
 }

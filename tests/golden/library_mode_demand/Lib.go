@@ -51,34 +51,9 @@ func (p *Point) HashCode() int {
 //line @gokt-library/Lib.kt:8:1
 func (p *Point) Equals(other any) bool {
 //line @gokt-library/Lib.kt:8:1
-	if p == other {
+	o, ok := other.(*Point)
 //line @gokt-library/Lib.kt:8:1
-		return true
-	}
-//line @gokt-library/Lib.kt:8:1
-	if !rt.Is[*Point](other) {
-//line @gokt-library/Lib.kt:8:1
-		return false
-	}
-//line @gokt-library/Lib.kt:8:1
-	_t1 := other.(*Point)
-//line @gokt-library/Lib.kt:8:1
-	if p.X != _t1.X {
-//line @gokt-library/Lib.kt:8:1
-		return false
-	}
-//line @gokt-library/Lib.kt:8:1
-	if p.Y != _t1.Y {
-//line @gokt-library/Lib.kt:8:1
-		return false
-	}
-//line @gokt-library/Lib.kt:8:1
-	if !rt.Equals(p.Tag, _t1.Tag) {
-//line @gokt-library/Lib.kt:8:1
-		return false
-	}
-//line @gokt-library/Lib.kt:8:1
-	return true
+	return ok && (p == o || p.X == o.X && p.Y == o.Y && rt.EqualsRef(p.Tag, o.Tag))
 }
 
 //line @gokt-library/Lib.kt:8:1
@@ -229,9 +204,7 @@ func NewCart(owner string) *Cart {
 
 // The member form `Cart_Add` of the demand.
 func (c *Cart) Add(item string, qty int) int {
-	_t1 := c.items
-//line @gokt-library/Lib.kt:43:15
-	*_t1 = append(*_t1, item)
+	*c.items = append(*c.items, item)
 	return qty
 }
 

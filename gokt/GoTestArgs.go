@@ -223,19 +223,17 @@ func GoTestPackages(args []string) []string {
 
 // The arguments after `go test [-tags ...]`: [args] as they are when they name a package, else `./...` and then [args].
 func GoTestCommandArgs(args []string) []string {
-//line ../../../src/main/kotlin/GoTestArgs.kt:78:84
-	_t1 := GoTestPackages(args)
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:63
-	if len(_t1) > 0 {
+	if len(GoTestPackages(args)) > 0 {
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:98
 		return args
 	}
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:108
-	_t2 := []string{"./..."}
+	_t1 := []string{"./..."}
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:108
-	result := make([]string, 0, len(_t2)+len(args))
+	result := make([]string, 0, len(_t1)+len(args))
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:108
-	for _, x := range _t2 {
+	for _, x := range _t1 {
 //line ../../../src/main/kotlin/GoTestArgs.kt:78:108
 		result = append(result, x)
 	}

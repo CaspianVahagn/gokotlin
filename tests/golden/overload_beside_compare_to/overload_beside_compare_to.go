@@ -340,29 +340,9 @@ func (v *Version) HashCode() int {
 //line overload_beside_compare_to.kt:48:1
 func (v *Version) Equals(other any) bool {
 //line overload_beside_compare_to.kt:48:1
-	if v == other {
+	o, ok := other.(*Version)
 //line overload_beside_compare_to.kt:48:1
-		return true
-	}
-//line overload_beside_compare_to.kt:48:1
-	if !rt.Is[*Version](other) {
-//line overload_beside_compare_to.kt:48:1
-		return false
-	}
-//line overload_beside_compare_to.kt:48:1
-	_t1 := other.(*Version)
-//line overload_beside_compare_to.kt:48:1
-	if v.Major != _t1.Major {
-//line overload_beside_compare_to.kt:48:1
-		return false
-	}
-//line overload_beside_compare_to.kt:48:1
-	if v.Minor != _t1.Minor {
-//line overload_beside_compare_to.kt:48:1
-		return false
-	}
-//line overload_beside_compare_to.kt:48:1
-	return true
+	return ok && (v == o || v.Major == o.Major && v.Minor == o.Minor)
 }
 
 //line overload_beside_compare_to.kt:54:1
@@ -406,16 +386,7 @@ func (l Level) CompareTo_String(s string) int {
 //line overload_beside_compare_to.kt:56:1
 func LevelValueOf(name string) Level {
 //line overload_beside_compare_to.kt:56:1
-	switch name {
-	case "LOW":
-//line overload_beside_compare_to.kt:56:1
-		return LevelLow
-	case "HIGH":
-//line overload_beside_compare_to.kt:56:1
-		return LevelHigh
-	}
-//line overload_beside_compare_to.kt:56:1
-	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
+	return Level(rt.EnumOrdinal(levelNames[:], name, "Level"))
 }
 
 //line overload_beside_compare_to.kt:62:1
@@ -607,17 +578,13 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line overload_beside_compare_to.kt:113:16
-	_t2 := ps[0]
+	best_1 := ps[0].N
 //line overload_beside_compare_to.kt:113:16
-	best_1 := _t2.N
+	_t2 := len(ps)
 //line overload_beside_compare_to.kt:113:16
-	_t3 := len(ps)
+	for i_1 := 1; i_1 < _t2; i_1++ {
 //line overload_beside_compare_to.kt:113:16
-	for i_1 := 1; i_1 < _t3; i_1++ {
-//line overload_beside_compare_to.kt:113:16
-		_t4 := ps[i_1]
-//line overload_beside_compare_to.kt:113:16
-		v := _t4.N
+		v := ps[i_1].N
 //line overload_beside_compare_to.kt:113:16
 		if v > best_1 {
 //line overload_beside_compare_to.kt:113:16
@@ -660,11 +627,11 @@ func main() {
 	fmt.Println(NewP(1).CompareTo_String("x"))
 //line overload_beside_compare_to.kt:119:5
 	qs := []*Q{NewQ(1), NewQ(3), NewQ(2)}
-	_t5 := rt.Sorted(qs)
+	_t3 := rt.Sorted(qs)
 //line overload_beside_compare_to.kt:120:25
-	result_3 := make([]int, 0, len(_t5))
+	result_3 := make([]int, 0, len(_t3))
 //line overload_beside_compare_to.kt:120:25
-	for _, it := range _t5 {
+	for _, it := range _t3 {
 //line overload_beside_compare_to.kt:120:25
 		result_3 = append(result_3, it.N)
 	}
@@ -691,17 +658,13 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line overload_beside_compare_to.kt:122:16
-	_t6 := qs[0]
+	best_3 := qs[0].N
 //line overload_beside_compare_to.kt:122:16
-	best_3 := _t6.N
+	_t4 := len(qs)
 //line overload_beside_compare_to.kt:122:16
-	_t7 := len(qs)
+	for i_2 := 1; i_2 < _t4; i_2++ {
 //line overload_beside_compare_to.kt:122:16
-	for i_2 := 1; i_2 < _t7; i_2++ {
-//line overload_beside_compare_to.kt:122:16
-		_t8 := qs[i_2]
-//line overload_beside_compare_to.kt:122:16
-		v := _t8.N
+		v := qs[i_2].N
 //line overload_beside_compare_to.kt:122:16
 		if v > best_3 {
 //line overload_beside_compare_to.kt:122:16
@@ -745,11 +708,11 @@ func main() {
 	fmt.Println(NewQ(1).CompareTo_None())
 //line overload_beside_compare_to.kt:129:5
 	bs := []Base{NewSub(1), NewBase(3), NewSub(2)}
-	_t9 := rt.Sorted(bs)
+	_t5 := rt.Sorted(bs)
 //line overload_beside_compare_to.kt:130:25
-	result_6 := make([]int, 0, len(_t9))
+	result_6 := make([]int, 0, len(_t5))
 //line overload_beside_compare_to.kt:130:25
-	for _, it := range _t9 {
+	for _, it := range _t5 {
 //line overload_beside_compare_to.kt:130:25
 		result_6 = append(result_6, it.N())
 	}
@@ -759,11 +722,11 @@ func main() {
 	fmt.Println(NewSub(1).CompareTo_String("ab"))
 //line overload_beside_compare_to.kt:134:5
 	rs := []*Ranked{NewRanked(2), NewRanked(1)}
-	_t10 := rt.Sorted(rs)
+	_t6 := rt.Sorted(rs)
 //line overload_beside_compare_to.kt:135:25
-	result_7 := make([]int, 0, len(_t10))
+	result_7 := make([]int, 0, len(_t6))
 //line overload_beside_compare_to.kt:135:25
-	for _, it := range _t10 {
+	for _, it := range _t6 {
 //line overload_beside_compare_to.kt:135:25
 		result_7 = append(result_7, it.N())
 	}
@@ -776,11 +739,11 @@ func main() {
 	fmt.Println(named.CompareTo_String("a"))
 //line overload_beside_compare_to.kt:142:5
 	ws := []*Word{NewWord("abc"), NewWord("a")}
-	_t11 := rt.Sorted(ws)
+	_t7 := rt.Sorted(ws)
 //line overload_beside_compare_to.kt:143:25
-	result_8 := make([]string, 0, len(_t11))
+	result_8 := make([]string, 0, len(_t7))
 //line overload_beside_compare_to.kt:143:25
-	for _, it := range _t11 {
+	for _, it := range _t7 {
 //line overload_beside_compare_to.kt:143:25
 		result_8 = append(result_8, it.S)
 	}
@@ -795,11 +758,11 @@ func main() {
 	fmt.Println(int(LevelLow)-int(LevelHigh) < 0)
 	fmt.Println(rt.ToString(rt.SortedOrdered([]Level{LevelHigh, LevelLow})))
 //line overload_beside_compare_to.kt:153:49
-	_t12 := rt.Sorted([]*Box[string]{NewBox("b"), NewBox("a")})
+	_t8 := rt.Sorted([]*Box[string]{NewBox("b"), NewBox("a")})
 //line overload_beside_compare_to.kt:153:49
-	result_9 := make([]string, 0, len(_t12))
+	result_9 := make([]string, 0, len(_t8))
 //line overload_beside_compare_to.kt:153:49
-	for _, it := range _t12 {
+	for _, it := range _t8 {
 //line overload_beside_compare_to.kt:153:49
 		result_9 = append(result_9, it.V)
 	}
@@ -808,24 +771,24 @@ func main() {
 	fmt.Println(Largest([]*Box[int]{NewBox(1), NewBox(2)}).V)
 	fmt.Println(NewBox(1).CompareTo_Any(5))
 //line overload_beside_compare_to.kt:157:15
-	_t13 := NewRange(3).Iterator()
+	_t9 := NewRange(3).Iterator()
 //line overload_beside_compare_to.kt:157:5
-	for _t13.HasNext() {
+	for _t9.HasNext() {
 //line overload_beside_compare_to.kt:157:10
-		i := _t13.Next()
+		i := _t9.Next()
 //line overload_beside_compare_to.kt:157:25
 		fmt.Print(strconv.Itoa(i) + " ")
 	}
 //line overload_beside_compare_to.kt:158:22
-	var _t14 rt.Iterable[int] = NewRange(4)
+	var _t10 rt.Iterable[int] = NewRange(4)
 //line overload_beside_compare_to.kt:158:22
 	result_10 := []int{}
 //line overload_beside_compare_to.kt:158:22
-	_t15 := _t14.Iterator()
+	_t11 := _t10.Iterator()
 //line overload_beside_compare_to.kt:158:22
-	for _t15.HasNext() {
+	for _t11.HasNext() {
 //line overload_beside_compare_to.kt:158:22
-		it := _t15.Next()
+		it := _t11.Next()
 //line overload_beside_compare_to.kt:158:22
 		result_10 = append(result_10, it)
 	}
@@ -838,13 +801,13 @@ func main() {
 	r := NewRes("a")
 	r.Close()
 	NewRes("b").Close_String("done")
-	_t16 := []string{"ccc", "a", "bb"}
+	_t12 := []string{"ccc", "a", "bb"}
 //line overload_beside_compare_to.kt:166:38
-	_t17 := NewByLength()
+	_t13 := NewByLength()
 //line overload_beside_compare_to.kt:166:38
-	result_11 := append([]string{}, _t16...)
+	result_11 := append([]string{}, _t12...)
 //line overload_beside_compare_to.kt:166:38
-	slices.SortStableFunc(result_11, _t17.Compare)
+	slices.SortStableFunc(result_11, _t13.Compare)
 //line overload_beside_compare_to.kt:166:5
 	fmt.Println(rt.ToString(result_11))
 	fmt.Println(NewByLength().Compare_String_Int("abc", 1))

@@ -92,44 +92,30 @@ func main() {
 //line go_nonnull_stdlib.kt:64:26
 		result = append(result, it.Name())
 	}
-//line go_nonnull_stdlib.kt:64:44
-	result_1 := ""
-//line go_nonnull_stdlib.kt:64:44
-	_t5 := len(result)
-//line go_nonnull_stdlib.kt:64:44
-	for i := 0; i < _t5; i++ {
-//line go_nonnull_stdlib.kt:64:44
-		if i > 0 {
-//line go_nonnull_stdlib.kt:64:44
-			result_1 += ","
-		}
-//line go_nonnull_stdlib.kt:64:44
-		result_1 += result[i]
-	}
 //line go_nonnull_stdlib.kt:64:5
-	fmt.Println(result_1)
+	fmt.Println(strings.Join(result, ","))
 	rt.Check(os.RemoveAll(dir))
 //line go_nonnull_stdlib.kt:68:5
 	req := httptest.NewRequest("POST", "/items?limit=5", strings.NewReader("hello world"))
-	_t6 := rt.NonNil(req.URL, "http.Request.URL").Path + " "
+	_t5 := rt.NonNil(req.URL, "http.Request.URL").Path + " "
 //line go_nonnull_stdlib.kt:69:5
-	fmt.Println(_t6 + rt.NonNil(req.URL, "http.Request.URL").Query().Get("limit"))
+	fmt.Println(_t5 + rt.NonNil(req.URL, "http.Request.URL").Query().Get("limit"))
 	rec := httptest.NewRecorder()
 	body := rt.ResultOfBytes(io.ReadAll(http.MaxBytesReader(rec, req.Body, 5)))
 	fmt.Println(body.IsFailure())
-	var _t7 rt.Throwable
+	var _t6 rt.Throwable
 //line go_nonnull_stdlib.kt:73:18
 	if body.IsFailure() {
 //line go_nonnull_stdlib.kt:73:18
-		_t7 = body.Exception()
+		_t6 = body.Exception()
 	}
 //line go_nonnull_stdlib.kt:73:37
-	var _t8 *string
+	var _t7 *string
 //line go_nonnull_stdlib.kt:73:37
-	if _t7 != nil {
+	if _t6 != nil {
 //line go_nonnull_stdlib.kt:73:37
-		_t8 = _t7.Message()
+		_t7 = _t6.Message()
 	}
 //line go_nonnull_stdlib.kt:73:5
-	fmt.Println(rt.StrString(_t8))
+	fmt.Println(rt.StrString(_t7))
 }

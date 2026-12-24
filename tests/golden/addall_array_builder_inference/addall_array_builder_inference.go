@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -174,7 +175,7 @@ func Widened(cs ...*Circle) []Shape {
 //line addall_array_builder_inference.kt:47:1
 func Names(xs []Shape) string {
 //line addall_array_builder_inference.kt:47:41
-	result := ""
+	joined := new(strings.Builder)
 //line addall_array_builder_inference.kt:47:41
 	_t1 := len(xs)
 //line addall_array_builder_inference.kt:47:41
@@ -182,15 +183,13 @@ func Names(xs []Shape) string {
 //line addall_array_builder_inference.kt:47:41
 		if i > 0 {
 //line addall_array_builder_inference.kt:47:41
-			result += ","
+			joined.WriteString(",")
 		}
 //line addall_array_builder_inference.kt:47:41
-		_t2 := xs[i]
-//line addall_array_builder_inference.kt:47:41
-		result += _t2.Name()
+		joined.WriteString(xs[i].Name())
 	}
 //line addall_array_builder_inference.kt:47:70
-	return result
+	return joined.String()
 }
 
 //line addall_array_builder_inference.kt:49:1

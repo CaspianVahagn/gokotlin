@@ -41,24 +41,9 @@ func (p *P) HashCode() int {
 //line pairs.kt:1:1
 func (p *P) Equals(other any) bool {
 //line pairs.kt:1:1
-	if p == other {
+	o, ok := other.(*P)
 //line pairs.kt:1:1
-		return true
-	}
-//line pairs.kt:1:1
-	if !rt.Is[*P](other) {
-//line pairs.kt:1:1
-		return false
-	}
-//line pairs.kt:1:1
-	_t1 := other.(*P)
-//line pairs.kt:1:1
-	if p.X != _t1.X {
-//line pairs.kt:1:1
-		return false
-	}
-//line pairs.kt:1:1
-	return true
+	return ok && (p == o || p.X == o.X)
 }
 
 //line pairs.kt:3:1
@@ -104,8 +89,8 @@ func main() {
 	p := &rt.Pair[int, int]{First: 1, Second: 2}
 	fmt.Println(rt.ToString(p))
 	fmt.Println(rt.ToString(&rt.Pair[int, string]{First: 1, Second: "x"}))
-	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}))
-	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 3}))
+	fmt.Println(rt.EqualsRef(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}))
+	fmt.Println(rt.EqualsRef(&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 3}))
 	fmt.Println(p.First + p.Second)
 	fmt.Println(rt.ToString(rt.MakePair[string, int](Swap(&rt.Pair[int, string]{First: 3, Second: "three"}))))
 	fmt.Println(rt.ToString(rt.MakePair[int, int](MinMax([]int{4, 9, 2, 7}))))
@@ -113,7 +98,7 @@ func main() {
 	fmt.Println(rt.ToString(t))
 	fmt.Println(t.First)
 	fmt.Println(rt.FormatDouble(t.Third))
-	fmt.Println(rt.Equals(t, &rt.Triple[int, string, float64]{First: 1, Second: "two", Third: 3.0}))
+	fmt.Println(rt.EqualsRef(t, &rt.Triple[int, string, float64]{First: 1, Second: "two", Third: 3.0}))
 	first := p.First
 //line pairs.kt:31:5
 	fmt.Println(rt.ToString(&rt.Pair[int, int]{First: first, Second: 5}))
@@ -133,7 +118,7 @@ func main() {
 	fmt.Println("pair: " + rt.ToString(p))
 	nested := &rt.Pair[*rt.Pair[int, int], string]{First: &rt.Pair[int, int]{First: 1, Second: 2}, Second: "n"}
 	fmt.Println(rt.ToString(nested))
-	fmt.Println(rt.Equals(nested, &rt.Pair[*rt.Pair[int, int], string]{First: &rt.Pair[int, int]{First: 1, Second: 2}, Second: "n"}))
+	fmt.Println(rt.EqualsRef(nested, &rt.Pair[*rt.Pair[int, int], string]{First: &rt.Pair[int, int]{First: 1, Second: 2}, Second: "n"}))
 	n := &rt.Pair[int, *string]{First: 1, Second: nil}
 	fmt.Println(rt.ToString(n))
 	fmt.Println(rt.ToString(rt.MakePairOk[int, string](Find(2))))

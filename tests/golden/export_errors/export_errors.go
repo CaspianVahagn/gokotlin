@@ -55,9 +55,7 @@ func ParseUser(s string) (int, error) {
 
 //line export_errors.kt:12:1
 func verify(n int) {
-	_t1 := n > 0
-//line export_errors.kt:13:5
-	if !_t1 {
+	if n <= 0 {
 //line export_errors.kt:13:5
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("not positive: "+strconv.Itoa(n))), nil))
 	}
@@ -143,9 +141,7 @@ func NewCounter(n int) *Counter {
 
 //line export_errors.kt:33:5
 func (c *Counter) step(by int) int {
-	_t1 := by > 0
-//line export_errors.kt:34:9
-	if !_t1 {
+	if by <= 0 {
 //line export_errors.kt:34:9
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("step must be positive")), nil))
 	}
@@ -156,9 +152,7 @@ func (c *Counter) step(by int) int {
 
 //line export_errors.kt:40:5
 func (c *Counter) reset() {
-	_t1 := c.N != 0
-//line export_errors.kt:41:9
-	if !_t1 {
+	if !(c.N != 0) {
 //line export_errors.kt:41:9
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("already zero")), nil))
 	}

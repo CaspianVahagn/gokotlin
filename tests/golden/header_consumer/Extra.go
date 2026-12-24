@@ -40,24 +40,9 @@ func (t *Tag) HashCode() int {
 //line ../../Extra.kt:6:1
 func (t *Tag) Equals(other any) bool {
 //line ../../Extra.kt:6:1
-	if t == other {
+	o, ok := other.(*Tag)
 //line ../../Extra.kt:6:1
-		return true
-	}
-//line ../../Extra.kt:6:1
-	if !rt.Is[*Tag](other) {
-//line ../../Extra.kt:6:1
-		return false
-	}
-//line ../../Extra.kt:6:1
-	_t1 := other.(*Tag)
-//line ../../Extra.kt:6:1
-	if t.Name != _t1.Name {
-//line ../../Extra.kt:6:1
-		return false
-	}
-//line ../../Extra.kt:6:1
-	return true
+	return ok && (t == o || t.Name == o.Name)
 }
 
 //line ../../Extra.kt:6:1

@@ -234,7 +234,7 @@ public inline fun <T> assertContentEquals(expected: Iterable<T>, actual: Iterabl
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun <T> assertContentEquals(expected: Array<T>, actual: Array<T>) {
+public inline fun <T> assertContentEquals(expected: Array<out T>, actual: Array<out T>) {
     if (!(expected contentEquals actual)) {
         throw AssertionError(arrayDifference(expected.asList(), actual.asList()))
     }
@@ -294,7 +294,7 @@ public inline fun <T> assertContentEquals(expected: Iterable<T>, actual: Iterabl
 }
 
 /** Asserts that the elements of [actual] equal those of [expected], in order. */
-public inline fun <T> assertContentEquals(expected: Array<T>, actual: Array<T>, message: String?) {
+public inline fun <T> assertContentEquals(expected: Array<out T>, actual: Array<out T>, message: String?) {
     if (!(expected contentEquals actual)) {
         throw AssertionError(messagePrefix(message) + arrayDifference(expected.asList(), actual.asList()))
     }
@@ -352,6 +352,55 @@ public fun <T> iterableDifference(expected: List<T>, actual: List<T>): String
 @Suppress("NON_MEMBER_FUNCTION_NO_BODY")
 public fun <T> arrayDifference(expected: List<T>, actual: List<T>): String
 
+/** Asserts that [iterable] contains [element] (P-466). */
+public inline fun <T> assertContains(iterable: Iterable<T>, element: T, message: String? = null) {
+    if (!iterable.any { it == element }) {
+        throw AssertionError(messagePrefix(message) + "Expected the collection to contain the element.\nCollection <" + iterable + ">, element <" + element + ">.")
+    }
+}
+
+/** Asserts that [set] contains [element] (a `Set` is no `Iterable` in Go) (P-466). */
+public inline fun <T> assertContains(set: Set<T>, element: T, message: String? = null) {
+    if (!(element in set)) {
+        throw AssertionError(messagePrefix(message) + "Expected the collection to contain the element.\nCollection <" + set + ">, element <" + element + ">.")
+    }
+}
+
+/** Asserts that [sequence] contains [element]; the sequence is read up to it (P-466). */
+public inline fun <T> assertContains(sequence: Sequence<T>, element: T, message: String? = null) {
+    if (!(element in sequence)) {
+        throw AssertionError(messagePrefix(message) + "Expected the sequence to contain the element.\nElement <" + element + ">.")
+    }
+}
+
+/** Asserts that [array] (a `vararg` too) contains [element] (P-466). */
+public inline fun <T> assertContains(array: Array<out T>, element: T, message: String? = null) {
+    if (!(element in array)) {
+        throw AssertionError(messagePrefix(message) + "Expected the array to contain the element.\nArray <" + array.contentToString() + ">, element <" + element + ">.")
+    }
+}
+
+/** Asserts that [map] has [key] (P-466). */
+public inline fun <K, V> assertContains(map: Map<K, V>, key: K, message: String? = null) {
+    if (!(map.containsKey(key))) {
+        throw AssertionError(messagePrefix(message) + "Expected the map to contain the key.\nMap <" + map + ">, key <" + key + ">.")
+    }
+}
+
+/** Asserts that [charSequence] contains [char] (P-466). */
+public inline fun assertContains(charSequence: CharSequence, char: Char, message: String? = null) {
+    if (!(charSequence.toString().contains(char))) {
+        throw AssertionError(messagePrefix(message) + "Expected the char sequence to contain the char.\nCharSequence <" + charSequence.toString() + ">, char <" + char + ">.")
+    }
+}
+
+/** Asserts that [charSequence] contains the text [other] (P-466). */
+public inline fun assertContains(charSequence: CharSequence, other: CharSequence, message: String? = null) {
+    if (!(charSequence.toString().contains(other.toString()))) {
+        throw AssertionError(messagePrefix(message) + "Expected the char sequence to contain the substring.\nCharSequence <" + charSequence.toString() + ">, substring <" + other.toString() + ">.")
+    }
+}
+
 /** Fails for two operands of `assertContentEquals` of which exactly one is null (the messages of kotlin.test); [expected] and [actual] are their texts. */
 public inline fun failNullContents(typeName: String, expected: String?, actual: String?, message: String?): Nothing =
     if (expected == null) throw AssertionError(messagePrefix(message) + "Expected <null> " + typeName + ", actual <" + actual + ">.")
@@ -367,7 +416,7 @@ public inline fun <T> assertContentEquals(expected: Iterable<T>?, actual: Iterab
 }
 
 /** As [assertContentEquals] for operands that may be null: two nulls are equal. */
-public inline fun <T> assertContentEquals(expected: Array<T>?, actual: Array<T>?, message: String? = null) {
+public inline fun <T> assertContentEquals(expected: Array<out T>?, actual: Array<out T>?, message: String? = null) {
     if (expected != null && actual != null) {
         assertContentEquals(expected, actual, message)
     } else if (expected != null || actual != null) {

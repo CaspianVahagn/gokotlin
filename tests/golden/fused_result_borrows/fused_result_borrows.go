@@ -146,9 +146,7 @@ func SharedField(xs []int) *Bag {
 	}
 //line fused_result_borrows.kt:39:5
 	bag := NewBag()
-	_t1 := bag.Items
-//line fused_result_borrows.kt:40:15
-	*_t1 = append(*_t1, result...)
+	*bag.Items = append(*bag.Items, result...)
 	result = append(result, 7)
 	return bag
 }

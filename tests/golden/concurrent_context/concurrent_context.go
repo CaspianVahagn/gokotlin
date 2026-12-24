@@ -83,19 +83,15 @@ func main() {
 //line concurrent_context.kt:41:11
 	}()
 	fmt.Println("timeout: " + Describe(timed))
-	_t3 := rt.Ptr(time.Now().Add(time.Hour * 1))
-//line concurrent_context.kt:43:5
-	dated, stopDated := context.WithDeadline(root, *_t3)
+	dated, stopDated := context.WithDeadline(root, time.Now().Add(time.Hour*1))
 	defer func() {
 //line concurrent_context.kt:44:13
 		stopDated()
 //line concurrent_context.kt:44:11
 	}()
 	fmt.Println("deadline: " + Describe(dated))
-//line concurrent_context.kt:48:23
-	_t4 := NewRequestId("req-7")
 //line concurrent_context.kt:48:5
-	withId := context.WithValue(root, RequestKey, _t4)
+	withId := context.WithValue(root, RequestKey, NewRequestId("req-7"))
 	fmt.Println("value: " + Describe(withId))
 	inner, stopInner := context.WithCancel(withId)
 	defer func() {

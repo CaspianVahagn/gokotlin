@@ -65,9 +65,7 @@ func main() {
 	defer rt.Uncaught()
 	b := NewOptionsBuilder()
 	b.Port = 1
-	_t1 := b.Limits
-//line builder_dsl_names.kt:24:18
-	_t1.MaxPayload = 2
+	b.Limits.MaxPayload = 2
 //line builder_dsl_names.kt:22:5
 	o := b.Build()
 //line builder_dsl_names.kt:26:5

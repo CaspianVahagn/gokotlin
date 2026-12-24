@@ -48,7 +48,5 @@ func main() {
 	fmt.Println(e.Sum())
 	p.Y += 1
 	fmt.Println(p.Y)
-	_t1 := NewVec(1, 2)
-//line scope_fns_class.kt:20:5
-	fmt.Println(_t1.Sum())
+	fmt.Println(NewVec(1, 2).Sum())
 }
