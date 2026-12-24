@@ -180,18 +180,39 @@
 <td>compare members: <code dir="auto">s.attr.any { it.value == "x" }</code>, <code dir="auto">indexOfFirst { }</code>, <code dir="auto">s.attr.map { it.value } == t.attr.map { it.value }</code></td>
 </tr>
 <tr>
-<td>an external test package: a test file that says <code dir="auto">package a_test</code></td>
-<td>not diagnosed yet: <code dir="auto">gokt test</code> stops with an internal error, because the generated Go does not type-check</td>
-<td>put the test in package <code dir="auto">a</code> itself, or in another package that imports <code dir="auto">a</code></td>
+<td>a test file of a Kotlin package whose name ends in <code dir="auto">_test</code></td>
+<td>an error: Go reads the suffix as an external test package</td>
+<td>rename the package; for an external test package write <code dir="auto">@file:GoExternalTest</code></td>
+</tr>
+<tr>
+<td><code dir="auto">override val p: String?</code> of <code dir="auto">val p: Any?</code>; a member inherited from two supertypes with different types (P-480)</td>
+<td><code dir="auto">unsupported: override of property p with another Go type than the property it overrides (a covariant type; Go has no covariance)</code></td>
+<td>keep the type of the overridden member</td>
+</tr>
+<tr>
+<td><code dir="auto">override fun next(): Int?</code> of <code dir="auto">Source&lt;Int&gt;</code>’s <code dir="auto">fun next(): T?</code> (P-480)</td>
+<td><code dir="auto">unsupported: override of next, which the generic supertype declares with a </code>T?<code dir="auto"> ...</code></td>
+<td>declare <code dir="auto">fun next(): T</code> and implement <code dir="auto">Source&lt;Int?&gt;</code></td>
+</tr>
+<tr>
+<td>a <code dir="auto">U?</code> as the type argument of a <code dir="auto">T</code> with a bound (P-480)</td>
+<td><code dir="auto">unsupported: type argument U? for T of f, whose bound is Named? ...</code></td>
+<td>test it for null first</td>
+</tr>
+<tr>
+<td><code dir="auto">is</code> / <code dir="auto">as</code> of a function value, other than to <code dir="auto">Any</code> / <code dir="auto">Any?</code></td>
+<td>reported</td>
+<td>keep the function type</td>
 </tr>
 </tbody>
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="limits-listed-in-the-guide">Limits listed in the guide</h2><a class="sl-anchor-link" href="#limits-listed-in-the-guide"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Limits listed in the guide”</span></a></div>
 <ul>
 <li>Collections: no <code dir="auto">LinkedHashSet</code>, writable <code dir="auto">subList</code> (it is a read-only view), <code dir="auto">toSortedMap</code>, no nullable, array or collection-typed keys, no insertion order of maps and sets (except keys compared by <code dir="auto">equals</code>), no <code dir="auto">ConcurrentModificationException</code>.</li>
+<li>Arrays in an <code dir="auto">Any</code>, a <code dir="auto">Pair</code>, a value of a type parameter or a list inside a list: <code dir="auto">==</code> compares the elements (Kotlin: identity), and such an array equals a <code dir="auto">List</code> of the same elements. No diagnostic; accepted, see <a href="/gokotlin/guide/collections/#arrays">Arrays</a>.</li>
 <li>Strings: no <code dir="auto">Regex</code>, <code dir="auto">String.format</code>, <code dir="auto">split</code> with a <code dir="auto">limit</code>, <code dir="auto">ignoreCase</code> parameters.</li>
 <li>Sequences: no <code dir="auto">sequence { yield() }</code>, no <code dir="auto">iterator { }</code>, no custom <code dir="auto">Sequence</code> classes.</li>
-<li>Classes: no <code dir="auto">inner class</code>, no local classes, no delegated properties other than <code dir="auto">by lazy</code>, no companion object that extends a class, no covariant override results, no <code dir="auto">value class</code> with a <code dir="auto">var</code> property, a secondary constructor or a generic one, and no <code dir="auto">value class</code> over a function type; no context parameters.</li>
+<li>Classes: no <code dir="auto">inner class</code>, no local classes, no delegated properties other than <code dir="auto">by lazy</code>, no local <code dir="auto">by lazy</code> (use <code dir="auto">val x = lazy { }</code> and <code dir="auto">x.value</code>), no companion object that extends a class, no covariant override results, no <code dir="auto">value class</code> with a <code dir="auto">var</code> property, a secondary constructor or a generic one, and no <code dir="auto">value class</code> over a function type; no context parameters.</li>
 <li>Coroutines: no <code dir="auto">GlobalScope</code>, <code dir="auto">CoroutineScope(...)</code>, <code dir="auto">SharedFlow</code>, <code dir="auto">StateFlow</code>, <code dir="auto">Semaphore</code>, virtual time or <code dir="auto">runTest</code>; <code dir="auto">Channel.UNLIMITED</code> and <code dir="auto">Channel.CONFLATED</code>; callable references to suspend functions; a <code dir="auto">suspend operator fun</code>; <code dir="auto">delay(Duration)</code> (milliseconds only, Q263); <code dir="auto">joinAll(*array)</code> (spread; <code dir="auto">list.joinAll()</code> is supported); <code dir="auto">Mutex.lock()</code> is not cancellable (won’t fix, Q269).</li>
 <li>Testing: no parameterized tests, mocking, coverage or <code dir="auto">go test -bench</code>. Benchmarks and fuzz tests are not supported: a <code dir="auto">@Test</code> with a <code dir="auto">B</code> or <code dir="auto">F</code> parameter is a diagnostic, and so is a <code dir="auto">t</code> parameter of another type (see <a href="/gokotlin/interop/dsl/testing/">Testing with Go’s t</a>).</li>
 <li>Go interop: a named Go func type with several results, or with methods and an <code dir="auto">error</code> result, is a class that can be called, not a function type, so a Kotlin lambda is not converted to it (Q711).</li>

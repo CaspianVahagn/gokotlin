@@ -4,10 +4,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
-- P-485: the smallest negative `Double` and `Float` print as in Kotlin (`-4.9E-324`, `-1.4E-45`; was `-5.0E-324`, `-1.0E-45`); formatting a `Double` / `Float` is also about 30 % faster.
-- P-479: a constant expression that Go rejects (overflow, narrowing, unsigned negative, infinite or NaN result, slice bounds out of order) is evaluated with Kotlin's rules or fails at run time, instead of Go that does not compile; a `const val` shift uses the low 6 bits of its count (`1L shl 64` was `0`), `for (i in x..CONST_MAX)` of a `const val` end no longer loops forever, and a negative array size throws `IllegalArgumentException`.
-- P-482: an integer `/` or `%` that can throw is evaluated before the calls behind it in the same statement, as in Kotlin.
-- P-483: `@file:GoBuild`: key structs, erased interfaces and default-argument helpers that only a later variant uses are made; a shared file whose Go would depend on the variant is an error (was: Go that does not build, or the other variant's default); a library header that cannot write a hidden package name says so; an error in the standard library's sources is printed.
+## v0.19.0-alpha (2026-12-24)
+
+Readable and typed Go, and results that agree with Kotlin. The generated Go of `nats-gokt`, `gokt-mqqt`, `goktmark` and other projects was read line by line: data classes compare and hash by their static types, there are fewer temporaries, enums are shorter and `joinToString` is linear. Every silently wrong result and every case of Go that does not compile that was found on the way is fixed: equality of collections with different element types, null function values, the order of evaluation, constant expressions, members of generic classes. One silent difference is accepted and documented: an array whose type is hidden (in an `Any`, a `Pair`, a list in a list) is compared by its elements (P-486, Won't fix list).
+
+**Before you update:**
+
+- Stdlib functions throw for arguments that Kotlin rejects: `coerceIn` with an empty range (P-474), a negative count of `take`, `drop`, `repeat`, `padStart` and others (P-484). Look for computed limits such as `i.coerceIn(0, list.size - 1)` of an empty list.
+- Generated code needs `rt` of the same version: raise `github.com/CaspianVahagn/gokotlin/rt` in `go.mod` together with the compiler and generate again.
+- A `List` view of a `MutableList` taken before `clear()` can read zero values (P-477). Take a copy with `toList()`.
+- Measured with `nats-gokt`: publishing 16 byte messages is about 4 % slower than with 0.18.0-alpha (8.1 instead of 8.4 million messages per second), 128 byte messages are not measurably different.
 
 ### Changed (breaking first)
 
@@ -30,6 +36,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-479: a constant expression that Go rejects (overflow, narrowing, unsigned negative, infinite or NaN result, slice bounds out of order) is evaluated with Kotlin's rules or fails at run time, instead of Go that does not compile; a `const val` shift uses the low 6 bits of its count (`1L shl 64` was `0`), `for (i in x..CONST_MAX)` of a `const val` end no longer loops forever, and a negative array size throws `IllegalArgumentException`.
+- P-482: an integer `/` or `%` that can throw is evaluated before the calls behind it in the same statement, as in Kotlin.
+- P-483: `@file:GoBuild`: key structs, erased interfaces and default-argument helpers that only a later variant uses are made; a shared file whose Go would depend on the variant is an error (was: Go that does not build, or the other variant's default); a library header that cannot write a hidden package name says so; an error in the standard library's sources is printed.
+- P-485: the smallest negative `Double` and `Float` print as in Kotlin (`-4.9E-324`, `-1.4E-45`; was `-5.0E-324`, `-1.0E-45`); formatting a `Double` / `Float` is also about 30 % faster.
 - P-488 (Q1230, Q1231): an inline function that returns `null` for constant arguments, compared with `null` (`==`, `===`, `when`, `is`), with another such call, or given to `!!` or a string template, is Go that compiles; the branch this decides is dropped. Also `null == null`, a lambda `val` compared with `null`, a non-null `String` compared with `null`, and an inline function whose `return null` / `return` is decided, with code after it.
 - P-481 (was silently wrong, Q1162, Q1185, Q1186): two lists, sets or maps are equal when their elements are, whatever their static element types (`List<Int>` and `List<Int?>`, `List<Any>`, also nested, in a `Map`, a data class or an `Any`), and two instances of a generic data class (`Box<Int>`, `Box<Any>`) too. A hand-written `equals` gets the value of a nullable type parameter value, not its box. Arrays as elements compare by identity, the entries of a map as a set. `List<UByte>` prints and compares unsigned, `UByte` / `UShort` hash as in Kotlin, a `Pair` with a list hashes it (was 0). New: `Any?.hashCode()`.
 - P-481 (Q1220): `for (x: Int? in ints)` and `assertContentEquals(ints, nullableInts)` (a loop variable with a wider type than the elements) generated Go that did not compile.
