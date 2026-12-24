@@ -1467,12 +1467,11 @@ func ReadinessSummary(findings []*Finding, limit int) []string {
 	}
 //line ../../../src/main/kotlin/Readiness.kt:529:5
 	lines := []string{}
+	rt.CheckElementCount(limit)
+//line ../../../src/main/kotlin/Readiness.kt:530:24
 	var end int
 //line ../../../src/main/kotlin/Readiness.kt:530:24
-	if limit < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:530:24
-		end = 0
-	} else if limit < len(problems) {
+	if limit < len(problems) {
 //line ../../../src/main/kotlin/Readiness.kt:530:24
 		end = limit
 	} else {

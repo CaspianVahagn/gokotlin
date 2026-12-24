@@ -70,7 +70,15 @@ func main() {
 	}
 //line inline_constant_conditions.kt:25:5
 	fmt.Println(rt.ToString(result_1))
-	end_1 := 0
+	var end_1 int
+//line inline_constant_conditions.kt:26:16
+	if 0 < len(xs) {
+//line inline_constant_conditions.kt:26:16
+		end_1 = 0
+	} else {
+//line inline_constant_conditions.kt:26:16
+		end_1 = len(xs)
+	}
 //line inline_constant_conditions.kt:26:16
 	result_2 := make([]int, 0, end_1)
 //line inline_constant_conditions.kt:26:16
@@ -106,12 +114,11 @@ func main() {
 	fmt.Println("other")
 //line inline_constant_conditions.kt:34:5
 	n := len(args)
+	rt.CheckElementCount(n)
+//line inline_constant_conditions.kt:35:16
 	var start_2 int
 //line inline_constant_conditions.kt:35:16
-	if n < 0 {
-//line inline_constant_conditions.kt:35:16
-		start_2 = 0
-	} else if n < len(xs) {
+	if n < len(xs) {
 //line inline_constant_conditions.kt:35:16
 		start_2 = n
 	} else {
@@ -129,12 +136,11 @@ func main() {
 	}
 //line inline_constant_conditions.kt:35:5
 	fmt.Println(rt.ToString(result_4))
+	rt.CheckElementCount(n)
+//line inline_constant_conditions.kt:36:16
 	var end_2 int
 //line inline_constant_conditions.kt:36:16
-	if n < 0 {
-//line inline_constant_conditions.kt:36:16
-		end_2 = 0
-	} else if n < len(xs) {
+	if n < len(xs) {
 //line inline_constant_conditions.kt:36:16
 		end_2 = n
 	} else {

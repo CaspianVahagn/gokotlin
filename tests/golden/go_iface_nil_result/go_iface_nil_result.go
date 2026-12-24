@@ -160,13 +160,7 @@ func Send(client *http.Client, url string) (result string) {
 //line go_iface_nil_result.kt:54:9
 				_t2 := e.Err().Error()
 //line go_iface_nil_result.kt:54:9
-				if false {
-//line go_iface_nil_result.kt:54:22
-					result = ""
-				} else {
-//line go_iface_nil_result.kt:54:9
-					result = _t2
-				}
+				result = _t2
 			default:
 //line go_iface_nil_result.kt:51:5
 				panic(_t1)

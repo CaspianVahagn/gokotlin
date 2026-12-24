@@ -305,12 +305,11 @@ func main() {
 //line string_api_more.kt:31:19
 	count_1 := big
 //line string_api_more.kt:31:19
+	rt.CheckCharCount(count_1)
+//line string_api_more.kt:31:19
 	var _t20 string
 //line string_api_more.kt:31:19
-	if count_1 <= 0 {
-//line string_api_more.kt:31:19
-		_t20 = ""
-	} else if count_1 < len(text_19) {
+	if count_1 < len(text_19) {
 //line string_api_more.kt:31:19
 		_t20 = text_19[0:count_1]
 	} else {
@@ -321,14 +320,13 @@ func main() {
 	fmt.Println(_t20)
 	text_20 := hello
 //line string_api_more.kt:32:19
-	count_2 := neg
+	count_2 := neg + 3
+//line string_api_more.kt:32:19
+	rt.CheckCharCount(count_2)
 //line string_api_more.kt:32:19
 	var _t21 string
 //line string_api_more.kt:32:19
-	if count_2 <= 0 {
-//line string_api_more.kt:32:19
-		_t21 = ""
-	} else if count_2 < len(text_20) {
+	if count_2 < len(text_20) {
 //line string_api_more.kt:32:19
 		_t21 = text_20[0:count_2]
 	} else {
@@ -356,12 +354,11 @@ func main() {
 //line string_api_more.kt:34:19
 	count_4 := big
 //line string_api_more.kt:34:19
+	rt.CheckCharCount(count_4)
+//line string_api_more.kt:34:19
 	var _t23 string
 //line string_api_more.kt:34:19
-	if count_4 <= 0 {
-//line string_api_more.kt:34:19
-		_t23 = text_22
-	} else if count_4 < len(text_22) {
+	if count_4 < len(text_22) {
 //line string_api_more.kt:34:19
 		_t23 = text_22[count_4:]
 	} else {
@@ -372,14 +369,13 @@ func main() {
 	fmt.Println(len(_t23))
 	text_23 := hello
 //line string_api_more.kt:35:19
-	count_5 := neg
+	count_5 := neg + 3
+//line string_api_more.kt:35:19
+	rt.CheckCharCount(count_5)
 //line string_api_more.kt:35:19
 	var _t24 string
 //line string_api_more.kt:35:19
-	if count_5 <= 0 {
-//line string_api_more.kt:35:19
-		_t24 = text_23
-	} else if count_5 < len(text_23) {
+	if count_5 < len(text_23) {
 //line string_api_more.kt:35:19
 		_t24 = text_23[count_5:]
 	} else {

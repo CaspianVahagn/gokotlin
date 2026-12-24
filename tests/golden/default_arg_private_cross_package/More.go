@@ -39,12 +39,11 @@ func (b *Box[T]) Take(n int) []T {
 //line ../More.kt:13:47
 	_t1 := b.Items
 //line ../More.kt:13:47
+	rt.CheckElementCount(n)
+//line ../More.kt:13:47
 	var end int
 //line ../More.kt:13:47
-	if n < 0 {
-//line ../More.kt:13:47
-		end = 0
-	} else if n < len(_t1) {
+	if n < len(_t1) {
 //line ../More.kt:13:47
 		end = n
 	} else {

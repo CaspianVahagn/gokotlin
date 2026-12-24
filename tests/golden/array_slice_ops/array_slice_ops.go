@@ -53,19 +53,14 @@ func main() {
 	}
 //line array_slice_ops.kt:5:5
 	fmt.Println(rt.ToString(result_1))
-	_t2 := len(args) - 1
-//line array_slice_ops.kt:6:18
 	var end_1 int
 //line array_slice_ops.kt:6:18
-	if _t2 < 0 {
+	if 1 < len(args) {
 //line array_slice_ops.kt:6:18
-		end_1 = 0
-	} else if _t2 < len(args) {
-//line array_slice_ops.kt:6:18
-		end_1 = _t2
+		end_1 = len(args) - 1
 	} else {
 //line array_slice_ops.kt:6:18
-		end_1 = len(args)
+		end_1 = 0
 	}
 //line array_slice_ops.kt:6:18
 	result_2 := make([]string, 0, end_1)
@@ -76,26 +71,21 @@ func main() {
 	}
 //line array_slice_ops.kt:6:5
 	fmt.Println(rt.ToString(result_2))
-	_t3 := len(args) - 1
-//line array_slice_ops.kt:7:18
 	var start_1 int
 //line array_slice_ops.kt:7:18
-	if _t3 < 0 {
+	if 1 < len(args) {
 //line array_slice_ops.kt:7:18
-		start_1 = 0
-	} else if _t3 < len(args) {
-//line array_slice_ops.kt:7:18
-		start_1 = _t3
+		start_1 = len(args) - 1
 	} else {
 //line array_slice_ops.kt:7:18
-		start_1 = len(args)
+		start_1 = 0
 	}
 //line array_slice_ops.kt:7:18
 	result_3 := make([]string, 0, len(args)-start_1)
 //line array_slice_ops.kt:7:18
-	_t4 := len(args)
+	_t2 := len(args)
 //line array_slice_ops.kt:7:18
-	for i := start_1; i < _t4; i++ {
+	for i := start_1; i < _t2; i++ {
 //line array_slice_ops.kt:7:18
 		result_3 = append(result_3, args[i])
 	}
@@ -115,9 +105,9 @@ func main() {
 //line array_slice_ops.kt:10:19
 	result_4 := make([]string, 0, len(names)-start_2)
 //line array_slice_ops.kt:10:19
-	_t5 := len(names)
+	_t3 := len(names)
 //line array_slice_ops.kt:10:19
-	for i := start_2; i < _t5; i++ {
+	for i := start_2; i < _t3; i++ {
 //line array_slice_ops.kt:10:19
 		result_4 = append(result_4, names[i])
 	}
@@ -141,19 +131,14 @@ func main() {
 	}
 //line array_slice_ops.kt:11:5
 	fmt.Println(rt.ToString(result_5))
-	_t6 := len(names) - 1
-//line array_slice_ops.kt:12:19
 	var end_3 int
 //line array_slice_ops.kt:12:19
-	if _t6 < 0 {
+	if 1 < len(names) {
 //line array_slice_ops.kt:12:19
-		end_3 = 0
-	} else if _t6 < len(names) {
-//line array_slice_ops.kt:12:19
-		end_3 = _t6
+		end_3 = len(names) - 1
 	} else {
 //line array_slice_ops.kt:12:19
-		end_3 = len(names)
+		end_3 = 0
 	}
 //line array_slice_ops.kt:12:19
 	result_6 := make([]string, 0, end_3)
@@ -164,26 +149,21 @@ func main() {
 	}
 //line array_slice_ops.kt:12:5
 	fmt.Println(rt.ToString(result_6))
-	_t7 := len(names) - 2
-//line array_slice_ops.kt:13:19
 	var start_3 int
 //line array_slice_ops.kt:13:19
-	if _t7 < 0 {
+	if 2 < len(names) {
 //line array_slice_ops.kt:13:19
-		start_3 = 0
-	} else if _t7 < len(names) {
-//line array_slice_ops.kt:13:19
-		start_3 = _t7
+		start_3 = len(names) - 2
 	} else {
 //line array_slice_ops.kt:13:19
-		start_3 = len(names)
+		start_3 = 0
 	}
 //line array_slice_ops.kt:13:19
 	result_7 := make([]string, 0, len(names)-start_3)
 //line array_slice_ops.kt:13:19
-	_t8 := len(names)
+	_t4 := len(names)
 //line array_slice_ops.kt:13:19
-	for i := start_3; i < _t8; i++ {
+	for i := start_3; i < _t4; i++ {
 //line array_slice_ops.kt:13:19
 		result_7 = append(result_7, names[i])
 	}
@@ -201,34 +181,29 @@ func main() {
 //line array_slice_ops.kt:14:19
 	result_8 := make([]string, 0, len(names)-start_4)
 //line array_slice_ops.kt:14:19
-	_t9 := len(names)
+	_t5 := len(names)
 //line array_slice_ops.kt:14:19
-	for i := start_4; i < _t9; i++ {
+	for i := start_4; i < _t5; i++ {
 //line array_slice_ops.kt:14:19
 		result_8 = append(result_8, names[i])
 	}
 //line array_slice_ops.kt:14:5
 	fmt.Println(rt.ToString(result_8))
-	_t10 := len(names) - -1
-//line array_slice_ops.kt:15:19
 	var start_5 int
 //line array_slice_ops.kt:15:19
-	if _t10 < 0 {
+	if 0 < len(names) {
 //line array_slice_ops.kt:15:19
-		start_5 = 0
-	} else if _t10 < len(names) {
-//line array_slice_ops.kt:15:19
-		start_5 = _t10
+		start_5 = len(names) - 0
 	} else {
 //line array_slice_ops.kt:15:19
-		start_5 = len(names)
+		start_5 = 0
 	}
 //line array_slice_ops.kt:15:19
 	result_9 := make([]string, 0, len(names)-start_5)
 //line array_slice_ops.kt:15:19
-	_t11 := len(names)
+	_t6 := len(names)
 //line array_slice_ops.kt:15:19
-	for i := start_5; i < _t11; i++ {
+	for i := start_5; i < _t6; i++ {
 //line array_slice_ops.kt:15:19
 		result_9 = append(result_9, names[i])
 	}
@@ -246,22 +221,22 @@ func main() {
 	}
 //line array_slice_ops.kt:17:5
 	fmt.Println(names[len(names)-1])
-	var _t12 *string
+	var _t7 *string
 //line array_slice_ops.kt:18:19
 	if len(names) != 0 {
 //line array_slice_ops.kt:18:19
-		_t12 = rt.Ptr(names[0])
+		_t7 = rt.Ptr(names[0])
 	}
 //line array_slice_ops.kt:18:5
-	fmt.Println(rt.StrString(_t12))
-	var _t13 *string
+	fmt.Println(rt.StrString(_t7))
+	var _t8 *string
 //line array_slice_ops.kt:19:19
 	if len(names) != 0 {
 //line array_slice_ops.kt:19:19
-		_t13 = rt.Ptr(names[len(names)-1])
+		_t8 = rt.Ptr(names[len(names)-1])
 	}
 //line array_slice_ops.kt:19:5
-	fmt.Println(rt.StrString(_t13))
+	fmt.Println(rt.StrString(_t8))
 //line array_slice_ops.kt:21:5
 	nums := []int{10, 20, 30, 40, 50}
 	var start_6 int
@@ -276,15 +251,23 @@ func main() {
 //line array_slice_ops.kt:22:18
 	result_10 := make([]int, 0, len(nums)-start_6)
 //line array_slice_ops.kt:22:18
-	_t14 := len(nums)
+	_t9 := len(nums)
 //line array_slice_ops.kt:22:18
-	for i := start_6; i < _t14; i++ {
+	for i := start_6; i < _t9; i++ {
 //line array_slice_ops.kt:22:18
 		result_10 = append(result_10, nums[i])
 	}
 //line array_slice_ops.kt:22:5
 	fmt.Println(rt.ToString(result_10))
-	end_4 := 0
+	var end_4 int
+//line array_slice_ops.kt:23:18
+	if 0 < len(nums) {
+//line array_slice_ops.kt:23:18
+		end_4 = 0
+	} else {
+//line array_slice_ops.kt:23:18
+		end_4 = len(nums)
+	}
 //line array_slice_ops.kt:23:18
 	result_11 := make([]int, 0, end_4)
 //line array_slice_ops.kt:23:18
@@ -294,19 +277,14 @@ func main() {
 	}
 //line array_slice_ops.kt:23:5
 	fmt.Println(rt.ToString(result_11))
-	_t15 := len(nums) - 2
-//line array_slice_ops.kt:24:18
 	var end_5 int
 //line array_slice_ops.kt:24:18
-	if _t15 < 0 {
+	if 2 < len(nums) {
 //line array_slice_ops.kt:24:18
-		end_5 = 0
-	} else if _t15 < len(nums) {
-//line array_slice_ops.kt:24:18
-		end_5 = _t15
+		end_5 = len(nums) - 2
 	} else {
 //line array_slice_ops.kt:24:18
-		end_5 = len(nums)
+		end_5 = 0
 	}
 //line array_slice_ops.kt:24:18
 	result_12 := make([]int, 0, end_5)
@@ -317,26 +295,21 @@ func main() {
 	}
 //line array_slice_ops.kt:24:5
 	fmt.Println(rt.ToString(result_12))
-	_t16 := len(nums) - 2
-//line array_slice_ops.kt:25:18
 	var start_7 int
 //line array_slice_ops.kt:25:18
-	if _t16 < 0 {
+	if 2 < len(nums) {
 //line array_slice_ops.kt:25:18
-		start_7 = 0
-	} else if _t16 < len(nums) {
-//line array_slice_ops.kt:25:18
-		start_7 = _t16
+		start_7 = len(nums) - 2
 	} else {
 //line array_slice_ops.kt:25:18
-		start_7 = len(nums)
+		start_7 = 0
 	}
 //line array_slice_ops.kt:25:18
 	result_13 := make([]int, 0, len(nums)-start_7)
 //line array_slice_ops.kt:25:18
-	_t17 := len(nums)
+	_t10 := len(nums)
 //line array_slice_ops.kt:25:18
-	for i := start_7; i < _t17; i++ {
+	for i := start_7; i < _t10; i++ {
 //line array_slice_ops.kt:25:18
 		result_13 = append(result_13, nums[i])
 	}
@@ -347,32 +320,32 @@ func main() {
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line array_slice_ops.kt:26:18
-	_t18 := nums[0]
+	_t11 := nums[0]
 //line array_slice_ops.kt:26:33
 	if len(nums) == 0 {
 //line array_slice_ops.kt:26:33
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line array_slice_ops.kt:26:5
-	fmt.Println(_t18 + nums[len(nums)-1])
+	fmt.Println(_t11 + nums[len(nums)-1])
 //line array_slice_ops.kt:28:5
 	empty := make([]int, 0)
-	var _t19 *int
+	var _t12 *int
 //line array_slice_ops.kt:29:19
 	if len(empty) != 0 {
 //line array_slice_ops.kt:29:19
-		_t19 = rt.Ptr(empty[0])
+		_t12 = rt.Ptr(empty[0])
 	}
 //line array_slice_ops.kt:29:5
-	fmt.Println(rt.StrInt(_t19))
-	var _t20 *int
+	fmt.Println(rt.StrInt(_t12))
+	var _t13 *int
 //line array_slice_ops.kt:30:19
 	if len(empty) != 0 {
 //line array_slice_ops.kt:30:19
-		_t20 = rt.Ptr(empty[len(empty)-1])
+		_t13 = rt.Ptr(empty[len(empty)-1])
 	}
 //line array_slice_ops.kt:30:5
-	fmt.Println(rt.StrInt(_t20))
+	fmt.Println(rt.StrInt(_t13))
 	var start_8 int
 //line array_slice_ops.kt:31:19
 	if 1 < len(empty) {
@@ -385,9 +358,9 @@ func main() {
 //line array_slice_ops.kt:31:19
 	result_14 := make([]int, 0, len(empty)-start_8)
 //line array_slice_ops.kt:31:19
-	_t21 := len(empty)
+	_t14 := len(empty)
 //line array_slice_ops.kt:31:19
-	for i := start_8; i < _t21; i++ {
+	for i := start_8; i < _t14; i++ {
 //line array_slice_ops.kt:31:19
 		result_14 = append(result_14, empty[i])
 	}
@@ -395,26 +368,21 @@ func main() {
 	fmt.Println(rt.ToString(result_14))
 //line array_slice_ops.kt:33:5
 	flags := []bool{true, false}
-	_t22 := len(flags) - 1
-//line array_slice_ops.kt:34:19
 	var start_9 int
 //line array_slice_ops.kt:34:19
-	if _t22 < 0 {
+	if 1 < len(flags) {
 //line array_slice_ops.kt:34:19
-		start_9 = 0
-	} else if _t22 < len(flags) {
-//line array_slice_ops.kt:34:19
-		start_9 = _t22
+		start_9 = len(flags) - 1
 	} else {
 //line array_slice_ops.kt:34:19
-		start_9 = len(flags)
+		start_9 = 0
 	}
 //line array_slice_ops.kt:34:19
 	result_15 := make([]bool, 0, len(flags)-start_9)
 //line array_slice_ops.kt:34:19
-	_t23 := len(flags)
+	_t15 := len(flags)
 //line array_slice_ops.kt:34:19
-	for i := start_9; i < _t23; i++ {
+	for i := start_9; i < _t15; i++ {
 //line array_slice_ops.kt:34:19
 		result_15 = append(result_15, flags[i])
 	}
@@ -422,19 +390,14 @@ func main() {
 	fmt.Println(rt.ToString(result_15))
 	bytes := []int8{1, 2, 3}
 	doubles := []float64{1.5, 2.5}
-	_t24 := len(doubles) - 1
-//line array_slice_ops.kt:37:21
 	var end_6 int
 //line array_slice_ops.kt:37:21
-	if _t24 < 0 {
+	if 1 < len(doubles) {
 //line array_slice_ops.kt:37:21
-		end_6 = 0
-	} else if _t24 < len(doubles) {
-//line array_slice_ops.kt:37:21
-		end_6 = _t24
+		end_6 = len(doubles) - 1
 	} else {
 //line array_slice_ops.kt:37:21
-		end_6 = len(doubles)
+		end_6 = 0
 	}
 //line array_slice_ops.kt:37:21
 	result_16 := make([]float64, 0, end_6)

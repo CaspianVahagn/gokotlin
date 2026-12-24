@@ -114,27 +114,17 @@ func Checker_isKind[T any](c *Checker, x any) bool {
 func (c *Checker) Own() string {
 //line inline_reified_member_class_name.kt:14:25
 	_t1 := "Circle"
-//line inline_reified_member_class_name.kt:14:25
-	var _t2 string
-//line inline_reified_member_class_name.kt:14:25
-	if false {
-//line inline_reified_member_class_name.kt:14:25
-		_t2 = "?"
-	} else {
-//line inline_reified_member_class_name.kt:14:25
-		_t2 = _t1
-	}
 //line inline_reified_member_class_name.kt:14:42
-	var _t3 Shape = NewCircle(4)
+	var _t2 Shape = NewCircle(4)
 //line inline_reified_member_class_name.kt:14:42
-	_t4, _ := _t3.(*Circle)
+	_t3, _ := _t2.(*Circle)
 //line inline_reified_member_class_name.kt:14:42
-	if _t4 == nil {
+	if _t3 == nil {
 //line inline_reified_member_class_name.kt:14:42
 		panic(rt.NewIllegalStateException(rt.Ptr(c.Name+" expected "+"Circle"), nil))
 	}
 //line inline_reified_member_class_name.kt:14:74
-	return _t2 + strconv.Itoa(_t4.R)
+	return _t1 + strconv.Itoa(_t3.R)
 }
 
 type Gen[K any] struct {
@@ -364,28 +354,18 @@ func main() {
 	NewChecker("c")
 //line inline_reified_member_class_name.kt:57:26
 	_t10 := "Int"
-//line inline_reified_member_class_name.kt:57:26
-	var _t11 string
-//line inline_reified_member_class_name.kt:57:26
-	if false {
-//line inline_reified_member_class_name.kt:57:26
-		_t11 = "?"
-	} else {
-//line inline_reified_member_class_name.kt:57:26
-		_t11 = _t10
-	}
 //line inline_reified_member_class_name.kt:57:5
-	fmt.Println(_t11)
+	fmt.Println(_t10)
 	fmt.Println(NewChecker("c").Own())
 	NewChecker("c")
 //line inline_reified_member_class_name.kt:59:5
 	fmt.Println(true)
-	_t12 := NewGen(3)
+	_t11 := NewGen(3)
 //line inline_reified_member_class_name.kt:60:5
-	fmt.Println(strconv.Itoa(_t12.K) + " " + "Circle")
-	_t13 := NewGen("q")
+	fmt.Println(strconv.Itoa(_t11.K) + " " + "Circle")
+	_t12 := NewGen("q")
 //line inline_reified_member_class_name.kt:61:5
-	fmt.Println(_t13.K + " " + "Circle" + ", " + _t13.K + " " + "String")
+	fmt.Println(_t12.K + " " + "Circle" + ", " + _t12.K + " " + "String")
 	NewOp()
 //line inline_reified_member_class_name.kt:62:5
 	fmt.Println("String")

@@ -2,10 +2,10 @@
 fun main() {
     println("hello".take(9))
     println("hello".take(2))
-    println("hello".take(-1).length)
+    println("hello".take(0).length)
     println("hello".drop(9).length)
     println("hello".drop(2))
-    println("hello".drop(-3))
+    println("hello".drop(0))
     println("hello".substring(1, 3))
     println("hello".substring(2))
     println("--foo".removePrefix("--"))

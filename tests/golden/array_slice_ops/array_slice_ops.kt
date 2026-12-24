@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     println(names.dropLast(1))
     println(names.takeLast(2))
     println(names.drop(10))
-    println(names.takeLast(-1))
+    println(names.takeLast(0))
     println(names.first())
     println(names.last())
     println(names.firstOrNull())
@@ -20,7 +20,7 @@ fun main(args: Array<String>) {
 
     val nums = intArrayOf(10, 20, 30, 40, 50)
     println(nums.drop(2))
-    println(nums.take(-3))
+    println(nums.take(0))
     println(nums.dropLast(2))
     println(nums.takeLast(2))
     println(nums.first() + nums.last())

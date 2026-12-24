@@ -144,7 +144,7 @@ private class FusionLib(
     val fusedApply: IrSimpleFunctionSymbol, val fusedApply2: IrSimpleFunctionSymbol, val mutableListOf: IrSimpleFunctionSymbol, val mutableSetOf: IrSimpleFunctionSymbol,
     val mutableMapOf: IrSimpleFunctionSymbol, val ensureCapacity: IrSimpleFunctionSymbol, val mapSet: IrSimpleFunctionSymbol, val listWithAppended: IrSimpleFunctionSymbol,
     val getOrZero: IrSimpleFunctionSymbol, val panicEmpty: IrSimpleFunctionSymbol, val panicUnsupported: IrSimpleFunctionSymbol, val progressionCount: IrSimpleFunctionSymbol,
-    val minInt: IrSimpleFunctionSymbol, val maxInt: IrSimpleFunctionSymbol, val indexedValue: IrSimpleFunctionSymbol,
+    val minInt: IrSimpleFunctionSymbol, val checkElementCount: IrSimpleFunctionSymbol, val indexedValue: IrSimpleFunctionSymbol,
     val newBuilder: IrConstructorSymbol, val builderAppend: IrSimpleFunctionSymbol, val builderText: IrSimpleFunctionSymbol,
 ) {
     companion object {
@@ -178,7 +178,7 @@ private class FusionLib(
                 one("kotlin.collections.panicUnsupportedOperation") ?: return null,
                 one("kotlin.ranges.progressionCount") { regular(it).firstOrNull()?.type?.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.ranges.IntProgression" } ?: return null,
                 one("kotlin.math.min") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
-                one("kotlin.math.max") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
+                one("gokotlin.internal.checkElementCount") ?: return null,
                 one("gokotlin.internal.indexedValue") ?: return null,
                 stringBuilder.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.parameters.isEmpty() }?.symbol ?: return null,
                 builderMember("append") { it.parameters.size == 2 && it.parameters[1].type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.String" && !it.parameters[1].type.isMarkedNullable() } ?: return null,
@@ -780,6 +780,8 @@ private class Fusion(
         val takes = java.util.IdentityHashMap<Op, () -> IrExpression>()
         for (op in stages) if (op.kind == FusionKind.TAKE) takes[op] = once(op.args[0]!!)
         val takeN = stages.firstOrNull { it.kind == FusionKind.TAKE }?.let { takes.getValue(it) }
+        // P-484: a negative `n` throws as in the stdlib's `take`, before the loop
+        for (op in stages) if (op.kind == FusionKind.TAKE && op.args[0] !is IrConst) pre += call(lib.checkElementCount, b.unitType, op.call, emptyList(), takes.getValue(op)())
 
         val acc = prologue(elem, src = ::src, capacity = { capacity(::src, takeN) })
 
@@ -793,8 +795,7 @@ private class Fusion(
         val body = ArrayList<IrStatement>()
         emit(0, Value.Var(loopVar), body, takes, acc)
         val forLoop = forLoop(src(), srcType, loopVar, body, first.call)
-        // R3: `take(n)` breaks right after its n-th element, so an `n` that is not a positive constant needs `n > 0` around the loop (`take(0)` takes nothing, nor does a
-        // negative `n` in the dialect, S2-09)
+        // R3: `take(n)` breaks right after its n-th element, so an `n` that is not a positive constant needs `n > 0` around the loop (`take(0)` takes nothing)
         val guards = stages.filter { it.kind == FusionKind.TAKE && (it.args[0] as? IrConst)?.value.let { v -> v !is Int || v <= 0 } }
             .map { op -> kit.cmp(Cmp.GT, takes.getValue(op)(), const(0, op.call), op.call)!! }
         pre += if (guards.isEmpty()) forLoop else ifThen(guards.reduce { a, c -> andAnd(a, c) }, listOf(forLoop), first.call)
@@ -819,7 +820,7 @@ private class Fusion(
     /**
      * The capacity of the list result: the most elements it can get, `len(src)` (with filter-like stages too: the two loops before P-142 allocated the length of the
      * previous stage for the `map` step anyway, and one slice of the final element type at its bound beats growing it from zero, Q489), `min(n, len(src))` for
-     * `take(n)` (`max(min(n, len(src)), 0)` when `n` is not a constant: a negative `n` takes nothing); null when the source has no cheap length.
+     * `take(n)`; null when the source has no cheap length.
      */
     private fun capacity(src: () -> IrExpression, takeN: (() -> IrExpression)?): IrExpression? {
         val take = stages.firstOrNull { it.kind == FusionKind.TAKE }
@@ -830,11 +831,8 @@ private class Fusion(
             else getter(s.type, "size")?.let { g -> call(g.symbol, b.intType, at, emptyList(), s, origin = IrStatementOrigin.GET_PROPERTY) }
         }
         if (take == null) return size()
-        val constant = take.args[0] as? IrConst
-        val n = constant?.value as? Int
-        if (constant != null && (n == null || n < 0)) return null
-        val bounded = size()?.let { call(lib.minInt, b.intType, at, emptyList(), takeN!!(), it) } ?: return null
-        return if (constant != null) bounded else call(lib.maxInt, b.intType, at, emptyList(), bounded, const(0, at))
+        // a constant is positive here (the gate), any other `n` was checked before the loop
+        return size()?.let { call(lib.minInt, b.intType, at, emptyList(), takeN!!(), it) }
     }
 
     /** The locals of the terminal, declared before the loop. */

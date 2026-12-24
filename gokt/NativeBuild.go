@@ -93,12 +93,11 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:43:20
 	if dashes >= 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:43:38
+		rt.CheckElementCount(dashes)
+//line ../../../src/main/kotlin/NativeBuild.kt:43:38
 		var end int
 //line ../../../src/main/kotlin/NativeBuild.kt:43:38
-		if dashes < 0 {
-//line ../../../src/main/kotlin/NativeBuild.kt:43:38
-			end = 0
-		} else if dashes < len(args) {
+		if dashes < len(args) {
 //line ../../../src/main/kotlin/NativeBuild.kt:43:38
 			end = dashes
 		} else {
@@ -234,12 +233,11 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 		_t7 := dashes + 1
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
+		rt.CheckElementCount(_t7)
+//line ../../../src/main/kotlin/NativeBuild.kt:65:55
 		var start int
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
-		if _t7 < 0 {
-//line ../../../src/main/kotlin/NativeBuild.kt:65:55
-			start = 0
-		} else if _t7 < len(args) {
+		if _t7 < len(args) {
 //line ../../../src/main/kotlin/NativeBuild.kt:65:55
 			start = _t7
 		} else {

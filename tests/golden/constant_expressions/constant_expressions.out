@@ -86,7 +86,7 @@ ArrayList failed
 substring order out of bounds
 substring negative out of bounds
 substring constant out of bounds
-copyOfRange order out of bounds
+copyOfRange order failed
 copyOfRange negative out of bounds
 subList out of bounds
 [1, 2, 3]

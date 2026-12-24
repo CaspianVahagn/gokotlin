@@ -50,6 +50,8 @@ func ReadChunks(r io.Reader, size int) string {
 		}()
 		for {
 			n := rt.Must(rt.EOFLater(r.Read(rt.Bytes(buf))))
+			rt.CheckDecodeRange(0, n)
+//line go_read_n_with_error.kt:32:17
 			out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 		}
 //line go_read_n_with_error.kt:29:5
@@ -76,6 +78,8 @@ func ReadChecked(r io.Reader) string {
 		}
 //line go_read_n_with_error.kt:47:13
 		n = _t1
+//line go_read_n_with_error.kt:52:24
+		rt.CheckDecodeRange(0, n)
 //line go_read_n_with_error.kt:52:13
 		out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 	}
@@ -102,6 +106,8 @@ func ReadResults(r io.Reader) string {
 		}
 //line go_read_n_with_error.kt:62:9
 		n := *_t2
+		rt.CheckDecodeRange(0, n)
+//line go_read_n_with_error.kt:63:13
 		out.WriteString(string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 	}
 	return out.String()
@@ -116,6 +122,8 @@ func main() {
 	zr := rt.NonNil(rt.Must(gzip.NewReader(Bytes(Compressed(text)))), "gzip.NewReader")
 	buf := make([]int8, 64)
 	n := rt.Must(rt.EOFLater(zr.Read(rt.Bytes(buf))))
+	rt.CheckDecodeRange(0, n)
+//line go_read_n_with_error.kt:74:5
 	fmt.Println("first read: " + strconv.Itoa(n) + " " + string(rt.ValidUTF8(rt.Bytes(buf[0:n]))))
 //line go_read_n_with_error.kt:76:12
 	if _, err := rt.EOFLater(zr.Read(rt.Bytes(buf))); err != nil {

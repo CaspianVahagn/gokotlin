@@ -6,6 +6,8 @@ import (
 	"goldencase/util"
 	"strconv"
 	"strings"
+
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line ../Greeting.kt:6:1
@@ -16,8 +18,12 @@ func Greet(name string) string {
 
 //line ../Greeting.kt:12:1
 func Loud(word string, util int) string {
+//line ../Greeting.kt:12:50
+	_t1 := strings.ToUpper(word)
+//line ../Greeting.kt:12:68
+	rt.CheckRepeatCount(util)
 //line ../Greeting.kt:12:80
-	return strings.ToUpper(word) + strings.Repeat("!", util)
+	return _t1 + strings.Repeat("!", util)
 }
 
 //line ../Greeting.kt:14:1

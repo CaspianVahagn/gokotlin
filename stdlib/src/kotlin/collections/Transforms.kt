@@ -3,6 +3,9 @@
 package kotlin.collections
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.checkChunkSize
+import gokotlin.internal.checkElementCount
+import gokotlin.internal.checkWindowSize
 import gokotlin.internal.getOrZero
 
 // Collection transforms (S2-04). Each operator is an ordinary Kotlin `inline` function over `List<T>` (a Go slice, ADR-0004): the
@@ -288,9 +291,10 @@ public inline fun <T> List<T>.reversed(): List<T> {
     return result
 }
 
-/** A negative [n] gives an empty list (Kotlin throws IllegalArgumentException; S2-09 / S4). */
+/** A negative [n] throws `IllegalArgumentException` (P-484), as in Kotlin; so for `drop`, `takeLast` and `dropLast`. */
 public inline fun <T> List<T>.take(n: Int): List<T> {
-    val end = if (n < 0) 0 else if (n < size) n else size
+    checkElementCount(n)
+    val end = if (n < size) n else size
     val result = mutableListOf<T>()
     result.ensureCapacity(end)
     for (i in 0 until end) {
@@ -299,9 +303,9 @@ public inline fun <T> List<T>.take(n: Int): List<T> {
     return result
 }
 
-/** A negative [n] drops nothing (Kotlin throws IllegalArgumentException; S2-09 / S4). */
 public inline fun <T> List<T>.drop(n: Int): List<T> {
-    val start = if (n < 0) 0 else if (n < size) n else size
+    checkElementCount(n)
+    val start = if (n < size) n else size
     val result = mutableListOf<T>()
     result.ensureCapacity(size - start)
     for (i in start until size) {
@@ -310,9 +314,9 @@ public inline fun <T> List<T>.drop(n: Int): List<T> {
     return result
 }
 
-/** The last [n] elements as a new list (a copy), all of them when the list is shorter; a negative [n] takes nothing, as `take` (Kotlin throws IllegalArgumentException). P-231. */
 public inline fun <T> List<T>.takeLast(n: Int): List<T> {
-    val start = if (n <= 0) size else if (n < size) size - n else 0
+    checkElementCount(n)
+    val start = if (n < size) size - n else 0
     val result = mutableListOf<T>()
     result.ensureCapacity(size - start)
     for (i in start until size) {
@@ -321,9 +325,9 @@ public inline fun <T> List<T>.takeLast(n: Int): List<T> {
     return result
 }
 
-/** The list without its last [n] elements, as a new list (a copy); a negative [n] drops nothing, as `drop` (Kotlin throws IllegalArgumentException). P-231. */
 public inline fun <T> List<T>.dropLast(n: Int): List<T> {
-    val end = if (n <= 0) size else if (n < size) size - n else 0
+    checkElementCount(n)
+    val end = if (n < size) size - n else 0
     val result = mutableListOf<T>()
     result.ensureCapacity(end)
     for (i in 0 until end) {
@@ -335,8 +339,8 @@ public inline fun <T> List<T>.dropLast(n: Int): List<T> {
 /**
  * The elements from [fromIndex] (inclusive) to [toIndex] (exclusive) over the same memory, as on the JVM (P-231, GK-057): the full slice expression `xs[from:to:to]`,
  * whose capacity ends at [toIndex], so an `append` to it (a `MutableList` made from it) always copies and never writes into the source. A change of an element of a
- * `MutableList` source shows in the view while the source is not regrown; a bound outside `0..size` or `from > to` is a Go slice-bounds panic, which is an
- * `IndexOutOfBoundsException` (Kotlin throws `IllegalArgumentException` for `from > to`). The result is a read-only `List`, also for a `MutableList` receiver.
+ * `MutableList` source shows in the view while the source is not regrown; a bound outside `0..size` is a Go slice-bounds panic, which is an
+ * `IndexOutOfBoundsException`; `from > to` throws `IllegalArgumentException` (P-484). The result is a read-only `List`, also for a `MutableList` receiver.
  */
 @GoIntrinsic("\$0[\$1:\$2:\$2]")
 public fun <T> List<T>.subList(fromIndex: Int, toIndex: Int): List<T>
@@ -584,8 +588,9 @@ public inline operator fun <T> List<T>.minus(element: T): List<T> {
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2])")
 public fun <E> List<E>.copyRange(from: Int, to: Int): List<E>
 
-/** Consecutive chunks of [size] elements; the last chunk may be shorter. [size] must be positive (Kotlin throws; S2-09 / S4). */
+/** Consecutive chunks of [size] elements; the last chunk may be shorter. A [size] below 1 throws `IllegalArgumentException`. */
 public inline fun <T> List<T>.chunked(size: Int): List<List<T>> {
+    checkChunkSize(size)
     val result = mutableListOf<List<T>>()
     var start = 0
     while (start < this.size) {
@@ -596,8 +601,9 @@ public inline fun <T> List<T>.chunked(size: Int): List<List<T>> {
     return result
 }
 
-/** Every window of [size] consecutive elements (step 1, no partial windows). [size] must be positive (Kotlin throws; S2-09 / S4). */
+/** Every window of [size] consecutive elements (step 1, no partial windows). A [size] below 1 throws `IllegalArgumentException`. */
 public inline fun <T> List<T>.windowed(size: Int): List<List<T>> {
+    checkWindowSize(size)
     val result = mutableListOf<List<T>>()
     for (start in 0 until this.size - size + 1) {
         result.add(copyRange(start, start + size))

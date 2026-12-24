@@ -78,6 +78,8 @@ func main() {
 	_t3 := Index("from", 1)
 //line stdlib_gaps_p231.kt:44:42
 	_t4 := Index("to", 3)
+//line stdlib_gaps_p231.kt:44:16
+	rt.CheckSubList(_t3, _t4)
 //line stdlib_gaps_p231.kt:44:5
 	fmt.Println(rt.ToString(ro[_t3:_t4:_t4]))
 	func() {
@@ -121,6 +123,8 @@ func main() {
 		_t7 := 3
 //line stdlib_gaps_p231.kt:52:31
 		_t8 := 1
+//line stdlib_gaps_p231.kt:52:20
+		rt.CheckSubList(_t7, _t8)
 //line stdlib_gaps_p231.kt:52:9
 		fmt.Println(rt.ToString(ro[_t7:_t8:_t8]))
 //line stdlib_gaps_p231.kt:51:5
@@ -172,7 +176,15 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:64:5
 	fmt.Println(rt.ToString(result))
-	start_1 := len(nums)
+	var start_1 int
+//line stdlib_gaps_p231.kt:65:18
+	if 0 < len(nums) {
+//line stdlib_gaps_p231.kt:65:18
+		start_1 = len(nums) - 0
+	} else {
+//line stdlib_gaps_p231.kt:65:18
+		start_1 = 0
+	}
 //line stdlib_gaps_p231.kt:65:18
 	result_1 := make([]int, 0, len(nums)-start_1)
 //line stdlib_gaps_p231.kt:65:18
@@ -204,7 +216,15 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:66:5
 	fmt.Println(rt.ToString(result_2))
-	start_3 := len(nums)
+	var start_3 int
+//line stdlib_gaps_p231.kt:67:18
+	if 0 < len(nums) {
+//line stdlib_gaps_p231.kt:67:18
+		start_3 = len(nums) - 0
+	} else {
+//line stdlib_gaps_p231.kt:67:18
+		start_3 = 0
+	}
 //line stdlib_gaps_p231.kt:67:18
 	result_3 := make([]int, 0, len(nums)-start_3)
 //line stdlib_gaps_p231.kt:67:18
@@ -234,7 +254,15 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:68:5
 	fmt.Println(rt.ToString(result_4))
-	end_1 := len(nums)
+	var end_1 int
+//line stdlib_gaps_p231.kt:69:18
+	if 0 < len(nums) {
+//line stdlib_gaps_p231.kt:69:18
+		end_1 = len(nums) - 0
+	} else {
+//line stdlib_gaps_p231.kt:69:18
+		end_1 = 0
+	}
 //line stdlib_gaps_p231.kt:69:18
 	result_5 := make([]int, 0, end_1)
 //line stdlib_gaps_p231.kt:69:18
@@ -262,7 +290,15 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:70:5
 	fmt.Println(rt.ToString(result_6))
-	end_3 := len(nums)
+	var end_3 int
+//line stdlib_gaps_p231.kt:71:18
+	if 0 < len(nums) {
+//line stdlib_gaps_p231.kt:71:18
+		end_3 = len(nums) - 0
+	} else {
+//line stdlib_gaps_p231.kt:71:18
+		end_3 = 0
+	}
 //line stdlib_gaps_p231.kt:71:18
 	result_7 := make([]int, 0, end_3)
 //line stdlib_gaps_p231.kt:71:18

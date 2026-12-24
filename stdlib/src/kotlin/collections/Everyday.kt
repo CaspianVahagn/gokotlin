@@ -37,10 +37,10 @@ public inline fun <T> Set<T>.toMutableSet(): MutableSet<T> {
 }
 
 public inline fun <T> List<T>.getOrNull(index: Int): T? {
-    if (index < 0 || index >= size) {
-        return null
+    if (index >= 0 && index < size) {
+        return this[index]
     }
-    return this[index]
+    return null
 }
 
 public inline fun <T> List<T>.takeWhile(predicate: (T) -> Boolean): List<T> {

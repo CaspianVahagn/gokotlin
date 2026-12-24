@@ -3,6 +3,7 @@
 package kotlin
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.checkFill
 import gokotlin.internal.arrayCopyInto
 import kotlin.collections.*
 
@@ -168,6 +169,7 @@ public fun <T> Array<T>.copyOf(): Array<T>
 public fun <T> Array<T>.copyOfRange(fromIndex: Int, toIndex: Int): Array<T>
 
 public inline fun <T> Array<T>.fill(element: T, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -211,6 +213,7 @@ public fun BooleanArray.copyOf(newSize: Int): BooleanArray
 public fun BooleanArray.copyOfRange(fromIndex: Int, toIndex: Int): BooleanArray
 
 public inline fun BooleanArray.fill(element: Boolean, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -240,6 +243,7 @@ public fun CharArray.copyOf(newSize: Int): CharArray
 public fun CharArray.copyOfRange(fromIndex: Int, toIndex: Int): CharArray
 
 public inline fun CharArray.fill(element: Char, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -277,6 +281,7 @@ public operator fun ByteArray.plus(elements: ByteArray): ByteArray
 public operator fun ByteArray.plus(element: Byte): ByteArray
 
 public inline fun ByteArray.fill(element: Byte, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -315,6 +320,7 @@ public fun ShortArray.copyOf(newSize: Int): ShortArray
 public fun ShortArray.copyOfRange(fromIndex: Int, toIndex: Int): ShortArray
 
 public inline fun ShortArray.fill(element: Short, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -344,6 +350,7 @@ public fun IntArray.copyOf(newSize: Int): IntArray
 public fun IntArray.copyOfRange(fromIndex: Int, toIndex: Int): IntArray
 
 public inline fun IntArray.fill(element: Int, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -373,6 +380,7 @@ public fun LongArray.copyOf(newSize: Int): LongArray
 public fun LongArray.copyOfRange(fromIndex: Int, toIndex: Int): LongArray
 
 public inline fun LongArray.fill(element: Long, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -402,6 +410,7 @@ public fun FloatArray.copyOf(newSize: Int): FloatArray
 public fun FloatArray.copyOfRange(fromIndex: Int, toIndex: Int): FloatArray
 
 public inline fun FloatArray.fill(element: Float, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -431,6 +440,7 @@ public fun DoubleArray.copyOf(newSize: Int): DoubleArray
 public fun DoubleArray.copyOfRange(fromIndex: Int, toIndex: Int): DoubleArray
 
 public inline fun DoubleArray.fill(element: Double, fromIndex: Int = 0, toIndex: Int = size) {
+    checkFill(fromIndex, toIndex, size)
     for (i in fromIndex until toIndex) this[i] = element
 }
 
@@ -453,8 +463,8 @@ public inline fun <T> Array<T>.firstOrNull(): T? = asList().firstOrNull()
 public inline fun <T> Array<T>.lastOrNull(): T? = asList().lastOrNull()
 public inline fun <T> Array<T>.drop(n: Int): List<T> = asList().drop(n)
 public inline fun <T> Array<T>.take(n: Int): List<T> = asList().take(n)
-public inline fun <T> Array<T>.dropLast(n: Int): List<T> = asList().take(size - n)
-public inline fun <T> Array<T>.takeLast(n: Int): List<T> = asList().drop(size - n)
+public inline fun <T> Array<T>.dropLast(n: Int): List<T> = asList().dropLast(n)
+public inline fun <T> Array<T>.takeLast(n: Int): List<T> = asList().takeLast(n)
 
 // ------------------------------------------------------------ collection operations (P-263, GK-103)
 // The `List` operations of an `Array<out T>` (a `vararg` parameter is one) run the `List` code over `asList()` (the same memory):
@@ -498,64 +508,64 @@ public inline fun BooleanArray.firstOrNull(): Boolean? = asList().firstOrNull()
 public inline fun BooleanArray.lastOrNull(): Boolean? = asList().lastOrNull()
 public inline fun BooleanArray.drop(n: Int): List<Boolean> = asList().drop(n)
 public inline fun BooleanArray.take(n: Int): List<Boolean> = asList().take(n)
-public inline fun BooleanArray.dropLast(n: Int): List<Boolean> = asList().take(size - n)
-public inline fun BooleanArray.takeLast(n: Int): List<Boolean> = asList().drop(size - n)
+public inline fun BooleanArray.dropLast(n: Int): List<Boolean> = asList().dropLast(n)
+public inline fun BooleanArray.takeLast(n: Int): List<Boolean> = asList().takeLast(n)
 public inline fun CharArray.first(): Char = asList().first()
 public inline fun CharArray.last(): Char = asList().last()
 public inline fun CharArray.firstOrNull(): Char? = asList().firstOrNull()
 public inline fun CharArray.lastOrNull(): Char? = asList().lastOrNull()
 public inline fun CharArray.drop(n: Int): List<Char> = asList().drop(n)
 public inline fun CharArray.take(n: Int): List<Char> = asList().take(n)
-public inline fun CharArray.dropLast(n: Int): List<Char> = asList().take(size - n)
-public inline fun CharArray.takeLast(n: Int): List<Char> = asList().drop(size - n)
+public inline fun CharArray.dropLast(n: Int): List<Char> = asList().dropLast(n)
+public inline fun CharArray.takeLast(n: Int): List<Char> = asList().takeLast(n)
 public inline fun ByteArray.first(): Byte = asList().first()
 public inline fun ByteArray.last(): Byte = asList().last()
 public inline fun ByteArray.firstOrNull(): Byte? = asList().firstOrNull()
 public inline fun ByteArray.lastOrNull(): Byte? = asList().lastOrNull()
 public inline fun ByteArray.drop(n: Int): List<Byte> = asList().drop(n)
 public inline fun ByteArray.take(n: Int): List<Byte> = asList().take(n)
-public inline fun ByteArray.dropLast(n: Int): List<Byte> = asList().take(size - n)
-public inline fun ByteArray.takeLast(n: Int): List<Byte> = asList().drop(size - n)
+public inline fun ByteArray.dropLast(n: Int): List<Byte> = asList().dropLast(n)
+public inline fun ByteArray.takeLast(n: Int): List<Byte> = asList().takeLast(n)
 public inline fun ShortArray.first(): Short = asList().first()
 public inline fun ShortArray.last(): Short = asList().last()
 public inline fun ShortArray.firstOrNull(): Short? = asList().firstOrNull()
 public inline fun ShortArray.lastOrNull(): Short? = asList().lastOrNull()
 public inline fun ShortArray.drop(n: Int): List<Short> = asList().drop(n)
 public inline fun ShortArray.take(n: Int): List<Short> = asList().take(n)
-public inline fun ShortArray.dropLast(n: Int): List<Short> = asList().take(size - n)
-public inline fun ShortArray.takeLast(n: Int): List<Short> = asList().drop(size - n)
+public inline fun ShortArray.dropLast(n: Int): List<Short> = asList().dropLast(n)
+public inline fun ShortArray.takeLast(n: Int): List<Short> = asList().takeLast(n)
 public inline fun IntArray.first(): Int = asList().first()
 public inline fun IntArray.last(): Int = asList().last()
 public inline fun IntArray.firstOrNull(): Int? = asList().firstOrNull()
 public inline fun IntArray.lastOrNull(): Int? = asList().lastOrNull()
 public inline fun IntArray.drop(n: Int): List<Int> = asList().drop(n)
 public inline fun IntArray.take(n: Int): List<Int> = asList().take(n)
-public inline fun IntArray.dropLast(n: Int): List<Int> = asList().take(size - n)
-public inline fun IntArray.takeLast(n: Int): List<Int> = asList().drop(size - n)
+public inline fun IntArray.dropLast(n: Int): List<Int> = asList().dropLast(n)
+public inline fun IntArray.takeLast(n: Int): List<Int> = asList().takeLast(n)
 public inline fun LongArray.first(): Long = asList().first()
 public inline fun LongArray.last(): Long = asList().last()
 public inline fun LongArray.firstOrNull(): Long? = asList().firstOrNull()
 public inline fun LongArray.lastOrNull(): Long? = asList().lastOrNull()
 public inline fun LongArray.drop(n: Int): List<Long> = asList().drop(n)
 public inline fun LongArray.take(n: Int): List<Long> = asList().take(n)
-public inline fun LongArray.dropLast(n: Int): List<Long> = asList().take(size - n)
-public inline fun LongArray.takeLast(n: Int): List<Long> = asList().drop(size - n)
+public inline fun LongArray.dropLast(n: Int): List<Long> = asList().dropLast(n)
+public inline fun LongArray.takeLast(n: Int): List<Long> = asList().takeLast(n)
 public inline fun FloatArray.first(): Float = asList().first()
 public inline fun FloatArray.last(): Float = asList().last()
 public inline fun FloatArray.firstOrNull(): Float? = asList().firstOrNull()
 public inline fun FloatArray.lastOrNull(): Float? = asList().lastOrNull()
 public inline fun FloatArray.drop(n: Int): List<Float> = asList().drop(n)
 public inline fun FloatArray.take(n: Int): List<Float> = asList().take(n)
-public inline fun FloatArray.dropLast(n: Int): List<Float> = asList().take(size - n)
-public inline fun FloatArray.takeLast(n: Int): List<Float> = asList().drop(size - n)
+public inline fun FloatArray.dropLast(n: Int): List<Float> = asList().dropLast(n)
+public inline fun FloatArray.takeLast(n: Int): List<Float> = asList().takeLast(n)
 public inline fun DoubleArray.first(): Double = asList().first()
 public inline fun DoubleArray.last(): Double = asList().last()
 public inline fun DoubleArray.firstOrNull(): Double? = asList().firstOrNull()
 public inline fun DoubleArray.lastOrNull(): Double? = asList().lastOrNull()
 public inline fun DoubleArray.drop(n: Int): List<Double> = asList().drop(n)
 public inline fun DoubleArray.take(n: Int): List<Double> = asList().take(n)
-public inline fun DoubleArray.dropLast(n: Int): List<Double> = asList().take(size - n)
-public inline fun DoubleArray.takeLast(n: Int): List<Double> = asList().drop(size - n)
+public inline fun DoubleArray.dropLast(n: Int): List<Double> = asList().dropLast(n)
+public inline fun DoubleArray.takeLast(n: Int): List<Double> = asList().takeLast(n)
 
 // `joinToString` (P-161, GK-020): the `List` forms over `asList()` (the same memory), so the text of an array is the text of its list.
 public inline fun <T> Array<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)

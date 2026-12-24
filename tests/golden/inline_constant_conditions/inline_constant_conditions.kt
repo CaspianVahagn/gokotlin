@@ -23,7 +23,7 @@ fun main(args: Array<String>) {
     val xs = listOf(1, 2, 3, 4)
     println(xs.drop(1))
     println(xs.take(0))
-    println(xs.take(-1))
+    println(xs.take(0))
     println(args.drop(1))
     println(pick(true, 1, 2))
     println(pick(false, 1, 2))

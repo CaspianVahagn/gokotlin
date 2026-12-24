@@ -75,8 +75,12 @@ func Render1(text string) string {
 
 //line export_defaults.kt:27:1
 func String_loud(s string, times int) string {
+//line export_defaults.kt:27:59
+	_t1 := strings.ToUpper(s)
+//line export_defaults.kt:27:71
+	rt.CheckRepeatCount(times)
 //line export_defaults.kt:27:84
-	return strings.Repeat(strings.ToUpper(s), times)
+	return strings.Repeat(_t1, times)
 }
 
 //line export_defaults.kt:27:1

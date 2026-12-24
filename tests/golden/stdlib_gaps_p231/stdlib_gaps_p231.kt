@@ -59,16 +59,16 @@ fun main() {
         println("negative from")
     }
 
-    // takeLast / dropLast: copies, clamped like take / drop; a negative count takes / drops nothing
+    // takeLast / dropLast: copies, clamped like take / drop; a negative count throws (golden stdlib_argument_checks)
     val nums = listOf(1, 2, 3, 4)
     println(nums.takeLast(2))
     println(nums.takeLast(0))
     println(nums.takeLast(9))
-    println(nums.takeLast(-1))
+    println(nums.takeLast(0))
     println(nums.dropLast(1))
     println(nums.dropLast(0))
     println(nums.dropLast(9))
-    println(nums.dropLast(-1))
+    println(nums.dropLast(0))
     println(emptyList<Int>().takeLast(2))
     println(emptyList<Int>().dropLast(2))
     val tail = xs.takeLast(2).toMutableList()

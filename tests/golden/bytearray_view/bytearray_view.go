@@ -32,6 +32,8 @@ func main() {
 	counts["station"] = 1
 	semi := 7
 	fmt.Println(rt.StrInt(rt.Lookup(counts, string(rt.ValidUTF8(rt.Bytes(buf[0:semi]))))))
+	rt.CheckDecodeRange(semi+1, semi+5)
+//line bytearray_view.kt:22:5
 	fmt.Println(string(rt.ValidUTF8(rt.Bytes(buf[semi+1 : semi+5]))))
 	fmt.Println(strutil.Trim(string(rt.ValidUTF8(rt.Bytes(buf[13:])))))
 //line bytearray_view.kt:26:5
@@ -45,6 +47,8 @@ func main() {
 	block := make([]int8, 10)
 	block[0] = 62
 	n := rt.Must(rt.EOFLater(strings.NewReader("abcdefgh").Read(rt.Bytes(block[1:len(block):len(block)]))))
+	rt.CheckDecodeRange(0, n+1)
+//line bytearray_view.kt:37:5
 	fmt.Println(strconv.Itoa(n) + " " + string(rt.ValidUTF8(rt.Bytes(block[0:n+1]))))
 //line bytearray_view.kt:40:5
 	fmt.Println(bytes.Equal([]byte("station"), rt.Bytes(rt.EncodeToByteArray("the station")[4:11:11])))

@@ -40,6 +40,8 @@ func GreetDefaultGreeting_2() string {
 
 //line ../Lib.kt:15:1
 func Banner(title string, width int, fill string) string {
+//line ../Lib.kt:15:99
+	rt.CheckRepeatCount(width)
 //line ../Lib.kt:15:126
 	return strings.Repeat(fill, width) + " " + title
 }

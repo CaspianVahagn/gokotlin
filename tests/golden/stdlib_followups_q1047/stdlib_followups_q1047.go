@@ -63,8 +63,12 @@ func Greet(name string) string {
 
 //line stdlib_followups_q1047.kt:18:1
 func Pad(s string, width int) string {
+//line stdlib_followups_q1047.kt:18:61
+	_t1 := width - len(s)
+//line stdlib_followups_q1047.kt:18:54
+	rt.CheckRepeatCount(_t1)
 //line stdlib_followups_q1047.kt:18:78
-	return s + strings.Repeat(".", width-len(s))
+	return s + strings.Repeat(".", _t1)
 }
 
 //line stdlib_followups_q1047.kt:20:1

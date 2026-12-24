@@ -239,8 +239,10 @@ func Radii(shapes []Shape) []int {
 
 //line collection_fusion.kt:24:1
 func FirstLong(books []*Book, n int) []string {
+//line collection_fusion.kt:24:90
+	rt.CheckElementCount(n)
 //line collection_fusion.kt:24:64
-	result := make([]string, 0, max(min(n, len(books)), 0))
+	result := make([]string, 0, min(n, len(books)))
 //line collection_fusion.kt:24:64
 	taken := 0
 //line collection_fusion.kt:24:64
@@ -1384,8 +1386,12 @@ func FirstThree(books []*Book) []string {
 
 //line collection_fusion.kt:138:1
 func TwoTakes(xs []int, a int, b int) []int {
+//line collection_fusion.kt:138:76
+	rt.CheckElementCount(a)
+//line collection_fusion.kt:138:102
+	rt.CheckElementCount(b)
 //line collection_fusion.kt:138:61
-	result := make([]int, 0, max(min(a, len(xs)), 0))
+	result := make([]int, 0, min(a, len(xs)))
 //line collection_fusion.kt:138:61
 	taken := 0
 //line collection_fusion.kt:138:61
@@ -1423,6 +1429,8 @@ func TwoTakes(xs []int, a int, b int) []int {
 
 //line collection_fusion.kt:139:1
 func TakeCount(xs []int, n int) int {
+//line collection_fusion.kt:139:63
+	rt.CheckElementCount(n)
 //line collection_fusion.kt:139:48
 	count := 0
 //line collection_fusion.kt:139:48
@@ -1502,7 +1510,7 @@ func main() {
 	fmt.Println(rt.ToString(Radii([]Shape{NewCircle(1), NewSquare(2), NewCircle(3)})))
 	fmt.Println(rt.ToString(FirstLong(books, 2)))
 	fmt.Println(rt.ToString(FirstLong(books, 0)))
-	fmt.Println(rt.ToString(FirstLong(books, -1)))
+	fmt.Println(rt.ToString(FirstLong(books, 0)))
 	fmt.Println(rt.ToString(Indexed(books)))
 	fmt.Println(CountLong(books))
 	fmt.Println(CountRecent(books))
@@ -1748,7 +1756,7 @@ func main() {
 //line collection_fusion.kt:222:87
 	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3}, 0, 2)))
 //line collection_fusion.kt:222:129
-	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3}, 3, -1)))
+	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3}, 3, 0)))
 	fmt.Println(TakeCount([]int{1, 2, 3}, 2))
 //line collection_fusion.kt:223:45
 	fmt.Println(TakeCount([]int{1, 2, 3}, 0))

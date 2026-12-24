@@ -1216,6 +1216,8 @@ func (g *GoBinder) resolveAll(names [][]string) {
 		segments := rt.NotNilSlice(openNames[key])
 		var inStd *string = nil
 		for n := len(segments); n >= 1; n-- {
+			rt.CheckElementCount(n)
+//line ../../../src/main/kotlin/Binding.kt:356:34
 			result := new(strings.Builder)
 //line ../../../src/main/kotlin/Binding.kt:356:34
 			first := true
@@ -1443,6 +1445,8 @@ func (g *GoBinder) byKotlinName(plan *goBinderModulePlan) string {
 	packages := g.moduleListing(plan.Module)
 	for n := len(plan.Parts); n >= 1; n-- {
 		_t1 := g.dottedOf(plan.Module) + "."
+//line ../../../src/main/kotlin/Binding.kt:397:67
+		rt.CheckElementCount(n)
 //line ../../../src/main/kotlin/Binding.kt:397:67
 		result := new(strings.Builder)
 //line ../../../src/main/kotlin/Binding.kt:397:67
@@ -4411,12 +4415,11 @@ func (m *goBinderModulePlan) Candidates() []string {
 //line ../../../src/main/kotlin/Binding.kt:333:80
 		_t2 := m.Parts
 //line ../../../src/main/kotlin/Binding.kt:333:80
+		rt.CheckElementCount(n)
+//line ../../../src/main/kotlin/Binding.kt:333:80
 		var end int
 //line ../../../src/main/kotlin/Binding.kt:333:80
-		if n < 0 {
-//line ../../../src/main/kotlin/Binding.kt:333:80
-			end = 0
-		} else if n < len(_t2) {
+		if n < len(_t2) {
 //line ../../../src/main/kotlin/Binding.kt:333:80
 			end = n
 		} else {

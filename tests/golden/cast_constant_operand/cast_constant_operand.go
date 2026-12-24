@@ -149,7 +149,7 @@ func Tests() string {
 	b := !rt.Is[Shape](2.5)
 	c := rt.Is[BoxAny]("s")
 	d := rt.Is[string](true)
-	e := rt.Is[*Circle](any(nil))
+	e := false
 	conds := ""
 	if rt.Is[Shape](3) {
 //line cast_constant_operand.kt:43:30

@@ -89,6 +89,8 @@ func main() {
 	}
 //line array_api.kt:27:5
 	fmt.Println(rt.ToString(filled))
+	rt.CheckFill(1, 3, len(filled))
+//line array_api.kt:28:12
 	for i_5 := 1; i_5 < 3; i_5++ {
 //line array_api.kt:28:12
 		filled[i_5] = 0

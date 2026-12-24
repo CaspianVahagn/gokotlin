@@ -35,6 +35,9 @@ func TestFormatDouble(t *testing.T) {
 		{1e-300, "1.0E-300"},
 		{math.MaxFloat64, "1.7976931348623157E308"},
 		{math.SmallestNonzeroFloat64, "4.9E-324"},
+		{-math.SmallestNonzeroFloat64, "-4.9E-324"},
+		{-0x1p-1073, "-9.9E-324"},
+		{-2e-3, "-0.002"},
 		{math.Pi, "3.141592653589793"},
 		{math.NaN(), "NaN"},
 		{math.Inf(1), "Infinity"},
@@ -66,6 +69,8 @@ func TestFormatFloat(t *testing.T) {
 		{3.14, "3.14"},
 		{1e10, "1.0E10"},
 		{16777216, "1.6777216E7"},
+		{math.SmallestNonzeroFloat32, "1.4E-45"},
+		{-math.SmallestNonzeroFloat32, "-1.4E-45"},
 		{float32(math.Inf(1)), "Infinity"},
 		{float32(math.NaN()), "NaN"},
 	}

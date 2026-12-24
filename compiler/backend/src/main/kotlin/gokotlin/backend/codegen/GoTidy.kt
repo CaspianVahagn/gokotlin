@@ -101,7 +101,8 @@ object GoTidy {
 
         private fun stmts(list: List<GoStmt>): List<GoStmt> {
             val out = list.map(::stmt).toMutableList()
-            for (i in 0 until out.size - 1) {
+            var i = -1
+            while (++i < out.size - 1) { // [dropFrom] shortens the list
                 val decl = out[i] as? VarStmt ?: continue
                 if (decl.init != null) continue
                 if (gotoFree) dropFrom(out, i + 1, decl.name, emptySet())

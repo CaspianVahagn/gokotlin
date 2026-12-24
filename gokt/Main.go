@@ -131,12 +131,11 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line ../../../src/main/kotlin/Main.kt:59:9
 		i++
 	}
+	rt.CheckElementCount(i)
+//line ../../../src/main/kotlin/Main.kt:61:21
 	var start int
 //line ../../../src/main/kotlin/Main.kt:61:21
-	if i < 0 {
-//line ../../../src/main/kotlin/Main.kt:61:21
-		start = 0
-	} else if i < len(argv) {
+	if i < len(argv) {
 //line ../../../src/main/kotlin/Main.kt:61:21
 		start = i
 	} else {
@@ -158,12 +157,11 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line ../../../src/main/kotlin/Main.kt:63:23
 	if dashes >= 0 {
 //line ../../../src/main/kotlin/Main.kt:63:41
+		rt.CheckElementCount(dashes)
+//line ../../../src/main/kotlin/Main.kt:63:41
 		var end int
 //line ../../../src/main/kotlin/Main.kt:63:41
-		if dashes < 0 {
-//line ../../../src/main/kotlin/Main.kt:63:41
-			end = 0
-		} else if dashes < len(tail) {
+		if dashes < len(tail) {
 //line ../../../src/main/kotlin/Main.kt:63:41
 			end = dashes
 		} else {
@@ -203,12 +201,11 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line ../../../src/main/kotlin/Main.kt:65:60
 	if dashes >= 0 {
 //line ../../../src/main/kotlin/Main.kt:65:78
+		rt.CheckElementCount(dashes)
+//line ../../../src/main/kotlin/Main.kt:65:78
 		var start_1 int
 //line ../../../src/main/kotlin/Main.kt:65:78
-		if dashes < 0 {
-//line ../../../src/main/kotlin/Main.kt:65:78
-			start_1 = 0
-		} else if dashes < len(tail) {
+		if dashes < len(tail) {
 //line ../../../src/main/kotlin/Main.kt:65:78
 			start_1 = dashes
 		} else {

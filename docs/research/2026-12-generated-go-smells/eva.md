@@ -1,7 +1,7 @@
 # Smells in the generated Go of eva-ui-task-manager (gokotlin 0.18.0-alpha)
 
 Paths: `gen/`, `src/` are under ~/development/gokotlin/eva-ui-task-manager; compiler paths under ~/development/kotlin/gokotlin.
-Counts are over non-test `gen/**/*.go` (791 functions), by go/ast and line regexes (scripts in ~/.cache/sentinel/smells/eva/). Line numbers are of the generated files as of today.
+Counts are over non-test `gen/**/*.go` (791 functions), by go/ast and line regexes (throwaway scripts, not kept). Line numbers are of the generated files as of today.
 Benchmarks: Ryzen 7 3700X, `-cpu 1 -count=6 -benchmem`, on copies in the scratch directory. No wrong result found that is not already documented.
 
 | # | smell | count (sites / functions) | kind | gain | known |

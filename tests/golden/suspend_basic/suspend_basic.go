@@ -150,6 +150,8 @@ func Nested(ctx context.Context) int {
 
 //line suspend_basic.kt:71:9
 func Greet(ctx context.Context, name string, times int) string {
+//line suspend_basic.kt:71:78
+	rt.CheckRepeatCount(times)
 //line suspend_basic.kt:71:106
 	return strings.Repeat("hi "+name, times) + strconv.Itoa(Twice(ctx, times))
 }

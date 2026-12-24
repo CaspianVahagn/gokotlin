@@ -1,0 +1,143 @@
+n -1
+take ! IllegalArgumentException Requested element count -1 is less than zero.
+drop ! IllegalArgumentException Requested element count -1 is less than zero.
+takeLast ! IllegalArgumentException Requested element count -1 is less than zero.
+dropLast ! IllegalArgumentException Requested element count -1 is less than zero.
+array take ! IllegalArgumentException Requested element count -1 is less than zero.
+array takeLast ! IllegalArgumentException Requested element count -1 is less than zero.
+array dropLast ! IllegalArgumentException Requested element count -1 is less than zero.
+string take ! IllegalArgumentException Requested character count -1 is less than zero.
+string drop ! IllegalArgumentException Requested character count -1 is less than zero.
+string takeLast ! IllegalArgumentException Requested character count -1 is less than zero.
+string dropLast ! IllegalArgumentException Requested character count -1 is less than zero.
+fused take ! IllegalArgumentException Requested element count -1 is less than zero.
+fused filter take ! IllegalArgumentException Requested element count -1 is less than zero.
+chunked ! IllegalArgumentException size -1 must be greater than zero.
+windowed ! IllegalArgumentException Both size -1 and step 1 must be greater than zero.
+n 0
+take = []
+drop = [1, 2, 3]
+takeLast = []
+dropLast = [1, 2, 3]
+array take = []
+array takeLast = []
+array dropLast = [a, b]
+string take = 
+string drop = abc
+string takeLast = 
+string dropLast = abc
+fused take = []
+fused filter take = []
+chunked ! IllegalArgumentException size 0 must be greater than zero.
+windowed ! IllegalArgumentException Both size 0 and step 1 must be greater than zero.
+n 1
+take = [1]
+drop = [2, 3]
+takeLast = [3]
+dropLast = [1, 2]
+array take = [1]
+array takeLast = [3]
+array dropLast = [a]
+string take = a
+string drop = bc
+string takeLast = c
+string dropLast = ab
+fused take = [2]
+fused filter take = [3]
+chunked = [[1], [2], [3]]
+windowed = [[1], [2], [3]]
+n 4
+take = [1, 2, 3]
+drop = []
+takeLast = [1, 2, 3]
+dropLast = []
+array take = [1, 2, 3]
+array takeLast = [1, 2, 3]
+array dropLast = []
+string take = abc
+string drop = 
+string takeLast = abc
+string dropLast = 
+fused take = [2, 4, 6]
+fused filter take = [3, 4]
+chunked = [[1, 2, 3]]
+windowed = []
+n -1
+repeat ! IllegalArgumentException Count 'n' must be non-negative, but was -1.
+padStart ! IllegalArgumentException Desired length -1 is less than zero.
+padEnd ! IllegalArgumentException Desired length -1 is less than zero.
+List ! IllegalArgumentException Illegal Capacity: -1
+MutableList ! IllegalArgumentException Illegal Capacity: -1
+ArrayList ! IllegalArgumentException Illegal Capacity: -1
+HashSet ! IllegalArgumentException Illegal initial capacity: -1
+HashMap ! IllegalArgumentException Illegal initial capacity: -1
+n 3
+repeat = ababab
+padStart =  ab
+padEnd = ab.
+List = [0, 1, 2]
+MutableList = [0, 1, 2]
+ArrayList = []
+HashSet = []
+HashMap = {}
+bounds 2 1
+subList ! IllegalArgumentException fromIndex(2) > toIndex(1)
+copyOfRange ! IllegalArgumentException 2 > 1
+fill ! IllegalArgumentException fromIndex(2) > toIndex(1)
+decodeToString ! IllegalArgumentException startIndex: 2 > endIndex: 1
+substring ! IndexOutOfBoundsException
+bounds -1 2
+subList ! IndexOutOfBoundsException
+copyOfRange ! IndexOutOfBoundsException
+fill ! IndexOutOfBoundsException
+decodeToString ! IndexOutOfBoundsException
+substring ! IndexOutOfBoundsException
+bounds 0 4
+subList ! IndexOutOfBoundsException
+copyOfRange ! IndexOutOfBoundsException
+fill ! IndexOutOfBoundsException
+decodeToString ! IndexOutOfBoundsException
+substring ! IndexOutOfBoundsException
+bounds 1 3
+subList = [2, 3]
+copyOfRange = [2, 3]
+fill = [1, 9, 9]
+decodeToString = bc
+substring = bc
+constants
+take ! IllegalArgumentException Requested element count -1 is less than zero.
+take ok = [1, 2]
+string drop ! IllegalArgumentException Requested character count -1 is less than zero.
+takeLast ok = ab
+chunked ! IllegalArgumentException size 0 must be greater than zero.
+chunked ok = [[1, 2], [3]]
+repeat ! IllegalArgumentException Count 'n' must be non-negative, but was -1.
+subList ! IllegalArgumentException fromIndex(2) > toIndex(1)
+copyOfRange ! IllegalArgumentException 2 > 1
+fill ! IllegalArgumentException fromIndex(2) > toIndex(1)
+fill all = [5, 5]
+getOrNull = null
+null
+repeat ! IllegalArgumentException Count 'n' must be non-negative, but was -1.
+subList ! IllegalArgumentException fromIndex(2) > toIndex(1)
+copyOfRange ! IllegalArgumentException 2 > 1
+take ! IllegalArgumentException Requested element count -1 is less than zero.
+string take ! IllegalArgumentException Requested character count -1 is less than zero.
+fill ! IndexOutOfBoundsException
+receiver n receiver from to receiver from to receiver n receiver n x from to 
+changed = [2]
+[inf] null null
+[Infinity] Infinity Infinity
+[-NaN] NaN NaN
+[nan] null null
+[ 1.5 ] 1.5 1.5
+[1.5f] 1.5 1.5
+[2D] 2.0 2.0
+[1_0] null null
+[0x1p3] 8.0 8.0
+[0x1] null null
+[.5] 0.5 0.5
+[5.] 5.0 5.0
+[1e999] Infinity Infinity
+[1dd] null null
+toDouble ! NumberFormatException For input string: "inf"

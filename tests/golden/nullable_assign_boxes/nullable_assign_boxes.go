@@ -134,37 +134,30 @@ func main() {
 	_t3 := *c
 //line nullable_assign_boxes.kt:36:25
 	_t4 := *id
-//line nullable_assign_boxes.kt:36:29
-	var _t5 *int
-//line nullable_assign_boxes.kt:36:29
-	if !false {
-//line nullable_assign_boxes.kt:36:29
-		_t5 = rt.Ptr(_t4.N())
-	}
 //line nullable_assign_boxes.kt:36:5
-	fmt.Println(strconv.Itoa(_t1) + " " + _t2 + " " + _t3.String() + " " + rt.StrInt(_t5))
+	fmt.Println(strconv.Itoa(_t1) + " " + _t2 + " " + _t3.String() + " " + strconv.Itoa(_t4.N()))
 //line nullable_assign_boxes.kt:38:5
 	h := NewHolder()
 	h.I = rt.Ptr(rt.Deref(rt.Lookup(ints, "b")))
 	h.S = rt.Ptr(rt.Deref(rt.Lookup(strings, "b")))
 	h.C = rt.Ptr(rt.Deref(rt.Lookup(colors, "b")))
 	h.Id = rt.Ptr(rt.Deref(rt.Lookup(ids, "b")))
-	_t6 := h.I
+	_t5 := h.I
 //line nullable_assign_boxes.kt:43:25
-	_t7 := h.S
+	_t6 := h.S
 //line nullable_assign_boxes.kt:43:32
-	_t8 := h.C
+	_t7 := h.C
 //line nullable_assign_boxes.kt:43:39
-	_t9 := h.Id
+	_t8 := h.Id
 //line nullable_assign_boxes.kt:43:43
-	var _t10 *int
+	var _t9 *int
 //line nullable_assign_boxes.kt:43:43
-	if _t9 != nil {
+	if _t8 != nil {
 //line nullable_assign_boxes.kt:43:43
-		_t10 = rt.Ptr((*_t9).N())
+		_t9 = rt.Ptr((*_t8).N())
 	}
 //line nullable_assign_boxes.kt:43:5
-	fmt.Println(rt.StrInt(_t6) + " " + rt.StrString(_t7) + " " + rt.Str(_t8) + " " + rt.StrInt(_t10))
+	fmt.Println(rt.StrInt(_t5) + " " + rt.StrString(_t6) + " " + rt.Str(_t7) + " " + rt.StrInt(_t9))
 	Top = rt.Ptr(rt.Deref(rt.Lookup(ints, "b")))
 	fmt.Println(rt.StrInt(Top))
 //line nullable_assign_boxes.kt:47:5
@@ -209,41 +202,34 @@ func main() {
 		i = nil
 	}
 	fmt.Println(rt.StrInt(i))
-	_t11 := *x
-//line nullable_assign_boxes.kt:73:9
-	if false {
-//line nullable_assign_boxes.kt:73:14
-		i = rt.Ptr(rt.Deref(rt.Lookup(ints, "a")))
-	} else {
-//line nullable_assign_boxes.kt:73:9
-		i = rt.Ptr(_t11)
-	}
-//line nullable_assign_boxes.kt:74:5
+	_t10 := *x
+//line nullable_assign_boxes.kt:73:5
+	i = rt.Ptr(_t10)
 	fmt.Println(*i)
-	var _t12 *int
+	var _t11 *int
 //line nullable_assign_boxes.kt:75:9
 	func() {
 //line nullable_assign_boxes.kt:75:9
 		defer func() {
 //line nullable_assign_boxes.kt:75:9
-			if _t13 := recover(); _t13 != nil {
+			if _t12 := recover(); _t12 != nil {
 //line nullable_assign_boxes.kt:75:9
-				switch rt.ToThrowable(_t13).(type) {
+				switch rt.ToThrowable(_t12).(type) {
 				case rt.NullPointerException:
 //line nullable_assign_boxes.kt:78:9
-					_t12 = nil
+					_t11 = nil
 				default:
 //line nullable_assign_boxes.kt:75:9
-					panic(_t13)
+					panic(_t12)
 				}
 			}
 //line nullable_assign_boxes.kt:75:9
 		}()
-		_t12 = rt.Ptr(rt.Deref(rt.Lookup(ints, "a")))
+		_t11 = rt.Ptr(rt.Deref(rt.Lookup(ints, "a")))
 //line nullable_assign_boxes.kt:75:9
 	}()
 //line nullable_assign_boxes.kt:75:5
-	i = _t12
+	i = _t11
 //line nullable_assign_boxes.kt:80:5
 	fmt.Println(rt.StrInt(i))
 	Take(rt.Ptr(rt.Deref(rt.Lookup(ints, "b"))))

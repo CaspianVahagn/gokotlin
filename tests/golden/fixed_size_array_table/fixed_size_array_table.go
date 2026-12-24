@@ -497,6 +497,8 @@ func main() {
 //line fixed_size_array_table.kt:141:11
 		toIndex := len(flags)
 //line fixed_size_array_table.kt:141:11
+		rt.CheckFill(0, toIndex, len(flags))
+//line fixed_size_array_table.kt:141:11
 		for i_1 := 0; i_1 < toIndex; i_1++ {
 //line fixed_size_array_table.kt:141:11
 			flags[i_1] = 3

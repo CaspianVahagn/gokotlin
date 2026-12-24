@@ -76,8 +76,12 @@ func string_loud(s string, times int) string {
 //line export_errors.kt:18:20
 		panic(NewParseException("nothing to shout", 1))
 	}
+//line export_errors.kt:19:12
+	_t1 := strings.ToUpper(s)
+//line export_errors.kt:19:24
+	rt.CheckRepeatCount(times)
 //line export_errors.kt:19:5
-	return strings.Repeat(strings.ToUpper(s), times)
+	return strings.Repeat(_t1, times)
 }
 
 //line export_errors.kt:17:1

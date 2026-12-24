@@ -606,6 +606,8 @@ func main() {
 	fmt.Println(NewTemperature(100).Fahrenheit())
 	fmt.Println(MeterCreate(7).Value)
 	fmt.Println(Box_map(NewBox(21), func(it int) string {
+//line export_types.kt:130:31
+		rt.CheckRepeatCount(it / 7)
 //line export_types.kt:130:45
 		return strings.Repeat("x", it/7)
 	}).Get())

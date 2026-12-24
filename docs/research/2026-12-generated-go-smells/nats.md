@@ -1,7 +1,6 @@
 # nats-gokt: smells in the generated Go (0.18.0-alpha)
 
-Analysis only. `gen/` without `*_test.go` and testkit. Counts from go/ast and grep scripts in `~/.cache/sentinel/smells/nats/`
-(`count.sh`, `tool/`, `tmpc/`). Line counts are non-blank, non-comment. Benchmarks: hand edits / hand-written twins in a copy of
+Analysis only. `gen/` without `*_test.go` and testkit. Counts from throwaway go/ast and grep scripts (not kept). Line counts are non-blank, non-comment. Benchmarks: hand edits / hand-written twins in a copy of
 `gen/`, Go 1.27.5, `GOMAXPROCS=2 -benchmem -count=6` (bench files `zz_bench_test.go`). With the HashCode, Limits.Equals and
 Outbound.Msg edits, the config, server, subject and protocol tests of the copy pass.
 

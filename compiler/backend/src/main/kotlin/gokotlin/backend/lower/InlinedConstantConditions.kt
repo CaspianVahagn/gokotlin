@@ -2,10 +2,18 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationBase
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
@@ -39,8 +47,13 @@ import java.util.IdentityHashMap
  * P-448: `s == null` of an inlined parameter that was given a value of a type without null is decided too ([Folder.neverNull]).
  * Only reads of `val`s whose initialiser is a constant (or another such read) are followed, so a folded condition never had an effect and
  * dropping a branch never drops a call. Runs before the expression lowering: the `when` is still an expression.
+ *
+ * P-488: it runs a second time after [ReturnableBlocks] ([nulls]), where the value of an inlined call is its expression: what `nul(-1)` of `if (i < 0) return null` is,
+ * the literal `null`. Go has no type for `nil` on both sides of `==`, nor as the argument that a type parameter is inferred from. This run decides what a literal `null`
+ * decides (`== null`, `===`, `is`, and with them `when`, `?.`, `?:`, `while`), keeps what an operand does as statements before, and gives the operand of `!!`, which must
+ * fail at run time, a variable of its type. It folds no other comparison.
  */
-class InlinedConstantConditions : GoktLowering {
+class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         // Some passes declare a counter as a `val` and still assign it (the fusion's `index`): a variable that is ever set is no constant.
         val assigned: MutableSet<IrValueSymbol> = Collections.newSetFromMap(IdentityHashMap())
@@ -51,14 +64,31 @@ class InlinedConstantConditions : GoktLowering {
                 super.visitSetValue(expression)
             }
         })
-        module.transformChildrenVoid(Folder(ctx, assigned))
+        module.transformChildrenVoid(Folder(ctx, assigned, nulls))
     }
 
     private companion object {
+        val TEMPORARIES = setOf(IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER)
         val NO_NULL = setOf("String", "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char").map { "kotlin.$it" }.toSet()
     }
 
-    private class Folder(private val ctx: GoktContext, private val assigned: Set<IrValueSymbol>) : IrElementTransformerVoid() {
+    private class Folder(private val ctx: GoktContext, private val assigned: Set<IrValueSymbol>, private val nulls: Boolean) : IrElementTransformerVoid() {
+        /** The function or property initializer the walk is in: the parent of a variable this pass makes. */
+        private var parent: IrDeclarationParent? = null
+
+        override fun visitFile(declaration: IrFile): IrFile {
+            parent = declaration
+            return super.visitFile(declaration)
+        }
+
+        override fun visitDeclaration(declaration: IrDeclarationBase): IrStatement {
+            val outer = parent
+            if (declaration is IrDeclarationParent) parent = declaration
+            val result = super.visitDeclaration(declaration)
+            parent = outer
+            return result
+        }
+
         /** Constants this pass made (identity): a literal `true` in a branch that is not in the set is the user's, or fir2ir's `else`. */
         private val folded: MutableSet<IrExpression> = Collections.newSetFromMap(IdentityHashMap())
 
@@ -73,6 +103,7 @@ class InlinedConstantConditions : GoktLowering {
             val args = expression.arguments
             val symbol = expression.symbol
             val b = ctx.irBuiltIns
+            if (nulls) return nullCall(expression)
             if (symbol == b.booleanNotSymbol) {
                 val v = args.singleOrNull()?.let(::decided) ?: return expression
                 return made(expression, !v)
@@ -88,6 +119,15 @@ class InlinedConstantConditions : GoktLowering {
 
         override fun visitWhen(expression: IrWhen): IrExpression {
             expression.transformChildrenVoid(this)
+            return decideWhen(expression)
+        }
+
+        private fun decideWhen(expression: IrWhen): IrExpression {
+            // P-488: the first condition is decided, and an operand of it does something first: that runs before the `when`
+            expression.branches.firstOrNull()?.condition?.let(::decidedAfter)?.let { (before, value) ->
+                expression.branches[0].condition = value
+                return block(expression, expression.type, before + decideWhen(expression))
+            }
             when (expression.origin) {
                 IrStatementOrigin.ANDAND -> return logical(expression, andand = true)
                 IrStatementOrigin.OROR -> return logical(expression, andand = false)
@@ -115,11 +155,150 @@ class InlinedConstantConditions : GoktLowering {
             return expression
         }
 
+        /** A `while` over a condition that a literal `null` decides to be false has no body that runs. */
+        override fun visitWhileLoop(loop: IrWhileLoop): IrExpression {
+            loop.transformChildrenVoid(this)
+            if (!nulls) return loop
+            if (decided(loop.condition) == false) return IrBlockImpl(loop.startOffset, loop.endOffset, loop.type, null)
+            // the condition does something and is false: that runs once
+            val (before, value) = decidedAfter(loop.condition) ?: return loop
+            return if (decided(value) == false) block(loop, loop.type, before) else loop
+        }
+
+        /** `nul(-1) is Int`: `null` is an instance of the nullable types only. */
+        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            if (!nulls || (expression.operator != IrTypeOperator.INSTANCEOF && expression.operator != IrTypeOperator.NOT_INSTANCEOF) || TypeMapper.isTypeParam(expression.typeOperand)) return expression
+            val before = literalNull(expression.argument) ?: return expression
+            return after(expression, before, made(expression, expression.typeOperand.isMarkedNullable() == (expression.operator == IrTypeOperator.INSTANCEOF)))
+        }
+
+        override fun visitStringConcatenation(expression: IrStringConcatenation): IrExpression {
+            expression.transformChildrenVoid(this)
+            if (nulls) for ((i, a) in expression.arguments.withIndex()) {
+                if (a is IrConst || a is IrGetValue) continue
+                val before = literalNull(a) ?: continue
+                expression.arguments[i] = if (before.isEmpty()) IrConstImpl.constNull(a.startOffset, a.endOffset, ctx.irBuiltIns.nothingNType) else typedNull(a, a.type, before) ?: continue
+            }
+            return expression
+        }
+
+        private fun nullCall(c: IrCall): IrExpression {
+            val args = c.arguments
+            val b = ctx.irBuiltIns
+            if (c.symbol == b.booleanNotSymbol) {
+                val a = args.singleOrNull() ?: return c
+                decided(a)?.let { return made(c, !it) }
+                val (before, value) = decidedAfter(a) ?: return c
+                return after(c, before, made(c, !decided(value)!!))
+            }
+            if (c.symbol == b.checkNotNullSymbol) {
+                // `nul(-1)!!` throws at run time: `rt.Deref` infers its type from the operand
+                val a = args.singleOrNull() ?: return c
+                if (a !is IrGetValue && !c.type.isNothing()) literalNull(a)?.let { before -> args[0] = typedNull(a, c.type.makeNullable(), before) ?: a }
+                return c
+            }
+            if ((c.symbol != b.eqeqSymbol && c.symbol != b.eqeqeqSymbol) || args.size != 2) return c
+            val l = args[0] ?: return c
+            val r = args[1] ?: return c
+            val ln = literalNull(l)
+            val rn = literalNull(r)
+            if (ln != null && rn != null) return after(c, ln + rn, made(c, true))
+            val before = ln ?: rn ?: return c
+            val other = if (ln != null) r else l
+            return when {
+                isValue(other) -> after(c, before, made(c, false))
+                // a call of a type that has no `nil` in Go still runs, and is never null
+                other is IrCall && !other.type.isMarkedNullable() && noNull(other.type) -> after(c, if (ln != null) before + other else listOf<IrStatement>(other) + before, made(c, false))
+                else -> c
+            }
+        }
+
+        /** A block that does something and then is a constant this pass made: what it does, and the constant. */
+        private fun decidedAfter(e: IrExpression): Pair<List<IrStatement>, IrExpression>? {
+            if (!nulls || e !is IrContainerExpression || e is IrReturnableBlock) return null
+            val last = (e.statements.lastOrNull() as? IrExpression)?.takeIf { it in folded } ?: return null
+            return e.statements.dropLast(1) to last
+        }
+
+        /** [value] after [before], what the operands it replaces do. */
+        private fun after(at: IrExpression, before: List<IrStatement>, value: IrExpression): IrExpression = if (before.isEmpty()) value else block(at, value.type, before + value)
+
+        private fun block(at: IrExpression, type: IrType, statements: List<IrStatement>): IrExpression =
+            IrBlockImpl(at.startOffset, at.endOffset, type, null).also { it.statements += statements }
+
+        private fun typedNull(at: IrExpression, type: IrType, before: List<IrStatement>): IrExpression? {
+            val owner = parent ?: return null
+            val v = buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("tmp"), type)
+            v.initializer = IrConstImpl.constNull(at.startOffset, at.endOffset, ctx.irBuiltIns.nothingNType)
+            return block(at, type, before + v + IrGetValueImpl(at.startOffset, at.endOffset, type, v.symbol, null))
+        }
+
+        /**
+         * P-488: [e] is the literal `null` (also through a cast, a temporary or an inlined parameter that holds it, or as the value of a block): what evaluating it does
+         * before, else null. A variable of the program is not followed, Go has its type.
+         */
+        private fun literalNull(e: IrExpression, depth: Int = 0): List<IrStatement>? {
+            if (depth > 16) return null
+            return when (e) {
+                is IrConst -> if (e.value == null) emptyList() else null
+                is IrTypeOperatorCall -> when (e.operator) {
+                    IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.SAFE_CAST -> literalNull(e.argument, depth + 1)
+                    IrTypeOperator.CAST -> if (e.typeOperand.isMarkedNullable()) literalNull(e.argument, depth + 1) else null
+                    else -> null
+                }
+                is IrGetValue -> temporaryValue(e)?.let { literalNull(it, depth + 1)?.takeIf { before -> before.isEmpty() } }
+                is IrReturnableBlock -> returned(e)?.let { literalNull(it, depth + 1) }
+                is IrContainerExpression -> {
+                    val last = e.statements.lastOrNull() as? IrExpression ?: return null
+                    literalNull(last, depth + 1)?.let { e.statements.dropLast(1).filterNot(::isEmptyBlock) + it }
+                }
+                else -> null
+            }
+        }
+
+        private fun temporaryValue(e: IrGetValue): IrExpression? {
+            val v = e.symbol.owner as? IrVariable ?: return null
+            return v.initializer?.takeIf { !v.isVar && !v.isLateinit && v.symbol !in assigned && v.origin in TEMPORARIES }
+        }
+
+        /**
+         * The value of a returnable block that does nothing but return it. The initializer of a top-level property keeps its blocks ([ReturnableBlocks] lowers functions):
+         * `val a = nul(-1) == null`.
+         */
+        private fun returned(b: IrReturnableBlock): IrExpression? {
+            var statements: List<IrStatement> = b.statements
+            while (true) {
+                statements = statements.filterNot { isEmptyBlock(it) || (it is IrVariable && it.initializer.let { i -> i is IrConst || i is IrGetValue }) }
+                val only = statements.singleOrNull()
+                if (only is IrContainerExpression && only !is IrReturnableBlock) statements = only.statements else return (only as? IrReturn)?.takeIf { it.returnTargetSymbol == b.symbol }?.value
+            }
+        }
+
+        /** What the branches that were dropped leave: a block without a statement. */
+        private fun isEmptyBlock(s: IrStatement): Boolean = s is IrContainerExpression && s !is IrReturnableBlock && s.statements.all(::isEmptyBlock)
+
+        /** A value that is not null and that dropping loses nothing of. */
+        private fun isValue(e: IrExpression, depth: Int = 0): Boolean = depth <= 16 && when (e) {
+            is IrConst -> e.value != null
+            is IrFunctionExpression -> true
+            is IrReturnableBlock -> returned(e)?.let { isValue(it, depth + 1) } == true
+            is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let { isValue(it, depth + 1) } == true && e.statements.dropLast(1).all(::isEmptyBlock)
+            is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isValue(e.argument, depth + 1)
+            is IrGetValue -> temporaryValue(e)?.let { isValue(it, depth + 1) } == true || (!e.type.isMarkedNullable() && noNull(e.type)) ||
+                (e.symbol.owner as? IrVariable)?.let { !it.isVar && it.initializer is IrFunctionExpression } == true
+            else -> false
+        }
+
         /** What follows a decided branch that never completes (`if (flag) return a`, `throw`) is unreachable: it is dropped, Go vet rejects it. */
         override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
             expression.transformChildrenVoid(this)
             if (expression.origin == IrStatementOrigin.WHEN || expression.origin == IrStatementOrigin.SAFE_CALL || expression.origin == IrStatementOrigin.ELVIS) dropUnreadSubject(expression.statements)
-            if (cutAfterJumps(expression.statements) && !isReturnTarget(expression)) { jumps += expression; throws += expression }
+            val jump = cutAfterJumps(expression.statements)
+            if (jump != null && !isReturnTarget(expression)) {
+                jumps += expression
+                if (jump in throws) throws += expression
+            }
             return expression
         }
 
@@ -137,7 +316,7 @@ class InlinedConstantConditions : GoktLowering {
                 override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == tmp.symbol) read = true }
             })
             if (read) return
-            if (init is IrConst || init is IrGetValue) statements.removeAt(0) else statements[0] = init
+            if (init is IrConst || init is IrGetValue || isValue(init) || (nulls && literalNull(init)?.isEmpty() == true)) statements.removeAt(0) else statements[0] = init
         }
 
         /** A returnable block that something `return`s from completes, whatever its last statement does. */
@@ -169,9 +348,10 @@ class InlinedConstantConditions : GoktLowering {
 
         /**
          * Splices the wrapper blocks, turns a statement one of whose operands never completes (`println(<block that throws>)`) into that operand
-         * (what ran before it is constants and reads only), and drops what follows the first statement that never completes. True when one does.
+         * (what ran before it is constants and reads only), and drops what follows the first statement that never completes. That statement, when there is one: a block that ends in a `return` is one too (P-488: what follows
+         * it would read temporaries that nothing else reads, and the code is gone only after Go's last chance to drop them).
          */
-        private fun cutAfterJumps(statements: MutableList<IrStatement>): Boolean {
+        private fun cutAfterJumps(statements: MutableList<IrStatement>): IrStatement? {
             if (statements.any { it in wrappers }) {
                 val spliced = statements.flatMap { st -> if (st in wrappers) (st as IrBlock).statements.toList() else listOf(st) }
                 statements.clear()
@@ -179,13 +359,13 @@ class InlinedConstantConditions : GoktLowering {
             }
             for (k in statements.indices) {
                 val st = statements[k]
-                val jump = if (st in jumps) st else operandThatThrows(st)?.also { statements[k] = it; jumps += it }
+                val jump = if (st in jumps || st is IrReturn || st is IrBreakContinue) st else operandThatThrows(st)?.also { statements[k] = it; jumps += it }
                 if (jump != null) {
                     if (k < statements.lastIndex) statements.subList(k + 1, statements.size).clear()
-                    return jump in throws
+                    return jump
                 }
             }
-            return false
+            return null
         }
 
         private fun operandThatThrows(st: IrStatement): IrExpression? {
@@ -208,6 +388,10 @@ class InlinedConstantConditions : GoktLowering {
         /** `a && c` is `when { a -> c; true -> false }`, `a || c` is `when { a -> true; true -> c }`. */
         private fun logical(w: IrWhen, andand: Boolean): IrExpression {
             val a = w.branches.firstOrNull()?.condition ?: return w
+            decidedAfter(a)?.let { (before, value) ->
+                w.branches[0].condition = value
+                return block(w, w.type, before + logical(w, andand))
+            }
             val aTrue = decided(a) ?: return w
             if (w.branches.size != 2) return w
             // the operand that is still undecided: `c` of `a && c` is the first branch's result, `c` of `a || c` the second's

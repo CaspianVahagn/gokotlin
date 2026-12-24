@@ -509,6 +509,8 @@ func main() {
 //line failing_operand_order.kt:80:5
 	T("sublistIdx", func() {
 //line failing_operand_order.kt:80:28
+		rt.CheckSubList(5/p, 1)
+//line failing_operand_order.kt:80:28
 		_t1 := xs[5/p : 1 : 1]
 //line failing_operand_order.kt:80:23
 		F(_t1, E())

@@ -3,6 +3,8 @@
 package kotlin.collections
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.checkCapacity
+import gokotlin.internal.checkInitialCapacity
 
 // Collection literals (S2-03): the elements are the literal of the Go type. `$R` is the Go type of the result, `$T0` of the first
 // type argument. A `Pair` element `a to b` of a map literal is the entry `a: b` (no Pair exists at run time; Pair values are S2-08).
@@ -48,6 +50,7 @@ public fun <K, V> Map<K, V>.getValue(key: K): V
 
 /** `List(size) { index -> element }` (P-123, Q479): the function of the same name as the interface, as in Kotlin. */
 public inline fun <T> List(size: Int, init: (Int) -> T): List<T> {
+    checkCapacity(size)
     val result = mutableListOf<T>()
     result.ensureCapacity(size)
     for (i in 0 until size) {
@@ -58,6 +61,7 @@ public inline fun <T> List(size: Int, init: (Int) -> T): List<T> {
 
 /** `MutableList(size) { index -> element }` (P-123). */
 public inline fun <T> MutableList(size: Int, init: (Int) -> T): MutableList<T> {
+    checkCapacity(size)
     val result = mutableListOf<T>()
     result.ensureCapacity(size)
     for (i in 0 until size) {
@@ -86,7 +90,10 @@ public typealias LinkedHashMap<K, V> = MutableMap<K, V>
 public typealias HashSet<E> = MutableSet<E>
 
 /** The capacity is a hint (Q778): the set is empty, the Go map grows on its own. */
-public inline fun <E> HashSet(initialCapacity: Int): MutableSet<E> = mutableSetOf()
+public inline fun <E> HashSet(initialCapacity: Int): MutableSet<E> {
+    checkInitialCapacity(initialCapacity)
+    return mutableSetOf()
+}
 
 @GoIntrinsic("\$R{}")
 public fun <E> HashSet(): MutableSet<E>
@@ -104,6 +111,7 @@ public fun <E> ArrayList(): MutableList<E>
 
 /** The capacity is a hint: the list is empty, with room for [initialCapacity] elements. */
 public inline fun <E> ArrayList(initialCapacity: Int): MutableList<E> {
+    checkCapacity(initialCapacity)
     val result = mutableListOf<E>()
     result.ensureCapacity(initialCapacity)
     return result
@@ -124,7 +132,10 @@ public inline fun <E> ArrayList(elements: Set<E>): MutableList<E> {
 }
 
 /** The capacity is a hint (Q778): the map is empty, the Go map grows on its own. */
-public inline fun <K, V> HashMap(initialCapacity: Int): MutableMap<K, V> = mutableMapOf()
+public inline fun <K, V> HashMap(initialCapacity: Int): MutableMap<K, V> {
+    checkInitialCapacity(initialCapacity)
+    return mutableMapOf()
+}
 
 @GoIntrinsic("\$R{}")
 public fun <K, V> HashMap(): MutableMap<K, V>

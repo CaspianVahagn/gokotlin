@@ -751,7 +751,13 @@ func (p *Progress) view(percent int) string {
 	}
 //line ../../../src/main/kotlin/tui/Tui.kt:336:9
 	filled := percent * 30 / 100
-	return "[" + strings.Repeat("#", filled) + strings.Repeat("-", 30-filled) + "] " + strconv.Itoa(percent) + "%"
+	rt.CheckRepeatCount(filled)
+//line ../../../src/main/kotlin/tui/Tui.kt:337:16
+	_t1 := "[" + strings.Repeat("#", filled)
+//line ../../../src/main/kotlin/tui/Tui.kt:337:47
+	rt.CheckRepeatCount(30 - filled)
+//line ../../../src/main/kotlin/tui/Tui.kt:337:9
+	return _t1 + strings.Repeat("-", 30-filled) + "] " + strconv.Itoa(percent) + "%"
 }
 
 //line ../../../src/main/kotlin/tui/Tui.kt:339:1

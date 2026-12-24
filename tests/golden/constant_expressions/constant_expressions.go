@@ -650,6 +650,8 @@ func Bounds() {
 //line constant_expressions.kt:183:5
 	Report("ArrayList", func() {
 //line constant_expressions.kt:183:35
+		rt.CheckCapacity(NEG)
+//line constant_expressions.kt:183:35
 		result_1 := []int{}
 //line constant_expressions.kt:183:50
 		_t1 := NEG
@@ -687,6 +689,8 @@ func Bounds() {
 		_t1 := 2
 //line constant_expressions.kt:187:64
 		_t2 := 1
+//line constant_expressions.kt:187:49
+		rt.CheckCopyRange(_t1, _t2)
 //line constant_expressions.kt:187:35
 		fmt.Println(len(append([]int{}, array[_t1:_t2]...)))
 	})

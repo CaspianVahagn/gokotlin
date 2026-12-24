@@ -60,3 +60,38 @@ public fun <T> appendAllToFresh(fresh: List<T>, elements: List<T>): MutableList<
  */
 @gokotlin.GoName(name = "Check", pkg = "github.com/CaspianVahagn/gokotlin/rt", params = "error")
 public external fun checkGoError(err: GoError?)
+
+// P-484: the argument checks of the stdlib (rt/args.go). IntrinsicLowering writes no call for one that constants prove to pass.
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckElementCount(\$0)")
+public fun checkElementCount(n: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckCharCount(\$0)")
+public fun checkCharCount(n: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckRepeatCount(\$0)")
+public fun checkRepeatCount(n: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckChunkSize(\$0)")
+public fun checkChunkSize(size: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckWindowSize(\$0)")
+public fun checkWindowSize(size: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckCapacity(\$0)")
+public fun checkCapacity(n: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckInitialCapacity(\$0)")
+public fun checkInitialCapacity(n: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckSubList(\$0, \$1)")
+public fun checkSubList(fromIndex: Int, toIndex: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckCopyRange(\$0, \$1)")
+public fun checkCopyRange(fromIndex: Int, toIndex: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckDecodeRange(\$0, \$1)")
+public fun checkDecodeRange(startIndex: Int, endIndex: Int)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckFill(\$0, \$1, \$2)")
+public fun checkFill(fromIndex: Int, toIndex: Int, size: Int)

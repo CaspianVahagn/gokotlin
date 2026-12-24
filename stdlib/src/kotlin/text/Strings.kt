@@ -3,6 +3,7 @@
 package kotlin.text
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.checkCharCount
 import kotlin.collections.panicEmptyCollection
 
 // String API (S2-07, D7): `length`, `s[i]`, `substring` and `indexOf` count bytes; `runeCount`, `runes` and `for (c in s)` count code
@@ -346,25 +347,34 @@ public fun String.lastIndexOf(string: String): Int
 @GoIntrinsic("strings.LastIndex(\$0, string(\$1))")
 public fun String.lastIndexOf(char: Char): Int
 
-/** The first [n] bytes (like `substring`, D7), all of them when the string is shorter; a negative [n] gives "" (Kotlin throws). */
+/** A negative [n] throws `IllegalArgumentException` (P-484), as in Kotlin; so for `drop`, `dropLast` and `takeLast`. Bytes, like `substring` (D7). */
 public inline fun String.take(n: Int): String {
     val text = this
     val count = n
-    return if (count <= 0) "" else if (count < text.length) text.substring(0, count) else text
+    checkCharCount(count)
+    return if (count < text.length) text.substring(0, count) else text
 }
 
-/** The string without its first [n] bytes (like `substring`, D7); a negative [n] drops nothing (Kotlin throws). */
 public inline fun String.drop(n: Int): String {
     val text = this
     val count = n
-    return if (count <= 0) text else if (count < text.length) text.substring(count) else ""
+    checkCharCount(count)
+    return if (count < text.length) text.substring(count) else ""
 }
 
-/** The string without its last [n] bytes (like `substring`, D7); a negative [n] drops nothing (Kotlin throws). P-161, GK-020. */
-public inline fun String.dropLast(n: Int): String = take(length - n)
+public inline fun String.dropLast(n: Int): String {
+    val text = this
+    val count = n
+    checkCharCount(count)
+    return if (count < text.length) text.substring(0, text.length - count) else ""
+}
 
-/** The last [n] bytes (like `substring`, D7), all of them when the string is shorter; a negative [n] gives "" (Kotlin throws). P-161, GK-020. */
-public inline fun String.takeLast(n: Int): String = drop(length - n)
+public inline fun String.takeLast(n: Int): String {
+    val text = this
+    val count = n
+    checkCharCount(count)
+    return if (count < text.length) text.substring(text.length - count) else text
+}
 
 /** The string, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, so `s.ifEmpty { null }` is `String?` (Q400, P-79). */
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER", "CONFLICTING_UPPER_BOUNDS")

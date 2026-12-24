@@ -30,15 +30,15 @@ func format(x float64, bits int) string {
 	}
 	// shortest digits in scientific form: [-]d[.ddd]e(+|-)XX
 	s := strconv.FormatFloat(x, 'e', -1, bits)
-	if len(strings.Replace(strings.SplitN(s, "e", 2)[0], ".", "", 1)) == 1 {
-		// Java picks the closest two digit decimal when one digit would do (Double.MIN_VALUE is 4.9E-324, not 5.0E-324)
-		if two := strconv.FormatFloat(x, 'e', 1, bits); roundTrips(two, x, bits) {
-			s = two
-		}
-	}
 	sign := ""
 	if s[0] == '-' {
 		sign, s = "-", s[1:]
+	}
+	if s[1] == 'e' {
+		// one digit: Java picks the closest two digit decimal then (Double.MIN_VALUE is 4.9E-324, not 5.0E-324)
+		if two := strconv.FormatFloat(math.Abs(x), 'e', 1, bits); roundTrips(two, math.Abs(x), bits) {
+			s = two
+		}
 	}
 	mant, expText, _ := strings.Cut(s, "e")
 	exp, _ := strconv.Atoi(expText)

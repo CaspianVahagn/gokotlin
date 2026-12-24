@@ -87,12 +87,11 @@ func EnvTail(n int, cmd *exec.Cmd) []string {
 //line inline_vararg_fresh_spread.kt:45:66
 	_t1 := cmd.Env
 //line inline_vararg_fresh_spread.kt:45:66
+	rt.CheckElementCount(n)
+//line inline_vararg_fresh_spread.kt:45:66
 	var start int
 //line inline_vararg_fresh_spread.kt:45:66
-	if n <= 0 {
-//line inline_vararg_fresh_spread.kt:45:66
-		start = len(_t1)
-	} else if n < len(_t1) {
+	if n < len(_t1) {
 //line inline_vararg_fresh_spread.kt:45:66
 		start = len(_t1) - n
 	} else {

@@ -451,6 +451,8 @@ func Slices() {
 	_t1 := i
 //line operand_order.kt:141:36
 	_t2 := back()
+//line operand_order.kt:141:25
+	rt.CheckSubList(_t1, _t2)
 //line operand_order.kt:141:5
 	Show("sub list", (*xs)[_t1:_t2:_t2])
 	i = 1
@@ -465,6 +467,8 @@ func Slices() {
 	i++
 //line operand_order.kt:145:37
 	_t5 := i
+//line operand_order.kt:145:26
+	rt.CheckSubList(_t4, _t5)
 //line operand_order.kt:145:5
 	Show("own index", (*xs)[_t4:_t5:_t5])
 }

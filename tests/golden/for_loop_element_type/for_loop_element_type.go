@@ -288,15 +288,8 @@ func More() {
 	for _, v := range map[string]int{"a": 1} {
 //line for_loop_element_type.kt:24:50
 		fmt.Println(true)
-//line for_loop_element_type.kt:24:83
-		var _t2 *int
-//line for_loop_element_type.kt:24:83
-		if !false {
-//line for_loop_element_type.kt:24:83
-			_t2 = rt.Ptr(v + 1)
-		}
 //line for_loop_element_type.kt:24:72
-		fmt.Println(rt.StrInt(_t2))
+		fmt.Println(v + 1)
 	}
 //line for_loop_element_type.kt:25:5
 	for i, x := range a {
@@ -304,90 +297,90 @@ func More() {
 		fmt.Println(strconv.Itoa(i) + " " + strconv.Itoa(x))
 	}
 //line for_loop_element_type.kt:26:5
-	for _t3 := range map[int]struct{}{1: {}} {
+	for _t2 := range map[int]struct{}{1: {}} {
 //line for_loop_element_type.kt:26:10
-		x := rt.Ptr(_t3)
+		x := rt.Ptr(_t2)
 //line for_loop_element_type.kt:26:39
-		var _t4 int
+		var _t3 int
 //line for_loop_element_type.kt:26:39
 		if x == nil {
 //line for_loop_element_type.kt:26:44
-			_t4 = 0
+			_t3 = 0
 		} else {
 //line for_loop_element_type.kt:26:39
-			_t4 = *x
+			_t3 = *x
 		}
 //line for_loop_element_type.kt:26:31
-		fmt.Println(_t4)
+		fmt.Println(_t3)
 	}
 //line for_loop_element_type.kt:26:48
-	for _t5 := range slices.Values([]float64{1.5}) {
+	for _t4 := range slices.Values([]float64{1.5}) {
 //line for_loop_element_type.kt:26:53
-		x := rt.Ptr(_t5)
+		x := rt.Ptr(_t4)
 //line for_loop_element_type.kt:26:92
-		var _t6 float64
+		var _t5 float64
 //line for_loop_element_type.kt:26:92
 		if x == nil {
 //line for_loop_element_type.kt:26:97
-			_t6 = 0.0
+			_t5 = 0.0
 		} else {
 //line for_loop_element_type.kt:26:92
-			_t6 = *x
+			_t5 = *x
 		}
 //line for_loop_element_type.kt:26:84
-		fmt.Println(rt.FormatDouble(_t6))
+		fmt.Println(rt.FormatDouble(_t5))
 	}
 //line for_loop_element_type.kt:26:103
-	for _, _t7 := range map[int]int{1: 2} {
+	for _, _t6 := range map[int]int{1: 2} {
 //line for_loop_element_type.kt:26:108
-		var x any = _t7
+		var x any = _t6
 //line for_loop_element_type.kt:26:141
 		fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](x)))
 	}
 //line for_loop_element_type.kt:27:5
-	for _, _t8 := range "ab" {
+	for _, _t7 := range "ab" {
 //line for_loop_element_type.kt:27:10
-		c := rt.Ptr(_t8)
+		c := rt.Ptr(_t7)
 //line for_loop_element_type.kt:27:39
-		var _t9 *int
+		var _t8 *int
 //line for_loop_element_type.kt:27:39
 		if c != nil {
 //line for_loop_element_type.kt:27:39
-			_t9 = rt.Ptr(int(*c))
+			_t8 = rt.Ptr(int(*c))
 		}
 //line for_loop_element_type.kt:27:28
-		fmt.Println(rt.StrInt(_t9))
+		fmt.Println(rt.StrInt(_t8))
 	}
 //line for_loop_element_type.kt:27:46
-	for _, _t10 := range []int{1} {
+	for _, _t9 := range []int{1} {
 //line for_loop_element_type.kt:27:51
-		x := rt.Ptr(_t10)
+		x := rt.Ptr(_t9)
 //line for_loop_element_type.kt:27:74
 		fmt.Println(x == nil)
 	}
 //line for_loop_element_type.kt:27:94
-	for _, _t11 := range []int{1} {
+	for _, _t10 := range []int{1} {
 //line for_loop_element_type.kt:27:99
-		x := rt.Ptr(_t11)
+		x := rt.Ptr(_t10)
 //line for_loop_element_type.kt:27:125
 		fmt.Println(x == nil)
 	}
 //line for_loop_element_type.kt:28:5
-	for _, _t12 := range []*Do{NewDo()} {
+	for _, _t11 := range []*Do{NewDo()} {
 //line for_loop_element_type.kt:28:10
-		var x An = _t12
+		var x An = _t11
 //line for_loop_element_type.kt:28:43
-		var _t13 string
+		var _t12 string
 //line for_loop_element_type.kt:28:47
-		if _t14, _t15 := x.(*Do); _t15 {
+		if _t13, _t14 := x.(*Do); _t14 {
 //line for_loop_element_type.kt:28:58
-			_t13 = _t14.Bark()
+			_t12 = _t13.Bark()
 		} else {
 //line for_loop_element_type.kt:28:72
-			_t13 = x.S()
+			_t12 = x.S()
 		}
 //line for_loop_element_type.kt:28:35
-		fmt.Println(_t13)
+		fmt.Println(_t12)
 //line for_loop_element_type.kt:28:78
 		y := x
 //line for_loop_element_type.kt:28:89
@@ -396,30 +389,30 @@ func More() {
 		fmt.Println(y.S())
 	}
 //line for_loop_element_type.kt:29:5
-	for _, _t16 := range []Vx{NewVx(1)} {
+	for _, _t15 := range []Vx{NewVx(1)} {
 //line for_loop_element_type.kt:29:10
-		x := rt.Ptr(_t16)
+		x := rt.Ptr(_t15)
 //line for_loop_element_type.kt:29:46
-		var _t17 *int
+		var _t16 *int
 //line for_loop_element_type.kt:29:46
 		if x != nil {
 //line for_loop_element_type.kt:29:46
-			_t17 = rt.Ptr((*x).N())
+			_t16 = rt.Ptr((*x).N())
 		}
 //line for_loop_element_type.kt:29:35
-		fmt.Println(rt.StrInt(_t17))
+		fmt.Println(rt.StrInt(_t16))
 	}
 //line for_loop_element_type.kt:29:50
 	for _, x := range []*Sg{NewSg(1)} {
 //line for_loop_element_type.kt:29:91
-		var _t18 *int
+		var _t17 *int
 //line for_loop_element_type.kt:29:91
 		if x != nil {
 //line for_loop_element_type.kt:29:91
-			_t18 = rt.Ptr(x.A)
+			_t17 = rt.Ptr(x.A)
 		}
 //line for_loop_element_type.kt:29:80
-		fmt.Println(rt.StrInt(_t18))
+		fmt.Println(rt.StrInt(_t17))
 	}
 //line for_loop_element_type.kt:30:5
 	fmt.Println(Nul(a))

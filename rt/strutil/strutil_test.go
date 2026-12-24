@@ -713,3 +713,29 @@ func TestIndentFunctions(t *testing.T) {
 		t.Errorf("TrimMargin with a blank prefix does not panic with IllegalArgumentException")
 	}
 }
+
+// P-484: the syntax of Java's Double.parseDouble; the cases are the results of JVM Kotlin 2.4.21.
+func TestParseFloatSyntaxOfJava(t *testing.T) {
+	accepted := map[string]float64{
+		"  1.5  ": 1.5, "\t1\n": 1, "1.5f": 1.5, "1.5D": 1.5, "2d": 2, ".5": 0.5, "5.": 5, "-.5e1": -5,
+		"0X1.8P1": 3, "1\x00": 1, "+Infinity": math.Inf(1), "-Infinity": math.Inf(-1), "1e999": math.Inf(1),
+	}
+	for in, want := range accepted {
+		if got := ParseFloatOrNil(in); got == nil || *got != want {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want %v", in, got, want)
+		}
+	}
+	for _, in := range []string{"NaN", "-NaN", "+NaN"} {
+		if got := ParseFloatOrNil(in); got == nil || !math.IsNaN(*got) {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want NaN", in, got)
+		}
+	}
+	for _, in := range []string{"", " ", "inf", "INF", "infinity", "nan", "1_0", "0x_1p0", "0x1", "1dd", "d", "1.5 d", "+ 1", "--1", "Infinityd", "NaNf", "\u00a01", "."} {
+		if got := ParseFloatOrNil(in); got != nil {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want nil", in, *got)
+		}
+		if got := ParseFloat32OrNil(in); got != nil {
+			t.Errorf("ParseFloat32OrNil(%q) = %v, want nil", in, *got)
+		}
+	}
+}

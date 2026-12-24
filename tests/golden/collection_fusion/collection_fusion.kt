@@ -152,7 +152,7 @@ fun main() {
     println(radii(listOf(Circle(1), Square(2), Circle(3))))
     println(firstLong(books, 2))
     println(firstLong(books, 0))
-    println(firstLong(books, -1))
+    println(firstLong(books, 0))
     println(indexed(books))
     println(countLong(books))
     println(countRecent(books))
@@ -219,7 +219,7 @@ fun main() {
     println(library.longTitles); println(library.recent); println(library.pages)
     println(joinedWith(books, ";")); println(joinedWith(emptyList(), ","))
     println(topTitles(books)); println(present(listOf(100, null, 50)))
-    println(firstThree(books)); println(twoTakes(listOf(1, 2, 3, 4, 5, 6, 7), 5, 2)); println(twoTakes(listOf(1, 2, 3), 0, 2)); println(twoTakes(listOf(1, 2, 3), 3, -1))
+    println(firstThree(books)); println(twoTakes(listOf(1, 2, 3, 4, 5, 6, 7), 5, 2)); println(twoTakes(listOf(1, 2, 3), 0, 2)); println(twoTakes(listOf(1, 2, 3), 3, 0))
     println(takeCount(listOf(1, 2, 3), 2)); println(takeCount(listOf(1, 2, 3), 0)); println(takeCount(listOf(1, 2, 3), 7))
     println(firstThick(books)); println(firstThick(emptyList())); println(firstClassic(books))
 }

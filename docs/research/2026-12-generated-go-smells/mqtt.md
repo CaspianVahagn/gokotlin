@@ -1,7 +1,7 @@
 # gokt-mqqt: smells in the generated Go (gokotlin 0.18.0-alpha)
 
-Project `~/development/gokotlin/gokt-mqqt` (read only). Copies and harnesses in `~/.cache/sentinel/smells/mqtt/` (`w/` = copy of gen/,
-`cls/` = line classifier, `dc/refs` = unused-declaration lister). Line counts = non-blank, non-comment, non-`//line`, tests excluded.
+Project `~/development/gokotlin/gokt-mqqt` (read only). Measured on copies of `gen/` with a throwaway line classifier, unused-declaration
+lister and allocation harness (not kept). Line counts = non-blank, non-comment, non-`//line`, tests excluded.
 Paths below: `G` = `gen/mqqt`, `K` = `src/main/kotlin/mqqt`, `B` = `gokotlin/compiler/backend/src/main/kotlin/gokotlin/backend`.
 
 ## Allocations per message (reproduced)
@@ -157,7 +157,7 @@ The sealed `Op` (13 one-line Kotlin classes) is about 210 Go lines. `load()`: si
 defer rows.Close(); for rows.Next() {..}; rt.Check(rows.Err()) }() }` (correct: the IIFE scopes the `defer`; the outer braces and `rows_1..5`
 renames could go if `rows` were declared inside it). SQL calls themselves are one line each (`rt.Must(stmt.Exec(..))`), good.
 
-## Dead code (by `dc/refs`, filtering interface implementations by hand)
+## Dead code (by the unused-declaration lister, filtering interface implementations by hand)
 
 `selfOrPanic` (5), `SetXSelf`, all 10 `ValueOf`, `Broker.hook`, `MemoryStore.session`, `Acl.decide`, `Session_withSubscriptions` (public inline,
 expected). Unused `equals`/`copy`/`toString` are API.

@@ -970,21 +970,14 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:118:15
 		if _t1 != nil {
 //line stdlib_gaps_p449.kt:118:15
-			var _t2 *string = nil
-//line stdlib_gaps_p449.kt:118:15
-			var _t3 *string
+			var _t2 *string
 //line stdlib_gaps_p449.kt:118:15
 			if _t1 != nil {
 //line stdlib_gaps_p449.kt:118:15
-				_t3 = rt.Ptr(rt.ToString(_t1))
+				_t2 = rt.Ptr(rt.ToString(_t1))
 			}
 //line stdlib_gaps_p449.kt:118:15
-			if _t2 == nil {
-//line stdlib_gaps_p449.kt:118:15
-				panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t3)+">."), nil))
-			}
-//line stdlib_gaps_p449.kt:118:15
-			panic(rt.NewAssertionError(rt.Ptr("Expected non-null Array <"+*_t2+">, actual <null>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("Expected <null> Array, actual <"+rt.StrString(_t2)+">."), nil))
 		}
 	})
 //line stdlib_gaps_p449.kt:119:5

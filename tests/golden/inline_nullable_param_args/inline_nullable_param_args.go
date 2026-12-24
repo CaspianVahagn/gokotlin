@@ -359,34 +359,16 @@ func main() {
 	fmt.Println(_t19)
 //line inline_nullable_param_args.kt:107:28
 	fmt.Println("w")
-	var _t20 *int = nil
-//line inline_nullable_param_args.kt:108:5
 	fmt.Println("other")
 //line inline_nullable_param_args.kt:108:5
 	fmt.Println(3)
 //line inline_nullable_param_args.kt:108:5
-	if _t20 == nil {
+	fmt.Println("eq")
 //line inline_nullable_param_args.kt:108:5
-		fmt.Println("eq")
-	}
-//line inline_nullable_param_args.kt:108:5
-	var _t21 *string = nil
-//line inline_nullable_param_args.kt:108:5
-	var _t22 string
-//line inline_nullable_param_args.kt:108:5
-	if _t21 == nil {
-//line inline_nullable_param_args.kt:108:5
-		_t22 = "none"
-	} else {
-//line inline_nullable_param_args.kt:108:5
-		_t22 = *_t21
-	}
-//line inline_nullable_param_args.kt:108:5
-	fmt.Println(_t22)
+	fmt.Println("none")
 //line inline_nullable_param_args.kt:108:25
 	fmt.Println("w")
-	if !rt.Const(Text(), false) {
+	Text()
 //line inline_nullable_param_args.kt:109:25
-		fmt.Println("never null")
-	}
+	fmt.Println("never null")
 }

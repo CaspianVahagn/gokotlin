@@ -756,6 +756,8 @@ func (bf *BuildFilesType) YamlDependency(text string, path string, file string) 
 //line ../../../src/main/kotlin/BuildFiles.kt:268:61
 		_t4 = indent
 	}
+//line ../../../src/main/kotlin/BuildFiles.kt:268:31
+	rt.CheckRepeatCount(_t4)
 //line ../../../src/main/kotlin/BuildFiles.kt:268:13
 	out = slices.Insert(out, last+1, strings.Repeat(" ", _t4)+item+itemCr)
 	return NewTextEdit(strings.Join(out, "\n"), true, nil)

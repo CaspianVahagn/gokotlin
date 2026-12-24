@@ -5,6 +5,7 @@ package strutil
 
 import (
 	"errors"
+	"math"
 	"strconv"
 	"strings"
 	"unicode"
@@ -92,7 +93,7 @@ func SetLength(b *strings.Builder, n int) {
 
 // ParseFloat is Kotlin's String.toDouble. A value beyond the Double range is Infinity and one below it 0, as in Kotlin (P-439).
 func ParseFloat(s string) float64 {
-	f, err := strconv.ParseFloat(s, 64)
+	f, err := parseJavaFloat(s, 64)
 	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		panic(numberFormatError(s))
 	}
@@ -102,7 +103,7 @@ func ParseFloat(s string) float64 {
 // ParseFloatOrNil is Kotlin's String.toDoubleOrNull: the box of the number, or nil (null) on bad input (S3-09). A value beyond the Double range is
 // Infinity, as in ParseFloat (P-439).
 func ParseFloatOrNil(s string) *float64 {
-	f, err := strconv.ParseFloat(s, 64)
+	f, err := parseJavaFloat(s, 64)
 	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		return nil
 	}
@@ -111,7 +112,7 @@ func ParseFloatOrNil(s string) *float64 {
 
 // ParseFloat32 is Kotlin's String.toFloat: a float32 of the text, or a panic on bad input. A value beyond the Float range is Infinity, as in Kotlin.
 func ParseFloat32(s string) float32 {
-	f, err := strconv.ParseFloat(s, 32)
+	f, err := parseJavaFloat(s, 32)
 	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		panic(numberFormatError(s))
 	}
@@ -120,7 +121,7 @@ func ParseFloat32(s string) float32 {
 
 // ParseFloat32OrNil is Kotlin's String.toFloatOrNull: the box of the float32, or nil (null) on bad input.
 func ParseFloat32OrNil(s string) *float32 {
-	f, err := strconv.ParseFloat(s, 32)
+	f, err := parseJavaFloat(s, 32)
 	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		return nil
 	}
@@ -128,8 +129,44 @@ func ParseFloat32OrNil(s string) *float32 {
 	return &r
 }
 
+// parseJavaFloat is strconv.ParseFloat with the syntax of Java's Double.parseDouble, which Kotlin's toDouble has (P-484): blanks and control
+// characters around the number and a suffix f, F, d or D are allowed; the only words are NaN and Infinity, in this spelling and with a sign;
+// there are no underscores.
+func parseJavaFloat(s string, bits int) (float64, error) {
+	s = trimControls(s)
+	body := s
+	if body != "" && (body[0] == '+' || body[0] == '-') {
+		body = body[1:]
+	}
+	switch {
+	case body == "NaN":
+		return math.NaN(), nil
+	case body == "Infinity":
+		return strconv.ParseFloat(s, bits)
+	case body == "" || body[0] != '.' && (body[0] < '0' || body[0] > '9') || strings.IndexByte(body, '_') >= 0:
+		return 0, strconv.ErrSyntax
+	}
+	switch s[len(s)-1] {
+	case 'f', 'F', 'd', 'D':
+		s = s[:len(s)-1]
+	}
+	return strconv.ParseFloat(s, bits)
+}
+
+// trimControls is Java's String.trim: without the characters up to the blank at both ends.
+func trimControls(s string) string {
+	for s != "" && s[0] <= ' ' {
+		s = s[1:]
+	}
+	for s != "" && s[len(s)-1] <= ' ' {
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
 // PadStart is Kotlin's String.padStart: s after as many copies of c as are needed to reach n code points (Q81).
 func PadStart(s string, n int, c rune) string {
+	checkPadLength(n)
 	need := n - utf8.RuneCountInString(s)
 	if need <= 0 {
 		return s
@@ -139,11 +176,19 @@ func PadStart(s string, n int, c rune) string {
 
 // PadEnd is Kotlin's String.padEnd, see PadStart.
 func PadEnd(s string, n int, c rune) string {
+	checkPadLength(n)
 	need := n - utf8.RuneCountInString(s)
 	if need <= 0 {
 		return s
 	}
 	return s + strings.Repeat(string(c), need)
+}
+
+// checkPadLength is the check of padStart and padEnd (P-484), with Kotlin's message.
+func checkPadLength(n int) {
+	if n < 0 {
+		panic(rt.NewIllegalArgumentException(rt.Ptr("Desired length "+strconv.Itoa(n)+" is less than zero."), nil))
+	}
 }
 
 // IsWhitespace is Kotlin's Char.isWhitespace (Character.isWhitespace or isSpaceChar): the separator categories Zs, Zl and Zp

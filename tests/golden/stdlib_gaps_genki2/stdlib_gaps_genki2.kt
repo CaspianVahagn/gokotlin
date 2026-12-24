@@ -22,8 +22,8 @@ fun main() {
     println(s.takeLast(3))
     println(s.takeLast(0))
     println(s.takeLast(20))
-    println(s.dropLast(-1))
-    println(s.takeLast(-1))
+    println(s.dropLast(0))
+    println(s.takeLast(0))
     println("".dropLast(2))
     println("".takeLast(2))
 

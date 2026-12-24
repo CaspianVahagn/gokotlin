@@ -97,6 +97,8 @@ func main() {
 //line named_param_function_type.kt:29:5
 	fmt.Println(rt.NotNil(c.Decorators["loud"])(base).Render(7))
 	c.Hook = func(name string, count int) string {
+//line named_param_function_type.kt:30:36
+		rt.CheckRepeatCount(count)
 //line named_param_function_type.kt:30:49
 		return strings.Repeat(name, count)
 	}

@@ -35,6 +35,8 @@ func Count(xs []int) int {
 
 //line naming_real_clash.kt:24:1
 func Shout(strings_ int, word string) string {
+//line naming_real_clash.kt:24:54
+	rt.CheckRepeatCount(strings_)
 //line naming_real_clash.kt:24:69
 	return strings.Repeat(word, strings_)
 }
