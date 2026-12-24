@@ -35,6 +35,10 @@ All values are strings, also `"true"` and `"false"`.
 
 A run with `dryRun` = `true` is the gate of `docs/release.md` step 1 on the head of `master`: nothing is published and no secret is needed. The sample projects (goktmark, nats-gokt, gokt-mqqt, gokt-realword, eva, gokt-1brc) are not part of it: build them by hand before a release.
 
+## The Go proxy
+
+The stage `goproxy` is optional: it asks the Go proxy and the checksum database for `rt`, `bind` and `gokt` once, which makes them fetch the release, and does not wait. That takes them up to 45 minutes. What is not served yet is a warning in the log of the stage, the run still succeeds. Check it later with `scripts/goproxy-prewarm.sh vX.Y.Z`.
+
 ## Before the first run
 
 On the Sentinel (`genki tui`, as admin):
