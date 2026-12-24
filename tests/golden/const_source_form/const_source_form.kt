@@ -14,7 +14,7 @@ const val DIV = -7 / 2
 const val SECONDS_PER_DAY = 24 * 60 * 60
 const val DAYS: Long = SECONDS_PER_DAY * 7L
 
-// a shift by 64 is 0 in the dialect (as a Go shift at run time) but 2^64 for Go's constant arithmetic: the value is written
+// a shift count is masked to 6 bits (Q38: `1 shl 64` is 1) but 1 << 64 is 2^64 for Go's constant arithmetic: the value is written
 const val GONE = 1 shl 64
 
 // Kotlin wraps the 64-bit sum, Go's constant arithmetic does not: the value is written

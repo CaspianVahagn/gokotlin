@@ -160,7 +160,7 @@ func main() {
 	fmt.Println(Eq(NewSeg(1, 0.0), s.Ptr()))
 	fmt.Println(Eq(s.Ptr(), s.Ptr()))
 	fmt.Println(rt.Equals(map[string]*Seg{"k": s.Ptr()}, map[string]*Seg{"k": s.Ptr()}))
-	fmt.Println(rt.Equals([][]*Seg{[]*Seg{s.Ptr()}}, [][]*Seg{[]*Seg{s.Ptr()}}))
+	fmt.Println(rt.EqualsNulls([][]*Seg{[]*Seg{s.Ptr()}}, [][]*Seg{[]*Seg{s.Ptr()}}, 0, 0))
 	fmt.Println(Eq(x.Ptr(), 1))
 	fmt.Println(Eq(1, x.Ptr()))
 }

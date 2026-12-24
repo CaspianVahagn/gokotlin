@@ -19,7 +19,8 @@ type Equaler interface {
 // pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver. Floats compare by their bits, as Kotlin's boxed
 // equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE). A Go struct value
 // whose type == cannot compare (`slog.Attr`) is equal to one of the same type with the same contents (reflect.DeepEqual, P-270). A function value
-// is equal only to itself, by identity as in Kotlin, and a nil one is null (P-461).
+// is equal only to itself, by identity as in Kotlin, and a nil one is null (P-461). Two collections are equal by their elements, whatever Go types the static types
+// of the two sides gave them (P-481).
 func Equals(a, b any) bool {
 	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
@@ -36,8 +37,12 @@ func Equals(a, b any) bool {
 		}
 	}
 	if ca, ok := collectionOf(a); ok {
-		cb, ok := collectionOf(b)
-		return ok && collectionEquals(ca, cb)
+		if cb, ok := collectionOf(b); ok {
+			return collectionEquals(ca, cb, NullsAll, NullsAll)
+		}
+		// a Go map and a HashMap / HashSet of equal keys (P-481)
+		h, ok := b.(hashedMap)
+		return ok && h.equalsMap(ca)
 	}
 	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, also with the value itself (an `Int?` and an `Any` that hold 5
 	// are equal, P-195); a class reference compares by identity (a generic `T` may be either, ADR-0003)
@@ -72,7 +77,12 @@ func Same(a, b any) bool {
 	a, b = unbox(a), unbox(b)
 	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
 	if va.Type() != vb.Type() {
-		return false
+		// a ByteArray and its `[]byte` view in an `Any` (P-235)
+		if va.Kind() != reflect.Slice || vb.Kind() != reflect.Slice {
+			return false
+		}
+		same, _ := sameBytes(va, vb)
+		return same
 	}
 	if isCollectionValueClass(va.Type(), va.Kind()) {
 		return Equals(a, b)

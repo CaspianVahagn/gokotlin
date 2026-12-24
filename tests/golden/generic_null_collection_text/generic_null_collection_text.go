@@ -113,7 +113,20 @@ func (b *Box[T]) Equals(other any) bool {
 //line generic_null_collection_text.kt:27:1
 	o, ok := other.(*Box[T])
 //line generic_null_collection_text.kt:27:1
-	return ok && (b == o || rt.EqualsNulls(b.V, o.V, rt.NullsAll, rt.NullsAll))
+	if !ok {
+//line generic_null_collection_text.kt:27:1
+		o, ok := other.(interface{ partsOfBox() []any })
+//line generic_null_collection_text.kt:27:1
+		return ok && rt.Equals(b.partsOfBox(), o.partsOfBox())
+	}
+//line generic_null_collection_text.kt:27:1
+	return b == o || rt.EqualsNulls(b.V, o.V, rt.NullsAll, rt.NullsAll)
+}
+
+//line generic_null_collection_text.kt:27:1
+func (b *Box[T]) partsOfBox() []any {
+//line generic_null_collection_text.kt:27:1
+	return []any{b.V}
 }
 
 //line generic_null_collection_text.kt:29:1
@@ -145,7 +158,7 @@ func (p *Pairs[A, B]) HashCode() int {
 //line generic_null_collection_text.kt:29:1
 	result := rt.HashCodeNulls(p.A, rt.NullsAll)
 //line generic_null_collection_text.kt:29:1
-	result = result*31 + rt.HashCodeNulls(p.B, rt.NullsAll&^0b1)
+	result = result*31 + rt.HashCode(p.B)
 //line generic_null_collection_text.kt:29:1
 	return result
 }
@@ -155,7 +168,20 @@ func (p *Pairs[A, B]) Equals(other any) bool {
 //line generic_null_collection_text.kt:29:1
 	o, ok := other.(*Pairs[A, B])
 //line generic_null_collection_text.kt:29:1
-	return ok && (p == o || rt.EqualsNulls(p.A, o.A, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(p.B, o.B, rt.NullsAll&^0b1, rt.NullsAll&^0b1))
+	if !ok {
+//line generic_null_collection_text.kt:29:1
+		o, ok := other.(interface{ partsOfPairs() []any })
+//line generic_null_collection_text.kt:29:1
+		return ok && rt.Equals(p.partsOfPairs(), o.partsOfPairs())
+	}
+//line generic_null_collection_text.kt:29:1
+	return p == o || rt.EqualsNulls(p.A, o.A, rt.NullsAll, rt.NullsAll) && rt.Equals(p.B, o.B)
+}
+
+//line generic_null_collection_text.kt:29:1
+func (p *Pairs[A, B]) partsOfPairs() []any {
+//line generic_null_collection_text.kt:29:1
+	return []any{p.A, p.B}
 }
 
 //line generic_null_collection_text.kt:31:1

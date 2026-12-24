@@ -3,6 +3,7 @@ package rt
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,12 +13,10 @@ import (
 // `map[K]V`, and a `MutableList` that more than one holder sees is a `*[]T` (ADR-0004): ToString, Equals and HashCode (which see them as `any`)
 // read through that pointer and give the text, the equality and the hash Kotlin gives.
 
-// collectionOf returns the slice or map held by v (through the pointer of a boxed MutableList), or ok == false for any other value. A Go `[]byte` is
-// the ByteArray that it stands for in an `Any` (P-235), the `[]int8` view: its elements print, compare and hash as Kotlin's signed bytes.
+// collectionOf returns the slice or map held by v (through the pointer of a boxed MutableList), or ok == false for any other value. A Go `[]byte` is a
+// `List<UByte>`, or the ByteArray that it stands for in an `Any` (P-235): Kotlin gives an array no text and no equality by its elements, so the elements are
+// those of the list, unsigned (P-481).
 func collectionOf(v any) (reflect.Value, bool) {
-	if b, ok := v.([]byte); ok {
-		v = Int8s(b)
-	}
 	rv := reflect.ValueOf(v)
 	if rv.Kind() == reflect.Pointer && !rv.IsNil() && rv.Elem().Kind() == reflect.Slice {
 		rv = rv.Elem()
@@ -127,36 +126,95 @@ func sortedKeys(rv reflect.Value) []reflect.Value {
 }
 
 // collectionEquals is Kotlin's `==` of two collections: equal size and equal elements (a List in order, a Set and a Map by key). A List is never
-// equal to a Set, and a Set never to a Map.
-func collectionEquals(a, b reflect.Value) bool {
-	if a.Kind() != b.Kind() || a.Type() != b.Type() || a.Len() != b.Len() {
+// equal to a Set, and a Set never to a Map. The elements decide, not the Go types that the static types of the two sides gave them (P-481): a `[]int`, a
+// `[]*int` and a `[]any` of the same numbers are equal, a `[]int` and a `[]int64` are not unless both are empty. na and nb are the [Nulls] of the elements.
+func collectionEquals(a, b reflect.Value, na, nb Nulls) bool {
+	if a.Kind() != b.Kind() || a.Len() != b.Len() {
 		return false
 	}
 	if a.Kind() == reflect.Slice {
+		if a.Type() != b.Type() {
+			if bytes, ok := sameBytes(a, b); ok {
+				return bytes || a.Len() == 0
+			}
+		}
+		plain := plainElements(a.Type().Elem())
 		for i := 0; i < a.Len(); i++ {
-			if !Equals(a.Index(i).Interface(), b.Index(i).Interface()) {
+			x, y := a.Index(i).Interface(), b.Index(i).Interface()
+			if plain && !Equals(x, y) || !plain && !EqualsNulls(x, y, na, nb) {
 				return false
 			}
 		}
 		return true
 	}
+	if a.Type() != b.Type() && isSetType(a.Type()) != isSetType(b.Type()) {
+		return false
+	}
+	if a.Type().Key() == b.Type().Key() {
+		return mapEquals(a, func(k reflect.Value) reflect.Value { return b.MapIndex(k) }, na, nb)
+	}
+	// keys of two Go types: a key of b by its hash, as rt.HashMap finds it
+	keys := make(map[int][]reflect.Value, b.Len())
+	for _, k := range b.MapKeys() {
+		h := HashCode(k.Interface())
+		keys[h] = append(keys[h], k)
+	}
+	return mapEquals(a, func(k reflect.Value) reflect.Value {
+		key := keyValue(k)
+		for _, o := range keys[HashCode(key)] {
+			if Equals(key, keyValue(o)) {
+				return b.MapIndex(o)
+			}
+		}
+		return reflect.Value{}
+	}, na, nb)
+}
+
+// plainElements reports whether the elements of the Go type t compare by Equals: a class or a box, a pointer or a struct, holds no collection that Nulls describe.
+func plainElements(t reflect.Type) bool {
+	k := t.Kind()
+	return k == reflect.Struct || k == reflect.Pointer && t.Elem().Kind() != reflect.Slice
+}
+
+// mapEquals reports whether every key of the Go map a has an equal value in another map of the same size, the value that find gives (the zero Value for a missing key).
+func mapEquals(a reflect.Value, find func(k reflect.Value) reflect.Value, na, nb Nulls) bool {
 	for _, k := range a.MapKeys() {
-		w := b.MapIndex(k)
-		if !w.IsValid() || !Equals(a.MapIndex(k).Interface(), w.Interface()) {
+		w := find(k)
+		if !w.IsValid() || !EqualsNulls(a.MapIndex(k).Interface(), w.Interface(), na, nb) {
 			return false
 		}
 	}
 	return true
 }
 
+// keyValue is the Kotlin value of the key k of a Go map: a data class, a Pair or a Triple is stored as its key struct (P-18), whose AsValue is the instance.
+func keyValue(k reflect.Value) any {
+	if k.Kind() == reflect.Struct {
+		if m := k.MethodByName("AsValue"); m.IsValid() {
+			return m.Call(nil)[0].Interface()
+		}
+	}
+	return k.Interface()
+}
+
+// sameBytes compares a `[]byte` with a `[]int8` (ok is false for any other two types): a `List<UByte>` or the ByteArray that an `Any` holds (P-235) with a
+// `List<Byte>` or a ByteArray. An unsigned byte equals no signed one, and an array equals only itself, so the two are equal when they are one memory.
+func sameBytes(a, b reflect.Value) (same, ok bool) {
+	ka, kb := a.Type().Elem().Kind(), b.Type().Elem().Kind()
+	if !(ka == reflect.Uint8 && kb == reflect.Int8 || ka == reflect.Int8 && kb == reflect.Uint8) {
+		return false, false
+	}
+	return a.Len() == b.Len() && a.UnsafePointer() == b.UnsafePointer(), true
+}
+
 // collectionHash is Kotlin's hashCode of a collection: List `31 * h + hash(e)` from 1, Set the sum of the element hashes, Map the sum of
-// `hash(k) xor hash(v)`.
-func collectionHash(rv reflect.Value) int {
+// `hash(k) xor hash(v)`. n is the [Nulls] of the elements.
+func collectionHash(rv reflect.Value, n Nulls) int {
 	switch {
 	case rv.Kind() == reflect.Slice:
 		h := 1
 		for i := 0; i < rv.Len(); i++ {
-			h = HashCombine(h, HashCode(rv.Index(i).Interface()))
+			h = HashCombine(h, HashCodeNulls(rv.Index(i).Interface(), n))
 		}
 		return h
 	case isSetType(rv.Type()):
@@ -168,7 +226,7 @@ func collectionHash(rv reflect.Value) int {
 	}
 	h := 0
 	for _, k := range rv.MapKeys() {
-		h = int(int32(h + (HashCode(k.Interface()) ^ HashCode(rv.MapIndex(k).Interface()))))
+		h = int(int32(h + (HashCode(k.Interface()) ^ HashCodeNulls(rv.MapIndex(k).Interface(), n))))
 	}
 	return h
 }
@@ -382,6 +440,24 @@ func ListLastIndexOf[E any](xs []E, x any) int {
 func ListContains[E any](xs []E, x any) bool {
 	return ListIndexOf(xs, x) >= 0
 }
+
+// ListIndexOfArray is ListIndexOf of a list of arrays (`List<IntArray>`, P-481): an array is equal to itself only, so the index of the element that is the array x.
+func ListIndexOfArray[T any](xs [][]T, x []T) int {
+	return slices.IndexFunc(xs, func(e []T) bool { return SameArray(e, x) })
+}
+
+// ListLastIndexOfArray is ListLastIndexOf of a list of arrays (see ListIndexOfArray).
+func ListLastIndexOfArray[T any](xs [][]T, x []T) int {
+	for i := len(xs) - 1; i >= 0; i-- {
+		if SameArray(xs[i], x) {
+			return i
+		}
+	}
+	return -1
+}
+
+// ListContainsArray is ListContains of a list of arrays (see ListIndexOfArray).
+func ListContainsArray[T any](xs [][]T, x []T) bool { return ListIndexOfArray(xs, x) >= 0 }
 
 // LastIndex is `xs.lastIndexOf(x)` of a list whose elements compare with Go's `==` (Int, String, an enum, ...): slices.Index from the end, -1
 // when no element is x.

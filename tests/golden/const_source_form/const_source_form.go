@@ -45,7 +45,7 @@ const SECONDS_PER_DAY = 24 * 60 * 60
 const DAYS int64 = SECONDS_PER_DAY * 7
 
 //line const_source_form.kt:18:7
-const GONE = 0
+const GONE = 1
 
 //line const_source_form.kt:21:7
 const BIG int64 = 9223372036854775807

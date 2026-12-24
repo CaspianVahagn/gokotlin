@@ -143,7 +143,7 @@ func (o *Optional) HashCode() int {
 //line data_class_array_members.kt:9:1
 	result = result*31 + rt.HashCodeNull(o.Names)
 //line data_class_array_members.kt:9:1
-	result = result*31 + rt.HashCodeNulls(o.Nested, 0b10)
+	result = result*31 + rt.HashCode(o.Nested)
 //line data_class_array_members.kt:9:1
 	return result
 }
@@ -182,7 +182,7 @@ func (b *Box[T]) String() string {
 //line data_class_array_members.kt:11:1
 func (b *Box[T]) HashCode() int {
 //line data_class_array_members.kt:11:1
-	return rt.HashCodeNulls(b.Items, rt.NullsAll&^0b1)
+	return rt.HashCode(b.Items)
 }
 
 //line data_class_array_members.kt:11:1
@@ -190,7 +190,20 @@ func (b *Box[T]) Equals(other any) bool {
 //line data_class_array_members.kt:11:1
 	o, ok := other.(*Box[T])
 //line data_class_array_members.kt:11:1
-	return ok && (b == o || rt.SameArray(b.Items, o.Items))
+	if !ok {
+//line data_class_array_members.kt:11:1
+		o, ok := other.(interface{ partsOfBox() []any })
+//line data_class_array_members.kt:11:1
+		return ok && rt.Equals(b.partsOfBox(), o.partsOfBox())
+	}
+//line data_class_array_members.kt:11:1
+	return b == o || rt.SameArray(b.Items, o.Items)
+}
+
+//line data_class_array_members.kt:11:1
+func (b *Box[T]) partsOfBox() []any {
+//line data_class_array_members.kt:11:1
+	return []any{b.Items}
 }
 
 //line data_class_array_members.kt:13:1

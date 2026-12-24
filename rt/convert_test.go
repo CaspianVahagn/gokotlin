@@ -24,6 +24,7 @@ func TestRuntimePanicConversion(t *testing.T) {
 		wantMsg bool
 	}{
 		{"index out of range", func() { _ = small[10] }, func(t Throwable) bool { return Is[IndexOutOfBoundsException](t) }, "Index 10 out of bounds for length 0", true},
+		{"negative size", func() { _ = make([]int, zero-1) }, func(t Throwable) bool { return Is[IllegalArgumentException](t) }, "makeslice: len out of range", true},
 		{"slice bounds", func() { _ = small[:zero+5] }, func(t Throwable) bool { return Is[IndexOutOfBoundsException](t) }, "slice bounds out of range [:5] with capacity 0", true},
 		{"nil pointer", func() { _ = *nilPtr }, func(t Throwable) bool { return Is[NullPointerException](t) }, "invalid memory address or nil pointer dereference", true},
 		{"integer divide by zero", func() { _ = 1 / zero }, func(t Throwable) bool { return Is[ArithmeticException](t) }, "/ by zero", true},

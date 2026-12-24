@@ -250,6 +250,11 @@ object TypeMapper {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
             return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a data class or Pair key is a key struct in a Set / Map but `*Point` as a plain ${tp.name}, so one Go type could not serve both (P-129, ADR-0024); use an Int, String, Char, Boolean, enum or value class, or write the declaration for the concrete key type"
         }
+        // P-480 (Q571): the `U?` of a generic declaration is an `rt.Opt[U]`, which has no members, so it is no Go type argument of a `T` with a bound
+        if (isOpt(arg) && tp.superTypes.any { it.classFqName?.asString().let { fq -> fq != null && fq != "kotlin.Any" && fq != "kotlin.Number" } }) {
+            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
+            return "type argument ${describe(arg)} for ${tp.name} of $name, whose bound is ${describe(tp.superTypes.first())}: a nullable value of a type parameter is an rt.Opt in Go, which does not implement the bound (test it for null first)"
+        }
         if (owner.typeParameters.indexOf(tp) !in nullableUses(owner)) return null
         if (nilableArgument(arg)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
@@ -1173,25 +1178,43 @@ object TypeMapper {
     }
 
     /**
-     * P-346: true when [type] does not say whether the elements of its collections may be null: it is, or its elements (map values) at some depth are, `Any`,
-     * a type parameter or a star projection (`Any?`, `List<*>`, `Collection<T>`). [nulls] gives such a type no bits below the top; an equality with a value of a
-     * precise type takes that one's (`xs.equals(other)` with `other: Any?`).
+     * P-481: [nulls] for an equality or a hash: where the walk ends in a type that does not tell what it holds (`Any`, `Comparable<*>`, a star projection), a nil slice or
+     * map below is `null`, as below a type parameter and as `rt.Equals` and `rt.HashCode` read it (`List<Any?>` is `-2`, as `List<T>`). The top of such a value is
+     * no null by a nil slice: the null of an `Any?` is the nil interface.
      */
-    fun nullsImprecise(type: IrType): Boolean {
+    fun equalityNulls(type: IrType): Long {
+        val mask = nulls(type)
+        if (mask < 0) return mask
+        val end = walk(type) { _, _ -> }
+        return if (end.first == null || isGoAny(end.first!!)) mask or (-1L shl maxOf(end.second, 1)) else mask
+    }
+
+    /**
+     * P-481: true when a collection inside [type] is of a non-null type (`List<List<P>>`, `Map<String, List<P>>`): a nil one there is a Go value that Kotlin reads as the
+     * empty collection, which `rt.Equals` and `rt.HashCode` would read as null. The generated code then names the depths (`rt.EqualsNulls(xs, ys, 0, 0)`).
+     */
+    fun hasNonNullInside(type: IrType): Boolean {
+        var found = false
+        walk(type) { t, depth -> if (depth > 0 && isCollection(t)) found = true }
+        return found
+    }
+
+    /** Calls [visit] with every collection or array type in [type] and its depth, as [nulls] walks; the type that ends the walk (null for a star projection) and its depth. */
+    private fun walk(type: IrType, visit: (IrType, Int) -> Unit): Pair<IrType?, Int> {
         var t: IrType? = type
         var depth = 0
-        while (depth < 64) {
-            if (t !is IrSimpleType || t.classifier is IrTypeParameterSymbol || t.classFqName?.asString() == "kotlin.Any") return true
+        while (t is IrSimpleType && depth < 63) {
             val nonNull = if (t.isMarkedNullable()) t.makeNotNull() else t
             val element = when {
                 isMap(nonNull) -> 1
                 isSliceView(nonNull) || isSet(nonNull) || isMutableList(nonNull) || fqName(nonNull) == "kotlin.Array" -> 0
-                else -> return false
+                else -> break
             }
+            visit(t, depth)
             t = ((nonNull as IrSimpleType).arguments.getOrNull(element) as? IrTypeProjection)?.type
             depth++
         }
-        return false
+        return t to depth
     }
 
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */

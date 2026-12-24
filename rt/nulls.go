@@ -6,8 +6,9 @@ import "reflect"
 // `Map<String, IntArray?>`; ADR-0019, P-346): bit 0 stands for the value itself (`List<Int>?`), bit 1 for its elements or map values, bit 2 for
 // theirs, and so on. Where a bit is clear a nil slice or map at that depth is the empty collection: a Go value that Kotlin types non-null (a nil
 // `[]string` in the `[][]string` of a `List<List<String>>`). Equals, HashCode and ListIndexOf cannot tell the two apart from the Go value (both are a
-// nil `[]int`), so the generated code passes the depths that its static type makes nullable, written as a binary literal (`0b10`). It is used only
-// where some bit above bit 0 is set: every other comparison stays Equals / EqualsNull.
+// nil `[]int`), so the generated code passes the depths that its static type makes nullable, written as a binary literal (`0b10`). It is used where the static
+// type has a collection below its top: every other comparison stays Equals / EqualsNull, which read a nil slice or map inside the value as null, as ToString
+// prints it (P-481): the value came from an `Any` or a type parameter, and every collection a Kotlin program makes is non-nil.
 type Nulls uint64
 
 // NullsAll says that a nil slice or map is null at every depth: the Nulls of a value whose static type is a type parameter (`fun <T> same(a: T, b: T) =
@@ -23,11 +24,22 @@ func (n Nulls) self() bool { return n&1 != 0 }
 func (n Nulls) elements() Nulls { return n>>1 | n&(1<<63) }
 
 // isNullAt reports whether v is Kotlin's null where n describes it: the nil interface or a nil pointer always, a nil slice or map where bit 0 says so.
-func isNullAt(v any, n Nulls) bool { return isNilValue(v) || (n.self() && isNilCollection(v)) }
+func isNullAt(v any, n Nulls) bool {
+	if v = unOpt(v); v == nil {
+		return true
+	}
+	switch rv := reflect.ValueOf(v); rv.Kind() {
+	case reflect.Pointer, reflect.Func:
+		return rv.IsNil()
+	case reflect.Slice, reflect.Map:
+		return n.self() && rv.IsNil()
+	}
+	return false
+}
 
 // EqualsNulls is Kotlin's `a == b` of two values that hold nullable collections at the depths that na and nb name (P-346): `listOf(null, listOf(1)) ==
 // listOf(emptyList(), listOf(1))` of a `List<List<Int>?>` is false, null being equal only to null, while a nil element of a `List<List<Int>>` (a Go value)
-// is the empty list as in Equals. Values that are no collections compare as in Equals.
+// is the empty list. Values that are no collections compare as in Equals.
 func EqualsNulls(a, b any, na, nb Nulls) bool {
 	a, b = unOpt(a), unOpt(b)
 	// the common values of generic code (NullsAll, P-405) are never null: Equals of two Ints or two Strings without its reflection
@@ -44,9 +56,6 @@ func EqualsNulls(a, b any, na, nb Nulls) bool {
 	if an, bn := isNullAt(a, na), isNullAt(b, nb); an || bn {
 		return an && bn
 	}
-	if na.elements() == 0 && nb.elements() == 0 {
-		return Equals(a, b)
-	}
 	if _, ok := a.(Equaler); ok {
 		return Equals(a, b)
 	}
@@ -55,64 +64,26 @@ func EqualsNulls(a, b any, na, nb Nulls) bool {
 		return Equals(a, b)
 	}
 	cb, ok := collectionOf(b)
-	return ok && collectionEqualsNulls(ca, cb, na.elements(), nb.elements())
-}
-
-// collectionEqualsNulls is collectionEquals whose elements (map values) are compared by EqualsNulls with na and nb.
-func collectionEqualsNulls(a, b reflect.Value, na, nb Nulls) bool {
-	if a.Kind() != b.Kind() || a.Type() != b.Type() || a.Len() != b.Len() {
-		return false
+	if !ok {
+		return Equals(a, b)
 	}
-	if a.Kind() == reflect.Slice {
-		for i := 0; i < a.Len(); i++ {
-			if !EqualsNulls(a.Index(i).Interface(), b.Index(i).Interface(), na, nb) {
-				return false
-			}
-		}
-		return true
-	}
-	for _, k := range a.MapKeys() {
-		w := b.MapIndex(k)
-		if !w.IsValid() || !EqualsNulls(a.MapIndex(k).Interface(), w.Interface(), na, nb) {
-			return false
-		}
-	}
-	return true
+	return collectionEquals(ca, cb, na.elements(), nb.elements())
 }
 
 // HashCodeNulls is Kotlin's hashCode of a value that holds nullable collections at the depths that n names (P-346): a null element hashes as 0, as
-// Kotlin's null does, an empty list as 1 (HashCode gave a nil element of a `List<List<Int>?>` the hash of the empty list).
+// Kotlin's null does, an empty list as 1 where its bit is clear.
 func HashCodeNulls(v any, n Nulls) int {
 	v = unOpt(v)
 	if isNullAt(v, n) {
 		return 0
 	}
-	if n.elements() == 0 {
-		return HashCode(v)
-	}
 	if _, ok := v.(Hasher); ok {
 		return HashCode(v)
 	}
-	rv, ok := collectionOf(v)
-	if !ok {
-		return HashCode(v)
+	if rv, ok := collectionOf(v); ok {
+		return collectionHash(rv, n.elements())
 	}
-	e := n.elements()
-	switch {
-	case rv.Kind() == reflect.Slice:
-		h := 1
-		for i := 0; i < rv.Len(); i++ {
-			h = HashCombine(h, HashCodeNulls(rv.Index(i).Interface(), e))
-		}
-		return h
-	case isSetType(rv.Type()):
-		return collectionHash(rv) // the elements of a Set are keys, never collections (Q11)
-	}
-	h := 0
-	for _, k := range rv.MapKeys() {
-		h = int(int32(h + (HashCode(k.Interface()) ^ HashCodeNulls(rv.MapIndex(k).Interface(), e))))
-	}
-	return h
+	return HashCode(v)
 }
 
 // ListIndexOfNulls is ListIndexOf of a list whose elements are nullable collections at the depths that ne names, x being a value described by nx (P-346):

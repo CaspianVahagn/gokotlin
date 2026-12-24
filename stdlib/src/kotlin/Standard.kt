@@ -1,4 +1,8 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+
 package kotlin
+
+import gokotlin.internal.GoIntrinsic
 
 /** Scope functions and `repeat` (S2-01 / S2-02): ordinary Kotlin `inline` functions, inlined by the backend; no Go function exists for them. */
 
@@ -33,3 +37,8 @@ public inline fun <T> T.takeUnless(predicate: (T) -> Boolean): T? = if (!predica
 /** `x.toString()` of a nullable value: "null" for null. The member of a non-null value wins, so this is only the call on an `Any?`, an `Int?`, a `T` ... (P-462, Q1180). */
 @Suppress("EXTENSION_SHADOWED_BY_MEMBER")
 public inline fun Any?.toString(): String = "$this"
+
+/** `x.hashCode()` of a nullable value: 0 for null (P-481). As for `toString`, the member of a non-null value wins. */
+@Suppress("EXTENSION_SHADOWED_BY_MEMBER")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HashCode(\$0)")
+public fun Any?.hashCode(): Int

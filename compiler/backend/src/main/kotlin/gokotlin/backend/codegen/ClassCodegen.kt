@@ -83,6 +83,9 @@ interface ClassHost {
     /** P-348: [e] stored into the declaration [d] (a field, parameter, local or result): [exprAs] of its type, converted to `rt.Opt[X]` where [declType] is one. */
     fun exprInto(e: IrExpression, d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): GoExpr?
 
+    /** P-481: the reads of the properties that the generated `equals` [f] of a data class compares; null for any other function. */
+    fun equalsParts(f: IrFunction): List<GoExpr>? = null
+
     /** P-348: the function value [fn] of [target] as the Go func type of a Kotlin function type: an adapter where [target] has `rt.Opt[X]` in its signature ([declType]), else [fn]. */
     fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType? = null): GoExpr? = fn
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
@@ -243,6 +246,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         wrappers.clear()
         names.anonymousObject(c)?.problem?.let { (at, what) -> host.unsupported(at, what); return }
         if (!supported(c)) return
+        if (!memberTypesAgree(c)) return
         if (!implementsGoInterfaces(c)) return
         if (c.isValue) { declareValue(c, typeName, decls); return }
         if (c.kind == ClassKind.INTERFACE) { declareInterface(c, typeName, decls); return }
@@ -316,6 +320,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self, tps)
                 virtualMember(d)
                 if (decl != null) members += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
+                // P-481: Kotlin's `Box<Int>` and `Box<Any>` are one class, whose equals compares the properties
+                if (decl != null && tps.isNotEmpty()) host.equalsParts(d)?.let { parts ->
+                    val at = host.pos(d)
+                    val anys = GoType.Slice(GoType.Named(null, "any"))
+                    members += FuncDecl(Receiver(recv, self), names.partsMethod(c), sig = Signature(emptyList(), listOf(Param(null, anys))), body = Block(listOf(Return(listOf(CompositeLit(anys, parts, at)), at)), at), pos = at)
+                }
             }
             else -> {}
         }
@@ -2087,7 +2097,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (o in f.overriddenSymbols.filter { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true }) {
             val os = overriddenSignature(c, o.owner) ?: continue
             if (os.params.map { it.type } != sig.params.map { it.type } || os.results.map { it.type } != sig.results.map { it.type }) {
-                host.unsupported(f, "override of ${f.name} with another Go signature than the member it overrides (a covariant result type; Go has no covariance)"); return null
+                host.unsupported(positioned(f, c), mismatch(f, f.correspondingPropertySymbol?.owner, listOf(o.owner))); return null
             }
         }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
@@ -2126,6 +2136,50 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return "override ${f.name} narrows component ${narrowed + 1} of its Pair / Triple result to ${TypeMapper.describe(own[narrowed])} where the member it overrides has ${TypeMapper.describe(root[narrowed])}: the Go method has the results of that member (P-349) and Go has no covariant results; declare the member's component types"
     }
 
+    /**
+     * P-480 (Q1182): the Go methods of [c] have the types of the members they stand for, or the first one that does not is reported: Go has no covariant results. A function
+     * with a body is checked by [method]; here are the accessors of the properties, the members of an interface, the abstract ones, and a member that is inherited from two
+     * supertypes with different types (`class C : Base(), Named`, where `Base` has `p: String?` and `Named` `p: Any?`).
+     */
+    private fun memberTypesAgree(c: IrClass): Boolean {
+        var ok = true
+        val reported = HashSet<IrProperty>() // lookups only
+        fun types(s: Signature) = s.params.map { it.type } to s.results.map { it.type }
+        fun check(f: IrSimpleFunction, p: IrProperty?) {
+            if (f.typeParameters.isNotEmpty() || f.visibility == DescriptorVisibilities.PRIVATE) return
+            if (!f.isFakeOverride && c.kind != ClassKind.INTERFACE && f.body != null && f.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) return
+            val overridden = f.overriddenSymbols.map { it.owner }.filter { o -> (o.parent as? IrClass)?.let(::isUserClass) == true }
+            if (overridden.isEmpty() || f.isFakeOverride && overridden.size < 2) return
+            val theirs = overridden.mapNotNull { overriddenSignature(c, it) }
+            val own = if (f.isFakeOverride) theirs.firstOrNull() ?: return else host.signature(f)
+            if (theirs.all { types(it) == types(own) }) return
+            ok = false
+            if (p != null && !reported.add(p)) return // the getter said it
+            if (!f.isFakeOverride) host.unsupported(positioned(p ?: f, c), mismatch(f, p, overridden))
+            else host.unsupported(c, "${p?.let { "property ${it.name}" } ?: f.name.asString()}, which ${c.name} inherits from several supertypes with different Go types (Go has no covariance: declare it with the same type in all of them)")
+        }
+        for (d in c.declarations) when (d) {
+            is IrSimpleFunction -> check(d, null)
+            is IrProperty -> for (a in listOfNotNull(d.getter, d.setter)) check(a, d)
+            else -> {}
+        }
+        return ok
+    }
+
+    /** [e], or the class [c] when [e] has no position of its own (an accessor that the compiler makes for `Source<Int> by s`). */
+    private fun positioned(e: IrElement, c: IrClass): IrElement = if ((host.pos(e)?.line ?: 0) > 0) e else c
+
+    /** Why the override [f] (an accessor of [p]) has other Go types than the members [overridden]: a covariant type, or the `T?` of a generic supertype (P-480, Q1222). */
+    private fun mismatch(f: IrSimpleFunction, p: IrProperty?, overridden: List<IrSimpleFunction>): String {
+        val opt = overridden.any { o -> TypeMapper.isOpt(o.returnType) || o.parameters.any { it.kind == IrParameterKind.Regular && TypeMapper.isOpt(it.type) } }
+        val what = if (p != null) "property ${p.name}" else f.name.asString()
+        val root = if (p != null) "property" else "member"
+        if (opt) return "override of $what, which the generic supertype declares with a `T?`: that is an rt.Opt[T] in Go, which an override for one type argument does not have " +
+            "(declare the $root with `T` and give the supertype a nullable type argument, `Source<Int?>`)"
+        return if (p != null) "override of $what with another Go type than the property it overrides (a covariant type; Go has no covariance)"
+            else "override of $what with another Go signature than the member it overrides (a covariant result type; Go has no covariance)"
+    }
+
     /** True when a member [f] overrides one of an open class that implements the same Go method: that class has the wrapper and its `self` dispatch reaches [f] (P-46). */
     private fun wrapperInherited(f: IrSimpleFunction): Boolean = f.overriddenSymbols.any { o ->
         val owner = o.owner
@@ -2143,13 +2197,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val sup = generics.supertypeOf(c.defaultType, owner) as? IrSimpleType ?: return null
         val map = HashMap<org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol, IrType>()
         for ((i, p) in owner.typeParameters.withIndex()) map[p.symbol] = (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return null
+        // P-480: the `T?` of the member is the `rt.Opt[T]` of its own declaration, whatever the type argument is (`Source<Int>`: `rt.Opt[int]`, not `*int`)
+        fun through(t: IrType): GoType? = if (TypeMapper.isOpt(t)) TypeMapper.typeArgument(TypeMapper.optBase(t).substitute(map))?.let { GoType.Named("rt", "Opt", listOf(it)) } else TypeMapper.map(t.substitute(map))
         // P-348: a `Segment?` of the member itself (no type parameter in it) is its `rt.Opt[Segment]`
-        val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else TypeMapper.map(it.type.substitute(map))) ?: return null) }
+        val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else through(it.type)) ?: return null) }
         // P-349: the pair results of the member, seen through the supertype
         val pairs = gokotlin.backend.PairResults.of(o)?.let { gokotlin.backend.PairResults.componentTypes(o)?.map { t -> t.substitute(map) } ?: return null }?.let { host.pairResultParams(o, it) ?: return null }
         // P-374: the results `(X, bool)` of an `X?`, seen through the supertype
         val opts = if (gokotlin.backend.OptResults.of(o)) host.optResultParams(o, o.returnType.substitute(map).makeNotNull()) ?: return null else null
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else TypeMapper.map(o.returnType.substitute(map))) ?: return null))
+        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else through(o.returnType)) ?: return null))
         return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
     }
 
@@ -2776,7 +2832,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val call = Call(Selector(host.expr(recvArg) ?: return null, member.name, p), args.args, args.ellipsis, pos = p)
         // `Box<out Shape>`: the member returns `any`, Kotlin knows the type (the projection): `rt.Widen[Shape](x)` (nil stays nil)
         if (!TypeMapper.isUnit(c.type) && isOwnParameter(callee.returnType, cls) && !TypeMapper.isAny(c.type)) {
-            if (TypeMapper.isBoxed(c.type)) { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)} returns a nullable value type (`Int?`); cast the box to a concrete instantiation first (ADR-0021)"); return null }
+            if (TypeMapper.isBoxed(c.type) || TypeMapper.isValueOpt(c.type)) { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)} returns a nullable value type (`Int?`); cast the box to a concrete instantiation first (ADR-0021)"); return null }
             val goType = host.goType(c, c.type) ?: return null
             return Call(Selector(Ident(host.importPkg(Templates.RT), p), "Widen", p), listOf(call), targs = listOf(goType), pos = p)
         }

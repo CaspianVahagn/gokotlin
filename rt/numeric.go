@@ -6,6 +6,10 @@ import "math"
 // zero (`n / 0`, a compile error in Go) becomes the run time `ArithmeticException` of Kotlin (Q37).
 func ZeroDivisor() int { return 0 }
 
+// Variable is its argument, as a value that Go does not see as a constant: `time.Second * time.Duration(rt.Variable(MAX))` wraps at
+// run time as in Kotlin, where the constant expression is a compile error in Go.
+func Variable[T any](v T) T { return v }
+
 // DoubleToLong is Kotlin's `Double.toLong()`: it truncates toward zero, saturates at the Long range and maps NaN to 0, where a Go
 // conversion of an out of range value or NaN is implementation defined (Q38).
 func DoubleToLong(x float64) int64 {

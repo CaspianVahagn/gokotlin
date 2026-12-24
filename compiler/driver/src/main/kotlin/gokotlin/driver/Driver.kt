@@ -145,7 +145,10 @@ object Driver {
     private fun compileSelections(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, closedWorld: Boolean = false): CompileResult {
         // P-401: the `@file:GoBuild` files of every selection, whose implementations no selection may take as the only one (ADR-0057); filled below
         var constrained: Set<String> = emptySet()
-        fun once(selected: List<Path>, emit: Set<String>?, headers: Map<Path, String> = libraryHeaders, selection: Boolean = false) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, headers, libraryMarks, embedOwner, selection, closedWorld, constrained)
+        var variants: gokotlin.backend.VariantDemand? = null
+        // P-483: the printed Go of the files that the earlier selections of a program wrote, to tell a file whose Go depends on the selection (by source path)
+        val writtenGo = HashMap<String, Pair<String, String>>()
+        fun once(selected: List<Path>, emit: Set<String>?, headers: Map<Path, String> = libraryHeaders, selection: Boolean = false, collect: gokotlin.backend.VariantDemand? = null, label: String = "") = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources, lineBase, fixtureSources, header, library, headers, libraryMarks, embedOwner, selection, closedWorld, constrained, variants, collect, writtenGo.takeIf { selection }, label)
         if (libraryHeaders.isNotEmpty() && packages == null) return CompileResult(1, listOf("error: a compile against library headers needs a package map: every library is a Go package of its own (ADR-0045 #6)"), emptyList())
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files.
         // P-198f: a library header keeps the `@file:GoBuild` of its source, so the headers take part in the selections as the library's sources did under A
@@ -171,9 +174,16 @@ object Driver {
         var unserved: Map<String, String>? = null
         var closedStats: gokotlin.backend.ClosedWorld.Stats? = null
         var first = true
+        // P-483: a file is written by the first selection that has it, and the files of another one may need a key struct, an erased interface or a default
+        // helper in it: a compile of each selection that writes nothing collects what they need
+        if (selections.size > 1) {
+            val needed = gokotlin.backend.VariantDemand()
+            for (sel in selections) once(sel.filter { it in sourceSet }, emptySet(), libraryHeaders.filterKeys { it in sel }, selection = true, collect = needed)
+            variants = needed
+        }
         for (sel in selections) {
             val constrained = sel.filter { it in read.constraints }.map { it.toString() }.filter { it !in emitted }.toSet()
-            val r = once(sel.filter { it in sourceSet }, if (first) null else constrained, libraryHeaders.filterKeys { it in sel }, selection = selections.size > 1)
+            val r = once(sel.filter { it in sourceSet }, if (first) null else constrained, libraryHeaders.filterKeys { it in sel }, selection = selections.size > 1, label = BuildTags.describe(sel, read.constraints))
             for ((lib, d) in r.demands) demands[lib] = demands[lib]?.let { it + d } ?: d
             if (!r.ok) return CompileResult(r.exitCode, r.diagnostics + "note: while compiling the selection of @GoBuild files: ${BuildTags.describe(sel, read.constraints)}", r.files, r.internalError, demands = demands)
             diagnostics += r.diagnostics
@@ -193,16 +203,46 @@ object Driver {
         return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList(), headerFiles = headerFiles.sortedBy { headerOrder.indexOf(it) }, demands = demands, apiMarks = sortedMarks(marks), closedWorld = closedStats)
     }
 
+    /**
+     * P-483 (Q966): the Go of [file] differs between two selections of `@file:GoBuild` files ([written], [needed]: the printed Go and the selection it is of), but a
+     * file has one Go file: a name or a default that one variant changes would not build, or would take the other variant's value.
+     */
+    private fun variantProblem(file: String, written: Pair<String, String>, needed: Pair<String, String>): String {
+        fun code(text: String) = text.lines().filterNot { it.startsWith("//line ") }
+        val a = code(written.first)
+        val b = code(needed.first)
+        val at = a.indices.firstOrNull { a[it] != b.getOrNull(it) } ?: a.size
+        // a `//line` directive numbers the line after it, and the lines below count on
+        var seen = -1
+        var line: Int? = null
+        var below = 0
+        for (l in needed.first.lines()) {
+            if (l.startsWith("//line ")) { line = l.substringAfterLast(".kt:", "").substringBefore(':').toIntOrNull(); below = 0 } else if (++seen == at) { line = line?.plus(below); break } else below++
+        }
+        return "$file${line?.let { ":$it" } ?: ""}: error: the Go of this file depends on which @file:GoBuild files are compiled with it: `${a.getOrNull(at)?.trim().orEmpty()}` with ${written.second}, " +
+            "`${b.getOrNull(at)?.trim().orEmpty()}` with ${needed.second}. A source file is one Go file: give every variant the same Go names (@GoName), parameters and default " +
+            "values, or constrain this file too"
+    }
+
+    /** The message of a compile whose only errors are in the sources of the standard library, or null when the user's sources have one too. */
+    internal fun stdlibFailure(diagnostics: List<gokotlin.frontend.Diagnostic>): String? {
+        val errors = diagnostics.filter { it.severity == Severity.ERROR }
+        if (errors.isEmpty() || errors.any { it.file?.startsWith("<stdlib>/") != true }) return null
+        return "internal error: the gokotlin standard library does not compile (a gokotlin bug, not a problem of your sources):\n" + errors.take(5).joinToString("\n") { it.render() }
+    }
+
     /** [marks] without duplicates, in the order of [MARKS_FILE] (Kotlin package, name, mark). */
     private fun sortedMarks(marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>): List<gokotlin.backend.codegen.GoNaming.ApiMark> =
         marks.distinctBy { Triple(it.mark, it.kotlinPackage, it.name) }.sortedWith(compareBy({ it.kotlinPackage }, { it.name }, { it.mark }))
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, projectPackages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet()): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, projectPackages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>, lineBase: Path?, fixtureSources: Set<Path>, header: HeaderRequest?, library: LibraryDemand?, libraryHeaders: Map<Path, String> = emptyMap(), libraryMarks: List<gokotlin.backend.codegen.GoNaming.ApiMark> = emptyList(), embedOwner: String? = null, selection: Boolean = false, closedWorld: Boolean = false, constrained: Set<String> = emptySet(), variants: gokotlin.backend.VariantDemand? = null, collect: gokotlin.backend.VariantDemand? = null, writtenGo: MutableMap<String, Pair<String, String>>? = null, selectionName: String = ""): CompileResult {
         val packages = projectPackages?.let(::withExternalTests)
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs, headerSources = header?.sources.orEmpty(), libraryHeaders = libraryHeaders.keys.toList()))
         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
+            // P-483 (Q202): a build that fails only inside the standard library would end without a word
+            stdlibFailure(fe.diagnostics)?.let { return CompileResult(2, feLines.map { it.render() }, emptyList(), it) }
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }
         fun rel(f: String): String = runCatching { Path.of(f) }.getOrNull()?.takeIf { root != null && it.startsWith(root) }?.let { root!!.relativize(it).toString() } ?: f
@@ -227,6 +267,7 @@ object Driver {
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics, library?.let { LibraryMode(it, packageMap!!, fe.userFiles, selection) })
         ctx.internalUnexported = internalUnexported
+        ctx.variantDemand = variants
         // P-198c: a library header is a file the compiler wrote (`@file:gokotlin.internal.GoHeader`); its names are read before the lowerings, which keep the declarations' identity
         fe.headerFiles.firstOrNull { !gokotlin.backend.HeaderDeclarations.isHeaderFile(it) }?.let { return CompileResult(1, rendered + "${rel(it.fileEntry.name)}: error: not a gokotlin library header (no @file:gokotlin.internal.GoHeader): a library header is written by the library's compile (P-198b)", emptyList()) }
         val headerDecls = if (fe.headerFiles.isEmpty()) null else gokotlin.backend.HeaderDeclarations.read(fe.headerFiles)
@@ -255,8 +296,15 @@ object Driver {
         val world = if (closedWorld && library == null && !exportCheck && !diagnostics.hasErrors) {
             gokotlin.backend.ClosedWorld.compute(fe.userFiles, libraryFiles.keys.map { it.toString() }.toSet(), testNames, fixtureSources.map { it.toString() }.toSet(), constrained, selection)
         } else null
-        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world)
+        val toGo = IrToGo(diagnostics, packageName, packageMap, testNames, exportCheck, fe.sourceForms, ctx.library, world, variants)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles, headerDecls, ctx.defaultHelpers)
+        // P-483: the dry compile of a later selection ends here; its problems are reported by the compile that writes its files
+        if (collect != null) {
+            collect.keyClasses += toGo.needed.keyClasses
+            collect.erasedClasses += toGo.needed.erasedClasses
+            collect.defaults += toGo.needed.defaults
+            return CompileResult(0, emptyList(), emptyList())
+        }
         // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)
         val demands = java.util.TreeMap<String, gokotlin.backend.LibraryDemand>()
         toGo.demand?.let { byPackage ->
@@ -305,11 +353,17 @@ object Driver {
         val gofmt = Gofmt(env = env)
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
             // a later pass of a @GoBuild project writes only the constrained files that no earlier pass wrote
-            if (emit != null && irFile.fileEntry.name !in emit) continue
+            val skipped = emit != null && irFile.fileEntry.name !in emit
+            if (skipped && writtenGo == null) continue
             val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
             val goDir = target.toAbsolutePath().normalize().parent
             val printer = Printer(if (linePaths == LinePaths.NONE) LineDirectivePolicy.None else LineDirectivePolicy.onChange { linePath(it, goDir) })
             val printed = printer.print(goFile)
+            // P-483: a file that an earlier selection wrote must be the file this selection needs
+            val earlier = writtenGo?.get(irFile.fileEntry.name)
+            if (earlier != null && earlier.first != printed) return CompileResult(1, rendered + variantProblem(rel(irFile.fileEntry.name), earlier, printed to selectionName), emptyList())
+            if (skipped) continue
+            writtenGo?.put(irFile.fileEntry.name, printed to selectionName)
             // P-426 test hook: GOKT_TEST_INVALID_GO=1 makes the compiler "emit" Go that parses but does not type-check, in the first file only, to prove that `gokt build` reports it
             val raw = if (written.isEmpty() && (env ?: System.getenv())[INVALID_GO_HOOK] == "1" && !goFile.test) printed + "\nvar gokt_test_invalid_go int = \"not an int\"\n" else printed
             val text = try {

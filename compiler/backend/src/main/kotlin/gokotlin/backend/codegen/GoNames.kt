@@ -533,6 +533,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         return if (exportedIface) "Is${base}_" else "is$base"
     }
 
+    /** P-481: the unexported method of the generic data class [c] with the values of its constructor properties, for the `equals` of two of its instantiations (`partsOfBox() []any`). */
+    fun partsMethod(c: IrClass): String = "partsOf" + GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
+
     /**
      * P-387 (Q888): the unexported method of the open class [c] that returns its struct (`counterBase() *CounterBase`), through which a private property of [c] is
      * reached on another instance (`other.counterBase().n`, [BaseReads]). Named after the class as the [marker] is; taken in the members of [c] and its subclasses

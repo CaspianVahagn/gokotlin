@@ -68,6 +68,15 @@ class CallLoweringTest {
         assertTrue("_t2 := []int{2, 3}" in m && "NewG(1).F(_t2, len(_t2))" in m, m)
     }
 
+    @Test
+    fun `a division by a constant zero in an enum argument or a top-level property is no Go constant expression`(@TempDir dir: Path) {
+        // P-479: Kotlin throws at run time (in the initialisation, which in Go is the start of the program); Go rejects the constant expression
+        val code = go(dir, "const val Z = 0\nenum class E(val v: Int) { A(10 / Z), B(10 % (Z * 2)) }\nval top = 10 / Z\n\nfun main() {\n    println(E.A.v + top)\n}\n")
+        assertTrue("10 / rt.ZeroDivisor()" in code, code)
+        assertTrue("10 % rt.ZeroDivisor()" in code, code)
+        assertFalse("10 / Z" in code, code)
+    }
+
     // ---------------------------------------------------------------- default and named arguments
 
     @Test

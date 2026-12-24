@@ -1,0 +1,61 @@
+package gokotlin.driver
+
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** P-483: what the files of different selections of `@file:GoBuild` files need from each other. */
+class BuildVariantsTest {
+    private fun write(dir: Path, name: String, text: String): Path = dir.resolve(name).also { Files.createDirectories(it.parent); Files.writeString(it, text) }
+
+    private fun variant(dir: Path, name: String, constraint: String, body: String) =
+        write(dir, name, "@file:GoBuild(\"$constraint\")\n\npackage app\n\nimport gokotlin.GoBuild\nimport lib.*\n\n$body\n")
+
+    private fun compile(dir: Path, sources: List<Path>) =
+        Driver.compile(sources, dir.resolve("gen"), dir, packages = { PackageTarget("example.com/p/gen/$it", it, dir.resolve("gen/$it")) })
+
+    @Test
+    fun `key structs, erased interfaces and default helpers that only a later variant uses are made`(@TempDir dir: Path) {
+        val lib = write(dir, "lib/Lib.kt", "package lib\n\ndata class Key(val a: Int, val b: String)\n\nclass Box<T>(val v: T)\n\nprivate val secret = 3\n\nclass Holder {\n    fun f(x: Int = secret): Int = x\n}\n")
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(extra())\n}\n")
+        val first = variant(dir, "app/A.kt", "windows", "fun extra(): String = \"\"")
+        val later = variant(dir, "app/B.kt", "!windows", "fun extra(): String {\n    val m = mapOf(Key(1, \"a\") to 2)\n    val x: Any = Box(1)\n    return \"\" + m[Key(1, \"a\")] + (x is Box<*>) + Holder().f()\n}")
+        val r = compile(dir, listOf(lib, main, first, later))
+        assertTrue(r.ok, r.diagnostics.joinToString("\n") + r.internalError.orEmpty())
+        val go = Files.readString(dir.resolve("gen/lib/Lib.go"))
+        for (name in listOf("type KeyKey struct", "AsKey()", "type BoxAny interface", "func Holder_fDefaultX()")) assertTrue(name in go, "$name in $go")
+    }
+
+    @Test
+    fun `a shared file whose Go depends on the variant is an error that names both`(@TempDir dir: Path) {
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(conn(\"db\"))\n}\n")
+        val win = variant(dir, "app/A.kt", "windows", "fun conn(name: String, port: Int = 3) = name + port").also { Files.writeString(it, Files.readString(it).replace("import lib.*\n", "")) }
+        val other = variant(dir, "app/B.kt", "!windows", "fun conn(name: String, port: Int = 4) = name + port").also { Files.writeString(it, Files.readString(it).replace("import lib.*\n", "")) }
+        val r = compile(dir, listOf(main, win, other))
+        assertEquals(1, r.exitCode)
+        val message = r.diagnostics.first()
+        assertTrue(message.startsWith("app/Main.kt:4: error: the Go of this file depends on which @file:GoBuild files") && "A.kt" in message && "B.kt" in message, message)
+    }
+
+    @Test
+    fun `a library header cannot write a package that a class of the same name hides`(@TempDir dir: Path) {
+        // Q905
+        val lib = write(dir, "src/lib/Lib.kt", "package lib\n\nclass Shop {\n    class kotlin\n    fun name() = \"x\"\n}\n")
+        val r = Driver.compileLibrary(listOf(lib), dir.resolve("out"), dir, headerDir = dir.resolve("header"))
+        assertTrue(!r.ok && r.diagnostics.any { "a class named `kotlin` hides the package `kotlin`" in it && "write its type" in it }, r.diagnostics.joinToString("\n"))
+    }
+
+    @Test
+    fun `errors in the standard library alone are an internal error with a message`() {
+        // Q202: the build ended with exit code 1 and no line
+        val stdlib = gokotlin.frontend.Diagnostic(gokotlin.frontend.Severity.ERROR, "<stdlib>/gokotlin/GoName.kt", 3, 1, "Unresolved reference 'Retention'")
+        val user = gokotlin.frontend.Diagnostic(gokotlin.frontend.Severity.ERROR, "src/a.kt", 1, 1, "x")
+        val message = Driver.stdlibFailure(listOf(stdlib))
+        assertTrue(message != null && message.startsWith("internal error:") && "Unresolved reference 'Retention'" in message, message)
+        assertEquals(null, Driver.stdlibFailure(listOf(stdlib, user)))
+        assertEquals(null, Driver.stdlibFailure(emptyList()))
+    }
+}

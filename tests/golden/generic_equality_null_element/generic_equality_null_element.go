@@ -36,13 +36,13 @@ func SameOpt[T any](a rt.Opt[T], b rt.Opt[T]) bool {
 //line generic_equality_null_element.kt:13:1
 func SameList[T any](a []T, b []T) bool {
 //line generic_equality_null_element.kt:13:50
-	return rt.EqualsNulls(a, b, rt.NullsAll&^0b1, rt.NullsAll&^0b1)
+	return rt.Equals(a, b)
 }
 
 //line generic_equality_null_element.kt:15:1
 func SameMap[K comparable, V any](a map[K]V, b map[K]V) bool {
 //line generic_equality_null_element.kt:15:56
-	return rt.EqualsNulls(a, b, rt.NullsAll&^0b1, rt.NullsAll&^0b1)
+	return rt.Equals(a, b)
 }
 
 //line generic_equality_null_element.kt:17:1
@@ -60,13 +60,13 @@ func Find[T any](xs []T, x T) int {
 //line generic_equality_null_element.kt:21:1
 func HasNested[T any](xs [][]T, x []T) bool {
 //line generic_equality_null_element.kt:21:59
-	return rt.ListContainsNulls(xs, x, rt.NullsAll&^0b1, rt.NullsAll&^0b1)
+	return rt.ListContains(xs, x)
 }
 
 //line generic_equality_null_element.kt:23:1
 func SameArrays[T any](a []T, b []T) bool {
 //line generic_equality_null_element.kt:23:66
-	return rt.EqualsNulls(a, b, rt.NullsAll&^0b1, rt.NullsAll&^0b1)
+	return rt.Equals(a, b)
 }
 
 //line generic_equality_null_element.kt:25:1
@@ -142,7 +142,20 @@ func (d *DBox[T]) Equals(other any) bool {
 //line generic_equality_null_element.kt:36:1
 	o, ok := other.(*DBox[T])
 //line generic_equality_null_element.kt:36:1
-	return ok && (d == o || rt.EqualsNulls(d.V, o.V, rt.NullsAll, rt.NullsAll))
+	if !ok {
+//line generic_equality_null_element.kt:36:1
+		o, ok := other.(interface{ partsOfDBox() []any })
+//line generic_equality_null_element.kt:36:1
+		return ok && rt.Equals(d.partsOfDBox(), o.partsOfDBox())
+	}
+//line generic_equality_null_element.kt:36:1
+	return d == o || rt.EqualsNulls(d.V, o.V, rt.NullsAll, rt.NullsAll)
+}
+
+//line generic_equality_null_element.kt:36:1
+func (d *DBox[T]) partsOfDBox() []any {
+//line generic_equality_null_element.kt:36:1
+	return []any{d.V}
 }
 
 //line generic_equality_null_element.kt:38:1
@@ -206,7 +219,7 @@ func main() {
 //line generic_equality_null_element.kt:76:9
 		_t3 := [][]int{[]int{}}
 //line generic_equality_null_element.kt:76:9
-		if !rt.EqualsNulls(_t2, _t3, 0b10, 0b10) {
+		if !rt.Equals(_t2, _t3) {
 //line generic_equality_null_element.kt:76:9
 			panic(rt.NewAssertionError(rt.Ptr("expected:<"+rt.ToString(_t2)+"> but was:<"+rt.ToString(_t3)+">"), nil))
 		}

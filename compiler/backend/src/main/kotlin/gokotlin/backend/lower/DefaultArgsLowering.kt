@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.VariantDemand
 import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
@@ -75,6 +76,15 @@ class DefaultArgsLowering : GoktLowering {
                     val p = callee.parameters[i]
                     val at = if (p.startOffset >= 0) p.startOffset else callee.startOffset
                     ctx.diagnostics.report(GoktDiagnostic(file.fileEntry.name, file.fileEntry.getLineNumber(at) + 1, file.fileEntry.getColumnNumber(at) + 1, why))
+                }
+            }
+        }
+        // P-483 (Q584): the calls that need a helper may be in a file of another selection than the one that writes the callee's file
+        ctx.variantDemand?.defaults?.takeIf { it.isNotEmpty() }?.let { demanded ->
+            for (callee in VariantDemand.declarations(module.files).filterIsInstance<IrFunction>().toList()) {
+                for ((i, p) in callee.parameters.withIndex()) {
+                    if (p.defaultValue == null || VariantDemand.default(callee, i) !in demanded) continue
+                    helpers.ensure(callee, i, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) {}
                 }
             }
         }

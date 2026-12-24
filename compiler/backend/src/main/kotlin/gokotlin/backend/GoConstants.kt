@@ -1,0 +1,218 @@
+package gokotlin.backend
+
+import gokotlin.backend.codegen.Operators
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import java.math.BigDecimal
+import java.math.BigInteger
+
+/**
+ * P-479: Go evaluates a constant expression exactly and rejects what does not fit its type, a division by zero and an index or slice bound
+ * that is negative or out of order; Kotlin wraps, rounds after each step and throws at run time. This is the one place that knows both:
+ * which IR expression is a Go constant in the generated code (a literal, a `const val`, operators and conversions over those) and what
+ * Kotlin's value of it is. [folded] says that Go would not compute that value, so the value is written instead of the expression.
+ */
+object GoConstants {
+    /**
+     * The value of a Go constant expression. [value]: a [BigInteger] (integers, `Char`), a [Double] (`Double`, `Float`) or a [String]; [exact]: for a
+     * floating point value, the value that Go's exact constant arithmetic gives the expression as it is written.
+     */
+    class Const(val fq: String, val value: Any, val exact: BigDecimal? = null) {
+        val int: BigInteger? get() = value as? BigInteger
+        val isZero: Boolean get() = int?.signum() == 0 || (value as? Double) == 0.0
+        val isFloat: Boolean get() = value is Double
+    }
+
+    private val WIDTH: Map<String, Pair<Int, Boolean>> = linkedMapOf(
+        "kotlin.Byte" to (8 to true), "kotlin.Short" to (16 to true), "kotlin.Int" to (64 to true), "kotlin.Long" to (64 to true), "kotlin.Char" to (32 to true),
+        // P-07: `UInt` is 64 bit as `ULong`
+        "kotlin.UByte" to (8 to false), "kotlin.UShort" to (16 to false), "kotlin.UInt" to (64 to false), "kotlin.ULong" to (64 to false),
+    )
+    private val GO_MATH: Map<String, String> = linkedMapOf(
+        "PI" to "3.14159265358979323846264338327950288419716939937510582097494459", "E" to "2.71828182845904523536028747135266249775724709369995957496696763",
+    )
+    private fun parentName(p: IrDeclarationParent): String? = (p as? IrPackageFragment)?.packageFqName?.asString()
+    private val CONVERSIONS = setOf("toByte", "toShort", "toInt", "toLong", "toChar", "toUByte", "toUShort", "toUInt", "toULong", "toFloat", "toDouble")
+
+    /** The low bits of [v] as a number of the integer type [fq] (two's complement), or null when [fq] is no integer type. */
+    fun wrap(v: BigInteger, fq: String): BigInteger? {
+        val (bits, signed) = WIDTH[fq] ?: return null
+        val span = BigInteger.ONE.shiftLeft(bits)
+        val low = v.mod(span)
+        return if (signed && low.testBit(bits - 1)) low - span else low
+    }
+
+    private fun fqOf(t: IrType): String? = if (t.isMarkedNullable()) null else TypeMapper.fqName(t)
+
+    private fun literal(c: IrConst, fq: String): Const? = when (val v = c.value) {
+        is Char -> Const(fq, BigInteger.valueOf(v.code.toLong()))
+        // -0.0 is `math.Copysign` in Go
+        is Float -> if (v.isFinite() && v.toRawBits() != (-0.0f).toRawBits()) Const(fq, v.toDouble(), BigDecimal(v.toString())) else null
+        is Double -> if (v.isFinite() && v.toRawBits() != (-0.0).toRawBits()) Const(fq, v, BigDecimal(v.toString())) else null
+        is Number -> Const(fq, if (fq in Operators.UNSIGNED) BigInteger(Operators.unsignedText(v)) else BigInteger.valueOf(v.toLong()))
+        is String -> Const(fq, v)
+        else -> null
+    }
+
+    /** The value of [e] when the generated Go of [e] is a constant expression; null otherwise. */
+    fun of(e: IrExpression?): Const? {
+        if (e is IrConst) return literal(e, fqOf(e.type) ?: TypeMapper.fqName(e.type) ?: return null)
+        if (e !is IrCall) return null
+        val callee = e.symbol.owner
+        val property = callee.correspondingPropertySymbol?.owner
+        if (property != null && property.isConst && property.getter === callee) {
+            val parent = property.parent
+            if (parent !is IrFile && (parent as? IrClass)?.isCompanion != true) return null
+            val init = property.backingField?.initializer?.expression as? IrConst ?: return null
+            return literal(init, fqOf(e.type) ?: return null)
+        }
+        val fq = fqOf(e.type) ?: return null
+        val name = callee.name.asString()
+        // the values of the stdlib that are no `const val` but Go constants: `uint(math.MaxUint)`, `math.Pi`, `math.E`
+        if (property != null) {
+            if (name == "<get-MAX_VALUE>" && fq == "kotlin.UInt") return Const(fq, BigInteger.ONE.shiftLeft(64) - BigInteger.ONE)
+            if ((parentName(property.parent) == "kotlin.math") && fq == "kotlin.Double") GO_MATH[property.name.asString()]?.let { return Const(fq, it.toDouble(), BigDecimal(it)) }
+        }
+        if (name == "<get-length>") {
+            val s = of(e.arguments.singleOrNull())?.value as? String ?: return null
+            return if (callee.parent.let { it is IrClass && it.name.asString() == "String" }) Const(fq, BigInteger.valueOf(s.toByteArray(Charsets.UTF_8).size.toLong())) else null
+        }
+        val kind = Builtins.classify(callee, e.arguments.size) as? CalleeKind.Primitive ?: return null
+        if (name == "<get-code>") return of(e.arguments.singleOrNull())?.int?.let { Const(fq, it) }
+        val args = e.arguments.map { of(it) ?: return null }
+        return when {
+            kind.owner == "kotlin.Boolean" || kind.owner == "kotlin.String" -> null
+            args.any { it.isFloat } || fq == "kotlin.Float" || fq == "kotlin.Double" -> floating(e, name, fq, args)
+            else -> integral(name, fq, args)?.let { Const(fq, it) }
+        }
+    }
+
+    private fun integral(name: String, fq: String, args: List<Const>): BigInteger? {
+        val a = args[0].int ?: return null
+        val b = args.getOrNull(1)?.let { it.int ?: return null }
+        val count = b?.toInt()?.and(63) ?: 0
+        val r = when {
+            b == null -> when (name) {
+                in CONVERSIONS, "unaryPlus" -> a
+                "unaryMinus" -> a.negate()
+                "inv" -> a.not()
+                "inc" -> a + BigInteger.ONE
+                "dec" -> a - BigInteger.ONE
+                else -> return null
+            }
+            else -> when (name) {
+                "plus" -> a + b
+                "minus" -> a - b
+                "times" -> a * b
+                "div" -> if (b.signum() == 0) return null else a.divide(b)
+                "rem" -> if (b.signum() == 0) return null else a.rem(b)
+                "and" -> a.and(b)
+                "or" -> a.or(b)
+                "xor" -> a.xor(b)
+                // Q38: the count is masked to 64 bits, whatever its sign
+                "shl" -> a.shiftLeft(count)
+                "shr" -> a.shiftRight(count)
+                "ushr" -> (if (a.signum() < 0) a + BigInteger.ONE.shiftLeft(64) else a).shiftRight(count)
+                else -> return null
+            }
+        }
+        return wrap(r, fq)
+    }
+
+    /** A floating point step of Kotlin beside Go's exact one. Null when the step is no constant in Go (`math.Mod`, `math.Inf`, `-0.0`, `rt.DoubleToInt`). */
+    private fun floating(e: IrCall, name: String, fq: String, args: List<Const>): Const? {
+        val a = args[0]
+        val toFloating = fq == "kotlin.Float" || fq == "kotlin.Double"
+        if (!toFloating) {
+            // a conversion of a floating point literal is folded by the backend; of anything else it is the call of an rt helper
+            if (name !in CONVERSIONS || e.arguments[0] !is IrConst) return null
+            val d = a.value as Double
+            val whole = if (d >= 9.223372036854775807E18 || d <= -9.223372036854775808E18) BigInteger.valueOf(d.toLong()) else BigDecimal(d).toBigInteger()
+            return wrap(whole, fq)?.let { Const(fq, it) }
+        }
+        val (value, exact) = floatStep(name, fq, args) ?: return null
+        if (!value.isFinite() || (value == 0.0 && 1 / value < 0)) return null
+        return Const(fq, value, if (same(fq, exact, value)) exact else BigDecimal(text(fq, value)))
+    }
+
+    /** Kotlin's value and Go's exact value of a step whose result is a `Float` or a `Double`. */
+    private fun floatStep(name: String, fq: String, args: List<Const>): Pair<Double, BigDecimal>? {
+        fun exactOf(c: Const): BigDecimal? = c.exact ?: c.int?.let { BigDecimal(it) }
+        fun valueOf(c: Const): Double? = c.value as? Double ?: c.int?.toDouble()
+        val a = valueOf(args[0]) ?: return null
+        val x = exactOf(args[0]) ?: return null
+        val float = fq == "kotlin.Float"
+        if (args.size == 1) {
+            val v = when (name) { "toFloat", "toDouble", "unaryPlus" -> a; "unaryMinus" -> -a; "inc" -> a + 1; "dec" -> a - 1; else -> return null }
+            val exact = when (name) { "unaryMinus" -> x.negate(); "inc" -> x + BigDecimal.ONE; "dec" -> x - BigDecimal.ONE; else -> x }
+            return (if (float) v.toFloat().toDouble() else v) to exact
+        }
+        if (args.size != 2) return null
+        val b = valueOf(args[1]) ?: return null
+        val y = exactOf(args[1]) ?: return null
+        val exact = when (name) {
+            "plus" -> x.add(y)
+            "minus" -> x.subtract(y)
+            "times" -> x.multiply(y)
+            "div" -> if (b == 0.0) return null else x.divide(y, java.math.MathContext(80))
+            else -> return null
+        }
+        val value = if (float) {
+            val fa = a.toFloat(); val fb = b.toFloat()
+            when (name) { "plus" -> fa + fb; "minus" -> fa - fb; "times" -> fa * fb; else -> fa / fb }.toDouble()
+        } else when (name) { "plus" -> a + b; "minus" -> a - b; "times" -> a * b; else -> a / b }
+        return value to exact
+    }
+
+    private fun same(fq: String, exact: BigDecimal, value: Double): Boolean =
+        if (fq == "kotlin.Float") exact.toFloat() == value.toFloat() else exact.toDouble() == value
+
+    fun text(fq: String, value: Double): String = if (fq == "kotlin.Float") value.toFloat().toString() else value.toString()
+
+    /**
+     * Kotlin's value of the operator or conversion [e] over Go constants when Go cannot compute it: the exact result does not fit the type (`MAX + 1`,
+     * `BIG.toByte()`, `uint(NEG)`), or rounds differently (`0.1 + 0.2`), or is no Go constant at all (`1e308 * 10`, `-1.0 * 0.0`). Null where
+     * the expression as written has Kotlin's value, or an operand is no constant.
+     */
+    fun folded(e: IrCall): Const? {
+        val kind = Builtins.classify(e.symbol.owner, e.arguments.size) as? CalleeKind.Primitive ?: return null
+        val name = kind.name
+        if (kind.owner == "kotlin.Boolean" || kind.owner == "kotlin.String" || name == "<get-code>") return null
+        val fq = fqOf(e.type) ?: return null
+        val args = e.arguments.map { of(it) ?: return null }
+        if (fq == "kotlin.Float" || fq == "kotlin.Double") {
+            val (value, exact) = floatStep(name, fq, args) ?: return null
+            val asWritten = value.isFinite() && !(value == 0.0 && 1 / value < 0) && same(fq, exact, value)
+            // a conversion of an integer constant is rounded by Go as by Kotlin
+            return if (asWritten || (name == "toFloat" || name == "toDouble") && args[0].int != null) null else Const(fq, value)
+        }
+        if (args.any { it.isFloat }) return null
+        val value = integral(name, fq, args) ?: return null
+        val a = args[0].int!!
+        val b = args.getOrNull(1)?.int
+        val exact = when (name) {
+            "plus" -> a + b!!
+            "minus" -> a - b!!
+            "times" -> a * b!!
+            "div" -> a.divide(b!!)
+            "unaryMinus" -> a.negate()
+            "inc" -> a + BigInteger.ONE
+            "dec" -> a - BigInteger.ONE
+            // `^x` of an unsigned constant is the complement in its type when the constant is typed; an untyped one gives a negative number
+            "inv" -> if (fq in Operators.UNSIGNED) null else a.not()
+            "shl" -> a.shiftLeft(b!!.toInt() and 63)
+            // `int(uint(x) >> n)`: a negative constant has no unsigned conversion
+            "ushr" -> if (a.signum() < 0) null else value
+            in CONVERSIONS -> a
+            else -> value
+        }
+        return if (exact == value) null else Const(fq, value)
+    }
+}

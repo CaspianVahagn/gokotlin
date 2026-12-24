@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
@@ -30,6 +31,8 @@ object ErasedClasses {
         for (f in files) f.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitExpression(expression: IrExpression) { type(expression.type); super.visitExpression(expression) }
+            // P-480: `same(D(1), D<Any>(1))`, where Kotlin infers `T = D<out Any>`
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) { for (t in expression.typeArguments) t?.let(::type); super.visitMemberAccess(expression) }
             override fun visitTypeOperator(expression: IrTypeOperatorCall) { type(expression.typeOperand); super.visitTypeOperator(expression) }
             override fun visitFunction(declaration: IrFunction) { type(declaration.returnType); super.visitFunction(declaration) }
             override fun visitValueParameter(declaration: IrValueParameter) { type(declaration.type); super.visitValueParameter(declaration) }

@@ -35,7 +35,7 @@ func fromPanic(t Throwable) Throwable {
 }
 
 // runtimeErrorException is the Kotlin exception of a Go runtime error: an index out of range is an IndexOutOfBoundsException, a nil pointer dereference
-// a NullPointerException, an integer division by zero an ArithmeticException (`/ by zero`), a failed type assertion a ClassCastException. Any other
+// a NullPointerException, an integer division by zero an ArithmeticException (`/ by zero`), a `make` of a negative size an IllegalArgumentException, a failed type assertion a ClassCastException. Any other
 // runtime error (a fatal one is not recovered at all, see docs/dialect.md) is a GoError.
 //
 // A type assertion of a nil interface (`interface conversion: text.BlockReader is nil, not *text.blockReaderImpl`) is the NullPointerException of a nil
@@ -52,6 +52,9 @@ func runtimeErrorException(e runtime.Error) Throwable {
 		return NewIndexOutOfBoundsException(&m, nil)
 	case strings.HasPrefix(text, "slice bounds out of range"):
 		return NewIndexOutOfBoundsException(&text, nil)
+	case strings.HasPrefix(text, "makeslice: "):
+		// a negative array size or list capacity: Kotlin's NegativeArraySizeException / IllegalArgumentException, both RuntimeExceptions
+		return NewIllegalArgumentException(&text, nil)
 	case text == nilDereference:
 		return NewNullPointerException(&text, nil)
 	case text == "integer divide by zero":

@@ -2,6 +2,7 @@ package rt
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"unsafe"
 )
@@ -77,6 +78,16 @@ func SliceRangeUntil[T any](a []T, from, to int) []T {
 		return []T{}
 	}
 	return slices.Clone(a[from:to:len(a)])
+}
+
+// EqualArrayLists is `xs == ys` of two lists of arrays that may be null (`List<IntArray>?`, nil is null): the elements are compared by identity (P-481).
+func EqualArrayLists[T any](xs, ys [][]T) bool {
+	return (xs == nil) == (ys == nil) && slices.EqualFunc(xs, ys, SameArray[T])
+}
+
+// EqualArrayMaps is EqualArrayLists for two maps whose values are arrays.
+func EqualArrayMaps[K comparable, T any](a, b map[K][]T) bool {
+	return (a == nil) == (b == nil) && maps.EqualFunc(a, b, SameArray[T])
 }
 
 // SameArray is `a === b` of two arrays (P-335, MK-09): the identity of the backing memory, the same first element and the same length. A view

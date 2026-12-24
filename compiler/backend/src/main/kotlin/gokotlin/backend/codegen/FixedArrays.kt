@@ -163,6 +163,8 @@ class FixedArrays private constructor() {
                     is Byte -> v.toLong()
                     else -> null
                 }
+                // P-479: a constant negative index that was bound to a local before this stays an error of the table
+                is IrGetValue -> return (e.symbol.owner as? IrVariable)?.takeIf { !it.isVar && it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }?.initializer?.let { constant(it, size) }
                 is IrCall -> {}
                 else -> return null
             }

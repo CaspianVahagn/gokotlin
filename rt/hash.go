@@ -17,8 +17,14 @@ func HashInt(v int) int { return int(int32(v)) }
 // HashLong is `x.hashCode()` of a Long: `(x xor (x ushr 32)).toInt()`.
 func HashLong(v int64) int { return int(int32(v ^ int64(uint64(v)>>32))) }
 
-// HashUInt is `x.hashCode()` of a UByte, UShort or UInt (P-07): the value wrapped to 32 bits, as the Int of the same bits.
+// HashUInt is `x.hashCode()` of a UInt (P-07): the value wrapped to 32 bits, as the Int of the same bits.
 func HashUInt(v uint) int { return int(int32(v)) }
+
+// HashUByte is `x.hashCode()` of a UByte: the hash of the Byte of the same bits, as Kotlin's (`200.toUByte().hashCode()` is -56, P-481).
+func HashUByte(v uint8) int { return int(int8(v)) }
+
+// HashUShort is `x.hashCode()` of a UShort: the hash of the Short of the same bits (see HashUByte).
+func HashUShort(v uint16) int { return int(int16(v)) }
 
 // HashULong is `x.hashCode()` of a ULong: the hash of the Long of the same bits.
 func HashULong(v uint64) int { return HashLong(int64(v)) }
@@ -113,9 +119,9 @@ func HashCode(v any) int {
 	case uint64:
 		return HashULong(x)
 	case uint16:
-		return HashUInt(uint(x))
+		return HashUShort(x)
 	case uint8:
-		return HashUInt(uint(x))
+		return HashUByte(x)
 	case int16:
 		return HashInt(int(x))
 	case int8:
@@ -132,7 +138,7 @@ func HashCode(v any) int {
 		return HashString(x)
 	}
 	if rv, ok := collectionOf(v); ok {
-		return collectionHash(rv)
+		return collectionHash(rv, NullsAll)
 	}
 	if h, ok := definedHash(reflect.ValueOf(v)); ok {
 		return h
@@ -162,8 +168,12 @@ func definedHash(rv reflect.Value) (int, bool) {
 		return HashInt(int(rv.Int())), true
 	case reflect.Int32:
 		return HashChar(rune(rv.Int())), true
-	case reflect.Uint, reflect.Uint32, reflect.Uint16, reflect.Uint8:
+	case reflect.Uint, reflect.Uint32:
 		return HashUInt(uint(rv.Uint())), true
+	case reflect.Uint16:
+		return HashUShort(uint16(rv.Uint())), true
+	case reflect.Uint8:
+		return HashUByte(uint8(rv.Uint())), true
 	case reflect.Uint64, reflect.Uintptr:
 		return HashULong(rv.Uint()), true
 	case reflect.Float64:

@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.GoConstants
 import gokotlin.backend.TypeMapper
 import gokotlin.goast.Assign
 import gokotlin.goast.BasicLit
@@ -241,17 +242,86 @@ class GoCalls(private val host: ClassHost) {
      */
     private fun integerMember(c: IrCall, callee: IrSimpleFunction, stub: GoStub, receiver: GoExpr): GoExpr? {
         val p = host.pos(c)
+        val underlying = (callee.parent as? IrClass)?.let { GoStub.of(it) }?.underlying.orEmpty()
         if (stub.recv == "convert") return Conversion(host.goType(c, c.type) ?: return null, receiver, p)
         // P-74: `inv()` is `^x`; `a.compareTo(b)` called by name has no Go operator (`a > b` is handled where the comparison is)
         if (stub.name == "compareTo") { host.unsupported(c, "explicit compareTo of a named Go integer type (use the operators < <= > >=)"); return null }
         val argIndex = callee.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
-        if (argIndex < 0) return gokotlin.goast.Unary(stub.name, receiver, p)
+        if (argIndex < 0) {
+            // P-479: `-d` of a constant `d` whose negation the type does not hold
+            val negated = goConstant(c.dispatchReceiver)?.value?.negate()
+            val x = if (stub.name == "-" && negated != null && !fitsIn(underlying, negated)) variable(receiver, p) else receiver
+            return gokotlin.goast.Unary(stub.name, x, p)
+        }
         val arg = c.arguments[argIndex] ?: run { host.unsupported(c, "call of ${callee.name} without an argument"); return null }
-        val rhs = host.expr(arg) ?: return null
         val own = callee.parameters[argIndex].type.let { TypeMapper.classOf(it) != null }
-        val converted = if (own || arg is IrConst || stub.name == "<<" || stub.name == ">>") rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name), rhs, p) } ?: rhs
+        val constant = goConstant(arg)
+        // P-479: a constant zero divisor is a Go compile error; Kotlin throws at run time
+        if ((stub.name == "/" || stub.name == "%") && constant?.value?.signum() == 0) {
+            val zero = Call(Selector(rt(), "ZeroDivisor"), emptyList(), pos = p)
+            val type = (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name) } ?: return null
+            return gokotlin.goast.Binary(stub.name, receiver, Conversion(type, zero, p), p)
+        }
+        val operand = host.expr(arg) ?: return null
+        val wrapped = constant != null && overflows(stub.name, goConstant(c.dispatchReceiver), constant, underlying)
+        val rhs = if (wrapped) variable(operand, p) else operand
+        // a value of `rt.Variable` has a Go type: it is converted where the constant would have taken the type of the context
+        val converted = if (own || arg is IrConst && !wrapped || stub.name == "<<" || stub.name == ">>") rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name), rhs, p) } ?: rhs
         return gokotlin.goast.Binary(stub.name, receiver, converted, p)
     }
+
+    /** P-479: an expression that is a constant in the Go written for it; [value] is null where only Go knows it (a package constant such as `time.Second`). */
+    private class GoValue(val value: java.math.BigInteger?)
+
+    private fun goConstant(e: IrExpression?): GoValue? {
+        GoConstants.of(e)?.let { return it.int?.let(::GoValue) }
+        if (e is IrConstructorCall) {
+            val stub = GoStub.of(e.symbol.owner) ?: return null
+            return if (stub.recv == "convert") goConstant(e.arguments.firstOrNull()) else null
+        }
+        if (e !is IrCall) return null
+        val stub = GoStub.ofFunction(e.symbol.owner) ?: return null
+        // a package variable reads the same way: taken as a constant, which costs at most one call
+        if (stub.recv.isEmpty() && e.symbol.owner.correspondingPropertySymbol != null && e.arguments.isEmpty()) return GoValue(null)
+        if (stub.recv != "operator" || e.arguments.size != 2) return null
+        val l = goConstant(e.arguments[0]) ?: return null
+        val r = goConstant(e.arguments[1]) ?: return null
+        return GoValue(if (l.value != null && r.value != null) apply(stub.name, l.value, r.value) else null)
+    }
+
+    private fun apply(op: String, l: java.math.BigInteger, r: java.math.BigInteger): java.math.BigInteger? = when (op) {
+        "+" -> l + r
+        "-" -> l - r
+        "*" -> l * r
+        "/" -> if (r.signum() == 0) null else l.divide(r)
+        "%" -> if (r.signum() == 0) null else l.rem(r)
+        "<<" -> if (r.signum() < 0 || r > java.math.BigInteger.valueOf(64)) null else l.shiftLeft(r.toInt())
+        else -> null
+    }
+
+    private fun fitsIn(underlying: String, v: java.math.BigInteger): Boolean {
+        val unsigned = underlying.startsWith("uint") || underlying == "byte"
+        val bits = underlying.removePrefix("u").removePrefix("int").toIntOrNull() ?: if (underlying == "byte") 8 else if (underlying == "rune") 32 else if (underlying == "int" || underlying == "uint" || underlying == "uintptr") 64 else return true
+        return if (unsigned) v.signum() >= 0 && v.bitLength() <= bits else v.bitLength() < bits
+    }
+
+    /**
+     * P-479: true when Go could reject `receiver <op> operand` of a defined number type as a constant expression: the operand or the result does not
+     * fit, a negative shift count, or, beside a package constant whose value is not known here, an operand large enough to overflow 64 bits.
+     */
+    private fun overflows(op: String, receiver: GoValue?, operand: GoValue, underlying: String): Boolean {
+        val v = operand.value ?: return false
+        val shift = op == "<<" || op == ">>"
+        if (shift && v.signum() < 0) return true
+        if (!shift && !fitsIn(underlying, v)) return true
+        if (receiver == null) return false
+        val known = receiver.value ?: return if (op == "<<") v > java.math.BigInteger.valueOf(20) else v.abs().bitLength() > 20
+        val result = apply(op, known, v) ?: return op == "<<"
+        return !fitsIn(underlying.ifEmpty { "int64" }, result)
+    }
+
+    /** P-479: [x] as a value that Go does not see as a constant. */
+    private fun variable(x: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr = Call(Selector(rt(), "Variable"), listOf(x), pos = p)
 
     /**
      * P-181 (ADR-0049): the integer literal of `FileMode(384)` / `FileMode(0b110_000_000)` written as Go writes a file mode, `0o600`. Only `io/fs.FileMode` (`os.FileMode` is an
@@ -273,7 +343,11 @@ class GoCalls(private val host: ClassHost) {
         if (stub != null && stub.recv == "convert") {
             val named = GoStub.of(cls) ?: run { host.unsupported(c, "constructor of ${cls.name}: a class without its @GoName"); return null }
             val arg = c.arguments.firstOrNull() ?: run { host.unsupported(c, "constructor of ${cls.name} without a value"); return null }
-            return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), fileModeLiteral(named, arg) ?: host.expr(arg) ?: return null, host.pos(c))
+            val value = fileModeLiteral(named, arg) ?: host.expr(arg) ?: return null
+            // P-479: `FileMode(MAX)` of a `uint32`: Go converts a value, it rejects the constant
+            val constant = goConstant(arg)?.value
+            val fitting = if (constant != null && !fitsIn(GoStub.of(cls)?.underlying.orEmpty(), constant)) variable(value, host.pos(c)) else value
+            return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), fitting, host.pos(c))
         }
         if (stub == null || (stub.recv != "zero" && stub.recv != "make" && stub.recv != "empty")) { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
         val tokens = GoStub.of(cls)?.typeParams.orEmpty()

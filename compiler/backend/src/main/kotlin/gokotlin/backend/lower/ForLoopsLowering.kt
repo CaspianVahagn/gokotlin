@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostic
 import gokotlin.backend.GoktLowering
@@ -21,7 +22,14 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -192,7 +200,7 @@ class ForLoopsLowering : GoktLowering {
             }
             val op = if (prog.down) Cmp.GE else if (prog.exclusive) Cmp.LT else Cmp.LE
             // Q44: a constant end so close to the limit of its type that `i += step` could wrap makes the loop guarded (see GoktOrigins.RANGE_FOR_GUARDED)
-            val guardLast = overflowGuard(prog, last, loopVar)
+            val guardLast = overflowGuard(prog, namedConstant(prog.last) ?: last, loopVar)
             if (guardLast != null && !kit.isStable(first) && stmts.none { (it as? IrVariable)?.initializer === first }) {
                 val t = kit.temp(owner, first)
                 stmts += t
@@ -221,6 +229,18 @@ class ForLoopsLowering : GoktLowering {
             stmts += loopVar
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** P-479: the end of a range that is a Go constant under a name (`x..MAX` of a `const val`) as the constant it is, so that Q44 applies to it. */
+        private fun namedConstant(e: IrExpression): IrConst? {
+            if (e is IrConst) return null
+            val v = GoConstants.of(e)?.int?.toLong() ?: return null
+            return when (e.type.fq()) {
+                "kotlin.Long", "kotlin.ULong" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
+                "kotlin.Int", "kotlin.UInt" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v.toInt()).takeIf { v == v.toInt().toLong() }
+                    ?: IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
+                else -> null
+            }
         }
 
         /**
@@ -394,11 +414,66 @@ class ForLoopsLowering : GoktLowering {
             }
             val user = rest
             val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
+            val elements = elementTypes(coll, origin)
+            val widened = ArrayList<IrStatement>()
+            val ranged = loopVars.mapIndexed { i, v ->
+                val type = elements.getOrNull(i)?.takeIf { v.name.asString() != "_" && convertsElement(it, v, userStmts) } ?: return@mapIndexed v
+                val element = buildVariable(owner, v.startOffset, v.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), type, isVar = false)
+                v.origin = IrDeclarationOrigin.DEFINED
+                v.initializer = IrGetValueImpl(v.startOffset, v.endOffset, type, element.symbol)
+                widened += v
+                element
+            }
             loop.condition = coll
             loop.origin = origin
-            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, loopVars + userStmts)
+            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, ranged + widened + userStmts)
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** The types of the elements that Go's `range` over [coll] gives to the loop variables of [origin]; null where the type does not say it. */
+        private fun elementTypes(coll: IrExpression, origin: IrStatementOrigin): List<IrType?> {
+            val t = coll.type as? IrSimpleType ?: return emptyList()
+            val fq = t.fq() ?: return emptyList()
+            if (!fq.startsWith("kotlin.")) return emptyList()
+            val b = ctx.irBuiltIns
+            val primitive = b.primitiveArrayElementTypes[t.classOrNull] ?: b.charType.takeIf { fq == "kotlin.String" }
+            val args = if (primitive != null) listOf(primitive) else t.arguments.map { (it as? IrTypeProjection)?.type }
+            val map = fq.removePrefix("kotlin.collections.") in MAPS
+            return when (origin) {
+                GoktOrigins.RANGE_PAIR -> if (map) args else listOf(null, args.singleOrNull())
+                GoktOrigins.RANGE_VALUE -> listOf(if (map) args.getOrNull(1) else args.singleOrNull())
+                else -> listOf(args.firstOrNull())
+            }
+        }
+
+        /**
+         * P-481 (Q1220): `for (x: Int? in ints)`, and the loops of an inlined function whose `T` is wider than the elements (`assertContentEquals(ints, nullableInts)`): the
+         * variable has another Go type than the [element], so it is a variable of its own, `x := rt.Ptr(_t1)`. An element that is only widened (`x: Any` of an `Int`) stays the
+         * variable of the `range`, as Go converts it at every use, unless [body] tests or casts it or makes another variable of it, which needs the declared type.
+         */
+        private fun convertsElement(element: IrType, v: IrVariable, body: List<IrStatement>): Boolean {
+            // the Go names of the user's classes are not made yet, so a box is asked for by the kind of the class and not by its Go type
+            fun form(t: IrType): Int {
+                if (!t.isMarkedNullable()) return 0
+                if (TypeMapper.isOpt(t)) return 2
+                if (TypeMapper.isBoxed(t)) return 1
+                val c = t.classOrNull?.owner ?: return 0
+                return if (GoStub.isStubClass(c)) { if (GoStub.isValue(c) && !GoStub.isFuncType(c)) 1 else 0 }
+                    else if (c.isValue) { if (TypeMapper.isMultiFieldValueClass(c)) 2 else 1 }
+                    else if (c.kind == ClassKind.ENUM_CLASS) 1 else 0
+            }
+            if (form(element) != form(v.type)) return true
+            if (element.classifierOrNull == v.type.classifierOrNull) return false
+            var needed = false
+            fun reads(e: IrExpression?) = (e as? IrGetValue)?.symbol == v.symbol
+            val visitor = object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!needed) element.acceptChildren(this, null) }
+                override fun visitTypeOperator(expression: IrTypeOperatorCall) { if (reads(expression.argument)) needed = true else super.visitTypeOperator(expression) }
+                override fun visitVariable(declaration: IrVariable) { if (reads(declaration.initializer)) needed = true else super.visitVariable(declaration) }
+            }
+            for (s in body) s.accept(visitor, null)
+            return needed
         }
 
         /**

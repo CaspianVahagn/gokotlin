@@ -2,9 +2,12 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
+import gokotlin.backend.GoConstants
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
+import gokotlin.backend.TypeMapper
+import gokotlin.goast.GoType
 import gokotlin.backend.codegen.GoSlices
 import gokotlin.backend.codegen.GoStub
 import org.jetbrains.kotlin.ir.IrStatement
@@ -17,6 +20,8 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
@@ -58,10 +63,66 @@ class IntrinsicLowering : GoktLowering {
             try { return super.visitFunction(declaration) } finally { fn = saved; effects = outer }
         }
 
-        override fun visitCall(expression: IrCall): IrExpression {
+        override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
             expression.transformChildrenVoid(this)
             val owner = fn ?: return expression
             val spec = Builtins.intrinsic(expression.symbol.owner) ?: return expression
+            val bounds = rejectedBounds(expression, listOfNotNull(spec.target, spec.into).joinToString(" "))
+            if (bounds.isEmpty()) return expression
+            val pre = ArrayList<IrStatement>()
+            for (i in 0 until expression.arguments.size) {
+                val a = expression.arguments[i] ?: continue
+                if (i !in bounds && rereadable0(a)) continue
+                val t = kit.temp(owner, a)
+                pre += t
+                expression.arguments[i] = kit.read(t, a)
+            }
+            return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
+        }
+
+        /**
+         * P-479 (P-77, P-231): the arguments of [c] that Go rejects as the constants they are: a negative index, slice bound or size in the template
+         * [target] (`$0[$1]`, `$0[$1:$2]`, `make($R, $0)`), slice bounds out of order, a bound past the end of a constant string. Bound to locals,
+         * they fail at run time as Kotlin does.
+         */
+        private fun rejectedBounds(c: IrFunctionAccessExpression, target: String): Set<Int> {
+            val args = c.arguments
+            fun int(i: Int) = args.getOrNull(i)?.let { GoConstants.of(it) }?.int
+            val out = LinkedHashSet<Int>()
+            fun negative(i: Int) { if ((int(i)?.signum() ?: 0) < 0) out += i }
+            SIZE.find(target)?.let { negative(it.groupValues[1].toInt()) }
+            val receiver = args.getOrNull(0) ?: return out
+            if (TypeMapper.map(receiver.type) is GoType.Map) return out
+            val length = (GoConstants.of(receiver)?.value as? String)?.toByteArray(Charsets.UTF_8)?.size?.toBigInteger()
+            if (DELETE_AT.containsMatchIn(target)) negative(1)
+            var pastEnd = false
+            for (m in INDEXED.findAll(target)) {
+                val lo = m.groupValues[1].toInt()
+                val hi = m.groupValues[2].toIntOrNull()
+                val from = int(lo)
+                val to = hi?.let(::int)
+                // a negative bound, or bounds out of order: both are bound to locals
+                if ((from?.signum() ?: 0) < 0 || (to?.signum() ?: 0) < 0 || (from != null && to != null && from > to)) { out += lo; hi?.let(out::add) }
+                if (length != null && (from != null && from > length || to != null && to > length)) pastEnd = true
+            }
+            // a constant string that a constant bound does not fit is bound itself
+            if (length != null && (pastEnd || out.isNotEmpty())) out += 0
+            return out
+        }
+
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            val owner = fn ?: return expression
+            val spec = Builtins.intrinsic(expression.symbol.owner)
+            if (spec == null) {
+                // P-479: `a[-1]` of an array
+                val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size) as? CalleeKind.ArrayOp ?: return expression
+                val index = expression.arguments.getOrNull(1) ?: return expression
+                if (kind.op == "size" || (GoConstants.of(index)?.int?.signum() ?: 0) >= 0) return expression
+                val t = kit.temp(owner, index)
+                expression.arguments[1] = kit.read(t, index)
+                return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, listOf<IrStatement>(t, expression))
+            }
             if (provenRange(expression)) return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, emptyList())
             val args = expression.arguments
             val n = args.size
@@ -83,11 +144,9 @@ class IntrinsicLowering : GoktLowering {
             val changedByCall = (receiver until n).any { i -> uses[i] > 1 && args[i]?.let(::isStableField) == true } && moving.any { i -> bits(i) and Effects.RUNS != 0 }
             val needed = changedByCall || (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !droppable(a))) } ||
                 (!ordered && moving.size > 1)
-            // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
-            val constSlice = outOfRangeConstantSlice(expression)
-            // P-231: `xs.subList(2, 1)`, `xs.subList(-1, 2)`: Go rejects constant slice indices that are negative or out of order at compile time: the bounds are bound to locals
-            val constBounds = badConstantSubListBounds(expression)
-            if (!needed && !constSlice && !constBounds) return expression
+            // P-77, P-231, P-479: `"hello".substring(1, 9)`, `xs.subList(2, 1)`, `s.substring(-1)`: Go rejects the constants, they are bound to locals
+            val bounds = rejectedBounds(expression, listOfNotNull(spec.target, spec.into).joinToString(" "))
+            if (!needed && bounds.isEmpty()) return expression
 
             // P-476: a read that stays in the call is evaluated after the arguments that move: it moves too when one of them may change what it reads (`xs.subList(n, bump())`, `xs.subList(n, ++n)`)
             fun overtaken(i: Int): Boolean {
@@ -103,7 +162,7 @@ class IntrinsicLowering : GoktLowering {
                     if (i >= receiver && !droppable(a)) pre += a
                     continue
                 }
-                if (rereadable(a) && !(constSlice && i == 0) && !(constBounds && i >= 1) && !overtaken(i)) continue
+                if (rereadable(a) && i !in bounds && !overtaken(i)) continue
                 val t = kit.temp(owner, a)
                 pre += t
                 args[i] = kit.read(t, a)
@@ -164,28 +223,15 @@ class IntrinsicLowering : GoktLowering {
             else -> kit.isPure(e)
         }
 
-        /** True for a slicing intrinsic (`$0[$1:$2]`, `$0[$1:]`) of a string constant with a constant bound that is out of range (negative, past the end, or `start > end`). */
-        private fun outOfRangeConstantSlice(c: IrCall): Boolean {
-            val args = c.arguments
-            val text = ((args.firstOrNull() as? IrConst)?.value as? String) ?: return false
-            if (c.symbol.owner.name.asString() != "substring" || args.size !in 2..3) return false
-            val bounds = args.drop(1).map { (it as? IrConst)?.value as? Int }
-            val n = text.toByteArray(Charsets.UTF_8).size
-            if (bounds.any { it != null && (it < 0 || it > n) }) return true
-            return bounds.size == 2 && bounds[0] != null && bounds[1] != null && bounds[0]!! > bounds[1]!!
-        }
-
-        /** True for `List.subList(from, to)` (`$0[$1:$2:$2]`) with a constant bound that is negative or constant bounds with `from > to`: a Go compile error, a run-time panic once they are locals. */
-        private fun badConstantSubListBounds(c: IrCall): Boolean {
-            val callee = c.symbol.owner
-            if (callee.name.asString() != "subList" || (callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections") return false
-            val args = c.arguments
-            if (args.size != 3) return false
-            val from = (args[1] as? IrConst)?.value as? Int
-            val to = (args[2] as? IrConst)?.value as? Int
-            return (from != null && from < 0) || (to != null && to < 0) || (from != null && to != null && from > to)
-        }
-
         private fun rereadable0(e: IrExpression): Boolean = e is IrGetValue || e is IrConst
+    }
+
+    private companion object {
+        /** `$0[$1]`, `$0[$1:]`, `$0[$1:$2]`, `$0[$1:$2:$2]` of a template: the index, or the slice bounds. */
+        val INDEXED = Regex("\\\$0\\[\\\$(\\d)(?::\\\$(\\d))?[\\]:]")
+        /** `removeAt(i)`: `slices.Delete($0, $1, $1 + 1)`, its value `$0[$1]`. */
+        val DELETE_AT = Regex("slices\\.Delete\\(\\\$0, \\\$1, \\\$1 \\+ 1\\)")
+        /** `make($R, $0)`, `slices.Grow($0, $1)` (the capacity of `ArrayList(n)`): the size. */
+        val SIZE = Regex("(?:make\\(\\\$R|slices\\.Grow\\(\\\$0), \\\$(\\d)\\)")
     }
 }

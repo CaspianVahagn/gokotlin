@@ -43,7 +43,20 @@ func (b *Box[T]) Equals(other any) bool {
 //line function_value_equality.kt:2:1
 	o, ok := other.(*Box[T])
 //line function_value_equality.kt:2:1
-	return ok && (b == o || rt.EqualsNulls(b.Value, o.Value, rt.NullsAll, rt.NullsAll))
+	if !ok {
+//line function_value_equality.kt:2:1
+		o, ok := other.(interface{ partsOfBox() []any })
+//line function_value_equality.kt:2:1
+		return ok && rt.Equals(b.partsOfBox(), o.partsOfBox())
+	}
+//line function_value_equality.kt:2:1
+	return b == o || rt.EqualsNulls(b.Value, o.Value, rt.NullsAll, rt.NullsAll)
+}
+
+//line function_value_equality.kt:2:1
+func (b *Box[T]) partsOfBox() []any {
+//line function_value_equality.kt:2:1
+	return []any{b.Value}
 }
 
 //line function_value_equality.kt:4:1

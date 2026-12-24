@@ -1,0 +1,35 @@
+package gokotlin.backend
+
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+
+/**
+ * P-483 (Q584): what the files of a later selection of a program with `@file:GoBuild` files need from the files that an earlier selection writes: the key
+ * struct of a data class, the erased interface of a generic class, the helper of a default argument (P-230). Collected by a compile of each later
+ * selection that writes nothing; names, because every compile has its own IR.
+ */
+class VariantDemand {
+    val keyClasses: MutableSet<String> = java.util.TreeSet()
+    val erasedClasses: MutableSet<String> = java.util.TreeSet()
+    val defaults: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty()
+
+    companion object {
+        fun name(c: IrClass): String = c.kotlinFqName.asString()
+
+        /** The parameter [i] of [f], told apart from the overloads of [f] by the parameter types. */
+        fun default(f: IrFunction, i: Int): String = f.kotlinFqName.asString() + f.parameters.joinToString(",", "(", ")") { it.type.classFqName?.asString() ?: "?" } + "#" + i
+
+        /** The declarations of [files] and of their classes. */
+        fun declarations(files: List<IrFile>): Sequence<IrDeclaration> = files.asSequence().flatMap { f -> f.declarations.toList().asSequence() }.flatMap(::nested)
+
+        private fun nested(d: IrDeclaration): Sequence<IrDeclaration> =
+            if (d is IrClass) sequenceOf<IrDeclaration>(d) + d.declarations.toList().asSequence().flatMap(::nested) else sequenceOf(d)
+    }
+}

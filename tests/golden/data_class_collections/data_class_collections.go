@@ -120,7 +120,7 @@ func (m *Matrix) String() string {
 //line data_class_collections.kt:6:1
 func (m *Matrix) HashCode() int {
 //line data_class_collections.kt:6:1
-	return rt.HashCode(m.Rows)
+	return rt.HashCodeNulls(m.Rows, 0)
 }
 
 //line data_class_collections.kt:6:1

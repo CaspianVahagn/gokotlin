@@ -132,6 +132,9 @@ interface IntrinsicHoles {
      */
     fun spread(n: Int): GoExpr? = null
 
+    /** P-479: what Go knows the key or element [e] of a literal as, when it is a constant there (`ONE`, `1`, an enum entry): Go rejects the same one twice. */
+    fun constantKey(e: GoExpr): String? = null
+
     /** `$R`: the Go type of the call's result. */
     fun resultType(): GoType
 
@@ -390,14 +393,16 @@ private class TemplateParser(
      * an earlier entry with the same literal key and a value without effect is dropped.
      */
     private fun dedupe(elts: List<GoExpr>): List<GoExpr> {
+        fun key(e: GoExpr): String? = (e as? KeyValue)?.key?.let { k -> holes.constantKey(k) ?: (k as? BasicLit)?.let { it.kind.name + it.value } }
+        val keys = elts.map(::key)
         val last = HashMap<String, Int>()
-        elts.forEachIndexed { i, e -> ((e as? KeyValue)?.key as? BasicLit)?.let { last[it.kind.name + it.value] = i } }
-        if (last.size == elts.count { it is KeyValue && it.key is BasicLit }) return elts
+        keys.forEachIndexed { i, k -> if (k != null) last[k] = i }
+        if (last.size == keys.count { it != null }) return elts
         return elts.filterIndexed { i, e ->
-            val k = ((e as? KeyValue)?.key as? BasicLit) ?: return@filterIndexed true
-            if (last[k.kind.name + k.value] == i) return@filterIndexed true
-            val v = e.value
-            if (v !is BasicLit && v !is Ident && !(v is CompositeLit && v.elts.isEmpty())) fail("the key ${k.value} is written twice and an earlier value has an effect")
+            val k = keys[i] ?: return@filterIndexed true
+            if (last[k] == i) return@filterIndexed true
+            val v = (e as KeyValue).value
+            if (v !is BasicLit && v !is Ident && !(v is CompositeLit && v.elts.isEmpty())) fail("the key ${((e.key as? BasicLit)?.value ?: (e.key as? Ident)?.name) ?: k} is written twice and an earlier value has an effect")
             false
         }
     }

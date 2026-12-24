@@ -245,10 +245,10 @@ internal class IntConstRewriter {
             "and" -> intResult(resultKind, a and b)
             "or" -> intResult(resultKind, a or b)
             "xor" -> intResult(resultKind, a xor b)
-            // the Go shift (the backend emits `<<`, `>>`): a count of 64 or more shifts everything out, a negative count panics
-            "shl" -> if (b < 0) null else intResult(resultKind, if (b >= 64) 0 else a shl b.toInt())
-            "shr" -> if (b < 0) null else intResult(resultKind, if (b >= 64) (if (a < 0) -1 else 0) else a shr b.toInt())
-            "ushr" -> if (b < 0) null else intResult(resultKind, if (b >= 64) 0 else a ushr b.toInt())
+            // Q38: Kotlin masks a shift count to the 64 bit width of `Int` and `Long` (D1), whatever its sign, as the compiled code does
+            "shl" -> intResult(resultKind, a shl (b and 63).toInt())
+            "shr" -> intResult(resultKind, a shr (b and 63).toInt())
+            "ushr" -> intResult(resultKind, a ushr (b and 63).toInt())
             else -> null
         }
     }

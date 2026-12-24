@@ -2,6 +2,7 @@ package rt
 
 import (
 	"iter"
+	"reflect"
 	"strings"
 )
 
@@ -190,7 +191,7 @@ func (m *HashMap[K, V]) Values() []V {
 }
 
 // Entries is `m.entries`: a new list of the entries (a Kotlin Set in Kotlin), never nil.
-func (m *HashMap[K, V]) Entries() []Entry[K, V] {
+func (m *HashMap[K, V]) Entries() EntrySet[K, V] {
 	out := make([]Entry[K, V], 0, m.n)
 	for k, v := range m.All() {
 		out = append(out, Entry[K, V]{Key: k, Value: v})
@@ -216,21 +217,57 @@ func (m *HashMap[K, V]) String() string {
 	return sb.String()
 }
 
-// Equals is `m == other`: the same keys (by Equals) with equal values. A Go map of the same Kotlin type is no HashMap, so it is never equal.
+// hashedMap is a *HashMap or a *HashSet of any type arguments, as an equality with a map of another Go type sees it (P-481).
+type hashedMap interface {
+	Len() int
+	isSet() bool
+	// lookup is the value of the key and whether it is there (Unit's struct{} of a set).
+	lookup(key any) (any, bool)
+	// equalsMap reports whether the Go map m has the same keys with equal values.
+	equalsMap(m reflect.Value) bool
+}
+
+func (m *HashMap[K, V]) isSet() bool { return false }
+
+func (m *HashMap[K, V]) lookup(key any) (any, bool) {
+	for _, i := range m.buckets[HashCode(key)] {
+		if Equals(m.entries[i].key, key) {
+			return m.entries[i].val, true
+		}
+	}
+	return nil, false
+}
+
+func (m *HashMap[K, V]) equalsMap(o reflect.Value) bool { return goMapEquals(m, o) }
+
+// goMapEquals is the equality of a hashed map or set and the Go map o.
+func goMapEquals(h hashedMap, o reflect.Value) bool {
+	if o.Kind() != reflect.Map || isSetType(o.Type()) != h.isSet() || o.Len() != h.Len() {
+		return false
+	}
+	for _, k := range o.MapKeys() {
+		if v, ok := h.lookup(keyValue(k)); !ok || !EqualsNulls(v, o.MapIndex(k).Interface(), NullsAll, NullsAll) {
+			return false
+		}
+	}
+	return true
+}
+
+// Equals is `m == other`: the same keys (by Equals) with equal values, also of a map of other type arguments or of a Go map (P-481).
 func (m *HashMap[K, V]) Equals(other any) bool {
-	o, ok := other.(*HashMap[K, V])
-	if !ok || o == nil || m == nil {
-		return ok && o == nil && m == nil
+	if o, ok := other.(*HashMap[K, V]); ok && (m == nil || o == nil || m == o) {
+		return m == o
 	}
-	if m == o {
-		return true
+	o, ok := other.(hashedMap)
+	if !ok {
+		rv, isMap := collectionOf(other)
+		return isMap && m != nil && m.equalsMap(rv)
 	}
-	if m.n != o.n {
+	if m == nil || isNilValue(other) || o.isSet() || m.n != o.Len() {
 		return false
 	}
 	for k, v := range m.All() {
-		ov, ok := o.Get(k)
-		if !ok || !Equals(v, ov) {
+		if ov, ok := o.lookup(k); !ok || !EqualsNulls(v, ov, NullsAll, NullsAll) {
 			return false
 		}
 	}
@@ -241,7 +278,7 @@ func (m *HashMap[K, V]) Equals(other any) bool {
 func (m *HashMap[K, V]) HashCode() int {
 	h := 0
 	for k, v := range m.All() {
-		h += HashCode(k) ^ HashCode(v)
+		h += HashCode(k) ^ HashCodeNull(v)
 	}
 	return int(int32(h))
 }
@@ -311,20 +348,27 @@ func (s *HashSet[E]) String() string {
 	return sb.String()
 }
 
-// Equals is `s == other`: the same elements.
+func (s *HashSet[E]) isSet() bool { return true }
+
+func (s *HashSet[E]) lookup(key any) (any, bool) { return s.m.lookup(key) }
+
+func (s *HashSet[E]) equalsMap(o reflect.Value) bool { return goMapEquals(s, o) }
+
+// Equals is `s == other`: the same elements, also of a set of another element type or of a Go map (P-481).
 func (s *HashSet[E]) Equals(other any) bool {
-	o, ok := other.(*HashSet[E])
-	if !ok || o == nil || s == nil {
-		return ok && o == nil && s == nil
+	if o, ok := other.(*HashSet[E]); ok && (s == nil || o == nil || s == o) {
+		return s == o
 	}
-	if s == o {
-		return true
+	o, ok := other.(hashedMap)
+	if !ok {
+		rv, isMap := collectionOf(other)
+		return isMap && s != nil && s.equalsMap(rv)
 	}
-	if s.m.n != o.m.n {
+	if s == nil || isNilValue(other) || !o.isSet() || s.m.n != o.Len() {
 		return false
 	}
 	for e := range s.All() {
-		if !o.Has(e) {
+		if _, ok := o.lookup(e); !ok {
 			return false
 		}
 	}

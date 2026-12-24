@@ -1,0 +1,53 @@
+div AE 
+rem AE 
+ldiv AE 
+udiv AE 
+nested AE 
+field AE 
+bin AE 
+bin2 AE 
+tpl AE 
+plus AE 
+pair AE 
+cmp AE 
+method AE 
+recvArg AE 
+assignIdx AE 
+assignIdx2 IOOBE e 
+compound IOOBE 
+assignField AE 
+compoundDiv AE 
+elem IOOBE 
+aelem IOOBE 
+sub IOOBE 
+sub2 IOOBE 
+cr IOOBE 
+sublist IOOBE 
+cast CCE 
+mapbang NPE 
+bang NPE 
+bangs NPE 
+late other 
+str IOOBE 
+arg3 AE 
+vararg AE 
+named AE e 
+elvis AE 
+whenarg AE 
+lambda AE 
+ctor AE 
+defarg AE 
+defarg2 AE 
+sub3 IOOBE 
+idxdiv AE 
+shortc AE 
+ret AE 
+chain AE 
+sbapp AE 
+add AE 
+mput AE 
+mput2 AE 
+sublistIdx AE 
+size other 
+0.7142857142857143
+plain ran e e e 

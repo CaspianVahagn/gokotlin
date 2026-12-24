@@ -49,7 +49,7 @@ func Values[K comparable, V any](m map[K]V) []V {
 
 // Entries is Kotlin's `map.entries`: a new list of the entries, in the random order of a Go map, never nil (ADR-0019). Kotlin has a Set here; an Entry
 // holds a value of any type, so it cannot be a Go map key.
-func Entries[K comparable, V any](m map[K]V) []Entry[K, V] {
+func Entries[K comparable, V any](m map[K]V) EntrySet[K, V] {
 	out := make([]Entry[K, V], 0, len(m))
 	for k, v := range m {
 		out = append(out, Entry[K, V]{Key: k, Value: v})
@@ -59,7 +59,7 @@ func Entries[K comparable, V any](m map[K]V) []Entry[K, V] {
 
 // EntriesBy is Entries for a map whose keys are stored in another form than Kotlin's, the key struct of a data class (P-18, ADR-0024): key makes the Kotlin value
 // of each stored key (`PKey.AsValue`).
-func EntriesBy[K comparable, V, E any](m map[K]V, key func(K) E) []Entry[E, V] {
+func EntriesBy[K comparable, V, E any](m map[K]V, key func(K) E) EntrySet[E, V] {
 	out := make([]Entry[E, V], 0, len(m))
 	for k, v := range m {
 		out = append(out, Entry[E, V]{Key: key(k), Value: v})

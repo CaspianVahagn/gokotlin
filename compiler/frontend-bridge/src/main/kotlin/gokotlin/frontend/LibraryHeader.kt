@@ -532,9 +532,25 @@ internal object HeaderWriter {
             if (stripped && !typed && name >= 0) typeText(p, p.returnTypeRef.coneType)?.let { edit(k[name].endOffset, k[name].endOffset, ": $it") }
         }
 
+        /**
+         * P-483 (Q905): the names of the classes and type aliases that are found before a package where [d] is written: the top-level ones of its package
+         * and the ones nested in the classes around it.
+         */
+        private fun shadowing(d: FirDeclaration): Set<String> {
+            val names = HashSet<String>()
+            fun add(x: FirDeclaration) { (x as? FirClassLikeDeclaration)?.symbol?.classId?.shortClassName?.asString()?.let(names::add) }
+            for ((x, owner) in index.parent) if (owner == null && index.file[x]?.packageDirective?.packageFqName == file.packageDirective.packageFqName) add(x)
+            var c: FirDeclaration? = d
+            while (c != null) {
+                index.members[c]?.forEach(::add)
+                c = index.parent[c]
+            }
+            return names
+        }
+
         /** [t] as Kotlin source, or null with a problem at [d] when the source cannot spell it. */
         private fun typeText(d: FirDeclaration, t: ConeKotlinType): String? =
-            try { TypeText(session).render(t) } catch (e: Unspellable) { problem(d, "the library header cannot write the inferred type of this declaration (${e.message}): write its type"); null }
+            try { TypeText(session, shadowing(d)).render(t) } catch (e: Unspellable) { problem(d, "the library header cannot write the inferred type of this declaration (${e.message}): write its type"); null }
     }
 
     /** A type or annotation that Kotlin source cannot spell. */
@@ -546,7 +562,7 @@ internal object HeaderWriter {
      * function type with context parameters throw [Unspellable].
      */
     @OptIn(ClassIdBasedLocality::class) // a local class and every class nested in one have no name that a header could write
-    class TypeText(private val session: FirSession) {
+    class TypeText(private val session: FirSession, private val shadowing: Set<String> = emptySet()) {
         private val dropped = setOf("kotlin.ExtensionFunctionType", "kotlin.ParameterName", "kotlin.ContextFunctionTypeParams")
 
         fun render(t: ConeKotlinType): String {
@@ -581,6 +597,8 @@ internal object HeaderWriter {
                 val arrow = "$prefix$receiver(${params.joinToString(", ")}) -> ${types.last()}"
                 return if (q.isNotEmpty()) "($arrow)?" else arrow
             }
+            val root = id.packageFqName.pathSegments().firstOrNull()?.asString()
+            if (root != null && root in shadowing) throw Unspellable("`${id.asSingleFqName().asString()}`: a class named `$root` hides the package `$root` there")
             val name = id.asSingleFqName().asString()
             val ta = if (args.isEmpty()) "" else args.joinToString(", ", "<", ">") { projection(it) }
             return name + ta + q

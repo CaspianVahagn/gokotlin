@@ -64,7 +64,9 @@ func TestTypedEqualityIsEquals(t *testing.T) {
 	samePairs(t, "List<Point?>", [][]*eqPoint{nil, {}, {nil}, {p1}, {p1b}, {p2}, {p1, nil}, {p1b, nil}}, func(a, b []*eqPoint) bool { return slices.EqualFunc(a, b, EqualsRef) }, Equals)
 	samePairs(t, "List<Never>", [][]*typedNever{nil, {}, {never}, {never}}, func(a, b []*typedNever) bool { return slices.EqualFunc(a, b, EqualsRef) }, Equals)
 	samePairs(t, "List<Pair>", [][]*Pair[int, float64]{nil, {}, {MakePair(1, nan)}, {MakePair(1, nan)}, {MakePair(1, minus)}, {MakePair(1, zero)}}, func(a, b []*Pair[int, float64]) bool { return slices.EqualFunc(a, b, EqualsRef) }, Equals)
-	samePairs(t, "List<List<String>>", [][][]string{nil, {}, {nil}, {{}}, {{"a"}}, {{"a"}, {}}, {{"a"}, nil}}, func(a, b [][]string) bool { return slices.EqualFunc(a, b, slices.Equal) }, Equals)
+	// nil inside a list of non-null lists is a Go value that Kotlin reads as the empty list: the static type says so (the Nulls 0), an `Any` would read null
+	deep := func(a, b any) bool { return EqualsNulls(a, b, 0, 0) }
+	samePairs(t, "List<List<String>>", [][][]string{nil, {}, {nil}, {{}}, {{"a"}}, {{"a"}, {}}, {{"a"}, nil}}, func(a, b [][]string) bool { return slices.EqualFunc(a, b, slices.Equal) }, deep)
 
 	samePairs(t, "Set<Int>", []map[int]struct{}{nil, {}, {1: {}}, {1: {}, 2: {}}, {2: {}, 1: {}}}, maps.Equal[map[int]struct{}], Equals)
 	counts := []map[string]int{nil, {}, {"a": 0}, {"b": 0}, {"a": 1, "b": 2}, {"b": 2, "a": 1}, {"a": 2, "b": 1}}
@@ -72,7 +74,7 @@ func TestTypedEqualityIsEquals(t *testing.T) {
 	samePairs(t, "Map<String, Int>?", counts, func(a, b map[string]int) bool { return (a == nil) == (b == nil) && maps.Equal(a, b) }, EqualsNull)
 	samePairs(t, "Map<String, Double>", []map[string]float64{nil, {"a": nan}, {"a": otherNaN()}, {"a": zero}, {"a": minus}}, func(a, b map[string]float64) bool { return maps.EqualFunc(a, b, EqDouble) }, Equals)
 	samePairs(t, "Map<String, Point?>", []map[string]*eqPoint{nil, {"a": nil}, {"b": nil}, {"a": p1}, {"a": p1b}}, func(a, b map[string]*eqPoint) bool { return maps.EqualFunc(a, b, EqualsRef) }, Equals)
-	samePairs(t, "Map<String, List<Int>>", []map[string][]int{nil, {"a": nil}, {"a": {}}, {"a": {1}}, {"b": {1}}}, func(a, b map[string][]int) bool { return maps.EqualFunc(a, b, slices.Equal) }, Equals)
+	samePairs(t, "Map<String, List<Int>>", []map[string][]int{nil, {"a": nil}, {"a": {}}, {"a": {1}}, {"b": {1}}}, func(a, b map[string][]int) bool { return maps.EqualFunc(a, b, slices.Equal) }, deep)
 
 	samePairs(t, "Point?", []*eqPoint{nil, p1, p1b, p2}, EqualsRef[*eqPoint], Equals)
 	samePairs(t, "Never", []*typedNever{nil, never, {1}}, EqualsRef[*typedNever], Equals)

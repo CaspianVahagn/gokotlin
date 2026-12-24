@@ -49,9 +49,11 @@ fun isGeneratedMember(f: IrFunction?, name: String): Boolean = f != null && f.or
  * | `Int?`, `String?`, an enum?, a value class of one such property? (a box) | `rt.EqPtr` |
  * | a data class or another final class with an `equals`, `Pair`, `Triple`, nullable or not | `rt.EqualsRef` |
  * | a `List` of elements of the first row | `slices.Equal` |
+ * | an array (P-481) | `rt.SameArray`: an array is equal to itself only |
+ * | an `Int?` of one side and an `Int` of the other (P-481; any box and value of the first row) | `rt.EqVal` |
  *
- * Everything else (an interface, an open class, `Any`, a type parameter, an array, a `MutableList`, a `Set` or `Map`, `Double?`, a nullable value class) has no
- * entry: the comparison stays `rt.Equals`.
+ * Everything else (an interface, an open class, `Any`, a type parameter, a `MutableList`, a `Set` or `Map`, `Double?`, a nullable value class) has no
+ * entry: the comparison stays `rt.Equals`, which compares the elements whatever the Go types of the two sides are.
  */
 sealed interface ElementEquality {
     /** Go's `==`. */
@@ -59,6 +61,9 @@ sealed interface ElementEquality {
 
     /** The function `func(E, E) bool` [name] of the package [pkg]. */
     class Function(val pkg: String, val name: String) : ElementEquality
+
+    /** The comparison of two collections by the package [pkg] (`slices`, `maps`) with the [equality] of their elements, whose first operand is the second collection when [swapped]. */
+    class Elements(val pkg: String, val equality: ElementEquality, val swapped: Boolean = false)
 
     companion object {
         /** The comparison of two values of the type [t], or null (see the class comment); [hasEquals]: the class or a superclass overrides `equals`. */
@@ -77,6 +82,7 @@ sealed interface ElementEquality {
                 if (box && TypeMapper.isBoxed(t)) return Function(Templates.RT, "EqPtr")
             }
             if (byReference(t, hasEquals)) return Function(Templates.RT, "EqualsRef")
+            if (isArray(t)) return Function(Templates.RT, "SameArray")
             if (TypeMapper.isSliceView(t) && TypeMapper.map(t) is GoType.Slice && elementOf(t)?.let { goEqual(it, hasEquals) } == true) return Function("slices", "Equal")
             return null
         }
@@ -92,6 +98,9 @@ sealed interface ElementEquality {
             return c.kind == ClassKind.CLASS && !c.isValue && c.modality == Modality.FINAL && hasEquals(c)
         }
 
+        /** True for an array type (`IntArray`, `Array<T>`), nullable or not. */
+        fun isArray(t: IrType): Boolean = TypeMapper.fqName(if (t.isMarkedNullable()) t.makeNotNull() else t)?.let(Builtins::isArrayClass) == true
+
         /** True when Go's `==` of two values of [t] is Kotlin's `equals` and the answer of `rt.Equals`. */
         private fun goEqual(t: IrType, hasEquals: (IrClass) -> Boolean): Boolean {
             if (t !is IrSimpleType || t.isMarkedNullable()) return false
@@ -106,10 +115,10 @@ sealed interface ElementEquality {
 
         /**
          * The comparison of the elements of two collections of the types [a] and [b] (`slices.Equal`, `slices.EqualFunc(xs, ys, f)`, `maps.Equal`, `maps.EqualFunc`): both
-         * the same Go slice or map type with the same element comparison; [privateList] says that an operand of the type `MutableList` is a plain Go slice. Null for
-         * anything else.
+         * the same Go slice or map type with the same element comparison, or one of boxes and one of their values (P-481); [privateA] and [privateB] say that an operand of
+         * the type `MutableList` is a plain Go slice. Null for anything else.
          */
-        fun ofElements(a: IrType, b: IrType, privateA: Boolean, privateB: Boolean, hasEquals: (IrClass) -> Boolean): Pair<String, ElementEquality>? {
+        fun ofElements(a: IrType, b: IrType, privateA: Boolean, privateB: Boolean, hasEquals: (IrClass) -> Boolean): Elements? {
             fun plain(t: IrType) = if (t.isMarkedNullable()) t.makeNotNull() else t
             fun goType(t: IrType, private: Boolean): GoType? {
                 val g = TypeMapper.map(t)
@@ -118,19 +127,30 @@ sealed interface ElementEquality {
             val ta = plain(a)
             val tb = plain(b)
             val ga = goType(ta, privateA)
-            if (ga == null || ga != goType(tb, privateB)) return null
-            if (ga is GoType.Map && TypeMapper.isSet(ta) && TypeMapper.isSet(tb)) return "maps" to Go // the elements are the keys of the Go map
+            val gb = goType(tb, privateB)
+            if (ga == null || gb == null) return null
+            if (ga is GoType.Map && TypeMapper.isSet(ta) && TypeMapper.isSet(tb)) return if (ga == gb) Elements("maps", Go) else null // the elements are the keys of the Go map
             val pkg = when {
-                ga is GoType.Slice -> "slices"
-                ga is GoType.Map && TypeMapper.isMap(ta) && TypeMapper.isMap(tb) -> "maps"
+                ga is GoType.Slice && gb is GoType.Slice -> "slices"
+                ga is GoType.Map && gb is GoType.Map && ga.key == gb.key && TypeMapper.isMap(ta) && TypeMapper.isMap(tb) -> "maps"
                 else -> return null
             }
-            val eq = of(elementOf(ta) ?: return null, hasEquals) ?: return null
+            val ea = elementOf(ta) ?: return null
+            val eb = elementOf(tb) ?: return null
+            if (ga != gb) {
+                val boxA = isBoxOf(ea, eb, hasEquals)
+                return if (boxA || isBoxOf(eb, ea, hasEquals)) Elements(pkg, Function(Templates.RT, "EqVal"), swapped = !boxA) else null
+            }
+            val eq = of(ea, hasEquals) ?: return null
             // one Go element type is one rule but for a class type (`T?` and `T` are one pointer), where both sides must agree
-            val other = of(elementOf(tb) ?: return null, hasEquals) ?: return null
+            val other = of(eb, hasEquals) ?: return null
             if (eq is Go != (other is Go) || eq is Function && (other as Function).name != eq.name) return null
-            return pkg to eq
+            return Elements(pkg, eq)
         }
+
+        /** True when [box] is the nullable type of [value], in Go a pointer to it, and Go's `==` compares the values (`rt.EqVal(box, value)`). */
+        private fun isBoxOf(box: IrType, value: IrType, hasEquals: (IrClass) -> Boolean): Boolean =
+            goEqual(value, hasEquals) && (of(box, hasEquals) as? Function)?.name == "EqPtr" && TypeMapper.map(box) == TypeMapper.map(value)?.let { GoType.Pointer(it) }
 
         /** The element type of a list, the value type of a map. */
         private fun elementOf(t: IrType): IrType? = ((t as? IrSimpleType)?.arguments?.lastOrNull() as? IrTypeProjection)?.type
@@ -159,7 +179,7 @@ class GoScalar private constructor(private val stub: IrClass?, underlying: Strin
         private val HASH: Map<String, Pair<String, String>> = linkedMapOf(
             "int" to ("HashInt" to "int"), "int8" to ("HashInt" to "int"), "int16" to ("HashInt" to "int"),
             "int32" to ("HashChar" to "rune"), "rune" to ("HashChar" to "rune"), "int64" to ("HashLong" to "int64"),
-            "uint" to ("HashUInt" to "uint"), "uint8" to ("HashUInt" to "uint"), "byte" to ("HashUInt" to "uint"), "uint16" to ("HashUInt" to "uint"), "uint32" to ("HashUInt" to "uint"),
+            "uint" to ("HashUInt" to "uint"), "uint8" to ("HashUByte" to "uint8"), "byte" to ("HashUByte" to "byte"), "uint16" to ("HashUShort" to "uint16"), "uint32" to ("HashUInt" to "uint"),
             "uint64" to ("HashULong" to "uint64"), "uintptr" to ("HashULong" to "uint64"),
             "float64" to ("HashDouble" to "float64"), "float32" to ("HashFloat" to "float32"), "string" to ("HashString" to "string"), "bool" to ("HashBool" to "bool"),
         )
@@ -177,8 +197,8 @@ class GoScalar private constructor(private val stub: IrClass?, underlying: Strin
 
 /** P-472: the hash of a nullable property in the generated `hashCode`. */
 object NullableHash {
-    /** The primitives whose Go type is what their rt helper takes, so `rt.HashPtr(x, rt.HashInt)` hashes the box. Not `Short`, `Byte`, `UShort`, `UByte`: they are converted first. */
-    private val BOXED = setOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Double", "kotlin.Float", "kotlin.UInt", "kotlin.ULong")
+    /** The primitives whose Go type is what their rt helper takes, so `rt.HashPtr(x, rt.HashInt)` hashes the box. Not `Short`, `Byte`: they are converted first. */
+    private val BOXED = setOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Boolean", "kotlin.String", "kotlin.Double", "kotlin.Float", "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte")
 
     private val LIBRARY = setOf("kotlin.Any", "kotlin.Pair", "kotlin.Triple") +
         listOf("List", "MutableList", "Collection", "Set", "MutableSet", "Map", "MutableMap").map { "kotlin.collections.$it" }

@@ -461,7 +461,14 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 w("]")
             }
             is Slice -> slice(e, depth)
-            is TypeAssert -> { expr(e.x, HIGHEST_PREC, depth); w(".("); type(e.type); w(")") }
+            is TypeAssert -> {
+                expr(e.x, HIGHEST_PREC, depth)
+                w(".(")
+                // `x.(interface{ size() int })`: an anonymous interface of one method stays on the line, as gofmt leaves it
+                val method = (e.type as? GoType.Interface)?.takeIf { it.embeds.isEmpty() }?.methods?.singleOrNull()
+                if (method != null) { w("interface{ ${method.name}"); signature(method.sig); w(" }") } else type(e.type)
+                w(")")
+            }
             is Call -> {
                 // S4-10: a func literal called at once (a `try` closure) with a position: its closing `}()` maps to that position
                 val fn = e.fn

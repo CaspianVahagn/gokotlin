@@ -26,6 +26,71 @@ type Entry[K, V any] struct {
 	Value V
 }
 
+// String is the text of `toString()`: `key=value` (P-481).
+func (e Entry[K, V]) String() string {
+	return ToString(component(e.Key)) + "=" + ToString(component(e.Value))
+}
+
+// Equals is Kotlin's `==` of two entries: equal keys and equal values, whatever the type arguments (P-481).
+func (e Entry[K, V]) Equals(other any) bool {
+	o, ok := other.(entryParts)
+	if !ok || isNilValue(other) {
+		return false
+	}
+	key, value := o.entry()
+	return Equals(component(e.Key), key) && Equals(component(e.Value), value)
+}
+
+// entryParts is an Entry of any type arguments: its key and value as values of type any.
+type entryParts interface{ entry() (any, any) }
+
+func (e Entry[K, V]) entry() (any, any) { return component(e.Key), component(e.Value) }
+
+// HashCode is Kotlin's `key.hashCode() xor value.hashCode()`.
+func (e Entry[K, V]) HashCode() int {
+	return HashCode(component(e.Key)) ^ HashCode(component(e.Value))
+}
+
+// EntrySet is `map.entries` as a whole value (P-481): the entries are a list for the generated code, and equal to another EntrySet as Kotlin's Set of entries is, in any order.
+type EntrySet[K, V any] []Entry[K, V]
+
+// Equals is Kotlin's `==` of the entries of two maps: the maps have equal keys with equal values.
+func (s EntrySet[K, V]) Equals(other any) bool {
+	o, ok := other.(interface{ hashed() *HashMap[any, any] })
+	if !ok {
+		return false
+	}
+	m := o.hashed()
+	if m.Len() != len(s) {
+		return false
+	}
+	for _, e := range s {
+		key, value := e.entry()
+		if v, ok := m.Get(key); !ok || !Equals(value, v) {
+			return false
+		}
+	}
+	return true
+}
+
+// hashed is the entries by their keys.
+func (s EntrySet[K, V]) hashed() *HashMap[any, any] {
+	m := HashMapOf[any, any]()
+	for _, e := range s {
+		m.Put(e.entry())
+	}
+	return m
+}
+
+// HashCode is Kotlin's hash of a Set: the sum of the hashes of the entries.
+func (s EntrySet[K, V]) HashCode() int {
+	h := 0
+	for _, e := range s {
+		h += e.HashCode()
+	}
+	return HashInt(h)
+}
+
 // component is the component x of a tuple as the `any` that its text, equality and hash read: a nil slice or map is null (the nil interface) where
 // the component's type is a slice or map, the null of a `List<Int>?` component (ADR-0019, P-346; a non-null one is never nil: the program makes
 // none, and the tuples of Go results are made non-nil); a component of type Any (an interface) keeps what it holds.
@@ -101,7 +166,7 @@ func (t *Triple[A, B, C]) HashCode() int {
 	return HashCombine(HashCombine(HashAny(component(t.First)), HashAny(component(t.Second))), HashAny(component(t.Third)))
 }
 
-// HashAny is `x.hashCode()` of a value of type Any? that is a Kotlin primitive, a Pair or Triple, or a class with a HashCode method; null is 0. The box
+// HashAny is `x.hashCode()` of a value of type Any? that is a Kotlin primitive, a collection, a Pair or Triple, or a class with a HashCode method; null is 0. The box
 // of a value type (`Int?`, a `*int`) hashes as its value, which it equals (P-195: a component of a tuple and of its widened copy). Any other value has
 // no hash that is Kotlin's (the identity hash), so it hashes to 0.
 func HashAny(v any) int {
@@ -126,6 +191,9 @@ func HashAny(v any) int {
 		return HashFloat(x)
 	case string:
 		return HashString(x)
+	}
+	if rv, ok := collectionOf(v); ok {
+		return collectionHash(rv, NullsAll)
 	}
 	h, _ := definedHash(reflect.ValueOf(v))
 	return h

@@ -403,7 +403,20 @@ func (d *Duo[A, B]) Equals(other any) bool {
 //line generic_class_nominal_type_tests.kt:50:1
 	o, ok := other.(*Duo[A, B])
 //line generic_class_nominal_type_tests.kt:50:1
-	return ok && (d == o || rt.EqualsNulls(d.A, o.A, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(d.B, o.B, rt.NullsAll, rt.NullsAll))
+	if !ok {
+//line generic_class_nominal_type_tests.kt:50:1
+		o, ok := other.(interface{ partsOfDuo() []any })
+//line generic_class_nominal_type_tests.kt:50:1
+		return ok && rt.Equals(d.partsOfDuo(), o.partsOfDuo())
+	}
+//line generic_class_nominal_type_tests.kt:50:1
+	return d == o || rt.EqualsNulls(d.A, o.A, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(d.B, o.B, rt.NullsAll, rt.NullsAll)
+}
+
+//line generic_class_nominal_type_tests.kt:50:1
+func (d *Duo[A, B]) partsOfDuo() []any {
+//line generic_class_nominal_type_tests.kt:50:1
+	return []any{d.A, d.B}
 }
 
 //line generic_class_nominal_type_tests.kt:50:1

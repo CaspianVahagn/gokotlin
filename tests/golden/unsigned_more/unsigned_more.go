@@ -38,9 +38,9 @@ func (p *Pixel) String() string {
 //line unsigned_more.kt:2:1
 func (p *Pixel) HashCode() int {
 //line unsigned_more.kt:2:1
-	result := rt.HashUInt(uint(p.R))
+	result := rt.HashUByte(p.R)
 //line unsigned_more.kt:2:1
-	result = result*31 + rt.HashUInt(uint(p.G))
+	result = result*31 + rt.HashUByte(p.G)
 //line unsigned_more.kt:2:1
 	result = result*31 + rt.HashUInt(p.Alpha)
 //line unsigned_more.kt:2:1

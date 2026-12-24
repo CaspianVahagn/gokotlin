@@ -649,11 +649,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-476 | **Silently wrong.** Evaluation order: a field read before an earlier call, a value changed through `ptr` (Q1170, Q1172) | P-473 | major |
 | [x] | P-477 | **Memory.** `MutableList.clear()` keeps the removed elements reachable (EV-022); `kotlin.math.acos` (EV-023) | — | scout |
 | [x] | P-478 | `var v = m["a"]; v = m["b"]!!` generates Go that does not compile (Q1190) | P-476 | scout |
-| [ ] | P-479 | Constant expressions that Go rejects (overflow, narrowing, division by zero, slice bounds, shifts) | P-476 | scout |
-| [ ] | P-480 | Members of generic classes and overriding properties whose Go types do not match | P-476 | major |
-| [ ] | P-481 | **Silently wrong.** Equality of lists, sets and maps with different static element types | P-476 | major |
-| [ ] | P-482 | **Silently wrong.** An integer division by zero fails after the later calls of the argument list | P-476 | scout |
-| [ ] | P-483 | Go of `@file:GoBuild` variants that does not build on the other platform | P-476 | scout |
+| [x] | P-479 | Constant expressions that Go rejects (overflow, narrowing, division by zero, slice bounds, shifts) | P-476 | scout |
+| [x] | P-480 | Members of generic classes and overriding properties whose Go types do not match | P-476 | major |
+| [x] | P-481 | **Silently wrong.** Equality of lists, sets and maps with different static element types | P-476 | major |
+| [x] | P-482 | **Silently wrong.** An integer division by zero fails after the later calls of the argument list | P-476 | scout |
+| [x] | P-483 | Go of `@file:GoBuild` variants that does not build on the other platform | P-476 | scout |
+| [ ] | P-484 | **Silently wrong.** Stdlib functions accept arguments that Kotlin rejects (`take(-1)`, `padStart(-1)`; Q1210) | P-474, P-479 | scout |
+| [ ] | P-485 | **Silently wrong.** `println(4.9E-324)` prints `5.0E-324` (Q1211) | — | scout |
+| [x] | P-486 | An array held in an `Any` is compared by its elements (Q1221): accepted by the owner, documented | P-481 | major |
+| [ ] | P-487 | Override for one type argument of a member with `T?` (`Source<Int>`, `next(): Int?`; Q1222) is a diagnostic | P-480 | major |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |

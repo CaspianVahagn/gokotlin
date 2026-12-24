@@ -611,7 +611,7 @@ func (r *Rows) String() string {
 //line data_class_typed_members.kt:29:1
 func (r *Rows) HashCode() int {
 //line data_class_typed_members.kt:29:1
-	return rt.HashCode(r.Rows)
+	return rt.HashCodeNulls(r.Rows, 0)
 }
 
 //line data_class_typed_members.kt:29:1
@@ -1232,7 +1232,7 @@ func (n *NullRows) String() string {
 //line data_class_typed_members.kt:49:1
 func (n *NullRows) HashCode() int {
 //line data_class_typed_members.kt:49:1
-	return rt.HashCodeNulls(n.Rows, 0b10)
+	return rt.HashCode(n.Rows)
 }
 
 //line data_class_typed_members.kt:49:1
@@ -1240,7 +1240,7 @@ func (n *NullRows) Equals(other any) bool {
 //line data_class_typed_members.kt:49:1
 	o, ok := other.(*NullRows)
 //line data_class_typed_members.kt:49:1
-	return ok && (n == o || rt.EqualsNulls(n.Rows, o.Rows, 0b10, 0b10))
+	return ok && (n == o || rt.Equals(n.Rows, o.Rows))
 }
 
 //line data_class_typed_members.kt:50:1
@@ -1295,19 +1295,7 @@ func (n *Narrow) HashCode() int {
 //line data_class_typed_members.kt:50:1
 	result = _t1 + _t2
 //line data_class_typed_members.kt:50:1
-	_t3 := result * 31
-//line data_class_typed_members.kt:50:1
-	var _t4 int
-//line data_class_typed_members.kt:50:1
-	if n.U == nil {
-//line data_class_typed_members.kt:50:1
-		_t4 = 0
-	} else {
-//line data_class_typed_members.kt:50:1
-		_t4 = rt.HashUInt(uint(*n.U))
-	}
-//line data_class_typed_members.kt:50:1
-	result = _t3 + _t4
+	result = result*31 + rt.HashPtr(n.U, rt.HashUByte)
 //line data_class_typed_members.kt:50:1
 	return result
 }
@@ -1394,7 +1382,7 @@ func (g *Generic[T]) HashCode() int {
 //line data_class_typed_members.kt:52:1
 	result = result*31 + rt.HashCodeNulls(g.Maybe, rt.NullsAll)
 //line data_class_typed_members.kt:52:1
-	result = result*31 + rt.HashCodeNulls(g.All, rt.NullsAll&^0b1)
+	result = result*31 + rt.HashCode(g.All)
 //line data_class_typed_members.kt:52:1
 	return result
 }
@@ -1404,7 +1392,20 @@ func (g *Generic[T]) Equals(other any) bool {
 //line data_class_typed_members.kt:52:1
 	o, ok := other.(*Generic[T])
 //line data_class_typed_members.kt:52:1
-	return ok && (g == o || rt.EqualsNulls(g.Value, o.Value, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(g.Maybe, o.Maybe, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(g.All, o.All, rt.NullsAll&^0b1, rt.NullsAll&^0b1))
+	if !ok {
+//line data_class_typed_members.kt:52:1
+		o, ok := other.(interface{ partsOfGeneric() []any })
+//line data_class_typed_members.kt:52:1
+		return ok && rt.Equals(g.partsOfGeneric(), o.partsOfGeneric())
+	}
+//line data_class_typed_members.kt:52:1
+	return g == o || rt.EqualsNulls(g.Value, o.Value, rt.NullsAll, rt.NullsAll) && rt.EqualsNulls(g.Maybe, o.Maybe, rt.NullsAll, rt.NullsAll) && rt.Equals(g.All, o.All)
+}
+
+//line data_class_typed_members.kt:52:1
+func (g *Generic[T]) partsOfGeneric() []any {
+//line data_class_typed_members.kt:52:1
+	return []any{g.Value, g.Maybe, g.All}
 }
 
 //line data_class_typed_members.kt:52:1

@@ -1488,12 +1488,23 @@ private class FunctionLowering(
                 }
                 if ((kind is CalleeKind.PropertyRead && callee.correspondingPropertySymbol?.owner?.isVar == true) || (kind is CalleeKind.ArrayOp && kind.op == "get") ||
                     (isFieldRead(callee) && callee.correspondingPropertySymbol?.owner?.isVar == true) || Builtins.isElementRead(expression) ||
-                    ((isMapGet(expression) || isGetOrZero(expression)) && mapIndexForm(expression) != false)) found = true
+                    ((isMapGet(expression) || isGetOrZero(expression)) && mapIndexForm(expression) != false) || mayDivideByZero(expression)) found = true
                 else if (!isGoCall(expression, kind) && !isNullCheckCall(expression)) super.visitCall(expression)
             }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
         }, null)
         return found
+    }
+
+    /**
+     * P-482 (Q1191): an integer `/` or `%` whose divisor is no constant other than zero. It can fail, and Go runs the calls of an expression before an
+     * operator of it, so it counts as a read a call may change: before a later call it is evaluated in a statement of its own.
+     */
+    private fun mayDivideByZero(c: IrCall): Boolean {
+        val kind = Builtins.classify(c.symbol.owner, c.arguments.size) as? CalleeKind.Primitive ?: return false
+        if (kind.name != "div" && kind.name != "rem" || TypeMapper.fqName(c.type).let { it == "kotlin.Double" || it == "kotlin.Float" }) return false
+        val divisor = gokotlin.backend.GoConstants.of(c.arguments.getOrNull(1))
+        return divisor == null || divisor.isZero
     }
 
     /**

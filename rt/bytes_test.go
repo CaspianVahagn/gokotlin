@@ -159,18 +159,18 @@ func TestUnbytes(t *testing.T) {
 }
 
 func TestByteArrayInAnyIsKotlins(t *testing.T) {
-	// a ByteArray that went to Go as an `Any` prints, compares and hashes as the Kotlin array it is
+	// a ByteArray that went to Go as an `Any` is equal to the Kotlin array it is and hashes as it; its text is the one of a `List<UByte>`, the same Go value (P-481)
 	arr := []int8{1, -56}
 	tests := []struct {
-		name string
-		a    any
+		name, text string
+		a          any
 	}{
-		{"the []byte view", Bytes(arr)},
-		{"the []int8 itself", arr},
+		{"the []byte view", "[1, 200]", Bytes(arr)},
+		{"the []int8 itself", "[1, -56]", arr},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ToString(tc.a); got != "[1, -56]" {
+			if got := ToString(tc.a); got != tc.text {
 				t.Fatalf("ToString = %s", got)
 			}
 			if !Equals(tc.a, arr) || !Equals(arr, tc.a) {

@@ -41,6 +41,9 @@ class GoktContext(
     /** P-198d: set for a library-mode compile; [gokotlin.backend.lower.DefaultArgsLowering] resolves its demand and makes the demanded P-230 helpers. */
     val library: LibraryMode? = null,
 ) {
+    /** P-483: what the other selections of a program with `@file:GoBuild` files need from the files of this one. */
+    var variantDemand: VariantDemand? = null
+
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false
 
