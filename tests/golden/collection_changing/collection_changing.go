@@ -1724,18 +1724,12 @@ func ViewsOfItself() {
 	*l = append(*l, []int{1, 2}...)
 	_t8 := rt.SeqTake(func(yield func(int) bool) {
 //line collection_changing.kt:239:16
-		length := len(*l)
+		for _, element := range *l {
 //line collection_changing.kt:239:16
-		i := 0
-//line collection_changing.kt:239:16
-		for i < length && i < len(*l) {
-//line collection_changing.kt:239:16
-			if !yield((*l)[i]) {
+			if !yield(element) {
 //line collection_changing.kt:239:16
 				return
 			}
-//line collection_changing.kt:239:16
-			i++
 		}
 	}, 10)
 //line collection_changing.kt:239:7
@@ -1746,18 +1740,12 @@ func ViewsOfItself() {
 //line collection_changing.kt:240:5
 	_t9 := rt.SeqTake(rt.SeqMap(func(yield func(int) bool) {
 //line collection_changing.kt:240:12
-		length := len(*l)
+		for _, element := range *l {
 //line collection_changing.kt:240:12
-		i := 0
-//line collection_changing.kt:240:12
-		for i < length && i < len(*l) {
-//line collection_changing.kt:240:12
-			if !yield((*l)[i]) {
+			if !yield(element) {
 //line collection_changing.kt:240:12
 				return
 			}
-//line collection_changing.kt:240:12
-			i++
 		}
 	}, func(it int) int {
 //line collection_changing.kt:240:38
@@ -1772,18 +1760,12 @@ func ViewsOfItself() {
 	fmt.Println(rt.ToString(l))
 	_t10 := rt.SeqTake(func(yield func(int) bool) {
 //line collection_changing.kt:242:12
-		length := len(*l)
+		for _, element := range *l {
 //line collection_changing.kt:242:12
-		i := 0
-//line collection_changing.kt:242:12
-		for i < length && i < len(*l) {
-//line collection_changing.kt:242:12
-			if !yield((*l)[i]) {
+			if !yield(element) {
 //line collection_changing.kt:242:12
 				return
 			}
-//line collection_changing.kt:242:12
-			i++
 		}
 	}, 10)
 //line collection_changing.kt:242:5
@@ -2247,18 +2229,12 @@ func LiveSources() {
 	fmt.Println(rt.ToString(m))
 	_t15 := rt.SeqFilter(func(yield func(int) bool) {
 //line collection_changing.kt:309:12
-		length := len(k)
+		for _, element := range k {
 //line collection_changing.kt:309:12
-		i := 0
-//line collection_changing.kt:309:12
-		for i < length && i < len(k) {
-//line collection_changing.kt:309:12
-			if !yield(k[i]) {
+			if !yield(element) {
 //line collection_changing.kt:309:12
 				return
 			}
-//line collection_changing.kt:309:12
-			i++
 		}
 	}, func(it int) bool {
 //line collection_changing.kt:309:45
