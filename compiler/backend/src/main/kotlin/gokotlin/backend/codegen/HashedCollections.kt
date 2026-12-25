@@ -18,10 +18,19 @@ object HashedCollections {
         "mutableMapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
         "emptyMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
         "HashMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
-        "LinkedHashMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
     )
 
     fun isFactory(name: String): Boolean = name in FACTORIES
+
+    /** The factories of a `LinkedHashMap` / `LinkedHashSet` (P-506); the templates in the stdlib make the one for a key that Go compares, these the one for any other. */
+    private val LINKED_FACTORIES = mapOf(
+        "linkedMapOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1](\$0)",
+        "LinkedHashMap" to "`github.com/CaspianVahagn/gokotlin/rt`.HashMapOf[\$T0, \$T1]()",
+        "linkedSetOf" to "`github.com/CaspianVahagn/gokotlin/rt`.HashSetOf[\$T0](\$0)",
+        "LinkedHashSet" to "`github.com/CaspianVahagn/gokotlin/rt`.HashSetOf[\$T0]()",
+    )
+
+    fun linkedFactory(name: String): IntrinsicSpec? = LINKED_FACTORIES[name]?.let { IntrinsicSpec(it, null) }
 
     private val SET = mapOf(
         "<get-size>" to IntrinsicSpec("\$0.Len()", null),

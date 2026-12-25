@@ -97,11 +97,10 @@ public inline fun <K, V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): M
     return map
 }
 
-// Java-style names that Kotlin code uses (P-62): the Go types are the ones of `MutableList` / `MutableMap`. A `LinkedHashMap` does not keep the insertion
-// order and a `HashMap` has no stable order either (Q197, D14): both are the plain Go map; `keys.sorted()` is the ordered walk.
+// Java-style names that Kotlin code uses (P-62): the Go types are the ones of `MutableList` / `MutableMap`. A `HashMap` is the plain Go map, without a stable order
+// (Q197, D14); a `LinkedHashMap` is a type of its own (LinkedCollections.kt).
 public typealias ArrayList<E> = MutableList<E>
 public typealias HashMap<K, V> = MutableMap<K, V>
-public typealias LinkedHashMap<K, V> = MutableMap<K, V>
 public typealias HashSet<E> = MutableSet<E>
 
 /** The capacity is a hint (Q778): the set is empty, the Go map grows on its own. */
@@ -120,6 +119,8 @@ public inline fun <E> HashSet(elements: Collection<E>): MutableSet<E> {
     }
     return result
 }
+
+public inline fun <E> HashSet(elements: LinkedCollection<E>): MutableSet<E> = elements.toMutableSet()
 
 @GoIntrinsic("&[]\$T0{}")
 public fun <E> ArrayList(): MutableList<E>
@@ -146,6 +147,9 @@ public inline fun <E> ArrayList(elements: Set<E>): MutableList<E> {
     return result
 }
 
+/** The elements of a [LinkedHashSet] or of a view of a [LinkedHashMap], in its order. */
+public inline fun <E> ArrayList(elements: LinkedCollection<E>): MutableList<E> = elements.toMutableList()
+
 /** The capacity is a hint (Q778): the map is empty, the Go map grows on its own. */
 public inline fun <K, V> HashMap(initialCapacity: Int): MutableMap<K, V> {
     checkInitialCapacity(initialCapacity)
@@ -155,16 +159,11 @@ public inline fun <K, V> HashMap(initialCapacity: Int): MutableMap<K, V> {
 @GoIntrinsic("\$R{}")
 public fun <K, V> HashMap(): MutableMap<K, V>
 
-@GoIntrinsic("\$R{}")
-public fun <K, V> LinkedHashMap(): MutableMap<K, V>
-
 /** A new map of the entries of [original] (P-335, MK-16): `maps.Clone`, a shallow copy; the Go map walk order is random (Q197), as for the original. */
 @GoIntrinsic("maps.Clone(\$0)")
 public fun <K, V> HashMap(original: Map<K, V>): MutableMap<K, V>
 
-/** The same as `HashMap(original)`: [LinkedHashMap] is the plain Go map (Q197). */
-@GoIntrinsic("maps.Clone(\$0)")
-public fun <K, V> LinkedHashMap(original: Map<K, V>): MutableMap<K, V>
+public inline fun <K, V> HashMap(original: LinkedHashMap<K, V>): MutableMap<K, V> = original.toMutableMap()
 
 /** An empty array of [T] (P-335, MK-14): `[]T{}`. */
 @GoIntrinsic("\$R{}")

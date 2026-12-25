@@ -884,19 +884,19 @@ public inline fun <T, K, V> Sequence<T>.associateBy(keySelector: (T) -> K, value
 
 public inline fun <T, V> Sequence<T>.associateWith(valueSelector: (T) -> V): Map<T, V> = walk().associateWith(valueSelector)
 
-public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> Sequence<T>.groupByTo(destination: M, keySelector: (T) -> K): M = walk().groupByTo(destination, keySelector)
+public inline fun <T, K, M : MutableMapLike<in K, MutableList<T>>> Sequence<T>.groupByTo(destination: M, keySelector: (T) -> K): M = walk().groupByTo(destination, keySelector)
 
-public inline fun <T, K, V, M : MutableMap<in K, in V>> Sequence<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = walk().associateTo(destination, transform)
+public inline fun <T, K, V, M : MutableMapLike<in K, in V>> Sequence<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = walk().associateTo(destination, transform)
 
-public inline fun <T, K, M : MutableMap<in K, in T>> Sequence<T>.associateByTo(destination: M, keySelector: (T) -> K): M = walk().associateByTo(destination, keySelector)
+public inline fun <T, K, M : MutableMapLike<in K, in T>> Sequence<T>.associateByTo(destination: M, keySelector: (T) -> K): M = walk().associateByTo(destination, keySelector)
 
-public inline fun <T, V, M : MutableMap<in T, in V>> Sequence<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = walk().associateWithTo(destination, valueSelector)
+public inline fun <T, V, M : MutableMapLike<in T, in V>> Sequence<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = walk().associateWithTo(destination, valueSelector)
 
 public inline fun <T> Sequence<T>.partition(predicate: (T) -> Boolean): Pair<List<T>, List<T>> = walk().partition(predicate)
 
 public inline fun <K, V> Sequence<Pair<K, V>>.toMap(): Map<K, V> = walk().toMap()
 
-public inline fun <K, V, M : MutableMap<in K, in V>> Sequence<Pair<K, V>>.toMap(destination: M): M = walk().toMap(destination)
+public inline fun <K, V, M : MutableMapLike<in K, in V>> Sequence<Pair<K, V>>.toMap(destination: M): M = walk().toMap(destination)
 
 public inline fun <A, B> Sequence<Pair<A, B>>.unzip(): Pair<List<A>, List<B>> = walk().unzip()
 
@@ -916,15 +916,15 @@ public inline fun <T, C : MutableList<in T>> Sequence<T>.filterTo(destination: C
 
 public inline fun <T, C : MutableList<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
 
-public inline fun <T, C : MutableSet<in T>> Sequence<T>.toCollection(destination: C): C = walk().toCollection(destination)
+public inline fun <T, C : MutableSetLike<in T>> Sequence<T>.toCollection(destination: C): C = walk().toCollection(destination)
 
-public inline fun <T, R, C : MutableSet<in R>> Sequence<T>.mapTo(destination: C, transform: (T) -> R): C = walk().mapTo(destination, transform)
+public inline fun <T, R, C : MutableSetLike<in R>> Sequence<T>.mapTo(destination: C, transform: (T) -> R): C = walk().mapTo(destination, transform)
 
-public inline fun <T, R : Any, C : MutableSet<in R>> Sequence<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C = walk().mapNotNullTo(destination, transform)
+public inline fun <T, R : Any, C : MutableSetLike<in R>> Sequence<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C = walk().mapNotNullTo(destination, transform)
 
-public inline fun <T, C : MutableSet<in T>> Sequence<T>.filterTo(destination: C, predicate: (T) -> Boolean): C = walk().filterTo(destination, predicate)
+public inline fun <T, C : MutableSetLike<in T>> Sequence<T>.filterTo(destination: C, predicate: (T) -> Boolean): C = walk().filterTo(destination, predicate)
 
-public inline fun <T, C : MutableSet<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
+public inline fun <T, C : MutableSetLike<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
 
 public inline fun <T> Sequence<T>.joinTo(buffer: StringBuilder, separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int = -1, truncated: String = "..."): StringBuilder = walk().joinTo(buffer, separator, prefix, postfix, limit, truncated)
 

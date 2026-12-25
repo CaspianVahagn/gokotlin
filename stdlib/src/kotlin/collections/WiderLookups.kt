@@ -15,6 +15,10 @@ public operator fun <@OnlyInputTypes T> Collection<T>.contains(element: T): Bool
 
 @WiderElement
 @GoIntrinsic("\$0")
+public operator fun <@OnlyInputTypes T> LinkedHashSet<T>.contains(element: T): Boolean
+
+@WiderElement
+@GoIntrinsic("\$0")
 public fun <@OnlyInputTypes T> List<T>.indexOf(element: T): Int
 
 @WiderElement
@@ -27,20 +31,20 @@ public fun <@OnlyInputTypes T> MutableList<out T>.remove(element: T): Boolean
 
 @WiderElement
 @GoIntrinsic("\$0")
-public fun <@OnlyInputTypes T> MutableSet<out T>.remove(element: T): Boolean
+public fun <@OnlyInputTypes T> MutableSetLike<out T>.remove(element: T): Boolean
 
 @WiderElement
 @GoIntrinsic("\$0")
-public fun <@OnlyInputTypes K, V> Map<out K, V>.containsKey(key: K): Boolean
+public fun <@OnlyInputTypes K, V> MapLike<out K, V>.containsKey(key: K): Boolean
 
 @WiderElement
 @GoIntrinsic("\$0")
-public operator fun <@OnlyInputTypes K, V> Map<out K, V>.contains(key: K): Boolean
+public operator fun <@OnlyInputTypes K, V> MapLike<out K, V>.contains(key: K): Boolean
 
 @WiderElement
 @GoIntrinsic("\$0")
-public operator fun <@OnlyInputTypes K, V> Map<out K, V>.get(key: K): V?
+public operator fun <@OnlyInputTypes K, V> MapLike<out K, V>.get(key: K): V?
 
 @WiderElement
 @GoIntrinsic("\$0")
-public fun <@OnlyInputTypes K, V> MutableMap<out K, V>.remove(key: K): V?
+public fun <@OnlyInputTypes K, V> MutableMapLike<out K, V>.remove(key: K): V?

@@ -9,7 +9,7 @@ import gokotlin.internal.GoIntrinsic
 // The order of the entries of a Go map is random (D14).
 
 /** A new mutable map with the entries of this one (P-161, GK-020). An inline loop, not `maps.Clone`: a nil map clones to nil, and a copy must be a usable map. */
-public inline fun <K, V> Map<K, V>.toMutableMap(): MutableMap<K, V> {
+public inline fun <K, V> MapLike<K, V>.toMutableMap(): MutableMap<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         result[key] = value
@@ -18,13 +18,13 @@ public inline fun <K, V> Map<K, V>.toMutableMap(): MutableMap<K, V> {
 }
 
 /** A new map with the entries of this one (a copy, as in Kotlin; P-161, GK-020). */
-public inline fun <K, V> Map<K, V>.toMap(): Map<K, V> = toMutableMap()
+public inline fun <K, V> MapLike<K, V>.toMap(): Map<K, V> = toMutableMap()
 
 /** The `Map.Entry` of a key and a value: a Go struct value, made by the loops below only. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
 public fun <K, V> mapEntry(key: K, value: V): Map.Entry<K, V>
 
-public inline fun <K, V> Map<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
+public inline fun <K, V> MapLike<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {
@@ -34,7 +34,7 @@ public inline fun <K, V> Map<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolea
     return result
 }
 
-public inline fun <K, V, R> Map<K, V>.mapValues(transform: (Map.Entry<K, V>) -> R): Map<K, R> {
+public inline fun <K, V, R> MapLike<K, V>.mapValues(transform: (Map.Entry<K, V>) -> R): Map<K, R> {
     val result = mutableMapOf<K, R>()
     for ((key, value) in this) {
         result[key] = transform(mapEntry(key, value))
@@ -43,7 +43,7 @@ public inline fun <K, V, R> Map<K, V>.mapValues(transform: (Map.Entry<K, V>) -> 
 }
 
 /** When two entries map to one key the later one wins (the order of a Go map is random, so which one is later is not defined). */
-public inline fun <K, V, R> Map<K, V>.mapKeys(transform: (Map.Entry<K, V>) -> R): Map<R, V> {
+public inline fun <K, V, R> MapLike<K, V>.mapKeys(transform: (Map.Entry<K, V>) -> R): Map<R, V> {
     val result = mutableMapOf<R, V>()
     for ((key, value) in this) {
         result[transform(mapEntry(key, value))] = value
@@ -51,7 +51,7 @@ public inline fun <K, V, R> Map<K, V>.mapKeys(transform: (Map.Entry<K, V>) -> R)
     return result
 }
 
-public inline fun <K, V> Map<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K, V> {
+public inline fun <K, V> MapLike<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (predicate(key)) {
@@ -62,14 +62,14 @@ public inline fun <K, V> Map<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K,
 }
 
 /** The lambda takes the entry (`forEach { (k, v) -> }` destructures it, `forEach { e -> }` keeps it); the order is that of the Go map (D14). */
-public inline fun <K, V> Map<K, V>.forEach(action: (Map.Entry<K, V>) -> Unit) {
+public inline fun <K, V> MapLike<K, V>.forEach(action: (Map.Entry<K, V>) -> Unit) {
     for ((key, value) in this) {
         action(mapEntry(key, value))
     }
 }
 
 /** `map + (k to v)`: a new map with the entry added (an existing key gets the new value). */
-public inline operator fun <K, V> Map<K, V>.plus(pair: Pair<K, V>): Map<K, V> {
+public inline operator fun <K, V> MapLike<K, V>.plus(pair: Pair<K, V>): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         result[key] = value
@@ -79,7 +79,7 @@ public inline operator fun <K, V> Map<K, V>.plus(pair: Pair<K, V>): Map<K, V> {
 }
 
 /** `a + b`: a new map with the entries of both; the entries of [map] win on a shared key. */
-public inline operator fun <K, V> Map<K, V>.plus(map: Map<K, V>): Map<K, V> {
+public inline operator fun <K, V> MapLike<K, V>.plus(map: MapLike<K, V>): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         result[key] = value
@@ -91,7 +91,7 @@ public inline operator fun <K, V> Map<K, V>.plus(map: Map<K, V>): Map<K, V> {
 }
 
 /** `map - key`: a new map without [key]. */
-public inline operator fun <K, V> Map<K, V>.minus(key: K): Map<K, V> {
+public inline operator fun <K, V> MapLike<K, V>.minus(key: K): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((k, value) in this) {
         if (k != key) {
@@ -103,7 +103,7 @@ public inline operator fun <K, V> Map<K, V>.minus(key: K): Map<K, V> {
 
 // Entry walks (P-305, GK-113): like `forEach`, the lambdas take the `Map.Entry`, one `for k, v := range m` loop per call, in the order of the Go map (D14).
 
-public inline fun <K, V, R> Map<K, V>.map(transform: (Map.Entry<K, V>) -> R): List<R> {
+public inline fun <K, V, R> MapLike<K, V>.map(transform: (Map.Entry<K, V>) -> R): List<R> {
     val result = mutableListOf<R>()
     result.ensureCapacity(size)
     for ((key, value) in this) {
@@ -112,7 +112,7 @@ public inline fun <K, V, R> Map<K, V>.map(transform: (Map.Entry<K, V>) -> R): Li
     return result
 }
 
-public inline fun <K, V, R : Any> Map<K, V>.mapNotNull(transform: (Map.Entry<K, V>) -> R?): List<R> {
+public inline fun <K, V, R : Any> MapLike<K, V>.mapNotNull(transform: (Map.Entry<K, V>) -> R?): List<R> {
     val result = mutableListOf<R>()
     for ((key, value) in this) {
         val mapped = transform(mapEntry(key, value))
@@ -124,7 +124,7 @@ public inline fun <K, V, R : Any> Map<K, V>.mapNotNull(transform: (Map.Entry<K, 
 }
 
 /** `transform` returns a `List` (Kotlin: `Iterable`), as for `List.flatMap`. */
-public inline fun <K, V, R> Map<K, V>.flatMap(transform: (Map.Entry<K, V>) -> List<R>): List<R> {
+public inline fun <K, V, R> MapLike<K, V>.flatMap(transform: (Map.Entry<K, V>) -> List<R>): List<R> {
     val result = mutableListOf<R>()
     for ((key, value) in this) {
         for (inner in transform(mapEntry(key, value))) {
@@ -134,7 +134,7 @@ public inline fun <K, V, R> Map<K, V>.flatMap(transform: (Map.Entry<K, V>) -> Li
     return result
 }
 
-public inline fun <K, V> Map<K, V>.filterNot(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
+public inline fun <K, V> MapLike<K, V>.filterNot(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (!predicate(mapEntry(key, value))) {
@@ -144,7 +144,7 @@ public inline fun <K, V> Map<K, V>.filterNot(predicate: (Map.Entry<K, V>) -> Boo
     return result
 }
 
-public inline fun <K, V> Map<K, V>.filterValues(predicate: (V) -> Boolean): Map<K, V> {
+public inline fun <K, V> MapLike<K, V>.filterValues(predicate: (V) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (predicate(value)) {
@@ -154,7 +154,7 @@ public inline fun <K, V> Map<K, V>.filterValues(predicate: (V) -> Boolean): Map<
     return result
 }
 
-public inline fun <K, V> Map<K, V>.any(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+public inline fun <K, V> MapLike<K, V>.any(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {
             return true
@@ -163,7 +163,7 @@ public inline fun <K, V> Map<K, V>.any(predicate: (Map.Entry<K, V>) -> Boolean):
     return false
 }
 
-public inline fun <K, V> Map<K, V>.all(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+public inline fun <K, V> MapLike<K, V>.all(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
     for ((key, value) in this) {
         if (!predicate(mapEntry(key, value))) {
             return false
@@ -172,7 +172,7 @@ public inline fun <K, V> Map<K, V>.all(predicate: (Map.Entry<K, V>) -> Boolean):
     return true
 }
 
-public inline fun <K, V> Map<K, V>.none(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+public inline fun <K, V> MapLike<K, V>.none(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {
             return false
@@ -181,7 +181,7 @@ public inline fun <K, V> Map<K, V>.none(predicate: (Map.Entry<K, V>) -> Boolean)
     return true
 }
 
-public inline fun <K, V> Map<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean): Int {
+public inline fun <K, V> MapLike<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean): Int {
     var n = 0
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {
@@ -192,10 +192,10 @@ public inline fun <K, V> Map<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean
 }
 
 /** `key in map` (P-335, MK-25): `containsKey`. */
-public inline operator fun <K, V> Map<K, V>.contains(key: K): Boolean = containsKey(key)
+public inline operator fun <K, V> MapLike<K, V>.contains(key: K): Boolean = containsKey(key)
 
 /** `m.containsValue(v)` (P-395): true when some value is equal to [value] by `==`. A loop over the values, no Go function. */
-public inline fun <K, V> Map<K, V>.containsValue(value: V): Boolean {
+public inline fun <K, V> MapLike<K, V>.containsValue(value: V): Boolean {
     for ((_, v) in this) {
         if (v == value) {
             return true
@@ -205,10 +205,10 @@ public inline fun <K, V> Map<K, V>.containsValue(value: V): Boolean {
 }
 
 /** `m.getOrElse(k) { v }` (P-497): the value of [key], or of [defaultValue] when the key is missing **or its value is null** (Kotlin). */
-public inline fun <K, V> Map<K, V>.getOrElse(key: K, defaultValue: () -> V): V = this[key] ?: defaultValue()
+public inline fun <K, V> MapLike<K, V>.getOrElse(key: K, defaultValue: () -> V): V = this[key] ?: defaultValue()
 
 /** `m - keys`: a new map without the keys in [keys]. */
-public inline operator fun <K, V> Map<K, V>.minus(keys: Iterable<K>): Map<K, V> {
+public inline operator fun <K, V> MapLike<K, V>.minus(keys: Iterable<K>): Map<K, V> {
     val result = toMutableMap()
     for (key in keys) {
         result.remove(key)
@@ -217,7 +217,7 @@ public inline operator fun <K, V> Map<K, V>.minus(keys: Iterable<K>): Map<K, V> 
 }
 
 /** Runs [action] on each entry and returns the map itself. */
-public inline fun <K, V, M : Map<K, V>> M.onEach(action: (Map.Entry<K, V>) -> Unit): M {
+public inline fun <K, V, M : MapLike<K, V>> M.onEach(action: (Map.Entry<K, V>) -> Unit): M {
     for ((key, value) in this) {
         action(mapEntry(key, value))
     }
@@ -225,7 +225,7 @@ public inline fun <K, V, M : Map<K, V>> M.onEach(action: (Map.Entry<K, V>) -> Un
 }
 
 /** The first result of [transform] that is not `null`, in the order of the Go map; the walk stops there. */
-public inline fun <K, V, R : Any> Map<K, V>.firstNotNullOfOrNull(transform: (Map.Entry<K, V>) -> R?): R? {
+public inline fun <K, V, R : Any> MapLike<K, V>.firstNotNullOfOrNull(transform: (Map.Entry<K, V>) -> R?): R? {
     for ((key, value) in this) {
         val result = transform(mapEntry(key, value))
         if (result != null) {
@@ -237,69 +237,69 @@ public inline fun <K, V, R : Any> Map<K, V>.firstNotNullOfOrNull(transform: (Map
 
 /** The entries as an `Iterable`, whose functions (Iterables.kt) walk the map itself where a `List` (the type of [Map.entries]) would be copied first. */
 @PublishedApi
-internal inline fun <K, V> Map<K, V>.entryWalk(): Iterable<Map.Entry<K, V>> = entries
+internal inline fun <K, V> MapLike<K, V>.entryWalk(): Iterable<Map.Entry<K, V>> = entries
 
 // The largest and smallest entry (P-497): of equal ones the first in the order of the Go map (D14).
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V, R : Comparable<R>> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().maxBy(selector)
+public inline fun <K, V, R : Comparable<R>> MapLike<K, V>.maxBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().maxBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V, R : Comparable<R>> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+public inline fun <K, V, R : Comparable<R>> MapLike<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().maxBy(selector)
+public inline fun <K, V> MapLike<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().maxBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().maxBy(selector)
+public inline fun <K, V> MapLike<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().maxBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V, R : Comparable<R>> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().minBy(selector)
+public inline fun <K, V, R : Comparable<R>> MapLike<K, V>.minBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().minBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V, R : Comparable<R>> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+public inline fun <K, V, R : Comparable<R>> MapLike<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().minBy(selector)
+public inline fun <K, V> MapLike<K, V>.minBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().minBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().minBy(selector)
+public inline fun <K, V> MapLike<K, V>.minBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().minBy(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().maxOf(selector)
+public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().maxOf(selector)
+public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().maxOf(selector)
+public inline fun <K, V> MapLike<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().maxOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().minOf(selector)
+public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().minOf(selector)
+public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().minOf(selector)
+public inline fun <K, V> MapLike<K, V>.minOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().minOf(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Int): Int? = entryWalk().maxOfOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Int): Int? = entryWalk().maxOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Long): Long? = entryWalk().maxOfOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Long): Long? = entryWalk().maxOfOrNull(selector)
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Double): Double? = entryWalk().maxOfOrNull(selector)
+public inline fun <K, V> MapLike<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Double): Double? = entryWalk().maxOfOrNull(selector)

@@ -6,6 +6,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- **Breaking** P-506 ([ADR-0060](docs/adr/0060-ordered-map-and-arraydeque-types.md)): `LinkedHashMap` / `linkedMapOf` and `LinkedHashSet` / `linkedSetOf` keep insertion order, with live `keys` / `values` / `entries`, any key, and JSON in that order. They are types of their own: `val m: MutableMap<K, V> = LinkedHashMap()` is an error that names the copy; write `mutableMapOf()`, or declare a `LinkedHashMap`.
+- P-506: `encoding/json` writes a map or set whose keys are compared by `equals` (`Map<Double, V>`) or returns an error (was `{}` without a message).
+- P-587: a value of a type parameter `S : T` held as an `S?` goes where a `T` or `T?` is expected: `xs += b`, `m[k] = b`, `return b` (was Go that does not compile).
 - P-580: an anonymous object may be the inferred element of an inlined call: `List(2) { i -> object : P { .. } }`, `xs.map { object { val sq = it * it } }.sumOf { it.sq }` (was a message about compiler internals).
 - P-581: an anonymous object as a default argument may read the parameters and `this` of its declaration, also for a call from another package (was a diagnostic).
 - P-584: a class delegates a Go interface with `by`: `class Twice(val r: Reader) : Reader by r` (was an error about `@GoName`). So does one that delegates a Kotlin interface with `@GoName` on a member.
@@ -618,7 +621,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Question | What | Decided | Documented |
 |---|---|---|---|
 | Q162 | `===` of two reads of one Go `error` is reported (each read wraps the error) | owner 2026-12-03 (P-47) | `docs/dialect.md`, ADR-0009 |
-| Q197, Q370 | `Map` / `Set` / `LinkedHashMap` are plain Go maps: no insertion order, iteration order unspecified (D14) | owner 2026-12-02 | `docs/dialect.md` |
+| Q197, Q370 | `Map` / `Set` are plain Go maps: no insertion order, iteration order unspecified (D14). `LinkedHashMap` / `LinkedHashSet` keep it since P-506 (ADR-0060) | owner 2026-12-02, 2026-12-25 | `docs/dialect.md` |
 | P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
