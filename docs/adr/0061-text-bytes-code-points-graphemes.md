@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. The direction is accepted by the owner (2026-12-25, `docs/research/2026-12-stdlib-audit/strings-model.md`). The points marked **Open Qn** are not decided; each has a recommendation. Nothing is implemented. Amends, when accepted: ADR-0020, D7, Q371.
+Accepted (owner decisions 2026-12-25; research `docs/research/2026-12-stdlib-audit/strings-model.md`). Not implemented yet. Amends ADR-0020, D7 and Q371.
 
 ## Date
 
@@ -36,20 +36,20 @@ A function that takes a *number* never cuts a code point. A function that takes 
 | `count()`, `count { }` | code points | `count()` missing | new; `count() == length` holds only for ASCII |
 | `first()`, `last()`, `reversed()`, `random()` | code points | `random` missing | new: `random`, each code point equally likely |
 | `getOrNull(i)`, `elementAt(i)`, `getOrElse(i)` | byte index, gives a `Char` | missing | new; U+FFFD inside a character, as `s[i]` |
-| `mapIndexed`, `forEachIndexed`, `withIndex`, `filterIndexed`, `foldIndexed` | index = byte where the character starts | missing | new, **Open Q1** |
+| `mapIndexed`, `forEachIndexed`, `withIndex`, `filterIndexed`, `foldIndexed` | index = byte where the character starts | missing | new, Q1 |
 | `indexOf`, `indexOfFirst`, `substring`, `slice(range)`, `removeRange`, `replaceRange` | byte index | partly there | none |
 | `sb[i]`, `sb.insert(i, x)`, `sb.delete(a, b)`, `sb.setLength(n)` | byte index | partly there | new parts as `substring` |
-| `sb.setCharAt(i, c)`, `sb[i] = c`, `sb.deleteCharAt(i)` | byte index, whole character | missing | new, **Open Q2** |
+| `sb.setCharAt(i, c)`, `sb[i] = c`, `sb.deleteCharAt(i)` | byte index, whole character | missing | new, Q2 |
 
 A `CharSequence` in user code is not supported (Q1051), so the same functions on a `StringBuilder` are those of `sb.toString()`.
 
 - **What breaks:** `s.take(s.indexOf(x))`, `s.drop(prefix.length)`, `s.take(s.length - 1)`. They are right on the JVM, right for ASCII, and wrong after this change for other text. The right form is `substring`.
-- **Message (proposal):** a warning when the argument of the four functions is, in the IR, directly an `indexOf`-like call or a `String.length`, also plus or minus a constant: ``take counts characters, `length` counts bytes: use substring(0, n)``. A value that went through a variable is not found.
+- **Message (decided):** a warning when the argument of the four functions is, in the IR, directly an `indexOf`-like call or a `String.length`, also plus or minus a constant: ``take counts characters, `length` counts bytes: use substring(0, n)``. A value that went through a variable is not found.
 - **CHANGELOG:** "**Breaking** `String.take`, `drop`, `takeLast`, `dropLast` count code points, not bytes. ASCII text is unchanged. For a byte position use `substring`." Q371 leaves the won't-fix list. Alpha: no migration phase.
 
-> **Open Q1: is the `i` of `s.mapIndexed { i, c -> }` the byte index or the position?** Recommendation: byte index; then `s[i] == c` and `s.substring(0, i)` are right and the Go is `for i, c := range s`. Price: `i % 2` and `other[i]` of a parallel list are wrong for non-ASCII text; there one writes `s.toCodePoints().mapIndexed`.
+> **Decided, Q1: the `i` of `s.mapIndexed { i, c -> }` is the byte index.** Reason: byte index; then `s[i] == c` and `s.substring(0, i)` are right and the Go is `for i, c := range s`. Price: `i % 2` and `other[i]` of a parallel list are wrong for non-ASCII text; there one writes `s.toCodePoints().mapIndexed`.
 
-> **Open Q2: `deleteCharAt(i)` and `setCharAt(i, c)` with an `i` inside a character?** Recommendation: `deleteCharAt` removes the character that contains byte `i`, so `sb.deleteCharAt(sb.length - 1)` works for every text; `setCharAt` throws `IllegalArgumentException`. Price: two rules instead of one.
+> **Decided, Q2: `deleteCharAt(i)` with an `i` inside a character removes that character, `setCharAt(i, c)` throws.** Reason: `deleteCharAt` removes the character that contains byte `i`, so `sb.deleteCharAt(sb.length - 1)` works for every text; `setCharAt` throws `IllegalArgumentException`. Price: two rules instead of one.
 
 ### 2. `Char` is the code point; `CodePoint` is at most another name for it
 
@@ -66,7 +66,7 @@ Our `Char` is a Go `rune` and holds U+0000 to U+10FFFF. Kotlin 2.5 needs `CodePo
 
 **Package.** Our stdlib is our own source, compiled as the stdlib (`Session.kt`, `stdlibCompilation`); the IDE model uses it too and has no `kotlin-stdlib` on its class path (ADR-0010). So a newer compiler does **not** bring `kotlin.text.unicode` with it, and nothing collides. It also means that P-514 gives us none of these functions.
 
-> **Open Q3: which form, and where?** Recommendation: (b) in `kotlin.text.unicode`, only names whose meaning survives: `CodePoint`, `CodePoint(code)`, `toCodePoint()`, `CodePointRange`, `codePointAt`, `codePointBefore`, `codePointCount`, `offsetByCodePoints`, `asCodePointSequence()` (a `Sequence<Char>`), `forEachCodePoint { }`, `lowercaseCodePoint`, `uppercaseCodePoint`, `appendCodePoint`, `insertCodePointAt`, `setCodePointAt`, `deleteCodePointAt`, `ExperimentalUnicodeApi`. What is only ours goes to `gokotlin.text`. Price: the type system does not tell `Char` and `CodePoint` apart, and the API is experimental, so names can still change.
+> **Decided, Q3: `typealias CodePoint = Char` in `kotlin.text.unicode`, if experiment E4 shows that it works; else no `CodePoint`.** Reason: (b) in `kotlin.text.unicode`, only names whose meaning survives: `CodePoint`, `CodePoint(code)`, `toCodePoint()`, `CodePointRange`, `codePointAt`, `codePointBefore`, `codePointCount`, `offsetByCodePoints`, `asCodePointSequence()` (a `Sequence<Char>`), `forEachCodePoint { }`, `lowercaseCodePoint`, `uppercaseCodePoint`, `appendCodePoint`, `insertCodePointAt`, `setCodePointAt`, `deleteCodePointAt`, `ExperimentalUnicodeApi`. What is only ours goes to `gokotlin.text`. Price: the type system does not tell `Char` and `CodePoint` apart, and the API is experimental, so names can still change.
 
 - **Left out, so that it is a compile error and not silently wrong:** `CodePoint.size`, `isBasic`, `isSupplementary`, `toSurrogatePair`, `fromSurrogatePair`. In 2.5 `size` is the number of UTF-16 units; the usual loop `i += cp.size` needs *our* unit, bytes, and even then steps wrongly over a broken byte (U+FFFD has 3 bytes, the broken byte 1). `offsetByCodePoints` is the safe step.
 - Exceptions follow Kotlin (ADR-0059): `CodePoint(0x110000)` throws `IllegalArgumentException`, `codePointCount(a, b)` out of range `IndexOutOfBoundsException`.
@@ -83,7 +83,7 @@ For algorithms by position: `cps.size`, `cps[i]`, `slice`, `take`, `indexOf`, `r
 | `println(cps)` | `[a, b]` | the text | the text |
 | Broken UTF-8 | U+FFFD, bytes lost | same | can keep the bytes |
 
-> **Open Q4: `List<Char>` or a type of its own?** Recommendation: (a). It is Go's own form, needs no type, and never turns into a `String` by itself. This differs from `strings-model.md` item 3, which proposes a `CodePoints` value with `toString()` back. Price: `"$cps"` prints a list; the way back is `cps.concatToString()` (new for `List<Char>`, Go `string(cps)`).
+> **Decided, Q4: `toCodePoints()` is a `List<Char>`.** Reason: (a). It is Go's own form, needs no type, and never turns into a `String` by itself. This differs from `strings-model.md` item 3, which proposes a `CodePoints` value with `toString()` back. Price: `"$cps"` prints a list; the way back is `cps.concatToString()` (new for `List<Char>`, Go `string(cps)`).
 
 It is read-only as every `List`. To change it use `s.toCharArray()`, the same `[]rune` as a mutable array.
 
@@ -95,7 +95,7 @@ It is read-only as every `List`. To change it use `s.toCharArray()`, the same `[
 | `s.codePoints()` (`List<Int>`, `gokotlin.text`) | goes; `toCodePoints().map { it.code }` |
 | `s.codePointAt(i): Int`, `codePointCount(a, b)` (`gokotlin.text`) | move to `kotlin.text.unicode`; `codePointAt` gives a `CodePoint`, so `.code` is needed |
 
-> **Open Q5: remove `runes()`, `runeCount()` or keep them beside the new names?** Recommendation: remove `codePoints()` and the two moved ones, keep `runes()` and `runeCount()` (they are named in D7 and in the docs, and are the words a Go reader looks for). Price: two names for one thing.
+> **Decided, Q5: `runes()` and `runeCount()` stay, `codePoints()` goes.** Reason: remove `codePoints()` and the two moved ones, keep `runes()` and `runeCount()` (they are named in D7 and in the docs, and are the words a Go reader looks for). Price: two names for one thing.
 
 ### 4. Graphemes: `gokotlin.text`, tables of their own
 
@@ -113,7 +113,7 @@ It is read-only as every `List`. To change it use `s.toCharArray()`, the same `[
 
 UAX #29 revision 49 (Unicode 18.0) changed rule GB9c, so a table from 17.0 cannot just be relabelled. Speed: the README of `uax29` claims 245 MB/s against 17 MB/s for `uniseg` on mixed text (its own benchmark, not checked).
 
-> **Open Q6: where do the tables come from?** Recommendation: own package `rt/grapheme`: a generator in `rt` that is run by hand, generated tables, the official `GraphemeBreakTest.txt` as test. It keeps "no third-party dependency in `rt`", no program gets a new `go.mod` line, and invalid UTF-8 has a defined result. Price: we own about one update a year. Second choice: `uax29/v2`, less work, but every program that uses graphemes gets a third-party module and its rules for invalid text.
+> **Decided, Q6: own tables in `rt/grapheme`; the last of the text tickets.** Reason: own package `rt/grapheme`: a generator in `rt` that is run by hand, generated tables, the official `GraphemeBreakTest.txt` as test. It keeps "no third-party dependency in `rt`", no program gets a new `go.mod` line, and invalid UTF-8 has a defined result. Price: we own about one update a year. Second choice: `uax29/v2`, less work, but every program that uses graphemes gets a third-party module and its rules for invalid text.
 
 **No use, no cost.** Not the Kotlin package but the Go package decides: only `rt/grapheme` holds the tables, no other package of `rt` imports it, and the calls name it directly. Go links only imported packages. A check in the gate holds this (E3).
 
@@ -128,7 +128,7 @@ UAX #29 revision 49 (Unicode 18.0) changed rule GB9c, so a table from 17.0 canno
 
 `String.uppercase()` is Go's `strings.ToUpper`, one code point to one: `"ß"` stays `"ß"`, but `'ß'.uppercase()` is `"SS"` (Q1046) and Kotlin's `"ß".uppercase()` is `"SS"`. The final sigma of `lowercase()` differs from the JVM as well (not checked by a run).
 
-> **Open Q7: does `String.uppercase()` get Kotlin's full mapping?** Recommendation: keep `strings.ToUpper` and document it (ADR-0059 item 1: the mapped Go function has a rule). Price: `String` and `Char` disagree for `ß` and ligatures. The alternative is a small table in `strutil`; every `strings.ToUpper(s)` in the generated Go becomes `strutil.ToUpper(s)`.
+> **Decided, Q7: `String.uppercase()` stays Go's; `"ß"` stays `"ß"`.** Reason: keep `strings.ToUpper` and document it (ADR-0059 item 1: the mapped Go function has a rule). Price: `String` and `Char` disagree for `ß` and ligatures. The alternative is a small table in `strutil`; every `strings.ToUpper(s)` in the generated Go becomes `strutil.ToUpper(s)`.
 
 ### 6. Invalid UTF-8
 
@@ -180,7 +180,7 @@ Experiments, after the current batch:
 | E1 | `take(n)` as slice, as `range` walk, with a check of the first `n` bytes; ASCII, mixed; n = 1, 10, 1000 | form of `strutil.Take` |
 | E2 | count `String.take` / `drop` in the sample projects by kind of argument, on the IR | value of the warning |
 | E3 | size of a hello program without and with one call of `graphemes()`; tables as ranges or as a trie, size and speed | "no use, no cost"; form of the tables |
-| E4 | alias probe: `typealias CodePoint = Char` beside `fun CodePoint(code: Int)`, `@OptIn` in user code, the IDE probe | Open Q3 is possible at all |
+| E4 | alias probe: `typealias CodePoint = Char` beside `fun CodePoint(code: Int)`, `@OptIn` in user code, the IDE probe | Q3 is possible at all |
 | E5 | fuzz: `take(n) + drop(n) == s`, `takeLast` against `drop`, `graphemes().joinToString("") == s`, also for broken bytes | section 6 |
 | E6 | JVM run of the table in Context, `ignoreCase` pairs, final sigma | expected golden outputs |
 

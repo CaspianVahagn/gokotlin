@@ -1,6 +1,6 @@
 # Decisions for the owner (2026-12-25)
 
-Status: **2, 5-13 and 16 accepted by the owner on 2026-12-25** and written into ADR-0021, 0023, 0029, 0060. **1, 3, 4, 14, 15 (strings) are open**: `strings-model.md`. Nothing is implemented yet. Reports: `adr-collections.md` (C), `adr-sequences.md` (Q), `adr-strings.md` (S).
+Status: **all accepted by the owner on 2026-12-25**, written into ADR-0021, 0023, 0029 and 0060 to 0063. Nothing is implemented yet.
 
 | # | Question | Recommendation | Changes | Report |
 |---|---|---|---|---|

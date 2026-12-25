@@ -7,14 +7,14 @@
 | Route | scout |
 | Spec | docs/dialect.md; `docs/research/2026-12-stdlib-audit/README.md` |
 
-**Not before the owner has decided** on the ADR questions of the research (`docs/research/2026-12-stdlib-audit/`, owner 2026-12-25): no implementation and no experiment that contradicts an ADR.
+Decided by the owner on 2026-12-25: ADR-0061 sections 1 and 6.
 
 ## Goal
 The usual functions of `StringBuilder` and `Char` exist (closes Q1102).
 
 ## Scope
 - in: the probes; `Char.plus(String)` (`s = c + s` is a common way to reverse a text); `appendLine` / `insert` for every type; `CharArray` to `String`
-- in: the type stays `*strings.Builder`; `insert`, `reverse`, ... rebuild the text in a helper, as `setLength` does (a second Go type fails for parameters, fields and library headers: `adr-strings.md`). Only `sb[i] = c` and `deleteCharAt(i)` inside a character wait for the owner (A3)
+- in: the type stays `*strings.Builder`; `insert`, `reverse`, ... rebuild the text in a helper, as `setLength` does (a second Go type fails for parameters, fields and library headers: `adr-strings.md`). `deleteCharAt(i)` inside a character removes that character, `sb[i] = c` / `setCharAt` throws there (ADR-0061)
 
 ## Acceptance criteria
 - [ ] The probes below give the result of JVM Kotlin (`docs/research/2026-12-stdlib-audit/audit.py`), except where the ticket names a documented difference; a golden holds them, with empty input, the failing case and its exception

@@ -4,7 +4,7 @@
 |---|---|
 | Stage / WP | S9 (hardening) |
 | Depends on | P-491 |
-| Route | research |
+| Route | major |
 | Spec | docs/dialect.md |
 
 ## Goal
@@ -20,14 +20,13 @@ Two outcomes today:
 instantiation must be nullable (`Z<Int?>`); the list of supertypes is not looked at (`TypeMapper.nullableUses`).
 
 ## Scope
-Options:
-
-1. **The supertypes count as a nested use too.** `Z<Int?>` compiles everywhere, `Z<Int>` is the documented diagnostic of ADR-0021. Small. A program that uses `Z<Int>` only through its class, which works today, gets the diagnostic
-2. **Convert at the boundary:** `Z[int]` implements `P[rt.Opt[int]]`, and a `P<Int?>` made from it is wrapped. An adapter object per conversion, `===` and casts need care
-3. **A diagnostic at the class** for `P<A?>` with a non-nullable argument at each instantiation: as 1, but only where the value is used as a `P`
+Decided by the owner on 2026-12-25 (ADR-0021, amendments):
+- in: a `A?` in the type arguments of a supertype counts as a nested use (`TypeMapper.nullableUses`): `Z<Int?>` compiles everywhere, `Z<Int>` is the diagnostic of ADR-0021 with the way out
+- in: `P<List<A?>>`, a supertype of a supertype, `object : P<A?>`, `I<A?> by b`, a library package
+- out: a wrapper at the conversion
 
 ## Acceptance criteria
-- [ ] an ADR-0021 amendment, accepted by the owner; goldens for the chosen form
+- [ ] Goldens for the accepted forms and the diagnostic; **Breaking** in the changelog
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note

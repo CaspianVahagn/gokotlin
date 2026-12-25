@@ -3,23 +3,23 @@
 | Field | Value |
 |---|---|
 | Stage / WP | S6 (stdlib) |
-| Depends on | P-497 |
+| Depends on | P-497 (character functions), P-516 |
 | Route | scout |
 | Spec | docs/dialect.md; `docs/research/2026-12-stdlib-audit/README.md` |
 
-**Not before the owner has decided** on the ADR questions of the research (`docs/research/2026-12-stdlib-audit/`, owner 2026-12-25): no implementation and no experiment that contradicts an ADR.
+Decided by the owner on 2026-12-25: ADR-0061 sections 1 and 6.
 
 ## Goal
 The `CharSequence` functions that take or give characters exist, and the plain text functions with `ignoreCase` and ranges.
 
-Research: `docs/research/2026-12-stdlib-audit/adr-strings.md` (table: bytes or characters for every function; A1, A2). The text functions (`ignoreCase`, `split(limit)`, `toBoolean`, `isNullOrEmpty`, `removeSurrounding`, ...) need no decision and not P-497: they go first.
+Research: `docs/research/2026-12-stdlib-audit/adr-strings.md` (table: bytes or characters for every function; A1, A2). The text functions (`ignoreCase`, `split(limit)`, `toBoolean`, `isNullOrEmpty`, `removeSurrounding`, ...) do not need P-497 or P-516: they go first.
 
 ## Scope
 - note: `limit = 0` means no limit in Kotlin, `strings.SplitN(s, d, 0)` is nil
 - in: `docs/dialect.md:649` says `split(vararg)` is missing; it exists since P-114
 - in: the probes. Functions that visit characters (`map`, `filter`, `fold`, `zip`, `chunked`, `reversed`, `partition`) walk code points, like `for (c in s)`; functions with an index (`getOrNull(i)`, `substring(range)`, `indexOfFirst`, `removeRange`) count bytes (D7, ADR-0020). The table in `docs/dialect.md` says for each which one it is
 - in: `ignoreCase` parameters (`strings.EqualFold` where it fits), `split(..., limit = n)`, `lines` / `lineSequence`, `toBoolean*`, `toByte*` / `toShort*` / `toUInt*`, `isNullOrEmpty` / `isNullOrBlank`, `removeSurrounding`
-- out: `Regex`, `format` (P-504)
+- out: `Regex` (P-515), `format` (P-504), `take` / `drop` (P-516)
 
 ## Acceptance criteria
 - [ ] The probes below give the result of JVM Kotlin (`docs/research/2026-12-stdlib-audit/audit.py`), except where the ticket names a documented difference; a golden holds them, with empty input, the failing case and its exception

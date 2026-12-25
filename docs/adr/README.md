@@ -73,4 +73,6 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0058 | typecheck-generated-go | Accepted | P-426 |
 | 0059 | kotlin-contract-where-go-has-no-rule | Accepted | P-474 |
 | 0060 | ordered-map-and-arraydeque-types | Accepted (owner 2026-12-25), not implemented yet | P-506, P-499 |
-| 0061 | text-bytes-code-points-graphemes | Proposed (Q1-Q7 open) | P-500, P-501, P-504 |
+| 0061 | text-bytes-code-points-graphemes | Accepted (owner 2026-12-25), not implemented yet | P-500, P-501, P-516..P-520 |
+| 0062 | regex-is-go-regexp | Accepted (owner 2026-12-25), not implemented yet | P-515 |
+| 0063 | format-of-constant-strings | Accepted (owner 2026-12-25), not implemented yet | P-504 |
