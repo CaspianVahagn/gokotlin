@@ -696,8 +696,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |
 | [ ] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
 | [ ] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
-| [ ] | P-544 | Names of builder functions: `scene { }` beside `class Scene` (PH-012), needs an owner decision | — | research |
+| [ ] | P-544 | Names of builder functions: `scene { }` beside `class Scene` is `BuildScene`, `cannon { }` beside a property is `WithCannon` (PH-012, decided) | — | scout |
 | [ ] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
+| [ ] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
+| [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
