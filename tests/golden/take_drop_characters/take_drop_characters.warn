@@ -1,0 +1,4 @@
+take_drop_characters.kt:46:18: warning: take counts characters, `indexOf` counts bytes: use substring(0, n)
+take_drop_characters.kt:47:18: warning: drop counts characters, `length` counts bytes: use substring(n)
+take_drop_characters.kt:48:18: warning: take counts characters, `length` counts bytes: use substring(0, n)
+take_drop_characters.kt:50:18: warning: dropLast counts characters, `length` counts bytes: use substring(0, length - n)

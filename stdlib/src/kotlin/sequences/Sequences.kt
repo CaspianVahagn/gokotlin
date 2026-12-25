@@ -217,7 +217,7 @@ public fun <T> Sequence<T>.sortedBy(selector: (T) -> Double): Sequence<T>
 public fun <T> Sequence<T>.sortedBy(selector: (T) -> Float): Sequence<T>
 
 /** The elements ordered by [comparator] (P-502), stably; the sequence is read and sorted on each iteration. */
-public inline fun <T> Sequence<T>.sortedWith(comparator: Comparator<T>): Sequence<T> = seq { `yield` ->
+public inline fun <T> Sequence<T>.sortedWith(comparator: Comparator<in T>): Sequence<T> = seq { `yield` ->
     val result = toList()
     result.sortStableInPlaceWith(comparator)
     for (element in result) {

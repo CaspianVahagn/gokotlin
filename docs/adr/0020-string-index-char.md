@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (P-12 part 2, Q80, Q104; owner decision on D7)
+Accepted (P-12 part 2, Q80, Q104; owner decision on D7). Amended by [ADR-0061](0061-text-bytes-code-points-graphemes.md): a number of characters counts code points (P-516).
 
 ## Date
 

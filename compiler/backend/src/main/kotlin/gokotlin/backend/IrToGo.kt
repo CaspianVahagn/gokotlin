@@ -5176,6 +5176,35 @@ class IrToGo(
             return Call(Selector(Ident(imports.use(Templates.RT), p), name, p), listOf(raw), targs = targs, pos = p).also { pairWrappers += it }
         }
 
+        /**
+         * P-500: `s.substring(a..b)`, `slice`, `removeRange` and `replaceRange` of a `String` with a range written at the call: `strutil.Substring(s, a, b+1)`, the
+         * end exclusive (`a until b` gives `b` itself). Null for any other call.
+         */
+        private fun textOfRange(c: IrCall, p: SourcePos?): Pair<Unit, GoExpr?>? {
+            val callee = c.symbol.owner
+            val name = when (callee.name.asString()) {
+                "substring" -> "Substring"
+                "slice" -> "SliceRange"
+                "removeRange" -> "RemoveRange"
+                "replaceRange" -> "ReplaceRange"
+                else -> return null
+            }
+            if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.text" || c.arguments.getOrNull(1)?.type?.let(TypeMapper::fqName) != "kotlin.ranges.IntRange") return null
+            val range = simpleRange(c.arguments[1]!!) ?: run {
+                unsupported(c, "${callee.name}() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the two bounds)")
+                return Unit to null
+            }
+            val recv = expr(c.arguments[0] ?: return Unit to null) ?: return Unit to null
+            val first = expr(range.first) ?: return Unit to null
+            var end = expr(range.last) ?: return Unit to null
+            if (!range.exclusive) {
+                val constant = (range.last as? IrConst)?.value as? Int
+                end = if (constant != null && constant < Int.MAX_VALUE) BasicLit.int((constant + 1).toLong(), p) else Binary("+", end, BasicLit.int(1, p), p)
+            }
+            val rest = c.arguments.drop(2).map { expr(it ?: return Unit to null) ?: return Unit to null }
+            return Unit to Call(Selector(Ident(imports.use("github.com/CaspianVahagn/gokotlin/rt/strutil"), p), name, p), listOf(recv, first, end) + rest, pos = p)
+        }
+
         private fun call0(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
             val p = pos(c)
@@ -5212,6 +5241,7 @@ class IrToGo(
                 val last = expr(range.last) ?: return null
                 return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SliceRangeUntil" else "SliceRange"), listOf(recv, first, last), pos = p)
             }
+            textOfRange(c, p)?.let { return it.second }
             // P-06: `(a..b).asSequence()` / `(a until b).asSequence()` read the range expression (a range is no value): `rt.SeqRange(a, b)`
             if (callee.name.asString() == "asSequence" && args.size == 1 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" &&
                 TypeMapper.fqName(args[0]?.type ?: return null).let { it == "kotlin.ranges.IntRange" || it == "kotlin.ranges.LongRange" }) {
@@ -5284,7 +5314,9 @@ class IrToGo(
             // `cmp.compare(a, b)` on a receiver of the library type Comparator (P-129): the Go method of the rt interface
             StdlibMembers.libraryComparatorName(callee)?.let { name ->
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
-                return Call(Selector(recv, name, p), args.drop(1).map { expr(it ?: return null) ?: return null }, pos = p)
+                // P-530: the values are converted to the `T` of the receiver: a smart cast of a `T?` is read out of its box
+                val subst = substitution(c, callee)
+                return Call(Selector(recv, name, p), args.drop(1).mapIndexed { i, a -> exprAs(a ?: return null, callee.parameters[i + 1].type.substitute(subst)) ?: return null }, pos = p)
             }
             if (isTypeParamCompare(c)) return compareCall(c)
             return when (val kind = Builtins.classify(callee, args.size)) {
@@ -5768,11 +5800,16 @@ class IrToGo(
                     listWidens(a.type, to) || mapWidens(a.type, to) || setWidens(a.type, to) || mutableListWidens(a.type, to) || funcWidens(a.type, to) ||
                         TypeMapper.isTuple(to) && TypeMapper.isTuple(a.type) && !mentionsTypeParam(to) && !mentionsTypeParam(a.type) && TypeMapper.map(to) != TypeMapper.map(a.type)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-530: a box whose value goes where the `T` of the call is not nullable (`out.add(r)` after `if (r != null)` in an inline function with `R = Int`, which leaves no cast): the value
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && TypeMapper.isBoxed(a.type) &&
+                param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.map(it) == TypeMapper.boxedElem(a.type) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
             param != null && at is IrFunctionAccessExpression && TypeMapper.isSliceView(param.type) && mentionsTypeParam(param.type) &&
                 param.type.substitute(substitution(at, callee)).let { listWidens(a.type, it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-530: the comparator of `sortedWith` and friends, whose Go type may be that of a wider type
+            param != null && TypeMapper.isComparator(param.type) && at is IrFunctionAccessExpression -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // `Exception(message: String?, cause: Throwable?)` takes the box of a `String` and a nil interface for a nil user class (S4-01)
             param != null && param.kind == IrParameterKind.Regular && (TypeMapper.isBoxed(param.type) || TypeMapper.isException(param.type)) -> exprAs(a, param.type)
             param != null && param.kind == IrParameterKind.Regular && TypeMapper.isSliceView(param.type) -> exprAs(a, param.type) // not a receiver: `size` of a Set is `len(s)`
@@ -5853,6 +5890,8 @@ class IrToGo(
             else if (expected != null && literalRetype(e, expected) != null) literalAs(e as IrCall, literalRetype(e, expected)!!)
             // a `() -> Circle` where a `() -> Shape` is expected: Go func types are invariant, so an adapter closure (Q47, ADR-0021)
             else if (expected != null && funcWidens(e.type, expected)) funcWiden(e, expected)
+            // P-530: a `Comparator<Animal>` where a `Comparator<in Dog>` is expected: Go generics are invariant, so an adapter ([comparatorAdapter])
+            else if (expected != null && comparatorWidens(e.type, expected)) expr(e)?.let { comparatorAdapter(it, e.type, expected, e, simple = e is IrGetValue && (e.symbol.owner as? IrVariable)?.isVar != true) }
             // a `List<Circle>` where a `List<Shape>` is expected: Go slices are invariant, so a copy into the target element type (Q88, ADR-0021)
             else if (expected != null && listWidens(e.type, expected)) listWiden(e, expected)
             // P-208: a `List<T>` of a type parameter of the declaration where a `List<Shape>` is expected: the same copy when `rt.Widen` converts every `T` ([listElementProblem])
@@ -5880,6 +5919,42 @@ class IrToGo(
             else if (expected != null && TypeMapper.isAny(expected)) expr(e)?.let { nilCollectionToAny(goCalls.aliasAsAny(it, e, expected, e), e.type, pos(e)) }
             else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected)) expr(e)?.let { nilCollectionToAny(it, e.type, pos(e)) }
             else expr(e)
+
+        /** The `T` of the `Comparator<T>` that a value of the type [t] is (the type itself, or a class of the program that implements it), for the `Comparator` of [comparator]. */
+        private fun comparedType(t: IrType, comparator: IrClass): IrType? = typeArgOf(if (TypeMapper.isComparator(t)) t else generics.supertypeOf(t, comparator) ?: return null, 0)
+
+        /** P-530: true when a comparator of the type [from] is used as the `Comparator` [to] of a narrower type and their Go types differ (`rt.Comparator[Animal]` and `rt.Comparator[*Dog]`). */
+        private fun comparatorWidens(from: IrType, to: IrType): Boolean {
+            if (!TypeMapper.isComparator(to)) return false
+            val a = comparedType(from, to.classOrNull?.owner ?: return false) ?: return false
+            val b = typeArgOf(to, 0) ?: return false
+            val x = TypeMapper.map(a) ?: return false
+            val y = TypeMapper.map(b) ?: return false
+            return x != y
+        }
+
+        /**
+         * P-530: the comparator [g] of the Kotlin type [from] as the `Comparator` [to]: `rt.ComparatorFunc[*Dog](func(a, b *Dog) int { return byName.Compare(a, b) })`, the values
+         * converted as any argument is. A [simple] value (a variable that is not a `var`) is named in the adapter; any other is evaluated once, as the argument of the closure that
+         * makes the adapter. Null stays null.
+         */
+        private fun comparatorAdapter(g: GoExpr, from: IrType, to: IrType, at: IrElement, simple: Boolean): GoExpr? {
+            val a = comparedType(from, to.classOrNull?.owner ?: return null) ?: return null
+            val b = typeArgOf(to, 0) ?: return null
+            val source = goType(at, from.makeNotNull()) ?: return null
+            val target = goType(at, to.makeNotNull()) ?: return null
+            val elem = goType(at, b) ?: return null
+            val p = pos(at)
+            val nullable = from.isMarkedNullable()
+            val c = if (simple && !nullable) g else Ident("c", p)
+            val call = Call(Selector(c, "Compare", p), listOf("a", "b").map { convertGo(Ident(it, p), b, a, at) }, pos = p)
+            val lit = FuncLit(Signature(listOf(Param("a", elem), Param("b", elem)), listOf(Param(null, GoType.Named(null, "int")))), Block(listOf(Return(listOf(call), p)), p), p)
+            val adapter = Conversion(GoType.Named("rt", "ComparatorFunc", listOf(elem)), lit, p)
+            imports.use(Templates.RT)
+            if (c === g) return adapter
+            val check = if (nullable) listOf(If(null, Binary("==", c, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p)) else emptyList()
+            return Call(FuncLit(Signature(listOf(Param("c", source)), listOf(Param(null, target))), Block(check + Return(listOf(adapter), p), p), p), listOf(g), pos = p)
+        }
 
         private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
 
@@ -5975,6 +6050,7 @@ class IrToGo(
                     TypeMapper.map(from).let { it != null && it != TypeMapper.map(to) } -> listConv(g, from, to, at) ?: g
                 // P-208: a class of the program that implements `Iterable<Sq>` as an `Iterable<Shape>`: the view `rt.WidenIterable` (nil for nil, before the nil interface)
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) ?: g
+                comparatorWidens(from, to) -> comparatorAdapter(g, from, to, at, simple = false) ?: g // P-530
                 boxToIface(from, to) -> TypeMapper.map(to)?.let { boxValueOf(g, it, p) } ?: g // P-226: the value of the box, not the box
                 (TypeMapper.isInterface(to) && !isCollection(from) || TypeMapper.isGoAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
                     Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)

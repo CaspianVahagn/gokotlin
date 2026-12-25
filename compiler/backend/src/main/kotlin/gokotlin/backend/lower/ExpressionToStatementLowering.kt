@@ -2061,6 +2061,10 @@ private class FunctionLowering(
         "kotlin.collections.MutableSet.add" to "!contains", "kotlin.collections.MutableSet.remove" to "contains",
         "kotlin.collections.MutableMap.put" to "get", "kotlin.collections.MutableMap.remove" to "get",
         "kotlin.text.StringBuilder.append" to "receiver", "kotlin.text.StringBuilder.appendLine" to "receiver",
+        // P-501: the changes of a builder give the builder too
+        "kotlin.text.StringBuilder.appendRange" to "receiver", "kotlin.text.StringBuilder.insert" to "receiver", "kotlin.text.StringBuilder.reverse" to "receiver",
+        "kotlin.text.StringBuilder.deleteCharAt" to "receiver", "kotlin.text.StringBuilder.delete" to "receiver", "kotlin.text.StringBuilder.replace" to "receiver",
+        "kotlin.text.StringBuilder.setRange" to "receiver",
     )
 
     /** The key of [c] in [valueForms] when it is a statement-template call that has a value (a `Unit` one has the value `Unit`). */

@@ -206,7 +206,7 @@ public inline operator fun <E> MutableSet<E>.minusAssign(elements: Array<out E>)
 
 /** Sorts the list in place by [comparator], stably (`slices.SortStableFunc`, P-129). */
 @GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
-public fun <T> MutableList<T>.sortWith(comparator: Comparator<T>)
+public fun <T> MutableList<T>.sortWith(comparator: Comparator<in T>)
 
 // The in-place sorts of a MutableList (GK-012): the same Go calls as Array.sort (`slices.Sort`, `rt.SortInPlace` for a class with `compareTo`,
 // `rt.SortInPlace` for Double / Float: NaN last) and the stable `sortStableInPlace` of sortedBy / sortedWith (Transforms.kt).

@@ -23,9 +23,14 @@ public inline fun String.codePointAt(index: Int): Int = this[index].code
 @GoIntrinsic("`unicode/utf8`.RuneCountInString(\$0[\$1:\$2])")
 public fun String.codePointCount(startIndex: Int, endIndex: Int): Int
 
-/** The code points of the string, in order (`for (c in this) c.code`). */
-public inline fun String.codePoints(): List<Int> {
-    val out = ArrayList<Int>()
-    for (c in this) out.add(c.code)
-    return out
-}
+/** The number of UTF-16 code units (P-519, ADR-0061): the `length` of the text on the JVM and in JavaScript. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.UTF16Length(\$0)")
+public fun String.utf16Length(): Int
+
+/** The UTF-16 offset of the byte [index]: inside a character that of its start, `utf16Length()` for `length`; else an `IndexOutOfBoundsException`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.UTF16OffsetOf(\$0, \$1)")
+public fun String.utf16OffsetOf(index: Int): Int
+
+/** The byte index of the UTF-16 [offset] (a position of LSP, JavaScript or the JVM): inside a character its start, `length` for `utf16Length()`; else an `IndexOutOfBoundsException`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexOfUTF16Offset(\$0, \$1)")
+public fun String.indexOfUtf16Offset(offset: Int): Int

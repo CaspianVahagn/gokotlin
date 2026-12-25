@@ -68,3 +68,15 @@ public fun minOf(a: Double, b: Double, c: Double): Double
 public inline fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a >= b) a else b
 
 public inline fun <T : Comparable<T>> minOf(a: T, b: T): T = if (a <= b) a else b
+
+/** The larger of [a] and [b] by [comparator]; the first of equal ones (P-530). */
+public inline fun <T> maxOf(a: T, b: T, comparator: Comparator<in T>): T = if (comparator.compare(a, b) >= 0) a else b
+
+/** The smaller of [a] and [b] by [comparator]; the first of equal ones. */
+public inline fun <T> minOf(a: T, b: T, comparator: Comparator<in T>): T = if (comparator.compare(a, b) <= 0) a else b
+
+/** The largest of [a], [b] and [c] by [comparator]. */
+public inline fun <T> maxOf(a: T, b: T, c: T, comparator: Comparator<in T>): T = maxOf(a, maxOf(b, c, comparator), comparator)
+
+/** The smallest of [a], [b] and [c] by [comparator]. */
+public inline fun <T> minOf(a: T, b: T, c: T, comparator: Comparator<in T>): T = minOf(a, minOf(b, c, comparator), comparator)

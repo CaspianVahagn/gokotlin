@@ -1,0 +1,45 @@
+built 1
+[a:2, b:1, c:0]
+built 2
+0
+built 3
+2
+built 4
+c:0
+[x, y]
+y
+built 5
+[a:2, b:1, c:0]
+[m, n]
+built 6
+[a:2, b:1, c:0]
+[1, 2, 3]
+built 7
+[a:2, b:1, c:0]
+built 8
+[c:0, b:1, a:2]
+[P(n=A, age=1), P(n=a, age=3), P(n=b, age=2)]
+[P(n=b, age=2), P(n=A, age=1), P(n=a, age=3)]
+[P(n=a, age=3), P(n=b, age=2), P(n=A, age=1)]
+[P(n=A, age=1), P(n=a, age=3), P(n=b, age=2)]
+[P(n=a, age=3), P(n=b, age=2), P(n=A, age=1)]
+b
+a
+c
+a
+r
+1
+1
+[null, a, b]
+[null, 1, 2]
+[null, a, b]
+[a:2, b:1, c:0]
+c:0
+[a:2, b:1, c:0]
+c:0
+true
+b:1
+[a:2, b:1, c:0]
+got x
+got 3
+none

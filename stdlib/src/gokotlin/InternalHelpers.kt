@@ -100,6 +100,10 @@ public fun checkFill(fromIndex: Int, toIndex: Int, size: Int)
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.RuneWidth(\$0, \$1)")
 public fun runeWidth(text: String, at: Int): Int
 
+/** The last code point of [text], which is not empty (P-516). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastChar(\$0)")
+public fun lastChar(text: String): Char
+
 /**
  * P-513: marks the extensions of `kotlin.collections` that take a wider or nullable element type than the collection holds (`x in xs` of an `Int?` [x]
  * and a `List<Int>`). Every call is rewritten to the member (`x != null && xs.contains(x)`), so no call of them reaches the Go.
@@ -110,3 +114,32 @@ public annotation class WiderElement
 /** `rt.CaseInsensitiveOrder`, behind `String.CASE_INSENSITIVE_ORDER` (P-502). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CaseInsensitiveOrder")
 public fun caseInsensitiveOrder(): Comparator<String>
+
+// P-500: the text functions with ignoreCase (rt/strutil/fold.go)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.HasPrefixIgnoreCase(\$0, \$1)")
+public fun hasPrefixIgnoreCase(s: String, prefix: String): Boolean
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.HasSuffixIgnoreCase(\$0, \$1)")
+public fun hasSuffixIgnoreCase(s: String, suffix: String): Boolean
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ContainsIgnoreCase(\$0, \$1)")
+public fun containsIgnoreCase(s: String, sub: String): Boolean
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexIgnoreCaseFrom(\$0, \$1, \$2)")
+public fun indexIgnoreCase(s: String, sub: String, start: Int): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndexIgnoreCase(\$0, \$1)")
+public fun lastIndexIgnoreCase(s: String, sub: String): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.EqualIgnoreCase(\$0, \$1)")
+public fun equalIgnoreCase(a: String, b: String): Boolean
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ReplaceIgnoreCase(\$0, \$1, \$2)")
+public fun replaceIgnoreCase(s: String, old: String, new: String): String
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ReplaceFirstIgnoreCase(\$0, \$1, \$2)")
+public fun replaceFirstIgnoreCase(s: String, old: String, new: String): String
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CompareIgnoreCase(\$0, \$1)")
+public fun compareIgnoreCase(a: String, b: String): Int

@@ -55,14 +55,9 @@ func main() {
 		if b == nil {
 //line comparator_probes.kt:5:47
 			return 1
-		} else {
-//line comparator_probes.kt:5:47
-			x := *a
-//line comparator_probes.kt:5:47
-			y := *b
-//line comparator_probes.kt:5:47
-			return _t3.Compare(x, y)
 		}
+//line comparator_probes.kt:5:47
+		return _t3.Compare(*a, *b)
 	})
 //line comparator_probes.kt:5:36
 	result_2 := append([]*string{}, []*string{rt.Ptr("b"), nil, rt.Ptr("a")}...)
@@ -90,14 +85,9 @@ func main() {
 		if b == nil {
 //line comparator_probes.kt:6:47
 			return -1
-		} else {
-//line comparator_probes.kt:6:47
-			x := *a
-//line comparator_probes.kt:6:47
-			y := *b
-//line comparator_probes.kt:6:47
-			return _t5.Compare(x, y)
 		}
+//line comparator_probes.kt:6:47
+		return _t5.Compare(*a, *b)
 	})
 //line comparator_probes.kt:6:36
 	result_3 := append([]*string{}, []*string{rt.Ptr("b"), nil, rt.Ptr("a")}...)

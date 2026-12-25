@@ -16,15 +16,15 @@ func main() {
 //line string_indices_trim_predicate.kt:2:1
 	defer rt.Uncaught()
 	s := "abc"
-	_t1 := len(s)
+	_t1 := len(s) - 1
 //line string_indices_trim_predicate.kt:4:5
-	for i := 0; i < _t1; i++ {
+	for i := 0; i <= _t1; i++ {
 		fmt.Print(string(strutil.CharAt(s, i)))
 	}
 	fmt.Println()
-	_t2 := len("")
+	_t2 := len("") - 1
 //line string_indices_trim_predicate.kt:8:5
-	for i := 0; i < _t2; i++ {
+	for i := 0; i <= _t2; i++ {
 		fmt.Println("never")
 	}
 //line string_indices_trim_predicate.kt:12:26

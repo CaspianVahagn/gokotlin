@@ -21,8 +21,13 @@ A comparator of a wider type sorts a narrower list, and the remaining usual form
 - in: the smart cast, for any member of a generic interface that takes a `T`; the typed locals of `nullsFirst` / `nullsLast` can go then
 
 ## Acceptance criteria
-- [ ] Goldens with the output of JVM Kotlin
-- [ ] `docs/dialect.md` brought up to date
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Goldens with the output of JVM Kotlin
+- [x] `docs/dialect.md` brought up to date
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+- Date: 2026-12-25
+- Summary: every stdlib function that takes a comparator declares `Comparator<in T>` (`Comparator<in R>` of `maxOfWith`); where the Go type differs (`rt.Comparator[Animal]` for `[]*Dog`, also a class that implements `Comparator<Animal>`) the backend makes an adapter `rt.ComparatorFunc[*Dog](...)` (`comparatorAdapter` in `IrToGo.kt`), a non-variable comparator is evaluated once. Added `compareBy` / `compareByDescending` / `thenBy` / `thenByDescending` with a comparator and `maxOf` / `minOf` with a comparator (two and three values). `compare` on a library `Comparator` converts its arguments to the receiver's `T`, so a smart cast of a `T?` is read out of its box; the typed locals of `nullsFirst` / `nullsLast` are gone. No change of representation.
+- Deviations from ticket/spec: none. User generic interfaces already converted their arguments (the golden has one).
+- Findings: none
+- Verification: golden `comparator_variance` (output of JVM Kotlin 2.4.21), `comparator_orders` / `comparator_probes` regenerated (shorter `nullsFirst` / `nullsLast` bodies); full gate at the end of the batch.

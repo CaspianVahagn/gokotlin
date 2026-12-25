@@ -33,10 +33,7 @@ public inline fun <T : Any> nullsFirst(comparator: Comparator<T>): Comparator<T?
     } else if (b == null) {
         1
     } else {
-        // typed locals: a smart cast of a `T?` given to `compare` of a `Comparator<T>` is not read out of its box (P-502)
-        val x: T = a
-        val y: T = b
-        comparator.compare(x, y)
+        comparator.compare(a, b)
     }
 }
 
@@ -50,10 +47,7 @@ public inline fun <T : Any> nullsLast(comparator: Comparator<T>): Comparator<T?>
     } else if (b == null) {
         -1
     } else {
-        // typed locals: a smart cast of a `T?` given to `compare` of a `Comparator<T>` is not read out of its box (P-502)
-        val x: T = a
-        val y: T = b
-        comparator.compare(x, y)
+        comparator.compare(a, b)
     }
 }
 
@@ -95,6 +89,30 @@ public inline fun <T> compareBy(crossinline selector: (T) -> Comparable<*>?): Co
 /** As [compareBy], the larger values first. */
 public inline fun <T> compareByDescending(crossinline selector: (T) -> Comparable<*>?): Comparator<T> = Comparator { a, b -> compareValues(selector(b), selector(a)) }
 
+/** The order of the values of [selector] by [comparator]: `compareBy<Item, String>(String.CASE_INSENSITIVE_ORDER) { it.name }` (P-530). */
+public inline fun <T, K> compareBy(comparator: Comparator<in K>, crossinline selector: (T) -> K): Comparator<T> = Comparator { a, b -> comparator.compare(selector(a), selector(b)) }
+
+/** As [compareBy] of a comparator, the opposite order. */
+public inline fun <T, K> compareByDescending(comparator: Comparator<in K>, crossinline selector: (T) -> K): Comparator<T> = Comparator { a, b -> comparator.compare(selector(b), selector(a)) }
+
+/** This order, and for the values it calls equal the order of [selector] by [comparator] (P-530). */
+public inline fun <T, K> Comparator<T>.thenBy(comparator: Comparator<in K>, crossinline selector: (T) -> K): Comparator<T> {
+    val first = this
+    return Comparator { a, b ->
+        val c = first.compare(a, b)
+        if (c != 0) c else comparator.compare(selector(a), selector(b))
+    }
+}
+
+/** As [thenBy] of a comparator, the opposite order for [selector]. */
+public inline fun <T, K> Comparator<T>.thenByDescending(comparator: Comparator<in K>, crossinline selector: (T) -> K): Comparator<T> {
+    val first = this
+    return Comparator { a, b ->
+        val c = first.compare(a, b)
+        if (c != 0) c else comparator.compare(selector(b), selector(a))
+    }
+}
+
 /** This order, and for the values it calls equal the order of [selector]. */
 public inline fun <T> Comparator<T>.thenBy(crossinline selector: (T) -> Comparable<*>?): Comparator<T> {
     val first = this
@@ -114,7 +132,7 @@ public inline fun <T> Comparator<T>.thenByDescending(crossinline selector: (T) -
 }
 
 /** This order, and for the values it calls equal the order of [other]. */
-public inline fun <T> Comparator<T>.then(other: Comparator<T>): Comparator<T> {
+public inline fun <T> Comparator<T>.then(other: Comparator<in T>): Comparator<T> {
     val first = this
     return Comparator { a, b ->
         val c = first.compare(a, b)
@@ -129,7 +147,7 @@ public inline fun <T> Comparator<T>.reversed(): Comparator<T> {
 }
 
 /** This order, and for the values it calls equal the opposite order of [other] (P-502). */
-public inline fun <T> Comparator<T>.thenDescending(other: Comparator<T>): Comparator<T> {
+public inline fun <T> Comparator<T>.thenDescending(other: Comparator<in T>): Comparator<T> {
     val first = this
     return Comparator { a, b ->
         val c = first.compare(a, b)

@@ -286,138 +286,46 @@ func main() {
 	fmt.Println(strings.LastIndex(path, "/"))
 	fmt.Println(strings.LastIndex(path, string('.')))
 	fmt.Println(strings.LastIndex(path, "#"))
-	text_18 := hello
-//line string_api_more.kt:30:19
-	count := 2
-//line string_api_more.kt:30:19
+	fmt.Println(strutil.Take(hello, 2))
+	fmt.Println(strutil.Take(hello, big))
+	fmt.Println(len(strutil.Take(hello, neg+3)))
+	fmt.Println(strutil.Drop(hello, 2))
+	fmt.Println(len(strutil.Drop(hello, big)))
+	fmt.Println(strutil.Drop(hello, neg+3))
 	var _t19 string
-//line string_api_more.kt:30:19
-	if count < len(text_18) {
-//line string_api_more.kt:30:19
-		_t19 = text_18[0:count]
-	} else {
-//line string_api_more.kt:30:19
-		_t19 = text_18
-	}
-//line string_api_more.kt:30:5
-	fmt.Println(_t19)
-	text_19 := hello
-//line string_api_more.kt:31:19
-	count_1 := big
-//line string_api_more.kt:31:19
-	rt.CheckCharCount(count_1)
-//line string_api_more.kt:31:19
-	var _t20 string
-//line string_api_more.kt:31:19
-	if count_1 < len(text_19) {
-//line string_api_more.kt:31:19
-		_t20 = text_19[0:count_1]
-	} else {
-//line string_api_more.kt:31:19
-		_t20 = text_19
-	}
-//line string_api_more.kt:31:5
-	fmt.Println(_t20)
-	text_20 := hello
-//line string_api_more.kt:32:19
-	count_2 := neg + 3
-//line string_api_more.kt:32:19
-	rt.CheckCharCount(count_2)
-//line string_api_more.kt:32:19
-	var _t21 string
-//line string_api_more.kt:32:19
-	if count_2 < len(text_20) {
-//line string_api_more.kt:32:19
-		_t21 = text_20[0:count_2]
-	} else {
-//line string_api_more.kt:32:19
-		_t21 = text_20
-	}
-//line string_api_more.kt:32:5
-	fmt.Println(len(_t21))
-	text_21 := hello
-//line string_api_more.kt:33:19
-	count_3 := 2
-//line string_api_more.kt:33:19
-	var _t22 string
-//line string_api_more.kt:33:19
-	if count_3 < len(text_21) {
-//line string_api_more.kt:33:19
-		_t22 = text_21[count_3:]
-	} else {
-//line string_api_more.kt:33:19
-		_t22 = ""
-	}
-//line string_api_more.kt:33:5
-	fmt.Println(_t22)
-	text_22 := hello
-//line string_api_more.kt:34:19
-	count_4 := big
-//line string_api_more.kt:34:19
-	rt.CheckCharCount(count_4)
-//line string_api_more.kt:34:19
-	var _t23 string
-//line string_api_more.kt:34:19
-	if count_4 < len(text_22) {
-//line string_api_more.kt:34:19
-		_t23 = text_22[count_4:]
-	} else {
-//line string_api_more.kt:34:19
-		_t23 = ""
-	}
-//line string_api_more.kt:34:5
-	fmt.Println(len(_t23))
-	text_23 := hello
-//line string_api_more.kt:35:19
-	count_5 := neg + 3
-//line string_api_more.kt:35:19
-	rt.CheckCharCount(count_5)
-//line string_api_more.kt:35:19
-	var _t24 string
-//line string_api_more.kt:35:19
-	if count_5 < len(text_23) {
-//line string_api_more.kt:35:19
-		_t24 = text_23[count_5:]
-	} else {
-//line string_api_more.kt:35:19
-		_t24 = ""
-	}
-//line string_api_more.kt:35:5
-	fmt.Println(_t24)
-	var _t25 string
 //line string_api_more.kt:36:16
 	if len("") == 0 {
 //line string_api_more.kt:36:26
-		_t25 = "empty"
+		_t19 = "empty"
 	} else {
 //line string_api_more.kt:36:16
-		_t25 = ""
+		_t19 = ""
 	}
 //line string_api_more.kt:36:5
-	fmt.Println(_t25)
-	var _t26 string
+	fmt.Println(_t19)
+	var _t20 string
 //line string_api_more.kt:37:17
 	if len("x") == 0 {
 //line string_api_more.kt:37:27
-		_t26 = "empty"
+		_t20 = "empty"
 	} else {
 //line string_api_more.kt:37:17
-		_t26 = "x"
+		_t20 = "x"
 	}
 //line string_api_more.kt:37:5
-	fmt.Println(_t26)
-	var _t27 string
+	fmt.Println(_t20)
+	var _t21 string
 //line string_api_more.kt:38:18
 	if strutil.IsBlank("  ") {
 //line string_api_more.kt:38:28
-		_t27 = "blank"
+		_t21 = "blank"
 	} else {
 //line string_api_more.kt:38:18
-		_t27 = "  "
+		_t21 = "  "
 	}
 //line string_api_more.kt:38:5
-	fmt.Println(_t27)
-	var _t28 bool
+	fmt.Println(_t21)
+	var _t22 bool
 //line string_api_more.kt:39:20
 loop:
 //line string_api_more.kt:39:20
@@ -427,19 +335,19 @@ loop:
 //line string_api_more.kt:39:20
 			if unicode.IsDigit(it) {
 //line string_api_more.kt:39:20
-				_t28 = true
+				_t22 = true
 //line string_api_more.kt:39:20
 				break loop
 			}
 		}
 //line string_api_more.kt:39:20
-		_t28 = false
+		_t22 = false
 //line string_api_more.kt:39:20
 		break
 	}
 //line string_api_more.kt:39:5
-	fmt.Println(_t28)
-	var _t29 bool
+	fmt.Println(_t22)
+	var _t23 bool
 //line string_api_more.kt:40:19
 loop2:
 //line string_api_more.kt:40:19
@@ -449,19 +357,19 @@ loop2:
 //line string_api_more.kt:40:19
 			if unicode.IsDigit(it) {
 //line string_api_more.kt:40:19
-				_t29 = true
+				_t23 = true
 //line string_api_more.kt:40:19
 				break loop2
 			}
 		}
 //line string_api_more.kt:40:19
-		_t29 = false
+		_t23 = false
 //line string_api_more.kt:40:19
 		break
 	}
 //line string_api_more.kt:40:5
-	fmt.Println(_t29)
-	var _t30 bool
+	fmt.Println(_t23)
+	var _t24 bool
 //line string_api_more.kt:41:19
 loop3:
 //line string_api_more.kt:41:19
@@ -471,19 +379,19 @@ loop3:
 //line string_api_more.kt:41:19
 			if !unicode.IsLetter(it) {
 //line string_api_more.kt:41:19
-				_t30 = false
+				_t24 = false
 //line string_api_more.kt:41:19
 				break loop3
 			}
 		}
 //line string_api_more.kt:41:19
-		_t30 = true
+		_t24 = true
 //line string_api_more.kt:41:19
 		break
 	}
 //line string_api_more.kt:41:5
-	fmt.Println(_t30)
-	var _t31 bool
+	fmt.Println(_t24)
+	var _t25 bool
 //line string_api_more.kt:42:20
 loop4:
 //line string_api_more.kt:42:20
@@ -493,18 +401,18 @@ loop4:
 //line string_api_more.kt:42:20
 			if !unicode.IsLetter(it) {
 //line string_api_more.kt:42:20
-				_t31 = false
+				_t25 = false
 //line string_api_more.kt:42:20
 				break loop4
 			}
 		}
 //line string_api_more.kt:42:20
-		_t31 = true
+		_t25 = true
 //line string_api_more.kt:42:20
 		break
 	}
 //line string_api_more.kt:42:5
-	fmt.Println(_t31)
+	fmt.Println(_t25)
 	n := 0
 //line string_api_more.kt:43:21
 	for _, it := range "a1b22" {

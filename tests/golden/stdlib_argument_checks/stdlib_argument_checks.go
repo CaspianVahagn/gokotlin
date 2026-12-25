@@ -427,33 +427,17 @@ func Counts(n int) {
 			}
 //line stdlib_argument_checks.kt:28:5
 		}()
-//line stdlib_argument_checks.kt:28:41
-		text := Txt("abc")
-//line stdlib_argument_checks.kt:28:41
-		count := n
-//line stdlib_argument_checks.kt:28:41
-		rt.CheckCharCount(count)
-//line stdlib_argument_checks.kt:28:41
-		var _t19 string
-//line stdlib_argument_checks.kt:28:41
-		if count < len(text) {
-//line stdlib_argument_checks.kt:28:41
-			_t19 = text[0:count]
-		} else {
-//line stdlib_argument_checks.kt:28:41
-			_t19 = text
-		}
 //line stdlib_argument_checks.kt:28:5
-		fmt.Println("string take = " + _t19)
+		fmt.Println("string take = " + strutil.Take(Txt("abc"), n))
 //line stdlib_argument_checks.kt:28:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:29:5
 		defer func() {
 //line stdlib_argument_checks.kt:29:5
-			if _t20 := recover(); _t20 != nil {
+			if _t19 := recover(); _t19 != nil {
 //line stdlib_argument_checks.kt:29:5
-				switch e := rt.ToThrowable(_t20).(type) {
+				switch e := rt.ToThrowable(_t19).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:29:5
 					fmt.Println("string drop ! NumberFormatException " + rt.StrString(e.Message()))
@@ -467,38 +451,22 @@ func Counts(n int) {
 					fmt.Println("string drop ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:29:5
-					panic(_t20)
+					panic(_t19)
 				}
 			}
 //line stdlib_argument_checks.kt:29:5
 		}()
-//line stdlib_argument_checks.kt:29:41
-		text_1 := Txt("abc")
-//line stdlib_argument_checks.kt:29:41
-		count_1 := n
-//line stdlib_argument_checks.kt:29:41
-		rt.CheckCharCount(count_1)
-//line stdlib_argument_checks.kt:29:41
-		var _t21 string
-//line stdlib_argument_checks.kt:29:41
-		if count_1 < len(text_1) {
-//line stdlib_argument_checks.kt:29:41
-			_t21 = text_1[count_1:]
-		} else {
-//line stdlib_argument_checks.kt:29:41
-			_t21 = ""
-		}
 //line stdlib_argument_checks.kt:29:5
-		fmt.Println("string drop = " + _t21)
+		fmt.Println("string drop = " + strutil.Drop(Txt("abc"), n))
 //line stdlib_argument_checks.kt:29:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:30:5
 		defer func() {
 //line stdlib_argument_checks.kt:30:5
-			if _t22 := recover(); _t22 != nil {
+			if _t20 := recover(); _t20 != nil {
 //line stdlib_argument_checks.kt:30:5
-				switch e := rt.ToThrowable(_t22).(type) {
+				switch e := rt.ToThrowable(_t20).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:30:5
 					fmt.Println("string takeLast ! NumberFormatException " + rt.StrString(e.Message()))
@@ -512,38 +480,22 @@ func Counts(n int) {
 					fmt.Println("string takeLast ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:30:5
-					panic(_t22)
+					panic(_t20)
 				}
 			}
 //line stdlib_argument_checks.kt:30:5
 		}()
-//line stdlib_argument_checks.kt:30:45
-		text_2 := Txt("abc")
-//line stdlib_argument_checks.kt:30:45
-		count_2 := n
-//line stdlib_argument_checks.kt:30:45
-		rt.CheckCharCount(count_2)
-//line stdlib_argument_checks.kt:30:45
-		var _t23 string
-//line stdlib_argument_checks.kt:30:45
-		if count_2 < len(text_2) {
-//line stdlib_argument_checks.kt:30:45
-			_t23 = text_2[len(text_2)-count_2:]
-		} else {
-//line stdlib_argument_checks.kt:30:45
-			_t23 = text_2
-		}
 //line stdlib_argument_checks.kt:30:5
-		fmt.Println("string takeLast = " + _t23)
+		fmt.Println("string takeLast = " + strutil.TakeLast(Txt("abc"), n))
 //line stdlib_argument_checks.kt:30:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:31:5
 		defer func() {
 //line stdlib_argument_checks.kt:31:5
-			if _t24 := recover(); _t24 != nil {
+			if _t21 := recover(); _t21 != nil {
 //line stdlib_argument_checks.kt:31:5
-				switch e := rt.ToThrowable(_t24).(type) {
+				switch e := rt.ToThrowable(_t21).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:31:5
 					fmt.Println("string dropLast ! NumberFormatException " + rt.StrString(e.Message()))
@@ -557,38 +509,22 @@ func Counts(n int) {
 					fmt.Println("string dropLast ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:31:5
-					panic(_t24)
+					panic(_t21)
 				}
 			}
 //line stdlib_argument_checks.kt:31:5
 		}()
-//line stdlib_argument_checks.kt:31:45
-		text_3 := Txt("abc")
-//line stdlib_argument_checks.kt:31:45
-		count_3 := n
-//line stdlib_argument_checks.kt:31:45
-		rt.CheckCharCount(count_3)
-//line stdlib_argument_checks.kt:31:45
-		var _t25 string
-//line stdlib_argument_checks.kt:31:45
-		if count_3 < len(text_3) {
-//line stdlib_argument_checks.kt:31:45
-			_t25 = text_3[0 : len(text_3)-count_3]
-		} else {
-//line stdlib_argument_checks.kt:31:45
-			_t25 = ""
-		}
 //line stdlib_argument_checks.kt:31:5
-		fmt.Println("string dropLast = " + _t25)
+		fmt.Println("string dropLast = " + strutil.DropLast(Txt("abc"), n))
 //line stdlib_argument_checks.kt:31:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:32:5
 		defer func() {
 //line stdlib_argument_checks.kt:32:5
-			if _t26 := recover(); _t26 != nil {
+			if _t22 := recover(); _t22 != nil {
 //line stdlib_argument_checks.kt:32:5
-				switch e := rt.ToThrowable(_t26).(type) {
+				switch e := rt.ToThrowable(_t22).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:32:5
 					fmt.Println("fused take ! NumberFormatException " + rt.StrString(e.Message()))
@@ -602,25 +538,25 @@ func Counts(n int) {
 					fmt.Println("fused take ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:32:5
-					panic(_t26)
+					panic(_t22)
 				}
 			}
 //line stdlib_argument_checks.kt:32:5
 		}()
 //line stdlib_argument_checks.kt:32:29
-		_t27 := Three()
+		_t23 := Three()
 //line stdlib_argument_checks.kt:32:52
 		rt.CheckElementCount(n)
 //line stdlib_argument_checks.kt:32:37
 		result_7 := &[]int{}
 //line stdlib_argument_checks.kt:32:37
-		*result_7 = slices.Grow(*result_7, min(n, len(_t27)))
+		*result_7 = slices.Grow(*result_7, min(n, len(_t23)))
 //line stdlib_argument_checks.kt:32:37
 		taken := 0
 //line stdlib_argument_checks.kt:32:37
 		if n > 0 {
 //line stdlib_argument_checks.kt:32:37
-			for _, it := range _t27 {
+			for _, it := range _t23 {
 //line stdlib_argument_checks.kt:32:52
 				*result_7 = append(*result_7, it*2)
 //line stdlib_argument_checks.kt:32:52
@@ -640,9 +576,9 @@ func Counts(n int) {
 //line stdlib_argument_checks.kt:33:5
 		defer func() {
 //line stdlib_argument_checks.kt:33:5
-			if _t28 := recover(); _t28 != nil {
+			if _t24 := recover(); _t24 != nil {
 //line stdlib_argument_checks.kt:33:5
-				switch e := rt.ToThrowable(_t28).(type) {
+				switch e := rt.ToThrowable(_t24).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:33:5
 					fmt.Println("fused filter take ! NumberFormatException " + rt.StrString(e.Message()))
@@ -656,25 +592,25 @@ func Counts(n int) {
 					fmt.Println("fused filter take ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:33:5
-					panic(_t28)
+					panic(_t24)
 				}
 			}
 //line stdlib_argument_checks.kt:33:5
 		}()
 //line stdlib_argument_checks.kt:33:36
-		_t29 := Three()
+		_t25 := Three()
 //line stdlib_argument_checks.kt:33:62
 		rt.CheckElementCount(n)
 //line stdlib_argument_checks.kt:33:44
 		result_8 := &[]int{}
 //line stdlib_argument_checks.kt:33:44
-		*result_8 = slices.Grow(*result_8, min(n, len(_t29)))
+		*result_8 = slices.Grow(*result_8, min(n, len(_t25)))
 //line stdlib_argument_checks.kt:33:44
 		taken_1 := 0
 //line stdlib_argument_checks.kt:33:44
 		if n > 0 {
 //line stdlib_argument_checks.kt:33:44
-			for _, it := range _t29 {
+			for _, it := range _t25 {
 //line stdlib_argument_checks.kt:33:44
 				if it > 1 {
 //line stdlib_argument_checks.kt:33:70
@@ -697,9 +633,9 @@ func Counts(n int) {
 //line stdlib_argument_checks.kt:34:5
 		defer func() {
 //line stdlib_argument_checks.kt:34:5
-			if _t30 := recover(); _t30 != nil {
+			if _t26 := recover(); _t26 != nil {
 //line stdlib_argument_checks.kt:34:5
-				switch e := rt.ToThrowable(_t30).(type) {
+				switch e := rt.ToThrowable(_t26).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:34:5
 					fmt.Println("chunked ! NumberFormatException " + rt.StrString(e.Message()))
@@ -713,13 +649,13 @@ func Counts(n int) {
 					fmt.Println("chunked ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:34:5
-					panic(_t30)
+					panic(_t26)
 				}
 			}
 //line stdlib_argument_checks.kt:34:5
 		}()
 //line stdlib_argument_checks.kt:34:34
-		_t31 := Three()
+		_t27 := Three()
 //line stdlib_argument_checks.kt:34:34
 		rt.CheckChunkSize(n)
 //line stdlib_argument_checks.kt:34:34
@@ -727,19 +663,19 @@ func Counts(n int) {
 //line stdlib_argument_checks.kt:34:34
 		start_3 := 0
 //line stdlib_argument_checks.kt:34:34
-		for start_3 < len(_t31) {
+		for start_3 < len(_t27) {
 //line stdlib_argument_checks.kt:34:34
 			var end int
 //line stdlib_argument_checks.kt:34:34
-			if start_3+n < len(_t31) {
+			if start_3+n < len(_t27) {
 //line stdlib_argument_checks.kt:34:34
 				end = start_3 + n
 			} else {
 //line stdlib_argument_checks.kt:34:34
-				end = len(_t31)
+				end = len(_t27)
 			}
 //line stdlib_argument_checks.kt:34:34
-			*result_9 = append(*result_9, slices.Clone(_t31[start_3:end]))
+			*result_9 = append(*result_9, slices.Clone(_t27[start_3:end]))
 //line stdlib_argument_checks.kt:34:34
 			start_3 = end
 		}
@@ -749,9 +685,9 @@ func Counts(n int) {
 	}()
 	defer func() {
 //line stdlib_argument_checks.kt:35:5
-		if _t32 := recover(); _t32 != nil {
+		if _t28 := recover(); _t28 != nil {
 //line stdlib_argument_checks.kt:35:5
-			switch e := rt.ToThrowable(_t32).(type) {
+			switch e := rt.ToThrowable(_t28).(type) {
 			case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:35:5
 				fmt.Println("windowed ! NumberFormatException " + rt.StrString(e.Message()))
@@ -765,7 +701,7 @@ func Counts(n int) {
 				fmt.Println("windowed ! IndexOutOfBoundsException")
 			default:
 //line stdlib_argument_checks.kt:35:5
-				panic(_t32)
+				panic(_t28)
 			}
 		}
 //line stdlib_argument_checks.kt:35:5
@@ -773,17 +709,17 @@ func Counts(n int) {
 //line stdlib_argument_checks.kt:35:5
 	{
 //line stdlib_argument_checks.kt:35:35
-		_t33 := Three()
+		_t29 := Three()
 //line stdlib_argument_checks.kt:35:35
 		rt.CheckWindowSize(n)
 //line stdlib_argument_checks.kt:35:35
 		result_10 := &[][]int{}
 //line stdlib_argument_checks.kt:35:35
-		_t34 := len(_t33) - n + 1
+		_t30 := len(_t29) - n + 1
 //line stdlib_argument_checks.kt:35:35
-		for start := 0; start < _t34; start++ {
+		for start := 0; start < _t30; start++ {
 //line stdlib_argument_checks.kt:35:35
-			*result_10 = append(*result_10, slices.Clone(_t33[start:start+n]))
+			*result_10 = append(*result_10, slices.Clone(_t29[start:start+n]))
 		}
 //line stdlib_argument_checks.kt:35:5
 		fmt.Println("windowed = " + rt.ToStringNulls(result_10, rt.NullsAll&^0b11))
@@ -1354,33 +1290,17 @@ func Constants() {
 			}
 //line stdlib_argument_checks.kt:66:5
 		}()
-//line stdlib_argument_checks.kt:66:35
-		text := "ab"
-//line stdlib_argument_checks.kt:66:35
-		count := -1
-//line stdlib_argument_checks.kt:66:35
-		rt.CheckCharCount(count)
-//line stdlib_argument_checks.kt:66:35
-		var _t6 string
-//line stdlib_argument_checks.kt:66:35
-		if count < len(text) {
-//line stdlib_argument_checks.kt:66:35
-			_t6 = text[count:]
-		} else {
-//line stdlib_argument_checks.kt:66:35
-			_t6 = ""
-		}
 //line stdlib_argument_checks.kt:66:5
-		fmt.Println("string drop = " + _t6)
+		fmt.Println("string drop = " + strutil.Drop("ab", -1))
 //line stdlib_argument_checks.kt:66:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:67:5
 		defer func() {
 //line stdlib_argument_checks.kt:67:5
-			if _t7 := recover(); _t7 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line stdlib_argument_checks.kt:67:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:67:5
 					fmt.Println("takeLast ok ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1394,36 +1314,22 @@ func Constants() {
 					fmt.Println("takeLast ok ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:67:5
-					panic(_t7)
+					panic(_t6)
 				}
 			}
 //line stdlib_argument_checks.kt:67:5
 		}()
-//line stdlib_argument_checks.kt:67:35
-		text_1 := "ab"
-//line stdlib_argument_checks.kt:67:35
-		count_1 := 5
-//line stdlib_argument_checks.kt:67:35
-		var _t8 string
-//line stdlib_argument_checks.kt:67:35
-		if count_1 < len(text_1) {
-//line stdlib_argument_checks.kt:67:35
-			_t8 = text_1[len(text_1)-count_1:]
-		} else {
-//line stdlib_argument_checks.kt:67:35
-			_t8 = text_1
-		}
 //line stdlib_argument_checks.kt:67:5
-		fmt.Println("takeLast ok = " + _t8)
+		fmt.Println("takeLast ok = " + strutil.TakeLast("ab", 5))
 //line stdlib_argument_checks.kt:67:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:68:5
 		defer func() {
 //line stdlib_argument_checks.kt:68:5
-			if _t9 := recover(); _t9 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line stdlib_argument_checks.kt:68:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:68:5
 					fmt.Println("chunked ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1437,13 +1343,13 @@ func Constants() {
 					fmt.Println("chunked ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:68:5
-					panic(_t9)
+					panic(_t7)
 				}
 			}
 //line stdlib_argument_checks.kt:68:5
 		}()
 //line stdlib_argument_checks.kt:68:34
-		_t10 := Three()
+		_t8 := Three()
 //line stdlib_argument_checks.kt:68:34
 		rt.CheckChunkSize(0)
 //line stdlib_argument_checks.kt:68:34
@@ -1451,19 +1357,19 @@ func Constants() {
 //line stdlib_argument_checks.kt:68:34
 		start := 0
 //line stdlib_argument_checks.kt:68:34
-		for start < len(_t10) {
+		for start < len(_t8) {
 //line stdlib_argument_checks.kt:68:34
 			var end int
 //line stdlib_argument_checks.kt:68:34
-			if start+0 < len(_t10) {
+			if start+0 < len(_t8) {
 //line stdlib_argument_checks.kt:68:34
 				end = start + 0
 			} else {
 //line stdlib_argument_checks.kt:68:34
-				end = len(_t10)
+				end = len(_t8)
 			}
 //line stdlib_argument_checks.kt:68:34
-			*result_2 = append(*result_2, slices.Clone(_t10[start:end]))
+			*result_2 = append(*result_2, slices.Clone(_t8[start:end]))
 //line stdlib_argument_checks.kt:68:34
 			start = end
 		}
@@ -1475,9 +1381,9 @@ func Constants() {
 //line stdlib_argument_checks.kt:69:5
 		defer func() {
 //line stdlib_argument_checks.kt:69:5
-			if _t11 := recover(); _t11 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line stdlib_argument_checks.kt:69:5
-				switch e := rt.ToThrowable(_t11).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:69:5
 					fmt.Println("chunked ok ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1491,31 +1397,31 @@ func Constants() {
 					fmt.Println("chunked ok ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:69:5
-					panic(_t11)
+					panic(_t9)
 				}
 			}
 //line stdlib_argument_checks.kt:69:5
 		}()
 //line stdlib_argument_checks.kt:69:37
-		_t12 := Three()
+		_t10 := Three()
 //line stdlib_argument_checks.kt:69:37
 		result_3 := &[][]int{}
 //line stdlib_argument_checks.kt:69:37
 		start_1 := 0
 //line stdlib_argument_checks.kt:69:37
-		for start_1 < len(_t12) {
+		for start_1 < len(_t10) {
 //line stdlib_argument_checks.kt:69:37
 			var end int
 //line stdlib_argument_checks.kt:69:37
-			if start_1+2 < len(_t12) {
+			if start_1+2 < len(_t10) {
 //line stdlib_argument_checks.kt:69:37
 				end = start_1 + 2
 			} else {
 //line stdlib_argument_checks.kt:69:37
-				end = len(_t12)
+				end = len(_t10)
 			}
 //line stdlib_argument_checks.kt:69:37
-			*result_3 = append(*result_3, slices.Clone(_t12[start_1:end]))
+			*result_3 = append(*result_3, slices.Clone(_t10[start_1:end]))
 //line stdlib_argument_checks.kt:69:37
 			start_1 = end
 		}
@@ -1527,9 +1433,9 @@ func Constants() {
 //line stdlib_argument_checks.kt:70:5
 		defer func() {
 //line stdlib_argument_checks.kt:70:5
-			if _t13 := recover(); _t13 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line stdlib_argument_checks.kt:70:5
-				switch e := rt.ToThrowable(_t13).(type) {
+				switch e := rt.ToThrowable(_t11).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:70:5
 					fmt.Println("repeat ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1543,7 +1449,7 @@ func Constants() {
 					fmt.Println("repeat ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:70:5
-					panic(_t13)
+					panic(_t11)
 				}
 			}
 //line stdlib_argument_checks.kt:70:5
@@ -1558,9 +1464,9 @@ func Constants() {
 //line stdlib_argument_checks.kt:71:5
 		defer func() {
 //line stdlib_argument_checks.kt:71:5
-			if _t14 := recover(); _t14 != nil {
+			if _t12 := recover(); _t12 != nil {
 //line stdlib_argument_checks.kt:71:5
-				switch e := rt.ToThrowable(_t14).(type) {
+				switch e := rt.ToThrowable(_t12).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:71:5
 					fmt.Println("subList ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1574,30 +1480,30 @@ func Constants() {
 					fmt.Println("subList ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:71:5
-					panic(_t14)
+					panic(_t12)
 				}
 			}
 //line stdlib_argument_checks.kt:71:5
 		}()
 //line stdlib_argument_checks.kt:71:26
-		_t15 := Three()
+		_t13 := Three()
 //line stdlib_argument_checks.kt:71:42
-		_t16 := 2
+		_t14 := 2
 //line stdlib_argument_checks.kt:71:45
-		_t17 := 1
+		_t15 := 1
 //line stdlib_argument_checks.kt:71:34
-		rt.CheckSubList(_t16, _t17)
+		rt.CheckSubList(_t14, _t15)
 //line stdlib_argument_checks.kt:71:5
-		fmt.Println("subList = " + rt.ToString(_t15[_t16:_t17:_t17]))
+		fmt.Println("subList = " + rt.ToString(_t13[_t14:_t15:_t15]))
 //line stdlib_argument_checks.kt:71:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:72:5
 		defer func() {
 //line stdlib_argument_checks.kt:72:5
-			if _t18 := recover(); _t18 != nil {
+			if _t16 := recover(); _t16 != nil {
 //line stdlib_argument_checks.kt:72:5
-				switch e := rt.ToThrowable(_t18).(type) {
+				switch e := rt.ToThrowable(_t16).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:72:5
 					fmt.Println("copyOfRange ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1611,30 +1517,30 @@ func Constants() {
 					fmt.Println("copyOfRange ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:72:5
-					panic(_t18)
+					panic(_t16)
 				}
 			}
 //line stdlib_argument_checks.kt:72:5
 		}()
 //line stdlib_argument_checks.kt:72:30
-		_t19 := []int{1, 2}
+		_t17 := []int{1, 2}
 //line stdlib_argument_checks.kt:72:56
-		_t20 := 2
+		_t18 := 2
 //line stdlib_argument_checks.kt:72:59
-		_t21 := 1
+		_t19 := 1
 //line stdlib_argument_checks.kt:72:44
-		rt.CheckCopyRange(_t20, _t21)
+		rt.CheckCopyRange(_t18, _t19)
 //line stdlib_argument_checks.kt:72:5
-		fmt.Println("copyOfRange = " + rt.ToString(append([]int{}, append([]int{}, _t19[_t20:_t21]...)...)))
+		fmt.Println("copyOfRange = " + rt.ToString(append([]int{}, append([]int{}, _t17[_t18:_t19]...)...)))
 //line stdlib_argument_checks.kt:72:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:73:5
 		defer func() {
 //line stdlib_argument_checks.kt:73:5
-			if _t22 := recover(); _t22 != nil {
+			if _t20 := recover(); _t20 != nil {
 //line stdlib_argument_checks.kt:73:5
-				switch e := rt.ToThrowable(_t22).(type) {
+				switch e := rt.ToThrowable(_t20).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:73:5
 					fmt.Println("fill ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1648,7 +1554,7 @@ func Constants() {
 					fmt.Println("fill ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:73:5
-					panic(_t22)
+					panic(_t20)
 				}
 			}
 //line stdlib_argument_checks.kt:73:5
@@ -1669,9 +1575,9 @@ func Constants() {
 //line stdlib_argument_checks.kt:78:5
 		defer func() {
 //line stdlib_argument_checks.kt:78:5
-			if _t23 := recover(); _t23 != nil {
+			if _t21 := recover(); _t21 != nil {
 //line stdlib_argument_checks.kt:78:5
-				switch e := rt.ToThrowable(_t23).(type) {
+				switch e := rt.ToThrowable(_t21).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:78:5
 					fmt.Println("fill all ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1685,7 +1591,7 @@ func Constants() {
 					fmt.Println("fill all ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:78:5
-					panic(_t23)
+					panic(_t21)
 				}
 			}
 //line stdlib_argument_checks.kt:78:5
@@ -1709,9 +1615,9 @@ func Constants() {
 //line stdlib_argument_checks.kt:83:5
 		defer func() {
 //line stdlib_argument_checks.kt:83:5
-			if _t24 := recover(); _t24 != nil {
+			if _t22 := recover(); _t22 != nil {
 //line stdlib_argument_checks.kt:83:5
-				switch e := rt.ToThrowable(_t24).(type) {
+				switch e := rt.ToThrowable(_t22).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:83:5
 					fmt.Println("getOrNull ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1725,7 +1631,7 @@ func Constants() {
 					fmt.Println("getOrNull ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:83:5
-					panic(_t24)
+					panic(_t22)
 				}
 			}
 //line stdlib_argument_checks.kt:83:5
@@ -1954,33 +1860,17 @@ func Order() {
 			}
 //line stdlib_argument_checks.kt:106:5
 		}()
-//line stdlib_argument_checks.kt:106:54
-		text := Trace_saw(t, "receiver", "ab")
-//line stdlib_argument_checks.kt:106:54
-		count := Trace_saw(t, "n", -1)
-//line stdlib_argument_checks.kt:106:54
-		rt.CheckCharCount(count)
-//line stdlib_argument_checks.kt:106:54
-		var _t16 string
-//line stdlib_argument_checks.kt:106:54
-		if count < len(text) {
-//line stdlib_argument_checks.kt:106:54
-			_t16 = text[0:count]
-		} else {
-//line stdlib_argument_checks.kt:106:54
-			_t16 = text
-		}
 //line stdlib_argument_checks.kt:106:5
-		fmt.Println("string take = " + _t16)
+		fmt.Println("string take = " + strutil.Take(Trace_saw(t, "receiver", "ab"), Trace_saw(t, "n", -1)))
 //line stdlib_argument_checks.kt:106:5
 	}()
 	func() {
 //line stdlib_argument_checks.kt:107:5
 		defer func() {
 //line stdlib_argument_checks.kt:107:5
-			if _t17 := recover(); _t17 != nil {
+			if _t16 := recover(); _t16 != nil {
 //line stdlib_argument_checks.kt:107:5
-				switch e := rt.ToThrowable(_t17).(type) {
+				switch e := rt.ToThrowable(_t16).(type) {
 				case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:107:5
 					fmt.Println("fill ! NumberFormatException " + rt.StrString(e.Message()))
@@ -1994,23 +1884,23 @@ func Order() {
 					fmt.Println("fill ! IndexOutOfBoundsException")
 				default:
 //line stdlib_argument_checks.kt:107:5
-					panic(_t17)
+					panic(_t16)
 				}
 			}
 //line stdlib_argument_checks.kt:107:5
 		}()
 		a := []int{1, 2}
-		_t18 := Trace_saw(t, "x", 7)
+		_t17 := Trace_saw(t, "x", 7)
 //line stdlib_argument_checks.kt:109:11
-		_t19 := Trace_saw(t, "from", 0)
+		_t18 := Trace_saw(t, "from", 0)
 //line stdlib_argument_checks.kt:109:11
-		_t20 := Trace_saw(t, "to", 3)
+		_t19 := Trace_saw(t, "to", 3)
 //line stdlib_argument_checks.kt:109:11
-		rt.CheckFill(_t19, _t20, len(a))
+		rt.CheckFill(_t18, _t19, len(a))
 //line stdlib_argument_checks.kt:109:11
-		for i := _t19; i < _t20; i++ {
+		for i := _t18; i < _t19; i++ {
 //line stdlib_argument_checks.kt:109:11
-			a[i] = _t18
+			a[i] = _t17
 		}
 //line stdlib_argument_checks.kt:107:5
 		fmt.Println("fill = " + rt.ToString(append([]int{}, a...)))
@@ -2021,9 +1911,9 @@ func Order() {
 	from := 1
 	defer func() {
 //line stdlib_argument_checks.kt:114:5
-		if _t21 := recover(); _t21 != nil {
+		if _t20 := recover(); _t20 != nil {
 //line stdlib_argument_checks.kt:114:5
-			switch e := rt.ToThrowable(_t21).(type) {
+			switch e := rt.ToThrowable(_t20).(type) {
 			case rt.NumberFormatException:
 //line stdlib_argument_checks.kt:114:5
 				fmt.Println("changed ! NumberFormatException " + rt.StrString(e.Message()))
@@ -2037,23 +1927,23 @@ func Order() {
 				fmt.Println("changed ! IndexOutOfBoundsException")
 			default:
 //line stdlib_argument_checks.kt:114:5
-				panic(_t21)
+				panic(_t20)
 			}
 		}
 //line stdlib_argument_checks.kt:114:5
 	}()
 //line stdlib_argument_checks.kt:114:26
-	_t22 := Three()
+	_t21 := Three()
 //line stdlib_argument_checks.kt:114:42
-	_t23 := from
+	_t22 := from
 //line stdlib_argument_checks.kt:114:62
 	from++
 //line stdlib_argument_checks.kt:114:50
-	_t24 := Trace_saw(t, "to", from)
+	_t23 := Trace_saw(t, "to", from)
 //line stdlib_argument_checks.kt:114:34
-	rt.CheckSubList(_t23, _t24)
+	rt.CheckSubList(_t22, _t23)
 //line stdlib_argument_checks.kt:114:5
-	fmt.Println("changed = " + rt.ToString(_t22[_t23:_t24:_t24]))
+	fmt.Println("changed = " + rt.ToString(_t21[_t22:_t23:_t23]))
 }
 
 //line stdlib_argument_checks.kt:117:1

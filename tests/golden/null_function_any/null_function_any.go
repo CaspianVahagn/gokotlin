@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 //line null_function_any.kt:2:1
@@ -179,22 +180,8 @@ func main() {
 //line null_function_any.kt:80:17
 		fmt.Println("null")
 	} else {
-//line null_function_any.kt:81:36
-		text := "value " + rt.ToString(w)
-//line null_function_any.kt:81:36
-		count_ := 5
-//line null_function_any.kt:81:36
-		var _t3 string
-//line null_function_any.kt:81:36
-		if count_ < len(text) {
-//line null_function_any.kt:81:36
-			_t3 = text[0:count_]
-		} else {
-//line null_function_any.kt:81:36
-			_t3 = text
-		}
 //line null_function_any.kt:81:17
-		fmt.Println(_t3)
+		fmt.Println(strutil.Take("value "+rt.ToString(w), 5))
 	}
 	fmt.Println(rt.Is[any](a))
 	fmt.Println(calls)

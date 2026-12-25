@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner decisions 2026-12-25; research `docs/research/2026-12-stdlib-audit/strings-model.md`). Not implemented yet. Amends ADR-0020, D7 and Q371.
+Accepted (owner decisions 2026-12-25; research `docs/research/2026-12-stdlib-audit/strings-model.md`). Implemented: the counts of section 1 (P-516), `toCodePoints` (P-517), the builder (P-501), UTF-16 offsets (P-519); not yet: `CodePoint` (P-518), graphemes (P-520), the character functions (P-500 part 2). Amends ADR-0020, D7 and Q371.
 
 ## Date
 

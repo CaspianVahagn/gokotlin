@@ -188,10 +188,10 @@ public fun <T> List<T>.sortStableInPlace(comparator: (T, T) -> Int)
 
 /** As [sortStableInPlace] for a [Comparator] value (P-129): its method value is the func. */
 @GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
-public fun <T> List<T>.sortStableInPlaceWith(comparator: Comparator<T>)
+public fun <T> List<T>.sortStableInPlaceWith(comparator: Comparator<in T>)
 
 /** The elements ordered by [comparator] (P-114, Q468, P-121): a stable sort (`slices.SortStableFunc`) of a copy, so elements it calls equal keep their order and the receiver is unchanged. */
-public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
+public inline fun <T> List<T>.sortedWith(comparator: Comparator<in T>): List<T> {
     val result = cloneForSort()
     result.sortStableInPlaceWith(comparator)
     return result
@@ -201,14 +201,14 @@ public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
  * The elements of a set (`m.keys` too) ordered by [comparator] (P-258): a new list sorted stably. The set is a Go map, so elements the comparator calls equal come in the
  * random order of a Go map walk (D14); a comparator that tells every two elements apart gives a stable result.
  */
-public inline fun <T> Set<T>.sortedWith(comparator: Comparator<T>): List<T> {
+public inline fun <T> Set<T>.sortedWith(comparator: Comparator<in T>): List<T> {
     val result = toList()
     result.sortStableInPlaceWith(comparator)
     return result
 }
 
 /** As [List.sortedWith] for any other `Iterable` (`Map.values`, an `Iterable` value, a class that implements it; P-258): the elements in the order of the iteration, sorted stably. */
-public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<T>): List<T> {
+public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<in T>): List<T> {
     val result = toList()
     result.sortStableInPlaceWith(comparator)
     return result

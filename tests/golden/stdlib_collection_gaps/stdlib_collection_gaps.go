@@ -225,71 +225,59 @@ func main() {
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line stdlib_collection_gaps.kt:35:49
-		result_2 := ' '
-//line stdlib_collection_gaps.kt:35:49
-		for _, c := range a {
-//line stdlib_collection_gaps.kt:35:49
-			result_2 = c
-		}
+		_t1 := strutil.LastChar(a)
 //line stdlib_collection_gaps.kt:35:68
 		if len(b) == 0 {
 //line stdlib_collection_gaps.kt:35:68
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
-//line stdlib_collection_gaps.kt:35:68
-		result_3 := ' '
-//line stdlib_collection_gaps.kt:35:68
-		for _, c := range b {
-//line stdlib_collection_gaps.kt:35:68
-			result_3 = c
-		}
 //line stdlib_collection_gaps.kt:35:75
-		return int(result_2) - int(result_3)
+		return int(_t1) - int(strutil.LastChar(b))
 	})
 //line stdlib_collection_gaps.kt:36:44
-	result_4 := append([]string{}, []string{"xb", "ya", "zc", "wa"}...)
+	result_2 := append([]string{}, []string{"xb", "ya", "zc", "wa"}...)
 //line stdlib_collection_gaps.kt:36:44
-	slices.SortStableFunc(result_4, byLast.Compare)
+	slices.SortStableFunc(result_2, byLast.Compare)
 //line stdlib_collection_gaps.kt:36:5
-	fmt.Println(rt.ToString(result_4))
+	fmt.Println(rt.ToString(result_2))
 	_t22 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:37:41
 		return cmp.Compare(a, b)
 	})
 //line stdlib_collection_gaps.kt:37:30
-	result_5 := append([]int{}, []int{}...)
+	result_3 := append([]int{}, []int{}...)
 //line stdlib_collection_gaps.kt:37:30
-	slices.SortStableFunc(result_5, _t22.Compare)
+	slices.SortStableFunc(result_3, _t22.Compare)
 //line stdlib_collection_gaps.kt:37:5
-	fmt.Println(rt.ToString(result_5))
+	fmt.Println(rt.ToString(result_3))
 	people := []*Person{NewPerson("ann", 30), NewPerson("bob", 25), NewPerson("cy", 30)}
 	_t23 := rt.ComparatorFunc[*Person](func(a *Person, b *Person) int {
 //line stdlib_collection_gaps.kt:39:31
 		return cmp.Compare(b.Age, a.Age)
 	})
 //line stdlib_collection_gaps.kt:39:20
-	result_6 := append([]*Person{}, people...)
+	result_4 := append([]*Person{}, people...)
 //line stdlib_collection_gaps.kt:39:20
-	slices.SortStableFunc(result_6, _t23.Compare)
+	slices.SortStableFunc(result_4, _t23.Compare)
 //line stdlib_collection_gaps.kt:39:63
-	result_7 := make([]string, 0, len(result_6))
+	result_5 := make([]string, 0, len(result_4))
 //line stdlib_collection_gaps.kt:39:63
-	for _, it := range result_6 {
+	for _, it := range result_4 {
 //line stdlib_collection_gaps.kt:39:63
-		result_7 = append(result_7, it.Name)
+		result_5 = append(result_5, it.Name)
 	}
 //line stdlib_collection_gaps.kt:39:5
-	fmt.Println(rt.ToString(result_7))
+	fmt.Println(rt.ToString(result_5))
 	original := []int{3, 1, 2}
 	_t24 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:41:33
 		return cmp.Compare(a, b)
 	})
 //line stdlib_collection_gaps.kt:41:22
-	result_8 := append([]int{}, original...)
+	result_6 := append([]int{}, original...)
 //line stdlib_collection_gaps.kt:41:22
-	slices.SortStableFunc(result_8, _t24.Compare)
+	slices.SortStableFunc(result_6, _t24.Compare)
 //line stdlib_collection_gaps.kt:41:5
-	fmt.Println(rt.ToString(result_8))
+	fmt.Println(rt.ToString(result_6))
 	fmt.Println(rt.ToString(original))
 }

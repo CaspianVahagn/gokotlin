@@ -347,14 +347,9 @@ func Orders() {
 		if b == nil {
 //line comparator_orders.kt:38:43
 			return 1
-		} else {
-//line comparator_orders.kt:38:43
-			x := *a
-//line comparator_orders.kt:38:43
-			y := *b
-//line comparator_orders.kt:38:43
-			return _t4.Compare(x, y)
 		}
+//line comparator_orders.kt:38:43
+		return _t4.Compare(*a, *b)
 	})
 //line comparator_orders.kt:38:32
 	result_3 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
@@ -382,14 +377,9 @@ func Orders() {
 		if b == nil {
 //line comparator_orders.kt:39:43
 			return -1
-		} else {
-//line comparator_orders.kt:39:43
-			x := *a
-//line comparator_orders.kt:39:43
-			y := *b
-//line comparator_orders.kt:39:43
-			return _t6.Compare(x, y)
 		}
+//line comparator_orders.kt:39:43
+		return _t6.Compare(*a, *b)
 	})
 //line comparator_orders.kt:39:32
 	result_4 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
@@ -417,14 +407,9 @@ func Orders() {
 		if b == nil {
 //line comparator_orders.kt:40:49
 			return -1
-		} else {
-//line comparator_orders.kt:40:49
-			x := *a
-//line comparator_orders.kt:40:49
-			y := *b
-//line comparator_orders.kt:40:49
-			return _t8.Compare(x, y)
 		}
+//line comparator_orders.kt:40:49
+		return _t8.Compare(*a, *b)
 	})
 //line comparator_orders.kt:40:38
 	result_5 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
@@ -452,14 +437,9 @@ func Orders() {
 		if b == nil {
 //line comparator_orders.kt:41:53
 			return 1
-		} else {
-//line comparator_orders.kt:41:53
-			x := a
-//line comparator_orders.kt:41:53
-			y := b
-//line comparator_orders.kt:41:53
-			return _t10.Compare(x, y)
 		}
+//line comparator_orders.kt:41:53
+		return _t10.Compare(a, b)
 	})
 //line comparator_orders.kt:41:42
 	result_6 := append([]*Ver{}, []*Ver{NewVer(3), nil, NewVer(1)}...)
@@ -487,14 +467,9 @@ func Orders() {
 		if b == nil {
 //line comparator_orders.kt:43:59
 			return 1
-		} else {
-//line comparator_orders.kt:43:59
-			x := a
-//line comparator_orders.kt:43:59
-			y := b
-//line comparator_orders.kt:43:59
-			return byName.Compare(x, y)
 		}
+//line comparator_orders.kt:43:59
+		return byName.Compare(a, b)
 	})
 //line comparator_orders.kt:43:48
 	result_7 := append([]*P{}, []*P{NewP("b", rt.Ptr(1)), nil, NewP("a", rt.Ptr(2))}...)
