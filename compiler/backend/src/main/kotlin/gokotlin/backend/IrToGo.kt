@@ -8,6 +8,7 @@ import gokotlin.backend.codegen.EmptyVarargs
 import gokotlin.backend.codegen.FixedArrays
 import gokotlin.backend.codegen.TaggedBytes
 import gokotlin.backend.codegen.GoNilReads
+import gokotlin.backend.codegen.GoClassCast
 import gokotlin.backend.codegen.GuaranteedCasts
 import gokotlin.backend.codegen.ElementEquality
 import gokotlin.backend.codegen.EqualsArgument
@@ -2405,7 +2406,7 @@ class IrToGo(
          * P-392 (Q925): the Kotlin type whose Go type the Go of the initializer [e] has, for [needsDeclaredType]: through an upcast to `Any` that is the value itself
          * ([anyUpcastValue]) the type of the value, so `val k = n as Any` of an `Int` is `var k any = n`, not the `int` of `k := n` (on which `k as? Circle` cannot assert).
          */
-        private fun goValueType(e: IrExpression): IrType = (anyUpcastValue(e) ?: e).type
+        private fun goValueType(e: IrExpression): IrType = (goUpcastValue(e) ?: anyUpcastValue(e) ?: e).type
 
         /**
          * Whether a variable of the Kotlin type [declared] (a local or a top-level property, [isVar] for a `var`) with an initializer of the Kotlin type [initType] is declared at
@@ -3736,6 +3737,8 @@ class IrToGo(
                 val answer = if (e.typeOperand.isMarkedNullable()) Binary("||", Binary("==", value, Ident("nil", p), p), test, p) else test
                 return if (e.operator == IrTypeOperator.NOT_INSTANCEOF) Unary("!", answer, p) else answer
             }
+            // P-540: a Go class tested for or cast to a Go interface: the stubs know the answer
+            GoClassCast.of(e)?.let { return goClassCast(e, it) }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
             // P-184 (Q517): an operand of a primitive or `String` type, a box of one, or `null` (a reified cast after inlining): the static types decide
@@ -3961,6 +3964,11 @@ class IrToGo(
             // P-352: `x is Number` of a primitive: an instance when it is a Byte, Short, Int, Long, Float or Double (`'c' is Number` of a reified `T` inlined with a Char is false)
             if (TypeMapper.isPrimitive(e.argument.type) && TypeMapper.isNumber(e.typeOperand) && !e.typeOperand.isMarkedNullable())
                 return (TypeMapper.fqName(e.argument.type) in TypeMapper.NUMBER_CLASSES) != (e.operator == IrTypeOperator.NOT_INSTANCEOF)
+            // P-540: a Go class that is (or is not) the Go interface; null is an instance of `I?` only
+            GoClassCast.of(e)?.let { c ->
+                if (c.unknown || e.argument.type.isMarkedNullable() && e.typeOperand.isMarkedNullable() != c.holds) return null
+                return c.holds == (e.operator == IrTypeOperator.INSTANCEOF)
+            }
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
             if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
             val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
@@ -3972,6 +3980,39 @@ class IrToGo(
                 }
             }
             return if (e.operator == IrTypeOperator.NOT_INSTANCEOF) !isInstance else isInstance
+        }
+
+        /**
+         * P-540: the test or cast [e] of a Go class to a Go interface ([GoClassCast]). A cast that holds is the value as the interface, `flate.Reader(b)`, or the value alone where the
+         * interface is expected ([goUpcastValue]); null keeps its meaning: the nil interface for `as I?` / `as? I`, the NullPointerException of `rt.As` for `as I`. One that does not
+         * hold is an error at its place. A test is a constant ([staticAnswer]) or, for a nullable operand, a nil check.
+         */
+        private fun goClassCast(e: IrTypeOperatorCall, c: GoClassCast): GoExpr? {
+            val p = pos(e)
+            val arg = e.argument
+            val nullArg = arg.type.isMarkedNullable()
+            if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) {
+                if (c.unknown) { problem(e, "`is ${TypeMapper.describe(e.typeOperand)}` of a ${TypeMapper.describe(arg.type)}: ${c.problem}"); return null }
+                staticTypeTest(e)?.let { return it }
+                // a nullable operand: an instance when it is not null; of an interface that the class is not, only null is an `I?`
+                return Binary(if (c.holds == (e.operator == IrTypeOperator.INSTANCEOF)) "!=" else "==", expr(arg) ?: return null, Ident("nil", p), p)
+            }
+            if (!c.holds) { problem(e, "`${if (e.operator == IrTypeOperator.SAFE_CAST) "as?" else "as"} ${TypeMapper.describe(e.typeOperand)}` of a ${TypeMapper.describe(arg.type)}: ${c.problem}"); return null }
+            val goT = goType(e, e.typeOperand) ?: return null
+            if (nullArg && !e.typeOperand.isMarkedNullable()) {
+                // the smart cast after a test: Kotlin knows that the value is there
+                if (e.operator == IrTypeOperator.IMPLICIT_CAST) return expr(arg)?.let { Conversion(goT, if (TypeMapper.isBoxed(arg.type)) Star(it, p) else it, p) }
+                val x = exprAs(arg, e.typeOperand.makeNullable()) ?: return null
+                return if (e.operator == IrTypeOperator.SAFE_CAST) x else Call(Selector(Ident(imports.use(Templates.RT)), "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goT), pos = p)
+            }
+            val x = exprAs(arg, e.typeOperand) ?: return null
+            return if (nullArg) x else Conversion(goT, x, p)
+        }
+
+        /** P-540: the operand of the cast [e] of a Go class to a Go interface that is a plain assignment ([goClassCast]): it is the value itself where the interface is expected. */
+        private fun goUpcastValue(e: IrExpression): IrExpression? {
+            if (e !is IrTypeOperatorCall || e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.argument.type.isMarkedNullable()) return null
+            return e.argument.takeIf { GoClassCast.of(e)?.holds == true }
         }
 
         /** True when [c] is [ancestor] or has it among its supertypes, directly or through the supertypes of a supertype (S3-21). */
@@ -5735,10 +5776,10 @@ class IrToGo(
             val element = (at as? IrCall)?.takeIf { !entries && isRetypedLiteral(it.symbol.owner) }?.typeArguments?.singleOrNull() ?: v.varargElementType
             // P-479: the keys that are constants in Go, by their value: `mapOf(ONE to "a", 1 to "b")` writes one of them
             fun keyed(k: IrExpression, g: GoExpr): GoExpr = g.also {
-                val constant = (k as? IrGetEnumValue)?.let { "enum " + it.symbol.owner.name.asString() } ?: GoConstants.of(k)?.value?.let { "const $it" }
+                val constant = (k as? IrGetEnumValue)?.let { "enum " + it.symbol.owner.name.asString() } ?: (GoConstants.of(k)?.value ?: goScalarConstant(k))?.let { "const $it" }
                 if (constant != null) literalKeys[it] = constant
             }
-            return v.elements.map { el ->
+            val elements = v.elements.map { el ->
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
                 val pair = (e as? IrCall)?.takeIf { entries && it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
@@ -5748,6 +5789,51 @@ class IrToGo(
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
                 else (inferredReference(e, element) ?: exprAs(e, element) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else keyed(e, it) }
             }
+            return variableKeys((at as? IrExpression)?.type, v.elements, elements)
+        }
+
+        /** P-540: the value of [e], a constant of a defined Go type (`time.January`) or the conversion of a constant to one (`Month(1)`), as text; null for anything else. */
+        private fun goScalarConstant(e: IrExpression): String? {
+            if (!TypeMapper.isGoScalarKey(e.type)) return null
+            return when (e) {
+                is IrCall -> GoStub.ofFunction(e.symbol.owner)?.value?.ifEmpty { null }
+                is IrConstructorCall -> e.arguments.singleOrNull()?.let { GoConstants.of(it) }?.int?.toString()
+                else -> null
+            }
+        }
+
+        /**
+         * P-540: Go rejects a constant key written twice in a map literal. Two constants of a defined Go type with one value are one key ([literalKeys]), but the value of a constant
+         * expression over them (`2 * time.Second`, `os.ModeDir | os.ModePerm`) is not known here: where a literal of the map or set type [type] has one next to another constant, its
+         * constant keys are written as values (`rt.Variable(k)`), so that Go compares them when it builds the map, in the order of the source. A constant key of a map after a key
+         * that is a variable (`mapOf(m to 1, January to 2)`) is written so too: Go's compiler stores the constant entries first, and the last entry of a key has to win.
+         */
+        private fun variableKeys(type: IrType?, source: List<IrElement>, elements: List<GoExpr>): List<GoExpr> {
+            val key = type?.let { MapKeys.keyArgument(if (it.isMarkedNullable()) it.makeNotNull() else it) } ?: return elements
+            if (!TypeMapper.isGoScalarKey(key)) return elements
+            fun keyOf(e: GoExpr) = if (e is KeyValue && !e.field) e.key else e
+            val known = elements.map { literalKeys[keyOf(it)] != null }
+            val computed = elements.mapIndexed { i, e -> !known[i] && keyOf(e).let { it is Conversion || it is Binary || it is Unary } && !readsVariable(source[i]) }
+            val all = computed.any { it } && elements.indices.count { known[it] || computed[it] } > 1
+            val firstVariable = elements.indices.firstOrNull { !known[it] && !computed[it] } ?: elements.size
+            return elements.mapIndexed { i, e ->
+                if (!known[i] && !computed[i] || !all && (i < firstVariable || e !is KeyValue)) return@mapIndexed e
+                val k = keyOf(e)
+                val value = Call(Selector(Ident(imports.use(Templates.RT)), "Variable"), listOf(k), pos = k.pos)
+                if (e is KeyValue) e.copy(key = value) else value
+            }
+        }
+
+        /** True when the key of the literal element [e] (`k`, or `k to v`) reads a local, a parameter or a field, so that its Go is no constant expression. */
+        private fun readsVariable(e: IrElement): Boolean {
+            val key = (e as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }?.arguments?.get(0) ?: e
+            var found = false
+            key.acceptVoid(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitValueAccess(expression: org.jetbrains.kotlin.ir.expressions.IrValueAccessExpression) { found = true }
+                override fun visitFieldAccess(expression: org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression) { found = true }
+            })
+            return found
         }
 
         /**
@@ -5840,6 +5926,8 @@ class IrToGo(
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
+            // P-540: `b as Reader` of a Go class that is one, where the interface is expected: Go assigns the value
+            else if (expected != null && goUpcastValue(e) != null && TypeMapper.goClass(expected).let { it != null && it == TypeMapper.goClass((e as IrTypeOperatorCall).typeOperand) }) exprAs(goUpcastValue(e)!!, expected)
             // P-105: the smart cast of an interface value to a Go struct class that goes on where an `Any` is expected is the interface value itself: the struct that Go put in it, by value or
             // as a pointer, is what the callee (`spinner.Model.Update(msg)`, which switches on the value type) must get back
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isAny(expected) && structTarget(e.typeOperand) != null && TypeMapper.isAny(e.argument.type)) exprAs(e.argument, expected)

@@ -6,6 +6,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-540 ([ADR-0066](docs/adr/0066-structural-go-interfaces-in-stubs.md)): a Go class goes where a Go interface is expected whose methods it has, whichever packages declare them (`canvas.render(dc.renderTarget())`, a `bytes.Buffer` as a `flate.Reader`). A cast that Go refuses is an error that names the missing method; `This cast can never succeed` is gone for Go interfaces.
+- P-540: a defined Go integer, string or bool is a key of a map and an element of a set: `mutableMapOf<time.Month, String>()` is `map[time.Month]string`.
 - **Breaking** P-544 ([ADR-0065](docs/adr/0065-names-of-builder-functions.md)): a function whose last parameter is a function, beside a class of its name, is `BuildScene` in Go, and a member beside a property of its name `WithCannon` (was `Scene_2` / `Cannon_2` with a warning). `@GoName` wins; Go code that calls the old names has to follow.
 - P-541: `select` has a value (`val v = select { onReceive(a) { it }; onAfter(d) { -1 } }`; where the type cannot be inferred, `select<Int> { }`), `trySend` / `tryReceive` of a `Chan`, and `1.5.seconds` and the other durations of a `Double` (rounded as `kotlin.time`, NaN throws, saturating).
 - P-511: a `Sequence<Int>` is a `Sequence<Any>` (and `Sequence<Sq>` a `Sequence<Shape>`): a lazy adapter that converts each element.

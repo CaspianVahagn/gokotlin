@@ -1094,8 +1094,15 @@ object TypeMapper {
         }
     }
 
-    /** True for a non-null primitive that keeps Kotlin's `equals` as a Go map key (see [KEY_TYPES]). */
-    fun isKeyPrimitive(type: IrType): Boolean = fqName(type)?.let { it in KEY_TYPES } == true
+    /** True for a non-null primitive that keeps Kotlin's `equals` as a Go map key (see [KEY_TYPES]), or a defined Go type over one ([isGoScalarKey]). */
+    fun isKeyPrimitive(type: IrType): Boolean = fqName(type)?.let { it in KEY_TYPES } == true || isGoScalarKey(type)
+
+    /**
+     * P-540: true for a non-null defined Go integer, string or bool of a binding (`time.Month`, `reflect.Kind`, `fs.FileMode`): the Go type is the key (`map[time.Month]string`), its
+     * `==` is the one of the underlying value. Not a defined float (NaN, `-0.0`) and not a type with an `Equals` method of its own, which `rt.Equals` asks.
+     */
+    fun isGoScalarKey(type: IrType): Boolean =
+        !type.isMarkedNullable() && goClass(type) != null && gokotlin.backend.codegen.GoScalar.of(type)?.let { !it.isFloat && !it.hasMethod("Equals") } == true
 
     /**
      * The Go type of the key (or set element) [key]: the key struct of a data class (P-18, ADR-0024), else the type of the key itself. A data class that
@@ -1120,7 +1127,7 @@ object TypeMapper {
     fun isHashKey(key: IrType): Boolean {
         if (key.isMarkedNullable() || isTypeParam(key)) return false
         val fq = fqName(key)
-        if (fq != null && fq in KEY_TYPES) return false
+        if (isKeyPrimitive(key)) return false
         if (isEnum(key) || MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null || identityKey(key)) return false
         if (fq == "kotlin.Float" || fq == "kotlin.Double") return true
         if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
@@ -1181,7 +1188,7 @@ object TypeMapper {
         if (name !in MAP_TYPES && name !in SET_TYPES) return null
         val key = ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
         val kfq = fqName(key)
-        if (kfq != null && kfq in KEY_TYPES) return null
+        if (isKeyPrimitive(key)) return null
         if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
         // a type parameter is a `comparable` Go type parameter (P-129, Q219, [keyUses]); a call whose argument is a key struct is reported there
         if (isTypeParam(key) && !key.isMarkedNullable()) return null
@@ -1193,7 +1200,8 @@ object TypeMapper {
         if (identityKey(key)) return null
         if (isHashKey(key)) return null // stored by hashCode / equals (P-25)
         val what = if (name in SET_TYPES) "set element" else "map key"
-        val alternatives = "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)"
+        val goKey = goClass(key) != null && !key.isMarkedNullable()
+        val alternatives = if (goKey) "use a defined Go integer, string or bool type, or a value that names the key (its text, a number, a data class of them)" else "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)"
         val c = (key as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
         val why = when {
             key.isMarkedNullable() -> "a nullable key is a Go pointer, which Go compares by address"
@@ -1202,10 +1210,24 @@ object TypeMapper {
             c != null && userClass(key) != null -> "the class ${c.name} is open, abstract, sealed or an interface, so a subclass may define equals"
             isTuple(key) -> "a Pair or Triple key needs components that are Int, String, Char, Boolean, enums or value classes (no Float / Double, nullable or class component)"
             kfq == "kotlin.Float" || kfq == "kotlin.Double" -> "Go's == and Kotlin's equals differ for NaN and -0.0"
+            c != null && goClass(key) != null -> goKeyProblem(c, key)
             isMutableList(key) || isSliceView(key) || isSet(key) || isCollection(key) -> "a collection compares by structure in Kotlin, by identity or not at all in Go"
             else -> "only primitive integers, Char, Boolean, String, enums, value classes, data classes of such fields and plain classes (identity) keep Kotlin's equals as a Go map key"
         }
         return "$what type ${describe(key)}: $why; $alternatives"
+    }
+
+    /** P-540: why the Go class [c], the type [key], is no key of a Go map in Kotlin. */
+    private fun goKeyProblem(c: IrClass, key: IrType): String {
+        val scalar = gokotlin.backend.codegen.GoScalar.of(key)
+        return when {
+            scalar != null && scalar.isFloat -> "it is a Go float, whose == differs from Kotlin's equals for NaN and -0.0"
+            scalar != null -> "it has an Equals method of its own, which a Go map does not call"
+            GoStub.isContainer(c) -> "Go does not compare maps, slices and functions"
+            GoStub.isInterface(c) -> "a Go interface may hold a value that Go cannot compare"
+            GoStub.isValue(c) -> "only a defined Go integer, string or bool is a key yet"
+            else -> "Kotlin holds a Go struct as a pointer, which Go compares by address"
+        }
     }
 
     /**

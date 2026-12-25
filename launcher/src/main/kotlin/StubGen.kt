@@ -568,6 +568,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             body.addAll(floatConversions(t, scope))
             body.addAll(containerMembers(t, scope))
         }
+        val structural = structuralSupertypes(t, supers.map { it.second })
+        if (!isInterface) body.addAll(interfaceForms(t, structural.map { it.second }, superMethods, scope))
         if (t.kind == "struct") body.add("@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${stubEscape(t.name)}${typeArguments(t.typeParams)}")
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
@@ -575,7 +577,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val tokens = typeTokens(t.typeParams, typeRefsOf(t), HashMap())
         sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${stubPkgNameArgument(pkg.path, pkg.name)}${if (t.kind == "named") ", recv = \"value\"" else ""}${underlyingArgument(t)}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${stubEscape(t.name)}${typeParameters(t.typeParams)}")
-        if (supers.isNotEmpty()) sb.append(" : ").append(supers.joinToString(", ") { it.first })
+        val allSupers = (supers + structural).map { it.first }
+        if (allSupers.isNotEmpty()) sb.append(" : ").append(allSupers.joinToString(", "))
         if (body.isNotEmpty()) {
             sb.append(" {\n")
             for (i in body.indices) {
@@ -735,7 +738,8 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
      */
     fun supertypes(t: BindType): List<Pair<String, BindType>> {
         val byName = HashMap<String, Pair<String, BindType>>()
-        for (i in t.implements.map { it.iface } + index.interfacesSatisfiedBy(pkg.path + "." + t.name)) {
+        // P-540: the Kotlin value of a defined type that is no struct is the Go value, which does not have the methods with a pointer receiver (`json.RawMessage` is no `Unmarshaler`)
+        for (i in t.implements.filter { t.kind != "named" || !it.viaPointer }.map { it.iface } + index.interfacesSatisfiedBy(pkg.path + "." + t.name)) {
             val decl = index.type(i) ?: continue
             if (decl === t || decl.typeParams.isNotEmpty() || decl.kind != "interface" || decl.isEmptyInterface) continue
             if (t.kind == "interface" && decl.methods.size >= t.methods.size) continue
@@ -743,6 +747,91 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             byName[i] = Pair(stubQualified(ipkg, decl.name, pkg.path), decl)
         }
         return byName.keys.sortedWith { a, b -> a.compareTo(b) }.map { byName[it]!! }
+    }
+
+    /**
+     * P-540 (ADR-0066): the other bound interfaces that [t] satisfies, of packages that [t]'s package does not import and that do not import it (`bytes.Buffer` is a `flate.Reader`),
+     * as further Kotlin supertypes, sorted by their Go name. Which packages are bound together depends on the program, so these supertypes change nothing else that the program sees
+     * of [t]: its members keep their text (no `override`, their own parameter names and nullability, [interfaceForms]).
+     *
+     * An interface extends another one only when it has strictly more methods (no cycle) and every method of the other is a member of its own with the same Kotlin name and
+     * types: otherwise a Kotlin class that implements it would have to implement more, depending on what else is bound.
+     */
+    fun structuralSupertypes(t: BindType, known: List<BindType>): List<Pair<String, BindType>> {
+        val out = ArrayList<Pair<String, BindType>>()
+        for ((name, decl) in index.interfacesWithin(t)) {
+            // an interface of unexported methods only is `Any?` in Kotlin
+            if (decl === t || decl.isEmptyInterface || known.any { it === decl }) continue
+            if (t.kind == "interface" && (decl.methodSet.size >= t.methodSet.size || !sameMembers(t, decl))) continue
+            out.add(Pair(stubQualified(name.substring(0, name.lastIndexOf(".")), decl.name, pkg.path), decl))
+        }
+        return out
+    }
+
+    /** P-540: every method of the interface [other] is a member of the interface [t] with the same Kotlin name, parameter types and result. */
+    fun sameMembers(t: BindType, other: BindType): Boolean {
+        val own = interfaceShapes(t).map { it.second }
+        return interfaceShapes(other).all { it.second in own }
+    }
+
+    /** The methods of the interface [t] with their Kotlin form `name(types)result`; one without a Kotlin form is no member. */
+    fun interfaceShapes(t: BindType): List<Pair<BindMethod, String>> {
+        val scope = NameScope(RESERVED_MEMBERS)
+        val out = ArrayList<Pair<BindMethod, String>>()
+        for (m in t.methods) {
+            if (m.typeParams.isNotEmpty()) continue
+            val name = scope.claim(m.name, stubLowerCamel(m.name))
+            val sig = shape(m, true, m.nilParams) ?: continue
+            out.add(Pair(m, "$name(${sig.params})${sig.returns}"))
+        }
+        return out
+    }
+
+    /** The signature of [m] without the names of its parameters (`p0`, `p1`), which are no part of its Kotlin type; null when it has no Kotlin form. */
+    fun shape(m: BindMethod, received: Boolean, nilParams: Set<Int>): Signature? = try {
+        signature(Callable(m.name, m.doc, m.params.map { BindParam("", it.type) }, m.variadic, m.results), received, false, received && m.listed, false, nilParams)
+    } catch (e: Unmappable) {
+        null
+    }
+
+    /**
+     * P-540: the methods of the [structural] supertypes of the class [t] whose parameters have another Kotlin type than the member of [t] (an interface or pointer parameter is
+     * `Speaker?` where Kotlin calls and `Speaker` where Go does), in the form of the interface. Without a declaration the class would inherit that form as an overload that is more
+     * specific than its own member, and `dog::visit` would change its type with a package that is bound for something else; declared with a low priority it is never chosen.
+     */
+    fun interfaceForms(t: BindType, structural: List<BindType>, superMethods: Map<String, BindMethod>, scope: NameScope): List<String> {
+        if (structural.isEmpty()) return emptyList()
+        val declared = mutableSetOf<String>()
+        val receivers = HashMap<String, String>()
+        val vias = HashMap<String, String>()
+        fun own(m: BindMethod, recv: String, via: String) {
+            val name = kotlinName(m) ?: return
+            val overridden = superMethods[m.name]
+            val nilParams = if (overridden != null && overridden.params.size == m.params.size) m.nilParams + overridden.nilParams else m.nilParams
+            val sig = shape(m, recv == "interface" || overridden != null, nilParams) ?: return
+            declared.add("$name(${sig.params})")
+            receivers[m.name] = recv
+            vias[m.name] = via
+        }
+        for (m in t.methods) own(m, if (m.pointerRecv) "pointer" else "value", "")
+        for (p in promoted(t)) {
+            val pm = p.method ?: continue
+            own(pm, if (p.fromInterface) "interface" else if (pm.pointerRecv) "pointer" else "value", p.via)
+        }
+        val out = ArrayList<String>()
+        for (i in structural) for ((m, form) in interfaceShapes(i)) {
+            val recv = receivers[m.name] ?: continue
+            val name = form.substring(0, form.indexOf("("))
+            if (scope.claimOf(m.name) != name) continue
+            val sig = signature(Callable(m.name, m.doc, m.params, m.variadic, m.results), true, false, m.listed, false, m.nilParams)
+            if (!declared.add("$name(${shape(m, true, m.nilParams)!!.params})")) continue
+            out.add(
+                "/** [${stubEscape(name)}] in the form that the Go interface ${i.name} has it (P-540). */\n@kotlin.internal.LowPriorityInOverloadResolution\n" +
+                    annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = vias[m.name] ?: "", params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked) +
+                    "\npublic override fun ${stubEscape(name)}(${sig.params})${sig.returns}",
+            )
+        }
+        return out
     }
 
     /**
@@ -1246,7 +1335,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val name = top.claim(v.name, v.name)
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type))).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type), value = keyValue(v))).append('\n')
         val kt = type.substringAfterLast(".")
         if (v.type.kind != "basic") {
             sb.append("public external val ${stubEscape(name)}: $type")
@@ -1264,6 +1353,13 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             sb.append("public const val ${stubEscape(name)}: ${if (wide) wideKt else type} = ${literal(v.constValue, if (wide) wideKt else kt)}")
         }
         return sb.toString()
+    }
+
+    /** P-540: the value of a constant of a defined integer, string or bool type, which may be a map key; empty for any other constant. */
+    private fun keyValue(v: BindValue): String {
+        if (v.type.kind != "named") return ""
+        val u = index.type(v.type.pkg, v.type.name)?.underlying ?: return ""
+        return if (u.kind == "basic" && (u.name in INTEGER_TYPES || u.name == "string" || u.name == "bool")) v.constValue else ""
     }
 
     /** The Kotlin literal of a Go constant of the Kotlin type [kt]; a value that the type cannot hold is omitted. */
@@ -1365,7 +1461,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
     /** `@gokotlin.GoName(...)` with the arguments that are not the default. */
     fun annotation(
         name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "",
-        returns: String = "", typeParams: String = "", nonNull: String = "",
+        returns: String = "", typeParams: String = "", nonNull: String = "", value: String = "",
     ): String {
         val args = ArrayList<String>()
         if (name.isNotEmpty()) args.add("name = ${kotlinString(name)}")
@@ -1379,6 +1475,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (returns.isNotEmpty()) args.add("returns = ${kotlinString(returns)}")
         if (typeParams.isNotEmpty()) args.add("typeParams = ${kotlinString(typeParams)}")
         if (nonNull.isNotEmpty()) args.add("nonNull = ${kotlinString(nonNull)}")
+        if (value.isNotEmpty()) args.add("value = ${kotlinString(value)}")
         return "@gokotlin.GoName(${args.joinToString(", ")})"
     }
 }

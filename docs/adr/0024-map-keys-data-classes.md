@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (P-18, Q11, Q67, Q73). Amended 2026-12-08: the keys reported below (lists, custom `equals`, data classes with a List / Double / nullable field, open classes, `Double`, `Pair` with any component) are stored in `rt.HashMap` / `rt.HashSet` since P-25, [ADR-0043](0043-hash-bucket-map.md); only nullable, array and `Set` / `Map` / `MutableList` keys are still reported.
+Accepted (P-18, Q11, Q67, Q73). Amended 2026-12-08: the keys reported below (lists, custom `equals`, data classes with a List / Double / nullable field, open classes, `Double`, `Pair` with any component) are stored in `rt.HashMap` / `rt.HashSet` since P-25, [ADR-0043](0043-hash-bucket-map.md); only nullable, array and `Set` / `Map` / `MutableList` keys are still reported. Amended 2026-12-25 (P-540): a defined Go integer, string or bool of a binding (`time.Month`) is a key itself (`map[time.Month]string`), also as a field of a key struct. Not a key: a defined Go float (NaN, `-0.0`), a type with an `Equals` method of its own, a Go struct (held as a pointer), interface, map, slice or func.
 
 ## Date
 

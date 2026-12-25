@@ -211,6 +211,19 @@
           "iface": "io.Writer",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Cap()(int)",
+        "Grow(int)",
+        "Len()(int)",
+        "Reset()",
+        "String()(string)",
+        "Write([]uint8)(int,error)",
+        "WriteByte(uint8)(error)",
+        "WriteRune(int32)(int,error)",
+        "WriteString(string)(int,error)",
+        "strings.copyCheck()",
+        "strings.grow(int)"
       ]
     },
     {
@@ -527,6 +540,19 @@
           "iface": "io.WriterTo",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Len()(int)",
+        "Read([]uint8)(int,error)",
+        "ReadAt([]uint8,int64)(int,error)",
+        "ReadByte()(uint8,error)",
+        "ReadRune()(int32,int,error)",
+        "Reset(string)",
+        "Seek(int64,int)(int64,error)",
+        "Size()(int64)",
+        "UnreadByte()(error)",
+        "UnreadRune()(error)",
+        "WriteTo(io.Writer)(int64,error)"
       ]
     },
     {
@@ -597,6 +623,12 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Replace(string)(string)",
+        "WriteString(io.Writer,string)(int,error)",
+        "strings.build()(strings.replacer)",
+        "strings.buildOnce()"
       ]
     }
   ],

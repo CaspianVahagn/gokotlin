@@ -47,6 +47,12 @@ type Type struct {
 	// those packages cannot name the interface, so their own Implements data
 	// does not have it (P-66).
 	ImplementedBy []string `json:"implementedBy,omitempty"`
+	// MethodSet is the method set of the type as a Kotlin value has it (of *T for a
+	// struct), one line of text per method, sorted; the text is the identity of the
+	// method in Go (P-540). A type satisfies an interface of any package when it has
+	// all lines of the interface's MethodSet: packages that do not import each other
+	// are compared by the stub generator. Absent for a constraint and a generic interface.
+	MethodSet []string `json:"methodSet,omitempty"`
 }
 
 // Field is a struct field.

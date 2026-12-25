@@ -291,6 +291,20 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "CloseIdleConnections()",
+        "Do(*net/http.Request)(*net/http.Response,error)",
+        "Get(string)(*net/http.Response,error)",
+        "Head(string)(*net/http.Response,error)",
+        "Post(string,string,io.Reader)(*net/http.Response,error)",
+        "PostForm(string,net/url.Values)(*net/http.Response,error)",
+        "net/http.checkRedirect(*net/http.Request,[]*net/http.Request)(error)",
+        "net/http.deadline()(time.Time)",
+        "net/http.do(*net/http.Request)(*net/http.Response,error)",
+        "net/http.makeHeadersCopier(*net/http.Request)(func(*net/http.Request,bool,bool))",
+        "net/http.send(*net/http.Request,time.Time)(*net/http.Response,func()(bool),error)",
+        "net/http.transport()(net/http.RoundTripper)"
       ]
     },
     {
@@ -455,6 +469,18 @@
           "iface": "net/http.RoundTripper",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Available()(int)",
+        "Close()(error)",
+        "Err()(error)",
+        "InFlight()(int)",
+        "Release()",
+        "Reserve()(error)",
+        "RoundTrip(*net/http.Request)(*net/http.Response,error)",
+        "SetStateHook(func(*net/http.ClientConn))",
+        "net/http.maybeRunStateHook()",
+        "net/http.shouldRunStateHook(bool)(func(*net/http.ClientConn))"
       ]
     },
     {
@@ -484,6 +510,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "CloseNotify()(<-chan(bool))"
       ]
     },
     {
@@ -515,6 +544,9 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "String()(string)"
       ]
     },
     {
@@ -677,6 +709,10 @@
           "iface": "fmt.Stringer",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "String()(string)",
+        "Valid()(error)"
       ]
     },
     {
@@ -755,6 +791,10 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Cookies(*net/url.URL)([]*net/http.Cookie)",
+        "SetCookies(*net/url.URL,[]*net/http.Cookie)"
       ]
     },
     {
@@ -871,6 +911,14 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "AddInsecureBypassPattern(string)",
+        "AddTrustedOrigin(string)(error)",
+        "Check(*net/http.Request)(error)",
+        "Handler(net/http.Handler)(net/http.Handler)",
+        "SetDenyHandler(net/http.Handler)",
+        "net/http.isRequestExempt(*net/http.Request)(bool)"
       ]
     },
     {
@@ -920,6 +968,9 @@
           "iface": "net/http.FileSystem",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Open(string)(net/http.File,error)"
       ]
     },
     {
@@ -1120,6 +1171,13 @@
       ],
       "implementedBy": [
         "os.File"
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "Read([]uint8)(int,error)",
+        "Readdir(int)([]io/fs.FileInfo,error)",
+        "Seek(int64,int)(int64,error)",
+        "Stat()(io/fs.FileInfo,error)"
       ]
     },
     {
@@ -1161,6 +1219,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Open(string)(net/http.File,error)"
       ]
     },
     {
@@ -1177,6 +1238,9 @@
           "variadic": false,
           "doc": "Flush sends any buffered data to the client.\n"
         }
+      ],
+      "methodSet": [
+        "Flush()"
       ]
     },
     {
@@ -1327,6 +1391,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "ServeHTTP(net/http.ResponseWriter,*net/http.Request)"
       ]
     },
     {
@@ -1391,6 +1458,9 @@
           "iface": "net/http.Handler",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "ServeHTTP(net/http.ResponseWriter,*net/http.Request)"
       ]
     },
     {
@@ -1602,6 +1672,21 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Add(string,string)",
+        "Clone()(net/http.Header)",
+        "Del(string)",
+        "Get(string)(string)",
+        "Set(string,string)",
+        "Values(string)([]string)",
+        "Write(io.Writer)(error)",
+        "WriteSubset(io.Writer,map[string]bool)(error)",
+        "net/http.get(string)(string)",
+        "net/http.has(string)(bool)",
+        "net/http.sortedKeyValues(map[string]bool)([]net/http.keyValues,*net/http.headerSorter)",
+        "net/http.write(io.Writer,*net/http/httptrace.ClientTrace)(error)",
+        "net/http.writeSubset(io.Writer,map[string]bool,*net/http/httptrace.ClientTrace)(error)"
       ]
     },
     {
@@ -1646,6 +1731,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Hijack()(net.Conn,*bufio.ReadWriter,error)"
       ]
     },
     {
@@ -1677,6 +1765,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Error()(string)"
       ]
     },
     {
@@ -1732,6 +1823,10 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Error()(string)",
+        "Is(error)(bool)"
       ]
     },
     {
@@ -1849,6 +1944,19 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "HTTP1()(bool)",
+        "HTTP2()(bool)",
+        "SetHTTP1(bool)",
+        "SetHTTP2(bool)",
+        "SetUnencryptedHTTP2(bool)",
+        "String()(string)",
+        "UnencryptedHTTP2()(bool)",
+        "net/http.empty()(bool)",
+        "net/http.http3()(bool)",
+        "net/http.setBit(uint8,bool)",
+        "net/http.setHTTP3(bool)"
       ]
     },
     {
@@ -1918,6 +2026,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Push(string,*net/http.PushOptions)(error)"
       ]
     },
     {
@@ -2691,6 +2802,41 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "AddCookie(*net/http.Cookie)",
+        "BasicAuth()(string,string,bool)",
+        "Clone(context.Context)(*net/http.Request)",
+        "Context()(context.Context)",
+        "Cookie(string)(*net/http.Cookie,error)",
+        "Cookies()([]*net/http.Cookie)",
+        "CookiesNamed(string)([]*net/http.Cookie)",
+        "FormFile(string)(mime/multipart.File,*mime/multipart.FileHeader,error)",
+        "FormValue(string)(string)",
+        "MultipartReader()(*mime/multipart.Reader,error)",
+        "ParseForm()(error)",
+        "ParseMultipartForm(int64)(error)",
+        "PathValue(string)(string)",
+        "PostFormValue(string)(string)",
+        "ProtoAtLeast(int,int)(bool)",
+        "Referer()(string)",
+        "SetBasicAuth(string,string)",
+        "SetPathValue(string,string)",
+        "UserAgent()(string)",
+        "WithContext(context.Context)(*net/http.Request)",
+        "Write(io.Writer)(error)",
+        "WriteProxy(io.Writer)(error)",
+        "net/http.closeBody()(error)",
+        "net/http.expectsContinue()(bool)",
+        "net/http.isH2Upgrade()(bool)",
+        "net/http.isReplayable()(bool)",
+        "net/http.multipartReader(bool)(*mime/multipart.Reader,error)",
+        "net/http.outgoingLength()(int64)",
+        "net/http.patIndex(string)(int)",
+        "net/http.requiresHTTP1()(bool)",
+        "net/http.wantsClose()(bool)",
+        "net/http.wantsHttp10KeepAlive()(bool)",
+        "net/http.write(io.Writer,bool,net/http.Header,func()(bool))(error)"
       ]
     },
     {
@@ -2930,6 +3076,15 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Cookies()([]*net/http.Cookie)",
+        "Location()(*net/url.URL,error)",
+        "ProtoAtLeast(int,int)(bool)",
+        "Write(io.Writer)(error)",
+        "net/http.bodyIsWritable()(bool)",
+        "net/http.closeBody()",
+        "net/http.isProtocolSwitch()(bool)"
       ]
     },
     {
@@ -3057,6 +3212,13 @@
           "iface": "net/http.Hijacker",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "EnableFullDuplex()(error)",
+        "Flush()(error)",
+        "Hijack()(net.Conn,*bufio.ReadWriter,error)",
+        "SetReadDeadline(time.Time)(error)",
+        "SetWriteDeadline(time.Time)(error)"
       ]
     },
     {
@@ -3138,6 +3300,11 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Header()(net/http.Header)",
+        "Write([]uint8)(int,error)",
+        "WriteHeader(int)"
       ]
     },
     {
@@ -3187,6 +3354,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "RoundTrip(*net/http.Request)(*net/http.Response,error)"
       ]
     },
     {
@@ -3337,6 +3507,17 @@
           "iface": "net/http.Handler",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Handle(string,net/http.Handler)",
+        "HandleFunc(string,func(net/http.ResponseWriter,*net/http.Request))",
+        "Handler(*net/http.Request)(net/http.Handler,string)",
+        "ServeHTTP(net/http.ResponseWriter,*net/http.Request)",
+        "net/http.findHandler(*net/http.Request)(net/http.Handler,string,*net/http.pattern,[]string)",
+        "net/http.matchOrRedirect(string,string,string,*net/url.URL)(*net/http.routingNode,[]string,*net/url.URL)",
+        "net/http.matchingMethods(string,string)([]string)",
+        "net/http.register(string,net/http.Handler)",
+        "net/http.registerErr(string,net/http.Handler)(error)"
       ]
     },
     {
@@ -3797,6 +3978,40 @@
           "iface": "io.Closer",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "ListenAndServe()(error)",
+        "ListenAndServeTLS(string,string)(error)",
+        "RegisterOnShutdown(func())",
+        "Serve(net.Listener)(error)",
+        "ServeTLS(net.Listener,string,string)(error)",
+        "SetKeepAlivesEnabled(bool)",
+        "Shutdown(context.Context)(error)",
+        "net/http.closeIdleConns()(bool)",
+        "net/http.closeListenersLocked()(error)",
+        "net/http.configureHTTP2()",
+        "net/http.doKeepAlives()(bool)",
+        "net/http.idleTimeout()(time.Duration)",
+        "net/http.initialReadLimitSize()(int64)",
+        "net/http.logf(string,...interface{})",
+        "net/http.maxHeaderBytes()(int)",
+        "net/http.maxHeaderValueCount()(int)",
+        "net/http.newConn(net.Conn)(*net/http.conn)",
+        "net/http.onceSetNextProtoDefaults()",
+        "net/http.onceSetNextProtoDefaults_Serve()",
+        "net/http.protocols()(net/http.Protocols)",
+        "net/http.readHeaderTimeout()(time.Duration)",
+        "net/http.serveHTTP2Conn(context.Context,net.Conn,net/http.Handler,bool,*net/http.Request,[]uint8)",
+        "net/http.setHTTP2Config(net/http.http2ExternalServerConfig)",
+        "net/http.setupHTTP2_Serve()(error)",
+        "net/http.setupHTTP2_ServeTLS()(error)",
+        "net/http.setupTLSConfig(string,string,[]string)(*crypto/tls.Config,error)",
+        "net/http.shouldConfigureHTTP2ForServe()(bool)",
+        "net/http.shuttingDown()(bool)",
+        "net/http.tlsHandshakeTimeout()(time.Duration)",
+        "net/http.trackConn(*net/http.conn,bool)",
+        "net/http.trackListener(*net.Listener,bool)(bool)"
       ]
     },
     {
@@ -4492,6 +4707,45 @@
           "iface": "net/http.RoundTripper",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "CancelRequest(*net/http.Request)",
+        "Clone()(*net/http.Transport)",
+        "CloseIdleConnections()",
+        "NewClientConn(context.Context,string,string)(*net/http.ClientConn,error)",
+        "RegisterProtocol(string,net/http.RoundTripper)",
+        "RoundTrip(*net/http.Request)(*net/http.Response,error)",
+        "net/http.alternateRoundTripper(*net/http.Request)(net/http.RoundTripper)",
+        "net/http.configureHTTP2(net/http.Protocols)",
+        "net/http.connectMethodForRequest(*net/http.transportRequest)(net/http.connectMethod,error)",
+        "net/http.customDialTLS(context.Context,string,string)(net.Conn,error)",
+        "net/http.decConnsPerHost(net/http.connectMethodKey)",
+        "net/http.dial(context.Context,string,string)(net.Conn,error)",
+        "net/http.dialConn(context.Context,net/http.connectMethod,bool,func())(*net/http.persistConn,error)",
+        "net/http.dialConnFor(*net/http.wantConn)",
+        "net/http.getConn(*net/http.transportRequest,net/http.connectMethod)(*net/http.persistConn,error)",
+        "net/http.hasCustomTLSDialer()(bool)",
+        "net/http.http2AddConn(string,string,net.Conn)(net/http.RoundTripper,error)",
+        "net/http.http2ExternalDial(context.Context,net/http.connectMethod)(net/http.RoundTripper,error)",
+        "net/http.http2NewClientConn(net.Conn,func())(net/http.genericClientConn,error)",
+        "net/http.http2NewClientConnFromContext(context.Context)(*net/http.ClientConn,error)",
+        "net/http.maxHeaderResponseSize()(int64)",
+        "net/http.maxIdleConnsPerHost()(int)",
+        "net/http.onceSetNextProtoDefaults()",
+        "net/http.prepareTransportCancel(*net/http.Request,context.CancelCauseFunc)(context.CancelCauseFunc)",
+        "net/http.protocols()(net/http.Protocols)",
+        "net/http.putOrCloseIdleConn(*net/http.persistConn)",
+        "net/http.queueForDial(*net/http.wantConn)",
+        "net/http.queueForIdleConn(*net/http.wantConn)(bool)",
+        "net/http.readBufferSize()(int)",
+        "net/http.registerProtocol(string,net/http.RoundTripper)(error)",
+        "net/http.removeIdleConn(*net/http.persistConn)(bool)",
+        "net/http.removeIdleConnLocked(*net/http.persistConn)(bool)",
+        "net/http.roundTrip(*net/http.Request)(*net/http.Response,error)",
+        "net/http.startDialConnForLocked(*net/http.wantConn)",
+        "net/http.tryPutIdleConn(*net/http.persistConn)(error)",
+        "net/http.useRegisteredProtocol(*net/http.Request)(bool)",
+        "net/http.writeBufferSize()(int)"
       ]
     }
   ],

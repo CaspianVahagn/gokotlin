@@ -66,6 +66,8 @@ class StubGeneratorTest {
     private fun const(name: String, type: String, value: String, doc: String = "") = """{"name":"$name","kind":"const","type":$type,"constValue":${q(value)},"doc":${q(doc)}}"""
     private fun variable(name: String, type: String) = """{"name":"$name","kind":"var","type":$type}"""
     private fun impl(iface: String) = """{"iface":"$iface","viaPointer":false}"""
+    /** The type declaration [type] with the lines [lines] of `methodSet` (P-540), as bind writes them. */
+    private fun methodSet(type: String, vararg lines: String) = type.dropLast(1) + ""","methodSet":[${lines.joinToString(",") { q(it) }}]}"""
     private fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
 
     private fun pkg(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std") =
@@ -1351,5 +1353,73 @@ class StubGeneratorTest {
         val (code, err) = NativeStubs.refusal(pkg("p").replace("\"schemaVersion\":1", "\"schemaVersion\":2"), dir)
         assertEquals(1, code, err)
         assertTrue(err.contains("schema version 2"), err)
+    }
+
+    // ------------------------------------------------------------ interfaces of packages that do not import each other (P-540, ADR-0066)
+
+    private val speak = method("Speak", results = p("", string))
+    private val ptrSpeak = method("Speak", results = p("", string), ptrRecv = true)
+    private val speaker = methodSet(iface("Speaker", methods = speak), "Speak()(string)")
+
+    @Test fun `P-540 a class has the interfaces of other packages whose methods it has, in the order of their names and whatever the order of the files`() {
+        val dog = pkg("shapes", types = methodSet(struct("Dog", methods = ptrSpeak), "Speak()(string)", "Write([]uint8)(int,error)") + "," + methodSet(struct("Mute"), "Hum()"))
+        val draw = pkg("draw", types = speaker)
+        val apart = pkg("apart", types = speaker)
+        val files = gen(dog, draw, apart)
+        assertHas(files.getValue("go/shapes.kt"), "class Dog : go.apart.Speaker, go.draw.Speaker {", "    public fun speak(): String\n")
+        assertLacks(files.getValue("go/shapes.kt"), "override", "class Mute :")
+        assertEquals(files, gen(apart, draw, dog).toSortedMap())
+        // the same class without the other packages: no other member, only no supertype
+        assertEquals(files.getValue("go/shapes.kt").replace(" : go.apart.Speaker, go.draw.Speaker", ""), gen(dog).getValue("go/shapes.kt"))
+    }
+
+    @Test fun `P-540 a pointer method of a defined type, a sealed, a generic and an empty interface give no supertype`() {
+        val text = gen(
+            pkg("shapes", types = methodSet(namedType("Level", int, methods = ptrSpeak + "," + method("Hum")), "Hum()") + "," + methodSet(struct("Dog", methods = ptrSpeak), "Speak()(string)", "shapes.seal()")),
+            pkg(
+                "draw",
+                types = speaker + "," + methodSet(iface("Sealed", methods = speak), "Speak()(string)", "draw.seal()") + "," + iface("Any") + "," +
+                    methodSet(iface("Hidden"), "shapes.seal()") + "," + iface("Generic", methods = speak),
+            ),
+        ).getValue("go/shapes.kt")
+        assertHas(text, "class Level {", "class Dog : go.draw.Speaker {")
+    }
+
+    @Test fun `P-540 an implementation by pointer that bind names is no supertype of a defined type, which Kotlin holds as the value`() {
+        val byPointer = """{"iface":"p.Speaker","viaPointer":true}"""
+        val text = one("p", types = speaker + "," + namedType("Level", int, methods = ptrSpeak, impl = byPointer) + "," + struct("Dog", methods = ptrSpeak, impl = byPointer))
+        assertHas(text, "class Level {", "class Dog : Speaker {")
+    }
+
+    @Test fun `P-540 an interface extends one of another package with fewer methods, never one with the same methods`() {
+        val loud = methodSet(iface("Loud", methods = method("Shout") + "," + speak), "Shout()", "Speak()(string)")
+        val files = gen(pkg("a", types = loud), pkg("b", types = speaker), pkg("c", types = speaker))
+        assertHas(files.getValue("go/a.kt"), "interface Loud : go.b.Speaker, go.c.Speaker {")
+        assertHas(files.getValue("go/b.kt"), "interface Speaker {")
+        assertHas(files.getValue("go/c.kt"), "interface Speaker {")
+    }
+
+    @Test fun `P-540 a method that the interface has with nullable parameters keeps the member of the class first`() {
+        val pen = pkg("base", types = struct("Pen"))
+        val visit = "Visit(*base.Pen)()"
+        val params = p("p", ptr(named("Pen", "base")))
+        val dog = pkg("shapes", types = methodSet(struct("Dog", methods = method("Visit", params = params, ptrRecv = true)), visit))
+        val visitor = pkg("far", types = methodSet(iface("Visitor", methods = method("Visit", params = params)), visit))
+        val alone = gen(pen, dog).getValue("go/shapes.kt")
+        val text = gen(pen, dog, visitor).getValue("go/shapes.kt")
+        assertHas(alone, "    public fun visit(p: go.base.Pen?)\n")
+        assertHas(text, "class Dog : go.far.Visitor {", "    public fun visit(p: go.base.Pen?)\n")
+        assertTrue(Regex("@kotlin.internal.LowPriorityInOverloadResolution\\n.*\\n    public override fun visit\\(p: go.base.Pen\\)").containsMatchIn(text), text)
+        assertLacks(alone, "LowPriorityInOverloadResolution")
+    }
+
+    @Test fun `P-540 a constant of a defined integer, string or bool type names its value, one of any other type does not`() {
+        val text = one(
+            "p",
+            types = namedType("Level", int) + "," + namedType("Weight", basic("float64")),
+            values = const("High", named("Level", "p"), "1") + "," + const("Heavy", named("Weight", "p"), "1.5") + "," + const("Size", int, "3") + "," + variable("Now", named("Level", "p")),
+        )
+        assertHas(text, "name = \"High\", pkg = \"p\", value = \"1\")")
+        assertLacks(text, "value = \"1.5\"", "value = \"3\"")
     }
 }

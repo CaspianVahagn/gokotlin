@@ -1,0 +1,3 @@
+go_class_as_go_iface_unsupported.kt:9:13: error: `as go.io.Seeker` of a go.bytes.Buffer: Go's bytes.Buffer does not implement io.Seeker: the method Seek is missing
+go_class_as_go_iface_unsupported.kt:10:13: error: `as? go.io.Seeker` of a go.bytes.Buffer: Go's bytes.Buffer does not implement io.Seeker: the method Seek is missing
+go_class_as_go_iface_unsupported.kt:11:13: error: `as go.encoding.TextUnmarshaler` of a go.log.slog.Level: Go's log/slog.Level does not implement encoding.TextUnmarshaler: its method UnmarshalText has a pointer receiver
