@@ -48,17 +48,61 @@ func NewSub() *Sub {
 	return s
 }
 
+//line App.kt:7:1
+type Poke struct {
+	Xs []int
+}
+
+//line App.kt:7:11
+func NewPoke(xs []int) *Poke {
+//line App.kt:7:11
+	return &Poke{Xs: xs}
+}
+
+//line App.kt:7:57
+func (p *Poke) Iterator() rt.Iterator[int] {
+//line App.kt:7:89
+	p.Xs[0] = 50
+//line App.kt:7:101
+	return NewSingle()
+}
+
 //line App.kt:8:1
+type Single struct {
+	done bool
+}
+
+//line App.kt:8:1
+func NewSingle() *Single {
+//line App.kt:8:1
+	return &Single{done: false}
+}
+
+//line App.kt:8:67
+func (s *Single) HasNext() bool {
+//line App.kt:8:88
+	return !s.done
+}
+
+//line App.kt:8:99
+func (s *Single) Next() int {
+//line App.kt:8:117
+	s.done = true
+//line App.kt:8:130
+	return 1
+}
+
+//line App.kt:10:1
 func main() {
-//line App.kt:8:1
+//line App.kt:10:1
 	defer rt.Uncaught()
 	a := []int{1, 2, 3}
 	sinks := []lib.Sink{lib.NewFirst(), lib.Hidden(), NewMine(), NewSub(), lib.NewThrough(NewMine())}
 	for _, s := range sinks {
-//line App.kt:11:22
+//line App.kt:13:22
 		fmt.Println(strconv.Itoa(s.Put(slices.Clone(a)...)) + " " + strconv.Itoa(lib.Onto(s, a)) + " " + rt.ToString(append([]int{}, a...)))
 	}
-//line App.kt:12:5
+//line App.kt:14:5
 	fmt.Println(strconv.Itoa(NewSub().Put(slices.Clone(a)...)) + " " + strconv.Itoa(NewMine().Put(slices.Clone(a)...)) + " " + strconv.Itoa(lib.NewThrough(lib.NewFirst()).Put(slices.Clone(a)...)) + " " + rt.ToString(append([]int{}, a...)))
 	k := lib.NewKept(slices.Clone(a)...)
 	fmt.Println(strconv.Itoa(lib.Wipe(slices.Clone(a)...)) + " " + strconv.Itoa(lib.Size(a...)) + " " + strconv.Itoa(lib.NewReads().Total(a...)) + " " + rt.ToString(append([]int{}, a...)))
@@ -66,4 +110,6 @@ func main() {
 	fmt.Println(rt.ToString(append([]int{}, k.Xs...)))
 	s := []string{"x", "y"}
 	fmt.Println(lib.NewRow(s, "-").Text)
+	fmt.Println(lib.Drain(NewPoke(a), slices.Clone(a)...))
+	fmt.Println(rt.ToString(append([]int{}, a...)))
 }

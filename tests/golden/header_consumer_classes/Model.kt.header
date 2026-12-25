@@ -84,7 +84,7 @@ typealias Mapper = (Int) -> Int
 @gokotlin.internal.GoHeaderNames("type=Marker", "new=NewMarker") annotation class Marker(@gokotlin.internal.GoHeaderNames("field=Why") val why: String)
 
 // a vararg that the program spreads a Go slice into: the library's function makes a nil one empty itself (P-325)
-@gokotlin.internal.GoHeaderNames("func=CountBytes") fun countBytes(vararg bs: Byte): Int
+@gokotlin.internal.GoHeaderNames("func=CountBytes", "quiet=bs") fun countBytes(vararg bs: Byte): Int
 
 // a library function with an effect, called by a companion initialiser of the program: the companion is lazy (its initialiser runs on first use)
 @gokotlin.internal.GoHeaderNames("func=Loud") fun loud(x: Int): Int

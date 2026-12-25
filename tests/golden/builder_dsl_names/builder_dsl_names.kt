@@ -1,4 +1,4 @@
-// NG-004 (P-446): the usual builder DSL compiles without a warning: the inline builders yield the name (ADR-0047), no Go code calls them
+// NG-004 (P-446, P-544): the usual builder DSL compiles without a warning: a builder is `BuildX` beside a class, `WithX` beside a property (ADR-0065)
 class Options(val port: Int, val maxPayload: Int)
 
 class LimitsBuilder {

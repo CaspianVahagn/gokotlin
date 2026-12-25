@@ -1345,6 +1345,10 @@ class GoCalls(private val host: ClassHost) {
         if (n >= 2 && (conv.any { it.isNotEmpty() } || stub.nonNull.isNotEmpty() || tupleParts(c, stub)?.any { GoNilReads.nilShaped(it) } == true)) {
             return convertedTuple(c, stub, goCall)
         }
+        // P-545: the explicit type arguments of the tuple where Go would infer a named type from the results (`context.CancelFunc` for a `() -> Unit`): a
+        // `*rt.Pair[context.Context, context.CancelFunc]` is no `*rt.Pair[context.Context, func()]`, the single values are assignable
+        val targs = if (n >= 2) namedResultTypes(c, stub) else emptyList()
+        fun tuple(name: String) = Call(Selector(rt(), name), listOf(goCall), targs = targs, pos = p)
         if (stub.asResult) {
             val token = conv.firstOrNull().orEmpty()
             // P-346 (Q799): the success value of a non-null slice or map type is never nil (`getOrNull()` would read it as null)
@@ -1359,20 +1363,30 @@ class GoCalls(private val host: ClassHost) {
                 n == 1 -> when (token) { "" -> plain; "bytes" -> "ResultOfBytes"; "val" -> "ResultOfPtr"; else -> { host.unsupported(c, "fResult of the Go ${stub.name} with the result conversion '$token' (S5-07 follow-up)"); return null } }
                 else -> "ResultOf$n"
             }
-            return rtCall(helper, goCall, pos = p)
+            return tuple(helper)
         }
         // P-304: the func value that Go returns, as it is (no reader)
         val keep = raw && n == 1 && conv.firstOrNull().orEmpty().startsWith("fn:")
         if (stub.error) {
-            val value = when (n) { 0 -> rtCall("Check", goCall, pos = p); 1 -> rtCall("Must", goCall, pos = p); else -> rtCall("Must$n", goCall, pos = p) }
+            val value = when (n) { 0 -> rtCall("Check", goCall, pos = p); 1 -> rtCall("Must", goCall, pos = p); else -> tuple("Must$n") }
             return if (n == 1) (if (keep) nonNull(value, 0, callee, stub, p) else convertResult(nonNull(value, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)) else value
         }
         return when (n) {
             0 -> goCall
             1 -> if (keep) nonNull(goCall, 0, callee, stub, p) else convertResult(nonNull(goCall, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)
-            2 -> rtCall("MakePair", goCall, pos = p)
-            else -> rtCall("MakeTriple", goCall, pos = p)
+            2 -> tuple("MakePair")
+            else -> tuple("MakeTriple")
         }
+    }
+
+    /**
+     * P-545: the Go types of the tuple that the call [c] gives, when one of its values is a function or a channel, whose Go result can be a named type
+     * (`context.CancelFunc`); empty otherwise, where Go's inference gives the declared types.
+     */
+    private fun namedResultTypes(c: IrCall, stub: GoStub): List<GoType> {
+        val parts = tupleParts(c, stub) ?: return emptyList()
+        if (parts.none { FuncTypes.isFunctionType(it) || TypeMapper.isChan(it) }) return emptyList()
+        return parts.map { host.goType(c, it) ?: return emptyList() }
     }
 }
 

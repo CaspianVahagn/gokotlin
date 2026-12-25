@@ -10,7 +10,7 @@ import (
 )
 
 //line name_clash_type_function.kt:4:1
-func Pipeline_2(name string, block func(*PipelineBuilder)) *Pipeline {
+func BuildPipeline(name string, block func(*PipelineBuilder)) *Pipeline {
 	b := NewPipelineBuilder(name)
 	block(b)
 	return b.Build()
@@ -57,7 +57,7 @@ func NewPipelineBuilder(name string) *PipelineBuilder {
 }
 
 //line name_clash_type_function.kt:18:5
-func (p *PipelineBuilder) Settings_2(block func(*Settings)) {
+func (p *PipelineBuilder) WithSettings(block func(*Settings)) {
 	block(p.Settings)
 }
 
@@ -98,10 +98,10 @@ func NewCounter(n int) *Counter {
 func main() {
 //line name_clash_type_function.kt:41:1
 	defer rt.Uncaught()
-	p := Pipeline_2("build", func(this *PipelineBuilder) {
+	p := BuildPipeline("build", func(this *PipelineBuilder) {
 		this.Stage("compile")
 		this.Stage("test")
-		this.Settings_2(func(_this1 *Settings) {
+		this.WithSettings(func(_this1 *Settings) {
 //line name_clash_type_function.kt:45:20
 			_this1.Retries = 3
 		})

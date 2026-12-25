@@ -226,7 +226,8 @@ class IrToGo(
      * function (P-230, [defaultHelpers] of the compile's [GoktContext]). P-198c: `gofilled=X` for a class whose instances Go may fill ([GoNilReads.isFilled]: the library's code
      * gives one to Go, or it has struct tags), which a program reads as Go values; `array=<n>` for a property whose Go type is an array of n elements
      * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library. P-507: `writes=xs` for a function or constructor whose body writes to its
-     * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy.
+     * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy; `quiet=xs`
+     * (P-521) for one whose body runs nothing that may write such an array.
      */
     fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
         val names = naming ?: return emptyList()
@@ -235,6 +236,7 @@ class IrToGo(
         if (d is org.jetbrains.kotlin.ir.declarations.IrProperty) d.backingField?.let { fixedArrays?.field(it) }?.let { out += "array=${it.size}" }
         if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }
+        if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.quietParameter(d)?.let { out += "${VarargWrites.QUIET_ROLE}=$it" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
@@ -290,7 +292,7 @@ class IrToGo(
             erasedClasses = erased
             needed.keyClasses += keyClasses.map(VariantDemand::name)
             needed.erasedClasses += erased.map(VariantDemand::name)
-            val varargs = VarargWrites(userFiles, header, openWorld = library != null || exportCheck || userFiles.none(::hasMain), otherSelections = otherSelections?.varargWrites.orEmpty())
+            val varargs = VarargWrites(userFiles, header, openWorld = library != null || exportCheck || userFiles.none(::hasMain), otherSelections = otherSelections?.varargWrites.orEmpty(), variants = variantDemand != null)
             varargWrites = varargs
             for (p in defaultHelpers.keys) (p.parent as? IrFunction)?.let { needed.defaults += VariantDemand.default(it, it.parameters.indexOf(p)) }
             if (header != null) {
@@ -681,7 +683,7 @@ class IrToGo(
             TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
                 ?: run {
                     if (FuncTypes.isSuspendReference(t)) unsuspendedReference(e, "")
-                    else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}")
+                    else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: if (t.isMarkedNullable() && TypeMapper.fqName(t.makeNotNull()) == "kotlin.Unit") "a value of type `Unit?` (write an `if`: `if (x != null) f(x) else g()` for `x?.let { f(it) } ?: g()`)" else "type ${TypeMapper.describe(t)}")
                     null
                 }
 
@@ -5813,7 +5815,7 @@ class IrToGo(
             // `Map<List<Int?>, V>`) is converted as any argument is; a lookup that `rt` answers by equality takes it as it is
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && !looksUpByEquality(at, callee) &&
                 param.type.substitute(substitution(at, callee)).let { to ->
-                    listWidens(a.type, to) || mapWidens(a.type, to) || setWidens(a.type, to) || mutableListWidens(a.type, to) || funcWidens(a.type, to) ||
+                    listWidens(a.type, to) || mapWidens(a.type, to) || setWidens(a.type, to) || mutableListWidens(a.type, to) || funcWidens(a.type, to) || sequenceWidens(a.type, to) ||
                         TypeMapper.isTuple(to) && TypeMapper.isTuple(a.type) && !mentionsTypeParam(to) && !mentionsTypeParam(a.type) && TypeMapper.map(to) != TypeMapper.map(a.type)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-530: a box whose value goes where the `T` of the call is not nullable (`out.add(r)` after `if (r != null)` in an inline function with `R = Int`, which leaves no cast): the value
@@ -5906,6 +5908,8 @@ class IrToGo(
             else if (expected != null && literalRetype(e, expected) != null) literalAs(e as IrCall, literalRetype(e, expected)!!)
             // a `() -> Circle` where a `() -> Shape` is expected: Go func types are invariant, so an adapter closure (Q47, ADR-0021)
             else if (expected != null && funcWidens(e.type, expected)) funcWiden(e, expected)
+            // P-511: a `Sequence<Int>` where a `Sequence<Any>` is expected: a lazy sequence that converts each element
+            else if (expected != null && sequenceWidens(e.type, expected)) sequenceAdapter(e.type, expected, e, simple = fixedFunction(e)) { expr(e) }
             // P-530: a `Comparator<Animal>` where a `Comparator<in Dog>` is expected: Go generics are invariant, so an adapter ([comparatorAdapter])
             else if (expected != null && comparatorWidens(e.type, expected)) expr(e)?.let { comparatorAdapter(it, e.type, expected, e, simple = e is IrGetValue && (e.symbol.owner as? IrVariable)?.isVar != true) }
             // a `List<Circle>` where a `List<Shape>` is expected: Go slices are invariant, so a copy into the target element type (Q88, ADR-0021)
@@ -6077,6 +6081,7 @@ class IrToGo(
                 TypeMapper.isTuple(from) && TypeMapper.isTuple(to) && TypeMapper.map(from) != TypeMapper.map(to) -> tupleConv(g, from, to, at) ?: g
                 // P-201: a function whose result is a function of another Go func type (`() -> () -> MutableList<Int>` as `() -> () -> List<Int>`): its own adapter
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = false) { g } ?: g
+                sequenceWidens(from, to) -> sequenceAdapter(from, to, at, simple = false) { g } ?: g // P-511
                 // P-201: any other collection whose Go type differs has no conversion here: a diagnostic, not Go that does not compile
                 collectionHole(from, to) || typeParamHole(from, to) -> { unsupported(at, "${article(typeText(from))} as ${typeText(to)} in a function type (the Go types differ, ADR-0021; convert it in a lambda)"); g }
                 else -> g
@@ -6294,6 +6299,40 @@ class IrToGo(
             return Call(FuncLit(Signature(listOf(Param("f", src)), listOf(Param(null, sig.let { GoType.Func(it) }))), Block(body, p), p), listOf(x), pos = p)
         }
 
+        /** P-511: true for two `Sequence` types (nullable or not) whose Go types `iter.Seq[..]` differ. */
+        private fun sequenceWidens(from: IrType, to: IrType): Boolean {
+            if (!TypeMapper.isSequence(from) || !TypeMapper.isSequence(to)) return false
+            val a = TypeMapper.map(from.makeNotNull()) ?: return false
+            val b = TypeMapper.map(to.makeNotNull()) ?: return false
+            return a != b
+        }
+
+        /**
+         * P-511 (ADR-0023, amendments): the sequence that [value] makes, a `Sequence` of the Kotlin type [fromType] used as [toType]: a new lazy sequence that converts
+         * each element as it passes, `func(yield func(any) bool) { s(func(x int) bool { return yield(x) }) }`; nothing is read before it is iterated, and a consumer
+         * that stops early stops the source. A [simple] source ([fixedFunction]) is named in it; any other is evaluated once, where the value is used, as the argument
+         * of the function that returns the adapter. Null stays null.
+         */
+        private fun sequenceAdapter(fromType: IrType, toType: IrType, at: IrElement, simple: Boolean, value: () -> GoExpr?): GoExpr? {
+            val a = typeArgOf(fromType, 0) ?: return null
+            val b = typeArgOf(toType, 0) ?: return null
+            val src = goType(at, fromType.makeNotNull()) ?: return null
+            val dst = goType(at, toType.makeNotNull()) ?: return null
+            val from = goType(at, a) ?: return null
+            val to = goType(at, b) ?: return null
+            val x = value() ?: return null
+            val p = pos(at)
+            val named = simple && (x as? Ident)?.name != "yield"
+            val s: GoExpr = if (named) x else Ident("s", p)
+            val bool = listOf(Param(null, GoType.Named(null, "bool")))
+            val each = FuncLit(Signature(listOf(Param("x", from)), bool), Block(listOf(Return(listOf(Call(Ident("yield", p), listOf(convertGo(Ident("x", p), a, b, at)), pos = p)), p)), p), p)
+            val lit = FuncLit(Signature(listOf(Param("yield", GoType.Func(Signature(listOf(Param(null, to)), bool)))), emptyList()), Block(listOf(ExprStmt(Call(s, listOf(each), pos = p), p)), p), p)
+            if (named) return lit
+            val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", s, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
+            else listOf(Return(listOf(lit), p))
+            return Call(FuncLit(Signature(listOf(Param("s", src)), listOf(Param(null, dst))), Block(body, p), p), listOf(x), pos = p)
+        }
+
         /**
          * `rt.SliceIterable[T](xs)`: the list [e] (widened to the element type of [expected] when that differs) as an `Iterable` value; `rt.IterableOrNil` for a nullable list.
          * A `MutableList` that another holder can still change is the view `rt.PtrIterable` ([listView], P-215); a fresh list (`mutableListOf(1, 2)` at the conversion) and a
@@ -6453,7 +6492,7 @@ class IrToGo(
          * [typeParamWidens] does not admit (P-208).
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
-            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || funcWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) ||
+            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) ||
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
         /** The diagnostic of a map [from] used as the map type [to] whose Go map type differs ([mapWidens]): a map is not copied implicitly (P-122, Q212). */
@@ -6577,7 +6616,7 @@ class IrToGo(
         private fun ownConversion(from: IrType, to: IrType): Boolean {
             val a = TypeMapper.map(from) ?: return false
             val b = TypeMapper.map(to) ?: return false
-            return a != b && (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || TypeMapper.isBoxed(from) && b !is GoType.Pointer || userIterableWidens(from, to) ||
+            return a != b && (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || sequenceWidens(from, to) || TypeMapper.isBoxed(from) && b !is GoType.Pointer || userIterableWidens(from, to) ||
                 TypeMapper.isGoAny(to) && erasesOperand(from) || TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null)
         }
 
@@ -6623,6 +6662,7 @@ class IrToGo(
                 a == b -> g
                 TypeMapper.isTuple(from) && TypeMapper.isTuple(to) -> tupleConv(g, from, to, at)
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = false) { g }
+                sequenceWidens(from, to) -> sequenceAdapter(from, to, at, simple = false) { g }
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) // P-208
                 boxToIface(from, to) -> boxValueOf(g, b, p) // P-226: the value of the box, one typed call
                 TypeMapper.isBoxed(from) && b !is GoType.Pointer -> Call(rtq("AnyOrNil"), listOf(g), pos = p).let { v -> if (TypeMapper.isGoAny(to)) v else Call(rtq("Widen"), listOf(v), targs = listOf(b), pos = p) }
@@ -7151,7 +7191,7 @@ class IrToGo(
                         // P-224 (Q570): an array of another Go element type is converted, which is a copy already
                         val (spread, copied) = spreadSlice(parts[0].expr, inst(elem)) ?: return null
                         // P-308: a new array (`*xs.toTypedArray()`) is no other holder's: it needs no second copy
-                        args += if (!copied && !newSlice(spread) && varargs.mayWrite(callee, superCall(c))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                        args += if (!copied && !newSlice(spread) && (varargs.mayWrite(callee, superCall(c)) || varargs.mayChange(callee, superCall(c), parts[0].expr))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                         ellipsis = true
                     }
                     else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p, inst(elem)) ?: return null; ellipsis = true }
@@ -7185,7 +7225,7 @@ class IrToGo(
                 parts.none { it.spread } -> CompositeLit(type, parts.map { argAs(it.expr, declared, subst, optCallee(callee)) ?: return null }, p)
                 parts.size == 1 -> {
                     val (spread, copied) = spreadSlice(parts[0].expr, elem) ?: return null
-                    if (!copied && !newSlice(spread) && varargs.mayWrite(callee, superCall(c))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                    if (!copied && !newSlice(spread) && (varargs.mayWrite(callee, superCall(c)) || varargs.mayChange(callee, superCall(c), parts[0].expr))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                 }
                 else -> sliceOf(a, type, p, elem)
             }
@@ -7764,6 +7804,8 @@ class IrToGo(
             }
             // `x > best` after `best == null ||`: the IR keeps the nullable type of a smart-cast variable in a comparison, the box is read (S3-09)
             val unboxed = args.map { if (TypeMapper.isBoxed(it.type)) TypeMapper.unboxedFq(it.type) else TypeMapper.fqName(it.type) }
+            // P-545: a variable of type `Unit?` (the temporary of `a?.let { f() } ?: b`) is reported at its declaration, and once is enough
+            if (args.any { it is IrGetValue && it.type.isMarkedNullable() && TypeMapper.fqName(it.type.makeNotNull()) == "kotlin.Unit" }) return Ident("nil", p)
             if (unboxed[0] != unboxed[1] || !Builtins.isComparable(unboxed[0])) {
                 unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null
             }

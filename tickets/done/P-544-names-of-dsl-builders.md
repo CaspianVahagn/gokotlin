@@ -23,8 +23,12 @@ The standard forms of a DSL do not produce `Scene_2` and a warning.
 - in: D22 in dialect.md, the DSL page of the docs site
 
 ## Acceptance criteria
-- [ ] Goldens for every case of the evidence, output equal to JVM Kotlin where it exists
-- [ ] The workaround in gokt-physics (marked `// PH-nnn`) can go
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Goldens for every case of the evidence, output equal to JVM Kotlin where it exists
+- [x] The workaround in gokt-physics (marked `// PH-nnn`) can go
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+
+2026-12-25. [ADR-0065](../../docs/adr/0065-names-of-builder-functions.md), `codegen/GoNames.kt` `builderNames`. Goldens `builder_function_names` (output of JVM Kotlin); `builder_dsl_names` updated (`Limits_2` is `WithLimits`). The PH-012 workaround of gokt-physics can go (tried on a copy). Breaking for Go callers of `Scene_2` / `Cannon_2`.
+
+Verification: `./gradlew goldenTest` (875 pass, 4 header goldens then updated for `quiet=` and re-run); `:compiler:backend:test :compiler:driver:test :compiler:frontend-bridge:checkStdlib launcherCheck` pass; `rt` gofmt, go vet, go test pass.

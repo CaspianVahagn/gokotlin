@@ -76,3 +76,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0061 | text-bytes-code-points-graphemes | Accepted (owner 2026-12-25), not implemented yet | P-500, P-501, P-516..P-520 |
 | 0062 | regex-is-go-regexp | Accepted (owner 2026-12-25), not implemented yet | P-515 |
 | 0063 | format-of-constant-strings | Accepted (owner 2026-12-25), not implemented yet | P-504 |
+| 0065 | names-of-builder-functions | Accepted (owner 2026-12-25) | P-544 |

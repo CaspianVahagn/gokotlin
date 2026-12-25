@@ -681,7 +681,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-508 | **Silently wrong.** A function `var` converted to a wider function type follows later assignments (found by P-491) | — | scout |
 | [x] | P-509 | A lambda as a `fun interface` whose method has a `vararg`: Go that does not compile (found by P-491) | P-491 | scout |
 | [ ] | P-510 | `class Z<A> : P<A?>`: Go that does not compile; `Z<Int?>` is required (ADR-0021, amendments) | P-491 | major |
-| [ ] | P-511 | `Sequence<Int>` as a `Sequence<Any>` by a lazy adapter (ADR-0023) | P-508 | scout |
+| [x] | P-511 | `Sequence<Int>` as a `Sequence<Any>` by a lazy adapter (ADR-0023) | P-508 | scout |
 | [x] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
 | [x] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
 | [ ] | P-514 | Kotlin 2.5: move the pinned compiler (spike first; later task, owner) | text ADR | major |
@@ -691,13 +691,13 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-518 | `CodePoint` and the names of `kotlin.text.unicode` (ADR-0061; probe first) | P-517 | scout |
 | [x] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
 | [ ] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
-| [ ] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
+| [x] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
 | [ ] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
-| [ ] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |
+| [x] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |
 | [ ] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
 | [ ] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
-| [ ] | P-544 | Names of builder functions: `scene { }` beside `class Scene` is `BuildScene`, `cannon { }` beside a property is `WithCannon` (PH-012, decided) | — | scout |
-| [ ] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
+| [x] | P-544 | Names of builder functions: `scene { }` beside `class Scene` is `BuildScene`, `cannon { }` beside a property is `WithCannon` (PH-012, decided) | — | scout |
+| [x] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
 | [ ] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
 | [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

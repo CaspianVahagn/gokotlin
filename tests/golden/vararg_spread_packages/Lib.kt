@@ -12,3 +12,4 @@ fun wipe(vararg xs: Int): Int { xs[0] = 0; return xs.size }
 fun size(vararg xs: Int): Int = xs.size
 fun onto(s: Sink, xs: IntArray): Int = s.put(*xs)
 class Through(private val s: Sink) : Sink by s
+fun drain(s: Iterable<Int>, vararg xs: Int): Int { var t = 0; for (i in s) t += i; return t + xs[0] }

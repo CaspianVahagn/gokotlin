@@ -690,6 +690,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         var explicit = false
         /** A constructor: overloads of a different parameter count are told apart by the count (`NewMid_2`), by the types only on a tie (Q128). */
         var arityFirst = false
+        /** P-544: a builder whose `BuildX` / `WithX` is taken as well: it is numbered, and the user is told. */
+        var builderTaken = false
         /** One of the ADR-0002 pieces that Go (and Kotlin of another package) needs to extend a class and that is exported only because of that (P-41): listed as "protected" for P-43. */
         var protectedPart = false
         lateinit var goName: String
@@ -1197,6 +1199,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (e in kept) if (e.fixed == null) { e.goName = e.desired; scope.taken.add(e.desired) }
         val entries = all.filter { it.fixed == null && !it.keep }
         allCapsClashes(entries, scope, packageLevel, reserved, all, nearby)
+        if (packageLevel) builderNames(entries, all, "Build", { n -> n in scope.taken || n in reserved || isQualifier(n) || n in mainQualifiers || n in packageQualifiers }) { it.decl is IrClass && it.decl.kind != ClassKind.OBJECT }
         // `main` of package main keeps its name: the function without parameters (or the only one)
         val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
@@ -1242,7 +1245,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (e.decl.origin == GoktOrigins.DEFAULT_ARGUMENT) { rename.reported = true; continue }
             // P-446 (NG-004, ADR-0047): the builder of a Kotlin DSL (`inline fun limits(block)` next to `val limits`, `inline fun options(block)` next to `class Options`) yields
             // silently in a program: Kotlin inlines its calls, and a program has no Go consumer that would call it by name
-            if (!isLibrary && !exportCheck && isInlineBuilder(e.decl)) { rename.reported = true; continue }
+            if (!isLibrary && !exportCheck && !e.builderTaken && isInlineBuilder(e.decl)) { rename.reported = true; continue }
             // when exporting, an exported name that depends on the order of the declarations is an error (ADR-0030 #3, Q86)
             if (exportCheck && onSurface && isApi(e)) {
                 rename.reported = true
@@ -1257,6 +1260,32 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
     }
 
+
+    /**
+     * P-544 (ADR-0065): a builder (a function whose last parameter is a function) whose Go name is that of a type of the package is `Build` + the name, one whose
+     * name is that of a property of its class `With` + the name (`buildScene`, `withCannon` when unexported). Not an overload (it is told apart by its parameters),
+     * not a top-level extension, not with `@GoName` or a name that is fixed. Where the new name is [taken] or another declaration wants it, the name stays and gets
+     * the number and the warning of any clash. The answer reads which names the declarations want, not their order.
+     */
+    private fun builderNames(entries: List<Entry>, all: List<Entry>, prefix: String, taken: (String) -> Boolean, values: Set<String> = emptySet(), isType: (Entry) -> Boolean) {
+        val types = all.filter(isType).mapTo(HashSet()) { it.fixed ?: it.desired }
+        if (types.isEmpty() && values.isEmpty()) return
+        for (e in entries) {
+            val f = e.decl as? IrSimpleFunction ?: continue
+            if (e.fixed != null || e.desired !in types && e.desired !in values || !isBuilder(f)) continue
+            if (f.parent is IrFile && f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) continue
+            val name = e.desired
+            if (entries.any { o -> o !== e && o.desired == name && (o.decl as? IrSimpleFunction)?.let { it.correspondingPropertySymbol == null && it.origin != GoktOrigins.DEFAULT_ARGUMENT } == true }) continue
+            val exported = name.first().isUpperCase()
+            val renamed = (if (exported) prefix else prefix.lowercase()) + name.replaceFirstChar { it.uppercaseChar() }
+            if (taken(renamed) || all.any { o -> o !== e && (o.fixed == renamed || o.desired == renamed) }) { e.builderTaken = true; continue }
+            e.cased = renamed
+            e.desired = renamed
+        }
+    }
+
+    private fun isBuilder(f: IrSimpleFunction): Boolean = f.correspondingPropertySymbol == null &&
+        f.parameters.lastOrNull { it.kind == IrParameterKind.Regular }?.let { it.varargElementType == null && FuncTypes.isFunctionType(it.type) } == true
 
     /** True for an `inline` function (no property accessor) that takes a function, the shape of a builder of a DSL. */
     private fun isInlineBuilder(d: IrDeclaration): Boolean =
@@ -1618,6 +1647,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 entries.none { o -> o !== e && (o.cased == plain || o.desired == plain || o.fixed == plain) }
             if (free) e.desired = plain
         }
+        // P-544 (ADR-0065): a builder beside a property of its Go name, declared or inherited, is `WithX`
+        val properties = c.declarations.filterIsInstance<IrProperty>().map { GoNameRules.withCase(GoNameRules.sanitize(it.name.asString()), exported(it)) }.toSet()
+        builderNames(entries, entries, "With", { n -> n in scope.taken }, properties) { false }
         // the methods that rt.ThrowableBase gives an exception class are taken: a member of that name is renamed `Kind_` (Q116, P-09)
         resolve(entries, scope, packageLevel = false, reservedNames = when {
             isException(c) -> EXCEPTION_METHODS

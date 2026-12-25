@@ -8,4 +8,4 @@ package lib
 @gokotlin.internal.GoHeaderNames("type=Fill", "samfunc=FillFunc", "marker=IsFill_") fun interface Fill { @gokotlin.internal.GoHeaderNames("method=Fill") fun fill(vararg xs: Int): Int; @gokotlin.internal.GoHeaderNames("func=Fill_Two", "method=Two") fun two(): Int { kotlin.TODO() } }
 @gokotlin.internal.GoHeaderNames("var=Zero") val zero: lib.Fill
 @gokotlin.internal.GoHeaderNames("func=Second") fun second(): Pick<String>
-@gokotlin.internal.GoHeaderNames("func=Count") fun count(vararg xs: Int): Int
+@gokotlin.internal.GoHeaderNames("func=Count", "quiet=xs") fun count(vararg xs: Int): Int

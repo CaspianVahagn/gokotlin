@@ -35,7 +35,7 @@ func main() {
 	}
 //line go_nonnull_results.kt:20:5
 	fmt.Println(rt.StrString(_t2))
-	timed := rt.MakePair(context.WithTimeout(ctx, time.Second))
+	timed := rt.MakePair[context.Context, func()](context.WithTimeout(ctx, time.Second))
 	timed.Second()
 	_t3 := rt.WrapError(timed.First.Err())
 //line go_nonnull_results.kt:23:32

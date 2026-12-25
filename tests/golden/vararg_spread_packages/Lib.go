@@ -225,3 +225,20 @@ func (t *Through) Put(xs ...int) int {
 
 //line ../Lib.kt:14:1
 func (t *Through) IsSink_() {}
+
+//line ../Lib.kt:15:1
+func Drain(s rt.Iterable[int], xs ...int) int {
+//line ../Lib.kt:15:52
+	t := 0
+//line ../Lib.kt:15:73
+	_t1 := s.Iterator()
+//line ../Lib.kt:15:63
+	for _t1.HasNext() {
+//line ../Lib.kt:15:68
+		i := _t1.Next()
+//line ../Lib.kt:15:76
+		t += i
+	}
+//line ../Lib.kt:15:84
+	return t + xs[0]
+}

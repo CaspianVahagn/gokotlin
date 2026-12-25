@@ -27,7 +27,13 @@ the function runs is seen: by the body, by a function or lambda it calls, by ano
 - out: writes of another goroutine without synchronisation (a data race in Kotlin too)
 
 ## Acceptance criteria
-- [ ] a golden with the output of JVM Kotlin: a global array, an array of a field of the receiver, a lambda parameter that writes; no copy where the body calls nothing that can write
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] a golden with the output of JVM Kotlin: a global array, an array of a field of the receiver, a lambda parameter that writes; no copy where the body calls nothing that can write
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+
+2026-12-25. `VarargWrites.mayChange`: a spread is cloned when the array may have another holder and a body of the callee may write it while reading (function values, open members, Go calls, writes of that element type); a forwarded own `vararg`, a private fresh array and a closed program that writes no such array stay `f(arr...)`. Library headers record `quiet=<param>` for a `vararg` function whose body runs nothing that may write such an array, so a program that uses the library copies only where the source compile does (header goldens updated). Golden `vararg_spread_changed_during_call` (output of JVM Kotlin). `slices.Clone` before / after in generated Go: goktmark 4 / 4, nats-gokt 0 / 0, gokt-mqqt 0 / 0, gokt-physics 0 / 0, eva-ui-task-manager 8 / 8.
+
+Verification: `./gradlew goldenTest` (875 pass, 4 header goldens then updated for `quiet=` and re-run); `:compiler:backend:test :compiler:driver:test :compiler:frontend-bridge:checkStdlib launcherCheck` pass; `rt` gofmt, go vet, go test pass.
+
+Review fix (2026-12-25): `Iterable` and `Iterator` are no inert types (a class of the program can be one), except for the iterator of a `for` over an inert value. The probe of the review and a library case (`vararg_spread_packages`) match JVM Kotlin.

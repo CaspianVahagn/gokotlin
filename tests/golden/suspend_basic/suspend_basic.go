@@ -264,7 +264,7 @@ func (h *Html) Add(s string) {
 }
 
 //line suspend_basic.kt:102:9
-func Html_2(ctx context.Context, build func(context.Context, *Html)) *Html {
+func BuildHtml(ctx context.Context, build func(context.Context, *Html)) *Html {
 	h := NewHtml()
 	build(ctx, h)
 	return h
@@ -363,7 +363,7 @@ func main() {
 		var repo Repo[string] = NewNames()
 		fmt.Println(repo.Load(ctx, 2))
 		fmt.Println(NewImpl().TwiceStep(ctx))
-		h := Html_2(ctx, func(ctx context.Context, _this1 *Html) {
+		h := BuildHtml(ctx, func(ctx context.Context, _this1 *Html) {
 			_this1.Add("a")
 			_this1.Add(strconv.Itoa(Twice(ctx, 2)))
 		})

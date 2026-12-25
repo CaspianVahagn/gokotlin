@@ -29,7 +29,7 @@ private typealias Pt = Pair2
 // Unit expression body, a where clause, a vararg
 @gokotlin.internal.GoHeaderNames("func=Log") fun log(s: String): kotlin.Unit
 @gokotlin.internal.GoHeaderNames("func=Largest") fun <T> largest(xs: List<T>): T where T : Comparable<T>
-@gokotlin.internal.GoHeaderNames("func=Count") fun count(vararg xs: Int): kotlin.Int
+@gokotlin.internal.GoHeaderNames("func=Count", "quiet=xs") fun count(vararg xs: Int): kotlin.Int
 
 // a delegate, a private setter with a body, an extension property, a getter with its own type
 @gokotlin.internal.GoHeaderNames("var=LazyName", "getfunc=GetLazyName") val lazyName: kotlin.String get() = kotlin.TODO()

@@ -48,7 +48,7 @@ func NewOptionsBuilder() *OptionsBuilder {
 }
 
 //line builder_dsl_names.kt:11:12
-func (o *OptionsBuilder) Limits_2(block func(*LimitsBuilder)) {
+func (o *OptionsBuilder) WithLimits(block func(*LimitsBuilder)) {
 //line builder_dsl_names.kt:11:65
 	block(o.Limits)
 }

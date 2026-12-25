@@ -6,6 +6,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- **Breaking** P-544 ([ADR-0065](docs/adr/0065-names-of-builder-functions.md)): a function whose last parameter is a function, beside a class of its name, is `BuildScene` in Go, and a member beside a property of its name `WithCannon` (was `Scene_2` / `Cannon_2` with a warning). `@GoName` wins; Go code that calls the old names has to follow.
+- P-541: `select` has a value (`val v = select { onReceive(a) { it }; onAfter(d) { -1 } }`; where the type cannot be inferred, `select<Int> { }`), `trySend` / `tryReceive` of a `Chan`, and `1.5.seconds` and the other durations of a `Double` (rounded as `kotlin.time`, NaN throws, saturating).
+- P-511: a `Sequence<Int>` is a `Sequence<Any>` (and `Sequence<Sq>` a `Sequence<Shape>`): a lazy adapter that converts each element.
 - P-487 (Q1222): an override for one type argument of a member with a `T?` compiles: `interface Source<T> { fun next(): T? }`, `class Ints : Source<Int> { override fun next(): Int? }` (was a diagnostic), for results, parameters and properties. The Go method has the `rt.Opt[int]` of the interface method. One method for two supertypes that disagree (`T?` and `Int?`) and a covariant `override fun next(): Int` stay diagnostics.
 - P-491: a lambda, function reference or function value as a `fun interface` with a `T?` in its method (`Src<Int> { 5 }`), a `T?` whose type argument is a function type, and the `T?` of another declaration read next to a `List<T?>` compile (each was Go that does not compile). So does a function value with a wider parameter (`Fmt<String>(g)` with `g: (Any) -> String`).
 - **Breaking** P-516 ([ADR-0061](docs/adr/0061-text-bytes-code-points-graphemes.md)): `String.take`, `drop`, `takeLast`, `dropLast` count characters (code points), not bytes: `"été".take(1)` is `é`. ASCII text is unchanged. For a byte position use `substring`; the compiler warns where the argument is directly a `length` or an `indexOf`. New: `count()`, `chunked`, `windowed` of a `String`.
@@ -26,6 +29,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-521 (was silently wrong): `f(*arr)` of an array that something else can write while `f` runs gives `f` a copy, as Kotlin does.
+- P-545: a `Pair` or `Result` of a Go call with a function or channel result, `-duration` of a named Go number, and `x?.let { f(it) } ?: g()` of a `Unit` result used as a statement compile.
 - P-507 (was silently wrong): `f(*arr)` never changes `arr`. An override, an inherited or delegated implementation, a lambda of a `fun interface`, a library function or a function that keeps its `vararg` got the caller's array where only the called declaration was looked at. A callee that only reads (also through `joinToString`, `map` or another reading function) no longer costs a copy.
 - P-508 (was silently wrong): a function `var`, property or element converted to a wider function type (`val g: () -> Any = f`) keeps the function of that moment; it called whatever the `var` held later.
 - P-496 (Q780, was silently wrong): `addAll`, `removeAll` and `retainAll` of a `MutableSet` return whether the set changed (was `Unit`).

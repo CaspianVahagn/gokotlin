@@ -6,11 +6,12 @@ package lib
 
 @gokotlin.internal.GoHeaderNames("type=Sink", "marker=IsSink_") interface Sink { @gokotlin.internal.GoHeaderNames("method=Put") fun put(vararg xs: Int): Int }
 @gokotlin.internal.GoHeaderNames("type=First", "base=FirstBase", "setself=SetFirstSelf", "marker=isFirst", "baseof=firstBase", "new=NewFirst", "init=InitFirst") open class First : Sink { @gokotlin.internal.GoHeaderNames("method=Put", "writes=xs") override fun put(vararg xs: Int): Int }
-@gokotlin.internal.GoHeaderNames("type=Reads", "new=NewReads") class Reads { @gokotlin.internal.GoHeaderNames("method=Total") fun total(vararg xs: Int): Int }
+@gokotlin.internal.GoHeaderNames("type=Reads", "new=NewReads") class Reads { @gokotlin.internal.GoHeaderNames("method=Total", "quiet=xs") fun total(vararg xs: Int): Int }
 @gokotlin.internal.GoHeaderNames("type=Kept", "new=NewKept", "writes=xs") class Kept(@gokotlin.internal.GoHeaderNames("field=Xs") vararg val xs: Int)
-@gokotlin.internal.GoHeaderNames("type=Row", "new=NewRow") class Row(vararg xs: String, @gokotlin.internal.GoHeaderNames("field=Sep") val sep: String) { @gokotlin.internal.GoHeaderNames("field=Text") val text: kotlin.String }
+@gokotlin.internal.GoHeaderNames("type=Row", "new=NewRow", "quiet=xs") class Row(vararg xs: String, @gokotlin.internal.GoHeaderNames("field=Sep") val sep: String) { @gokotlin.internal.GoHeaderNames("field=Text") val text: kotlin.String }
 @gokotlin.internal.GoHeaderNames("func=Hidden") fun hidden(): Sink
 @gokotlin.internal.GoHeaderNames("func=Wipe", "writes=xs") fun wipe(vararg xs: Int): Int
-@gokotlin.internal.GoHeaderNames("func=Size") fun size(vararg xs: Int): Int
+@gokotlin.internal.GoHeaderNames("func=Size", "quiet=xs") fun size(vararg xs: Int): Int
 @gokotlin.internal.GoHeaderNames("func=Onto") fun onto(s: Sink, xs: IntArray): Int
 @gokotlin.internal.GoHeaderNames("type=Through", "new=NewThrough") class Through(private val s: Sink) : Sink by s
+@gokotlin.internal.GoHeaderNames("func=Drain") fun drain(s: Iterable<Int>, vararg xs: Int): Int

@@ -84,7 +84,7 @@ func Build(name string, init func(*Tag)) string {
 }
 
 //line dsl_builder.kt:40:1
-func Html_2(init func(*Html)) *Html {
+func BuildHtml(init func(*Html)) *Html {
 	h := NewHtml()
 	init(h)
 	return h
@@ -95,7 +95,7 @@ func main() {
 //line dsl_builder.kt:46:1
 	defer rt.Uncaught()
 	clicks := 0
-	page := Html_2(func(this *Html) {
+	page := BuildHtml(func(this *Html) {
 		this.Head(func(_this1 *Tag) {
 //line dsl_builder.kt:49:16
 			_this1.Tag("title", func(_this2 *Tag) {
