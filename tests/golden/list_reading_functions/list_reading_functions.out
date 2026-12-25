@@ -1,0 +1,148 @@
+...
+3, 1, 4, etc
+3, 1, 4, 1, 5, 9, 2, 6
+[<3>/...]
+{...}
+a
+1, 2, ...
+r:1;2;3
+[[1, 2]]
+[[1, 2, 3], [3, 4, 5], [5]]
+[[1, 2, 3], [3, 4, 5]]
+[]
+[[1, 2], [2, 3], [3, 4], [4, 5]]
+[[1, 2], [3, 4], [5]]
+[1-2, 3-4, 5]
+[1]
+Argument: Both size 0 and step 1 must be greater than zero.
+Argument: Both size 1 and step 0 must be greater than zero.
+Argument: size 0 must be greater than zero.
+321
+abc
+2c1b0a
+Unsupported: Empty list can't be reduced.
+Unsupported: Empty collection can't be reduced.
+null
+[]
+[5]
+[0, 0, 2, 8, 20]
+[1, 8]
+null
+7
+9
+null
+1
+NoSuch: No element of the collection was transformed to a non-null value.
+v3
+10
+7
+0
+Index: Collection doesn't contain element at index 9.
+3
+-1
+7
+[9, 2, 6]
+[3, 1, 4, 1, 5]
+8
+[4, 1, 5]
+[]
+Index: Index 8 out of bounds for length 8
+[6, 2, 9, 5, 1, 4, 1, 3]
+[7, 8, 9]
+128
+70001
+3.75
+0.0
+1.5
+NaN
+6
+3
+3
+10
+-9
+2
+-1
+-6
+-3
+4
+2
+0
+1
+1
+-1
+Argument: fromIndex (3) is greater than toIndex (2).
+Index: fromIndex (-1) is less than zero.
+Index: toIndex (7) is greater than size (6).
+[]
+next 1
+next 2
+2
+next 1
+null
+next 1
+next 2
+2
+next 1
+next 2
+1, ...
+next 1
+next 2
+next 3
+next 4
+[(1, 2), (2, 3), (3, 4)]
+1
+3 1 1 1 0 true
+NoSuch: null
+Index: Index: 20, Size: 8
+2 6 
+0
+20
+Argument: null element found in [1, null].
+[1, 2]
+[a, b]
+[]
+[]
+[x]
+true
+8
+true
+false
+[8]
+[a2, b2, c1]
+[a12, b15, c6]
+[apple+avocado, banana+blueberry, cherry]
+[5:apple, 6:banana,cherry, 7:avocado, 9:blueberry]
+[a57, b69, c6]
+{x=1}
+2
+[5, 7]
+9
+[apple, banana, cherry]
+[banana, blueberry]
+5
+[0, 1]
+[2, 4, 6]
+[]
+[1, 2]
+[a, b, a, c, b]
+[1, 2]
+next 1
+next 2
+[1, 2]
+[0, 1, 1, 2]
+{a=2}
+{a=1}
+[P(name=a, age=1), P(name=b, age=1)]
+first=3 8
+1.0
+null
+true
+false
+true
+1
+null
+1.5
+2
+[(1, 2), (2, 3)]
+[3, 2]
+[]

@@ -1,5 +1,11 @@
 package gokotlin.backend.lower
 
+import org.jetbrains.kotlin.ir.util.packageFqName
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.typeOrNull
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import org.jetbrains.kotlin.backend.common.PreSerializationLoweringContext
@@ -95,7 +101,12 @@ class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
         files.forEach { MarkReified.lower(it) }
         files.forEach { UpgradeInlineLambdas(::inlined).lower(it) }
         files.forEach { SpecializeGenericReceivers(::inlined).lower(it) }
-        if (!userOnly) files.forEach { ArrayAddAll().lower(it) }
+        if (!userOnly) {
+            val overloads = files.flatMap { it.declarations.filterIsInstance<IrSimpleFunction>() }.filter { f ->
+                (f.name.asString() == "addAll" || f.name.asString() == "insertAll") && f.fileOrNull?.packageFqName?.asString() == "kotlin.collections"
+            }
+            files.forEach { ArrayAddAll(overloads).lower(it) }
+        }
         val inliner = object : FunctionInlining(lowering, resolver) {}
         files.forEach { inliner.lower(it) }
     }
@@ -220,7 +231,7 @@ private class SpecializeGenericReceivers(private val inlined: (IrFunctionSymbol)
  * alone: there an argument of the caller (`Array<Circle>` for `Array<out T>`, `T` = `Shape`) stands for the parameter with its own Go type. Runs in the second
  * round before the stdlib is inlined (`buildList { }`, `apply { }` still are calls). One instance per file (the nesting depth is its only state).
  */
-private class ArrayAddAll : IrElementTransformerVoid() {
+private class ArrayAddAll(private val overloads: List<IrSimpleFunction>) : IrElementTransformerVoid() {
     private var inlineDepth = 0
 
     fun lower(file: IrFile) = file.transformChildrenVoid(this)
@@ -247,8 +258,9 @@ private class ArrayAddAll : IrElementTransformerVoid() {
 
     override fun visitCall(expression: IrCall): IrExpression {
         expression.transformChildrenVoid(this)
-        if (inlineDepth > 0) return expression
         val callee = expression.symbol.takeIf { it.isBound }?.owner ?: return expression
+        addAllOfSet(expression, callee)?.let { return it }
+        if (inlineDepth > 0) return expression
         if (callee.name.asString() != "addAll" || !callee.isInline || (callee.parent as? IrFile)?.packageFqName?.asString() != "kotlin.collections") return expression
         val receiver = callee.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver } ?: return expression
         if (receiver.type.classOrNull?.owner?.name?.asString() != "MutableList" || expression.arguments.size != 2) return expression
@@ -263,6 +275,29 @@ private class ArrayAddAll : IrElementTransformerVoid() {
             c.typeArguments[0] = e
             c.arguments[0] = expression.arguments[0]
             c.arguments[1] = arg
+        }
+    }
+
+    /**
+     * P-560: `list.addAll(set)` and `addAll(index, set)` are the members, which take a slice. A `Set` is a Go map: the call becomes the stdlib's loop over it
+     * (`addAll(Iterable)`, `insertAll`). Null when [c] is another call.
+     */
+    private fun addAllOfSet(c: IrCall, callee: IrFunction): IrExpression? {
+        if (callee.name.asString() != "addAll") return null
+        val owner = callee.parent as? IrClass ?: return null
+        if (owner.kotlinFqName.asString() != "kotlin.collections.MutableList") return null
+        val elements = c.arguments.lastOrNull() ?: return null
+        if (!TypeMapper.isSet(elements.type.makeNotNull())) return null
+        val indexed = c.arguments.size == 3
+        val name = if (indexed) "insertAll" else "addAll"
+        val target = overloads.firstOrNull { f ->
+            f.name.asString() == name && f.parameters.size == c.arguments.size && f.parameters.last().type.classOrNull?.owner?.name?.asString() == "Iterable" &&
+                f.parameters.first().type.classOrNull?.owner == owner
+        } ?: return null
+        val e = (c.arguments[0]?.type as? IrSimpleType)?.arguments?.firstOrNull()?.typeOrNull ?: return null
+        return org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl(c.startOffset, c.endOffset, c.type, target.symbol, typeArgumentsCount = 1, origin = c.origin).also { n ->
+            n.typeArguments[0] = e
+            for (i in c.arguments.indices) n.arguments[i] = c.arguments[i]
         }
     }
 

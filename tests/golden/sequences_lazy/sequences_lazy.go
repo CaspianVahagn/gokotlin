@@ -184,12 +184,18 @@ loop5:
 	xs := []int{1, 2}
 	view := rt.SeqMap(func(yield func(int) bool) {
 //line sequences_lazy.kt:38:19
-		for _, element := range xs {
+		length := len(xs)
 //line sequences_lazy.kt:38:19
-			if !yield(element) {
+		i := 0
+//line sequences_lazy.kt:38:19
+		for i < length && i < len(xs) {
+//line sequences_lazy.kt:38:19
+			if !yield(xs[i]) {
 //line sequences_lazy.kt:38:19
 				return
 			}
+//line sequences_lazy.kt:38:19
+			i++
 		}
 	}, func(it int) int {
 //line sequences_lazy.kt:38:44

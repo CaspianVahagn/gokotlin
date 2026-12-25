@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
@@ -327,6 +328,13 @@ class GoSliceFieldLowering : GoktLowering {
             val name = property?.name?.asString() ?: callee.name.asString()
             if (name in ELEMENT_FREE || (name == "sort" && token.startsWith("nums:"))) { found = true; keep(list); return c } // the order of `uint32` is the order of `uint`
             if (token.startsWith("!")) return null
+            // `for (x in s.items)`: the loop only reads. An iterator that is kept could remove from the copy, so any other `iterator()` is reported
+            if (name == "iterator" && c.origin == IrStatementOrigin.FOR_LOOP_ITERATOR) {
+                found = true
+                keep(list)
+                c.arguments[0] = GoSlices.call(ctx, GoSlices.LIST, token, GoSlices.readOnly(uncast(list).type), uncast(list))
+                return c
+            }
             fun convert(i: Int) { c.arguments[i] = c.arguments[i]?.let { GoSlices.call(ctx, GoSlices.ELEMENT, token, GoSlices.elementOf(list.type) ?: it.type, it) } }
             val member = owner is IrClass
             when {

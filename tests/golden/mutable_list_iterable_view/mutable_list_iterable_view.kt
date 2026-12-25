@@ -68,7 +68,7 @@ fun main() {
     ml.add(7)
     println(asIt)
 
-    // a later add while an iterator walks the list: hasNext reads the current size, as ArrayList's does
+    // a later add while an iterator walks the list: the walk ends at the length it began with, so that a loop that appends ends (JVM: hasNext is true, next throws)
     val growing = mutableListOf(1)
     val view: Iterable<Int> = growing
     val it = view.iterator()

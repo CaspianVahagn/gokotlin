@@ -6,6 +6,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-499: `MutableList` has `removeFirst` / `removeLast` (and `OrNull`), `addAll(i, xs)`, `addAll` of a sequence, `removeAll` / `retainAll` of a collection, `reverse`, `fill`, and `listIterator` with `remove` / `set` / `add`; `+=` / `-=` with a collection, array or sequence, `addAll` of a `Set` (P-560), `putAll` of pairs, `buildSet`, `hashMapOf`, and `ArrayDeque` (a ring buffer, ADR-0060). `removeIf`, `replaceAll`, `merge`, `compute*`, a writable `subList().clear()` and `setValue` of an entry are errors that name what to write instead.
+- P-498: the missing reading functions of `List` and `Sequence` (`singleOrNull`, `zipWithNext`, `scan`, `runningFold`, `windowed` with a transform, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, `binarySearch`, `foldRight`, the `...To` forms, `sum` / `average` of every number type, ...); `getOrNull` and `zipWithNext` also of arrays.
 - **Breaking** P-544 ([ADR-0065](docs/adr/0065-names-of-builder-functions.md)): a function whose last parameter is a function, beside a class of its name, is `BuildScene` in Go, and a member beside a property of its name `WithCannon` (was `Scene_2` / `Cannon_2` with a warning). `@GoName` wins; Go code that calls the old names has to follow.
 - P-541: `select` has a value (`val v = select { onReceive(a) { it }; onAfter(d) { -1 } }`; where the type cannot be inferred, `select<Int> { }`), `trySend` / `tryReceive` of a `Chan`, and `1.5.seconds` and the other durations of a `Double` (rounded as `kotlin.time`, NaN throws, saturating).
 - P-511: a `Sequence<Int>` is a `Sequence<Any>` (and `Sequence<Sq>` a `Sequence<Shape>`): a lazy adapter that converts each element.

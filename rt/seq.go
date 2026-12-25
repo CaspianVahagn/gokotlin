@@ -3,7 +3,6 @@ package rt
 import (
 	"fmt"
 	"iter"
-	"maps"
 	"slices"
 )
 
@@ -27,19 +26,32 @@ func SeqOfIterable[T any](xs Iterable[T]) iter.Seq[T] {
 	}
 }
 
-// SeqOfMap is `Map<K, V>.asSequence()`: the entries, in Go's map order.
+// SeqOfMap is `Map<K, V>.asSequence()`: the entries, in Go's map order. A walk gives at most as many as the map had when it began, so that one that
+// adds to its own map ends (Kotlin throws ConcurrentModificationException there).
 func SeqOfMap[K comparable, V any](m map[K]V) iter.Seq[Entry[K, V]] {
 	return func(yield func(Entry[K, V]) bool) {
+		left := len(m)
 		for k, v := range m {
-			if !yield(Entry[K, V]{Key: k, Value: v}) {
+			if left == 0 || !yield(Entry[K, V]{Key: k, Value: v}) {
 				return
 			}
+			left--
 		}
 	}
 }
 
-// SeqOfSet is `Set<T>.asSequence()`: the elements, in Go's map order.
-func SeqOfSet[T comparable](m map[T]struct{}) iter.Seq[T] { return maps.Keys(m) }
+// SeqOfSet is `Set<T>.asSequence()`: the elements, in Go's map order, at most as many as the set had when the walk began (as SeqOfMap).
+func SeqOfSet[T comparable](m map[T]struct{}) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		left := len(m)
+		for k := range m {
+			if left == 0 || !yield(k) {
+				return
+			}
+			left--
+		}
+	}
+}
 
 // SeqRange is `(from..to).asSequence()` and SeqRangeUntil `(from until to).asSequence()`.
 func SeqRange[T ~int | ~int64](from, to T) iter.Seq[T] {
@@ -377,5 +389,154 @@ func SeqBytes(seq iter.Seq[[]int8]) iter.Seq[[]byte] {
 	}
 	return func(yield func([]byte) bool) {
 		seq(func(b []int8) bool { return yield(Bytes(b)) })
+	}
+}
+
+// SeqPlus is `seq + element`.
+func SeqPlus[T any](s iter.Seq[T], x T) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for y := range s {
+			if !yield(y) {
+				return
+			}
+		}
+		yield(x)
+	}
+}
+
+// SeqConcat is `seq + elements`: the elements of s, then those of t.
+func SeqConcat[T any](s, t iter.Seq[T]) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			if !yield(x) {
+				return
+			}
+		}
+		for x := range t {
+			if !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqFlatMapSlice is `flatMap` with a lambda that gives a list.
+func SeqFlatMapSlice[T, R any](s iter.Seq[T], f func(T) []R) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		for x := range s {
+			for _, y := range f(x) {
+				if !yield(y) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// SeqFlatMapSet is `flatMap` with a lambda that gives a set.
+func SeqFlatMapSet[T any, R comparable](s iter.Seq[T], f func(T) map[R]struct{}) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		for x := range s {
+			for y := range f(x) {
+				if !yield(y) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// SeqFlatMapIterable is `flatMap` with a lambda that gives an Iterable.
+func SeqFlatMapIterable[T, R any](s iter.Seq[T], f func(T) Iterable[R]) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		for x := range s {
+			for it := f(x).Iterator(); it.HasNext(); {
+				if !yield(it.Next()) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// SeqWindowed is `windowed(size, step, partialWindows)`: each window is a new list, and a step past the size skips the elements in between.
+func SeqWindowed[T any](s iter.Seq[T], size, step int, partial bool) iter.Seq[[]T] {
+	CheckWindowSizeStep(size, step)
+	return func(yield func([]T) bool) {
+		window := []T{}
+		skip := 0
+		for x := range s {
+			if skip > 0 {
+				skip--
+				continue
+			}
+			window = append(window, x)
+			if len(window) < size {
+				continue
+			}
+			if !yield(slices.Clone(window)) {
+				return
+			}
+			if step >= size {
+				skip = step - size
+				window = window[:0]
+			} else {
+				window = append(window[:0], window[step:]...)
+			}
+		}
+		for partial && len(window) > 0 {
+			if !yield(slices.Clone(window)) {
+				return
+			}
+			window = window[min(step, len(window)):]
+		}
+	}
+}
+
+// SeqZipWithNext is `zipWithNext { a, b -> }`: f of each two neighbours.
+func SeqZipWithNext[T, R any](s iter.Seq[T], f func(T, T) R) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		var previous T
+		first := true
+		for x := range s {
+			if !first && !yield(f(previous, x)) {
+				return
+			}
+			previous, first = x, false
+		}
+	}
+}
+
+// SeqRunningFold is `runningFold` and `scan`: initial, then each accumulator.
+func SeqRunningFold[T, R any](s iter.Seq[T], initial R, f func(R, T) R) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		acc := initial
+		if !yield(acc) {
+			return
+		}
+		for x := range s {
+			acc = f(acc, x)
+			if !yield(acc) {
+				return
+			}
+		}
+	}
+}
+
+// SeqRunningReduce is `runningReduce`: the first element, then each accumulator.
+func SeqRunningReduce[T any](s iter.Seq[T], f func(T, T) T) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		var acc T
+		first := true
+		for x := range s {
+			if first {
+				acc, first = x, false
+			} else {
+				acc = f(acc, x)
+			}
+			if !yield(acc) {
+				return
+			}
+		}
 	}
 }

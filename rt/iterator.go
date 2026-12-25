@@ -45,9 +45,10 @@ func IterableOrNil[T any](xs []T) Iterable[T] {
 }
 
 // PtrIterable is a MutableList (the box `*[]T` of its slice, ADR-0004) as an Iterable value (P-215): a view of the list, as Kotlin's Iterable is the
-// list object itself. The slice is read through the box when it is asked for (each HasNext and Next of an iterator), so an element added to the list
-// after the conversion, also while an iterator walks it, is seen; SliceIterable of `*p` would keep the slice header of that moment and miss an append.
-// equals, hashCode and toString are those of the list (unOpt). A nil p (a null `MutableList?`) is nil.
+// list object itself. The slice is read through the box when it is asked for, so an element added to the list after the conversion is seen by an
+// iterator made later; SliceIterable of `*p` would keep the slice header of that moment and miss an append. An iterator ends at the length the list
+// had when it was made, so that a loop that appends to what it walks ends (Kotlin throws ConcurrentModificationException there). equals, hashCode
+// and toString are those of the list (unOpt). A nil p (a null `MutableList?`) is nil.
 func PtrIterable[T any](p *[]T) Iterable[T] {
 	if p == nil {
 		return nil
@@ -59,7 +60,7 @@ type ptrIterable[T any] struct {
 	p *[]T
 }
 
-func (v *ptrIterable[T]) Iterator() Iterator[T] { return &ptrIterator[T]{p: v.p} }
+func (v *ptrIterable[T]) Iterator() Iterator[T] { return &ptrIterator[T]{p: v.p, end: len(*v.p)} }
 
 // String is the toString of the list, also for fmt.
 func (v *ptrIterable[T]) String() string { return ToString(v.p) }
@@ -67,14 +68,14 @@ func (v *ptrIterable[T]) String() string { return ToString(v.p) }
 func (v *ptrIterable[T]) viewSource() any { return v.p }
 
 type ptrIterator[T any] struct {
-	p *[]T
-	i int
+	p      *[]T
+	i, end int
 }
 
-func (it *ptrIterator[T]) HasNext() bool { return it.i < len(*it.p) }
+func (it *ptrIterator[T]) HasNext() bool { return it.i < it.end && it.i < len(*it.p) }
 
 func (it *ptrIterator[T]) Next() T {
-	if it.i >= len(*it.p) {
+	if !it.HasNext() {
 		panic(NewNoSuchElementException(nil, nil))
 	}
 	it.i++

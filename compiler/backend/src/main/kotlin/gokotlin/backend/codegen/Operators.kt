@@ -97,6 +97,9 @@ object Operators {
             }
             return ok(Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(arg), pos = pos))
         }
+        // P-498: `a.equals(b)` of two Doubles (Floats) is Kotlin's boxed equality: NaN equals NaN, 0.0 is not -0.0
+        if (name == "equals" && other != null && other.fq == owner && (owner == "kotlin.Double" || owner == "kotlin.Float"))
+            return ok(Call(Selector(Ident(imports.use(Templates.RT)), if (owner == "kotlin.Float") "EqFloat" else "EqDouble"), listOf(recv.expr, other.expr), pos = pos))
         // `x.toString()` of a primitive is the conversion of a string template (`"$x"`)
         if (name == "toString" && other == null) return Templates.toStringExpr(owner, recv.expr, pos, imports)?.let { ok(it) } ?: fail()
         // Q205: an explicit `a.compareTo(b)` is the Go `cmp.Compare` (-1, 0, 1), `rt.CompareStrings` for a String (the JVM difference); a Double / Float follows Kotlin's order (rt.Compare)

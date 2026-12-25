@@ -55,6 +55,10 @@ public fun <K, V> emptyMap(): Map<K, V>
 @GoIntrinsic("\$R{\$0}")
 public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
 
+/** A `HashMap` is a Go map, as `mutableMapOf` (Q197). */
+@GoIntrinsic("\$R{\$0}")
+public fun <K, V> hashMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
+
 /** The value of [key]; a missing key throws `NoSuchElementException` ("Key k is missing in the map.") as in Kotlin (P-10, Q63). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.GetValue(\$0, \$1)")
 public fun <K, V> Map<K, V>.getValue(key: K): V
