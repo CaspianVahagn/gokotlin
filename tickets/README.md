@@ -676,7 +676,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
 | [x] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
 | [x] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
-| [ ] | P-506 | `LinkedHashMap` / `linkedMapOf` / `LinkedHashSet` keep insertion order, as types of their own (ADR-0060) | P-497 | major |
+| [x] | P-506 | `LinkedHashMap` / `linkedMapOf` / `LinkedHashSet` keep insertion order, as types of their own (ADR-0060) | P-497 | major |
 | [x] | P-507 | **Silently wrong.** `o.f(*arr)` changes `arr` when an override (or an inherited body) writes to its `vararg` (found by P-492) | P-492 | scout |
 | [x] | P-508 | **Silently wrong.** A function `var` converted to a wider function type follows later assignments (found by P-491) | — | scout |
 | [x] | P-509 | A lambda as a `fun interface` whose method has a `vararg`: Go that does not compile (found by P-491) | P-491 | scout |
@@ -713,7 +713,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-584 | `class Twice(val r: Reader) : Reader by r` with a Go interface is an error about `@GoName` (review of P-570) | — | major |
 | [x] | P-585 | `q.copy(a = 1)` of a `q: Q<Int>` with a `var b: T?`: Go that does not compile, a regression of P-551 (golden run of 7e8095d5) | P-551 | major |
 | [ ] | P-586 | **Silently wrong.** `n + o.next()` where an anonymous object changes the `var n`: Go reads `n` after the call (found by P-580) | P-476 | scout |
-| [ ] | P-587 | `xs += b` with a narrowed `b: S?`, `S : T`, and an `S?` returned as a `T?`: Go that does not compile (found by P-583) | P-583 | scout |
+| [x] | P-587 | `xs += b` with a narrowed `b: S?`, `S : T`, and an `S?` returned as a `T?`: Go that does not compile (found by P-583) | P-583 | scout |
+| [ ] | P-620 | A `Map<String, S>`, `Iterable<S>`, `Array<S>`, `List<List<S>>` or class with `out` where one of `T` is expected, `S : T`: Go that does not compile (found by P-587) | P-587 | major |
+| [ ] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

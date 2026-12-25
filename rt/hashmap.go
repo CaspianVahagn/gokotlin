@@ -3,28 +3,20 @@ package rt
 import (
 	"iter"
 	"reflect"
-	"strings"
 )
 
 // HashMap and HashSet are the Kotlin `Map` / `MutableMap` and `Set` / `MutableSet` whose keys a Go map cannot compare: a `List`, a class with its own
 // `equals` / `hashCode`, a data class with a List / Double / nullable field, a Double (P-25, ADR-0043). The keys are found by `HashCode` and compared
 // with `Equals` (the dynamic helpers of this package, so a class of the program decides itself and a List compares by its elements).
 //
-// The entries are kept in insertion order (a slice, with dead entries marked and dropped when they are more than half), the buckets map a hash to the
-// indexes of its entries. Kotlin's LinkedHashMap has this order; the compiler does not promise it for the plain Go map, so a program should not
-// depend on it either. Not safe for concurrent use, like a Go map.
-
-type hashEntry[K, V any] struct {
-	key  K
-	val  V
-	live bool
-}
+// The entries are kept in insertion order (orderedEntries), the buckets map a hash to the indexes of its entries. It is a `LinkedHashMap` / `LinkedHashSet` of
+// such keys as well (P-506); the compiler does not promise the order for a plain `Map`, so a program should not depend on it there. Not safe for concurrent
+// use, like a Go map.
 
 // HashMap is a `Map<K, V>` / `MutableMap<K, V>` with keys compared by Equals / HashCode.
 type HashMap[K, V any] struct {
-	entries []hashEntry[K, V]
+	orderedEntries[K, V]
 	buckets map[int][]int
-	n       int
 }
 
 // HashMapOf is `mapOf(a to b, ...)`, `mutableMapOf(...)`, `emptyMap()` and `HashMap()` of such keys: a later pair with an equal key replaces the value.
@@ -46,20 +38,11 @@ func (m *HashMap[K, V]) find(key K, h int) int {
 	return -1
 }
 
-// Len is `m.size`.
-func (m *HashMap[K, V]) Len() int { return m.n }
-
 // Has is `m.containsKey(key)`.
 func (m *HashMap[K, V]) Has(key K) bool { return m.find(key, HashCode(key)) >= 0 }
 
 // Get is the value of key and whether it is there.
-func (m *HashMap[K, V]) Get(key K) (V, bool) {
-	if i := m.find(key, HashCode(key)); i >= 0 {
-		return m.entries[i].val, true
-	}
-	var zero V
-	return zero, false
-}
+func (m *HashMap[K, V]) Get(key K) (V, bool) { return m.at(m.find(key, HashCode(key))) }
 
 // GetRef is `m[key]` of a value that is a Go nil when null (a class reference, an interface): the value, or the zero value (nil) when the key is missing.
 func (m *HashMap[K, V]) GetRef(key K) V {
@@ -68,13 +51,7 @@ func (m *HashMap[K, V]) GetRef(key K) V {
 }
 
 // Lookup is `m[key]` of a value type: the box of the value, or nil (null) when the key is missing.
-func (m *HashMap[K, V]) Lookup(key K) *V {
-	if i := m.find(key, HashCode(key)); i >= 0 {
-		v := m.entries[i].val
-		return &v
-	}
-	return nil
-}
+func (m *HashMap[K, V]) Lookup(key K) *V { return m.lookupAt(m.find(key, HashCode(key))) }
 
 // GetOrDefault is `m.getOrDefault(key, def)`.
 func (m *HashMap[K, V]) GetOrDefault(key K, def V) V {
@@ -85,14 +62,7 @@ func (m *HashMap[K, V]) GetOrDefault(key K, def V) V {
 }
 
 // GetValue is `m.getValue(key)`: a missing key throws NoSuchElementException, as for a Go map (GetValue of this package).
-func (m *HashMap[K, V]) GetValue(key K) V {
-	v, ok := m.Get(key)
-	if !ok {
-		msg := "Key " + ToString(key) + " is missing in the map."
-		panic(NewNoSuchElementException(&msg, nil))
-	}
-	return v
-}
+func (m *HashMap[K, V]) GetValue(key K) V { return m.getValueAt(m.find(key, HashCode(key)), key) }
 
 // Put is `m[key] = value` and `m.put(key, value)`: an equal key keeps its place and its (first) key object, Kotlin's behaviour.
 func (m *HashMap[K, V]) Put(key K, value V) {
@@ -104,9 +74,7 @@ func (m *HashMap[K, V]) Put(key K, value V) {
 	if m.buckets == nil {
 		m.buckets = map[int][]int{}
 	}
-	m.buckets[h] = append(m.buckets[h], len(m.entries))
-	m.entries = append(m.entries, hashEntry[K, V]{key: key, val: value, live: true})
-	m.n++
+	m.buckets[h] = append(m.buckets[h], m.add(key, value))
 }
 
 // Remove is `m.remove(key)`: it reports whether the key was there.
@@ -128,51 +96,31 @@ func (m *HashMap[K, V]) Remove(key K) bool {
 	} else {
 		m.buckets[h] = b
 	}
-	m.entries[i] = hashEntry[K, V]{}
-	m.n--
-	if len(m.entries) > 16 && m.n*2 < len(m.entries) {
-		m.compact()
+	if m.drop(i) {
+		m.buckets = make(map[int][]int, m.n)
+		for i := range m.entries {
+			h := HashCode(m.entries[i].key)
+			m.buckets[h] = append(m.buckets[h], i)
+		}
 	}
 	return true
 }
 
-// compact drops the dead entries and renumbers the buckets.
-func (m *HashMap[K, V]) compact() {
-	live := make([]hashEntry[K, V], 0, m.n)
-	m.buckets = make(map[int][]int, m.n)
-	for _, e := range m.entries {
-		if !e.live {
-			continue
-		}
-		h := HashCode(e.key)
-		m.buckets[h] = append(m.buckets[h], len(live))
-		live = append(live, e)
-	}
-	m.entries = live
-}
-
 // Clear is `m.clear()`.
 func (m *HashMap[K, V]) Clear() {
-	m.entries = nil
+	m.reset()
 	m.buckets = nil
-	m.n = 0
 }
 
 // All is the loop `for ((k, v) in m)`, in insertion order.
 func (m *HashMap[K, V]) All() iter.Seq2[K, V] {
-	return func(yield func(K, V) bool) {
-		if m == nil {
-			return
-		}
-		for i := 0; i < len(m.entries); i++ {
-			if e := m.entries[i]; e.live && !yield(e.key, e.val) {
-				return
-			}
-		}
+	if m == nil {
+		return func(func(K, V) bool) {}
 	}
+	return m.orderedEntries.All()
 }
 
-// Keys is `m.keys`: a new set (a copy, not a view).
+// Keys is `m.keys` of a map that is no LinkedHashMap in Kotlin: a new set (a copy, not a view; KeyView is the view).
 func (m *HashMap[K, V]) Keys() *HashSet[K] {
 	s := HashSetOf[K]()
 	for k := range m.All() {
@@ -181,43 +129,7 @@ func (m *HashMap[K, V]) Keys() *HashSet[K] {
 	return s
 }
 
-// Values is `m.values`: a new list of the values, never nil.
-func (m *HashMap[K, V]) Values() []V {
-	out := make([]V, 0, m.n)
-	for _, v := range m.All() {
-		out = append(out, v)
-	}
-	return out
-}
-
-// Entries is `m.entries`: a new list of the entries (a Kotlin Set in Kotlin), never nil.
-func (m *HashMap[K, V]) Entries() EntrySet[K, V] {
-	out := make([]Entry[K, V], 0, m.n)
-	for k, v := range m.All() {
-		out = append(out, Entry[K, V]{Key: k, Value: v})
-	}
-	return out
-}
-
-// String is the text Kotlin prints, `{a=1, b=2}`.
-func (m *HashMap[K, V]) String() string {
-	var sb strings.Builder
-	sb.WriteByte('{')
-	first := true
-	for k, v := range m.All() {
-		if !first {
-			sb.WriteString(", ")
-		}
-		first = false
-		sb.WriteString(ToString(k))
-		sb.WriteByte('=')
-		sb.WriteString(ToString(v))
-	}
-	sb.WriteByte('}')
-	return sb.String()
-}
-
-// hashedMap is a *HashMap or a *HashSet of any type arguments, as an equality with a map of another Go type sees it (P-481).
+// hashedMap is a *HashMap, a *HashSet, a *LinkedMap, a *LinkedSet or the keys of a map, of any type arguments, as an equality with a map of another Go type sees it (P-481).
 type hashedMap interface {
 	Len() int
 	isSet() bool
@@ -258,29 +170,7 @@ func (m *HashMap[K, V]) Equals(other any) bool {
 	if o, ok := other.(*HashMap[K, V]); ok && (m == nil || o == nil || m == o) {
 		return m == o
 	}
-	o, ok := other.(hashedMap)
-	if !ok {
-		rv, isMap := collectionOf(other)
-		return isMap && m != nil && m.equalsMap(rv)
-	}
-	if m == nil || isNilValue(other) || o.isSet() || m.n != o.Len() {
-		return false
-	}
-	for k, v := range m.All() {
-		if ov, ok := o.lookup(k); !ok || !EqualsNulls(v, ov, NullsAll, NullsAll) {
-			return false
-		}
-	}
-	return true
-}
-
-// HashCode is Kotlin's `Map.hashCode()`: the sum of the hashes of the entries, each the xor of the hash of its key and of its value.
-func (m *HashMap[K, V]) HashCode() int {
-	h := 0
-	for k, v := range m.All() {
-		h += HashCode(k) ^ HashCodeNull(v)
-	}
-	return int(int32(h))
+	return m != nil && mapEqualsAny(m, &m.orderedEntries, other)
 }
 
 // HashSet is a `Set<E>` / `MutableSet<E>` with elements compared by Equals / HashCode.
@@ -320,33 +210,14 @@ func (s *HashSet[E]) Clear() { s.m.Clear() }
 
 // All is the loop `for (x in s)`, in insertion order.
 func (s *HashSet[E]) All() iter.Seq[E] {
-	return func(yield func(E) bool) {
-		if s == nil {
-			return
-		}
-		for k := range s.m.All() {
-			if !yield(k) {
-				return
-			}
-		}
+	if s == nil {
+		return func(func(E) bool) {}
 	}
+	return s.m.keys()
 }
 
 // String is the text Kotlin prints, `[a, b]`.
-func (s *HashSet[E]) String() string {
-	var sb strings.Builder
-	sb.WriteByte('[')
-	first := true
-	for e := range s.All() {
-		if !first {
-			sb.WriteString(", ")
-		}
-		first = false
-		sb.WriteString(ToString(e))
-	}
-	sb.WriteByte(']')
-	return sb.String()
-}
+func (s *HashSet[E]) String() string { return elementsString(s.All()) }
 
 func (s *HashSet[E]) isSet() bool { return true }
 
@@ -359,27 +230,14 @@ func (s *HashSet[E]) Equals(other any) bool {
 	if o, ok := other.(*HashSet[E]); ok && (s == nil || o == nil || s == o) {
 		return s == o
 	}
-	o, ok := other.(hashedMap)
-	if !ok {
-		rv, isMap := collectionOf(other)
-		return isMap && s != nil && s.equalsMap(rv)
-	}
-	if s == nil || isNilValue(other) || !o.isSet() || s.m.n != o.Len() {
-		return false
-	}
-	for e := range s.All() {
-		if _, ok := o.lookup(e); !ok {
-			return false
-		}
-	}
-	return true
+	return s != nil && elementsEqual(s, s.All(), other)
 }
 
 // HashCode is Kotlin's `Set.hashCode()`: the sum of the hashes of the elements.
-func (s *HashSet[E]) HashCode() int {
-	h := 0
-	for e := range s.All() {
-		h += HashCode(e)
-	}
-	return int(int32(h))
-}
+func (s *HashSet[E]) HashCode() int { return elementsHash(s.All()) }
+
+// Iterator is `s.iterator()`, also of the set as an Iterable value (P-497), in insertion order.
+func (s *HashSet[E]) Iterator() Iterator[E] { return keyIterator(&s.m) }
+
+// Cursor is Iterator of a set that can be changed: Remove removes the element that Next returned last.
+func (s *HashSet[E]) Cursor() MutableIterator[E] { return keyIterator(&s.m) }

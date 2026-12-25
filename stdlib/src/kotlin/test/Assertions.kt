@@ -381,7 +381,7 @@ public inline fun <T> assertContains(array: Array<out T>, element: T, message: S
 }
 
 /** Asserts that [map] has [key] (P-466). */
-public inline fun <K, V> assertContains(map: Map<K, V>, key: K, message: String? = null) {
+public inline fun <K, V> assertContains(map: MapLike<K, V>, key: K, message: String? = null) {
     if (!(map.containsKey(key))) {
         throw AssertionError(messagePrefix(message) + "Expected the map to contain the key.\nMap <" + map + ">, key <" + key + ">.")
     }

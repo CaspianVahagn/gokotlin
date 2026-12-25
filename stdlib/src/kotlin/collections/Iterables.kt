@@ -2021,7 +2021,7 @@ public inline fun <T, K, V> Iterable<T>.associateBy(keySelector: (T) -> K, value
     return result
 }
 
-public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> Iterable<T>.groupByTo(destination: M, keySelector: (T) -> K): M {
+public inline fun <T, K, M : MutableMapLike<in K, MutableList<T>>> Iterable<T>.groupByTo(destination: M, keySelector: (T) -> K): M {
     for (element in this) {
         val key = keySelector(element)
         destination.getOrPut(key) { mutableListOf<T>() }.add(element)
@@ -2029,7 +2029,7 @@ public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> Iterable<T>.group
     return destination
 }
 
-public inline fun <T, K, V, M : MutableMap<in K, in V>> Iterable<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M {
+public inline fun <T, K, V, M : MutableMapLike<in K, in V>> Iterable<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M {
     for (element in this) {
         val pair = transform(element)
         destination[pair.first] = pair.second
@@ -2037,14 +2037,14 @@ public inline fun <T, K, V, M : MutableMap<in K, in V>> Iterable<T>.associateTo(
     return destination
 }
 
-public inline fun <T, K, M : MutableMap<in K, in T>> Iterable<T>.associateByTo(destination: M, keySelector: (T) -> K): M {
+public inline fun <T, K, M : MutableMapLike<in K, in T>> Iterable<T>.associateByTo(destination: M, keySelector: (T) -> K): M {
     for (element in this) {
         destination[keySelector(element)] = element
     }
     return destination
 }
 
-public inline fun <T, V, M : MutableMap<in T, in V>> Iterable<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M {
+public inline fun <T, V, M : MutableMapLike<in T, in V>> Iterable<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M {
     for (element in this) {
         destination[element] = valueSelector(element)
     }
@@ -2060,7 +2060,7 @@ public inline fun <K, V> Iterable<Pair<K, V>>.toMap(): Map<K, V> {
     return result
 }
 
-public inline fun <K, V, M : MutableMap<in K, in V>> Iterable<Pair<K, V>>.toMap(destination: M): M {
+public inline fun <K, V, M : MutableMapLike<in K, in V>> Iterable<Pair<K, V>>.toMap(destination: M): M {
     for (pair in this) {
         destination[pair.first] = pair.second
     }
@@ -2081,7 +2081,7 @@ public inline fun <T, C : MutableList<in T>> Iterable<T>.toCollection(destinatio
     return destination
 }
 
-public inline fun <T, C : MutableSet<in T>> Iterable<T>.toCollection(destination: C): C {
+public inline fun <T, C : MutableSetLike<in T>> Iterable<T>.toCollection(destination: C): C {
     for (element in this) {
         destination.add(element)
     }
@@ -2095,7 +2095,7 @@ public inline fun <T, R, C : MutableList<in R>> Iterable<T>.mapTo(destination: C
     return destination
 }
 
-public inline fun <T, R, C : MutableSet<in R>> Iterable<T>.mapTo(destination: C, transform: (T) -> R): C {
+public inline fun <T, R, C : MutableSetLike<in R>> Iterable<T>.mapTo(destination: C, transform: (T) -> R): C {
     for (element in this) {
         destination.add(transform(element))
     }
@@ -2119,7 +2119,7 @@ public inline fun <T, R : Any, C : MutableList<in R>> Iterable<T>.mapNotNullTo(d
     return destination
 }
 
-public inline fun <T, R : Any, C : MutableSet<in R>> Iterable<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C {
+public inline fun <T, R : Any, C : MutableSetLike<in R>> Iterable<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C {
     for (element in this) {
         val value = transform(element)
         if (value != null) {
@@ -2138,7 +2138,7 @@ public inline fun <T, C : MutableList<in T>> Iterable<T>.filterTo(destination: C
     return destination
 }
 
-public inline fun <T, C : MutableSet<in T>> Iterable<T>.filterTo(destination: C, predicate: (T) -> Boolean): C {
+public inline fun <T, C : MutableSetLike<in T>> Iterable<T>.filterTo(destination: C, predicate: (T) -> Boolean): C {
     for (element in this) {
         if (predicate(element)) {
             destination.add(element)
@@ -2156,7 +2156,7 @@ public inline fun <T, C : MutableList<in T>> Iterable<T>.filterNotTo(destination
     return destination
 }
 
-public inline fun <T, C : MutableSet<in T>> Iterable<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C {
+public inline fun <T, C : MutableSetLike<in T>> Iterable<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C {
     for (element in this) {
         if (!predicate(element)) {
             destination.add(element)

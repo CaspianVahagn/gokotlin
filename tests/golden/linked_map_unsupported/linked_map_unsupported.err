@@ -1,0 +1,12 @@
+linked_map_unsupported.kt:13:18: warning: Unchecked cast of 'Any' to 'LinkedHashMap<String, Int>'.
+linked_map_unsupported.kt:14:17: warning: Unchecked cast of 'LinkedHashMap<String, Int>' to 'LinkedHashSet<Int>'.
+linked_map_unsupported.kt:2:1: error: unsupported: Mine with a supertype that is not a class or interface of the user's code, or an exception of the standard library
+linked_map_unsupported.kt:3:7: error: unsupported: kotlin.collections.MapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:3:36: error: unsupported: call to kotlin.collections.MapLike.<get-size> has no Go mapping
+linked_map_unsupported.kt:7:5: error: unsupported: kotlin.collections.MutableMapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:8:15: error: unsupported: call to kotlin.collections.MutableMapLike.<get-size> has no Go mapping
+linked_map_unsupported.kt:9:5: error: unsupported: kotlin.collections.MapLike: a Map and a LinkedHashMap have no common Go type (ADR-0060): copy one of them, with `toMutableMap()` or `LinkedHashMap(m)`
+linked_map_unsupported.kt:12:9: error: unsupported: instanceof from kotlin.Any to kotlin.collections.LinkedHashMap (the operand must be Any or an interface / open class of the user's code or a Go interface, the target a primitive, Any, a class or interface of the user's code or a non-generic Go class or interface; S3-08)
+linked_map_unsupported.kt:14:13: error: unsupported: safe cast from kotlin.collections.LinkedHashMap to kotlin.collections.LinkedHashSet (the operand must be Any or an interface / open class of the user's code or a Go interface, the target a primitive, Any, a class or interface of the user's code or a non-generic Go class or interface; S3-08). `if (x is T)` smart casts the operand without a cast
+linked_map_unsupported.kt:15:9: error: unsupported: instanceof from kotlin.collections.LinkedHashMap to kotlin.collections.Map (the operand must be Any or an interface / open class of the user's code or a Go interface, the target a primitive, Any, a class or interface of the user's code or a non-generic Go class or interface; S3-08)
+linked_map_unsupported.kt:17:1: error: unsupported: kotlin.collections.MutableSetLike: a Set and a LinkedHashSet have no common Go type (ADR-0060): copy one of them, with `toMutableSet()` or `LinkedHashSet(s)`

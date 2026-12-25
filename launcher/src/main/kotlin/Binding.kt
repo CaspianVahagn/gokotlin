@@ -586,7 +586,7 @@ class GoBinder(
             message("IDE stubs skipped: go list -m all failed: ${r.stderr.lines().firstOrNull { it.isNotBlank() } ?: ""}")
             return emptyMap()
         }
-        val out = LinkedHashMap<String, List<String>>()
+        val out = mutableMapOf<String, List<String>>()
         for (line in r.stdout.lines()) {
             val f = line.split("\t")
             if (f.size < 4 || f[1] == "true" || f[2] == "true" || f[0] == RT_MODULE || f[0] in policy.skipModules) continue

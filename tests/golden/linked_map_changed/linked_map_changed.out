@@ -1,0 +1,92 @@
+[685, 686, 687, 688, 689, 691, 692, 693, 694, 695]
+100
+494147
+[39, 40, 41, 42, 44, 45, 46, 47, 49, 50, 51, 52]
+50
+{90=v90, 80=v80, 70=v70, 60=v60, 50=v50, 40=v40, 30=v30, 20=v20, 10=v10, 0=v0}
+end
+[99, 90, 81, 72, 63, 54, 45, 36, 27, 18, 9, 0]
+removed 11
+ISE2
+true
+{90=v90, 80=v80, 70=v70, 60=v60, 50=v50, 40=v40, 30=v30, 20=v20, 10=v10}
+true
+{90=v90, 80=v80, 70=v70, 60=v60, 40=v40, 30=v30, 20=v20, 10=v10}
+true
+{70=v70, 60=v60, 40=v40, 30=v30, 20=v20, 10=v10}
+true
+{60=v60, 40=v40, 30=v30, 20=v20, 10=v10}
+true
+{60=v60, 40=v40}
+false
+{}
+[] [] [] true true 0
+[b] [2] [b=2]
+true
+true
+false
+UOE
+false
+true
+{}
+{x=2, y=4, z=6}
+{x=3, y=5, z=7}
+[y, z, x]
+{y=9, z=7, x=0}
+{}
+null
+null
+[]
+NSEE
+Key q is missing in the map.
+[]
+null
+NSEE
+Illegal initial capacity: -1
+Illegal initial capacity: -5
+{3=c, 1=a, 2=b}
+[3, 1, 0]
+[3, 1, 2]
+{1=1}
+null
+true
+5
+{a=5, b=1}
+1
+5
+null
+{a=5, c=null}
+null
+2
+true
+[5, null]
+{a=null, b=[]}
+null
+[]
+true
+false
+true
+true
+a
+true
+false
+null
+true
+[2]
+null
+{h=1, e=1, l=3, o=2,  =1, w=1, r=1, d=1}
+had
+-1
+2
+added
+gone
+c
+1
+1
+3
+3
+[null, 1, 1]
+1
+{true=1, false=0}
+{1=1}
+true

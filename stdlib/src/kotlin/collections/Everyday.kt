@@ -10,7 +10,7 @@ import gokotlin.internal.GoIntrinsic
 
 public inline fun <T> Collection<T>.isNotEmpty(): Boolean = size > 0
 
-public inline fun <K, V> Map<K, V>.isNotEmpty(): Boolean = size > 0
+public inline fun <K, V> MapLike<K, V>.isNotEmpty(): Boolean = size > 0
 
 /** The collection, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, as in Kotlin (P-79). */
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
@@ -18,7 +18,7 @@ public inline fun <C, R> C.ifEmpty(defaultValue: () -> R): R where C : Collectio
 
 /** The same for a map (P-497). */
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
-public inline fun <M, R> M.ifEmpty(defaultValue: () -> R): R where M : Map<*, *>, M : R = if (isEmpty()) defaultValue() else this
+public inline fun <M, R> M.ifEmpty(defaultValue: () -> R): R where M : MapLike<*, *>, M : R = if (isEmpty()) defaultValue() else this
 
 /**
  * A copy of the list: a new slice with its own backing array, so a change of the copy is not seen by the receiver and the reverse (P-197). It is

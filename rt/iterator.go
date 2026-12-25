@@ -119,15 +119,6 @@ func (v *setIterable[K, T]) String() string { return ToString(v.s) }
 
 func (v *setIterable[K, T]) viewSource() any { return v.s }
 
-// Iterator makes a *HashSet an Iterable value (P-497); it copies the elements once, in insertion order.
-func (s *HashSet[E]) Iterator() Iterator[E] {
-	xs := make([]E, 0, s.Len())
-	for e := range s.All() {
-		xs = append(xs, e)
-	}
-	return &sliceIterator[E]{xs: xs}
-}
-
 // IndexedIterable is `xs.withIndex()` as a value: a view whose iterator counts the elements of an iterator of xs.
 func IndexedIterable[T any](xs Iterable[T]) Iterable[IndexedValue[T]] {
 	return &indexedIterable[T]{src: xs}

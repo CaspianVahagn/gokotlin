@@ -2103,6 +2103,7 @@ private class FunctionLowering(
         "kotlin.collections.appendArray" to "nonEmpty", "kotlin.collections.MutableList.add" to "true", "kotlin.collections.MutableList.addAll" to "nonEmpty", "kotlin.collections.MutableList.set" to "get", "kotlin.collections.MutableList.removeAt" to "get",
         "kotlin.collections.MutableSet.add" to "!contains", "kotlin.collections.MutableSet.remove" to "contains",
         "kotlin.collections.MutableMap.put" to "get", "kotlin.collections.MutableMap.remove" to "get",
+        "kotlin.collections.LinkedHashMap.put" to "get", "kotlin.collections.LinkedHashMap.remove" to "get",
         "kotlin.text.StringBuilder.append" to "receiver", "kotlin.text.StringBuilder.appendLine" to "receiver",
         // P-501: the changes of a builder give the builder too
         "kotlin.text.StringBuilder.appendRange" to "receiver", "kotlin.text.StringBuilder.insert" to "receiver", "kotlin.text.StringBuilder.reverse" to "receiver",

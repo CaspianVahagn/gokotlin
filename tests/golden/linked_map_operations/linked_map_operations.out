@@ -1,0 +1,166 @@
+true
+2
+4
+4
+2
+2
+4
+4
+true
+4
+[m]
+true
+6
+2
+2
+{z=1, m=3}
+{z=10, a=20, m=30}
+{Z=1, A=2, M=3}
+{z=1, a=2, m=3}
+true
+true
+true
+2
+m
+z
+6
+z=1
+[z=1, a=2, m=3]
+3
+[z, z, a, a, m, m]
+[a, m]
+z
+a
+m
+z:1
+a:2
+m:3
+123
+[z, a, m]
+m=3, a=2, z=1
+[a, m, z]
+3
+z/a/m
+(z, 1)
+[0z, 1a, 2m]
+0 z
+1 a
+2 m
+0z
+1a
+2m
+2
+a
+a
+z
+m
+a
+true
+false
+true
+false
+[zz, aa, mm]
+[(z, 1), (a, 2), (m, 3)]
+[[z, a], [m]]
+[m, a, z]
+([a, m], [z])
+{1=[z, a, m]}
+3
+[z, a, m]
+3
+zam
+a
+[z, a, m]
+[a, m]
+[z, a]
+2
+[z, a, m]
+null
+null
+x
+[2, 1]
+{2=w, 1=y}
+[3, 1, 2]
+[b, a]
+{z=1, a=3, m=3, new=1}
+new
+null
+9
+9
+-1
+4
+6
+-1
+-1
+1
+z1 a3 m3 new1 
+1
+null
+null
+true
+false
+{}
+true
+true
+true
+false
+null {a=1} [z, a, m] [z, a, m, new] [1, 3, 3, 1]
+x11
+w20
+2
+1
+null
+[b, a]
+{b=U(name=b, age=1), a=U(name=a, age=2)}
+true
+{b=[1, 3], a=[2]}
+2
+{o={i=[2, 1]}}
+[2, 1, 0]
+{o={i=[2, 1, 0]}, p={}}
+true
+4
+4
+[z, a, m, new]
+[{1=2}, {2=1}]
+true
+true
+3
+true
+true
+true
+[{z=1, a=3, m=3, new=1}, [z, a, m], 1]
+k1 v1 k2 v2 k3 v3 
+4
+{d=0}
+[1]
+za
+[1, 3, 3, 1]
+false
+true
+true
+true
+4
+3
+1
+a
+true
+true
+1
+true
+true
+[z, a, m]
+[1, 3, 3, 1]
+4
+z, a, m, new
+true
+false
+[z, a, m]
+true
+[0, z, a, m, z, a, m]
+4
+5
+{z=1, a=3, m=3, new=1, 0=0}
+[1, z, a, m]
+true
+[k]

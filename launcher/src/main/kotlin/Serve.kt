@@ -303,7 +303,7 @@ fun daemonStatus(dir: String, key: String): Map<String, String>? {
         if (!send(d, "gokt-serve $SERVE_PROTOCOL ${d.token} status\n")) return null
         val line = daemonLine(d, 5) ?: return null
         if (!line.startsWith("status ")) return null
-        val m = LinkedHashMap<String, String>()
+        val m = mutableMapOf<String, String>()
         for (pair in line.removePrefix("status ").split(" ")) {
             val eq = pair.indexOf('=')
             if (eq > 0) m[pair.substring(0, eq)] = pair.substring(eq + 1)

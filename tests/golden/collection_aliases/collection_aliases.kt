@@ -1,4 +1,4 @@
-// P-62: ArrayList, HashMap and LinkedHashMap are the MutableList / MutableMap of the dialect (no insertion order for the maps, D14)
+// P-62: ArrayList and HashMap are the MutableList / MutableMap of the dialect (no insertion order for the map, D14); a LinkedHashMap is a type of its own (P-506, linked_map_order)
 fun fill(out: ArrayList<String>) {
     out.add("x")
 }
@@ -20,7 +20,7 @@ fun main() {
     hm["a"] = 1
     println(hm.keys.sorted())
     println(hm)
-    val lm = LinkedHashMap<String, Int>()
+    val lm = mutableMapOf<String, Int>()
     lm["z"] = 26
     lm["y"] = 25
     for (k in lm.keys.sorted()) println("$k=${lm[k]}")

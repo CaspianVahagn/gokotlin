@@ -296,7 +296,7 @@ public inline operator fun <T> List<T>.minus(elements: Iterable<T>): List<T> {
 }
 
 /** `set + element`: a new set with the element added. */
-public inline operator fun <T> Set<T>.plus(element: T): Set<T> {
+public inline operator fun <T> SetLike<T>.plus(element: T): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         result.add(x)
@@ -306,7 +306,7 @@ public inline operator fun <T> Set<T>.plus(element: T): Set<T> {
 }
 
 /** `set + elements`: a new set with the elements of both. (A `Set` is a Go map and is not an `Iterable` in Go, so there is one form per argument type.) */
-public inline operator fun <T> Set<T>.plus(elements: Set<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.plus(elements: Set<T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         result.add(x)
@@ -318,7 +318,7 @@ public inline operator fun <T> Set<T>.plus(elements: Set<T>): Set<T> {
 }
 
 /** `set + list`: a new set with the elements of both. */
-public inline operator fun <T> Set<T>.plus(elements: List<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.plus(elements: List<T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         result.add(x)
@@ -330,7 +330,7 @@ public inline operator fun <T> Set<T>.plus(elements: List<T>): Set<T> {
 }
 
 /** `set + elements` for any other `Iterable`: a new set with the elements of both (Q1142). */
-public inline operator fun <T> Set<T>.plus(elements: Iterable<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.plus(elements: Iterable<T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         result.add(x)
@@ -342,7 +342,7 @@ public inline operator fun <T> Set<T>.plus(elements: Iterable<T>): Set<T> {
 }
 
 /** `set - list`: a new set without the elements of the list (Q1142). */
-public inline operator fun <T> Set<T>.minus(elements: List<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.minus(elements: List<T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         if (!elements.contains(x)) {
@@ -353,7 +353,7 @@ public inline operator fun <T> Set<T>.minus(elements: List<T>): Set<T> {
 }
 
 /** `set - elements` for any other `Iterable` (Q1142). */
-public inline operator fun <T> Set<T>.minus(elements: Iterable<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.minus(elements: Iterable<T>): Set<T> {
     val other = elements.toList()
     val result = mutableSetOf<T>()
     for (x in this) {
@@ -365,7 +365,7 @@ public inline operator fun <T> Set<T>.minus(elements: Iterable<T>): Set<T> {
 }
 
 /** `set + array` (a `vararg`): a new set with the elements of both. */
-public inline operator fun <T> Set<T>.plus(elements: Array<out T>): Set<T> {
+public inline operator fun <T> SetLike<T>.plus(elements: Array<out T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         result.add(x)
@@ -377,7 +377,7 @@ public inline operator fun <T> Set<T>.plus(elements: Array<out T>): Set<T> {
 }
 
 /** `set - array` (a `vararg`): a new set without the elements of [elements]. */
-public inline operator fun <T> Set<T>.minus(elements: Array<out T>): Set<T> {
+public inline operator fun <T> SetLike<T>.minus(elements: Array<out T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         if (!elements.contains(x)) {
@@ -425,7 +425,7 @@ public inline operator fun <T> List<T>.plus(elements: Set<T>): List<T> {
 }
 
 /** `set - element`: a new set without the element. */
-public inline operator fun <T> Set<T>.minus(element: T): Set<T> {
+public inline operator fun <T> SetLike<T>.minus(element: T): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         if (x != element) {
@@ -436,7 +436,7 @@ public inline operator fun <T> Set<T>.minus(element: T): Set<T> {
 }
 
 /** `set - elements`: a new set without the elements of [elements]. */
-public inline operator fun <T> Set<T>.minus(elements: Set<T>): Set<T> {
+public inline operator fun <T> SetLike<T>.minus(elements: SetLike<T>): Set<T> {
     val result = mutableSetOf<T>()
     for (x in this) {
         if (!elements.contains(x)) {
@@ -523,7 +523,7 @@ public inline fun <T, R, V> List<T>.zip(other: List<R>, transform: (T, R) -> V):
 }
 
 /** The entries of a map as pairs; the order is that of Go's map (random). */
-public inline fun <K, V> Map<K, V>.toList(): List<Pair<K, V>> {
+public inline fun <K, V> MapLike<K, V>.toList(): List<Pair<K, V>> {
     val result = mutableListOf<Pair<K, V>>()
     for ((key, value) in this) {
         result.add(Pair(key, value))
