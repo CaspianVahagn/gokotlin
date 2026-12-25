@@ -17,6 +17,8 @@ func ToThrowable(v any) Throwable {
 		return fromPanic(runtimeErrorException(x))
 	case error:
 		return fromPanic(NewGoError(x))
+	case *flowAbort:
+		return x.throwable()
 	default:
 		m := fmt.Sprint(v)
 		return fromPanic(NewRuntimeException(&m, nil))

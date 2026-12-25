@@ -1,0 +1,4 @@
+sequence_builder_errors.kt:6:51: error: unsupported: a `yield` in a `finally` of a sequence: the block also runs when the consumer has stopped, and nothing may be yielded then (yield after the `try`)
+sequence_builder_errors.kt:7:51: error: unsupported: a `yield` in a `finally` of a sequence: the block also runs when the consumer has stopped, and nothing may be yielded then (yield after the `try`)
+sequence_builder_errors.kt:8:83: error: unsupported: a `yield` in a `finally` of a sequence: the block also runs when the consumer has stopped, and nothing may be yielded then (yield after the `try`)
+sequence_builder_errors.kt:9:46: error: unsupported: a `yield` in a `finally` of a sequence: the block also runs when the consumer has stopped, and nothing may be yielded then (yield after the `try`)

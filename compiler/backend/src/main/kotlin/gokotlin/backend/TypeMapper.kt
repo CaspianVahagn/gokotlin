@@ -4,6 +4,7 @@ import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.QualifiedName
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.lower.SequenceScopeLowering
 import gokotlin.goast.ChanDir
 import gokotlin.goast.GoType
 import gokotlin.goast.Param
@@ -15,6 +16,9 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
@@ -22,6 +26,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrStarProjection
@@ -76,7 +81,7 @@ object TypeMapper {
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: sequenceScopeType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     /**
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
@@ -98,7 +103,8 @@ object TypeMapper {
     private val typeParamNames = ThreadLocal<((IrTypeParameter) -> String)?>()
 
     /** Per run: which type parameters of a declaration are used as `T?` inside another type (see [nullableUses]); a lookup table, never iterated. */
-    private val nullableCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
+    private val nullableCache = ThreadLocal<HashMap<IrTypeParametersContainer, Map<Int, String>>?>()
+    private val nullableFactsCache = ThreadLocal<HashMap<IrTypeParametersContainer, NullableFacts>?>()
     private val keyUseCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
 
     /** The type parameter that [type] is (`T`, `T?`, `T & Any`), or null. */
@@ -177,33 +183,103 @@ object TypeMapper {
         isErased(type) && userClass(type)?.let(::isErasable) == true && (type as? IrSimpleType)?.arguments?.all { it is IrStarProjection || (it is IrTypeProjection && it.variance == Variance.OUT_VARIANCE) } == true
 
     /**
-     * The indexes of the type parameters of [owner] that its declaration uses as `T?`. A nullable `T` is the Go type `T`, which holds `nil` only when
+     * The indexes of the type parameters of [owner] that its declaration uses as `T?` inside another type. A nullable `T` is the Go type `T` then, which holds `nil` only when
      * it is instantiated by a nilable type (a class, an interface, `Any?`, `Int?`): a use with another type argument would have the wrong Go type.
+     * P-510: the type arguments of a supertype count (`class Z<A> : P<A?>`), and a parameter that is handed on to such a declaration (`class Y<B> : Z<B>`, `Z(xs)` in a
+     * `fun <B>`) is used in the same way.
      */
-    fun nullableUses(owner: IrTypeParametersContainer): Set<Int> {
-        if (owner.typeParameters.isEmpty()) return emptySet()
+    fun nullableUses(owner: IrTypeParametersContainer): Set<Int> = nullableTexts(owner).keys
+
+    /** [nullableUses] with the first such use of each, for the message: `List<T?>`, `P<A?>`, `T of Z` for a parameter that is only handed on. */
+    private fun nullableTexts(owner: IrTypeParametersContainer): Map<Int, String> {
+        if (owner.typeParameters.isEmpty()) return emptyMap()
         val cache = nullableCache.get()
         cache?.get(owner)?.let { return it }
-        val found = LinkedHashSet<Int>()
-        // only a `T?` inside another type (`List<T?>`, `(T?) -> R`) counts: a plain `T?` is `rt.Opt[T]` and takes any argument (Q112)
-        fun scan(t: IrType?, nested: Boolean = false) {
-            if (t !is IrSimpleType) return
-            val tp = (t.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
-            if (nested && tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
-            for (a in t.arguments) if (a is IrTypeProjection) scan(a.type, true)
+        val found = LinkedHashMap<Int, String>()
+        for (i in owner.typeParameters.indices) {
+            // the declarations that the parameter is handed on to may do so in a circle (a recursive function): each parameter is looked at once
+            val seen = LinkedHashSet<IrTypeParameter>().also { it += owner.typeParameters[i] }
+            val open = ArrayDeque(seen)
+            while (open.isNotEmpty()) {
+                val tp = open.removeFirst()
+                val o = tp.parent as? IrTypeParametersContainer ?: continue
+                val k = o.typeParameters.indexOf(tp)
+                val facts = nullableFacts(o)
+                val direct = facts.direct[k]
+                if (direct != null) { found[i] = if (o === owner) direct else "$direct in ${(o as? IrDeclarationWithName)?.name}, which it is handed on to"; break }
+                for (next in facts.handedOn[k].orEmpty()) if (seen.add(next)) open.addLast(next)
+            }
         }
-        (owner as IrElement).acceptChildren(object : IrVisitorVoid() {
+        cache?.put(owner, found)
+        return found
+    }
+
+    /** The role of a library header (`@GoHeaderNames`) that lists the type parameters of a declaration in [nullableUses], by name: `nullable=A,B`. */
+    const val NULLABLE_ROLE = "nullable"
+
+    /** The generic classes and functions of [files] with a type parameter in [nullableUses], and the names of these, for the library header (P-510). A lookup table, never iterated. */
+    fun nullableParameters(files: List<IrFile>): Map<IrDeclaration, List<String>> {
+        val out = java.util.IdentityHashMap<IrDeclaration, List<String>>()
+        fun add(d: IrDeclaration) {
+            val owner = d as? IrTypeParametersContainer ?: return
+            nullableUses(owner).takeIf { it.isNotEmpty() }?.let { uses -> out[d] = uses.sorted().map { owner.typeParameters[it].name.asString() } }
+        }
+        for (f in files) f.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitClass(declaration: IrClass) { add(declaration); super.visitClass(declaration) }
+            // a header has no local function: the bodies need no visit
+            override fun visitFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrFunction) { add(declaration) }
+        }, null)
+        return out
+    }
+
+    /** What a declaration does with its type parameters, by their index: a use as `T?` inside another type, and the parameters of other declarations that get it as their argument. */
+    private class NullableFacts(val direct: Map<Int, String>, val handedOn: Map<Int, Set<IrTypeParameter>>)
+
+    private fun nullableFacts(owner: IrTypeParametersContainer): NullableFacts {
+        val cache = nullableFactsCache.get()
+        cache?.get(owner)?.let { return it }
+        val direct = LinkedHashMap<Int, String>()
+        val handedOn = LinkedHashMap<Int, LinkedHashSet<IrTypeParameter>>()
+        fun handOn(arg: IrType?, to: IrTypeParameter?) {
+            if (arg == null || to == null || arg.isMarkedNullable()) return
+            val i = typeParameter(arg)?.let { owner.typeParameters.indexOf(it) }?.takeIf { it >= 0 } ?: return
+            handedOn.getOrPut(i) { LinkedHashSet() } += to
+        }
+        // only a `T?` inside another type (`List<T?>`, `(T?) -> R`) counts: a plain `T?` is `rt.Opt[T]` and takes any argument (Q112)
+        fun scan(t: IrType?, inside: IrType? = null, supertype: Boolean = false) {
+            if (t !is IrSimpleType) return
+            val tp = typeParameter(t)
+            if (inside != null && tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 && it !in direct }?.let {
+                direct[it] = (if (supertype && !FuncTypes.isFunctionType(inside)) inside.classFqName?.shortName() else null).let { c -> if (c != null) "$c<${tp.name}?>" else "List<${tp.name}?>" }
+            }
+            val c = userClass(t)
+            for ((i, a) in t.arguments.withIndex()) if (a is IrTypeProjection) { scan(a.type, t, supertype); handOn(a.type, c?.typeParameters?.getOrNull(i)) }
+        }
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitClass(declaration: IrClass) { declaration.superTypes.forEach { scan(it, supertype = true) }; super.visitClass(declaration) }
+            override fun visitTypeParameter(declaration: IrTypeParameter) { declaration.superTypes.forEach { scan(it) }; super.visitTypeParameter(declaration) }
             override fun visitValueParameter(declaration: IrValueParameter) { scan(declaration.type); super.visitValueParameter(declaration) }
             override fun visitVariable(declaration: IrVariable) { scan(declaration.type); super.visitVariable(declaration) }
             override fun visitField(declaration: IrField) { scan(declaration.type); super.visitField(declaration) }
             override fun visitFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrFunction) { scan(declaration.returnType); super.visitFunction(declaration) }
             override fun visitExpression(expression: IrExpression) { scan(expression.type); super.visitExpression(expression) }
             override fun visitTypeOperator(expression: IrTypeOperatorCall) { scan(expression.typeOperand); super.visitTypeOperator(expression) }
-        }, null)
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
+                val callee = (expression.symbol.takeIf { it.isBound }?.owner as? IrTypeParametersContainer)?.typeParameters.orEmpty()
+                for ((i, a) in expression.typeArguments.withIndex()) handOn(a, callee.getOrNull(i))
+                super.visitMemberAccess(expression)
+            }
+        }
+        if (owner is IrClass) owner.superTypes.forEach { scan(it, supertype = true) }
         if (owner is IrFunction) { scan(owner.returnType); owner.parameters.forEach { scan(it.type) } }
-        cache?.put(owner, found)
-        return found
+        (owner as IrElement).acceptChildren(visitor, null)
+        // a library's header has no bodies: it names the parameters that they use so
+        if (HeaderDeclarations.inHeader(owner)) HeaderDeclarations.recordedName(owner, NULLABLE_ROLE)?.split(',')?.forEach { name ->
+            owner.typeParameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 && it !in direct }?.let { direct[it] = "List<$name?>" }
+        }
+        return NullableFacts(direct, handedOn).also { cache?.put(owner, it) }
     }
 
     /**
@@ -265,10 +341,10 @@ object TypeMapper {
             val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
             return "type argument ${describe(arg)} for ${tp.name} of $name, whose bound is ${describe(tp.superTypes.first())}: a nullable value of a type parameter is an rt.Opt in Go, which does not implement the bound (test it for null first)"
         }
-        if (owner.typeParameters.indexOf(tp) !in nullableUses(owner)) return null
+        val use = nullableTexts(owner)[owner.typeParameters.indexOf(tp)] ?: return null
         if (nilableArgument(arg)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as List<${tp.name}?> (a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0021)"
+        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as $use (a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0021)"
     }
 
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
@@ -625,6 +701,7 @@ object TypeMapper {
         val saved = classNames.get()
         val savedParams = typeParamNames.get()
         val savedCache = nullableCache.get()
+        val savedFacts = nullableFactsCache.get()
         val savedKeyUses = keyUseCache.get()
         val savedKeys = keyNames.get()
         val savedSams = samOpts.get()
@@ -633,8 +710,9 @@ object TypeMapper {
         typeParamNames.set(typeParams)
         keyNames.set(keys)
         nullableCache.set(HashMap())
+        nullableFactsCache.set(HashMap())
         keyUseCache.set(HashMap())
-        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams) }
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); nullableFactsCache.set(savedFacts); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams) }
     }
 
     /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */
@@ -847,6 +925,13 @@ object TypeMapper {
 
     /** True for `kotlin.sequences.Sequence`, nullable or not: Go's `iter.Seq`. */
     fun isSequence(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.sequences.Sequence"
+
+    /** P-505: `SequenceScope<T>`, the receiver of the block of `sequence { }`, is Go's `yield`, `func(T) bool`. */
+    private fun sequenceScopeType(type: IrType): GoType? {
+        if ((type as? IrSimpleType)?.classFqName?.asString() != SequenceScopeLowering.SCOPE) return null
+        val arg = (type.arguments.singleOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Func(Signature(listOf(Param(null, typeArgument(arg) ?: return null)), listOf(Param(null, GoType.Named(null, "bool")))))
+    }
 
     /** True for `kotlin.collections.Iterable`, nullable or not: the Go interface `rt.Iterable` (Q124). */
     fun isIterable(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterable"

@@ -642,8 +642,8 @@ class GoSliceFieldLowering : GoktLowering {
                 for ((i, a) in c.arguments.withIndex()) if (i > 0 || !member) comparisons.passed(origins(a))
                 return
             }
-            if (!inStdlib(callee) || callee.name.asString() in PRINTS || callee.name.asString() == "invoke") {
-                // the `yield` of a sequence, any function parameter of a lambda that the stdlib calls
+            if (!inStdlib(callee) || callee.name.asString() in PRINTS || callee.name.asString() == "invoke" || SequenceScopeLowering.isPush(callee)) {
+                // the `yield` of a sequence (P-505: of a `sequence { }` the call `push`, whose element goes to the consumer), any function parameter of a lambda that the stdlib calls
                 val yields = if (callee.name.asString() == "invoke") (receiver as? IrGetValue)?.let { lambdaCalls[it.symbol] } else null
                 val target = if (yields == null) (c as? IrCall)?.let { program(it) } else null
                 val offset = if (callee.name.asString() == "invoke") 1 else 0

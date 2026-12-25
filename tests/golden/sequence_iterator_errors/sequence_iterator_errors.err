@@ -1,0 +1,1 @@
+sequence_iterator_errors.kt:3:36: error: unsupported: iterator() of a Sequence (an iterator read by hand would have to be stopped, and nobody would do that, ADR-0023: use `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`)

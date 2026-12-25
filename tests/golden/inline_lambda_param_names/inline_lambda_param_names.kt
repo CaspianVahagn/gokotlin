@@ -18,6 +18,9 @@ class Res(val n: String) : Closeable { override fun close() { println("close $n"
 inline fun <T> twice(block: (Int) -> T): T { val g = 1; val r = block(g + 1); println("twice $g"); return r }
 inline fun build(block: StringBuilder.(Int, String) -> Unit): String { val sb = StringBuilder(); val n = 3; val s = "x"; sb.block(n, s); sb.append(n); return sb.toString() }
 
+// P-505: a local of the lambda with the name of a parameter that the callee's own lambda has in Go
+fun walked(d: String) { walk(d) { dir, entry -> val path = entry.isDir(); println(path); println(dir == d); null } }
+
 fun main() {
     group(background()) { g -> go { println(g.err() == null) } }
     group(background()) { group -> go { println(group.err() == null) } }
@@ -48,5 +51,6 @@ fun main() {
         writeAtomic(path) { val tmp = "q"; writeString(tmp) }
         forEachLine(path) { file -> println(file) }
         walk(d) { dir, path -> println(dir == d); null }
+        walked(d)
     }
 }

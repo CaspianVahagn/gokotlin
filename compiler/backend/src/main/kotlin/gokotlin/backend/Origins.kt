@@ -75,6 +75,12 @@ object GoktOrigins {
      */
     val TAIL_BODY = IrStatementOriginImpl("GOKT_TAIL_BODY")
 
+    /**
+     * `if (away) throw e` that starts every `catch` around a `yield` (P-505, `SequenceScopeLowering`): an exception of the consumer of the sequence is not for this `catch`.
+     * IrToGo writes it once, before the type switch of the handler, as a `panic` of the recovered value itself.
+     */
+    val CONSUMER_PANIC = IrStatementOriginImpl("GOKT_CONSUMER_PANIC")
+
     /** `IrBlock` made by `IntrinsicLowering` (S2-06): temporaries for the arguments of an intrinsic call, then the call as its value. Flattened by the expression lowering. */
     val INTRINSIC_ARGS = IrStatementOriginImpl("GOKT_INTRINSIC_ARGS")
 

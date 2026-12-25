@@ -21,6 +21,18 @@ public fun <A> arrayCopyInto(source: A, destination: A, destinationOffset: Int, 
 @GoIntrinsic("\$0")
 public fun <T> seq(producer: ((T) -> Boolean) -> Unit): kotlin.sequences.Sequence<T>
 
+/** P-505: Go's `yield(value)` of a `sequence { }` block: false when the consumer has stopped. SequenceScopeLowering makes `scope.yield(value)` this call and returns on false. */
+@GoIntrinsic("\$0(\$1)")
+public fun <T> push(scope: kotlin.sequences.SequenceScope<T>, value: T): Boolean
+
+/** P-505: `sequence(block)` of a block that is a value (a variable, a reference): its Go function returns false when the consumer has stopped (SequenceScopeLowering). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqOfBlock(\$0)")
+public fun <T> seqOfBlock(block: (kotlin.sequences.SequenceScope<T>) -> Boolean): kotlin.sequences.Sequence<T>
+
+/** P-505: the value next to `false` in `return *new(T), false`, the end of a helper of `SequenceScope` with a result when the consumer has stopped; nobody reads it. */
+@GoIntrinsic("*new(\$T0)")
+public fun <T> noValue(): T
+
 /**
  * Internal bridge, use `gokotlin.concurrent.runSuspending` (P-100, ADR-0039): calls the suspend [block] with the Go context [ctx] as its `ctx`, `block(ctx)` in Go.
  * The type [C] is the one the value goes to, the bound stub's `go.context.Context` (this package cannot see the stubs, as for `goContext<C>()`).

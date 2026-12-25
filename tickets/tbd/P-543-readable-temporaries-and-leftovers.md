@@ -14,7 +14,7 @@ No temporary where nothing can change in between, and no leftovers.
 - **PH-004:** `p.a + (m dot n) + p.b * (n dot n)` becomes three temporaries: a member of a value class that only reads `val`s changes nothing
 - **PH-013:** `p.move(V(3.0))` is `_t1 := p.Move; _t1(NewV(3.0))`; a Go callback with a struct parameter is a literal inside a literal; a private `inline fun` whose calls are all inlined stays in the file
 - **PH-005:** `retainAll { x -> }` leaves `_ = len(*xs)` and renames `x` to `element`; `removeAll { }` has the leftover too
-- **PH-019:** `_ = red` behind a used local, in the initialiser of a top-level property only
+- **PH-019:** `_ = red` behind a used local, in the initialiser of a top-level property only; also in a `val fib = sequence { var a = 0; ... }` (P-505)
 - **PH-021:** `defer { ch.close() }` is `defer func() { close(ch) }()`; expected `defer close(ch)` where the operands cannot change later
 - P-531: `a.last().code - b.last().code` makes a temporary
 

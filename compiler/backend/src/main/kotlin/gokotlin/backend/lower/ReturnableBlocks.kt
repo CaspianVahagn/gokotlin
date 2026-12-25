@@ -11,6 +11,7 @@ import gokotlin.goast.GoNames as GoSyntax
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -295,7 +296,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                     }
                 }
                 is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars && !FusedLocals.isFused(e)) { userName(e.name.asString()); userVars += e }
-                is IrValueParameter -> userName(e.name.asString())
+                is IrValueParameter -> { userName(e.name.asString()); if (site != null) calleeParameters += e }
                 is IrSimpleFunction -> if (e !== fn) { if (site == null) userName(e.name.asString()); functions += e }
                 else -> {}
             }
@@ -308,6 +309,12 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         fn.body!!.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = walk(element, null, null)
         }, null)
+        // P-505: the parameter of a lambda of the callee (`yield` in `seq { yield -> }`) must not hide what the user's code inlined into that lambda calls by its name
+        for (p in calleeParameters) if (hides(p)) {
+            val n = p.name.asString()
+            p.name = Name.identifier(fresh(n))
+            userNameCount[n]?.let { userNameCount[n] = it - 1 } // the name is the user's alone now (see [claim])
+        }
         // within one inlined call (outermost call site) names stay distinct, so a callee nested in a callee cannot capture; sibling calls reuse names
         val seen = java.util.IdentityHashMap<IntArray, HashSet<String>>()
         for ((v, site) in calleeVars) {
@@ -319,6 +326,23 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             if ((n in userNames && !FusedLocals.keepsName(v)) || n in names) v.name = Name.identifier(fresh(n))
             names += v.name.asString()
         }
+    }
+
+    private val calleeParameters = ArrayList<IrValueParameter>()
+
+    /** True when the function of the parameter [p] reads or declares another value with the name of [p]; the parameter of an inlined lambda that just gets [p] (through temporaries) is the same value. */
+    private fun hides(p: IrValueParameter): Boolean {
+        val f = p.parent as? IrFunction ?: return false
+        var found = false
+        fun same(d: IrDeclaration): Boolean = d === p || d is IrVariable && (d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER || d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) && !d.isVar && (d.initializer as? IrGetValue)?.symbol?.owner?.let(::same) == true
+        // the parameter of a lambda that just gets another variable: gone when nobody reads it, and a read counts below
+        fun passes(d: IrVariable): Boolean = d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER && d.initializer is IrGetValue
+        f.body?.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner.let { it.name == p.name && !same(it) }) found = true }
+            override fun visitVariable(declaration: IrVariable) { if (declaration.name == p.name && !same(declaration) && !passes(declaration)) found = true else super.visitVariable(declaration) }
+        }, null)
+        return found
     }
 
     private val hoisted = HashSet<String>() // names of the variables that hoisted blocks left in the enclosing scope (P-130)

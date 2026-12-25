@@ -1751,7 +1751,7 @@ private class FunctionLowering(
         val stores = kept.dropLast(1).any { (it.result as? IrContainerExpression)?.statements?.lastOrNull() is IrSetValue }
         if (target is Store && kept.size > 1 && last is IrElseBranch && empty(last) && stores) { chainOf(w, kept.dropLast(1), out, target); return }
         val origin = when (w.origin) {
-            IrStatementOrigin.WHEN, GoktOrigins.SWITCH, GoktOrigins.TYPE_SWITCH -> w.origin // the strategy chosen by WhenLowering survives the rebuild
+            IrStatementOrigin.WHEN, GoktOrigins.SWITCH, GoktOrigins.TYPE_SWITCH, GoktOrigins.CONSUMER_PANIC -> w.origin // the strategy chosen by WhenLowering survives the rebuild
             else -> IrStatementOrigin.IF
         }
         val nw = IrWhenImpl(w.startOffset, w.endOffset, builtIns.unitType, origin)

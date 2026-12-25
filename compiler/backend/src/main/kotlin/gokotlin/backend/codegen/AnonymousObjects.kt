@@ -8,13 +8,19 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
@@ -56,9 +62,13 @@ object AnonymousObjects {
             val outer = (d as? IrValueParameter)?.takeIf { it.kind == IrParameterKind.DispatchReceiver }?.let { (it.parent as? IrClass) ?: (it.parent as? IrFunction)?.parent as? IrClass }
             if (d !in declared && outer != null && TypeMapper.isOpenClass(outer) && outer.typeParameters.isNotEmpty()) at to "anonymous object that reads `this` of the generic open class ${outer.name} (its struct has type parameters, which an anonymous object cannot name yet)" else null
         }
+        // P-510: the lifted class has no type parameters of its own, so its Go struct cannot name the ones around it
+        val typeParameter = own.typeUses.firstOrNull { (_, tp) -> tp !in own.declared }?.let { (at, tp) ->
+            at to "anonymous object that uses the type parameter `${tp.name}` of the enclosing ${if (tp.parent is IrClass) "class" else "function"} (its Go struct is a type of the file, which has no type parameters; write a class with a type parameter and pass it what the object reads)"
+        }
         val locals = calls.map { it.second }.filter { f -> f !in declared && f.parent is IrFunction }
         val captures = (reads.map { it.second }.filter { it !in declared } + locals).distinct()
-        return AnonymousAnalysis(captures, problem)
+        return AnonymousAnalysis(captures, problem ?: typeParameter)
     }
 
     /** True for a captured `var`: the object holds a pointer to the variable of the enclosing function. */
@@ -71,14 +81,26 @@ object AnonymousObjects {
         val calls = ArrayList<Pair<IrElement, IrFunction>>()
         val nested = ArrayList<IrClass>()
 
+        /** The type parameters in the types of the class, each with the element that has the type. */
+        val typeUses = ArrayList<Pair<IrElement, IrTypeParameter>>()
+
+        private fun type(at: IrElement, t: IrType?) {
+            TypeMapper.typeParameter(t ?: return)?.let { typeUses += at to it }
+            for (a in (t as? IrSimpleType)?.arguments.orEmpty()) type(at, (a as? IrTypeProjection)?.type)
+        }
+
         init {
             c.thisReceiver?.let { declared += it }
+            c.superTypes.forEach { type(c, it) }
             c.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitVariable(declaration: IrVariable) { declared += declaration; super.visitVariable(declaration) }
-                override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; super.visitValueParameter(declaration) }
-                override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; super.visitSimpleFunction(declaration) }
-                override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); super.visitGetValue(expression) }
+                override fun visitTypeParameter(declaration: IrTypeParameter) { declared += declaration; super.visitTypeParameter(declaration) }
+                override fun visitExpression(expression: IrExpression) { type(expression, expression.type); super.visitExpression(expression) }
+                override fun visitField(declaration: IrField) { type(declaration, declaration.type); super.visitField(declaration) }
+                override fun visitVariable(declaration: IrVariable) { declared += declaration; type(declaration, declaration.type); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; type(declaration, declaration.type); super.visitValueParameter(declaration) }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; type(declaration, declaration.returnType); super.visitSimpleFunction(declaration) }
+                override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); type(expression, expression.symbol.owner.type); super.visitGetValue(expression) }
                 override fun visitCall(expression: IrCall) { calls.add(expression to expression.symbol.owner); super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { calls.add(expression to expression.symbol.owner); super.visitFunctionReference(expression) }
                 override fun visitConstructorCall(expression: IrConstructorCall) {

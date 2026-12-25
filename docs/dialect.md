@@ -579,7 +579,50 @@ for ((i, name) in sequenceOf("a", "b").withIndex()) println("$i $name")   // for
 - **Terminal operations:** `toList`, `toMutableList`, `toSet`, `forEach`, `forEachIndexed`, `fold`, `reduce`, `count`, `sum` (`Int`, `Long`, `Double`), `average`, `sumOf`, `any`, `all`, `none`, `contains` / `in`, `first`, `firstOrNull`, `find`, `last`, `lastOrNull`, `elementAt`, `elementAtOrNull`, `max`, `min`, `maxOrNull`, `minOrNull`, `joinToString`. `first`, `any`, `all`, `none`, `contains`, `find` and `elementAt` stop reading at the answer; `last`, `max`, `min` and `reduce` read the whole sequence.
 - **Where the code is:** `map`, `filter`, `take` ... are one call of a generic function of `rt/seq.go` (`rt.SeqTake(rt.SeqMap(xs, func(it int) int {...}), 3)`); `distinct`, `mapNotNull`, `generateSequence`, `sorted` and the terminal operations are inline Kotlin, so they are Go loops and function literals written at the call, like the collection operators.
 - **A wider element type (P-511).** A `Sequence<Int>` given where a `Sequence<Any>`, `Sequence<Int?>` or `Sequence<Shape>` (of a `Sequence<Sq>`) is expected, as argument, result, property, assignment, tuple component or function result, is a new lazy sequence that converts each element as it passes (`func(yield func(any) bool) { s(func(x int) bool { return yield(x) }) }`); nothing is read before it is iterated, a consumer that stops early stops the source, the source expression is evaluated once, and a null sequence stays null. Elements that cannot be converted are reported as for a `List` (golden `sequences_widened`).
-- **Not provided:** the builders `sequence { yield(x) }` and `iterator { }` (they need suspend lambdas: an error at the call that names P-02), implementing `Sequence` in a class, calling `seq.iterator()` by hand, and the operators listed in Q214 (`windowed`, `plus`, `groupBy`, `associate`, `ifEmpty`, `asIterable` ...).
+- **`sequence { yield(x) }`** writes a sequence by hand, see below (P-505).
+- **Not provided:** `iterator { }`, `asIterable()` and calling `seq.iterator()` by hand (such an iterator would be a coroutine of Go's `iter.Pull`, and nobody would stop it: an error at the call that names the ways out: `sequence { }` with `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`), implementing `Sequence` in a class, and the operators listed in Q214 (`windowed`, `plus`, `groupBy`, `associate`, `ifEmpty` ...).
+
+#### `sequence { }` and `yield` (P-505, ADR-0023 and ADR-0029, amendments)
+
+The block is the Go function of the sequence. `yield(v)` hands a value to the consumer and the code behind it runs when the consumer asks for the next one; there is no goroutine, no `iter.Pull` and no `ctx`:
+
+```kotlin
+val fib = sequence {
+    var a = 0
+    var b = 1
+    while (true) { yield(a); val next = a + b; a = b; b = next }
+}
+println(fib.take(7).toList())   // [0, 1, 1, 2, 3, 5, 8]
+```
+
+```go
+fib := func(yield func(int) bool) {
+	a := 0
+	b := 1
+	for {
+		if !yield(a) {
+			return
+		}
+		...
+```
+
+| Kotlin | Go |
+|---|---|
+| `yield(v)` | `if !yield(v) { return }`; at the end of the block `yield(v)` |
+| `yieldAll(xs)` of a list, set, range, `Iterable`, `Iterator` or `Sequence` (also an infinite one, or a sequence that the function itself makes for a child: `yieldAll(node.left.walk())`) | the loop over `xs` with the same exit |
+| `suspend fun SequenceScope<T>.walk(n: Node?)`, also a member, generic, local, recursive, of an interface or of another package | `func SequenceScope_walk[T any](yield func(T) bool, n *Node) bool`: no `ctx`; false when the consumer has stopped, and the caller returns then: `if !SequenceScope_walk(yield, n.Left) { return false }` |
+| `suspend fun SequenceScope<T>.header(..): Int` | `(int, bool)`, the result first: `n, _t1 := SequenceScope_header(yield, ..)` |
+| `suspend SequenceScope<T>.(A) -> Unit` as a type (a parameter, a `val`, a list element) | `func(func(T) bool, A) bool`; `sequence(block)` of such a value is `rt.SeqOfBlock(block)` |
+
+- `yield` may be anywhere in the block: in labelled loops and their conditions, in the branches of `if` / `when` / `?:` used as a value, in an argument (the arguments before it are evaluated first), and in the lambda of an inline function (`forEach`, `repeat`, `let`, `map`, `use`, `runCatching`, your own). In a lambda that is not inlined it is Kotlin's own error, and so is another suspend function (`delay(1)`) in the block: `SequenceScope` is `@RestrictsSuspension`. The code of the consumer may suspend: `for (x in seq) { delay(1) }`.
+- Each iteration runs the block from its start: a `var` in it starts anew, one around it is shared.
+- **A `catch` in the block never sees an exception of the consumer** (as in Kotlin), also in `runCatching` and `use`: the exception passes the block. In Go such a block calls a function `emit` that notes in `away` whether the consumer runs, and the handler starts with `if away { panic(_t1) }`.
+- **Unlike on the JVM, `finally` runs when the consumer stops early** (`first()`, `take(n)`, `break`) or throws: Go's rule for iterators and that of `Flow`. `sequence { File(p).use { for (l in it.lines()) yield(l) } }.first()` closes the file. The rest of the block does not run. Kotlin's documentation leaves it open; the JVM skips the `finally`.
+- A `yield`, `yieldAll` or helper call **in a `finally`** is an error: the `finally` also runs when the consumer has stopped, and Go panics when `yield` is called then.
+- A lambda that takes a `SequenceScope` as a parameter (`suspend (SequenceScope<T>) -> Unit`) is reported: write it as the receiver.
+- A helper as the member of a generic supertype whose result is a type parameter keeps the rules of any override (no covariant result; `Unit` for a type parameter of a function type is reported, ADR-0003).
+
+Goldens `sequence_builder*`, `sequence_iterator_errors`, `sequences_unsupported`.
 
 ### String API (S2-07)
 
@@ -944,7 +987,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`. The same for a property (`override val p: String?` of `val p: Any?`), an override in an interface or an abstract class, and a member that a class inherits from two supertypes with different types (P-480, golden `member_type_mismatch_errors`).
-- **A `T?` in a member of a generic supertype (P-480).** Inside a generic declaration `T?` is an `rt.Opt[T]`. A class that keeps the type parameter implements such a member (`class L<T> : Source<T> { override fun next(): T? }`), and a class that only inherits it reads it as usual (`class Sub : Base<Int>()`, `Sub().next()` is an `Int?`, golden `inherited_generic_member`). An override for one type argument has the Go signature of the member it implements (P-487): `class Ints : Source<Int> { override fun next(): Int? }` is `func (i *Ints) Next() rt.Opt[int]`, `override fun put(x: Int?)` takes an `rt.Opt[int]`, and so do the accessors of an overridden property, whose field stays the `*int`. The code around it sees an `Int?` as everywhere: a call through the class or the interface is `i.Next().Ptr()` (`.Value()` for a type whose Go form has a nil, such as `Dog?` or `List<Int>?`), a parameter is read as `x.IsNull()`, `x.Value()`, `x.Get()` (`x!!`) or the box `x.Ptr()`, `return null` is `rt.None[int]()`. It holds at every level of a hierarchy, for `by`, `super`, references and `Ints<*>` (goldens `override_nullable_t*`). Reported (golden `override_nullable_t_errors`): a covariant type (`override fun next(): Int`), one method for two supertypes that disagree (`Source<Int>` with `T?` next to an interface with `fun next(): Int?`), and a nullable type parameter as the type argument of the supertype (`class Z<A> : Source<A?>`): write `Source<A>`, its `T?` is nullable already.
+- **A `T?` in a member of a generic supertype (P-480).** Inside a generic declaration `T?` is an `rt.Opt[T]`. A class that keeps the type parameter implements such a member (`class L<T> : Source<T> { override fun next(): T? }`), and a class that only inherits it reads it as usual (`class Sub : Base<Int>()`, `Sub().next()` is an `Int?`, golden `inherited_generic_member`). An override for one type argument has the Go signature of the member it implements (P-487): `class Ints : Source<Int> { override fun next(): Int? }` is `func (i *Ints) Next() rt.Opt[int]`, `override fun put(x: Int?)` takes an `rt.Opt[int]`, and so do the accessors of an overridden property, whose field stays the `*int`. The code around it sees an `Int?` as everywhere: a call through the class or the interface is `i.Next().Ptr()` (`.Value()` for a type whose Go form has a nil, such as `Dog?` or `List<Int>?`), a parameter is read as `x.IsNull()`, `x.Value()`, `x.Get()` (`x!!`) or the box `x.Ptr()`, `return null` is `rt.None[int]()`. It holds at every level of a hierarchy, for `by`, `super`, references and `Ints<*>` (goldens `override_nullable_t*`). Reported (golden `override_nullable_t_errors`): a covariant type (`override fun next(): Int`), one method for two supertypes that disagree (`Source<Int>` with `T?` next to an interface with `fun next(): Int?`), and a type argument whose `T?` has no Go type (`Source<Unit>`). A nullable type parameter as the type argument of the supertype (`class Z<A> : Source<A?>`) needs a nullable argument (P-510, see [Generics](#generics-s3-13-adr-0003)).
 - **A `T?` of a function type (P-491)** is the Go func itself, whose nil is null: `s.next()?.invoke()` of a `Source<() -> Int>` reads `s.Next().Value()`. In a declaration that uses `List<A?>`, where `A?` is the Go type `A`, the `T?` of another declaration is read with `Value()` too (goldens `nullable_t_*`).
 - **An override with a `vararg` (P-492)** of a member of a generic supertype is a Go variadic of the element type as the supertype has it (`el(vararg xs: String)` of `el(vararg xs: T)` is `El(xs ...string)`). A `vararg` that overrides an `Array` parameter, or the other way round, is reported: a variadic and a slice are two Go signatures. `override fun put(vararg xs: Int)` of `fun put(vararg xs: T)` with `T = Int` is no override in Kotlin (`IntArray` and `Array<Int>` are two types); the error at the override says so and names the two ways out (P-507).
 - A reference to a member of a generic class (`Box(1)::opt`, `Box<Int>::opt`) has the types of the receiver's type arguments, and a member that returns `T?` can be called through `Box<*>` (P-480, golden `generic_member_references`). The `U?` of a generic declaration as the type argument of a `T` with a bound (`fun <T : Named?> f(t: T)`, `f(u)`) is reported: test it for null first.
@@ -1181,6 +1224,7 @@ func Make(k float64) Shape {
 | an object that extends a class (`object : Base(7) { }`) | as for a named subclass (ADR-0002): `BaseBase` is embedded, the constructor runs `initBase(&m.BaseBase, 7)` after the captured fields are stored | overrides are methods, `Start()` is the promoted member |
 
   Only a `var` that an object captures is shared by pointer; every other `var` stays a plain Go local.
+- Not yet: an object that uses a **type parameter** of the function or class around it (`fun <T> of(x: T): P<T> = object : P<T> { ... }`; reported at the object since P-510, P-550): write a class with a type parameter of its own.
 - Not yet: `this` of an enclosing **generic** open class (reported at the read: `anonymous object that reads this of the generic open class Box`;
   the base struct has type parameters that the object cannot name). A named local class is lifted when it captures nothing, see below.
 
@@ -1763,7 +1807,9 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 
 - Go infers the type arguments of a call when it can; they are written when it cannot (`EmptyBox[*int]()`, `Show[int64](3)`, `Drain[int](counter, 3)`). Go infers no interface from a typed value of another Go type, so an argument that goes to a `T` instantiated with an interface keeps them (P-394): `addTo(xs, l)` with `xs: MutableList<Any>` and `l: Long` is `AddTo[any](xs, l)` (also `addTo(xs, 4L)`, `addTo<Any>(xs, 1.5f)`, `addTo(shapes, circle)` `AddTo[Shape](shapes, c)`, `Bag(xs, l)` `NewBag[any](xs, l)`, a `T?` parameter `rt.Some[any](l)`), while `addTo(ints, 3)` and `addTo(xs, 3)` stay `AddTo(ints, 3)`. Where a stdlib template passes such a value to a Go generic function it is converted to the interface: `xs.add(0, l)` is `slices.Insert(xs, 0, any(l))`, `m.getOrDefault(k, l)` `rt.GetOrDefault(m, k, any(l))`, `shapes.add(0, c)` `slices.Insert(shapes, 0, Shape(c))`; `l in xs`, `xs.indexOf(l)` and `xs.remove(l)` are `rt.ListContains(xs, l)` / `rt.ListIndexOf(xs, l)`, which take an `any`.
 - A type parameter is the Go type parameter of the same name; a `fun <T>` inside `class Box<T>` is `T_` in the lifted function.
-- `class Cache<T> { var last: T? = null }` takes any type argument, `Cache<Int>` included (`rt.Opt[T]`, ADR-0021). Only a `T?` inside another type (`List<T?>`) keeps the old limit: such a declaration needs a type argument that has `nil` in Go (`Nest<Int?>`, `Nest<Shape>`, not `Nest<Int>`; reported with its position).
+- `class Cache<T> { var last: T? = null }` takes any type argument, `Cache<Int>` included (`rt.Opt[T]`, ADR-0021). Only a `T?` inside another type (`List<T?>`) keeps the old limit: such a declaration needs a type argument that has `nil` in Go (`Nest<Int?>`, `Nest<Shape>`, not `Nest<Int>` or `Nest<String>`; reported with its position).
+- **`A?` as the type argument of a supertype (P-510).** `class Z<A>(val xs: List<A>) : P<A?>` is such a declaration too: an `A?` in the type arguments of a supertype (also `P<List<A?>>`, a base class, `P<A?> by b`, a supertype of a supertype) counts like the one of `List<A?>`. In Go `Z[A]` implements `P[A]`, so `Z<Int?>`, `P<Int?>` in Kotlin, is `Z[*int]`, a `P[*int]`, and `Z<Int>` is an error that names the way out: `type argument kotlin.Int for A of Z, which uses it as a nullable type argument such as P<A?> (... write kotlin.Int?, ADR-0021)`. A class or interface (`Z<Shape>`) needs no `?`, its Go type has a `nil`. Kotlin infers `Z<Int>` for `Z(listOf(4))`: write `Z(listOf<Int?>(4))` or `Z<Int?>(listOf(4))`. If only the members of the supertype have to be nullable, implement `Source<A>` whose member is `fun next(): T?`: it takes any type argument.
+- **The limit follows a type parameter that is handed on (P-510).** `class Y<B>(xs: List<B>) : Z<B>(xs)`, `fun <B> use(xs: List<B>) = Z(xs).next()` or a `Holder(x)` whose class has a `List<T?>` pass their `B` to such a declaration, so they need an argument with a `nil` as well (`... such as P<A?> in Z, which it is handed on to`). It was not looked at before, and `use(1)` read a null as `0`. A library's header records it (`nullable=A`), also where only a body uses the type. Goldens `supertype_nullable_t*`.
 - A generic `open`, `abstract` or `sealed` class follows the inheritance scheme with type parameters: `open class Wrapper<T>` is `Wrapper[T]` (interface) + `WrapperBase[T]` (struct) + `NewWrapper[T]`, and `class IntWrapper : Wrapper<Int>()` embeds `WrapperBase[int]`.
 - Not supported, each reported with its position: a generic member of an interface, of an open class, an
   `abstract` / `open` / `override` generic member (Go methods cannot be generic and the lifted function cannot dispatch virtually); a generic local function or lambda; a bound
@@ -2382,7 +2428,7 @@ Cancellation is **cooperative**: it is the `context.Context` that every suspend 
 | `f.launchIn(scope)` | `scope.Launch(func(…) { rt.FlowCollect(ctx, f) })` |
 | `list.asFlow()` | a flow that walks the list |
 
-- **`take(n)` / `first()` stop the upstream** with an internal panic that only the operator that raised it recovers (Kotlin's `AbortFlowException`): the `finally` blocks of the flow's body run, the code after the loop does not. As in Kotlin a `catch (e: Exception)` around the `emit` in the body would swallow it: rethrow what you did not mean to handle. `take(0)` throws `IllegalArgumentException`, `first()` of an empty flow `NoSuchElementException`.
+- **`take(n)` / `first()` stop the upstream** with an internal panic that only the operator that raised it recovers (Kotlin's `AbortFlowException`): the `finally` blocks of the flow's body run, the code after the loop does not. As in Kotlin a `catch (e: Exception)` around the `emit` in the body would swallow it: rethrow what you did not mean to handle (`throw e` ends the collection as it should since P-505, also in `use { emit(x) }`). `take(0)` throws `IllegalArgumentException`, `first()` of an empty flow `NoSuchElementException`.
 - An exception of the collector comes out of the `emit` in the flow's body and goes on from there, as in Kotlin.
 - `Flow` and `FlowCollector` are **invariant** (a Go function type is). Not offered: `SharedFlow`, `StateFlow`, `channelFlow`, `buffer`, `conflate`, `combine`, `zip`, `catch`, `retry`, `flowOf`, `collect(FlowCollector)` and collector objects (`object : FlowCollector<T>`).
 - Golden `flow`.

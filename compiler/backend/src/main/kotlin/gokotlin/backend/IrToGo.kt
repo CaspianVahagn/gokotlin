@@ -48,6 +48,7 @@ import gokotlin.backend.lower.neverChanges
 import gokotlin.backend.lower.isAddressed
 import gokotlin.backend.lower.HoistedNames
 import gokotlin.backend.lower.SelectCalls
+import gokotlin.backend.lower.SequenceScopeLowering
 import gokotlin.backend.codegen.GoTyping
 import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
@@ -217,6 +218,9 @@ class IrToGo(
     /** P-507: what [VariantDemand.varargWrites] holds of this selection, known after [generate]. */
     fun neededVarargWrites(): Set<String> = varargWrites?.demand().orEmpty()
 
+    /** P-510: the type parameters of the generic declarations of the last [generate] that need a nullable argument, for the `nullable` role of [headerNames]. */
+    private var nullableParameters: Map<org.jetbrains.kotlin.ir.declarations.IrDeclaration, List<String>> = emptyMap()
+
     /** P-198c: the fixed-size arrays of the last [generate] (ADR-0056), for the `array` role of [headerNames]. */
     private var fixedArrays: FixedArrays? = null
 
@@ -227,7 +231,8 @@ class IrToGo(
      * gives one to Go, or it has struct tags), which a program reads as Go values; `array=<n>` for a property whose Go type is an array of n elements
      * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library. P-507: `writes=xs` for a function or constructor whose body writes to its
      * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy; `quiet=xs`
-     * (P-521) for one whose body runs nothing that may write such an array.
+     * (P-521) for one whose body runs nothing that may write such an array. P-510: `nullable=A,B` for the type parameters of a generic class or function that need a nullable
+     * argument ([TypeMapper.nullableUses]): the use may be in a body, which the header does not have.
      */
     fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
         val names = naming ?: return emptyList()
@@ -237,6 +242,7 @@ class IrToGo(
         if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }
         if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.quietParameter(d)?.let { out += "${VarargWrites.QUIET_ROLE}=$it" }
+        if (out.isNotEmpty()) nullableParameters[d]?.let { out += "${TypeMapper.NULLABLE_ROLE}=${it.joinToString(",")}" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
@@ -314,6 +320,7 @@ class IrToGo(
             }.toMap()
             val fixed = FixedArrays.scan(userFiles, names::lazyCompanion, diagnostics, headerTables)
             fixedArrays = fixed
+            nullableParameters = TypeMapper.nullableParameters(userFiles)
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
@@ -1627,6 +1634,8 @@ class IrToGo(
                 }
                 // P-138 (Q215): the test of an `if` that only appends the empty string is dropped (the separator of `joinToString("")`): its reads are no uses in Go
                 override fun visitWhen(expression: IrWhen) {
+                    // P-505: `if (away) panic(_t1)`: the handler passes on the recovered value, the exception itself is not read
+                    if (expression.origin == GoktOrigins.CONSUMER_PANIC) { expression.branches.forEach { it.condition.accept(this, null) }; return }
                     if (!dropsAsEmptyAppend(expression)) {
                         // P-362: a type switch reads its subject in every case, whatever the static types say (its tests are no folded reads, see [typeSwitchStmt])
                         if (expression.origin != GoktOrigins.TYPE_SWITCH) return super.visitWhen(expression)
@@ -1946,7 +1955,8 @@ class IrToGo(
                 is IrReturn -> ret(e, out)
                 is IrThrow -> throwStatement(e)?.let { out += it }
                 is IrTry -> tryStatement(e, out)
-                is IrWhen -> whenStmt(e)?.let { out += foldSwitchSubject(it, e, out) }
+                // P-505: the test of a `catch` around a `yield` is in the handler ([consumerPanic])
+                is IrWhen -> if (e.origin == GoktOrigins.CONSUMER_PANIC) dropped = true else whenStmt(e)?.let { out += foldSwitchSubject(it, e, out) }
                 is IrWhileLoop -> (when (e.origin) {
                     GoktOrigins.RANGE_FOR, GoktOrigins.RANGE_FOR_GUARDED -> rangeFor(e)
                     GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR -> rangeOver(e)
@@ -4713,9 +4723,20 @@ class IrToGo(
             return If(
                 init = Assign(listOf(Ident(recovered, p)), ":=", listOf(Call(Ident("recover"), pos = p)), p),
                 cond = Binary("!=", Ident(recovered, p), Ident("nil", p), p),
-                then = Block(listOf(TypeSwitch(bind = bind, x = subject, cases = cases, pos = p)), p),
+                then = Block(consumerPanic(t, recovered, p) + TypeSwitch(bind = bind, x = subject, cases = cases, pos = p), p),
                 pos = p,
             )
+        }
+
+        /**
+         * P-505: `if away { panic(_t1) }`, the first statement of the handler of a `try` around a `yield`: an exception of the consumer goes on as the value it is (also the
+         * stop of a `Flow`, which is no Throwable). SequenceScopeLowering puts the test into every `catch` ([GoktOrigins.CONSUMER_PANIC]); there it prints nothing.
+         */
+        private fun consumerPanic(t: IrTry, recovered: String, p: SourcePos?): List<GoStmt> {
+            var first: IrElement? = t.catches.first().result
+            while (first is IrContainerExpression) first = first.statements.firstOrNull()
+            val test = (first as? IrWhen)?.takeIf { it.origin == GoktOrigins.CONSUMER_PANIC }?.branches?.first()?.condition ?: return emptyList()
+            return listOf(If(cond = expr(test) ?: return emptyList(), then = Block(listOf(ExprStmt(Call(Ident("panic"), listOf(Ident(recovered, p)), pos = p), p)), p), pos = p))
         }
 
         /** What leaves a `try` closure: flag (when the `try` has more than one way out) and return from the closure; the code after the call acts on it. */
@@ -5976,7 +5997,11 @@ class IrToGo(
             return Call(FuncLit(Signature(listOf(Param("c", source)), listOf(Param(null, target))), Block(check + Return(listOf(adapter), p), p), p), listOf(g), pos = p)
         }
 
-        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+        /** The parameter types and the result of a type that is a Go `func`: a function type, or the `SequenceScope<T>` of a sequence, which is its `yield`, `func(T) bool` (P-505). */
+        private fun funcParts(t: IrType): List<IrType>? {
+            SequenceScopeLowering.scopeParts(t)?.let { return it }
+            return (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+        }
 
         /** True when the function type [from] is used as [to] and their Go `func` types differ (`func() *Circle` and `func() Shape`). */
         private fun funcWidens(from: IrType, to: IrType): Boolean {

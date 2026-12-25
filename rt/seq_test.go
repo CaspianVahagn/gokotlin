@@ -287,3 +287,25 @@ func TestSeqWithIndex(t *testing.T) {
 		break
 	}
 }
+
+// P-505: `sequence(block)` of a block that is a value: it runs again for each iteration and stops where the consumer stops.
+func TestSeqOfBlock(t *testing.T) {
+	calls := 0
+	s := SeqOfBlock(func(yield func(int) bool) bool {
+		for i := 0; ; i++ {
+			calls++
+			if !yield(i) {
+				return false
+			}
+		}
+	})
+	for range 2 {
+		calls = 0
+		if got := SeqToList(SeqTake(s, 3)); !slices.Equal(got, []int{0, 1, 2}) || calls != 3 {
+			t.Errorf("got %v after %d calls of yield", got, calls)
+		}
+	}
+	if got := SeqToList(SeqOfBlock(func(yield func(int) bool) bool { return yield(1) })); !slices.Equal(got, []int{1}) {
+		t.Errorf("got %v", got)
+	}
+}

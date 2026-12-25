@@ -1,0 +1,54 @@
+while cond [0, 1, 2, 3, 3] [0] [0, 1]
+do cond [4, 3, -3] [4] [4, 3]
+while and [0, 1] [0] [0, 1]
+for bound [1, 0, 10, 3, 6, 5] [1] [1, 0]
+for in [1, 2, 3, 5] [1] [1, 2]
+inc [0, 2, 2, 1] [0] [0, 2]
+tailrec [3, 2, 1] [3] [3, 2]
+tailrec value [3, 2, 1, 600] [3] [3, 2]
+100000
+infix [4, 5] [4] [4, 5]
+only [a, b] [a] [a, b]
+fun interface [3, 9, 4, 16] [3] [3, 9]
+5
+5
+covariant [1] [1] [1]
+five
+five
+covariant [2] [2] [2]
+object [1, 2] [1] [1, 2]
+companion [42, 1] [42] [42, 1]
+enum [RED, BLUE, RED] [RED] [RED, BLUE]
+value class [Id(v=1), Id(v=2)] [Id(v=1)] [Id(v=1), Id(v=2)]
+opt int [1, null, 2, null] [1] [1, null]
+opt null [null, null, 1, null] [null] [null, null]
+functions [5, 12] [5] [5, 12]
+2
+holder [2, 3, 4, 2] [2] [2, 3]
+walker [w0, w1, w2, w1, w2] [w0] [w0, w1]
+mapped [<1>, <2>, qq] [<1>] [<1>, <2>]
+null
+2
+none
+null
+maybe [0, 1, 3, 2] [0] [0, 1]
+captured [1, 2] [1] [1, 2]
+captured [2, 4] [2] [2, 4]
+captured [3, 6] [3] [3, 6]
+[[2], [3], [4]]
+[[3], [4], [5]]
+runBlocking [5, 6] [5] [5, 6]
+lazy
+lazy
+lazy [1, 7, 7] [1] [1, 7]
+local class [4, 8, 9] [4] [4, 8]
+destructure [1, 2, 6, 3] [1] [1, 2]
+lateinit [a, x, 1] [a] [a, x]
+map views [1, 2, 1] [1] [1, 2]
+many [1, 2, 3, 1, 4] [1] [1, 2]
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+55
+[(0, 1), (1, 1), (1, 2)]
+20
+[[0, 1], [1, 2]]
+[0, 1, 1]

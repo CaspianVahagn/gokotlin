@@ -16,6 +16,12 @@ import (
 // SeqEmpty is `emptySequence<T>()`.
 func SeqEmpty[T any]() iter.Seq[T] { return func(yield func(T) bool) {} }
 
+// SeqOfBlock is `sequence(block)` where the block is a value and not a lambda written at the call (P-505). The Go function of such a block is the one of a helper
+// of `SequenceScope`: it returns false when the consumer has stopped, which nobody needs to know here.
+func SeqOfBlock[T any](block func(yield func(T) bool) bool) iter.Seq[T] {
+	return func(yield func(T) bool) { block(yield) }
+}
+
 // SeqOfIterable is `Iterable<T>.asSequence()` of an Iterable value (a class of the program that implements iterator()).
 func SeqOfIterable[T any](xs Iterable[T]) iter.Seq[T] {
 	return func(yield func(T) bool) {

@@ -109,7 +109,7 @@ class SingleUseTemporaries : GoktLowering {
         }
 
         private fun candidate(v: IrVariable): Boolean =
-            v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && !v.isLateinit && v.initializer != null && !v.name.isSpecial
+            v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && !v.isLateinit && v.initializer != null && !v.name.isSpecial && v.isMultiResult != true
 
         /** Moves the initializers of the temporaries of [stmts] that may move, the last one first (`tmp1` into `f(tmp0, tmp1)`, then `tmp0`); true when one did. */
         private fun inline(stmts: MutableList<IrStatement>): Boolean {

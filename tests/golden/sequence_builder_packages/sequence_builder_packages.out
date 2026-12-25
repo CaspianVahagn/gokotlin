@@ -1,0 +1,8 @@
+walk [1, 2, 3, 4, 6, 0] [1] [1, 2, 3]
+header [abc, ===, 3] [abc] [abc, ===, 3]
+around [1, 5, 9] [1] [1, 5, 9]
+safe [0, 1, 2, -1, 0, 1, 0, 1, 2, -1] [0] [0, 1, 2]
+consumer
+text [a,  b,  c,   d, twice,  f,  f] [a] [a,  b,  c]
+build [0, 1, 10, 2] [0] [0, 1, 10]
+recipe [x, y, z] [x] [x, y, z]

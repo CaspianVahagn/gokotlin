@@ -1,0 +1,271 @@
+receiver try 1 [1] consumer
+receiver try take [1]
+receiver try 2 [1, 2] consumer
+receiver try take [1, 2]
+a
+receiver try 3 [1, 2]
+a
+receiver try take [1, 2]
+a
+receiver try 4 [1, 2]
+a
+receiver try take [1, 2]
+a
+receiver try 5 [1, 2]
+a
+receiver try take [1, 2]
+receiver try own 1 [1] consumer
+receiver try own take [1]
+receiver try own 2 [1, 9] consumer
+receiver try own take [1, 9]
+receiver try own 3 [1, 9, 2] consumer
+receiver try own take [1, 9, 2]
+b
+receiver try own 4 [1, 9, 2]
+b
+receiver try own take [1, 9, 2]
+b
+receiver try own 5 [1, 9, 2]
+b
+receiver try own take [1, 9, 2]
+use in try 1 [1] consumer
+use in try take [1]
+use in try 2 [1, 2] consumer
+use in try take [1, 2]
+caught in use
+use in try 3 [1, 2, 3] consumer
+caught in use
+use in try take [1, 2, 3]
+caught in use
+use in try 4 [1, 2, 3]
+caught in use
+use in try take [1, 2, 3]
+caught in use
+use in try 5 [1, 2, 3]
+caught in use
+use in try take [1, 2, 3]
+try in use 1 [1] consumer
+try in use take [1]
+in own
+try in use 2 [1, 2] consumer
+in own
+try in use take [1, 2]
+in own
+try in use 3 [1, 2, 3] consumer
+in own
+try in use take [1, 2, 3]
+in own
+try in use 4 [1, 2, 3]
+in own
+try in use take [1, 2, 3]
+in own
+try in use 5 [1, 2, 3]
+in own
+try in use take [1, 2, 3]
+guard 1 [1] consumer
+guard take [1]
+guard 2 [1, 5] consumer
+guard take [1, 5]
+guard 3 [1, 5, 2] consumer
+guard take [1, 5, 2]
+guard x
+guard 4 [1, 5, 2, 7] consumer
+guard x
+guard take [1, 5, 2, 7]
+guard x
+guard y
+guard 5 [1, 5, 2, 7, 2] consumer
+guard x
+guard y
+guard take [1, 5, 2, 7, 2]
+guard arg 1 [1] consumer
+guard arg take [1]
+guard z
+guard arg 2 [1, 4] consumer
+guard z
+guard arg take [1, 4]
+guard z
+[5, 3, 8]
+guard arg 3 [1, 4]
+guard z
+[5, 3, 8]
+guard arg take [1, 4]
+guard z
+[5, 3, 8]
+guard arg 4 [1, 4]
+guard z
+[5, 3, 8]
+guard arg take [1, 4]
+guard z
+[5, 3, 8]
+guard arg 5 [1, 4]
+guard z
+[5, 3, 8]
+guard arg take [1, 4]
+fin
+finally value 1 [1] consumer
+fin
+finally value take [1]
+fin
+finally value 2 [1, 3] consumer
+fin
+finally value take [1, 3]
+fin
+finally value 3 [1, 3]
+fin
+finally value take [1, 3]
+fin
+finally value 4 [1, 3]
+fin
+finally value take [1, 3]
+fin
+finally value 5 [1, 3]
+fin
+finally value take [1, 3]
+catch in catch 1 [1] consumer
+catch in catch take [1]
+2
+catch in catch 2 [1, 2] consumer
+2
+catch in catch take [1, 2]
+2
+catch in catch 3 [1, 2]
+2
+catch in catch take [1, 2]
+2
+catch in catch 4 [1, 2]
+2
+catch in catch take [1, 2]
+2
+catch in catch 5 [1, 2]
+2
+catch in catch take [1, 2]
+names 1 [3] consumer
+names take [3]
+names 2 [3, 4] consumer
+names take [3, 4]
+names 3 [3, 4, 5] consumer
+names take [3, 4, 5]
+names 4 [3, 4, 5, 10] consumer
+names take [3, 4, 5, 10]
+names 5 [3, 4, 5, 10, 20] consumer
+names take [3, 4, 5, 10, 20]
+member 1 [1] consumer
+member take [1]
+member 2.5
+member 2 [1]
+member 2.5
+member take [1]
+member 2.5
+member 3 [1]
+member 2.5
+member take [1]
+member 2.5
+member 4 [1]
+member 2.5
+member take [1]
+member 2.5
+member 5 [1]
+member 2.5
+member take [1]
+top 1 [s] consumer
+top take [s]
+top 3
+top 2 [s, 5] consumer
+top 3
+top take [s, 5]
+top 3
+top 3 [s, 5]
+top 3
+top take [s, 5]
+top 3
+top 4 [s, 5]
+top 3
+top take [s, 5]
+top 3
+top 5 [s, 5]
+top 3
+top take [s, 5]
+nested consumer 1 [1] consumer
+nested consumer take [1]
+mid mid
+nested consumer 2 [1, 8] consumer
+mid mid
+nested consumer take [1, 8]
+mid mid
+nested consumer 3 [1, 8]
+mid mid
+nested consumer take [1, 8]
+mid mid
+nested consumer 4 [1, 8]
+mid mid
+nested consumer take [1, 8]
+mid mid
+nested consumer 5 [1, 8]
+mid mid
+nested consumer take [1, 8]
+helper block 1 [1] consumer
+helper block take [1]
+safe b
+helper block 2 [1, -1] consumer
+safe b
+helper block take [1, -1]
+safe b
+helper block 3 [1, -1, 2] consumer
+safe b
+helper block take [1, -1, 2]
+safe b
+helper block 4 [1, -1, 2]
+safe b
+helper block take [1, -1, 2]
+safe b
+helper block 5 [1, -1, 2]
+safe b
+helper block take [1, -1, 2]
+loop 1 [1] consumer
+loop take [1]
+loop 2 [1, 2] consumer
+loop take [1, 2]
+c two
+loop 3 [1, 2, 4] consumer
+c two
+loop take [1, 2, 4]
+c two
+loop 4 [1, 2, 4]
+c two
+loop take [1, 2, 4]
+c two
+loop 5 [1, 2, 4]
+c two
+loop take [1, 2, 4]
+runCatching 1 [1] consumer
+runCatching take [1]
+rc
+runCatching 2 [1, 2] consumer
+rc
+runCatching take [1, 2]
+rc
+ok
+runCatching 3 [1, 2]
+rc
+ok
+runCatching take [1, 2]
+rc
+ok
+runCatching 4 [1, 2]
+rc
+ok
+runCatching take [1, 2]
+rc
+ok
+runCatching 5 [1, 2]
+rc
+ok
+runCatching take [1, 2]
+[(1, x), (2, y)]
+[1, 2]
+[1]
+null
+in job 1
+cancelled
+map

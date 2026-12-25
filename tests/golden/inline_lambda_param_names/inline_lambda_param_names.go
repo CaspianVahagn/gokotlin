@@ -33,449 +33,473 @@ func (r *Res) Close() {
 	fmt.Println("close " + r.N)
 }
 
-//line inline_lambda_param_names.kt:21:1
+//line inline_lambda_param_names.kt:22:1
+func Walked(d string) {
+//line inline_lambda_param_names.kt:22:25
+	rt.Check(filepath.WalkDir(d, func(path_1 string, entry fs.DirEntry, err error) (result error) {
+//line inline_lambda_param_names.kt:22:25
+		defer rt.Caught(&result)
+//line inline_lambda_param_names.kt:22:25
+		if err != nil {
+//line inline_lambda_param_names.kt:22:25
+			return err
+		}
+//line inline_lambda_param_names.kt:22:49
+		path := entry.IsDir()
+//line inline_lambda_param_names.kt:22:75
+		fmt.Println(path)
+//line inline_lambda_param_names.kt:22:90
+		fmt.Println(path_1 == d)
+//line inline_lambda_param_names.kt:22:109
+		return nil
+	}))
+}
+
+//line inline_lambda_param_names.kt:24:1
 func main() {
-//line inline_lambda_param_names.kt:21:1
+//line inline_lambda_param_names.kt:24:1
 	defer rt.Uncaught()
 	{
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 		g_7 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 		func() {
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 			defer func() {
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 				g_7.Release()
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 			}()
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 			g := g_7.Context()
-//line inline_lambda_param_names.kt:22:32
+//line inline_lambda_param_names.kt:25:32
 			g_7.Go(func() {
-//line inline_lambda_param_names.kt:22:37
+//line inline_lambda_param_names.kt:25:37
 				fmt.Println(g.Err() == nil)
 			})
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 			g_7.Wait()
-//line inline_lambda_param_names.kt:22:5
+//line inline_lambda_param_names.kt:25:5
 		}()
 	}
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 	{
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 		g_1 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 		func() {
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 			defer func() {
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 				g_1.Release()
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 			}()
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 			group := g_1.Context()
-//line inline_lambda_param_names.kt:23:36
+//line inline_lambda_param_names.kt:26:36
 			g_1.Go(func() {
-//line inline_lambda_param_names.kt:23:41
+//line inline_lambda_param_names.kt:26:41
 				fmt.Println(group.Err() == nil)
 			})
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 			g_1.Wait()
-//line inline_lambda_param_names.kt:23:5
+//line inline_lambda_param_names.kt:26:5
 		}()
 	}
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 	{
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 		g_2 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 		func() {
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 			defer func() {
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 				g_2.Release()
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 			}()
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 			gctx := g_2.Context()
-//line inline_lambda_param_names.kt:24:35
+//line inline_lambda_param_names.kt:27:35
 			g_2.Go(func() {
-//line inline_lambda_param_names.kt:24:40
+//line inline_lambda_param_names.kt:27:40
 				fmt.Println(gctx.Err() == nil)
 			})
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 			g_2.Wait()
-//line inline_lambda_param_names.kt:24:5
+//line inline_lambda_param_names.kt:27:5
 		}()
 	}
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 	{
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 		g_3 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 		func() {
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 			defer func() {
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 				g_3.Release()
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 			}()
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 			ctx := g_3.Context()
 			{
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 				g_4 := rt.NewGroup(ctx)
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 				func() {
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 					defer func() {
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 						g_4.Release()
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 					}()
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 					g := g_4.Context()
-//line inline_lambda_param_names.kt:26:27
+//line inline_lambda_param_names.kt:29:27
 					g_4.Go(func() {
-//line inline_lambda_param_names.kt:26:32
+//line inline_lambda_param_names.kt:29:32
 						fmt.Println(g.Err() == nil)
 					})
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 					g_4.Wait()
-//line inline_lambda_param_names.kt:26:9
+//line inline_lambda_param_names.kt:29:9
 				}()
 			}
-//line inline_lambda_param_names.kt:27:9
+//line inline_lambda_param_names.kt:30:9
 			g_3.Go(func() {
-//line inline_lambda_param_names.kt:27:14
+//line inline_lambda_param_names.kt:30:14
 				fmt.Println(ctx.Err() == nil)
 			})
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 			g_3.Wait()
-//line inline_lambda_param_names.kt:25:5
+//line inline_lambda_param_names.kt:28:5
 		}()
 	}
-//line inline_lambda_param_names.kt:29:5
+//line inline_lambda_param_names.kt:32:5
 	g := 7
 	{
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 		g_5 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 		func() {
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 			defer func() {
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 				g_5.Release()
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 			}()
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 			it := g_5.Context()
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 			_ = it
-//line inline_lambda_param_names.kt:30:27
+//line inline_lambda_param_names.kt:33:27
 			fmt.Println(g)
-//line inline_lambda_param_names.kt:30:39
+//line inline_lambda_param_names.kt:33:39
 			g_5.Go(func() {
-//line inline_lambda_param_names.kt:30:44
+//line inline_lambda_param_names.kt:33:44
 				fmt.Println(g + 1)
 			})
-//line inline_lambda_param_names.kt:30:5
+//line inline_lambda_param_names.kt:33:5
 			g_5.Wait()
-//line inline_lambda_param_names.kt:30:5
-		}()
-	}
-//line inline_lambda_param_names.kt:31:5
-	fmt.Println(g)
-	gctx := "outer"
-	{
-//line inline_lambda_param_names.kt:33:5
-		g_6 := rt.NewGroup(context.Background())
-//line inline_lambda_param_names.kt:33:5
-		func() {
-//line inline_lambda_param_names.kt:33:5
-			defer func() {
-//line inline_lambda_param_names.kt:33:5
-				g_6.Release()
-//line inline_lambda_param_names.kt:33:5
-			}()
-//line inline_lambda_param_names.kt:33:5
-			c := g_6.Context()
-//line inline_lambda_param_names.kt:33:32
-			fmt.Println(gctx)
-//line inline_lambda_param_names.kt:33:47
-			fmt.Println(c.Err() == nil)
-//line inline_lambda_param_names.kt:33:5
-			g_6.Wait()
 //line inline_lambda_param_names.kt:33:5
 		}()
 	}
 //line inline_lambda_param_names.kt:34:5
+	fmt.Println(g)
+	gctx := "outer"
+	{
+//line inline_lambda_param_names.kt:36:5
+		g_6 := rt.NewGroup(context.Background())
+//line inline_lambda_param_names.kt:36:5
+		func() {
+//line inline_lambda_param_names.kt:36:5
+			defer func() {
+//line inline_lambda_param_names.kt:36:5
+				g_6.Release()
+//line inline_lambda_param_names.kt:36:5
+			}()
+//line inline_lambda_param_names.kt:36:5
+			c := g_6.Context()
+//line inline_lambda_param_names.kt:36:32
+			fmt.Println(gctx)
+//line inline_lambda_param_names.kt:36:47
+			fmt.Println(c.Err() == nil)
+//line inline_lambda_param_names.kt:36:5
+			g_6.Wait()
+//line inline_lambda_param_names.kt:36:5
+		}()
+	}
+//line inline_lambda_param_names.kt:37:5
 	m := &sync.Mutex{}
 	_t1 := m
-//line inline_lambda_param_names.kt:35:7
+//line inline_lambda_param_names.kt:38:7
 	_t1.Lock()
-//line inline_lambda_param_names.kt:35:7
+//line inline_lambda_param_names.kt:38:7
 	func() {
-//line inline_lambda_param_names.kt:35:7
+//line inline_lambda_param_names.kt:38:7
 		defer _t1.Unlock()
-//line inline_lambda_param_names.kt:35:18
+//line inline_lambda_param_names.kt:38:18
 		m := 3
-//line inline_lambda_param_names.kt:35:29
+//line inline_lambda_param_names.kt:38:29
 		fmt.Println(m)
-//line inline_lambda_param_names.kt:35:7
+//line inline_lambda_param_names.kt:38:7
 	}()
 	rw := &sync.RWMutex{}
 	rw.RLock()
-//line inline_lambda_param_names.kt:37:16
+//line inline_lambda_param_names.kt:40:16
 	var _t2 int
-//line inline_lambda_param_names.kt:37:16
+//line inline_lambda_param_names.kt:40:16
 	func() {
-//line inline_lambda_param_names.kt:37:16
+//line inline_lambda_param_names.kt:40:16
 		defer rw.RUnlock()
-//line inline_lambda_param_names.kt:37:28
+//line inline_lambda_param_names.kt:40:28
 		rw_1 := 4
-//line inline_lambda_param_names.kt:37:40
+//line inline_lambda_param_names.kt:40:40
 		_t2 = rw_1 + 1
-//line inline_lambda_param_names.kt:37:16
+//line inline_lambda_param_names.kt:40:16
 	}()
-//line inline_lambda_param_names.kt:37:5
+//line inline_lambda_param_names.kt:40:5
 	fmt.Println(_t2)
 	g_14 := 1
-//line inline_lambda_param_names.kt:38:26
+//line inline_lambda_param_names.kt:41:26
 	r_3 := (g_14 + 1) * 2
-//line inline_lambda_param_names.kt:38:13
+//line inline_lambda_param_names.kt:41:13
 	r_1 := r_3 + 1
-//line inline_lambda_param_names.kt:38:13
+//line inline_lambda_param_names.kt:41:13
 	fmt.Println("twice " + strconv.Itoa(g_14))
-//line inline_lambda_param_names.kt:38:5
+//line inline_lambda_param_names.kt:41:5
 	fmt.Println(r_1)
 	g_15 := 1
-//line inline_lambda_param_names.kt:39:26
+//line inline_lambda_param_names.kt:42:26
 	g_16 := (g_15 + 1) * 2
-//line inline_lambda_param_names.kt:39:13
+//line inline_lambda_param_names.kt:42:13
 	r_2 := g_16 + 1
-//line inline_lambda_param_names.kt:39:13
+//line inline_lambda_param_names.kt:42:13
 	fmt.Println("twice " + strconv.Itoa(g_15))
-//line inline_lambda_param_names.kt:39:5
+//line inline_lambda_param_names.kt:42:5
 	fmt.Println(r_2)
 	sb_2 := new(strings.Builder)
-//line inline_lambda_param_names.kt:40:13
+//line inline_lambda_param_names.kt:43:13
 	sb_4 := 3
-//line inline_lambda_param_names.kt:40:13
+//line inline_lambda_param_names.kt:43:13
 	n_3 := "x"
-//line inline_lambda_param_names.kt:40:30
+//line inline_lambda_param_names.kt:43:30
 	sb_2.WriteString(strconv.Itoa(sb_4))
-//line inline_lambda_param_names.kt:40:42
+//line inline_lambda_param_names.kt:43:42
 	sb_2.WriteString(n_3)
-//line inline_lambda_param_names.kt:40:13
+//line inline_lambda_param_names.kt:43:13
 	sb_2.WriteString(strconv.Itoa(sb_4))
-//line inline_lambda_param_names.kt:40:5
+//line inline_lambda_param_names.kt:43:5
 	fmt.Println(sb_2.String())
 	sb_1 := new(strings.Builder)
-//line inline_lambda_param_names.kt:41:13
+//line inline_lambda_param_names.kt:44:13
 	n_4 := 3
-//line inline_lambda_param_names.kt:41:13
+//line inline_lambda_param_names.kt:44:13
 	s_3 := "x"
-//line inline_lambda_param_names.kt:41:13
+//line inline_lambda_param_names.kt:44:13
 	{
-//line inline_lambda_param_names.kt:41:29
+//line inline_lambda_param_names.kt:44:29
 		sb := n_4 + 1
-//line inline_lambda_param_names.kt:41:45
+//line inline_lambda_param_names.kt:44:45
 		sb_1.WriteString(strconv.Itoa(sb))
-//line inline_lambda_param_names.kt:41:57
+//line inline_lambda_param_names.kt:44:57
 		sb_1.WriteString(s_3)
 	}
-//line inline_lambda_param_names.kt:41:13
+//line inline_lambda_param_names.kt:44:13
 	sb_1.WriteString(strconv.Itoa(n_4))
-//line inline_lambda_param_names.kt:41:5
+//line inline_lambda_param_names.kt:44:5
 	fmt.Println(sb_1.String())
 	_t3 := NewRes("a")
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 	var _t4 string
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 	{
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 		var primary_1 rt.Throwable = nil
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 		func() {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 			defer func() {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 				if _t3 != nil {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 					if primary_1 == nil {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 						_t3.Close()
 					} else {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 						func() {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 							defer func() {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 								if _t5 := recover(); _t5 != nil {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 									switch closeException_1 := rt.ToThrowable(_t5).(type) {
 									case rt.Throwable:
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 										primary_1.AddSuppressed(closeException_1)
 									}
 								}
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 							}()
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 							_t3.Close()
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 						}()
 					}
 				}
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 			}()
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 			defer func() {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 				if _t6 := recover(); _t6 != nil {
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 					switch e_1 := rt.ToThrowable(_t6).(type) {
 					case rt.Throwable:
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 						primary_1 = e_1
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 						panic(e_1)
 					}
 				}
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 			}()
-//line inline_lambda_param_names.kt:42:39
+//line inline_lambda_param_names.kt:45:39
 			e := _t3.N
-//line inline_lambda_param_names.kt:42:58
+//line inline_lambda_param_names.kt:45:58
 			closeException := 1
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 			_t4 = e + strconv.Itoa(closeException)
-//line inline_lambda_param_names.kt:42:22
+//line inline_lambda_param_names.kt:45:22
 		}()
 	}
-//line inline_lambda_param_names.kt:42:5
+//line inline_lambda_param_names.kt:45:5
 	fmt.Println(_t4)
 	d := rt.Must(os.MkdirTemp("", "gokt-*"))
-//line inline_lambda_param_names.kt:43:5
+//line inline_lambda_param_names.kt:46:5
 	defer os.RemoveAll(d)
-//line inline_lambda_param_names.kt:43:5
+//line inline_lambda_param_names.kt:46:5
 	{
 		path := d + "/f"
 		rt.Check(os.WriteFile(path, []byte("a\nb\n"), fs.FileMode(0o644)))
 		{
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 			f_1 := rt.NonNil(rt.Must(os.Open(path)), "os.Open")
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 			func() {
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 				defer f_1.Close()
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 				scanner_1 := bufio.NewScanner(f_1)
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 				for scanner_1.Scan() {
-//line inline_lambda_param_names.kt:46:34
+//line inline_lambda_param_names.kt:49:34
 					line := scanner_1.Text()
-//line inline_lambda_param_names.kt:46:48
+//line inline_lambda_param_names.kt:49:48
 					fmt.Println(line)
 				}
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 				rt.Check(scanner_1.Err())
-//line inline_lambda_param_names.kt:46:9
+//line inline_lambda_param_names.kt:49:9
 			}()
 		}
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 		{
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 			f_2 := rt.NonNil(rt.Must(os.Open(path)), "os.Open")
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 			func() {
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 				defer f_2.Close()
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 				scanner_2 := bufio.NewScanner(f_2)
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 				for scanner_2.Scan() {
-//line inline_lambda_param_names.kt:47:40
+//line inline_lambda_param_names.kt:50:40
 					fmt.Println(scanner_2.Text())
 				}
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 				rt.Check(scanner_2.Err())
-//line inline_lambda_param_names.kt:47:9
+//line inline_lambda_param_names.kt:50:9
 			}()
 		}
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 		{
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 			tmp_1 := rt.NonNil(rt.Must(os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")), "os.CreateTemp")
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 			done := false
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 			func() {
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				defer func() {
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 					if !done {
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 						_ = tmp_1.Close()
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 						_ = os.Remove(tmp_1.Name())
 					}
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				}()
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				{
-//line inline_lambda_param_names.kt:48:29
+//line inline_lambda_param_names.kt:51:29
 					tmp := "q"
-//line inline_lambda_param_names.kt:48:44
+//line inline_lambda_param_names.kt:51:44
 					rt.Must(tmp_1.WriteString(tmp))
 				}
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				rt.Check(tmp_1.Chmod(fs.FileMode(0o644)))
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				rt.Check(tmp_1.Sync())
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				rt.Check(tmp_1.Close())
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				rt.Check(os.Rename(tmp_1.Name(), path))
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 				done = true
-//line inline_lambda_param_names.kt:48:9
+//line inline_lambda_param_names.kt:51:9
 			}()
 		}
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 		{
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 			f_3 := rt.NonNil(rt.Must(os.Open(path)), "os.Open")
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 			func() {
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 				defer f_3.Close()
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 				scanner_3 := bufio.NewScanner(f_3)
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 				for scanner_3.Scan() {
-//line inline_lambda_param_names.kt:49:37
+//line inline_lambda_param_names.kt:52:37
 					fmt.Println(scanner_3.Text())
 				}
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 				rt.Check(scanner_3.Err())
-//line inline_lambda_param_names.kt:49:9
+//line inline_lambda_param_names.kt:52:9
 			}()
 		}
-//line inline_lambda_param_names.kt:50:9
+//line inline_lambda_param_names.kt:53:9
 		rt.Check(filepath.WalkDir(d, func(path string, entry fs.DirEntry, err error) (result error) {
-//line inline_lambda_param_names.kt:50:9
+//line inline_lambda_param_names.kt:53:9
 			defer rt.Caught(&result)
-//line inline_lambda_param_names.kt:50:9
+//line inline_lambda_param_names.kt:53:9
 			if err != nil {
-//line inline_lambda_param_names.kt:50:9
+//line inline_lambda_param_names.kt:53:9
 				return err
 			}
-//line inline_lambda_param_names.kt:50:32
+//line inline_lambda_param_names.kt:53:32
 			fmt.Println(path == d)
-//line inline_lambda_param_names.kt:50:51
+//line inline_lambda_param_names.kt:53:51
 			return nil
 		}))
+//line inline_lambda_param_names.kt:54:9
+		Walked(d)
 	}
 }

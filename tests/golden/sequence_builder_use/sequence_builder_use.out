@@ -1,0 +1,42 @@
+close a
+behind use
+[a-1, a-2, a-3]
+close b
+b-1
+close c
+[c-1, c-2]
+close d
+consumer of d-1
+close e
+consumer of e-1, suppressed [close failed]
+behind 1
+inner finally
+outer finally
+end
+[1, 2, 3]
+inner finally
+outer finally
+1
+behind 1
+inner finally
+outer finally
+[1, 2]
+behind 1
+inner finally
+outer finally
+[1, 2, 3]
+got 1
+behind 1
+inner finally
+outer finally
+behind 1
+inner finally
+outer finally
+stop at 2
+finally of the return
+[1]
+finally of the return
+[1]
+caught cleanup
+[1, 2]
+the exception of the finally: cleanup

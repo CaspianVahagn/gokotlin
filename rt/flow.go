@@ -23,13 +23,25 @@ func NewFlow[T any](block func(ctx context.Context, emit func(context.Context, T
 
 // flowAbort is the panic value with which a collector stops its upstream (`take`, `first`; Kotlin's AbortFlowException). It is not a Throwable and each
 // collection makes its own, so a `catch` of the program's exceptions converts it only like any foreign panic and only the collector that raised it
-// recovers it. The upstream's `finally` blocks run while it unwinds.
-type flowAbort struct{ n int }
+// recovers it. The upstream's `finally` blocks run while it unwinds. A `catch` that throws on what it caught (`use { emit(x) }`, whose catch keeps the
+// exception for close) ends the collection as the token itself would (P-505): thrown is that exception.
+type flowAbort struct{ thrown Throwable }
+
+// throwable is the exception that a `catch` sees for the stop, the same one in every `catch` it passes.
+func (a *flowAbort) throwable() Throwable {
+	if a.thrown == nil {
+		a.thrown = NewRuntimeException(Ptr("Flow was aborted, no more elements needed"), nil)
+	}
+	return a.thrown
+}
 
 // recoverAbort is deferred by the collector that panics with token: it swallows that panic and passes on any other.
 func recoverAbort(token *flowAbort) {
 	if r := recover(); r != nil {
 		if a, ok := r.(*flowAbort); ok && a == token {
+			return
+		}
+		if t, ok := r.(Throwable); ok && token.thrown != nil && t == token.thrown {
 			return
 		}
 		panic(r)

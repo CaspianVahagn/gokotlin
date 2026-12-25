@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.ir.util.isFunction
 import org.jetbrains.kotlin.ir.util.isSuspendFunction
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.lower.NestedClasses
+import gokotlin.backend.lower.SequenceScopeLowering
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
@@ -40,6 +41,9 @@ import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.symbols.IrSymbol
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import gokotlin.goast.GoExpr
@@ -666,9 +670,17 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The Go name of a local variable, parameter or local function; an unknown or compiler-made declaration keeps its own name. */
     fun local(d: IrDeclaration): String = locals[d] ?: when (d) {
         is IrVariable -> d.name.asString()
-        is IrValueParameter -> d.name.asString()
+        is IrValueParameter -> if (d.kind == IrParameterKind.ExtensionReceiver) headerReceiver(d) else d.name.asString()
         is IrSimpleFunction -> d.name.asString()
         else -> error("not a local declaration: $d")
+    }
+
+    /** The receiver of a member extension function of a library header, whose bodies are not named here: named after its type as in the library, apart from the other parameters. */
+    private fun headerReceiver(p: IrValueParameter): String {
+        val others = (p.parent as? IrFunction)?.parameters.orEmpty().filter { it !== p }.map { it.name.asString() }
+        var n = receiverName(p.type)
+        while (n in others) n += "_"
+        return n
     }
 
     // ------------------------------------------------------------ package level
@@ -1830,6 +1842,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (d in receivers) {
             var n = (d as IrValueParameter).let { if (isReceiverLambda(d.parent)) lambdaReceiverName(it) else receiverName(it.type) }
             wanted[d] = n
+            // P-505: `yield` may hide another function literal's
+            if (n == YIELD && fine(n) && SequenceScopeLowering.isScope(d.type) && freeYield(d) != null) { locals[d] = n; continue }
             while (!fine(n) || n in claimed || n in mapping.values) n += "_"
             locals[d] = n
         }
@@ -1878,18 +1892,53 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * would hide the outer one, and `this@outer` must still name it). The count is of the enclosing receiver lambdas of the same function.
      */
     private fun lambdaReceiverName(p: IrValueParameter): String {
+        if (SequenceScopeLowering.isScope(p.type)) return YIELD
         var depth = 0
         var outer = (p.parent as? IrDeclaration)?.parent as? IrDeclaration
         while (outer != null) {
-            if (isReceiverLambda(outer)) depth++
+            if (isReceiverLambda(outer) && (outer as IrSimpleFunction).parameters.none { SequenceScopeLowering.isScope(it.type) }) depth++
             outer = outer.parent as? IrDeclaration
         }
         return if (depth == 0) "this" else "_this$depth"
     }
 
-    /** The Go name of an extension receiver of type [t]: the first letter of its class name (`s` for `String`, `c` for `Circle`). */
+    /**
+     * P-505: `yield` for the `SequenceScope` receiver [p], or null when the code of its function has another value of that name in its way: it reads one from around it (a local
+     * `yield` of the program, the receiver of a block around it: `this@sequence` as a value), or declares one where [p] may be read. The parameter `yield` of a function literal
+     * inside or around it (another `sequence { }`, a lazy operator of the stdlib) is no such value as long as nothing reads both.
+     */
+    private fun freeYield(p: IrValueParameter): String? {
+        var clash = false
+        fun named(d: IrDeclaration?) = d != null && d !== p && (d is IrValueParameter && SequenceScopeLowering.isScope(d.type) || rawName(d) == YIELD)
+        (p.parent as? IrFunction)?.acceptChildrenVoid(object : IrVisitorVoid() {
+            /** The function literals around the element being visited that have a parameter `yield` of their own. */
+            var hidden = 0
+            override fun visitElement(element: IrElement) { if (!clash) element.acceptChildrenVoid(this) }
+            override fun visitGetValue(expression: IrGetValue) {
+                val d = expression.symbol.owner
+                if (if (d === p) hidden > 0 else named(d) && !inside(d, p.parent)) clash = true
+            }
+            override fun visitVariable(declaration: IrVariable) { if (named(declaration)) clash = true else super.visitVariable(declaration) }
+            override fun visitFunction(declaration: IrFunction) {
+                if (declaration is IrSimpleFunction && rawName(declaration) == YIELD) clash = true
+                val own = declaration.parameters.any(::named)
+                if (own) hidden++
+                super.visitFunction(declaration)
+                if (own) hidden--
+            }
+        })
+        return if (clash || (p.parent as? IrFunction)?.parameters.orEmpty().any { named(it) }) null else YIELD
+    }
+
+    private fun inside(d: IrDeclaration, f: Any): Boolean {
+        var o: Any? = d.parent
+        while (o is IrDeclaration) { if (o === f) return true; o = o.parent }
+        return false
+    }
+
+    /** The Go name of an extension receiver of type [t]: the first letter of its class name (`s` for `String`, `c` for `Circle`); a `SequenceScope` is Go's `yield` (P-505). */
     private fun receiverName(t: IrType): String =
-        (t as? IrSimpleType)?.classFqName?.shortName()?.asString()?.firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
+        if (SequenceScopeLowering.isScope(t)) YIELD else (t as? IrSimpleType)?.classFqName?.shortName()?.asString()?.firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
 
     private fun rawName(d: IrDeclaration): String? = when (d) {
         is IrVariable -> d.name.asString()
@@ -1944,3 +1993,6 @@ private val ENUM_METHODS = setOf("String")
  */
 fun isEntryVariable(p: IrProperty): Boolean = p.backingField != null && !p.isFakeOverride && !p.isDelegated && !p.isLateinit && (p.getter?.overriddenSymbols.isNullOrEmpty() || p.setter != null) &&
     (p.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY
+
+/** Go's name of the receiver of a `sequence { }` block (P-505). */
+private const val YIELD = "yield"

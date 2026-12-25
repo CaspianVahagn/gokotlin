@@ -4,6 +4,7 @@ package kotlin.sequences
 
 import gokotlin.internal.GoIntrinsic
 import gokotlin.internal.seq
+import kotlin.coroutines.RestrictsSuspension
 import kotlin.collections.panicEmptyCollection
 
 // P-06 (ADR-0023): `Sequence<T>` is Go's `iter.Seq[T]`, a function that is handed `yield`. Every operator returns a new such function and runs nothing,
@@ -11,7 +12,7 @@ import kotlin.collections.panicEmptyCollection
 // side effects (`onEach { println(it) }`) and the early end of an infinite sequence are Kotlin's.
 // Where an operator does not look at what an element is, it is a generic function of rt/seq.go (`rt.SeqMap(xs, f)`); where Kotlin semantics of the element
 // matter (equality for `distinct`, nullable results of `mapNotNull`, `firstOrNull`) it is an inline function over the `seq { yield -> ... }` primitive and
-// plain Go loops, like the collection operators. `sequence { yield(x) }` and `iterator { }` need suspend lambdas and are not provided (Q214, P-02).
+// plain Go loops, like the collection operators. `sequence { yield(x) }` is the function literal itself (P-505); `iterator { }` is not provided.
 
 /** Only a Go `iter.Seq` stands behind it: a class of the program cannot implement it. Used by `for (x in seq)`. */
 public class Sequence<out T> private constructor() {
@@ -566,17 +567,60 @@ public inline fun <T> Sequence<T>.joinToString(
     return joined.toString()
 }
 
-// ------------------------------------------------------------ the builders that need suspend functions (not provided, Q214)
+// ------------------------------------------------------------ the builder with `yield` (P-505, ADR-0023 amendments)
 
-/** The receiver of the block of `sequence { yield(x) }`; declared so that the program type-checks up to the call, which is an error. */
+/**
+ * The receiver of the block of [sequence] and of helper functions `suspend fun SequenceScope<T>.f()`: Go's `yield`, `func(T) bool`. There is no coroutine: the backend
+ * (SequenceScopeLowering) makes `yield(v)` the statement `if !yield(v) { return }`. `@RestrictsSuspension`: the block may only call `yield`, `yieldAll` and such helpers.
+ */
+@RestrictsSuspension
 public abstract class SequenceScope<in T> private constructor() {
+    /** Hands [value] to the consumer; the code behind it runs when the consumer asks for the next element. */
     public abstract suspend fun yield(value: T)
-    public abstract suspend fun yieldAll(elements: Iterable<T>)
-    public abstract suspend fun yieldAll(sequence: Sequence<T>)
+
+    /** Every element that [iterator] still has. */
+    public suspend inline fun yieldAll(iterator: Iterator<T>) {
+        while (iterator.hasNext()) {
+            yield(iterator.next())
+        }
+    }
+
+    public suspend inline fun yieldAll(elements: Iterable<T>) {
+        for (element in elements) {
+            yield(element)
+        }
+    }
+
+    // `List` and `Set` have loops of their own (a Go `range`), without an `rt.Iterable` in between
+    public suspend inline fun yieldAll(elements: List<T>) {
+        for (element in elements) {
+            yield(element)
+        }
+    }
+
+    public suspend inline fun yieldAll(elements: Set<T>) {
+        for (element in elements) {
+            yield(element)
+        }
+    }
+
+    /** The elements of [sequence], which may be infinite: then the code behind the call never runs. */
+    public suspend inline fun yieldAll(sequence: Sequence<T>) {
+        for (element in sequence) {
+            yield(element)
+        }
+    }
 }
 
-@Deprecated("`sequence { yield(x) }` needs suspend functions, which the dialect does not have yet (P-02, Q214): build the sequence with generateSequence, sequenceOf and the operators", level = DeprecationLevel.ERROR)
+/**
+ * The sequence of the values that [block] yields: `sequence { yield(1); yieldAll(xs) }`. The block is the Go function literal of the sequence, `func(yield func(T) bool) { ... }`:
+ * it runs from its start for each iteration, up to the element at which the consumer stops. Its `finally` blocks run then too (Go's rule; the JVM leaves them out).
+ */
+@GoIntrinsic("\$0")
 public fun <T> sequence(block: suspend SequenceScope<T>.() -> Unit): Sequence<T>
 
-@Deprecated("`iterator { yield(x) }` needs suspend functions, which the dialect does not have yet (P-02, Q214): build the sequence with generateSequence, sequenceOf and the operators", level = DeprecationLevel.ERROR)
+@Deprecated("`iterator { yield(x) }` is not provided: an iterator that is read by hand would have to be stopped, and nobody would do that (ADR-0023). Use `sequence { yield(x) }` with `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`", level = DeprecationLevel.ERROR)
 public fun <T> iterator(block: suspend SequenceScope<T>.() -> Unit): Iterator<T>
+
+@Deprecated("`asIterable()` of a Sequence is not provided: the iterators of the Iterable would have to be stopped, and nobody would do that (ADR-0023). Use the sequence itself, or `toList()`", level = DeprecationLevel.ERROR)
+public fun <T> Sequence<T>.asIterable(): Iterable<T>

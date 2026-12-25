@@ -33,6 +33,7 @@ import gokotlin.backend.lower.RangeValueLowering
 import gokotlin.backend.lower.RegexLowering
 import gokotlin.backend.lower.SingleUseTemporaries
 import gokotlin.backend.lower.SelectValueLowering
+import gokotlin.backend.lower.SequenceScopeLowering
 import gokotlin.backend.lower.TestLowering
 import gokotlin.backend.lower.UnitElvisLowering
 import gokotlin.backend.lower.UnitLocalsLowering
@@ -77,7 +78,8 @@ fun interface GoktLowering {
  * [WiderElementLowering] (P-513), before every inliner: a lookup with a wider or nullable element becomes a test of the element and the member.
  * `Regex` (P-515, ADR-0062): [RegexLowering] before the range pass checks constant patterns and writes `m.range` as `first..last`.
  * Range values (P-440): [RangeValueLowering] follows, before any inliner: `r.first` / `r.last` / `r.step` / `r.isEmpty()` / `r.count()` of a local `val r = a..b` (or of a range written at the call) become the bound arithmetic and `for (i in r)` the range expression over the same bounds, while `count()` is still the call the user wrote and a `val` in an inline function is rewritten once, in the function itself; [RangeBoundTemps] right after [InlinedConstantConditions] turns the bound temporaries that no read needs (any more) into statements.
- * [SelectValueLowering] (P-541), right after the inliner: the case lambdas of a `select` with a value store or return it.
+ * [SequenceScopeLowering] (P-505), right after the inliner: `sequence { yield(x) }` and the suspend functions on `SequenceScope` become ordinary functions that stop when `yield` returns false.
+ * [SelectValueLowering] (P-541) after it: the case lambdas of a `select` with a value store or return it.
  * Collection chains (P-142, ADR-0044): [CollectionChainFusion] runs first, before the inliner, while `xs.filter { }.map { }` is still the nested calls of the stdlib's
  * transforms; a chain whose lambdas pass its effect gate becomes one loop (fir2ir's `for` shape, the lambdas applied through `fusedApply`, which the inliner then splices in).
  * P-143 (ADR-0044 amendment): `InlinePhase(userOnly = true)` runs before it and inlines the program's own inline functions only, so the gate judges their bodies with the
@@ -106,7 +108,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), InlinedConstantConditions(nulls = true), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), InlinedConstantConditions(nulls = true), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

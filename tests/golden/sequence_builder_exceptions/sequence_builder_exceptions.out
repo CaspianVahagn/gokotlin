@@ -1,0 +1,302 @@
+catch all [1, 2, 3] done
+catch stop1 [1] done
+catch throw1 [1] threw consumer
+catch stop2 [1, 2] done
+catch throw2 [1, 2] threw consumer
+catch stop3 [1, 2, 3] done
+catch throw3 [1, 2, 3] threw consumer
+catch take [1, 2]
+catch first 1
+catch zip [(1, 1), (2, 2), (3, 3)]
+catch zip1 [(1, 1)]
+throwable all [1, 2, 3] done
+throwable stop1 [1] done
+throwable throw1 [1] threw consumer
+throwable stop2 [1, 2] done
+throwable throw2 [1, 2] threw consumer
+throwable stop3 [1, 2, 3] done
+throwable throw3 [1, 2, 3] threw consumer
+throwable take [1, 2]
+throwable first 1
+throwable zip [(1, 1), (2, 2), (3, 3)]
+throwable zip1 [(1, 1)]
+own bad x
+own all [1, 7, 3] done
+own stop1 [1] done
+own throw1 [1] threw consumer
+own bad x
+own stop2 [1, 7] done
+own bad x
+own throw2 [1, 7] threw consumer
+own bad x
+own stop3 [1, 7, 3] done
+own bad x
+own throw3 [1, 7, 3] threw consumer
+own bad x
+own take [1, 7]
+own first 1
+own bad x
+own bad x
+own zip [(1, 1), (7, 7), (3, 3)]
+own zip1 [(1, 1)]
+catch yields all [1, -1, 0, 2] done
+catch yields stop1 [1] done
+catch yields throw1 [1] threw consumer
+catch yields stop2 [1, -1] done
+catch yields throw2 [1, -1] threw consumer
+catch yields stop3 [1, -1, 0] done
+catch yields throw3 [1, -1, 0] threw consumer
+catch yields take [1, -1]
+catch yields first 1
+catch yields zip [(1, 1), (-1, -1), (0, 0), (2, 2)]
+catch yields zip1 [(1, 1)]
+outer bad x
+nested all [1, 5] done
+nested stop1 [1] done
+nested throw1 [1] threw consumer
+outer bad x
+nested stop2 [1, 5] done
+outer bad x
+nested throw2 [1, 5] threw consumer
+outer bad x
+nested stop3 [1, 5] done
+outer bad x
+nested throw3 [1, 5] done
+outer bad x
+nested take [1, 5]
+nested first 1
+outer bad x
+outer bad x
+nested zip [(1, 1), (5, 5)]
+nested zip1 [(1, 1)]
+rethrow all [1] threw wrapped
+rethrow stop1 [1] done
+rethrow throw1 [1] threw consumer
+rethrow stop2 [1] threw wrapped
+rethrow throw2 [1] threw wrapped
+rethrow stop3 [1] threw wrapped
+rethrow throw3 [1] threw wrapped
+rethrow take IllegalStateException: wrapped
+rethrow first 1
+rethrow zip IllegalStateException: wrapped
+rethrow zip1 [(1, 1)]
+ok
+try value all [1, 2] done
+try value stop1 [1] done
+try value throw1 [1] threw consumer
+ok
+try value stop2 [1, 2] done
+ok
+try value throw2 [1, 2] threw consumer
+ok
+try value stop3 [1, 2] done
+ok
+try value throw3 [1, 2] done
+ok
+try value take [1, 2]
+try value first 1
+ok
+ok
+try value zip [(1, 1), (2, 2)]
+try value zip1 [(1, 1)]
+loop in try all [1, 2, 4] done
+loop in try stop1 [1] done
+loop in try throw1 [1] threw consumer
+loop in try stop2 [1, 2] done
+loop in try throw2 [1, 2] threw consumer
+loop in try stop3 [1, 2, 4] done
+loop in try throw3 [1, 2, 4] threw consumer
+loop in try take [1, 2]
+loop in try first 1
+loop in try zip [(1, 1), (2, 2), (4, 4)]
+loop in try zip1 [(1, 1)]
+try in loop all [1, 3, 100] done
+try in loop stop1 [1] done
+try in loop throw1 [1] threw consumer
+try in loop stop2 [1, 3] done
+try in loop throw2 [1, 3] threw consumer
+try in loop stop3 [1, 3, 100] done
+try in loop throw3 [1, 3, 100] threw consumer
+try in loop take [1, 3]
+try in loop first 1
+try in loop zip [(1, 1), (3, 3), (100, 100)]
+try in loop zip1 [(1, 1)]
+return in try all [1] done
+return in try stop1 [1] done
+return in try throw1 [1] threw consumer
+return in try stop2 [1] done
+return in try throw2 [1] done
+return in try stop3 [1] done
+return in try throw3 [1] done
+return in try take [1]
+return in try first 1
+return in try zip [(1, 1)]
+return in try zip1 [(1, 1)]
+helper caught own 2
+helper all [1, 2, 2, -2] done
+helper stop1 [1] done
+helper throw1 [1] threw consumer
+helper stop2 [1, 2] done
+helper throw2 [1, 2] threw consumer
+helper stop3 [1, 2, 2] done
+helper throw3 [1, 2, 2] threw consumer
+helper take [1, 2]
+helper first 1
+helper caught own 2
+helper caught own 2
+helper zip [(1, 1), (2, 2), (2, 2), (-2, -2)]
+helper zip1 [(1, 1)]
+block caught fails 1
+helper in try all [1, 8, 9] done
+helper in try stop1 [1] done
+helper in try throw1 [1] threw consumer
+block caught fails 1
+helper in try stop2 [1, 8] done
+block caught fails 1
+helper in try throw2 [1, 8] threw consumer
+block caught fails 1
+helper in try stop3 [1, 8, 9] done
+block caught fails 1
+helper in try throw3 [1, 8, 9] threw consumer
+block caught fails 1
+helper in try take [1, 8]
+helper in try first 1
+block caught fails 1
+block caught fails 1
+helper in try zip [(1, 1), (8, 8), (9, 9)]
+helper in try zip1 [(1, 1)]
+helper caught own 4
+two fails 5
+helper in helper all [4, -4, 5, 6] done
+helper in helper stop1 [4] done
+helper in helper throw1 [4] threw consumer
+helper caught own 4
+helper in helper stop2 [4, -4] done
+helper caught own 4
+helper in helper throw2 [4, -4] threw consumer
+helper caught own 4
+helper in helper stop3 [4, -4, 5] done
+helper caught own 4
+helper in helper throw3 [4, -4, 5] threw consumer
+helper caught own 4
+helper in helper take [4, -4]
+helper in helper first 4
+helper caught own 4
+helper caught own 4
+two fails 5
+two fails 5
+helper in helper zip [(4, 4), (-4, -4), (5, 5), (6, 6)]
+helper in helper zip1 [(1, 4)]
+valued all [1, 10, 100, 2, 20, 200] done
+valued stop1 [1] done
+valued throw1 [1] threw consumer
+valued stop2 [1, 10] done
+valued throw2 [1, 10] threw consumer
+valued stop3 [1, 10, 100] done
+valued throw3 [1, 10, 100] threw consumer
+valued take [1, 10]
+valued first 1
+valued zip [(1, 1), (10, 10), (100, 100), (2, 2), (20, 20), (200, 200)]
+valued zip1 [(1, 1)]
+retry 0
+inline catch all [0, 1, 3] done
+inline catch stop1 [0] done
+inline catch throw1 [0] threw consumer
+retry 0
+inline catch stop2 [0, 1] done
+retry 0
+inline catch throw2 [0, 1] threw consumer
+retry 0
+inline catch stop3 [0, 1, 3] done
+retry 0
+inline catch throw3 [0, 1, 3] threw consumer
+retry 0
+inline catch take [0, 1]
+inline catch first 0
+retry 0
+retry 0
+inline catch zip [(0, 0), (1, 1), (3, 3)]
+inline catch zip1 [(1, 0)]
+bad x
+runCatching all [5, 6] done
+runCatching stop1 [5] done
+runCatching throw1 [5] threw consumer
+bad x
+runCatching stop2 [5, 6] done
+bad x
+runCatching throw2 [5, 6] threw consumer
+bad x
+runCatching stop3 [5, 6] done
+bad x
+runCatching throw3 [5, 6] done
+bad x
+runCatching take [5, 6]
+runCatching first 5
+bad x
+bad x
+runCatching zip [(5, 5), (6, 6)]
+runCatching zip1 [(1, 5)]
+yieldAll in try all [1, 2, 3] done
+yieldAll in try stop1 [1] done
+yieldAll in try throw1 [1] threw consumer
+yieldAll in try stop2 [1, 2] done
+yieldAll in try throw2 [1, 2] threw consumer
+yieldAll in try stop3 [1, 2, 3] done
+yieldAll in try throw3 [1, 2, 3] threw consumer
+yieldAll in try take [1, 2]
+yieldAll in try first 1
+yieldAll in try zip [(1, 1), (2, 2), (3, 3)]
+yieldAll in try zip1 [(1, 1)]
+block throws all [1, 2] threw bad x
+block throws stop1 [1] done
+block throws throw1 [1] threw consumer
+block throws stop2 [1, 2] done
+block throws throw2 [1, 2] threw consumer
+block throws stop3 [1, 2] threw bad x
+block throws throw3 [1, 2] threw bad x
+block throws take [1, 2]
+block throws first 1
+block throws zip IllegalArgumentException: bad x
+block throws zip1 [(1, 1)]
+throws at once all [] threw bad x
+throws at once stop1 [] threw bad x
+throws at once throw1 [] threw bad x
+throws at once stop2 [] threw bad x
+throws at once throw2 [] threw bad x
+throws at once stop3 [] threw bad x
+throws at once throw3 [] threw bad x
+throws at once take IllegalArgumentException: bad x
+throws at once first IllegalArgumentException: bad x
+throws at once zip IllegalArgumentException: bad x
+throws at once zip1 IllegalArgumentException: bad x
+inner source bad x
+sequence in sequence all [10, 20, 0] done
+sequence in sequence stop1 [10] done
+sequence in sequence throw1 [10] threw consumer
+sequence in sequence stop2 [10, 20] done
+sequence in sequence throw2 [10, 20] threw consumer
+inner source bad x
+sequence in sequence stop3 [10, 20, 0] done
+inner source bad x
+sequence in sequence throw3 [10, 20, 0] threw consumer
+sequence in sequence take [10, 20]
+sequence in sequence first 10
+inner source bad x
+inner source bad x
+sequence in sequence zip [(10, 10), (20, 20), (0, 0)]
+sequence in sequence zip1 [(1, 10)]
+names all [a, f, e] done
+names stop1 [a] done
+names throw1 [a] threw consumer
+names stop2 [a, f] done
+names throw2 [a, f] threw consumer
+names stop3 [a, f, e] done
+names throw3 [a, f, e] threw consumer
+names take [a, f]
+names first a
+names zip [(a, a), (f, f), (e, e)]
+names zip1 [(1, a)]
+[1, -2, 3]
+map threw bad x
+arithmetic / by zero
+200

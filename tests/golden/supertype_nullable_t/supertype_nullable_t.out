@@ -1,0 +1,52 @@
+4 4 null true false 5
+null null null true false null
+null null null true false null
+4
+true
+1
+true
+false
+7 7 null true false 4
+null null 8 true false null
+9 9 null true false 10
+5 5 null true false 6
+null 5 null true false null
+[1, 2, null]
+2
+true
+(3, 1)
+1
+3
+5
+null 1 null
+2 null 2
+c null c
+7
+null
+1
+put null!
+put t!
+null
+1
+D(a=1)
+true
+null
+D(a=null)
+1
+null
+1
+11 11 null true false 12
+some 1
+none
+some w
+some 2
+12
+k
+m
+21 21 22 true false 22
+true
+[1, null, 21]
+1 2 null [a, null]
+1
+pong
+null

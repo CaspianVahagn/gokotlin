@@ -21,4 +21,5 @@ class OfUnit : Other<Unit> { override fun next(): Unit? = null }
 class Variadic : Words { override fun all(vararg xs: String): Int = xs.size }
 class Slice<T> : Elems<T> { override fun all(xs: Array<out T>): Int = xs.size }
 
-fun main() { println(WithPlain().next()) }
+// the class is right since P-510 (its `A?` in the supertype asks for a nullable argument), its uses are not
+fun main() { println(WithPlain().next()); println(NullableParameter(listOf(1)).next()); println(NullableParameter(listOf<Int?>(1)).next()); NullableParameterPut<Int>(listOf()).put(1) }

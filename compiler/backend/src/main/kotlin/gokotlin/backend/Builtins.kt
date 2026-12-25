@@ -100,6 +100,9 @@ object Builtins {
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
             if (owner.startsWith("kotlin.reflect.KSuspendFunction")) return CalleeKind.Unsupported("call of a reference to a suspend function (P-27)")
+            // P-505: `for (x in seq)` is a range loop; an iterator that the program holds would be a coroutine (`iter.Pull`) that nobody stops
+            if (owner == "kotlin.sequences.Sequence" && name == "iterator")
+                return CalleeKind.Unsupported("iterator() of a Sequence (an iterator read by hand would have to be stopped, and nobody would do that, ADR-0023: use `for`, `zip` or `toList()`, or a class with `hasNext()` and `next()`)")
             return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping")
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory

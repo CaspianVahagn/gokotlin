@@ -2201,10 +2201,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val theirs = overridden.mapNotNull { o -> overriddenSignature(c, o)?.let { s -> s.params.map { it.type } to s.results.map { it.type } } }
             if (theirs.distinct().size > 1) return "override of $what, which the supertypes of ${c.name} declare with different Go types (a `T?` is an rt.Opt[T] of the type argument, any other nullable type is not), " +
                 "and a Go method has one signature (declare the $root the same way in all of them)"
-            // the Kotlin types are the same: the `T?` of a nullable type parameter (`Source<A?>`, where an `A?` is an `rt.Opt[A]` itself), or one without a Go type (`Unit?`)
+            // the Kotlin types are the same: a `T?` without a Go type (`Unit?`)
             val same = overridden.any { o -> TypeMapper.supertypeArguments(c, o.parent as IrClass)?.let { args -> o.returnType.substitute(args) == f.returnType } == true }
-            if (same && (TypeMapper.isOpt(f.returnType) || f.parameters.any { TypeMapper.isOpt(it.type) })) return "override of $what, which the generic supertype declares with a `T?`: with a nullable type parameter as the type argument " +
-                "that is an rt.Opt of an rt.Opt in Go, and an `A?` of ${c.name} is an rt.Opt[A] (give the supertype `A` instead of `A?`: its `T?` is nullable already, ADR-0021)"
             if (same) return "override of $what, which the generic supertype declares with a `T?`: that is an rt.Opt[T] in Go, which this type argument does not have (declare the $root with `T`)"
         }
         return if (p != null) "override of $what with another Go type than the property it overrides (a covariant type; Go has no covariance)"

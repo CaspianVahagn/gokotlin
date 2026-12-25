@@ -134,6 +134,9 @@ internal fun companionMayInit(p: IrProperty): Boolean {
  */
 internal var IrVariable.settledBeforeReads: Boolean? by irAttribute(copyByDefault = true)
 
+/** P-505: a compiler temporary that is a component of `n, _t1 := f()`, the shape that [GoMultiResultLowering] reads after the lowerings: its initializer does not move to its one read. */
+internal var IrVariable.isMultiResult: Boolean? by irAttribute(copyByDefault = true)
+
 /** Every read of this variable gives the same value: a `val`, or one that is [settledBeforeReads]. Its initializer need not be that value. */
 internal val IrVariable.neverChanges: Boolean get() = !isLateinit && (!isVar || settledBeforeReads == true)
 

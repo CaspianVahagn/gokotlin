@@ -675,12 +675,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
 | [ ] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
 | [x] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
-| [ ] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
+| [x] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
 | [ ] | P-506 | `LinkedHashMap` / `linkedMapOf` / `LinkedHashSet` keep insertion order, as types of their own (ADR-0060) | P-497 | major |
 | [x] | P-507 | **Silently wrong.** `o.f(*arr)` changes `arr` when an override (or an inherited body) writes to its `vararg` (found by P-492) | P-492 | scout |
 | [x] | P-508 | **Silently wrong.** A function `var` converted to a wider function type follows later assignments (found by P-491) | — | scout |
 | [x] | P-509 | A lambda as a `fun interface` whose method has a `vararg`: Go that does not compile (found by P-491) | P-491 | scout |
-| [ ] | P-510 | `class Z<A> : P<A?>`: Go that does not compile; `Z<Int?>` is required (ADR-0021, amendments) | P-491 | major |
+| [x] | P-510 | `class Z<A> : P<A?>`: Go that does not compile; `Z<Int?>` is required (ADR-0021, amendments) | P-491 | major |
 | [x] | P-511 | `Sequence<Int>` as a `Sequence<Any>` by a lazy adapter (ADR-0023) | P-508 | scout |
 | [x] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
 | [x] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
@@ -700,6 +700,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
 | [ ] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
 | [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
+| [ ] | P-550 | An anonymous object in a generic function or class that uses its type parameter, `object : P<T>` (a diagnostic since P-510) | P-510 | major |
+| [ ] | P-551 | A default argument of a generic declaration that needs its type parameter in Go (`z: P<B> = Z(xs)`): Go that does not compile | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

@@ -134,3 +134,39 @@ func TestFlowCancelledCollectorEndsAFlowThatNeverSuspends(t *testing.T) {
 	}
 	settle(t, before)
 }
+
+// P-505: a `catch` that throws on what it caught (the one of `use`) throws an exception, not the token; the collector knows it, one of its own only.
+func TestFlowStopThrownOnByACatch(t *testing.T) {
+	var caught []Throwable
+	upstream := NewFlow(func(ctx context.Context, emit func(context.Context, int)) {
+		for range 2 {
+			defer func() {
+				e := ToThrowable(recover())
+				caught = append(caught, e)
+				panic(e)
+			}()
+		}
+		emit(ctx, 1)
+		emit(ctx, 2)
+	})
+	if got := toSlice(context.Background(), FlowTake(upstream, 1)); !slices.Equal(got, []int{1}) {
+		t.Errorf("take: got %v", got)
+	}
+	if len(caught) != 2 || caught[0] != caught[1] {
+		t.Errorf("the catches saw %v, want the same exception twice", caught)
+	}
+	if got := FlowFirst(context.Background(), upstream); got != 1 {
+		t.Errorf("first: got %v", got)
+	}
+	if got := toSlice(context.Background(), FlowTake(FlowTake(upstream, 2), 1)); !slices.Equal(got, []int{1}) {
+		t.Errorf("take of take: got %v", got)
+	}
+	defer func() {
+		if e, ok := recover().(Throwable); !ok || *e.Message() != "own" {
+			t.Errorf("an exception of the body must pass, got %v", e)
+		}
+	}()
+	FlowFirst(context.Background(), NewFlow(func(ctx context.Context, emit func(context.Context, int)) {
+		panic(NewRuntimeException(Ptr("own"), nil))
+	}))
+}
