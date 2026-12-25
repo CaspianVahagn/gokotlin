@@ -889,8 +889,11 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
 
     private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
 
-    /** A value whose evaluation runs nothing: a lambda literal, a reference to a function without a bound receiver or argument. */
-    private fun noEffect(e: IrExpression) = e is IrFunctionExpression || (e is org.jetbrains.kotlin.ir.expressions.IrFunctionReference && e.arguments.all { it == null })
+    /** A value whose evaluation runs nothing: a lambda literal, a reference to a function without a bound receiver or argument, the `size` of a collection (P-496: Go's `len`). */
+    private fun noEffect(e: IrExpression) = e is IrFunctionExpression || (e is org.jetbrains.kotlin.ir.expressions.IrFunctionReference && e.arguments.all { it == null }) || isSize(e)
+
+    private fun isSize(e: IrExpression): Boolean = e is IrCall && e.arguments.singleOrNull()?.let(::isPure) == true &&
+        e.symbol.owner.let { it.name.asString() == "<get-size>" && (it.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true }
 
     /**
      * P-308 (GK-116): [o] is a compiler temporary (the argument container of the inliner, `tmp2`), whose Go name is a `_t<n>` of its own, never its IR name: a

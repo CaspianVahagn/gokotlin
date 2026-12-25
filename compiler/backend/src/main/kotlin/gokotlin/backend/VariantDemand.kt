@@ -18,13 +18,19 @@ class VariantDemand {
     val erasedClasses: MutableSet<String> = java.util.TreeSet()
     val defaults: MutableSet<String> = java.util.TreeSet()
 
-    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty()
+    /** P-507: the functions ([function]) that may write to their `vararg` array or keep it: a call `f(*xs)` in a file that every selection has copies the array. */
+    val varargWrites: MutableSet<String> = java.util.TreeSet()
+
+    val isEmpty: Boolean get() = keyClasses.isEmpty() && erasedClasses.isEmpty() && defaults.isEmpty() && varargWrites.isEmpty()
 
     companion object {
         fun name(c: IrClass): String = c.kotlinFqName.asString()
 
         /** The parameter [i] of [f], told apart from the overloads of [f] by the parameter types. */
-        fun default(f: IrFunction, i: Int): String = f.kotlinFqName.asString() + f.parameters.joinToString(",", "(", ")") { it.type.classFqName?.asString() ?: "?" } + "#" + i
+        fun default(f: IrFunction, i: Int): String = function(f) + "#" + i
+
+        /** The name of [f] and its parameter types, which tell its overloads apart. */
+        fun function(f: IrFunction): String = f.kotlinFqName.asString() + f.parameters.joinToString(",", "(", ")") { it.type.classFqName?.asString() ?: "?" }
 
         /** The declarations of [files] and of their classes. */
         fun declarations(files: List<IrFile>): Sequence<IrDeclaration> = files.asSequence().flatMap { f -> f.declarations.toList().asSequence() }.flatMap(::nested)

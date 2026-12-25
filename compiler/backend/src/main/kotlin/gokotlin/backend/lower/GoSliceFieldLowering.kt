@@ -304,7 +304,8 @@ class GoSliceFieldLowering : GoktLowering {
                     keep(a)
                     val what = GoSlices.describe(tokenOf(a)!!)
                     // P-449: `removeAll` / `retainAll` of the stdlib are `deleteWhere`
-                    report(a, if (callee.name.asString() == "deleteWhere") "removing from a Go slice of $what in place: assign a filtered copy, `x.items = x.items.filter { ... }.toMutableList()`"
+                    val removes = callee.name.asString() == "deleteWhere"
+                    report(if (removes) expression else a, if (removes) "removing from a Go slice of $what in place: assign a filtered copy, `x.items = x.items.filter { ... }.toMutableList()`"
                     else "sorting a Go slice of $what in place: assign a sorted copy, `x.items = x.items.sortedBy { ... }.toMutableList()`")
                     continue
                 }

@@ -1,0 +1,51 @@
+false true false true 0
+true true false false -1
+false false true true 1
+false true false true 0
+true
+true
+2
+[false, false, true, true]
+[true, true, false, false]
+[]
+true
+false
+true
+null
+null
+true
+[b, d, a, c]
+[a, c, b, d]
+[b, d, a, c]
+[a, c, b, d]
+[b, d, a, c]
+[d, a, c, b]
+[b, d, a, c]
+a
+b
+a
+null
+[false, true, true]
+[true, true, false]
+[b, d, a, c]
+[a, c, b, d]
+true
+false
+false
+true
+true
+1
+-1
+false
+true
+true
+[false, true]
+[a, c, bb]
+[false, true]
+[false, true]
+[false, true]
+[y, x]
+[true, true, false, false]
+[b, c, d, a]
+false
+true

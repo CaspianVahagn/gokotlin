@@ -199,8 +199,8 @@ flowchart LR
 | Declaration | Roles |
 |---|---|
 | class, interface, object, enum | `type`, `global` / `instance` / `clinit` (object), `key` (map-key struct), `base` / `setself` / `baseof` / `marker` (open class, sealed class, interface), `samfunc` (`fun interface`), `wtype` / `wvalue` / `clinitfn` (companion as a value), `names` (enum), `erased` (`XAny`); generated members with a prefix: `copy.method`, `toString.method`, `valueOf.func`, `entries.table`, ... |
-| constructor | `new`, `init` (open class), `default.<param>` |
-| function | `func` (package function, also companion, lifted generic member, enum entry member, interface default body), `method`, `throws` (`@Throws` body), `default.<param>` (P-230 helper) |
+| constructor | `new`, `init` (open class), `default.<param>`, `writes` (below) |
+| function | `func` (package function, also companion, lifted generic member, enum entry member, interface default body), `method`, `throws` (`@Throws` body), `default.<param>` (P-230 helper), `writes` (no Go name: the last `vararg` parameter that the body may change, P-507; a consumer copies the array of `f(*arr)` for it, and always for a member that can be overridden) |
 | property | `var`, `field`, `table` (enum property), `lateinit`, `value` / `setfn` (lazy companion property), `get` / `set` (accessor methods), `getfunc` / `setfunc` (accessor functions) |
 | enum entry | `entry` |
 

@@ -30,6 +30,18 @@ class BuildVariantsTest {
     }
 
     @Test
+    fun `a spread is copied in a shared file when one variant writes to the vararg (P-507)`(@TempDir dir: Path) {
+        val lib = write(dir, "lib/Lib.kt", "package lib\n\ninterface Sink {\n    fun put(vararg xs: Int)\n}\n")
+        val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    val a = intArrayOf(1)\n    sink().put(*a)\n    fill(*a)\n    size(*a)\n}\n")
+        val reads = variant(dir, "app/A.kt", "windows", "class S : Sink { override fun put(vararg xs: Int) {} }\nfun sink(): Sink = S()\nfun fill(vararg xs: Int) {}\nfun size(vararg xs: Int) = xs.size")
+        val writes = variant(dir, "app/B.kt", "!windows", "class S : Sink { override fun put(vararg xs: Int) { xs[0] = 9 } }\nfun sink(): Sink = S()\nfun fill(vararg xs: Int) { xs[0] = 8 }\nfun size(vararg xs: Int) = xs.size")
+        val r = compile(dir, listOf(lib, main, reads, writes))
+        assertTrue(r.ok, r.diagnostics.joinToString("\n") + r.internalError.orEmpty())
+        val go = Files.readString(dir.resolve("gen/app/Main.go"))
+        for (call in listOf("Sink().Put(slices.Clone(a)...)", "Fill(slices.Clone(a)...)", "Size(a...)")) assertTrue(call in go, "$call in $go")
+    }
+
+    @Test
     fun `a shared file whose Go depends on the variant is an error that names both`(@TempDir dir: Path) {
         val main = write(dir, "app/Main.kt", "package app\n\nfun main() {\n    println(conn(\"db\"))\n}\n")
         val win = variant(dir, "app/A.kt", "windows", "fun conn(name: String, port: Int = 3) = name + port").also { Files.writeString(it, Files.readString(it).replace("import lib.*\n", "")) }

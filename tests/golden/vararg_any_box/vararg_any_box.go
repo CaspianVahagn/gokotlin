@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -216,7 +215,7 @@ func VaT[T any](xs ...T) string {
 //line vararg_any_box.kt:23:1
 func Labelled(label string, xs ...any) string {
 //line vararg_any_box.kt:23:79
-	return label + ": " + VaN(slices.Clone(xs)...)
+	return label + ": " + VaN(xs...)
 }
 
 //line vararg_any_box.kt:25:1
@@ -287,7 +286,7 @@ func main() {
 	arr := []any{5}
 	fmt.Println(VaN(append(append([]any{rt.AnyOrNil(n)}, arr...), rt.AnyOrNil(none))...))
 //line vararg_any_box.kt:61:5
-	fmt.Println(VaN(slices.Clone(arr)...))
+	fmt.Println(VaN(arr...))
 //line vararg_any_box.kt:63:5
 	fmt.Println(VaN(rt.AnyOrNil(Counted(1)), rt.AnyOrNil(Counted(0)), rt.AnyOrNil(Counted(2))) + " calls=" + strconv.Itoa(Calls))
 //line vararg_any_box.kt:65:5

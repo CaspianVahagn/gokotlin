@@ -1,0 +1,49 @@
+t1 ! f
+t2 ! f
+t3 false
+t3t ! f
+t4 true
+t4f ! f
+t5 ! f
+t6 ! f
+t7 ! f
+t8 ! f
+t9 ! f
+u1 ! f
+u2 ! f
+u3 ! f
+1
+u4 ! f
+u5 ! f
+u6 ! f
+fin
+u7 ! f
+u8 8
+u9 ! f
+v1 ! f
+v2 ! f
+v3 ! f
+v3f 3
+v4 -1
+1
+2
+v5 5
+v6 5
+v7 7
+v8 8
+v9 9
+w1 ! f
+do 1
+w2 ! f
+do 1
+w3 ! f
+w4 1
+w4f ! f
+w5 1
+w5f ! f
+w6 false
+w6f ! f
+w6t true
+w9 5
+w9f ! f
+1

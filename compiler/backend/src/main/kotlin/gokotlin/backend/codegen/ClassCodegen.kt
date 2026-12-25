@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.substitute
@@ -119,8 +120,8 @@ interface ClassHost {
     fun bodySignature(f: IrFunction, sig: Signature): Signature = sig
     fun functionBody(f: IrFunction, body: IrBlockBody): Block
 
-    /** P-325 (MK-17): the statement that makes the `vararg` parameter of [f] non-nil on entry (`if xs == nil { xs = []int{} }`) when its body needs it ([EmptyVarargs]); else none. */
-    fun varargEntry(f: IrFunction): List<GoStmt>
+    /** P-325 (MK-17): the statement that makes the `vararg` parameter of [f] non-nil on entry (`if xs == nil { xs = []int{} }`) when its body needs it ([EmptyVarargs]) or [always]; else none. */
+    fun varargEntry(f: IrFunction, always: Boolean = false): List<GoStmt>
 
     /** A property of a companion object as a package-level variable or constant (`const val` is a Go `const`), S3-03. */
     fun packageProperty(p: IrProperty, decls: MutableList<GoDecl>)
@@ -928,6 +929,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * func (f checkFunc) Ok(x int) bool { return f(x) }
      * func (f checkFunc) Not(x int) bool { return check_not(f, x) }
      * ```
+     * A last `vararg xs: T` is `xs []T` in the func type and `xs ...T` in the method, which passes the array on (P-509).
      */
     private fun samFuncDecls(c: IrClass, tps: List<TypeParam>): List<GoDecl>? {
         val m = samMethod(c) ?: return null
@@ -935,14 +937,18 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val method = names.method(m) ?: return null
         val at = host.pos(c)
         val sig = host.signature(m)
-        if (sig.variadic) return null
+        // P-509: a lambda takes the array of a last `vararg` (`vFunc func(xs []string) int`), the method is the Go variadic of the interface; no argument is an empty array
+        // (a nil slice would be Kotlin's null in the lambda, P-325)
+        val last = sig.params.lastOrNull()?.takeIf { sig.variadic }
+        val taken = if (last == null) sig.params else sig.params.dropLast(1) + last.copy(type = GoType.Slice(last.type))
+        val entry = if (m.parameters.none { it.varargElementType != null }) emptyList() else host.varargEntry(m, always = true)
         val recv = if (sig.params.any { it.name == "f" }) "fn" else "f"
         val self = GoType.Named(null, name, generics.selfArguments(c))
         val call = Call(Ident(recv), sig.params.map { Ident(it.name!!) }, pos = at)
         val stmt: GoStmt = if (sig.results.isEmpty()) ExprStmt(call, at) else Return(listOf(call), at)
         val out = arrayListOf<GoDecl>(
-            TypeDecl(name, tparams = tps, type = GoType.Func(Signature(sig.params, sig.results)), pos = at),
-            FuncDecl(Receiver(recv, self), method, sig = sig, body = Block(listOf(stmt), at), pos = at),
+            TypeDecl(name, tparams = tps, type = GoType.Func(Signature(taken, sig.results)), pos = at),
+            FuncDecl(Receiver(recv, self), method, sig = sig, body = Block(entry + stmt, at), pos = at),
         )
         for (d in c.declarations) for (f in if (d is IrProperty) listOfNotNull(d.getter, d.setter) else listOfNotNull(d as? IrSimpleFunction)) {
             if (f === m || f.modality == Modality.ABSTRACT || f.visibility == DescriptorVisibilities.PRIVATE) continue
@@ -1748,6 +1754,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val results = ArrayList<GoExpr>()
             for ((i, p) in params.withIndex()) {
                 val arg = arguments[i] ?: run { host.unsupported(call, "enum entry ${e.name} omits the argument for ${p.name}"); return@inFunction null }
+                if (arg.type.isNothing()) { host.unsupported(arg, "enum entry ${e.name}: an argument of type Nothing (it never has a value for ${p.name})"); return@inFunction null } // P-496
                 results += host.exprAs(arg, p.type) ?: return@inFunction null
             }
             stmts += Return(results, at)

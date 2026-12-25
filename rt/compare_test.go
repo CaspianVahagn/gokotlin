@@ -264,3 +264,17 @@ func TestCompareTypedKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareBools(t *testing.T) {
+	for _, c := range []struct {
+		a, b bool
+		want int
+	}{{false, false, 0}, {false, true, -1}, {true, false, 1}, {true, true, 0}} {
+		if got := CompareBools(c.a, c.b); got != c.want {
+			t.Errorf("CompareBools(%v, %v) = %d, want %d", c.a, c.b, got, c.want)
+		}
+		if got := Compare(c.a, c.b); got != c.want {
+			t.Errorf("Compare(%v, %v) = %d, want %d", c.a, c.b, got, c.want)
+		}
+	}
+}

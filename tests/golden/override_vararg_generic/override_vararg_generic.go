@@ -440,7 +440,7 @@ func (i *IB2) Grow(xs ...int) int {
 		xs = []int{}
 	}
 //line override_vararg_generic.kt:14:146
-	return i.IBBase.Grow(xs...)
+	return i.IBBase.Grow(slices.Clone(xs)...)
 }
 
 //line override_vararg_generic.kt:15:1
@@ -580,7 +580,7 @@ func main() {
 //line override_vararg_generic.kt:21:154
 	fmt.Println(e.El(append([]string{"x"}, a...)...))
 //line override_vararg_generic.kt:21:178
-	fmt.Println(NewSE().Mid(slices.Clone(a), 1))
+	fmt.Println(NewSE().Mid(a, 1))
 //line override_vararg_generic.kt:21:208
 	fmt.Println(NewSE().El(append(append([]string{}, a...), "zz")...))
 	var n E[*int] = NewNE()

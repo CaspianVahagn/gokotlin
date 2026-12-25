@@ -22,8 +22,14 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  */
 class UnreadTemporaries : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        dropUnread(module)
+    }
+
+    /** Drops the temporaries in [root] that nothing in [root] reads, where [root] holds every read of them; true when there was one. */
+    fun dropUnread(root: IrElement): Boolean {
+        var dropped = false
         val used = HashSet<IrValueSymbol>() // lookups only
-        module.acceptChildrenVoid(object : IrVisitorVoid() {
+        root.acceptChildrenVoid(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildrenVoid(this)
             override fun visitGetValue(expression: IrGetValue) { used += expression.symbol }
             override fun visitSetValue(expression: IrSetValue) {
@@ -31,7 +37,7 @@ class UnreadTemporaries : GoktLowering {
                 super.visitSetValue(expression)
             }
         })
-        module.transformChildrenVoid(object : IrElementTransformerVoid() {
+        root.transform(object : IrElementTransformerVoid() {
             override fun visitBlockBody(body: IrBlockBody): IrBody {
                 body.transformChildrenVoid(this)
                 drop(body.statements)
@@ -50,6 +56,7 @@ class UnreadTemporaries : GoktLowering {
                     val v = statements[i] as? IrVariable
                     if (v == null || v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.symbol in used) { i++; continue }
                     val init = v.initializer
+                    dropped = true
                     if (init == null || isPure(init)) statements.removeAt(i) else statements[i++] = init
                 }
             }
@@ -61,6 +68,7 @@ class UnreadTemporaries : GoktLowering {
                 is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isPure(e.argument)
                 else -> false
             }
-        })
+        }, null)
+        return dropped
     }
 }

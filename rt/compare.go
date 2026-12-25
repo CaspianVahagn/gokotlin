@@ -30,6 +30,8 @@ func Compare[T any](a, b T) int {
 		return cmpFloat(x, any(b).(float64))
 	case rune:
 		return cmpOrdered(x, any(b).(rune))
+	case bool:
+		return CompareBools(x, any(b).(bool))
 	case Comparer[T]:
 		return x.CompareTo(b)
 	}
@@ -61,6 +63,17 @@ func cmpOrdered[T ordered](a, b T) int {
 		return 1
 	}
 	return 0
+}
+
+// CompareBools is `a.compareTo(b)` of two Booleans: false is less than true (P-496; a Go bool has no `<`).
+func CompareBools(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case b:
+		return -1
+	}
+	return 1
 }
 
 // CompareDoubles is `compareValues(a, b)` of two Doubles (or Floats) without boxing them: -1, 0 or 1 in Kotlin's order, NaN greatest and -0.0 < 0.0 (P-468).

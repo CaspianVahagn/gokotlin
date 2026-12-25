@@ -124,6 +124,9 @@ object EmptyVarargs {
         return spec.target == "\$0" && c.arguments.size == 1 && callee.parameters.singleOrNull()?.type?.let(::nonNullSlice) == true && nonNullSlice(c.type)
     }
 
+    /** True when [c] is a stdlib intrinsic that changes one of its arguments in place (`$0 = slices.Delete($0, ..)`) or is a Go statement (`slices.Sort($0)`). */
+    internal fun changesPlace(c: IrCall): Boolean = c.symbol.owner.let { stdlibIntrinsic(it, Builtins.classify(it, c.arguments.size))?.isStatement == true }
+
     /** The Go template of [c] when its callee is a `@GoIntrinsic` of the stdlib (`append([]$T0{}, $0...)`), else null. */
     internal fun stdlibTemplate(c: IrCall): String? = c.symbol.owner.let { stdlibIntrinsic(it, Builtins.classify(it, c.arguments.size))?.target }
 

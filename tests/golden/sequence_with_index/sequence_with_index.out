@@ -1,0 +1,26 @@
+[3]
+12
+-1
+2
+9
+1x2y
+abab
+1234
+[12, 11]
+[a0, b1]
+[4]
+0 p
+1 q
+IndexedValue(index=0, value=p)
+IndexedValue(index=1, value=q)
+0 p
+1 q
+0 p
+1 q
+[2, 4]
+IndexedValue(index=3, value=8)
+3
+[IndexedValue(index=0, value=1), IndexedValue(index=1, value=2)]
+IndexedValue(index=0, value=5)
+IndexedValue(index=0, value=5)
+IndexedValue(index=0, value=z) IndexedValue(index=0, value=z)

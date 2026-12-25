@@ -1,0 +1,1 @@
+nothing_operand_enum_error.kt:3:36: error: unsupported: enum entry B: an argument of type Nothing (it never has a value for n)

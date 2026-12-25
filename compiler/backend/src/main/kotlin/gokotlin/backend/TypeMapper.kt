@@ -69,6 +69,9 @@ object TypeMapper {
     /** `Nothing` (not nullable): the function never returns, so it has no Go result either (Q257). */
     fun isNothing(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Nothing"
 
+    /** True for `Nothing?`, the type of `null`: its one value is null (P-496). */
+    fun isNull(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Nothing"
+
     /** The result types that are no Go result at all: `Unit` (D9) and `Nothing`. */
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
@@ -103,8 +106,11 @@ object TypeMapper {
 
     fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
 
-    /** True when [type] is a type parameter or a class of the program, a value class included (not an enum, whose Go type is an integer): no Go `cmp.Ordered` type, the order is `rt.Compare` (S3-23). */
-    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
+    /**
+     * True when [type] is a type parameter, `Boolean` (P-496: false < true in Kotlin, a Go bool has no `<`) or a class of the program, a value class included (not an enum, whose
+     * Go type is an integer): no Go `cmp.Ordered` type, the order is `rt.Compare` (S3-23).
+     */
+    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || fqName(type) == "kotlin.Boolean" || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
 
     /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
     private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp ->
@@ -279,8 +285,9 @@ object TypeMapper {
     /**
      * `Any` is `any`. So is `Comparable<*>`: the supertype Kotlin infers for a mixed `mapOf("a" to "x", "n" to 1)` / `listOf("a", 1)` (an intersection
      * `Comparable<*> & Serializable`, of which the stdlib has the first); the elements are boxed values, tested and cast back like an `Any`'s (P-14).
+     * So is `Nothing?` ([isNull], P-496), the element type of `listOf(null, null)`: an `any` that is always nil.
      */
-    private fun anyType(type: IrType): GoType? = if (isAny(type) || isComparable(type) || isNumber(type)) GoType.Named(null, "any") else null
+    private fun anyType(type: IrType): GoType? = if (isAny(type) || isComparable(type) || isNumber(type) || isNull(type)) GoType.Named(null, "any") else null
 
     /**
      * P-352: true for `kotlin.Number`, nullable or not. A `Number` is Go's `any` ([anyType]) holding the value of one of [NUMBER_CLASSES] (`int8`, `int16`, `int`,
@@ -933,9 +940,11 @@ object TypeMapper {
         return GoType.Named("rt", "Entry", targs)
     }
 
+    fun isIndexedValue(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.collections.IndexedValue"
+
     /** `IndexedValue<T>` is the Go struct value `rt.IndexedValue[T]` (P-129, Q435): what `xs.withIndex()` of a list yields; a nullable one has no mapping. */
     private fun indexedValueType(type: IrType): GoType? {
-        if (type !is IrSimpleType || type.classFqName?.asString() != "kotlin.collections.IndexedValue" || type.isMarkedNullable()) return null
+        if (!isIndexedValue(type) || type !is IrSimpleType) return null
         val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
         return GoType.Named("rt", "IndexedValue", targs)
     }
@@ -976,7 +985,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNullableCollection(type) || isNullableArray(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
@@ -1276,7 +1285,7 @@ object TypeMapper {
         val mask = nulls(type)
         if (mask < 0) return mask
         val end = walk(type) { _, _ -> }
-        return if (end.first == null || isGoAny(end.first!!)) mask or (-1L shl maxOf(end.second, 1)) else mask
+        return if (end.first == null || isGoAny(end.first!!) && !isNull(type)) mask or (-1L shl maxOf(end.second, 1)) else mask
     }
 
     /**

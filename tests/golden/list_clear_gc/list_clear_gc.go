@@ -105,8 +105,6 @@ func main() {
 	report("removeAt")
 //line list_clear_gc.kt:57:5
 	byPredicate := filled()
-	_ = len(*byPredicate)
-//line list_clear_gc.kt:58:17
 	*byPredicate = slices.DeleteFunc(*byPredicate, func(it *Big) bool {
 //line list_clear_gc.kt:58:45
 		return len(it.Data) > 0
@@ -115,8 +113,6 @@ func main() {
 	report("removeAll")
 //line list_clear_gc.kt:61:5
 	retained := filled()
-	_ = len(*retained)
-//line list_clear_gc.kt:62:14
 	*retained = slices.DeleteFunc(*retained, func(element *Big) bool {
 //line list_clear_gc.kt:62:14
 		return len(element.Data) != 0
@@ -126,8 +122,6 @@ func main() {
 //line list_clear_gc.kt:65:5
 	minus := filled()
 	_t2 := append([]*Big{}, *minus...)
-//line list_clear_gc.kt:66:11
-	_ = len(*minus)
 //line list_clear_gc.kt:66:11
 	*minus = slices.DeleteFunc(*minus, func(it *Big) bool {
 //line list_clear_gc.kt:66:11

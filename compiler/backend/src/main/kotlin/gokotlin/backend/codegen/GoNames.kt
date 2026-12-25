@@ -1868,7 +1868,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun isNamed(d: IrDeclaration): Boolean {
         val name = rawName(d) ?: return false
         if (name.startsWith("<") && name != "<receiver>") return false
-        return !(d is IrVariable && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)
+        return !((d is IrVariable || d is IrValueParameter) && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)
     }
 }
 

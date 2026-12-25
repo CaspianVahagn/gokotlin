@@ -191,10 +191,39 @@ internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asStri
 internal fun cannotComplete(e: IrExpression): Boolean = when {
     e.type.isNothing() || e is IrThrow -> true
     e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
-    e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true
-    e is IrLoop -> (e.condition as? IrConst)?.value == true && !breaksOut(e)
+    // P-496: also one that ends in the middle: `{ val it = r.value; 1 }` of an inlined lambda whose argument is `Nothing`
+    e is IrContainerExpression -> if (e is IrReturnableBlock) (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true else e.statements.any { (if (it is IrVariable) it.initializer else it as? IrExpression)?.let(::cannotComplete) == true }
+    e is IrLoop -> e is IrWhileLoop && cannotComplete(e.condition) || (e.condition as? IrConst)?.value == true && !breaksOut(e)
     e is IrCall && SelectCalls.isSelect(e) -> selectCannotComplete(e)
-    else -> false
+    // an `if` / `when` with `else` whose every branch ends (`if (done) break else continue`, typed `Unit` as a statement)
+    e is IrWhen && e.branches.any { it is IrElseBranch || (it.condition as? IrConst)?.value == true } && e.branches.all { cannotComplete(it.result) } -> true
+    else -> divergingOperand(e) != null
+}
+
+/**
+ * P-496: the operand of [e] that never completes ([cannotComplete]), with the operands that Kotlin evaluates before it: `two(say("a"), error("x"))` runs `say("a")` and throws, the
+ * call of `two` never happens (Go has no value for the operand). Null when every operand
+ * of [orderedOperands] completes.
+ */
+internal fun divergingOperand(e: IrExpression): Pair<List<IrExpression>, IrExpression>? {
+    val operands = orderedOperands(e)
+    val at = operands.indexOfFirst(::cannotComplete)
+    return if (at < 0) null else operands.subList(0, at) to operands[at]
+}
+
+/** The operands that [e] always evaluates, in order (of a branching expression or a loop: its first condition); empty where that is not the plain order. */
+internal fun orderedOperands(e: IrExpression): List<IrExpression> = when (e) {
+    is IrEnumConstructorCall -> emptyList()
+    is IrFunctionAccessExpression -> e.arguments.filterNotNull().flatMap { a -> if (a is IrVararg) orderedOperands(a) else listOf(a) }
+    is IrVararg -> e.elements.map { if (it is IrSpreadElement) it.expression else it as IrExpression }
+    is IrStringConcatenation -> e.arguments
+    is IrTypeOperatorCall -> listOf(e.argument)
+    is IrSetValue -> listOf(e.value)
+    is IrSetField -> listOf(e.value)
+    is IrThrow -> listOf(e.value)
+    is IrWhen -> e.branches.take(1).map { it.condition }
+    is IrWhileLoop -> listOf(e.condition)
+    else -> emptyList()
 }
 
 /**
@@ -213,19 +242,9 @@ private fun selectCannotComplete(c: IrCall): Boolean {
         if (s is IrVariable || (s is IrBlock && s.origin == GoktOrigins.SELECT_ARGS)) continue
         val case = (SelectCalls.caseCall(s, scope)?.arguments?.lastOrNull() as? IrFunctionExpression)?.function ?: return false
         val last = (case.body as? IrBlockBody)?.statements?.lastOrNull() as? IrExpression ?: return false
-        if (!jumps(last) || returnsTo(case)) return false
+        if (!cannotComplete(last) || returnsTo(case)) return false
     }
     return true
-}
-
-/**
- * [cannotComplete], or an `if` / `when` with `else` whose every branch jumps (`if (done) break else continue`, typed `Unit` as a statement): Go's `if` / `else`
- * or `switch` with `default` of such branches ends no path either, which vet knows.
- */
-private fun jumps(e: IrExpression): Boolean = cannotComplete(e) || when (e) {
-    is IrWhen -> e.branches.any { it is IrElseBranch } && e.branches.all { jumps(it.result) }
-    is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::jumps) == true
-    else -> false
 }
 
 /** True when [f]'s body has a `return` of [f] itself (`return@onReceive`), also one inlined into it. */

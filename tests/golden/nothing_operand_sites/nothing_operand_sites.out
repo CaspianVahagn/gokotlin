@@ -1,0 +1,39 @@
+B ! f
+C1 [1, 3]
+C2 ! f
+E2 ! f
+E2a 3
+lz ! f
+O ! f
+d ! f
+d2 3
+copy ! f
+assign ! f
+plus ! f
+try ! f
+tryv [9]
+apply ! f
+let ! f
+sc null
+sc2 ! f
+forl ! f
+idx ! f
+idx2 ! f
+is ! f
+cmp ! f
+eq ! f
+lam ! f
+ret ! f
+buildString ! f
+seq ! f
+fi ! f
+fj ! f
+fk ! f
+fl end
+fl0 0
+fm null
+fm1 ! f
+first ! f
+when ! f
+0
+repeat ! f

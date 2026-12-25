@@ -150,9 +150,13 @@ public fun <T, R, V> Sequence<T>.zip(other: Sequence<R>, transform: (a: T, b: R)
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqChunked(\$0, \$1)")
 public fun <T> Sequence<T>.chunked(size: Int): Sequence<List<T>>
 
-/** Only meaningful as the source of a `for` loop: `for ((i, x) in seq.withIndex())` (an `IndexedValue` object does not exist, as for a list). */
-@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqIndexed(\$0)")
+/** Each element with its index, as a Go struct value `rt.IndexedValue[T]` (P-496). The source of `for ((i, x) in seq.withIndex())` is [indexedPairs], which makes none. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqWithIndex(\$0)")
 public fun <T> Sequence<T>.withIndex(): Sequence<IndexedValue<T>>
+
+/** `withIndex()` as the source of a destructuring `for` loop: a Go `iter.Seq2` of index and element, not a `Sequence`. Only the compiler calls it (ForLoopsLowering). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqIndexed(\$0)")
+internal fun <T> Sequence<T>.indexedPairs(): Sequence<IndexedValue<T>>
 
 // The operators that look at the element itself are Kotlin over `seq { yield -> ... }`: equality (`distinct`), a nullable result (`mapNotNull`), the order of
 // the elements (`sorted`, which collects the source when the sorted sequence is iterated, as Kotlin does).

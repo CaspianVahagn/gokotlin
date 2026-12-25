@@ -18,6 +18,7 @@ import gokotlin.backend.codegen.isGeneratedMember
 import gokotlin.backend.codegen.GoMethodSets
 import gokotlin.backend.codegen.InterfaceSites
 import gokotlin.backend.codegen.ErasedClasses
+import gokotlin.backend.codegen.VarargWrites
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
 import gokotlin.backend.codegen.OptReads
@@ -190,6 +191,9 @@ class IrToGo(
     private fun isTestFile(file: IrFile): Boolean =
         file.fileEntry.name in testFiles || file.declarations.any { it.origin == GoktOrigins.TEST_ENTRY || it.origin == GoktOrigins.TEST_IGNORED }
 
+    /** True for a file, not of the tests, with a top-level `fun main`. */
+    private fun hasMain(file: IrFile): Boolean = !isTestFile(file) && file.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null }
+
     /** The `@GoEmbed` declarations of the program in file order (P-117, ADR-0041), known after [generate]: the driver resolves the patterns against the resources directory and copies the files next to the Go file. */
     val embeds: List<EmbedUse> get() = embedUses
     private val embedUses = ArrayList<EmbedUse>()
@@ -207,6 +211,12 @@ class IrToGo(
     /** P-198c: the Go nil reads of the last [generate], for the `gofilled` role of [headerNames]. */
     private var goNilReads: GoNilReads? = null
 
+    /** P-507: the `vararg` arrays that the functions of the last [generate] write to or keep, for the `writes` role of [headerNames] and [neededVarargWrites]. */
+    private var varargWrites: VarargWrites? = null
+
+    /** P-507: what [VariantDemand.varargWrites] holds of this selection, known after [generate]. */
+    fun neededVarargWrites(): Set<String> = varargWrites?.demand().orEmpty()
+
     /** P-198c: the fixed-size arrays of the last [generate] (ADR-0056), for the `array` role of [headerNames]. */
     private var fixedArrays: FixedArrays? = null
 
@@ -215,7 +225,8 @@ class IrToGo(
      * [GoNaming.headerNames], `erased=XAny` for a class with the erased interface, `default.<parameter>=<helper>` for a parameter whose default argument has a helper
      * function (P-230, [defaultHelpers] of the compile's [GoktContext]). P-198c: `gofilled=X` for a class whose instances Go may fill ([GoNilReads.isFilled]: the library's code
      * gives one to Go, or it has struct tags), which a program reads as Go values; `array=<n>` for a property whose Go type is an array of n elements
-     * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library.
+     * ([FixedArrays], ADR-0056), which a program reads through an inlined body of the library. P-507: `writes=xs` for a function or constructor whose body writes to its
+     * `vararg` array or keeps it ([VarargWrites]), to which a program gives a copy.
      */
     fun headerNames(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, defaultHelpers: Map<org.jetbrains.kotlin.ir.declarations.IrValueParameter, IrSimpleFunction>): List<String> {
         val names = naming ?: return emptyList()
@@ -223,6 +234,7 @@ class IrToGo(
         if (d is IrClass && d in erasedClasses && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "erased=" + it.removePrefix("type=") + TypeMapper.ERASED_SUFFIX }
         if (d is org.jetbrains.kotlin.ir.declarations.IrProperty) d.backingField?.let { fixedArrays?.field(it) }?.let { out += "array=${it.size}" }
         if (d is IrClass && goNilReads?.isFilled(d) == true && names.hasType(d)) names.headerNames(d).firstOrNull { it.startsWith("type=") }?.let { out += "gofilled=" + it.removePrefix("type=") }
+        if (d is IrFunction && names.headerNames(d).isNotEmpty()) varargWrites?.writtenParameter(d)?.let { out += "${VarargWrites.ROLE}=$it" }
         if (d is org.jetbrains.kotlin.ir.declarations.IrFunction) for (p in d.parameters) defaultHelpers[p]?.let { h ->
             names.headerNames(h).firstOrNull { it.startsWith("func=") }?.let { out += "default.${p.name.asString()}=" + it.removePrefix("func=") }
         }
@@ -278,6 +290,8 @@ class IrToGo(
             erasedClasses = erased
             needed.keyClasses += keyClasses.map(VariantDemand::name)
             needed.erasedClasses += erased.map(VariantDemand::name)
+            val varargs = VarargWrites(userFiles, header, openWorld = library != null || exportCheck || userFiles.none(::hasMain), otherSelections = otherSelections?.varargWrites.orEmpty())
+            varargWrites = varargs
             for (p in defaultHelpers.keys) (p.parent as? IrFunction)?.let { needed.defaults += VariantDemand.default(it, it.parameters.indexOf(p)) }
             if (header != null) {
                 val scan = HeaderDemand.scan(userFiles, header, keyClasses, erased, defaultHelpers)
@@ -287,7 +301,7 @@ class IrToGo(
             }
             // P-198c: the header classes whose instances the library's code gives to Go (`gofilled`)
             // P-412 (Q903): a project without a top-level `fun main` (tests do not count) is a library: Go code calls its exported functions
-            val exportedApi = library == null && userFiles.none { f -> !isTestFile(f) && f.declarations.any { it is IrSimpleFunction && it.name.asString() == "main" && it.correspondingPropertySymbol == null } }
+            val exportedApi = library == null && userFiles.none(::hasMain)
             val goNil = GoNilReads(project, libraryMode = library != null, headerFilled = header?.declarations.orEmpty().filterIsInstance<IrClass>().filter { header!!.name(it, "gofilled") != null }, exportedApi = exportedApi)
             goNilReads = goNil
             // P-380 (ADR-0056): the private / internal `val` tables of constant size that are Go arrays, decided once for the module (the tests included)
@@ -301,7 +315,7 @@ class IrToGo(
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
-            val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads) } }
+            val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs) } }
             closedWorldAliases(userFiles, files, names)
         }
     }
@@ -442,7 +456,7 @@ class IrToGo(
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads, private val fixed: FixedArrays, baseReads: Set<IrClass>) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>, private val goNil: GoNilReads, private val fixed: FixedArrays, baseReads: Set<IrClass>, private val varargs: VarargWrites) : ClassHost {
         /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
@@ -980,7 +994,7 @@ class IrToGo(
         private fun pairGoTypes(at: IrElement, types: List<IrType>): List<GoType>? =
             types.map { t -> TypeMapper.typeArgument(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } ?: goType(at, t) ?: return null }
 
-        override fun varargEntry(f: IrFunction): List<GoStmt> {
+        override fun varargEntry(f: IrFunction, always: Boolean): List<GoStmt> {
             val out = ArrayList<GoStmt>()
             // P-346 (Q799): a parameter that Go may hand over as nil (a lambda or referenced function as a Go func value, a method of a Go interface)
             for (p in f.parameters) if (goNil.needsEntry(f, p)) {
@@ -991,7 +1005,7 @@ class IrToGo(
             // P-428: a vararg that is not the last parameter is a Go slice parameter; a Kotlin caller passes a non-nil one, but a spread of a nil vararg (`row(*xs)`
             // in a function called without arguments, whose own vararg it leaves nil) and a Go caller of an exported function can pass nil, so the same rule holds
             val p = f.parameters.firstOrNull { it.kind == IrParameterKind.Regular && it.varargElementType != null } ?: return out
-            if (!EmptyVarargs.mayShowNil(f, p)) return out
+            if (!always && !EmptyVarargs.mayShowNil(f, p)) return out
             val name = local(p, p) ?: return out
             val elem = goType(p, p.varargElementType!!) ?: return out
             out += nilToEmpty(name, GoType.Slice(elem), pos(p))
@@ -1785,12 +1799,14 @@ class IrToGo(
             // P-349: a function with pair results is called by an adapter that makes the pair of the function type (`rt.MakePair(f(p0))`)
             val pairs = PairResults.of(target)?.takeIf { target is IrSimpleFunction && !goCalls.handles(target) }
             val override = TypeMapper.optOverride(target)
-            if (params.none { TypeMapper.optParam(it) || leavesOpt(it.type) || TypeMapper.optOverride(it) != null } && !TypeMapper.optReturn(target) && !leavesOpt(target.returnType) && override == null && pairs == null) return fn
+            // P-509: the function type of a reference to a function with a last `vararg` takes the array (`(Array<out String>) -> Int`), the function is a Go variadic:
+            // `func(p0 []string) int { return Count(p0...) }` (the array itself, as in Kotlin)
+            val variadic = params.lastOrNull()?.varargElementType != null
+            if (!variadic && params.none { TypeMapper.optParam(it) || leavesOpt(it.type) || TypeMapper.optOverride(it) != null } && !TypeMapper.optReturn(target) && !leavesOpt(target.returnType) && override == null && pairs == null) return fn
             val p = pos(at)
             val rt = imports.use(Templates.RT)
-            val variadic = params.lastOrNull()?.varargElementType != null
             val goParams = listOfNotNull(receiver?.let { Param("r", it) }) +
-                params.mapIndexed { i, prm -> Param("p$i", goType(prm, inst(if (variadic && i == params.lastIndex) prm.varargElementType!! else prm.type)) ?: return null) }
+                params.mapIndexed { i, prm -> Param("p$i", (if (prm.varargElementType != null) GoType.Slice(goType(prm, inst(prm.varargElementType!!)) ?: return null) else goType(prm, inst(prm.type))) ?: return null) }
             val args = listOfNotNull(receiver?.let { Ident("r", p) }) +
                 params.mapIndexed { i, prm -> fromFunctionType(prm, Ident("p$i", p)) }
             // P-349 / P-364 (Q863): Kotlin evaluates the receiver of a bound reference once, when the reference is made; the adapter calls the Go method value made then
@@ -1807,7 +1823,7 @@ class IrToGo(
                 pairs != null -> pairAdapterValue(at, pairs, call, inst(target.returnType)) ?: return null
                 else -> call
             }
-            val sig = Signature(goParams, if (noResult) emptyList() else listOf(Param(null, goType(at, inst(target.returnType)) ?: return null)), variadic)
+            val sig = Signature(goParams, if (noResult) emptyList() else listOf(Param(null, goType(at, inst(target.returnType)) ?: return null)))
             val adapter = FuncLit(sig, Block(listOf(if (noResult) ExprStmt(call, p) else Return(listOf(result), p)), p), p)
             if (!once) return adapter
             val method = signature(target).let { sig0 ->
@@ -6122,15 +6138,21 @@ class IrToGo(
 
         /**
          * The function [e] as the function type [expected], whose Go type differs: the adapter closure `func() Shape { return f() }` that converts the arguments (a
-         * contravariant parameter) and the result (covariant) at the boundary. A function that is not a plain variable is evaluated once, as the argument of the
-         * closure that returns the adapter. (Q47, ADR-0021)
+         * contravariant parameter) and the result (covariant) at the boundary. A function that is not a variable of one value ([fixedFunction]) is evaluated once, as the
+         * argument of the closure that returns the adapter. (Q47, ADR-0021)
          */
         private fun funcWiden(e: IrExpression, expected: IrType): GoExpr? =
-            funcAdapter(e.type, expected, e, simple = e is IrGetValue && !e.type.isMarkedNullable()) { expr(e) }
+            funcAdapter(e.type, expected, e, simple = fixedFunction(e)) { expr(e) }
 
         /**
-         * The adapter of [funcWiden] for the Go value that [value] makes, a function of the Kotlin type [fromType] used as [toType]. A [simple] value (a variable that is not
-         * nullable) is called in the adapter itself; any other is evaluated once, as the argument of the closure that returns the adapter (a component of a tuple, P-192).
+         * P-508: true for the read of a `val` or a parameter whose function is not null: an adapter may name it, as it holds the same function whenever the adapter runs. A `var`
+         * may hold another one by then (Go's closure would see it), and Kotlin converts the function of now.
+         */
+        private fun fixedFunction(e: IrExpression): Boolean = e is IrGetValue && !e.type.isMarkedNullable() && (e.symbol.owner as? IrVariable)?.isVar != true
+
+        /**
+         * The adapter of [funcWiden] for the Go value that [value] makes, a function of the Kotlin type [fromType] used as [toType]. A [simple] value ([fixedFunction])
+         * is called in the adapter itself; any other is evaluated once, as the argument of the closure that returns the adapter (a component of a tuple, P-192).
          */
         private fun funcAdapter(fromType: IrType, toType: IrType, at: IrElement, simple: Boolean, value: () -> GoExpr?): GoExpr? {
             val from = funcParts(fromType)!!
@@ -6139,8 +6161,10 @@ class IrToGo(
             val src = (goType(at, fromType.makeNotNull()) as? GoType.Func) ?: return null
             val x = value() ?: return null
             val p = pos(at)
-            val f: GoExpr = if (simple) x else Ident("f", p)
             val names = (0 until from.size - 1).map { "p$it" }
+            // a function that is called `p1` itself would be hidden by the parameter of the adapter
+            val named = simple && (x as? Ident)?.name !in names
+            val f: GoExpr = if (named) x else Ident("f", p)
             // P-135 (Q256): a `suspend` function value is the Go func with the context first; the adapter forwards its own
             val suspending = FuncTypes.isSuspendType(fromType)
             val ctxArg = if (suspending) listOf<GoExpr>(Ident(GoNameRules.CTX, p)) else emptyList()
@@ -6150,7 +6174,7 @@ class IrToGo(
                 else if (TypeMapper.isUnit(from.last())) listOf(ExprStmt(call, p), Return(listOf(convertGo(CompositeLit(GoType.Struct(), emptyList(), p), to.last(), to.last(), at)), p))
                 else listOf(Return(listOf(convertGo(call, from.last(), to.last(), at)), p))
             val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> if (suspending && i == 0) Param(GoNameRules.CTX, prm.type) else Param(names[if (suspending) i - 1 else i], prm.type) }, sig.results), Block(stmts, p), p)
-            if (simple) return lit
+            if (named) return lit
             val body = if (fromType.isMarkedNullable()) listOf(If(null, Binary("==", f, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
             else listOf(Return(listOf(lit), p))
             return Call(FuncLit(Signature(listOf(Param("f", src)), listOf(Param(null, sig.let { GoType.Func(it) }))), Block(body, p), p), listOf(x), pos = p)
@@ -6704,9 +6728,7 @@ class IrToGo(
             // the types of the method as a Kotlin function type has them
             val seen = regular.mapIndexed { i, p -> opts[i]?.makeNullable() ?: p.type.substitute(map) } + (result?.makeNullable() ?: m.returnType.substitute(map))
             val view = ((arg.type as IrSimpleType).classifier as IrClassSymbol).typeWith(seen)
-            // a `var` may hold another function later: the conversion keeps the one of now
-            val fixed = arg is IrGetValue && !arg.type.isMarkedNullable() && (arg.symbol.owner as? IrVariable)?.isVar != true
-            fun widened(): GoExpr? = if (funcWidens(arg.type, view)) funcAdapter(arg.type, view, arg, simple = fixed) { expr(arg) } else expr(arg)
+            fun widened(): GoExpr? = if (funcWidens(arg.type, view)) funcWiden(arg, view) else expr(arg)
             if (result == null && opts.all { it == null }) return widened()
             (arg as? IrFunctionExpression)?.function?.let { f ->
                 val own = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
@@ -6729,7 +6751,7 @@ class IrToGo(
             val p = pos(arg)
             val rt = imports.use(Templates.RT)
             val plain = (goType(arg, view) as? GoType.Func) ?: return null
-            val stable = value is Ident && (arg is IrFunctionReference || arg is IrGetValue && (arg.symbol.owner as? IrVariable)?.isVar != true)
+            val stable = value is Ident && (arg is IrFunctionReference || arg is IrGetValue && (arg.symbol.owner as? IrVariable)?.isVar != true) && plain.sig.params.indices.none { value.name == "p$it" }
             fun opt(u: IrType): GoType? = TypeMapper.optOf(u).also { if (it == null) goType(arg, u) }
             val params = plain.sig.params.mapIndexed { i, prm -> Param("p$i", opts[i]?.let { opt(it) ?: return null } ?: prm.type) }
             val results = if (result != null) listOf(Param(null, opt(result) ?: return null)) else plain.sig.results
@@ -7015,7 +7037,7 @@ class IrToGo(
                         // P-224 (Q570): an array of another Go element type is converted, which is a copy already
                         val (spread, copied) = spreadSlice(parts[0].expr, inst(elem)) ?: return null
                         // P-308: a new array (`*xs.toTypedArray()`) is no other holder's: it needs no second copy
-                        args += if (!copied && !newSlice(spread) && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                        args += if (!copied && !newSlice(spread) && varargs.mayWrite(callee, superCall(c))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                         ellipsis = true
                     }
                     else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p, inst(elem)) ?: return null; ellipsis = true }
@@ -7049,38 +7071,14 @@ class IrToGo(
                 parts.none { it.spread } -> CompositeLit(type, parts.map { argAs(it.expr, declared, subst, optCallee(callee)) ?: return null }, p)
                 parts.size == 1 -> {
                     val (spread, copied) = spreadSlice(parts[0].expr, elem) ?: return null
-                    if (!copied && !newSlice(spread) && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                    if (!copied && !newSlice(spread) && varargs.mayWrite(callee, superCall(c))) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                 }
                 else -> sliceOf(a, type, p, elem)
             }
         }
 
-        /**
-         * Q51: whether [callee], a function of this module with a body, may change the array behind its `vararg` parameter [param]. Only the
-         * reads `p[i]`, `p.size` and a `for` over `p` are known to be harmless; any other use of the parameter (a store, passing it on,
-         * returning it, capturing it) counts as a write. A function without a body (Go function, stdlib stub) is never cloned for.
-         */
-        private fun mayWriteVararg(callee: IrFunction, param: IrValueParameter): Boolean {
-            val body = callee.body ?: return false
-            var writes = false
-            body.acceptVoid(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitCall(expression: IrCall) {
-                    val name = expression.symbol.owner.name.asString()
-                    if ((name == "get" || name == "<get-size>") && (expression.arguments.getOrNull(0) as? IrGetValue)?.symbol == param.symbol) {
-                        expression.arguments.drop(1).forEach { it?.acceptVoid(this) }
-                        return
-                    }
-                    super.visitCall(expression)
-                }
-                override fun visitWhileLoop(loop: IrWhileLoop) {
-                    val source = loop.condition as? IrGetValue
-                    if (source != null && source.symbol == param.symbol && loop.origin in READ_LOOPS) loop.body?.acceptVoid(this) else super.visitWhileLoop(loop)
-                }
-                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == param.symbol) writes = true }
-            })
-            return writes
-        }
+        /** True for `super.f(..)`. */
+        private fun superCall(c: IrFunctionAccessExpression): Boolean = c is IrCall && c.superQualifierSymbol != null
 
         /** True for the constructors of `Pair` and `Triple` and for `a to b`. */
         private fun isTupleMaker(f: IrFunction): Boolean =
@@ -7244,7 +7242,7 @@ class IrToGo(
                 return true
             }
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
-            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isIndexedValue(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             // P-416 (Q1020): a nil slice or map in it is null (`rt.ToStringNull`), as its equality reads it (P-405)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
@@ -7387,6 +7385,7 @@ class IrToGo(
             // P-214: an `Iterable` (the interface rt.Iterable: a list in rt.SliceIterable, a class, a WidenIterable view) prints its toString, a nil one `null`
             // (fmt printed `<nil>`); rt.ToString reads the slice of a list, asks a class (or the source of a view) for its String()
             if (TypeMapper.isIterable(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
+            if (TypeMapper.isIndexedValue(a.type)) return expr(a) // P-496: a Go struct with a String()
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             // P-294: `Unit` (also a read of a `Unit` local, UnitLocalsLowering) prints `kotlin.Unit`; fmt would print the `struct{}{}` as `{}`
@@ -7621,7 +7620,7 @@ class IrToGo(
                     // P-408: an explicit `a.compareTo(b) > 0` of a Double / Float is Kotlin's total order; the operator `a > b` (the origin of the compareTo
                     // that fir2ir writes for it, or an inlined `T : Comparable<T>` body) stays Go's IEEE comparison
                     val total = cmp.origin !in COMPARISON_ORIGINS
-                    return Operators.compare(kind.op, ops[0], ops[1], p, if (total) imports else null) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
+                    return Operators.compare(kind.op, ops[0], ops[1], p, imports, explicit = total) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
                 }
             }
             // `x > 2` on a smart-cast `Any` (`x is Int && x > 2`): the IR has no cast node, so the operand is asserted to the parameter type of the operator (Q99, Q102);
@@ -8107,8 +8106,6 @@ private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min",
 
 /** P-291: the `fResult` wrappers of rt/gocall.go and the number of results of the Go call each one takes (the `error` included). */
 private val RESULT_WRAPPERS = mapOf("ResultErr" to 1, "ResultOf" to 2, "ResultOfBytes" to 2, "ResultOfPtr" to 2, "ResultOf2" to 3, "ResultOf3" to 4)
-
-private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 
 /** The origins of the `compareTo` call that fir2ir writes for the operators `<`, `<=`, `>`, `>=` (`less(a.compareTo(b), 0)`, P-408). */
 private val COMPARISON_ORIGINS: Set<IrStatementOrigin> = setOf(IrStatementOrigin.LT, IrStatementOrigin.LTEQ, IrStatementOrigin.GT, IrStatementOrigin.GTEQ)

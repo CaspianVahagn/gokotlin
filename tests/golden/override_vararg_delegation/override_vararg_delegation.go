@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -105,5 +104,5 @@ func main() {
 //line override_vararg_delegation.kt:5:124
 	a := []int{3, 4}
 //line override_vararg_delegation.kt:5:150
-	fmt.Println(b.All(slices.Clone(a)...))
+	fmt.Println(b.All(a...))
 }

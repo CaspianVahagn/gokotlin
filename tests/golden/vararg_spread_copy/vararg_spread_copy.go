@@ -47,6 +47,6 @@ func main() {
 	fmt.Println(rt.ToString(arr))
 	fmt.Println(Sum(arr...))
 	fmt.Println(First(arr...))
-	fmt.Println(PassOn(slices.Clone(arr)...))
+	fmt.Println(PassOn(arr...))
 	fmt.Println(rt.ToString(arr))
 }

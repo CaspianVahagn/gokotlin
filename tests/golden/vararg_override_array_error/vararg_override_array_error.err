@@ -1,0 +1,11 @@
+vararg_override_array_error.kt:3:1: error: Class 'I' is not abstract and does not implement abstract member:
+fun put(vararg xs: T): Int
+vararg_override_array_error.kt:3:23: error: 'put' overrides nothing. Potential signatures for overriding:
+fun put(vararg xs: Int): Int
+The `vararg xs: Int` has the type `IntArray`, the inherited `vararg` of the type parameter `Array<out Int>`, also where the type argument is `Int`. Use `Int?` as the type argument and `vararg xs: Int?`, or declare the parameter of the supertype as `vararg xs: Int`.
+vararg_override_array_error.kt:7:17: error: Overload resolution ambiguity between candidates:
+fun put(vararg xs: Int): Int  (I.put)
+fun put(vararg xs: Int): Int  (I.put)
+vararg_override_array_error.kt:8:17: error: Overload resolution ambiguity between candidates:
+fun put(vararg xs: Int): Int  (I.put)
+fun put(vararg xs: Int): Int  (I.put)

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -493,8 +492,8 @@ func main() {
 	fmt.Println(VaN(rt.WidenList[any](maybeLabels)...))
 //line vararg_spread_widen.kt:94:5
 	fmt.Println(VaT[any](rt.WidenList[any](arr)...))
-	fmt.Println(VaT[*int](slices.Clone(arr)...))
-	fmt.Println(VaTN[*int](slices.Clone(arr)...))
+	fmt.Println(VaT[*int](arr...))
+	fmt.Println(VaTN[*int](arr...))
 	fmt.Println(ForwardT[*int](rt.Ptr(1), nil))
 	fmt.Println(ForwardNamed[Named](NewLabel("c"), NewBook("d")))
 //line vararg_spread_widen.kt:100:5
@@ -518,13 +517,13 @@ func main() {
 	nums := []int{1, 2, 3}
 	fmt.Println(Sum(nums...))
 	anys := []any{4, nil}
-	fmt.Println(VaN(slices.Clone(anys)...))
+	fmt.Println(VaN(anys...))
 //line vararg_spread_widen.kt:108:5
 	fmt.Println(VaN(append(append([]any{1}, rt.WidenList[any](arr)...), 2)...))
 	fmt.Println(VaN(append(rt.WidenList[any](arr), rt.WidenList[any](ints)...)...))
 	fmt.Println(VaT[any](append([]any{1}, rt.WidenList[any](arr)...)...))
 	all := append(rt.WidenList[any](arr), "s")
-	fmt.Println(VaN(slices.Clone(all)...))
+	fmt.Println(VaN(all...))
 //line vararg_spread_widen.kt:114:5
 	none := []*int{}
 	fmt.Println("[" + VaN(rt.WidenList[any](none)...) + "]")

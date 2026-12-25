@@ -149,7 +149,17 @@ internal object Pipeline {
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
+            // P-155: `FirOverrideChecker.Regular` & co. are `MppCheckerKind.Platform` (the common pass skips them: no override type,
+            // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
+            // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
+            // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
+            // P-507: they also run when the resolution failed with an ambiguity, which an `override` that overrides nothing causes: `put(vararg xs: Int)` (an `IntArray`) next to
+            // the inherited `put(vararg xs: T)` of a `Sink<Int>` (an `Array<out Int>`) is two members of one shape, and the error is at the `override`, not at the call.
+            fun platformCheckers() {
+                for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter, MppCheckerKind.Platform)
+            }
             if (hasErrors(diagnostics)) {
+                if (diagnostics.diagnostics.any { it.factory == FirErrors.OVERLOAD_RESOLUTION_AMBIGUITY }) platformCheckers()
                 val stubPaths = stubFiles.mapTo(HashSet()) { it.path }
                 repair.collect(outputs.flatMap { it.fir }.filter { it.sourceFile?.path in stubPaths }, diagnostics.diagnosticsByFile.filterKeys { it?.path in stubPaths }.mapValues { (_, all) -> all.filter { it.severity == KSeverity.ERROR && !isDropped(it) } })
                 return fail()
@@ -167,13 +177,6 @@ internal object Pipeline {
             // P-247: the const initializers as written, before fir2ir replaces them by stubs
             val constDrafts = SourceFormsCollector.constDrafts(firFiles)
 
-            // P-155: `FirOverrideChecker.Regular` & co. are `MppCheckerKind.Platform` (the common pass skips them: no override type,
-            // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
-            // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
-            // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
-            fun platformCheckers() {
-                for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, reporter, MppCheckerKind.Platform)
-            }
             val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
                 Fir2IrConfiguration.forKlibCompilation(configuration, reporter),
@@ -237,7 +240,7 @@ internal object Pipeline {
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for ((d, message) in rewritten) {
                 val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: VarargOverride.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))

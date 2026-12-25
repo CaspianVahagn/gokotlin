@@ -263,6 +263,19 @@ func SeqChunked[T any](s iter.Seq[T], size int) iter.Seq[[]T] {
 	}
 }
 
+// SeqWithIndex is `withIndex()`: each element with its index as a Kotlin IndexedValue. Every iteration counts from 0 again.
+func SeqWithIndex[T any](s iter.Seq[T]) iter.Seq[IndexedValue[T]] {
+	return func(yield func(IndexedValue[T]) bool) {
+		i := 0
+		for x := range s {
+			if !yield(IndexedValue[T]{Index: i, Value: x}) {
+				return
+			}
+			i++
+		}
+	}
+}
+
 // SeqIndexed is `withIndex()` as a Go iter.Seq2 of index and element: only a `for ((i, x) in seq.withIndex())` loop ranges over it.
 func SeqIndexed[T any](s iter.Seq[T]) iter.Seq2[int, T] {
 	return func(yield func(int, T) bool) {

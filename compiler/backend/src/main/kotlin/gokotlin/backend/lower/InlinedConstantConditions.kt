@@ -119,6 +119,12 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
         override fun visitWhen(expression: IrWhen): IrExpression {
             expression.transformChildrenVoid(this)
+            // P-496: `if (x == null) x else null` is `Nothing?`, though `x` is read as a `String?` (another Go type)
+            if (TypeMapper.isNull(expression.type)) for (br in expression.branches) if (br.result.let { !TypeMapper.isNull(it.type) && !it.type.isNothing() }) {
+                val r = br.result
+                val none = IrConstImpl.constNull(r.startOffset, r.endOffset, ctx.irBuiltIns.nothingNType)
+                br.result = if (isStable(r)) none else block(r, none.type, listOf(r, none))
+            }
             return decideWhen(expression)
         }
 
@@ -168,6 +174,8 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
         /** `nul(-1) is Int`: `null` is an instance of the nullable types only. */
         override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
             expression.transformChildrenVoid(this)
+            // P-496: the smart cast of a value that a test found null (`if (x == null) println(x)`): `null`, no read of a Go pointer as an `any`
+            if (expression.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isNull(expression.typeOperand) && isStable(expression.argument)) return IrConstImpl.constNull(expression.startOffset, expression.endOffset, ctx.irBuiltIns.nothingNType)
             if (!nulls || (expression.operator != IrTypeOperator.INSTANCEOF && expression.operator != IrTypeOperator.NOT_INSTANCEOF) || TypeMapper.isTypeParam(expression.typeOperand)) return expression
             val before = literalNull(expression.argument) ?: return expression
             return after(expression, before, made(expression, expression.typeOperand.isMarkedNullable() == (expression.operator == IrTypeOperator.INSTANCEOF)))
@@ -254,8 +262,18 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
                     literalNull(last, depth + 1)?.let { e.statements.dropLast(1).filterNot(::isEmptyBlock) + it }
                 }
                 else -> null
-            }
+            } ?: if (TypeMapper.isNull(e.type)) listOf(uncast(e)).filterNot { it is IrGetValue } else null // P-496: `xs.first() ?: "none"` of a `List<Nothing?>`
         }
+
+        /** A value that a smart cast can be of: a variable, or a property of one, whose read runs nothing the program could see. */
+        private fun isStable(e: IrExpression): Boolean = when (e) {
+            is IrGetValue -> true
+            is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isStable(e.argument)
+            is IrCall -> (e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false) && e.arguments.all { it != null && isStable(it) }
+            else -> false
+        }
+
+        private fun uncast(e: IrExpression): IrExpression = if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST) uncast(e.argument) else e
 
         private fun temporaryValue(e: IrGetValue): IrExpression? {
             val v = e.symbol.owner as? IrVariable ?: return null

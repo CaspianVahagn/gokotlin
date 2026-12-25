@@ -348,9 +348,10 @@ class ForLoopsLowering : GoktLowering {
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
-                // P-06: `for ((i, x) in seq.withIndex())` ranges over the Go iter.Seq2 of `rt.SeqIndexed(seq)`, the call stays as the loop's source
-                call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" -> {
-                    if (!destructured) { report(block, "for loop over withIndex() without destructuring (an IndexedValue object does not exist; write `for ((i, x) in seq.withIndex())`)"); return null }
+                // P-06: `for ((i, x) in seq.withIndex())` ranges over the Go iter.Seq2 of `rt.SeqIndexed(seq)`; any other use of the call, also `for (p in seq.withIndex())`, is a
+                // sequence of `IndexedValue`s (P-496)
+                destructured && call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" -> {
+                    coll = indexedPairs(call) ?: return notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -429,6 +430,15 @@ class ForLoopsLowering : GoktLowering {
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, ranged + widened + userStmts)
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** The call `seq.indexedPairs()` of the stdlib for `seq.withIndex()` ([call]), or null when the stdlib has no such function. */
+        private fun indexedPairs(call: IrCall): IrCall? {
+            val f = (call.symbol.owner.parent as? IrFile)?.declarations?.firstOrNull { it is IrSimpleFunction && it.name.asString() == "indexedPairs" } as? IrSimpleFunction ?: return null
+            return IrCallImpl(call.startOffset, call.endOffset, call.type, f.symbol, call.typeArguments.size, call.origin).also { c ->
+                call.typeArguments.forEachIndexed { i, t -> c.typeArguments[i] = t }
+                c.arguments[0] = call.arguments[0]
+            }
         }
 
         /** The types of the elements that Go's `range` over [coll] gives to the loop variables of [origin]; null where the type does not say it. */

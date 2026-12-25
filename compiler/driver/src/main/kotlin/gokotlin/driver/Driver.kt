@@ -303,6 +303,7 @@ object Driver {
             collect.keyClasses += toGo.needed.keyClasses
             collect.erasedClasses += toGo.needed.erasedClasses
             collect.defaults += toGo.needed.defaults
+            collect.varargWrites += toGo.neededVarargWrites()
             return CompileResult(0, emptyList(), emptyList())
         }
         // P-198c: the demand of the program on each library, by library name (a Kotlin package belongs to one library)

@@ -13,6 +13,7 @@ Decided by the owner on 2026-12-25: ADR-0021 and ADR-0023, amendments.
 The usual read-only collection functions exist.
 
 ## Scope
+- in: `getOrNull` and `zipWithNext` also of arrays (PH-014, PH-017 of gokt-physics)
 - in: the functions of the probes for every receiver of P-497, and their obvious siblings (`...OrNull`, `...Indexed`, `...To`, `...By`)
 - in: `joinToString` with `limit` / `truncated`; `windowed(size, step, partialWindows) { }`; `chunked(n) { }`; `sum` / `average` of every number type; `groupingBy` with `eachCount`, `fold`, `reduce`, `aggregate`; `toMap()`
 - in: `sortedBy { }` with a nullable key: see P-502

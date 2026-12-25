@@ -230,6 +230,8 @@ private class FunctionLowering(
 
     fun run() {
         val body = fn.body as IrBlockBody
+        // P-496: the parameter of a lambda literal `{ (a, b) -> }` that is not inlined; the components are its first statements (`a := _t1.First`)
+        for (p in fn.parameters) if (p.name.asString() == "<destruct>") { p.name = Name.identifier(temps.next()); p.origin = IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
         lowerNested(body)
         inlineCopies(body)
         // P-256 (Q605): a statement after one that cannot complete (`return null` after a `select` whose every case returns) is dropped below, even when nothing else is to do
@@ -237,13 +239,17 @@ private class FunctionLowering(
         val out = ArrayList<IrStatement>()
         topLevel = body.statements.toList()
         if (selectBlock) selectCases(body.statements, out)
-        else for (s in body.statements) { statement(s, out); if (terminates(s)) break }
+        else for (s in body.statements) { statement(s, out); if (terminates(s) || ended(out)) break }
         body.statements.clear()
         body.statements.addAll(out)
         // P-349: so does a function with pair results ([gokotlin.backend.PairResults])
         if (fn is IrSimpleFunction && (GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true || gokotlin.backend.PairResults.of(fn) != null || gokotlin.backend.OptResults.of(fn))) returnInBranches(body)
+        if (droppedReads) while (UnreadTemporaries().dropUnread(body)) { /* one may have been read by another only */ }
         numberTemporaries(body)
     }
+
+    /** P-496: true once an expression was dropped because an operand never completes ([statement]); a temporary may have been read only there. */
+    private var droppedReads = false
 
     /**
      * P-113: `return if (c) Pair(a, b) else Pair(x, y)` of a member that is the Go method with several results was lowered to `val t; if (c) t = Pair(a, b) else t = Pair(x, y); return t`. The
@@ -588,6 +594,10 @@ private class FunctionLowering(
                 element.acceptChildren(this, null)
             }
 
+            override fun visitExpression(expression: IrExpression) {
+                if (takesNothing(expression)) found = true else super.visitExpression(expression)
+            }
+
             override fun visitBlockBody(body: IrBlockBody) {
                 body.statements.filterIsInstance<IrCall>().forEach { discarded += it }
                 super.visitBlockBody(body)
@@ -659,10 +669,14 @@ private class FunctionLowering(
                 element.acceptChildren(this, null)
             }
 
+            override fun visitExpression(expression: IrExpression) {
+                if (takesNothing(expression)) found = true else super.visitExpression(expression)
+            }
+
             // a `&&` / `||` needs statements when one of its operands does: visiting the operands with this visitor is that question ([isLogical] here
             // asked it once per level and then walked the operands again, which doubled the work at every level of a chain: exponential, P-326 / MK-03)
             override fun visitWhen(expression: IrWhen) {
-                if (isLogicalOrigin(expression)) super.visitWhen(expression) else found = true
+                if (isLogicalOrigin(expression) && !takesNothing(expression)) super.visitWhen(expression) else found = true
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
@@ -700,8 +714,15 @@ private class FunctionLowering(
         return found
     }
 
+    /** P-496: true when an operand of [e] is `Nothing` (`f(error("x"))`, `b && error("x")`): the operand is a statement, [divergingOperand]. */
+    private fun takesNothing(e: IrExpression): Boolean = when {
+        e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> false
+        e is IrWhen -> e.branches.any { it.condition.type.isNothing() || isLogicalOrigin(e) && it.result.type.isNothing() }
+        else -> orderedOperands(e).any { it.type.isNothing() }
+    }
+
     /** `a && b` / `a || b` are `when` in IR and stay Go operators as long as no operand needs statements. Linear in the size of [w] (P-326). */
-    private fun isLogical(w: IrWhen): Boolean = isLogicalOrigin(w) && w.branches.none { hasHoist(it.condition) || hasHoist(it.result) }
+    private fun isLogical(w: IrWhen): Boolean = isLogicalOrigin(w) && !takesNothing(w) && w.branches.none { hasHoist(it.condition) || hasHoist(it.result) }
 
     private fun isLogicalOrigin(w: IrWhen): Boolean = w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR
 
@@ -850,6 +871,27 @@ private class FunctionLowering(
     // ------------------------------------------------------------ statements
 
     private fun statement(s: IrStatement, out: MutableList<IrStatement>) {
+        val from = out.size
+        lowerStatement(s, out)
+        // P-496: a part of [s] that never completes after it was lowered (`return xs.first { fail() }`: the loop has no `break` any more): what follows it is dropped, as [ended] does for the next statements
+        for (k in from until out.size - 1) if (terminates(out[k])) {
+            while (out.size > k + 1) out.removeAt(out.size - 1)
+            droppedReads = true
+            break
+        }
+    }
+
+    /** True when the statement before the end of [out] never completes, so that nothing after it runs. */
+    private fun ended(out: List<IrStatement>): Boolean = out.lastOrNull()?.let(::terminates) == true
+
+    private fun lowerStatement(s: IrStatement, out: MutableList<IrStatement>) {
+        // P-496: an operand that never completes ends the statement: what Kotlin evaluates before it, then the operand; the expression around it never has a value
+        (s as? IrExpression)?.let(::divergingOperand)?.let { (before, last) ->
+            droppedReads = true
+            for (b in before) if (!isPureValue(b)) statement(b, out)
+            statement(last, out)
+            return
+        }
         hoistSites(s, out)
         when (s) {
             is IrVariable -> {
@@ -910,6 +952,7 @@ private class FunctionLowering(
             is IrDoWhileLoop -> doWhileLoop(s, out)
             is IrBreak, is IrContinue -> out += s
             is IrConst, is IrGetValue -> {} // a value without effect
+            is IrGetField -> s.receiver?.let { statement(it, out) } // P-496: `p.copy(b = error("x"))` reads `p.a` for the call that never happens
             // a statement-template call whose value is dropped stays the one statement (its operands may still need statements)
             is IrCall -> if (hasValueForm(s)) { operands(s.arguments, out); beforeList(s, out); out += s } else { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             is IrExpression -> { val v = value(s, out); if (!hasNoEffect(v)) out += v }
@@ -998,15 +1041,18 @@ private class FunctionLowering(
         else -> false
     }
 
+    /** P-496: an operand whose evaluation nobody can see: a constant, a variable, a function literal or reference, `Unit`. */
+    private fun isPureValue(e: IrExpression): Boolean = hasNoEffect(e) || e is IrFunctionExpression || e is IrFunctionReference || (e is IrGetObjectValue && e.type.isUnit())
+
     private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {
         incrementOf(c)?.let { out += it; return }
         // a user block only needs Go braces when it declares something (a `do { } while` is wrapped in a block of its own)
         if (c is IrBlock && (c.origin == null || (c.origin == GoktOrigins.TAIL_BODY && !flattenable(c))) && c.statements.any { it is IrVariable }) {
             val inner = ArrayList<IrStatement>()
-            for (s in c.statements) { statement(s, inner); if (terminates(s)) break }
+            for (s in c.statements) { statement(s, inner); if (terminates(s) || ended(inner)) break }
             out += IrBlockImpl(c.startOffset, c.endOffset, builtIns.unitType, null, inner)
         } else {
-            for (s in c.statements) { statement(s, out); if (terminates(s)) break }
+            for (s in c.statements) { statement(s, out); if (terminates(s) || ended(out)) break }
         }
     }
 
@@ -1106,12 +1152,13 @@ private class FunctionLowering(
         val body = w.body?.let { loopBody(it) }
         if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
         val pre = ArrayList<IrStatement>()
-        val cond = value(w.condition, pre)
+        val ends = cannotComplete(w.condition) // P-496: `do { } while (error("x"))` runs once
+        val cond = if (ends) { statement(w.condition, pre); unitValue(w) } else value(w.condition, pre)
         if (isTrueConst(cond)) {
             stmts += pre
         } else if (!continues(w, stmts)) {
             stmts += pre
-            stmts += exitIfNot(cond, w)
+            if (!ends) stmts += exitIfNot(cond, w)
             w.origin = GoktOrigins.DO_WHILE
         } else if (pre.isEmpty() && !readsAnyOf(cond, stmts.filterIsInstance<IrVariable>())) {
             w.origin = GoktOrigins.DO_WHILE_FOR
@@ -1124,7 +1171,7 @@ private class FunctionLowering(
             stmts.clear()
             stmts += inner
             stmts += pre
-            stmts += exitIfNot(cond, w)
+            if (!ends) stmts += exitIfNot(cond, w)
             w.origin = GoktOrigins.DO_WHILE_GOTO
         }
         w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
@@ -1189,7 +1236,7 @@ private class FunctionLowering(
         if (all.size < tail || all.takeLast(tail).zip(listOf(GoktOrigins.RANGE_NEXT, GoktOrigins.RANGE_STEP).takeLast(tail)).any { (s, o) -> (s as? IrSetValue)?.origin != o }) return null
         // as [into] lowers the whole body (each statement on its own, nothing after a jump), but the tail stays
         val stmts = ArrayList<IrStatement>()
-        for (s in all.dropLast(tail)) { statement(s, stmts); if (terminates(s)) break }
+        for (s in all.dropLast(tail)) { statement(s, stmts); if (terminates(s) || ended(stmts)) break }
         for (s in all.takeLast(tail)) statement(s, stmts)
         return IrBlockImpl(body.startOffset, body.endOffset, builtIns.unitType, null, stmts)
     }
@@ -1199,6 +1246,7 @@ private class FunctionLowering(
     /** Lowers [e] used as a value: statements it needs are appended to [pre]; the result is a pure-after-[pre] expression. */
     private fun value(e: IrExpression, pre: MutableList<IrStatement>): IrExpression {
         if (!hasHoist(e)) return e
+        if (divergingOperand(e) != null) { statement(e, pre); return unitValue(e) }
         elvisAssign(e)?.let { return elvisValue(it, pre) }
         return when (e) {
             is IrWhen -> {
@@ -1237,7 +1285,7 @@ private class FunctionLowering(
             is IrThrow -> { statement(e, pre); unitValue(e) }
             is IrContainerExpression -> {
                 if (e.statements.isEmpty()) return unitValue(e)
-                for (s in e.statements.dropLast(1)) { statement(s, pre); if (terminates(s)) return unitValue(e) }
+                for (s in e.statements.dropLast(1)) { statement(s, pre); if (terminates(s) || ended(pre)) return unitValue(e) }
                 when (val last = e.statements.last()) {
                     is IrExpression -> value(last, pre)
                     else -> { statement(last, pre); unitValue(e) }
@@ -1664,13 +1712,18 @@ private class FunctionLowering(
         var i = from
         while (i < w.branches.size) {
             val b = w.branches[i]
-            val allJump = chain && kept.isNotEmpty() && kept.all { jumps(it.result) }
+            val allJump = chain && kept.isNotEmpty() && kept.all { cannotComplete(it.result) }
             if (isElse(b)) {
                 if (allJump && flattenable(b.result)) { chainOf(w, kept, out, target); into(b.result, target, out); return }
                 kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), branchBody(b.result, target))
                 break
             }
             if (allJump && (i != from || lowered == null) && flattenable(b.condition)) { chainOf(w, kept, out, target); kept.clear() }
+            if (cannotComplete(b.condition)) { // P-496: no branch is chosen after it
+                if (kept.isEmpty()) { statement(b.condition, out); return }
+                kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), branchBody(b.condition, null))
+                break
+            }
             val condPre = ArrayList<IrStatement>()
             val cond = if (i == from && lowered != null) lowered else value(b.condition, condPre)
             if (condPre.isNotEmpty() && kept.isNotEmpty()) {
@@ -1709,16 +1762,6 @@ private class FunctionLowering(
     private fun isElse(b: IrBranch): Boolean = b is IrElseBranch || isTrueConst(b.condition)
 
     /**
-     * True when control never leaves [e] at its end: it cannot complete ([cannotComplete]), or it is a block that ends so, or a `when` with an `else` whose every
-     * branch does (what [branches] made of a `return when { }`).
-     */
-    private fun jumps(e: IrExpression): Boolean = cannotComplete(e) || when (e) {
-        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::jumps) == true
-        is IrWhen -> !isLogical(e) && e.branches.any(::isElse) && e.branches.all { jumps(it.result) }
-        else -> false
-    }
-
-    /**
      * P-243: true when the statements that lowering [e] makes may go into the scope around it instead of a block of their own: every variable and local function
      * declared in it is a compiler temporary (numbered apart) or the only declaration of its name in the function (Go names the locals of a function by their
      * Kotlin names, so two locals called `y` in sibling blocks are one Go name). A local class is never moved. The literals in [e] are scopes of their own.
@@ -1745,7 +1788,7 @@ private class FunctionLowering(
     private fun jumpingElse(w: IrWhen): IrBranch? {
         if (w.origin == GoktOrigins.SWITCH || w.origin == GoktOrigins.TYPE_SWITCH || w.branches.size < 2 || isLogical(w)) return null
         val last = w.branches.last().takeIf(::isElse) ?: return null
-        if (w.branches.dropLast(1).any { isElse(it) || !jumps(it.result) } || !flattenable(last.result)) return null
+        if (w.branches.dropLast(1).any { isElse(it) || !cannotComplete(it.result) } || !flattenable(last.result)) return null
         return last
     }
 
@@ -1782,13 +1825,13 @@ private class FunctionLowering(
             e is IrContainerExpression && e.statements.isNotEmpty() -> {
                 if (target == null) incrementOf(e)?.let { out += it; return }
                 // the statements after a `Nothing` statement of a branch body are unreachable (S4-11): dropped, as in `container`
-                for (s in e.statements.dropLast(1)) { statement(s, out); if (terminates(s)) return }
+                for (s in e.statements.dropLast(1)) { statement(s, out); if (terminates(s) || ended(out)) return }
                 when (val last = e.statements.last()) {
                     is IrExpression -> into(last, target, out, lacksElse)
                     else -> statement(last, out)
                 }
             }
-            target == null || e.type.isNothing() || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
+            target == null || e.type.isNothing() || divergingOperand(e) != null || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
             e is IrWhen && !isLogical(e) && (target !is Ret || lacksElse || e.branches.any(::isElse)) -> whenStmt(e, target, out)
             // a value that a `finally` or a `catch` could see half made stays in a temporary: only a fresh variable takes it in the branches of the `try`
             e is IrTry && target is Store && target.fresh -> tryStmt(e, target, out)

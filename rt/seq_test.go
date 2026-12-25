@@ -268,3 +268,22 @@ func TestSeqBytes(t *testing.T) {
 		t.Errorf("SeqBytes: %q", back)
 	}
 }
+
+func TestSeqWithIndex(t *testing.T) {
+	s := SeqWithIndex(slices.Values([]string{"a", "b"}))
+	want := []IndexedValue[string]{{Index: 0, Value: "a"}, {Index: 1, Value: "b"}}
+	for range 2 { // the second iteration counts from 0 again
+		if got := SeqToList(s); !slices.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	}
+	if got := SeqToList(SeqWithIndex(SeqEmpty[int]())); len(got) != 0 {
+		t.Errorf("got %v for the empty sequence", got)
+	}
+	for v := range s { // leaving the loop stops the source
+		if v.Index != 0 {
+			t.Errorf("got %v", v)
+		}
+		break
+	}
+}

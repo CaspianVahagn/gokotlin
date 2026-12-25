@@ -44,47 +44,68 @@ public interface MutableSet<E> : Set<E>, MutableCollection<E> {
     public fun clear()
 }
 
-// P-318 (RW-06): `addAll` / `removeAll` / `retainAll` of a set are loops over the Go map. They return Unit, not Kotlin's Boolean: the changed flag would be
-// a local that Go rejects as unused when the call is a statement (Q63: the Boolean of a `MutableSet.add` / `remove` cannot be used either).
+// P-318 (RW-06): `addAll` / `removeAll` / `retainAll` of a set are loops over the Go map; true when the set changed (P-496, Q780). A set only grows by an add and only
+// shrinks by a remove, so its size before and after says it. The size before is a parameter of the loop: where the result is not used, the comparison is dropped
+// (ReturnableBlocks) and with it this unread argument.
 
-/** Adds every element of [elements] to the set. */
-public inline fun <E> MutableSet<E>.addAll(elements: Collection<E>) {
+/** Adds every element of [elements] to the set; true when one was new. */
+public inline fun <E> MutableSet<E>.addAll(elements: Collection<E>): Boolean = addGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.addGrows(elements: Collection<E>, before: Int): Boolean {
     for (x in elements) {
         add(x)
     }
+    return size > before
 }
 
-/** Removes every element of [elements] from the set. */
-public inline fun <E> MutableSet<E>.removeAll(elements: Collection<E>) {
+/** Removes every element of [elements] from the set; true when one was removed. */
+public inline fun <E> MutableSet<E>.removeAll(elements: Collection<E>): Boolean = removeShrinks(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.removeShrinks(elements: Collection<E>, before: Int): Boolean {
     for (x in elements) {
         remove(x)
     }
+    return size < before
 }
 
-/** Keeps only the elements of the set that are in [elements]. */
-public inline fun <E> MutableSet<E>.retainAll(elements: Collection<E>) {
+/** Keeps only the elements of the set that are in [elements]; true when one was removed. */
+public inline fun <E> MutableSet<E>.retainAll(elements: Collection<E>): Boolean = retainShrinks(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.retainShrinks(elements: Collection<E>, before: Int): Boolean {
     val keep = HashSet(elements)
     for (x in this) {
         if (x !in keep) {
             remove(x)
         }
     }
+    return size < before
 }
 
-/** Removes every element of [elements] (an array, a `vararg`) from the set. */
-public inline fun <E> MutableSet<E>.removeAll(elements: Array<out E>) {
+/** Removes every element of [elements] (an array, a `vararg`) from the set; true when one was removed. */
+public inline fun <E> MutableSet<E>.removeAll(elements: Array<out E>): Boolean = removeShrinks(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.removeShrinks(elements: Array<out E>, before: Int): Boolean {
     for (x in elements) {
         remove(x)
     }
+    return size < before
 }
 
-/** Keeps only the elements of the set that are in [elements] (an array, a `vararg`). */
-public inline fun <E> MutableSet<E>.retainAll(elements: Array<out E>) {
+/** Keeps only the elements of the set that are in [elements] (an array, a `vararg`); true when one was removed. */
+public inline fun <E> MutableSet<E>.retainAll(elements: Array<out E>): Boolean = retainShrinks(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.retainShrinks(elements: Array<out E>, before: Int): Boolean {
     for (x in this) {
         if (x !in elements) {
             remove(x)
         }
     }
+    return size < before
 }
 
 public interface MutableMap<K, V> : Map<K, V> {
@@ -284,7 +305,7 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
     }
 }
 
-// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean. As in Kotlin there is one
+// P-335 (MK-25): `addAll` of an array, a loop of `add` calls; it returns Unit, not Kotlin's Boolean. As in Kotlin there is one
 // `Array<out E>` form: a second, invariant `addAll(Array<E>)` made `buildList { addAll(outArray) }` infer a captured `out` element type, an error (Q852).
 // P-337 (MK-35): when the array's element type is the list's own (the same Go slice type), the compiler calls [appendArray] instead, one Go `append`
 // (`*l = append(*l, arr...)`); an array of a subtype (`Array<Circle>` into a `MutableList<Shape>`, another Go slice type) keeps the loop, which converts
@@ -302,9 +323,13 @@ public inline fun <E> MutableList<E>.addAll(elements: Array<out E>) {
     }
 }
 
-/** Adds every element of [elements] to the set. */
-public inline fun <E> MutableSet<E>.addAll(elements: Array<out E>) {
+/** Adds every element of [elements] to the set; true when one was new. */
+public inline fun <E> MutableSet<E>.addAll(elements: Array<out E>): Boolean = addGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.addGrows(elements: Array<out E>, before: Int): Boolean {
     for (x in elements) {
         add(x)
     }
+    return size > before
 }

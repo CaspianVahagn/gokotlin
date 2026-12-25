@@ -13,6 +13,7 @@ Decided by the owner on 2026-12-25: ADR-0021, amendments.
 The usual functions of numbers and arrays exist (closes Q664, Q592).
 
 ## Scope
+- in: ranges of `Double` and `Float` (PH-001 of gokt-physics): `1.5 in 1.0..2.0`, `ClosedFloatingPointRange`, `coerceIn(range)`; `roundToInt`, `kotlin.random.Random(seed)` (PH-007)
 - in: the probes; rounding as Kotlin (`2.5.roundToInt()` is 3, `(-2.5).roundToInt()` is -2, NaN throws); `coerceIn(range)`; ranges of `Double` and `String` in `in`
 - in: `kotlin.random.Random` on `math/rand/v2`: `Random.nextInt()` etc. A seeded `Random(1)` gives other numbers than Kotlin's `XorWowRandom` (Kotlin does not promise the algorithm): documented difference
 - in: `IntArray`, `DoubleArray`, ... with the functions of P-497 / P-498; `+` of arrays; `sortedArray`, `sliceArray`, `flatten`

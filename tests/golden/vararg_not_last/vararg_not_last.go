@@ -272,7 +272,7 @@ func main() {
 	})
 //line vararg_not_last.kt:71:5
 	more := []string{"x", "y"}
-	Row(slices.Clone(more), nil, func() {
+	Row(more, nil, func() {
 //line vararg_not_last.kt:72:18
 		fmt.Print(" spread")
 	})
