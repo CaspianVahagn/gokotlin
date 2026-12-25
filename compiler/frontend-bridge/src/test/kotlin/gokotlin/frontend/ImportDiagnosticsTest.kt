@@ -374,8 +374,10 @@ class ImportDiagnosticsTest {
         assertEquals(
             listOf(
                 "5:9 Unresolved reference 'onTimeout'. $hint",
+                // P-541: `select` has a type parameter; its last statement is the unresolved call, so Kotlin cannot infer it
+                "7:5 Cannot infer type for type parameter 'R'. Specify it explicitly.",
                 "8:30 Unresolved reference 'onTimeout'. $hint",
-                "9:14 Unresolved reference 'onTimeout' on receiver of type 'SelectScope'. $hint",
+                "9:14 Unresolved reference 'onTimeout' on receiver of type 'SelectScope<TypeVariable(R)>'. $hint",
                 // outside of a select: no hint
                 "11:5 Unresolved reference 'onTimeout'.",
             ),

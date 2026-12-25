@@ -17,6 +17,7 @@ No temporary where nothing can change in between, and no leftovers.
 - **PH-019:** `_ = red` behind a used local, in the initialiser of a top-level property only; also in a `val fib = sequence { var a = 0; ... }` (P-505)
 - **PH-021:** `defer { ch.close() }` is `defer func() { close(ch) }()`; expected `defer close(ch)` where the operands cannot change later
 - P-497 (review): `set.sortedByDescending { }` builds a slice and copies it again (`append([]*K{}, result_3...)`); `set.first()` is `loop: for { for ... { break loop }; panic(...) }`; `m.entries.first()` and `m.values.single()` make a slice of the whole map; `k := key_1` behind `key_1 := key_1.AsValue()`
+- P-540 (review): `groups.mapValues { it.value.size }` makes `_t3 := rt.Entry[K, V]{Key: key, Value: value}` only to read `_t3.Value`
 - P-531: `a.last().code - b.last().code` makes a temporary
 
 ## Scope

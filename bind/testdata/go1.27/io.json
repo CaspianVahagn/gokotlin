@@ -35,6 +35,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "ReadByte()(uint8,error)"
       ]
     },
     {
@@ -93,6 +96,10 @@
           "iface": "io.ByteReader",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "ReadByte()(uint8,error)",
+        "UnreadByte()(error)"
       ]
     },
     {
@@ -126,6 +133,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "WriteByte(uint8)(error)"
       ]
     },
     {
@@ -150,6 +160,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Close()(error)"
       ]
     },
     {
@@ -215,6 +228,9 @@
           "iface": "io.Reader",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Read([]uint8)(int,error)"
       ]
     },
     {
@@ -350,6 +366,11 @@
           "iface": "io.WriterAt",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Seek(int64,int)(int64,error)",
+        "Write([]uint8)(int,error)",
+        "WriteAt([]uint8,int64)(int,error)"
       ]
     },
     {
@@ -444,6 +465,17 @@
           "iface": "io.Reader",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "CloseWithError(error)(error)",
+        "Read([]uint8)(int,error)",
+        "io.closeRead(error)(error)",
+        "io.closeWrite(error)(error)",
+        "io.read([]uint8)(int,error)",
+        "io.readCloseError()(error)",
+        "io.write([]uint8)(int,error)",
+        "io.writeCloseError()(error)"
       ]
     },
     {
@@ -538,6 +570,11 @@
           "iface": "io.Writer",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "CloseWithError(error)(error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -617,6 +654,10 @@
           "iface": "io.Reader",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "Read([]uint8)(int,error)"
       ]
     },
     {
@@ -750,6 +791,11 @@
           "iface": "io.Seeker",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "Read([]uint8)(int,error)",
+        "Seek(int64,int)(int64,error)"
       ]
     },
     {
@@ -852,6 +898,10 @@
           "iface": "io.Seeker",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Read([]uint8)(int,error)",
+        "Seek(int64,int)(int64,error)"
       ]
     },
     {
@@ -985,6 +1035,11 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "Read([]uint8)(int,error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -1141,6 +1196,11 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Read([]uint8)(int,error)",
+        "Seek(int64,int)(int64,error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -1239,6 +1299,10 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Read([]uint8)(int,error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -1282,6 +1346,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Read([]uint8)(int,error)"
       ]
     },
     {
@@ -1332,6 +1399,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "ReadAt([]uint8,int64)(int,error)"
       ]
     },
     {
@@ -1373,6 +1443,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "ReadFrom(io.Reader)(int64,error)"
       ]
     },
     {
@@ -1411,6 +1484,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "ReadRune()(int32,int,error)"
       ]
     },
     {
@@ -1476,6 +1552,10 @@
           "iface": "io.RuneReader",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "ReadRune()(int32,int,error)",
+        "UnreadRune()(error)"
       ]
     },
     {
@@ -1656,6 +1736,13 @@
           "iface": "io.Seeker",
           "viaPointer": true
         }
+      ],
+      "methodSet": [
+        "Outer()(io.ReaderAt,int64,int64)",
+        "Read([]uint8)(int,error)",
+        "ReadAt([]uint8,int64)(int,error)",
+        "Seek(int64,int)(int64,error)",
+        "Size()(int64)"
       ]
     },
     {
@@ -1703,6 +1790,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Seek(int64,int)(int64,error)"
       ]
     },
     {
@@ -1743,6 +1833,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "WriteString(string)(int,error)"
       ]
     },
     {
@@ -1822,6 +1915,10 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Close()(error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -1924,6 +2021,10 @@
           "iface": "io.Writer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "Seek(int64,int)(int64,error)",
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -1967,6 +2068,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Write([]uint8)(int,error)"
       ]
     },
     {
@@ -2017,6 +2121,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "WriteAt([]uint8,int64)(int,error)"
       ]
     },
     {
@@ -2058,6 +2165,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "WriteTo(io.Writer)(int64,error)"
       ]
     }
   ],

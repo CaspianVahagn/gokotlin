@@ -119,6 +119,12 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Deadline()(time.Time,bool)",
+        "Done()(<-chan(struct{}))",
+        "Err()(error)",
+        "Value(interface{})(interface{})"
       ]
     }
   ],

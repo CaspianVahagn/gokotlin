@@ -4,6 +4,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.GoClassCast
 import gokotlin.backend.codegen.InterfaceSites
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
@@ -186,7 +187,8 @@ class WhenLowering : GoktLowering {
             return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
         }
         // P-409: a Go interface test of a subject that may hold a GoError also tests the Go error inside it (`rt.IsGoV`), which no case of a type switch does: a chain
-        return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol && !InterfaceSites.unwrapsGoError(c)
+        return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol && !InterfaceSites.unwrapsGoError(c) &&
+            GoClassCast.of(c) == null // P-540: a Go class is no interface value, the test is a constant or a nil check
     }
 
     /** First match wins: later repetitions of a constant are dropped; a branch without constants left is unreachable and removed. */

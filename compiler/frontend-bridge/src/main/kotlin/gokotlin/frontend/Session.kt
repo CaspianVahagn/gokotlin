@@ -115,8 +115,9 @@ internal object Pipeline {
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + headerFiles + userSources
         var firFiles: List<FirFile> = emptyList() // the resolved user files, once there are any (P-193: dropping the cascade of a failed destructuring)
         var clashes: List<PrivateClassClash.Clash> = emptyList() // P-240: classes of one name in several files, one of them private
+        var goCasts: Set<KtDiagnostic> = emptySet() // P-540: the warnings about casts to a Go interface, which Go decides
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
-            FrontendResult.Failure(collect(diagnostics, options, firFiles, clashes.mapTo(HashSet()) { it.classId }) + extra)
+            FrontendResult.Failure(collect(diagnostics, options, firFiles, clashes.mapTo(HashSet()) { it.classId }, goCasts) + extra)
         try {
             if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
@@ -146,6 +147,7 @@ internal object Pipeline {
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, reporter, null) }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
+            goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile)
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
@@ -202,7 +204,7 @@ internal object Pipeline {
             ConstReferences.run(userFiles + headerIrFiles)
             val forms = SourceFormsCollector.collect(userFiles, constDrafts) // P-247: KDoc and constants as written
             val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms, header, headerIrFiles)
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles, goCasts = goCasts), forms, header, headerIrFiles)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))
@@ -220,9 +222,9 @@ internal object Pipeline {
 
     /**
      * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
-     * import messages and hints of [ImportDiagnostics] (P-199).
+     * import messages and hints of [ImportDiagnostics] (P-199). Without the warnings [goCasts] either ([GoInterfaceCasts]).
      */
-    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet()): List<Diagnostic> {
+    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet(), goCasts: Set<KtDiagnostic> = emptySet()): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
         val goModules by lazy(LazyThreadSafetyMode.NONE) { GoModuleHint.modules(root) }
@@ -232,7 +234,7 @@ internal object Pipeline {
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
             val header = file?.path in headerPaths
             // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
-            val kept = all.filterNot { isDropped(it) || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
+            val kept = all.filterNot { isDropped(it) || it in goCasts || header && it.severity != KSeverity.ERROR }.let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list) { goModules }

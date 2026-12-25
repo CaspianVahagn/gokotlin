@@ -166,12 +166,30 @@ class PackageIndex(packages: List<BindPackage>) {
     /** P-66: a type (`syscall.Signal`) to the bound interfaces it satisfies (`os.Signal`), sorted and distinct. */
     private val satisfied = HashMap<String, MutableList<String>>()
 
+    /** P-540: the bound interfaces with methods, each under the first line of its method set ([interfacesWithin]); in the order of the packages. */
+    private val byFirstMethod = HashMap<String, MutableList<Pair<String, BindType>>>()
+
     init {
         for (p in packages) {
             byPath[p.path] = p
             for (t in p.types) types[p.path + " " + t.name] = t
         }
         for (p in packages) for (t in p.types) for (impl in t.implementedBy) satisfied.getOrPut(impl) { ArrayList() }.add(p.path + "." + t.name)
+        for (p in packages) for (t in p.types) {
+            if (t.kind == "interface" && t.typeParams.isEmpty() && t.methodSet.isNotEmpty()) byFirstMethod.getOrPut(t.methodSet[0]) { ArrayList() }.add(Pair(p.path + "." + t.name, t))
+        }
+    }
+
+    /**
+     * P-540 (ADR-0066): the bound interfaces, whatever their package, whose method set is part of the method set of [t] (Go's rule, compared by the lines of `gokt-bind`), as
+     * qualified names, sorted. [t] itself and the interfaces with the same method set are among them.
+     */
+    fun interfacesWithin(t: BindType): List<Pair<String, BindType>> {
+        if (t.methodSet.isEmpty()) return emptyList()
+        val own = t.methodSet.toSet()
+        val out = ArrayList<Pair<String, BindType>>()
+        for (line in t.methodSet) for (i in byFirstMethod[line].orEmpty()) if (i.second.methodSet.all { it in own }) out.add(i)
+        return out.sortedWith { a, b -> a.first.compareTo(b.first) }
     }
 
     fun interfacesSatisfiedBy(qualified: String): List<String> =

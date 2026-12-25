@@ -692,7 +692,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
 | [ ] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
 | [x] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
-| [ ] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
+| [x] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
 | [x] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |
 | [ ] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
 | [ ] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
@@ -702,6 +702,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
 | [ ] | P-550 | An anonymous object in a generic function or class that uses its type parameter, `object : P<T>` (a diagnostic since P-510) | P-510 | major |
 | [ ] | P-551 | A default argument of a generic declaration that needs its type parameter in Go (`z: P<B> = Z(xs)`): Go that does not compile | — | scout |
+| [ ] | P-570 | A Go interface as the bound of a type parameter (`<T : go.io.Reader>`): Go that does not compile (found by P-540) | P-540 | scout |
+| [ ] | P-571 | Make a defined Go string or bool in Kotlin (`Name("a")`), print one without `String()` in a template (found by P-540) | P-540 | scout |
+| [ ] | P-572 | **Silently wrong.** A constant key after a variable key in a map literal loses its value when both are equal: `mapOf(k to "x", 1 to "y")[1]` (found by P-540) | P-540 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

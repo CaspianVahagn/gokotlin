@@ -35,6 +35,9 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "String()(string)"
       ]
     },
     {
@@ -269,6 +272,16 @@
           "iface": "database/sql/driver.Valuer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "MarshalBinary()([]uint8,error)",
+        "MarshalJSON()([]uint8,error)",
+        "MarshalText()([]uint8,error)",
+        "Scan(interface{})(error)",
+        "UnmarshalBinary([]uint8)(error)",
+        "UnmarshalJSON([]uint8)(error)",
+        "UnmarshalText([]uint8)(error)",
+        "Value()(database/sql/driver.Value,error)"
       ]
     },
     {
@@ -302,6 +315,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "UnixTime()(int64,int64)"
       ]
     },
     {
@@ -619,6 +635,20 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "ClockSequence()(int)",
+        "Domain()(github.com/google/uuid.Domain)",
+        "ID()(uint32)",
+        "MarshalBinary()([]uint8,error)",
+        "MarshalText()([]uint8,error)",
+        "NodeID()([]uint8)",
+        "String()(string)",
+        "Time()(github.com/google/uuid.Time)",
+        "URN()(string)",
+        "Value()(database/sql/driver.Value,error)",
+        "Variant()(github.com/google/uuid.Variant)",
+        "Version()(github.com/google/uuid.Version)"
       ]
     },
     {
@@ -652,6 +682,9 @@
             }
           ]
         }
+      ],
+      "methodSet": [
+        "Strings()([]string)"
       ]
     },
     {
@@ -683,6 +716,9 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "String()(string)"
       ]
     },
     {
@@ -714,6 +750,9 @@
           "iface": "fmt.Stringer",
           "viaPointer": false
         }
+      ],
+      "methodSet": [
+        "String()(string)"
       ]
     }
   ],

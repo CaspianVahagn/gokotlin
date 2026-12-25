@@ -537,7 +537,7 @@ const BIND_CACHE_SCHEMA = 1
 //line ../../../src/main/kotlin/Binding.kt:163:1
 
 // What `gokt-bind` records (`BindingCache.DATA_REVISION` of the removed JVM binder, whose entries stay valid): bump it when `gokt-bind` writes other JSON.
-const BIND_DATA_REVISION = 13
+const BIND_DATA_REVISION = 14
 
 //line ../../../src/main/kotlin/Binding.kt:166:1
 

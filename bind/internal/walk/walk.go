@@ -172,6 +172,7 @@ func (w *walker) typeDecl(o *types.TypeName) model.Type {
 		}
 		sort.Slice(t.Methods, func(i, j int) bool { return t.Methods[i].Name < t.Methods[j].Name })
 	}
+	t.MethodSet = methodSetOf(named)
 	return t
 }
 

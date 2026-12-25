@@ -43,6 +43,8 @@ class GoStub(
     val nonNull: List<Int> = emptyList(),
     /** P-472: the underlying type of the class of a defined Go number, string or bool (`int64` of `time.Duration`); empty for the rest. */
     val underlying: String = "",
+    /** P-540: the value of a constant of a defined Go integer, string or bool type as Go writes it (`1` of `time.January`); empty for the rest, a variable too. */
+    val value: String = "",
 ) {
     /** A defined Go type that a stub names (`@GoNamedType`): import path, name, package clause name (empty when the path suggests it). */
     class NamedType(val pkg: String, val name: String, val pkgName: String)
@@ -75,7 +77,7 @@ class GoStub(
             fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
             return GoStub(
                 str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"), list("typeParams"), str("pkgName"),
-                list("nonNull").mapNotNull { it.trim().toIntOrNull() }, str("underlying"),
+                list("nonNull").mapNotNull { it.trim().toIntOrNull() }, str("underlying"), str("value"),
             )
         }
 

@@ -30,6 +30,8 @@ class BindType(
     val implements: List<BindImplements>,
     /** Interfaces only (P-66): the named non-struct types of the imported packages that satisfy this interface, as `<import path>.<Name>`. */
     val implementedBy: List<String>,
+    /** P-540: the method set of the Kotlin value in Go, one line per method whose text is the method's identity (`Read([]uint8)(int,error)`), sorted (`model.Type.MethodSet`). */
+    val methodSet: List<String> = emptyList(),
 ) {
     /** A named interface with no methods, embeds or type-set terms and no type parameters (`type Event any`, P-105): it is `Any?` in Kotlin. */
     val isEmptyInterface: Boolean
@@ -143,11 +145,13 @@ private fun bindBool(m: JsonObject, key: String): Boolean {
 private fun bindTypeOf(m: JsonObject): BindType {
     val u = m.get("underlying")
     val implementedBy = m.get("implementedBy")
+    val methodSet = m.get("methodSet")
     return BindType(
         bindStr(m, "name"), bindStr(m, "kind"), if (u is JsonObject) typeRefOf(u) else null, bindStr(m, "doc"),
         bindList(m, "typeParams").map { bindTypeParamOf(it) }, bindList(m, "fields").map { bindFieldOf(it) }, bindList(m, "methods").map { bindMethodOf(it) },
         bindList(m, "implements").map { BindImplements(bindStr(it, "iface"), bindBool(it, "viaPointer")) },
         if (implementedBy is JsonArray) implementedBy.items.map { jsonItemText(it) } else emptyList(),
+        if (methodSet is JsonArray) methodSet.items.map { jsonItemText(it) } else emptyList(),
     )
 }
 
