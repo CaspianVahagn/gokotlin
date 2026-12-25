@@ -46,6 +46,8 @@ The same loss happens for `val ys = xs; ys.add(2)` (two variables, two headers),
 5. **`x in xs`** is `slices.Contains(xs, x)` (needs `comparable` elements, which the Go type checker enforces); a hand-written loop would add a statement block to every use.
 6. **Go boundary (S5).** A Go `[]T` result is a `List<T>` or, when Kotlin may modify it, a `MutableList<T>` boxed at the boundary (`p := &s`); a `MutableList` passed to a Go function that takes `[]T` is dereferenced (`f(*xs)`), element writes the Go function makes are visible. The generated *exported* Go API of S6 should take and return `[]T` for `List` and `*[]T` for `MutableList`; the S6 export ticket may decide to expose `MutableList` parameters as `[]T` plus a result when the function is the only mutator.
 
+*Amended by [ADR-0060](0060-ordered-map-and-arraydeque-types.md) (2026-12-25): an `ArrayDeque` is a type of its own, not a `MutableList`.*
+
 ## Consequences
 
 - The common case reads like Go: `xs := []int{1, 2}`, `xs = append(xs, 3)`, `for _, x := range xs`. Pointers appear exactly where Kotlin semantics need them, and `go vet` stays clean.

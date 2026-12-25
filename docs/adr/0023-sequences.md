@@ -36,3 +36,13 @@ Sequences (S2.8, T17) were out of the 0.1.0 POC. P-06 brings them in. Kotlin's `
 - **Everything in `rt`.** `distinct`, `mapNotNull` and `generateSequence` would need Go helpers that know how `T?` and equality are represented for each `T`.
 - **Everything inline.** Each `map` or `filter` would become a func literal with a loop at every use; the one-line `rt.SeqMap` is clearer and has one tested implementation.
 - **`iter.Pull` for `iterator()`.** It needs a `stop` call to release its coroutine, which a Kotlin `Iterator` has no place for.
+
+## Amendments (owner decision 2026-12-25)
+
+Research: `docs/research/2026-12-stdlib-audit/adr-sequences.md` A1, A3-A6. The text above is the decision of 2026-12-03; where it differs, this section holds.
+
+- **`sequence { }` (point 6; P-505).** The reason "needs suspend lambdas" is out of date. `sequence { }` is the Go function literal of the sequence: `yield(v)` is `if !yield(v) { return }`, `yieldAll(xs)` a range loop with the same exit. No goroutine and no `ctx` are involved. A `catch` in the block never sees an exception of the consumer. A `yield` in a `finally` is a diagnostic. Helper functions on `SequenceScope`: ADR-0029, amendments.
+- **`finally` on an early stop (point 4; P-505).** When the consumer stops early or throws, the `finally` blocks around the `yield` run, the rest of the block does not. This is Go's rule and that of our `Flow`; the JVM skips them, and Kotlin promises neither. A documented difference.
+- **`iterator { }`, `seq.iterator()` and `asIterable()` stay refused**: they need `iter.Pull`, and nobody would call `stop`. The message names a way out (`for`, `zip`, `toList()`, a class with `hasNext` / `next`).
+- **Widening (point 6; P-511).** A `Sequence` of narrower elements is adapted where it is given to a `Sequence` of a wider type: a new lazy sequence that converts each element as it passes. Elements that cannot be converted are reported, as for a `List`.
+- **`withIndex()` as a value (point 2; P-496).** `for ((i, x) in seq.withIndex())` stays the `iter.Seq2` of `rt.SeqIndexed`. Everywhere else `withIndex()` is an `iter.Seq[rt.IndexedValue[T]]`; the `IndexedValue` object exists since P-129.
