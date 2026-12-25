@@ -1,0 +1,4 @@
+REDRED 5 6 7 null GREEN
+IllegalStateException: bad P(x=1) (1, a) [1, 2] null
+IndexedValue(index=0, value=a)1=2GREEN
+

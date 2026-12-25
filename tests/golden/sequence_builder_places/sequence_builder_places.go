@@ -1059,13 +1059,7 @@ func main() {
 			}
 		}
 //line sequence_builder_places.kt:55:75
-		_t3 := rt.SliceIterable[int](rt.Values(m))
-//line sequence_builder_places.kt:55:75
-		_t9 := _t3.Iterator()
-//line sequence_builder_places.kt:55:75
-		for _t9.HasNext() {
-//line sequence_builder_places.kt:55:75
-			element := _t9.Next()
+		for _, element := range m {
 //line sequence_builder_places.kt:55:75
 			if !yield(element) {
 //line sequence_builder_places.kt:55:75
@@ -1073,13 +1067,11 @@ func main() {
 			}
 		}
 //line sequence_builder_places.kt:55:114
-		_t1 := rt.Entries(m)
+		result_4 := make([]int, 0, len(m))
 //line sequence_builder_places.kt:55:114
-		result_4 := make([]int, 0, len(_t1))
+		for key := range m {
 //line sequence_builder_places.kt:55:114
-		for _, it := range _t1 {
-//line sequence_builder_places.kt:55:114
-			result_4 = append(result_4, it.Key)
+			result_4 = append(result_4, key)
 		}
 //line sequence_builder_places.kt:55:95
 		for _, element := range result_4 {

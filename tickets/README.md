@@ -700,11 +700,16 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
 | [ ] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
 | [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
-| [ ] | P-550 | An anonymous object in a generic function or class that uses its type parameter, `object : P<T>` (a diagnostic since P-510) | P-510 | major |
-| [ ] | P-551 | A default argument of a generic declaration that needs its type parameter in Go (`z: P<B> = Z(xs)`): Go that does not compile | — | scout |
-| [ ] | P-570 | A Go interface as the bound of a type parameter (`<T : go.io.Reader>`): Go that does not compile (found by P-540) | P-540 | scout |
-| [ ] | P-571 | Make a defined Go string or bool in Kotlin (`Name("a")`), print one without `String()` in a template (found by P-540) | P-540 | scout |
-| [ ] | P-572 | **Silently wrong.** A constant key after a variable key in a map literal loses its value when both are equal: `mapOf(k to "x", 1 to "y")[1]` (found by P-540) | P-540 | scout |
+| [x] | P-550 | An anonymous object in a generic function or class that uses its type parameter, `object : P<T>` (a diagnostic since P-510) | P-510 | major |
+| [x] | P-551 | A default argument of a generic declaration that needs its type parameter in Go (`z: P<B> = Z(xs)`): Go that does not compile | — | scout |
+| [x] | P-570 | A Go interface as the bound of a type parameter (`<T : go.io.Reader>`): Go that does not compile (found by P-540) | P-540 | scout |
+| [x] | P-571 | Make a defined Go string or bool in Kotlin (`Name("a")`), print one without `String()` in a template (found by P-540) | P-540 | scout |
+| [x] | P-572 | **Silently wrong.** A constant key after a variable key in a map literal loses its value when both are equal: `mapOf(k to "x", 1 to "y")[1]` (found by P-540) | P-540 | scout |
+| [ ] | P-580 | An anonymous object whose type is inferred as a type argument, `List(2) { object : P { .. } }`: a message about compiler internals (found by P-550) | P-550 | major |
+| [ ] | P-581 | An anonymous object in a default argument that reads a parameter or `this` (a diagnostic since P-550) | P-550, P-551 | major |
+| [ ] | P-582 | **Silently wrong.** `x as T?` in a declaration that uses `T?` as a type argument throws for a `String` or an `Int` (found by P-550) | P-510 | scout |
+| [ ] | P-583 | `a > b` with a `b: T?` that a null test narrowed: Go that does not compile (found by P-550) | — | scout |
+| [ ] | P-584 | `class Twice(val r: Reader) : Reader by r` with a Go interface is an error about `@GoName` (review of P-570) | — | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

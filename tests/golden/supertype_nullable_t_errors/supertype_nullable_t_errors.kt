@@ -1,4 +1,4 @@
-// P-510 (ADR-0021, amendments): `class Z<A> : P<A?>` needs a nullable type argument, also where a declaration only hands its own parameter on; an anonymous object cannot use a type parameter around it.
+// P-510 (ADR-0021, amendments): `class Z<A> : P<A?>` needs a nullable type argument, also where a declaration only hands its own parameter on, or an anonymous object in it does so (P-550).
 interface P<T> { fun next(): T }
 interface Mid<M> : P<M?>
 class Z<A>(val xs: List<A>) : P<A?> { override fun next(): A? = xs.firstOrNull() }
@@ -21,5 +21,5 @@ fun main() {
     println(Z<String>(listOf("a")).xs.size)
     println(Lists(1).next()); println(Y(listOf(1)).next()); println(M(1).next()); println(Sub(1).x)
     println(uses(listOf(1))); println(last(1)); println(first("a")); println(Wraps(1).last())
-    println(uses(listOf<Int?>(1))); println(first<String?>("a")); println(p.next())
+    println(uses(listOf<Int?>(1))); println(first<String?>("a")); println(p.next()); val a = lazily(listOf(1)); val b = lazily(listOf<Int?>(1)); println(a is Int); println(b is Int)
 }

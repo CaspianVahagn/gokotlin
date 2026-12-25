@@ -47,6 +47,7 @@ the type parameters on both and on the `init` functions. A generic *sealed inter
 
 - no bound, `Any`, `Any?`: `any`. Go has no non-null constraint; Kotlin checked it.
 - an interface or an open class of the program: that Go interface (`T : Shape` is `[T Shape]`); several bounds (`where T : A, T : B`) are an interface that embeds all of them.
+- an interface of a Go package (P-570, 2026-12-25): that interface (`T : go.io.Reader` is `[T io.Reader]`); a bound that is another type parameter (`R : Reader, T : R`) has the bounds of that one. A Go type that is no interface is reported.
   The members of the bound are methods on `T` in the body (`x.Area()`).
 - `Comparable<T>`: **`any`, and the order is `rt.Compare[T any](a, b T) int`**. `a > b`, `a.compareTo(b)` and `a < b` on a value of a type parameter become `rt.Compare(a, b) > 0`.
   `Compare` returns the order of the primitive types (the Kotlin order of a Double: NaN last, `-0.0 < 0.0`), of `String`, `Char`, `Boolean` and of an enum (the integer behind it), and for

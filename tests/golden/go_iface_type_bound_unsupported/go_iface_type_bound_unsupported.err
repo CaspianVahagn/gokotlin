@@ -1,0 +1,6 @@
+go_iface_type_bound_unsupported.kt:7:10: warning: Type 'Buffer' is final, so the value of the type parameter is predetermined.
+go_iface_type_bound_unsupported.kt:8:10: warning: Type 'Duration' is final, so the value of the type parameter is predetermined.
+go_iface_type_bound_unsupported.kt:9:15: warning: Type 'Buffer' is final, so the value of the type parameter is predetermined.
+go_iface_type_bound_unsupported.kt:7:6: error: unsupported: bound go.bytes.Buffer of type parameter T: only a Go interface is a constraint, bytes.Buffer is a Go type (write the type itself instead of the type parameter)
+go_iface_type_bound_unsupported.kt:8:6: error: unsupported: bound go.time.Duration of type parameter T: only a Go interface is a constraint, time.Duration is a Go type (write the type itself instead of the type parameter)
+go_iface_type_bound_unsupported.kt:9:11: error: unsupported: bound go.bytes.Buffer of type parameter T: only a Go interface is a constraint, bytes.Buffer is a Go type (write the type itself instead of the type parameter)

@@ -1,0 +1,1 @@
+default_arg_type_parameters_unsupported.kt:5:30: error: unsupported: this call leaves out the argument 'z', whose default needs the type argument `T` of `Box`, which is not known at the call: pass the argument

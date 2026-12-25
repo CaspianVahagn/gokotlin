@@ -211,8 +211,8 @@ func main() {
 //line go_scalar_map_keys.kt:47:31
 		result_1[time.Month(len(it))] = it
 	}
-//line go_scalar_map_keys.kt:47:69
-	_t4 := rt.Keys(result_1)
+//line go_scalar_map_keys.kt:47:31
+	_t4 := result_1
 //line go_scalar_map_keys.kt:47:69
 	result_2 := make([]int, 0, len(_t4))
 //line go_scalar_map_keys.kt:47:69

@@ -172,6 +172,12 @@ class GoScalar private constructor(private val stub: IrClass?, underlying: Strin
 
     val isFloat: Boolean = underlying == "float64" || underlying == "float32"
 
+    /**
+     * P-571: the Kotlin type whose text is the one of the value, and the Go type that its formatter takes (`strconv.Itoa(int(level))`, `string(name)`). Null where `rt.ToString` has
+     * to ask the value: `fmt` prints it by a method `Error` or `Format`.
+     */
+    val text: Pair<String, GoType>? = if (hasMethod("Error") || hasMethod("Format")) null else TEXT.getValue(underlying).let { it.first to GoType.Named(null, it.second) }
+
     /** True when the Go type has a method called [name], which `rt` would ask (`HashCode`, `Equals`). */
     fun hasMethod(name: String): Boolean = stub != null && stub.declarations.any { GoStub.of(it)?.name == name }
 
@@ -183,6 +189,9 @@ class GoScalar private constructor(private val stub: IrClass?, underlying: Strin
             "uint64" to ("HashULong" to "uint64"), "uintptr" to ("HashULong" to "uint64"),
             "float64" to ("HashDouble" to "float64"), "float32" to ("HashFloat" to "float32"), "string" to ("HashString" to "string"), "bool" to ("HashBool" to "bool"),
         )
+
+        private val TEXT: Map<String, Pair<String, String>> = linkedMapOf("string" to ("kotlin.String" to "string"), "bool" to ("kotlin.Boolean" to "bool"), "float64" to ("kotlin.Double" to "float64"), "float32" to ("kotlin.Float" to "float32"), "int64" to ("kotlin.Long" to "int64")) +
+            listOf("int", "int8", "int16", "int32", "rune").associateWith { "kotlin.Int" to "int" } + listOf("uint", "uint8", "byte", "uint16", "uint32", "uint64", "uintptr").associateWith { "kotlin.ULong" to "uint64" }
 
         /** The scalar that a value of the type [t], or of its non-null type, is; null for any other type (also a Go type whose stub does not name the underlying type). */
         fun of(t: IrType): GoScalar? {

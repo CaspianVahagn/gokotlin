@@ -286,6 +286,15 @@ class StubGeneratorTest {
         )
     }
 
+    @Test fun `a defined string or bool type is made from its Kotlin value and read back (P-571)`() {
+        val text = one("text", types = namedType("Name", basic("string")) + "," + namedType("On", basic("bool")) + "," + struct("Point"))
+        assertHas(
+            text,
+            "@gokotlin.GoName(recv = \"convert\")\n    public constructor(value: kotlin.String)", "@gokotlin.GoName(recv = \"convert\")\n    public fun toPlainString(): kotlin.String",
+            "@gokotlin.GoName(recv = \"convert\")\n    public constructor(value: kotlin.Boolean)", "@gokotlin.GoName(recv = \"convert\")\n    public fun toBoolean(): kotlin.Boolean",
+        )
+    }
+
     @Test fun `a field and a variable carry the conversion of their type`() {
         val text = one("p", types = struct("T", fields = field("Data", slice(basic("byte"))) + "," + field("Inner", named("T", "p")) + "," + field("N", basic("uint32"))), values = variable("Buf", slice(basic("byte"))))
         assertHas(

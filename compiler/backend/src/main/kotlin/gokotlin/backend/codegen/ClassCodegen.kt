@@ -2470,6 +2470,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             } else {
                 val elts = ArrayList<GoExpr>(stores)
                 var n = 0
+                // P-550: `val here = x` of an object that captures `x`: the literal reads the constructor's parameter, there is no receiver yet
+                literalCaptures = names.anonymousObject(c)?.captures.orEmpty().filter { it is IrValueParameter && it.kind == IrParameterKind.Regular }.associateWith { names.captureParam(c, it) ?: return@inFunction null }
                 for (s in rest) {
                     val set = s as? IrSetField ?: break
                     if (host.fixedZeroStore(set)) { n++; continue } // P-380: no Go, the literal is zeroed
@@ -2480,6 +2482,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     elts += KeyValue(Ident(field), host.exprInto(value, set.symbol.owner) ?: return@inFunction null, host.pos(set), field = true)
                     n++
                 }
+                literalCaptures = emptyMap()
                 rest = rest.drop(n)
                 literal = Unary("&", CompositeLit(named, elts, p), p)
             }
@@ -3003,12 +3006,16 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return Call(QualifiedName.expr(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
     }
 
+    /** P-550: the captured parameters while the struct literal of an anonymous object is written, with the constructor's parameters that hold them; a lookup table. */
+    private var literalCaptures: Map<IrDeclaration, String> = emptyMap()
+
     /**
      * The field of the captured value [d] inside the anonymous object being generated, or null when [d] is no captured value of it: the value
      * of a `val` or a parameter is read from the object's receiver, never from the Go variable of the enclosing function, which a closure
      * does not reach from a method of a package-level struct.
      */
     fun capturedRead(at: IrElement, d: IrDeclaration): GoExpr? {
+        literalCaptures[d]?.let { return Ident(it, host.pos(at)) }
         entryArgumentVariables[d]?.let { return Ident(it, host.pos(at)) }
         val field = capturedField(at, d) ?: return null
         // `this` of an enclosing open class is the interface value of its struct (`self`), as in the class itself (S3-29)

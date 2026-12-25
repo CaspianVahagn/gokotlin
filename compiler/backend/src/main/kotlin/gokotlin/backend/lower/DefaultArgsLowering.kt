@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.VariantDemand
 import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
@@ -15,7 +16,11 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
@@ -27,7 +32,10 @@ import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.TypeRemapper
 import org.jetbrains.kotlin.ir.util.parentAsClass
+import org.jetbrains.kotlin.ir.util.remapTypes
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
@@ -60,6 +68,10 @@ import org.jetbrains.kotlin.name.Name
  *
  * - P-476: an operand that stays in the call although one that Kotlin evaluates later moved into a temporary, or is a default to its left, moves too when that one may
  *   change it (`f(e(a), n, bump())` with a default that reads the third parameter).
+ *
+ * - P-551: the copy gets the type arguments of the call ([Rewriter.instantiate]): the default may name the type parameters of its declaration.
+ *
+ * - Q581: a call through an override or an inherited member takes the default of the member that declares it.
  *
  * Named arguments need nothing here: fir2ir already evaluates them in source order into temporaries and passes them positionally.
  * A vararg parameter has no default; an omitted vararg stays `null` and means an empty list (IrToGo).
@@ -131,7 +143,7 @@ class DefaultArgsLowering : GoktLowering {
             val callee = call.symbol.owner
             val params = callee.parameters
             if (call.arguments.size != params.size) return call
-            val missing = params.indices.filter { call.arguments[it] == null && params[it].defaultValue != null }
+            val missing = params.indices.filter { call.arguments[it] == null && withDefault(callee, it) != null }
             if (missing.isEmpty()) return call
             if (depth >= MAX_DEPTH) {
                 report(call, "default arguments of ${callee.name} nest too deeply (a default that calls its own function?)")
@@ -141,29 +153,49 @@ class DefaultArgsLowering : GoktLowering {
             try { return fillMissing(call, callee, missing) } finally { depth-- }
         }
 
+        /**
+         * The declaration whose parameter [i] has the default that a call of [callee] without this argument takes: [callee], or the member that it overrides or inherits
+         * (an override has no defaults of its own in Kotlin), Q581. Null when there is none.
+         */
+        private fun withDefault(callee: IrFunction, i: Int): IrFunction? {
+            if (callee.parameters[i].defaultValue != null) return callee
+            for (o in (callee as? IrSimpleFunction)?.overriddenSymbols.orEmpty()) if (o.isBound && o.owner.parameters.size == callee.parameters.size) withDefault(o.owner, i)?.let { return it }
+            return null
+        }
+
         private fun fillMissing(call: IrFunctionAccessExpression, callee: IrFunction, missing: List<Int>): IrExpression {
             val params = callee.parameters
-            val index = HashMap<IrValueSymbol, Int>()
-            params.forEachIndexed { i, p -> index[p.symbol] = i }
+            val declaring = missing.associateWith { withDefault(callee, it)!! }
+            val index = HashMap<IrValueSymbol, Int>() // lookups only
+            for (f in declaring.values.toSet() + callee) f.parameters.forEachIndexed { i, p -> index[p.symbol] = i }
 
             // the defaults, copied and given the call's offsets; the parameters they mention are substituted below. P-230: a default that names a declaration Go does
             // not export is, at a call from another package, the call of its helper in the callee's package
             val copies = HashMap<Int, IrExpression>()
-            val crossPackage = helpers.crossPackage(file, callee)
             for (i in missing) {
-                val default = params[i].defaultValue!!.expression
+                val decl = declaring.getValue(i)
+                val crossPackage = helpers.crossPackage(file, decl)
+                val default = decl.parameters[i].defaultValue!!.expression
                 // P-453: the helper that such a call needs would be a new declaration of the package under test: adding a test must not change the program's Go
-                val under = callee.fileOrNull?.packageFqName?.asString()
-                if (under != null && file.packageFqName.asString().let { ExternalTests.isExternal(it) && ExternalTests.base(it) == under } && helpers.hidden(callee, i, ctx.internalUnexported)) {
+                val under = decl.fileOrNull?.packageFqName?.asString()
+                if (under != null && file.packageFqName.asString().let { ExternalTests.isExternal(it) && ExternalTests.base(it) == under } && helpers.hidden(decl, i, ctx.internalUnexported)) {
                     report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default names a declaration that Go does not export to the external test package (@file:GoExternalTest): pass the argument, or remove the annotation")
                     return call
                 }
-                if (crossPackage && helpers.hidden(callee, i)) {
-                    copies[i] = helpers.call(callee, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { report(call, it) } ?: return call
+                capturedParameter(default, decl)?.let { p ->
+                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default is an anonymous object that reads `${if (p.kind == IrParameterKind.Regular) p.name.asString() else "this"}` of ${owner(decl)}: pass the argument, or let the default call a function that makes the object (P-581)")
+                    return call
+                }
+                if (crossPackage && helpers.hidden(decl, i)) {
+                    copies[i] = helpers.call(decl, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { report(call, it) } ?: return call
                     continue
                 }
                 val copy = default.deepCopyWithSymbols(parent)
                 setOffsets(copy, call.startOffset, call.endOffset)
+                instantiate(copy, call, decl)?.let { open ->
+                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default needs the type argument `${open.name}` of ${owner(open)}, which is not known at the call: pass the argument")
+                    return call
+                }
                 copies[i] = copy
             }
             val impure = copies.values.any { hasCall(it) }
@@ -251,30 +283,84 @@ class DefaultArgsLowering : GoktLowering {
         }
 
         /**
-         * P-428: the empty vararg of parameter [i] of [callee] at [call], of the instantiated array type: the type arguments of the call name the function's type
-         * parameters (a constructor's call names its class's first), those of the class of a member are the receiver's. Null after a diagnostic when the type still
+         * P-428: the empty vararg of parameter [i] of [callee] at [call], of the instantiated array type ([typeArguments]). Null after a diagnostic when the type still
          * mentions a type parameter of the callee or its class.
          */
         private fun emptyVararg(call: IrFunctionAccessExpression, callee: IrFunction, i: Int): IrVararg? {
             val p = callee.parameters[i]
-            val tps = (if (callee is IrConstructor) callee.parentAsClass.typeParameters else emptyList()) + callee.typeParameters
-            val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
-            for ((k, tp) in tps.withIndex()) call.typeArguments.getOrNull(k)?.let { map[tp.symbol] = it }
-            val owner = callee.parent as? IrClass
-            if (callee !is IrConstructor && owner != null && owner.typeParameters.isNotEmpty() && callee.dispatchReceiverParameter != null) {
-                val sup = call.arguments.getOrNull(0)?.type?.let { helpers.supertypeOf(it, owner) } as? IrSimpleType
-                if (sup != null) for ((k, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(k) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
-            }
+            val tps = typeParameters(callee)
+            val map = typeArguments(call, callee)
             fun inst(t: IrType) = if (map.isEmpty()) t else t.substitute(map)
             val type = inst(p.type)
             val elem = inst(p.varargElementType!!)
-            val own = (tps + ((callee.parent as? IrClass)?.typeParameters ?: emptyList())).map { it.symbol }.toSet()
-            if (mentions(type, own)) {
+            if (mentions(type, tps.map { it.symbol }.filter { it !in map }.toSet())) {
                 report(call, "call of ${callee.name} without elements for its vararg '${p.name}', which a default argument reads, and whose type is not known at the call (write the elements, or `*emptyArray()`)")
                 return null
             }
             return IrVarargImpl(call.startOffset, call.endOffset, type, elem)
         }
+
+        /** The type parameters that a declaration in [f] can name beside those around it: those of [f], of the class it makes, and of the class of its receiver. */
+        private fun typeParameters(f: IrFunction): List<IrTypeParameter> =
+            f.typeParameters + (if (f is IrConstructor) f.parentAsClass.typeParameters else emptyList()) + receiverClass(f)?.typeParameters.orEmpty()
+
+        private fun receiverClass(f: IrFunction): IrClass? = f.dispatchReceiverParameter?.type?.classOrNull?.owner
+
+        /**
+         * P-551: what the type parameters of [decl] are at [call], a call of [decl] or of an override of it: the type arguments of the call name the function's type
+         * parameters (a constructor's call names its class's first), those of the class of a member are the receiver's. One that is not known has no entry.
+         */
+        private fun typeArguments(call: IrFunctionAccessExpression, decl: IrFunction): Map<IrTypeParameterSymbol, IrType> {
+            val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
+            val own = (if (decl is IrConstructor) decl.parentAsClass.typeParameters else emptyList()) + decl.typeParameters
+            for ((k, tp) in own.withIndex()) call.typeArguments.getOrNull(k)?.let { map[tp.symbol] = it }
+            val owner = receiverClass(decl) ?: return map
+            val receiver = decl.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
+            val sup = call.arguments.getOrNull(receiver)?.type?.let { helpers.supertypeOf(it, owner) } as? IrSimpleType ?: return map
+            for ((k, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(k) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
+            return map
+        }
+
+        /**
+         * P-551: the copy [e] of a default of [decl] names the type parameters of [decl], which mean nothing at [call]: `Z(xs)` of `z: P<B> = Z(xs)` is `Z<Int>(xs)` in
+         * `yy(listOf(5))`. Returns a type parameter that [e] needs and that [call] does not tell, else null.
+         */
+        private fun instantiate(e: IrExpression, call: IrFunctionAccessExpression, decl: IrFunction): IrTypeParameter? {
+            val tps = typeParameters(decl)
+            if (tps.isEmpty()) return null
+            val map = typeArguments(call, decl)
+            val unknown = tps.filter { it.symbol !in map }
+            var open: IrTypeParameter? = null
+            e.remapTypes(object : TypeRemapper {
+                override fun enterScope(irTypeParametersContainer: IrTypeParametersContainer) {}
+                override fun leaveScope() {}
+                override fun remapType(type: IrType): IrType {
+                    if (open == null) open = unknown.firstOrNull { mentions(type, setOf(it.symbol)) }
+                    return if (map.isEmpty()) type else type.substitute(map)
+                }
+            })
+            return open
+        }
+
+        /**
+         * The parameter of [decl] that an anonymous object in its [default] reads, or null. The object is a class of the file by now ([LocalObjectLowering]) and its constructor call takes
+         * the value from the function it was written in, which a copy of the default at the call is not in.
+         */
+        private fun capturedParameter(default: IrExpression, decl: IrFunction): IrValueParameter? {
+            var found: IrValueParameter? = null
+            default.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (found == null) element.acceptChildren(this, null) }
+                override fun visitConstructorCall(expression: IrConstructorCall) {
+                    (expression.symbol.owner.parent as? IrClass)?.takeIf(AnonymousObjects::isAnonymous)?.let { c -> found = AnonymousObjects.analyze(c).captures.firstOrNull { it in decl.parameters } as? IrValueParameter }
+                    super.visitConstructorCall(expression)
+                }
+            }, null)
+            return found
+        }
+
+        private fun owner(decl: IrFunction): String = "`${if (decl is IrConstructor) (decl.parent as IrClass).name else decl.name}`"
+
+        private fun owner(tp: IrTypeParameter): String = (tp.parent as? org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName)?.let { "`${it.name}`" } ?: "the declaration"
 
         private fun mentions(t: IrType, tps: Set<IrTypeParameterSymbol>): Boolean =
             t is IrSimpleType && (t.classifier in tps || t.arguments.any { a -> a is IrTypeProjection && mentions(a.type, tps) })
