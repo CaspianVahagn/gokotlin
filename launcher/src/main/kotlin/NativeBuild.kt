@@ -203,6 +203,8 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     forgetBuildRecord(project)
     // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
     if (!prepareGoMod(project)) return BuiltProject(1, project, null, tags)
+    // P-493: after prepareGoMod, which raises rt to what the libraries require
+    if (!checkRtVersion(project.root, goVersionOf(version), getenv("GOWORK"))) return BuiltProject(1, project, null, tags)
     writeSourceRoots(project)
     // P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind. P-260: a toolchain of another
     // version is refused here, before a JVM starts (it would refuse a request without stubs, and the stubs of this gokt do not fit its compiler)

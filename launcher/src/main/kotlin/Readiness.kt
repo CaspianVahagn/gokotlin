@@ -100,13 +100,22 @@ class RtRequire(val version: String?, val replaced: Boolean)
 fun readRtRequire(goMod: String): RtRequire {
     var version: String? = null
     var replaced = false
+    var block = ""
     for (raw in goMod.lines()) {
-        val line = raw.substringBefore("//").trim()
-        val tokens = line.split(" ", "\t").filter { it.isNotEmpty() }
-        if (tokens.isEmpty()) continue
-        if (tokens[0] == "replace" && tokens.size >= 2 && tokens[1] == RT_MODULE) replaced = true
-        if (tokens[0] == "require" && tokens.size >= 3 && tokens[1] == RT_MODULE) version = tokens[2]
-        if (tokens[0] == RT_MODULE && tokens.size >= 2) version = tokens[1]
+        val tokens = whiteFields(raw.substringBefore("//").trim())
+        var kind = block
+        var entry = tokens
+        if (block.isNotEmpty()) {
+            if (tokens[0] == ")") block = ""
+        } else if (tokens.size == 2 && tokens[1] == "(") {
+            block = tokens[0]
+        } else {
+            kind = tokens[0]
+            entry = tokens.drop(1)
+        }
+        if (entry.isEmpty() || entry[0] != RT_MODULE) continue
+        if (kind == "replace") replaced = true
+        if (kind == "require" && entry.size >= 2) version = entry[1]
     }
     return RtRequire(version, replaced)
 }

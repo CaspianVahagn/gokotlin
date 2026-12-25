@@ -7125,6 +7125,8 @@ class IrToGo(
             val generatedText = currentFn?.let { it.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || it.origin == IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER } == true
             val goClass = if (generatedText) TypeMapper.classOf(if (e.type.isMarkedNullable()) e.type.makeNotNull() else e.type)?.takeIf { GoStub.isStubClass(it) && !GoStub.isContainer(it) } else null
             if (goClass != null) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // P-494: a nullable channel, iterator, sequence, ... (also in the message of `assertNull`) prints as println prints it
+            if (e.type.isMarkedNullable() && TypeMapper.isStdlibReference(e.type)) { out += Templates.Part.Dynamic(stdlibText(e, expr(e) ?: return false)); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -7132,9 +7134,18 @@ class IrToGo(
             // an `Any` holds any of the types above: rt.ToString prints each one as Kotlin does (a Double `5.0`, a Stringer its String())
             if (fq == "kotlin.Any") { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(e))); return true }
             val text = Templates.toStringExpr(fq, g, pos(e), imports)
+                ?: stdlibText(e, g).takeIf { TypeMapper.isStdlibReference(e.type) }
                 ?: run { unsupported(e, "value of type ${TypeMapper.describe(e.type)} in a string template (a type without a toString mapping: write the text yourself, or call a method that returns a String; for a Go type, go.fmt.sprint(x))"); return false }
             out += Templates.Part.Dynamic(text)
             return true
+        }
+
+        /** `rt.ToString` of a value of [TypeMapper.isStdlibReference]; a nil channel is not nil in an `any`, `rt.IfaceOrNil` makes it `null`. */
+        private fun stdlibText(e: IrExpression, g: GoExpr): GoExpr {
+            val p = pos(e)
+            val rt = Ident(imports.use(Templates.RT))
+            val value = if (e.type.isMarkedNullable() && TypeMapper.isChan(e.type)) Call(Selector(rt, "IfaceOrNil"), listOf(g), targs = listOf(GoType.Named(null, "any")), pos = p) else g
+            return Call(Selector(rt, "ToString"), listOf(value), pos = p)
         }
 
         /**
@@ -7246,13 +7257,16 @@ class IrToGo(
             // P-352: and a `Number` (`3.0` prints `3.0`, null `null`)
             // P-416 (Q1020): a value of a type parameter whose nil slice or map is null (textOf)
             if (TypeMapper.isTypeParam(a.type)) return textOf(a, g)
-            if (TypeMapper.isAny(a.type) || TypeMapper.isNumber(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // P-489: and every other value whose Go type is `any` (`Comparable<*>`, the type of `if (c) intOrNull else stringOrNull`), as a string template does
+            if (TypeMapper.isGoAny(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
             if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
             // P-360 (Q840): a nullable Go struct pointer is `null` when nil (fmt would print `<nil>`); a value prints what fmt prints for the pointer (its Error / String)
             if (TypeMapper.isNullableGoStruct(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrPtr"), listOf(g), pos = pos(a))
             // P-360 (Q-P360-1): a nullable Go interface is `null` when nil (an untyped nil in the interface; fmt would print `<nil>`)
             if (TypeMapper.isNullableGoInterface(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrAny"), listOf(g), pos = pos(a))
+            // P-489: fmt prints a nil one of the stdlib's interfaces, pointers and channels as `<nil>`
+            if (a.type.isMarkedNullable() && TypeMapper.isStdlibReference(a.type)) return stdlibText(a, g)
             val fq = TypeMapper.fqName(a.type)
             // `fmt` prints a rune as a number and `5.0` as `5`: pass what Kotlin prints (Q39)
             if (fq == "kotlin.Char" || fq == "kotlin.Double" || fq == "kotlin.Float") {
@@ -7380,7 +7394,7 @@ class IrToGo(
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
                 if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
                 // P-287: `rt.WrapError(err) != nil` is `err != nil` (the wrapper of a nil error is nil, of any other one not)
-                if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, (wholeRead(other) ?: return null).let { wrappedError(it) ?: it }, Ident("nil", p), p)
+                if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type) || TypeMapper.isStdlibReference(other.type))) return Binary(kind.op, (wholeRead(other) ?: return null).let { wrappedError(it) ?: it }, Ident("nil", p), p)
                 // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
                 if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {
                     val test = Call(Selector(Ident(imports.use(Templates.RT)), "IsNil"), listOf(expr(other) ?: return null), pos = p)
@@ -7408,6 +7422,7 @@ class IrToGo(
                 // P-461: `a == obj::method` of an `Any`
                 if (nullIndex < 0 && !identity && args.any { TypeMapper.isAny(it.type) } && args.any { neverEqualFunction(it, null) }) return null
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
+                if (nullIndex < 0) stdlibEquality(kind.op, identity, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)
                 if (identity && nullIndex < 0 && args.all { TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type) }) return bin(kind.op, args[0], args[1], p)
                 // `this === other` with `other: Any?` (the generated equals of a data class, S3-02): a non-null reference compares with the interface value in Go
@@ -7570,6 +7585,20 @@ class IrToGo(
                 sameClass -> return bin(op, a, b, p)
                 else -> return null
             }
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /**
+         * P-494: `==` / `===` of two values of one of the stdlib's reference types ([TypeMapper.isStdlibReference]), as `assertEquals` / `assertSame` of a `Chan`
+         * need it: channels compare in Go, every other one in `rt.Equals` / `rt.Same` (which can compare the func of a `Sequence` or a `Flow`). `==` of two
+         * `Comparable<*>` (a Go `any`) is `rt.Equals` too. Function values stay reported (P-461). Null for any other pair.
+         */
+        private fun stdlibEquality(op: String, identity: Boolean, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            if (args.all { TypeMapper.isChan(it.type) }) return bin(op, args[0], args[1], p)
+            val references = args.all { TypeMapper.isStdlibReference(it.type) } || (!identity && args.all { TypeMapper.isGoAny(it.type) })
+            if (!references || (!identity && args.any { neverEqualFunction(it, null) })) return null
+            fun operand(x: IrExpression): GoExpr? = expr(x)?.let { g -> if (x.type.isMarkedNullable() && TypeMapper.isSequence(x.type)) funcOrNil(g) else g }
+            val call = Call(Selector(Ident(imports.use(Templates.RT)), if (identity) "Same" else "Equals"), listOf(operand(args[0]) ?: return null, operand(args[1]) ?: return null), pos = p)
             return if (op == "!=") Unary("!", call, p) else call
         }
 

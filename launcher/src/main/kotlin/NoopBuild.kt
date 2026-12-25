@@ -184,7 +184,7 @@ fun treeDigest(dir: String): String {
 }
 
 /** `base.resolve(p).normalize()`: an absolute [p] stands for itself. */
-private fun resolveClean(base: String, p: String): String = if (isAbs(p)) clean(p) else clean(join(base, p))
+fun resolveClean(base: String, p: String): String = if (isAbs(p)) clean(p) else clean(join(base, p))
 
 // ---- LocalReplaces (compiler/driver/src/shared/kotlin/gokotlin/driver/LocalReplaces.kt)
 

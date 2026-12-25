@@ -821,6 +821,25 @@ object TypeMapper {
     /** True for `kotlin.Result`, nullable or not. */
     fun isResult(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Result"
 
+    /**
+     * P-489 / P-494: true for a value of a stdlib type whose Go type is a channel, a pointer or interface of rt or an `iter.Seq` (`Chan`, `Iterator`, `Sequence`,
+     * `Result`, `Job`, `Comparator`, `ByteBuilder`, ...), nullable or not: nil is `null`. Not a type parameter and not a value struct of rt.
+     */
+    fun isStdlibReference(type: IrType): Boolean {
+        val t = if (type.isMarkedNullable()) type.makeNotNull() else type
+        if (isSequence(t)) return true
+        if (isTypeParam(t) || classOf(t) != null) return false
+        return when (val go = map(t)) {
+            is GoType.Chan -> true
+            is GoType.Pointer -> (go.elem as? GoType.Named)?.pkg == "rt"
+            is GoType.Named -> go.pkg == "rt" && go.name in RT_INTERFACES
+            else -> false
+        }
+    }
+
+    /** The interfaces and func types of rt that are the Go type of a stdlib type. */
+    private val RT_INTERFACES: Set<String> = linkedSetOf("Iterator", "Job", "AutoCloseable", "Closeable", "Comparator", "Flow")
+
     // ------------------------------------------------------------ Pair, Triple and Map.Entry (S2-08, ADR-0007)
 
     private val TUPLES = linkedMapOf("kotlin.Pair" to "Pair", "kotlin.Triple" to "Triple")

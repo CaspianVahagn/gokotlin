@@ -630,7 +630,7 @@ func main() {
 		_t10 = rt.AnyOrNil(_t9)
 	}
 //line value_class_multi_field_nullable.kt:125:5
-	fmt.Println(_t10)
+	fmt.Println(rt.ToString(_t10))
 	var _t11 rt.Opt[Segment]
 //line value_class_multi_field_nullable.kt:126:18
 	if !ok {

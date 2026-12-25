@@ -146,6 +146,16 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktBuild with an rt older than the compiler names both versions and the go get command (P-493)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val module = "github.com/CaspianVahagn/gokotlin/rt"
+        project.resolve("go.mod").writeText("module example.com/sample\n\ngo 1.26\n\nrequire $module v0.1.0\n")
+        val r = runner(project, "goktBuild").buildAndFail()
+        assertTrue(Regex("gokt: go\\.mod requires $module v0\\.1\\.0, older than this compiler \\(gokotlin (v\\S+)\\): run `go get $module@\\1`").containsMatchIn(r.output), r.output)
+    }
+
+    @Test
     fun `another Kotlin Gradle plugin version is refused with the pinned version in the message`() {
         val e = assertThrows<org.gradle.api.GradleException> { checkKotlinVersion("2.3.0", "2.4.21", "v0.2.0", ":app") }
         assertTrue(e.message!!.contains("needs the Kotlin Gradle plugin 2.4.21") && e.message!!.contains(":app has 2.3.0"), e.message)

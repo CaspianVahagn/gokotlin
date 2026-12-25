@@ -374,59 +374,76 @@ func NewRtRequire(version *string, replaced bool) *RtRequire {
 func ReadRtRequire(goMod string) *RtRequire {
 	var version *string = nil
 	replaced := false
+	block := ""
 	for _, raw := range strutil.Lines(goMod) {
 		text := raw
-//line ../../../src/main/kotlin/Readiness.kt:104:24
+//line ../../../src/main/kotlin/Readiness.kt:105:38
 		index := strings.Index(text, "//")
-//line ../../../src/main/kotlin/Readiness.kt:104:24
+//line ../../../src/main/kotlin/Readiness.kt:105:38
 		var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:104:24
+//line ../../../src/main/kotlin/Readiness.kt:105:38
 		if index < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:104:24
+//line ../../../src/main/kotlin/Readiness.kt:105:38
 			_t1 = raw
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:104:24
+//line ../../../src/main/kotlin/Readiness.kt:105:38
 			_t1 = text[0:index]
 		}
-//line ../../../src/main/kotlin/Readiness.kt:104:9
-		line := strutil.Trim(_t1)
-		_t2 := strutil.SplitAny(line, []string{" ", "\t"})
-//line ../../../src/main/kotlin/Readiness.kt:105:44
-		tokens := []string{}
-//line ../../../src/main/kotlin/Readiness.kt:105:44
-		for _, it := range _t2 {
-//line ../../../src/main/kotlin/Readiness.kt:105:44
-			if len(it) != 0 {
-//line ../../../src/main/kotlin/Readiness.kt:105:44
-				tokens = append(tokens, it)
+//line ../../../src/main/kotlin/Readiness.kt:105:9
+		tokens := WhiteFields(strutil.Trim(_t1))
+		kind := block
+		entry := tokens
+		if len(block) != 0 {
+			if tokens[0] == ")" {
+//line ../../../src/main/kotlin/Readiness.kt:109:35
+				block = ""
 			}
+		} else if len(tokens) == 2 && tokens[1] == "(" {
+//line ../../../src/main/kotlin/Readiness.kt:111:13
+			block = tokens[0]
+		} else {
+			kind = tokens[0]
+			var start int
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+			if 1 < len(tokens) {
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+				start = 1
+			} else {
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+				start = len(tokens)
+			}
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+			result := make([]string, 0, len(tokens)-start)
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+			_t2 := len(tokens)
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+			for i := start; i < _t2; i++ {
+//line ../../../src/main/kotlin/Readiness.kt:114:28
+				result = append(result, tokens[i])
+			}
+//line ../../../src/main/kotlin/Readiness.kt:114:13
+			entry = result
 		}
-//line ../../../src/main/kotlin/Readiness.kt:106:13
-		if len(tokens) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:106:31
+		if len(entry) == 0 || entry[0] != RT_MODULE {
+//line ../../../src/main/kotlin/Readiness.kt:116:55
 			continue
 		}
-//line ../../../src/main/kotlin/Readiness.kt:107:13
-		if tokens[0] == "replace" && len(tokens) >= 2 && tokens[1] == RT_MODULE {
-//line ../../../src/main/kotlin/Readiness.kt:107:83
+//line ../../../src/main/kotlin/Readiness.kt:117:13
+		if kind == "replace" {
+//line ../../../src/main/kotlin/Readiness.kt:117:32
 			replaced = true
 		}
-//line ../../../src/main/kotlin/Readiness.kt:108:13
-		if tokens[0] == "require" && len(tokens) >= 3 && tokens[1] == RT_MODULE {
-//line ../../../src/main/kotlin/Readiness.kt:108:83
-			version = rt.Ptr(tokens[2])
-		}
-//line ../../../src/main/kotlin/Readiness.kt:109:13
-		if tokens[0] == RT_MODULE && len(tokens) >= 2 {
-//line ../../../src/main/kotlin/Readiness.kt:109:57
-			version = rt.Ptr(tokens[1])
+//line ../../../src/main/kotlin/Readiness.kt:118:13
+		if kind == "require" && len(entry) >= 2 {
+//line ../../../src/main/kotlin/Readiness.kt:118:51
+			version = rt.Ptr(entry[1])
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:111:5
+//line ../../../src/main/kotlin/Readiness.kt:120:5
 	return NewRtRequire(version, replaced)
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:113:1
+//line ../../../src/main/kotlin/Readiness.kt:122:1
 
 // The tools of a `mise.toml` (`[tools]` table, `java = "temurin-25"`) or a `.tool-versions` file (`java temurin-25`) as name -> version text.
 func ReadToolPins(root string) map[string]string {
@@ -436,19 +453,19 @@ func ReadToolPins(root string) map[string]string {
 		inTools := false
 		for _, raw := range strutil.Lines(ReadText(mise)) {
 			text := raw
-//line ../../../src/main/kotlin/Readiness.kt:121:28
+//line ../../../src/main/kotlin/Readiness.kt:130:28
 			index := strings.Index(text, "#")
-//line ../../../src/main/kotlin/Readiness.kt:121:28
+//line ../../../src/main/kotlin/Readiness.kt:130:28
 			var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:121:28
+//line ../../../src/main/kotlin/Readiness.kt:130:28
 			if index < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:121:28
+//line ../../../src/main/kotlin/Readiness.kt:130:28
 				_t1 = raw
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:121:28
+//line ../../../src/main/kotlin/Readiness.kt:130:28
 				_t1 = text[0:index]
 			}
-//line ../../../src/main/kotlin/Readiness.kt:121:13
+//line ../../../src/main/kotlin/Readiness.kt:130:13
 			line := strutil.Trim(_t1)
 			if strings.HasPrefix(line, "[") {
 				inTools = line == "[tools]"
@@ -456,124 +473,124 @@ func ReadToolPins(root string) map[string]string {
 			}
 			eq := strings.IndexRune(line, '=')
 			if !inTools || eq <= 0 {
-//line ../../../src/main/kotlin/Readiness.kt:127:38
+//line ../../../src/main/kotlin/Readiness.kt:136:38
 				continue
 			}
-//line ../../../src/main/kotlin/Readiness.kt:128:13
+//line ../../../src/main/kotlin/Readiness.kt:137:13
 			name := strings.Trim(strutil.Trim(line[0:eq]), string([]rune{'"'}))
 			_t2 := strings.Trim(strutil.Trim(line[eq+1:]), string([]rune{'"', '[', ']', ' '}))
-//line ../../../src/main/kotlin/Readiness.kt:129:80
+//line ../../../src/main/kotlin/Readiness.kt:138:80
 			text_1 := _t2
-//line ../../../src/main/kotlin/Readiness.kt:129:80
+//line ../../../src/main/kotlin/Readiness.kt:138:80
 			index_1 := strings.Index(text_1, `"`)
-//line ../../../src/main/kotlin/Readiness.kt:129:13
+//line ../../../src/main/kotlin/Readiness.kt:138:13
 			var value string
-//line ../../../src/main/kotlin/Readiness.kt:129:80
+//line ../../../src/main/kotlin/Readiness.kt:138:80
 			if index_1 < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:129:80
+//line ../../../src/main/kotlin/Readiness.kt:138:80
 				value = _t2
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:129:80
+//line ../../../src/main/kotlin/Readiness.kt:138:80
 				value = text_1[0:index_1]
 			}
-//line ../../../src/main/kotlin/Readiness.kt:130:17
+//line ../../../src/main/kotlin/Readiness.kt:139:17
 			if len(value) != 0 {
-//line ../../../src/main/kotlin/Readiness.kt:130:37
+//line ../../../src/main/kotlin/Readiness.kt:139:37
 				pins[name] = value
 			}
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:133:5
+//line ../../../src/main/kotlin/Readiness.kt:142:5
 	asdf := filepath.Join(root, ".tool-versions")
 	if IsFile(asdf) {
 		for _, raw := range strutil.Lines(ReadText(asdf)) {
 			text_2 := raw
-//line ../../../src/main/kotlin/Readiness.kt:136:29
+//line ../../../src/main/kotlin/Readiness.kt:145:29
 			index_2 := strings.Index(text_2, "#")
-//line ../../../src/main/kotlin/Readiness.kt:136:29
+//line ../../../src/main/kotlin/Readiness.kt:145:29
 			var _t3 string
-//line ../../../src/main/kotlin/Readiness.kt:136:29
+//line ../../../src/main/kotlin/Readiness.kt:145:29
 			if index_2 < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:136:29
+//line ../../../src/main/kotlin/Readiness.kt:145:29
 				_t3 = raw
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:136:29
+//line ../../../src/main/kotlin/Readiness.kt:145:29
 				_t3 = text_2[0:index_2]
 			}
-//line ../../../src/main/kotlin/Readiness.kt:136:87
+//line ../../../src/main/kotlin/Readiness.kt:145:87
 			_t4 := strings.Split(strings.ReplaceAll(strutil.Trim(_t3), "\t", " "), " ")
-//line ../../../src/main/kotlin/Readiness.kt:136:87
+//line ../../../src/main/kotlin/Readiness.kt:145:87
 			parts := []string{}
-//line ../../../src/main/kotlin/Readiness.kt:136:87
+//line ../../../src/main/kotlin/Readiness.kt:145:87
 			for _, it := range _t4 {
-//line ../../../src/main/kotlin/Readiness.kt:136:87
+//line ../../../src/main/kotlin/Readiness.kt:145:87
 				if len(it) != 0 {
-//line ../../../src/main/kotlin/Readiness.kt:136:87
+//line ../../../src/main/kotlin/Readiness.kt:145:87
 					parts = append(parts, it)
 				}
 			}
-//line ../../../src/main/kotlin/Readiness.kt:137:17
+//line ../../../src/main/kotlin/Readiness.kt:146:17
 			if len(parts) >= 2 && !rt.HasKey(pins, parts[0]) {
-//line ../../../src/main/kotlin/Readiness.kt:137:65
+//line ../../../src/main/kotlin/Readiness.kt:146:65
 				pins[parts[0]] = parts[1]
 			}
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:140:5
+//line ../../../src/main/kotlin/Readiness.kt:149:5
 	return pins
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:142:1
+//line ../../../src/main/kotlin/Readiness.kt:151:1
 
 // The Gradle version of `gradle/wrapper/gradle-wrapper.properties` (`distributionUrl=.../gradle-9.5.0-bin.zip`), or null.
 func WrapperVersion(root string) *string {
 	file := filepath.Join(root, "gradle", "wrapper", "gradle-wrapper.properties")
 	if !IsFile(file) {
-//line ../../../src/main/kotlin/Readiness.kt:146:24
+//line ../../../src/main/kotlin/Readiness.kt:155:24
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:147:5
+//line ../../../src/main/kotlin/Readiness.kt:156:5
 	for _, line := range strutil.Lines(ReadText(file)) {
 		if strings.HasPrefix(line, "distributionUrl") {
 			text := line
-//line ../../../src/main/kotlin/Readiness.kt:149:29
+//line ../../../src/main/kotlin/Readiness.kt:158:29
 			index := strings.LastIndex(text, "/")
-//line ../../../src/main/kotlin/Readiness.kt:149:13
+//line ../../../src/main/kotlin/Readiness.kt:158:13
 			var name string
-//line ../../../src/main/kotlin/Readiness.kt:149:29
+//line ../../../src/main/kotlin/Readiness.kt:158:29
 			if index < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:149:29
+//line ../../../src/main/kotlin/Readiness.kt:158:29
 				name = line
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:149:29
+//line ../../../src/main/kotlin/Readiness.kt:158:29
 				name = text[index+len("/"):]
 			}
-//line ../../../src/main/kotlin/Readiness.kt:150:41
+//line ../../../src/main/kotlin/Readiness.kt:159:41
 			text_1 := name
-//line ../../../src/main/kotlin/Readiness.kt:150:41
+//line ../../../src/main/kotlin/Readiness.kt:159:41
 			var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:150:41
+//line ../../../src/main/kotlin/Readiness.kt:159:41
 			if strings.HasPrefix(text_1, "gradle-") {
-//line ../../../src/main/kotlin/Readiness.kt:150:41
+//line ../../../src/main/kotlin/Readiness.kt:159:41
 				_t1 = text_1[len("gradle-"):]
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:150:41
+//line ../../../src/main/kotlin/Readiness.kt:159:41
 				_t1 = text_1
 			}
-//line ../../../src/main/kotlin/Readiness.kt:150:13
+//line ../../../src/main/kotlin/Readiness.kt:159:13
 			v := VersionNumbers(_t1)
 			if len(v) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:151:37
+//line ../../../src/main/kotlin/Readiness.kt:160:37
 				return nil
 			}
-//line ../../../src/main/kotlin/Readiness.kt:151:47
+//line ../../../src/main/kotlin/Readiness.kt:160:47
 			return rt.Ptr(v)
 		}
 	}
 	return nil
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:158:1
+//line ../../../src/main/kotlin/Readiness.kt:167:1
 
 // The `import go.*` directives of the Kotlin sources below [dir], as the dotted name after `import ` (a star import ends with `.*`), without an alias or backticks; sorted, no
 // duplicates. P-303: read with the binder's scan ([scanSource]), so every form of a directive counts (backticks, several lines, `;`), as it does for the binding.
@@ -583,7 +600,7 @@ func GoImports(dir string) []string {
 	return rt.SortedKeys(found)
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:167:9
+//line ../../../src/main/kotlin/Readiness.kt:176:9
 func collectGoImports(dir string, into map[string]struct{}) {
 	for _, name := range ListNames(dir) {
 		p := filepath.Join(dir, name)
@@ -592,19 +609,19 @@ func collectGoImports(dir string, into map[string]struct{}) {
 		} else if strings.HasSuffix(name, ".kt") {
 			for _, i := range ScanSource(ReadText(p)).Imports {
 				if len(i.Names) > 1 && i.Names[0] == "go" {
-//line ../../../src/main/kotlin/Readiness.kt:174:78
+//line ../../../src/main/kotlin/Readiness.kt:183:78
 					_t1 := strings.Join(i.Names, ".")
-//line ../../../src/main/kotlin/Readiness.kt:174:98
+//line ../../../src/main/kotlin/Readiness.kt:183:98
 					var _t2 string
-//line ../../../src/main/kotlin/Readiness.kt:174:102
+//line ../../../src/main/kotlin/Readiness.kt:183:102
 					if i.AllUnder {
-//line ../../../src/main/kotlin/Readiness.kt:174:114
+//line ../../../src/main/kotlin/Readiness.kt:183:114
 						_t2 = ".*"
 					} else {
-//line ../../../src/main/kotlin/Readiness.kt:174:124
+//line ../../../src/main/kotlin/Readiness.kt:183:124
 						_t2 = ""
 					}
-//line ../../../src/main/kotlin/Readiness.kt:174:66
+//line ../../../src/main/kotlin/Readiness.kt:183:66
 					into[_t1+_t2] = struct{}{}
 				}
 			}
@@ -612,7 +629,7 @@ func collectGoImports(dir string, into map[string]struct{}) {
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:181:1
+//line ../../../src/main/kotlin/Readiness.kt:190:1
 
 // The packages that [bindings] (`build/gokt/bindings`) has a stub for, dotted like an import, with the Kotlin package of the binder ([stubKotlinNames], Q1045): `go/os/exec.kt` is `go.os.exec`, `go/example.com/widgets.kt` is `go.example.com.widgets`, `go/github.com/golang-jwt/jwt/v5.kt` is `go.github.com.golang_jwt.jwt.v5`.
 // The qualifier file of a package (`go/crypto/sha256@qualifier.kt`, P-295) is no package of its own and not listed; [requestedQualifiers] says which packages have one.
@@ -620,92 +637,92 @@ func StubbedPackages(bindings string) []string {
 	out := &[]string{}
 	collectStubs(filepath.Join(bindings, "go"), "", out)
 	result := make([]string, 0, len(*out))
-//line ../../../src/main/kotlin/Readiness.kt:187:16
+//line ../../../src/main/kotlin/Readiness.kt:196:16
 	for _, it := range *out {
-//line ../../../src/main/kotlin/Readiness.kt:187:16
+//line ../../../src/main/kotlin/Readiness.kt:196:16
 		result = append(result, strings.Join(StubKotlinNames(it), "."))
 	}
-//line ../../../src/main/kotlin/Readiness.kt:187:5
+//line ../../../src/main/kotlin/Readiness.kt:196:5
 	return rt.SortedOrdered(result)
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:190:9
+//line ../../../src/main/kotlin/Readiness.kt:199:9
 func collectStubs(dir string, prefix string, into *[]string) {
 	for _, name := range ListNames(dir) {
 		p := filepath.Join(dir, name)
 		if IsDirectory(p) {
-//line ../../../src/main/kotlin/Readiness.kt:193:29
+//line ../../../src/main/kotlin/Readiness.kt:202:29
 			collectStubs(p, prefix+name+"/", into)
 		} else if strings.HasSuffix(name, ".kt") && !strings.Contains(name, "@") {
-//line ../../../src/main/kotlin/Readiness.kt:193:146
+//line ../../../src/main/kotlin/Readiness.kt:202:146
 			text := name
-//line ../../../src/main/kotlin/Readiness.kt:193:146
+//line ../../../src/main/kotlin/Readiness.kt:202:146
 			var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:193:146
+//line ../../../src/main/kotlin/Readiness.kt:202:146
 			if strings.HasSuffix(text, ".kt") {
-//line ../../../src/main/kotlin/Readiness.kt:193:146
+//line ../../../src/main/kotlin/Readiness.kt:202:146
 				_t1 = text[0 : len(text)-len(".kt")]
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:193:146
+//line ../../../src/main/kotlin/Readiness.kt:202:146
 				_t1 = text
 			}
-//line ../../../src/main/kotlin/Readiness.kt:193:127
+//line ../../../src/main/kotlin/Readiness.kt:202:127
 			*into = append(*into, prefix+_t1)
 		}
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:196:1
+//line ../../../src/main/kotlin/Readiness.kt:205:1
 
 // P-303: the packages that the stubs in [bindings] were written for as a qualifier ([QUALIFIERS_FILE]), dotted like an import (`crypto/sha256` is `go.crypto.sha256`); sorted.
 func RequestedQualifiers(bindings string) []string {
 	file := filepath.Join(bindings, QUALIFIERS_FILE)
 	if !IsFile(file) {
-//line ../../../src/main/kotlin/Readiness.kt:200:24
+//line ../../../src/main/kotlin/Readiness.kt:209:24
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:201:35
+//line ../../../src/main/kotlin/Readiness.kt:210:35
 	_t1 := strutil.Lines(ReadText(file))
-//line ../../../src/main/kotlin/Readiness.kt:201:35
+//line ../../../src/main/kotlin/Readiness.kt:210:35
 	result := []string{}
-//line ../../../src/main/kotlin/Readiness.kt:201:35
+//line ../../../src/main/kotlin/Readiness.kt:210:35
 	for _, it := range _t1 {
-//line ../../../src/main/kotlin/Readiness.kt:201:35
+//line ../../../src/main/kotlin/Readiness.kt:210:35
 		if len(it) != 0 {
-//line ../../../src/main/kotlin/Readiness.kt:201:35
+//line ../../../src/main/kotlin/Readiness.kt:210:35
 			result = append(result, it)
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:201:62
+//line ../../../src/main/kotlin/Readiness.kt:210:62
 	result_1 := make([]string, 0, len(result))
-//line ../../../src/main/kotlin/Readiness.kt:201:62
+//line ../../../src/main/kotlin/Readiness.kt:210:62
 	for _, it := range result {
-//line ../../../src/main/kotlin/Readiness.kt:201:62
+//line ../../../src/main/kotlin/Readiness.kt:210:62
 		result_1 = append(result_1, strings.Join(StubKotlinNames(it), "."))
 	}
-//line ../../../src/main/kotlin/Readiness.kt:201:5
+//line ../../../src/main/kotlin/Readiness.kt:210:5
 	return rt.SortedOrdered(result_1)
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:205:1
+//line ../../../src/main/kotlin/Readiness.kt:214:1
 
 // P-303: the imports among [imports] that name a stubbed package itself (`import go.crypto.sha256`, no `.*`: the package as a qualifier, ADR-0051) while the stubs were not
 // written for that import ([qualifiers], [requestedQualifiers]): the qualifier resolves after the stubs are written again.
 func StaleQualifierImports(imports []string, stubbed []string, qualifiers []string) []string {
 	result := []string{}
-//line ../../../src/main/kotlin/Readiness.kt:209:13
+//line ../../../src/main/kotlin/Readiness.kt:218:13
 	for _, it := range imports {
-//line ../../../src/main/kotlin/Readiness.kt:209:13
+//line ../../../src/main/kotlin/Readiness.kt:218:13
 		if slices.Contains(stubbed, it) && !slices.Contains(qualifiers, it) {
-//line ../../../src/main/kotlin/Readiness.kt:209:13
+//line ../../../src/main/kotlin/Readiness.kt:218:13
 			result = append(result, it)
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:209:58
+//line ../../../src/main/kotlin/Readiness.kt:218:58
 	return result
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:210:1
+//line ../../../src/main/kotlin/Readiness.kt:219:1
 
 // The imports among [imports] that no stub of [stubbed] covers: `go.strings.fields` is covered by `go.strings`, `go.os.exec.command` by `go.os.exec`.
 func UncoveredImports(imports []string, stubbed []string) []string {
@@ -713,64 +730,64 @@ func UncoveredImports(imports []string, stubbed []string) []string {
 	for _, i := range imports {
 		covered := false
 		for _, s := range stubbed {
-//line ../../../src/main/kotlin/Readiness.kt:216:32
+//line ../../../src/main/kotlin/Readiness.kt:225:32
 			if i == s || strings.HasPrefix(i, s+".") {
-//line ../../../src/main/kotlin/Readiness.kt:216:63
+//line ../../../src/main/kotlin/Readiness.kt:225:63
 				covered = true
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:217:13
+//line ../../../src/main/kotlin/Readiness.kt:226:13
 		if !covered {
-//line ../../../src/main/kotlin/Readiness.kt:217:27
+//line ../../../src/main/kotlin/Readiness.kt:226:27
 			out = append(out, i)
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:219:5
+//line ../../../src/main/kotlin/Readiness.kt:228:5
 	return out
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:222:9
+//line ../../../src/main/kotlin/Readiness.kt:231:9
 func hasWrapper(root string) bool {
-//line ../../../src/main/kotlin/Readiness.kt:222:93
+//line ../../../src/main/kotlin/Readiness.kt:231:93
 	return IsFile(filepath.Join(GradleRootFor(root), "gradlew"))
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:223:1
+//line ../../../src/main/kotlin/Readiness.kt:232:1
 
 // True when [root] has a Gradle build script (`build.gradle.kts` or `build.gradle`).
 func hasGradleBuild(root string) bool {
-//line ../../../src/main/kotlin/Readiness.kt:225:129
+//line ../../../src/main/kotlin/Readiness.kt:234:129
 	return IsFile(filepath.Join(root, "build.gradle.kts")) || IsFile(filepath.Join(root, "build.gradle"))
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:226:1
+//line ../../../src/main/kotlin/Readiness.kt:235:1
 
 // True when [file] has an executable bit (Windows has none: always true there).
 func isExecutable(file string) bool {
 	if "linux" == "windows" {
-//line ../../../src/main/kotlin/Readiness.kt:229:39
+//line ../../../src/main/kotlin/Readiness.kt:238:39
 		return true
 	}
-//line ../../../src/main/kotlin/Readiness.kt:230:39
+//line ../../../src/main/kotlin/Readiness.kt:239:39
 	_t1 := rt.ResultOf(os.Stat(file))
-//line ../../../src/main/kotlin/Readiness.kt:230:39
+//line ../../../src/main/kotlin/Readiness.kt:239:39
 	var _t2 fs.FileInfo
-//line ../../../src/main/kotlin/Readiness.kt:230:39
+//line ../../../src/main/kotlin/Readiness.kt:239:39
 	if !_t1.IsFailure() {
-//line ../../../src/main/kotlin/Readiness.kt:230:39
+//line ../../../src/main/kotlin/Readiness.kt:239:39
 		_t2 = _t1.Value()
 	}
-//line ../../../src/main/kotlin/Readiness.kt:230:16
+//line ../../../src/main/kotlin/Readiness.kt:239:16
 	if _t2 == nil {
-//line ../../../src/main/kotlin/Readiness.kt:230:54
+//line ../../../src/main/kotlin/Readiness.kt:239:54
 		return false
 	}
-//line ../../../src/main/kotlin/Readiness.kt:230:5
+//line ../../../src/main/kotlin/Readiness.kt:239:5
 	info := _t2
 	return int(info.Mode())&73 != 0
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:233:1
+//line ../../../src/main/kotlin/Readiness.kt:242:1
 
 // The `go.mod`: `rt` against the version of the project. [expected] is the version the build file pins (else the one of this gokt).
 func checkRt(root string, expected string, out *[]*Finding) {
@@ -782,19 +799,19 @@ func checkRt(root string, expected string, out *[]*Finding) {
 	rt := ReadRtRequire(ReadText(goMod))
 	if rt.Replaced {
 		_t1 := LevelOk
-//line ../../../src/main/kotlin/Readiness.kt:243:102
+//line ../../../src/main/kotlin/Readiness.kt:252:102
 		_t2 := rt.Version
-//line ../../../src/main/kotlin/Readiness.kt:243:102
+//line ../../../src/main/kotlin/Readiness.kt:252:102
 		var _t3 string
-//line ../../../src/main/kotlin/Readiness.kt:243:102
+//line ../../../src/main/kotlin/Readiness.kt:252:102
 		if _t2 == nil {
-//line ../../../src/main/kotlin/Readiness.kt:243:116
+//line ../../../src/main/kotlin/Readiness.kt:252:116
 			_t3 = "none"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:243:102
+//line ../../../src/main/kotlin/Readiness.kt:252:102
 			_t3 = *_t2
 		}
-//line ../../../src/main/kotlin/Readiness.kt:243:13
+//line ../../../src/main/kotlin/Readiness.kt:252:13
 		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+RT_MODULE+" with a local checkout (version "+_t3+" is not used)", "", nil))
 	} else if rt.Version == nil {
 		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+GoVersionOf(expected), NewFix("rt", "go get "+RT_MODULE+"@"+GoVersionOf(expected), GoVersionOf(expected))))
@@ -805,42 +822,42 @@ func checkRt(root string, expected string, out *[]*Finding) {
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:253:9
+//line ../../../src/main/kotlin/Readiness.kt:262:9
 func checkConfig(root string, out *[]*Finding) {
 	file := filepath.Join(root, "gokt.yaml")
 	if IsFile(file) {
-//line ../../../src/main/kotlin/Readiness.kt:255:27
+//line ../../../src/main/kotlin/Readiness.kt:264:27
 		*out = append(*out, NewFinding(LevelOk, "gokt.yaml", "present", "", nil))
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:255:83
+//line ../../../src/main/kotlin/Readiness.kt:264:83
 		*out = append(*out, NewFinding(LevelInfo, "gokt.yaml", "none: the defaults apply (sources in src/main/kotlin)", "", nil))
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:258:9
+//line ../../../src/main/kotlin/Readiness.kt:267:9
 var includeBuildLine = regexp.MustCompile(`includeBuild\(\s*"([^"]*gradle-plugin)/?"\s*\)`)
 
-//line ../../../src/main/kotlin/Readiness.kt:259:1
+//line ../../../src/main/kotlin/Readiness.kt:268:1
 
 // The directory of an included build of the gokotlin plugin (`includeBuild("<checkout>/gradle-plugin")`) in the settings of the build at [buildRoot]; null when there is none.
 func IncludedPluginBuild(buildRoot string) *string {
 	_t1 := SettingsTextOf(buildRoot)
-//line ../../../src/main/kotlin/Readiness.kt:262:49
+//line ../../../src/main/kotlin/Readiness.kt:271:49
 	if _t1 == nil {
-//line ../../../src/main/kotlin/Readiness.kt:262:78
+//line ../../../src/main/kotlin/Readiness.kt:271:78
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:262:5
+//line ../../../src/main/kotlin/Readiness.kt:271:5
 	m := includeBuildLine.FindStringSubmatch(*_t1)
 	if len(m) >= 2 {
-//line ../../../src/main/kotlin/Readiness.kt:263:29
+//line ../../../src/main/kotlin/Readiness.kt:272:29
 		return rt.Ptr(m[1])
 	}
-//line ../../../src/main/kotlin/Readiness.kt:263:39
+//line ../../../src/main/kotlin/Readiness.kt:272:39
 	return nil
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:266:9
+//line ../../../src/main/kotlin/Readiness.kt:275:9
 func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 	pinned := PinnedVersion(root)
 	file := filepath.Join(root, "build.gradle.kts")
@@ -849,7 +866,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 		return launcherVersion
 	}
 	if pinned == nil {
-//line ../../../src/main/kotlin/Readiness.kt:275:9
+//line ../../../src/main/kotlin/Readiness.kt:284:9
 		local := IncludedPluginBuild(GradleRootFor(root))
 		if local != nil {
 			*out = append(*out, NewFinding(LevelInfo, "plugin", "the gokotlin Gradle plugin is the included build "+*local+" (a local checkout): no version to compare", "", nil))
@@ -869,20 +886,20 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 	return *pinned
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:294:9
+//line ../../../src/main/kotlin/Readiness.kt:303:9
 func checkGradle(project string, out *[]*Finding) {
-//line ../../../src/main/kotlin/Readiness.kt:296:5
+//line ../../../src/main/kotlin/Readiness.kt:305:5
 	root := GradleRootFor(project)
 	if !hasWrapper(root) {
-//line ../../../src/main/kotlin/Readiness.kt:299:13
+//line ../../../src/main/kotlin/Readiness.kt:308:13
 		if hasGradleBuild(root) {
-//line ../../../src/main/kotlin/Readiness.kt:299:39
+//line ../../../src/main/kotlin/Readiness.kt:308:39
 			*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version "+gradleMax+" (or copy it from a gokt init project)", nil))
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:300:18
+//line ../../../src/main/kotlin/Readiness.kt:309:18
 			*out = append(*out, NewFinding(LevelInfo, "gradle", "no Gradle wrapper (gokt runs without Gradle)", "", nil))
 		}
-//line ../../../src/main/kotlin/Readiness.kt:301:9
+//line ../../../src/main/kotlin/Readiness.kt:310:9
 		return
 	}
 	gradlew := filepath.Join(root, "gradlew")
@@ -900,34 +917,34 @@ func checkGradle(project string, out *[]*Finding) {
 	}
 	props := filepath.Join(root, "gradle.properties")
 	var text string
-//line ../../../src/main/kotlin/Readiness.kt:317:20
+//line ../../../src/main/kotlin/Readiness.kt:326:20
 	if IsFile(props) {
-//line ../../../src/main/kotlin/Readiness.kt:317:35
+//line ../../../src/main/kotlin/Readiness.kt:326:35
 		text = ReadText(props)
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:317:56
+//line ../../../src/main/kotlin/Readiness.kt:326:56
 		text = ""
 	}
-//line ../../../src/main/kotlin/Readiness.kt:318:5
+//line ../../../src/main/kotlin/Readiness.kt:327:5
 	on := false
 	for _, raw := range strutil.Lines(text) {
-//line ../../../src/main/kotlin/Readiness.kt:319:35
+//line ../../../src/main/kotlin/Readiness.kt:328:35
 		if strings.ReplaceAll(strutil.Trim(raw), " ", "") == configCacheLine {
-//line ../../../src/main/kotlin/Readiness.kt:319:85
+//line ../../../src/main/kotlin/Readiness.kt:328:85
 			on = true
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:320:9
+//line ../../../src/main/kotlin/Readiness.kt:329:9
 	if on {
-//line ../../../src/main/kotlin/Readiness.kt:320:17
+//line ../../../src/main/kotlin/Readiness.kt:329:17
 		*out = append(*out, NewFinding(LevelOk, "gradle.properties", "configuration cache is on", "", nil))
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:321:14
+//line ../../../src/main/kotlin/Readiness.kt:330:14
 		*out = append(*out, NewFinding(LevelWarn, "gradle.properties", "the configuration cache is not on: Gradle prints a hint on every run", "add "+configCacheLine+" to gradle.properties", NewFix("gradle-properties", "gradle.properties: "+configCacheLine, props)))
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:324:9
+//line ../../../src/main/kotlin/Readiness.kt:333:9
 func checkTools(root string, env *ReadinessEnv, out *[]*Finding) {
 	pins := ReadToolPins(root)
 	if len(pins) == 0 {
@@ -939,17 +956,17 @@ func checkTools(root string, env *ReadinessEnv, out *[]*Finding) {
 		major := MajorOf(java)
 		found := env.JdkMajor
 		if major < REQUIRED_JAVA {
-//line ../../../src/main/kotlin/Readiness.kt:334:40
+//line ../../../src/main/kotlin/Readiness.kt:343:40
 			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+java+", gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", "mise use java@temurin-"+strconv.Itoa(REQUIRED_JAVA), nil))
 		} else if found != nil && !rt.EqVal(found, major) {
-//line ../../../src/main/kotlin/Readiness.kt:335:55
+//line ../../../src/main/kotlin/Readiness.kt:344:55
 			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+java+", gokt uses JDK "+strconv.Itoa(*found), "mise install (activate mise in this shell), or gokt jdk --choose", nil))
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:336:18
+//line ../../../src/main/kotlin/Readiness.kt:345:18
 			*out = append(*out, NewFinding(LevelOk, "mise java", "pins java "+java, "", nil))
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:338:5
+//line ../../../src/main/kotlin/Readiness.kt:347:5
 	gradle, ok_1 := pins["gradle"]
 	if ok_1 {
 		wrapper := WrapperVersion(GradleRootFor(root))
@@ -964,19 +981,19 @@ func checkTools(root string, env *ReadinessEnv, out *[]*Finding) {
 	if ok_2 {
 		have := env.GoVersion
 		if have == nil {
-//line ../../../src/main/kotlin/Readiness.kt:351:31
+//line ../../../src/main/kotlin/Readiness.kt:360:31
 			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+go_+", no Go on PATH", "mise install (activate mise in this shell)", nil))
 		} else if !strings.HasPrefix(VersionNumbers(*have), VersionNumbers(go_)) {
-//line ../../../src/main/kotlin/Readiness.kt:352:76
+//line ../../../src/main/kotlin/Readiness.kt:361:76
 			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+go_+", PATH has "+*have, "mise install (activate mise in this shell)", nil))
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:353:18
+//line ../../../src/main/kotlin/Readiness.kt:362:18
 			*out = append(*out, NewFinding(LevelOk, "mise go", "pins go "+go_, "", nil))
 		}
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:357:9
+//line ../../../src/main/kotlin/Readiness.kt:366:9
 func checkGo(env *ReadinessEnv, out *[]*Finding) {
 	v := env.GoVersion
 	if v == nil {
@@ -988,7 +1005,7 @@ func checkGo(env *ReadinessEnv, out *[]*Finding) {
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:368:9
+//line ../../../src/main/kotlin/Readiness.kt:377:9
 func checkStubs(root string, out *[]*Finding) {
 	config := filepath.Join(root, "gokt.yaml")
 	source := "src/main/kotlin"
@@ -996,24 +1013,24 @@ func checkStubs(root string, out *[]*Finding) {
 		for _, raw := range strutil.Lines(ReadText(config)) {
 			line := strutil.Trim(raw)
 			if strings.HasPrefix(line, "source:") {
-//line ../../../src/main/kotlin/Readiness.kt:374:59
+//line ../../../src/main/kotlin/Readiness.kt:383:59
 				text := line
-//line ../../../src/main/kotlin/Readiness.kt:374:59
+//line ../../../src/main/kotlin/Readiness.kt:383:59
 				var _t1 string
-//line ../../../src/main/kotlin/Readiness.kt:374:59
+//line ../../../src/main/kotlin/Readiness.kt:383:59
 				if strings.HasPrefix(text, "source:") {
-//line ../../../src/main/kotlin/Readiness.kt:374:59
+//line ../../../src/main/kotlin/Readiness.kt:383:59
 					_t1 = text[len("source:"):]
 				} else {
-//line ../../../src/main/kotlin/Readiness.kt:374:59
+//line ../../../src/main/kotlin/Readiness.kt:383:59
 					_t1 = text
 				}
-//line ../../../src/main/kotlin/Readiness.kt:374:45
+//line ../../../src/main/kotlin/Readiness.kt:383:45
 				source = strings.Trim(strutil.Trim(_t1), string([]rune{'"', '\''}))
 			}
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:377:5
+//line ../../../src/main/kotlin/Readiness.kt:386:5
 	imports := GoImports(filepath.Join(root, source))
 	if len(imports) == 0 {
 		*out = append(*out, NewFinding(LevelOk, "stubs", "no `import go.*` in "+source+": none needed", "", nil))
@@ -1022,105 +1039,105 @@ func checkStubs(root string, out *[]*Finding) {
 	bindings := filepath.Join(root, "build", "gokt", "bindings")
 	stubbed := StubbedPackages(bindings)
 	_t2 := UncoveredImports(imports, stubbed)
-//line ../../../src/main/kotlin/Readiness.kt:384:127
+//line ../../../src/main/kotlin/Readiness.kt:393:127
 	_t3 := StaleQualifierImports(imports, stubbed, RequestedQualifiers(bindings))
-//line ../../../src/main/kotlin/Readiness.kt:384:127
+//line ../../../src/main/kotlin/Readiness.kt:393:127
 	result := make([]string, 0, len(_t3))
-//line ../../../src/main/kotlin/Readiness.kt:384:127
+//line ../../../src/main/kotlin/Readiness.kt:393:127
 	for _, it := range _t3 {
-//line ../../../src/main/kotlin/Readiness.kt:384:127
+//line ../../../src/main/kotlin/Readiness.kt:393:127
 		result = append(result, it+" (as a qualifier)")
 	}
-//line ../../../src/main/kotlin/Readiness.kt:384:19
+//line ../../../src/main/kotlin/Readiness.kt:393:19
 	missing := make([]string, 0, len(_t2)+len(result))
-//line ../../../src/main/kotlin/Readiness.kt:384:19
+//line ../../../src/main/kotlin/Readiness.kt:393:19
 	for _, x := range _t2 {
-//line ../../../src/main/kotlin/Readiness.kt:384:19
+//line ../../../src/main/kotlin/Readiness.kt:393:19
 		missing = append(missing, x)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:384:19
+//line ../../../src/main/kotlin/Readiness.kt:393:19
 	for _, x_1 := range result {
-//line ../../../src/main/kotlin/Readiness.kt:384:19
+//line ../../../src/main/kotlin/Readiness.kt:393:19
 		missing = append(missing, x_1)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:385:5
+//line ../../../src/main/kotlin/Readiness.kt:394:5
 	var how string
-//line ../../../src/main/kotlin/Readiness.kt:385:19
+//line ../../../src/main/kotlin/Readiness.kt:394:19
 	if hasWrapper(root) && PinnedVersion(root) != nil {
-//line ../../../src/main/kotlin/Readiness.kt:385:68
+//line ../../../src/main/kotlin/Readiness.kt:394:68
 		how = "gradle"
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:385:82
+//line ../../../src/main/kotlin/Readiness.kt:394:82
 		how = "gokt"
 	}
-//line ../../../src/main/kotlin/Readiness.kt:386:5
+//line ../../../src/main/kotlin/Readiness.kt:395:5
 	var run string
-//line ../../../src/main/kotlin/Readiness.kt:386:19
+//line ../../../src/main/kotlin/Readiness.kt:395:19
 	if how == "gradle" {
-//line ../../../src/main/kotlin/Readiness.kt:386:36
+//line ../../../src/main/kotlin/Readiness.kt:395:36
 		run = "./gradlew goktStubs"
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:386:63
+//line ../../../src/main/kotlin/Readiness.kt:395:63
 		run = "gokt bind"
 	}
-//line ../../../src/main/kotlin/Readiness.kt:387:9
+//line ../../../src/main/kotlin/Readiness.kt:396:9
 	if len(stubbed) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:389:13
+//line ../../../src/main/kotlin/Readiness.kt:398:13
 		if hasGradleBuild(root) || IsDirectory(filepath.Join(root, ".idea")) {
-//line ../../../src/main/kotlin/Readiness.kt:389:75
+//line ../../../src/main/kotlin/Readiness.kt:398:75
 			*out = append(*out, NewFinding(LevelWarn, "stubs", "no stubs in build/gokt/bindings, the sources import "+strconv.Itoa(len(imports))+" Go names", run, NewFix("stubs", run, how)))
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:390:18
+//line ../../../src/main/kotlin/Readiness.kt:399:18
 			*out = append(*out, NewFinding(LevelInfo, "stubs", "no stubs in build/gokt/bindings, the sources import "+strconv.Itoa(len(imports))+" Go names (only the IDE reads them)", run, nil))
 		}
 	} else if len(missing) > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:392:31
+//line ../../../src/main/kotlin/Readiness.kt:401:31
 		_t4 := LevelWarn
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 		result_2 := new(strings.Builder)
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 		first := true
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 		taken := 0
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 		for _, element := range missing {
-//line ../../../src/main/kotlin/Readiness.kt:392:84
+//line ../../../src/main/kotlin/Readiness.kt:401:84
 			if !first {
-//line ../../../src/main/kotlin/Readiness.kt:392:84
+//line ../../../src/main/kotlin/Readiness.kt:401:84
 				result_2.WriteString(", ")
 			}
-//line ../../../src/main/kotlin/Readiness.kt:392:84
+//line ../../../src/main/kotlin/Readiness.kt:401:84
 			first = false
-//line ../../../src/main/kotlin/Readiness.kt:392:84
+//line ../../../src/main/kotlin/Readiness.kt:401:84
 			result_2.WriteString(element)
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 			taken++
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 			if taken == 3 {
-//line ../../../src/main/kotlin/Readiness.kt:392:76
+//line ../../../src/main/kotlin/Readiness.kt:401:76
 				break
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:392:46
+//line ../../../src/main/kotlin/Readiness.kt:401:46
 		_t5 := "stale: no stub for " + result_2.String()
-//line ../../../src/main/kotlin/Readiness.kt:392:107
+//line ../../../src/main/kotlin/Readiness.kt:401:107
 		var _t6 string
-//line ../../../src/main/kotlin/Readiness.kt:392:111
+//line ../../../src/main/kotlin/Readiness.kt:401:111
 		if len(missing) > 3 {
-//line ../../../src/main/kotlin/Readiness.kt:392:129
+//line ../../../src/main/kotlin/Readiness.kt:401:129
 			_t6 = " and " + strconv.Itoa(len(missing)-3) + " more"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:392:166
+//line ../../../src/main/kotlin/Readiness.kt:401:166
 			_t6 = ""
 		}
-//line ../../../src/main/kotlin/Readiness.kt:392:13
+//line ../../../src/main/kotlin/Readiness.kt:401:13
 		*out = append(*out, NewFinding(_t4, "stubs", _t5+_t6, run, NewFix("stubs", run, how)))
 	} else {
 		*out = append(*out, NewFinding(LevelOk, "stubs", "up to date for "+strconv.Itoa(len(imports))+" imports in "+strconv.Itoa(len(stubbed))+" packages", "", nil))
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:399:1
+//line ../../../src/main/kotlin/Readiness.kt:408:1
 
 // The readiness of the project at [root] (P-102c): Go, `go.mod` and its `rt` version against the version of the plugin, `gokt.yaml`, the Gradle wrapper (present, executable, a
 // version the Kotlin Gradle plugin supports), `gradle.properties` (configuration cache), the plugin line of `build.gradle.kts` against this gokt, the tool pins of `mise.toml` /
@@ -1137,7 +1154,7 @@ func CheckProject(root string, env *ReadinessEnv) []*Finding {
 	return *out
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:416:1
+//line ../../../src/main/kotlin/Readiness.kt:425:1
 
 // The readiness of the root of a workspace at [root] (P-172): Go, the plugin version that the root declares for all projects, the Gradle wrapper and `gradle.properties` of the build,
 // the tool pins. The projects are checked on their own ([projectSummaries]).
@@ -1150,7 +1167,7 @@ func CheckWorkspace(root string, env *ReadinessEnv) []*Finding {
 	return *out
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:429:1
+//line ../../../src/main/kotlin/Readiness.kt:438:1
 
 // One line per project of the workspace at [root] (P-172): `ok ready`, or the worst level of its readiness ([checkProject]) with the number of problems and the first one; the findings
 // that are the root's ([rootFindings]: Go, the wrapper, the plugin of the root) are not repeated. `gokt doctor` in the project shows them all and fixes them.
@@ -1158,134 +1175,134 @@ func ProjectSummaries(root string, env *ReadinessEnv, rootFindings []*Finding) [
 	out := []*Finding{}
 	for _, p := range IncludedProjects(root) {
 		_t1 := CheckProject(filepath.Join(root, p), env)
-//line ../../../src/main/kotlin/Readiness.kt:435:52
+//line ../../../src/main/kotlin/Readiness.kt:444:52
 		own := []*Finding{}
-//line ../../../src/main/kotlin/Readiness.kt:435:52
+//line ../../../src/main/kotlin/Readiness.kt:444:52
 		for _, f := range _t1 {
-//line ../../../src/main/kotlin/Readiness.kt:435:79
+//line ../../../src/main/kotlin/Readiness.kt:444:79
 			found := false
-//line ../../../src/main/kotlin/Readiness.kt:435:79
+//line ../../../src/main/kotlin/Readiness.kt:444:79
 			for _, it := range rootFindings {
-//line ../../../src/main/kotlin/Readiness.kt:435:79
+//line ../../../src/main/kotlin/Readiness.kt:444:79
 				if it.What == f.What && it.Message == f.Message {
-//line ../../../src/main/kotlin/Readiness.kt:435:79
+//line ../../../src/main/kotlin/Readiness.kt:444:79
 					found = true
-//line ../../../src/main/kotlin/Readiness.kt:435:79
+//line ../../../src/main/kotlin/Readiness.kt:444:79
 					break
 				}
 			}
-//line ../../../src/main/kotlin/Readiness.kt:435:52
+//line ../../../src/main/kotlin/Readiness.kt:444:52
 			if !found {
-//line ../../../src/main/kotlin/Readiness.kt:435:52
+//line ../../../src/main/kotlin/Readiness.kt:444:52
 				own = append(own, f)
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:436:28
+//line ../../../src/main/kotlin/Readiness.kt:445:28
 		problems := []*Finding{}
-//line ../../../src/main/kotlin/Readiness.kt:436:28
+//line ../../../src/main/kotlin/Readiness.kt:445:28
 		for _, it := range own {
-//line ../../../src/main/kotlin/Readiness.kt:436:28
+//line ../../../src/main/kotlin/Readiness.kt:445:28
 			if it.Level == LevelWarn || it.Level == LevelError {
-//line ../../../src/main/kotlin/Readiness.kt:436:28
+//line ../../../src/main/kotlin/Readiness.kt:445:28
 				problems = append(problems, it)
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:437:13
+//line ../../../src/main/kotlin/Readiness.kt:446:13
 		if len(problems) == 0 {
 			out = append(out, NewFinding(LevelOk, p, "ready", "", nil))
 			continue
 		}
 		var level Level
-//line ../../../src/main/kotlin/Readiness.kt:441:34
+//line ../../../src/main/kotlin/Readiness.kt:450:34
 		found_1 := false
-//line ../../../src/main/kotlin/Readiness.kt:441:34
+//line ../../../src/main/kotlin/Readiness.kt:450:34
 		for _, it := range problems {
-//line ../../../src/main/kotlin/Readiness.kt:441:34
+//line ../../../src/main/kotlin/Readiness.kt:450:34
 			if it.Level == LevelError {
-//line ../../../src/main/kotlin/Readiness.kt:441:34
+//line ../../../src/main/kotlin/Readiness.kt:450:34
 				found_1 = true
-//line ../../../src/main/kotlin/Readiness.kt:441:34
+//line ../../../src/main/kotlin/Readiness.kt:450:34
 				break
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:441:25
+//line ../../../src/main/kotlin/Readiness.kt:450:25
 		if found_1 {
-//line ../../../src/main/kotlin/Readiness.kt:441:73
+//line ../../../src/main/kotlin/Readiness.kt:450:73
 			level = LevelError
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:441:90
+//line ../../../src/main/kotlin/Readiness.kt:450:90
 			level = LevelWarn
 		}
-//line ../../../src/main/kotlin/Readiness.kt:442:9
+//line ../../../src/main/kotlin/Readiness.kt:451:9
 		first := problems[0]
 		var more string
-//line ../../../src/main/kotlin/Readiness.kt:443:24
+//line ../../../src/main/kotlin/Readiness.kt:452:24
 		if len(problems) > 1 {
-//line ../../../src/main/kotlin/Readiness.kt:443:43
+//line ../../../src/main/kotlin/Readiness.kt:452:43
 			more = " (and " + strconv.Itoa(len(problems)-1) + " more)"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:443:83
+//line ../../../src/main/kotlin/Readiness.kt:452:83
 			more = ""
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:103
+//line ../../../src/main/kotlin/Readiness.kt:453:103
 		var _t2 string
-//line ../../../src/main/kotlin/Readiness.kt:444:107
+//line ../../../src/main/kotlin/Readiness.kt:453:107
 		if len(problems) == 1 {
-//line ../../../src/main/kotlin/Readiness.kt:444:127
+//line ../../../src/main/kotlin/Readiness.kt:453:127
 			_t2 = "it"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:444:137
+//line ../../../src/main/kotlin/Readiness.kt:453:137
 			_t2 = "them"
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:148
+//line ../../../src/main/kotlin/Readiness.kt:453:148
 		var _t3 string
-//line ../../../src/main/kotlin/Readiness.kt:444:156
+//line ../../../src/main/kotlin/Readiness.kt:453:156
 		found_2 := false
-//line ../../../src/main/kotlin/Readiness.kt:444:156
+//line ../../../src/main/kotlin/Readiness.kt:453:156
 		for _, it := range own {
-//line ../../../src/main/kotlin/Readiness.kt:444:156
+//line ../../../src/main/kotlin/Readiness.kt:453:156
 			if it.Fix != nil {
-//line ../../../src/main/kotlin/Readiness.kt:444:156
+//line ../../../src/main/kotlin/Readiness.kt:453:156
 				found_2 = true
-//line ../../../src/main/kotlin/Readiness.kt:444:156
+//line ../../../src/main/kotlin/Readiness.kt:453:156
 				break
 			}
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:152
+//line ../../../src/main/kotlin/Readiness.kt:453:152
 		if found_2 {
-//line ../../../src/main/kotlin/Readiness.kt:444:180
+//line ../../../src/main/kotlin/Readiness.kt:453:180
 			_t3 = " and fixes what is safe"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:444:211
+//line ../../../src/main/kotlin/Readiness.kt:453:211
 			_t3 = ""
 		}
-//line ../../../src/main/kotlin/Readiness.kt:444:13
+//line ../../../src/main/kotlin/Readiness.kt:453:13
 		out = append(out, NewFinding(level, p, first.What+": "+first.Message+more, "gokt doctor in "+p+"/ shows "+_t2+_t3, nil))
 	}
 	return out
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:448:1
+//line ../../../src/main/kotlin/Readiness.kt:457:1
 
 // True when [findings] hold something that is not fine.
 func HasProblems(findings []*Finding) bool {
-//line ../../../src/main/kotlin/Readiness.kt:450:62
+//line ../../../src/main/kotlin/Readiness.kt:459:62
 	found := false
-//line ../../../src/main/kotlin/Readiness.kt:450:62
+//line ../../../src/main/kotlin/Readiness.kt:459:62
 	for _, it := range findings {
-//line ../../../src/main/kotlin/Readiness.kt:450:62
+//line ../../../src/main/kotlin/Readiness.kt:459:62
 		if it.Level == LevelWarn || it.Level == LevelError {
-//line ../../../src/main/kotlin/Readiness.kt:450:62
+//line ../../../src/main/kotlin/Readiness.kt:459:62
 			found = true
-//line ../../../src/main/kotlin/Readiness.kt:450:62
+//line ../../../src/main/kotlin/Readiness.kt:459:62
 			break
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:450:119
+//line ../../../src/main/kotlin/Readiness.kt:459:119
 	return found
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:453:1
+//line ../../../src/main/kotlin/Readiness.kt:462:1
 
 // Applies [fix] to the project at [root]; [run] runs a command (name, arguments, directory) and returns its exit code, `gokt` as the name is the JVM compiler of this launcher.
 // Returns an error message, or null when it worked. Only the files and commands the finding named are touched.
@@ -1294,21 +1311,21 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 	case "rt":
 		code := run("go", []string{"get", RT_MODULE + "@" + fix.Arg}, root)
 		if code == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:460:35
+//line ../../../src/main/kotlin/Readiness.kt:469:35
 			return nil
 		}
-//line ../../../src/main/kotlin/Readiness.kt:460:45
+//line ../../../src/main/kotlin/Readiness.kt:469:45
 		return rt.Ptr("go get " + RT_MODULE + "@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
 	case "plugin":
-//line ../../../src/main/kotlin/Readiness.kt:464:13
+//line ../../../src/main/kotlin/Readiness.kt:473:13
 		for _, file := range []string{filepath.Join(root, "build.gradle.kts"), filepath.Join(GradleRootFor(root), "build.gradle.kts")} {
 			var updated *string
-//line ../../../src/main/kotlin/Readiness.kt:465:35
+//line ../../../src/main/kotlin/Readiness.kt:474:35
 			if IsFile(file) {
-//line ../../../src/main/kotlin/Readiness.kt:465:49
+//line ../../../src/main/kotlin/Readiness.kt:474:49
 				updated = WithPluginVersion(ReadText(file), fix.Arg)
 			}
-//line ../../../src/main/kotlin/Readiness.kt:466:21
+//line ../../../src/main/kotlin/Readiness.kt:475:21
 			if updated != nil {
 				WriteText(file, *updated)
 				return nil
@@ -1316,37 +1333,37 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 		}
 		return rt.Ptr("no plugin line to change in build.gradle.kts")
 	case "gradle-properties":
-//line ../../../src/main/kotlin/Readiness.kt:474:13
+//line ../../../src/main/kotlin/Readiness.kt:483:13
 		file := fix.Arg
 		var text string
-//line ../../../src/main/kotlin/Readiness.kt:475:28
+//line ../../../src/main/kotlin/Readiness.kt:484:28
 		if IsFile(file) {
-//line ../../../src/main/kotlin/Readiness.kt:475:42
+//line ../../../src/main/kotlin/Readiness.kt:484:42
 			text = ReadText(file)
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:475:62
+//line ../../../src/main/kotlin/Readiness.kt:484:62
 			text = ""
 		}
-//line ../../../src/main/kotlin/Readiness.kt:476:13
+//line ../../../src/main/kotlin/Readiness.kt:485:13
 		lines := []string{}
 		replaced := false
 		for _, raw := range strutil.Lines(text) {
 			_t1 := strings.ReplaceAll(strutil.Trim(raw), " ", "")
-//line ../../../src/main/kotlin/Readiness.kt:479:55
+//line ../../../src/main/kotlin/Readiness.kt:488:55
 			text_1 := _t1
-//line ../../../src/main/kotlin/Readiness.kt:479:55
+//line ../../../src/main/kotlin/Readiness.kt:488:55
 			index := strings.Index(text_1, "=")
-//line ../../../src/main/kotlin/Readiness.kt:479:17
+//line ../../../src/main/kotlin/Readiness.kt:488:17
 			var key string
-//line ../../../src/main/kotlin/Readiness.kt:479:55
+//line ../../../src/main/kotlin/Readiness.kt:488:55
 			if index < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:479:55
+//line ../../../src/main/kotlin/Readiness.kt:488:55
 				key = _t1
 			} else {
-//line ../../../src/main/kotlin/Readiness.kt:479:55
+//line ../../../src/main/kotlin/Readiness.kt:488:55
 				key = text_1[0:index]
 			}
-//line ../../../src/main/kotlin/Readiness.kt:480:21
+//line ../../../src/main/kotlin/Readiness.kt:489:21
 			if key == "org.gradle.configuration-cache" {
 				lines = append(lines, configCacheLine)
 				replaced = true
@@ -1355,149 +1372,149 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 			}
 		}
 		for len(lines) > 0 && len(lines[len(lines)-1]) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:487:90
+//line ../../../src/main/kotlin/Readiness.kt:496:90
 			_t2 := len(lines) - 1
-//line ../../../src/main/kotlin/Readiness.kt:487:81
+//line ../../../src/main/kotlin/Readiness.kt:496:81
 			lines = slices.Delete(lines, _t2, _t2+1)
 		}
-//line ../../../src/main/kotlin/Readiness.kt:488:17
+//line ../../../src/main/kotlin/Readiness.kt:497:17
 		if !replaced {
-//line ../../../src/main/kotlin/Readiness.kt:488:34
+//line ../../../src/main/kotlin/Readiness.kt:497:34
 			lines = append(lines, configCacheLine)
 		}
-//line ../../../src/main/kotlin/Readiness.kt:489:13
+//line ../../../src/main/kotlin/Readiness.kt:498:13
 		WriteText(file, strings.Join(lines, "\n")+"\n")
 		return nil
 	case "gradlew":
-//line ../../../src/main/kotlin/Readiness.kt:493:13
+//line ../../../src/main/kotlin/Readiness.kt:502:13
 		rt.Check(os.Chmod(fix.Arg, fs.FileMode(0o755)))
 		return nil
 	case "stubs":
-//line ../../../src/main/kotlin/Readiness.kt:497:13
+//line ../../../src/main/kotlin/Readiness.kt:506:13
 		var code int
-//line ../../../src/main/kotlin/Readiness.kt:497:28
+//line ../../../src/main/kotlin/Readiness.kt:506:28
 		if fix.Arg == "gradle" {
-//line ../../../src/main/kotlin/Readiness.kt:497:49
+//line ../../../src/main/kotlin/Readiness.kt:506:49
 			code = run(filepath.Join(GradleRootFor(root), "gradlew"), []string{"goktStubs", "--console=plain"}, root)
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:497:142
+//line ../../../src/main/kotlin/Readiness.kt:506:142
 			code = run("gokt", []string{"bind"}, root)
 		}
-//line ../../../src/main/kotlin/Readiness.kt:498:24
+//line ../../../src/main/kotlin/Readiness.kt:507:24
 		if code == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:498:35
+//line ../../../src/main/kotlin/Readiness.kt:507:35
 			return nil
 		}
-//line ../../../src/main/kotlin/Readiness.kt:498:45
+//line ../../../src/main/kotlin/Readiness.kt:507:45
 		return rt.Ptr(fix.Label + " failed (exit " + strconv.Itoa(code) + ")")
 	default:
 		return rt.Ptr("unknown fix " + fix.Kind)
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:503:1
+//line ../../../src/main/kotlin/Readiness.kt:512:1
 
 // [text] of a `build.gradle.kts` with the version of the gokotlin plugin line set to [version] (the Maven version, as it is; ADR-0037); null when there is no such line.
 func WithPluginVersion(text string, version string) *string {
 	id := strings.Index(text, `id("`+pluginId+`")`)
 	if id < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:507:17
+//line ../../../src/main/kotlin/Readiness.kt:516:17
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:508:5
+//line ../../../src/main/kotlin/Readiness.kt:517:5
 	keyword := strutil.IndexFrom(text, "version", id+1)
 	if keyword < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:509:22
+//line ../../../src/main/kotlin/Readiness.kt:518:22
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:510:5
+//line ../../../src/main/kotlin/Readiness.kt:519:5
 	open := strutil.IndexFrom(text, `"`, keyword)
 	if open < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:511:19
+//line ../../../src/main/kotlin/Readiness.kt:520:19
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:512:5
+//line ../../../src/main/kotlin/Readiness.kt:521:5
 	close := strutil.IndexFrom(text, `"`, open+1)
 	if close < 0 {
-//line ../../../src/main/kotlin/Readiness.kt:513:20
+//line ../../../src/main/kotlin/Readiness.kt:522:20
 		return nil
 	}
-//line ../../../src/main/kotlin/Readiness.kt:514:5
+//line ../../../src/main/kotlin/Readiness.kt:523:5
 	return rt.Ptr(text[0:open+1] + version + text[close:])
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:516:1
+//line ../../../src/main/kotlin/Readiness.kt:525:1
 
 // `ok` / `info` / `warn` / `FAIL`: the status column of a doctor line.
 func StatusOf(level Level) string {
-//line ../../../src/main/kotlin/Readiness.kt:518:38
+//line ../../../src/main/kotlin/Readiness.kt:527:38
 	switch level {
 	case LevelOk:
-//line ../../../src/main/kotlin/Readiness.kt:519:17
+//line ../../../src/main/kotlin/Readiness.kt:528:17
 		return "ok"
 	case LevelInfo:
-//line ../../../src/main/kotlin/Readiness.kt:520:19
+//line ../../../src/main/kotlin/Readiness.kt:529:19
 		return "--"
 	case LevelWarn:
-//line ../../../src/main/kotlin/Readiness.kt:521:19
+//line ../../../src/main/kotlin/Readiness.kt:530:19
 		return "warn"
 	default:
-//line ../../../src/main/kotlin/Readiness.kt:522:20
+//line ../../../src/main/kotlin/Readiness.kt:531:20
 		return "FAIL"
 	}
 }
 
-//line ../../../src/main/kotlin/Readiness.kt:524:1
+//line ../../../src/main/kotlin/Readiness.kt:533:1
 
 // The short form that is shown before `build` / `run` on a terminal: one line per problem (at most [limit]), then where to go; empty when all is fine.
 func ReadinessSummary(findings []*Finding, limit int) []string {
 	problems := []*Finding{}
-//line ../../../src/main/kotlin/Readiness.kt:527:29
+//line ../../../src/main/kotlin/Readiness.kt:536:29
 	for _, it := range findings {
-//line ../../../src/main/kotlin/Readiness.kt:527:29
+//line ../../../src/main/kotlin/Readiness.kt:536:29
 		if it.Level == LevelWarn || it.Level == LevelError {
-//line ../../../src/main/kotlin/Readiness.kt:527:29
+//line ../../../src/main/kotlin/Readiness.kt:536:29
 			problems = append(problems, it)
 		}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:528:9
+//line ../../../src/main/kotlin/Readiness.kt:537:9
 	if len(problems) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:528:29
+//line ../../../src/main/kotlin/Readiness.kt:537:29
 		return []string{}
 	}
-//line ../../../src/main/kotlin/Readiness.kt:529:5
+//line ../../../src/main/kotlin/Readiness.kt:538:5
 	lines := []string{}
 	rt.CheckElementCount(limit)
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 	var end int
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 	if limit < len(problems) {
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 		end = limit
 	} else {
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 		end = len(problems)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 	result_1 := make([]*Finding, 0, end)
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 	for i := 0; i < end; i++ {
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 		result_1 = append(result_1, problems[i])
 	}
-//line ../../../src/main/kotlin/Readiness.kt:530:24
+//line ../../../src/main/kotlin/Readiness.kt:539:24
 	_t1 := result_1
-//line ../../../src/main/kotlin/Readiness.kt:530:5
+//line ../../../src/main/kotlin/Readiness.kt:539:5
 	for _, f := range _t1 {
-//line ../../../src/main/kotlin/Readiness.kt:530:43
+//line ../../../src/main/kotlin/Readiness.kt:539:43
 		lines = append(lines, StatusOf(f.Level)+" "+f.What+": "+f.Message)
 	}
-//line ../../../src/main/kotlin/Readiness.kt:531:9
+//line ../../../src/main/kotlin/Readiness.kt:540:9
 	if len(problems) > limit {
-//line ../../../src/main/kotlin/Readiness.kt:531:38
+//line ../../../src/main/kotlin/Readiness.kt:540:38
 		lines = append(lines, "... and "+strconv.Itoa(len(problems)-limit)+" more")
 	}
-//line ../../../src/main/kotlin/Readiness.kt:532:11
+//line ../../../src/main/kotlin/Readiness.kt:541:11
 	lines = append(lines, "gokt doctor shows them, gokt doctor --fix repairs what is safe")
 	return lines
 }
