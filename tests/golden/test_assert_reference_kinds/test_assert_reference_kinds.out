@@ -1,0 +1,19 @@
+=== RUN   TestNulls
+null null null null null null null null
+null
+null
+--- PASS: TestNulls
+=== RUN   TestValues
+true
+true
+true
+expected a non-null value, but was null
+illegal value:<null>
+gates. Expected not same as <null>.
+--- PASS: TestValues
+=== RUN   TestFailsWithANullableChan
+    check_test.kt:77: the gate. expected a non-null value, but was null
+--- FAIL: TestFailsWithANullableChan
+FAIL
+FAIL	goldencase
+FAIL

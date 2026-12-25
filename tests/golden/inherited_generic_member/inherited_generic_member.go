@@ -416,7 +416,7 @@ func main() {
 		_t9 = rt.AnyOrNil(_t8)
 	}
 //line inherited_generic_member.kt:14:165
-	fmt.Println(_t9)
+	fmt.Println(rt.ToString(_t9))
 	f := func() *int {
 //line inherited_generic_member.kt:15:25
 		return s.Get().Ptr()

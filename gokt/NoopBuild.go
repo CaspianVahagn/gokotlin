@@ -476,13 +476,13 @@ func TreeDigest(dir string) string {
 //line ../../../src/main/kotlin/NoopBuild.kt:185:1
 
 // `base.resolve(p).normalize()`: an absolute [p] stands for itself.
-func resolveClean(base string, p string) string {
-//line ../../../src/main/kotlin/NoopBuild.kt:187:65
+func ResolveClean(base string, p string) string {
+//line ../../../src/main/kotlin/NoopBuild.kt:187:57
 	if filepath.IsAbs(p) {
-//line ../../../src/main/kotlin/NoopBuild.kt:187:75
+//line ../../../src/main/kotlin/NoopBuild.kt:187:67
 		return filepath.Clean(p)
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:187:89
+//line ../../../src/main/kotlin/NoopBuild.kt:187:81
 	return filepath.Clean(filepath.Join(base, p))
 }
 
@@ -604,7 +604,7 @@ func LocalReplacesDigest(moduleDir string) string {
 	sb := new(strings.Builder)
 	for _, target := range LocalReplaceTargets(moduleDir) {
 		sb.WriteString("replace " + target + "\n")
-		dir := resolveClean(base, target)
+		dir := ResolveClean(base, target)
 		if !Exists(dir) {
 			sb.WriteString("missing\n")
 			continue
@@ -1527,7 +1527,7 @@ func GoWorkHint(project string, gowork string) *string {
 //line ../../../src/main/kotlin/NoopBuild.kt:506:29
 	for _, it := range GoWorkUseDirs(text) {
 //line ../../../src/main/kotlin/NoopBuild.kt:506:29
-		if SameDirectory(resolveClean(dir, it), project) {
+		if SameDirectory(ResolveClean(dir, it), project) {
 //line ../../../src/main/kotlin/NoopBuild.kt:506:29
 			found = true
 //line ../../../src/main/kotlin/NoopBuild.kt:506:29

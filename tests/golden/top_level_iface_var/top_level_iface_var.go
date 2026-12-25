@@ -385,9 +385,9 @@ func main() {
 	fmt.Println(rt.Is[*Circle](Any))
 	fmt.Println(rt.Is[string](Any))
 	fmt.Println(rt.Is[*Square](AnyVal))
-	fmt.Println(Cmp)
+	fmt.Println(rt.ToString(Cmp))
 	Cmp = "z"
-	fmt.Println(Cmp)
+	fmt.Println(rt.ToString(Cmp))
 	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 2))))))
 	Reader = bytes.NewBufferString("xyz")
 	fmt.Println(rt.Must(rt.EOFLater(Reader.Read(rt.Bytes(make([]int8, 8))))))
@@ -441,7 +441,7 @@ func main() {
 	AnyN = "s"
 	fmt.Println(rt.ToString(AnyN))
 	CmpName = 4
-	fmt.Println(CmpName)
+	fmt.Println(rt.ToString(CmpName))
 	AnyS = 1
 	fmt.Println(rt.ToString(AnyS))
 	fmt.Println(rt.Is[int](AnyBox))
