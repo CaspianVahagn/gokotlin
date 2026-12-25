@@ -1,0 +1,1 @@
+anonymous_object_default_unsupported.kt:6:13: error: unsupported: this call leaves out the argument 'p', whose default is an anonymous object that shares the variable `n` of the default: pass the argument, or let the default call a function that makes the object (P-581)

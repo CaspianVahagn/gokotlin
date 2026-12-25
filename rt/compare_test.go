@@ -323,3 +323,21 @@ func TestCompareIgnoreCase(t *testing.T) {
 		t.Error("B comes after a")
 	}
 }
+
+func TestCompareOpts(t *testing.T) {
+	cases := []struct {
+		a, b Opt[string]
+		want int
+	}{
+		{None[string](), None[string](), 0},
+		{None[string](), Some("a"), -1},
+		{Some("a"), None[string](), 1},
+		{Some("a"), Some("b"), -1},
+		{Some("b"), Some("b"), 0},
+	}
+	for _, tc := range cases {
+		if got := CompareOpts(tc.a, tc.b); got != tc.want {
+			t.Errorf("CompareOpts(%v, %v) = %d, want %d", tc.a, tc.b, got, tc.want)
+		}
+	}
+}

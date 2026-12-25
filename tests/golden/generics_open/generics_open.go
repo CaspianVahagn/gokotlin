@@ -167,7 +167,7 @@ func NewMid_2[A, B any](a A, b B) Mid[A, B] {
 //line generics_open.kt:18:5
 func initMid_1[A, B any](m *MidBase[A, B], a A) {
 //line generics_open.kt:18:25
-	initMid_2(m, a, rt.AsView[B](any(a), "B"))
+	initMid_2(m, a, rt.AsParam[B](any(a), "B"))
 }
 
 //line generics_open.kt:18:5

@@ -180,7 +180,7 @@ func B_nullableCast[S, T any](b *B[S], m any) rt.Opt[T] {
 //line inline_member_generic_reified_safe_cast.kt:51:12
 func B_force[S, T any](b *B[S], m any) T {
 //line inline_member_generic_reified_safe_cast.kt:51:53
-	return rt.AsView[T](m, "T")
+	return rt.AsParam[T](m, "T")
 }
 
 //line inline_member_generic_reified_safe_cast.kt:53:12

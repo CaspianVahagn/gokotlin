@@ -1,0 +1,66 @@
+nn s: a
+nn sn: null
+nn i: null
+nn d: null
+nn d1: D1
+nn i1: 1
+nb d: npe
+nb i: npe
+nb d1: D1
+nbq: null
+nbq: 3
+nbq: null
+nbo: npe
+nbo: 4
+nl: null
+nl: 3
+nl: null
+same: null
+same: 4
+same: V(s=a)
+same: V(s=a)
+list: [1, 2]
+mlist as list: [1, 2]
+mlist as list?: [1, 2]
+mlist: [1, 2]
+safe mlist as list: [1, 2]
+map: {a=1}
+map?: null
+set: [1]
+v2: V2(s=[1])
+v2n: null
+v2p: V2(s=[1])
+ex: null
+fn: 3
+fnn: null
+lng: 4
+dbl: 4.5
+chr: c
+bool: true
+byte: 3
+ba: 2
+ban: null
+pair: (1, 2)
+elv: 3
+elv: 3
+elv: 4
+elv: q
+lst: [a, null]
+lst: [1, null]
+lst: [1, 2]
+lstn: [a, null]
+lstn: [D1, null]
+lz: null
+lz: 4
+lz: s
+lz: null
+box: 3
+box: null
+box: 3
+box: A
+isT: truetruefalsefalsetruetruetruetruetruetruetruetrue
+asT: anull3null3V(s=a)nullnull4V(s=k)BBV(s=n)V(s=n)D8
+asTw: cce
+asTw: npe
+wrong: cce
+wrong: cce

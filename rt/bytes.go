@@ -2,6 +2,7 @@ package rt
 
 import (
 	"bytes"
+	"reflect"
 	"unsafe"
 )
 
@@ -70,11 +71,37 @@ func Unbytes(x any) any {
 func assert[T any](x any) (T, bool) {
 	v, ok := x.(T)
 	if !ok {
-		if b, isBytes := x.([]byte); isBytes {
-			v, ok = any(Int8s(b)).(T)
-		}
+		v, ok = assertForm[T](x)
 	}
 	return v, ok
+}
+
+// assertForm is the T that x holds in another Go form than T itself (P-582). The generic code of a type parameter meets them: the `[]byte` view of a ByteArray; the box of
+// a T, or a MutableList (`*[]int`) where T is the read-only list (`[]int`); and, where T is a nullable type argument whose Go type is a box (`String?` is a
+// `*string`), the value, which is what an `any` holds of it: a new box. A read-only list is no MutableList.
+func assertForm[T any](x any) (T, bool) {
+	var zero T
+	if x == nil {
+		return zero, false
+	}
+	if b, isBytes := x.([]byte); isBytes {
+		if v, ok := any(Int8s(b)).(T); ok {
+			return v, true
+		}
+	}
+	if p, isBox := x.(*T); isBox && p != nil {
+		return *p, true
+	}
+	box := reflect.TypeFor[T]()
+	if box.Kind() != reflect.Pointer || reflect.TypeOf(x) != box.Elem() {
+		return zero, false
+	}
+	if k := box.Elem().Kind(); (k == reflect.Slice || k == reflect.Map) && !isCollectionValueClass(box.Elem(), k) {
+		return zero, false
+	}
+	p := reflect.New(box.Elem())
+	p.Elem().Set(reflect.ValueOf(x))
+	return p.Interface().(T), true
 }
 
 // UnsafeString is `ByteArray.unsafeString()` (P-333, MK-01, ADR-0053): the bytes of b as a string without a copy, Go's `unsafe.String`. The string shares b's

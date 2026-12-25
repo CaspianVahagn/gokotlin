@@ -1,2 +1,0 @@
-anonymous_object_generic_unsupported.kt:7:13: error: unsupported: this call leaves out the argument 'p', whose default is an anonymous object that reads `x` of `run`: pass the argument, or let the default call a function that makes the object (P-581)
-anonymous_object_generic_unsupported.kt:8:20: error: unsupported: this call leaves out the argument 'p', whose default is an anonymous object that reads `this` of `f`: pass the argument, or let the default call a function that makes the object (P-581)

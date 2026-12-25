@@ -2,7 +2,6 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
-import gokotlin.backend.GoktOrigins
 import gokotlin.backend.codegen.AnonymousObjects
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -15,22 +14,21 @@ import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
-import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
-import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
-import org.jetbrains.kotlin.name.Name
 
 /**
  * Anonymous objects (S3-17): `object : Shape { ... }` in a function body is `IrBlock(OBJECT_LITERAL) { CLASS; CONSTRUCTOR_CALL }`. Go has no
  * methods on function-local types, so the class is lifted to the declarations of its file (a package-level struct with its methods), and the
  * block is replaced by its constructor call. The class is renamed after the declaration it is in (`makeObj1` for an object in `fun make`,
- * `makeObj2` for the second one there) and marked with [GoktOrigins.ANONYMOUS_OBJECT]. Its captured values stay IR references to the
+ * `makeObj2` for the second one there) and marked with [gokotlin.backend.GoktOrigins.ANONYMOUS_OBJECT]. Its captured values stay IR references to the
  * enclosing function: [gokotlin.backend.codegen.AnonymousObjects] finds them and the codegen passes them to the constructor.
  *
  * The type parameters around it that the object uses are type parameters of the lifted class too ([LocalObjectTypeParameters], P-550).
+ *
+ * The object of a default argument gets its captured values as arguments ([CapturedValues], P-581): the constructor call is copied to the calls of the function.
  *
  * Objects inside the members of an object are lifted first (their names come from the member), so the order of the file's declarations is
  * the source order of the objects' outermost blocks, nested ones before their enclosing object.
@@ -38,33 +36,29 @@ import org.jetbrains.kotlin.name.Name
 class LocalObjectLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         for (file in module.files) {
+            InlinedObjectTypes(file, ctx).name()
             val lifted = ArrayList<IrClass>()
-            val counters = HashMap<String, Int>() // lookups only, never iterated
-            val enclosing = ArrayList<String>() // the named declarations around the block, innermost last
+            val names = ObjectNames(file)
+            var inDefault = false // in the default value of a parameter, which DefaultArgsLowering copies to the calls
+            fun <T> default(value: Boolean, body: () -> T): T { val saved = inDefault; inDefault = value; try { return body() } finally { inDefault = saved } }
             file.transformChildren(object : IrElementTransformerVoid() {
                 override fun visitBlock(expression: IrBlock): IrExpression {
-                    val c = expression.statements.firstOrNull() as? IrClass
-                    val call = expression.statements.lastOrNull() as? IrConstructorCall
-                    if (expression.origin != IrStatementOrigin.OBJECT_LITERAL || c == null || call == null || expression.statements.size != 2) return super.visitBlock(expression)
-                    c.transformChildren(this, null)
-                    // capitalised like a source class (`Counter`): the constructor of an unexported class is `newCounter`, as for any other (S3-01)
-                    val base = (enclosing.lastOrNull() ?: "object").replaceFirstChar { it.uppercaseChar() }
-                    c.name = Name.identifier(base + "Obj" + counters.merge(base, 1, Int::plus))
-                    c.origin = GoktOrigins.ANONYMOUS_OBJECT
+                    val literal = ObjectLiteral.of(expression) ?: return super.visitBlock(expression)
+                    val c = literal.cls
+                    val call = if (inDefault) CapturedValues.pass(c, literal.call, CapturedValues.values(c)) else literal.call
+                    default(false) { c.transformChildren(this, null) }
+                    names.name(c)
                     lifted += c
                     return call
                 }
 
-                override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement = named(declaration.name.asString()) { super.visitSimpleFunction(declaration) }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement = names.inside(declaration) { super.visitSimpleFunction(declaration) }
 
-                override fun visitProperty(declaration: IrProperty): IrStatement = named(declaration.name.asString()) { super.visitProperty(declaration) }
+                override fun visitProperty(declaration: IrProperty): IrStatement = names.inside(declaration) { super.visitProperty(declaration) }
 
-                /** A name of the source (`<anonymous>` of a lambda, `<init>`) does not name the object; the object gets the nearest one that does. */
-                private fun named(name: String, body: () -> IrStatement): IrStatement {
-                    val real = !name.startsWith("<")
-                    if (real) enclosing += name
-                    try { return body() } finally { if (real) enclosing.removeAt(enclosing.lastIndex) }
-                }
+                override fun visitValueParameter(declaration: IrValueParameter): IrStatement = default(true) { super.visitValueParameter(declaration) }
+
+                override fun visitClass(declaration: IrClass): IrStatement = default(false) { super.visitClass(declaration) }
             }, null)
             for (c in lifted) {
                 c.parent = file
@@ -80,7 +74,8 @@ class LocalObjectLowering : GoktLowering {
                 }
             }, null)
             for (c in lifted) for (d in AnonymousObjects.analyze(c).captures) if (d is IrVariable && d.origin in TEMPORARIES) d.origin = IrDeclarationOrigin.DEFINED
-            if (lifted.isNotEmpty()) LocalObjectTypeParameters(file, lifted).add()
+            if (lifted.isEmpty()) continue
+            LocalObjectTypeParameters(file, lifted).add()
         }
     }
 

@@ -1,6 +1,9 @@
 package rt
 
-import "fmt"
+import (
+	"fmt"
+	"reflect"
+)
 
 // CCE is Kotlin's ClassCastException for a cast of a value of the Go type from to the type to (S3-08): the exception that a failed `as` panics
 // with (S4-02, Q100). Its text is `ClassCastException: <from> cannot be cast to <to>`; `from` is the Go type of the value.
@@ -31,6 +34,25 @@ func AsView[T any](x any, to string) T {
 		CastFail(x, to)
 	}
 	return v
+}
+
+// AsParam is Kotlin's `x as T` where T is a type parameter with a nullable bound (`fun <T>`), whose argument may be a nullable type (P-582): null is the nil of
+// a T that has one, and only the NullPointerException of [As] where T has none (`Int`). A `T : Any` is [AsView]: Kotlin checks null there.
+func AsParam[T any](x any, to string) T {
+	v, ok := assert[T](x)
+	if !ok && (x != nil || !hasNull[T]()) {
+		CastFail(x, to)
+	}
+	return v
+}
+
+// hasNull reports whether the Go type T has a nil, which is Kotlin's null: the type argument may be a nullable type.
+func hasNull[T any]() bool {
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Interface, reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func, reflect.Chan:
+		return true
+	}
+	return false
 }
 
 // CastFail throws the exception of a failed `x as to`: NullPointerException for null, else ClassCastException. It is a call that is not inlined, so the

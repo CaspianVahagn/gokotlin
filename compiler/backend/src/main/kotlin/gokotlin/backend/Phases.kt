@@ -7,6 +7,7 @@ import gokotlin.backend.lower.DataClassLowering
 import gokotlin.backend.lower.DestructuringLowering
 import gokotlin.backend.lower.DelegationLowering
 import gokotlin.backend.lower.DefaultArgsLowering
+import gokotlin.backend.lower.DelegatedMemberLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
 import gokotlin.backend.lower.FormatLowering
@@ -18,6 +19,7 @@ import gokotlin.backend.lower.GoSliceFieldLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.UnreadTemporaries
 import gokotlin.backend.lower.InlinePhase
+import gokotlin.backend.lower.InlinedObjectLowering
 import gokotlin.backend.lower.InlinedConstantConditions
 import gokotlin.backend.lower.WiderElementLowering
 import gokotlin.backend.lower.LocalClassLowering
@@ -76,7 +78,9 @@ fun interface GoktLowering {
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
  * Go package qualifiers (P-295, ADR-0051): [GoPackageQualifierLowering] runs first; `sha256.new()` on the stub's `package` object is the call of the top-level `new` from then on.
+ * Delegated members (P-584): [DelegatedMemberLowering] next, before anything asks for the Go name of a member.
  * Local classes (P-317): [LocalClassLowering] lifts a class declared in a function that captures nothing to its file, before any inliner, so a class in a lambda of an inline function stays one class (no copy per inlined body) and the types that name it stay valid.
+ * [InlinedObjectLowering] (P-580) after it: an anonymous object in a lambda of an inline call whose type is inferred into the types around the lambda is one class of the file too.
  * [UnitElvisLowering] (P-545), before every inliner: a discarded `x?.let { f() } ?: g()` of a `Unit` call is an `if`.
  * [WiderElementLowering] (P-513), before every inliner: a lookup with a wider or nullable element becomes a test of the element and the member.
  * `Regex` (P-515, ADR-0062): [RegexLowering] before the range pass checks constant patterns and writes `m.range` as `first..last`.
@@ -112,7 +116,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

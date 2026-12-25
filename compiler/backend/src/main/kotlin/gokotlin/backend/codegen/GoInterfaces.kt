@@ -45,8 +45,10 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
     /**
      * The wrapper of [f] for the Go method [stub], with the receiver [recv] of type [self]; [kotlinName] is the Go name of the member; null after a diagnostic.
      * [viaSelf]: the wrapper is on the struct of an open class and calls the member through its `self`, so that the override of a subclass runs (P-46).
+     * [delegate]: P-584, the Go value that the generated member of `class Twice(r: Reader) : Reader by r` forwards to. The Go method forwards to it as well, without the exception
+     * and the conversions between: `return t.R.Read(p)` gives Go every result of the delegate as it is (`(3, io.EOF)`).
      */
-    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String, viaSelf: Boolean = false): FuncDecl? {
+    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String, viaSelf: Boolean = false, delegate: GoExpr? = null): FuncDecl? {
         val at = host.pos(f)
         val sig = host.signature(f)
         val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
@@ -73,6 +75,11 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         // the values of the member, as Go's types and as the Go expressions that read them from [value]
         val valueTypes = valueTypes(f, stub)
         val goResults = valueTypes.mapIndexed { i, t -> (named(resultNamed.getOrNull(i)) ?: goFrom(f, host.goType(f, t) ?: return null, stub.returns.getOrNull(i).orEmpty())) ?: return null }
+        if (delegate != null) {
+            val forward = Call(Selector(delegate, stub.name, at), params.map { Ident(it.name!!, at) }, ellipsis = sig.variadic, pos = at)
+            val results = (if (stub.error) goResults + GoType.Named(null, "error") else goResults).map { Param(null, it) }
+            return FuncDecl(Receiver(recv, self), stub.name, sig = Signature(params, results, sig.variadic), body = Block(listOf(if (results.isEmpty()) ExprStmt(forward, at) else Return(listOf(forward), at)), at), pos = at)
+        }
         fun converted(v: GoExpr, i: Int): GoExpr = toGo(v, stub.returns.getOrNull(i).orEmpty(), at)
         // P-373: a member that may throw is the method with named results and `defer rt.CatchGo(&err)`, the deferred function itself (open-coded, no closure, no generic frame)
         val errName = if (params.any { it.name == "err" }) "_err" else "err"

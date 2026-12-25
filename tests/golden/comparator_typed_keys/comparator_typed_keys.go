@@ -133,7 +133,7 @@ func NewRanked(level Level, version *Version) *Ranked {
 //line comparator_typed_keys.kt:12:1
 func CompareKeys[K any](a K, b K) int {
 //line comparator_typed_keys.kt:12:75
-	return rt.CompareValues(a, b)
+	return rt.Compare(a, b)
 }
 
 //line comparator_typed_keys.kt:14:1

@@ -45,7 +45,7 @@ func B_safe[S, T any](b *B[S], m any) rt.Opt[T] {
 //line reified_cast_primitive_operand.kt:10:12
 func B_cast[S, T any](b *B[S], m any) T {
 //line reified_cast_primitive_operand.kt:10:53
-	return rt.AsView[T](m, "T")
+	return rt.AsParam[T](m, "T")
 }
 
 //line reified_cast_primitive_operand.kt:12:12

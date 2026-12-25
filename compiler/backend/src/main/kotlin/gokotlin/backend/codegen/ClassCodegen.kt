@@ -31,6 +31,8 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrGetField
+import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -2121,7 +2123,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
         }
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
-        if (goMethod != null && (if (GoImplements.isDirect(f, goMethod)) names.needsGoWrapper(f, goMethod) else !GoImplements.directMulti(f, goMethod)) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
+        if (goMethod != null && (if (GoImplements.isDirect(f, goMethod)) names.needsGoWrapper(f, goMethod) else !GoImplements.directMulti(f, goMethod)) && !wrapperInherited(f)) {
+            val open = TypeMapper.isOpenClass(f.parent as IrClass)
+            wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = open, delegate = if (open) null else goDelegate(f)) ?: return null
+        }
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)
@@ -2134,6 +2139,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             return FuncDecl(Receiver(recv, self), name, sig = direct, body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
         }
         return FuncDecl(Receiver(recv, self), name, sig = host.bodySignature(f, sig), body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
+    }
+
+    /** P-584: the value that the member [f], generated for a delegation (`Reader by r`), forwards to (`t.R`); null for a member that the program writes. */
+    private fun goDelegate(f: IrSimpleFunction): GoExpr? {
+        if (f.origin != IrDeclarationOrigin.DELEGATED_MEMBER) return null
+        val statement = (f.body as? IrBlockBody)?.statements?.singleOrNull()
+        val call = ((statement as? IrReturn)?.value ?: statement) as? IrCall ?: return null
+        return (call.arguments.firstOrNull() as? IrGetField)?.let(::fieldTarget)
     }
 
     /**
@@ -3002,7 +3015,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (cls.typeParameters.isNotEmpty() && TypeMapper.isErased(c.type)) { host.unsupported(c, "constructor call of ${cls.name} with a star projection or a use-site variance"); return null }
         val targs = host.typeArguments(c, ctor, cls.typeParameters, classArgs, args) ?: return null
         // an anonymous object takes its captured values as the last arguments, read where the object is made (S3-17)
-        val captured = names.anonymousObject(cls)?.captures.orEmpty().map { d -> readValue(c, d) ?: return null }
+        // (P-580, P-581: the arguments of the call have the ones that are constructor parameters)
+        val captured = names.anonymousObject(cls)?.captures.orEmpty().filter { !AnonymousObjects.isPassed(it, cls) }.map { d -> readValue(c, d) ?: return null }
         return Call(QualifiedName.expr(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
     }
 
