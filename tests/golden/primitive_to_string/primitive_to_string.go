@@ -14,7 +14,7 @@ func main() {
 //line primitive_to_string.kt:1:1
 	defer rt.Uncaught()
 	i := 42
-	var l int64 = 9000000000
+	var l int64 = 9_000_000_000
 	b := true
 	c := 'x'
 	d := 2.5

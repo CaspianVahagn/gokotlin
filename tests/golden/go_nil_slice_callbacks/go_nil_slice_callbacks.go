@@ -31,7 +31,7 @@ type Keep struct {
 //line go_nil_slice_callbacks.kt:26:1
 func NewKeep() *Keep {
 //line go_nil_slice_callbacks.kt:26:1
-	return &Keep{Last: nil}
+	return &Keep{}
 }
 
 //line go_nil_slice_callbacks.kt:28:14
@@ -65,7 +65,7 @@ type Count struct {
 //line go_nil_slice_callbacks.kt:35:1
 func NewCount() *Count {
 //line go_nil_slice_callbacks.kt:35:1
-	return &Count{N: 0}
+	return &Count{}
 }
 
 //line go_nil_slice_callbacks.kt:37:14
@@ -130,25 +130,24 @@ func KeepRow(r []string) bool {
 func main() {
 //line go_nil_slice_callbacks.kt:62:1
 	defer rt.Uncaught()
-//line go_nil_slice_callbacks.kt:64:5
+	// a Go interface method that Go calls with a nil []byte (io.MultiWriter passes its argument on)
 	blank := rt.Int8s(bytes.TrimSpace([]byte("  ")))
 	k := NewKeep()
 	rt.Must(rt.NotNil(io.MultiWriter(k)).Write(rt.Bytes(blank)))
-	_t1 := k.Last == nil
-//line go_nil_slice_callbacks.kt:67:64
-	_t2 := k.Last
+	_t1 := k.Last
 //line go_nil_slice_callbacks.kt:67:70
-	var _t3 *int
+	var _t2 *int
 //line go_nil_slice_callbacks.kt:67:70
-	if _t2 != nil {
+	if _t1 != nil {
 //line go_nil_slice_callbacks.kt:67:70
-		_t3 = rt.Ptr(len(_t2))
+		_t2 = rt.Ptr(len(_t1))
 	}
 //line go_nil_slice_callbacks.kt:67:5
-	fmt.Println("interface method: null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t3))
+	fmt.Println("interface method: null=" + strconv.FormatBool(k.Last == nil) + " size=" + rt.StrInt(_t2))
 	c := NewCount()
 	rt.Must(rt.NotNil(io.MultiWriter(c)).Write(rt.Bytes(blank)))
 	fmt.Println("interface method, size only: " + strconv.Itoa(c.N))
+	// properties that json.Unmarshal sets to nil
 //line go_nil_slice_callbacks.kt:73:5
 	d := NewDoc([]string{"x"}, map[string]string{"k": "v"}, []int8{1}, [][]string{}, []string{"x"})
 	rt.Check(json.Unmarshal([]byte(`{"names": null, "tags": null, "raw": null, "rows": [null, ["x"]], "count": null}`), d))
@@ -160,6 +159,7 @@ func main() {
 	rt.Check(json.Unmarshal([]byte(`{"Items": null}`), p))
 	items := rt.OrEmpty(p.Items)
 	fmt.Println("json property, untagged class: " + strconv.FormatBool(items == nil))
+	// lambdas and a function reference that Go calls with the nil elements of a Go [][]string (decoded from JSON)
 //line go_nil_slice_callbacks.kt:85:5
 	seen := []string{"unset"}
 	i := slices.IndexFunc[[][]string, []string](d.Rows, func(r []string) bool {
@@ -191,10 +191,11 @@ func main() {
 	})
 //line go_nil_slice_callbacks.kt:92:5
 	fmt.Println("lambda, size only: " + strconv.Itoa(sizes) + " " + strconv.Itoa(none2))
+	// the elements of a Go [][]byte result: (a)|(b) on "b" has no match for group 1, a nil element
 //line go_nil_slice_callbacks.kt:95:5
 	groups := rt.Int8sList(regexp.MustCompile("(a)|(b)").FindSubmatch([]byte("b")))
 	g1 := groups[1]
-	_t4 := g1 == nil
+	_t3 := g1 == nil
 //line go_nil_slice_callbacks.kt:97:60
 	result := make([]int, 0, len(groups))
 //line go_nil_slice_callbacks.kt:97:60
@@ -203,7 +204,8 @@ func main() {
 		result = append(result, len(it))
 	}
 //line go_nil_slice_callbacks.kt:97:5
-	fmt.Println("[][]byte element: null=" + strconv.FormatBool(_t4) + " " + rt.ToString(result))
+	fmt.Println("[][]byte element: null=" + strconv.FormatBool(_t3) + " " + rt.ToString(result))
+	// the components of a Go tuple: bufio.ScanWords of no data asks for more, (0, nil, nil)
 //line go_nil_slice_callbacks.kt:100:5
 	words := func() *rt.Pair[int, []int8] {
 //line go_nil_slice_callbacks.kt:100:17
@@ -216,7 +218,7 @@ func main() {
 	}()
 	token := words.Second
 	fmt.Println("tuple component: null=" + strconv.FormatBool(token == nil) + " " + strconv.Itoa(words.First))
-	_t5 := func() *rt.Pair[int, []int8] {
+	_t4 := func() *rt.Pair[int, []int8] {
 //line go_nil_slice_callbacks.kt:103:26
 		_t1, _t2, _err := bufio.ScanWords(rt.Bytes(make([]int8, 0)), false)
 //line go_nil_slice_callbacks.kt:103:26
@@ -226,12 +228,12 @@ func main() {
 //line go_nil_slice_callbacks.kt:103:26
 	}()
 //line go_nil_slice_callbacks.kt:103:10
-	advance := _t5.First
+	advance := _t4.First
 //line go_nil_slice_callbacks.kt:103:19
-	tok := _t5.Second
+	tok := _t4.Second
 	tok2 := tok
 	fmt.Println("destructured: null=" + strconv.FormatBool(tok2 == nil) + " " + strconv.Itoa(advance))
-//line go_nil_slice_callbacks.kt:107:5
+	// syscall.ParseDirent hands back the `names` it is given: the nil of a Go read that was only passed on to Go
 	consumed, count, newNames := syscall.ParseDirent(rt.Bytes(make([]int8, 0)), 0, rt.Must(filepath.Glob("/gokotlin-p346-no-such-dir/*")))
 //line go_nil_slice_callbacks.kt:107:27
 	if newNames == nil {
@@ -251,7 +253,7 @@ func main() {
 //line go_nil_slice_callbacks.kt:112:18
 	}()
 	fmt.Println("tuple, no conversion: null=" + strconv.FormatBool(IsNull(dirent.Third)) + " " + rt.ToString(dirent))
-	_t6 := func() *rt.Result[*rt.Pair[int, []int8]] {
+	_t5 := func() *rt.Result[*rt.Pair[int, []int8]] {
 //line go_nil_slice_callbacks.kt:114:23
 		_t1, _t2, _err := bufio.ScanWords(rt.Bytes(make([]int8, 0)), false)
 //line go_nil_slice_callbacks.kt:114:23
@@ -264,27 +266,29 @@ func main() {
 //line go_nil_slice_callbacks.kt:114:23
 	}()
 //line go_nil_slice_callbacks.kt:114:60
-	if _t6.IsFailure() {
+	if _t5.IsFailure() {
 //line go_nil_slice_callbacks.kt:114:60
-		panic(_t6.Exception())
+		panic(_t5.Exception())
 	}
 //line go_nil_slice_callbacks.kt:114:5
-	wordsResult := _t6.Value()
+	wordsResult := _t5.Value()
 	resultToken := wordsResult.Second
 	fmt.Println("tuple in a Result: null=" + strconv.FormatBool(resultToken == nil))
+	// the value of an fResult twin: Glob of a pattern without a match is (nil, nil)
 //line go_nil_slice_callbacks.kt:119:74
-	_t7 := rt.ResultOfSlice(filepath.Glob("/gokotlin-p346-no-such-dir/*"))
+	_t6 := rt.ResultOfSlice(filepath.Glob("/gokotlin-p346-no-such-dir/*"))
 //line go_nil_slice_callbacks.kt:119:5
 	var none []string
 //line go_nil_slice_callbacks.kt:119:74
-	if !_t7.IsFailure() {
+	if !_t6.IsFailure() {
 //line go_nil_slice_callbacks.kt:119:74
-		none = _t7.Value()
+		none = _t6.Value()
 	}
 //line go_nil_slice_callbacks.kt:120:5
 	fmt.Println("Result value: null=" + strconv.FormatBool(none == nil))
 	plain := rt.Must(filepath.Glob("/gokotlin-p346-no-such-dir/*"))
 	fmt.Println("plain read, size only: " + strconv.Itoa(len(plain)))
+	// a MutableList local that holds a Go slice field (exec.Cmd.Env, nil by default)
 //line go_nil_slice_callbacks.kt:125:5
 	cmd := exec.Command("true")
 	env := &cmd.Env

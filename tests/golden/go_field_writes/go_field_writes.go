@@ -40,6 +40,7 @@ func main() {
 //line go_field_writes.kt:21:10
 	cmd2.Args = append([]string{}, result...)
 	fmt.Println(strings.Join(cmd2.Args, " "))
+	// a function field with an `error` result and a slice parameter: the policy sees the redirect and stops (the response is the redirect itself)
 //line go_field_writes.kt:25:5
 	mux := rt.NotNilPtr(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {

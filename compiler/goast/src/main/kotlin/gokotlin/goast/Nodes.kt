@@ -47,9 +47,17 @@ data class GoFile(
     val test: Boolean = false,
     /** A Go build constraint (`@file:GoBuild`, P-126): written as `//go:build <expr>` before the package clause. */
     val buildConstraint: String? = null,
+    /** P-547: the comments of the source's function bodies, in source order; the printer writes each above the first statement it belongs to. */
+    val comments: List<GoComment> = emptyList(),
 ) : GoNode {
     init { GoNames.requireIdentifier(pkg, "package name") }
 }
+
+/**
+ * P-547: a comment for the statements of a function: it is written above the first statement whose position is on one of the source lines [target], in a declaration whose position is on one of
+ * the lines [owner] (so the body of an inline function copied into another one has none); one that finds no such statement is left out. [text]: one entry per line, without the `//`.
+ */
+data class GoComment(val text: List<String>, val target: IntRange, val owner: IntRange)
 
 /** Not a [GoNode] in the spec diagram's sense of statements/expressions, but kept ordered and positionless. */
 data class GoImport(val path: String, val alias: String? = null) {
@@ -275,6 +283,19 @@ enum class LitKind { INT, FLOAT, IMAG, CHAR, STRING }
 
 /** [value] is the literal as written in Go source (strings already quoted). */
 data class BasicLit(val kind: LitKind, val value: String, override val pos: SourcePos? = null) : GoExpr {
+    /** The number of an integer literal in any base (`0x1f`, `0b1`, `1_000`); null for another kind or one beyond 64 bits. */
+    val intValue: Long? get() {
+        if (kind != LitKind.INT) return null
+        val t = value.replace("_", "").lowercase()
+        return when {
+            t.startsWith("0x") -> t.substring(2).toLongOrNull(16)
+            t.startsWith("0b") -> t.substring(2).toLongOrNull(2)
+            t.startsWith("0o") -> t.substring(2).toLongOrNull(8)
+            t.length > 1 && t[0] == '0' -> t.toLongOrNull(8)
+            else -> t.toLongOrNull()
+        }
+    }
+
     companion object {
         fun int(v: Long, pos: SourcePos? = null) = BasicLit(LitKind.INT, v.toString(), pos)
         fun string(s: String, pos: SourcePos? = null) = BasicLit(LitKind.STRING, if (rawFits(s)) "`$s`" else quote(s), pos)

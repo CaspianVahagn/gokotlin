@@ -24,13 +24,15 @@ func Start(n int) int {
 func main() {
 //line loops_bounds_once.kt:11:1
 	defer rt.Uncaught()
-//line loops_bounds_once.kt:13:18
+	// the bound is a call: evaluated once, not on every iteration
 	_t1 := Bound(2)
 //line loops_bounds_once.kt:13:5
 	for i := 0; i <= _t1; i++ {
 //line loops_bounds_once.kt:13:28
 		fmt.Println(i)
 	}
+	// first before last, even though the bound needs a temporary
+//line loops_bounds_once.kt:15:15
 	_t2 := Start(1)
 //line loops_bounds_once.kt:15:25
 	_t3 := Bound(3)
@@ -39,10 +41,14 @@ func main() {
 //line loops_bounds_once.kt:15:35
 		fmt.Println(i)
 	}
+	// only the first element has an effect: it can stay in the loop header
+//line loops_bounds_once.kt:17:5
 	for i := Start(0); i < 2; i++ {
 //line loops_bounds_once.kt:17:33
 		fmt.Println(i)
 	}
+	// a `var` bound is read once, the body's assignment does not shorten the loop
+//line loops_bounds_once.kt:19:5
 	limit := 3
 	_t4 := limit
 //line loops_bounds_once.kt:20:5
@@ -63,6 +69,8 @@ func main() {
 //line loops_bounds_once.kt:25:46
 		fmt.Println(i)
 	}
+	// arithmetic on stable values is simply repeated
+//line loops_bounds_once.kt:27:5
 	n := 4
 	for i := 0; i < n-1; i++ {
 //line loops_bounds_once.kt:28:30

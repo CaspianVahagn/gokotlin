@@ -1022,6 +1022,73 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private fun inlinedParam(v: IrVariable) =
         v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_EXTENSION_RECEIVER
 
+    /**
+     * P-543: [v] is the entry `mapEntry(key, value)` that a function of a map gives to its lambda (`mapValues { it.value.size }`), and [rest] only asks for its key and its value: they are the
+     * variables of the loop, no `rt.Entry` is made. A `val (k, v)` of the lambda is that variable as well, which takes the name.
+     */
+    private fun entryParts(v: IrVariable, init: IrExpression, rest: MutableList<IrStatement>): Boolean {
+        val make = init as? IrCall ?: return false
+        if (make.arguments.size != 2 || make.symbol.owner.name.asString() != "mapEntry" || (make.symbol.owner.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections") return false
+        val parts = make.arguments.map { a -> ((a as? IrGetValue)?.symbol?.owner as? IrVariable)?.takeIf { !it.isVar && !it.isAddressed && it.type == a.type } ?: return false }
+        if (parts.any { p -> calleeVars.none { it.first === p } || declares(rest, p.name.asString()) }) return false
+        val same = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+        same += v
+        fun part(e: IrExpression?): Int {
+            val c = e as? IrCall ?: return -1
+            if (c.arguments.size != 1 || (c.arguments[0] as? IrGetValue)?.symbol?.owner !in same) return -1
+            return when (c.symbol.owner.name.asString()) { "<get-key>", "component1" -> 0; "<get-value>", "component2" -> 1; else -> -1 }.takeIf { it < 0 || c.type == parts[it].type } ?: -1
+        }
+        var whole = false
+        for (st in rest) st.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!whole) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner in same) whole = true }
+            override fun visitCall(expression: IrCall) { if (part(expression) < 0) super.visitCall(expression) }
+            override fun visitVariable(declaration: IrVariable) {
+                // a parameter of the lambda that is the entry (behind the temporaries of the inliner)
+                if (!declaration.isVar && (inlinedParam(declaration) || goTemporary(declaration)) && (declaration.initializer as? IrGetValue)?.symbol?.owner in same) same += declaration else super.visitVariable(declaration)
+            }
+        }, null)
+        if (whole) return false
+        val bound = HashMap<IrValueSymbol, IrVariable>() // the `val`s that a destructuring declares: the variable that each is
+        val named = HashSet<IrVariable>()
+        val replace = object : IrElementTransformerVoid() {
+            fun list(st: MutableList<IrStatement>) = st.removeAll { s ->
+                if (s !is IrVariable) return@removeAll false
+                if (s in same) return@removeAll true
+                val p = parts.getOrNull(part(s.initializer))?.takeIf { !s.isVar && !s.isAddressed && s.type == it.type } ?: return@removeAll false
+                bound[s.symbol] = p
+                if (named.add(p)) preferred[p] = s.name.asString()
+                true
+            }
+            override fun visitContainerExpression(expression: IrContainerExpression): IrExpression { list(expression.statements); return super.visitContainerExpression(expression) }
+            override fun visitBlockBody(body: IrBlockBody): org.jetbrains.kotlin.ir.expressions.IrBody { list(body.statements); return super.visitBlockBody(body) }
+            override fun visitGetValue(expression: IrGetValue): IrExpression = bound[expression.symbol]?.let { read(it, expression) } ?: expression
+            override fun visitCall(expression: IrCall): IrExpression = parts.getOrNull(part(expression))?.let { read(it, expression) } ?: super.visitCall(expression)
+            private fun read(p: IrVariable, at: IrExpression) = IrGetValueImpl(at.startOffset, at.endOffset, p.type, p.symbol, null)
+        }
+        replace.list(rest)
+        for (j in rest.indices) rest[j] = rest[j].transform(replace, null) as IrStatement
+        return true
+    }
+
+    /**
+     * P-543: `retainAll { x -> }` calls the lambda of the user in one of its own, `{ element -> !predicate(element) }`: the parameter [p] of that one takes the [name] of the parameter that
+     * is it ([v]), where nothing else in its body has the name.
+     */
+    private fun adoptParameterName(p: IrValueParameter, v: IrVariable, name: String) {
+        if (calleeParameters.none { it === p } || name.startsWith("<") || name == "destruct" /* the inliner's name of a `<destruct>` parameter */ || name.startsWith("_t") || name == p.name.asString()) return
+        val f = p.parent as? IrFunction ?: return
+        if (f.parameters.size != 1) return // `sortedBy { it.n }` gives `it` to both `a` and `b`
+        var taken = false
+        f.body?.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!taken) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol.owner.let { it.name.asString() == name && it !== v }) taken = true }
+            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() == name && declaration !== v) taken = true else super.visitVariable(declaration) }
+            override fun visitFunction(declaration: IrFunction) { if (declaration.name.asString() == name || declaration.parameters.any { it.name.asString() == name }) taken = true else super.visitFunction(declaration) }
+        }, null)
+        if (!taken) p.name = Name.identifier(name)
+    }
+
     /** Replaces argument variables of [stmts] by their trivial argument, drops unread ones; see the class comment, point 3. */
     private fun collapse(stmts: MutableList<IrStatement>, eligible: (IrVariable) -> Boolean = { inlinedParam(it) }) {
         var i = 0
@@ -1050,6 +1117,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 continue
             }
             val rest = stmts.subList(i + 1, stmts.size)
+            if (entryParts(v, init, rest)) { stmts.removeAt(i); continue }
             val reads = countReads(rest, v.symbol)
             val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
                 (init is IrGetValue && !movesAddressed(v, init) && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
@@ -1061,6 +1129,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                         if (alias != null && (v in receiverVars || v in receiverAliases)) receiverAliases += o
                         if (alias != null && !FusedLocals.keepsName(o)) { if (o.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && calleeVars.any { it.first === o }) preferred[o] = alias else aliasName[o] = alias }
                     }
+                    if (o is IrValueParameter) (if (inlinedParam(v) && !v.name.asString().startsWith("<")) v.name.asString() else aliasName[v])?.let { adoptParameterName(o, v, it) }
                     stmts.removeAt(i)
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }
@@ -1072,7 +1141,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 // P-123: a range / progression expression (`(1..5)` of `(1..5).map { }`) is that expression wherever the callee reads the parameter (its `for`, the size hint of its result):
                 // a range is never a value. P-497 (ADR-0064): so is a view of a map (`m.values`, `m.keys`, `m.entries`) or `withIndex()` that the callee only walks, which needs no copy
                 // of the elements then. An operand that is not pure is evaluated once, in place, into a temporary (so no read repeats an effect).
-                init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol)) -> {
+                init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol, init)) -> {
                     stmts.removeAt(i)
                     val spilled = ArrayList<IrStatement>()
                     spillOperands(init, spilled, everyVar = IterableSources.uses(stmts.subList(i, stmts.size), v.symbol) > 1)

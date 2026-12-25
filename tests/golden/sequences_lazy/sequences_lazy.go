@@ -37,7 +37,7 @@ func Source(name string) iter.Seq[int] {
 func main() {
 //line sequences_lazy.kt:4:1
 	defer rt.Uncaught()
-//line sequences_lazy.kt:6:5
+	// building the chain prints nothing
 	chain := rt.SeqFilter(rt.SeqMap(Source("src"), func(it int) int {
 		fmt.Println("  map " + strconv.Itoa(it))
 //line sequences_lazy.kt:7:45
@@ -50,8 +50,10 @@ func main() {
 	})
 //line sequences_lazy.kt:9:5
 	fmt.Println("chain built")
+	// each element goes through the whole chain before the next one is produced; take(2) does not ask for a third
 //line sequences_lazy.kt:12:5
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(chain, 2))))
+	// a sequence is run again by each terminal operation
 //line sequences_lazy.kt:15:19
 	var _t1 int
 //line sequences_lazy.kt:15:19
@@ -87,6 +89,7 @@ loop2:
 	}
 //line sequences_lazy.kt:16:5
 	fmt.Println(_t2)
+	// a terminal operation that stops early leaves the rest of the source alone
 //line sequences_lazy.kt:19:27
 	_t3 := Source("any")
 //line sequences_lazy.kt:19:27
@@ -163,6 +166,7 @@ loop5:
 	}
 //line sequences_lazy.kt:21:5
 	fmt.Println(_t8)
+	// takeWhile ends the infinite sequence at the first miss, drop skips the head only
 //line sequences_lazy.kt:24:5
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTakeWhile(Source("tw"), func(it int) bool {
 //line sequences_lazy.kt:24:44
@@ -170,8 +174,10 @@ loop5:
 	}))))
 //line sequences_lazy.kt:25:5
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(rt.SeqDrop(Source("dr"), 2), 1))))
+	// take(0) never touches the source
 //line sequences_lazy.kt:28:5
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(Source("zero"), 0))))
+	// for loops pull one element per round, break stops the source
 //line sequences_lazy.kt:31:5
 	for x := range Source("loop") {
 		fmt.Println("body " + strconv.Itoa(x))
@@ -180,7 +186,7 @@ loop5:
 			break
 		}
 	}
-//line sequences_lazy.kt:37:5
+	// a lazy sequence built from a list sees the list when it is iterated
 	xs := []int{1, 2}
 	view := rt.SeqMap(func(yield func(int) bool) {
 //line sequences_lazy.kt:38:19
@@ -198,6 +204,7 @@ loop5:
 //line sequences_lazy.kt:39:8
 	xs = append(xs, 3)
 	fmt.Println(rt.ToString(rt.SeqToList(view)))
+	// zip and chunked pull both sources in step
 //line sequences_lazy.kt:43:5
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqTake(rt.SeqZip(Source("a"), rt.SeqMap(Source("b"), func(it int) int {
 //line sequences_lazy.kt:43:55
@@ -205,6 +212,7 @@ loop5:
 	})), 2))))
 //line sequences_lazy.kt:44:5
 	fmt.Println(rt.ToStringNulls(rt.SeqToList(rt.SeqTake(rt.SeqChunked(Source("chunk"), 2), 1)), rt.NullsAll&^0b11))
+	// sorted collects the source when it is iterated, then hands the elements out in order
 //line sequences_lazy.kt:47:72
 	_t9 := rt.SeqOnEach(slices.Values([]int{3, 1, 2}), func(it int) {
 //line sequences_lazy.kt:47:47
@@ -240,6 +248,7 @@ loop6:
 	}
 //line sequences_lazy.kt:49:5
 	fmt.Println(_t10)
+	// generateSequence { } is consumed once
 //line sequences_lazy.kt:52:5
 	n := 0
 	consumed := false

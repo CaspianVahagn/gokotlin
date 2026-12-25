@@ -13,7 +13,8 @@ import (
 func main() {
 //line go_transitive.kt:3:1
 	defer rt.Uncaught()
-//line go_transitive.kt:6:5
+	// P-19 (Q156): the packages that the API of an imported package names are bound one level deep: `Request.url` is a `*url.URL` whose members are known,
+	// although the program imports only net/http (`net/url` is named in its signatures)
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.com/a/b?x=1&y=2", nil)), "http.NewRequest")
 	u := rt.NonNil(req.URL, "http.Request.URL")
 	fmt.Println(u.Path)

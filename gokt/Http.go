@@ -30,6 +30,8 @@ func NewDownloaded(sha256 string, bytes int64) *Downloaded {
 //line ../../../src/main/kotlin/Http.kt:18:9
 func client() *http.Client {
 	c := &http.Client{}
+	// downloads of a JDK take minutes; a stalled connection ends with the connection
+//line ../../../src/main/kotlin/Http.kt:20:7
 	c.Timeout = time.Duration(0)
 	return c
 }
@@ -171,6 +173,8 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 // at GitHub, whose `.sha256.txt` carries the checksum.
 func FirstRedirect(url string) string {
 	c := client()
+	// stop at the first answer: the redirect itself is what is read
+//line ../../../src/main/kotlin/Http.kt:93:7
 	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
 //line ../../../src/main/kotlin/Http.kt:93:51
 		return http.ErrUseLastResponse

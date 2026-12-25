@@ -276,6 +276,7 @@ func main() {
 		strutil.SetCharAt(strutil.NewBuilder("ab"), 5, 'x')
 //line stringbuilder_char.kt:64:5
 	}()
+	// inside a character: a byte index
 //line stringbuilder_char.kt:71:5
 	t := strutil.NewBuilder("\u00e9t\u00e9")
 	strutil.DeleteCharAt(t, t.Len()-1)

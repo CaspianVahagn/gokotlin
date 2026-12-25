@@ -38,6 +38,7 @@ func main() {
 //line cancellation_exception_catch.kt:7:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		ready := make(chan int)
+		// 1. catch (e: Exception) swallows the cancellation: the child goes on and ends normally from its own point of view
 //line cancellation_exception_catch.kt:11:5
 		swallower := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			func() {
@@ -67,6 +68,7 @@ func main() {
 		<-ready
 		swallower.CancelAndJoin(ctx)
 		fmt.Println("swallower cancelled=" + strconv.FormatBool(swallower.IsCancelled()))
+		// 2. the usual catch rethrows; finally runs on the way out
 //line cancellation_exception_catch.kt:25:5
 		polite := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {
@@ -98,6 +100,7 @@ func main() {
 		<-ready
 		polite.CancelAndJoin(ctx)
 		fmt.Println("polite cancelled=" + strconv.FormatBool(polite.IsCancelled()))
+		// 3. the class hierarchy
 //line cancellation_exception_catch.kt:41:5
 		seen := make(chan bool, 3)
 		probe := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -125,6 +128,7 @@ func main() {
 		<-ready
 		probe.CancelAndJoin(ctx)
 		fmt.Println("is IllegalStateException=" + strconv.FormatBool(<-seen) + " is RuntimeException=" + strconv.FormatBool(<-seen) + " is Timeout=" + strconv.FormatBool(<-seen))
+		// 4. a CancellationException that a coroutine throws itself ends only that coroutine; the scope does not fail
 //line cancellation_exception_catch.kt:57:5
 		rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) rt.Job {
 			_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
@@ -139,6 +143,7 @@ func main() {
 		})
 //line cancellation_exception_catch.kt:61:5
 		fmt.Println("scope completed")
+		// 5. thrown by the block of a scope it is an exception like any other
 //line cancellation_exception_catch.kt:64:5
 		defer func() {
 //line cancellation_exception_catch.kt:64:5

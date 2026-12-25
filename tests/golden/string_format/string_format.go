@@ -67,7 +67,7 @@ type Counter struct {
 //line string_format.kt:8:1
 func NewCounter() *Counter {
 //line string_format.kt:8:1
-	return &Counter{N: 0}
+	return &Counter{}
 }
 
 //line string_format.kt:10:5
@@ -130,7 +130,7 @@ func Nulls(i *int, d *float64, f *float32, s *string, c *rune, b *bool, a any) {
 
 //line string_format.kt:48:1
 func NullLiteral() {
-//line string_format.kt:50:5
+	// a first argument `null` would be the Locale on the JVM
 	fmt.Println(fmt.Sprintf("%s|%s|%5s|%s|%5s|%s|%.2s|%s", "1", "null", "null", "nu", "n", "false", "null", "NULL"))
 	fmt.Println(fmt.Sprintf("%s|%s|%5s|%s|%s", "null", "NULL", "null", " null", "      nu"))
 }
@@ -160,7 +160,7 @@ func main() {
 	fmt.Println("no arguments, 50%")
 	fmt.Println("")
 	fmt.Println("b a b a")
-//line string_format.kt:76:34
+	// every argument is evaluated once, left to right, also an unused and a repeated one
 	Trace("first", 1)
 //line string_format.kt:76:53
 	_t1 := Trace("second", 2)
@@ -219,7 +219,7 @@ func main() {
 	Nulls(nil, nil, nil, nil, nil, nil, nil)
 	Nulls(rt.Ptr(12345), rt.Ptr(2.5), rt.Ptr[float32](1.5), rt.Ptr("text"), rt.Ptr('c'), rt.Ptr(false), 7)
 	NullLiteral()
-	Texts("abcdef", 'x', 128512, true, []string{"a", "b"}, NewPoint(1, 2))
+	Texts("abcdef", 'x', 0x1F600, true, []string{"a", "b"}, NewPoint(1, 2))
 	Texts("", '\u00e9', 65, false, []string{}, NewPoint(0, 0))
 	defer func() {
 //line string_format.kt:103:5

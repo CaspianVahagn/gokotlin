@@ -140,6 +140,7 @@ class SingleUseTemporaries : GoktLowering {
             private val runs = bits and Effects.RUNS != 0
             private val fails = runs || bits and Effects.FAILS != 0
             private val shared = bits and Effects.SHARED != 0
+            private val reads by lazy { effects.readsBeforeCall(e) }
             private val variables = HashSet<IrValueSymbol>() // the locals [e] reads; lookups only
             private val names = HashSet<String>() // and their names; lookups only
 
@@ -180,7 +181,8 @@ class SingleUseTemporaries : GoktLowering {
                 val b = effects.of(o)
                 return when {
                     runs -> b and (Effects.SHARED or Effects.FAILS or Effects.STATEMENT) == 0
-                    fails || shared -> b and (Effects.RUNS or Effects.STATEMENT) == 0
+                    // what [e] reads inside a call of its own is read before the calls of [o], which Go runs after that call
+                    fails || shared -> b and Effects.STATEMENT == 0 && !Effects.overtaken(reads, effects.calls(o)) && (b and Effects.RUNS == 0 || !assigns(o))
                     else -> !assigns(o)
                 }
             }

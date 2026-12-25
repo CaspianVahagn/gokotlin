@@ -47,7 +47,7 @@ func main() {
 	fmt.Println(rt.Compare(float64(1.0), float64(nanF)) < 0)
 	fmt.Println(rt.Compare(float64(nanF), float64(nanF)) == 0)
 	fmt.Println(rt.Compare(float64(float32(math.Copysign(0, -1))), float64(0.0)) < 0)
-//line double_compareto_total_order.kt:23:5
+	// the operators stay IEEE
 	fmt.Println(nan > 1.0)
 	fmt.Println(nan == nan)
 	fmt.Println(math.Copysign(0, -1) < 0.0)
@@ -61,13 +61,13 @@ func main() {
 	fmt.Println(rt.ToString(CmpF(float32(math.Copysign(0, -1)), 0.0)))
 	fmt.Println(rt.ToString(Ops(nan, 1.0)))
 	fmt.Println(rt.ToString(Ops(math.Copysign(0, -1), 0.0)))
-//line double_compareto_total_order.kt:37:5
+	// mixed operand types meet in the wider one
 	i := 1
 	fmt.Println(rt.Compare(nan, float64(i)) > 0)
 	fmt.Println(rt.Compare(float64(nanF), 1.0) > 0)
 	fmt.Println(nan > float64(i))
 	fmt.Println(rt.ToString(Ints(2, 1)))
-//line double_compareto_total_order.kt:43:5
+	// the Double key overloads of maxBy / minBy (P-402) through `compareTo(...) > 0`
 	ps := []float64{1.0, nan, 3.0}
 	if len(ps) == 0 {
 //line double_compareto_total_order.kt:44:16

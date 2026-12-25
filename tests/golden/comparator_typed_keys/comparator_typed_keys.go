@@ -522,7 +522,7 @@ func main() {
 		return cmp.Compare(a.Name, b.Name)
 	})
 //line comparator_typed_keys.kt:78:31
-	result := append([]*Row{}, []*Row{b, a, nan}...)
+	result := []*Row{b, a, nan}
 //line comparator_typed_keys.kt:78:31
 	slices.SortStableFunc(result, stored.Compare)
 //line comparator_typed_keys.kt:78:50

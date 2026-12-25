@@ -21,6 +21,17 @@ import gokotlin.goast.*
  *   declared type of the variable or result is `T`. Nowhere else: an operand of an operator or a conversion, an argument or an index would turn into a constant that
  *   Go checks at compile time (`x / int64(0)`, `uint32(0) - 1`, `""[0]` are errors where `*new(T)` is a run-time value), and `&` needs a variable.
  *
+ * - `_t1 := b.Shape` right before the type switch that alone reads it is the operand of the switch (P-543): `switch _t1 := b.Shape.(type)`.
+ *
+ * - `begin := rt.Ptr(time.Now())` is `begin := time.Now()` (P-546) when everything after it reads through the pointer: `*begin` is `begin` then, and `begin.Unix()`, `begin.F` stay as they are
+ *   (Go takes the address of the variable where a method needs it, so it is one struct either way, also in a literal that captures it). Any other mention (`f(begin)`, `begin == nil`, a store,
+ *   an assignment, a declaration of the name) needs the pointer and keeps it.
+ *
+ * - `_t1 := first` of a local that nothing names afterwards is that local (P-543): `var first *int; for ... { first = &x; break }; if first == nil`. The local is declared in the same list,
+ *   and no function literal, address or selection could have handed it on.
+ *
+ * - `append([]int{}, []int{2, 1}...)`, the copy of a literal that is new itself, is the literal (P-543).
+ *
  * Nothing here changes what the program does; every rule leaves a shape it does not recognise alone.
  */
 object GoTidy {
@@ -29,7 +40,8 @@ object GoTidy {
     /** The predeclared number types other than `int` and `float64` (whose zero is `T(0)` unless the target is `T`, [Cleaner.stored]). */
     private val NUMBERS = setOf("int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "float32", "rune", "byte")
 
-    fun decls(decls: List<GoDecl>): List<GoDecl> {
+    /** [rt]: the name under which the file imports the `rt` module, for `rt.Ptr`. */
+    fun decls(decls: List<GoDecl>, rt: String = "rt"): List<GoDecl> {
         val packageTemp = decls.any { d -> when (d) {
             is FuncDecl -> TEMP.matches(d.name)
             is VarDecl -> TEMP.matches(d.name)
@@ -40,12 +52,12 @@ object GoTidy {
         return decls.map { d ->
             when (d) {
                 is FuncDecl -> {
-                    val body = Cleaner(gotoFree = !hasGoto(d.body)).inFunction(d.sig) { block(d.body) }
+                    val body = Cleaner(!hasGoto(d.body), rt).inFunction(d.sig) { block(d.body) }
                     val tempParam = d.sig.params.any { p -> p.name?.let { TEMP.matches(it) } == true } || d.recv?.name?.let { TEMP.matches(it) } == true
                     d.copy(body = if (packageTemp || tempParam) body else Renumbering().apply { stmt(body) }.applyTo(body) as Block)
                 }
                 is VarDecl -> d.init?.let { init ->
-                    val e = Cleaner(gotoFree = !hasGoto(init)).run { stored(expr(init), d.type) }
+                    val e = Cleaner(!hasGoto(init), rt).run { stored(expr(init), d.type) }
                     d.copy(init = if (packageTemp) e else Renumbering().apply { expr(e) }.applyTo(e))
                 } ?: d
                 else -> d
@@ -56,7 +68,7 @@ object GoTidy {
     // ------------------------------------------------------------ statement lists
 
     /** The rewrites of one declaration; [gotoFree]: it has no `goto`, so a statement is reached only from the one before it (or a loop around it). */
-    private class Cleaner(private val gotoFree: Boolean) {
+    private class Cleaner(private val gotoFree: Boolean, private val rt: String) {
         /** The results of the function (declaration or literal) being cleaned, innermost last, for the zero values of `return` ([stored]). */
         private val results = ArrayList<List<Param>>()
 
@@ -103,12 +115,67 @@ object GoTidy {
             val out = list.map(::stmt).toMutableList()
             var i = -1
             while (++i < out.size - 1) { // [dropFrom] shortens the list
+                unboxed(out[i], out.subList(i + 1, out.size))?.let { rest -> while (out.size > i) out.removeAt(i); out += rest }
+                switched(out[i], out[i + 1], out.subList(i + 2, out.size))?.let { out[i + 1] = it; out.removeAt(i); i--; continue }
+                if (gotoFree && renamed(out, i)) { i--; continue }
                 val decl = out[i] as? VarStmt ?: continue
                 if (decl.init != null) continue
                 if (gotoFree) dropFrom(out, i + 1, decl.name, emptySet())
                 else dropNil(out[i + 1], decl.name)?.let { out[i + 1] = it }
             }
             return out
+        }
+
+        /** [decl] and the statements [rest] after it with the value of `x := rt.Ptr(v)` in the variable itself; null when [decl] is no such declaration or a mention of `x` needs the pointer. */
+        private fun unboxed(decl: GoStmt, rest: List<GoStmt>): List<GoStmt>? {
+            if (decl !is Assign || decl.op != ":=" || decl.lhs.size != 1 || decl.rhs.size != 1) return null
+            val name = (decl.lhs[0] as? Ident)?.name ?: return null
+            val box = decl.rhs[0] as? Call ?: return null
+            val fn = box.fn as? Selector ?: return null
+            if (fn.sel != "Ptr" || (fn.x as? Ident)?.name != rt || box.args.size != 1 || box.targs.isNotEmpty() || box.ellipsis) return null
+            var mentions = 0
+            var through = 0
+            val count: (String) -> Unit = { if (it == name) through++ }
+            val walk = Walk(onSelected = count, onRead = count) { if (it == name) mentions++ }
+            rest.forEach(walk::stmt)
+            if (mentions == 0 || mentions != through) return null
+            return listOf(decl.copy(rhs = listOf(box.args[0]))) + rest.map(Unboxing(name)::rs)
+        }
+
+        /** Drops the temporary `_t1 := x` at [i] of [list] and gives what follows the name `x`, when `x` is not used any more (see the class comment); false when it stays. */
+        private fun renamed(list: MutableList<GoStmt>, i: Int): Boolean {
+            val decl = list[i] as? Assign ?: return false
+            if (decl.op != ":=" || decl.lhs.size != 1 || decl.rhs.size != 1) return false
+            val temp = (decl.lhs[0] as? Ident)?.name?.takeIf(TEMP::matches) ?: return false
+            val name = (decl.rhs[0] as? Ident)?.name ?: return false
+            val from = (0 until i).lastOrNull { k -> when (val s = list[k]) {
+                is VarStmt -> s.name == name && s.more.isEmpty()
+                is Assign -> s.op == ":=" && (s.lhs.singleOrNull() as? Ident)?.name == name
+                else -> false
+            } } ?: return false
+            fun names(s: GoStmt): Boolean { var found = false; Walk { if (it == name) found = true }.stmt(s); return found }
+            for (k in from + 1 until i) {
+                var handedOn = false
+                Walk(onSelected = { if (it == name) handedOn = true }, onAddress = { if (it == name) handedOn = true }) { if (it == FUNC_LIT && names(list[k])) handedOn = true }.stmt(list[k])
+                if (handedOn) return false
+            }
+            val rest = list.subList(i + 1, list.size)
+            if (rest.any(::names)) return false
+            val renaming = Renaming(temp, name)
+            val mapped = rest.map(renaming::rs)
+            if (renaming.clash || rest.any { declares(it, temp) == true }) return false
+            while (list.size > i) list.removeAt(i)
+            list += mapped
+            return true
+        }
+
+        /** The type switch [next] with the value of the temporary [decl] as its operand, when nothing else (in its cases or in [rest]) reads the temporary; null for any other two statements. */
+        private fun switched(decl: GoStmt, next: GoStmt, rest: List<GoStmt>): GoStmt? {
+            if (decl !is Assign || decl.op != ":=" || decl.lhs.size != 1 || decl.rhs.size != 1 || next !is TypeSwitch || next.init != null) return null
+            val name = (decl.lhs[0] as? Ident)?.name?.takeIf(TEMP::matches) ?: return null
+            if ((next.x as? Ident)?.name != name || rest.any { mentions(it, name) }) return null
+            if (next.bind != name && next.cases.any { c -> c.body.any { mentions(it, name) } }) return null
+            return next.copy(x = decl.rhs[0])
         }
 
         /**
@@ -230,7 +297,7 @@ object GoTidy {
                 val elem = when (val t = e.type) { is GoType.Slice -> t.elem; is GoType.Array -> t.elem; is GoType.Map -> t.value; else -> null }
                 e.copy(elts = e.elts.map { el -> if (el is KeyValue) el.copy(key = expr(el.key), value = stored(expr(el.value), elem)) else stored(expr(el), elem) })
             }
-            is Call -> e.copy(fn = expr(e.fn), args = e.args.map(::expr))
+            is Call -> e.copy(fn = expr(e.fn), args = e.args.map(::expr)).let { copyOfLiteral(it) ?: it }
             is Selector -> e.copy(x = expr(e.x))
             is Index -> e.copy(x = expr(e.x), indices = e.indices.map(::expr))
             is Slice -> e.copy(x = expr(e.x), lo = e.lo?.let(::expr), hi = e.hi?.let(::expr), max = e.max?.let(::expr))
@@ -241,6 +308,14 @@ object GoTidy {
             is Star -> expr(e.x).let { x -> addressed(x) ?: e.copy(x = x) }
             is KeyValue -> e.copy(key = expr(e.key), value = expr(e.value))
             is Conversion -> e.copy(x = expr(e.x))
+        }
+
+        /** `[]T{a, b}` of `append([]T{}, []T{a, b}...)`; null for any other call. */
+        private fun copyOfLiteral(c: Call): GoExpr? {
+            if (!c.ellipsis || c.args.size != 2 || (c.fn as? Ident)?.name != "append") return null
+            val empty = c.args[0] as? CompositeLit ?: return null
+            val literal = c.args[1] as? CompositeLit ?: return null
+            return literal.takeIf { empty.elts.isEmpty() && empty.type is GoType.Slice && literal.type.let { t -> t != null && sameType(t, empty.type!!) } }
         }
 
         /**
@@ -356,22 +431,31 @@ object GoTidy {
 
     private const val FUNC_LIT = "func literal"
 
-    /** Calls [onName] with every identifier, declared name and type-switch binding under a node (and [FUNC_LIT] for a function literal), in source order. */
-    private class Walk(val onGoto: () -> Unit = {}, val onName: (String) -> Unit) {
+    /** P-543: every mention of [name] in [body] selects from it (`e.Key`, `e.Mods()`), which reads the same for a struct as for a pointer to it. */
+    internal fun onlySelected(body: Block, name: String): Boolean {
+        var mentioned = 0
+        var selected = 0
+        Walk(onSelected = { if (it == name) selected++ }) { if (it == name) mentioned++ }.stmt(body)
+        return mentioned == selected
+    }
+
+    /** Calls [onName] with every identifier, declared name and type-switch binding under a node (and [FUNC_LIT] for a function literal), in source order; before it [onSelected] with the name in `x.sel`
+     * [onRead] with the one in `*x`, [onAddress] with the one in `&x` and [onDeclare] with a variable that is declared there. */
+    private class Walk(val onGoto: () -> Unit = {}, val onSelected: (String) -> Unit = {}, val onRead: (String) -> Unit = {}, val onAddress: (String) -> Unit = {}, val onDeclare: (String) -> Unit = {}, val onName: (String) -> Unit) {
         fun node(n: GoNode) { when (n) { is GoStmt -> stmt(n); is GoExpr -> expr(n); else -> {} } }
 
         fun stmt(s: GoStmt) {
             when (s) {
                 is Block -> s.stmts.forEach(::stmt)
                 is ExprStmt -> expr(s.expr)
-                is Assign -> { s.lhs.forEach(::expr); s.rhs.forEach(::expr) }
+                is Assign -> { if (s.op == ":=") s.lhs.forEach { (it as? Ident)?.let { v -> onDeclare(v.name) } }; s.lhs.forEach(::expr); s.rhs.forEach(::expr) }
                 is IncDec -> expr(s.x)
-                is VarStmt -> { onName(s.name); s.more.forEach(onName); s.init?.let(::expr) }
+                is VarStmt -> { onDeclare(s.name); s.more.forEach(onDeclare); onName(s.name); s.more.forEach(onName); s.init?.let(::expr) }
                 is If -> { s.init?.let(::stmt); expr(s.cond); stmt(s.then); s.els?.let(::stmt) }
                 is For -> { s.init?.let(::stmt); s.cond?.let(::expr); s.post?.let(::stmt); stmt(s.body) }
-                is ForRange -> { s.key?.let(::expr); s.value?.let(::expr); expr(s.x); stmt(s.body) }
+                is ForRange -> { if (s.define) listOf(s.key, s.value).forEach { (it as? Ident)?.let { v -> onDeclare(v.name) } }; s.key?.let(::expr); s.value?.let(::expr); expr(s.x); stmt(s.body) }
                 is Switch -> { s.init?.let(::stmt); s.tag?.let(::expr); s.cases.forEach { c -> c.exprs?.forEach(::expr); c.body.forEach(::stmt) } }
-                is TypeSwitch -> { s.init?.let(::stmt); s.bind?.let(onName); expr(s.x); s.cases.forEach { c -> c.body.forEach(::stmt) } }
+                is TypeSwitch -> { s.init?.let(::stmt); s.bind?.let { onDeclare(it); onName(it) }; expr(s.x); s.cases.forEach { c -> c.body.forEach(::stmt) } }
                 is Select -> s.cases.forEach { c -> c.comm?.let(::stmt); c.body.forEach(::stmt) }
                 is Return -> s.results.forEach(::expr)
                 is Labeled -> stmt(s.stmt)
@@ -386,18 +470,18 @@ object GoTidy {
         fun expr(e: GoExpr) {
             when (e) {
                 is Ident -> onName(e.name)
-                is FuncLit -> { onName(FUNC_LIT); e.sig.params.forEach { p -> p.name?.let(onName) }; stmt(e.body) }
+                is FuncLit -> { onName(FUNC_LIT); e.sig.params.forEach { p -> p.name?.let { onDeclare(it); onName(it) } }; stmt(e.body) }
                 is BasicLit, is TypeExpr -> {}
                 is CompositeLit -> e.elts.forEach(::expr)
                 is Call -> { expr(e.fn); e.args.forEach(::expr) }
-                is Selector -> expr(e.x)
+                is Selector -> { (e.x as? Ident)?.let { onSelected(it.name) }; expr(e.x) }
                 is Index -> { expr(e.x); e.indices.forEach(::expr) }
                 is Slice -> { expr(e.x); e.lo?.let(::expr); e.hi?.let(::expr); e.max?.let(::expr) }
                 is TypeAssert -> expr(e.x)
-                is Unary -> expr(e.x)
+                is Unary -> { if (e.op == "&") (e.x as? Ident)?.let { onAddress(it.name) }; expr(e.x) }
                 is Binary -> { expr(e.l); expr(e.r) }
                 is Paren -> expr(e.x)
-                is Star -> expr(e.x)
+                is Star -> { (e.x as? Ident)?.let { onRead(it.name) }; expr(e.x) }
                 is KeyValue -> { expr(e.key); expr(e.value) }
                 is Conversion -> expr(e.x)
             }
@@ -407,7 +491,7 @@ object GoTidy {
     // ------------------------------------------------------------ dense `_t<n>`
 
     /** The `_t<n>` names of one function in order of appearance, and their new names `_t1`, `_t2`, ... */
-    private class Renumbering {
+    private class Renumbering : Mapping() {
         private val names = LinkedHashMap<String, String>()
 
         private fun see(n: String) { if (TEMP.matches(n) && n !in names) names[n] = "_t${names.size + 1}" }
@@ -415,14 +499,61 @@ object GoTidy {
         fun stmt(s: GoStmt) = Walk(onName = ::see).stmt(s)
         fun expr(e: GoExpr) = Walk(onName = ::see).expr(e)
 
-        private fun n(name: String): String = names[name] ?: name
+        override fun n(name: String): String = names[name] ?: name
 
         fun applyTo(s: GoStmt): GoStmt = if (names.all { (k, v) -> k == v }) s else rs(s)
         fun applyTo(e: GoExpr): GoExpr = if (names.all { (k, v) -> k == v }) e else re(e)
+    }
+
+    private class Renaming(private val from: String, private val to: String) : Mapping() {
+        /** A function literal reads [from] and has a variable of that name as well. */
+        var clash = false
+            private set
+
+        override fun n(name: String): String = if (name == from) to else name
+
+        /** The numbers of the temporaries start again in a function literal: one that declares [from] means its own. */
+        override fun re(e: GoExpr): GoExpr {
+            if (e is FuncLit) when (declares(e, from)) {
+                true -> return e
+                false -> clash = clash || declaredIn(e, from)
+                null -> {}
+            }
+            return super.re(e)
+        }
+    }
+
+    /** Whether the first mention of [name] under [n], outside the function literals of a statement, declares it; null without a mention. */
+    private fun declares(n: GoNode, name: String): Boolean? {
+        var first: Boolean? = null
+        var literals = 0
+        Walk(onDeclare = { if (it == name && first == null && (n is FuncLit || literals == 0)) first = true }) {
+            if (it == FUNC_LIT) literals++
+            if (it == name && first == null) first = false
+        }.node(n)
+        return first
+    }
+
+    private fun declaredIn(n: GoNode, name: String): Boolean {
+        var found = false
+        Walk(onDeclare = { if (it == name) found = true }) {}.node(n)
+        return found
+    }
+
+    /** `*name` is `name` ([Cleaner.unboxed]). */
+    private class Unboxing(private val name: String) : Mapping() {
+        override fun re(e: GoExpr): GoExpr = read(e) ?: (e as? Paren)?.let { read(it.x) } ?: super.re(e)
+
+        private fun read(e: GoExpr): GoExpr? = ((e as? Star)?.x as? Ident)?.takeIf { it.name == name }
+    }
+
+    /** A copy of a statement or an expression with other names or operands. */
+    private abstract class Mapping {
+        open fun n(name: String): String = name
 
         private fun rb(b: Block): Block = b.copy(stmts = b.stmts.map(::rs))
 
-        private fun rs(s: GoStmt): GoStmt = when (s) {
+        fun rs(s: GoStmt): GoStmt = when (s) {
             is Block -> rb(s)
             is ExprStmt -> s.copy(expr = re(s.expr))
             is Assign -> s.copy(lhs = s.lhs.map(::re), rhs = s.rhs.map(::re))
@@ -442,8 +573,8 @@ object GoTidy {
             is Break, is Continue, is Goto -> s
         }
 
-        private fun re(e: GoExpr): GoExpr = when (e) {
-            is Ident -> if (e.name in names) e.copy(name = n(e.name)) else e
+        open fun re(e: GoExpr): GoExpr = when (e) {
+            is Ident -> n(e.name).let { if (it == e.name) e else e.copy(name = it) }
             is FuncLit -> e.copy(sig = e.sig.copy(params = e.sig.params.map { p -> p.copy(name = p.name?.let(::n)) }), body = rb(e.body))
             is BasicLit, is TypeExpr -> e
             is CompositeLit -> e.copy(elts = e.elts.map(::re))

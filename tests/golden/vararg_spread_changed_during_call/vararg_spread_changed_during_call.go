@@ -185,7 +185,7 @@ func main() {
 	fmt.Println(Sum(Glob...))
 	fields := []string{"x", "y"}
 	LogLine("AUDIT", fields...)
-//line vararg_spread_changed_during_call.kt:46:5
+	// a new array that nothing else has, and a function's own `vararg` that it only reads: no copy
 	own := make([]int, 2)
 	own[0] = 8
 	fmt.Println(Stepped2(NewWrites(longs), own...))
@@ -228,7 +228,7 @@ type Once struct {
 //line vararg_spread_changed_during_call.kt:59:11
 func NewOnce(k int) *Once {
 //line vararg_spread_changed_during_call.kt:59:11
-	return &Once{K: k, N: 0}
+	return &Once{K: k}
 }
 
 //line vararg_spread_changed_during_call.kt:59:62

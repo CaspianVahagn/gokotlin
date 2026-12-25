@@ -49,7 +49,7 @@ func IsPair(x any) bool {
 func main() {
 //line pairs_variance.kt:13:1
 	defer rt.Uncaught()
-//line pairs_variance.kt:15:5
+	// Pair<out A, out B> is covariant: a Pair<Int, Dog> is a Pair<Any, Animal> (S3-27)
 	p := &rt.Pair[int, *Dog]{First: 1, Second: NewDog()}
 	fmt.Println(Describe(rt.WidenPair[any, Animal](p)))
 	wide := rt.WidenPair[any, Animal](p)
@@ -70,6 +70,7 @@ func main() {
 	var tri any = &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 	fmt.Println(rt.IsPair(tri))
 	fmt.Println(rt.IsTriple(tri))
+	// a literal pair destructured in place is not made: its components are the arguments (S3-27)
 //line pairs_variance.kt:37:10
 	k := 7
 //line pairs_variance.kt:37:13

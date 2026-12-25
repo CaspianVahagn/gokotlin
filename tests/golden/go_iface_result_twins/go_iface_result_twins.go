@@ -81,7 +81,7 @@ type Good struct {
 //line go_iface_result_twins.kt:25:11
 func NewGood(name string) *Good {
 //line go_iface_result_twins.kt:25:11
-	return &Good{name: name, Closed: 0}
+	return &Good{name: name}
 }
 
 //line go_iface_result_twins.kt:25:21
@@ -191,6 +191,7 @@ func main() {
 //line go_iface_result_twins.kt:47:5
 	fmt.Println(rt.StrBool(_t5))
 	fmt.Println(Drain(rt.NotNil(b)))
+	// a value of a subtype and of a second close
 //line go_iface_result_twins.kt:51:5
 	l := rt.NonNil(rt.Must(net.Listen("tcp", "127.0.0.1:0")), "net.Listen")
 	fmt.Println(!rt.ResultErr(l.Close()).IsFailure())
@@ -223,6 +224,7 @@ func main() {
 	}
 //line go_iface_result_twins.kt:58:5
 	fmt.Println(rt.StrString(_t9))
+	// a Kotlin implementation: what it throws is the failure
 //line go_iface_result_twins.kt:61:5
 	bad := NewBad("bad")
 	_t10 := rt.ResultErr(bad.Close())

@@ -97,9 +97,59 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
         }
     }
 
+    /**
+     * P-543: true when every Go form of this intrinsic only makes a value of the arguments and cannot fail: operators but the division, `len`, a literal, and calls of the functions of
+     * [TOTAL_FUNCTIONS]. No index or slice, no dereference, no field or variable of a Go package.
+     */
+    val isTotal: Boolean by lazy {
+        !isStatement && listOfNotNull(target, refTarget, unorderedTarget, unitTarget, equalsTarget, scalarTarget).all { form ->
+            val toks = runCatching { IntrinsicLexer.lex(if (form != "ctx" && FUNCTION_NAME.matches(form)) "$form(\$*)" else form) }.getOrNull() ?: return@all false
+            fun op(i: Int, text: String) = (toks.getOrNull(i) as? Tok.Op)?.text == text
+            toks.withIndex().all { (i, t) ->
+                val before = toks.getOrNull(i - 1)
+                when {
+                    t is Tok.Ident && t.text == "ctx" -> false
+                    t is Tok.Ident && op(i - 1, ".") -> {
+                        val pkg = when (val p = toks.getOrNull(i - 2)) { is Tok.Path -> p.path.substringAfterLast('/'); is Tok.Ident -> p.text; else -> null }
+                        op(i + 1, "(") && "$pkg.${t.text}" in TOTAL_FUNCTIONS
+                    }
+                    t is Tok.Ident -> op(i + 1, ".") || t.text in TOTAL_NAMES
+                    t !is Tok.Op -> true
+                    t.text == "(" -> before == null || before is Tok.Op && before.text != ")" && before.text != "]" || before is Tok.Ident
+                    // `[]T{...}` is a literal, `$0[$1]` an index
+                    t.text == "[" -> op(i + 1, "]")
+                    t.text == "*" || t.text == "&" -> before != null && before !is Tok.Op
+                    else -> t.text !in PARTIAL_OPS
+                }
+            }
+        }
+    }
+
     override fun toString(): String = if (into == null) target else "$into = $target"
 
     private companion object {
+        /** The operators of a template that may fail (a division by zero, a negative shift), and a receive. */
+        val PARTIAL_OPS = setOf("/", "%", "<<", ">>", "<-")
+
+        /** The built-ins and predeclared types whose `name(...)` cannot fail, and the constants (`append` to a new literal copies a list). */
+        val TOTAL_NAMES: Set<String> = linkedSetOf(
+            "len", "append", "min", "max", "nil", "true", "false",
+            "bool", "string", "byte", "rune", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "float32", "float64",
+        )
+
+        /** Functions of Go and `rt` that compute a value of strings and numbers, for every argument, and do nothing else. A function that may panic is not in the list. */
+        val TOTAL_FUNCTIONS: Set<String> = linkedSetOf<String>().apply {
+            fun add(pkg: String, names: String) { for (n in names.split(' ')) add("$pkg.$n") }
+            add("strings", "HasPrefix HasSuffix Contains ContainsRune ContainsAny Index IndexRune IndexByte LastIndex ToUpper ToLower Trim TrimLeft TrimRight TrimPrefix TrimSuffix TrimSpace Replace ReplaceAll Split Join EqualFold")
+            add("strconv", "Itoa FormatBool")
+            add("unicode", "ToUpper ToTitle ToLower IsUpper IsLower IsLetter IsDigit IsControl")
+            add("utf8", "RuneCountInString")
+            add("math", "Abs Ceil Floor RoundToEven Sqrt Pow Exp Log Log2 Log10 Hypot Sin Cos Tan Asin Acos Atan Atan2 Sinh Cosh Tanh Asinh Acosh Atanh IsNaN IsInf Inf NaN Float64bits Float64frombits Float32bits Float32frombits")
+            add("strutil", "LastChar Trim TrimStart TrimEnd IsWhitespace IsBlank IsNotBlank Lines EqualIgnoreCase HasPrefixIgnoreCase HasSuffixIgnoreCase LastIndexIgnoreCase ContainsIgnoreCase ReplaceIgnoreCase " +
+                "EqualsOrNil LastIndex AtoiOrNil ParseInt64OrNil ParseUint64OrNil ParseFloatOrNil ParseFloat32OrNil ParseBoolStrictOrNil TrimIndent PrependIndent UTF16Length")
+            add("rt", "FormatDouble FormatFloat HashInt HashString HashDouble")
+        }
+
         /** `fmt.Println`, `` `math/rand`.Intn ``: a function name alone means a call with all the arguments. */
         val FUNCTION_NAME = Regex("[`\\w/]+(\\.\\w+)*")
 
@@ -302,8 +352,8 @@ private class TemplateParser(
 
     /** `0 + 1` (a placeholder that was a constant) is written `1`. */
     private fun fold(b: Binary): GoExpr {
-        val l = (b.l as? BasicLit)?.takeIf { it.kind == LitKind.INT }?.value?.toLongOrNull()
-        val r = (b.r as? BasicLit)?.takeIf { it.kind == LitKind.INT }?.value?.toLongOrNull()
+        val l = (b.l as? BasicLit)?.intValue
+        val r = (b.r as? BasicLit)?.intValue
         if (l == null || r == null || l < 0 || r < 0) return b
         val v = when (b.op) { "+" -> l + r; "-" -> l - r; else -> return b }
         return if (v < 0) b else BasicLit.int(v, pos)

@@ -24,7 +24,7 @@ type BlockReaderImpl_ = blockReaderImpl
 //line ../Text.kt:10:1
 func newBlockReaderImpl() *blockReaderImpl {
 //line ../Text.kt:10:1
-	return &blockReaderImpl{position: 0}
+	return &blockReaderImpl{}
 }
 
 //line ../Text.kt:11:14
@@ -74,7 +74,7 @@ type Cursor struct {
 //line ../Text.kt:21:1
 func NewCursor() *Cursor {
 //line ../Text.kt:21:1
-	return &Cursor{i: 0}
+	return &Cursor{}
 }
 
 //line ../Text.kt:23:14

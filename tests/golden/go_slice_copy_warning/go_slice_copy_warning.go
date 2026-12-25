@@ -251,10 +251,11 @@ loop:
 	}
 //line go_slice_copy_warning.kt:54:41
 	_t3.Value = "lost"
-	a := rt.Ptr(start.Attr[0])
+	a := start.Attr[0]
 	a.Value = "lost"
 	Lost(NewDoc(start), start, true)
 	fmt.Println(start.Attr[0].Value == "" && start.Attr[0].Name.Local == "")
+	// no warning: at the element, put back, passed on, a copy that was asked for
 //line go_slice_copy_warning.kt:61:19
 	start.Attr[0].Value = "a"
 	_t5 := &start.Attr[0]
@@ -263,14 +264,14 @@ loop:
 	_t6 := len(start.Attr)
 //line go_slice_copy_warning.kt:63:5
 	for i := 0; i < _t6; i++ {
-		x := rt.Ptr(start.Attr[i])
+		x := start.Attr[i]
 		x.Value = x.Value + "c"
-		start.Attr[i] = *x
+		start.Attr[i] = x
 	}
-	more := rt.Ptr(start.Attr[0])
+	more := start.Attr[0]
 	more.Value = "d"
-	start.Attr = append(start.Attr, *more)
-	copy := rt.Ptr(start.Attr[0])
+	start.Attr = append(start.Attr, more)
+	copy := start.Attr[0]
 	copy.Value = "e"
 	_t7 := start.Attr
 //line go_slice_copy_warning.kt:73:24

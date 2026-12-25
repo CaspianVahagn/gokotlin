@@ -161,7 +161,7 @@ func main() {
 	}
 //line App.kt:65:5
 	fmt.Println(len(tags))
-//line App.kt:67:5
+	// a star projection of a library class: the library's own, and the program's (P-391): its erased interface `lib.BoxAny` from the header's `erased=BoxAny`
 	fmt.Println(rt.ToString(lib.DescribeBoxes()))
 	fmt.Println(BoxKind(lib.NewBox(2.5)) + " " + BoxKind("no") + " " + lib.DescribeBox(lib.NewBox('c')))
 	f := lib.Double

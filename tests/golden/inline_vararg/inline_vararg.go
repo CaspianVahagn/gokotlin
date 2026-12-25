@@ -202,7 +202,7 @@ func main() {
 	}
 //line inline_vararg.kt:87:5
 	fmt.Println(joined_3.String() + "/" + strconv.Itoa(len(slices.Clone(_t14))*2))
-//line inline_vararg.kt:89:29
+	// an unread vararg argument keeps the effects of its elements, in order
 	_ = len(Tag("i"))
 //line inline_vararg.kt:89:38
 	_ = []int{len(Tag("j"))}
@@ -219,7 +219,7 @@ func main() {
 	}
 //line inline_vararg.kt:90:5
 	fmt.Println(total_4)
-	fmt.Println(rt.ToString(append([]string{}, []string{"u", "v"}...)))
+	fmt.Println(rt.ToString([]string{"u", "v"}))
 	_t17 := []string{"a", "b", "c"}
 //line inline_vararg.kt:92:17
 	joined_4 := new(strings.Builder)
@@ -243,7 +243,7 @@ func main() {
 	xs := []int{1, 2}
 //line inline_vararg.kt:96:5
 	fmt.Println(len(xs) + len([]int{9}))
-//line inline_vararg.kt:98:13
+	// an Array<String> spread into a vararg of Any?: the widened copy is the new array
 	_t19 := rt.WidenList[any](arr)
 //line inline_vararg.kt:98:13
 	joined_5 := new(strings.Builder)

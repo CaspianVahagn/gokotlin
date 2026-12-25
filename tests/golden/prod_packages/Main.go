@@ -23,7 +23,7 @@ func main() {
 	n.(*text.Cursor).Next()
 	fmt.Println(n.(*text.Cursor).Next())
 	fmt.Println(api.RunRenderer(impl.NewHtmlRenderer()))
-//line Main.kt:19:5
+	// `impl` is neither this package nor the interface's: the rule does not look at the imports this package has, so this stays an interface call
 	var h api.Renderer = impl.NewHtmlRenderer()
 	fmt.Println(h.Render("y"))
 }

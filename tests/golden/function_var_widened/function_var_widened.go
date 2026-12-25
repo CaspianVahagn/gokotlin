@@ -82,7 +82,7 @@ type Box struct {
 //line function_var_widened.kt:4:10
 func NewBox(f func() *Dog) *Box {
 //line function_var_widened.kt:4:10
-	return &Box{F: f, O: nil}
+	return &Box{F: f}
 }
 
 //line function_var_widened.kt:4:40

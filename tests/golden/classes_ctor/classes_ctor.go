@@ -71,7 +71,7 @@ type Node struct {
 //line classes_ctor.kt:19:11
 func NewNode(value int) *Node {
 //line classes_ctor.kt:19:11
-	return &Node{Value: value, Next: nil}
+	return &Node{Value: value}
 }
 
 //line classes_ctor.kt:21:14
@@ -107,7 +107,7 @@ type Account struct {
 //line classes_ctor.kt:26:23
 func newAccount(id int) *Account {
 //line classes_ctor.kt:26:23
-	return &Account{Id: id, Balance: 0}
+	return &Account{Id: id}
 }
 
 //line classes_ctor.kt:29:5

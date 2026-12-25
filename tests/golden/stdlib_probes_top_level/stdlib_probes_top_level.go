@@ -61,12 +61,8 @@ var Z = []any{nil, nil}
 var W = rt.SeqToList(rt.SeqMap(rt.SeqWithIndex(slices.Values([]int{3, 4})), func(_t1 rt.IndexedValue[int]) int {
 //line stdlib_probes_top_level.kt:4:45
 	i := _t1.Index
-//line stdlib_probes_top_level.kt:4:45
-	_ = i
 //line stdlib_probes_top_level.kt:4:48
 	x := _t1.Value
-//line stdlib_probes_top_level.kt:4:48
-	_ = x
 //line stdlib_probes_top_level.kt:4:59
 	return i * x
 }))
@@ -142,16 +138,14 @@ func NewK() *K {
 //line stdlib_probes_top_level.kt:8:102
 	_t4 := k.S
 //line stdlib_probes_top_level.kt:8:102
-	_t5 := []int{1}
+	_t5 := len(_t4)
 //line stdlib_probes_top_level.kt:8:102
-	_t6 := len(_t4)
-//line stdlib_probes_top_level.kt:8:102
-	for _, x := range _t5 {
+	for _, x := range []int{1} {
 //line stdlib_probes_top_level.kt:8:102
 		_t4[x] = struct{}{}
 	}
 //line stdlib_probes_top_level.kt:8:92
-	k.Q = len(_t4) > _t6
+	k.Q = len(_t4) > _t5
 //line stdlib_probes_top_level.kt:8:1
 	return k
 }
@@ -171,13 +165,11 @@ func newOb() *ob {
 //line stdlib_probes_top_level.kt:9:37
 	_t1 := map[int]struct{}{1: {}}
 //line stdlib_probes_top_level.kt:9:37
-	_t2 := []int{2}
-//line stdlib_probes_top_level.kt:9:37
-	_t3 := len(_t1)
+	_t2 := len(_t1)
 //line stdlib_probes_top_level.kt:9:37
 	keep := map[int]struct{}{}
 //line stdlib_probes_top_level.kt:9:37
-	for _, x := range _t2 {
+	for _, x := range []int{2} {
 //line stdlib_probes_top_level.kt:9:37
 		keep[x] = struct{}{}
 	}
@@ -190,7 +182,7 @@ func newOb() *ob {
 		}
 	}
 //line stdlib_probes_top_level.kt:9:13
-	o.Q = len(_t1) < _t3
+	o.Q = len(_t1) < _t2
 //line stdlib_probes_top_level.kt:9:59
 	o.M = map[string]any{"a": nil}
 //line stdlib_probes_top_level.kt:9:1

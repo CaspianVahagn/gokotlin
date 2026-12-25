@@ -461,28 +461,28 @@ func main() {
 //line vararg_spread_widen.kt:62:1
 	defer rt.Uncaught()
 	arr := []*int{rt.Ptr(3), nil}
-//line vararg_spread_widen.kt:65:5
+	// the ticket's forms
 	fmt.Println(VaN(rt.WidenList[any](arr)...))
 	fmt.Println(fmt.Sprint(rt.WidenList[any](arr)...))
-//line vararg_spread_widen.kt:68:5
+	// non-null values into `Any` / `Any?` and into boxes
 	ints := []int{1, 2}
 	fmt.Println(VaN(rt.WidenList[any](ints)...))
 	fmt.Println(Va(rt.WidenList[any](ints)...))
 	fmt.Println(VaInts(rt.PtrList(ints)...))
 	fmt.Println(fmt.Sprint(rt.WidenList[any](ints)...))
-//line vararg_spread_widen.kt:74:5
+	// strings and enums, boxed or not
 	words := []*string{rt.Ptr("a"), nil}
 	fmt.Println(VaN(rt.WidenList[any](words)...))
 	fmt.Println(fmt.Sprint(rt.WidenList[any](words)...))
 	colors := []*Color{rt.Ptr(ColorGreen), nil}
 	fmt.Println(Texts(rt.WidenList[any](colors)...))
-//line vararg_spread_widen.kt:80:5
+	// classes into an open class / `Any?`, a nil pointer is the nil interface
 	circles := []*Circle{NewCircle(1), NewCircle(2)}
 	fmt.Println(VaShapes(rt.WidenList[Shape](circles)...))
 	maybeCircles := []*Circle{NewCircle(1), nil}
 	fmt.Println(VaShapes(rt.WidenList[Shape](maybeCircles)...))
 	fmt.Println(VaN(rt.WidenList[any](maybeCircles)...))
-//line vararg_spread_widen.kt:86:5
+	// an interface into its super-interface, a value class (and its box) into an interface it implements
 	books := []Titled{NewBook("b"), nil}
 	fmt.Println(VaNamed(rt.WidenList[Named](books)...))
 	labels := []Label{NewLabel("a")}
@@ -490,13 +490,13 @@ func main() {
 	maybeLabels := []*Label{rt.Ptr(NewLabel("b")), nil}
 	fmt.Println(VaNamed(rt.WidenList[Named](maybeLabels)...))
 	fmt.Println(VaN(rt.WidenList[any](maybeLabels)...))
-//line vararg_spread_widen.kt:94:5
+	// generic varargs: the element type is the type argument
 	fmt.Println(VaT[any](rt.WidenList[any](arr)...))
 	fmt.Println(VaT[*int](arr...))
 	fmt.Println(VaTN[*int](arr...))
 	fmt.Println(ForwardT[*int](rt.Ptr(1), nil))
 	fmt.Println(ForwardNamed[Named](NewLabel("c"), NewBook("d")))
-//line vararg_spread_widen.kt:100:5
+	// a converted spread is not cloned again; the array is not changed
 	fmt.Println(PassOn(rt.WidenList[any](arr)...))
 	joined := new(strings.Builder)
 //line vararg_spread_widen.kt:101:17
@@ -513,18 +513,18 @@ func main() {
 	}
 //line vararg_spread_widen.kt:101:5
 	fmt.Println(joined.String())
-//line vararg_spread_widen.kt:103:5
+	// a spread of the vararg's own Go type is the array as before
 	nums := []int{1, 2, 3}
 	fmt.Println(Sum(nums...))
 	anys := []any{4, nil}
 	fmt.Println(VaN(anys...))
-//line vararg_spread_widen.kt:108:5
+	// a spread mixed with elements, and in arrayOf
 	fmt.Println(VaN(append(append([]any{1}, rt.WidenList[any](arr)...), 2)...))
 	fmt.Println(VaN(append(rt.WidenList[any](arr), rt.WidenList[any](ints)...)...))
 	fmt.Println(VaT[any](append([]any{1}, rt.WidenList[any](arr)...)...))
 	all := append(rt.WidenList[any](arr), "s")
 	fmt.Println(VaN(all...))
-//line vararg_spread_widen.kt:114:5
+	// empty arrays
 	none := []*int{}
 	fmt.Println("[" + VaN(rt.WidenList[any](none)...) + "]")
 }

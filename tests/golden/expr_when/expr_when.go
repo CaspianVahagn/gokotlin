@@ -81,6 +81,7 @@ func Both(a bool, b bool) string {
 
 //line expr_when.kt:38:1
 func Label(n int) {
+	// statement position: no temporary
 //line expr_when.kt:41:9
 	if n < 0 {
 //line expr_when.kt:41:18

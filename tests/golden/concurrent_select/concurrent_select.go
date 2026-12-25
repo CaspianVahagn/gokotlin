@@ -103,11 +103,7 @@ func Scaled(ch chan string, n int) string {
 //line concurrent_select.kt:70:1
 func Ticks() int {
 	t := time.NewTicker(time.Millisecond * 1)
-	defer func() {
-//line concurrent_select.kt:72:15
-		t.Stop()
-//line concurrent_select.kt:72:11
-	}()
+	defer t.Stop()
 	n := 0
 	for n < 3 {
 		select {
@@ -145,13 +141,11 @@ func main() {
 	_t1 := context.Background()
 //line concurrent_select.kt:100:5
 	timed, stop := context.WithTimeout(_t1, time.Millisecond*5)
-	defer func() {
-//line concurrent_select.kt:101:13
-		stop()
-//line concurrent_select.kt:101:11
-	}()
+	defer stop()
 	select {
 	case <-timed.Done():
+		// P-131: the Go error value of a done context
+//line concurrent_select.kt:104:40
 		_t2 := rt.WrapError(timed.Err())
 //line concurrent_select.kt:104:47
 		var _t3 *string

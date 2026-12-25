@@ -335,6 +335,7 @@ func main() {
 	}).Open())
 	var n *int = nil
 	fmt.Println(Describe([]any{1, nil, rt.AnyOrNil(n), "s"}, "|"))
+	// argument evaluation order: left to right, the vararg elements in their place
 //line vararg_not_last.kt:109:5
 	next := Counter()
 	fmt.Println(Describe([]any{next(), next()}, "-"+strconv.Itoa(next())))

@@ -34,7 +34,7 @@ func Sum(input <-chan int) int {
 func main() {
 //line chan_basic.kt:13:1
 	defer rt.Uncaught()
-//line chan_basic.kt:15:5
+	// buffered: no receiver needed for the first sends
 	buffered := make(chan string, 2)
 	buffered <- "a"
 	buffered <- "b"
@@ -53,6 +53,7 @@ func main() {
 	open := _t2.Second
 	fmt.Println("[" + z + "] " + strconv.FormatBool(open))
 	fmt.Println("[" + <-buffered + "]")
+	// unbuffered: a producer goroutine, the range ends when it closes the channel
 //line chan_basic.kt:27:5
 	squares := make(chan int)
 	go func() {
@@ -61,6 +62,7 @@ func main() {
 //line chan_basic.kt:28:8
 	}()
 	fmt.Println(Sum(squares))
+	// a done channel carries no data
 //line chan_basic.kt:32:5
 	done := make(chan struct{})
 	results := make(chan int, 3)

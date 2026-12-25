@@ -24,7 +24,7 @@ type Stats struct {
 //line ptr_inline_param.kt:27:1
 func NewStats() *Stats {
 //line ptr_inline_param.kt:27:1
-	return &Stats{Hits: 0, Name: ""}
+	return &Stats{}
 }
 
 //line ptr_inline_param.kt:29:1
@@ -36,7 +36,7 @@ type Grid struct {
 //line ptr_inline_param.kt:29:11
 func NewGrid(cells *[]int64) *Grid {
 //line ptr_inline_param.kt:29:11
-	return &Grid{Cells: cells, Total: 0}
+	return &Grid{Cells: cells}
 }
 
 //line ptr_inline_param.kt:31:5

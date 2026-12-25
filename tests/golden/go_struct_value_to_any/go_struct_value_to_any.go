@@ -33,7 +33,7 @@ func Maybe(on bool) *slog.Attr {
 func main() {
 //line go_struct_value_to_any.kt:20:1
 	defer rt.Uncaught()
-//line go_struct_value_to_any.kt:22:5
+	// a handler without the time, so the output is the same on every run
 	opts := &slog.HandlerOptions{}
 	opts.ReplaceAttr = func(p0 []string, p1 slog.Attr) slog.Attr {
 //line go_struct_value_to_any.kt:23:10
@@ -50,22 +50,27 @@ func main() {
 	}
 //line go_struct_value_to_any.kt:24:5
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, opts)))
+	// the repro: a call result and a `val` given to slog's `...any`
 //line go_struct_value_to_any.kt:27:5
 	slog.Info("hello", slog.String("k", "v"))
-	a := rt.Ptr(slog.String("k2", "v2"))
-	slog.Info("again", *a)
-//line go_struct_value_to_any.kt:31:7
+	a := slog.String("k2", "v2")
+	slog.Info("again", a)
+	// the Kotlin variable is still the pointer: changing it is seen by the next use
 	a.Key = "k3"
-	slog.Info("changed", *a)
+	slog.Info("changed", a)
+	// fmt prints the value as Go does (`k=v`, not `&{...}` or an address)
 //line go_struct_value_to_any.kt:35:5
-	rt.Must(fmt.Println(*a, slog.String("x", "y")))
-	fmt.Println(fmt.Sprint(*a))
+	rt.Must(fmt.Println(a, slog.String("x", "y")))
+	fmt.Println(fmt.Sprint(a))
+	// a nullable struct: the value, or the nil interface for null
 //line go_struct_value_to_any.kt:39:5
 	rt.Must(fmt.Println(rt.StructValue[any](Maybe(true)), rt.StructValue[any](Maybe(false))))
+	// stored as `Any` first: an explicit cast, a `val`, a Kotlin `Any` parameter
 //line go_struct_value_to_any.kt:42:5
-	var held any = *a
-	slog.Info("as any", *a, held)
-	Show(*a)
+	var held any = a
+	slog.Info("as any", a, held)
+	Show(a)
+	// a `List<Any>` of structs, passed on as one value and spread into `...any`
 //line go_struct_value_to_any.kt:47:5
 	attrs := []any{slog.String("a", "1"), slog.String("b", "2")}
 	rt.Must(fmt.Println(attrs))
@@ -75,11 +80,12 @@ func main() {
 	more = append(more, "d")
 	more = append(more, 4)
 	slog.Info("mutable", append([]any{}, more...)...)
-//line go_struct_value_to_any.kt:56:5
+	// a `List<Attr>` as a `List<Any>`, and a spread array of structs
 	typed := []*slog.Attr{rt.Ptr(slog.String("e", "5"))}
 	widened := rt.WidenStructList[any](typed)
 	rt.Must(fmt.Println(widened))
 	slog.Info("spread", rt.WidenStructList[any]([]*slog.Attr{rt.Ptr(slog.String("f", "6")), rt.Ptr(slog.String("g", "7"))})...)
+	// a map of `Any` values, and a `() -> Attr` used as a `() -> Any`
 //line go_struct_value_to_any.kt:62:5
 	byName := map[string]any{}
 	byName["h"] = slog.String("h", "8")
@@ -95,12 +101,13 @@ func main() {
 	}
 //line go_struct_value_to_any.kt:67:5
 	rt.Must(fmt.Println(anyMaker()))
+	// Kotlin reads the values back as structs
 //line go_struct_value_to_any.kt:70:5
 	back := rt.AsStruct[slog.Attr](attrs[0], "go.log.slog.Attr")
 	_t1 := back.Key + "="
 //line go_struct_value_to_any.kt:71:5
 	fmt.Println(_t1 + back.Value.String())
-//line go_struct_value_to_any.kt:73:5
+	// and compares them by their contents: the list holds a copy of the struct (slog.Attr cannot be compared with Go's ==)
 	fmt.Println(rt.ListContains(attrs, *back))
 	for _, x := range more {
 //line go_struct_value_to_any.kt:74:25
@@ -109,7 +116,10 @@ func main() {
 			fmt.Println("attr " + _t2.Key)
 		}
 	}
+	// time.Time prints as Go prints it
+//line go_struct_value_to_any.kt:77:5
 	rt.Must(fmt.Println(rt.Ptr(time.Unix(0, 0).UTC())))
+	// a struct with pointer-receiver methods stays the pointer: `*bytes.Buffer` is the Stringer
 //line go_struct_value_to_any.kt:80:5
 	b := &bytes.Buffer{}
 	rt.Must(b.WriteString("buf"))

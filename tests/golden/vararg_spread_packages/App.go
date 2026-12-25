@@ -75,7 +75,7 @@ type Single struct {
 //line App.kt:8:1
 func NewSingle() *Single {
 //line App.kt:8:1
-	return &Single{done: false}
+	return &Single{}
 }
 
 //line App.kt:8:67

@@ -20,13 +20,13 @@ import java.io.File
 /**
  * P-125 (Q482). fir2ir's `ConstInliner` replaces every read of a `const val` by the value, so `db.exec(SCHEMA)` would print the SQL text a second time
  * next to the Go `const SCHEMA`. The folded constant is marked `wasInlined` and keeps the offsets of the read: this pass looks at the source text there, and
- * when it is the plain name of a top-level `const val` of the program (a String, Int, Long or Boolean one) with that very value, the read is put back
+ * when it is the plain name of a top-level `const val` of the program (a String, Int, Long, Boolean, Double or Float one; P-542) with that very value, the read is put back
  * as the property's getter call, which the backend prints as the Go constant's name. Anything else (a const in an annotation, in another const's
  * initializer, a qualified `Obj.NAME`, a name that is not unique) stays folded; the value is the same either way.
  */
 internal object ConstReferences {
     private val NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
-    private val TYPES = setOf("kotlin.String", "kotlin.Int", "kotlin.Long", "kotlin.Boolean")
+    private val TYPES = setOf("kotlin.String", "kotlin.Int", "kotlin.Long", "kotlin.Boolean", "kotlin.Double", "kotlin.Float")
 
     /** Never fails the build: whatever goes wrong (an unreadable source, a compiler without the `wasInlined` marker) leaves the constants folded, which is correct Go. */
     fun run(files: List<IrFile>) {

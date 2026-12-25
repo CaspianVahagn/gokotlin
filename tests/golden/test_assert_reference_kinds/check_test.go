@@ -185,11 +185,9 @@ func Values() {
 //line check_test.kt:71:23
 		_t1 := Gate()
 //line check_test.kt:71:23
-		_t2 := Gate()
+		if Gate() == _t1 {
 //line check_test.kt:71:23
-		if _t1 == _t2 {
-//line check_test.kt:71:23
-			panic(rt.NewAssertionError(rt.Ptr("illegal value:<"+rt.ToString(rt.IfaceOrNil[any](_t2))+">"), nil))
+			panic(rt.NewAssertionError(rt.Ptr("illegal value:<"+rt.ToString(rt.IfaceOrNil[any](_t1))+">"), nil))
 		}
 	}))
 //line check_test.kt:72:5
@@ -197,11 +195,9 @@ func Values() {
 //line check_test.kt:72:23
 		_t1 := Gate()
 //line check_test.kt:72:23
-		_t2 := Gate()
+		if Gate() == _t1 {
 //line check_test.kt:72:23
-		if _t1 == _t2 {
-//line check_test.kt:72:23
-			panic(rt.NewAssertionError(rt.Ptr("gates"+". Expected not same as <"+rt.ToString(rt.IfaceOrNil[any](_t2))+">."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("gates"+". Expected not same as <"+rt.ToString(rt.IfaceOrNil[any](_t1))+">."), nil))
 		}
 	}))
 }

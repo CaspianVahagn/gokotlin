@@ -70,7 +70,7 @@ type ListIt[T any] struct {
 //line template_var_switch_edges.kt:17:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line template_var_switch_edges.kt:17:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line template_var_switch_edges.kt:19:14
@@ -123,12 +123,10 @@ func NewCountdown(from int) *Countdown {
 
 //line template_var_switch_edges.kt:29:14
 func (c *Countdown) Iterator() rt.Iterator[int] {
-//line template_var_switch_edges.kt:29:54
-	_t1 := c.from
 //line template_var_switch_edges.kt:29:69
-	result := make([]int, 0, rt.RangeCap(_t1, 1, -1))
+	result := make([]int, 0, rt.RangeCap(c.from, 1, -1))
 //line template_var_switch_edges.kt:29:69
-	for element := _t1; element >= 1; element-- {
+	for element := c.from; element >= 1; element-- {
 //line template_var_switch_edges.kt:29:69
 		result = append(result, element)
 	}
@@ -232,7 +230,7 @@ func Boxed(x *int) string {
 func main() {
 //line template_var_switch_edges.kt:77:1
 	defer rt.Uncaught()
-//line template_var_switch_edges.kt:79:5
+	// 1: templates
 	mixed := map[string]any{"n": 1, "s": "x", "d": 1.5}
 	v := rt.NotNil(mixed["s"])
 	fmt.Println(rt.ToString(v))
@@ -248,6 +246,8 @@ func main() {
 //line template_var_switch_edges.kt:90:36
 		fmt.Println("<" + rt.ToString(x) + ">")
 	}
+	// 2: a var of type Iterable, its first value a list, then a class of the program, then another list
+//line template_var_switch_edges.kt:92:5
 	var it rt.Iterable[Shape] = rt.SliceIterable[Shape]([]Shape{NewSq(1), NewCircle(1)})
 	fmt.Println(Total(it))
 	it = rt.WidenIterable[Shape, *Sq](NewBag([]*Sq{NewSq(2)}))
@@ -276,7 +276,7 @@ func main() {
 	fmt.Println(rt.StrInt(_t2))
 	maybeIt = nil
 	fmt.Println(maybeIt == nil)
-//line template_var_switch_edges.kt:106:5
+	// 3: type switches on a subject smart cast to a final class
 	fmt.Println(Kind(NewSq(4)))
 	fmt.Println(Kind(NewCircle(1)))
 	fmt.Println(Inner(NewSq(1)))

@@ -125,14 +125,14 @@ internal class IrKit(private val ctx: GoktContext) {
             val v = e.symbol.owner
             (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) && !v.isAddressed
         }
-        is IrCall -> isOperator(e) && e.arguments.all { it != null && isStable(it) }
+        is IrCall -> isConstRead(e) || isOperator(e) && e.arguments.all { it != null && isStable(it) }
         else -> false
     }
 
     /** No side effect and no dependence on evaluation order relative to other pure expressions: constants, reads, primitive operators on those. */
     fun isPure(e: IrExpression): Boolean = when (e) {
         is IrConst, is IrGetValue, is IrGetEnumValue, is IrGetObjectValue -> true // an object is read, not run (S3-07: `Nil ->` in a when)
-        is IrCall -> isOperator(e) && e.arguments.all { it != null && isPure(it) }
+        is IrCall -> isConstRead(e) || isOperator(e) && e.arguments.all { it != null && isPure(it) }
         is IrTypeOperatorCall -> isPure(e.argument)
         is IrWhen -> (e.origin == IrStatementOrigin.ANDAND || e.origin == IrStatementOrigin.OROR) && e.branches.all { isPure(it.condition) && isPure(it.result) }
         else -> false
@@ -143,6 +143,9 @@ internal class IrKit(private val ctx: GoktContext) {
         return kind is CalleeKind.Operator || kind is CalleeKind.Primitive
     }
 }
+
+/** The read of a `const val` by its name (P-125): a Go constant, or for a NaN, an Infinity or -0.0 a variable that nothing writes. */
+internal fun isConstRead(e: IrExpression): Boolean = e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.let { it.isConst && it.getter === e.symbol.owner } == true
 
 /** A range expression in the shape `a..b`, `a until b` or `a..<b` (also `IntRange(a, b)`). [last] is exclusive for `until` / `..<`. */
 internal class SimpleRange(val first: IrExpression, val last: IrExpression, val exclusive: Boolean)

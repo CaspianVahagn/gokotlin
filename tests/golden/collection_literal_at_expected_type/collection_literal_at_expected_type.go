@@ -162,10 +162,11 @@ func Step(name string, v float64) float64 {
 func main() {
 //line collection_literal_at_expected_type.kt:33:1
 	defer rt.Uncaught()
-//line collection_literal_at_expected_type.kt:35:5
+	// the acceptance program
 	m := map[string]*float64{"a": rt.Ptr(1.5)}
 	fmt.Println(rt.StrDouble(m["a"]))
 	fmt.Println(rt.StrDouble(m["z"]))
+	// an argument, a result, a nullable expected type, a mutableMapOf seen as a Map, several entries evaluated in order
 //line collection_literal_at_expected_type.kt:40:5
 	fmt.Println(Show(map[string]*float64{"x": rt.Ptr(2.5)}))
 	_t1 := Made()["two"]
@@ -197,6 +198,7 @@ func main() {
 //line collection_literal_at_expected_type.kt:47:5
 	fmt.Println(Order)
 	fmt.Println(rt.StrDouble(ordered["a"]) + " " + rt.StrDouble(ordered["b"]) + " " + rt.StrDouble(ordered["c"]) + " " + strconv.Itoa(len(ordered)))
+	// values into Any / Any?: a box is its value
 //line collection_literal_at_expected_type.kt:51:5
 	d := rt.Ptr(6.5)
 	anyValues := map[string]any{"d": rt.AnyOrNil(d)}
@@ -204,6 +206,7 @@ func main() {
 	fmt.Println(rt.Is[float64](anyValues["d"]))
 	anyInts := map[string]any{"i": 1, "j": 2}
 	fmt.Println(Describe(anyInts["j"]))
+	// data class keys (key structs) and hashed keys at a wider value type
 //line collection_literal_at_expected_type.kt:59:5
 	points := map[PointKey]*float64{NewPoint(1, 2).AsKey(): rt.Ptr(7.5)}
 	fmt.Println(rt.StrDouble(points[NewPoint(1, 2).AsKey()]))
@@ -211,6 +214,7 @@ func main() {
 	hashed := rt.HashMapOf[[]int, *float64](rt.Entry[[]int, *float64]{Key: []int{1}, Value: rt.Ptr(8.5)})
 	fmt.Println(rt.StrDouble(hashed.GetRef([]int{1})))
 	fmt.Println(rt.StrDouble(hashed.GetRef([]int{2})))
+	// lists and sets
 //line collection_literal_at_expected_type.kt:67:5
 	l := []*float64{rt.Ptr(1.5), rt.Ptr(2.5)}
 	fmt.Println(rt.ToString(l))

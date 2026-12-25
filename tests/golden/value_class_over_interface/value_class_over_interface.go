@@ -508,6 +508,7 @@ func main() {
 	s := NewOut()
 	Shadowed(s)
 	fmt.Println(s.Sb.String())
+	// the wrapper as a value: members, equality, toString, nullable, collections, an interface it implements
 //line value_class_over_interface.kt:106:5
 	h := NewHtml(o)
 	h.Br()
@@ -546,7 +547,7 @@ func main() {
 	fmt.Println(w.T().Name)
 	fmt.Println(NewMaybeName(nil).OrDefault() + " " + NewMaybeName(rt.Ptr("ann")).OrDefault())
 	fmt.Println(NewMaybeName(nil).Equals(NewMaybeName(nil)))
-//line value_class_over_interface.kt:131:5
+	// equality of the property is Kotlin's equals (a data class inside): equal, as on the JVM
 	fmt.Println(NewAt(NewPoint(1, 2)).Equals(NewAt(NewPoint(1, 2))))
 	fmt.Println(NewAt(NewPoint(1, 2)).Describe())
 	fmt.Println(NewAt(NewPoint(1, 2)).String())
@@ -559,7 +560,7 @@ func main() {
 	fmt.Println(NewOuter(NewIds([]int{3})).Equals(NewOuter(NewIds([]int{3}))))
 	fmt.Println(NewNested(NewHtml(o)).Equals(NewNested(h)))
 	fmt.Println(NewNested(h).H().W() == o)
-//line value_class_over_interface.kt:144:5
+	// keys stored by hashCode / equals
 	fmt.Println(rt.HashSetOf[Html](NewHtml(o), h).Len())
 	fmt.Println(rt.StrInt(rt.HashMapOf[Html, int](rt.Entry[Html, int]{Key: h, Value: 1}).Lookup(NewHtml(o))))
 }

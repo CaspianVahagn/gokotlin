@@ -43,16 +43,16 @@ const K70 = 64
 const TEXT = "abc"
 
 //line constant_expressions.kt:17:7
-const DA = 0.1
+const DA float64 = 0.1
 
 //line constant_expressions.kt:18:7
-const DB = 0.2
+const DB float64 = 0.2
 
 //line constant_expressions.kt:19:7
-const DC = 0.3
+const DC float64 = 0.3
 
 //line constant_expressions.kt:20:7
-const DBIG = 1.0e300
+const DBIG float64 = 1.0e300
 
 //line constant_expressions.kt:21:7
 var INF = math.Inf(1)
@@ -86,20 +86,11 @@ var EdgeEntries = []Edge{EdgeFirst, EdgeSecond}
 //line constant_expressions.kt:28:1
 var edgeNames = [...]string{"FIRST", "SECOND"}
 
-//line constant_expressions.kt:28:83
-var edgeSecondV, edgeSecondB = func() (int64, int8) {
-//line constant_expressions.kt:28:84
-	_t1 := int64(9223372036854775807)
-//line constant_expressions.kt:28:83
-	return _t1, int8(-56)
-//line constant_expressions.kt:28:83
-}()
-
 //line constant_expressions.kt:28:17
-var edgeV = [...]int64{int64(-9223372036854775808), edgeSecondV}
+var edgeV = [...]int64{int64(-9223372036854775808), int64(9223372036854775807)}
 
 //line constant_expressions.kt:28:40
-var edgeB = [...]int8{int8(-56), edgeSecondB}
+var edgeB = [...]int8{int8(-56), int8(-56)}
 
 //line constant_expressions.kt:28:1
 func (e Edge) String() string {
@@ -414,16 +405,16 @@ func Shifts() {
 
 //line constant_expressions.kt:119:1
 func Floating() {
-	fmt.Println(rt.FormatDouble(0.30000000000000004))
-	fmt.Println(0.30000000000000004 == 0.3)
-	fmt.Println(rt.FormatDouble(0.30000000000000004 + 0.3))
-	fmt.Println(rt.FormatDouble(math.Inf(1) / 1.0e300))
+	fmt.Println(rt.FormatDouble(DA + DB))
+	fmt.Println(DA+DB == DC)
+	fmt.Println(rt.FormatDouble(DA + DB + DC))
+	fmt.Println(rt.FormatDouble(math.Inf(1) / DBIG))
 	fmt.Println(rt.FormatFloat(float32(math.Inf(1))))
 	fmt.Println(rt.FormatFloat(float32(math.Inf(1))))
 	fmt.Println(rt.DoubleToLong(math.Inf(1)))
-	fmt.Println("Infinity NaN -0.0 " + strconv.FormatBool(math.Inf(1) > 1.0) + " " + rt.FormatDouble(1.0/math.Copysign(0, -1)))
+	fmt.Println(rt.FormatDouble(INF) + " " + rt.FormatDouble(NAN) + " " + rt.FormatDouble(NEGATIVE_ZERO) + " " + strconv.FormatBool(INF > 1.0) + " " + rt.FormatDouble(1.0/NEGATIVE_ZERO))
 	fmt.Println(rt.FormatDouble(math.Copysign(0, -1)))
-	fmt.Println(rt.FormatFloat(1.5 * 2))
+	fmt.Println(rt.FormatFloat(FA * 2))
 }
 
 //line constant_expressions.kt:132:1
@@ -481,59 +472,37 @@ func Labels() {
 	fmt.Println(rt.ToString(map[int]string{1: "b"}))
 	fmt.Println(rt.ToString(map[int]struct{}{1: {}, 2: {}}))
 	fmt.Println(len(map[Edge]int{EdgeFirst: 2}))
-	_t4 := MIN
-//line constant_expressions.kt:141:25
-	_t5 := int64(-9223372036854775808)
-//line constant_expressions.kt:141:5
-	fmt.Println(two >= _t4 && two <= _t5)
+	fmt.Println(two >= MIN && two <= int64(-9223372036854775808))
 }
 
 //line constant_expressions.kt:144:1
 func Ranges() {
 	n := 0
-	_t1 := MAX - 1
-//line constant_expressions.kt:146:24
-	_t2 := MAX
-//line constant_expressions.kt:146:5
-	for i, _t3 := _t1, _t1 <= _t2; _t3; i, _t3 = i+1, i < 9223372036854775807 {
+	for i, _t1 := MAX-1, true; _t1; i, _t1 = i+1, i < 9223372036854775807 {
 //line constant_expressions.kt:146:29
 		n++
 	}
 //line constant_expressions.kt:147:5
 	fmt.Println(n)
-	_t4 := MIN + 2
-//line constant_expressions.kt:148:30
-	_t5 := MIN
-//line constant_expressions.kt:148:5
-	for i, _t6 := _t4, _t4 >= _t5; _t6; i, _t6 = i-1, i > -9223372036854775808 {
+	for i, _t2 := MIN+2, true; _t2; i, _t2 = i-1, i > -9223372036854775808 {
 //line constant_expressions.kt:148:35
 		n++
 	}
 //line constant_expressions.kt:149:5
 	fmt.Println(n)
-	_t7 := MAX - 5
-//line constant_expressions.kt:150:24
-	_t8 := MAX
-//line constant_expressions.kt:150:5
-	for i, _t9 := _t7, _t7 <= _t8; _t9; i, _t9 = i+2, i <= 9223372036854775805 {
+	for i, _t3 := MAX-5, true; _t3; i, _t3 = i+2, i <= 9223372036854775805 {
 //line constant_expressions.kt:150:37
 		n++
 	}
 //line constant_expressions.kt:151:5
 	fmt.Println(n)
-	_t10 := MIN
-//line constant_expressions.kt:152:5
-	for i := int64(0); i < _t10; i++ {
+	for i := int64(0); i < MIN; i++ {
 //line constant_expressions.kt:152:29
 		n++
 	}
 //line constant_expressions.kt:153:5
 	fmt.Println(n)
-	_t11 := MAX - 1
-//line constant_expressions.kt:154:15
-	_t12 := MAX
-//line constant_expressions.kt:154:20
-	for it, _t13 := _t11, _t11 <= _t12; _t13; it, _t13 = it+1, it < 9223372036854775807 {
+	for it, _t4 := MAX-1, true; _t4; it, _t4 = it+1, it < 9223372036854775807 {
 //line constant_expressions.kt:154:30
 		n++
 	}
@@ -630,10 +599,8 @@ func Bounds() {
 		_t1 := NEG
 //line constant_expressions.kt:181:31
 		result := make([]int, _t1)
-//line constant_expressions.kt:181:37
-		_t2 := NEG
 //line constant_expressions.kt:181:31
-		for it := 0; it < _t2; it++ {
+		for it := 0; it < NEG; it++ {
 //line constant_expressions.kt:181:31
 			result[it] = 0
 		}

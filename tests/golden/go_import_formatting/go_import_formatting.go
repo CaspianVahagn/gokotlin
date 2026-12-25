@@ -33,6 +33,6 @@ func main() {
 	fmt.Println(hex.EncodeToString(rt.Bytes(append([]int8{}, rt.Int8s(buf.Bytes())[0:2]...))))
 	fmt.Println(strconv.Quote("indented"))
 	fmt.Println(filepath.Ext("two/on/one.line"))
-//line go_import_formatting.kt:26:5
+	// a qualified name over several lines binds its package too
 	fmt.Println(path.Base("/a/b/c.txt"))
 }

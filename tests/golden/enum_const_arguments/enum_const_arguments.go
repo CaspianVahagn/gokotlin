@@ -55,7 +55,7 @@ var IdEntries = []Id{IdFormat, IdExpiry, IdTopic}
 var idNames = [...]string{"FORMAT", "EXPIRY", "TOPIC"}
 
 //line enum_const_arguments.kt:16:15
-var idCode = [...]int{1, 2, 35}
+var idCode = [...]int{0x01, 0x02, 0x23}
 
 //line enum_const_arguments.kt:16:30
 var idPackets = [...]int{PUBLISH | WILL, PUBLISH, WILL<<4 + PUBLISH*3 - 1}

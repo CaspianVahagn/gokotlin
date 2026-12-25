@@ -269,31 +269,31 @@ func main() {
 	c := MaybeCircle(0)
 	d := MaybeCircle(1)
 	l := MaybeLong(4)
-//line vararg_any_box.kt:45:5
+	// the ticket's forms
 	fmt.Println(VaN(rt.AnyOrNil(n), 1))
 	fmt.Println(VaN(rt.AnyOrNil(none), 1))
 	fmt.Println(fmt.Sprint(rt.AnyOrNil(n)))
-//line vararg_any_box.kt:49:5
+	// a nullable class reference, a null literal, a Long box
 	fmt.Println(VaN(rt.IfaceOrNil[any](c), rt.IfaceOrNil[any](d), nil, rt.AnyOrNil(l)))
 	fmt.Println(Labelled("x", rt.AnyOrNil(n), rt.AnyOrNil(none)))
-//line vararg_any_box.kt:52:5
+	// an `Int` and a box given to `vararg xs: Int?`; a nullable class to `vararg xs: Shape?`
 	fmt.Println(VaInts(rt.Ptr(1), n, none))
 	fmt.Println(VaShapes(rt.IfaceOrNil[Shape](c), rt.IfaceOrNil[Shape](d)))
-//line vararg_any_box.kt:55:5
+	// a generic vararg: the element type is the type argument
 	fmt.Println(VaT[*int](n, none, rt.Ptr(2)))
 	fmt.Println(VaT[any](rt.AnyOrNil(n), rt.AnyOrNil(none), rt.IfaceOrNil[any](c), 7))
-//line vararg_any_box.kt:58:5
+	// a spread mixed with elements (the slice path, unchanged)
 	arr := []any{5}
 	fmt.Println(VaN(append(append([]any{rt.AnyOrNil(n)}, arr...), rt.AnyOrNil(none))...))
-//line vararg_any_box.kt:61:5
+	// a spread alone keeps the array
 	fmt.Println(VaN(arr...))
-//line vararg_any_box.kt:63:5
+	// each element is evaluated once, in order
 	fmt.Println(VaN(rt.AnyOrNil(Counted(1)), rt.AnyOrNil(Counted(0)), rt.AnyOrNil(Counted(2))) + " calls=" + strconv.Itoa(Calls))
-//line vararg_any_box.kt:65:5
+	// a Go `...any`
 	fmt.Println(fmt.Sprint(rt.AnyOrNil(none)))
 	fmt.Println(fmt.Sprint(rt.AnyOrNil(n), " ", 1))
 	fmt.Println(fmt.Sprintf("%v %v %v %T %T", rt.AnyOrNil(n), rt.AnyOrNil(none), int64(3), int64(3), rt.AnyOrNil(l)))
 	fmt.Println(fmt.Sprint(rt.IfaceOrNil[any](c), " ", d == nil))
-//line vararg_any_box.kt:70:5
+	// a non-null value stays as it is
 	fmt.Println(Va(rt.Deref(n), 2))
 }

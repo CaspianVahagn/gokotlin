@@ -237,7 +237,7 @@ func main() {
 //line function_collection_adapters.kt:50:30
 		return doubles
 	})()))
-//line function_collection_adapters.kt:53:5
+	// nullable results: null stays null, a list stays the list
 	var absent *[]int = nil
 	fmt.Println(rt.ToStringNull(NullableMl(func() *[]int {
 //line function_collection_adapters.kt:54:32
@@ -276,7 +276,7 @@ func main() {
 //line function_collection_adapters.kt:61:46
 		return backing
 	})()))
-//line function_collection_adapters.kt:64:5
+	// parameters: the adapter converts the argument it is called with
 	size := Param(func(it []int) int {
 //line function_collection_adapters.kt:64:31
 		return len(it)
@@ -290,6 +290,7 @@ func main() {
 //line function_collection_adapters.kt:67:5
 	fmt.Println(area([]*Sq{NewSq(2), NewSq(2)}))
 	fmt.Println(area([]*Sq{}))
+	// a function result that is itself a function with a collection result
 //line function_collection_adapters.kt:71:5
 	fmt.Println(rt.ToString(Nested(func() func() *[]int {
 //line function_collection_adapters.kt:71:33
@@ -298,6 +299,8 @@ func main() {
 			return backing
 		}
 	})()()))
+	// single values: a nullable MutableList as a nullable Iterable is the view rt.PtrIterable (P-215), nil for null
+//line function_collection_adapters.kt:74:5
 	var noList *[]int
 //line function_collection_adapters.kt:74:41
 	if len(*backing) > 10 {
@@ -316,6 +319,7 @@ func main() {
 //line function_collection_adapters.kt:78:5
 	someIterable := rt.PtrIterable[int](someList)
 	fmt.Println(Ints(someIterable))
+	// a set of a wider element type is a copy into a set of the target type, `map<Sq, Shape> { it }.toSet()` (the P-201 diagnostic of `Set<Sq>` as `Set<Shape>` says so)
 //line function_collection_adapters.kt:82:5
 	sqs := map[*Sq]struct{}{NewSq(3): {}, NewSq(4): {}}
 	result := make([]Shape, 0, len(sqs))
@@ -341,6 +345,7 @@ func main() {
 	}
 //line function_collection_adapters.kt:85:5
 	fmt.Println(total_1)
+	// each call of the adapter calls the function again
 //line function_collection_adapters.kt:88:5
 	calls := 0
 	counted := Ml(func() *[]int {

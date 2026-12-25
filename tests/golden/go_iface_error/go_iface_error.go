@@ -19,7 +19,7 @@ type Failing struct {
 //line go_iface_error.kt:7:14
 func NewFailing(limit int) *Failing {
 //line go_iface_error.kt:7:14
-	return &Failing{limit: limit, Written: 0}
+	return &Failing{limit: limit}
 }
 
 //line go_iface_error.kt:10:14
@@ -68,6 +68,7 @@ func main() {
 	defer rt.Uncaught()
 	w := NewFailing(10)
 	fmt.Println(rt.Must(io.WriteString(w, "12345")))
+	// Go returned the error of the member, as a Result: no exception, no panic
 //line go_iface_error.kt:26:5
 	r := rt.ResultOf(fmt.Fprintf(w, "%s", "too long a text"))
 	fmt.Println(r.IsFailure())
@@ -86,6 +87,7 @@ func main() {
 	}
 //line go_iface_error.kt:28:5
 	fmt.Println(rt.StrString(_t2))
+	// thrown again, as the exception it was
 //line go_iface_error.kt:31:5
 	func() {
 //line go_iface_error.kt:31:5
@@ -109,6 +111,7 @@ func main() {
 	}()
 //line go_iface_error.kt:36:5
 	fmt.Println(w.Written)
+	// an error-only method: Unit, thrown
 //line go_iface_error.kt:39:5
 	var closer io.Closer = w
 	defer func() {

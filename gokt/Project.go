@@ -461,6 +461,8 @@ func PinnedVersion(root string) *string {
 //line ../../../src/main/kotlin/Project.kt:189:22
 		return rt.Ptr(*own)
 	}
+	// a project of a workspace applies the plugin without a version: the root of the build declares it (P-169)
+//line ../../../src/main/kotlin/Project.kt:191:5
 	build := GradleRootFor(root)
 	if build == root {
 //line ../../../src/main/kotlin/Project.kt:192:31
@@ -556,6 +558,8 @@ func MavenVersionOf(pin string) string {
 //line ../../../src/main/kotlin/Project.kt:222:33
 		return bare
 	}
+	// the version of this build is exact, whatever its number: a tree that is not bumped yet (`0.12.0-alpha` as built, JitPack has `v0.12.0-alpha`) pins and runs itself
+//line ../../../src/main/kotlin/Project.kt:224:30
 	text_1 := GOKT_VERSION
 //line ../../../src/main/kotlin/Project.kt:224:30
 	var _t1 string
@@ -595,7 +599,8 @@ var GOKT_GO_VERSION = GoVersionOf(GOKT_VERSION)
 
 // The version the commands of this directory use: the one the project pins, else the version of this `gokt`.
 func VersionFor(cwd string) string {
-//line ../../../src/main/kotlin/Project.kt:238:16
+	// a project without a go.mod (P-178) still pins its version: the JVM compiler of that version says what is wrong
+	// the root of a workspace pins the version of all its projects (P-172)
 	_t1 := FindProjectDir(cwd)
 //line ../../../src/main/kotlin/Project.kt:238:16
 	var _t2 *string

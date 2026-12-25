@@ -23,10 +23,11 @@ func main() {
 	fmt.Println(int(mode | fs.ModeDir))
 	fmt.Println(int(mode & fs.ModePerm))
 	fmt.Println(int(mode ^ fs.ModePerm))
-	fmt.Println(int(^mode) & 255)
+	fmt.Println(int(^mode) & 0xFF)
 	one := time.Duration(1)
 	fmt.Println(int64(one << 4))
 	fmt.Println(int64(time.Duration(256) >> 2))
+	// P-78: equality and `when` on the value
 //line go_named_int_ops.kt:23:5
 	fmt.Println(d == time.Second*3)
 	fmt.Println(d != time.Second)

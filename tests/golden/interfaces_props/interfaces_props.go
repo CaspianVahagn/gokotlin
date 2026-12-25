@@ -94,7 +94,7 @@ type Named struct {
 //line interfaces_props.kt:12:12
 func NewNamed(n string) *Named {
 //line interfaces_props.kt:12:12
-	return &Named{N: n, count: 0}
+	return &Named{N: n}
 }
 
 //line interfaces_props.kt:13:14

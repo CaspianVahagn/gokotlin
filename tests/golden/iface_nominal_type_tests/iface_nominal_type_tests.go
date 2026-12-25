@@ -574,7 +574,7 @@ func main() {
 //line iface_nominal_type_tests.kt:152:23
 		fmt.Println(Kind(v))
 	}
-//line iface_nominal_type_tests.kt:155:5
+	// the cases of the ticket: an object : BufWriter is no Deep, a Go *strings.Builder no S
 	fmt.Println(rt.Is[Deep](anon))
 	fmt.Println(rt.Is[BufWriter](anon))
 	_, _t1 := go_.(S)
@@ -587,6 +587,7 @@ func main() {
 	_, _t3 := go_.(S)
 //line iface_nominal_type_tests.kt:160:5
 	fmt.Println(!_t3)
+	// identical members, no relation
 //line iface_nominal_type_tests.kt:163:5
 	var dog any = NewDog()
 	var plain any = NewPlain()
@@ -608,6 +609,7 @@ func main() {
 	fmt.Println(rt.Is[Named](newSecret()))
 	fmt.Println(rt.Is[hidden](NewDog()))
 	fmt.Println(rt.Is[hidden](newSecret()))
+	// positive: through a subinterface, a subclass, an object, a value class, a companion, a delegate, an enum
 //line iface_nominal_type_tests.kt:175:77
 	holds := true
 //line iface_nominal_type_tests.kt:175:77
@@ -653,6 +655,7 @@ func main() {
 	}
 //line iface_nominal_type_tests.kt:180:5
 	fmt.Println(len(result_1))
+	// as?: null for what is not an instance
 //line iface_nominal_type_tests.kt:183:14
 	_t14, _ := plain.(Named)
 //line iface_nominal_type_tests.kt:183:32
@@ -678,6 +681,7 @@ func main() {
 //line iface_nominal_type_tests.kt:185:5
 	fmt.Println(_t18 == nil)
 	fmt.Println(rt.AsOrNil[Deep](anon) == nil)
+	// as: the ClassCastException of Kotlin
 //line iface_nominal_type_tests.kt:189:5
 	func() {
 //line iface_nominal_type_tests.kt:189:5
@@ -764,6 +768,7 @@ func main() {
 	}
 //line iface_nominal_type_tests.kt:204:5
 	fmt.Println(_t26.Label())
+	// a smart cast after the test reads the member
 //line iface_nominal_type_tests.kt:207:5
 	for _, v := range []any{dog.(Named), plain, NewTag()} {
 //line iface_nominal_type_tests.kt:207:51

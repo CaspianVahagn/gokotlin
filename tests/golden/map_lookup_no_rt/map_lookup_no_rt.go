@@ -33,6 +33,8 @@ func main() {
 //line map_lookup_no_rt.kt:9:53
 		fmt.Println("fig is not a name")
 	}
+	// a local named `ok` is not hidden by the flag of the test
+//line map_lookup_no_rt.kt:11:5
 	_, ok := stock["apple"]
 	if _, ok_1 := names["plum"]; !ok_1 {
 //line map_lookup_no_rt.kt:12:34
@@ -83,13 +85,11 @@ func main() {
 	}
 //line map_lookup_no_rt.kt:22:5
 	fmt.Println(rt.ToString(result_1))
-	_t2 := []int{2, 1, 2}
-//line map_lookup_no_rt.kt:23:29
 	seen := map[int]struct{}{}
 //line map_lookup_no_rt.kt:23:29
 	result_2 := []int{}
 //line map_lookup_no_rt.kt:23:29
-	for _, element := range _t2 {
+	for _, element := range []int{2, 1, 2} {
 //line map_lookup_no_rt.kt:23:29
 		if _, ok_1 := seen[element]; !ok_1 {
 //line map_lookup_no_rt.kt:23:29

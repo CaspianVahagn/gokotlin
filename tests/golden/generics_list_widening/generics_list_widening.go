@@ -149,7 +149,7 @@ func main() {
 	fmt.Println(Total(mixed))
 	m := []*Circle{NewCircle(1)}
 	fmt.Println(Total(rt.WidenList[Shape](m)))
-//line generics_list_widening.kt:48:5
+	// the copy is a snapshot: the source MutableList changes later, the copy does not
 	snap := rt.WidenList[Shape](m)
 	m = append(m, NewCircle(5))
 	fmt.Println(len(snap))

@@ -196,6 +196,8 @@ func parseTaskLine(line string) []*ListedTask {
 			i++
 			continue
 		}
+		// lookups only
+//line ../../../src/main/kotlin/GradleTasks.kt:60:9
 		members := map[string]string{}
 		i++
 		for i < len(line) && strutil.CharAt(line, i) != '}' {
@@ -495,7 +497,7 @@ func TaskFingerprint(root string) string {
 //line ../../../src/main/kotlin/GradleTasks.kt:140:124
 		sb.WriteRune('\n')
 	}
-//line ../../../src/main/kotlin/GradleTasks.kt:143:5
+	// the root of a build lists the tasks of its projects too (P-172): their build files count
 	for _, p := range IncludedProjects(root) {
 		for _, rel := range []string{"build.gradle.kts", "build.gradle", "gokt.yaml"} {
 			_t3 := rt.ResultOf(os.Stat(filepath.Join(root, p, rel)))
@@ -691,7 +693,7 @@ func FetchTasks(root string, self string, gradle func([]string) *string) *TaskLi
 //line ../../../src/main/kotlin/GradleTasks.kt:215:9
 	if result == nil {
 		text := gradle([]string{"-q", "--console=plain", "tasks", "--all"})
-//line ../../../src/main/kotlin/GradleTasks.kt:218:22
+		// the root of a build lists the tasks of its projects as `app-a:goktRun`: named by path like the goktTasks ones (P-172)
 		if text == nil {
 //line ../../../src/main/kotlin/GradleTasks.kt:218:36
 			result = NewTaskList([]*GradleTask{}, "gradlew failed")

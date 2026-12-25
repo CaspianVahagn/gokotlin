@@ -28,7 +28,7 @@ type Counter struct {
 //line default_tostring.kt:3:1
 func NewCounter() *Counter {
 //line default_tostring.kt:3:1
-	return &Counter{N: 0}
+	return &Counter{}
 }
 
 //line default_tostring.kt:7:1

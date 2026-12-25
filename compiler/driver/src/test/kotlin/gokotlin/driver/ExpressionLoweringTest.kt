@@ -53,7 +53,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `earlier impure operand is spilled before a hoisted if, pure ones are not`(@TempDir dir: Path) {
-        val code = go(dir, "private fun a(): Int = 1\nprivate fun g(x: Int, y: Int): Int = x + y\nprivate fun f(c: Boolean, k: Int): Int {\n    val p = g(k, if (c) 1 else 2)\n    return g(a(), if (c) 1 else 2) + p\n}\n")
+        val code = go(dir, "private var n = 0\nprivate fun a(): Int = ++n\nprivate fun g(x: Int, y: Int): Int = x + y\nprivate fun f(c: Boolean, k: Int): Int {\n    val p = g(k, if (c) 1 else 2)\n    return g(a(), if (c) 1 else 2) + p\n}\n")
         val f = body(code, "f")
         assertTrue("g(k, _t1)" in f, f)
         assertTrue("_t2 := a()" in f && "g(_t2, _t3)" in f, f)

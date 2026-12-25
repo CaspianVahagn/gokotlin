@@ -332,7 +332,7 @@ loop5:
 	fmt.Println(_t11 + FirstOr(xs, _t12))
 	fmt.Println(strconv.Itoa(LevelLow.N()) + " " + strconv.Itoa(LevelHigh.N()))
 	fmt.Println(NewStock().V + NewStock().W)
-//line default_arg_inline.kt:49:5
+	// a local function, a lambda, a `when` subject
 	negatives := func(ys []int, n int) int {
 //line default_arg_inline.kt:49:67
 		return n

@@ -249,7 +249,7 @@ func main() {
 //line coerce_range.kt:37:14
 		fmt.Println(_t1)
 	})
-//line coerce_range.kt:40:15
+	// equal limits
 	rt.CheckRange(five, five)
 //line coerce_range.kt:40:15
 	var _t1 int
@@ -328,6 +328,7 @@ func main() {
 	}
 //line coerce_range.kt:43:5
 	fmt.Println(_t11.String())
+	// computed limits in order, each argument once and in Kotlin's order
 //line coerce_range.kt:46:26
 	_t12 := step("v", 9)
 //line coerce_range.kt:46:26
@@ -380,6 +381,7 @@ func main() {
 	})
 //line coerce_range.kt:50:5
 	fmt.Println(trace)
+	// the usual mistake: the last index of an empty list
 //line coerce_range.kt:53:5
 	empty := []int{}
 	caught(func() {
@@ -400,7 +402,7 @@ func main() {
 //line coerce_range.kt:54:14
 		fmt.Println(_t2)
 	})
-//line coerce_range.kt:57:5
+	// constant limits: no check in the right order, an exception in the wrong one
 	fmt.Println(10)
 	var _t16 int64 = -3
 //line coerce_range.kt:58:19
@@ -501,7 +503,7 @@ func main() {
 //line coerce_range.kt:64:14
 		fmt.Println(_t1)
 	})
-//line coerce_range.kt:67:5
+	// a NaN limit is above nothing: no exception
 	zero := 0.0
 	nan := zero / zero
 	rt.CheckRange(nan, 3.0)

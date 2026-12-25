@@ -198,14 +198,14 @@ func UserGenerics() string {
 	AddTo[any](xs, float32(2.5))
 	AddTo[any](xs, c)
 	AddTo[any](xs, l+1)
-//line generic_any_typed_argument.kt:72:5
+	// Go's defaults and agreeing arguments: no type arguments needed
 	AddTo(xs, 3)
 	AddTo(xs, "s")
 	ints := &[]int{}
 	AddTo(ints, 3)
 	ls := &[]int64{}
 	AddTo(ls, l)
-//line generic_any_typed_argument.kt:79:5
+	// an interface element: a `*Circle` is no `Shape` to Go's inference
 	shapes := &[]Shape{}
 	AddTo[Shape](shapes, c)
 	ns := &[]any{}
@@ -270,7 +270,7 @@ func MoreGenerics() string {
 	})
 //line generic_any_typed_argument.kt:102:5
 	o := OrNull[any](xs, rt.Some[any](l))
-//line generic_any_typed_argument.kt:104:5
+	// a nullable value is converted to the interface on the way (`rt.AnyOrNil`, `rt.IfaceOrNil[Shape]`): Go infers, no type arguments
 	var maybe *int64
 //line generic_any_typed_argument.kt:104:28
 	if len(*xs) <= 100 {

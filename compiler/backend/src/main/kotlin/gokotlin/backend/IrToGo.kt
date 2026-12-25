@@ -60,6 +60,7 @@ import gokotlin.backend.codegen.Operators
 import gokotlin.backend.codegen.Templates
 import gokotlin.backend.codegen.StdlibMembers
 import gokotlin.backend.codegen.LocalClassUses
+import gokotlin.frontend.spelling
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -492,7 +493,7 @@ class IrToGo(
         private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
         private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
         private val imports = ImportRegistry(names.packageNamesFor(file))
-        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys; it.baseReadClasses = baseReads; it.closedWorld = closedWorld }
+        private val classes = ClassCodegen(this, names).also { it.referencedInline = referencedInline; it.erasedClasses = erased; it.keyClasses = keys; it.baseReadClasses = baseReads; it.closedWorld = closedWorld }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
@@ -557,7 +558,8 @@ class IrToGo(
             // P-348: the box of an `rt.Opt[X]` read goes where the use reads the Opt itself (before the imports: a rewrite may drop the last use of rt)
             if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT), optWrappers, splitOptReads, optBoxes).let { decls.clear(); decls.addAll(it) }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
-            val named = imports.toImports(Qualifiers.used(decls))
+            val tidy = GoTidy.decls(decls, imports.use(Templates.RT)) // before the imports as well: it may drop the last use of rt
+            val named = imports.toImports(Qualifiers.used(tidy))
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
             // a String or ByteArray `//go:embed` needs `import _ "embed"`
             val embedImport = if (embedBlank && named.none { it.path == "embed" }) listOf(GoImport("embed", "_")) else emptyList()
@@ -575,7 +577,8 @@ class IrToGo(
                     else -> BuildConstraint.problem(expr)?.let { problem(a, "@GoBuild(\"$expr\"): $it"); null } ?: expr.trim()
                 }
             }.let { if (it.size > 1) { problem(file.annotations.first { a -> a.type.classFqName?.asString() == "gokotlin.GoBuild" }, "@GoBuild twice on one file (combine the expressions with &&)"); null } else it.singleOrNull() }
-            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, GoTidy.decls(decls), SourcePos(file.fileEntry.name, 1, 1), test = isTest, buildConstraint = build)
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, tidy, SourcePos(file.fileEntry.name, 1, 1), test = isTest, buildConstraint = build,
+                comments = sourceForms.comments(file.fileEntry.name).map { GoComment(it.text, it.target, it.owner) })
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -747,14 +750,18 @@ class IrToGo(
             if (fixed.isZeroValue(initExpr)) { decls += VarDecl(name, type, pos = pos(p), doc = doc(p)); return }
             // P-348: `var cached: Segment? = null` is the zero `rt.Opt[Segment]`
             if (optDecl(field) && initExpr is IrConst && initExpr.value == null) { decls += VarDecl(name, type, pos = pos(p), doc = doc(p)); return }
-            val folded = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprInto(initExpr, field)
+            val folded = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else {
+                // P-543: the literals in it are read as those of a function (`_ = x` only behind a local that nothing reads)
+                reads = readsOf(field.initializer!!)
+                exprInto(initExpr, field)
+            }
             if (folded == null) return
             // P-247: a `const val` as written (`1 << 10`), when Go gives that the value of the constant
             val source = if (p.isConst && initExpr is IrConst) constSource(p, initExpr) else null
             val init = source ?: folded
             // P-217: a property is declared at its type by the rule of a local; a constant as written has its type unless it is Go's default (a reference to an
             // untyped `Int` constant does not make a `Long` one `int64`)
-            val natural = !needsDeclaredType(field.type, p.isVar, goValueType(initExpr)) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || (source == null && GoTyping.isTyped(init)))
+            val natural = !(p.isConst && initExpr is IrConst && initExpr.value is Double && GoConstants.isTyped(initExpr)) && !needsDeclaredType(field.type, p.isVar, goValueType(initExpr)) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || (source == null && GoTyping.isTyped(init)))
             val goType = if (natural) null else type
             // P-479: -0.0, an Infinity and a NaN are calls in Go, so the `const val` of one is a variable
             decls += if (p.isConst && initExpr is IrConst && (initExpr.value !is Number || GoConstants.of(initExpr) != null)) ConstDecl(name, init, type = goType, pos = pos(p), doc = doc(p))
@@ -1616,7 +1623,11 @@ class IrToGo(
         /** P-362: the locals whose read a folded type test took (`x is T` that the static types decide, see [readVisitor]); filled by [readsOf]. */
         private val foldedValues = HashSet<IrSymbol>()
 
+        /** The body of the function or initializer being generated, literals included: what [readsOf] was asked for last. */
+        private var root: IrElement? = null
+
         private fun readsOf(body: IrElement): Set<IrSymbol> {
+            root = body
             assignedValues.clear()
             assignedFields.clear()
             foldedValues.clear()
@@ -4742,15 +4753,27 @@ class IrToGo(
             val b = block(t.finallyExpression!!)
             // P-291 (X8): a call whose results the block drops (`_ = rows.Close()`, the `fResult` twin or a Go error caught and ignored) is deferred as it is: a
             // deferred call's results are dropped too
+            val call = plainCall(b)
+            // the arguments of a package function (P-291, `defer os.RemoveAll(dir)`) are names and literals that TryShapes found stable
+            if (call != null && call.fn is Selector && call.args.all { it is Ident || it is BasicLit } && shapes.deferredCall(t) != null) return Defer(call, p)
+            return Defer(Call(FuncLit(Signature(), b, p), pos = p), p)
+        }
+
+        /** The one call that is the block [b] (`x.f(a)`, or `_ = x.f(a)`), when nothing but that call would run at a `defer` of it: its function, receiver and arguments are names, fields and literals. */
+        private fun plainCall(b: Block): Call? {
             val call = when (val only = b.stmts.singleOrNull()) {
                 is ExprStmt -> only.expr as? Call
                 is Assign -> (only.rhs.singleOrNull() as? Call)?.takeIf { only.op == "=" && only.lhs.all { (it as? Ident)?.name == "_" } }
                 else -> null
+            } ?: return null
+            fun plain(e: GoExpr): Boolean = when (e) {
+                is Ident, is BasicLit -> true
+                is Selector -> plain(e.x)
+                is Paren -> plain(e.x)
+                is Binary -> plain(e.l) && plain(e.r)
+                else -> false
             }
-            val fn = call?.fn as? Selector
-            // the arguments of a package function (P-291, `defer os.RemoveAll(dir)`) are names and literals that TryShapes found stable
-            if (call != null && fn?.x is Ident && call.targs.isEmpty() && call.args.all { it is Ident || it is BasicLit } && shapes.deferredCall(t) != null) return Defer(call, p)
-            return Defer(Call(FuncLit(Signature(), b, p), pos = p), p)
+            return call.takeIf { it.targs.isEmpty() && (it.fn is Ident || it.fn is Selector) && plain(it.fn) && it.args.all(::plain) }
         }
 
         /**
@@ -4958,8 +4981,9 @@ class IrToGo(
             val v = c.value
             // P-07: an unsigned literal is the constant of the signed type of its width (`200u` is the Byte -56): its bits as the unsigned number
             if (v is Number && TypeMapper.fqName(c.type) in Operators.UNSIGNED) {
-                return BasicLit(LitKind.INT, Operators.unsignedText(v), p)
+                return BasicLit(LitKind.INT, c.spelling ?: Operators.unsignedText(v), p)
             }
+            if (v is Number) c.spelling?.let { t -> BasicLit(LitKind.INT, t, p).let { return if (v.toLong() < 0) Unary("-", it, p) else it } } // P-542: `0xD8A25E` as written
             return when (v) {
                 is String -> if (BasicLit.hasLoneSurrogate(v)) { unsupported(c, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); null } else BasicLit.string(v, p)
                 is Boolean -> Ident(v.toString(), p)
@@ -5075,6 +5099,8 @@ class IrToGo(
                 ?: run { unsupported(c, "`$name` with something other than a lambda literal: the Go `$name` statement calls a func literal written in place (S5-05)"); return null }
             val fn = funcLit(lambda.function) ?: return null
             val list = deferList
+            // P-543: `defer close(ch)`, `defer ticker.Stop()`: no literal when the operands are the same at the end of the function
+            if (name == "defer" && list == null) plainCall(fn.body)?.let { call -> if (root?.let { shapes.deferredCall(lambda.function, it) } != null) return stmt(call, p) }
             if (name == "defer" && list != null) return Assign(listOf(Ident(list, p)), "=", listOf(Call(Ident("append"), listOf(Ident(list, p), fn), pos = p)), p)
             return stmt(Call(fn, pos = p), p)
         }
@@ -7854,7 +7880,10 @@ class IrToGo(
          * value is computed here (Kotlin semantics, `Int` widened to 64 bit per D1) and printed as `int8(44)`.
          */
         private fun foldedConversion(c: IrCall, name: String, p: SourcePos?): GoExpr? {
-            val a0 = c.arguments.firstOrNull() as? IrConst ?: return null
+            val arg = c.arguments.firstOrNull()
+            // P-542: `LIMIT.toInt()` of a floating point `const val` is `int(LIMIT)` where Go takes it (a whole number that fits), else the number
+            val named = arg?.takeIf { gokotlin.backend.lower.isConstRead(it) }?.takeIf { GoConstants.of(it)?.isFloat == true }
+            val a0 = (if (named != null) (named as IrCall).symbol.owner.correspondingPropertySymbol!!.owner.backingField?.initializer?.expression else arg) as? IrConst ?: return null
             if (TypeMapper.fqName(a0.type) == TypeMapper.fqName(c.type)) return null
             val v = a0.value ?: return null
             val unsignedSource = TypeMapper.fqName(a0.type) in Operators.UNSIGNED
@@ -7877,6 +7906,7 @@ class IrToGo(
                 "toUByte" -> n and 0xFF; "toUShort" -> n and 0xFFFF; "toUInt", "toULong" -> n
                 else -> return null
             }
+            if (named != null && (a0.value as Number).toDouble().let { it == folded.toDouble() && folded in -(1L shl 53)..(1L shl 53) }) return Conversion(type, expr(named) ?: return null, p)
             return Conversion(type, if (unsignedResult) BasicLit(LitKind.INT, java.lang.Long.toUnsignedString(folded), p) else number(folded, p), p)
         }
 

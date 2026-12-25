@@ -36,6 +36,8 @@ func main() {
 //line ctx_http.kt:23:39
 			rt.Must(fmt.Fprintf(w, "fast"))
 		})
+		// the slow handler holds the request until the client goes away (its context is done) or the test lets it go
+//line ctx_http.kt:25:9
 		mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 			entered <- struct{}{}
 			select {
@@ -55,6 +57,7 @@ func main() {
 //line ctx_http.kt:33:5
 		}()
 		fmt.Println("fast: " + Fetch(ctx, server.URL+"/fast"))
+		// withTimeout cancels the coroutine, the blocked Go call returns, and the exception is the timeout's
 //line ctx_http.kt:37:9
 		func() {
 //line ctx_http.kt:37:9
@@ -82,6 +85,7 @@ func main() {
 //line ctx_http.kt:42:17
 		<-entered
 		fmt.Println("server: " + <-ended)
+		// the Go error itself, caught inside the coroutine, is a GoError; net/http names the cause of the context in it (here the timeout's message)
 //line ctx_http.kt:46:22
 		r_1 := rt.WithTimeoutPair(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
 			defer func() {
@@ -113,6 +117,7 @@ func main() {
 		fmt.Println("withTimeoutOrNull: " + rt.StrString(inside))
 		<-entered
 		fmt.Println("server: " + <-ended)
+		// a cancelled job is cancelled, not failed: its scope goes on
 //line ctx_http.kt:59:9
 		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
 			job := _this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
@@ -125,6 +130,7 @@ func main() {
 			fmt.Println("job cancelled: " + strconv.FormatBool(job.IsCancelled()))
 		})
 		fmt.Println("server: " + <-ended)
+		// without a deadline the same call is not interrupted: no context was cancelled
 //line ctx_http.kt:68:9
 		fmt.Println("again: " + Fetch(ctx, server.URL+"/fast"))
 	})

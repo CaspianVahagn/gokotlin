@@ -16,7 +16,7 @@ func SideEffect() int {
 
 //line unused_locals.kt:6:1
 func Other(n int) {
-//line unused_locals.kt:8:5
+	// a loop variable that is never read, and a local written but never read
 	var last int64 = 0
 //line unused_locals.kt:8:5
 	_ = last

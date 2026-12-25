@@ -77,7 +77,7 @@ type counter struct {
 //line class_names.kt:5:1
 func newCounter() *counter {
 //line class_names.kt:5:1
-	return &counter{N: 0}
+	return &counter{}
 }
 
 //line class_names.kt:5:1

@@ -167,9 +167,7 @@ func main() {
 	fmt.Println(rt.ToString(EnvTail(2, c_2)))
 	c_3 := exec.Command("true")
 //line inline_vararg_fresh_spread.kt:69:42
-	_t5 := []string{"E=5"}
-//line inline_vararg_fresh_spread.kt:69:42
-	c_3.Env = append(os.Environ(), _t5...)
+	c_3.Env = append(os.Environ(), []string{"E=5"}...)
 //line inline_vararg_fresh_spread.kt:69:5
 	fmt.Println(rt.ToString(EnvTail(1, c_3)))
 	c_4 := exec.Command("true")

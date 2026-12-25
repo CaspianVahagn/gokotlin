@@ -40,8 +40,9 @@ func main() {
 	}
 //line go_arrays.kt:9:5
 	fmt.Println(rt.ToString(result))
+	// an array parameter and an array result of a method
 //line go_arrays.kt:12:5
-	addr := rt.Ptr(netip.AddrFrom4([4]byte(rt.Bytes([]int8{10, 0, 0, 1}))))
+	addr := netip.AddrFrom4([4]byte(rt.Bytes([]int8{10, 0, 0, 1})))
 	fmt.Println(addr.String())
 	fmt.Println(rt.ToString(func() []int8 {
 //line go_arrays.kt:14:18

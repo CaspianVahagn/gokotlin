@@ -43,8 +43,8 @@ func main() {
 	defer rt.Uncaught()
 	m := map[string]int{"b": 2, "a": 1}
 	fmt.Println(rt.ToString(rt.SortedKeys(rt.Keys(m))))
-	fmt.Println(len(rt.Values(m)))
-	fmt.Println(len(rt.Keys(m)))
+	fmt.Println(len(m))
+	fmt.Println(len(m))
 	for _, k := range rt.SortedKeys(rt.Keys(m)) {
 //line map_sorted_keys.kt:8:32
 		fmt.Println(k + strconv.Itoa(rt.GetValue(m, k)))

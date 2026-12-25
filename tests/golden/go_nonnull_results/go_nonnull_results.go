@@ -47,7 +47,7 @@ func main() {
 	}
 //line go_nonnull_results.kt:23:5
 	fmt.Println(rt.StrString(_t4))
-//line go_nonnull_results.kt:25:5
+	// the twin: Result<URL?>
 	bad := rt.ResultOf(url.Parse(":"))
 	fmt.Println(bad.IsFailure())
 	_t5 := rt.ResultOf(url.Parse("/x"))
@@ -67,7 +67,7 @@ func main() {
 	}
 //line go_nonnull_results.kt:27:5
 	fmt.Println(rt.StrString(_t7))
-//line go_nonnull_results.kt:29:5
+	// the doc of ProxyFromEnvironment says that the URL is nil without an error (localhost is never proxied): it stays nullable
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
 //line go_nonnull_results.kt:31:9
 	if _, err := os.Open("/nonexistent/gokotlin"); err != nil {

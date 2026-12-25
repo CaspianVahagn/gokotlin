@@ -1,3 +1,3 @@
 # P-331 (MK-22): a Pair that is kept, passed, compared or returned as it is stays a Pair
 inline_pair_escape.kt:24:9: &rt.Pair[int,int]{...} escapes to heap
-inline_pair_escape.kt:21:11: &rt.Pair[int,int]{...} escapes to heap
+inline_pair_escape.kt:21:7: &rt.Pair[int,int]{...} escapes to heap

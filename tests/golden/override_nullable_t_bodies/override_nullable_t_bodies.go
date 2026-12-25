@@ -459,11 +459,9 @@ func main() {
 //line override_nullable_t_bodies.kt:24:5
 	fmt.Println(rt.ToString(result))
 //line override_nullable_t_bodies.kt:24:91
-	_t6 := []*W{NewW(1), NewW(2), NewW(4)}
-//line override_nullable_t_bodies.kt:24:91
 	result_1 := []int{}
 //line override_nullable_t_bodies.kt:24:91
-	for _, it := range _t6 {
+	for _, it := range []*W{NewW(1), NewW(2), NewW(4)} {
 //line override_nullable_t_bodies.kt:24:91
 		value := it.Next().Ptr()
 //line override_nullable_t_bodies.kt:24:91
@@ -475,18 +473,18 @@ func main() {
 //line override_nullable_t_bodies.kt:24:58
 	fmt.Println(rt.ToString(result_1))
 //line override_nullable_t_bodies.kt:24:145
-	_t7 := []*W{NewW(1), NewW(2)}
+	_t6 := []*W{NewW(1), NewW(2)}
 //line override_nullable_t_bodies.kt:24:145
-	_t8 := func(r *W) *int {
+	_t7 := func(r *W) *int {
 //line override_nullable_t_bodies.kt:24:149
 		return (*W).Next(r).Ptr()
 	}
 //line override_nullable_t_bodies.kt:24:145
-	result_2 := make([]*int, 0, len(_t7))
+	result_2 := make([]*int, 0, len(_t6))
 //line override_nullable_t_bodies.kt:24:145
-	for _, element := range _t7 {
+	for _, element := range _t6 {
 //line override_nullable_t_bodies.kt:24:145
-		result_2 = append(result_2, _t8(element))
+		result_2 = append(result_2, _t7(element))
 	}
 //line override_nullable_t_bodies.kt:24:118
 	fmt.Println(rt.ToString(result_2))
@@ -539,27 +537,27 @@ func main() {
 //line override_nullable_t_bodies.kt:26:79
 	var any_ any = newMainLoc(4)
 //line override_nullable_t_bodies.kt:26:106
-	if _t9, _t10 := any_.(*mainLoc); _t10 {
+	if _t8, _t9 := any_.(*mainLoc); _t9 {
 //line override_nullable_t_bodies.kt:26:130
-		_t11 := _t9.Next().Ptr()
+		_t10 := _t8.Next().Ptr()
 //line override_nullable_t_bodies.kt:26:138
-		var _t12 *int
+		var _t11 *int
 //line override_nullable_t_bodies.kt:26:138
-		if _t11 != nil {
+		if _t10 != nil {
 //line override_nullable_t_bodies.kt:26:138
-			_t12 = rt.Ptr(*_t11 + 1)
+			_t11 = rt.Ptr(*_t10 + 1)
 		}
 //line override_nullable_t_bodies.kt:26:118
-		fmt.Println(rt.StrInt(_t12))
+		fmt.Println(rt.StrInt(_t11))
 	}
 //line override_nullable_t_bodies.kt:26:150
 	w.Next()
 //line override_nullable_t_bodies.kt:26:160
-	_t13 := w.Next().Ptr()
+	_t12 := w.Next().Ptr()
 //line override_nullable_t_bodies.kt:26:168
-	if _t13 != nil {
+	if _t12 != nil {
 //line override_nullable_t_bodies.kt:26:174
-		fmt.Println("let " + strconv.Itoa(*_t13))
+		fmt.Println("let " + strconv.Itoa(*_t12))
 	}
 //line override_nullable_t_bodies.kt:26:212
 	fmt.Println(rt.StrInt(w.Next().Ptr()))

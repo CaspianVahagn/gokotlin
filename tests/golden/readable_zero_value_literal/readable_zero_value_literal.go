@@ -105,6 +105,7 @@ func main() {
 	defer rt.Uncaught()
 	fmt.Println(strconv.Itoa(ZeroInt()) + " " + strconv.FormatInt(ZeroLong(), 10) + " '" + ZeroText() + "' " + strconv.FormatBool(ZeroFlag()) + " " + rt.FormatDouble(ZeroRatio()) + " " + rt.StrLong(ZeroBox()) + " " + rt.ToString(ZeroNames()))
 	fmt.Println(rt.ToString(AnyLong()) + " " + rt.ToString(AnyText()))
+	// assignments and fields: typed where the target's type is not seen
 //line readable_zero_value_literal.kt:33:5
 	var n int64 = 5
 	n = int64(0)
@@ -112,9 +113,11 @@ func main() {
 	h.Count = int64(0)
 	h.Label = ""
 	fmt.Println(strconv.FormatInt(n, 10) + " " + strconv.FormatInt(h.Count, 10) + " '" + h.Label + "'")
+	// an element of a literal
 //line readable_zero_value_literal.kt:41:5
 	xs := []int64{0, 7}
 	fmt.Println(rt.ToString(xs))
+	// operands: a run-time zero, Kotlin's semantics (an exception, a wrap-around)
 //line readable_zero_value_literal.kt:45:5
 	ten := 10
 	var _t1 int
@@ -146,6 +149,7 @@ func main() {
 	wrapped := *new(uint) - 1
 	fmt.Println(wrapped)
 	fmt.Println(len(*new(string)) == 0)
+	// empty arrays and collections: not null, writable where Kotlin allows
 //line readable_zero_value_literal.kt:53:5
 	ints := ZeroInts()
 	maybe := ints

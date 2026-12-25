@@ -17,7 +17,7 @@ type counter struct {
 //line go_iface_object.kt:5:1
 func newCounter() *counter {
 //line go_iface_object.kt:5:1
-	return &counter{Bytes: 0}
+	return &counter{}
 }
 
 //line go_iface_object.kt:8:14

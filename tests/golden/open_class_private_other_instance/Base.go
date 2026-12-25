@@ -80,11 +80,9 @@ func SetCounterSelf(c *CounterBase, self Counter) {
 //line ../Base.kt:14:5
 func (c *CounterBase) Bump() {
 	c.n += 1
-	_t1 := &c.bt
-//line ../Base.kt:16:12
-	_t2 := 0
+	_t1 := 0
 //line ../Base.kt:16:9
-	_t1[_t2] = _t1[_t2] + 1
+	c.bt[_t1] = c.bt[_t1] + 1
 }
 
 //line ../Base.kt:20:5

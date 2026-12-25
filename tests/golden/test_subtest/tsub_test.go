@@ -66,13 +66,11 @@ func Table(t *testing.T) {
 				panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("exploded")), nil))
 			}
 //line tsub_test.kt:17:13
-			_t1 := c.Want
+			_t1 := Double(c.Input)
 //line tsub_test.kt:17:13
-			_t2 := Double(c.Input)
+			if c.Want != _t1 {
 //line tsub_test.kt:17:13
-			if _t1 != _t2 {
-//line tsub_test.kt:17:13
-				panic(rt.NewAssertionError(rt.Ptr("expected:<"+strconv.Itoa(_t1)+"> but was:<"+strconv.Itoa(_t2)+">"), nil))
+				panic(rt.NewAssertionError(rt.Ptr("expected:<"+strconv.Itoa(c.Want)+"> but was:<"+strconv.Itoa(_t1)+">"), nil))
 			}
 		})
 	}

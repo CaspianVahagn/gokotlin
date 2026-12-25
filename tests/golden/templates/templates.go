@@ -26,7 +26,7 @@ func main() {
 //line templates.kt:11:1
 	defer rt.Uncaught()
 	x := 42
-	var l int64 = 5000000000
+	var l int64 = 5_000_000_000
 	d := 1.0
 	var f float32 = 1.5
 	c := 'c'

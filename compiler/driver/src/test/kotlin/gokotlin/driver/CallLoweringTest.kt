@@ -89,14 +89,14 @@ class CallLoweringTest {
 
     @Test
     fun `a default with a call runs after the passed arguments`(@TempDir dir: Path) {
-        val code = go(dir, "private fun y(): Int = 2\nprivate fun z(): Int = 3\nprivate fun f(a: Int, b: Int = y(), c: Int) = a + b + c\nfun main() {\n    println(f(1, c = z()))\n}\n")
+        val code = go(dir, "private fun y(): Int { println(\"y\"); return 2 }\nprivate fun z(): Int { println(\"z\"); return 3 }\nprivate fun f(a: Int, b: Int = y(), c: Int) = a + b + c\nfun main() {\n    println(f(1, c = z()))\n}\n")
         val m = body(code, "main")
         assertTrue(m.indexOf("_t1 := z()") in 0 until m.indexOf("f(1, y(), _t1)"), m)
     }
 
     @Test
     fun `named arguments are evaluated in source order and passed positionally`(@TempDir dir: Path) {
-        val code = go(dir, "private fun x(): Int = 1\nprivate fun y(): Int = 2\nprivate fun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
+        val code = go(dir, "private fun x(): Int { println(\"x\"); return 1 }\nprivate fun y(): Int { println(\"y\"); return 2 }\nprivate fun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
         val m = body(code, "main")
         // P-473: only the argument that moves ahead of the other needs a temporary, x() still runs before y()
         assertTrue(m.indexOf("_t1 := x()") in 0 until m.indexOf("h(y(), _t1)"), m)

@@ -20,6 +20,7 @@ func main() {
 //line collection_search.kt:6:1
 	defer rt.Uncaught()
 	xs := []int{1, 2, 3, 4, 5}
+	// the scan stops at the first element that decides the answer (visits 1 to 4 only)
 //line collection_search.kt:10:16
 	found := false
 //line collection_search.kt:10:16

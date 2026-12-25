@@ -22,9 +22,10 @@ import java.math.BigInteger
 object GoConstants {
     /**
      * The value of a Go constant expression. [value]: a [BigInteger] (integers, `Char`), a [Double] (`Double`, `Float`) or a [String]; [exact]: for a
-     * floating point value, the value that Go's exact constant arithmetic gives the expression as it is written.
+     * floating point value, the value that Go's exact constant arithmetic gives the expression as it is written; [typed]: a floating point expression with the name of a
+     * typed constant in it. Go rounds a typed constant after every step, as Kotlin does, so what is made of it is Kotlin's value as written.
      */
-    class Const(val fq: String, val value: Any, val exact: BigDecimal? = null) {
+    class Const(val fq: String, val value: Any, val exact: BigDecimal? = null, val typed: Boolean = false) {
         val int: BigInteger? get() = value as? BigInteger
         val isZero: Boolean get() = int?.signum() == 0 || (value as? Double) == 0.0
         val isFloat: Boolean get() = value is Double
@@ -61,6 +62,16 @@ object GoConstants {
         else -> null
     }
 
+    /**
+     * P-542: `const TENTH float64 = 0.1`: a `const val` whose decimal number no `float64` has carries its type in Go, which rounds it as Kotlin does; an untyped one
+     * would stay exact in a constant expression (`TENTH * TENTH`). `const LIMIT = 3.0` is the same either way. A `Float` one always has its type.
+     */
+    fun isTyped(init: IrConst): Boolean = when (val v = init.value) {
+        is Float -> true
+        is Double -> v.isFinite() && BigDecimal(v).compareTo(BigDecimal(v.toString())) != 0
+        else -> false
+    }
+
     /** The value of [e] when the generated Go of [e] is a constant expression; null otherwise. */
     fun of(e: IrExpression?): Const? {
         if (e is IrConst) return literal(e, fqOf(e.type) ?: TypeMapper.fqName(e.type) ?: return null)
@@ -71,7 +82,8 @@ object GoConstants {
             val parent = property.parent
             if (parent !is IrFile && (parent as? IrClass)?.isCompanion != true) return null
             val init = property.backingField?.initializer?.expression as? IrConst ?: return null
-            return literal(init, fqOf(e.type) ?: return null)
+            val value = literal(init, fqOf(e.type) ?: return null) ?: return null
+            return if (value.isFloat && isTyped(init)) Const(value.fq, value.value, BigDecimal(value.value as Double), typed = true) else value
         }
         val fq = fqOf(e.type) ?: return null
         val name = callee.name.asString()
@@ -132,13 +144,14 @@ object GoConstants {
         val toFloating = fq == "kotlin.Float" || fq == "kotlin.Double"
         if (!toFloating) {
             // a conversion of a floating point literal is folded by the backend; of anything else it is the call of an rt helper
-            if (name !in CONVERSIONS || e.arguments[0] !is IrConst) return null
+            if (name !in CONVERSIONS || e.arguments[0].let { it !is IrConst && (it == null || !gokotlin.backend.lower.isConstRead(it)) }) return null
             val d = a.value as Double
             val whole = if (d >= 9.223372036854775807E18 || d <= -9.223372036854775808E18) BigInteger.valueOf(d.toLong()) else BigDecimal(d).toBigInteger()
             return wrap(whole, fq)?.let { Const(fq, it) }
         }
         val (value, exact) = floatStep(name, fq, args) ?: return null
         if (!value.isFinite() || (value == 0.0 && 1 / value < 0)) return null
+        if (args.any { it.typed }) return Const(fq, value, BigDecimal(value), typed = true)
         return Const(fq, value, if (same(fq, exact, value)) exact else BigDecimal(text(fq, value)))
     }
 
@@ -189,7 +202,7 @@ object GoConstants {
         val args = e.arguments.map { of(it) ?: return null }
         if (fq == "kotlin.Float" || fq == "kotlin.Double") {
             val (value, exact) = floatStep(name, fq, args) ?: return null
-            val asWritten = value.isFinite() && !(value == 0.0 && 1 / value < 0) && same(fq, exact, value)
+            val asWritten = value.isFinite() && !(value == 0.0 && 1 / value < 0) && (args.any { it.typed } || same(fq, exact, value))
             // a conversion of an integer constant is rounded by Go as by Kotlin
             return if (asWritten || (name == "toFloat" || name == "toDouble") && args[0].int != null) null else Const(fq, value)
         }

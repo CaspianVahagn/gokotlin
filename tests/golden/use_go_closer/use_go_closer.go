@@ -69,6 +69,7 @@ func main() {
 //line use_go_closer.kt:13:5
 	fmt.Println(n)
 	fmt.Println(len(rt.Int8s(rt.Must(os.ReadFile(name)))))
+	// the file is closed already: the `Close()` error is the exception of `use`
 //line use_go_closer.kt:17:5
 	func() {
 //line use_go_closer.kt:17:5
@@ -127,6 +128,7 @@ func main() {
 		fmt.Println("body")
 //line use_go_closer.kt:17:5
 	}()
+	// the body fails and the close fails too: the body exception goes on, the close failure is suppressed on it
 //line use_go_closer.kt:24:5
 	func() {
 //line use_go_closer.kt:24:5

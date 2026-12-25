@@ -45,7 +45,7 @@ type Ring struct {
 //line override_nullable_t_ring.kt:6:11
 func NewRing(xs []int) *Ring {
 //line override_nullable_t_ring.kt:6:11
-	return &Ring{xs: xs, i: 0, last: nil}
+	return &Ring{xs: xs}
 }
 
 //line override_nullable_t_ring.kt:8:14
@@ -72,13 +72,11 @@ func (r *Ring) SetLast(v rt.Opt[int]) {
 //line override_nullable_t_ring.kt:10:29
 func (r *Ring) Peek() rt.Opt[int] {
 //line override_nullable_t_ring.kt:10:40
-	_t1 := r.xs
+	_t1 := r.i
 //line override_nullable_t_ring.kt:10:40
-	_t2 := r.i
+	if _t1 >= 0 && _t1 < len(r.xs) {
 //line override_nullable_t_ring.kt:10:40
-	if _t2 >= 0 && _t2 < len(_t1) {
-//line override_nullable_t_ring.kt:10:40
-		return rt.Some(_t1[_t2])
+		return rt.Some(r.xs[_t1])
 	}
 //line override_nullable_t_ring.kt:10:40
 	return rt.None[int]()
@@ -356,7 +354,7 @@ type Fn struct {
 //line override_nullable_t_ring.kt:29:9
 func NewFn(f func(int) *string) *Fn {
 //line override_nullable_t_ring.kt:29:9
-	return &Fn{F: f, C: 0}
+	return &Fn{F: f}
 }
 
 //line override_nullable_t_ring.kt:31:14
@@ -386,7 +384,7 @@ type Ids struct {
 //line override_nullable_t_ring.kt:34:1
 func NewIds() *Ids {
 //line override_nullable_t_ring.kt:34:1
-	return &Ids{C: 0}
+	return &Ids{}
 }
 
 //line override_nullable_t_ring.kt:34:46
@@ -421,7 +419,7 @@ type Ps struct {
 //line override_nullable_t_ring.kt:35:1
 func NewPs() *Ps {
 //line override_nullable_t_ring.kt:35:1
-	return &Ps{peek: nil}
+	return &Ps{}
 }
 
 //line override_nullable_t_ring.kt:35:33
@@ -896,7 +894,7 @@ func main() {
 	}
 //line override_nullable_t_ring.kt:70:102
 	fmt.Println(rt.ToString(result_1))
-	result_2 := append([]*Ring{}, []*Ring{NewRing([]int{3}), NewRing([]int{2})}...)
+	result_2 := []*Ring{NewRing([]int{3}), NewRing([]int{2})}
 //line override_nullable_t_ring.kt:71:54
 	slices.SortStableFunc(result_2, func(a *Ring, b *Ring) int {
 //line override_nullable_t_ring.kt:71:65

@@ -1499,6 +1499,8 @@ func main() {
 //line sequence_builder_exceptions.kt:52:121
 		yield(emit)
 	})
+	// a consumer that is a sequence itself, and one that catches in the loop
+//line sequence_builder_exceptions.kt:54:5
 	base := func(yield func(int) bool) {
 //line sequence_builder_exceptions.kt:54:25
 		away2 := false

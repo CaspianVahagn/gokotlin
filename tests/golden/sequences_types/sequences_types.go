@@ -204,7 +204,7 @@ type iteratorObj1 struct {
 //line sequences_types.kt:3:46
 func newIteratorObj1(outer *Bag) *iteratorObj1 {
 //line sequences_types.kt:3:46
-	return &iteratorObj1{outer: outer, I: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line sequences_types.kt:5:18

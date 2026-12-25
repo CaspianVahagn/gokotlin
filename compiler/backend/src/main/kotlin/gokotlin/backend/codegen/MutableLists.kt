@@ -3,6 +3,7 @@ package gokotlin.backend.codegen
 import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.lower.capturedByObject
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -45,6 +46,7 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  *
  * Everything else (`val ys = xs`, `f(xs)` with `f(l: MutableList<Int>)`, a captured-by-value use, a branch value ...) makes the
  * variable shared, hence boxed. Closures capture Go variables by reference, so a private list used inside a lambda needs no box.
+ * An object expression is a struct with a field for the list (P-586: [capturedByObject]), a holder of its own.
  */
 class MutableLists(files: List<IrFile>) {
     private val privateLists = HashSet<IrValueSymbol>() // lookups only, never iterated
@@ -186,7 +188,7 @@ class MutableLists(files: List<IrFile>) {
         }
 
         private fun finish() {
-            for (v in candidates) if (v.symbol !in shared) privateLists += v.symbol
+            for (v in candidates) if (v.symbol !in shared && v.capturedByObject != true) privateLists += v.symbol
             candidates.clear(); borrowed.clear(); shared.clear()
         }
     }

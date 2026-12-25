@@ -21,7 +21,7 @@ type Config struct {
 //line vararg_empty_nullable_array.kt:5:1
 func NewConfig() *Config {
 //line vararg_empty_nullable_array.kt:5:1
-	return &Config{Ints: nil, Names: nil, Bytes: nil}
+	return &Config{}
 }
 
 //line vararg_empty_nullable_array.kt:11:1
@@ -68,87 +68,83 @@ func Bytes(opts ...int8) func(*Config) {
 
 //line vararg_empty_nullable_array.kt:17:1
 func Report(label string, c *Config) {
-	_t1 := len(rt.NotNilSlice(c.Ints))
-//line vararg_empty_nullable_array.kt:18:48
-	_t2 := c.Ints
+	_t1 := c.Ints
 //line vararg_empty_nullable_array.kt:18:54
-	var _t3 *int
+	var _t2 *int
 //line vararg_empty_nullable_array.kt:18:54
-	if _t2 != nil {
+	if _t1 != nil {
 //line vararg_empty_nullable_array.kt:18:54
-		_t3 = rt.Ptr(len(_t2))
+		_t2 = rt.Ptr(len(_t1))
 	}
 //line vararg_empty_nullable_array.kt:18:64
-	_t4 := c.Ints
+	_t3 := c.Ints
 //line vararg_empty_nullable_array.kt:18:70
-	var _t5 *int
+	var _t4 *int
 //line vararg_empty_nullable_array.kt:18:70
-	if _t4 != nil {
+	if _t3 != nil {
 //line vararg_empty_nullable_array.kt:18:70
-		_t5 = rt.Ptr(len(_t4))
+		_t4 = rt.Ptr(len(_t3))
 	}
 //line vararg_empty_nullable_array.kt:18:62
-	var _t6 int
+	var _t5 int
 //line vararg_empty_nullable_array.kt:18:62
-	if _t5 == nil {
+	if _t4 == nil {
 //line vararg_empty_nullable_array.kt:18:78
-		_t6 = -1
+		_t5 = -1
 	} else {
 //line vararg_empty_nullable_array.kt:18:62
-		_t6 = *_t5
+		_t5 = *_t4
 	}
 //line vararg_empty_nullable_array.kt:18:5
-	fmt.Println(label + ": ints " + strconv.Itoa(_t1) + " " + rt.StrInt(_t3) + " " + strconv.Itoa(_t6) + " " + strconv.FormatBool(c.Ints == nil))
-	_t7 := len(rt.NotNilSlice(c.Names))
+	fmt.Println(label + ": ints " + strconv.Itoa(len(rt.NotNilSlice(c.Ints))) + " " + rt.StrInt(_t2) + " " + strconv.Itoa(_t5) + " " + strconv.FormatBool(c.Ints == nil))
+	_t6 := len(rt.NotNilSlice(c.Names))
 //line vararg_empty_nullable_array.kt:19:50
-	_t8 := c.Names
+	_t7 := c.Names
 //line vararg_empty_nullable_array.kt:19:57
-	var _t9 *int
+	var _t8 *int
 //line vararg_empty_nullable_array.kt:19:57
-	if _t8 != nil {
+	if _t7 != nil {
 //line vararg_empty_nullable_array.kt:19:57
-		_t9 = rt.Ptr(len(_t8))
+		_t8 = rt.Ptr(len(_t7))
 	}
 //line vararg_empty_nullable_array.kt:19:66
-	_t10 := c.Names
+	_t9 := c.Names
 //line vararg_empty_nullable_array.kt:19:66
-	if _t10 == nil {
+	if _t9 == nil {
 //line vararg_empty_nullable_array.kt:19:77
-		_t10 = []string{"x"}
+		_t9 = []string{"x"}
 	}
 //line vararg_empty_nullable_array.kt:19:5
-	fmt.Println(label + ": names " + strconv.Itoa(_t7) + " " + rt.StrInt(_t9) + " " + strconv.Itoa(len(_t10)) + " " + strconv.FormatBool(c.Names == nil))
-	_t11 := len(rt.NotNilSlice(c.Bytes))
-//line vararg_empty_nullable_array.kt:20:50
-	_t12 := c.Bytes
+	fmt.Println(label + ": names " + strconv.Itoa(_t6) + " " + rt.StrInt(_t8) + " " + strconv.Itoa(len(_t9)) + " " + strconv.FormatBool(c.Names == nil))
+	_t10 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:57
-	var _t13 *int
+	var _t11 *int
 //line vararg_empty_nullable_array.kt:20:57
-	if _t12 != nil {
+	if _t10 != nil {
 //line vararg_empty_nullable_array.kt:20:57
-		_t13 = rt.Ptr(len(_t12))
+		_t11 = rt.Ptr(len(_t10))
 	}
 //line vararg_empty_nullable_array.kt:20:67
-	_t14 := c.Bytes
+	_t12 := c.Bytes
 //line vararg_empty_nullable_array.kt:20:74
-	var _t15 *int
+	var _t13 *int
 //line vararg_empty_nullable_array.kt:20:74
-	if _t14 != nil {
+	if _t12 != nil {
 //line vararg_empty_nullable_array.kt:20:74
-		_t15 = rt.Ptr(len(_t14))
+		_t13 = rt.Ptr(len(_t12))
 	}
 //line vararg_empty_nullable_array.kt:20:65
-	var _t16 int
+	var _t14 int
 //line vararg_empty_nullable_array.kt:20:65
-	if _t15 == nil {
+	if _t13 == nil {
 //line vararg_empty_nullable_array.kt:20:82
-		_t16 = -1
+		_t14 = -1
 	} else {
 //line vararg_empty_nullable_array.kt:20:65
-		_t16 = *_t15
+		_t14 = *_t13
 	}
 //line vararg_empty_nullable_array.kt:20:5
-	fmt.Println(label + ": bytes " + strconv.Itoa(_t11) + " " + rt.StrInt(_t13) + " " + strconv.Itoa(_t16) + " " + strconv.FormatBool(c.Bytes != nil))
+	fmt.Println(label + ": bytes " + strconv.Itoa(len(rt.NotNilSlice(c.Bytes))) + " " + rt.StrInt(_t11) + " " + strconv.Itoa(_t14) + " " + strconv.FormatBool(c.Bytes != nil))
 }
 
 //line vararg_empty_nullable_array.kt:24:1
@@ -356,6 +352,7 @@ func main() {
 	fmt.Println(Forward())
 	fmt.Println(ReadOnly())
 	fmt.Println(ReadOnly(4, 5))
+	// arrays the program makes are never null, also a spread copy of an empty one
 //line vararg_empty_nullable_array.kt:91:5
 	none := []int{}
 	a1 := append([]int{}, none...)

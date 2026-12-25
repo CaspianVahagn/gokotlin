@@ -12,11 +12,15 @@ import (
 func main() {
 //line bytes_to_go_string.kt:2:1
 	defer rt.Uncaught()
-	bad := []int8{int8(-29), int8(-127), 65}
+	bad := []int8{int8(-29), int8(-127), 0x41}
 	raw := string(rt.Bytes(bad))
+	// 3 bytes, the input's
+//line bytes_to_go_string.kt:5:5
 	fmt.Println(len(rt.EncodeToByteArray(raw)))
 	fmt.Println(rt.EqualBytes(rt.EncodeToByteArray(raw), bad))
 	fmt.Println(rt.DecodeToString(bad) == "\ufffdA")
+	// U+FFFD is 3 bytes, A is 1
+//line bytes_to_go_string.kt:8:5
 	fmt.Println(len(rt.EncodeToByteArray(rt.DecodeToString(bad))))
 //line bytes_to_go_string.kt:10:5
 	b := []int8{66, -1, -1, 67, -61, -87}

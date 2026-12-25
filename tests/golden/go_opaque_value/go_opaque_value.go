@@ -14,7 +14,7 @@ func main() {
 //line go_opaque_value.kt:4:1
 	defer rt.Uncaught()
 	info := rt.NonNil(rt.Must(os.Stat(".")), "os.Stat")
-	t := rt.Ptr(info.ModTime())
+	t := info.ModTime()
 	fmt.Println(t.Year() > 2000)
 	fmt.Println(info.IsDir())
 }

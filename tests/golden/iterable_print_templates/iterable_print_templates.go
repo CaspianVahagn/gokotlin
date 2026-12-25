@@ -50,7 +50,7 @@ type ListIt[T any] struct {
 //line iterable_print_templates.kt:12:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line iterable_print_templates.kt:12:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line iterable_print_templates.kt:14:14
@@ -148,7 +148,7 @@ func Describe(xs rt.Iterable[Shape]) string {
 func main() {
 //line iterable_print_templates.kt:32:1
 	defer rt.Uncaught()
-//line iterable_print_templates.kt:34:5
+	// println of a nullable Iterable: null, a list, a class, a view, a nil class pointer
 	fmt.Println(rt.ToString(None()))
 	fmt.Println(rt.ToString(Some()))
 	fmt.Println(rt.ToString(Widened(nil)))
@@ -159,7 +159,7 @@ func main() {
 	fmt.Print(" ")
 	fmt.Print(rt.ToString(Some()))
 	fmt.Println()
-//line iterable_print_templates.kt:45:5
+	// println and templates of a non-null Iterable
 	shapes := rt.SliceIterable[Shape](rt.WidenList[Shape]([]*Sq{NewSq(1), NewSq(2)}))
 	fmt.Println(rt.ToString(shapes))
 	fmt.Println(rt.ToString(shapes))

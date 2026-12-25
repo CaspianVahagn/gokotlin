@@ -271,23 +271,21 @@ func main() {
 			}
 //line json_dsl.kt:76:5
 		}()
-		_t8 := NewOrder(0, "none", "")
-//line json_dsl.kt:77:20
-		rt.Check(json.Unmarshal([]byte(`{"id":`), _t8))
+		rt.Check(json.Unmarshal([]byte(`{"id":`), NewOrder(0, "none", "")))
 //line json_dsl.kt:76:5
 	}()
 //line json_dsl.kt:81:5
 	defer func() {
 //line json_dsl.kt:81:5
-		if _t9 := recover(); _t9 != nil {
+		if _t8 := recover(); _t8 != nil {
 //line json_dsl.kt:81:5
-			switch rt.ToThrowable(_t9).(type) {
+			switch rt.ToThrowable(_t8).(type) {
 			case rt.GoError:
 //line json_dsl.kt:84:9
 				fmt.Println("list invalid")
 			default:
 //line json_dsl.kt:81:5
-				panic(_t9)
+				panic(_t8)
 			}
 		}
 //line json_dsl.kt:81:5

@@ -694,12 +694,12 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
 | [x] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
 | [x] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |
-| [ ] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
-| [ ] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
+| [x] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
+| [x] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
 | [x] | P-544 | Names of builder functions: `scene { }` beside `class Scene` is `BuildScene`, `cannon { }` beside a property is `WithCannon` (PH-012, decided) | — | scout |
 | [x] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
-| [ ] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
-| [ ] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
+| [x] | P-546 | Readable Go: a Go struct in a local that is only read stays a value, no `rt.Ptr` (gokt-physics PH-022) | P-543 | major |
+| [x] | P-547 | Comments inside a function body reach the Go (PH-020), probe first | P-543 | scout |
 | [x] | P-550 | An anonymous object in a generic function or class that uses its type parameter, `object : P<T>` (a diagnostic since P-510) | P-510 | major |
 | [x] | P-551 | A default argument of a generic declaration that needs its type parameter in Go (`z: P<B> = Z(xs)`): Go that does not compile | — | scout |
 | [x] | P-570 | A Go interface as the bound of a type parameter (`<T : go.io.Reader>`): Go that does not compile (found by P-540) | P-540 | scout |
@@ -712,7 +712,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-583 | `a > b` with a `b: T?` that a null test narrowed: Go that does not compile (found by P-550) | — | scout |
 | [x] | P-584 | `class Twice(val r: Reader) : Reader by r` with a Go interface is an error about `@GoName` (review of P-570) | — | major |
 | [x] | P-585 | `q.copy(a = 1)` of a `q: Q<Int>` with a `var b: T?`: Go that does not compile, a regression of P-551 (golden run of 7e8095d5) | P-551 | major |
-| [ ] | P-586 | **Silently wrong.** `n + o.next()` where an anonymous object changes the `var n`: Go reads `n` after the call (found by P-580) | P-476 | scout |
+| [x] | P-586 | **Silently wrong.** `n + o.next()` where an anonymous object changes the `var n`: Go reads `n` after the call (found by P-580) | P-476 | scout |
 | [x] | P-587 | `xs += b` with a narrowed `b: S?`, `S : T`, and an `S?` returned as a `T?`: Go that does not compile (found by P-583) | P-583 | scout |
 | [ ] | P-620 | A `Map<String, S>`, `Iterable<S>`, `Array<S>`, `List<List<S>>` or class with `out` where one of `T` is expected, `S : T`: Go that does not compile (found by P-587) | P-587 | major |
 | [ ] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |

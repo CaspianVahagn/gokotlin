@@ -64,6 +64,7 @@ func main() {
 	slog.SetDefault(log)
 	slog.Info("package", &rt.Pair[string, string]{First: "user", Second: "ann"})
 	slog.With(&rt.Pair[string, string]{First: "package", Second: "with"}).Info("package with")
+	// no warning: Go's key-value form, attr, a Pair as the value of a key, a Pair after a value of unknown kind, fmt, a user vararg, a Pair inside a list
 //line slog_pair_warning.kt:39:9
 	log.Info("key-value", "k", 1)
 	log.Info("attr", slog.Int("k", 1))

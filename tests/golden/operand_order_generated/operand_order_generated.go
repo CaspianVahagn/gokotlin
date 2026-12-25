@@ -32,16 +32,12 @@ func NewA(x int) *A {
 //line operand_order_generated.kt:8:5
 func (a *A) Bump() int {
 	a.X++
-	_t1 := a.Arr
-//line operand_order_generated.kt:10:13
-	_t2 := 0
+	_t1 := 0
 //line operand_order_generated.kt:10:9
-	_t1[_t2] = _t1[_t2] + 2
-	_t3 := a.Xs
-//line operand_order_generated.kt:11:12
-	_t4 := 0
+	a.Arr[_t1] = a.Arr[_t1] + 2
+	_t2 := 0
 //line operand_order_generated.kt:11:9
-	(*_t3)[_t4] = (*_t3)[_t4] + 3
+	(*a.Xs)[_t2] = (*a.Xs)[_t2] + 3
 	*a.Xs = append(*a.Xs, a.X)
 	a.M["k"] = a.X * 4
 	Top += 5

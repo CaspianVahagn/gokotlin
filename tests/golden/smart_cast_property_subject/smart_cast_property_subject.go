@@ -210,10 +210,8 @@ func ElseIf(h *Holder) string {
 
 //line smart_cast_property_subject.kt:62:1
 func ViaWhen(h *Holder) string {
-//line smart_cast_property_subject.kt:62:42
-	_t1 := h.Last
 //line smart_cast_property_subject.kt:62:34
-	switch _t1 := _t1.(type) {
+	switch _t1 := h.Last.(type) {
 	case *Text:
 //line smart_cast_property_subject.kt:63:16
 		return "text " + strconv.Itoa(_t1.Start) + "-" + strconv.Itoa(_t1.Stop)

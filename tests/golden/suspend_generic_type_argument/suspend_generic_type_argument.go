@@ -78,7 +78,7 @@ func main() {
 	defer rt.Uncaught()
 //line suspend_generic_type_argument.kt:30:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-//line suspend_generic_type_argument.kt:32:5
+		// an untyped constant of a non-default type: the type argument stays
 		fmt.Println(F[int64](ctx, 3))
 		fmt.Println(F[float32](ctx, 2.5))
 		fmt.Println(F[uint](ctx, 3))
@@ -87,7 +87,7 @@ func main() {
 		fmt.Println(G[int64](ctx, 1, 4))
 		fmt.Println(Any_h[int64](ctx, 3))
 		fmt.Println(Box_pair[int, int64](NewBox(n), ctx, 5))
-//line suspend_generic_type_argument.kt:41:5
+		// Go infers what Kotlin does: no type arguments
 		fmt.Println(F(ctx, 3))
 		fmt.Println(F(ctx, 2.5))
 		fmt.Println(F(ctx, "s"))
@@ -99,7 +99,7 @@ func main() {
 		fmt.Println(G(ctx, 1, "x"))
 		fmt.Println(Any_h(ctx, n))
 		fmt.Println(Box_pair(NewBox(l), ctx, n))
-//line suspend_generic_type_argument.kt:53:5
+		// a typed argument to a parameter instantiated with an interface (P-394)
 		fmt.Println(F[any](ctx, l))
 	})
 }

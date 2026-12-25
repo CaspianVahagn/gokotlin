@@ -28,9 +28,7 @@ func NewJob() *Job {
 
 //line go_named_results_in_pair.kt:10:5
 func (j *Job) Stop() {
-	_t1 := j.context
-//line go_named_results_in_pair.kt:11:17
-	cancel := _t1.Second
+	cancel := j.context.Second
 	cancel()
 	j.Other.Second()
 }

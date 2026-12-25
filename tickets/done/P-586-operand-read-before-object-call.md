@@ -27,3 +27,7 @@ Read, not proven: the effects of a function (`lower/Effects`) look at its lambda
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+- Date: 2026-12-26
+- Summary: done with P-543 (`Evaluation.kt`, marks `assignedInObject`, `changedInObject`, `capturedByObject`, set in `AddressedValues` before the object is lifted): a captured `var` that an object writes counts as changed by every call. Details in the completion note of P-543.
+- Findings fixed with it: an object that only assigns a captured `var` was not given it; `xs[xs.size - 1] = f()` where `f` appends to `xs`; a `MutableList` captured by an object.
+- Verification: goldens `object_writes_captured_var`, `object_changes_captured_list`, `sizes_beside_a_call`; review probe of the coordinator (36 lines, normal and `--prod`) equal to JVM Kotlin

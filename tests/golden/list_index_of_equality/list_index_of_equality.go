@@ -128,11 +128,12 @@ func Position[T any](xs []T, x T) int {
 func main() {
 //line list_index_of_equality.kt:15:1
 	defer rt.Uncaught()
-//line list_index_of_equality.kt:17:5
+	// a data class element: the first equal one
 	logs := []*Log{NewLog("stderr", "y"), L(), L()}
 	fmt.Println(rt.ListIndexOf(logs, L()))
 	fmt.Println(rt.ListIndexOf(logs, NewLog("stderr", "x")))
 	fmt.Println(rt.ListIndexOf([]*Log{}, L()))
+	// a sealed-interface element
 //line list_index_of_equality.kt:23:5
 	tick := NewTick(1)
 	messages := []Message{NewExit(0), L(), tick}
@@ -144,18 +145,22 @@ func main() {
 	mutable = append(mutable, NewExit(1))
 	mutable = append(mutable, NewExit(2))
 	fmt.Println(rt.ListIndexOf(mutable, NewExit(2)))
+	// a nullable element
 //line list_index_of_equality.kt:35:5
 	maybe := []*Log{L(), nil}
 	fmt.Println(rt.ListIndexOf(maybe, nil))
 	fmt.Println(rt.ListIndexOf(maybe, L()))
+	// a type parameter
 //line list_index_of_equality.kt:40:5
 	fmt.Println(Position(logs, L()))
 	fmt.Println(Position([]string{"a", "b"}, "b"))
+	// an Array
 //line list_index_of_equality.kt:44:5
 	array := []Message{NewExit(3), L()}
 	fmt.Println(rt.ListIndexOf(array, L()))
 	fmt.Println(rt.ListIndexOf(array, NewExit(4)))
 	fmt.Println(slices.Index([]int{5, 6}, 6))
+	// Go's == serves Int and String
 //line list_index_of_equality.kt:50:5
 	fmt.Println(slices.Index([]int{1, 2, 3}, 3))
 	fmt.Println(slices.Index([]string{"a", "b"}, "c"))

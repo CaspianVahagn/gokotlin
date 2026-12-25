@@ -93,9 +93,7 @@ func main() {
 	report("clear of a parameter")
 //line list_clear_gc.kt:47:5
 	h := NewHolder()
-	_t1 := big()
-//line list_clear_gc.kt:48:13
-	*h.Items = append(*h.Items, _t1)
+	*h.Items = append(*h.Items, big())
 	*h.Items = slices.Delete(*h.Items, 0, len(*h.Items))
 	report("clear of a property")
 //line list_clear_gc.kt:52:5
@@ -113,19 +111,19 @@ func main() {
 	report("removeAll")
 //line list_clear_gc.kt:61:5
 	retained := filled()
-	*retained = slices.DeleteFunc(*retained, func(element *Big) bool {
+	*retained = slices.DeleteFunc(*retained, func(it *Big) bool {
 //line list_clear_gc.kt:62:14
-		return len(element.Data) != 0
+		return len(it.Data) != 0
 	})
 //line list_clear_gc.kt:63:5
 	report("retainAll")
 //line list_clear_gc.kt:65:5
 	minus := filled()
-	_t2 := append([]*Big{}, *minus...)
+	_t1 := append([]*Big{}, *minus...)
 //line list_clear_gc.kt:66:11
 	*minus = slices.DeleteFunc(*minus, func(it *Big) bool {
 //line list_clear_gc.kt:66:11
-		return slices.Contains(_t2, it)
+		return slices.Contains(_t1, it)
 	})
 //line list_clear_gc.kt:67:5
 	report("removeAll of an array")

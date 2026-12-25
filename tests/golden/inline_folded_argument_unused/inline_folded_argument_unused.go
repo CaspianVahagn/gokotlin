@@ -101,26 +101,28 @@ func main() {
 	}
 //line inline_folded_argument_unused.kt:58:5
 	fmt.Println(rt.ToString(_t2))
-//line inline_folded_argument_unused.kt:60:28
+	// the arguments still run, in order
 	Bytes("b")
 //line inline_folded_argument_unused.kt:60:40
 	Cur()
 //line inline_folded_argument_unused.kt:60:5
 	fmt.Println(rt.ToString(&rt.Pair[int, int]{First: 0, Second: 0}))
+	// `h.data` has no effect: what is left of the argument is `h`, read nowhere else
 //line inline_folded_argument_unused.kt:63:5
 	h := NewHolder(Bytes("h"))
 	_ = h
 //line inline_folded_argument_unused.kt:64:5
 	fmt.Println(0)
-//line inline_folded_argument_unused.kt:66:5
+	// two calls lose the two reads of `r`: `_ = r` after the second
 	r := NewHolder(Bytes("r"))
 	_ = r
 //line inline_folded_argument_unused.kt:67:5
 	fmt.Println(0 + 0)
-//line inline_folded_argument_unused.kt:69:5
+	// a read elsewhere: nothing to add
 	s := NewHolder(Bytes("s"))
 	fmt.Println(0)
 	fmt.Println(len(s.Data))
+	// a lambda or a function reference that the body never calls is no statement
 //line inline_folded_argument_unused.kt:74:5
 	step := 3
 //line inline_folded_argument_unused.kt:74:5

@@ -50,26 +50,30 @@ func Describe(l []int) {
 func main() {
 //line collections_alias.kt:34:1
 	defer rt.Uncaught()
-//line collections_alias.kt:36:5
+	// a callee's add is visible to the caller
 	xs := &[]int{}
 	Fill(xs)
 	fmt.Println(len(*xs))
 	AddTo(xs, 3)
 	fmt.Println(len(*xs))
 	fmt.Println(Total(*xs))
+	// two variables, one list
 //line collections_alias.kt:44:5
 	ys := xs
 	*ys = append(*ys, 99)
 	fmt.Println(len(*xs))
 	fmt.Println((*xs)[len(*xs)-1])
+	// a property
 //line collections_alias.kt:50:12
 	*Shared = append(*Shared, 101)
 	Fill(Shared)
 	fmt.Println(len(*Shared))
+	// a list that a function returns, and that it still shares with its callee
 //line collections_alias.kt:55:5
 	made := Make()
 	*made = append(*made, 9)
 	fmt.Println(len(*made))
+	// a closure adds to the list it captured
 //line collections_alias.kt:60:5
 	captured := []int{1}
 	grow := func() {
@@ -78,6 +82,7 @@ func main() {
 	grow()
 	grow()
 	fmt.Println(len(captured))
+	// a list that holds lists: the inner ones are shared too
 //line collections_alias.kt:69:5
 	grid := []*[]int{&[]int{1}, &[]int{2, 3}}
 	_t1 := grid[0]
@@ -86,9 +91,11 @@ func main() {
 	row := grid[1]
 	*row = append(*row, 5)
 	fmt.Println(len(*grid[0]) + len(*grid[1]))
+	// a read-only view is a plain slice
 //line collections_alias.kt:76:5
 	Describe(*xs)
 	Describe(*made)
+	// a list that nobody else sees stays a plain slice
 //line collections_alias.kt:80:5
 	private := []int{1, 2}
 	private = append(private, 3)

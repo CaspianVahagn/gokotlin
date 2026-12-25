@@ -66,7 +66,7 @@ type Buf struct {
 //line iface_go_writer_direct_call.kt:21:10
 func NewBuf(out *strings.Builder) *Buf {
 //line iface_go_writer_direct_call.kt:21:10
-	return &Buf{out: out, N: 0, Failure: nil, Closed: false}
+	return &Buf{out: out}
 }
 
 //line iface_go_writer_direct_call.kt:26:14
@@ -373,6 +373,7 @@ func main() {
 	rt.Must(fmt.Fprintf(buf, "%d!", 42))
 	buf.Flush()
 	fmt.Println(out.String())
+	// function references: bound through the interface, unbound of the interface and of the class
 //line iface_go_writer_direct_call.kt:112:5
 	bound := rt.As[BufWriter](buf, "BufWriter").Write_
 	unbound := BufWriter.Write_
@@ -392,6 +393,7 @@ func main() {
 	EmitExplicit(clash, "explicit")
 	rt.Must(fmt.Fprintf(clash, "%s", "go"))
 	fmt.Println(x.String() + " " + clash.Write_2())
+	// an anonymous object
 //line iface_go_writer_direct_call.kt:132:5
 	counted := &strings.Builder{}
 	anon := newMainObj1(counted)
@@ -399,6 +401,7 @@ func main() {
 	Emit(anon, "olleh")
 	EmitGeneric(anon, " dlrow")
 	anon.Flush()
+	// a Go writer (bytes.Buffer) through the adapter
 //line iface_go_writer_direct_call.kt:148:5
 	gb := &bytes.Buffer{}
 	adapter := NewGoAdapter(gb)
@@ -406,6 +409,7 @@ func main() {
 	EmitGeneric(adapter, "buffer")
 	fmt.Println(gb.String())
 	fmt.Println(EmitSmart(gb, "never"))
+	// a Go value is no BufWriter (it has no twin)
 //line iface_go_writer_direct_call.kt:156:5
 	var any_ any = gb
 	_, _t1 := any_.(BufWriter)
@@ -415,6 +419,7 @@ func main() {
 //line iface_go_writer_direct_call.kt:158:5
 	fmt.Println(_t2)
 	fmt.Println(rt.Is[BufWriter](adapter))
+	// an exception of the implementer reaches the Kotlin caller of the twin as the same object
 //line iface_go_writer_direct_call.kt:162:5
 	thrown := NewBroken("broken write")
 	buf.Failure = thrown
@@ -438,6 +443,7 @@ func main() {
 		Emit(buf, "x")
 //line iface_go_writer_direct_call.kt:164:5
 	}()
+	// and reaches a Go caller as the error of Write; fprintf throws it again in Kotlin
 //line iface_go_writer_direct_call.kt:170:5
 	func() {
 //line iface_go_writer_direct_call.kt:170:5
@@ -482,6 +488,7 @@ func main() {
 	}()
 //line iface_go_writer_direct_call.kt:180:9
 	buf.Failure = nil
+	// a thrown GoError: the Kotlin caller of the twin gets it as it was thrown, a Go caller gets os.ErrClosed itself
 //line iface_go_writer_direct_call.kt:183:9
 	buf.Closed = true
 	func() {

@@ -130,7 +130,7 @@ type ScanToken struct {
 //line ../../../src/main/kotlin/SourceScan.kt:45:16
 func NewScanToken(kind int, text string, start int, quoted bool, newlineBefore bool) *ScanToken {
 //line ../../../src/main/kotlin/SourceScan.kt:45:16
-	return &ScanToken{Kind: kind, Text: text, Start: start, Quoted: quoted, NewlineBefore: newlineBefore, Value: nil}
+	return &ScanToken{Kind: kind, Text: text, Start: start, Quoted: quoted, NewlineBefore: newlineBefore}
 }
 
 //line ../../../src/main/kotlin/SourceScan.kt:48:1
@@ -149,7 +149,7 @@ type lexFrame struct {
 //line ../../../src/main/kotlin/SourceScan.kt:50:23
 func newLexFrame(isString bool, raw bool, dollars int, token *ScanToken) *lexFrame {
 //line ../../../src/main/kotlin/SourceScan.kt:50:23
-	l := &lexFrame{IsString: isString, Raw: raw, Dollars: dollars, Token: token, Braces: 0, Valid: true}
+	l := &lexFrame{IsString: isString, Raw: raw, Dollars: dollars, Token: token, Valid: true}
 //line ../../../src/main/kotlin/SourceScan.kt:53:5
 	l.Text = new(strings.Builder)
 //line ../../../src/main/kotlin/SourceScan.kt:50:23
@@ -220,10 +220,10 @@ func ScanTokens(text string) []*ScanToken {
 			i++
 			continue
 		}
-		if c == ' ' || c == '\t' || c == '\r' || int(c) == 12 || int(c) == 65279 {
+		if c == ' ' || c == '\t' || c == '\r' || int(c) == 12 || int(c) == 0xFEFF {
 			var _t1 int
 //line ../../../src/main/kotlin/SourceScan.kt:84:22
-			if int(c) == 65279 {
+			if int(c) == 0xFEFF {
 //line ../../../src/main/kotlin/SourceScan.kt:84:40
 				_t1 = 3
 			} else {
@@ -332,7 +332,7 @@ func ScanTokens(text string) []*ScanToken {
 			*out = append(*out, NewScanToken(tkLiteral, "'", start, false, nl))
 			continue
 		}
-//line ../../../src/main/kotlin/SourceScan.kt:138:9
+		// a string, also one with an interpolation prefix (`$$"..."`): the dollars before the quote start a template in it
 		dollars := 0
 		for i+dollars < n && strutil.CharAt(text, i+dollars) == '$' {
 //line ../../../src/main/kotlin/SourceScan.kt:139:61
@@ -384,7 +384,7 @@ func ScanTokens(text string) []*ScanToken {
 		}
 		if c == '}' {
 			if frame != nil && frame.Braces == 0 {
-//line ../../../src/main/kotlin/SourceScan.kt:158:33
+				// the end of a `${...}` template: back in its string
 				_t8 := len(*frames) - 1
 //line ../../../src/main/kotlin/SourceScan.kt:158:24
 				*frames = slices.Delete(*frames, _t8, _t8+1)
@@ -428,17 +428,17 @@ func nameEnd(text string, from int) int {
 // The UTF-8 length of the code point [c] (strings are indexed by byte).
 func utf8Length(c rune) int {
 //line ../../../src/main/kotlin/SourceScan.kt:182:44
-	if int(c) < 128 {
+	if int(c) < 0x80 {
 //line ../../../src/main/kotlin/SourceScan.kt:182:59
 		return 1
 	}
 //line ../../../src/main/kotlin/SourceScan.kt:182:70
-	if int(c) < 2048 {
+	if int(c) < 0x800 {
 //line ../../../src/main/kotlin/SourceScan.kt:182:86
 		return 2
 	}
 //line ../../../src/main/kotlin/SourceScan.kt:182:97
-	if int(c) < 65536 {
+	if int(c) < 0x10000 {
 //line ../../../src/main/kotlin/SourceScan.kt:182:115
 		return 3
 	}
@@ -493,7 +493,7 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 	for i < n {
 		c := strutil.CharAt(text, i)
 		if !frame.Raw && c == '\n' {
-//line ../../../src/main/kotlin/SourceScan.kt:223:13
+			// an unterminated string ends at the line, as the lexer ends it
 			close_(frame, frames, out, i)
 			return i
 		}
@@ -546,7 +546,7 @@ func lexStringPart(text string, from int, frame *lexFrame, frames *[]*lexFrame, 
 				return j + 1
 			}
 			if run >= frame.Dollars && j < n && (isNameStart(strutil.CharAt(text, j)) || strutil.CharAt(text, j) == '`') {
-//line ../../../src/main/kotlin/SourceScan.kt:258:23
+				// `$name`: a template of one name, no qualified name
 				frame.Valid = false
 				if strutil.CharAt(text, j) == '`' {
 					j++
@@ -611,11 +611,11 @@ func escape(text string, from int, frame *lexFrame) int {
 	if e == 'u' && from+5 < n && isHexDigit(strutil.CharAt(text, from+2)) && isHexDigit(strutil.CharAt(text, from+3)) && isHexDigit(strutil.CharAt(text, from+4)) && isHexDigit(strutil.CharAt(text, from+5)) {
 		code := strutil.AtoiRadix(text[from+2:from+6], 16)
 		end := from + 6
-//line ../../../src/main/kotlin/SourceScan.kt:297:13
-		if code >= 55296 && code < 56320 && end+5 < n && strutil.CharAt(text, end) == '\\' && strutil.CharAt(text, end+1) == 'u' {
+		// a surrogate pair written as two escapes is one character of the JVM string
+		if code >= 0xD800 && code < 0xDC00 && end+5 < n && strutil.CharAt(text, end) == '\\' && strutil.CharAt(text, end+1) == 'u' {
 			low := strutil.ToIntOrNilRadix(text[end+2:end+6], 16)
-			if low != nil && *low >= 56320 && *low < 57344 {
-				code = 65536 + (code-55296)*1024 + (*low - 56320)
+			if low != nil && *low >= 0xDC00 && *low < 0xE000 {
+				code = 0x10000 + (code-0xD800)*0x400 + (*low - 0xDC00)
 				end += 6
 			}
 		}
@@ -749,7 +749,7 @@ func (s *sourceScanner) IsIdent(k int) bool {
 //line ../../../src/main/kotlin/SourceScan.kt:339:5
 func (s *sourceScanner) Run() *SourceScan {
 	s.Header()
-//line ../../../src/main/kotlin/SourceScan.kt:342:9
+	// the declarations: chains of names
 	declaration := -1
 	k := 0
 	for k < len(s.Tokens) {
@@ -799,7 +799,7 @@ func (s *sourceScanner) Chain(root int, declaration bool) {
 		names = append(names, s.Tokens[k+2].Text)
 		k += 2
 	}
-//line ../../../src/main/kotlin/SourceScan.kt:377:13
+	// `fun go.x.T.name(...)`, `val go.x.T.name: ...`: the receiver type is `go.x.T`, the last name is declared
 	if declaration && len(names) >= 2 && !(s.IsOp(k+1, "<") || s.IsOp(k+1, "?") || s.IsOp(k+1, "?.") || s.IsOp(k+1, ".")) {
 //line ../../../src/main/kotlin/SourceScan.kt:377:144
 		_t1 := len(names) - 1
@@ -1123,7 +1123,7 @@ func (s *sourceScanner) Column(offset int) int {
 //line ../../../src/main/kotlin/SourceScan.kt:536:59
 		var _t1 int
 //line ../../../src/main/kotlin/SourceScan.kt:536:63
-		if int(c) >= 65536 {
+		if int(c) >= 0x10000 {
 //line ../../../src/main/kotlin/SourceScan.kt:536:82
 			_t1 = 2
 		} else {

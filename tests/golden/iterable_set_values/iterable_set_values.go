@@ -195,17 +195,15 @@ func main() {
 	fmt.Println(Total(rt.SetIterable(rt.Keys(map[int]int{1: 2, 3: 4}))))
 	fmt.Println(FirstOf[*Point](rt.SetIterableBy(map[PointKey]struct{}{NewPoint(5, 6).AsKey(): {}}, PointKey.AsValue)).String())
 	fmt.Println(rt.ToString(FirstOf[[]float64](rt.HashSetOf[[]float64]([]float64{1.5}))))
-	_t1 := Keep(rt.SetIterable(map[int]struct{}{7: {}}))
-//line iterable_set_values.kt:46:28
 	joined := new(strings.Builder)
 //line iterable_set_values.kt:46:28
 	first := true
 //line iterable_set_values.kt:46:28
-	_t2 := _t1.Iterator()
+	_t1 := Keep(rt.SetIterable(map[int]struct{}{7: {}})).Iterator()
 //line iterable_set_values.kt:46:28
-	for _t2.HasNext() {
+	for _t1.HasNext() {
 //line iterable_set_values.kt:46:28
-		element := _t2.Next()
+		element := _t1.Next()
 //line iterable_set_values.kt:46:28
 		if !first {
 //line iterable_set_values.kt:46:28
@@ -219,21 +217,21 @@ func main() {
 //line iterable_set_values.kt:46:5
 	fmt.Println(joined.String())
 	fmt.Println(rt.ToString(Keep(rt.SetIterable(map[int]struct{}{7: {}}))))
-	_t3 := NewBox(rt.SetIterable(map[int]struct{}{8: {}})).Xs
+	_t2 := NewBox(rt.SetIterable(map[int]struct{}{8: {}})).Xs
 //line iterable_set_values.kt:48:30
-	var _t4 int
+	var _t3 int
 //line iterable_set_values.kt:48:30
 loop:
 //line iterable_set_values.kt:48:30
 	for {
 //line iterable_set_values.kt:48:30
-		_t5 := _t3.Iterator()
+		_t4 := _t2.Iterator()
 //line iterable_set_values.kt:48:30
-		for _t5.HasNext() {
+		for _t4.HasNext() {
 //line iterable_set_values.kt:48:30
-			element := _t5.Next()
+			element := _t4.Next()
 //line iterable_set_values.kt:48:30
-			_t4 = element
+			_t3 = element
 //line iterable_set_values.kt:48:30
 			break loop
 		}
@@ -241,27 +239,27 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line iterable_set_values.kt:48:5
-	fmt.Println(_t4)
+	fmt.Println(_t3)
 	fmt.Println(Area(rt.WidenIterable[Shape, *Square](rt.SetIterable(map[*Square]struct{}{NewSquare(1): {}, NewSquare(2): {}}))))
-	_t6 := Nullable(nil)
+	_t5 := Nullable(nil)
 //line iterable_set_values.kt:50:32
-	var _t7 *int
+	var _t6 *int
 //line iterable_set_values.kt:50:32
-	if _t6 != nil {
+	if _t5 != nil {
 //line iterable_set_values.kt:50:32
-		var _t8 int
+		var _t7 int
 //line iterable_set_values.kt:50:32
 	loop2:
 //line iterable_set_values.kt:50:32
 		for {
 //line iterable_set_values.kt:50:32
-			_t9 := _t6.Iterator()
+			_t8 := _t5.Iterator()
 //line iterable_set_values.kt:50:32
-			for _t9.HasNext() {
+			for _t8.HasNext() {
 //line iterable_set_values.kt:50:32
-				element := _t9.Next()
+				element := _t8.Next()
 //line iterable_set_values.kt:50:32
-				_t8 = element
+				_t7 = element
 //line iterable_set_values.kt:50:32
 				break loop2
 			}
@@ -269,28 +267,28 @@ loop:
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line iterable_set_values.kt:50:32
-		_t7 = rt.Ptr(_t8)
+		_t6 = rt.Ptr(_t7)
 	}
 //line iterable_set_values.kt:50:43
-	_t10 := Nullable(map[int]struct{}{3: {}})
+	_t9 := Nullable(map[int]struct{}{3: {}})
 //line iterable_set_values.kt:50:63
-	var _t11 *int
+	var _t10 *int
 //line iterable_set_values.kt:50:63
-	if _t10 != nil {
+	if _t9 != nil {
 //line iterable_set_values.kt:50:63
-		var _t12 int
+		var _t11 int
 //line iterable_set_values.kt:50:63
 	loop3:
 //line iterable_set_values.kt:50:63
 		for {
 //line iterable_set_values.kt:50:63
-			_t13 := _t10.Iterator()
+			_t12 := _t9.Iterator()
 //line iterable_set_values.kt:50:63
-			for _t13.HasNext() {
+			for _t12.HasNext() {
 //line iterable_set_values.kt:50:63
-				element := _t13.Next()
+				element := _t12.Next()
 //line iterable_set_values.kt:50:63
-				_t12 = element
+				_t11 = element
 //line iterable_set_values.kt:50:63
 				break loop3
 			}
@@ -298,22 +296,22 @@ loop:
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line iterable_set_values.kt:50:63
-		_t11 = rt.Ptr(_t12)
+		_t10 = rt.Ptr(_t11)
 	}
 //line iterable_set_values.kt:50:5
-	fmt.Println(rt.StrInt(_t7) + " " + rt.StrInt(_t11))
-	_t14 := Source(func() map[int]struct{} {
+	fmt.Println(rt.StrInt(_t6) + " " + rt.StrInt(_t10))
+	_t13 := Source(func() map[int]struct{} {
 //line iterable_set_values.kt:51:33
 		return map[int]struct{}{1: {}, 2: {}}
 	})()
 //line iterable_set_values.kt:51:38
 	total := 0
 //line iterable_set_values.kt:51:38
-	_t15 := _t14.Iterator()
+	_t14 := _t13.Iterator()
 //line iterable_set_values.kt:51:38
-	for _t15.HasNext() {
+	for _t14.HasNext() {
 //line iterable_set_values.kt:51:38
-		element := _t15.Next()
+		element := _t14.Next()
 //line iterable_set_values.kt:51:38
 		_ = element
 //line iterable_set_values.kt:51:38
@@ -322,19 +320,19 @@ loop:
 //line iterable_set_values.kt:51:5
 	fmt.Println(total)
 	all := rt.WidenIterable[any, int](rt.SetIterable(map[int]struct{}{1: {}}))
-	var _t16 any
+	var _t15 any
 //line iterable_set_values.kt:53:17
 loop4:
 //line iterable_set_values.kt:53:17
 	for {
 //line iterable_set_values.kt:53:17
-		_t17 := all.Iterator()
+		_t16 := all.Iterator()
 //line iterable_set_values.kt:53:17
-		for _t17.HasNext() {
+		for _t16.HasNext() {
 //line iterable_set_values.kt:53:17
-			element := _t17.Next()
+			element := _t16.Next()
 //line iterable_set_values.kt:53:17
-			_t16 = element
+			_t15 = element
 //line iterable_set_values.kt:53:17
 			break loop4
 		}
@@ -342,21 +340,21 @@ loop4:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line iterable_set_values.kt:53:5
-	fmt.Println(rt.ToString(_t16))
+	fmt.Println(rt.ToString(_t15))
 	it := rt.SetIterable(map[int]struct{}{9: {}}).Iterator()
 	for it.HasNext() {
 //line iterable_set_values.kt:55:26
 		fmt.Println(it.Next())
 	}
 	n := 0
-	_t18 := map[int]struct{}{1: {}, 2: {}}
+	_t17 := map[int]struct{}{1: {}, 2: {}}
 //line iterable_set_values.kt:58:17
-	for it := range _t18 {
+	for it := range _t17 {
 //line iterable_set_values.kt:58:25
 		n += it
 	}
 //line iterable_set_values.kt:58:17
-	for x_1 := range _t18 {
+	for x_1 := range _t17 {
 //line iterable_set_values.kt:58:25
 		n += x_1
 	}
@@ -371,14 +369,14 @@ loop4:
 		n += x_2
 	}
 //line iterable_set_values.kt:60:5
-	_t19 := map[string]int{"a": 4}
+	_t18 := map[string]int{"a": 4}
 //line iterable_set_values.kt:60:28
-	for _, it := range _t19 {
+	for _, it := range _t18 {
 //line iterable_set_values.kt:60:36
 		n += it
 	}
 //line iterable_set_values.kt:60:28
-	for _, x_3 := range _t19 {
+	for _, x_3 := range _t18 {
 //line iterable_set_values.kt:60:36
 		n += x_3
 	}

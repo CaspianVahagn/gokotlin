@@ -26,6 +26,7 @@ import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isSubtypeOf
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.name.CallableId
@@ -212,6 +213,7 @@ class WiderElementLowering : GoktLowering {
             is IrConst -> IrConstImpl(e.startOffset, e.endOffset, e.type, e.kind, e.value)
             is IrGetValue -> IrGetValueImpl(e.startOffset, e.endOffset, e.type, e.symbol, null)
             is IrGetEnumValue -> IrGetEnumValueImpl(e.startOffset, e.endOffset, e.type, e.symbol)
+            is IrCall -> e.deepCopyWithSymbols() // the name of a `const val`, an operator over constants and reads
             else -> error("only constants and reads are duplicated: $e")
         }
     }

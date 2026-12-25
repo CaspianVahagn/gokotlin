@@ -413,4 +413,33 @@ class PrinterTest {
         val f = GoFile("p", decls = listOf(VarDecl("a", init = call(id("f")), more = listOf("b"))))
         assertTrue("var a, b = f()\n" in assertGofmtStable(f))
     }
+
+    @Test
+    fun bodyCommentStandsAboveItsStatementAndKeepsTheLines() {
+        // P-547: a comment takes the lines it has in the source, so the statement behind it needs no directive of its own
+        fun at(line: Int) = SourcePos("a.kt", line, 5)
+        fun f(name: String, line: Int) = FuncDecl(null, name, pos = SourcePos("a.kt", line, 1), body = Block(listOf(
+            ExprStmt(call(id("a")), at(3)), ExprStmt(call(id("b")), at(6)), ExprStmt(call(id("b2")), at(6)), ExprStmt(call(id("c")), SourcePos("b.kt", 9, 1)),
+        )))
+        val comments = listOf(
+            GoComment(listOf("Why b.", "go:embed x"), 6..7, 2..8),
+            GoComment(listOf("has no statement"), 5..5, 2..8),
+            GoComment(listOf("of another file"), 9..9, 2..10),
+        )
+        val file = GoFile("p", decls = listOf(f("F", 2), f("Copy", 20)), pos = SourcePos("a.kt", 1, 1), comments = comments)
+        val out = Printer(LineDirectivePolicy.onChange { it }).print(file)
+        assertTrue("//line a.kt:2:1\nfunc F() {\n\ta()\n\t// Why b.\n\t// go:embed x\n\tb()\n//line a.kt:6:5\n\tb2()\n" in out, out)
+        assertEquals(1, Regex("Why b").findAll(out).count(), "the copy in another function has none")
+        assertTrue("has no statement" !in out && "another file" !in out, out)
+        assertEquals(Gofmt.format(out), out, "not gofmt-stable")
+        assertEquals("package p", Printer.print(file.copy(decls = emptyList())).lines()[2])
+    }
+
+    @Test
+    fun intLiteralHasItsValueInAnyBase() {
+        // P-542
+        for ((text, v) in listOf("42" to 42L, "0xD8A25E" to 14197342L, "0b1010" to 10L, "0o17" to 15L, "017" to 15L, "1_000_000" to 1000000L, "0" to 0L, "0xFFFFFFFFFFFFFFFF" to null))
+            assertEquals(v, BasicLit(LitKind.INT, text).intValue, text)
+        assertEquals(null, BasicLit(LitKind.FLOAT, "1.0").intValue)
+    }
 }

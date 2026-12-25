@@ -289,6 +289,7 @@ func main() {
 	Chars("CharArray empty", make([]rune, 0))
 	Strings("Array<String> null", nil)
 	Strings("Array<String> empty", []string{})
+	// `?:`, printing and a string template of the `Any?`
 //line null_collection_into_any.kt:138:5
 	l := NoList()
 	a := rt.SliceOrNil(l)
@@ -317,6 +318,7 @@ func main() {
 	}
 //line null_collection_into_any.kt:144:5
 	fmt.Println(rt.ToString(_t2))
+	// the casts back: `as List<Int>?` is null, `as List<Int>` the NullPointerException
 //line null_collection_into_any.kt:147:5
 	c := rt.SliceOrNil(NoList())
 	fmt.Println(rt.ToStringNull(rt.AsListOrNilCast[int](c, "kotlin.collections.List")))
@@ -372,6 +374,7 @@ func main() {
 	fmt.Println(rt.ToStringNull(rt.AsOrNilCast[*[]int](g, "kotlin.collections.MutableList")))
 	h := rt.IfaceOrNil[any](ml)
 	fmt.Println(rt.ToStringNull(rt.AsOrNil[map[string]struct{}](h)))
+	// other places of an `Any?`: an assignment, a property, a map value, a lambda result, a vararg, a Pair component, a widened list or array
 //line null_collection_into_any.kt:171:5
 	var r any = 1
 	r = rt.SliceOrNil(l)
@@ -410,15 +413,18 @@ func main() {
 	fmt.Println("widened maps: " + strconv.Itoa(CountNulls(rt.WidenNilList[any](maps_))))
 	array := [][]int{nil, []int{}}
 	fmt.Println("spread: " + strconv.Itoa(CountNullArgs(rt.WidenNilList[any](array)...)))
+	// a type parameter instantiated by `List<Int>?`
 //line null_collection_into_any.kt:199:5
 	fmt.Println("T == null: " + strconv.FormatBool(IsNullT(l)) + " " + strconv.FormatBool(IsNullT([]int{})))
 	fmt.Println("T as Any?: " + strconv.FormatBool(ToAnyT(l) == nil) + " " + strconv.FormatBool(ToAnyT([]int{}) == nil))
 	fmt.Println("T? == null: " + strconv.FormatBool(OptIsNull[[]int](rt.OptNil(l))) + " " + strconv.FormatBool(OptIsNull[[]int](rt.Some([]int{}))))
+	// a Go `any` parameter; a nullable alias of a named Go map type keeps its Go type in the `any` (`rt.MapOrNil(template.FuncMap(fs))`)
 //line null_collection_into_any.kt:204:5
 	fmt.Println(fmt.Sprintf("%T %T %v", rt.SliceOrNil(l), []int{1}, rt.SliceOrNil(l)))
 	funcs := NoFuncs()
 	someFuncs := map[string]any{"a": 1}
 	fmt.Println(fmt.Sprintf("%T %T", rt.MapOrNil(template.FuncMap(funcs)), rt.MapOrNil(template.FuncMap(someFuncs))))
+	// a non-null list or array from Go that is a nil slice is an empty one, not null, also as an `Any`
 //line null_collection_into_any.kt:210:5
 	var trimmed any = rt.Bytes(rt.OrEmpty(rt.Int8s(bytes.TrimSpace([]byte(" ")))))
 	fmt.Println("trimSpace: " + strconv.FormatBool(IsNull(trimmed)))

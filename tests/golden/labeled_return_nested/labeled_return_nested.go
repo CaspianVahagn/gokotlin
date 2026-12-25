@@ -16,7 +16,7 @@ func Apply(f func(int) int, x int) int {
 
 //line labeled_return_nested.kt:3:1
 func OuterReturns(n int) int {
-//line labeled_return_nested.kt:5:9
+	// the outer function's own `return` is unaffected by what the nested lambdas return
 	if n < 0 {
 //line labeled_return_nested.kt:5:16
 		return -1

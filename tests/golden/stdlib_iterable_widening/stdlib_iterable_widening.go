@@ -50,7 +50,7 @@ type ListIt[T any] struct {
 //line stdlib_iterable_widening.kt:13:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line stdlib_iterable_widening.kt:13:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line stdlib_iterable_widening.kt:15:14
@@ -271,7 +271,7 @@ func main() {
 //line stdlib_iterable_widening.kt:58:5
 	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](Pair(sqs)).First))
 	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](WidenPair(&rt.Pair[rt.Iterable[*Sq], int]{First: sqs, Second: 2})).First))
-//line stdlib_iterable_widening.kt:61:5
+	// a view: a class behind the Iterable is asked for a new iterator each time
 	bag := NewBag(&[]*Sq{NewSq(1)})
 	var asSq rt.Iterable[*Sq] = bag
 	shapes := F(asSq)

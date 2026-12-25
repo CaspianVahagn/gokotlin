@@ -20,7 +20,7 @@ type Options struct {
 //line go_flag_duration.kt:10:14
 func NewOptions(wait time.Duration) *Options {
 //line go_flag_duration.kt:10:14
-	return &Options{Wait: wait, Retry: nil}
+	return &Options{Wait: wait}
 }
 
 //line go_flag_duration.kt:14:1

@@ -117,12 +117,10 @@ func ElvisName(l string, c bool) string {
 //line pair_results_destructure_scopes.kt:28:53
 			return k
 		}
-//line pair_results_destructure_scopes.kt:28:9
-		_t2 := _t1
 //line pair_results_destructure_scopes.kt:28:14
-		k := _t2.First
+		k := _t1.First
 //line pair_results_destructure_scopes.kt:28:17
-		v := _t2.Second
+		v := _t1.Second
 		return k + " " + strconv.Itoa(v)
 	}
 }
@@ -137,12 +135,10 @@ func ElvisNamePlain(l string) string {
 //line pair_results_destructure_scopes.kt:37:34
 			return k
 		}
-//line pair_results_destructure_scopes.kt:37:9
-		_t2 := _t1
 //line pair_results_destructure_scopes.kt:37:14
-		k := _t2.First
+		k := _t1.First
 //line pair_results_destructure_scopes.kt:37:17
-		v := _t2.Second
+		v := _t1.Second
 		return k + " " + strconv.Itoa(v)
 	}
 }
@@ -312,12 +308,10 @@ func ElvisOwn(l string) int {
 //line pair_results_destructure_scopes.kt:103:47
 		return k
 	}
-//line pair_results_destructure_scopes.kt:103:5
-	_t2 := _t1
 //line pair_results_destructure_scopes.kt:103:10
-	k := _t2.First
+	k := _t1.First
 //line pair_results_destructure_scopes.kt:103:13
-	v := _t2.Second
+	v := _t1.Second
 	return v + len(k)
 }
 

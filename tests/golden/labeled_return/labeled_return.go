@@ -82,6 +82,7 @@ func main() {
 	}
 	fmt.Println(anon(0))
 	fmt.Println(anon(3))
-//line labeled_return.kt:38:5
+	// a plain `return` of the enclosing function from a non-inline lambda does not exist in Kotlin; labeled returns of inline
+	// lambdas (return@forEach, non-local return) are S2-01 and reported as unsupported until then
 	fmt.Println("done")
 }

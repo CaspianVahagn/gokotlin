@@ -148,11 +148,11 @@ func factor() int {
 //line prod_one_impl.kt:40:1
 func Describe(s Shape, c Counter, clock Clock) string {
 	k := 2
-//line prod_one_impl.kt:43:5
+	// a constant or local argument: direct
 	a := s.(*Square).Scaled(k) + s.(*Square).Area()
-//line prod_one_impl.kt:45:5
+	// an argument that is a call: evaluated before a nil receiver panics in the interface call, so it stays an interface call
 	b := s.Scaled(factor())
-//line prod_one_impl.kt:47:5
+	// `twice` is final in Counter: the self call in it is not rewritten, the call on `c` is
 	return s.(*Square).Name() + " " + strconv.Itoa(a) + " " + strconv.Itoa(b) + " " + strconv.Itoa(c.(*Up).Next()) + " " + strconv.Itoa(c.(*Up).Twice()) + " " + strconv.FormatInt(clock.(*fixed).Now(), 10)
 }
 

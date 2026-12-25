@@ -28,8 +28,6 @@ func NewStringReader(text string, chunk int) *StringReader {
 //line go_reader_impl_eof.kt:16:19
 	s := &StringReader{text: text, chunk: chunk}
 	s.bytes = rt.EncodeToByteArray(s.text)
-	s.at = 0
-	s.Closed = false
 //line go_reader_impl_eof.kt:16:19
 	return s
 }
@@ -208,6 +206,7 @@ third`
 	out := &strings.Builder{}
 	fmt.Println(strconv.FormatInt(rt.Must(io.Copy(out, NewStringReader("copied", 2))), 10) + " " + out.String())
 	fmt.Println(len(rt.Int8s(rt.Must(io.ReadAll(NewReaderOnly(strings.NewReader(text)))))))
+	// an empty reader: the first read already ends the stream
 //line go_reader_impl_eof.kt:74:5
 	fmt.Println(len(rt.Int8s(rt.Must(io.ReadAll(NewStringReader("", 1))))))
 //line go_reader_impl_eof.kt:76:5
@@ -253,6 +252,7 @@ third`
 		rt.Int8s(rt.Must(io.ReadAll(NewBrokenReader(boom))))
 //line go_reader_impl_eof.kt:83:5
 	}()
+	// the Kotlin reader read through the Go interface: Go's io.EOF is thrown in Kotlin as a GoError equal to `eof`
 //line go_reader_impl_eof.kt:90:5
 	var r io.Reader = NewStringReader("ab", 8)
 	buf := make([]int8, 8)

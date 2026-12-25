@@ -16,12 +16,13 @@ import (
 func main() {
 //line go_bytes_string.kt:6:1
 	defer rt.Uncaught()
-//line go_bytes_string.kt:8:5
+	// a Go []byte is a ByteArray (P-166); a String and its bytes convert with encodeToByteArray / decodeToString
 	data := rt.EncodeToByteArray("h\u00e9llo")
 	fmt.Println(len(data))
 	upper := rt.Int8s(bytes.ToUpper(rt.Bytes(data)))
 	fmt.Println(rt.DecodeToString(upper))
 	fmt.Println(bytes.Contains(rt.Bytes(data), []byte("llo")))
+	// a struct with a []byte parameter and result, and an int that Go has as another width
 //line go_bytes_string.kt:15:5
 	buf := &bytes.Buffer{}
 	rt.Must(buf.Write([]byte("abc")))
@@ -32,6 +33,7 @@ func main() {
 	digits := rt.Int8s(strconv.AppendInt([]byte("n="), 255, 16))
 	fmt.Println(rt.DecodeToString(digits))
 	fmt.Println(strconv.FormatUint(255, 2))
+	// uint32, uint8 and rune
 //line go_bytes_string.kt:26:5
 	fmt.Println(bits.OnesCount32(uint32(255)))
 	fmt.Println(bits.Reverse8(1))

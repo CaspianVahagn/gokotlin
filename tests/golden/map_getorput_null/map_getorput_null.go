@@ -243,6 +243,7 @@ func main() {
 	fmt.Println(rt.StrInt(Generic(m, "d", nil)))
 	fmt.Println(rt.StrInt(Generic(m, "d", rt.Ptr(5))))
 	fmt.Println(Generic(plain, "k", 9))
+	// the block may change the map: the key is read once, then the block runs, then the value is put
 //line map_getorput_null.kt:57:5
 	self := map[string]int{}
 	if _, ok := self["s"]; !ok {
@@ -254,6 +255,7 @@ func main() {
 	fmt.Println(self["s"])
 //line map_getorput_null.kt:62:5
 	fmt.Println(rt.ToString(self))
+	// a key that Go cannot compare (rt.HashMap) and a data class key
 //line map_getorput_null.kt:65:5
 	hashed := rt.HashMapOf[[]int, *int](rt.Entry[[]int, *int]{Key: []int{1}, Value: nil})
 	_t7 := []int{1}

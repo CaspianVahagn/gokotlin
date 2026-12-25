@@ -13,7 +13,7 @@ import (
 func main() {
 //line go_error_identity.kt:3:1
 	defer rt.Uncaught()
-//line go_error_identity.kt:5:5
+	// P-19 (Q162): a Go error variable read twice is the same error: `==` holds (it compared two fresh wrappers before)
 	a := rt.WrapError(io.EOF)
 	b := rt.WrapError(io.EOF)
 	fmt.Println(rt.Equals(a, b))

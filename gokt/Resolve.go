@@ -100,8 +100,6 @@ func NewResolvedProject(root string, module string, config *GoktYaml, mainSource
 
 // The fixtures the compile request lists: the project's own and those of its `path:` libraries (P-307).
 func (r *ResolvedProject) AllFixtureSources() []string {
-//line ../../../src/main/kotlin/Resolve.kt:62:49
-	_t1 := r.FixtureSources
 //line ../../../src/main/kotlin/Resolve.kt:62:76
 	result := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:62:76
@@ -113,9 +111,9 @@ func (r *ResolvedProject) AllFixtureSources() []string {
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:62:49
-	result_1 := make([]string, 0, len(_t1)+len(result))
+	result_1 := make([]string, 0, len(r.FixtureSources)+len(result))
 //line ../../../src/main/kotlin/Resolve.kt:62:49
-	for _, x := range _t1 {
+	for _, x := range r.FixtureSources {
 //line ../../../src/main/kotlin/Resolve.kt:62:49
 		result_1 = append(result_1, x)
 	}
@@ -132,32 +130,26 @@ func (r *ResolvedProject) AllFixtureSources() []string {
 
 // The files of the project itself, with its tests, without the libraries' (`ProjectLayout.appSources`).
 func (r *ResolvedProject) AppSources() []string {
-	_t1 := r.MainSources
+	result := make([]string, 0, len(r.MainSources)+len(r.FixtureSources))
 //line ../../../src/main/kotlin/Resolve.kt:66:19
-	_t2 := r.FixtureSources
-//line ../../../src/main/kotlin/Resolve.kt:66:19
-	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Resolve.kt:66:19
-	for _, x := range _t1 {
+	for _, x := range r.MainSources {
 //line ../../../src/main/kotlin/Resolve.kt:66:19
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:66:19
-	for _, x_1 := range _t2 {
+	for _, x_1 := range r.FixtureSources {
 //line ../../../src/main/kotlin/Resolve.kt:66:19
 		result = append(result, x_1)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:66:19
-	_t3 := r.TestSources
-//line ../../../src/main/kotlin/Resolve.kt:66:19
-	own := make([]string, 0, len(result)+len(_t3))
+	own := make([]string, 0, len(result)+len(r.TestSources))
 //line ../../../src/main/kotlin/Resolve.kt:66:19
 	for _, x := range result {
 //line ../../../src/main/kotlin/Resolve.kt:66:19
 		own = append(own, x)
 	}
 //line ../../../src/main/kotlin/Resolve.kt:66:19
-	for _, x_2 := range _t3 {
+	for _, x_2 := range r.TestSources {
 //line ../../../src/main/kotlin/Resolve.kt:66:19
 		own = append(own, x_2)
 	}
@@ -202,8 +194,6 @@ func (r *ResolvedProject) AppSources() []string {
 
 // `bind.nonNull` of the project and its libraries, distinct and sorted (`ProjectLayout.bindNonNull`).
 func (r *ResolvedProject) BindNonNull() []string {
-//line ../../../src/main/kotlin/Resolve.kt:72:44
-	_t1 := r.Config.BindNonNull
 //line ../../../src/main/kotlin/Resolve.kt:72:75
 	result := []string{}
 //line ../../../src/main/kotlin/Resolve.kt:72:75
@@ -215,9 +205,9 @@ func (r *ResolvedProject) BindNonNull() []string {
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:72:44
-	result_1 := make([]string, 0, len(_t1)+len(result))
+	result_1 := make([]string, 0, len(r.Config.BindNonNull)+len(result))
 //line ../../../src/main/kotlin/Resolve.kt:72:44
-	for _, x := range _t1 {
+	for _, x := range r.Config.BindNonNull {
 //line ../../../src/main/kotlin/Resolve.kt:72:44
 		result_1 = append(result_1, x)
 	}
@@ -499,6 +489,8 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 //line ../../../src/main/kotlin/Resolve.kt:137:100
 		compiled[element] = struct{}{}
 	}
+	// the tests and fixtures that this build does not compile: their `go.*` imports are bound for the IDE
+//line ../../../src/main/kotlin/Resolve.kt:139:5
 	var uncompiled []string
 //line ../../../src/main/kotlin/Resolve.kt:139:26
 	if tests {
@@ -587,11 +579,9 @@ func withFixtures(lib *ResolvedLibrary, config *GoktYaml) *ResolvedLibrary {
 		return lib
 	}
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	_t3 := lib.Sources
+	result_1 := make([]string, 0, len(lib.Sources)+len(fixtures))
 //line ../../../src/main/kotlin/Resolve.kt:158:87
-	result_1 := make([]string, 0, len(_t3)+len(fixtures))
-//line ../../../src/main/kotlin/Resolve.kt:158:87
-	for _, x := range _t3 {
+	for _, x := range lib.Sources {
 //line ../../../src/main/kotlin/Resolve.kt:158:87
 		result_1 = append(result_1, x)
 	}
@@ -635,6 +625,8 @@ func ResolveDependencies(root string, config *GoktYaml, fetch func(string, strin
 	}
 //line ../../../src/main/kotlin/Resolve.kt:169:5
 	paths := []*ResolvedLibrary{}
+	// lookups only
+//line ../../../src/main/kotlin/Resolve.kt:170:5
 	pathModules := map[string]*ResolvedLibrary{}
 	queue := []*pendingModule{}
 	for _, d := range config.Dependencies {
@@ -657,8 +649,11 @@ func ResolveDependencies(root string, config *GoktYaml, fetch func(string, strin
 //line ../../../src/main/kotlin/Resolve.kt:184:30
 		queue = append(queue, libraryRequirements(lib)...)
 	}
+	// "module@version" -> library; lookups only
 //line ../../../src/main/kotlin/Resolve.kt:185:5
 	loaded := map[string]*ResolvedLibrary{}
+	// module -> version; read in sorted order below
+//line ../../../src/main/kotlin/Resolve.kt:186:5
 	selected := map[string]string{}
 	next := 0
 	for next < len(queue) {
@@ -667,6 +662,8 @@ func ResolveDependencies(root string, config *GoktYaml, fetch func(string, strin
 		next = _t1 + 1
 //line ../../../src/main/kotlin/Resolve.kt:189:9
 		w := queue[_t1]
+		// a path dependency stands in for the module, as a Go replace does
+//line ../../../src/main/kotlin/Resolve.kt:190:13
 		if _, ok_1 := pathModules[w.Module]; ok_1 {
 //line ../../../src/main/kotlin/Resolve.kt:190:48
 			continue
@@ -778,10 +775,8 @@ func loadLibrary(dir string, name string, version *string, where string) *Resolv
 //line ../../../src/main/kotlin/Resolve.kt:242:28
 		panic(NewGoktException(where+name+": no .kt files below "+sourceDir, 1))
 	}
-//line ../../../src/main/kotlin/Resolve.kt:243:76
-	_t2 := GoModRequirements(text)
 //line ../../../src/main/kotlin/Resolve.kt:243:5
-	return NewResolvedLibrary(name, module, version, dir, sourceDir, sources, _t2, config.BindNonNull, []string{})
+	return NewResolvedLibrary(name, module, version, dir, sourceDir, sources, GoModRequirements(text), config.BindNonNull, []string{})
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:247:1
@@ -1400,6 +1395,7 @@ func WantedModules(goMod string, libraries []*ResolvedLibrary) []*WantedModule {
 //line ../../../src/main/kotlin/Resolve.kt:409:54
 		libraryModules[it.Module] = struct{}{}
 	}
+	// read in sorted order below
 //line ../../../src/main/kotlin/Resolve.kt:410:5
 	wanted := map[string]*WantedModule{}
 	for _, lib := range libraries {
@@ -1478,6 +1474,8 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 //line ../../../src/main/kotlin/Resolve.kt:433:5
 	goMod := filepath.Join(root, "go.mod")
 	text := ReadText(goMod)
+	// lookups only
+//line ../../../src/main/kotlin/Resolve.kt:435:5
 	have := map[string]string{}
 	for _, r := range GoModRequirements(text) {
 //line ../../../src/main/kotlin/Resolve.kt:436:40
@@ -1575,7 +1573,7 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 	}
 //line ../../../src/main/kotlin/Resolve.kt:449:9
 	if len(append_) > 0 {
-//line ../../../src/main/kotlin/Resolve.kt:451:9
+		// after the go mod edit, so that the direct requirements join the project's and the indirect ones get a block of their own, as Go writes them
 		now := ReadText(goMod)
 		block := strutil.NewBuilder("\nrequire (\n")
 		for _, w := range append_ {
@@ -1624,6 +1622,8 @@ func SyncGoMod(root string, libraries []*ResolvedLibrary) *GoModSync {
 // Whether [goSum] has, for each of [modules] at the version that [goMod] requires, the checksum of its `go.mod` and one of its code at that version or a higher one
 // (`Dependencies.sumsComplete`). A module that [goMod] does not require counts as missing.
 func SumsComplete(goMod string, goSum string, modules []string) bool {
+	// lookups only
+//line ../../../src/main/kotlin/Resolve.kt:465:5
 	listed := map[string]string{}
 	for _, r := range GoModRequirements(goMod) {
 //line ../../../src/main/kotlin/Resolve.kt:466:41
@@ -1631,6 +1631,8 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 	}
 //line ../../../src/main/kotlin/Resolve.kt:467:5
 	goModSums := map[string]struct{}{}
+	// lookups only
+//line ../../../src/main/kotlin/Resolve.kt:468:5
 	code := map[string]*[]string{}
 	for _, line := range strutil.Lines(goSum) {
 		f := WhiteFields(strutil.Trim(line))
@@ -1841,20 +1843,18 @@ func GoModChange(sync *GoModSync) string {
 //line ../../../src/main/kotlin/Resolve.kt:516:32
 		return modules + " that the dependencies require indirectly"
 	}
-//line ../../../src/main/kotlin/Resolve.kt:517:12
-	_t1 := strings.Join(sync.Direct, ", ") + " (needed by the dependencies)"
 //line ../../../src/main/kotlin/Resolve.kt:517:79
-	var _t2 string
+	var _t1 string
 //line ../../../src/main/kotlin/Resolve.kt:517:83
 	if n == 0 {
 //line ../../../src/main/kotlin/Resolve.kt:517:91
-		_t2 = ""
+		_t1 = ""
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:517:99
-		_t2 = " and " + modules + " that they require indirectly"
+		_t1 = " and " + modules + " that they require indirectly"
 	}
 //line ../../../src/main/kotlin/Resolve.kt:517:5
-	return _t1 + _t2
+	return strings.Join(sync.Direct, ", ") + " (needed by the dependencies)" + _t1
 }
 
 //line ../../../src/main/kotlin/Resolve.kt:519:1
@@ -1930,7 +1930,7 @@ func PrepareGoMod(project *ResolvedProject) (result bool) {
 	goSum := filepath.Join(project.Root, "go.sum")
 	before := readOrNull(goSum)
 	downloaded := CompleteSums(project.Root, project.Libraries, sync.Changed())
-//line ../../../src/main/kotlin/Resolve.kt:539:13
+	// said after the download, so that a failure is the one line of its exception
 	if sync.Changed() {
 //line ../../../src/main/kotlin/Resolve.kt:539:27
 		Note("go.mod now requires " + GoModChange(sync))

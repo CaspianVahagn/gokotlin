@@ -77,9 +77,7 @@ func ReadRow(rows *sql.Rows) (int64, *Row) {
 	var id int64 = 0
 	at := &time.Time{}
 	rt.Check(rows.Scan(&id, at))
-	_t1 := id
-//line ptr_go_struct_variable.kt:30:5
-	return _t1, NewRow(at)
+	return id, NewRow(at)
 }
 
 //line ptr_go_struct_variable.kt:33:1
@@ -106,29 +104,33 @@ func ErrOf(path string) rt.GoError {
 func main() {
 //line ptr_go_struct_variable.kt:42:1
 	defer rt.Uncaught()
-//line ptr_go_struct_variable.kt:44:5
+	// into `any` (a destination): `&at`, the address of the variable; JSON follows it into the struct the variable points to
 	at := &time.Time{}
 	rt.Check(json.Unmarshal([]byte(`"2026-12-19T10:00:00Z"`), &at))
 	fmt.Println(at.Unix())
-//line ptr_go_struct_variable.kt:48:5
+	// JSON `null` sets the variable to nil (Go's rule for a pointer target, Q708)
 	gone := &time.Time{}
 	rt.Check(json.Unmarshal([]byte("null"), &gone))
 	fmt.Println(IsNull(gone))
+	// the struct itself: Kotlin passes the pointer `*time.Time`, which JSON writes into; `null` leaves it as it is
 //line ptr_go_struct_variable.kt:53:5
 	at2 := &time.Time{}
 	rt.Check(json.Unmarshal([]byte(`"2026-12-19T11:00:00Z"`), at2))
 	fmt.Println(at2.Unix())
 	rt.Check(json.Unmarshal([]byte("null"), at2))
 	fmt.Println(at2.Unix())
+	// a typed `Ptr<Time>` parameter is a `**time.Time`: the write replaces the variable's struct
 //line ptr_go_struct_variable.kt:60:5
 	at3 := &time.Time{}
 	shared := at3
 	Stamp(&at3)
 	fmt.Println(strconv.FormatInt(at3.Unix(), 10) + " " + strconv.FormatBool(shared.IsZero()))
+	// reassigned after `ptr`: the pointer is the variable's, so it sees the new struct
 //line ptr_go_struct_variable.kt:66:5
 	p3 := &at3
 	at3 = rt.Ptr(time.Unix(9, 0))
 	fmt.Println((*p3).Unix())
+	// a `val` and a field of a class: the same address of a variable
 //line ptr_go_struct_variable.kt:71:5
 	fixed := &time.Time{}
 	Stamp(&fixed)
@@ -136,9 +138,11 @@ func main() {
 	row := NewRow(&time.Time{})
 	Stamp(&row.At)
 	fmt.Println(row.At.Unix())
+	// errors.As needs the address of the variable (`**fs.PathError`, the type of the error); the struct itself would make it panic
 //line ptr_go_struct_variable.kt:79:5
 	pe := &fs.PathError{}
 	fmt.Println(strconv.FormatBool(errors.As(rt.ErrorOf(ErrOf("/nonexistent/p399")), &pe)) + " " + pe.Op)
+	// a value class with several properties is a Go struct value (ADR-0055): `ptr(s)` is `&s`, a `*Span`
 //line ptr_go_struct_variable.kt:83:5
 	s := NewSpan(1, 2)
 	Widen(&s)

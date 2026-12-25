@@ -94,11 +94,9 @@ func main() {
 	fmt.Println(Describe(OrderStatusEntries))
 	shipped := []OrderStatus{OrderStatusShipped, OrderStatusDelivered}
 	fmt.Println(rt.ToString(shipped))
-	_t5 := OrderStatusEntries
-//line enum_entries_print.kt:19:33
 	result := []OrderStatus{}
 //line enum_entries_print.kt:19:33
-	for _, it := range _t5 {
+	for _, it := range OrderStatusEntries {
 //line enum_entries_print.kt:19:33
 		if int(it) >= 2 {
 //line enum_entries_print.kt:19:33

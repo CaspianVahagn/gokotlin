@@ -209,6 +209,7 @@ func main() {
 	fmt.Println(Nested(ChanOf(1), ChanOf(2)))
 	fmt.Println(Nested(ChanOf(1), make(chan int)))
 	fmt.Println(Nested(make(chan int), make(chan int)))
+	// Go evaluates the channels and the sent values of all cases first
 //line chan_select_value.kt:100:5
 	out := make(chan string, 1)
 	last := "none"

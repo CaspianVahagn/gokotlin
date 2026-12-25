@@ -30,8 +30,6 @@ func NewA(x int) *A {
 	a.Arr = []int{10}
 	a.Xs = &[]int{20}
 	a.M = map[string]int{"k": 30}
-	a.Next = nil
-	a.Ratio = 0
 //line operand_order.kt:5:8
 	return a
 }
@@ -40,20 +38,16 @@ func NewA(x int) *A {
 func (a *A) Bump(by string) int {
 	*Log = append(*Log, by)
 	a.X++
-	_t1 := a.Arr
-//line operand_order.kt:16:13
-	_t2 := 0
+	_t1 := 0
 //line operand_order.kt:16:9
-	_t3 := _t1[_t2]
+	_t2 := a.Arr[_t1]
 //line operand_order.kt:16:9
-	_t1[_t2] = _t3 + 1
-	_t4 := a.Xs
-//line operand_order.kt:17:12
-	_t5 := 0
+	a.Arr[_t1] = _t2 + 1
+	_t3 := 0
 //line operand_order.kt:17:9
-	_t6 := (*_t4)[_t5]
+	_t4 := (*a.Xs)[_t3]
 //line operand_order.kt:17:9
-	(*_t4)[_t5] = _t6 + 1
+	(*a.Xs)[_t3] = _t4 + 1
 	*a.Xs = append(*a.Xs, a.X)
 	a.M["k"] = a.X
 	Top++
@@ -530,6 +524,8 @@ func Plain(a *A, n int) {
 	Show("reads after calls", F(E(a), G(a), a.X))
 	Show("reads only", F(a.X, a.Arr[0], (*a.Xs)[0]))
 	Show("inside a call", F(len(Two(a.X, n)), E(a), G(a)))
+	// the copy reads the list and runs nothing: only `a.x` is copied
+//line operand_order.kt:170:51
 	_t1 := a.X
 //line operand_order.kt:170:5
 	Show("copy of a list", Lists(append([]int{}, *a.Xs...), _t1, G(a)))
@@ -571,6 +567,8 @@ func Defaults() {
 	_t10 := own
 //line operand_order.kt:186:5
 	Show("own write", ReadsLast(_t9, 0, _t10, _t10+_t10))
+	// nothing runs: no order to keep
+//line operand_order.kt:187:44
 	_t11 := a.X
 //line operand_order.kt:187:5
 	Show("only reads", ReadsLast(n, own, _t11, _t11+_t11))

@@ -66,16 +66,11 @@ func NewC(n func()) *C {
 //line null_function_any_members.kt:10:8
 	cClassInit.Run(initCCompanion)
 //line null_function_any_members.kt:10:8
-	c := &C{}
+	c := &C{D: rt.FuncOrNil(n), E: rt.FuncOrNil(n), s: 1}
 	c.m = rt.NewLazy(func() func() {
 //line null_function_any_members.kt:11:28
 		return n
 	})
-//line null_function_any_members.kt:12:5
-	c.D = rt.FuncOrNil(n)
-	c.E = rt.FuncOrNil(n)
-//line null_function_any_members.kt:15:5
-	c.s = 1
 //line null_function_any_members.kt:10:8
 	return c
 }
@@ -441,20 +436,18 @@ func main() {
 //line null_function_any_members.kt:82:40
 	for key, value := range result_7 {
 //line null_function_any_members.kt:82:40
-		_t1 := rt.Entry[string, func()]{Key: key, Value: value}
-//line null_function_any_members.kt:82:40
-		result_8[key] = rt.FuncOrNil(_t1.Value)
+		result_8[key] = rt.FuncOrNil(value)
 	}
 //line null_function_any_members.kt:82:5
 	fmt.Println(result_8["k"] == nil)
-	var _t2 func()
+	var _t1 func()
 //line null_function_any_members.kt:83:16
 	if len(fs) != 0 {
 //line null_function_any_members.kt:83:16
-		_t2 = fs[0]
+		_t1 = fs[0]
 	}
 //line null_function_any_members.kt:83:5
-	fmt.Println(_t2 == nil)
+	fmt.Println(_t1 == nil)
 	result_9 := []func(){}
 //line null_function_any_members.kt:84:16
 	for _, element := range fs {
@@ -520,89 +513,89 @@ func main() {
 	}
 //line null_function_any_members.kt:103:5
 	fmt.Println(tk(n))
-	var _t3 *rt.Result[any]
+	var _t2 *rt.Result[any]
 //line null_function_any_members.kt:104:13
 	func() {
 //line null_function_any_members.kt:104:13
 		defer func() {
 //line null_function_any_members.kt:104:13
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line null_function_any_members.kt:104:13
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.Throwable:
 //line null_function_any_members.kt:104:13
-					_t3 = rt.ResultFailure[any](e)
+					_t2 = rt.ResultFailure[any](e)
 				}
 			}
 //line null_function_any_members.kt:104:13
 		}()
 //line null_function_any_members.kt:104:13
-		_t3 = rt.ResultSuccess[any](rt.FuncOrNil(n))
+		_t2 = rt.ResultSuccess[any](rt.FuncOrNil(n))
 //line null_function_any_members.kt:104:13
 	}()
 //line null_function_any_members.kt:104:37
-	var _t5 any
+	var _t4 any
 //line null_function_any_members.kt:104:37
-	if !_t3.IsFailure() {
+	if !_t2.IsFailure() {
 //line null_function_any_members.kt:104:37
-		_t5 = _t3.Value()
+		_t4 = _t2.Value()
 	}
 //line null_function_any_members.kt:104:5
-	fmt.Println(_t5 == nil)
-	var _t6 *rt.Result[func()]
+	fmt.Println(_t4 == nil)
+	var _t5 *rt.Result[func()]
 //line null_function_any_members.kt:105:13
 	func() {
 //line null_function_any_members.kt:105:13
 		defer func() {
 //line null_function_any_members.kt:105:13
-			if _t7 := recover(); _t7 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line null_function_any_members.kt:105:13
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.Throwable:
 //line null_function_any_members.kt:105:13
-					_t6 = rt.ResultFailure[func()](e)
+					_t5 = rt.ResultFailure[func()](e)
 				}
 			}
 //line null_function_any_members.kt:105:13
 		}()
 //line null_function_any_members.kt:105:13
-		_t6 = rt.ResultSuccess[func()](n)
+		_t5 = rt.ResultSuccess[func()](n)
 //line null_function_any_members.kt:105:13
 	}()
 //line null_function_any_members.kt:105:5
-	fmt.Println(!_t6.IsFailure())
-	var _t8 *rt.Result[func()]
+	fmt.Println(!_t5.IsFailure())
+	var _t7 *rt.Result[func()]
 //line null_function_any_members.kt:106:13
 	func() {
 //line null_function_any_members.kt:106:13
 		defer func() {
 //line null_function_any_members.kt:106:13
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line null_function_any_members.kt:106:13
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.Throwable:
 //line null_function_any_members.kt:106:13
-					_t8 = rt.ResultFailure[func()](e)
+					_t7 = rt.ResultFailure[func()](e)
 				}
 			}
 //line null_function_any_members.kt:106:13
 		}()
 //line null_function_any_members.kt:106:13
-		_t8 = rt.ResultSuccess[func()](n)
+		_t7 = rt.ResultSuccess[func()](n)
 //line null_function_any_members.kt:106:13
 	}()
 //line null_function_any_members.kt:106:31
-	var _t10 func()
+	var _t9 func()
 //line null_function_any_members.kt:106:31
-	if _t8.IsFailure() {
+	if _t7.IsFailure() {
 //line null_function_any_members.kt:106:31
-		_t10 = f
+		_t9 = f
 	} else {
 //line null_function_any_members.kt:106:31
-		_t10 = _t8.Value()
+		_t9 = _t7.Value()
 	}
 //line null_function_any_members.kt:106:5
-	fmt.Println(_t10 == nil)
+	fmt.Println(_t9 == nil)
 	rc := rt.FuncOrNil(n)
 	fmt.Println(rc == nil)
 	wh := rt.FuncOrNil(n)
@@ -618,35 +611,35 @@ func main() {
 	}
 //line null_function_any_members.kt:112:5
 	fmt.Println(lb == nil)
-	var _t11 *string
+	var _t10 *string
 //line null_function_any_members.kt:113:24
 	if false {
 //line null_function_any_members.kt:113:24
-		_t11 = rt.Ptr("a")
+		_t10 = rt.Ptr("a")
 	}
 //line null_function_any_members.kt:113:5
 	var sc any
 //line null_function_any_members.kt:113:20
-	if _t11 == nil {
+	if _t10 == nil {
 //line null_function_any_members.kt:113:44
 		sc = rt.FuncOrNil(n)
 	} else {
 //line null_function_any_members.kt:113:20
-		sc = rt.AnyOrNil(_t11)
+		sc = rt.AnyOrNil(_t10)
 	}
 //line null_function_any_members.kt:114:5
 	fmt.Println(sc == nil)
-	var _t12 func()
+	var _t11 func()
 //line null_function_any_members.kt:115:20
 	func() {
 //line null_function_any_members.kt:115:20
 		defer func() {}()
 //line null_function_any_members.kt:115:26
-		_t12 = n
+		_t11 = n
 //line null_function_any_members.kt:115:20
 	}()
 //line null_function_any_members.kt:115:5
-	tr := rt.FuncOrNil(_t12)
+	tr := rt.FuncOrNil(_t11)
 	fmt.Println(tr == nil)
 	found := false
 //line null_function_any_members.kt:117:27
@@ -675,47 +668,47 @@ func main() {
 //line null_function_any_members.kt:118:5
 	fmt.Println(count)
 //line null_function_any_members.kt:120:13
-	var _t13 *rt.Result[any]
+	var _t12 *rt.Result[any]
 //line null_function_any_members.kt:120:13
 	func() {
 //line null_function_any_members.kt:120:13
 		defer func() {
 //line null_function_any_members.kt:120:13
-			if _t14 := recover(); _t14 != nil {
+			if _t13 := recover(); _t13 != nil {
 //line null_function_any_members.kt:120:13
-				switch e := rt.ToThrowable(_t14).(type) {
+				switch e := rt.ToThrowable(_t13).(type) {
 				case rt.Throwable:
 //line null_function_any_members.kt:120:13
-					_t13 = rt.ResultFailure[any](e)
+					_t12 = rt.ResultFailure[any](e)
 				}
 			}
 //line null_function_any_members.kt:120:13
 		}()
 //line null_function_any_members.kt:120:27
-		_t15 := rt.FuncOrNil(n)
+		_t14 := rt.FuncOrNil(n)
 //line null_function_any_members.kt:120:27
-		if _t15 == nil {
+		if _t14 == nil {
 //line null_function_any_members.kt:120:27
 			panic(rt.NewIllegalArgumentException(rt.Ptr("Required value was null."), nil))
 		}
 //line null_function_any_members.kt:120:13
-		_t13 = rt.ResultSuccess[any](_t15)
+		_t12 = rt.ResultSuccess[any](_t14)
 //line null_function_any_members.kt:120:13
 	}()
 //line null_function_any_members.kt:120:5
-	fmt.Println(_t13.IsFailure())
-	var _t16 *rt.Result[func()]
+	fmt.Println(_t12.IsFailure())
+	var _t15 *rt.Result[func()]
 //line null_function_any_members.kt:121:13
 	func() {
 //line null_function_any_members.kt:121:13
 		defer func() {
 //line null_function_any_members.kt:121:13
-			if _t17 := recover(); _t17 != nil {
+			if _t16 := recover(); _t16 != nil {
 //line null_function_any_members.kt:121:13
-				switch e := rt.ToThrowable(_t17).(type) {
+				switch e := rt.ToThrowable(_t16).(type) {
 				case rt.Throwable:
 //line null_function_any_members.kt:121:13
-					_t16 = rt.ResultFailure[func()](e)
+					_t15 = rt.ResultFailure[func()](e)
 				}
 			}
 //line null_function_any_members.kt:121:13
@@ -726,9 +719,9 @@ func main() {
 			panic(rt.NewIllegalStateException(rt.Ptr("Required value was null."), nil))
 		}
 //line null_function_any_members.kt:121:13
-		_t16 = rt.ResultSuccess[func()](n)
+		_t15 = rt.ResultSuccess[func()](n)
 //line null_function_any_members.kt:121:13
 	}()
 //line null_function_any_members.kt:121:5
-	fmt.Println(_t16.IsFailure())
+	fmt.Println(_t15.IsFailure())
 }

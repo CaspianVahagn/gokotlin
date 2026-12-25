@@ -37,14 +37,12 @@ func NewZ[A any](xs []A) *Z[A] {
 //line ../Lib.kt:6:48
 func (z *Z[A]) Next() A {
 //line ../Lib.kt:6:68
-	_t1 := z.Xs
-//line ../Lib.kt:6:68
-	if len(_t1) == 0 {
+	if len(z.Xs) == 0 {
 //line ../Lib.kt:6:68
 		return rt.Zero[A]()
 	}
 //line ../Lib.kt:6:68
-	return _t1[0]
+	return z.Xs[0]
 }
 
 //line ../Lib.kt:6:1
@@ -206,14 +204,12 @@ func (l *Latest[A]) Last() A {
 //line ../Lib.kt:10:121
 func (l *Latest[A]) End() A {
 //line ../Lib.kt:10:141
-	_t1 := l.all
-//line ../Lib.kt:10:141
-	if len(_t1) == 0 {
+	if len(l.all) == 0 {
 //line ../Lib.kt:10:141
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line ../Lib.kt:10:147
-	return _t1[len(_t1)-1]
+	return l.all[len(l.all)-1]
 }
 
 //line ../Lib.kt:11:1

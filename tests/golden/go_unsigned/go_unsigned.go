@@ -15,7 +15,7 @@ import (
 func main() {
 //line go_unsigned.kt:5:1
 	defer rt.Uncaught()
-//line go_unsigned.kt:7:5
+	// P-07 (Q155): a Go uint32 / uint64 / uint8 is UInt / ULong / UByte, so a value above the signed range keeps its value
 	sum := uint(crc32.ChecksumIEEE([]byte("hello")))
 	fmt.Println(sum)
 	fmt.Println(sum > 900000000)
@@ -23,6 +23,7 @@ func main() {
 	fmt.Println(bits.Reverse8(1))
 	fmt.Println(bits.LeadingZeros64(1))
 	fmt.Println(bits.Len32(uint32(255)))
+	// several results, each an unsigned 64 bit value
 //line go_unsigned.kt:16:5
 	total, carry := bits.Add64(18446744073709551615, 2, 0)
 	fmt.Println(strconv.FormatUint(total, 10) + " " + strconv.FormatUint(carry, 10))

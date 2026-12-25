@@ -33,7 +33,7 @@ type Doc struct {
 //line bytearray_json_field.kt:16:10
 func NewDoc(raw []int8, title string) *Doc {
 //line bytearray_json_field.kt:16:10
-	d := &Doc{Raw: rt.Bytes(raw), Title: title, Extra: nil}
+	d := &Doc{Raw: rt.Bytes(raw), Title: title}
 //line bytearray_json_field.kt:18:5
 	d.Blank = rt.Bytes(make([]int8, 0))
 	d.secret = []int8{7}
@@ -118,56 +118,61 @@ func NewPlain(body []int8) *Plain {
 func main() {
 //line bytearray_json_field.kt:36:1
 	defer rt.Uncaught()
-//line bytearray_json_field.kt:38:5
+	// encode: base64 like a Go []byte
 	m := NewMsg(rt.EncodeToByteArray("x"))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(m)))))
+	// decode into the class and back
 //line bytearray_json_field.kt:42:5
 	back := NewMsg(make([]int8, 0))
 	rt.Check(json.Unmarshal([]byte(`{"body":"eA=="}`), back))
 	fmt.Println(string(rt.ValidUTF8(back.Body)) + " " + strconv.Itoa(len(rt.Int8s(back.Body))) + " " + strconv.Itoa(int(rt.Int8s(back.Body)[0])))
+	// Kotlin reads and writes the same memory
 //line bytearray_json_field.kt:47:5
 	d := NewDoc(rt.EncodeToByteArray("ab"), "t")
 	view := rt.Int8s(d.Raw)
 	view[0] = 65
 	rt.Int8s(d.Raw)[1] = 66
-	_t1 := string(rt.ValidUTF8(d.Raw)) + " "
-//line bytearray_json_field.kt:51:5
-	fmt.Println(_t1 + strconv.Itoa(int(d.FirstRaw())))
+	fmt.Println(string(rt.ValidUTF8(d.Raw)) + " " + strconv.Itoa(int(d.FirstRaw())))
 	d.Extra = []byte("yz")
 	rt.NotNilSlice(rt.Int8s(d.Extra))[0] = 89
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(d)))))
 	d.Raw = rt.Bytes([]int8{1, 2})
-	_t2 := rt.OrEmpty(rt.Int8s(d.Raw))
+	_t1 := rt.OrEmpty(rt.Int8s(d.Raw))
 //line bytearray_json_field.kt:56:7
-	d.Raw = rt.Bytes(append(append(make([]int8, 0, len(_t2)+1), _t2...), int8(3)))
+	d.Raw = rt.Bytes(append(append(make([]int8, 0, len(_t1)+1), _t1...), int8(3)))
 	d.Extra = nil
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(d)))) + " " + strconv.Itoa(d.SecretSize()))
+	// null and missing values from Go
 //line bytearray_json_field.kt:61:5
 	rt.Check(json.Unmarshal([]byte(`{"raw": null, "extra": "cQ==", "blank": null}`), d))
 	raw := rt.OrEmpty(rt.Int8s(d.Raw))
-	_t3 := raw == nil
+	_t2 := raw == nil
 //line bytearray_json_field.kt:63:51
-	_t4 := len(rt.Int8s(d.Raw))
+	_t3 := len(rt.Int8s(d.Raw))
 //line bytearray_json_field.kt:63:67
-	_t5 := rt.Int8s(d.Extra)
+	_t4 := rt.Int8s(d.Extra)
 //line bytearray_json_field.kt:63:74
-	var _t6 *string
+	var _t5 *string
 //line bytearray_json_field.kt:63:74
-	if _t5 != nil {
+	if _t4 != nil {
 //line bytearray_json_field.kt:63:74
-		_t6 = rt.Ptr(rt.DecodeToString(_t5))
+		_t5 = rt.Ptr(rt.DecodeToString(_t4))
 	}
 //line bytearray_json_field.kt:63:5
-	fmt.Println("raw null=" + strconv.FormatBool(_t3) + " size=" + strconv.Itoa(_t4) + " extra=" + rt.StrString(_t6) + " blank=" + strconv.Itoa(len(rt.Int8s(d.Blank))))
+	fmt.Println("raw null=" + strconv.FormatBool(_t2) + " size=" + strconv.Itoa(_t3) + " extra=" + rt.StrString(_t5) + " blank=" + strconv.Itoa(len(rt.Int8s(d.Blank))))
+	// ptr(field): Go assigns the field
 //line bytearray_json_field.kt:66:5
 	rt.Check(json.Unmarshal([]byte(`"eHk="`), &d.Blank))
 	fmt.Println(string(rt.ValidUTF8(d.Blank)))
+	// to Go: the field as a []byte parameter and as an any
 //line bytearray_json_field.kt:70:5
 	fmt.Println(string(rt.ValidUTF8(bytes.ToUpper(m.Body))) + " " + fmt.Sprintf("%T %T", m.Body, rt.BytesOrNil(rt.Int8s(d.Extra))))
+	// one tagged property, a generic class
 //line bytearray_json_field.kt:73:5
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(NewRow("a", []int8{-1}))))))
 	box := NewBox("t", []int8{1, 2})
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(box)))) + " " + strconv.Itoa(DataSize(box)))
+	// no tag: numbers
 //line bytearray_json_field.kt:78:5
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(NewPlain(rt.EncodeToByteArray("x")))))))
 }

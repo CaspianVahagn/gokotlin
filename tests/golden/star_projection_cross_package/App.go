@@ -235,18 +235,16 @@ func main() {
 	fmt.Println(maybe == nil)
 	h := NewHolder(ints, nil)
 	h.Last = words
-	_t1 := h.Box.DescribeAny() + " "
-//line App.kt:82:40
-	_t2 := h.Last
+	_t1 := h.Last
 //line App.kt:82:46
-	var _t3 *string
+	var _t2 *string
 //line App.kt:82:46
-	if _t2 != nil {
+	if _t1 != nil {
 //line App.kt:82:46
-		_t3 = rt.Ptr(_t2.LabelAny())
+		_t2 = rt.Ptr(_t1.LabelAny())
 	}
 //line App.kt:82:5
-	fmt.Println(_t1 + rt.StrString(_t3))
+	fmt.Println(h.Box.DescribeAny() + " " + rt.StrString(_t2))
 	shelves := []lib.ShelfAny{lib.NewShelf(true, "plain"), NewBooks(3)}
 	for _, s := range shelves {
 //line App.kt:84:24

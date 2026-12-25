@@ -29,7 +29,7 @@ var spaceTable = func() [256]bool {
 //line fixed_size_array_table.kt:11:1
 func IsSpace(b int8) bool {
 //line fixed_size_array_table.kt:11:63
-	return spaceTable[int(b)&255]
+	return spaceTable[int(b)&0xff]
 }
 
 var flags [16]int
@@ -177,17 +177,15 @@ func (p *Parser) Add(c rune, name string) {
 	}
 //line fixed_size_array_table.kt:53:9
 	*list = append(*list, name)
-	_t1 := &p.counts
-//line fixed_size_array_table.kt:54:16
-	_t2 := int(c) & 15
+	_t1 := int(c) & 15
 //line fixed_size_array_table.kt:54:9
-	_t1[_t2] = _t1[_t2] + 1
-//line fixed_size_array_table.kt:56:48
-	_t3 := *rt.NotNilPtr(p.parsers[int(c)])
+	p.counts[_t1] = p.counts[_t1] + 1
+	// the receiver is read before the value (a loop), a `val` field of `this` in place (P-450)
+	_t2 := *rt.NotNilPtr(p.parsers[int(c)])
 //line fixed_size_array_table.kt:56:48
 	holds := true
 //line fixed_size_array_table.kt:56:48
-	for _, it := range _t3 {
+	for _, it := range _t2 {
 //line fixed_size_array_table.kt:56:48
 		if len(it) <= 4 {
 //line fixed_size_array_table.kt:56:48
@@ -203,7 +201,7 @@ func (p *Parser) Add(c rune, name string) {
 //line fixed_size_array_table.kt:59:5
 func (p *Parser) AddTo(first *Parser, c rune) {
 	p_ := first
-//line fixed_size_array_table.kt:62:11
+	// the field of a `var` receiver that the value changes: a temporary that points to the array, `_t1 := &p.rejectable`
 	_t1 := &p_.rejectable
 //line fixed_size_array_table.kt:62:50
 	_t2 := *rt.NotNilPtr(p.parsers[int(c)])
@@ -229,19 +227,19 @@ func (p *Parser) AddTo(first *Parser, c rune) {
 //line fixed_size_array_table.kt:66:5
 func (p *Parser) Rejects(c rune) bool {
 //line fixed_size_array_table.kt:66:64
-	return p.rejectable[int(c)&255]
+	return p.rejectable[int(c)&0xff]
 }
 
 //line fixed_size_array_table.kt:68:5
 func (p *Parser) Parse(s string) []string {
 	out := []string{}
 	for _, c := range s {
-		if !p.triggerable[int(c)&255] {
+		if !p.triggerable[int(c)&0xff] {
 //line fixed_size_array_table.kt:71:48
 			continue
 		}
 //line fixed_size_array_table.kt:72:13
-		_t1 := p.parsers[int(c)&255]
+		_t1 := p.parsers[int(c)&0xff]
 //line fixed_size_array_table.kt:72:39
 		if _t1 != nil {
 //line fixed_size_array_table.kt:72:49
@@ -341,10 +339,8 @@ func (b *BaseBase) shared() []int {
 
 //line fixed_size_array_table.kt:94:5
 func (b *BaseBase) At(i int) int {
-//line fixed_size_array_table.kt:94:27
-	_t1 := b.table[i]
 //line fixed_size_array_table.kt:94:49
-	return _t1 + len(b.shared_)
+	return b.table[i] + len(b.shared_)
 }
 
 //line fixed_size_array_table.kt:89:1
@@ -455,6 +451,7 @@ func main() {
 	fmt.Println(IsSpace(int8(int(' '))))
 	fmt.Println(IsSpace(int8(int('x'))))
 	fmt.Println(IsSpace(int8(-1)))
+	// size, indices, lastIndex: Go constants
 //line fixed_size_array_table.kt:117:5
 	fmt.Println(len(flags))
 	fmt.Println(len(squares[:]) - 1)
@@ -467,7 +464,7 @@ func main() {
 	}
 //line fixed_size_array_table.kt:121:5
 	fmt.Println(sum)
-//line fixed_size_array_table.kt:123:5
+	// iteration: a range over the slice of the array (no copy)
 	for _, s := range names[:] {
 //line fixed_size_array_table.kt:123:22
 		fmt.Print(s + " ")
@@ -480,15 +477,16 @@ func main() {
 	}
 //line fixed_size_array_table.kt:126:5
 	fmt.Println()
+	// a write through a function that takes the array: the same memory
 //line fixed_size_array_table.kt:129:5
 	trig := make([]bool, 4)
 	Mark(trig, 1)
 	fmt.Println(trig[1])
-//line fixed_size_array_table.kt:133:5
+	// aliasing: `val a = t` is the slice over the table, a write through it is seen in the table
 	alias := squares[:]
 	alias[1] = 100
 	fmt.Println(squares[1])
-//line fixed_size_array_table.kt:137:5
+	// copies stay copies
 	copy := append([]int{}, squares[:]...)
 	copy[2] = -1
 	fmt.Println(squares[2])
@@ -529,28 +527,26 @@ func main() {
 //line fixed_size_array_table.kt:151:5
 	PublicTable[0] = 1
 	varTable = make([]int, 2)
-	_t6 := PublicTable[0] + len(varTable) + len(sized)
-//line fixed_size_array_table.kt:153:60
-	_t7 := nullable
+	_t6 := nullable
 //line fixed_size_array_table.kt:153:70
-	var _t8 *int
+	var _t7 *int
 //line fixed_size_array_table.kt:153:70
-	if _t7 != nil {
+	if _t6 != nil {
 //line fixed_size_array_table.kt:153:70
-		_t8 = rt.Ptr(len(_t7))
+		_t7 = rt.Ptr(len(_t6))
 	}
 //line fixed_size_array_table.kt:153:60
-	var _t9 int
+	var _t8 int
 //line fixed_size_array_table.kt:153:60
-	if _t8 == nil {
+	if _t7 == nil {
 //line fixed_size_array_table.kt:153:78
-		_t9 = 0
+		_t8 = 0
 	} else {
 //line fixed_size_array_table.kt:153:60
-		_t9 = *_t8
+		_t8 = *_t7
 	}
 //line fixed_size_array_table.kt:153:5
-	fmt.Println(_t6 + _t9)
+	fmt.Println(PublicTable[0] + len(varTable) + len(sized) + _t8)
 	saved[0] = 9
 	fmt.Println(escaping[0])
 //line fixed_size_array_table.kt:157:5

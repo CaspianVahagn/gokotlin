@@ -127,13 +127,13 @@ func main() {
 	fmt.Println(local)
 //line inline_nullable_param_args.kt:89:16
 	fmt.Println("f")
-	nullable := rt.Ptr("nullable")
-	fmt.Println(*nullable)
+	nullable := "nullable"
+	fmt.Println(nullable)
 //line inline_nullable_param_args.kt:91:19
 	fmt.Println("f")
-	_t1 := rt.Ptr(Text())
+	_t1 := Text()
 //line inline_nullable_param_args.kt:92:5
-	fmt.Println(*_t1)
+	fmt.Println(_t1)
 //line inline_nullable_param_args.kt:92:17
 	fmt.Println("f")
 	fmt.Println(CD)
@@ -152,9 +152,9 @@ func main() {
 //line inline_nullable_param_args.kt:95:11
 		fmt.Println(NUM + 1)
 //line inline_nullable_param_args.kt:95:5
-		_t2 := rt.Ptr(NUM)
+		_t2 := NUM
 //line inline_nullable_param_args.kt:95:5
-		m := *_t2
+		m := _t2
 //line inline_nullable_param_args.kt:95:5
 		fmt.Println(m)
 //line inline_nullable_param_args.kt:95:5
@@ -208,11 +208,11 @@ func main() {
 //line inline_nullable_param_args.kt:99:5
 		c_1 := rt.Ptr(ColorRed)
 //line inline_nullable_param_args.kt:99:5
-		i_1 := rt.Ptr(NewId(3))
+		i_1 := NewId(3)
 //line inline_nullable_param_args.kt:99:5
 		fmt.Println(*c_1)
 //line inline_nullable_param_args.kt:99:5
-		fmt.Println((*i_1).N())
+		fmt.Println(i_1.N())
 //line inline_nullable_param_args.kt:99:5
 		fmt.Println(true)
 //line inline_nullable_param_args.kt:99:5
@@ -281,82 +281,80 @@ func main() {
 //line inline_nullable_param_args.kt:106:5
 	fmt.Println(2)
 //line inline_nullable_param_args.kt:106:5
-	_t10 := rt.Ptr(s)
+	_t10 := s
 //line inline_nullable_param_args.kt:106:5
-	if n == len(*_t10) {
+	if n == len(_t10) {
 //line inline_nullable_param_args.kt:106:5
 		fmt.Println("eq")
 	}
 //line inline_nullable_param_args.kt:106:5
-	_t11 := rt.Ptr(s)
+	_t11 := rt.Ptr(s + "!")
 //line inline_nullable_param_args.kt:106:5
-	_t12 := rt.Ptr(*_t11 + "!")
+	var _t12 string
 //line inline_nullable_param_args.kt:106:5
-	var _t13 string
+	if _t11 == nil {
 //line inline_nullable_param_args.kt:106:5
-	if _t12 == nil {
-//line inline_nullable_param_args.kt:106:5
-		_t13 = "none"
+		_t12 = "none"
 	} else {
 //line inline_nullable_param_args.kt:106:5
-		_t13 = *_t12
+		_t12 = *_t11
 	}
 //line inline_nullable_param_args.kt:106:5
-	fmt.Println(_t13)
+	fmt.Println(_t12)
 //line inline_nullable_param_args.kt:106:19
 	fmt.Println("w")
-	_t14 := rt.Ptr(Two())
+	_t13 := rt.Ptr(Two())
 //line inline_nullable_param_args.kt:107:5
-	_t15 := rt.Ptr(Text())
+	_t14 := rt.Ptr(Text())
 //line inline_nullable_param_args.kt:107:5
-	var _t16 string
+	var _t15 string
 //line inline_nullable_param_args.kt:107:5
-	if rt.EqVal(_t14, 1) {
+	if rt.EqVal(_t13, 1) {
 //line inline_nullable_param_args.kt:107:5
-		_t16 = "one"
-	} else if rt.EqVal(_t14, 2) {
+		_t15 = "one"
+	} else if rt.EqVal(_t13, 2) {
 //line inline_nullable_param_args.kt:107:5
-		_t16 = "two"
+		_t15 = "two"
 	} else {
 //line inline_nullable_param_args.kt:107:5
-		_t16 = "other"
+		_t15 = "other"
+	}
+//line inline_nullable_param_args.kt:107:5
+	fmt.Println(_t15)
+//line inline_nullable_param_args.kt:107:5
+	var _t16 int
+//line inline_nullable_param_args.kt:107:5
+	if rt.EqVal(_t14, "a") {
+//line inline_nullable_param_args.kt:107:5
+		_t16 = 1
+	} else if rt.EqVal(_t14, "b") {
+//line inline_nullable_param_args.kt:107:5
+		_t16 = 2
+	} else {
+//line inline_nullable_param_args.kt:107:5
+		_t16 = 4
 	}
 //line inline_nullable_param_args.kt:107:5
 	fmt.Println(_t16)
 //line inline_nullable_param_args.kt:107:5
-	var _t17 int
-//line inline_nullable_param_args.kt:107:5
-	if rt.EqVal(_t15, "a") {
-//line inline_nullable_param_args.kt:107:5
-		_t17 = 1
-	} else if rt.EqVal(_t15, "b") {
-//line inline_nullable_param_args.kt:107:5
-		_t17 = 2
-	} else {
-//line inline_nullable_param_args.kt:107:5
-		_t17 = 4
-	}
-//line inline_nullable_param_args.kt:107:5
-	fmt.Println(_t17)
-//line inline_nullable_param_args.kt:107:5
-	if rt.EqVal(_t14, len(*_t15)) {
+	if rt.EqVal(_t13, len(*_t14)) {
 //line inline_nullable_param_args.kt:107:5
 		fmt.Println("eq")
 	}
 //line inline_nullable_param_args.kt:107:5
-	_t18 := rt.Ptr(*_t15 + "!")
+	_t17 := rt.Ptr(*_t14 + "!")
 //line inline_nullable_param_args.kt:107:5
-	var _t19 string
+	var _t18 string
 //line inline_nullable_param_args.kt:107:5
-	if _t18 == nil {
+	if _t17 == nil {
 //line inline_nullable_param_args.kt:107:5
-		_t19 = "none"
+		_t18 = "none"
 	} else {
 //line inline_nullable_param_args.kt:107:5
-		_t19 = *_t18
+		_t18 = *_t17
 	}
 //line inline_nullable_param_args.kt:107:5
-	fmt.Println(_t19)
+	fmt.Println(_t18)
 //line inline_nullable_param_args.kt:107:28
 	fmt.Println("w")
 	fmt.Println("other")

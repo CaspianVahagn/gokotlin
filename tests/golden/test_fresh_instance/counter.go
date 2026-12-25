@@ -16,7 +16,7 @@ type Tally struct {
 //line counter.kt:2:1
 func NewTally() *Tally {
 //line counter.kt:2:1
-	return &Tally{Total: 0}
+	return &Tally{}
 }
 
 //line counter.kt:4:5

@@ -20,18 +20,16 @@ func main() {
 	d := time.Second * 5
 	fmt.Println(d)
 	fmt.Println(time.Minute*3 + time.Millisecond*250)
+	// the extension form of gokotlin.concurrent and the function form of go.context side by side
 //line ext_star_imports_together.kt:15:5
 	timed, stop := context.WithTimeout(ctx, d)
-	defer func() {
-//line ext_star_imports_together.kt:16:13
-		stop()
-//line ext_star_imports_together.kt:16:11
-	}()
+	defer stop()
 	child, cancel := context.WithCancel(timed)
 	fmt.Println("running: " + strconv.FormatBool(child.Err() == nil))
 	cancel()
 	fmt.Println("cancelled: " + strconv.FormatBool(child.Err() != nil))
 	fmt.Println("todo: " + strconv.FormatBool(context.TODO().Err() == nil))
+	// the durations of gokotlin.concurrent are the ones the http DSL's timeout fields take
 //line ext_star_imports_together.kt:24:15
 	srv := &http.Server{}
 //line ext_star_imports_together.kt:24:15
@@ -40,6 +38,7 @@ func main() {
 	srv.WriteTimeout = time.Minute * 1
 //line ext_star_imports_together.kt:28:5
 	fmt.Println(rt.FormatDouble(srv.ReadTimeout.Seconds()) + " " + rt.FormatDouble(srv.WriteTimeout.Minutes()))
+	// group without a context: rooted at context.Background() inside gokotlin.concurrent
 //line ext_star_imports_together.kt:31:5
 	sum := 0
 	{

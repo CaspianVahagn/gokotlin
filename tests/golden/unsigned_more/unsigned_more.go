@@ -107,7 +107,7 @@ func main() {
 	fmt.Println("5")
 	fmt.Println(uint(0))
 	fmt.Println(uint64(0))
-	fmt.Println(uint(4294967295))
+	fmt.Println(uint(0xFFFFFFFF))
 	fmt.Println(uint(4294967295))
 	var x uint = 5
 	x -= 1

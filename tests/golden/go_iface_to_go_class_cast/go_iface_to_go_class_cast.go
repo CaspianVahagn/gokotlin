@@ -312,6 +312,7 @@ func main() {
 //line go_iface_to_go_class_cast.kt:139:5
 	fmt.Println(rt.StrString(_t4))
 	fmt.Println(PathErrorOrNull(nil) == nil)
+	// a defined slice type that Go returns as an `error`
 //line go_iface_to_go_class_cast.kt:143:5
 	errs := scanner.ErrorList{}
 	errs.Add(token.Position{}, "bad")
@@ -345,6 +346,7 @@ func main() {
 	}
 //line go_iface_to_go_class_cast.kt:157:5
 	fmt.Println(rt.StrLong(_t7))
+	// a failed `as` is Kotlin's ClassCastException, `as` of null its NullPointerException
 //line go_iface_to_go_class_cast.kt:160:5
 	func() {
 //line go_iface_to_go_class_cast.kt:160:5

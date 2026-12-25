@@ -68,7 +68,7 @@ func Parse(s string) string {
 func main() {
 //line stdlib_binding_gaps.kt:20:1
 	defer rt.Uncaught()
-//line stdlib_binding_gaps.kt:22:5
+	// toULongOrNull: a + sign, the largest ULong, one beyond, a - sign, empty, an underscore
 	for _, s := range []string{"+7", "18446744073709551615", "18446744073709551616", "-1", "", "1_0", "+", "007"} {
 		fmt.Println("'" + s + "' -> " + Parse(s))
 	}
@@ -97,6 +97,7 @@ func main() {
 		strutil.ParseUint64("-1")
 //line stdlib_binding_gaps.kt:30:5
 	}()
+	// arrayListOf: empty and with elements; the result is a MutableList
 //line stdlib_binding_gaps.kt:37:5
 	none := []string{}
 	fmt.Println(len(none))
@@ -105,6 +106,7 @@ func main() {
 	some := []int{3, 1, 2}
 	some = append(some, 4)
 	fmt.Println(rt.ToString(some))
+	// sortedWith on a set, on map.keys, on map.values (a Collection) and on an Iterable class
 //line stdlib_binding_gaps.kt:46:5
 	set := map[string]struct{}{"pear": {}, "fig": {}, "apple": {}}
 	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
@@ -227,17 +229,18 @@ func main() {
 //line stdlib_binding_gaps.kt:55:5
 	fmt.Println(rt.ToString(result_13))
 	fmt.Println(rt.ToString(words))
-//line stdlib_binding_gaps.kt:58:29
+	// a List still takes the List overload
 	_t13 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_binding_gaps.kt:58:55
 		return a - b
 	})
 //line stdlib_binding_gaps.kt:58:29
-	result_14 := append([]int{}, []int{3, 1, 2}...)
+	result_14 := []int{3, 1, 2}
 //line stdlib_binding_gaps.kt:58:29
 	slices.SortStableFunc(result_14, _t13.Compare)
 //line stdlib_binding_gaps.kt:58:5
 	fmt.Println(rt.ToString(result_14))
+	// single(): one, none, two; single { }: one match, none, two
 //line stdlib_binding_gaps.kt:61:28
 	_t14 := []string{"only"}
 //line stdlib_binding_gaps.kt:61:28

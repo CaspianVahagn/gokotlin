@@ -125,7 +125,7 @@ func Show(label string, t reflect.Type) {
 	_t1 := t.NumField()
 //line go_tags_multi.kt:42:5
 	for i := 0; i < _t1; i++ {
-		f := rt.Ptr(t.Field(i))
+		f := t.Field(i)
 		parts := []string{}
 		for _, k := range Keys {
 			v := f.Tag.Get(k)
@@ -134,10 +134,8 @@ func Show(label string, t reflect.Type) {
 				parts = append(parts, k+"="+v)
 			}
 		}
-//line go_tags_multi.kt:49:24
-		_t2 := f.Name
 //line go_tags_multi.kt:49:9
-		fmt.Println("  " + _t2 + ": " + strings.Join(parts, " "))
+		fmt.Println("  " + f.Name + ": " + strings.Join(parts, " "))
 	}
 }
 

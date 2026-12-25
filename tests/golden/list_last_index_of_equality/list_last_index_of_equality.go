@@ -127,11 +127,12 @@ func LastPosition[T any](xs []T, x T) int {
 func main() {
 //line list_last_index_of_equality.kt:15:1
 	defer rt.Uncaught()
-//line list_last_index_of_equality.kt:17:5
+	// a data class element: the last equal one
 	logs := []*Log{L(), NewLog("stderr", "y"), L(), NewLog("stderr", "y")}
 	fmt.Println(rt.ListLastIndexOf(logs, L()))
 	fmt.Println(rt.ListLastIndexOf(logs, NewLog("stderr", "x")))
 	fmt.Println(rt.ListLastIndexOf([]*Log{}, L()))
+	// a sealed-interface element
 //line list_last_index_of_equality.kt:23:5
 	tick := NewTick(1)
 	messages := []Message{L(), NewExit(0), tick, L()}
@@ -142,17 +143,21 @@ func main() {
 	mutable := []Message{NewExit(1), NewExit(1)}
 	mutable = append(mutable, NewExit(2))
 	fmt.Println(rt.ListLastIndexOf(mutable, NewExit(1)))
+	// a nullable element
 //line list_last_index_of_equality.kt:34:5
 	maybe := []*Log{nil, L(), nil}
 	fmt.Println(rt.ListLastIndexOf(maybe, nil))
 	fmt.Println(rt.ListLastIndexOf(maybe, L()))
+	// a type parameter
 //line list_last_index_of_equality.kt:39:5
 	fmt.Println(LastPosition(logs, L()))
 	fmt.Println(LastPosition([]int{1, 2, 1}, 1))
+	// an Array
 //line list_last_index_of_equality.kt:43:5
 	array := []Message{L(), NewExit(3), L()}
 	fmt.Println(rt.ListLastIndexOf(array, L()))
 	fmt.Println(rt.LastIndex([]string{"a", "b", "a"}, "a"))
+	// Go's == from the end for Int and String
 //line list_last_index_of_equality.kt:48:5
 	fmt.Println(rt.LastIndex([]int{1, 2, 3, 2}, 2))
 	fmt.Println(rt.LastIndex([]string{"a", "b"}, "c"))

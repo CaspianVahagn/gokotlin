@@ -129,7 +129,7 @@ func main() {
 	}
 //line generic_opt_primitive_array.kt:19:5
 	fmt.Println(rt.StrInt(_t14))
-//line generic_opt_primitive_array.kt:21:5
+	// a `ByteArray?` into a `T?` parameter, null and not
 	var none []int8 = nil
 	fmt.Println(len(OrElse(rt.OptNil(none), []int8{9})))
 	fmt.Println(len(OrElse(rt.OptNil(bytes), []int8{9})))

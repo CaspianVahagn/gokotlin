@@ -1577,6 +1577,8 @@ func main() {
 //line data_class_typed_members.kt:66:1
 	defer rt.Uncaught()
 	zero := 0.0
+	// not the bits of Double.NaN
+//line data_class_typed_members.kt:68:5
 	nan := zero / zero
 	lists := [][]string{[]string{"a", "b"}, []string{"a", "b"}, []string{"b", "a"}, []string{}}
 	result := make([]*Strings, 0, len(lists))
@@ -1602,7 +1604,11 @@ func main() {
 	Check("Pairs", []any{NewPairs([]*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}}), NewPairs([]*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 1}}), NewPairs([]*rt.Pair[string, int]{&rt.Pair[string, int]{First: "a", Second: 2}})})
 	Check("Nested", []any{NewNested(sq, nil, &rt.Pair[int, int]{First: 1, Second: 2}), NewNested(sq.Copy(sq.Side, sq.Label), nil, &rt.Pair[int, int]{First: 1, Second: 2}), NewNested(sq, sq, &rt.Pair[int, int]{First: 1, Second: 2}), NewNested(sq, sq.Copy(sq.Side, sq.Label), &rt.Pair[int, int]{First: 1, Second: 2}), NewNested(NewSquare(1, nil), sq, &rt.Pair[int, int]{First: 1, Second: 2})})
 	Check("Order", []any{NewOrder(1, nil, ColorBlue), NewOrder(1, nil, ColorBlue), NewOrder(1, rt.Ptr(""), ColorBlue)})
+	// the receiver is `o`
+//line data_class_typed_members.kt:86:5
 	Check("Offer", []any{NewOffer(1, nil), NewOffer(1, nil), NewOffer(2, nil), NewOffer(1, rt.Ptr("x"))})
+	// `ok`
+//line data_class_typed_members.kt:87:5
 	Check("OK", []any{NewOK(1, "a"), NewOK(1, "a"), NewOK(1, "b"), NewOK(2, "a")})
 	Check("Timeouts", []any{NewTimeouts(time.Second, nil, fs.FileMode(0o644), rt.Ptr(fs.FileMode(0o644)), time.Month(3)), NewTimeouts(time.Second, nil, fs.FileMode(0o644), rt.Ptr(fs.FileMode(0o644)), time.Month(3)), NewTimeouts(time.Duration(-1), rt.Ptr(time.Second), fs.FileMode(0o644), nil, time.Month(3)), NewTimeouts(time.Duration(-1), rt.Ptr(time.Second), fs.FileMode(0o644), nil, time.Month(3)), NewTimeouts(time.Duration(1<<40), rt.Ptr(time.Duration(0)), fs.FileMode(4000000000), nil, time.Month(3))})
 //line data_class_typed_members.kt:92:5
@@ -1615,10 +1621,12 @@ func main() {
 	Check("Segment", []any{NewSegment(rt.Some(NewSeg(1, 2))), NewSegment(rt.Some(NewSeg(1, 2))), NewSegment(rt.None[Seg]()), NewSegment(rt.Some(NewSeg(0, 0)))})
 	Check("Generic", []any{NewGeneric("a", rt.None[string](), []string{"a"}), NewGeneric("a", rt.None[string](), []string{"a"}), NewGeneric("a", rt.Some[string]("a"), []string{"a"}), NewGeneric(1, rt.Some[int](1), []int{1})})
 	Check("Keyed", []any{NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1}, Value: "a"})), NewKeyed(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{2}, Value: "a"}))})
+	// `other` is another class, null, a class of the same base, an object that holds an equal one
 //line data_class_typed_members.kt:103:5
 	user := NewUser("ann", []string{"dev"})
 	fmt.Println(strconv.FormatBool(user.Equals(nil)) + " " + strconv.FormatBool(user.Equals("ann")) + " " + strconv.FormatBool(Same(user, NewAdmin(user))) + " " + strconv.FormatBool(Same(NewAdmin(user), user)) + " " + strconv.FormatBool(Same(user, NewUser("ann", []string{"dev"}))) + " " + strconv.FormatBool(Same(user, nil)))
 	fmt.Println(strconv.FormatBool(Same(NewId(1), int64(1))) + " " + strconv.FormatBool(Same(NewId(1), NewId(1))) + " " + strconv.FormatBool(Same(NewSeg(1, 2), NewSeg(1, 2))) + " " + strconv.FormatBool(Same(NewRatio(nan), NewRatio(math.NaN()))))
+	// the same comparisons outside of a data class
 //line data_class_typed_members.kt:108:5
 	xs := []string{"a", "b"}
 	var none []string

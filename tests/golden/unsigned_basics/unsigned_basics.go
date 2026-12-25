@@ -37,7 +37,7 @@ func SumTo(n uint) uint {
 func main() {
 //line unsigned_basics.kt:12:1
 	defer rt.Uncaught()
-//line unsigned_basics.kt:14:5
+	// literals and arithmetic
 	var a uint = 7
 	var b uint = 3
 	fmt.Println(a + b)
@@ -51,8 +51,9 @@ func main() {
 	fmt.Println(cmp.Compare(b, a))
 	fmt.Println(cmp.Compare(a, a))
 	fmt.Println(a == 7)
-	fmt.Println(uint(255))
+	fmt.Println(uint(0xFF))
 	fmt.Println("a=" + strconv.FormatUint(uint64(a), 10) + " b=" + strconv.FormatUint(uint64(b), 10))
+	// UByte and UShort: arithmetic promotes to UInt, a conversion narrows (and wraps)
 //line unsigned_basics.kt:31:5
 	var byte uint8 = 200
 	fmt.Println(byte)
@@ -60,15 +61,16 @@ func main() {
 	fmt.Println(uint8(uint(byte) + uint(byte)))
 	fmt.Println(int(byte))
 	fmt.Println(int8(byte))
-	var bits uint8 = 240
-	fmt.Println(bits & 60)
-	fmt.Println(bits | 15)
-	fmt.Println(bits ^ 255)
+	var bits uint8 = 0xF0
+	fmt.Println(bits & 0x3C)
+	fmt.Println(bits | 0x0F)
+	fmt.Println(bits ^ 0xFF)
 	fmt.Println(^bits)
 	var short uint16 = 65535
 	fmt.Println(short)
 	fmt.Println(uint(short) + 1)
 	fmt.Println(uint8(short))
+	// ULong: the full 64 bit range, wrap-around, unsigned division, remainder, comparison and shifts
 //line unsigned_basics.kt:48:5
 	big := uint64(1) << 63
 	fmt.Println(big)
@@ -89,6 +91,7 @@ func main() {
 	fmt.Println(uint16(65535))
 	fmt.Println(uint8(0))
 	fmt.Println(uint64(0))
+	// conversions from the signed types and the floating point types
 //line unsigned_basics.kt:69:5
 	var minusOne int64 = -1
 	fmt.Println(uint64(minusOne))
@@ -105,6 +108,7 @@ func main() {
 	fmt.Println(rt.DoubleToULong(negative))
 	fmt.Println(uint64(18446744073709551615))
 	fmt.Println(rt.DoubleToULong(fraction))
+	// functions, templates and collections
 //line unsigned_basics.kt:86:5
 	fmt.Println(Describe(5))
 	fmt.Println(Describe(500))
@@ -122,6 +126,7 @@ func main() {
 	counter += 4
 	fmt.Println(counter)
 	fmt.Println(rt.HashUInt(counter))
+	// ranges
 //line unsigned_basics.kt:104:5
 	for i := uint(0); i <= 3; i++ {
 //line unsigned_basics.kt:104:23

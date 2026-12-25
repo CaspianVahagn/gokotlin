@@ -45,7 +45,6 @@ func NewConfig() *Config {
 //line named_param_function_type.kt:12:1
 	c := &Config{}
 	c.Decorators = map[string]func(Renderer) Renderer{}
-	c.Hook = nil
 //line named_param_function_type.kt:12:1
 	return c
 }

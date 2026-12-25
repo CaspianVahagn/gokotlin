@@ -195,7 +195,7 @@ type Config struct {
 //line finally_jump.kt:63:5
 func NewConfig(raw string) *Config {
 //line finally_jump.kt:63:5
-	c := &Config{Size: 0}
+	c := &Config{}
 	var _t1 bool
 //line finally_jump.kt:64:9
 	func() {

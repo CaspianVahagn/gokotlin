@@ -142,7 +142,7 @@ type Holder struct {
 //line inline_null_constants.kt:34:1
 func NewHolder() *Holder {
 //line inline_null_constants.kt:34:1
-	h := &Holder{F: true, G: 9, H: 0}
+	h := &Holder{F: true, G: 9}
 //line inline_null_constants.kt:38:33
 	h.H = 1
 //line inline_null_constants.kt:34:1
@@ -1537,9 +1537,9 @@ func Row125() {
 //line inline_null_constants.kt:184:1
 func Row126() {
 //line inline_null_constants.kt:184:24
-	_t1 := rt.Ptr(1)
+	_t1 := 1
 //line inline_null_constants.kt:184:16
-	fmt.Println(*_t1)
+	fmt.Println(_t1)
 }
 
 //line inline_null_constants.kt:185:1

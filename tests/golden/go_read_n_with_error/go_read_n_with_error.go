@@ -118,7 +118,7 @@ func main() {
 //line go_read_n_with_error.kt:68:1
 	defer rt.Uncaught()
 	text := "hello gzip"
-//line go_read_n_with_error.kt:71:5
+	// gzip.Reader returns (10, EOF) from its first Read: the struct method, the Go interface, the struct's own `fResult` twin
 	zr := rt.NonNil(rt.Must(gzip.NewReader(Bytes(Compressed(text)))), "gzip.NewReader")
 	buf := make([]int8, 64)
 	n := rt.Must(rt.EOFLater(zr.Read(rt.Bytes(buf))))
@@ -146,13 +146,14 @@ func main() {
 	}
 //line go_read_n_with_error.kt:86:5
 	fmt.Println("twin: " + rt.StrInt(_t1) + " then " + strconv.FormatBool(rt.ResultOf(rt.EOFLater(zr2.Read(rt.Bytes(buf)))).IsFailure()))
+	// iotest.DataErrReader hands the final error (io.EOF) over with the final data
 //line go_read_n_with_error.kt:89:5
 	fmt.Println("data err: " + ReadChunks(rt.NotNil(iotest.DataErrReader(strings.NewReader("hello"))), 2) + " / " + ReadChunks(rt.NotNil(iotest.DataErrReader(strings.NewReader("hello"))), 64))
-//line go_read_n_with_error.kt:91:5
+	// the value of a read that nobody reads: the bytes are in the buffer, the EOF comes with the next call
 	d := rt.NotNil(iotest.DataErrReader(strings.NewReader("abc")))
 	rt.Must(rt.EOFLater(d.Read(rt.Bytes(buf))))
 	fmt.Println("statement: " + string(rt.ValidUTF8(rt.Bytes(buf[0:3]))))
-//line go_read_n_with_error.kt:95:5
+	// both results dropped: the Go call alone (`_, _ = d.Read(...)`), the `fResult` twin and a `try` that ignores every error
 	dropped := rt.NotNil(iotest.DataErrReader(strings.NewReader("xyz")))
 	zr3 := rt.NonNil(rt.Must(gzip.NewReader(Bytes(Compressed("dropped")))), "gzip.NewReader")
 	_, _ = zr3.Read(rt.Bytes(buf))
@@ -160,6 +161,7 @@ func main() {
 	_, _ = dropped.Read(rt.Bytes(buf))
 //line go_read_n_with_error.kt:102:5
 	fmt.Println("dropped: " + string(rt.ValidUTF8(rt.Bytes(buf[0:7]))))
+	// ReadString / ReadBytes / ReadSlice: the last line without its delimiter
 //line go_read_n_with_error.kt:105:5
 	lines := []string{}
 	br := bufio.NewReader(strings.NewReader(`one
@@ -198,6 +200,7 @@ three`))
 	sb := &bytes.Buffer{}
 	rt.Must(sb.WriteString("buffered"))
 	fmt.Println(rt.Must(rt.EOFLater(sb.ReadString(uint8(int('\n'))))))
+	// ReadAt at the end of the input: the 2 bytes that were there, the next offset throws
 //line go_read_n_with_error.kt:122:5
 	sr := strings.NewReader("hello")
 	at := make([]int8, 8)
@@ -209,6 +212,7 @@ three`))
 //line go_read_n_with_error.kt:128:9
 		fmt.Println("readAt end: " + strconv.FormatBool(rt.Equals(e, rt.WrapError(io.EOF))))
 	}
+	// unchanged: an error other than io.EOF is thrown, even with data (the 3 bytes of this call are lost)
 //line go_read_n_with_error.kt:132:5
 	failing := rt.NotNil(iotest.DataErrReader(io.MultiReader(strings.NewReader("abc"), iotest.ErrReader(io.ErrClosedPipe))))
 //line go_read_n_with_error.kt:134:17
@@ -218,7 +222,7 @@ three`))
 //line go_read_n_with_error.kt:136:9
 		fmt.Println("other error: " + e.Err().Error())
 	}
-//line go_read_n_with_error.kt:139:5
+	// unchanged: ReadFull (a package function) reports a short read by its error, Peek by io.EOF
 	func() {
 //line go_read_n_with_error.kt:139:5
 		defer func() {

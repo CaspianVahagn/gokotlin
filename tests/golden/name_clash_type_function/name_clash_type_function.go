@@ -110,8 +110,6 @@ func main() {
 	})
 	fmt.Println(p.Name + " " + strings.Join(p.Stages, ","))
 	fmt.Println(Version_2())
-	_t1 := Counter_2
-//line name_clash_type_function.kt:50:5
-	Counter_2 = _t1 + NewCounter(2).N
+	Counter_2 += NewCounter(2).N
 	fmt.Println(Counter_2)
 }

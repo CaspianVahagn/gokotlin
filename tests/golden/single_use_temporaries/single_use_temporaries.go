@@ -128,7 +128,7 @@ func IsDigit(b int8) bool {
 //line single_use_temporaries.kt:51:24
 func Byte_getU(b int8) int {
 //line single_use_temporaries.kt:51:48
-	return int(b) & 255
+	return int(b) & 0xff
 }
 
 //line single_use_temporaries.kt:53:1
@@ -147,13 +147,13 @@ func Digits(b []int8) int {
 //line single_use_temporaries.kt:56:1
 func Mark(b []int8, i int) bool {
 //line single_use_temporaries.kt:56:119
-	return i+2 < len(b) && int(b[i])&255 == 239 && int(b[i+1])&255 == 191 && int(b[i+2])&255 == 189
+	return i+2 < len(b) && int(b[i])&0xff == 0xef && int(b[i+1])&0xff == 0xbf && int(b[i+2])&0xff == 0xbd
 }
 
 //line single_use_temporaries.kt:58:1
 func Edge(b []int8, i int) bool {
 //line single_use_temporaries.kt:58:70
-	return i >= len(b) || int(b[i])&255 == 10
+	return i >= len(b) || int(b[i])&0xff == 10
 }
 
 //line single_use_temporaries.kt:63:1
@@ -175,16 +175,14 @@ func main() {
 	n := len(Context(10))
 //line single_use_temporaries.kt:72:5
 	fmt.Println(n + 1)
-	_t1 := q.Table.Next
+	var _t1 *int
 //line single_use_temporaries.kt:73:27
-	var _t2 *int
-//line single_use_temporaries.kt:73:27
-	if _t1 != nil {
+	if q.Table.Next != nil {
 //line single_use_temporaries.kt:73:41
-		_t2 = rt.Ptr(len(_t1.Rows))
+		_t1 = rt.Ptr(len(q.Table.Next.Rows))
 	}
 //line single_use_temporaries.kt:73:5
-	fmt.Println(rt.StrInt(_t2))
+	fmt.Println(rt.StrInt(_t1))
 	fmt.Println(Digits(rt.EncodeToByteArray("123ab")))
 	fmt.Println(Digits(rt.EncodeToByteArray("12")))
 	fmt.Println(Mark([]int8{-17, -65, -67}, 0))
@@ -192,11 +190,9 @@ func main() {
 	fmt.Println(Edge([]int8{10}, 0))
 	fmt.Println(Edge([]int8{10}, 3))
 	fmt.Println(Joined())
-	_t3 := NewTx("t")
+	_t2 := Context(3)
 //line single_use_temporaries.kt:81:21
-	_t4 := Context(3)
-//line single_use_temporaries.kt:81:21
-	fmt.Println("begin " + _t3.Name + " " + _t4)
+	fmt.Println("begin " + NewTx("t").Name + " " + _t2)
 //line single_use_temporaries.kt:81:5
-	fmt.Println(len(_t4))
+	fmt.Println(len(_t2))
 }

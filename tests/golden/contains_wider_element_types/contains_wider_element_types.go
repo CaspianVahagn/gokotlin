@@ -702,83 +702,69 @@ func main() {
 	fmt.Println(strconv.FormatBool(_t47) + " " + strconv.FormatBool(_t48) + " " + strconv.FormatBool(_t49) + " " + strconv.Itoa(_t50))
 	var any_ any = "a"
 	var num any = 5
-	_t53 := rt.Is[string](any_) && slices.Contains(strings, any_.(string))
-//line contains_wider_element_types.kt:68:34
-	_t54 := rt.Is[string](num) && slices.Contains(strings, num.(string))
-//line contains_wider_element_types.kt:68:59
-	_t55 := []int{5}
-//line contains_wider_element_types.kt:68:5
-	fmt.Println(strconv.FormatBool(_t53) + " " + strconv.FormatBool(_t54) + " " + strconv.FormatBool(rt.Is[int](num) && slices.Contains(_t55, num.(int))))
+	fmt.Println(strconv.FormatBool(rt.Is[string](any_) && slices.Contains(strings, any_.(string))) + " " + strconv.FormatBool(rt.Is[string](num) && slices.Contains(strings, num.(string))) + " " + strconv.FormatBool(rt.Is[int](num) && slices.Contains([]int{5}, num.(int))))
 	nullable := []*string{rt.Ptr("a"), nil}
 	var o any = nil
-	_t56 := (o == nil || rt.Is[string](o)) && rt.ListContains(nullable, rt.AsPtrOrNil[string](o))
+	_t53 := (o == nil || rt.Is[string](o)) && rt.ListContains(nullable, rt.AsPtrOrNil[string](o))
 //line contains_wider_element_types.kt:71:42
-	var _t57 int
+	var _t54 int
 //line contains_wider_element_types.kt:71:42
 	if o == nil || rt.Is[string](o) {
 //line contains_wider_element_types.kt:71:42
-		_t57 = rt.ListIndexOf(nullable, rt.AsPtrOrNil[string](o))
+		_t54 = rt.ListIndexOf(nullable, rt.AsPtrOrNil[string](o))
 	} else {
 //line contains_wider_element_types.kt:71:42
-		_t57 = -1
+		_t54 = -1
 	}
 //line contains_wider_element_types.kt:71:5
-	fmt.Println(strconv.FormatBool(_t56) + " " + strconv.Itoa(_t57) + " " + strconv.FormatBool((any_ == nil || rt.Is[string](any_)) && rt.ListContains(nullable, rt.AsPtrOrNil[string](any_))))
+	fmt.Println(strconv.FormatBool(_t53) + " " + strconv.Itoa(_t54) + " " + strconv.FormatBool((any_ == nil || rt.Is[string](any_)) && rt.ListContains(nullable, rt.AsPtrOrNil[string](any_))))
 //line contains_wider_element_types.kt:73:23
-	_t58 := Say([]int{1, 2})
+	_t55 := Say([]int{1, 2})
 //line contains_wider_element_types.kt:73:13
-	_t59 := Say(i)
+	_t56 := Say(i)
 //line contains_wider_element_types.kt:73:5
-	fmt.Println(_t59 != nil && slices.Contains(_t58, *_t59))
-	_t60 := Say([]string{"a"})
+	fmt.Println(_t56 != nil && slices.Contains(_t55, *_t56))
+	_t57 := Say([]string{"a"})
 //line contains_wider_element_types.kt:74:38
-	_t61 := Say(s)
+	_t58 := Say(s)
 //line contains_wider_element_types.kt:74:30
-	var _t62 int
+	var _t59 int
 //line contains_wider_element_types.kt:74:30
-	if _t61 != nil {
+	if _t58 != nil {
 //line contains_wider_element_types.kt:74:30
-		_t62 = slices.Index(_t60, *_t61)
+		_t59 = slices.Index(_t57, *_t58)
 	} else {
 //line contains_wider_element_types.kt:74:30
-		_t62 = -1
+		_t59 = -1
 	}
 //line contains_wider_element_types.kt:74:5
-	fmt.Println(_t62)
-	_t63 := Say(map[int]string{2: "two"})
+	fmt.Println(_t59)
+	_t60 := Say(map[int]string{2: "two"})
 //line contains_wider_element_types.kt:75:36
-	_t64 := Say(n)
+	_t61 := Say(n)
 //line contains_wider_element_types.kt:75:13
-	var _t65 *string
+	var _t62 *string
 //line contains_wider_element_types.kt:75:13
-	if _t64 != nil {
+	if _t61 != nil {
 //line contains_wider_element_types.kt:75:13
-		_t65 = rt.Lookup(_t63, *_t64)
+		_t62 = rt.Lookup(_t60, *_t61)
 	}
 //line contains_wider_element_types.kt:75:5
-	fmt.Println(rt.StrString(_t65))
-	_t66 := Say(map[int]struct{}{1: {}, 2: {}})
+	fmt.Println(rt.StrString(_t62))
+	_t63 := Say(map[int]struct{}{1: {}, 2: {}})
 //line contains_wider_element_types.kt:76:13
-	_t67 := Say(i)
+	_t64 := Say(i)
 //line contains_wider_element_types.kt:76:5
-	fmt.Println(!(_t67 != nil && rt.HasKey(_t66, *_t67)))
+	fmt.Println(!(_t64 != nil && rt.HasKey(_t63, *_t64)))
 	v := rt.Ptr(1)
-	_t68 := []int{1}
-//line contains_wider_element_types.kt:78:5
-	fmt.Println(v != nil && slices.Contains(_t68, *v))
+	fmt.Println(v != nil && slices.Contains([]int{1}, *v))
 	v = n
-	_t69 := []int{1}
-//line contains_wider_element_types.kt:80:5
-	fmt.Println(v != nil && slices.Contains(_t69, *v))
-	_t70 := []*int{rt.Ptr(1), nil, rt.Ptr(2)}
-//line contains_wider_element_types.kt:81:38
+	fmt.Println(v != nil && slices.Contains([]int{1}, *v))
 	result := []*int{}
 //line contains_wider_element_types.kt:81:38
-	for _, it := range _t70 {
-//line contains_wider_element_types.kt:81:53
-		_t71 := []int{2}
+	for _, it := range []*int{rt.Ptr(1), nil, rt.Ptr(2)} {
 //line contains_wider_element_types.kt:81:38
-		if it != nil && slices.Contains(_t71, *it) {
+		if it != nil && slices.Contains([]int{2}, *it) {
 //line contains_wider_element_types.kt:81:38
 			result = append(result, it)
 		}
@@ -786,20 +772,16 @@ func main() {
 //line contains_wider_element_types.kt:81:5
 	fmt.Println(rt.ToString(result))
 	fmt.Println(strconv.FormatBool(Has([]int{1}, rt.None[int]())) + strconv.FormatBool(Has([]int{1}, rt.Some[int](1))) + strconv.Itoa(At(strings, rt.OptBox(s))) + rt.StrInt(Look(sm, rt.OptBox(s)).Ptr()) + rt.StrInt(Look(sm, rt.None[string]()).Ptr()))
-//line contains_wider_element_types.kt:84:12
-	_t72 := []int{1, 2}
 //line contains_wider_element_types.kt:84:9
-	if i != nil && slices.Contains(_t72, *i) {
+	if i != nil && slices.Contains([]int{1, 2}, *i) {
 //line contains_wider_element_types.kt:84:28
 		fmt.Println("in")
 	} else {
 //line contains_wider_element_types.kt:85:17
 		fmt.Println("out")
 	}
-//line contains_wider_element_types.kt:88:13
-	_t73 := map[int]struct{}{1: {}, 2: {}}
 //line contains_wider_element_types.kt:88:9
-	if !(n != nil && rt.HasKey(_t73, *n)) {
+	if !(n != nil && rt.HasKey(map[int]struct{}{1: {}, 2: {}}, *n)) {
 //line contains_wider_element_types.kt:88:28
 		fmt.Println("out")
 	} else {
@@ -873,67 +855,63 @@ func More() {
 //line contains_wider_element_types.kt:99:16
 		_t9 = false
 	}
-//line contains_wider_element_types.kt:99:48
-	_t14 := map[DogKey]struct{}{NewDog(1).AsKey(): {}}
 //line contains_wider_element_types.kt:99:43
-	_t15 := rt.Is[*Dog](a) && rt.HasKey(_t14, a.(*Dog).AsKey())
+	_t14 := rt.Is[*Dog](a) && rt.HasKey(map[DogKey]struct{}{NewDog(1).AsKey(): {}}, a.(*Dog).AsKey())
 //line contains_wider_element_types.kt:99:70
-	_t16 := map[DogKey]int{NewDog(1).AsKey(): 1}
+	_t15 := map[DogKey]int{NewDog(1).AsKey(): 1}
 //line contains_wider_element_types.kt:99:5
-	fmt.Println(strconv.FormatBool(_t9) + " " + strconv.FormatBool(_t15) + " " + strconv.FormatBool(rt.Is[*Dog](a) && rt.HasKey(_t16, a.(*Dog).AsKey())))
-	_t17 := map[int]*Dog{1: NewDog(1)}
+	fmt.Println(strconv.FormatBool(_t9) + " " + strconv.FormatBool(_t14) + " " + strconv.FormatBool(rt.Is[*Dog](a) && rt.HasKey(_t15, a.(*Dog).AsKey())))
+	_t16 := map[int]*Dog{1: NewDog(1)}
 //line contains_wider_element_types.kt:100:32
-	var _t18 bool
+	var _t17 bool
 //line contains_wider_element_types.kt:100:32
-	if _t19, _t20 := a.(*Dog); _t20 {
+	if _t18, _t19 := a.(*Dog); _t19 {
 //line contains_wider_element_types.kt:100:32
-		_t21 := _t19
+		_t20 := _t18
 //line contains_wider_element_types.kt:100:32
-		var _t22 bool
+		var _t21 bool
 //line contains_wider_element_types.kt:100:32
 	loop2:
 //line contains_wider_element_types.kt:100:32
 		for {
 //line contains_wider_element_types.kt:100:32
-			for _, v := range _t17 {
+			for _, v := range _t16 {
 //line contains_wider_element_types.kt:100:32
-				if rt.EqualsRef(v, _t21) {
+				if rt.EqualsRef(v, _t20) {
 //line contains_wider_element_types.kt:100:32
-					_t22 = true
+					_t21 = true
 //line contains_wider_element_types.kt:100:32
 					break loop2
 				}
 			}
 //line contains_wider_element_types.kt:100:32
-			_t22 = false
+			_t21 = false
 //line contains_wider_element_types.kt:100:32
 			break
 		}
 //line contains_wider_element_types.kt:100:32
-		_t18 = _t22
+		_t17 = _t21
 	} else {
 //line contains_wider_element_types.kt:100:32
-		_t18 = false
+		_t17 = false
 	}
 //line contains_wider_element_types.kt:100:5
-	fmt.Println(_t18)
+	fmt.Println(_t17)
 	var k any = 1
 	m := map[int]string{1: "x"}
-	var _t23 *string
+	var _t22 *string
 //line contains_wider_element_types.kt:103:16
-	if _t24, _t25 := k.(int); _t25 {
+	if _t23, _t24 := k.(int); _t24 {
 //line contains_wider_element_types.kt:103:16
-		_t23 = rt.Lookup(m, _t24)
+		_t22 = rt.Lookup(m, _t23)
 	}
 //line contains_wider_element_types.kt:103:5
-	fmt.Println(rt.StrString(_t23) + " " + strconv.FormatBool(rt.Is[int](k) && rt.HasKey(m, k.(int))) + " " + strconv.FormatBool(rt.Is[int](k) && rt.HasKey(m, k.(int))))
-	_t26 := []int{1, 2}
-//line contains_wider_element_types.kt:104:19
+	fmt.Println(rt.StrString(_t22) + " " + strconv.FormatBool(rt.Is[int](k) && rt.HasKey(m, k.(int))) + " " + strconv.FormatBool(rt.Is[int](k) && rt.HasKey(m, k.(int))))
 	fmt.Println("run")
 //line contains_wider_element_types.kt:104:13
-	_t27 := rt.Ptr(2)
+	_t25 := rt.Ptr(2)
 //line contains_wider_element_types.kt:104:5
-	fmt.Println(_t27 != nil && slices.Contains(_t26, *_t27))
+	fmt.Println(_t25 != nil && slices.Contains([]int{1, 2}, *_t25))
 	_ = []int{1, 2}
 //line contains_wider_element_types.kt:105:5
 	fmt.Println(false)
@@ -954,34 +932,34 @@ func More() {
 //line contains_wider_element_types.kt:109:5
 	fmt.Println(rt.ToString(l))
 	var w any = 2
-	_t28 := rt.Is[int](w) && slices.Contains(l, w.(int))
+	_t26 := rt.Is[int](w) && slices.Contains(l, w.(int))
 //line contains_wider_element_types.kt:111:28
-	var _t29 int
+	var _t27 int
 //line contains_wider_element_types.kt:111:28
-	if _t30, _t31 := w.(int); _t31 {
+	if _t28, _t29 := w.(int); _t29 {
 //line contains_wider_element_types.kt:111:28
-		_t29 = slices.Index(l, _t30)
+		_t27 = slices.Index(l, _t28)
 	} else {
 //line contains_wider_element_types.kt:111:28
-		_t29 = -1
+		_t27 = -1
 	}
 //line contains_wider_element_types.kt:111:44
-	var _t32 bool
+	var _t30 bool
 //line contains_wider_element_types.kt:111:44
-	if _t33, _t34 := w.(int); _t34 {
+	if _t31, _t32 := w.(int); _t32 {
 //line contains_wider_element_types.kt:111:44
-		index := slices.Index(l, _t33)
+		index := slices.Index(l, _t31)
 //line contains_wider_element_types.kt:111:44
 		if index >= 0 {
 //line contains_wider_element_types.kt:111:44
 			l = slices.Delete(l, index, index+1)
 		}
 //line contains_wider_element_types.kt:111:44
-		_t32 = index >= 0
+		_t30 = index >= 0
 	} else {
 //line contains_wider_element_types.kt:111:44
-		_t32 = false
+		_t30 = false
 	}
 //line contains_wider_element_types.kt:111:5
-	fmt.Println(strconv.FormatBool(_t28) + " " + strconv.Itoa(_t29) + " " + strconv.FormatBool(_t32) + " " + rt.ToString(l))
+	fmt.Println(strconv.FormatBool(_t26) + " " + strconv.Itoa(_t27) + " " + strconv.FormatBool(_t30) + " " + rt.ToString(l))
 }

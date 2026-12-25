@@ -70,7 +70,7 @@ func main() {
 	fmt.Println(total)
 	for _, it := range bs {
 //line stdlib_primitive_array_ops.kt:10:18
-		fmt.Print(int(it) & 255)
+		fmt.Print(int(it) & 0xff)
 	}
 //line stdlib_primitive_array_ops.kt:11:5
 	fmt.Println()

@@ -112,6 +112,7 @@ func main() {
 	fmt.Println(2)
 	fmt.Println("x only")
 	fmt.Println("other")
+	// not constant: the branches stay
 //line inline_constant_conditions.kt:34:5
 	n := len(args)
 	rt.CheckElementCount(n)
@@ -167,6 +168,7 @@ func main() {
 	}
 //line inline_constant_conditions.kt:37:5
 	fmt.Println(_t4)
+	// the counter of a fused withIndex() loop is a `val` in the IR but changes: its comparison must stay
 //line inline_constant_conditions.kt:40:16
 	result_6 := make([]int, 0, len(xs))
 //line inline_constant_conditions.kt:40:16
@@ -195,9 +197,11 @@ func main() {
 	}
 //line inline_constant_conditions.kt:42:5
 	fmt.Println(n_8)
+	// a constant message overload: no dead `messagePrefix(null)` arm
 //line inline_constant_conditions.kt:45:5
 	fmt.Println(Prefixed(rt.Ptr("msg")))
 	fmt.Println(Prefixed(nil))
+	// user-written constant condition: stays as written
 //line inline_constant_conditions.kt:49:15
 	{
 		fmt.Println("written")

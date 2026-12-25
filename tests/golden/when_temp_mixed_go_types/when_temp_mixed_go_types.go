@@ -38,7 +38,7 @@ func main() {
 	l := []int{1, 2}
 	var r any = 1
 	r = rt.SliceOrNil(l)
-//line when_temp_mixed_go_types.kt:20:5
+	// the variable takes the branches' values
 	var w any
 //line when_temp_mixed_go_types.kt:20:23
 	if r == nil {
@@ -50,7 +50,7 @@ func main() {
 	}
 //line when_temp_mixed_go_types.kt:21:5
 	fmt.Println(rt.ToString(w))
-//line when_temp_mixed_go_types.kt:23:13
+	// a temporary for an argument
 	var _t1 any
 //line when_temp_mixed_go_types.kt:23:17
 	if r == nil {
@@ -62,7 +62,7 @@ func main() {
 	}
 //line when_temp_mixed_go_types.kt:23:5
 	fmt.Println(rt.StrInt(rt.AsPtrOrNilCast[int](_t1, "kotlin.Int")))
-//line when_temp_mixed_go_types.kt:25:5
+	// the `when`'s own type: the branch is cast (it is null there)
 	var y *int
 //line when_temp_mixed_go_types.kt:25:23
 	if r == nil {
@@ -76,7 +76,7 @@ func main() {
 	}
 //line when_temp_mixed_go_types.kt:26:5
 	fmt.Println(G(y))
-//line when_temp_mixed_go_types.kt:28:11
+	// an assignment to a property
 	var _t3 any
 //line when_temp_mixed_go_types.kt:28:15
 	if r == nil {
@@ -89,6 +89,7 @@ func main() {
 //line when_temp_mixed_go_types.kt:28:5
 	Top = _t3
 	fmt.Println(rt.ToString(Top))
+	// the `l` branch taken: `l` is null there
 //line when_temp_mixed_go_types.kt:32:5
 	var n []int = nil
 	r = rt.SliceOrNil(n)

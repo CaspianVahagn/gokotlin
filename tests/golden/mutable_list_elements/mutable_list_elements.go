@@ -87,7 +87,7 @@ func main() {
 	fmt.Println(len(*out[1]))
 	fmt.Println(slices.Contains(*out[0], "z"))
 	fmt.Println(rt.ToStringNulls(out, rt.NullsAll&^0b11))
-//line mutable_list_elements.kt:35:5
+	// the loop variable is the element itself: an `add` through it changes the list in `out`
 	for _, b := range out {
 		*b = append(*b, "w")
 		for _, x := range *b {

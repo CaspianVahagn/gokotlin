@@ -582,10 +582,8 @@ func main() {
 //line sequence_builder_places.kt:33:64
 			result = append(result, it+1)
 		}
-//line sequence_builder_places.kt:33:64
-		_t8 := result
 //line sequence_builder_places.kt:33:31
-		for _, x := range _t8 {
+		for _, x := range result {
 //line sequence_builder_places.kt:33:80
 			if !yield(x) {
 //line sequence_builder_places.kt:33:80
@@ -672,9 +670,9 @@ func main() {
 //line sequence_builder_places.kt:37:29
 		for _, x_1 := range _t3 {
 //line sequence_builder_places.kt:37:29
-			if _t9, _t10 := x_1.(string); _t10 {
+			if _t8, _t9 := x_1.(string); _t9 {
 //line sequence_builder_places.kt:37:29
-				if !yield(_t9) {
+				if !yield(_t8) {
 //line sequence_builder_places.kt:37:29
 					return
 				}
@@ -845,38 +843,38 @@ func main() {
 //line sequence_builder_places.kt:47:49
 		fmt.Println(rt.StrInt(_t6))
 //line sequence_builder_places.kt:47:84
-		_t11, _t12 := SequenceScope_maybe(yield, -1)
+		_t10, _t11 := SequenceScope_maybe(yield, -1)
 //line sequence_builder_places.kt:47:84
-		if !_t12 {
+		if !_t11 {
 //line sequence_builder_places.kt:47:84
 			return
 		}
 //line sequence_builder_places.kt:47:84
-		var _t13 string
+		var _t12 string
 //line sequence_builder_places.kt:47:84
-		if _t11 == nil {
+		if _t10 == nil {
 //line sequence_builder_places.kt:47:97
-			_t13 = "none"
+			_t12 = "none"
 		} else {
 //line sequence_builder_places.kt:47:84
-			_t13 = *_t11
+			_t12 = *_t10
 		}
 //line sequence_builder_places.kt:47:76
-		fmt.Println(_t13)
+		fmt.Println(_t12)
 //line sequence_builder_places.kt:47:122
-		_t14, _t15 := SequenceScope_maybe(yield, 3)
+		_t13, _t14 := SequenceScope_maybe(yield, 3)
 //line sequence_builder_places.kt:47:122
-		if !_t15 {
+		if !_t14 {
 //line sequence_builder_places.kt:47:122
 			return
 		}
 //line sequence_builder_places.kt:47:122
-		if _t14 == nil {
+		if _t13 == nil {
 //line sequence_builder_places.kt:47:134
 			return
 		}
 //line sequence_builder_places.kt:47:106
-		s := *_t14
+		s := *_t13
 //line sequence_builder_places.kt:47:151
 		yield(len(s))
 	})
@@ -1193,7 +1191,7 @@ loop:
 //line sequence_builder_places.kt:59:74
 	_t6 := rt.SeqChunked(fib(), 3)
 //line sequence_builder_places.kt:59:74
-	var _t8 []int
+	var _t15 []int
 //line sequence_builder_places.kt:59:74
 loop2:
 //line sequence_builder_places.kt:59:74
@@ -1201,7 +1199,7 @@ loop2:
 //line sequence_builder_places.kt:59:74
 		for element := range _t6 {
 //line sequence_builder_places.kt:59:74
-			_t8 = element
+			_t15 = element
 //line sequence_builder_places.kt:59:74
 			break loop2
 		}
@@ -1209,7 +1207,7 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Sequence is empty."), nil))
 	}
 //line sequence_builder_places.kt:59:49
-	fmt.Println(rt.ToString(_t8))
+	fmt.Println(rt.ToString(_t15))
 }
 
 //line sequence_builder_places.kt:52:36

@@ -117,8 +117,11 @@ func ParseCommandLine(c *Command, args []string) *ParsedCommand {
 //line ../../../src/main/kotlin/NativeBuild.kt:43:56
 		rest = args
 	}
+	// lookups only
 //line ../../../src/main/kotlin/NativeBuild.kt:44:5
 	flags := map[string]string{}
+	// lookups only
+//line ../../../src/main/kotlin/NativeBuild.kt:45:5
 	repeated := map[string][]string{}
 	i := 0
 	for i < len(rest) {
@@ -601,7 +604,7 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	tags := BuildTags(tagFlag, project.Config)
 	pgoFlag := rt.Lookup(p.Flags, "--pgo")
 	profile := ResolveProfile(prod, pgoFlag, project, cwd)
-//line ../../../src/main/kotlin/NativeBuild.kt:186:5
+	// P-401 (ADR-0057): `--prod` compiles the program as a closed world unless `prod.devirtualize: false`; with neither that nor a profile it is a dev build
 	devirtualize := Devirtualizes(prod, exportCheck, project.Config)
 	if prod && profile == nil && !devirtualize {
 //line ../../../src/main/kotlin/NativeBuild.kt:187:51
@@ -663,18 +666,21 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 		}
 	}
 	ForgetBuildRecord(project)
-//line ../../../src/main/kotlin/NativeBuild.kt:205:9
+	// P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
 	if !PrepareGoMod(project) {
 //line ../../../src/main/kotlin/NativeBuild.kt:205:33
 		return NewBuiltProject(1, project, nil, tags)
 	}
+	// P-493: after prepareGoMod, which raises rt to what the libraries require
+//line ../../../src/main/kotlin/NativeBuild.kt:207:9
 	if !CheckRtVersion(project.Root, GoVersionOf(version), os.Getenv("GOWORK")) {
 //line ../../../src/main/kotlin/NativeBuild.kt:207:80
 		return NewBuiltProject(1, project, nil, tags)
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:208:5
 	WriteSourceRoots(project)
-//line ../../../src/main/kotlin/NativeBuild.kt:211:5
+	// P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind. P-260: a toolchain of another
+	// version is refused here, before a JVM starts (it would refuse a request without stubs, and the stubs of this gokt do not fit its compiler)
 	binder := ProjectBinder(s, version, classpath, project, transitive, tags, goVersion)
 	stubs := CompileStubs(binder, project)
 //line ../../../src/main/kotlin/NativeBuild.kt:212:17
@@ -721,7 +727,8 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:218:5
 	ApplyProfile(project, profile)
-//line ../../../src/main/kotlin/NativeBuild.kt:221:9
+	// P-179 (GK-041): the indirect requirements and the checksums of the libraries' Go modules, so that a plain `go build` of gen/ works; a failure is a warning and keeps the next build from being skipped
+	// P-264 (GK-099): also a project without libraries, when go.sum lacks the hash of a module go.mod requires (rt after `rm go.sum`); a complete project starts no go process here
 	if len(project.Libraries) > 0 || GoSumLacksModules(project.Root) {
 		goMod := filepath.Join(project.Root, "go.mod")
 		goSum := filepath.Join(project.Root, "go.sum")
@@ -752,10 +759,14 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 			Note("go.sum now lists the checksums of the Go modules of the generated packages")
 		}
 	}
+	// P-426: the generated Go must type-check; a failure is the compiler's (exit 1) and is not recorded, so that the next build checks again instead of reporting "up to date"
+//line ../../../src/main/kotlin/NativeBuild.kt:235:9
 	if !TypeCheckGenerated(binder, project, tests) {
 //line ../../../src/main/kotlin/NativeBuild.kt:235:54
 		return NewBuiltProject(1, project, nil, tags)
 	}
+	// go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
+//line ../../../src/main/kotlin/NativeBuild.kt:237:9
 	if before != nil && toolchain != nil {
 		after := ProjectDigest(project, flags, transitive, tags, *toolchain, goVersion, profile)
 		var _t9 bool
@@ -773,14 +784,12 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 					break
 				}
 			}
-//line ../../../src/main/kotlin/NativeBuild.kt:239:42
-			_t10 := first
 //line ../../../src/main/kotlin/NativeBuild.kt:239:81
-			var _t11 *string
+			var _t10 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:239:81
-			if _t10 != nil {
+			if first != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:239:81
-				_t11 = rt.Ptr(_t10.Second)
+				_t10 = rt.Ptr(first.Second)
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:239:104
 			var first_1 *rt.Pair[string, string]
@@ -794,17 +803,15 @@ func BuildThroughRequest(s *Settings, version string, classpath string, p *Parse
 					break
 				}
 			}
-//line ../../../src/main/kotlin/NativeBuild.kt:239:104
-			_t12 := first_1
 //line ../../../src/main/kotlin/NativeBuild.kt:239:143
-			var _t13 *string
+			var _t11 *string
 //line ../../../src/main/kotlin/NativeBuild.kt:239:143
-			if _t12 != nil {
+			if first_1 != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:239:143
-				_t13 = rt.Ptr(_t12.Second)
+				_t11 = rt.Ptr(first_1.Second)
 			}
 //line ../../../src/main/kotlin/NativeBuild.kt:239:30
-			_t9 = rt.EqPtr(_t11, _t13)
+			_t9 = rt.EqPtr(_t10, _t11)
 		} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:239:30
 			_t9 = false
@@ -938,6 +945,8 @@ func RunForeground(name string, args []string, extraEnv []string, dir string, wh
 	_ = cmd.Wait()
 	signal.Stop(signals)
 	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()
+	// -1: the child was killed by a signal
+//line ../../../src/main/kotlin/NativeBuild.kt:294:16
 	if code < 0 {
 //line ../../../src/main/kotlin/NativeBuild.kt:294:26
 		return rt.Ptr(130)
@@ -978,7 +987,7 @@ func FetchModules(root string) {
 	if err := cmd.Run(); err != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:310:13
 		rt.Catch[rt.GoError](err)
-//line ../../../src/main/kotlin/NativeBuild.kt:312:13
+		// the command that follows reports a missing go
 		if cmd.ProcessState == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:312:39
 			return
@@ -1170,6 +1179,7 @@ func RequestCommand(s *Settings, version string, classpath string, c *Command, a
 	}()
 //line ../../../src/main/kotlin/NativeBuild.kt:366:9
 	cwd := _t4
+	// P-252b: the commands that do more than a build
 //line ../../../src/main/kotlin/NativeBuild.kt:372:13
 	if c.Name == "export" {
 //line ../../../src/main/kotlin/NativeBuild.kt:372:33
@@ -1205,7 +1215,7 @@ func RequestCommand(s *Settings, version string, classpath string, c *Command, a
 	}
 //line ../../../src/main/kotlin/NativeBuild.kt:381:13
 	if debug {
-//line ../../../src/main/kotlin/NativeBuild.kt:383:17
+		// `gokt build --debug`: the binary of the program, built for stepping
 		if built.Program == nil {
 			fmt.Println("gokt: a library has no binary; the generated Go carries absolute //line paths")
 			return 0

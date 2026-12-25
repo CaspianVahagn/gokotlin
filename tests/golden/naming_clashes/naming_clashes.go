@@ -56,7 +56,7 @@ type Sink struct {
 //line naming_clashes.kt:14:1
 func NewSink() *Sink {
 //line naming_clashes.kt:14:1
-	return &Sink{Total: 0}
+	return &Sink{}
 }
 
 //line naming_clashes.kt:16:5
@@ -79,7 +79,7 @@ type Sink2 struct {
 //line naming_clashes.kt:21:1
 func NewSink2() *Sink2 {
 //line naming_clashes.kt:21:1
-	return &Sink2{Total: 0}
+	return &Sink2{}
 }
 
 //line naming_clashes.kt:24:5
@@ -142,9 +142,7 @@ func main() {
 	s2 := NewSink2()
 	s2.unreadByte()
 	fmt.Println(s2.Total)
-	_t1 := n.Value + r.Index() + s.Total
-//line naming_clashes.kt:59:5
-	fmt.Println(_t1 + int(s.ReadByte_None()))
+	fmt.Println(n.Value + r.Index() + s.Total + int(s.ReadByte_None()))
 	fmt.Println(Call(s))
 	fmt.Println(Twice())
 	fmt.Println(Suppressed(1))

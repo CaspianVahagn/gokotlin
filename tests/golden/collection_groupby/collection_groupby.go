@@ -36,15 +36,15 @@ func main() {
 //line collection_groupby.kt:14:29
 		byRemainder[key_1] = append(byRemainder[key_1], it)
 	}
+	// the map has no defined order (D14): print the groups in the order of a fixed key list
+//line collection_groupby.kt:16:5
 	for _, key := range []int{0, 1, 2} {
 		fmt.Println(strconv.Itoa(key) + " " + Render(rt.GetValue(byRemainder, key)))
 	}
 	fmt.Println(len(byRemainder))
-	_t1 := []int{}
-//line collection_groupby.kt:20:30
 	groups_1 := map[int][]int{}
 //line collection_groupby.kt:20:30
-	for _, it := range _t1 {
+	for _, it := range []int{} {
 //line collection_groupby.kt:20:30
 		key_2 := it
 //line collection_groupby.kt:20:30

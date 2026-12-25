@@ -94,7 +94,7 @@ func NewHolder() *Holder {
 func main() {
 //line opt_bound_reference_receiver.kt:24:1
 	defer rt.Uncaught()
-//line opt_bound_reference_receiver.kt:26:5
+	// the receiver is evaluated once, when the reference is made: "next 1" once, then the two calls
 	f := func(m func(int) (Segment, bool)) func(p0 int) *Segment {
 //line opt_bound_reference_receiver.kt:26:13
 		return func(p0 int) *Segment {
@@ -123,6 +123,7 @@ func main() {
 	}
 //line opt_bound_reference_receiver.kt:28:5
 	fmt.Println(rt.StrInt(_t4))
+	// a `var` receiver read when the reference is made; reassigning the holder does not change the reference
 //line opt_bound_reference_receiver.kt:31:5
 	holder := NewHolder()
 	g := func(m func(int) (Segment, bool)) func(p0 int) *Segment {

@@ -178,6 +178,8 @@ internal object Pipeline {
             if (constProblems.isNotEmpty()) return fail(constProblems.map { constDiagnostic(it, options) })
             // P-247: the const initializers as written, before fir2ir replaces them by stubs
             val constDrafts = SourceFormsCollector.constDrafts(firFiles)
+            val comments = BodyComments.read(firFiles) // P-547
+            val spellings = LiteralSpellings.read(firFiles) // P-542
 
             val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
@@ -202,7 +204,8 @@ internal object Pipeline {
             val headerIrFiles = headerFiles.mapNotNull { h -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == h.path } }
             // P-125: a read of a top-level `const val` is its name again, not the folded value; P-198c: also in the inline bodies of a library header, as in its sources
             ConstReferences.run(userFiles + headerIrFiles)
-            val forms = SourceFormsCollector.collect(userFiles, constDrafts) // P-247: KDoc and constants as written
+            LiteralSpellings.mark(userFiles, spellings)
+            val forms = SourceFormsCollector.collect(userFiles, constDrafts).withComments(comments) // P-247: KDoc and constants as written
             val header = headerDraft?.let { HeaderWriter.finish(it, userFiles) }
             return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles, goCasts = goCasts), forms, header, headerIrFiles)
         } catch (e: Throwable) {

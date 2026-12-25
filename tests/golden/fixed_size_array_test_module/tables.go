@@ -29,7 +29,7 @@ var charFlags = func() [256]int {
 //line tables.kt:7:10
 func flagOf(c rune) int {
 //line tables.kt:7:63
-	return charFlags[int(c)&255]
+	return charFlags[int(c)&0xff]
 }
 
 //line tables.kt:9:1
