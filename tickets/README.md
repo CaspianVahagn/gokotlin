@@ -690,7 +690,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-517 | `toCodePoints()` as a `List<Char>`, `concatToString()` (ADR-0061) | — | scout |
 | [x] | P-518 | `CodePoint` and the names of `kotlin.text.unicode` (ADR-0061; probe first) | P-517 | scout |
 | [x] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
-| [ ] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
+| [x] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
 | [x] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
 | [x] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
 | [x] | P-541 | `select` as an expression, `trySend` / `tryReceive`, `1.2.seconds` (PH-008, PH-009) | — | scout |

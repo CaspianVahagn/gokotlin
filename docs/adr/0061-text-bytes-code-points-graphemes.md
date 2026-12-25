@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner decisions 2026-12-25; research `docs/research/2026-12-stdlib-audit/strings-model.md`). Implemented: the counts of section 1 (P-516), `toCodePoints` (P-517), the builder (P-501), UTF-16 offsets (P-519); `CodePoint` (P-518, probe E4 passed); not yet: graphemes (P-520), the character functions (P-500 part 2). Amends ADR-0020, D7 and Q371.
+Accepted (owner decisions 2026-12-25; research `docs/research/2026-12-stdlib-audit/strings-model.md`). Implemented: the counts of section 1 (P-516), `toCodePoints` (P-517), the builder (P-501), UTF-16 offsets (P-519); `CodePoint` (P-518, probe E4 passed), graphemes (P-520, E3 below); not yet: the character functions (P-500 part 2). Amends ADR-0020, D7 and Q371.
 
 ## Date
 
@@ -117,6 +117,23 @@ UAX #29 revision 49 (Unicode 18.0) changed rule GB9c, so a table from 17.0 canno
 
 **No use, no cost.** Not the Kotlin package but the Go package decides: only `rt/grapheme` holds the tables, no other package of `rt` imports it, and the calls name it directly. Go links only imported packages. A check in the gate holds this (E3).
 
+**Result of E3 (P-520, 2026-12-25): ranges.** The tables are the 1371 runs of characters of one class, found by a binary search. Both forms give the same clusters.
+
+| | ranges | trie (two stages, blocks of 64) |
+|---|---|---|
+| tables | 5,484 bytes | 16,832 bytes |
+| binary of a hello program, `-s -w` (1,900,704 bytes without graphemes) | +8,192 bytes | +20,480 bytes |
+| `graphemeCount()`, ASCII | 359 MB/s | 320 MB/s |
+| German, Russian, Chinese | 101, 58, 89 MB/s | 176, 121, 179 MB/s |
+| Korean, Hindi, emoji | 61, 102, 125 MB/s | 112, 199, 311 MB/s |
+
+(Go 1.27.5, Ryzen 7 3700X under load, `go test -bench`; on the same texts `uniseg` v0.4.7 33 to 95 MB/s and `uax29` v2.7.0 117 to 278 MB/s.) A trie is twice as fast outside ASCII. The
+uses are a cursor, a shortened title and a count for a user, short texts; so the smaller form wins, whose generated file can also be read at an update.
+
+**Fixed with P-520:** the version is that of the newest supported Go release, 17.0 for Go 1.27 (Go 1.26 has 15.0), not 18.0: `isLetter()` and `graphemes()` know the same characters, and
+rule GB9c changes with 18.0. `graphemeBoundaryBefore(0)` is 0 and `graphemeBoundaryAfter(length)` is `length`, a cursor at the end stays; an index inside a grapheme gives its start or its
+end, one outside `0..length` throws `IndexOutOfBoundsException`. The functions that read from the end start at a safe point, not at the front. [How to update the tables](../unicode-update.md).
+
 **Display width** (terminal cells) is **out**. It depends on the terminal and the font, needs further tables, and is a heuristic (`uniseg` calls its own "similar to wcwidth"). Way out: `import go.github.com.rivo.uniseg.*` and `stringWidth`.
 
 ### 5. Normalisation and case
@@ -169,7 +186,7 @@ Only the unit, the rest is in their own ADRs (A4, A5): `MatchResult.range` and g
 | `last()` | O(length) | O(1) with `DecodeLastRuneInString` | - |
 | `random()`, `utf16Length()`, offset conversions | - | O(length) | possible: all ASCII means index = offset |
 | `graphemes()`, `takeGraphemes(n)` | - | O(bytes visited) | two ASCII bytes in a row are a border, except CR LF |
-| `takeLastGraphemes`, `graphemeBoundaryBefore` | - | O(length) if it starts at the front | start at a safe point; later |
+| `takeLastGraphemes`, `graphemeBoundaryBefore` | - | O(bytes visited) from the end or the index, back to a safe point (P-520) | - |
 
 **Trap:** `while (s.isNotEmpty()) s = s.drop(1)` stays linear (each call walks one character). `for (i in ...) s.drop(i)` becomes quadratic.
 

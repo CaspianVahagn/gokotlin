@@ -115,6 +115,28 @@ class IntrinsicTest {
         assertEquals(listOf("github.com/CaspianVahagn/gokotlin/rt"), imports, text)
     }
 
+    /**
+     * P-520 (ADR-0061, "no use, no cost"): Go links what a program imports, and only `rt/grapheme` holds the Unicode tables (a Go test there checks that no other package of
+     * `rt` imports it). So only the grapheme functions may name it, not the rest of the text functions.
+     */
+    @Test
+    fun `only the grapheme functions import the package with the tables`(@TempDir dir: Path) {
+        val pkg = "\"github.com/CaspianVahagn/gokotlin/rt/grapheme\""
+        val others = listOf(
+            "s.take(1)", "s.takeLast(1)", "s.dropLast(1)", "s.chunked(2)", "s.padStart(9)", "s.count()", "s.reversed()", "s.uppercase()", "s.trim()", "s.first()", "s.last()", "s.split(\"\")",
+            "s.toCodePoints()", "s.utf16Length()", "s.utf16OffsetOf(1)", "s.indexOfUtf16Offset(1)", "s.compareToUtf16(\"a\")", "Regex(\"a\").find(s)?.value", "\"%5s\".format(s)",
+        )
+        val without = go(Files.createDirectory(dir.resolve("a")), "import gokotlin.text.*\nfun show(s: String) {\n${others.joinToString("\n") { "    println($it)" }}\n}\n")
+        assertFalse("grapheme" in without, without)
+        val graphemes = listOf(
+            "graphemes().toList()", "graphemeCount()", "takeGraphemes(1)", "dropGraphemes(1)", "takeLastGraphemes(1)", "dropLastGraphemes(1)", "graphemeBoundaryBefore(1)", "graphemeBoundaryAfter(1)",
+        )
+        for ((i, call) in graphemes.withIndex()) {
+            val text = go(Files.createDirectory(dir.resolve("g$i")), "import gokotlin.text.*\nfun show(s: String) { println(s.$call) }\n")
+            assertTrue(pkg in text, text)
+        }
+    }
+
     @Test
     fun `collections leave no call of the stdlib behind`(@TempDir dir: Path) {
         val text = go(dir, "fun main() {\n    val xs = mutableListOf(1, 2)\n    xs.add(3)\n    println(xs.size + xs[0])\n    println(2 in xs)\n}\n")
