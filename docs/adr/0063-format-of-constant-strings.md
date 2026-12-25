@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner decision 2026-12-25). Not implemented yet: P-504. Facts: `docs/research/2026-12-stdlib-audit/adr-strings.md` A5.
+Accepted (owner decision 2026-12-25). Implemented: P-504. Facts: `docs/research/2026-12-stdlib-audit/adr-strings.md` A5.
 
 ## Date
 

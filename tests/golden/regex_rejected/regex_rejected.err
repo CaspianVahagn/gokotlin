@@ -1,0 +1,14 @@
+regex_rejected.kt:5:13: error: unsupported: bad pattern `a(?=b)`: `(?=` is a lookahead, which Go's regexp (RE2) does not have
+regex_rejected.kt:6:13: error: unsupported: bad pattern `(?<!a)b`: `(?<!` is a lookbehind, which Go's regexp (RE2) does not have
+regex_rejected.kt:7:13: error: unsupported: bad pattern `(a)\1`: `\1` is a back reference, which Go's regexp (RE2) does not have
+regex_rejected.kt:8:19: error: unsupported: bad pattern `a++`: a possessive quantifier (`*+`, `++`, `?+`) is not in Go's regexp (RE2)
+regex_rejected.kt:9:13: error: unsupported: bad pattern `(?>a)`: `(?>` is an atomic group, which Go's regexp (RE2) does not have
+regex_rejected.kt:10:27: error: unsupported: bad pattern `[a-z&&[^b]]`: `&&` (intersection of classes) is read as ordinary characters by Go: write the class without it
+regex_rejected.kt:11:13: error: unsupported: bad pattern `[a[bc]]`: a class inside a class is read as ordinary characters by Go (`[a-z[0-9]]`, `[[:alpha:]]`): write one class
+regex_rejected.kt:12:13: error: unsupported: bad pattern `a\v`: `\v` is a vertical tab in Go and a class of line breaks on the JVM: write `\x0B` or `[\n\x0B\f\r]`
+regex_rejected.kt:13:13: error: unsupported: bad pattern `(?U)a+`: `(?U)` swaps greedy and lazy in Go and means Unicode classes on the JVM
+regex_rejected.kt:15:16: error: unsupported: Regex.find with a startIndex: Go has no search from an index that keeps the meaning of `^` and `\b`; use findAll and skip the matches before it
+regex_rejected.kt:16:16: error: unsupported: Regex.findAll with a startIndex: Go has no search from an index that keeps the meaning of `^` and `\b`; use findAll and skip the matches before it
+regex_rejected.kt:17:16: error: unsupported: Regex.matchAt: Go has no search from an index that keeps the meaning of `^` and `\b`; use find or findAll
+regex_rejected.kt:18:16: error: unsupported: Regex.matchesAt: Go has no search from an index that keeps the meaning of `^` and `\b`; use find or findAll
+regex_rejected.kt:20:13: error: unsupported: == of two MatchGroup: compare their `value` and `range.first`

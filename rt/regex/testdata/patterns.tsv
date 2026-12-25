@@ -1,0 +1,34 @@
+[0-9]+	
+a(b)c	
+(?<year>\d{4})-(\d\d)	
+(?i)ab(?-i:c)(?s:.)	
+a*?b+?c??d{2,3}?	
+\++[*]+a\{2}+	
+\Q(?=)\1\E+	
+[]a-z][^]0]	
+[\[\]&|]+	
+a&&b	
+\p{L}\x41\t\n\b\B\d\s\w	
+a(?=b)	lookahead
+a(?!b)	lookahead
+(?<=a)b	lookbehind
+(?<!a)b	lookbehind
+(?>a)	atomic
+(a)\1	back reference
+(?<x>a)\k<x>	back reference
+a++	possessive
+a*+	possessive
+a{2}+	possessive
+[a-z&&[^b]]	intersection
+[a[bc]]	class inside a class
+[[:alpha:]]	class inside a class
+a\v	vertical tab
+[\v]	vertical tab
+(?U)a+	swaps greedy
+(?iU:a)	swaps greedy
+(?x) a	the flag
+\0101	octal
+\b{g}	boundary
+a\Z	is not in
+\h+	is not in
+\u0041	is not in

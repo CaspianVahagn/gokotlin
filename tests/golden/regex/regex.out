@@ -1,0 +1,121 @@
+false
+true
+false
+Rule(name=a, pattern=a)
+[ab, cd]
+ab [a, b]
+true
+null null
+multiline
+MULTILINE true true
+MULTILINE
+[a, b, ]
+true
+a#b#
+true
+abc
+[abc, b]
+[1, 22]
+true
+[0-9]+ [0-9]+ [a1b22c333] false false true true true
+null
+1 [1] 1 22 333
+[0-9]+ [0-9]+ [123] true true true true true
+123
+123 [123] 1 null null
+x x [] false false false true false
+null
+no match
+a|ab a|ab [ab] true true true true true
+ab
+a [a] 1 null null
+2024/03 2024 03 [2024, 03]
+2024-03 3 9
+2025/11 2025 11 [2025, 11]
+2025-11 15 21
+bbb
+1 2 3 
+true
+4 4
+1..3
+MatchGroup(value=a, range=0..0) null [a, a, ] 0
+a
+10 is width $, 20 is height $, x
+width=10width=10, height=20height=20, x
+<10$1>, <20$1>, x
+WIDTH=10, HEIGHT=20, x
+first, height=20, x
+width, height=20, x
+$1\, $1\, x
+[a, b, c, ]
+[a, b,c,]
+4
+[, a, b, c, ]
+[]
+true
+ABC
+true
+true
+false
+a.b
+true
+x!
+true
+2
+true
+23
+-----------------------
+[10, 49]
+héllo true
+é true
+é true
+🇩🇪 true
+👨‍👩‍👧‍👦 true
+e true
+2 2 true
+1 [0, 1]
+true 1
+aaa
+bad pattern
+bad pattern
+bad pattern
+index
+group
+name
+replacement group
+replacement
+limit
+b
+eval input
+eval pattern
+eval replacement
+a-a
+eval input
+eval pattern
+true
+eval pattern
+eval input
+b
+eval receiver
+eval input
+true
+eval receiver
+eval input
+eval replacement
+a-c
+eval receiver
+eval input
+eval replacement
+a+c
+eval receiver
+eval input
+[a, c]
+eval receiver
+eval input
+a=c
+eval receiver
+eval input
+false
+1
+2
+o

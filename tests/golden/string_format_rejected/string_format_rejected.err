@@ -1,0 +1,27 @@
+string_format_rejected.kt:6:15: error: unsupported: format needs a constant format string (a literal or a const val): for a format known at run time use go.fmt.sprintf, whose syntax is Go's
+string_format_rejected.kt:7:20: error: unsupported: format needs a constant format string (a literal or a const val): for a format known at run time use go.fmt.sprintf, whose syntax is Go's
+string_format_rejected.kt:9:21: error: unsupported: format: there is no argument for this conversion in `%d`
+string_format_rejected.kt:10:25: error: unsupported: format: `%d` takes an Int, Long, Short or Byte, not String
+string_format_rejected.kt:11:25: error: unsupported: format: `%d` takes an Int, Long, Short or Byte, not Double
+string_format_rejected.kt:12:25: error: unsupported: format: `%d` takes an Int, Long, Short or Byte, not UInt
+string_format_rejected.kt:13:27: error: unsupported: format: `%.2f` takes a Double or a Float, not Int
+string_format_rejected.kt:14:25: error: unsupported: format: `%x` takes an Int, Long, Short or Byte that is not nullable, not Int?
+string_format_rejected.kt:15:25: error: unsupported: format: `%c` takes a Char or an Int, not String
+string_format_rejected.kt:16:25: error: unsupported: format: `%b` takes a Boolean, not Int
+string_format_rejected.kt:17:18: error: unsupported: format: the conversion `%g` is not supported (%s %d %c %b %x %X %o %f %e %E %n %%) in `%g`
+string_format_rejected.kt:18:18: error: unsupported: format: the conversion `%S` is not supported (%s %d %c %b %x %X %o %f %e %E %n %%) in `%S`
+string_format_rejected.kt:19:19: error: unsupported: format: the conversion `%t` is not supported (%s %d %c %b %x %X %o %f %e %E %n %%) in `%t`
+string_format_rejected.kt:20:19: error: unsupported: format: the flag `(` is not supported with `%d` in `%(d`
+string_format_rejected.kt:21:19: error: unsupported: format: the flag `#` is not supported with `%x` in `%#x`
+string_format_rejected.kt:22:19: error: unsupported: format: the flag ` ` is not supported with `%d` in `% d`
+string_format_rejected.kt:23:19: error: unsupported: format: the flag `<` is not supported with `%s` in `%<s`
+string_format_rejected.kt:24:19: error: unsupported: format: the flags `-` and `0` need a width in `%-d`
+string_format_rejected.kt:25:19: error: unsupported: format: the flag `0` is not supported with `%s` in `%0s`
+string_format_rejected.kt:26:21: error: unsupported: format: the flags `-` and `0` exclude each other in `%-05d`
+string_format_rejected.kt:27:20: error: unsupported: format: `%d` takes no precision in `%.2d`
+string_format_rejected.kt:28:19: error: unsupported: format: `%n` takes no flags and no width in `%5n`
+string_format_rejected.kt:29:19: error: unsupported: format: `%%` takes no flags and no width in `%5%`
+string_format_rejected.kt:30:21: error: unsupported: format: there is no argument for this conversion in `%0$s`
+string_format_rejected.kt:31:20: error: unsupported: format: `%` is no conversion
+string_format_rejected.kt:32:18: error: unsupported: format takes its arguments one by one, not a spread array
+string_format_rejected.kt:33:33: error: unsupported: format needs a constant format string (a literal or a const val): for a format known at run time use go.fmt.sprintf, whose syntax is Go's

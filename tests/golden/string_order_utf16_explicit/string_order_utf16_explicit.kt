@@ -1,6 +1,8 @@
 // P-417: the order of a String is Go's (UTF-8 bytes = code points); the order of Kotlin/JVM (UTF-16 units) is asked for by name
-import gokotlin.text.codePointAt
-import gokotlin.text.codePointCount
+@file:OptIn(kotlin.text.unicode.ExperimentalUnicodeApi::class)
+
+import kotlin.text.unicode.codePointAt
+import kotlin.text.unicode.codePointCount
 import gokotlin.text.compareToUtf16
 import gokotlin.text.utf16Comparator
 
@@ -16,7 +18,7 @@ fun main() {
     println(listOf(emoji, bmp, "a").sorted() == listOf("a", bmp, emoji))
     println(listOf(bmp, "a", emoji).sortedWith(utf16Comparator) == listOf("a", emoji, bmp))
     println(listOf("b", "a").sortedWith(utf16Comparator))
-    println(emoji.codePointAt(0))
+    println(emoji.codePointAt(0).code)
     println("aé😀".codePointCount(0, 7))
     println("aé😀".toCodePoints().map { it.code })
 }
