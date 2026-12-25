@@ -1,0 +1,45 @@
+true 0 0
+true true true
+true
+x true true
+run
+true
+false
+[1, 2]
+true 1 true [1]
+true 1 2 false
+true false 1 -1 1
+true false 0 -1
+true false 0 -1
+true false true false true false
+true false 1 null true
+g null k null true
+true 2 true true false
+false true [RED]
+1
+{}
+true 1 -1
+true false
+false -1
+true false false 1
+true false true
+true 1 true
+eval [1, 2]
+eval 2
+true
+eval [a]
+eval b
+-1
+eval {2=two}
+eval null
+null
+eval [1, 2]
+eval 2
+false
+true
+false
+[2]
+falsetrue12null
+in
+out
+smart

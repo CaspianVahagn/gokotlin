@@ -3,6 +3,7 @@
 package kotlin
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.caseInsensitiveOrder
 
 public interface CharSequence
 
@@ -19,6 +20,8 @@ public class String : CharSequence, Comparable<String> {
 
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.CharAt(\$0, \$1)")
     public operator fun get(index: Int): Char
+
+    public companion object
 }
 
 /** Only meaningful as the source of a `for` loop: `for (c in "text")` ranges over the code points (a Go rune is a Kotlin `Char`, D5). */
@@ -30,3 +33,6 @@ public fun String.uppercase(): String
 
 @GoIntrinsic("strings.ToLower")
 public fun String.lowercase(): String
+
+/** The order of `compareTo(other, ignoreCase = true)` (P-502): code point by code point, in upper case and then lower case, as Kotlin/JVM does it `Char` by `Char`. */
+public inline val String.Companion.CASE_INSENSITIVE_ORDER: Comparator<String> get() = caseInsensitiveOrder()

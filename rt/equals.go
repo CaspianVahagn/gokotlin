@@ -252,7 +252,7 @@ func isNilValue(v any) bool {
 		return true
 	}
 	rv := reflect.ValueOf(v)
-	return (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Func) && rv.IsNil()
+	return (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Func || rv.Kind() == reflect.Chan) && rv.IsNil()
 }
 
 // unOpt is the value inside an Opt (nil when null), the value that a view such as WidenIterable or PtrIterable shows (P-208, P-215: equals, hashCode

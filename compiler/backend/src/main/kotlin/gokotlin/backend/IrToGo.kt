@@ -2481,7 +2481,7 @@ class IrToGo(
          * nullable list, array, map or set (`rt.SliceOrNil`, `rt.MapOrNil`, P-343).
          */
         private fun convertsToGoAny(t: IrType): Boolean =
-            TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer || nilCollectionAny(t) != null || isNullableFunction(t)
+            TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer || nilCollectionAny(t) != null || isTypedNil(t)
 
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
         private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {
@@ -3277,7 +3277,7 @@ class IrToGo(
                 TypeMapper.isBoxed(t) -> Call(Selector(rt(), "AnyOrNil"), listOf(g), pos = g.pos)
                 // P-235: a ByteArray subject (`when (n) { null -> ...; is ByteArray -> ... }`) is the `any` of it, the nil interface for a null `ByteArray?`
                 holdsBytes(t) -> bytesToAny(g, t, g.pos) ?: g
-                isNullableFunction(t) -> funcOrNil(g)
+                isTypedNil(t) -> nilOrAny(g, t)
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
                 TypeMapper.userClass(t) != null && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
@@ -3300,6 +3300,16 @@ class IrToGo(
 
         /** True for `(() -> Unit)?`, the nil Go func whose `any` is not the nil interface (P-462). */
         private fun isNullableFunction(t: IrType): Boolean = t.isMarkedNullable() && FuncTypes.isFunctionType(t)
+
+        /**
+         * P-512: a nullable type whose Go value is a typed nil for null that is no pointer: a function, a `Sequence` or a `Flow` (Go funcs) or a `Chan`. In an `any` it
+         * would be != nil, so it goes there through [nilOrAny].
+         */
+        private fun isTypedNil(t: IrType): Boolean = t.isMarkedNullable() && (FuncTypes.isFunctionType(t) || TypeMapper.isChan(t) || TypeMapper.isSequence(t) || TypeMapper.fqName(t.makeNotNull()) == "kotlinx.coroutines.flow.Flow")
+
+        /** The `any` of [g], a value of a type of [isTypedNil], the nil interface for null: `rt.IfaceOrNil[any](ch)` of a channel, `rt.FuncOrNil(f)` of a func. */
+        private fun nilOrAny(g: GoExpr, t: IrType): GoExpr =
+            if (TypeMapper.isChan(t)) Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Named(null, "any")), pos = g.pos) else funcOrNil(g)
 
         /** The text of the function value [g] of [e] (P-462, Q1181): `rt.ToString(f)`, `rt.ToString(rt.FuncOrNil(f))` of a nullable one. */
         private fun functionText(e: IrExpression, g: GoExpr): GoExpr =
@@ -3672,7 +3682,7 @@ class IrToGo(
                     Call(Selector(Ident(imports.use(Templates.RT)), "As"), listOf(v, BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p) else v
             }
             // P-462: a test or cast of a function value to `Any`: the static types decide
-            if (e.operator != IrTypeOperator.IMPLICIT_CAST && FuncTypes.isFunctionType(arg.type) && TypeMapper.isAny(e.typeOperand)) return functionOperand(e)
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && (FuncTypes.isFunctionType(arg.type) || TypeMapper.isStdlibReference(arg.type)) && TypeMapper.isAny(e.typeOperand)) return functionOperand(e)
             // P-235: a test or cast of a ByteArray to ByteArray or `Any`: the static types decide
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && isByteArray(arg.type) && (isByteArray(e.typeOperand) || TypeMapper.isAny(e.typeOperand))) byteArrayOperand(e)?.let { return it }
             // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
@@ -3951,7 +3961,7 @@ class IrToGo(
         }
 
         /**
-         * P-462 (Q1180): `is` / `!is` / `as` / `as?` of a function value to `Any` or `Any?`. Every function is an `Any`, so a test asks for null only: `n is Any` is
+         * P-462 (Q1180), P-512: `is` / `!is` / `as` / `as?` of a function value or a value of [TypeMapper.isStdlibReference] to `Any` or `Any?`. Every such value is an `Any`, so a test asks for null only: `n is Any` is
          * `n != nil`, `n is Any?` true ([staticTypeTest] says how the operand is evaluated). `n as Any?` and `n as? Any` are the value as an `any`, the nil interface for
          * null ([funcOrNil]); `n as Any` of a null one is the NullPointerException of `rt.As`.
          */
@@ -3960,7 +3970,13 @@ class IrToGo(
             val p = pos(e)
             val g = expr(arg) ?: return null
             val rt = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
-            val mayBeNull = isNullableFunction(arg.type)
+            val mayBeNull = arg.type.isMarkedNullable()
+            // P-512: the typed nil of a pointer (`Result?`) as of a func or a channel; an interface (`Job?`) is the nil interface already
+            fun any(): GoExpr = when {
+                isTypedNil(arg.type) -> nilOrAny(g, arg.type)
+                TypeMapper.map(arg.type) is GoType.Pointer -> Call(rt("IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = p)
+                else -> Conversion(GoType.Any(), g, p)
+            }
             val nullable = e.typeOperand.isMarkedNullable()
             return when (e.operator) {
                 IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {
@@ -3969,11 +3985,14 @@ class IrToGo(
                 }
                 else -> when {
                     !mayBeNull -> Conversion(GoType.Any(), g, p)
-                    nullable || e.operator == IrTypeOperator.SAFE_CAST -> funcOrNil(g)
-                    else -> Call(rt("As"), listOf(funcOrNil(g), BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p)
+                    nullable || e.operator == IrTypeOperator.SAFE_CAST -> any()
+                    else -> Call(rt("As"), listOf(any(), BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p)
                 }
             }
         }
+
+        /** A literal or a constant expression over literals and `const val`s ([GoConstants.of]): untyped in Go unless it names a typed value. */
+        private fun isGoConstant(e: IrExpression): Boolean = if (e is IrConst) e.value != null else GoConstants.of(e) != null
 
         /**
          * P-392 (Q925): [g], the Go of [e], as the value that goes into an `any`: an untyped Go constant of a Kotlin type that Go does not default to (`3L`, `2.5f`, `3u`,
@@ -5328,10 +5347,12 @@ class IrToGo(
             val a = c.arguments.getOrNull(0)?.let { uncoercedKey(it) } ?: return null
             val b = c.arguments.getOrNull(1)?.let { uncoercedKey(it) } ?: return null
             typedCompareTo(c, a, b, p)?.let { return it }
+            comparePointers(a, b, p)?.let { return it }
             val type = a.type.takeIf { !it.isMarkedNullable() }?.classFqName?.asString() ?: return null
             if (b.type.isMarkedNullable() || b.type.classFqName?.asString() != type || (a is IrConst && b is IrConst)) return null
             val float = type == "kotlin.Float" || type == "kotlin.Double"
-            if (!float && type !in ORDERED_KEYS) return null
+            // P-502: an enum is a Go int in the order of its entries
+            if (!float && type !in ORDERED_KEYS && !TypeMapper.isEnum(a.type)) return null
             var x = expr(a) ?: return null
             var y = expr(b) ?: return null
             if (type == "kotlin.Float") {
@@ -5341,6 +5362,19 @@ class IrToGo(
             }
             return if (float) Call(Selector(Ident(imports.use(Templates.RT)), "CompareDoubles"), listOf(x, y), pos = p)
             else Call(Selector(Ident(imports.use("cmp")), "Compare"), listOf(x, y), pos = p)
+        }
+
+        /**
+         * P-502: two keys that may be null of one ordered type (`Int?`, `String?`, `Double?`, an enum), each the pointer of its box: `rt.ComparePtrs` / `rt.CompareFloatPtrs`, null
+         * first, no boxing into `any`. Null for every other pair of keys.
+         */
+        private fun comparePointers(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr? {
+            if (!a.type.isMarkedNullable() || !b.type.isMarkedNullable() || !TypeMapper.isBoxed(a.type) || !TypeMapper.isBoxed(b.type)) return null
+            val type = a.type.makeNotNull().classFqName?.asString() ?: return null
+            if (b.type.makeNotNull().classFqName?.asString() != type) return null
+            val float = type == "kotlin.Float" || type == "kotlin.Double"
+            if (!float && type !in ORDERED_KEYS && !TypeMapper.isEnum(a.type.makeNotNull())) return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (float) "CompareFloatPtrs" else "ComparePtrs"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
         }
 
         /**
@@ -5453,7 +5487,10 @@ class IrToGo(
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec4 = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             // P-477: `clear()` of a list of numbers has no element to let go of
-            val spec = if (spec4.scalarTarget != null && scalarElements(args0.firstOrNull()?.type)) spec4.forScalar() else spec4
+            val spec5 = if (spec4.scalarTarget != null && scalarElements(args0.firstOrNull()?.type)) spec4.forScalar() else spec4
+            // P-495: `strutil.LastIndex` differs from `strings.LastIndex` for an empty string only, so a constant that is not empty takes Go's own
+            val spec = if (callee.kotlinFqName.asString() == "kotlin.text.lastIndexOf" && args0.size == 2 && (GoConstants.of(args0[1])?.value as? String)?.isNotEmpty() == true)
+                IntrinsicSpec("strings.LastIndex(\$0, \$1)", null) else spec5
             val reported = diagnostics.reports
             // P-461: `contains` / `indexOf` of a function value that equals no element
             if (RT_LOOKUPS.containsMatchIn(spec.target)) {
@@ -5710,7 +5747,7 @@ class IrToGo(
                     // P-235: and a ByteArray stored as an `Any` (`xs.add(bytes)` of a `MutableList<Any>`) is the `[]byte` view, as for any other `any`; P-270: a Go struct the struct value
                     // P-343: and a nullable list, array, map or set the nil interface for null ([nilCollectionToAny])
                     (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type) || holdsBytes(a.type) || sendsStructValue(a) ||
-                        nilCollectionAny(a.type) != null || isNullableFunction(a.type)) && TypeMapper.isGoAny(to) ||
+                        nilCollectionAny(a.type) != null || isTypedNil(a.type)) && TypeMapper.isGoAny(to) ||
                         typeParamToIface(a.type, to) || nilRefToIface(a.type, to)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-481 (Q1223): a collection, tuple or function whose Go type is not the one of the element, key or value (`xs.add(ints)` of a `MutableList<List<Any>>`, `m[ints]` of a
@@ -5776,7 +5813,7 @@ class IrToGo(
             else if (expected != null && TypeMapper.isGoAny(expected) && TypeMapper.isBoxed(e.type))
                 expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "AnyOrNil"), listOf(it), pos = pos(e)) }
             // P-462: a nil func in an `any` is != nil: `rt.FuncOrNil`, the nil interface for a null function value (`rt.FuncOrNil(context.CancelFunc(c))` keeps Go's type name)
-            else if (expected != null && TypeMapper.isGoAny(expected) && isNullableFunction(e.type)) expr(e)?.let { funcOrNil(goCalls.aliasAsAny(it, e, expected, e)) }
+            else if (expected != null && TypeMapper.isGoAny(expected) && isTypedNil(e.type)) expr(e)?.let { nilOrAny(goCalls.aliasAsAny(it, e, expected, e), e.type) }
             // P-219 (Q567): a value of a type parameter that may be a box or a typed nil pointer ([erasesOperand]: `T = Int?` is a `*int`, `T = Circle?` holding null a
             // `(*Circle)(nil)`) is Kotlin's `Any?` of it where Go has an `any` (`rt.Erase`: the value of a box, nil for any nil); a class-bounded `T` stays as it is
             else if (expected != null && TypeMapper.isGoAny(expected) && erasesOperand(e.type)) expr(e)?.let { eraseCall(it) }
@@ -5795,8 +5832,9 @@ class IrToGo(
             else if (expected != null && (TypeMapper.isInterface(expected) && !isCollection(e.type) || TypeMapper.isGoAny(expected)) && e.type.isMarkedNullable() && TypeMapper.map(e.type) is GoType.Pointer)
                 goType(e, expected)?.let { t -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(it), targs = listOf(t), pos = pos(e)) } }
             // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08), also in a `Number` (P-352)
-            else if (expected != null && (TypeMapper.isGoAny(expected) || TypeMapper.isNumber(expected)) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
-                expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
+            // P-495: also a constant expression (`1f / 3`, `-(1f / 3)`), which Go would give its default type (a float64); Go rounds it once, at the conversion
+            else if (expected != null && (TypeMapper.isGoAny(expected) || TypeMapper.isNumber(expected)) && isGoConstant(e) && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
+                expr(e)?.let { v -> typedForAny(e, v) }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
             // P-202: a collection literal whose Go type differs from the expected one (`mapOf("a" to 1.5)` as `Map<String, Double?>`, Kotlin infers `Map<String, Double>`):
@@ -5915,7 +5953,7 @@ class IrToGo(
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && sendsStructValueType(from) -> structToAnyGo(g, from, to, p) ?: g // P-270: the struct value
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
-                TypeMapper.isGoAny(to) && isNullableFunction(from) -> funcOrNil(g) // P-462
+                TypeMapper.isGoAny(to) && isTypedNil(from) -> nilOrAny(g, from) // P-462, P-512
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: nil for null
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: a `T` that may be a box or a typed nil, as Kotlin's `Any?`
                 typeParamToIface(from, to) -> TypeMapper.map(to)?.let { ifaceOf(g, it, p) } ?: g // P-222: the same as an interface of the program
@@ -6479,7 +6517,7 @@ class IrToGo(
                 TypeMapper.isBoxed(from) && b !is GoType.Pointer -> Call(rtq("AnyOrNil"), listOf(g), pos = p).let { v -> if (TypeMapper.isGoAny(to)) v else Call(rtq("Widen"), listOf(v), targs = listOf(b), pos = p) }
                 a != null && (b as? GoType.Pointer)?.elem == a && !from.isMarkedNullable() -> Call(rtq("Ptr"), listOf(g), pos = p)
                 iface && from.isMarkedNullable() && a is GoType.Pointer -> Call(rtq("IfaceOrNil"), listOf(g), targs = listOf(b), pos = p)
-                TypeMapper.isGoAny(to) && isNullableFunction(from) -> funcOrNil(g) // P-462
+                TypeMapper.isGoAny(to) && isTypedNil(from) -> nilOrAny(g, from) // P-462, P-512
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: `rt.Widen[any]` would keep the box or the typed nil
                 TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && nilCollectionAny(from) != null -> nilCollectionToAny(g, from, p) // P-343: and the nil slice or map
                 iface && !from.isMarkedNullable() && !TypeMapper.isTypeParam(from) -> g
@@ -7379,6 +7417,11 @@ class IrToGo(
             val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
             dataClassFloatEquality(args, kind, p)?.let { return it }
             dataClassGoEquality(args, kind, p)?.let { return it }
+            // P-495: Go compares untyped constants exactly, `16777216f + 1f == 16777216f` is true in Kotlin: the arithmetic is converted to float32, which rounds it
+            if (!kind.unary && args.size == 2 && args.all { isGoConstant(it) && TypeMapper.fqName(it.type) == "kotlin.Float" } && args.any { it !is IrConst }) {
+                val (l, r) = args.map { a -> expr(a)?.let { if (a is IrConst) it else typedForAny(a, it) } ?: return null }
+                return Binary(kind.op, l, r, p)
+            }
             // `p == null` of a class reference is a nil test (D11); `a == b` of two references of one class is pointer equality (the class has no `equals`, S3-12)
             if (!kind.unary && (kind.op == "==" || kind.op == "!=")) {
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
@@ -7556,7 +7599,7 @@ class IrToGo(
             // `Number` (or an `Any`) that holds the Int 3 is false, as Kotlin's `equals` of an Int and a Long
             fun equalsOperand(x: IrExpression): GoExpr? = expr(x)?.let { g ->
                 val fq = TypeMapper.fqName(x.type)
-                if (x !is IrConst || x.value == null || fq == null || fq in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(g)) g else TypeMapper.map(x.type)?.let { Conversion(it, g, g.pos) } ?: g
+                if (!isGoConstant(x) || fq == null) g else typedForAny(x, g)
             }
             val a = args[0]
             val b = args[1]
@@ -7907,7 +7950,8 @@ class IrToGo(
                     // P-481: the arrays of `xs.equals(ys)` compare by identity, as in `xs == ys`
                     else if (c.arguments.all { a -> a != null && arrayElements(a) }) collectionEquality(uncast(c.arguments[0]!!), uncast(c.arguments[1]!!), if (c.arguments.any { TypeMapper.isNullableCollection(uncast(it!!).type) }) "EqualsNull" else "Equals", p)
                     else nullsEquality(c.arguments[0] ?: return null, c.arguments[1] ?: return null, p)
-                    ?: Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
+                    ?: c.arguments.map { a -> a?.let { x -> wholeRead(x)?.let { if (isGoConstant(x)) typedForAny(x, it) else it } } ?: return null }
+                        .let { Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), it, pos = p) }
                 // P-346 (Q809): a null element of a `List<List<Int>?>` hashes as 0, not as the empty list
                 "hashCode" -> nullsOf(c.arguments[0] ?: return null).takeIf { it == -1L || hasNonNullInside(c.arguments[0]!!) }?.let { n ->
                     Call(Selector(Ident(imports.use(Templates.RT)), "HashCodeNulls"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, nullsLit(n, p)), pos = p)

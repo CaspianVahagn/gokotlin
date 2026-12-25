@@ -205,7 +205,31 @@ public inline fun <T : Comparable<T>> Sequence<T>.sortedDescending(): Sequence<T
 
 /** Stable; the keys are ordered as Kotlin orders them (`rt.Compare`), the selector is called for each comparison. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqSortedBy(\$0, \$1)")
+@OverloadResolutionByLambdaReturnType
 public fun <T, K : Comparable<K>> Sequence<T>.sortedBy(selector: (T) -> K): Sequence<T>
+
+@OverloadResolutionByLambdaReturnType
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqSortedBy(\$0, \$1)")
+public fun <T> Sequence<T>.sortedBy(selector: (T) -> Double): Sequence<T>
+
+@OverloadResolutionByLambdaReturnType
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqSortedBy(\$0, \$1)")
+public fun <T> Sequence<T>.sortedBy(selector: (T) -> Float): Sequence<T>
+
+/** The elements ordered by [comparator] (P-502), stably; the sequence is read and sorted on each iteration. */
+public inline fun <T> Sequence<T>.sortedWith(comparator: Comparator<T>): Sequence<T> = seq { `yield` ->
+    val result = toList()
+    result.sortStableInPlaceWith(comparator)
+    for (element in result) {
+        if (!`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
+/** As [sortedBy] for a key that may be null (P-502): null is the smallest key. The sequence is read and sorted on each iteration. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.sortedBy(crossinline selector: (T) -> K?): Sequence<T> = sortedWith(Comparator { a, b -> compareValues(selector(a), selector(b)) })
 
 // ------------------------------------------------------------ terminal operations (plain Go loops, like the collection operators)
 

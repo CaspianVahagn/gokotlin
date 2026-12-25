@@ -95,3 +95,18 @@ public fun checkDecodeRange(startIndex: Int, endIndex: Int)
 
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckFill(\$0, \$1, \$2)")
 public fun checkFill(fromIndex: Int, toIndex: Int, size: Int)
+
+/** The bytes of the code point that starts at byte [at] of [text], 1 for an invalid one: how far `for (c in text)` went (P-495). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.RuneWidth(\$0, \$1)")
+public fun runeWidth(text: String, at: Int): Int
+
+/**
+ * P-513: marks the extensions of `kotlin.collections` that take a wider or nullable element type than the collection holds (`x in xs` of an `Int?` [x]
+ * and a `List<Int>`). Every call is rewritten to the member (`x != null && xs.contains(x)`), so no call of them reaches the Go.
+ */
+@Target(AnnotationTarget.FUNCTION)
+public annotation class WiderElement
+
+/** `rt.CaseInsensitiveOrder`, behind `String.CASE_INSENSITIVE_ORDER` (P-502). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CaseInsensitiveOrder")
+public fun caseInsensitiveOrder(): Comparator<String>

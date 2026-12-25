@@ -1,0 +1,2 @@
+contains_wider_element_errors.kt:3:17: error: Type inference failed. The value of the type parameter 'T' must be mentioned in input types (argument types, receiver type, or expected type). Try to specify it explicitly.
+contains_wider_element_errors.kt:4:23: error: Type inference failed. The value of the type parameter 'T' must be mentioned in input types (argument types, receiver type, or expected type). Try to specify it explicitly.

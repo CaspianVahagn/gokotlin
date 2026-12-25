@@ -415,7 +415,7 @@ func main() {
 //line comparator_typed_keys.kt:59:5
 	Show(rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
 //line comparator_typed_keys.kt:59:10
-		return rt.CompareValues(rt.AnyOrNil(a.Opt), rt.AnyOrNil(b.Opt))
+		return rt.ComparePtrs(a.Opt, b.Opt)
 	}), a, b)
 //line comparator_typed_keys.kt:60:5
 	Show(rt.ComparatorFunc[*Row](func(a *Row, b *Row) int {
@@ -494,7 +494,7 @@ func main() {
 	}), b, nan)
 	_t4 := rt.ComparatorFunc[*Ranked](func(a *Ranked, b *Ranked) int {
 //line comparator_typed_keys.kt:70:18
-		return rt.CompareValues(a.Level, b.Level)
+		return cmp.Compare(a.Level, b.Level)
 	})
 //line comparator_typed_keys.kt:70:49
 	first_3 := _t4
@@ -595,5 +595,5 @@ func main() {
 	}
 //line comparator_typed_keys.kt:80:5
 	fmt.Println(rt.ToString(result_5))
-	fmt.Println(cmp.Compare(a.Id, b.Id) + cmp.Compare(a.Name, b.Name) + rt.CompareValues(rt.AnyOrNil(a.Opt), rt.AnyOrNil(b.Opt)))
+	fmt.Println(cmp.Compare(a.Id, b.Id) + cmp.Compare(a.Name, b.Name) + rt.ComparePtrs(a.Opt, b.Opt))
 }

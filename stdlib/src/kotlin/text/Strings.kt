@@ -4,6 +4,7 @@ package kotlin.text
 
 import gokotlin.internal.GoIntrinsic
 import gokotlin.internal.checkCharCount
+import gokotlin.internal.runeWidth
 import kotlin.collections.panicEmptyCollection
 
 // String API (S2-07, D7): `length`, `s[i]`, `substring` and `indexOf` count bytes; `runeCount`, `runes` and `for (c in s)` count code
@@ -130,14 +131,14 @@ public inline fun String.replace(oldChar: Char, newChar: Char, ignoreCase: Boole
 public fun String.replace(oldValue: String, newValue: String): String
 
 /** The first char replaced by [transform] (Q610); the empty string is unchanged. */
-// the rest starts after the first rune's byte width (`substring` is by bytes; `length` of a `Char` is its UTF-8 bytes, D7)
+// the rest starts after the bytes of the first code point (`substring` is by bytes): of an invalid byte that is 1, not the 3 of its `Char` U+FFFD (P-495)
 public inline fun String.replaceFirstChar(transform: (Char) -> Char): String =
-    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
+    if (isEmpty()) this else transform(this[0]).toString() + substring(runeWidth(this, 0))
 
 /** As the `Char` overload, for a transform that returns the replacement as a `CharSequence` (a `String`, Q610). */
 @OverloadResolutionByLambdaReturnType
 public inline fun String.replaceFirstChar(transform: (Char) -> CharSequence): String =
-    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
+    if (isEmpty()) this else transform(this[0]).toString() + substring(runeWidth(this, 0))
 
 /** The chars of the string, in order (Q610, Kotlin's `CharSequence.toList()`). */
 public inline fun String.toList(): List<Char> = toCharArray().toList()
@@ -339,9 +340,13 @@ public inline fun String.substringAfterLast(delimiter: Char, missingDelimiterVal
     return if (index < 0) missingDelimiterValue else text.substring(index + 1)
 }
 
-/** The byte index of the last occurrence of [string], or -1. */
-@GoIntrinsic("strings.LastIndex(\$0, \$1)")
+/** The byte index of the last occurrence of [string], or -1; of an empty [string] the start of the last code point, as Kotlin's `lastIndex` (-1 in an empty string, P-495). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndex(\$0, \$1)")
 public fun String.lastIndexOf(string: String): Int
+
+/** The byte index of the last [string] that starts at or before [startIndex], or -1; a negative [startIndex] finds nothing (P-495). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndexFrom(\$0, \$1, \$2)")
+public fun String.lastIndexOf(string: String, startIndex: Int): Int
 
 /** The byte index of the last occurrence of [char], or -1. */
 @GoIntrinsic("strings.LastIndex(\$0, string(\$1))")
@@ -448,7 +453,7 @@ public inline fun String.trimStart(predicate: (Char) -> Boolean): String {
         if (!predicate(c)) {
             return text.substring(start)
         }
-        start += c.toString().length
+        start += runeWidth(text, start)
     }
     return ""
 }
@@ -459,7 +464,7 @@ public inline fun String.trimEnd(predicate: (Char) -> Boolean): String {
     var end = 0
     var pos = 0
     for (c in text) {
-        pos += c.toString().length
+        pos += runeWidth(text, pos)
         if (!predicate(c)) {
             end = pos
         }

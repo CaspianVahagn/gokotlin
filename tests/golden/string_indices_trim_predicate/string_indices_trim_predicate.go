@@ -47,7 +47,7 @@ loop:
 				break loop
 			}
 //line string_indices_trim_predicate.kt:12:26
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:12:26
 		_t3 = ""
@@ -63,7 +63,7 @@ loop:
 //line string_indices_trim_predicate.kt:12:26
 	for _, it := range text_1 {
 //line string_indices_trim_predicate.kt:12:26
-		pos += len(string(it))
+		pos += strutil.RuneWidth(text_1, pos)
 //line string_indices_trim_predicate.kt:12:26
 		if !(it == ' ' || it == '\t') {
 //line string_indices_trim_predicate.kt:12:26
@@ -91,7 +91,7 @@ loop2:
 				break loop2
 			}
 //line string_indices_trim_predicate.kt:13:22
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:13:22
 		_t4 = ""
@@ -107,7 +107,7 @@ loop2:
 //line string_indices_trim_predicate.kt:13:22
 	for _, it := range text_2 {
 //line string_indices_trim_predicate.kt:13:22
-		pos_1 += len(string(it))
+		pos_1 += strutil.RuneWidth(text_2, pos_1)
 //line string_indices_trim_predicate.kt:13:22
 		if it != 'x' {
 //line string_indices_trim_predicate.kt:13:22
@@ -135,7 +135,7 @@ loop3:
 				break loop3
 			}
 //line string_indices_trim_predicate.kt:14:22
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:14:22
 		_t5 = ""
@@ -152,7 +152,7 @@ loop3:
 //line string_indices_trim_predicate.kt:15:22
 	for _, it := range text {
 //line string_indices_trim_predicate.kt:15:22
-		pos_2 += len(string(it))
+		pos_2 += strutil.RuneWidth(text, pos_2)
 //line string_indices_trim_predicate.kt:15:22
 		if it != 'x' {
 //line string_indices_trim_predicate.kt:15:22
@@ -180,7 +180,7 @@ loop4:
 				break loop4
 			}
 //line string_indices_trim_predicate.kt:16:19
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:16:19
 		_t6 = ""
@@ -196,7 +196,7 @@ loop4:
 //line string_indices_trim_predicate.kt:16:19
 	for _, it := range text_3 {
 //line string_indices_trim_predicate.kt:16:19
-		pos_3 += len(string(it))
+		pos_3 += strutil.RuneWidth(text_3, pos_3)
 //line string_indices_trim_predicate.kt:16:19
 		if it != 'z' {
 //line string_indices_trim_predicate.kt:16:19
@@ -224,7 +224,7 @@ loop5:
 				break loop5
 			}
 //line string_indices_trim_predicate.kt:17:19
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:17:19
 		_t7 = ""
@@ -240,7 +240,7 @@ loop5:
 //line string_indices_trim_predicate.kt:17:19
 	for _, it := range text_4 {
 //line string_indices_trim_predicate.kt:17:19
-		pos_4 += len(string(it))
+		pos_4 += strutil.RuneWidth(text_4, pos_4)
 //line string_indices_trim_predicate.kt:17:19
 		if it != 'z' {
 //line string_indices_trim_predicate.kt:17:19
@@ -259,7 +259,7 @@ loop6:
 //line string_indices_trim_predicate.kt:18:16
 		start := 0
 //line string_indices_trim_predicate.kt:18:16
-		for _, it := range text {
+		for range text {
 //line string_indices_trim_predicate.kt:18:16
 			if !true {
 //line string_indices_trim_predicate.kt:18:16
@@ -268,7 +268,7 @@ loop6:
 				break loop6
 			}
 //line string_indices_trim_predicate.kt:18:16
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:18:16
 		_t8 = ""
@@ -282,9 +282,9 @@ loop6:
 //line string_indices_trim_predicate.kt:18:16
 	pos_5 := 0
 //line string_indices_trim_predicate.kt:18:16
-	for _, it := range text_5 {
+	for range text_5 {
 //line string_indices_trim_predicate.kt:18:16
-		pos_5 += len(string(it))
+		pos_5 += strutil.RuneWidth(text_5, pos_5)
 //line string_indices_trim_predicate.kt:18:16
 		if !true {
 //line string_indices_trim_predicate.kt:18:16
@@ -312,7 +312,7 @@ loop7:
 				break loop7
 			}
 //line string_indices_trim_predicate.kt:19:25
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:19:25
 		_t9 = ""
@@ -328,7 +328,7 @@ loop7:
 //line string_indices_trim_predicate.kt:19:25
 	for _, it := range text_6 {
 //line string_indices_trim_predicate.kt:19:25
-		pos_6 += len(string(it))
+		pos_6 += strutil.RuneWidth(text_6, pos_6)
 //line string_indices_trim_predicate.kt:19:25
 		if !unicode.IsDigit(it) {
 //line string_indices_trim_predicate.kt:19:25
@@ -345,7 +345,7 @@ loop7:
 //line string_indices_trim_predicate.kt:20:23
 	for _, it := range text_8 {
 //line string_indices_trim_predicate.kt:20:23
-		pos_7 += len(string(it))
+		pos_7 += strutil.RuneWidth(text_8, pos_7)
 //line string_indices_trim_predicate.kt:20:23
 		if it != '.' {
 //line string_indices_trim_predicate.kt:20:23
@@ -373,7 +373,7 @@ loop8:
 				break loop8
 			}
 //line string_indices_trim_predicate.kt:21:19
-			start += len(string(it))
+			start += strutil.RuneWidth(text, start)
 		}
 //line string_indices_trim_predicate.kt:21:19
 		_t10 = ""
@@ -389,7 +389,7 @@ loop8:
 //line string_indices_trim_predicate.kt:21:19
 	for _, it := range text_7 {
 //line string_indices_trim_predicate.kt:21:19
-		pos_8 += len(string(it))
+		pos_8 += strutil.RuneWidth(text_7, pos_8)
 //line string_indices_trim_predicate.kt:21:19
 		if it != '\u00f1' {
 //line string_indices_trim_predicate.kt:21:19

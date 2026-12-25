@@ -264,3 +264,48 @@ func TestCompareTypedKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestComparePtrs(t *testing.T) {
+	a, b := 1, 2
+	x, y := math.NaN(), 0.0
+	tests := []struct {
+		name      string
+		got, want int
+	}{
+		{"both nil", ComparePtrs[int](nil, nil), 0},
+		{"nil first", ComparePtrs(nil, &a), -1},
+		{"nil second", ComparePtrs(&a, nil), 1},
+		{"less", ComparePtrs(&a, &b), -1},
+		{"NaN greatest", CompareFloatPtrs(&x, &y), 1},
+		{"nil below NaN", CompareFloatPtrs(nil, &x), -1},
+		{"float nil second", CompareFloatPtrs(&y, nil), 1},
+	}
+	for _, tt := range tests {
+		if tt.got != tt.want {
+			t.Errorf("%s = %d, want %d", tt.name, tt.got, tt.want)
+		}
+	}
+}
+
+func TestCompareIgnoreCase(t *testing.T) {
+	tests := []struct {
+		a, b string
+		want int
+	}{
+		{"abc", "ABC", 0},
+		{"a", "c", -2},
+		{"ab", "A", 1},
+		{"", "a", -1},
+		{"é", "É", 0},
+		{"\u212A", "k", 0},
+		{"_", "a", -2},
+	}
+	for _, tt := range tests {
+		if got := CompareIgnoreCase(tt.a, tt.b); got != tt.want {
+			t.Errorf("CompareIgnoreCase(%q, %q) = %d, want %d", tt.a, tt.b, got, tt.want)
+		}
+	}
+	if CaseInsensitiveOrder.Compare("B", "a") <= 0 {
+		t.Error("B comes after a")
+	}
+}

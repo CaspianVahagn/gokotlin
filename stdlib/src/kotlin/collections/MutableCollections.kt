@@ -284,6 +284,18 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
     }
 }
 
+/** As [sortBy] for a key that may be null (P-502): null is the smallest key. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortBy(crossinline selector: (T) -> K?) {
+    sortStableInPlace { a, b -> compareValues(selector(a), selector(b)) }
+}
+
+/** As [sortByDescending] for a key that may be null (P-502): null is the smallest key. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossinline selector: (T) -> K?) {
+    sortStableInPlace { a, b -> compareValues(selector(b), selector(a)) }
+}
+
 // P-335 (MK-25): `addAll` of an array, a loop of `add` calls; like the set forms above it returns Unit, not Kotlin's Boolean. As in Kotlin there is one
 // `Array<out E>` form: a second, invariant `addAll(Array<E>)` made `buildList { addAll(outArray) }` infer a captured `out` element type, an error (Q852).
 // P-337 (MK-35): when the array's element type is the list's own (the same Go slice type), the compiler calls [appendArray] instead, one Go `append`

@@ -20,6 +20,75 @@ public fun interface Comparator<T> {
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CompareValues(\$0, \$1)")
 public fun compareValues(a: Comparable<*>?, b: Comparable<*>?): Int
 
+/** The natural order (P-502): `list.sortedWith(naturalOrder())`. */
+public inline fun <T : Comparable<T>> naturalOrder(): Comparator<T> = Comparator { a, b -> compareValues(a, b) }
+
+/** The opposite of the natural order (P-502). */
+public inline fun <T : Comparable<T>> reverseOrder(): Comparator<T> = Comparator { a, b -> compareValues(b, a) }
+
+/** The order of [comparator] with null before every value (P-502). */
+public inline fun <T : Any> nullsFirst(comparator: Comparator<T>): Comparator<T?> = Comparator { a, b ->
+    if (a == null) {
+        if (b == null) 0 else -1
+    } else if (b == null) {
+        1
+    } else {
+        // typed locals: a smart cast of a `T?` given to `compare` of a `Comparator<T>` is not read out of its box (P-502)
+        val x: T = a
+        val y: T = b
+        comparator.compare(x, y)
+    }
+}
+
+/** The natural order with null before every value. */
+public inline fun <T : Comparable<T>> nullsFirst(): Comparator<T?> = nullsFirst(naturalOrder<T>())
+
+/** The order of [comparator] with null after every value (P-502). */
+public inline fun <T : Any> nullsLast(comparator: Comparator<T>): Comparator<T?> = Comparator { a, b ->
+    if (a == null) {
+        if (b == null) 0 else 1
+    } else if (b == null) {
+        -1
+    } else {
+        // typed locals: a smart cast of a `T?` given to `compare` of a `Comparator<T>` is not read out of its box (P-502)
+        val x: T = a
+        val y: T = b
+        comparator.compare(x, y)
+    }
+}
+
+/** The natural order with null after every value. */
+public inline fun <T : Comparable<T>> nullsLast(): Comparator<T?> = nullsLast(naturalOrder<T>())
+
+/** The order of the values of [first], then of [second] for the values it calls equal (P-502). */
+public inline fun <T> compareBy(crossinline first: (T) -> Comparable<*>?, crossinline second: (T) -> Comparable<*>?): Comparator<T> = Comparator { a, b ->
+    val c = compareValues(first(a), first(b))
+    if (c != 0) c else compareValues(second(a), second(b))
+}
+
+/** As [compareBy] of two selectors, with a third one. */
+public inline fun <T> compareBy(
+    crossinline first: (T) -> Comparable<*>?,
+    crossinline second: (T) -> Comparable<*>?,
+    crossinline third: (T) -> Comparable<*>?,
+): Comparator<T> = Comparator { a, b ->
+    var c = compareValues(first(a), first(b))
+    if (c == 0) c = compareValues(second(a), second(b))
+    if (c != 0) c else compareValues(third(a), third(b))
+}
+
+/** The order of the values of the [selectors], each for the values the ones before call equal (P-502): the keys of four or more are compared at run time, boxed. */
+public inline fun <T> compareBy(vararg selectors: (T) -> Comparable<*>?): Comparator<T> = Comparator { a, b ->
+    var c = 0
+    var i = 0
+    while (c == 0 && i < selectors.size) {
+        val selector = selectors[i]
+        c = compareValues(selector(a), selector(b))
+        i++
+    }
+    c
+}
+
 /** The order of the values of [selector]: `list.sortedWith(compareBy { it.length })`. */
 public inline fun <T> compareBy(crossinline selector: (T) -> Comparable<*>?): Comparator<T> = Comparator { a, b -> compareValues(selector(a), selector(b)) }
 
@@ -57,4 +126,13 @@ public inline fun <T> Comparator<T>.then(other: Comparator<T>): Comparator<T> {
 public inline fun <T> Comparator<T>.reversed(): Comparator<T> {
     val first = this
     return Comparator { a, b -> first.compare(b, a) }
+}
+
+/** This order, and for the values it calls equal the opposite order of [other] (P-502). */
+public inline fun <T> Comparator<T>.thenDescending(other: Comparator<T>): Comparator<T> {
+    val first = this
+    return Comparator { a, b ->
+        val c = first.compare(a, b)
+        if (c != 0) c else other.compare(b, a)
+    }
 }

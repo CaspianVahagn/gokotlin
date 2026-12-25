@@ -129,7 +129,7 @@ func main() {
 		_t4 = "hello"
 	} else {
 //line stdlib_gaps_q610.kt:17:21
-		_t4 = string(unicode.ToUpper(strutil.CharAt("hello", 0))) + "hello"[len(string(strutil.CharAt("hello", 0))):]
+		_t4 = string(unicode.ToUpper(strutil.CharAt("hello", 0))) + "hello"[strutil.RuneWidth("hello", 0):]
 	}
 //line stdlib_gaps_q610.kt:17:5
 	fmt.Println(_t4)
@@ -140,7 +140,7 @@ func main() {
 		_t5 = "world"
 	} else {
 //line stdlib_gaps_q610.kt:18:21
-		_t5 = strings.ToUpper(string(strutil.CharAt("world", 0))) + "world"[len(string(strutil.CharAt("world", 0))):]
+		_t5 = strings.ToUpper(string(strutil.CharAt("world", 0))) + "world"[strutil.RuneWidth("world", 0):]
 	}
 //line stdlib_gaps_q610.kt:18:5
 	fmt.Println(_t5)
@@ -151,7 +151,7 @@ func main() {
 		_t6 = ""
 	} else {
 //line stdlib_gaps_q610.kt:19:16
-		_t6 = string(unicode.ToUpper(strutil.CharAt("", 0))) + ""[len(string(strutil.CharAt("", 0))):]
+		_t6 = string(unicode.ToUpper(strutil.CharAt("", 0))) + ""[strutil.RuneWidth("", 0):]
 	}
 //line stdlib_gaps_q610.kt:19:5
 	fmt.Println(_t6)
@@ -175,7 +175,7 @@ func main() {
 			_t9 = string(unicode.ToUpper(_t8))
 		}
 //line stdlib_gaps_q610.kt:21:21
-		_t7 = _t9 + "hello"[len(string(strutil.CharAt("hello", 0))):]
+		_t7 = _t9 + "hello"[strutil.RuneWidth("hello", 0):]
 	}
 //line stdlib_gaps_q610.kt:21:5
 	fmt.Println(_t7)
@@ -186,7 +186,7 @@ func main() {
 		_t10 = "\u00e9lan"
 	} else {
 //line stdlib_gaps_q610.kt:22:20
-		_t10 = string(unicode.ToUpper(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
+		_t10 = string(unicode.ToUpper(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[strutil.RuneWidth("\u00e9lan", 0):]
 	}
 //line stdlib_gaps_q610.kt:22:5
 	fmt.Println(_t10)
@@ -197,7 +197,7 @@ func main() {
 		_t11 = "\u00e9lan"
 	} else {
 //line stdlib_gaps_q610.kt:23:20
-		_t11 = strings.ToUpper(string(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[len(string(strutil.CharAt("\u00e9lan", 0))):]
+		_t11 = strings.ToUpper(string(strutil.CharAt("\u00e9lan", 0))) + "\u00e9lan"[strutil.RuneWidth("\u00e9lan", 0):]
 	}
 //line stdlib_gaps_q610.kt:23:5
 	fmt.Println(_t11)
@@ -220,7 +220,7 @@ func main() {
 			_t14 = string(unicode.ToUpper(_t13))
 		}
 //line stdlib_gaps_q610.kt:24:18
-		_t12 = _t14 + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
+		_t12 = _t14 + "\u00dfx"[strutil.RuneWidth("\u00dfx", 0):]
 	}
 //line stdlib_gaps_q610.kt:24:5
 	fmt.Println(_t12)
@@ -231,7 +231,7 @@ func main() {
 		_t15 = "\u00dfx"
 	} else {
 //line stdlib_gaps_q610.kt:25:18
-		_t15 = string(unicode.ToUpper(strutil.CharAt("\u00dfx", 0))) + "\u00dfx"[len(string(strutil.CharAt("\u00dfx", 0))):]
+		_t15 = string(unicode.ToUpper(strutil.CharAt("\u00dfx", 0))) + "\u00dfx"[strutil.RuneWidth("\u00dfx", 0):]
 	}
 //line stdlib_gaps_q610.kt:25:5
 	fmt.Println(_t15)

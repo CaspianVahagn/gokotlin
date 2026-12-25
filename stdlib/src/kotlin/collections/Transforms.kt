@@ -270,16 +270,73 @@ public inline fun <T> List<T>.sortedByDescending(crossinline selector: (T) -> Fl
     return result
 }
 
+/** As [sortedBy] for a key that may be null (P-502): null is the smallest key, as Kotlin's `compareValues` orders. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K?): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> compareValues(selector(a), selector(b)) }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Set<T>.sortedBy(crossinline selector: (T) -> K?): List<T> = toList().sortedBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K?): List<T> = toList().sortedBy(selector)
+
+/** As [sortedByDescending] for a key that may be null (P-502): null is the smallest key, as Kotlin's `compareValues` orders. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b -> compareValues(selector(b), selector(a)) }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Set<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> = toList().sortedByDescending(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> = toList().sortedByDescending(selector)
+
+// P-502: `Double` / `Float` keys have their own form on every receiver, without which Kotlin's overload resolution takes the non-null key over the nullable one.
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Set<T>.sortedBy(crossinline selector: (T) -> Double): List<T> = toList().sortedBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Double): List<T> = toList().sortedBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Set<T>.sortedBy(crossinline selector: (T) -> Float): List<T> = toList().sortedBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Float): List<T> = toList().sortedBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Set<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> = toList().sortedByDescending(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> = toList().sortedByDescending(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Set<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> = toList().sortedByDescending(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> = toList().sortedByDescending(selector)
+
 /** As [List.sortedBy] for a `Set` (Q606): the elements in the order of the iteration, sorted stably. */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Set<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
 
 /** As [List.sortedByDescending] for a `Set` (Q606). */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Set<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
 
 /** As [List.sortedBy] for any other `Iterable` (`Map.values`, a class that implements it; Q606): the elements of the iteration, sorted stably. */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
 
 /** As [List.sortedByDescending] for any other `Iterable` (Q606). */
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
 
 public inline fun <T> List<T>.reversed(): List<T> {
