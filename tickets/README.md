@@ -665,14 +665,14 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-492 | An override with a `vararg` of a member of a generic supertype compiles (found by P-487) | P-480 | scout |
 | [x] | P-493 | A gokt that is newer than the `rt` in `go.mod` says so, instead of an internal compiler error (GK-130) | — | scout |
 | [x] | P-494 | `assertNull` of a nullable `Chan` does not compile (NG-022) | — | scout |
-| [ ] | P-495 | **Silently wrong.** `1f / 3` of constants is a `Double` in an `Any` (`println`), `"abc".lastIndexOf("")` | — | scout |
+| [x] | P-495 | **Silently wrong.** `1f / 3` of constants is a `Double` in an `Any` (`println`), `"abc".lastIndexOf("")` | — | scout |
 | [x] | P-496 | Go that does not compile: `Boolean` in `sorted` / `max`, `Nothing` in `runCatching`, `withIndex()` of a sequence; `MutableSet.addAll` result (**silently wrong**) | — | scout |
 | [ ] | P-497 | One set of collection functions for lists, sets, map views and ranges (`setOf(1).first()`, `map.keys.joinToString()`, `(1..5).fold`) | P-496 | major |
 | [ ] | P-498 | Missing reading functions of `List` and `Sequence` (`elementAt`, `singleOrNull`, `zipWithNext`, `scan`, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, ...) | P-497 | scout |
 | [ ] | P-499 | Changing collections: `removeFirst`, `reverse`, `shuffle`, `putAll`, `map += pair`, `merge`, iterator `remove`, `ArrayDeque` (MQ-022) | P-497 | scout |
 | [ ] | P-500 | `String` functions: characters (`map`, `filter`, `getOrNull`, `firstOrNull`, `chunked`, ...), `ignoreCase`, `split(limit)`, ranges, `toBoolean`, `isNullOrEmpty` | P-497, P-516 | scout |
-| [ ] | P-501 | `StringBuilder` (`insert`, `delete`, `reverse`, `sb[i]`) and `Char` (`digitToInt`, `'a' + "b"`, `Char(97)`) (Q1102) | — | scout |
-| [ ] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
+| [x] | P-501 | `StringBuilder` (`insert`, `delete`, `reverse`, `sb[i]`) and `Char` (`digitToInt`, `'a' + "b"`, `Char(97)`) (Q1102) | — | scout |
+| [x] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
 | [ ] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
 | [ ] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
 | [ ] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
@@ -682,14 +682,14 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-509 | A lambda as a `fun interface` whose method has a `vararg`: Go that does not compile (found by P-491) | P-491 | scout |
 | [ ] | P-510 | `class Z<A> : P<A?>`: Go that does not compile; `Z<Int?>` is required (ADR-0021, amendments) | P-491 | major |
 | [ ] | P-511 | `Sequence<Int>` as a `Sequence<Any>` by a lazy adapter (ADR-0023) | P-508 | scout |
-| [ ] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
-| [ ] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
+| [x] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
+| [x] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
 | [ ] | P-514 | Kotlin 2.5: move the pinned compiler (spike first; later task, owner) | text ADR | major |
 | [ ] | P-515 | `Regex` on Go's `regexp`, RE2 syntax (ADR-0062) | — | scout |
-| [ ] | P-516 | **Breaking.** `take` / `drop` / `takeLast` / `dropLast` of a `String` count characters, with a warning for `take(indexOf(x))`; `count()` (ADR-0061) | P-495 | scout |
-| [ ] | P-517 | `toCodePoints()` as a `List<Char>`, `concatToString()` (ADR-0061) | — | scout |
+| [x] | P-516 | **Breaking.** `take` / `drop` / `takeLast` / `dropLast` of a `String` count characters, with a warning for `take(indexOf(x))`; `count()` (ADR-0061) | P-495 | scout |
+| [x] | P-517 | `toCodePoints()` as a `List<Char>`, `concatToString()` (ADR-0061) | — | scout |
 | [ ] | P-518 | `CodePoint` and the names of `kotlin.text.unicode` (ADR-0061; probe first) | P-517 | scout |
-| [ ] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
+| [x] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
 | [ ] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
 | [ ] | P-521 | **Silently wrong.** A `vararg` function that only reads sees a write to the spread array through another name during the call (found by P-507) | P-507 | scout |
 | [ ] | P-540 | **Go interop.** A Go class of one module as a Go interface of another (`canvas.Render(dc.RenderTarget())`); a Go named integer as a map key (gokt-physics PH-010, PH-011) | — | major |
@@ -697,6 +697,9 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-542 | Readable Go: names of `Double` constants, hexadecimal literals, zero fields, `repeat(CONST)` (PH-002, 003, 018, 024, 027) | — | scout |
 | [ ] | P-543 | Readable Go: unnecessary temporaries, `_ = x` leftovers, `defer close(ch)` (PH-004, 005, 013, 019, 021) | P-496 | major |
 | [ ] | P-544 | Names of builder functions: `scene { }` beside `class Scene` (PH-012), needs an owner decision | — | research |
+| [ ] | P-545 | A property that holds the pair of `withCancel()`: Go that does not compile; `-duration`; `f?.let { it() } ?: other()` (gokt-physics PH-032..034) | — | scout |
+| [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
+| [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
 | [x] | P-445 | **Silently wrong.** A member `fun string()` becomes Go `String()`, so `println(x)` / `"$x"` call it (MQ-002) | — | major |
 | [x] | P-441 | Binder: stubs that do not compile (nats.go `Result` twins need `noinline`, **blocker**; `math/rand/v2` generic `N`) + `Result` twins of interface methods (NG-012, NG-008, MQ-011) | — | major |

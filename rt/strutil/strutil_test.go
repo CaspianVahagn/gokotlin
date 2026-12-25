@@ -739,3 +739,39 @@ func TestParseFloatSyntaxOfJava(t *testing.T) {
 		}
 	}
 }
+
+func TestRuneWidth(t *testing.T) {
+	tests := []struct {
+		s    string
+		i, w int
+	}{
+		{"a", 0, 1},
+		{"\u00e9a", 0, 2},
+		{"\xa9a", 0, 1},
+		{"\ufffd", 0, 3},
+		{"a", 1, 0},
+	}
+	for _, tt := range tests {
+		if got := RuneWidth(tt.s, tt.i); got != tt.w {
+			t.Errorf("RuneWidth(%q, %d) = %d, want %d", tt.s, tt.i, got, tt.w)
+		}
+	}
+}
+
+func TestLastIndex(t *testing.T) {
+	tests := []struct {
+		s, sub string
+		want   int
+	}{
+		{"abcab", "ab", 3},
+		{"abc", "x", -1},
+		{"abc", "", 2},
+		{"a\u00e9", "", 1},
+		{"", "", -1},
+	}
+	for _, tt := range tests {
+		if got := LastIndex(tt.s, tt.sub); got != tt.want {
+			t.Errorf("LastIndex(%q, %q) = %d, want %d", tt.s, tt.sub, got, tt.want)
+		}
+	}
+}

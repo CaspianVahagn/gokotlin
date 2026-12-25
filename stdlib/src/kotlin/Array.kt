@@ -498,7 +498,14 @@ public inline fun <T, K> Array<out T>.associateBy(keySelector: (T) -> K): Map<K,
 public inline fun <T, V> Array<out T>.associateWith(valueSelector: (T) -> V): Map<T, V> = asList().associateWith(valueSelector)
 public inline fun <T, K> Array<out T>.groupBy(keySelector: (T) -> K): Map<K, List<T>> = asList().groupBy(keySelector)
 public inline fun <T, R> Array<out T>.flatMap(transform: (T) -> List<R>): List<R> = asList().flatMap(transform)
+@OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> Array<out T>.sortedBy(crossinline selector: (T) -> K): List<T> = asList().sortedBy(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Array<out T>.sortedBy(crossinline selector: (T) -> K?): List<T> = asList().sortedBy(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Array<out T>.sortedBy(crossinline selector: (T) -> Double): List<T> = asList().sortedBy(selector)
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Array<out T>.sortedBy(crossinline selector: (T) -> Float): List<T> = asList().sortedBy(selector)
 public inline fun <T> Array<out T>.toSet(): Set<T> = asList().toSet()
 public inline fun <T> Array<out T>.toMutableList(): MutableList<T> = asList().toMutableList()
 public inline fun <T> Array<out T>.reversed(): List<T> = asList().reversed()

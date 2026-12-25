@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 //line stdlib_gaps_genki2.kt:2:1
@@ -55,163 +56,23 @@ func main() {
 	fmt.Println(len(result_3))
 //line stdlib_gaps_genki2.kt:18:5
 	s := "gokotlin"
-	text := s
-//line stdlib_gaps_genki2.kt:19:15
-	count := 1
-//line stdlib_gaps_genki2.kt:19:15
-	var _t1 string
-//line stdlib_gaps_genki2.kt:19:15
-	if count < len(text) {
-//line stdlib_gaps_genki2.kt:19:15
-		_t1 = text[0 : len(text)-count]
-	} else {
-//line stdlib_gaps_genki2.kt:19:15
-		_t1 = ""
-	}
-//line stdlib_gaps_genki2.kt:19:5
-	fmt.Println(_t1)
-	text_1 := s
-//line stdlib_gaps_genki2.kt:20:15
-	count_1 := 0
-//line stdlib_gaps_genki2.kt:20:15
-	var _t2 string
-//line stdlib_gaps_genki2.kt:20:15
-	if count_1 < len(text_1) {
-//line stdlib_gaps_genki2.kt:20:15
-		_t2 = text_1[0 : len(text_1)-count_1]
-	} else {
-//line stdlib_gaps_genki2.kt:20:15
-		_t2 = ""
-	}
-//line stdlib_gaps_genki2.kt:20:5
-	fmt.Println(_t2)
-	text_2 := s
-//line stdlib_gaps_genki2.kt:21:15
-	count_2 := 20
-//line stdlib_gaps_genki2.kt:21:15
-	var _t3 string
-//line stdlib_gaps_genki2.kt:21:15
-	if count_2 < len(text_2) {
-//line stdlib_gaps_genki2.kt:21:15
-		_t3 = text_2[0 : len(text_2)-count_2]
-	} else {
-//line stdlib_gaps_genki2.kt:21:15
-		_t3 = ""
-	}
-//line stdlib_gaps_genki2.kt:21:5
-	fmt.Println(_t3)
-	text_3 := s
-//line stdlib_gaps_genki2.kt:22:15
-	count_3 := 3
-//line stdlib_gaps_genki2.kt:22:15
-	var _t4 string
-//line stdlib_gaps_genki2.kt:22:15
-	if count_3 < len(text_3) {
-//line stdlib_gaps_genki2.kt:22:15
-		_t4 = text_3[len(text_3)-count_3:]
-	} else {
-//line stdlib_gaps_genki2.kt:22:15
-		_t4 = text_3
-	}
-//line stdlib_gaps_genki2.kt:22:5
-	fmt.Println(_t4)
-	text_4 := s
-//line stdlib_gaps_genki2.kt:23:15
-	count_4 := 0
-//line stdlib_gaps_genki2.kt:23:15
-	var _t5 string
-//line stdlib_gaps_genki2.kt:23:15
-	if count_4 < len(text_4) {
-//line stdlib_gaps_genki2.kt:23:15
-		_t5 = text_4[len(text_4)-count_4:]
-	} else {
-//line stdlib_gaps_genki2.kt:23:15
-		_t5 = text_4
-	}
-//line stdlib_gaps_genki2.kt:23:5
-	fmt.Println(_t5)
-	text_5 := s
-//line stdlib_gaps_genki2.kt:24:15
-	count_5 := 20
-//line stdlib_gaps_genki2.kt:24:15
-	var _t6 string
-//line stdlib_gaps_genki2.kt:24:15
-	if count_5 < len(text_5) {
-//line stdlib_gaps_genki2.kt:24:15
-		_t6 = text_5[len(text_5)-count_5:]
-	} else {
-//line stdlib_gaps_genki2.kt:24:15
-		_t6 = text_5
-	}
-//line stdlib_gaps_genki2.kt:24:5
-	fmt.Println(_t6)
-	text_6 := s
-//line stdlib_gaps_genki2.kt:25:15
-	count_6 := 0
-//line stdlib_gaps_genki2.kt:25:15
-	var _t7 string
-//line stdlib_gaps_genki2.kt:25:15
-	if count_6 < len(text_6) {
-//line stdlib_gaps_genki2.kt:25:15
-		_t7 = text_6[0 : len(text_6)-count_6]
-	} else {
-//line stdlib_gaps_genki2.kt:25:15
-		_t7 = ""
-	}
-//line stdlib_gaps_genki2.kt:25:5
-	fmt.Println(_t7)
-	text_7 := s
-//line stdlib_gaps_genki2.kt:26:15
-	count_7 := 0
-//line stdlib_gaps_genki2.kt:26:15
-	var _t8 string
-//line stdlib_gaps_genki2.kt:26:15
-	if count_7 < len(text_7) {
-//line stdlib_gaps_genki2.kt:26:15
-		_t8 = text_7[len(text_7)-count_7:]
-	} else {
-//line stdlib_gaps_genki2.kt:26:15
-		_t8 = text_7
-	}
-//line stdlib_gaps_genki2.kt:26:5
-	fmt.Println(_t8)
-	text_8 := ""
-//line stdlib_gaps_genki2.kt:27:16
-	count_8 := 2
-//line stdlib_gaps_genki2.kt:27:16
-	var _t9 string
-//line stdlib_gaps_genki2.kt:27:16
-	if count_8 < len(text_8) {
-//line stdlib_gaps_genki2.kt:27:16
-		_t9 = text_8[0 : len(text_8)-count_8]
-	} else {
-//line stdlib_gaps_genki2.kt:27:16
-		_t9 = ""
-	}
-//line stdlib_gaps_genki2.kt:27:5
-	fmt.Println(_t9)
-	text_9 := ""
-//line stdlib_gaps_genki2.kt:28:16
-	count_9 := 2
-//line stdlib_gaps_genki2.kt:28:16
-	var _t10 string
-//line stdlib_gaps_genki2.kt:28:16
-	if count_9 < len(text_9) {
-//line stdlib_gaps_genki2.kt:28:16
-		_t10 = text_9[len(text_9)-count_9:]
-	} else {
-//line stdlib_gaps_genki2.kt:28:16
-		_t10 = text_9
-	}
-//line stdlib_gaps_genki2.kt:28:5
-	fmt.Println(_t10)
+	fmt.Println(strutil.DropLast(s, 1))
+	fmt.Println(strutil.DropLast(s, 0))
+	fmt.Println(strutil.DropLast(s, 20))
+	fmt.Println(strutil.TakeLast(s, 3))
+	fmt.Println(strutil.TakeLast(s, 0))
+	fmt.Println(strutil.TakeLast(s, 20))
+	fmt.Println(strutil.DropLast(s, 0))
+	fmt.Println(strutil.TakeLast(s, 0))
+	fmt.Println(strutil.DropLast("", 2))
+	fmt.Println(strutil.TakeLast("", 2))
 //line stdlib_gaps_genki2.kt:30:5
 	names := []string{"ada", "grace", "linus"}
 	joined := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:31:19
-	_t11 := len(names)
+	_t1 := len(names)
 //line stdlib_gaps_genki2.kt:31:19
-	for i := 0; i < _t11; i++ {
+	for i := 0; i < _t1; i++ {
 //line stdlib_gaps_genki2.kt:31:19
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:31:19
@@ -226,9 +87,9 @@ func main() {
 //line stdlib_gaps_genki2.kt:32:19
 	joined_1.WriteString("<")
 //line stdlib_gaps_genki2.kt:32:19
-	_t12 := len(names)
+	_t2 := len(names)
 //line stdlib_gaps_genki2.kt:32:19
-	for i := 0; i < _t12; i++ {
+	for i := 0; i < _t2; i++ {
 //line stdlib_gaps_genki2.kt:32:19
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:32:19
@@ -243,9 +104,9 @@ func main() {
 	fmt.Println(joined_1.String())
 	joined_2 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:33:19
-	_t13 := len(names)
+	_t3 := len(names)
 //line stdlib_gaps_genki2.kt:33:19
-	for i := 0; i < _t13; i++ {
+	for i := 0; i < _t3; i++ {
 //line stdlib_gaps_genki2.kt:33:19
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:33:19
@@ -265,9 +126,9 @@ func main() {
 //line stdlib_gaps_genki2.kt:34:29
 	joined_3 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:34:29
-	_t14 := len(result_4)
+	_t4 := len(result_4)
 //line stdlib_gaps_genki2.kt:34:29
-	for i := 0; i < _t14; i++ {
+	for i := 0; i < _t4; i++ {
 //line stdlib_gaps_genki2.kt:34:29
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:34:29
@@ -282,9 +143,9 @@ func main() {
 	nums := []int{1, 2, 3}
 	joined_4 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:37:18
-	_t15 := len(nums)
+	_t5 := len(nums)
 //line stdlib_gaps_genki2.kt:37:18
-	for i := 0; i < _t15; i++ {
+	for i := 0; i < _t5; i++ {
 //line stdlib_gaps_genki2.kt:37:18
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:37:18
@@ -299,9 +160,9 @@ func main() {
 //line stdlib_gaps_genki2.kt:38:18
 	joined_5.WriteString("[")
 //line stdlib_gaps_genki2.kt:38:18
-	_t16 := len(nums)
+	_t6 := len(nums)
 //line stdlib_gaps_genki2.kt:38:18
-	for i := 0; i < _t16; i++ {
+	for i := 0; i < _t6; i++ {
 //line stdlib_gaps_genki2.kt:38:18
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:38:18
@@ -316,9 +177,9 @@ func main() {
 	fmt.Println(joined_5.String())
 	joined_6 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:39:18
-	_t17 := len(nums)
+	_t7 := len(nums)
 //line stdlib_gaps_genki2.kt:39:18
-	for i := 0; i < _t17; i++ {
+	for i := 0; i < _t7; i++ {
 //line stdlib_gaps_genki2.kt:39:18
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:39:18
@@ -329,83 +190,83 @@ func main() {
 	}
 //line stdlib_gaps_genki2.kt:39:5
 	fmt.Println(joined_6.String())
-	_t18 := []bool{true, false}
+	_t8 := []bool{true, false}
 //line stdlib_gaps_genki2.kt:40:41
 	joined_7 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:40:41
-	_t19 := len(_t18)
+	_t9 := len(_t8)
 //line stdlib_gaps_genki2.kt:40:41
-	for i := 0; i < _t19; i++ {
+	for i := 0; i < _t9; i++ {
 //line stdlib_gaps_genki2.kt:40:41
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:40:41
 			joined_7.WriteString(", ")
 		}
 //line stdlib_gaps_genki2.kt:40:41
-		joined_7.WriteString(strconv.FormatBool(_t18[i]))
+		joined_7.WriteString(strconv.FormatBool(_t8[i]))
 	}
 //line stdlib_gaps_genki2.kt:40:5
 	fmt.Println(joined_7.String())
-	_t20 := []rune{'a', 'b'}
+	_t10 := []rune{'a', 'b'}
 //line stdlib_gaps_genki2.kt:41:35
 	joined_8 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:41:35
-	_t21 := len(_t20)
+	_t11 := len(_t10)
 //line stdlib_gaps_genki2.kt:41:35
-	for i := 0; i < _t21; i++ {
+	for i := 0; i < _t11; i++ {
 //line stdlib_gaps_genki2.kt:41:35
-		joined_8.WriteString(string(_t20[i]))
+		joined_8.WriteString(string(_t10[i]))
 	}
 //line stdlib_gaps_genki2.kt:41:5
 	fmt.Println(joined_8.String())
-	_t22 := []int8{1, 2}
+	_t12 := []int8{1, 2}
 //line stdlib_gaps_genki2.kt:42:31
 	joined_9 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:42:31
-	_t23 := len(_t22)
+	_t13 := len(_t12)
 //line stdlib_gaps_genki2.kt:42:31
-	for i := 0; i < _t23; i++ {
+	for i := 0; i < _t13; i++ {
 //line stdlib_gaps_genki2.kt:42:31
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:42:31
 			joined_9.WriteString("-")
 		}
 //line stdlib_gaps_genki2.kt:42:31
-		joined_9.WriteString(strconv.Itoa(int(_t22[i])))
+		joined_9.WriteString(strconv.Itoa(int(_t12[i])))
 	}
 //line stdlib_gaps_genki2.kt:42:5
 	fmt.Println(joined_9.String())
-	_t24 := []float64{1.5, 2.0}
+	_t14 := []float64{1.5, 2.0}
 //line stdlib_gaps_genki2.kt:43:37
 	joined_10 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:43:37
-	_t25 := len(_t24)
+	_t15 := len(_t14)
 //line stdlib_gaps_genki2.kt:43:37
-	for i := 0; i < _t25; i++ {
+	for i := 0; i < _t15; i++ {
 //line stdlib_gaps_genki2.kt:43:37
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:43:37
 			joined_10.WriteString(", ")
 		}
 //line stdlib_gaps_genki2.kt:43:37
-		joined_10.WriteString(rt.FormatDouble(_t24[i]))
+		joined_10.WriteString(rt.FormatDouble(_t14[i]))
 	}
 //line stdlib_gaps_genki2.kt:43:5
 	fmt.Println(joined_10.String())
-	_t26 := make([]int, 0)
+	_t16 := make([]int, 0)
 //line stdlib_gaps_genki2.kt:44:25
 	joined_11 := new(strings.Builder)
 //line stdlib_gaps_genki2.kt:44:25
-	_t27 := len(_t26)
+	_t17 := len(_t16)
 //line stdlib_gaps_genki2.kt:44:25
-	for i := 0; i < _t27; i++ {
+	for i := 0; i < _t17; i++ {
 //line stdlib_gaps_genki2.kt:44:25
 		if i > 0 {
 //line stdlib_gaps_genki2.kt:44:25
 			joined_11.WriteString(", ")
 		}
 //line stdlib_gaps_genki2.kt:44:25
-		joined_11.WriteString(strconv.Itoa(_t26[i]))
+		joined_11.WriteString(strconv.Itoa(_t16[i]))
 	}
 //line stdlib_gaps_genki2.kt:44:5
 	fmt.Println(joined_11.String())

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 //line ../Shapes.kt:5:1
@@ -165,17 +166,8 @@ func Named_Describe(self Named) string {
 
 //line ../Shapes.kt:27:5
 func Named_Short(self Named) string {
-//line ../Shapes.kt:27:24
-	text := self.Name()
-//line ../Shapes.kt:27:24
-	count := 3
-//line ../Shapes.kt:27:24
-	if count < len(text) {
-//line ../Shapes.kt:27:24
-		return text[0:count]
-	}
-//line ../Shapes.kt:27:24
-	return text
+//line ../Shapes.kt:27:31
+	return strutil.Take(self.Name(), 3)
 }
 
 type Animal interface {

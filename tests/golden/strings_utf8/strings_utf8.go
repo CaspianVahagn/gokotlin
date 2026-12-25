@@ -54,15 +54,8 @@ loop:
 //line strings_utf8.kt:14:15
 		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
-//line strings_utf8.kt:14:15
-	result_1 := ' '
-//line strings_utf8.kt:14:15
-	for _, c_3 := range s {
-//line strings_utf8.kt:14:15
-		result_1 = c_3
-	}
 //line strings_utf8.kt:14:5
-	fmt.Println(string(result_1))
+	fmt.Println(string(strutil.LastChar(s)))
 	count := 0
 	for range s {
 		count += 1

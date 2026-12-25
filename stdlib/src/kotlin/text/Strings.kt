@@ -3,11 +3,12 @@
 package kotlin.text
 
 import gokotlin.internal.GoIntrinsic
-import gokotlin.internal.checkCharCount
+import gokotlin.internal.lastChar
+import gokotlin.internal.runeWidth
 import kotlin.collections.panicEmptyCollection
 
-// String API (S2-07, D7): `length`, `s[i]`, `substring` and `indexOf` count bytes; `runeCount`, `runes` and `for (c in s)` count code
-// points. Most functions are a `strings` / `unicode` call; the `rt/strutil` package holds the conversions that need a check (`toInt`,
+// String API (S2-07, D7, ADR-0061): `length`, `s[i]`, `substring` and `indexOf` count bytes; a number of characters (`take`, `drop`,
+// `chunked`, `count`, `padStart`), `runes` and `for (c in s)` count code points. Most functions are a `strings` / `unicode` call; the `rt/strutil` package holds the conversions that need a check (`toInt`,
 // `padStart`, `bytes`). `uppercase` / `lowercase` are in kotlin/String.kt; `length`, `get`, `isEmpty` are members of String.
 
 /** `kotlin.text.String(bytes)`: the string that the UTF-8 bytes spell (a copy), as `ByteArray.decodeToString()`. */
@@ -130,14 +131,14 @@ public inline fun String.replace(oldChar: Char, newChar: Char, ignoreCase: Boole
 public fun String.replace(oldValue: String, newValue: String): String
 
 /** The first char replaced by [transform] (Q610); the empty string is unchanged. */
-// the rest starts after the first rune's byte width (`substring` is by bytes; `length` of a `Char` is its UTF-8 bytes, D7)
+// the rest starts after the bytes of the first code point (`substring` is by bytes): of an invalid byte that is 1, not the 3 of its `Char` U+FFFD (P-495)
 public inline fun String.replaceFirstChar(transform: (Char) -> Char): String =
-    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
+    if (isEmpty()) this else transform(this[0]).toString() + substring(runeWidth(this, 0))
 
 /** As the `Char` overload, for a transform that returns the replacement as a `CharSequence` (a `String`, Q610). */
 @OverloadResolutionByLambdaReturnType
 public inline fun String.replaceFirstChar(transform: (Char) -> CharSequence): String =
-    if (isEmpty()) this else transform(this[0]).toString() + substring(this[0].toString().length)
+    if (isEmpty()) this else transform(this[0]).toString() + substring(runeWidth(this, 0))
 
 /** The chars of the string, in order (Q610, Kotlin's `CharSequence.toList()`). */
 public inline fun String.toList(): List<Char> = toCharArray().toList()
@@ -180,6 +181,26 @@ public fun String.runes(): List<Char>
 
 @GoIntrinsic("`unicode/utf8`.RuneCountInString(\$0)")
 public fun String.runeCount(): Int
+
+/** The code points (`[]rune`), for an algorithm by position: `cps[i]` is the i-th character, in constant time (P-517, ADR-0061). The same content as [toList] and [runes]. */
+@GoIntrinsic("[]rune(\$0)")
+public fun String.toCodePoints(): List<Char>
+
+/** The text of the characters, the way back of [toCodePoints] (`string(cps)`). */
+@GoIntrinsic("string(\$0)")
+public fun List<Char>.concatToString(): String
+
+/** The text of the characters of the array. */
+@GoIntrinsic("string(\$0)")
+public fun CharArray.concatToString(): String
+
+/** The text of the characters from [startIndex] until [endIndex]. */
+@GoIntrinsic("string(\$0[\$1:\$2])")
+public fun CharArray.concatToString(startIndex: Int, endIndex: Int): String
+
+/** `kotlin.text.String(chars)`: the text of the characters. */
+@GoIntrinsic("string(\$0)")
+public fun String(chars: CharArray): String
 
 /** The UTF-8 bytes as `Byte`s (`int8`). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Bytes(\$0)")
@@ -266,11 +287,7 @@ public inline fun String.last(): Char {
     if (isEmpty()) {
         panicEmptyCollection("Char sequence is empty.")
     }
-    var result = ' '
-    for (c in this) {
-        result = c
-    }
-    return result
+    return lastChar(this)
 }
 
 // ------------------------------------------------------------ P-62: functions that ordinary programs use
@@ -339,42 +356,55 @@ public inline fun String.substringAfterLast(delimiter: Char, missingDelimiterVal
     return if (index < 0) missingDelimiterValue else text.substring(index + 1)
 }
 
-/** The byte index of the last occurrence of [string], or -1. */
-@GoIntrinsic("strings.LastIndex(\$0, \$1)")
+/** The byte index of the last occurrence of [string], or -1; of an empty [string] the start of the last code point, as Kotlin's `lastIndex` (-1 in an empty string, P-495). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndex(\$0, \$1)")
 public fun String.lastIndexOf(string: String): Int
+
+/** The byte index of the last [string] that starts at or before [startIndex], or -1; a negative [startIndex] finds nothing (P-495). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.LastIndexFrom(\$0, \$1, \$2)")
+public fun String.lastIndexOf(string: String, startIndex: Int): Int
 
 /** The byte index of the last occurrence of [char], or -1. */
 @GoIntrinsic("strings.LastIndex(\$0, string(\$1))")
 public fun String.lastIndexOf(char: Char): Int
 
-/** A negative [n] throws `IllegalArgumentException` (P-484), as in Kotlin; so for `drop`, `dropLast` and `takeLast`. Bytes, like `substring` (D7). */
-public inline fun String.take(n: Int): String {
-    val text = this
-    val count = n
-    checkCharCount(count)
-    return if (count < text.length) text.substring(0, count) else text
-}
+/**
+ * The first [n] characters (code points, ADR-0061; not bytes as `length` counts them: for a byte position use [substring]). No character is cut; a byte that is not valid
+ * UTF-8 counts as one. A negative [n] throws `IllegalArgumentException` (P-484), as in Kotlin; so for [drop], [dropLast] and [takeLast].
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Take(\$0, \$1)")
+public fun String.take(n: Int): String
 
-public inline fun String.drop(n: Int): String {
-    val text = this
-    val count = n
-    checkCharCount(count)
-    return if (count < text.length) text.substring(count) else ""
-}
+/** Without the first [n] characters (code points). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Drop(\$0, \$1)")
+public fun String.drop(n: Int): String
 
-public inline fun String.dropLast(n: Int): String {
-    val text = this
-    val count = n
-    checkCharCount(count)
-    return if (count < text.length) text.substring(0, text.length - count) else ""
-}
+/** Without the last [n] characters (code points). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DropLast(\$0, \$1)")
+public fun String.dropLast(n: Int): String
 
-public inline fun String.takeLast(n: Int): String {
-    val text = this
-    val count = n
-    checkCharCount(count)
-    return if (count < text.length) text.substring(text.length - count) else text
-}
+/** The last [n] characters (code points). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.TakeLast(\$0, \$1)")
+public fun String.takeLast(n: Int): String
+
+/** The number of characters (code points, P-516): `length` for ASCII only. */
+@GoIntrinsic("`unicode/utf8`.RuneCountInString(\$0)")
+public fun String.count(): Int
+
+/** The pieces of [size] characters (code points), the last one may be shorter; parts of this string. A [size] below 1 throws `IllegalArgumentException`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Chunked(\$0, \$1)")
+public fun String.chunked(size: Int): List<String>
+
+/** [transform] of each piece of [chunked] (a `String` here, Kotlin's is a `CharSequence`). */
+public inline fun <R> String.chunked(size: Int, transform: (String) -> R): List<R> = chunked(size).map(transform)
+
+/** The pieces of [size] characters that start every [step] characters; with [partialWindows] also the shorter ones at the end. [size] and [step] count code points. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Windowed(\$0, \$1, \$2, \$3)")
+public fun String.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false): List<String>
+
+/** [transform] of each window of [windowed]. */
+public inline fun <R> String.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false, transform: (String) -> R): List<R> =
+    windowed(size, step, partialWindows).map(transform)
 
 /** The string, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, so `s.ifEmpty { null }` is `String?` (Q400, P-79). */
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER", "CONFLICTING_UPPER_BOUNDS")
@@ -448,7 +478,7 @@ public inline fun String.trimStart(predicate: (Char) -> Boolean): String {
         if (!predicate(c)) {
             return text.substring(start)
         }
-        start += c.toString().length
+        start += runeWidth(text, start)
     }
     return ""
 }
@@ -459,7 +489,7 @@ public inline fun String.trimEnd(predicate: (Char) -> Boolean): String {
     var end = 0
     var pos = 0
     for (c in text) {
-        pos += c.toString().length
+        pos += runeWidth(text, pos)
         if (!predicate(c)) {
             end = pos
         }
@@ -468,7 +498,7 @@ public inline fun String.trimEnd(predicate: (Char) -> Boolean): String {
 }
 
 /** The valid indices of the string: `0 until length`, in bytes (D7), as `s[i]` and `substring` index it (EV-017). */
-public val String.indices: kotlin.ranges.IntRange get() = 0..length - 1
+public inline val String.indices: kotlin.ranges.IntRange get() = 0..length - 1
 
 @GoIntrinsic("strings.HasPrefix(\$0, string(\$1))")
 public fun String.startsWith(char: Char): Boolean
@@ -518,3 +548,59 @@ public fun Char.isLowerCase(): Boolean
  */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UnsafeBytes(\$0)")
 public fun String.unsafeBytes(): ByteArray
+
+// ------------------------------------------------------------ P-501: Char and digits
+
+/** The value of the decimal digit (of every script); else an `IllegalArgumentException`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToInt(\$0)")
+public fun Char.digitToInt(): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToIntRadix(\$0, \$1)")
+public fun Char.digitToInt(radix: Int): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToIntOrNil(\$0)")
+public fun Char.digitToIntOrNull(): Int?
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToIntOrNilRadix(\$0, \$1)")
+public fun Char.digitToIntOrNull(radix: Int): Int?
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToChar(\$0)")
+public fun Int.digitToChar(): Char
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.DigitToCharRadix(\$0, \$1)")
+public fun Int.digitToChar(radix: Int): Char
+
+/** True for U+0000..U+001F and U+007F..U+009F. */
+@GoIntrinsic("unicode.IsControl(\$0)")
+public fun Char.isISOControl(): Boolean
+
+@GoIntrinsic("unicode.ToTitle(\$0)")
+public fun Char.titlecaseChar(): Char
+
+/** Kotlin's `Char.titlecase()`: a `String`, `'ß'` is `"Ss"`. */
+public inline fun Char.titlecase(): String = if (this == 'ß') "Ss" else titlecaseChar().toString()
+
+/** As `==`; with [ignoreCase] also when the upper cases, or their lower cases, are equal (Kotlin's rule). */
+public inline fun Char.equals(other: Char, ignoreCase: Boolean = false): Boolean {
+    if (this == other) return true
+    if (!ignoreCase) return false
+    val a = uppercaseChar()
+    val b = other.uppercaseChar()
+    return a == b || a.lowercaseChar() == b.lowercaseChar()
+}
+
+/** The `Char` followed by the text: `c + "s"`. */
+@GoIntrinsic("string(\$0) + \$1")
+public operator fun Char.plus(other: String): String
+
+/** The results of [transform] that are not null, for each code point. */
+public inline fun <R : Any> String.mapNotNull(transform: (Char) -> R?): List<R> {
+    val result = mutableListOf<R>()
+    for (c in this) {
+        val value = transform(c)
+        if (value != null) {
+            result.add(value!!)
+        }
+    }
+    return result
+}

@@ -139,7 +139,7 @@ func main() {
 			_t4 = string(unicode.ToUpper(_t3))
 		}
 //line stdlib_followups_q1047.kt:32:21
-		_t2 = _t4 + "hello"[len(string(strutil.CharAt("hello", 0))):]
+		_t2 = _t4 + "hello"[strutil.RuneWidth("hello", 0):]
 	}
 //line stdlib_followups_q1047.kt:32:5
 	fmt.Println(_t2)

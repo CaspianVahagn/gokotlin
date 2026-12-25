@@ -251,6 +251,25 @@ func CharAt(s string, i int) rune {
 	return r
 }
 
+// RuneWidth is the number of bytes of the code point that starts at byte index i, as a range loop over s steps: 1 for an invalid byte.
+func RuneWidth(s string, i int) int {
+	_, n := utf8.DecodeRuneInString(s[i:])
+	return n
+}
+
+// LastIndex is Kotlin's s.lastIndexOf(sub): strings.LastIndex, except that an empty sub is found at the start of the last code point (Kotlin's
+// lastIndex) and not at all in an empty s.
+func LastIndex(s, sub string) int {
+	if sub != "" {
+		return strings.LastIndex(s, sub)
+	}
+	if s == "" {
+		return -1
+	}
+	_, n := utf8.DecodeLastRuneInString(s)
+	return len(s) - n
+}
+
 // Bytes is Kotlin's String.bytes: the UTF-8 bytes as signed Bytes.
 func Bytes(s string) []int8 {
 	out := make([]int8, len(s))

@@ -1,0 +1,26 @@
+// P-513: `contains` / `in`, `indexOf`, `lastIndexOf`, `remove`, `containsKey` and `m[k]` with a nullable element: `x != nil && slices.Contains(xs, *x)`.
+fun main() {
+    val x: Int? = 1
+    val l = listOf<Int>(1, 2)
+    val s = setOf(1, 2)
+    val m = mapOf(1 to "a")
+    val ml = mutableListOf(1, 2, 3)
+    val ms = mutableSetOf(1, 2)
+    val mm = mutableMapOf(1 to "a")
+    println(x in l)
+    println(l.indexOf(x))
+    println(l.lastIndexOf(x))
+    println(x in s)
+    println(x !in s)
+    println(x in m)
+    println(m.containsKey(x))
+    println(m[x])
+    println(ml.remove(x))
+    println(ml)
+    ms.remove(x)
+    mm.remove(x)
+    println("$ms $mm")
+    println(1 in l)
+    println(1 in m)
+    println(m[1])
+}

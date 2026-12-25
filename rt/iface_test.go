@@ -302,3 +302,11 @@ func TestFuncOrNil(t *testing.T) {
 		t.Error("Erase of a nil func must be the nil interface")
 	}
 }
+
+// P-512: a nil channel held by a value of a type parameter is Kotlin's null.
+func TestIsNilOfChannel(t *testing.T) {
+	var null chan int
+	if !IsNil(null) || !IsNil((<-chan int)(null)) || IsNil(make(chan int)) {
+		t.Error("only a nil channel is null")
+	}
+}

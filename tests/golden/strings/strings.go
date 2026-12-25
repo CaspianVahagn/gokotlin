@@ -70,15 +70,8 @@ loop:
 //line strings.kt:31:21
 		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
-//line strings.kt:31:21
-	result_1 := ' '
-//line strings.kt:31:21
-	for _, c := range "hello" {
-//line strings.kt:31:21
-		result_1 = c
-	}
 //line strings.kt:31:5
-	fmt.Println(string(result_1))
+	fmt.Println(string(strutil.LastChar("hello")))
 	fmt.Println(strutil.Atoi("42") + 1)
 	fmt.Println(strutil.ParseInt64("-7"))
 	fmt.Println(rt.FormatDouble(strutil.ParseFloat("2.5") * 2.0))

@@ -8,6 +8,15 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - P-487 (Q1222): an override for one type argument of a member with a `T?` compiles: `interface Source<T> { fun next(): T? }`, `class Ints : Source<Int> { override fun next(): Int? }` (was a diagnostic), for results, parameters and properties. The Go method has the `rt.Opt[int]` of the interface method. One method for two supertypes that disagree (`T?` and `Int?`) and a covariant `override fun next(): Int` stay diagnostics.
 - P-491: a lambda, function reference or function value as a `fun interface` with a `T?` in its method (`Src<Int> { 5 }`), a `T?` whose type argument is a function type, and the `T?` of another declaration read next to a `List<T?>` compile (each was Go that does not compile). So does a function value with a wider parameter (`Fmt<String>(g)` with `g: (Any) -> String`).
+- **Breaking** P-516 ([ADR-0061](docs/adr/0061-text-bytes-code-points-graphemes.md)): `String.take`, `drop`, `takeLast`, `dropLast` count characters (code points), not bytes: `"été".take(1)` is `é`. ASCII text is unchanged. For a byte position use `substring`; the compiler warns where the argument is directly a `length` or an `indexOf`. New: `count()`, `chunked`, `windowed` of a `String`.
+- **Breaking** P-517: `toCodePoints()` is the `List<Char>` of a text, `concatToString()` the way back; `codePoints()` of `gokotlin.text` is removed (`toCodePoints().map { it.code }`).
+- P-519: `utf16Length()`, `utf16OffsetOf(index)`, `indexOfUtf16Offset(offset)` in `gokotlin.text`, for positions of LSP, JavaScript and the JVM.
+- P-501: `StringBuilder` has the rest of its everyday members (`insert`, `delete`, `reverse`, `replace`, `sb[i] = c`, `deleteCharAt`, `indexOf`, ...); `Char` has `digitToInt`, `digitToChar`, `titlecase`, `isISOControl`, `equals(ignoreCase)`, `'a' + "b"`, `Char(code)`.
+- P-500 (first part): `ignoreCase` parameters, `split(limit)`, `lineSequence`, `substring(a..b)`, `removeRange`, `replaceRange`, `replaceBefore` / `After`, `removeSurrounding`, `isNullOrEmpty` / `isNullOrBlank`, `commonPrefixWith`, `toBoolean`, `toByte`, `toShort`, `toUInt` and their `OrNull` forms.
+- P-530: a comparator of a supertype sorts a list of the subtype; `compareBy(comparator) { }`, `thenBy(comparator) { }`, `maxOf(a, b, comparator)`.
+- P-502: comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `nullsLast`, `compareBy(a, b)`, `thenDescending`, `String.CASE_INSENSITIVE_ORDER`, `maxWith` / `minWith` and their `OrNull` / `Of` forms, sort keys that may be null (null first), `Sequence.sortedWith`. Numbers, strings, chars and enums are compared without boxing. A `Set`, `Iterable` or `Array` sorted by a `Double` orders NaN as a `List` does.
+- P-513: `in`, `indexOf`, `lastIndexOf`, `remove`, `containsKey` and `m[k]` take a nullable or wider value (`x in listOf(1, 2)` of an `Int?` is `x != nil && slices.Contains(xs, *x)`).
+- P-495: `String.lastIndexOf(string, startIndex)`.
 - P-492: an override with a `vararg` of a member of a generic supertype compiles (was reported as covariant), and `I by b` passes on a `vararg`.
 - P-509: a `fun interface` whose method has a `vararg` can be made from a lambda, a function reference or a function value (was Go that does not compile).
 - P-496: these compile and give the result of Kotlin (each was Go that does not compile or a message with compiler internals): the order of `Boolean` (`a < b`, `sorted()`, `max()`, `sortedBy { it.flag }`, `compareBy { }`), an operand of type `Nothing` (`runCatching { error("x") }.recover { 7 }`, `store(key(), error("x"))`), `withIndex()` of a sequence as a value, a lambda with a destructured parameter that is not inlined (`seq.map { (i, x) -> }`, `val f: (Pair<Int, Int>) -> Int = { (a, b) -> a + b }`), and `null` alone as an element (`listOf(null, null)`, `1 to null`, `mapOf("a" to null)`).
@@ -22,6 +31,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-490: `==` / `!=` of `Short?` and `Byte?` compile.
 - P-493: `gokt build` / `run` / `test` with an `rt` in `go.mod` that is older than the compiler names both versions and the `go get` command (was an internal compiler error); a newer `rt` is a warning.
 - P-494: `assertNull` / `assertEquals` / `assertSame` of a `Chan` and the other stdlib reference types compile, and a nullable one works in a string template.
+- P-495 (was silently wrong): a constant `Float` expression in an `Any` (`println(1f / 3)`) is a `Float`, rounded at each step; `lastIndexOf("")` is the last index, -1 in an empty string. `trimStart { }`, `trimEnd { }` and `replaceFirstChar { }` no longer panic on invalid UTF-8.
+- P-512 (was silently wrong): a null `Chan`, `Sequence` or `Flow` given to `Any?` or a type parameter is null; `is` / `as` to `Any` of the stdlib's reference types.
 - P-487: `xs.getOrNull(1)`, `run { null }` or another inlined call that is null, given to the `T?` of a generic function or class (`show<Int>(xs.getOrNull(1))`), was Go that does not compile (`rt.OptBox(nil)`).
 
 ## v0.19.0-alpha (2026-12-25)
@@ -583,7 +594,6 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |
 | P-417 | String order is UTF-8 byte order: `<`, `compareTo`, `sorted()` of `String` order by Go's bytes (= Unicode code points), Kotlin/JVM by UTF-16 units; they differ only between a character above U+FFFF and one in U+E000..U+FFFF (`"\uFFFF" < "\uD83D\uDE00"` is `true` here, `false` on the JVM) | owner 2026-12-19 (P-417): the default stays Go's (a byte compare, no per-call decoding); `compareToUtf16`, `utf16Comparator` name the JVM order | `docs/dialect.md` (Strings), `rt.CompareUTF16` |
-| Q371 | `String.take(n)` / `drop(n)` count bytes (D7) | P-62 | `docs/dialect.md` |
 | Q466 | `Unit` as the type argument of a generic function with a function-type parameter | P-114 | ADR-0003 |
 | Q518 | unchecked `as` / `as?` of a non-reified type parameter is tested against the type argument in Go | P-157 era | `docs/dialect.md` (Casts) |
 | Q563, Q566 | smart cast of `Any?` to a nullable primitive, `is Nothing?` outside a type switch: reported, not supported | P-226 era | `docs/dialect.md` |

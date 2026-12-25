@@ -1,0 +1,50 @@
+[P(name=a, age=null), P(name=d, age=null), P(name=c, age=1), P(name=b, age=2)]
+[P(name=b, age=2), P(name=c, age=1), P(name=a, age=null), P(name=d, age=null)]
+[P(name=a, age=null), P(name=d, age=null), P(name=c, age=1), P(name=b, age=2)]
+[P(name=a, age=null), P(name=d, age=null), P(name=c, age=1), P(name=b, age=2)]
+5
+[(2, null), (4, -0.0), (5, 0.0), (1, 2.5), (3, NaN)]
+[(1, b), (3, a), (2, null)]
+[(2, null), (3, RED), (1, GREEN)]
+[(2, null), (3, v1), (1, v2)]
+[(2, null), (3, a), (1, b)]
+[P(name=y, age=null), P(name=z, age=1), P(name=x, age=3)]
+[P(name=x, age=3), P(name=z, age=1), P(name=y, age=null)]
+[P(name=y, age=null), P(name=x, age=3)]
+[P(name=y, age=null), P(name=x, age=3)]
+[P(name=y, age=null), P(name=x, age=3)]
+[]
+[RED, GREEN]
+[v2, v1]
+[-0.0, 0.0, 2.0, NaN]
+[null, 3, 1]
+[3, 1, null]
+[1, 3, null]
+[null, v1, v3]
+[null, P(name=a, age=2), P(name=b, age=1)]
+[P(name=b, age=1), P(name=a, age=2), P(name=a, age=3)]
+[P(name=a, age=3), P(name=a, age=2), P(name=b, age=1)]
+[P(name=a, age=3), P(name=a, age=2), P(name=b, age=1)]
+[aa9, ab1, ab2, bb1]
+[ab11, ab12, ab21, bb12]
+[_, a, A, ab, Ab, b, B, z, é, É]
+0 -2 1 true 0
+bb a
+d d
+2 2
+d a
+NoSuchElementException
+NoSuchElementException
+NoSuchElementException
+NoSuchElementException
+null null null null
+5
+1
+1
+b
+1
+[1, 3]
+c
+0
+[1, 2, 3]
+[3, 2, 1]

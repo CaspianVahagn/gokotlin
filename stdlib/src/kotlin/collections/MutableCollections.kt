@@ -227,7 +227,7 @@ public inline operator fun <E> MutableSet<E>.minusAssign(elements: Array<out E>)
 
 /** Sorts the list in place by [comparator], stably (`slices.SortStableFunc`, P-129). */
 @GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
-public fun <T> MutableList<T>.sortWith(comparator: Comparator<T>)
+public fun <T> MutableList<T>.sortWith(comparator: Comparator<in T>)
 
 // The in-place sorts of a MutableList (GK-012): the same Go calls as Array.sort (`slices.Sort`, `rt.SortInPlace` for a class with `compareTo`,
 // `rt.SortInPlace` for Double / Float: NaN last) and the stable `sortStableInPlace` of sortedBy / sortedWith (Transforms.kt).
@@ -303,6 +303,18 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
         val y = selector(b)
         if (x > y) -1 else if (x < y) 1 else 0
     }
+}
+
+/** As [sortBy] for a key that may be null (P-502): null is the smallest key. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortBy(crossinline selector: (T) -> K?) {
+    sortStableInPlace { a, b -> compareValues(selector(a), selector(b)) }
+}
+
+/** As [sortByDescending] for a key that may be null (P-502): null is the smallest key. */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossinline selector: (T) -> K?) {
+    sortStableInPlace { a, b -> compareValues(selector(b), selector(a)) }
 }
 
 // P-335 (MK-25): `addAll` of an array, a loop of `add` calls; it returns Unit, not Kotlin's Boolean. As in Kotlin there is one
