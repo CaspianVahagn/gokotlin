@@ -49,7 +49,7 @@ func main() {
 //line stringbuilder_char.kt:12:103
 	strutil.Insert(builder_1, 0, strconv.FormatBool(true))
 //line stringbuilder_char.kt:12:120
-	strutil.Insert(builder_1, 0, rt.ToString(any(nil)))
+	strutil.Insert(builder_1, 0, "null")
 //line stringbuilder_char.kt:12:5
 	fmt.Println(builder_1.String())
 	builder_2 := new(strings.Builder)

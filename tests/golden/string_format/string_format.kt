@@ -48,6 +48,7 @@ fun nulls(i: Int?, d: Double?, f: Float?, s: String?, c: Char?, b: Boolean?, a: 
 fun nullLiteral() {
     // a first argument `null` would be the Locale on the JVM
     println("%s|%d|%5d|%.2f|%5.1f|%b|%.2s|%E".format(1, null, null, null, null, null, null, null))
+    println("%x|%X|%5x|%05d|%08.2f".format(null as Int?, null as Int?, null as Long?, null as Int?, null as Double?))
 }
 
 fun texts(s: String, c: Char, code: Int, flag: Boolean, items: List<String>, p: Point) {

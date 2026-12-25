@@ -194,7 +194,7 @@ loop2:
 		panic(rt.NewAssertionError(rt.Ptr("expected:<"+rt.ToString(l)+"> but was:<"+rt.ToString(l)+">"), nil))
 	}
 //line go_struct_identity.kt:51:5
-	_t5 := rt.SliceIterable[*xml.Attr](append([]*xml.Attr{}, l...))
+	_t5 := append([]*xml.Attr{}, l...)
 //line go_struct_identity.kt:51:5
 	{
 //line go_struct_identity.kt:51:5
@@ -207,11 +207,7 @@ loop2:
 //line go_struct_identity.kt:51:5
 		a_1 := []*xml.Attr{}
 //line go_struct_identity.kt:51:5
-		_t6 := _t5.Iterator()
-//line go_struct_identity.kt:51:5
-		for _t6.HasNext() {
-//line go_struct_identity.kt:51:5
-			x_1 := _t6.Next()
+		for _, x_1 := range _t5 {
 //line go_struct_identity.kt:51:5
 			a_1 = append(a_1, x_1)
 		}

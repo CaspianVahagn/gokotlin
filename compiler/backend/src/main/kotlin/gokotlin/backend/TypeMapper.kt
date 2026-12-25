@@ -412,6 +412,9 @@ object TypeMapper {
         val fq = fqName(inner)
         if (fq != null && fq != "kotlin.text.StringBuilder") PRIMITIVES[fq]?.let { return GoType.Named(null, it) }
         if (isGoValueClass(inner)) return goClassType(inner)
+        // P-497: `Map.Entry?`, `IndexedValue?` (`m.maxByOrNull { it.value }`): the box of the Go struct
+        entryType(inner)?.let { return it }
+        indexedValueType(inner)?.let { return it }
         return if (isEnum(inner) || isValueClass(inner)) classType(inner) else null
     }
 
@@ -1022,7 +1025,7 @@ object TypeMapper {
     /** True for `kotlin.Pair` and `kotlin.Triple`, nullable or not. */
     fun isTuple(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in TUPLES
 
-    /** `Map.Entry<K, V>` is the Go struct value `rt.Entry[K, V]`, which the lambdas of `Map.filter` and `mapValues` receive; a nullable entry has no mapping. */
+    /** `Map.Entry<K, V>` is the Go struct value `rt.Entry[K, V]`, which the lambdas of `Map.filter` and `mapValues` receive; a nullable entry is the box `*rt.Entry[K, V]` ([boxedElem], P-497). */
     private fun entryType(type: IrType): GoType? {
         if (!isEntry(type) || type !is IrSimpleType || type.isMarkedNullable()) return null
         val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
@@ -1031,7 +1034,7 @@ object TypeMapper {
 
     fun isIndexedValue(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.collections.IndexedValue"
 
-    /** `IndexedValue<T>` is the Go struct value `rt.IndexedValue[T]` (P-129, Q435): what `xs.withIndex()` of a list yields; a nullable one has no mapping. */
+    /** `IndexedValue<T>` is the Go struct value `rt.IndexedValue[T]` (P-129, Q435): what `xs.withIndex()` of a list yields; a nullable one is the box ([boxedElem], P-497). */
     private fun indexedValueType(type: IrType): GoType? {
         if (!isIndexedValue(type) || type !is IrSimpleType) return null
         val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }

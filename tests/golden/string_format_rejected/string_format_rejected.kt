@@ -11,7 +11,6 @@ fun main() {
     println("%d".format(1.5))
     println("%d".format(1u))
     println("%.2f".format(n))
-    println("%x".format(null as Int?))
     println("%c".format(name))
     println("%b".format(n))
     println("%g".format(1.0))
@@ -33,3 +32,5 @@ fun main() {
     val g: (String) -> String = "%s"::format
     println(g)
 }
+
+fun hex(n: Int?) = "%x".format(n)

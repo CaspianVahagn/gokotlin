@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
@@ -99,7 +100,7 @@ private class Row(val name: String, val kind: FusionKind, val receivers: Set<Rec
 private val L = setOf(Recv.LIST)
 private val LSP = setOf(Recv.LIST, Recv.SET, Recv.PROGRESSION)
 
-/** The stages, terminals and their receivers. A new transform of the stdlib is one row here and one case in [Fusion.stage] / [Fusion.step]. */
+/** The stages, terminals and their receivers; a function declared for `Iterable` is fused for every receiver here (P-497). A new transform of the stdlib is one row here and one case in [Fusion.stage] / [Fusion.step]. */
 private val TABLE: List<Row> = listOf(
     Row("filter", FusionKind.FILTER, LSP, 1, 1), Row("filterNot", FusionKind.FILTER_NOT, L, 1, 1),
     Row("filterNotNull", FusionKind.FILTER_NOT_NULL, setOf(Recv.LIST, Recv.ARRAY), 0, 0), Row("filterIsInstance", FusionKind.FILTER_IS_INSTANCE, L, 0, 0),
@@ -199,15 +200,19 @@ private fun classify(call: IrCall): Op? {
     if (f.parameters.any { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.Context }) return null
     val ext = f.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
     if (ext < 0) return null
-    val recv = when (f.parameters[ext].type.classOrNull?.owner?.kotlinFqName?.asString()) {
-        "kotlin.collections.List" -> Recv.LIST
-        "kotlin.collections.Set" -> Recv.SET
+    val declared = f.parameters[ext].type
+    // P-497: one body for every collection (`Iterable<T>.map`, `C.onEach` of a `C : Iterable<T>`): what the loop walks is decided by the static type of the receiver of this call
+    val generic = declared.classOrNull?.owner?.kotlinFqName?.asString().let { it == "kotlin.collections.Iterable" || it == "kotlin.collections.Collection" } ||
+        (declared.classifierOrNull as? IrTypeParameterSymbol)?.owner?.superTypes?.any { it.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Iterable" } == true
+    val recv = when ((if (generic) call.arguments[ext]?.type else declared)?.classOrNull?.owner?.kotlinFqName?.asString()) {
+        "kotlin.collections.List", "kotlin.collections.MutableList", "kotlin.enums.EnumEntries" -> Recv.LIST
+        "kotlin.collections.Set", "kotlin.collections.MutableSet" -> Recv.SET
         "kotlin.Array" -> Recv.ARRAY
-        "kotlin.ranges.IntProgression" -> Recv.PROGRESSION
+        "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression" -> Recv.PROGRESSION
         else -> return null
     }
     val regular = f.parameters.indices.filter { f.parameters[it].kind == IrParameterKind.Regular }
-    val row = TABLE.firstOrNull { it.name == name && recv in it.receivers && it.params == regular.size } ?: return null
+    val row = TABLE.firstOrNull { it.name == name && (recv in it.receivers || generic && Recv.LIST in it.receivers) && it.params == regular.size } ?: return null
     if (call.arguments[ext] == null) return null
     val args = regular.map { call.arguments[it] }
     val lambda = if (row.lambdaArity > 0) {

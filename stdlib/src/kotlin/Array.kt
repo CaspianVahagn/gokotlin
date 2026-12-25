@@ -689,7 +689,15 @@ public fun List<Byte>.decodeToString(): String
 
 /** The bytes of the list as an array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Byte>.toByteArray(): ByteArray
+public fun Collection<Byte>.toByteArray(): ByteArray
+
+/** The list, which nothing else holds, as an array: both are the same Go slice (P-497). */
+@GoIntrinsic("\$0")
+@PublishedApi
+internal fun <T, A> List<T>.asOwnArray(): A
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Byte>.toByteArray(): ByteArray = toList().asOwnArray()
 
 // ------------------------------------------------------------ the rest of the array API (P-22, Q199)
 // `copyOf(newSize)` of an `Array<T>` is an `Array<T?>`; `sort` / `sorted` use `slices.Sort` for a Go ordered element and `rt.Compare` otherwise (Double / Float: NaN last, as Kotlin);
@@ -720,7 +728,10 @@ public inline fun <T> Array<T>.copyInto(destination: Array<T>, destinationOffset
 
 /** The elements of the list as a new array. */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun <T> List<T>.toTypedArray(): Array<T>
+public fun <T> Collection<T>.toTypedArray(): Array<T>
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun <T> Set<T>.toTypedArray(): Array<T> = toList().asOwnArray()
 
 public inline fun Array<Int>.sum(): Int {
     var total = 0
@@ -749,7 +760,10 @@ public fun BooleanArray.asList(): List<Boolean>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Boolean>.toBooleanArray(): BooleanArray
+public fun Collection<Boolean>.toBooleanArray(): BooleanArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Boolean>.toBooleanArray(): BooleanArray = toList().asOwnArray()
 
 public inline fun CharArray.copyInto(destination: CharArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): CharArray =
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
@@ -760,7 +774,10 @@ public fun CharArray.asList(): List<Char>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Char>.toCharArray(): CharArray
+public fun Collection<Char>.toCharArray(): CharArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Char>.toCharArray(): CharArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("slices.Sort(\$0)", statement = true)
@@ -800,7 +817,10 @@ public fun ShortArray.asList(): List<Short>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Short>.toShortArray(): ShortArray
+public fun Collection<Short>.toShortArray(): ShortArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Short>.toShortArray(): ShortArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("slices.Sort(\$0)", statement = true)
@@ -825,7 +845,10 @@ public fun IntArray.asList(): List<Int>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Int>.toIntArray(): IntArray
+public fun Collection<Int>.toIntArray(): IntArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Int>.toIntArray(): IntArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("slices.Sort(\$0)", statement = true)
@@ -850,7 +873,10 @@ public fun LongArray.asList(): List<Long>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Long>.toLongArray(): LongArray
+public fun Collection<Long>.toLongArray(): LongArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Long>.toLongArray(): LongArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("slices.Sort(\$0)", statement = true)
@@ -875,7 +901,10 @@ public fun FloatArray.asList(): List<Float>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Float>.toFloatArray(): FloatArray
+public fun Collection<Float>.toFloatArray(): FloatArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Float>.toFloatArray(): FloatArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortInPlace(\$0)", statement = true)
@@ -900,7 +929,10 @@ public fun DoubleArray.asList(): List<Double>
 
 /** The elements of the list as a new array (a copy). */
 @GoIntrinsic("append(\$R{}, \$0...)")
-public fun List<Double>.toDoubleArray(): DoubleArray
+public fun Collection<Double>.toDoubleArray(): DoubleArray
+
+/** The elements of the set, in the order of a walk (P-497). */
+public inline fun Set<Double>.toDoubleArray(): DoubleArray = toList().asOwnArray()
 
 /** Sorts the array in place. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortInPlace(\$0)", statement = true)

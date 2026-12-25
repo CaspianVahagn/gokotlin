@@ -317,7 +317,7 @@ func main() {
 //line collection_equality_types.kt:111:75
 		if rt.Equals(it, la) {
 //line collection_equality_types.kt:111:75
-			total += 1
+			total++
 		}
 	}
 //line collection_equality_types.kt:111:5

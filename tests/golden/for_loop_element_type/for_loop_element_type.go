@@ -68,7 +68,7 @@ func main() {
 //line for_loop_element_type.kt:12:55
 	fmt.Println(rt.ToString(r))
 //line for_loop_element_type.kt:12:87
-	_t3 := rt.SliceIterable[*int]([]*int{rt.Ptr(3)})
+	_t3 := []*int{rt.Ptr(3)}
 //line for_loop_element_type.kt:12:87
 	r_1 := []*int{}
 //line for_loop_element_type.kt:12:87
@@ -79,11 +79,7 @@ func main() {
 		r_1 = append(r_1, x_2)
 	}
 //line for_loop_element_type.kt:12:87
-	_t5 := _t3.Iterator()
-//line for_loop_element_type.kt:12:87
-	for _t5.HasNext() {
-//line for_loop_element_type.kt:12:87
-		x_3 := _t5.Next()
+	for _, x_3 := range _t3 {
 //line for_loop_element_type.kt:12:87
 		r_1 = append(r_1, x_3)
 	}

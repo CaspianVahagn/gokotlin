@@ -544,7 +544,7 @@ loop3:
 //line nullable_object.kt:31:74
 		if it == nil {
 //line nullable_object.kt:31:74
-			total += 1
+			total++
 		}
 	}
 //line nullable_object.kt:31:63

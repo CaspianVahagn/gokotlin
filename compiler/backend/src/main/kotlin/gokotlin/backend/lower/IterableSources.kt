@@ -1,0 +1,195 @@
+package gokotlin.backend.lower
+
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
+import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.SimpleTypeNullability
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.properties
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+
+/**
+ * P-497 (ADR-0064): the stdlib has one body per collection function, an inline `for` over an `Iterable<T>`. What the loop walks is decided by the static type of the argument once the
+ * body is inlined: [ReturnableBlocks] gives the receiver variable that type ([narrowed]) or puts a range or a view of a map in the place of the parameter ([isRange], [isView]), and
+ * [ForLoopsLowering] makes the Go loop of it: `range` over a slice or a Go map, a counting loop, `Iterator()` / `HasNext()` / `Next()` only for a value of the type `Iterable`.
+ */
+internal object IterableSources {
+    private const val COLLECTIONS = "kotlin.collections."
+    private val ITERABLES = setOf("Iterable", "MutableIterable").map { COLLECTIONS + it }.toSet()
+    private val COLLECTION = setOf("Collection", "MutableCollection").map { COLLECTIONS + it }.toSet()
+    /** `Color.entries` is a list (a slice) as well. */
+    private val LISTS = setOf("List", "MutableList").map { COLLECTIONS + it }.toSet() + "kotlin.enums.EnumEntries"
+    private val SETS = setOf("Set", "MutableSet").map { COLLECTIONS + it }.toSet()
+    private val MAPS = setOf("Map", "MutableMap").map { COLLECTIONS + it }.toSet()
+    private val RANGES = listOf("Int", "Long", "Char", "UInt", "ULong").flatMap { listOf("kotlin.ranges.${it}Range", "kotlin.ranges.${it}Progression") }.toSet()
+    /** The ranges whose elements `rt.RangeCap` counts. */
+    private val COUNTED = listOf("Int", "Long").flatMap { listOf("kotlin.ranges.${it}Range", "kotlin.ranges.${it}Progression") }.toSet()
+    private val VIEWS = setOf("<get-keys>", "<get-values>", "<get-entries>")
+
+    fun isRange(t: IrType): Boolean = t.fq() in RANGES
+
+    fun isSetType(t: IrType): Boolean = t.fq() in SETS
+
+    /**
+     * The type that a parameter of the declared type [declared] takes from its argument of the type [given]: a list, a set or a `Collection` given to an `Iterable`, a set given to a
+     * `Collection` (which is a Go slice otherwise). A type parameter (`C : List<T>`) is its bound. Null when the parameter keeps its own type.
+     */
+    fun narrowed(declared: IrType, argument: IrType): IrType? {
+        val d = declared.fq() ?: return null
+        val given = bound(argument) ?: return null
+        val g = given.fq() ?: return null
+        if (given.isMarkedNullable() && !declared.isMarkedNullable()) return null
+        val narrower = d in ITERABLES && (g in LISTS || g in SETS || g in COLLECTION) || d in COLLECTION && g in SETS
+        return if (narrower) given else null
+    }
+
+    private fun bound(t: IrType): IrType? {
+        var type = t
+        repeat(8) {
+            val parameter = (type.classifierOrNull as? IrTypeParameterSymbol)?.owner ?: return when {
+                t.isMarkedNullable() -> type.makeNullable()
+                t !== type && (t as? IrSimpleType)?.nullability == SimpleTypeNullability.DEFINITELY_NOT_NULL -> type.makeNotNull() // `C & Any`
+                else -> type
+            }
+            type = parameter.superTypes.firstOrNull { s -> s.fq().let { it in LISTS || it in SETS } || s.classifierOrNull is IrTypeParameterSymbol } ?: return null
+        }
+        return null
+    }
+
+    /** A read that was put in the place of an `Iterable` parameter keeps the type of the parameter; the variable says what it is (`xs` of a default argument `n: Int = xs.count { }`). */
+    fun retypeRead(e: IrExpression) {
+        if (e is IrGetValue) narrowed(e.type, e.symbol.owner.type)?.let { e.type = it }
+    }
+
+    /** The element type of a list, a set, a `Collection` or an `Iterable`; null for any other type. */
+    fun elementType(t: IrType): IrType? {
+        val fq = t.fq() ?: return null
+        if (fq !in ITERABLES && fq !in COLLECTION && fq !in LISTS && fq !in SETS) return null
+        return ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type
+    }
+
+    /** The map that [e] is a view of (`m.keys`, `m.values`, `m.entries` of a Kotlin map); null for any other expression. */
+    fun mapOfView(e: IrExpression): IrExpression? {
+        val c = e as? IrCall ?: return null
+        if (c.arguments.size != 1 || c.symbol.owner.name.asString() !in VIEWS) return null
+        return c.arguments[0]?.takeIf { it.type.fq() in MAPS }
+    }
+
+    /** The receiver of [e] when it is the call `x.withIndex()` of an `Iterable` (the one of a list makes a list, the one of an array is only a `for` source); null otherwise. */
+    fun indexed(e: IrExpression): IrExpression? {
+        val c = e as? IrCall ?: return null
+        val f = c.symbol.owner
+        if (f.name.asString() != "withIndex" || c.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections") return null
+        return c.arguments[0].takeIf { f.parameters[0].type.fq() in ITERABLES }
+    }
+
+    /** An expression that a loop walks without making it: the view of a map, or `withIndex()` of an `Iterable`. */
+    fun isView(e: IrExpression): Boolean = mapOfView(e) != null || indexed(e) != null
+
+    /** `sizeHint(source)` of the stdlib: the number of elements when it is known without a walk. */
+    fun isSizeHint(c: IrCall): Boolean = c.symbol.owner.let { it.name.asString() == "sizeHint" && (it.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.ranges" }
+
+    /** True when every read of [s] in [stmts] is the source of a `for` loop or of a size hint (itself, or inside a view that is one). */
+    fun onlyWalked(stmts: List<IrStatement>, s: IrValueSymbol): Boolean {
+        var ok = true
+        for (st in stmts) st.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (ok) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == s) ok = false }
+            override fun visitCall(expression: IrCall) {
+                if ((expression.origin == IrStatementOrigin.FOR_LOOP_ITERATOR || isSizeHint(expression)) && root(expression.arguments.getOrNull(0))?.symbol == s) return
+                super.visitCall(expression)
+            }
+        }, null)
+        return ok
+    }
+
+    /** How many times [stmts] use [s], but for its size hint (made before the first walk); a use inside a function or a loop counts twice, as it may run again. */
+    fun uses(stmts: List<IrStatement>, s: IrValueSymbol): Int {
+        var n = 0
+        for (st in stmts) st.accept(object : IrVisitorVoid() {
+            private var again = false
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitFunction(declaration: IrFunction) = nested { super.visitFunction(declaration) }
+            override fun visitLoop(loop: org.jetbrains.kotlin.ir.expressions.IrLoop) = nested { super.visitLoop(loop) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == s) n += if (again) 2 else 1 }
+            override fun visitCall(expression: IrCall) { if (!isSizeHint(expression)) super.visitCall(expression) }
+            private fun nested(f: () -> Unit) {
+                val saved = again
+                again = true
+                try { f() } finally { again = saved }
+            }
+        }, null)
+        return n
+    }
+
+    /** The variable that [e] reads, also through the views `m.keys`, `m.values`, `m.entries` and `withIndex()`. */
+    private fun root(e: IrExpression?): IrGetValue? = when (e) {
+        is IrGetValue -> e
+        is IrTypeOperatorCall -> null
+        is IrCall -> root(mapOfView(e) ?: indexed(e))
+        else -> null
+    }
+
+    /**
+     * Replaces the marker `sizeHint(source)` of the stdlib (the room that `map`, `toList`, ... reserve for their result) once the source is known: `xs.size` of a list, a set or a
+     * `Collection`, the size of the map behind a view. The hint of a range stays for [ForLoopsLowering], which counts it. A value of the type `Iterable` has no size without a walk: the
+     * `ensureCapacity` around the hint goes.
+     */
+    class SizeHints : IrElementTransformerVoid() {
+        override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+            expression.statements.removeAll { st -> unknown(st) }
+            return super.visitContainerExpression(expression)
+        }
+
+        override fun visitBlockBody(body: org.jetbrains.kotlin.ir.expressions.IrBlockBody): org.jetbrains.kotlin.ir.expressions.IrBody {
+            body.statements.removeAll { st -> unknown(st) }
+            return super.visitBlockBody(body)
+        }
+
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            if (!isSizeHint(expression)) return expression
+            return expression.arguments[0]?.let { size(it, expression) } ?: expression
+        }
+
+        private fun unknown(st: IrStatement): Boolean {
+            val c = (if (st is IrTypeOperatorCall) st.argument else st) as? IrCall ?: return false
+            if (c.symbol.owner.name.asString() != "ensureCapacity") return false
+            val hint = (c.arguments.getOrNull(1) as? IrCall)?.takeIf(::isSizeHint) ?: return false
+            val source = source(hint.arguments[0] ?: return false)
+            return source.type.fq() !in COUNTED && size(source, hint) == null
+        }
+
+        private fun source(e: IrExpression): IrExpression = (indexed(e)?.let(::source) ?: e).also(::retypeRead)
+
+        private fun size(e: IrExpression, at: IrCall): IrExpression? {
+            val counted = source(e).let { mapOfView(it) ?: it }
+            val fq = counted.type.fq()
+            if (fq !in LISTS && fq !in SETS && fq !in COLLECTION && fq !in MAPS) return null
+            val getter = counted.type.classOrNull?.owner?.properties?.firstOrNull { it.name.asString() == "size" }?.getter ?: return null
+            val call = IrCallImpl(at.startOffset, at.endOffset, at.type, getter.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)
+            call.arguments[0] = counted.deepCopyWithSymbols()
+            return call
+        }
+    }
+}

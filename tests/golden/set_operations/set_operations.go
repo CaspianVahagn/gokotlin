@@ -53,83 +53,56 @@ func main() {
 	}
 //line set_operations.kt:11:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_3)))
-	var _t1 bool
+	found := false
 //line set_operations.kt:12:17
-loop:
+	for it := range set {
 //line set_operations.kt:12:17
-	for {
+		if strings.HasPrefix(it, "k") {
 //line set_operations.kt:12:17
-		for it := range set {
+			found = true
 //line set_operations.kt:12:17
-			if strings.HasPrefix(it, "k") {
-//line set_operations.kt:12:17
-				_t1 = true
-//line set_operations.kt:12:17
-				break loop
-			}
+			break
 		}
-//line set_operations.kt:12:17
-		_t1 = false
-//line set_operations.kt:12:17
-		break
 	}
 //line set_operations.kt:12:5
-	fmt.Println(_t1)
-	var _t2 bool
+	fmt.Println(found)
+	holds := true
 //line set_operations.kt:13:17
-loop2:
+	for it := range set {
 //line set_operations.kt:13:17
-	for {
+		if len(it) <= 3 {
 //line set_operations.kt:13:17
-		for it := range set {
+			holds = false
 //line set_operations.kt:13:17
-			if len(it) <= 3 {
-//line set_operations.kt:13:17
-				_t2 = false
-//line set_operations.kt:13:17
-				break loop2
-			}
+			break
 		}
-//line set_operations.kt:13:17
-		_t2 = true
-//line set_operations.kt:13:17
-		break
 	}
 //line set_operations.kt:13:5
-	fmt.Println(_t2)
-	var _t3 bool
+	fmt.Println(holds)
+	found_1 := false
 //line set_operations.kt:14:17
-loop3:
+	for it := range set {
 //line set_operations.kt:14:17
-	for {
+		if len(it) == 0 {
 //line set_operations.kt:14:17
-		for it := range set {
+			found_1 = true
 //line set_operations.kt:14:17
-			if len(it) == 0 {
-//line set_operations.kt:14:17
-				_t3 = false
-//line set_operations.kt:14:17
-				break loop3
-			}
+			break
 		}
-//line set_operations.kt:14:17
-		_t3 = true
-//line set_operations.kt:14:17
-		break
 	}
 //line set_operations.kt:14:5
-	fmt.Println(_t3)
-	n := 0
+	fmt.Println(!found_1)
+	total_1 := 0
 //line set_operations.kt:15:17
 	for it := range set {
 //line set_operations.kt:15:17
 		if strings.Contains(it, "p") {
 //line set_operations.kt:15:17
-			n++
+			total_1++
 		}
 	}
 //line set_operations.kt:15:5
-	fmt.Println(n)
+	fmt.Println(total_1)
 	fmt.Println(len(set))
 	total := 0
 	for it := range set {
@@ -158,11 +131,11 @@ loop3:
 	}
 //line set_operations.kt:22:5
 	fmt.Println(rt.ToString(result_5))
-	_t4 := []int{}
+	_t1 := []int{}
 //line set_operations.kt:23:30
 	result_6 := map[int]struct{}{}
 //line set_operations.kt:23:30
-	for _, element := range _t4 {
+	for _, element := range _t1 {
 //line set_operations.kt:23:30
 		result_6[element] = struct{}{}
 	}
@@ -183,11 +156,11 @@ loop3:
 	}
 //line set_operations.kt:28:5
 	fmt.Println(rt.ToString(rt.SortedDescendingOrdered(result_7)))
-	_t5 := []int{1, 2, 2, 3, 3, 3}
+	_t2 := []int{1, 2, 2, 3, 3, 3}
 //line set_operations.kt:29:38
 	result_8 := map[int]struct{}{}
 //line set_operations.kt:29:38
-	for _, element := range _t5 {
+	for _, element := range _t2 {
 //line set_operations.kt:29:38
 		result_8[element] = struct{}{}
 	}

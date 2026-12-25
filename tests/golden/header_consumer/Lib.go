@@ -609,7 +609,7 @@ func CountIf(xs []int, c Check) int {
 //line ../Lib.kt:112:48
 		if c.Test(it) {
 //line ../Lib.kt:112:48
-			total += 1
+			total++
 		}
 	}
 //line ../Lib.kt:112:68

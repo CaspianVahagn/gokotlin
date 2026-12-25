@@ -17,14 +17,6 @@ public fun panicEmptyCollection(message: String): Nothing
 @GoIntrinsic("panic(`github.com/CaspianVahagn/gokotlin/rt`.NewUnsupportedOperationException(`github.com/CaspianVahagn/gokotlin/rt`.Ptr(\$0), nil))")
 public fun panicUnsupportedOperation(message: String): Nothing
 
-public inline fun <T, R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): R {
-    var accumulator = initial
-    for (element in this) {
-        accumulator = operation(accumulator, element)
-    }
-    return accumulator
-}
-
 /** Fails on an empty list (Kotlin: `UnsupportedOperationException`, S4-08). */
 public inline fun <S, T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
     if (isEmpty()) {
@@ -37,71 +29,12 @@ public inline fun <S, T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
     return accumulator
 }
 
-public inline fun <T> List<T>.any(): Boolean = size > 0
-
-public inline fun <T> List<T>.any(predicate: (T) -> Boolean): Boolean {
-    var found = false
-    for (element in this) {
-        if (predicate(element)) {
-            found = true
-            break
-        }
-    }
-    return found
-}
-
-public inline fun <T> List<T>.none(): Boolean = size == 0
-
-public inline fun <T> List<T>.none(predicate: (T) -> Boolean): Boolean {
-    var found = false
-    for (element in this) {
-        if (predicate(element)) {
-            found = true
-            break
-        }
-    }
-    return !found
-}
-
-public inline fun <T> List<T>.all(predicate: (T) -> Boolean): Boolean {
-    var holds = true
-    for (element in this) {
-        if (!predicate(element)) {
-            holds = false
-            break
-        }
-    }
-    return holds
-}
-
-public inline fun <T> List<T>.count(): Int = size
-
-public inline fun <T> List<T>.count(predicate: (T) -> Boolean): Int {
-    var total = 0
-    for (element in this) {
-        if (predicate(element)) {
-            total += 1
-        }
-    }
-    return total
-}
-
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
 public inline fun <T> List<T>.first(): T {
     if (isEmpty()) {
         panicEmptyCollection("List is empty.")
     }
     return this[0]
-}
-
-/** The first element for which [predicate] holds; the scan stops there. Fails when there is none (S4-02). */
-public inline fun <T> List<T>.first(predicate: (T) -> Boolean): T {
-    for (element in this) {
-        if (predicate(element)) {
-            return element
-        }
-    }
-    panicEmptyCollection("Collection contains no element matching the predicate.")
 }
 
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
@@ -479,25 +412,6 @@ public inline fun <T> List<T>.firstOrNull(): T? {
     return this[0]
 }
 
-/** The first element for which [predicate] holds, or `null`; the scan stops there. */
-public inline fun <T> List<T>.firstOrNull(predicate: (T) -> Boolean): T? {
-    for (element in this) {
-        if (predicate(element)) {
-            return element
-        }
-    }
-    return null
-}
-
-public inline fun <T> List<T>.find(predicate: (T) -> Boolean): T? {
-    for (element in this) {
-        if (predicate(element)) {
-            return element
-        }
-    }
-    return null
-}
-
 public inline fun <T> List<T>.lastOrNull(): T? {
     if (isEmpty()) {
         return null
@@ -589,84 +503,6 @@ public inline fun <S, T : S> List<T>.reduceOrNull(operation: (acc: S, T) -> S): 
 
 // `sum` and `average` by element type: the sum of `Int` is an `Int` (wraps as Int arithmetic does), `Long` a `Long`, `Double` a `Double`.
 
-public inline fun List<Int>.sum(): Int {
-    var total = 0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-public inline fun List<Long>.sum(): Long {
-    var total = 0L
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-public inline fun List<Double>.sum(): Double {
-    var total = 0.0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
-public inline fun Collection<Int>.sum(): Int {
-    var total = 0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a set (P-335, a Go map: the walk is over the keys). */
-public inline fun Set<Int>.sum(): Int {
-    var total = 0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
-public inline fun Collection<Long>.sum(): Long {
-    var total = 0L
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a set (P-335, a Go map: the walk is over the keys). */
-public inline fun Set<Long>.sum(): Long {
-    var total = 0L
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a `Collection` (P-335); a list takes the `List` form above. */
-public inline fun Collection<Double>.sum(): Double {
-    var total = 0.0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
-/** The sum of a set (P-335, a Go map: the walk is over the keys). */
-public inline fun Set<Double>.sum(): Double {
-    var total = 0.0
-    for (element in this) {
-        total += element
-    }
-    return total
-}
-
 /** The mean as a `Double`; the mean of an empty list is `0.0 / 0.0`, which is NaN in Go and in Kotlin. */
 public inline fun List<Int>.average(): Double {
     var total = 0.0
@@ -690,32 +526,4 @@ public inline fun List<Double>.average(): Double {
         total += element
     }
     return total / size.toDouble()
-}
-
-// `sumOf` has an `Int`, a `Long` and a `Double` overload; the type of the lambda's result picks one (`@OverloadResolutionByLambdaReturnType`, Q78).
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> List<T>.sumOf(selector: (T) -> Int): Int {
-    var total = 0
-    for (element in this) {
-        total += selector(element)
-    }
-    return total
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> List<T>.sumOf(selector: (T) -> Long): Long {
-    var total = 0L
-    for (element in this) {
-        total += selector(element)
-    }
-    return total
-}
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> List<T>.sumOf(selector: (T) -> Double): Double {
-    var total = 0.0
-    for (element in this) {
-        total += selector(element)
-    }
-    return total
 }

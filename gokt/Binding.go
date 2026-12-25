@@ -4021,36 +4021,34 @@ func (g *GoBinder) replacedContent(dir string) string {
 //line ../../../src/main/kotlin/Binding.kt:1018:9
 	lines := map[string]string{}
 	g.walkReplaced(dir, dir, &[]string{}, lines)
-	_t1 := rt.Keys(lines)
-//line ../../../src/main/kotlin/Binding.kt:1020:31
-	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line ../../../src/main/kotlin/Binding.kt:1020:66
 		return rt.CompareStrings(a, b)
 	})
 //line ../../../src/main/kotlin/Binding.kt:1020:31
-	result := make([]string, 0, len(_t1))
+	result := make([]string, 0, len(lines))
 //line ../../../src/main/kotlin/Binding.kt:1020:31
-	for element := range _t1 {
+	for element := range lines {
 //line ../../../src/main/kotlin/Binding.kt:1020:31
 		result = append(result, element)
 	}
 //line ../../../src/main/kotlin/Binding.kt:1020:31
-	slices.SortStableFunc(result, _t2.Compare)
+	slices.SortStableFunc(result, _t1.Compare)
 //line ../../../src/main/kotlin/Binding.kt:1020:69
 	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/Binding.kt:1020:69
-	_t3 := len(result)
+	_t2 := len(result)
 //line ../../../src/main/kotlin/Binding.kt:1020:69
-	for i := 0; i < _t3; i++ {
+	for i := 0; i < _t2; i++ {
 //line ../../../src/main/kotlin/Binding.kt:1020:69
 		if i > 0 {
 //line ../../../src/main/kotlin/Binding.kt:1020:69
 			joined.WriteString("\n")
 		}
 //line ../../../src/main/kotlin/Binding.kt:1020:69
-		_t4 := result[i]
+		_t3 := result[i]
 //line ../../../src/main/kotlin/Binding.kt:1020:69
-		joined.WriteString(_t4 + " " + rt.StrString(rt.Lookup(lines, _t4)))
+		joined.WriteString(_t3 + " " + rt.StrString(rt.Lookup(lines, _t3)))
 	}
 //line ../../../src/main/kotlin/Binding.kt:1020:9
 	text := joined.String()

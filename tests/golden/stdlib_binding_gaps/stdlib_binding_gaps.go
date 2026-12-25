@@ -155,141 +155,133 @@ func main() {
 //line stdlib_binding_gaps.kt:49:5
 	fmt.Println(rt.ToString(result_9))
 	m := map[string]int{"b": 2, "c": 1, "a": 3}
-	_t6 := rt.Keys(m)
-//line stdlib_binding_gaps.kt:51:20
-	_t7 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t6 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_binding_gaps.kt:51:55
 		return rt.CompareStrings(b, a)
 	})
 //line stdlib_binding_gaps.kt:51:20
-	result_10 := make([]string, 0, len(_t6))
+	result_10 := make([]string, 0, len(m))
 //line stdlib_binding_gaps.kt:51:20
-	for element := range _t6 {
+	for element := range m {
 //line stdlib_binding_gaps.kt:51:20
 		result_10 = append(result_10, element)
 	}
 //line stdlib_binding_gaps.kt:51:20
-	slices.SortStableFunc(result_10, _t7.Compare)
+	slices.SortStableFunc(result_10, _t6.Compare)
 //line stdlib_binding_gaps.kt:51:5
 	fmt.Println(rt.ToString(result_10))
-	_t8 := rt.SliceIterable[int](rt.Values(m))
-//line stdlib_binding_gaps.kt:52:22
-	_t9 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t7 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_binding_gaps.kt:52:48
 		return a - b
 	})
 //line stdlib_binding_gaps.kt:52:22
-	result_11 := []int{}
+	result_11 := make([]int, 0, len(m))
 //line stdlib_binding_gaps.kt:52:22
-	_t10 := _t8.Iterator()
-//line stdlib_binding_gaps.kt:52:22
-	for _t10.HasNext() {
-//line stdlib_binding_gaps.kt:52:22
-		element := _t10.Next()
+	for _, element := range m {
 //line stdlib_binding_gaps.kt:52:22
 		result_11 = append(result_11, element)
 	}
 //line stdlib_binding_gaps.kt:52:22
-	slices.SortStableFunc(result_11, _t9.Compare)
+	slices.SortStableFunc(result_11, _t7.Compare)
 //line stdlib_binding_gaps.kt:52:5
 	fmt.Println(rt.ToString(result_11))
-	var _t11 rt.Iterable[int] = NewDown(4)
+	var _t8 rt.Iterable[int] = NewDown(4)
 //line stdlib_binding_gaps.kt:53:21
-	_t12 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t9 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_binding_gaps.kt:53:47
 		return a - b
 	})
 //line stdlib_binding_gaps.kt:53:21
 	result_12 := []int{}
 //line stdlib_binding_gaps.kt:53:21
-	_t13 := _t11.Iterator()
+	_t10 := _t8.Iterator()
 //line stdlib_binding_gaps.kt:53:21
-	for _t13.HasNext() {
+	for _t10.HasNext() {
 //line stdlib_binding_gaps.kt:53:21
-		element := _t13.Next()
+		element := _t10.Next()
 //line stdlib_binding_gaps.kt:53:21
 		result_12 = append(result_12, element)
 	}
 //line stdlib_binding_gaps.kt:53:21
-	slices.SortStableFunc(result_12, _t12.Compare)
+	slices.SortStableFunc(result_12, _t9.Compare)
 //line stdlib_binding_gaps.kt:53:5
 	fmt.Println(rt.ToString(result_12))
 	words := rt.SliceIterable[string]([]string{"bb", "a", "ccc", "dd"})
-	_t14 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t11 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_binding_gaps.kt:55:30
 		return cmp.Compare(len(a), len(b))
 	})
 //line stdlib_binding_gaps.kt:55:19
 	result_13 := []string{}
 //line stdlib_binding_gaps.kt:55:19
-	_t15 := words.Iterator()
+	_t12 := words.Iterator()
 //line stdlib_binding_gaps.kt:55:19
-	for _t15.HasNext() {
+	for _t12.HasNext() {
 //line stdlib_binding_gaps.kt:55:19
-		element := _t15.Next()
+		element := _t12.Next()
 //line stdlib_binding_gaps.kt:55:19
 		result_13 = append(result_13, element)
 	}
 //line stdlib_binding_gaps.kt:55:19
-	slices.SortStableFunc(result_13, _t14.Compare)
+	slices.SortStableFunc(result_13, _t11.Compare)
 //line stdlib_binding_gaps.kt:55:5
 	fmt.Println(rt.ToString(result_13))
 	fmt.Println(rt.ToString(words))
 //line stdlib_binding_gaps.kt:58:29
-	_t16 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t13 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_binding_gaps.kt:58:55
 		return a - b
 	})
 //line stdlib_binding_gaps.kt:58:29
 	result_14 := append([]int{}, []int{3, 1, 2}...)
 //line stdlib_binding_gaps.kt:58:29
-	slices.SortStableFunc(result_14, _t16.Compare)
+	slices.SortStableFunc(result_14, _t13.Compare)
 //line stdlib_binding_gaps.kt:58:5
 	fmt.Println(rt.ToString(result_14))
 //line stdlib_binding_gaps.kt:61:28
-	_t17 := []string{"only"}
+	_t14 := []string{"only"}
 //line stdlib_binding_gaps.kt:61:28
-	if len(_t17) == 0 {
+	if len(_t14) == 0 {
 //line stdlib_binding_gaps.kt:61:28
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line stdlib_binding_gaps.kt:61:28
-	if len(_t17) > 1 {
+	if len(_t14) > 1 {
 //line stdlib_binding_gaps.kt:61:28
 		panic(rt.NewIllegalArgumentException(rt.Ptr("List has more than one element."), nil))
 	}
 //line stdlib_binding_gaps.kt:61:5
-	fmt.Println(_t17[0])
+	fmt.Println(_t14[0])
 	func() {
 //line stdlib_binding_gaps.kt:62:5
 		defer func() {
 //line stdlib_binding_gaps.kt:62:5
-			if _t18 := recover(); _t18 != nil {
+			if _t15 := recover(); _t15 != nil {
 //line stdlib_binding_gaps.kt:62:5
-				switch e := rt.ToThrowable(_t18).(type) {
+				switch e := rt.ToThrowable(_t15).(type) {
 				case rt.NoSuchElementException:
 //line stdlib_binding_gaps.kt:65:9
 					fmt.Println("NoSuchElementException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:62:5
-					panic(_t18)
+					panic(_t15)
 				}
 			}
 //line stdlib_binding_gaps.kt:62:5
 		}()
-		_t19 := []string{}
+		_t16 := []string{}
 //line stdlib_binding_gaps.kt:63:29
-		if len(_t19) == 0 {
+		if len(_t16) == 0 {
 //line stdlib_binding_gaps.kt:63:29
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line stdlib_binding_gaps.kt:63:29
-		if len(_t19) > 1 {
+		if len(_t16) > 1 {
 //line stdlib_binding_gaps.kt:63:29
 			panic(rt.NewIllegalArgumentException(rt.Ptr("List has more than one element."), nil))
 		}
 //line stdlib_binding_gaps.kt:63:29
-		_ = _t19[0]
+		_ = _t16[0]
 //line stdlib_binding_gaps.kt:62:5
 	}()
 //line stdlib_binding_gaps.kt:67:5
@@ -297,41 +289,41 @@ func main() {
 //line stdlib_binding_gaps.kt:67:5
 		defer func() {
 //line stdlib_binding_gaps.kt:67:5
-			if _t20 := recover(); _t20 != nil {
+			if _t17 := recover(); _t17 != nil {
 //line stdlib_binding_gaps.kt:67:5
-				switch e := rt.ToThrowable(_t20).(type) {
+				switch e := rt.ToThrowable(_t17).(type) {
 				case rt.IllegalArgumentException:
 //line stdlib_binding_gaps.kt:70:9
 					fmt.Println("IllegalArgumentException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:67:5
-					panic(_t20)
+					panic(_t17)
 				}
 			}
 //line stdlib_binding_gaps.kt:67:5
 		}()
-		_t21 := []int{1, 2}
+		_t18 := []int{1, 2}
 //line stdlib_binding_gaps.kt:68:22
-		if len(_t21) == 0 {
+		if len(_t18) == 0 {
 //line stdlib_binding_gaps.kt:68:22
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line stdlib_binding_gaps.kt:68:22
-		if len(_t21) > 1 {
+		if len(_t18) > 1 {
 //line stdlib_binding_gaps.kt:68:22
 			panic(rt.NewIllegalArgumentException(rt.Ptr("List has more than one element."), nil))
 		}
 //line stdlib_binding_gaps.kt:68:22
-		_ = _t21[0]
+		_ = _t18[0]
 //line stdlib_binding_gaps.kt:67:5
 	}()
 //line stdlib_binding_gaps.kt:72:5
 	xs := []int{1, 2, 3, 4}
 	index := -1
 //line stdlib_binding_gaps.kt:73:16
-	_t22 := len(xs)
+	_t19 := len(xs)
 //line stdlib_binding_gaps.kt:73:16
-	for i := 0; i < _t22; i++ {
+	for i := 0; i < _t19; i++ {
 //line stdlib_binding_gaps.kt:73:16
 		if xs[i] > 3 {
 //line stdlib_binding_gaps.kt:73:16
@@ -354,24 +346,24 @@ func main() {
 //line stdlib_binding_gaps.kt:74:5
 		defer func() {
 //line stdlib_binding_gaps.kt:74:5
-			if _t23 := recover(); _t23 != nil {
+			if _t20 := recover(); _t20 != nil {
 //line stdlib_binding_gaps.kt:74:5
-				switch e := rt.ToThrowable(_t23).(type) {
+				switch e := rt.ToThrowable(_t20).(type) {
 				case rt.NoSuchElementException:
 //line stdlib_binding_gaps.kt:77:9
 					fmt.Println("NoSuchElementException: " + rt.StrString(e.Message()))
 				default:
 //line stdlib_binding_gaps.kt:74:5
-					panic(_t23)
+					panic(_t20)
 				}
 			}
 //line stdlib_binding_gaps.kt:74:5
 		}()
 		index := -1
 //line stdlib_binding_gaps.kt:75:12
-		_t24 := len(xs)
+		_t21 := len(xs)
 //line stdlib_binding_gaps.kt:75:12
-		for i := 0; i < _t24; i++ {
+		for i := 0; i < _t21; i++ {
 //line stdlib_binding_gaps.kt:75:12
 			if xs[i] > 9 {
 //line stdlib_binding_gaps.kt:75:12
@@ -396,15 +388,15 @@ func main() {
 	seen := 0
 	defer func() {
 //line stdlib_binding_gaps.kt:80:5
-		if _t25 := recover(); _t25 != nil {
+		if _t22 := recover(); _t22 != nil {
 //line stdlib_binding_gaps.kt:80:5
-			switch e := rt.ToThrowable(_t25).(type) {
+			switch e := rt.ToThrowable(_t22).(type) {
 			case rt.IllegalArgumentException:
 //line stdlib_binding_gaps.kt:86:9
 				fmt.Println("IllegalArgumentException: " + rt.StrString(e.Message()) + " after " + strconv.Itoa(seen))
 			default:
 //line stdlib_binding_gaps.kt:80:5
-				panic(_t25)
+				panic(_t22)
 			}
 		}
 //line stdlib_binding_gaps.kt:80:5
@@ -413,14 +405,14 @@ func main() {
 	{
 		index := -1
 //line stdlib_binding_gaps.kt:81:12
-		_t26 := len(xs)
+		_t23 := len(xs)
 //line stdlib_binding_gaps.kt:81:12
-		for i := 0; i < _t26; i++ {
+		for i := 0; i < _t23; i++ {
 //line stdlib_binding_gaps.kt:81:12
-			_t27 := xs[i]
+			_t24 := xs[i]
 			seen++
 //line stdlib_binding_gaps.kt:81:12
-			if _t27%2 == 0 {
+			if _t24%2 == 0 {
 //line stdlib_binding_gaps.kt:81:12
 				if index >= 0 {
 //line stdlib_binding_gaps.kt:81:12

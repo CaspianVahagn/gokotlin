@@ -124,6 +124,22 @@ public interface MutableMap<K, V> : Map<K, V> {
 @GoIntrinsic("\$2", into = "\$0[\$1]")
 public operator fun <K, V> MutableMap<K, V>.set(key: K, value: V)
 
+/** `m.putAll(other)` (P-497): the entries of [from] win on a shared key. */
+public inline fun <K, V> MutableMap<K, V>.putAll(from: Map<out K, V>) {
+    for ((key, value) in from) {
+        this[key] = value
+    }
+}
+
+/** `m += k to v` on a `val` (P-497): `m[k] = v`. A `var` of a read-only map keeps `plus`. */
+public inline operator fun <K, V> MutableMap<K, V>.plusAssign(pair: Pair<K, V>) {
+    this[pair.first] = pair.second
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.plusAssign(map: Map<K, V>) {
+    putAll(map)
+}
+
 /** `list.remove(x)`: the first element equal to [element] by `==` (P-176). Written over `indexOf` / `removeAt`, no Go function exists. */
 public inline fun <E> MutableList<E>.remove(element: E): Boolean {
     val index = indexOf(element)
@@ -181,6 +197,13 @@ public inline operator fun <E> MutableList<E>.plusAssign(element: E) {
 
 public inline operator fun <E> MutableList<E>.plusAssign(elements: Collection<E>) {
     addAll(elements)
+}
+
+/** A `Set` is a Go map and no slice, so its elements are added one by one (P-497). */
+public inline operator fun <E> MutableList<E>.plusAssign(elements: Set<E>) {
+    for (x in elements) {
+        add(x)
+    }
 }
 
 public inline operator fun <E> MutableList<E>.minusAssign(element: E) {

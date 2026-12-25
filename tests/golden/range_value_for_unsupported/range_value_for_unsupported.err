@@ -1,1 +1,1 @@
-range_value_for_unsupported.kt:6:5: error: unsupported: for loop over kotlin.ranges.IntRange: a range kept in a variable (a range is never an object: write the range at the call, `(a..b).map { }`, or use `for (i in a..b)`; P-123)
+range_value_for_unsupported.kt:6:5: error: unsupported: for loop over kotlin.ranges.IntRange: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read; P-123, P-497)

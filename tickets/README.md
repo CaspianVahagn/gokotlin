@@ -667,7 +667,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-494 | `assertNull` of a nullable `Chan` does not compile (NG-022) | — | scout |
 | [x] | P-495 | **Silently wrong.** `1f / 3` of constants is a `Double` in an `Any` (`println`), `"abc".lastIndexOf("")` | — | scout |
 | [x] | P-496 | Go that does not compile: `Boolean` in `sorted` / `max`, `Nothing` in `runCatching`, `withIndex()` of a sequence; `MutableSet.addAll` result (**silently wrong**) | — | scout |
-| [ ] | P-497 | One set of collection functions for lists, sets, map views and ranges (`setOf(1).first()`, `map.keys.joinToString()`, `(1..5).fold`) | P-496 | major |
+| [x] | P-497 | One set of collection functions for lists, sets, map views and ranges (`setOf(1).first()`, `map.keys.joinToString()`, `(1..5).fold`) | P-496 | major |
 | [ ] | P-498 | Missing reading functions of `List` and `Sequence` (`elementAt`, `singleOrNull`, `zipWithNext`, `scan`, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, ...) | P-497 | scout |
 | [ ] | P-499 | Changing collections: `removeFirst`, `reverse`, `shuffle`, `putAll`, `map += pair`, `merge`, iterator `remove`, `ArrayDeque` (MQ-022) | P-497 | scout |
 | [ ] | P-500 | `String` functions: characters (`map`, `filter`, `getOrNull`, `firstOrNull`, `chunked`, ...), `ignoreCase`, `split(limit)`, ranges, `toBoolean`, `isNullOrEmpty` | P-497, P-516 | scout |

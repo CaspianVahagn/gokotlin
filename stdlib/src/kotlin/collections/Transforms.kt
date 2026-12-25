@@ -8,11 +8,9 @@ import gokotlin.internal.checkElementCount
 import gokotlin.internal.checkWindowSize
 import gokotlin.internal.getOrZero
 
-// Collection transforms (S2-04). Each operator is an ordinary Kotlin `inline` function over `List<T>` (a Go slice, ADR-0004): the
-// backend inlines it, every stage is a plain Go loop and no lambda or function call remains. Results are new lists (copy semantics,
-// also for `take` / `drop`). The type parameters are plain: `InlinePhase` makes the inliner substitute them (S3-23).
-// `zip`, `associate`, `partition` and `unzip` (S2-08) are at the end; `mapNotNull` / `filterNotNull` are at the end (S3-09); Set, array and Map.Entry
-// receivers are not provided yet (see docs/dialect.md#transforms-s2-04).
+// Collection transforms (S2-04) of a `List<T>` (a Go slice, ADR-0004) that use an index, the size or a Go call; the transforms that only walk are written once, for every
+// collection, in Iterables.kt (P-497, ADR-0064). Each operator is an ordinary Kotlin `inline` function: the backend inlines it, every stage is a plain Go loop and no lambda or
+// function call remains. Results are new lists (copy semantics, also for `take` / `drop`). The type parameters are plain: `InlinePhase` makes the inliner substitute them (S3-23).
 
 /** Reserves room for [additional] more elements without changing the length (`slices.Grow`), so a loop of `add`s does not regrow. */
 @GoIntrinsic("slices.Grow(\$0, \$1)", into = "\$0")
@@ -48,11 +46,10 @@ public fun List<Float>.sortedDescending(): List<Float>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortedKeysFunc(\$0)")
 public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
 
-public inline fun <T> List<T>.forEach(action: (T) -> Unit) {
-    for (element in this) {
-        action(element)
-    }
-}
+/** NaN last, as Kotlin. */
+public inline fun Set<Double>.sorted(): List<Double> = toList().sorted()
+
+public inline fun Set<Float>.sorted(): List<Float> = toList().sorted()
 
 public inline fun <T> List<T>.forEachIndexed(action: (index: Int, T) -> Unit) {
     for (index in 0 until size) {
@@ -60,120 +57,11 @@ public inline fun <T> List<T>.forEachIndexed(action: (index: Int, T) -> Unit) {
     }
 }
 
-public inline fun <T, R> List<T>.map(transform: (T) -> R): List<R> {
-    val result = mutableListOf<R>()
-    result.ensureCapacity(size)
-    for (element in this) {
-        result.add(transform(element))
-    }
-    return result
-}
-
 public inline fun <T, R> List<T>.mapIndexed(transform: (index: Int, T) -> R): List<R> {
     val result = mutableListOf<R>()
     result.ensureCapacity(size)
     for (index in 0 until size) {
         result.add(transform(index, this[index]))
-    }
-    return result
-}
-
-public inline fun <T> List<T>.filter(predicate: (T) -> Boolean): List<T> {
-    val result = mutableListOf<T>()
-    for (element in this) {
-        if (predicate(element)) {
-            result.add(element)
-        }
-    }
-    return result
-}
-
-public inline fun <T> List<T>.filterNot(predicate: (T) -> Boolean): List<T> {
-    val result = mutableListOf<T>()
-    for (element in this) {
-        if (!predicate(element)) {
-            result.add(element)
-        }
-    }
-    return result
-}
-
-/** P-142: the elements that are instances of [R], in order (a type test of each element, `x.(T)` in Go). */
-public inline fun <reified R> List<*>.filterIsInstance(): List<R> {
-    val result = mutableListOf<R>()
-    for (element in this) {
-        if (element is R) {
-            result.add(element)
-        }
-    }
-    return result
-}
-
-/** P-142: runs [action] on each element and returns the list itself (Kotlin's `onEach` of a collection). */
-public inline fun <T> List<T>.onEach(action: (T) -> Unit): List<T> {
-    for (element in this) {
-        action(element)
-    }
-    return this
-}
-
-/** `transform` returns a `List` (Kotlin: `Iterable`); the results are concatenated in order. */
-public inline fun <T, R> List<T>.flatMap(transform: (T) -> List<R>): List<R> {
-    val result = mutableListOf<R>()
-    for (element in this) {
-        for (inner in transform(element)) {
-            result.add(inner)
-        }
-    }
-    return result
-}
-
-public inline fun <E> List<List<E>>.flatten(): List<E> {
-    val result = mutableListOf<E>()
-    for (inner in this) {
-        for (element in inner) {
-            result.add(element)
-        }
-    }
-    return result
-}
-
-/** Groups keep the order of their first and later elements; the keys of the map are in Go's random map order (D14). */
-public inline fun <T, K> List<T>.groupBy(keySelector: (T) -> K): Map<K, List<T>> {
-    val groups = mutableMapOf<K, List<T>>()
-    for (element in this) {
-        val key = keySelector(element)
-        groups[key] = listWithAppended(groups.getOrZero(key), element)
-    }
-    return groups
-}
-
-/** The last element of each key wins, as in Kotlin. */
-public inline fun <T, K> List<T>.associateBy(keySelector: (T) -> K): Map<K, T> {
-    val result = mutableMapOf<K, T>()
-    for (element in this) {
-        result[keySelector(element)] = element
-    }
-    return result
-}
-
-/** The last element of each key wins, as in Kotlin. */
-public inline fun <T, V> List<T>.associateWith(valueSelector: (T) -> V): Map<T, V> {
-    val result = mutableMapOf<T, V>()
-    for (element in this) {
-        result[element] = valueSelector(element)
-    }
-    return result
-}
-
-public inline fun <T> List<T>.distinct(): List<T> {
-    val seen = mutableSetOf<T>()
-    val result = mutableListOf<T>()
-    for (element in this) {
-        if (!seen.contains(element)) {
-            seen.add(element)
-            result.add(element)
-        }
     }
     return result
 }
@@ -193,23 +81,6 @@ public fun <T> List<T>.sortStableInPlaceWith(comparator: Comparator<in T>)
 /** The elements ordered by [comparator] (P-114, Q468, P-121): a stable sort (`slices.SortStableFunc`) of a copy, so elements it calls equal keep their order and the receiver is unchanged. */
 public inline fun <T> List<T>.sortedWith(comparator: Comparator<in T>): List<T> {
     val result = cloneForSort()
-    result.sortStableInPlaceWith(comparator)
-    return result
-}
-
-/**
- * The elements of a set (`m.keys` too) ordered by [comparator] (P-258): a new list sorted stably. The set is a Go map, so elements the comparator calls equal come in the
- * random order of a Go map walk (D14); a comparator that tells every two elements apart gives a stable result.
- */
-public inline fun <T> Set<T>.sortedWith(comparator: Comparator<in T>): List<T> {
-    val result = toList()
-    result.sortStableInPlaceWith(comparator)
-    return result
-}
-
-/** As [List.sortedWith] for any other `Iterable` (`Map.values`, an `Iterable` value, a class that implements it; P-258): the elements in the order of the iteration, sorted stably. */
-public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<in T>): List<T> {
-    val result = toList()
     result.sortStableInPlaceWith(comparator)
     return result
 }
@@ -278,12 +149,6 @@ public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: 
     return result
 }
 
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Set<T>.sortedBy(crossinline selector: (T) -> K?): List<T> = toList().sortedBy(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K?): List<T> = toList().sortedBy(selector)
-
 /** As [sortedByDescending] for a key that may be null (P-502): null is the smallest key, as Kotlin's `compareValues` orders. */
 @OverloadResolutionByLambdaReturnType
 public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> {
@@ -291,53 +156,6 @@ public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline 
     result.sortStableInPlace { a, b -> compareValues(selector(b), selector(a)) }
     return result
 }
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Set<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> = toList().sortedByDescending(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> = toList().sortedByDescending(selector)
-
-// P-502: `Double` / `Float` keys have their own form on every receiver, without which Kotlin's overload resolution takes the non-null key over the nullable one.
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Set<T>.sortedBy(crossinline selector: (T) -> Double): List<T> = toList().sortedBy(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Double): List<T> = toList().sortedBy(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Set<T>.sortedBy(crossinline selector: (T) -> Float): List<T> = toList().sortedBy(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Float): List<T> = toList().sortedBy(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Set<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> = toList().sortedByDescending(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> = toList().sortedByDescending(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Set<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> = toList().sortedByDescending(selector)
-
-@OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> = toList().sortedByDescending(selector)
-
-/** As [List.sortedBy] for a `Set` (Q606): the elements in the order of the iteration, sorted stably. */
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Set<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
-
-/** As [List.sortedByDescending] for a `Set` (Q606). */
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Set<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
-
-/** As [List.sortedBy] for any other `Iterable` (`Map.values`, a class that implements it; Q606): the elements of the iteration, sorted stably. */
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
-
-/** As [List.sortedByDescending] for any other `Iterable` (Q606). */
-@OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
 
 public inline fun <T> List<T>.reversed(): List<T> {
     val result = mutableListOf<T>()
@@ -670,38 +488,12 @@ public inline fun <T> List<T>.windowed(size: Int): List<List<T>> {
 
 // ------------------------------------------------------------ nullable elements (S3-09)
 
-/**
- * The elements that are not `null`, in order; a `List<Int?>` is `[]*int` and the result `[]int`. The `!!` is the unboxing: the smart cast of a
- * type parameter has no cast node in the IR to carry it (the check cannot fail).
- */
-public inline fun <T : Any> List<T?>.filterNotNull(): List<T> {
-    val result = mutableListOf<T>()
-    for (element in this) {
-        if (element != null) {
-            result.add(element!!)
-        }
-    }
-    return result
-}
-
 /** P-120 (Q477): the elements of an array that are not `null`, in order (`Array<Int?>` is `[]*int`, the result `[]int`). */
 public inline fun <T : Any> Array<out T?>.filterNotNull(): List<T> {
     val result = mutableListOf<T>()
     for (element in this) {
         if (element != null) {
             result.add(element!!)
-        }
-    }
-    return result
-}
-
-/** The results of [transform] that are not `null`, in order. */
-public inline fun <T, R : Any> List<T>.mapNotNull(transform: (T) -> R?): List<R> {
-    val result = mutableListOf<R>()
-    for (element in this) {
-        val value = transform(element)
-        if (value != null) {
-            result.add(value!!)
         }
     }
     return result
@@ -730,40 +522,6 @@ public inline fun <T, R, V> List<T>.zip(other: List<R>, transform: (T, R) -> V):
     return result
 }
 
-/** The last pair of each key wins, as in Kotlin. */
-public inline fun <T, K, V> List<T>.associate(transform: (T) -> Pair<K, V>): Map<K, V> {
-    val result = mutableMapOf<K, V>()
-    for (element in this) {
-        val pair = transform(element)
-        result[pair.first] = pair.second
-    }
-    return result
-}
-
-/** The elements for which [predicate] holds, and the others, each in order. */
-public inline fun <T> List<T>.partition(predicate: (T) -> Boolean): Pair<List<T>, List<T>> {
-    val matching = mutableListOf<T>()
-    val rest = mutableListOf<T>()
-    for (element in this) {
-        if (predicate(element)) {
-            matching.add(element)
-        } else {
-            rest.add(element)
-        }
-    }
-    return Pair<List<T>, List<T>>(matching, rest)
-}
-
-public inline fun <A, B> List<Pair<A, B>>.unzip(): Pair<List<A>, List<B>> {
-    val firsts = mutableListOf<A>()
-    val seconds = mutableListOf<B>()
-    for (pair in this) {
-        firsts.add(pair.first)
-        seconds.add(pair.second)
-    }
-    return Pair<List<A>, List<B>>(firsts, seconds)
-}
-
 /** The entries of a map as pairs; the order is that of Go's map (random). */
 public inline fun <K, V> Map<K, V>.toList(): List<Pair<K, V>> {
     val result = mutableListOf<Pair<K, V>>()
@@ -786,85 +544,3 @@ public inline fun <T> Set<T>.toList(): List<T> {
     }
     return result
 }
-
-/** The distinct elements as a new set. */
-public inline fun <T> List<T>.toSet(): Set<T> {
-    val result = mutableSetOf<T>()
-    for (element in this) {
-        result.add(element)
-    }
-    return result
-}
-
-/** A new set with the same elements. */
-public inline fun <T> Set<T>.toSet(): Set<T> {
-    val result = mutableSetOf<T>()
-    for (element in this) {
-        result.add(element)
-    }
-    return result
-}
-
-public inline fun <T> Set<T>.filter(predicate: (T) -> Boolean): List<T> {
-    val result = mutableListOf<T>()
-    for (element in this) {
-        if (predicate(element)) {
-            result.add(element)
-        }
-    }
-    return result
-}
-
-public inline fun <T, R> Set<T>.map(transform: (T) -> R): List<R> {
-    val result = mutableListOf<R>()
-    result.ensureCapacity(size)
-    for (element in this) {
-        result.add(transform(element))
-    }
-    return result
-}
-
-public inline fun <T> Set<T>.forEach(action: (T) -> Unit) {
-    for (element in this) {
-        action(element)
-    }
-}
-
-public inline fun <T> Set<T>.any(predicate: (T) -> Boolean): Boolean {
-    for (element in this) {
-        if (predicate(element)) {
-            return true
-        }
-    }
-    return false
-}
-
-public inline fun <T> Set<T>.all(predicate: (T) -> Boolean): Boolean {
-    for (element in this) {
-        if (!predicate(element)) {
-            return false
-        }
-    }
-    return true
-}
-
-public inline fun <T> Set<T>.none(predicate: (T) -> Boolean): Boolean {
-    for (element in this) {
-        if (predicate(element)) {
-            return false
-        }
-    }
-    return true
-}
-
-public inline fun <T> Set<T>.count(predicate: (T) -> Boolean): Int {
-    var n = 0
-    for (element in this) {
-        if (predicate(element)) {
-            n++
-        }
-    }
-    return n
-}
-
-public inline fun <T> Set<T>.count(): Int = size

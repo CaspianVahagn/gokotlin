@@ -14,5 +14,4 @@ fun main() {
     println(size(setOf(listOf(1), listOf(2))))
     println(countOf(mapOf(Tag("a") to 1)))
     println(setOf(listOf(1)).hashCode())
-    val sorted = setOf(1.5, 0.5).sorted()
 }

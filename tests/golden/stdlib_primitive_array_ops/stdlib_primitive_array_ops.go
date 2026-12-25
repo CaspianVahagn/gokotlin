@@ -63,7 +63,7 @@ func main() {
 //line stdlib_primitive_array_ops.kt:9:16
 		if int(it) == int(l) {
 //line stdlib_primitive_array_ops.kt:9:16
-			total += 1
+			total++
 		}
 	}
 //line stdlib_primitive_array_ops.kt:9:5
@@ -127,7 +127,7 @@ func main() {
 //line stdlib_primitive_array_ops.kt:27:33
 		if it > 1 {
 //line stdlib_primitive_array_ops.kt:27:33
-			total_1 += 1
+			total_1++
 		}
 	}
 //line stdlib_primitive_array_ops.kt:27:5

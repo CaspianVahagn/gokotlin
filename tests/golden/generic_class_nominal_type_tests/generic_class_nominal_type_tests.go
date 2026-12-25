@@ -635,7 +635,7 @@ func main() {
 //line generic_class_nominal_type_tests.kt:106:28
 		if _, _t1 := it.(BoxAny); _t1 {
 //line generic_class_nominal_type_tests.kt:106:20
-			total += 1
+			total++
 		}
 	}
 //line generic_class_nominal_type_tests.kt:106:5

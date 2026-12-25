@@ -174,7 +174,7 @@ func InLambda(xs []any) int {
 //line cast_interface_site_order.kt:51:47
 		if _, _t1 := it.(Inline); _t1 {
 //line cast_interface_site_order.kt:51:39
-			total += 1
+			total++
 		}
 	}
 //line cast_interface_site_order.kt:51:61

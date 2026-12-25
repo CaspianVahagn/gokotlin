@@ -834,7 +834,7 @@ func Nested(xs []int, ys []int) [][]int {
 //line collection_fusion.kt:73:1
 func Ranges(n int) []int {
 //line collection_fusion.kt:73:45
-	result := make([]int, 0, rt.RangeLen(0, n-1, 1))
+	result := make([]int, 0, rt.RangeCap(0, n-1, 1))
 //line collection_fusion.kt:73:45
 	for it := 0; it < n; it++ {
 //line collection_fusion.kt:73:60

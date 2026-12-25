@@ -73,7 +73,7 @@ func PickN[T any](x *int) rt.Opt[T] {
 //line reified_cast_primitive_operand.kt:32:1
 func Nul[T any]() rt.Opt[T] {
 //line reified_cast_primitive_operand.kt:32:31
-	return rt.AsOptCast[T](nil, "T")
+	return rt.None[T]()
 }
 
 //line reified_cast_primitive_operand.kt:34:1

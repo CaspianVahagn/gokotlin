@@ -307,8 +307,6 @@ func main() {
 			}
 //line run_catching_nothing.kt:15:18
 		}()
-//line run_catching_nothing.kt:15:47
-		_ = (*string)(nil)
 //line run_catching_nothing.kt:15:32
 		panic(rt.NewIllegalArgumentException(rt.Ptr("Required value was null."), nil))
 //line run_catching_nothing.kt:15:18
@@ -338,8 +336,6 @@ func main() {
 			}
 //line run_catching_nothing.kt:16:18
 		}()
-//line run_catching_nothing.kt:16:47
-		_ = (*int)(nil)
 //line run_catching_nothing.kt:16:32
 		panic(rt.NewIllegalArgumentException(rt.Ptr("Required value was null."), nil))
 //line run_catching_nothing.kt:16:18
@@ -369,8 +365,6 @@ func main() {
 			}
 //line run_catching_nothing.kt:17:18
 		}()
-//line run_catching_nothing.kt:17:45
-		_ = (*int)(nil)
 //line run_catching_nothing.kt:17:32
 		panic(rt.NewIllegalStateException(rt.Ptr("Required value was null."), nil))
 //line run_catching_nothing.kt:17:18
@@ -400,8 +394,6 @@ func main() {
 			}
 //line run_catching_nothing.kt:18:18
 		}()
-//line run_catching_nothing.kt:18:47
-		_ = (*int)(nil)
 //line run_catching_nothing.kt:18:32
 		panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("msg")), nil))
 //line run_catching_nothing.kt:18:18

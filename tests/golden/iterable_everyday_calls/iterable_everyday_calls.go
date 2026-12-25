@@ -108,7 +108,7 @@ func Describe[T any](xs rt.Iterable[T]) string {
 //line iterable_everyday_calls.kt:35:51
 		_ = element
 //line iterable_everyday_calls.kt:35:51
-		total += 1
+		total++
 	}
 //line iterable_everyday_calls.kt:35:76
 	joined := new(strings.Builder)
@@ -216,7 +216,7 @@ func main() {
 //line iterable_everyday_calls.kt:49:20
 		_ = element
 //line iterable_everyday_calls.kt:49:20
-		total_2 += 1
+		total_2++
 	}
 //line iterable_everyday_calls.kt:49:5
 	fmt.Println(total_2)
@@ -230,84 +230,54 @@ func main() {
 //line iterable_everyday_calls.kt:50:20
 		if it.Area() > 1 {
 //line iterable_everyday_calls.kt:50:20
-			total_3 += 1
+			total_3++
 		}
 	}
 //line iterable_everyday_calls.kt:50:5
 	fmt.Println(total_3)
+	fmt.Println(shapes.Iterator().HasNext())
 	found := false
-//line iterable_everyday_calls.kt:51:20
+//line iterable_everyday_calls.kt:52:20
 	_t5 := shapes.Iterator()
-//line iterable_everyday_calls.kt:51:20
+//line iterable_everyday_calls.kt:52:20
 	for _t5.HasNext() {
-//line iterable_everyday_calls.kt:51:20
-		element := _t5.Next()
-//line iterable_everyday_calls.kt:51:20
-		_ = element
-//line iterable_everyday_calls.kt:51:20
-		found = true
-//line iterable_everyday_calls.kt:51:20
-		break
-	}
-//line iterable_everyday_calls.kt:51:5
-	fmt.Println(found)
-	found_1 := false
 //line iterable_everyday_calls.kt:52:20
-	_t6 := shapes.Iterator()
-//line iterable_everyday_calls.kt:52:20
-	for _t6.HasNext() {
-//line iterable_everyday_calls.kt:52:20
-		it := _t6.Next()
+		it := _t5.Next()
 //line iterable_everyday_calls.kt:52:20
 		if it.Area() == 4 {
 //line iterable_everyday_calls.kt:52:20
-			found_1 = true
+			found = true
 //line iterable_everyday_calls.kt:52:20
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:52:5
-	fmt.Println(found_1)
-	found_2 := false
-//line iterable_everyday_calls.kt:53:20
-	_t7 := shapes.Iterator()
-//line iterable_everyday_calls.kt:53:20
-	for _t7.HasNext() {
-//line iterable_everyday_calls.kt:53:20
-		element := _t7.Next()
-//line iterable_everyday_calls.kt:53:20
-		_ = element
-//line iterable_everyday_calls.kt:53:20
-		found_2 = true
-//line iterable_everyday_calls.kt:53:20
-		break
-	}
-//line iterable_everyday_calls.kt:53:5
-	fmt.Println(!found_2)
-	found_3 := false
+	fmt.Println(found)
+	fmt.Println(!shapes.Iterator().HasNext())
+	found_1 := false
 //line iterable_everyday_calls.kt:54:20
-	_t8 := shapes.Iterator()
+	_t6 := shapes.Iterator()
 //line iterable_everyday_calls.kt:54:20
-	for _t8.HasNext() {
+	for _t6.HasNext() {
 //line iterable_everyday_calls.kt:54:20
-		it := _t8.Next()
+		it := _t6.Next()
 //line iterable_everyday_calls.kt:54:20
 		if it.Area() > 100 {
 //line iterable_everyday_calls.kt:54:20
-			found_3 = true
+			found_1 = true
 //line iterable_everyday_calls.kt:54:20
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:54:5
-	fmt.Println(!found_3)
+	fmt.Println(!found_1)
 	holds := true
 //line iterable_everyday_calls.kt:55:20
-	_t9 := shapes.Iterator()
+	_t7 := shapes.Iterator()
 //line iterable_everyday_calls.kt:55:20
-	for _t9.HasNext() {
+	for _t7.HasNext() {
 //line iterable_everyday_calls.kt:55:20
-		it := _t9.Next()
+		it := _t7.Next()
 //line iterable_everyday_calls.kt:55:20
 		if it.Area() <= 0 {
 //line iterable_everyday_calls.kt:55:20
@@ -318,19 +288,19 @@ func main() {
 	}
 //line iterable_everyday_calls.kt:55:5
 	fmt.Println(holds)
-	var _t10 Shape
+	var _t8 Shape
 //line iterable_everyday_calls.kt:56:20
 loop:
 //line iterable_everyday_calls.kt:56:20
 	for {
 //line iterable_everyday_calls.kt:56:20
-		_t11 := shapes.Iterator()
+		_t9 := shapes.Iterator()
 //line iterable_everyday_calls.kt:56:20
-		for _t11.HasNext() {
+		for _t9.HasNext() {
 //line iterable_everyday_calls.kt:56:20
-			element := _t11.Next()
+			element := _t9.Next()
 //line iterable_everyday_calls.kt:56:20
-			_t10 = element
+			_t8 = element
 //line iterable_everyday_calls.kt:56:20
 			break loop
 		}
@@ -338,22 +308,22 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line iterable_everyday_calls.kt:56:5
-	fmt.Println(rt.ToString(_t10))
-	var _t12 Shape
+	fmt.Println(rt.ToString(_t8))
+	var _t10 Shape
 //line iterable_everyday_calls.kt:57:20
 loop2:
 //line iterable_everyday_calls.kt:57:20
 	for {
 //line iterable_everyday_calls.kt:57:20
-		_t13 := shapes.Iterator()
+		_t11 := shapes.Iterator()
 //line iterable_everyday_calls.kt:57:20
-		for _t13.HasNext() {
+		for _t11.HasNext() {
 //line iterable_everyday_calls.kt:57:20
-			it := _t13.Next()
+			it := _t11.Next()
 //line iterable_everyday_calls.kt:57:20
 			if it.Area() > 3 {
 //line iterable_everyday_calls.kt:57:20
-				_t12 = it
+				_t10 = it
 //line iterable_everyday_calls.kt:57:20
 				break loop2
 			}
@@ -362,14 +332,14 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line iterable_everyday_calls.kt:57:5
-	fmt.Println(rt.ToString(_t12))
+	fmt.Println(rt.ToString(_t10))
 	result := []int{}
 //line iterable_everyday_calls.kt:58:20
-	_t14 := shapes.Iterator()
+	_t12 := shapes.Iterator()
 //line iterable_everyday_calls.kt:58:20
-	for _t14.HasNext() {
+	for _t12.HasNext() {
 //line iterable_everyday_calls.kt:58:20
-		it := _t14.Next()
+		it := _t12.Next()
 //line iterable_everyday_calls.kt:58:20
 		result = append(result, it.Area())
 	}
@@ -377,11 +347,11 @@ loop2:
 	fmt.Println(rt.ToString(result))
 	result_1 := []Shape{}
 //line iterable_everyday_calls.kt:59:20
-	_t15 := shapes.Iterator()
+	_t13 := shapes.Iterator()
 //line iterable_everyday_calls.kt:59:20
-	for _t15.HasNext() {
+	for _t13.HasNext() {
 //line iterable_everyday_calls.kt:59:20
-		it := _t15.Next()
+		it := _t13.Next()
 //line iterable_everyday_calls.kt:59:20
 		if it.Area()%2 == 1 {
 //line iterable_everyday_calls.kt:59:20
@@ -392,11 +362,11 @@ loop2:
 	fmt.Println(rt.ToString(result_1))
 	result_2 := []Shape{}
 //line iterable_everyday_calls.kt:60:20
-	_t16 := shapes.Iterator()
+	_t14 := shapes.Iterator()
 //line iterable_everyday_calls.kt:60:20
-	for _t16.HasNext() {
+	for _t14.HasNext() {
 //line iterable_everyday_calls.kt:60:20
-		element := _t16.Next()
+		element := _t14.Next()
 //line iterable_everyday_calls.kt:60:20
 		result_2 = append(result_2, element)
 	}
@@ -406,11 +376,11 @@ loop2:
 //line iterable_everyday_calls.kt:61:20
 	first := true
 //line iterable_everyday_calls.kt:61:20
-	_t17 := shapes.Iterator()
+	_t15 := shapes.Iterator()
 //line iterable_everyday_calls.kt:61:20
-	for _t17.HasNext() {
+	for _t15.HasNext() {
 //line iterable_everyday_calls.kt:61:20
-		element := _t17.Next()
+		element := _t15.Next()
 //line iterable_everyday_calls.kt:61:20
 		if !first {
 //line iterable_everyday_calls.kt:61:20
@@ -429,11 +399,11 @@ loop2:
 //line iterable_everyday_calls.kt:62:20
 	first_1 := true
 //line iterable_everyday_calls.kt:62:20
-	_t18 := shapes.Iterator()
+	_t16 := shapes.Iterator()
 //line iterable_everyday_calls.kt:62:20
-	for _t18.HasNext() {
+	for _t16.HasNext() {
 //line iterable_everyday_calls.kt:62:20
-		it := _t18.Next()
+		it := _t16.Next()
 //line iterable_everyday_calls.kt:62:20
 		if !first_1 {
 //line iterable_everyday_calls.kt:62:20
@@ -448,11 +418,11 @@ loop2:
 	joined_1.WriteString(">")
 //line iterable_everyday_calls.kt:62:5
 	fmt.Println(joined_1.String())
-	_t19 := shapes.Iterator()
+	_t17 := shapes.Iterator()
 //line iterable_everyday_calls.kt:63:12
-	for _t19.HasNext() {
+	for _t17.HasNext() {
 //line iterable_everyday_calls.kt:63:12
-		it := _t19.Next()
+		it := _t17.Next()
 //line iterable_everyday_calls.kt:63:22
 		fmt.Print(strconv.Itoa(it.Area()) + " ")
 	}
@@ -460,11 +430,11 @@ loop2:
 	fmt.Println()
 	result_3 := []Shape{}
 //line iterable_everyday_calls.kt:65:20
-	_t20 := shapes.Iterator()
+	_t18 := shapes.Iterator()
 //line iterable_everyday_calls.kt:65:20
-	for _t20.HasNext() {
+	for _t18.HasNext() {
 //line iterable_everyday_calls.kt:65:20
-		it := _t20.Next()
+		it := _t18.Next()
 //line iterable_everyday_calls.kt:65:20
 		if it.Area() > 1 {
 //line iterable_everyday_calls.kt:65:20
@@ -489,40 +459,40 @@ loop2:
 	fmt.Println(total_4)
 //line iterable_everyday_calls.kt:68:5
 	c := NewCounted([]int{5, -1, 7, -2})
-	found_4 := false
+	found_2 := false
 //line iterable_everyday_calls.kt:69:15
-	_t21 := c.Iterator()
+	_t19 := c.Iterator()
 //line iterable_everyday_calls.kt:69:15
-	for _t21.HasNext() {
+	for _t19.HasNext() {
 //line iterable_everyday_calls.kt:69:15
-		it := _t21.Next()
+		it := _t19.Next()
 //line iterable_everyday_calls.kt:69:15
 		if it < 0 {
 //line iterable_everyday_calls.kt:69:15
-			found_4 = true
+			found_2 = true
 //line iterable_everyday_calls.kt:69:15
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:69:5
-	fmt.Println(found_4)
+	fmt.Println(found_2)
 	fmt.Println(c.HandedOut)
 	c.HandedOut = 0
-	var _t22 int
+	var _t20 int
 //line iterable_everyday_calls.kt:72:15
 loop3:
 //line iterable_everyday_calls.kt:72:15
 	for {
 //line iterable_everyday_calls.kt:72:15
-		_t23 := c.Iterator()
+		_t21 := c.Iterator()
 //line iterable_everyday_calls.kt:72:15
-		for _t23.HasNext() {
+		for _t21.HasNext() {
 //line iterable_everyday_calls.kt:72:15
-			it := _t23.Next()
+			it := _t21.Next()
 //line iterable_everyday_calls.kt:72:15
 			if it > 5 {
 //line iterable_everyday_calls.kt:72:15
-				_t22 = it
+				_t20 = it
 //line iterable_everyday_calls.kt:72:15
 				break loop3
 			}
@@ -531,16 +501,16 @@ loop3:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line iterable_everyday_calls.kt:72:5
-	fmt.Println(_t22)
+	fmt.Println(_t20)
 	fmt.Println(c.HandedOut)
 	c.HandedOut = 0
 	holds_1 := true
 //line iterable_everyday_calls.kt:75:15
-	_t24 := c.Iterator()
+	_t22 := c.Iterator()
 //line iterable_everyday_calls.kt:75:15
-	for _t24.HasNext() {
+	for _t22.HasNext() {
 //line iterable_everyday_calls.kt:75:15
-		it := _t24.Next()
+		it := _t22.Next()
 //line iterable_everyday_calls.kt:75:15
 		if it <= 0 {
 //line iterable_everyday_calls.kt:75:15
@@ -553,49 +523,34 @@ loop3:
 	fmt.Println(holds_1)
 	fmt.Println(c.HandedOut)
 	c.HandedOut = 0
-	found_5 := false
+	found_3 := false
 //line iterable_everyday_calls.kt:78:15
-	_t25 := c.Iterator()
+	_t23 := c.Iterator()
 //line iterable_everyday_calls.kt:78:15
-	for _t25.HasNext() {
+	for _t23.HasNext() {
 //line iterable_everyday_calls.kt:78:15
-		it := _t25.Next()
+		it := _t23.Next()
 //line iterable_everyday_calls.kt:78:15
 		if it == 7 {
 //line iterable_everyday_calls.kt:78:15
-			found_5 = true
+			found_3 = true
 //line iterable_everyday_calls.kt:78:15
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:78:5
-	fmt.Println(!found_5)
+	fmt.Println(!found_3)
 	fmt.Println(c.HandedOut)
 	c.HandedOut = 0
-	found_6 := false
-//line iterable_everyday_calls.kt:81:15
-	_t26 := c.Iterator()
-//line iterable_everyday_calls.kt:81:15
-	for _t26.HasNext() {
-//line iterable_everyday_calls.kt:81:15
-		element := _t26.Next()
-//line iterable_everyday_calls.kt:81:15
-		_ = element
-//line iterable_everyday_calls.kt:81:15
-		found_6 = true
-//line iterable_everyday_calls.kt:81:15
-		break
-	}
-//line iterable_everyday_calls.kt:81:5
-	fmt.Println(found_6)
+	fmt.Println(c.Iterator().HasNext())
 	fmt.Println(c.HandedOut)
 	total_5 := 0
 //line iterable_everyday_calls.kt:83:15
-	_t27 := c.Iterator()
+	_t24 := c.Iterator()
 //line iterable_everyday_calls.kt:83:15
-	for _t27.HasNext() {
+	for _t24.HasNext() {
 //line iterable_everyday_calls.kt:83:15
-		it := _t27.Next()
+		it := _t24.Next()
 //line iterable_everyday_calls.kt:83:15
 		total_5 += it
 	}
@@ -607,11 +562,11 @@ loop3:
 	fmt.Println(FirstOf[int](NewCountdown(4)))
 	total_6 := 0
 //line iterable_everyday_calls.kt:88:34
-	_t28 := Widen(rt.SliceIterable[*Sq]([]*Sq{NewSq(2)})).Iterator()
+	_t25 := Widen(rt.SliceIterable[*Sq]([]*Sq{NewSq(2)})).Iterator()
 //line iterable_everyday_calls.kt:88:34
-	for _t28.HasNext() {
+	for _t25.HasNext() {
 //line iterable_everyday_calls.kt:88:34
-		it := _t28.Next()
+		it := _t25.Next()
 //line iterable_everyday_calls.kt:88:34
 		total_6 += it.Area()
 	}
@@ -622,57 +577,27 @@ loop3:
 	nothing := NewCountdown(0)
 	total_7 := 0
 //line iterable_everyday_calls.kt:93:21
-	_t29 := nothing.Iterator()
+	_t26 := nothing.Iterator()
 //line iterable_everyday_calls.kt:93:21
-	for _t29.HasNext() {
+	for _t26.HasNext() {
 //line iterable_everyday_calls.kt:93:21
-		element := _t29.Next()
+		element := _t26.Next()
 //line iterable_everyday_calls.kt:93:21
 		_ = element
 //line iterable_everyday_calls.kt:93:21
-		total_7 += 1
+		total_7++
 	}
 //line iterable_everyday_calls.kt:93:5
 	fmt.Println(total_7)
-	found_7 := false
-//line iterable_everyday_calls.kt:94:21
-	_t30 := nothing.Iterator()
-//line iterable_everyday_calls.kt:94:21
-	for _t30.HasNext() {
-//line iterable_everyday_calls.kt:94:21
-		element := _t30.Next()
-//line iterable_everyday_calls.kt:94:21
-		_ = element
-//line iterable_everyday_calls.kt:94:21
-		found_7 = true
-//line iterable_everyday_calls.kt:94:21
-		break
-	}
-//line iterable_everyday_calls.kt:94:5
-	fmt.Println(found_7)
-	found_8 := false
-//line iterable_everyday_calls.kt:95:21
-	_t31 := nothing.Iterator()
-//line iterable_everyday_calls.kt:95:21
-	for _t31.HasNext() {
-//line iterable_everyday_calls.kt:95:21
-		element := _t31.Next()
-//line iterable_everyday_calls.kt:95:21
-		_ = element
-//line iterable_everyday_calls.kt:95:21
-		found_8 = true
-//line iterable_everyday_calls.kt:95:21
-		break
-	}
-//line iterable_everyday_calls.kt:95:5
-	fmt.Println(!found_8)
+	fmt.Println(nothing.Iterator().HasNext())
+	fmt.Println(!nothing.Iterator().HasNext())
 	holds_2 := true
 //line iterable_everyday_calls.kt:96:21
-	_t32 := nothing.Iterator()
+	_t27 := nothing.Iterator()
 //line iterable_everyday_calls.kt:96:21
-	for _t32.HasNext() {
+	for _t27.HasNext() {
 //line iterable_everyday_calls.kt:96:21
-		it := _t32.Next()
+		it := _t27.Next()
 //line iterable_everyday_calls.kt:96:21
 		_ = it
 //line iterable_everyday_calls.kt:96:21
@@ -687,11 +612,11 @@ loop3:
 	fmt.Println(holds_2)
 	total_8 := 0
 //line iterable_everyday_calls.kt:97:21
-	_t33 := nothing.Iterator()
+	_t28 := nothing.Iterator()
 //line iterable_everyday_calls.kt:97:21
-	for _t33.HasNext() {
+	for _t28.HasNext() {
 //line iterable_everyday_calls.kt:97:21
-		it := _t33.Next()
+		it := _t28.Next()
 //line iterable_everyday_calls.kt:97:21
 		total_8 += it
 	}
@@ -699,11 +624,11 @@ loop3:
 	fmt.Println(total_8)
 	result_5 := []int{}
 //line iterable_everyday_calls.kt:98:21
-	_t34 := nothing.Iterator()
+	_t29 := nothing.Iterator()
 //line iterable_everyday_calls.kt:98:21
-	for _t34.HasNext() {
+	for _t29.HasNext() {
 //line iterable_everyday_calls.kt:98:21
-		element := _t34.Next()
+		element := _t29.Next()
 //line iterable_everyday_calls.kt:98:21
 		result_5 = append(result_5, element)
 	}
@@ -711,11 +636,11 @@ loop3:
 	fmt.Println(rt.ToString(result_5))
 	result_6 := []int{}
 //line iterable_everyday_calls.kt:99:21
-	_t35 := nothing.Iterator()
+	_t30 := nothing.Iterator()
 //line iterable_everyday_calls.kt:99:21
-	for _t35.HasNext() {
+	for _t30.HasNext() {
 //line iterable_everyday_calls.kt:99:21
-		it := _t35.Next()
+		it := _t30.Next()
 //line iterable_everyday_calls.kt:99:21
 		result_6 = append(result_6, it)
 	}
@@ -727,11 +652,11 @@ loop3:
 //line iterable_everyday_calls.kt:100:21
 	first_2 := true
 //line iterable_everyday_calls.kt:100:21
-	_t36 := nothing.Iterator()
+	_t31 := nothing.Iterator()
 //line iterable_everyday_calls.kt:100:21
-	for _t36.HasNext() {
+	for _t31.HasNext() {
 //line iterable_everyday_calls.kt:100:21
-		element := _t36.Next()
+		element := _t31.Next()
 //line iterable_everyday_calls.kt:100:21
 		if !first_2 {
 //line iterable_everyday_calls.kt:100:21
@@ -751,15 +676,15 @@ loop3:
 //line iterable_everyday_calls.kt:102:5
 		defer func() {
 //line iterable_everyday_calls.kt:102:5
-			if _t37 := recover(); _t37 != nil {
+			if _t32 := recover(); _t32 != nil {
 //line iterable_everyday_calls.kt:102:5
-				switch e := rt.ToThrowable(_t37).(type) {
+				switch e := rt.ToThrowable(_t32).(type) {
 				case rt.NoSuchElementException:
 //line iterable_everyday_calls.kt:105:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line iterable_everyday_calls.kt:102:5
-					panic(_t37)
+					panic(_t32)
 				}
 			}
 //line iterable_everyday_calls.kt:102:5
@@ -768,11 +693,11 @@ loop3:
 //line iterable_everyday_calls.kt:103:17
 		for {
 //line iterable_everyday_calls.kt:103:17
-			_t38 := nothing.Iterator()
+			_t33 := nothing.Iterator()
 //line iterable_everyday_calls.kt:103:17
-			for _t38.HasNext() {
+			for _t33.HasNext() {
 //line iterable_everyday_calls.kt:103:17
-				element := _t38.Next()
+				element := _t33.Next()
 //line iterable_everyday_calls.kt:103:17
 				_ = element
 //line iterable_everyday_calls.kt:103:17
@@ -788,30 +713,30 @@ loop3:
 //line iterable_everyday_calls.kt:107:5
 		defer func() {
 //line iterable_everyday_calls.kt:107:5
-			if _t39 := recover(); _t39 != nil {
+			if _t34 := recover(); _t34 != nil {
 //line iterable_everyday_calls.kt:107:5
-				switch e := rt.ToThrowable(_t39).(type) {
+				switch e := rt.ToThrowable(_t34).(type) {
 				case rt.NoSuchElementException:
 //line iterable_everyday_calls.kt:110:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line iterable_everyday_calls.kt:107:5
-					panic(_t39)
+					panic(_t34)
 				}
 			}
 //line iterable_everyday_calls.kt:107:5
 		}()
-		var _t40 rt.Iterable[int] = NewCountdown(2)
+		var _t35 rt.Iterable[int] = NewCountdown(2)
 //line iterable_everyday_calls.kt:108:22
 	loop5:
 //line iterable_everyday_calls.kt:108:22
 		for {
 //line iterable_everyday_calls.kt:108:22
-			_t41 := _t40.Iterator()
+			_t36 := _t35.Iterator()
 //line iterable_everyday_calls.kt:108:22
-			for _t41.HasNext() {
+			for _t36.HasNext() {
 //line iterable_everyday_calls.kt:108:22
-				it := _t41.Next()
+				it := _t36.Next()
 //line iterable_everyday_calls.kt:108:22
 				if it > 5 {
 //line iterable_everyday_calls.kt:108:22
@@ -829,11 +754,11 @@ loop3:
 //line iterable_everyday_calls.kt:115:20
 	first_3 := true
 //line iterable_everyday_calls.kt:115:20
-	_t42 := maybes.Iterator()
+	_t37 := maybes.Iterator()
 //line iterable_everyday_calls.kt:115:20
-	for _t42.HasNext() {
+	for _t37.HasNext() {
 //line iterable_everyday_calls.kt:115:20
-		element := _t42.Next()
+		element := _t37.Next()
 //line iterable_everyday_calls.kt:115:20
 		if !first_3 {
 //line iterable_everyday_calls.kt:115:20
@@ -848,15 +773,15 @@ loop3:
 	fmt.Println(joined_3.String())
 	total_9 := 0
 //line iterable_everyday_calls.kt:116:20
-	_t43 := maybes.Iterator()
+	_t38 := maybes.Iterator()
 //line iterable_everyday_calls.kt:116:20
-	for _t43.HasNext() {
+	for _t38.HasNext() {
 //line iterable_everyday_calls.kt:116:20
-		it := _t43.Next()
+		it := _t38.Next()
 //line iterable_everyday_calls.kt:116:20
 		if it == nil {
 //line iterable_everyday_calls.kt:116:20
-			total_9 += 1
+			total_9++
 		}
 	}
 //line iterable_everyday_calls.kt:116:5
@@ -866,11 +791,11 @@ loop3:
 //line iterable_everyday_calls.kt:118:21
 	first_4 := true
 //line iterable_everyday_calls.kt:118:21
-	_t44 := doubles.Iterator()
+	_t39 := doubles.Iterator()
 //line iterable_everyday_calls.kt:118:21
-	for _t44.HasNext() {
+	for _t39.HasNext() {
 //line iterable_everyday_calls.kt:118:21
-		element := _t44.Next()
+		element := _t39.Next()
 //line iterable_everyday_calls.kt:118:21
 		if !first_4 {
 //line iterable_everyday_calls.kt:118:21
@@ -885,11 +810,11 @@ loop3:
 	fmt.Println(joined_4.String())
 	total_10 := 0.0
 //line iterable_everyday_calls.kt:119:21
-	_t45 := doubles.Iterator()
+	_t40 := doubles.Iterator()
 //line iterable_everyday_calls.kt:119:21
-	for _t45.HasNext() {
+	for _t40.HasNext() {
 //line iterable_everyday_calls.kt:119:21
-		it := _t45.Next()
+		it := _t40.Next()
 //line iterable_everyday_calls.kt:119:21
 		total_10 += it
 	}
@@ -911,106 +836,82 @@ loop3:
 	fmt.Println(joined_5.String())
 //line iterable_everyday_calls.kt:123:5
 	maybeShapes := shapes
-	var _t46 *int
+	var _t41 *int
 //line iterable_everyday_calls.kt:124:26
 	if maybeShapes != nil {
 //line iterable_everyday_calls.kt:124:26
 		total_11 := 0
 //line iterable_everyday_calls.kt:124:26
-		_t47 := maybeShapes.Iterator()
+		_t42 := maybeShapes.Iterator()
 //line iterable_everyday_calls.kt:124:26
-		for _t47.HasNext() {
+		for _t42.HasNext() {
 //line iterable_everyday_calls.kt:124:26
-			it := _t47.Next()
+			it := _t42.Next()
 //line iterable_everyday_calls.kt:124:26
 			total_11 += it.Area()
 		}
 //line iterable_everyday_calls.kt:124:26
-		_t46 = rt.Ptr(total_11)
+		_t41 = rt.Ptr(total_11)
 	}
 //line iterable_everyday_calls.kt:124:5
-	fmt.Println(rt.StrInt(_t46))
+	fmt.Println(rt.StrInt(_t41))
 	maybeShapes = nil
-	var _t48 *int
+	var _t43 *int
 //line iterable_everyday_calls.kt:126:26
 	if maybeShapes != nil {
 //line iterable_everyday_calls.kt:126:26
 		total_12 := 0
 //line iterable_everyday_calls.kt:126:26
-		_t49 := maybeShapes.Iterator()
+		_t44 := maybeShapes.Iterator()
 //line iterable_everyday_calls.kt:126:26
-		for _t49.HasNext() {
+		for _t44.HasNext() {
 //line iterable_everyday_calls.kt:126:26
-			it := _t49.Next()
+			it := _t44.Next()
 //line iterable_everyday_calls.kt:126:26
 			total_12 += it.Area()
 		}
 //line iterable_everyday_calls.kt:126:26
-		_t48 = rt.Ptr(total_12)
+		_t43 = rt.Ptr(total_12)
 	}
 //line iterable_everyday_calls.kt:126:5
-	fmt.Println(rt.StrInt(_t48))
+	fmt.Println(rt.StrInt(_t43))
 //line iterable_everyday_calls.kt:129:5
 	ages := map[string]int{"ann": 31, "bob": 25, "cy": 40}
-	_t50 := rt.SliceIterable[int](rt.Values(ages))
-//line iterable_everyday_calls.kt:130:25
 	total_13 := 0
 //line iterable_everyday_calls.kt:130:25
-	_t51 := _t50.Iterator()
-//line iterable_everyday_calls.kt:130:25
-	for _t51.HasNext() {
-//line iterable_everyday_calls.kt:130:25
-		it := _t51.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:130:25
 		total_13 += it
 	}
 //line iterable_everyday_calls.kt:130:5
 	fmt.Println(total_13)
-	_t52 := rt.SliceIterable[int](rt.Values(ages))
-//line iterable_everyday_calls.kt:131:25
 	total_14 := 0
 //line iterable_everyday_calls.kt:131:25
-	_t53 := _t52.Iterator()
-//line iterable_everyday_calls.kt:131:25
-	for _t53.HasNext() {
-//line iterable_everyday_calls.kt:131:25
-		it := _t53.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:131:25
 		if it > 30 {
 //line iterable_everyday_calls.kt:131:25
-			total_14 += 1
+			total_14++
 		}
 	}
 //line iterable_everyday_calls.kt:131:5
 	fmt.Println(total_14)
-	_t54 := rt.SliceIterable[int](rt.Values(ages))
+	found_4 := false
 //line iterable_everyday_calls.kt:132:25
-	found_9 := false
-//line iterable_everyday_calls.kt:132:25
-	_t55 := _t54.Iterator()
-//line iterable_everyday_calls.kt:132:25
-	for _t55.HasNext() {
-//line iterable_everyday_calls.kt:132:25
-		it := _t55.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:132:25
 		if it < 26 {
 //line iterable_everyday_calls.kt:132:25
-			found_9 = true
+			found_4 = true
 //line iterable_everyday_calls.kt:132:25
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:132:5
-	fmt.Println(found_9)
-	_t56 := rt.SliceIterable[int](rt.Values(ages))
-//line iterable_everyday_calls.kt:133:25
+	fmt.Println(found_4)
 	holds_3 := true
 //line iterable_everyday_calls.kt:133:25
-	_t57 := _t56.Iterator()
-//line iterable_everyday_calls.kt:133:25
-	for _t57.HasNext() {
-//line iterable_everyday_calls.kt:133:25
-		it := _t57.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:133:25
 		if it <= 20 {
 //line iterable_everyday_calls.kt:133:25
@@ -1021,29 +922,17 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:133:5
 	fmt.Println(holds_3)
-	_t58 := rt.SliceIterable[int](rt.Values(ages))
+	result_7 := make([]int, 0, len(ages))
 //line iterable_everyday_calls.kt:134:25
-	result_7 := []int{}
-//line iterable_everyday_calls.kt:134:25
-	_t59 := _t58.Iterator()
-//line iterable_everyday_calls.kt:134:25
-	for _t59.HasNext() {
-//line iterable_everyday_calls.kt:134:25
-		it := _t59.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:134:25
 		result_7 = append(result_7, it+1)
 	}
 //line iterable_everyday_calls.kt:134:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_7)))
-	_t60 := rt.SliceIterable[int](rt.Values(ages))
-//line iterable_everyday_calls.kt:135:25
 	result_8 := []int{}
 //line iterable_everyday_calls.kt:135:25
-	_t61 := _t60.Iterator()
-//line iterable_everyday_calls.kt:135:25
-	for _t61.HasNext() {
-//line iterable_everyday_calls.kt:135:25
-		it := _t61.Next()
+	for _, it := range ages {
 //line iterable_everyday_calls.kt:135:25
 		if it > 30 {
 //line iterable_everyday_calls.kt:135:25
@@ -1061,44 +950,21 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:138:5
 	fmt.Println(total_15)
-	total_16 := 0
-//line iterable_everyday_calls.kt:139:28
-	for element := 1; element <= 10; element += 3 {
-//line iterable_everyday_calls.kt:139:28
-		total_16 += 1
-	}
-//line iterable_everyday_calls.kt:139:5
-	fmt.Println(total_16)
-	found_10 := false
+	fmt.Println(4)
+	found_5 := false
 //line iterable_everyday_calls.kt:140:20
 	for it := 1; it <= 5; it++ {
 //line iterable_everyday_calls.kt:140:20
 		if it == 3 {
 //line iterable_everyday_calls.kt:140:20
-			found_10 = true
+			found_5 = true
 //line iterable_everyday_calls.kt:140:20
 			break
 		}
 	}
 //line iterable_everyday_calls.kt:140:5
-	fmt.Println(found_10)
-	var _t62 int
-//line iterable_everyday_calls.kt:141:26
-loop6:
-//line iterable_everyday_calls.kt:141:26
-	for {
-//line iterable_everyday_calls.kt:141:26
-		for element := 5; element >= 1; element-- {
-//line iterable_everyday_calls.kt:141:26
-			_t62 = element
-//line iterable_everyday_calls.kt:141:26
-			break loop6
-		}
-//line iterable_everyday_calls.kt:141:26
-		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
-	}
-//line iterable_everyday_calls.kt:141:5
-	fmt.Println(_t62)
+	fmt.Println(found_5)
+	fmt.Println(5)
 	joined_6 := new(strings.Builder)
 //line iterable_everyday_calls.kt:142:25
 	first_6 := true
@@ -1117,14 +983,14 @@ loop6:
 //line iterable_everyday_calls.kt:142:5
 	fmt.Println(joined_6.String())
 //line iterable_everyday_calls.kt:145:29
-	total_17 := 0
+	total_16 := 0
 //line iterable_everyday_calls.kt:145:29
 	for _, it := range []int{1, 2, 3} {
 //line iterable_everyday_calls.kt:145:29
-		total_17 += it
+		total_16 += it
 	}
 //line iterable_everyday_calls.kt:145:5
-	fmt.Println(total_17)
+	fmt.Println(total_16)
 	fmt.Println(len(map[int]struct{}{4: {}, 5: {}}))
 }
 

@@ -165,7 +165,7 @@ func main() {
 //line mutable_list_iterable_view.kt:53:18
 		_ = element
 //line mutable_list_iterable_view.kt:53:18
-		total += 1
+		total++
 	}
 //line mutable_list_iterable_view.kt:53:5
 	fmt.Println(total)
@@ -202,26 +202,11 @@ func main() {
 //line mutable_list_iterable_view.kt:66:18
 		_ = element
 //line mutable_list_iterable_view.kt:66:18
-		total_1 += 1
+		total_1++
 	}
 //line mutable_list_iterable_view.kt:66:5
 	fmt.Println(total_1)
-	found := false
-//line mutable_list_iterable_view.kt:67:18
-	_t4 := asIt.Iterator()
-//line mutable_list_iterable_view.kt:67:18
-	for _t4.HasNext() {
-//line mutable_list_iterable_view.kt:67:18
-		element := _t4.Next()
-//line mutable_list_iterable_view.kt:67:18
-		_ = element
-//line mutable_list_iterable_view.kt:67:18
-		found = true
-//line mutable_list_iterable_view.kt:67:18
-		break
-	}
-//line mutable_list_iterable_view.kt:67:5
-	fmt.Println(found)
+	fmt.Println(asIt.Iterator().HasNext())
 	*ml = append(*ml, 7)
 	fmt.Println(rt.ToString(asIt))
 //line mutable_list_iterable_view.kt:72:5
@@ -247,9 +232,9 @@ func main() {
 	fmt.Println(rt.ToString(items))
 	rows := []*[]int{&[]int{1}, &[]int{2}}
 	row := rt.PtrIterable[int](rows[1])
-	_t5 := rows[1]
+	_t4 := rows[1]
 //line mutable_list_iterable_view.kt:96:13
-	*_t5 = append(*_t5, 3)
+	*_t4 = append(*_t4, 3)
 	fmt.Println(rt.ToString(row))
 //line mutable_list_iterable_view.kt:100:5
 	swapped := &[]int{1}
@@ -272,11 +257,11 @@ func main() {
 	fmt.Println(rt.ToString(boxes))
 	fmt.Println(rt.ToString(anys))
 	boxTotal := 0
-	_t6 := boxes.Iterator()
+	_t5 := boxes.Iterator()
 //line mutable_list_iterable_view.kt:121:5
-	for _t6.HasNext() {
+	for _t5.HasNext() {
 //line mutable_list_iterable_view.kt:121:10
-		b := _t6.Next()
+		b := _t5.Next()
 //line mutable_list_iterable_view.kt:121:26
 		if b != nil {
 //line mutable_list_iterable_view.kt:121:37
@@ -314,27 +299,27 @@ func main() {
 	*ml = append(*ml, 9)
 	*sqs = append(*sqs, NewSq(3))
 	fmt.Println(rt.ToString(someIt))
-	var _t7 *int
+	var _t6 *int
 //line mutable_list_iterable_view.kt:135:21
 	if someIt != nil {
 //line mutable_list_iterable_view.kt:135:21
 		total_2 := 0
 //line mutable_list_iterable_view.kt:135:21
-		_t8 := someIt.Iterator()
+		_t7 := someIt.Iterator()
 //line mutable_list_iterable_view.kt:135:21
-		for _t8.HasNext() {
+		for _t7.HasNext() {
 //line mutable_list_iterable_view.kt:135:21
-			element := _t8.Next()
+			element := _t7.Next()
 //line mutable_list_iterable_view.kt:135:21
 			_ = element
 //line mutable_list_iterable_view.kt:135:21
-			total_2 += 1
+			total_2++
 		}
 //line mutable_list_iterable_view.kt:135:21
-		_t7 = rt.Ptr(total_2)
+		_t6 = rt.Ptr(total_2)
 	}
 //line mutable_list_iterable_view.kt:135:5
-	fmt.Println(rt.StrInt(_t7))
+	fmt.Println(rt.StrInt(_t6))
 	fmt.Println(rt.ToString(someShapes))
 //line mutable_list_iterable_view.kt:139:5
 	g := Results(func() *[]*Sq {
@@ -353,15 +338,15 @@ func main() {
 	*ml = append(*ml, 10)
 	total_3 := 0
 //line mutable_list_iterable_view.kt:145:20
-	_t9 := sameIt.Iterator()
+	_t8 := sameIt.Iterator()
 //line mutable_list_iterable_view.kt:145:20
-	for _t9.HasNext() {
+	for _t8.HasNext() {
 //line mutable_list_iterable_view.kt:145:20
-		element := _t9.Next()
+		element := _t8.Next()
 //line mutable_list_iterable_view.kt:145:20
 		_ = element
 //line mutable_list_iterable_view.kt:145:20
-		total_3 += 1
+		total_3++
 	}
 //line mutable_list_iterable_view.kt:145:5
 	fmt.Println(total_3)
@@ -381,27 +366,27 @@ func main() {
 	})()
 //line mutable_list_iterable_view.kt:148:8
 	*ml = append(*ml, 11)
-	var _t10 *int
+	var _t9 *int
 //line mutable_list_iterable_view.kt:149:20
 	if maybe != nil {
 //line mutable_list_iterable_view.kt:149:20
 		total_4 := 0
 //line mutable_list_iterable_view.kt:149:20
-		_t11 := maybe.Iterator()
+		_t10 := maybe.Iterator()
 //line mutable_list_iterable_view.kt:149:20
-		for _t11.HasNext() {
+		for _t10.HasNext() {
 //line mutable_list_iterable_view.kt:149:20
-			element := _t11.Next()
+			element := _t10.Next()
 //line mutable_list_iterable_view.kt:149:20
 			_ = element
 //line mutable_list_iterable_view.kt:149:20
-			total_4 += 1
+			total_4++
 		}
 //line mutable_list_iterable_view.kt:149:20
-		_t10 = rt.Ptr(total_4)
+		_t9 = rt.Ptr(total_4)
 	}
 //line mutable_list_iterable_view.kt:149:5
-	fmt.Println(rt.StrInt(_t10))
+	fmt.Println(rt.StrInt(_t9))
 	fmt.Println(rt.ToString(nothing))
 	sumAll := Params(func(xs rt.Iterable[int]) int {
 //line mutable_list_iterable_view.kt:151:42
@@ -414,15 +399,15 @@ func main() {
 	*ml = append(*ml, 12)
 	total_5 := 0
 //line mutable_list_iterable_view.kt:157:24
-	_t12 := pair.First.Iterator()
+	_t11 := pair.First.Iterator()
 //line mutable_list_iterable_view.kt:157:24
-	for _t12.HasNext() {
+	for _t11.HasNext() {
 //line mutable_list_iterable_view.kt:157:24
-		element := _t12.Next()
+		element := _t11.Next()
 //line mutable_list_iterable_view.kt:157:24
 		_ = element
 //line mutable_list_iterable_view.kt:157:24
-		total_5 += 1
+		total_5++
 	}
 //line mutable_list_iterable_view.kt:157:5
 	fmt.Println(total_5)
@@ -454,15 +439,15 @@ func main() {
 	fmt.Println(Areas(viaT))
 	total_6 := 0
 //line mutable_list_iterable_view.kt:174:22
-	_t13 := viaItems.Iterator()
+	_t12 := viaItems.Iterator()
 //line mutable_list_iterable_view.kt:174:22
-	for _t13.HasNext() {
+	for _t12.HasNext() {
 //line mutable_list_iterable_view.kt:174:22
-		element := _t13.Next()
+		element := _t12.Next()
 //line mutable_list_iterable_view.kt:174:22
 		_ = element
 //line mutable_list_iterable_view.kt:174:22
-		total_6 += 1
+		total_6++
 	}
 //line mutable_list_iterable_view.kt:174:5
 	fmt.Println(total_6)

@@ -41,7 +41,7 @@ func CountFlags(flags []int, flag int) int {
 //line tables.kt:9:57
 		if it == flag {
 //line tables.kt:9:57
-			total += 1
+			total++
 		}
 	}
 //line tables.kt:9:77

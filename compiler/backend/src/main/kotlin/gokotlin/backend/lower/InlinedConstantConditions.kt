@@ -438,7 +438,7 @@ class InlinedConstantConditions(private val nulls: Boolean = false) : GoktLoweri
 
         /** The value of a condition this pass has decided: a constant it made, or a read of an inlined parameter that holds a constant. */
         private fun decided(c: IrExpression): Boolean? {
-            if (c is IrConst) return if (c in folded) c.value as? Boolean else null
+            if (c is IrConst) return if (c in folded || nulls && c in ctx.decidedByRanges) c.value as? Boolean else null
             if (c is IrContainerExpression) return decidedBlock(c)
             if (c is IrReturn) return decided(c.value)
             val r = resolve(c) ?: return null

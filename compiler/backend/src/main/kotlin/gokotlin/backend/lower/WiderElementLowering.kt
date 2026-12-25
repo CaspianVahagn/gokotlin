@@ -46,22 +46,25 @@ import org.jetbrains.kotlin.name.Name
 class WiderElementLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val rewriter = Rewriter(ctx)
-        for (file in module.files) file.transformChildrenVoid(rewriter)
+        for (file in module.files) {
+            rewriter.enter(file)
+            file.transformChildrenVoid(rewriter)
+        }
     }
 
     private class Rewriter(private val ctx: GoktContext) : IrElementTransformerVoid() {
         private val kit = IrKit(ctx)
         private val typeSystem = IrTypeSystemContextImpl(ctx.irBuiltIns)
         private var fn: IrFunction? = null
-        private var file: IrFile? = null
+        private lateinit var file: IrFile
 
-        override fun visitFile(declaration: IrFile): IrFile {
+        /** The file whose declarations are visited next (a diagnostic is at a place of it). */
+        fun enter(declaration: IrFile) {
             file = declaration
-            return super.visitFile(declaration)
         }
 
         private fun unsupported(at: IrElement, message: String) {
-            val fe = file!!.fileEntry
+            val fe = file.fileEntry
             ctx.diagnostics.report(GoktDiagnostic(fe.name, fe.getLineNumber(at.startOffset) + 1, fe.getColumnNumber(at.startOffset) + 1, "unsupported: $message"))
         }
 

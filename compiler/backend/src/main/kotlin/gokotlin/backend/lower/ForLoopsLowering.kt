@@ -28,6 +28,8 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
@@ -57,10 +59,26 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  */
 class ForLoopsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx)))
+        val elements = ElementLib.find(module)
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx), elements))
+    }
+
+    /** Stdlib intrinsics the loops use (P-497): the element of a map's entries and of `withIndex()` as a whole (`rt.Entry[K, V]{...}`, `rt.IndexedValue[T]{...}`), the iterator of a range. */
+    private class ElementLib(
+        val mapEntry: IrSimpleFunctionSymbol?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
+    ) {
+        companion object {
+            fun find(module: IrModuleFragment): ElementLib {
+                fun one(pkg: String, name: String) = module.files.asSequence().filter { it.packageFqName.asString() == pkg }.flatMap { it.declarations.asSequence() }
+                    .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == name }?.symbol
+                return ElementLib(one("kotlin.collections", "mapEntry"), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
+            }
+        }
     }
 
     private companion object {
+        /** `maxRangeCap` of rt: the most room that is reserved for the elements of a range, which may be left early. */
+        const val MAX_CAP = 1L shl 16
         val MAPS = setOf("Map", "MutableMap")
         val SETS = setOf("Set", "MutableSet")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
@@ -68,7 +86,7 @@ class ForLoopsLowering : GoktLowering {
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
-    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit) : IrElementTransformerVoid() {
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit, private val lib: ElementLib) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
         private val shapes = RangeShapes(ctx, "in a for loop") { at, message -> report(at, message) }
 
@@ -115,11 +133,14 @@ class ForLoopsLowering : GoktLowering {
             try { return super.visitFunction(declaration) } finally { fn = saved }
         }
 
-        /** P-123: `progressionCount(a..b)` of the stdlib's range functions is the element count of the range written at the call: a constant, or `rangeLen(first, last, step)`. */
+        /** P-123: `progressionCount(a..b)` of the stdlib's range functions (P-497: and `sizeHint(a..b)`) is the element count of the range written at the call: a constant, or `rangeCap(first, last, step)`. */
         override fun visitCall(expression: IrCall): IrExpression {
             val callee = expression.symbol.owner
-            if (callee.name.asString() != "progressionCount" || (callee.parent as? IrFile)?.packageFqName?.asString() != "kotlin.ranges") return super.visitCall(expression)
-            val prog = shapes.progression(expression.arguments[0] ?: return expression) ?: return expression // the stdlib's own body: a variable, never emitted
+            if (callee.name.asString() == "iterator" && expression.origin != IrStatementOrigin.FOR_LOOP_ITERATOR) rangeIterator(expression)?.let { return it }
+            if ((callee.name.asString() != "progressionCount" && !IterableSources.isSizeHint(expression)) || (callee.parent as? IrFile)?.packageFqName?.asString() != "kotlin.ranges") return super.visitCall(expression)
+            var range = expression.arguments[0] ?: return expression
+            while (true) range = IterableSources.indexed(range) ?: break // `(1..5).withIndex()` has the elements of the range
+            val prog = shapes.progression(range) ?: return expression // the stdlib's own body: a variable, never emitted
             val int = ctx.irBuiltIns.intType
             val at = expression
             val last = if (!prog.down && prog.exclusive) shapes.minusOne(prog.last) else prog.last
@@ -132,17 +153,32 @@ class ForLoopsLowering : GoktLowering {
             if (a != null && b != null) {
                 val s = prog.step
                 val n = if (!prog.down) (if (a.toLong() > b.toLong()) 0L else (b.toLong() - a.toLong()) / s + 1) else (if (a.toLong() < b.toLong()) 0L else (a.toLong() - b.toLong()) / s + 1)
-                return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, (if (n < 0) MAX_CAP else n.coerceAtMost(MAX_CAP)).toInt())
             }
             val file = callee.parent as IrFile
             val long = f.type.fq() == "kotlin.Long"
-            val len = file.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "rangeLen" && it.parameters[0].type.fq() == f.type.fq() } ?: return expression
+            val len = file.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "rangeCap" && it.parameters[0].type.fq() == f.type.fq() } ?: return expression
             val call = IrCallImpl(at.startOffset, at.endOffset, int, len.symbol, 0, null, null)
             call.arguments[0] = f
             call.arguments[1] = last
             val signed = if (prog.down) -prog.step else prog.step
             call.arguments[2] = if (long) IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Long, signed) else IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Int, signed.toInt())
             return call
+        }
+
+        /** P-497: `(a..b).iterator()` as a value (`zip` of the stdlib asks the other side for one): `rt.RangeIterator[T](a, b, step)`. */
+        private fun rangeIterator(call: IrCall): IrExpression? {
+            val range = call.arguments.singleOrNull()?.takeIf { IterableSources.isRange(it.type) && it is IrCall } ?: return null
+            range.transformChildrenVoid(this)
+            val prog = shapes.progression(range) ?: return null
+            val f = (if (prog.exclusive) lib.untilIterator else lib.rangeIterator) ?: return null
+            val signed = if (prog.down) -prog.step else prog.step
+            return IrCallImpl(call.startOffset, call.endOffset, call.type, f, 1, null, null).also {
+                it.typeArguments[0] = prog.first.type
+                it.arguments[0] = prog.first
+                it.arguments[1] = prog.last
+                it.arguments[2] = IrConstImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
+            }
         }
 
         override fun visitBlock(expression: IrBlock): IrExpression {
@@ -171,8 +207,11 @@ class ForLoopsLowering : GoktLowering {
             val loop = block.statements.getOrNull(1) as? IrWhileLoop ?: return null
             val iterCall = iterVar.initializer as? IrCall ?: return null
             val source = iterCall.arguments.getOrNull(0) ?: return null
+            IterableSources.retypeRead(source)
             val body = loop.body as? IrContainerExpression ?: return null
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
+            IterableSources.indexed(source)?.let { inner -> indexedLoop(block, owner, iterVar, loop, body, inner)?.let { return it } }
+            if (isEntries(source)) return entriesLoop(block, owner, (source as IrCall).arguments[0]!!, loop, body)
             // `for ((a, b) in xs)`: the element is a `<destruct>` temporary read by `component1()` / `component2()`
             // `for (x in obj)` over a class of the user's code (S3-11, S3-19): IrToGo prints the iterator's methods, the loop stays as it is (see visitBlock)
             // P-316: a defined Go map or slice type (`jwt.MapClaims`) is walked by Go's `range`, its stub's `iterator()` exists only for the frontend
@@ -212,7 +251,8 @@ class ForLoopsLowering : GoktLowering {
             loopVar.initializer = first
             loopVar.isVar = true
             val signed = if (prog.down) -prog.step else prog.step
-            val stepConst = IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt().also { check(it.toLong() == signed) })
+            val stepConst = if (signed == signed.toInt().toLong()) IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
+                else IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Long, signed) // `step Int.MAX_VALUE`
             val step = IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
             // the test of the next element, made before the step (`i <= max - step`): the one that cannot wrap
             // (carried as an assignment to the induction variable, which the expression lowering keeps; IrToGo reads the value as the test)
@@ -237,7 +277,7 @@ class ForLoopsLowering : GoktLowering {
             val v = GoConstants.of(e)?.int?.toLong() ?: return null
             return when (e.type.fq()) {
                 "kotlin.Long", "kotlin.ULong" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
-                "kotlin.Int", "kotlin.UInt" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v.toInt()).takeIf { v == v.toInt().toLong() }
+                "kotlin.Int", "kotlin.UInt" -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v.toInt()).takeIf { v == v.toInt().toLong() && (v >= 0 || e.type.fq() == "kotlin.Int") } // `UInt.MAX_VALUE` has 64 bits, not the 32 of an `Int` -1
                     ?: IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v)
                 else -> null
             }
@@ -407,13 +447,18 @@ class ForLoopsLowering : GoktLowering {
                 if (v === first && elementTemp) { v.name = Name.identifier("_t"); v.origin = IrDeclarationOrigin.IR_TEMPORARY_VARIABLE } else v.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE
             }
 
+            return rangeLoop(block, owner, loop, body, coll, origin, loopVars, rest)
+        }
+
+        /** The Go `range` loop of [origin] over [source]: [loopVars] are its variables, [user] the statements of its body. */
+        private fun rangeLoop(block: IrBlock, owner: IrFunction, loop: IrWhileLoop, body: IrContainerExpression, source: IrExpression, origin: IrStatementOrigin, loopVars: List<IrVariable>, user: List<IrStatement>): IrExpression {
+            var coll = source
             val stmts = ArrayList<IrStatement>()
             if (!noControlFlow(coll)) {
                 val t = kit.temp(owner, coll)
                 stmts += t
                 coll = kit.read(t, coll)
             }
-            val user = rest
             val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
             val elements = elementTypes(coll, origin)
             val widened = ArrayList<IrStatement>()
@@ -430,6 +475,174 @@ class ForLoopsLowering : GoktLowering {
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, ranged + widened + userStmts)
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        // ------------------------------------------------------------ elements of two parts (P-497, ADR-0064)
+
+        /** The two parts of the element of a loop over the entries of a map or over `withIndex()`, as variables (null: nothing reads the part), and the body that reads them. */
+        private class Parts(val first: IrVariable?, val second: IrVariable?, val body: List<IrStatement>)
+
+        /**
+         * Takes the element [element] of a loop apart, so that Go's `range` can give its two parts: `e.key` / `e.component1()` (the getter [names]) read the first, `e.value` /
+         * `e.component2()` the second. A part that the body binds first (`val k = e.component1()` of a destructuring) is that variable. Where the body uses the element in any other
+         * way, it is made from the two ([make]): `e := rt.Entry[K, V]{Key: key, Value: value}`.
+         */
+        private fun parts(owner: IrFunction, element: IrVariable, body: List<IrStatement>, names: Pair<String, String>, types: Pair<IrType, IrType>, make: IrSimpleFunctionSymbol?, makeTypes: List<IrType>): Parts? {
+            fun part(e: IrExpression?): Int {
+                val c = e as? IrCall ?: return 0
+                if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != element.symbol) return 0
+                return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
+            }
+            var whole = false
+            val read = booleanArrayOf(false, false)
+            for (st in body) st.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == element.symbol) whole = true }
+                override fun visitCall(expression: IrCall) { val n = part(expression); if (n > 0) read[n - 1] = true else super.visitCall(expression) }
+            }, null)
+            if (whole) {
+                val a = named(owner, element, names.first, types.first, body)
+                val c = named(owner, element, names.second, types.second, body)
+                element.initializer = IrCallImpl(element.startOffset, element.endOffset, element.type, make ?: return null, makeTypes.size, null, null).also { m ->
+                    makeTypes.forEachIndexed { i, t -> m.typeArguments[i] = t }
+                    m.arguments[0] = kit.read(a, element)
+                    m.arguments[1] = kit.read(c, element)
+                }
+                if (element.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) element.origin = IrDeclarationOrigin.DEFINED
+                return Parts(a, c, listOf(element) + body)
+            }
+            val vars = arrayOfNulls<IrVariable>(2)
+            var k = 0
+            while (k < body.size) {
+                val v = body[k] as? IrVariable ?: break
+                val n = part(v.initializer).takeIf { it > 0 && !v.isVar } ?: break
+                if (vars[n - 1] != null) break
+                vars[n - 1] = v
+                k++
+            }
+            val rest = body.subList(k, body.size).toMutableList()
+            if (read[0] && vars[0] == null) vars[0] = named(owner, element, names.first, types.first, body)
+            if (read[1] && vars[1] == null) vars[1] = named(owner, element, names.second, types.second, body)
+            val reads = object : IrElementTransformerVoid() {
+                override fun visitCall(expression: IrCall): IrExpression {
+                    val n = part(expression)
+                    if (n == 0) return super.visitCall(expression)
+                    return kit.read(vars[n - 1]!!, expression)
+                }
+            }
+            for (i in rest.indices) rest[i] = rest[i].transform(reads, null) as IrStatement
+            return Parts(vars[0], vars[1], rest)
+        }
+
+        /** A variable for a part of an element, called [base] unless the function has that name already. */
+        private fun named(owner: IrFunction, at: IrElement, base: String, type: IrType, body: List<IrStatement>): IrVariable {
+            val taken = HashSet<String>()
+            val names = object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { taken += declaration.name.asString(); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: org.jetbrains.kotlin.ir.declarations.IrValueParameter) { taken += declaration.name.asString(); super.visitValueParameter(declaration) }
+                override fun visitGetValue(expression: IrGetValue) { taken += expression.symbol.owner.name.asString() }
+            }
+            owner.parameters.forEach { taken += it.name.asString() }
+            owner.body?.acceptChildren(names, null)
+            for (st in body) st.accept(names, null) // the initializer of a property has no body yet
+            var name = base
+            var n = 1
+            while (name in taken) name = "${base}_${n++}"
+            return buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier(name), type, isVar = false)
+        }
+
+        /** The element variable of a loop and the statements after it, without a `<destruct>` temporary's wrapping block. */
+        private fun userBody(body: IrContainerExpression): List<IrStatement> {
+            val user = body.statements.drop(1)
+            // the components of a destructured element stand before the block of the body
+            val last = user.lastOrNull()
+            return if (last is IrBlock && last.origin == null && user.dropLast(1).all { it is IrVariable }) user.dropLast(1) + last.statements else user
+        }
+
+        private fun typeParameter(t: IrType): String = "a value of the type parameter " + ((t.classifierOrNull?.owner as? org.jetbrains.kotlin.ir.declarations.IrTypeParameter)?.name ?: "?")
+
+        private fun isEntries(source: IrExpression): Boolean = (source as? IrCall)?.symbol?.owner?.name?.asString() == "<get-entries>" && IterableSources.mapOfView(source) != null
+
+        /** `for (e in m.entries)`: Go's `range` over the map, `for key, value := range m`; no copy of the entries (P-497). */
+        private fun entriesLoop(block: IrBlock, owner: IrFunction, map: IrExpression, loop: IrWhileLoop, body: IrContainerExpression): IrExpression? {
+            val element = body.statements[0] as IrVariable
+            val args = (map.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type } ?: return null
+            val k = args.getOrNull(0) ?: return null
+            val v = args.getOrNull(1) ?: return null
+            val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v)) ?: return null
+            val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
+            for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+            return rangeLoop(block, owner, loop, body, map, GoktOrigins.RANGE_PAIR, vars, p.body)
+        }
+
+        /**
+         * `for ((i, x) in source.withIndex())` over anything but a list or an array, whose `range` gives the index itself: the loop over [inner] with a counter,
+         * `i := -1; for x := range s { i++; ... }`, or `_t1 := -1; for ... { _t1++; i := _t1; ... }` when a function literal keeps `i` (P-497). An index that nothing reads is not counted.
+         */
+        private fun indexedLoop(block: IrBlock, owner: IrFunction, iterVar: IrVariable, loop: IrWhileLoop, body: IrContainerExpression, inner: IrExpression): IrExpression? {
+            val element = body.statements[0] as IrVariable
+            val type = ((element.type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
+            val next = element.initializer as? IrCall ?: return null
+            val p = parts(owner, element, userBody(body), "index" to "value", ctx.irBuiltIns.intType to type, lib.indexedValue, listOf(type)) ?: return null
+            val fq = inner.type.fq()
+            if (fq != null && fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in LISTS && IterableSources.mapOfView(inner) == null) {
+                val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
+                for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+                return rangeLoop(block, owner, loop, body, inner, GoktOrigins.RANGE_PAIR, vars, p.body)
+            }
+            val x = p.second ?: buildVariable(owner, element.startOffset, element.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier("_"), type, isVar = false)
+            // the same loop over the source itself: the types of the iterator and of its element are those of the source
+            val iterCall = iterVar.initializer as IrCall
+            iterCall.arguments[0] = inner
+            iterCall.type = iterCall.type.classOrNull!!.typeWith(type)
+            iterVar.type = iterCall.type
+            next.type = type
+            for (r in listOf(next.arguments[0], (loop.condition as? IrCall)?.arguments?.getOrNull(0))) (r as? IrGetValue)?.type = iterVar.type
+            x.initializer = next
+            x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE
+            val stmts = ArrayList<IrStatement>()
+            val head = ArrayList<IrStatement>()
+            p.first?.let { index ->
+                val kept = keptByFunction(index, p.body)
+                val counter = if (kept) buildVariable(owner, index.startOffset, index.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), ctx.irBuiltIns.intType, isVar = true) else index
+                counter.isVar = true
+                counter.initializer = IrConstImpl(index.startOffset, index.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, -1)
+                if (!kept) counter.origin = IrDeclarationOrigin.DEFINED
+                stmts += counter
+                head += increment(counter, element)
+                if (kept) {
+                    index.origin = IrDeclarationOrigin.DEFINED
+                    index.initializer = kit.read(counter, element)
+                    head += index
+                }
+            }
+            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, body.origin, listOf(x) + head + p.body)
+            val walk = IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, listOf(iterVar, loop))
+            val lowered = lowerFor(walk) ?: walk.also { if (x.name.asString() == "_") x.name = Name.identifier("_t"); x.origin = if (x.name.asString() == "_t") IrDeclarationOrigin.IR_TEMPORARY_VARIABLE else IrDeclarationOrigin.DEFINED }
+            if (stmts.isEmpty()) return lowered
+            return IrBlockImpl(block.startOffset, block.endOffset, block.type, null, stmts + lowered)
+        }
+
+        /** True when a function literal, a local function or a class in [body] reads [v]: it keeps the variable, which Go would change under it. */
+        private fun keptByFunction(v: IrVariable, body: List<IrStatement>): Boolean {
+            var kept = false
+            for (st in body) st.accept(object : IrVisitorVoid() {
+                private var depth = 0
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitFunction(declaration: IrFunction) { depth++; super.visitFunction(declaration); depth-- }
+                override fun visitClass(declaration: IrClass) { depth++; super.visitClass(declaration); depth-- }
+                override fun visitGetValue(expression: IrGetValue) { if (depth > 0 && expression.symbol == v.symbol) kept = true }
+            }, null)
+            return kept
+        }
+
+        private fun increment(v: IrVariable, at: IrElement): IrStatement {
+            val plus = ctx.irBuiltIns.intClass.owner.functions.first { it.name.asString() == "plus" && it.parameters.size == 2 && it.parameters[1].type.fq() == "kotlin.Int" }
+            val sum = IrCallImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, plus.symbol, 0, IrStatementOrigin.PLUS, null)
+            sum.arguments[0] = kit.read(v, at)
+            sum.arguments[1] = IrConstImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
+            return IrSetValueImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.unitType, v.symbol, sum, IrStatementOrigin.POSTFIX_INCR)
         }
 
         /** The call `seq.indexedPairs()` of the stdlib for `seq.withIndex()` ([call]), or null when the stdlib has no such function. */
@@ -507,12 +720,13 @@ class ForLoopsLowering : GoktLowering {
         private fun notSupported(block: IrBlock, source: IrExpression): IrExpression? {
             val rangeType = source.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.ranges.") && it.endsWith("Progression") || it.endsWith("Range") } == true
             // P-123: the body of `IntProgression.map { }` of the stdlib loops over its receiver; it is only ever used inlined, where the receiver is the range expression of the call
-            if (rangeType && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
+            // (P-497: the same for `C.onEach { }`, `M.onEach { }`, whose receiver is a type parameter until it is inlined)
+            if ((rangeType || source.type.classOrNull == null) && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
             if (rangeType && source is IrGetValue) {
-                report(block, "for loop over ${source.type.fq() ?: source.type}: a range kept in a variable (a range is never an object: write the range at the call, `(a..b).map { }`, or use `for (i in a..b)`; P-123)")
+                report(block, "for loop over ${source.type.fq() ?: typeParameter(source.type)}: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read; P-123, P-497)")
                 return null
             }
-            report(block, "for loop over ${source.type.fq() ?: source.type} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
+            report(block, "for loop over ${source.type.fq() ?: typeParameter(source.type)} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
             return null
         }
 

@@ -213,30 +213,22 @@ func main() {
 //line test_assertions.kt:39:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:39:23
-		_t1 := rt.SliceIterable[int]([]int{1, 2})
+		_t1 := []int{1, 2}
 //line test_assertions.kt:39:23
-		_t2 := rt.SliceIterable[int]([]int{1, 2})
+		_t2 := []int{1, 2}
 //line test_assertions.kt:39:23
 		{
 //line test_assertions.kt:39:23
 			e_1 := []int{}
 //line test_assertions.kt:39:23
-			_t3 := _t1.Iterator()
-//line test_assertions.kt:39:23
-			for _t3.HasNext() {
-//line test_assertions.kt:39:23
-				x := _t3.Next()
+			for _, x := range _t1 {
 //line test_assertions.kt:39:23
 				e_1 = append(e_1, x)
 			}
 //line test_assertions.kt:39:23
 			a := []int{}
 //line test_assertions.kt:39:23
-			_t4 := _t2.Iterator()
-//line test_assertions.kt:39:23
-			for _t4.HasNext() {
-//line test_assertions.kt:39:23
-				x_1 := _t4.Next()
+			for _, x_1 := range _t2 {
 //line test_assertions.kt:39:23
 				a = append(a, x_1)
 			}
@@ -250,30 +242,22 @@ func main() {
 //line test_assertions.kt:40:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:40:23
-		_t1 := rt.SliceIterable[int]([]int{1, 2})
+		_t1 := []int{1, 2}
 //line test_assertions.kt:40:23
-		_t2 := rt.SliceIterable[int]([]int{1, 3})
+		_t2 := []int{1, 3}
 //line test_assertions.kt:40:23
 		{
 //line test_assertions.kt:40:23
 			e_2 := []int{}
 //line test_assertions.kt:40:23
-			_t3 := _t1.Iterator()
-//line test_assertions.kt:40:23
-			for _t3.HasNext() {
-//line test_assertions.kt:40:23
-				x := _t3.Next()
+			for _, x := range _t1 {
 //line test_assertions.kt:40:23
 				e_2 = append(e_2, x)
 			}
 //line test_assertions.kt:40:23
 			a := []int{}
 //line test_assertions.kt:40:23
-			_t4 := _t2.Iterator()
-//line test_assertions.kt:40:23
-			for _t4.HasNext() {
-//line test_assertions.kt:40:23
-				x_2 := _t4.Next()
+			for _, x_2 := range _t2 {
 //line test_assertions.kt:40:23
 				a = append(a, x_2)
 			}

@@ -81,6 +81,114 @@ func (it *ptrIterator[T]) Next() T {
 	return (*it.p)[it.i-1]
 }
 
+// SetIterable is a Set, a Go map, as an Iterable value (P-497, ADR-0021): a view of the set, whose equals, hashCode and toString are those of the set
+// (unOpt). Every Iterator() copies the elements once, as a Go map can only be walked by a range loop; their order is that of a Go map, another one each
+// time. A nil s (a null `Set?`) is nil.
+func SetIterable[T comparable](s map[T]struct{}) Iterable[T] {
+	if s == nil {
+		return nil
+	}
+	return &setIterable[T, T]{s: s, value: func(k T) T { return k }}
+}
+
+// SetIterableBy is SetIterable for a set whose elements are stored in another form than Kotlin's, the key struct of a data class (ADR-0024): value makes
+// the Kotlin value of one (`PointKey.AsValue`).
+func SetIterableBy[K comparable, T any](s map[K]struct{}, value func(K) T) Iterable[T] {
+	if s == nil {
+		return nil
+	}
+	return &setIterable[K, T]{s: s, value: value}
+}
+
+type setIterable[K comparable, T any] struct {
+	s     map[K]struct{}
+	value func(K) T
+}
+
+func (v *setIterable[K, T]) Iterator() Iterator[T] {
+	xs := make([]T, 0, len(v.s))
+	for k := range v.s {
+		xs = append(xs, v.value(k))
+	}
+	return &sliceIterator[T]{xs: xs}
+}
+
+// String is the toString of the set, also for fmt.
+func (v *setIterable[K, T]) String() string { return ToString(v.s) }
+
+func (v *setIterable[K, T]) viewSource() any { return v.s }
+
+// Iterator makes a *HashSet an Iterable value (P-497); it copies the elements once, in insertion order.
+func (s *HashSet[E]) Iterator() Iterator[E] {
+	xs := make([]E, 0, s.Len())
+	for e := range s.All() {
+		xs = append(xs, e)
+	}
+	return &sliceIterator[E]{xs: xs}
+}
+
+// IndexedIterable is `xs.withIndex()` as a value: a view whose iterator counts the elements of an iterator of xs.
+func IndexedIterable[T any](xs Iterable[T]) Iterable[IndexedValue[T]] {
+	return &indexedIterable[T]{src: xs}
+}
+
+type indexedIterable[T any] struct {
+	src Iterable[T]
+}
+
+func (v *indexedIterable[T]) Iterator() Iterator[IndexedValue[T]] {
+	return &indexedIterator[T]{src: v.src.Iterator()}
+}
+
+type indexedIterator[T any] struct {
+	src Iterator[T]
+	i   int
+}
+
+func (it *indexedIterator[T]) HasNext() bool { return it.src.HasNext() }
+
+func (it *indexedIterator[T]) Next() IndexedValue[T] {
+	x := it.src.Next()
+	it.i++
+	return IndexedValue[T]{Index: it.i - 1, Value: x}
+}
+
+// RangeIterator is the iterator of a range or progression from first to last by step (negative: downwards), `(1..5).iterator()`: the other side of a
+// `zip` (P-497). last need not be an element. The distance to last is taken in 64 bit unsigned arithmetic, so no step passes the limit of T.
+func RangeIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64](first, last T, step int) Iterator[T] {
+	return &rangeIterator[T]{next: first, last: last, step: step, more: step > 0 && first <= last || step < 0 && first >= last}
+}
+
+// UntilIterator is RangeIterator of `first until end`, which has no element at end (and no end - 1 when end is the least T).
+func UntilIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64](first, end T, step int) Iterator[T] {
+	if first >= end {
+		return &rangeIterator[T]{}
+	}
+	return RangeIterator(first, end-1, step)
+}
+
+type rangeIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64] struct {
+	next, last T
+	step       int
+	more       bool
+}
+
+func (it *rangeIterator[T]) HasNext() bool { return it.more }
+
+func (it *rangeIterator[T]) Next() T {
+	if !it.more {
+		panic(NewNoSuchElementException(nil, nil))
+	}
+	x := it.next
+	if it.step > 0 {
+		it.more = uint64(it.last)-uint64(x) >= uint64(it.step)
+	} else {
+		it.more = uint64(x)-uint64(it.last) >= uint64(-it.step)
+	}
+	it.next = x + T(it.step)
+	return x
+}
+
 // WidenIterable is the Iterable xs as an Iterable of the element type S, a supertype of T (P-208, ADR-0021): a class of the program that implements
 // Iterable<Sq> used as an Iterable<Shape>, whose method `Iterator() Iterator[*Sq]` is no `Iterator() Iterator[Shape]` for Go. It is a view, not a copy:
 // every Iterator() asks xs for a new iterator, and each element is converted (Widen) when it is read, so a later change of xs is seen. equals, hashCode

@@ -126,11 +126,11 @@ func (c *Countdown) Iterator() rt.Iterator[int] {
 //line template_var_switch_edges.kt:29:54
 	_t1 := c.from
 //line template_var_switch_edges.kt:29:69
-	result := make([]int, 0, rt.RangeLen(_t1, 1, -1))
+	result := make([]int, 0, rt.RangeCap(_t1, 1, -1))
 //line template_var_switch_edges.kt:29:69
-	for i := _t1; i >= 1; i-- {
+	for element := _t1; element >= 1; element-- {
 //line template_var_switch_edges.kt:29:69
-		result = append(result, i)
+		result = append(result, element)
 	}
 //line template_var_switch_edges.kt:29:78
 	return NewListIt[int](result)

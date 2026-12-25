@@ -16,6 +16,7 @@ Valid Kotlin that is rejected with a poor message compiles, or gets a message th
 - `println('a'..'e')`, `println("abc".indices)`, `val r = 'a'..'c'; println(r.toList())`: `operator kotlin.Char.rangeTo is not supported`
 - `"abcd".chunked(2) { it.toString() }`: warning "Redundant call of conversion method" (the transform gets a `String`, not a `CharSequence`)
 - `fun f(s: CharSequence?)`: unsupported type (Q1051)
+- `s.replaceFirstChar { c -> if (n > 1) c.uppercase() else if (n == 1) (t ?: "-") else "$c$c" }`: `unsupported: type kotlin.CharSequence` (0.19.0-alpha too; found in the review of P-497)
 - readability: `a.last().code - b.last().code` makes the temporary `_t1 := strutil.LastChar(a)` although nothing between has an effect (golden `stdlib_collection_gaps`)
 
 ## Scope

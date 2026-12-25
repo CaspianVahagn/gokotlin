@@ -66,7 +66,7 @@ func count(xs ...any) int {
 //line null_function_any.kt:22:41
 		if it == nil {
 //line null_function_any.kt:22:41
-			total += 1
+			total++
 		}
 	}
 //line null_function_any.kt:22:61

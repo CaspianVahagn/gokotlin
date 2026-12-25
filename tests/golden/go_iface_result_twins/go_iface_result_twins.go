@@ -127,7 +127,7 @@ func CloseAll[T any](xs []T) int {
 //line go_iface_result_twins.kt:32:50
 		if rt.ResultErr(rt.Widen[io.Closer](it).Close()).IsFailure() {
 //line go_iface_result_twins.kt:32:50
-			total += 1
+			total++
 		}
 	}
 //line go_iface_result_twins.kt:32:86

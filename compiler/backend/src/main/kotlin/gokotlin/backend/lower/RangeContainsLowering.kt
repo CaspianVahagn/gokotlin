@@ -3,6 +3,7 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -25,11 +26,11 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  */
 class RangeContainsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        val rewriter = Rewriter(IrKit(ctx))
-        for (file in module.files) file.transformChildrenVoid(rewriter)
+        val kit = IrKit(ctx)
+        for (file in module.files) file.transformChildrenVoid(Rewriter(kit, file))
     }
 
-    private class Rewriter(private val kit: IrKit) : IrElementTransformerVoid() {
+    private class Rewriter(private val kit: IrKit, private val file: org.jetbrains.kotlin.ir.declarations.IrFile) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
         override fun visitFunction(declaration: IrFunction): IrStatement {
@@ -41,14 +42,16 @@ class RangeContainsLowering : GoktLowering {
         override fun visitCall(expression: IrCall): IrExpression {
             val negated = expression.origin == IrStatementOrigin.NOT_IN && expression.symbol.owner.name.asString() == "not"
             val contains = if (negated) expression.arguments.getOrNull(0) as? IrCall else expression
-            if (contains != null && contains.symbol.owner.name.asString() == "contains" && (contains.origin == IrStatementOrigin.IN || contains.origin == IrStatementOrigin.NOT_IN)) {
+            // P-497: also `(1..5).contains(x)`, the member of a range written as a call
+            if (contains != null && contains.symbol.owner.name.asString() == "contains" && (contains.origin == IrStatementOrigin.IN || contains.origin == IrStatementOrigin.NOT_IN ||
+                    contains.symbol.owner.parent is IrClass && contains.arguments.getOrNull(0)?.type?.let(IterableSources::isRange) == true)) {
                 rewrite(contains, negated)?.let { return it }
             }
             return super.visitCall(expression)
         }
 
         private fun rewrite(contains: IrCall, negated: Boolean): IrExpression? {
-            val owner = fn ?: return null
+            val owner = fn ?: file // P-497: the initializer of a top-level property, whose function ExpressionToStatementLowering builds later
             val range = simpleRange(contains.arguments.getOrNull(0) ?: return null) ?: return null
             val xArg = contains.arguments.getOrNull(1) ?: return null
             if (range.first.type.fq() != xArg.type.fq() || range.last.type.fq() != xArg.type.fq()) return null
@@ -56,7 +59,7 @@ class RangeContainsLowering : GoktLowering {
             val b0 = range.last.transform(this, null)
             val x0 = xArg.transform(this, null)
 
-            val impure = !(kit.isPure(a0) && kit.isPure(b0) && kit.isPure(x0))
+            val impure = !(kit.isPure(a0) && (kit.isPure(b0) || isSize(b0)) && kit.isPure(x0))
             val temps = ArrayList<IrStatement>()
             fun operand(e: IrExpression, plainOnly: Boolean): IrExpression {
                 val plain = e is IrConst || e is IrGetValue
@@ -82,6 +85,10 @@ class RangeContainsLowering : GoktLowering {
             if (temps.isEmpty()) return cond
             return IrBlockImpl(contains.startOffset, contains.endOffset, cond.type, null, temps + cond)
         }
+
+        /** `xs.size` / `s.length` of a local, the end of `xs.indices`: next to operands without an effect it is the same wherever it is read. */
+        private fun isSize(e: IrExpression): Boolean =
+            e is IrCall && e.arguments.size == 1 && e.arguments[0] is IrGetValue && e.symbol.owner.name.asString().let { it == "<get-size>" || it == "<get-length>" }
 
         /** A second occurrence of a constant or a plain read. */
         private fun copy(e: IrExpression): IrExpression = when (e) {

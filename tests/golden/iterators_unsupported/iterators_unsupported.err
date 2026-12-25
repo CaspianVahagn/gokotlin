@@ -1,1 +1,0 @@
-iterators_unsupported.kt:3:29: error: unsupported: a Set passed as kotlin.collections.Iterable (a set is a Go map, not a slice)

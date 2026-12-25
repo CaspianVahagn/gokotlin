@@ -203,3 +203,103 @@ public inline fun <K, V> Map<K, V>.containsValue(value: V): Boolean {
     }
     return false
 }
+
+/** `m.getOrElse(k) { v }` (P-497): the value of [key], or of [defaultValue] when the key is missing **or its value is null** (Kotlin). */
+public inline fun <K, V> Map<K, V>.getOrElse(key: K, defaultValue: () -> V): V = this[key] ?: defaultValue()
+
+/** `m - keys`: a new map without the keys in [keys]. */
+public inline operator fun <K, V> Map<K, V>.minus(keys: Iterable<K>): Map<K, V> {
+    val result = toMutableMap()
+    for (key in keys) {
+        result.remove(key)
+    }
+    return result
+}
+
+/** Runs [action] on each entry and returns the map itself. */
+public inline fun <K, V, M : Map<K, V>> M.onEach(action: (Map.Entry<K, V>) -> Unit): M {
+    for ((key, value) in this) {
+        action(mapEntry(key, value))
+    }
+    return this
+}
+
+/** The first result of [transform] that is not `null`, in the order of the Go map; the walk stops there. */
+public inline fun <K, V, R : Any> Map<K, V>.firstNotNullOfOrNull(transform: (Map.Entry<K, V>) -> R?): R? {
+    for ((key, value) in this) {
+        val result = transform(mapEntry(key, value))
+        if (result != null) {
+            return result
+        }
+    }
+    return null
+}
+
+/** The entries as an `Iterable`, whose functions (Iterables.kt) walk the map itself where a `List` (the type of [Map.entries]) would be copied first. */
+@PublishedApi
+internal inline fun <K, V> Map<K, V>.entryWalk(): Iterable<Map.Entry<K, V>> = entries
+
+// The largest and smallest entry (P-497): of equal ones the first in the order of the Go map (D14).
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R : Comparable<R>> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R : Comparable<R>> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().maxByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R : Comparable<R>> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V> = entryWalk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V, R : Comparable<R>> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> R): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V> = entryWalk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Double): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minBy(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V> = entryWalk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minByOrNull(selector: (Map.Entry<K, V>) -> Float): Map.Entry<K, V>? = entryWalk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Int): Int = entryWalk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Long): Long = entryWalk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.minOf(selector: (Map.Entry<K, V>) -> Double): Double = entryWalk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Int): Int? = entryWalk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Long): Long? = entryWalk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <K, V> Map<K, V>.maxOfOrNull(selector: (Map.Entry<K, V>) -> Double): Double? = entryWalk().maxOfOrNull(selector)

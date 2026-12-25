@@ -2,6 +2,8 @@ package rt
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"testing"
 )
 
@@ -382,5 +384,117 @@ func TestViewOfAView(t *testing.T) {
 				t.Fatalf("got %v, want %v", tc.got, tc.want)
 			}
 		})
+	}
+}
+
+// drain walks it to its end through the interface.
+func drain[T any](it Iterator[T]) []T {
+	out := []T{}
+	for it.HasNext() {
+		out = append(out, it.Next())
+	}
+	return out
+}
+
+func TestSetIterable(t *testing.T) {
+	set := map[int]struct{}{3: {}, 1: {}, 2: {}}
+	xs := SetIterable(set)
+	for range 2 { // a view: every walk starts again
+		got := drain(xs.Iterator())
+		slices.Sort(got)
+		if !slices.Equal(got, []int{1, 2, 3}) {
+			t.Errorf("elements: got %v", got)
+		}
+	}
+	delete(set, 1)
+	if got := drain(xs.Iterator()); len(got) != 2 {
+		t.Errorf("a later change of the set is not seen: got %v", got)
+	}
+	if one := SetIterable(map[string]struct{}{"a": {}}); ToString(one) != "[a]" || !Equals(one, map[string]struct{}{"a": {}}) {
+		t.Errorf("text or equality of the view is not the set's: %s", ToString(one))
+	}
+	if SetIterable[int](nil) != nil || SetIterableBy(nil, func(k int) string { return "" }) != nil {
+		t.Error("the view of a null set is not nil")
+	}
+	texts := drain(SetIterableBy(map[int]struct{}{7: {}}, func(k int) string { return "n" + ToString(k) }).Iterator())
+	if !slices.Equal(texts, []string{"n7"}) {
+		t.Errorf("SetIterableBy: got %v", texts)
+	}
+}
+
+func TestHashSetIterator(t *testing.T) {
+	var xs Iterable[float64] = HashSetOf(2.5, 1.5, 2.5)
+	if got := drain(xs.Iterator()); !slices.Equal(got, []float64{2.5, 1.5}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestIndexedIterable(t *testing.T) {
+	xs := IndexedIterable[string](SliceIterable[string]{"a", "b"})
+	for range 2 {
+		got := drain(xs.Iterator())
+		if len(got) != 2 || got[0] != (IndexedValue[string]{0, "a"}) || got[1] != (IndexedValue[string]{1, "b"}) {
+			t.Errorf("got %v", got)
+		}
+	}
+}
+
+func TestRangeIterator(t *testing.T) {
+	tests := []struct {
+		name        string
+		first, last int
+		step        int
+		want        []int
+	}{
+		{"up", 1, 3, 1, []int{1, 2, 3}},
+		{"one", 4, 4, 1, []int{4}},
+		{"empty", 5, 1, 1, []int{}},
+		{"step passes last", 1, 6, 2, []int{1, 3, 5}},
+		{"down", 3, 1, -1, []int{3, 2, 1}},
+		{"down by 2", 6, 1, -2, []int{6, 4, 2}},
+		{"empty down", 1, 5, -1, []int{}},
+		{"to the limit", math.MaxInt - 1, math.MaxInt, 1, []int{math.MaxInt - 1, math.MaxInt}},
+		{"step over the limit", math.MaxInt - 1, math.MaxInt, 5, []int{math.MaxInt - 1}},
+		{"down to the limit", math.MinInt + 1, math.MinInt, -1, []int{math.MinInt + 1, math.MinInt}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := drain(RangeIterator(tt.first, tt.last, tt.step)); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+	if got := drain(RangeIterator('a', 'c', 1)); string(got) != "abc" {
+		t.Errorf("runes: got %q", string(got))
+	}
+	if got := drain(RangeIterator[uint](2, 0, -1)); !slices.Equal(got, []uint{2, 1, 0}) {
+		t.Errorf("unsigned down: got %v", got)
+	}
+	if got := drain(UntilIterator[uint](0, 0, 1)); len(got) != 0 {
+		t.Errorf("0u until 0u: got %v", got)
+	}
+	if got := drain(UntilIterator(0, 3, 1)); !slices.Equal(got, []int{0, 1, 2}) {
+		t.Errorf("0 until 3: got %v", got)
+	}
+}
+
+func TestRangeIteratorPastTheEnd(t *testing.T) {
+	defer func() {
+		if _, ok := recover().(NoSuchElementException); !ok {
+			t.Error("next() after the last element does not throw NoSuchElementException")
+		}
+	}()
+	it := RangeIterator(1, 1, 1)
+	it.Next()
+	it.Next()
+}
+
+func TestRangeCap(t *testing.T) {
+	for _, tt := range []struct{ first, last, step, want int }{
+		{1, 5, 1, 5}, {5, 1, 1, 0}, {5, 1, -2, 3}, {0, 1 << 40, 1, maxRangeCap}, {math.MinInt, math.MaxInt, 1, maxRangeCap},
+	} {
+		if got := RangeCap(tt.first, tt.last, tt.step); got != tt.want {
+			t.Errorf("RangeCap(%d, %d, %d) = %d, want %d", tt.first, tt.last, tt.step, got, tt.want)
+		}
 	}
 }

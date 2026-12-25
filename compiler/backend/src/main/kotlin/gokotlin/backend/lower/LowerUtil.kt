@@ -112,7 +112,7 @@ internal class IrKit(private val ctx: GoktContext) {
     fun read(v: IrVariable, at: IrElement): IrExpression = IrGetValueImpl(at.startOffset, at.endOffset, v.type, v.symbol, null)
 
     /** `val _t = e` (renumbered by the expression lowering). */
-    fun temp(parent: IrFunction, e: IrExpression): IrVariable {
+    fun temp(parent: org.jetbrains.kotlin.ir.declarations.IrDeclarationParent, e: IrExpression): IrVariable {
         val v = buildVariable(parent, e.startOffset, e.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), e.type, isVar = false)
         v.initializer = e
         return v
@@ -144,7 +144,7 @@ internal class IrKit(private val ctx: GoktContext) {
     }
 }
 
-/** A range expression in the shape `a..b`, `a until b` or `a..<b`. [last] is exclusive for `until` / `..<`. */
+/** A range expression in the shape `a..b`, `a until b` or `a..<b` (also `IntRange(a, b)`). [last] is exclusive for `until` / `..<`. */
 internal class SimpleRange(val first: IrExpression, val last: IrExpression, val exclusive: Boolean)
 
 internal fun simpleRange(e: IrExpression): SimpleRange? {
@@ -160,9 +160,13 @@ internal fun simpleRange(e: IrExpression): SimpleRange? {
         parent is org.jetbrains.kotlin.ir.declarations.IrClass && parent.kotlinFqName.asString() in COUNTABLE && (name == "rangeTo" || name == "rangeUntil") ->
             SimpleRange(a, b, exclusive = name == "rangeUntil")
         parent is IrPackageFragment && parent.packageFqName.asString() == "kotlin.ranges" && name == "until" -> SimpleRange(a, b, exclusive = true)
+        // P-497: `IntRange(a, b)`, a function of the stdlib here (the class is never instantiated)
+        parent is IrPackageFragment && parent.packageFqName.asString() == "kotlin.ranges" && name in RANGE_MAKERS -> SimpleRange(a, b, exclusive = false)
         else -> null
     }
 }
+
+private val RANGE_MAKERS = setOf("IntRange", "LongRange", "CharRange")
 
 /** Element types of the ranges the backend knows (D1: `Int` and `Long` are Go `int` / `int64`). */
 internal val COUNTABLE: Set<String> = linkedSetOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.UInt", "kotlin.ULong")

@@ -39,9 +39,9 @@ var names = func() [4]string {
 //line fixed_size_array_table.kt:17:21
 	var result [4]string
 //line fixed_size_array_table.kt:17:21
-	for i := 0; i < 4; i++ {
+	for it := 0; it < 4; it++ {
 //line fixed_size_array_table.kt:17:21
-		result[i] = "n" + strconv.Itoa(i)
+		result[it] = "n" + strconv.Itoa(it)
 	}
 //line fixed_size_array_table.kt:17:21
 	return result
@@ -53,9 +53,9 @@ var squares = func() [8]int {
 //line fixed_size_array_table.kt:18:23
 	var result [8]int
 //line fixed_size_array_table.kt:18:23
-	for i := 0; i < 8; i++ {
+	for it := 0; it < 8; it++ {
 //line fixed_size_array_table.kt:18:23
-		result[i] = i * i
+		result[it] = it * it
 	}
 //line fixed_size_array_table.kt:18:23
 	return result

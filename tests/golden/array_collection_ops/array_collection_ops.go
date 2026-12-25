@@ -189,7 +189,7 @@ func Run(label string, xs ...string) {
 //line array_collection_ops.kt:23:16
 		if len(it) == 1 {
 //line array_collection_ops.kt:23:16
-			total += 1
+			total++
 		}
 	}
 //line array_collection_ops.kt:23:5

@@ -307,7 +307,7 @@ func main() {
 //line vararg_function_reference.kt:32:20
 			if x == nil {
 //line vararg_function_reference.kt:32:20
-				total += 1
+				total++
 			}
 		}
 //line vararg_function_reference.kt:32:44

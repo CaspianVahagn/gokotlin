@@ -52,6 +52,9 @@ class GoktContext(
     /** P-483: what the other selections of a program with `@file:GoBuild` files need from the files of this one. */
     var variantDemand: VariantDemand? = null
 
+    /** P-497: the constants that [gokotlin.backend.lower.RangeValueLowering] put for `isEmpty()` in inlined bodies; [InlinedConstantConditions] drops the branches they decide. Lookups only. */
+    val decidedByRanges: MutableSet<org.jetbrains.kotlin.ir.expressions.IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
     /** P-453: there is an external test package and `internal` is not exported ([ExternalTests.apply]). */
     var internalUnexported = false
 
@@ -84,6 +87,7 @@ fun interface GoktLowering {
  * transforms; a chain whose lambdas pass its effect gate becomes one loop (fir2ir's `for` shape, the lambdas applied through `fusedApply`, which the inliner then splices in).
  * P-143 (ADR-0044 amendment): `InlinePhase(userOnly = true)` runs before it and inlines the program's own inline functions only, so the gate judges their bodies with the
  * arguments in place and a chain inside one is fused per call site with the caller's lambdas; the full [InlinePhase] after the fusion inlines the stdlib.
+ * Ranges (P-440, P-497): [RangeValueLowering] runs before the inliners on what the program wrote and again after [ReturnableBlocks] on what the stdlib's inlined functions read of a range (`(a..b).last()`).
  * Equality of `Short?` / `Byte?` (P-490): [NarrowEqualityLowering] takes the `toInt()` calls that fir2ir puts around the operands away, while the safe calls are still the blocks of fir2ir.
  * `x!!` types (P-478): [NotNullTypes] right after the full inliner makes the type of `CHECK_NOT_NULL` non-null, before any pass asks whether a value needs a box.
  * `format` (P-504, ADR-0063): [FormatLowering] after [AddressedValues] (it asks which reads may move) turns the call into a string template or an `fmt.Sprintf` of basic values.
@@ -108,7 +112,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), InlinedConstantConditions(nulls = true), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        GoPackageQualifierLowering(), PropertyReferenceLowering(), LocalClassLowering(), UnitElvisLowering(), WiderElementLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), ReturnableBlocks(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

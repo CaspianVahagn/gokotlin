@@ -430,7 +430,7 @@ func Count(xs ...*Segment) int {
 //line value_class_multi_field_nullable_members.kt:57:42
 		if it != nil {
 //line value_class_multi_field_nullable_members.kt:57:42
-			total += 1
+			total++
 		}
 	}
 //line value_class_multi_field_nullable_members.kt:57:62

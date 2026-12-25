@@ -137,9 +137,7 @@ func ReasonValueOf(name string) Reason {
 //line value_class_constructor.kt:18:1
 func ReasonOf(code int) *Reason {
 //line value_class_constructor.kt:18:51
-	_t1 := ReasonEntries
-//line value_class_constructor.kt:18:51
-	for _, it := range _t1 {
+	for _, it := range ReasonEntries {
 //line value_class_constructor.kt:18:51
 		if it.Code() == code {
 //line value_class_constructor.kt:18:51

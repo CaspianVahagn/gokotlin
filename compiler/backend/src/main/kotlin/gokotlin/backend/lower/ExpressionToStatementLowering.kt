@@ -125,9 +125,23 @@ class ExpressionToStatementLowering : GoktLowering {
         val body = field.initializer ?: return
         val init = body.expression
         if (init is IrConst) return
+        val fn = hosted(init, GoktOrigins.INIT_FUNC) ?: function("<init-${field.name}>", field.type, init, ctx, file)
+        val block = fn.body as IrBlockBody
+        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
+        val single = block.statements.singleOrNull() as? IrReturn
+        if (single != null) { body.expression = single.value; return }
+        val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
+        wrapper.statements += fn
+        body.expression = wrapper
+    }
+
+    /** The function that [ReturnableBlocks] already built around an initializer whose inlined bodies need statements. */
+    private fun hosted(init: IrExpression, origin: IrStatementOrigin): IrSimpleFunction? = (init as? IrBlock)?.takeIf { it.origin == origin }?.statements?.singleOrNull() as? IrSimpleFunction
+
+    private fun function(called: String, type: IrType, init: IrExpression, ctx: GoktContext, file: IrFile): IrSimpleFunction {
         val fn = ctx.irBuiltIns.irFactory.buildFun {
-            name = Name.identifier("<init-${field.name}>")
-            returnType = field.type
+            name = Name.identifier(called)
+            returnType = type
             startOffset = init.startOffset
             endOffset = init.endOffset
         }
@@ -136,12 +150,7 @@ class ExpressionToStatementLowering : GoktLowering {
         block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
         fn.body = block
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
-        FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
-        val single = block.statements.singleOrNull() as? IrReturn
-        if (single != null) { body.expression = single.value; return }
-        val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
-        wrapper.statements += fn
-        body.expression = wrapper
+        return fn
     }
 
     /**
@@ -156,17 +165,8 @@ class ExpressionToStatementLowering : GoktLowering {
         val init = body.expression
         // a lambda argument is lowered in the argument function, which stays its parent (ClassCodegen keeps a call whose arguments are pure in the tables, P-355)
         if (init is IrFunctionAccessExpression && init.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(init, it, functions = false) }) return
-        val fn = ctx.irBuiltIns.irFactory.buildFun {
-            name = Name.identifier("<entry-${e.name}>")
-            returnType = init.type
-            startOffset = init.startOffset
-            endOffset = init.endOffset
-        }
-        fn.parent = file
-        val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
-        block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
-        fn.body = block
-        ReturnableBlocks().lowerBuilt(fn, ctx, file)
+        val fn = hosted(init, GoktOrigins.ENTRY_ARGS) ?: function("<entry-${e.name}>", init.type, init, ctx, file)
+        val block = fn.body as IrBlockBody
         FunctionLowering(fn, ctx, Effects(fn), DeclaredNames.of(fn)).run()
         val call = (block.statements.singleOrNull() as? IrReturn)?.value as? IrFunctionAccessExpression
         if (call != null && call.arguments.indices.all { gokotlin.backend.codegen.entryArgumentInTable(call, it, functions = false) }) { body.expression = call; return }
