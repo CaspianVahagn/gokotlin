@@ -738,7 +738,7 @@ func main() {
 		_t7 = rt.AnyOrNil(_t6)
 	}
 //line override_nullable_t_ring.kt:58:87
-	fmt.Println(_t7)
+	fmt.Println(rt.ToString(_t7))
 	fmt.Println(rt.ToString(Drain[E](NewEs(rt.Ptr(EB)))))
 //line override_nullable_t_ring.kt:59:30
 	var es Source[E] = NewEs(rt.Ptr(EA))

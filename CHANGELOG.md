@@ -12,6 +12,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-489 (was silently wrong): `println` / `print` of a null `Comparable<*>?` (an `if` / `when` / `?:` with branches of different types) or of a nullable stdlib type prints `null`, not `<nil>`; a `Comparable<*>` that holds a Double prints `1.0`, not `1`.
+- P-490: `==` / `!=` of `Short?` and `Byte?` compile.
+- P-493: `gokt build` / `run` / `test` with an `rt` in `go.mod` that is older than the compiler names both versions and the `go get` command (was an internal compiler error); a newer `rt` is a warning.
+- P-494: `assertNull` / `assertEquals` / `assertSame` of a `Chan` and the other stdlib reference types compile, and a nullable one works in a string template.
 - P-487: `xs.getOrNull(1)`, `run { null }` or another inlined call that is null, given to the `T?` of a generic function or class (`show<Int>(xs.getOrNull(1))`), was Go that does not compile (`rt.OptBox(nil)`).
 
 ## v0.19.0-alpha (2026-12-25)

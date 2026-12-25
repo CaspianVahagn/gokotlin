@@ -188,7 +188,7 @@ func main() {
 		_t8 = rt.AnyOrNil(_t7)
 	}
 //line override_nullable_t.kt:13:72
-	fmt.Println(_t8)
+	fmt.Println(rt.ToString(_t8))
 	a := rt.AnyOrNil(d.Next().Ptr())
 //line override_nullable_t.kt:14:29
 	fmt.Println(rt.ToString(a))
