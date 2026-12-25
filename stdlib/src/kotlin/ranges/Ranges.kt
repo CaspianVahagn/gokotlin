@@ -4,13 +4,15 @@ package kotlin.ranges
 
 import kotlin.collections.UIntIterator
 import kotlin.collections.ULongIterator
+import kotlin.collections.panicEmptyCollection
 
 // Range and progression types exist only so the frontend can type-check `a..b`, `until`, `downTo`, `step`, `reversed`,
 // `x in a..b` and `for (i in ...)`. No Go type is generated for them: ForLoopsLowering turns every `for` over such an
 // expression into a counting Go loop and RangeContainsLowering turns `in` into comparisons. P-440: `first`, `last`, `step`,
 // `isEmpty()` and `count()` of a range written at the call or kept in a local `val` are computed from its bounds by
-// RangeValueLowering (`val r = 0 until n; r.last` is `n - 1`). Any other range used as a value (a parameter, a property,
-// a `var`, an argument) is reported as unsupported by the backend.
+// RangeValueLowering (`val r = 0 until n; r.last` is `n - 1`), and so are `==`, `toString()` and the text in a template (P-497). The collection
+// functions are those of `Iterable` (Iterables.kt). Any other range used as a value (a parameter, a property, a `var`, an argument) is reported
+// as unsupported by the backend.
 
 public open class IntProgression protected constructor() : Iterable<Int> {
     public val first: Int
@@ -100,3 +102,78 @@ public infix fun ULongProgression.step(step: Long): ULongProgression
 
 public fun UIntProgression.reversed(): UIntProgression
 public fun ULongProgression.reversed(): ULongProgression
+
+/** `IntRange(1, 5)` is `1..5` (P-497). */
+public fun IntRange(start: Int, endInclusive: Int): IntRange
+
+/** `x in 1..5` of a nullable `x` (P-497): false for null. */
+public inline operator fun IntRange.contains(element: Int?): Boolean = element != null && contains(element!!)
+
+/** The first element; an empty range throws `NoSuchElementException`, "Progression 5..1 is empty." (P-497). */
+public inline fun IntProgression.first(): Int {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return first
+}
+
+public inline fun IntProgression.firstOrNull(): Int? = if (isEmpty()) null else first
+
+public inline fun IntProgression.last(): Int {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return last
+}
+
+public inline fun IntProgression.lastOrNull(): Int? = if (isEmpty()) null else last
+
+/** `LongRange(1, 5)` is `1..5` (P-497). */
+public fun LongRange(start: Long, endInclusive: Long): LongRange
+
+/** `x in 1..5` of a nullable `x` (P-497): false for null. */
+public inline operator fun LongRange.contains(element: Long?): Boolean = element != null && contains(element!!)
+
+/** The first element; an empty range throws `NoSuchElementException`, "Progression 5..1 is empty." (P-497). */
+public inline fun LongProgression.first(): Long {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return first
+}
+
+public inline fun LongProgression.firstOrNull(): Long? = if (isEmpty()) null else first
+
+public inline fun LongProgression.last(): Long {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return last
+}
+
+public inline fun LongProgression.lastOrNull(): Long? = if (isEmpty()) null else last
+
+/** `CharRange(1, 5)` is `1..5` (P-497). */
+public fun CharRange(start: Char, endInclusive: Char): CharRange
+
+/** `x in 1..5` of a nullable `x` (P-497): false for null. */
+public inline operator fun CharRange.contains(element: Char?): Boolean = element != null && contains(element!!)
+
+/** The first element; an empty range throws `NoSuchElementException`, "Progression 5..1 is empty." (P-497). */
+public inline fun CharProgression.first(): Char {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return first
+}
+
+public inline fun CharProgression.firstOrNull(): Char? = if (isEmpty()) null else first
+
+public inline fun CharProgression.last(): Char {
+    if (isEmpty()) {
+        panicEmptyCollection("Progression $this is empty.")
+    }
+    return last
+}
+
+public inline fun CharProgression.lastOrNull(): Char? = if (isEmpty()) null else last

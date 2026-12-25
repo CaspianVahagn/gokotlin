@@ -132,9 +132,10 @@ func Nulls(i *int, d *float64, f *float32, s *string, c *rune, b *bool, a any) {
 func NullLiteral() {
 //line string_format.kt:50:5
 	fmt.Println(fmt.Sprintf("%s|%s|%5s|%s|%5s|%s|%.2s|%s", "1", "null", "null", "nu", "n", "false", "null", "NULL"))
+	fmt.Println(fmt.Sprintf("%s|%s|%5s|%s|%s", "null", "NULL", "null", " null", "      nu"))
 }
 
-//line string_format.kt:53:1
+//line string_format.kt:54:1
 func Texts(s string, c rune, code int, flag bool, items []string, p *Point) {
 	fmt.Println(fmt.Sprintf("[%s] [%5s] [%-5s] [%.2s] [%6.3s]", s, s, s, s, s))
 	fmt.Println(fmt.Sprintf("%s%s %3s|%-3s|", string(c), string(strutil.CharOf(code)), string(c), string(strutil.CharOf(code))))
@@ -144,9 +145,9 @@ func Texts(s string, c rune, code int, flag bool, items []string, p *Point) {
 	fmt.Println(fmt.Sprintf("%3s|%-3s|", "\u00e9", "\U0001f600"))
 }
 
-//line string_format.kt:62:1
+//line string_format.kt:63:1
 func main() {
-//line string_format.kt:62:1
+//line string_format.kt:63:1
 	defer rt.Uncaught()
 	fmt.Println("3-x")
 	fmt.Println(rt.FormatFixed(1.005, 2))
@@ -159,51 +160,51 @@ func main() {
 	fmt.Println("no arguments, 50%")
 	fmt.Println("")
 	fmt.Println("b a b a")
-//line string_format.kt:75:34
+//line string_format.kt:76:34
 	Trace("first", 1)
-//line string_format.kt:75:53
+//line string_format.kt:76:53
 	_t1 := Trace("second", 2)
-//line string_format.kt:75:5
+//line string_format.kt:76:5
 	fmt.Println(strconv.Itoa(_t1) + "/" + strconv.Itoa(_t1))
 	_t2 := Trace("a", 1)
-//line string_format.kt:76:51
+//line string_format.kt:77:51
 	Trace("b", 2)
-//line string_format.kt:76:5
+//line string_format.kt:77:5
 	fmt.Println(fmt.Sprintf("%d %05d", Trace("c", 3), _t2))
 	words := []string{"a"}
 	words = append(words, "b")
-//line string_format.kt:78:41
+//line string_format.kt:79:41
 	_t3 := true
-//line string_format.kt:78:5
+//line string_format.kt:79:5
 	fmt.Println(rt.ToString(words) + " " + strconv.FormatBool(_t3))
 	x := 1
 	_t4 := strconv.Itoa(x)
-//line string_format.kt:80:31
+//line string_format.kt:81:31
 	_t5 := x
-//line string_format.kt:80:31
+//line string_format.kt:81:31
 	x = _t5 + 1
-//line string_format.kt:80:5
+//line string_format.kt:81:5
 	fmt.Println(_t4 + " " + strconv.Itoa(_t5))
 	_t6 := x
-//line string_format.kt:81:33
+//line string_format.kt:82:33
 	_t7 := x
-//line string_format.kt:81:33
+//line string_format.kt:82:33
 	x = _t7 + 1
-//line string_format.kt:81:5
+//line string_format.kt:82:5
 	fmt.Println(fmt.Sprintf("%5d|%5d", _t6, _t7))
 	fmt.Println(NewCounter().Total())
 	fmt.Println(NewCounter().Width())
 	_t8 := []float64{1.0, 2.5}
-//line string_format.kt:84:30
+//line string_format.kt:85:30
 	result := make([]string, 0, len(_t8))
-//line string_format.kt:84:30
+//line string_format.kt:85:30
 	for _, it := range _t8 {
-//line string_format.kt:84:30
+//line string_format.kt:85:30
 		result = append(result, rt.FormatFixed(it, 1)+"%")
 	}
-//line string_format.kt:84:5
+//line string_format.kt:85:5
 	fmt.Println(strings.Join(result, ", "))
-//line string_format.kt:86:5
+//line string_format.kt:87:5
 	Rounding([]float64{0.0, math.Copysign(0, -1), 0.5, 1.5, 2.5, 0.125, 1.005, -1.005, 2.675, 9.995, -0.001, 1.0e21, 1.0e-7, 4.9e-324, 1.23456789125e8})
 	Rounding([]float64{math.NaN(), math.Inf(1), math.Inf(-1)})
 	Numbers(1234567, -9223372036854775807, int8(100), int16(1000))
@@ -221,19 +222,19 @@ func main() {
 	Texts("abcdef", 'x', 128512, true, []string{"a", "b"}, NewPoint(1, 2))
 	Texts("", '\u00e9', 65, false, []string{}, NewPoint(0, 0))
 	defer func() {
-//line string_format.kt:102:5
+//line string_format.kt:103:5
 		if _t9 := recover(); _t9 != nil {
-//line string_format.kt:102:5
+//line string_format.kt:103:5
 			switch rt.ToThrowable(_t9).(type) {
 			case rt.IllegalArgumentException:
-//line string_format.kt:105:9
+//line string_format.kt:106:9
 				fmt.Println("IllegalArgumentException")
 			default:
-//line string_format.kt:102:5
+//line string_format.kt:103:5
 				panic(_t9)
 			}
 		}
-//line string_format.kt:102:5
+//line string_format.kt:103:5
 	}()
 	fmt.Println(string(strutil.CharOf(x - 100)))
 }

@@ -225,16 +225,8 @@ func main() {
 	fmt.Println(false)
 	fmt.Println("abc" == "abc")
 	fmt.Println(strconv.Itoa(Length(nil)) + " " + strconv.Itoa(Length(rt.Ptr(""))) + " " + strconv.Itoa(Length(rt.Ptr("ab"))) + " " + Blank(nil) + " " + Blank(rt.Ptr("  ")) + " " + Blank(rt.Ptr("x")))
-//line string_text_functions.kt:71:23
-	_t13 := strutil.EqualIgnoreCase("true", "true")
-//line string_text_functions.kt:71:45
-	_t14 := strutil.EqualIgnoreCase("TRUE", "true")
-//line string_text_functions.kt:71:66
-	_t15 := strutil.EqualIgnoreCase("yes", "true")
-//line string_text_functions.kt:71:82
-	_ = (*string)(nil)
 //line string_text_functions.kt:71:5
-	fmt.Println(strconv.FormatBool(_t13) + " " + strconv.FormatBool(_t14) + " " + strconv.FormatBool(_t15) + " false")
+	fmt.Println(strconv.FormatBool(strutil.EqualIgnoreCase("true", "true")) + " " + strconv.FormatBool(strutil.EqualIgnoreCase("TRUE", "true")) + " " + strconv.FormatBool(strutil.EqualIgnoreCase("yes", "true")) + " false")
 	fmt.Println(rt.StrBool(strutil.ParseBoolStrictOrNil("yes")) + " " + rt.StrBool(strutil.ParseBoolStrictOrNil("false")) + " " + strconv.FormatBool(strutil.ParseBoolStrict("true")))
 	fmt.Println(strconv.Itoa(int(strutil.ParseInt8("12", 10))) + " " + strconv.Itoa(int(strutil.ParseInt8("-128", 10))) + " " + rt.StrByte(strutil.ParseInt8OrNil("300", 10)) + " " + strconv.Itoa(int(strutil.ParseInt8("7f", 16))) + " " + strconv.Itoa(int(strutil.ParseInt16("12", 10))) + " " + rt.StrShort(strutil.ParseInt16OrNil("40000", 10)) + " " + strconv.Itoa(int(strutil.ParseInt16("101", 2))))
 	fmt.Println(strconv.FormatUint(uint64(strutil.ParseUint("12")), 10) + " " + rt.StrUInt(strutil.ParseUintOrNil("4294967296")) + " " + strconv.FormatUint(uint64(strutil.ParseUint8("255")), 10) + " " + rt.StrUByte(strutil.ParseUint8OrNil("256")) + " " + strconv.FormatUint(uint64(strutil.ParseUint16("65535")), 10) + " " + rt.StrUShort(strutil.ParseUint16OrNil("-1")))
@@ -262,9 +254,9 @@ func main() {
 //line string_text_functions.kt:76:9
 			defer func() {
 //line string_text_functions.kt:76:9
-				if _t16 := recover(); _t16 != nil {
+				if _t13 := recover(); _t13 != nil {
 //line string_text_functions.kt:76:9
-					switch e := rt.ToThrowable(_t16).(type) {
+					switch e := rt.ToThrowable(_t13).(type) {
 					case rt.NumberFormatException:
 //line string_text_functions.kt:79:13
 						fmt.Println(rt.StrString(e.Message()))
@@ -274,7 +266,7 @@ func main() {
 						fmt.Println(rt.StrString(e.Message()))
 					default:
 //line string_text_functions.kt:76:9
-						panic(_t16)
+						panic(_t13)
 					}
 				}
 //line string_text_functions.kt:76:9

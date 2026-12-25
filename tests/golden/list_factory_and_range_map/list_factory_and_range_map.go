@@ -58,9 +58,9 @@ func main() {
 	fmt.Println(rt.ToString(result_3))
 	result_4 := make([]int, 0, 5)
 //line list_factory_and_range_map.kt:14:20
-	for i_5 := 1; i_5 <= 5; i_5++ {
+	for element := 1; element <= 5; element++ {
 //line list_factory_and_range_map.kt:14:20
-		result_4 = append(result_4, i_5)
+		result_4 = append(result_4, element)
 	}
 //line list_factory_and_range_map.kt:14:5
 	fmt.Println(rt.ToString(result_4))
@@ -83,17 +83,17 @@ func main() {
 	fmt.Println()
 	total := 0
 //line list_factory_and_range_map.kt:18:22
-	for i_8 := 1; i_8 <= 100; i_8++ {
+	for element := 1; element <= 100; element++ {
 //line list_factory_and_range_map.kt:18:22
-		total += i_8
+		total += element
 	}
 //line list_factory_and_range_map.kt:18:5
 	fmt.Println(total)
 	result_6 := make([]int, 0, 4)
 //line list_factory_and_range_map.kt:19:27
-	for i_9 := 10; i_9 >= 7; i_9-- {
+	for element := 10; element >= 7; element-- {
 //line list_factory_and_range_map.kt:19:27
-		result_6 = append(result_6, i_9)
+		result_6 = append(result_6, element)
 	}
 //line list_factory_and_range_map.kt:19:5
 	fmt.Println(rt.ToString(result_6))
@@ -106,7 +106,7 @@ func main() {
 //line list_factory_and_range_map.kt:20:5
 	fmt.Println(rt.ToString(result_7))
 	n := 3
-	result_8 := make([]int, 0, rt.RangeLen(1, n, 1))
+	result_8 := make([]int, 0, rt.RangeCap(1, n, 1))
 //line list_factory_and_range_map.kt:22:20
 	for it := 1; it <= n; it++ {
 //line list_factory_and_range_map.kt:22:20
@@ -125,7 +125,7 @@ func main() {
 //line list_factory_and_range_map.kt:25:17
 	_t1 := Bound()
 //line list_factory_and_range_map.kt:25:26
-	result_10 := make([]int, 0, rt.RangeLen(1, _t1, 1))
+	result_10 := make([]int, 0, rt.RangeCap(1, _t1, 1))
 //line list_factory_and_range_map.kt:25:26
 	for it := 1; it <= _t1; it++ {
 //line list_factory_and_range_map.kt:25:26

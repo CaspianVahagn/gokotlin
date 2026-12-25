@@ -168,11 +168,11 @@ func counted_iterator(self Counted) rt.Iterator[int] {
 //line user_iterable_interfaces.kt:45:57
 	_t1 := self.N()
 //line user_iterable_interfaces.kt:45:60
-	result := make([]int, 0, rt.RangeLen(1, _t1, 1))
+	result := make([]int, 0, rt.RangeCap(1, _t1, 1))
 //line user_iterable_interfaces.kt:45:60
-	for i := 1; i <= _t1; i++ {
+	for element := 1; element <= _t1; element++ {
 //line user_iterable_interfaces.kt:45:60
-		result = append(result, i)
+		result = append(result, element)
 	}
 //line user_iterable_interfaces.kt:45:69
 	return NewListIt[int](result)

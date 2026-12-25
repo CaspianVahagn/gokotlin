@@ -188,7 +188,7 @@ func (n *NE) El(xs ...*int) int {
 //line override_vararg_generic.kt:7:65
 		if it == nil {
 //line override_vararg_generic.kt:7:65
-			total += 1
+			total++
 		}
 	}
 //line override_vararg_generic.kt:7:85

@@ -487,11 +487,9 @@ func main() {
 	}
 //line map_data_class_keys.kt:67:5
 	fmt.Println(rt.StrString(rt.Lookup(colorCells, NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false).AsKey())))
-	_t17 := rt.Keys(colorCells)
+	result_10 := make([]Color, 0, len(colorCells))
 //line map_data_class_keys.kt:68:29
-	result_10 := make([]Color, 0, len(_t17))
-//line map_data_class_keys.kt:68:29
-	for it := range _t17 {
+	for it := range colorCells {
 //line map_data_class_keys.kt:68:29
 		it := it.AsValue()
 //line map_data_class_keys.kt:68:29
@@ -572,13 +570,13 @@ func main() {
 		return 0
 	})
 //line map_data_class_keys.kt:90:35
-	_t18 := result_13
+	_t17 := result_13
 //line map_data_class_keys.kt:90:5
-	for _, _t19 := range _t18 {
+	for _, _t18 := range _t17 {
 //line map_data_class_keys.kt:90:11
-		p := _t19.Key
+		p := _t18.Key
 //line map_data_class_keys.kt:90:14
-		c := _t19.Value
+		c := _t18.Value
 //line map_data_class_keys.kt:90:83
 		fmt.Println(strconv.Itoa(p.First) + "," + strconv.Itoa(p.Second) + "=" + string(c))
 	}
@@ -600,11 +598,11 @@ func main() {
 //line map_data_class_keys.kt:95:5
 	fmt.Println(len(triples))
 	fmt.Println(rt.HasKey(triples, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true})))
-	_t20 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
+	_t19 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
 //line map_data_class_keys.kt:97:44
 	result_14 := map[rt.PairKey[int, int]]struct{}{}
 //line map_data_class_keys.kt:97:44
-	for _, element := range _t20 {
+	for _, element := range _t19 {
 //line map_data_class_keys.kt:97:44
 		result_14[rt.KeyOfPair(element)] = struct{}{}
 	}

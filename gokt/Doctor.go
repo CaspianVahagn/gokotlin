@@ -642,7 +642,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 //line ../../../src/main/kotlin/Doctor.kt:174:30
 			if it.Fix != nil {
 //line ../../../src/main/kotlin/Doctor.kt:174:30
-				fixes += 1
+				fixes++
 			}
 		}
 //line ../../../src/main/kotlin/Doctor.kt:175:13
@@ -756,7 +756,7 @@ func OfferFixes(root string, env *ReadinessEnv, findings []*Finding, fix bool, t
 //line ../../../src/main/kotlin/Doctor.kt:210:44
 			if it.Fix != nil {
 //line ../../../src/main/kotlin/Doctor.kt:210:44
-				total += 1
+				total++
 			}
 		}
 //line ../../../src/main/kotlin/Doctor.kt:210:9

@@ -384,6 +384,22 @@ func RangeLen[T ~int | ~int64 | ~int32](first, last, step T) int {
 	return int((first-last)/-step) + 1
 }
 
+// maxRangeCap is the most room that RangeCap reserves: a longer range may be left early (`(1..n).map { if (it > 3) return it }`), and a range of the
+// whole Int has more elements than an int counts.
+const maxRangeCap = 1 << 16
+
+// RangeCap is the room to reserve for the elements of the progression first, first+step, ...: RangeLen, at most maxRangeCap (P-497).
+func RangeCap[T ~int | ~int64 | ~int32](first, last, step T) int {
+	if step > 0 && first > last || step < 0 && first < last {
+		return 0
+	}
+	n := RangeLen(first, last, step)
+	if n <= 0 || n > maxRangeCap { // n <= 0: last-first is beyond T
+		return maxRangeCap
+	}
+	return n
+}
+
 // ProgressionLast is Kotlin's getProgressionLastElement: the last element of the progression first, first+step, ... that does not pass last
 // (step < 0 walks down), last itself when the progression is empty. It is `last` of a stepped range value whose bounds are not constants
 // (`(0 until n step 3).last`, P-440). The remainders are taken apart, as in Kotlin, so last-first may exceed T. step is never 0.

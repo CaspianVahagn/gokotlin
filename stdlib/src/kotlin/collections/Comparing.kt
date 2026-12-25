@@ -117,30 +117,6 @@ public inline fun <T, R> List<T>.minOfWithOrNull(comparator: Comparator<in R>, s
     return best
 }
 
-public inline fun <T> Set<T>.maxWith(comparator: Comparator<in T>): T = toList().maxWith(comparator)
-
-public inline fun <T> Set<T>.minWith(comparator: Comparator<in T>): T = toList().minWith(comparator)
-
-public inline fun <T> Set<T>.maxWithOrNull(comparator: Comparator<in T>): T? = toList().maxWithOrNull(comparator)
-
-public inline fun <T> Set<T>.minWithOrNull(comparator: Comparator<in T>): T? = toList().minWithOrNull(comparator)
-
-public inline fun <T, R> Set<T>.maxOfWith(comparator: Comparator<in R>, selector: (T) -> R): R = toList().maxOfWith(comparator, selector)
-
-public inline fun <T, R> Set<T>.minOfWith(comparator: Comparator<in R>, selector: (T) -> R): R = toList().minOfWith(comparator, selector)
-
-public inline fun <T, R> Set<T>.maxOfWithOrNull(comparator: Comparator<in R>, selector: (T) -> R): R? = toList().maxOfWithOrNull(comparator, selector)
-
-public inline fun <T, R> Set<T>.minOfWithOrNull(comparator: Comparator<in R>, selector: (T) -> R): R? = toList().minOfWithOrNull(comparator, selector)
-
-public inline fun <T> Iterable<T>.maxWith(comparator: Comparator<in T>): T = toList().maxWith(comparator)
-
-public inline fun <T> Iterable<T>.minWith(comparator: Comparator<in T>): T = toList().minWith(comparator)
-
-public inline fun <T> Iterable<T>.maxWithOrNull(comparator: Comparator<in T>): T? = toList().maxWithOrNull(comparator)
-
-public inline fun <T> Iterable<T>.minWithOrNull(comparator: Comparator<in T>): T? = toList().minWithOrNull(comparator)
-
 public inline fun <T> Array<out T>.maxWith(comparator: Comparator<in T>): T = asList().maxWith(comparator)
 
 public inline fun <T> Array<out T>.minWith(comparator: Comparator<in T>): T = asList().minWith(comparator)

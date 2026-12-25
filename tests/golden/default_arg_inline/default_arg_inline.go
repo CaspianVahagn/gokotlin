@@ -60,7 +60,7 @@ var Top = func() int {
 //line default_arg_inline.kt:22:11
 		if it > 5 {
 //line default_arg_inline.kt:22:11
-			total += 1
+			total++
 		}
 	}
 //line default_arg_inline.kt:22:11
@@ -93,7 +93,7 @@ var levelLowN = func() int {
 //line default_arg_inline.kt:24:66
 		if it > 0 {
 //line default_arg_inline.kt:24:66
-			total += 1
+			total++
 		}
 	}
 //line default_arg_inline.kt:24:66
@@ -165,7 +165,7 @@ loop:
 //line default_arg_inline.kt:29:16
 		if it > 0 {
 //line default_arg_inline.kt:29:16
-			total += 1
+			total++
 		}
 	}
 //line default_arg_inline.kt:29:12
@@ -189,7 +189,7 @@ func main() {
 //line default_arg_inline.kt:36:13
 		if it_1 > total {
 //line default_arg_inline.kt:36:13
-			total_1 += 1
+			total_1++
 		}
 	}
 //line default_arg_inline.kt:36:5
@@ -202,7 +202,7 @@ func main() {
 //line default_arg_inline.kt:37:13
 		if it_2 > it {
 //line default_arg_inline.kt:37:13
-			total_2 += 1
+			total_2++
 		}
 	}
 //line default_arg_inline.kt:37:5
@@ -346,7 +346,7 @@ loop5:
 //line default_arg_inline.kt:50:32
 			if it_4 > 0 {
 //line default_arg_inline.kt:50:32
-				total_4 += 1
+				total_4++
 			}
 		}
 //line default_arg_inline.kt:50:49
@@ -361,7 +361,7 @@ loop5:
 //line default_arg_inline.kt:51:13
 		if it_5 < 0 {
 //line default_arg_inline.kt:51:13
-			total_5 += 1
+			total_5++
 		}
 	}
 //line default_arg_inline.kt:51:5

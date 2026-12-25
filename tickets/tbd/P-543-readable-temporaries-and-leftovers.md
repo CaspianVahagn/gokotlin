@@ -16,6 +16,7 @@ No temporary where nothing can change in between, and no leftovers.
 - **PH-005:** `retainAll { x -> }` leaves `_ = len(*xs)` and renames `x` to `element`; `removeAll { }` has the leftover too
 - **PH-019:** `_ = red` behind a used local, in the initialiser of a top-level property only
 - **PH-021:** `defer { ch.close() }` is `defer func() { close(ch) }()`; expected `defer close(ch)` where the operands cannot change later
+- P-497 (review): `set.sortedByDescending { }` builds a slice and copies it again (`append([]*K{}, result_3...)`); `set.first()` is `loop: for { for ... { break loop }; panic(...) }`; `m.entries.first()` and `m.values.single()` make a slice of the whole map; `k := key_1` behind `key_1 := key_1.AsValue()`
 - P-531: `a.last().code - b.last().code` makes a temporary
 
 ## Scope

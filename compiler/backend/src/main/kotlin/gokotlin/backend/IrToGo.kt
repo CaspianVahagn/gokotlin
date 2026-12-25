@@ -5271,13 +5271,9 @@ class IrToGo(
             indentConstant(c)?.let { return it }
             // `m.entries` of a map of data class keys: the entries hold the instances, not the key structs (P-18)
             if (callee.name.asString() == "<get-entries>" && args.size == 1 && (args[0]?.type?.let { keyedCollection(it) }) != null) {
-                val key = keyedCollection(args[0]!!.type)!!
-                val keyType = TypeMapper.map(args[0]!!.type)?.let { (it as? GoType.Map)?.key as? GoType.Named } ?: run { unsupported(c, "key struct of ${TypeMapper.describe(key)} has no Go name"); return null }
+                val fromKey = keyValueOf(args[0]!!.type, c) ?: return null
                 val m = expr(args[0] ?: return null) ?: return null
-                // `PointKey.AsValue`, `rt.PairKey[int, int].AsValue`: the method expression of the key struct
-                val owner: GoExpr = if (keyType.targs.isEmpty()) QualifiedName.expr(if (keyType.pkg != null) keyType.pkg + "." + keyType.name else keyType.name, p)
-                    else Index(Selector(Ident(keyType.pkg!!, p), keyType.name, p), keyType.targs.map { TypeExpr(it, p) }, p)
-                return Call(Selector(Ident(imports.use(Templates.RT)), "EntriesBy"), listOf(m, Selector(owner, MapKeys.FROM_KEY, p)), pos = p)
+                return Call(Selector(Ident(imports.use(Templates.RT)), "EntriesBy"), listOf(m, fromKey), pos = p)
             }
             // P-345: the Go interface method on a receiver of a Kotlin type that has its twin (`t.write(p)` of a `T : BufWriter`) is the twin's call
             classes.twinTarget(c)?.let { return classes.twinCall(c, it) }
@@ -5318,6 +5314,12 @@ class IrToGo(
             if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" || it == "kotlin.Number" } == true &&
                 StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
+            // P-497: `xs.iterator()` of a list or a set outside of a `for`: the iterator of its view (`rt.SliceIterable[int](xs).Iterator()`)
+            StdlibMembers.iterableOfIterator(callee)?.let { iterable ->
+                val recv = args.singleOrNull()?.takeIf { !TypeMapper.isIterable(it.type) } ?: return@let
+                val elem = gokotlin.backend.lower.IterableSources.elementType(recv.type) ?: return@let
+                return Call(Selector(exprAs(recv, iterable.typeWith(elem)) ?: return null, "Iterator", p), emptyList(), pos = p)
+            }
             StdlibMembers.libraryIteratorName(callee)?.let { name ->
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
                 return Call(Selector(recv, name, p), emptyList(), pos = p)
@@ -5925,7 +5927,9 @@ class IrToGo(
             // (the value of a branch that Kotlin knows is not null, such as `m ?: listOf(0)`, is read through the pointer)
             else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableListOrNullable(e.type) && e.type.isMarkedNullable())
                 expr(e)?.let { if (expected.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(it), pos = pos(e)) else Star(it, pos(e)) }
-            else if (expected != null && (TypeMapper.isSliceViewOrNullable(expected) || TypeMapper.isIterable(expected)) && TypeMapper.isSet(e.type.makeNotNull())) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
+            // P-497: a set where an `Iterable<T>` value is expected is a view of it, `rt.SetIterable(s)` (ADR-0021)
+            else if (expected != null && TypeMapper.isIterable(expected) && TypeMapper.isSet(e.type.makeNotNull())) expr(e)?.let { setIterable(it, e.type, expected, e) }
+            else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isSet(e.type.makeNotNull())) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
             // P-208: any other collection of a type parameter whose Go type differs (`Set<T>` as `Set<Shape>`, `Map<String, T>` as `Map<String, Shape>`): a diagnostic, not Go that does not compile
             else if (expected != null && typeParamHole(e.type, expected)) { unsupported(e, "${article(typeText(e.type))} as ${typeText(expected)} (the Go types differ, ADR-0021; build it with the target type)"); null }
             // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
@@ -6064,6 +6068,7 @@ class IrToGo(
                 // before the nil interface of a nullable pointer: a `MutableList?` is a `*[]T`, but no `Iterable`)
                 (TypeMapper.isSliceViewOrNullable(from) || TypeMapper.isMutableListOrNullable(from)) && (TypeMapper.isSliceViewOrNullable(to) || TypeMapper.isIterable(to)) &&
                     TypeMapper.map(from).let { it != null && it != TypeMapper.map(to) } -> listConv(g, from, to, at) ?: g
+                TypeMapper.isIterable(to) && TypeMapper.isSet(from.makeNotNull()) -> setIterable(g, from, to, at) ?: g // P-497
                 // P-208: a class of the program that implements `Iterable<Sq>` as an `Iterable<Shape>`: the view `rt.WidenIterable` (nil for nil, before the nil interface)
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) ?: g
                 comparatorWidens(from, to) -> comparatorAdapter(g, from, to, at, simple = false) ?: g // P-530
@@ -6336,6 +6341,40 @@ class IrToGo(
             }
             val gb = goType(at, b) ?: return null
             return Call(rtq("WidenIterable"), listOf(view), targs = listOf(gb, ga), pos = pos(at))
+        }
+
+        /** `PointKey.AsValue`, `rt.PairKey[int, int].AsValue`: the function that makes the Kotlin value of a key struct of the map or set [collection] (P-18), the method expression. */
+        private fun keyValueOf(collection: IrType, at: IrElement): GoExpr? {
+            val p = pos(at)
+            val keyType = TypeMapper.map(collection.makeNotNull())?.let { (it as? GoType.Map)?.key as? GoType.Named }
+                ?: run { unsupported(at, "key struct of ${TypeMapper.describe(keyedCollection(collection) ?: collection)} has no Go name"); return null }
+            val owner: GoExpr = if (keyType.targs.isEmpty()) QualifiedName.expr(if (keyType.pkg != null) keyType.pkg + "." + keyType.name else keyType.name, p)
+                else Index(Selector(Ident(keyType.pkg!!, p), keyType.name, p), keyType.targs.map { TypeExpr(it, p) }, p)
+            return Selector(owner, MapKeys.FROM_KEY, p)
+        }
+
+        /**
+         * P-497 (ADR-0021): [g], a set of the Kotlin type [from], as the `Iterable` [to]: `rt.SetIterable(g)`, a view that copies the elements once per walk, `rt.SetIterableBy(g,
+         * PointKey.AsValue)` of a set of key structs; an `rt.HashSet` is an `rt.Iterable` itself. A null set is nil. Elements of another Go type are widened as they are read
+         * (`rt.WidenIterable`), as those of a `MutableList` are. Null after a diagnostic.
+         */
+        private fun setIterable(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr? {
+            val p = pos(at)
+            val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
+            val a = ((from as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: run { unsupported(at, "a set of unknown elements as ${typeText(to)}"); return null }
+            val b = listElem(to) ?: return null
+            val ga = goType(at, a) ?: return null
+            val widens = TypeMapper.map(a) != TypeMapper.map(b)
+            if (widens && (mentionsTypeParam(b) || elementWidenProblem(a, b))) {
+                unsupported(at, "${article(typeText(from))} as ${typeText(to)}: rt.WidenIterable cannot convert each ${typeText(a)} to ${typeText(b)} (ADR-0021; build the elements with the target type, `map { }`)")
+                return null
+            }
+            val view = when {
+                TypeMapper.isHashed(from) -> if (from.isMarkedNullable()) Call(rtq("IfaceOrNil"), listOf(g), targs = listOf(GoType.Named("rt", "Iterable", listOf(ga))), pos = p) else g
+                keyedCollection(from) != null -> Call(rtq("SetIterableBy"), listOf(g, keyValueOf(from, at) ?: return null), pos = p)
+                else -> Call(rtq("SetIterable"), listOf(g), pos = p)
+            }
+            return if (widens) Call(rtq("WidenIterable"), listOf(view), targs = listOf(goType(at, b) ?: return null, ga), pos = p) else view
         }
 
         /** The element type of a `List` / `Collection` / `Iterable` / `MutableList` (nullable or not), or null. */
@@ -7361,7 +7400,7 @@ class IrToGo(
                 return true
             }
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
-            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isIndexedValue(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type) || TypeMapper.isIndexedValue(e.type) || TypeMapper.isEntry(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             // P-416 (Q1020): a nil slice or map in it is null (`rt.ToStringNull`), as its equality reads it (P-405)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(textOf(e, expr(e) ?: return false)); return true }
@@ -7504,8 +7543,8 @@ class IrToGo(
             // P-214: an `Iterable` (the interface rt.Iterable: a list in rt.SliceIterable, a class, a WidenIterable view) prints its toString, a nil one `null`
             // (fmt printed `<nil>`); rt.ToString reads the slice of a list, asks a class (or the source of a view) for its String()
             if (TypeMapper.isIterable(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
-            if (TypeMapper.isIndexedValue(a.type)) return expr(a) // P-496: a Go struct with a String()
-            if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
+            if (TypeMapper.isIndexedValue(a.type) || TypeMapper.isEntry(a.type) && !a.type.isMarkedNullable()) return expr(a) // P-496, P-497: a Go struct with a String()
+            if (!TypeMapper.isBoxed(a.type) && TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             // P-294: `Unit` (also a read of a `Unit` local, UnitLocalsLowering) prints `kotlin.Unit`; fmt would print the `struct{}{}` as `{}`
             if (a is IrGetObjectValue && TypeMapper.isUnit(a.type)) return BasicLit.string("kotlin.Unit", pos(a))

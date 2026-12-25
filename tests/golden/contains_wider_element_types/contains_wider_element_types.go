@@ -604,8 +604,6 @@ func main() {
 //line contains_wider_element_types.kt:57:32
 		_t38 = -1
 	}
-//line contains_wider_element_types.kt:57:62
-	_ = (*string)(nil)
 //line contains_wider_element_types.kt:57:5
 	fmt.Println(strconv.FormatBool(_t37) + " " + strconv.Itoa(_t38) + " -1")
 	_t39 := slices.Values([]int{1, 2})
@@ -679,10 +677,6 @@ func main() {
 	}
 //line contains_wider_element_types.kt:58:5
 	fmt.Println(strconv.FormatBool(_t40) + " " + strconv.FormatBool(_t44))
-	_ = (*string)(nil)
-//line contains_wider_element_types.kt:59:62
-	_ = (*string)(nil)
-//line contains_wider_element_types.kt:59:5
 	fmt.Println("false -1")
 //line contains_wider_element_types.kt:61:5
 	dogs := []*Dog{NewDog(1), NewDog(2)}

@@ -566,7 +566,7 @@ func Fill(s Sink[int], xs ...*int) int {
 //line override_nullable_t_ring.kt:42:51
 		if s.Put(rt.OptBox(it)) {
 //line override_nullable_t_ring.kt:42:51
-			total += 1
+			total++
 		}
 	}
 //line override_nullable_t_ring.kt:42:70

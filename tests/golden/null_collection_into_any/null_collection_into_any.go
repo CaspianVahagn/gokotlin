@@ -218,7 +218,7 @@ func CountNulls(xs []any) int {
 //line null_collection_into_any.kt:101:42
 		if it == nil {
 //line null_collection_into_any.kt:101:42
-			total += 1
+			total++
 		}
 	}
 //line null_collection_into_any.kt:101:62
@@ -234,7 +234,7 @@ func CountNullArgs(xs ...any) int {
 //line null_collection_into_any.kt:102:46
 		if it == nil {
 //line null_collection_into_any.kt:102:46
-			total += 1
+			total++
 		}
 	}
 //line null_collection_into_any.kt:102:66

@@ -147,7 +147,7 @@ func main() {
 //line inline_vararg.kt:83:13
 		if _, _t9 := it_1.(string); _t9 {
 //line inline_vararg.kt:83:13
-			total_3 += 1
+			total_3++
 		}
 	}
 //line inline_vararg.kt:83:5
@@ -214,7 +214,7 @@ func main() {
 //line inline_vararg.kt:90:13
 		if it_3 == nil {
 //line inline_vararg.kt:90:13
-			total_4 += 1
+			total_4++
 		}
 	}
 //line inline_vararg.kt:90:5

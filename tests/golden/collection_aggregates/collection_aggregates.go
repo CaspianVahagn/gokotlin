@@ -96,7 +96,7 @@ func main() {
 //line collection_aggregates.kt:14:16
 		if it > 1 {
 //line collection_aggregates.kt:14:16
-			total_5 += 1
+			total_5++
 		}
 	}
 //line collection_aggregates.kt:14:5

@@ -77,6 +77,7 @@ null|null|false| null|nu|null
 1.500e+00|1.50
 text|c|false| text|te|7
 1|null| null|nu|    n|false|nu|NULL
+null|NULL| null| null|      nu
 [abcdef] [abcdef] [abcdef] [ab] [   abc]
 x😀   x|😀  |
 true false true   | t

@@ -2501,21 +2501,19 @@ func (p *packageStub) Supertypes(t *BindType) []*rt.Pair[string, *BindType] {
 		ipkg := i[0:strings.LastIndex(i, ".")]
 		byName[i] = &rt.Pair[string, *BindType]{First: StubQualified(ipkg, decl.Name, rt.Ptr(p.Pkg.Path)), Second: decl}
 	}
-	_t4 := rt.Keys(byName)
-//line ../../../src/main/kotlin/StubGen.kt:738:28
-	_t5 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t4 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line ../../../src/main/kotlin/StubGen.kt:738:63
 		return rt.CompareStrings(a, b)
 	})
 //line ../../../src/main/kotlin/StubGen.kt:738:28
-	result_3 := make([]string, 0, len(_t4))
+	result_3 := make([]string, 0, len(byName))
 //line ../../../src/main/kotlin/StubGen.kt:738:28
-	for element := range _t4 {
+	for element := range byName {
 //line ../../../src/main/kotlin/StubGen.kt:738:28
 		result_3 = append(result_3, element)
 	}
 //line ../../../src/main/kotlin/StubGen.kt:738:28
-	slices.SortStableFunc(result_3, _t5.Compare)
+	slices.SortStableFunc(result_3, _t4.Compare)
 //line ../../../src/main/kotlin/StubGen.kt:738:66
 	result_4 := make([]*rt.Pair[string, *BindType], 0, len(result_3))
 //line ../../../src/main/kotlin/StubGen.kt:738:66
@@ -3954,8 +3952,6 @@ func (p *packageStub) TypeTokens(tps []*BindTypeParam, refs []*TypeRef, cores ma
 		return ""
 	}
 //line ../../../src/main/kotlin/StubGen.kt:1059:19
-	_t1 := rt.SliceIterable[*TypeRef](rt.Values(cores))
-//line ../../../src/main/kotlin/StubGen.kt:1059:19
 	all := make([]*TypeRef, 0, len(refs))
 //line ../../../src/main/kotlin/StubGen.kt:1059:19
 	for _, x := range refs {
@@ -3963,11 +3959,7 @@ func (p *packageStub) TypeTokens(tps []*BindTypeParam, refs []*TypeRef, cores ma
 		all = append(all, x)
 	}
 //line ../../../src/main/kotlin/StubGen.kt:1059:19
-	_t2 := _t1.Iterator()
-//line ../../../src/main/kotlin/StubGen.kt:1059:19
-	for _t2.HasNext() {
-//line ../../../src/main/kotlin/StubGen.kt:1059:19
-		x_1 := _t2.Next()
+	for _, x_1 := range cores {
 //line ../../../src/main/kotlin/StubGen.kt:1059:19
 		all = append(all, x_1)
 	}
@@ -3997,20 +3989,20 @@ func (p *packageStub) TypeTokens(tps []*BindTypeParam, refs []*TypeRef, cores ma
 				p.Uses(r, tp.Name, use)
 			}
 //line ../../../src/main/kotlin/StubGen.kt:1077:28
-			var _t3 string
+			var _t1 string
 //line ../../../src/main/kotlin/StubGen.kt:1077:32
 			if rt.HasKey(use, "*") && rt.HasKey(use, "bare") {
 //line ../../../src/main/kotlin/StubGen.kt:1077:61
-				_t3 = "!"
+				_t1 = "!"
 			} else if _, ok := use["*"]; ok {
 //line ../../../src/main/kotlin/StubGen.kt:1077:86
-				_t3 = "*"
+				_t1 = "*"
 			} else {
 //line ../../../src/main/kotlin/StubGen.kt:1077:95
-				_t3 = ""
+				_t1 = ""
 			}
 //line ../../../src/main/kotlin/StubGen.kt:1077:24
-			tokens = append(tokens, _t3)
+			tokens = append(tokens, _t1)
 		}
 	}
 	holds := true

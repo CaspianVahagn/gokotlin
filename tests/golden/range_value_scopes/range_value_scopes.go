@@ -18,18 +18,18 @@ func Size(tag string, n int) int {
 var Top = func() int {
 //line range_value_scopes.kt:7:20
 	_t1 := Size("top", 4)
-//line range_value_scopes.kt:7:36
+//line range_value_scopes.kt:7:12
 	return _t1 - 1
-//line range_value_scopes.kt:7:36
+//line range_value_scopes.kt:7:12
 }()
 
 //line range_value_scopes.kt:8:1
 var TopEmpty = func() bool {
 //line range_value_scopes.kt:8:17
 	_t1 := Size("empty", 3)
-//line range_value_scopes.kt:8:38
+//line range_value_scopes.kt:8:17
 	return _t1 > 1
-//line range_value_scopes.kt:8:38
+//line range_value_scopes.kt:8:17
 }()
 
 type Grid struct {

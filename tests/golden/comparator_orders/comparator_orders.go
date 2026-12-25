@@ -1017,157 +1017,132 @@ func Extremes() {
 	}
 //line comparator_orders.kt:65:5
 	fmt.Println(rt.StrString(_t22) + " " + rt.StrString(_t25) + " " + rt.StrString(_t28) + " " + rt.StrString(_t31))
-	_t33 := map[int]struct{}{1: {}, 5: {}, 2: {}}
-//line comparator_orders.kt:66:28
-	_t34 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t33 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_orders.kt:66:36
 		return cmp.Compare(a, b)
 	})
 //line comparator_orders.kt:66:28
-	result := make([]int, 0, len(_t33))
+	found := false
 //line comparator_orders.kt:66:28
-	for element := range _t33 {
+	var best_8 int
 //line comparator_orders.kt:66:28
-		result = append(result, element)
+	for element := range map[int]struct{}{1: {}, 5: {}, 2: {}} {
+//line comparator_orders.kt:66:28
+		if !found || _t33.Compare(best_8, element) < 0 {
+//line comparator_orders.kt:66:28
+			best_8 = element
+//line comparator_orders.kt:66:28
+			found = true
+		}
 	}
 //line comparator_orders.kt:66:28
-	if len(result) == 0 {
+	if !found {
 //line comparator_orders.kt:66:28
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
-//line comparator_orders.kt:66:28
-	best_8 := result[0]
-//line comparator_orders.kt:66:28
-	_t35 := len(result)
-//line comparator_orders.kt:66:28
-	for i := 1; i < _t35; i++ {
-//line comparator_orders.kt:66:28
-		if _t34.Compare(best_8, result[i]) < 0 {
-//line comparator_orders.kt:66:28
-			best_8 = result[i]
-		}
-	}
 //line comparator_orders.kt:66:5
 	fmt.Println(best_8)
-	_t36 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t34 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_orders.kt:67:44
 		return cmp.Compare(a, b)
 	})
 //line comparator_orders.kt:67:30
-	_t37 := []int{1, 5, 2}
+	_t35 := []int{1, 5, 2}
 //line comparator_orders.kt:67:30
-	var _t38 *int
+	var _t36 *int
 //line comparator_orders.kt:67:30
-	if len(_t37) != 0 {
+	if len(_t35) != 0 {
 //line comparator_orders.kt:67:30
-		best := _t37[0]
+		best := _t35[0]
 //line comparator_orders.kt:67:30
-		_t39 := len(_t37)
+		_t37 := len(_t35)
 //line comparator_orders.kt:67:30
-		for i := 1; i < _t39; i++ {
+		for i := 1; i < _t37; i++ {
 //line comparator_orders.kt:67:30
-			if _t36.Compare(best, _t37[i]) > 0 {
+			if _t34.Compare(best, _t35[i]) > 0 {
 //line comparator_orders.kt:67:30
-				best = _t37[i]
+				best = _t35[i]
 			}
 		}
 //line comparator_orders.kt:67:30
-		_t38 = rt.Ptr(best)
+		_t36 = rt.Ptr(best)
 	}
 //line comparator_orders.kt:67:5
-	fmt.Println(rt.StrInt(_t38))
-	_t40 := rt.ComparatorFunc[int](func(a int, b int) int {
+	fmt.Println(rt.StrInt(_t36))
+	_t38 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_orders.kt:68:47
 		return cmp.Compare(b, a)
 	})
 //line comparator_orders.kt:68:33
-	_t41 := rt.SeqToList(slices.Values([]int{1, 5, 2}))
+	_t39 := rt.SeqToList(slices.Values([]int{1, 5, 2}))
 //line comparator_orders.kt:68:33
-	var _t42 *int
+	var _t40 *int
 //line comparator_orders.kt:68:33
-	if len(_t41) != 0 {
+	if len(_t39) != 0 {
 //line comparator_orders.kt:68:33
-		best := _t41[0]
+		best := _t39[0]
 //line comparator_orders.kt:68:33
-		_t43 := len(_t41)
+		_t41 := len(_t39)
 //line comparator_orders.kt:68:33
-		for i := 1; i < _t43; i++ {
+		for i := 1; i < _t41; i++ {
 //line comparator_orders.kt:68:33
-			if _t40.Compare(best, _t41[i]) < 0 {
+			if _t38.Compare(best, _t39[i]) < 0 {
 //line comparator_orders.kt:68:33
-				best = _t41[i]
+				best = _t39[i]
 			}
 		}
 //line comparator_orders.kt:68:33
-		_t42 = rt.Ptr(best)
+		_t40 = rt.Ptr(best)
 	}
 //line comparator_orders.kt:68:5
-	fmt.Println(rt.StrInt(_t42))
-	_t44 := rt.Keys(map[string]int{"a": 1, "b": 2})
-//line comparator_orders.kt:69:44
-	_t45 := rt.ComparatorFunc[string](func(a string, b string) int {
+	fmt.Println(rt.StrInt(_t40))
+	_t42 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_orders.kt:69:52
 		return cmp.Compare(a, b)
 	})
 //line comparator_orders.kt:69:44
-	result_1 := make([]string, 0, len(_t44))
+	found_1 := false
 //line comparator_orders.kt:69:44
-	for element := range _t44 {
+	var best_9 string
 //line comparator_orders.kt:69:44
-		result_1 = append(result_1, element)
+	for element := range map[string]int{"a": 1, "b": 2} {
+//line comparator_orders.kt:69:44
+		if !found_1 || _t42.Compare(best_9, element) < 0 {
+//line comparator_orders.kt:69:44
+			best_9 = element
+//line comparator_orders.kt:69:44
+			found_1 = true
+		}
 	}
 //line comparator_orders.kt:69:44
-	if len(result_1) == 0 {
+	if !found_1 {
 //line comparator_orders.kt:69:44
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
-//line comparator_orders.kt:69:44
-	best_9 := result_1[0]
-//line comparator_orders.kt:69:44
-	_t46 := len(result_1)
-//line comparator_orders.kt:69:44
-	for i := 1; i < _t46; i++ {
-//line comparator_orders.kt:69:44
-		if _t45.Compare(best_9, result_1[i]) < 0 {
-//line comparator_orders.kt:69:44
-			best_9 = result_1[i]
-		}
-	}
 //line comparator_orders.kt:69:5
 	fmt.Println(best_9)
-	_t47 := rt.SliceIterable[int](rt.Values(map[string]int{"a": 1, "b": 2}))
-//line comparator_orders.kt:70:46
-	_t48 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t43 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_orders.kt:70:54
 		return cmp.Compare(a, b)
 	})
 //line comparator_orders.kt:70:46
-	result_2 := []int{}
+	found_2 := false
 //line comparator_orders.kt:70:46
-	_t49 := _t47.Iterator()
+	var best_10 int
 //line comparator_orders.kt:70:46
-	for _t49.HasNext() {
+	for _, element := range map[string]int{"a": 1, "b": 2} {
 //line comparator_orders.kt:70:46
-		element := _t49.Next()
+		if !found_2 || _t43.Compare(best_10, element) > 0 {
 //line comparator_orders.kt:70:46
-		result_2 = append(result_2, element)
+			best_10 = element
+//line comparator_orders.kt:70:46
+			found_2 = true
+		}
 	}
 //line comparator_orders.kt:70:46
-	if len(result_2) == 0 {
+	if !found_2 {
 //line comparator_orders.kt:70:46
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
-	}
-//line comparator_orders.kt:70:46
-	best_10 := result_2[0]
-//line comparator_orders.kt:70:46
-	_t50 := len(result_2)
-//line comparator_orders.kt:70:46
-	for i := 1; i < _t50; i++ {
-//line comparator_orders.kt:70:46
-		if _t48.Compare(best_10, result_2[i]) > 0 {
-//line comparator_orders.kt:70:46
-			best_10 = result_2[i]
-		}
 	}
 //line comparator_orders.kt:70:5
 	fmt.Println(best_10)

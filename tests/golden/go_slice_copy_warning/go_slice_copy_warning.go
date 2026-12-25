@@ -187,27 +187,21 @@ func Kept(start *xml.StartElement) []*xml.Attr {
 		x.Value = x.Value + "c"
 		byName[x.Name.Local] = x
 	}
-	_t4 := rt.SliceIterable[*xml.Attr](rt.Values(byName))
+	result := make([]string, 0, len(byName))
 //line go_slice_copy_warning.kt:45:27
-	result := []string{}
-//line go_slice_copy_warning.kt:45:27
-	_t5 := _t4.Iterator()
-//line go_slice_copy_warning.kt:45:27
-	for _t5.HasNext() {
-//line go_slice_copy_warning.kt:45:27
-		it := _t5.Next()
+	for _, it := range byName {
 //line go_slice_copy_warning.kt:45:27
 		result = append(result, it.Value)
 	}
 //line go_slice_copy_warning.kt:45:5
 	fmt.Println(rt.ToString(result))
-	_t6 := start.Attr
+	_t4 := start.Attr
 //line go_slice_copy_warning.kt:46:23
-	result_1 := make([]*xml.Attr, 0, len(_t6))
+	result_1 := make([]*xml.Attr, 0, len(_t4))
 //line go_slice_copy_warning.kt:46:23
-	for _, _t7 := range _t6 {
+	for _, _t5 := range _t4 {
 //line go_slice_copy_warning.kt:46:23
-		it := &_t7
+		it := &_t5
 //line go_slice_copy_warning.kt:46:23
 		result_1 = append(result_1, Attr_valued(it, "d"))
 	}

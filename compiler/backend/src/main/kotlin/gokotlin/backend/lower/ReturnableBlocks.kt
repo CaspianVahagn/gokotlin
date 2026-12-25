@@ -10,6 +10,7 @@ import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.GoNames as GoSyntax
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -35,6 +36,8 @@ import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isNullableNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -77,14 +80,53 @@ class ReturnableBlocks : GoktLowering {
         if (fn.body != null && containsInlined(fn)) FunctionPass(fn, ctx, file).run()
     }
 
+    /**
+     * P-497: the initializer of a top-level property and the arguments of an enum entry are lowered here too, as the body of a function that returns them, not only when
+     * [ExpressionToStatementLowering] builds that function: the passes in between ([RangeValueLowering], [ForLoopsLowering]) need the argument in place of the parameter
+     * (`val squares = (1..5).map { it * it }`). What is one `return` afterwards stays the plain expression; otherwise the block of [origin] keeps the function.
+     */
+    private fun hosted(body: IrExpressionBody, origin: IrStatementOrigin, ctx: GoktContext, file: IrFile) {
+        val init = body.expression
+        val fn = ctx.irBuiltIns.irFactory.buildFun {
+            name = Name.identifier("<init>")
+            returnType = init.type
+            startOffset = init.startOffset
+            endOffset = init.endOffset
+        }
+        fn.parent = file
+        val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
+        block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
+        fn.body = block
+        if (!containsInlined(fn)) return
+        FunctionPass(fn, ctx, file).run()
+        val only = (block.statements.singleOrNull() as? IrReturn)?.takeIf { returnsOf(fn) == 1 }
+        body.expression = only?.value ?: IrBlockImpl(init.startOffset, init.endOffset, init.type, origin).apply { statements += fn }
+    }
+
+    private fun returnsOf(fn: IrFunction): Int {
+        var n = 0
+        fn.body!!.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitReturn(expression: IrReturn) {
+                if (expression.returnTargetSymbol == fn.symbol) n++
+                super.visitReturn(expression)
+            }
+        }, null)
+        return n
+    }
+
     private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
             is IrSimpleFunction -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()
             is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()
-            is IrProperty -> { d.getter?.let { declaration(it, ctx, file) }; d.setter?.let { declaration(it, ctx, file) } }
+            is IrProperty -> {
+                d.getter?.let { declaration(it, ctx, file) }
+                d.setter?.let { declaration(it, ctx, file) }
+                d.backingField?.initializer?.let { hosted(it, GoktOrigins.INIT_FUNC, ctx, file) }
+            }
             is org.jetbrains.kotlin.ir.declarations.IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
             // the body of an enum entry is a class of its own (P-09, Q13)
-            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) }
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) } ?: d.initializerExpression?.let { hosted(it, GoktOrigins.ENTRY_ARGS, ctx, file) }
             else -> {}
         }
     }
@@ -208,6 +250,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         mark(fn.body, true)
         markTails()
         Transformer().let { fn.body!!.transformChildrenVoid(it) }
+        IterableSources.SizeHints().let { fn.body!!.transformChildrenVoid(it) }
         // a copy that no [collapse] replaced by its argument would leave `&_t1`: never silently (none is known; the argument containers and inlined bodies are all collapsed)
         for ((_, at) in locations) report(at, "`ptr` of a parameter of an inline function takes the address of a copy of the argument; call `ptr` at the call site (P-309)")
     }
@@ -559,16 +602,52 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
      */
     private inner class StripCasts : IrElementTransformerVoid() {
         private val retyped = java.util.IdentityHashMap<IrVariable, Boolean>()
+        /** The element type of the collection that a `for` walks, by the variable of its iterator; lookups only. */
+        private val walked = java.util.IdentityHashMap<IrVariable, IrType>()
+
+        /** The variables that hold the arguments of an inlined function of the stdlib; lookups only. */
+        private val ofStdlib = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+
+        override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+            val inlined = expression as? IrInlinedFunctionBlock
+                ?: expression.takeIf { it.origin == IrStatementOrigin.INLINE_ARGS_CONTAINER }?.statements?.lastOrNull()?.let { it as? IrReturnableBlock }?.statements?.singleOrNull() as? IrInlinedFunctionBlock
+            if (inlined?.inlinedFunctionFileEntry?.name?.startsWith("<stdlib>") == true) for (st in expression.statements) if (st is IrVariable) ofStdlib += st
+            return super.visitContainerExpression(expression)
+        }
+
+        /** A body of the stdlib only reads the list it walks: the variable is the slice (`_t1 := *r.items`), not the pointer to it that a `MutableList` is in Go. */
+        private fun readOnly(t: IrType): IrType =
+            if (t.fq() == "kotlin.collections.MutableList") b.listClass.typeWith(IterableSources.elementType(t) ?: return t).let { if (t.isMarkedNullable()) it.makeNullable() else it } else t
 
         override fun visitVariable(declaration: IrVariable): IrStatement {
             declaration.transformChildrenVoid(this)
             val init = declaration.initializer
+            if (init != null && !declaration.isVar && declaration !in keepsType && declaration !in keepsAny) {
+                if (inlinedParam(declaration) || declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)
+                    IterableSources.narrowed(declaration.type, init.type)?.let {
+                        val t = if (declaration in ofStdlib) readOnly(it) else it
+                        retype(declaration, t)
+                    }
+                // the pointer of a `MutableList` read as a `List` in each branch of `(x.a ?: x.b).count { }`, `(try { a } catch ...).map { }`: the value has one Go variable, a slice
+                if (declaration.type.fq() == "kotlin.collections.List" && init.type.fq() == "kotlin.collections.MutableList" && (init is IrContainerExpression || init is IrWhen || init is IrTry)) retypeBlock(init, declaration.type)
+                // the same for the elements of a collection of collections: the `inner` of `Iterable<Iterable<E>>.flatten()` over a `List<Set<Int>>` is a `Set<Int>`
+                val c = init as? IrCall
+                val name = c?.symbol?.owner?.name?.asString()
+                if (name == "iterator" && c.origin == IrStatementOrigin.FOR_LOOP_ITERATOR) c.arguments.getOrNull(0)?.type?.let(IterableSources::elementType)?.let { walked[declaration] = it }
+                if (name == "next" && c.origin == IrStatementOrigin.FOR_LOOP_NEXT)
+                    ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol?.owner as? IrVariable)?.let { walked[it] }?.let { IterableSources.narrowed(declaration.type, it) }?.let { retype(declaration, it) }
+            }
             if (init != null && isErased(declaration.type) && !declaration.isVar && !isErased(init.type) && declaration !in keepsType && declaration !in keepsAny &&
                 (inlinedParam(declaration) || declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)) {
                 declaration.type = init.type
                 retyped[declaration] = true
             }
             return declaration
+        }
+
+        private fun retype(v: IrVariable, t: IrType) {
+            v.type = t
+            retyped[v] = true
         }
 
         override fun visitGetValue(expression: IrGetValue): IrExpression {
@@ -581,6 +660,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             expression.transformChildrenVoid(this)
             if (expression.operator != IrTypeOperator.IMPLICIT_CAST) return expression
             val arg = expression.argument
+            // P-497: the receiver of `set?.first()` is cast to the parameter's `Iterable<T>` by the inliner; it is the non-null `Set<T>`
+            IterableSources.narrowed(expression.type, if (expression.type.isMarkedNullable()) arg.type else arg.type.makeNotNull())?.let { expression.type = it; expression.typeOperand = it }
             val target = expression.type
             // `String?` to `String` is a smart cast, not a restored type: it reads the box (S3-09)
             val unboxes = arg.type.isMarkedNullable() && !target.isMarkedNullable()
@@ -596,6 +677,18 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
 
         private fun retypeBlock(e: IrExpression, t: IrType) {
             when (e) {
+                is IrReturnableBlock -> {
+                    e.type = t
+                    // the erased `Any` of a lambda's result and `CharSequence`, which has no Go type, restore nothing: `{ it.uppercase() }` of `replaceFirstChar` stays a `String`
+                    if (!isErased(t) && t.fq() != "kotlin.CharSequence") e.acceptChildren(object : IrVisitorVoid() {
+                        override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                        override fun visitReturn(expression: IrReturn) {
+                            if (expression.returnTargetSymbol == e.symbol) retypeBlock(expression.value, t)
+                            super.visitReturn(expression)
+                        }
+                    }, null)
+                }
+                is IrTry -> { e.type = t; retypeBlock(e.tryResult, t); e.catches.forEach { retypeBlock(it.result, t) } }
                 is IrContainerExpression -> { e.type = t; (e.statements.lastOrNull() as? IrExpression)?.let { retypeBlock(it, t) } }
                 is IrWhen -> { e.type = t; e.branches.forEach { retypeBlock(it.result, t) } }
                 else -> {}
@@ -835,12 +928,15 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     private fun temp(type: IrType, s: Int, e: Int): IrVariable =
         buildVariable(functions.last(), s, e, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
 
-    /** The bounds of the range call [call] that are not pure become temporaries (appended to [out], in evaluation order); a nested range call (`step`, `reversed`) is walked into. */
-    private fun spillRange(call: IrCall, out: MutableList<IrStatement>) {
+    /**
+     * The operands of the range call or view [call] (`a..b`, `m.values`, `m.values.withIndex()`) that are not pure become temporaries (appended to [out], in evaluation order); a nested
+     * range or view is walked into. [everyVar]: the callee uses it more than once, so a `var` that a lambda may set in between is read once, too.
+     */
+    private fun spillOperands(call: IrCall, out: MutableList<IrStatement>, everyVar: Boolean) {
         for (k in call.arguments.indices) {
             val a = call.arguments[k] ?: continue
-            if (a is IrCall && isRangeType(a.type)) spillRange(a, out)
-            else if (!isPure(a)) {
+            if (a is IrCall && (IterableSources.isRange(a.type) || IterableSources.isView(a))) spillOperands(a, out, everyVar)
+            else if (!isPure(a) || everyVar && a is IrGetValue && (a.symbol.owner as? IrVariable)?.isVar == true) {
                 val t = buildVariable(functions.last(), a.startOffset, a.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, a.type, isVar = false)
                 t.initializer = a
                 out += t
@@ -848,10 +944,6 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             }
         }
     }
-
-    private fun isRangeType(t: IrType) = t.classFqName?.asString() in RANGE_TYPES
-
-    private val RANGE_TYPES = setOf("IntRange", "IntProgression", "LongRange", "LongProgression", "CharRange", "CharProgression").map { "kotlin.ranges.$it" }.toSet()
 
     /**
      * P-449: [e] is a statement. The result of an inlined call that nothing reads and that cannot have an effect or panic (a comparison of variables, constants and
@@ -912,7 +1004,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         while (i < stmts.size) {
             val v = stmts[i] as? IrVariable
             // P-291: the blocks of one expression around an argument (an inlined `3.seconds` in the argument container of `attr(..)`) are that expression
-            v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && goValue(it, stmts.subList(i + 1, stmts.size))) v.initializer = it } }
+            v?.initializer?.let { e -> singleExpression(e)?.let { if (it !== e && (goValue(it, stmts.subList(i + 1, stmts.size)) || IterableSources.isRange(it.type) || IterableSources.isView(it))) v.initializer = it } }
             val init = v?.initializer
             if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v)) || v in keepsType) { i++; continue }
             // P-309: the copy of an argument that only `ptr` reads is that argument at each `ptr`: `&xs[1]`, `&s.Hits` ([pointersToArguments])
@@ -953,13 +1045,15 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                     stmts.removeAt(i)
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }
-                // P-123: a range / progression expression (`(1..5)` of `(1..5).map { }`) read once or twice by the callee (its `for` and the size hint of its result) is that
-                // expression there: a range is never a value. A bound that is not pure is evaluated once, in place, into a temporary (so no read repeats an effect).
-                init is IrCall && isRangeType(init.type) && reads in 1..2 -> {
+                // P-123: a range / progression expression (`(1..5)` of `(1..5).map { }`) is that expression wherever the callee reads the parameter (its `for`, the size hint of its result):
+                // a range is never a value. P-497 (ADR-0064): so is a view of a map (`m.values`, `m.keys`, `m.entries`) or `withIndex()` that the callee only walks, which needs no copy
+                // of the elements then. An operand that is not pure is evaluated once, in place, into a temporary (so no read repeats an effect).
+                init is IrCall && (IterableSources.isRange(init.type) || IterableSources.isView(init) && IterableSources.onlyWalked(rest, v.symbol)) -> {
                     stmts.removeAt(i)
                     val spilled = ArrayList<IrStatement>()
-                    spillRange(init, spilled)
-                    stmts.addAll(i, spilled)
+                    spillOperands(init, spilled, everyVar = IterableSources.uses(stmts.subList(i, stmts.size), v.symbol) > 1)
+                    // nothing reads it (`null in 1..f()`): the operands that have an effect, as statements
+                    stmts.addAll(i, if (reads == 0) spilled.map { (it as IrVariable).initializer!! } else spilled)
                     i += spilled.size
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }

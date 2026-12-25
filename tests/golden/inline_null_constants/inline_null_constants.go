@@ -130,13 +130,7 @@ var TopBang = func() (result int) {
 }()
 
 //line inline_null_constants.kt:33:1
-var TopText = func() string {
-//line inline_null_constants.kt:33:18
-	var _t1 *C = nil
-//line inline_null_constants.kt:33:15
-	return rt.ToString(rt.IfaceOrNil[any](_t1))
-//line inline_null_constants.kt:33:15
-}()
+var TopText = "null"
 
 //line inline_null_constants.kt:34:1
 type Holder struct {

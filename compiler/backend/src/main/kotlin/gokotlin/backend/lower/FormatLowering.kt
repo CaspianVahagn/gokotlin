@@ -183,7 +183,7 @@ class FormatLowering : GoktLowering {
                 val zero = '0' in s.flags
                 val minus = if ('-' in s.flags) "-" else ""
                 when {
-                    s.conversion in "xXo" -> {
+                    s.conversion in "xXo" && !isNull(arg) -> {
                         pattern.append('%').append(s.flags).append(s.width ?: "").append(s.conversion)
                         pieces += bits(value(s.index), arg, call)
                     }
@@ -272,7 +272,7 @@ class FormatLowering : GoktLowering {
         private fun direct(s: Spec, arg: IrExpression): Boolean = s.conversion == 'd' && ',' !in s.flags && !arg.type.isMarkedNullable() && !isNull(arg)
 
         private fun needsFmt(s: Spec, arg: IrExpression): Boolean = when {
-            s.conversion in "xXo" -> true
+            s.conversion in "xXo" && !isNull(arg) -> true
             direct(s, arg) -> s.flags.isNotEmpty() || s.width != null
             else -> s.width != null && '0' !in s.flags || s.precision != null && s.conversion in "sb"
         }
@@ -298,7 +298,8 @@ class FormatLowering : GoktLowering {
                 val cut = when { conversion in "feE" -> s.precision ?: 6; conversion in "sb" -> s.precision ?: written.length; else -> written.length }
                 val short = written.take(cut)
                 // a `%s` or `%b` cuts in the Sprintf verb
-                return string(if (conversion == 'E') short.uppercase() else if (conversion in "sb") written else short, at)
+                val cased = if (conversion in "EX") short.uppercase() else short
+                return string(if ('0' in s.flags) cased.padStart(s.width!!) else if (conversion in "sb") written else cased, at) // `%05d` writes null with spaces
             }
             val nullable = arg.type.isMarkedNullable()
             fun template(e: IrExpression) = IrStringConcatenationImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, listOf(e))

@@ -5,6 +5,8 @@ fun span(r: IntRange): Int = r.last - r.first
 
 fun make(n: Int): IntRange = 0 until n
 
+fun show(x: Any) = println(x)
+
 fun main(args: Array<String>) {
     var v = 1..3
     println(v.first)
@@ -13,7 +15,7 @@ fun main(args: Array<String>) {
     // a val that is also used as a value is not rewritten at all; reported where it is used
     val used = 0 until 4
     println(used.last)
-    println(used)
+    show(used)
     println(used.first)
     // unsigned ranges stay out
     println((1u..3u).first)

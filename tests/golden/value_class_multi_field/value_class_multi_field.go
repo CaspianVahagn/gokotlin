@@ -506,7 +506,7 @@ func main() {
 //line value_class_multi_field.kt:93:18
 		if it.IsEmpty() {
 //line value_class_multi_field.kt:93:18
-			total += 1
+			total++
 		}
 	}
 //line value_class_multi_field.kt:93:5

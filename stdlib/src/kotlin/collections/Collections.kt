@@ -50,26 +50,6 @@ public interface List<out E> : Collection<E> {
     public fun lastIndexOf(element: @UnsafeVariance E): Int
 }
 
-/** True when every element of [elements] is in the list, by the equality of `==` (P-176). */
-public inline fun <T> List<T>.containsAll(elements: List<T>): Boolean {
-    for (x in elements) {
-        if (!contains(x)) {
-            return false
-        }
-    }
-    return true
-}
-
-/** True when every element of the set [elements] is in the list (a `Set` is a Go map, not a slice, so it has its own form). */
-public inline fun <T> List<T>.containsAll(elements: Set<T>): Boolean {
-    for (x in elements) {
-        if (!contains(x)) {
-            return false
-        }
-    }
-    return true
-}
-
 public interface Set<out E> : Collection<E> {
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HasKey(\$0, \$1)")
     public override operator fun contains(element: @UnsafeVariance E): Boolean
@@ -143,7 +123,11 @@ public class IndexedValue<out T> private constructor() {
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WithIndex(\$0)")
 public fun <T> List<T>.withIndex(): List<IndexedValue<T>>
 
-/** Only meaningful as the source of a `for` loop: `for ((i, x) in xs.withIndex())`, compiled by the for-loop lowering. */
+/**
+ * `xs.withIndex()` of any other collection: a `for` loop and the inline functions over it (`setOf(1, 2).withIndex().map { }`) count beside the walk (ForLoopsLowering, P-497); anywhere
+ * else it is a view, `rt.IndexedIterable`.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedIterable(\$0)")
 public fun <T> Iterable<T>.withIndex(): Iterable<IndexedValue<T>>
 
 /** Only meaningful as the source of a `for` loop (`for (i in xs.indices)`) or as a range. */

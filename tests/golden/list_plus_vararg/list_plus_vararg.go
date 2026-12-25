@@ -613,15 +613,11 @@ func Asserts(args ...string) {
 		panic(rt.NewAssertionError(rt.Ptr("Expected the array to contain the element.\nArray <"+rt.ToString(args)+">, element <x>."), nil))
 	}
 //line list_plus_vararg.kt:102:5
-	_t2 := rt.SliceIterable[int]([]int{1, 2})
+	_t2 := []int{1, 2}
 //line list_plus_vararg.kt:102:5
 	found := false
 //line list_plus_vararg.kt:102:5
-	_t3 := _t2.Iterator()
-//line list_plus_vararg.kt:102:5
-	for _t3.HasNext() {
-//line list_plus_vararg.kt:102:5
-		it := _t3.Next()
+	for _, it := range _t2 {
 //line list_plus_vararg.kt:102:5
 		if it == 2 {
 //line list_plus_vararg.kt:102:5
@@ -636,46 +632,46 @@ func Asserts(args ...string) {
 		panic(rt.NewAssertionError(rt.Ptr("Expected the collection to contain the element.\nCollection <"+rt.ToString(_t2)+">, element <2>."), nil))
 	}
 //line list_plus_vararg.kt:103:5
-	_t4 := map[string]struct{}{"a": {}, "b": {}}
+	_t3 := map[string]struct{}{"a": {}, "b": {}}
 //line list_plus_vararg.kt:103:5
-	if _, ok := _t4["b"]; !ok {
+	if _, ok := _t3["b"]; !ok {
 //line list_plus_vararg.kt:103:5
-		panic(rt.NewAssertionError(rt.Ptr("Expected the collection to contain the element.\nCollection <"+rt.ToString(_t4)+">, element <b>."), nil))
+		panic(rt.NewAssertionError(rt.Ptr("Expected the collection to contain the element.\nCollection <"+rt.ToString(_t3)+">, element <b>."), nil))
 	}
 //line list_plus_vararg.kt:104:5
-	_t5 := slices.Values([]int{1, 2, 3})
+	_t4 := slices.Values([]int{1, 2, 3})
 //line list_plus_vararg.kt:104:5
-	var _t6 bool
+	var _t5 bool
 //line list_plus_vararg.kt:104:5
 loop:
 //line list_plus_vararg.kt:104:5
 	for {
 //line list_plus_vararg.kt:104:5
-		for candidate := range _t5 {
+		for candidate := range _t4 {
 //line list_plus_vararg.kt:104:5
 			if candidate == 3 {
 //line list_plus_vararg.kt:104:5
-				_t6 = true
+				_t5 = true
 //line list_plus_vararg.kt:104:5
 				break loop
 			}
 		}
 //line list_plus_vararg.kt:104:5
-		_t6 = false
+		_t5 = false
 //line list_plus_vararg.kt:104:5
 		break
 	}
 //line list_plus_vararg.kt:104:5
-	if !_t6 {
+	if !_t5 {
 //line list_plus_vararg.kt:104:5
 		panic(rt.NewAssertionError(rt.Ptr("Expected the sequence to contain the element.\nElement <3>."), nil))
 	}
 //line list_plus_vararg.kt:105:5
-	_t7 := map[string]int{"k": 1}
+	_t6 := map[string]int{"k": 1}
 //line list_plus_vararg.kt:105:5
-	if _, ok := _t7["k"]; !ok {
+	if _, ok := _t6["k"]; !ok {
 //line list_plus_vararg.kt:105:5
-		panic(rt.NewAssertionError(rt.Ptr("Expected the map to contain the key.\nMap <"+rt.ToString(_t7)+">, key <k>."), nil))
+		panic(rt.NewAssertionError(rt.Ptr("Expected the map to contain the key.\nMap <"+rt.ToString(_t6)+">, key <k>."), nil))
 	}
 //line list_plus_vararg.kt:106:5
 	if !strings.ContainsRune("hello", 'e') {
@@ -693,28 +689,24 @@ loop:
 //line list_plus_vararg.kt:109:5
 		defer func() {
 //line list_plus_vararg.kt:109:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line list_plus_vararg.kt:109:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.AssertionError:
 //line list_plus_vararg.kt:112:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line list_plus_vararg.kt:109:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line list_plus_vararg.kt:109:5
 		}()
-		_t9 := rt.SliceIterable[int]([]int{1, 2})
+		_t8 := []int{1, 2}
 //line list_plus_vararg.kt:110:9
 		found_1 := false
 //line list_plus_vararg.kt:110:9
-		_t10 := _t9.Iterator()
-//line list_plus_vararg.kt:110:9
-		for _t10.HasNext() {
-//line list_plus_vararg.kt:110:9
-			it := _t10.Next()
+		for _, it := range _t8 {
 //line list_plus_vararg.kt:110:9
 			if it == 3 {
 //line list_plus_vararg.kt:110:9
@@ -726,7 +718,7 @@ loop:
 //line list_plus_vararg.kt:110:9
 		if !found_1 {
 //line list_plus_vararg.kt:110:9
-			panic(rt.NewAssertionError(rt.Ptr("numbers"+". Expected the collection to contain the element.\nCollection <"+rt.ToString(_t9)+">, element <3>."), nil))
+			panic(rt.NewAssertionError(rt.Ptr("numbers"+". Expected the collection to contain the element.\nCollection <"+rt.ToString(_t8)+">, element <3>."), nil))
 		}
 //line list_plus_vararg.kt:109:5
 	}()
@@ -735,15 +727,15 @@ loop:
 //line list_plus_vararg.kt:114:5
 		defer func() {
 //line list_plus_vararg.kt:114:5
-			if _t11 := recover(); _t11 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line list_plus_vararg.kt:114:5
-				switch e := rt.ToThrowable(_t11).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.AssertionError:
 //line list_plus_vararg.kt:117:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line list_plus_vararg.kt:114:5
-					panic(_t11)
+					panic(_t9)
 				}
 			}
 //line list_plus_vararg.kt:114:5
@@ -757,24 +749,24 @@ loop:
 //line list_plus_vararg.kt:119:5
 	defer func() {
 //line list_plus_vararg.kt:119:5
-		if _t12 := recover(); _t12 != nil {
+		if _t10 := recover(); _t10 != nil {
 //line list_plus_vararg.kt:119:5
-			switch e := rt.ToThrowable(_t12).(type) {
+			switch e := rt.ToThrowable(_t10).(type) {
 			case rt.AssertionError:
 //line list_plus_vararg.kt:122:9
 				fmt.Println(rt.StrString(e.Message()))
 			default:
 //line list_plus_vararg.kt:119:5
-				panic(_t12)
+				panic(_t10)
 			}
 		}
 //line list_plus_vararg.kt:119:5
 	}()
-	_t13 := map[string]int{"k": 1}
+	_t11 := map[string]int{"k": 1}
 //line list_plus_vararg.kt:120:9
-	if _, ok := _t13["q"]; !ok {
+	if _, ok := _t11["q"]; !ok {
 //line list_plus_vararg.kt:120:9
-		panic(rt.NewAssertionError(rt.Ptr("Expected the map to contain the key.\nMap <"+rt.ToString(_t13)+">, key <q>."), nil))
+		panic(rt.NewAssertionError(rt.Ptr("Expected the map to contain the key.\nMap <"+rt.ToString(_t11)+">, key <q>."), nil))
 	}
 }
 

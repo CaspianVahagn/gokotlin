@@ -61,6 +61,16 @@ object StdlibMembers {
     }
 
     /**
+     * P-497: the class `Iterable` when [f] is `Iterable.iterator()`, also as `List`, `Set` and `Collection` of the stdlib inherit it: of a receiver that is a Go slice or map, which has no
+     * such method. Null for any other function.
+     */
+    fun iterableOfIterator(f: IrSimpleFunction): IrClass? {
+        if (f.name.asString() != "iterator" || (f.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return null
+        (f.parent as IrClass).let { c -> if (ownerIs(c, "kotlin.collections.Iterable")) return c }
+        return f.overriddenSymbols.firstNotNullOfOrNull { iterableOfIterator(it.owner) }
+    }
+
+    /**
      * P-209: the Go method of [f], a fake override of `Iterable.iterator` or `Iterator.hasNext` / `next` that no class of the program implements on the way
      * (`squares.iterator()` of `interface Squares : Iterable<Sq>`, whose Go interface embeds `rt.Iterable`): the method of the rt interface. Null for anything else.
      */
