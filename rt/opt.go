@@ -75,6 +75,15 @@ func (o Opt[T]) Get() T {
 	return o.v
 }
 
+// Cast is `x as T` of a `T?` where T is a type parameter with a nullable bound (P-582): the value; null is the nil of a T that has one (`T = String?`), else the
+// NullPointerException of Get.
+func (o Opt[T]) Cast() T {
+	if !o.ok && !hasNull[T]() {
+		NPE()
+	}
+	return o.v
+}
+
 // IsNull is `x == null`.
 func (o Opt[T]) IsNull() bool { return !o.ok }
 

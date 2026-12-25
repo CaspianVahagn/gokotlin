@@ -1113,6 +1113,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         for (m in c.declarations) when (m) {
             is IrSimpleFunction -> {
+                // P-584: a generated member of `class Open(r: Reader) : Reader by r` is not in the source that the header is made of: it has the name that Go gives it (the member of a
+                // Kotlin interface has its annotation)
+                if (m.origin == IrDeclarationOrigin.DELEGATED_MEMBER && m !in methods) goInterfaceName(m)?.let { methods[m] = it }
                 (methods[m] ?: if (m.isFakeOverride) method(m) else null)?.let { scope += it }
                 if (m.parent is IrClass) throwsBodies[m]?.let { scope += it }
             }
@@ -1563,6 +1566,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             if (name != null && name != goName) return name
         }
         return null
+    }
+
+    /** The Go name of the member [f] when it implements a method of a Go interface: that of the method, its twin (P-345), or the one of a Kotlin supertype (P-445); null when it implements none. */
+    private fun goInterfaceName(f: IrSimpleFunction): String? {
+        val goMethod = GoImplements.stubMethod(f) ?: return null
+        return GoImplements.twin(f) ?: kotlinRootName(f, goMethod.name) ?: goMethod.name
     }
 
     /** P-445: true when the Go method [goMethod] that [f] implements with its very signature needs a wrapper all the same: the member has the name of its Kotlin supertype. */

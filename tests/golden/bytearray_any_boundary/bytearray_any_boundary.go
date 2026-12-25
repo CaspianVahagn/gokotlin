@@ -63,7 +63,7 @@ func DescribeBytes(n []int8) string {
 //line bytearray_any_boundary.kt:31:1
 func Unchecked[T any](a any) T {
 //line bytearray_any_boundary.kt:31:39
-	return rt.AsView[T](a, "T")
+	return rt.AsParam[T](a, "T")
 }
 
 //line bytearray_any_boundary.kt:34:1

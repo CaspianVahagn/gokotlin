@@ -248,3 +248,66 @@ func TestStructOrNil(t *testing.T) {
 		})
 	}
 }
+
+type pName string
+
+type pNames []int
+
+func (n pNames) Len() int { return len(n) }
+
+// P-582: a cast to a type parameter takes the value that an `any` holds where the type argument is a box (`String?` is a `*string`), and a MutableList as its List.
+func TestAsParam(t *testing.T) {
+	panics := func(f func()) (p bool) {
+		defer func() { p = recover() != nil }()
+		f()
+		return false
+	}
+	s := AsParam[*string]("a", "T")
+	if s == nil || *s != "a" {
+		t.Fatalf("string as *string = %v", s)
+	}
+	if v := AsParam[*pName](pName("n"), "T"); v == nil || *v != "n" {
+		t.Fatalf("value class as its box = %v", v)
+	}
+	if v := AsParam[*pNames](pNames{1}, "T"); v == nil || len(*v) != 1 {
+		t.Fatalf("value class over a list as its box = %v", v)
+	}
+	if v := AsParam[[]int](&[]int{1, 2}, "T"); len(v) != 2 {
+		t.Fatalf("MutableList as List = %v", v)
+	}
+	if AsParam[*string](nil, "T") != nil || AsParam[any](nil, "T") != nil || AsParam[[]int](nil, "T") != nil || AsParam[func()](nil, "T") != nil {
+		t.Fatal("null is the nil of a type that has one")
+	}
+	for name, f := range map[string]func(){
+		"null as Int":           func() { AsParam[int](nil, "T") },
+		"another type":          func() { AsParam[*string](1, "T") },
+		"a List as MutableList": func() { AsParam[*[]int]([]int{1}, "T") },
+		"null as T : Any":       func() { AsView[*string](nil, "T") },
+	} {
+		if !panics(f) {
+			t.Errorf("%s did not panic", name)
+		}
+	}
+	if !IsView[*int](3) || IsView[*int]("a") || IsView[*int](nil) {
+		t.Error("IsView of a box")
+	}
+	if v := AsOpt[*int](3); v.IsNull() || **v.Ptr() != 3 {
+		t.Error("AsOpt of a box")
+	}
+	if v := AsOrNilCast[*int](3, "T"); v == nil || *v != 3 {
+		t.Error("AsOrNilCast of a box")
+	}
+}
+
+func TestOptCast(t *testing.T) {
+	n := 1
+	if Some(3).Cast() != 3 || OptNil(&n).Cast() != &n || None[*int]().Cast() != nil {
+		t.Error("Cast of a value or of a T with a nil")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("null as Int did not panic")
+		}
+	}()
+	None[int]().Cast()
+}

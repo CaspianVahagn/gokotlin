@@ -193,7 +193,7 @@ func Objs[T any](x T) []P[T] {
 //line anonymous_object_generic_uses.kt:44:34
 	for i := 0; i < 2; i++ {
 //line anonymous_object_generic_uses.kt:44:34
-		result = append(result, newObjsObj1[T](&i, x))
+		result = append(result, newObjsObj1(i, x))
 	}
 //line anonymous_object_generic_uses.kt:44:126
 	return result
@@ -656,10 +656,8 @@ func newTwiceObj2[A any](p P[[]A]) *twiceObj2[A] {
 
 //line anonymous_object_generic_uses.kt:40:91
 func (t *twiceObj2[A]) Next() P[A] {
-//line anonymous_object_generic_uses.kt:40:107
-	xs := t.p.Next()
 //line anonymous_object_generic_uses.kt:40:118
-	return newNextObj1[A](xs)
+	return newNextObj1(t.p.Next())
 }
 
 //line anonymous_object_generic_uses.kt:40:66
@@ -748,12 +746,12 @@ func (s *selfRefObj1[T]) IsP_() {}
 
 //line anonymous_object_generic_uses.kt:44:55
 type objsObj1[T any] struct {
-	i *int
+	i int
 	x T
 }
 
 //line anonymous_object_generic_uses.kt:44:55
-func newObjsObj1[T any](i *int, x T) *objsObj1[T] {
+func newObjsObj1[T any](i int, x T) *objsObj1[T] {
 //line anonymous_object_generic_uses.kt:44:55
 	return &objsObj1[T]{i: i, x: x}
 }
@@ -761,7 +759,7 @@ func newObjsObj1[T any](i *int, x T) *objsObj1[T] {
 //line anonymous_object_generic_uses.kt:44:80
 func (o *objsObj1[T]) Next() T {
 //line anonymous_object_generic_uses.kt:44:96
-	fmt.Println("i" + strconv.Itoa(*o.i))
+	fmt.Println("i" + strconv.Itoa(o.i))
 //line anonymous_object_generic_uses.kt:44:112
 	return o.x
 }

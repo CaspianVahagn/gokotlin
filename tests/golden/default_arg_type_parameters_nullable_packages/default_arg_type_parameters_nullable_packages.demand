@@ -1,0 +1,3 @@
+library defaultHelper lib.Hid_Copy.a
+library defaultHelper lib.Src_Own.l
+library defaultHelper lib.Src_Own.y

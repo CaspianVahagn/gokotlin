@@ -1,0 +1,23 @@
+N(a=9, b=null, l=[null], s=null)N(a=1, b=2, l=[2], s=2)N(a=null, b=b, l=[b], s=b)N(a=C1, b=C2, l=[null], s=null)N(a=null, b=A, l=[A], s=A)N(a=V(s=a), b=V(s=b), l=[null], s=null)
+Q(a=9, b=null, s=null, l=[null], e=true)Q(a=1, b=4, s=null, l=[null], e=true)Q(a=null, b=null, s=null, l=[null], e=true)Q(a=1, b=null, s=null, l=[null], e=true)nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=1, b=8, s=null, l=[null], e=true)null
+Q(a=9, b=2, s=2, l=[2], e=false)Q(a=null, b=4, s=2, l=[2], e=false)Q(a=null, b=2, s=2, l=[2], e=false)Q(a=null, b=2, s=2, l=[2], e=false)2Q(a=2, b=2, s=2, l=[2], e=false)Q(a=null, b=8, s=2, l=[2], e=false)2
+313233false<3>[3, 4]5555nullnullnull4333
+null1null4true<null>[null, 4]nullnullnull4null4null
+10111011false<1>[1, 7]111101
+knulldnullA
+Q(a=b, b=null, s=null, l=[null], e=true)Q(a=a, b=x, s=x, l=[x], e=false)Q(a=null, b=null, s=c, l=[c], e=false)
+Q(a=C2, b=null, s=null, l=[null], e=true)Q(a=C1, b=C3, s=C3, l=[C3], e=false)Q(a=A, b=B, s=null, l=[null], e=true)Q(a=null, b=B, s=B, l=[B], e=false)
+Q(a=V(s=a), b=V(s=b), s=null, l=[null], e=true)Q(a=null, b=V(s=q), s=V(s=q), l=[V(s=q)], e=false)Q(a=V2(s=[1]), b=null, s=null, l=[null], e=true)Q(a=null, b=V2(s=[2]), s=V2(s=[2]), l=[V2(s=[2])], e=false)
+Q(a=null, b=null, s=null, l=[null], e=true)Q(a=1, b=2, s=2, l=[2], e=false)Q(a=null, b=b, s=b, l=[b], e=false)Q(a=[1], b=null, s=null, l=[null], e=true)Q(a=null, b=[1], s=[1], l=[[1]], e=false)
+Two(a=1, b=a, c=3)Two(a=5, b=null, c=2)Two(a=C1, b=null, c=C2)Two(a=Q(a=1, b=2, s=2, l=[2], e=false), b=1.5, c=Q(a=3, b=null, s=null, l=[null], e=true))
+1|1null|nulls|nullQ(a=C1, b=C1, s=C1, l=[C1], e=false)Q(a=1, b=1, s=1, l=[1], e=false)Q(a=V(s=v), b=V(s=v), s=V(s=v), l=[V(s=v)], e=false)Q(a=3, b=3, s=3, l=[3], e=false)
+11falseQ(a=1, b=1, s=1, l=[1], e=false)nullnulltrueQ(a=null, b=null, s=null, l=[null], e=true)abfalseQ(a=a, b=b, s=b, l=[b], e=false)C4C4falseQ(a=C4, b=C4, s=C4, l=[C4], e=false)AnulltrueQ(a=A, b=null, s=null, l=[null], e=true)11falseQ(a=1, b=1, s=1, l=[1], e=false)V(s=v)V(s=v)falseQ(a=V(s=v), b=V(s=v), s=V(s=v), l=[V(s=v)], e=false)
+1111false<1>[1, 2]3333111Q(a=3, b=3, s=3, l=[3], e=false)Q(a=1, b=null, s=3, l=[3], e=false)Q(a=1, b=3, s=3, l=[3], e=false)3Q(a=3, b=3, s=3, l=[3], e=false)Q(a=1, b=3, s=3, l=[3], e=false)1|1Q(a=1, b=1, s=1, l=[1], e=false)11falseQ(a=1, b=1, s=1, l=[1], e=false)
+null1null2true<null>[null, 2]nullnullnull2null2nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=null, b=null, s=null, l=[null], e=true)Q(a=null, b=null, s=null, l=[null], e=true)nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=null, b=null, s=null, l=[null], e=true)null|nullQ(a=null, b=null, s=null, l=[null], e=true)nullnulltrueQ(a=null, b=null, s=null, l=[null], e=true)
+a1aafalse<a>[a, b]nullnullnullbaaaQ(a=null, b=null, s=null, l=[null], e=true)Q(a=a, b=null, s=null, l=[null], e=true)Q(a=a, b=null, s=null, l=[null], e=true)nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=a, b=null, s=null, l=[null], e=true)a|aQ(a=a, b=a, s=a, l=[a], e=false)aafalseQ(a=a, b=a, s=a, l=[a], e=false)
+C11C1C1false<C1>[C1, C2]C3C3C3C3C1C1C1Q(a=C3, b=C3, s=C3, l=[C3], e=false)Q(a=C1, b=null, s=C3, l=[C3], e=false)Q(a=C1, b=C3, s=C3, l=[C3], e=false)C3Q(a=C3, b=C3, s=C3, l=[C3], e=false)Q(a=C1, b=C3, s=C3, l=[C3], e=false)C1|C1Q(a=C1, b=C1, s=C1, l=[C1], e=false)C1C1falseQ(a=C1, b=C1, s=C1, l=[C1], e=false)
+A1AAfalse<A>[A, B]nullnullnullBAAAQ(a=null, b=null, s=null, l=[null], e=true)Q(a=A, b=null, s=null, l=[null], e=true)Q(a=A, b=null, s=null, l=[null], e=true)nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=A, b=null, s=null, l=[null], e=true)A|AQ(a=A, b=A, s=A, l=[A], e=false)AAfalseQ(a=A, b=A, s=A, l=[A], e=false)
+V(s=a)1V(s=a)V(s=a)false<V(s=a)>[V(s=a), V(s=b)]nullnullnullV(s=b)V(s=a)V(s=a)V(s=a)Q(a=null, b=null, s=null, l=[null], e=true)Q(a=V(s=a), b=null, s=null, l=[null], e=true)Q(a=V(s=a), b=null, s=null, l=[null], e=true)nullQ(a=null, b=null, s=null, l=[null], e=true)Q(a=V(s=a), b=null, s=null, l=[null], e=true)V(s=a)|V(s=a)Q(a=V(s=a), b=V(s=a), s=V(s=a), l=[V(s=a)], e=false)V(s=a)V(s=a)falseQ(a=V(s=a), b=V(s=a), s=V(s=a), l=[V(s=a)], e=false)
+null1null2true<null>[null, 2]3333null2nullQ(a=3, b=3, s=3, l=[3], e=false)Q(a=null, b=null, s=3, l=[3], e=false)Q(a=null, b=3, s=3, l=[3], e=false)3Q(a=3, b=3, s=3, l=[3], e=false)Q(a=null, b=3, s=3, l=[3], e=false)null|nullQ(a=null, b=null, s=null, l=[null], e=true)nullnulltrueQ(a=null, b=null, s=null, l=[null], e=true)
+V(s=a)1V(s=a)V(s=a)false<V(s=a)>[V(s=a), V(s=b)]nullnullnullV(s=b)V(s=a)V(s=a)V(s=a)
+C11C1C1false<C1>[C1, C2]nullnullnullC2C1C1C1

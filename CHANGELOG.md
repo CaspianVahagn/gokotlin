@@ -6,6 +6,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-580: an anonymous object may be the inferred element of an inlined call: `List(2) { i -> object : P { .. } }`, `xs.map { object { val sq = it * it } }.sumOf { it.sq }` (was a message about compiler internals).
+- P-581: an anonymous object as a default argument may read the parameters and `this` of its declaration, also for a call from another package (was a diagnostic).
+- P-584: a class delegates a Go interface with `by`: `class Twice(val r: Reader) : Reader by r` (was an error about `@GoName`). So does one that delegates a Kotlin interface with `@GoName` on a member.
 - P-540 ([ADR-0066](docs/adr/0066-structural-go-interfaces-in-stubs.md)): a Go class goes where a Go interface is expected whose methods it has, whichever packages declare them (`canvas.render(dc.renderTarget())`, a `bytes.Buffer` as a `flate.Reader`). A cast that Go refuses is an error that names the missing method; `This cast can never succeed` is gone for Go interfaces.
 - P-550: an anonymous object may use the type parameters of the function or class around it: `fun <T> of(xs: List<T>): P<T> = object : P<T> { override fun next(): T = xs.last() }` is a generic Go struct (was a diagnostic).
 - P-570: an interface of a Go package is a bound: `fun <T : go.io.Reader> f(r: T)` is `func F[T io.Reader](r T)` (was Go that does not compile).
@@ -39,6 +42,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-582 (was silently wrong): `x as T?`, `as? T` and `is T?` in a declaration that uses `T?` as a type argument (`class Q<T> : P<T?>`, `List<T?>`) find the value for `T = String?`, `Int?` and the like; they threw a `ClassCastException`, or gave null. `x as T` lets null pass where `T` is nullable, as on the JVM.
+- P-583: `a > b`, `a in lo..b`, `maxOf(a, b)`, `compareValues` with a `T?` that a null test narrowed compile (were Go that does not compile).
+- P-585: `q.copy(a = 1)` of a `q: Q<Int>` with a `var b: T?` compiles again (a regression of P-551, not in a release).
 - P-572 (was silently wrong): the last entry of a key wins in `mapOf(k to "x", 1 to "y")` when `k` is 1. Go stores the entries of a map literal with constant keys first, so the constant entry was overwritten. `mapOf(true to 1, true to 2)` and `mapOf(A + "b" to 1, "ab" to 2)`, one constant written twice, compile (were Go that does not compile), and so does `mapOf(1 to f(), 1 to "b")` (was a diagnostic).
 - P-551: a default argument that needs a type parameter (`class Y<B>(val xs: List<B>, val z: P<B> = Z(xs))`) compiles (was Go that does not compile). An override or an inherited member takes the default of the declaration that has it (Q581, was a diagnostic).
 - P-571: `println` of a defined Go float prints `2.0`, as a template does (was `2`). `StringBuilder.append` of an enum, a `Short`, a `Byte`, an unsigned number, an exception, a map entry or a Go value compiles (was Go that does not compile).

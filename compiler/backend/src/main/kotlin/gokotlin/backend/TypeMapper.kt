@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.ir.types.IrStarProjection
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.SimpleTypeNullability
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
@@ -137,6 +138,13 @@ object TypeMapper {
      * only for a nullable type argument (the rule of ADR-0003). Mixing the two forms in one declaration would convert at every collection access, so the declaration chooses one.
      */
     fun legacyNullable(tp: IrTypeParameter): Boolean = (tp.parent as? IrTypeParametersContainer)?.let { owner -> owner.typeParameters.indexOf(tp) in nullableUses(owner) } == true
+
+    /** P-582: true for a type parameter whose type argument may be a nullable type: each of its bounds is nullable (`T`, `T : Shape?`; not `T : Any`, not `T & Any`). */
+    fun takesNullable(type: IrType): Boolean {
+        fun takes(tp: IrTypeParameter, seen: MutableSet<IrTypeParameter>): Boolean =
+            seen.add(tp) && tp.superTypes.all { b -> b.isMarkedNullable() || typeParameter(b)?.let { takes(it, seen) } == true }
+        return (type as? IrSimpleType)?.nullability != SimpleTypeNullability.DEFINITELY_NOT_NULL && typeParameter(type)?.let { takes(it, HashSet()) } == true
+    }
 
     /** The type parameter `T` of a `T?` (not its `T & Any`, which would lose a nullable type argument when substituted). */
     fun optBase(type: IrType): IrType = typeParameter(type)!!.symbol.typeWith()

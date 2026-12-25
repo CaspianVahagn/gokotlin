@@ -973,7 +973,8 @@ class IrToGo(
         /** The Go signature of [f] without its receiver; [results] replaces the result list (a constructor returns the new object). */
         override fun signature(f: IrFunction, results: List<Param>?): Signature {
             // the extension receiver is the first Go parameter (S3-10); a dispatch receiver is the method's receiver, not a parameter
-            val regular = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+            // (P-580: the captured values of an anonymous object are ClassCodegen's, with those that are no parameters)
+            val regular = f.parameters.filter { (it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver) && !AnonymousObjects.isPassed(it) }
             // a Go variadic is the last parameter; `vararg x: T` is `x ...T` (the body sees the slice `[]T`). P-428: a `vararg` that is not the last parameter is the plain
             // slice parameter `x []T` in its place ([declType] of its array type), the call passes the slice ([callArgs])
             val variadic = regular.lastOrNull()?.varargElementType != null
@@ -3636,7 +3637,7 @@ class IrToGo(
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(rtEnumPackage(e.type)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
                 // P-419: the `[]byte` field of a ByteArray property of a tagged class is read as the `[]int8` view ([TaggedBytes])
-                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e)?.let { g -> if (classes.taggedBytes.isField(e.symbol.owner)) TaggedBytes.view(g, imports.use(Templates.RT)) else g } else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
+                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e)?.let { g -> if (classes.taggedBytes.isField(e.symbol.owner)) TaggedBytes.view(g, imports.use(Templates.RT)) else optFieldType(e)?.let { u -> optValue(g, u) } ?: g } else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> varargValue(e, p)
                 is IrGetValue -> if ((e.symbol.owner as? IrVariable)?.isLateinit == true) {
@@ -3677,7 +3678,7 @@ class IrToGo(
             // the smart cast of a `T?` of a generic declaration (after a null check) reads the value out of the `Opt` (Q112)
             if (TypeMapper.isOpt(arg.type) && (e.operator == IrTypeOperator.IMPLICIT_CAST || e.operator == IrTypeOperator.CAST)) {
                 if (TypeMapper.isOpt(e.typeOperand)) return expr(arg)
-                if (TypeMapper.isTypeParam(e.typeOperand)) return expr(arg)?.let { Call(Selector(it, if (e.operator == IrTypeOperator.CAST) "Get" else "Value", p), pos = p) }
+                if (TypeMapper.isTypeParam(e.typeOperand)) return expr(arg)?.let { Call(Selector(it, if (e.operator != IrTypeOperator.CAST) "Value" else if (TypeMapper.takesNullable(e.typeOperand)) "Cast" else "Get", p), pos = p) }
             }
             // the inliner casts a `T` (or `null`) to the `T?` of the inlined function's result: that is the `Opt` of it
             if (TypeMapper.isOpt(e.typeOperand) && !TypeMapper.isOpt(arg.type) && e.operator == IrTypeOperator.IMPLICIT_CAST) return toOpt(arg, TypeMapper.optBase(e.typeOperand))
@@ -3774,9 +3775,15 @@ class IrToGo(
                 return if (e.operator == IrTypeOperator.IMPLICIT_CAST || (proven && (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST))) x else numberCast(e, x)
             }
             // `x as T` / `x as? T` of a non-null operand whose static type is already a subtype of `T` (P-157: a reified `T` substituted by the type of the smart-cast operand): the value, no assertion
-            if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
-                from != null && from == target &&
-                TypeMapper.userClass(arg.type)?.let { operand -> TypeMapper.userClass(e.typeOperand)?.let { isSubclass(operand, it) } } == true) return expr(arg)
+            // (P-582: `x as T?`, `x as? T` of a value class or an enum is the box of the value)
+            if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && from != null) {
+                val t = e.typeOperand.makeNotNull()
+                if (from == TypeMapper.map(t) && TypeMapper.userClass(arg.type)?.let { operand -> TypeMapper.userClass(t)?.let { isSubclass(operand, it) } } == true) {
+                    val x = expr(arg) ?: return null
+                    val boxed = (e.operator == IrTypeOperator.SAFE_CAST || e.typeOperand.isMarkedNullable()) && TypeMapper.isBoxed(t.makeNullable())
+                    return if (boxed) Call(Selector(Ident(imports.use(Templates.RT)), "Ptr"), listOf(x), pos = p) else x
+                }
+            }
             // P-334 (MK-19): a cast to `List<E>` takes the slice of a read-only list and the box of a MutableList
             listCast(e)?.let { return it }
             // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
@@ -3836,7 +3843,8 @@ class IrToGo(
                     // `rt.AsOrNil` would give a `T`, and the zero value instead of null for an `Int` argument
                     else if (TypeMapper.isOpt(e.type)) Call(Selector(rt, "AsOpt"), listOf(x), targs = listOf(goTarget), pos = p)
                     else Call(Selector(rt, "AsOrNil$view"), listOf(x), targs = listOf(goTarget), pos = p)
-                IrTypeOperator.CAST -> Call(Selector(rt, "As$view"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
+                // P-582: null passes an unchecked `x as T` whose `T` may be a nullable type, `rt.AsParam`
+                IrTypeOperator.CAST -> Call(Selector(rt, if (TypeMapper.takesNullable(e.typeOperand)) "AsParam" else "As$view"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
                 // P-212: `rt.AsOrNilCast[*Sq](s, "Sq")`, nil for nil (a nullable primitive target, `Int?`, is no target of [operatorTarget]); P-226: the smart cast to a
                 // nullable value class (`n = l`, then `n` is a `Label?`) boxes the value that the interface holds again, `rt.AsPtrOrNilCast[Label](n, "Label")`
                 else -> if (keepsNull && (TypeMapper.isValueClass(e.typeOperand.makeNotNull()) || TypeMapper.isGoValueClass(e.typeOperand)))
@@ -3993,9 +4001,11 @@ class IrToGo(
                 return c.holds == (e.operator == IrTypeOperator.INSTANCEOF)
             }
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
-            if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
-            val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
-                val target = TypeMapper.userClass(e.typeOperand) ?: return null
+            if (e.argument.type.isMarkedNullable()) return null
+            // the operand is not null: `x is T?` is `x is T`
+            val tested = e.typeOperand.makeNotNull()
+            val isInstance = if (TypeMapper.isAny(tested)) true else {
+                val target = TypeMapper.userClass(tested) ?: return null
                 when {
                     isSubclass(operand, target) -> true
                     operand.modality == Modality.FINAL -> false
@@ -5487,6 +5497,7 @@ class IrToGo(
             val a = c.arguments.getOrNull(0)?.let { uncoercedKey(it) } ?: return null
             val b = c.arguments.getOrNull(1)?.let { uncoercedKey(it) } ?: return null
             typedCompareTo(c, a, b, p)?.let { return it }
+            compareTypeParams(a, b, p)?.let { return it }
             comparePointers(a, b, p)?.let { return it }
             val type = a.type.takeIf { !it.isMarkedNullable() }?.classFqName?.asString() ?: return null
             if (b.type.isMarkedNullable() || b.type.classFqName?.asString() != type || (a is IrConst && b is IrConst)) return null
@@ -5502,6 +5513,18 @@ class IrToGo(
             }
             return if (float) Call(Selector(Ident(imports.use(Templates.RT)), "CompareDoubles"), listOf(x, y), pos = p)
             else Call(Selector(Ident(imports.use("cmp")), "Compare"), listOf(x, y), pos = p)
+        }
+
+        /**
+         * P-583: two keys of one type parameter keep their Go type, which the `compareTo` of a class takes: `rt.Compare(a, b)`, with a `T?` `rt.CompareOpts(a, b)`, null first. Null for
+         * a `T` that may be null itself (`T : Comparable<T>?`, [TypeMapper.legacyNullable]): the helper gets what Kotlin's `Any?` holds.
+         */
+        private fun compareTypeParams(a: IrExpression, b: IrExpression, p: SourcePos?): GoExpr? {
+            val tp = TypeMapper.typeParameter(a.type) ?: return null
+            if (TypeMapper.typeParameter(b.type) !== tp || TypeMapper.legacyNullable(tp) || TypeMapper.takesNullable(tp.symbol.typeWith())) return null
+            val nullable = TypeMapper.isOpt(a.type) || TypeMapper.isOpt(b.type)
+            fun operand(x: IrExpression) = if (nullable) toOpt(x, tp.symbol.typeWith()) else expr(x)
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "CompareOpts" else "Compare"), listOf(operand(a) ?: return null, operand(b) ?: return null), pos = p)
         }
 
         /**
@@ -5893,7 +5916,10 @@ class IrToGo(
             param?.type?.classFqName?.asString() == "kotlin.Any" && !a.type.isMarkedNullable() && (callee.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.text.StringBuilder" -> stringConcat(a, pos(a))
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             // P-468: a nullable key of `compareValues` is its value or nil (`rt.AnyOrNil`, `rt.IfaceOrNil`), not the box or a typed nil pointer, which `rt.CompareValues` would not take for null
-            callee.kotlinFqName.asString() == "kotlin.compareValues" && uncoercedKey(a).type.isMarkedNullable() -> uncoercedKey(a).let { k -> expr(k)?.let { switchOperand(k, it) } }
+            // P-583: the `T?` of a type parameter is `n.Any()` (`rt.CompareValues` takes no `rt.Opt`), a `T` that may be a box or a typed nil `rt.Erase(n)`
+            callee.kotlinFqName.asString() == "kotlin.compareValues" && (uncoercedKey(a).type.isMarkedNullable() || erasesOperand(uncoercedKey(a).type)) -> uncoercedKey(a).let { k ->
+                expr(k)?.let { if (TypeMapper.isOpt(k.type)) Call(Selector(it, "Any", pos(k)), pos = pos(k)) else if (erasesOperand(k.type)) eraseCall(it) else switchOperand(k, it) }
+            }
             // a Pair or Triple holds the type its type arguments say: a `MutableList` given as `List<T>` is stored as the slice, not as the list (S2-08)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && isTupleMaker(callee) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // a `MutableList` stored as an element whose type is a read-only `List` (`result.add(chunk)` with `result: MutableList<List<T>>`): the slice, not the box (Q72)
@@ -5925,6 +5951,9 @@ class IrToGo(
             // P-530: a box whose value goes where the `T` of the call is not nullable (`out.add(r)` after `if (r != null)` in an inline function with `R = Int`, which leaves no cast): the value
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && TypeMapper.isBoxed(a.type) &&
                 param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.map(it) == TypeMapper.boxedElem(a.type) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // P-583: a `T?` that Kotlin narrowed (`xs.add(b)` after `if (b != null)`; no cast in the IR where the bound of `T` is not null) where the `T` of the call is not nullable
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !param.type.isMarkedNullable() && at is IrFunctionAccessExpression && TypeMapper.isOpt(a.type) &&
+                param.type.substitute(substitution(at, callee)).let { !it.isMarkedNullable() && TypeMapper.isTypeParam(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
@@ -5969,7 +5998,11 @@ class IrToGo(
             // `T?` inside a generic declaration is `rt.Opt[T]` (Q112, ADR-0021): a value, null or a `Circle?` that goes there is converted at the boundary
             else if (expected != null && TypeMapper.isOpt(expected)) toOpt(e, TypeMapper.optBase(expected))
             // the value of a `T?` that Kotlin knows is not null (the else branch of an elvis) goes where a `T` is expected
-            else if (expected != null && TypeMapper.isTypeParam(expected) && !expected.isMarkedNullable() && TypeMapper.isOpt(e.type)) expr(e)?.let { Call(Selector(it, "Value", pos(e)), pos = pos(e)) }
+            else if (expected != null && TypeMapper.isTypeParam(expected) && !expected.isMarkedNullable() && TypeMapper.isOpt(e.type)) {
+                val value = expr(e)?.let { Call(Selector(it, "Value", pos(e)), pos = pos(e)) }
+                // P-583: an `S?` with `S : T` that is not null, where a `T` is expected
+                if (value != null && boundedBy(TypeMapper.optBase(e.type), expected)) goType(e, expected)?.let { ifaceOf(value, it, pos(e)) } else value
+            }
             // and an `Opt` that goes where an `Any?` is expected is its value or nil
             else if (expected != null && (TypeMapper.isAny(expected) || TypeMapper.isNumber(expected)) && TypeMapper.isOpt(e.type)) expr(e)?.let { Call(Selector(it, "Any", pos(e)), pos = pos(e)) }
             // `null` where a `T?` is expected inside a generic declaration: the zero value of T, which is nil for the nullable instantiations (ADR-0003)
@@ -6832,6 +6865,11 @@ class IrToGo(
          * of a type with a nil (a class, `Any`, a nullable type) is `OptNil`, a box (`Int?` for `Int`) is `OptBox`, a plain value is `Some`.
          */
         private fun toOpt(a: IrExpression, u: IrType): GoExpr? {
+            if (a is IrGetField && optFieldType(a) != null) return makeOpt(a, u)?.let { passedOpt(it, u) }
+            return makeOpt(a, u)
+        }
+
+        private fun makeOpt(a: IrExpression, u: IrType): GoExpr? {
             if (a is IrConst && a.value == null) return none(a, u)
             if (TypeMapper.isOpt(a.type)) return expr(a)
             val rt = Ident(imports.use(Templates.RT))
@@ -7102,6 +7140,19 @@ class IrToGo(
             // P-480 (Q1183): the member of the erased interface (`b.OptAny()` of a `Box<*>`) returns the value or nil as an `any` already
             if (c.arguments.getOrNull(0)?.type?.let { TypeMapper.hasErasedInterface(it) } == true && c.symbol.owner.dispatchReceiverParameter != null) return null
             return TypeMapper.optBase(declared).substitute(substitution(c, callee))
+        }
+
+        /**
+         * The `T` of the read [e] of a field declared `T?` where the type of the read is that of the instance, or null: the default of `copy` (`b = this.b`) at a call with a
+         * `q: Q<Int>` (P-551) reads the `rt.Opt[int]` as the `Int?`, as [optResultType] does for the getter.
+         */
+        private fun optFieldType(e: IrGetField): IrType? {
+            val field = e.symbol.owner
+            if (!TypeMapper.isOpt(field.type) || TypeMapper.isOpt(e.type)) return null
+            val owner = field.parent as? IrClass ?: return null
+            val receiver = e.receiver?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType ?: return null
+            val i = owner.typeParameters.indexOf(TypeMapper.typeParameter(field.type)).takeIf { it >= 0 } ?: return null
+            return typeArgOf(receiver, i)
         }
 
         /** `rt.Zero[T]()`: the zero value of the type parameter [t], Kotlin's `null` of a `T?` (S3-13, ADR-0003). */
@@ -8081,9 +8132,17 @@ class IrToGo(
             c.symbol.owner.name.asString() == "compareTo" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Comparable" && c.arguments.size == 2 &&
                 c.arguments.all { a -> a?.type?.let { TypeMapper.fqName(it) }?.let { it in Operators.OWNERS || it == "kotlin.String" } == true }
 
-        /** `rt.Compare(a, b)`: Go has no constraint for `Comparable<T>` that admits both `int` and a class with a CompareTo method (ADR-0003). */
-        private fun compareCall(c: IrCall): GoExpr? =
-            Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = pos(c))
+        /**
+         * `rt.Compare(a, b)`: Go has no constraint for `Comparable<T>` that admits both `int` and a class with a CompareTo method (ADR-0003). Both operands have one Go type:
+         * a `T?` that Kotlin has narrowed is its value (P-583: the IR reads the `T?` itself, without a cast), and of a `T` and an `S : T` it is the `T`.
+         */
+        private fun compareCall(c: IrCall): GoExpr? {
+            val a = c.arguments[0] ?: return null
+            val b = c.arguments[1] ?: return null
+            fun value(t: IrType): IrType = if (TypeMapper.isOpt(t)) TypeMapper.optBase(t) else t
+            val type = value(a.type).let { ta -> value(b.type).let { tb -> if (boundedBy(ta, tb)) tb else ta } }
+            return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(exprAs(a, type) ?: return null, exprAs(b, type) ?: return null), pos = pos(c))
+        }
 
         /** P-240 (GK-091): the Go stub class of [callee] when it is the `toString()` that a Go type inherits from `Any` (a fake override in the stub class), else null. */
         private fun goToString(callee: IrSimpleFunction): IrClass? {

@@ -100,6 +100,9 @@ object GoktOrigins {
      */
     val ANONYMOUS_OBJECT = IrDeclarationOriginImpl("GOKT_ANONYMOUS_OBJECT")
 
+    /** A constructor parameter of an anonymous object that takes a value that the object captures (P-580, P-581): the members of the object read it, as a field of its struct. */
+    val CAPTURED_VALUE = IrDeclarationOriginImpl("GOKT_CAPTURED_VALUE")
+
     /**
      * An `init { }` block of a companion object or of an enum entry body made a function (P-21): the block stays in its class in declaration order, next to
      * the property initialisers, and the lowerings, which handle function bodies, see its statements. ClassCodegen prints its statements where the block was.

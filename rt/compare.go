@@ -110,6 +110,20 @@ func CompareBoxed[T interface{ CompareTo(T) int }](a, b *T) int {
 	return (*a).CompareTo(*b)
 }
 
+// CompareOpts is `compareValues(a, b)` of two `T?` of a type parameter T (P-583): null is the least, else the order of Compare, which has the Go type T that the
+// CompareTo of a class takes.
+func CompareOpts[T any](a, b Opt[T]) int {
+	switch {
+	case !a.ok && !b.ok:
+		return 0
+	case !a.ok:
+		return -1
+	case !b.ok:
+		return 1
+	}
+	return Compare(a.v, b.v)
+}
+
 // cmpFloat is the order of Kotlin's Double.compareTo: NaN is greater than everything (and equal to itself), -0.0 is less than 0.0.
 func cmpFloat(a, b float64) int {
 	switch {

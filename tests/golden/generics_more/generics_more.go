@@ -207,7 +207,7 @@ func (u *Upper) IsTransformer_() {}
 //line generics_more.kt:51:1
 func Cast[T any](x any) T {
 //line generics_more.kt:51:34
-	return rt.AsView[T](x, "T")
+	return rt.AsParam[T](x, "T")
 }
 
 //line generics_more.kt:53:1

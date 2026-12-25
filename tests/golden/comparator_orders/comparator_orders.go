@@ -1153,7 +1153,7 @@ func Generic[T any](xs []T) []T {
 //line comparator_orders.kt:73:51
 	_t1 := rt.ComparatorFunc[T](func(a T, b T) int {
 //line comparator_orders.kt:73:62
-		return rt.CompareValues(a, b)
+		return rt.Compare(a, b)
 	})
 //line comparator_orders.kt:73:51
 	result := append([]T{}, xs...)

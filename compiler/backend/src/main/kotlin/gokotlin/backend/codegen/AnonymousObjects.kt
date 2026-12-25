@@ -4,6 +4,7 @@ import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -45,12 +46,15 @@ object AnonymousObjects {
     fun analyze(c: IrClass): AnonymousAnalysis {
         val own = Scan(c)
         val declared = HashSet<Any>(own.declared)
+        // P-580, P-581: the captured values that the constructor call names
+        val passed = passed(c)
         val reads = ArrayList<Pair<IrElement, IrValueDeclaration>>(own.reads)
         val calls = ArrayList<Pair<IrElement, IrFunction>>(own.calls)
         fun gather(s: Scan) {
             for (n in s.nested) {
                 val m = Scan(n)
                 declared.addAll(m.declared)
+                declared.addAll(passed(n))
                 reads.addAll(m.reads)
                 calls.addAll(m.calls)
                 gather(m)
@@ -62,7 +66,7 @@ object AnonymousObjects {
             if (d !in declared && outer != null && TypeMapper.isOpenClass(outer) && outer.typeParameters.isNotEmpty()) at to "anonymous object that reads `this` of the generic open class ${outer.name} (its struct has type parameters, which an anonymous object cannot name yet)" else null
         }
         val locals = calls.map { it.second }.filter { f -> f !in declared && f.parent is IrFunction }
-        val captures = (reads.map { it.second }.filter { it !in declared } + locals).distinct()
+        val captures = (passed + reads.map { it.second }.filter { it !in declared } + locals).distinct()
         return AnonymousAnalysis(captures, problem)
     }
 
@@ -87,6 +91,15 @@ object AnonymousObjects {
         return objects
     }
 
+    /** The captured values of [c] that are constructor parameters ([GoktOrigins.CAPTURED_VALUE], `lower.CapturedValues`): the last ones, and arguments of the call. */
+    private fun passed(c: IrClass): List<IrValueParameter> = c.declarations.filterIsInstance<IrConstructor>().flatMap { it.parameters.filter(::isPassed) }
+
+    /** True for a constructor parameter that is a captured value: the constructor call has an argument for it. */
+    fun isPassed(d: IrDeclaration): Boolean = d.origin == GoktOrigins.CAPTURED_VALUE
+
+    /** True for one of [c] itself; an object that [c] makes captures it as any other value. */
+    fun isPassed(d: IrDeclaration, c: IrClass): Boolean = isPassed(d) && (d.parent as? IrConstructor)?.parent === c
+
     /** True for a captured `var`: the object holds a pointer to the variable of the enclosing function. */
     fun isShared(d: IrDeclaration): Boolean = d is IrVariable && d.isVar
 
@@ -102,7 +115,7 @@ object AnonymousObjects {
             c.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitVariable(declaration: IrVariable) { declared += declaration; super.visitVariable(declaration) }
-                override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; super.visitValueParameter(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { if (!isPassed(declaration, c)) declared += declaration; super.visitValueParameter(declaration) }
                 override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; super.visitSimpleFunction(declaration) }
                 override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); super.visitGetValue(expression) }
                 // P-550: `last = x` of a captured `var` that the object never reads

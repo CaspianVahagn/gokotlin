@@ -12,7 +12,9 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -70,6 +72,8 @@ import org.jetbrains.kotlin.name.Name
  *   change it (`f(e(a), n, bump())` with a default that reads the third parameter).
  *
  * - P-551: the copy gets the type arguments of the call ([Rewriter.instantiate]): the default may name the type parameters of its declaration.
+ *
+ * - P-581: an anonymous object in a default reads the parameters and `this` through the arguments of its constructor call ([CapturedValues]), which are substituted in the copy.
  *
  * - Q581: a call through an override or an inherited member takes the default of the member that declares it.
  *
@@ -182,8 +186,8 @@ class DefaultArgsLowering : GoktLowering {
                     report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default names a declaration that Go does not export to the external test package (@file:GoExternalTest): pass the argument, or remove the annotation")
                     return call
                 }
-                capturedParameter(default, decl)?.let { p ->
-                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default is an anonymous object that reads `${if (p.kind == IrParameterKind.Regular) p.name.asString() else "this"}` of ${owner(decl)}: pass the argument, or let the default call a function that makes the object (P-581)")
+                ownCapture(default)?.let { name ->
+                    report(call, "this call leaves out the argument '${params[i].name.asString()}', whose default is an anonymous object that shares the variable `$name` of the default: pass the argument, or let the default call a function that makes the object (P-581)")
                     return call
                 }
                 if (crossPackage && helpers.hidden(decl, i)) {
@@ -343,24 +347,25 @@ class DefaultArgsLowering : GoktLowering {
         }
 
         /**
-         * The parameter of [decl] that an anonymous object in its [default] reads, or null. The object is a class of the file by now ([LocalObjectLowering]) and its constructor call takes
-         * the value from the function it was written in, which a copy of the default at the call is not in.
+         * The name of a `var` or a local function of the [default] itself that an anonymous object in it captures, or null. The values that an object captures are arguments of its
+         * constructor call ([CapturedValues]) and are copied with it; what it shares is that of the function it was written in, which a copy of the default has another one of.
          */
-        private fun capturedParameter(default: IrExpression, decl: IrFunction): IrValueParameter? {
-            var found: IrValueParameter? = null
+        private fun ownCapture(default: IrExpression): String? {
+            val own = HashSet<IrElement>() // lookups only
+            val shared = ArrayList<IrDeclaration>()
             default.accept(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) { if (found == null) element.acceptChildren(this, null) }
+                override fun visitElement(element: IrElement) { if (element is IrDeclaration) own += element; element.acceptChildren(this, null) }
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.takeIf(AnonymousObjects::isAnonymous)?.let { c -> found = AnonymousObjects.analyze(c).captures.firstOrNull { it in decl.parameters } as? IrValueParameter }
+                    (expression.symbol.owner.parent as? IrClass)?.takeIf(AnonymousObjects::isAnonymous)?.let { c -> shared += AnonymousObjects.analyze(c).captures.filter { !AnonymousObjects.isPassed(it, c) } }
                     super.visitConstructorCall(expression)
                 }
             }, null)
-            return found
+            return (shared.firstOrNull { it in own } as? IrDeclarationWithName)?.name?.asString()
         }
 
         private fun owner(decl: IrFunction): String = "`${if (decl is IrConstructor) (decl.parent as IrClass).name else decl.name}`"
 
-        private fun owner(tp: IrTypeParameter): String = (tp.parent as? org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName)?.let { "`${it.name}`" } ?: "the declaration"
+        private fun owner(tp: IrTypeParameter): String = (tp.parent as? IrDeclarationWithName)?.let { "`${it.name}`" } ?: "the declaration"
 
         private fun mentions(t: IrType, tps: Set<IrTypeParameterSymbol>): Boolean =
             t is IrSimpleType && (t.classifier in tps || t.arguments.any { a -> a is IrTypeProjection && mentions(a.type, tps) })
