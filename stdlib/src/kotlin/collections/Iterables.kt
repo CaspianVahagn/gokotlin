@@ -1509,3 +1509,773 @@ public inline fun <T> Iterable<T>.joinToString(
     }
     return joined.toString()
 }
+
+// ------------------------------------------------------------ more lookups (P-498)
+
+/** The one element, or `null` when there is none or more than one. */
+public inline fun <T> Collection<T>.singleOrNull(): T? = if (size == 1) first() else null
+
+public inline fun <T> Iterable<T>.singleOrNull(): T? {
+    var single: T? = null
+    val elements = iterator()
+    if (elements.hasNext()) {
+        single = elements.next()
+        if (elements.hasNext()) {
+            single = null
+        }
+    }
+    return single
+}
+
+public inline fun <T> Iterable<T>.singleOrNull(predicate: (T) -> Boolean): T? {
+    var single: T? = null
+    var found = false
+    for (element in this) {
+        if (predicate(element)) {
+            if (found) {
+                single = null
+                break
+            }
+            single = element
+            found = true
+        }
+    }
+    return single
+}
+
+public inline fun <T> Iterable<T>.elementAtOrNull(index: Int): T? {
+    var found: T? = null
+    var count = 0
+    if (index >= 0) {
+        for (element in this) {
+            if (count == index) {
+                found = element
+                break
+            }
+            count++
+        }
+    }
+    return found
+}
+
+public inline fun <T> Iterable<T>.elementAtOrElse(index: Int, defaultValue: (Int) -> T): T {
+    var found: T
+    var count = 0
+    var reached = false
+    if (index >= 0) {
+        for (element in this) {
+            if (count == index) {
+                found = element
+                reached = true
+                break
+            }
+            count++
+        }
+    }
+    if (!reached) {
+        found = defaultValue(index)
+    }
+    return found
+}
+
+public inline fun <T> Iterable<T>.findLast(predicate: (T) -> Boolean): T? = lastOrNull(predicate)
+
+public inline fun <T> Iterable<T>.indexOfLast(predicate: (T) -> Boolean): Int {
+    var found = -1
+    for ((index, element) in withIndex()) {
+        if (predicate(element)) {
+            found = index
+        }
+    }
+    return found
+}
+
+/** The first result of [transform] that is not `null`; the walk stops there. */
+public inline fun <T, R : Any> Iterable<T>.firstNotNullOfOrNull(transform: (T) -> R?): R? {
+    var found: R? = null
+    for (element in this) {
+        val value = transform(element)
+        if (value != null) {
+            found = value
+            break
+        }
+    }
+    return found
+}
+
+public inline fun <T, R : Any> Iterable<T>.firstNotNullOf(transform: (T) -> R?): R {
+    val found = firstNotNullOfOrNull(transform)
+    if (found == null) {
+        panicEmptyCollection("No element of the collection was transformed to a non-null value.")
+    }
+    return found!!
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Int): Int? {
+    var found = false
+    var best: Int
+    for (element in this) {
+        val value = selector(element)
+        if (!found || value < best) {
+            best = value
+            found = true
+        }
+    }
+    return if (found) best else null
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Long): Long? {
+    var found = false
+    var best: Long
+    for (element in this) {
+        val value = selector(element)
+        if (!found || value < best) {
+            best = value
+            found = true
+        }
+    }
+    return if (found) best else null
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.minOfOrNull(selector: (T) -> Double): Double? {
+    var found = false
+    var best: Double
+    for (element in this) {
+        val value = selector(element)
+        best = if (found) minOf(best, value) else value
+        found = true
+    }
+    return if (found) best else null
+}
+
+// ------------------------------------------------------------ more numbers (P-498): `Byte` and `Short` add up to an `Int`, a `Float` stays a `Float`
+
+public inline fun Iterable<Byte>.sum(): Int {
+    var total = 0
+    for (element in this) {
+        total += element.toInt()
+    }
+    return total
+}
+
+public inline fun Iterable<Short>.sum(): Int {
+    var total = 0
+    for (element in this) {
+        total += element.toInt()
+    }
+    return total
+}
+
+public inline fun Iterable<Float>.sum(): Float {
+    var total = 0.0f
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+public inline fun Iterable<UByte>.sum(): UInt {
+    var total = 0u
+    for (element in this) {
+        total += element.toUInt()
+    }
+    return total
+}
+
+public inline fun Iterable<UShort>.sum(): UInt {
+    var total = 0u
+    for (element in this) {
+        total += element.toUInt()
+    }
+    return total
+}
+
+public inline fun Iterable<UInt>.sum(): UInt {
+    var total = 0u
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+public inline fun Iterable<ULong>.sum(): ULong {
+    var total: ULong = 0u
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+public inline fun Iterable<Byte>.average(): Double {
+    var total = 0.0
+    var count = 0
+    for (element in this) {
+        total += element.toDouble()
+        count++
+    }
+    return total / count.toDouble()
+}
+
+public inline fun Iterable<Short>.average(): Double {
+    var total = 0.0
+    var count = 0
+    for (element in this) {
+        total += element.toDouble()
+        count++
+    }
+    return total / count.toDouble()
+}
+
+public inline fun Iterable<Float>.average(): Double {
+    var total = 0.0
+    var count = 0
+    for (element in this) {
+        total += element.toDouble()
+        count++
+    }
+    return total / count.toDouble()
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sumOf(selector: (T) -> UInt): UInt {
+    var total = 0u
+    for (element in this) {
+        total += selector(element)
+    }
+    return total
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Iterable<T>.sumOf(selector: (T) -> ULong): ULong {
+    var total: ULong = 0u
+    for (element in this) {
+        total += selector(element)
+    }
+    return total
+}
+
+// ------------------------------------------------------------ folds with an index and running ones (P-498)
+
+public inline fun <T, R> Iterable<T>.foldIndexed(initial: R, operation: (index: Int, acc: R, T) -> R): R {
+    var accumulator = initial
+    for ((index, element) in withIndex()) {
+        accumulator = operation(index, accumulator, element)
+    }
+    return accumulator
+}
+
+public inline fun <S, T : S> Iterable<T>.reduceIndexed(operation: (index: Int, acc: S, T) -> S): S {
+    var found = false
+    var accumulator: S
+    for ((index, element) in withIndex()) {
+        if (found) {
+            accumulator = operation(index, accumulator, element)
+        } else {
+            accumulator = element
+            found = true
+        }
+    }
+    if (!found) {
+        panicUnsupportedOperation("Empty collection can't be reduced.")
+    }
+    return accumulator
+}
+
+public inline fun <S, T : S> Iterable<T>.reduceIndexedOrNull(operation: (index: Int, acc: S, T) -> S): S? {
+    var found = false
+    var accumulator: S
+    for ((index, element) in withIndex()) {
+        if (found) {
+            accumulator = operation(index, accumulator, element)
+        } else {
+            accumulator = element
+            found = true
+        }
+    }
+    return if (found) accumulator else null
+}
+
+public inline fun <T, R> Iterable<T>.runningFold(initial: R, operation: (acc: R, T) -> R): List<R> {
+    var accumulator = initial
+    val result = mutableListOf<R>()
+    result.ensureCapacity(sizeHint(this) + 1)
+    result.add(accumulator)
+    for (element in this) {
+        accumulator = operation(accumulator, element)
+        result.add(accumulator)
+    }
+    return result
+}
+
+public inline fun <T, R> Iterable<T>.runningFoldIndexed(initial: R, operation: (index: Int, acc: R, T) -> R): List<R> {
+    var accumulator = initial
+    val result = mutableListOf<R>()
+    result.ensureCapacity(sizeHint(this) + 1)
+    result.add(accumulator)
+    for ((index, element) in withIndex()) {
+        accumulator = operation(index, accumulator, element)
+        result.add(accumulator)
+    }
+    return result
+}
+
+public inline fun <T, R> Iterable<T>.scan(initial: R, operation: (acc: R, T) -> R): List<R> = runningFold(initial, operation)
+
+public inline fun <T, R> Iterable<T>.scanIndexed(initial: R, operation: (index: Int, acc: R, T) -> R): List<R> = runningFoldIndexed(initial, operation)
+
+public inline fun <S, T : S> Iterable<T>.runningReduce(operation: (acc: S, T) -> S): List<S> {
+    var found = false
+    var accumulator: S
+    val result = mutableListOf<S>()
+    result.ensureCapacity(sizeHint(this))
+    for (element in this) {
+        if (found) {
+            accumulator = operation(accumulator, element)
+        } else {
+            accumulator = element
+            found = true
+        }
+        result.add(accumulator)
+    }
+    return result
+}
+
+public inline fun <S, T : S> Iterable<T>.runningReduceIndexed(operation: (index: Int, acc: S, T) -> S): List<S> {
+    var found = false
+    var accumulator: S
+    val result = mutableListOf<S>()
+    result.ensureCapacity(sizeHint(this))
+    for ((index, element) in withIndex()) {
+        if (found) {
+            accumulator = operation(index, accumulator, element)
+        } else {
+            accumulator = element
+            found = true
+        }
+        result.add(accumulator)
+    }
+    return result
+}
+
+// ------------------------------------------------------------ more transforms (P-498)
+
+public inline fun <T, R : Any> Iterable<T>.mapIndexedNotNull(transform: (index: Int, T) -> R?): List<R> {
+    val result = mutableListOf<R>()
+    for ((index, element) in withIndex()) {
+        val value = transform(index, element)
+        if (value != null) {
+            result.add(value!!)
+        }
+    }
+    return result
+}
+
+/** A `transform` that gives a `Set` or an `Iterable` of the program (a `List` has the form above). */
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMap(transform: (T) -> Set<R>): List<R> {
+    val result = mutableListOf<R>()
+    for (element in this) {
+        for (inner in transform(element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMap(transform: (T) -> Iterable<R>): List<R> {
+    val result = mutableListOf<R>()
+    for (element in this) {
+        for (inner in transform(element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> List<R>): List<R> {
+    val result = mutableListOf<R>()
+    for ((index, element) in withIndex()) {
+        for (inner in transform(index, element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> Set<R>): List<R> {
+    val result = mutableListOf<R>()
+    for ((index, element) in withIndex()) {
+        for (inner in transform(index, element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, R> Iterable<T>.flatMapIndexed(transform: (index: Int, T) -> Iterable<R>): List<R> {
+    val result = mutableListOf<R>()
+    for ((index, element) in withIndex()) {
+        for (inner in transform(index, element)) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+public inline fun <T> Iterable<T>.dropWhile(predicate: (T) -> Boolean): List<T> {
+    val result = mutableListOf<T>()
+    var dropping = true
+    for (element in this) {
+        if (dropping && !predicate(element)) {
+            dropping = false
+        }
+        if (!dropping) {
+            result.add(element)
+        }
+    }
+    return result
+}
+
+/** The first element of each key, in the order of the walk. */
+public inline fun <T, K> Iterable<T>.distinctBy(selector: (T) -> K): List<T> {
+    val seen = mutableSetOf<K>()
+    val result = mutableListOf<T>()
+    for (element in this) {
+        val key = selector(element)
+        if (!seen.contains(key)) {
+            seen.add(key)
+            result.add(element)
+        }
+    }
+    return result
+}
+
+public inline fun <T : Any> Iterable<T?>.requireNoNulls(): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(sizeHint(this))
+    for (element in this) {
+        if (element == null) {
+            throw IllegalArgumentException("null element found in ${this}.")
+        }
+        result.add(element!!)
+    }
+    return result
+}
+
+public inline fun <T, C : Iterable<T>> C.onEachIndexed(action: (index: Int, T) -> Unit): C {
+    for ((index, element) in withIndex()) {
+        action(index, element)
+    }
+    return this
+}
+
+public inline fun <T> Iterable<T>.zipWithNext(): List<Pair<T, T>> = zipWithNext { a, b -> Pair(a, b) }
+
+/** [transform] of each two neighbours. */
+public inline fun <T, R> Iterable<T>.zipWithNext(transform: (a: T, b: T) -> R): List<R> {
+    val result = mutableListOf<R>()
+    var found = false
+    var previous: T
+    for (element in this) {
+        if (found) {
+            result.add(transform(previous, element))
+        }
+        previous = element
+        found = true
+    }
+    return result
+}
+
+/** [transform] of each chunk; the list it is given is a new one (Kotlin reuses one, which is only valid inside the lambda). */
+public inline fun <T, R> Iterable<T>.chunked(size: Int, transform: (List<T>) -> R): List<R> = toList().chunked(size, transform)
+
+public inline fun <T> Iterable<T>.windowed(size: Int, step: Int, partialWindows: Boolean = false): List<List<T>> = toList().windowed(size, step, partialWindows)
+
+public inline fun <T, R> Iterable<T>.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false, transform: (List<T>) -> R): List<R> =
+    toList().windowed(size, step, partialWindows, transform)
+
+// ------------------------------------------------------------ groups and maps (P-498)
+
+/** As `groupBy`, with the value of each element from [valueTransform]. */
+public inline fun <T, K, V> Iterable<T>.groupBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, List<V>> {
+    val groups = mutableMapOf<K, List<V>>()
+    for (element in this) {
+        val key = keySelector(element)
+        groups[key] = listWithAppended(groups.getOrZero(key), valueTransform(element))
+    }
+    return groups
+}
+
+public inline fun <T, K, V> Iterable<T>.associateBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for (element in this) {
+        result[keySelector(element)] = valueTransform(element)
+    }
+    return result
+}
+
+public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> Iterable<T>.groupByTo(destination: M, keySelector: (T) -> K): M {
+    for (element in this) {
+        val key = keySelector(element)
+        destination.getOrPut(key) { mutableListOf<T>() }.add(element)
+    }
+    return destination
+}
+
+public inline fun <T, K, V, M : MutableMap<in K, in V>> Iterable<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M {
+    for (element in this) {
+        val pair = transform(element)
+        destination[pair.first] = pair.second
+    }
+    return destination
+}
+
+public inline fun <T, K, M : MutableMap<in K, in T>> Iterable<T>.associateByTo(destination: M, keySelector: (T) -> K): M {
+    for (element in this) {
+        destination[keySelector(element)] = element
+    }
+    return destination
+}
+
+public inline fun <T, V, M : MutableMap<in T, in V>> Iterable<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M {
+    for (element in this) {
+        destination[element] = valueSelector(element)
+    }
+    return destination
+}
+
+/** A new map of the pairs; the last pair of a key wins. */
+public inline fun <K, V> Iterable<Pair<K, V>>.toMap(): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for (pair in this) {
+        result[pair.first] = pair.second
+    }
+    return result
+}
+
+public inline fun <K, V, M : MutableMap<in K, in V>> Iterable<Pair<K, V>>.toMap(destination: M): M {
+    for (pair in this) {
+        destination[pair.first] = pair.second
+    }
+    return destination
+}
+
+/** The elements with the keys of [keySelector], for `eachCount()`, `fold`, `reduce` and `aggregate`. The elements are a list already when those walk them. */
+public inline fun <T, K> Iterable<T>.groupingBy(noinline keySelector: (T) -> K): Grouping<T, K> = groupingOf(toList(), keySelector)
+
+public inline fun <T, K> List<T>.groupingBy(noinline keySelector: (T) -> K): Grouping<T, K> = groupingOf(this, keySelector)
+
+// ------------------------------------------------------------ to a destination (P-498)
+
+public inline fun <T, C : MutableList<in T>> Iterable<T>.toCollection(destination: C): C {
+    for (element in this) {
+        destination.add(element)
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableSet<in T>> Iterable<T>.toCollection(destination: C): C {
+    for (element in this) {
+        destination.add(element)
+    }
+    return destination
+}
+
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.mapTo(destination: C, transform: (T) -> R): C {
+    for (element in this) {
+        destination.add(transform(element))
+    }
+    return destination
+}
+
+public inline fun <T, R, C : MutableSet<in R>> Iterable<T>.mapTo(destination: C, transform: (T) -> R): C {
+    for (element in this) {
+        destination.add(transform(element))
+    }
+    return destination
+}
+
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.mapIndexedTo(destination: C, transform: (index: Int, T) -> R): C {
+    for ((index, element) in withIndex()) {
+        destination.add(transform(index, element))
+    }
+    return destination
+}
+
+public inline fun <T, R : Any, C : MutableList<in R>> Iterable<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C {
+    for (element in this) {
+        val value = transform(element)
+        if (value != null) {
+            destination.add(value!!)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, R : Any, C : MutableSet<in R>> Iterable<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C {
+    for (element in this) {
+        val value = transform(element)
+        if (value != null) {
+            destination.add(value!!)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableList<in T>> Iterable<T>.filterTo(destination: C, predicate: (T) -> Boolean): C {
+    for (element in this) {
+        if (predicate(element)) {
+            destination.add(element)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableSet<in T>> Iterable<T>.filterTo(destination: C, predicate: (T) -> Boolean): C {
+    for (element in this) {
+        if (predicate(element)) {
+            destination.add(element)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableList<in T>> Iterable<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C {
+    for (element in this) {
+        if (!predicate(element)) {
+            destination.add(element)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableSet<in T>> Iterable<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C {
+    for (element in this) {
+        if (!predicate(element)) {
+            destination.add(element)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, C : MutableList<in T>> Iterable<T>.filterIndexedTo(destination: C, predicate: (index: Int, T) -> Boolean): C {
+    for ((index, element) in withIndex()) {
+        if (predicate(index, element)) {
+            destination.add(element)
+        }
+    }
+    return destination
+}
+
+public inline fun <T : Any, C : MutableList<in T>> Iterable<T?>.filterNotNullTo(destination: C): C {
+    for (element in this) {
+        if (element != null) {
+            destination.add(element!!)
+        }
+    }
+    return destination
+}
+
+public inline fun <T, R, C : MutableList<in R>> Iterable<T>.flatMapTo(destination: C, transform: (T) -> List<R>): C {
+    for (element in this) {
+        for (inner in transform(element)) {
+            destination.add(inner)
+        }
+    }
+    return destination
+}
+
+// ------------------------------------------------------------ small ones (P-498)
+
+public inline fun <T> Iterable<T>.toHashSet(): MutableSet<T> = toMutableSet()
+
+/** The collection itself as an `Iterable`. */
+public inline fun <T> Iterable<T>.asIterable(): Iterable<T> = this
+
+public inline fun <T> Iterable<T>.plusElement(element: T): List<T> = plus(element)
+
+public inline fun <T> Iterable<T>.minusElement(element: T): List<T> = minus(element)
+
+// ------------------------------------------------------------ text with a limit (P-498); `limit` is what makes these the overloads of a call
+
+public inline fun <T> Iterable<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int, truncated: String = "..."): String {
+    val joined = StringBuilder()
+    joinTo(joined, separator, prefix, postfix, limit, truncated)
+    return joined.toString()
+}
+
+public inline fun <T> Iterable<T>.joinToString(
+    separator: String = ", ",
+    prefix: String = "",
+    postfix: String = "",
+    limit: Int,
+    truncated: String = "...",
+    transform: (T) -> String,
+): String {
+    val joined = StringBuilder()
+    joinTo(joined, separator, prefix, postfix, limit, truncated, transform)
+    return joined.toString()
+}
+
+/** Writes the text of [joinToString] into [buffer] and returns it. With a [limit] of 0 or more, at most that many elements are written, then [truncated]. */
+public inline fun <T> Iterable<T>.joinTo(
+    buffer: StringBuilder,
+    separator: String = ", ",
+    prefix: String = "",
+    postfix: String = "",
+    limit: Int = -1,
+    truncated: String = "...",
+): StringBuilder {
+    buffer.append(prefix)
+    var count = 0
+    for (element in this) {
+        count++
+        if (count > 1) {
+            buffer.append(separator)
+        }
+        if (limit >= 0 && count > limit) {
+            break
+        }
+        buffer.append("${element}")
+    }
+    if (limit >= 0 && count > limit) {
+        buffer.append(truncated)
+    }
+    buffer.append(postfix)
+    return buffer
+}
+
+public inline fun <T> Iterable<T>.joinTo(
+    buffer: StringBuilder,
+    separator: String = ", ",
+    prefix: String = "",
+    postfix: String = "",
+    limit: Int = -1,
+    truncated: String = "...",
+    transform: (T) -> String,
+): StringBuilder {
+    buffer.append(prefix)
+    var count = 0
+    for (element in this) {
+        count++
+        if (count > 1) {
+            buffer.append(separator)
+        }
+        if (limit >= 0 && count > limit) {
+            break
+        }
+        buffer.append(transform(element))
+    }
+    if (limit >= 0 && count > limit) {
+        buffer.append(truncated)
+    }
+    buffer.append(postfix)
+    return buffer
+}

@@ -79,3 +79,9 @@ run { val m = mutableMapOf(1 to 2); m.putAll(listOf(3 to 4)); m.size }
 ```
 
 ## Completion note
+- Date: 2026-12-25
+- Summary: the changing functions of `MutableList`, `MutableSet`, `MutableMap` (`stdlib/src/kotlin/collections/MutableCollections.kt`), `listIterator` / iterator `remove` of a `MutableList` (`rt/cursor.go`), `ArrayDeque` (`ArrayDeque.kt`, `rt/arraydeque.go`, ADR-0060), a hint on the type mismatch of an `ArrayDeque` given as a `List` (`ArrayDequeMismatch.kt`). Goldens `collection_changing`, `array_deque`, `collection_changing_errors`.
+- Deviations from ticket/spec: `removeFirst` / `removeLast` of an empty list have the message `List is empty.` (JVM: none); `remove` of the iterator of a set or a map is a diagnostic; `ArrayDeque` throws no `ConcurrentModificationException`, has no `removeAll { }` / `sort()`, and as a map key or set element is compared by identity.
+- Findings / open questions added to docs/open-questions.md: none; new ticket P-560 (`MutableList.addAll(set)` is a diagnostic, older than this ticket)
+- Verification: 46 probes compared with JVM Kotlin, dev and `--prod`; unit tests, `checkStdlib`, `rt` and the goldens as for P-498. Docs site sources edited, not published.
+- Review fixes: `addAll(index, elements)` as a value; `add` / `set` / `addAll` of an `ArrayDeque` and `addAll(array)` of a list have Kotlin's results; `+=` / `-=` of every argument type; a `Sequence` argument is read live, and a walk over a view of a `MutableList` / `ArrayDeque` or over `asSequence()` of a list, deque, set or map ends at the elements it had when it began (`rt/iterator.go`, `rt/arraydeque.go`, `rt/seq.go`, `MutableList.asSequence`). This changes P-215: `hasNext()` of a view's iterator no longer sees a later `add`.

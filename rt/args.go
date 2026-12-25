@@ -40,6 +40,33 @@ func CheckWindowSize(size int) {
 	}
 }
 
+// CheckWindowSizeStep is the check of windowed(size, step).
+func CheckWindowSizeStep(size, step int) {
+	if size > 0 && step > 0 {
+		return
+	}
+	if size != step {
+		illegalArgument("Both size " + strconv.Itoa(size) + " and step " + strconv.Itoa(step) + " must be greater than zero.")
+	}
+	illegalArgument("size " + strconv.Itoa(size) + " must be greater than zero.")
+}
+
+// CheckSearchRange is the check of the bounds of binarySearch.
+func CheckSearchRange(from, to, size int) {
+	var message string
+	switch {
+	case from > to:
+		illegalArgument("fromIndex (" + strconv.Itoa(from) + ") is greater than toIndex (" + strconv.Itoa(to) + ").")
+	case from < 0:
+		message = "fromIndex (" + strconv.Itoa(from) + ") is less than zero."
+	case to > size:
+		message = "toIndex (" + strconv.Itoa(to) + ") is greater than size (" + strconv.Itoa(size) + ")."
+	default:
+		return
+	}
+	panic(NewIndexOutOfBoundsException(&message, nil))
+}
+
 // CheckCapacity is the check of the capacity of ArrayList(n), List(n) { } and MutableList(n) { }.
 func CheckCapacity(n int) {
 	if n < 0 {

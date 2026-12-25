@@ -66,6 +66,8 @@ object StdlibMembers {
      */
     fun iterableOfIterator(f: IrSimpleFunction): IrClass? {
         if (f.name.asString() != "iterator" || (f.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return null
+        // P-499: `MutableList.iterator()` is declared with a Go form of its own (a cursor that can remove)
+        if (!f.isFakeOverride && f.annotations.isNotEmpty()) return null
         (f.parent as IrClass).let { c -> if (ownerIs(c, "kotlin.collections.Iterable")) return c }
         return f.overriddenSymbols.firstNotNullOfOrNull { iterableOfIterator(it.owner) }
     }

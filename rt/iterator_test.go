@@ -337,15 +337,14 @@ func TestPtrIterableIsAView(t *testing.T) {
 	}
 }
 
-func TestPtrIterableIteratorSeesAppend(t *testing.T) {
+func TestPtrIterableIteratorEndsAtItsLength(t *testing.T) {
 	xs := []int{1}
-	it := PtrIterable[int](&xs).Iterator()
-	if it.Next() != 1 || it.HasNext() {
-		t.Fatalf("one element first")
-	}
+	v := PtrIterable[int](&xs)
 	xs = append(xs, 2)
-	if !it.HasNext() || it.Next() != 2 || it.HasNext() {
-		t.Fatalf("an iterator reads the current list")
+	it := v.Iterator()
+	xs = append(xs, 3)
+	if it.Next() != 1 || it.Next() != 2 || it.HasNext() {
+		t.Fatalf("the two elements the list had when the iterator was made")
 	}
 	defer func() {
 		if recover() == nil {

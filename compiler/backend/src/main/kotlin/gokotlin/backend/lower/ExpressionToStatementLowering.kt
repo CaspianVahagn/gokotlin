@@ -2100,7 +2100,7 @@ private class FunctionLowering(
     private class ValueForm(val before: IrExpression?, val after: IrExpression?)
 
     private val valueForms: Map<String, String> = linkedMapOf(
-        "kotlin.collections.MutableList.add" to "true", "kotlin.collections.MutableList.addAll" to "nonEmpty", "kotlin.collections.MutableList.set" to "get", "kotlin.collections.MutableList.removeAt" to "get",
+        "kotlin.collections.appendArray" to "nonEmpty", "kotlin.collections.MutableList.add" to "true", "kotlin.collections.MutableList.addAll" to "nonEmpty", "kotlin.collections.MutableList.set" to "get", "kotlin.collections.MutableList.removeAt" to "get",
         "kotlin.collections.MutableSet.add" to "!contains", "kotlin.collections.MutableSet.remove" to "contains",
         "kotlin.collections.MutableMap.put" to "get", "kotlin.collections.MutableMap.remove" to "get",
         "kotlin.text.StringBuilder.append" to "receiver", "kotlin.text.StringBuilder.appendLine" to "receiver",
@@ -2115,6 +2115,8 @@ private class FunctionLowering(
         val callee = c.symbol.owner
         val spec = Builtins.intrinsic(callee) ?: return null
         if (!spec.isStatement) return null
+        // `addAll(array)` as one `append`: the hidden function of the stdlib, not a member
+        if (callee.name.asString() == "appendArray" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.collections") return "kotlin.collections.appendArray"
         val owner = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return if (c.type == builtIns.unitType) "unit" else null
         val key = (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: return if (c.type == builtIns.unitType) "unit" else null
         // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
@@ -2152,6 +2154,8 @@ private class FunctionLowering(
             for ((k, i) in args.withIndex()) g.arguments[k] = again(i)
             return g
         }
+        // `addAll(elements)` and `addAll(index, elements)` change the list when there are elements to add
+        if (valueForms[key] == "nonEmpty") return ValueForm(nonEmpty(c, again(c.arguments.lastIndex)), null)
         val cls = (c.symbol.owner.parent as? IrClass) ?: return ValueForm(null, unitValue(c))
         return when (valueForms[key]) {
             "true" -> ValueForm(null, IrConstImpl(c.startOffset, c.endOffset, builtIns.booleanType, IrConstKind.Boolean, true))
@@ -2159,14 +2163,20 @@ private class FunctionLowering(
             "get" -> ValueForm(call(cls, "get", 0, 1), null)
             "contains" -> ValueForm(call(cls, "contains", 0, 1), null)
             "!contains" -> ValueForm(not(call(cls, "contains", 0, 1)), null)
-            // `addAll(elements)` changes the list when there are elements to add
-            "nonEmpty" -> {
-                val isEmpty = c.arguments[1]?.type?.classOrNull?.owner?.let { memberOf(it, "isEmpty", 0) } ?: error("no isEmpty for the argument of addAll")
-                val g = IrCallImpl(c.startOffset, c.endOffset, builtIns.booleanType, isEmpty.symbol, 0, null, null)
-                g.arguments[0] = again(1)
-                ValueForm(not(g), null)
-            }
             else -> ValueForm(null, unitValue(c))
+        }
+    }
+
+    /** `!elements.isEmpty()`, `elements.size > 0` for an array (its `isEmpty` is an extension). */
+    private fun nonEmpty(c: IrCall, elements: IrExpression): IrExpression {
+        val cls = elements.type.classOrNull?.owner ?: builtIns.collectionClass.owner
+        val isEmpty = memberOf(cls, "isEmpty", 0)
+        if (isEmpty != null) return not(IrCallImpl(c.startOffset, c.endOffset, builtIns.booleanType, isEmpty.symbol, 0, null, null).also { it.arguments[0] = elements })
+        val size = cls.declarations.filterIsInstance<IrProperty>().first { it.name.asString() == "size" }.getter!!
+        val greater = builtIns.greaterFunByOperandType.getValue(builtIns.intClass)
+        return IrCallImpl(c.startOffset, c.endOffset, builtIns.booleanType, greater, 0, null, null).also { g ->
+            g.arguments[0] = IrCallImpl(c.startOffset, c.endOffset, builtIns.intType, size.symbol, 0, null, null).also { it.arguments[0] = elements }
+            g.arguments[1] = IrConstImpl(c.startOffset, c.endOffset, builtIns.intType, IrConstKind.Int, 0)
         }
     }
 

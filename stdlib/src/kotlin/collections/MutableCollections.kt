@@ -12,6 +12,15 @@ import gokotlin.internal.getOrZero
 public interface MutableCollection<E> : Collection<E>, MutableIterable<E>
 
 public interface MutableList<E> : List<E>, MutableCollection<E> {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MutableListIteratorOf(&\$0, 0)")
+    public override fun iterator(): MutableIterator<E>
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MutableListIteratorOf(&\$0, 0)")
+    public override fun listIterator(): MutableListIterator<E>
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MutableListIteratorOf(&\$0, \$1)")
+    public override fun listIterator(index: Int): MutableListIterator<E>
+
     @GoIntrinsic("append(\$0, \$1)", into = "\$0")
     public fun add(element: E): Boolean
 
@@ -21,6 +30,10 @@ public interface MutableList<E> : List<E>, MutableCollection<E> {
 
     @GoIntrinsic("append(\$0, \$1...)", into = "\$0")
     public fun addAll(elements: Collection<E>): Boolean
+
+    /** Inserts [elements] before the element at [index]. */
+    @GoIntrinsic("slices.Insert(\$0, \$1, \$2...)", into = "\$0")
+    public fun addAll(index: Int, elements: Collection<E>): Boolean
 
     @GoIntrinsic("\$2", into = "\$0[\$1]")
     public operator fun set(index: Int, element: E): E
@@ -199,6 +212,33 @@ public inline operator fun <E> MutableList<E>.plusAssign(elements: Collection<E>
     addAll(elements)
 }
 
+public inline operator fun <E> MutableList<E>.plusAssign(elements: Iterable<E>) {
+    addAll(elements)
+}
+
+public inline operator fun <E> MutableList<E>.plusAssign(elements: Sequence<E>) {
+    addAll(elements)
+}
+
+/** `list -= elements`: every occurrence is removed (`removeAll`), also with the list itself as the argument. */
+public inline operator fun <E> MutableList<E>.minusAssign(elements: Collection<E>) {
+    removeAll(elements)
+}
+
+public inline operator fun <E> MutableList<E>.minusAssign(elements: Set<E>) {
+    removeAll(elements)
+}
+
+public inline operator fun <E> MutableList<E>.minusAssign(elements: Iterable<E>) {
+    val gone = elements.toList()
+    removeAll { it in gone }
+}
+
+public inline operator fun <E> MutableList<E>.minusAssign(elements: Sequence<E>) {
+    val gone = elements.toList()
+    removeAll { it in gone }
+}
+
 /** A `Set` is a Go map and no slice, so its elements are added one by one (P-497). */
 public inline operator fun <E> MutableList<E>.plusAssign(elements: Set<E>) {
     for (x in elements) {
@@ -232,6 +272,43 @@ public inline operator fun <E> MutableSet<E>.plusAssign(element: E) {
 
 public inline operator fun <E> MutableSet<E>.plusAssign(elements: Collection<E>) {
     addAll(elements)
+}
+
+public inline operator fun <E> MutableSet<E>.plusAssign(elements: Iterable<E>) {
+    for (x in elements) {
+        add(x)
+    }
+}
+
+public inline operator fun <E> MutableSet<E>.plusAssign(elements: Sequence<E>) {
+    addAll(elements)
+}
+
+public inline operator fun <E> MutableSet<E>.minusAssign(elements: Collection<E>) {
+    removeAll(elements)
+}
+
+public inline operator fun <E> MutableSet<E>.minusAssign(elements: Iterable<E>) {
+    for (x in elements.toList()) {
+        remove(x)
+    }
+}
+
+public inline operator fun <E> MutableSet<E>.minusAssign(elements: Sequence<E>) {
+    for (x in elements.toList()) {
+        remove(x)
+    }
+}
+
+/** Adds every element of [elements] to the set; true when one was new. */
+public inline fun <E> MutableSet<E>.addAll(elements: Iterable<E>): Boolean = addGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.addGrows(elements: Iterable<E>, before: Int): Boolean {
+    for (x in elements) {
+        add(x)
+    }
+    return size > before
 }
 
 public inline operator fun <E> MutableSet<E>.minusAssign(element: E) {
@@ -349,14 +426,22 @@ public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossin
 /** The one-`append` form of `addAll(array)`, for an array of the list's own element type. Hidden: the compiler calls it (P-337, Q852). */
 @Deprecated("the compiler calls this for addAll(array)", level = DeprecationLevel.HIDDEN)
 @GoIntrinsic("append(\$0, \$1...)", into = "\$0")
-public fun <E> MutableList<E>.appendArray(elements: Array<out E>)
+public fun <E> MutableList<E>.appendArray(elements: Array<out E>): Boolean
 
-/** Appends every element of [elements] to the list. */
-public inline fun <E> MutableList<E>.addAll(elements: Array<out E>) {
+/** Appends every element of [elements] to the list; true when there was one. */
+public inline fun <E> MutableList<E>.addAll(elements: Array<out E>): Boolean = appendGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableList<E>.appendGrows(elements: Array<out E>, before: Int): Boolean {
     for (x in elements) {
         add(x)
     }
+    return size > before
 }
+
+/** The `addAll(index, set)` of the dialect: the compiler calls it for a `Set` argument (P-560), a Go map that one `slices.Insert` cannot spread. */
+@PublishedApi
+internal inline fun <E> MutableList<E>.insertAll(index: Int, elements: Iterable<E>): Boolean = addAll(index, elements.toList())
 
 /** Adds every element of [elements] to the set; true when one was new. */
 public inline fun <E> MutableSet<E>.addAll(elements: Array<out E>): Boolean = addGrows(elements, size)
@@ -368,3 +453,213 @@ internal inline fun <E> MutableSet<E>.addGrows(elements: Array<out E>, before: I
     }
     return size > before
 }
+
+// ------------------------------------------------------------ changing calls (P-499)
+
+/** Removes the first element; `NoSuchElementException` when there is none. Each call moves the rest: an `ArrayDeque` removes in constant time. */
+public inline fun <E> MutableList<E>.removeFirst(): E {
+    if (isEmpty()) {
+        panicEmptyCollection("List is empty.")
+    }
+    val first = this[0]
+    removeAt(0)
+    return first
+}
+
+public inline fun <E> MutableList<E>.removeLast(): E {
+    if (isEmpty()) {
+        panicEmptyCollection("List is empty.")
+    }
+    val last = this[size - 1]
+    removeAt(size - 1)
+    return last
+}
+
+public inline fun <E> MutableList<E>.removeFirstOrNull(): E? {
+    var first: E? = null
+    if (!isEmpty()) {
+        first = this[0]
+        removeAt(0)
+    }
+    return first
+}
+
+public inline fun <E> MutableList<E>.removeLastOrNull(): E? {
+    var last: E? = null
+    if (!isEmpty()) {
+        last = this[size - 1]
+        removeAt(size - 1)
+    }
+    return last
+}
+
+/** Removes every occurrence of the elements of [elements]; true when one was removed. */
+public inline fun <E> MutableList<E>.removeAll(elements: Collection<E>): Boolean {
+    val gone = elements.toList()
+    return removeAll { it in gone }
+}
+
+public inline fun <E> MutableList<E>.removeAll(elements: Set<E>): Boolean = removeAll { it in elements }
+
+/** Keeps only the elements that are in [elements]; true when one was removed. */
+public inline fun <E> MutableList<E>.retainAll(elements: Collection<E>): Boolean {
+    val kept = elements.toList()
+    return retainAll { it in kept }
+}
+
+public inline fun <E> MutableList<E>.retainAll(elements: Set<E>): Boolean = retainAll { it in elements }
+
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun <E> MutableList<E>.reverse()
+
+/** Sets every element to [value]. */
+public inline fun <E> MutableList<E>.fill(value: E) {
+    for (i in 0 until size) {
+        this[i] = value
+    }
+}
+
+/** Appends the elements of a sequence; true when there was one. */
+public inline fun <E> MutableList<E>.addAll(elements: Sequence<E>): Boolean = appendGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableList<E>.appendGrows(elements: Sequence<E>, before: Int): Boolean {
+    for (x in elements) {
+        add(x)
+    }
+    return size > before
+}
+
+public inline fun <E> MutableList<E>.addAll(elements: Iterable<E>): Boolean = appendGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableList<E>.appendGrows(elements: Iterable<E>, before: Int): Boolean {
+    for (x in elements) {
+        add(x)
+    }
+    return size > before
+}
+
+public inline fun <E> MutableSet<E>.addAll(elements: Sequence<E>): Boolean = addGrows(elements, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.addGrows(elements: Sequence<E>, before: Int): Boolean {
+    for (x in elements) {
+        add(x)
+    }
+    return size > before
+}
+
+/** Removes every element for which [predicate] holds; true when one was removed. A Go map may be changed while it is walked. */
+public inline fun <E> MutableSet<E>.removeAll(predicate: (E) -> Boolean): Boolean = removeWhere(predicate, size)
+
+@PublishedApi
+internal inline fun <E> MutableSet<E>.removeWhere(predicate: (E) -> Boolean, before: Int): Boolean {
+    for (x in this) {
+        if (predicate(x)) {
+            remove(x)
+        }
+    }
+    return size < before
+}
+
+public inline fun <E> MutableSet<E>.retainAll(predicate: (E) -> Boolean): Boolean = removeWhere({ !predicate(it) }, size)
+
+/** `m -= k` on a `val`: `m.remove(k)`. */
+public inline operator fun <K, V> MutableMap<K, V>.minusAssign(key: K) {
+    remove(key)
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.minusAssign(keys: Collection<K>) {
+    for (key in keys) {
+        remove(key)
+    }
+}
+
+/** An argument that is no collection is read first, as Kotlin does: it may read this map. */
+public inline operator fun <K, V> MutableMap<K, V>.minusAssign(keys: Iterable<K>) {
+    for (key in keys.toList()) {
+        remove(key)
+    }
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.minusAssign(keys: Array<out K>) {
+    for (key in keys) {
+        remove(key)
+    }
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.minusAssign(keys: Sequence<K>) {
+    for (key in keys.toList()) {
+        remove(key)
+    }
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.plusAssign(pairs: Iterable<Pair<K, V>>) {
+    putAll(pairs)
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.plusAssign(pairs: Array<out Pair<K, V>>) {
+    putAll(pairs)
+}
+
+public inline operator fun <K, V> MutableMap<K, V>.plusAssign(pairs: Sequence<Pair<K, V>>) {
+    putAll(pairs)
+}
+
+/** The pairs are put in order: the last one of a key wins. */
+public inline fun <K, V> MutableMap<K, V>.putAll(pairs: Iterable<Pair<K, V>>) {
+    for (pair in pairs) {
+        this[pair.first] = pair.second
+    }
+}
+
+public inline fun <K, V> MutableMap<K, V>.putAll(pairs: Array<out Pair<K, V>>) {
+    for (pair in pairs) {
+        this[pair.first] = pair.second
+    }
+}
+
+public inline fun <K, V> MutableMap<K, V>.putAll(pairs: Sequence<Pair<K, V>>) {
+    for (pair in pairs) {
+        this[pair.first] = pair.second
+    }
+}
+
+public inline fun <E> buildSet(builderAction: MutableSet<E>.() -> Unit): Set<E> {
+    val set = mutableSetOf<E>()
+    set.builderAction()
+    return set
+}
+
+// ------------------------------------------------------------ what does not exist: each call names the way out
+
+@Deprecated("`removeIf` is a member of java.util: use `removeAll { }`", level = DeprecationLevel.ERROR)
+public fun <E> Collection<E>.removeIf(predicate: (E) -> Boolean): Boolean
+
+@Deprecated("`replaceAll` is a member of java.util: assign the elements, `for (i in list.indices) list[i] = ...`", level = DeprecationLevel.ERROR)
+public fun <E> MutableList<E>.replaceAll(operator: (E) -> E)
+
+@Deprecated("`replaceAll` is a member of java.util: assign the values, `for ((k, v) in map) map[k] = ...`", level = DeprecationLevel.ERROR)
+public fun <K, V> MutableMap<K, V>.replaceAll(function: (K, V) -> V)
+
+@Deprecated("`merge` is a member of java.util: assign the value, `map[key] = map[key]?.let { it + value } ?: value`", level = DeprecationLevel.ERROR)
+public fun <K, V> MutableMap<K, V>.merge(key: K, value: V & Any, remapping: (V & Any, V & Any) -> V?): V?
+
+@Deprecated("`compute` is a member of java.util: assign the value, `map[key] = ...`, or use `getOrPut`", level = DeprecationLevel.ERROR)
+public fun <K, V> MutableMap<K, V>.compute(key: K, remapping: (K, V?) -> V?): V?
+
+@Deprecated("`computeIfAbsent` is a member of java.util: use `getOrPut`", level = DeprecationLevel.ERROR)
+public fun <K, V> MutableMap<K, V>.computeIfAbsent(key: K, mapping: (K) -> V): V
+
+@Deprecated("`computeIfPresent` is a member of java.util: assign the value, `map[key]?.let { map[key] = ... }`", level = DeprecationLevel.ERROR)
+public fun <K, V> MutableMap<K, V>.computeIfPresent(key: K, remapping: (K, V & Any) -> V?): V?
+
+@Deprecated("a `List` cannot be changed, and `subList` gives one: remove from the MutableList itself (`removeAt`, `removeAll { }`)", level = DeprecationLevel.ERROR)
+public fun <E> List<E>.clear()
+
+@Deprecated("this collection is read-only; `keys`, `values` and `entries` of a map are copies (ADR-0004): use `map.remove(key)`", level = DeprecationLevel.ERROR)
+public fun <E> Collection<E>.removeAll(predicate: (E) -> Boolean): Boolean
+
+@Deprecated("an entry is a copy (ADR-0004): write `map[key] = value`", level = DeprecationLevel.ERROR)
+public fun <K, V> Map.Entry<K, V>.setValue(newValue: V): V

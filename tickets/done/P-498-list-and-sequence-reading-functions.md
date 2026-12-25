@@ -123,3 +123,8 @@ sequenceOf(5, 6).withIndex().map { (i, x) -> i * x }.toList()
 ```
 
 ## Completion note
+- Date: 2026-12-25
+- Summary: the reading functions of the probes and their siblings for every receiver of P-497 (`stdlib/src/kotlin/collections/Iterables.kt`, new `ListReads.kt` and `Grouping.kt`), lazy and terminal functions of `Sequence` (`sequences/Sequences.kt`, `rt/seq.go`), `getOrNull` and `zipWithNext` of arrays, read-only iterators (`rt/cursor.go`, `rt/grouping.go`). Goldens `list_reading_functions`, `sequence_reading_functions`.
+- Deviations from ticket/spec: `elementAt` out of range throws `IndexOutOfBoundsException` (JVM: `ArrayIndexOutOfBoundsException`); `slice` out of range has Go's message; `sequenceOf().asIterable()` stays refused; a lambda of `chunked` / `windowed` is given a new list; `singleOrNull` of a sequence may run one more `onEach` action (push instead of pull); `asReversed` of a `List` is a copy.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: 91 probes compared with JVM Kotlin, dev and `--prod`; `:compiler:backend:test`, `:compiler:driver:test`, `checkStdlib`; `rt` gofmt, vet, test; golden and debug cases that use collections, iterators, sequences, maps or `equals`, and those with mutable lists or `for` loops (548). `for` over a Go slice field needed a change in `GoSliceFieldLowering` (the loop now resolves to `MutableList.iterator()`). Docs site sources edited, not published.

@@ -84,7 +84,7 @@ object TypeMapper {
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: sequenceScopeType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: nullablePointerType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: sequenceScopeType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: groupingType(type) ?: arrayDequeType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     /**
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
@@ -928,7 +928,8 @@ object TypeMapper {
     private fun iteratorType(type: IrType): GoType? {
         if (!isIterator(type)) return null
         val arg = ((type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return null
-        return GoType.Named("rt", "Iterator", listOf(typeArgument(arg) ?: return null))
+        val name = type.classFqName!!.shortName().asString()
+        return GoType.Named("rt", name, listOf(typeArgument(arg) ?: return null))
     }
 
     /**
@@ -983,7 +984,7 @@ object TypeMapper {
     fun isComparator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Comparator"
 
     /** True for `kotlin.collections.Iterator` (S3-19), nullable or not: the Go interface `rt.Iterator`. */
-    fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterator" 
+    fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in ITERATORS 
 
     // ------------------------------------------------------------ stdlib enums in rt (S3-28)
 
@@ -1034,7 +1035,7 @@ object TypeMapper {
     }
 
     /** The interfaces and func types of rt that are the Go type of a stdlib type. */
-    private val RT_INTERFACES: Set<String> = linkedSetOf("Iterator", "Job", "AutoCloseable", "Closeable", "Comparator", "Flow")
+    private val RT_INTERFACES: Set<String> = linkedSetOf("Iterator", "ListIterator", "MutableIterator", "MutableListIterator", "Job", "AutoCloseable", "Closeable", "Comparator", "Flow")
 
     // ------------------------------------------------------------ Pair, Triple and Map.Entry (S2-08, ADR-0007)
 
@@ -1066,6 +1067,22 @@ object TypeMapper {
         val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
         return GoType.Named("rt", "IndexedValue", targs)
     }
+
+    /** `Grouping<T, K>` of `groupingBy` is the Go struct value `rt.Grouping[T, K]` (P-498). */
+    private fun groupingType(type: IrType): GoType? {
+        if (type !is IrSimpleType || type.isMarkedNullable() || type.classFqName?.asString() != "kotlin.collections.Grouping") return null
+        val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        return GoType.Named("rt", "Grouping", targs)
+    }
+
+    /** `ArrayDeque<E>` (P-499, ADR-0060) is the ring buffer `*rt.ArrayDeque[E]`; nil is null. */
+    private fun arrayDequeType(type: IrType): GoType? {
+        if (!isArrayDeque(type) || type !is IrSimpleType) return null
+        val element = (type.arguments.singleOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Pointer(GoType.Named("rt", "ArrayDeque", listOf(typeArgument(element) ?: return null)))
+    }
+
+    fun isArrayDeque(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.ArrayDeque"
 
     /** True for `kotlin.collections.Map.Entry`, nullable or not. */
     fun isEntry(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Map.Entry"
@@ -1103,7 +1120,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isArrayDeque(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isNilablePointerStdlib(type) || isAny(type) || isComparable(type) || isNumber(type) || isNull(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
@@ -1112,6 +1129,8 @@ object TypeMapper {
     fun classOf(type: IrType): IrClass? = userClass(type) ?: goClass(type)
 
     private const val COLLECTIONS = "kotlin.collections."
+    /** `Iterator` and the cursors of a list (P-498, P-499): interfaces of rt of the same names. */
+    private val ITERATORS = setOf("Iterator", "ListIterator", "MutableIterator", "MutableListIterator").map { COLLECTIONS + it }.toSet()
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"
     private val SLICE_TYPES = setOf("List", "Collection")
     private val MAP_TYPES = setOf("Map", "MutableMap")

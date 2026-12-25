@@ -90,6 +90,14 @@ public fun checkChunkSize(size: Int)
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckWindowSize(\$0)")
 public fun checkWindowSize(size: Int)
 
+/** The check of `windowed(size, step)`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckWindowSizeStep(\$0, \$1)")
+public fun checkWindowSizeStep(size: Int, step: Int)
+
+/** The check of the bounds of `binarySearch`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckSearchRange(\$0, \$1, \$2)")
+public fun checkRange(fromIndex: Int, toIndex: Int, size: Int)
+
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckCapacity(\$0)")
 public fun checkCapacity(n: Int)
 

@@ -13,9 +13,39 @@ public interface Iterator<out T> {
     public operator fun next(): T
 }
 
-public interface MutableIterator<out T> : Iterator<T>
-public interface ListIterator<out T> : Iterator<T>
-public interface MutableListIterator<T> : ListIterator<T>, MutableIterator<T>
+// P-498, P-499: the iterators of a list are cursors of rt/cursor.go.
+public interface MutableIterator<out T> : Iterator<T> {
+    @GoIntrinsic("\$0.Remove()")
+    public fun remove()
+}
+
+public interface ListIterator<out T> : Iterator<T> {
+    @GoIntrinsic("\$0.HasPrevious()")
+    public fun hasPrevious(): Boolean
+
+    @GoIntrinsic("\$0.Previous()")
+    public fun previous(): T
+
+    @GoIntrinsic("\$0.NextIndex()")
+    public fun nextIndex(): Int
+
+    @GoIntrinsic("\$0.PreviousIndex()")
+    public fun previousIndex(): Int
+}
+
+public interface MutableListIterator<T> : ListIterator<T>, MutableIterator<T> {
+    @GoIntrinsic("\$0.Remove()")
+    public override fun remove()
+
+    @GoIntrinsic("\$0.Set(\$1)")
+    public fun set(element: T)
+
+    @GoIntrinsic("\$0.Add(\$1)")
+    public fun add(element: T)
+}
+
+@Deprecated("only the iterator of a MutableList (`iterator()`, `listIterator()`) can remove; use `removeAll { }` on the collection instead", level = DeprecationLevel.ERROR)
+public fun <T> Iterator<T>.remove()
 
 public interface Iterable<out T> {
     public operator fun iterator(): Iterator<T>
@@ -42,6 +72,12 @@ public interface Collection<out E> : Iterable<E> {
 public interface List<out E> : Collection<E> {
     @GoIntrinsic("\$0[\$1]")
     public operator fun get(index: Int): E
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ListIteratorOf(\$0, 0)")
+    public fun listIterator(): ListIterator<E>
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ListIteratorOf(\$0, \$1)")
+    public fun listIterator(index: Int): ListIterator<E>
 
     @GoIntrinsic("slices.Index(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListIndexOf(\$0, \$1)")
     public fun indexOf(element: @UnsafeVariance E): Int
@@ -138,7 +174,8 @@ public val Collection<*>.indices: kotlin.ranges.IntRange
 public val Collection<*>.lastIndex: Int
     get() = size - 1
 
-/** Only meaningful as the source of a `for` loop: `for ((k, v) in map)`. */
+/** `for ((k, v) in map)`; as a value, an iterator over a copy of the entries. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.MapIterator(\$0)")
 public operator fun <K, V> Map<K, V>.iterator(): Iterator<Map.Entry<K, V>>
 
 public abstract class BooleanIterator {

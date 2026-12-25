@@ -5397,7 +5397,9 @@ class IrToGo(
                 val elem = gokotlin.backend.lower.IterableSources.elementType(recv.type) ?: return@let
                 return Call(Selector(exprAs(recv, iterable.typeWith(elem)) ?: return null, "Iterator", p), emptyList(), pos = p)
             }
-            StdlibMembers.libraryIteratorName(callee)?.let { name ->
+            // P-498: `next()` of a `ListIterator` is the one it inherits
+            (StdlibMembers.libraryIteratorName(callee)
+                ?: StdlibMembers.inheritedIteratorName(callee)?.takeIf { (callee.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true })?.let { name ->
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
                 return Call(Selector(recv, name, p), emptyList(), pos = p)
             }
@@ -7692,6 +7694,8 @@ class IrToGo(
             // (fmt printed `<nil>`); rt.ToString reads the slice of a list, asks a class (or the source of a view) for its String()
             if (TypeMapper.isIterable(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
             if (TypeMapper.isIndexedValue(a.type) || TypeMapper.isEntry(a.type) && !a.type.isMarkedNullable()) return expr(a) // P-496, P-497: a Go struct with a String()
+            // P-499: an ArrayDeque has the String() of its list, and a nil one is `null`
+            if (TypeMapper.isArrayDeque(a.type)) return expr(a)?.let { if (a.type.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(it), pos = pos(a)) else it }
             if (!TypeMapper.isBoxed(a.type) && TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             // P-294: `Unit` (also a read of a `Unit` local, UnitLocalsLowering) prints `kotlin.Unit`; fmt would print the `struct{}{}` as `{}`
@@ -7799,7 +7803,8 @@ class IrToGo(
                     // P-243: the `else` of that test, where the box is known to be there: `*n.Name`
                     if (knownNonNull(a)) Star(g, p) else Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p)
                 } else g
-                Operand(value, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue, GoConstants.of(a))
+                // a nullable argument of `equals` is a box, not the value: no form of its own
+                Operand(value, TypeMapper.fqName(a.type).takeUnless { i > 0 && kind.name == "equals" && a.type.isMarkedNullable() }, a is IrConst, a is IrConst || a is IrGetValue, GoConstants.of(a))
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
                 is OpResult.Ok -> r.expr

@@ -668,8 +668,8 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-495 | **Silently wrong.** `1f / 3` of constants is a `Double` in an `Any` (`println`), `"abc".lastIndexOf("")` | — | scout |
 | [x] | P-496 | Go that does not compile: `Boolean` in `sorted` / `max`, `Nothing` in `runCatching`, `withIndex()` of a sequence; `MutableSet.addAll` result (**silently wrong**) | — | scout |
 | [x] | P-497 | One set of collection functions for lists, sets, map views and ranges (`setOf(1).first()`, `map.keys.joinToString()`, `(1..5).fold`) | P-496 | major |
-| [ ] | P-498 | Missing reading functions of `List` and `Sequence` (`elementAt`, `singleOrNull`, `zipWithNext`, `scan`, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, ...) | P-497 | scout |
-| [ ] | P-499 | Changing collections: `removeFirst`, `reverse`, `shuffle`, `putAll`, `map += pair`, `merge`, iterator `remove`, `ArrayDeque` (MQ-022) | P-497 | scout |
+| [x] | P-498 | Missing reading functions of `List` and `Sequence` (`elementAt`, `singleOrNull`, `zipWithNext`, `scan`, `groupingBy`, `distinctBy`, `toMap`, `joinToString(limit)`, ...) | P-497 | scout |
+| [x] | P-499 | Changing collections: `removeFirst`, `reverse`, `putAll`, `map += pair`, `merge`, iterator `remove`, `ArrayDeque` (MQ-022) | P-497 | scout |
 | [ ] | P-500 | `String` functions: characters (`map`, `filter`, `getOrNull`, `firstOrNull`, `chunked`, ...), `ignoreCase`, `split(limit)`, ranges, `toBoolean`, `isNullOrEmpty` | P-497, P-516 | scout |
 | [x] | P-501 | `StringBuilder` (`insert`, `delete`, `reverse`, `sb[i]`) and `Char` (`digitToInt`, `'a' + "b"`, `Char(97)`) (Q1102) | — | scout |
 | [x] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
@@ -710,6 +710,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-582 | **Silently wrong.** `x as T?` in a declaration that uses `T?` as a type argument throws for a `String` or an `Int` (found by P-550) | P-510 | scout |
 | [ ] | P-583 | `a > b` with a `b: T?` that a null test narrowed: Go that does not compile (found by P-550) | — | scout |
 | [ ] | P-584 | `class Twice(val r: Reader) : Reader by r` with a Go interface is an error about `@GoName` (review of P-570) | — | major |
+| [x] | P-560 | `list.addAll(set)` on a `MutableList` (0.20.0-alpha) | P-499 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [ ] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

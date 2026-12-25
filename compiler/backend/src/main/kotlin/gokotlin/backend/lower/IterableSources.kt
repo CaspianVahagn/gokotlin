@@ -59,7 +59,8 @@ internal object IterableSources {
         val given = bound(argument) ?: return null
         val g = given.fq() ?: return null
         if (given.isMarkedNullable() && !declared.isMarkedNullable()) return null
-        val narrower = d in ITERABLES && (g in LISTS || g in SETS || g in COLLECTION) || d in COLLECTION && g in SETS
+        // P-499: an `ArrayDeque` keeps its type, a nullable one that is smart cast is no `Iterable` value to assert
+        val narrower = d in ITERABLES && (g in LISTS || g in SETS || g in COLLECTION || g == COLLECTIONS + "ArrayDeque") || d in COLLECTION && g in SETS
         return if (narrower) given else null
     }
 
@@ -103,8 +104,19 @@ internal object IterableSources {
         return c.arguments[0].takeIf { f.parameters[0].type.fq() in ITERABLES }
     }
 
-    /** An expression that a loop walks without making it: the view of a map, or `withIndex()` of an `Iterable`. */
-    fun isView(e: IrExpression): Boolean = mapOfView(e) != null || indexed(e) != null
+    /**
+     * The sequence of [e] when it is the call `walk()` of the stdlib (P-498): the source of the bodies of the `Iterable` functions that a `Sequence` shares, so its terminal
+     * operations are those loops, `for x := range seq`. Only the stdlib can call it; `Sequence.asIterable()` stays refused.
+     */
+    fun walked(e: IrExpression): IrExpression? {
+        val c = e as? IrCall ?: return null
+        val f = c.symbol.owner
+        if (f.name.asString() != "walk" || c.arguments.size != 1 || (f.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.sequences") return null
+        return c.arguments[0]
+    }
+
+    /** An expression that a loop walks without making it: the view of a map, `withIndex()` of an `Iterable` or the walk of a sequence. */
+    fun isView(e: IrExpression): Boolean = mapOfView(e) != null || indexed(e) != null || walked(e) != null
 
     /** `sizeHint(source)` of the stdlib: the number of elements when it is known without a walk. */
     fun isSizeHint(c: IrCall): Boolean = c.symbol.owner.let { it.name.asString() == "sizeHint" && (it.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.ranges" }
@@ -146,7 +158,7 @@ internal object IterableSources {
     private fun root(e: IrExpression?): IrGetValue? = when (e) {
         is IrGetValue -> e
         is IrTypeOperatorCall -> null
-        is IrCall -> root(mapOfView(e) ?: indexed(e))
+        is IrCall -> root(mapOfView(e) ?: indexed(e) ?: walked(e))
         else -> null
     }
 

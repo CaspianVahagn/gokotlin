@@ -206,7 +206,9 @@ class ForLoopsLowering : GoktLowering {
             val iterVar = block.statements.getOrNull(0) as? IrVariable ?: return null
             val loop = block.statements.getOrNull(1) as? IrWhileLoop ?: return null
             val iterCall = iterVar.initializer as? IrCall ?: return null
-            val source = iterCall.arguments.getOrNull(0) ?: return null
+            val iterated = iterCall.arguments.getOrNull(0) ?: return null
+            // P-498: `walk()` of a sequence is the sequence itself
+            val source = IterableSources.walked(iterated) ?: iterated
             IterableSources.retypeRead(source)
             val body = loop.body as? IrContainerExpression ?: return null
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
@@ -712,6 +714,8 @@ class ForLoopsLowering : GoktLowering {
         /** True for a source of a class of the user's code: its iterator is a method of that class (S3-11, S3-19). */
         private fun isIteratorLoop(source: IrExpression): Boolean {
             val fq = (source.type.classOrNull?.owner ?: return false).kotlinFqName.asString()
+            // `for (x in it)` over an iterator (S3-19), also a cursor of a list (P-498): its own methods
+            if (fq.startsWith("kotlin.collections.") && fq.endsWith("Iterator") || fq == "kotlin.collections.ArrayDeque") return true
             // an `Iterable` value is the rt interface (Q124): the loop calls its iterator(); `withIndex()` is read apart (its result is a pair walk)
             if (fq == "kotlin.collections.Iterable" || fq == "kotlin.collections.MutableIterable") return !(source is IrCall && source.symbol.owner.name.asString() == "withIndex")
             return !fq.startsWith("kotlin.")

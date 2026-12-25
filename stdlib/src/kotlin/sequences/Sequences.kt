@@ -1,11 +1,11 @@
-@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED")
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "UNINITIALIZED_VARIABLE")
 
 package kotlin.sequences
 
 import gokotlin.internal.GoIntrinsic
 import gokotlin.internal.seq
+import kotlin.collections.*
 import kotlin.coroutines.RestrictsSuspension
-import kotlin.collections.panicEmptyCollection
 
 // P-06 (ADR-0023): `Sequence<T>` is Go's `iter.Seq[T]`, a function that is handed `yield`. Every operator returns a new such function and runs nothing,
 // the terminal operations and `for (x in seq)` (`for x := range seq`) pull the elements through the whole chain one at a time, so the interleaving of
@@ -37,6 +37,7 @@ public fun <T> List<T>.asSequence(): Sequence<T>
 
 /** A `MutableList` is a pointer to the slice (ADR-0004): the sequence is a view that reads the list when it is iterated, so elements added later are seen, as in Kotlin. */
 public inline fun <T> MutableList<T>.asSequence(): Sequence<T> = seq { `yield` ->
+    // Go's `range` keeps the length at the start: a walk that appends to its own list ends (Kotlin throws `ConcurrentModificationException`)
     for (element in this) {
         if (!`yield`(element)) {
             return@seq
@@ -566,6 +567,427 @@ public inline fun <T> Sequence<T>.joinToString(
     }
     return joined.toString()
 }
+
+// ------------------------------------------------------------ more lazy operators (P-498)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqPlus(\$0, \$1)")
+public operator fun <T> Sequence<T>.plus(element: T): Sequence<T>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, \$1)")
+public operator fun <T> Sequence<T>.plus(elements: Sequence<T>): Sequence<T>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, slices.Values(\$1))")
+public operator fun <T> Sequence<T>.plus(elements: Collection<T>): Sequence<T>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, maps.Keys(\$1))")
+public operator fun <T> Sequence<T>.plus(elements: Set<T>): Sequence<T>
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqConcat(\$0, `github.com/CaspianVahagn/gokotlin/rt`.SeqOfIterable(\$1))")
+public operator fun <T> Sequence<T>.plus(elements: Iterable<T>): Sequence<T>
+
+public inline fun <T> Sequence<T>.plusElement(element: T): Sequence<T> = plus(element)
+
+/** Without the first element equal to [element]. */
+public inline operator fun <T> Sequence<T>.minus(element: T): Sequence<T> = seq { `yield` ->
+    var removed = false
+    for (x in this) {
+        if (!removed && x == element) {
+            removed = true
+        } else if (!`yield`(x)) {
+            return@seq
+        }
+    }
+}
+
+public inline fun <T> Sequence<T>.minusElement(element: T): Sequence<T> = minus(element)
+
+@OverloadResolutionByLambdaReturnType
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMapSlice(\$0, \$1)")
+public fun <T, R> Sequence<T>.flatMap(transform: (T) -> List<R>): Sequence<R>
+
+@OverloadResolutionByLambdaReturnType
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMapSet(\$0, \$1)")
+public fun <T, R> Sequence<T>.flatMap(transform: (T) -> Set<R>): Sequence<R>
+
+@OverloadResolutionByLambdaReturnType
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqFlatMapIterable(\$0, \$1)")
+public fun <T, R> Sequence<T>.flatMap(transform: (T) -> Iterable<R>): Sequence<R>
+
+/** Windows of [size] elements, each [step] after the one before; each is a new list. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqWindowed(\$0, \$1, \$2, \$3)")
+public fun <T> Sequence<T>.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false): Sequence<List<T>>
+
+public inline fun <T, R> Sequence<T>.windowed(size: Int, step: Int = 1, partialWindows: Boolean = false, noinline transform: (List<T>) -> R): Sequence<R> =
+    windowed(size, step, partialWindows).map(transform)
+
+public inline fun <T, R> Sequence<T>.chunked(size: Int, noinline transform: (List<T>) -> R): Sequence<R> = chunked(size).map(transform)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqZipWithNext(\$0, \$1)")
+public fun <T, R> Sequence<T>.zipWithNext(transform: (a: T, b: T) -> R): Sequence<R>
+
+public inline fun <T> Sequence<T>.zipWithNext(): Sequence<Pair<T, T>> = zipWithNext { a, b -> Pair(a, b) }
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqRunningFold(\$0, \$1, \$2)")
+public fun <T, R> Sequence<T>.runningFold(initial: R, operation: (acc: R, T) -> R): Sequence<R>
+
+public inline fun <T, R> Sequence<T>.scan(initial: R, noinline operation: (acc: R, T) -> R): Sequence<R> = runningFold(initial, operation)
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqRunningReduce(\$0, \$1)")
+public fun <T> Sequence<T>.runningReduce(operation: (acc: T, T) -> T): Sequence<T>
+
+public inline fun <T, K> Sequence<T>.distinctBy(crossinline selector: (T) -> K): Sequence<T> = seq { `yield` ->
+    val seen = mutableSetOf<K>()
+    for (element in this) {
+        val key = selector(element)
+        if (!seen.contains(key)) {
+            seen.add(key)
+            if (!`yield`(element)) {
+                return@seq
+            }
+        }
+    }
+}
+
+public inline fun <T> Sequence<T>.filterIndexed(crossinline predicate: (index: Int, T) -> Boolean): Sequence<T> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        if (predicate(index++, element) && !`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
+public inline fun <T, R : Any> Sequence<T>.mapIndexedNotNull(crossinline transform: (index: Int, T) -> R?): Sequence<R> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        val mapped = transform(index++, element)
+        if (mapped != null && !`yield`(mapped!!)) {
+            return@seq
+        }
+    }
+}
+
+public inline fun <reified R> Sequence<Any?>.filterIsInstance(): Sequence<R> = seq { `yield` ->
+    for (element in this) {
+        if (element is R && !`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
+public inline fun <T> Sequence<T>.onEachIndexed(crossinline action: (index: Int, T) -> Unit): Sequence<T> = seq { `yield` ->
+    var index = 0
+    for (element in this) {
+        action(index++, element)
+        if (!`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
+public inline fun <T : Any> Sequence<T?>.requireNoNulls(): Sequence<T> = seq { `yield` ->
+    for (element in this) {
+        if (element == null) {
+            throw IllegalArgumentException("null element found in the sequence.")
+        }
+        if (!`yield`(element!!)) {
+            return@seq
+        }
+    }
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.sortedByDescending(crossinline selector: (T) -> K): Sequence<T> = seq { `yield` ->
+    for (element in toList().sortedByDescending(selector)) {
+        if (!`yield`(element)) {
+            return@seq
+        }
+    }
+}
+
+// ------------------------------------------------------------ terminal operations of P-498: the loops of the `Iterable` functions over the sequence itself
+
+/** The source of those loops; only the compiler knows it (IterableSources.walked). */
+@PublishedApi
+internal fun <T> Sequence<T>.walk(): Iterable<T>
+
+public inline fun <S, T : S> Sequence<T>.reduceOrNull(operation: (acc: S, T) -> S): S? = walk().reduceOrNull(operation)
+
+public inline fun Sequence<Byte>.sum(): Int = walk().sum()
+
+public inline fun Sequence<Short>.sum(): Int = walk().sum()
+
+public inline fun Sequence<Float>.sum(): Float = walk().sum()
+
+public inline fun Sequence<UByte>.sum(): UInt = walk().sum()
+
+public inline fun Sequence<UShort>.sum(): UInt = walk().sum()
+
+public inline fun Sequence<UInt>.sum(): UInt = walk().sum()
+
+public inline fun Sequence<ULong>.sum(): ULong = walk().sum()
+
+public inline fun Sequence<Long>.average(): Double = walk().average()
+
+public inline fun Sequence<Byte>.average(): Double = walk().average()
+
+public inline fun Sequence<Short>.average(): Double = walk().average()
+
+public inline fun Sequence<Float>.average(): Double = walk().average()
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.sumOf(selector: (T) -> UInt): UInt = walk().sumOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.sumOf(selector: (T) -> ULong): ULong = walk().sumOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOf(selector: (T) -> Int): Int = walk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOf(selector: (T) -> Long): Long = walk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOf(selector: (T) -> Double): Double = walk().minOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Int): Int = walk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Long): Long = walk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOf(selector: (T) -> Double): Double = walk().maxOf(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Int): Int? = walk().minOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Long): Long? = walk().minOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minOfOrNull(selector: (T) -> Double): Double? = walk().minOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Int): Int? = walk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Long): Long? = walk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxOfOrNull(selector: (T) -> Double): Double? = walk().maxOfOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.minBy(selector: (T) -> K): T = walk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minBy(selector: (T) -> Double): T = walk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minBy(selector: (T) -> Float): T = walk().minBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.maxBy(selector: (T) -> K): T = walk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxBy(selector: (T) -> Double): T = walk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxBy(selector: (T) -> Float): T = walk().maxBy(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.minByOrNull(selector: (T) -> K): T? = walk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minByOrNull(selector: (T) -> Double): T? = walk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.minByOrNull(selector: (T) -> Float): T? = walk().minByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T, K : Comparable<K>> Sequence<T>.maxByOrNull(selector: (T) -> K): T? = walk().maxByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxByOrNull(selector: (T) -> Double): T? = walk().maxByOrNull(selector)
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> Sequence<T>.maxByOrNull(selector: (T) -> Float): T? = walk().maxByOrNull(selector)
+
+public inline fun <T> Sequence<T>.findLast(predicate: (T) -> Boolean): T? = walk().lastOrNull(predicate)
+
+public inline fun <T> Sequence<T>.last(predicate: (T) -> Boolean): T {
+    var found = false
+    var last: T
+    for (element in this) {
+        if (predicate(element)) {
+            last = element
+            found = true
+        }
+    }
+    if (!found) {
+        panicEmptyCollection("Sequence contains no element matching the predicate.")
+    }
+    return last
+}
+
+public inline fun <T> Sequence<T>.lastOrNull(predicate: (T) -> Boolean): T? = walk().lastOrNull(predicate)
+
+public inline fun <T> Sequence<T>.singleOrNull(): T? {
+    var single: T? = null
+    var found = false
+    for (element in this) {
+        if (found) {
+            single = null
+            break
+        }
+        single = element
+        found = true
+    }
+    return single
+}
+
+public inline fun <T> Sequence<T>.singleOrNull(predicate: (T) -> Boolean): T? = walk().singleOrNull(predicate)
+
+public inline fun <T> Sequence<T>.single(predicate: (T) -> Boolean): T {
+    var found = false
+    var single: T
+    for (element in this) {
+        if (predicate(element)) {
+            if (found) {
+                throw IllegalArgumentException("Sequence contains more than one matching element.")
+            }
+            single = element
+            found = true
+        }
+    }
+    if (!found) {
+        panicEmptyCollection("Sequence contains no element matching the predicate.")
+    }
+    return single
+}
+
+public inline fun <T> Sequence<T>.elementAtOrElse(index: Int, defaultValue: (Int) -> T): T = walk().elementAtOrElse(index, defaultValue)
+
+public inline fun <T, R : Any> Sequence<T>.firstNotNullOfOrNull(transform: (T) -> R?): R? = walk().firstNotNullOfOrNull(transform)
+
+public inline fun <T, R : Any> Sequence<T>.firstNotNullOf(transform: (T) -> R?): R = walk().firstNotNullOf(transform)
+
+public inline fun <T, K> Sequence<T>.groupBy(keySelector: (T) -> K): Map<K, List<T>> = walk().groupBy(keySelector)
+
+public inline fun <T, K, V> Sequence<T>.groupBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, List<V>> = walk().groupBy(keySelector, valueTransform)
+
+public inline fun <T, K, V> Sequence<T>.associate(transform: (T) -> Pair<K, V>): Map<K, V> = walk().associate(transform)
+
+public inline fun <T, K> Sequence<T>.associateBy(keySelector: (T) -> K): Map<K, T> = walk().associateBy(keySelector)
+
+public inline fun <T, K, V> Sequence<T>.associateBy(keySelector: (T) -> K, valueTransform: (T) -> V): Map<K, V> = walk().associateBy(keySelector, valueTransform)
+
+public inline fun <T, V> Sequence<T>.associateWith(valueSelector: (T) -> V): Map<T, V> = walk().associateWith(valueSelector)
+
+public inline fun <T, K, M : MutableMap<in K, MutableList<T>>> Sequence<T>.groupByTo(destination: M, keySelector: (T) -> K): M = walk().groupByTo(destination, keySelector)
+
+public inline fun <T, K, V, M : MutableMap<in K, in V>> Sequence<T>.associateTo(destination: M, transform: (T) -> Pair<K, V>): M = walk().associateTo(destination, transform)
+
+public inline fun <T, K, M : MutableMap<in K, in T>> Sequence<T>.associateByTo(destination: M, keySelector: (T) -> K): M = walk().associateByTo(destination, keySelector)
+
+public inline fun <T, V, M : MutableMap<in T, in V>> Sequence<T>.associateWithTo(destination: M, valueSelector: (T) -> V): M = walk().associateWithTo(destination, valueSelector)
+
+public inline fun <T> Sequence<T>.partition(predicate: (T) -> Boolean): Pair<List<T>, List<T>> = walk().partition(predicate)
+
+public inline fun <K, V> Sequence<Pair<K, V>>.toMap(): Map<K, V> = walk().toMap()
+
+public inline fun <K, V, M : MutableMap<in K, in V>> Sequence<Pair<K, V>>.toMap(destination: M): M = walk().toMap(destination)
+
+public inline fun <A, B> Sequence<Pair<A, B>>.unzip(): Pair<List<A>, List<B>> = walk().unzip()
+
+public inline fun <T> Sequence<T>.toMutableSet(): MutableSet<T> = walk().toMutableSet()
+
+public inline fun <T> Sequence<T>.toHashSet(): MutableSet<T> = walk().toMutableSet()
+
+public inline fun <T, K> Sequence<T>.groupingBy(noinline keySelector: (T) -> K): Grouping<T, K> = walk().groupingBy(keySelector)
+
+public inline fun <T, C : MutableList<in T>> Sequence<T>.toCollection(destination: C): C = walk().toCollection(destination)
+
+public inline fun <T, R, C : MutableList<in R>> Sequence<T>.mapTo(destination: C, transform: (T) -> R): C = walk().mapTo(destination, transform)
+
+public inline fun <T, R : Any, C : MutableList<in R>> Sequence<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C = walk().mapNotNullTo(destination, transform)
+
+public inline fun <T, C : MutableList<in T>> Sequence<T>.filterTo(destination: C, predicate: (T) -> Boolean): C = walk().filterTo(destination, predicate)
+
+public inline fun <T, C : MutableList<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
+
+public inline fun <T, C : MutableSet<in T>> Sequence<T>.toCollection(destination: C): C = walk().toCollection(destination)
+
+public inline fun <T, R, C : MutableSet<in R>> Sequence<T>.mapTo(destination: C, transform: (T) -> R): C = walk().mapTo(destination, transform)
+
+public inline fun <T, R : Any, C : MutableSet<in R>> Sequence<T>.mapNotNullTo(destination: C, transform: (T) -> R?): C = walk().mapNotNullTo(destination, transform)
+
+public inline fun <T, C : MutableSet<in T>> Sequence<T>.filterTo(destination: C, predicate: (T) -> Boolean): C = walk().filterTo(destination, predicate)
+
+public inline fun <T, C : MutableSet<in T>> Sequence<T>.filterNotTo(destination: C, predicate: (T) -> Boolean): C = walk().filterNotTo(destination, predicate)
+
+public inline fun <T> Sequence<T>.joinTo(buffer: StringBuilder, separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int = -1, truncated: String = "..."): StringBuilder = walk().joinTo(buffer, separator, prefix, postfix, limit, truncated)
+
+public inline fun <T> Sequence<T>.joinTo(buffer: StringBuilder, separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int = -1, truncated: String = "...", transform: (T) -> String): StringBuilder = walk().joinTo(buffer, separator, prefix, postfix, limit, truncated, transform)
+
+public inline fun <T> Sequence<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int, truncated: String = "..."): String = walk().joinToString(separator, prefix, postfix, limit, truncated)
+
+public inline fun <T> Sequence<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", limit: Int, truncated: String = "...", transform: (T) -> String): String = walk().joinToString(separator, prefix, postfix, limit, truncated, transform)
+
+public inline fun <T> Sequence<T>.single(): T {
+    var found = false
+    var single: T
+    for (element in this) {
+        if (found) {
+            throw IllegalArgumentException("Sequence has more than one element.")
+        }
+        single = element
+        found = true
+    }
+    if (!found) {
+        panicEmptyCollection("Sequence is empty.")
+    }
+    return single
+}
+
+public inline fun <T> Sequence<T>.indexOfFirst(predicate: (T) -> Boolean): Int {
+    var index = 0
+    var found = -1
+    for (element in this) {
+        if (predicate(element)) {
+            found = index
+            break
+        }
+        index++
+    }
+    return found
+}
+
+public inline fun <T> Sequence<T>.indexOfLast(predicate: (T) -> Boolean): Int {
+    var index = 0
+    var found = -1
+    for (element in this) {
+        if (predicate(element)) {
+            found = index
+        }
+        index++
+    }
+    return found
+}
+
+public inline fun <T> Sequence<T>.indexOf(element: T): Int = indexOfFirst { it == element }
+
+public inline fun <T> Sequence<T>.lastIndexOf(element: T): Int = indexOfLast { it == element }
+
+public inline fun <T, R> Sequence<T>.foldIndexed(initial: R, operation: (index: Int, acc: R, T) -> R): R {
+    var accumulator = initial
+    var index = 0
+    for (element in this) {
+        accumulator = operation(index++, accumulator, element)
+    }
+    return accumulator
+}
+
 
 // ------------------------------------------------------------ the builder with `yield` (P-505, ADR-0023 amendments)
 

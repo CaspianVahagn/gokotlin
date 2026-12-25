@@ -242,7 +242,7 @@ internal object Pipeline {
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for ((d, message) in rewritten) {
                 val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: VarargOverride.render(d) ?: d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: VarargOverride.render(d) ?: ArrayDequeMismatch.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
