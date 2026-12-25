@@ -102,6 +102,12 @@ interface ClassHost {
     /** P-374: the Go results `(X, bool)` of [f] when its `X?` result has them ([gokotlin.backend.OptResults]), [value] the `X` as its class sees it (default: its own); null for any other function. */
     fun optResultParams(f: IrFunction, value: IrType? = null): List<Param>? = null
 
+    /** P-487: the read [field] of a property's field as the result of its getter [getter]: `rt.OptBox(field)` where the getter overrides a `T?` ([TypeMapper.optOverride]), else itself. */
+    fun optOverrideOf(getter: IrFunction, field: GoExpr): GoExpr = field
+
+    /** P-487: the parameter [v] of a setter, declared by [p], as the value of the field: `v.Ptr()` where the setter overrides that of a `T?`, else itself. */
+    fun optOverrideValue(p: IrValueParameter, v: GoExpr): GoExpr = v
+
     /** P-349: the Go expression of the call [c] of a function with pair results as the Go call itself (its several values), not the pair that [expr] makes of it. */
     fun rawPairCall(c: IrCall): GoExpr? = null
 
@@ -718,13 +724,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (d.backingField == null || !companionPropertySupported(d)) continue
                 if (getter != null) overridden(getter)?.let { name ->
                     val read = lazyCompanionRead(d, d) ?: QualifiedName.expr(names.property(d) ?: return@let, at)
-                    forward(getter, name, read)
+                    forward(getter, name, host.optOverrideOf(getter, read))
                 }
                 val setter = d.setter
                 if (setter != null) overridden(setter)?.let { name ->
                     val v = Ident(if (recv == "v") "v_" else "v")
-                    val write = lazyCompanionWrite(d, v, d) ?: Assign(listOf(QualifiedName.expr(names.property(d) ?: return@let, at)), "=", listOf(v), at)
-                    val type = host.goType(d, setter.parameters.last().type) ?: return@let
+                    val value = host.optOverrideValue(setter.parameters.last(), v)
+                    val write = lazyCompanionWrite(d, value, d) ?: Assign(listOf(QualifiedName.expr(names.property(d) ?: return@let, at)), "=", listOf(value), at)
+                    val type = host.declType(d, setter.parameters.last()) ?: return@let
                     methods += FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v.name, type))), body = Block(listOf(write), at), pos = host.pos(d))
                 }
             }
@@ -898,7 +905,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * [c] or inherited from a superinterface of the user's code, and [c] may have default members and superinterfaces with default members. It must not be
      * generic (Kotlin does not allow that in a `fun interface`; a generic default member is reported with the interface) and the interface has no abstract property.
      */
-    private fun samMethod(c: IrClass): IrSimpleFunction? {
+    fun samMethod(c: IrClass): IrSimpleFunction? {
         if (c.kind != ClassKind.INTERFACE || !c.isFun || names.samFunc(c) == null) return null
         if (c.superTypes.any { it.classFqName?.asString() != "kotlin.Any" && userInterface(it) == null }) return null
         val abstract = ArrayList<IrSimpleFunction>()
@@ -1940,10 +1947,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (p.setter === a) {
             val type = host.declType(p, a.parameters.last()) ?: return null
             val v = if (recv == "v") "v_" else "v"
-            return FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v, type))), body = Block(listOf(Assign(listOf(field), "=", listOf(Ident(v)), host.pos(p))), host.pos(p)), pos = host.pos(p))
+            return FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v, type))), body = Block(listOf(Assign(listOf(field), "=", listOf(host.optOverrideValue(a.parameters.last(), Ident(v))), host.pos(p))), host.pos(p)), pos = host.pos(p))
         }
         val type = host.declType(p, a) ?: return null
-        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p), doc = host.doc(p))
+        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(host.optOverrideOf(a, field)), host.pos(p))), host.pos(p)), pos = host.pos(p), doc = host.doc(p))
     }
 
     /**
@@ -2096,8 +2103,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val sig = host.signature(f)
         for (o in f.overriddenSymbols.filter { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true }) {
             val os = overriddenSignature(c, o.owner) ?: continue
-            if (os.params.map { it.type } != sig.params.map { it.type } || os.results.map { it.type } != sig.results.map { it.type }) {
-                host.unsupported(positioned(f, c), mismatch(f, f.correspondingPropertySymbol?.owner, listOf(o.owner))); return null
+            if (os.variadic != sig.variadic || os.params.map { it.type } != sig.params.map { it.type } || os.results.map { it.type } != sig.results.map { it.type }) {
+                host.unsupported(positioned(f, c), mismatch(c, f, f.correspondingPropertySymbol?.owner)); return null
             }
         }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
@@ -2144,7 +2151,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun memberTypesAgree(c: IrClass): Boolean {
         var ok = true
         val reported = HashSet<IrProperty>() // lookups only
-        fun types(s: Signature) = s.params.map { it.type } to s.results.map { it.type }
+        fun types(s: Signature) = Triple(s.params.map { it.type }, s.results.map { it.type }, s.variadic)
         fun check(f: IrSimpleFunction, p: IrProperty?) {
             if (f.typeParameters.isNotEmpty() || f.visibility == DescriptorVisibilities.PRIVATE) return
             if (!f.isFakeOverride && c.kind != ClassKind.INTERFACE && f.body != null && f.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) return
@@ -2155,7 +2162,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (theirs.all { types(it) == types(own) }) return
             ok = false
             if (p != null && !reported.add(p)) return // the getter said it
-            if (!f.isFakeOverride) host.unsupported(positioned(p ?: f, c), mismatch(f, p, overridden))
+            if (!f.isFakeOverride) host.unsupported(positioned(p ?: f, c), mismatch(c, f, p))
             else host.unsupported(c, "${p?.let { "property ${it.name}" } ?: f.name.asString()}, which ${c.name} inherits from several supertypes with different Go types (Go has no covariance: declare it with the same type in all of them)")
         }
         for (d in c.declarations) when (d) {
@@ -2169,13 +2176,30 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** [e], or the class [c] when [e] has no position of its own (an accessor that the compiler makes for `Source<Int> by s`). */
     private fun positioned(e: IrElement, c: IrClass): IrElement = if ((host.pos(e)?.line ?: 0) > 0) e else c
 
-    /** Why the override [f] (an accessor of [p]) has other Go types than the members [overridden]: a covariant type, or the `T?` of a generic supertype (P-480, Q1222). */
-    private fun mismatch(f: IrSimpleFunction, p: IrProperty?, overridden: List<IrSimpleFunction>): String {
-        val opt = overridden.any { o -> TypeMapper.isOpt(o.returnType) || o.parameters.any { it.kind == IrParameterKind.Regular && TypeMapper.isOpt(it.type) } }
+    /**
+     * Why the override [f] (an accessor of [p]) in the class [c] has other Go types than the members it overrides: a covariant type, supertypes that disagree about a `T?`
+     * (`Source<Int>` with `T?`, an `rt.Opt[int]`, next to an interface with `Int?`, a `*int`), or a type argument whose `T?` has no Go type (P-480, P-487).
+     */
+    private fun mismatch(c: IrClass, f: IrSimpleFunction, p: IrProperty?): String {
+        val overridden = f.overriddenSymbols.map { it.owner }.filter { o -> (o.parent as? IrClass)?.let(::isUserClass) == true }
+        fun opt(t: IrType, override: IrType?) = TypeMapper.isOpt(t) || override != null
+        val opt = overridden.any { o -> opt(o.returnType, TypeMapper.optOverride(o)) || o.parameters.any { it.kind == IrParameterKind.Regular && opt(it.type, TypeMapper.optOverride(it)) } }
         val what = if (p != null) "property ${p.name}" else f.name.asString()
         val root = if (p != null) "property" else "member"
-        if (opt) return "override of $what, which the generic supertype declares with a `T?`: that is an rt.Opt[T] in Go, which an override for one type argument does not have " +
-            "(declare the $root with `T` and give the supertype a nullable type argument, `Source<Int?>`)"
+        fun lastVararg(g: IrSimpleFunction) = g.parameters.lastOrNull()?.varargElementType != null
+        // P-492: Kotlin lets a `vararg` override an `Array` parameter and the other way round
+        if (overridden.any { lastVararg(it) != lastVararg(f) }) return "override of $what, which has a `vararg` where the member it overrides has an `Array` parameter or the other way round: a Go variadic and a slice are two signatures " +
+            "(declare the parameter the same way in both)"
+        if (opt) {
+            val theirs = overridden.mapNotNull { o -> overriddenSignature(c, o)?.let { s -> s.params.map { it.type } to s.results.map { it.type } } }
+            if (theirs.distinct().size > 1) return "override of $what, which the supertypes of ${c.name} declare with different Go types (a `T?` is an rt.Opt[T] of the type argument, any other nullable type is not), " +
+                "and a Go method has one signature (declare the $root the same way in all of them)"
+            // the Kotlin types are the same: the `T?` of a nullable type parameter (`Source<A?>`, where an `A?` is an `rt.Opt[A]` itself), or one without a Go type (`Unit?`)
+            val same = overridden.any { o -> TypeMapper.supertypeArguments(c, o.parent as IrClass)?.let { args -> o.returnType.substitute(args) == f.returnType } == true }
+            if (same && (TypeMapper.isOpt(f.returnType) || f.parameters.any { TypeMapper.isOpt(it.type) })) return "override of $what, which the generic supertype declares with a `T?`: with a nullable type parameter as the type argument " +
+                "that is an rt.Opt of an rt.Opt in Go, and an `A?` of ${c.name} is an rt.Opt[A] (give the supertype `A` instead of `A?`: its `T?` is nullable already, ADR-0021)"
+            if (same) return "override of $what, which the generic supertype declares with a `T?`: that is an rt.Opt[T] in Go, which this type argument does not have (declare the $root with `T`)"
+        }
         return if (p != null) "override of $what with another Go type than the property it overrides (a covariant type; Go has no covariance)"
             else "override of $what with another Go signature than the member it overrides (a covariant result type; Go has no covariance)"
     }
@@ -2200,13 +2224,21 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // P-480: the `T?` of the member is the `rt.Opt[T]` of its own declaration, whatever the type argument is (`Source<Int>`: `rt.Opt[int]`, not `*int`)
         fun through(t: IrType): GoType? = if (TypeMapper.isOpt(t)) TypeMapper.typeArgument(TypeMapper.optBase(t).substitute(map))?.let { GoType.Named("rt", "Opt", listOf(it)) } else TypeMapper.map(t.substitute(map))
         // P-348: a `Segment?` of the member itself (no type parameter in it) is its `rt.Opt[Segment]`
-        val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, (if (TypeMapper.optParam(it)) host.declType(it, it) else through(it.type)) ?: return null) }
+        // P-487: a member that itself overrides a `T?` for a type argument has the `rt.Opt` of that argument
+        fun overriding(u: IrType?): GoType? = u?.let { TypeMapper.optOf(it.substitute(map)) }
+        val declared = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+        // P-492: a `vararg` that is the last parameter is a Go variadic of its element type, as [ClassHost.signature] has it
+        val variadic = declared.lastOrNull()?.varargElementType != null
+        val params = declared.map { prm ->
+            val elem = prm.varargElementType?.takeIf { prm === declared.last() }
+            Param(null, overriding(TypeMapper.optOverride(prm)) ?: (if (TypeMapper.optParam(prm)) host.declType(prm, prm) else through(elem ?: prm.type)) ?: return null)
+        }
         // P-349: the pair results of the member, seen through the supertype
         val pairs = gokotlin.backend.PairResults.of(o)?.let { gokotlin.backend.PairResults.componentTypes(o)?.map { t -> t.substitute(map) } ?: return null }?.let { host.pairResultParams(o, it) ?: return null }
         // P-374: the results `(X, bool)` of an `X?`, seen through the supertype
         val opts = if (gokotlin.backend.OptResults.of(o)) host.optResultParams(o, o.returnType.substitute(map).makeNotNull()) ?: return null else null
-        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, (if (TypeMapper.optReturn(o)) host.declType(o, o) else through(o.returnType)) ?: return null))
-        return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
+        val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else pairs ?: opts ?: listOf(Param(null, overriding(TypeMapper.optOverride(o)) ?: (if (TypeMapper.optReturn(o)) host.declType(o, o) else through(o.returnType)) ?: return null))
+        return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results, variadic)
     }
 
     /**
@@ -2535,6 +2567,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return !direct
     }
 
+    /** P-487: the field that the call [c] of a property's getter reads directly (the package variable of a companion's property too), null when it is the call of a Go method. */
+    fun fieldRead(c: IrCall): IrField? {
+        val getter = c.symbol.owner
+        val property = getter.correspondingPropertySymbol?.owner ?: return null
+        if (getter.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || c.arguments.getOrNull(0)?.type?.let(TypeMapper::isErased) == true) return null
+        return property.backingField?.takeIf { (property.parent as? IrClass)?.isCompanion == true || !accessorMethods(property, c.arguments[0]) }
+    }
+
     /** `x.f` for a get or set of the backing field (inside accessors, constructors and initialisers). */
     fun fieldTarget(e: IrFieldAccessExpression): GoExpr? {
         // the delegate of `I by b` is a field without a property (S3-16): `c.base_`
@@ -2797,7 +2837,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             // P-348: a `Segment?` parameter or result of the member is its `rt.Opt[Segment]` here too
             // P-374: the results `(X, bool)` of an `X?` result too, passed on as they are
             val opts = if (gokotlin.backend.OptResults.of(m.function)) host.optResultParams(m.function) ?: continue else null
-            val result = if (TypeMapper.isUnit(ret)) null else if (TypeMapper.optReturn(m.function)) host.declType(m.function, m.function) ?: continue else erasedResult(c, ret) ?: continue
+            val result = if (TypeMapper.isUnit(ret)) null else if (TypeMapper.optReturn(m.function) || TypeMapper.optOverride(m.function) != null) host.declType(m.function, m.function) ?: continue else erasedResult(c, ret) ?: continue
             val params = m.function.parameters.filter { it.kind == IrParameterKind.Regular }.mapIndexed { i, prm -> Param("p$i", host.declType(prm, prm) ?: return) }
             val sig = Signature(params, opts ?: listOfNotNull(result?.let { Param(null, it) }))
             methods += Method(m.name, sig)

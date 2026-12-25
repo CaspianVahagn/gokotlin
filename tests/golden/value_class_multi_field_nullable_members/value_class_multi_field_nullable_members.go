@@ -1021,7 +1021,7 @@ func main() {
 //line value_class_multi_field_nullable_members.kt:219:5
 	fmt.Println(rt.StrInt(_t31))
 	gn := NewGen[*Segment](nil)
-	fmt.Println(rt.ToString(gn.Opt()))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](gn.Opt().Value())))
 	shapes := []Shape{NewLine()}
 	fmt.Println(rt.ToString(rt.MakeOpt(shapes[0].Bounds())))
 	_t32 := t.Get(0)

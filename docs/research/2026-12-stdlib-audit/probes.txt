@@ -1,0 +1,968 @@
+# strings
+"abc".getOrNull(5)
+"abc".getOrNull(1)
+"abc".firstOrNull()
+"".firstOrNull()
+"abc".lastOrNull()
+"abc".first()
+"".first()
+"abc".last()
+"abc".single()
+"a".single()
+"abc".first { it > 'a' }
+"abc".firstOrNull { it > 'x' }
+"abc".elementAt(1)
+"abc".elementAtOrNull(9)
+"abc".getOrElse(9) { '?' }
+"abc"[1]
+"abc"[7]
+"abc".get(0)
+"a,b,c".split(",")
+"a,b,c".split(",", limit = 2)
+"a,b;c".split(",", ";")
+"a,b;c".split(',', ';')
+"a,b,c".split(',', limit = 2)
+"a1b2".split(Regex("[0-9]"))
+"aXbxc".split("x", ignoreCase = true)
+"a\nb\r\nc".lines()
+"a\nb".lineSequence().toList()
+"  ab ".trim()
+"  ab ".trimStart()
+"  ab ".trimEnd()
+"xxabxx".trim('x')
+"xxabxx".trimStart('x')
+"xxabxx".trimEnd('x')
+"xxabxx".trim { it == 'x' }
+"xxabxx".trimEnd { it == 'x' }
+"abc".startsWith("ab")
+"abc".startsWith('a')
+"ABC".startsWith("ab", ignoreCase = true)
+"abc".startsWith("b", 1)
+"abc".endsWith("bc")
+"abc".endsWith('c')
+"ABC".endsWith("bc", ignoreCase = true)
+"abc".contains("b")
+"abc".contains('b')
+"ABC".contains("b", ignoreCase = true)
+"abc".contains(Regex("b."))
+"b" in "abc"
+'b' in "abc"
+"abcabc".indexOf("c")
+"abcabc".indexOf("c", 3)
+"abcabc".indexOf('c')
+"abcabc".indexOf('c', 3)
+"ABC".indexOf("b", ignoreCase = true)
+"abcabc".lastIndexOf("c")
+"abcabc".lastIndexOf('b')
+"abcabc".indexOfFirst { it == 'c' }
+"abcabc".indexOfLast { it == 'c' }
+"abcabc".indexOfAny(charArrayOf('c', 'b'))
+"abcabc".indexOfAny(listOf("ca", "bc"))
+"abc".replace("b", "X")
+"abc".replace('b', 'X')
+"aBc".replace("b", "X", ignoreCase = true)
+"a1b22".replace(Regex("[0-9]+"), "#")
+"abab".replaceFirst("a", "X")
+"abab".replaceFirst('a', 'X')
+"hello".replaceFirstChar { it.uppercase() }
+"hello".replaceFirstChar { it.uppercaseChar() }
+"hello".replaceRange(1, 3, "XY")
+"hello".replaceRange(1..2, "XY")
+"hello".removeRange(1, 3)
+"hello".removeRange(1..2)
+"hello".replaceBefore("l", "X")
+"hello".replaceAfter("l", "X")
+"hello".replaceAfterLast("l", "X")
+"hello".replaceBeforeLast("l", "X")
+"hello".replaceIndent("  ")
+"hello".removePrefix("he")
+"hello".removeSuffix("lo")
+"(hello)".removeSurrounding("(", ")")
+"'hello'".removeSurrounding("'")
+"abc".uppercase()
+"ABC".lowercase()
+"abc".repeat(2)
+"abc".reversed()
+"abc".reversed().toString()
+"abc".padStart(5)
+"abc".padStart(5, '*')
+"abc".padEnd(5, '*')
+"abcdef".substring(2)
+"abcdef".substring(2, 4)
+"abcdef".substring(1..3)
+"abcdef".substring(4, 2)
+"abcdef".slice(1..3)
+"abcdef".slice(listOf(0, 2))
+"abcdef".subSequence(1, 3)
+"a.b.c".substringBefore(".")
+"a.b.c".substringAfter(".")
+"a.b.c".substringBeforeLast(".")
+"a.b.c".substringAfterLast('.')
+"abc".substringAfter("x", "none")
+"abcdef".take(2)
+"abcdef".takeLast(2)
+"abcdef".drop(2)
+"abcdef".dropLast(2)
+"abcdef".takeWhile { it < 'c' }
+"abcdef".dropWhile { it < 'c' }
+"abcdef".takeLastWhile { it > 'c' }
+"abcdef".dropLastWhile { it > 'c' }
+"abcdef".filter { it > 'c' }
+"abcdef".filterNot { it > 'c' }
+"abcdef".filterIndexed { i, _ -> i % 2 == 0 }
+"abc".map { it.code }
+"abc".map { it.uppercaseChar() }
+"abc".mapIndexed { i, c -> "$i$c" }
+"a1b2".mapNotNull { it.digitToIntOrNull() }
+"abc".flatMap { listOf(it, it) }
+"abc".forEachIndexed { i, c -> print("$i$c ") }
+"abc".any { it == 'b' }
+"abc".any()
+"abc".all { it.isLetter() }
+"abc".none { it == 'x' }
+"abca".count { it == 'a' }
+"abca".count()
+"abc".sumOf { it.code }
+"abc".fold("") { a, c -> c + a }
+"abc".foldIndexed(0) { i, a, c -> a + i * c.code }
+"abc".reduce { a, c -> if (a > c) a else c }
+"abc".maxOrNull()
+"abc".max()
+"abc".min()
+"abc".maxByOrNull { it.code }
+"abcdef".partition { it > 'c' }
+"abcdef".chunked(4)
+"abcdef".chunked(2) { it.toString() + "!" }
+"abcd".windowed(2)
+"abcd".windowed(3, 2, partialWindows = true)
+"abc".zip("xyz")
+"abc".zip("xyz") { a, b -> "$a$b" }
+"abcd".zipWithNext()
+"abc".withIndex().map { "${it.index}${it.value}" }
+"abca".groupBy { it }.size
+"abca".toSet().size
+"abca".toList()
+"abca".toMutableList()
+"abc".toCharArray().size
+"abc".toCharArray().concatToString()
+"abc".asSequence().toList()
+"abc".asIterable().toList()
+"abca".associateWith { it.code }.size
+"abca".associateBy { it }.size
+"abca".associate { it to 1 }.size
+"abca".groupingBy { it }.eachCount()['a']
+"abc".indices
+"abc".indices.toList()
+"abc".lastIndex
+"abc".length
+"".isEmpty()
+"a".isNotEmpty()
+" ".isBlank()
+" a".isNotBlank()
+"".ifEmpty { "x" }
+" ".ifBlank { "x" }
+(null as String?).isNullOrEmpty()
+(" " as String?).isNullOrBlank()
+(null as String?).orEmpty()
+"abc".equals("ABC", ignoreCase = true)
+"abc".equals("abc")
+"abc".compareTo("abd")
+"abc".compareTo("ABD", ignoreCase = true)
+"abc".hashCode()
+"abc".contentEquals("abc")
+"abc".commonPrefixWith("abd")
+"xbc".commonSuffixWith("abc")
+"abc".regionMatches(1, "xbc", 1, 2)
+"12".toInt()
+"-12".toInt()
+"+12".toInt()
+"1x".toInt()
+"99999999999999999999".toInt()
+"12".toIntOrNull()
+"ff".toInt(16)
+"ff".toIntOrNull(16)
+"12".toLong()
+"12".toLongOrNull()
+"1.5".toDouble()
+"1x".toDoubleOrNull()
+"1.5".toFloat()
+"1e3".toDouble()
+" 1.5 ".toDouble()
+"true".toBoolean()
+"TRUE".toBoolean()
+"yes".toBooleanStrictOrNull()
+"true".toBooleanStrict()
+"12".toByte()
+"300".toByteOrNull()
+"12".toShort()
+"12".toUInt()
+"abc".encodeToByteArray().size
+"abc".toByteArray().decodeToString()
+"abc".toByteArray(Charsets.UTF_8).size
+"%d-%s".format(3, "x")
+"%.2f".format(1.005)
+"%05d|%-5s|%5s".format(42, "ab", "cd")
+"%x".format(255)
+String.format("%d", 3)
+"  a\n  b".trimIndent()
+"|a\n  |b".trimMargin()
+"a\nb".prependIndent("> ")
+"abc".plus("d")
+"abc" + 1 + 'c' + 2.0 + null + true
+"abc".toRegex().matches("abc")
+Regex("a(b)c").find("xabcx")?.value
+Regex("a(b)c").find("xabcx")?.groupValues
+Regex("[0-9]+").findAll("a1b22").map { it.value }.toList()
+"abc".matches(Regex("a.c"))
+"abc".random() in "abc"
+"cab".toList().sorted()
+"cab".toCharArray().sorted().joinToString("")
+"abc".toCollection(mutableListOf()).size
+"abc".onEach { print(it) }
+"abcdef".elementAtOrElse(9) { 'z' }
+"a-b_c".split('-', '_')
+"abc".scan(0) { a, c -> a + c.code }
+"abc".runningFold("") { a, c -> a + c }
+"abc".find { it == 'b' }
+"abc".findLast { it < 'c' }
+"abc".last { it < 'c' }
+"abc".lastOrNull { it > 'x' }
+"abc".distinct()
+"abc".joinToString("-")
+"a b  c".split(" ").filter { it.isNotEmpty() }
+buildString { append("a"); append(1); append('c'); append(2.5); append(true); append(null as String?) }
+buildString { appendLine("a"); appendLine(); append("b") }
+buildString { append("abc"); insert(1, "X") }
+buildString { append("abc"); reverse() }
+buildString { append("abc"); deleteCharAt(1) }
+buildString { append("abcdef"); delete(1, 3) }
+buildString { append("abc"); setLength(1) }
+buildString { append("abc"); set(1, 'X') }
+buildString { append("abc"); this[1] = 'X' }
+buildString { append("abc"); setCharAt(1, 'Y') }
+buildString { append("a", "b", 1) }
+buildString { append("abc"); clear(); append("z") }
+buildString { append("abc"); replace(0, 1, "XX") }
+buildString { append("abcdef", 1, 3) }
+buildString { appendLine(42); appendLine(1.5); appendLine('c') }
+StringBuilder("abc").indexOf("c")
+StringBuilder("abc").length
+StringBuilder("abc")[1]
+StringBuilder("abc").isEmpty()
+StringBuilder("abc").toString().reversed()
+StringBuilder().append("x").append(1).toString()
+StringBuilder(16).append("x").toString()
+StringBuilder("abc").substring(1)
+StringBuilder("abc").contains("b")
+StringBuilder("abc").lastIndex
+StringBuilder("a").apply { appendRange("xyz", 1, 2) }.toString()
+String(charArrayOf('a', 'b'))
+# chars
+'a'.isLetter()
+'1'.isDigit()
+'a'.isLetterOrDigit()
+' '.isWhitespace()
+'A'.isUpperCase()
+'a'.isLowerCase()
+'a'.uppercaseChar()
+'a'.uppercase()
+'A'.lowercaseChar()
+'7'.digitToInt()
+'x'.digitToInt()
+'f'.digitToInt(16)
+7.digitToChar()
+'a' + 1
+'c' - 'a'
+'c' - 1
+'a'.code
+97.toChar()
+Char(97)
+'a'.toString()
+'a'..'e'
+('a'..'e').toList()
+('a'..'e').joinToString("")
+'c' in 'a'..'e'
+('a'..'e' step 2).toList()
+'a'.equals('A', ignoreCase = true)
+'a'.compareTo('b')
+'a'.isISOControl()
+'a'.titlecase()
+('a'..'c').map { it.uppercaseChar() }
+# lists
+listOf(3, 1, 2).sorted()
+listOf(3, 1, 2).sortedDescending()
+listOf("bb", "a").sortedBy { it.length }
+listOf("bb", "a").sortedByDescending { it.length }
+listOf(3, 1, 2).sortedWith(compareBy { -it })
+listOf(3, 1, 2).sortedWith(naturalOrder())
+listOf(3, 1, 2).sortedWith(reverseOrder())
+listOf(3, 1, 2).sortedWith(compareByDescending<Int> { it }.thenBy { it })
+listOf("b", null, "a").sortedWith(nullsFirst())
+listOf("b", null, "a").sortedWith(nullsLast(naturalOrder()))
+listOf("b", "A").sortedWith(String.CASE_INSENSITIVE_ORDER)
+listOf(1 to "a", 2 to null).sortedBy { it.second }
+listOf(1, 2, 3).reversed()
+listOf(1, 2, 3).asReversed()
+listOf(1, 2, 3).shuffled().size
+listOf(1, 2, 3).random() > 0
+emptyList<Int>().randomOrNull()
+listOf(1, 2, 3).first()
+listOf(1, 2, 3).first { it > 1 }
+emptyList<Int>().first()
+listOf(1).first { it > 1 }
+emptyList<Int>().firstOrNull()
+listOf(1, 2).firstOrNull { it > 5 }
+listOf(1, 2, 3).last()
+listOf(1, 2, 3).last { it < 3 }
+emptyList<Int>().last()
+emptyList<Int>().lastOrNull()
+listOf(1, 2).lastOrNull { it < 2 }
+listOf(1).single()
+listOf(1, 2).single()
+listOf(1, 2).single { it > 1 }
+listOf(1, 2).singleOrNull()
+listOf(1).singleOrNull()
+listOf(1, 2).singleOrNull { it > 1 }
+listOf(1, 2, 3).elementAt(1)
+listOf(1, 2, 3).elementAt(9)
+listOf(1, 2, 3).elementAtOrNull(9)
+listOf(1, 2, 3).elementAtOrElse(9) { -1 }
+listOf(1, 2, 3).getOrNull(9)
+listOf(1, 2, 3).getOrElse(9) { it }
+listOf(1, 2, 3)[5]
+listOf(1, 2, 3).find { it > 1 }
+listOf(1, 2, 3).findLast { it > 1 }
+listOf(1, 2, 3).firstNotNullOf { if (it > 1) "x$it" else null }
+listOf(1, 2, 3).firstNotNullOfOrNull { if (it > 5) "x$it" else null }
+listOf(1, 2, 1).indexOf(1)
+listOf(1, 2, 1).lastIndexOf(1)
+listOf(1, 2, 1).indexOfFirst { it == 2 }
+listOf(1, 2, 1).indexOfLast { it == 1 }
+listOf(1, 2, 3).indices.toList()
+listOf(1, 2, 3).lastIndex
+listOf(1, 2, 3).contains(2)
+listOf(1, 2, 3).containsAll(listOf(1, 2))
+2 in listOf(1, 2)
+listOf(1, 2, 3).isEmpty()
+listOf(1).isNotEmpty()
+(null as List<Int>?).isNullOrEmpty()
+(null as List<Int>?).orEmpty()
+emptyList<Int>().ifEmpty { listOf(9) }
+listOf(1, 2, 3).map { it * 2 }
+listOf(1, 2, 3).mapIndexed { i, x -> i * x }
+listOf(1, 2, 3).mapNotNull { if (it > 1) it else null }
+listOf(1, 2, 3).mapIndexedNotNull { i, x -> if (i > 0) x else null }
+listOf(1, 2).flatMap { listOf(it, it * 10) }
+listOf(1, 2).flatMapIndexed { i, x -> listOf(i, x) }
+listOf(listOf(1), listOf(2, 3)).flatten()
+listOf(1, 2, 3).filter { it > 1 }
+listOf(1, 2, 3).filterNot { it > 1 }
+listOf(1, 2, 3).filterIndexed { i, _ -> i != 1 }
+listOf(1, null, 3).filterNotNull()
+listOf<Any>(1, "a", 2).filterIsInstance<Int>()
+listOf<Any>(1, "a", 2).filterIsInstance<String>()
+listOf(1, 2, 3, 4).partition { it % 2 == 0 }
+listOf(1, 2, 3).take(2)
+listOf(1, 2, 3).takeLast(2)
+listOf(1, 2, 3).drop(1)
+listOf(1, 2, 3).dropLast(1)
+listOf(1, 2, 3).takeWhile { it < 3 }
+listOf(1, 2, 3).dropWhile { it < 3 }
+listOf(1, 2, 3).takeLastWhile { it > 1 }
+listOf(1, 2, 3).dropLastWhile { it > 1 }
+listOf(1, 2, 3).slice(0..1)
+listOf(1, 2, 3).slice(listOf(2, 0))
+listOf(1, 2, 3).subList(1, 3)
+listOf(1, 2, 2).distinct()
+listOf("a", "bb", "c").distinctBy { it.length }
+listOf(1, 2, 3).chunked(2)
+listOf(1, 2, 3).chunked(2) { it.sum() }
+listOf(1, 2, 3).windowed(2)
+listOf(1, 2, 3).windowed(2, 2, true)
+listOf(1, 2, 3).windowed(2) { it.sum() }
+listOf(1, 2).zip(listOf("a", "b", "c"))
+listOf(1, 2).zip(listOf(3, 4)) { a, b -> a * b }
+listOf(1, 2, 3).zipWithNext()
+listOf(1, 2, 3).zipWithNext { a, b -> b - a }
+listOf(1 to "a", 2 to "b").unzip()
+listOf(1, 2, 3).withIndex().map { it.index + it.value }
+listOf(1, 2, 3).withIndex().toList()
+listOf(1, 2, 3).sum()
+listOf(1.5, 2.5).sum()
+listOf(1, 2, 3).sumOf { it * 2 }
+listOf(1, 2, 3).sumOf { it * 0.5 }
+listOf(1, 2, 3).sumOf { it.toLong() }
+listOf(1, 2, 4).average()
+emptyList<Int>().average()
+listOf(1, 2, 3).max()
+listOf(1, 2, 3).min()
+emptyList<Int>().max()
+listOf(1, 2, 3).maxOrNull()
+emptyList<Int>().minOrNull()
+listOf("a", "bb").maxBy { it.length }
+listOf("a", "bb").minByOrNull { it.length }
+listOf("a", "bb").maxOf { it.length }
+listOf("a", "bb").minOfOrNull { it.length }
+listOf("a", "bb").maxWith(compareBy { it.length })
+listOf("a", "bb").maxWithOrNull(compareBy { it.length })
+listOf("a", "bb").maxOfWith(naturalOrder()) { it }
+listOf(1, 2, 3).fold(10) { a, x -> a + x }
+listOf(1, 2, 3).foldRight(10) { x, a -> a - x }
+listOf(1, 2, 3).foldIndexed(0) { i, a, x -> a + i * x }
+listOf(1, 2, 3).reduce { a, x -> a * x }
+emptyList<Int>().reduce { a, x -> a * x }
+listOf(1, 2, 3).reduceOrNull { a, x -> a * x }
+listOf(1, 2, 3).reduceRight { x, a -> a - x }
+listOf(1, 2, 3).reduceIndexed { i, a, x -> a + i * x }
+listOf(1, 2, 3).scan(0) { a, x -> a + x }
+listOf(1, 2, 3).runningFold(0) { a, x -> a + x }
+listOf(1, 2, 3).runningReduce { a, x -> a + x }
+listOf(1, 2, 3).any { it > 2 }
+listOf(1).any()
+listOf(1, 2, 3).all { it > 0 }
+listOf(1, 2, 3).none { it > 5 }
+emptyList<Int>().none()
+listOf(1, 2, 3).count()
+listOf(1, 2, 3).count { it > 1 }
+listOf(1, 2, 3).size
+listOf(1, 2, 3).groupBy { it % 2 }[1]
+listOf(1, 2, 3).groupBy({ it % 2 }, { "v$it" })[1]
+listOf(1, 2, 3).groupingBy { it % 2 }.eachCount()[1]
+listOf(1, 2, 3).groupingBy { it % 2 }.fold(0) { a, x -> a + x }[1]
+listOf(1, 2, 3).groupingBy { it % 2 }.reduce { _, a, x -> a + x }[1]
+listOf(1, 2).associate { it to "v$it" }[2]
+listOf(1, 2).associateBy { "k$it" }["k1"]
+listOf(1, 2).associateBy({ "k$it" }, { it * 2 })["k2"]
+listOf(1, 2).associateWith { it * 2 }[2]
+listOf(1 to "a").toMap()[1]
+listOf(1, 2, 3).joinToString()
+listOf(1, 2, 3).joinToString("-", "<", ">", 2, "...") { "n$it" }
+listOf(1, 2, 3).joinTo(StringBuilder(), "+").toString()
+listOf(1, 2) + 3
+listOf(1, 2) + listOf(3)
+listOf(1, 2, 1) - 1
+listOf(1, 2, 1) - listOf(1)
+listOf(1, 2).plusElement(3)
+listOf(1, 2).minusElement(1)
+listOf(1, 2, 3).toMutableList()
+listOf(1, 2, 2).toSet().size
+listOf(1, 2).toIntArray().size
+listOf(1, 2).toTypedArray().size
+listOf(1L, 2L).toLongArray().size
+listOf('a', 'b').toCharArray().size
+listOf(1.0).toDoubleArray().size
+listOf(true).toBooleanArray().size
+listOf(1, 2).toHashSet().size
+listOf(1, 2).toCollection(mutableListOf(0))
+listOf(1, 2).asSequence().map { it + 1 }.toList()
+listOf(1, 2).asIterable().toList()
+listOf(1, 2).union(listOf(2, 3)).size
+listOf(1, 2).intersect(listOf(2, 3)).size
+listOf(1, 2).subtract(listOf(2, 3)).size
+listOf(1, 2) == listOf(1, 2)
+listOf(1, 2).hashCode()
+listOf(1, 2).toString()
+listOf(1, 2).component1()
+listOf(1, 2).let { (a, b) -> a + b }
+listOf(1, 2, 3).onEach { print(it) }
+listOf(1, 2, 3).onEachIndexed { i, _ -> print(i) }
+listOf(1, 2, 3).forEachIndexed { i, x -> print(i + x) }
+listOf(1, 2, 3).binarySearch(2)
+listOf(1, 2, 3).binarySearch(9)
+listOf(1, 2, 3).binarySearchBy(2) { it }
+listOf(1, 2, 3).iterator().next()
+listOf(1, 2, 3).listIterator().next()
+listOf(1, 2, 3).listIterator(3).previous()
+listOf(1, null).requireNoNulls()
+listOf(3, 1).mapTo(mutableListOf(0)) { it }
+listOf(3, 1).filterTo(mutableListOf(0)) { it > 1 }
+listOf(1, 2, 3).sumOf { it.toUInt() }
+List(3) { it * it }
+MutableList(2) { "x" }
+listOfNotNull(1, null, 2)
+listOfNotNull(null as Int?)
+buildList { add(1); addAll(listOf(2, 3)) }
+List(2) { List(2) { 0 } }
+arrayListOf(1, 2)
+ArrayList<Int>().apply { add(1) }
+ArrayList(listOf(1, 2))
+# mutable lists
+mutableListOf(1, 2).apply { add(3) }
+mutableListOf(1, 2).apply { add(0, 9) }
+mutableListOf(1, 2).apply { add(7, 9) }
+mutableListOf(1, 2).add(3)
+mutableListOf(1, 2).apply { addAll(listOf(3, 4)) }
+mutableListOf(1, 2).apply { addAll(1, listOf(3, 4)) }
+mutableListOf(1, 2).apply { addAll(arrayOf(3)) }
+mutableListOf(1, 2).apply { addAll(sequenceOf(3)) }
+mutableListOf(1, 2, 1).apply { remove(1) }
+mutableListOf(1, 2).remove(9)
+mutableListOf(1, 2).removeAt(0)
+mutableListOf(1, 2).removeAt(5)
+mutableListOf(1, 2).removeFirst()
+mutableListOf<Int>().removeFirst()
+mutableListOf(1, 2).removeLast()
+mutableListOf<Int>().removeFirstOrNull()
+mutableListOf(1, 2).removeLastOrNull()
+mutableListOf(1, 2, 3).apply { removeAll { it > 1 } }
+mutableListOf(1, 2, 3).removeAll(listOf(1))
+mutableListOf(1, 2, 3).apply { retainAll { it > 1 } }
+mutableListOf(1, 2, 3).apply { removeIf { it > 1 } }
+mutableListOf(1, 2, 3).apply { clear() }
+mutableListOf(1, 2, 3).apply { this[1] = 9 }
+mutableListOf(1, 2, 3).set(1, 9)
+mutableListOf(1, 2, 3).apply { this[7] = 9 }
+mutableListOf(3, 1, 2).apply { sort() }
+mutableListOf(3, 1, 2).apply { sortDescending() }
+mutableListOf(3, 1, 2).apply { sortBy { -it } }
+mutableListOf(3, 1, 2).apply { sortByDescending { it } }
+mutableListOf(3, 1, 2).apply { sortWith(compareBy { it }) }
+mutableListOf(3, 1, 2).apply { reverse() }
+mutableListOf(3, 1, 2).apply { shuffle() }.size
+mutableListOf(3, 1, 2).apply { fill(0) }
+mutableListOf(3, 1, 2).apply { replaceAll { it + 1 } }
+mutableListOf(1, 2, 3, 4).apply { subList(1, 3).clear() }
+mutableListOf(1, 2, 3, 4).apply { this += 5; this -= 1 }
+mutableListOf(1, 2, 3).asReversed()
+mutableListOf(1, 2, 3).apply { val i = iterator(); while (i.hasNext()) if (i.next() == 2) i.remove() }
+mutableListOf(1, 2, 3).apply { val i = listIterator(); while (i.hasNext()) { val x = i.next(); i.set(x * 2) } }
+mutableListOf(1, 2, 3).apply { for (x in this) if (x == 2) add(9) }
+mutableListOf(1, 2, 3).toList()
+ArrayDeque(listOf(1, 2)).apply { addFirst(0); addLast(3) }
+ArrayDeque(listOf(1, 2)).removeFirst()
+ArrayDeque<Int>().removeLastOrNull()
+ArrayDeque(listOf(1, 2)).first()
+ArrayDeque(listOf(1, 2))[1]
+# maps
+mapOf(1 to "a", 2 to "b")[1]
+mapOf(1 to "a").getValue(1)
+mapOf(1 to "a").getValue(2)
+mapOf(1 to "a").getOrDefault(2, "z")
+mapOf(1 to "a").getOrElse(2) { "z" }
+mapOf(1 to "a").containsKey(1)
+mapOf(1 to "a").containsValue("a")
+1 in mapOf(1 to "a")
+mapOf(1 to "a").keys
+mapOf(1 to "a").values
+mapOf(1 to "a").values.toList()
+mapOf(1 to "a").entries
+mapOf(1 to "a").entries.first().key
+mapOf(1 to "a").entries.map { it.key }
+mapOf(1 to "a").entries.map { (k, v) -> "$k$v" }
+mapOf(3 to "a", 1 to "b", 2 to "c").toString()
+mapOf(3 to "a", 1 to "b", 2 to "c").keys.toList()
+mapOf("z" to 1, "a" to 2, "m" to 3).map { it.key }
+linkedMapOf("z" to 1, "a" to 2).keys.first()
+listOf("z", "a", "m").associateWith { it.length }.keys.joinToString()
+listOf("z", "a", "m").groupBy { it }.keys.joinToString()
+mapOf(1 to "a").map { (k, v) -> "$k$v" }
+mapOf(1 to "a").mapValues { it.value + "!" }
+mapOf(1 to "a").mapKeys { it.key + 1 }
+mapOf(1 to "a").filter { it.key > 1 }
+mapOf(1 to "a").filterKeys { it > 0 }
+mapOf(1 to "a").filterValues { it == "a" }
+mapOf(1 to "a").filterNot { it.key > 1 }
+mapOf(1 to null, 2 to "a").mapNotNull { it.value }
+mapOf(1 to "a").flatMap { listOf(it.key, it.key) }
+mapOf(1 to "a").any { it.key == 1 }
+mapOf(1 to "a").all { it.key == 1 }
+mapOf(1 to "a").none { it.key == 1 }
+mapOf(1 to "a").count { it.key == 1 }
+mapOf(1 to "a").toList()
+mapOf(1 to "a") + (2 to "b")
+mapOf(1 to "a") + mapOf(1 to "z")
+mapOf(1 to "a", 2 to "b") - 1
+mapOf(1 to "a", 2 to "b") - listOf(1)
+mapOf(1 to 5, 2 to 9).maxByOrNull { it.value }?.key
+mapOf(1 to 5, 2 to 9).maxBy { it.value }.key
+mapOf(1 to 5, 2 to 9).minOf { it.value }
+mapOf(1 to 5, 2 to 9).sumOf { it.value }
+mapOf(1 to 5, 2 to 9).entries.sortedByDescending { it.value }.map { it.key }
+mapOf(2 to 5, 1 to 9).toSortedMap().keys.first()
+sortedMapOf(2 to 5, 1 to 9).firstKey()
+mapOf(1 to 5).size
+mapOf(1 to 5).isEmpty()
+mapOf(1 to 5).isNotEmpty()
+(null as Map<Int, Int>?).orEmpty()
+mapOf(1 to 5) == mapOf(1 to 5)
+mapOf(1 to 5).hashCode()
+mapOf(1 to 5).toMutableMap()
+emptyMap<Int, Int>().ifEmpty { mapOf(1 to 1) }
+mapOf(1 to 5).asSequence().map { it.key }.toList()
+mapOf(1 to 5).onEach { print(it.key) }.size
+mapOf(1 to 5).firstNotNullOfOrNull { it.value }
+buildMap { put(1, "a"); putAll(mapOf(2 to "b")) }.size
+mutableMapOf(1 to "a").apply { put(2, "b") }.size
+mutableMapOf(1 to "a").put(1, "b")
+mutableMapOf(1 to "a").remove(1)
+mutableMapOf(1 to "a").putIfAbsent(1, "z")
+mutableMapOf(1 to "a").getOrPut(2) { "n" }
+mutableMapOf(1 to 1).apply { merge(1, 5) { a, b -> a + b } }
+mutableMapOf(1 to 1).apply { compute(1) { _, v -> (v ?: 0) + 1 } }
+mutableMapOf(1 to 1).computeIfAbsent(2) { 7 }
+mutableMapOf(1 to 1).computeIfPresent(1) { _, v -> v + 7 }
+mutableMapOf(1 to 1).apply { this[1] = 4 }
+mutableMapOf(1 to 1).apply { this += 2 to 2; this -= 1 }
+mutableMapOf(1 to 1).apply { putAll(listOf(2 to 2)) }.size
+mutableMapOf(1 to 1, 2 to 2).apply { keys.removeAll { it > 1 } }
+mutableMapOf(1 to 1, 2 to 2).apply { values.removeAll { it > 1 } }
+mutableMapOf(1 to 1, 2 to 2).apply { entries.removeAll { it.value > 1 } }
+mutableMapOf(1 to 1, 2 to 2).apply { entries.removeIf { it.value > 1 } }
+mutableMapOf(1 to 1).apply { for (e in entries) e.setValue(9) }
+mutableMapOf(1 to 1).apply { replaceAll { _, v -> v + 1 } }
+mutableMapOf(1 to 1).apply { clear() }
+mapOf(1 to 1).forEach { (k, v) -> print("$k$v") }
+hashMapOf(1 to 2)[1]
+HashMap<Int, Int>().size
+LinkedHashMap<Int, Int>().size
+mutableMapOf(1 to 1).withDefault { 0 }.getValue(5)
+mutableMapOf<String, MutableList<Int>>().apply { getOrPut("a") { mutableListOf() }.add(1) }
+listOf("b" to 1, "a" to 2).toMap().toList()
+mapOf("b" to 1, "a" to 2).toList().sortedBy { it.first }
+mapOf("b" to 1).entries.associate { it.value to it.key }
+mapOf("b" to 1).entries.joinToString { "${it.key}=${it.value}" }
+mapOf("b" to 1).entries.joinToString()
+# sets
+setOf(3, 1, 2, 1).size
+setOf(3, 1, 2).toList()
+setOf(3, 1, 2)
+setOf("z", "a").first()
+linkedSetOf(3, 1).first()
+hashSetOf(1).size
+sortedSetOf(3, 1).first()
+setOf(3, 1).toSortedSet().first()
+setOf(1, 2) + 3 == setOf(1, 2, 3)
+setOf(1, 2) - 1
+setOf(1, 2) union setOf(3)
+setOf(1, 2) intersect setOf(2)
+setOf(1, 2) subtract setOf(2)
+1 in setOf(1)
+setOf(1, 2).containsAll(setOf(1))
+setOf(1, 2).map { it * 2 }.sum()
+setOf(1, 2).filter { it > 1 }
+setOf(1, 2).sorted()
+setOf(1, 2).sortedDescending()
+setOf(2, 1).joinToString()
+setOf(1, 2).sumOf { it }
+setOf(1, 2).max()
+setOf(1, 2).any { it > 1 }
+setOf(1, 2).toMutableSet().add(1)
+mutableSetOf(1, 2).remove(1)
+mutableSetOf(1, 2).addAll(listOf(3))
+mutableSetOf(1, 2).removeAll(setOf(1))
+mutableSetOf(1, 2).retainAll(setOf(1))
+mutableSetOf(1, 2).apply { removeAll { it == 1 } }
+mutableSetOf(1, 2).apply { clear() }
+mutableSetOf(1).apply { this += 2 }.size
+buildSet { add(1); add(1) }
+HashSet<Int>().size
+LinkedHashSet<Int>().size
+emptySet<Int>()
+setOfNotNull(1, null)
+setOf(1) == setOf(1)
+setOf(1, 2).hashCode()
+setOf(1, 2).groupBy { it % 2 }.size
+setOf(1, 2).partition { it > 1 }
+setOf(1, 2).associateWith { it }.size
+setOf(1).single()
+setOf(1, 2).elementAt(1)
+setOf(1, 2).indexOf(2)
+setOf(1, 2).fold(0) { a, x -> a + x }
+setOf(1, 2).find { it > 1 }
+setOf(1, 2).flatMap { listOf(it) }
+setOf(1, 2).toIntArray().size
+setOf(1, 2).chunked(1)
+setOf(1, 2).zip(listOf(3, 4))
+setOf(1, 2).withIndex().count()
+# sequences
+sequenceOf(1, 2, 3).map { it * 2 }.toList()
+sequenceOf(1, 2, 3).filter { it > 1 }.sum()
+generateSequence(1) { it * 2 }.take(5).toList()
+generateSequence(1) { if (it < 9) it * 2 else null }.toList()
+sequence { yield(1); yieldAll(listOf(2, 3)) }.toList()
+iterator { yield(1) }.next()
+sequenceOf(1, 2).plus(3).toList()
+sequenceOf(3, 1, 2).sorted().toList()
+sequenceOf(3, 1, 2).sortedBy { -it }.toList()
+sequenceOf(1, 2, 2).distinct().toList()
+sequenceOf(1, 2, 3).takeWhile { it < 3 }.toList()
+sequenceOf(1, 2, 3).dropWhile { it < 3 }.toList()
+sequenceOf(1, 2, 3).drop(1).toList()
+sequenceOf(1, 2, 3).chunked(2).toList()
+sequenceOf(1, 2, 3).windowed(2).toList()
+sequenceOf(1, 2, 3).zipWithNext().toList()
+sequenceOf(1, 2).zip(sequenceOf("a", "b")).toList()
+sequenceOf(1, 2).flatMap { sequenceOf(it, it) }.toList()
+sequenceOf(1, 2).flatMap { listOf(it, it) }.toList()
+sequenceOf(1, 2).mapIndexed { i, x -> i + x }.toList()
+sequenceOf(1, null).filterNotNull().toList()
+sequenceOf(1, 2).mapNotNull { if (it > 1) it else null }.toList()
+sequenceOf(1, 2).withIndex().map { it.index }.toList()
+sequenceOf(1, 2).onEach { print(it) }.count()
+sequenceOf(1, 2).joinToString()
+sequenceOf(1, 2).first()
+sequenceOf(1, 2).last()
+sequenceOf(1, 2).firstOrNull { it > 5 }
+sequenceOf(1, 2).groupBy { it % 2 }.size
+sequenceOf(1, 2).associateWith { it }.size
+sequenceOf(1, 2).toSet().size
+sequenceOf(1, 2).fold(0) { a, x -> a + x }
+sequenceOf(1, 2).reduce { a, x -> a + x }
+sequenceOf(1, 2).scan(0) { a, x -> a + x }.toList()
+sequenceOf(1, 2).maxOrNull()
+sequenceOf(1, 2).any { it > 1 }
+sequenceOf(1, 2).partition { it > 1 }
+sequenceOf(1, 2).elementAt(1)
+sequenceOf(1, 2).contains(2)
+sequenceOf(sequenceOf(1), sequenceOf(2)).flatten().toList()
+emptySequence<Int>().toList()
+(1..3).asSequence().map { it }.toList()
+# ranges
+(1..5).toList()
+(1..5 step 2).toList()
+(5 downTo 1).toList()
+(5 downTo 1 step 2).toList()
+(1 until 5).toList()
+(1..<5).toList()
+(1..5).sum()
+(1..5).sumOf { it * it }
+(1..5).map { it * it }
+(1..5).filter { it > 2 }
+(1..5).reversed().toList()
+(1..5).random() in 1..5
+(1..5).average()
+(1..5).count()
+(1..5).count { it > 1 }
+(1..5).first
+(1..5).last
+(1..5).first()
+(1..5).last()
+(1..5).isEmpty()
+(5..1).isEmpty()
+(1..5).contains(3)
+(1..5).joinToString("")
+(1..5).chunked(2)
+(1..5).windowed(2)
+(1..5).fold(1) { a, x -> a * x }
+(1..5).reduce { a, x -> a * x }
+(1..5).any { it > 4 }
+(1..5).all { it > 4 }
+(1..5).none { it > 5 }
+(1..5).find { it > 2 }
+(1..5).firstOrNull { it > 9 }
+(1..5).associateWith { it }.size
+(1..5).groupBy { it % 2 }.size
+(1..5).flatMap { listOf(it) }
+(1..5).zip(2..6)
+(1..5).take(2)
+(1..5).drop(2)
+(1..5).toSet().size
+(1..5).withIndex().count()
+(1..5).partition { it > 2 }
+(1..5).max()
+(1..5).maxOf { -it }
+(1..5).forEach { print(it) }
+(1..5).toString()
+(1..5) == (1..5)
+(1L..3L).toList()
+(1.0..2.0).contains(1.5)
+1.5 in 1.0..2.0
+"b" in "a".."c"
+3.coerceIn(1..2)
+(1..5).shuffled().size
+(1..5).sortedDescending()
+(1..5).mapIndexed { i, x -> i * x }
+(1..5).mapNotNull { if (it > 3) it else null }
+(1..5).toMutableList()
+(1..3).toList().toTypedArray().size
+IntRange(1, 3).toList()
+# numbers
+5.coerceAtLeast(7)
+5.coerceAtMost(3)
+7 / 2
+-7 / 2
+-7 % 3
+(-7).mod(3)
+(-7).floorDiv(2)
+7.0 / 2
+1 / 0
+1.0 / 0
+5.toString(2)
+255.toString(16)
+5.toDouble()
+5.9.toInt()
+(-5.9).toInt()
+Double.NaN.toInt()
+1e30.toInt()
+5.7f.toInt()
+3.14159.toString()
+100.0.toString()
+1e10.toString()
+1e-5.toString()
+1.0E7
+0.1 + 0.2
+1.0f
+1.1f.toDouble()
+5.5.roundToInt()
+(-5.5).roundToInt()
+2.5.roundToLong()
+kotlin.math.round(2.5)
+kotlin.math.floor(-2.5)
+kotlin.math.ceil(2.1)
+kotlin.math.truncate(-2.5)
+kotlin.math.abs(-5)
+(-5).absoluteValue
+(-5).sign
+kotlin.math.sqrt(16.0)
+2.0.pow(10)
+2.0.pow(0.5)
+kotlin.math.max(1, 2)
+kotlin.math.min(1.5, 2.5)
+maxOf(1, 2, 3)
+minOf(3, 2, 1)
+maxOf("a", "b")
+minOf(1.5, 2.5)
+kotlin.math.hypot(3.0, 4.0)
+kotlin.math.ln(1.0)
+kotlin.math.log10(1000.0)
+kotlin.math.log2(8.0)
+kotlin.math.log(8.0, 2.0)
+kotlin.math.exp(0.0)
+kotlin.math.atan2(1.0, 1.0)
+kotlin.math.cbrt(27.0)
+Int.MAX_VALUE.toString().length > 5
+Double.MAX_VALUE
+Double.MIN_VALUE
+Double.POSITIVE_INFINITY
+1.0.isNaN()
+(1.0 / 0).isInfinite()
+1.0.isFinite()
+5.countOneBits()
+8.countTrailingZeroBits()
+8L.countLeadingZeroBits()
+5.takeHighestOneBit()
+5 shl 2
+-8 shr 1
+5 and 3
+5 or 3
+5 xor 3
+5.inv()
+5.compareTo(3)
+5.equals(5)
+5.hashCode()
+5.rangeTo(7).toList()
+5.0 == 5.0
+5.toUInt()
+5u + 3u
+(-1).toByte().toUByte()
+200.toByte()
+70000.toShort()
+'a'.code.toByte()
+0xFF
+0b101
+1_000_000
+5.plus(3)
+5.unaryMinus()
+5.toLong() + 1
+1.5.compareTo(2.5)
+kotlin.random.Random.nextInt(5) < 5
+kotlin.random.Random(1).nextInt(1, 2)
+# misc
+Pair(1, "a")
+1 to 2 to 3
+Triple(1, 2, 3).toList()
+(1 to 2).toList()
+(1 to 2).copy(second = 5)
+runCatching { 1 / 0 }.isFailure
+runCatching { "x".toInt() }.exceptionOrNull()?.message
+runCatching { 5 }.getOrThrow()
+runCatching { 5 }.map { it + 1 }.getOrDefault(0)
+runCatching { error("x") }.recover { 7 }.getOrNull()
+runCatching { 5 }.fold({ "ok$it" }, { "no" })
+5.let { it + 1 }
+5.takeIf { it > 9 }
+5.takeUnless { it > 9 }
+5.also { print(it) }
+5.run { this + 1 }
+with(5) { this + 1 }
+repeat(2) { print(it) }
+requireNotNull(null as Int?) { "nn" }
+require(false) { "msg" }
+check(false) { "msg" }
+error("boom")
+TODO("later")
+checkNotNull(null as Int?)
+arrayOf(1, 2, 3).toList()
+arrayOf(1, 2, 3).contentToString()
+arrayOf(1, 2, 3).size
+arrayOf(3, 1, 2).sorted()
+arrayOf(3, 1, 2).sortedArray().toList()
+arrayOf(3, 1, 2).apply { sort() }.toList()
+arrayOf(1, 2, 3).map { it + 1 }
+arrayOf(1, 2, 3).filter { it > 1 }
+arrayOf(1, 2, 3).sum()
+arrayOf(1, 2, 3).indexOf(2)
+arrayOf(1, 2, 3).joinToString()
+arrayOf(1, 2, 3).reversed()
+arrayOf(1, 2, 3).withIndex().count()
+arrayOf(1, 2) + 3
+arrayOf(1, 2).contentEquals(arrayOf(1, 2))
+arrayOf(1, 2, 3).copyOf(2).toList()
+arrayOf(1, 2, 3).copyOfRange(1, 3).toList()
+arrayOf(1, 2, 3).sliceArray(0..1).toList()
+arrayOf(1, 2, 3).first { it > 1 }
+arrayOf(1, 2, 3).any { it > 1 }
+arrayOf(1, 2, 3).fold(0) { a, x -> a + x }
+arrayOf("a", "b").associateWith { it }.size
+arrayOfNulls<Int>(2).toList()
+Array(3) { it }.toList()
+emptyArray<Int>().size
+intArrayOf(3, 1, 2).sorted()
+intArrayOf(3, 1, 2).apply { sort() }.toList()
+intArrayOf(3, 1, 2).sortedArray().toList()
+intArrayOf(3, 1, 2).sortedDescending()
+intArrayOf(3, 1, 2).map { it + 1 }
+intArrayOf(3, 1, 2).filter { it > 1 }
+intArrayOf(3, 1, 2).sum()
+intArrayOf(3, 1, 2).max()
+intArrayOf(3, 1, 2).maxOrNull()
+intArrayOf(3, 1, 2).average()
+intArrayOf(3, 1, 2).contentToString()
+intArrayOf(3, 1, 2).toList()
+intArrayOf(3, 1, 2).indexOf(1)
+intArrayOf(3, 1, 2).contains(1)
+intArrayOf(3, 1, 2).any { it > 2 }
+intArrayOf(3, 1, 2).all { it > 2 }
+intArrayOf(3, 1, 2).count { it > 2 }
+intArrayOf(3, 1, 2).sumOf { it * 2 }
+intArrayOf(3, 1, 2).forEachIndexed { i, x -> print(i + x) }
+intArrayOf(3, 1, 2).reversed()
+intArrayOf(3, 1, 2).reversedArray().toList()
+intArrayOf(3, 1, 2).fold(0) { a, x -> a + x }
+intArrayOf(3, 1, 2).reduce { a, x -> a + x }
+intArrayOf(3, 1, 2).copyOf().size
+intArrayOf(3, 1, 2).copyOf(5).toList()
+intArrayOf(3, 1, 2).slice(0..1)
+intArrayOf(3, 1, 2).indices.toList()
+intArrayOf(3, 1, 2).lastIndex
+intArrayOf(3, 1, 2).toSet().size
+intArrayOf(3, 1, 2).withIndex().count()
+intArrayOf(3, 1, 2).zip(intArrayOf(1, 2, 3))
+intArrayOf(3, 1, 2).apply { fill(0) }.toList()
+intArrayOf(3, 1, 2).binarySearch(1) >= 0
+intArrayOf(1) + 2
+intArrayOf(1, 2).contentEquals(intArrayOf(1, 2))
+intArrayOf(3, 1, 2).joinToString()
+intArrayOf(3, 1, 2).getOrNull(9)
+intArrayOf(3, 1, 2).firstOrNull { it > 5 }
+intArrayOf(3, 1, 2).minOrNull()
+intArrayOf(3, 1, 2).mapIndexed { i, x -> i * x }
+intArrayOf(3, 1, 2).groupBy { it % 2 }.size
+intArrayOf(3, 1, 2).toTypedArray().size
+intArrayOf(3, 1, 2)[7]
+byteArrayOf(1, 2).toList()
+charArrayOf('b', 'a').sorted()
+doubleArrayOf(1.5, 2.5).sum()
+doubleArrayOf(1.5, 2.5).average()
+Array(2) { IntArray(2) }.size
+booleanArrayOf(true).any { it }

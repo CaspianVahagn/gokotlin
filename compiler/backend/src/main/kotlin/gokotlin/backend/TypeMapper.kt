@@ -34,8 +34,10 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.util.superTypes
 
 /** Kotlin -> Go type mapping for the primitives of dialect rules D1-D9; everything else is unsupported for now. */
@@ -127,8 +129,10 @@ object TypeMapper {
     /**
      * True when the Go type of the non-null type [u] has a nil (a class, interface, `Any`, a nullable type, a collection, an array): its `u?` is the same Go type; otherwise `u?` is the box `*T`.
      * P-414 (Q589): an array (`ByteArray`, `Array<T>`) is a Go slice whose nil is `null` ([isNullableArray]), so a `T?` of an array argument reads `.Value()`, not the box `*[]int8`.
+     * P-491: a function type is a Go func whose nil is `null`; a type parameter whose own `T?` is the Go type `T` ([legacyNullable]: every instantiation has a nil, ADR-0021)
+     * holds its null itself too.
      */
-    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u) || (!u.isMarkedNullable() && arrayType(u) != null)
+    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u) || (!u.isMarkedNullable() && arrayType(u) != null) || FuncTypes.isFunctionType(u) || typeParameter(u)?.let(::legacyNullable) == true
 
     /**
      * The Go type argument for a Kotlin type argument [type] of a Go generic whose `typeParams` token is [token] (P-26): a class is its pointer `*Config` (what Kotlin holds, right where the Go
@@ -502,6 +506,71 @@ object TypeMapper {
     }
 
     /**
+     * P-487 (Q1222): the `U` of the Go type `rt.Opt[U]` that the result of the member [f] has because a member of a generic supertype that it overrides declares it as a `T?`:
+     * `Int` for `override fun next(): Int?` of a `Source<Int>` with `fun next(): T?`. A Go method has one signature, the one of the interface method it implements. Null for
+     * any other function: one that overrides nothing, one whose own result is a `T?` of its own class (an `rt.Opt` by its type, [isOpt]), and one that cannot have that Go
+     * type (a covariant result, supertypes that disagree), which ClassCodegen reports. `U` is the type argument as the class of [f] sees it, so `Source<Int?>` gives `Int?`
+     * and the Go type `rt.Opt[*int]`. A member that is only inherited (a fake override) has the answer of the member it stands for.
+     */
+    fun optOverride(f: IrFunction): IrType? = (f as? IrSimpleFunction)?.let { samOpts.get()?.get(it) ?: optOverride(it, RESULT) }
+
+    /** P-487: as [optOverride] of a function, for its parameter [p] (`override fun put(x: Int?)` of `fun put(x: T?)`, a setter). */
+    fun optOverride(p: IrValueParameter): IrType? {
+        samOpts.get()?.get(p)?.let { return it }
+        if (!p.type.isMarkedNullable() || p.varargElementType != null) return null
+        val f = p.parent as? IrSimpleFunction ?: return null
+        return if (f.overriddenSymbols.isEmpty()) null else optOverride(f, f.parameters.indexOf(p))
+    }
+
+    private const val RESULT = -1
+
+    /** P-491: the `U` of the `rt.Opt[U]` that a parameter or the result (key: the function) of a lambda has because it stands for the method of a `fun interface` ([samOpt]). A lookup only. */
+    private val samOpts = ThreadLocal<java.util.IdentityHashMap<Any, IrType>?>()
+
+    /** P-491: the lambda [d] (its result) or its parameter [d] has the Go type `rt.Opt[u]` of the `T?` in the method of the `fun interface` it is converted to: [optOverride] answers [u] from here on. */
+    fun samOpt(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, u: IrType) { samOpts.get()?.put(d, u) }
+
+    private fun optOverride(f: IrSimpleFunction, at: Int): IrType? {
+        fun typeOf(g: IrSimpleFunction): IrType? = if (at == RESULT) g.returnType else g.parameters.getOrNull(at)?.type
+        if (f.overriddenSymbols.isEmpty()) return null
+        val own = typeOf(f) ?: return null
+        if (!own.isMarkedNullable() || isOpt(own)) return null
+        val c = f.parent as? IrClass ?: return null
+        var found: IrType? = null
+        for (o in f.overriddenSymbols) {
+            val g = o.owner
+            val owner = (g.parent as? IrClass)?.takeIf { classNames.get()?.invoke(it) != null } ?: return null
+            val t = typeOf(g) ?: return null
+            val declared = if (isOpt(t)) optBase(t) else optOverride(g, at) ?: return null
+            val u = if (owner.typeParameters.isEmpty()) declared else declared.substitute(supertypeArguments(c, owner) ?: return null)
+            if (found == null) found = u else if (typeArgument(found) != typeArgument(u)) return null
+        }
+        return found?.takeIf { u -> optValueType(u).let { it != null && it == map(own) } }
+    }
+
+    /** P-487: the Go type of a `u?` outside of a generic declaration, which an `rt.Opt[u]` is read as: `Value()` where `u` has a nil ([hasNil]), else the box `Ptr()`. */
+    fun optValueType(u: IrType): GoType? = if (hasNil(u)) map(u.makeNullable()) else typeArgument(u)?.let { GoType.Pointer(it) }
+
+    /** The type arguments of the supertype [target] of the class [c] as [c] sees them (`T` is `Int` for `class Ints : Source<Int>`), or null. */
+    fun supertypeArguments(c: IrClass, target: IrClass): Map<IrTypeParameterSymbol, IrType>? {
+        fun find(k: IrClass, map: Map<IrTypeParameterSymbol, IrType>): Map<IrTypeParameterSymbol, IrType>? {
+            if (k === target) return map
+            for (s in k.superTypes) {
+                val st = s as? IrSimpleType ?: continue
+                val next = st.classOrNull?.takeIf { it.isBound }?.owner ?: continue
+                val args = HashMap<IrTypeParameterSymbol, IrType>()
+                for ((i, p) in next.typeParameters.withIndex()) (st.arguments.getOrNull(i) as? IrTypeProjection)?.type?.let { args[p.symbol] = if (map.isEmpty()) it else it.substitute(map) }
+                find(next, args)?.let { return it }
+            }
+            return null
+        }
+        return find(c, emptyMap())
+    }
+
+    /** P-487: the Go type `rt.Opt[u]`; null when [u] has no Go type. */
+    fun optOf(u: IrType): GoType? = typeArgument(u)?.let { GoType.Named("rt", "Opt", listOf(it)) }
+
+    /**
      * P-348: true when the field [f] is `rt.Opt[X]` ([isValueOpt]): a field of a class, object or value class with several properties, or a package variable.
      * Not a property of an enum (its tables), of a value class with one property (the named Go type of P-327, unchanged), and not a property of a value class
      * whose `X` holds that class by value (`val next: Chain?` in `value class Chain`, also through other value classes): a Go struct cannot contain itself, so
@@ -551,12 +620,14 @@ object TypeMapper {
         val savedCache = nullableCache.get()
         val savedKeyUses = keyUseCache.get()
         val savedKeys = keyNames.get()
+        val savedSams = samOpts.get()
+        samOpts.set(java.util.IdentityHashMap())
         classNames.set(names)
         typeParamNames.set(typeParams)
         keyNames.set(keys)
         nullableCache.set(HashMap())
         keyUseCache.set(HashMap())
-        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys) }
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys); samOpts.set(savedSams) }
     }
 
     /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */

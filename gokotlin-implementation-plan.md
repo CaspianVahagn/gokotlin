@@ -76,7 +76,7 @@ gokotlin/
 | D11 | `T?` (reference) | `*T` / interface value, `nil` | |
 | D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int` |
 | D13 | `List<T>` / `MutableList<T>` | `[]T` / `*[]T` | `List<T>` is `[]T`. A `MutableList<T>` that is shared or passed around is `*[]T`; a private local stays a bare `[]T` ([ADR-0004](docs/adr/0004-mutablelist-representation.md)). Mutability is enforced by the Kotlin type checker only. |
-| D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). Provide `LinkedMap` in stdlib if needed. |
+| D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). `LinkedHashMap` / `LinkedHashSet` keep it as types of their own (ADR-0060, P-506). |
 | D15 | `Set<T>` | `map[T]struct{}` | |
 | D16 | class | `struct` + pointer receiver; reference = `*T` | |
 | D17 | Exceptions | `panic` carrying `*rt.Throwable`; `try` = `defer`/`recover` | Go `error` returns convert at the boundary (S4, S5, S6). |

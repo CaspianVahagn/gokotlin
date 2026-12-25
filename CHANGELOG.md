@@ -4,6 +4,25 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### New
+
+- P-487 (Q1222): an override for one type argument of a member with a `T?` compiles: `interface Source<T> { fun next(): T? }`, `class Ints : Source<Int> { override fun next(): Int? }` (was a diagnostic), for results, parameters and properties. The Go method has the `rt.Opt[int]` of the interface method. One method for two supertypes that disagree (`T?` and `Int?`) and a covariant `override fun next(): Int` stay diagnostics.
+- P-491: a lambda, function reference or function value as a `fun interface` with a `T?` in its method (`Src<Int> { 5 }`), a `T?` whose type argument is a function type, and the `T?` of another declaration read next to a `List<T?>` compile (each was Go that does not compile). So does a function value with a wider parameter (`Fmt<String>(g)` with `g: (Any) -> String`).
+- P-502: comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `nullsLast`, `compareBy(a, b)`, `thenDescending`, `String.CASE_INSENSITIVE_ORDER`, `maxWith` / `minWith` and their `OrNull` / `Of` forms, sort keys that may be null (null first), `Sequence.sortedWith`. Numbers, strings, chars and enums are compared without boxing. A `Set`, `Iterable` or `Array` sorted by a `Double` orders NaN as a `List` does.
+- P-513: `in`, `indexOf`, `lastIndexOf`, `remove`, `containsKey` and `m[k]` take a nullable or wider value (`x in listOf(1, 2)` of an `Int?` is `x != nil && slices.Contains(xs, *x)`).
+- P-495: `String.lastIndexOf(string, startIndex)`.
+- P-492: an override with a `vararg` of a member of a generic supertype compiles (was reported as covariant), and `I by b` passes on a `vararg`.
+
+### Fixed
+
+- P-489 (was silently wrong): `println` / `print` of a null `Comparable<*>?` (an `if` / `when` / `?:` with branches of different types) or of a nullable stdlib type prints `null`, not `<nil>`; a `Comparable<*>` that holds a Double prints `1.0`, not `1`.
+- P-490: `==` / `!=` of `Short?` and `Byte?` compile.
+- P-493: `gokt build` / `run` / `test` with an `rt` in `go.mod` that is older than the compiler names both versions and the `go get` command (was an internal compiler error); a newer `rt` is a warning.
+- P-494: `assertNull` / `assertEquals` / `assertSame` of a `Chan` and the other stdlib reference types compile, and a nullable one works in a string template.
+- P-495 (was silently wrong): a constant `Float` expression in an `Any` (`println(1f / 3)`) is a `Float`, rounded at each step; `lastIndexOf("")` is the last index, -1 in an empty string. `trimStart { }`, `trimEnd { }` and `replaceFirstChar { }` no longer panic on invalid UTF-8.
+- P-512 (was silently wrong): a null `Chan`, `Sequence` or `Flow` given to `Any?` or a type parameter is null; `is` / `as` to `Any` of the stdlib's reference types.
+- P-487: `xs.getOrNull(1)`, `run { null }` or another inlined call that is null, given to the `T?` of a generic function or class (`show<Int>(xs.getOrNull(1))`), was Go that does not compile (`rt.OptBox(nil)`).
+
 ## v0.19.0-alpha (2026-12-25)
 
 Readable and typed Go, and results that agree with Kotlin. The generated Go of `nats-gokt`, `gokt-mqqt`, `goktmark` and other projects was read line by line: data classes compare and hash by their static types, there are fewer temporaries, enums are shorter and `joinToString` is linear. Every silently wrong result and every case of Go that does not compile that was found on the way is fixed: equality of collections with different element types, null function values, the order of evaluation, constant expressions, members of generic classes. One silent difference is accepted and documented: an array whose type is hidden (in an `Any`, a `Pair`, a list in a list) is compared by its elements (P-486, Won't fix list).
@@ -558,6 +577,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 |---|---|---|---|
 | Q162 | `===` of two reads of one Go `error` is reported (each read wraps the error) | owner 2026-12-03 (P-47) | `docs/dialect.md`, ADR-0009 |
 | Q197, Q370 | `Map` / `Set` / `LinkedHashMap` are plain Go maps: no insertion order, iteration order unspecified (D14) | owner 2026-12-02 | `docs/dialect.md` |
+| P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |
 | Q472 | `"abc".split("")` keeps Go's `strings.Split` result | owner 2026-12-08 | `docs/dialect.md` |

@@ -1,0 +1,54 @@
+[1, 2, 3]
+null
+true
+set 1
+set null
+set 5
+1
+6
+set null
+null
+set 9
+10 11
+set 20
+21
+[a, ]
+[A!, !]
+p A! ! null
+[Id(v=1), Id(v=2)]
+1
+true
+P(x=1, y=null)
+true
+none
+[B]
+is A
+nul
+2
+true
+null
+false
+false
+true
+-0.0
+[f0, f1, f2]
+9
+set 3
+null 7 true 4
+arg n
+arg n
+8
+fin
+null
+fin
+-1
+arg n
+4
+8
+6
+[1, null]
+[]
+[null, null]
+3
+true
+null|0

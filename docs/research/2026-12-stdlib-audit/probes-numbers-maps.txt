@@ -1,0 +1,336 @@
+run { val a = 1.5f; val b = 1.5f; a + b }
+run { val a = 1.5f; val b = 1.5f; a - b }
+run { val a = 1.5f; val b = 1.5f; a * b }
+run { val a = 1.5f; val b = 1.5f; a / b }
+run { val a = 1.5f; val b = 1.5f; a % b }
+run { val a = 1.5f; val b = 1.5f; a < b }
+run { val a = 1.5f; val b = 1.5; a + b }
+run { val a = 1.5f; val b = 1.5; a - b }
+run { val a = 1.5f; val b = 1.5; a * b }
+run { val a = 1.5f; val b = 1.5; a / b }
+run { val a = 1.5f; val b = 1.5; a % b }
+run { val a = 1.5f; val b = 1.5; a < b }
+run { val a = 1.5f; val b = 7; a + b }
+run { val a = 1.5f; val b = 7; a - b }
+run { val a = 1.5f; val b = 7; a * b }
+run { val a = 1.5f; val b = 7; a / b }
+run { val a = 1.5f; val b = 7; a % b }
+run { val a = 1.5f; val b = 7; a < b }
+run { val a = 1.5f; val b = 7L; a + b }
+run { val a = 1.5f; val b = 7L; a - b }
+run { val a = 1.5f; val b = 7L; a * b }
+run { val a = 1.5f; val b = 7L; a / b }
+run { val a = 1.5f; val b = 7L; a % b }
+run { val a = 1.5f; val b = 7L; a < b }
+run { val a = 1.5f; val b = 7.toShort(); a + b }
+run { val a = 1.5f; val b = 7.toShort(); a - b }
+run { val a = 1.5f; val b = 7.toShort(); a * b }
+run { val a = 1.5f; val b = 7.toShort(); a / b }
+run { val a = 1.5f; val b = 7.toShort(); a % b }
+run { val a = 1.5f; val b = 7.toShort(); a < b }
+run { val a = 1.5f; val b = 7.toByte(); a + b }
+run { val a = 1.5f; val b = 7.toByte(); a - b }
+run { val a = 1.5f; val b = 7.toByte(); a * b }
+run { val a = 1.5f; val b = 7.toByte(); a / b }
+run { val a = 1.5f; val b = 7.toByte(); a % b }
+run { val a = 1.5f; val b = 7.toByte(); a < b }
+run { val a = 1.5; val b = 1.5f; a + b }
+run { val a = 1.5; val b = 1.5f; a - b }
+run { val a = 1.5; val b = 1.5f; a * b }
+run { val a = 1.5; val b = 1.5f; a / b }
+run { val a = 1.5; val b = 1.5f; a % b }
+run { val a = 1.5; val b = 1.5f; a < b }
+run { val a = 1.5; val b = 1.5; a + b }
+run { val a = 1.5; val b = 1.5; a - b }
+run { val a = 1.5; val b = 1.5; a * b }
+run { val a = 1.5; val b = 1.5; a / b }
+run { val a = 1.5; val b = 1.5; a % b }
+run { val a = 1.5; val b = 1.5; a < b }
+run { val a = 1.5; val b = 7; a + b }
+run { val a = 1.5; val b = 7; a - b }
+run { val a = 1.5; val b = 7; a * b }
+run { val a = 1.5; val b = 7; a / b }
+run { val a = 1.5; val b = 7; a % b }
+run { val a = 1.5; val b = 7; a < b }
+run { val a = 1.5; val b = 7L; a + b }
+run { val a = 1.5; val b = 7L; a - b }
+run { val a = 1.5; val b = 7L; a * b }
+run { val a = 1.5; val b = 7L; a / b }
+run { val a = 1.5; val b = 7L; a % b }
+run { val a = 1.5; val b = 7L; a < b }
+run { val a = 1.5; val b = 7.toShort(); a + b }
+run { val a = 1.5; val b = 7.toShort(); a - b }
+run { val a = 1.5; val b = 7.toShort(); a * b }
+run { val a = 1.5; val b = 7.toShort(); a / b }
+run { val a = 1.5; val b = 7.toShort(); a % b }
+run { val a = 1.5; val b = 7.toShort(); a < b }
+run { val a = 1.5; val b = 7.toByte(); a + b }
+run { val a = 1.5; val b = 7.toByte(); a - b }
+run { val a = 1.5; val b = 7.toByte(); a * b }
+run { val a = 1.5; val b = 7.toByte(); a / b }
+run { val a = 1.5; val b = 7.toByte(); a % b }
+run { val a = 1.5; val b = 7.toByte(); a < b }
+run { val a = 7; val b = 1.5f; a + b }
+run { val a = 7; val b = 1.5f; a - b }
+run { val a = 7; val b = 1.5f; a * b }
+run { val a = 7; val b = 1.5f; a / b }
+run { val a = 7; val b = 1.5f; a % b }
+run { val a = 7; val b = 1.5f; a < b }
+run { val a = 7; val b = 1.5; a + b }
+run { val a = 7; val b = 1.5; a - b }
+run { val a = 7; val b = 1.5; a * b }
+run { val a = 7; val b = 1.5; a / b }
+run { val a = 7; val b = 1.5; a % b }
+run { val a = 7; val b = 1.5; a < b }
+run { val a = 7; val b = 7; a + b }
+run { val a = 7; val b = 7; a - b }
+run { val a = 7; val b = 7; a * b }
+run { val a = 7; val b = 7; a / b }
+run { val a = 7; val b = 7; a % b }
+run { val a = 7; val b = 7; a < b }
+run { val a = 7; val b = 7L; a + b }
+run { val a = 7; val b = 7L; a - b }
+run { val a = 7; val b = 7L; a * b }
+run { val a = 7; val b = 7L; a / b }
+run { val a = 7; val b = 7L; a % b }
+run { val a = 7; val b = 7L; a < b }
+run { val a = 7; val b = 7.toShort(); a + b }
+run { val a = 7; val b = 7.toShort(); a - b }
+run { val a = 7; val b = 7.toShort(); a * b }
+run { val a = 7; val b = 7.toShort(); a / b }
+run { val a = 7; val b = 7.toShort(); a % b }
+run { val a = 7; val b = 7.toShort(); a < b }
+run { val a = 7; val b = 7.toByte(); a + b }
+run { val a = 7; val b = 7.toByte(); a - b }
+run { val a = 7; val b = 7.toByte(); a * b }
+run { val a = 7; val b = 7.toByte(); a / b }
+run { val a = 7; val b = 7.toByte(); a % b }
+run { val a = 7; val b = 7.toByte(); a < b }
+run { val a = 7L; val b = 1.5f; a + b }
+run { val a = 7L; val b = 1.5f; a - b }
+run { val a = 7L; val b = 1.5f; a * b }
+run { val a = 7L; val b = 1.5f; a / b }
+run { val a = 7L; val b = 1.5f; a % b }
+run { val a = 7L; val b = 1.5f; a < b }
+run { val a = 7L; val b = 1.5; a + b }
+run { val a = 7L; val b = 1.5; a - b }
+run { val a = 7L; val b = 1.5; a * b }
+run { val a = 7L; val b = 1.5; a / b }
+run { val a = 7L; val b = 1.5; a % b }
+run { val a = 7L; val b = 1.5; a < b }
+run { val a = 7L; val b = 7; a + b }
+run { val a = 7L; val b = 7; a - b }
+run { val a = 7L; val b = 7; a * b }
+run { val a = 7L; val b = 7; a / b }
+run { val a = 7L; val b = 7; a % b }
+run { val a = 7L; val b = 7; a < b }
+run { val a = 7L; val b = 7L; a + b }
+run { val a = 7L; val b = 7L; a - b }
+run { val a = 7L; val b = 7L; a * b }
+run { val a = 7L; val b = 7L; a / b }
+run { val a = 7L; val b = 7L; a % b }
+run { val a = 7L; val b = 7L; a < b }
+run { val a = 7L; val b = 7.toShort(); a + b }
+run { val a = 7L; val b = 7.toShort(); a - b }
+run { val a = 7L; val b = 7.toShort(); a * b }
+run { val a = 7L; val b = 7.toShort(); a / b }
+run { val a = 7L; val b = 7.toShort(); a % b }
+run { val a = 7L; val b = 7.toShort(); a < b }
+run { val a = 7L; val b = 7.toByte(); a + b }
+run { val a = 7L; val b = 7.toByte(); a - b }
+run { val a = 7L; val b = 7.toByte(); a * b }
+run { val a = 7L; val b = 7.toByte(); a / b }
+run { val a = 7L; val b = 7.toByte(); a % b }
+run { val a = 7L; val b = 7.toByte(); a < b }
+run { val a = 7.toShort(); val b = 1.5f; a + b }
+run { val a = 7.toShort(); val b = 1.5f; a - b }
+run { val a = 7.toShort(); val b = 1.5f; a * b }
+run { val a = 7.toShort(); val b = 1.5f; a / b }
+run { val a = 7.toShort(); val b = 1.5f; a % b }
+run { val a = 7.toShort(); val b = 1.5f; a < b }
+run { val a = 7.toShort(); val b = 1.5; a + b }
+run { val a = 7.toShort(); val b = 1.5; a - b }
+run { val a = 7.toShort(); val b = 1.5; a * b }
+run { val a = 7.toShort(); val b = 1.5; a / b }
+run { val a = 7.toShort(); val b = 1.5; a % b }
+run { val a = 7.toShort(); val b = 1.5; a < b }
+run { val a = 7.toShort(); val b = 7; a + b }
+run { val a = 7.toShort(); val b = 7; a - b }
+run { val a = 7.toShort(); val b = 7; a * b }
+run { val a = 7.toShort(); val b = 7; a / b }
+run { val a = 7.toShort(); val b = 7; a % b }
+run { val a = 7.toShort(); val b = 7; a < b }
+run { val a = 7.toShort(); val b = 7L; a + b }
+run { val a = 7.toShort(); val b = 7L; a - b }
+run { val a = 7.toShort(); val b = 7L; a * b }
+run { val a = 7.toShort(); val b = 7L; a / b }
+run { val a = 7.toShort(); val b = 7L; a % b }
+run { val a = 7.toShort(); val b = 7L; a < b }
+run { val a = 7.toShort(); val b = 7.toShort(); a + b }
+run { val a = 7.toShort(); val b = 7.toShort(); a - b }
+run { val a = 7.toShort(); val b = 7.toShort(); a * b }
+run { val a = 7.toShort(); val b = 7.toShort(); a / b }
+run { val a = 7.toShort(); val b = 7.toShort(); a % b }
+run { val a = 7.toShort(); val b = 7.toShort(); a < b }
+run { val a = 7.toShort(); val b = 7.toByte(); a + b }
+run { val a = 7.toShort(); val b = 7.toByte(); a - b }
+run { val a = 7.toShort(); val b = 7.toByte(); a * b }
+run { val a = 7.toShort(); val b = 7.toByte(); a / b }
+run { val a = 7.toShort(); val b = 7.toByte(); a % b }
+run { val a = 7.toShort(); val b = 7.toByte(); a < b }
+run { val a = 7.toByte(); val b = 1.5f; a + b }
+run { val a = 7.toByte(); val b = 1.5f; a - b }
+run { val a = 7.toByte(); val b = 1.5f; a * b }
+run { val a = 7.toByte(); val b = 1.5f; a / b }
+run { val a = 7.toByte(); val b = 1.5f; a % b }
+run { val a = 7.toByte(); val b = 1.5f; a < b }
+run { val a = 7.toByte(); val b = 1.5; a + b }
+run { val a = 7.toByte(); val b = 1.5; a - b }
+run { val a = 7.toByte(); val b = 1.5; a * b }
+run { val a = 7.toByte(); val b = 1.5; a / b }
+run { val a = 7.toByte(); val b = 1.5; a % b }
+run { val a = 7.toByte(); val b = 1.5; a < b }
+run { val a = 7.toByte(); val b = 7; a + b }
+run { val a = 7.toByte(); val b = 7; a - b }
+run { val a = 7.toByte(); val b = 7; a * b }
+run { val a = 7.toByte(); val b = 7; a / b }
+run { val a = 7.toByte(); val b = 7; a % b }
+run { val a = 7.toByte(); val b = 7; a < b }
+run { val a = 7.toByte(); val b = 7L; a + b }
+run { val a = 7.toByte(); val b = 7L; a - b }
+run { val a = 7.toByte(); val b = 7L; a * b }
+run { val a = 7.toByte(); val b = 7L; a / b }
+run { val a = 7.toByte(); val b = 7L; a % b }
+run { val a = 7.toByte(); val b = 7L; a < b }
+run { val a = 7.toByte(); val b = 7.toShort(); a + b }
+run { val a = 7.toByte(); val b = 7.toShort(); a - b }
+run { val a = 7.toByte(); val b = 7.toShort(); a * b }
+run { val a = 7.toByte(); val b = 7.toShort(); a / b }
+run { val a = 7.toByte(); val b = 7.toShort(); a % b }
+run { val a = 7.toByte(); val b = 7.toShort(); a < b }
+run { val a = 7.toByte(); val b = 7.toByte(); a + b }
+run { val a = 7.toByte(); val b = 7.toByte(); a - b }
+run { val a = 7.toByte(); val b = 7.toByte(); a * b }
+run { val a = 7.toByte(); val b = 7.toByte(); a / b }
+run { val a = 7.toByte(); val b = 7.toByte(); a % b }
+run { val a = 7.toByte(); val b = 7.toByte(); a < b }
+1f / 3
+1f * 3
+1f + 0.1f
+3 / 2f
+1f / 3f
+2f % 3
+1.1f * 1.1f
+1L / 2f
+0.1f + 1
+(1f / 3).toString()
+listOf(1f / 3)
+run { val x = 1f / 3; x }
+run { val x: Any = 1f / 3; x is Float }
+run { val a = 3f; a / 7 }
+run { val a = 3f; val n = 7; a / n * n }
+run { var a = 1f; a /= 3; a }
+run { var a = 1f; a += 1; a }
+run { var a = 1f; a *= 3L; a }
+run { var a = 7; a /= 2; a }
+run { var a = 1.0; a /= 3; a }
+run { var a = 5; a = a shl 2; a }
+run { var a = 1f; a++; a }
+run { val a = 0.1f; a.toDouble() }
+run { val a = 0.1; a.toFloat() }
+run { val a = 16777217; a.toFloat() }
+run { val a = 1f; -a }
+run { val a = 0.1f; val b = 0.2f; a + b }
+run { val a = 0.1f; val b = 0.2; a + b }
+listOf(1.5f, 2.5f).sum()
+listOf(1.5f, 2.5f).average()
+listOf(0.1f, 0.2f).sum()
+listOf(0.1f, 0.2f).max()
+listOf(1f).sumOf { it / 3.0 }
+kotlin.math.sqrt(2f)
+kotlin.math.abs(-1.1f)
+run { val a = 1.1f; a.toInt() }
+run { val a = 2.7f; a.toLong() }
+run { val c = 'a'; c + 1 }
+run { val c = 'a'; c++.toString() + c }
+run { var c = 'a'; c += 2; c }
+run { val c = 'a'; c.code + 1 }
+'a' + "b"
+run { val c = 'a'; val s = "b"; c + s }
+run { val b = 100.toByte(); b + b }
+run { val b = 100.toByte(); (b * 2).toByte() }
+run { var b = 127.toByte(); b++; b }
+run { var s = 32767.toShort(); s++; s }
+run { val u = 5u; u - 6u > 0u }
+run { val u = 200.toUByte(); u + 100u }
+7u / 2u
+7uL % 4u
+"abcabc".lastIndexOf("")
+"abc".lastIndexOf("", 1)
+"abc".lastIndexOf("c", 1)
+"".lastIndexOf("")
+"".lastIndexOf("a")
+"".indexOf("")
+run { val a = mutableListOf(1); val b: List<Int> = a; a[0] = 5; b }
+run { val a = mutableListOf(1); val b: List<Int> = a; a.add(2); b.size }
+run { val a = mutableListOf(1); val b: List<Int> = a; a.clear(); b.size }
+run { val a = mutableListOf(1); val b: Collection<Int> = a; a.add(2); b.size }
+listOf(true, false).sortedDescending()
+listOf(true, false).max()
+listOf(true to 1, false to 2).sortedBy { it.first }
+listOf(true to 1, false to 2).sortedWith(compareBy { it.first })
+listOf(1 to 2).sortedBy { it.first }
+runCatching { error("x") }.isFailure
+runCatching { error("x") }.getOrNull()
+runCatching { throw IllegalStateException("a") }.exceptionOrNull()
+runCatching { requireNotNull(null as Int?) }.isFailure
+runCatching { "a".toInt() }.recover { 7 }.getOrThrow()
+runCatching { "a".toInt() }.getOrElse { -1 }
+runCatching { 1 }.onSuccess { print(it) }.isSuccess
+runCatching { "a".toInt() }.onFailure { print("f") }.isSuccess
+runCatching { requireNotNull("a" as String?) }.getOrNull()
+runCatching { checkNotNull(null as Int?) }.isFailure
+runCatching { TODO() }.isFailure
+sequenceOf(5, 6).withIndex().toList().size
+run { var s = 0; for ((i, x) in sequenceOf(5, 6).withIndex()) s += i * x; s }
+sequenceOf(5, 6).withIndex().map { (i, x) -> i * x }.toList()
+sequenceOf(5, 6).withIndex().filter { it.index > 0 }.count()
+mapOf("a" to null as Int?)["a"]
+listOf(null, null).size
+listOf("a" to null)
+Pair(1, null)
+mutableSetOf(1).also { it.addAll(listOf(2, 3)) }.size
+mutableSetOf(1).apply { addAll(setOf(2)) }.size
+run { val s = mutableSetOf(1); s.addAll(listOf(1)) }
+run { val s = mutableSetOf(1); val r = s.addAll(listOf(2)); r }
+mutableSetOf(1, 2).also { it.removeAll(listOf(1)) }
+mutableSetOf(1, 2).also { it.retainAll(listOf(1)) }
+run { val s: Set<Int> = setOf(1, 2); s.toList().first() }
+setOf(1, 2).first()
+setOf(1, 2).joinToString("-") { "$it" }
+mapOf(1 to 2).keys.first()
+mapOf(1 to 2).values.first()
+mapOf(1 to 2).keys.joinToString()
+mapOf(1 to 2).keys.sorted()
+mapOf(1 to 2).values.sum()
+mapOf(1 to 2).values.max()
+mapOf(1 to 2).values.sorted()
+mapOf(1 to 2).entries.sortedBy { it.key }.size
+mapOf(1 to 2).keys.toSet().size
+mapOf(1 to 2).keys.contains(1)
+mapOf(1 to 2).keys == setOf(1)
+mapOf(1 to 2).minByOrNull { it.value }?.key
+mapOf(1 to 2).toList().sortedByDescending { it.second }
+mapOf(1 to 2).entries.maxByOrNull { it.value }?.key
+mapOf(1 to 2).entries.sumOf { it.value }
+mapOf(1 to 2).entries.size
+mapOf(1 to 2).entries.filter { it.value > 1 }.size
+mapOf(1 to 2).toMap() == mapOf(1 to 2)
+mapOf(1 to 2).toMutableMap().apply { putAll(mapOf(3 to 4)) }.size
+mapOf(1 to 2).toMutableMap().apply { remove(1) }.isEmpty()
+mapOf(1 to 2).toMutableMap().also { it += 3 to 4 }.size
+run { val m = mutableMapOf(1 to 2); m += 3 to 4; m.size }
+run { var m = mapOf(1 to 2); m += 3 to 4; m.size }
+run { val m = mutableMapOf(1 to 2); m -= 1; m.size }
+run { val m = mutableMapOf(1 to 2); val it = m.iterator(); it.next().key }
+run { val m = mutableMapOf(1 to 2); m.putAll(listOf(3 to 4)); m.size }
