@@ -1,0 +1,69 @@
+a | bc2; null!
+1
+null
+z1null!
+1.5 | 1.5 true 1.5 true; null false -1.0 false
+1.0
+null false -1.0 true
+NaN false NaN false
+true | yes; no null
+true!
+5 | true 4 3; false null null
+5
+true 4 3
+true
+q | ctruec; nullfalsez
+q
+ctruec
+1.0 | 2.5; null
+1.0
+1 | 2; null
+3
+RED | GREEN; none
+null
+RED
+GREEN
+Id(raw=ab) | 2 Id(raw=ab) true ab; null null false null
+1
+null null true null
+1 Id(raw=x) true x
+Dog(d) | d Dog(d) true false; null null false true
+null
+d Dog(d) true false
+null null true true
+P(a=9, b=x) | true P(a=1, b=x) 1; false null null
+null
+true P(a=1, b=y) 1
+9
+true
+null false -1
+4 true 2
+[1, 2] | [1, 2] 2 false true; null null true false
+null
+[]
+null null true true
+[] 0 false true
+[3, 4]
+null
+1
+null
+{a=1} | {a=2} 2; null null
+null
+3
+true
+1 3
+null null
+s | t true; null false
+null
+3 false
+(1, a) | (2, b) 2; null null
+a
+null
+3 | 4 4 false; null 0 true
+null
+6
+6 6 false
+null 0 true
+x
+null
+m

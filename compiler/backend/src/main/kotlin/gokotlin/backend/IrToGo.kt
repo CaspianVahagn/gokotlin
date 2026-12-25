@@ -93,6 +93,7 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -509,7 +510,7 @@ class IrToGo(
                 }
             }
             // P-348: the box of an `rt.Opt[X]` read goes where the use reads the Opt itself (before the imports: a rewrite may drop the last use of rt)
-            if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT), optWrappers, splitOptReads).let { decls.clear(); decls.addAll(it) }
+            if (optPtrs.isNotEmpty()) OptReads.decls(decls, optPtrs, imports.use(Templates.RT), optWrappers, splitOptReads, optBoxes).let { decls.clear(); decls.addAll(it) }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
             val named = imports.toImports(Qualifiers.used(decls))
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
@@ -1144,7 +1145,7 @@ class IrToGo(
             t.finallyExpression?.let { level += deferFinally(t, p) }
             if (t.catches.isNotEmpty()) {
                 // P-348: the temporary is the named result, so it has the result's form (`rt.Opt[X]` or not)
-                if (name != null) tail.result?.let { loopIterators[it.symbol] = name; optAliases[it] = TypeMapper.optReturn(f) }
+                if (name != null) tail.result?.let { loopIterators[it.symbol] = name; optAliases[it] = TypeMapper.optReturn(f); TypeMapper.optOverride(f)?.let { u -> optOverrides[it] = u } }
                 tryFrames += TryFrame(breakables.size, listOf(EscapeKey.RETURN), null, true, name, true)
                 val handler = try { catchHandler(t, rt) } finally { tryFrames.removeAt(tryFrames.size - 1) }
                 level += Defer(Call(FuncLit(Signature(), Block(listOf(handler ?: return), p), p), pos = p), p)
@@ -1772,7 +1773,9 @@ class IrToGo(
             fun inst(t: IrType): IrType = if (subst.isEmpty()) t else t.substitute(subst)
             fun leavesOpt(t: IrType): Boolean = subst.isNotEmpty() && TypeMapper.isOpt(t) && !TypeMapper.isOpt(inst(t))
             fun fromFunctionType(prm: IrValueParameter, x: GoExpr): GoExpr {
+                val u = TypeMapper.optOverride(prm)
                 val wrap = when {
+                    u != null -> if (TypeMapper.hasNil(inst(u))) "OptNil" else "OptBox" // P-487
                     TypeMapper.optParam(prm) -> "OptBox"
                     leavesOpt(prm.type) -> if (TypeMapper.hasNil(inst(TypeMapper.optBase(prm.type)))) "OptNil" else "OptBox"
                     else -> return x
@@ -1781,7 +1784,8 @@ class IrToGo(
             }
             // P-349: a function with pair results is called by an adapter that makes the pair of the function type (`rt.MakePair(f(p0))`)
             val pairs = PairResults.of(target)?.takeIf { target is IrSimpleFunction && !goCalls.handles(target) }
-            if (params.none { TypeMapper.optParam(it) || leavesOpt(it.type) } && !TypeMapper.optReturn(target) && !leavesOpt(target.returnType) && pairs == null) return fn
+            val override = TypeMapper.optOverride(target)
+            if (params.none { TypeMapper.optParam(it) || leavesOpt(it.type) || TypeMapper.optOverride(it) != null } && !TypeMapper.optReturn(target) && !leavesOpt(target.returnType) && override == null && pairs == null) return fn
             val p = pos(at)
             val rt = imports.use(Templates.RT)
             val variadic = params.lastOrNull()?.varargElementType != null
@@ -1797,6 +1801,7 @@ class IrToGo(
             val result: GoExpr = when {
                 // P-374: the results `(X, bool)` as the box of the function type (`rt.MakeOpt(f(p0)).Ptr()`)
                 OptResults.of(target) && !goCalls.handles(target) -> Call(Selector(Call(Selector(Ident(rt, p), "MakeOpt", p), listOf(call), pos = p), "Ptr", p), pos = p)
+                override != null -> Call(Selector(call, if (TypeMapper.hasNil(inst(override))) "Value" else "Ptr", p), pos = p) // P-487
                 TypeMapper.optReturn(target) -> Call(Selector(call, "Ptr", p), pos = p)
                 leavesOpt(target.returnType) -> Call(Selector(call, if (TypeMapper.hasNil(inst(TypeMapper.optBase(target.returnType)))) "Value" else "Ptr", p), pos = p)
                 pairs != null -> pairAdapterValue(at, pairs, call, inst(target.returnType)) ?: return null
@@ -1808,9 +1813,9 @@ class IrToGo(
             val method = signature(target).let { sig0 ->
                 if (subst.isEmpty()) return@let sig0.copy(params = sig0.params.map { prm -> prm.copy(name = null) })
                 // the method value of `Box[int]`: its type parameters are the type arguments, a `T?` is `rt.Opt[int]`
-                fun declared(t: IrType, own: GoType): GoType? = if (leavesOpt(t)) TypeMapper.typeArgument(inst(TypeMapper.optBase(t)))?.let { GoType.Named(rt, "Opt", listOf(it)) } else if (inst(t) == t) own else goType(at, inst(t))
-                val ps = sig0.params.mapIndexed { i, prm -> prm.copy(name = null, type = params.getOrNull(i)?.let { declared(it.type, prm.type) ?: return null } ?: prm.type) }
-                sig0.copy(params = ps, results = sig0.results.map { it.copy(type = declared(target.returnType, it.type) ?: return null) })
+                fun declared(t: IrType, own: GoType, u: IrType?): GoType? = if (u != null) TypeMapper.optOf(inst(u)) else if (leavesOpt(t)) TypeMapper.typeArgument(inst(TypeMapper.optBase(t)))?.let { GoType.Named(rt, "Opt", listOf(it)) } else if (inst(t) == t) own else goType(at, inst(t))
+                val ps = sig0.params.mapIndexed { i, prm -> prm.copy(name = null, type = params.getOrNull(i)?.let { declared(it.type, prm.type, TypeMapper.optOverride(it)) ?: return null } ?: prm.type) }
+                sig0.copy(params = ps, results = sig0.results.map { it.copy(type = declared(target.returnType, it.type, override) ?: return null) })
             }
             return Call(FuncLit(Signature(listOf(Param("m", GoType.Func(method))), listOf(Param(null, GoType.Func(sig)))), Block(listOf(Return(listOf(adapter), p)), p), p), listOf(fn), pos = p)
         }
@@ -2164,7 +2169,9 @@ class IrToGo(
                 is CalleeKind.PropertyWrite -> {
                     val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                     // P-259: converted to the property's type (`cached = id` of a top-level `var cached: String?` stores `rt.Ptr(id)`)
-                    val v = exprInto(value, c.symbol.owner.parameters.last()) ?: return null
+                    // P-487: the variable of a companion's property that overrides a `T?` has the property's own type
+                    val prm = c.symbol.owner.parameters.last()
+                    val v = exprInto(value, kind.property.backingField?.takeIf { TypeMapper.optOverride(prm) != null } ?: prm) ?: return null
                     classes.lazyCompanionWrite(kind.property, v, c)?.let { return it }
                     val n = propertyName(c, kind.property) ?: return null
                     if (isTopLevelLateinit(kind.property)) return ExprStmt(lateinitCall(QualifiedName.expr(n), "Set", listOf(v), p), p)
@@ -2193,6 +2200,8 @@ class IrToGo(
             if (e in pairWrappers) return discarded((e as Call).args.single(), p)
             // P-374: nor the `X?` of a call with the results `(X, bool)` (the box `rt.MakeOpt(f()).Ptr()` of the read)
             if (e in optPtrs) ((e as Call).fn as Selector).x.takeIf { it in optWrappers }?.let { return discarded((it as Call).args.single(), p) }
+            // P-487: nor the value or box of an `rt.Opt` that nobody reads (`s.next()` as a statement): the call alone
+            optValues[e]?.let { (o, _) -> return discarded(o, p) }
             // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
             if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             // P-291 (X8): the `fResult` twin of a Go call whose Result nobody reads (`rows.closeResult()` as a statement) is the call with its results dropped,
@@ -2545,7 +2554,7 @@ class IrToGo(
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
             // P-294: `return Unit` of a function with a result (`fun f(): Any = run { }`, a `Unit` local read) returns the value `struct{}{}`
-            val value = if (hasNoResult(target)) null else inferredReference(v, (target as? IrSimpleFunction)?.returnType) ?: exprInto(v, target) ?: return
+            val value = if (hasNoResult(target)) null else inferredReference(v, (target as? IrSimpleFunction)?.returnType?.takeIf { TypeMapper.optOverride(target) == null }) ?: exprInto(v, target) ?: return
             // P-314: a lambda in the signature of a Go func type `(T, error)` returns the value and a nil error (it has no `try`, so no closure is between: GoCalls.directLambda)
             if (value != null && target in goThrownResults) { out += Return(listOf(value, Ident("nil", pos(at))), pos(at)); return }
             // P-287: a lambda in the signature of a Go func type returns the Go `error` of its `GoError?`
@@ -3560,6 +3569,8 @@ class IrToGo(
             if (g != null && e is IrGetValue && TypeMapper.isOpt(e.symbol.owner.type) && !TypeMapper.isOpt(e.type)) return Call(Selector(g, "Value", g.pos), pos = g.pos)
             // P-374: the read of a local that holds the results `b, ok` of a call as the `X?` (not a null test or a smart cast, which read `ok` and `b`): their Opt
             if (g != null && e is IrGetValue && e.type.isMarkedNullable()) splitLookups[e.symbol]?.takeIf { it.results }?.let { return optPtr(splitOptRead(it, g)) }
+            // P-487: the read of a parameter that has the `rt.Opt[U]` of the member its function overrides: the Kotlin type `U?`, as the result of a call ([optResult])
+            if (g != null && e is IrGetValue) optOverride(e.symbol.owner)?.let { u -> return optOverrideRead(g, u, e.type) }
             // P-348: the read of an `rt.Opt[X]` local, parameter, field or result is the box that a `Segment?` is everywhere else (`o.Ptr()`, [OptReads] takes it back
             // where the use reads the Opt); read as the non-null `X` (a type the IR put on the read) it is the value
             if (g != null && optRead(e)) return if (e.type.isMarkedNullable()) optPtr(g) else Call(Selector(g, "Value", g.pos), pos = g.pos)
@@ -3620,7 +3631,7 @@ class IrToGo(
             if (TypeMapper.isOpt(e.typeOperand) && !TypeMapper.isOpt(arg.type) && e.operator == IrTypeOperator.IMPLICIT_CAST) return toOpt(arg, TypeMapper.optBase(e.typeOperand))
             when (e.operator) {
                 IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> return expr(arg)
-                IrTypeOperator.SAM_CONVERSION -> return classes.samConversion(e, expr(arg) ?: return null)
+                IrTypeOperator.SAM_CONVERSION -> return classes.samConversion(e, samValue(e, arg) ?: return null)
                 IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {}
                 else -> { unsupported(e, typeOperatorProblem(e)); return null }
             }
@@ -6502,6 +6513,8 @@ class IrToGo(
             val p = pos(a)
             val g = goType(a, u) ?: return null
             val x = exprAs(a, if (a.type.isMarkedNullable() && !TypeMapper.hasNil(u)) a.type else u) ?: return null
+            // P-487: the null that an inlined call left as its value (`xs.getOrNull(1)`, `run { null }`) is the null, whatever its IR is: `rt.OptBox(nil)` has no type
+            if (x is Ident && x.name == "nil") return none(a, u)
             // P-394 (Q945): a typed value of another Go type than the interface [u] (`l` of a `Long` for `T? = Any?`) makes `rt.Some[any](l)`, not an `rt.Opt[int64]`
             val targs = if (GoTyping.isTyped(x) && !contradictsIface(a, x, u)) emptyList() else listOf(g)
             return when {
@@ -6572,6 +6585,8 @@ class IrToGo(
             // P-419: the field of a ByteArray property of a class with struct tags is Go's `[]byte`
             if (d is org.jetbrains.kotlin.ir.declarations.IrField && classes.taggedBytes.isField(d)) return TaggedBytes.GO_BYTES
             val t = declaredType(d) ?: return null
+            // P-487: the `rt.Opt[int]` of the `T?` that the member overrides
+            optOverride(d)?.let { u -> return TypeMapper.optOf(u)?.also { imports.use(Templates.RT) } ?: goType(e, t) }
             if (optDecl(d)) return TypeMapper.optType(t)?.also { imports.use(Templates.RT) } ?: goType(e, t)
             return goType(e, t)
         }
@@ -6579,6 +6594,7 @@ class IrToGo(
         /** P-348: [e] as the value of the declaration [d] (a store into a local or field, an argument of a parameter, a returned result): converted to `rt.Opt[X]` where [optDecl]. */
         override fun exprInto(e: IrExpression, d: IrDeclaration): GoExpr? {
             val t = declaredType(d) ?: return exprAs(e, null)
+            optOverride(d)?.let { u -> return passedOpt(toOpt(e, u) ?: return null, u) }
             val g = exprAs(e, t) ?: return null
             // P-419: a store into a `[]byte` field ([TaggedBytes]) is the `[]byte` view of the ByteArray (`b` itself for the view `rt.Int8s(b)` of one)
             if (d is org.jetbrains.kotlin.ir.declarations.IrField && classes.taggedBytes.isField(d)) return goCalls.bytesOf(g, g.pos)
@@ -6630,16 +6646,135 @@ class IrToGo(
 
         /** The call [g] of [c], whose declared result is a `T?`, read as the Kotlin type of the call: the value (`Value`) where `T` has a nil, else the box (`Ptr`) (Q112). */
         private fun optResult(c: IrCall, g: GoExpr): GoExpr {
-            val u = optResultType(c) ?: return g
+            return optValue(g, optResultType(c) ?: return g)
+        }
+
+        /** The `rt.Opt[u]` [g] read as the Kotlin type `u?`: `g.Value()` where `u` has a nil, else the box `g.Ptr()`. */
+        private fun optValue(g: GoExpr, u: IrType): GoExpr {
             // P-348: the box of a struct value (`T?` for `T = Segment`) is the read of an Opt like any other ([optPtr])
-            if (TypeMapper.isValueOpt(u.makeNullable())) return optPtr(g)
-            return Call(Selector(g, if (TypeMapper.hasNil(u)) "Value" else "Ptr", g.pos), pos = g.pos)
+            val read = if (!TypeMapper.hasNil(u) && TypeMapper.isValueOpt(u.makeNullable())) optPtr(g) else Call(Selector(g, if (TypeMapper.hasNil(u)) "Value" else "Ptr", g.pos), pos = g.pos)
+            TypeMapper.typeArgument(u)?.let { optValues[read] = g to it }
+            return read
+        }
+
+        // ------------------------------------------------------------ overrides of a member with a `T?` for one type argument (P-487, Q1222)
+
+        /** P-487: the `rt.Opt[U]` reads that [optValue] made, by identity: the Opt and its Go type argument ([passedOpt]). A lookup only, never iterated. */
+        private val optValues = java.util.IdentityHashMap<GoExpr, Pair<GoExpr, GoType>>()
+
+        /** P-487: the result temporaries of a tail `try` that are the named result of a function whose result is [TypeMapper.optOverride], with that `U`. A lookup only. */
+        private val optOverrides = java.util.IdentityHashMap<IrVariable, IrType>()
+
+        /** P-487: the `U` of the `rt.Opt[U]` that the declaration [d] (a parameter, the result of a function) has because it overrides a `T?` ([TypeMapper.optOverride]), or null. */
+        private fun optOverride(d: IrDeclaration): IrType? = when (d) {
+            is IrVariable -> optOverrides[d]
+            is IrValueParameter -> TypeMapper.optOverride(d)
+            is IrFunction -> TypeMapper.optOverride(d)
+            else -> null
+        }
+
+        /**
+         * P-487: the read [g] of a parameter of the Go type `rt.Opt[u]` as the Kotlin type [t]: the `u?` of [optValue], and the value itself where the IR reads it as not null.
+         * Where the use only looks at the box (`x == null`, a smart cast, `x!!`), [OptReads] reads the Opt: `x.IsNull()`, `x.Value()`, `x.Get()`.
+         */
+        private fun optOverrideRead(g: GoExpr, u: IrType, t: IrType): GoExpr {
+            if (t.isMarkedNullable()) return optValue(g, u).also { if (!TypeMapper.hasNil(u) && it !in optPtrs) { optPtrs += it; optBoxes += it } }
+            val value = Call(Selector(g, "Value", g.pos), pos = g.pos)
+            return if (TypeMapper.isBoxed(u)) Star(value, g.pos) else value
+        }
+
+        // ------------------------------------------------------------ a function as a `fun interface` with a `T?` (P-491)
+
+        /**
+         * P-491: the function [arg] as the Go func type of the `fun interface` that the SAM conversion [e] makes of it. A `T?` in the method is an `rt.Opt[int]` there
+         * (`type srcFunc[T any] func() rt.Opt[T]`), an `Int?` of a Kotlin function type a `*int`. A lambda is written with the types of the method, as an override is (P-487):
+         * `srcFunc[int](func() rt.Opt[int] { return rt.Some(5) })`. Any other function value gets an adapter ([samAdapter]). A method without a `T?` takes the value itself,
+         * widened where its Go func type differs (`Fmt<String>(g)` with `g: (Any) -> String`).
+         */
+        private fun samValue(e: IrTypeOperatorCall, arg: IrExpression): GoExpr? {
+            val type = e.typeOperand as? IrSimpleType ?: return expr(arg)
+            val c = TypeMapper.userClass(type) ?: return expr(arg)
+            val m = classes.samMethod(c)?.takeIf { !it.isSuspend } ?: return expr(arg)
+            val map = HashMap<IrTypeParameterSymbol, IrType>()
+            for ((i, tp) in c.typeParameters.withIndex()) map[tp.symbol] = (type.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return expr(arg)
+            val regular = m.parameters.filter { it.kind == IrParameterKind.Regular }
+            if (funcParts(arg.type)?.size != regular.size + 1) return expr(arg)
+            val opts = regular.map { p -> (if (TypeMapper.isOpt(p.type)) TypeMapper.optBase(p.type) else TypeMapper.optOverride(p))?.substitute(map) }
+            val result = (if (TypeMapper.isOpt(m.returnType)) TypeMapper.optBase(m.returnType) else TypeMapper.optOverride(m))?.substitute(map)
+            // the types of the method as a Kotlin function type has them
+            val seen = regular.mapIndexed { i, p -> opts[i]?.makeNullable() ?: p.type.substitute(map) } + (result?.makeNullable() ?: m.returnType.substitute(map))
+            val view = ((arg.type as IrSimpleType).classifier as IrClassSymbol).typeWith(seen)
+            // a `var` may hold another function later: the conversion keeps the one of now
+            val fixed = arg is IrGetValue && !arg.type.isMarkedNullable() && (arg.symbol.owner as? IrVariable)?.isVar != true
+            fun widened(): GoExpr? = if (funcWidens(arg.type, view)) funcAdapter(arg.type, view, arg, simple = fixed) { expr(arg) } else expr(arg)
+            if (result == null && opts.all { it == null }) return widened()
+            (arg as? IrFunctionExpression)?.function?.let { f ->
+                val own = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+                val same = own.indices.all { i -> TypeMapper.map(own[i].type).let { it != null && it == (opts[i]?.let(TypeMapper::optValueType) ?: TypeMapper.map(seen[i])) } } &&
+                    if (result != null) TypeMapper.map(f.returnType.makeNullable()).let { it != null && it == TypeMapper.optValueType(result) } else TypeMapper.map(f.returnType) == TypeMapper.map(seen.last())
+                if (!same) return@let
+                for ((i, p) in own.withIndex()) opts[i]?.let { TypeMapper.samOpt(p, it) }
+                result?.let { TypeMapper.samOpt(f, it) }
+                return expr(arg)
+            }
+            return samAdapter(arg, view, opts, result, widened() ?: return null)
+        }
+
+        /**
+         * P-491: the function value [value] (the Go form of [arg] as the Kotlin function type [view]) as the func type of a method whose parameters and result are `rt.Opt`s:
+         * `func(p0 rt.Opt[int]) bool { return isOne(p0.Ptr()) }`. Kotlin evaluates the function once, at the conversion: a function of the program and a `val` are named in
+         * the adapter, any other value is the argument of the closure that makes it.
+         */
+        private fun samAdapter(arg: IrExpression, view: IrType, opts: List<IrType?>, result: IrType?, value: GoExpr): GoExpr? {
+            val p = pos(arg)
+            val rt = imports.use(Templates.RT)
+            val plain = (goType(arg, view) as? GoType.Func) ?: return null
+            val stable = value is Ident && (arg is IrFunctionReference || arg is IrGetValue && (arg.symbol.owner as? IrVariable)?.isVar != true)
+            fun opt(u: IrType): GoType? = TypeMapper.optOf(u).also { if (it == null) goType(arg, u) }
+            val params = plain.sig.params.mapIndexed { i, prm -> Param("p$i", opts[i]?.let { opt(it) ?: return null } ?: prm.type) }
+            val results = if (result != null) listOf(Param(null, opt(result) ?: return null)) else plain.sig.results
+            val call = Call(if (stable) value else Ident("f", p), params.mapIndexed { i, prm -> Ident(prm.name!!, p).let { x -> opts[i]?.let { u -> optValue(x, u) } ?: x } }, pos = p)
+            val stmt: GoStmt = when {
+                result != null -> Return(listOf(Call(Selector(Ident(rt, p), if (TypeMapper.hasNil(result)) "OptNil" else "OptBox", p), listOf(call), pos = p)), p)
+                results.isEmpty() -> ExprStmt(call, p)
+                else -> Return(listOf(call), p)
+            }
+            val sig = Signature(params, results)
+            val adapter = FuncLit(sig, Block(listOf(stmt), p), p)
+            if (stable) return adapter
+            return Call(FuncLit(Signature(listOf(Param("f", plain)), listOf(Param(null, GoType.Func(sig)))), Block(listOf(Return(listOf(adapter), p)), p), p), listOf(value), pos = p)
+        }
+
+        override fun optOverrideOf(getter: IrFunction, field: GoExpr): GoExpr {
+            val u = TypeMapper.optOverride(getter) ?: return field
+            if (ownOptField(getter)) return field
+            return Call(Selector(Ident(imports.use(Templates.RT), field.pos), if (TypeMapper.hasNil(u)) "OptNil" else "OptBox", field.pos), listOf(field), pos = field.pos)
+        }
+
+        override fun optOverrideValue(p: IrValueParameter, v: GoExpr): GoExpr = TypeMapper.optOverride(p)?.takeIf { !ownOptField(p.parent) }?.let { u -> optValue(v, u) } ?: v
+
+        /** P-487: true when the field of the property of the accessor [accessor] is an `rt.Opt[X]` itself (a nullable struct value, P-348). */
+        private fun ownOptField(accessor: Any): Boolean = (accessor as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.backingField?.let(TypeMapper::optField) == true
+
+        /** P-487: the reads in [optPtrs] whose value is no Go struct: [OptReads] leaves their `==` as it is (`rt.EqVal(x.Ptr(), 3)`: an untyped constant has no `rt.Some(3)` of a `Long`). */
+        private val optBoxes: MutableSet<GoExpr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** P-487: the Opt [g] that [toOpt] made for the type argument [u]: `rt.OptBox(o.Ptr())` and `rt.OptNil(o.Value())` of an Opt `o` of the same Go type are `o` (`return s.Next()`). */
+        private fun passedOpt(g: GoExpr, u: IrType): GoExpr {
+            val name = (((g as? Call)?.fn as? Selector)?.takeIf { (it.x as? Ident)?.name == imports.use(Templates.RT) } ?: return g).sel
+            if (name != "OptBox" && name != "OptNil") return g
+            val (o, type) = optValues[g.args.singleOrNull() ?: return g] ?: return g
+            return if (type == TypeMapper.typeArgument(u)) o else g
         }
 
         /** The `T` of the call [c] whose declared result is a `T?` that [optResult] reads, or null for any other call. */
         private fun optResultType(c: IrCall): IrType? {
             val callee = optDeclaration(c.symbol.owner)
             val declared = callee.returnType
+            // P-487: the member has the `rt.Opt[U]` of the member it overrides (not the read of the field of a property, which has the property's own type)
+            if (!TypeMapper.isOpt(declared)) TypeMapper.optOverride(c.symbol.owner)?.let { u ->
+                return if (classes.fieldRead(c)?.let { !TypeMapper.optField(it) } == true) null else u.substitute(substitution(c, c.symbol.owner))
+            }
             if (!TypeMapper.isOpt(declared) || TypeMapper.isOpt(c.type) || !optCallee(callee)) return null
             // P-480 (Q1183): the member of the erased interface (`b.OptAny()` of a `Box<*>`) returns the value or nil as an `any` already
             if (c.arguments.getOrNull(0)?.type?.let { TypeMapper.hasErasedInterface(it) } == true && c.symbol.owner.dispatchReceiverParameter != null) return null
@@ -6820,6 +6955,7 @@ class IrToGo(
             if (!GoTyping.isTyped(g) || TypeMapper.isTypeParam(to) || TypeMapper.isBoxed(to) || !(TypeMapper.isGoAny(to) || TypeMapper.isInterface(to))) return false
             val goTo = TypeMapper.map(to) ?: return false
             if (g is Conversion && (g.type == goTo || TypeMapper.isGoAny(to) && g.type is GoType.Any)) return false
+            if (a is IrTypeOperatorCall && a.operator == IrTypeOperator.SAM_CONVERSION) return true // P-491: the func type `srcFunc[int]`, not the `Src[int]` of its Kotlin type
             val own = anyUpcastValue(a)?.type ?: a.type
             if (TypeMapper.isGoAny(to) && convertsToGoAny(own) || typeParamToIface(own, to) || nilRefToIface(own, to) || boxToIface(own, to)) return false
             return TypeMapper.map(own) != goTo
@@ -6858,11 +6994,16 @@ class IrToGo(
                     // P-462: `f(::id)` is `F(Id)` where Go infers the type arguments of `Id`
                     if (goInfers(a, param.type, c, callee, i)) { args += inferredReference(a, inst(param.type)) ?: return null; continue }
                     // P-348: a `Segment?` parameter is `rt.Opt[Segment]`
+                    // P-487: a parameter that overrides a `T?` is `rt.Opt[int]`
+                    val u = TypeMapper.optOverride(param)
+                    if (u != null) { args += passedOpt(toOpt(a, inst(u)) ?: return null, inst(u)); continue }
                     args += argAs(a, param.type, subst, optCallee(callee))?.let { if (TypeMapper.optParam(param)) intoOpt(it, param.type) else it } ?: return null
                     continue
                 }
                 if (i != callee.parameters.lastIndex) { args += notLastVararg(c, callee, param, a, subst, p) ?: return null; continue }
                 if (a == null) continue // no element: an empty Go variadic
+                // P-492: the member that `I by b` makes passes its own `vararg` parameter on, the array itself as Kotlin does: `b.All(xs...)`
+                if (a is IrGetValue && delegatedVararg(a)) { args += expr(a) ?: return null; ellipsis = true; continue }
                 if (a !is IrVararg) { unsupported(c, "vararg argument ${describe(a)}"); return null }
                 val parts = varargParts(a)
                 when {
@@ -6881,6 +7022,12 @@ class IrToGo(
                 }
             }
             return GoArgs(args, ellipsis)
+        }
+
+        /** P-492: true for the read [a] of the `vararg` parameter of a member that the compiler made for `I by b`. */
+        private fun delegatedVararg(a: IrGetValue): Boolean {
+            val param = a.symbol.owner as? IrValueParameter ?: return false
+            return param.varargElementType != null && (param.parent as? IrFunction)?.origin == IrDeclarationOrigin.DELEGATED_MEMBER
         }
 
         /**

@@ -30,9 +30,9 @@ import gokotlin.goast.*
  * belongs to the generator of one file.
  */
 object OptReads {
-    fun decls(decls: List<GoDecl>, boxes: Set<GoExpr>, rt: String, calls: Set<GoExpr> = emptySet(), splits: Set<GoExpr> = emptySet()): List<GoDecl> {
+    fun decls(decls: List<GoDecl>, boxes: Set<GoExpr>, rt: String, calls: Set<GoExpr> = emptySet(), splits: Set<GoExpr> = emptySet(), plain: Set<GoExpr> = emptySet()): List<GoDecl> {
         if (boxes.isEmpty()) return decls
-        val r = Rewrite(boxes, rt, calls, splits)
+        val r = Rewrite(boxes, rt, calls, splits, plain)
         return decls.map { d ->
             when (d) {
                 is FuncDecl -> d.copy(body = r.block(d.body))
@@ -45,8 +45,9 @@ object OptReads {
     /**
      * [calls]: the Opts `rt.MakeOpt(f())` of the calls of functions with the results `(X, bool)` (P-374), by identity; [splits]: the Opts `rt.MakeOpt(b, ok)` of a
      * local that holds such results, whose value is `b` and whose null test is `!ok` (b is the zero `X` where ok is false, as `Value()` of a null Opt is).
+     * [plain]: the boxes of [boxes] that hold no struct value (the `Int?` parameter of an override of a `T?`, P-487): their `rt.EqVal` / `rt.EqPtr` stay.
      */
-    private class Rewrite(private val boxes: Set<GoExpr>, private val rt: String, private val calls: Set<GoExpr>, private val splits: Set<GoExpr>) {
+    private class Rewrite(private val boxes: Set<GoExpr>, private val rt: String, private val calls: Set<GoExpr>, private val splits: Set<GoExpr>, private val plain: Set<GoExpr>) {
         /** The Opt `o` of a box `o.Ptr()` that [boxes] holds, else null. */
         private fun opt(e: GoExpr): GoExpr? = if (e in boxes) ((e as Call).fn as Selector).x else null
 
@@ -134,9 +135,9 @@ object OptReads {
                     c.args.size == 1 && rtCall(c, "OptBox") -> return o
                     c.args.size == 1 && rtCall(c, "AnyOrNil") -> return method(o, "Any", c.pos)
                     c.args.size == 1 && rtCall(c, "Str") -> return Call(Selector(Ident(rt, c.pos), "ToString", c.pos), listOf(o), pos = c.pos)
-                    c.args.size == 2 && rtCall(c, "EqVal") ->
+                    c.args.size == 2 && rtCall(c, "EqVal") && c.args[0] !in plain ->
                         return Binary("==", o, Call(Selector(Ident(rt, c.pos), "Some", c.pos), listOf(expr(c.args[1])), pos = c.pos), c.pos)
-                    c.args.size == 2 && rtCall(c, "EqPtr") -> opt(c.args[1])?.let { q -> return Binary("==", o, expr(q), c.pos) }
+                    c.args.size == 2 && rtCall(c, "EqPtr") && c.args[0] !in plain -> opt(c.args[1])?.let { q -> return Binary("==", o, expr(q), c.pos) }
                     c.args.size == 2 && rtCall(c, "EqValEquals") -> return Call(Selector(Ident(rt, c.pos), "EqOptValEquals", c.pos), listOf(o, expr(c.args[1])), pos = c.pos)
                     c.args.size == 2 && rtCall(c, "EqPtrEquals") -> opt(c.args[1])?.let { q -> return Call(Selector(Ident(rt, c.pos), "EqOptEquals", c.pos), listOf(o, expr(q)), pos = c.pos) }
                 }

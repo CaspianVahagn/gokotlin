@@ -1,0 +1,16 @@
+4
+1
+4 true Seg(a=1, b=5)
+null false none
+Seg(a=1, b=5)
+null
+Seg(a=1, b=5)
+4
+true
+null
+true
+Seg(a=1, b=3)
+3
+set Seg(a=0, b=1)
+Seg(a=1, b=3)
+Seg(a=1, b=3)
