@@ -109,5 +109,5 @@ inline fun double(x: Int): Int = x * 2
 @gokotlin.internal.GoHeaderNames("func=Parse", "throws=parse") @Throws(IllegalArgumentException::class)
 fun parse(s: String): Int
 
-@gokotlin.internal.GoHeaderNames("func=Sum") fun sum(vararg xs: Int): kotlin.Int
+@gokotlin.internal.GoHeaderNames("func=Sum", "quiet=xs") fun sum(vararg xs: Int): kotlin.Int
 

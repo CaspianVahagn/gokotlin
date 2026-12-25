@@ -41,6 +41,20 @@ inline val Long.minutes: Duration get() = go.time.Minute * this
 inline val Long.hours: Duration get() = go.time.Hour * this
 inline val Long.days: Duration get() = go.time.Hour * (24L * this)
 
+// P-541: a `Double` rounds to whole nanoseconds as in `kotlin.time`, NaN throws; what a Go `Duration` cannot hold (about 292 years, infinity) is its largest value
+inline val Double.nanoseconds: Duration get() = durationOf(this, go.time.Nanosecond)
+inline val Double.microseconds: Duration get() = durationOf(this, go.time.Microsecond)
+inline val Double.milliseconds: Duration get() = durationOf(this, go.time.Millisecond)
+inline val Double.seconds: Duration get() = durationOf(this, go.time.Second)
+inline val Double.minutes: Duration get() = durationOf(this, go.time.Minute)
+inline val Double.hours: Duration get() = durationOf(this, go.time.Hour)
+inline val Double.days: Duration get() = durationOf(this, go.time.Hour * 24)
+
+/** `rt.DurationOf(x, unit)`: `x` times `unit`. */
+@GoName(name = "DurationOf", pkg = "github.com/CaspianVahagn/gokotlin/rt", results = 1)
+@PublishedApi
+internal external fun durationOf(value: Double, unit: Duration): Duration
+
 // ---- context: the constructors as extensions of the parent. The root context is the stub's `go.context.background()` (or `todo()`), non-null since P-160;
 // this package declares no `background()` of its own (P-162), so `import go.context.*` next to `import gokotlin.concurrent.*` is not ambiguous.
 
@@ -186,13 +200,13 @@ inline fun group(block: Group.() -> Unit) {
 // ---- select cases: read by the compiler like the members of SelectScope (the Go `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`)
 
 /** `case <-ctx.Done():`: [block] runs when [ctx] is cancelled or its deadline passed. Without a body, like the members of `SelectScope`: the compiler reads the call in place. */
-inline fun SelectScope.onDone(ctx: Context, block: () -> Unit): Unit
+inline fun <R> SelectScope<R>.onDone(ctx: Context, block: () -> R): Unit
 
 /** `case <-time.After(d):`: [block] runs when [d] has passed. */
-inline fun SelectScope.onAfter(d: Duration, block: () -> Unit): Unit
+inline fun <R> SelectScope<R>.onAfter(d: Duration, block: () -> R): Unit
 
 /** `case <-ticker.C:`: [block] runs at every tick of [ticker]. */
-inline fun SelectScope.onTick(ticker: Ticker, block: () -> Unit): Unit
+inline fun <R> SelectScope<R>.onTick(ticker: Ticker, block: () -> R): Unit
 
 // ---- bridge into suspend code (P-100)
 

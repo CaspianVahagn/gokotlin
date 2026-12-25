@@ -64,31 +64,68 @@ public operator fun <T> RecvChan<T>.iterator(): Iterator<T>
 /** `for (t in ticker.c)` over a channel of a struct by value: `for _t1 := range ch` and `t := &_t1` (P-140). */
 public operator fun <T> RecvValChan<T>.iterator(): Iterator<T>
 
-/** The scope of the block of [select]: its calls are the cases of the Go `select` and nothing else may be written in the block. */
-public class SelectScope {
+/**
+ * `ch.trySend(v)` is a Go `select` with `default`: true when the value was sent, false when no receiver is ready and the buffer is full. It never blocks; sending
+ * to a closed channel panics, as `send` does.
+ */
+public inline fun <T> SendChan<T>.trySend(value: T): Boolean = select {
+    onSend(this@trySend, value) { true }
+    default { false }
+}
+
+/**
+ * `ch.tryReceive()` is a Go `select` with `default`: a value that is there, else null. It never blocks. A closed and drained channel gives null too, as an empty
+ * one does (`receiveOk` tells the two apart); so does a null value that was sent.
+ */
+public inline fun <T> RecvChan<T>.tryReceive(): T? {
+    var result: T? = null
+    select {
+        onReceiveOk(this@tryReceive) { value, ok -> if (ok) result = value }
+        default { }
+    }
+    return result
+}
+
+/** [tryReceive] of a channel of a struct by value (`time.After`, `Ticker.C`). */
+@kotlin.internal.LowPriorityInOverloadResolution
+public inline fun <T> RecvValChan<T>.tryReceive(): T? {
+    var result: T? = null
+    select {
+        onReceiveOk(this@tryReceive) { value, ok -> if (ok) result = value }
+        default { }
+    }
+    return result
+}
+
+/** The scope of the block of [select]: its calls are the cases of the Go `select` and nothing else may be written in the block. [R] is the value of the cases. */
+public class SelectScope<R> {
     /** `case v := <-ch:`: runs [block] with the received value. */
-    public inline fun <T> onReceive(ch: RecvChan<T>, block: (T) -> Unit): Unit
+    public inline fun <T> onReceive(ch: RecvChan<T>, block: (T) -> R): Unit
 
     /** `case v, ok := <-ch:`: [block] gets `ok` too, false when the channel is closed and drained. */
-    public inline fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> Unit): Unit
+    public inline fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> R): Unit
 
     /** `case _t := <-ch:` and `t := &_t` for a channel of a struct by value (`time.After`, `Ticker.C`, P-137). */
-    public inline fun <T> onReceive(ch: RecvValChan<T>, block: (T) -> Unit): Unit
+    @kotlin.internal.LowPriorityInOverloadResolution
+    public inline fun <T> onReceive(ch: RecvValChan<T>, block: (T) -> R): Unit
 
     /** `case _t, ok := <-ch:` for a channel of a struct by value. */
-    public inline fun <T> onReceiveOk(ch: RecvValChan<T>, block: (T, Boolean) -> Unit): Unit
+    @kotlin.internal.LowPriorityInOverloadResolution
+    public inline fun <T> onReceiveOk(ch: RecvValChan<T>, block: (T, Boolean) -> R): Unit
 
     /** `case ch <- value:`: runs [block] after the send. */
-    public inline fun <T> onSend(ch: SendChan<T>, value: T, block: () -> Unit): Unit
+    public inline fun <T> onSend(ch: SendChan<T>, value: T, block: () -> R): Unit
 
     /** `default:`: runs [block] when no other case is ready. At most one. */
-    public inline fun default(block: () -> Unit): Unit
+    public inline fun default(block: () -> R): Unit
 }
 
 /**
  * `select { onReceive(ch) { v -> … }; onSend(ch, v) { … }; default { … } }` is the Go `select`: it waits until one case can proceed and runs that case
  * (a random one among several ready ones, Go's rule). Only the calls of [SelectScope] may appear in the block. A statement, like `go`.
+ * The value of the `select` is that of the case that ran, so `val x = select { onReceive(ch) { it }; default { 0 } }` and `return select { ... }` work; a
+ * `select` whose every case returns or throws needs nothing behind it.
  * The functions are `inline`, so a case block may `return` from the function, `break` / `continue` a loop around the `select` (IrToGo labels what Go's
  * `break`-leaves-the-select rule needs) and `return@onReceive` to end the case (P-31).
  */
-public inline fun select(block: SelectScope.() -> Unit): Unit
+public inline fun <R> select(block: SelectScope<R>.() -> Unit): R

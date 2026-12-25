@@ -1,0 +1,2 @@
+App.kt:22:1: warning: function `taken` is `Taken_2` in Go: `Taken` is taken by class `Taken` (on a clash a type keeps its name, then a property, then a function); choose its Go name with @GoName("...") or make it private
+App.kt:34:1: warning: function `plain` is `Plain_2` in Go: `Plain` is taken by class `Plain` (on a clash a type keeps its name, then a property, then a function); choose its Go name with @GoName("...") or make it private

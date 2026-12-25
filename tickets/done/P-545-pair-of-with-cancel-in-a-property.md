@@ -26,7 +26,13 @@ class Job {
 - in: a better message for `f?.let { it() } ?: other()` with a `Unit` call (PH-033; now `unsupported: type kotlin.Unit?`), or its support where the value is not used (then it is an `if`)
 
 ## Acceptance criteria
-- [ ] Goldens for the evidence
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Goldens for the evidence
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+
+2026-12-25. `Pair` / `Triple` / `Result` of a Go call with a function or channel component names the component types (`rt.MakePair[..]`, `GoCalls.namedResultTypes`); stubs give signed named Go numbers `unaryMinus` (`launcher/StubGen.kt`, regenerated `gokt/`); a discarded `x?.let { f() } ?: g()` of `Unit` becomes an `if` (`lower/UnitElvisLowering.kt`), and the `Unit?` message names the `if`. Goldens `go_named_results_in_pair`, `elvis_of_unit_call`. Deviation: the diagnostic for a used `Unit?` value is followed by a second one for the `==`.
+
+Verification: `./gradlew goldenTest` (875 pass, 4 header goldens then updated for `quiet=` and re-run); `:compiler:backend:test :compiler:driver:test :compiler:frontend-bridge:checkStdlib launcherCheck` pass; `rt` gofmt, go vet, go test pass.
+
+Review fix (2026-12-25): a used `Unit?` value is one error (the follow-up one for the `==` is gone).

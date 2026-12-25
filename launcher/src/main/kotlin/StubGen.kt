@@ -685,12 +685,18 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         for (p in listOf(Pair("plus", "+"), Pair("minus", "-"))) {
             if (scope.claim(p.first, p.first) == p.first) out.add("@gokotlin.GoName(name = \"${p.second}\", recv = \"operator\")\npublic operator fun ${p.first}(other: $self): $self")
         }
+        negation(u.name, self, scope)?.let { out.add(it) }
         for (p in listOf(Pair("times", "*"), Pair("div", "/"))) {
             if (scope.claim(p.first, p.first) == p.first) out.add("@gokotlin.GoName(name = \"${p.second}\", recv = \"operator\")\npublic operator fun ${p.first}(n: kotlin.Double): $self")
         }
         if (scope.claim("compareTo", "compareTo") == "compareTo") out.add("@gokotlin.GoName(name = \"compareTo\", recv = \"operator\")\npublic operator fun compareTo(other: $self): kotlin.Int")
         return out
     }
+
+    /** P-545: `-x` of a named Go number type with a sign (`-(2.seconds)`); an unsigned one has none, as in Kotlin. */
+    fun negation(underlying: String, self: String, scope: NameScope): String? =
+        if (underlying.startsWith("uint") || underlying == "byte" || scope.claim("unaryMinus", "unaryMinus") != "unaryMinus") null
+        else "@gokotlin.GoName(name = \"-\", recv = \"operator\")\npublic operator fun unaryMinus(): $self"
 
     /** P-64, P-74: a named Go integer type: the conversions, the arithmetic, the comparison, the bit operations and the shifts. */
     fun integerConversions(t: BindType, scope: NameScope): List<String> {
@@ -706,6 +712,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         for (p in listOf(Pair("plus", "+"), Pair("minus", "-"))) {
             if (scope.claim(p.first, p.first) == p.first) out.add("@gokotlin.GoName(name = \"${p.second}\", recv = \"operator\")\npublic operator fun ${p.first}(other: $self): $self")
         }
+        negation(u.name, self, scope)?.let { out.add(it) }
         for (p in listOf(Pair("times", "*"), Pair("div", "/"))) {
             if (scope.claim(p.first, p.first) == p.first) {
                 for (k in listOf("Int", "Long")) out.add("@gokotlin.GoName(name = \"${p.second}\", recv = \"operator\")\npublic operator fun ${p.first}(n: kotlin.$k): $self")

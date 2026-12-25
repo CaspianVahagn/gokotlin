@@ -1,6 +1,6 @@
 // P-163 (GK-031, ADR-0047): on a Go name clash a type keeps its name, then a property, then a function; the declaration order no longer decides.
 
-// the DSL entry function comes first, the class it builds keeps `Pipeline`: the function is `Pipeline_2`
+// the DSL entry function comes first, the class it builds keeps `Pipeline`: the function is `BuildPipeline` (P-544, ADR-0065)
 fun pipeline(name: String, block: PipelineBuilder.() -> Unit): Pipeline {
     val b = PipelineBuilder(name)
     b.block()
@@ -14,7 +14,7 @@ class Settings(var retries: Int)
 class PipelineBuilder(private val name: String) {
     private val stages = mutableListOf<String>()
 
-    // GK-005: a configuring function before the property of the same name: the property keeps the field name `Settings`, the method is `Settings_2`
+    // GK-005: a configuring function before the property of the same name: the property keeps the field name `Settings`, the method is `WithSettings`
     fun settings(block: Settings.() -> Unit) {
         settings.block()
     }

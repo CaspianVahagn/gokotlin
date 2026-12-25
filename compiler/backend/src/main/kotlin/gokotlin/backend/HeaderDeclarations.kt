@@ -64,7 +64,7 @@ class HeaderDeclarations private constructor(
         const val FILE_ANNOTATION = "gokotlin.internal.GoHeader"
 
         private val GENERATED = setOf(IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER, IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER, IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER)
-        private val CONSTRUCTOR_ROLES = setOf("new", "init", gokotlin.backend.codegen.VarargWrites.ROLE)
+        private val CONSTRUCTOR_ROLES = setOf("new", "init", gokotlin.backend.codegen.VarargWrites.ROLE, gokotlin.backend.codegen.VarargWrites.QUIET_ROLE)
 
         /** True when [file] is a library header (`@file:gokotlin.internal.GoHeader`, P-198b): what a lowering asks that has no [HeaderDeclarations] at hand. */
         fun isHeaderFile(file: IrFile?): Boolean = file != null && file.annotations.any { it.type.classFqName?.asString() == FILE_ANNOTATION }
