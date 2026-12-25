@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner decision 2026-12-25: Go's syntax, no third-party engine). Not implemented yet: P-515. Facts: `docs/research/2026-12-stdlib-audit/adr-strings.md` A4.
+Accepted (owner decision 2026-12-25: Go's syntax, no third-party engine). Implemented: P-515. Facts: `docs/research/2026-12-stdlib-audit/adr-strings.md` A4.
 
 ## Date
 
@@ -25,7 +25,10 @@ Accepted (owner decision 2026-12-25: Go's syntax, no third-party engine). Not im
 ## Consequences
 
 - A pattern cannot make a program hang. Some JVM patterns have to be rewritten.
-- To measure in P-515: when a constant pattern is compiled (package variable or lazy) and the binary size.
+- **A constant pattern is compiled at its first use** (P-515), not in a package variable: `regex.Constant` keeps the compiled form in a map and gives a new `Regex` each time, so a program pays nothing at start and for patterns it never uses, and two `Regex` stay two values as on the JVM. Measured on a Ryzen 3700X: compiling a usual pattern 4 us (100 package variables: 0.4 ms at every start), the cache 69 ns and 8 bytes each time the construction runs, one short match 147 ns. A top-level `val` is still compiled once, at start.
+- **Binary size** (linux/amd64, `go build`): a hello world 2.96 MB, the same with one `Regex` 2.98 MB. `regexp` is in every program that imports `rt` already, through one package variable of `rt/throwable.go` (without it the hello world is 2.54 MB).
+- A `range` of a match or a group is its two bounds at the place of the call, as ranges are no Go values (P-440). `==` of two `MatchGroup` is a diagnostic.
+- Left to run time although the pattern is a constant: an error of syntax that the scanner does not look for (an unbalanced parenthesis, `\p{Alpha}`, a repeat count above 1000).
 
 ## Alternatives rejected
 

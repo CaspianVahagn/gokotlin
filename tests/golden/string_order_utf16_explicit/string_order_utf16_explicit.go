@@ -5,15 +5,14 @@ package main
 import (
 	"fmt"
 	"slices"
-	"unicode/utf8"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
-//line string_order_utf16_explicit.kt:7:1
+//line string_order_utf16_explicit.kt:9:1
 func main() {
-//line string_order_utf16_explicit.kt:7:1
+//line string_order_utf16_explicit.kt:9:1
 	defer rt.Uncaught()
 	bmp := "\uffff"
 	emoji := "\U0001f600"
@@ -25,35 +24,35 @@ func main() {
 	fmt.Println(rt.CompareUTF16("same", "same"))
 	fmt.Println(slices.Equal(rt.SortedOrdered([]string{emoji, bmp, "a"}), []string{"a", bmp, emoji}))
 	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line string_order_utf16_explicit.kt:17:48
+//line string_order_utf16_explicit.kt:19:48
 		return rt.CompareUTF16(a, b)
 	})
-//line string_order_utf16_explicit.kt:17:37
+//line string_order_utf16_explicit.kt:19:37
 	result := append([]string{}, []string{bmp, "a", emoji}...)
-//line string_order_utf16_explicit.kt:17:37
+//line string_order_utf16_explicit.kt:19:37
 	slices.SortStableFunc(result, _t1.Compare)
-//line string_order_utf16_explicit.kt:17:5
+//line string_order_utf16_explicit.kt:19:5
 	fmt.Println(slices.Equal(result, []string{"a", emoji, bmp}))
 	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line string_order_utf16_explicit.kt:18:41
+//line string_order_utf16_explicit.kt:20:41
 		return rt.CompareUTF16(a, b)
 	})
-//line string_order_utf16_explicit.kt:18:30
+//line string_order_utf16_explicit.kt:20:30
 	result_1 := append([]string{}, []string{"b", "a"}...)
-//line string_order_utf16_explicit.kt:18:30
+//line string_order_utf16_explicit.kt:20:30
 	slices.SortStableFunc(result_1, _t2.Compare)
-//line string_order_utf16_explicit.kt:18:5
+//line string_order_utf16_explicit.kt:20:5
 	fmt.Println(rt.ToString(result_1))
 	fmt.Println(int(strutil.CharAt(emoji, 0)))
-	fmt.Println(utf8.RuneCountInString("a\u00e9\U0001f600"[0:7]))
+	fmt.Println(strutil.CodePointCount("a\u00e9\U0001f600", 0, 7))
 	_t3 := []rune("a\u00e9\U0001f600")
-//line string_order_utf16_explicit.kt:21:35
+//line string_order_utf16_explicit.kt:23:35
 	result_2 := make([]int, 0, len(_t3))
-//line string_order_utf16_explicit.kt:21:35
+//line string_order_utf16_explicit.kt:23:35
 	for _, it := range _t3 {
-//line string_order_utf16_explicit.kt:21:35
+//line string_order_utf16_explicit.kt:23:35
 		result_2 = append(result_2, int(it))
 	}
-//line string_order_utf16_explicit.kt:21:5
+//line string_order_utf16_explicit.kt:23:5
 	fmt.Println(rt.ToString(result_2))
 }

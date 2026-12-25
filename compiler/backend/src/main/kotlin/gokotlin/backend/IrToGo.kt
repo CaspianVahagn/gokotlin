@@ -3592,7 +3592,7 @@ class IrToGo(
             return when (e) {
                 is IrConst -> const(e)
                 is IrStringConcatenation -> stringConcat(e, p)
-                is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(imports.use(Templates.RT)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
+                is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(rtEnumPackage(e.type)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
                 // P-419: the `[]byte` field of a ByteArray property of a tagged class is read as the `[]int8` view ([TaggedBytes])
                 is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e)?.let { g -> if (classes.taggedBytes.isField(e.symbol.owner)) TaggedBytes.view(g, imports.use(Templates.RT)) else g } else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
@@ -7325,6 +7325,9 @@ class IrToGo(
         // ------------------------------------------------------------ string templates (S1-05)
 
         /** `"a $x ${y}"` and `s + x`: see [Templates]. */
+        /** The qualifier of the package of an rt enum, imported. */
+        private fun rtEnumPackage(type: IrType): String = TypeMapper.rtEnumQualifier(type).let { if (it == "rt") imports.use(Templates.RT) else it }
+
         private fun stringConcat(e: IrExpression, p: SourcePos?): GoExpr? {
             val parts = ArrayList<Templates.Part>()
             if (!templateParts(e, parts)) return null
@@ -7346,6 +7349,8 @@ class IrToGo(
                 }
             }
             val fq = (e.type as? IrSimpleType)?.classFqName?.asString()
+            // P-515: `RegexOption` has a String() method that gives the name of the entry
+            if (fq == "kotlin.text.RegexOption" && !TypeMapper.isBoxed(e.type)) { out += Templates.Part.Dynamic(Call(Selector(expr(e) ?: return false, "String"), emptyList(), pos = pos(e))); return true }
             // P-294: `Unit` (also a read of a `Unit` local) is the text `kotlin.Unit`
             if (e is IrGetObjectValue && TypeMapper.isUnit(e.type)) { out += Templates.Part.Text("kotlin.Unit"); return true }
             if (TypeMapper.isBoxed(e.type)) {

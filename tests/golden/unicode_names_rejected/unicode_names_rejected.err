@@ -1,0 +1,5 @@
+unicode_names_rejected.kt:8:15: error: Unresolved reference 'size' on receiver of type 'Char'.
+unicode_names_rejected.kt:9:15: error: Unresolved reference 'isBasic' on receiver of type 'Char'.
+unicode_names_rejected.kt:10:15: error: Unresolved reference 'isSupplementary' on receiver of type 'Char'.
+unicode_names_rejected.kt:11:15: error: Unresolved reference 'toSurrogatePair' on receiver of type 'Char'.
+unicode_names_rejected.kt:12:23: error: Unresolved reference 'fromSurrogatePair'.

@@ -149,6 +149,8 @@ object GoNameRules {
         "slices", "maps", "iter", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io", "testing",
         // the rt subpackage the String conversions of S2-07 name
         "strutil",
+        // P-515: rt/regex
+        "regex",
     )
 
     private val TEMPORARY = Regex("_t[0-9]+")

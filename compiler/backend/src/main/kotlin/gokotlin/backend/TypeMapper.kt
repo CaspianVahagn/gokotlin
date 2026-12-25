@@ -867,7 +867,7 @@ object TypeMapper {
     // ------------------------------------------------------------ stdlib enums in rt (S3-28)
 
     /** The stdlib enum classes with a Go type in rt (rt/lazy.go): the Go named int of the same name, its entries the rt constants `TypeEntry` (`LazyThreadSafetyModeNone`). */
-    private val RT_ENUMS: Set<String> = linkedSetOf("kotlin.LazyThreadSafetyMode")
+    private val RT_ENUMS: Set<String> = linkedSetOf("kotlin.LazyThreadSafetyMode", "kotlin.text.RegexOption")
 
     /** True for a (non-null) stdlib enum with a Go type in rt, e.g. `LazyThreadSafetyMode`. */
     fun isRtEnum(type: IrType): Boolean = fqName(type) in RT_ENUMS
@@ -878,7 +878,10 @@ object TypeMapper {
     /** The Go name of the rt type of a stdlib enum: `LazyThreadSafetyMode`. */
     fun rtEnumName(type: IrType): String = fqName(type)!!.substringAfterLast('.')
 
-    private fun rtEnumType(type: IrType): GoType? = if (isRtEnum(type)) GoType.Named("rt", rtEnumName(type)) else null
+    private fun rtEnumType(type: IrType): GoType? = if (isRtEnum(type)) GoType.Named(rtEnumQualifier(type), rtEnumName(type)) else null
+
+    /** The package of rt that holds the enum: `RegexOption` is in rt/regex (P-515). */
+    fun rtEnumQualifier(type: IrType): String = if (fqName(type) == "kotlin.text.RegexOption") regexQualifier() else "rt"
 
     // ------------------------------------------------------------ Result (S4-05)
 
@@ -900,6 +903,7 @@ object TypeMapper {
         val t = if (type.isMarkedNullable()) type.makeNotNull() else type
         if (isSequence(t)) return true
         if (isTypeParam(t) || classOf(t) != null) return false
+        if (fqName(t) in REGEX_TYPES) return true
         return when (val go = map(t)) {
             is GoType.Chan -> true
             is GoType.Pointer -> (go.elem as? GoType.Named)?.pkg == "rt"
@@ -994,6 +998,8 @@ object TypeMapper {
     private val KEY_TYPES: Set<String> = linkedSetOf(
         "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Char", "kotlin.Boolean", "kotlin.String",
         "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte",
+        // P-515: an int of rt/regex
+        "kotlin.text.RegexOption",
     )
 
     /** True for `MutableList<E>`: the one collection that is a pointer to a slice (ADR-0004). */
@@ -1022,7 +1028,14 @@ object TypeMapper {
      * P-365 (MK-36): the stdlib classes whose Go type is a pointer that already has a nil, so their nullable form is the same pointer, nil being null (the
      * `StringBuilder?` rule of [boxedElem], not a box). `ByteBuilder?` is `*rt.ByteBuilder`: `var buf: ByteBuilder? = null`, `buf == null`, a smart cast.
      */
-    private val NIL_POINTER_STDLIB: Set<String> = linkedSetOf("kotlin.text.ByteBuilder")
+    private val REGEX_TYPES: Map<String, String> = linkedMapOf(
+        "kotlin.text.Regex" to "Regex", "kotlin.text.MatchResult" to "MatchResult", "kotlin.text.MatchGroup" to "MatchGroup",
+        "kotlin.text.MatchGroupCollection" to "MatchResult", "kotlin.text.MatchResult.Destructured" to "MatchResult",
+    )
+
+    private fun regexQualifier(): String = goQualifier.get()?.invoke("github.com/CaspianVahagn/gokotlin/rt/regex", null) ?: "regex"
+
+    private val NIL_POINTER_STDLIB: Set<String> get() = REGEX_TYPES.keys + "kotlin.text.ByteBuilder"
 
     /** True for a nullable [NIL_POINTER_STDLIB] class, whose Go type is nil-able ([isNilable]). */
     fun isNilablePointerStdlib(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull()) in NIL_POINTER_STDLIB
@@ -1321,6 +1334,8 @@ object TypeMapper {
         fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
         // P-333: the byte buffer is the Go `*rt.ByteBuilder` (rt/bytebuilder.go)
         fq == "kotlin.text.ByteBuilder" -> GoType.Pointer(GoType.Named("rt", "ByteBuilder"))
+        // P-515 (ADR-0062): `Regex` and what it gives are types of rt/regex; the groups and `destructured` of a match are the match
+        fq in REGEX_TYPES -> GoType.Pointer(GoType.Named(regexQualifier(), REGEX_TYPES.getValue(fq)))
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
         fq == "gokotlin.sync.WaitGroup" -> GoType.Pointer(GoType.Named("sync", "WaitGroup"))
         // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)

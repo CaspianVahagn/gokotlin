@@ -1,0 +1,13 @@
+package kotlin
+
+import kotlin.reflect.KClass
+
+/** Marks an annotation class as the marker of an experimental API: a use needs [OptIn]. The frontend looks it up by its class id. */
+@Target(AnnotationTarget.CLASS)
+public annotation class RequiresOptIn(val message: String = "", val level: Level = Level.ERROR) {
+    public enum class Level { WARNING, ERROR }
+}
+
+/** Accepts the experimental API of the given markers. */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.PROPERTY, AnnotationTarget.LOCAL_VARIABLE, AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.CONSTRUCTOR, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER, AnnotationTarget.FILE)
+public annotation class OptIn(vararg val markerClass: KClass<out Annotation>)

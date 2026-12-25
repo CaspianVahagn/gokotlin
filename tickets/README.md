@@ -674,7 +674,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-501 | `StringBuilder` (`insert`, `delete`, `reverse`, `sb[i]`) and `Char` (`digitToInt`, `'a' + "b"`, `Char(97)`) (Q1102) | — | scout |
 | [x] | P-502 | Comparators: `naturalOrder`, `reverseOrder`, `nullsFirst`, `compareBy(a, b)`, `maxWith`, a nullable key of `sortedBy` | — | scout |
 | [ ] | P-503 | Numbers (`roundToInt`, `absoluteValue`, `mod`, `coerceIn(range)`), `kotlin.random`, functions of `IntArray` and the other arrays (Q664, Q592) | P-497 | scout |
-| [ ] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
+| [x] | P-504 | `String.format` with a constant format, translated at compile time (ADR-0063) | — | scout |
 | [ ] | P-505 | `sequence { yield(x) }` on Go's `iter.Seq` (without `iterator { }`) | — | major |
 | [ ] | P-506 | `LinkedHashMap` / `linkedMapOf` / `LinkedHashSet` keep insertion order, as types of their own (ADR-0060) | P-497 | major |
 | [ ] | P-507 | **Silently wrong.** `o.f(*arr)` changes `arr` when an override (or an inherited body) writes to its `vararg` (found by P-492) | P-492 | scout |
@@ -685,10 +685,10 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-512 | **Silently wrong.** A null `Chan` given to `Any?` or a type parameter is not null and prints `<nil>` (found by P-494) | P-494 | scout |
 | [x] | P-513 | `x in list` with a nullable `x` is rejected (found by P-490) | — | scout |
 | [ ] | P-514 | Kotlin 2.5: move the pinned compiler (spike first; later task, owner) | text ADR | major |
-| [ ] | P-515 | `Regex` on Go's `regexp`, RE2 syntax (ADR-0062) | — | scout |
+| [x] | P-515 | `Regex` on Go's `regexp`, RE2 syntax (ADR-0062) | — | scout |
 | [x] | P-516 | **Breaking.** `take` / `drop` / `takeLast` / `dropLast` of a `String` count characters, with a warning for `take(indexOf(x))`; `count()` (ADR-0061) | P-495 | scout |
 | [x] | P-517 | `toCodePoints()` as a `List<Char>`, `concatToString()` (ADR-0061) | — | scout |
-| [ ] | P-518 | `CodePoint` and the names of `kotlin.text.unicode` (ADR-0061; probe first) | P-517 | scout |
+| [x] | P-518 | `CodePoint` and the names of `kotlin.text.unicode` (ADR-0061; probe first) | P-517 | scout |
 | [x] | P-519 | `utf16Length()` and UTF-16 offsets (ADR-0061) | — | drone |
 | [ ] | P-520 | Graphemes with own tables, `rt/grapheme` (ADR-0061; last of the text tickets) | P-516 | major |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |

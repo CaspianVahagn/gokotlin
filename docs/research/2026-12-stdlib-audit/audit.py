@@ -7,6 +7,10 @@ W=os.path.abspath(sys.argv[2]) if len(sys.argv)>2 else tempfile.mkdtemp(prefix='
 G=os.environ.get('GOKT') or R+'/cli/build/install/gokt/bin/gokt-jvm'
 lib=glob.glob(R+'/cli/build/install/gokt/lib/*.jar')
 STD=[p for p in glob.glob(H+'/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/*/kotlin-stdlib-2.4.21.jar')][0]
+# the CLI of a tree (gokt-jvm) has no --yes / --plain, and its project takes the rt of the tree (a `replace` in go.mod); a released gokt takes its own
+JVM=os.path.basename(G).startswith('gokt-jvm')
+PLAIN=[] if JVM else ['--plain']
+INIT=['init','--local-rt',R+'/rt','.'] if JVM else ['--yes','--plain','init','.']
 src=sys.argv[1]
 P=[l.rstrip('\n') for l in open(src) if l.strip() and not l.startswith('#')]
 UNIT=re.compile(r'forEach|^repeat|^require\(|^check\(')
@@ -32,7 +36,7 @@ def loop(kind):
             r=sh(['java','-cp',':'.join(lib),'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-no-stdlib','-no-reflect','-nowarn','-cp',STD,'-d',W+'/jvm/out',W+'/jvm/Main.kt'])
             t=r.stdout+r.stderr
         else:
-            write(W+'/proj/src/main/kotlin/Main.kt',ok); r=sh([G,'--plain','build'],W+'/proj'); t=r.stdout+r.stderr
+            write(W+'/proj/src/main/kotlin/Main.kt',ok); r=sh([G]+PLAIN+['build'],W+'/proj'); t=r.stdout+r.stderr
         hits={}
         for m in re.finditer(r'Main\.kt:(\d+):\d+:? error: (.*)',t): hits.setdefault(int(m[1])-3,m[2])
         for m in re.finditer(r'\n([^\n]*)\(Kotlin: [^\n]*Main\.kt:(\d+)\)',t): hits.setdefault(int(m[2])-3,'GO DOES NOT COMPILE: '+m[1])
@@ -41,12 +45,14 @@ def loop(kind):
         if not hits: print(kind,'stuck',t[-2500:]); break
         ok-=set(hits); bad.update(hits)
     if kind=='jvm': r=sh(['java','-cp',W+'/jvm/out:'+STD,'MainKt'])
-    else: r=sh([G,'--plain','run'],W+'/proj')
+    else: r=sh([G]+PLAIN+['run'],W+'/proj')
     res=parse(r.stdout)
     print(kind,'rounds',rnd+1,'ok',len(ok),'bad',len(bad),'printed',len(res),'exit',r.returncode,r.stderr[-300:] if r.returncode else '')
     return ok,bad,res
 os.makedirs(W+'/jvm',exist_ok=True); os.makedirs(W+'/proj',exist_ok=True)
-if not os.path.exists(W+'/proj/go.mod'): sh([G,'--yes','--plain','init','.'],W+'/proj')
+if not os.path.exists(W+'/proj/go.mod'):
+    r=sh([G]+INIT,W+'/proj')
+    if r.returncode: sys.exit('gokt init failed:\n'+r.stdout+r.stderr)
 from concurrent.futures import ThreadPoolExecutor as T
 with T(2) as ex: (jo,jb,jr),(go,gb,gr)=ex.map(loop,['jvm','go'])
 norm=lambda s: re.sub(r'\b(java|kotlin)\.[a-z.]*([A-Z])',r'\2',s) if s else s
