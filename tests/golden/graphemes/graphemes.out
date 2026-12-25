@@ -1,0 +1,39 @@
+0: 
+   /  /  / 
+3: 61 | 62 | 63
+  61 62 / 63 / 63 / 61 62
+3: e9 | 74 | e9
+  e9 74 / e9 / e9 / e9 74
+3: 65 301 | 74 | 65 301
+  65 301 74 / 65 301 / 65 301 / 65 301 74
+1: 1f1e9 1f1ea
+  1f1e9 1f1ea /  / 1f1e9 1f1ea / 
+1: 1f468 200d 1f469 200d 1f467 200d 1f466
+  1f468 200d 1f469 200d 1f467 200d 1f466 /  / 1f468 200d 1f469 200d 1f467 200d 1f466 / 
+5: 61 | 1f1e9 1f1ea | 1f1e9 1f1ea | 62 | 1f44d 1f3fd
+  61 1f1e9 1f1ea / 1f1e9 1f1ea 62 1f44d 1f3fd / 1f44d 1f3fd / 61 1f1e9 1f1ea 1f1e9 1f1ea 62
+5: 61 | d a | 62 | a | d
+  61 d a / 62 a d / d / 61 d a 62 a
+2: 915 94d 937 93f | 915
+  915 94d 937 93f 915 /  / 915 / 915 94d 937 93f
+2: 1112 1161 11ab | ae00
+  1112 1161 11ab ae00 /  / ae00 / 1112 1161 11ab
+1: 1f1e9
+  1f1e9 /  / 1f1e9 / 
+1
+8
+8
+1
+[8, 8, 8]
+1
+[0, 3, 3, 3, 1, 1, 5, 5, 2, 2, 1]
+true
+true
+true
+[0, 0, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4]
+[1, 4, 4, 4, 12, 12, 12, 12, 12, 12, 12, 12, 12]
+4 [1, 1, 2, 1] true
+IllegalArgumentException: Requested character count -1 is less than zero.
+IllegalArgumentException: Requested character count -2 is less than zero.
+IndexOutOfBoundsException: Index 2 out of bounds for length 1
+IndexOutOfBoundsException: Index -1 out of bounds for length 1

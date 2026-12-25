@@ -27,3 +27,43 @@ public fun String.utf16OffsetOf(index: Int): Int
 /** The byte index of the UTF-16 [offset] (a position of LSP, JavaScript or the JVM): inside a character its start, `length` for `utf16Length()`; else an `IndexOutOfBoundsException`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexOfUTF16Offset(\$0, \$1)")
 public fun String.indexOfUtf16Offset(offset: Int): Int
+
+// P-520 (ADR-0061 section 4): graphemes, what a reader calls a character. Only rt/grapheme holds the Unicode tables, so nothing else may call it.
+
+/**
+ * The graphemes of the text in order, what a reader calls characters: a flag, a family emoji, `e` with its accent (the extended grapheme clusters of Unicode's UAX #29). Each
+ * one is a part of the text, no copy. A byte that is not valid UTF-8 is one of its own, so the graphemes joined are the text.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.All(\$0)")
+public fun String.graphemes(): Sequence<String>
+
+/** The number of [graphemes]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.Count(\$0)")
+public fun String.graphemeCount(): Int
+
+/** The first [n] [graphemes], the whole text when it has no more; an `IllegalArgumentException` for a negative [n]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.Take(\$0, \$1)")
+public fun String.takeGraphemes(n: Int): String
+
+/** The text without its first [n] [graphemes]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.Drop(\$0, \$1)")
+public fun String.dropGraphemes(n: Int): String
+
+/** The last [n] [graphemes]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.TakeLast(\$0, \$1)")
+public fun String.takeLastGraphemes(n: Int): String
+
+/** The text without its last [n] [graphemes]. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.DropLast(\$0, \$1)")
+public fun String.dropLastGraphemes(n: Int): String
+
+/**
+ * Where a cursor at the byte [index] goes to the left, and where backspace deletes from: the start of the grapheme in front of [index], or of the one that [index] is inside
+ * of; 0 for 0. An `IndexOutOfBoundsException` for an [index] outside `0..length`.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.BoundaryBefore(\$0, \$1)")
+public fun String.graphemeBoundaryBefore(index: Int): Int
+
+/** Where a cursor at the byte [index] goes to the right: the end of the grapheme that starts at [index] or that [index] is inside of; `length` for `length`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/grapheme`.BoundaryAfter(\$0, \$1)")
+public fun String.graphemeBoundaryAfter(index: Int): Int

@@ -155,6 +155,8 @@ object GoNameRules {
         "strutil",
         // P-515: rt/regex
         "regex",
+        // P-520: rt/grapheme
+        "grapheme",
     )
 
     private val TEMPORARY = Regex("_t[0-9]+")
