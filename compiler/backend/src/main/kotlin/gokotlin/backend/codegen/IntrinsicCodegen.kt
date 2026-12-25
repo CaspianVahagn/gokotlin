@@ -146,6 +146,9 @@ class Expansion(val value: GoExpr, val place: GoExpr?)
 
 /** Expands [IntrinsicSpec] templates into Go AST: a small Go expression parser whose placeholders are replaced while it parses. */
 object IntrinsicCodegen {
+    /** True when the entry of a literal with the value [v] can be dropped: a literal, a name or an empty literal, nothing that runs. */
+    fun isPlainValue(v: GoExpr): Boolean = v is BasicLit || v is Ident || v is CompositeLit && v.elts.isEmpty()
+
     fun expand(spec: IntrinsicSpec, holes: IntrinsicHoles, imports: ImportRegistry, pos: SourcePos?): Expansion {
         spec.missing(holes.argCount)?.let { throw IntrinsicException("template '$spec' uses \$$it but the call has ${holes.argCount} arguments") }
         val place = spec.into?.let { TemplateParser(it, holes, imports, pos).parseAll() }
@@ -390,7 +393,8 @@ private class TemplateParser(
 
     /**
      * Go rejects a constant key written twice in a map literal, Kotlin keeps the last value (`setOf(1, 1)`, `mapOf("a" to 1, "a" to 2)`):
-     * an earlier entry with the same literal key and a value without effect is dropped.
+     * an earlier entry with the same literal key and a value without effect is dropped. One whose value has an effect stays: the later key is then a value
+     * that Go does not see as a constant ([ConstantKeys.arrange]).
      */
     private fun dedupe(elts: List<GoExpr>): List<GoExpr> {
         fun key(e: GoExpr): String? = (e as? KeyValue)?.key?.let { k -> holes.constantKey(k) ?: (k as? BasicLit)?.let { it.kind.name + it.value } }
@@ -400,9 +404,8 @@ private class TemplateParser(
         if (last.size == keys.count { it != null }) return elts
         return elts.filterIndexed { i, e ->
             val k = keys[i] ?: return@filterIndexed true
-            if (last[k] == i) return@filterIndexed true
-            val v = (e as KeyValue).value
-            if (v !is BasicLit && v !is Ident && !(v is CompositeLit && v.elts.isEmpty())) fail("the key ${((e.key as? BasicLit)?.value ?: (e.key as? Ident)?.name) ?: k} is written twice and an earlier value has an effect")
+            if (last[k] == i || !IntrinsicCodegen.isPlainValue((e as KeyValue).value) && !ConstantKeys.isConstant((elts[last.getValue(k)] as KeyValue).key)) return@filterIndexed true
+            if (!IntrinsicCodegen.isPlainValue(e.value)) fail("the key ${((e.key as? BasicLit)?.value ?: (e.key as? Ident)?.name) ?: k} is written twice and an earlier value has an effect")
             false
         }
     }

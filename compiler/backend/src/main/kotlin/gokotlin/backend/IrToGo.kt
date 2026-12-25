@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.AnonymousObjects
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.lower.InlinedPointers
 import gokotlin.backend.lower.PointerEscapes
@@ -25,6 +26,7 @@ import gokotlin.backend.codegen.GoTidy
 import gokotlin.backend.codegen.OptReads
 import gokotlin.backend.codegen.TryShapes
 import gokotlin.backend.codegen.FuncTypes
+import gokotlin.backend.codegen.ConstantKeys
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
 import gokotlin.backend.codegen.Expansion
@@ -325,10 +327,14 @@ class IrToGo(
             // P-387 (Q888): the open classes whose private property is reached through another instance
             val baseReads = BaseReads.scan(userFiles)
             closedWorld?.assignAliases(names::type, names.packageLevelNames)
+            unmadeObjects = AnonymousObjects.unmade(userFiles, referenced)
             val files = userFiles.map { file -> generateFile(file, names) { FileGen(file, reachable, names, referenced, lists, erased, keyClasses, goNil, fixed, baseReads, varargs) } }
             closedWorldAliases(userFiles, files, names)
         }
     }
+
+    /** P-550: the anonymous objects of inline functions that leave no Go function ([AnonymousObjects.unmade]); set once per run, lookups only. */
+    private var unmadeObjects: Set<IrClass> = emptySet()
 
     /**
      * P-401: `type BlockReaderImpl_ = blockReaderImpl` after the type of each unexported closed-world implementation that a direct call of another Go package names
@@ -527,7 +533,7 @@ class IrToGo(
                     // a body-less function is an intrinsic (S2-06, nothing to emit) or reported where it is called
                     is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it; throwsWrapper(d)?.let { w -> decls += w } }
                     is IrProperty -> property(d, decls)
-                    is IrClass -> { embedInClass(d); classes.declare(d, decls) }
+                    is IrClass -> if (d !in unmadeObjects) { embedInClass(d); classes.declare(d, decls) }
                     // a `typealias` is plain substitution (P-129, Q287): the IR types are already expanded, the Go has no declaration for it
                     is IrTypeAlias -> {}
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
@@ -3420,7 +3426,14 @@ class IrToGo(
          * it is): Go would put the typed nil `(*Tag)(nil)` of a `T = Tag?` into the interface as a value that is != nil, and the box `*Label` of a value class as the box.
          */
         private fun typeParamToIface(from: IrType, to: IrType): Boolean =
-            erasesOperand(from) && TypeMapper.isInterface(to) && !TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to)
+            boundedBy(from, to) || erasesOperand(from) && TypeMapper.isInterface(to) && !TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to)
+
+        /** P-570: true for a value of a `T` whose bound is the type parameter `R` ([to], `<R : Reader, T : R>`): Kotlin's subtype, for Go another type (`rt.Widen[R](t)`). */
+        private fun boundedBy(from: IrType, to: IrType): Boolean {
+            val target = TypeMapper.typeParameter(to)?.takeIf { !TypeMapper.isOpt(to) } ?: return false
+            fun bounded(tp: IrTypeParameter): Boolean = tp.superTypes.any { b -> TypeMapper.typeParameter(b)?.let { it === target || bounded(it) } == true }
+            return !TypeMapper.isOpt(from) && TypeMapper.typeParameter(from)?.let { it !== target && bounded(it) } == true
+        }
 
         /**
          * P-225 (Q572): true when a nullable class reference [from] (a Go pointer, nil for null; not a collection, which is no interface value itself) goes where Go has
@@ -5798,10 +5811,7 @@ class IrToGo(
             // the element type of a list or set literal is its type argument: the vararg's own unless the literal is made at a wider type (P-202, [literalAs])
             val element = (at as? IrCall)?.takeIf { !entries && isRetypedLiteral(it.symbol.owner) }?.typeArguments?.singleOrNull() ?: v.varargElementType
             // P-479: the keys that are constants in Go, by their value: `mapOf(ONE to "a", 1 to "b")` writes one of them
-            fun keyed(k: IrExpression, g: GoExpr): GoExpr = g.also {
-                val constant = (k as? IrGetEnumValue)?.let { "enum " + it.symbol.owner.name.asString() } ?: (GoConstants.of(k)?.value ?: goScalarConstant(k))?.let { "const $it" }
-                if (constant != null) literalKeys[it] = constant
-            }
+            fun keyed(k: IrExpression, g: GoExpr): GoExpr = g.also { ConstantKeys.valueOf(k)?.let { c -> literalKeys[it] = c } }
             val elements = v.elements.map { el ->
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
@@ -5812,51 +5822,32 @@ class IrToGo(
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
                 else (inferredReference(e, element) ?: exprAs(e, element) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else keyed(e, it) }
             }
-            return variableKeys((at as? IrExpression)?.type, v.elements, elements)
-        }
-
-        /** P-540: the value of [e], a constant of a defined Go type (`time.January`) or the conversion of a constant to one (`Month(1)`), as text; null for anything else. */
-        private fun goScalarConstant(e: IrExpression): String? {
-            if (!TypeMapper.isGoScalarKey(e.type)) return null
-            return when (e) {
-                is IrCall -> GoStub.ofFunction(e.symbol.owner)?.value?.ifEmpty { null }
-                is IrConstructorCall -> e.arguments.singleOrNull()?.let { GoConstants.of(it) }?.int?.toString()
-                else -> null
-            }
+            return if (keyed != null || hashedEntry != null) elements else variableKeys((at as? IrExpression)?.type, v.elements, elements, entries, valueType)
         }
 
         /**
-         * P-540: Go rejects a constant key written twice in a map literal. Two constants of a defined Go type with one value are one key ([literalKeys]), but the value of a constant
-         * expression over them (`2 * time.Second`, `os.ModeDir | os.ModePerm`) is not known here: where a literal of the map or set type [type] has one next to another constant, its
-         * constant keys are written as values (`rt.Variable(k)`), so that Go compares them when it builds the map, in the order of the source. A constant key of a map after a key
-         * that is a variable (`mapOf(m to 1, January to 2)`) is written so too: Go's compiler stores the constant entries first, and the last entry of a key has to win.
+         * P-540, P-572: the [elements] of a map or set literal of the type [type] with the constant keys that Go could store out of the order of the source, or that it could reject as
+         * written twice ([ConstantKeys.arrange]), as values: `map[int]string{k: "x", rt.Variable(1): "y"}`.
          */
-        private fun variableKeys(type: IrType?, source: List<IrElement>, elements: List<GoExpr>): List<GoExpr> {
+        private fun variableKeys(type: IrType?, source: List<IrElement>, elements: List<GoExpr>, entries: Boolean, valueType: IrType?): List<GoExpr> {
             val key = type?.let { MapKeys.keyArgument(if (it.isMarkedNullable()) it.makeNotNull() else it) } ?: return elements
-            if (!TypeMapper.isGoScalarKey(key)) return elements
-            fun keyOf(e: GoExpr) = if (e is KeyValue && !e.field) e.key else e
-            val known = elements.map { literalKeys[keyOf(it)] != null }
-            val computed = elements.mapIndexed { i, e -> !known[i] && keyOf(e).let { it is Conversion || it is Binary || it is Unary } && !readsVariable(source[i]) }
-            val all = computed.any { it } && elements.indices.count { known[it] || computed[it] } > 1
-            val firstVariable = elements.indices.firstOrNull { !known[it] && !computed[it] } ?: elements.size
+            val goValue = if (entries) valueType?.let { TypeMapper.map(it) } else null
+            val all = source.mapIndexed { i, e ->
+                val pair = if (entries) e as IrCall else null
+                val g = elements[i]
+                ConstantKeys.Element((pair?.arguments?.get(0) ?: e) as IrExpression, if (g is KeyValue) g.key else g, pair?.arguments?.get(1), (g as? KeyValue)?.value, goValue)
+            }
+            val variables = ConstantKeys.arrange(all, entries, IntrinsicCodegen::isPlainValue)
+            if (variables.isEmpty()) return elements
             return elements.mapIndexed { i, e ->
-                if (!known[i] && !computed[i] || !all && (i < firstVariable || e !is KeyValue)) return@mapIndexed e
-                val k = keyOf(e)
-                val value = Call(Selector(Ident(imports.use(Templates.RT)), "Variable"), listOf(k), pos = k.pos)
+                if (i !in variables) return@mapIndexed e
+                val k = all[i].goKey
+                // Go infers `int` from `1`: the type is written where the key has another one
+                val targ = goType(source[i], key)?.takeIf { t -> !TypeMapper.isGoScalarKey(key) && !TypeMapper.isEnum(key) && k !is Conversion && (t as? GoType.Named)?.name !in INFERRED_KEYS }
+                val value = Call(Selector(Ident(imports.use(Templates.RT)), "Variable"), listOf(k), targs = listOfNotNull(targ), pos = k.pos)
+                literalKeys[k]?.let { literalKeys[value] = it }
                 if (e is KeyValue) e.copy(key = value) else value
             }
-        }
-
-        /** True when the key of the literal element [e] (`k`, or `k to v`) reads a local, a parameter or a field, so that its Go is no constant expression. */
-        private fun readsVariable(e: IrElement): Boolean {
-            val key = (e as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }?.arguments?.get(0) ?: e
-            var found = false
-            key.acceptVoid(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
-                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-                override fun visitValueAccess(expression: org.jetbrains.kotlin.ir.expressions.IrValueAccessExpression) { found = true }
-                override fun visitFieldAccess(expression: org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression) { found = true }
-            })
-            return found
         }
 
         /**
@@ -5896,6 +5887,8 @@ class IrToGo(
             // the value of its Kotlin type (an `Any?` is the value or nil, as for `MutableMap<String, Any?>`), not what Kotlin would print as the `Any?` of a stdlib function
             param != null && param.kind == IrParameterKind.Regular && (callee as? IrSimpleFunction)?.isFakeOverride != true &&
                 (callee.parent as? IrClass)?.let { GoStub.isStubClass(it) } == true -> exprAs(a, param.type)
+            // P-571: the template of `StringBuilder.append(Any?)` takes a Go string; argFor gives `fmt` the value itself where fmt prints it as Kotlin does (an enum, a Short, a Go value)
+            param?.type?.classFqName?.asString() == "kotlin.Any" && !a.type.isMarkedNullable() && (callee.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.text.StringBuilder" -> stringConcat(a, pos(a))
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             // P-468: a nullable key of `compareValues` is its value or nil (`rt.AnyOrNil`, `rt.IfaceOrNil`), not the box or a typed nil pointer, which `rt.CompareValues` would not take for null
             callee.kotlinFqName.asString() == "kotlin.compareValues" && uncoercedKey(a).type.isMarkedNullable() -> uncoercedKey(a).let { k -> expr(k)?.let { switchOperand(k, it) } }
@@ -7544,7 +7537,7 @@ class IrToGo(
             // P-294: `Unit` (also a read of a `Unit` local) is the text `kotlin.Unit`
             if (e is IrGetObjectValue && TypeMapper.isUnit(e.type)) { out += Templates.Part.Text("kotlin.Unit"); return true }
             if (TypeMapper.isBoxed(e.type)) {
-                out += Templates.Part.Dynamic(Templates.nullableToString(TypeMapper.unboxedFq(e.type), expr(e) ?: return false, pos(e), imports))
+                out += Templates.Part.Dynamic(boxText(e, expr(e) ?: return false))
                 return true
             }
             // a class or interface of the program prints its toString (S3-12)
@@ -7581,6 +7574,8 @@ class IrToGo(
             val generatedText = currentFn?.let { it.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || it.origin == IrDeclarationOrigin.GENERATED_FULL_VALUE_CLASS_MEMBER } == true
             val goClass = if (generatedText) TypeMapper.classOf(if (e.type.isMarkedNullable()) e.type.makeNotNull() else e.type)?.takeIf { GoStub.isStubClass(it) && !GoStub.isContainer(it) } else null
             if (goClass != null) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // P-571: a defined Go number, string, bool, array or complex number without a String method prints its value, as println does
+            goValueText(e.type)?.let { text -> out += Templates.Part.Dynamic(text(expr(e) ?: return false, pos(e))); return true }
             // P-494: a nullable channel, iterator, sequence, ... (also in the message of `assertNull`) prints as println prints it
             if (e.type.isMarkedNullable() && TypeMapper.isStdlibReference(e.type)) { out += Templates.Part.Dynamic(stdlibText(e, expr(e) ?: return false)); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
@@ -7717,13 +7712,15 @@ class IrToGo(
             // P-489: and every other value whose Go type is `any` (`Comparable<*>`, the type of `if (c) intOrNull else stringOrNull`), as a string template does
             if (TypeMapper.isGoAny(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
-            if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
+            if (TypeMapper.isBoxed(a.type)) return boxText(a, g)
             // P-360 (Q840): a nullable Go struct pointer is `null` when nil (fmt would print `<nil>`); a value prints what fmt prints for the pointer (its Error / String)
             if (TypeMapper.isNullableGoStruct(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrPtr"), listOf(g), pos = pos(a))
             // P-360 (Q-P360-1): a nullable Go interface is `null` when nil (an untyped nil in the interface; fmt would print `<nil>`)
             if (TypeMapper.isNullableGoInterface(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "StrAny"), listOf(g), pos = pos(a))
             // P-489: fmt prints a nil one of the stdlib's interfaces, pointers and channels as `<nil>`
             if (a.type.isMarkedNullable() && TypeMapper.isStdlibReference(a.type)) return stdlibText(a, g)
+            // P-571: a defined Go float prints `2.0`, as in a template (fmt prints `2`)
+            if (GoScalar.of(a.type)?.isFloat == true) goValueText(a.type)?.let { return it(g, pos(a)) }
             val fq = TypeMapper.fqName(a.type)
             // `fmt` prints a rune as a number and `5.0` as `5`: pass what Kotlin prints (Q39)
             if (fq == "kotlin.Char" || fq == "kotlin.Double" || fq == "kotlin.Float") {
@@ -8308,6 +8305,22 @@ class IrToGo(
             return enter(f) { parts.comparisons.map { c -> expr((c as IrCall).arguments[0] ?: return null) ?: return null } }
         }
 
+        /** The text of a nullable value type (a box, S3-09); a defined Go float (P-571) is asked by `rt.ToString`, fmt prints its `3.0` as `3`. */
+        private fun boxText(e: IrExpression, g: GoExpr): GoExpr =
+            if (GoScalar.of(e.type)?.isFloat == true) Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(e))
+            else Templates.nullableToString(TypeMapper.unboxedFq(e.type), g, pos(e), imports)
+
+        /**
+         * P-571: the text of a value of the type [t], a non-null defined Go type that is no struct, interface, map, slice or func and has no String method: `string(name)`,
+         * `strconv.Itoa(int(level))`, else `rt.ToString`. Null for any other type.
+         */
+        private fun goValueText(t: IrType): ((GoExpr, SourcePos?) -> GoExpr)? {
+            if (t.isMarkedNullable()) return null
+            val c = TypeMapper.goClass(t)?.takeIf { GoStub.isValue(it) && !GoStub.isContainer(it) && goCalls.stringMethod(it) == null } ?: return null
+            val (fq, go) = GoScalar.of(t)?.text ?: return { g, p -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = p) }
+            return { g, p -> Templates.toStringExpr(fq, Conversion(go, g, p), p, imports)!! }
+        }
+
         /**
          * P-444: the members that a Go type inherits from `Any`, when they are those of the value: `hashCode` and `equals` of every Go type but a defined map, slice
          * or func type (`rt.HashCode` hashes a defined number or string as its underlying value, a struct pointer by its address), and `toString` of a defined type
@@ -8320,6 +8333,7 @@ class IrToGo(
             if (!GoStub.isStubClass(owner) || GoStub.isContainer(owner) || !StdlibMembers.overridesAny(callee)) return null
             if (name == "toString" && (!GoStub.isValue(owner) || goCalls.stringMethod(owner) != null)) return null
             val args = c.arguments.map { a -> a?.let { wholeRead(it) } ?: return null }
+            if (name == "toString") goValueText(c.arguments[0]!!.type)?.let { return it(args[0], p) }
             val helper = when (name) { "hashCode" -> "HashCode"; "equals" -> "Equals"; else -> "ToString" }
             return Call(Selector(Ident(imports.use(Templates.RT)), helper), args, pos = p)
         }
@@ -8443,6 +8457,9 @@ private val GO_EQUAL_ELEMENTS = setOf(
     "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Char", "kotlin.Boolean", "kotlin.String",
     "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte",
 )
+
+/** P-572: the key types that Go infers from an untyped constant (`rt.Variable(1)` is an `int`). */
+private val INFERRED_KEYS = setOf("int", "string", "rune", "bool")
 
 private class VarargPart(val expr: IrExpression, val spread: Boolean)
 

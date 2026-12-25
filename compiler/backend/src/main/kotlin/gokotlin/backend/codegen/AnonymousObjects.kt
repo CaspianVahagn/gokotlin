@@ -5,22 +5,19 @@ import org.jetbrains.kotlin.ir.IrElement
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.declarations.IrField
-import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
-import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
-import org.jetbrains.kotlin.ir.types.IrSimpleType
-import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
@@ -35,6 +32,8 @@ class AnonymousAnalysis(val captures: List<IrDeclaration>, val problem: Pair<IrE
  * the receiver (`outer`), and a local function is a Go func value. An object may extend a class (lowered as a named subclass, ADR-0002). `this` of an
  * enclosing *open* class is the struct pointer (`outer *XBase`, for the field reads) and its interface value `outer.self` (for virtual calls and `this`
  * as a value, S3-29); a generic open class is still reported.
+ *
+ * An object that uses type parameters of the declaration around it is a generic struct (P-550, [gokotlin.backend.lower.LocalObjectTypeParameters]).
  *
  * An object may make other objects in its members (`val inner = object { ... }`). Those are lifted too (see `LocalObjectLowering`), so their
  * reads are not in the tree of the object that makes them: the values they capture are read where they are made, so they are captures of it
@@ -62,13 +61,30 @@ object AnonymousObjects {
             val outer = (d as? IrValueParameter)?.takeIf { it.kind == IrParameterKind.DispatchReceiver }?.let { (it.parent as? IrClass) ?: (it.parent as? IrFunction)?.parent as? IrClass }
             if (d !in declared && outer != null && TypeMapper.isOpenClass(outer) && outer.typeParameters.isNotEmpty()) at to "anonymous object that reads `this` of the generic open class ${outer.name} (its struct has type parameters, which an anonymous object cannot name yet)" else null
         }
-        // P-510: the lifted class has no type parameters of its own, so its Go struct cannot name the ones around it
-        val typeParameter = own.typeUses.firstOrNull { (_, tp) -> tp !in own.declared }?.let { (at, tp) ->
-            at to "anonymous object that uses the type parameter `${tp.name}` of the enclosing ${if (tp.parent is IrClass) "class" else "function"} (its Go struct is a type of the file, which has no type parameters; write a class with a type parameter and pass it what the object reads)"
-        }
         val locals = calls.map { it.second }.filter { f -> f !in declared && f.parent is IrFunction }
         val captures = (reads.map { it.second }.filter { it !in declared } + locals).distinct()
-        return AnonymousAnalysis(captures, problem ?: typeParameter)
+        return AnonymousAnalysis(captures, problem)
+    }
+
+    /**
+     * P-550: the objects of [files] that no generated code makes: those in the body of a top-level `inline fun` whose every call was inlined (not in [referencedInline]), which has no Go
+     * function. Each call has a copy of the object of its own.
+     */
+    fun unmade(files: List<IrFile>, referencedInline: Set<IrSymbol>): Set<IrClass> {
+        val objects = files.flatMapTo(LinkedHashSet()) { f -> f.declarations.filterIsInstance<IrClass>().filter(::isAnonymous) }
+        if (objects.isEmpty()) return emptySet()
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitConstructorCall(expression: IrConstructorCall) {
+                (expression.symbol.owner.parent as? IrClass)?.takeIf { objects.remove(it) }?.accept(this, null)
+                super.visitConstructorCall(expression)
+            }
+        }
+        for (f in files) for (d in f.declarations.toList()) {
+            if (d is IrClass && isAnonymous(d) || d is IrSimpleFunction && d.isInline && d.symbol !in referencedInline) continue
+            d.accept(visitor, null)
+        }
+        return objects
     }
 
     /** True for a captured `var`: the object holds a pointer to the variable of the enclosing function. */
@@ -81,26 +97,16 @@ object AnonymousObjects {
         val calls = ArrayList<Pair<IrElement, IrFunction>>()
         val nested = ArrayList<IrClass>()
 
-        /** The type parameters in the types of the class, each with the element that has the type. */
-        val typeUses = ArrayList<Pair<IrElement, IrTypeParameter>>()
-
-        private fun type(at: IrElement, t: IrType?) {
-            TypeMapper.typeParameter(t ?: return)?.let { typeUses += at to it }
-            for (a in (t as? IrSimpleType)?.arguments.orEmpty()) type(at, (a as? IrTypeProjection)?.type)
-        }
-
         init {
             c.thisReceiver?.let { declared += it }
-            c.superTypes.forEach { type(c, it) }
             c.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitTypeParameter(declaration: IrTypeParameter) { declared += declaration; super.visitTypeParameter(declaration) }
-                override fun visitExpression(expression: IrExpression) { type(expression, expression.type); super.visitExpression(expression) }
-                override fun visitField(declaration: IrField) { type(declaration, declaration.type); super.visitField(declaration) }
-                override fun visitVariable(declaration: IrVariable) { declared += declaration; type(declaration, declaration.type); super.visitVariable(declaration) }
-                override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; type(declaration, declaration.type); super.visitValueParameter(declaration) }
-                override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; type(declaration, declaration.returnType); super.visitSimpleFunction(declaration) }
-                override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); type(expression, expression.symbol.owner.type); super.visitGetValue(expression) }
+                override fun visitVariable(declaration: IrVariable) { declared += declaration; super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; super.visitValueParameter(declaration) }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; super.visitSimpleFunction(declaration) }
+                override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); super.visitGetValue(expression) }
+                // P-550: `last = x` of a captured `var` that the object never reads
+                override fun visitSetValue(expression: IrSetValue) { reads.add(expression to expression.symbol.owner); super.visitSetValue(expression) }
                 override fun visitCall(expression: IrCall) { calls.add(expression to expression.symbol.owner); super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { calls.add(expression to expression.symbol.owner); super.visitFunctionReference(expression) }
                 override fun visitConstructorCall(expression: IrConstructorCall) {

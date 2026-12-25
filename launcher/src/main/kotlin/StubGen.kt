@@ -566,6 +566,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (t.kind == "named") {
             body.addAll(integerConversions(t, scope))
             body.addAll(floatConversions(t, scope))
+            body.addAll(textConversions(t, scope))
             body.addAll(containerMembers(t, scope))
         }
         val structural = structuralSupertypes(t, supers.map { it.second })
@@ -693,6 +694,22 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
             if (scope.claim(p.first, p.first) == p.first) out.add("@gokotlin.GoName(name = \"${p.second}\", recv = \"operator\")\npublic operator fun ${p.first}(n: kotlin.Double): $self")
         }
         if (scope.claim("compareTo", "compareTo") == "compareTo") out.add("@gokotlin.GoName(name = \"compareTo\", recv = \"operator\")\npublic operator fun compareTo(other: $self): kotlin.Int")
+        return out
+    }
+
+    /**
+     * P-571: a defined Go string or bool type is made as a number is: `Name("a")`, `On(true)`; back by `toPlainString()` (the text itself, also of a type whose `String()`
+     * gives another one to `toString()`) and `toBoolean()`.
+     */
+    fun textConversions(t: BindType, scope: NameScope): List<String> {
+        val u = t.underlying ?: return emptyList()
+        if (u.kind != "basic" || (u.name != "string" && u.name != "bool") || t.typeParams.isNotEmpty()) return emptyList()
+        val kt = if (u.name == "string") "kotlin.String" else "kotlin.Boolean"
+        val back = if (u.name == "string") "toPlainString" else "toBoolean"
+        val out = ArrayList<String>()
+        val conv = "@gokotlin.GoName(recv = \"convert\")"
+        out.add("$conv\npublic constructor(value: $kt)")
+        if (scope.claim(back, back) == back) out.add("$conv\npublic fun $back(): $kt")
         return out
     }
 
@@ -1355,11 +1372,13 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         return sb.toString()
     }
 
-    /** P-540: the value of a constant of a defined integer, string or bool type, which may be a map key; empty for any other constant. */
+    /** P-540: the value of a constant of a defined integer, string (the text itself, P-571) or bool type, which may be a map key; empty for any other constant. */
     private fun keyValue(v: BindValue): String {
         if (v.type.kind != "named") return ""
         val u = index.type(v.type.pkg, v.type.name)?.underlying ?: return ""
-        return if (u.kind == "basic" && (u.name in INTEGER_TYPES || u.name == "string" || u.name == "bool")) v.constValue else ""
+        if (u.kind != "basic") return ""
+        if (u.name == "string") return goUnquote(v.constValue) ?: ""
+        return if (u.name in INTEGER_TYPES || u.name == "bool") v.constValue else ""
     }
 
     /** The Kotlin literal of a Go constant of the Kotlin type [kt]; a value that the type cannot hold is omitted. */

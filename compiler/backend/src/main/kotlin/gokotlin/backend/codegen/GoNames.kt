@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import gokotlin.backend.lower.capturedFrom
 import gokotlin.backend.ExternalTests
 import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
@@ -661,7 +662,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * a package-level Go name (a type parameter would hide that type), and distinct from the type parameters of the declarations around it (`fun <T>` in
      * `class Box<T>` is `T_`, as a lifted member has both in one list).
      */
-    fun typeParam(tp: IrTypeParameter): String = typeParams.getOrPut(tp) {
+    fun typeParam(tp: IrTypeParameter): String = tp.capturedFrom?.let(::typeParam) ?: typeParams.getOrPut(tp) {
         var n = GoNameRules.sanitize(tp.name.asString())
         if (GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames) n += "_"
         val around = generateSequence(tp.parent.let { (it as? IrDeclaration)?.parent }) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrTypeParametersContainer>().flatMap { it.typeParameters }.toList()

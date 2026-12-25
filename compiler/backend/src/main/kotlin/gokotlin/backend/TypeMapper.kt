@@ -1,5 +1,7 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.AnonymousObjects
+import gokotlin.backend.lower.capturedFrom
 import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.QualifiedName
 import gokotlin.backend.codegen.FuncTypes
@@ -41,6 +43,7 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.util.superTypes
@@ -206,7 +209,7 @@ object TypeMapper {
                 val k = o.typeParameters.indexOf(tp)
                 val facts = nullableFacts(o)
                 val direct = facts.direct[k]
-                if (direct != null) { found[i] = if (o === owner) direct else "$direct in ${(o as? IrDeclarationWithName)?.name}, which it is handed on to"; break }
+                if (direct != null) { found[i] = if (o === owner) direct else if (o is IrClass && AnonymousObjects.isAnonymous(o)) "$direct in an anonymous object" else "$direct in ${(o as? IrDeclarationWithName)?.name}, which it is handed on to"; break }
                 for (next in facts.handedOn[k].orEmpty()) if (seen.add(next)) open.addLast(next)
             }
         }
@@ -279,14 +282,37 @@ object TypeMapper {
         if (HeaderDeclarations.inHeader(owner)) HeaderDeclarations.recordedName(owner, NULLABLE_ROLE)?.split(',')?.forEach { name ->
             owner.typeParameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 && it !in direct }?.let { direct[it] = "List<$name?>" }
         }
+        // P-550: the type parameter of an anonymous object and the one that it stands for have one form of `T?`: a captured `x: T?` is the same Go value on both sides
+        for ((i, tp) in owner.typeParameters.withIndex()) tp.capturedFrom?.let { handedOn.getOrPut(i) { LinkedHashSet() } += it }
         return NullableFacts(direct, handedOn).also { cache?.put(owner, it) }
     }
 
     /**
      * The indexes of the type parameters of [owner] that its declaration uses as a `Map` key or `Set` element (P-129, Q219): the Go type parameter then has the
      * constraint `comparable`, and an argument that is a data class or Pair key (stored as a key struct, so not the same Go type as a plain `T`) is reported at the call.
+     * P-550: a parameter that is handed on to such a declaration of the program (`fun <T> seen() = Seen<T>()`, an anonymous object with a `mutableSetOf<T>()`) needs the constraint too.
      */
     fun keyUses(owner: IrTypeParametersContainer): Set<Int> {
+        val direct = directKeyUses(owner)
+        if (direct.size == owner.typeParameters.size) return direct
+        val found = LinkedHashSet(direct)
+        for (i in owner.typeParameters.indices) if (i !in direct) {
+            val seen = LinkedHashSet<IrTypeParameter>().also { it += owner.typeParameters[i] }
+            val open = ArrayDeque(seen)
+            while (open.isNotEmpty()) {
+                val tp = open.removeFirst()
+                val o = tp.parent as? IrTypeParametersContainer ?: continue
+                if (o !== owner && (o as? IrDeclaration)?.fileOrNull?.let { gokotlin.backend.lower.UserCode.isUser(it) } != true) continue
+                val k = o.typeParameters.indexOf(tp)
+                if (k in directKeyUses(o)) { found += i; break }
+                for (next in nullableFacts(o).handedOn[k].orEmpty()) if (seen.add(next)) open.addLast(next)
+            }
+        }
+        return found
+    }
+
+    /** [keyUses] of the declaration itself. */
+    private fun directKeyUses(owner: IrTypeParametersContainer): Set<Int> {
         if (owner.typeParameters.isEmpty()) return emptySet()
         val cache = keyUseCache.get()
         cache?.get(owner)?.let { return it }

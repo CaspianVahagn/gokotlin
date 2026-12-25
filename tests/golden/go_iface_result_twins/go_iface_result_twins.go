@@ -119,7 +119,7 @@ func Closer_closeQuietly(c io.Closer) {
 }
 
 //line go_iface_result_twins.kt:32:1
-func CloseAll[T any](xs []T) int {
+func CloseAll[T io.Closer](xs []T) int {
 //line go_iface_result_twins.kt:32:50
 	total := 0
 //line go_iface_result_twins.kt:32:50

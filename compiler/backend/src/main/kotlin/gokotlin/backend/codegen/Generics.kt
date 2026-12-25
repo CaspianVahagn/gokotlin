@@ -20,7 +20,7 @@ import org.jetbrains.kotlin.ir.util.substitute
  * type arguments that the call sites ask.
  *
  * A Kotlin type parameter is a Go type parameter of the same (escaped) name. Its constraint is the Go interface of the bound when the bound is an
- * interface or an open class of the program (`T : Shape` is `[T Shape]`, several bounds are one embedding interface), and `any` for everything else:
+ * interface or an open class of the program or an interface of a Go package (`T : Shape` is `[T Shape]`, several bounds are one embedding interface), and `any` for everything else:
  * no bound, `Any`, `Comparable<T>` (the order is `rt.Compare`, a Go constraint cannot admit both `int` and a class with a method) and the
  * library types, whose members have no Go method on a type parameter anyway. A bound that is a final class of the program has no Go constraint
  * and is reported.
@@ -35,9 +35,19 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
 
     private fun constraint(tp: IrTypeParameter, at: org.jetbrains.kotlin.ir.IrElement, key: Boolean = false): GoType? {
         val mapped = ArrayList<GoType>()
-        for (b in tp.superTypes) {
+        for (b in bounds(tp)) {
             val fq = b.classFqName?.asString()
-            if (fq == "kotlin.Any" || fq == "kotlin.Comparable" || TypeMapper.isTypeParam(b)) continue
+            if (fq == "kotlin.Any" || fq == "kotlin.Comparable") continue
+            val go = TypeMapper.goClass(b)
+            if (go != null) {
+                // P-570: a Go interface is its own constraint (`T : go.io.Reader` is `[T io.Reader]`): the type arguments are what Kotlin holds, the pointer of a struct, the value of a defined type
+                if (!GoStub.isInterface(go)) {
+                    host.unsupported(tp, "bound ${TypeMapper.describe(b)} of type parameter ${tp.name}: only a Go interface is a constraint, ${GoStub.of(go)!!.let { "${it.pkg}.${it.name}" }} is a Go type (write the type itself instead of the type parameter)")
+                    return null
+                }
+                mapped += host.goType(tp, b) ?: return null
+                continue
+            }
             val user = TypeMapper.userClass(b)
             if (user == null) continue // a library bound: `any`, the body reports what it cannot translate
             if (!TypeMapper.isInterface(b) || TypeMapper.isErased(b)) {
@@ -53,6 +63,14 @@ class Generics(private val host: ClassHost, private val names: GoNaming) {
             1 -> mapped[0]
             else -> GoType.Interface(embeds = mapped)
         }
+    }
+
+    /** The bounds of [tp], those of another type parameter that is its bound (`<R : Reader, T : R>`) in its place: Go has no constraint for that one, the methods come from its bounds. */
+    private fun bounds(tp: IrTypeParameter): List<IrType> {
+        val out = LinkedHashSet<IrType>()
+        fun add(p: IrTypeParameter) { for (b in p.superTypes) TypeMapper.typeParameter(b)?.let(::add) ?: out.add(b) } // Kotlin rejects a cycle of bounds
+        add(tp)
+        return out.toList()
     }
 
     /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (`Box<Int>` -> `Source<Int>`), or null. */

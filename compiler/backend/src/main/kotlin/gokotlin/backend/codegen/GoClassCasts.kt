@@ -27,8 +27,10 @@ class GoClassCast private constructor(
         /** What [e] is when it is such a test or cast, else null. A generic Go interface is none (Kotlin has no instantiation to ask for). */
         fun of(e: IrTypeOperatorCall): GoClassCast? {
             if (e.operator !in OPERATORS) return null
-            val target = TypeMapper.goClass(e.typeOperand)?.takeIf { GoStub.isInterface(it) && it.typeParameters.isEmpty() } ?: return null
+            val target = TypeMapper.goClass(e.typeOperand)?.takeIf { it.typeParameters.isEmpty() } ?: return null
             val from = TypeMapper.goClass(e.argument.type)?.takeIf { !GoStub.isInterface(it) } ?: return null
+            // P-570: `x is T` of an inlined function whose `T` is the class of `x` itself
+            if (!GoStub.isInterface(target)) return if (from === target && (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF)) GoClassCast(null, false) else null
             if (isSubclass(from, target)) return GoClassCast(null, false)
             val name = goName(from)
             if (from.declarations.none { it is IrSimpleFunction && !it.isFakeOverride } && !GoStub.isStruct(from) && !GoStub.isValue(from))
