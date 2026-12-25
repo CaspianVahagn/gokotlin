@@ -102,12 +102,6 @@ func NewShelf(n int) *Shelf {
 	return &Shelf{n: n}
 }
 
-//line ../Lib.kt:39:20
-func (s_ *Shelf) label(unit string) string {
-//line ../Lib.kt:39:65
-	return strconv.Itoa(s_.n) + unit + close_()
-}
-
 //line ../Lib.kt:40:5
 func (s_ *Shelf) Describe(s string) string {
 //line ../Lib.kt:40:55

@@ -30,7 +30,7 @@ func NewCell(row int, col int) *Cell {
 func main() {
 //line stdlib_gaps_q610.kt:5:1
 	defer rt.Uncaught()
-//line stdlib_gaps_q610.kt:7:5
+	// Q606: sortedBy / sortedByDescending on a Set
 	cells := map[*Cell]struct{}{NewCell(2, 1): {}, NewCell(1, 5): {}, NewCell(1, 2): {}}
 	result := make([]*Cell, 0, len(cells))
 //line stdlib_gaps_q610.kt:8:21
@@ -39,9 +39,7 @@ func main() {
 		result = append(result, element)
 	}
 //line stdlib_gaps_q610.kt:8:21
-	result_1 := append([]*Cell{}, result...)
-//line stdlib_gaps_q610.kt:8:21
-	slices.SortStableFunc(result_1, func(a *Cell, b *Cell) int {
+	slices.SortStableFunc(result, func(a *Cell, b *Cell) int {
 //line stdlib_gaps_q610.kt:8:21
 		x := a.Row*1000 + a.Col
 //line stdlib_gaps_q610.kt:8:21
@@ -60,7 +58,7 @@ func main() {
 		return 0
 	})
 //line stdlib_gaps_q610.kt:8:21
-	_t1 := result_1
+	_t1 := result
 //line stdlib_gaps_q610.kt:8:5
 	for _, c := range _t1 {
 //line stdlib_gaps_q610.kt:8:58
@@ -76,9 +74,7 @@ func main() {
 		result_3 = append(result_3, element)
 	}
 //line stdlib_gaps_q610.kt:9:28
-	result_2 := append([]int{}, result_3...)
-//line stdlib_gaps_q610.kt:9:28
-	slices.SortStableFunc(result_2, func(a int, b int) int {
+	slices.SortStableFunc(result_3, func(a int, b int) int {
 //line stdlib_gaps_q610.kt:9:28
 		x := a
 //line stdlib_gaps_q610.kt:9:28
@@ -97,7 +93,8 @@ func main() {
 		return 0
 	})
 //line stdlib_gaps_q610.kt:9:5
-	fmt.Println(rt.ToString(result_2))
+	fmt.Println(rt.ToString(result_3))
+	// Q610: String.replace(Char, Char), with and without ignoreCase
 //line stdlib_gaps_q610.kt:12:5
 	fmt.Println(strings.ReplaceAll("a-b-c", string('-'), string('+')))
 	fmt.Println(strings.ReplaceAll("aAbB", string('a'), string('x')))
@@ -121,6 +118,7 @@ func main() {
 	}
 //line stdlib_gaps_q610.kt:14:5
 	fmt.Println(result_4.String())
+	// Q610: replaceFirstChar with a Char and with a CharSequence result; the empty string stays empty
 //line stdlib_gaps_q610.kt:17:21
 	var _t4 string
 //line stdlib_gaps_q610.kt:17:21
@@ -155,7 +153,7 @@ func main() {
 	}
 //line stdlib_gaps_q610.kt:19:5
 	fmt.Println(_t6)
-//line stdlib_gaps_q610.kt:21:21
+	// Q1046: the Char overload with the String-valued uppercase() / lowercase(); multi-byte first chars (the rest starts after the rune)
 	var _t7 string
 //line stdlib_gaps_q610.kt:21:21
 	if len("hello") == 0 {
@@ -238,8 +236,10 @@ func main() {
 	fmt.Println("SS")
 	fmt.Println(string(unicode.ToLower('A')))
 	fmt.Println("i\u0307")
+	// Q610: String.toList()
 //line stdlib_gaps_q610.kt:31:5
 	fmt.Println(rt.ToString(append([]rune{}, []rune("abc")...)))
+	// Q610: destructuring of a List
 //line stdlib_gaps_q610.kt:34:5
 	_t16 := strings.Split("x,y", ",")
 //line stdlib_gaps_q610.kt:34:10
@@ -259,6 +259,7 @@ func main() {
 //line stdlib_gaps_q610.kt:36:23
 	t := _t17[4]
 	fmt.Println(p + q + r + s4 + t)
+	// Q610: Double.NaN, the infinities, the Double / Float limits
 //line stdlib_gaps_q610.kt:40:5
 	fmt.Println(rt.FormatDouble(math.NaN()))
 	fmt.Println(rt.FormatDouble(math.Inf(1)))
@@ -268,6 +269,7 @@ func main() {
 	fmt.Println("4.9E-324")
 	fmt.Println(rt.FormatFloat(float32(math.NaN())))
 	fmt.Println(rt.FormatFloat(float32(math.Inf(-1))))
+	// Q778: HashMap and HashSet with an initial capacity (a hint)
 //line stdlib_gaps_q610.kt:50:5
 	m := map[string]int{}
 	m["a"] = 1

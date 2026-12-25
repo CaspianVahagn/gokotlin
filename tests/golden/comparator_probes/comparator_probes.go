@@ -20,7 +20,7 @@ func main() {
 		return cmp.Compare(a, b)
 	})
 //line comparator_probes.kt:3:29
-	result := append([]int{}, []int{3, 1, 2}...)
+	result := []int{3, 1, 2}
 //line comparator_probes.kt:3:29
 	slices.SortStableFunc(result, _t1.Compare)
 //line comparator_probes.kt:3:5
@@ -30,7 +30,7 @@ func main() {
 		return cmp.Compare(b, a)
 	})
 //line comparator_probes.kt:4:29
-	result_1 := append([]int{}, []int{3, 1, 2}...)
+	result_1 := []int{3, 1, 2}
 //line comparator_probes.kt:4:29
 	slices.SortStableFunc(result_1, _t2.Compare)
 //line comparator_probes.kt:4:5
@@ -60,7 +60,7 @@ func main() {
 		return _t3.Compare(*a, *b)
 	})
 //line comparator_probes.kt:5:36
-	result_2 := append([]*string{}, []*string{rt.Ptr("b"), nil, rt.Ptr("a")}...)
+	result_2 := []*string{rt.Ptr("b"), nil, rt.Ptr("a")}
 //line comparator_probes.kt:5:36
 	slices.SortStableFunc(result_2, _t4.Compare)
 //line comparator_probes.kt:5:5
@@ -90,21 +90,19 @@ func main() {
 		return _t5.Compare(*a, *b)
 	})
 //line comparator_probes.kt:6:36
-	result_3 := append([]*string{}, []*string{rt.Ptr("b"), nil, rt.Ptr("a")}...)
+	result_3 := []*string{rt.Ptr("b"), nil, rt.Ptr("a")}
 //line comparator_probes.kt:6:36
 	slices.SortStableFunc(result_3, _t6.Compare)
 //line comparator_probes.kt:6:5
 	fmt.Println(rt.ToString(result_3))
-	_t7 := []string{"b", "A"}
+	_t7 := rt.CaseInsensitiveOrder
 //line comparator_probes.kt:7:30
-	_t8 := rt.CaseInsensitiveOrder
+	result_4 := []string{"b", "A"}
 //line comparator_probes.kt:7:30
-	result_4 := append([]string{}, _t7...)
-//line comparator_probes.kt:7:30
-	slices.SortStableFunc(result_4, _t8.Compare)
+	slices.SortStableFunc(result_4, _t7.Compare)
 //line comparator_probes.kt:7:5
 	fmt.Println(rt.ToString(result_4))
-	result_5 := append([]*rt.Pair[int, *string]{}, []*rt.Pair[int, *string]{&rt.Pair[int, *string]{First: 1, Second: rt.Ptr("a")}, &rt.Pair[int, *string]{First: 2, Second: nil}}...)
+	result_5 := []*rt.Pair[int, *string]{&rt.Pair[int, *string]{First: 1, Second: rt.Ptr("a")}, &rt.Pair[int, *string]{First: 2, Second: nil}}
 //line comparator_probes.kt:8:41
 	slices.SortStableFunc(result_5, func(a *rt.Pair[int, *string], b *rt.Pair[int, *string]) int {
 //line comparator_probes.kt:8:41
@@ -112,86 +110,86 @@ func main() {
 	})
 //line comparator_probes.kt:8:5
 	fmt.Println(rt.ToString(result_5))
-	_t9 := []string{"a", "bb"}
+	_t8 := []string{"a", "bb"}
 //line comparator_probes.kt:9:31
-	_t10 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t9 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_probes.kt:9:39
 		return cmp.Compare(len(a), len(b))
 	})
 //line comparator_probes.kt:9:31
-	if len(_t9) == 0 {
+	if len(_t8) == 0 {
 //line comparator_probes.kt:9:31
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line comparator_probes.kt:9:31
-	best := _t9[0]
+	best := _t8[0]
 //line comparator_probes.kt:9:31
-	_t11 := len(_t9)
+	_t10 := len(_t8)
 //line comparator_probes.kt:9:31
-	for i := 1; i < _t11; i++ {
+	for i := 1; i < _t10; i++ {
 //line comparator_probes.kt:9:31
-		if _t10.Compare(best, _t9[i]) < 0 {
+		if _t9.Compare(best, _t8[i]) < 0 {
 //line comparator_probes.kt:9:31
-			best = _t9[i]
+			best = _t8[i]
 		}
 	}
 //line comparator_probes.kt:9:5
 	fmt.Println(best)
-	_t12 := []string{"a", "bb"}
+	_t11 := []string{"a", "bb"}
 //line comparator_probes.kt:10:31
-	_t13 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t12 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_probes.kt:10:45
 		return cmp.Compare(len(a), len(b))
 	})
 //line comparator_probes.kt:10:31
-	var _t14 *string
+	var _t13 *string
 //line comparator_probes.kt:10:31
-	if len(_t12) != 0 {
+	if len(_t11) != 0 {
 //line comparator_probes.kt:10:31
-		best := _t12[0]
+		best := _t11[0]
 //line comparator_probes.kt:10:31
-		_t15 := len(_t12)
+		_t14 := len(_t11)
 //line comparator_probes.kt:10:31
-		for i := 1; i < _t15; i++ {
+		for i := 1; i < _t14; i++ {
 //line comparator_probes.kt:10:31
-			if _t13.Compare(best, _t12[i]) < 0 {
+			if _t12.Compare(best, _t11[i]) < 0 {
 //line comparator_probes.kt:10:31
-				best = _t12[i]
+				best = _t11[i]
 			}
 		}
 //line comparator_probes.kt:10:31
-		_t14 = rt.Ptr(best)
+		_t13 = rt.Ptr(best)
 	}
 //line comparator_probes.kt:10:5
-	fmt.Println(rt.StrString(_t14))
-	_t16 := []string{"a", "bb"}
+	fmt.Println(rt.StrString(_t13))
+	_t15 := []string{"a", "bb"}
 //line comparator_probes.kt:11:31
-	_t17 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t16 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_probes.kt:11:41
 		return cmp.Compare(a, b)
 	})
 //line comparator_probes.kt:11:31
-	if len(_t16) == 0 {
+	if len(_t15) == 0 {
 //line comparator_probes.kt:11:31
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line comparator_probes.kt:11:31
-	best_1 := _t16[0]
+	best_1 := _t15[0]
 //line comparator_probes.kt:11:31
-	_t18 := len(_t16)
+	_t17 := len(_t15)
 //line comparator_probes.kt:11:31
-	for i := 1; i < _t18; i++ {
+	for i := 1; i < _t17; i++ {
 //line comparator_probes.kt:11:31
-		value := _t16[i]
+		value := _t15[i]
 //line comparator_probes.kt:11:31
-		if _t17.Compare(best_1, value) < 0 {
+		if _t16.Compare(best_1, value) < 0 {
 //line comparator_probes.kt:11:31
 			best_1 = value
 		}
 	}
 //line comparator_probes.kt:11:5
 	fmt.Println(best_1)
-	_t19 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t18 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_probes.kt:12:49
 		c := cmp.Compare(strutil.CharAt(a, 0), strutil.CharAt(b, 0))
 //line comparator_probes.kt:12:49
@@ -203,9 +201,9 @@ func main() {
 		return cmp.Compare(strutil.CharAt(a, 1), strutil.CharAt(b, 1))
 	})
 //line comparator_probes.kt:12:38
-	result_6 := append([]string{}, []string{"b1", "a1", "b0"}...)
+	result_6 := []string{"b1", "a1", "b0"}
 //line comparator_probes.kt:12:38
-	slices.SortStableFunc(result_6, _t19.Compare)
+	slices.SortStableFunc(result_6, _t18.Compare)
 //line comparator_probes.kt:12:5
 	fmt.Println(rt.ToString(result_6))
 }

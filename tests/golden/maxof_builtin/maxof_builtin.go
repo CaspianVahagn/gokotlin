@@ -65,10 +65,12 @@ func main() {
 	f2 := fz / fz
 	fmt.Println(rt.FormatFloat(max(f1, f2)))
 	fmt.Println(rt.FormatFloat(min(f1, 0.5)))
+	// Evaluated once each, left to right.
 //line maxof_builtin.kt:53:5
 	fmt.Println(max(Next(1), Next(2)))
 	fmt.Println(min(Next(3), Calls))
 	fmt.Println(Calls)
+	// The selector forms over Doubles fold with maxOf / minOf: a NaN anywhere is NaN, -0.0 is less than 0.0.
 //line maxof_builtin.kt:58:5
 	ds := []float64{1.0, nan, 3.0}
 	if len(ds) == 0 {
@@ -280,12 +282,14 @@ func main() {
 	}
 //line maxof_builtin.kt:69:5
 	fmt.Println(rt.StrDouble(_t21))
+	// Constants only: the result keeps its Kotlin type (Go's untyped `max(1, 2)` would be an `int`).
 //line maxof_builtin.kt:72:5
 	lc := int64(max(1, 2))
 	fmt.Println(lc * 3000000000)
 	fc := float32(min(1.5, 2.5))
 	fmt.Println(rt.FormatFloat(fc))
 	fmt.Println(int64(max(3, 4)) * 3000000000)
+	// A `Comparable` that is not a number: `compareTo`, the first argument on a tie.
 //line maxof_builtin.kt:79:13
 	var _t23 string
 //line maxof_builtin.kt:79:13

@@ -13,7 +13,7 @@ import (
 func main() {
 //line go_nullable_param.kt:3:1
 	defer rt.Uncaught()
-//line go_nullable_param.kt:5:5
+	// P-19 (Q158): a pointer parameter of a Go function or method is nullable: `Exp(x, y, m *Int)` takes `nil` for "no modulus", a non-null argument needs no check
 	x := rt.NotNilPtr(big.NewInt(3))
 	y := rt.NotNilPtr(big.NewInt(4))
 	fmt.Println(rt.NotNilPtr((&big.Int{}).Exp(x, y, nil)).String())

@@ -295,7 +295,7 @@ func main() {
 	ln := []*int{rt.Ptr(1), rt.Ptr(2)}
 	la := []any{1, 2}
 	fmt.Println(strconv.FormatBool(rt.EqualsRef(NewRow(rt.WidenList[any](li), map[string]any{"k": li}), NewRow(la, map[string]any{"k": ln}))) + " " + strconv.FormatBool(NewRow(rt.WidenList[any](li), map[string]any{}).HashCode() == NewRow(la, map[string]any{}).HashCode()))
-//line collection_equality_types.kt:107:5
+	// `Box<Int>` and `Box<Int?>` are one class
 	var b1 any = NewBox(1, li)
 	var b2 any = NewBox(rt.Ptr(1), ln)
 	fmt.Println(strconv.FormatBool(rt.Equals(b1, b2)) + " " + strconv.FormatBool(rt.HashCode(b1) == rt.HashCode(b2)) + " " + strconv.FormatBool(rt.Equals(b1, NewBox[any](int64(1), la))) + " " + strconv.FormatBool(Any(NewTwo("k", map[string]int{"k": 1}), NewTwo("k", map[string]any{"k": 1}))) + " " + strconv.FormatBool(rt.EqualsRef(NewBox(b1, []any{}), NewBox(b2, []any{}))))

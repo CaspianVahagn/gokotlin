@@ -202,7 +202,7 @@ func NewDoc(rows [][]string, opt [][]string, groups map[string][]string, deep []
 func main() {
 //line generic_null_collection_text.kt:39:1
 	defer rt.Uncaught()
-//line generic_null_collection_text.kt:41:5
+	// the P-405 cases, printed
 	fmt.Println(Show[[]int](nil))
 	fmt.Println(Show([]int{}))
 	fmt.Println(Show([]int{1}))
@@ -228,6 +228,7 @@ func main() {
 	fmt.Println(ShowOrdered("a"))
 	var xs []int = nil
 	fmt.Println(Show(xs))
+	// a data class of a type parameter: its generated toString
 //line generic_null_collection_text.kt:68:5
 	fmt.Println(NewBox[[]int](nil).String())
 	fmt.Println(NewBox([]int{}).String())
@@ -236,6 +237,7 @@ func main() {
 	fmt.Println(NewBox(l).String())
 	fmt.Println(NewPairs[[]int, []int](nil, [][]int{nil, []int{}}).String())
 	fmt.Println(NewBox(NewBox[[]int](nil)).String())
+	// a nil element of a non-null collection that Go made is the empty list (Q1021); a nullable element type keeps `null`
 //line generic_null_collection_text.kt:77:5
 	d := NewDoc([][]string{}, [][]string{}, map[string][]string{}, [][][]string{})
 	rt.Check(json.Unmarshal([]byte(`{"rows": [null, ["x"]], "opt": [null, ["y"]], "groups": {"a": null, "b": ["z"]}, "deep": [[null], null]}`), d))

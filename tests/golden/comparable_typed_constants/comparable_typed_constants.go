@@ -12,7 +12,7 @@ import (
 func main() {
 //line comparable_typed_constants.kt:2:1
 	defer rt.Uncaught()
-//line comparable_typed_constants.kt:4:5
+	// the element type is inferred as Comparable<*>?
 	v := []any{int64(4), float32(5.5), uint(7), nil}
 	fmt.Println(rt.ToString(v))
 	fmt.Println(rt.Is[int64](v[0]))
@@ -20,7 +20,7 @@ func main() {
 	fmt.Println(rt.Is[int](v[2]))
 	fmt.Println(rt.Is[uint](v[2]))
 	fmt.Println(v[3] == nil)
-//line comparable_typed_constants.kt:12:5
+	// a mixed map: the value type is inferred as a Comparable intersection
 	m := map[string]any{"a": int64(1), "b": "x"}
 	fmt.Println(rt.Is[int64](m["a"]))
 	fmt.Println(rt.Is[int64](m["b"]))

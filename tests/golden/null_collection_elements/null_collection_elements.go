@@ -83,11 +83,12 @@ func main() {
 	Equality("null vs null", [][]int{none, []int{1}}, [][]int{nil, []int{1}})
 	Equality("null vs empty", [][]int{none, []int{1}}, [][]int{[]int{}, []int{1}})
 	Equality("empty vs null", [][]int{[]int{}, []int{1}}, [][]int{none, []int{1}})
-//line null_collection_elements.kt:33:5
+	// an `Any?` on the other side has the element depths of the receiver
 	var other any = [][]int{nil}
 	fmt.Println("any: " + strconv.FormatBool(rt.Equals([][]int{none}, other)) + " " + strconv.FormatBool(rt.Equals([][]int{[]int{}}, other)))
-//line null_collection_elements.kt:36:5
+	// Kotlin's hashCode: 31 * (31 * (31 * (31 + 0) + 32) + 1) + 0
 	fmt.Println("hash " + strconv.Itoa(rt.HashCode(xs)))
+	// a nullable list of nullable lists, a MutableList, the arrays
 //line null_collection_elements.kt:39:5
 	nx := xs
 	fmt.Println("nullable: " + strconv.FormatBool(rt.EqualsNull(nx, [][]int{nil, []int{1}, []int{}, nil})) + " " + strconv.FormatBool(rt.EqualsNull(nx, [][]int{[]int{}, []int{1}, []int{}, nil})))
@@ -100,9 +101,11 @@ func main() {
 	fmt.Println("bytes: " + strconv.Itoa(rt.ListIndexOfArray(bytes, nil)) + " " + strconv.FormatBool(rt.ListContainsArray(bytes, nil)))
 	maps_ := []map[string]int{map[string]int{"a": 1}, nil}
 	fmt.Println("maps: " + strconv.Itoa(rt.ListIndexOfNulls(maps_, nil, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(maps_, []map[string]int{map[string]int{"a": 1}, map[string]int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.Equals(maps_, []map[string]int{map[string]int{"a": 1}, nil})))
+	// two levels: List<List<List<Int>?>>
 //line null_collection_elements.kt:52:5
 	deep := [][][]int{[][]int{none}, [][]int{[]int{}}}
 	fmt.Println("deep: " + strconv.FormatBool(rt.EqualsNulls(deep, [][][]int{[][]int{[]int{}}, [][]int{[]int{}}}, 0b100, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(deep, [][][]int{[][]int{nil}, [][]int{[]int{}}}, 0b100, 0b100)) + " " + strconv.Itoa(rt.ListIndexOf(deep, [][]int{nil})) + " " + strconv.Itoa(rt.ListIndexOf(deep, [][]int{[]int{}})))
+	// the values of a map
 //line null_collection_elements.kt:56:5
 	m := map[string][]int{"a": none, "b": []int{}}
 	_t1 := rt.ListContainsNulls(rt.Values(m), nil, 0b1, 0)
@@ -143,16 +146,20 @@ func main() {
 	}
 //line null_collection_elements.kt:57:5
 	fmt.Println("map: " + strconv.FormatBool(_t1) + " " + strconv.Itoa(rt.ListIndexOfNulls(result_2, []int{}, 0b1, 0)) + " " + strconv.FormatBool(rt.EqualsNulls(m, map[string][]int{"a": []int{}, "b": []int{}}, 0b10, 0)) + " " + strconv.FormatBool(rt.Equals(m, map[string][]int{"a": nil, "b": []int{}})) + " " + strconv.FormatBool(rt.HashCode(m) == rt.HashCodeNulls(map[string][]int{"a": []int{}, "b": []int{}}, 0)))
+	// a data class property: its generated equals and hashCode
 //line null_collection_elements.kt:60:5
 	fmt.Println("data: " + strconv.FormatBool(rt.EqualsRef(NewRow([][]int{none}), NewRow([][]int{[]int{}}))) + " " + strconv.FormatBool(rt.EqualsRef(NewRow([][]int{none}), NewRow([][]int{nil}))) + " " + strconv.FormatBool(NewRow([][]int{none}).HashCode() == NewRow([][]int{[]int{}}).HashCode()))
+	// a tuple component of a nullable collection type: rt.Pair / rt.Triple read a nil slice or map component as null (text, equality)
 //line null_collection_elements.kt:63:5
 	pair := &rt.Pair[[]int, int]{First: none, Second: 1}
 	triple := &rt.Triple[[]int, map[string]int, int]{First: nil, Second: nil, Third: 1}
 	fmt.Println("pair: " + rt.ToString(pair) + " " + strconv.FormatBool(rt.EqualsRef(pair, &rt.Pair[[]int, int]{First: []int{}, Second: 1})) + " " + strconv.FormatBool(rt.EqualsRef(pair, &rt.Pair[[]int, int]{First: nil, Second: 1})) + " " + rt.ToString(triple) + " " + strconv.FormatBool(rt.EqualsRef(triple, &rt.Triple[[]int, map[string]int, int]{First: []int{}, Second: nil, Third: 1})))
 	pairs := []*rt.Pair[[]int, int]{pair, &rt.Pair[[]int, int]{First: []int{}, Second: 2}}
 	fmt.Println("pairs: " + rt.ToString(pairs) + " " + strconv.Itoa(rt.ListIndexOf(pairs, &rt.Pair[[]int, int]{First: []int{}, Second: 1})) + " " + strconv.Itoa(rt.ListIndexOf(pairs, &rt.Pair[[]int, int]{First: nil, Second: 1})))
+	// printing, unchanged: a nil element prints `null`
 //line null_collection_elements.kt:70:5
 	fmt.Println(rt.ToString(xs) + " " + rt.ToString(m))
+	// the negative cases: a non-null element type, nil from Go is the empty list
 //line null_collection_elements.kt:73:5
 	g := NewGroups(map[string][]string{}, [][]string{})
 	rt.Check(json.Unmarshal([]byte(`{"groups": {"a": null, "b": []}, "rows": [null, ["x"]]}`), g))

@@ -83,6 +83,7 @@ func main() {
 //line bytearray_any_boundary.kt:38:1
 	defer rt.Uncaught()
 	bytes := rt.EncodeToByteArray("x")
+	// to Go: the []byte view
 //line bytearray_any_boundary.kt:42:5
 	var b any = rt.Bytes(bytes)
 	fmt.Println(fmt.Sprintf("%T", b))
@@ -99,16 +100,18 @@ func main() {
 //line bytearray_any_boundary.kt:53:29
 		return rt.Bytes(bytes)
 	}))
-//line bytearray_any_boundary.kt:56:5
+	// a ByteArray? is the nil interface for null
 	var none []int8 = nil
 	some := bytes
 	noneAny := rt.BytesOrNil(none)
 	fmt.Println(noneAny == nil)
 	fmt.Println(fmt.Sprintf("%T %T", rt.BytesOrNil(none), rt.BytesOrNil(some)))
+	// ptr(bytes): Go assigns the Kotlin variable
 //line bytearray_any_boundary.kt:63:5
 	target := make([]int8, 0)
 	rt.Check(json.Unmarshal([]byte(`"eHk="`), rt.BytesPtr(&target)))
 	fmt.Println(rt.DecodeToString(target))
+	// the way back: the same memory
 //line bytearray_any_boundary.kt:68:5
 	back := rt.AsView[[]int8](b, "kotlin.ByteArray")
 	back[0] = 65
@@ -160,6 +163,7 @@ func main() {
 	fmt.Println(len(u))
 	maybe := UncheckedOrNull[[]int8](rt.Bytes(rt.Unbytes(b).([]int8))).Value()
 	fmt.Println(maybe != nil)
+	// the static types decide
 //line bytearray_any_boundary.kt:94:5
 	fmt.Println(true)
 	fmt.Println(some != nil)
@@ -169,6 +173,7 @@ func main() {
 //line bytearray_any_boundary.kt:98:5
 	_ = only
 	fmt.Println(true)
+	// Kotlin reads the view as its own array: text, equality
 //line bytearray_any_boundary.kt:102:5
 	fmt.Println(rt.Unbytes(b).([]int8))
 	fmt.Println(rt.Equals(b, bytes))

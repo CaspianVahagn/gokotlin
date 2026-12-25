@@ -514,8 +514,6 @@ func NewLexer() *Lexer {
 //line regex.kt:154:45
 		return regex.Constant("\\s+")
 	})
-//line regex.kt:155:5
-	l.Last = nil
 //line regex.kt:152:1
 	return l
 }
@@ -610,7 +608,7 @@ func main() {
 	Runtime("a(")
 	Runtime(strings.Join([]string{"a", "++"}, ""))
 	Failures()
-//line regex.kt:201:5
+	// evaluated once, in order
 	fmt.Println(regex.Replace(Tell("input", "aXa"), regex.New(Tell("pattern", "X")), Tell("replacement", "-")))
 	fmt.Println(regex.Matches(Tell("input", "abc"), regex.New(Tell("pattern", "a.c"))))
 	_t1 := regex.New(Tell("pattern", "b")).Find(Tell("input", "abc"))

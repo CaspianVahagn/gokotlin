@@ -294,78 +294,72 @@ func (r *Runner) IsRuns_() {}
 func main() {
 //line inline_reified_member_class_name.kt:54:1
 	defer rt.Uncaught()
-	_t1 := NewChecker("c")
+	var _t1 Shape = NewCircle(1)
 //line inline_reified_member_class_name.kt:55:26
-	var _t2 Shape = NewCircle(1)
+	_t2, _ := _t1.(*Circle)
 //line inline_reified_member_class_name.kt:55:26
-	_t3, _ := _t2.(*Circle)
+	if _t2 == nil {
 //line inline_reified_member_class_name.kt:55:26
-	if _t3 == nil {
-//line inline_reified_member_class_name.kt:55:26
-		panic(rt.NewIllegalStateException(rt.Ptr(_t1.Name+" expected "+"Circle"), nil))
+		panic(rt.NewIllegalStateException(rt.Ptr(NewChecker("c").Name+" expected "+"Circle"), nil))
 	}
 //line inline_reified_member_class_name.kt:55:5
-	fmt.Println(_t3.R)
-	var _t4 *rt.Result[*Circle]
+	fmt.Println(_t2.R)
+	var _t3 *rt.Result[*Circle]
 //line inline_reified_member_class_name.kt:56:13
 	func() {
 //line inline_reified_member_class_name.kt:56:13
 		defer func() {
 //line inline_reified_member_class_name.kt:56:13
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line inline_reified_member_class_name.kt:56:13
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.Throwable:
 //line inline_reified_member_class_name.kt:56:13
-					_t4 = rt.ResultFailure[*Circle](e)
+					_t3 = rt.ResultFailure[*Circle](e)
 				}
 			}
 //line inline_reified_member_class_name.kt:56:13
 		}()
 //line inline_reified_member_class_name.kt:56:40
-		_t6 := NewChecker("c")
+		_t5 := rt.AsOrNil[*Circle](Dot())
 //line inline_reified_member_class_name.kt:56:40
-		_t7 := rt.AsOrNil[*Circle](Dot())
+		if _t5 == nil {
 //line inline_reified_member_class_name.kt:56:40
-		if _t7 == nil {
-//line inline_reified_member_class_name.kt:56:40
-			panic(rt.NewIllegalStateException(rt.Ptr(_t6.Name+" expected "+"Circle"), nil))
+			panic(rt.NewIllegalStateException(rt.Ptr(NewChecker("c").Name+" expected "+"Circle"), nil))
 		}
 //line inline_reified_member_class_name.kt:56:13
-		_t4 = rt.ResultSuccess[*Circle](_t7)
+		_t3 = rt.ResultSuccess[*Circle](_t5)
 //line inline_reified_member_class_name.kt:56:13
 	}()
 //line inline_reified_member_class_name.kt:56:67
-	var _t8 rt.Throwable
+	var _t6 rt.Throwable
 //line inline_reified_member_class_name.kt:56:67
-	if _t4.IsFailure() {
+	if _t3.IsFailure() {
 //line inline_reified_member_class_name.kt:56:67
-		_t8 = _t4.Exception()
+		_t6 = _t3.Exception()
 	}
 //line inline_reified_member_class_name.kt:56:86
-	var _t9 *string
+	var _t7 *string
 //line inline_reified_member_class_name.kt:56:86
-	if _t8 != nil {
+	if _t6 != nil {
 //line inline_reified_member_class_name.kt:56:86
-		_t9 = _t8.Message()
+		_t7 = _t6.Message()
 	}
 //line inline_reified_member_class_name.kt:56:5
-	fmt.Println(rt.StrString(_t9))
+	fmt.Println(rt.StrString(_t7))
 	NewChecker("c")
 //line inline_reified_member_class_name.kt:57:26
-	_t10 := "Int"
+	_t8 := "Int"
 //line inline_reified_member_class_name.kt:57:5
-	fmt.Println(_t10)
+	fmt.Println(_t8)
 	fmt.Println(NewChecker("c").Own())
 	NewChecker("c")
 //line inline_reified_member_class_name.kt:59:5
 	fmt.Println(true)
-	_t11 := NewGen(3)
-//line inline_reified_member_class_name.kt:60:5
-	fmt.Println(strconv.Itoa(_t11.K) + " " + "Circle")
-	_t12 := NewGen("q")
+	fmt.Println(strconv.Itoa(NewGen(3).K) + " " + "Circle")
+	_t9 := NewGen("q")
 //line inline_reified_member_class_name.kt:61:5
-	fmt.Println(_t12.K + " " + "Circle" + ", " + _t12.K + " " + "String")
+	fmt.Println(_t9.K + " " + "Circle" + ", " + _t9.K + " " + "String")
 	NewOp()
 //line inline_reified_member_class_name.kt:62:5
 	fmt.Println("String")

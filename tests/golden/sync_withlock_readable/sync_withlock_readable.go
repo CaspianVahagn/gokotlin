@@ -19,10 +19,9 @@ type Bank struct {
 //line sync_withlock_readable.kt:6:1
 func NewBank() *Bank {
 //line sync_withlock_readable.kt:6:1
-	b := &Bank{}
+	b := &Bank{balance: 100}
 	b.mu = &sync.Mutex{}
 	b.audit = &sync.RWMutex{}
-	b.balance = 100
 //line sync_withlock_readable.kt:6:1
 	return b
 }
@@ -30,33 +29,29 @@ func NewBank() *Bank {
 //line sync_withlock_readable.kt:12:5
 func (b *Bank) Current() int {
 //line sync_withlock_readable.kt:12:29
-	_t1 := b.mu
+	b.mu.Lock()
 //line sync_withlock_readable.kt:12:29
-	_t1.Lock()
-//line sync_withlock_readable.kt:12:29
-	defer _t1.Unlock()
+	defer b.mu.Unlock()
 //line sync_withlock_readable.kt:12:40
 	return b.balance
 }
 
 //line sync_withlock_readable.kt:15:5
 func (b *Bank) Withdraw(amount int) bool {
-	_t1 := b.mu
+	b.mu.Lock()
 //line sync_withlock_readable.kt:16:12
-	_t1.Lock()
+	var _t1 bool
 //line sync_withlock_readable.kt:16:12
 	var _t2 bool
 //line sync_withlock_readable.kt:16:12
-	var _t3 bool
-//line sync_withlock_readable.kt:16:12
 	func() {
 //line sync_withlock_readable.kt:16:12
-		defer _t1.Unlock()
+		defer b.mu.Unlock()
 		if amount > b.balance {
 //line sync_withlock_readable.kt:17:35
-			_t3 = false
+			_t2 = false
 //line sync_withlock_readable.kt:17:35
-			_t2 = true
+			_t1 = true
 //line sync_withlock_readable.kt:17:35
 			return
 		}
@@ -64,9 +59,9 @@ func (b *Bank) Withdraw(amount int) bool {
 		b.balance -= amount
 //line sync_withlock_readable.kt:16:12
 	}()
-	if _t2 {
+	if _t1 {
 //line sync_withlock_readable.kt:17:35
-		return _t3
+		return _t2
 	}
 //line sync_withlock_readable.kt:20:9
 	return true
@@ -75,16 +70,12 @@ func (b *Bank) Withdraw(amount int) bool {
 //line sync_withlock_readable.kt:24:5
 func (b *Bank) TransferAudit(amount int) int {
 //line sync_withlock_readable.kt:24:49
-	_t1 := b.audit
+	b.audit.Lock()
 //line sync_withlock_readable.kt:24:49
-	_t1.Lock()
-//line sync_withlock_readable.kt:24:49
-	defer _t1.Unlock()
-	_t2 := b.mu
+	defer b.audit.Unlock()
+	b.mu.Lock()
 //line sync_withlock_readable.kt:25:12
-	_t2.Lock()
-//line sync_withlock_readable.kt:25:12
-	defer _t2.Unlock()
+	defer b.mu.Unlock()
 	b.balance += amount
 	return b.balance
 }

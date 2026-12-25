@@ -109,7 +109,7 @@ func ThrownSkip() []string {
 		return nil
 	}))
 	out = append(out, "walked")
-	out = append(out, "result="+strconv.FormatBool(!rt.ResultErr(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) (result error) {
+	_t1 := "result=" + strconv.FormatBool(!rt.ResultErr(fs.WalkDir(fsys, ".", func(path string, _ fs.DirEntry, _ error) (result error) {
 //line go_func_type_error_result.kt:78:50
 		defer rt.Caught(&result)
 //line go_func_type_error_result.kt:78:70
@@ -119,8 +119,9 @@ func ThrownSkip() []string {
 		}
 //line go_func_type_error_result.kt:78:104
 		return nil
-	})).IsFailure()))
-//line go_func_type_error_result.kt:79:5
+	})).IsFailure())
+//line go_func_type_error_result.kt:78:9
+	out = append(out, _t1)
 	return out
 }
 
@@ -303,8 +304,10 @@ func Described(fsys fs.FS) []string {
 //line go_func_type_error_result.kt:128:26
 				return *_t2
 			}
+//line go_func_type_error_result.kt:129:24
+			_t2 := path + ": " + strconv.FormatBool(strings.Contains(text(), "no such file")) + " " + strconv.FormatBool(rt.Is[rt.GoError](rt.WrapError(err)))
 //line go_func_type_error_result.kt:129:20
-			result = append(result, path+": "+strconv.FormatBool(strings.Contains(text(), "no such file"))+" "+strconv.FormatBool(rt.Is[rt.GoError](rt.WrapError(err))))
+			result = append(result, _t2)
 			copy := rt.WrapError(err)
 			return rt.ErrorOf(copy)
 		}))

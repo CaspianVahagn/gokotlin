@@ -35,7 +35,7 @@ func Cbound(c rune) rune {
 func main() {
 //line range_first_last.kt:20:1
 	defer rt.Uncaught()
-//line range_first_last.kt:22:5
+	// until with a stable bound: plain arithmetic, no temporary, no trace of the val
 	n := 5
 //line range_first_last.kt:24:5
 	fmt.Println("0 " + strconv.Itoa(n-1) + " 1 " + strconv.FormatBool(0 >= n) + " " + strconv.Itoa(rt.RangeLen(0, n-1, 1)))
@@ -49,6 +49,7 @@ func main() {
 	fmt.Println("1 " + strconv.Itoa(n) + " " + strconv.FormatBool(1 > n))
 //line range_first_last.kt:31:5
 	fmt.Println(strconv.Itoa(n) + " 1 -1 " + strconv.FormatBool(n < 1) + " " + strconv.Itoa(rt.RangeLen(n, 1, -1)))
+	// with a step, last is the last element reached (Kotlin's getProgressionLastElement)
 //line range_first_last.kt:34:5
 	fmt.Println(10)
 	fmt.Println(7)
@@ -66,6 +67,7 @@ func main() {
 	fmt.Println(strconv.Itoa(rt.ProgressionLast(2, m, 4)) + " " + strconv.Itoa(rt.RangeLen(2, m, 4)))
 //line range_first_last.kt:45:5
 	fmt.Println(strconv.Itoa(rt.ProgressionLast(m, 0, -5)) + " " + strconv.Itoa(rt.RangeLen(m, 0, -5)) + " -5")
+	// empty ranges
 //line range_first_last.kt:48:5
 	fmt.Println(true)
 //line range_first_last.kt:50:5
@@ -74,6 +76,7 @@ func main() {
 	fmt.Println("1 5 true 0")
 //line range_first_last.kt:54:5
 	fmt.Println("1 0 true 0")
+	// indices: a string's length is read where it is used, a list's size once, at the val
 //line range_first_last.kt:57:5
 	s := "hello"
 	fmt.Println(len(s) - 1)
@@ -92,6 +95,7 @@ func main() {
 	fmt.Println(0 >= len(""))
 //line range_first_last.kt:70:5
 	fmt.Println(strconv.Itoa(n-1) + " 0 -1")
+	// bounds with an effect: evaluated once, in order, where the val is
 //line range_first_last.kt:73:13
 	_t2 := Bound("a", 1)
 //line range_first_last.kt:73:28
@@ -105,14 +109,15 @@ func main() {
 //line range_first_last.kt:77:5
 	fmt.Println()
 	fmt.Println(Calls)
-//line range_first_last.kt:80:29
+	// a bound that no read needs is still evaluated
 	Bound("c", 7)
 	fmt.Println(0)
-//line range_first_last.kt:83:5
+	// a var bound is the value it had at the val
 	limit := 3
 	_t4 := limit
 	limit = 10
 	fmt.Println(strconv.Itoa(_t4) + " " + strconv.Itoa(limit))
+	// Long and Char
 //line range_first_last.kt:89:21
 	_t5 := Lbound(40)
 	fmt.Println("1 " + strconv.FormatInt(rt.ProgressionLast[int64](1, _t5, 7), 10) + " 7 " + strconv.Itoa(rt.RangeLen(1, _t5, 7)))
@@ -150,6 +155,7 @@ func main() {
 	fmt.Println(width())
 //line range_first_last.kt:112:5
 	fmt.Println(rt.RangeLen(0+1, n-1, 1))
+	// a val in a loop is evaluated on every iteration
 //line range_first_last.kt:115:5
 	for k := 1; k <= 3; k++ {
 //line range_first_last.kt:117:9

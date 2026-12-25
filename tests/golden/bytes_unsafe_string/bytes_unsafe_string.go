@@ -20,11 +20,15 @@ func main() {
 	m := map[string]int{"station": 1}
 	fmt.Println(rt.StrInt(rt.Lookup(m, key)))
 	fmt.Println(len(rt.UnsafeString(bytes_)))
+	// the string shares the array: a later write shows in it (the hazard the name warns of)
 //line bytes_unsafe_string.kt:13:5
 	shared := rt.EncodeToByteArray("abcd")
 	s := rt.UnsafeString(shared)
+	// 'Z'
+//line bytes_unsafe_string.kt:15:5
 	shared[0] = 90
 	fmt.Println(s)
+	// string -> bytes: read only, the bytes of the string
 //line bytes_unsafe_string.kt:19:5
 	text := "h\u00e9llo"
 	view := rt.UnsafeBytes(text)

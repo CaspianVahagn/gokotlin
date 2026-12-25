@@ -77,7 +77,7 @@ type Slots struct {
 //line operators.kt:12:1
 func NewSlots() *Slots {
 //line operators.kt:12:1
-	return &Slots{A: 0, B: 0}
+	return &Slots{}
 }
 
 //line operators.kt:15:14

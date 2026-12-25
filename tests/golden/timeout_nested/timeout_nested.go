@@ -12,7 +12,7 @@ import (
 
 //line timeout_nested.kt:5:9
 func Slow(ctx context.Context) string {
-	rt.Delay(ctx, 60000)
+	rt.Delay(ctx, 60_000)
 	return "slow"
 }
 
@@ -22,8 +22,8 @@ func main() {
 	defer rt.Uncaught()
 //line timeout_nested.kt:10:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-//line timeout_nested.kt:12:5
-		outer := rt.WithTimeout(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) string {
+		// the inner timeout fires, the outer scope is not cancelled by it
+		outer := rt.WithTimeout(ctx, 60_000, func(ctx context.Context, _this1 *rt.Scope) string {
 			r := rt.WithTimeoutPair(ctx, 50, func(ctx context.Context, _this2 *rt.Scope) string {
 //line timeout_nested.kt:13:51
 				return Slow(ctx)
@@ -65,6 +65,7 @@ func main() {
 			return "outer result"
 		})
 		fmt.Println(outer)
+		// the outer timeout fires while the inner scope waits: the caller of the outer one sees the outer exception
 //line timeout_nested.kt:26:5
 		func() {
 //line timeout_nested.kt:26:5
@@ -84,7 +85,7 @@ func main() {
 //line timeout_nested.kt:26:5
 			}()
 			rt.WithTimeout(ctx, 50, func(ctx context.Context, _this1 *rt.Scope) string {
-				return rt.WithTimeout(ctx, 60000, func(ctx context.Context, _this2 *rt.Scope) string {
+				return rt.WithTimeout(ctx, 60_000, func(ctx context.Context, _this2 *rt.Scope) string {
 //line timeout_nested.kt:28:41
 					return Slow(ctx)
 				})
@@ -93,6 +94,7 @@ func main() {
 			fmt.Println("not reached")
 //line timeout_nested.kt:26:5
 		}()
+		// children of a timed-out scope are cancelled, and have finished before the exception arrives
 //line timeout_nested.kt:36:5
 		func() {
 //line timeout_nested.kt:36:5
@@ -125,6 +127,7 @@ func main() {
 			})
 //line timeout_nested.kt:36:5
 		}()
+		// withTimeoutOrNull inside withTimeoutOrNull
 //line timeout_nested.kt:52:27
 		r_2 := rt.WithTimeoutPair(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) string {
 			r_1 := rt.WithTimeoutPair(ctx, 50, func(ctx context.Context, _this2 *rt.Scope) string {
@@ -174,6 +177,7 @@ func main() {
 		}
 //line timeout_nested.kt:61:5
 		fmt.Println("outer null: " + rt.StrString(outerNull))
+		// a timeout that is already over before the block starts, and a timeout of a failing block
 //line timeout_nested.kt:64:5
 		func() {
 //line timeout_nested.kt:64:5
@@ -216,12 +220,13 @@ func main() {
 				}
 //line timeout_nested.kt:69:5
 			}()
-			rt.WithTimeoutUnit(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) {
+			rt.WithTimeoutUnit(ctx, 60_000, func(ctx context.Context, _this1 *rt.Scope) {
 //line timeout_nested.kt:70:31
 				panic(rt.NewIllegalStateException(rt.Ptr("the block's own failure"), nil))
 			})
 //line timeout_nested.kt:69:5
 		}()
+		// a timeout in a loop, each one is independent
 //line timeout_nested.kt:76:5
 		timedOut := 0
 		for i := 1; i <= 3; i++ {

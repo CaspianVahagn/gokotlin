@@ -55,7 +55,7 @@ type Stream struct {
 //line go_bridge_catch.kt:21:13
 func NewStream(text string) *Stream {
 //line go_bridge_catch.kt:21:13
-	return &Stream{text: text, pos: 0}
+	return &Stream{text: text}
 }
 
 //line go_bridge_catch.kt:23:14
@@ -90,7 +90,7 @@ type Gate struct {
 //line go_bridge_catch.kt:31:11
 func NewGate(fail bool) *Gate {
 //line go_bridge_catch.kt:31:11
-	return &Gate{fail: fail, Closed: 0}
+	return &Gate{fail: fail}
 }
 
 //line go_bridge_catch.kt:33:14
@@ -124,7 +124,7 @@ type Digits struct {
 //line go_bridge_catch.kt:39:13
 func NewDigits(text string) *Digits {
 //line go_bridge_catch.kt:39:13
-	return &Digits{text: text, pos: 0}
+	return &Digits{text: text}
 }
 
 //line go_bridge_catch.kt:41:14

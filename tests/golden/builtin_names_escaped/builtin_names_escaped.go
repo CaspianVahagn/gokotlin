@@ -53,6 +53,7 @@ func main() {
 	big := map[int]int{1: 2}
 	delete(big, 1)
 	fmt.Println(strconv.Itoa(clear_) + " " + strconv.Itoa(len(m)))
+	// a lambda named like the builtin that the stdlib's `maxOf` writes
 //line builtin_names_escaped.kt:22:5
 	maxFn := func(a int, b int) int {
 //line builtin_names_escaped.kt:22:41

@@ -70,7 +70,7 @@ type ListOfNullable[A any] struct {
 //line nullable_t_beside_list_more.kt:4:24
 func NewListOfNullable[A any](xs []A) *ListOfNullable[A] {
 //line nullable_t_beside_list_more.kt:4:24
-	return &ListOfNullable[A]{Xs: xs, I: 0}
+	return &ListOfNullable[A]{Xs: xs}
 }
 
 //line nullable_t_beside_list_more.kt:4:74
@@ -91,14 +91,12 @@ func (l *ListOfNullable[A]) Next() rt.Opt[A] {
 //line nullable_t_beside_list_more.kt:4:149
 func (l *ListOfNullable[A]) Last() rt.Opt[A] {
 //line nullable_t_beside_list_more.kt:4:160
-	_t1 := l.Xs
-//line nullable_t_beside_list_more.kt:4:160
-	if len(_t1) == 0 {
+	if len(l.Xs) == 0 {
 //line nullable_t_beside_list_more.kt:4:160
 		return rt.OptNil(rt.Zero[A]())
 	}
 //line nullable_t_beside_list_more.kt:4:160
-	return rt.OptNil(_t1[len(_t1)-1])
+	return rt.OptNil(l.Xs[len(l.Xs)-1])
 }
 
 //line nullable_t_beside_list_more.kt:4:183
@@ -124,14 +122,12 @@ func NewNullableArg[A any](xs []A) *NullableArg[A] {
 //line nullable_t_beside_list_more.kt:5:60
 func (n *NullableArg[A]) Next() rt.Opt[A] {
 //line nullable_t_beside_list_more.kt:5:80
-	_t1 := n.Xs
-//line nullable_t_beside_list_more.kt:5:80
-	if len(_t1) == 0 {
+	if len(n.Xs) == 0 {
 //line nullable_t_beside_list_more.kt:5:80
 		return rt.OptNil(rt.Zero[A]())
 	}
 //line nullable_t_beside_list_more.kt:5:80
-	return rt.OptNil(_t1[0])
+	return rt.OptNil(n.Xs[0])
 }
 
 //line nullable_t_beside_list_more.kt:5:104
@@ -152,19 +148,17 @@ func (n *NullableArg[A]) Again() A {
 //line nullable_t_beside_list_more.kt:5:193
 	if rt.IsNil(_t1) {
 //line nullable_t_beside_list_more.kt:5:206
-		_t2 := n.Xs
+		var _t2 A
 //line nullable_t_beside_list_more.kt:5:206
-		var _t3 A
+		if len(n.Xs) == 0 {
 //line nullable_t_beside_list_more.kt:5:206
-		if len(_t2) == 0 {
-//line nullable_t_beside_list_more.kt:5:206
-			_t3 = rt.Zero[A]()
+			_t2 = rt.Zero[A]()
 		} else {
 //line nullable_t_beside_list_more.kt:5:206
-			_t3 = _t2[len(_t2)-1]
+			_t2 = n.Xs[len(n.Xs)-1]
 		}
 //line nullable_t_beside_list_more.kt:5:206
-		return _t3
+		return _t2
 	}
 //line nullable_t_beside_list_more.kt:5:193
 	return _t1
@@ -296,19 +290,17 @@ func (s *Sub[A]) Next() rt.Opt[A] {
 //line nullable_t_beside_list_more.kt:7:90
 	if rt.IsNil(_t1) {
 //line nullable_t_beside_list_more.kt:7:110
-		_t2 := s.All
+		var _t2 A
 //line nullable_t_beside_list_more.kt:7:110
-		var _t3 A
+		if 1 < len(s.All) {
 //line nullable_t_beside_list_more.kt:7:110
-		if 1 < len(_t2) {
-//line nullable_t_beside_list_more.kt:7:110
-			_t3 = _t2[1]
+			_t2 = s.All[1]
 		} else {
 //line nullable_t_beside_list_more.kt:7:110
-			_t3 = rt.Zero[A]()
+			_t2 = rt.Zero[A]()
 		}
 //line nullable_t_beside_list_more.kt:7:110
-		return rt.OptNil(_t3)
+		return rt.OptNil(_t2)
 	}
 //line nullable_t_beside_list_more.kt:7:90
 	return rt.OptNil(_t1)

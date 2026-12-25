@@ -25,18 +25,23 @@ func Trim(s string) string {
 func main() {
 //line string_trim_indent.kt:7:1
 	defer rt.Uncaught()
-//line string_trim_indent.kt:9:5
+	// constant raw strings: blank first and last line are dropped, the common indent goes
 	Show("hello\n  world")
+	// a blank line in the middle stays empty
 //line string_trim_indent.kt:15:5
 	Show("a\n\nb")
+	// mixed indentation: the smallest indent of the non-blank lines
 //line string_trim_indent.kt:22:5
 	Show(`    deep
 shallow
       deeper`)
+	// tabs count as one character each
 //line string_trim_indent.kt:29:5
 	Show("x\n\ty")
+	// no blank first or last line: nothing dropped
 //line string_trim_indent.kt:32:5
 	Show("a\nb")
+	// a multi-dollar raw JSON with templates: trimmed at run time
 //line string_trim_indent.kt:35:5
 	name := ReadName()
 	Show(strutil.TrimIndent(`
@@ -45,8 +50,10 @@ shallow
           "title": "` + name + `"
         }
         `))
+	// a receiver that is not a constant
 //line string_trim_indent.kt:44:5
 	Show(Trim("  a\n   b"))
+	// trimMargin: default and custom prefix, a line without the prefix is kept
 //line string_trim_indent.kt:47:5
 	Show(`one
   two
@@ -55,11 +62,14 @@ shallow
 	Show("a\nb")
 //line string_trim_indent.kt:56:5
 	Show(strutil.TrimMargin("\n        |x="+name+"\n        |y\n        ", "|"))
+	// replaceIndent and prependIndent
 //line string_trim_indent.kt:62:5
 	Show("- a\n-   b")
 	Show(`> a
 > 
 > b`)
+	// a blank margin prefix is an IllegalArgumentException
+//line string_trim_indent.kt:66:5
 	defer func() {
 //line string_trim_indent.kt:66:5
 		if _t1 := recover(); _t1 != nil {

@@ -74,13 +74,7 @@ func Branches(xs []int) {
 //line expression_body_unit_inline.kt:6:1
 func Entries(m map[string]int) {
 //line expression_body_unit_inline.kt:6:38
-	for key, value := range m {
-//line expression_body_unit_inline.kt:6:38
-		_t1 := rt.Entry[string, int]{Key: key, Value: value}
-//line expression_body_unit_inline.kt:6:49
-		k := _t1.Key
-//line expression_body_unit_inline.kt:6:52
-		v := _t1.Value
+	for k, v := range m {
 //line expression_body_unit_inline.kt:6:58
 		fmt.Println(k + "=" + strconv.Itoa(v))
 	}

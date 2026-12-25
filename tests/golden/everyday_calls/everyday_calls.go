@@ -225,7 +225,7 @@ loop2:
 	fmt.Println(len(s))
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))
 	fmt.Println(len([]rune("h\u00e9llo")))
-//line everyday_calls.kt:37:5
+	// a constant empty string operand is dropped: `joinToString("")` has no separator to append, `s += ""` and `s + ""` are `s`
 	fmt.Println(strings.Join([]string{"a", "b", "c"}, ""))
 	text := "x"
 //line everyday_calls.kt:41:5

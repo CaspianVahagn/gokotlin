@@ -20,7 +20,7 @@ func main() {
 	fmt.Println("buf=" + b.String())
 	d := time.Second * 90
 	fmt.Println("dur=" + d.String())
-	t := rt.Ptr(time.Unix(0, 0).UTC())
+	t := time.Unix(0, 0).UTC()
 	fmt.Println("at " + t.String())
 	both := d.String() + " and " + t.String()
 	fmt.Println(both)

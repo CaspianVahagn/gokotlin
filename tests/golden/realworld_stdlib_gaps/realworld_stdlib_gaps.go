@@ -15,7 +15,7 @@ import (
 func main() {
 //line realworld_stdlib_gaps.kt:7:1
 	defer rt.Uncaught()
-//line realworld_stdlib_gaps.kt:9:5
+	// RW-05: a StringBuilder in a template, toString of an exception
 	sb := new(strings.Builder)
 	sb.WriteString("ab")
 	sb.WriteString(strconv.Itoa(3))
@@ -23,6 +23,7 @@ func main() {
 	e := rt.NewIllegalStateException(rt.Ptr("boom"), nil)
 	fmt.Println(rt.ToString(e))
 	fmt.Println("e=" + rt.ToString(e))
+	// RW-06: addAll / removeAll / retainAll of a set
 //line realworld_stdlib_gaps.kt:18:5
 	s := map[int64]struct{}{}
 	for _, x := range []int64{1, 2, 3, 4} {
@@ -35,13 +36,11 @@ func main() {
 		delete(s, x)
 	}
 //line realworld_stdlib_gaps.kt:21:7
-	_t1 := []int64{2, 3, 9}
-//line realworld_stdlib_gaps.kt:21:7
 	{
 //line realworld_stdlib_gaps.kt:21:7
 		keep := map[int64]struct{}{}
 //line realworld_stdlib_gaps.kt:21:7
-		for _, x := range _t1 {
+		for _, x := range []int64{2, 3, 9} {
 //line realworld_stdlib_gaps.kt:21:7
 			keep[x] = struct{}{}
 		}
@@ -58,9 +57,11 @@ func main() {
 	fmt.Println(len(s))
 	fmt.Println(rt.HasKey(s, 2))
 	fmt.Println(rt.HasKey(s, 4))
+	// RW-08: a member import of the constant is enough
 //line realworld_stdlib_gaps.kt:27:5
 	d := time.Millisecond * 50
 	fmt.Println(int64(d))
+	// RW-12: the message of a GoError is a String
 //line realworld_stdlib_gaps.kt:32:9
 	if _, err_1 := strconv.Atoi("x"); err_1 != nil {
 //line realworld_stdlib_gaps.kt:32:9

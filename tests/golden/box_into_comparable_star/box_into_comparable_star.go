@@ -81,11 +81,12 @@ func PairOf(p *rt.Pair[*int, string]) (any, string) {
 func main() {
 //line box_into_comparable_star.kt:22:1
 	defer rt.Uncaught()
-//line box_into_comparable_star.kt:24:5
+	// the acceptance program
 	d := rt.Ptr(1.5)
 	mixed := map[string]any{"n": rt.AnyOrNil(d), "s": "x"}
 	v := mixed["n"]
 	fmt.Println(rt.Is[float64](v))
+	// a null box is a nil any
 //line box_into_comparable_star.kt:30:5
 	var none *float64
 //line box_into_comparable_star.kt:30:29
@@ -97,6 +98,7 @@ func main() {
 	withNull := map[string]any{"n": rt.AnyOrNil(none), "s": "x"}
 	fmt.Println(withNull["n"] == nil)
 	fmt.Println(Describe(withNull["n"]))
+	// a list literal, a mutable map, a variable, a result, a function type, a tuple component
 //line box_into_comparable_star.kt:36:5
 	n := rt.Ptr(7)
 	list := []any{1, "a", rt.AnyOrNil(d), rt.AnyOrNil(n), rt.AnyOrNil(none)}
@@ -131,6 +133,7 @@ func main() {
 	fmt.Println(rt.Is[int](first))
 	q := rt.MakePair[any, string](PairOf(&rt.Pair[*int, string]{First: nil, Second: "r"}))
 	fmt.Println(q.First == nil)
+	// a nil class pointer that goes into the same any is a nil interface
 //line box_into_comparable_star.kt:59:5
 	var nv *Version
 //line box_into_comparable_star.kt:59:28
@@ -144,6 +147,7 @@ func main() {
 	fmt.Println(Describe(versions["v"]))
 	sv := map[string]any{"v": NewVersion(2), "s": "x"}
 	fmt.Println(Describe(sv["v"]))
+	// stored through a type parameter whose Go type is any (`set`, `add`, `put`)
 //line box_into_comparable_star.kt:67:5
 	mm["v"] = rt.IfaceOrNil[any](nv)
 	fmt.Println(mm["v"] == nil)
@@ -164,6 +168,7 @@ func main() {
 	comparables = append(comparables, rt.AnyOrNil(none))
 	fmt.Println(Describe(comparables[0]))
 	fmt.Println(Describe(comparables[1]))
+	// casts back from the any
 //line box_into_comparable_star.kt:88:5
 	back := mixed["n"]
 	fmt.Println(rt.FormatDouble(rt.As[float64](back, "kotlin.Double") + 1.0))

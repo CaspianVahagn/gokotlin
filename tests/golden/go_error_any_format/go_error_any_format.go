@@ -19,7 +19,7 @@ func main() {
 	var s any = e
 	rt.Must(fmt.Println(fmt.Sprintf("%v", s)))
 	rt.Must(fmt.Println(fmt.Sprintf("%s|%q", s, s)))
-//line go_error_any_format.kt:16:47
+	// %w wraps the Go error: errors.Is reaches io.EOF
 	_t1 := rt.ResultErr(fmt.Errorf("read: %w", rt.ErrorOf(e)))
 //line go_error_any_format.kt:16:47
 	var _t2 rt.Throwable
@@ -43,7 +43,7 @@ func main() {
 	}
 //line go_error_any_format.kt:18:5
 	rt.Must(fmt.Println(_t3, rt.Equals(_t5, rt.WrapError(io.EOF))))
-//line go_error_any_format.kt:20:5
+	// Kotlin's text is unchanged
 	fmt.Println(rt.ToString(s))
 	fmt.Println(rt.ToString(s))
 	fmt.Println(rt.ToString(s))
@@ -82,7 +82,7 @@ func main() {
 	}()
 //line go_error_any_format.kt:26:5
 	fmt.Println(_t6)
-//line go_error_any_format.kt:28:44
+	// an uncaught-style stack trace keeps the Kotlin form
 	_t9 := strutil.Lines(rt.StackTraceToString(e))
 //line go_error_any_format.kt:28:44
 	if len(_t9) == 0 {

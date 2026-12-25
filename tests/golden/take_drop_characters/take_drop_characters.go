@@ -39,8 +39,6 @@ func main() {
 		for _, n := range []int{0, 1, 2, 99} {
 			fmt.Println(strconv.Itoa(n) + " " + rt.ToString(Show(strutil.Take(s, n))) + " " + rt.ToString(Show(strutil.Drop(s, n))) + " " + rt.ToString(Show(strutil.TakeLast(s, n))) + " " + rt.ToString(Show(strutil.DropLast(s, n))) + " " + strconv.FormatBool(strutil.Take(s, n)+strutil.Drop(s, n) == s) + " " + strconv.FormatBool(strutil.DropLast(s, n)+strutil.TakeLast(s, n) == s))
 		}
-		_t1 := utf8.RuneCountInString(s)
-//line take_drop_characters.kt:12:41
 		n_1 := 0
 //line take_drop_characters.kt:12:41
 		for _, it := range s {
@@ -51,11 +49,11 @@ func main() {
 			}
 		}
 //line take_drop_characters.kt:12:69
-		var _t2 int
+		var _t1 int
 //line take_drop_characters.kt:12:73
 		if len(s) == 0 {
 //line take_drop_characters.kt:12:86
-			_t2 = 0
+			_t1 = 0
 		} else {
 //line take_drop_characters.kt:12:95
 			if len(s) == 0 {
@@ -63,12 +61,12 @@ func main() {
 				panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 			}
 //line take_drop_characters.kt:12:102
-			_t2 = int(strutil.LastChar(s))
+			_t1 = int(strutil.LastChar(s))
 		}
 //line take_drop_characters.kt:12:9
-		fmt.Println("count=" + strconv.Itoa(_t1) + " " + strconv.Itoa(n_1) + " last=" + strconv.Itoa(_t2))
+		fmt.Println("count=" + strconv.Itoa(utf8.RuneCountInString(s)) + " " + strconv.Itoa(n_1) + " last=" + strconv.Itoa(_t1))
 	}
-	var _t3 rune
+	var _t2 rune
 //line take_drop_characters.kt:14:29
 loop:
 //line take_drop_characters.kt:14:29
@@ -76,7 +74,7 @@ loop:
 //line take_drop_characters.kt:14:29
 		for _, c := range "\u00e9t\u00e9" {
 //line take_drop_characters.kt:14:29
-			_t3 = c
+			_t2 = c
 //line take_drop_characters.kt:14:29
 			break loop
 		}
@@ -84,24 +82,24 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
 //line take_drop_characters.kt:14:37
-	var _t4 string
+	var _t3 string
 //line take_drop_characters.kt:14:37
-	if _t3 == '\u00df' {
+	if _t2 == '\u00df' {
 //line take_drop_characters.kt:14:37
-		_t4 = "SS"
+		_t3 = "SS"
 	} else {
 //line take_drop_characters.kt:14:37
-		_t4 = string(unicode.ToUpper(_t3))
+		_t3 = string(unicode.ToUpper(_t2))
 	}
 //line take_drop_characters.kt:14:5
-	fmt.Println(_t4 + strutil.Drop("\u00e9t\u00e9", 1))
+	fmt.Println(_t3 + strutil.Drop("\u00e9t\u00e9", 1))
 	fmt.Println(strutil.Take("h\u00e9llo w\u00f6rld", 20) + "|" + strutil.Take("h\u00e9llo w\u00f6rld", 7))
 	fmt.Println(rt.ToString(strutil.Chunked("abcdef", 4)))
-	_t5 := strutil.Chunked("\u00e9t\u00e9s\u00e9", 2)
+	_t4 := strutil.Chunked("\u00e9t\u00e9s\u00e9", 2)
 //line take_drop_characters.kt:17:36
-	result := make([]string, 0, len(_t5))
+	result := make([]string, 0, len(_t4))
 //line take_drop_characters.kt:17:36
-	for _, it := range _t5 {
+	for _, it := range _t4 {
 //line take_drop_characters.kt:17:36
 		result = append(result, it+"!")
 	}
@@ -109,11 +107,11 @@ loop:
 	fmt.Println(rt.ToString(result))
 	fmt.Println(rt.ToString(strutil.Windowed("\u00e9bcd", 2, 1, false)))
 	fmt.Println(rt.ToString(strutil.Windowed("abcd", 3, 2, true)))
-	_t6 := strutil.Windowed("abcd", 3, 2, true)
+	_t5 := strutil.Windowed("abcd", 3, 2, true)
 //line take_drop_characters.kt:20:20
-	result_1 := make([]int, 0, len(_t6))
+	result_1 := make([]int, 0, len(_t5))
 //line take_drop_characters.kt:20:20
-	for _, it := range _t6 {
+	for _, it := range _t5 {
 //line take_drop_characters.kt:20:20
 		result_1 = append(result_1, len(it))
 	}
@@ -125,15 +123,15 @@ loop:
 //line take_drop_characters.kt:23:5
 		defer func() {
 //line take_drop_characters.kt:23:5
-			if _t7 := recover(); _t7 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line take_drop_characters.kt:23:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.IllegalArgumentException:
 //line take_drop_characters.kt:26:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line take_drop_characters.kt:23:5
-					panic(_t7)
+					panic(_t6)
 				}
 			}
 //line take_drop_characters.kt:23:5
@@ -146,15 +144,15 @@ loop:
 //line take_drop_characters.kt:28:5
 		defer func() {
 //line take_drop_characters.kt:28:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line take_drop_characters.kt:28:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.IllegalArgumentException:
 //line take_drop_characters.kt:31:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line take_drop_characters.kt:28:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line take_drop_characters.kt:28:5
@@ -167,15 +165,15 @@ loop:
 //line take_drop_characters.kt:33:5
 		defer func() {
 //line take_drop_characters.kt:33:5
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line take_drop_characters.kt:33:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.IllegalArgumentException:
 //line take_drop_characters.kt:36:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line take_drop_characters.kt:33:5
-					panic(_t9)
+					panic(_t8)
 				}
 			}
 //line take_drop_characters.kt:33:5
@@ -188,15 +186,15 @@ loop:
 //line take_drop_characters.kt:38:5
 		defer func() {
 //line take_drop_characters.kt:38:5
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line take_drop_characters.kt:38:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.NoSuchElementException:
 //line take_drop_characters.kt:41:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line take_drop_characters.kt:38:5
-					panic(_t10)
+					panic(_t9)
 				}
 			}
 //line take_drop_characters.kt:38:5
@@ -209,6 +207,7 @@ loop:
 		strutil.LastChar("")
 //line take_drop_characters.kt:38:5
 	}()
+	// the warning: a byte position (right for these ASCII texts only)
 //line take_drop_characters.kt:45:5
 	line := "key: value"
 	fmt.Println(strutil.Take(line, strings.IndexRune(line, ':')))
@@ -219,27 +218,27 @@ loop:
 	cut := strings.IndexRune(line, ':')
 	fmt.Println(strutil.Take(line, cut))
 	fmt.Println(line[0:strings.IndexRune(line, ':')])
-	_t11 := []int{1, 2, 3}
+	_t10 := []int{1, 2, 3}
 //line take_drop_characters.kt:54:29
-	_t12 := len(line)
+	_t11 := len(line)
 //line take_drop_characters.kt:54:29
-	rt.CheckElementCount(_t12)
+	rt.CheckElementCount(_t11)
 //line take_drop_characters.kt:54:29
 	var end int
 //line take_drop_characters.kt:54:29
-	if _t12 < len(_t11) {
+	if _t11 < len(_t10) {
 //line take_drop_characters.kt:54:29
-		end = _t12
+		end = _t11
 	} else {
 //line take_drop_characters.kt:54:29
-		end = len(_t11)
+		end = len(_t10)
 	}
 //line take_drop_characters.kt:54:29
 	result_2 := make([]int, 0, end)
 //line take_drop_characters.kt:54:29
 	for i := 0; i < end; i++ {
 //line take_drop_characters.kt:54:29
-		result_2 = append(result_2, _t11[i])
+		result_2 = append(result_2, _t10[i])
 	}
 //line take_drop_characters.kt:54:5
 	fmt.Println(rt.ToString(result_2))

@@ -15,6 +15,7 @@ func main() {
 //line collection_aggregates.kt:1:1
 	defer rt.Uncaught()
 	xs := []int{1, 2, 3}
+	// reductions
 //line collection_aggregates.kt:5:16
 	accumulator := 0
 //line collection_aggregates.kt:5:16
@@ -101,6 +102,7 @@ func main() {
 	}
 //line collection_aggregates.kt:14:5
 	fmt.Println(total_5)
+	// extremes
 //line collection_aggregates.kt:17:16
 	if len(xs) == 0 {
 //line collection_aggregates.kt:17:16
@@ -200,6 +202,7 @@ func main() {
 	}
 //line collection_aggregates.kt:21:5
 	fmt.Println(best_4)
+	// joinToString
 //line collection_aggregates.kt:24:16
 	joined := new(strings.Builder)
 //line collection_aggregates.kt:24:16

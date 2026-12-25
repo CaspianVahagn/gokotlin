@@ -307,20 +307,18 @@ func Legacy[T any](t T, xs []T) string {
 //line type_param_value_to_any.kt:89:45
 		n = t
 	}
-//line type_param_value_to_any.kt:90:12
-	_t1 := TakeAnyN(rt.Erase(n)) + " "
 //line type_param_value_to_any.kt:90:44
-	var _t2 T
+	var _t1 T
 //line type_param_value_to_any.kt:90:44
 	if len(xs) == 0 {
 //line type_param_value_to_any.kt:90:44
-		_t2 = rt.Zero[T]()
+		_t1 = rt.Zero[T]()
 	} else {
 //line type_param_value_to_any.kt:90:44
-		_t2 = xs[0]
+		_t1 = xs[0]
 	}
 //line type_param_value_to_any.kt:90:5
-	return _t1 + TakeAnyN(rt.Erase(_t2))
+	return TakeAnyN(rt.Erase(n)) + " " + TakeAnyN(rt.Erase(_t1))
 }
 
 //line type_param_value_to_any.kt:93:1

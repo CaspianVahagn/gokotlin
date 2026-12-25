@@ -448,7 +448,7 @@ func main() {
 	})
 //line nan_ordering_list.kt:44:28
 	fmt.Println(rt.ToString(ints))
-	result_10 := append([]int{}, []int{3, 1, 2}...)
+	result_10 := []int{3, 1, 2}
 //line nan_ordering_list.kt:45:29
 	slices.SortStableFunc(result_10, func(a int, b int) int {
 //line nan_ordering_list.kt:45:29

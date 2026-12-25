@@ -241,11 +241,9 @@ func (s *S1) Next() rt.Opt[int] {
 //line override_nullable_t_stdlib.kt:12:53
 		if x > 5 {
 //line override_nullable_t_stdlib.kt:12:70
-			_t1 := s.Xs
+			if x >= 0 && x < len(s.Xs) {
 //line override_nullable_t_stdlib.kt:12:70
-			if x >= 0 && x < len(_t1) {
-//line override_nullable_t_stdlib.kt:12:70
-				return rt.Some(_t1[x])
+				return rt.Some(s.Xs[x])
 			}
 //line override_nullable_t_stdlib.kt:12:70
 			return rt.None[int]()
@@ -259,16 +257,14 @@ func (s *S1) Next() rt.Opt[int] {
 //line override_nullable_t_stdlib.kt:12:123
 	if len(s.Xs) == 0 {
 //line override_nullable_t_stdlib.kt:12:142
-		_t2 := s.Xs
+		var _t1 *int
 //line override_nullable_t_stdlib.kt:12:142
-		var _t3 *int
+		if len(s.Xs) != 0 {
 //line override_nullable_t_stdlib.kt:12:142
-		if len(_t2) != 0 {
-//line override_nullable_t_stdlib.kt:12:142
-			_t3 = rt.Ptr(_t2[0])
+			_t1 = rt.Ptr(s.Xs[0])
 		}
 //line override_nullable_t_stdlib.kt:12:142
-		return rt.OptBox(_t3)
+		return rt.OptBox(_t1)
 	}
 //line override_nullable_t_stdlib.kt:12:157
 	if len(s.Xs) == 1 {
@@ -288,23 +284,19 @@ func (s *S1) Next() rt.Opt[int] {
 		}
 	}
 //line override_nullable_t_stdlib.kt:12:195
-	_t4 := first
-//line override_nullable_t_stdlib.kt:12:195
-	if _t4 == nil {
+	if first == nil {
 //line override_nullable_t_stdlib.kt:12:221
-		_t5 := s.Xs
+		var _t2 *int
 //line override_nullable_t_stdlib.kt:12:221
-		var _t6 *int
+		if 100 < len(s.Xs) {
 //line override_nullable_t_stdlib.kt:12:221
-		if 100 < len(_t5) {
-//line override_nullable_t_stdlib.kt:12:221
-			_t6 = rt.Ptr(_t5[100])
+			_t2 = rt.Ptr(s.Xs[100])
 		}
 //line override_nullable_t_stdlib.kt:12:221
-		return rt.OptBox(_t6)
+		return rt.OptBox(_t2)
 	}
 //line override_nullable_t_stdlib.kt:12:195
-	return rt.OptBox(_t4)
+	return rt.OptBox(first)
 }
 
 //line override_nullable_t_stdlib.kt:11:1
@@ -343,16 +335,14 @@ func (s *S2) Next() (result rt.Opt[int]) {
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.NoSuchElementException:
 //line override_nullable_t_stdlib.kt:15:108
-				_t2 := s.Xs
+				var _t2 *int
 //line override_nullable_t_stdlib.kt:15:108
-				var _t3 *int
+				if 0 < len(s.Xs) {
 //line override_nullable_t_stdlib.kt:15:108
-				if 0 < len(_t2) {
-//line override_nullable_t_stdlib.kt:15:108
-					_t3 = rt.Ptr(_t2[0])
+					_t2 = rt.Ptr(s.Xs[0])
 				}
 //line override_nullable_t_stdlib.kt:15:108
-				result = rt.OptBox(_t3)
+				result = rt.OptBox(_t2)
 			default:
 //line override_nullable_t_stdlib.kt:15:33
 				panic(_t1)
@@ -361,25 +351,21 @@ func (s *S2) Next() (result rt.Opt[int]) {
 //line override_nullable_t_stdlib.kt:15:33
 	}()
 //line override_nullable_t_stdlib.kt:15:42
-	_t4 := s.Xs
-//line override_nullable_t_stdlib.kt:15:42
-	if len(_t4) == 0 {
+	if len(s.Xs) == 0 {
 //line override_nullable_t_stdlib.kt:15:42
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line override_nullable_t_stdlib.kt:15:42
-	_ = _t4[0]
+	_ = s.Xs[0]
 //line override_nullable_t_stdlib.kt:15:54
-	_t5 := s.Xs
+	var _t3 *int
 //line override_nullable_t_stdlib.kt:15:54
-	var _t6 *int
+	if 1 < len(s.Xs) {
 //line override_nullable_t_stdlib.kt:15:54
-	if 1 < len(_t5) {
-//line override_nullable_t_stdlib.kt:15:54
-		_t6 = rt.Ptr(_t5[1])
+		_t3 = rt.Ptr(s.Xs[1])
 	}
 //line override_nullable_t_stdlib.kt:15:54
-	return rt.OptBox(_t6)
+	return rt.OptBox(_t3)
 }
 
 //line override_nullable_t_stdlib.kt:14:1
@@ -463,11 +449,9 @@ func NewS4(xs []Id) *S4 {
 //line override_nullable_t_stdlib.kt:18:49
 func (s *S4) Next() rt.Opt[Id] {
 //line override_nullable_t_stdlib.kt:18:70
-	_t1 := s.Xs
+	if 0 < len(s.Xs) {
 //line override_nullable_t_stdlib.kt:18:70
-	if 0 < len(_t1) {
-//line override_nullable_t_stdlib.kt:18:70
-		return rt.Some(_t1[0])
+		return rt.Some(s.Xs[0])
 	}
 //line override_nullable_t_stdlib.kt:18:70
 	return rt.None[Id]()
@@ -530,16 +514,14 @@ func NewS5(xs []float64) *S5 {
 //line override_nullable_t_stdlib.kt:19:57
 func (s *S5) Next() rt.Opt[float64] {
 //line override_nullable_t_stdlib.kt:19:82
-	_t1 := s.Xs
-//line override_nullable_t_stdlib.kt:19:82
-	if len(_t1) == 0 {
+	if len(s.Xs) == 0 {
 //line override_nullable_t_stdlib.kt:19:82
 		return rt.None[float64]()
 	}
 //line override_nullable_t_stdlib.kt:19:82
-	best := _t1[0]
+	best := s.Xs[0]
 //line override_nullable_t_stdlib.kt:19:82
-	for _, element := range _t1 {
+	for _, element := range s.Xs {
 //line override_nullable_t_stdlib.kt:19:82
 		best = min(best, element)
 	}
@@ -650,16 +632,14 @@ func NewS8(m map[string]string) *S8 {
 //line override_nullable_t_stdlib.kt:22:63
 func (s *S8) Next() rt.Opt[string] {
 //line override_nullable_t_stdlib.kt:22:92
-	_t1 := rt.Keys(s.M)
+	result := make([]string, 0, len(s.M))
 //line override_nullable_t_stdlib.kt:22:92
-	result := make([]string, 0, len(_t1))
-//line override_nullable_t_stdlib.kt:22:92
-	for element := range _t1 {
+	for element := range s.M {
 //line override_nullable_t_stdlib.kt:22:92
 		result = append(result, element)
 	}
 //line override_nullable_t_stdlib.kt:22:101
-	var _t2 *string
+	var _t1 *string
 //line override_nullable_t_stdlib.kt:22:101
 loop:
 //line override_nullable_t_stdlib.kt:22:101
@@ -669,7 +649,7 @@ loop:
 //line override_nullable_t_stdlib.kt:22:101
 			if rt.EqVal(rt.Lookup(s.M, it), "q") {
 //line override_nullable_t_stdlib.kt:22:101
-				_t2 = rt.Ptr(it)
+				_t1 = rt.Ptr(it)
 //line override_nullable_t_stdlib.kt:22:101
 				break loop
 			}
@@ -678,21 +658,21 @@ loop:
 		break
 	}
 //line override_nullable_t_stdlib.kt:22:85
-	if _t2 == nil {
+	if _t1 == nil {
 //line override_nullable_t_stdlib.kt:22:151
-		_t3 := append([]string{}, rt.Values(s.M)...)
+		_t2 := append([]string{}, rt.Values(s.M)...)
 //line override_nullable_t_stdlib.kt:22:151
-		var _t4 *string
+		var _t3 *string
 //line override_nullable_t_stdlib.kt:22:151
-		if len(_t3) != 0 {
+		if len(_t2) != 0 {
 //line override_nullable_t_stdlib.kt:22:151
-			_t4 = rt.Ptr(_t3[0])
+			_t3 = rt.Ptr(_t2[0])
 		}
 //line override_nullable_t_stdlib.kt:22:151
-		return rt.OptBox(_t4)
+		return rt.OptBox(_t3)
 	}
 //line override_nullable_t_stdlib.kt:22:85
-	return rt.OptBox(_t2)
+	return rt.OptBox(_t1)
 }
 
 //line override_nullable_t_stdlib.kt:22:1
@@ -984,50 +964,46 @@ func main() {
 //line override_nullable_t_stdlib.kt:35:56
 	fmt.Println(rt.Str(NewS3([]E{}).Next().Ptr()))
 //line override_nullable_t_stdlib.kt:35:110
-	_t14 := s3.Xs
+	var _t14 *E
 //line override_nullable_t_stdlib.kt:35:110
-	var _t15 *E
+	if 3 < len(s3.Xs) {
 //line override_nullable_t_stdlib.kt:35:110
-	if 3 < len(_t14) {
-//line override_nullable_t_stdlib.kt:35:110
-		_t15 = rt.Ptr(_t14[3])
+		_t14 = rt.Ptr(s3.Xs[3])
 	}
 //line override_nullable_t_stdlib.kt:35:89
-	fmt.Println(s3.Put(rt.OptBox(_t15), rt.None[E]()))
+	fmt.Println(s3.Put(rt.OptBox(_t14), rt.None[E]()))
 //line override_nullable_t_stdlib.kt:35:140
 	fmt.Println(s3.Put(rt.Some(EA), rt.None[E]()))
-	_t16 := NewS4([]Id{NewId(3)}).Next().Ptr()
+	_t15 := NewS4([]Id{NewId(3)}).Next().Ptr()
 //line override_nullable_t_stdlib.kt:36:39
-	var _t17 *int
+	var _t16 *int
 //line override_nullable_t_stdlib.kt:36:39
-	if _t16 != nil {
+	if _t15 != nil {
 //line override_nullable_t_stdlib.kt:36:39
-		_t17 = rt.Ptr((*_t16).V())
+		_t16 = rt.Ptr((*_t15).V())
 	}
 //line override_nullable_t_stdlib.kt:36:5
-	fmt.Println(rt.StrInt(_t17))
-//line override_nullable_t_stdlib.kt:36:51
-	_t18 := NewS4([]Id{})
+	fmt.Println(rt.StrInt(_t16))
 //line override_nullable_t_stdlib.kt:36:85
-	_t19 := []Id{NewId(2)}
+	_t17 := []Id{NewId(2)}
 //line override_nullable_t_stdlib.kt:36:85
-	var _t20 *Id
+	var _t18 *Id
 //line override_nullable_t_stdlib.kt:36:85
-	if 0 < len(_t19) {
+	if 0 < len(_t17) {
 //line override_nullable_t_stdlib.kt:36:85
-		_t20 = rt.Ptr(_t19[0])
+		_t18 = rt.Ptr(_t17[0])
 	}
 //line override_nullable_t_stdlib.kt:36:113
-	_t21 := []Id{NewId(2)}
+	_t19 := []Id{NewId(2)}
 //line override_nullable_t_stdlib.kt:36:113
-	var _t22 *Id
+	var _t20 *Id
 //line override_nullable_t_stdlib.kt:36:113
-	if 1 < len(_t21) {
+	if 1 < len(_t19) {
 //line override_nullable_t_stdlib.kt:36:113
-		_t22 = rt.Ptr(_t21[1])
+		_t20 = rt.Ptr(_t19[1])
 	}
 //line override_nullable_t_stdlib.kt:36:43
-	fmt.Println(_t18.Put(rt.OptBox(_t20), rt.OptBox(_t22)))
+	fmt.Println(NewS4([]Id{}).Put(rt.OptBox(_t18), rt.OptBox(_t20)))
 	fmt.Println(rt.StrDouble(NewS5([]float64{2.5, 1.5}).Next().Ptr()))
 //line override_nullable_t_stdlib.kt:37:43
 	fmt.Println(rt.StrDouble(NewS5([]float64{}).Next().Ptr()))
@@ -1060,25 +1036,23 @@ func main() {
 	fmt.Println(rt.StrInt(NewS13(true).Next().Ptr()))
 //line override_nullable_t_stdlib.kt:40:87
 	fmt.Println(rt.StrInt(NewS13(false).Next().Ptr()))
-	_t23 := NewS1([]int{})
+	_t21 := []int{1}
 //line override_nullable_t_stdlib.kt:41:47
-	_t24 := []int{1}
+	var _t22 *int
 //line override_nullable_t_stdlib.kt:41:47
-	var _t25 *int
+	if 1 < len(_t21) {
 //line override_nullable_t_stdlib.kt:41:47
-	if 1 < len(_t24) {
-//line override_nullable_t_stdlib.kt:41:47
-		_t25 = rt.Ptr(_t24[1])
+		_t22 = rt.Ptr(_t21[1])
 	}
 //line override_nullable_t_stdlib.kt:41:75
-	_t26 := []int{1}
+	_t23 := []int{1}
 //line override_nullable_t_stdlib.kt:41:75
-	var _t27 *int
+	var _t24 *int
 //line override_nullable_t_stdlib.kt:41:75
-	if 0 < len(_t26) {
+	if 0 < len(_t23) {
 //line override_nullable_t_stdlib.kt:41:75
-		_t27 = rt.Ptr(_t26[0])
+		_t24 = rt.Ptr(_t23[0])
 	}
 //line override_nullable_t_stdlib.kt:41:5
-	fmt.Println(_t23.Put(rt.OptBox(_t27), rt.OptBox(_t25)))
+	fmt.Println(NewS1([]int{}).Put(rt.OptBox(_t24), rt.OptBox(_t22)))
 }

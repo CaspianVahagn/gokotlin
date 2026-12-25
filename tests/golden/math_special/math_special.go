@@ -13,7 +13,7 @@ import (
 func main() {
 //line math_special.kt:8:1
 	defer rt.Uncaught()
-//line math_special.kt:10:5
+	// the values come from a variable: a constant 0.0 / 0.0 would not compile in Go
 	zero := 0.0
 	nan := zero / zero
 	inf := 1.0 / zero

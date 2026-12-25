@@ -21,8 +21,6 @@ func NewTallyTest() *TallyTest {
 //line counter_test.kt:4:1
 	t := &TallyTest{}
 	t.tally = NewTally()
-	t.calls = 0
-	t.prepared = false
 //line counter_test.kt:4:1
 	return t
 }
@@ -99,7 +97,7 @@ type sharedStateTest struct {
 //line counter_test.kt:38:1
 func newSharedStateTest() *sharedStateTest {
 //line counter_test.kt:38:1
-	return &sharedStateTest{Runs: 0}
+	return &sharedStateTest{}
 }
 
 //line counter_test.kt:42:5

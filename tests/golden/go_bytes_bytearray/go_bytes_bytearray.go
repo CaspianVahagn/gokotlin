@@ -63,19 +63,22 @@ func (p *Point) Equals(other any) bool {
 func main() {
 //line go_bytes_bytearray.kt:17:1
 	defer rt.Uncaught()
-//line go_bytes_bytearray.kt:19:5
+	// a parameter: json.Unmarshal(data []byte, v any) takes the array of toByteArray() ([]byte(s) in Go)
 	p := NewPoint(0, 0)
 	rt.Check(json.Unmarshal([]byte(`{"x": 3, "y": 4}`), p))
 	fmt.Println(strconv.Itoa(p.X) + " " + strconv.Itoa(p.Y))
+	// a result: json.Marshal returns ([]byte, error); String(...) and decodeToString() read it
 //line go_bytes_bytearray.kt:24:5
 	data := rt.Int8s(rt.Must(json.Marshal(p)))
 	fmt.Println(rt.DecodeToString(data))
 	fmt.Println(rt.DecodeToString(data) == rt.DecodeToString(data))
+	// a method parameter: Buffer.Write(p []byte)
 //line go_bytes_bytearray.kt:29:5
 	w := &bytes.Buffer{}
 	rt.Must(w.Write([]byte("hello ")))
 	rt.Must(w.Write(rt.Bytes([]int8{103, 111})))
 	fmt.Println(w.String())
+	// a buffer that Go fills: Read(p []byte) writes into the array itself
 //line go_bytes_bytearray.kt:35:5
 	r := strings.NewReader("abcdef")
 	buf := make([]int8, 4)
@@ -91,6 +94,7 @@ func main() {
 	}
 //line go_bytes_bytearray.kt:41:5
 	fmt.Println("vowels " + strconv.Itoa(vowels))
+	// a field: Block.Bytes reads as the Go field's memory and takes a ByteArray
 //line go_bytes_bytearray.kt:44:5
 	block := &pem.Block{}
 	block.Type = "NOTE"
@@ -98,6 +102,7 @@ func main() {
 	rt.Int8s(block.Bytes)[0] = 71
 	fmt.Println(string(rt.ValidUTF8(block.Bytes)))
 	fmt.Print(string(rt.ValidUTF8(pem.EncodeToMemory(block))))
+	// a function value func([]byte) []byte
 //line go_bytes_bytearray.kt:52:5
 	re := regexp.MustCompile("[a-z]+")
 	fmt.Println(string(rt.ValidUTF8(re.ReplaceAllFunc([]byte("ab 12 cd"), func(p0 []byte) []byte {
@@ -112,7 +117,7 @@ func main() {
 //line go_bytes_bytearray.kt:53:57
 		}(rt.Int8s(p0)))
 	}))))
-//line go_bytes_bytearray.kt:56:5
+	// [N]byte: sha256.Sum256 returns a [32]byte, a ByteArray copy
 	fmt.Println(len(func() []int8 {
 //line go_bytes_bytearray.kt:56:13
 		_t1 := sha256.Sum256([]byte("abc"))
@@ -120,6 +125,7 @@ func main() {
 		return rt.Int8s(_t1[:])
 //line go_bytes_bytearray.kt:56:13
 	}()))
+	// [][]byte is a List<ByteArray>, iter.Seq[[]byte] a Sequence<ByteArray>
 //line go_bytes_bytearray.kt:59:5
 	fmt.Println(string(rt.ValidUTF8(bytes.Join(rt.BytesList([][]int8{rt.EncodeToByteArray("a"), rt.EncodeToByteArray("b")}), []byte(",")))))
 	for part := range rt.SeqInt8s(bytes.SplitSeq([]byte("x-y-z"), []byte("-"))) {
@@ -128,6 +134,7 @@ func main() {
 	}
 //line go_bytes_bytearray.kt:61:5
 	fmt.Println()
+	// the List<Byte> helpers stay: bytes(), List<Byte>.decodeToString(), asList() (the same memory), toByteArray() (a copy)
 //line go_bytes_bytearray.kt:64:5
 	fmt.Println(rt.DecodeToString(strutil.Bytes("hi")) + " " + strconv.Itoa(len(buf)) + " " + strconv.Itoa(len(append([]int8{}, strutil.Bytes("hi")...))))
 }

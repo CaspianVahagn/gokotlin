@@ -82,6 +82,7 @@ func main() {
 		fmt.Println(AsInt("text"))
 //line runtime_panics.kt:18:5
 	}()
+	// a runtime panic is a RuntimeException, whatever its kind (S4-03)
 //line runtime_panics.kt:25:5
 	minus := -1
 	func() {

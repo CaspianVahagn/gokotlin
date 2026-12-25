@@ -390,14 +390,12 @@ func goktYamlCheckSource(line int, key string, v string) string {
 //line ../../../src/main/kotlin/GoktYaml.kt:128:104
 		YamlFail(line, "'"+key+"' must be a directory below the project, got '"+v+"'")
 	}
-//line ../../../src/main/kotlin/GoktYaml.kt:129:25
-	_t2 := strings.Split(s, "/")
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
 	result := new(strings.Builder)
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
 	first := true
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
-	for _, it := range _t2 {
+	for _, it := range strings.Split(s, "/") {
 //line ../../../src/main/kotlin/GoktYaml.kt:129:36
 		if it != "." {
 //line ../../../src/main/kotlin/GoktYaml.kt:129:57
@@ -489,14 +487,12 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 				break
 			}
 		}
-//line ../../../src/main/kotlin/GoktYaml.kt:156:40
-		_t7 := first
 //line ../../../src/main/kotlin/GoktYaml.kt:156:17
 		var path *string
 //line ../../../src/main/kotlin/GoktYaml.kt:156:76
-		if _t7 != nil {
+		if first != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:156:76
-			path = rt.Ptr(_t7.Second)
+			path = rt.Ptr(first.Second)
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:157:42
 		var first_1 *rt.Pair[string, string]
@@ -510,14 +506,12 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 				break
 			}
 		}
-//line ../../../src/main/kotlin/GoktYaml.kt:157:42
-		_t8 := first_1
 //line ../../../src/main/kotlin/GoktYaml.kt:157:17
 		var module *string
 //line ../../../src/main/kotlin/GoktYaml.kt:157:80
-		if _t8 != nil {
+		if first_1 != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:157:80
-			module = rt.Ptr(_t8.Second)
+			module = rt.Ptr(first_1.Second)
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:158:21
 		if path == nil == (module == nil) {
@@ -587,17 +581,17 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 //line ../../../src/main/kotlin/GoktYaml.kt:176:33
 		for _, it := range out {
 //line ../../../src/main/kotlin/GoktYaml.kt:176:47
-			var _t9 bool
+			var _t7 bool
 //line ../../../src/main/kotlin/GoktYaml.kt:176:51
 			if dep.Path != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:176:69
-				_t9 = rt.EqPtr(it.Path, dep.Path)
+				_t7 = rt.EqPtr(it.Path, dep.Path)
 			} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:176:94
-				_t9 = rt.EqPtr(it.Module, dep.Module)
+				_t7 = rt.EqPtr(it.Module, dep.Module)
 			}
 //line ../../../src/main/kotlin/GoktYaml.kt:176:33
-			if _t9 {
+			if _t7 {
 //line ../../../src/main/kotlin/GoktYaml.kt:176:33
 				twice = it
 //line ../../../src/main/kotlin/GoktYaml.kt:176:33
@@ -606,17 +600,17 @@ func goktYamlCheckDependencies(line int, v YamlNode) []*GoktDependency {
 		}
 //line ../../../src/main/kotlin/GoktYaml.kt:177:21
 		if twice != nil {
-			var _t10 string
+			var _t8 string
 //line ../../../src/main/kotlin/GoktYaml.kt:178:83
 			if dep.Module != nil {
 //line ../../../src/main/kotlin/GoktYaml.kt:178:103
-				_t10 = "; the version of a module comes from the highest one required in the whole graph, list it once"
+				_t8 = "; the version of a module comes from the highest one required in the whole graph, list it once"
 			} else {
 //line ../../../src/main/kotlin/GoktYaml.kt:178:205
-				_t10 = ""
+				_t8 = ""
 			}
 //line ../../../src/main/kotlin/GoktYaml.kt:178:21
-			YamlFail(no, "'"+dep.String()+"' is listed twice (line "+strconv.Itoa(twice.Line)+_t10+")")
+			YamlFail(no, "'"+dep.String()+"' is listed twice (line "+strconv.Itoa(twice.Line)+_t8+")")
 		}
 		out = append(out, dep)
 	}
@@ -713,7 +707,7 @@ func GoktYamlCheckTag(line int, v string) string {
 
 //line ../../../src/main/kotlin/GoktYaml.kt:208:17
 func goktYamlBool(line int, key string, v string) bool {
-//line ../../../src/main/kotlin/GoktYaml.kt:210:17
+	// not a `when` expression body: its Nothing branch compiles to a Go switch without a terminating statement ("missing return", finding of P-251)
 	if v == "true" || v == "1" {
 //line ../../../src/main/kotlin/GoktYaml.kt:210:42
 		return true
@@ -1339,7 +1333,7 @@ func (y *YamlBlock) seq(indent int) YamlNode {
 //line ../../../src/main/kotlin/GoktYaml.kt:424:13
 		y.Next++
 		if itemKey.MatchString(item) {
-//line ../../../src/main/kotlin/GoktYaml.kt:427:21
+			// `- path: ../lib`, further keys of the same item on the following lines, indented deeper than the dash (P-145)
 			if len(items) > 0 {
 //line ../../../src/main/kotlin/GoktYaml.kt:427:41
 				YamlFail(l.No, "a list of values and a list of 'key: value' items cannot be mixed")

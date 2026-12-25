@@ -139,7 +139,7 @@ func VersionNumbers(text string) string {
 		}
 //line ../../../src/main/kotlin/Readiness.kt:33:13
 		if _t1 {
-//line ../../../src/main/kotlin/Readiness.kt:35:13
+			// a number group that is part of a word (`go1.26`, `temurin-25`) starts the version; keep the first one
 			start = i
 			break
 		}
@@ -609,20 +609,18 @@ func collectGoImports(dir string, into map[string]struct{}) {
 		} else if strings.HasSuffix(name, ".kt") {
 			for _, i := range ScanSource(ReadText(p)).Imports {
 				if len(i.Names) > 1 && i.Names[0] == "go" {
-//line ../../../src/main/kotlin/Readiness.kt:183:78
-					_t1 := strings.Join(i.Names, ".")
 //line ../../../src/main/kotlin/Readiness.kt:183:98
-					var _t2 string
+					var _t1 string
 //line ../../../src/main/kotlin/Readiness.kt:183:102
 					if i.AllUnder {
 //line ../../../src/main/kotlin/Readiness.kt:183:114
-						_t2 = ".*"
+						_t1 = ".*"
 					} else {
 //line ../../../src/main/kotlin/Readiness.kt:183:124
-						_t2 = ""
+						_t1 = ""
 					}
 //line ../../../src/main/kotlin/Readiness.kt:183:66
-					into[_t1+_t2] = struct{}{}
+					into[strings.Join(i.Names, ".")+_t1] = struct{}{}
 				}
 			}
 		}
@@ -784,6 +782,8 @@ func isExecutable(file string) bool {
 	}
 //line ../../../src/main/kotlin/Readiness.kt:239:5
 	info := _t2
+	// 0111
+//line ../../../src/main/kotlin/Readiness.kt:240:5
 	return int(info.Mode())&73 != 0
 }
 
@@ -798,21 +798,17 @@ func checkRt(root string, expected string, out *[]*Finding) {
 	}
 	rt := ReadRtRequire(ReadText(goMod))
 	if rt.Replaced {
-		_t1 := LevelOk
+		var _t1 string
 //line ../../../src/main/kotlin/Readiness.kt:252:102
-		_t2 := rt.Version
-//line ../../../src/main/kotlin/Readiness.kt:252:102
-		var _t3 string
-//line ../../../src/main/kotlin/Readiness.kt:252:102
-		if _t2 == nil {
+		if rt.Version == nil {
 //line ../../../src/main/kotlin/Readiness.kt:252:116
-			_t3 = "none"
+			_t1 = "none"
 		} else {
-//line ../../../src/main/kotlin/Readiness.kt:252:102
-			_t3 = *_t2
+//line ../../../src/main/kotlin/Readiness.kt:252:105
+			_t1 = *rt.Version
 		}
 //line ../../../src/main/kotlin/Readiness.kt:252:13
-		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+RT_MODULE+" with a local checkout (version "+_t3+" is not used)", "", nil))
+		*out = append(*out, NewFinding(LevelOk, "rt", "go.mod replaces "+RT_MODULE+" with a local checkout (version "+_t1+" is not used)", "", nil))
 	} else if rt.Version == nil {
 		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+GoVersionOf(expected), NewFix("rt", "go get "+RT_MODULE+"@"+GoVersionOf(expected), GoVersionOf(expected))))
 	} else if GoVersionOf(*rt.Version) != GoVersionOf(expected) {
@@ -866,7 +862,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 		return launcherVersion
 	}
 	if pinned == nil {
-//line ../../../src/main/kotlin/Readiness.kt:284:9
+		// a local setup (gokt init --local-rt, P-169 workspaces too): the plugin is an included build of a checkout and has no version to compare (P-172)
 		local := IncludedPluginBuild(GradleRootFor(root))
 		if local != nil {
 			*out = append(*out, NewFinding(LevelInfo, "plugin", "the gokotlin Gradle plugin is the included build "+*local+" (a local checkout): no version to compare", "", nil))
@@ -888,10 +884,10 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 
 //line ../../../src/main/kotlin/Readiness.kt:303:9
 func checkGradle(project string, out *[]*Finding) {
-//line ../../../src/main/kotlin/Readiness.kt:305:5
+	// the wrapper and gradle.properties of a workspace are in the root of the build (P-169)
 	root := GradleRootFor(project)
 	if !hasWrapper(root) {
-//line ../../../src/main/kotlin/Readiness.kt:308:13
+		// P-266 (GK-097): a project without a Gradle build runs without Gradle on purpose
 		if hasGradleBuild(root) {
 //line ../../../src/main/kotlin/Readiness.kt:308:39
 			*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version "+gradleMax+" (or copy it from a gokt init project)", nil))
@@ -1082,7 +1078,7 @@ func checkStubs(root string, out *[]*Finding) {
 	}
 //line ../../../src/main/kotlin/Readiness.kt:396:9
 	if len(stubbed) == 0 {
-//line ../../../src/main/kotlin/Readiness.kt:398:13
+		// P-266 (GK-097): the stubs serve the IDE only; a project with neither a Gradle build nor an IDE project does not need them
 		if hasGradleBuild(root) || IsDirectory(filepath.Join(root, ".idea")) {
 //line ../../../src/main/kotlin/Readiness.kt:398:75
 			*out = append(*out, NewFinding(LevelWarn, "stubs", "no stubs in build/gokt/bindings, the sources import "+strconv.Itoa(len(imports))+" Go names", run, NewFix("stubs", run, how)))
@@ -1091,8 +1087,6 @@ func checkStubs(root string, out *[]*Finding) {
 			*out = append(*out, NewFinding(LevelInfo, "stubs", "no stubs in build/gokt/bindings, the sources import "+strconv.Itoa(len(imports))+" Go names (only the IDE reads them)", run, nil))
 		}
 	} else if len(missing) > 0 {
-//line ../../../src/main/kotlin/Readiness.kt:401:31
-		_t4 := LevelWarn
 //line ../../../src/main/kotlin/Readiness.kt:401:76
 		result_2 := new(strings.Builder)
 //line ../../../src/main/kotlin/Readiness.kt:401:76
@@ -1119,19 +1113,19 @@ func checkStubs(root string, out *[]*Finding) {
 			}
 		}
 //line ../../../src/main/kotlin/Readiness.kt:401:46
-		_t5 := "stale: no stub for " + result_2.String()
+		_t4 := "stale: no stub for " + result_2.String()
 //line ../../../src/main/kotlin/Readiness.kt:401:107
-		var _t6 string
+		var _t5 string
 //line ../../../src/main/kotlin/Readiness.kt:401:111
 		if len(missing) > 3 {
 //line ../../../src/main/kotlin/Readiness.kt:401:129
-			_t6 = " and " + strconv.Itoa(len(missing)-3) + " more"
+			_t5 = " and " + strconv.Itoa(len(missing)-3) + " more"
 		} else {
 //line ../../../src/main/kotlin/Readiness.kt:401:166
-			_t6 = ""
+			_t5 = ""
 		}
 //line ../../../src/main/kotlin/Readiness.kt:401:13
-		*out = append(*out, NewFinding(_t4, "stubs", _t5+_t6, run, NewFix("stubs", run, how)))
+		*out = append(*out, NewFinding(LevelWarn, "stubs", _t4+_t5, run, NewFix("stubs", run, how)))
 	} else {
 		*out = append(*out, NewFinding(LevelOk, "stubs", "up to date for "+strconv.Itoa(len(imports))+" imports in "+strconv.Itoa(len(stubbed))+" packages", "", nil))
 	}
@@ -1317,6 +1311,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line ../../../src/main/kotlin/Readiness.kt:469:45
 		return rt.Ptr("go get " + RT_MODULE + "@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
 	case "plugin":
+		// a project of a workspace has no version line: the one of the root of the build is changed (P-169)
 //line ../../../src/main/kotlin/Readiness.kt:473:13
 		for _, file := range []string{filepath.Join(root, "build.gradle.kts"), filepath.Join(GradleRootFor(root), "build.gradle.kts")} {
 			var updated *string
@@ -1502,10 +1497,8 @@ func ReadinessSummary(findings []*Finding, limit int) []string {
 //line ../../../src/main/kotlin/Readiness.kt:539:24
 		result_1 = append(result_1, problems[i])
 	}
-//line ../../../src/main/kotlin/Readiness.kt:539:24
-	_t1 := result_1
 //line ../../../src/main/kotlin/Readiness.kt:539:5
-	for _, f := range _t1 {
+	for _, f := range result_1 {
 //line ../../../src/main/kotlin/Readiness.kt:539:43
 		lines = append(lines, StatusOf(f.Level)+" "+f.What+": "+f.Message)
 	}

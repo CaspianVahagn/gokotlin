@@ -16,13 +16,7 @@ func main() {
 	args := map[string]string{"a": "1", "b": "22", "c": ""}
 	result := make([]string, 0, len(args))
 //line map_entry_transforms.kt:4:18
-	for key, value := range args {
-//line map_entry_transforms.kt:4:18
-		_t1 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:4:25
-		k_1 := _t1.Key
-//line map_entry_transforms.kt:4:28
-		v_1 := _t1.Value
+	for k_1, v_1 := range args {
 //line map_entry_transforms.kt:4:18
 		result = append(result, k_1+"="+v_1)
 	}
@@ -30,13 +24,7 @@ func main() {
 	fmt.Println(rt.ToString(rt.SortedOrdered(result)))
 	result_1 := []string{}
 //line map_entry_transforms.kt:5:18
-	for key, value := range args {
-//line map_entry_transforms.kt:5:18
-		_t2 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:5:32
-		k_2 := _t2.Key
-//line map_entry_transforms.kt:5:35
-		v_2 := _t2.Value
+	for k_2, v_2 := range args {
 //line map_entry_transforms.kt:5:18
 		var mapped *string
 //line map_entry_transforms.kt:5:45
@@ -54,17 +42,9 @@ func main() {
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_1)))
 	result_2 := []string{}
 //line map_entry_transforms.kt:6:18
-	for key, value := range args {
+	for k_3, v_3 := range args {
 //line map_entry_transforms.kt:6:18
-		_t3 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:6:29
-		k_3 := _t3.Key
-//line map_entry_transforms.kt:6:32
-		v_3 := _t3.Value
-//line map_entry_transforms.kt:6:18
-		_t4 := []string{k_3, v_3}
-//line map_entry_transforms.kt:6:18
-		for _, inner := range _t4 {
+		for _, inner := range []string{k_3, v_3} {
 //line map_entry_transforms.kt:6:18
 			result_2 = append(result_2, inner)
 		}
@@ -73,15 +53,11 @@ func main() {
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_2)))
 	result_3 := map[string]string{}
 //line map_entry_transforms.kt:7:18
-	for key, value := range args {
-//line map_entry_transforms.kt:7:18
-		_t5 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:7:34
-		v_4 := _t5.Value
+	for key, v_4 := range args {
 //line map_entry_transforms.kt:7:18
 		if len(v_4) != 0 {
 //line map_entry_transforms.kt:7:18
-			result_3[key] = value
+			result_3[key] = v_4
 		}
 	}
 //line map_entry_transforms.kt:7:5
@@ -97,89 +73,75 @@ func main() {
 	}
 //line map_entry_transforms.kt:8:5
 	fmt.Println(rt.ToString(rt.SortedKeys(rt.Keys(result_4))))
-	var _t6 bool
+	var _t1 bool
 //line map_entry_transforms.kt:9:18
 loop:
 //line map_entry_transforms.kt:9:18
 	for {
 //line map_entry_transforms.kt:9:18
-		for key, value := range args {
-//line map_entry_transforms.kt:9:18
-			_t7 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:9:28
-			v_5 := _t7.Value
+		for _, v_5 := range args {
 //line map_entry_transforms.kt:9:18
 			if len(v_5) == 2 {
 //line map_entry_transforms.kt:9:18
-				_t6 = true
+				_t1 = true
 //line map_entry_transforms.kt:9:18
 				break loop
 			}
 		}
 //line map_entry_transforms.kt:9:18
-		_t6 = false
+		_t1 = false
 //line map_entry_transforms.kt:9:18
 		break
 	}
 //line map_entry_transforms.kt:9:5
-	fmt.Println(_t6)
-	var _t8 bool
+	fmt.Println(_t1)
+	var _t2 bool
 //line map_entry_transforms.kt:10:18
 loop2:
 //line map_entry_transforms.kt:10:18
 	for {
 //line map_entry_transforms.kt:10:18
-		for key, value := range args {
-//line map_entry_transforms.kt:10:18
-			_t9 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:10:25
-			k_4 := _t9.Key
+		for k_4 := range args {
 //line map_entry_transforms.kt:10:18
 			if len(k_4) != 1 {
 //line map_entry_transforms.kt:10:18
-				_t8 = false
+				_t2 = false
 //line map_entry_transforms.kt:10:18
 				break loop2
 			}
 		}
 //line map_entry_transforms.kt:10:18
-		_t8 = true
+		_t2 = true
 //line map_entry_transforms.kt:10:18
 		break
 	}
 //line map_entry_transforms.kt:10:5
-	fmt.Println(_t8)
-	var _t10 bool
+	fmt.Println(_t2)
+	var _t3 bool
 //line map_entry_transforms.kt:11:18
 loop3:
 //line map_entry_transforms.kt:11:18
 	for {
 //line map_entry_transforms.kt:11:18
-		for key, value := range args {
+		for key := range args {
 //line map_entry_transforms.kt:11:18
-			_t11 := rt.Entry[string, string]{Key: key, Value: value}
+			if key == "z" {
 //line map_entry_transforms.kt:11:18
-			if _t11.Key == "z" {
-//line map_entry_transforms.kt:11:18
-				_t10 = false
+				_t3 = false
 //line map_entry_transforms.kt:11:18
 				break loop3
 			}
 		}
 //line map_entry_transforms.kt:11:18
-		_t10 = true
+		_t3 = true
 //line map_entry_transforms.kt:11:18
 		break
 	}
 //line map_entry_transforms.kt:11:5
-	fmt.Println(_t10)
+	fmt.Println(_t3)
 	n := 0
 //line map_entry_transforms.kt:12:18
-	for key, value := range args {
-//line map_entry_transforms.kt:12:18
-		_t12 := rt.Entry[string, string]{Key: key, Value: value}
-//line map_entry_transforms.kt:12:30
-		v_6 := _t12.Value
+	for _, v_6 := range args {
 //line map_entry_transforms.kt:12:18
 		if len(v_6) != 0 {
 //line map_entry_transforms.kt:12:18

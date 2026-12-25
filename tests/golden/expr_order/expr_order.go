@@ -49,7 +49,7 @@ func main() {
 //line expr_order.kt:25:1
 	defer rt.Uncaught()
 	c := true
-//line expr_order.kt:28:15
+	// a() must run before b() / d()
 	_t1 := A()
 //line expr_order.kt:28:20
 	var _t2 int
@@ -77,7 +77,7 @@ func main() {
 	}
 //line expr_order.kt:30:5
 	fmt.Println(G(_t3, _t4))
-//line expr_order.kt:32:15
+	// two hoisted operands: both earlier operands keep their order
 	_t5 := A()
 //line expr_order.kt:32:20
 	var _t6 int
@@ -101,7 +101,7 @@ func main() {
 	}
 //line expr_order.kt:32:5
 	fmt.Println(H(_t5, _t6, _t7))
-//line expr_order.kt:34:5
+	// a pure operand needs no temporary, the condition runs once and lazily
 	k := 5
 	var _t8 int
 //line expr_order.kt:35:22
@@ -114,7 +114,7 @@ func main() {
 	}
 //line expr_order.kt:35:5
 	fmt.Println(G(k, _t8))
-//line expr_order.kt:37:15
+	// the variable read before the hoisted `if` sees the old value
 	_t9 := k
 //line expr_order.kt:37:18
 	var _t10 int
@@ -131,7 +131,7 @@ func main() {
 //line expr_order.kt:37:5
 	fmt.Println(G(_t9, _t10))
 	fmt.Println(k)
-//line expr_order.kt:40:5
+	// later conditions of a chain run only when the earlier ones failed
 	var v int
 //line expr_order.kt:40:17
 	if Cond(false) {

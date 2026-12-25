@@ -79,7 +79,7 @@ func main() {
 	fmt.Println(strconv.FormatBool(slices.EqualFunc([][]int{i}, [][]int{j}, rt.SameArray)) + " " + strconv.FormatBool(slices.EqualFunc([][]int{i}, [][]int{i}, rt.SameArray)) + " " + strconv.FormatBool(slices.Equal(i, j)))
 	b := []int8{1}
 	fmt.Println(strconv.FormatBool(slices.EqualFunc([][]int8{b}, [][]int8{[]int8{1}}, rt.SameArray)) + " " + strconv.FormatBool(rt.ListContainsArray([][]int8{b}, b)) + " " + strconv.Itoa(rt.ListIndexOfArray([][]int8{b}, []int8{1})))
-//line array_element_identity.kt:20:5
+	// operands that are read once, and `equals`
 	fmt.Println(strconv.FormatBool(rt.EqualArrayLists(Rows_2(i), Rows_2(j))) + " " + strconv.FormatBool(rt.EqualArrayLists(Rows_2(i), Rows_2(i))) + " " + strconv.FormatBool(rt.EqualArrayMaps(ByName(i), ByName(j))) + " " + strconv.FormatBool(rt.EqualArrayMaps(ByName(i), ByName(i))))
 	fmt.Println(strconv.FormatBool(slices.EqualFunc([][]int{i}, [][]int{j}, rt.SameArray)) + " " + strconv.FormatBool(slices.EqualFunc([][]int{i}, [][]int{i}, rt.SameArray)) + " " + strconv.FormatBool(rt.EqualArrayLists([][]int{i}, Rows_2(i))))
 }

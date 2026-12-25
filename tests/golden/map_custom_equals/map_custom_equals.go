@@ -261,11 +261,9 @@ func main() {
 //line map_custom_equals.kt:49:5
 	fmt.Println(_t8)
 //line map_custom_equals.kt:51:44
-	_t9 := []string{"a", "B", "b", "c"}
-//line map_custom_equals.kt:51:44
 	byTag := rt.HashMapOf[*Tag, []string]()
 //line map_custom_equals.kt:51:44
-	for _, it := range _t9 {
+	for _, it := range []string{"a", "B", "b", "c"} {
 //line map_custom_equals.kt:51:44
 		key := NewTag(it)
 //line map_custom_equals.kt:51:44
@@ -274,11 +272,9 @@ func main() {
 //line map_custom_equals.kt:52:5
 	fmt.Println(byTag.Len())
 	fmt.Println(rt.ToStringNull(byTag.GetRef(NewTag("b"))))
-	_t10 := []*Tag{NewTag("x"), NewTag("X"), NewTag("y")}
-//line map_custom_equals.kt:54:55
 	unique := rt.HashSetOf[*Tag]()
 //line map_custom_equals.kt:54:55
-	for _, element := range _t10 {
+	for _, element := range []*Tag{NewTag("x"), NewTag("X"), NewTag("y")} {
 //line map_custom_equals.kt:54:55
 		unique.Add(element)
 	}

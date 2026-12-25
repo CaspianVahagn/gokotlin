@@ -82,7 +82,5 @@ func main() {
 	fmt.Println(NewPrinter().Print_Int(1) + NewPrinter().Print_String("b"))
 	fmt.Println(NewPoint_1(1).Y + NewPoint_2(1, 2).Y)
 	Counter_2 += 1
-	_t1 := Counter_2
-//line export_mangled.kt:26:5
-	fmt.Println(_t1 + NewCounter(2).N)
+	fmt.Println(Counter_2 + NewCounter(2).N)
 }

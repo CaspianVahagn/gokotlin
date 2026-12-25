@@ -18,7 +18,7 @@ type Counter struct {
 //line readable_receiver_names.kt:2:1
 func NewCounter() *Counter {
 //line readable_receiver_names.kt:2:1
-	return &Counter{N: 0}
+	return &Counter{}
 }
 
 //line readable_receiver_names.kt:4:5

@@ -132,6 +132,7 @@ func main() {
 	rt.Must(fmt.Fprintln(b, "second", "line"))
 	fmt.Print(loud.String())
 	fmt.Println(b.Calls())
+	// through a variable of the base type: the override still runs
 //line go_iface_open.kt:38:5
 	var c Sink = NewUpper(loud)
 	rt.Must(fmt.Fprintf(c, "again\n"))

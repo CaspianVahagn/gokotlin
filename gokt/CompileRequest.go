@@ -251,7 +251,8 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 	lines = append(lines, `"targets": `+_t1)
 	lines = append(lines, `"sources": `+jsonList(project.MainSources))
 	lines = append(lines, `"tests": `+jsonList(project.TestSources))
-//line ../../../src/main/kotlin/CompileRequest.kt:92:9
+	// P-296 (ADR-0052): an optional member, no new format; only a build with the tests has fixtures
+	// P-307: the fixtures of the `path:` libraries are listed too (they are also in the library's `sources`)
 	if len(project.AllFixtureSources()) > 0 {
 //line ../../../src/main/kotlin/CompileRequest.kt:92:55
 		lines = append(lines, `"fixtures": `+jsonList(project.AllFixtureSources()))
@@ -259,17 +260,16 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 //line ../../../src/main/kotlin/CompileRequest.kt:93:11
 	lines = append(lines, `"uncompiledTests": `+jsonList(project.UncompiledTests))
 	lines = append(lines, `"resources": `+JsonString(filepath.Join(project.Root, "src/main/resources")))
-	_t2 := project.Libraries
+	libraries := make([]string, 0, len(project.Libraries))
 //line ../../../src/main/kotlin/CompileRequest.kt:95:39
-	libraries := make([]string, 0, len(_t2))
-//line ../../../src/main/kotlin/CompileRequest.kt:95:39
-	for _, l := range _t2 {
+	for _, l := range project.Libraries {
 //line ../../../src/main/kotlin/CompileRequest.kt:95:39
 		libraries = append(libraries, `{"name": `+JsonString(l.Name)+`, "module": `+JsonString(l.Module)+`, "version": `+jsonOrNull(l.Version)+`, "dir": `+JsonString(l.Dir)+`, "sourceDir": `+JsonString(l.SourceDir)+`, "sources": `+jsonList(l.Sources)+`, "resources": `+JsonString(l.ResourcesDir())+"}")
 	}
 //line ../../../src/main/kotlin/CompileRequest.kt:99:11
 	lines = append(lines, `"libraries": [`+strings.Join(libraries, ", ")+"]")
 	lines = append(lines, `"bind": {"transitive": `+strconv.FormatBool(options.Transitive)+`, "extra": `+jsonList(project.Config.BindExtra)+`, "nonNull": `+jsonList(project.BindNonNull())+`, "tags": `+jsonList(options.Tags)+`, "cache": `+JsonString(BindCacheDir(project.Root))+"}")
+	// P-253: an optional member, no new format: a toolchain before P-260 that does not know it ignores it and binds itself; one of P-260 or later refuses a request without it
 //line ../../../src/main/kotlin/CompileRequest.kt:105:9
 	if options.Stubs != nil {
 //line ../../../src/main/kotlin/CompileRequest.kt:105:38
@@ -278,11 +278,13 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 //line ../../../src/main/kotlin/CompileRequest.kt:106:11
 	lines = append(lines, `"linePaths": `+JsonString(options.LinePaths))
 	lines = append(lines, `"exportCheck": `+strconv.FormatBool(options.ExportCheck))
-//line ../../../src/main/kotlin/CompileRequest.kt:109:9
+	// P-198e: an optional member, no new format: a toolchain before P-198e ignores it, absent means false
 	if options.NoCache {
 //line ../../../src/main/kotlin/CompileRequest.kt:109:32
 		lines = append(lines, `"noCache": true`)
 	}
+	// P-401: an optional member, no new format: a toolchain before P-401 ignores it (its prod build was the profile only), absent means false
+//line ../../../src/main/kotlin/CompileRequest.kt:111:9
 	if options.Devirtualize {
 //line ../../../src/main/kotlin/CompileRequest.kt:111:37
 		lines = append(lines, `"devirtualize": true`)
@@ -347,7 +349,7 @@ func ParseCompileResponse(text string) *CompileResponse {
 // `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME` and the binder's environment as for a command
 // line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
 func CompileViaJvm(s *Settings, version string, classpath string, project *ResolvedProject, options *CompileOptions, tui_ *tui.Tui) (int, *CompileResponse) {
-//line ../../../src/main/kotlin/CompileRequest.kt:137:5
+	// P-252c: started by a JVM front end, which compiles the request itself
 	server := s.CompileServer
 	var address *string
 //line ../../../src/main/kotlin/CompileRequest.kt:138:27
@@ -375,6 +377,8 @@ func CompileViaJvm(s *Settings, version string, classpath string, project *Resol
 //line ../../../src/main/kotlin/CompileRequest.kt:144:27
 		rt.Check(os.Remove(response))
 	}
+	// P-254: the compiler daemon of this toolchain (started when none runs); null: it cannot take this compile, which then runs in a JVM of its own
+//line ../../../src/main/kotlin/CompileRequest.kt:146:5
 	viaDaemon := rt.MakePairOk[int, *CompileResponse](CompileViaDaemon(s, version, classpath, project, tui_))
 	if viaDaemon != nil {
 //line ../../../src/main/kotlin/CompileRequest.kt:147:28

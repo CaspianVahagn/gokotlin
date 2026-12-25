@@ -24,7 +24,7 @@ type Upper struct {
 //line go_func_type_value_error.kt:16:12
 func NewUpper(out io.Writer) *Upper {
 //line go_func_type_value_error.kt:16:12
-	return &Upper{out: out, Closed: false}
+	return &Upper{out: out}
 }
 
 //line go_func_type_value_error.kt:19:14

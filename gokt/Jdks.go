@@ -1084,20 +1084,18 @@ func ResolveJdk(s *Settings, env *JdkEnv) *JdkResolution {
 	if gh != nil {
 		m := JavaMajor(*gh)
 		if m < REQUIRED_JAVA {
-//line ../../../src/main/kotlin/Jdks.kt:345:52
-			_t1 := "GOKT_JAVA_HOME=" + *gh + " is not a JDK " + strconv.Itoa(REQUIRED_JAVA) + " or newer"
 //line ../../../src/main/kotlin/Jdks.kt:345:112
-			var _t2 string
+			var _t1 string
 //line ../../../src/main/kotlin/Jdks.kt:345:116
 			if m == 0 {
 //line ../../../src/main/kotlin/Jdks.kt:345:124
-				_t2 = " (no bin/java and release file there)"
+				_t1 = " (no bin/java and release file there)"
 			} else {
 //line ../../../src/main/kotlin/Jdks.kt:345:169
-				_t2 = " (it is JDK " + strconv.Itoa(m) + ")"
+				_t1 = " (it is JDK " + strconv.Itoa(m) + ")"
 			}
 //line ../../../src/main/kotlin/Jdks.kt:345:32
-			panic(NewGoktException(_t1+_t2, 1))
+			panic(NewGoktException("GOKT_JAVA_HOME="+*gh+" is not a JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer"+_t1, 1))
 		}
 //line ../../../src/main/kotlin/Jdks.kt:346:9
 		return NewJdkResolution(NewJdkChoice(*gh, "GOKT_JAVA_HOME", m), false, all)

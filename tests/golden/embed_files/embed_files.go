@@ -35,7 +35,7 @@ func main() {
 	defer rt.Uncaught()
 	fmt.Print(Banner)
 	fmt.Println(len(Blob))
-	fmt.Println(int(Blob[3]) & 255)
+	fmt.Println(int(Blob[3]) & 0xff)
 	fmt.Println(strutil.Trim(string(rt.ValidUTF8(rt.Must(Files.ReadFile("docs/sub/b.md"))))))
 	for _, e := range rt.Must(Files.ReadDir("docs")) {
 //line embed_files.kt:20:38

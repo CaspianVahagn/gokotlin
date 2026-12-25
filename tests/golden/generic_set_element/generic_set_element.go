@@ -17,11 +17,9 @@ func CountDistinct[T comparable](s map[T]struct{}) int {
 //line generic_set_element.kt:3:1
 func Keys[K comparable](m map[K]int) []K {
 //line generic_set_element.kt:3:48
-	_t1 := rt.Keys(m)
+	result := make([]K, 0, len(m))
 //line generic_set_element.kt:3:48
-	result := make([]K, 0, len(_t1))
-//line generic_set_element.kt:3:48
-	for element := range _t1 {
+	for element := range m {
 //line generic_set_element.kt:3:48
 		result = append(result, element)
 	}

@@ -48,14 +48,17 @@ func main() {
 	defer rt.Uncaught()
 	d := NewDoc([]string{"x"}, []int{1}, []int64{1}, []float64{1.0}, []float32{1.0}, []int16{1}, []bool{true}, []rune{'a'}, []int8{1})
 	rt.Check(json.Unmarshal([]byte(`{"names": null, "ints": null, "longs": null, "doubles": null, "floats": null, "shorts": null, "bools": null, "chars": null, "bytes": null}`), d))
+	// the receivers are nil Go slices: JSON null, empty for Kotlin
 //line nil_slice_copies.kt:34:5
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(d.Names)))) + " " + strconv.Itoa(len(d.Names)) + " " + string(rt.ValidUTF8(rt.Must(json.Marshal(d.Ints)))) + " " + strconv.Itoa(len(d.Ints)))
+	// Array<T>
 //line nil_slice_copies.kt:37:5
 	names := append([]string{}, d.Names...)
 	Report("Array.copyOf", rt.SliceOrNil(names))
 	Report("Array.copyOfRange", append([]string{}, d.Names[0:0]...))
 	nameList := append([]string{}, d.Names...)
 	Report("Array.toList", rt.SliceOrNil(nameList))
+	// the primitive arrays
 //line nil_slice_copies.kt:44:5
 	Report("IntArray.copyOf", append([]int{}, d.Ints...))
 	Report("IntArray.copyOfRange", append([]int{}, d.Ints[0:0]...))
@@ -78,10 +81,11 @@ func main() {
 	Report("CharArray.copyOf", append([]rune{}, d.Chars...))
 	Report("CharArray.copyOfRange", append([]rune{}, d.Chars[0:0]...))
 	Report("CharArray.toList", append([]rune{}, d.Chars...))
-//line nil_slice_copies.kt:66:5
+	// a ByteArray is a Go []int8: a JSON array too
 	Report("ByteArray.copyOf", rt.Bytes(append([]int8{}, rt.Int8s(d.Bytes)...)))
 	Report("ByteArray.copyOfRange", rt.Bytes(append([]int8{}, rt.Int8s(d.Bytes)[0:0]...)))
 	Report("ByteArray.toList", append([]int8{}, rt.Int8s(d.Bytes)...))
+	// a nil Go slice as a List: the arrays made of it, and the sorted copies
 //line nil_slice_copies.kt:71:5
 	none := rt.Must(filepath.Glob("/gokotlin-p204-no-such-dir/*"))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(none)))) + " " + strconv.Itoa(len(none)))
@@ -148,6 +152,7 @@ func main() {
 	}
 //line nil_slice_copies.kt:78:5
 	fmt.Println(Json(lengths))
+	// non-empty receivers: the copies have their own backing array
 //line nil_slice_copies.kt:81:5
 	src := []int{3, 1, 2}
 	c := append([]int{}, src...)

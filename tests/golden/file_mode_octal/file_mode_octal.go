@@ -43,7 +43,7 @@ func main() {
 	defer rt.Uncaught()
 	dir := rt.Must(os.MkdirTemp("", "gokt"))
 	path := dir + "/secret.txt"
-//line file_mode_octal.kt:21:5
+	// the umask decides what writeFile / mkdirAll create, so the modes are read after a chmod
 	rt.Check(os.WriteFile(path, []byte("hi"), fs.FileMode(0o644)))
 	rt.Check(os.Chmod(path, PRIVATE))
 	fmt.Println(strutil.FormatRadix(int64(int(rt.NonNil(rt.Must(os.Stat(path)), "os.Stat").Mode().Perm())), 8))
@@ -55,12 +55,13 @@ func main() {
 	rt.Check(os.Chmod(dir+"/a/b", fs.FileMode(0o750)))
 	fmt.Println(strutil.FormatRadix(int64(int(rt.NonNil(rt.Must(os.Stat(dir+"/a/b")), "os.Stat").Mode().Perm())), 8))
 	rt.Check(os.RemoveAll(dir))
+	// the fold in the other bases Go can write, and as a plain Int
 //line file_mode_octal.kt:34:5
 	mask := 0o777
 	fmt.Println(mask)
 	fmt.Println(0xff + 0b101 + 42)
 	fmt.Println(0)
-//line file_mode_octal.kt:39:5
+	// not folded: a variable, a sign, a radix without a Go literal, a value above Int.MAX_VALUE, bad digits (thrown at run time, as on the JVM)
 	digits := "750"
 	fmt.Println(strutil.AtoiRadix(digits, 8))
 	fmt.Println(strutil.AtoiRadix("-17", 8))

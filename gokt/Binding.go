@@ -59,18 +59,14 @@ func NewBindRequest(packages []string, extensions []string, qualifiers []string)
 
 //line ../../../src/main/kotlin/Binding.kt:39:5
 func (b *BindRequest) Plus(other *BindRequest) *BindRequest {
-	_t1 := b.Packages
+	result := make([]string, 0, len(b.Packages)+len(other.Packages))
 //line ../../../src/main/kotlin/Binding.kt:40:10
-	_t2 := other.Packages
-//line ../../../src/main/kotlin/Binding.kt:40:10
-	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Binding.kt:40:10
-	for _, x := range _t1 {
+	for _, x := range b.Packages {
 //line ../../../src/main/kotlin/Binding.kt:40:10
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:40:10
-	for _, x_1 := range _t2 {
+	for _, x_1 := range other.Packages {
 //line ../../../src/main/kotlin/Binding.kt:40:10
 		result = append(result, x_1)
 	}
@@ -89,20 +85,16 @@ func (b *BindRequest) Plus(other *BindRequest) *BindRequest {
 		}
 	}
 //line ../../../src/main/kotlin/Binding.kt:40:48
-	_t3 := rt.SortedOrdered(result_1)
+	_t1 := rt.SortedOrdered(result_1)
 //line ../../../src/main/kotlin/Binding.kt:40:59
-	_t4 := b.Extensions
+	result_2 := make([]string, 0, len(b.Extensions)+len(other.Extensions))
 //line ../../../src/main/kotlin/Binding.kt:40:59
-	_t5 := other.Extensions
-//line ../../../src/main/kotlin/Binding.kt:40:59
-	result_2 := make([]string, 0, len(_t4)+len(_t5))
-//line ../../../src/main/kotlin/Binding.kt:40:59
-	for _, x := range _t4 {
+	for _, x := range b.Extensions {
 //line ../../../src/main/kotlin/Binding.kt:40:59
 		result_2 = append(result_2, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:40:59
-	for _, x_2 := range _t5 {
+	for _, x_2 := range other.Extensions {
 //line ../../../src/main/kotlin/Binding.kt:40:59
 		result_2 = append(result_2, x_2)
 	}
@@ -121,20 +113,16 @@ func (b *BindRequest) Plus(other *BindRequest) *BindRequest {
 		}
 	}
 //line ../../../src/main/kotlin/Binding.kt:40:101
-	_t6 := rt.SortedOrdered(result_3)
+	_t2 := rt.SortedOrdered(result_3)
 //line ../../../src/main/kotlin/Binding.kt:40:112
-	_t7 := b.Qualifiers
+	result_4 := make([]string, 0, len(b.Qualifiers)+len(other.Qualifiers))
 //line ../../../src/main/kotlin/Binding.kt:40:112
-	_t8 := other.Qualifiers
-//line ../../../src/main/kotlin/Binding.kt:40:112
-	result_4 := make([]string, 0, len(_t7)+len(_t8))
-//line ../../../src/main/kotlin/Binding.kt:40:112
-	for _, x := range _t7 {
+	for _, x := range b.Qualifiers {
 //line ../../../src/main/kotlin/Binding.kt:40:112
 		result_4 = append(result_4, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:40:112
-	for _, x_3 := range _t8 {
+	for _, x_3 := range other.Qualifiers {
 //line ../../../src/main/kotlin/Binding.kt:40:112
 		result_4 = append(result_4, x_3)
 	}
@@ -153,7 +141,7 @@ func (b *BindRequest) Plus(other *BindRequest) *BindRequest {
 		}
 	}
 //line ../../../src/main/kotlin/Binding.kt:41:6
-	return NewBindRequest(_t3, _t6, rt.SortedOrdered(result_5))
+	return NewBindRequest(_t1, _t2, rt.SortedOrdered(result_5))
 }
 
 //line ../../../src/main/kotlin/Binding.kt:43:5
@@ -354,33 +342,31 @@ func extSourcesFrom(index string, read func(string) *string) []*ExtSource {
 	result_1 := append([]string{}, result...)
 //line ../../../src/main/kotlin/Binding.kt:92:74
 	slices.SortStableFunc(result_1, _t2.Compare)
-//line ../../../src/main/kotlin/Binding.kt:92:74
-	_t3 := result_1
 //line ../../../src/main/kotlin/Binding.kt:92:5
-	for _, p := range _t3 {
-		_t4 := read(p)
+	for _, p := range result_1 {
+		_t3 := read(p)
 //line ../../../src/main/kotlin/Binding.kt:93:20
-		if _t4 == nil {
+		if _t3 == nil {
 //line ../../../src/main/kotlin/Binding.kt:93:31
 			panic(NewGoktException("extension resource missing: "+p, 1))
 		}
 //line ../../../src/main/kotlin/Binding.kt:93:9
-		text := *_t4
+		text := *_t3
 		text_1 := p
 //line ../../../src/main/kotlin/Binding.kt:94:29
 		index_1 := strings.Index(text_1, "/")
 //line ../../../src/main/kotlin/Binding.kt:94:29
-		var _t5 string
+		var _t4 string
 //line ../../../src/main/kotlin/Binding.kt:94:29
 		if index_1 < 0 {
 //line ../../../src/main/kotlin/Binding.kt:94:29
-			_t5 = p
+			_t4 = p
 		} else {
 //line ../../../src/main/kotlin/Binding.kt:94:29
-			_t5 = text_1[0:index_1]
+			_t4 = text_1[0:index_1]
 		}
 //line ../../../src/main/kotlin/Binding.kt:94:13
-		out = append(out, NewExtSource(_t5, p, text, ExtGoPackages(text)))
+		out = append(out, NewExtSource(_t4, p, text, ExtGoPackages(text)))
 	}
 	return out
 }
@@ -789,30 +775,28 @@ func (g *GoBinder) goEnv() []string {
 //line ../../../src/main/kotlin/Binding.kt:260:41
 	_t1 := os.Environ()
 //line ../../../src/main/kotlin/Binding.kt:260:41
-	_t2 := g.BindEnv
-//line ../../../src/main/kotlin/Binding.kt:260:41
-	result := make([]string, 0, len(_t1)+len(_t2))
+	result := make([]string, 0, len(_t1)+len(g.BindEnv))
 //line ../../../src/main/kotlin/Binding.kt:260:41
 	for _, x := range _t1 {
 //line ../../../src/main/kotlin/Binding.kt:260:41
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:260:41
-	for _, x_1 := range _t2 {
+	for _, x_1 := range g.BindEnv {
 //line ../../../src/main/kotlin/Binding.kt:260:41
 		result = append(result, x_1)
 	}
 //line ../../../src/main/kotlin/Binding.kt:260:41
-	_t3 := []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOTOOLCHAIN=local"}
+	_t2 := []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOTOOLCHAIN=local"}
 //line ../../../src/main/kotlin/Binding.kt:260:41
-	result_1 := make([]string, 0, len(result)+len(_t3))
+	result_1 := make([]string, 0, len(result)+len(_t2))
 //line ../../../src/main/kotlin/Binding.kt:260:41
 	for _, x := range result {
 //line ../../../src/main/kotlin/Binding.kt:260:41
 		result_1 = append(result_1, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:260:41
-	for _, x_2 := range _t3 {
+	for _, x_2 := range _t2 {
 //line ../../../src/main/kotlin/Binding.kt:260:41
 		result_1 = append(result_1, x_2)
 	}
@@ -855,18 +839,14 @@ func (g *GoBinder) scanOf(file string) *SourceScan {
 // The `go.*` names of a source (imports, then qualified names) without the `go` root, in source order.
 func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 //line ../../../src/main/kotlin/Binding.kt:277:66
-	_t1 := scan.Imports
+	result := make([]*ScanName, 0, len(scan.Imports)+len(scan.Qualified))
 //line ../../../src/main/kotlin/Binding.kt:277:66
-	_t2 := scan.Qualified
-//line ../../../src/main/kotlin/Binding.kt:277:66
-	result := make([]*ScanName, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Binding.kt:277:66
-	for _, x := range _t1 {
+	for _, x := range scan.Imports {
 //line ../../../src/main/kotlin/Binding.kt:277:66
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:277:66
-	for _, x_1 := range _t2 {
+	for _, x_1 := range scan.Qualified {
 //line ../../../src/main/kotlin/Binding.kt:277:66
 		result = append(result, x_1)
 	}
@@ -885,25 +865,25 @@ func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 //line ../../../src/main/kotlin/Binding.kt:277:128
 	for _, it := range result_1 {
 //line ../../../src/main/kotlin/Binding.kt:277:143
-		_t3 := it.Names
+		_t1 := it.Names
 //line ../../../src/main/kotlin/Binding.kt:277:143
 		var start int
 //line ../../../src/main/kotlin/Binding.kt:277:143
-		if 1 < len(_t3) {
+		if 1 < len(_t1) {
 //line ../../../src/main/kotlin/Binding.kt:277:143
 			start = 1
 		} else {
 //line ../../../src/main/kotlin/Binding.kt:277:143
-			start = len(_t3)
+			start = len(_t1)
 		}
 //line ../../../src/main/kotlin/Binding.kt:277:143
-		result_2 := make([]string, 0, len(_t3)-start)
+		result_2 := make([]string, 0, len(_t1)-start)
 //line ../../../src/main/kotlin/Binding.kt:277:143
-		_t4 := len(_t3)
+		_t2 := len(_t1)
 //line ../../../src/main/kotlin/Binding.kt:277:143
-		for i := start; i < _t4; i++ {
+		for i := start; i < _t2; i++ {
 //line ../../../src/main/kotlin/Binding.kt:277:143
-			result_2 = append(result_2, _t3[i])
+			result_2 = append(result_2, _t1[i])
 		}
 //line ../../../src/main/kotlin/Binding.kt:277:128
 		result_3 = append(result_3, result_2)
@@ -916,18 +896,14 @@ func (g *GoBinder) goNames(scan *SourceScan) [][]string {
 
 // The extensions a source uses (`ExtSources.usedBy`).
 func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
-	_t1 := scan.Imports
+	result := make([]*ScanName, 0, len(scan.Imports)+len(scan.Qualified))
 //line ../../../src/main/kotlin/Binding.kt:281:21
-	_t2 := scan.Qualified
-//line ../../../src/main/kotlin/Binding.kt:281:21
-	result := make([]*ScanName, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/Binding.kt:281:21
-	for _, x := range _t1 {
+	for _, x := range scan.Imports {
 //line ../../../src/main/kotlin/Binding.kt:281:21
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:281:21
-	for _, x_1 := range _t2 {
+	for _, x_1 := range scan.Qualified {
 //line ../../../src/main/kotlin/Binding.kt:281:21
 		result = append(result, x_1)
 	}
@@ -949,11 +925,9 @@ func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
 		used = append(used, it.Names[1])
 	}
 //line ../../../src/main/kotlin/Binding.kt:282:20
-	_t3 := g.Ext
+	result_3 := make([]string, 0, len(g.Ext))
 //line ../../../src/main/kotlin/Binding.kt:282:20
-	result_3 := make([]string, 0, len(_t3))
-//line ../../../src/main/kotlin/Binding.kt:282:20
-	for _, it := range _t3 {
+	for _, it := range g.Ext {
 //line ../../../src/main/kotlin/Binding.kt:282:20
 		result_3 = append(result_3, it.Name)
 	}
@@ -972,11 +946,11 @@ func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
 		}
 	}
 //line ../../../src/main/kotlin/Binding.kt:282:56
-	_t4 := rt.SortedOrdered(result_4)
+	_t1 := rt.SortedOrdered(result_4)
 //line ../../../src/main/kotlin/Binding.kt:282:56
 	result_5 := []string{}
 //line ../../../src/main/kotlin/Binding.kt:282:56
-	for _, it := range _t4 {
+	for _, it := range _t1 {
 //line ../../../src/main/kotlin/Binding.kt:282:56
 		if slices.Contains(used, it) {
 //line ../../../src/main/kotlin/Binding.kt:282:56
@@ -1087,7 +1061,7 @@ func (g *GoBinder) Request(sources []string) *BindRequest {
 //line ../../../src/main/kotlin/Binding.kt:303:9
 	for _, f := range extFiles {
 		packages = append(packages, f.GoPackages...)
-//line ../../../src/main/kotlin/Binding.kt:306:13
+		// an extension source names its packages in its header: an import of one of them as a qualifier is one
 		for _, i := range g.qualifierImports(ScanSource(f.Text)) {
 //line ../../../src/main/kotlin/Binding.kt:306:61
 			for _, p := range f.GoPackages {
@@ -1765,11 +1739,9 @@ func (g *GoBinder) modules() []string {
 		panic(NewBindProblem("go list -m all failed in " + g.Root + ":\n" + r.Stderr))
 	}
 //line ../../../src/main/kotlin/Binding.kt:461:39
-	_t1 := strutil.Lines(r.Stdout)
-//line ../../../src/main/kotlin/Binding.kt:461:39
 	listed := []string{}
 //line ../../../src/main/kotlin/Binding.kt:461:39
-	for _, it := range _t1 {
+	for _, it := range strutil.Lines(r.Stdout) {
 //line ../../../src/main/kotlin/Binding.kt:461:39
 		if strutil.IsNotBlank(it) {
 //line ../../../src/main/kotlin/Binding.kt:461:39
@@ -1795,12 +1767,10 @@ func (g *GoBinder) standardPackages() map[string]struct{} {
 //line ../../../src/main/kotlin/Binding.kt:471:26
 		panic(NewBindProblem("go list std failed: " + r.Stderr))
 	}
-//line ../../../src/main/kotlin/Binding.kt:472:28
-	_t1 := strutil.Lines(r.Stdout)
 //line ../../../src/main/kotlin/Binding.kt:472:36
 	set := map[string]struct{}{}
 //line ../../../src/main/kotlin/Binding.kt:472:36
-	for _, it := range _t1 {
+	for _, it := range strutil.Lines(r.Stdout) {
 //line ../../../src/main/kotlin/Binding.kt:472:36
 		if strutil.IsNotBlank(it) && !strings.HasPrefix(it, "vendor/") && !strings.Contains(it, "/internal") && !strings.HasPrefix(it, "internal/") {
 //line ../../../src/main/kotlin/Binding.kt:472:152
@@ -1879,11 +1849,9 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 				}
 			}
 //line ../../../src/main/kotlin/Binding.kt:488:27
-			_t3 := first
+			var _t3 *ScanArgument
 //line ../../../src/main/kotlin/Binding.kt:488:27
-			var _t4 *ScanArgument
-//line ../../../src/main/kotlin/Binding.kt:488:27
-			if _t3 == nil {
+			if first == nil {
 //line ../../../src/main/kotlin/Binding.kt:488:88
 				var first_1 *ScanArgument
 //line ../../../src/main/kotlin/Binding.kt:488:88
@@ -1897,27 +1865,25 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 					}
 				}
 //line ../../../src/main/kotlin/Binding.kt:488:88
-				_t4 = first_1
+				_t3 = first_1
 			} else {
 //line ../../../src/main/kotlin/Binding.kt:488:27
-				_t4 = _t3
+				_t3 = first
 			}
 //line ../../../src/main/kotlin/Binding.kt:488:17
-			arg := _t4
+			arg := _t3
 //line ../../../src/main/kotlin/Binding.kt:488:27
 			if arg == nil {
 //line ../../../src/main/kotlin/Binding.kt:488:123
 				continue
 			}
 //line ../../../src/main/kotlin/Binding.kt:489:28
-			_t5 := arg.String
-//line ../../../src/main/kotlin/Binding.kt:489:28
-			if _t5 == nil {
+			if arg.String == nil {
 //line ../../../src/main/kotlin/Binding.kt:489:42
 				continue
 			}
 //line ../../../src/main/kotlin/Binding.kt:489:17
-			path := *_t5
+			path := *arg.String
 			var known bool
 //line ../../../src/main/kotlin/Binding.kt:490:29
 			if _, ok := g.standardPackages()[path]; ok {
@@ -1925,32 +1891,32 @@ func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []s
 				known = true
 			} else {
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				_t6 := []string{"list"}
+				_t4 := []string{"list"}
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				_t7 := g.tagFlag()
+				_t5 := g.tagFlag()
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				result_3 := make([]string, 0, len(_t6)+len(_t7))
+				result_3 := make([]string, 0, len(_t4)+len(_t5))
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				for _, x := range _t6 {
+				for _, x := range _t4 {
 //line ../../../src/main/kotlin/Binding.kt:490:68
 					result_3 = append(result_3, x)
 				}
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				for _, x_2 := range _t7 {
+				for _, x_2 := range _t5 {
 //line ../../../src/main/kotlin/Binding.kt:490:68
 					result_3 = append(result_3, x_2)
 				}
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				_t8 := []string{path}
+				_t6 := []string{path}
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				result_4 := make([]string, 0, len(result_3)+len(_t8))
+				result_4 := make([]string, 0, len(result_3)+len(_t6))
 //line ../../../src/main/kotlin/Binding.kt:490:68
 				for _, x := range result_3 {
 //line ../../../src/main/kotlin/Binding.kt:490:68
 					result_4 = append(result_4, x)
 				}
 //line ../../../src/main/kotlin/Binding.kt:490:68
-				for _, x_3 := range _t8 {
+				for _, x_3 := range _t6 {
 //line ../../../src/main/kotlin/Binding.kt:490:68
 					result_4 = append(result_4, x_3)
 				}
@@ -1984,7 +1950,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 	}
 //line ../../../src/main/kotlin/Binding.kt:505:9
 	packages := request.Packages
-//line ../../../src/main/kotlin/Binding.kt:507:9
+	// P-435: the packages of the required modules that the IDE reads (`forIde` and not disabled); never part of what a compile is given
 	var idePackages map[string][]string
 //line ../../../src/main/kotlin/Binding.kt:507:31
 	if forIde && g.Ide != nil {
@@ -2009,6 +1975,8 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 //line ../../../src/main/kotlin/Binding.kt:509:61
 		json = g.Bind(packages)
 	}
+	// an interface that extends an interface of another standard package (Q168) needs that package bound
+//line ../../../src/main/kotlin/Binding.kt:511:47
 	_t1 := g.implementedPackages(json)
 //line ../../../src/main/kotlin/Binding.kt:511:47
 	extra := []string{}
@@ -2037,6 +2005,8 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 //line ../../../src/main/kotlin/Binding.kt:512:33
 		json = g.Bind(rt.SortedOrdered(result_2))
 	}
+	// P-19 (Q156): the packages that the exported API of the bound packages names get full stubs too, one level deep
+//line ../../../src/main/kotlin/Binding.kt:514:22
 	result_3 := make([]string, 0, len(packages)+len(extra))
 //line ../../../src/main/kotlin/Binding.kt:514:22
 	for _, x := range packages {
@@ -2172,6 +2142,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 			}()
 		}
 	}
+	// bind.extra (P-03): named by the user, bound whether or not an API names them
 //line ../../../src/main/kotlin/Binding.kt:527:34
 	more := []string{}
 //line ../../../src/main/kotlin/Binding.kt:527:34
@@ -2248,6 +2219,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 //line ../../../src/main/kotlin/Binding.kt:537:23
 				switch e := rt.ToThrowable(_t11).(type) {
 				case *BinderUnknown:
+					// no binder here: the IDE's extras are not worth a failure of a build that needs none (a build without imports binds nothing)
 //line ../../../src/main/kotlin/Binding.kt:541:17
 					if len(packages) > 0 {
 //line ../../../src/main/kotlin/Binding.kt:541:40
@@ -2269,11 +2241,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 		}()
 		result_14 := map[string][]string{}
 //line ../../../src/main/kotlin/Binding.kt:538:35
-		for key, value := range idePackages {
-//line ../../../src/main/kotlin/Binding.kt:538:35
-			_t12 := rt.Entry[string, []string]{Key: key, Value: value}
-//line ../../../src/main/kotlin/Binding.kt:538:51
-			v := _t12.Value
+		for key, v := range idePackages {
 //line ../../../src/main/kotlin/Binding.kt:538:59
 			result_13 := &[]string{}
 //line ../../../src/main/kotlin/Binding.kt:538:59
@@ -2292,9 +2260,7 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 //line ../../../src/main/kotlin/Binding.kt:538:85
 		for key, value := range result_14 {
 //line ../../../src/main/kotlin/Binding.kt:538:85
-			_t13 := rt.Entry[string, []string]{Key: key, Value: value}
-//line ../../../src/main/kotlin/Binding.kt:538:85
-			if len(_t13.Value) > 0 {
+			if len(value) > 0 {
 //line ../../../src/main/kotlin/Binding.kt:538:85
 				result_15[key] = value
 			}
@@ -2306,26 +2272,26 @@ func (g *GoBinder) StubsFor(request *BindRequest, into string, testOnly []string
 //line ../../../src/main/kotlin/Binding.kt:537:9
 	ideJson := _t10
 //line ../../../src/main/kotlin/Binding.kt:545:16
-	_t14 := g.writeStubs(json, into, testOnly, request.Qualifiers, ideJson)
+	_t12 := g.writeStubs(json, into, testOnly, request.Qualifiers, ideJson)
 //line ../../../src/main/kotlin/Binding.kt:545:81
-	var _t15 []string
+	var _t13 []string
 //line ../../../src/main/kotlin/Binding.kt:545:85
 	if len(packages) == 0 {
 //line ../../../src/main/kotlin/Binding.kt:545:105
-		_t15 = []string{}
+		_t13 = []string{}
 	} else {
 //line ../../../src/main/kotlin/Binding.kt:545:122
-		_t15 = g.writeExtensions(into, extFiles)
+		_t13 = g.writeExtensions(into, extFiles)
 	}
 //line ../../../src/main/kotlin/Binding.kt:545:16
-	result_16 := make([]string, 0, len(_t14)+len(_t15))
+	result_16 := make([]string, 0, len(_t12)+len(_t13))
 //line ../../../src/main/kotlin/Binding.kt:545:16
-	for _, x := range _t14 {
+	for _, x := range _t12 {
 //line ../../../src/main/kotlin/Binding.kt:545:16
 		result_16 = append(result_16, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:545:16
-	for _, x_7 := range _t15 {
+	for _, x_7 := range _t13 {
 //line ../../../src/main/kotlin/Binding.kt:545:16
 		result_16 = append(result_16, x_7)
 	}
@@ -2581,19 +2547,17 @@ func (g *GoBinder) idePackagesOf(bound []string) map[string][]string {
 			}
 		}
 //line ../../../src/main/kotlin/Binding.kt:586:66
-		_t1 := first
+		var _t1 string
 //line ../../../src/main/kotlin/Binding.kt:586:66
-		var _t2 string
-//line ../../../src/main/kotlin/Binding.kt:586:66
-		if _t1 == nil {
+		if first == nil {
 //line ../../../src/main/kotlin/Binding.kt:586:118
-			_t2 = ""
+			_t1 = ""
 		} else {
 //line ../../../src/main/kotlin/Binding.kt:586:66
-			_t2 = *_t1
+			_t1 = *first
 		}
 //line ../../../src/main/kotlin/Binding.kt:586:13
-		g.message("IDE stubs skipped: go list -m all failed: " + _t2)
+		g.message("IDE stubs skipped: go list -m all failed: " + _t1)
 		return map[string][]string{}
 	}
 	out := map[string][]string{}
@@ -2608,32 +2572,32 @@ func (g *GoBinder) idePackagesOf(bound []string) map[string][]string {
 			g.message("IDE stubs of " + f[0] + " skipped: the module is not in the Go module cache (go mod download " + f[0] + ")")
 			continue
 		}
-		_t3 := []string{"list", "-e"}
+		_t2 := []string{"list", "-e"}
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		_t4 := g.tagFlag()
+		_t3 := g.tagFlag()
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		result := make([]string, 0, len(_t3)+len(_t4))
+		result := make([]string, 0, len(_t2)+len(_t3))
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		for _, x := range _t3 {
+		for _, x := range _t2 {
 //line ../../../src/main/kotlin/Binding.kt:597:35
 			result = append(result, x)
 		}
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		for _, x_1 := range _t4 {
+		for _, x_1 := range _t3 {
 //line ../../../src/main/kotlin/Binding.kt:597:35
 			result = append(result, x_1)
 		}
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		_t5 := []string{"-f", "{{.ImportPath}}\t{{.Name}}\t{{if or .Error .DepsErrors}}e{{end}}", f[0] + "/..."}
+		_t4 := []string{"-f", "{{.ImportPath}}\t{{.Name}}\t{{if or .Error .DepsErrors}}e{{end}}", f[0] + "/..."}
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		result_1 := make([]string, 0, len(result)+len(_t5))
+		result_1 := make([]string, 0, len(result)+len(_t4))
 //line ../../../src/main/kotlin/Binding.kt:597:35
 		for _, x := range result {
 //line ../../../src/main/kotlin/Binding.kt:597:35
 			result_1 = append(result_1, x)
 		}
 //line ../../../src/main/kotlin/Binding.kt:597:35
-		for _, x_2 := range _t5 {
+		for _, x_2 := range _t4 {
 //line ../../../src/main/kotlin/Binding.kt:597:35
 			result_1 = append(result_1, x_2)
 		}
@@ -2875,7 +2839,8 @@ func (g *GoBinder) writeStubs(json []string, outDir string, testOnly []string, q
 		WriteIfChanged(target, f.Text)
 		written = append(written, target)
 	}
-//line ../../../src/main/kotlin/Binding.kt:646:9
+	// P-435: the IDE-only stubs are the files of the whole set that the compile's own set does not have; the compile's files are written from its own set, so they are the same
+	// bytes with or without the IDE's, and only they are returned
 	kept := append([]string{}, written...)
 	if len(ideJson) > 0 {
 		all := g.stubSet(ideJson, qualifiers)
@@ -3022,7 +2987,7 @@ func (g *GoBinder) stubSet(json []string, qualifiers []string) *goBinderStubSet 
 		}
 //line ../../../src/main/kotlin/Binding.kt:699:13
 		WriteText(_t1, joined.String())
-//line ../../../src/main/kotlin/Binding.kt:701:23
+		// the list last: a set without it is not read
 		_t3 := filepath.Join(tmp, "files.txt")
 //line ../../../src/main/kotlin/Binding.kt:701:53
 		joined_1 := new(strings.Builder)
@@ -3234,6 +3199,8 @@ func (g *GoBinder) Bind(packages []string) []string {
 					g.publish(_t6, misses[k].File(), true)
 				}
 			} else {
+				// P-132 (Q422): the bind's `go list -mod=mod` rewrote go.mod; the entries are kept under the key of the new file too
+//line ../../../src/main/kotlin/Binding.kt:771:21
 				g.cacheLog("go.mod was rewritten by the Go tool while binding (an unpinned require or a missing go directive): review and commit the change")
 				result_3 := make([]string, 0, len(misses))
 //line ../../../src/main/kotlin/Binding.kt:772:48
@@ -3517,16 +3484,14 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 	cmd.Dir = g.Root
 	_t3 := os.Environ()
 //line ../../../src/main/kotlin/Binding.kt:885:20
-	_t4 := g.BindEnv
-//line ../../../src/main/kotlin/Binding.kt:885:20
-	result_2 := make([]string, 0, len(_t3)+len(_t4))
+	result_2 := make([]string, 0, len(_t3)+len(g.BindEnv))
 //line ../../../src/main/kotlin/Binding.kt:885:20
 	for _, x := range _t3 {
 //line ../../../src/main/kotlin/Binding.kt:885:20
 		result_2 = append(result_2, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:885:20
-	for _, x_3 := range _t4 {
+	for _, x_3 := range g.BindEnv {
 //line ../../../src/main/kotlin/Binding.kt:885:20
 		result_2 = append(result_2, x_3)
 	}
@@ -3551,14 +3516,14 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 //line ../../../src/main/kotlin/Binding.kt:889:17
 		e := rt.Catch[rt.GoError](err_1)
 //line ../../../src/main/kotlin/Binding.kt:891:25
-		_t5 := cmd.ProcessState
+		_t4 := cmd.ProcessState
 //line ../../../src/main/kotlin/Binding.kt:891:25
-		if _t5 == nil {
+		if _t4 == nil {
 //line ../../../src/main/kotlin/Binding.kt:891:45
 			panic(NewBindProblem("cannot run " + exe + ": " + e.Err().Error()))
 		}
 //line ../../../src/main/kotlin/Binding.kt:891:13
-		state := _t5
+		state := _t4
 		panic(NewBindProblem("gokt-bind exited with status " + strconv.Itoa(state.ExitCode()) + ":\n" + strutil.TrimEnd(err.String())))
 	}
 }
@@ -3632,16 +3597,14 @@ func (g *GoBinder) TypeCheck(patterns []string, tests bool, limit int) (int, str
 	cmd.Dir = g.Root
 	_t4 := os.Environ()
 //line ../../../src/main/kotlin/Binding.kt:906:20
-	_t5 := g.BindEnv
-//line ../../../src/main/kotlin/Binding.kt:906:20
-	result_3 := make([]string, 0, len(_t4)+len(_t5))
+	result_3 := make([]string, 0, len(_t4)+len(g.BindEnv))
 //line ../../../src/main/kotlin/Binding.kt:906:20
 	for _, x := range _t4 {
 //line ../../../src/main/kotlin/Binding.kt:906:20
 		result_3 = append(result_3, x)
 	}
 //line ../../../src/main/kotlin/Binding.kt:906:20
-	for _, x_4 := range _t5 {
+	for _, x_4 := range g.BindEnv {
 //line ../../../src/main/kotlin/Binding.kt:906:20
 		result_3 = append(result_3, x_4)
 	}
@@ -3663,14 +3626,14 @@ func (g *GoBinder) TypeCheck(patterns []string, tests bool, limit int) (int, str
 //line ../../../src/main/kotlin/Binding.kt:910:17
 		e := rt.Catch[rt.GoError](err_1)
 //line ../../../src/main/kotlin/Binding.kt:912:25
-		_t6 := cmd.ProcessState
+		_t5 := cmd.ProcessState
 //line ../../../src/main/kotlin/Binding.kt:912:25
-		if _t6 == nil {
+		if _t5 == nil {
 //line ../../../src/main/kotlin/Binding.kt:912:45
 			panic(NewBindProblem("cannot run " + exe + ": " + e.Err().Error()))
 		}
 //line ../../../src/main/kotlin/Binding.kt:912:13
-		state := _t6
+		state := _t5
 		return state.ExitCode(), strutil.TrimEnd(err.String())
 	}
 	return 0, ""
@@ -3786,6 +3749,7 @@ func (g *GoBinder) ClosureKeys(packages []string) map[string]string {
 //line ../../../src/main/kotlin/Binding.kt:954:13
 func (g *GoBinder) listClosures(packages []string) map[string]string {
 	format := "{{.ImportPath}}\t{{if or .Error .DepsErrors}}error{{else}}ok{{end}}\t{{with .Module}}{{if .Main}}main{{else}}{{.Path}}@{{.Version}}{{with .Replace}} => {{.Path}}@{{.Version}}{{end}}\t{{.Dir}}{{end}}{{else}}{{if .Standard}}std{{else}}none{{end}}{{end}}\t{{join .Deps \" \"}}"
+	// on a copy of go.mod and go.sum (`-modfile`): the project's files are never written; a listing that has to add a requirement changes the graph: no closure keys then
 //line ../../../src/main/kotlin/Binding.kt:958:9
 	EnsureDir(g.Work)
 	tmp := rt.Must(os.MkdirTemp(g.Work, "closure-"))
@@ -3902,6 +3866,7 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 			id = rt.Ptr("")
 		} else if module == "main" || module == "none" {
 		} else if strings.Contains(module, " => ") && strings.HasSuffix(module, "@") {
+			// a replacement without a version is a local directory, named by its content
 //line ../../../src/main/kotlin/Binding.kt:986:21
 			if len(f) >= 5 {
 //line ../../../src/main/kotlin/Binding.kt:986:41
@@ -3948,23 +3913,19 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 		shareable := true
 		_t8 := []string{p}
 //line ../../../src/main/kotlin/Binding.kt:998:23
-		_t9 := own.Deps
-//line ../../../src/main/kotlin/Binding.kt:998:23
-		result_4 := make([]string, 0, len(_t8)+len(_t9))
+		result_4 := make([]string, 0, len(_t8)+len(own.Deps))
 //line ../../../src/main/kotlin/Binding.kt:998:23
 		for _, x := range _t8 {
 //line ../../../src/main/kotlin/Binding.kt:998:23
 			result_4 = append(result_4, x)
 		}
 //line ../../../src/main/kotlin/Binding.kt:998:23
-		for _, x_4 := range _t9 {
+		for _, x_4 := range own.Deps {
 //line ../../../src/main/kotlin/Binding.kt:998:23
 			result_4 = append(result_4, x_4)
 		}
-//line ../../../src/main/kotlin/Binding.kt:998:23
-		_t10 := result_4
 //line ../../../src/main/kotlin/Binding.kt:998:13
-		for _, q := range _t10 {
+		for _, q := range result_4 {
 			i := info[q]
 			if i == nil || !i.Ok || i.Module == nil {
 				shareable = false
@@ -3992,14 +3953,14 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 				}
 			}
 //line ../../../src/main/kotlin/Binding.kt:1006:64
-			_t11 := rt.ComparatorFunc[string](func(a string, b string) int {
+			_t9 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line ../../../src/main/kotlin/Binding.kt:1006:99
 				return rt.CompareStrings(a, b)
 			})
 //line ../../../src/main/kotlin/Binding.kt:1006:64
 			result_6 := append([]string{}, result_5...)
 //line ../../../src/main/kotlin/Binding.kt:1006:64
-			slices.SortStableFunc(result_6, _t11.Compare)
+			slices.SortStableFunc(result_6, _t9.Compare)
 //line ../../../src/main/kotlin/Binding.kt:1006:28
 			out[p] = Sha256Text(strings.Join(result_6, "\n"))
 		}
@@ -4611,6 +4572,8 @@ func WriteIfChanged(target string, text string) bool {
 	}
 //line ../../../src/main/kotlin/Binding.kt:1152:5
 	makeParents(ParentOf(target))
+	// a directory or a link where the file goes
+//line ../../../src/main/kotlin/Binding.kt:1153:9
 	if info != nil {
 //line ../../../src/main/kotlin/Binding.kt:1153:23
 		rt.Check(os.RemoveAll(target))

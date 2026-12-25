@@ -39,11 +39,9 @@ func main() {
 	fmt.Println(len(numbers))
 	fmt.Println(rt.ToString(rt.SortedKeys(numbers)))
 //line stdlib_hash_set.kt:18:16
-	_t4 := []string{"x", "y", "x"}
-//line stdlib_hash_set.kt:18:16
 	copy := map[string]struct{}{}
 //line stdlib_hash_set.kt:18:16
-	for _, x := range _t4 {
+	for _, x := range []string{"x", "y", "x"} {
 //line stdlib_hash_set.kt:18:16
 		copy[x] = struct{}{}
 	}

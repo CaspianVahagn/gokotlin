@@ -22,7 +22,7 @@ type Runes struct {
 //line go_twin_pair_results.kt:11:12
 func NewRunes(s string) *Runes {
 //line go_twin_pair_results.kt:11:12
-	return &Runes{s: s, i: 0}
+	return &Runes{s: s}
 }
 
 //line go_twin_pair_results.kt:13:14
@@ -381,9 +381,9 @@ func main() {
 	fmt.Println(string(First(NewUpper("1y2"))))
 	fmt.Println(Width(NewUpper("q")))
 	fmt.Println(NewUpper("a-b").Twice())
-//line go_twin_pair_results.kt:104:7
+	// the twin as a statement drops its results
 	r.ReadRune_()
-//line go_twin_pair_results.kt:106:5
+	// Go calls the Go method `ReadRune() (rune, int, error)`
 	fmt.Println(regexp.MustCompile("b+").MatchReader(NewRunes("abbc")))
 	fmt.Println(regexp.MustCompile("B").MatchReader(NewUpper("1a2b")))
 	fmt.Println(Describe(NewSpec(4)))
@@ -391,7 +391,7 @@ func main() {
 	fmt.Println(string(kc) + " " + strconv.Itoa(kn))
 	fmt.Println(regexp.MustCompile("k").MatchReader(NewDots()))
 	fmt.Println(StepOf(NewDots()))
-//line go_twin_pair_results.kt:114:5
+	// a Kotlin call through the Go interface is the Go call; the member's exception is its error, which the destructuring throws again
 	var g io.RuneReader = NewRunes("z")
 	e, k, _t1 := g.ReadRune()
 //line go_twin_pair_results.kt:115:5

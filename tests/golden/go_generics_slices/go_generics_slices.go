@@ -26,7 +26,7 @@ func NewPerson(name string, age int) *Person {
 func main() {
 //line go_generics_slices.kt:5:1
 	defer rt.Uncaught()
-//line go_generics_slices.kt:7:5
+	// P-26 (Q157): `S ~[]E` is `List<E>`; `cmp.Ordered` is `Comparable<E>`; the instantiation writes the Go slice type of the Kotlin argument
 	numbers := []int{3, 1, 2}
 	slices.Sort[[]int, int](numbers)
 	fmt.Println(rt.ToString(numbers))
@@ -36,7 +36,7 @@ func main() {
 //line go_generics_slices.kt:12:40
 		return it > 1
 	}))
-//line go_generics_slices.kt:15:5
+	// a class as the element: written as the pointer `*Person` (the Go signature uses `E` bare, and a `List<Person>` is a `[]*Person`)
 	people := []*Person{NewPerson("Eve", 31), NewPerson("Bob", 25), NewPerson("Ann", 40)}
 	slices.SortFunc[[]*Person, *Person](people, func(a *Person, b *Person) int {
 //line go_generics_slices.kt:16:45

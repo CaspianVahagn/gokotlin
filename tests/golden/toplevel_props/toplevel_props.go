@@ -89,7 +89,7 @@ func main() {
 	fmt.Println(MAX)
 	fmt.Println(LABEL)
 	fmt.Println(BIG)
-	fmt.Println("0.5")
+	fmt.Println(rt.FormatDouble(RATIO))
 	fmt.Println("x")
 	fmt.Println(Greeting)
 	fmt.Println(Derived)
@@ -104,7 +104,7 @@ func main() {
 	fmt.Println(GetDoubled())
 	SetTracked(4)
 	fmt.Println(Tracked)
-//line toplevel_props.kt:58:13
+	// `counter` is read before bumped() runs, as in Kotlin
 	_t1 := Counter
 //line toplevel_props.kt:58:5
 	fmt.Println(_t1 + Bumped())

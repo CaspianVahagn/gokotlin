@@ -44,11 +44,14 @@ func MainDeclaredIn(text string) bool {
 			i++
 		}
 	}
+	// the open strings and string templates, innermost last: their kind, and for a string the dollars that start a template in it, for a template its open braces
 //line ../../../src/main/kotlin/MainDeclaration.kt:20:5
 	kinds := []int{}
 	counts := []int{}
 	braces := 0
 	parens := 0
+	// 1: after `fun`, 2: after `fun main`
+//line ../../../src/main/kotlin/MainDeclaration.kt:24:5
 	state := 0
 	afterEquals := false
 	for i < n {
@@ -119,7 +122,7 @@ func MainDeclaredIn(text string) bool {
 			}
 			continue
 		}
-//line ../../../src/main/kotlin/MainDeclaration.kt:49:13
+		// code: the file's (no open string) or a template's
 		if c == ' ' || c == '\t' || c == '\n' || c == '\r' || int(c) == 12 {
 //line ../../../src/main/kotlin/MainDeclaration.kt:49:80
 			i++

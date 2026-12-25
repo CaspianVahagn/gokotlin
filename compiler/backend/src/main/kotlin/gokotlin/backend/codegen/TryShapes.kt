@@ -20,6 +20,9 @@ import gokotlin.goast.Return
 import gokotlin.goast.Select
 import gokotlin.goast.Switch
 import gokotlin.goast.TypeSwitch
+import gokotlin.backend.lower.Effects
+import gokotlin.backend.lower.inLibraryPackage
+import gokotlin.backend.lower.isStableField
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
@@ -30,6 +33,7 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -349,7 +353,7 @@ class TryShapes(
      * - the block is that one call of a method without arguments (no extension receiver, no type arguments, not `suspend`, not an accessor, no `super`):
      *   nothing else is evaluated early;
      * - the receiver is a `val` (not `lateinit`) or a parameter, read as it is (no smart cast) and stored nowhere in [t]: no code changes it in between;
-     *   a `var` (a closure may store into it) and a field `c.mu` (any code may) are not;
+     *   a `var` (a closure may store into it) is not; P-543: a `val` field of one (`c.mu`, [isStableField]) is, a `var` field (any code may store it) is not;
      * - the method is declared with a pointer receiver on the struct the receiver points to: a final class of the program (its own method, not an
      *   inherited one, which Go promotes through the embedded base), a Go struct of a binding stub (`recv = "pointer"`, no `via`: not promoted through an
      *   embedded field; no `error`, which the call would throw), or a stdlib class that is a pointer to a Go struct ([TypeMapper.mapFq]: `*sync.Mutex`,
@@ -365,7 +369,37 @@ class TryShapes(
      * IrToGo checks the Go of the block as well: one statement `x.M()` (or `_ = x.M()`) with no arguments.
      */
     fun deferredCall(t: IrTry): IrCall? {
-        var e: IrStatement = unwrapped(t.finallyExpression ?: return null)
+        return deferredCall(t, t.finallyExpression ?: return null)
+    }
+
+    /**
+     * P-543: the call that is the whole block [lambda] of a `defer { }` when Go may defer it as it is, by the rule of the `finally` above; [body] is the function around it. So may
+     * `ch.close()` (`defer close(ch)`), the call of a function value (`defer cancel()`) and of a top-level function of the program, when their operands are the same at the end of the function:
+     * constants, `val`s, parameters and `val` fields of them ([Effects.of] has no bit for them).
+     */
+    fun deferredCall(lambda: IrFunction, body: IrElement): IrCall? {
+        val only = (lambda.body as? IrBlockBody)?.statements?.singleOrNull() ?: return null
+        val e = unwrapped(if (only is IrReturn && only.returnTargetSymbol == lambda.symbol) only.value else only)
+        deferredCall(body, e)?.let { return it }
+        val call = e as? IrCall ?: return null
+        val callee = call.symbol.owner
+        if (call.superQualifierSymbol != null || callee.isSuspend || callee.isInline || callee.typeParameters.any { it.isReified }) return null
+        val effects = Effects(body)
+        if (call.arguments.any { it == null || it.type.isMarkedNullable() || effects.of(it) != 0 }) return null
+        return call.takeIf {
+            when (val kind = Builtins.classify(callee, call.arguments.size)) {
+                CalleeKind.Invoke, CalleeKind.LocalFunction -> true
+                CalleeKind.UserFunction -> callee.parent is IrPackageFragment && !inLibraryPackage(callee) && GoStub.ofFunction(callee) == null && callee.typeParameters.isEmpty()
+                // a channel, or a method of a stdlib class that is a pointer: registering it cannot fail
+                is CalleeKind.GoIntrinsic -> kind.spec.into == null && callee.correspondingPropertySymbol == null && call.arguments.firstOrNull()?.type?.let { TypeMapper.map(it) }.let { it is GoType.Chan || it is GoType.Pointer }
+                else -> false
+            }
+        }
+    }
+
+    /** See above: [block] is run at the end of [t]. */
+    private fun deferredCall(t: IrElement, block: IrStatement): IrCall? {
+        var e: IrStatement = unwrapped(block)
         var dropsError = false
         if (e is IrTry) { e = droppedError(e) ?: return null; dropsError = true }
         val call = e as? IrCall ?: return null
@@ -374,18 +408,18 @@ class TryShapes(
         if (callee.typeParameters.isNotEmpty() || call.typeArguments.isNotEmpty()) return null
         if (callee.parameters.none { it.kind != IrParameterKind.Regular }) return call.takeIf { packageFunction(t, call, dropsError) }
         if (callee.parameters.size != 1 || callee.parameters[0].kind != IrParameterKind.DispatchReceiver) return null
-        val r = call.arguments.singleOrNull() as? IrGetValue ?: return null
+        val r = call.arguments.singleOrNull() ?: return null
         if (r.type.isMarkedNullable()) return null
-        val owner = r.symbol.owner
+        val owner = (r as? IrGetValue)?.symbol?.owner
         val stable = when (owner) {
             is IrVariable -> !owner.isVar && !owner.isLateinit
             is IrValueParameter -> true
-            else -> false
+            else -> isStableField(r)
         }
-        if (!stable || stores(t, owner) != 0) return null
+        if (!stable || owner != null && stores(t, owner) != 0) return null
         val cls = (r.type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
         if (callee.parent !== cls) return null // declared on the receiver's own type: not inherited, not promoted
-        if (GoStub.isStubClass(cls) && GoStub.isInterface(cls)) return call.takeIf { dropsError && checkedInterface(owner, callee) }
+        if (GoStub.isStubClass(cls) && GoStub.isInterface(cls)) return call.takeIf { dropsError && owner != null && checkedInterface(owner, callee) }
         return call.takeIf { pointerMethod(cls, callee, r.type, dropsError) }
     }
 
@@ -393,7 +427,7 @@ class TryShapes(
      * See [deferredCall], P-291: [call] (in the `finally` of [t]) is the call of a Go package function (`os.RemoveAll(dir)`) whose arguments Go may evaluate at
      * the `defer`: constants and [stableRead]s, passed as they are (no conversion token, no vararg), and whose `error` is dropped or which has none.
      */
-    private fun packageFunction(t: IrTry, call: IrCall, dropsError: Boolean): Boolean {
+    private fun packageFunction(t: IrElement, call: IrCall, dropsError: Boolean): Boolean {
         val stub = GoStub.ofFunction(call.symbol.owner) ?: return false
         if (stub.recv.isNotEmpty() || stub.pkg.isEmpty() || stub.via.isNotEmpty() || stub.nonNull.isNotEmpty() || stub.params.any { it.isNotEmpty() }) return false
         val errorDropped = if (stub.asResult) stub.error && stub.results == 0 else !stub.error || dropsError && stub.results == 0
@@ -402,7 +436,7 @@ class TryShapes(
     }
 
     /** A read of a `val` (not `lateinit`) or a parameter, not nullable, that [t] stores nowhere: Go reads the same value at the `defer` as Kotlin at the end. */
-    private fun stableRead(t: IrTry, r: IrGetValue): Boolean {
+    private fun stableRead(t: IrElement, r: IrGetValue): Boolean {
         if (r.type.isMarkedNullable()) return false
         val owner = r.symbol.owner
         val stable = when (owner) {

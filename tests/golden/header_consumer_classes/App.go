@@ -220,19 +220,15 @@ func main() {
 	repo := NewNameRepo()
 	repo.Add(NewNamed("a"))
 	repo.Add(NewNamed("b"))
-	_t1 := repo.Count()
-//line App.kt:64:37
-	_t2 := repo.Last
-//line App.kt:64:5
-	fmt.Println(strconv.Itoa(_t1) + " " + _t2 + " " + repo.Title())
+	fmt.Println(strconv.Itoa(repo.Count()) + " " + repo.Last + " " + repo.Title())
 	for _, e := range []model.AppError{model.NewNotFound("k"), NewFatal(2)} {
 		func() {
 //line App.kt:66:9
 			defer func() {
 //line App.kt:66:9
-				if _t3 := recover(); _t3 != nil {
+				if _t1 := recover(); _t1 != nil {
 //line App.kt:66:9
-					switch n := rt.ToThrowable(_t3).(type) {
+					switch n := rt.ToThrowable(_t1).(type) {
 					case *model.NotFound:
 //line App.kt:69:13
 						fmt.Println("nf " + n.Key + " " + rt.StrString(n.Message()))
@@ -242,7 +238,7 @@ func main() {
 						fmt.Println("app " + rt.StrString(a.Message()))
 					default:
 //line App.kt:66:9
-						panic(_t3)
+						panic(_t1)
 					}
 				}
 //line App.kt:66:9
@@ -267,21 +263,21 @@ func main() {
 	cells := map[CellKey]int{NewCell(model.NewCoord(1, 2), "a").AsKey(): 1}
 	fmt.Println(rt.StrInt(rt.Lookup(cells, NewCell(model.NewCoord(1, 2), "a").AsKey())))
 	sc := model.NewScaler(3)
-	_t4 := model.Apply([]int{1, 2}, sc.Scale)
+	_t2 := model.Apply([]int{1, 2}, sc.Scale)
 //line App.kt:89:13
-	_t5 := model.Apply([]int{3}, func(it int) int {
+	_t3 := model.Apply([]int{3}, func(it int) int {
 //line App.kt:89:71
 		return it + 1
 	})
 //line App.kt:89:13
-	result := make([]int, 0, len(_t4)+len(_t5))
+	result := make([]int, 0, len(_t2)+len(_t3))
 //line App.kt:89:13
-	for _, x := range _t4 {
+	for _, x := range _t2 {
 //line App.kt:89:13
 		result = append(result, x)
 	}
 //line App.kt:89:13
-	for _, x_1 := range _t5 {
+	for _, x_1 := range _t3 {
 //line App.kt:89:13
 		result = append(result, x_1)
 	}

@@ -219,7 +219,7 @@ func FirstName(o Opener, line string) string {
 
 //line pair_results_call_sites.kt:47:1
 func LengthOf(o Opener, line string) int {
-//line pair_results_call_sites.kt:49:21
+	// the niche is not declared: a temporary holds it for the test
 	_t1, size := o.Open(line)
 //line pair_results_call_sites.kt:49:21
 	if _t1 == nil {
@@ -320,16 +320,16 @@ func main() {
 //line pair_results_call_sites.kt:80:1
 	defer rt.Uncaught()
 	fmt.Println(DestructureOnly(5))
-//line pair_results_call_sites.kt:83:5
+	// destructuring: all, `_`, a Triple
 	a, b := Ticked()
 	fmt.Println(strconv.Itoa(a) + " " + strconv.Itoa(b))
 	_, second := Ticked()
 	fmt.Println(second)
 	x, _, z := TickedTriple()
 	fmt.Println(strconv.Itoa(x) + " " + strconv.Itoa(z))
-//line pair_results_call_sites.kt:90:5
+	// a call as a statement: the results are dropped, no pair is made
 	Ticked()
-//line pair_results_call_sites.kt:92:5
+	// component reads
 	fmt.Println(rt.MakePair[int, int](Ticked()).First)
 	fmt.Println(rt.MakePair[int, int](Ticked()).Second)
 	fmt.Println(rt.MakeTriple[int, int, int](TickedTriple()).Third)
@@ -353,7 +353,7 @@ func main() {
 	}
 //line pair_results_call_sites.kt:96:5
 	fmt.Println(rt.StrString(_t4))
-//line pair_results_call_sites.kt:98:5
+	// a call that keeps the pair: a variable, an argument, a collection element, `==`, a template, hashCode
 	kept := rt.MakePair[int, int](Ticked())
 	fmt.Println(rt.ToString(kept))
 	Show(rt.MakePair[int, int](Ticked()))
@@ -363,7 +363,7 @@ func main() {
 	fmt.Println(rt.EqualsRef(rt.MakePair[int, int](Ticked()), &rt.Pair[int, int]{First: 23, Second: 24}))
 	fmt.Println("template " + rt.ToString(rt.MakePair[int, int](Ticked())) + " " + rt.ToString(rt.MakePairOk[string, int](Entry("n=1"))))
 	fmt.Println(rt.HashCode(rt.MakePair[int, int](Ticked())) == rt.HashCode(&rt.Pair[int, int]{First: 27, Second: 28}))
-//line pair_results_call_sites.kt:108:5
+	// a nullable result kept: made only when non-null
 	e := rt.MakePairOk[string, int](Entry("v=9"))
 	if e != nil {
 //line pair_results_call_sites.kt:109:20
@@ -384,7 +384,7 @@ func main() {
 //line pair_results_call_sites.kt:114:14
 	v1 := _t5.Second
 	fmt.Println(k1 + " " + strconv.Itoa(v1))
-//line pair_results_call_sites.kt:117:5
+	// the elvis forms
 	fmt.Println(Sum([]string{"a=1", "b", "c=2", "stop=0", "d=4"}))
 	fmt.Println(Sum([]string{"a=1", "b=2"}))
 	fmt.Println(FirstName(NewLeafOpener(), "root"))
@@ -413,12 +413,12 @@ func main() {
 	}()
 	fmt.Println(Niche2(3))
 	fmt.Println(Niche2(0))
-//line pair_results_call_sites.kt:126:5
+	// a call through the class whose override is non-null: the root's results, the test is not needed
 	fixed, flen := NewFixedOpener().Open("ignored")
 	fmt.Println(fixed.Name() + " " + strconv.Itoa(flen))
 	fmt.Println(rt.ToString(rt.MakePairOk[int, int](MaybeTicked(true))))
 	fmt.Println(rt.ToString(rt.MakePairOk[int, int](MaybeTicked(false))))
-//line pair_results_call_sites.kt:131:5
+	// function references: an adapter makes the pair of the function type
 	ref := func() *rt.Pair[int, int] {
 //line pair_results_call_sites.kt:131:15
 		return rt.MakePair[int, int](Ticked())

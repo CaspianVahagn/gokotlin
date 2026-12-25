@@ -131,7 +131,7 @@ type C struct {
 //line override_nullable_t_two_supertypes.kt:9:1
 func NewC() *C {
 //line override_nullable_t_two_supertypes.kt:9:1
-	return &C{v: nil}
+	return &C{}
 }
 
 //line override_nullable_t_two_supertypes.kt:9:27

@@ -37,10 +37,12 @@ func main() {
 //line go_package_qualifier.kt:24:39
 	}())) == hex.EncodeToString(h.Sum(nil)))
 	fmt.Println(32 + 64)
+	// json.marshal next to the member import of the clashing xml.Marshal, and the same package through an alias
 //line go_package_qualifier.kt:28:5
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal([]int{1, 2, 3})))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(xml.Marshal("hi")))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(map[string]string{"k": "v"})))))
+	// math/rand as `rand`, crypto/rand as `crand`: both Go packages are named rand
 //line go_package_qualifier.kt:33:5
 	fmt.Println(rand.Intn(1))
 	buf := make([]int8, 8)

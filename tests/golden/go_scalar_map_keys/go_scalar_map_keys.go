@@ -161,6 +161,7 @@ func main() {
 //line go_scalar_map_keys.kt:32:11
 	delete(names, time.March)
 	fmt.Println(len(names))
+	// one constant value is one key of a literal, the last value stays
 //line go_scalar_map_keys.kt:36:5
 	fmt.Println(rt.ToString(map[time.Month]string{time.Month(3): "b", time.April: "c"}))
 	fmt.Println(len(map[time.Month]struct{}{time.April: {}, time.March: {}}))
@@ -173,7 +174,7 @@ func main() {
 	fmt.Println(len(map[time.Duration]struct{}{time.Second: {}, time.Minute: {}}))
 	s := time.Second
 	fmt.Println(len(map[time.Duration]struct{}{s: {}, s * 2: {}, s + s: {}}))
-//line go_scalar_map_keys.kt:43:5
+	// the last entry of a key wins, also a constant after a variable
 	fmt.Println(rt.StrString(rt.Lookup(map[time.Duration]string{
 		s:                        "variable",
 		rt.Variable(time.Second): "constant",
@@ -182,11 +183,9 @@ func main() {
 //line go_scalar_map_keys.kt:44:5
 	fmt.Println(rt.StrString(rt.Lookup(map[time.Duration]string{time.Second: "constant", s: "variable"}, time.Second)))
 //line go_scalar_map_keys.kt:46:41
-	_t1 := []time.Month{time.March, time.April, time.March}
-//line go_scalar_map_keys.kt:46:41
 	groups := map[time.Month][]time.Month{}
 //line go_scalar_map_keys.kt:46:41
-	for _, it := range _t1 {
+	for _, it := range []time.Month{time.March, time.April, time.March} {
 //line go_scalar_map_keys.kt:46:41
 		key := it
 //line go_scalar_map_keys.kt:46:41
@@ -197,38 +196,32 @@ func main() {
 //line go_scalar_map_keys.kt:46:56
 	for key, value := range groups {
 //line go_scalar_map_keys.kt:46:56
-		_t2 := rt.Entry[time.Month, []time.Month]{Key: key, Value: value}
-//line go_scalar_map_keys.kt:46:56
-		result[key] = len(_t2.Value)
+		result[key] = len(value)
 	}
 //line go_scalar_map_keys.kt:46:5
 	fmt.Println(rt.StrInt(rt.Lookup(result, time.March)))
-	_t3 := []string{"a", "bb"}
-//line go_scalar_map_keys.kt:47:31
 	result_1 := map[time.Month]string{}
 //line go_scalar_map_keys.kt:47:31
-	for _, it := range _t3 {
+	for _, it := range []string{"a", "bb"} {
 //line go_scalar_map_keys.kt:47:31
 		result_1[time.Month(len(it))] = it
 	}
-//line go_scalar_map_keys.kt:47:31
-	_t4 := result_1
 //line go_scalar_map_keys.kt:47:69
-	result_2 := make([]int, 0, len(_t4))
+	result_2 := make([]int, 0, len(result_1))
 //line go_scalar_map_keys.kt:47:69
-	for it := range _t4 {
+	for it := range result_1 {
 //line go_scalar_map_keys.kt:47:69
 		result_2 = append(result_2, int(it))
 	}
 //line go_scalar_map_keys.kt:47:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_2)))
-	_t5 := []time.Month{time.March, time.April, time.March}
+	_t1 := []time.Month{time.March, time.April, time.March}
 //line go_scalar_map_keys.kt:48:41
 	seen := map[time.Month]struct{}{}
 //line go_scalar_map_keys.kt:48:41
 	result_3 := []time.Month{}
 //line go_scalar_map_keys.kt:48:41
-	for _, element := range _t5 {
+	for _, element := range _t1 {
 //line go_scalar_map_keys.kt:48:41
 		if _, ok := seen[element]; !ok {
 //line go_scalar_map_keys.kt:48:41

@@ -26,11 +26,9 @@ func newLineExtension(opts []func(*[]string), extra func(*[]string)) *lineExtens
 func (l *lineExtension) Options() []func(*[]string) {
 	opts := []func(*[]string){}
 	opts = append(opts, l.opts...)
-	_t1 := l.extra
-//line addall_array_builder_inference.kt:12:20
-	if _t1 != nil {
+	if l.extra != nil {
 //line addall_array_builder_inference.kt:12:26
-		opts = append(opts, _t1)
+		opts = append(opts, l.extra)
 	}
 	return opts
 }

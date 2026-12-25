@@ -72,7 +72,7 @@ func main() {
 	defer rt.Uncaught()
 	rt.Must(fmt.Println(Describe(NewSpec(8))))
 	rt.Must(fmt.Println(Describe(NewSpec(0))))
-//line go_multi_override.kt:24:5
+	// Kotlin gets the Pair back from the member itself
 	spec := NewSpec(3)
 	_t1 := rt.MakePair[int, bool](spec.Width())
 //line go_multi_override.kt:25:10

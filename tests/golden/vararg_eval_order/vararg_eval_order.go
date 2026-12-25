@@ -143,7 +143,7 @@ func Lead(first int, xs ...int) string {
 func main() {
 //line vararg_eval_order.kt:41:1
 	defer rt.Uncaught()
-//line vararg_eval_order.kt:43:5
+	// the repro: a `var` a lambda assigns
 	n := 0
 	inc := func() int {
 //line vararg_eval_order.kt:44:17
@@ -157,16 +157,16 @@ func main() {
 	fmt.Println(rt.ToString([]int{_t1, inc()}))
 	_t2 := n
 //line vararg_eval_order.kt:46:5
-	fmt.Println(rt.ToString(append([]int{}, []int{_t2, inc()}...)))
+	fmt.Println(rt.ToString([]int{_t2, inc()}))
 	_t3 := n
 //line vararg_eval_order.kt:47:5
-	fmt.Println(rt.ToString(append([]int{}, []int{_t3, inc()}...)))
+	fmt.Println(rt.ToString([]int{_t3, inc()}))
 	_t4 := n
 //line vararg_eval_order.kt:48:23
 	_t5 := n + 1
 //line vararg_eval_order.kt:48:5
 	fmt.Println(rt.ToString([]int{_t4, _t5, inc(), n}))
-//line vararg_eval_order.kt:50:26
+	// map literals: the key and the value of an `a to b` entry are operands of their own (keys in Go's print order, a Go map has no insertion order)
 	_t6 := n
 //line vararg_eval_order.kt:50:5
 	fmt.Println(rt.ToString(map[string]int{"a": _t6, "b": inc()}))
@@ -182,14 +182,14 @@ func main() {
 	_t10 := n
 //line vararg_eval_order.kt:54:5
 	fmt.Println(Pair(_t10, inc()))
-//line vararg_eval_order.kt:56:20
+	// a `var` top-level property
 	_t11 := Top
 //line vararg_eval_order.kt:56:5
 	fmt.Println(rt.ToString([]int{_t11, Bump()}))
 	_t12 := Top
 //line vararg_eval_order.kt:57:5
 	fmt.Println(Pair(_t12, Bump()))
-//line vararg_eval_order.kt:59:5
+	// an array element
 	xs := []int{1, 2}
 	setX := func() int {
 //line vararg_eval_order.kt:60:21
@@ -206,7 +206,7 @@ func main() {
 	_t14 := xs[0]
 //line vararg_eval_order.kt:62:5
 	fmt.Println(Pair(_t14, setX()))
-//line vararg_eval_order.kt:64:5
+	// a spread: the array is read (and copied) before a later element runs
 	arr := []int{1, 2}
 	swap := func() int {
 //line vararg_eval_order.kt:65:18
@@ -227,7 +227,7 @@ func main() {
 	}
 //line vararg_eval_order.kt:69:5
 	fmt.Println(rt.ToString(All(append(append([]int{}, ys...), setY())...)))
-//line vararg_eval_order.kt:71:5
+	// a field (a `var` member property), also an inherited one and the receiver's own
 	b := NewBox(1)
 	_t16 := b.V
 //line vararg_eval_order.kt:72:5
@@ -239,7 +239,7 @@ func main() {
 	d := NewDerived(1)
 	fmt.Println(rt.ToString([]int{d.W(), d.Grow()}))
 	fmt.Println(Pair(d.W(), d.Grow()))
-//line vararg_eval_order.kt:79:5
+	// a field of a Go struct (`exec.Cmd.Dir`)
 	cmd := exec.Command("true")
 	cmd.Dir = "a"
 	setDir := func() int {
@@ -252,16 +252,16 @@ func main() {
 	_t18 := cmd.Dir
 //line vararg_eval_order.kt:82:5
 	fmt.Println(rt.ToString([]any{_t18, setDir()}))
-//line vararg_eval_order.kt:84:5
+	// a string template is an operand list as well; an `Int` there is the call `strconv.Itoa(b.V)`, which Go runs before `b.Inc()` (P-275): no temporary
 	fmt.Println(strconv.Itoa(b.V) + " " + strconv.Itoa(b.Inc()))
-//line vararg_eval_order.kt:86:20
+	// a nested literal is one element; an argument before the vararg of its call
 	_t19 := []int{n}
 //line vararg_eval_order.kt:86:5
 	fmt.Println(rt.ToStringNulls([][]int{_t19, []int{inc()}}, rt.NullsAll&^0b11))
 	_t20 := n
 //line vararg_eval_order.kt:87:5
 	fmt.Println(Lead(_t20, inc(), n))
-//line vararg_eval_order.kt:89:5
+	// nothing to spill: no call after the read, a `val` field, a `var` nobody else assigns, constants
 	plain := 5
 	plain++
 	fmt.Println(rt.ToString([]int{inc(), n}))

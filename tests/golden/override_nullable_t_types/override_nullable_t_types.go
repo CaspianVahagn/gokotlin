@@ -220,20 +220,18 @@ func (s *SD) Next() rt.Opt[float64] {
 
 //line override_nullable_t_types.kt:10:88
 func (s *SD) Put(x rt.Opt[float64]) string {
-//line override_nullable_t_types.kt:10:124
-	_t1 := rt.EqVal(x.Ptr(), 1.5)
 //line override_nullable_t_types.kt:10:136
-	var _t2 float64
+	var _t1 float64
 //line override_nullable_t_types.kt:10:136
 	if x.IsNull() {
 //line override_nullable_t_types.kt:10:141
-		_t2 = -1.0
+		_t1 = -1.0
 	} else {
 //line override_nullable_t_types.kt:10:136
-		_t2 = x.Value()
+		_t1 = x.Value()
 	}
 //line override_nullable_t_types.kt:10:157
-	return rt.StrDouble(x.Ptr()) + " " + strconv.FormatBool(_t1) + " " + rt.FormatDouble(_t2) + " " + strconv.FormatBool(rt.EqPtr(x.Ptr(), s.V))
+	return rt.StrDouble(x.Ptr()) + " " + strconv.FormatBool(rt.EqVal(x.Ptr(), 1.5)) + " " + rt.FormatDouble(_t1) + " " + strconv.FormatBool(rt.EqPtr(x.Ptr(), s.V))
 }
 
 //line override_nullable_t_types.kt:10:1
@@ -284,31 +282,27 @@ func NewSL(v *int64) *SL {
 //line override_nullable_t_types.kt:12:50
 func (s *SL) Next() rt.Opt[int64] {
 //line override_nullable_t_types.kt:12:78
-	_t1 := s.V
-//line override_nullable_t_types.kt:12:78
-	if _t1 == nil {
+	if s.V == nil {
 //line override_nullable_t_types.kt:12:83
 		return rt.Some[int64](5)
 	}
 //line override_nullable_t_types.kt:12:70
-	r := *_t1
+	r := *s.V
 //line override_nullable_t_types.kt:12:93
 	return rt.Some(r + 1)
 }
 
 //line override_nullable_t_types.kt:12:118
 func (s *SL) Put(x rt.Opt[int64]) string {
-//line override_nullable_t_types.kt:12:149
-	_t1 := rt.EqVal(x.Ptr(), 3)
 //line override_nullable_t_types.kt:12:163
-	var _t2 *int64
+	var _t1 *int64
 //line override_nullable_t_types.kt:12:163
 	if !x.IsNull() {
 //line override_nullable_t_types.kt:12:163
-		_t2 = rt.Ptr(x.Value() + 1)
+		_t1 = rt.Ptr(x.Value() + 1)
 	}
 //line override_nullable_t_types.kt:12:175
-	return strconv.FormatBool(_t1) + " " + rt.StrLong(_t2) + " " + rt.StrLong(x.Ptr())
+	return strconv.FormatBool(rt.EqVal(x.Ptr(), 3)) + " " + rt.StrLong(_t1) + " " + rt.StrLong(x.Ptr())
 }
 
 //line override_nullable_t_types.kt:12:1
@@ -333,20 +327,18 @@ func (s *SC) Next() rt.Opt[rune] {
 
 //line override_nullable_t_types.kt:13:82
 func (s *SC) Put(x rt.Opt[rune]) string {
-//line override_nullable_t_types.kt:13:110
-	_t1 := rt.StrChar(x.Ptr()) + strconv.FormatBool(rt.EqVal(x.Ptr(), 'c'))
 //line override_nullable_t_types.kt:13:131
-	var _t2 rune
+	var _t1 rune
 //line override_nullable_t_types.kt:13:131
 	if x.IsNull() {
 //line override_nullable_t_types.kt:13:136
-		_t2 = 'z'
+		_t1 = 'z'
 	} else {
 //line override_nullable_t_types.kt:13:131
-		_t2 = x.Value()
+		_t1 = x.Value()
 	}
 //line override_nullable_t_types.kt:13:140
-	return _t1 + string(_t2)
+	return rt.StrChar(x.Ptr()) + strconv.FormatBool(rt.EqVal(x.Ptr(), 'c')) + string(_t1)
 }
 
 //line override_nullable_t_types.kt:13:1
@@ -535,17 +527,15 @@ func NewSP(v *P) *SP {
 
 //line override_nullable_t_types.kt:19:44
 func (s *SP) Next() rt.Opt[*P] {
-//line override_nullable_t_types.kt:19:61
-	_t1 := s.V
 //line override_nullable_t_types.kt:19:64
-	if _t1 == nil {
+	if s.V == nil {
 //line override_nullable_t_types.kt:19:64
 		return rt.None[*P]()
 	}
 //line override_nullable_t_types.kt:19:61
-	_t2 := _t1
+	_t1 := s.V
 //line override_nullable_t_types.kt:19:64
-	return rt.OptNil(_t2.Copy(9, _t2.B))
+	return rt.OptNil(_t1.Copy(9, _t1.B))
 }
 
 //line override_nullable_t_types.kt:19:86
@@ -592,20 +582,18 @@ func (s *SSh) Put(x rt.Opt[Shape]) string {
 //line override_nullable_t_types.kt:20:118
 		_t1 = rt.Ptr(x.Value().Area())
 	}
-//line override_nullable_t_types.kt:20:128
-	_t2 := rt.Is[*Sq](x.Value())
 //line override_nullable_t_types.kt:20:139
-	var _t3 int
+	var _t2 int
 //line override_nullable_t_types.kt:20:143
-	if _t4, _t5 := x.Value().(*Sq); _t5 {
+	if _t3, _t4 := x.Value().(*Sq); _t4 {
 //line override_nullable_t_types.kt:20:154
-		_t3 = _t4.S
+		_t2 = _t3.S
 	} else {
 //line override_nullable_t_types.kt:20:161
-		_t3 = -1
+		_t2 = -1
 	}
 //line override_nullable_t_types.kt:20:165
-	return rt.StrInt(_t1) + " " + strconv.FormatBool(_t2) + " " + strconv.Itoa(_t3)
+	return rt.StrInt(_t1) + " " + strconv.FormatBool(rt.Is[*Sq](x.Value())) + " " + strconv.Itoa(_t2)
 }
 
 //line override_nullable_t_types.kt:20:1

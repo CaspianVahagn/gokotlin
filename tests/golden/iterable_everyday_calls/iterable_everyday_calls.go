@@ -53,7 +53,7 @@ type Counted struct {
 //line iterable_everyday_calls.kt:14:14
 func NewCounted(items []int) *Counted {
 //line iterable_everyday_calls.kt:14:14
-	return &Counted{items: items, HandedOut: 0}
+	return &Counted{items: items}
 }
 
 //line iterable_everyday_calls.kt:16:14
@@ -190,7 +190,7 @@ func main() {
 //line iterable_everyday_calls.kt:47:20
 		it := _t1.Next()
 //line iterable_everyday_calls.kt:47:20
-		total += int64(it.Area()) * 1000000000
+		total += int64(it.Area()) * 1_000_000_000
 	}
 //line iterable_everyday_calls.kt:47:5
 	fmt.Println(total)
@@ -457,6 +457,7 @@ loop2:
 	}
 //line iterable_everyday_calls.kt:65:5
 	fmt.Println(total_4)
+	// a class of the program: each call asks for a new iterator, early exits stop asking
 //line iterable_everyday_calls.kt:68:5
 	c := NewCounted([]int{5, -1, 7, -2})
 	found_2 := false
@@ -573,6 +574,7 @@ loop3:
 //line iterable_everyday_calls.kt:88:5
 	fmt.Println(total_6)
 	fmt.Println(TotalArea(Widen(rt.SliceIterable[*Sq]([]*Sq{NewSq(2), NewSq(4)}))))
+	// empty receivers
 //line iterable_everyday_calls.kt:92:5
 	nothing := NewCountdown(0)
 	total_7 := 0
@@ -748,6 +750,7 @@ loop3:
 		}
 //line iterable_everyday_calls.kt:107:5
 	}()
+	// elements: nullable, Double, Char
 //line iterable_everyday_calls.kt:114:5
 	maybes := rt.SliceIterable[*int]([]*int{rt.Ptr(1), nil, rt.Ptr(3)})
 	joined_3 := new(strings.Builder)
@@ -834,6 +837,7 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:120:5
 	fmt.Println(joined_5.String())
+	// a nullable receiver through a safe call
 //line iterable_everyday_calls.kt:123:5
 	maybeShapes := shapes
 	var _t41 *int
@@ -875,6 +879,7 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:126:5
 	fmt.Println(rt.StrInt(_t43))
+	// Map.values is a Collection (a Go slice); the order of a Go map is random (D14), so only order-free results here
 //line iterable_everyday_calls.kt:129:5
 	ages := map[string]int{"ann": 31, "bob": 25, "cy": 40}
 	total_13 := 0
@@ -941,6 +946,7 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:135:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_8)))
+	// a range is an Iterable too
 //line iterable_everyday_calls.kt:138:20
 	total_15 := 0
 //line iterable_everyday_calls.kt:138:20
@@ -982,6 +988,7 @@ loop3:
 	}
 //line iterable_everyday_calls.kt:142:5
 	fmt.Println(joined_6.String())
+	// a List or a Set keeps its own overload
 //line iterable_everyday_calls.kt:145:29
 	total_16 := 0
 //line iterable_everyday_calls.kt:145:29
@@ -1003,7 +1010,7 @@ type iteratorObj1 struct {
 //line iterable_everyday_calls.kt:16:46
 func newIteratorObj1(outer *Counted) *iteratorObj1 {
 //line iterable_everyday_calls.kt:16:46
-	return &iteratorObj1{outer: outer, At: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line iterable_everyday_calls.kt:18:18

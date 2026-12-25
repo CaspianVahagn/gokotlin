@@ -38,11 +38,9 @@ func NewA(xs []int, m map[string]int) *A {
 //line override_nullable_t_null_tail.kt:4:14
 func (a *A) Next() rt.Opt[int] {
 //line override_nullable_t_null_tail.kt:4:36
-	_t1 := a.Xs
+	if 1 < len(a.Xs) {
 //line override_nullable_t_null_tail.kt:4:36
-	if 1 < len(_t1) {
-//line override_nullable_t_null_tail.kt:4:36
-		return rt.Some(_t1[1])
+		return rt.Some(a.Xs[1])
 	}
 //line override_nullable_t_null_tail.kt:4:36
 	return rt.None[int]()
@@ -95,16 +93,14 @@ func (a *A2) Next() rt.Opt[int] {
 //line override_nullable_t_null_tail.kt:10:29
 func (a *A2) Peek() rt.Opt[int] {
 //line override_nullable_t_null_tail.kt:10:40
-	_t1 := a.Xs
-//line override_nullable_t_null_tail.kt:10:40
-	if len(_t1) == 0 {
+	if len(a.Xs) == 0 {
 //line override_nullable_t_null_tail.kt:10:40
 		return rt.None[int]()
 	}
 //line override_nullable_t_null_tail.kt:10:40
-	best := _t1[0]
+	best := a.Xs[0]
 //line override_nullable_t_null_tail.kt:10:40
-	for _, element := range _t1 {
+	for _, element := range a.Xs {
 //line override_nullable_t_null_tail.kt:10:40
 		if element > best {
 //line override_nullable_t_null_tail.kt:10:40
@@ -138,14 +134,12 @@ func NewA3(xs []string) *A3 {
 //line override_nullable_t_null_tail.kt:13:14
 func (a *A3) Next() rt.Opt[string] {
 //line override_nullable_t_null_tail.kt:13:39
-	_t1 := a.Xs
-//line override_nullable_t_null_tail.kt:13:39
-	if len(_t1) == 0 {
+	if len(a.Xs) == 0 {
 //line override_nullable_t_null_tail.kt:13:39
 		return rt.None[string]()
 	}
 //line override_nullable_t_null_tail.kt:13:39
-	return rt.Some(_t1[len(_t1)-1])
+	return rt.Some(a.Xs[len(a.Xs)-1])
 }
 
 //line override_nullable_t_null_tail.kt:14:32
@@ -409,14 +403,12 @@ func (g *G[T]) F() rt.Opt[T] {
 //line override_nullable_t_null_tail.kt:32:81
 func (g *G[T]) P() rt.Opt[T] {
 //line override_nullable_t_null_tail.kt:32:92
-	_t1 := g.Xs
-//line override_nullable_t_null_tail.kt:32:92
-	if len(_t1) == 0 {
+	if len(g.Xs) == 0 {
 //line override_nullable_t_null_tail.kt:32:92
 		return rt.None[T]()
 	}
 //line override_nullable_t_null_tail.kt:32:92
-	return rt.Some(_t1[0])
+	return rt.Some(g.Xs[0])
 }
 
 //line override_nullable_t_null_tail.kt:33:1

@@ -183,7 +183,7 @@ func NullableKeys() {
 	}
 //line comparator_orders.kt:17:5
 	fmt.Println(len(result_5))
-	result_6 := append([]*rt.Pair[int, *float64]{}, []*rt.Pair[int, *float64]{&rt.Pair[int, *float64]{First: 1, Second: rt.Ptr(2.5)}, &rt.Pair[int, *float64]{First: 2, Second: nil}, &rt.Pair[int, *float64]{First: 3, Second: rt.Ptr(math.NaN())}, &rt.Pair[int, *float64]{First: 4, Second: rt.Ptr(math.Copysign(0, -1))}, &rt.Pair[int, *float64]{First: 5, Second: rt.Ptr(0.0)}}...)
+	result_6 := []*rt.Pair[int, *float64]{&rt.Pair[int, *float64]{First: 1, Second: rt.Ptr(2.5)}, &rt.Pair[int, *float64]{First: 2, Second: nil}, &rt.Pair[int, *float64]{First: 3, Second: rt.Ptr(math.NaN())}, &rt.Pair[int, *float64]{First: 4, Second: rt.Ptr(math.Copysign(0, -1))}, &rt.Pair[int, *float64]{First: 5, Second: rt.Ptr(0.0)}}
 //line comparator_orders.kt:18:79
 	slices.SortStableFunc(result_6, func(a *rt.Pair[int, *float64], b *rt.Pair[int, *float64]) int {
 //line comparator_orders.kt:18:79
@@ -191,7 +191,7 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:18:5
 	fmt.Println(rt.ToString(result_6))
-	result_7 := append([]*rt.Pair[int, *string]{}, []*rt.Pair[int, *string]{&rt.Pair[int, *string]{First: 1, Second: rt.Ptr("b")}, &rt.Pair[int, *string]{First: 2, Second: nil}, &rt.Pair[int, *string]{First: 3, Second: rt.Ptr("a")}}...)
+	result_7 := []*rt.Pair[int, *string]{&rt.Pair[int, *string]{First: 1, Second: rt.Ptr("b")}, &rt.Pair[int, *string]{First: 2, Second: nil}, &rt.Pair[int, *string]{First: 3, Second: rt.Ptr("a")}}
 //line comparator_orders.kt:19:51
 	slices.SortStableFunc(result_7, func(a *rt.Pair[int, *string], b *rt.Pair[int, *string]) int {
 //line comparator_orders.kt:19:51
@@ -199,7 +199,7 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:19:5
 	fmt.Println(rt.ToString(result_7))
-	result_8 := append([]*rt.Pair[int, *Color]{}, []*rt.Pair[int, *Color]{&rt.Pair[int, *Color]{First: 1, Second: rt.Ptr(ColorGreen)}, &rt.Pair[int, *Color]{First: 2, Second: nil}, &rt.Pair[int, *Color]{First: 3, Second: rt.Ptr(ColorRed)}}...)
+	result_8 := []*rt.Pair[int, *Color]{&rt.Pair[int, *Color]{First: 1, Second: rt.Ptr(ColorGreen)}, &rt.Pair[int, *Color]{First: 2, Second: nil}, &rt.Pair[int, *Color]{First: 3, Second: rt.Ptr(ColorRed)}}
 //line comparator_orders.kt:20:65
 	slices.SortStableFunc(result_8, func(a *rt.Pair[int, *Color], b *rt.Pair[int, *Color]) int {
 //line comparator_orders.kt:20:65
@@ -207,7 +207,7 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:20:5
 	fmt.Println(rt.ToString(result_8))
-	result_9 := append([]*rt.Pair[int, *Ver]{}, []*rt.Pair[int, *Ver]{&rt.Pair[int, *Ver]{First: 1, Second: NewVer(2)}, &rt.Pair[int, *Ver]{First: 2, Second: nil}, &rt.Pair[int, *Ver]{First: 3, Second: NewVer(1)}}...)
+	result_9 := []*rt.Pair[int, *Ver]{&rt.Pair[int, *Ver]{First: 1, Second: NewVer(2)}, &rt.Pair[int, *Ver]{First: 2, Second: nil}, &rt.Pair[int, *Ver]{First: 3, Second: NewVer(1)}}
 //line comparator_orders.kt:21:57
 	slices.SortStableFunc(result_9, func(a *rt.Pair[int, *Ver], b *rt.Pair[int, *Ver]) int {
 //line comparator_orders.kt:21:57
@@ -215,7 +215,7 @@ func NullableKeys() {
 	})
 //line comparator_orders.kt:21:5
 	fmt.Println(rt.ToString(result_9))
-	result_10 := append([]*rt.Pair[int, *rune]{}, []*rt.Pair[int, *rune]{&rt.Pair[int, *rune]{First: 1, Second: rt.Ptr('b')}, &rt.Pair[int, *rune]{First: 2, Second: nil}, &rt.Pair[int, *rune]{First: 3, Second: rt.Ptr('a')}}...)
+	result_10 := []*rt.Pair[int, *rune]{&rt.Pair[int, *rune]{First: 1, Second: rt.Ptr('b')}, &rt.Pair[int, *rune]{First: 2, Second: nil}, &rt.Pair[int, *rune]{First: 3, Second: rt.Ptr('a')}}
 //line comparator_orders.kt:22:51
 	slices.SortStableFunc(result_10, func(a *rt.Pair[int, *rune], b *rt.Pair[int, *rune]) int {
 //line comparator_orders.kt:22:51
@@ -245,14 +245,12 @@ func NullableKeys() {
 		result_11 = append(result_11, element)
 	}
 //line comparator_orders.kt:28:44
-	result_1 := append([]*P{}, result_11...)
-//line comparator_orders.kt:28:44
-	slices.SortStableFunc(result_1, func(a *P, b *P) int {
+	slices.SortStableFunc(result_11, func(a *P, b *P) int {
 //line comparator_orders.kt:28:44
 		return rt.ComparePtrs(a.Age, b.Age)
 	})
 //line comparator_orders.kt:28:5
-	fmt.Println(rt.ToString(result_1))
+	fmt.Println(rt.ToString(result_11))
 	_t5 := []*P{NewP("x", rt.Ptr(3)), NewP("y", nil)}
 //line comparator_orders.kt:29:46
 	result_12 := append([]*P{}, _t5...)
@@ -285,7 +283,7 @@ func NullableKeys() {
 		}
 	})))
 //line comparator_orders.kt:31:25
-	result_13 := append([]*P{}, []*P{}...)
+	result_13 := []*P{}
 //line comparator_orders.kt:31:25
 	slices.SortStableFunc(result_13, func(a *P, b *P) int {
 //line comparator_orders.kt:31:25
@@ -302,7 +300,7 @@ func Orders() {
 		return cmp.Compare(a, b)
 	})
 //line comparator_orders.kt:35:44
-	result := append([]Color{}, []Color{ColorGreen, ColorRed}...)
+	result := []Color{ColorGreen, ColorRed}
 //line comparator_orders.kt:35:44
 	slices.SortStableFunc(result, _t1.Compare)
 //line comparator_orders.kt:35:5
@@ -312,7 +310,7 @@ func Orders() {
 		return b.CompareTo(a)
 	})
 //line comparator_orders.kt:36:36
-	result_1 := append([]*Ver{}, []*Ver{NewVer(2), NewVer(1)}...)
+	result_1 := []*Ver{NewVer(2), NewVer(1)}
 //line comparator_orders.kt:36:36
 	slices.SortStableFunc(result_1, _t2.Compare)
 //line comparator_orders.kt:36:5
@@ -322,7 +320,7 @@ func Orders() {
 		return rt.CompareDoubles(a, b)
 	})
 //line comparator_orders.kt:37:48
-	result_2 := append([]float64{}, []float64{2.0, math.NaN(), math.Copysign(0, -1), 0.0}...)
+	result_2 := []float64{2.0, math.NaN(), math.Copysign(0, -1), 0.0}
 //line comparator_orders.kt:37:48
 	slices.SortStableFunc(result_2, _t3.Compare)
 //line comparator_orders.kt:37:5
@@ -352,7 +350,7 @@ func Orders() {
 		return _t4.Compare(*a, *b)
 	})
 //line comparator_orders.kt:38:32
-	result_3 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
+	result_3 := []*int{rt.Ptr(3), nil, rt.Ptr(1)}
 //line comparator_orders.kt:38:32
 	slices.SortStableFunc(result_3, _t5.Compare)
 //line comparator_orders.kt:38:5
@@ -382,7 +380,7 @@ func Orders() {
 		return _t6.Compare(*a, *b)
 	})
 //line comparator_orders.kt:39:32
-	result_4 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
+	result_4 := []*int{rt.Ptr(3), nil, rt.Ptr(1)}
 //line comparator_orders.kt:39:32
 	slices.SortStableFunc(result_4, _t7.Compare)
 //line comparator_orders.kt:39:5
@@ -412,7 +410,7 @@ func Orders() {
 		return _t8.Compare(*a, *b)
 	})
 //line comparator_orders.kt:40:38
-	result_5 := append([]*int{}, []*int{rt.Ptr(3), nil, rt.Ptr(1)}...)
+	result_5 := []*int{rt.Ptr(3), nil, rt.Ptr(1)}
 //line comparator_orders.kt:40:38
 	slices.SortStableFunc(result_5, _t9.Compare)
 //line comparator_orders.kt:40:5
@@ -442,7 +440,7 @@ func Orders() {
 		return _t10.Compare(a, b)
 	})
 //line comparator_orders.kt:41:42
-	result_6 := append([]*Ver{}, []*Ver{NewVer(3), nil, NewVer(1)}...)
+	result_6 := []*Ver{NewVer(3), nil, NewVer(1)}
 //line comparator_orders.kt:41:42
 	slices.SortStableFunc(result_6, _t11.Compare)
 //line comparator_orders.kt:41:5
@@ -472,7 +470,7 @@ func Orders() {
 		return byName.Compare(a, b)
 	})
 //line comparator_orders.kt:43:48
-	result_7 := append([]*P{}, []*P{NewP("b", rt.Ptr(1)), nil, NewP("a", rt.Ptr(2))}...)
+	result_7 := []*P{NewP("b", rt.Ptr(1)), nil, NewP("a", rt.Ptr(2))}
 //line comparator_orders.kt:43:48
 	slices.SortStableFunc(result_7, _t12.Compare)
 //line comparator_orders.kt:43:5
@@ -484,7 +482,7 @@ func Orders() {
 		return first.Compare(b, a)
 	})
 //line comparator_orders.kt:44:53
-	result_8 := append([]*P{}, []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}...)
+	result_8 := []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}
 //line comparator_orders.kt:44:53
 	slices.SortStableFunc(result_8, _t13.Compare)
 //line comparator_orders.kt:44:5
@@ -503,7 +501,7 @@ func Orders() {
 		return rt.ComparePtrs(b.Age, a.Age)
 	})
 //line comparator_orders.kt:45:53
-	result_9 := append([]*P{}, []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}...)
+	result_9 := []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}
 //line comparator_orders.kt:45:53
 	slices.SortStableFunc(result_9, _t14.Compare)
 //line comparator_orders.kt:45:5
@@ -527,7 +525,7 @@ func Orders() {
 		return _t15.Compare(b, a)
 	})
 //line comparator_orders.kt:46:53
-	result_10 := append([]*P{}, []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}...)
+	result_10 := []*P{NewP("b", rt.Ptr(1)), NewP("a", rt.Ptr(2)), NewP("a", rt.Ptr(3))}
 //line comparator_orders.kt:46:53
 	slices.SortStableFunc(result_10, _t16.Compare)
 //line comparator_orders.kt:46:5
@@ -549,7 +547,7 @@ func Orders() {
 		return cmp.Compare(strutil.CharAt(a, 2), strutil.CharAt(b, 2))
 	})
 //line comparator_orders.kt:47:48
-	result_11 := append([]string{}, []string{"bb1", "ab2", "ab1", "aa9"}...)
+	result_11 := []string{"bb1", "ab2", "ab1", "aa9"}
 //line comparator_orders.kt:47:48
 	slices.SortStableFunc(result_11, _t17.Compare)
 //line comparator_orders.kt:47:5
@@ -586,18 +584,16 @@ func Orders() {
 		return c
 	})
 //line comparator_orders.kt:48:52
-	result_12 := append([]string{}, []string{"bb12", "ab21", "ab12", "ab11"}...)
+	result_12 := []string{"bb12", "ab21", "ab12", "ab11"}
 //line comparator_orders.kt:48:52
 	slices.SortStableFunc(result_12, _t19.Compare)
 //line comparator_orders.kt:48:5
 	fmt.Println(rt.ToString(result_12))
-	_t20 := []string{"b", "B", "a", "A", "ab", "Ab", "\u00e9", "\u00c9", "_", "z"}
+	_t20 := rt.CaseInsensitiveOrder
 //line comparator_orders.kt:49:72
-	_t21 := rt.CaseInsensitiveOrder
+	result_13 := []string{"b", "B", "a", "A", "ab", "Ab", "\u00e9", "\u00c9", "_", "z"}
 //line comparator_orders.kt:49:72
-	result_13 := append([]string{}, _t20...)
-//line comparator_orders.kt:49:72
-	slices.SortStableFunc(result_13, _t21.Compare)
+	slices.SortStableFunc(result_13, _t20.Compare)
 //line comparator_orders.kt:49:5
 	fmt.Println(rt.ToString(result_13))
 	ci := rt.CaseInsensitiveOrder
@@ -1228,7 +1224,7 @@ func main() {
 			})
 		}
 //line comparator_orders.kt:84:45
-		result := append([]int{}, []int{2, 1, 3}...)
+		result := []int{2, 1, 3}
 //line comparator_orders.kt:84:45
 		slices.SortStableFunc(result, _t2.Compare)
 //line comparator_orders.kt:84:21

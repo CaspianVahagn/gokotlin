@@ -220,7 +220,7 @@ func main() {
 	fmt.Println(Gk088(make(chan int), 0))
 	one := make(chan int, 1)
 	one <- 7
-	fmt.Println(Gk088(one, 60000))
+	fmt.Println(Gk088(one, 60_000))
 //line select_hoisted_args.kt:76:5
 	ready := make(chan int, 1)
 	ready <- 1

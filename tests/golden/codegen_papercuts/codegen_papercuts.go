@@ -150,6 +150,7 @@ func main() {
 			Failing(true)
 //line codegen_papercuts.kt:43:5
 		}()
+		// Q257: scope blocks that end in `throw`, no type argument
 //line codegen_papercuts.kt:50:5
 		func() {
 //line codegen_papercuts.kt:50:5
@@ -171,7 +172,7 @@ func main() {
 			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
 				_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
 //line codegen_papercuts.kt:52:22
-					rt.Delay(ctx, 60000)
+					rt.Delay(ctx, 60_000)
 				})
 //line codegen_papercuts.kt:53:13
 				panic(NewBoom("from the scope"))
@@ -202,6 +203,7 @@ func main() {
 			})
 //line codegen_papercuts.kt:58:5
 		}()
+		// Q258
 //line codegen_papercuts.kt:65:5
 		r := AsAny(func(f func()) func() any {
 //line codegen_papercuts.kt:65:19

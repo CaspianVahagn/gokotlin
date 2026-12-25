@@ -12,7 +12,7 @@ import (
 func main() {
 //line collections_map_set.kt:3:1
 	defer rt.Uncaught()
-//line collections_map_set.kt:5:5
+	// map literals: `a to b` is the entry, no Pair exists at run time
 	ages := map[string]int{"ann": 31, "bob": 25}
 	fmt.Println(len(ages))
 	fmt.Println(rt.GetOrDefault(ages, "ann", 0))
@@ -26,6 +26,7 @@ func main() {
 	fmt.Println(rt.GetValue(single, 1))
 	nothing := map[string]int{}
 	fmt.Println(len(nothing))
+	// mutable maps
 //line collections_map_set.kt:20:5
 	counts := map[string]int{}
 	counts["a"] = 1
@@ -49,6 +50,7 @@ func main() {
 	fmt.Println(len(counts))
 	clear(counts)
 	fmt.Println(len(counts) == 0)
+	// a map that is filled by a function
 //line collections_map_set.kt:34:5
 	groups := map[int]*[]string{}
 	for _, w := range []string{"a", "bb", "cc", "d"} {
@@ -73,6 +75,7 @@ func main() {
 	}
 	fmt.Println(len(*rt.GetValue(groups, 1)))
 	fmt.Println(len(*rt.GetValue(groups, 2)))
+	// sets
 //line collections_map_set.kt:43:5
 	s := map[int]struct{}{1: {}, 3: {}, 2: {}}
 	fmt.Println(len(s))
@@ -88,6 +91,7 @@ func main() {
 	fmt.Println(rt.HasKey(seen, 1))
 	clear(seen)
 	fmt.Println(len(seen))
+	// builders
 //line collections_map_set.kt:59:19
 	squares := map[int]int{}
 	for i := 1; i <= 3; i++ {

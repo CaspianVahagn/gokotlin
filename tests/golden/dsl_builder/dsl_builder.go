@@ -18,7 +18,7 @@ type Tag struct {
 //line dsl_builder.kt:5:10
 func NewTag(name string) *Tag {
 //line dsl_builder.kt:5:10
-	return &Tag{Name: name, Attrs: "", Children: ""}
+	return &Tag{Name: name}
 }
 
 //line dsl_builder.kt:8:5
@@ -35,9 +35,7 @@ func (t *Tag) Text(s string) {
 func (t *Tag) Tag(name string, init func(*Tag)) {
 	t_ := NewTag(name)
 	init(t_)
-	_t1 := t.Children
-//line dsl_builder.kt:17:9
-	t.Children = _t1 + t_.Render()
+	t.Children = t.Children + t_.Render()
 }
 
 //line dsl_builder.kt:19:5
@@ -53,7 +51,7 @@ type Html struct {
 //line dsl_builder.kt:22:1
 func NewHtml() *Html {
 //line dsl_builder.kt:22:1
-	return &Html{Children: ""}
+	return &Html{}
 }
 
 //line dsl_builder.kt:25:5
@@ -126,7 +124,7 @@ func main() {
 	_t1.Text("inline")
 //line dsl_builder.kt:63:5
 	fmt.Println(_t1.Render())
-//line dsl_builder.kt:65:5
+	// a receiver lambda stored in a value, called with the receiver as `t.f()` and as `f(t)`
 	stamp := func(this *Tag) {
 //line dsl_builder.kt:65:35
 		this.Attr("stamp", "1")
@@ -141,7 +139,7 @@ func main() {
 	_t2.Text("w")
 //line dsl_builder.kt:70:5
 	fmt.Println(_t2.Render())
-//line dsl_builder.kt:72:5
+	// a local extension function: its receiver is the first parameter
 	shout := func(t *Tag, s string) {
 		t.Text(s + "!")
 	}

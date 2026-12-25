@@ -138,6 +138,7 @@ func main() {
 		bad.Value()
 //line run_catching_unit.kt:23:5
 	}()
+	// a block whose last statement is a Unit call after others
 //line run_catching_unit.kt:29:13
 	var _t8 *rt.Result[struct{}]
 //line run_catching_unit.kt:29:13
@@ -165,7 +166,7 @@ func main() {
 	r := _t8
 //line run_catching_unit.kt:33:5
 	fmt.Println(strconv.Itoa(Calls) + " " + strconv.FormatBool(!r.IsFailure()))
-//line run_catching_unit.kt:35:15
+	// receiver form, and a mapCatching to Unit
 	var _t10 *rt.Result[struct{}]
 //line run_catching_unit.kt:35:15
 	func() {
@@ -236,7 +237,7 @@ func main() {
 	}
 //line run_catching_unit.kt:36:5
 	fmt.Println(rt.StrString(_t15))
-//line run_catching_unit.kt:38:13
+	// a Unit value as the argument of a call
 	Count()
 //line run_catching_unit.kt:38:5
 	fmt.Println("kotlin.Unit")

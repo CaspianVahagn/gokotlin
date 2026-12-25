@@ -288,6 +288,7 @@ func main() {
 	fmt.Println(TemporaryOf(deadline))
 	fmt.Println(TemporaryOf(plain))
 	fmt.Println(TemporaryOf(slow))
+	// an `Any` that holds the caught GoError
 //line go_iface_test_caught_error.kt:99:5
 	var held any = deadline
 	fmt.Println(IsNet(held))
@@ -347,6 +348,7 @@ func main() {
 	fmt.Println(Kind(illegal))
 	fmt.Println(Kind(plain))
 	fmt.Println(Kind(wrapped))
+	// a Go error that is no net.Error: not unwrapped through `%w` (that is errors.As), the ClassCastException of today
 //line go_iface_test_caught_error.kt:141:5
 	func() {
 //line go_iface_test_caught_error.kt:141:5

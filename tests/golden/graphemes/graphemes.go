@@ -82,6 +82,7 @@ func main() {
 		fmt.Println(strconv.Itoa(_t1) + ": " + joined.String())
 		fmt.Println("  " + String_hex(grapheme.Take(s, 2)) + " / " + String_hex(grapheme.Drop(s, 2)) + " / " + String_hex(grapheme.TakeLast(s, 1)) + " / " + String_hex(grapheme.DropLast(s, 1)))
 	}
+	// a loop that ends early, and a local named like the Go package
 //line graphemes.kt:42:5
 	for grapheme_ := range grapheme.All(Texts[6]) {
 		if grapheme_ == THUMB {
@@ -119,6 +120,7 @@ func main() {
 	fmt.Println(Shorten("ab"+FLAG+FAMILY, 3) == "ab\u2026")
 	fmt.Println(Backspace("ab"+FLAG, 10) == "ab")
 	fmt.Println(Backspace("", 0) == "")
+	// byte indexes: from every index to the left and to the right
 //line graphemes.kt:56:5
 	s := "ae\u0301" + FLAG
 	_t3 := len(s)
@@ -141,6 +143,7 @@ func main() {
 	}
 //line graphemes.kt:58:5
 	fmt.Println(rt.ToString(result_2))
+	// a byte that is not valid UTF-8 is a grapheme of its own and keeps its value
 //line graphemes.kt:61:5
 	broken := "a" + "\u00e9"[0:1] + "\u0301b"
 	_t5 := grapheme.Count(broken)

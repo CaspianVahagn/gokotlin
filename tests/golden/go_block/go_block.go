@@ -18,11 +18,7 @@ func main() {
 	for i := 0; i <= 2; i++ {
 		wg.Add(1)
 		go func() {
-			defer func() {
-//line go_block.kt:10:24
-				wg.Done()
-//line go_block.kt:10:19
-			}()
+			defer wg.Done()
 			squares[i] = i * i
 //line go_block.kt:9:12
 		}()

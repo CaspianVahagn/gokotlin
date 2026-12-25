@@ -15,7 +15,7 @@ import (
 func main() {
 //line strings_utf8.kt:1:1
 	defer rt.Uncaught()
-//line strings_utf8.kt:3:5
+	// D7: length and indexing count bytes; runeCount and runes count code points
 	s := "h\u00e9llo"
 	fmt.Println(len(s))
 	fmt.Println(utf8.RuneCountInString(s))

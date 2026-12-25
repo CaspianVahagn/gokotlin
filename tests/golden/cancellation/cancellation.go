@@ -17,6 +17,7 @@ func main() {
 //line cancellation.kt:6:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		ready := make(chan int)
+		// 1. a delaying child is cancelled: delay throws CancellationException at once instead of sleeping for a minute
 //line cancellation.kt:10:5
 		sleeper := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {
@@ -36,13 +37,14 @@ func main() {
 //line cancellation.kt:11:9
 			}()
 			ready <- 1
-			rt.Delay(ctx, 60000)
+			rt.Delay(ctx, 60_000)
 			fmt.Println("not reached")
 		})
 //line cancellation.kt:20:11
 		<-ready
 		sleeper.CancelAndJoin(ctx)
 		fmt.Println("sleeper cancelled=" + strconv.FormatBool(sleeper.IsCancelled()) + " completed=" + strconv.FormatBool(sleeper.IsCompleted()))
+		// 2. a polling loop (CPU work that never suspends) has to look at isActive
 //line cancellation.kt:25:5
 		polled := 0
 		poller := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -56,6 +58,7 @@ func main() {
 		<-ready
 		poller.CancelAndJoin(ctx)
 		fmt.Println("polled at least once: " + strconv.FormatBool(polled >= 1))
+		// 3. ensureActive() throws inside a loop that suspends with yield()
 //line cancellation.kt:39:5
 		worker := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			ready <- 3
@@ -82,6 +85,7 @@ func main() {
 //line cancellation.kt:50:11
 		<-ready
 		worker.CancelAndJoin(ctx)
+		// 4. withTimeout that fires, one that does not, withTimeoutOrNull
 //line cancellation.kt:54:5
 		func() {
 //line cancellation.kt:54:5
@@ -102,20 +106,20 @@ func main() {
 			}()
 			rt.WithTimeoutUnit(ctx, 50, func(ctx context.Context, _this1 *rt.Scope) {
 //line cancellation.kt:55:27
-				rt.Delay(ctx, 60000)
+				rt.Delay(ctx, 60_000)
 			})
 //line cancellation.kt:56:9
 			fmt.Println("not reached")
 //line cancellation.kt:54:5
 		}()
 //line cancellation.kt:60:5
-		fmt.Println(rt.WithTimeout(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) string {
+		fmt.Println(rt.WithTimeout(ctx, 60_000, func(ctx context.Context, _this1 *rt.Scope) string {
 //line cancellation.kt:60:44
 			return "in time"
 		}))
 //line cancellation.kt:61:25
 		r := rt.WithTimeoutPair(ctx, 50, func(ctx context.Context, _this1 *rt.Scope) string {
-			rt.Delay(ctx, 60000)
+			rt.Delay(ctx, 60_000)
 			return "late"
 		})
 //line cancellation.kt:61:5
@@ -139,6 +143,7 @@ func main() {
 		}
 //line cancellation.kt:66:5
 		fmt.Println("late=" + rt.StrString(late) + " early=" + rt.StrString(early))
+		// 5. finally in a cancelled coroutine: a plain suspension throws at once, withContext(NonCancellable) can suspend
 //line cancellation.kt:69:5
 		plain := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {
@@ -167,7 +172,7 @@ func main() {
 //line cancellation.kt:70:9
 			}()
 			ready <- 4
-			rt.Delay(ctx, 60000)
+			rt.Delay(ctx, 60_000)
 		})
 //line cancellation.kt:82:11
 		<-ready
@@ -182,11 +187,12 @@ func main() {
 //line cancellation.kt:85:9
 			}()
 			ready <- 5
-			rt.Delay(ctx, 60000)
+			rt.Delay(ctx, 60_000)
 		})
 //line cancellation.kt:95:11
 		<-ready
 		careful.CancelAndJoin(ctx)
+		// 6. dispatchers are accepted and ignored
 //line cancellation.kt:99:5
 		fmt.Println(rt.WithContext(ctx, rt.DispatchersIO, func(ctx context.Context, _this1 *rt.Scope) int {
 //line cancellation.kt:99:49
@@ -204,10 +210,12 @@ func main() {
 		}).Join(ctx)
 //line cancellation.kt:102:5
 		fmt.Println(onDefault.Await(ctx))
+		// 7. the context of the coroutine
 //line cancellation.kt:105:5
 		fmt.Println(rt.IsActive(ctx))
 		fmt.Println(rt.IsActive(this.Context()))
 		rt.EnsureActive(ctx)
+		// 8. a plain delay that is not cancelled just waits
 //line cancellation.kt:110:5
 		rt.Delay(ctx, 5)
 		rt.Yield(ctx)

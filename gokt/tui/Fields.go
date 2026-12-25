@@ -171,14 +171,8 @@ func NewSelectBuilder[T any]() *SelectBuilder[T] {
 	s := &SelectBuilder[T]{}
 //line ../../../src/main/kotlin/tui/Fields.kt:61:5
 	s.Choices = &[]*Choice[T]{}
-//line ../../../src/main/kotlin/tui/Fields.kt:64:5
-	s.DefaultIndex = 0
 //line ../../../src/main/kotlin/tui/Fields.kt:67:5
 	s.Defaults = &[]int{}
-//line ../../../src/main/kotlin/tui/Fields.kt:70:5
-	s.MaxChosen = 0
-//line ../../../src/main/kotlin/tui/Fields.kt:73:5
-	s.Filterable = false
 //line ../../../src/main/kotlin/tui/Fields.kt:59:1
 	return s
 }
@@ -415,7 +409,7 @@ type InputBuilder struct {
 //line ../../../src/main/kotlin/tui/Fields.kt:178:1
 func NewInputBuilder() *InputBuilder {
 //line ../../../src/main/kotlin/tui/Fields.kt:178:1
-	return &InputBuilder{Placeholder: "", Password: false, Check: nil}
+	return &InputBuilder{}
 }
 
 //line ../../../src/main/kotlin/tui/Fields.kt:187:1
@@ -471,7 +465,7 @@ func (i *InputItem) Field() huh.Field {
 	check := i.builder.Check
 	input := huh.NewInput().Title(i.title).Description(i.description).Placeholder(i.builder.Placeholder).Password(i.builder.Password)
 	if check != nil {
-//line ../../../src/main/kotlin/tui/Fields.kt:216:13
+		// the validator returns Go's errors.New(message); since P-287 (Q715) a thrown exception would be the returned error too, this keeps the message as written
 		input = input.Validate(func(s string) (result error) {
 //line ../../../src/main/kotlin/tui/Fields.kt:216:36
 			defer rt.Caught(&result)
@@ -484,6 +478,8 @@ func (i *InputItem) Field() huh.Field {
 			return nil
 		})
 	}
+	// Value(&answer.value), P-107
+//line ../../../src/main/kotlin/tui/Fields.kt:221:9
 	return input.Value(&i.answer.Value)
 }
 

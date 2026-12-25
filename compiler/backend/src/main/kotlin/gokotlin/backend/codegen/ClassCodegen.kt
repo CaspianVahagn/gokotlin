@@ -197,6 +197,9 @@ interface ClassHost {
  * body is called like it ([GoNaming.receiver]).
  */
 class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
+    /** The inline functions that some call or `::f` still names (IrToGo): only those need a Go function. */
+    var referencedInline: Set<org.jetbrains.kotlin.ir.symbols.IrSymbol> = emptySet()
+
     private val generics = Generics(host, names)
 
     /** P-419: the ByteArray fields that are a Go `[]byte` (a public property of a class with struct tags). */
@@ -2250,9 +2253,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * P-448 (MQ-007): a generic `inline` member that has no Go function next to its class. Every call of it is inlined (it cannot be referenced or overridden), so the
      * function would only be there for Go callers, and it is left out where Go cannot have it: its body needs the type argument itself (`T::class`, which only a call
      * knows), or the class is one whose generic members are no package functions (an object, an enum, an interface, an open class; [liftedMember]).
+     * P-543: a `private inline fun` whose calls are all inlined has no Go function either, as a top-level one (S2-01): nothing in Go could call it.
      */
     private fun inlineOnly(c: IrClass, f: IrSimpleFunction): Boolean {
-        if (!f.isInline || f.isFakeOverride || f.typeParameters.isEmpty()) return false
+        if (!f.isInline || f.isFakeOverride) return false
+        if (f.visibility == DescriptorVisibilities.PRIVATE && f.symbol !in referencedInline) return true
+        if (f.typeParameters.isEmpty()) return false
         if (!c.isCompanion && (c.kind != ClassKind.CLASS || TypeMapper.isOpenClass(c))) return true
         val own = f.typeParameters.map { it.symbol }.toSet()
         var needed = false
@@ -2469,18 +2475,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 for (cp in captureParams) out += Assign(listOf(Selector(Ident(recv), cp.field)), "=", listOf(Ident(cp.param.name!!)), p)
             } else {
                 val elts = ArrayList<GoExpr>(stores)
-                var n = 0
-                for (s in rest) {
-                    val set = s as? IrSetField ?: break
-                    if (host.fixedZeroStore(set)) { n++; continue } // P-380: no Go, the literal is zeroed
-                    val value = set.value
-                    val simple = value is IrConst || (value is IrGetValue && value.symbol.owner is IrValueParameter && (value.symbol.owner as IrValueParameter).kind == IrParameterKind.Regular)
-                    if (!simple || (set.receiver as? IrGetValue)?.symbol != c.thisReceiver?.symbol) break
-                    val field = names.field(set.symbol.owner.correspondingPropertySymbol?.owner ?: break) ?: break
-                    elts += KeyValue(Ident(field), host.exprInto(value, set.symbol.owner) ?: return@inFunction null, host.pos(set), field = true)
-                    n++
+                // P-542 (PH-024): also a constant behind an initialiser that runs code, where nothing before it can see the field
+                val early = literalStores(c, rest)
+                for (s in early) {
+                    if (host.fixedZeroStore(s)) continue // P-380: no Go, the literal is zeroed
+                    val field = names.field(s.symbol.owner.correspondingPropertySymbol!!.owner)!!
+                    val value = host.exprInto(s.value, s.symbol.owner) ?: return@inFunction null
+                    if (s.value !is IrConst || !isZeroLiteral(value)) elts += KeyValue(Ident(field), value, host.pos(s), field = true)
                 }
-                rest = rest.drop(n)
+                rest = rest.filter { it !in early }
                 literal = Unary("&", CompositeLit(named, elts, p), p)
             }
             // a lazy object sets its instance variable (P-380: also when only the dropped stores of fixed-size tables were left)
@@ -2496,6 +2499,54 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             Block(out, p)
         } ?: return null
         return FuncDecl(null, name, tparams = tps, sig = sig, body = block, pos = p, doc = host.doc(ctor))
+    }
+
+    /**
+     * The stores of [body], the statements of a constructor of [c], that the struct literal makes: a constant or a parameter, whose evaluation has no effect, into a field
+     * that no statement before it reads or writes. A statement that hands `this` on (a call of a member, a lambda that keeps the object) could see any field, so nothing
+     * behind it moves; the same for the statements of a lazy object, which its own initialisers can reach by its name (Q93).
+     */
+    private fun literalStores(c: IrClass, body: List<IrStatement>): Set<IrSetField> {
+        val self = c.thisReceiver?.symbol
+        val out = LinkedHashSet<IrSetField>()
+        val touched = HashSet<IrField>()
+        var escaped = false
+        for (s in body) {
+            if (escaped) break
+            val set = s as? IrSetField
+            val own = set != null && (set.receiver as? IrGetValue)?.symbol == self
+            if (own && set.symbol.owner !in touched && set.symbol.owner.correspondingPropertySymbol?.owner?.let(names::field) != null &&
+                (host.fixedZeroStore(set) || isLiteralValue(set.value))) {
+                out += set
+                touched += set.symbol.owner
+                continue
+            }
+            if (c.kind == ClassKind.OBJECT) break
+            s.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == self) escaped = true }
+                override fun visitFieldAccess(expression: IrFieldAccessExpression) {
+                    if ((expression.receiver as? IrGetValue)?.symbol != self) return super.visitFieldAccess(expression)
+                    touched += expression.symbol.owner
+                    (expression as? IrSetField)?.value?.accept(this, null)
+                }
+                override fun visitCall(expression: IrCall) {
+                    val field = if ((expression.arguments.singleOrNull() as? IrGetValue)?.symbol == self) fieldRead(expression) else null
+                    if (field != null) touched += field else super.visitCall(expression)
+                }
+            }, null)
+        }
+        return out
+    }
+
+    private fun isLiteralValue(e: IrExpression): Boolean = e is IrConst || gokotlin.backend.lower.isConstRead(e) ||
+        ((e as? IrGetValue)?.symbol?.owner as? IrValueParameter)?.kind == IrParameterKind.Regular
+
+    /** Go's zero value as it is written for a constant: `0`, `0.0`, `""`, `false`, `nil`. A field of a new struct has it already. */
+    private fun isZeroLiteral(e: GoExpr): Boolean = when (e) {
+        is BasicLit -> when (e.kind) { LitKind.INT -> e.intValue == 0L; LitKind.FLOAT -> e.value.toDoubleOrNull() == 0.0; LitKind.STRING -> e.value == "\"\""; else -> false }
+        is Ident -> e.name == "nil" || e.name == "false"
+        else -> false
     }
 
     // ------------------------------------------------------------ uses
@@ -2983,9 +3034,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val get = e as? IrCall ?: return false
         val prop = setter.symbol.owner.correspondingPropertySymbol?.owner ?: return false
         if (get.symbol.owner.correspondingPropertySymbol?.owner !== prop || get.symbol.owner === setter.symbol.owner) return false
-        val a = get.arguments[0] as? IrGetValue ?: return false
-        val b = setter.arguments[0] as? IrGetValue ?: return false
-        return a.symbol == b.symbol
+        return gokotlin.backend.lower.samePath(get.arguments[0], setter.arguments[0])
     }
 
     /** `NewX(args)` for the call of a constructor of a user class; null (without a diagnostic) when [c] constructs something else. */
@@ -3114,7 +3163,7 @@ internal fun entryArgumentPure(e: IrExpression, params: Set<org.jetbrains.kotlin
     is org.jetbrains.kotlin.ir.expressions.IrVararg -> e.elements.all { it is IrExpression && entryArgumentPure(it, params, functions) }
     is org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall -> (e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_CAST ||
         e.operator == org.jetbrains.kotlin.ir.expressions.IrTypeOperator.IMPLICIT_INTEGER_COERCION) && entryArgumentPure(e.argument, params, functions)
-    is IrCall -> if (stableEntryRead(e, params) || constValRead(e)) true else {
+    is IrCall -> if (stableEntryRead(e, params) || gokotlin.backend.lower.isConstRead(e)) true else {
         val callee = e.symbol.owner
         val args = e.arguments.all { it == null || entryArgumentPure(it, params, functions) }
         // a division may throw: it keeps its place among the effects
@@ -3128,9 +3177,6 @@ internal fun entryArgumentPure(e: IrExpression, params: Set<org.jetbrains.kotlin
     else -> false
 }
 
-/** P-470: the read of a `const val` (the getter call that keeps the constant's name, P-125): it is a Go constant, it runs no code and reads no state. */
-private fun constValRead(e: IrExpression): Boolean = e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.let { it.isConst && it.getter === e.symbol.owner } == true
-
 /**
  * P-470: true when the argument [i] of the constructor call [call] of an enum stays in the tables: [entryArgumentPure] (with [params], [functions]), and, when it names
  * a `const val`, only when Go sees in each table the constant expression as written: it reads no parameter, and the constructor stores the parameter as it is. Otherwise
@@ -3143,7 +3189,7 @@ internal fun entryArgumentInTable(call: IrFunctionAccessExpression, i: Int, para
     var parameter = false
     a.acceptVoid(object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) {
-            if (element is IrExpression && constValRead(element)) constant = true
+            if (element is IrExpression && gokotlin.backend.lower.isConstRead(element)) constant = true
             if (element is IrGetValue && element.symbol in params) parameter = true
             element.acceptChildren(this, null)
         }

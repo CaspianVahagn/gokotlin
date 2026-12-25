@@ -122,7 +122,7 @@ func main() {
 	}
 //line list_factory_and_range_map.kt:23:5
 	fmt.Println(rt.ToString(result_9))
-//line list_factory_and_range_map.kt:25:17
+	// a bound with an effect is evaluated once, although the size hint and the loop both need it
 	_t1 := Bound()
 //line list_factory_and_range_map.kt:25:26
 	result_10 := make([]int, 0, rt.RangeCap(1, _t1, 1))

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -63,39 +62,28 @@ var Some = func() int {
 //line collection_functions_initializers.kt:6:21
 	_t1 := map[int]struct{}{4: {}}
 //line collection_functions_initializers.kt:6:21
-	var _t2 *int
+	var first *int = nil
 //line collection_functions_initializers.kt:6:21
-loop:
+	for element := range _t1 {
 //line collection_functions_initializers.kt:6:21
-	for {
-//line collection_functions_initializers.kt:6:21
-		for element := range _t1 {
-//line collection_functions_initializers.kt:6:21
-			_t2 = rt.Ptr(element)
-//line collection_functions_initializers.kt:6:21
-			break loop
-		}
+		first = rt.Ptr(element)
 //line collection_functions_initializers.kt:6:21
 		break
 	}
 //line collection_functions_initializers.kt:6:12
-	if _t2 == nil {
+	if first == nil {
 //line collection_functions_initializers.kt:6:38
 		return 0
 	}
 //line collection_functions_initializers.kt:6:12
-	return *_t2
+	return *first
 //line collection_functions_initializers.kt:6:12
 }()
 
 //line collection_functions_initializers.kt:7:1
 var Lazily = rt.NewLazy(func() []int {
 //line collection_functions_initializers.kt:7:29
-	result := []int{}
-//line collection_functions_initializers.kt:7:29
-	_ = result
-//line collection_functions_initializers.kt:7:29
-	result = slices.Grow(result, 3)
+	result := make([]int, 0, 3)
 //line collection_functions_initializers.kt:7:29
 	for element := 1; element <= 3; element++ {
 //line collection_functions_initializers.kt:7:29
@@ -115,8 +103,6 @@ func GetLazily() []int {
 var Sum = func() int {
 //line collection_functions_initializers.kt:8:31
 	total := 0
-//line collection_functions_initializers.kt:8:31
-	_ = total
 //line collection_functions_initializers.kt:8:31
 	for element := 1; element <= 3; element++ {
 //line collection_functions_initializers.kt:8:31
@@ -346,13 +332,11 @@ func main() {
 		}
 	}
 //line collection_functions_initializers.kt:39:13
-	_t4 := best
-//line collection_functions_initializers.kt:39:13
 	total := 0
 //line collection_functions_initializers.kt:39:13
 	for _, it_1 := range _t3 {
 //line collection_functions_initializers.kt:39:13
-		if it_1 < _t4 {
+		if it_1 < best {
 //line collection_functions_initializers.kt:39:13
 			total++
 		}
@@ -360,7 +344,7 @@ func main() {
 //line collection_functions_initializers.kt:39:13
 	total_1 := 0
 //line collection_functions_initializers.kt:39:13
-	for it_2 := 1; it_2 <= _t4; it_2++ {
+	for it_2 := 1; it_2 <= best; it_2++ {
 //line collection_functions_initializers.kt:39:13
 		if it_2 > 1 {
 //line collection_functions_initializers.kt:39:13
@@ -368,12 +352,12 @@ func main() {
 		}
 	}
 //line collection_functions_initializers.kt:39:5
-	fmt.Println(Count(_t3, _t4, total, total_1))
-	_t5 := []int{1, 5, 3}
+	fmt.Println(Count(_t3, best, total, total_1))
+	_t4 := []int{1, 5, 3}
 //line collection_functions_initializers.kt:40:13
 	total_2 := 0
 //line collection_functions_initializers.kt:40:13
-	for _, it_3 := range _t5 {
+	for _, it_3 := range _t4 {
 //line collection_functions_initializers.kt:40:13
 		if it_3 < 4 {
 //line collection_functions_initializers.kt:40:13
@@ -391,5 +375,5 @@ func main() {
 		}
 	}
 //line collection_functions_initializers.kt:40:5
-	fmt.Println(Count(_t5, 4, total_2, total_3))
+	fmt.Println(Count(_t4, 4, total_2, total_3))
 }

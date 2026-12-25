@@ -136,7 +136,7 @@ func main() {
 	b := NewB("b")
 //line reified_cast_primitive_operand.kt:55:5
 	_ = b
-//line reified_cast_primitive_operand.kt:57:5
+	// member forms
 	fmt.Println(rt.StrInt((*int)(nil)))
 	fmt.Println(rt.StrString(rt.Ptr("s")))
 	fmt.Println(rt.StrInt(rt.Ptr(4)))
@@ -173,6 +173,8 @@ func main() {
 //line reified_cast_primitive_operand.kt:65:57
 		return rt.As[*PingA](nil, "PingA")
 	})
+	// top-level forms
+//line reified_cast_primitive_operand.kt:67:5
 	fmt.Println(rt.StrString(rt.Ptr("s")))
 	fmt.Println(rt.StrInt((*int)(nil)))
 	fmt.Println(rt.StrLong((*int64)(nil)))
@@ -200,6 +202,8 @@ func main() {
 //line reified_cast_primitive_operand.kt:82:65
 		return rt.AnyOrNil(rt.AsPtrOrNilCast[int]("x", "kotlin.Int"))
 	})
+	// the result keeps its type: a safe cast to the same type is an `Int?`
+//line reified_cast_primitive_operand.kt:84:5
 	i := rt.Ptr(41)
 	var _t3 int
 //line reified_cast_primitive_operand.kt:85:17
@@ -221,11 +225,11 @@ func main() {
 	}
 //line reified_cast_primitive_operand.kt:87:5
 	fmt.Println(rt.StrInt(_t4))
-//line reified_cast_primitive_operand.kt:89:5
+	// the operand is evaluated once, also when the answer is known
 	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](Next())))
 	fmt.Println(rt.StrString(rt.Ptr(Next())))
 	fmt.Println(Calls)
-//line reified_cast_primitive_operand.kt:93:5
+	// nullable operands: null passes `as?` and `as T?`, `as T` throws
 	n := Boxed(3)
 	none := Boxed(0)
 	fmt.Println(rt.StrInt(n))
@@ -241,12 +245,12 @@ func main() {
 	t := rt.Ptr("q")
 	fmt.Println(rt.StrString(t))
 	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](rt.AnyOrNil(t))))
-//line reified_cast_primitive_operand.kt:105:5
+	// type tests of the same operands
 	fmt.Println(false)
 	fmt.Println(true)
 	fmt.Println(false)
 	fmt.Println(n != nil)
-//line reified_cast_primitive_operand.kt:110:5
+	// the same operators written directly
 	fmt.Println(none != nil)
 	fmt.Println(rt.ToString(rt.AnyOrNil(n)))
 	fmt.Println(t != nil)

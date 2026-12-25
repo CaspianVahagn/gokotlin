@@ -50,7 +50,7 @@ type ListIt[T any] struct {
 //line user_iterable_widening.kt:12:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line user_iterable_widening.kt:12:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line user_iterable_widening.kt:14:14
@@ -409,38 +409,40 @@ func main() {
 //line user_iterable_widening.kt:100:1
 	defer rt.Uncaught()
 	bag := NewBag(&[]*Sq{NewSq(1), NewSq(2)})
-//line user_iterable_widening.kt:103:5
+	// the ticket's two forms
 	fmt.Println(Total(AsShapes(bag)))
 	fmt.Println(Total(ShapesOf(func() *Bag {
 //line user_iterable_widening.kt:104:33
 		return bag
 	})()))
+	// a view, not a copy: an element added later is seen, and every loop asks the class for a new iterator
+//line user_iterable_widening.kt:106:5
 	shapes := AsShapes(bag)
 	bag.Add(NewSq(3))
 	fmt.Println(Total(shapes))
 	fmt.Println(Total(shapes))
-//line user_iterable_widening.kt:111:5
+	// an argument, a local, a reassigned var
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](bag)))
 	var local rt.Iterable[Shape] = rt.WidenIterable[Shape, *Sq](bag)
 	var v rt.Iterable[Shape] = rt.WidenIterable[Shape, *Sq](NewDerived())
 	fmt.Println(Total(v))
 	v = rt.WidenIterable[Shape, *Sq](bag)
 	fmt.Println(Total(v))
-//line user_iterable_widening.kt:118:7
+	// Kotlin smart casts `v` to Bag after the assignment: the cast sees the class behind the view
 	rt.Unview(v).(*Bag).Add(NewSq(4))
 	fmt.Println(Total(v))
 	fmt.Println(Total(local))
-//line user_iterable_widening.kt:122:5
+	// toString and equality stay the class's
 	var seen any = shapes
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.Equals(shapes, bag))
 	fmt.Println(rt.Equals(bag, shapes))
-//line user_iterable_widening.kt:128:5
+	// a type test or cast of the Iterable to the class sees the class (rt.Unview)
 	Inspect(shapes)
 	Inspect(AsShapes(NewBag(&[]*Sq{})))
 	Inspect(rt.WidenIterable[Shape, *Sq](NewDerived()))
-//line user_iterable_widening.kt:132:5
+	// nullable: null stays null
 	fmt.Println(MaybeShapes(nil) == nil)
 	_t1 := MaybeShapes(bag)
 //line user_iterable_widening.kt:133:31
@@ -470,11 +472,13 @@ func main() {
 	}
 //line user_iterable_widening.kt:135:5
 	fmt.Println(rt.StrInt(_t4))
-//line user_iterable_widening.kt:137:5
+	// a parameter of a function type (contravariant)
 	fmt.Println(Consumer(func(it rt.Iterable[Shape]) int {
 //line user_iterable_widening.kt:137:33
 		return Total(it)
 	})(bag))
+	// a generic class, a subclass, an interface of the program
+//line user_iterable_widening.kt:139:5
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](NewBox([]*Sq{NewSq(4)}))))
 	fmt.Println(Total(Generic(NewBox([]*Sq{NewSq(6)}))))
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](NewDerived())))
@@ -483,7 +487,7 @@ func main() {
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](squares)))
 	var base Base = NewDerived()
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](base)))
-//line user_iterable_widening.kt:148:15
+	// element types of other Go types: Int as Any, Int as Int? (a box)
 	_t5 := AnyOf(NewNumbers([]int{7, 8})).Iterator()
 //line user_iterable_widening.kt:148:5
 	for _t5.HasNext() {
@@ -501,9 +505,11 @@ func main() {
 //line user_iterable_widening.kt:149:44
 		fmt.Println(rt.StrInt(x))
 	}
+	// a tuple component
+//line user_iterable_widening.kt:151:5
 	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](PairOf(bag)).First))
 	fmt.Println(Total(rt.MakePair[rt.Iterable[Shape], int](WidenPair(&rt.Pair[*Bag, int]{First: bag, Second: 2})).First))
-//line user_iterable_widening.kt:154:5
+	// a lambda result, an if branch
 	make := func() rt.Iterable[Shape] {
 //line user_iterable_widening.kt:154:44
 		return rt.WidenIterable[Shape, *Sq](bag)
@@ -521,7 +527,7 @@ func main() {
 	}
 //line user_iterable_widening.kt:157:5
 	fmt.Println(Total(chosen))
-//line user_iterable_widening.kt:159:51
+	// lists of a type parameter
 	_t7 := ListsLater(func() []*Sq {
 //line user_iterable_widening.kt:159:46
 		return []*Sq{NewSq(2), NewSq(3)}
@@ -544,20 +550,18 @@ func main() {
 	ms := &[]*Sq{NewSq(7)}
 	fmt.Println(Mutables(ms)[0].Area())
 	fmt.Println(Total(AsIterable([]*Sq{NewSq(3)})))
-	_t8 := Anys([]int{1, 2})
-//line user_iterable_widening.kt:165:32
 	result := []any{}
 //line user_iterable_widening.kt:165:32
-	for _, it := range _t8 {
+	for _, it := range Anys([]int{1, 2}) {
 //line user_iterable_widening.kt:165:41
-		if _, _t9 := it.(int); _t9 {
+		if _, _t8 := it.(int); _t8 {
 //line user_iterable_widening.kt:165:32
 			result = append(result, it)
 		}
 	}
 //line user_iterable_widening.kt:165:5
 	fmt.Println(len(result))
-//line user_iterable_widening.kt:167:5
+	// a list of such classes as a list of Iterables
 	lists := []rt.Iterable[Shape]{rt.WidenIterable[Shape, *Sq](bag), rt.WidenIterable[Shape, *Sq](NewDerived())}
 	total_1 := 0
 //line user_iterable_widening.kt:168:19

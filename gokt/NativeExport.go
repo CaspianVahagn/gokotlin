@@ -137,6 +137,8 @@ func ParseExportGoMod(text string) *ExportGoMod {
 // The `go.mod` of the exported tree (`Export.goMod`): none of the project's `replace` directives (a consumer's go command ignores them anyway).
 func ExportGoModText(module string, project *ExportGoMod, rtVersion string) string {
 	all := []*GoRequire{}
+	// lookups only
+//line ../../../src/main/kotlin/NativeExport.kt:78:5
 	seen := map[string]struct{}{}
 	result := []*GoRequire{}
 //line ../../../src/main/kotlin/NativeExport.kt:79:32
@@ -148,8 +150,6 @@ func ExportGoModText(module string, project *ExportGoMod, rtVersion string) stri
 		}
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:79:15
-	_t1 := NewGoRequire(RT_MODULE, rtVersion, false)
-//line ../../../src/main/kotlin/NativeExport.kt:79:15
 	result_1 := make([]*GoRequire, 0, len(result)+1)
 //line ../../../src/main/kotlin/NativeExport.kt:79:15
 	for _, x := range result {
@@ -157,16 +157,14 @@ func ExportGoModText(module string, project *ExportGoMod, rtVersion string) stri
 		result_1 = append(result_1, x)
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:79:15
-	result_1 = append(result_1, _t1)
-//line ../../../src/main/kotlin/NativeExport.kt:79:15
-	_t2 := result_1
+	result_1 = append(result_1, NewGoRequire(RT_MODULE, rtVersion, false))
 //line ../../../src/main/kotlin/NativeExport.kt:79:5
-	for _, r := range _t2 {
-		_t3 := !rt.HasKey(seen, r.Module)
+	for _, r := range result_1 {
+		_t1 := !rt.HasKey(seen, r.Module)
 //line ../../../src/main/kotlin/NativeExport.kt:80:18
 		seen[r.Module] = struct{}{}
 //line ../../../src/main/kotlin/NativeExport.kt:80:13
-		if _t3 {
+		if _t1 {
 //line ../../../src/main/kotlin/NativeExport.kt:80:37
 			all = append(all, r)
 		}
@@ -183,19 +181,17 @@ func ExportGoModText(module string, project *ExportGoMod, rtVersion string) stri
 	sb.WriteString("\n\n")
 	sb.WriteString("go ")
 //line ../../../src/main/kotlin/NativeExport.kt:85:29
-	_t4 := project.Go
+	var _t2 string
 //line ../../../src/main/kotlin/NativeExport.kt:85:29
-	var _t5 string
-//line ../../../src/main/kotlin/NativeExport.kt:85:29
-	if _t4 == nil {
+	if project.Go == nil {
 //line ../../../src/main/kotlin/NativeExport.kt:85:43
-		_t5 = EXPORT_DEFAULT_GO
+		_t2 = EXPORT_DEFAULT_GO
 	} else {
-//line ../../../src/main/kotlin/NativeExport.kt:85:29
-		_t5 = *_t4
+//line ../../../src/main/kotlin/NativeExport.kt:85:37
+		_t2 = *project.Go
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:85:22
-	sb.WriteString(_t5)
+	sb.WriteString(_t2)
 //line ../../../src/main/kotlin/NativeExport.kt:85:62
 	sb.WriteString("\n\n")
 	sb.WriteString("require (\n")
@@ -220,9 +216,9 @@ func ExportGoModText(module string, project *ExportGoMod, rtVersion string) stri
 		return 0
 	})
 //line ../../../src/main/kotlin/NativeExport.kt:87:19
-	_t6 := result_2
+	_t3 := result_2
 //line ../../../src/main/kotlin/NativeExport.kt:87:5
-	for _, r := range _t6 {
+	for _, r := range _t3 {
 //line ../../../src/main/kotlin/NativeExport.kt:87:46
 		sb.WriteString("\t")
 //line ../../../src/main/kotlin/NativeExport.kt:87:59
@@ -232,17 +228,17 @@ func ExportGoModText(module string, project *ExportGoMod, rtVersion string) stri
 //line ../../../src/main/kotlin/NativeExport.kt:87:88
 		sb.WriteString(r.Version)
 //line ../../../src/main/kotlin/NativeExport.kt:87:113
-		var _t7 string
+		var _t4 string
 //line ../../../src/main/kotlin/NativeExport.kt:87:117
 		if r.Indirect {
 //line ../../../src/main/kotlin/NativeExport.kt:87:129
-			_t7 = " // indirect"
+			_t4 = " // indirect"
 		} else {
 //line ../../../src/main/kotlin/NativeExport.kt:87:149
-			_t7 = ""
+			_t4 = ""
 		}
 //line ../../../src/main/kotlin/NativeExport.kt:87:106
-		sb.WriteString(_t7)
+		sb.WriteString(_t4)
 //line ../../../src/main/kotlin/NativeExport.kt:87:153
 		sb.WriteString("\n")
 	}
@@ -602,14 +598,14 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	})
 //line ../../../src/main/kotlin/NativeExport.kt:204:5
 	tags := BuildTags(nil, project.Config)
-//line ../../../src/main/kotlin/NativeExport.kt:206:9
+	// P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
 	if !PrepareGoMod(project) {
 //line ../../../src/main/kotlin/NativeExport.kt:206:33
 		return 1
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:207:5
 	WriteSourceRoots(project)
-//line ../../../src/main/kotlin/NativeExport.kt:209:5
+	// P-252c: the stubs are bound here as for a build (P-253), so the compiler binds nothing for an export either
 	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
 	stubs := CompileStubs(binder, project)
 //line ../../../src/main/kotlin/NativeExport.kt:210:17
@@ -704,6 +700,8 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		Note("nothing to export: the only package is the program's (the package of fun main is not exported)")
 		return 1
 	}
+	// the Go version: it names `rt` in go.mod and README
+//line ../../../src/main/kotlin/NativeExport.kt:221:33
 	_t5 := response.Toolchain
 //line ../../../src/main/kotlin/NativeExport.kt:221:33
 	var _t6 string
@@ -728,7 +726,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:222:18
 		kotlin = *_t7
 	}
-//line ../../../src/main/kotlin/NativeExport.kt:225:5
+	// go.mod, go.sum
 	goMod := ParseExportGoMod(ReadText(filepath.Join(project.Root, "go.mod")))
 	finalMod := ExportGoModText(project.Module, goMod, toolchain)
 	WriteText(filepath.Join(stage, "go.mod"), finalMod)
@@ -737,6 +735,8 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:229:31
 		WriteBytes(filepath.Join(stage, "go.sum"), rt.Int8s(rt.Must(os.ReadFile(goSum))))
 	}
+	// api.txt reads the types of `rt`: while it is written the module resolves `rt` as the project does (a local replace of a checkout), which the tree never contains
+//line ../../../src/main/kotlin/NativeExport.kt:231:5
 	rtReplace := goMod.RtReplace
 	if rtReplace != nil {
 		var target string
@@ -760,7 +760,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:237:5
 	WriteText(filepath.Join(stage, "go.mod"), finalMod)
-//line ../../../src/main/kotlin/NativeExport.kt:239:5
+	// lookups only; read in sorted order
 	staged := map[string][]int8{}
 	for _, f := range FilesBelow(stage, false) {
 //line ../../../src/main/kotlin/NativeExport.kt:240:41
@@ -784,20 +784,19 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		packagePaths = append(packagePaths, _t8)
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:242:75
-	_t9 := goMod.Go
+	var _t9 string
 //line ../../../src/main/kotlin/NativeExport.kt:242:75
-	var _t10 string
-//line ../../../src/main/kotlin/NativeExport.kt:242:75
-	if _t9 == nil {
+	if goMod.Go == nil {
 //line ../../../src/main/kotlin/NativeExport.kt:242:87
-		_t10 = EXPORT_DEFAULT_GO
+		_t9 = EXPORT_DEFAULT_GO
 	} else {
-//line ../../../src/main/kotlin/NativeExport.kt:242:75
-		_t10 = *_t9
+//line ../../../src/main/kotlin/NativeExport.kt:242:81
+		_t9 = *goMod.Go
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:242:5
-	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(project.Module, toolchain, kotlin, _t10, packagePaths, noLine))
-//line ../../../src/main/kotlin/NativeExport.kt:245:5
+	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(project.Module, toolchain, kotlin, _t9, packagePaths, noLine))
+	// what is in outDir
+	// lookups only
 	existing := map[string][]int8{}
 	for _, f := range FilesBelow(outDir, true) {
 //line ../../../src/main/kotlin/NativeExport.kt:246:41
@@ -861,19 +860,17 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 			goFiles++
 		}
 	}
-//line ../../../src/main/kotlin/NativeExport.kt:276:40
-	_t11 := len(packages)
 //line ../../../src/main/kotlin/NativeExport.kt:276:55
-	var _t12 string
+	var _t10 string
 //line ../../../src/main/kotlin/NativeExport.kt:276:59
 	if len(packages) == 1 {
 //line ../../../src/main/kotlin/NativeExport.kt:276:79
-		_t12 = ""
+		_t10 = ""
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:276:87
-		_t12 = "s"
+		_t10 = "s"
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:276:5
-	fmt.Println("gokt: exported " + strconv.Itoa(_t11) + " package" + _t12 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
+	fmt.Println("gokt: exported " + strconv.Itoa(len(packages)) + " package" + _t10 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
 	return 0
 }

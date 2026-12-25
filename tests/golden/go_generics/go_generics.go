@@ -15,7 +15,7 @@ import (
 func main() {
 //line go_generics.kt:5:1
 	defer rt.Uncaught()
-//line go_generics.kt:7:5
+	// P-19 (Q159): a generic Go function is called with the Go type arguments of the Kotlin ones: `sync.OnceValue[int](f)`, `cmp.Or[string](...)`
 	once := rt.NotNil(sync.OnceValue[int](func() int {
 //line go_generics.kt:7:34
 		return 40 + 2
@@ -25,6 +25,7 @@ func main() {
 	fmt.Println(once())
 	fmt.Println(cmp.Or[string]("", "", "x", "y"))
 	fmt.Println(cmp.Or[int](0, 0))
+	// a generic Go type: the zero value `atomic.Pointer[string]` and its members, `*T` is `String?`
 //line go_generics.kt:14:5
 	p := &atomic.Pointer[string]{}
 	fmt.Println(rt.StrString(p.Load()))

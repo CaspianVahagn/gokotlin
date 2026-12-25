@@ -67,7 +67,7 @@ func main() {
 	}
 //line collection_empty.kt:9:5
 	fmt.Println("[" + joined.String() + "]")
-//line collection_empty.kt:11:18
+	// no element: Kotlin throws NoSuchElementException (S4-08), uncaught here
 	if len(none) == 0 {
 //line collection_empty.kt:11:18
 		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))

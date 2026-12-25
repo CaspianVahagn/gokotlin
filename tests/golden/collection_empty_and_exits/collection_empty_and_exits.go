@@ -91,23 +91,21 @@ func main() {
 	none := map[int]struct{}{}
 	Attempt("first", func() any {
 //line collection_empty_and_exits.kt:44:29
-		var _t1 int
-//line collection_empty_and_exits.kt:44:29
-	loop:
-//line collection_empty_and_exits.kt:44:29
-		for {
-//line collection_empty_and_exits.kt:44:29
-			for element := range none {
-//line collection_empty_and_exits.kt:44:29
-				_t1 = element
-//line collection_empty_and_exits.kt:44:29
-				break loop
-			}
+		if len(none) == 0 {
 //line collection_empty_and_exits.kt:44:29
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
+//line collection_empty_and_exits.kt:44:29
+		var first int
+//line collection_empty_and_exits.kt:44:29
+		for element := range none {
+//line collection_empty_and_exits.kt:44:29
+			first = element
+//line collection_empty_and_exits.kt:44:29
+			break
+		}
 //line collection_empty_and_exits.kt:44:36
-		return _t1
+		return first
 	})
 //line collection_empty_and_exits.kt:45:5
 	Attempt("last", func() any {
@@ -138,23 +136,21 @@ func main() {
 			panic(rt.NewIllegalArgumentException(rt.Ptr("Collection has more than one element."), nil))
 		}
 //line collection_empty_and_exits.kt:46:30
-		var _t1 int
-//line collection_empty_and_exits.kt:46:30
-	loop:
-//line collection_empty_and_exits.kt:46:30
-		for {
-//line collection_empty_and_exits.kt:46:30
-			for element := range none {
-//line collection_empty_and_exits.kt:46:30
-				_t1 = element
-//line collection_empty_and_exits.kt:46:30
-				break loop
-			}
+		if len(none) == 0 {
 //line collection_empty_and_exits.kt:46:30
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
+//line collection_empty_and_exits.kt:46:30
+		var first_1 int
+//line collection_empty_and_exits.kt:46:30
+		for element := range none {
+//line collection_empty_and_exits.kt:46:30
+			first_1 = element
+//line collection_empty_and_exits.kt:46:30
+			break
+		}
 //line collection_empty_and_exits.kt:46:38
-		return _t1
+		return first_1
 	})
 //line collection_empty_and_exits.kt:47:5
 	Attempt("single of two", func() any {
@@ -166,23 +162,21 @@ func main() {
 			panic(rt.NewIllegalArgumentException(rt.Ptr("Collection has more than one element."), nil))
 		}
 //line collection_empty_and_exits.kt:47:44
-		var _t2 int
-//line collection_empty_and_exits.kt:47:44
-	loop:
-//line collection_empty_and_exits.kt:47:44
-		for {
-//line collection_empty_and_exits.kt:47:44
-			for element := range _t1 {
-//line collection_empty_and_exits.kt:47:44
-				_t2 = element
-//line collection_empty_and_exits.kt:47:44
-				break loop
-			}
+		if len(_t1) == 0 {
 //line collection_empty_and_exits.kt:47:44
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
+//line collection_empty_and_exits.kt:47:44
+		var first_2 int
+//line collection_empty_and_exits.kt:47:44
+		for element := range _t1 {
+//line collection_empty_and_exits.kt:47:44
+			first_2 = element
+//line collection_empty_and_exits.kt:47:44
+			break
+		}
 //line collection_empty_and_exits.kt:47:52
-		return _t2
+		return first_2
 	})
 //line collection_empty_and_exits.kt:48:5
 	Attempt("first with a predicate", func() any {
@@ -402,15 +396,13 @@ func main() {
 //line collection_empty_and_exits.kt:57:5
 	Attempt("chunked 0", func() any {
 //line collection_empty_and_exits.kt:57:37
-		_t1 := map[int]struct{}{1: {}}
-//line collection_empty_and_exits.kt:57:37
 		rt.CheckChunkSize(0)
 //line collection_empty_and_exits.kt:57:37
 		result_1 := &[][]int{}
 //line collection_empty_and_exits.kt:57:37
 		chunk := []int{}
 //line collection_empty_and_exits.kt:57:37
-		for element := range _t1 {
+		for element := range map[int]struct{}{1: {}} {
 //line collection_empty_and_exits.kt:57:37
 			chunk = append(chunk, element)
 //line collection_empty_and_exits.kt:57:37
@@ -464,18 +456,11 @@ func main() {
 		return best_3
 	})
 //line collection_empty_and_exits.kt:61:25
-	var _t1 *int
+	var first_3 *int = nil
 //line collection_empty_and_exits.kt:61:25
-loop:
+	for element := range none {
 //line collection_empty_and_exits.kt:61:25
-	for {
-//line collection_empty_and_exits.kt:61:25
-		for element := range none {
-//line collection_empty_and_exits.kt:61:25
-			_t1 = rt.Ptr(element)
-//line collection_empty_and_exits.kt:61:25
-			break loop
-		}
+		first_3 = rt.Ptr(element)
 //line collection_empty_and_exits.kt:61:25
 		break
 	}
@@ -501,11 +486,11 @@ loop:
 		}
 	}
 //line collection_empty_and_exits.kt:61:64
-	var _t2 *int
+	var _t1 *int
 //line collection_empty_and_exits.kt:61:64
 	if found_7 {
 //line collection_empty_and_exits.kt:61:64
-		_t2 = rt.Ptr(best_4)
+		_t1 = rt.Ptr(best_4)
 	}
 //line collection_empty_and_exits.kt:61:82
 	found_8 := false
@@ -528,11 +513,11 @@ loop:
 		}
 	}
 //line collection_empty_and_exits.kt:61:82
-	var _t3 *int
+	var _t2 *int
 //line collection_empty_and_exits.kt:61:82
 	if found_8 {
 //line collection_empty_and_exits.kt:61:82
-		_t3 = rt.Ptr(best_5)
+		_t2 = rt.Ptr(best_5)
 	}
 //line collection_empty_and_exits.kt:61:107
 	found_9 := false
@@ -552,14 +537,14 @@ loop:
 		}
 	}
 //line collection_empty_and_exits.kt:61:107
-	var _t4 *int
+	var _t3 *int
 //line collection_empty_and_exits.kt:61:107
 	if found_9 {
 //line collection_empty_and_exits.kt:61:107
-		_t4 = rt.Ptr(accumulator_1)
+		_t3 = rt.Ptr(accumulator_1)
 	}
 //line collection_empty_and_exits.kt:61:5
-	fmt.Println(rt.ToString([]*int{_t1, last_1, _t2, _t3, _t4}))
+	fmt.Println(rt.ToString([]*int{first_3, last_1, _t1, _t2, _t3}))
 	total := 0.0
 //line collection_empty_and_exits.kt:62:18
 	count := 0
@@ -574,34 +559,34 @@ loop:
 	fmt.Println(math.IsNaN(total / float64(count)))
 //line collection_empty_and_exits.kt:64:5
 	c := NewCountdown(5)
-	var _t5 int
+	var _t4 int
 //line collection_empty_and_exits.kt:65:15
-loop2:
+loop:
 //line collection_empty_and_exits.kt:65:15
 	for {
 //line collection_empty_and_exits.kt:65:15
-		_t6 := c.Iterator()
+		_t5 := c.Iterator()
 //line collection_empty_and_exits.kt:65:15
-		for _t6.HasNext() {
+		for _t5.HasNext() {
 //line collection_empty_and_exits.kt:65:15
-			element := _t6.Next()
+			element := _t5.Next()
 //line collection_empty_and_exits.kt:65:15
-			_t5 = element
+			_t4 = element
 //line collection_empty_and_exits.kt:65:15
-			break loop2
+			break loop
 		}
 //line collection_empty_and_exits.kt:65:15
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line collection_empty_and_exits.kt:65:5
-	fmt.Println(_t5)
+	fmt.Println(_t4)
 	result_2 := []int{}
 //line collection_empty_and_exits.kt:66:15
-	_t7 := c.Iterator()
+	_t6 := c.Iterator()
 //line collection_empty_and_exits.kt:66:15
-	for _t7.HasNext() {
+	for _t6.HasNext() {
 //line collection_empty_and_exits.kt:66:15
-		element := _t7.Next()
+		element := _t6.Next()
 //line collection_empty_and_exits.kt:66:15
 		result_2 = append(result_2, element)
 //line collection_empty_and_exits.kt:66:15
@@ -618,11 +603,11 @@ loop2:
 	fmt.Println(c.Iterator().HasNext())
 	found_10 := false
 //line collection_empty_and_exits.kt:69:15
-	_t8 := c.Iterator()
+	_t7 := c.Iterator()
 //line collection_empty_and_exits.kt:69:15
-	for _t8.HasNext() {
+	for _t7.HasNext() {
 //line collection_empty_and_exits.kt:69:15
-		it := _t8.Next()
+		it := _t7.Next()
 //line collection_empty_and_exits.kt:69:15
 		if it < 4 {
 //line collection_empty_and_exits.kt:69:15
@@ -635,11 +620,11 @@ loop2:
 	fmt.Println(found_10)
 	holds := true
 //line collection_empty_and_exits.kt:70:15
-	_t9 := c.Iterator()
+	_t8 := c.Iterator()
 //line collection_empty_and_exits.kt:70:15
-	for _t9.HasNext() {
+	for _t8.HasNext() {
 //line collection_empty_and_exits.kt:70:15
-		it := _t9.Next()
+		it := _t8.Next()
 //line collection_empty_and_exits.kt:70:15
 		if it <= 4 {
 //line collection_empty_and_exits.kt:70:15
@@ -650,25 +635,25 @@ loop2:
 	}
 //line collection_empty_and_exits.kt:70:5
 	fmt.Println(holds)
-	var _t10 int
+	var _t9 int
 //line collection_empty_and_exits.kt:71:15
-loop3:
+loop2:
 //line collection_empty_and_exits.kt:71:15
 	for {
 //line collection_empty_and_exits.kt:71:15
 		count := 0
 //line collection_empty_and_exits.kt:71:15
-		_t11 := c.Iterator()
+		_t10 := c.Iterator()
 //line collection_empty_and_exits.kt:71:15
-		for _t11.HasNext() {
+		for _t10.HasNext() {
 //line collection_empty_and_exits.kt:71:15
-			element := _t11.Next()
+			element := _t10.Next()
 //line collection_empty_and_exits.kt:71:15
 			if count == 1 {
 //line collection_empty_and_exits.kt:71:15
-				_t10 = element
+				_t9 = element
 //line collection_empty_and_exits.kt:71:15
-				break loop3
+				break loop2
 			}
 //line collection_empty_and_exits.kt:71:15
 			count++
@@ -677,42 +662,42 @@ loop3:
 		panic(rt.NewIndexOutOfBoundsException(rt.Ptr("Collection doesn't contain element at index 1."), nil))
 	}
 //line collection_empty_and_exits.kt:71:5
-	fmt.Println(_t10)
-	var _t12 *int
+	fmt.Println(_t9)
+	var _t11 *int
 //line collection_empty_and_exits.kt:72:15
-loop4:
+loop3:
 //line collection_empty_and_exits.kt:72:15
 	for {
 //line collection_empty_and_exits.kt:72:15
-		_t13 := c.Iterator()
+		_t12 := c.Iterator()
 //line collection_empty_and_exits.kt:72:15
-		for _t13.HasNext() {
+		for _t12.HasNext() {
 //line collection_empty_and_exits.kt:72:15
-			it := _t13.Next()
+			it := _t12.Next()
 //line collection_empty_and_exits.kt:72:15
 			if it == 3 {
 //line collection_empty_and_exits.kt:72:15
-				_t12 = rt.Ptr(it)
+				_t11 = rt.Ptr(it)
 //line collection_empty_and_exits.kt:72:15
-				break loop4
+				break loop3
 			}
 		}
 //line collection_empty_and_exits.kt:72:15
 		break
 	}
 //line collection_empty_and_exits.kt:72:5
-	fmt.Println(rt.StrInt(_t12))
+	fmt.Println(rt.StrInt(_t11))
 	found_11 := -1
 //line collection_empty_and_exits.kt:73:15
 	{
 //line collection_empty_and_exits.kt:73:15
 		index := -1
 //line collection_empty_and_exits.kt:73:15
-		_t14 := c.Iterator()
+		_t13 := c.Iterator()
 //line collection_empty_and_exits.kt:73:15
-		for _t14.HasNext() {
+		for _t13.HasNext() {
 //line collection_empty_and_exits.kt:73:15
-			it_1 := _t14.Next()
+			it_1 := _t13.Next()
 //line collection_empty_and_exits.kt:73:15
 			index++
 //line collection_empty_and_exits.kt:73:15
@@ -728,11 +713,11 @@ loop4:
 	fmt.Println(found_11)
 	found_12 := false
 //line collection_empty_and_exits.kt:74:15
-	_t15 := c.Iterator()
+	_t14 := c.Iterator()
 //line collection_empty_and_exits.kt:74:15
-	for _t15.HasNext() {
+	for _t14.HasNext() {
 //line collection_empty_and_exits.kt:74:15
-		x_1 := _t15.Next()
+		x_1 := _t14.Next()
 //line collection_empty_and_exits.kt:74:15
 		if x_1 == 4 {
 //line collection_empty_and_exits.kt:74:15
@@ -745,11 +730,11 @@ loop4:
 	fmt.Println(found_12)
 	result_4 := []int{}
 //line collection_empty_and_exits.kt:75:15
-	_t16 := c.Iterator()
+	_t15 := c.Iterator()
 //line collection_empty_and_exits.kt:75:15
-	for _t16.HasNext() {
+	for _t15.HasNext() {
 //line collection_empty_and_exits.kt:75:15
-		it := _t16.Next()
+		it := _t15.Next()
 //line collection_empty_and_exits.kt:75:15
 		if it <= 3 {
 //line collection_empty_and_exits.kt:75:15
@@ -760,19 +745,17 @@ loop4:
 	}
 //line collection_empty_and_exits.kt:75:5
 	fmt.Println(rt.ToString(result_4))
-	_t17 := []string{"a", "b"}
-//line collection_empty_and_exits.kt:76:15
 	result_5 := []*rt.Pair[int, string]{}
 //line collection_empty_and_exits.kt:76:15
-	others := rt.SliceIterable[string](_t17).Iterator()
+	others := rt.SliceIterable[string]([]string{"a", "b"}).Iterator()
 //line collection_empty_and_exits.kt:76:15
 	if others.HasNext() {
 //line collection_empty_and_exits.kt:76:15
-		_t18 := c.Iterator()
+		_t16 := c.Iterator()
 //line collection_empty_and_exits.kt:76:15
-		for _t18.HasNext() {
+		for _t16.HasNext() {
 //line collection_empty_and_exits.kt:76:15
-			a_1 := _t18.Next()
+			a_1 := _t16.Next()
 //line collection_empty_and_exits.kt:76:15
 			result_5 = append(result_5, &rt.Pair[int, string]{First: a_1, Second: others.Next()})
 //line collection_empty_and_exits.kt:76:15
@@ -784,15 +767,13 @@ loop4:
 	}
 //line collection_empty_and_exits.kt:76:5
 	fmt.Println(rt.ToString(result_5))
-	_t19 := []int{7, 8}
-//line collection_empty_and_exits.kt:77:26
 	result_6 := []*rt.Pair[int, int]{}
 //line collection_empty_and_exits.kt:77:26
 	others_1 := c.Iterator()
 //line collection_empty_and_exits.kt:77:26
 	if others_1.HasNext() {
 //line collection_empty_and_exits.kt:77:26
-		for _, a_2 := range _t19 {
+		for _, a_2 := range []int{7, 8} {
 //line collection_empty_and_exits.kt:77:26
 			result_6 = append(result_6, &rt.Pair[int, int]{First: a_2, Second: others_1.Next()})
 //line collection_empty_and_exits.kt:77:26
@@ -804,9 +785,9 @@ loop4:
 	}
 //line collection_empty_and_exits.kt:77:5
 	fmt.Println(rt.ToString(result_6))
-	var _t20 rt.IndexedValue[int]
+	var _t17 rt.IndexedValue[int]
 //line collection_empty_and_exits.kt:78:27
-loop5:
+loop4:
 //line collection_empty_and_exits.kt:78:27
 	for {
 //line collection_empty_and_exits.kt:78:27
@@ -814,35 +795,35 @@ loop5:
 //line collection_empty_and_exits.kt:78:27
 			index_1 := -1
 //line collection_empty_and_exits.kt:78:27
-			_t21 := c.Iterator()
+			_t18 := c.Iterator()
 //line collection_empty_and_exits.kt:78:27
-			for _t21.HasNext() {
+			for _t18.HasNext() {
 //line collection_empty_and_exits.kt:78:27
-				value_1 := _t21.Next()
+				value_1 := _t18.Next()
 //line collection_empty_and_exits.kt:78:27
 				index_1++
 //line collection_empty_and_exits.kt:78:27
 				element := rt.IndexedValue[int]{Index: index_1, Value: value_1}
 //line collection_empty_and_exits.kt:78:27
-				_t20 = element
+				_t17 = element
 //line collection_empty_and_exits.kt:78:27
-				break loop5
+				break loop4
 			}
 		}
 //line collection_empty_and_exits.kt:78:27
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line collection_empty_and_exits.kt:78:5
-	fmt.Println(_t20)
+	fmt.Println(_t17)
 	result_7 := []int{}
 //line collection_empty_and_exits.kt:79:15
 	left := 3
 //line collection_empty_and_exits.kt:79:15
-	_t22 := c.Iterator()
+	_t19 := c.Iterator()
 //line collection_empty_and_exits.kt:79:15
-	for _t22.HasNext() {
+	for _t19.HasNext() {
 //line collection_empty_and_exits.kt:79:15
-		element := _t22.Next()
+		element := _t19.Next()
 //line collection_empty_and_exits.kt:79:15
 		if left > 0 {
 //line collection_empty_and_exits.kt:79:15
@@ -857,45 +838,45 @@ loop5:
 //line collection_empty_and_exits.kt:81:34
 	accumulator_2 := 0
 //line collection_empty_and_exits.kt:81:14
-	_t23 := Bound(1)
+	_t20 := Bound(1)
 //line collection_empty_and_exits.kt:81:24
-	_t24 := Bound(3)
+	_t21 := Bound(3)
 //line collection_empty_and_exits.kt:81:34
-	for x := _t23; x <= _t24; x++ {
+	for x := _t20; x <= _t21; x++ {
 //line collection_empty_and_exits.kt:81:34
 		accumulator_2 = accumulator_2*10 + x
 	}
 //line collection_empty_and_exits.kt:81:5
 	fmt.Println(accumulator_2)
-	_t25 := Bound(1)
+	_t22 := Bound(1)
 //line collection_empty_and_exits.kt:82:24
-	_t26 := Bound(9)
+	_t23 := Bound(9)
 //line collection_empty_and_exits.kt:82:41
-	if _t25 > _t26 {
+	if _t22 > _t23 {
 //line collection_empty_and_exits.kt:82:41
-		panic(rt.NewNoSuchElementException(rt.Ptr("Progression "+strconv.Itoa(_t25)+".."+strconv.Itoa(rt.ProgressionLast(_t25, _t26, 4))+" step 4 is empty."), nil))
+		panic(rt.NewNoSuchElementException(rt.Ptr("Progression "+strconv.Itoa(_t22)+".."+strconv.Itoa(rt.ProgressionLast(_t22, _t23, 4))+" step 4 is empty."), nil))
 	}
 //line collection_empty_and_exits.kt:82:5
-	fmt.Println(rt.ProgressionLast(_t25, _t26, 4))
-	_t27 := Bound(3)
+	fmt.Println(rt.ProgressionLast(_t22, _t23, 4))
+	_t24 := Bound(3)
 //line collection_empty_and_exits.kt:83:30
-	_t28 := Bound(1)
+	_t25 := Bound(1)
 //line collection_empty_and_exits.kt:83:40
-	result_8 := make([]int, 0, rt.RangeCap(_t27, _t28, -1))
+	result_8 := make([]int, 0, rt.RangeCap(_t24, _t25, -1))
 //line collection_empty_and_exits.kt:83:40
-	for element := _t27; element >= _t28; element-- {
+	for element := _t24; element >= _t25; element-- {
 //line collection_empty_and_exits.kt:83:40
 		result_8 = append(result_8, element)
 	}
 //line collection_empty_and_exits.kt:83:5
 	fmt.Println(rt.ToString(result_8))
-	_t29 := Bound(1)
+	_t26 := Bound(1)
 //line collection_empty_and_exits.kt:84:35
-	_t30 := Bound(3)
+	_t27 := Bound(3)
 //line collection_empty_and_exits.kt:84:13
-	_t31 := Bound(2)
+	_t28 := Bound(2)
 //line collection_empty_and_exits.kt:84:5
-	fmt.Println(_t31 >= _t29 && _t31 <= _t30)
+	fmt.Println(_t28 >= _t26 && _t28 <= _t27)
 //line collection_empty_and_exits.kt:86:5
 	fmt.Println(FirstBig(map[int]struct{}{1: {}, 2: {}}))
 	fmt.Println(Set_partition(map[int]struct{}{1: {}, 2: {}}, 3))

@@ -39,6 +39,7 @@ func main() {
 	fmt.Println(rt.EqVal(n, Next()))
 	fmt.Println(rt.EqVal(n, Next()))
 	fmt.Println(!rt.EqVal(n, Next()))
+	// the right operand is read after the left one has run
 //line eq_computed_nullable.kt:26:5
 	limit := rt.Ptr(5)
 	bump := func() int {

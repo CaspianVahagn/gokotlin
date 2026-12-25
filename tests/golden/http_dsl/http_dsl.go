@@ -119,24 +119,20 @@ func Routing() *http.ServeMux {
 //line http_dsl.kt:35:5
 	mux.HandleFunc("GET /json", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:35:30
-		_t1 := NewItem(7, "pen")
-//line http_dsl.kt:35:30
 		w.Header().Set("Content-Type", "application/json")
 //line http_dsl.kt:35:30
 		w.WriteHeader(200)
 //line http_dsl.kt:35:30
-		rt.Check(json.NewEncoder(w).Encode(_t1))
+		rt.Check(json.NewEncoder(w).Encode(NewItem(7, "pen")))
 	})
 //line http_dsl.kt:36:5
 	mux.HandleFunc("GET /json/list", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:36:35
-		_t1 := []int{1, 2, 3}
-//line http_dsl.kt:36:35
 		w.Header().Set("Content-Type", "application/json")
 //line http_dsl.kt:36:35
 		w.WriteHeader(200)
 //line http_dsl.kt:36:35
-		rt.Check(json.NewEncoder(w).Encode(_t1))
+		rt.Check(json.NewEncoder(w).Encode([]int{1, 2, 3}))
 	})
 //line http_dsl.kt:37:21
 	mux_1 := http.NewServeMux()

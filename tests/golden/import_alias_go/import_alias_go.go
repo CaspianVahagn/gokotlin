@@ -25,6 +25,7 @@ func main() {
 	back := rt.NonNil(rt.Must(gzip.NewReader(bytes.NewBufferString(buf.String()))), "gzip.NewReader")
 	plain := rt.Int8s(rt.Must(io.ReadAll(back)))
 	fmt.Println(rt.DecodeToString(plain))
+	// a package that is named nowhere in the imports: bound through the qualified name alone
 //line import_alias_go.kt:19:5
 	fmt.Println(strings.ToUpper("qualified"))
 	fmt.Println(filepath.Base("/a/b/c.txt"))

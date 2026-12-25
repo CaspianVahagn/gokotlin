@@ -252,19 +252,17 @@ func Tests[T any](t T) string {
 //line type_param_nonscalar_box_into_iface.kt:53:17
 		w = "other"
 	}
-	_t1 := strconv.FormatBool(rt.Is[Ids](rt.Erase(t))) + " " + w + " "
-//line type_param_nonscalar_box_into_iface.kt:55:47
-	var _t2 any
+	var _t1 any
 //line type_param_nonscalar_box_into_iface.kt:55:51
 	if !rt.IsNil(t) {
 //line type_param_nonscalar_box_into_iface.kt:55:73
-		_t2 = rt.As[Ids](rt.Erase(t), "Ids").Xs()
+		_t1 = rt.As[Ids](rt.Erase(t), "Ids").Xs()
 	} else {
 //line type_param_nonscalar_box_into_iface.kt:55:81
-		_t2 = "-"
+		_t1 = "-"
 	}
 //line type_param_nonscalar_box_into_iface.kt:55:5
-	return _t1 + rt.ToString(_t2)
+	return strconv.FormatBool(rt.Is[Ids](rt.Erase(t))) + " " + w + " " + rt.ToString(_t1)
 }
 
 //line type_param_nonscalar_box_into_iface.kt:58:1

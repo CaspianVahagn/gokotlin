@@ -173,15 +173,14 @@ func main() {
 	}
 //line nullable_collections.kt:50:5
 	fmt.Println(rt.StrInt(_t7))
+	// an empty collection is not null
 //line nullable_collections.kt:53:5
 	empty := []int{}
 	fmt.Println(empty == nil)
 	fmt.Println(rt.ToStringNull(empty))
-	_t8 := []int{1, 2}
-//line nullable_collections.kt:56:45
 	result := []int{}
 //line nullable_collections.kt:56:45
-	for _, it := range _t8 {
+	for _, it := range []int{1, 2} {
 //line nullable_collections.kt:56:45
 		if it > 5 {
 //line nullable_collections.kt:56:45
@@ -203,14 +202,14 @@ func main() {
 	fmt.Println(rt.ToStringNull(m))
 	var noMap map[string]int = nil
 	fmt.Println("map: " + rt.ToStringNull(noMap))
-	var _t9 *int
+	var _t8 *int
 //line nullable_collections.kt:70:20
 	if noMap != nil {
 //line nullable_collections.kt:70:20
-		_t9 = rt.Ptr(len(noMap))
+		_t8 = rt.Ptr(len(noMap))
 	}
 //line nullable_collections.kt:70:5
-	fmt.Println(rt.StrInt(_t9))
+	fmt.Println(rt.StrInt(_t8))
 //line nullable_collections.kt:72:5
 	fmt.Println(Labels(map[string]struct{}{"x": {}, "y": {}}))
 	fmt.Println(Labels(nil))
@@ -241,50 +240,50 @@ func main() {
 	fmt.Println(rt.ToStringNull(o.Tags))
 	fmt.Println(rt.ToStringNull(o.Notes))
 	o.Notes = &[]string{"n"}
-	_t10 := o.Notes
+	_t9 := o.Notes
 //line nullable_collections.kt:92:14
-	if _t10 != nil {
+	if _t9 != nil {
 //line nullable_collections.kt:92:5
-		_t11 := _t10
+		_t10 := _t9
 //line nullable_collections.kt:92:14
-		*_t11 = append(*_t11, "m")
+		*_t10 = append(*_t10, "m")
 	}
 //line nullable_collections.kt:93:5
 	fmt.Println(rt.ToStringNull(o.Notes))
-	_t12 := NewOrder(2, nil, nil).Tags
+	_t11 := NewOrder(2, nil, nil).Tags
 //line nullable_collections.kt:94:34
-	var _t13 *int
+	var _t12 *int
 //line nullable_collections.kt:94:34
-	if _t12 != nil {
+	if _t11 != nil {
 //line nullable_collections.kt:94:34
-		_t13 = rt.Ptr(len(_t12))
+		_t12 = rt.Ptr(len(_t11))
 	}
 //line nullable_collections.kt:94:5
-	fmt.Println(rt.StrInt(_t13))
+	fmt.Println(rt.StrInt(_t12))
 //line nullable_collections.kt:96:5
 	byKey := map[string][]int{"k": []int{1, 2}}
 	fmt.Println(rt.ToStringNull(byKey["k"]))
 	fmt.Println(rt.ToStringNull(byKey["z"]))
-	_t14 := byKey["z"]
+	_t13 := byKey["z"]
 //line nullable_collections.kt:99:25
-	var _t15 *int
+	var _t14 *int
 //line nullable_collections.kt:99:25
-	if _t14 != nil {
+	if _t13 != nil {
 //line nullable_collections.kt:99:25
-		_t15 = rt.Ptr(len(_t14))
+		_t14 = rt.Ptr(len(_t13))
 	}
 //line nullable_collections.kt:99:13
-	var _t16 int
+	var _t15 int
 //line nullable_collections.kt:99:13
-	if _t15 == nil {
+	if _t14 == nil {
 //line nullable_collections.kt:99:33
-		_t16 = 0
+		_t15 = 0
 	} else {
 //line nullable_collections.kt:99:13
-		_t16 = *_t15
+		_t15 = *_t14
 	}
 //line nullable_collections.kt:99:5
-	fmt.Println(_t16)
+	fmt.Println(_t15)
 	lists := [][]int{[]int{1}, nil}
 	fmt.Println(rt.ToString(lists))
 	fmt.Println(len(lists))

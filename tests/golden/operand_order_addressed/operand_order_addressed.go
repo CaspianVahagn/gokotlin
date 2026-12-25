@@ -155,7 +155,6 @@ func NewConfig() *Config {
 //line operand_order_addressed.kt:63:1
 	c := &Config{}
 	c.Level = slog.LevelInfo
-	c.Reads = 0
 //line operand_order_addressed.kt:63:1
 	return c
 }

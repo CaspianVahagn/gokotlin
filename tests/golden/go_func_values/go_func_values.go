@@ -16,7 +16,7 @@ import (
 func main() {
 //line go_func_values.kt:5:1
 	defer rt.Uncaught()
-//line go_func_values.kt:7:5
+	// `func() (int, string)`: the lambda returns the Pair, `both()` returns the values as a Pair again
 	both := rt.NotNil(func(f func() (int, string)) func() *rt.Pair[int, string] {
 //line go_func_values.kt:7:16
 		if f == nil {
@@ -48,6 +48,7 @@ func main() {
 //line go_func_values.kt:8:13
 	s := _t1.Second
 	fmt.Println(strconv.Itoa(n) + " " + s)
+	// `repl func([]byte) []byte`
 //line go_func_values.kt:12:5
 	re := regexp.MustCompile("[a-z]+")
 	out := rt.Int8s(re.ReplaceAllFunc([]byte("ab 12 cd"), func(p0 []byte) []byte {

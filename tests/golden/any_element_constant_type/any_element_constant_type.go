@@ -247,7 +247,7 @@ func Generics() string {
 	h.Put(float32(2.5))
 	xs := []any{}
 	xs = append(xs, BIG)
-//line any_element_constant_type.kt:99:5
+	// a typed value is already typed and stays as it is
 	var l int64 = 8
 	xs = append(xs, l)
 	xs = append(xs, l+1)

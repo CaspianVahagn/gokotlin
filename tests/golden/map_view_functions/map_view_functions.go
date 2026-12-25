@@ -513,8 +513,6 @@ loop:
 	}
 //line map_view_functions.kt:36:5
 	fmt.Println(strconv.Itoa(_t11) + " " + strconv.Itoa(_t13))
-	_t14 := []int{1, 2}
-//line map_view_functions.kt:37:13
 	result_5 := map[int]int{}
 //line map_view_functions.kt:37:13
 	for key, value := range m {
@@ -522,25 +520,19 @@ loop:
 		result_5[key] = value
 	}
 //line map_view_functions.kt:37:13
-	for _, key_1 := range _t14 {
+	for _, key_1 := range []int{1, 2} {
 //line map_view_functions.kt:37:13
 		delete(result_5, key_1)
 	}
 //line map_view_functions.kt:37:5
 	fmt.Println(rt.ToString(result_5))
-	var _t15 *int
+	var _t14 *int
 //line map_view_functions.kt:38:15
 loop2:
 //line map_view_functions.kt:38:15
 	for {
 //line map_view_functions.kt:38:15
-		for key, value := range m {
-//line map_view_functions.kt:38:15
-			_t16 := rt.Entry[int, int]{Key: key, Value: value}
-//line map_view_functions.kt:38:39
-			k_2 := _t16.Key
-//line map_view_functions.kt:38:42
-			v_2 := _t16.Value
+		for k_2, v_2 := range m {
 //line map_view_functions.kt:38:15
 			var result *int
 //line map_view_functions.kt:38:52
@@ -551,7 +543,7 @@ loop2:
 //line map_view_functions.kt:38:15
 			if result != nil {
 //line map_view_functions.kt:38:15
-				_t15 = result
+				_t14 = result
 //line map_view_functions.kt:38:15
 				break loop2
 			}
@@ -560,44 +552,53 @@ loop2:
 		break
 	}
 //line map_view_functions.kt:38:5
-	fmt.Println(rt.StrInt(_t15))
-	_t17 := Load()
+	fmt.Println(rt.StrInt(_t14))
+	_t15 := Load()
 //line map_view_functions.kt:39:25
-	var _t18 string
-//line map_view_functions.kt:39:25
-loop3:
-//line map_view_functions.kt:39:25
-	for {
-//line map_view_functions.kt:39:25
-		for element := range _t17 {
-//line map_view_functions.kt:39:25
-			_t18 = element
-//line map_view_functions.kt:39:25
-			break loop3
-		}
+	if len(_t15) == 0 {
 //line map_view_functions.kt:39:25
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
+//line map_view_functions.kt:39:25
+	var first string
+//line map_view_functions.kt:39:25
+	for element := range _t15 {
+//line map_view_functions.kt:39:25
+		first = element
+//line map_view_functions.kt:39:25
+		break
+	}
 //line map_view_functions.kt:39:5
-	fmt.Println(_t18)
+	fmt.Println(first)
 	fmt.Println(rt.ToString(append([]int{}, rt.Values(Load())...)))
-	_t19 := rt.Entries(Load())
+	_t16 := Load()
 //line map_view_functions.kt:41:28
-	if len(_t19) == 0 {
+	if len(_t16) > 1 {
 //line map_view_functions.kt:41:28
-		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+		panic(rt.NewIllegalArgumentException(rt.Ptr("Collection has more than one element."), nil))
 	}
 //line map_view_functions.kt:41:28
-	if len(_t19) > 1 {
+	if len(_t16) == 0 {
 //line map_view_functions.kt:41:28
-		panic(rt.NewIllegalArgumentException(rt.Ptr("List has more than one element."), nil))
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
+//line map_view_functions.kt:41:28
+	var first_1 rt.Entry[string, int]
+//line map_view_functions.kt:41:28
+	for key_9, value_8 := range _t16 {
+//line map_view_functions.kt:41:28
+		element := rt.Entry[string, int]{Key: key_9, Value: value_8}
+//line map_view_functions.kt:41:28
+		first_1 = element
+//line map_view_functions.kt:41:28
+		break
 	}
 //line map_view_functions.kt:41:5
-	fmt.Println(_t19[0])
+	fmt.Println(first_1)
 	grown := map[int]int{1: 2}
-	_t20 := &rt.Pair[int, int]{First: 3, Second: 4}
+	_t17 := &rt.Pair[int, int]{First: 3, Second: 4}
 //line map_view_functions.kt:43:5
-	grown[_t20.First] = _t20.Second
+	grown[_t17.First] = _t17.Second
 	for key, value := range map[int]int{5: 6} {
 //line map_view_functions.kt:44:11
 		grown[key] = value
@@ -610,19 +611,19 @@ loop3:
 //line map_view_functions.kt:46:27
 	result_6 := make([]int, 0, len(grown))
 //line map_view_functions.kt:46:27
-	for key_9, value_8 := range grown {
+	for key_10, value_9 := range grown {
 //line map_view_functions.kt:46:27
-		result_6 = append(result_6, key_9+value_8)
+		result_6 = append(result_6, key_10+value_9)
 	}
 //line map_view_functions.kt:46:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(result_6)))
 	later := make([]func() int, 0, len(grown))
 //line map_view_functions.kt:47:31
-	for key_10 := range grown {
+	for key_11 := range grown {
 //line map_view_functions.kt:47:31
 		later = append(later, func() int {
 //line map_view_functions.kt:47:49
-			return key_10
+			return key_11
 		})
 	}
 //line map_view_functions.kt:48:19
@@ -650,37 +651,35 @@ loop3:
 //line map_view_functions.kt:54:5
 	bag := NewBag(map[string]int{"x": 1, "y": 2, "z": 3})
 	fmt.Println(strconv.Itoa(bag.Total()) + " " + rt.ToString(bag.Several()) + " " + rt.StrString(bag.Top()))
-	_t21 := ColorEntries
+	_t18 := ColorEntries
 //line map_view_functions.kt:56:27
-	if len(_t21) == 0 {
+	if len(_t18) == 0 {
 //line map_view_functions.kt:56:27
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line map_view_functions.kt:56:27
-	best_6 := _t21[0]
+	best_6 := _t18[0]
 //line map_view_functions.kt:56:27
 	bestKey_3 := best_6.Weight()
 //line map_view_functions.kt:56:27
-	_t22 := len(_t21)
+	_t19 := len(_t18)
 //line map_view_functions.kt:56:27
-	for i := 1; i < _t22; i++ {
+	for i := 1; i < _t19; i++ {
 //line map_view_functions.kt:56:27
-		key := _t21[i].Weight()
+		key := _t18[i].Weight()
 //line map_view_functions.kt:56:27
 		if key > bestKey_3 {
 //line map_view_functions.kt:56:27
-			best_6 = _t21[i]
+			best_6 = _t18[i]
 //line map_view_functions.kt:56:27
 			bestKey_3 = key
 		}
 	}
 //line map_view_functions.kt:56:5
 	fmt.Println(best_6)
-	_t23 := ColorEntries
-//line map_view_functions.kt:57:27
 	result_9 := []Color{}
 //line map_view_functions.kt:57:27
-	for _, it := range _t23 {
+	for _, it := range ColorEntries {
 //line map_view_functions.kt:57:27
 		if it.Weight() > 1 {
 //line map_view_functions.kt:57:27

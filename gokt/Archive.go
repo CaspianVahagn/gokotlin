@@ -44,6 +44,7 @@ func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 		rt.Must(io.Copy(out, src))
 //line ../../../src/main/kotlin/Archive.kt:33:5
 	}()
+	// the header's permission bits, whatever the umask took off the create
 //line ../../../src/main/kotlin/Archive.kt:38:5
 	rt.Check(os.Chmod(target, mode))
 }

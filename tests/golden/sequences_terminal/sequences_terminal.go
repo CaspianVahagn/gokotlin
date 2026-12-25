@@ -670,6 +670,7 @@ loop15:
 	}
 //line sequences_terminal.kt:49:5
 	fmt.Println()
+	// objects, strings and nullable results
 //line sequences_terminal.kt:52:5
 	items := slices.Values([]*Item{NewItem("pen", 3), NewItem("book", 12), NewItem("lamp", 30)})
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(items, func(it *Item) string {
@@ -779,6 +780,7 @@ loop17:
 	}
 //line sequences_terminal.kt:60:5
 	fmt.Println(rt.ToString(result_2))
+	// failures are Kotlin's exceptions
 //line sequences_terminal.kt:63:5
 	func() {
 //line sequences_terminal.kt:63:5

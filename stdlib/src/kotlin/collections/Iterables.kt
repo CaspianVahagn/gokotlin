@@ -133,6 +133,19 @@ public inline fun <T> Iterable<T>.first(): T {
     panicEmptyCollection("Collection is empty.")
 }
 
+/** The first element of a set, of a view of a map or of a value of the type `Collection` (P-543): tested for being empty first, so the loop has one way out. */
+public inline fun <T> Collection<T>.first(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var first: T
+    for (element in this) {
+        first = element
+        break
+    }
+    return first
+}
+
 /** The first element for which [predicate] holds; the scan stops there. Fails when there is none. */
 public inline fun <T> Iterable<T>.first(predicate: (T) -> Boolean): T {
     for (element in this) {
@@ -144,10 +157,12 @@ public inline fun <T> Iterable<T>.first(predicate: (T) -> Boolean): T {
 }
 
 public inline fun <T> Iterable<T>.firstOrNull(): T? {
+    var first: T? = null
     for (element in this) {
-        return element
+        first = element
+        break
     }
-    return null
+    return first
 }
 
 /** The first element for which [predicate] holds, or `null`; the scan stops there. */
@@ -1357,28 +1372,68 @@ public inline fun <T> Iterable<T>.sortedWith(comparator: Comparator<in T>): List
 }
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T> = toList().sortedBy(selector)
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x < y) -1 else if (x > y) 1 else 0
+    }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K?): List<T> = toList().sortedBy(selector)
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedBy(crossinline selector: (T) -> K?): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> compareValues(selector(a), selector(b)) }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Double): List<T> = toList().sortedBy(selector)
+public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Double): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Float): List<T> = toList().sortedBy(selector)
+public inline fun <T> Iterable<T>.sortedBy(crossinline selector: (T) -> Float): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> selector(a).compareTo(selector(b)) }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> = toList().sortedByDescending(selector)
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x > y) -1 else if (x < y) 1 else 0
+    }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> = toList().sortedByDescending(selector)
+public inline fun <T, K : Comparable<K>> Iterable<T>.sortedByDescending(crossinline selector: (T) -> K?): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> compareValues(selector(b), selector(a)) }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> = toList().sortedByDescending(selector)
+public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Double): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
+    return result
+}
 
 @OverloadResolutionByLambdaReturnType
-public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> = toList().sortedByDescending(selector)
+public inline fun <T> Iterable<T>.sortedByDescending(crossinline selector: (T) -> Float): List<T> {
+    val result = toList()
+    result.sortStableInPlace { a, b -> selector(b).compareTo(selector(a)) }
+    return result
+}
 
 // ------------------------------------------------------------ with other elements
 

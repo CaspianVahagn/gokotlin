@@ -30,7 +30,7 @@ func Show(r lib.Result) string {
 func main() {
 //line App.kt:30:1
 	defer rt.Uncaught()
-//line App.kt:32:5
+	// the P-230 helper of a default that calls a private inline function (P-390)
 	fmt.Println(lib.Tagged("a", lib.TaggedDefaultTag("a")))
 	fmt.Println(lib.TokenOf("t", lib.TokenCompanion_ofDefaultT("t")).V + " " + lib.NewToken(3).V)
 	fmt.Println(lib.Origin(lib.NewPair2(0, 0)) + lib.Origin(lib.NewPair2(1, 2)))

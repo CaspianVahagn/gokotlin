@@ -50,7 +50,7 @@ type ListIt[T any] struct {
 //line user_iterable_interfaces.kt:13:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line user_iterable_interfaces.kt:13:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line user_iterable_interfaces.kt:15:14
@@ -271,7 +271,7 @@ type Cur struct {
 //line user_iterable_interfaces.kt:69:10
 func NewCur(items []*Sq) *Cur {
 //line user_iterable_interfaces.kt:69:10
-	return &Cur{items: items, at: 0}
+	return &Cur{items: items}
 }
 
 //line user_iterable_interfaces.kt:71:14
@@ -414,7 +414,7 @@ func main() {
 //line user_iterable_interfaces.kt:105:1
 	defer rt.Uncaught()
 	var squares Squares = NewSqBag([]*Sq{NewSq(1), NewSq(2)})
-//line user_iterable_interfaces.kt:108:15
+	// the ticket's forms: a for loop, an Iterable of the same elements, an Iterable of a wider element type
 	_t1 := squares.Iterator()
 //line user_iterable_interfaces.kt:108:5
 	for _t1.HasNext() {
@@ -437,7 +437,7 @@ func main() {
 	fmt.Println(Total(FromSquares(squares)))
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](squares)))
 	fmt.Println(squares.Iterator().HasNext())
-//line user_iterable_interfaces.kt:115:5
+	// nullable, a function result, a generic function
 	fmt.Println(MaybeSquares(nil) == nil)
 	_t3 := MaybeSquares(squares)
 //line user_iterable_interfaces.kt:116:36
@@ -455,7 +455,7 @@ func main() {
 	})()))
 //line user_iterable_interfaces.kt:118:5
 	fmt.Println(Total(Generic_2[*Sq](NewGenBag([]*Sq{NewSq(3)}))))
-//line user_iterable_interfaces.kt:120:5
+	// the other interfaces
 	var more MoreSquares = NewMore([]*Sq{NewSq(8)})
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](more)))
 	fmt.Println(more.Count())
@@ -494,7 +494,7 @@ func main() {
 //line user_iterable_interfaces.kt:132:5
 	var pile Pile = NewOnePile(NewSq(4))
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](pile)))
-//line user_iterable_interfaces.kt:135:5
+	// an Iterator interface
 	var c Cursor = NewCur([]*Sq{NewSq(3)})
 	fmt.Println(c.Position())
 	for c.HasNext() {
@@ -505,7 +505,7 @@ func main() {
 	fmt.Println(c.Position())
 	it2 := NewCur([]*Sq{NewSq(4)})
 	fmt.Println(it2.Next().String())
-//line user_iterable_interfaces.kt:142:5
+	// an abstract class
 	var sh Shapes = NewTwo()
 	fmt.Println(rt.ToString(sh.First()))
 	fmt.Println(Total(sh))
@@ -517,6 +517,8 @@ func main() {
 //line user_iterable_interfaces.kt:145:19
 		fmt.Println(rt.ToString(x))
 	}
+	// type tests see the object behind the view
+//line user_iterable_interfaces.kt:147:5
 	var any_ any = squares
 	_, _t9 := any_.(Squares)
 //line user_iterable_interfaces.kt:148:5

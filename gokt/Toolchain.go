@@ -247,16 +247,14 @@ func EnsureJdk(s *Settings, tui_ *tui.Tui, env *JdkEnv) *JdkChoice {
 // Downloads Temurin 25 into `~/.gokt/jdk/temurin-25` (ADR-0033 #3). The archive URL is the one the Adoptium API redirects to (GitHub release asset), or GOKT_JDK_URL;
 // the SHA-256 comes from `<archive url>.sha256.txt`, which Temurin publishes next to every archive, and is checked before the archive is unpacked.
 func DownloadJdk(s *Settings) *JdkChoice {
-	_t1 := s.JdkUrl
-//line ../../../src/main/kotlin/Toolchain.kt:87:5
 	var url string
 //line ../../../src/main/kotlin/Toolchain.kt:87:15
-	if _t1 == nil {
+	if s.JdkUrl == nil {
 //line ../../../src/main/kotlin/Toolchain.kt:87:27
 		url = LatestJdkUrl()
 	} else {
-//line ../../../src/main/kotlin/Toolchain.kt:87:15
-		url = *_t1
+//line ../../../src/main/kotlin/Toolchain.kt:87:17
+		url = *s.JdkUrl
 	}
 //line ../../../src/main/kotlin/Toolchain.kt:88:5
 	sums := strings.Fields(FetchText(url + ".sha256.txt"))
@@ -276,17 +274,17 @@ func DownloadJdk(s *Settings) *JdkChoice {
 //line ../../../src/main/kotlin/Toolchain.kt:93:5
 		}()
 		zip := strings.HasSuffix(url, ".zip")
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/Toolchain.kt:95:38
 		if zip {
 //line ../../../src/main/kotlin/Toolchain.kt:95:43
-			_t2 = "jdk.zip"
+			_t1 = "jdk.zip"
 		} else {
 //line ../../../src/main/kotlin/Toolchain.kt:95:58
-			_t2 = "jdk.tar.gz"
+			_t1 = "jdk.tar.gz"
 		}
 //line ../../../src/main/kotlin/Toolchain.kt:95:9
-		archive := filepath.Join(work, _t2)
+		archive := filepath.Join(work, _t1)
 		Note("downloading Temurin JDK " + strconv.Itoa(REQUIRED_JAVA))
 		Download(url, archive, rt.Ptr(sums[0]), "Temurin JDK "+strconv.Itoa(REQUIRED_JAVA))
 		unpacked := filepath.Join(work, "unpacked")
@@ -611,7 +609,8 @@ func EnsureCompiler(s *Settings, version string) string {
 		EnsureDir(part)
 		entries := ParseManifest(FetchManifest(s, version, part))
 		Note("fetching the compiler " + version + ": " + strconv.Itoa(len(entries)) + " jars")
-//line ../../../src/main/kotlin/Toolchain.kt:213:9
+		// the jars are independent: one goroutine each (kotlinx.coroutines of the dialect); the first failure cancels the others and ends the build with its message
+		// each jar writes its own size slot, so that the summary needs no shared counter
 		sizes := make([]int64, len(entries))
 		rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {

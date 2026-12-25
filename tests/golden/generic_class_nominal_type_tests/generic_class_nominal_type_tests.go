@@ -576,7 +576,7 @@ func main() {
 //line generic_class_nominal_type_tests.kt:93:23
 		fmt.Println(Kind(v))
 	}
-//line generic_class_nominal_type_tests.kt:96:5
+	// the cases of the ticket: the same erased members, the empty interface
 	fmt.Println(IsBox(NewOther(1)))
 	fmt.Println(IsBox(NewFake()))
 	fmt.Println(IsBox(nil))
@@ -669,6 +669,7 @@ func main() {
 	_t7 := values[5]
 //line generic_class_nominal_type_tests.kt:111:5
 	fmt.Println(rt.Is[TagAny](_t7))
+	// as: Kotlin's ClassCastException
 //line generic_class_nominal_type_tests.kt:114:5
 	fmt.Println(CastBox(NewBox(4)))
 	fmt.Println(CastBox(NewOther(4)))
@@ -676,6 +677,7 @@ func main() {
 	fmt.Println(CastTag(NewTag[int]()))
 	fmt.Println(CastTag("tag"))
 	fmt.Println(CastTag(NewNode[int]()))
+	// as?: null for what is no instance
 //line generic_class_nominal_type_tests.kt:122:13
 	_t8 := SafeBox(NewBox("x"))
 //line generic_class_nominal_type_tests.kt:122:32

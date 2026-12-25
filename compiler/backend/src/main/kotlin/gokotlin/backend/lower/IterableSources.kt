@@ -23,6 +23,8 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -109,14 +111,32 @@ internal object IterableSources {
     /** `sizeHint(source)` of the stdlib: the number of elements when it is known without a walk. */
     fun isSizeHint(c: IrCall): Boolean = c.symbol.owner.let { it.name.asString() == "sizeHint" && (it.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.ranges" }
 
-    /** True when every read of [s] in [stmts] is the source of a `for` loop or of a size hint (itself, or inside a view that is one). */
-    fun onlyWalked(stmts: List<IrStatement>, s: IrValueSymbol): Boolean {
+    /** P-543: `m.values.size` / `m.keys.isEmpty()` as the call on the map; null for any other call. */
+    fun viewSize(c: IrCall): IrCall? {
+        val f = c.symbol.owner
+        val name = f.name.asString()
+        if (c.arguments.size != 1 || name != "<get-size>" && name != "isEmpty" || (f.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.kotlinFqName?.asString()?.startsWith(COLLECTIONS) != true) return null
+        val map = c.arguments[0]?.let(::mapOfView) ?: return null
+        val cls = map.type.classOrNull?.owner ?: return null
+        val on = if (name == "isEmpty") cls.functions.firstOrNull { it.name.asString() == name && it.parameters.size == 1 } else cls.properties.firstOrNull { it.name.asString() == "size" }?.getter
+        return IrCallImpl(c.startOffset, c.endOffset, c.type, on?.symbol ?: return null, 0, c.origin, null).also { it.arguments[0] = map }
+    }
+
+    /** `x.size` or `x.isEmpty()` of a collection. */
+    private fun isSize(c: IrCall): Boolean = c.arguments.size == 1 && c.symbol.owner.let { f ->
+        (f.name.asString() == "<get-size>" || f.name.asString() == "isEmpty") && (f.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.kotlinFqName?.asString()?.startsWith(COLLECTIONS) == true
+    }
+
+    /** True when every read of [s] in [stmts] is the source of a `for` loop, of a size hint (itself, or inside a view that is one) or, for the view [view] of a map, of its size. */
+    fun onlyWalked(stmts: List<IrStatement>, s: IrValueSymbol, view: IrExpression): Boolean {
+        val sized = mapOfView(view) != null
         var ok = true
         for (st in stmts) st.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (ok) element.acceptChildren(this, null) }
             override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == s) ok = false }
             override fun visitCall(expression: IrCall) {
                 if ((expression.origin == IrStatementOrigin.FOR_LOOP_ITERATOR || isSizeHint(expression)) && root(expression.arguments.getOrNull(0))?.symbol == s) return
+                if (sized && isSize(expression) && (expression.arguments[0] as? IrGetValue)?.symbol == s) return
                 super.visitCall(expression)
             }
         }, null)
@@ -168,7 +188,7 @@ internal object IterableSources {
 
         override fun visitCall(expression: IrCall): IrExpression {
             expression.transformChildrenVoid(this)
-            if (!isSizeHint(expression)) return expression
+            if (!isSizeHint(expression)) return viewSize(expression) ?: expression
             return expression.arguments[0]?.let { size(it, expression) } ?: expression
         }
 

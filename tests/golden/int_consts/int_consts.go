@@ -40,7 +40,7 @@ func main() {
 	fmt.Println(ALL == 9223372036854775807)
 	fmt.Println(BIGL)
 	fmt.Println(GREETING)
-	var c int64 = 3000000000
+	var c int64 = 3_000_000_000
 	fmt.Println(c)
 	fmt.Println(c + 1)
 	fmt.Println(int64(9223372036854775807))

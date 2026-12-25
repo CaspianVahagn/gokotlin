@@ -28,7 +28,7 @@ type F struct {
 //line nullable_t_function_type_more.kt:3:8
 func NewF(f func(int) int) *F {
 //line nullable_t_function_type_more.kt:3:8
-	return &F{F: f, cur: nil}
+	return &F{F: f}
 }
 
 //line nullable_t_function_type_more.kt:3:61
@@ -136,7 +136,7 @@ type H struct {
 //line nullable_t_function_type_more.kt:6:1
 func NewH() *H {
 //line nullable_t_function_type_more.kt:6:1
-	return &H{cur: nil}
+	return &H{}
 }
 
 //line nullable_t_function_type_more.kt:6:45

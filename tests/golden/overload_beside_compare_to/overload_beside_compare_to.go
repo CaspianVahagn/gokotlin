@@ -801,13 +801,11 @@ func main() {
 	r := NewRes("a")
 	r.Close()
 	NewRes("b").Close_String("done")
-	_t12 := []string{"ccc", "a", "bb"}
+	_t12 := NewByLength()
 //line overload_beside_compare_to.kt:166:38
-	_t13 := NewByLength()
+	result_11 := []string{"ccc", "a", "bb"}
 //line overload_beside_compare_to.kt:166:38
-	result_11 := append([]string{}, _t12...)
-//line overload_beside_compare_to.kt:166:38
-	slices.SortStableFunc(result_11, _t13.Compare)
+	slices.SortStableFunc(result_11, _t12.Compare)
 //line overload_beside_compare_to.kt:166:5
 	fmt.Println(rt.ToString(result_11))
 	fmt.Println(NewByLength().Compare_String_Int("abc", 1))

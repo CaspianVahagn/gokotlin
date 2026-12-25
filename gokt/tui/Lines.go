@@ -157,27 +157,25 @@ func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int 
 // `title [Y/n]`; y / yes / n / no, Enter takes [default].
 func (l *Lines) YesNo(title string, default_ bool) bool {
 	for {
-		_t1 := l.out
-//line ../../../src/main/kotlin/tui/Lines.kt:62:36
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/tui/Lines.kt:62:40
 		if default_ {
 //line ../../../src/main/kotlin/tui/Lines.kt:62:49
-			_t2 = "Y/n"
+			_t1 = "Y/n"
 		} else {
 //line ../../../src/main/kotlin/tui/Lines.kt:62:60
-			_t2 = "y/N"
+			_t1 = "y/N"
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:62:13
-		rt.Must(fmt.Fprint(_t1, title+" ["+_t2+"]: "))
-		_t3 := l.readLine()
+		rt.Must(fmt.Fprint(l.out, title+" ["+_t1+"]: "))
+		_t2 := l.readLine()
 //line ../../../src/main/kotlin/tui/Lines.kt:63:26
-		if _t3 == nil {
+		if _t2 == nil {
 //line ../../../src/main/kotlin/tui/Lines.kt:63:40
 			return default_
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:63:13
-		answer := *_t3
+		answer := *_t2
 		if len(answer) == 0 {
 //line ../../../src/main/kotlin/tui/Lines.kt:64:35
 			return default_
@@ -203,27 +201,25 @@ func (l *Lines) YesNo(title string, default_ bool) bool {
 // `title [default]: `; Enter takes [default]; a [check] message is printed and the line asked again.
 func (l *Lines) Line(title string, default_ string, check func(string) *string) string {
 	for {
-		_t1 := l.out
-//line ../../../src/main/kotlin/tui/Lines.kt:75:25
-		var _t2 string
+		var _t1 string
 //line ../../../src/main/kotlin/tui/Lines.kt:75:29
 		if len(default_) == 0 {
 //line ../../../src/main/kotlin/tui/Lines.kt:75:48
-			_t2 = title + ": "
+			_t1 = title + ": "
 		} else {
 //line ../../../src/main/kotlin/tui/Lines.kt:75:64
-			_t2 = title + " [" + default_ + "]: "
+			_t1 = title + " [" + default_ + "]: "
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:75:13
-		rt.Must(fmt.Fprint(_t1, _t2))
-		_t3 := l.readLine()
+		rt.Must(fmt.Fprint(l.out, _t1))
+		_t2 := l.readLine()
 //line ../../../src/main/kotlin/tui/Lines.kt:76:26
-		if _t3 == nil {
+		if _t2 == nil {
 //line ../../../src/main/kotlin/tui/Lines.kt:76:40
 			return default_
 		}
 //line ../../../src/main/kotlin/tui/Lines.kt:76:13
-		answer := *_t3
+		answer := *_t2
 		var text string
 //line ../../../src/main/kotlin/tui/Lines.kt:77:28
 		if len(answer) == 0 {

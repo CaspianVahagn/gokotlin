@@ -289,7 +289,7 @@ type JsonParser struct {
 //line ../../../src/main/kotlin/Json.kt:48:17
 func NewJsonParser(s string) *JsonParser {
 //line ../../../src/main/kotlin/Json.kt:48:17
-	return &JsonParser{s: s, I: 0}
+	return &JsonParser{s: s}
 }
 
 //line ../../../src/main/kotlin/Json.kt:51:5
@@ -526,12 +526,12 @@ func (j *JsonParser) Str() string {
 			sb.WriteRune('\x0c')
 		} else if e == 'u' {
 			code := j.hex4()
-			if code >= 55296 && code < 56320 && strutil.HasPrefixFrom(j.s, "\\u", j.I) {
+			if code >= 0xD800 && code < 0xDC00 && strutil.HasPrefixFrom(j.s, "\\u", j.I) {
 				j.I += 2
 				low := j.hex4()
-				if low >= 56320 && low < 57344 {
+				if low >= 0xDC00 && low < 0xE000 {
 //line ../../../src/main/kotlin/Json.kt:164:56
-					code = 65536 + (code-55296)*1024 + (low - 56320)
+					code = 0x10000 + (code-0xD800)*0x400 + (low - 0xDC00)
 				} else {
 //line ../../../src/main/kotlin/Json.kt:164:119
 					j.Fail("a lone surrogate")

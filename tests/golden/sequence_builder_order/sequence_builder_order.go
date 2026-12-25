@@ -1007,20 +1007,18 @@ func main() {
 			return
 		}
 //line sequence_builder_order.kt:42:113
-		_t6 := []int{1, 2, 3}
-//line sequence_builder_order.kt:42:113
 		g := map[int][]int{}
 //line sequence_builder_order.kt:42:113
-		for _, it := range _t6 {
+		for _, it := range []int{1, 2, 3} {
 //line sequence_builder_order.kt:42:123
-			_t4, _t7 := SequenceScope_got(yield, it)
+			_t3, _t4 := SequenceScope_got(yield, it)
 //line sequence_builder_order.kt:42:123
-			if !_t7 {
+			if !_t4 {
 //line sequence_builder_order.kt:42:123
 				return
 			}
 //line sequence_builder_order.kt:42:113
-			key := _t4 % 4
+			key := _t3 % 4
 //line sequence_builder_order.kt:42:113
 			g[key] = append(g[key], it)
 		}
@@ -1286,7 +1284,7 @@ func main() {
 			return
 		}
 //line sequence_builder_order.kt:48:100
-		r := append([]int{}, []int{3, 1}...)
+		r := []int{3, 1}
 //line sequence_builder_order.kt:48:100
 		slices.SortStableFunc(r, func(a int, b int) int {
 //line sequence_builder_order.kt:48:100

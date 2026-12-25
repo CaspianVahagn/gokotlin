@@ -236,7 +236,7 @@ type Source struct {
 //line elvis_narrowing.kt:14:13
 func NewSource(ops []any) *Source {
 //line elvis_narrowing.kt:14:13
-	return &Source{ops: ops, i: 0}
+	return &Source{ops: ops}
 }
 
 //line elvis_narrowing.kt:16:5

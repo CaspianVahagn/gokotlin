@@ -129,6 +129,8 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			top = append(top, first)
 		}
 	}
+	// the entries of the project: the ones that exist move, and paths into any of them (gen/ and build/ of a later build too) are the project's
+//line ../../../src/main/kotlin/MoveRoot.kt:35:22
 	_t3 := []string{"go.mod", "go.sum", "gokt.yaml", "api.txt"}
 //line ../../../src/main/kotlin/MoveRoot.kt:35:22
 	result := make([]string, 0, len(_t3)+len(top))
@@ -180,6 +182,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			moved = append(moved, it)
 		}
 	}
+	// Go code of the root module outside the moved entries would be left outside every module
 //line ../../../src/main/kotlin/MoveRoot.kt:38:9
 	for _, e := range rt.SortedOrdered(ListNames(root)) {
 		if strings.HasPrefix(e, ".") || slices.Contains(owned, e) || e == "gradle" {
@@ -200,6 +203,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 	newBase := filepath.Join(root, dir)
 	writes := &[]*rt.Pair[string, string]{}
 	rewritten := &[]string{}
+	// the build script: the root declares the plugin once (apply false), the project gets the old script
 //line ../../../src/main/kotlin/MoveRoot.kt:48:9
 	build := m.read(filepath.Join(root, "build.gradle.kts"))
 	if len(build) == 0 {
@@ -222,6 +226,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 	})})
 //line ../../../src/main/kotlin/MoveRoot.kt:54:19
 	*rewritten = append(*rewritten, dir+"/build.gradle.kts")
+	// the moved go.mod and gokt.yaml
 //line ../../../src/main/kotlin/MoveRoot.kt:57:9
 	goMod := m.read(filepath.Join(root, "go.mod"))
 	m.put(writes, rewritten, dir+"/go.mod", goMod, m.RewriteGoModReplaces(goMod, func(it string) *string {
@@ -233,7 +238,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 //line ../../../src/main/kotlin/MoveRoot.kt:59:136
 		return MoveRoot().Remap(root, dir, owned, root, newBase, it, false)
 	}))
-//line ../../../src/main/kotlin/MoveRoot.kt:62:9
+	// the other Go modules below the root (the projects of the build, also nested ones) that point at the root project
 	for _, p := range m.ModulesBelow(root, "", owned) {
 		base := filepath.Join(root, p)
 		pyaml := m.read(filepath.Join(base, "gokt.yaml"))
@@ -248,7 +253,7 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			return MoveRoot().Remap(root, dir, owned, base, base, it, true)
 		}))
 	}
-//line ../../../src/main/kotlin/MoveRoot.kt:71:9
+	// .run/: the gokt tasks of the root are the project's now
 	deletes := []string{}
 	runDir := filepath.Join(root, ".run")
 	if IsDirectory(runDir) {
@@ -306,9 +311,10 @@ func (m *MoveRootType) Plan(root string, dir string, module string) (*MovePlan, 
 			}
 		}
 	}
-//line ../../../src/main/kotlin/MoveRoot.kt:89:9
+	// .gitignore: an anchored pattern of a moved entry gets a copy below /<dir>/
 	ignore := m.read(filepath.Join(root, ".gitignore"))
 	m.put(writes, rewritten, ".gitignore", ignore, m.GitignoreCopies(ignore, dir, owned))
+	// gradle.properties: the prefix of the module paths of new projects (the root has no go.mod any more)
 //line ../../../src/main/kotlin/MoveRoot.kt:93:9
 	props := m.read(filepath.Join(root, "gradle.properties"))
 	var _t7 bool
@@ -620,7 +626,7 @@ func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string)
 		}
 //line ../../../src/main/kotlin/MoveRoot.kt:197:13
 		item := strutil.TrimStart(_t2)
-//line ../../../src/main/kotlin/MoveRoot.kt:199:13
+		// `source:` / `test:` at the top level, `path:` of a dependencies item (`- path: x`, or indented)
 		var keyAt int
 //line ../../../src/main/kotlin/MoveRoot.kt:199:29
 		if own && (strings.HasPrefix(line, "source:") || strings.HasPrefix(line, "test:")) {
@@ -746,6 +752,7 @@ func (m *MoveRootType) RewriteGoModReplaces(text string, map_ func(string) *stri
 				words = append(words, it)
 			}
 		}
+		// a module with a version
 //line ../../../src/main/kotlin/MoveRoot.kt:241:17
 		if len(words) != 1 {
 //line ../../../src/main/kotlin/MoveRoot.kt:241:34

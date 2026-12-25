@@ -86,7 +86,7 @@ func main() {
 //line go_error_sentinel_equality.kt:29:28
 		panic(rt.NotNil(rt.WrapError(fs.ErrNotExist)))
 	})
-//line go_error_sentinel_equality.kt:32:5
+	// the Go error of the exception against a sentinel, both ways round, `!=`, `equals`
 	fmt.Println(rt.Equals(atEnd.Err(), rt.WrapError(io.EOF)))
 	_t1 := rt.WrapError(io.EOF)
 //line go_error_sentinel_equality.kt:33:5
@@ -97,6 +97,7 @@ func main() {
 	fmt.Println(!rt.Equals(notANumber.Err(), rt.WrapError(io.EOF)))
 	fmt.Println(rt.Equals(atEnd.Err(), rt.WrapError(io.EOF)))
 	fmt.Println(rt.Equals(rt.NotNil(rt.WrapError(io.EOF)), atEnd.Err()))
+	// a sentinel of another package (`io/fs`), and the `when` subject
 //line go_error_sentinel_equality.kt:42:5
 	fmt.Println(rt.Equals(missing.Err(), rt.WrapError(fs.ErrNotExist)))
 	fmt.Println(rt.Equals(atEnd.Err(), rt.WrapError(fs.ErrNotExist)))
@@ -109,6 +110,7 @@ func main() {
 //line go_error_sentinel_equality.kt:47:17
 		fmt.Println("when: other")
 	}
+	// a nullable GoError
 //line go_error_sentinel_equality.kt:51:5
 	var maybe rt.GoError
 //line go_error_sentinel_equality.kt:51:31
@@ -142,6 +144,7 @@ func main() {
 	fmt.Println(rt.Equals(_t4, rt.WrapError(io.EOF)))
 	fmt.Println(rt.Equals(maybe, rt.WrapError(io.EOF)))
 	fmt.Println(rt.Equals(none, rt.WrapError(io.EOF)))
+	// the wrappers among themselves and the raw errors among themselves (unchanged)
 //line go_error_sentinel_equality.kt:59:5
 	fmt.Println(rt.Equals(atEnd, rt.WrapError(io.EOF)))
 	fmt.Println(rt.Equals(atEnd.Err(), atEnd))
@@ -151,6 +154,7 @@ func main() {
 	}).Err()))
 //line go_error_sentinel_equality.kt:62:5
 	fmt.Println(rt.Equals(atEnd.Err(), notANumber.Err()))
+	// in a list: `contains`, `in`, `indexOf`
 //line go_error_sentinel_equality.kt:65:5
 	sentinels := []any{rt.WrapError(io.ErrUnexpectedEOF), rt.WrapError(io.EOF)}
 	fmt.Println(rt.ListContains(sentinels, atEnd.Err()))
@@ -158,6 +162,7 @@ func main() {
 	fmt.Println(rt.ListContains(sentinels, notANumber.Err()))
 	fmt.Println(rt.ListIndexOf(sentinels, atEnd.Err()))
 	fmt.Println(rt.ListContains([]any{atEnd.Err()}, rt.WrapError(io.EOF)))
+	// a Kotlin exception is no Go error: unchanged
 //line go_error_sentinel_equality.kt:73:5
 	var kotlinError any = rt.NewIllegalStateException(rt.Ptr("io: EOF"), nil)
 	fmt.Println(rt.Equals(kotlinError, rt.WrapError(io.EOF)))

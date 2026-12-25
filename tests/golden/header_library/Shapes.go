@@ -283,7 +283,7 @@ var ColorEntries = []Color{ColorRed, ColorGreen}
 var colorNames = [...]string{"RED", "GREEN"}
 
 //line ../Shapes.kt:35:18
-var colorRgb = [...]int{16711680, 65280}
+var colorRgb = [...]int{0xff0000, 0x00ff00}
 
 //line ../Shapes.kt:35:1
 func (c Color) String() string {

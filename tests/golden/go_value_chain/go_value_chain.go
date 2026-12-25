@@ -13,13 +13,13 @@ import (
 func main() {
 //line go_value_chain.kt:4:1
 	defer rt.Uncaught()
-	t := rt.Ptr(time.Unix(1796640085, 0).UTC())
-//line go_value_chain.kt:7:5
-	rounded := rt.Ptr(t.Add(time.Second * 90).Truncate(time.Hour * 1).UTC())
+	t := time.Unix(1796640085, 0).UTC()
+	// a chain of value-receiver methods keeps the Go value; only its end is boxed
+	rounded := t.Add(time.Second * 90).Truncate(time.Hour * 1).UTC()
 	fmt.Println(rounded.Format("15:04:05"))
-//line go_value_chain.kt:10:5
+	// the receiver of the chain is a copy: t is unchanged
 	fmt.Println(t.Format("15:04:05"))
-	later := rt.Ptr(t.Add(time.Hour * 1))
-	fmt.Println(rt.FormatDouble(later.Sub(*t).Hours()))
+	later := t.Add(time.Hour * 1)
+	fmt.Println(rt.FormatDouble(later.Sub(t).Hours()))
 	fmt.Println(t.Format("15:04:05"))
 }

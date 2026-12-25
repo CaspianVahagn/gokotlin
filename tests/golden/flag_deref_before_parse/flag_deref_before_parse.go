@@ -11,7 +11,7 @@ import (
 
 //line flag_deref_before_parse.kt:4:1
 func Warned() int {
-//line flag_deref_before_parse.kt:6:5
+	// warned: the pointer is dereferenced at once, then parse() parses
 	n := rt.Deref(flag.Int("n", 1, "n"))
 	s := rt.Deref(flag.String("s", "x", "s"))
 	flag.Parse()
@@ -36,7 +36,7 @@ func WarnedSet() int {
 
 //line flag_deref_before_parse.kt:26:1
 func Fine() int {
-//line flag_deref_before_parse.kt:28:5
+	// not warned: !! after parse(), a kept Int?
 	a := flag.Int("a", 4, "a")
 	b := flag.Bool("b", true, "b")
 	flag.Parse()
@@ -63,7 +63,7 @@ func NoParse() int {
 
 //line flag_deref_before_parse.kt:36:1
 func Var1() int {
-//line flag_deref_before_parse.kt:38:5
+	// not warned: intVar writes through the pointer
 	x := 0
 	flag.IntVar(&x, "x", 6, "x")
 	y := x
@@ -73,7 +73,7 @@ func Var1() int {
 
 //line flag_deref_before_parse.kt:45:1
 func Branches(flagOn bool) int {
-//line flag_deref_before_parse.kt:47:9
+	// not warned: not straight-line
 	if flagOn {
 		z := rt.Deref(flag.Int("z", 7, "z"))
 		flag.Parse()
@@ -84,7 +84,7 @@ func Branches(flagOn bool) int {
 
 //line flag_deref_before_parse.kt:55:1
 func OtherSet() int {
-//line flag_deref_before_parse.kt:57:5
+	// not warned: parse() of another set
 	fs := flag.NewFlagSet("a", flag.ContinueOnError)
 	gs := flag.NewFlagSet("b", flag.ContinueOnError)
 	n := rt.Deref(fs.Int("n", 8, "n"))

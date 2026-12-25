@@ -109,8 +109,6 @@ func NewFormBuilder() *FormBuilder {
 	f := &FormBuilder{}
 //line ../../../src/main/kotlin/tui/Tui.kt:39:5
 	f.Groups = &[]*GroupBuilder{}
-//line ../../../src/main/kotlin/tui/Tui.kt:42:5
-	f.DefaultLine = nil
 //line ../../../src/main/kotlin/tui/Tui.kt:37:1
 	return f
 }
@@ -400,7 +398,7 @@ func (t *Tui) Paint(role Role, text string) string {
 //line ../../../src/main/kotlin/tui/Tui.kt:153:9
 	tone := _t3
 //line ../../../src/main/kotlin/tui/Tui.kt:161:9
-	style := rt.Ptr(lipgloss.NewStyle().Foreground(tone))
+	style := lipgloss.NewStyle().Foreground(tone)
 	return style.Render(text)
 }
 
@@ -457,6 +455,8 @@ func (t *Tui) runForm(builder *FormBuilder) {
 //line ../../../src/main/kotlin/tui/Tui.kt:197:20
 		groups = append(groups, huh.NewGroup(append([]huh.Field{}, fields...)...).Title(g.Title).Description(g.Description))
 	}
+	// Q463
+//line ../../../src/main/kotlin/tui/Tui.kt:199:9
 	form := huh.NewForm(append([]*huh.Group{}, groups...)...).WithTheme(t.theme()).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.input != nil {
 //line ../../../src/main/kotlin/tui/Tui.kt:200:28
@@ -565,6 +565,8 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 		return
 	}
 	var failure rt.Throwable = nil
+	// Q463
+//line ../../../src/main/kotlin/tui/Tui.kt:248:9
 	spinner_ := spinner.New().Title(label).Type(spinner.Dots).WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride())).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.output != nil {
 //line ../../../src/main/kotlin/tui/Tui.kt:249:29
@@ -590,7 +592,7 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	if err := spinner_.Run(); err != nil {
 //line ../../../src/main/kotlin/tui/Tui.kt:258:21
 		e := rt.Catch[rt.Exception](err)
-//line ../../../src/main/kotlin/tui/Tui.kt:260:13
+		// Ctrl+C: the same end as in a form
 		panic(NewTuiException(AbortMessage(e)))
 	}
 	failed := failure
@@ -606,8 +608,10 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 func Tui_withSpinnerResult[T any](t *Tui, label string, plainLine *string, work func() T) T {
 	box := []T{}
 	t.WithSpinner(label, plainLine, func() {
+//line ../../../src/main/kotlin/tui/Tui.kt:269:49
+		_t1 := work()
 //line ../../../src/main/kotlin/tui/Tui.kt:269:45
-		box = append(box, work())
+		box = append(box, _t1)
 	})
 //line ../../../src/main/kotlin/tui/Tui.kt:270:9
 	return box[0]
@@ -657,8 +661,10 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *string, work func(*Progress) T) T {
 	box := []T{}
 	t.Progress(total, label, plainLine, func(it *Progress) {
+//line ../../../src/main/kotlin/tui/Tui.kt:300:53
+		_t1 := work(it)
 //line ../../../src/main/kotlin/tui/Tui.kt:300:49
-		box = append(box, work(it))
+		box = append(box, _t1)
 	})
 //line ../../../src/main/kotlin/tui/Tui.kt:301:9
 	return box[0]
@@ -691,7 +697,7 @@ type Progress struct {
 //line ../../../src/main/kotlin/tui/Tui.kt:306:15
 func NewProgress(draw bool, bar *progress.Model, total int64, label string, out io.Writer) *Progress {
 //line ../../../src/main/kotlin/tui/Tui.kt:306:15
-	return &Progress{draw: draw, bar: bar, total: total, label: label, out: out, done: 0, drawn: -1, active: false}
+	return &Progress{draw: draw, bar: bar, total: total, label: label, out: out, drawn: -1}
 }
 
 //line ../../../src/main/kotlin/tui/Tui.kt:316:1

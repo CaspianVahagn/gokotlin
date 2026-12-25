@@ -25,7 +25,7 @@ func SumValues(m map[string]int) int {
 func main() {
 //line collections_iter.kt:13:1
 	defer rt.Uncaught()
-//line collections_iter.kt:15:5
+	// element, index + element, indices
 	for _, p := range Primes {
 		fmt.Println(p)
 	}
@@ -40,6 +40,7 @@ func main() {
 	for i := len(Primes) - 1; i >= 0; i-- {
 		fmt.Println(i)
 	}
+	// maps
 //line collections_iter.kt:29:5
 	scores := map[string]int{"ann": 3, "bob": 4}
 	fmt.Println(SumValues(scores))
@@ -66,18 +67,21 @@ func main() {
 	for k := range map[string]int{"only": 1} {
 		fmt.Println(k)
 	}
+	// sets
 //line collections_iter.kt:56:5
 	setSum := 0
 	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 		setSum += x
 	}
 	fmt.Println(setSum)
+	// a loop whose variable is unused, and a list that a loop body does not touch
 //line collections_iter.kt:63:5
 	count := 0
 	for range Primes {
 		count += 1
 	}
 	fmt.Println(count)
+	// arrays and strings
 //line collections_iter.kt:70:5
 	letters := []string{"a", "b"}
 	for i, l := range letters {

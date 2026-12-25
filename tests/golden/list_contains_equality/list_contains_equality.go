@@ -154,13 +154,14 @@ func Has[T any](xs []T, x T) bool {
 func main() {
 //line list_contains_equality.kt:17:1
 	defer rt.Uncaught()
-//line list_contains_equality.kt:19:5
+	// a data class element
 	logs := []*Log{L()}
 	fmt.Println(rt.ListContains(logs, L()))
 	fmt.Println(rt.ListContains(logs, L()))
 	fmt.Println(rt.ListContains(logs, NewLog("stderr", "x")))
 	fmt.Println(!rt.ListContains(logs, NewLog("stderr", "x")))
 	fmt.Println(rt.ListContains([]*Log{}, L()))
+	// a sealed-interface element: the equals of the dynamic type, identity for a class without one
 //line list_contains_equality.kt:27:5
 	tick := NewTick(1)
 	messages := []Message{NewExit(0), L(), tick}
@@ -173,6 +174,7 @@ func main() {
 	mutable = append(mutable, NewExit(2))
 	fmt.Println(rt.ListContains(mutable, NewExit(2)))
 	fmt.Println(rt.ListContains(mutable, NewExit(3)))
+	// a nullable element
 //line list_contains_equality.kt:40:5
 	maybe := []*Log{nil, L()}
 	fmt.Println(rt.ListContains(maybe, L()))
@@ -180,9 +182,11 @@ func main() {
 	fmt.Println(rt.ListContains([]*Log{L()}, nil))
 	boxed := []*int{rt.Ptr(1000), nil}
 	fmt.Println(rt.ListContains(boxed, rt.Ptr(1000)))
+	// a type parameter: whatever the caller's element type is
 //line list_contains_equality.kt:48:5
 	fmt.Println(Has(logs, L()))
 	fmt.Println(Has([]int{1, 2}, 2))
+	// an Array and a Sequence
 //line list_contains_equality.kt:52:5
 	array := []Message{L(), NewExit(4)}
 	fmt.Println(rt.ListContains(array, NewExit(4)))
@@ -213,23 +217,26 @@ loop:
 	}
 //line list_contains_equality.kt:55:5
 	fmt.Println(_t3)
+	// Double compares by its bits, as Kotlin's equals: NaN is in the list, -0.0 is not 0.0
 //line list_contains_equality.kt:58:5
 	zero := 0.0
 	nan := zero / zero
 	fmt.Println(rt.ListContains([]float64{nan}, nan))
 	fmt.Println(rt.ListContains([]float64{zero}, -zero))
+	// a list element compares by its elements
 //line list_contains_equality.kt:64:5
 	fmt.Println(rt.ListContains([][]int{[]int{1, 2}}, []int{1, 2}))
+	// an open class: a subclass may have an equals
 //line list_contains_equality.kt:67:5
 	shapes := []Shape{NewCircle(1)}
 	fmt.Println(rt.ListContains(shapes, NewCircle(1)))
 	fmt.Println(rt.ListContains(shapes, NewShape()))
+	// a list shared by a class (`*[]Log`)
 //line list_contains_equality.kt:72:5
 	inbox := NewInbox()
-	_t4 := L()
-//line list_contains_equality.kt:73:17
-	*inbox.Items = append(*inbox.Items, _t4)
+	*inbox.Items = append(*inbox.Items, L())
 	fmt.Println(inbox.Has(L()))
+	// Go's == serves Int, String, enum and identity (a final class without equals)
 //line list_contains_equality.kt:77:5
 	fmt.Println(slices.Contains([]int{1, 2, 3}, 2))
 	fmt.Println(slices.Contains([]string{"a", "b"}, "b"))

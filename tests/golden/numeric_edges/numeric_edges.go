@@ -13,7 +13,7 @@ import (
 func main() {
 //line numeric_edges.kt:3:1
 	defer rt.Uncaught()
-//line numeric_edges.kt:5:5
+	// Q37: a constant division by 0.0 is an Infinity or NaN, not a Go compile error
 	inf := math.Inf(1)
 	ninf := math.Inf(-1)
 	nan := math.NaN()
@@ -24,11 +24,13 @@ func main() {
 	fmt.Println(rt.FormatFloat(f))
 	x := 2.5
 	fmt.Println(rt.FormatDouble(x / 0.0))
+	// Q37: constant arithmetic is IEEE, not Go's exact constant evaluation
 //line numeric_edges.kt:17:5
 	fmt.Println(rt.FormatDouble(0.30000000000000004))
 	fmt.Println(rt.FormatDouble(math.Inf(1)))
 	fmt.Println(rt.FormatFloat(float32(math.Inf(1))))
 	fmt.Println(rt.FormatDouble(0.5 + 0.25))
+	// Q37: a constant integer division by zero throws at run time
 //line numeric_edges.kt:23:5
 	func() {
 //line numeric_edges.kt:23:5
@@ -93,6 +95,7 @@ func main() {
 		fmt.Println(n / rt.ZeroDivisor())
 //line numeric_edges.kt:34:5
 	}()
+	// Q38: the shift count is masked to 64 bits, a negative count does not panic
 //line numeric_edges.kt:41:5
 	a := 5
 	big := 70
@@ -106,6 +109,7 @@ func main() {
 	fmt.Println(int64(uint64(256) >> 2))
 	fmt.Println(1<<(neg&63) < 0)
 	fmt.Println(int64(-1 >> (neg & 63)))
+	// Q38: Double.toInt() / toLong() saturate, NaN is 0
 //line numeric_edges.kt:55:5
 	huge := 1.0e30
 	d := 3.99
@@ -119,6 +123,7 @@ func main() {
 	var fl float32 = 2.9
 	fmt.Println(rt.DoubleToInt(float64(fl)))
 	fmt.Println(rt.DoubleToLong(inf))
+	// Q39: boxed Double, Float and Char print as Kotlin does
 //line numeric_edges.kt:69:5
 	var boxedDouble any = 2.5
 	var boxedWhole any = 5.0

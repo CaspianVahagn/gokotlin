@@ -696,7 +696,7 @@ func main() {
 	fmt.Println(UseLast(s))
 	s.Push(NewBlock(NewPara(4), 4))
 	fmt.Println(Describe(rt.MakeOpt(s.Last())))
-//line value_class_nullable_result.kt:206:7
+	// as a statement, and through a function value
 	c.Last()
 	f := func(r Reg) *Block {
 //line value_class_nullable_result.kt:207:30

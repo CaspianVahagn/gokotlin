@@ -194,11 +194,11 @@ func main() {
 		fmt.Println(rt.ToString(result_2))
 		_t8 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, any)) {
 //line null_function_any_coroutines.kt:36:16
-			fl(ctx, func(ctx context.Context, value any) {
+			fl(ctx, func(ctx context.Context, it any) {
 //line null_function_any_coroutines.kt:36:16
-				if value != nil {
+				if it != nil {
 //line null_function_any_coroutines.kt:36:16
-					_this1(ctx, value)
+					_this1(ctx, it)
 				}
 			})
 		})
@@ -219,9 +219,9 @@ func main() {
 //line null_function_any_coroutines.kt:38:62
 		_t10 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, any)) {
 //line null_function_any_coroutines.kt:38:30
-			_t9(ctx, func(ctx context.Context, value func()) {
+			_t9(ctx, func(ctx context.Context, it func()) {
 //line null_function_any_coroutines.kt:38:30
-				_this1(ctx, rt.FuncOrNil(value))
+				_this1(ctx, rt.FuncOrNil(it))
 			})
 		})
 //line null_function_any_coroutines.kt:38:62

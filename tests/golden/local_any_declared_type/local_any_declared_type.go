@@ -179,11 +179,13 @@ func main() {
 	defer rt.Uncaught()
 	count := Count()
 	name := Label()
+	// a `var` of `Any` holding an Int, then a String
 //line local_any_declared_type.kt:45:5
 	var localAny any = count
 	fmt.Println(Describe(localAny))
 	localAny = "t"
 	fmt.Println(Describe(localAny.(string)))
+	// a `val` of `Any` holding a String, smart cast
 //line local_any_declared_type.kt:51:5
 	var v any = name
 	if _t1, _t2 := v.(string); _t2 {
@@ -198,11 +200,12 @@ func main() {
 //line local_any_declared_type.kt:53:38
 		fmt.Println("not an int")
 	}
-//line local_any_declared_type.kt:56:5
+	// `Any?` of a typed value, later null
 	var n any = count
 	fmt.Println(Describe(n))
 	n = nil
 	fmt.Println(Describe(n))
+	// `Any?` of a nullable value type
 //line local_any_declared_type.kt:62:5
 	boxed := rt.AnyOrNil(Maybe(true))
 	if _t4, _t5 := boxed.(int); _t5 {
@@ -212,6 +215,7 @@ func main() {
 //line local_any_declared_type.kt:64:5
 	noBox := rt.AnyOrNil(Maybe(false))
 	fmt.Println(noBox == nil)
+	// `Comparable<*>` of a typed value, smart cast and reassignment
 //line local_any_declared_type.kt:68:5
 	var c any = name
 	if rt.Is[string](c) {
@@ -221,6 +225,7 @@ func main() {
 //line local_any_declared_type.kt:70:5
 	c = count
 	fmt.Println(Describe(c.(int)))
+	// `Any` of an interface value: a type test for an unrelated type is valid
 //line local_any_declared_type.kt:74:5
 	var s any = MakeShape()
 	fmt.Println(rt.Is[string](s))
@@ -228,13 +233,14 @@ func main() {
 //line local_any_declared_type.kt:76:18
 		fmt.Println(_t6.S)
 	}
-//line local_any_declared_type.kt:79:5
+	// the Go types agree: short declarations
 	same := v
 	fmt.Println(Describe(same))
 	tag := NewTag("k")
 	fmt.Println(tag.Name)
 	var untyped any = 1
 	fmt.Println(Describe(untyped))
+	// a nullable class reference is converted to `any` already: short form
 //line local_any_declared_type.kt:87:5
 	var r any = rt.IfaceOrNil[any](MaybeTag(true))
 	if _t8, _t9 := r.(*Tag); _t9 {
@@ -248,6 +254,7 @@ func main() {
 	fmt.Println(Erased(5))
 	fmt.Println(Erased[*string](nil))
 	fmt.Println(Bounded(NewBase("abcd")))
+	// nested in a lambda
 //line local_any_declared_type.kt:97:5
 	f := func(k int) string {
 		var inner any = k

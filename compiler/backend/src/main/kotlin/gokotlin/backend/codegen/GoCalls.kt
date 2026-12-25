@@ -1070,7 +1070,7 @@ class GoCalls(private val host: ClassHost) {
         val nullable = ft.isMarkedNullable()
         return when {
             arg is Ident && arg.name == "nil" -> arg
-            arg is gokotlin.goast.FuncLit -> wrapper(arg)
+            arg is gokotlin.goast.FuncLit -> directCallback(arg, goParams, tokens, results.map { it.token to it.go }, p) ?: wrapper(arg)
             arg is Ident && (!nullable || bare) -> wrapper(arg)
             else -> {
                 val f = "f"
@@ -1082,6 +1082,37 @@ class GoCalls(private val host: ClassHost) {
             }
         }
     }
+
+    /**
+     * P-543 (PH-013): the lambda [lit] itself as the Go function when only its parameters differ: `func(e gpucontext.KeyEvent) { ... e.Key ... }`, not a literal that calls a literal. A struct
+     * that the body only selects from (`e.Key`, `e.Mods()`) is the parameter under the lambda's name: Go reads a field and calls a method of the variable as it does through a pointer
+     * to it. Otherwise the Kotlin value is a local: `func(p0 T) { e := &p0; ... }`. Null when a result needs a conversion.
+     */
+    private fun directCallback(lit: gokotlin.goast.FuncLit, goParams: List<gokotlin.goast.Param>, tokens: List<String>, results: List<Pair<String, GoType>>, p: gokotlin.goast.SourcePos?): GoExpr? {
+        val own = lit.sig
+        if (own.variadic || own.params.size != goParams.size || own.results.size != results.size || own.results.any { it.name != null }) return null
+        if (results.indices.any { i -> results[i].first != "" || !sameType(own.results[i].type, results[i].second) }) return null
+        if (goParams.indices.any { tokens[it] == "" && !sameType(own.params[it].type, goParams[it].type) }) return null
+        val taken = gokotlin.goast.ScopeNames.of(listOf(lit)).toMutableSet()
+        own.params.forEach { q -> q.name?.let { taken += it } }
+        val locals = ArrayList<GoStmt>()
+        val params = goParams.mapIndexed { i, g ->
+            val name = own.params[i].name ?: "_"
+            when {
+                name == "_" || tokens[i] == "" -> g.copy(name = name)
+                tokens[i] == "val" && GoTidy.onlySelected(lit.body, name) -> g.copy(name = name)
+                else -> {
+                    val fresh = generateSequence(i) { it + 1 }.map { "p$it" }.first { taken.add(it) }
+                    val x = Ident(fresh, p)
+                    locals += Assign(listOf(Ident(name, p)), ":=", listOf(when (tokens[i]) { "error" -> rtCall("WrapError", x, pos = p); "bytes" -> rtCall("Int8s", x, pos = p); else -> Unary("&", x, p) }), p)
+                    g.copy(name = fresh)
+                }
+            }
+        }
+        return lit.copy(sig = own.copy(params = params, results = results.map { gokotlin.goast.Param(null, it.second) }), body = lit.body.copy(stmts = locals + lit.body.stmts))
+    }
+
+    private fun sameType(a: GoType, b: GoType): Boolean = a == b || gokotlin.goast.Printer().print(a) == gokotlin.goast.Printer().print(b)
 
     /**
      * P-76: a Go function value that is read (`client.checkRedirect`) as the Kotlin lambda of the declared type, the inverse of [funcWrapper]: the Kotlin values that the lambda gets become what

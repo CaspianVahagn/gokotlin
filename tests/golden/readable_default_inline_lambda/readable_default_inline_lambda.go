@@ -16,7 +16,7 @@ type Settings struct {
 //line readable_default_inline_lambda.kt:3:1
 func NewSettings() *Settings {
 //line readable_default_inline_lambda.kt:3:1
-	return &Settings{N: 0}
+	return &Settings{}
 }
 
 //line readable_default_inline_lambda.kt:32:1

@@ -56,6 +56,7 @@ func main() {
 	fmt.Println(strconv.Itoa(Top) + " " + strconv.FormatBool(TopEmpty))
 	g := NewGrid(4)
 	fmt.Println(strconv.Itoa(g.LastColumn) + " " + strconv.Itoa(g.Cells))
+	// a do-while condition sees the val of its body
 //line range_value_scopes.kt:38:5
 	k := 0
 	for {
@@ -88,11 +89,13 @@ func main() {
 	}
 //line range_value_scopes.kt:53:5
 	fmt.Println(strconv.Itoa(seen) + " " + strconv.Itoa(rt.RangeLen(9223372036854775807-2, 9223372036854775807, 1)) + " " + strconv.FormatBool(9223372036854775807 == 9223372036854775807))
+	// a when subject that is a range value read only by first / last
 //line range_value_scopes.kt:57:17
 	{
 //line range_value_scopes.kt:57:17
 		fmt.Println("3 9")
 	}
+	// Long downTo with a non-constant bound
 //line range_value_scopes.kt:61:5
 	var from int64 = 10
 //line range_value_scopes.kt:63:5

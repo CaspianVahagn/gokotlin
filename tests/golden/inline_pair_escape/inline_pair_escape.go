@@ -22,48 +22,46 @@ func NotInline(a int) (int, int) {
 func main() {
 //line inline_pair_escape.kt:19:1
 	defer rt.Uncaught()
-//line inline_pair_escape.kt:21:5
+	// not destructured: the pair is the value
 	p := &rt.Pair[int, int]{First: 7 / 2, Second: 7 % 2}
 	fmt.Println(rt.ToString(p))
 	fmt.Println(rt.EqualsRef(p, &rt.Pair[int, int]{First: 3, Second: 1}))
 	p_1 := &rt.Pair[int, int]{First: 1, Second: 2}
 //line inline_pair_escape.kt:24:18
 	*Seen = append(*Seen, p_1)
-//line inline_pair_escape.kt:24:5
-	_t1 := p_1
 //line inline_pair_escape.kt:24:10
-	a := _t1.First
+	a := p_1.First
 //line inline_pair_escape.kt:24:13
-	b := _t1.Second
+	b := p_1.Second
 	fmt.Println(strconv.Itoa(a) + " " + strconv.Itoa(b) + " " + strconv.Itoa(len(*Seen)))
 	given := &rt.Pair[int, int]{First: 5, Second: 6}
-	var _t2 *rt.Pair[int, int]
+	var _t1 *rt.Pair[int, int]
 //line inline_pair_escape.kt:27:18
 	if len(*Seen) > 0 {
 //line inline_pair_escape.kt:27:18
-		_t2 = given
+		_t1 = given
 	} else {
 //line inline_pair_escape.kt:27:18
-		_t2 = &rt.Pair[int, int]{First: 0, Second: 0}
+		_t1 = &rt.Pair[int, int]{First: 0, Second: 0}
 	}
 //line inline_pair_escape.kt:27:10
-	c := _t2.First
+	c := _t1.First
 //line inline_pair_escape.kt:27:13
-	d := _t2.Second
+	d := _t1.Second
 	fmt.Println(strconv.Itoa(c) + " " + strconv.Itoa(d))
-	var _t3 *rt.Pair[int, int]
+	var _t2 *rt.Pair[int, int]
 //line inline_pair_escape.kt:29:18
 	if len(*Seen) == 0 {
 //line inline_pair_escape.kt:29:18
-		_t3 = given
+		_t2 = given
 	} else {
 //line inline_pair_escape.kt:29:18
-		_t3 = &rt.Pair[int, int]{First: 0, Second: 0}
+		_t2 = &rt.Pair[int, int]{First: 0, Second: 0}
 	}
 //line inline_pair_escape.kt:29:10
-	e := _t3.First
+	e := _t2.First
 //line inline_pair_escape.kt:29:13
-	f := _t3.Second
+	f := _t2.Second
 	fmt.Println(strconv.Itoa(e) + " " + strconv.Itoa(f))
 	g, h := NotInline(4)
 	fmt.Println(strconv.Itoa(g) + " " + strconv.Itoa(h))

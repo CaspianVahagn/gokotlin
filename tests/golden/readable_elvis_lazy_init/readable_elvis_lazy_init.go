@@ -62,7 +62,7 @@ type Node struct {
 //line readable_elvis_lazy_init.kt:16:1
 func NewNode() *Node {
 //line readable_elvis_lazy_init.kt:16:1
-	n := &Node{Src: nil, Meta: nil, Count: nil, Name: nil, Shape: nil}
+	n := &Node{}
 //line readable_elvis_lazy_init.kt:22:5
 	n.Slots = make([]*[]string, 4)
 //line readable_elvis_lazy_init.kt:16:1

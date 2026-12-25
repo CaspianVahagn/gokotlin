@@ -16,7 +16,7 @@ type Holder struct {
 //line byte_builder_nullable.kt:2:1
 func NewHolder() *Holder {
 //line byte_builder_nullable.kt:2:1
-	return &Holder{Buf: nil}
+	return &Holder{}
 }
 
 //line byte_builder_nullable.kt:6:5

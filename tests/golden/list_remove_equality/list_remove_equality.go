@@ -128,7 +128,7 @@ func L() *Log {
 func main() {
 //line list_remove_equality.kt:15:1
 	defer rt.Uncaught()
-//line list_remove_equality.kt:17:5
+	// a data class element: `remove` reports whether it found one and removes only the first
 	logs := []*Log{L(), NewLog("stderr", "y"), L()}
 	index := rt.ListIndexOf(logs, L())
 //line list_remove_equality.kt:18:18
@@ -159,6 +159,7 @@ func main() {
 	}
 //line list_remove_equality.kt:23:5
 	fmt.Println(rt.ToString(logs))
+	// a sealed-interface element
 //line list_remove_equality.kt:26:5
 	tick := NewTick(1)
 	messages := []Message{NewExit(0), L(), tick}
@@ -191,6 +192,7 @@ func main() {
 //line list_remove_equality.kt:30:5
 	fmt.Println(index_4 >= 0)
 	fmt.Println(rt.ToString(messages))
+	// a nullable element
 //line list_remove_equality.kt:34:5
 	maybe := []*Log{L(), nil, L()}
 	var _t3 *Log = nil
@@ -204,6 +206,7 @@ func main() {
 //line list_remove_equality.kt:35:5
 	fmt.Println(index_5 >= 0)
 	fmt.Println(rt.ToString(maybe))
+	// `-` of an element and of a list: a new list
 //line list_remove_equality.kt:39:5
 	all := []Message{L(), NewExit(1), L()}
 	var _t4 Message = L()
@@ -249,6 +252,7 @@ func main() {
 	}
 //line list_remove_equality.kt:42:5
 	fmt.Println(rt.ToString(result_2))
+	// an Int list: `remove` takes the element, `removeAt` the index
 //line list_remove_equality.kt:45:5
 	numbers := []int{3, 1, 2}
 	index_7 := slices.Index(numbers, 1)

@@ -152,7 +152,7 @@ func L() *Log {
 func main() {
 //line list_contains_all_equality.kt:13:1
 	defer rt.Uncaught()
-//line list_contains_all_equality.kt:15:5
+	// a data class element
 	logs := []*Log{L(), NewLog("stderr", "y")}
 	_t1 := []*Log{NewLog("stderr", "y"), L()}
 //line list_contains_all_equality.kt:16:18
@@ -252,6 +252,7 @@ loop4:
 	}
 //line list_contains_all_equality.kt:19:5
 	fmt.Println(_t9)
+	// a sealed-interface element
 //line list_contains_all_equality.kt:22:5
 	tick := NewTick(1)
 	messages := []Message{NewExit(0), L(), tick}
@@ -351,6 +352,7 @@ loop8:
 	}
 //line list_contains_all_equality.kt:27:5
 	fmt.Println(_t17)
+	// a set argument
 //line list_contains_all_equality.kt:30:22
 	_t18 := rt.HashSetOf[Message](NewExit(0))
 //line list_contains_all_equality.kt:30:22
@@ -454,6 +456,7 @@ loop12:
 	}
 //line list_contains_all_equality.kt:33:5
 	fmt.Println(_t26)
+	// Go's == serves Int
 //line list_contains_all_equality.kt:36:29
 	_t27 := []int{1, 2, 3}
 //line list_contains_all_equality.kt:36:29

@@ -122,7 +122,7 @@ type Two[A, B any] struct {
 //line override_nullable_t_star.kt:5:16
 func NewTwo[A, B any](a rt.Opt[A], b B) *Two[A, B] {
 //line override_nullable_t_star.kt:5:16
-	return &Two[A, B]{A: a, B: b, last: nil}
+	return &Two[A, B]{A: a, B: b}
 }
 
 //line override_nullable_t_star.kt:5:70

@@ -23,7 +23,7 @@ type Text struct {
 //line cast_inline.kt:8:11
 func NewText(v int) *Text {
 //line cast_inline.kt:8:11
-	return &Text{V: v, next: nil}
+	return &Text{V: v}
 }
 
 //line cast_inline.kt:9:14
@@ -43,7 +43,7 @@ type Other struct {
 //line cast_inline.kt:12:1
 func NewOther() *Other {
 //line cast_inline.kt:12:1
-	return &Other{next: nil}
+	return &Other{}
 }
 
 //line cast_inline.kt:13:14

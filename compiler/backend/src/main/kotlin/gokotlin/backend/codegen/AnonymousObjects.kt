@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
@@ -25,7 +26,7 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
  * What the codegen needs from an anonymous object (S3-17, [GoktOrigins.ANONYMOUS_OBJECT]): the values of the enclosing function that its members
- * read ([captures], in the order of their first use: the struct fields its constructor sets), and what makes it unsupported ([problem]).
+ * read or assign ([captures], in the order of their first use: the struct fields its constructor sets), and what makes it unsupported ([problem]).
  */
 class AnonymousAnalysis(val captures: List<IrDeclaration>, val problem: Pair<IrElement, String>?)
 
@@ -101,6 +102,8 @@ object AnonymousObjects {
                 override fun visitValueParameter(declaration: IrValueParameter) { declared += declaration; type(declaration, declaration.type); super.visitValueParameter(declaration) }
                 override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; type(declaration, declaration.returnType); super.visitSimpleFunction(declaration) }
                 override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); type(expression, expression.symbol.owner.type); super.visitGetValue(expression) }
+                // P-586: a member that only assigns a captured `var` needs the pointer to it as well
+                override fun visitSetValue(expression: IrSetValue) { reads.add(expression to expression.symbol.owner); super.visitSetValue(expression) }
                 override fun visitCall(expression: IrCall) { calls.add(expression to expression.symbol.owner); super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { calls.add(expression to expression.symbol.owner); super.visitFunctionReference(expression) }
                 override fun visitConstructorCall(expression: IrConstructorCall) {

@@ -99,7 +99,7 @@ type Late struct {
 //line null_function_any_sites.kt:6:1
 func NewLate() *Late {
 //line null_function_any_sites.kt:6:1
-	return &Late{X: 0}
+	return &Late{}
 }
 
 //line null_function_any_sites.kt:6:23
@@ -575,18 +575,14 @@ loop:
 	fmt.Println(rt.ToString(result_2))
 	result_3 := map[string]func(){}
 //line null_function_any_sites.kt:93:15
-	for key, value := range m {
-//line null_function_any_sites.kt:93:15
-		_ = rt.Entry[string, any]{Key: key, Value: value}
+	for key := range m {
 //line null_function_any_sites.kt:93:15
 		result_3[key] = n
 	}
-//line null_function_any_sites.kt:93:15
-	_t4 := result_3
 //line null_function_any_sites.kt:93:38
 	holds := true
 //line null_function_any_sites.kt:93:38
-	for _, it := range _t4 {
+	for _, it := range result_3 {
 //line null_function_any_sites.kt:93:38
 		if it != nil {
 //line null_function_any_sites.kt:93:38
@@ -619,18 +615,18 @@ loop:
 	result_4 = append(result_4, rt.FuncOrNil(n))
 //line null_function_any_sites.kt:99:5
 	fmt.Println(result_4[2] == nil)
-	_t5 := []any{1}
+	_t4 := []any{1}
 //line null_function_any_sites.kt:100:14
-	_t6 := []any{rt.FuncOrNil(n)}
+	_t5 := []any{rt.FuncOrNil(n)}
 //line null_function_any_sites.kt:100:14
-	result_5 := make([]any, 0, len(_t5)+len(_t6))
+	result_5 := make([]any, 0, len(_t4)+len(_t5))
 //line null_function_any_sites.kt:100:14
-	for _, x_2 := range _t5 {
+	for _, x_2 := range _t4 {
 //line null_function_any_sites.kt:100:14
 		result_5 = append(result_5, x_2)
 	}
 //line null_function_any_sites.kt:100:14
-	for _, x_3 := range _t6 {
+	for _, x_3 := range _t5 {
 //line null_function_any_sites.kt:100:14
 		result_5 = append(result_5, x_3)
 	}
@@ -644,17 +640,17 @@ loop:
 	}
 //line null_function_any_sites.kt:103:5
 	fmt.Println(xs[len(xs)-1] == nil)
-	var _t7 any
+	var _t6 any
 //line null_function_any_sites.kt:104:16
 	if 2 < len(xs) {
 //line null_function_any_sites.kt:104:16
-		_t7 = xs[2]
+		_t6 = xs[2]
 	}
 //line null_function_any_sites.kt:104:5
-	fmt.Println(_t7 == nil)
-	_t8 := len(xs)
+	fmt.Println(_t6 == nil)
+	_t7 := len(xs)
 //line null_function_any_sites.kt:105:5
-	for i := 0; i < _t8; i++ {
+	for i := 0; i < _t7; i++ {
 //line null_function_any_sites.kt:105:27
 		xs[i] = rt.FuncOrNil(n)
 	}
@@ -699,35 +695,33 @@ loop:
 	fmt.Println(rt.ListContains(ar, rt.FuncOrNil(n)))
 	fmt.Println(rt.Equals([]any{rt.FuncOrNil(n)}, []any{nil}))
 	fmt.Println(rt.HashCode([]func(){n, nil}) == rt.HashCode([]any{nil, nil}))
-	_t9 := []int{1, 2}
-//line null_function_any_sites.kt:113:26
 	result_6 := map[int]any{}
 //line null_function_any_sites.kt:113:26
-	for _, it := range _t9 {
+	for _, it := range []int{1, 2} {
 //line null_function_any_sites.kt:113:26
 		result_6[it] = rt.FuncOrNil(n)
 	}
 //line null_function_any_sites.kt:113:5
 	fmt.Println(rt.ToString(result_6))
-	_t10 := []int{1}
+	_t8 := []int{1}
 //line null_function_any_sites.kt:114:23
-	_t11 := []func(){n}
+	_t9 := []func(){n}
 //line null_function_any_sites.kt:114:23
 	var n_1 int
 //line null_function_any_sites.kt:114:23
-	if len(_t10) < len(_t11) {
+	if len(_t8) < len(_t9) {
 //line null_function_any_sites.kt:114:23
-		n_1 = len(_t10)
+		n_1 = len(_t8)
 	} else {
 //line null_function_any_sites.kt:114:23
-		n_1 = len(_t11)
+		n_1 = len(_t9)
 	}
 //line null_function_any_sites.kt:114:23
 	result_7 := make([]*rt.Pair[int, func()], 0, n_1)
 //line null_function_any_sites.kt:114:23
 	for i_2 := 0; i_2 < n_1; i_2++ {
 //line null_function_any_sites.kt:114:23
-		result_7 = append(result_7, &rt.Pair[int, func()]{First: _t10[i_2], Second: _t11[i_2]})
+		result_7 = append(result_7, &rt.Pair[int, func()]{First: _t8[i_2], Second: _t9[i_2]})
 	}
 //line null_function_any_sites.kt:114:38
 	if len(result_7) == 0 {
@@ -736,25 +730,25 @@ loop:
 	}
 //line null_function_any_sites.kt:114:5
 	fmt.Println(result_7[0].Second == nil)
-	_t12 := []int{1}
+	_t10 := []int{1}
 //line null_function_any_sites.kt:115:23
-	_t13 := []any{rt.FuncOrNil(n)}
+	_t11 := []any{rt.FuncOrNil(n)}
 //line null_function_any_sites.kt:115:23
 	var n_2 int
 //line null_function_any_sites.kt:115:23
-	if len(_t12) < len(_t13) {
+	if len(_t10) < len(_t11) {
 //line null_function_any_sites.kt:115:23
-		n_2 = len(_t12)
+		n_2 = len(_t10)
 	} else {
 //line null_function_any_sites.kt:115:23
-		n_2 = len(_t13)
+		n_2 = len(_t11)
 	}
 //line null_function_any_sites.kt:115:23
 	result_8 := make([]*rt.Pair[int, any], 0, n_2)
 //line null_function_any_sites.kt:115:23
 	for i_3 := 0; i_3 < n_2; i_3++ {
 //line null_function_any_sites.kt:115:23
-		result_8 = append(result_8, &rt.Pair[int, any]{First: _t12[i_3], Second: _t13[i_3]})
+		result_8 = append(result_8, &rt.Pair[int, any]{First: _t10[i_3], Second: _t11[i_3]})
 	}
 //line null_function_any_sites.kt:115:5
 	fmt.Println(rt.ToString(result_8))
@@ -808,29 +802,29 @@ loop:
 	fmt.Println(any_ == nil)
 	o := newMainObj1(n)
 	fmt.Println(strconv.FormatBool(o.V == nil) + " " + strconv.FormatBool(o.G() == nil))
-	_t14 := []any{rt.FuncOrNil(n)}
+	_t12 := []any{rt.FuncOrNil(n)}
 //line null_function_any_sites.kt:134:29
 	joined := new(strings.Builder)
 //line null_function_any_sites.kt:134:29
-	_t15 := len(_t14)
+	_t13 := len(_t12)
 //line null_function_any_sites.kt:134:29
-	for i_4 := 0; i_4 < _t15; i_4++ {
+	for i_4 := 0; i_4 < _t13; i_4++ {
 //line null_function_any_sites.kt:134:29
 		if i_4 > 0 {
 //line null_function_any_sites.kt:134:29
 			joined.WriteString(", ")
 		}
 //line null_function_any_sites.kt:134:29
-		joined.WriteString(rt.ToString(_t14[i_4]))
+		joined.WriteString(rt.ToString(_t12[i_4]))
 	}
 //line null_function_any_sites.kt:134:5
 	fmt.Println(joined.String())
 	fmt.Println(rt.ToString([]func(){n}))
-	_t16 := map[string]struct{}{"a": {}}
+	_t14 := map[string]struct{}{"a": {}}
 //line null_function_any_sites.kt:136:24
-	result_9 := make([]func(), 0, len(_t16))
+	result_9 := make([]func(), 0, len(_t14))
 //line null_function_any_sites.kt:136:24
-	for range _t16 {
+	for range _t14 {
 //line null_function_any_sites.kt:136:24
 		result_9 = append(result_9, n)
 	}
@@ -848,7 +842,7 @@ loop:
 	fmt.Println(builder.String())
 	x := rt.FuncOrNil(n)
 //line null_function_any_sites.kt:141:30
-	if _, _t17 := x.(string); _t17 {
+	if _, _t15 := x.(string); _t15 {
 //line null_function_any_sites.kt:141:43
 		fmt.Println("s")
 	} else if x == nil {
@@ -867,46 +861,46 @@ loop:
 		fmt.Println("else")
 	}
 //line null_function_any_sites.kt:143:16
-	var _t18 *int
+	var _t16 *int
 //line null_function_any_sites.kt:143:16
 	if n != nil {
 //line null_function_any_sites.kt:143:22
-		_t18 = rt.Ptr(1)
+		_t16 = rt.Ptr(1)
 	}
 //line null_function_any_sites.kt:143:13
-	var _t19 any
+	var _t17 any
 //line null_function_any_sites.kt:143:13
-	if _t18 == nil {
+	if _t16 == nil {
 //line null_function_any_sites.kt:143:29
-		_t19 = 2
+		_t17 = 2
 	} else {
 //line null_function_any_sites.kt:143:13
-		_t19 = rt.AnyOrNil(_t18)
+		_t17 = rt.AnyOrNil(_t16)
 	}
 //line null_function_any_sites.kt:143:5
-	fmt.Println(rt.ToString(_t19))
-	var _t20 func()
+	fmt.Println(rt.ToString(_t17))
+	var _t18 func()
 //line null_function_any_sites.kt:144:14
 	if n == nil {
 //line null_function_any_sites.kt:144:19
-		_t20 = f
+		_t18 = f
 	} else {
 //line null_function_any_sites.kt:144:14
-		_t20 = n
+		_t18 = n
 	}
 //line null_function_any_sites.kt:144:5
-	fmt.Println(_t20 == nil)
-	var _t21 any
+	fmt.Println(_t18 == nil)
+	var _t19 any
 //line null_function_any_sites.kt:145:18
 	if n == nil {
 //line null_function_any_sites.kt:145:23
-		_t21 = rt.FuncOrNil(f)
+		_t19 = rt.FuncOrNil(f)
 	} else {
 //line null_function_any_sites.kt:145:18
-		_t21 = rt.FuncOrNil(n)
+		_t19 = rt.FuncOrNil(n)
 	}
 //line null_function_any_sites.kt:145:5
-	z := _t21
+	z := _t19
 //line null_function_any_sites.kt:145:18
 	if z == nil {
 //line null_function_any_sites.kt:145:28
@@ -916,87 +910,87 @@ loop:
 	fmt.Println(rt.Equals(z, 3))
 	fmt.Println(n == nil)
 	fmt.Println(A(rt.FuncOrNil(n), rt.FuncOrNil(f)))
-	var _t22 *rt.Result[any]
+	var _t20 *rt.Result[any]
 //line null_function_any_sites.kt:149:13
 	func() {
 //line null_function_any_sites.kt:149:13
 		defer func() {
 //line null_function_any_sites.kt:149:13
-			if _t23 := recover(); _t23 != nil {
+			if _t21 := recover(); _t21 != nil {
 //line null_function_any_sites.kt:149:13
-				switch e_1 := rt.ToThrowable(_t23).(type) {
+				switch e_1 := rt.ToThrowable(_t21).(type) {
 				case rt.Throwable:
 //line null_function_any_sites.kt:149:13
-					_t22 = rt.ResultFailure[any](e_1)
+					_t20 = rt.ResultFailure[any](e_1)
 				}
 			}
 //line null_function_any_sites.kt:149:13
 		}()
 //line null_function_any_sites.kt:149:13
-		_t22 = rt.ResultSuccess[any](rt.FuncOrNil(n))
+		_t20 = rt.ResultSuccess[any](rt.FuncOrNil(n))
 //line null_function_any_sites.kt:149:13
 	}()
 //line null_function_any_sites.kt:149:37
-	if _t22.IsFailure() {
+	if _t20.IsFailure() {
 //line null_function_any_sites.kt:149:37
-		panic(_t22.Exception())
+		panic(_t20.Exception())
 	}
 //line null_function_any_sites.kt:149:5
-	fmt.Println(_t22.Value() == nil)
-	var _t24 *rt.Result[any]
+	fmt.Println(_t20.Value() == nil)
+	var _t22 *rt.Result[any]
 //line null_function_any_sites.kt:150:13
 	func() {
 //line null_function_any_sites.kt:150:13
 		defer func() {
 //line null_function_any_sites.kt:150:13
-			if _t25 := recover(); _t25 != nil {
+			if _t23 := recover(); _t23 != nil {
 //line null_function_any_sites.kt:150:13
-				switch e_2 := rt.ToThrowable(_t25).(type) {
+				switch e_2 := rt.ToThrowable(_t23).(type) {
 				case rt.Throwable:
 //line null_function_any_sites.kt:150:13
-					_t24 = rt.ResultFailure[any](e_2)
+					_t22 = rt.ResultFailure[any](e_2)
 				}
 			}
 //line null_function_any_sites.kt:150:13
 		}()
 //line null_function_any_sites.kt:150:13
-		_t24 = rt.ResultSuccess[any](rt.FuncOrNil(n))
+		_t22 = rt.ResultSuccess[any](rt.FuncOrNil(n))
 //line null_function_any_sites.kt:150:13
 	}()
 //line null_function_any_sites.kt:150:5
-	fmt.Println(_t24)
-	var _t26 *rt.Result[func()]
+	fmt.Println(_t22)
+	var _t24 *rt.Result[func()]
 //line null_function_any_sites.kt:151:13
 	func() {
 //line null_function_any_sites.kt:151:13
 		defer func() {
 //line null_function_any_sites.kt:151:13
-			if _t27 := recover(); _t27 != nil {
+			if _t25 := recover(); _t25 != nil {
 //line null_function_any_sites.kt:151:13
-				switch e_3 := rt.ToThrowable(_t27).(type) {
+				switch e_3 := rt.ToThrowable(_t25).(type) {
 				case rt.Throwable:
 //line null_function_any_sites.kt:151:13
-					_t26 = rt.ResultFailure[func()](e_3)
+					_t24 = rt.ResultFailure[func()](e_3)
 				}
 			}
 //line null_function_any_sites.kt:151:13
 		}()
 //line null_function_any_sites.kt:151:13
-		_t26 = rt.ResultSuccess[func()](n)
+		_t24 = rt.ResultSuccess[func()](n)
 //line null_function_any_sites.kt:151:13
 	}()
 //line null_function_any_sites.kt:151:31
-	var _t28 *rt.Result[bool]
+	var _t26 *rt.Result[bool]
 //line null_function_any_sites.kt:151:31
-	if _t26.IsFailure() {
+	if _t24.IsFailure() {
 //line null_function_any_sites.kt:151:31
-		_t28 = rt.ResultFailure[bool](_t26.Exception())
+		_t26 = rt.ResultFailure[bool](_t24.Exception())
 	} else {
 //line null_function_any_sites.kt:151:31
-		_t28 = rt.ResultSuccess[bool](_t26.Value() == nil)
+		_t26 = rt.ResultSuccess[bool](_t24.Value() == nil)
 	}
 //line null_function_any_sites.kt:151:5
-	fmt.Println(_t28)
+	fmt.Println(_t26)
 }
 
 //line null_function_any_sites.kt:153:1

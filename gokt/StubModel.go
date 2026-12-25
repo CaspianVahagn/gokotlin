@@ -109,7 +109,7 @@ type BindField struct {
 //line ../../../src/main/kotlin/StubModel.kt:50:16
 func NewBindField(name string, type_ *TypeRef, embedded bool, tag string) *BindField {
 //line ../../../src/main/kotlin/StubModel.kt:50:16
-	return &BindField{Name: name, Type: type_, Embedded: embedded, Tag: tag, Listed: false}
+	return &BindField{Name: name, Type: type_, Embedded: embedded, Tag: tag}
 }
 
 //line ../../../src/main/kotlin/StubModel.kt:53:1
@@ -132,7 +132,7 @@ type BindMethod struct {
 //line ../../../src/main/kotlin/StubModel.kt:55:17
 func NewBindMethod(name string, pointerRecv bool, variadic bool, doc string, params []*BindParam, results []*BindParam, typeParams []*BindTypeParam) *BindMethod {
 //line ../../../src/main/kotlin/StubModel.kt:55:17
-	b := &BindMethod{Name: name, PointerRecv: pointerRecv, Variadic: variadic, Doc: doc, Params: params, Results: results, TypeParams: typeParams, Listed: false, Trusted: false}
+	b := &BindMethod{Name: name, PointerRecv: pointerRecv, Variadic: variadic, Doc: doc, Params: params, Results: results, TypeParams: typeParams}
 //line ../../../src/main/kotlin/StubModel.kt:63:5
 	b.NilParams = map[int]struct{}{}
 //line ../../../src/main/kotlin/StubModel.kt:55:17
@@ -154,7 +154,7 @@ type BindFunc struct {
 //line ../../../src/main/kotlin/StubModel.kt:66:15
 func NewBindFunc(name string, variadic bool, doc string, typeParams []*BindTypeParam, params []*BindParam, results []*BindParam) *BindFunc {
 //line ../../../src/main/kotlin/StubModel.kt:66:15
-	return &BindFunc{Name: name, Variadic: variadic, Doc: doc, TypeParams: typeParams, Params: params, Results: results, Listed: false, Trusted: false}
+	return &BindFunc{Name: name, Variadic: variadic, Doc: doc, TypeParams: typeParams, Params: params, Results: results}
 }
 
 //line ../../../src/main/kotlin/StubModel.kt:71:1
@@ -207,7 +207,7 @@ type BindValue struct {
 //line ../../../src/main/kotlin/StubModel.kt:77:16
 func NewBindValue(name string, kind string, type_ *TypeRef, constValue string, doc string) *BindValue {
 //line ../../../src/main/kotlin/StubModel.kt:77:16
-	return &BindValue{Name: name, Kind: kind, Type: type_, ConstValue: constValue, Doc: doc, Listed: false, Trusted: false}
+	return &BindValue{Name: name, Kind: kind, Type: type_, ConstValue: constValue, Doc: doc}
 }
 
 //line ../../../src/main/kotlin/StubModel.kt:82:1

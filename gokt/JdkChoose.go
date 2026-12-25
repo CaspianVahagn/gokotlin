@@ -101,10 +101,8 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 //line ../../../src/main/kotlin/JdkChoose.kt:27:19
 		result_1 = append(result_1, old[i])
 	}
-//line ../../../src/main/kotlin/JdkChoose.kt:27:19
-	_t1 := result_1
 //line ../../../src/main/kotlin/JdkChoose.kt:27:5
-	for _, j := range _t1 {
+	for _, j := range result_1 {
 //line ../../../src/main/kotlin/JdkChoose.kt:27:34
 		lines = append(lines, "JDK "+j.Version+" at "+TildePath(j.Home, userHome)+" ("+j.Source+"): too old, gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer")
 	}

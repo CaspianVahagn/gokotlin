@@ -134,7 +134,7 @@ func Grow(list *[]int) {
 func main() {
 //line list_copy_slices_clone.kt:39:1
 	defer rt.Uncaught()
-//line list_copy_slices_clone.kt:41:5
+	// a local list: the copies are new slices
 	xs := []int{1, 2, 3}
 	copy := append([]int{}, xs...)
 	mutable := append([]int{}, xs...)
@@ -143,12 +143,14 @@ func main() {
 	fmt.Println(rt.ToString(xs))
 	fmt.Println(rt.ToString(copy))
 	fmt.Println(rt.ToString(mutable))
+	// a parameter, the result of the copy goes on (a boxed list)
 //line list_copy_slices_clone.kt:51:5
 	names := []string{"a", "b"}
 	more := CopyParameter(names)
 	*more = append(*more, "c")
 	fmt.Println(rt.ToString(names))
 	fmt.Println(rt.ToString(more))
+	// a property
 //line list_copy_slices_clone.kt:58:5
 	inventory := NewInventory([]int{5, 6})
 	items := append([]int{}, inventory.Items...)
@@ -156,6 +158,7 @@ func main() {
 	fmt.Println(rt.ToString(inventory.Items))
 	fmt.Println(rt.ToString(items))
 	fmt.Println(slices.Equal(inventory.Snapshot(), inventory.Items))
+	// a boxed local list: the copy does not see a later change of the original, the original does not see one of the copy
 //line list_copy_slices_clone.kt:66:5
 	shared := &[]int{1, 2}
 	Grow(shared)
@@ -166,6 +169,7 @@ func main() {
 	fmt.Println(rt.ToString(shared))
 	fmt.Println(rt.ToString(frozen))
 	fmt.Println(rt.ToString(thawed))
+	// a private local MutableList as the receiver
 //line list_copy_slices_clone.kt:77:5
 	local := []string{"x"}
 	local = append(local, "y")
@@ -173,6 +177,7 @@ func main() {
 	local = append(local, "z")
 	fmt.Println(rt.ToString(localCopy))
 	fmt.Println(rt.ToString(local))
+	// an empty list
 //line list_copy_slices_clone.kt:85:5
 	empty := []int{}
 	emptyCopy := append([]int{}, empty...)
@@ -184,6 +189,7 @@ func main() {
 	emptyMutable = append(emptyMutable, 1)
 	fmt.Println(rt.ToString(emptyMutable))
 	fmt.Println(rt.ToString(empty))
+	// a nil slice from Go (filepath.Glob finds nothing): the copy is an empty list, not null
 //line list_copy_slices_clone.kt:97:5
 	none := rt.Must(filepath.Glob("/gokotlin-p197-no-such-dir/*"))
 	noneCopy := append([]string{}, none...)
@@ -192,6 +198,7 @@ func main() {
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(append([]string{}, none...))))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.Ptr(append([]string{}, none...)))))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(append([]int{}, empty...))))))
+	// a Collection receiver, a generic function, ArrayList(xs), nullable elements, a nullable receiver
 //line list_copy_slices_clone.kt:106:5
 	ages := map[string]int{"ann": 31}
 	fmt.Println(rt.ToString(append([]int{}, rt.Values(ages)...)))
@@ -235,6 +242,7 @@ func main() {
 	}
 //line list_copy_slices_clone.kt:120:5
 	fmt.Println(rt.ToStringNull(_t3))
+	// a wider element type: the copy holds the elements as the wider type
 //line list_copy_slices_clone.kt:123:5
 	squares := []*Square{NewSquare(2), NewSquare(3)}
 	shapes := rt.WidenList[Shape](append([]*Square{}, squares...))
@@ -266,6 +274,7 @@ func main() {
 //line list_copy_slices_clone.kt:130:5
 	fmt.Println(total_2)
 	fmt.Println(len(squares))
+	// a generic class with nullable elements, a MutableList property (a boxed field), a shallow copy of a list of lists, ArrayList of map values
 //line list_copy_slices_clone.kt:134:5
 	holder := NewHolder([]*int{rt.Ptr(1), nil})
 	held := holder.Mutable()

@@ -25,7 +25,7 @@ func main() {
 	*numbers = slices.Insert(*numbers, len(*numbers), 4)
 	*numbers = slices.Insert(*numbers, 0, 0)
 	fmt.Println(rt.ToString(numbers))
-//line stdlib_list_add_index.kt:16:5
+	// the list that was inserted into is the one that grew
 	alias := numbers
 	*alias = slices.Insert(*alias, 1, 99)
 	fmt.Println(rt.ToString(numbers))

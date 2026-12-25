@@ -34,7 +34,7 @@ type Buf struct {
 //line iface_extends_go_writer.kt:12:10
 func NewBuf(out *strings.Builder) *Buf {
 //line iface_extends_go_writer.kt:12:10
-	return &Buf{out: out, N: 0}
+	return &Buf{out: out}
 }
 
 //line iface_extends_go_writer.kt:15:14
@@ -93,7 +93,7 @@ func main() {
 	EmitDeep(buf)
 	buf.Write_(rt.EncodeToByteArray("!"))
 	fmt.Println(b.String())
-//line iface_extends_go_writer.kt:45:5
+	// an exception of the Kotlin body comes back through the Go method
 	defer func() {
 //line iface_extends_go_writer.kt:45:5
 		if _t1 := recover(); _t1 != nil {

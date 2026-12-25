@@ -204,14 +204,10 @@ func (k_ KeyKey) HashCode() int {
 
 //line mapof_inline_entries.kt:56:1
 func Keyed(r string) map[KeyKey]string {
-//line mapof_inline_entries.kt:56:48
-	_t1 := NewKey(1)
-//line mapof_inline_entries.kt:56:65
-	_t2 := NewKey(2)
 //line mapof_inline_entries.kt:56:75
 	t := strutil.Trim(r)
 //line mapof_inline_entries.kt:56:80
-	return map[KeyKey]string{_t1.AsKey(): "one", _t2.AsKey(): t + "!"}
+	return map[KeyKey]string{NewKey(1).AsKey(): "one", NewKey(2).AsKey(): t + "!"}
 }
 
 //line mapof_inline_entries.kt:58:1

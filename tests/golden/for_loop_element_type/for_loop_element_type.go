@@ -68,18 +68,16 @@ func main() {
 //line for_loop_element_type.kt:12:55
 	fmt.Println(rt.ToString(r))
 //line for_loop_element_type.kt:12:87
-	_t3 := []*int{rt.Ptr(3)}
-//line for_loop_element_type.kt:12:87
 	r_1 := []*int{}
 //line for_loop_element_type.kt:12:87
-	for _, _t4 := range a {
+	for _, _t3 := range a {
 //line for_loop_element_type.kt:12:87
-		x_2 := rt.Ptr(_t4)
+		x_2 := rt.Ptr(_t3)
 //line for_loop_element_type.kt:12:87
 		r_1 = append(r_1, x_2)
 	}
 //line for_loop_element_type.kt:12:87
-	for _, x_3 := range _t3 {
+	for _, x_3 := range []*int{rt.Ptr(3)} {
 //line for_loop_element_type.kt:12:87
 		r_1 = append(r_1, x_3)
 	}

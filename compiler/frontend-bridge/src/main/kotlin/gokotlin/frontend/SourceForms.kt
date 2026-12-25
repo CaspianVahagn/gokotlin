@@ -46,7 +46,13 @@ import java.util.IdentityHashMap
 class SourceForms internal constructor(
     private val docs: IdentityHashMap<IrDeclaration, List<String>>,
     private val consts: IdentityHashMap<IrProperty, ConstForm>,
+    private val comments: Map<String, List<BodyComment>> = emptyMap(),
 ) {
+    /** P-547: the comments inside the function bodies of the file at [path], in source order. */
+    fun comments(path: String): List<BodyComment> = comments[path].orEmpty()
+
+    internal fun withComments(all: Map<String, List<BodyComment>>) = SourceForms(docs, consts, all)
+
     /** The KDoc of [d] as lines of text (no `/**`, `*/` and leading `*`; blank lines inside kept as empty lines), empty without one. */
     fun doc(d: IrDeclaration): List<String> = docs[d].orEmpty()
 
@@ -205,6 +211,14 @@ internal object SourceFormsCollector {
             ConstantValueKind.Int, ConstantValueKind.Long, ConstantValueKind.Byte, ConstantValueKind.Short, ConstantValueKind.IntegerLiteral -> (e.value as? Number)?.toLong()
             else -> null
         }?.let(BigInteger::valueOf) ?: return null
+        val magnitude = value.abs()
+        val written = numberToken(e)?.let(::goLiteral)?.takeIf { goValue(it) == magnitude } ?: magnitude.toString()
+        val lit = ConstForm.Literal(written, magnitude)
+        return if (value.signum() < 0) ConstForm.Unary("-", lit) else lit
+    }
+
+    /** The integer token of the literal [e] as written, without a sign; null for any other literal. */
+    internal fun numberToken(e: FirLiteralExpression): String? {
         val s = e.source as? KtLightSourceElement
         val node = s?.lighterASTNode
         val tree = s?.treeStructure
@@ -218,10 +232,7 @@ internal object SourceFormsCollector {
             }
             else -> null
         }
-        val magnitude = value.abs()
-        val written = number?.let { goLiteral(tree!!.toString(it).toString()) }?.takeIf { goValue(it) == magnitude } ?: magnitude.toString()
-        val lit = ConstForm.Literal(written, magnitude)
-        return if (value.signum() < 0) ConstForm.Unary("-", lit) else lit
+        return number?.let { tree!!.toString(it).toString() }
     }
 
     /** The Kotlin integer literal [text] (one token) as Go writes it: without the `L` suffix and with one `_` where Kotlin allows several; null for an unsigned literal. */

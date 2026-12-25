@@ -62,7 +62,7 @@ func main() {
 //line type_test_of_comparable_star.kt:16:1
 	defer rt.Uncaught()
 	mixed := map[string]any{"n": 1, "s": "x"}
-//line type_test_of_comparable_star.kt:19:5
+	// the four forms of the ticket
 	fmt.Println(rt.Is[int](mixed["n"]))
 	fmt.Println(rt.As[int](mixed["n"], "kotlin.Int"))
 	fmt.Println(rt.StrString(rt.AsPtrOrNil[string](mixed["s"])))
@@ -79,7 +79,7 @@ func main() {
 //line type_test_of_comparable_star.kt:25:17
 		fmt.Println("else branch")
 	}
-//line type_test_of_comparable_star.kt:28:11
+	// the subject bound to a name is smart cast in each branch
 	c := mixed["n"]
 //line type_test_of_comparable_star.kt:28:5
 	switch c := c.(type) {
@@ -93,6 +93,7 @@ func main() {
 //line type_test_of_comparable_star.kt:31:17
 		fmt.Println("else")
 	}
+	// a missing key: null is no Int, `as?` is null, `as` throws a NullPointerException
 //line type_test_of_comparable_star.kt:35:5
 	fmt.Println(rt.Is[int](mixed["missing"]))
 	fmt.Println(!rt.Is[int](mixed["missing"]))
@@ -118,6 +119,7 @@ func main() {
 		fmt.Println(rt.As[int](mixed["missing"], "kotlin.Int"))
 //line type_test_of_comparable_star.kt:39:5
 	}()
+	// a value of another type: `as` throws a ClassCastException, `as?` is null
 //line type_test_of_comparable_star.kt:45:5
 	func() {
 //line type_test_of_comparable_star.kt:45:5
@@ -143,12 +145,14 @@ func main() {
 	fmt.Println(rt.StrInt(rt.AsPtrOrNil[int](mixed["s"])))
 	fmt.Println(!rt.Is[string](mixed["n"]))
 	fmt.Println(rt.IsOrNil[int](mixed["n"]))
+	// a box stored into the any (P-203) is tested as its value
 //line type_test_of_comparable_star.kt:55:5
 	d := rt.Ptr(2.5)
 	boxed := map[string]any{"d": rt.AnyOrNil(d), "s": "y"}
 	fmt.Println(rt.Is[float64](boxed["d"]))
 	fmt.Println(rt.FormatDouble(rt.As[float64](boxed["d"], "kotlin.Double") * 2))
 	fmt.Println(Kind(boxed["d"]))
+	// a local of type Comparable<*> narrows like an Any (smart cast)
 //line type_test_of_comparable_star.kt:62:5
 	v := mixed["n"]
 	if _t4, _t5 := v.(int); _t5 {
@@ -173,6 +177,7 @@ func main() {
 	fmt.Println(Kind(mixed["s"]))
 	fmt.Println(Kind(nil))
 	fmt.Println(Kind(NewVersion(3)))
+	// a class of the user's code as the target
 //line type_test_of_comparable_star.kt:72:5
 	versions := map[string]any{"v": NewVersion(4), "s": "z"}
 	fmt.Println(rt.Is[*Version](versions["v"]))
@@ -187,6 +192,7 @@ func main() {
 	}
 //line type_test_of_comparable_star.kt:75:5
 	fmt.Println(rt.StrInt(_t11))
+	// an element of a mixed list
 //line type_test_of_comparable_star.kt:78:5
 	items := []any{1, "a", 2.0}
 	result := []any{}

@@ -13,7 +13,7 @@ func main() {
 //line collection_chain.kt:1:1
 	defer rt.Uncaught()
 	xs := []int{-2, 1, 3}
-//line collection_chain.kt:4:17
+	// each stage is its own loop; the lambda parameter `it` is reused in every stage
 	ys := make([]int, 0, len(xs))
 //line collection_chain.kt:4:17
 	for _, it := range xs {

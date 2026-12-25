@@ -62,7 +62,7 @@ func SlowFetch(ctx context.Context, url string) string {
 
 //line concurrent_suspend_bridge.kt:29:9
 func Sleepy(ctx context.Context) string {
-	rt.Delay(ctx, 10000)
+	rt.Delay(ctx, 10_000)
 	return "slept"
 }
 
@@ -77,11 +77,8 @@ func main() {
 		<-rt.NotNil(r.Context().Done())
 	})
 	server := rt.NotNilPtr(httptest.NewServer(mux))
-	defer func() {
-//line concurrent_suspend_bridge.kt:42:20
-		server.Close()
-//line concurrent_suspend_bridge.kt:42:11
-	}()
+	defer server.Close()
+	// (a) a suspend function called with the context of the group
 //line concurrent_suspend_bridge.kt:45:5
 	names := make(chan string, 3)
 	{
@@ -118,6 +115,7 @@ func main() {
 	}
 //line concurrent_suspend_bridge.kt:52:5
 	fmt.Println("names: " + rt.ToString(rt.SortedOrdered(got)))
+	// (b) the first failure of the group cancels the suspend call of the sibling
 //line concurrent_suspend_bridge.kt:55:5
 	func() {
 //line concurrent_suspend_bridge.kt:55:5
@@ -173,6 +171,7 @@ func main() {
 		}
 //line concurrent_suspend_bridge.kt:55:5
 	}()
+	// (c) an exception of the suspend code is thrown again by group
 //line concurrent_suspend_bridge.kt:75:5
 	func() {
 //line concurrent_suspend_bridge.kt:75:5
@@ -211,15 +210,12 @@ func main() {
 		}
 //line concurrent_suspend_bridge.kt:75:5
 	}()
+	// (d) a deadline of the context reaches the suspend code
 //line concurrent_suspend_bridge.kt:84:38
 	_t3 := context.Background()
 //line concurrent_suspend_bridge.kt:84:5
 	ctx, cancel := context.WithTimeout(_t3, time.Millisecond*50)
-	defer func() {
-//line concurrent_suspend_bridge.kt:85:13
-		cancel()
-//line concurrent_suspend_bridge.kt:85:11
-	}()
+	defer cancel()
 	defer func() {
 //line concurrent_suspend_bridge.kt:86:5
 		if _t4 := recover(); _t4 != nil {
