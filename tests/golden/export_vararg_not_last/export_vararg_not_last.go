@@ -12,19 +12,17 @@ import (
 
 //line export_vararg_not_last.kt:6:1
 func Row(tokens []string, onClick func(), block func()) {
-	_t1 := "row " + strings.Join(tokens, ",")
-//line export_vararg_not_last.kt:7:50
-	var _t2 string
+	var _t1 string
 //line export_vararg_not_last.kt:7:54
 	if onClick == nil {
 //line export_vararg_not_last.kt:7:71
-		_t2 = ""
+		_t1 = ""
 	} else {
 //line export_vararg_not_last.kt:7:79
-		_t2 = " +click"
+		_t1 = " +click"
 	}
 //line export_vararg_not_last.kt:7:5
-	fmt.Println(_t1 + _t2)
+	fmt.Println("row " + strings.Join(tokens, ",") + _t1)
 	block()
 }
 

@@ -1285,9 +1285,9 @@ func AddAllAndOperators() {
 //line collection_changing.kt:201:63
 	_t37 := []int{4}
 //line collection_changing.kt:201:63
-	l = slices.DeleteFunc(l, func(it int) bool {
+	l = slices.DeleteFunc(l, func(element int) bool {
 //line collection_changing.kt:201:63
-		return slices.Contains(_t37, it)
+		return slices.Contains(_t37, element)
 	})
 //line collection_changing.kt:201:80
 	fmt.Println(rt.ToString(l))

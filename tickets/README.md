@@ -719,6 +719,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-621 | `count()`, `any()`, `none()` of a map without a predicate; `for (e in map)` (found by P-506) | P-506 | scout |
 | [x] | P-630 | `it.value` of the entry of a map lambda (`m.forEach { e -> }`) does not follow a write of its key in the lambda (found by P-621) | P-621 | scout |
 | [ ] | P-631 | `maxBy` / `minBy` of a single element calls the selector, Kotlin does not (found by P-630) | — | drone |
+| [x] | P-640 | Warnings about parameter names in generated binding files (found by the trial build of gokt-mqqt) | P-540 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

@@ -177,11 +177,9 @@ func (i *IntVarBase) All(xs ...int) int {
 //line ../Lib.kt:12:75
 	total := 0
 //line ../Lib.kt:12:75
-	_t1 := len(xs)
+	for _, element := range xs {
 //line ../Lib.kt:12:75
-	for i_ := 0; i_ < _t1; i_++ {
-//line ../Lib.kt:12:75
-		total += xs[i_]
+		total += element
 	}
 //line ../Lib.kt:12:80
 	return total

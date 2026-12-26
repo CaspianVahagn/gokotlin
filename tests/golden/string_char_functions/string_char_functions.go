@@ -214,7 +214,7 @@ loop4:
 	}
 //line string_char_functions.kt:19:5
 	fmt.Println(_t12)
-//line string_char_functions.kt:21:19
+	// the two lines below count bytes (ADR-0061): 2 and 3 here, 1 and 2 on the JVM
 	var _t13 int
 //line string_char_functions.kt:21:19
 loop5:

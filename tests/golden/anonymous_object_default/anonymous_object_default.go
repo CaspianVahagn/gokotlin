@@ -1044,11 +1044,9 @@ func (v *vaObj1) Next() int {
 //line anonymous_object_default.kt:30:84
 	total := 0
 //line anonymous_object_default.kt:30:84
-	_t1 := len(v.xs)
+	for _, element := range v.xs {
 //line anonymous_object_default.kt:30:84
-	for i := 0; i < _t1; i++ {
-//line anonymous_object_default.kt:30:84
-		total += v.xs[i]
+		total += element
 	}
 //line anonymous_object_default.kt:30:89
 	return total
