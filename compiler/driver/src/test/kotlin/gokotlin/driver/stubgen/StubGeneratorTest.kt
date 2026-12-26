@@ -1276,6 +1276,63 @@ class StubGeneratorTest {
         assertHas(text, "public typealias Seeker = go.q.Seeker")
     }
 
+    private fun alias(name: String, target: String, tparams: String = "") = """{"name":"$name","kind":"alias","typeParams":[$tparams],"underlying":$target}"""
+
+    @Test fun `P-643 a pointer to an alias is the pointer to its type`() {
+        val own = named("OwnAlias", "p")
+        val far = named("Far", "p")
+        val text = gen(
+            pkg("q", types = struct("Point") + "," + alias("Dot", named("Point", "q")) + "," + namedType("Ticks", int)),
+            pkg("p", types = struct("Own", methods = method("With", p("n", int), p("", ptr(own)), ptrRecv = true)) + "," + alias("OwnAlias", named("Own", "p")) + "," + alias("Far", named("Dot", "q")) + "," +
+                alias("Ticks", named("Ticks", "q")) + "," + alias("Text", string) + "," + alias("Row", slice(int)) + "," +
+                struct("Holder", fields = field("Own", ptr(own)) + "," + field("Far", ptr(far))) + "," + struct("Badge", fields = field("OwnAlias", ptr(own), embedded = true)),
+                funcs = listOf(
+                    fn("NewOwn", results = p("", ptr(own))), fn("Move", p("p", ptr(far)), p("", ptr(far))), fn("All", results = p("", slice(ptr(own)))),
+                    fn("Each", p("f", func(p("", ptr(far))))), fn("Open", p("n", string), p("", ptr(own)) + "," + p("", error)),
+                    fn("Tick", p("t", ptr(named("Ticks", "p")))), fn("Shout", p("s", ptr(named("Text", "p")))), fn("Grow", p("r", ptr(named("Row", "p")))),
+                ).joinToString(",")),
+        ).getValue("go/p.kt")
+        assertHas(text,
+            // the constructor and builder rules (P-111, P-127) see the struct behind the alias
+            "@gokotlin.GoName(name = \"NewOwn\", pkg = \"p\", results = 1)\npublic external fun newOwn(): OwnAlias\n", "results = 1)\n    public fun with(n: Int): OwnAlias\n",
+            "fun move(p: Far?): Far?\n", "fun all(): List<OwnAlias>\n", "fun each(f: (Far) -> Unit)\n", "fun open(n: String): OwnAlias\n", "fun openResult(n: String): Result<OwnAlias?>",
+            // as `*q.Ticks`, `*string` and `*[]int`
+            "fun tick(t: go.q.Ticks?)\n", "fun shout(s: String?)\n", "fun grow(r: MutableList<Int>?)\n",
+            "public var own: OwnAlias?\n", "public var far: Far?\n", "via = \"OwnAlias\")\n    public fun with(n: Int): OwnAlias?",
+        )
+        assertLacks(text, "omitted", "= \"!")
+    }
+
+    @Test fun `P-643 a pointer to an alias of a type without a Kotlin pointer is left out with the reason`() {
+        val text = one("p", types = iface("Namer", methods = method("Name", results = p("", string))) + "," + struct("Own") + "," + alias("Any1", named("Namer", "p")) + "," +
+            alias("Ptr", ptr(named("Own", "p"))) + "," + alias("Err", error),
+            funcs = fn("Rename", p("n", ptr(named("Any1", "p")))) + "," + fn("Retake", p("p", ptr(named("Ptr", "p")))) + "," + fn("Fail", p("e", ptr(named("Err", "p")))))
+        assertHas(text, "// omitted: func Rename: pointer to an interface\n", "// omitted: func Retake: pointer to a pointer type\n", "// omitted: func Fail: pointer to the predeclared type 'error'\n")
+    }
+
+    @Test fun `P-643 a pointer to a generic alias is the pointer to the instance of its type`() {
+        val any1 = """{"name":"T","constraint":$any}"""
+        val t = """{"kind":"typeparam","name":"T"}"""
+        val text = one("p", types = struct("Pair", fields = field("A", t), tparams = any1) + "," + alias("Both", named("Pair", "p", t), any1) + "," + alias("Ints", named("Pair", "p", int)),
+            funcs = fn("Swap", p("p", ptr(named("Both", "p", string))), p("", ptr(named("Both", "p", string)))) + "," + fn("Sum", p("p", ptr(named("Ints", "p"))), p("", int)))
+        assertHas(text, "fun swap(p: Pair<String>?): Pair<String>\n", "fun sum(p: Pair<Int>?): Int\n")
+        assertLacks(text, "omitted", "= \"!")
+    }
+
+    @Test fun `P-643 a type that Go code outside cannot name has the Go name of its exported alias`() {
+        val files = gen(
+            pkg("example.com/z", types = alias("Late", named("Buffer", "example.com/lib/internal/buf"))),
+            pkg("example.com/lib", types = alias("Buf", named("Buffer", "example.com/lib/internal/buf")) + "," + alias("Secret", named("secret", "example.com/lib")) + "," + alias("Time", named("Time", "time")),
+                funcs = fn("NewBuf", results = p("", ptr(named("Buf", "example.com/lib")))) + "," + fn("Peek", results = p("", ptr(named("other", "example.com/lib")))) + "," +
+                    fn("NewSecret", results = p("", ptr(named("Secret", "example.com/lib"))))),
+        )
+        assertHas(files.getValue("go/example.com/lib/internal/buf.kt"), "@gokotlin.GoName(name = \"Buf\", pkg = \"example.com/lib\")\npublic external class Buffer")
+        assertHas(files.getValue("go/example.com/lib.kt"), "fun newBuf(): Buf?", "fun newSecret(): Secret?", "@gokotlin.GoName(name = \"Secret\", pkg = \"example.com/lib\")\npublic external class secret",
+            // no alias: as before
+            "@gokotlin.GoName(name = \"other\", pkg = \"example.com/lib\")\npublic external class other")
+        assertHas(files.getValue("go/time.kt"), "@gokotlin.GoName(name = \"Time\", pkg = \"time\")")
+    }
+
     @Test fun `Go doc becomes KDoc and comment delimiters inside it are neutralised`() {
         val text = one("p", funcs = fn("F", doc = "F does a thing.\n\nIt matches */ and /* in\n  indented text.\n"))
         assertHas(text, "/**\n * F does a thing.\n *\n * It matches *&#47; and &#47;* in\n *   indented text.\n */\n@gokotlin.GoName")

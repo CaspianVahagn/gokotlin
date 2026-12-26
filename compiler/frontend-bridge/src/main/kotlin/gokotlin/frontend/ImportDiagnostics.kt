@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
 import org.jetbrains.kotlin.fir.types.resolvedType
 import org.jetbrains.kotlin.fir.types.ConeIntegerLiteralType
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference
+import org.jetbrains.kotlin.fir.resolve.fullyExpandedType
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.fir.symbols.SymbolInternals
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol
@@ -78,6 +79,8 @@ import java.util.IdentityHashMap
  * - P-240 (GK-071): an unresolved `onTimeout` in the block of `select` (or on a `SelectScope`) names the Go timeout case `onAfter(d) { }`.
  * - P-295 (ADR-0051): `json.Decoder` (a type, or its constructor `json.Decoder()`) after `import go.encoding.json`: the package qualifier has the package's functions,
  *   variables and constants only; when the Go package declares the type, the hint is its import (`import go.encoding.json.Decoder`).
+ * - P-643 (GG-015): an unresolved name that the stub of a Go package leaves out (`import go.a.b.rename`, a name of a package imported with `.*` or as a qualifier, a member
+ *   of a bound type) says so with the reason ([GoOmissions]).
  *
  * Fail-safe: an unexpected tree or an exception while reading it leaves the diagnostics that need the tree as Kotlin reports them.
  */
@@ -140,7 +143,7 @@ internal object ImportDiagnostics {
         /** P-295: the source ranges of the names selected on an unresolved receiver-less name (`intn` of `rand.intn(1)`), by that name. */
         val selected = HashMap<String, HashSet<Pair<Int, Int>>>()
 
-        /** P-295: the source ranges of the names after a Go package qualifier (`Decoder` of `json.Decoder`), with the Kotlin package of the qualifier (`go.encoding.json`). */
+        /** P-295: the source ranges of the names after a Go package qualifier (`Decoder` of `json.Decoder`) or after the whole name of a Go package, with its Kotlin package (`go.encoding.json`). */
         val afterQualifier = HashMap<Pair<Int, Int>, FqName>()
 
         /** P-645: the receiver and argument type of each failed `plus`, `minus`, `times`, `div` or `rem` with one argument, by the source range of its operator. */
@@ -189,6 +192,9 @@ internal object ImportDiagnostics {
                 val aliasId = (qualifier?.qualifierSymbol as? FirTypeAliasSymbol)?.classId
                 if (aliasId != null && e.calleeReference.isError() && aliasId.packageFqName.pathSegments().firstOrNull()?.asString() == GO) {
                     rangeOf(e.calleeReference.source)?.let { afterQualifier[it] = aliasId.asSingleFqName() }
+                }
+                if (qualifier != null && qualifier.relativeClassFqName == null && e.calleeReference.isError() && qualifier.packageFqName.pathSegments().firstOrNull()?.asString() == GO) {
+                    rangeOf(e.calleeReference.source)?.let { afterQualifier[it] = qualifier.packageFqName }
                 }
                 // visited from the outside in: the first chain seen for a `go` is the longest
                 val chain = chain(e) ?: return
@@ -279,7 +285,7 @@ internal object ImportDiagnostics {
         return GoModuleHint.of(names, goModules())
     }
 
-    /** The hint of an unresolved reference or import (P-148, P-162, P-180, P-187, P-240), without parentheses, or null. */
+    /** The hint of an unresolved reference or import (P-148, P-162, P-180, P-187, P-240, P-643), without parentheses, or null. */
     private fun hint(d: KtDiagnostic, tree: Tree?, session: FirSession?): String? {
         if (d.severity != KSeverity.ERROR) return null
         val params = parameters(d)
@@ -290,6 +296,7 @@ internal object ImportDiagnostics {
                 if (!(params.getOrNull(1) as? String).isNullOrBlank()) return null // `for operator '+'`
                 val qualified = tree?.afterQualifier?.get(rangeOf(d))
                 if (qualified != null && session != null) runCatching { qualifierType(session, qualified, name) }.getOrNull()?.let { return it }
+                if (qualified != null && session != null) return runCatching { GoOmissions.inPackage(session, qualified, name) }.getOrNull()
                 // the message names the receiver only when its type has no error (`FirDiagnosticRenderers.FOR_OPTIONAL_RECEIVER`)
                 val receiver = (params.getOrNull(2) as? ConeKotlinType)?.takeIf { !it.hasError() }
                 if (receiver != null) {
@@ -298,12 +305,13 @@ internal object ImportDiagnostics {
                     imports(LibraryNames.extensionPackagesOf(name, cls), name)
                         ?: session?.let { s -> runCatching { goMember(s, classId, name) }.getOrNull() }
                         ?: session?.let { s -> runCatching { goExtension(s, classId, name) }.getOrNull() }
+                        ?: session?.let { s -> runCatching { omittedMember(s, receiver, name) }.getOrNull() }
                         ?: if (classId == SELECT_SCOPE) selectCase(name) else null
                 } else {
-                    libraryImport(name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
+                    omittedOfStarImport(tree, session, name) ?: libraryImport(name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
                 }
             }
-            FirErrors.UNRESOLVED_IMPORT -> (tree?.let { defaultImported(d, name, it) }) ?: libraryImport(name)
+            FirErrors.UNRESOLVED_IMPORT -> (tree?.let { defaultImported(d, name, it) }) ?: omittedImport(d, tree, session, name) ?: libraryImport(name)
             else -> null
         }
     }
@@ -377,6 +385,34 @@ internal object ImportDiagnostics {
                 val found = session.symbolProvider.getTopLevelFunctionSymbols(id.packageFqName, Name.identifier(name)).any { f -> receiverClass(f.fir) == id }
                 if (found) return "an extension function of its Go package: import ${render(id.packageFqName.pathSegments() + Name.identifier(name))}"
             }
+            for (t in cls.superTypeRefs) (t.coneType as? ConeClassLikeType)?.lookupTag?.classId?.let(queue::add)
+        }
+        return null
+    }
+
+    /** P-643: the hint for the unresolved last name [name] of an import directive that names a declaration of a Go package. */
+    private fun omittedImport(d: KtDiagnostic, tree: Tree?, session: FirSession?, name: String): String? {
+        if (tree == null || session == null) return null
+        val fq = importOf(d, tree)?.takeIf { !it.isAllUnder }?.importedFqName ?: return null
+        return if (fq.shortName().asString() == name) runCatching { GoOmissions.inPackage(session, fq.parent(), name) }.getOrNull() else null
+    }
+
+    /** P-643: the hint for the unresolved [name] without receiver of a file that imports a Go package with `.*`. */
+    private fun omittedOfStarImport(tree: Tree?, session: FirSession?, name: String): String? {
+        if (tree == null || session == null) return null
+        return runCatching { tree.imports.firstNotNullOfOrNull { i -> i.importedFqName?.takeIf { i.isAllUnder }?.let { GoOmissions.inPackage(session, it, name) } } }.getOrNull()
+    }
+
+    /** P-643: the hint for the unresolved member [name] of a bound Go type, or of one of its supertypes. */
+    @OptIn(SymbolInternals::class)
+    private fun omittedMember(session: FirSession, receiver: ConeKotlinType, name: String): String? {
+        val seen = HashSet<ClassId>()
+        val queue = ArrayDeque(listOfNotNull((receiver.fullyExpandedType(session) as? ConeClassLikeType)?.lookupTag?.classId))
+        while (queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!seen.add(id) || id.packageFqName.pathSegments().firstOrNull()?.asString() != GO) continue
+            val cls = session.symbolProvider.getClassLikeSymbolByClassId(id)?.fir as? FirRegularClass ?: continue
+            GoOmissions.inClass(cls, name)?.let { return it }
             for (t in cls.superTypeRefs) (t.coneType as? ConeClassLikeType)?.lookupTag?.classId?.let(queue::add)
         }
         return null

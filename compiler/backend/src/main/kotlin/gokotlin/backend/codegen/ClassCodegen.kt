@@ -2822,14 +2822,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /**
      * P-116 (Q467): a callable reference to a member function of a class of the program. A bound one (`this::f`, `::f` inside the class, `obj::f`) is the Go method value `obj.F` (the
      * receiver is evaluated once, when the reference is made, as in Kotlin); an unbound one (`Box::f`, the receiver is the first parameter) is the method expression `(*Box).F`.
-     * Null after a diagnostic: a member extension, a generic member, a member of a value class, and a member that is the Go method with several results ([GoImplements.directMulti]:
+     * A value class is a Go struct or a named type: the method value `v.Dot` copies it, as Kotlin does, and the method expression is `V.Dot` (P-644).
+     * Null after a diagnostic: a member extension, a generic member, and a member that is the Go method with several results ([GoImplements.directMulti]:
      * its Go method returns the values, not the Kotlin `Pair` that the function type has).
      */
     fun memberReference(e: org.jetbrains.kotlin.ir.expressions.IrFunctionReference, target: IrSimpleFunction): GoExpr? {
         val p = host.pos(e)
         fun no(why: String): GoExpr? { host.unsupported(e, "callable reference to the member ${target.name}: $why"); return null }
         val owner = target.parent as? IrClass ?: return no("not a member of a class")
-        if (owner.isValue) return no("a member of a value class")
         if (target.typeParameters.isNotEmpty()) return no("a generic member (call it in a lambda, `{ x -> obj.${target.name}(x) }`)")
         if (target.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) return no("a member extension (call it in a lambda)")
         GoImplements.stubMethod(target)?.takeIf { GoImplements.directMulti(target, it) }?.let { return no("it is the Go method with several results, which returns the values and not the `Pair` of the function type (call it in a lambda, `{ m -> obj.${target.name}(m) }`, P-113)") }

@@ -41,6 +41,9 @@ fun stubPkgNameArgument(path: String, name: String): String = if (name.isEmpty()
 fun stubFileName(importPath: String): String = "go/$importPath.kt"
 
 private class StubGeneration(val index: PackageIndex, val packages: List<BindPackage>, val shadow: Map<String, Set<String>>, val opaque: OpaqueTypes, val requested: List<String>) {
+    /** P-643: see [spellableNames]. */
+    private val spellable = spellableNames(packages, TypeMapper(index, "", emptySet(), OpaqueTypes()))
+
     fun run(): List<StubFile> {
         val bodies = packages.map { p -> Pair(p.path, PackageStub(p, index, shadow[p.path] ?: emptySet(), opaque).generate()) }
         val qualified = qualifiedPackages(bodies)
@@ -49,13 +52,13 @@ private class StubGeneration(val index: PackageIndex, val packages: List<BindPac
         val done = ArrayList<String>()
         for (b in bodies) {
             val q = b.first in qualified
-            files.add(StubFile(stubFileName(b.first), b.second.render(opaque.inPackage(b.first), opaque.packageName(b.first), q)))
+            files.add(StubFile(stubFileName(b.first), b.second.render(opaque.inPackage(b.first), opaque.packageName(b.first), q, spellable)))
             if (q) files.add(StubFile(stubQualifierFileName(b.first), qualifierFile(b.first, b.second.pkgName)))
             done.add(b.first)
         }
         for (path in opaque.packages) {
             if (path in done) continue
-            files.add(StubFile(stubFileName(path), PackageBody(path, "", "", emptyList()).render(opaque.inPackage(path), opaque.packageName(path))))
+            files.add(StubFile(stubFileName(path), PackageBody(path, "", "", emptyList()).render(opaque.inPackage(path), opaque.packageName(path), false, spellable)))
         }
         return files.sortedBy { it.path }
     }
@@ -122,7 +125,7 @@ class PackageBody(
     val path: String, val module: String, val source: String, val members: List<String>,
     val qualifierMembers: List<String> = emptyList(), val names: List<String> = emptyList(), val pkgName: String = "",
 ) {
-    fun render(opaque: List<Pair<String, Int>>, opaquePackageName: String, qualified: Boolean = false): String {
+    fun render(opaque: List<Pair<String, Int>>, opaquePackageName: String, qualified: Boolean = false, spellable: Map<String, SpellableName> = HashMap()): String {
         val sb = StringBuilder()
         sb.append(STUB_HEADER).append('\n')
         sb.append("// Go package ").append(path).append(if (module.isEmpty()) "" else " ($source)").append('\n')
@@ -130,7 +133,7 @@ class PackageBody(
         sb.append(STUB_FILE_SUPPRESS).append('\n')
         sb.append("package ").append(stubKotlinPackage(path)).append('\n')
         for (m in members) sb.append('\n').append(m).append('\n')
-        for (o in opaque) sb.append('\n').append(opaqueClass(path, o.first, o.second, opaquePackageName)).append('\n')
+        for (o in opaque) sb.append('\n').append(opaqueClass(path, o.first, o.second, opaquePackageName, spellable[path + " " + o.first])).append('\n')
         if (qualified && qualifierMembers.isNotEmpty()) sb.append('\n').append(packageObject()).append('\n')
         return sb.toString()
     }
@@ -154,10 +157,11 @@ class PackageBody(
         return sb.toString()
     }
 
-    private fun opaqueClass(pkg: String, name: String, typeArgs: Int, pkgName: String): String {
+    /** [alias] (P-643): the name that Go code can write for the type when it cannot write [name] of [pkg]; the generated Go does. */
+    private fun opaqueClass(pkg: String, name: String, typeArgs: Int, pkgName: String, alias: SpellableName?): String {
         val tps = if (typeArgs == 0) "" else (0 until typeArgs).joinToString(", ", "<", ">") { "T$it" }
         return "// opaque: a Go type that the stubs mention but that is not part of the bound packages\n" +
-            "@gokotlin.GoName(name = \"$name\", pkg = \"$pkg\"${stubPkgNameArgument(pkg, pkgName)})\npublic external class ${stubEscape(name)}$tps"
+            "@gokotlin.GoName(name = \"${alias?.name ?: name}\", pkg = \"${alias?.pkg ?: pkg}\"${stubPkgNameArgument(alias?.pkg ?: pkg, alias?.pkgName ?: pkgName)})\npublic external class ${stubEscape(name)}$tps"
     }
 }
 
@@ -954,7 +958,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         val out = ArrayList<Pair<BindType, String>>()
         for (f in t.fields) {
             if (!f.embedded) continue
-            val ref = if (f.type.kind == "pointer") (f.type.elem ?: continue) else f.type
+            val ref = types.unaliased(if (f.type.kind == "pointer") (f.type.elem ?: continue) else f.type)
             val decl = if (ref.kind == "named" && ref.pkg.isNotEmpty()) index.type(ref.pkg, ref.name) else null
             if (decl == null || decl.typeParams.isNotEmpty() || (decl.kind != "struct" && decl.kind != "interface")) continue
             out.add(Pair(decl, if (via.isEmpty()) f.name else "$via.${f.name}"))
@@ -969,7 +973,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (!m.pointerRecv || m.params.isEmpty() || m.results.size != 1 || mentionsNil(m.doc)) return false
         val r = m.results[0].type
         if (r.kind != "pointer") return false
-        val e = r.elem ?: return false
+        val e = types.unaliased(r.elem ?: return false)
         return e.kind == "named" && e.pkg == pkg.path && e.name == t.name
     }
 
@@ -978,7 +982,7 @@ private class PackageStub(val pkg: BindPackage, val index: PackageIndex, shadow:
         if (f.results.size != 1 || mentionsNil(f.doc)) return false
         val r = f.results[0].type
         if (r.kind != "pointer") return false
-        val e = r.elem ?: return false
+        val e = types.unaliased(r.elem ?: return false)
         return e.kind == "named" && e.pkg == pkg.path && index.type(e.pkg, e.name)?.kind == "struct"
     }
 

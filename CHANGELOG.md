@@ -9,10 +9,18 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.
 - P-645: shorter Go. `find(x)?.t ?: d` needs no pointer, `val h = f() ?: continue` no temporary, `g[0, 1] += x` and `a[2]++` write their constant indices out, `flatMap` inside `mapOf` appends to a plain slice, `PI` is `math.Pi` (was `(math.Pi)`), a receiver that a parameter displaces is two letters (`ve`, was `v_`), and a function named `×` is `U00D7` (was `__V`, with a warning for a second one such as `·`).
 
+### New
+
+- P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
+- P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
+- P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
+
 ### Fixed
 
 - P-645: a `const val` with a name outside ASCII (`π`) is read by its Go constant (was the bare value, and the constant unused).
 - P-645: a missing import of an own operator (`2.0 * v` with `operator fun Double.times(v: V)` in another package) names the import; the hint about Go integer types is given only for those.
+- P-644: a bound reference that needs an adapter (`val f: () -> String = c::show` with a default or a `vararg` left out) was Go that does not compile.
+- P-644: a function value that Go makes anew at each use (a reference to a member with a nullable value class or a `Pair` in its signature, an adapted or property reference) in `contains`, `indexOf` or `remove` is reported (P-461); it was silently never found.
 
 ## v0.20.0-alpha (2026-12-26)
 

@@ -205,6 +205,36 @@ class PackageIndex(packages: List<BindPackage>) {
     }
 }
 
+/** Go's rule of an exported identifier: its first letter is an upper-case letter (`token.IsExported`). */
+fun isExportedName(name: String): Boolean = name.isNotEmpty() && go.unicode.isUpper(name.first())
+
+/** The import path [path] is below an `internal` directory: Go code outside of its tree cannot import it. */
+fun isInternalPackage(path: String): Boolean = "/$path/".contains("/internal/")
+
+/** P-643: the name under which Go code outside of its package can write a type: `ImageBuf` of the package [pkg] (its clause name [pkgName]). */
+class SpellableName(val pkg: String, val name: String, val pkgName: String)
+
+/**
+ * P-643: the exported aliases that [packages] (sorted) declare for types that Go code outside cannot write, because the package is internal or the name is not exported
+ * (`type ImageBuf = image.ImageBuf` of `gg/internal/image`, `type Own = own`), under `<import path> <name>` of the type. The first alias by package and name counts. A generic type
+ * has none: an alias may order its type parameters differently.
+ */
+fun spellableNames(packages: List<BindPackage>, types: TypeMapper): Map<String, SpellableName> {
+    val out = HashMap<String, SpellableName>()
+    for (p in packages) {
+        if (isInternalPackage(p.path)) continue
+        for (t in p.types.sortedWith { a, b -> a.name.compareTo(b.name) }) {
+            if (t.kind != "alias" || t.typeParams.isNotEmpty()) continue
+            val target = types.unaliased(t.underlying ?: continue)
+            if (target.kind != "named" || target.pkg.isEmpty() || target.args.isNotEmpty()) continue
+            if (isExportedName(target.name) && !isInternalPackage(target.pkg)) continue
+            val key = target.pkg + " " + target.name
+            if (out[key] == null) out[key] = SpellableName(p.path, t.name, p.name)
+        }
+    }
+    return out
+}
+
 /** The named types that the stubs mention without a declaration: they become opaque classes. Sorted by package and name (JVM string order). */
 class OpaqueTypes {
     private val found = HashMap<String, Int>()
@@ -289,7 +319,7 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
     /** P-160 (ADR-0048): the non-null Kotlin type of the result [t] when the stub declares it non-null, or null when [t] has no `nil` that means "absent" there. */
     fun nonNullResult(t: TypeRef): String? {
         val eligible = if (t.kind == "pointer") {
-            val e = t.elem
+            val e = t.elem?.let { unaliased(it) }
             // P-442: not `*time.Duration`: its non-null Kotlin type is the value, another Go type (as `*int`)
             e != null && ((e.kind == "named" && e.pkg.isNotEmpty() && !(index.type(e.pkg, e.name)?.let { isValueType(it) } ?: false)) || e.kind == "slice")
         } else if (t.kind == "named") {
@@ -393,18 +423,42 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         return isFuncType(d)
     }
 
+    /**
+     * P-643: the type that [t] is when it names an alias (`type ImageBuf = image.ImageBuf`), through every alias on the way and with the type arguments of a generic one; [t] itself
+     * when it names no alias, or one that no bound package declares. Go has no cycle of aliases without a type of its own in between.
+     */
+    fun unaliased(t: TypeRef): TypeRef {
+        var r = t
+        while (r.kind == "named" && r.pkg.isNotEmpty()) {
+            val d = index.type(r.pkg, r.name) ?: return r
+            val target = d.underlying
+            if (d.kind != "alias" || target == null || d.typeParams.size != r.args.size) return r
+            if (r.args.isEmpty()) {
+                r = target
+            } else {
+                val with = HashMap<String, TypeRef>()
+                for (k in d.typeParams.indices) with[d.typeParams[k].name] = r.args[k]
+                r = substituteTypeParams(target, with)
+            }
+        }
+        return r
+    }
+
     private fun pointer(t: TypeRef, pos: Int): String {
-        val e = t.elem!!
+        val written = t.elem!!
+        // P-643: a pointer to an alias is the pointer to its type, so what that type is decides
+        val e = unaliased(written)
         if (e.kind == "basic") return map(e, POS_ELEMENT) + "?"
         if (e.kind == "slice") return nullablePointer("${std("MutableList", "kotlin.collections")}<${map(e.elem!!, POS_ELEMENT)}>", pos)
         if (e.kind == "named") {
             if (e.pkg.isEmpty()) throw Unmappable("pointer to the predeclared type '${e.name}'")
             val decl = index.type(e.pkg, e.name)
             if (decl != null && decl.kind == "interface") throw Unmappable("pointer to an interface")
-            if (decl != null && decl.kind == "alias") throw Unmappable("pointer to the alias ${e.name}")
             // P-442: `*time.Duration` is `Duration?` wherever it stands, as `*int` is `Int?`: Kotlin's `Duration` is the Go value, not a pointer
             if (decl != null && isValueType(decl)) return map(e, POS_ELEMENT) + "?"
-            return nullablePointer(map(e, POS_ELEMENT).removeSuffix("?"), pos)
+            // P-643: under the name that the Go declaration has (`ImageBuf`), which is a `typealias` here; a generic type is written as itself
+            val shown = if (written.args.isEmpty() && e.args.isEmpty()) written else e
+            return nullablePointer(map(shown, POS_ELEMENT).removeSuffix("?"), pos)
         }
         if (e.kind == "typeparam") return nullablePointer(map(e, POS_ELEMENT), pos)
         throw Unmappable("pointer to a ${e.kind} type")
@@ -466,7 +520,7 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         }
         if (k == "named") return namedConv(t)
         if (k == "pointer") {
-            val e = t.elem!!
+            val e = unaliased(t.elem!!)
             if (e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty()) {
                 val d = index.type(e.pkg, e.name)
                 return if (d == null || d.kind == "struct" || isValueType(d)) "" else "!"
@@ -571,9 +625,6 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
         return t.args.any { namesUnexported(it) } || t.params.any { namesUnexported(it.type) } || t.results.any { namesUnexported(it.type) } || t.embeds.any { namesUnexported(it) }
     }
 
-    /** Go's rule of an exported identifier: its first letter is an upper-case letter (`token.IsExported`). */
-    private fun isExportedName(name: String): Boolean = name.isNotEmpty() && go.unicode.isUpper(name.first())
-
     /** `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80). */
     fun isIterator(t: TypeRef): Boolean = t.pkg == "iter" && ((t.name == "Seq" && t.args.size == 1) || (t.name == "Seq2" && t.args.size == 2))
 
@@ -623,7 +674,7 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
             } else if (a.kind == "slice" || a.kind == "basic") {
                 conv(a).isEmpty()
             } else if (a.kind == "pointer") {
-                val e = a.elem
+                val e = a.elem?.let { unaliased(it) }
                 e != null && e.kind == "named" && e.args.isEmpty() && e.pkg.isNotEmpty() && conv(a).isEmpty()
             } else if (a.kind == "named") {
                 a.args.isEmpty() && (a.pkg.isEmpty() || (index.type(a.pkg, a.name)?.kind?.let { it != "struct" } ?: false)) && conv(a).isEmpty()
