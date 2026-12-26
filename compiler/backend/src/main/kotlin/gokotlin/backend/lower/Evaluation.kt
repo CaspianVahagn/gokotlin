@@ -144,7 +144,11 @@ private fun storesConstants(c: IrClass): Boolean {
                 is org.jetbrains.kotlin.ir.expressions.IrSetField -> s.value is IrConst || s.value is org.jetbrains.kotlin.ir.expressions.IrGetValue
                 is org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall ->
                     s.arguments.all { it is IrConst } && (s.symbol.owner.parent as? IrClass)?.let { it.kotlinFqName.asString() == "kotlin.Any" || storesConstants(it) } == true
-                is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall -> c.declarations.none { it is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer }
+                // before ClassLowering the initialisers are still in the declarations: an `init` block, `val n = load()`, `by lazy { }`
+                is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall -> c.declarations.none { d ->
+                    d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
+                        d is IrProperty && !d.isFakeOverride && !d.isConst && (d.isDelegated || d.backingField?.initializer?.expression.let { it != null && it !is IrConst })
+                }
                 else -> false
             }
         } ?: false

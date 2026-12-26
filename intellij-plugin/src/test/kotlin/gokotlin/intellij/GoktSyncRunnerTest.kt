@@ -49,4 +49,12 @@ class GoktSyncRunnerTest {
         val dirs = listOf("/a/x", "/b/z", "/a/y").map { Path.of(it) }
         assertEquals(listOf(Path.of("/a"), Path.of("/b/z")), GoktSyncPlan.runDirs(dirs) { it.parent })
     }
+
+    /** P-653. */
+    @Test fun gradleRunsOnlyInTheDirectoriesOfABuild() {
+        val plain = tmp.newFolder("plain").toPath()
+        val built = tmp.newFolder("built").toPath().also { it.resolve("build.gradle.kts").toFile().writeText("") }
+        val module = tmp.newFolder("module").toPath()
+        assertEquals(listOf(built, module), GoktSyncPlan.gradleDirs(listOf(plain, built, module)) { if (it == module) it.parent else null })
+    }
 }

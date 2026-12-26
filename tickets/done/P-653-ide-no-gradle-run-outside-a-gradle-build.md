@@ -21,9 +21,18 @@ Found in the P-465 spike by reading the code, **not reproduced**: `GoktAutoSyncF
 - `intellij-plugin/src/main/kotlin/gokotlin/intellij/` (`GoktSyncRunner`), with a test
 
 ## Acceptance criteria
-- [ ] Test: a sync request for a gokotlin directory outside every Gradle build starts no external-system task; one inside a build still does
-- [ ] `./gradlew -p intellij-plugin test` green
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Test: a sync request for a gokotlin directory outside every Gradle build starts no external-system task; one inside a build still does
+- [x] `./gradlew -p intellij-plugin test` green
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 Check first whether it reproduces (the test above, run before the change).
+
+## Completion note
+- Date: 2026-12-26
+- Summary: reproduced first (`GoktSyncWithoutBuildTest`, before the change: `runAuto` started `goktSync` in `.genki/`). `GoktSyncPlan.gradleDirs` keeps a directory that an imported module belongs to, or that has a `build.gradle[.kts]` / `settings.gradle[.kts]` of its own; `runAuto` starts nothing for the rest. The run after a Gradle import is unchanged. `GoktSyncRunner.startTask` is the seam the test replaces.
+- What Gradle 9.5.0 does there (tried on the command line): without an outer build it fails ("does not contain a Gradle build") and writes nothing; inside one it fails ("is not part of the build") after writing `.gradle/` in the outer root. So the symptom was a failed run per change, nothing written into `.genki/`.
+- Deviations from ticket/spec: a directory with a build script of its own that no build includes is still synced, as before.
+- Findings: none
+- Verification: `./gradlew -p intellij-plugin test`
+

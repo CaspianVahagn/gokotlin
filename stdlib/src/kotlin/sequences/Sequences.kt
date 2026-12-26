@@ -60,6 +60,22 @@ public fun <K, V> Map<K, V>.asSequence(): Sequence<Map.Entry<K, V>>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SeqOfIterable(\$0)")
 public fun <T> Iterable<T>.asSequence(): Sequence<T>
 
+/** The elements the iterator has not handed out yet, read from it as the sequence is walked. Like Kotlin's, it can be iterated only once (`IllegalStateException` on the second iteration). */
+public inline fun <T> Iterator<T>.asSequence(): Sequence<T> {
+    var consumed = false
+    return seq { `yield` ->
+        if (consumed) {
+            throw IllegalStateException("This sequence can be consumed only once.")
+        }
+        consumed = true
+        while (hasNext()) {
+            if (!`yield`(next())) {
+                return@seq
+            }
+        }
+    }
+}
+
 /** `(a..b).asSequence()`, `(a until b).asSequence()` of `Int` and `Long`: the backend makes it `rt.SeqRange(a, b)` (a range is no value, only these two shapes are read). */
 public fun kotlin.ranges.IntRange.asSequence(): Sequence<Int>
 public fun kotlin.ranges.LongRange.asSequence(): Sequence<Long>

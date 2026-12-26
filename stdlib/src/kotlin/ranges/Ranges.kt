@@ -2,8 +2,6 @@
 
 package kotlin.ranges
 
-import kotlin.collections.UIntIterator
-import kotlin.collections.ULongIterator
 import kotlin.collections.panicEmptyCollection
 
 // Range and progression types exist only so the frontend can type-check `a..b`, `until`, `downTo`, `step`, `reversed`,
@@ -19,7 +17,7 @@ public open class IntProgression protected constructor() : Iterable<Int> {
     public val last: Int
     public val step: Int
     public open fun isEmpty(): Boolean
-    public operator fun iterator(): IntIterator
+    public operator fun iterator(): Iterator<Int>
 }
 
 public class IntRange private constructor() : IntProgression() {
@@ -31,7 +29,7 @@ public open class LongProgression protected constructor() : Iterable<Long> {
     public val last: Long
     public val step: Long
     public open fun isEmpty(): Boolean
-    public operator fun iterator(): LongIterator
+    public operator fun iterator(): Iterator<Long>
 }
 
 public class LongRange private constructor() : LongProgression() {
@@ -43,7 +41,7 @@ public open class CharProgression protected constructor() : Iterable<Char> {
     public val last: Char
     public val step: Int
     public open fun isEmpty(): Boolean
-    public operator fun iterator(): CharIterator
+    public operator fun iterator(): Iterator<Char>
 }
 
 public class CharRange private constructor() : CharProgression() {
@@ -72,7 +70,7 @@ public open class UIntProgression protected constructor() : Iterable<UInt> {
     public val last: UInt
     public val step: Int
     public open fun isEmpty(): Boolean
-    public operator fun iterator(): UIntIterator
+    public operator fun iterator(): Iterator<UInt>
 }
 
 public class UIntRange private constructor() : UIntProgression() {
@@ -84,7 +82,7 @@ public open class ULongProgression protected constructor() : Iterable<ULong> {
     public val last: ULong
     public val step: Long
     public open fun isEmpty(): Boolean
-    public operator fun iterator(): ULongIterator
+    public operator fun iterator(): Iterator<ULong>
 }
 
 public class ULongRange private constructor() : ULongProgression() {

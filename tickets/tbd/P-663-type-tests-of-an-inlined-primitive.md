@@ -17,6 +17,8 @@ Found by P-650, 2026-12-26.
 
 Review of P-650: `inline fun <T> eq(a: T, b: T) = a == b` with `eq<Any>(1.0, 1)` is `unsupported: operator EQEQ on kotlin.Double, kotlin.Int` (also in 0.20.0-alpha; `false` on the JVM): two different primitives that meet in an inlined body.
 
+Also: `inline fun f(o: Any) = o === S` with another object `T` (`f(T)`) is Go that does not type-check (`invalid operation: T() == S() (mismatched types *t and *s)`); the answer is `false`.
+
 ## Acceptance criteria
 - [ ] A golden with the output of JVM Kotlin: `is`, `!is`, `when`, `&&` / `||` with a `T` that is an `Int`, a `Double`, a `String` and an `Any`
 - [ ] No literal condition is left in the Go; an operand with an effect is still evaluated
