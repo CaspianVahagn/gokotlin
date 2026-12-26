@@ -154,6 +154,13 @@ public inline fun <K, V> MapLike<K, V>.filterValues(predicate: (V) -> Boolean): 
     return result
 }
 
+/** `m.any()`, `m.none()` and `m.count()` without a predicate (P-621): `len(m) > 0`, no walk. */
+public inline fun <K, V> MapLike<K, V>.any(): Boolean = !isEmpty()
+
+public inline fun <K, V> MapLike<K, V>.none(): Boolean = isEmpty()
+
+public inline fun <K, V> MapLike<K, V>.count(): Int = size
+
 public inline fun <K, V> MapLike<K, V>.any(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {

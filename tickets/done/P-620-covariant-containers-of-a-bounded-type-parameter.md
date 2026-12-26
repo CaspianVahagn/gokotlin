@@ -28,7 +28,13 @@ fun <T, S : T> f(m: Out<S>): Out<T> = m                        // *Out[S] as *Ou
 - out: `MutableList<S>` as a `MutableList<T>` (no Kotlin conversion)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin, and one with the diagnostics
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin, and one with the diagnostics
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+
+- Date: 2026-12-26
+- Summary: `IrToGo.boundedContainer` finds a container of `S` where one of `T` is expected (also nested, and through a supertype). `Iterable<S>` / `Set<S>` as `Iterable<T>` is the view `rt.WidenIterable`, a spread of `Array<S>` into `vararg T` a `rt.WidenList`; everything else is a diagnostic that names the copy. Besides the forms of the ticket, `B<S>?` as `Box<T>?` and `Pair<List<S>, Int>` as `Pair<List<T>, Int>` compiled and panicked at run time; they are diagnostics now.
+- Deviations from ticket/spec: no map is copied implicitly (as for `Map<K, Double>` as `Map<K, Double?>`, P-122), also not a new literal with explicit type arguments (`mapOf<String, S>(..)`). `List<S>` as `List<T>` stays the copy of P-587.
+- Goldens: `type_parameter_bounded_container`, `type_parameter_bounded_container_errors`.
+- Verification: output equal to JVM Kotlin, normal and `--prod`.

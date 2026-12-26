@@ -5966,6 +5966,54 @@ class IrToGo(
         private fun boundedValue(from: IrType, to: IrType): Boolean =
             TypeMapper.isTypeParam(from) && TypeMapper.isTypeParam(to) && boundedBy(TypeMapper.optBase(from), TypeMapper.optBase(to))
 
+        /**
+         * P-620: true when [from] has an `S` somewhere in its type arguments where [to] has a `T`, `S : T`, and the two Go types differ: Go's generic types are invariant
+         * (`map[string]S` is no `map[string]T`). Not for the values themselves ([boundedValue]).
+         */
+        private fun boundedContainer(from: IrType, to: IrType): Boolean {
+            if (TypeMapper.isTypeParam(from) || TypeMapper.isTypeParam(to) || !boundedArgument(from, to)) return false
+            // those with a conversion of their own
+            if (TypeMapper.isTuple(from) && TypeMapper.isTuple(to) || funcWidens(from, to) || sequenceWidens(from, to) || comparatorWidens(from, to)) return false
+            val a = TypeMapper.map(from) ?: return false
+            val b = TypeMapper.map(to) ?: return false
+            return a != b
+        }
+
+        private fun boundedArgument(from: IrType, to: IrType): Boolean {
+            val target = to as? IrSimpleType ?: return false
+            val targetClass = target.classOrNull?.takeIf { it.isBound }?.owner ?: return false
+            var source = from as? IrSimpleType ?: return false
+            if (source.classOrNull != target.classOrNull) source = generics.supertypeOf(source.makeNotNull(), targetClass) as? IrSimpleType ?: source
+            if (source.arguments.size != target.arguments.size) return false
+            return source.arguments.indices.any { i ->
+                val a = (source.arguments[i] as? IrTypeProjection)?.type ?: return@any false
+                val b = (target.arguments[i] as? IrTypeProjection)?.type ?: return@any false
+                boundedValue(a, b) || boundedArgument(a, b)
+            }
+        }
+
+        /** The diagnostic of [boundedContainer]: it names the copy that the program can write. */
+        private fun boundedProblem(at: IrElement, from: IrType, to: IrType) {
+            val args = { t: IrType -> (t as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type?.let(::typeText) ?: "*" }.orEmpty() }
+            val (a, b) = args(from) to args(to)
+            val name = from.makeNotNull().classFqName?.shortName()?.asString().orEmpty()
+            val elements = if (a.size == 1 && b.size == 1) "<${a[0]}, ${b[0]}>" else ""
+            // `{ it }` converts an element that is an `S` or a list of it; any other container needs its own copy
+            val types = { t: IrType -> (t as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type }.orEmpty() }
+            val each = types(from).zip(types(to)).all { (x, y) -> x == null || y == null || !boundedArgument(x, y) || boundedList(x, y) }
+            val lambda = if (each) "{ it }`" else "{ }`, copying each element"
+            val copy = when {
+                name == "Array" -> "an array is changed through its other names, so none is copied here; a List of its elements is `map$elements $lambda"
+                TypeMapper.isMap(from.makeNotNull()) || name == "LinkedHashMap" ->
+                    if (a.size == 2 && b.size == 2 && a[0] == b[0]) "copy it with `mapValues<${a[0]}, ${a[1]}, ${b[1]}> { it.value }`" else "build a map of the expected type"
+                TypeMapper.isSet(from.makeNotNull()) || name == "LinkedHashSet" -> "copy it with `map$elements { it }.toSet()`"
+                TypeMapper.isMutableListOrNullable(from) && TypeMapper.isMutableListOrNullable(to) -> "copy it with `map$elements { it }.toMutableList()`"
+                TypeMapper.isSliceViewOrNullable(from) || TypeMapper.isIterable(from) -> "copy it with `map$elements $lambda"
+                else -> "make a new ${typeText(to.makeNotNull())} of its parts"
+            }
+            unsupported(at, "${article(typeText(from))} as ${typeText(to)} (the Go types differ, ADR-0021; $copy)")
+        }
+
         /** P-587: the same for the elements of two lists: `[]S` where a `[]T` is expected. */
         private fun boundedList(from: IrType, to: IrType): Boolean =
             TypeMapper.isSliceViewOrNullable(to) && boundedValue(listElem(from) ?: return false, listElem(to) ?: return false)
@@ -6106,6 +6154,10 @@ class IrToGo(
             // `rt.Iterable[Shape]`, so the view `rt.WidenIterable` (before the nil interface below: a nil `Bag?` is a nil `Iterable` there too); the same for an interface
             // of the program that extends `Iterable` (P-209) and for a value of the stdlib `Iterable<Sq>` or `Iterable<T>` (P-210)
             else if (expected != null && userIterableWidens(e.type, expected)) expr(e)?.let { userIterableConv(it, e.type, expected, e) }
+            // P-620: any other container of an `S` where the one of a `T` is expected, `S : T` (a map, a set, an array, a class with `out`): two Go types, and a copy would be
+            // seen (before the nil interface of a pointer below, whose assertion would panic). A list goes on to the list conversions
+            else if (expected != null && boundedContainer(e.type, expected) && !((TypeMapper.isIterable(expected) || TypeMapper.isSliceViewOrNullable(expected)) && (isIterableTable(e.type) ||
+                    TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type)))) { boundedProblem(e, e.type, expected); null }
             // P-226 (Q575): a box (`l: Label?` of a value class that implements `Named`) where Go has an interface of the program: `rt.BoxValue[Named](l)`, the value
             // `Label` or the nil interface (before the nil interface of a pointer below, which would store the box `*Label`)
             else if (expected != null && boxToIface(e.type, expected)) goType(e, expected)?.let { t -> expr(e)?.let { boxValueOf(it, t, pos(e)) } }
@@ -6294,6 +6346,7 @@ class IrToGo(
                 // P-208: a class of the program that implements `Iterable<Sq>` as an `Iterable<Shape>`: the view `rt.WidenIterable` (nil for nil, before the nil interface)
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) ?: g
                 comparatorWidens(from, to) -> comparatorAdapter(g, from, to, at, simple = false) ?: g // P-530
+                boundedContainer(from, to) -> { boundedProblem(at, from, to); g } // P-620
                 boxToIface(from, to) -> TypeMapper.map(to)?.let { boxValueOf(g, it, p) } ?: g // P-226: the value of the box, not the box
                 (TypeMapper.isInterface(to) && !isCollection(from) || TypeMapper.isGoAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
                     Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)
@@ -6427,7 +6480,7 @@ class IrToGo(
         private fun userIterableWidens(from: IrType, to: IrType): Boolean {
             val a = userIterableElem(from, to) ?: return false
             val b = viewElem(to) ?: return false
-            if (mentionsTypeParam(b)) return false
+            if (mentionsTypeParam(b) && !boundedValue(a, b)) return false // P-620: the view of an `Iterable<S>` as an `Iterable<T>`
             val ga = TypeMapper.map(a) ?: return false
             val gb = TypeMapper.map(b) ?: return false
             return ga != gb
@@ -6622,7 +6675,7 @@ class IrToGo(
             val b = listElem(to) ?: return null
             val ga = goType(at, a) ?: return null
             val widens = TypeMapper.map(a) != TypeMapper.map(b)
-            if (widens && (mentionsTypeParam(b) || elementWidenProblem(a, b))) {
+            if (widens && (mentionsTypeParam(b) && !boundedValue(a, b) || elementWidenProblem(a, b))) {
                 unsupported(at, "${article(typeText(from))} as ${typeText(to)}: rt.WidenIterable cannot convert each ${typeText(a)} to ${typeText(b)} (ADR-0021; build the elements with the target type, `map { }`)")
                 return null
             }
@@ -6664,6 +6717,7 @@ class IrToGo(
             if (boundedList(from, to)) return true
             val a = listElem(from) ?: return false
             val b = listElem(to) ?: return false
+            if (boundedContainer(a, b)) return true // P-620: a `List<List<S>>`, which [listElementProblem] reports
             if (!mentionsTypeParam(a) || mentionsTypeParam(b)) return false
             val ga = TypeMapper.map(a) ?: return false
             val gb = TypeMapper.map(b) ?: return false
@@ -6744,6 +6798,7 @@ class IrToGo(
             val a = listElem(from) ?: return false
             val b = listElem(to) ?: return false
             if (!elementWidenProblem(a, b)) return false
+            if (boundedContainer(a, b)) { boundedProblem(at, from, to); return true } // P-620
             unsupported(at, "a list of ${TypeMapper.describe(a)} as ${TypeMapper.describe(to)} (copy it with map { })")
             return true
         }
@@ -6754,7 +6809,7 @@ class IrToGo(
          * [typeParamWidens] does not admit (P-208).
          */
         private fun elementWidenProblem(a: IrType, b: IrType): Boolean =
-            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) ||
+            TypeMapper.isBoxed(a) || TypeMapper.isTuple(a) || TypeMapper.isOpt(a) && mentionsTypeParam(b) && a != b || funcWidens(a, b) || sequenceWidens(a, b) || listWidens(a, b) || mapWidens(a, b) || collectionHole(a, b) || userIterableWidens(a, b) || boundedContainer(a, b) ||
                 (mentionsTypeParam(a) && !mentionsTypeParam(b) && TypeMapper.map(a) != TypeMapper.map(b) && !typeParamWidens(a, b))
 
         /** The diagnostic of a map [from] used as the map type [to] whose Go map type differs ([mapWidens]): a map is not copied implicitly (P-122, Q212). */
@@ -6791,6 +6846,7 @@ class IrToGo(
                 for (i in fs.indices) {
                     val f = fs[i]
                     val t = ts[i]
+                    if (!TypeMapper.isTuple(f) && boundedContainer(f, t)) return "the ${typeText(f)} inside the tuple has another Go type than ${typeText(t)} (`S : T`)" // P-620
                     if (listWidens(f, t)) return "list"
                     if (mapWidens(f, t)) return "map"
                     if (TypeMapper.isTuple(f) && TypeMapper.isTuple(t)) problem(f, t)?.let { return it }
@@ -7617,12 +7673,14 @@ class IrToGo(
             val a = (e.type as? IrSimpleType)?.takeIf { TypeMapper.fqName(it) == "kotlin.Array" }?.let { (it.arguments.singleOrNull() as? IrTypeProjection)?.type } ?: return g to false
             val ga = TypeMapper.map(a) ?: return g to false
             val gb = TypeMapper.map(elem) ?: return g to false
-            if (ga == gb || TypeMapper.isTypeParam(elem)) return g to false
+            val bounded = boundedValue(a, elem) // P-620: an `Array<S>` spread into `vararg T`; the spread is a copy in Kotlin too
+            if (ga == gb || TypeMapper.isTypeParam(elem) && !bounded) return g to false
             val p = pos(e)
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             val iface = TypeMapper.isGoAny(elem) || TypeMapper.isInterface(elem)
             return when {
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
+                bounded -> Call(rtq("WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
                 !iface -> g to false
                 TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
                     Call(rtq(if (structElements(a, elem)) "WidenStructList" else widenListFn(a, elem)), listOf(g), targs = listOf(gb), pos = p) to true

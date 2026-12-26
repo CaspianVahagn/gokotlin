@@ -40,6 +40,8 @@ import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * S1-04: `for (i in <range expression>)` -> a counting loop (spec 03-core-language.md#loops--ranges-s1-04). fir2ir builds
@@ -66,13 +68,15 @@ class ForLoopsLowering : GoktLowering {
 
     /** Stdlib intrinsics the loops use (P-497): the element of a map's entries and of `withIndex()` as a whole (`rt.Entry[K, V]{...}`, `rt.IndexedValue[T]{...}`), the iterator of a range. */
     private class ElementLib(
-        val mapEntry: IrSimpleFunctionSymbol?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
+        val mapEntry: IrSimpleFunctionSymbol?, val mapRead: IrSimpleFunctionSymbol?, val linkedRead: IrSimpleFunctionSymbol?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
     ) {
         companion object {
             fun find(module: IrModuleFragment): ElementLib {
                 fun one(pkg: String, name: String) = module.files.asSequence().filter { it.packageFqName.asString() == pkg }.flatMap { it.declarations.asSequence() }
                     .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == name }?.symbol
-                return ElementLib(one("kotlin.collections", "mapEntry"), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
+                fun read(cls: String) = module.files.asSequence().filter { it.packageFqName.asString() == "gokotlin.internal" }.flatMap { it.declarations.asSequence() }
+                    .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "getOrZero" && it.parameters.first().type.classOrNull?.owner?.name?.asString() == cls }?.symbol
+                return ElementLib(one("kotlin.collections", "mapEntry"), read("Map"), read("LinkedHashMap"), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
             }
         }
     }
@@ -84,6 +88,8 @@ class ForLoopsLowering : GoktLowering {
         val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
         val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan", "kotlin.RecvValChan")
+        /** The writes of a map that give a key another value; what is inline (`getOrPut`, `+=`) is one of them by now. */
+        val MAP_WRITES = setOf("set", "put", "putAll", "merge", "replaceAll")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
@@ -411,7 +417,8 @@ class ForLoopsLowering : GoktLowering {
                     loopVars = listOf(first)
                 }
                 goRange == GoStub.RangeKind.MAP || srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in MAPS -> {
-                    if (!destructured) { report(block, "for loop over a map entry object (an Entry does not exist at run time; write `for ((k, v) in map)`, S2-08)"); return null }
+                    // P-621: `for (e in map)` is the loop over the entries; the element is made of the key and the value only where it is used as a whole
+                    if (!destructured) return entriesLoop(block, owner, source, loop, body) ?: notSupported(block, source)
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
@@ -490,35 +497,52 @@ class ForLoopsLowering : GoktLowering {
          * `e.component2()` the second. A part that the body binds first (`val k = e.component1()` of a destructuring) is that variable. Where the body uses the element in any other
          * way, it is made from the two ([make]): `e := rt.Entry[K, V]{Key: key, Value: value}`.
          */
-        private fun parts(owner: IrFunction, element: IrVariable, body: List<IrStatement>, names: Pair<String, String>, types: Pair<IrType, IrType>, make: IrSimpleFunctionSymbol?, makeTypes: List<IrType>): Parts? {
+        private fun parts(owner: IrFunction, element: IrVariable, body: List<IrStatement>, names: Pair<String, String>, types: Pair<IrType, IrType>, make: IrSimpleFunctionSymbol?, makeTypes: List<IrType>, live: LiveValue? = null): Parts? {
             fun part(e: IrExpression?): Int {
                 val c = e as? IrCall ?: return 0
                 if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != element.symbol) return 0
                 return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
             }
+            val stale = if (live == null) emptySet<IrExpression>() else readsAfterWrite(body, element, ::part)
             var whole = false
             val read = booleanArrayOf(false, false)
             for (st in body) st.accept(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == element.symbol) whole = true }
-                override fun visitCall(expression: IrCall) { val n = part(expression); if (n > 0) read[n - 1] = true else super.visitCall(expression) }
+                override fun visitGetValue(expression: IrGetValue) {
+                    if (expression.symbol != element.symbol) return
+                    if (expression in stale) read[0] = true else whole = true
+                }
+                override fun visitCall(expression: IrCall) {
+                    val n = part(expression)
+                    if (n == 0) super.visitCall(expression) else if (expression in stale) read[0] = true else read[n - 1] = true
+                }
             }, null)
+            /** The reads in [stale] as reads of the map by the key [key]; a whole entry is made new there. */
+            fun current(statements: MutableList<IrStatement>, key: IrVariable) {
+                val reads = object : IrElementTransformerVoid() {
+                    fun value(at: IrElement) = live!!.read(kit.read(key, at))
+                    override fun visitCall(expression: IrCall): IrExpression = if (expression in stale) value(expression) else super.visitCall(expression)
+                    override fun visitGetValue(expression: IrGetValue): IrExpression {
+                        if (expression !in stale) return expression
+                        return entry(expression, make!!, makeTypes, element.type, kit.read(key, expression), value(expression))
+                    }
+                }
+                for (i in statements.indices) statements[i] = statements[i].transform(reads, null) as IrStatement
+            }
             if (whole) {
                 val a = named(owner, element, names.first, types.first, body)
                 val c = named(owner, element, names.second, types.second, body)
-                element.initializer = IrCallImpl(element.startOffset, element.endOffset, element.type, make ?: return null, makeTypes.size, null, null).also { m ->
-                    makeTypes.forEachIndexed { i, t -> m.typeArguments[i] = t }
-                    m.arguments[0] = kit.read(a, element)
-                    m.arguments[1] = kit.read(c, element)
-                }
+                element.initializer = entry(element, make ?: return null, makeTypes, element.type, kit.read(a, element), kit.read(c, element))
                 if (element.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) element.origin = IrDeclarationOrigin.DEFINED
-                return Parts(a, c, listOf(element) + body)
+                val all = body.toMutableList()
+                if (stale.isNotEmpty()) current(all, a)
+                return Parts(a, c, listOf(element) + all)
             }
             val vars = arrayOfNulls<IrVariable>(2)
             var k = 0
             while (k < body.size) {
                 val v = body[k] as? IrVariable ?: break
-                val n = part(v.initializer).takeIf { it > 0 && !v.isVar } ?: break
+                val n = part(v.initializer).takeIf { it > 0 && !v.isVar && v.initializer !in stale } ?: break
                 if (vars[n - 1] != null) break
                 vars[n - 1] = v
                 k++
@@ -529,12 +553,75 @@ class ForLoopsLowering : GoktLowering {
             val reads = object : IrElementTransformerVoid() {
                 override fun visitCall(expression: IrCall): IrExpression {
                     val n = part(expression)
-                    if (n == 0) return super.visitCall(expression)
+                    if (n == 0 || expression in stale) return super.visitCall(expression)
                     return kit.read(vars[n - 1]!!, expression)
                 }
             }
+            if (stale.isNotEmpty()) current(rest, vars[0]!!)
             for (i in rest.indices) rest[i] = rest[i].transform(reads, null) as IrStatement
             return Parts(vars[0], vars[1], rest)
+        }
+
+        /** How a loop over a map reads the value that the key has now. */
+        private class LiveValue(val read: (key: IrExpression) -> IrExpression)
+
+        private fun entry(at: IrElement, make: IrSimpleFunctionSymbol, types: List<IrType>, type: IrType, key: IrExpression, value: IrExpression): IrExpression =
+            IrCallImpl(at.startOffset, at.endOffset, type, make, types.size, null, null).also { m ->
+                types.forEachIndexed { i, t -> m.typeArguments[i] = t }
+                m.arguments[0] = key
+                m.arguments[1] = value
+            }
+
+        /**
+         * P-621: an entry of Kotlin's map is live, the value of Go's `range` is the one the key had when the step began. The reads of the value ([isValue]) and of [element] as a whole that
+         * may come after a write to a map: after one in the order of the text, anywhere in a loop that has one, and in a function literal of a body that has one.
+         */
+        private fun readsAfterWrite(body: List<IrStatement>, element: IrVariable, partOf: (IrExpression) -> Int): Set<IrExpression> {
+            val found = Collections.newSetFromMap(IdentityHashMap<IrExpression, Boolean>())
+            val anywhere = body.any(::hasWrite)
+            if (!anywhere) return found
+            var written = false
+            val walk = object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { if (written && expression.symbol == element.symbol) found += expression }
+                override fun visitCall(expression: IrCall) {
+                    val part = partOf(expression)
+                    if (part != 0) { if (written && part == 2) found += expression; return } // the key stays
+                    super.visitCall(expression)
+                    if (mayWrite(expression)) written = true
+                }
+                override fun visitLoop(loop: IrLoop) { if (hasWrite(loop)) written = true; super.visitLoop(loop) }
+                override fun visitFunction(declaration: IrFunction) { val before = written; written = true; super.visitFunction(declaration); written = before }
+            }
+            for (st in body) st.accept(walk, null)
+            return found
+        }
+
+        private fun hasWrite(e: IrElement): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitCall(expression: IrCall) { if (mayWrite(expression)) found = true else super.visitCall(expression) }
+            }, null)
+            return found
+        }
+
+        /**
+         * True when the call may give a key of a map another value: a write of a map of the stdlib, a call of the program's code (not of a property that only reads its field) or of a function value,
+         * and a Go function that is given a map. A removal is none: the entry keeps its value in Kotlin, as the variable of the `range` does.
+         */
+        private fun mayWrite(call: IrCall): Boolean {
+            val callee = call.symbol.owner
+            val name = callee.name.asString()
+            fun isMap(t: IrType) = t.fq()?.removePrefix("kotlin.collections.") in MAPS || t.classOrNull?.owner?.let { GoStub.rangeKind(it) } == GoStub.RangeKind.MAP
+            if (GoStub.ofFunction(callee) != null && !callee.kotlinFqName.asString().startsWith("kotlin.")) return call.arguments.any { it != null && isMap(it.type) }
+            val root = callee.kotlinFqName.asString().substringBefore('.')
+            if (root == "kotlin" || root == "gokotlin") {
+                val receiver = call.arguments.firstOrNull()?.type ?: return false
+                if (name == "invoke") return receiver.fq()?.let { it.startsWith("kotlin.Function") || it.startsWith("kotlin.coroutines.SuspendFunction") } == true
+                return name in MAP_WRITES && (isMap(receiver) || receiver.fq() == "kotlin.collections.MutableMapLike")
+            }
+            return callee.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR
         }
 
         /** A variable for a part of an element, called [base] unless the function has that name already. */
@@ -570,13 +657,32 @@ class ForLoopsLowering : GoktLowering {
         /** `for (e in m.entries)`: Go's `range` over the map, `for key, value := range m`; no copy of the entries (P-497). */
         private fun entriesLoop(block: IrBlock, owner: IrFunction, map: IrExpression, loop: IrWhileLoop, body: IrContainerExpression): IrExpression? {
             val element = body.statements[0] as IrVariable
-            val args = (map.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type } ?: return null
+            // a defined Go map type (`url.Values`) has no type arguments of its own; the element says what the two parts are
+            val args = ((map.type as? IrSimpleType)?.arguments?.takeIf { it.size == 2 } ?: (element.type as? IrSimpleType)?.arguments)?.map { (it as? IrTypeProjection)?.type } ?: return null
             val k = args.getOrNull(0) ?: return null
             val v = args.getOrNull(1) ?: return null
-            val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v)) ?: return null
+            // the value is read again from the map where the body may have written it: the map is then the one the loop walks, also when its variable changes
+            var walked = map
+            var kept: IrVariable? = null
+            val read = (if (map.type.fq() == "kotlin.collections.LinkedHashMap") lib.linkedRead else lib.mapRead)?.let { get ->
+                LiveValue { key ->
+                    if (kept == null && !((walked as? IrGetValue)?.symbol?.owner.let { it != null && (it !is IrVariable || !it.isVar) })) {
+                        kept = kit.temp(owner, map).also { walked = kit.read(it, map) }
+                    }
+                    IrCallImpl(key.startOffset, key.endOffset, v, get, 2, null, null).also { c ->
+                        c.typeArguments[0] = k
+                        c.typeArguments[1] = v
+                        c.arguments[0] = walked.deepCopyWithSymbols()
+                        c.arguments[1] = key
+                    }
+                }
+            }
+            val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null
             val vars = listOf(p.first ?: dummy(owner, element, "_"), p.second ?: dummy(owner, element, "_"))
             for (x in vars) { x.initializer = null; x.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
-            return rangeLoop(block, owner, loop, body, map, GoktOrigins.RANGE_PAIR, vars, p.body)
+            val lowered = rangeLoop(block, owner, loop, body, walked, GoktOrigins.RANGE_PAIR, vars, p.body) as IrBlock
+            kept?.let { lowered.statements.add(0, it) }
+            return lowered
         }
 
         /**

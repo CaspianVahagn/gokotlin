@@ -6,6 +6,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-620: `Iterable<S>` / `Set<S>` goes where an `Iterable<T>` is expected, `S : T`, and `*arr` of an `Array<S>` into `vararg T`; a `Map`, `Set`, `Array`, `MutableList`, nested list or class with `out` there is a diagnostic that names the copy (all were Go that does not compile, or a panic at run time).
+- P-621: `count()`, `any()` and `none()` of a map without a predicate, and `for (e in map)` / `for (e in map.entries)`; `e.value` follows a write made in the loop. An entry that is kept is a copy.
 - **Breaking** P-506 ([ADR-0060](docs/adr/0060-ordered-map-and-arraydeque-types.md)): `LinkedHashMap` / `linkedMapOf` and `LinkedHashSet` / `linkedSetOf` keep insertion order, with live `keys` / `values` / `entries`, any key, and JSON in that order. They are types of their own: `val m: MutableMap<K, V> = LinkedHashMap()` is an error that names the copy; write `mutableMapOf()`, or declare a `LinkedHashMap`.
 - P-506: `encoding/json` writes a map or set whose keys are compared by `equals` (`Map<Double, V>`) or returns an error (was `{}` without a message).
 - P-587: a value of a type parameter `S : T` held as an `S?` goes where a `T` or `T?` is expected: `xs += b`, `m[k] = b`, `return b` (was Go that does not compile).
