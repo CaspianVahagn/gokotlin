@@ -182,32 +182,14 @@ func (v V) IsShape_() {}
 
 //line value_class_member_references_more.kt:21:24
 func VOf(d float64) V {
-//line value_class_member_references_more.kt:21:24
-	vClassInit.Run(initVCompanion)
 //line value_class_member_references_more.kt:21:54
 	return NewV(d, d)
 }
 
 //line value_class_member_references_more.kt:21:56
-var vOneValue V
+var VOne = NewV(1.0, 1.0)
 
-//line value_class_member_references_more.kt:21:5
-var vClassInit = rt.ClassInit{Name: "V"}
-
-//line value_class_member_references_more.kt:21:5
-func initVCompanion() {
-//line value_class_member_references_more.kt:21:56
-	vOneValue = NewV(1.0, 1.0)
-}
-
-//line value_class_member_references_more.kt:21:56
-func VOne() V {
-//line value_class_member_references_more.kt:21:56
-	vClassInit.Run(initVCompanion)
-//line value_class_member_references_more.kt:21:56
-	return vOneValue
-}
-
+//line value_class_member_references_more.kt:24:1
 type Id int
 
 //line value_class_member_references_more.kt:24:15
@@ -421,7 +403,7 @@ func UseOp(op Op) float64 {
 var TopDot = V.Dot
 
 //line value_class_member_references_more.kt:49:1
-var TopBound = VOne().Dot
+var TopBound = VOne.Dot
 
 type Grid struct {
 	Cells *[]V
@@ -484,7 +466,7 @@ func Smart(v rt.Opt[V], id *Id) string {
 //line value_class_member_references_more.kt:62:18
 	if a != nil {
 //line value_class_member_references_more.kt:62:18
-		_t1 = rt.Ptr(a(VOne()))
+		_t1 = rt.Ptr(a(VOne))
 	}
 //line value_class_member_references_more.kt:62:38
 	var _t2 *Id
@@ -695,7 +677,7 @@ func main() {
 	g := NewGrid(rt.Ptr(append([]V{}, vs...)))
 	gd := g.Get(0).Dot
 	(*g.Cells)[0] = NewV(100.0, 100.0)
-	fmt.Println(rt.FormatDouble(gd(VOne())) + " " + rt.FormatDouble(gd(VOne())) + " " + strconv.Itoa(g.Reads))
+	fmt.Println(rt.FormatDouble(gd(VOne)) + " " + rt.FormatDouble(gd(VOne)) + " " + strconv.Itoa(g.Reads))
 	fmt.Println(Smart(rt.None[V](), nil))
 	fmt.Println(Smart(rt.Some(vs[0]), rt.Ptr(NewId(4))))
 	_t14, ok := Maybe(true)
@@ -713,7 +695,7 @@ func main() {
 //line value_class_member_references_more.kt:106:43
 	if _t15 != nil {
 //line value_class_member_references_more.kt:106:43
-		_t17 = rt.Ptr(_t15(VOne()))
+		_t17 = rt.Ptr(_t15(VOne))
 	}
 //line value_class_member_references_more.kt:106:5
 	fmt.Println(rt.StrDouble(_t17))
@@ -732,7 +714,7 @@ func main() {
 //line value_class_member_references_more.kt:107:44
 	if _t19 != nil {
 //line value_class_member_references_more.kt:107:44
-		_t21 = rt.Ptr(_t19(VOne()))
+		_t21 = rt.Ptr(_t19(VOne))
 	}
 //line value_class_member_references_more.kt:107:5
 	fmt.Println(rt.StrDouble(_t21))
@@ -749,7 +731,7 @@ func main() {
 //line value_class_member_references_more.kt:108:5
 	fmt.Println(rt.ToString(result_12))
 	md := rt.MakeOpt(Maybe(true)).Get().Dot
-	fmt.Println(rt.FormatDouble(md(VOne())))
+	fmt.Println(rt.FormatDouble(md(VOne)))
 	_t24 := vs[0]
 //line value_class_member_references_more.kt:111:30
 	_t25 := _t24.Dot
@@ -973,6 +955,6 @@ func main() {
 	var any_ any = vs[0]
 	if _t45, _t46 := any_.(V); _t46 {
 //line value_class_member_references_more.kt:129:19
-		fmt.Println(rt.FormatDouble(_t45.Dot(VOne())))
+		fmt.Println(rt.FormatDouble(_t45.Dot(VOne)))
 	}
 }
