@@ -171,6 +171,9 @@ object TypeMapper {
     /** `Unit` as a type argument is `struct{}` (D9), `Nothing` too (P-135, Q279: a `Deferred<Nothing>` never produces its value); anything else as the plain mapping. */
     fun typeArgument(type: IrType): GoType? = if (isUnit(type) || isNothing(type)) GoType.Struct() else map(type)
 
+    /** The Go type of an element of a list: as [map], and `struct{}` for `Unit` (P-648), of which `xs.map { println(it) }` makes a list. Not of a value of a map: `map[K]struct{}` is a set. */
+    private fun element(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
+
     /**
      * True for a use of a generic class of the user's code that has no Go instantiation: a star projection (`Box<*>`) or a use-site variance that the class
      * does not declare (`Box<out Shape>` of an invariant `Box<T>`). It is erased to `any` (ADR-0003): it can be passed around and cast back, not read.
@@ -388,6 +391,13 @@ object TypeMapper {
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
     fun genericProblem(type: IrType): String? {
         for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> genericProblem(t)?.let { return it } }
+        if (isCollection(type) || isNullableCollection(type)) for (a in (type as IrSimpleType).arguments) (a as? IrTypeProjection)?.type?.let { t ->
+            // P-648: `xs.map { error("") }`
+            if (isNothing(t)) return "a collection of `Nothing`, whose elements no code ever makes (use `forEach` for a lambda without a value, or give the type: `map<_, String> { }`)"
+            if (isUnit(t) && isMap(type)) return "a map with `Unit` values (its Go type `map[K]struct{}` is the one of a set: use a `Set`)"
+            if (isUnit(t) && isSet(type)) return "a set of `Unit`"
+            if (isUnit(t.makeNotNull())) return "a collection of `Unit?` (`Unit?` has no Go type; use `forEach` for a lambda without a value)"
+        }
         val c = userClass(type) ?: return null
         if (c.typeParameters.isEmpty() || isErased(type)) return null
         val args = (type as IrSimpleType).arguments
@@ -1270,8 +1280,8 @@ object TypeMapper {
         val args = (type as IrSimpleType).arguments.map { (it as? IrTypeProjection)?.type }
         if (keyProblem(type) != null) return null
         return when {
-            name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Slice(it) }
-            name == "MutableList" && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Slice(it)) }
+            name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::element)?.let { GoType.Slice(it) }
+            name == "MutableList" && args.size == 1 -> args[0]?.let(::element)?.let { GoType.Pointer(GoType.Slice(it)) }
             // a key that a Go map cannot compare is stored by hash code and equals (P-25, ADR-0043)
             name in SET_TYPES && args.size == 1 && args[0]?.let(::isHashKey) == true -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Named("rt", "HashSet", listOf(it))) }
             name in MAP_TYPES && args.size == 2 && args[0]?.let(::isHashKey) == true -> {

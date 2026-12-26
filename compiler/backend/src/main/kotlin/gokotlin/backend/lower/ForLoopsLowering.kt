@@ -173,14 +173,19 @@ class ForLoopsLowering : GoktLowering {
             val range = call.arguments.singleOrNull()?.takeIf { IterableSources.isRange(it.type) && it is IrCall } ?: return null
             range.transformChildrenVoid(this)
             val prog = shapes.progression(range) ?: return null
-            val f = (if (prog.exclusive) lib.untilIterator else lib.rangeIterator) ?: return null
+            // P-649: `(a until b).reversed()` with a b that may be the smallest value: `rt.UntilIterator[T](a, b, -1)`, which makes no `b - 1` then
+            val untilDown = prog.until.takeIf { prog.down }
+            val f = (if (prog.exclusive || untilDown != null) lib.untilIterator else lib.rangeIterator) ?: return null
             val signed = if (prog.down) -prog.step else prog.step
-            return IrCallImpl(call.startOffset, call.endOffset, call.type, f, 1, null, null).also {
+            // `(a..b).reversed()` evaluates a, its last element, before b
+            val before = prog.last.takeIf { prog.reversed && untilDown == null && !kit.isStable(it) }?.let { kit.temp(fn ?: file, it) }
+            val made = IrCallImpl(call.startOffset, call.endOffset, call.type, f, 1, null, null).also {
                 it.typeArguments[0] = prog.first.type
-                it.arguments[0] = prog.first
-                it.arguments[1] = prog.last
+                it.arguments[0] = if (untilDown != null) prog.last else prog.first
+                it.arguments[1] = untilDown ?: before?.let { t -> kit.read(t, prog.last) } ?: prog.last
                 it.arguments[2] = IrConstImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt())
             }
+            return if (before == null) made else IrBlockImpl(call.startOffset, call.endOffset, call.type, null, listOf(before, made))
         }
 
         override fun visitBlock(expression: IrBlock): IrExpression {
@@ -231,16 +236,27 @@ class ForLoopsLowering : GoktLowering {
             var first = prog.first
             var last = prog.last
             val spillLast = !kit.isStable(last)
-            if (!kit.isStable(first) && !isStableField(first) && (spillLast || !noControlFlow(first))) {
-                val t = kit.temp(owner, first)
-                stmts += t
-                first = kit.read(t, first)
-            }
-            if (spillLast) {
+            fun spillLast() {
+                if (!spillLast) return
                 val t = kit.temp(owner, last)
                 stmts += t
                 last = kit.read(t, last)
             }
+            if (prog.reversed) spillLast() // P-649: `(a..b).reversed()` evaluates a, its last element, before b
+            // P-649: the b of `(a until b).reversed()` that may be the smallest value: `if b > a { for i := b - 1; .. }`, no loop from the wrapped `b - 1`
+            val until = prog.until?.takeIf { prog.down && it.type.fq() != "kotlin.Char" }?.let { b ->
+                if (kit.isStable(b)) b else {
+                    val t = kit.temp(owner, b)
+                    stmts += t
+                    kit.read(t, b).also { first = shapes.minusOne(it.deepCopyWithSymbols()) ?: return null }
+                }
+            }
+            if (!kit.isStable(first) && !isStableField(first) && (spillLast && !prog.reversed || !noControlFlow(first))) {
+                val t = kit.temp(owner, first)
+                stmts += t
+                first = kit.read(t, first)
+            }
+            if (!prog.reversed) spillLast()
             val op = if (prog.down) Cmp.GE else if (prog.exclusive) Cmp.LT else Cmp.LE
             // Q44: a constant end so close to the limit of its type that `i += step` could wrap makes the loop guarded (see GoktOrigins.RANGE_FOR_GUARDED)
             val guardLast = overflowGuard(prog, namedConstant(prog.last) ?: last, loopVar)
@@ -270,8 +286,11 @@ class ForLoopsLowering : GoktLowering {
             loop.condition = cond
             loop.origin = if (nextTest != null) GoktOrigins.RANGE_FOR_GUARDED else GoktOrigins.RANGE_FOR
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, userStmts + listOfNotNull(nextTest, step))
-            stmts += loopVar
-            stmts += loop
+            val some = until?.let { kit.cmp(Cmp.GT, it.deepCopyWithSymbols(), last.deepCopyWithSymbols(), prog.at) }
+            if (some == null) { stmts += loopVar; stmts += loop }
+            else stmts += IrWhenImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.unitType, IrStatementOrigin.IF).also {
+                it.branches += IrBranchImpl(block.startOffset, block.endOffset, some, IrBlockImpl(block.startOffset, block.endOffset, ctx.irBuiltIns.unitType, IrStatementOrigin.FOR_LOOP, listOf(loopVar, loop)))
+            }
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
         }
 

@@ -152,19 +152,19 @@ class HeaderLibraryRoundTripTest {
     /**
      * P-198e (sentinel check from P-198c / P-198d): an `inline fun` of a companion has the header role `func`, and [gokotlin.backend.LibraryMode] makes Go on demand only for
      * top-level inline functions. A companion's functions get their Go function always (under A and in library mode, with an empty demand too), so a demand that names one
-     * (the scan counts the call of `Registry.make` although the inliner replaced it) needs nothing more. A reference to a companion function is refused under A and against
-     * the header alike, with the same diagnostic.
+     * (the scan counts the call of `Registry.make` although the inliner replaced it) needs nothing more. A reference to a companion function is that Go function, under A and
+     * against the header alike (P-661).
      */
     @Test
-    fun `an inline function of a companion always has its Go in library mode, and a reference to it is refused as under A`(@TempDir dir: Path) {
+    fun `an inline function of a companion always has its Go in library mode, and a reference to it is that function as under A`(@TempDir dir: Path) {
         val libSrc = write(dir, "lib/Lib.kt", "package lib\n\nclass Registry {\n    companion object {\n        @Suppress(\"NOTHING_TO_INLINE\")\n        inline fun make(x: Int): Int = x + 100\n    }\n}\n")
         val refSrc = write(dir, "ref/App.kt", "package app\n\nimport lib.Registry.Companion.make\n\nfun main() {\n    val h = ::make\n    println(h(2))\n}\n")
         val callSrc = write(dir, "call/App.kt", "package app\n\nimport lib.Registry\n\nfun main() {\n    println(Registry.make(1))\n}\n")
         fun targets(out: Path): (String) -> PackageTarget = { k -> if (k == "app") PackageTarget("$prefix/app", "main", out.resolve("app")) else PackageTarget("$prefix/$k", k, out.resolve(k)) }
         val a = Driver.compile(listOf(refSrc, libSrc), dir.resolve("a"), dir, linePaths = LinePaths.NONE, packages = targets(dir.resolve("a")))
-        val refused = a.diagnostics.filter { "error:" in it }
-        assertEquals(1, refused.size, a.diagnostics.joinToString("\n"))
-        assertTrue("callable reference to make" in refused.single(), refused.single())
+        assertEquals(0, a.exitCode, a.diagnostics.joinToString("\n"))
+        val app = Files.readString(dir.resolve("a/app/App.go"))
+        assertTrue("h := lib.RegistryMake" in app, app)
 
         val out = dir.resolve("b")
         val library = Driver.compileLibrary(listOf(libSrc), out, dir, headerDir = dir.resolve("header"), linePaths = LinePaths.NONE)
@@ -172,7 +172,8 @@ class HeaderLibraryRoundTripTest {
         assertTrue("func RegistryMake(x int) int" in Files.readString(out.resolve("lib/Lib.go")), "an empty demand: the companion's inline function has its Go")
         val header = dir.resolve("header/lib/Lib.kt")
         val ref = Driver.compile(listOf(refSrc), dir.resolve("r"), dir, linePaths = LinePaths.NONE, packages = targets(dir.resolve("r")), libraryHeaders = mapOf(header to "lib"))
-        assertEquals(refused, ref.diagnostics.filter { "error:" in it }, "the same diagnostic against the header")
+        assertEquals(0, ref.exitCode, ref.diagnostics.joinToString("\n"))
+        assertEquals(app, Files.readString(dir.resolve("r/app/App.go")), "the same Go against the header")
 
         val call = Driver.compile(listOf(callSrc), out, dir, linePaths = LinePaths.NONE, packages = targets(out), libraryHeaders = mapOf(header to "lib"))
         assertEquals(0, call.exitCode, call.diagnostics.joinToString("\n"))

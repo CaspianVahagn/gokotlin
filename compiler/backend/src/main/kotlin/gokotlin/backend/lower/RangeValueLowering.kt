@@ -64,7 +64,8 @@ import org.jetbrains.kotlin.name.Name
  * Values, as Kotlin's `IntProgression` computes them: `first` is the first bound; `last` is the second bound (minus 1 for `until`) and, with a step,
  * `getProgressionLastElement` (a constant folded here, else `rt.ProgressionLast(first, last, step)`); `step` is the constant (negative for `downTo`);
  * `isEmpty()` is `first > last` (`first >= end` for `until`, `first < last` for `downTo`); `count()` is a constant or `rt.RangeLen(first, last, step)`.
- * `a until <the minimum of the type>` is Kotlin's empty range `1..0` when the bound is a constant.
+ * `a until <the minimum of the type>` is Kotlin's empty range `1..0`: decided here for a constant bound, by `rt.UntilFirst(a, b)` / `rt.UntilLast(b)` for a bound that may hold it
+ * at run time ([RangeShapes.mayBeLeast], P-649), and never needed for `xs.size` and the like.
  *
  * A `val` read any other way (passed to a function that is not inline, returned, assigned) is not rewritten at all: its `first` / `last` / ... are reported at the read that is
  * not supported, the other reads keep the diagnostics they had. A range that is a parameter, a property, a `var` or the result of a call is reported where
@@ -101,28 +102,27 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
     }
 
     /** The stdlib intrinsics of the computed values, by the element type of their first parameter (`kotlin.Int`, `kotlin.Long`, `kotlin.Char`). */
-    private class RangeLib(val rangeLen: Map<String, IrSimpleFunctionSymbol>, val progressionLast: Map<String, IrSimpleFunctionSymbol>) {
+    private class RangeLib(private val functions: Map<Pair<String, String>, IrSimpleFunctionSymbol>) {
+        operator fun get(name: String, element: String): IrSimpleFunctionSymbol? = functions[name to element]
+
         companion object {
             fun find(module: IrModuleFragment): RangeLib {
-                val len = LinkedHashMap<String, IrSimpleFunctionSymbol>()
-                val last = LinkedHashMap<String, IrSimpleFunctionSymbol>()
+                val functions = HashMap<Pair<String, String>, IrSimpleFunctionSymbol>() // lookups only
                 for (f in module.files) {
                     if (f.packageFqName.asString() != "kotlin.ranges") continue
                     for (d in f.declarations) {
-                        if (d !is IrSimpleFunction || d.parameters.size != 3) continue
-                        val key = d.parameters[0].type.fq() ?: continue
-                        when (d.name.asString()) {
-                            "rangeLen" -> len.putIfAbsent(key, d.symbol)
-                            "progressionLast" -> last.putIfAbsent(key, d.symbol)
-                        }
+                        if (d !is IrSimpleFunction || d.name.asString() !in RANGE_HELPERS) continue
+                        functions.putIfAbsent(d.name.asString() to (d.parameters[0].type.fq() ?: continue), d.symbol)
                     }
                 }
-                return RangeLib(len, last)
+                return RangeLib(functions)
             }
         }
     }
 
     private companion object {
+        val RANGE_HELPERS = setOf("rangeLen", "progressionLast", "untilFirst", "untilLast", "untilLen")
+
         val RANGE_CLASSES = setOf(
             "kotlin.ranges.IntRange", "kotlin.ranges.IntProgression", "kotlin.ranges.LongRange", "kotlin.ranges.LongProgression",
             "kotlin.ranges.CharRange", "kotlin.ranges.CharProgression", "kotlin.ranges.UIntRange", "kotlin.ranges.UIntProgression",
@@ -461,11 +461,20 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             if (elem == null || prog.last.type.fq() != elem.fq) return null
             val signed = if (prog.down) -prog.step else prog.step
             // Kotlin: `a until b` is `a..b - 1`, and the empty range `1..0` when b is the minimum of the type
-            val emptyUntil = prog.exclusive && constOf(prog.last) == elem.min
-            fun first(): IrExpression = if (emptyUntil) const(elem, 1, at) else prog.first.deepCopyWithSymbols()
+            val emptyUntil = prog.until != null && constOf(prog.until) == elem.min
+            // P-649: a bound b in a variable that may hold that minimum: `rt.UntilFirst(a, b)`, `rt.UntilLast(b)` make that choice at run time
+            val b = prog.until
+            fun untilFirst(a: IrExpression): IrExpression? = intrinsic("untilFirst", elem, at, a.deepCopyWithSymbols(), b!!.deepCopyWithSymbols())
+            fun untilLast(): IrExpression? = intrinsic("untilLast", elem, at, b!!.deepCopyWithSymbols())
+            fun first(): IrExpression = when {
+                emptyUntil -> const(elem, if (prog.down) 0 else 1, at)
+                b == null -> prog.first.deepCopyWithSymbols()
+                else -> (if (prog.down) untilLast() else untilFirst(prog.first)) ?: prog.first.deepCopyWithSymbols()
+            }
             fun lastBound(): IrExpression? = when {
+                emptyUntil -> const(elem, if (prog.down) 1 else 0, at)
+                b != null -> if (prog.down) untilFirst(prog.last) else untilLast()
                 !prog.exclusive -> prog.last.deepCopyWithSymbols()
-                emptyUntil -> const(elem, 0, at)
                 else -> constOf(prog.last)?.let { const(elem, it - 1, at) } ?: shapes.minusOne(prog.last.deepCopyWithSymbols())
             }
             fun stepConst(): IrExpression = if (elem == Elem.LONG) const(Elem.LONG, signed, at) else const(Elem.INT, signed, at)
@@ -477,19 +486,22 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
                 Use.LAST -> when {
                     prog.step == 1L -> lastBound()
                     f != null && l != null -> const(elem, progressionLast(f, l, signed), at)
-                    else -> intrinsic(lib.progressionLast, elem, at, first(), lastBound() ?: return null, stepConst())
+                    else -> intrinsic("progressionLast", elem, at, first(), lastBound() ?: return null, stepConst())
                 }
                 Use.IS_EMPTY -> when {
                     f != null && l != null -> kit.bool(if (prog.down) f < l else f > l, at).also { if (inlined) ctx.decidedByRanges += it }
                     // `a until b` compares with b itself: no `b - 1` that could wrap
+                    b != null && prog.down && !emptyUntil -> kit.cmp(Cmp.GE, prog.last.deepCopyWithSymbols(), b.deepCopyWithSymbols(), at)
                     prog.down -> kit.cmp(Cmp.LT, first(), prog.last.deepCopyWithSymbols(), at)
-                    prog.exclusive && !emptyUntil -> kit.cmp(Cmp.GE, first(), prog.last.deepCopyWithSymbols(), at)
+                    prog.exclusive && !emptyUntil -> kit.cmp(Cmp.GE, prog.first.deepCopyWithSymbols(), prog.last.deepCopyWithSymbols(), at)
                     else -> kit.cmp(Cmp.GT, first(), lastBound() ?: return null, at)
                 }
                 Use.COUNT -> {
                     val n = if (f != null && l != null) progressionSize(f, l, signed) else null
                     if (n != null) const(Elem.INT, n, at)
-                    else intrinsic(lib.rangeLen, elem, at, first(), lastBound() ?: return null, stepConst())
+                    // the same number of elements downwards
+                    else if (b != null) intrinsic("untilLen", elem, at, (if (prog.down) prog.last else prog.first).deepCopyWithSymbols(), b.deepCopyWithSymbols(), if (elem == Elem.LONG) const(Elem.LONG, prog.step, at) else const(Elem.INT, prog.step, at))
+                    else intrinsic("rangeLen", elem, at, first(), lastBound() ?: return null, stepConst())
                 }
                 Use.TEXT -> {
                     // `IntRange`: `1..5`; `IntProgression`: `1..9 step 2`, `5 downTo 1 step 1`, with the last element that the progression reaches
@@ -521,8 +533,8 @@ class RangeValueLowering(private val inlined: Boolean = false) : GoktLowering {
             return out.singleOrNull() ?: IrStringConcatenationImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.stringType, out)
         }
 
-        private fun intrinsic(table: Map<String, IrSimpleFunctionSymbol>, elem: Elem, at: IrElement, vararg args: IrExpression): IrExpression? {
-            val f = table[elem.fq] ?: return null
+        private fun intrinsic(name: String, elem: Elem, at: IrElement, vararg args: IrExpression): IrExpression? {
+            val f = lib[name, elem.fq] ?: return null
             val call = IrCallImpl(at.startOffset, at.endOffset, f.owner.returnType, f, 0, null, null)
             for ((i, a) in args.withIndex()) call.arguments[i] = a
             return call

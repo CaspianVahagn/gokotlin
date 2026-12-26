@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
@@ -91,8 +92,9 @@ object InterfaceSites {
      * operand's static type is `Any`, `Throwable` or `Exception` (nullable or not; the classes that a `GoError` is), the target a non-generic interface of a
      * binding stub (nullable or not). Its Go is rt's `IsGo` / `IsGoV` / `AsGo` / `AsGoOrNil` (`IsGoOrNil` / `AsGoOrNilCast` for `I?`), which test the value
      * first (a Kotlin exception class may implement a Go interface) and then the Go error inside a GoError, so a caught `net.Error` is one and the smart cast
-     * is that Go error. No assertion of the site ([candidate]) and no case of a type switch (WhenLowering makes such a `when` a chain). An operand typed
-     * `GoError` is not one (reported by IrToGo with the `e.err` hint), nor a type parameter, nor a Kotlin interface or class target. IR only.
+     * is that Go error. P-649 (Q1055): so may a value of a type parameter whose bounds a `GoError` satisfies (`T`, `T : Throwable`, nullable or not; its operand is
+     * `rt.Erase(x)`). No assertion of the site ([candidate]) and no case of a type switch (WhenLowering makes such a `when` a chain). An operand typed
+     * `GoError` is not one (reported by IrToGo with the `e.err` hint), nor a Kotlin interface or class target. IR only.
      */
     fun unwrapsGoError(e: IrTypeOperatorCall): Boolean {
         when (e.operator) {
@@ -100,9 +102,15 @@ object InterfaceSites {
             else -> return false
         }
         val operand = e.argument.type as? IrSimpleType ?: return false
-        if (operand.classFqName?.asString() !in GO_ERROR_HOLDERS) return false
+        if (!mayHoldGoError(operand, HashSet())) return false
         val c = (e.typeOperand as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return false
         return GoStub.isStubClass(c) && GoStub.isInterface(c) && c.typeParameters.isEmpty()
+    }
+
+    /** True when a value of the type [t] may be a `GoError`: one of [GO_ERROR_HOLDERS], or a type parameter all of whose bounds may hold one (or are `GoError` itself). */
+    private fun mayHoldGoError(t: IrType, seen: MutableSet<IrTypeParameter>): Boolean {
+        val p = (t as? IrSimpleType)?.classifier?.owner as? IrTypeParameter ?: return t.classFqName?.asString() in GO_ERROR_HOLDERS
+        return !seen.add(p) || p.superTypes.all { it.classFqName?.asString() == "kotlin.GoError" || mayHoldGoError(it, seen) }
     }
 
     /** P-409: the classes whose values may be a `GoError` (a subclass of `Exception`), see [unwrapsGoError]. */

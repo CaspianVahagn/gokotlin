@@ -19,7 +19,7 @@ var Top = func() int {
 //line range_value_scopes.kt:7:20
 	_t1 := Size("top", 4)
 //line range_value_scopes.kt:7:12
-	return _t1 - 1
+	return rt.UntilLast(_t1)
 //line range_value_scopes.kt:7:12
 }()
 
@@ -42,7 +42,7 @@ type Grid struct {
 func NewGrid(w int) *Grid {
 //line range_value_scopes.kt:10:11
 	g := &Grid{W: w}
-	g.LastColumn = g.W - 1
+	g.LastColumn = rt.UntilLast(g.W)
 //line range_value_scopes.kt:16:9
 	g.Cells = rt.RangeLen(1, Size("rows", 3), 1) * g.W
 //line range_value_scopes.kt:10:11
@@ -104,5 +104,5 @@ func main() {
 	fmt.Println(strconv.FormatInt(rt.ProgressionLast[int64](9223372036854775807-10, 9223372036854775807, 3), 10) + " " + strconv.Itoa(rt.RangeLen(9223372036854775807-10, 9223372036854775807, 3)))
 //line range_value_scopes.kt:68:5
 	Size("lastIf", 3)
-	fmt.Println(Size("lastIf", 3) - 1)
+	fmt.Println(rt.UntilLast(Size("lastIf", 3)))
 }

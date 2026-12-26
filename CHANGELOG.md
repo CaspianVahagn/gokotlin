@@ -17,11 +17,22 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
 - P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
+- P-661: every other callable reference is the lambda it stands for: bound extensions `v::scaled`, constructors `::V`, members of a companion `V::of`, members with type parameters, `::println`, `String::uppercase`, `xs::add`, functions of Go packages, `@Throws` functions of another package, `::limit` (were diagnostics). A comparison with one is still reported.
+
+- P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 
 ### Fixed
 
 - P-681: a top-level name of a test file no longer renames receivers, type parameters or result names of the main code (`c_ *Convex` under `gokt test`): a main file is the same Go under `gokt build` and `gokt test`.
 - A compiler temporary that only copies a variable is no longer kept because a lambda next to it has a parameter of that name (`_t1 := a; slices.SortStableFunc(_t1, func(a, b string) ...)` is `slices.SortStableFunc(a, ...)`).
+- P-649: `x is NetError` (`!is`, `as`, `as?`, `when`) of a value of a type parameter `T` looks into a caught Go error (was silently `false`).
+- P-649: `a until b` / `a..<b` with the least value of the type in the variable `b` is the empty range `1..0` in `first`, `last`, `count()`, the collection functions and `reversed()` (was silently a range that wraps). `for (i in a until b)` is the same Go as before.
+- P-649: `(a until b).reversed()` and `(a..b).reversed()` evaluate `a` before `b` (was silently the other way round).
+- P-648: `map` of a sequence with a lambda without a value is reported (was Go that does not compile).
+- P-680: an unread argument of an `inline fun` that is an enum entry was `unsupported: GetEnumValue`.
+- P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
+- P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.
+- P-680: `x?.isEmpty()` and `x?.isNotEmpty()` of an `Array<T>?` compile.
 - P-670: after a `go mod tidy` before the first build, `gokt` writes the `require` of `rt` again (was a warning that the generated Go was not type-checked). In a source checkout, two `gokt-jvm` commands at once no longer fail with `Exec failed, error: 2`.
 - P-651: the channel functions on a nullable channel (`ch?.trySend(v)`, `ch?.tryReceive()`, `send`, `receive`, `receiveOk`, `close`), also of a `SendChan?` / `RecvChan?`, compile.
 - P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.

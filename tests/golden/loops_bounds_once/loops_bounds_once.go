@@ -64,10 +64,15 @@ func main() {
 //line loops_bounds_once.kt:24:41
 		fmt.Println(i)
 	}
+//line loops_bounds_once.kt:25:24
+	_t7 := Bound(3)
 //line loops_bounds_once.kt:25:5
-	for i := Bound(3) - 1; i >= 0; i-- {
+	if _t7 > 0 {
+//line loops_bounds_once.kt:25:5
+		for i := _t7 - 1; i >= 0; i-- {
 //line loops_bounds_once.kt:25:46
-		fmt.Println(i)
+			fmt.Println(i)
+		}
 	}
 	// arithmetic on stable values is simply repeated
 //line loops_bounds_once.kt:27:5

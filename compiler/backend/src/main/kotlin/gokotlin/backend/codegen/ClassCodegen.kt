@@ -661,6 +661,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return if (names.objectInstance(c) == null) QualifiedName.expr(global, p) else Call(QualifiedName.expr(global, p), emptyList(), pos = p)
     }
 
+    /** P-680: the object [e] as a statement, an unread argument or `Registry` on its own line: what its first use runs, or nothing. */
+    fun objectStatement(e: IrGetObjectValue): GoStmt? {
+        val c = e.symbol.owner
+        val p = host.pos(e)
+        // an object of the library (`Unit` first of all) has nothing to run
+        if (!c.isCompanion && !isUserClass(c)) return null
+        if (c.isCompanion) return if (names.lazyCompanion(c)) classInitTrigger(c, p) else null
+        if (names.objectInstance(c) == null) return null
+        return objectValue(e)?.let { if (it is Call) ExprStmt(it, p) else null }
+    }
+
     /**
      * The members of a companion object are package-level declarations named `<Class><Member>` (`POrigin`, `PMax`): functions are
      * functions with their own bodies, a property with its backing field is a variable (a `const val` a Go `const`). The receiver of a call
