@@ -47,3 +47,14 @@ The frontend analyses less than today for the same output, which makes builds fa
 
 ## Notes
 Indication only: genki root with `--bind-transitive 0` (fewer stub packages; the build then fails after the frontend) took 11.9 s instead of 18.0 s.
+
+## New measurement (2026-12-26, before 0.20.0-alpha)
+The stdlib grew from 1955 to 3113 functions (9.4 k to 15.2 k lines) since 0.19.0-alpha, and every build analyses and lowers all of it. Cold `gokt-jvm build` after an edit, median of 3, with the start-up cache:
+
+| Project | 0.19.0-alpha | 63fb4996 | |
+|---|---|---|---|
+| hello | 3.8 s | 5.1 s | +34 % |
+| goktmark | 10.4 s | 12.0 s | +15 % |
+| genki | 14.7 s | 16.4 s | +12 % |
+
+Without the cache (`GOKT_AOT=off`) hello takes 6.6 s and 8.8 s. JFR samples of the main thread, hello, without the cache (0.19.0 / now): checkers 650 / 920 ms, gokotlin lowerings 397 / 823 ms, FIR resolve 443 / 677 ms, fir2ir 340 / 487 ms, raw FIR 300 / 397 ms, the rest (class loading, JIT warm-up, files) more in proportion. The checkers run over the stdlib although it is checked when `gokt` itself is built, and the lowerings run over functions the program does not use.
