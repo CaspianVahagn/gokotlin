@@ -57,40 +57,20 @@ func (v V) Equals(other any) bool {
 
 //line callable_reference_lambda.kt:8:9
 func VOf(d float64) V {
-//line callable_reference_lambda.kt:8:9
-	vClassInit.Run(initVCompanion)
 //line callable_reference_lambda.kt:8:36
 	return NewV(d, d)
 }
 
 //line callable_reference_lambda.kt:9:9
 func VScaledOf(d float64, by float64) V {
-//line callable_reference_lambda.kt:9:9
-	vClassInit.Run(initVCompanion)
 //line callable_reference_lambda.kt:9:65
 	return NewV(d*by, d)
 }
 
 //line callable_reference_lambda.kt:10:9
-var vZeroValue V
+var VZero = NewV(0.0, 0.0)
 
-//line callable_reference_lambda.kt:7:5
-var vClassInit = rt.ClassInit{Name: "V"}
-
-//line callable_reference_lambda.kt:7:5
-func initVCompanion() {
-//line callable_reference_lambda.kt:10:9
-	vZeroValue = NewV(0.0, 0.0)
-}
-
-//line callable_reference_lambda.kt:10:9
-func VZero() V {
-//line callable_reference_lambda.kt:10:9
-	vClassInit.Run(initVCompanion)
-//line callable_reference_lambda.kt:10:9
-	return vZeroValue
-}
-
+//line callable_reference_lambda.kt:13:1
 type P struct {
 	Name string
 	Age  int
@@ -579,7 +559,7 @@ func main() {
 	fmt.Println(Ap(4, BaseOf))
 	zero := func() V {
 //line callable_reference_lambda.kt:71:16
-		return VZero()
+		return VZero
 	}
 //line callable_reference_lambda.kt:72:5
 	fmt.Println(zero().String())
