@@ -174,6 +174,10 @@
 <td><code dir="auto">2 * time.Second</code>; <code dir="auto">7.days</code> is <code dir="auto">time.Hour * time.Duration(24*7)</code></td>
 </tr>
 <tr>
+<td><code dir="auto">1.5.seconds</code> and the others of a <code dir="auto">Double</code></td>
+<td><code dir="auto">rt.DurationOf(1.5, time.Second)</code>: rounded half up to the nanosecond, NaN throws <code dir="auto">IllegalArgumentException</code>, out of range saturates</td>
+</tr>
+<tr>
 <td><code dir="auto">background()</code>, <code dir="auto">todo()</code> of <code dir="auto">go.context</code> (the binding, not this package)</td>
 <td><code dir="auto">context.Background()</code>, <code dir="auto">context.TODO()</code>: non-null by Go’s documentation, trusted (no check, P-320)</td>
 </tr>
@@ -230,6 +234,9 @@
 <p><code dir="auto">Mutex</code>, <code dir="auto">RWMutex</code>, <code dir="auto">Once</code>, <code dir="auto">WaitGroup</code>, <code dir="auto">Context</code> and the atomic types are the bound Go types (<code dir="auto">import go.sync.Mutex</code>, <code dir="auto">import go.context.Context</code>), not new ones.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="rules-that-matter">Rules that matter</h2><a class="sl-anchor-link" href="#rules-that-matter"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Rules that matter”</span></a></div>
 <ul>
+<li>
+<p><strong><code dir="auto">select</code> has a value</strong>, and <code dir="auto">ch.trySend(v)</code> / <code dir="auto">ch.tryReceive()</code> are the non-blocking send and receive (<a href="/gokotlin/interop/channels/#select-has-a-value">Channels and select</a>).</p>
+</li>
 <li>
 <p><strong><code dir="auto">ctx</code> is explicit.</strong> A function that waits or calls a Go library takes <code dir="auto">ctx: Context</code> first, like in Go. <code dir="auto">group(ctx) { gctx -&gt; }</code> hands the context of the group to the block; pass <code dir="auto">gctx</code> to the Go calls in the goroutines, and a failed sibling stops them.</p>
 </li>
