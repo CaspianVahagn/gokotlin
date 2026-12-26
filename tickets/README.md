@@ -726,6 +726,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-643 | A Go function with a pointer to a type alias is left out of the binding (found by gokt-gg) | — | major |
 | [ ] | P-644 | `V::dot` and `v::dot` of a value class (found by gokt-gg) | — | major |
 | [ ] | P-645 | Small findings of the math showcases ray-trace and 3d-transform | — | scout |
+| [ ] | P-646 | Two `gokt` processes that fetch the compiler at the same time break each other (found after the release of 0.20.0-alpha) | — | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |
