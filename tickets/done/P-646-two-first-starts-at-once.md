@@ -28,6 +28,13 @@ Exception in thread "main" GoError: rename ~/.gokt/jars/0.20.0-alpha.part/cli-0.
 - in: a process that was killed in the middle leaves nothing that blocks or misleads the next one
 
 ## Acceptance criteria
-- [ ] Test with a local mirror (`launcherCheck` has one): several processes with an empty `GOKT_HOME` at once, all succeed, the installed directory is complete
-- [ ] the same after an interrupted download
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Test with a local mirror (`launcherCheck` has one): several processes with an empty `GOKT_HOME` at once, all succeed, the installed directory is complete
+- [x] the same after an interrupted download
+- [x] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-26
+- Summary: no lock. `launcher/src/main/kotlin/Staging.kt`: `stagingDir` (a private `<name>.part-<n>` directory, leftovers older than a day are removed), `installDir` (rename; a complete winner stays, an incomplete target is moved aside) and `installFile`. Used by the compiler jars (`jars/`), the JDK (`jdk/`, the marker is written before the rename) and `gokt-bind` / `gokt-api` (`bind/<v>/bin`, was `go install` straight into the shared directory). The JVM CLI's `go install` of `gokt-bind` and of the native `gokt` into the same directory does the same (`BindSetup.stagedInstall`). Looked at and left: `aot/` (temporary file and atomic move already), `serve/` (locks), the stubs and binding cache (project directory, temporary directory already); there is no stdlib sources directory below `~/.gokt`. File system errors are `gokt: cannot fetch the compiler ...` / `cannot install the JDK ...`. `scripts/check-launcher.sh` step 5 tests it (`launcher-mirror` can stall a download).
+- Deviations from ticket/spec: none
+- Findings / open questions added: none
+- Verification: `scripts/check-launcher.sh` (all steps, with TMPDIR outside /tmp) -> OK; `:cli:test`, `launcherSync`.

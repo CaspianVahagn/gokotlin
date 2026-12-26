@@ -117,7 +117,7 @@ internal object Pipeline {
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + headerFiles + userSources
         var firFiles: List<FirFile> = emptyList() // the resolved user files, once there are any (P-193: dropping the cascade of a failed destructuring)
         var clashes: List<PrivateClassClash.Clash> = emptyList() // P-240: classes of one name in several files, one of them private
-        var goCasts: Set<KtDiagnostic> = emptySet() // P-540: the warnings about casts to a Go interface, which Go decides
+        var goCasts: Set<KtDiagnostic> = emptySet() // P-540: the warnings about casts to a Go interface, which Go decides (P-610: and ConversionNoise)
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
             FrontendResult.Failure(collect(diagnostics, options, firFiles, clashes.mapTo(HashSet()) { it.classId }, goCasts) + extra)
         try {
@@ -154,7 +154,7 @@ internal object Pipeline {
             }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
-            goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile)
+            goCasts = GoInterfaceCasts.neverSucceeds(firFiles, diagnostics.diagnosticsByFile) + ConversionNoise.find(firFiles, diagnostics.diagnosticsByFile) // P-610
             // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
             clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
             if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))

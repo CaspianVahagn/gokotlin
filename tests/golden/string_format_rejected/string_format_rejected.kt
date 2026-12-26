@@ -29,7 +29,7 @@ fun main() {
     println("%0\$s".format(name))
     println("100%".format())
     println("%s".format(*arrayOf("a")))
-    val g: (String) -> String = "%s"::format
+    val g: (Int) -> String = "%05d"::format
     println(g)
 }
 

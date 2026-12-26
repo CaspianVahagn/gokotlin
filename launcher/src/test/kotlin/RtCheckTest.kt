@@ -56,4 +56,27 @@ class RtCheckTest {
         writeText(join(root, "go.work"), "go 1.26\n\nuse ./app\n\nreplace $RT_MODULE => ./rt\n")
         assertTrue(checkRtVersion(app, compiler, ""))
     }
+
+    @Test
+    fun `a require of rt that go mod tidy removed is written again once the generated Go imports it`() {
+        val root = project("")
+        val generated = join(root, "gen", "cmd", "demo", "Main.go")
+        writeText(generated, "package main\n\nimport \"fmt\"\n")
+        restoreRtRequire(root, compiler, "off")
+        assertNull(readRtRequire(readText(join(root, "go.mod"))).version)
+        writeText(generated, "package main\n\nimport \"$RT_MODULE\"\n")
+        restoreRtRequire(root, compiler, "off")
+        assertEquals(compiler, readRtRequire(readText(join(root, "go.mod"))).version)
+    }
+
+    @Test
+    fun `the require of rt is not added where a go_work has rt`() {
+        val root = tempDir()
+        writeText(join(root, "rt", "go.mod"), "module $RT_MODULE\n\ngo 1.26\n")
+        writeText(join(root, "app", "go.mod"), module)
+        writeText(join(root, "app", "gen", "a.go"), "import \"$RT_MODULE\"\n")
+        writeText(join(root, "go.work"), "go 1.26\n\nuse (\n\t./app\n\t./rt\n)\n")
+        restoreRtRequire(join(root, "app"), compiler, "")
+        assertEquals(module, readText(join(root, "app", "go.mod")))
+    }
 }

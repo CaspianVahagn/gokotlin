@@ -5,6 +5,7 @@ import java.io.File
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /**
  * Where the standalone JVM CLI (`gokt-jvm` of the release zip or of `:cli:installDist`) finds `gokt-bind` when the caller did not say (P-85). The native `gokt` and the
@@ -50,14 +51,43 @@ object BindSetup {
         val api = bin.resolve(if (windows) "gokt-api.exe" else "gokt-api")
         if (Files.isRegularFile(exe) && Files.isRegularFile(api)) return exe
         err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$goVersion)")
-        // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
-        var attempt = goInstall(bin, goVersion, "off", env, err) ?: return null
-        if (attempt.first != 0 || !Files.isRegularFile(exe) || !Files.isRegularFile(api)) attempt = goInstall(bin, goVersion, null, env, err) ?: return null
-        val code = attempt.first
-        // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
-        if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
-        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $goVersion failed (exit $code)" + indexHint(attempt.second) + offlineHint(attempt.second)); return null }
-        return exe
+        // P-646: into a directory of its own, then each binary renamed into `bin` (the native gokt installs into the same directory, maybe at the same time)
+        return stagedInstall(bin, listOf(exe.fileName.toString(), api.fileName.toString()), err) { work ->
+            val built = work.resolve(exe.fileName)
+            // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
+            var attempt = goInstall(work, goVersion, "off", env, err) ?: return@stagedInstall false
+            if (attempt.first != 0 || !Files.isRegularFile(built) || !Files.isRegularFile(work.resolve(api.fileName))) attempt = goInstall(work, goVersion, null, env, err) ?: return@stagedInstall false
+            val code = attempt.first
+            // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+            if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
+            if (code != 0 || !Files.isRegularFile(built)) { err.println("gokt: go install of gokt-bind $goVersion failed (exit $code)" + indexHint(attempt.second) + offlineHint(attempt.second)); return@stagedInstall false }
+            true
+        }.let { if (it) exe else null }
+    }
+
+    /**
+     * Runs [install] with a new directory below [bin] and, when it says it succeeded, renames the files [names] of it into [bin] (P-646: processes that install at the
+     * same time never write the same file, a killed one leaves no half written binary; a file that cannot be replaced, a running program on Windows, stays).
+     */
+    internal fun stagedInstall(bin: Path, names: List<String>, err: PrintStream, install: (Path) -> Boolean): Boolean = try {
+        Files.createDirectories(bin)
+        val work = Files.createTempDirectory(bin, "install.part-")
+        try {
+            install(work).also { ok -> if (ok) names.forEach { publish(work.resolve(it), bin.resolve(it)) } }
+        } finally {
+            work.toFile().deleteRecursively()
+        }
+    } catch (e: java.io.IOException) {
+        err.println("gokt: cannot install into $bin: ${e.message}"); false
+    }
+
+    private fun publish(built: Path, target: Path) {
+        if (!Files.isRegularFile(built)) return
+        try {
+            Files.move(built, target, StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: java.io.IOException) {
+            if (!Files.isRegularFile(target)) throw e
+        }
     }
 
     /** One `go install` of gokt-bind and gokt-api into [bin]; [proxy] overrides `GOPROXY`. The exit code and the output, null (message printed) when go cannot be started. */

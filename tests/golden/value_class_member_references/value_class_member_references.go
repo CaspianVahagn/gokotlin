@@ -246,24 +246,17 @@ func (w Wrap) Len(k int) int {
 //line value_class_member_references.kt:30:29
 	_t1 := w.S()
 //line value_class_member_references.kt:30:32
-	var _t2 *int
+	var _t2 int
 //line value_class_member_references.kt:30:32
-	if _t1 != nil {
-//line value_class_member_references.kt:30:32
-		_t2 = rt.Ptr(len(*_t1))
-	}
-//line value_class_member_references.kt:30:29
-	var _t3 int
-//line value_class_member_references.kt:30:29
-	if _t2 == nil {
+	if _t1 == nil {
 //line value_class_member_references.kt:30:42
-		_t3 = -1
+		_t2 = -1
 	} else {
-//line value_class_member_references.kt:30:29
-		_t3 = *_t2
+//line value_class_member_references.kt:30:32
+		_t2 = len(*_t1)
 	}
 //line value_class_member_references.kt:30:49
-	return _t3 + k
+	return _t2 + k
 }
 
 //line value_class_member_references.kt:29:1

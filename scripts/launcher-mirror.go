@@ -6,6 +6,7 @@
 //	    <m2Dir> (a mavenLocal that publishToMavenLocal filled) holds is taken from there, so the published bytes are the ones that are checked.
 //	go run scripts/launcher-mirror.go serve <dir> <logFile> <addrFile>
 //	    serves <dir> over HTTP on 127.0.0.1 (a free port, written to <addrFile> when it listens) and appends the path of every request to <logFile>.
+//	    While <dir>/stall exists, a file whose path contains its text is sent half and then not any further (P-646: a download to interrupt).
 //
 // Only the standard library is used.
 package main
@@ -132,6 +133,10 @@ func serve(dir, logFile, addrFile string) {
 		mu.Lock()
 		fmt.Fprintf(logf, "%s %s\n", r.Method, r.URL.Path)
 		mu.Unlock()
+		if part, err := os.ReadFile(filepath.Join(dir, "stall")); err == nil && strings.Contains(r.URL.Path, strings.TrimSpace(string(part))) {
+			stall(w, r, filepath.Join(dir, filepath.FromSlash(r.URL.Path)))
+			return
+		}
 		files.ServeHTTP(w, r)
 	})
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -145,6 +150,23 @@ func serve(dir, logFile, addrFile string) {
 		fail("%v", err)
 	}
 	fail("%v", http.Serve(ln, handler))
+}
+
+// stall sends the first half of file and then waits until the client is gone.
+func stall(w http.ResponseWriter, r *http.Request, file string) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Length", fmt.Sprint(len(data)))
+	if _, err := w.Write(data[:len(data)/2]); err != nil {
+		return
+	}
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	<-r.Context().Done()
 }
 
 func main() {

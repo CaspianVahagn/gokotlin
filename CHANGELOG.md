@@ -11,6 +11,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
+- P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
+- P-642: `a zip b` (every `zip` without a transform), `then` / `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin.
 - P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
 - P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
@@ -21,6 +24,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
 - P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.
 - P-680: `x?.isEmpty()` and `x?.isNotEmpty()` of an `Array<T>?` compile.
+- P-670: after a `go mod tidy` before the first build, `gokt` writes the `require` of `rt` again (was a warning that the generated Go was not type-checked). In a source checkout, two `gokt-jvm` commands at once no longer fail with `Exec failed, error: 2`.
+- P-651: the channel functions on a nullable channel (`ch?.trySend(v)`, `ch?.tryReceive()`, `send`, `receive`, `receiveOk`, `close`), also of a `SendChan?` / `RecvChan?`, compile.
+- P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.
+- P-647: `ch.trySend(v)` and `ch.tryReceive()` as a statement compile (was Go that does not compile): a `select` with an empty `default` and no variable.
 - P-645: a `const val` with a name outside ASCII (`π`) is read by its Go constant (was the bare value, and the constant unused).
 - P-645: a missing import of an own operator (`2.0 * v` with `operator fun Double.times(v: V)` in another package) names the import; the hint about Go integer types is given only for those.
 - P-644: a bound reference that needs an adapter (`val f: () -> String = c::show` with a default or a `vararg` left out) was Go that does not compile.

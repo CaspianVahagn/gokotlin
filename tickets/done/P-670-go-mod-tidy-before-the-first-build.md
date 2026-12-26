@@ -20,5 +20,13 @@ the second build is silent. Not reproduced for this ticket: the code is the laun
 - out: other findings of GG-013's project
 
 ## Acceptance criteria
-- [ ] the steps above print no warning (or one that names the missing `require`); a test of the launcher
-- [ ] `launcherSync`, `launcherCheck`; Definition of Done (CLAUDE.md) satisfied
+- [x] the steps above print no warning (or one that names the missing `require`); a test of the launcher
+- [x] `launcherSync`, `launcherCheck`; Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-26
+- Summary: After the compile, when the generated Go imports `rt` and `go.mod` does not require it, the launcher writes `go mod edit -require=rt@<compiler version>` and says so (`restoreRtRequire`, RtCheck.kt; not where a `go.work` has `rt`). Also from the sentinel: the checkout's native gokt (`NativeGokt.buildCheckout`) is built into a staging directory, with a copy of the last binary so that go build still skips an unchanged build (0.1 s, as in place), and renamed over it; four `gokt-jvm init` at once succeed.
+- Deviations from ticket/spec: none
+- Findings / open questions added: none
+- Verification: RtCheckTest, launcherSync, launcherCheck; the ticket's steps with a `replace` and without one; a second build is up to date.
+

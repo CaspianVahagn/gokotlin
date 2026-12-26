@@ -167,12 +167,16 @@ class SelectValueLowering : GoktLowering {
             return c
         }
 
-        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
-            if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) valued(expression.argument)?.let { c ->
+        /** P-647: the `select`s that give a value which nothing uses, also through an inlined `trySend`, an `if` or a `try`. */
+        private val dropped = DroppedValues(ctx.irBuiltIns) { call ->
+            valued(call)?.also { c ->
                 c.transformChildrenVoid(this)
                 statement(c, ::discard)
-                return c
             }
+        }
+
+        override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
+            if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) dropped.drop(expression.argument)?.let { return it.transform(this, null) }
             return super.visitTypeOperator(expression)
         }
 
@@ -202,9 +206,8 @@ class SelectValueLowering : GoktLowering {
                     statements.add(++i, v)
                     end++
                 } else {
-                    val bare = valued(s as? IrExpression)
-                    if (bare != null && i < end) { bare.transformChildrenVoid(this); statement(bare, ::discard) }
-                    else statements[i] = s.transform(this, null) as IrStatement
+                    val without = if (i < end) (s as? IrExpression)?.let { dropped.drop(it) } else null
+                    statements[i] = (without ?: s).transform(this, null) as IrStatement
                 }
                 i++
             }

@@ -502,7 +502,7 @@ public inline fun <T : Any> Array<out T?>.filterNotNull(): List<T> {
 // ------------------------------------------------------------ Pair results (S2-08)
 
 /** The pairs of the elements at the same index; the result has the length of the shorter list. */
-public inline fun <T, R> List<T>.zip(other: List<R>): List<Pair<T, R>> {
+public inline infix fun <T, R> List<T>.zip(other: List<R>): List<Pair<T, R>> {
     val n = if (size < other.size) size else other.size
     val result = mutableListOf<Pair<T, R>>()
     result.ensureCapacity(n)
