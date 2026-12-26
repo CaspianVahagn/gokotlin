@@ -1,0 +1,3 @@
+generic_equality_floats_unsupported.kt:2:10: warning: Type 'Double' is final, so the value of the type parameter is predetermined.
+generic_equality_floats_unsupported.kt:2:35: error: unsupported: `==` of a `T`, a type parameter that can only be a Double or a Float: declare the value with that type
+generic_equality_floats_unsupported.kt:3:35: error: unsupported: `==` of a `T`, a type parameter that can only be a Double or a Float: declare the value with that type

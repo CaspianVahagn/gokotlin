@@ -1427,5 +1427,42 @@
       ]
     }
   ],
-  "values": []
+  "values": [],
+  "hidden": [
+    {
+      "path": "encoding/json/internal/jsonopts",
+      "name": "jsonopts",
+      "types": [
+        {
+          "name": "Options",
+          "kind": "interface",
+          "underlying": {
+            "kind": "interface"
+          },
+          "doc": "Options is the common options type shared across json packages.\n",
+          "methods": [
+            {
+              "name": "JSONOptions",
+              "pointerRecv": false,
+              "variadic": false,
+              "doc": "JSONOptions is exported so related json packages can implement Options.\n",
+              "params": [
+                {
+                  "name": "",
+                  "type": {
+                    "kind": "named",
+                    "name": "NotForPublicUse",
+                    "pkg": "encoding/json/internal"
+                  }
+                }
+              ]
+            }
+          ],
+          "methodSet": [
+            "JSONOptions(encoding/json/internal.NotForPublicUse)"
+          ]
+        }
+      ]
+    }
+  ]
 }

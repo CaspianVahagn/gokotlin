@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 )
@@ -155,6 +156,12 @@ func TestEquality(t *testing.T) {
 		{"box and other value", EqVal(Ptr("a"), "b"), false},
 		{"null and value", EqVal[int](nil, 0), false},
 		{"enum box", EqVal(Ptr(color(1)), color(1)), true},
+		{"NaN box and NaN", EqValDouble(Ptr(math.NaN()), math.NaN()), true},
+		{"zeros of two signs", EqValDouble(Ptr(0.0), math.Copysign(0, -1)), false},
+		{"box and equal Double", EqValDouble(Ptr(1.5), 1.5), true},
+		{"null and Double", EqValDouble(nil, 0), false},
+		{"NaN box and NaN, Float", EqValFloat(Ptr(float32(math.NaN())), float32(math.NaN())), true},
+		{"null and Float", EqValFloat(nil, 0), false},
 		{"Equals: both null", EqPtrEquals[byEquals](nil, nil), true},
 		{"Equals: null and value", EqPtrEquals(nil, Ptr(byEquals{[]int{1}})), false},
 		{"Equals: value and null", EqPtrEquals(Ptr(byEquals{[]int{1}}), nil), false},

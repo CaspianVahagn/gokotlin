@@ -801,40 +801,30 @@ func main() {
 	}
 //line callable_reference_lambda_places.kt:84:5
 	fmt.Println(tt(4))
-	_t31 := func(p0 []int) [][]int {
-//line callable_reference_lambda_places.kt:85:30
-		if p0 == nil {
-//line callable_reference_lambda_places.kt:85:30
-			p0 = []int{}
-		}
-//line callable_reference_lambda_places.kt:85:30
-		return [][]int{p0}
-	}
-//line callable_reference_lambda_places.kt:85:5
-	fmt.Println(rt.ToStringNulls(_t31([]int{1, 2}), rt.NullsAll&^0b11))
-	_t32 := []int{1, 2}
+	fmt.Println(rt.ToStringNulls([][]int{[]int{1, 2}}, rt.NullsAll&^0b11))
+	_t31 := []int{1, 2}
 //line callable_reference_lambda_places.kt:86:26
-	_t33 := Id[int]
+	_t32 := Id[int]
 //line callable_reference_lambda_places.kt:86:26
-	result_17 := make([]int, 0, len(_t32))
+	result_17 := make([]int, 0, len(_t31))
 //line callable_reference_lambda_places.kt:86:26
-	for _, element := range _t32 {
+	for _, element := range _t31 {
 //line callable_reference_lambda_places.kt:86:26
-		result_17 = append(result_17, _t33(element))
+		result_17 = append(result_17, _t32(element))
 	}
 //line callable_reference_lambda_places.kt:86:5
 	fmt.Println(rt.ToString(result_17))
-	_t34 := [][]int{[]int{1, 2}, []int{3}}
+	_t33 := [][]int{[]int{1, 2}, []int{3}}
 //line callable_reference_lambda_places.kt:87:45
-	result_18 := make([]int, 0, len(_t34))
+	result_18 := make([]int, 0, len(_t33))
 //line callable_reference_lambda_places.kt:87:45
-	for _, element := range _t34 {
+	for _, element := range _t33 {
 //line callable_reference_lambda_places.kt:87:45
-		_t35 := element
+		_t34 := element
 //line callable_reference_lambda_places.kt:87:49
 		total := 0
 //line callable_reference_lambda_places.kt:87:49
-		for _, element := range _t35 {
+		for _, element := range _t34 {
 //line callable_reference_lambda_places.kt:87:49
 			total += element
 		}
@@ -843,13 +833,13 @@ func main() {
 	}
 //line callable_reference_lambda_places.kt:87:5
 	fmt.Println(rt.ToString(result_18))
-	_t36 := Id[[]int]
+	_t35 := Id[[]int]
 //line callable_reference_lambda_places.kt:88:45
 	result_19 := []int{}
 //line callable_reference_lambda_places.kt:88:45
 	for _, element := range [][]int{[]int{1, 2}, []int{3}} {
 //line callable_reference_lambda_places.kt:88:45
-		for _, inner := range _t36(element) {
+		for _, inner := range _t35(element) {
 //line callable_reference_lambda_places.kt:88:45
 			result_19 = append(result_19, inner)
 		}
@@ -877,23 +867,23 @@ func main() {
 	fmt.Println(rt.StrInt(put("a", 5)))
 	fmt.Println(rt.StrInt(rt.Lookup(m, "a")))
 	nn := rt.Ptr("q")
-	var _t37 *V2
+	var _t36 *V2
 //line callable_reference_lambda_places.kt:98:17
 	if nn != nil {
 //line callable_reference_lambda_places.kt:98:21
-		_t37 = NewV2(*nn)
+		_t36 = NewV2(*nn)
 	}
 //line callable_reference_lambda_places.kt:98:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t37)))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t36)))
 	i := 0
 	fs := []func(float64) *V{}
 	for i < 2 {
 //line callable_reference_lambda_places.kt:101:28
-		_t38 := NewV(float64(i) + 1)
+		_t37 := NewV(float64(i) + 1)
 //line callable_reference_lambda_places.kt:101:24
 		fs = append(fs, func(p0 float64) *V {
 //line callable_reference_lambda_places.kt:101:28
-			return V_scaled(_t38, p0)
+			return V_scaled(_t37, p0)
 		})
 //line callable_reference_lambda_places.kt:101:58
 		i++

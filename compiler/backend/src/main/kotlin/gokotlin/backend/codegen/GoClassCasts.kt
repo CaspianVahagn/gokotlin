@@ -34,7 +34,7 @@ class GoClassCast private constructor(
             if (isSubclass(from, target)) return GoClassCast(null, false)
             val name = goName(from)
             if (from.declarations.none { it is IrSimpleFunction && !it.isFakeOverride } && !GoStub.isStruct(from) && !GoStub.isValue(from))
-                return GoClassCast("whether Go's $name implements ${goName(target)} is not known, its package is not bound (import a declaration of it or add the package to `bind.extra` in gokt.yaml)", true)
+                return GoClassCast("whether Go's $name implements ${goName(target)} is not known, ${GoStub.whyUnbound(name, "import a declaration of it or add the package to `bind.extra` in gokt.yaml")}", true)
             return GoClassCast("Go's $name does not implement ${goName(target)}: ${reason(from, target)}", false)
         }
 

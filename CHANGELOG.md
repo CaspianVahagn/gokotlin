@@ -8,11 +8,13 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.
 - P-645: shorter Go. `find(x)?.t ?: d` needs no pointer, `val h = f() ?: continue` no temporary, `g[0, 1] += x` and `a[2]++` write their constant indices out, `flatMap` inside `mapOf` appends to a plain slice, `PI` is `math.Pi` (was `(math.Pi)`), a receiver that a parameter displaces is two letters (`ve`, was `v_`), and a function named `×` is `U00D7` (was `__V`, with a warning for a second one such as `·`).
+- P-661: `xs.map(::User)` with a constructor or function with default values is `append(result, NewUser(p0, 3))` in the loop (was a func variable in front of it).
 
 ### New
 
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
 - P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
+- P-660: a type of an internal Go package that a bound package exports with an alias has its members, fields and constants in Kotlin: `newImageBuf(8, 8, FormatRGBA8).width()`, `setBlendMode(BlendMultiply)` of gg (it could only be held and passed on).
 - P-642: `a zip b` (every `zip` without a transform), `then` / `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin.
 - P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
 - P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
@@ -23,6 +25,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
+- P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
+- P-661: a reference to a member of an `object` or companion (`Registry::find`) initialises it where the reference is, as on the JVM (was at the first call).
 - P-649: `x is NetError` (`!is`, `as`, `as?`, `when`) of a value of a type parameter `T` looks into a caught Go error (was silently `false`).
 - P-649: `a until b` / `a..<b` with the least value of the type in the variable `b` is the empty range `1..0` in `first`, `last`, `count()`, the collection functions and `reversed()` (was silently a range that wraps). `for (i in a until b)` is the same Go as before.
 - P-649: `(a until b).reversed()` and `(a..b).reversed()` evaluate `a` before `b` (was silently the other way round).

@@ -1309,7 +1309,7 @@ func main() {
 //line sequence_reading_functions.kt:105:42
 		mid := (low + high) / 2
 //line sequence_reading_functions.kt:105:42
-		order := rt.Compare(_t20[mid], _t21)
+		order := rt.CompareDoubles(_t20[mid], _t21)
 //line sequence_reading_functions.kt:105:42
 		if order < 0 {
 //line sequence_reading_functions.kt:105:42

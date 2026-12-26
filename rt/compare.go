@@ -150,8 +150,8 @@ func cmpFloat(a, b float64) int {
 
 func signbit(f float64) bool { return 1/f < 0 }
 
-// EqDouble is `a == b` of two Doubles in the generated equals of a data class (S3-25, Q117), which Kotlin/JVM compares by bits as Double.compare
-// does: NaN equals NaN (every NaN is the canonical one), and 0.0 is not -0.0. The `==` of user code stays IEEE (NaN != NaN, 0.0 == -0.0).
+// EqDouble is Kotlin's equals of two Doubles, in the generated equals of a data class (S3-25, Q117) and for an inlined `a == b` of a type parameter (P-650),
+// which Kotlin/JVM compares by bits as Double.compare does: NaN equals NaN (every NaN is the canonical one), and 0.0 is not -0.0. The `==` of two values declared Double stays IEEE (NaN != NaN, 0.0 == -0.0).
 func EqDouble(a, b float64) bool {
 	if a != a || b != b {
 		return a != a && b != b

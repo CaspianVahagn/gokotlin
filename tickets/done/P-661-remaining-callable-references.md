@@ -40,3 +40,5 @@ Found by P-644, golden `callable_reference_unsupported`. Reported today, each wi
 - Changed: `HeaderLibraryRoundTripTest` (a reference to a companion function is that function, also against a library header; it was refused), `string_format_rejected` (`"%s"::format` compiles now, the case uses a format that is no constant).
 
 Verification: 450 goldens normal and 172 with `--prod` (every case with a reference, a range, `Unit` or a diagnostic), unit tests of backend, driver and frontend-bridge, `checkStdlib`, `launcherSync` without a change, `go vet` and `go test` of `rt`. The full `goldenTest` is the batch gate.
+
+**Review, 2026-12-26** (with P-650): a reference to a member of an `object` or companion with an initialiser that runs code initialises it where the reference is, as on the JVM (was at the first call). An adapted reference without a receiver (`xs.map(::U)` with default values) is the lambda, which an inline function takes in: `append(result, NewU(p0, 3))` (was a func variable in front of the loop). Golden `callable_reference_defaults` (output of JVM Kotlin).

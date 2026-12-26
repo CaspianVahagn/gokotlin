@@ -1087,7 +1087,7 @@ loop11:
 				head = element
 //line iterable_sorting.kt:42:18
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:18
 				_t21 = false
 //line iterable_sorting.kt:42:18
@@ -1119,7 +1119,7 @@ loop12:
 				head = element
 //line iterable_sorting.kt:42:47
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:47
 				_t23 = false
 //line iterable_sorting.kt:42:47
@@ -1151,7 +1151,7 @@ loop13:
 				head = element
 //line iterable_sorting.kt:42:79
 				first = false
-			} else if rt.Compare(head, element) != 0 {
+			} else if rt.CompareDoubles(head, element) != 0 {
 //line iterable_sorting.kt:42:79
 				_t25 = false
 //line iterable_sorting.kt:42:79
@@ -1183,7 +1183,7 @@ loop14:
 				head = element
 //line iterable_sorting.kt:42:112
 				first = false
-			} else if rt.Compare(float64(head), float64(element)) != 0 {
+			} else if rt.CompareDoubles(float64(head), float64(element)) != 0 {
 //line iterable_sorting.kt:42:112
 				_t27 = false
 //line iterable_sorting.kt:42:112
@@ -1493,7 +1493,7 @@ loop24:
 //line iterable_sorting.kt:45:124
 		for i := 1; i < _t50; i++ {
 //line iterable_sorting.kt:45:124
-			if rt.Compare(_t48[0], _t48[i]) != 0 {
+			if rt.CompareDoubles(_t48[0], _t48[i]) != 0 {
 //line iterable_sorting.kt:45:124
 				_t49 = false
 //line iterable_sorting.kt:45:124

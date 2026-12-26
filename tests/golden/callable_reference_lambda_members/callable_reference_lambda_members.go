@@ -440,14 +440,9 @@ func main() {
 //line callable_reference_lambda_members.kt:54:5
 		}()
 //line callable_reference_lambda_members.kt:54:23
-		_t6 := func(p0 any) {
+		for _, p0 := range []string{"e"} {
 //line callable_reference_lambda_members.kt:54:31
 			panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(p0)), nil))
-		}
-//line callable_reference_lambda_members.kt:54:23
-		for _, element := range []string{"e"} {
-//line callable_reference_lambda_members.kt:54:23
-			_t6(element)
 		}
 //line callable_reference_lambda_members.kt:54:5
 	}()
@@ -467,11 +462,11 @@ func main() {
 	fmt.Println(ViaBound(NewDbl(), 4))
 	fmt.Println(rt.ToString(Biggest([]int{1, 5}, 3)))
 	fmt.Println(rt.ToString(Texts([]any{1, nil, "s"})))
-	_t7 := []int{1, 2}
+	_t6 := []int{1, 2}
 //line callable_reference_lambda_members.kt:63:26
-	result_1 := make([]int64, 0, len(_t7))
+	result_1 := make([]int64, 0, len(_t6))
 //line callable_reference_lambda_members.kt:63:26
-	for _, p0 := range _t7 {
+	for _, p0 := range _t6 {
 //line callable_reference_lambda_members.kt:63:43
 		p0_1 := int64(p0)
 //line callable_reference_lambda_members.kt:63:43
@@ -479,11 +474,11 @@ func main() {
 	}
 //line callable_reference_lambda_members.kt:63:5
 	fmt.Println(rt.ToString(result_1))
-	_t8 := []bool{true, false}
+	_t7 := []bool{true, false}
 //line callable_reference_lambda_members.kt:64:33
-	result_2 := make([]bool, 0, len(_t8))
+	result_2 := make([]bool, 0, len(_t7))
 //line callable_reference_lambda_members.kt:64:33
-	for _, p0 := range _t8 {
+	for _, p0 := range _t7 {
 //line callable_reference_lambda_members.kt:64:33
 		result_2 = append(result_2, !p0)
 	}
@@ -494,41 +489,41 @@ func main() {
 		return strutil.CharAt(p0, p1)
 	})))
 //line callable_reference_lambda_members.kt:66:29
-	_t9 := map[string]int{"a": 1}
+	_t8 := map[string]int{"a": 1}
 //line callable_reference_lambda_members.kt:66:29
-	result_3 := make([]int, 0, len(_t9))
+	result_3 := make([]int, 0, len(_t8))
 //line callable_reference_lambda_members.kt:66:29
-	for _, value := range _t9 {
+	for _, value := range _t8 {
 //line callable_reference_lambda_members.kt:66:29
 		result_3 = append(result_3, value)
 	}
 //line callable_reference_lambda_members.kt:66:5
 	fmt.Println(rt.ToString(result_3))
-	_t10 := map[string]int{"a": 1}
+	_t9 := map[string]int{"a": 1}
 //line callable_reference_lambda_members.kt:67:37
-	result_4 := make([]string, 0, len(_t10))
+	result_4 := make([]string, 0, len(_t9))
 //line callable_reference_lambda_members.kt:67:37
-	for key_1 := range _t10 {
+	for key_1 := range _t9 {
 //line callable_reference_lambda_members.kt:67:37
 		result_4 = append(result_4, key_1)
 	}
 //line callable_reference_lambda_members.kt:67:5
 	fmt.Println(rt.ToString(result_4))
-	_t11 := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "x"}}
+	_t10 := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "x"}}
 //line callable_reference_lambda_members.kt:68:30
-	result_5 := make([]string, 0, len(_t11))
+	result_5 := make([]string, 0, len(_t10))
 //line callable_reference_lambda_members.kt:68:30
-	for _, it := range _t11 {
+	for _, it := range _t10 {
 //line callable_reference_lambda_members.kt:68:30
 		result_5 = append(result_5, it.Second)
 	}
 //line callable_reference_lambda_members.kt:68:5
 	fmt.Println(rt.ToString(result_5))
-	_t12 := []int{1, 2}
+	_t11 := []int{1, 2}
 //line callable_reference_lambda_members.kt:69:26
-	result_6 := make([]string, 0, len(_t12))
+	result_6 := make([]string, 0, len(_t11))
 //line callable_reference_lambda_members.kt:69:26
-	for _, p0 := range _t12 {
+	for _, p0 := range _t11 {
 //line callable_reference_lambda_members.kt:69:26
 		result_6 = append(result_6, rt.ToString(p0))
 	}
@@ -539,33 +534,33 @@ func main() {
 		return cmp.Compare(p0, p1)
 	}))
 //line callable_reference_lambda_members.kt:71:27
-	_t13 := []string{"a b"}
+	_t12 := []string{"a b"}
 //line callable_reference_lambda_members.kt:71:27
-	result_7 := make([]int, 0, len(_t13))
+	result_7 := make([]int, 0, len(_t12))
 //line callable_reference_lambda_members.kt:71:27
-	for _, it := range _t13 {
+	for _, it := range _t12 {
 //line callable_reference_lambda_members.kt:71:27
 		result_7 = append(result_7, len(it))
 	}
 //line callable_reference_lambda_members.kt:71:5
 	fmt.Println(rt.ToString(result_7))
-	_t14 := []rune{'a', 'b'}
+	_t13 := []rune{'a', 'b'}
 //line callable_reference_lambda_members.kt:72:30
-	_t15 := unicode.ToUpper
+	_t14 := unicode.ToUpper
 //line callable_reference_lambda_members.kt:72:30
-	result_8 := make([]rune, 0, len(_t14))
+	result_8 := make([]rune, 0, len(_t13))
 //line callable_reference_lambda_members.kt:72:30
-	for _, element := range _t14 {
+	for _, element := range _t13 {
 //line callable_reference_lambda_members.kt:72:30
-		result_8 = append(result_8, _t15(element))
+		result_8 = append(result_8, _t14(element))
 	}
 //line callable_reference_lambda_members.kt:72:5
 	fmt.Println(rt.ToString(result_8))
-	_t16 := []string{"x=1"}
+	_t15 := []string{"x=1"}
 //line callable_reference_lambda_members.kt:73:27
-	result_9 := make([][]string, 0, len(_t16))
+	result_9 := make([][]string, 0, len(_t15))
 //line callable_reference_lambda_members.kt:73:27
-	for _, it := range _t16 {
+	for _, it := range _t15 {
 //line callable_reference_lambda_members.kt:73:27
 		result_9 = append(result_9, strings.Split(it, "="))
 	}
@@ -583,14 +578,14 @@ func main() {
 	}
 //line callable_reference_lambda_members.kt:73:5
 	fmt.Println(rt.ToString(result_10))
-	_t17 := Run1(func() *strings.Builder {
+	_t16 := Run1(func() *strings.Builder {
 //line callable_reference_lambda_members.kt:74:18
 		return new(strings.Builder)
 	})
 //line callable_reference_lambda_members.kt:74:35
-	_t17.WriteString("q")
+	_t16.WriteString("q")
 //line callable_reference_lambda_members.kt:74:5
-	fmt.Println(_t17)
+	fmt.Println(_t16)
 	fmt.Println(len(On(3, func(p0 int) []int {
 //line callable_reference_lambda_members.kt:75:19
 		return make([]int, p0)
@@ -605,22 +600,22 @@ func main() {
 //line callable_reference_lambda_members.kt:77:36
 		return &[]int{}
 	})))
-	_t18 := []int{1}
+	_t17 := []int{1}
 //line callable_reference_lambda_members.kt:79:23
-	result_11 := make([]*mainLocal, 0, len(_t18))
+	result_11 := make([]*mainLocal, 0, len(_t17))
 //line callable_reference_lambda_members.kt:79:23
-	for _, p0 := range _t18 {
+	for _, p0 := range _t17 {
 //line callable_reference_lambda_members.kt:79:23
 		result_11 = append(result_11, newMainLocal(p0))
 	}
 //line callable_reference_lambda_members.kt:79:5
 	fmt.Println(rt.ToString(result_11))
 	xs = append(xs, 3)
-	_t19 := []int{1}
+	_t18 := []int{1}
 //line callable_reference_lambda_members.kt:81:23
-	result_12 := make([]*mainLocal, 0, len(_t19))
+	result_12 := make([]*mainLocal, 0, len(_t18))
 //line callable_reference_lambda_members.kt:81:23
-	for _, p0 := range _t19 {
+	for _, p0 := range _t18 {
 //line callable_reference_lambda_members.kt:81:23
 		result_12 = append(result_12, newMainLocal(p0))
 	}
@@ -631,11 +626,11 @@ func main() {
 		return n + len(xs)
 	}
 //line callable_reference_lambda_members.kt:83:23
-	_t20 := []int{1}
+	_t19 := []int{1}
 //line callable_reference_lambda_members.kt:83:23
-	result_13 := make([]int, 0, len(_t20))
+	result_13 := make([]int, 0, len(_t19))
 //line callable_reference_lambda_members.kt:83:23
-	for _, element := range _t20 {
+	for _, element := range _t19 {
 //line callable_reference_lambda_members.kt:83:23
 		result_13 = append(result_13, loc(element))
 	}
@@ -649,15 +644,15 @@ func main() {
 	}
 //line callable_reference_lambda_members.kt:84:5
 	fmt.Println(accumulator)
-	_t21 := []int{1, 2, 3}
+	_t20 := []int{1, 2, 3}
 //line callable_reference_lambda_members.kt:85:29
 	accumulator_1 := 1
 //line callable_reference_lambda_members.kt:85:29
-	result_14 := make([]int, 0, len(_t21)+1)
+	result_14 := make([]int, 0, len(_t20)+1)
 //line callable_reference_lambda_members.kt:85:29
 	result_14 = append(result_14, accumulator_1)
 //line callable_reference_lambda_members.kt:85:29
-	for _, p1 := range _t21 {
+	for _, p1 := range _t20 {
 //line callable_reference_lambda_members.kt:85:29
 		accumulator_1 = accumulator_1 * p1
 //line callable_reference_lambda_members.kt:85:29
@@ -687,60 +682,60 @@ func main() {
 	})
 //line callable_reference_lambda_members.kt:86:5
 	fmt.Println(rt.ToString(result_15))
-	_t22 := []string{"bb", "a"}
+	_t21 := []string{"bb", "a"}
 //line callable_reference_lambda_members.kt:87:31
-	var _t23 *string
+	var _t22 *string
 //line callable_reference_lambda_members.kt:87:31
-	if len(_t22) != 0 {
+	if len(_t21) != 0 {
 //line callable_reference_lambda_members.kt:87:31
-		best := _t22[0]
+		best := _t21[0]
 //line callable_reference_lambda_members.kt:87:31
 		bestKey := len(best)
 //line callable_reference_lambda_members.kt:87:31
-		_t24 := len(_t22)
+		_t23 := len(_t21)
 //line callable_reference_lambda_members.kt:87:31
-		for i := 1; i < _t24; i++ {
+		for i := 1; i < _t23; i++ {
 //line callable_reference_lambda_members.kt:87:31
-			key := len(_t22[i])
+			key := len(_t21[i])
 //line callable_reference_lambda_members.kt:87:31
 			if key < bestKey {
 //line callable_reference_lambda_members.kt:87:31
-				best = _t22[i]
+				best = _t21[i]
 //line callable_reference_lambda_members.kt:87:31
 				bestKey = key
 			}
 		}
 //line callable_reference_lambda_members.kt:87:31
-		_t23 = rt.Ptr(best)
+		_t22 = rt.Ptr(best)
 	}
 //line callable_reference_lambda_members.kt:87:5
-	fmt.Println(rt.StrString(_t23))
-	_t25 := []int{1, 2}
+	fmt.Println(rt.StrString(_t22))
+	_t24 := []int{1, 2}
 //line callable_reference_lambda_members.kt:88:26
 	joined := new(strings.Builder)
 //line callable_reference_lambda_members.kt:88:26
-	_t26 := len(_t25)
+	_t25 := len(_t24)
 //line callable_reference_lambda_members.kt:88:26
-	for i := 0; i < _t26; i++ {
+	for i := 0; i < _t25; i++ {
 //line callable_reference_lambda_members.kt:88:26
 		if i > 0 {
 //line callable_reference_lambda_members.kt:88:26
 			joined.WriteString("-")
 		}
 //line callable_reference_lambda_members.kt:88:26
-		joined.WriteString(strconv.Itoa(_t25[i]))
+		joined.WriteString(strconv.Itoa(_t24[i]))
 	}
 //line callable_reference_lambda_members.kt:88:5
 	fmt.Println(joined.String())
 	var q *string = nil
-	var _t27 *int
+	var _t26 *int
 //line callable_reference_lambda_members.kt:90:16
 	if q != nil {
 //line callable_reference_lambda_members.kt:90:20
-		_t27 = rt.Ptr(len(*q))
+		_t26 = rt.Ptr(len(*q))
 	}
 //line callable_reference_lambda_members.kt:90:5
-	fmt.Println(rt.StrInt(_t27))
+	fmt.Println(rt.StrInt(_t26))
 	fmt.Println(true)
 	fmt.Println(o.Tag)
 	fmt.Println(o.Tag)
@@ -763,11 +758,11 @@ func main() {
 		return it.S()
 	}))))
 //line callable_reference_lambda_members.kt:97:25
-	_t28 := []float64{1.5}
+	_t27 := []float64{1.5}
 //line callable_reference_lambda_members.kt:97:25
-	result_17 := make([]int, 0, len(_t28))
+	result_17 := make([]int, 0, len(_t27))
 //line callable_reference_lambda_members.kt:97:25
-	for _, p0 := range _t28 {
+	for _, p0 := range _t27 {
 //line callable_reference_lambda_members.kt:97:25
 		result_17 = append(result_17, rt.DoubleToInt(p0))
 	}
@@ -791,11 +786,11 @@ func main() {
 	}
 //line callable_reference_lambda_members.kt:99:5
 	fmt.Println(when1(5, 3))
-	_t29 := []string{"p"}
+	_t28 := []string{"p"}
 //line callable_reference_lambda_members.kt:100:26
-	result_18 := make([]string, 0, len(_t29))
+	result_18 := make([]string, 0, len(_t28))
 //line callable_reference_lambda_members.kt:100:26
-	for _, p0 := range _t29 {
+	for _, p0 := range _t28 {
 //line callable_reference_lambda_members.kt:100:26
 		result_18 = append(result_18, "q"+p0)
 	}

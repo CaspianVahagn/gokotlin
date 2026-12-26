@@ -146,8 +146,8 @@ func EqPtr[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
-// EqPtrDouble is EqPtr of two `Double?` in the `equals` of a data class (P-475): equal as Kotlin's boxed values are (EqDouble: NaN equals NaN, 0.0 is not
-// -0.0), which is what their hashes say. `a == b` of two `Double?` elsewhere is IEEE (EqPtr).
+// EqPtrDouble is EqPtr of two `Double?` as Kotlin's equals compares them, in the `equals` of a data class (P-475) and for a type parameter (P-650): EqDouble, NaN
+// equals NaN and 0.0 is not -0.0, which is what their hashes say. `a == b` of two operands declared `Double?` is IEEE (EqPtr).
 func EqPtrDouble(a, b *float64) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -165,6 +165,12 @@ func EqPtrFloat(a, b *float32) bool {
 
 // EqVal is `a == v` of a nullable value and a value.
 func EqVal[T comparable](a *T, v T) bool { return a != nil && *a == v }
+
+// EqValDouble is EqVal of a `Double?` and a Double as Kotlin's equals compares them (EqPtrDouble).
+func EqValDouble(a *float64, v float64) bool { return a != nil && EqDouble(*a, v) }
+
+// EqValFloat is EqValDouble of a `Float?` and a Float.
+func EqValFloat(a *float32, v float32) bool { return a != nil && EqFloat(*a, v) }
 
 // EqPtrEquals is EqPtr of a value whose Go == is not Kotlin's equals (P-327): a value class over an interface or a pointer (a struct of one field, whose ==
 // compares the interface by identity) or over a slice, a map or a function (which Go cannot compare). The values compare with their Equals method.

@@ -72,6 +72,12 @@ class ClosedRangeLowering : GoktLowering {
             return call.arguments.size == 1 && f.name.asString().let { it == "println" || it == "print" } && (f.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.io"
         }
 
+        /**
+         * P-650: true for the range of a type parameter that the inliner replaced with `Double` or `Float`, made by the generic `T.rangeTo`: Kotlin orders it by `compareTo`
+         * (NaN is the greatest, `-0.0` is less than `0.0`). The range of two operands that Kotlin knows as Doubles compares as IEEE.
+         */
+        fun byCompareTo(range: IrCall): Boolean = range.symbol.owner.typeParameters.isNotEmpty() && range.arguments[0]!!.type.fq().let { it == "kotlin.Double" || it == "kotlin.Float" }
+
         val READS = setOf("contains", "isEmpty", "toString", "<get-start>", "<get-endInclusive>", "<get-endExclusive>")
     }
 
@@ -106,7 +112,7 @@ class ClosedRangeLowering : GoktLowering {
     }
 
     /** The bounds of a range, stable expressions that may be repeated. */
-    private class Bounds(val start: IrExpression, val end: IrExpression, val open: Boolean)
+    private class Bounds(val start: IrExpression, val end: IrExpression, val open: Boolean, val byCompareTo: Boolean)
 
     private class Rewriter(private val kit: IrKit, private val ctx: GoktContext, private val file: IrFile, private val scan: Scan) : IrElementTransformerVoid() {
         private val values = HashMap<IrValueSymbol, Bounds>() // lookups only
@@ -137,7 +143,7 @@ class ClosedRangeLowering : GoktLowering {
                 val init = v.initializer!!.transform(this, null) as IrCall
                 val start = bound(init.arguments[0]!!, out, always = false)
                 val end = bound(init.arguments[1]!!, out, always = false)
-                values[v.symbol] = Bounds(start, end, init.symbol.owner.name.asString() == "rangeUntil")
+                values[v.symbol] = Bounds(start, end, init.symbol.owner.name.asString() == "rangeUntil", byCompareTo(init))
             }
             list.clear()
             list.addAll(out)
@@ -183,14 +189,15 @@ class ClosedRangeLowering : GoktLowering {
             if (written == null && known == null) return null
             val temps = ArrayList<IrStatement>()
             val x0 = if (member == "contains") (at as IrCall).arguments[1]!!.transform(this, null) else null
-            val bounds = known?.let { Bounds(copy(it.start), copy(it.end), it.open) } ?: run {
+            val bounds = known?.let { Bounds(copy(it.start), copy(it.end), it.open, it.byCompareTo) } ?: run {
                 val a = written!!.arguments[0]!!.transform(this, null)
                 val b = written.arguments[1]!!.transform(this, null)
                 // Kotlin evaluates a, b, then x; an operand without an effect stays where it is
                 val pure = kit.isPure(a) && kit.isPure(b) && (x0 == null || kit.isPure(x0))
-                Bounds(if (pure && (a is IrConst || a is IrGetValue)) a else bound(a, temps, always = false), if (pure && (b is IrConst || b is IrGetValue)) b else bound(b, temps, always = false), written.symbol.owner.name.asString() == "rangeUntil")
+                Bounds(if (pure && (a is IrConst || a is IrGetValue)) a else bound(a, temps, always = false), if (pure && (b is IrConst || b is IrGetValue)) b else bound(b, temps, always = false), written.symbol.owner.name.asString() == "rangeUntil", byCompareTo(written))
             }
-            val floating = bounds.start.type.fq().let { it == "kotlin.Double" || it == "kotlin.Float" }
+            val floating = !bounds.byCompareTo && bounds.start.type.fq().let { it == "kotlin.Double" || it == "kotlin.Float" }
+            fun compare(op: Cmp, l: IrExpression, r: IrExpression, at: IrElement) = compare(op, l, r, at, bounds.byCompareTo)
             val result = when (member) {
                 "<get-start>" -> bounds.start
                 "<get-endInclusive>", "<get-endExclusive>" -> bounds.end
@@ -215,11 +222,11 @@ class ClosedRangeLowering : GoktLowering {
         }
 
         /** `l <op> r`: the comparison of numbers, else `l.compareTo(r) <op> 0`, the shape fir2ir gives `a < b` of a `String` or a `Comparable`. */
-        private fun compare(op: Cmp, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
+        private fun compare(op: Cmp, l: IrExpression, r: IrExpression, at: IrElement, byCompareTo: Boolean): IrExpression? {
             val type = l.type
-            if (type.fq().let { it != null && it != "kotlin.String" }) kit.cmp(op, l, r, at)?.let { return it }
+            if (!byCompareTo && type.fq().let { it != null && it != "kotlin.String" }) kit.cmp(op, l, r, at)?.let { return it }
             val cls = comparableClass(type) ?: return null
-            val compareTo = cls.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "compareTo" && it.parameters.size == 2 } ?: return null
+            val compareTo = cls.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "compareTo" && it.parameters.size == 2 && (!byCompareTo || it.parameters[1].type.fq() == type.fq()) } ?: return null
             val call = IrCallImpl(at.startOffset, at.endOffset, ctx.irBuiltIns.intType, compareTo.symbol, 0, op.origin, null)
             call.arguments[0] = l
             call.arguments[1] = r

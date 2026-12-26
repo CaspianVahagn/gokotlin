@@ -730,12 +730,15 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-647 | `ch.trySend(v)` / `ch.tryReceive()` as a statement: Go that does not compile (gokt-physics PH-035) | P-541 | scout |
 | [x] | P-648 | A list of `Unit` (`xs.map { println(it) }`): support or a message that names the cause (found by gokt-physics) | — | research → major |
 | [x] | P-649 | **Silently wrong.** `x is NetError` of a type parameter is false for a caught Go error; `a until b` with the smallest number in `b` is not empty (Q1055, Q1125) | P-409, P-440 | major |
-| [ ] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
+| [x] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
 | [x] | P-651 | `ch?.trySend(v)` / `n?.tryReceive()` on a nullable channel is an "unsupported: implicit cast" diagnostic (0.21.0-alpha) | — | scout |
 | [x] | P-652 | `isSorted*` and `allEqual*` of `Iterable` and `Sequence` do not exist (0.21.0-alpha) | P-610 | drone |
-| [ ] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
+| [x] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
 | [ ] | P-662 | `Unit?` (`getOrNull()` of a `Result<Unit>`) and a lambda without a value for a `() -> T` (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
+| [ ] | P-663 | `a is Double` in an inline function whose `T` is a primitive: refused, or `true && true` in Go (found by P-650; 0.21.0-alpha) | P-650 | scout |
+| [ ] | P-664 | **Silently wrong.** `sorted()` of an `Array<Double>` or a sequence with NaN, `min()` with NaN or two zeros (found by P-650; 0.21.0-alpha) | P-650 | scout |
+| [ ] | P-665 | Missing: `maxOf(1f, 2f, 3f)`, `maxOf { }` with a `Float`, `compareValuesBy` (found by P-650; 0.21.0-alpha) | — | drone |
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
 | [ ] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
 | [ ] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |

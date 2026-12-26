@@ -1699,7 +1699,7 @@ func main() {
 //line list_reading_functions.kt:108:42
 		mid := (low_6 + high_6) / 2
 //line list_reading_functions.kt:108:42
-		order := rt.Compare(_t27[mid], _t28)
+		order := rt.CompareDoubles(_t27[mid], _t28)
 //line list_reading_functions.kt:108:42
 		if order < 0 {
 //line list_reading_functions.kt:108:42
