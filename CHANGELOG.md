@@ -6,7 +6,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
-- P-630: the entry that a lambda of a map function receives follows a write of its key in the lambda, as in Kotlin (was silently the old value). `Map.Entry.toPair()`.
+- P-630: the entry that a lambda of a map function receives follows a write of its key in the lambda, as in Kotlin (was silently the old value). A removed entry keeps its value; a constructor, an accessor and a delegated property count as writes; so do the functions of `m.entries`. `Map.Entry.toPair()`.
 - P-620: `Iterable<S>` / `Set<S>` goes where an `Iterable<T>` is expected, `S : T`, and `*arr` of an `Array<S>` into `vararg T`; a `Map`, `Set`, `Array`, `MutableList`, nested list or class with `out` there is a diagnostic that names the copy (all were Go that does not compile, or a panic at run time).
 - P-621: `count()`, `any()` and `none()` of a map without a predicate, and `for (e in map)` / `for (e in map.entries)`; `e.value` follows a write made in the loop. An entry that is kept is a copy.
 - P-503: arrays have the reading functions of a list (`intArrayOf(3, 1).map { }`, `sorted`, `sortedArray`, `sliceArray`, `+`, `flatten`); `roundToInt`, `mod`, `floorDiv`, `absoluteValue`, `sign`, `log2`, `cbrt`, the bit counts; `kotlin.random.Random` (also seeded), `random()`, `shuffled()`, `shuffle()`; ranges of `Double`, `Float`, `String` and `Comparable` (`x in 1.0..2.0`, `coerceIn(range)`). A seeded `Random` gives other numbers than Kotlin/JVM.

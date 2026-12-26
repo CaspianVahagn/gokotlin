@@ -126,7 +126,7 @@ class StubGeneratorTest {
         val own = files.getValue("go/crypto/sha256.kt")
         assertHas(
             own,
-            "\"PACKAGE_CONFLICTS_WITH_CLASSIFIER\", \"WRONG_INITIALIZER_OF_EXTERNAL_DECLARATION\", \"WRONG_EXTERNAL_DECLARATION\")\npackage go.crypto.sha256\n",
+            "\"PACKAGE_CONFLICTS_WITH_CLASSIFIER\", \"WRONG_INITIALIZER_OF_EXTERNAL_DECLARATION\", \"WRONG_EXTERNAL_DECLARATION\", \"PARAMETER_NAME_CHANGED_ON_OVERRIDE\", \"DIFFERENT_NAMES_FOR_THE_SAME_PARAMETER_IN_SUPERTYPES\")\npackage go.crypto.sha256\n",
             "@gokotlin.GoName(pkg = \"crypto/sha256\", recv = \"package\")\npublic external object `package` {\n",
             // the members are the top-level text, without `external`, in the same file (so `Digest` is this package's)
             "    @gokotlin.GoName(name = \"New\", pkg = \"crypto/sha256\", results = 1",

@@ -473,11 +473,11 @@ func FH22() {
 //line map_entry_lambda_live.kt:117:39
 		m["a"] = 84
 //line map_entry_lambda_live.kt:117:23
-		x := a.Value
+		x := m[a.Key]
 //line map_entry_lambda_live.kt:117:39
 		m["a"] = 84
 //line map_entry_lambda_live.kt:117:23
-		y := b.Value
+		y := m[b.Key]
 //line map_entry_lambda_live.kt:117:23
 		if x < y {
 //line map_entry_lambda_live.kt:117:23
@@ -594,11 +594,11 @@ func FH27() {
 //line map_entry_lambda_live.kt:145:1
 func FH28() {
 	m := map[string]int{"a": 1}
-	for key := range m {
+	for key, value := range m {
 //line map_entry_lambda_live.kt:147:22
 		Bump_MutableMapStringInt(m)
 //line map_entry_lambda_live.kt:147:31
-		fmt.Println(m[key])
+		fmt.Println(rt.GetOrDefault(m, key, value))
 	}
 //line map_entry_lambda_live.kt:148:5
 	fmt.Println(rt.ToString(m))

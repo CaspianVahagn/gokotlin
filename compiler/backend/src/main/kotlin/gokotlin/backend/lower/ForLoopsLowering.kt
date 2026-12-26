@@ -67,15 +67,13 @@ class ForLoopsLowering : GoktLowering {
 
     /** Stdlib intrinsics the loops use (P-497): the element of a map's entries and of `withIndex()` as a whole (`rt.Entry[K, V]{...}`, `rt.IndexedValue[T]{...}`), the iterator of a range. */
     private class ElementLib(
-        val mapEntry: IrSimpleFunctionSymbol?, val mapRead: IrSimpleFunctionSymbol?, val linkedRead: IrSimpleFunctionSymbol?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
+        val mapEntry: IrSimpleFunctionSymbol?, val mapReads: (String) -> MapReads?, val indexedValue: IrSimpleFunctionSymbol?, val rangeIterator: IrSimpleFunctionSymbol?, val untilIterator: IrSimpleFunctionSymbol?,
     ) {
         companion object {
             fun find(module: IrModuleFragment): ElementLib {
                 fun one(pkg: String, name: String) = module.files.asSequence().filter { it.packageFqName.asString() == pkg }.flatMap { it.declarations.asSequence() }
                     .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == name }?.symbol
-                fun read(cls: String) = module.files.asSequence().filter { it.packageFqName.asString() == "gokotlin.internal" }.flatMap { it.declarations.asSequence() }
-                    .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "getOrZero" && it.parameters.first().type.classOrNull?.owner?.name?.asString() == cls }?.symbol
-                return ElementLib(one("kotlin.collections", "mapEntry"), read("Map"), read("LinkedHashMap"), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
+                return ElementLib(one("kotlin.collections", "mapEntry"), MapReads.of(module), one("gokotlin.internal", "indexedValue"), one("kotlin.ranges", "rangeIterator"), one("kotlin.ranges", "untilIterator"))
             }
         }
     }
@@ -500,24 +498,30 @@ class ForLoopsLowering : GoktLowering {
                 if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != element.symbol) return 0
                 return when (c.symbol.owner.name.asString()) { "<get-${names.first}>", "component1" -> 1; "<get-${names.second}>", "component2" -> 2; else -> 0 }
             }
-            val stale = live?.let { MapWrites(it.map).staleReads(body, setOf(element.symbol), null, ::part) } ?: emptySet()
+            val writes = live?.let { MapWrites(it.map) }
+            val stale = writes?.staleReads(body, setOf(element.symbol), null, ::part) ?: emptySet()
+            // P-630: where a key may be removed in the body, a read of the map falls back to the value of the step, so the variable is needed
+            val removes = stale.isNotEmpty() && writes!!.mayRemove(body)
             var whole = false
             val read = booleanArrayOf(false, false)
             for (st in body) st.accept(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) {
                     if (expression.symbol != element.symbol) return
-                    if (expression in stale) read[0] = true else whole = true
+                    if (expression in stale) { read[0] = true; if (removes) read[1] = true } else whole = true
                 }
                 override fun visitCall(expression: IrCall) {
                     val n = part(expression)
-                    if (n == 0) super.visitCall(expression) else if (expression in stale) read[0] = true else read[n - 1] = true
+                    if (n == 0) super.visitCall(expression) else if (expression in stale) { read[0] = true; if (removes) read[1] = true } else read[n - 1] = true
                 }
             }, null)
             /** The reads in [stale] as reads of the map by the key [key]; a whole entry is made new there. */
-            fun current(statements: MutableList<IrStatement>, key: IrVariable) {
+            fun current(statements: MutableList<IrStatement>, key: IrVariable, value: IrVariable?) {
+                fun now(at: IrElement, fallback: IrExpression?) = live!!.read(kit.read(key, at), fallback)
+                val last = if (removes) writes.beforeRemovals(owner, kit, statements, kit.read(value!!, value)) { now(value, it) } else null
+                val step = last ?: value
                 val reads = object : IrElementTransformerVoid() {
-                    fun value(at: IrElement) = live!!.read(kit.read(key, at))
+                    fun value(at: IrElement) = now(at, if (removes) kit.read(step!!, at) else null)
                     override fun visitCall(expression: IrCall): IrExpression = if (expression in stale) value(expression) else super.visitCall(expression)
                     override fun visitGetValue(expression: IrGetValue): IrExpression {
                         if (expression !in stale) return expression
@@ -525,6 +529,7 @@ class ForLoopsLowering : GoktLowering {
                     }
                 }
                 for (i in statements.indices) statements[i] = statements[i].transform(reads, null) as IrStatement
+                last?.let { statements.add(0, it) }
             }
             if (whole) {
                 val a = named(owner, element, names.first, types.first, body)
@@ -532,7 +537,7 @@ class ForLoopsLowering : GoktLowering {
                 element.initializer = entry(element, make ?: return null, makeTypes, element.type, kit.read(a, element), kit.read(c, element))
                 if (element.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) element.origin = IrDeclarationOrigin.DEFINED
                 val all = body.toMutableList()
-                if (stale.isNotEmpty()) current(all, a)
+                if (stale.isNotEmpty()) current(all, a, c)
                 return Parts(a, c, listOf(element) + all)
             }
             val vars = arrayOfNulls<IrVariable>(2)
@@ -554,13 +559,13 @@ class ForLoopsLowering : GoktLowering {
                     return kit.read(vars[n - 1]!!, expression)
                 }
             }
-            if (stale.isNotEmpty()) current(rest, vars[0]!!)
+            if (stale.isNotEmpty()) current(rest, vars[0]!!, vars[1])
             for (i in rest.indices) rest[i] = rest[i].transform(reads, null) as IrStatement
             return Parts(vars[0], vars[1], rest)
         }
 
         /** How a loop over a map reads the value that the key has now. */
-        private class LiveValue(val map: IrType, val read: (key: IrExpression) -> IrExpression)
+        private class LiveValue(val map: IrType, val read: (key: IrExpression, fallback: IrExpression?) -> IrExpression)
 
         private fun entry(at: IrElement, make: IrSimpleFunctionSymbol, types: List<IrType>, type: IrType, key: IrExpression, value: IrExpression): IrExpression =
             IrCallImpl(at.startOffset, at.endOffset, type, make, types.size, null, null).also { m ->
@@ -609,17 +614,12 @@ class ForLoopsLowering : GoktLowering {
             // the value is read again from the map where the body may have written it: the map is then the one the loop walks, also when its variable changes
             var walked = map
             var kept: IrVariable? = null
-            val read = (if (map.type.fq() == "kotlin.collections.LinkedHashMap") lib.linkedRead else lib.mapRead)?.let { get ->
-                LiveValue(map.type) { key ->
+            val read = lib.mapReads(map.type.fq() ?: "")?.takeIf { element.ofStdlibLoop != true }?.let { get ->
+                LiveValue(map.type) { key, fallback ->
                     if (kept == null && !((walked as? IrGetValue)?.symbol?.owner.let { it != null && (it !is IrVariable || !it.isVar) })) {
                         kept = kit.temp(owner, map).also { walked = kit.read(it, map) }
                     }
-                    IrCallImpl(key.startOffset, key.endOffset, v, get, 2, null, null).also { c ->
-                        c.typeArguments[0] = k
-                        c.typeArguments[1] = v
-                        c.arguments[0] = walked.deepCopyWithSymbols()
-                        c.arguments[1] = key
-                    }
+                    get.read(walked.deepCopyWithSymbols(), key, fallback, listOf(k, v))
                 }
             }
             val p = parts(owner, element, userBody(body), "key" to "value", k to v, lib.mapEntry, listOf(k, v), read) ?: return null

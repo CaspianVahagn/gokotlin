@@ -54,6 +54,8 @@ internal class IrKit(private val ctx: GoktContext) {
 
     val booleanType: IrType get() = b.booleanType
 
+    val unitType: IrType get() = b.unitType
+
     /** The `kotlin.internal.ir.EQEQ` intrinsic. */
     val eqeq: IrSimpleFunctionSymbol get() = b.eqeqSymbol
 

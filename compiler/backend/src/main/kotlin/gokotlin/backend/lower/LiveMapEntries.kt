@@ -4,8 +4,11 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.codegen.objectHasConstInit
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.irAttribute
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -13,8 +16,10 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrInlinedFunctionBlock
 import org.jetbrains.kotlin.ir.expressions.IrLoop
@@ -22,7 +27,9 @@ import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
+import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrSetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
@@ -30,8 +37,10 @@ import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -46,8 +55,8 @@ internal class MapWrites(private val walked: IrType) {
     private val effects = HashMap<IrFunction, Int>() // lookups only
 
     /**
-     * The reads in [body] that may follow a write: the value of an entry and an entry as a whole, where [entries] are its variables, and, in a loop of the stdlib ([value] is the
-     * loop's own variable), its reads; a variable that a `mapEntry(k, v)` or another of them initializes is an entry there too. [partOf] is 1 for a read of the key of an entry, 2 for its value, else 0.
+     * The reads in [body] that may follow a write: the value of an entry and an entry as a whole, where [entries] are its variables, and, in a loop of the stdlib over a map ([value]
+     * is the loop's own variable), its reads; a variable that a `mapEntry(k, v)` or another of them initializes is an entry there too. [partOf] is 1 for a read of the key of an entry, 2 for its value, else 0.
      */
     fun staleReads(body: List<IrStatement>, entries: Set<IrValueSymbol>, value: IrValueSymbol?, partOf: (IrExpression) -> Int): Set<IrExpression> {
         val found = Collections.newSetFromMap(IdentityHashMap<IrExpression, Boolean>())
@@ -58,7 +67,7 @@ internal class MapWrites(private val walked: IrType) {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitVariable(declaration: IrVariable) {
                 val init = declaration.initializer
-                // (of a `mapEntry` only: the user's own `val x = e` is a use of the whole entry)
+                // (in the loops of the stdlib only: the user's own `val x = e` is a use of the whole entry)
                 if (value != null && !declaration.isVar && (init is IrGetValue && init.symbol in same || init != null && isMapEntry(init))) {
                     same += declaration.symbol
                     if (init !is IrGetValue) init.acceptChildren(this, null)
@@ -69,8 +78,10 @@ internal class MapWrites(private val walked: IrType) {
                 val part = partOf(expression).takeIf { it != 0 } ?: entryPart(expression, same)
                 if (part != 0) { if (written && part == 2) found += expression; return } // the key stays
                 super.visitCall(expression)
-                if (mayWrite(expression)) written = true
+                if (puts(effect(expression))) written = true
             }
+            override fun visitConstructorCall(expression: IrConstructorCall) { super.visitConstructorCall(expression); if (puts(effect(expression))) written = true }
+            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (puts(effect(expression))) written = true }
             override fun visitLoop(loop: IrLoop) { if (hasWrite(loop)) written = true; super.visitLoop(loop) }
             override fun visitFunction(declaration: IrFunction) { val before = written; written = true; super.visitFunction(declaration); written = before }
         }
@@ -78,38 +89,95 @@ internal class MapWrites(private val walked: IrType) {
         return found
     }
 
-    private fun hasWrite(e: IrElement): Boolean {
+    fun hasWrite(e: IrElement): Boolean = has(e, ::puts)
+
+    /** A removal alone leaves the value of the step, which is that of the removed entry. */
+    private fun puts(effect: Int) = effect == PUT || effect == ANY
+
+    /** True when [body] may take a key out of the map: the value of an entry whose key is gone is then the one of the step, not the zero value of a read of the map. */
+    fun mayRemove(body: List<IrStatement>): Boolean = body.any { st -> has(st) { it >= REMOVE } }
+
+    /**
+     * For a body that writes a key and then removes it (`m[k] = 12; m.remove(k)`, or with a call that removes), whose removed entry has the value of the write: a variable that starts
+     * as [step] and takes the value of the key before every removal of [body], `last = m.getOrDefault(k, last)` ([now], of the value so far), and, where the body writes the map
+     * itself, before every call that may remove. Null where the body does not do both, and [body] is unchanged.
+     */
+    fun beforeRemovals(owner: IrFunction, kit: IrKit, body: MutableList<IrStatement>, step: IrExpression, now: (fallback: IrExpression) -> IrExpression): IrVariable? {
+        fun any(vararg effects: Int) = body.any { st -> has(st) { it in effects } }
+        val puts = any(PUT)
+        if (!(any(REMOVE) && (puts || any(ANY))) && !(puts && any(ANY))) return null
+        val last = kit.temp(owner, step).also { it.isVar = true }
+        val keep = object : IrElementTransformerVoid() {
+            override fun visitCall(expression: IrCall): IrExpression {
+                expression.transformChildrenVoid(this)
+                val effect = effect(expression)
+                if (effect != REMOVE && !(effect == ANY && puts)) return expression
+                val keeping = IrSetValueImpl(expression.startOffset, expression.endOffset, kit.unitType, last.symbol, now(kit.read(last, expression)), null)
+                return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, null, listOf(keeping, expression))
+            }
+        }
+        for (i in body.indices) body[i] = body[i].transform(keep, null) as IrStatement
+        return last
+    }
+
+    private fun has(e: IrElement, wanted: (Int) -> Boolean): Boolean {
         var found = false
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
-            override fun visitCall(expression: IrCall) { if (mayWrite(expression)) found = true else super.visitCall(expression) }
+            override fun visitCall(expression: IrCall) { if (wanted(effect(expression))) found = true else super.visitCall(expression) }
+            override fun visitConstructorCall(expression: IrConstructorCall) { if (wanted(effect(expression))) found = true else super.visitConstructorCall(expression) }
+            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (wanted(effect(expression))) found = true }
         }, null)
         return found
     }
 
     /**
-     * True when the call may give a key of the walked map another value: a write of a map of the same Go type, a call of the program's code that is not known to write nothing
-     * ([CalleeEffects]) or of a function value, and a Go function that is given a map. A removal is none: the entry keeps its value in Kotlin, as the variable of the `range` does.
+     * What [e] may do to the walked map: [NONE]; [PUT], a write of a map of the same Go type by the stdlib, which gives keys other values; [REMOVE], a removal of such a map or of a
+     * view or an iterator; [ANY], which may do both: a call of the program's code that is not known to write nothing ([CalleeEffects]: also a constructor, an accessor, a delegated property, the
+     * first read of an object), a function value, a lazy value, a Go function that is given a map.
      */
-    private fun mayWrite(call: IrCall): Boolean {
+    private fun effect(e: IrExpression): Int {
+        when (e) {
+            is IrGetObjectValue -> return e.symbol.owner.let { if (!inLibraryPackage(it) && !objectHasConstInit(it)) ANY else NONE }
+            is IrConstructorCall -> return if (!inLibraryPackage(e.symbol.owner) && CalleeEffects.of(e, effects) and Effects.RUNS != 0) ANY else NONE
+            !is IrCall -> return NONE
+            else -> {}
+        }
+        val call: IrCall = e
         val callee = call.symbol.owner
         val name = callee.name.asString()
         fun isMap(t: IrType) = t.classOrNull?.owner?.let { c -> c.kotlinFqName.asString() in MAPS || GoStub.rangeKind(c) == GoStub.RangeKind.MAP } == true
         val root = callee.kotlinFqName.asString().substringBefore('.')
-        if (root != "kotlin" && GoStub.ofFunction(callee) != null) return call.arguments.any { it != null && isMap(it.type) }
-        if (root == "kotlin" || root == "gokotlin") {
-            val receiver = call.arguments.firstOrNull()?.type ?: return false
-            val fq = receiver.classOrNull?.owner?.kotlinFqName?.asString() ?: return false
-            if (name == "invoke") return fq.startsWith("kotlin.Function") || fq.startsWith("kotlin.coroutines.SuspendFunction")
-            if (name !in WRITES || !isMap(receiver) && fq != "kotlin.collections.MutableMapLike") return false
-            // a map of another Go type is another map
-            val (a, b) = (TypeMapper.map(receiver) ?: return true) to (TypeMapper.map(walked) ?: return true)
-            return a == b
+        if (root != "kotlin" && GoStub.ofFunction(callee) != null) return if (call.arguments.any { it != null && isMap(it.type) }) ANY else NONE
+        if (root != "kotlin" && root != "gokotlin") {
+            if (callee.correspondingPropertySymbol?.owner?.isDelegated == true) return ANY
+            return if (CalleeEffects.of(call, effects) and Effects.RUNS != 0) ANY else NONE
         }
-        return CalleeEffects.of(call, effects) and Effects.RUNS != 0
+        val receiver = call.arguments.firstOrNull()?.type ?: return NONE
+        val fq = receiver.classOrNull?.owner?.kotlinFqName?.asString() ?: return NONE
+        if (name == "invoke") return if (fq.startsWith("kotlin.Function") || fq.startsWith("kotlin.coroutines.SuspendFunction")) ANY else NONE
+        if ((name == "<get-value>" || name == "getValue") && fq == "kotlin.Lazy") return ANY
+        val map = isMap(receiver) || fq == "kotlin.collections.MutableMapLike"
+        val removal = name in REMOVALS && (map || fq in CHANGEABLE)
+        if (!removal && !(map && name in WRITES)) return NONE
+        // a map of another Go type is another map
+        if (map) {
+            val a = TypeMapper.map(receiver)
+            val b = TypeMapper.map(walked)
+            if (a != null && b != null && a != b) return NONE
+        }
+        return if (removal) REMOVE else PUT
     }
 
     companion object {
+        private const val NONE = 0
+        private const val PUT = 1
+        private const val REMOVE = 2
+        private const val ANY = 3
+        private val REMOVALS = setOf("remove", "removeAll", "removeIf", "retainAll", "clear", "minusAssign")
+        /** The views of a map and their iterators, through which a key is removed. */
+        private val CHANGEABLE = setOf("MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues", "MutableCollection", "MutableIterable", "MutableIterator", "LinkedCollection", "MutableSetLike")
+            .map { "kotlin.collections.$it" }.toSet()
         private val MAPS = setOf("kotlin.collections.Map", "kotlin.collections.MutableMap", "kotlin.collections.LinkedHashMap")
         /** The writes of a map that give a key another value; what is inline (`getOrPut`, `+=`) is one of them after the inliner. */
         private val WRITES = setOf("set", "put", "putAll", "merge", "replaceAll")
@@ -125,22 +193,58 @@ internal class MapWrites(private val walked: IrType) {
     }
 }
 
+/** The element variable of a loop of the stdlib over a map: [LiveMapEntries] has made its reads live, ForLoopsLowering leaves them. */
+internal var IrVariable.ofStdlibLoop: Boolean? by irAttribute(copyByDefault = true)
+
+/** The stdlib functions that read the value of a map: `getOrZero` (`m[k]`) and `getOrDefault`, of a `Map` and of a `LinkedHashMap`. */
+internal class MapReads(private val zero: IrSimpleFunctionSymbol, private val orDefault: IrSimpleFunctionSymbol) {
+    /** `map[key]`, or with a [fallback] `map.getOrDefault(key, fallback)`: the value the key has now, that of the step where it has been removed. */
+    fun read(map: IrExpression, key: IrExpression, fallback: IrExpression?, types: List<IrType>): IrExpression {
+        val get = if (fallback == null) zero else orDefault
+        return IrCallImpl(key.startOffset, key.endOffset, types[1], get, get.owner.typeParameters.size, null, null).also { c ->
+            if (get.owner.typeParameters.size == 2) { c.typeArguments[0] = types[0]; c.typeArguments[1] = types[1] }
+            c.arguments[0] = map
+            c.arguments[1] = key
+            if (fallback != null) c.arguments[2] = fallback
+        }
+    }
+
+    companion object {
+        /** The reads of a map of the class [name], null for any other class. */
+        fun of(module: IrModuleFragment): (name: String) -> MapReads? {
+            fun functions(pkg: String) = module.files.asSequence().filter { it.packageFqName.asString() == pkg }.flatMap { it.declarations.asSequence() }
+            fun zero(cls: String) = functions("gokotlin.internal").filterIsInstance<IrSimpleFunction>()
+                .firstOrNull { it.name.asString() == "getOrZero" && it.parameters.first().type.classOrNull?.owner?.name?.asString() == cls }?.symbol
+            fun orDefault(cls: String) = functions("kotlin.collections").filterIsInstance<IrClass>().firstOrNull { it.name.asString() == cls }
+                ?.declarations?.filterIsInstance<IrSimpleFunction>()?.firstOrNull { it.name.asString() == "getOrDefault" }?.symbol
+            fun reads(cls: String): MapReads? = MapReads(zero(cls) ?: return null, orDefault(cls) ?: return null)
+            val map = reads("Map")
+            val linked = reads("LinkedHashMap")
+            return { name -> when (name) { "kotlin.collections.Map", "kotlin.collections.MutableMap" -> map; "kotlin.collections.LinkedHashMap" -> linked; else -> null } }
+        }
+    }
+}
+
 /**
- * P-630: the functions of a map are stdlib loops `for ((key, value) in this)` that give their lambda `mapEntry(key, value)` and use `value` again (`filter` puts it into its result). After the
- * inliner, one pass for all of them: where the body may write the map ([MapWrites]), the reads of the value that follow (of the entry in the lambda and of `value` in the function) are reads of
- * the map, `this.getOrZero(key)`, which is what Kotlin's live entry gives. Runs before [ReturnableBlocks], which makes the parts of an entry the variables of the loop. A `val (k, v)` of a
- * lambda reads at its start, before any write. A lambda that is a value is not inlined: it receives the entry of the step, a copy (ADR-0004).
+ * P-630: the functions of a map are stdlib loops `for ((key, value) in this)` that give their lambda `mapEntry(key, value)` and use `value` again (`filter` puts it into its result), and
+ * those of `m.entries` walk the entries, many over a list of them by index (`joinToString`), which holds copies. After the inliner, one pass for all of them: where the body of a loop over a map may
+ * write it ([MapWrites]), the reads of the value that follow (of the entry in the lambda and of `value` in the function) are reads of the map, which is what Kotlin's live entry gives
+ * ([MapReads]); where a lambda of a function of `m.entries` may write it, every read of the value of an entry in that function is one. Runs before
+ * [ReturnableBlocks], which makes the parts of an entry the variables of the loop. A `val (k, v)` of a lambda reads at its start, before any write. A lambda that is a value is not inlined:
+ * it receives the entry of the step, a copy (ADR-0004).
  */
 class LiveMapEntries : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        fun read(cls: String) = module.files.asSequence().filter { it.packageFqName.asString() == "gokotlin.internal" }.flatMap { it.declarations.asSequence() }
-            .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "getOrZero" && it.parameters.first().type.classOrNull?.owner?.name?.asString() == cls }?.symbol
-        val mapRead = read("Map")
-        val linkedRead = read("LinkedHashMap")
-        for (file in module.files) file.transformChildrenVoid(Loops(IrKit(ctx), mapRead, linkedRead))
+        val reads = MapReads.of(module)
+        val mapEntry = module.files.asSequence().filter { it.packageFqName.asString() == "kotlin.collections" }.flatMap { it.declarations.asSequence() }
+            .filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "mapEntry" }?.symbol
+        for (file in module.files) {
+            val loops = Loops(IrKit(ctx), reads, mapEntry)
+            file.transformChildrenVoid(loops)
+        }
     }
 
-    private class Loops(private val kit: IrKit, private val mapRead: IrSimpleFunctionSymbol?, private val linkedRead: IrSimpleFunctionSymbol?) : IrElementTransformerVoid() {
+    private class Loops(private val kit: IrKit, private val reads: (String) -> MapReads?, private val mapEntry: IrSimpleFunctionSymbol?) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
         private var inStdlib = false
 
@@ -155,6 +259,7 @@ class LiveMapEntries : GoktLowering {
             if (expression is IrInlinedFunctionBlock) inStdlib = expression.inlinedFunctionFileEntry.name.startsWith("<stdlib>")
             try {
                 super.visitContainerExpression(expression)
+                for (st in expression.statements.filterIsInstance<IrVariable>()) if (st.origin != IrDeclarationOrigin.DEFINED) overEntries(expression, st)
                 if (inStdlib && expression is IrBlock && expression.origin == IrStatementOrigin.FOR_LOOP) live(expression)
                 return expression
             } finally { inStdlib = saved }
@@ -164,11 +269,18 @@ class LiveMapEntries : GoktLowering {
             val owner = fn ?: return
             val iterator = block.statements.getOrNull(0) as? IrVariable ?: return
             val iterate = iterator.initializer as? IrCall ?: return
-            val map = iterate.arguments.getOrNull(0) ?: return
-            val name = map.type.classOrNull?.owner?.kotlinFqName?.asString() ?: return
-            val get = when (name) { "kotlin.collections.Map", "kotlin.collections.MutableMap" -> mapRead; "kotlin.collections.LinkedHashMap" -> linkedRead; else -> null } ?: return
+            val walked = iterate.arguments.getOrNull(0) ?: return
             val body = (block.statements.getOrNull(1) as? IrWhileLoop)?.body as? IrContainerExpression ?: return
             val element = body.statements.firstOrNull() as? IrVariable ?: return
+            val name = walked.type.classOrNull?.owner?.kotlinFqName?.asString() ?: return
+            if (reads(name) == null) return
+            // ForLoopsLowering leaves the loop: it is done here
+            element.ofStdlibLoop = true
+            overMap(owner, block, iterate, walked, body, element)
+        }
+
+        /** `for ((key, value) in map)` of a function of a map. */
+        private fun overMap(owner: IrFunction, block: IrBlock, iterate: IrCall, map: IrExpression, body: IrContainerExpression, element: IrVariable) {
             var key: IrVariable? = null
             var value: IrVariable? = null
             var next = 1
@@ -180,48 +292,144 @@ class LiveMapEntries : GoktLowering {
             val k = key ?: return
             val v = value ?: return
             val rest = body.statements.subList(next, body.statements.size)
-            val stale = MapWrites(map.type).staleReads(rest, emptySet(), v.symbol) { 0 }
+            val writes = MapWrites(map.type)
+            val stale = writes.staleReads(rest, emptySet(), v.symbol) { 0 }
             if (stale.isEmpty()) return
-            val types = (map.type as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return }?.takeIf { it.size == 2 } ?: return
-            // the map is read again: a `val` or a parameter, else a `val` of what the loop walks (a `var` that the body assigns stays the map of the loop)
-            var source = map
-            while (source is IrTypeOperatorCall && source.operator == IrTypeOperator.IMPLICIT_CAST) source = source.argument
-            if (!((source as? IrGetValue)?.symbol?.owner.let { it != null && (it !is IrVariable || !it.isVar) })) {
+            val types = typesOf(map.type) ?: return
+            val get = reads(map.type.classOrNull!!.owner.kotlinFqName.asString()) ?: return
+            var source = plain(map)
+            if (!isStableRead(source)) {
+                // a `var` that the body assigns stays the map of the loop
                 val t = kit.temp(owner, map)
                 block.statements.add(0, t)
                 iterate.arguments[0] = kit.read(t, map)
                 source = iterate.arguments[0]!!
             }
-            val walked = source
-            fun current(at: IrElement): IrExpression = IrCallImpl(at.startOffset, at.endOffset, v.type, get, 2, null, null).also { c ->
-                c.typeArguments[0] = types[0]
-                c.typeArguments[1] = types[1]
-                c.arguments[0] = walked.deepCopyWithSymbols()
-                c.arguments[1] = kit.read(k, at)
+            val removes = writes.mayRemove(rest)
+            fun now(at: IrElement, fallback: IrExpression?) = get.read(source.deepCopyWithSymbols(), kit.read(k, at), fallback, types)
+            var step = v
+            val last = writes.beforeRemovals(owner, kit, rest, kit.read(v, v)) { now(v, it) }
+            if (last != null) step = last
+            rewrite(rest, stale, v.symbol, { at -> kit.read(k, at) }) { at -> now(at, if (removes) kit.read(step, at) else null) }
+            last?.let { rest.add(0, it) }
+        }
+
+        /**
+         * A function of `m.entries`, inlined: [holder] is the variable of its receiver. Its entries are those of the walk, or of a list made before it, so where one of its lambdas may
+         * write the map, every read of the value of an entry anywhere in the function is a read of the map.
+         */
+        private fun overEntries(container: IrContainerExpression, holder: IrVariable) {
+            val owner = fn ?: return
+            val entries = plain(holder.initializer ?: return) as? IrCall ?: return
+            if (entries.symbol.owner.name.asString() != "<get-entries>" || entries.arguments.size != 1) return
+            val map = entries.arguments[0] ?: return
+            val get = reads(map.type.classOrNull?.owner?.kotlinFqName?.asString() ?: return) ?: return
+            val types = typesOf(map.type) ?: return
+            val writes = MapWrites(map.type)
+            val lambdas = ArrayList<IrInlinedFunctionBlock>()
+            val variables = HashSet<IrValueSymbol>()
+            container.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitContainerExpression(expression: IrContainerExpression) {
+                    if (expression is IrInlinedFunctionBlock && !expression.inlinedFunctionFileEntry.name.startsWith("<stdlib>") && writes.hasWrite(expression)) lambdas += expression
+                    super.visitContainerExpression(expression)
+                }
+                override fun visitVariable(declaration: IrVariable) {
+                    val type = declaration.type as? IrSimpleType
+                    if (type != null && !type.isMarkedNullable() && type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.collections.Map.Entry") variables += declaration.symbol
+                    super.visitVariable(declaration)
+                }
+            }, null)
+            if (lambdas.isEmpty()) return
+            var read = plain(map)
+            if (!isStableRead(read)) {
+                val t = kit.temp(owner, map)
+                entries.arguments[0] = kit.read(t, map)
+                container.statements.add(container.statements.indexOf(holder), t)
+                read = entries.arguments[0]!!
             }
-            // the `mapEntry` of each variable that is an entry: a whole use after a write makes the entry again
-            val entries = HashMap<IrValueSymbol, IrCall>() // lookups only
-            val reads = object : IrElementTransformerVoid() {
+            fun part(entry: IrValueSymbol, index: Int, at: IrElement): IrExpression {
+                val variable = entry.owner as IrVariable
+                val getter = variable.type.classOrNull!!.owner.properties.first { it.name.asString() == listOf("key", "value")[index] }.getter!!
+                return IrCallImpl(at.startOffset, at.endOffset, types[index], getter.symbol, 0, null, null).also { it.arguments[0] = kit.read(variable, at) }
+            }
+            val removes = writes.mayRemove(container.statements)
+            fun now(entry: IrValueSymbol, at: IrElement, fallback: IrExpression?) = get.read(read.deepCopyWithSymbols(), part(entry, 0, at), fallback, types)
+            var last: IrVariable? = null
+            val replace = object : IrElementTransformerVoid() {
+                fun value(entry: IrValueSymbol, at: IrElement) = now(entry, at, if (!removes) null else last?.let { kit.read(it, at) } ?: part(entry, 1, at))
+
+                override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+                    if (expression !in lambdas) return super.visitContainerExpression(expression)
+                    // a lambda that writes and removes itself keeps what it has written
+                    val declaration = expression.statements.firstOrNull { it is IrVariable && it.symbol in variables } as? IrVariable
+                    val entry = declaration?.symbol
+                    val saved = last
+                    val kept = entry?.let { e -> writes.beforeRemovals(owner, kit, expression.statements, part(e, 1, expression)) { now(e, expression, it) } }
+                    last = kept
+                    super.visitContainerExpression(expression)
+                    last = saved
+                    if (kept != null) expression.statements.add(expression.statements.indexOfFirst { (it as? IrVariable)?.symbol == entry } + 1, kept)
+                    return expression
+                }
+
                 override fun visitVariable(declaration: IrVariable): IrStatement {
                     val init = declaration.initializer
-                    if (init is IrCall && MapWrites.isMapEntry(init)) entries[declaration.symbol] = init
-                    else if (init is IrGetValue) entries[init.symbol]?.let { entries[declaration.symbol] = it; return declaration }
+                    // another name of an entry, and the variable of [beforeRemovals]
+                    if (declaration.symbol in variables && init is IrGetValue && init.symbol in variables) return declaration
                     return super.visitVariable(declaration)
                 }
+
+                override fun visitCall(expression: IrCall): IrExpression {
+                    val part = MapWrites.entryPart(expression, variables)
+                    if (part == 0) return super.visitCall(expression)
+                    return if (part == 2) value((expression.arguments[0] as IrGetValue).symbol, expression) else expression
+                }
+
+                override fun visitGetValue(expression: IrGetValue): IrExpression {
+                    if (expression.symbol !in variables) return expression
+                    val make = mapEntry ?: return expression
+                    return entry(make, expression.type, types, part(expression.symbol, 0, expression), value(expression.symbol, expression), expression)
+                }
+            }
+            val at = container.statements.indexOf(holder)
+            for (i in at + 1 until container.statements.size) container.statements[i] = container.statements[i].transform(replace, null) as IrStatement
+        }
+
+        /**
+         * The reads in [stale] as reads of the map: [current] is the value now, [key] the key of the step; a use of an entry as a whole makes the entry again. [value] is the loop's own
+         * variable of a walk over a map, null over entries, whose variables are the element and what a `mapEntry` or one of them initializes.
+         */
+        private fun rewrite(rest: MutableList<IrStatement>, stale: Set<IrExpression>, value: IrValueSymbol?, key: (IrElement) -> IrExpression, current: (IrElement) -> IrExpression) {
+            val replace = object : IrElementTransformerVoid() {
                 override fun visitCall(expression: IrCall): IrExpression = if (expression in stale) current(expression) else super.visitCall(expression)
                 override fun visitGetValue(expression: IrGetValue): IrExpression {
                     if (expression !in stale) return expression
-                    if (expression.symbol == v.symbol) return current(expression)
-                    val make = entries[expression.symbol] ?: return expression
-                    return IrCallImpl(expression.startOffset, expression.endOffset, make.type, make.symbol, 2, null, null).also { m ->
-                        m.typeArguments[0] = make.typeArguments[0]
-                        m.typeArguments[1] = make.typeArguments[1]
-                        m.arguments[0] = kit.read(k, expression)
-                        m.arguments[1] = current(expression)
-                    }
+                    if (expression.symbol == value) return current(expression)
+                    val make = mapEntry ?: return expression
+                    return entry(make, expression.type, typesOf(expression.type) ?: return expression, key(expression), current(expression), expression)
                 }
             }
-            for (i in rest.indices) rest[i] = rest[i].transform(reads, null) as IrStatement
+            for (i in rest.indices) rest[i] = rest[i].transform(replace, null) as IrStatement
         }
+
+        private fun entry(make: IrSimpleFunctionSymbol, type: IrType, types: List<IrType>, key: IrExpression, value: IrExpression, at: IrElement): IrExpression =
+            IrCallImpl(at.startOffset, at.endOffset, type, make, 2, null, null).also { m ->
+                m.typeArguments[0] = types[0]
+                m.typeArguments[1] = types[1]
+                m.arguments[0] = key
+                m.arguments[1] = value
+            }
+
+        private fun typesOf(map: IrType): List<IrType>? = (map as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }?.takeIf { it.size == 2 }
+
+        private fun plain(e: IrExpression): IrExpression {
+            var source = e
+            while (source is IrTypeOperatorCall && source.operator == IrTypeOperator.IMPLICIT_CAST) source = source.argument
+            return source
+        }
+
+        /** A read of a `val` or a parameter. */
+        private fun isStableRead(e: IrExpression): Boolean = (e as? IrGetValue)?.symbol?.owner.let { it != null && (it !is IrVariable || !it.isVar) }
     }
 }

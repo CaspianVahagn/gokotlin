@@ -28,3 +28,10 @@ The value of an entry that a lambda of a map receives is the one Kotlin reads af
 - Findings: ticket P-631 (`maxBy` of one element calls the selector).
 - Golden: `map_entry_lambda_live`.
 - Verification: output equal to JVM Kotlin, normal and `--prod`.
+
+## Completion note 2 (review fixes)
+- Date: 2026-12-26
+- A removed entry reads its last value again: where the body removes a key (or may), the live read is `m.getOrDefault(key, value of the step)`; where it writes and then removes, the value is kept before the removal. A removal alone changes nothing.
+- Constructor calls, object initializers, delegated properties and lazy values count as possible writes. The functions of `m.entries` that walk a list of entries by index (`joinToString`, ...) read the map.
+- Not live: `m.entries.toList()` / `withIndex()` entries (copies, ADR-0004); `m.remove(k); m[k] = v; e.value` gives `v`.
+- Goldens: `map_entry_removed`, `map_entry_list_live`.

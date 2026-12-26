@@ -377,7 +377,7 @@ outer:
 	for key_10, value_9 := range mm.All() {
 		fmt.Println(value_9)
 		TouchL(mm, key_10)
-		fmt.Println(mm.GetRef(key_10))
+		fmt.Println(mm.GetOrDefault(key_10, value_9))
 	}
 	hm := map[KKey]int{NewK(1, "q").AsKey(): 2}
 	for key_11, value_10 := range hm {
