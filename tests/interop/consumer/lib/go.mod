@@ -4,5 +4,5 @@ module example.com/lib
 go 1.26
 
 require (
-	github.com/CaspianVahagn/gokotlin/rt v0.19.0-alpha
+	github.com/CaspianVahagn/gokotlin/rt v0.20.0-alpha
 )
