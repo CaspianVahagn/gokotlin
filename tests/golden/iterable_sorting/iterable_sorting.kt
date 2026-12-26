@@ -41,6 +41,6 @@ fun main() {
     val d = listOf(Double.NaN, Double.NaN)
     println("${d.allEqual()} ${d.asSequence().allEqual()} ${listOf(0.0, -0.0).allEqual()} ${listOf(1.0f, 1.0f).allEqual()}")
     println("${listOf(1.0, Double.NaN).isSorted()} ${listOf(-0.0, 0.0).isSorted()} ${listOf(0.0, -0.0).isSorted()} ${sequenceOf(Double.NaN, 1.0).isSortedDescending()}")
-    println("${generic(setOf("a", "b"))} ${(1..5).isSorted()} ${(5 downTo 1).isSortedDescending()} ${"ab".asIterable().isSorted()}")
+    println("${generic(linkedSetOf("a", "b"))} ${(1..5).isSorted()} ${(5 downTo 1).isSortedDescending()} ${"ab".asIterable().isSorted()}")
     println("${arrayOf(1, 1).allEqual()} ${intArrayOf(1, 2).allEqualBy { it > 0 }} ${doubleArrayOf(Double.NaN, Double.NaN).allEqual()}")
 }
