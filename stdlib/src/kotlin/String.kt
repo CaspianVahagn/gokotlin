@@ -31,8 +31,9 @@ public class String : CharSequence, Comparable<String> {
     public companion object
 }
 
-/** Only meaningful as the source of a `for` loop: `for (c in "text")` ranges over the code points (a Go rune is a Kotlin `Char`, D5). */
-public operator fun CharSequence.iterator(): kotlin.collections.CharIterator
+/** `for (c in "text")` ranges over the code points (a Go rune is a Kotlin `Char`, D5); as a value the iterator walks a copy of them. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceIterable[rune]([]rune($0)).Iterator()")
+public operator fun CharSequence.iterator(): kotlin.collections.Iterator<Char>
 
 // S2-06 proves the mechanism with these two; the rest of the String API is S2-07.
 @GoIntrinsic("strings.ToUpper")

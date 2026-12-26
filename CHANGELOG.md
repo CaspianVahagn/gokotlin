@@ -12,6 +12,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-674: `Iterator.asSequence()`, and `for` over the iterator of a range or a string kept as a value (`val r = (1..9).iterator(); r.next(); for (x in r)`).
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
 - P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
 - P-660: a type of an internal Go package that a bound package exports with an alias has its members, fields and constants in Kotlin: `newImageBuf(8, 8, FormatRGBA8).width()`, `setBlendMode(BlendMultiply)` of gg (it could only be held and passed on).
@@ -25,6 +26,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- IntelliJ plugin: a change of `go.mod`, `gokt.yaml` or a `go.*` import in a directory without a Gradle build (`.genki/`) no longer starts `goktSync` there, which failed in the Build window (P-653).
 - P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
 - P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
 - P-661: a reference to a member of an `object` or companion (`Registry::find`) initialises it where the reference is, as on the JVM (was at the first call).

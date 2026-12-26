@@ -733,7 +733,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
 | [x] | P-651 | `ch?.trySend(v)` / `n?.tryReceive()` on a nullable channel is an "unsupported: implicit cast" diagnostic (0.21.0-alpha) | — | scout |
 | [x] | P-652 | `isSorted*` and `allEqual*` of `Iterable` and `Sequence` do not exist (0.21.0-alpha) | P-610 | drone |
-| [ ] | P-653 | IntelliJ plugin: a change in a gokotlin directory without a Gradle build (`.genki/go.mod`, imports) starts `goktSync` there (0.21.0-alpha) | P-436, P-464 | scout |
+| [x] | P-653 | IntelliJ plugin: a change in a gokotlin directory without a Gradle build (`.genki/go.mod`, imports) starts `goktSync` there (0.21.0-alpha) | P-436, P-464 | scout |
 | [x] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
 | [ ] | P-662 | `Unit?` (`getOrNull()` of a `Result<Unit>`) and a lambda without a value for a `() -> T` (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
@@ -743,6 +743,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
 | [ ] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
 | [ ] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |
+| [x] | P-674 | `for (x in iterator)` and `Iterator.asSequence()` are missing (Q1423) | — | scout |
 | [x] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
 | [x] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
