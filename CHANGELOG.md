@@ -22,6 +22,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
 - P-661: every other callable reference is the lambda it stands for: bound extensions `v::scaled`, constructors `::V`, members of a companion `V::of`, members with type parameters, `::println`, `String::uppercase`, `xs::add`, functions of Go packages, `@Throws` functions of another package, `::limit` (were diagnostics). A comparison with one is still reported.
 
+- P-682: `gokt bind --out <dir>` writes the stubs, the stdlib sources and the lists of the source directories to a directory outside the project, and nothing into the project.
+- P-683: the IntelliJ plugin analyses a gokotlin directory without a Gradle build (`.genki/`, `tools/x/`): it asks once, runs `gokt bind --out` and adds a module of its own ([ADR-0067](docs/adr/0067-ide-model-without-gradle.md)). Nothing is written into the project, no Gradle runs.
 - P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 
 ### Fixed

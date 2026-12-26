@@ -10,7 +10,7 @@ A gokotlin project such as a genki pipeline in `.genki/` is `gokt.yaml`, `go.mod
 
 ## Decision
 
-One module per gokotlin directory, added by the plugin through the workspace model with an entity source of its own:
+One module per gokotlin directory, added by the plugin through the workspace model with an entity source that is not saved (amendment below):
 
 - content roots (each also a source root): the real source directories of the project, the source directories of its `dependencies:`, the stubs and **its own copy of the stdlib** in a work directory outside the project;
 - the gokotlin SDK (P-223);
@@ -18,7 +18,7 @@ One module per gokotlin directory, added by the plugin through the workspace mod
 
 No Gradle build, no `.iml`, nothing in `.idea/`. The fallback of the ticket (a Gradle build in the work directory, linked as a second project) is not needed and was not built.
 
-`intellij-plugin/src/test/kotlin/gokotlin/intellij/WorkspaceModuleFixture.kt` is the working module code; `GoktWorkspaceModuleTest` keeps the results below as regression tests.
+The module code is `GoktWorkspaceModule.kt` of the plugin (P-683); `GoktWorkspaceModuleTest` keeps the results below as regression tests.
 
 ## Results of the spike
 
@@ -74,7 +74,7 @@ The shared module does not work. A shared root analyses correctly, but the file 
 
 ## Only checkable in the IDE
 
-The Project view with the four roots; whether a restart restores the module from the workspace model cache (the plugin has to replace its modules by entity source at each open, either way); Kotlin autoconfiguration and banners in a real window; a Gradle sync in the IDE with auto-reload; `git status` of the repository after all of it.
+The Project view with the four roots; Kotlin autoconfiguration and banners in a real window; a Gradle sync in the IDE with auto-reload; `git status` of the repository after all of it.
 
 ## Owner decisions (2026-12-26)
 
@@ -82,6 +82,10 @@ The Project view with the four roots; whether a restart restores the module from
 2. Each project has its own copy of the stdlib.
 3. The errors in the stubs of indirect packages stay for now, as in a Gradle project (Q1400).
 4. Run / Debug is off in a project without run support, such as `.genki/`.
+
+## Amendment (2026-12-27, P-683): the entity source is the platform's
+
+The spike had an entity source class of its own. The IDE keeps the model of the whole project in a cache, and writing it fails for an entity source without generated metadata (`MissingMetadataStorage`; the generator belongs to the IntelliJ build). With the plugin's module in it the cache of the project would not have been saved. The modules therefore use `NonPersistentEntitySource` of the platform, and the plugin knows its own by a content root below its work directories. The platform leaves modules with this source out of the cache (`RemoveTransientJpsEntities`), so a restart never restores them: the plugin adds them at every project open, and nothing is left behind when it is uninstalled. This answers the question of the restart below "Only checkable in the IDE". `testTheModuleDoesNotKeepTheIdeFromCachingTheProject` writes and reads such a cache.
 
 ## Alternatives rejected
 

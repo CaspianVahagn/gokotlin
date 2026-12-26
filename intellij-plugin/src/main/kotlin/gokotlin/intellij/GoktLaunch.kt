@@ -19,6 +19,17 @@ object GoktLaunch {
         if (debug) line.addParameters("debug", "--listen", "127.0.0.1:0") else line.addParameter("run")
         val args = ParametersListUtil.parse(programArguments)
         if (args.isNotEmpty()) { line.addParameter("--"); line.addParameters(args) }
+        return withTools(line, gokt, go, dlv, parentPath)
+    }
+
+    /** P-683: `gokt bind --out <out>` in [projectDir]: a list of arguments, no shell. */
+    fun bindCommandLine(gokt: String, projectDir: String, out: String, go: String?, parentPath: String? = null): GeneralCommandLine {
+        val line = GeneralCommandLine(gokt).withWorkDirectory(projectDir).withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
+        line.addParameters("bind", "--out", out)
+        return withTools(line, gokt, go, null, parentPath)
+    }
+
+    private fun withTools(line: GeneralCommandLine, gokt: String, go: String?, dlv: String?, parentPath: String?): GeneralCommandLine {
         // gokt finds go and dlv on PATH only: the directories of the ones the plugin found go in front of it
         val front = listOfNotNull(go, dlv).mapNotNull { File(it).absoluteFile.parent }.distinct()
         if (front.isNotEmpty()) {

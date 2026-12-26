@@ -78,6 +78,11 @@ object GoktSyncRunner {
         return true
     }
 
+    /** P-683: takes the place of the one sync of [project] for work that is not Gradle's (`gokt bind`, [GoktStandalone.bind]); false when one is in flight. [release] gives it back. */
+    fun acquire(project: Project): Boolean = running.add(project.basePath ?: return false)
+
+    fun release(project: Project) { project.basePath?.let { running.remove(it) } }
+
     /** The Gradle project directories that are gokotlin projects, in module order without duplicates. */
     private fun gokotlinProjectDirs(project: Project): List<Path> =
         ModuleManager.getInstance(project).modules.filter { GoktModuleSdk.isGoktProjectModule(it) }

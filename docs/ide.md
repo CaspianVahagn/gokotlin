@@ -148,6 +148,17 @@ Manual check (pending owner verification, P-436), IntelliJ IDEA 2026.2 with the 
 5. Settings | Tools | gokotlin: turn the new setting off, change `go.mod`: no run.
 6. Record the result in the P-436 ticket.
 
+## A gokotlin directory without Gradle (P-683, ADR-0067)
+
+A directory with `gokt.yaml` and `go.mod` that no imported Gradle module covers (a pipeline in `.genki/`, a tool in `tools/x/`) is analysed without a build file. This section says what the plugin does; the guide for users follows with P-685.
+
+- **Detection** (`GoktDirectoryScan`): at project open and when a `gokt.yaml`, a `go.mod` or a directory appears. Hidden directories are searched. Skipped: output, dependency and tool directories (`build`, `node_modules`, `vendor`, `.git`, ...), directories that the project excludes or the IDE ignores, resource roots, Git worktrees, symbolic links. The search goes level by level, 8 levels and 200,000 entries at most, and names 20 directories at most. In a project with a Gradle build that is not imported yet it only asks after the import.
+- **Question:** "Set up gokotlin in .genki?" once per open project, in a trusted project only. Nothing runs before the answer. "Don't Ask Again" is kept. The answers are in `gokotlin-directories.xml` of the IDE's configuration, by the path of the directory, never in the project, and Settings Sync does not share them. Right-click `gokt.yaml` or its directory in the Project view: **Set Up gokotlin** (also after a refusal or a failure) and **Remove gokotlin Setup**.
+- **Run:** `gokt bind --out <work>/gokt` in the directory, through the queue of `goktSync` (P-436) and its memory limit (P-464), one at a time in the whole IDE. No Gradle. `<work>` is `<IDE system directory>/gokotlin/projects/<name>-<digest>`; it is deleted when the directory is gone or the setup is removed. `gokt` and `go` are found as for Run, without the `gokt-jvm` of a checkout above the project.
+- **Module** (`GoktWorkspaceModules`): `gokt-genki` with the source, test and fixture directories, the sources of the `dependencies:`, the stubs and a stdlib copy of its own, the gokotlin SDK, and the compiler arguments of ADR-0010 in a Kotlin facet. It is not saved to `.idea/` or `*.iml`; each project open adds it again from the work directory, then runs `gokt bind` once. A library whose sources belong to an imported Gradle module or to another such directory becomes a dependency on that module.
+- **It goes away** when a Gradle import covers the directory, the directory is gone, the setup is removed or the project is no longer trusted.
+- **Failures** (no `gokt`, no `go`, offline, a `gokt` older than `--out`, too little memory) are one message each; the module of the last good run stays.
+
 ## A nullable result in an implementation of a Go interface (P-315, ADR-0048 amendment)
 
 A Kotlin class that implements a Go interface may return `null` for a result that the stub declares non-null and checks (`override fun getExpirationTime(): NumericDate? = null` against jwt's `Claims`, [docs/dialect.md](dialect.md) "Nullability of a Go result"). `gokt build` accepts it; the IDE's Kotlin analysis does not know the rule and marks the return type red (`RETURN_TYPE_MISMATCH_ON_OVERRIDE`, "Return type ... is not a subtype of the return type of the overridden member"). K2 does not let `@Suppress` hide that error. The marker is IDE-only: accept it, or narrow the member to `T` where it never returns `null`. Q784 tracks a highlight filter in the gokotlin IntelliJ plugin.
@@ -244,7 +255,7 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 ```
 
 Settings: Settings | Tools | gokotlin | `gokt executable`, `go executable`, `dlv executable` (application level; empty = detect, P-94). The field's placeholder shows what detection found (path and version); **Test** runs the typed path (else the detected one) with `--version` / `version` / `version`. Detection works for an IDE started from the desktop, whose PATH lacks the login shell's entries. First executable wins:
-- `gokt`: the setting; PATH; `$GOKT_INSTALL_DIR`; `~/.local/bin` (`install.sh`); `$GOBIN`; `$GOPATH/bin` or `~/go/bin`; a checkout's `cli/build/install/gokt/bin/gokt-jvm` above the project.
+- `gokt`: the setting; PATH; `$GOKT_INSTALL_DIR`; `~/.local/bin` (`install.sh`); `$GOBIN`; `$GOPATH/bin` or `~/go/bin`; a checkout's `cli/build/install/gokt/bin/gokt-jvm` above the project (not for a directory without Gradle, P-683: a repository must not name the program that runs).
 - `go`: the setting; PATH; `$GOROOT/bin`; `/usr/local/go/bin`, `/usr/lib/go/bin`, `/opt/homebrew/bin`, `/usr/local/bin` (Windows: `C:\Program Files\Go\bin`); `~/sdk/go*/bin`, mise (`~/.local/share/mise/installs/go/*/bin`) and asdf (`~/.asdf/installs/golang/*/go/bin`) installs, newest version first.
 - `dlv` (Debug only): the setting; PATH; `$GOBIN`; `$(go env GOPATH)/bin` of the detected go; `~/go/bin`; mise installs.
 
