@@ -2,13 +2,13 @@
 
 ## Status
 
-Proposed (2026-12-26, spike of P-465; the owner decides before the plugin feature is built). Amends ADR-0010 (the model comes from Gradle only) when accepted.
+Accepted (2026-12-26 by the owner, after the spike of P-465). Amends ADR-0010 (the model comes from Gradle only).
 
 ## Context
 
 A gokotlin project such as a genki pipeline in `.genki/` is `gokt.yaml`, `go.mod`, `go.sum` and `src/`. ADR-0010 gets the IDE model from a Gradle import, so these files are plain text in the IDE. P-465 wants highlighting and navigation with nothing written into the project. The spike asked: does a module that the plugin makes itself carry the model, can it lie inside another module, and what do two such projects need?
 
-## Decision (proposed)
+## Decision
 
 One module per gokotlin directory, added by the plugin through the workspace model with an entity source of its own:
 
@@ -76,12 +76,12 @@ The shared module does not work. A shared root analyses correctly, but the file 
 
 The Project view with the four roots; whether a restart restores the module from the workspace model cache (the plugin has to replace its modules by entity source at each open, either way); Kotlin autoconfiguration and banners in a real window; a Gradle sync in the IDE with auto-reload; `git status` of the repository after all of it.
 
-## Open owner decisions
+## Owner decisions (2026-12-26)
 
-1. Work directory: the IDE's system directory (removed with the IDE, proposed) or `~/.cache/gokt`.
-2. Stdlib copy per project (proposed) or a shared root.
-3. The stubs' errors in indirect packages: leave them (as in a Gradle project) or fix them first (Q1400).
-4. Run / Debug in a project without run support: off (the ticket's proposal) or offered with a note that `gen/` and `build/` are written.
+1. The work directory is in the IDE's system directory (removed with the IDE).
+2. Each project has its own copy of the stdlib.
+3. The errors in the stubs of indirect packages stay for now, as in a Gradle project (Q1400).
+4. Run / Debug is off in a project without run support, such as `.genki/`.
 
 ## Alternatives rejected
 
