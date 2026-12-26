@@ -733,6 +733,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
 | [x] | P-651 | `ch?.trySend(v)` / `n?.tryReceive()` on a nullable channel is an "unsupported: implicit cast" diagnostic (0.21.0-alpha) | — | scout |
 | [x] | P-652 | `isSorted*` and `allEqual*` of `Iterable` and `Sequence` do not exist (0.21.0-alpha) | P-610 | drone |
+| [ ] | P-653 | IntelliJ plugin: a change in a gokotlin directory without a Gradle build (`.genki/go.mod`, imports) starts `goktSync` there (0.21.0-alpha) | P-436, P-464 | scout |
 | [ ] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
 | [ ] | P-662 | `Unit?` (`getOrNull()` of a `Result<Unit>`) and a lambda without a value for a `() -> T` (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
