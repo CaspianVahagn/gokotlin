@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
@@ -80,8 +81,8 @@ class ForLoopsLowering : GoktLowering {
     private companion object {
         /** `maxRangeCap` of rt: the most room that is reserved for the elements of a range, which may be left early. */
         const val MAX_CAP = 1L shl 16
-        val MAPS = setOf("Map", "MutableMap")
-        val SETS = setOf("Set", "MutableSet")
+        val MAPS = setOf("Map", "MutableMap", "LinkedHashMap")
+        val SETS = setOf("Set", "MutableSet", "LinkedHashSet", "LinkedKeys", "LinkedValues")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
         val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan", "kotlin.RecvValChan")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
@@ -690,6 +691,7 @@ class ForLoopsLowering : GoktLowering {
                     else if (c.kind == ClassKind.ENUM_CLASS) 1 else 0
             }
             if (form(element) != form(v.type)) return true
+            if (otherTypeParameter(element, v.type)) return true
             if (element.classifierOrNull == v.type.classifierOrNull) return false
             var needed = false
             fun reads(e: IrExpression?) = (e as? IrGetValue)?.symbol == v.symbol
@@ -700,6 +702,14 @@ class ForLoopsLowering : GoktLowering {
             }
             for (s in body) s.accept(visitor, null)
             return needed
+        }
+
+        /** P-587: true when [to] has a type parameter where [from] has another one (`S` and `T`, `Pair<String, S>` and `Pair<String, T>` with `S : T`): two Go types. */
+        private fun otherTypeParameter(from: IrType, to: IrType): Boolean {
+            val (a, b) = (from.classifierOrNull ?: return false) to (to.classifierOrNull ?: return false)
+            if (a is IrTypeParameterSymbol && b is IrTypeParameterSymbol) return a != b
+            val (x, y) = ((from as? IrSimpleType)?.arguments ?: return false) to ((to as? IrSimpleType)?.arguments ?: return false)
+            return a == b && x.size == y.size && x.indices.any { i -> otherTypeParameter((x[i] as? IrTypeProjection)?.type ?: return@any false, (y[i] as? IrTypeProjection)?.type ?: return@any false) }
         }
 
         /**
@@ -726,6 +736,9 @@ class ForLoopsLowering : GoktLowering {
             val rangeType = source.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.ranges.") && it.endsWith("Progression") || it.endsWith("Range") } == true
             // P-123: the body of `IntProgression.map { }` of the stdlib loops over its receiver; it is only ever used inlined, where the receiver is the range expression of the call
             // (P-497: the same for `C.onEach { }`, `M.onEach { }`, whose receiver is a type parameter until it is inlined)
+            // (P-506: and of a body over a `MapLike`, which the inlined copies have the class of the argument for)
+            val like = source.type.classOrNull?.owner?.kotlinFqName?.asString() in LikeReceivers.LIKE
+            if (like && file.fileEntry.name.startsWith("<stdlib>")) return null
             if ((rangeType || source.type.classOrNull == null) && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
             if (rangeType && source is IrGetValue) {
                 report(block, "for loop over ${source.type.fq() ?: typeParameter(source.type)}: a range that is a parameter, a property, a `var`, or a `val` that is also passed on (a range is never an object: write it at the call, `(a..b).map { }`, or keep it in a local `val` that is only read; P-123, P-497)")

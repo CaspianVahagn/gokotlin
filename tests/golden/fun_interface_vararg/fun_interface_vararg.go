@@ -365,20 +365,18 @@ func main() {
 //line fun_interface_vararg.kt:26:49
 			return a
 		}
-//line fun_interface_vararg.kt:26:56
-		_t1 := xs[0]
 //line fun_interface_vararg.kt:26:65
-		var _t2 int
+		var _t1 int
 //line fun_interface_vararg.kt:26:65
 		if a.IsNull() {
 //line fun_interface_vararg.kt:26:70
-			_t2 = 100
+			_t1 = 100
 		} else {
 //line fun_interface_vararg.kt:26:65
-			_t2 = a.Value()
+			_t1 = a.Value()
 		}
 //line fun_interface_vararg.kt:26:56
-		return rt.Some(_t1 + _t2)
+		return rt.Some(xs[0] + _t1)
 	})
 //line fun_interface_vararg.kt:27:5
 	fmt.Println(rt.StrInt(w.F(rt.Some[int](1)).Ptr()))

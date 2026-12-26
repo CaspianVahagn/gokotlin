@@ -198,7 +198,7 @@ public inline fun <T> Collection<T>?.isNullOrEmpty(): Boolean {
     return this == null || this.isEmpty()
 }
 
-public inline fun <K, V> Map<K, V>?.isNullOrEmpty(): Boolean {
+public inline fun <K, V> MapLike<K, V>?.isNullOrEmpty(): Boolean {
     contract { returns(false) implies (this@isNullOrEmpty != null) }
     return this == null || this.isEmpty()
 }

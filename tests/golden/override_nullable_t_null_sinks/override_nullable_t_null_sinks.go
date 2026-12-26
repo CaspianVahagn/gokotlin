@@ -210,16 +210,14 @@ func NewA(xs []int) *A {
 //line override_nullable_t_null_sinks.kt:10:8
 	a := &A{Xs: xs}
 //line override_nullable_t_null_sinks.kt:13:33
-	_t1 := a.Xs
+	var _t1 *int
 //line override_nullable_t_null_sinks.kt:13:33
-	var _t2 *int
+	if 3 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:13:33
-	if 3 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:13:33
-		_t2 = rt.Ptr(_t1[3])
+		_t1 = rt.Ptr(a.Xs[3])
 	}
 //line override_nullable_t_null_sinks.kt:13:14
-	a.cur = _t2
+	a.cur = _t1
 //line override_nullable_t_null_sinks.kt:10:8
 	return a
 }
@@ -233,11 +231,9 @@ func (a *A) Next() rt.Opt[int] {
 //line override_nullable_t_null_sinks.kt:11:33
 	}()
 //line override_nullable_t_null_sinks.kt:11:49
-	_t1 := a.Xs
+	if 9 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:11:49
-	if 9 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:11:49
-		return rt.Some(_t1[9])
+		return rt.Some(a.Xs[9])
 	}
 //line override_nullable_t_null_sinks.kt:11:49
 	return rt.None[int]()
@@ -248,27 +244,23 @@ func (a *A) Put(x rt.Opt[int]) string {
 //line override_nullable_t_null_sinks.kt:12:41
 	_t1 := Show[int](x)
 //line override_nullable_t_null_sinks.kt:12:59
-	_t2 := a.Xs
+	var _t2 *int
 //line override_nullable_t_null_sinks.kt:12:59
-	var _t3 *int
+	if 0 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:12:59
-	if 0 < len(_t2) {
-//line override_nullable_t_null_sinks.kt:12:59
-		_t3 = rt.Ptr(_t2[0])
+		_t2 = rt.Ptr(a.Xs[0])
 	}
 //line override_nullable_t_null_sinks.kt:12:41
-	_t4 := _t1 + Show[int](rt.OptBox(_t3))
+	_t3 := _t1 + Show[int](rt.OptBox(_t2))
 //line override_nullable_t_null_sinks.kt:12:88
-	_t5 := a.Xs
+	var _t4 *int
 //line override_nullable_t_null_sinks.kt:12:88
-	var _t6 *int
+	if 7 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:12:88
-	if 7 < len(_t5) {
-//line override_nullable_t_null_sinks.kt:12:88
-		_t6 = rt.Ptr(_t5[7])
+		_t4 = rt.Ptr(a.Xs[7])
 	}
 //line override_nullable_t_null_sinks.kt:12:101
-	return _t4 + Show[int](rt.OptBox(_t6))
+	return _t3 + Show[int](rt.OptBox(_t4))
 }
 
 //line override_nullable_t_null_sinks.kt:13:14
@@ -280,26 +272,24 @@ func (a *A) Cur() rt.Opt[int] {
 //line override_nullable_t_null_sinks.kt:14:9
 func (a *A) SetCur(v rt.Opt[int]) {
 //line override_nullable_t_null_sinks.kt:14:29
-	_t1 := a.Xs
+	var _t1 *int
 //line override_nullable_t_null_sinks.kt:14:29
-	var _t2 *int
+	if 8 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:14:29
-	if 8 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:14:29
-		_t2 = rt.Ptr(_t1[8])
+		_t1 = rt.Ptr(a.Xs[8])
 	}
 //line override_nullable_t_null_sinks.kt:14:26
-	var _t3 *int
+	var _t2 *int
 //line override_nullable_t_null_sinks.kt:14:26
-	if _t2 == nil {
+	if _t1 == nil {
 //line override_nullable_t_null_sinks.kt:14:45
-		_t3 = v.Ptr()
+		_t2 = v.Ptr()
 	} else {
 //line override_nullable_t_null_sinks.kt:14:26
-		_t3 = _t2
+		_t2 = _t1
 	}
 //line override_nullable_t_null_sinks.kt:14:18
-	a.cur = _t3
+	a.cur = _t2
 }
 
 //line override_nullable_t_null_sinks.kt:10:1
@@ -319,14 +309,12 @@ func NewD(xs []*Dog) *D {
 //line override_nullable_t_null_sinks.kt:17:14
 func (d *D) Next() rt.Opt[*Dog] {
 //line override_nullable_t_null_sinks.kt:17:36
-	_t1 := d.Xs
-//line override_nullable_t_null_sinks.kt:17:36
-	if len(_t1) == 0 {
+	if len(d.Xs) == 0 {
 //line override_nullable_t_null_sinks.kt:17:36
 		return rt.None[*Dog]()
 	}
 //line override_nullable_t_null_sinks.kt:17:36
-	return rt.OptNil(_t1[0])
+	return rt.OptNil(d.Xs[0])
 }
 
 //line override_nullable_t_null_sinks.kt:18:14
@@ -363,28 +351,24 @@ func (d *D) Cur() rt.Opt[*Dog] {
 		return rt.None[*Dog]()
 	case 1:
 //line override_nullable_t_null_sinks.kt:19:80
-		_t1 := d.Xs
+		var _t1 *Dog
 //line override_nullable_t_null_sinks.kt:19:80
-		var _t2 *Dog
+		if 0 < len(d.Xs) {
 //line override_nullable_t_null_sinks.kt:19:80
-		if 0 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:19:80
-			_t2 = _t1[0]
+			_t1 = d.Xs[0]
 		}
 //line override_nullable_t_null_sinks.kt:19:80
-		return rt.OptNil(_t2)
+		return rt.OptNil(_t1)
 	default:
 //line override_nullable_t_null_sinks.kt:19:105
-		_t3 := d.Xs
+		var _t2 *Dog
 //line override_nullable_t_null_sinks.kt:19:105
-		var _t4 *Dog
+		if len(d.Xs) != 0 {
 //line override_nullable_t_null_sinks.kt:19:105
-		if len(_t3) != 0 {
-//line override_nullable_t_null_sinks.kt:19:105
-			_t4 = _t3[len(_t3)-1]
+			_t2 = d.Xs[len(d.Xs)-1]
 		}
 //line override_nullable_t_null_sinks.kt:19:105
-		return rt.OptNil(_t4)
+		return rt.OptNil(_t2)
 	}
 }
 
@@ -413,20 +397,18 @@ type N struct {
 //line override_nullable_t_null_sinks.kt:22:8
 func NewN(xs []Named) *N {
 //line override_nullable_t_null_sinks.kt:22:8
-	return &N{Xs: xs, cur: nil}
+	return &N{Xs: xs}
 }
 
 //line override_nullable_t_null_sinks.kt:23:14
 func (n *N) Next() rt.Opt[Named] {
 //line override_nullable_t_null_sinks.kt:23:38
-	_t1 := n.Xs
-//line override_nullable_t_null_sinks.kt:23:38
-	if len(_t1) == 0 {
+	if len(n.Xs) == 0 {
 //line override_nullable_t_null_sinks.kt:23:38
 		return rt.None[Named]()
 	}
 //line override_nullable_t_null_sinks.kt:23:38
-	return rt.OptNil(_t1[0])
+	return rt.OptNil(n.Xs[0])
 }
 
 //line override_nullable_t_null_sinks.kt:24:14
@@ -473,16 +455,14 @@ func NewL(xs [][]int) *L {
 //line override_nullable_t_null_sinks.kt:27:8
 	l := &L{Xs: xs}
 //line override_nullable_t_null_sinks.kt:30:39
-	_t1 := l.Xs
+	var _t1 []int
 //line override_nullable_t_null_sinks.kt:30:39
-	var _t2 []int
+	if 0 < len(l.Xs) {
 //line override_nullable_t_null_sinks.kt:30:39
-	if 0 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:30:39
-		_t2 = _t1[0]
+		_t1 = l.Xs[0]
 	}
 //line override_nullable_t_null_sinks.kt:30:14
-	l.cur = _t2
+	l.cur = _t1
 //line override_nullable_t_null_sinks.kt:27:8
 	return l
 }
@@ -547,11 +527,9 @@ func NewAny2(xs []any) *Any2 {
 //line override_nullable_t_null_sinks.kt:33:14
 func (a *Any2) Next() rt.Opt[any] {
 //line override_nullable_t_null_sinks.kt:33:36
-	_t1 := a.Xs
+	if 0 < len(a.Xs) {
 //line override_nullable_t_null_sinks.kt:33:36
-	if 0 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:33:36
-		return rt.OptNil(_t1[0])
+		return rt.OptNil(a.Xs[0])
 	}
 //line override_nullable_t_null_sinks.kt:33:36
 	return rt.None[any]()
@@ -599,16 +577,14 @@ func NewNI(xs []*int) *NI {
 //line override_nullable_t_null_sinks.kt:38:9
 	n := &NI{Xs: xs}
 //line override_nullable_t_null_sinks.kt:41:33
-	_t1 := n.Xs
+	var _t1 *int
 //line override_nullable_t_null_sinks.kt:41:33
-	var _t2 *int
+	if len(n.Xs) != 0 {
 //line override_nullable_t_null_sinks.kt:41:33
-	if len(_t1) != 0 {
-//line override_nullable_t_null_sinks.kt:41:33
-		_t2 = _t1[0]
+		_t1 = n.Xs[0]
 	}
 //line override_nullable_t_null_sinks.kt:41:14
-	n.cur = _t2
+	n.cur = _t1
 //line override_nullable_t_null_sinks.kt:38:9
 	return n
 }
@@ -616,11 +592,9 @@ func NewNI(xs []*int) *NI {
 //line override_nullable_t_null_sinks.kt:39:14
 func (n *NI) Next() rt.Opt[*int] {
 //line override_nullable_t_null_sinks.kt:39:36
-	_t1 := n.Xs
+	if 0 < len(n.Xs) {
 //line override_nullable_t_null_sinks.kt:39:36
-	if 0 < len(_t1) {
-//line override_nullable_t_null_sinks.kt:39:36
-		return rt.OptNil(_t1[0])
+		return rt.OptNil(n.Xs[0])
 	}
 //line override_nullable_t_null_sinks.kt:39:36
 	return rt.None[*int]()
@@ -966,76 +940,68 @@ func main() {
 //line override_nullable_t_null_sinks.kt:53:115
 		fmt.Println(rt.StrString(_t36))
 //line override_nullable_t_null_sinks.kt:53:153
-		_t37 := d.Xs
+		var _t37 *Dog
 //line override_nullable_t_null_sinks.kt:53:153
-		var _t38 *Dog
+		if 1 < len(d.Xs) {
 //line override_nullable_t_null_sinks.kt:53:153
-		if 1 < len(_t37) {
-//line override_nullable_t_null_sinks.kt:53:153
-			_t38 = _t37[1]
+			_t37 = d.Xs[1]
 		}
 //line override_nullable_t_null_sinks.kt:53:134
-		fmt.Println(d.Put(rt.OptNil(_t38)))
+		fmt.Println(d.Put(rt.OptNil(_t37)))
 //line override_nullable_t_null_sinks.kt:53:182
-		_t39 := d.Xs
+		var _t38 *Dog
 //line override_nullable_t_null_sinks.kt:53:182
-		var _t40 *Dog
+		if 1 < len(d.Xs) {
 //line override_nullable_t_null_sinks.kt:53:182
-		if 1 < len(_t39) {
-//line override_nullable_t_null_sinks.kt:53:182
-			_t40 = _t39[1]
+			_t38 = d.Xs[1]
 		}
 //line override_nullable_t_null_sinks.kt:53:171
-		d.SetCur(rt.OptNil(_t40))
+		d.SetCur(rt.OptNil(_t38))
 //line override_nullable_t_null_sinks.kt:53:198
 		d.SetCur(rt.None[*Dog]())
 	}
 //line override_nullable_t_null_sinks.kt:54:5
 	n := NewN([]Named{NewDog("z")})
 //line override_nullable_t_null_sinks.kt:54:44
-	_t41 := n.Next().Value()
+	_t39 := n.Next().Value()
 //line override_nullable_t_null_sinks.kt:54:52
-	var _t42 *string
+	var _t40 *string
 //line override_nullable_t_null_sinks.kt:54:52
-	if _t41 != nil {
+	if _t39 != nil {
 //line override_nullable_t_null_sinks.kt:54:52
-		_t42 = rt.Ptr(_t41.Name())
+		_t40 = rt.Ptr(_t39.Name())
 	}
 //line override_nullable_t_null_sinks.kt:54:34
-	fmt.Println(rt.StrString(_t42))
+	fmt.Println(rt.StrString(_t40))
 //line override_nullable_t_null_sinks.kt:54:80
-	_t43 := n.Xs
+	var _t41 Named
 //line override_nullable_t_null_sinks.kt:54:80
-	var _t44 Named
+	if 3 < len(n.Xs) {
 //line override_nullable_t_null_sinks.kt:54:80
-	if 3 < len(_t43) {
-//line override_nullable_t_null_sinks.kt:54:80
-		_t44 = _t43[3]
+		_t41 = n.Xs[3]
 	}
 //line override_nullable_t_null_sinks.kt:54:61
-	fmt.Println(n.Put(rt.OptNil(_t44)))
+	fmt.Println(n.Put(rt.OptNil(_t41)))
 //line override_nullable_t_null_sinks.kt:54:109
-	_t45 := n.Xs
+	var _t42 Named
 //line override_nullable_t_null_sinks.kt:54:109
-	var _t46 Named
+	if len(n.Xs) != 0 {
 //line override_nullable_t_null_sinks.kt:54:109
-	if len(_t45) != 0 {
-//line override_nullable_t_null_sinks.kt:54:109
-		_t46 = _t45[0]
+		_t42 = n.Xs[0]
 	}
 //line override_nullable_t_null_sinks.kt:54:98
-	n.SetCur(rt.OptNil(_t46))
+	n.SetCur(rt.OptNil(_t42))
 //line override_nullable_t_null_sinks.kt:54:134
-	_t47 := n.Cur().Value()
+	_t43 := n.Cur().Value()
 //line override_nullable_t_null_sinks.kt:54:139
-	var _t48 *string
+	var _t44 *string
 //line override_nullable_t_null_sinks.kt:54:139
-	if _t47 != nil {
+	if _t43 != nil {
 //line override_nullable_t_null_sinks.kt:54:139
-		_t48 = rt.Ptr(_t47.Name())
+		_t44 = rt.Ptr(_t43.Name())
 	}
 //line override_nullable_t_null_sinks.kt:54:124
-	fmt.Println(rt.StrString(_t48))
+	fmt.Println(rt.StrString(_t44))
 //line override_nullable_t_null_sinks.kt:54:150
 	n.SetCur(rt.None[Named]())
 //line override_nullable_t_null_sinks.kt:54:170
@@ -1044,29 +1010,25 @@ func main() {
 //line override_nullable_t_null_sinks.kt:55:49
 	fmt.Println(rt.ToStringNull(l.Next().Value()))
 //line override_nullable_t_null_sinks.kt:55:87
-	_t49 := l.Xs
+	var _t45 []int
 //line override_nullable_t_null_sinks.kt:55:87
-	var _t50 []int
+	if 4 < len(l.Xs) {
 //line override_nullable_t_null_sinks.kt:55:87
-	if 4 < len(_t49) {
-//line override_nullable_t_null_sinks.kt:55:87
-		_t50 = _t49[4]
+		_t45 = l.Xs[4]
 	}
 //line override_nullable_t_null_sinks.kt:55:68
-	fmt.Println(l.Put(rt.OptNil(_t50)))
+	fmt.Println(l.Put(rt.OptNil(_t45)))
 //line override_nullable_t_null_sinks.kt:55:103
 	fmt.Println(rt.ToStringNull(l.Cur().Value()))
 //line override_nullable_t_null_sinks.kt:55:132
-	_t51 := l.Xs
+	var _t46 []int
 //line override_nullable_t_null_sinks.kt:55:132
-	var _t52 []int
+	if 8 < len(l.Xs) {
 //line override_nullable_t_null_sinks.kt:55:132
-	if 8 < len(_t51) {
-//line override_nullable_t_null_sinks.kt:55:132
-		_t52 = _t51[8]
+		_t46 = l.Xs[8]
 	}
 //line override_nullable_t_null_sinks.kt:55:121
-	l.SetCur(rt.OptNil(_t52))
+	l.SetCur(rt.OptNil(_t46))
 //line override_nullable_t_null_sinks.kt:55:146
 	fmt.Println(rt.ToStringNull(l.Cur().Value()))
 //line override_nullable_t_null_sinks.kt:55:162
@@ -1077,27 +1039,23 @@ func main() {
 //line override_nullable_t_null_sinks.kt:56:51
 	fmt.Println(rt.ToString(y.Cur().Value()))
 //line override_nullable_t_null_sinks.kt:56:80
-	_t53 := y.Xs
+	var _t47 any
 //line override_nullable_t_null_sinks.kt:56:80
-	var _t54 any
+	if 0 < len(y.Xs) {
 //line override_nullable_t_null_sinks.kt:56:80
-	if 0 < len(_t53) {
-//line override_nullable_t_null_sinks.kt:56:80
-		_t54 = _t53[0]
+		_t47 = y.Xs[0]
 	}
 //line override_nullable_t_null_sinks.kt:56:69
-	y.SetCur(rt.OptNil(_t54))
+	y.SetCur(rt.OptNil(_t47))
 //line override_nullable_t_null_sinks.kt:56:113
-	_t55 := y.Xs
+	var _t48 any
 //line override_nullable_t_null_sinks.kt:56:113
-	var _t56 any
+	if len(y.Xs) != 0 {
 //line override_nullable_t_null_sinks.kt:56:113
-	if len(_t55) != 0 {
-//line override_nullable_t_null_sinks.kt:56:113
-		_t56 = _t55[0]
+		_t48 = y.Xs[0]
 	}
 //line override_nullable_t_null_sinks.kt:56:94
-	fmt.Println(y.Put(rt.OptNil(_t56)))
+	fmt.Println(y.Put(rt.OptNil(_t48)))
 //line override_nullable_t_null_sinks.kt:56:130
 	fmt.Println(rt.ToString(NewAny2([]any{"s"}).Next().Value()))
 	ni := NewNI([]*int{nil, rt.Ptr(2)})
@@ -1106,52 +1064,48 @@ func main() {
 //line override_nullable_t_null_sinks.kt:57:55
 	fmt.Println(rt.StrInt(ni.Cur().Value()))
 //line override_nullable_t_null_sinks.kt:57:87
-	_t57 := ni.Xs
+	var _t49 *int
 //line override_nullable_t_null_sinks.kt:57:87
-	var _t58 *int
+	if 1 < len(ni.Xs) {
 //line override_nullable_t_null_sinks.kt:57:87
-	if 1 < len(_t57) {
-//line override_nullable_t_null_sinks.kt:57:87
-		_t58 = _t57[1]
+		_t49 = ni.Xs[1]
 	}
 //line override_nullable_t_null_sinks.kt:57:75
-	ni.SetCur(rt.OptNil(_t58))
+	ni.SetCur(rt.OptNil(_t49))
 //line override_nullable_t_null_sinks.kt:57:101
 	fmt.Println(rt.StrInt(ni.Cur().Value()))
 //line override_nullable_t_null_sinks.kt:57:139
-	_t59 := ni.Xs
+	var _t50 *int
 //line override_nullable_t_null_sinks.kt:57:139
-	var _t60 *int
+	if 7 < len(ni.Xs) {
 //line override_nullable_t_null_sinks.kt:57:139
-	if 7 < len(_t59) {
-//line override_nullable_t_null_sinks.kt:57:139
-		_t60 = _t59[7]
+		_t50 = ni.Xs[7]
 	}
 //line override_nullable_t_null_sinks.kt:57:118
-	fmt.Println(ni.Put(rt.OptNil(_t60)))
+	fmt.Println(ni.Put(rt.OptNil(_t50)))
 //line override_nullable_t_null_sinks.kt:57:155
 	fmt.Println(rt.StrInt(NewNI([]*int{}).Next().Value()))
 //line override_nullable_t_null_sinks.kt:57:188
 	fmt.Println(rt.StrInt(NewNI([]*int{rt.Ptr(5)}).Cur().Value()))
 	by := NewBy(a)
 //line override_nullable_t_null_sinks.kt:58:38
-	var _t61 *int
+	var _t51 *int
 //line override_nullable_t_null_sinks.kt:58:38
 	if len(e) != 0 {
 //line override_nullable_t_null_sinks.kt:58:38
-		_t61 = rt.Ptr(e[0])
+		_t51 = rt.Ptr(e[0])
 	}
 //line override_nullable_t_null_sinks.kt:58:21
-	fmt.Println(by.Put(rt.OptBox(_t61)))
+	fmt.Println(by.Put(rt.OptBox(_t51)))
 //line override_nullable_t_null_sinks.kt:58:66
-	var _t62 *int
+	var _t52 *int
 //line override_nullable_t_null_sinks.kt:58:66
 	if len(e) != 0 {
 //line override_nullable_t_null_sinks.kt:58:66
-		_t62 = rt.Ptr(e[len(e)-1])
+		_t52 = rt.Ptr(e[len(e)-1])
 	}
 //line override_nullable_t_null_sinks.kt:58:58
-	by.SetCur(rt.OptBox(_t62))
+	by.SetCur(rt.OptBox(_t52))
 //line override_nullable_t_null_sinks.kt:58:80
 	fmt.Println(rt.StrInt(by.Next().Ptr()))
 	f := func(p0 *int) string {
@@ -1159,14 +1113,14 @@ func main() {
 		return a.Put(rt.OptBox(p0))
 	}
 //line override_nullable_t_null_sinks.kt:59:51
-	var _t63 *int
+	var _t53 *int
 //line override_nullable_t_null_sinks.kt:59:51
 	if 2 < len(e) {
 //line override_nullable_t_null_sinks.kt:59:51
-		_t63 = rt.Ptr(e[2])
+		_t53 = rt.Ptr(e[2])
 	}
 //line override_nullable_t_null_sinks.kt:59:39
-	fmt.Println(f(_t63))
+	fmt.Println(f(_t53))
 //line override_nullable_t_null_sinks.kt:59:67
 	g := func() *int {
 //line override_nullable_t_null_sinks.kt:59:89

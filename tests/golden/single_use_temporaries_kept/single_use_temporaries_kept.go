@@ -277,6 +277,8 @@ func Failures(xs []int) {
 //line single_use_temporaries_kept.kt:138:1
 func Others() {
 	n := 100
+	// the local `n` of the body is another variable
+//line single_use_temporaries_kept.kt:140:13
 	n_1 := 5
 //line single_use_temporaries_kept.kt:140:5
 	fmt.Println(n_1 + n)

@@ -21,7 +21,7 @@ type Gate struct {
 //line try_defer_receiver.kt:7:11
 func NewGate(name string) *Gate {
 //line try_defer_receiver.kt:7:11
-	return &Gate{Name: name, Open: false, Uses: 0}
+	return &Gate{Name: name}
 }
 
 //line try_defer_receiver.kt:11:5
@@ -273,7 +273,7 @@ func Stopping() {
 
 //line try_defer_receiver.kt:153:1
 func Timed() bool {
-	t := rt.Ptr(time.Now())
+	t := time.Now()
 	seen := false
 	func() {
 //line try_defer_receiver.kt:156:5

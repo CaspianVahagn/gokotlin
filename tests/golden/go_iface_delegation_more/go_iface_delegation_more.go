@@ -619,11 +619,9 @@ type Var struct {
 //line go_iface_delegation_more.kt:60:10
 func NewVar(r io.Reader) *Var {
 //line go_iface_delegation_more.kt:60:10
-	v := &Var{}
+	v := &Var{R: r}
 //line go_iface_delegation_more.kt:60:1
 	v.reader_ = r
-//line go_iface_delegation_more.kt:60:11
-	v.R = r
 //line go_iface_delegation_more.kt:60:10
 	return v
 }
@@ -1010,11 +1008,9 @@ type mainObj1 struct {
 //line go_iface_delegation_more.kt:85:14
 func newMainObj1() *mainObj1 {
 //line go_iface_delegation_more.kt:85:14
-	m := &mainObj1{}
+	m := &mainObj1{K: 1}
 //line go_iface_delegation_more.kt:85:14
 	m.reader_ = strings.NewReader("anon")
-//line go_iface_delegation_more.kt:85:53
-	m.K = 1
 //line go_iface_delegation_more.kt:85:14
 	return m
 }

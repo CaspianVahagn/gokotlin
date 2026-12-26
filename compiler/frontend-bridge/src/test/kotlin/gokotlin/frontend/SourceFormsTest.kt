@@ -145,4 +145,50 @@ class SourceFormsTest {
         assertEquals(listOf("A.", "", "B."), SourceFormsCollector.kdocLines("/** A.\n *\n * B.\n */"))
         assertEquals(listOf("One line."), SourceFormsCollector.kdocLines("/** One line. */"))
     }
+
+    @Test
+    fun `comments of function bodies by statement`() {
+        // P-547: the lines count from 1
+        val text = """
+            // of the file
+            fun f(n: Int): Int { // f starts
+                // one
+                // two
+                val a = n + 1 // trailing
+                /*
+                 * block
+                 * text
+                 */
+                val b = listOf(1,
+                    // in an expression
+                    2)
+                when (a) {
+                    // branch
+                    1 -> println(1)
+                    else -> println(2) // last
+                }
+                return a + b.size
+                // end
+            }
+            class C {
+                // member
+                val x = 1
+                init {
+                    // init
+                    println(x)
+                }
+            }
+        """.trimIndent()
+        val r = analyze(text)
+        val comments = r.sourceForms.comments(r.userFiles.single().fileEntry.name)
+        val lines = text.lines()
+        assertEquals(
+            listOf(
+                "f starts" to "val a = n + 1 // trailing", "one" to "val a = n + 1 // trailing", "two" to "val a = n + 1 // trailing", "trailing" to "val a = n + 1 // trailing",
+                "block/text" to "val b = listOf(1,", "branch" to "1 -> println(1)", "last" to "else -> println(2) // last", "init" to "println(x)",
+            ),
+            comments.map { it.text.joinToString("/") to lines[it.target.first - 1].trim() },
+        )
+        assertEquals(setOf(1..20 /* with the comment above it */, 21..28), comments.map { it.owner }.toSet())
+    }
 }

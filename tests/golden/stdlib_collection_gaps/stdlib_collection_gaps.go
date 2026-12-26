@@ -28,7 +28,7 @@ func NewPerson(name string, age int) *Person {
 func main() {
 //line stdlib_collection_gaps.kt:4:1
 	defer rt.Uncaught()
-//line stdlib_collection_gaps.kt:6:5
+	// Array.contains and `in`
 	names := []string{"ada", "bob"}
 	fmt.Println(slices.Contains(names, "bob"))
 	fmt.Println(slices.Contains(names, "eve"))
@@ -37,6 +37,7 @@ func main() {
 	numbers := []int{3, 1, 2}
 	fmt.Println(slices.Contains(numbers, 2))
 	fmt.Println(slices.Contains(numbers, 5))
+	// StringBuilder(String)
 //line stdlib_collection_gaps.kt:16:5
 	sb := strutil.NewBuilder("ab")
 	sb.WriteString("c")
@@ -45,6 +46,7 @@ func main() {
 	empty := strutil.NewBuilder("")
 	empty.WriteString(strconv.Itoa(7))
 	fmt.Println(empty.String())
+	// maxOfOrNull
 //line stdlib_collection_gaps.kt:25:29
 	_t1 := []int{1, 3, 2}
 //line stdlib_collection_gaps.kt:25:29
@@ -197,13 +199,14 @@ func main() {
 	}
 //line stdlib_collection_gaps.kt:30:5
 	fmt.Println(_t19)
+	// sortedWith: compareBy and a Comparator; equal elements keep their order
 //line stdlib_collection_gaps.kt:33:44
 	_t20 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:33:55
 		return cmp.Compare(len(a), len(b))
 	})
 //line stdlib_collection_gaps.kt:33:44
-	result := append([]string{}, []string{"bb", "a", "ccc", "dd"}...)
+	result := []string{"bb", "a", "ccc", "dd"}
 //line stdlib_collection_gaps.kt:33:44
 	slices.SortStableFunc(result, _t20.Compare)
 //line stdlib_collection_gaps.kt:33:5
@@ -213,7 +216,7 @@ func main() {
 		return cmp.Compare(len(b), len(a))
 	})
 //line stdlib_collection_gaps.kt:34:44
-	result_1 := append([]string{}, []string{"bb", "a", "ccc", "dd"}...)
+	result_1 := []string{"bb", "a", "ccc", "dd"}
 //line stdlib_collection_gaps.kt:34:44
 	slices.SortStableFunc(result_1, _t21.Compare)
 //line stdlib_collection_gaps.kt:34:5
@@ -224,18 +227,16 @@ func main() {
 //line stdlib_collection_gaps.kt:35:49
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
-//line stdlib_collection_gaps.kt:35:49
-		_t1 := strutil.LastChar(a)
 //line stdlib_collection_gaps.kt:35:68
 		if len(b) == 0 {
 //line stdlib_collection_gaps.kt:35:68
 			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line stdlib_collection_gaps.kt:35:75
-		return int(_t1) - int(strutil.LastChar(b))
+		return int(strutil.LastChar(a)) - int(strutil.LastChar(b))
 	})
 //line stdlib_collection_gaps.kt:36:44
-	result_2 := append([]string{}, []string{"xb", "ya", "zc", "wa"}...)
+	result_2 := []string{"xb", "ya", "zc", "wa"}
 //line stdlib_collection_gaps.kt:36:44
 	slices.SortStableFunc(result_2, byLast.Compare)
 //line stdlib_collection_gaps.kt:36:5
@@ -245,7 +246,7 @@ func main() {
 		return cmp.Compare(a, b)
 	})
 //line stdlib_collection_gaps.kt:37:30
-	result_3 := append([]int{}, []int{}...)
+	result_3 := []int{}
 //line stdlib_collection_gaps.kt:37:30
 	slices.SortStableFunc(result_3, _t22.Compare)
 //line stdlib_collection_gaps.kt:37:5

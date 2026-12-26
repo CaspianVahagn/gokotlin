@@ -382,7 +382,7 @@ func main() {
 	fmt.Println(Sum(int64(1), 2, int64(3)))
 	fmt.Println(strconv.FormatBool(rt.Is[float32](Pick(true))) + strconv.FormatBool(rt.Is[int64](Pick(false))) + strconv.FormatBool(rt.Is[int16](PickWhen(0))) + strconv.FormatBool(rt.Is[int64](PickWhen(1))) + rt.ToString(PickWhen(2)) + strconv.FormatBool(rt.Is[int](PickWhen(3))))
 	fmt.Println(Nested(4) + ", " + Nested(5.0) + ", " + Nested(int8(6)) + ", " + Nested(ColorRed) + ", " + Nested(NewMeters(3)) + ", " + Kind(NewMeters(3)) + ", " + Kind(ColorRed))
-//line is_number_type.kt:127:5
+	// inferred `Comparable<*>?` elements: a constant keeps its type in the list (Q826, P-353)
 	values := []any{int8(1), int16(2), 3, int64(4), float32(5.5), 6.5, 'c', "s", true, uint(7), nil}
 	for _, v := range values {
 //line is_number_type.kt:128:23

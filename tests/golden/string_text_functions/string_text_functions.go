@@ -51,37 +51,35 @@ func main() {
 		up := strings.ToUpper(s)
 		fmt.Println(strconv.FormatBool(strutil.EqualIgnoreCase(s, up)) + " " + strconv.FormatBool(strutil.HasPrefixIgnoreCase(s, up)) + " " + strconv.FormatBool(strutil.HasSuffixIgnoreCase(s, up)) + " " + strconv.FormatBool(strutil.ContainsIgnoreCase(up, s)) + " " + strconv.Itoa(rt.CompareIgnoreCase(s, up)) + " " + strconv.FormatBool(strutil.EqualIgnoreCase(s, up)))
 		fmt.Println(strutil.ReplaceIgnoreCase(s, "\u00e9", "E") + "|" + strings.Replace(s, "t", "TT", 1) + "|" + strutil.CommonPrefix(s, up, true) + "|" + strutil.CommonSuffix(s, up, false))
-		_t1 := strings.Split(s, "t")
-//line string_text_functions.kt:16:38
-		_t2 := strutil.SplitWith(s, []string{"T"}, true, 0)
+		_t1 := strutil.SplitWith(s, []string{"T"}, true, 0)
 //line string_text_functions.kt:16:73
-		_t3 := strutil.SplitLimit(s, "\u00e9", 2)
+		_t2 := strutil.SplitLimit(s, "\u00e9", 2)
 //line string_text_functions.kt:16:105
 		text := s
 //line string_text_functions.kt:16:105
-		var _t4 string
+		var _t3 string
 //line string_text_functions.kt:16:105
 		if len(text) >= len("\u00c9")+len("\u00c9") && strings.HasPrefix(text, "\u00c9") && strings.HasSuffix(text, "\u00c9") {
 //line string_text_functions.kt:16:105
-			_t4 = text[len("\u00c9") : len(text)-len("\u00c9")]
+			_t3 = text[len("\u00c9") : len(text)-len("\u00c9")]
 		} else {
 //line string_text_functions.kt:16:105
-			_t4 = text
+			_t3 = text
 		}
 //line string_text_functions.kt:16:138
 		text_1 := s
 //line string_text_functions.kt:16:138
-		var _t5 string
+		var _t4 string
 //line string_text_functions.kt:16:138
 		if len(text_1) >= len("a")+len("c") && strings.HasPrefix(text_1, "a") && strings.HasSuffix(text_1, "c") {
 //line string_text_functions.kt:16:138
-			_t5 = text_1[len("a") : len(text_1)-len("c")]
+			_t4 = text_1[len("a") : len(text_1)-len("c")]
 		} else {
 //line string_text_functions.kt:16:138
-			_t5 = text_1
+			_t4 = text_1
 		}
 //line string_text_functions.kt:16:9
-		fmt.Println(rt.ToString(_t1) + " " + rt.ToString(_t2) + " " + rt.ToString(_t3) + " " + _t4 + " " + _t5)
+		fmt.Println(rt.ToString(strings.Split(s, "t")) + " " + rt.ToString(_t1) + " " + rt.ToString(_t2) + " " + _t3 + " " + _t4)
 	}
 	s := "Hello, World"
 	fmt.Println(strutil.HasPrefixIgnoreCase(s, "hELLO"))
@@ -118,9 +116,9 @@ func main() {
 	fmt.Println(strutil.ReplaceRange(s, 1, 3, "XY"))
 	fmt.Println(strutil.ReplaceRange(s, 1, Two()+1, "-"))
 	fmt.Println(strconv.Itoa(len(s)-1) + " " + strconv.Itoa(len("")-1))
-	_t6 := len("ab") - 1
+	_t5 := len("ab") - 1
 //line string_text_functions.kt:53:5
-	for i := 0; i <= _t6; i++ {
+	for i := 0; i <= _t5; i++ {
 //line string_text_functions.kt:53:29
 		fmt.Println(i)
 	}
@@ -129,92 +127,92 @@ func main() {
 //line string_text_functions.kt:54:15
 	index := strings.Index(text_2, "l")
 //line string_text_functions.kt:54:15
-	var _t7 string
+	var _t6 string
 //line string_text_functions.kt:54:15
 	if index < 0 {
 //line string_text_functions.kt:54:15
-		_t7 = s
+		_t6 = s
 	} else {
 //line string_text_functions.kt:54:15
-		_t7 = "X" + text_2[index:]
+		_t6 = "X" + text_2[index:]
 	}
 //line string_text_functions.kt:54:5
-	fmt.Println(_t7)
+	fmt.Println(_t6)
 	text_3 := s
 //line string_text_functions.kt:55:15
 	index_1 := strings.Index(text_3, "l")
 //line string_text_functions.kt:55:15
-	var _t8 string
+	var _t7 string
 //line string_text_functions.kt:55:15
 	if index_1 < 0 {
 //line string_text_functions.kt:55:15
-		_t8 = s
+		_t7 = s
 	} else {
 //line string_text_functions.kt:55:15
-		_t8 = text_3[0:index_1+len("l")] + "X"
+		_t7 = text_3[0:index_1+len("l")] + "X"
 	}
 //line string_text_functions.kt:55:5
-	fmt.Println(_t8)
+	fmt.Println(_t7)
 	text_4 := s
 //line string_text_functions.kt:56:15
 	index_2 := strings.LastIndex(text_4, string('l'))
 //line string_text_functions.kt:56:15
-	var _t9 string
+	var _t8 string
 //line string_text_functions.kt:56:15
 	if index_2 < 0 {
 //line string_text_functions.kt:56:15
-		_t9 = s
+		_t8 = s
 	} else {
 //line string_text_functions.kt:56:15
-		_t9 = "X" + text_4[index_2:]
+		_t8 = "X" + text_4[index_2:]
 	}
 //line string_text_functions.kt:56:5
-	fmt.Println(_t9)
+	fmt.Println(_t8)
 	text_5 := s
 //line string_text_functions.kt:57:15
 	index_3 := strings.LastIndex(text_5, string('l'))
 //line string_text_functions.kt:57:15
-	var _t10 string
+	var _t9 string
 //line string_text_functions.kt:57:15
 	if index_3 < 0 {
 //line string_text_functions.kt:57:15
-		_t10 = s
+		_t9 = s
 	} else {
 //line string_text_functions.kt:57:15
-		_t10 = text_5[0:index_3+1] + "X"
+		_t9 = text_5[0:index_3+1] + "X"
 	}
 //line string_text_functions.kt:57:5
-	fmt.Println(_t10)
+	fmt.Println(_t9)
 	text_6 := s
 //line string_text_functions.kt:58:15
 	index_4 := strings.Index(text_6, "z")
 //line string_text_functions.kt:58:15
-	var _t11 string
+	var _t10 string
 //line string_text_functions.kt:58:15
 	if index_4 < 0 {
 //line string_text_functions.kt:58:15
-		_t11 = s
+		_t10 = s
 	} else {
 //line string_text_functions.kt:58:15
-		_t11 = "X" + text_6[index_4:]
+		_t10 = "X" + text_6[index_4:]
 	}
 //line string_text_functions.kt:58:5
-	fmt.Println(_t11)
+	fmt.Println(_t10)
 	text_7 := s
 //line string_text_functions.kt:59:15
 	index_5 := strings.IndexRune(text_7, 'z')
 //line string_text_functions.kt:59:15
-	var _t12 string
+	var _t11 string
 //line string_text_functions.kt:59:15
 	if index_5 < 0 {
 //line string_text_functions.kt:59:15
-		_t12 = "none"
+		_t11 = "none"
 	} else {
 //line string_text_functions.kt:59:15
-		_t12 = text_7[0:index_5+1] + "X"
+		_t11 = text_7[0:index_5+1] + "X"
 	}
 //line string_text_functions.kt:59:5
-	fmt.Println(_t12)
+	fmt.Println(_t11)
 	fmt.Println(strutil.RegionMatches(s, 7, "world", 0, 5, false))
 	fmt.Println(strutil.RegionMatches(s, 7, "world", 0, 5, true))
 	fmt.Println(strutil.RegionMatches(s, -1, "world", 0, 5, false))
@@ -254,9 +252,9 @@ func main() {
 //line string_text_functions.kt:76:9
 			defer func() {
 //line string_text_functions.kt:76:9
-				if _t13 := recover(); _t13 != nil {
+				if _t12 := recover(); _t12 != nil {
 //line string_text_functions.kt:76:9
-					switch e := rt.ToThrowable(_t13).(type) {
+					switch e := rt.ToThrowable(_t12).(type) {
 					case rt.NumberFormatException:
 //line string_text_functions.kt:79:13
 						fmt.Println(rt.StrString(e.Message()))
@@ -266,7 +264,7 @@ func main() {
 						fmt.Println(rt.StrString(e.Message()))
 					default:
 //line string_text_functions.kt:76:9
-						panic(_t13)
+						panic(_t12)
 					}
 				}
 //line string_text_functions.kt:76:9

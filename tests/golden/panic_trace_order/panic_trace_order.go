@@ -96,7 +96,7 @@ func Show(e rt.Exception) {
 func main() {
 //line panic_trace_order.kt:23:1
 	defer rt.Uncaught()
-//line panic_trace_order.kt:25:5
+	// a Go runtime panic caught by a try: the panic site first, `main` once
 	func() {
 //line panic_trace_order.kt:25:5
 		defer func() {
@@ -117,6 +117,7 @@ func main() {
 		Pick([]int{1, 2}, 5)
 //line panic_trace_order.kt:25:5
 	}()
+	// a Kotlin throw in a helper inside a try: unchanged
 //line panic_trace_order.kt:31:5
 	func() {
 //line panic_trace_order.kt:31:5
@@ -138,6 +139,7 @@ func main() {
 		Helper(9)
 //line panic_trace_order.kt:31:5
 	}()
+	// another converted panic (a nil dereference is not reachable from Kotlin, it is a case of rt/throwable_test.go)
 //line panic_trace_order.kt:37:5
 	defer func() {
 //line panic_trace_order.kt:37:5

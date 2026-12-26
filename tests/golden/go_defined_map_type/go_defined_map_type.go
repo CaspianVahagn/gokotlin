@@ -60,9 +60,11 @@ func main() {
 	fmt.Println(rt.StrString(_t3))
 	missing := fsys["x.txt"]
 	fmt.Println(missing == nil)
+	// the methods of the Go type and a Go function that wants an fs.FS see what Kotlin wrote
 //line go_defined_map_type.kt:37:5
 	fmt.Println(string(rt.ValidUTF8(rt.Must(fsys.ReadFile("b/c.txt")))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(fs.ReadFile(fsys, "a.txt")))))
+	// walked by Go's range; the order of a map is unspecified, so the program sorts
 //line go_defined_map_type.kt:41:5
 	fmt.Println(Describe(fsys))
 	total := 0
@@ -77,6 +79,7 @@ func main() {
 	fmt.Println(len(fsys) == 0)
 	clear(fsys)
 	fmt.Println(len(fsys) == 0)
+	// url.Values has Go's own Get and Set: those keep their names, the map operations that are free come in addition
 //line go_defined_map_type.kt:56:5
 	q := make(url.Values)
 	q.Set("b", "2")
@@ -90,6 +93,7 @@ func main() {
 	fmt.Println(rt.ToString(rt.SortedOrdered(pairs)))
 	delete(q, "b")
 	fmt.Println(q.Encode())
+	// a defined slice type: index, size and range
 //line go_defined_map_type.kt:70:5
 	errs := scanner.ErrorList{}
 	pos := &token.Position{}

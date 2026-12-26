@@ -45,7 +45,7 @@ type Reader struct {
 //line local_shadows_parameter.kt:25:13
 func NewReader(pos int) *Reader {
 //line local_shadows_parameter.kt:25:13
-	return &Reader{pos: pos, Log: ""}
+	return &Reader{pos: pos}
 }
 
 //line local_shadows_parameter.kt:29:5

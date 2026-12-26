@@ -273,7 +273,7 @@ func Sha256Text(text string) string {
 
 // True for a regular file, following a symbolic link (`Files.isRegularFile`).
 func IsRegularFile(path string) bool {
-//line ../../../src/main/kotlin/NoopBuild.kt:125:33
+	// `statResult(path).getOrNull()?.mode()?.isRegular()` is not compiled yet: a nullable Go named value type (`FileMode?`) is unsupported (finding of P-251)
 	_t1 := rt.ResultOf(os.Stat(path))
 //line ../../../src/main/kotlin/NoopBuild.kt:125:33
 	var _t2 fs.FileInfo
@@ -418,7 +418,7 @@ func checkName(name string) {
 //line ../../../src/main/kotlin/NoopBuild.kt:173:5
 	for _, c := range name {
 //line ../../../src/main/kotlin/NoopBuild.kt:173:25
-		if int(c) >= 57344 {
+		if int(c) >= 0xE000 {
 //line ../../../src/main/kotlin/NoopBuild.kt:173:43
 			Doubt("a file name with a character from U+E000 up")
 		}
@@ -894,14 +894,12 @@ func ResolveTransitive(flag *bool, config *GoktYaml, env func(string) string) bo
 		return true
 	}
 //line ../../../src/main/kotlin/NoopBuild.kt:324:12
-	_t1 := config.BindTransitive
-//line ../../../src/main/kotlin/NoopBuild.kt:324:12
-	if _t1 == nil {
+	if config.BindTransitive == nil {
 //line ../../../src/main/kotlin/NoopBuild.kt:324:37
 		return true
 	}
-//line ../../../src/main/kotlin/NoopBuild.kt:324:12
-	return *_t1
+//line ../../../src/main/kotlin/NoopBuild.kt:324:19
+	return *config.BindTransitive
 }
 
 //line ../../../src/main/kotlin/NoopBuild.kt:326:1

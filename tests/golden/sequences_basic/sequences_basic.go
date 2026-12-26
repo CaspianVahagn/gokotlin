@@ -66,7 +66,7 @@ func Double(xs iter.Seq[int]) iter.Seq[int] {
 func main() {
 //line sequences_basic.kt:6:1
 	defer rt.Uncaught()
-//line sequences_basic.kt:8:5
+	// sources
 	fmt.Println(rt.ToString(rt.SeqToList(slices.Values([]int{1, 2, 3}))))
 	fmt.Println(rt.ToString(rt.SeqToList(func(_ func(int) bool) {})))
 	fmt.Println(rt.ToString(rt.SeqToList(slices.Values([]string{"b", "a"}))))
@@ -158,6 +158,7 @@ func main() {
 			}
 		}
 	})))
+	// lazy operators
 //line sequences_basic.kt:24:5
 	numbers := slices.Values([]int{1, 2, 3, 4, 5, 6, 7, 8})
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(numbers, func(it int) int {
@@ -315,7 +316,7 @@ func main() {
 //line sequences_basic.kt:46:51
 		return it - 2
 	}), 2))))
-//line sequences_basic.kt:49:5
+	// for loops over sequences
 	for x := range rt.SeqTake(numbers, 3) {
 //line sequences_basic.kt:49:32
 		fmt.Print(strconv.Itoa(x) + " ")

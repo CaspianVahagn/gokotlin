@@ -26,7 +26,7 @@ func main() {
 		return cmp.Compare(a, b)
 	})
 //line string_compareto_value_order.kt:10:37
-	result := append([]string{}, []string{emoji, bmp, "a"}...)
+	result := []string{emoji, bmp, "a"}
 //line string_compareto_value_order.kt:10:37
 	slices.SortStableFunc(result, _t1.Compare)
 //line string_compareto_value_order.kt:10:5

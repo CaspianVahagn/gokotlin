@@ -172,15 +172,18 @@ func main() {
 	c := NewCounter(0)
 	fmt.Println(c.TwiceAdd(1))
 	fmt.Println(c.TwiceAddThis(10))
+	// bound: the receiver is the object the reference was made on
 //line go_member_references.kt:49:5
 	add := c.Add
 	fmt.Println(add(5))
 	fmt.Println(c.Total)
+	// the receiver of a bound reference is evaluated once, when the reference is made
 //line go_member_references.kt:54:5
 	bumpNew := MakeCounter().Add
 	fmt.Println(bumpNew(1))
 	fmt.Println(bumpNew(1))
 	fmt.Println(Made)
+	// unbound: the receiver is the first argument
 //line go_member_references.kt:60:5
 	unbound := (*Counter).Add
 	other := NewCounter(1000)
@@ -189,6 +192,7 @@ func main() {
 	fmt.Println(c.Total)
 	describe := (*Counter).Describe
 	fmt.Println(describe(other))
+	// a reference where a function is expected
 //line go_member_references.kt:69:29
 	_t1 := []int{1, 2, 3}
 //line go_member_references.kt:69:29
@@ -202,12 +206,14 @@ func main() {
 	}
 //line go_member_references.kt:69:5
 	fmt.Println(rt.ToString(result))
+	// an interface member, bound and unbound
 //line go_member_references.kt:72:5
 	var shape Shape = NewSquare(3)
 	area := shape.Area
 	fmt.Println(area())
 	areaOf := Shape.Area
 	fmt.Println(areaOf(NewSquare(4)))
+	// a virtual member: the override of the subclass runs
 //line go_member_references.kt:79:5
 	var dog Animal = NewDog("rex")
 	fmt.Println(dog.Speaker()())

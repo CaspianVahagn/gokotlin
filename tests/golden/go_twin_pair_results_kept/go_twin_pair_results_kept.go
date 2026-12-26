@@ -20,7 +20,7 @@ type Runes struct {
 //line go_twin_pair_results_kept.kt:8:12
 func NewRunes(s string) *Runes {
 //line go_twin_pair_results_kept.kt:8:12
-	return &Runes{s: s, i: 0}
+	return &Runes{s: s}
 }
 
 //line go_twin_pair_results_kept.kt:10:14
@@ -219,7 +219,7 @@ func main() {
 	fmt.Println(rt.MakePair[rune, int](r.ReadRune_()).Second)
 	p := rt.MakePair[rune, int](r.ReadRune_())
 	fmt.Println(rt.EqualsRef(p, &rt.Pair[rune, int]{First: 'c', Second: 1}))
-//line go_twin_pair_results_kept.kt:71:5
+	// a function value of the twin: the adapter makes the pair that the function type has
 	next := func() *rt.Pair[rune, int] {
 //line go_twin_pair_results_kept.kt:71:39
 		return rt.MakePair[rune, int](r.ReadRune_())

@@ -25,6 +25,8 @@ func main() {
 //line decode_to_string_malformed.kt:10:1
 	defer rt.Uncaught()
 	s := rt.DecodeToString([]int8{-1, 65})
+	// `length` counts bytes (D7)
+//line decode_to_string_malformed.kt:12:5
 	fmt.Println(utf8.RuneCountInString(s))
 	fmt.Println(s == "\ufffdA")
 	fmt.Println(Show(rt.DecodeToString([]int8{-1, -1})))

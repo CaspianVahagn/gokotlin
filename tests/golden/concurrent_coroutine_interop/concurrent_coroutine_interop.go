@@ -19,7 +19,7 @@ func main() {
 	defer rt.Uncaught()
 //line concurrent_coroutine_interop.kt:9:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-//line concurrent_coroutine_interop.kt:11:5
+		// Kotlin track -> Go-native: a coroutine fills a Channel, a group of goroutines drains it as a plain Chan
 		squares := make(chan int, 3)
 		this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			for i := 1; i <= 5; i++ {
@@ -59,6 +59,7 @@ func main() {
 		}
 //line concurrent_coroutine_interop.kt:21:5
 		fmt.Println("sum of squares: " + strconv.FormatInt(total.Load(), 10))
+		// Go-native -> Kotlin track: a goroutine feeds a raw Chan, a coroutine receives from it as a Channel
 //line concurrent_coroutine_interop.kt:24:5
 		words := make(chan string)
 		go func() {
@@ -83,15 +84,12 @@ func main() {
 		}
 //line concurrent_coroutine_interop.kt:32:5
 		fmt.Println(strings.Join(seen, " "))
+		// a deadline of the Go-native track stops a wait in the Kotlin track
 //line concurrent_coroutine_interop.kt:35:38
 		_t2 := context.Background()
 //line concurrent_coroutine_interop.kt:35:5
 		ctx_, cancel := context.WithTimeout(_t2, time.Millisecond*20)
-		defer func() {
-//line concurrent_coroutine_interop.kt:36:13
-			cancel()
-//line concurrent_coroutine_interop.kt:36:11
-		}()
+		defer cancel()
 		never := make(chan int)
 		select {
 		case it := <-never:

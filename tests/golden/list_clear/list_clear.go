@@ -132,31 +132,26 @@ func main() {
 	fmt.Println(rt.ToString(nullable))
 //line list_clear.kt:59:5
 	h := NewHolder()
-	_t1 := NewItem("p")
-//line list_clear.kt:60:13
-	*h.Items = append(*h.Items, _t1)
-	_t2 := h.Numbers
+	*h.Items = append(*h.Items, NewItem("p"))
+	_t1 := h.Numbers
 //line list_clear.kt:61:15
-	*_t2 = append(*_t2, 1)
+	*_t1 = append(*_t1, 1)
 	drop(h.Items)
-	_t3 := h.Numbers
+	_t2 := h.Numbers
 //line list_clear.kt:63:15
-	*_t3 = (*_t3)[:0]
+	*_t2 = (*_t2)[:0]
 	fmt.Println(rt.ToString(h.Items) + " " + rt.ToString(h.Numbers))
 //line list_clear.kt:66:5
 	box := NewBox(h)
-	_t4 := NewItem("q")
-//line list_clear.kt:67:22
-	*box.Holder.Items = append(*box.Holder.Items, _t4)
+	*box.Holder.Items = append(*box.Holder.Items, NewItem("q"))
 	*box.Holder.Items = slices.Delete(*box.Holder.Items, 0, len(*box.Holder.Items))
 	fmt.Println(len(*h.Items))
-//line list_clear.kt:72:17
-	_t5 := NewItem("r")
+	// the receiver is evaluated once
 //line list_clear.kt:72:13
-	*h.Items = append(*h.Items, _t5)
-	_t6 := held(h)
+	*h.Items = append(*h.Items, NewItem("r"))
+	_t3 := held(h)
 //line list_clear.kt:73:13
-	*_t6 = slices.Delete(*_t6, 0, len(*_t6))
+	*_t3 = slices.Delete(*_t3, 0, len(*_t3))
 	fmt.Println(strconv.Itoa(made) + " " + strconv.Itoa(len(*h.Items)))
 //line list_clear.kt:76:5
 	empty(strings)

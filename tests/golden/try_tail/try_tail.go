@@ -179,7 +179,7 @@ type Counter struct {
 //line try_tail.kt:65:1
 func NewCounter() *Counter {
 //line try_tail.kt:65:1
-	return &Counter{Locked: false, N: 0}
+	return &Counter{}
 }
 
 //line try_tail.kt:69:5

@@ -11,7 +11,7 @@ import (
 )
 
 //line float_text_small.kt:2:7
-const TINY = -4.9e-324
+const TINY float64 = -4.9e-324
 
 //line float_text_small.kt:3:1
 func Id(d float64) float64 {
@@ -26,7 +26,7 @@ func main() {
 	More()
 	fmt.Println("4.9E-324")
 	fmt.Println(rt.FormatDouble(-4.9e-324))
-	fmt.Println("-4.9E-324")
+	fmt.Println(rt.FormatDouble(TINY))
 	fmt.Println(rt.FormatDouble(Id(-4.9e-324)))
 	x := -4.9e-324
 	fmt.Println(rt.FormatDouble(x))

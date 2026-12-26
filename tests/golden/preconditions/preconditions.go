@@ -93,11 +93,11 @@ func main() {
 //line preconditions.kt:24:5
 	}()
 //line preconditions.kt:29:5
-	present := rt.Ptr("here")
+	present := "here"
 	var absent *string = nil
 //line preconditions.kt:30:5
 	_ = absent
-	fmt.Println(*present)
+	fmt.Println(present)
 	func() {
 //line preconditions.kt:32:5
 		defer func() {
@@ -182,7 +182,7 @@ func main() {
 //line preconditions.kt:48:5
 	}()
 //line preconditions.kt:53:5
-	fmt.Println(*present)
+	fmt.Println(present)
 	func() {
 //line preconditions.kt:54:5
 		defer func() {

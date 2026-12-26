@@ -198,7 +198,7 @@ type plain struct {
 //line nullable_object.kt:8:1
 func newPlain() *plain {
 //line nullable_object.kt:8:1
-	return &plain{N: 0}
+	return &plain{}
 }
 
 //line nullable_object.kt:8:27
@@ -468,43 +468,39 @@ loop3:
 	}
 //line nullable_object.kt:27:64
 	fmt.Println(rt.StrString(_t24))
-//line nullable_object.kt:27:98
-	_t25 := h.Plain
 //line nullable_object.kt:27:105
-	var _t26 *int
+	var _t25 *int
 //line nullable_object.kt:27:105
-	if _t25 != nil {
+	if h.Plain != nil {
 //line nullable_object.kt:27:105
-		_t26 = rt.Ptr(_t25.Bump())
+		_t25 = rt.Ptr(h.Plain.Bump())
 	}
 //line nullable_object.kt:27:88
-	fmt.Println(rt.StrInt(_t26))
+	fmt.Println(rt.StrInt(_t25))
 	h2 := NewHolder(Dot(), Plain)
-//line nullable_object.kt:28:45
-	_t27 := h2.Plain
 //line nullable_object.kt:28:52
-	var _t28 *int
+	var _t26 *int
 //line nullable_object.kt:28:52
-	if _t27 != nil {
+	if h2.Plain != nil {
 //line nullable_object.kt:28:52
-		_t28 = rt.Ptr(_t27.Bump())
+		_t26 = rt.Ptr(h2.Plain.Bump())
 	}
 //line nullable_object.kt:28:34
-	fmt.Println(rt.StrInt(_t28))
+	fmt.Println(rt.StrInt(_t26))
 //line nullable_object.kt:28:61
 	fmt.Println(Plain.N)
 	var t Tag = Red
 //line nullable_object.kt:29:24
 	r, _ := t.(*red)
 //line nullable_object.kt:29:54
-	var _t29 *string
+	var _t27 *string
 //line nullable_object.kt:29:54
 	if r != nil {
 //line nullable_object.kt:29:54
-		_t29 = rt.Ptr(r.Tag())
+		_t27 = rt.Ptr(r.Tag())
 	}
 //line nullable_object.kt:29:43
-	fmt.Println(rt.StrString(_t29))
+	fmt.Println(rt.StrString(_t27))
 //line nullable_object.kt:29:62
 	var a any = nil
 //line nullable_object.kt:29:82
@@ -513,27 +509,27 @@ loop3:
 	rn := rt.AsOrNilCast[*red](a, "Red")
 //line nullable_object.kt:29:128
 	fmt.Println(rn == nil)
-	_t30 := Opt(Dot(), true).Value()
+	_t28 := Opt(Dot(), true).Value()
 //line nullable_object.kt:30:29
-	var _t31 *string
+	var _t29 *string
 //line nullable_object.kt:30:29
-	if _t30 != nil {
+	if _t28 != nil {
 //line nullable_object.kt:30:29
-		_t31 = rt.Ptr(_t30.Name())
+		_t29 = rt.Ptr(_t28.Name())
 	}
 //line nullable_object.kt:30:5
-	fmt.Println(rt.StrString(_t31))
+	fmt.Println(rt.StrString(_t29))
 //line nullable_object.kt:30:46
-	_t32 := Opt(Dot(), false).Value()
+	_t30 := Opt(Dot(), false).Value()
 //line nullable_object.kt:30:63
-	var _t33 *string
+	var _t31 *string
 //line nullable_object.kt:30:63
-	if _t32 != nil {
+	if _t30 != nil {
 //line nullable_object.kt:30:63
-		_t33 = rt.Ptr(_t32.Name())
+		_t31 = rt.Ptr(_t30.Name())
 	}
 //line nullable_object.kt:30:38
-	fmt.Println(rt.StrString(_t33))
+	fmt.Println(rt.StrString(_t31))
 	xs := []*dot{Dot(), nil}
 //line nullable_object.kt:31:45
 	fmt.Println(len(xs))
@@ -569,26 +565,26 @@ loop3:
 //line nullable_object.kt:32:48
 	var s Shape = rt.IfaceOrNil[Shape](maybe)
 //line nullable_object.kt:32:82
-	var _t34 *string
+	var _t32 *string
 //line nullable_object.kt:32:82
 	if s != nil {
 //line nullable_object.kt:32:82
-		_t34 = rt.Ptr(s.Name())
+		_t32 = rt.Ptr(s.Name())
 	}
 //line nullable_object.kt:32:71
-	fmt.Println(rt.StrString(_t34))
+	fmt.Println(rt.StrString(_t32))
 	m := map[string]*dot{"a": Dot(), "b": nil}
 //line nullable_object.kt:33:67
-	_t35 := m["a"]
+	_t33 := m["a"]
 //line nullable_object.kt:33:75
-	var _t36 *int
+	var _t34 *int
 //line nullable_object.kt:33:75
-	if _t35 != nil {
+	if _t33 != nil {
 //line nullable_object.kt:33:75
-		_t36 = rt.Ptr(_t35.Size)
+		_t34 = rt.Ptr(_t33.Size)
 	}
 //line nullable_object.kt:33:59
-	fmt.Println(rt.StrInt(_t36))
+	fmt.Println(rt.StrInt(_t34))
 //line nullable_object.kt:33:82
 	fmt.Println(m["c"] == nil)
 	var any_ any = rt.IfaceOrNil[any](maybe)

@@ -288,11 +288,9 @@ func main() {
 		fmt.Println(p.String() + "=" + v)
 	}
 //line map_data_class_keys.kt:27:23
-	_t3 := rt.Keys(grid)
+	result_1 := make([]*Point, 0, len(grid))
 //line map_data_class_keys.kt:27:23
-	result_1 := make([]*Point, 0, len(_t3))
-//line map_data_class_keys.kt:27:23
-	for element := range _t3 {
+	for element := range grid {
 //line map_data_class_keys.kt:27:23
 		element := element.AsValue()
 //line map_data_class_keys.kt:27:23
@@ -345,9 +343,7 @@ func main() {
 //line map_data_class_keys.kt:34:18
 		key := key.AsValue()
 //line map_data_class_keys.kt:34:18
-		_t4 := rt.Entry[*Point, string]{Key: key, Value: value}
-//line map_data_class_keys.kt:34:18
-		if _t4.Key.X > 1 {
+		if key.X > 1 {
 //line map_data_class_keys.kt:34:18
 			result_3[key.AsKey()] = value
 		}
@@ -358,37 +354,37 @@ func main() {
 	fmt.Println(maps.Equal(map[PointKey]int{NewPoint(1, 1).AsKey(): 1}, map[PointKey]int{NewPoint(1, 2).AsKey(): 1}))
 //line map_data_class_keys.kt:38:5
 	seen := map[PointKey]struct{}{}
-	_t5 := NewPoint(1, 1)
+	_t3 := NewPoint(1, 1)
 //line map_data_class_keys.kt:39:18
-	_t6 := !rt.HasKey(seen, _t5.AsKey())
+	_t4 := !rt.HasKey(seen, _t3.AsKey())
 //line map_data_class_keys.kt:39:18
-	seen[_t5.AsKey()] = struct{}{}
+	seen[_t3.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:39:5
-	fmt.Println(_t6)
-	_t7 := NewPoint(1, 1)
+	fmt.Println(_t4)
+	_t5 := NewPoint(1, 1)
 //line map_data_class_keys.kt:40:18
-	_t8 := !rt.HasKey(seen, _t7.AsKey())
+	_t6 := !rt.HasKey(seen, _t5.AsKey())
 //line map_data_class_keys.kt:40:18
-	seen[_t7.AsKey()] = struct{}{}
+	seen[_t5.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:40:5
-	fmt.Println(_t8)
-	_t9 := NewPoint(2, 2)
+	fmt.Println(_t6)
+	_t7 := NewPoint(2, 2)
 //line map_data_class_keys.kt:41:18
-	_t10 := !rt.HasKey(seen, _t9.AsKey())
+	_t8 := !rt.HasKey(seen, _t7.AsKey())
 //line map_data_class_keys.kt:41:18
-	seen[_t9.AsKey()] = struct{}{}
+	seen[_t7.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:41:5
-	fmt.Println(_t10)
+	fmt.Println(_t8)
 	fmt.Println(rt.HasKey(seen, NewPoint(2, 2).AsKey()))
 	fmt.Println(rt.HasKey(seen, NewPoint(3, 3).AsKey()))
 	fmt.Println(len(seen))
-	_t11 := NewPoint(1, 1)
+	_t9 := NewPoint(1, 1)
 //line map_data_class_keys.kt:45:18
-	_, _t12 := seen[_t11.AsKey()]
+	_, _t10 := seen[_t9.AsKey()]
 //line map_data_class_keys.kt:45:18
-	delete(seen, _t11.AsKey())
+	delete(seen, _t9.AsKey())
 //line map_data_class_keys.kt:45:5
-	fmt.Println(_t12)
+	fmt.Println(_t10)
 	result_4 := make([]*Point, 0, len(seen))
 //line map_data_class_keys.kt:46:18
 	for element := range seen {
@@ -442,33 +438,33 @@ func main() {
 	}
 //line map_data_class_keys.kt:59:5
 	fmt.Println(len(byPoint))
-	_t13 := byPoint[NewPoint(0, 0).AsKey()]
+	_t11 := byPoint[NewPoint(0, 0).AsKey()]
 //line map_data_class_keys.kt:60:35
-	var _t14 *int
+	var _t12 *int
 //line map_data_class_keys.kt:60:35
-	if _t13 != nil {
+	if _t11 != nil {
 //line map_data_class_keys.kt:60:35
-		_t14 = rt.Ptr(len(_t13))
+		_t12 = rt.Ptr(len(_t11))
 	}
 //line map_data_class_keys.kt:60:5
-	fmt.Println(rt.StrInt(_t14))
-	_t15 := byPoint[NewPoint(1, 0).AsKey()]
+	fmt.Println(rt.StrInt(_t12))
+	_t13 := byPoint[NewPoint(1, 0).AsKey()]
 //line map_data_class_keys.kt:61:35
-	var _t16 []string
+	var _t14 []string
 //line map_data_class_keys.kt:61:35
-	if _t15 != nil {
+	if _t13 != nil {
 //line map_data_class_keys.kt:61:35
-		result_7 := make([]string, 0, len(_t15))
+		result_7 := make([]string, 0, len(_t13))
 //line map_data_class_keys.kt:61:35
-		for _, it := range _t15 {
+		for _, it := range _t13 {
 //line map_data_class_keys.kt:61:35
 			result_7 = append(result_7, it.Tag)
 		}
 //line map_data_class_keys.kt:61:35
-		_t16 = result_7
+		_t14 = result_7
 	}
 //line map_data_class_keys.kt:61:5
-	fmt.Println(rt.ToStringNull(_t16))
+	fmt.Println(rt.ToStringNull(_t14))
 	byCell := map[CellKey]*Cell{}
 //line map_data_class_keys.kt:62:24
 	for _, it := range cells {
@@ -536,6 +532,7 @@ func main() {
 	fmt.Println(rt.StrInt(rt.Lookup(owners, a)))
 	fmt.Println(rt.StrInt(rt.Lookup(owners, b)))
 	fmt.Println(rt.HasKey(owners, NewNode("a")))
+	// a Pair or Triple of comparable components is a key as well (rt.PairKey / rt.TripleKey)
 //line map_data_class_keys.kt:82:5
 	cells2 := map[rt.PairKey[int, int]]rune{
 		rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 0}): 'a',
@@ -570,13 +567,13 @@ func main() {
 		return 0
 	})
 //line map_data_class_keys.kt:90:35
-	_t17 := result_13
+	_t15 := result_13
 //line map_data_class_keys.kt:90:5
-	for _, _t18 := range _t17 {
+	for _, _t16 := range _t15 {
 //line map_data_class_keys.kt:90:11
-		p := _t18.Key
+		p := _t16.Key
 //line map_data_class_keys.kt:90:14
-		c := _t18.Value
+		c := _t16.Value
 //line map_data_class_keys.kt:90:83
 		fmt.Println(strconv.Itoa(p.First) + "," + strconv.Itoa(p.Second) + "=" + string(c))
 	}
@@ -598,11 +595,9 @@ func main() {
 //line map_data_class_keys.kt:95:5
 	fmt.Println(len(triples))
 	fmt.Println(rt.HasKey(triples, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true})))
-	_t19 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
-//line map_data_class_keys.kt:97:44
 	result_14 := map[rt.PairKey[int, int]]struct{}{}
 //line map_data_class_keys.kt:97:44
-	for _, element := range _t19 {
+	for _, element := range []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}} {
 //line map_data_class_keys.kt:97:44
 		result_14[rt.KeyOfPair(element)] = struct{}{}
 	}

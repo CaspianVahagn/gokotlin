@@ -40,7 +40,7 @@ func main() {
 	fmt.Println(strconv.FormatBool(rt.Equals(t, u)) + " " + strconv.FormatBool(rt.HashCode(t) == rt.HashCode(u)) + " " + strconv.FormatBool(rt.Equals(t, &rt.Triple[int, int64, string]{First: 1, Second: 2, Third: "c"})))
 	var tr any = &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, tr))
-//line pair_equals_widened.kt:23:5
+	// the same rule outside a tuple: an `Int?` equals an `Any` that holds the same Int
 	a := rt.Ptr(5)
 	var b any = 5
 	var c any = nil

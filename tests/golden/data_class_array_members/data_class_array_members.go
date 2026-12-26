@@ -223,8 +223,8 @@ func main() {
 	a := NewArrays([]bool{true, false}, []rune{'a', 'b'}, []int16{1, -2}, []int{3, -4}, []int64{5, -6}, []float32{1.0, -2.5}, []float64{3.0, 0.5}, []string{"x", "y"})
 //line data_class_array_members.kt:28:5
 	fmt.Println(a.String())
-//line data_class_array_members.kt:30:5
-	fmt.Println(a.HashCode() & 65535)
+	// Int is Go's int: a hash that overflows 32 bits on the JVM agrees in its low bits
+	fmt.Println(a.HashCode() & 0xffff)
 	fmt.Println(rt.EqualsRef(a, a.Copy(a.Bools, a.Chars, a.Shorts, a.Ints, a.Longs, a.Floats, a.Doubles, a.Words)))
 	fmt.Println(rt.EqualsRef(a, a.Copy(a.Bools, a.Chars, a.Shorts, []int{3, -4}, a.Longs, a.Floats, a.Doubles, a.Words)))
 //line data_class_array_members.kt:34:5

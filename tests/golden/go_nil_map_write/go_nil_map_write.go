@@ -25,7 +25,7 @@ type Holder struct {
 //line go_nil_map_write.kt:7:13
 func NewHolder(view map[string]string) *Holder {
 //line go_nil_map_write.kt:7:13
-	return &Holder{View: view, Other: nil}
+	return &Holder{View: view}
 }
 
 //line go_nil_map_write.kt:11:1
@@ -58,16 +58,14 @@ func Add(m map[string]string) {
 //line go_nil_map_write.kt:25:1
 func Look(m map[string]string, write bool) {
 	q := rt.OrEmptyMap(m)
-	_t1 := q == nil
-//line go_nil_map_write.kt:27:38
-	var _t2 *int
+	var _t1 *int
 //line go_nil_map_write.kt:27:38
 	if q != nil {
 //line go_nil_map_write.kt:27:38
-		_t2 = rt.Ptr(len(q))
+		_t1 = rt.Ptr(len(q))
 	}
 //line go_nil_map_write.kt:27:5
-	fmt.Println("look: " + strconv.FormatBool(_t1) + " " + rt.StrInt(_t2))
+	fmt.Println("look: " + strconv.FormatBool(q == nil) + " " + rt.StrInt(_t1))
 	if write {
 //line go_nil_map_write.kt:28:16
 		m["a"] = "x"
@@ -150,20 +148,18 @@ func main() {
 //line go_nil_map_write.kt:46:28
 		Add(it.Headers)
 	})
-//line go_nil_map_write.kt:49:5
+	// reads before the write: the nil map is empty, not null
 	Attempt("alias", func(it *pem.Block) {
 		m := it.Headers
 		q := rt.OrEmptyMap(m)
-		_t1 := q == nil
-//line go_nil_map_write.kt:52:36
-		var _t2 *int
+		var _t1 *int
 //line go_nil_map_write.kt:52:36
 		if q != nil {
 //line go_nil_map_write.kt:52:36
-			_t2 = rt.Ptr(len(q))
+			_t1 = rt.Ptr(len(q))
 		}
 //line go_nil_map_write.kt:52:9
-		fmt.Println(strconv.FormatBool(_t1) + " " + rt.StrInt(_t2) + " " + strconv.FormatBool(IsNull(rt.OrEmptyMap(m))) + " " + rt.StrString(rt.Lookup(m, "a")) + " " + strconv.Itoa(len(m)))
+		fmt.Println(strconv.FormatBool(q == nil) + " " + rt.StrInt(_t1) + " " + strconv.FormatBool(IsNull(rt.OrEmptyMap(m))) + " " + rt.StrString(rt.Lookup(m, "a")) + " " + strconv.Itoa(len(m)))
 		m["a"] = "x"
 	})
 	Attempt("function", func(it *pem.Block) {
@@ -177,34 +173,30 @@ func main() {
 		fmt.Println(len(_t1))
 //line go_nil_map_write.kt:57:9
 		q := _t1
-		_t2 := q == nil
-//line go_nil_map_write.kt:58:36
-		var _t3 *int
+		var _t2 *int
 //line go_nil_map_write.kt:58:36
 		if q != nil {
 //line go_nil_map_write.kt:58:36
-			_t3 = rt.Ptr(len(q))
+			_t2 = rt.Ptr(len(q))
 		}
 //line go_nil_map_write.kt:58:9
-		fmt.Println(strconv.FormatBool(_t2) + " " + rt.StrInt(_t3))
-		_t4 := it.Headers
+		fmt.Println(strconv.FormatBool(q == nil) + " " + rt.StrInt(_t2))
+		_t3 := it.Headers
 //line go_nil_map_write.kt:59:66
-		if len(_t4) > 0 {
+		if len(_t3) > 0 {
 //line go_nil_map_write.kt:59:78
-			_t4["b"] = "y"
+			_t3["b"] = "y"
 		}
 //line go_nil_map_write.kt:59:9
-		r := rt.OrEmptyMap(_t4)
-		_t5 := r == nil
-//line go_nil_map_write.kt:60:36
-		var _t6 *int
+		r := rt.OrEmptyMap(_t3)
+		var _t4 *int
 //line go_nil_map_write.kt:60:36
 		if r != nil {
 //line go_nil_map_write.kt:60:36
-			_t6 = rt.Ptr(len(r))
+			_t4 = rt.Ptr(len(r))
 		}
 //line go_nil_map_write.kt:60:9
-		fmt.Println(strconv.FormatBool(_t5) + " " + rt.StrInt(_t6))
+		fmt.Println(strconv.FormatBool(r == nil) + " " + rt.StrInt(_t4))
 	})
 	Attempt("branches", func(it *pem.Block) {
 		m := it.Headers
@@ -230,34 +222,26 @@ func main() {
 		m := it.Headers
 		h := NewHolder(rt.OrEmptyMap(m))
 		h.Other = rt.OrEmptyMap(m)
-		_t1 := h.View == nil
-//line go_nil_map_write.kt:76:38
-		_t2 := h.Other == nil
-//line go_nil_map_write.kt:76:59
-		_t3 := h.View
+		var _t1 *int
 //line go_nil_map_write.kt:76:65
-		var _t4 *int
+		if h.View != nil {
 //line go_nil_map_write.kt:76:65
-		if _t3 != nil {
-//line go_nil_map_write.kt:76:65
-			_t4 = rt.Ptr(len(_t3))
+			_t1 = rt.Ptr(len(h.View))
 		}
 //line go_nil_map_write.kt:76:9
-		fmt.Println(strconv.FormatBool(_t1) + " " + strconv.FormatBool(_t2) + " " + rt.StrInt(_t4))
+		fmt.Println(strconv.FormatBool(h.View == nil) + " " + strconv.FormatBool(h.Other == nil) + " " + rt.StrInt(_t1))
 		m["a"] = "x"
 	})
 	Attempt("result", func(it *pem.Block) {
 		v := View(it.Headers, false)
-		_t1 := v == nil
-//line go_nil_map_write.kt:81:36
-		var _t2 *int
+		var _t1 *int
 //line go_nil_map_write.kt:81:36
 		if v != nil {
 //line go_nil_map_write.kt:81:36
-			_t2 = rt.Ptr(len(v))
+			_t1 = rt.Ptr(len(v))
 		}
 //line go_nil_map_write.kt:81:9
-		fmt.Println(strconv.FormatBool(_t1) + " " + rt.StrInt(_t2))
+		fmt.Println(strconv.FormatBool(v == nil) + " " + rt.StrInt(_t1))
 		View(it.Headers, true)
 	})
 	Attempt("elvis, let", func(it *pem.Block) {
@@ -288,66 +272,62 @@ func main() {
 		v := rt.Ptr(_t1["a"])
 		fmt.Println(rt.StrString(v))
 	})
+	// reads of the nil map work, also where it becomes nullable
 //line go_nil_map_write.kt:97:5
 	b := &pem.Block{}
 	n := rt.OrEmptyMap(b.Headers)
-	_t1 := n == nil
-//line go_nil_map_write.kt:99:32
-	var _t2 *int
+	var _t1 *int
 //line go_nil_map_write.kt:99:32
 	if n != nil {
 //line go_nil_map_write.kt:99:32
-		_t2 = rt.Ptr(len(n))
+		_t1 = rt.Ptr(len(n))
 	}
 //line go_nil_map_write.kt:99:5
-	fmt.Println(strconv.FormatBool(_t1) + " " + rt.StrInt(_t2) + " " + strconv.FormatBool(IsNull(rt.OrEmptyMap(b.Headers))) + " " + rt.StrString(rt.Lookup(b.Headers, "a")))
+	fmt.Println(strconv.FormatBool(n == nil) + " " + rt.StrInt(_t1) + " " + strconv.FormatBool(IsNull(rt.OrEmptyMap(b.Headers))) + " " + rt.StrString(rt.Lookup(b.Headers, "a")))
 	kotlinMap := map[string]string{}
 	Look(kotlinMap, true)
-	_t3 := View(kotlinMap, false)
+	_t2 := View(kotlinMap, false)
 //line go_nil_map_write.kt:102:37
-	var _t4 *int
+	var _t3 *int
 //line go_nil_map_write.kt:102:37
-	if _t3 != nil {
+	if _t2 != nil {
 //line go_nil_map_write.kt:102:37
-		_t4 = rt.Ptr(len(_t3))
+		_t3 = rt.Ptr(len(_t2))
 	}
 //line go_nil_map_write.kt:102:5
-	fmt.Println(rt.StrInt(_t4))
+	fmt.Println(rt.StrInt(_t3))
+	// a map that is there: the entry reaches Go
 //line go_nil_map_write.kt:105:7
 	b.Headers = map[string]string{"k": "v"}
-	_t5 := b.Headers
+	_t4 := b.Headers
 //line go_nil_map_write.kt:106:23
-	if _, ok := _t5["a"]; !ok {
+	if _, ok := _t4["a"]; !ok {
 //line go_nil_map_write.kt:106:23
-		_t5["a"] = "x"
+		_t4["a"] = "x"
 	}
 //line go_nil_map_write.kt:106:5
-	r := _t5["a"]
-	_t6 := b.Headers
+	r := _t4["a"]
+	_t5 := b.Headers
 //line go_nil_map_write.kt:107:23
-	if _, ok := _t6["a"]; !ok {
+	if _, ok := _t5["a"]; !ok {
 //line go_nil_map_write.kt:107:23
-		_t6["a"] = "y"
+		_t5["a"] = "y"
 	}
 //line go_nil_map_write.kt:107:5
-	s := _t6["a"]
-	_t7 := b.Headers
+	s := _t5["a"]
+	_t6 := b.Headers
 //line go_nil_map_write.kt:108:31
-	_t7["b"] = "z"
+	_t6["b"] = "z"
 //line go_nil_map_write.kt:108:5
-	m := rt.OrEmptyMap(_t7)
+	m := rt.OrEmptyMap(_t6)
 	alias := m
 	Look(b.Headers, true)
-	_t8 := len(b.Headers)
-//line go_nil_map_write.kt:111:42
-	_t9 := len(m)
-//line go_nil_map_write.kt:111:57
-	var _t10 *int
+	var _t7 *int
 //line go_nil_map_write.kt:111:57
 	if alias != nil {
 //line go_nil_map_write.kt:111:57
-		_t10 = rt.Ptr(len(alias))
+		_t7 = rt.Ptr(len(alias))
 	}
 //line go_nil_map_write.kt:111:5
-	fmt.Println(r + " " + s + " " + strconv.Itoa(_t8) + " " + strconv.Itoa(_t9) + " " + rt.StrInt(_t10))
+	fmt.Println(r + " " + s + " " + strconv.Itoa(len(b.Headers)) + " " + strconv.Itoa(len(m)) + " " + rt.StrInt(_t7))
 }

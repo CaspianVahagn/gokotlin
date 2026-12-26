@@ -31,7 +31,7 @@ func ErrOf(path string) any {
 func main() {
 //line print_nullable_go_struct.kt:17:1
 	defer rt.Uncaught()
-//line print_nullable_go_struct.kt:19:5
+	// a nullable static type: null, then the value
 	var p *fs.PathError = nil
 	fmt.Println(rt.StrPtr(p))
 	missing := rt.AsStruct[fs.PathError](ErrOf("/nonexistent/x.txt"), "go.io.fs.PathError")
@@ -45,10 +45,12 @@ func main() {
 	}
 //line print_nullable_go_struct.kt:24:5
 	fmt.Println(rt.StrString(_t1))
+	// the non-null static type of the same value
 //line print_nullable_go_struct.kt:27:5
 	r := missing
 	fmt.Println(r)
 	fmt.Println(r.Op)
+	// a nullable Go interface (`fs.FS`, `io.Reader`): nil prints `null`; a non-null one prints what fmt prints for it (P-360, Q-P360-1)
 //line print_nullable_go_struct.kt:32:5
 	var f fs.FS = nil
 	fmt.Println(rt.StrAny(f))

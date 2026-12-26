@@ -71,6 +71,7 @@ func main() {
 //line reified_zero_value.kt:37:13
 	rt.Check(json.Unmarshal([]byte("1500"), &d))
 	fmt.Println(int64(d))
+	// nullable: JSON null keeps the nil, a value is boxed
 //line reified_zero_value.kt:41:16
 	var none *int64
 //line reified_zero_value.kt:41:16
@@ -98,6 +99,7 @@ func main() {
 	}
 //line reified_zero_value.kt:49:5
 	fmt.Println(rt.StrInt(_t1))
+	// the zero value itself: what Go writes for `null` or nothing
 //line reified_zero_value.kt:52:17
 	empty := []string{}
 //line reified_zero_value.kt:52:17
@@ -137,6 +139,7 @@ func main() {
 	}
 //line reified_zero_value.kt:55:5
 	fmt.Println(_t2 + _t3)
+	// a variable of the caller named like the helper's: no capture
 //line reified_zero_value.kt:58:5
 	v := 100
 	var v_19 int
@@ -145,6 +148,7 @@ func main() {
 //line reified_zero_value.kt:59:5
 	v += v_19
 	fmt.Println(v)
+	// in a loop every iteration starts from the zero value
 //line reified_zero_value.kt:63:5
 	for _, s := range []string{"[1]", "null", "[2,3]"} {
 //line reified_zero_value.kt:63:55
@@ -154,7 +158,7 @@ func main() {
 //line reified_zero_value.kt:63:47
 		fmt.Println(len(v_20))
 	}
-//line reified_zero_value.kt:66:15
+	// inside `try`, a lambda, an elvis
 	var _t4 int
 //line reified_zero_value.kt:66:15
 	func() {

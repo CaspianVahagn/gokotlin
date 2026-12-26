@@ -31,7 +31,7 @@ func Bytes(label string, b ...int8) []int8 {
 func main() {
 //line stdlib_gaps_p231.kt:13:1
 	defer rt.Uncaught()
-//line stdlib_gaps_p231.kt:15:5
+	// toLongOrNull: Long range, null on bad input and beyond the range, a radix
 	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("12")))
 	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("x")))
 	fmt.Println(rt.StrLong(strutil.ParseInt64OrNil("9999999999")))
@@ -60,7 +60,7 @@ func main() {
 //line stdlib_gaps_p231.kt:27:25
 		fmt.Println(*parsed + 1)
 	}
-//line stdlib_gaps_p231.kt:30:5
+	// subList: a view over the same memory for reads, its own memory on append
 	xs := []int{1, 2, 3, 4, 5}
 	view := xs[1:3:3]
 	fmt.Println(rt.ToString(view))
@@ -102,6 +102,7 @@ func main() {
 		fmt.Println(rt.ToString(ro[2:9:9]))
 //line stdlib_gaps_p231.kt:45:5
 	}()
+	// constant bounds that Go would reject at compile time are locals: a run-time failure, as in Kotlin
 //line stdlib_gaps_p231.kt:51:5
 	func() {
 //line stdlib_gaps_p231.kt:51:5
@@ -154,6 +155,7 @@ func main() {
 		fmt.Println(rt.ToString(ro[_t10:_t11:_t11]))
 //line stdlib_gaps_p231.kt:56:5
 	}()
+	// takeLast / dropLast: copies, clamped like take / drop; a negative count throws (golden stdlib_argument_checks)
 //line stdlib_gaps_p231.kt:63:5
 	nums := []int{1, 2, 3, 4}
 	var start int
@@ -390,6 +392,7 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:77:5
 	fmt.Println(rt.ToString(result_11))
+	// ByteArray + ByteArray / + Byte: a new array
 //line stdlib_gaps_p231.kt:80:5
 	a := []int8{1, 2}
 	b := []int8{3}

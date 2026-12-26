@@ -77,7 +77,7 @@ type ListIt[T any] struct {
 //line user_iterator_widening.kt:19:16
 func NewListIt[T any](items []T) *ListIt[T] {
 //line user_iterator_widening.kt:19:16
-	return &ListIt[T]{items: items, at: 0}
+	return &ListIt[T]{items: items}
 }
 
 //line user_iterator_widening.kt:21:14
@@ -104,7 +104,7 @@ type SqIt struct {
 //line user_iterator_widening.kt:25:11
 func NewSqIt(n int) *SqIt {
 //line user_iterator_widening.kt:25:11
-	return &SqIt{n: n, at: 0}
+	return &SqIt{n: n}
 }
 
 //line user_iterator_widening.kt:27:14
@@ -135,7 +135,7 @@ type Ints struct {
 //line user_iterator_widening.kt:32:11
 func NewInts(n int) *Ints {
 //line user_iterator_widening.kt:32:11
-	return &Ints{n: n, at: 0}
+	return &Ints{n: n}
 }
 
 //line user_iterator_widening.kt:34:14
@@ -167,7 +167,7 @@ type Cur struct {
 //line user_iterator_widening.kt:42:10
 func NewCur(items []*Sq) *Cur {
 //line user_iterator_widening.kt:42:10
-	return &Cur{items: items, at: 0}
+	return &Cur{items: items}
 }
 
 //line user_iterator_widening.kt:44:14
@@ -322,30 +322,30 @@ func main() {
 	}
 //line user_iterator_widening.kt:84:5
 	fmt.Println(rt.ToString(NewTwo().Iterator().Next()))
-//line user_iterator_widening.kt:86:5
+	// an argument: a class, a generic class, a stdlib Iterator<Sq>, an interface that extends Iterator<Sq>
 	fmt.Println(Sum(rt.WidenIterator[Shape, *Sq](NewSqIt(2))))
 	fmt.Println(Sum(rt.WidenIterator[Shape, *Sq](NewListIt([]*Sq{NewSq(3)}))))
 	i := NewSqIt(2)
 	fmt.Println(Sum(rt.WidenIterator[Shape, *Sq](i)))
 	fmt.Println(All(rt.WidenIterator[Shape, *Sq](NewCur([]*Sq{NewSq(7), NewSq(8)}))))
-//line user_iterator_widening.kt:92:5
+	// a local view shares the state of the iterator
 	src := NewSqIt(3)
 	w := rt.WidenIterator[Shape, *Sq](src)
 	fmt.Println(src.Next().String())
 	fmt.Println(rt.ToString(w.Next()))
 	fmt.Println(src.String())
 	fmt.Println(All(w))
-//line user_iterator_widening.kt:99:5
+	// nullable: null stays null
 	none := rt.WidenIterator[Shape, *Sq](Maybe(0))
 	fmt.Println(none == nil)
 	fmt.Println(All(rt.WidenIterator[Shape, *Sq](Maybe(0))))
 	fmt.Println(All(rt.WidenIterator[Shape, *Sq](Maybe(2))))
-//line user_iterator_widening.kt:104:5
+	// a reassigned var, an if branch, a generic function, a list of a type parameter
 	var v rt.Iterator[Shape] = rt.WidenIterator[Shape, *Sq](NewSqIt(1))
 	fmt.Println(Sum(v))
 	v = rt.WidenIterator[Shape, *Sq](NewSqIt(3))
 	fmt.Println(Sum(v))
-//line user_iterator_widening.kt:109:5
+	// a var whose first value is another class: declared at its Kotlin type, so a later value of another class can be assigned
 	var u rt.Iterator[Shape] = NewListIt([]Shape{NewCircle(2)})
 	fmt.Println(Sum(u))
 	u = rt.WidenIterator[Shape, *Sq](NewSqIt(2))
@@ -358,7 +358,7 @@ func main() {
 	fmt.Println(All(Pick(false)))
 	fmt.Println(rt.ToString(FirstOf[*Sq](NewSqIt(4))))
 	fmt.Println(All(Wrap([]*Sq{NewSq(1), NewSq(2)})))
-//line user_iterator_widening.kt:122:5
+	// Iterator<Int> as Iterator<Any> and as Iterator<Int?>
 	anys := rt.WidenIterator[any, int](NewInts(2))
 	for anys.HasNext() {
 //line user_iterator_widening.kt:123:28
@@ -379,6 +379,8 @@ func main() {
 //line user_iterator_widening.kt:125:29
 		fmt.Println(rt.StrInt(_t3))
 	}
+	// function types: a lambda result, a result, a parameter
+//line user_iterator_widening.kt:127:5
 	make := func() rt.Iterator[Shape] {
 //line user_iterator_widening.kt:127:48
 		return rt.WidenIterator[Shape, *Sq](NewSqIt(2))
@@ -405,7 +407,7 @@ func main() {
 //line user_iterator_widening.kt:132:36
 	}(Sum)
 	fmt.Println(h(NewSqIt(3)))
-//line user_iterator_widening.kt:135:5
+	// tuple components
 	p := &rt.Pair[rt.Iterator[Shape], int]{First: rt.WidenIterator[Shape, *Sq](NewSqIt(1)), Second: 1}
 	fmt.Println(All(p.First))
 	q := func(p *rt.Pair[*SqIt, int]) *rt.Pair[rt.Iterator[Shape], int] {
@@ -414,7 +416,7 @@ func main() {
 //line user_iterator_widening.kt:137:41
 	}(rt.MakePair[*SqIt, int](WidenPair(&rt.Pair[*SqIt, int]{First: NewSqIt(2), Second: 2})))
 	fmt.Println(All(q.First))
-//line user_iterator_widening.kt:140:5
+	// a list literal of such classes is built with the target element type
 	ys := []rt.Iterator[Shape]{rt.WidenIterator[Shape, *Sq](NewSqIt(2))}
 	fmt.Println(All(ys[0]))
 }

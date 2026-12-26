@@ -166,7 +166,7 @@ func MakeLong() func(*int64) string {
 func main() {
 //line function_value_invoke_args.kt:51:1
 	defer rt.Uncaught()
-//line function_value_invoke_args.kt:53:5
+	// a value into a box: `(Long?) -> R`
 	f := func(v *int64) string {
 //line function_value_invoke_args.kt:53:49
 		return "got " + rt.StrLong(v)
@@ -189,6 +189,7 @@ func main() {
 //line function_value_invoke_args.kt:65:5
 	fs := []func(*int64) string{f}
 	fmt.Println(fs[0](rt.Ptr(n)))
+	// the arguments are evaluated in their order, each converted
 //line function_value_invoke_args.kt:69:5
 	two := func(a *int64, b *int64) string {
 //line function_value_invoke_args.kt:69:59
@@ -196,6 +197,7 @@ func main() {
 	}
 //line function_value_invoke_args.kt:70:5
 	fmt.Println(two(rt.Ptr(Log(1)), rt.Ptr(Log(2))))
+	// `Any?` erasure: a value as it is, a box as its value or nil, a constant of its own type
 //line function_value_invoke_args.kt:73:5
 	anyF := func(a any) string {
 //line function_value_invoke_args.kt:73:55
@@ -210,6 +212,7 @@ func main() {
 	fmt.Println(anyF(rt.AnyOrNil(noInt)))
 	fmt.Println(anyF(int64(6)))
 	fmt.Println(anyF(NewCircle(1)))
+	// interface widening: a class, a nil class as the nil interface
 //line function_value_invoke_args.kt:84:5
 	shapeF := func(s Shape) int {
 //line function_value_invoke_args.kt:84:49
@@ -231,6 +234,7 @@ func main() {
 	someCircle := NewCircle(3)
 	fmt.Println(maybeShape(rt.IfaceOrNil[Shape](noCircle)))
 	fmt.Println(maybeShape(rt.IfaceOrNil[Shape](someCircle)))
+	// a list of a wider element type, a MutableList as a List
 //line function_value_invoke_args.kt:93:5
 	listF := func(xs []any) string {
 //line function_value_invoke_args.kt:93:71
@@ -253,6 +257,7 @@ func main() {
 	}
 //line function_value_invoke_args.kt:98:5
 	fmt.Println(sum(*mutable))
+	// a ByteArray into an `Any` is the []byte view (P-235); the way back reads it
 //line function_value_invoke_args.kt:101:5
 	bytesF := func(a any) string {
 //line function_value_invoke_args.kt:101:56
@@ -260,6 +265,7 @@ func main() {
 	}
 //line function_value_invoke_args.kt:102:5
 	fmt.Println(bytesF([]byte("ab")))
+	// a function value of another Go func type: an adapter
 //line function_value_invoke_args.kt:105:5
 	mk := func() *Circle {
 //line function_value_invoke_args.kt:105:39
@@ -275,7 +281,7 @@ func main() {
 //line function_value_invoke_args.kt:107:22
 		return mk()
 	}))
-//line function_value_invoke_args.kt:110:5
+	// a property, a nullable property, `?.invoke`
 	h := NewHolder(func(v *int64) string {
 //line function_value_invoke_args.kt:110:36
 		return "cb " + rt.StrLong(v)
@@ -308,7 +314,7 @@ func main() {
 //line function_value_invoke_args.kt:116:14
 		_t3(nil)
 	}
-//line function_value_invoke_args.kt:119:5
+	// an extension function type: `x.ext()` and `ext(x)`
 	ext := func(this *int64) string {
 //line function_value_invoke_args.kt:119:50
 		return "ext " + rt.StrLong(this)
@@ -322,9 +328,11 @@ func main() {
 	}
 //line function_value_invoke_args.kt:123:5
 	fmt.Println(shapeExt(NewCircle(1), 2))
+	// a callable reference (`KFunction1`)
 //line function_value_invoke_args.kt:126:5
 	ref := TakesNullable
 	fmt.Println(ref(rt.Ptr(n)))
+	// a type parameter of the declaration: the argument is the T itself, `null` its zero value, `Any?` its erasure (P-219)
 //line function_value_invoke_args.kt:130:5
 	fmt.Println(ViaGeneric(n, func(v int64) string {
 //line function_value_invoke_args.kt:130:48

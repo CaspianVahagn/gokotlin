@@ -21,22 +21,18 @@ func SourceScanLines(text string) []string {
 	scan := ScanSource(text)
 	out := []string{}
 	for _, n := range scan.Imports {
-//line ../../../src/main/kotlin/BindCommands.kt:15:55
-		_t1 := strings.Join(n.Names, ".")
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-		_t2 := n.Alias
+		var _t1 string
 //line ../../../src/main/kotlin/BindCommands.kt:15:104
-		var _t3 string
-//line ../../../src/main/kotlin/BindCommands.kt:15:104
-		if _t2 == nil {
+		if n.Alias == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:15:115
-			_t3 = "-"
+			_t1 = "-"
 		} else {
-//line ../../../src/main/kotlin/BindCommands.kt:15:104
-			_t3 = *_t2
+//line ../../../src/main/kotlin/BindCommands.kt:15:106
+			_t1 = *n.Alias
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:15:33
-		out = append(out, "import "+_t1+" "+strconv.Itoa(n.Line)+":"+strconv.Itoa(n.Column)+" alias="+_t3+" all="+strconv.FormatBool(n.AllUnder))
+		out = append(out, "import "+strings.Join(n.Names, ".")+" "+strconv.Itoa(n.Line)+":"+strconv.Itoa(n.Column)+" alias="+_t1+" all="+strconv.FormatBool(n.AllUnder))
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:16:5
 	for _, n := range scan.Qualified {
@@ -45,44 +41,42 @@ func SourceScanLines(text string) []string {
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:17:5
 	for _, a := range scan.FileAnnotations {
-		_t4 := a.Arguments
+		_t2 := a.Arguments
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 		joined := new(strings.Builder)
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-		_t5 := len(_t4)
+		_t3 := len(_t2)
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-		for i := 0; i < _t5; i++ {
+		for i := 0; i < _t3; i++ {
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 			if i > 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
 				joined.WriteString(" ")
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-			_t6 := _t4[i]
+			_t4 := _t2[i]
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-			_t7 := _t6.Name
+			var _t5 string
 //line ../../../src/main/kotlin/BindCommands.kt:18:55
-			var _t8 string
-//line ../../../src/main/kotlin/BindCommands.kt:18:55
-			if _t7 == nil {
+			if _t4.Name == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:18:66
-				_t8 = "-"
+				_t5 = "-"
 			} else {
-//line ../../../src/main/kotlin/BindCommands.kt:18:55
-				_t8 = *_t7
+//line ../../../src/main/kotlin/BindCommands.kt:18:58
+				_t5 = *_t4.Name
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:73
-			var _t9 string
+			var _t6 string
 //line ../../../src/main/kotlin/BindCommands.kt:18:77
-			if _t6.String == nil {
+			if _t4.String == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:18:96
-				_t9 = "-"
+				_t6 = "-"
 			} else {
 //line ../../../src/main/kotlin/BindCommands.kt:18:105
-				_t9 = Hex(rt.EncodeToByteArray(*_t6.String))
+				_t6 = Hex(rt.EncodeToByteArray(*_t4.String))
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:18:32
-			joined.WriteString(_t8 + "=" + _t9)
+			joined.WriteString(_t5 + "=" + _t6)
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:18:9
 		args := joined.String()
@@ -206,83 +200,79 @@ func BindStubsCommand(args []string) int {
 	_t9 := list("--tags")
 //line ../../../src/main/kotlin/BindCommands.kt:66:135
 	_t10 := list("--non-null")
-//line ../../../src/main/kotlin/BindCommands.kt:66:155
-	_t11 := []string{}
-	_t12 := GoToolchainVersion()
+	_t11 := GoToolchainVersion()
 //line ../../../src/main/kotlin/BindCommands.kt:67:44
-	_t13, ok_5 := values["--classpath"]
+	_t12, ok_5 := values["--classpath"]
 //line ../../../src/main/kotlin/BindCommands.kt:67:44
-	var _t14 string
+	var _t13 string
 //line ../../../src/main/kotlin/BindCommands.kt:67:44
 	if !ok_5 {
 //line ../../../src/main/kotlin/BindCommands.kt:67:69
-		_t14 = os.Getenv("GOKT_EXT_CLASSPATH")
+		_t13 = os.Getenv("GOKT_EXT_CLASSPATH")
 	} else {
 //line ../../../src/main/kotlin/BindCommands.kt:67:44
-		_t14 = _t13
+		_t13 = _t12
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:65:5
-	binder := NewGoBinder(root, work, _t7, transitive, _t8, _t9, _t10, _t11, _t12, ExtSourcesOf(_t14), func(line string) {
+	binder := NewGoBinder(root, work, _t7, transitive, _t8, _t9, _t10, []string{}, _t11, ExtSourcesOf(_t13), func(line string) {
 //line ../../../src/main/kotlin/BindCommands.kt:67:110
 		Eprintln(line)
 	}, nil)
-	var _t15 bool
+	var _t14 bool
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
-	var _t16 int
+	var _t15 int
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
 	func() {
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
 		defer func() {
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
-			if _t17 := recover(); _t17 != nil {
+			if _t16 := recover(); _t16 != nil {
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
-				switch e := rt.ToThrowable(_t17).(type) {
+				switch e := rt.ToThrowable(_t16).(type) {
 				case *BinderUnknown:
 //line ../../../src/main/kotlin/BindCommands.kt:72:14
-					_t18 := e.Message()
+					_t17 := e.Message()
 //line ../../../src/main/kotlin/BindCommands.kt:72:14
-					var _t19 string
+					var _t18 string
 //line ../../../src/main/kotlin/BindCommands.kt:72:14
-					if _t18 == nil {
+					if _t17 == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:72:27
-						_t19 = "the bind module is unknown"
+						_t18 = "the bind module is unknown"
 					} else {
 //line ../../../src/main/kotlin/BindCommands.kt:72:14
-						_t19 = *_t18
+						_t18 = *_t17
 					}
 //line ../../../src/main/kotlin/BindCommands.kt:72:9
-					Note(_t19)
-					_t16 = 1
+					Note(_t18)
+					_t15 = 1
 //line ../../../src/main/kotlin/BindCommands.kt:73:9
-					_t15 = true
+					_t14 = true
 				case *BindProblem:
 					Note("cannot bind the Go packages: " + rt.StrString(e.Message()))
-					_t16 = 1
+					_t15 = 1
 //line ../../../src/main/kotlin/BindCommands.kt:76:9
-					_t15 = true
+					_t14 = true
 				default:
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
-					panic(_t17)
+					panic(_t16)
 				}
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
 		}()
-		_t20 := binder.Request(files)
-//line ../../../src/main/kotlin/BindCommands.kt:70:58
-		_t21 := Absolute(out)
+		_t19 := binder.Request(files)
 //line ../../../src/main/kotlin/BindCommands.kt:70:26
-		_t22 := binder.StubsFor(_t20, _t21, []string{}, false)
+		_t20 := binder.StubsFor(_t19, Absolute(out), []string{}, false)
 //line ../../../src/main/kotlin/BindCommands.kt:70:9
-		for _, f := range _t22 {
+		for _, f := range _t20 {
 //line ../../../src/main/kotlin/BindCommands.kt:70:74
 			fmt.Println(f)
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:69:5
 	}()
 //line ../../../src/main/kotlin/BindCommands.kt:73:9
-	if _t15 {
+	if _t14 {
 //line ../../../src/main/kotlin/BindCommands.kt:73:9
-		return _t16
+		return _t15
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:78:5
 	return 0
@@ -321,11 +311,9 @@ func StubGenCommand(args []string) int {
 				out = rt.Ptr(Absolute(v))
 			} else if a == "--non-null" {
 //line ../../../src/main/kotlin/BindCommands.kt:101:100
-				_t3 := strings.Split(v, ",")
-//line ../../../src/main/kotlin/BindCommands.kt:101:100
 				result := []string{}
 //line ../../../src/main/kotlin/BindCommands.kt:101:100
-				for _, it := range _t3 {
+				for _, it := range strings.Split(v, ",") {
 //line ../../../src/main/kotlin/BindCommands.kt:101:100
 					if len(it) != 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:101:100
@@ -336,11 +324,9 @@ func StubGenCommand(args []string) int {
 				nonNull = result
 			} else {
 //line ../../../src/main/kotlin/BindCommands.kt:101:158
-				_t4 := strings.Split(v, ",")
-//line ../../../src/main/kotlin/BindCommands.kt:101:158
 				result_1 := []string{}
 //line ../../../src/main/kotlin/BindCommands.kt:101:158
-				for _, it := range _t4 {
+				for _, it := range strings.Split(v, ",") {
 //line ../../../src/main/kotlin/BindCommands.kt:101:158
 					if len(it) != 0 {
 //line ../../../src/main/kotlin/BindCommands.kt:101:158
@@ -363,40 +349,40 @@ func StubGenCommand(args []string) int {
 		Note("usage: gokt stub-gen --out <dir> [--non-null a,b] [--qualifiers a,b] <bind.json>...")
 		return 2
 	}
-	var _t5 []*BindPackage
+	var _t3 []*BindPackage
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
-	var _t6 bool
+	var _t4 bool
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
-	var _t7 int
+	var _t5 int
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
 	func() {
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
 		defer func() {
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
-			if _t8 := recover(); _t8 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case *StubGenException:
 //line ../../../src/main/kotlin/BindCommands.kt:117:14
-					_t9 := e.Message()
+					_t7 := e.Message()
 //line ../../../src/main/kotlin/BindCommands.kt:117:14
-					var _t10 string
+					var _t8 string
 //line ../../../src/main/kotlin/BindCommands.kt:117:14
-					if _t9 == nil {
+					if _t7 == nil {
 //line ../../../src/main/kotlin/BindCommands.kt:117:27
-						_t10 = "bind JSON"
+						_t8 = "bind JSON"
 					} else {
 //line ../../../src/main/kotlin/BindCommands.kt:117:14
-						_t10 = *_t9
+						_t8 = *_t7
 					}
 //line ../../../src/main/kotlin/BindCommands.kt:117:9
-					Note(_t10)
-					_t7 = 1
+					Note(_t8)
+					_t5 = 1
 //line ../../../src/main/kotlin/BindCommands.kt:118:9
-					_t6 = true
+					_t4 = true
 				default:
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
-					panic(_t8)
+					panic(_t6)
 				}
 			}
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
@@ -429,16 +415,16 @@ func StubGenCommand(args []string) int {
 			result_3 = append(result_3, ParseBindPackage(ReadText(it)))
 		}
 //line ../../../src/main/kotlin/BindCommands.kt:115:37
-		_t5 = result_3
+		_t3 = result_3
 //line ../../../src/main/kotlin/BindCommands.kt:114:20
 	}()
 //line ../../../src/main/kotlin/BindCommands.kt:118:9
-	if _t6 {
+	if _t4 {
 //line ../../../src/main/kotlin/BindCommands.kt:118:9
-		return _t7
+		return _t5
 	}
 //line ../../../src/main/kotlin/BindCommands.kt:114:5
-	packages := _t5
+	packages := _t3
 //line ../../../src/main/kotlin/BindCommands.kt:120:5
 	warnings := []string{}
 	seen := map[string]struct{}{}

@@ -398,7 +398,7 @@ func (l *Launcher) syncCommand() int {
 		Note("./gradlew goktSync")
 		return RunInherited(l.gradlew(root), []string{"goktSync"}, GradleEnvironment(l.javaHome(root)), rt.Ptr(root))
 	}
-//line ../../../src/main/kotlin/Launcher.kt:152:9
+	// P-252c: bind and build as the commands of this gokt (natively, or the command line of a toolchain that predates compile requests)
 	bound := l.Execute([]string{"bind"})
 	if bound != 0 {
 //line ../../../src/main/kotlin/Launcher.kt:153:25
@@ -505,7 +505,7 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:190:9
 	first := _t1
 	if first == nil {
-//line ../../../src/main/kotlin/Launcher.kt:193:13
+		// the palette only where someone looks at it: a terminal (or accessible) interface, no --yes, inside a project or at the root of a workspace (ADR-0040 section 2, P-172)
 		root := FindGradleDir(l.cwd())
 		if root != nil && l.tui.Ui.Kind != tui.UiKindPlain && !l.tui.Ui.Yes {
 //line ../../../src/main/kotlin/Launcher.kt:194:77
@@ -547,11 +547,13 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:208:13
 		return 0
 	}
-//line ../../../src/main/kotlin/Launcher.kt:211:13
+	// hidden: the manual check of the interface (docs/dev-setup.md), not in the command table, so the usage is unchanged
 	if rt.EqVal(first, "tui-demo") {
 //line ../../../src/main/kotlin/Launcher.kt:211:34
 		return TuiDemo(l.tui)
 	}
+	// hidden: the digest of a build as this front end computes it (P-251, NativeDigestTest compares it with the JVM's)
+//line ../../../src/main/kotlin/Launcher.kt:213:13
 	if rt.EqVal(first, "build-digest") {
 //line ../../../src/main/kotlin/Launcher.kt:213:67
 		_t5 := VersionFor(l.cwd())
@@ -577,6 +579,8 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:213:38
 		return BuildDigestCommand(l.s, _t5, result)
 	}
+	// hidden: the compile request a build here would send, without go.mod changes or a JVM (P-252a, NativeRequestTest compares it with the JVM's own resolution)
+//line ../../../src/main/kotlin/Launcher.kt:215:13
 	if rt.EqVal(first, "build-request") {
 //line ../../../src/main/kotlin/Launcher.kt:215:71
 		var start_1 int
@@ -600,6 +604,8 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:215:39
 		return BuildRequestCommand(result_1)
 	}
+	// hidden: the names a source uses (P-253, NativeSourceScanTest compares them with the JVM's parse), the stubs of a set of sources (the golden runner and the driver
+	// tests, P-260) and the stub generator alone (StubGeneratorTest, P-260); BindCommands.kt
 //line ../../../src/main/kotlin/Launcher.kt:218:13
 	if rt.EqVal(first, "source-names") {
 //line ../../../src/main/kotlin/Launcher.kt:218:69
@@ -675,7 +681,7 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:221:9
 	command := CommandTable().Find(*first)
 	if command == nil {
-//line ../../../src/main/kotlin/Launcher.kt:224:13
+		// a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper
 		root := FindGradleDir(l.cwd())
 		var known *TaskList
 //line ../../../src/main/kotlin/Launcher.kt:225:29
@@ -847,7 +853,7 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:277:13
 		return Setup(l.s, _t18, l.tui)
 	}
-//line ../../../src/main/kotlin/Launcher.kt:280:9
+	// P-252c: a JVM front end (gokt-jvm, the Gradle plugin, the tests) started this gokt and compiles the requests itself, with its own toolchain
 	server := l.s.CompileServer
 	if command.Name == "serve" {
 		flags := l.parseFlags(command, rest)
@@ -861,6 +867,8 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:283:79
 			return l.usageError(command, "--stop and --status do not go together")
 		}
+		// P-254: the daemon of the front end's toolchain, else of the project's version (its jars fetched when they are not cached)
+//line ../../../src/main/kotlin/Launcher.kt:285:17
 		if server != nil {
 //line ../../../src/main/kotlin/Launcher.kt:285:33
 			return ServeCommand(l.s, flags, server.Version, func() string {
@@ -903,7 +911,7 @@ func (l *Launcher) Execute(argv []string) int {
 	}
 //line ../../../src/main/kotlin/Launcher.kt:296:13
 	if command.Name == "bind" {
-//line ../../../src/main/kotlin/Launcher.kt:298:13
+		// P-252c: the stubs are written here when the toolchain reads compile requests and is of this gokt's version; another toolchain binds itself (its command line)
 		version := VersionFor(l.cwd())
 		_t19 := CachedClasspath(l.s, version)
 //line ../../../src/main/kotlin/Launcher.kt:299:13
@@ -926,7 +934,8 @@ func (l *Launcher) Execute(argv []string) int {
 	}
 	if _, ok_1 := REQUEST_COMMANDS[command.Name]; ok_1 {
 		version := VersionFor(l.cwd())
-//line ../../../src/main/kotlin/Launcher.kt:307:13
+		// P-252a: a toolchain that reads compile requests gets one: the project is resolved here, the JVM only compiles (NativeBuild.kt). The jars are fetched first when
+		// they are not cached; a build with nothing to do then still needs no JVM. P-252b: debug, export and api-* too (NativeDebug.kt, NativeExport.kt, NativeApi.kt)
 		cached := CachedClasspath(l.s, version)
 		var classpath string
 //line ../../../src/main/kotlin/Launcher.kt:308:33
@@ -948,6 +957,8 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:314:33
 			return RequestCommand(l.s, version, classpath, command, rest, l.tui)
 		}
+		// a toolchain from before P-252a: its own command line (ADR-0033, P-252 decision 3); P-251: a build with no changed input ends here, without a JVM
+//line ../../../src/main/kotlin/Launcher.kt:316:17
 		if command.Name == "build" {
 			skipped := NoopBuild(l.s, version, rest)
 			if skipped != nil {
@@ -1039,19 +1050,17 @@ func NativeBind(s *Settings, version string, classpath string, c *Command, args 
 
 // The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's.
 func FrontEndFormatMismatch(version string, format *int) string {
-	_t1 := GoVersionOf(version)
-//line ../../../src/main/kotlin/Launcher.kt:345:106
-	var _t2 any
+	var _t1 any
 //line ../../../src/main/kotlin/Launcher.kt:345:106
 	if format == nil {
 //line ../../../src/main/kotlin/Launcher.kt:345:116
-		_t2 = "none"
+		_t1 = "none"
 	} else {
 //line ../../../src/main/kotlin/Launcher.kt:345:106
-		_t2 = rt.AnyOrNil(format)
+		_t1 = rt.AnyOrNil(format)
 	}
 //line ../../../src/main/kotlin/Launcher.kt:346:141
-	return "the compiler of the front end (gokotlin " + _t1 + ") reads compile requests of format " + rt.ToString(_t2) + ", this gokt (" + GOKT_GO_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": run the native gokt of version " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
+	return "the compiler of the front end (gokotlin " + GoVersionOf(version) + ") reads compile requests of format " + rt.ToString(_t1) + ", this gokt (" + GOKT_GO_VERSION + ") writes format " + strconv.Itoa(REQUEST_FORMAT) + ": run the native gokt of version " + GoVersionOf(version) + " (go install github.com/CaspianVahagn/gokotlin/gokt@" + GoVersionOf(version) + ")"
 }
 
 //line ../../../src/main/kotlin/Launcher.kt:347:1
@@ -1072,7 +1081,7 @@ var REQUEST_COMMANDS = map[string]struct{}{
 // `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing.
 func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
-//line ../../../src/main/kotlin/Launcher.kt:355:9
+	// P-132 (Q353): the JDK that gokt downloaded earlier is replaced by the current Temurin (the checksum is verified as for every download); a JDK found elsewhere is the user's
 	if jdk.Home == JdkHomeIn(DownloadedJdk(s)) && !s.NoDownload {
 		newer := NewerJdkUrl(s)
 		if newer != nil {
@@ -1097,6 +1106,8 @@ func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 //line ../../../src/main/kotlin/Launcher.kt:365:110
 		fmt.Println("gokt: gokt-bind " + version + " ready at " + EnsureBind(s, version))
 	}
+	// P-250: the start-up cache now, so that the first build starts from it
+//line ../../../src/main/kotlin/Launcher.kt:367:19
 	_t2 := filepath.Join(jdk.Home, "bin", JavaExecutable())
 //line ../../../src/main/kotlin/Launcher.kt:367:71
 	_t3 := []string{"JAVA_HOME=" + jdk.Home}

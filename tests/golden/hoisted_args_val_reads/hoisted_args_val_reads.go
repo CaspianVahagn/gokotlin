@@ -53,19 +53,17 @@ func Stamp() int64 {
 
 //line hoisted_args_val_reads.kt:11:1
 func FromLocal(p *Local) *Message {
-//line hoisted_args_val_reads.kt:11:62
-	_t1 := p.Extra
 //line hoisted_args_val_reads.kt:11:69
-	var _t2 *int64
+	var _t1 *int64
 //line hoisted_args_val_reads.kt:11:69
-	if _t1 != nil {
+	if p.Extra != nil {
 //line hoisted_args_val_reads.kt:11:69
-		_t3 := *_t1
+		_t2 := *p.Extra
 //line hoisted_args_val_reads.kt:11:75
-		_t2 = rt.Ptr(Stamp() + _t3)
+		_t1 = rt.Ptr(Stamp() + _t2)
 	}
 //line hoisted_args_val_reads.kt:11:90
-	return NewMessage(p.Topic, p.Qos, _t2)
+	return NewMessage(p.Topic, p.Qos, _t1)
 }
 
 //line hoisted_args_val_reads.kt:12:1
@@ -85,21 +83,19 @@ func NewDeep(l *Local, v *Local, list *[]int) *Deep {
 func Deep_2(d *Deep) *Message {
 //line hoisted_args_val_reads.kt:13:53
 	_t1 := d.V.Qos
-//line hoisted_args_val_reads.kt:13:62
-	_t2 := d.L.Extra
 //line hoisted_args_val_reads.kt:13:69
-	var _t3 *int64
+	var _t2 *int64
 //line hoisted_args_val_reads.kt:13:69
-	if _t2 != nil {
+	if d.L.Extra != nil {
 //line hoisted_args_val_reads.kt:13:69
-		_t4 := *_t2
+		_t3 := *d.L.Extra
 //line hoisted_args_val_reads.kt:13:77
 		d.V = NewLocal("new", 99, nil)
 //line hoisted_args_val_reads.kt:13:105
-		_t3 = rt.Ptr(Stamp() + _t4)
+		_t2 = rt.Ptr(Stamp() + _t3)
 	}
 //line hoisted_args_val_reads.kt:13:120
-	return NewMessage(d.L.Topic, _t1, _t3)
+	return NewMessage(d.L.Topic, _t1, _t2)
 }
 
 //line hoisted_args_val_reads.kt:14:1
@@ -166,19 +162,17 @@ func Bang(p *Local, q *Local) (result string) {
 	}()
 //line hoisted_args_val_reads.kt:24:68
 	_t2 := rt.NotNilPtr(p).Qos
-//line hoisted_args_val_reads.kt:24:75
-	_t3 := q.Extra
 //line hoisted_args_val_reads.kt:24:82
-	var _t4 *int64
+	var _t3 *int64
 //line hoisted_args_val_reads.kt:24:82
-	if _t3 != nil {
+	if q.Extra != nil {
 //line hoisted_args_val_reads.kt:24:82
-		_t5 := *_t3
+		_t4 := *q.Extra
 //line hoisted_args_val_reads.kt:24:88
-		_t4 = rt.Ptr(Stamp() + _t5)
+		_t3 = rt.Ptr(Stamp() + _t4)
 	}
 //line hoisted_args_val_reads.kt:24:104
-	return NewMessage(q.Topic, _t2, _t4).String()
+	return NewMessage(q.Topic, _t2, _t3).String()
 }
 
 //line hoisted_args_val_reads.kt:25:1
@@ -276,14 +270,12 @@ type Get struct {
 //line hoisted_args_val_reads.kt:27:10
 func NewGet(c int) *Get {
 //line hoisted_args_val_reads.kt:27:10
-	g := &Get{C: c}
+	g := &Get{C: c, F: 3}
 //line hoisted_args_val_reads.kt:27:47
 	g.lz = rt.NewLazy(func() int {
 //line hoisted_args_val_reads.kt:27:74
 		return Calls
 	})
-//line hoisted_args_val_reads.kt:27:78
-	g.F = 3
 //line hoisted_args_val_reads.kt:27:10
 	return g
 }
@@ -304,42 +296,38 @@ func (g *Get) Lz() int {
 func Opened_2(o Opened, x *int64) *Message {
 //line hoisted_args_val_reads.kt:28:54
 	_t1 := o.A()
-//line hoisted_args_val_reads.kt:28:59
-	_t2 := o.B()
 //line hoisted_args_val_reads.kt:28:65
-	var _t3 *int64
+	var _t2 *int64
 //line hoisted_args_val_reads.kt:28:65
 	if x != nil {
 //line hoisted_args_val_reads.kt:28:65
-		_t4 := *x
+		_t3 := *x
 //line hoisted_args_val_reads.kt:28:71
 		fmt.Println(o.A())
 //line hoisted_args_val_reads.kt:28:85
-		_t3 = rt.Ptr(Stamp() + _t4)
+		_t2 = rt.Ptr(Stamp() + _t3)
 	}
 //line hoisted_args_val_reads.kt:28:100
-	return NewMessage(_t1, _t2, _t3)
+	return NewMessage(_t1, o.B(), _t2)
 }
 
 //line hoisted_args_val_reads.kt:29:1
 func Sub_2(o *Sub, x *int64) *Message {
 //line hoisted_args_val_reads.kt:29:48
 	_t1 := o.A()
-//line hoisted_args_val_reads.kt:29:53
-	_t2 := o.B()
 //line hoisted_args_val_reads.kt:29:59
-	var _t3 *int64
+	var _t2 *int64
 //line hoisted_args_val_reads.kt:29:59
 	if x != nil {
 //line hoisted_args_val_reads.kt:29:59
-		_t4 := *x
+		_t3 := *x
 //line hoisted_args_val_reads.kt:29:65
 		fmt.Println(o.A())
 //line hoisted_args_val_reads.kt:29:79
-		_t3 = rt.Ptr(Stamp() + _t4)
+		_t2 = rt.Ptr(Stamp() + _t3)
 	}
 //line hoisted_args_val_reads.kt:29:94
-	return NewMessage(_t1, _t2, _t3)
+	return NewMessage(_t1, o.B(), _t2)
 }
 
 //line hoisted_args_val_reads.kt:30:1

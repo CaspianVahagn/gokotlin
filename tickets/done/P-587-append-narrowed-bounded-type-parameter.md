@@ -19,7 +19,14 @@ operand is not converted to the element type of the list. Found by P-583.
 - in: `fun <T, S : T> up(b: S?): T? = b`: `cannot use b (variable of struct type rt.Opt[S]) as rt.Opt[T] value in return statement` (the `rt.Opt` of another type parameter)
 
 ## Acceptance criteria
-- [ ] Golden with the output of JVM Kotlin
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] Golden with the output of JVM Kotlin
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Completion note
+- Date: 2026-12-25
+- Summary: a value of `S`, `S?` or `List<S>` that goes where a `T`, `T?` or `List<T>` is expected, `S : T` (also over several parameters), is converted with `rt.Widen`, `rt.WidenOpt` (new) or `rt.WidenList`: arguments of collection functions by the element type of the receiver, casts that the inliner leaves, returns, locals, and the variables of a loop over pairs or map entries.
+- Deviations from ticket/spec (+ ADR link): none.
+- Findings: ticket P-620 (a `Map<String, S>`, `Iterable<S>`, `Array<S>`, `List<List<S>>` or class with `out`; fails on master too).
+- Golden: `type_parameter_bounded_value`.
+- Verification: output equal to JVM Kotlin, normal and `--prod`; the same golden, unit and `rt` runs as P-506.
+- Docs site: no change needed.

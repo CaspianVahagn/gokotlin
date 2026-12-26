@@ -51,11 +51,9 @@ type Library struct {
 func NewLibrary(books []string) *Library {
 //line fused_result_borrows.kt:10:14
 	l := &Library{Books: books}
-	_t1 := l.Books
+	result := make([]string, 0, len(l.Books))
 //line fused_result_borrows.kt:11:42
-	result := make([]string, 0, len(_t1))
-//line fused_result_borrows.kt:11:42
-	for _, it := range _t1 {
+	for _, it := range l.Books {
 //line fused_result_borrows.kt:11:42
 		if len(it) > 3 {
 //line fused_result_borrows.kt:11:67

@@ -28,18 +28,19 @@ import (
 func main() {
 //line go_nonnull_stdlib.kt:25:1
 	defer rt.Uncaught()
-//line go_nonnull_stdlib.kt:27:5
+	// the standard files and the encodings: package variables
 	fmt.Println(os.Stdin.Name())
 	fmt.Println(os.Stdout.Name())
 	fmt.Println(base64.RawURLEncoding.EncodeToString(rt.Bytes([]int8{-5, -1, 0})))
 	_t1 := base32.HexEncoding
 //line go_nonnull_stdlib.kt:30:5
 	fmt.Println(_t1.EncodeToString([]byte("hi")))
-//line go_nonnull_stdlib.kt:32:13
+	// a `!!` left over from before compiles (a warning: unnecessary non-null assertion)
 	_t2 := rt.NotNilPtr(base64.StdEncoding)
 //line go_nonnull_stdlib.kt:32:5
 	fmt.Println(_t2.EncodeToString([]byte("ok")))
 	fmt.Println(rt.NotNilPtr(os.Stderr).Name())
+	// a constructor of the list: bufio.NewScanner of a strings.Reader, and of stdin without `!!`
 //line go_nonnull_stdlib.kt:36:5
 	lines := bufio.NewScanner(strings.NewReader("one\ntwo"))
 	for lines.Scan() {
@@ -49,6 +50,7 @@ func main() {
 //line go_nonnull_stdlib.kt:38:5
 	input := bufio.NewScanner(os.Stdin)
 	fmt.Println(input.Err() == nil)
+	// hmac.New is a hash.Hash; Sum(nil) is `sum(null)`
 //line go_nonnull_stdlib.kt:42:5
 	mac := hmac.New(func() hash.Hash {
 //line go_nonnull_stdlib.kt:42:36
@@ -57,6 +59,7 @@ func main() {
 //line go_nonnull_stdlib.kt:43:9
 	rt.Must(mac.Write([]byte("message")))
 	fmt.Println(hex.EncodeToString(mac.Sum(nil)))
+	// AEAD.Seal / Open append to dst: null is Go's nil (the first sentence of the doc says "appends")
 //line go_nonnull_stdlib.kt:47:5
 	gcm := rt.NonNil(rt.Must(cipher.NewGCM(rt.NonNil(rt.Must(aes.NewCipher([]byte("0123456789abcdef"))), "aes.NewCipher"))), "cipher.NewGCM")
 	nonce := make([]int8, gcm.NonceSize())
@@ -64,6 +67,7 @@ func main() {
 	sealed := rt.Int8s(gcm.Seal(nil, rt.Bytes(nonce), []byte("secret"), rt.Bytes(aad)))
 	fmt.Println(hex.EncodeToString(rt.Bytes(sealed)))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(gcm.Open(nil, rt.Bytes(nonce), rt.Bytes(sealed), rt.Bytes(aad))))))
+	// a []byte parameter of a function takes null: hex.EncodeToString(nil) is ""
 //line go_nonnull_stdlib.kt:55:5
 	var none []int8 = nil
 	fmt.Println("[" + hex.EncodeToString(rt.Bytes(none)) + "]")
@@ -75,6 +79,7 @@ func main() {
 	}
 //line go_nonnull_stdlib.kt:57:5
 	fmt.Println(hex.EncodeToString(rt.Bytes(_t3)))
+	// the entries of os.ReadDir: List<DirEntry>, trusted (P-320)
 //line go_nonnull_stdlib.kt:60:5
 	dir := rt.Must(os.MkdirTemp("", "gokotlin-p236"))
 	rt.Check(os.WriteFile(dir+"/b.txt", []byte("b"), fs.FileMode(0o644)))
@@ -95,6 +100,7 @@ func main() {
 //line go_nonnull_stdlib.kt:64:5
 	fmt.Println(strings.Join(result, ","))
 	rt.Check(os.RemoveAll(dir))
+	// httptest: NewRequest is a non-null *Request, its URL field is non-null; MaxBytesReader is a non-null ReadCloser
 //line go_nonnull_stdlib.kt:68:5
 	req := httptest.NewRequest("POST", "/items?limit=5", strings.NewReader("hello world"))
 	_t5 := rt.NonNil(req.URL, "http.Request.URL").Path + " "

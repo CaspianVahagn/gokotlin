@@ -19,7 +19,7 @@ type Config struct {
 //line readable_foreach_vararg.kt:3:1
 func NewConfig() *Config {
 //line readable_foreach_vararg.kt:3:1
-	c := &Config{Width: 0}
+	c := &Config{}
 //line readable_foreach_vararg.kt:5:5
 	c.Names = &[]string{}
 //line readable_foreach_vararg.kt:3:1

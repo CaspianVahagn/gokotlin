@@ -53,32 +53,68 @@ func main() {
 	fmt.Println(len([]string{}) * 2)
 	arr := []string{"p", "q", "r"}
 	fmt.Println(len(slices.Clone(arr)) * 2)
-	fmt.Println(strings.Join(append(append([]string{"x"}, arr...), "y"), "+"))
-	fmt.Println(strings.Join(append(append([]string{Tag("1")}, []string{Tag("2")}...), Tag("3")), "+"))
+	_t1 := append(append([]string{"x"}, arr...), "y")
+//line inline_vararg.kt:65:13
+	joined := new(strings.Builder)
+//line inline_vararg.kt:65:13
+	_t2 := len(_t1)
+//line inline_vararg.kt:65:13
+	for i := 0; i < _t2; i++ {
+//line inline_vararg.kt:65:13
+		if i > 0 {
+//line inline_vararg.kt:65:13
+			joined.WriteString("+")
+		}
+//line inline_vararg.kt:65:13
+		joined.WriteString(_t1[i])
+	}
+//line inline_vararg.kt:65:5
+	fmt.Println(joined.String())
+	_t3 := append(append([]string{Tag("1")}, []string{Tag("2")}...), Tag("3"))
+//line inline_vararg.kt:66:13
+	joined_1 := new(strings.Builder)
+//line inline_vararg.kt:66:13
+	_t4 := len(_t3)
+//line inline_vararg.kt:66:13
+	for i := 0; i < _t4; i++ {
+//line inline_vararg.kt:66:13
+		if i > 0 {
+//line inline_vararg.kt:66:13
+			joined_1.WriteString("+")
+		}
+//line inline_vararg.kt:66:13
+		joined_1.WriteString(_t3[i])
+	}
+//line inline_vararg.kt:66:5
+	fmt.Println(joined_1.String())
 //line inline_vararg.kt:68:5
 	ints := []int{5, 6, 7}
-	_t1 := slices.Clone(ints)
+	_t5 := slices.Clone(ints)
 //line inline_vararg.kt:69:13
-	_t1[0] = 0
+	_t5[0] = 0
 //line inline_vararg.kt:69:13
 	total_1 := 0
 //line inline_vararg.kt:69:13
-	for _, element := range _t1 {
+	_t6 := len(_t5)
 //line inline_vararg.kt:69:13
-		total_1 += element
+	for i := 0; i < _t6; i++ {
+//line inline_vararg.kt:69:13
+		total_1 += _t5[i]
 	}
 //line inline_vararg.kt:69:5
 	fmt.Println(total_1)
 	fmt.Println(rt.ToString(ints))
-	_t2 := []int{1, 2, 3}
+	_t7 := []int{1, 2, 3}
 //line inline_vararg.kt:71:13
-	_t2[0] = 0
+	_t7[0] = 0
 //line inline_vararg.kt:71:13
 	total_2 := 0
 //line inline_vararg.kt:71:13
-	for _, element := range _t2 {
+	_t8 := len(_t7)
 //line inline_vararg.kt:71:13
-		total_2 += element
+	for i := 0; i < _t8; i++ {
+//line inline_vararg.kt:71:13
+		total_2 += _t7[i]
 	}
 //line inline_vararg.kt:71:5
 	fmt.Println(total_2)
@@ -109,7 +145,7 @@ func main() {
 //line inline_vararg.kt:83:13
 	for _, it_1 := range []any{"a", 1, "b", nil} {
 //line inline_vararg.kt:83:13
-		if _, _t3 := it_1.(string); _t3 {
+		if _, _t9 := it_1.(string); _t9 {
 //line inline_vararg.kt:83:13
 			total_3++
 		}
@@ -118,39 +154,55 @@ func main() {
 	fmt.Println(total_3)
 	fmt.Println([]int{4, 5}[0])
 	fmt.Println([]string{"s", "t"}[0])
-	_t4 := []any{1, nil, "s", rt.AnyOrNil(Maybe(3)), rt.AnyOrNil(Maybe(0))}
+	_t10 := []any{1, nil, "s", rt.AnyOrNil(Maybe(3)), rt.AnyOrNil(Maybe(0))}
 //line inline_vararg.kt:86:13
-	joined := new(strings.Builder)
+	joined_2 := new(strings.Builder)
 //line inline_vararg.kt:86:13
-	_t5 := len(_t4)
+	_t11 := len(_t10)
 //line inline_vararg.kt:86:13
-	for i := 0; i < _t5; i++ {
+	for i := 0; i < _t11; i++ {
 //line inline_vararg.kt:86:13
 		if i > 0 {
 //line inline_vararg.kt:86:13
-			joined.WriteString(" ")
+			joined_2.WriteString(" ")
 		}
 //line inline_vararg.kt:86:13
-		_t6 := _t4[i]
+		_t12 := _t10[i]
 //line inline_vararg.kt:86:13
-		var _t7 string
+		var _t13 string
 //line inline_vararg.kt:86:13
-		if _t6 == nil {
+		if _t12 == nil {
 //line inline_vararg.kt:86:13
-			_t7 = "null"
+			_t13 = "null"
 		} else {
 //line inline_vararg.kt:86:13
-			_t7 = rt.ToString(_t6)
+			_t13 = rt.ToString(_t12)
 		}
 //line inline_vararg.kt:86:13
-		joined.WriteString(_t7)
+		joined_2.WriteString(_t13)
 	}
 //line inline_vararg.kt:86:5
-	fmt.Println(joined.String())
-	_t8 := []string{"m", "n"}
+	fmt.Println(joined_2.String())
+	_t14 := []string{"m", "n"}
+//line inline_vararg.kt:87:13
+	_t15 := slices.Clone(_t14)
+//line inline_vararg.kt:87:13
+	joined_3 := new(strings.Builder)
+//line inline_vararg.kt:87:13
+	_t16 := len(_t15)
+//line inline_vararg.kt:87:13
+	for i := 0; i < _t16; i++ {
+//line inline_vararg.kt:87:13
+		if i > 0 {
+//line inline_vararg.kt:87:13
+			joined_3.WriteString("+")
+		}
+//line inline_vararg.kt:87:13
+		joined_3.WriteString(_t15[i])
+	}
 //line inline_vararg.kt:87:5
-	fmt.Println(strings.Join(slices.Clone(_t8), "+") + "/" + strconv.Itoa(len(slices.Clone(_t8))*2))
-//line inline_vararg.kt:89:29
+	fmt.Println(joined_3.String() + "/" + strconv.Itoa(len(slices.Clone(_t14))*2))
+	// an unread vararg argument keeps the effects of its elements, in order
 	_ = len(Tag("i"))
 //line inline_vararg.kt:89:38
 	_ = []int{len(Tag("j"))}
@@ -167,42 +219,58 @@ func main() {
 	}
 //line inline_vararg.kt:90:5
 	fmt.Println(total_4)
-	fmt.Println(rt.ToString(append([]string{}, []string{"u", "v"}...)))
-	fmt.Println(strings.Join([]string{"a", "b", "c"}, "-"))
+	fmt.Println(rt.ToString([]string{"u", "v"}))
+	_t17 := []string{"a", "b", "c"}
+//line inline_vararg.kt:92:17
+	joined_4 := new(strings.Builder)
+//line inline_vararg.kt:92:17
+	_t18 := len(_t17)
+//line inline_vararg.kt:92:17
+	for i := 0; i < _t18; i++ {
+//line inline_vararg.kt:92:17
+		if i > 0 {
+//line inline_vararg.kt:92:17
+			joined_4.WriteString("-")
+		}
+//line inline_vararg.kt:92:17
+		joined_4.WriteString(_t17[i])
+	}
+//line inline_vararg.kt:92:5
+	fmt.Println(joined_4.String())
 	fmt.Println("n:" + strconv.Itoa(len([]int{1, 2})))
 	fmt.Println(Pick("first", "second"))
 	fmt.Println(len(slices.Clone(arr)) * 2)
 	xs := []int{1, 2}
 //line inline_vararg.kt:96:5
 	fmt.Println(len(xs) + len([]int{9}))
+	// an Array<String> spread into a vararg of Any?: the widened copy is the new array
+	_t19 := rt.WidenList[any](arr)
 //line inline_vararg.kt:98:13
-	_t9 := rt.WidenList[any](arr)
+	joined_5 := new(strings.Builder)
 //line inline_vararg.kt:98:13
-	joined_1 := new(strings.Builder)
+	_t20 := len(_t19)
 //line inline_vararg.kt:98:13
-	_t10 := len(_t9)
-//line inline_vararg.kt:98:13
-	for i := 0; i < _t10; i++ {
+	for i := 0; i < _t20; i++ {
 //line inline_vararg.kt:98:13
 		if i > 0 {
 //line inline_vararg.kt:98:13
-			joined_1.WriteString(" ")
+			joined_5.WriteString(" ")
 		}
 //line inline_vararg.kt:98:13
-		_t11 := _t9[i]
+		_t21 := _t19[i]
 //line inline_vararg.kt:98:13
-		var _t12 string
+		var _t22 string
 //line inline_vararg.kt:98:13
-		if _t11 == nil {
+		if _t21 == nil {
 //line inline_vararg.kt:98:13
-			_t12 = "null"
+			_t22 = "null"
 		} else {
 //line inline_vararg.kt:98:13
-			_t12 = rt.ToString(_t11)
+			_t22 = rt.ToString(_t21)
 		}
 //line inline_vararg.kt:98:13
-		joined_1.WriteString(_t12)
+		joined_5.WriteString(_t22)
 	}
 //line inline_vararg.kt:98:5
-	fmt.Println(joined_1.String())
+	fmt.Println(joined_5.String())
 }

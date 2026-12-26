@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 
@@ -62,7 +63,7 @@ class RangeContainsLowering : GoktLowering {
             val impure = !(kit.isPure(a0) && (kit.isPure(b0) || isSize(b0)) && kit.isPure(x0))
             val temps = ArrayList<IrStatement>()
             fun operand(e: IrExpression, plainOnly: Boolean): IrExpression {
-                val plain = e is IrConst || e is IrGetValue
+                val plain = e is IrConst || e is IrGetValue || isConstRead(e)
                 val spill = (impure && !kit.isStable(e)) || (plainOnly && !plain)
                 if (!spill) return e
                 val t = kit.temp(owner, e)
@@ -94,6 +95,7 @@ class RangeContainsLowering : GoktLowering {
         private fun copy(e: IrExpression): IrExpression = when (e) {
             is IrConst -> IrConstImpl(e.startOffset, e.endOffset, e.type, e.kind, e.value)
             is IrGetValue -> IrGetValueImpl(e.startOffset, e.endOffset, e.type, e.symbol, null)
+            is IrCall -> e.deepCopyWithSymbols() // the name of a `const val`, an operator over constants and reads
             else -> error("only constants and reads are duplicated: $e")
         }
     }

@@ -391,7 +391,7 @@ type Mine struct {
 //line go_iface_type_bound.kt:48:11
 func NewMine(s string) *Mine {
 //line go_iface_type_bound.kt:48:11
-	return &Mine{S: s, name: "mine", done: false}
+	return &Mine{S: s, name: "mine"}
 }
 
 //line go_iface_type_bound.kt:49:14

@@ -22,7 +22,7 @@ type counter struct {
 //line objects.kt:6:1
 func newCounter() *counter {
 //line objects.kt:6:1
-	return &counter{N: 0}
+	return &counter{}
 }
 
 //line objects.kt:8:5

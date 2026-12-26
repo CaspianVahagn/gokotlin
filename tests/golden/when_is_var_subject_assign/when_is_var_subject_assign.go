@@ -272,10 +272,8 @@ func Nested(start any) any {
 	v := start
 	switch _t1 := v.(type) {
 	case Shape:
-//line when_is_var_subject_assign.kt:123:27
-		_t2 := v.(Shape)
 //line when_is_var_subject_assign.kt:123:21
-		switch _t2.(type) {
+		switch v.(Shape).(type) {
 		case *Circle:
 //line when_is_var_subject_assign.kt:124:26
 			v = v.(*Circle).R + 100

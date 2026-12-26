@@ -145,7 +145,7 @@ func main() {
 //line map_nullable_value_from_tuple.kt:24:5
 	fmt.Println(rt.StrDouble(_t4))
 	fmt.Println(rt.HasKey(t.First, "b"))
-//line map_nullable_value_from_tuple.kt:27:5
+	// a mutable map of nullable values: a null is stored, a missing key is null too
 	counts := map[string]*int{"x": rt.Ptr(1)}
 	counts["y"] = nil
 	_t5 := counts["x"]
@@ -162,12 +162,12 @@ func main() {
 //line map_nullable_value_from_tuple.kt:29:5
 	counts["x"] = rt.Ptr(_t6 + 1)
 	fmt.Println(rt.StrInt(counts["x"]) + " " + rt.StrInt(counts["y"]) + " " + strconv.FormatBool(rt.HasKey(counts, "y")) + " " + rt.StrInt(counts["q"]))
-//line map_nullable_value_from_tuple.kt:32:5
+	// a data class key (a key struct) and a key compared by equals (an rt.HashMap)
 	byPoint := map[PKey]*string{NewP(1, 2).AsKey(): rt.Ptr("a"), NewP(3, 4).AsKey(): nil}
 	fmt.Println(rt.StrString(byPoint[NewP(1, 2).AsKey()]) + " " + rt.StrString(byPoint[NewP(3, 4).AsKey()]))
 	hashed := rt.HashMapOf[[]int, *int](rt.Entry[[]int, *int]{Key: []int{1}, Value: rt.Ptr(1)}, rt.Entry[[]int, *int]{Key: []int{2}, Value: nil})
 	fmt.Println(rt.StrInt(hashed.GetRef([]int{1})) + " " + rt.StrInt(hashed.GetRef([]int{2})) + " " + rt.StrInt(hashed.GetRef([]int{3})))
-//line map_nullable_value_from_tuple.kt:37:5
+	// a nullable value given to a map of Any?: the value, not its box
 	any_ := map[string]any{"n": rt.AnyOrNil(t.First["a"]), "s": "x"}
 	fmt.Println(rt.Is[float64](any_["n"]))
 }

@@ -131,11 +131,9 @@ func main() {
 	}
 //line set_operations.kt:22:5
 	fmt.Println(rt.ToString(result_5))
-	_t1 := []int{}
-//line set_operations.kt:23:30
 	result_6 := map[int]struct{}{}
 //line set_operations.kt:23:30
-	for _, element := range _t1 {
+	for _, element := range []int{} {
 //line set_operations.kt:23:30
 		result_6[element] = struct{}{}
 	}
@@ -156,11 +154,9 @@ func main() {
 	}
 //line set_operations.kt:28:5
 	fmt.Println(rt.ToString(rt.SortedDescendingOrdered(result_7)))
-	_t2 := []int{1, 2, 2, 3, 3, 3}
-//line set_operations.kt:29:38
 	result_8 := map[int]struct{}{}
 //line set_operations.kt:29:38
-	for _, element := range _t2 {
+	for _, element := range []int{1, 2, 2, 3, 3, 3} {
 //line set_operations.kt:29:38
 		result_8[element] = struct{}{}
 	}

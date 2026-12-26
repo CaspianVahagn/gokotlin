@@ -56,7 +56,7 @@ func Cells(pc *Context) *[]*Cell {
 
 //line cast_generic_collection.kt:23:1
 func Total(x any) int {
-//line cast_generic_collection.kt:25:5
+	// a List takes a read-only list and a MutableList alike
 	xs := rt.AsList[int](x, "kotlin.collections.List")
 	total := 0
 //line cast_generic_collection.kt:26:15
@@ -77,7 +77,7 @@ func FirstOf[T any](x any) T {
 //line cast_generic_collection.kt:32:1
 func SizeOf(x any) int {
 	_ = rt.AsList[string](x, "kotlin.collections.Collection")
-//line cast_generic_collection.kt:35:5
+	// `x` is a Collection here (smart cast)
 	return len(rt.AsList[string](x, "kotlin.collections.Collection"))
 }
 
@@ -99,7 +99,7 @@ func main() {
 //line cast_generic_collection.kt:40:1
 	defer rt.Uncaught()
 	pc := NewContext()
-//line cast_generic_collection.kt:43:5
+	// the MutableList that the context holds is the same list: appends stay
 	_t1 := Cells(pc)
 //line cast_generic_collection.kt:43:19
 	_t2 := NewCell("a")
@@ -128,7 +128,7 @@ func main() {
 //line cast_generic_collection.kt:52:5
 	var m any = map[string]int{"q": 2}
 	rt.As[map[string]int](m, "kotlin.collections.MutableMap")["r"] = 3
-//line cast_generic_collection.kt:55:5
+	// after the cast `m` is a MutableMap (smart cast)
 	fmt.Println(len(m.(map[string]int)))
 	fmt.Println(rt.ToString(m.(map[string]int)))
 	fmt.Println(rt.StrInt(Lookup(m.(map[string]int), "r")))
@@ -143,7 +143,7 @@ func main() {
 	fmt.Println(rt.ToStringNull(rt.AsListOrNilCast[int](n, "kotlin.collections.List")))
 	n2 := pc.Get("none")
 	fmt.Println(rt.ToStringNull(rt.AsOrNil[*[]int](n2)))
-//line cast_generic_collection.kt:70:5
+	// the smart cast after `as T?` keeps null
 	q := pc.Get("cells")
 	_ = rt.AsOrNilCast[*[]*Cell](q, "kotlin.collections.MutableList")
 	_t6 := rt.AsOrNilCast[*[]*Cell](q, "kotlin.collections.MutableList")
@@ -177,7 +177,7 @@ func main() {
 	fmt.Println(rt.StrInt(_t10))
 //line cast_generic_collection.kt:77:5
 	var ints any = []int{1, 2}
-//line cast_generic_collection.kt:79:5
+	// Kotlin does not check the element type; Go's assertion does: another instantiation is a ClassCastException
 	func() {
 //line cast_generic_collection.kt:79:5
 		defer func() {

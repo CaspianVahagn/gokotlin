@@ -82,7 +82,7 @@ type Owner struct {
 //line objects_anonymous_capture.kt:13:12
 func NewOwner(name string) *Owner {
 //line objects_anonymous_capture.kt:13:12
-	return &Owner{Name: name, Calls: 0}
+	return &Owner{Name: name}
 }
 
 //line objects_anonymous_capture.kt:16:5

@@ -210,11 +210,9 @@ func (bf *BuildFilesType) SettingsInclude(text string, name string) *TextEdit {
 //line ../../../src/main/kotlin/BuildFiles.kt:76:5
 func (bf *BuildFilesType) NormalizeDir(path string) string {
 	p := strings.ReplaceAll(strings.Trim(strutil.Trim(path), string([]rune{'"', '`', '\''})), "\\", "/")
-	_t1 := strings.Split(p, "/")
-//line ../../../src/main/kotlin/BuildFiles.kt:78:34
 	parts := []string{}
 //line ../../../src/main/kotlin/BuildFiles.kt:78:34
-	for _, it := range _t1 {
+	for _, it := range strings.Split(p, "/") {
 //line ../../../src/main/kotlin/BuildFiles.kt:78:34
 		if len(it) != 0 && it != "." {
 //line ../../../src/main/kotlin/BuildFiles.kt:78:34
@@ -358,6 +356,8 @@ func (bf *BuildFilesType) CompareGoVersions(a string, b string) int {
 	x := bf.parseGoVersion(a)
 	y := bf.parseGoVersion(b)
 	for i := 0; i < 5; i++ {
+		// the kind: "" < alpha < beta < rc
+//line ../../../src/main/kotlin/BuildFiles.kt:127:13
 		var c int
 //line ../../../src/main/kotlin/BuildFiles.kt:127:25
 		if i != 3 {
@@ -577,23 +577,21 @@ func (bf *BuildFilesType) GoWorkGo(text string, version string) *TextEdit {
 
 //line ../../../src/main/kotlin/BuildFiles.kt:185:5
 func (bf *BuildFilesType) NewGoWork(template string, goVersion string, dirs []string) string {
-	_t1 := strings.ReplaceAll(template, "@@GO@@", goVersion)
-//line ../../../src/main/kotlin/BuildFiles.kt:186:72
 	joined := new(strings.Builder)
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
-	_t2 := len(dirs)
+	_t1 := len(dirs)
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line ../../../src/main/kotlin/BuildFiles.kt:186:72
 		joined.WriteString("use " + dirs[i] + "\n")
 	}
 //line ../../../src/main/kotlin/BuildFiles.kt:186:105
-	return strings.ReplaceAll(_t1, "@@USES@@", joined.String())
+	return strings.ReplaceAll(strings.ReplaceAll(template, "@@GO@@", goVersion), "@@USES@@", joined.String())
 }
 
 //line ../../../src/main/kotlin/BuildFiles.kt:188:5
 func (bf *BuildFilesType) SplitComment(s string) (string, string) {
-//line ../../../src/main/kotlin/BuildFiles.kt:190:9
+	// byte offsets (a gokotlin String is UTF-8): every character looked at is ASCII
 	quote := ' '
 	i := 0
 	for i < len(s) {
@@ -696,7 +694,7 @@ func (bf *BuildFilesType) YamlDependency(text string, path string, file string) 
 		l := strings.TrimRight(lines[j], string([]rune{'\r'}))
 		t := strutil.Trim(l)
 		ind := len(l) - len(strutil.TrimStart(l))
-//line ../../../src/main/kotlin/BuildFiles.kt:251:17
+		// a blank line or a comment in column 0 may belong to the next key; an indented comment belongs to the list
 		if len(t) == 0 || strings.HasPrefix(t, "#") && ind == 0 {
 			j++
 			continue

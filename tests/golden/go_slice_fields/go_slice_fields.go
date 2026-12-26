@@ -109,13 +109,13 @@ func Structs() {
 	start.Attr = slices.Delete(start.Attr, 3, 4)
 	fmt.Println(Text(start))
 //line go_slice_fields.kt:60:5
-	copy := rt.Ptr(start.Attr[0])
+	copy := start.Attr[0]
 	copy.Value = "changed"
 	fmt.Println(start.Attr[0].Value + " " + copy.Value)
-	start.Attr[0] = *copy
-	first := rt.Ptr(start.Attr[0])
+	start.Attr[0] = copy
+	first := start.Attr[0]
 	start.Attr[0] = start.Attr[1]
-	start.Attr[1] = *first
+	start.Attr[1] = first
 	for _, _t4 := range start.Attr {
 //line go_slice_fields.kt:67:10
 		a := &_t4
@@ -160,19 +160,17 @@ func Structs() {
 			break
 		}
 	}
-//line go_slice_fields.kt:72:24
-	_t9 := first_1
 //line go_slice_fields.kt:72:62
-	var _t10 *string
+	var _t9 *string
 //line go_slice_fields.kt:72:62
-	if _t9 != nil {
+	if first_1 != nil {
 //line go_slice_fields.kt:72:62
-		_t10 = rt.Ptr(_t9.Value)
+		_t9 = rt.Ptr(first_1.Value)
 	}
 //line go_slice_fields.kt:72:5
-	fmt.Println(rt.StrString(_t10))
+	fmt.Println(rt.StrString(_t9))
 	fmt.Println(strconv.Itoa(len(start.Attr)) + " " + strconv.FormatBool(len(start.Attr) == 0) + " " + strconv.Itoa(len(start.Attr)-1))
-//line go_slice_fields.kt:75:5
+	// the same Go slice under another name
 	attrs := &start.Attr
 	*attrs = slices.Delete(*attrs, 0, len(*attrs))
 	*attrs = append(*attrs, *Attr("only", "one"))
@@ -211,6 +209,8 @@ func Structs() {
 func Order() {
 	start := &xml.StartElement{}
 	start.Name.Local = "o"
+	// the call runs first, its `add` stays
+//line go_slice_fields.kt:91:16
 	start.Attr = append(start.Attr, *Next(start))
 	fmt.Println(Text(start))
 }
@@ -508,16 +508,14 @@ func BytesAndNumbers() {
 	var n uint = 7
 	table.IndirectSyms = append(table.IndirectSyms, uint32(n))
 	table.IndirectSyms = slices.Insert(table.IndirectSyms, 0, uint32(9))
-	_t3 := []uint{3, 5}
-//line go_slice_fields.kt:140:5
-	table.IndirectSyms = append(table.IndirectSyms, rt.ConvertNums[uint32](_t3)...)
+	table.IndirectSyms = append(table.IndirectSyms, rt.ConvertNums[uint32]([]uint{3, 5})...)
 	table.IndirectSyms[3] = uint32(n + 1)
 	slices.Sort(table.IndirectSyms)
 	fmt.Println(rt.ToString(rt.ConvertNums[uint](table.IndirectSyms)) + " " + strconv.FormatUint(uint64(uint(table.IndirectSyms[0])+1), 10) + " " + strconv.FormatBool(slices.Contains(rt.ConvertNums[uint](table.IndirectSyms), n)))
 	var sum uint = 0
-	for _, _t4 := range table.IndirectSyms {
+	for _, _t3 := range table.IndirectSyms {
 //line go_slice_fields.kt:145:10
-		s := uint(_t4)
+		s := uint(_t3)
 //line go_slice_fields.kt:145:35
 		sum += s
 	}

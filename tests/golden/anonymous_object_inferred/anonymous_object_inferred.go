@@ -748,7 +748,7 @@ type Reg struct {
 //line anonymous_object_inferred.kt:58:10
 func NewReg(base int) *Reg {
 //line anonymous_object_inferred.kt:58:10
-	return &Reg{base: base, hits: 0}
+	return &Reg{base: base}
 }
 
 //line anonymous_object_inferred.kt:59:5

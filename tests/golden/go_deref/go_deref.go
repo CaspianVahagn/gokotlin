@@ -15,21 +15,24 @@ import (
 func main() {
 //line go_deref.kt:4:1
 	defer rt.Uncaught()
-//line go_deref.kt:6:5
-	p := rt.Ptr(image.Pt(1, 2))
-	q := rt.Ptr(p.Add(image.Pt(10, 20)))
+	// a Go struct that is passed and returned by value is a class in Kotlin: the call copies it
+	p := image.Pt(1, 2)
+	q := p.Add(image.Pt(10, 20))
 	fmt.Println(strconv.Itoa(p.X) + "," + strconv.Itoa(p.Y) + " " + strconv.Itoa(q.X) + "," + strconv.Itoa(q.Y))
 	fmt.Println(p.String())
+	// a field is read and written in place; copy() is a Go struct copy
 //line go_deref.kt:12:5
-	c := rt.Ptr(*p)
+	c := p
 	c.X = 5
 	fmt.Println(strconv.Itoa(p.X) + " " + strconv.Itoa(c.X))
+	// a struct field that is a struct is the place itself
 //line go_deref.kt:17:5
-	r := rt.Ptr(image.Rect(0, 0, 4, 3))
+	r := image.Rect(0, 0, 4, 3)
 	r.Min.X = 1
 	fmt.Println(strconv.Itoa(r.Min.X) + " " + strconv.Itoa(r.Dx()) + " " + strconv.Itoa(r.Dy()))
 	fmt.Println(r.Size().String())
-	fmt.Println(p.Eq(*c))
+	fmt.Println(p.Eq(c))
+	// a pointer receiver: the zero value of a struct is `T()`
 //line go_deref.kt:24:5
 	b := &strings.Builder{}
 	rt.Must(b.WriteString("a"))

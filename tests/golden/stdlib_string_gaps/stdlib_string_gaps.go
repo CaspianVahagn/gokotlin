@@ -14,7 +14,7 @@ import (
 func main() {
 //line stdlib_string_gaps.kt:2:1
 	defer rt.Uncaught()
-//line stdlib_string_gaps.kt:4:5
+	// split with several delimiters: the first listed delimiter that matches at a place ends the piece
 	fmt.Println(rt.ToString(strutil.SplitAnyRunes("a,b;c", []rune{',', ';'})))
 	fmt.Println(rt.ToString(strutil.SplitAny("a,b;c", []string{",", ";"})))
 	fmt.Println(rt.ToString(strutil.SplitAnyRunes("", []rune{',', ';'})))
@@ -22,6 +22,7 @@ func main() {
 	fmt.Println(rt.ToString(strutil.SplitAnyRunes(",a,,b,", []rune{',', ';'})))
 	fmt.Println(rt.ToString(strutil.SplitAny("a--b-c", []string{"-", "--"})))
 	fmt.Println(rt.ToString(strutil.SplitAny("a--b-c", []string{"--", "-"})))
+	// trimEnd / trimStart / trim with characters
 //line stdlib_string_gaps.kt:13:5
 	fmt.Println("[" + strings.TrimRight("host...", string([]rune{'.'})) + "]")
 	fmt.Println("[" + strings.TrimLeft("--xx", string([]rune{'-'})) + "]")
@@ -31,6 +32,7 @@ func main() {
 	fmt.Println("[" + strings.TrimRight("", string([]rune{'.'})) + "]")
 	fmt.Println("[" + strings.TrimRight("abc", string([]rune{'x'})) + "]")
 	fmt.Println("[" + strings.Trim("--xx--", string([]rune{'-'})) + "]")
+	// toIntOrNull(radix) and toString(radix)
 //line stdlib_string_gaps.kt:23:5
 	fmt.Println(rt.StrInt(strutil.ToIntOrNilRadix("ff", 16)))
 	fmt.Println(rt.StrInt(strutil.ToIntOrNilRadix("FF", 16)))
@@ -48,6 +50,7 @@ func main() {
 	fmt.Println(strutil.FormatRadix(int64(0), 2))
 	fmt.Println(strutil.FormatRadix(int64(35), 36))
 	fmt.Println(strutil.FormatRadix(10000000000, 36))
+	// indexOf(x, startIndex)
 //line stdlib_string_gaps.kt:41:5
 	fmt.Println(strutil.IndexFrom("abcabc", "b", 2))
 	fmt.Println(strutil.IndexFrom("abcabc", string('c'), 3))

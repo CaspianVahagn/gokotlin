@@ -47,7 +47,7 @@ func main() {
 	defer rt.Uncaught()
 //line launch_async.kt:18:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-//line launch_async.kt:20:5
+		// async/await: results come back in the order that they are awaited
 		first := rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
 //line launch_async.kt:20:38
 			return SlowSquare(ctx, 3)
@@ -59,6 +59,7 @@ func main() {
 		})
 //line launch_async.kt:22:5
 		fmt.Println("first=" + strconv.Itoa(first.Await(ctx)) + " second=" + strconv.Itoa(second.Await(ctx)))
+		// a Deferred is a Job
 //line launch_async.kt:25:5
 		d := rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) string {
 //line launch_async.kt:25:45
@@ -68,6 +69,7 @@ func main() {
 		asJob := d
 		asJob.Join(ctx)
 		fmt.Println("completed=" + strconv.FormatBool(asJob.IsCompleted()) + " cancelled=" + strconv.FormatBool(asJob.IsCancelled()) + " value=" + d.Await(ctx))
+		// launch with a channel: the receiver waits for the value, no sleep
 //line launch_async.kt:31:5
 		results := make(chan string)
 		producer := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -77,6 +79,7 @@ func main() {
 		fmt.Println(<-results)
 		producer.Join(ctx)
 		fmt.Println("producer active=" + strconv.FormatBool(producer.IsActive()))
+		// Unit async
 //line launch_async.kt:41:5
 		log := make(chan string, 1)
 		unit := rt.AsyncUnit(this, func(ctx context.Context, _this1 *rt.Scope) {
@@ -86,6 +89,7 @@ func main() {
 //line launch_async.kt:43:10
 		unit.Await(ctx)
 		fmt.Println(<-log)
+		// awaitAll and joinAll
 //line launch_async.kt:47:35
 		_t1 := []int{1, 2, 3}
 //line launch_async.kt:47:35
@@ -112,6 +116,7 @@ func main() {
 		b := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {})
 		rt.JoinAll(ctx, a, b)
 		fmt.Println("joined " + strconv.FormatBool(a.IsCompleted() && b.IsCompleted()))
+		// nested: a launched coroutine starts its own children and waits for them
 //line launch_async.kt:56:5
 		out := 0
 		outer := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -129,6 +134,7 @@ func main() {
 		})
 		outer.Join(ctx)
 		fmt.Println("out=" + strconv.Itoa(out))
+		// cancel() makes a suspended child stop at its suspension point; join returns, the parent goes on
 //line launch_async.kt:66:5
 		waiting := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			rt.AwaitCancellation(ctx)

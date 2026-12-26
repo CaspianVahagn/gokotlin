@@ -25,7 +25,8 @@ func NewConfig(name string, retries int) *Config {
 func main() {
 //line go_generics_struct.kt:5:1
 	defer rt.Uncaught()
-//line go_generics_struct.kt:8:5
+	// P-26 (Q159): a class as the type argument of `atomic.Pointer[T]`. The Go methods use `T` only as `*T`, and Kotlin's `Config?` is the Go `*Config`, so the instantiation is the struct and
+	// no conversion is written
 	current := &atomic.Pointer[Config]{}
 	fmt.Println(current.Load() == nil)
 //line go_generics_struct.kt:11:5

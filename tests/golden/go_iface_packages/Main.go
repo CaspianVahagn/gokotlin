@@ -16,7 +16,7 @@ func main() {
 	defer rt.Uncaught()
 	out := &strings.Builder{}
 	sink := sinks.NewTagged(out, 7)
-//line Main.kt:12:5
+	// from another package: the Go method `Write`, not the unexported member
 	n := sink.Write_(rt.EncodeToByteArray("direct\n"))
 	fmt.Println(n)
 	rt.Must(fmt.Fprintf(sink, "via Go %s\n", "fmt"))

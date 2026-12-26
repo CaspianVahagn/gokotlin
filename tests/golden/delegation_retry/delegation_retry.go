@@ -18,7 +18,7 @@ type Holder struct {
 //line delegation_retry.kt:2:1
 func NewHolder() *Holder {
 //line delegation_retry.kt:2:1
-	h := &Holder{Attempts: 0}
+	h := &Holder{}
 //line delegation_retry.kt:5:5
 	h.v = rt.NewLazy(func() int {
 		h.Attempts++

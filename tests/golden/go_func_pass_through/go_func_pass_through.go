@@ -27,7 +27,7 @@ func main() {
 //line go_func_pass_through.kt:16:5
 	server := rt.NotNilPtr(httptest.NewServer(mux))
 	defer server.Close()
-//line go_func_pass_through.kt:19:9
+	// the policy is a Kotlin lambda (Go's func literal, P-287) that Go holds: read from one field and written into another, it is Go's value
 	first := &http.Client{}
 	first.CheckRedirect = func(req *http.Request, _ []*http.Request) (result error) {
 //line go_func_pass_through.kt:20:31
@@ -40,6 +40,7 @@ func main() {
 	response := rt.NonNil(rt.Must(second.Get(server.URL+"/a")), "http.Client.Get")
 	fmt.Println(response.Status)
 	rt.Check(rt.NonNil(response.Body, "http.Response.Body").Close())
+	// a Go field that Go set (http.DefaultTransport's dialer), directly and through a local that only goes back to Go
 //line go_func_pass_through.kt:31:9
 	base := rt.AsStruct[http.Transport](http.DefaultTransport, "go.net.http.Transport")
 	direct := &http.Transport{}
@@ -54,6 +55,7 @@ func main() {
 		fmt.Println(r.Status)
 		rt.Check(rt.NonNil(r.Body, "http.Response.Body").Close())
 	}
+	// a local that Kotlin also calls stays Kotlin's function value: Go gets it through the wrapper again
 //line go_func_pass_through.kt:46:9
 	policy := rt.NotNil(func(f func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) rt.GoError {
 //line go_func_pass_through.kt:46:28

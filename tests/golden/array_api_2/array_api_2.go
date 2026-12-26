@@ -180,9 +180,9 @@ func main() {
 	array[0] = 100
 	fmt.Println(rt.ToString(list))
 	fmt.Println(rt.ToString(array))
-	fmt.Println(len(append([]string{}, []string{"a", "b"}...)))
-	fmt.Println(rt.ToString(append([]float64{}, []float64{1.5, 2.5}...)))
-	fmt.Println(len(append([]string{}, []string{}...)))
+	fmt.Println(len([]string{"a", "b"}))
+	fmt.Println(rt.ToString([]float64{1.5, 2.5}))
+	fmt.Println(len([]string{}))
 //line array_api_2.kt:58:5
 	target := make([]int, 5)
 	_t1 := []int{1, 2, 3}

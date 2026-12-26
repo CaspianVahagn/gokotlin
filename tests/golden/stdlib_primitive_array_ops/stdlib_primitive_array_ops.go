@@ -70,7 +70,7 @@ func main() {
 	fmt.Println(total)
 	for _, it := range bs {
 //line stdlib_primitive_array_ops.kt:10:18
-		fmt.Print(int(it) & 255)
+		fmt.Print(int(it) & 0xff)
 	}
 //line stdlib_primitive_array_ops.kt:11:5
 	fmt.Println()
@@ -230,9 +230,15 @@ func main() {
 	hm["c"] = 3
 	fmt.Println(len(hm))
 	fmt.Println(len(m))
-	lm := maps.Clone(m)
-	delete(lm, "a")
-	fmt.Println(len(lm))
+	lm := rt.LinkedMapOf[string, int]()
+//line stdlib_primitive_array_ops.kt:59:14
+	for key, value := range m {
+//line stdlib_primitive_array_ops.kt:59:14
+		lm.Put(key, value)
+	}
+//line stdlib_primitive_array_ops.kt:60:8
+	lm.Remove("a")
+	fmt.Println(lm.Len())
 	fmt.Println(len(m))
 //line stdlib_primitive_array_ops.kt:64:5
 	sb := strutil.NewBuilder("abc")

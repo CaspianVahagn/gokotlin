@@ -16,6 +16,8 @@ func main() {
 	defer rt.Uncaught()
 	bmp := "\uffff"
 	emoji := "\U0001f600"
+	// Go: U+FFFF is below U+1F600; the JVM compares the unit U+D83D and says false
+//line string_order_utf16_explicit.kt:12:5
 	fmt.Println(bmp < emoji)
 	fmt.Println(bmp < emoji)
 	fmt.Println(rt.CompareUTF16(bmp, emoji))
@@ -28,7 +30,7 @@ func main() {
 		return rt.CompareUTF16(a, b)
 	})
 //line string_order_utf16_explicit.kt:19:37
-	result := append([]string{}, []string{bmp, "a", emoji}...)
+	result := []string{bmp, "a", emoji}
 //line string_order_utf16_explicit.kt:19:37
 	slices.SortStableFunc(result, _t1.Compare)
 //line string_order_utf16_explicit.kt:19:5
@@ -38,7 +40,7 @@ func main() {
 		return rt.CompareUTF16(a, b)
 	})
 //line string_order_utf16_explicit.kt:20:30
-	result_1 := append([]string{}, []string{"b", "a"}...)
+	result_1 := []string{"b", "a"}
 //line string_order_utf16_explicit.kt:20:30
 	slices.SortStableFunc(result_1, _t2.Compare)
 //line string_order_utf16_explicit.kt:20:5

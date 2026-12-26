@@ -200,7 +200,7 @@ func Use(a int, b *Bump) string {
 func main() {
 //line list_read_eval_order.kt:72:1
 	defer rt.Uncaught()
-//line list_read_eval_order.kt:74:5
+	// the repro
 	ml := []int{1}
 	setMl := func() int {
 //line list_read_eval_order.kt:75:19
@@ -222,7 +222,7 @@ func main() {
 	fmt.Println(rt.ToString(map[string]int{"a": _t3, "b": setMl()}))
 	ml[0] = 1
 	fmt.Println(strconv.Itoa(ml[0]) + " " + strconv.Itoa(setMl()))
-//line list_read_eval_order.kt:84:5
+	// a `String` element is its own text in Go (no call reads it first), an `Int` is `strconv.Itoa(ml[0])`, a call that reads it before `setMl()`
 	sl := []string{"x"}
 	setSl := func() string {
 //line list_read_eval_order.kt:85:19
@@ -240,8 +240,8 @@ func main() {
 	ml[0] = 1
 	_t6 := ml[0]
 //line list_read_eval_order.kt:89:5
-	fmt.Println(rt.ToString(append([]int{}, []int{_t6, setMl()}...)))
-//line list_read_eval_order.kt:91:5
+	fmt.Println(rt.ToString([]int{_t6, setMl()}))
+	// a read in an operand that is no Go call: the sum, a nested literal
 	ml[0] = 1
 	_t7 := ml[0] + 1
 //line list_read_eval_order.kt:92:5
@@ -250,13 +250,13 @@ func main() {
 	_t8 := []int{ml[0]}
 //line list_read_eval_order.kt:94:5
 	fmt.Println(rt.ToStringNulls([][]int{_t8, []int{setMl()}}, rt.NullsAll&^0b11))
-//line list_read_eval_order.kt:96:5
+	// a read of a list that is a `val` field, before a method that changes it
 	c := NewCounter(&[]int{1})
 	_t9 := (*c.Xs)[0]
 //line list_read_eval_order.kt:97:5
 	fmt.Println(Pair(_t9, c.Bump()))
 	fmt.Println(strconv.Itoa((*c.Xs)[0]) + " " + strconv.Itoa(c.Bump()) + " " + strconv.Itoa((*c.Xs)[0]))
-//line list_read_eval_order.kt:100:5
+	// a map entry Go reads as an index: a nullable class reference, a box the map holds itself
 	mb := map[string]*Box{"k": NewBox(1)}
 	setMb := func() int {
 //line list_read_eval_order.kt:101:19
@@ -279,7 +279,7 @@ func main() {
 	_t11 := mn["k"]
 //line list_read_eval_order.kt:105:5
 	fmt.Println(rt.ToString([]*int{_t11, rt.Ptr(setMn())}))
-//line list_read_eval_order.kt:107:5
+	// `getOrPut` reads the entry as an index after its statements
 	mz := map[string]int{"y": 1}
 	setMz := func() int {
 //line list_read_eval_order.kt:108:19
@@ -296,7 +296,7 @@ func main() {
 	_t12 := mz["z"]
 //line list_read_eval_order.kt:109:5
 	fmt.Println(rt.ToString([]int{_t12, setMz()}))
-//line list_read_eval_order.kt:111:5
+	// a box the map does not hold is the call `rt.Lookup`, which Go orders: no temporary
 	mi := map[string]int{"k": 1}
 	setMi := func() int {
 //line list_read_eval_order.kt:112:19
@@ -306,7 +306,7 @@ func main() {
 	}
 //line list_read_eval_order.kt:113:5
 	fmt.Println(rt.ToString([]*int{rt.Lookup(mi, "k"), rt.Ptr(setMi())}))
-//line list_read_eval_order.kt:115:5
+	// Q675: the read is an argument of a Go call that comes first (a function, a function value, a method): no temporary
 	ml[0] = 1
 	fmt.Println(rt.ToString([]int{Id(ml[0]), setMl()}))
 	ml[0] = 1
@@ -318,11 +318,11 @@ func main() {
 	fmt.Println(Pair(twice(ml[0]), setMl()))
 	c2 := NewCounter(&[]int{1})
 	fmt.Println(rt.ToString([]int{Id((*c2.Xs)[0]), c2.Bump()}))
-//line list_read_eval_order.kt:123:5
+	// no temporary: no later call, or the read after the call
 	ml[0] = 1
 	fmt.Println(rt.ToString([]int{ml[0], ml[0] + 1}))
 	fmt.Println(rt.ToString([]int{setMl(), ml[0]}))
-//line list_read_eval_order.kt:127:13
+	// a read before a constructor or an object's first use
 	_t13 := Counter_2
 //line list_read_eval_order.kt:127:5
 	fmt.Println(_t13 + NewBump(2).N)
@@ -333,7 +333,7 @@ func main() {
 //line list_read_eval_order.kt:129:5
 	fmt.Println(rt.ToString([]int{_t15, Registry().Size}))
 	fmt.Println(Counter_2)
-//line list_read_eval_order.kt:132:5
+	// a constructor as the later argument itself, a companion that initialises lazily, the program's `equals` and `toString` run code too
 	Counter_2 = 0
 	_t16 := Counter_2
 //line list_read_eval_order.kt:133:5
@@ -356,7 +356,7 @@ func main() {
 	_t20 := Label
 //line list_read_eval_order.kt:143:5
 	fmt.Println(_t20 + lab.String())
-//line list_read_eval_order.kt:145:5
+	// no temporary: `ml.size` is Go's `len(ml)`, which runs no code
 	ml[0] = 1
 	fmt.Println(strconv.Itoa(ml[0]) + " " + strconv.Itoa(len(ml)))
 }

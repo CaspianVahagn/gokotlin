@@ -146,8 +146,6 @@ func (i Id) Equals(other any) bool {
 var Squares = func(yield func(int) bool) {
 //line sequence_builder_helpers.kt:8:41
 	i := 1
-//line sequence_builder_helpers.kt:8:41
-	_ = i
 //line sequence_builder_helpers.kt:8:52
 	for {
 //line sequence_builder_helpers.kt:8:67
@@ -563,7 +561,7 @@ type Paged struct {
 //line sequence_builder_helpers.kt:26:12
 func NewPaged(pages [][]int) *Paged {
 //line sequence_builder_helpers.kt:26:12
-	return &Paged{pages: pages, Asked: 0}
+	return &Paged{pages: pages}
 }
 
 //line sequence_builder_helpers.kt:26:74
@@ -609,7 +607,7 @@ type Holder struct {
 //line sequence_builder_helpers.kt:28:1
 func NewHolder() *Holder {
 //line sequence_builder_helpers.kt:28:1
-	return &Holder{Block: nil}
+	return &Holder{}
 }
 
 //line sequence_builder_helpers.kt:28:76
@@ -1150,13 +1148,7 @@ loop:
 			}
 		}
 //line sequence_builder_helpers.kt:56:88
-		for key, value := range m {
-//line sequence_builder_helpers.kt:56:88
-			_t1 := rt.Entry[string, int]{Key: key, Value: value}
-//line sequence_builder_helpers.kt:56:99
-			k := _t1.Key
-//line sequence_builder_helpers.kt:56:102
-			v := _t1.Value
+		for k, v := range m {
 //line sequence_builder_helpers.kt:56:108
 			if !yield(k + strconv.Itoa(v)) {
 //line sequence_builder_helpers.kt:56:108

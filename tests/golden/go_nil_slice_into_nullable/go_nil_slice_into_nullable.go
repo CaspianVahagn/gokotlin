@@ -44,7 +44,7 @@ type Holder struct {
 //line go_nil_slice_into_nullable.kt:22:1
 func NewHolder() *Holder {
 //line go_nil_slice_into_nullable.kt:22:1
-	h := &Holder{Bytes: nil, Names: nil, Table: nil}
+	h := &Holder{}
 //line go_nil_slice_into_nullable.kt:26:5
 	h.Raw = make([]int8, 0)
 //line go_nil_slice_into_nullable.kt:22:1
@@ -78,52 +78,48 @@ func Describe_String_ByteArrayOrNull(label string, b []int8) {
 
 //line go_nil_slice_into_nullable.kt:31:1
 func Describe_String_ListStringOrNull(label string, xs []string) {
-//line go_nil_slice_into_nullable.kt:31:74
-	_t1 := xs == nil
 //line go_nil_slice_into_nullable.kt:31:97
-	var _t2 *int
+	var _t1 *int
 //line go_nil_slice_into_nullable.kt:31:97
 	if xs != nil {
 //line go_nil_slice_into_nullable.kt:31:97
-		_t2 = rt.Ptr(len(xs))
+		_t1 = rt.Ptr(len(xs))
 	}
 //line go_nil_slice_into_nullable.kt:31:109
-	var _t3 []string
+	var _t2 []string
 //line go_nil_slice_into_nullable.kt:31:109
 	if xs == nil {
 //line go_nil_slice_into_nullable.kt:31:115
-		_t3 = []string{"x"}
+		_t2 = []string{"x"}
 	} else {
 //line go_nil_slice_into_nullable.kt:31:109
-		_t3 = xs
+		_t2 = xs
 	}
 //line go_nil_slice_into_nullable.kt:31:50
-	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t2) + " or=" + strconv.Itoa(len(_t3)))
+	fmt.Println(label + ": null=" + strconv.FormatBool(xs == nil) + " size=" + rt.StrInt(_t1) + " or=" + strconv.Itoa(len(_t2)))
 }
 
 //line go_nil_slice_into_nullable.kt:33:1
 func DescribeMap(label string, m map[string]string) {
-//line go_nil_slice_into_nullable.kt:33:83
-	_t1 := m == nil
 //line go_nil_slice_into_nullable.kt:33:104
-	var _t2 *int
+	var _t1 *int
 //line go_nil_slice_into_nullable.kt:33:104
 	if m != nil {
 //line go_nil_slice_into_nullable.kt:33:104
-		_t2 = rt.Ptr(len(m))
+		_t1 = rt.Ptr(len(m))
 	}
 //line go_nil_slice_into_nullable.kt:33:116
-	var _t3 map[string]string
+	var _t2 map[string]string
 //line go_nil_slice_into_nullable.kt:33:116
 	if m == nil {
 //line go_nil_slice_into_nullable.kt:33:121
-		_t3 = map[string]string{"k": "v"}
+		_t2 = map[string]string{"k": "v"}
 	} else {
 //line go_nil_slice_into_nullable.kt:33:116
-		_t3 = m
+		_t2 = m
 	}
 //line go_nil_slice_into_nullable.kt:33:59
-	fmt.Println(label + ": null=" + strconv.FormatBool(_t1) + " size=" + rt.StrInt(_t2) + " or=" + strconv.Itoa(len(_t3)))
+	fmt.Println(label + ": null=" + strconv.FormatBool(m == nil) + " size=" + rt.StrInt(_t1) + " or=" + strconv.Itoa(len(_t2)))
 }
 
 //line go_nil_slice_into_nullable.kt:35:1
@@ -219,7 +215,7 @@ func WithDefault(b []int8) {
 func main() {
 //line go_nil_slice_into_nullable.kt:74:1
 	defer rt.Uncaught()
-//line go_nil_slice_into_nullable.kt:76:5
+	// assignment to a nullable local
 	t := rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))
 	Describe_String_ByteArrayOrNull("trimSpace local", t)
 	f := rt.OrEmpty(strings.Fields(""))
@@ -234,27 +230,26 @@ func main() {
 	fh := rt.OrEmptyMap(b.Headers)
 	DescribeMap("field map local", fh)
 	v := rt.OrEmptyMap(unicode.CategoryAliases)
-	_t1 := v == nil
-//line go_nil_slice_into_nullable.kt:90:59
-	var _t2 *bool
+	var _t1 *bool
 //line go_nil_slice_into_nullable.kt:90:59
 	if v != nil {
 //line go_nil_slice_into_nullable.kt:90:59
-		_t2 = rt.Ptr(len(v) == 0)
+		_t1 = rt.Ptr(len(v) == 0)
 	}
 //line go_nil_slice_into_nullable.kt:90:5
-	fmt.Println("variable local: null=" + strconv.FormatBool(_t1) + " empty=" + rt.StrBool(_t2))
+	fmt.Println("variable local: null=" + strconv.FormatBool(v == nil) + " empty=" + rt.StrBool(_t1))
+	// a Go slice field that Kotlin holds as a MutableList (the address `&cmd.Env`): its slice, read as a list
 //line go_nil_slice_into_nullable.kt:93:5
 	cmd := &exec.Cmd{}
 	env := rt.OrEmpty(cmd.Env)
 	Describe_String_ListStringOrNull("list field local", env)
 	Describe_String_ListStringOrNull("list field argument", rt.OrEmpty(cmd.Env))
 	Describe_String_ListStringOrNull("list field return", ListField())
-	_t3 := [][]string{rt.OrEmpty(cmd.Env)}
+	_t2 := [][]string{rt.OrEmpty(cmd.Env)}
 //line go_nil_slice_into_nullable.kt:98:68
-	result := make([]bool, 0, len(_t3))
+	result := make([]bool, 0, len(_t2))
 //line go_nil_slice_into_nullable.kt:98:68
-	for _, it := range _t3 {
+	for _, it := range _t2 {
 //line go_nil_slice_into_nullable.kt:98:68
 		result = append(result, it == nil)
 	}
@@ -265,6 +260,7 @@ func main() {
 	fmt.Println("list field size " + strconv.Itoa(len(cmd.Env)))
 	cmd.Env = append(cmd.Env, "A=1")
 	fmt.Println("list field written " + rt.ToString(&cmd.Env) + " " + rt.ToStringNull(env))
+	// assignment to a nullable property
 //line go_nil_slice_into_nullable.kt:106:5
 	h := NewHolder()
 	h.Bytes = rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))
@@ -273,18 +269,21 @@ func main() {
 	Describe_String_ListStringOrNull("sorted property", h.Names)
 	h.Table = rt.OrEmptyMap(b.Headers)
 	DescribeMap("field map property", h.Table)
+	// argument of a nullable parameter
 //line go_nil_slice_into_nullable.kt:115:5
 	Describe_String_ByteArrayOrNull("trimSpace argument", rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))
 	Describe_String_ListStringOrNull("fields argument", rt.OrEmpty(strings.Fields("")))
 	Describe_String_ListStringOrNull("sorted argument", rt.OrEmpty(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))))
 	DescribeMap("clone argument", rt.OrEmptyMap(maps.Clone[map[string]string, string, string](b.Headers)))
 	Describe_String_ByteArrayOrNull("field argument", rt.OrEmpty(rt.Int8s(b.Bytes)))
+	// returned as nullable
 //line go_nil_slice_into_nullable.kt:122:5
 	Describe_String_ByteArrayOrNull("trimSpace return", Trimmed())
 	Describe_String_ListStringOrNull("fields return", NoFields())
 	Describe_String_ListStringOrNull("sorted return", NoKeys())
 	DescribeMap("clone return", Cloned())
 	Describe_String_ByteArrayOrNull("field return", Field())
+	// element of a collection with nullable elements
 //line go_nil_slice_into_nullable.kt:129:5
 	arrays := [][]int8{rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))), rt.OrEmpty(rt.Int8s(b.Bytes))}
 	result_1 := make([]bool, 0, len(arrays))
@@ -319,6 +318,7 @@ func main() {
 	}
 //line go_nil_slice_into_nullable.kt:136:5
 	fmt.Println("map values: " + rt.ToString(result_3))
+	// through a local, a parameter, a property and a function result of a non-null type
 //line go_nil_slice_into_nullable.kt:139:5
 	alias := rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))
 	wide := alias
@@ -345,40 +345,38 @@ func main() {
 	Describe_String_ByteArrayOrNull("class initializer", NewInitialized().Bytes)
 	Describe_String_ByteArrayOrNull("package initializer", TopBytes)
 	WithDefault(rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))
+	// widened elements: a copy of the list (rt.WidenList, rt.PtrList), of the non-nil list
 //line go_nil_slice_into_nullable.kt:162:5
 	anys := rt.WidenList[any](rt.OrEmpty(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))))
-	_t4 := anys == nil
-//line go_nil_slice_into_nullable.kt:163:52
-	var _t5 *int
+	var _t3 *int
 //line go_nil_slice_into_nullable.kt:163:52
 	if anys != nil {
 //line go_nil_slice_into_nullable.kt:163:52
-		_t5 = rt.Ptr(len(anys))
+		_t3 = rt.Ptr(len(anys))
 	}
 //line go_nil_slice_into_nullable.kt:163:5
-	fmt.Println("widened: null=" + strconv.FormatBool(_t4) + " " + rt.StrInt(_t5))
+	fmt.Println("widened: null=" + strconv.FormatBool(anys == nil) + " " + rt.StrInt(_t3))
 	boxes := rt.PtrList(rt.OrEmpty(slices.Sorted[int](maps.Keys[map[int]string, int, string](map[int]string{}))))
-	_t6 := boxes == nil
-//line go_nil_slice_into_nullable.kt:165:52
-	var _t7 *int
+	var _t4 *int
 //line go_nil_slice_into_nullable.kt:165:52
 	if boxes != nil {
 //line go_nil_slice_into_nullable.kt:165:52
-		_t7 = rt.Ptr(len(boxes))
+		_t4 = rt.Ptr(len(boxes))
 	}
 //line go_nil_slice_into_nullable.kt:165:5
-	fmt.Println("boxed: null=" + strconv.FormatBool(_t6) + " " + rt.StrInt(_t7))
+	fmt.Println("boxed: null=" + strconv.FormatBool(boxes == nil) + " " + rt.StrInt(_t4))
+	// the value of a `try` (the Go error is checked without a closure)
 //line go_nil_slice_into_nullable.kt:168:32
 	var found []string
 //line go_nil_slice_into_nullable.kt:168:38
-	if _t8, err := filepath.Glob("/gokotlin-p340-no-such-dir/*"); err != nil {
+	if _t5, err := filepath.Glob("/gokotlin-p340-no-such-dir/*"); err != nil {
 //line go_nil_slice_into_nullable.kt:168:38
 		rt.Catch[rt.Exception](err)
 //line go_nil_slice_into_nullable.kt:168:100
 		found = nil
 	} else {
 //line go_nil_slice_into_nullable.kt:168:38
-		found = rt.OrEmpty(_t8)
+		found = rt.OrEmpty(_t5)
 	}
 //line go_nil_slice_into_nullable.kt:169:5
 	Describe_String_ListStringOrNull("try", found)
@@ -400,29 +398,31 @@ func main() {
 	}
 //line go_nil_slice_into_nullable.kt:174:5
 	Describe_String_ByteArrayOrNull("branch", pick)
+	// elvis and safe call after the widening, `!!` and a null test of the non-null value itself
 //line go_nil_slice_into_nullable.kt:177:5
 	e := rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))
-	var _t9 []int8
+	var _t6 []int8
 //line go_nil_slice_into_nullable.kt:178:23
 	if e == nil {
 //line go_nil_slice_into_nullable.kt:178:28
-		_t9 = []int8{1}
+		_t6 = []int8{1}
 	} else {
 //line go_nil_slice_into_nullable.kt:178:23
-		_t9 = e
+		_t6 = e
 	}
 //line go_nil_slice_into_nullable.kt:178:44
-	_t10 := len(_t9)
+	_t7 := len(_t6)
 //line go_nil_slice_into_nullable.kt:178:60
-	var _t11 *int
+	var _t8 *int
 //line go_nil_slice_into_nullable.kt:178:60
 	if e != nil {
 //line go_nil_slice_into_nullable.kt:178:60
-		_t11 = rt.Ptr(len(e))
+		_t8 = rt.Ptr(len(e))
 	}
 //line go_nil_slice_into_nullable.kt:178:5
-	fmt.Println("elvis " + strconv.Itoa(_t10) + " safe " + rt.StrInt(_t11) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
+	fmt.Println("elvis " + strconv.Itoa(_t7) + " safe " + rt.StrInt(_t8) + " bang " + strconv.Itoa(len(rt.NotNilSlice(e))))
 	fmt.Println("bang plain " + strconv.Itoa(len(rt.OrEmpty(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))))))
+	// only used: no conversion
 //line go_nil_slice_into_nullable.kt:182:5
 	fmt.Println("size " + strconv.Itoa(len(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " count " + strconv.Itoa(Count(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))))) + " text '" + string(rt.ValidUTF8(bytes.TrimSpace(rt.Bytes(Blank())))) + "'")
 	for _, x := range rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank()))) {
@@ -437,9 +437,7 @@ func main() {
 //line go_nil_slice_into_nullable.kt:185:5
 	fmt.Println(len(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))) == 0)
 	used := strings.Fields("a b")
-	_t12 := used[0]
-//line go_nil_slice_into_nullable.kt:187:5
-	fmt.Println(strconv.Itoa(len(used)) + " " + _t12 + " " + strings.Join(used, ", "))
+	fmt.Println(strconv.Itoa(len(used)) + " " + used[0] + " " + strings.Join(used, ", "))
 	fmt.Println(len(rt.Int8s(bytes.TrimSpace(bytes.TrimSpace(rt.Bytes(Blank()))))))
 	fmt.Println(rt.ToString(slices.Sorted[string](maps.Keys[map[string]string, string, string](b.Headers))))
 	fmt.Println(rt.ToString(maps.Clone[map[string]string, string, string](b.Headers)) + " " + strconv.Itoa(Spread(rt.Int8s(bytes.TrimSpace(rt.Bytes(Blank())))...)))

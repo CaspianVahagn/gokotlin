@@ -252,7 +252,7 @@ func main() {
 //line pair_widen_nested_components.kt:62:38
 		return &rt.Pair[*Sq, int]{First: NewSq(7), Second: 0}
 	})().First.Area())
-//line pair_widen_nested_components.kt:65:5
+	// the widening reads the function component once: a later assignment of the variable does not change the widened pair
 	fp := &rt.Pair[func() *Sq, int]{First: func() *Sq {
 //line pair_widen_nested_components.kt:65:26
 		return NewSq(1)
@@ -272,6 +272,7 @@ func main() {
 	}, Second: 0}
 //line pair_widen_nested_components.kt:68:5
 	fmt.Println(strconv.Itoa(wide.First().Area()) + " " + strconv.Itoa(fp.First().Area()))
+	// a literal widened to other type arguments is made as the literal of the target type
 //line pair_widen_nested_components.kt:71:5
 	lit := &rt.Pair[any, Shape]{First: rt.AnyOrNil(rt.Ptr(5)), Second: NewSq(3)}
 	fmt.Println(strconv.FormatBool(rt.Is[int](lit.First)) + " " + strconv.Itoa(lit.Second.Area()))

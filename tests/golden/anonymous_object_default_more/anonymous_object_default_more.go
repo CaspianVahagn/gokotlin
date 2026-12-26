@@ -234,7 +234,7 @@ func Late(f func(int) int, p P[int]) int {
 //line anonymous_object_default_more.kt:23:1
 func Dflt(c rt.Comparator[int]) []int {
 //line anonymous_object_default_more.kt:23:140
-	result := append([]int{}, []int{1, 3, 2}...)
+	result := []int{1, 3, 2}
 //line anonymous_object_default_more.kt:23:140
 	slices.SortStableFunc(result, c.Compare)
 //line anonymous_object_default_more.kt:23:153

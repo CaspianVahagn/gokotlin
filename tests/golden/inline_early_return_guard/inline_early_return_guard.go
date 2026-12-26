@@ -22,19 +22,8 @@ func NewSession(enabled bool) *Session {
 //line inline_early_return_guard.kt:6:14
 	s := &Session{Enabled: enabled}
 	s.lock = &sync.Mutex{}
-	s.Count = 0
 //line inline_early_return_guard.kt:6:14
 	return s
-}
-
-//line inline_early_return_guard.kt:10:20
-func (s *Session) guarded(block func()) {
-	if !s.Enabled {
-//line inline_early_return_guard.kt:11:23
-		return
-	}
-//line inline_early_return_guard.kt:12:9
-	block()
 }
 
 //line inline_early_return_guard.kt:15:5
@@ -70,11 +59,9 @@ func (s *Session) Expression() {
 
 //line inline_early_return_guard.kt:26:5
 func (s *Session) Locked() {
-	_t1 := s.lock
+	s.lock.Lock()
 //line inline_early_return_guard.kt:27:14
-	_t1.Lock()
-//line inline_early_return_guard.kt:27:14
-	defer _t1.Unlock()
+	defer s.lock.Unlock()
 	if !s.Enabled {
 //line inline_early_return_guard.kt:28:27
 		return
@@ -90,13 +77,11 @@ func (s *Session) Locked() {
 
 //line inline_early_return_guard.kt:34:5
 func (s *Session) LockedThen() {
-	_t1 := s.lock
-//line inline_early_return_guard.kt:35:14
-	_t1.Lock()
+	s.lock.Lock()
 //line inline_early_return_guard.kt:35:14
 	func() {
 //line inline_early_return_guard.kt:35:14
-		defer _t1.Unlock()
+		defer s.lock.Unlock()
 		if s.Enabled {
 			s.Count++
 		}
@@ -109,11 +94,9 @@ func (s *Session) LockedThen() {
 //line inline_early_return_guard.kt:42:5
 func (s *Session) LockedValue() int {
 //line inline_early_return_guard.kt:42:35
-	_t1 := s.lock
+	s.lock.Lock()
 //line inline_early_return_guard.kt:42:35
-	_t1.Lock()
-//line inline_early_return_guard.kt:42:35
-	defer _t1.Unlock()
+	defer s.lock.Unlock()
 	if !s.Enabled {
 //line inline_early_return_guard.kt:43:23
 		return -1
@@ -130,30 +113,28 @@ func (s *Session) LockedValue() int {
 
 //line inline_early_return_guard.kt:49:5
 func (s *Session) LockedLocal() int {
-	_t1 := s.lock
+	s.lock.Lock()
 //line inline_early_return_guard.kt:50:22
-	_t1.Lock()
-//line inline_early_return_guard.kt:50:22
-	var _t2 int
+	var _t1 int
 //line inline_early_return_guard.kt:50:22
 	func() {
 //line inline_early_return_guard.kt:50:22
-		defer _t1.Unlock()
+		defer s.lock.Unlock()
 //line inline_early_return_guard.kt:50:22
-		var _t3 int
+		var _t2 int
 		if !s.Enabled {
 //line inline_early_return_guard.kt:51:43
-			_t3 = -1
+			_t2 = -1
 		} else {
 //line inline_early_return_guard.kt:52:13
-			_t3 = s.Count
+			_t2 = s.Count
 		}
 //line inline_early_return_guard.kt:50:22
-		_t2 = _t3
+		_t1 = _t2
 //line inline_early_return_guard.kt:50:22
 	}()
 //line inline_early_return_guard.kt:50:9
-	x := _t2
+	x := _t1
 //line inline_early_return_guard.kt:54:9
 	return x + 1
 }

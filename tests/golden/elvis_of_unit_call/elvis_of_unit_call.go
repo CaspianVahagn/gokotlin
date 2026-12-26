@@ -38,17 +38,12 @@ func NewBox(name *string) *Box {
 
 //line elvis_of_unit_call.kt:9:5
 func (b *Box) Show() {
-	{
-//line elvis_of_unit_call.kt:10:9
-		_t1 := b.Name
-//line elvis_of_unit_call.kt:10:15
-		if _t1 == nil {
+	if b.Name == nil {
 //line elvis_of_unit_call.kt:10:38
-			fmt.Println("no name")
-		} else {
+		fmt.Println("no name")
+	} else {
 //line elvis_of_unit_call.kt:10:21
-			fmt.Println(*_t1)
-		}
+		fmt.Println(*b.Name)
 	}
 }
 

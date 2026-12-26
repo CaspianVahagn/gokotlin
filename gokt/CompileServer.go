@@ -256,7 +256,7 @@ func CompileViaServer(address string, token string, project *ResolvedProject, op
 		reader := bufio.NewReader(conn)
 		for {
 			frame := rt.Must(rt.EOFLater(reader.ReadString(uint8(int('\n')))))
-//line ../../../src/main/kotlin/CompileServer.kt:82:17
+			// a frame without its newline is what came before `io.EOF` (P-341): the front end ended the connection in the middle of it
 			if !strings.HasSuffix(frame, string('\n')) {
 				Note("the compiler of the front end ended the request early")
 				_t5 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}

@@ -60,11 +60,9 @@ func IdeStubsOf(project *ResolvedProject) *IdeStubs {
 		return nil
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:41:39
-	_t1 := project.Libraries
+	result := make([]string, 0, len(project.Libraries))
 //line ../../../src/main/kotlin/NativeBind.kt:41:39
-	result := make([]string, 0, len(_t1))
-//line ../../../src/main/kotlin/NativeBind.kt:41:39
-	for _, it := range _t1 {
+	for _, it := range project.Libraries {
 //line ../../../src/main/kotlin/NativeBind.kt:41:39
 		result = append(result, it.Module)
 	}
@@ -83,9 +81,9 @@ func IdeStubsOf(project *ResolvedProject) *IdeStubs {
 		}
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:41:68
-	_t2 := rt.SortedOrdered(result_1)
+	_t1 := rt.SortedOrdered(result_1)
 //line ../../../src/main/kotlin/NativeBind.kt:41:5
-	return NewIdeStubs(_t2, IDE_PACKAGE_CAP)
+	return NewIdeStubs(_t1, IDE_PACKAGE_CAP)
 }
 
 //line ../../../src/main/kotlin/NativeBind.kt:43:1
@@ -93,32 +91,26 @@ func IdeStubsOf(project *ResolvedProject) *IdeStubs {
 // The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources.
 func CompiledSources(project *ResolvedProject) []string {
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
-	_t1 := project.MainSources
+	result := make([]string, 0, len(project.MainSources)+len(project.FixtureSources))
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
-	_t2 := project.FixtureSources
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
-	result := make([]string, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
-	for _, x := range _t1 {
+	for _, x := range project.MainSources {
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
-	for _, x_1 := range _t2 {
+	for _, x_1 := range project.FixtureSources {
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
 		result = append(result, x_1)
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
-	_t3 := project.TestSources
-//line ../../../src/main/kotlin/NativeBind.kt:45:63
-	result_1 := make([]string, 0, len(result)+len(_t3))
+	result_1 := make([]string, 0, len(result)+len(project.TestSources))
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
 	for _, x := range result {
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
 		result_1 = append(result_1, x)
 	}
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
-	for _, x_2 := range _t3 {
+	for _, x_2 := range project.TestSources {
 //line ../../../src/main/kotlin/NativeBind.kt:45:63
 		result_1 = append(result_1, x_2)
 	}
@@ -187,6 +179,8 @@ func testsBindMore(binder *GoBinder, sources []string, tests []string) (result_1
 			}
 //line ../../../src/main/kotlin/NativeBind.kt:51:9
 		}()
+		// P-229: one go list for the names of both; a problem shows in the requests
+//line ../../../src/main/kotlin/NativeBind.kt:52:33
 		result := make([]string, 0, len(sources)+len(tests))
 //line ../../../src/main/kotlin/NativeBind.kt:52:33
 		for _, x := range sources {
@@ -463,6 +457,8 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 				}
 //line ../../../src/main/kotlin/NativeBind.kt:153:13
 			}()
+			// P-229: one go list for the names of both; a problem shows below
+//line ../../../src/main/kotlin/NativeBind.kt:154:37
 			result_1 := make([]string, 0, len(sources)+len(tests))
 //line ../../../src/main/kotlin/NativeBind.kt:154:37
 			for _, x := range sources {
@@ -492,7 +488,7 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line ../../../src/main/kotlin/NativeBind.kt:162:13
 					switch e := rt.ToThrowable(_t4).(type) {
 					case rt.Exception:
-//line ../../../src/main/kotlin/NativeBind.kt:165:24
+						// a problem of the sources themselves fails the command
 						binder.StubsFor(own, into, []string{}, true)
 						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.StrString(e.Message()))
 					default:
@@ -580,9 +576,7 @@ func BindLooseSources(s *Settings, version string, classpath string, dirs []stri
 //line ../../../src/main/kotlin/NativeBind.kt:200:5
 	}()
 	into := filepath.Join(work, "bindings")
-	_t2 := binder.Request(sources)
-//line ../../../src/main/kotlin/NativeBind.kt:202:16
-	binder.StubsFor(_t2, into, []string{}, false)
+	binder.StubsFor(binder.Request(sources), into, []string{}, false)
 	EnsureDir(into)
 	fmt.Println(into)
 	return 0

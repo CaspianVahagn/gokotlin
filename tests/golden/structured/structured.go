@@ -47,6 +47,7 @@ func main() {
 //line structured.kt:13:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		fmt.Println(rt.ToString(Squares(ctx)))
+		// coroutineScope returns only after all of its children: the counter is complete afterwards
 //line structured.kt:17:5
 		done := make(chan int, 3)
 		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
@@ -67,6 +68,7 @@ func main() {
 		}
 //line structured.kt:24:5
 		fmt.Println("children done: " + strconv.Itoa(sum))
+		// a child can launch children: the outer launch ends after the inner one
 //line structured.kt:27:5
 		order := make(chan string, 4)
 		rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) rt.Job {
@@ -83,6 +85,7 @@ func main() {
 		})
 		seen := rt.SortedOrdered([]string{<-order, <-order})
 		fmt.Println(rt.ToString(seen))
+		// the result of the scope block is the value of coroutineScope
 //line structured.kt:38:5
 		total := rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) int {
 			_t1 := []int{1, 2, 3, 4}
@@ -107,6 +110,7 @@ func main() {
 			return total_1
 		})
 		fmt.Println("total " + strconv.Itoa(total))
+		// joinAll and Job state
 //line structured.kt:45:5
 		jobs := []rt.Job{}
 		for i := 1; i <= 3; i++ {

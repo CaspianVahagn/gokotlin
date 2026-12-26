@@ -23,7 +23,7 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
  * What the codegen needs from an anonymous object (S3-17, [GoktOrigins.ANONYMOUS_OBJECT]): the values of the enclosing function that its members
- * read ([captures], in the order of their first use: the struct fields its constructor sets), and what makes it unsupported ([problem]).
+ * read or assign ([captures], in the order of their first use: the struct fields its constructor sets), and what makes it unsupported ([problem]).
  */
 class AnonymousAnalysis(val captures: List<IrDeclaration>, val problem: Pair<IrElement, String>?)
 
@@ -118,7 +118,7 @@ object AnonymousObjects {
                 override fun visitValueParameter(declaration: IrValueParameter) { if (!isPassed(declaration, c)) declared += declaration; super.visitValueParameter(declaration) }
                 override fun visitSimpleFunction(declaration: IrSimpleFunction) { declared += declaration; super.visitSimpleFunction(declaration) }
                 override fun visitGetValue(expression: IrGetValue) { reads.add(expression to expression.symbol.owner); super.visitGetValue(expression) }
-                // P-550: `last = x` of a captured `var` that the object never reads
+                // P-550, P-586: `last = x` of a captured `var` that the object never reads: it needs the pointer too
                 override fun visitSetValue(expression: IrSetValue) { reads.add(expression to expression.symbol.owner); super.visitSetValue(expression) }
                 override fun visitCall(expression: IrCall) { calls.add(expression to expression.symbol.owner); super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { calls.add(expression to expression.symbol.owner); super.visitFunctionReference(expression) }

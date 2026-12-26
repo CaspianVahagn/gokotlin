@@ -77,18 +77,14 @@ func newCommandTable() *CommandTableType {
 //line ../../../src/main/kotlin/CommandTable.kt:117:5
 	ct.NativeCommands = []*Command{NewCommand("doctor", []string{}, "[--fix]", "check the toolchain (Go, Delve, JDK 25, the compiler of the project's version, the network) and, in a project, its readiness: go.mod rt version, plugin, Gradle wrapper, mise pins, stubs", []*Flag{NewFlag("--fix", nil, "apply the safe fixes (go get rt, the plugin version line, gradle.properties, gradlew mode, stubs), each after a confirm on a terminal; --yes asks nothing")}, false, false, rt.Ptr("0 when Go is usable and the project has no error, 1 when Go is missing or too old or the project has an error"), true), NewCommand("tasks", []string{}, "[--refresh] [--json]", "list the commands of gokt and, in a project with a Gradle wrapper, the Gradle tasks (the plugin's and the ones the build registered) with their descriptions", []*Flag{NewFlag("--refresh", nil, "ask Gradle again (default: the list cached in build/gokt/tasks.json while the build files are unchanged)"), NewFlag("--json", nil, "one JSON line, [{name, kind, group, description}], for scripts and agents")}, false, false, nil, true), NewCommand("sync", []string{}, "", "bring the project up to date: ./gradlew goktSync when there is a wrapper (stdlib sources, stubs, build, api check), else gokt bind and gokt build", []*Flag{}, false, false, rt.Ptr("0 ok, 1 the project does not build"), true), NewCommand("jdk", []string{}, "[--choose | --set <path> | --unset]", "show the JDK 25 that gokt uses and every JDK it found; pick another, store a path or forget the choice", []*Flag{NewFlag("--choose", nil, "pick from the JDKs found (needs a terminal); the choice is stored in ~/.gokt/config"), NewFlag("--set", rt.Ptr("<path>"), "use the JDK 25 at <path> from now on (stored in ~/.gokt/config)"), NewFlag("--unset", nil, "forget the stored choice")}, false, false, nil, true), NewCommand("setup", []string{}, "[--version <X.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)", []*Flag{NewFlag("--version", rt.Ptr("<X.Y.Z>"), "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")}, false, false, nil, true), NewCommand("serve", []string{}, "[--status | --stop]", "start the compiler daemon of the project's toolchain and show it: one warm compiler per user and toolchain, used by gokt, the Gradle tasks and the IDE sync; builds start it themselves, it ends after 10 idle minutes", []*Flag{NewFlag("--status", nil, "show every compiler daemon of this user (process, builds, idle time, memory); starts none"), NewFlag("--stop", nil, "stop every compiler daemon of this user, each after the compile in progress; the next build starts a new one")}, false, false, rt.Ptr("0 ok, 1 the daemon cannot be started (the builds then compile in a JVM of their own), 2 usage error"), true)}
 //line ../../../src/main/kotlin/CommandTable.kt:160:35
-	_t1 := ct.JvmCommands
+	result := make([]*Command, 0, len(ct.JvmCommands)+len(ct.NativeCommands))
 //line ../../../src/main/kotlin/CommandTable.kt:160:35
-	_t2 := ct.NativeCommands
-//line ../../../src/main/kotlin/CommandTable.kt:160:35
-	result := make([]*Command, 0, len(_t1)+len(_t2))
-//line ../../../src/main/kotlin/CommandTable.kt:160:35
-	for _, x := range _t1 {
+	for _, x := range ct.JvmCommands {
 //line ../../../src/main/kotlin/CommandTable.kt:160:35
 		result = append(result, x)
 	}
 //line ../../../src/main/kotlin/CommandTable.kt:160:35
-	for _, x_1 := range _t2 {
+	for _, x_1 := range ct.NativeCommands {
 //line ../../../src/main/kotlin/CommandTable.kt:160:35
 		result = append(result, x_1)
 	}
@@ -253,13 +249,11 @@ func (ct *CommandTableType) Help(c *Command) string {
 		builder.WriteString(c.Summary + "\n")
 		builder.WriteString("\n")
 		builder.WriteString("options:" + "\n")
-		_t3 := c.Flags
-//line ../../../src/main/kotlin/CommandTable.kt:202:41
-		_t4 := CommandTable().GlobalFlags
+		_t3 := CommandTable().GlobalFlags
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
 		result := []*Flag{}
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
-		for _, it := range _t4 {
+		for _, it := range _t3 {
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
 			if it.Name != "--version" {
 //line ../../../src/main/kotlin/CommandTable.kt:202:41
@@ -267,9 +261,9 @@ func (ct *CommandTableType) Help(c *Command) string {
 			}
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
-		all := make([]*Flag, 0, len(_t3)+len(result))
+		all := make([]*Flag, 0, len(c.Flags)+len(result))
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
-		for _, x := range _t3 {
+		for _, x := range c.Flags {
 //line ../../../src/main/kotlin/CommandTable.kt:202:19
 			all = append(all, x)
 		}
@@ -284,17 +278,17 @@ func (ct *CommandTableType) Help(c *Command) string {
 			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		_t5 := all[0]
+		_t4 := all[0]
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		width := len(CommandTable().flagText(_t5))
+		width := len(CommandTable().flagText(_t4))
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		_t6 := len(all)
+		_t5 := len(all)
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-		for i := 1; i < _t6; i++ {
+		for i := 1; i < _t5; i++ {
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-			_t7 := all[i]
+			_t6 := all[i]
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
-			v := len(CommandTable().flagText(_t7))
+			v := len(CommandTable().flagText(_t6))
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
 			if v > width {
 //line ../../../src/main/kotlin/CommandTable.kt:203:25
@@ -313,19 +307,17 @@ func (ct *CommandTableType) Help(c *Command) string {
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:206:9
 		builder.WriteString("\n")
-		_t8 := c.Exit
+		var _t7 string
 //line ../../../src/main/kotlin/CommandTable.kt:207:37
-		var _t9 string
-//line ../../../src/main/kotlin/CommandTable.kt:207:37
-		if _t8 == nil {
+		if c.Exit == nil {
 //line ../../../src/main/kotlin/CommandTable.kt:207:47
-			_t9 = "0 ok, 1 project or compile error, 2 usage or internal error"
+			_t7 = "0 ok, 1 project or compile error, 2 usage or internal error"
 		} else {
-//line ../../../src/main/kotlin/CommandTable.kt:207:37
-			_t9 = *_t8
+//line ../../../src/main/kotlin/CommandTable.kt:207:39
+			_t7 = *c.Exit
 		}
 //line ../../../src/main/kotlin/CommandTable.kt:207:9
-		builder.WriteString("exit code: " + _t9 + "\n")
+		builder.WriteString("exit code: " + _t7 + "\n")
 	}
 //line ../../../src/main/kotlin/CommandTable.kt:208:6
 	return builder.String()

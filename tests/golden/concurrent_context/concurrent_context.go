@@ -48,7 +48,7 @@ func Describe(ctx context.Context) string {
 func main() {
 //line concurrent_context.kt:19:1
 	defer rt.Uncaught()
-//line concurrent_context.kt:21:5
+	// durations are `time.Second * 2` and the like
 	fmt.Println(time.Second * 2)
 	fmt.Println(time.Millisecond * 1500)
 	fmt.Println(time.Minute * 3)
@@ -58,14 +58,11 @@ func main() {
 //line concurrent_context.kt:28:5
 	root := context.Background()
 	fmt.Println(Describe(root))
+	// WithCancel: cancel stops the context, and its children
 //line concurrent_context.kt:32:5
 	ctx, cancel := context.WithCancel(root)
 	child, cancelChild := context.WithTimeout(ctx, time.Hour*1)
-	defer func() {
-//line concurrent_context.kt:34:13
-		cancelChild()
-//line concurrent_context.kt:34:11
-	}()
+	defer cancelChild()
 	fmt.Println("running: done=" + strconv.FormatBool(ctx.Done() != nil) + " child deadline=" + strconv.FormatBool(func() *rt.Pair[*time.Time, bool] {
 //line concurrent_context.kt:35:73
 		_t1, _t2 := child.Deadline()
@@ -75,30 +72,20 @@ func main() {
 	}().Second))
 	cancel()
 	fmt.Println("cancelled: " + strconv.FormatBool(IsDone(child)))
+	// WithTimeout / WithDeadline
 //line concurrent_context.kt:40:5
 	timed, stopTimed := context.WithTimeout(root, time.Millisecond*5)
-	defer func() {
-//line concurrent_context.kt:41:13
-		stopTimed()
-//line concurrent_context.kt:41:11
-	}()
+	defer stopTimed()
 	fmt.Println("timeout: " + Describe(timed))
 	dated, stopDated := context.WithDeadline(root, time.Now().Add(time.Hour*1))
-	defer func() {
-//line concurrent_context.kt:44:13
-		stopDated()
-//line concurrent_context.kt:44:11
-	}()
+	defer stopDated()
 	fmt.Println("deadline: " + Describe(dated))
+	// WithValue
 //line concurrent_context.kt:48:5
 	withId := context.WithValue(root, RequestKey, NewRequestId("req-7"))
 	fmt.Println("value: " + Describe(withId))
 	inner, stopInner := context.WithCancel(withId)
-	defer func() {
-//line concurrent_context.kt:51:13
-		stopInner()
-//line concurrent_context.kt:51:11
-	}()
+	defer stopInner()
 	fmt.Println("inherited: " + Describe(inner))
 }
 

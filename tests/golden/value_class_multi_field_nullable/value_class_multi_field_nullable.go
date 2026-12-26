@@ -124,46 +124,42 @@ func NewChain(v int, next *Chain, seg rt.Opt[Segment]) Chain {
 
 //line value_class_multi_field_nullable.kt:22:5
 func (c Chain) Sum() int {
-//line value_class_multi_field_nullable.kt:22:27
-	_t1 := c.Next
 //line value_class_multi_field_nullable.kt:22:33
-	var _t2 *int
+	var _t1 *int
 //line value_class_multi_field_nullable.kt:22:33
-	if _t1 != nil {
+	if c.Next != nil {
 //line value_class_multi_field_nullable.kt:22:33
-		_t2 = rt.Ptr((*_t1).Sum())
+		_t1 = rt.Ptr((*c.Next).Sum())
 	}
 //line value_class_multi_field_nullable.kt:22:27
-	var _t3 int
+	var _t2 int
 //line value_class_multi_field_nullable.kt:22:27
-	if _t2 == nil {
+	if _t1 == nil {
 //line value_class_multi_field_nullable.kt:22:42
-		_t3 = 0
+		_t2 = 0
 	} else {
 //line value_class_multi_field_nullable.kt:22:27
-		_t3 = *_t2
+		_t2 = *_t1
+	}
+//line value_class_multi_field_nullable.kt:22:53
+	var _t3 *int
+//line value_class_multi_field_nullable.kt:22:53
+	if !c.Seg.IsNull() {
+//line value_class_multi_field_nullable.kt:22:53
+		_t3 = rt.Ptr(c.Seg.Value().Len())
 	}
 //line value_class_multi_field_nullable.kt:22:48
-	_t4 := c.Seg
-//line value_class_multi_field_nullable.kt:22:53
-	var _t5 *int
-//line value_class_multi_field_nullable.kt:22:53
-	if !_t4.IsNull() {
-//line value_class_multi_field_nullable.kt:22:53
-		_t5 = rt.Ptr(_t4.Value().Len())
-	}
+	var _t4 int
 //line value_class_multi_field_nullable.kt:22:48
-	var _t6 int
-//line value_class_multi_field_nullable.kt:22:48
-	if _t5 == nil {
+	if _t3 == nil {
 //line value_class_multi_field_nullable.kt:22:62
-		_t6 = 0
+		_t4 = 0
 	} else {
 //line value_class_multi_field_nullable.kt:22:48
-		_t6 = *_t5
+		_t4 = *_t3
 	}
 //line value_class_multi_field_nullable.kt:22:64
-	return c.V + _t3 + _t6
+	return c.V + _t2 + _t4
 }
 
 //line value_class_multi_field_nullable.kt:21:1
@@ -530,6 +526,7 @@ func main() {
 	list := []Segment{NewSegment(1, 4, 0), NewSegment(5, 8, 1)}
 	hit, ok := Find(list, 5)
 	miss, ok_1 := Find(list, 42)
+	// the operations of a nullable value
 //line value_class_multi_field_nullable.kt:110:18
 	var _t1 *int
 //line value_class_multi_field_nullable.kt:110:18
@@ -718,6 +715,7 @@ func main() {
 		fmt.Println(rt.MakeOpt(miss, ok_1).Get().Stop)
 //line value_class_multi_field_nullable.kt:138:5
 	}()
+	// a var: assigned null, a value, another Opt
 //line value_class_multi_field_nullable.kt:145:5
 	var cur rt.Opt[Segment]
 	for _, s := range list {
@@ -752,6 +750,7 @@ func main() {
 	fmt.Println(counter())
 	cur = rt.None[Segment]()
 	fmt.Println(counter())
+	// properties: a class field, a top-level var, a data class, a value class field
 //line value_class_multi_field_nullable.kt:157:5
 	h := NewHolder(rt.MakeOpt(hit, ok))
 	fmt.Println(rt.ToString(rt.MakeOpt(h.Swap(rt.None[Segment]()))))
@@ -788,55 +787,53 @@ func main() {
 	fmt.Println(tok.HashCode() == NewTok("t", rt.Some(NewSegment(5, 8, 1))).HashCode())
 	chain := NewChain(1, rt.Ptr(NewChain(2, nil, rt.Some(NewSegment(0, 5, 0)))), rt.MakeOpt(hit, ok))
 	fmt.Println(chain.Sum())
-	_t26 := chain.Next
+	var _t26 rt.Opt[Segment]
 //line value_class_multi_field_nullable.kt:174:25
-	var _t27 rt.Opt[Segment]
+	if chain.Next == nil {
 //line value_class_multi_field_nullable.kt:174:25
-	if _t26 == nil {
-//line value_class_multi_field_nullable.kt:174:25
-		_t27 = rt.None[Segment]()
+		_t26 = rt.None[Segment]()
 	} else {
 //line value_class_multi_field_nullable.kt:174:25
-		_t27 = (*_t26).Seg
+		_t26 = (*chain.Next).Seg
 	}
 //line value_class_multi_field_nullable.kt:174:5
-	fmt.Println(rt.ToString(_t27))
-	_t28 := chain.Seg
+	fmt.Println(rt.ToString(_t26))
+	var _t27 *int
 //line value_class_multi_field_nullable.kt:175:24
-	var _t29 *int
+	if !chain.Seg.IsNull() {
 //line value_class_multi_field_nullable.kt:175:24
-	if !_t28.IsNull() {
-//line value_class_multi_field_nullable.kt:175:24
-		_t29 = rt.Ptr(_t28.Value().Stop)
+		_t27 = rt.Ptr(chain.Seg.Value().Stop)
 	}
 //line value_class_multi_field_nullable.kt:175:5
-	fmt.Println(rt.StrInt(_t29))
+	fmt.Println(rt.StrInt(_t27))
 	fmt.Println(chain.String())
+	// members: an interface with a `Segment?` result, a generic interface instantiated by `Segment?`
 //line value_class_multi_field_nullable.kt:179:5
 	var finder Finder = NewListFinder(list)
-	_t30, ok_6 := finder.Find(1)
+	_t28, ok_6 := finder.Find(1)
 //line value_class_multi_field_nullable.kt:180:29
-	var _t31 *int
+	var _t29 *int
 //line value_class_multi_field_nullable.kt:180:29
 	if ok_6 {
 //line value_class_multi_field_nullable.kt:180:29
-		_t31 = rt.Ptr(_t30.Len())
+		_t29 = rt.Ptr(_t28.Len())
 	}
 //line value_class_multi_field_nullable.kt:180:5
-	fmt.Println(rt.StrInt(_t31))
+	fmt.Println(rt.StrInt(_t29))
 	fmt.Println(rt.ToString(rt.MakeOpt(finder.Find(9))))
 	var src Source[*Segment] = NewSegSource(rt.MakeOpt(hit, ok))
-	_t32 := src.Get()
+	_t30 := src.Get()
 //line value_class_multi_field_nullable.kt:183:24
-	var _t33 *int
+	var _t31 *int
 //line value_class_multi_field_nullable.kt:183:24
-	if _t32 != nil {
+	if _t30 != nil {
 //line value_class_multi_field_nullable.kt:183:24
-		_t33 = rt.Ptr((*_t32).Stop)
+		_t31 = rt.Ptr((*_t30).Stop)
 	}
 //line value_class_multi_field_nullable.kt:183:5
-	fmt.Println(rt.StrInt(_t33))
+	fmt.Println(rt.StrInt(_t31))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](NewSegSource(rt.None[Segment]()).Get())))
+	// inside other types: the box
 //line value_class_multi_field_nullable.kt:187:5
 	boxes := []*Segment{rt.MakeOpt(hit, ok).Ptr(), rt.MakeOpt(miss, ok_1).Ptr(), rt.Ptr(NewSegment(7, 7, 0))}
 	fmt.Println(rt.ToString(boxes))
@@ -852,14 +849,14 @@ func main() {
 //line value_class_multi_field_nullable.kt:189:5
 	fmt.Println(len(result))
 	firstBox := rt.OptBox(boxes[0])
-	var _t34 *int
+	var _t32 *int
 //line value_class_multi_field_nullable.kt:191:23
 	if !firstBox.IsNull() {
 //line value_class_multi_field_nullable.kt:191:23
-		_t34 = rt.Ptr(firstBox.Value().Len())
+		_t32 = rt.Ptr(firstBox.Value().Len())
 	}
 //line value_class_multi_field_nullable.kt:191:5
-	fmt.Println(rt.StrInt(_t34))
+	fmt.Println(rt.StrInt(_t32))
 	fmt.Println(rt.ToString(rt.MakeOpt(FirstOrNone(boxes))))
 	more := []*Segment{}
 	more = append(more, rt.MakeOpt(hit, ok).Ptr())
@@ -868,56 +865,58 @@ func main() {
 	fmt.Println(rt.ToString(more))
 	fmt.Println(rt.ListContains(boxes, rt.MakeOpt(miss, ok_1).Ptr()))
 	byName := map[string]*Segment{"hit": rt.MakeOpt(hit, ok).Ptr(), "miss": rt.MakeOpt(miss, ok_1).Ptr()}
-	_t35 := byName["hit"]
+	_t33 := byName["hit"]
 //line value_class_multi_field_nullable.kt:200:28
-	var _t36 *int
+	var _t34 *int
 //line value_class_multi_field_nullable.kt:200:28
-	if _t35 != nil {
+	if _t33 != nil {
 //line value_class_multi_field_nullable.kt:200:28
-		_t36 = rt.Ptr((*_t35).Len())
+		_t34 = rt.Ptr((*_t33).Len())
 	}
 //line value_class_multi_field_nullable.kt:200:5
-	fmt.Println(rt.StrInt(_t36))
+	fmt.Println(rt.StrInt(_t34))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](byName["nope"])))
 	plain := map[string]Segment{"a": NewSegment(1, 2, 0)}
 	looked, ok_7 := plain["a"]
-	var _t37 *int
+	var _t35 *int
 //line value_class_multi_field_nullable.kt:204:21
 	if ok_7 {
 //line value_class_multi_field_nullable.kt:204:21
-		_t37 = rt.Ptr(looked.Stop)
+		_t35 = rt.Ptr(looked.Stop)
 	}
 //line value_class_multi_field_nullable.kt:204:5
-	fmt.Println(rt.StrInt(_t37))
+	fmt.Println(rt.StrInt(_t35))
 	fmt.Println(rt.Lookup(plain, "b") == nil)
 	pair := &rt.Pair[*Segment, int]{First: rt.MakeOpt(hit, ok).Ptr(), Second: 1}
-	_t38 := pair.First
+	_t36 := pair.First
 //line value_class_multi_field_nullable.kt:207:25
-	var _t39 *int
+	var _t37 *int
 //line value_class_multi_field_nullable.kt:207:25
-	if _t38 != nil {
+	if _t36 != nil {
 //line value_class_multi_field_nullable.kt:207:25
-		_t39 = rt.Ptr((*_t38).Stop)
+		_t37 = rt.Ptr((*_t36).Stop)
 	}
 //line value_class_multi_field_nullable.kt:207:5
-	fmt.Println(rt.StrInt(_t39))
+	fmt.Println(rt.StrInt(_t37))
 	back := rt.OptBox(pair.First)
 	fmt.Println(rt.ToString(back))
+	// generics: `T?` (an rt.Opt[T] of its own) and a `T` instantiated by `Segment?`
 //line value_class_multi_field_nullable.kt:212:5
 	fmt.Println(OptOf[Segment](rt.MakeOpt(hit, ok)) + " " + OptOf[Segment](rt.MakeOpt(miss, ok_1)))
-	_t40 := Same(rt.MakeOpt(hit, ok).Ptr())
+	_t38 := Same(rt.MakeOpt(hit, ok).Ptr())
 //line value_class_multi_field_nullable.kt:213:24
-	var _t41 *int
+	var _t39 *int
 //line value_class_multi_field_nullable.kt:213:24
-	if _t40 != nil {
+	if _t38 != nil {
 //line value_class_multi_field_nullable.kt:213:24
-		_t41 = rt.Ptr((*_t40).Len())
+		_t39 = rt.Ptr((*_t38).Len())
 	}
 //line value_class_multi_field_nullable.kt:213:5
-	fmt.Println(rt.StrInt(_t41))
+	fmt.Println(rt.StrInt(_t39))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](Same(rt.MakeOpt(miss, ok_1).Ptr()))))
 	fmt.Println(OrElse(rt.MakeOpt(miss, ok_1), NewSegment(4, 4, 0)).Len())
 	fmt.Println(OrElse(rt.MakeOpt(hit, ok), NewSegment(4, 4, 0)).Len())
+	// function types: a lambda over the box
 //line value_class_multi_field_nullable.kt:219:5
 	fmt.Println(Apply(rt.MakeOpt(hit, ok), func(it *Segment) int {
 //line value_class_multi_field_nullable.kt:219:30
@@ -953,19 +952,19 @@ func main() {
 		return *_t1
 	}))
 //line value_class_multi_field_nullable.kt:221:13
-	_t42, ok_8 := Make(func() *Segment {
+	_t40, ok_8 := Make(func() *Segment {
 //line value_class_multi_field_nullable.kt:221:23
 		return rt.MakeOpt(hit, ok).Ptr()
 	})
 //line value_class_multi_field_nullable.kt:221:27
-	var _t43 *int
+	var _t41 *int
 //line value_class_multi_field_nullable.kt:221:27
 	if ok_8 {
 //line value_class_multi_field_nullable.kt:221:27
-		_t43 = rt.Ptr(_t42.Stop)
+		_t41 = rt.Ptr(_t40.Stop)
 	}
 //line value_class_multi_field_nullable.kt:221:5
-	fmt.Println(rt.StrInt(_t43))
+	fmt.Println(rt.StrInt(_t41))
 	fmt.Println(rt.ToString(rt.MakeOpt(Make(func() *Segment {
 //line value_class_multi_field_nullable.kt:222:24
 		return nil
@@ -976,53 +975,55 @@ func main() {
 		return rt.MakeOpt(Find(p0, p1)).Ptr()
 	}
 //line value_class_multi_field_nullable.kt:224:13
-	_t44 := ref(list, 1)
+	_t42 := ref(list, 1)
 //line value_class_multi_field_nullable.kt:224:27
-	var _t45 *int
+	var _t43 *int
 //line value_class_multi_field_nullable.kt:224:27
-	if _t44 != nil {
+	if _t42 != nil {
 //line value_class_multi_field_nullable.kt:224:27
-		_t45 = rt.Ptr((*_t44).Stop)
+		_t43 = rt.Ptr((*_t42).Stop)
 	}
 //line value_class_multi_field_nullable.kt:224:5
-	fmt.Println(rt.StrInt(_t45))
+	fmt.Println(rt.StrInt(_t43))
+	// Any? and an interface: the value or null
 //line value_class_multi_field_nullable.kt:227:5
 	var any_ any = rt.MakeOpt(hit, ok).Any()
 	fmt.Println(rt.Is[Segment](any_))
 	var anyMiss any = rt.MakeOpt(miss, ok_1).Any()
 	fmt.Println(anyMiss == nil)
-	_t46 := rt.AsOpt[Segment](any_)
+	_t44 := rt.AsOpt[Segment](any_)
 //line value_class_multi_field_nullable.kt:231:32
-	var _t47 *int
+	var _t45 *int
 //line value_class_multi_field_nullable.kt:231:32
-	if !_t46.IsNull() {
+	if !_t44.IsNull() {
 //line value_class_multi_field_nullable.kt:231:32
-		_t47 = rt.Ptr(_t46.Value().Stop)
+		_t45 = rt.Ptr(_t44.Value().Stop)
 	}
 //line value_class_multi_field_nullable.kt:231:5
-	fmt.Println(rt.StrInt(_t47))
+	fmt.Println(rt.StrInt(_t45))
 	again := rt.AsOptCast[Segment](any_, "Segment")
-	var _t48 *int
+	var _t46 *int
 //line value_class_multi_field_nullable.kt:233:20
 	if !again.IsNull() {
 //line value_class_multi_field_nullable.kt:233:20
-		_t48 = rt.Ptr(again.Value().Len())
+		_t46 = rt.Ptr(again.Value().Len())
 	}
 //line value_class_multi_field_nullable.kt:233:5
-	fmt.Println(rt.StrInt(_t48))
+	fmt.Println(rt.StrInt(_t46))
 	noneBack := rt.AsOptCast[Segment](anyMiss, "Segment")
 	fmt.Println(rt.ToString(noneBack))
 	var sized Sized = rt.OptValue[Sized](rt.MakeOpt(hit, ok))
-	var _t49 *int
+	var _t47 *int
 //line value_class_multi_field_nullable.kt:237:20
 	if sized != nil {
 //line value_class_multi_field_nullable.kt:237:20
-		_t49 = rt.Ptr(sized.Size())
+		_t47 = rt.Ptr(sized.Size())
 	}
 //line value_class_multi_field_nullable.kt:237:5
-	fmt.Println(rt.StrInt(_t49))
+	fmt.Println(rt.StrInt(_t47))
 	var sizedMiss Sized = rt.OptValue[Sized](rt.MakeOpt(miss, ok_1))
 	fmt.Println(sizedMiss == nil)
+	// a `Segment?` with a Double field: `==` by Equals
 //line value_class_multi_field_nullable.kt:242:5
 	p1 := rt.Some(NewPoint(0.0, 1.0))
 	var p2 rt.Opt[Point]

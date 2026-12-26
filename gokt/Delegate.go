@@ -53,7 +53,7 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 		Note("cannot start " + name + ": " + e.Err().Error())
 		return 127
 	}
-//line ../../../src/main/kotlin/Delegate.kt:32:5
+	// an interrupt or a termination request that reaches this process goes on to the child; the child decides how to end (the JVM runs its shutdown hooks)
 	signals := make(chan os.Signal, 4)
 	signal.Notify(signals, rt.NotNil(os.Interrupt), syscall.SIGTERM)
 	go func() {
@@ -66,6 +66,8 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line ../../../src/main/kotlin/Delegate.kt:37:9
 	_ = cmd.Wait()
 	code := rt.NotNilPtr(cmd.ProcessState).ExitCode()
+	// -1: the child was killed by a signal
+//line ../../../src/main/kotlin/Delegate.kt:39:16
 	if code < 0 {
 //line ../../../src/main/kotlin/Delegate.kt:39:26
 		return 130
@@ -113,7 +115,7 @@ func EnsureBind(s *Settings, version string) string {
 //line ../../../src/main/kotlin/Delegate.kt:49:5
 	EnsureDir(bin)
 	Note("installing gokt-bind " + version + " (go install github.com/CaspianVahagn/gokotlin/bind@" + GoVersionOf(version) + ")")
-//line ../../../src/main/kotlin/Delegate.kt:52:5
+	// P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
 	attempt := rt.MakePair[int, string](GoInstallBind(bin, version, rt.Ptr("GOPROXY=off")))
 	if attempt.First != 0 || !IsFile(exe) || !IsFile(api) {
 //line ../../../src/main/kotlin/Delegate.kt:53:61
@@ -122,7 +124,7 @@ func EnsureBind(s *Settings, version string) string {
 //line ../../../src/main/kotlin/Delegate.kt:54:5
 	code := attempt.First
 	text := attempt.Second
-//line ../../../src/main/kotlin/Delegate.kt:57:9
+	// the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
 	if VerboseOutput() || code != 0 {
 		if len(text) != 0 {
 //line ../../../src/main/kotlin/Delegate.kt:58:32
@@ -272,7 +274,7 @@ func BindEnvironment(s *Settings, version string) []string {
 //line ../../../src/main/kotlin/Delegate.kt:103:5
 	jvmHome := s.JvmHome
 	if jvmHome != nil {
-//line ../../../src/main/kotlin/Delegate.kt:106:9
+		// an installed JVM distribution of a checkout (<repo>/cli/build/install/gokt): the bind module of the checkout is next to it
 		repo := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(Absolute(*jvmHome)))))
 		if IsFile(filepath.Join(repo, "bind", "go.mod")) {
 //line ../../../src/main/kotlin/Delegate.kt:107:51
@@ -292,7 +294,7 @@ func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui, workDir
 	classpath := EnsureCompiler(s, version)
 	env := BindEnvironment(s, version)
 	java := filepath.Join(jdk.Home, "bin", JavaExecutable())
-//line ../../../src/main/kotlin/Delegate.kt:122:31
+	// P-250: the JVM options of a compile and the start-up cache of this JDK and toolchain (Aot.kt); the compiler creates a missing cache in the background after the command
 	_t1 := CompilerOptions(s, java, classpath, func(it string) string {
 //line ../../../src/main/kotlin/Delegate.kt:122:31
 		return os.Getenv(it)

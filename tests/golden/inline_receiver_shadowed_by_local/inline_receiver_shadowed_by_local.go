@@ -176,9 +176,9 @@ func InlineLambdaParameter(w *Out) {
 	{
 //line inline_receiver_shadowed_by_local.kt:130:7
 		out := w
-		_t1 := NewOut("inner")
+//line inline_receiver_shadowed_by_local.kt:132:13
 		out.Write("inline parameter")
-		_t1.Write("inline parameter local")
+		NewOut("inner").Write("inline parameter local")
 	}
 }
 

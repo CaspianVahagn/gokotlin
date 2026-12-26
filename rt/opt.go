@@ -97,6 +97,14 @@ func OptValue[I any, T any](o Opt[T]) I {
 	return any(o.v).(I)
 }
 
+// WidenOpt is a `T?` as an `S?`, S a supertype of T that is a type parameter of the program too (P-587): null, or the value as an S (Widen).
+func WidenOpt[S, T any](o Opt[T]) Opt[S] {
+	if !o.ok {
+		return Opt[S]{}
+	}
+	return OptNil(Widen[S](o.v))
+}
+
 // EqOptEquals is EqPtrEquals of two Opts (P-348): `a == b` of two `X?` whose X compares with its Equals (a value class whose Go == is not Kotlin's equals).
 func EqOptEquals[T Equaler](a, b Opt[T]) bool {
 	if !a.ok || !b.ok {

@@ -99,6 +99,7 @@ func main() {
 //line go_class_as_go_iface.kt:34:5
 	f := Read
 	f(b)
+	// a nil pointer is null, not an interface that holds a nil pointer
 //line go_class_as_go_iface.kt:38:5
 	IsNull(rt.IfaceOrNil[flate.Reader](Find(false)))
 	IsNull(rt.IfaceOrNil[flate.Reader](Find(true)))
@@ -124,6 +125,7 @@ func main() {
 		Read(rt.As[flate.Reader](rt.IfaceOrNil[flate.Reader](Find(false)), "go.compress.flate.Reader"))
 //line go_class_as_go_iface.kt:42:5
 	}()
+	// a defined integer with a value receiver
 //line go_class_as_go_iface.kt:49:5
 	Show(time.Second)
 	var none *time.Duration = nil
@@ -136,5 +138,7 @@ func main() {
 //line go_class_as_go_iface.kt:56:24
 		fmt.Println(rt.Must(_t2.ReadByte()))
 	}
+	// a class of the program is asked at run time
+//line go_class_as_go_iface.kt:58:5
 	fmt.Println(rt.As[fmt.Stringer](NewNamed(3), "go.fmt.Stringer").String())
 }

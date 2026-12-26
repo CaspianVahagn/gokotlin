@@ -72,10 +72,8 @@ func main() {
 //line reified_casts.kt:21:18
 		fmt.Println(it(NewPingA(1)))
 	}
-//line reified_casts.kt:22:13
-	_t3 := (*Hs)[1]
 //line reified_casts.kt:22:5
-	fmt.Println(_t3(NewPingB()))
+	fmt.Println((*Hs)[1](NewPingB()))
 	fmt.Println(Identity(NewPingA(7)).N)
 	fmt.Println(NewPingA(3).N)
 	defer func() {

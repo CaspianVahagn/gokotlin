@@ -87,19 +87,17 @@ func (g *G[A]) H(x A) bool {
 //line nullable_t_beside_list.kt:5:124
 func (g *G[A]) I() A {
 //line nullable_t_beside_list.kt:5:146
-	_t1 := g.Xs
+	var _t1 A
 //line nullable_t_beside_list.kt:5:146
-	var _t2 A
+	if len(g.Xs) == 0 {
 //line nullable_t_beside_list.kt:5:146
-	if len(_t1) == 0 {
-//line nullable_t_beside_list.kt:5:146
-		_t2 = rt.Zero[A]()
+		_t1 = rt.Zero[A]()
 	} else {
 //line nullable_t_beside_list.kt:5:146
-		_t2 = _t1[0]
+		_t1 = g.Xs[0]
 	}
 //line nullable_t_beside_list.kt:5:160
-	return Pass[A](rt.OptNil(_t2)).Value()
+	return Pass[A](rt.OptNil(_t1)).Value()
 }
 
 //line nullable_t_beside_list.kt:5:162

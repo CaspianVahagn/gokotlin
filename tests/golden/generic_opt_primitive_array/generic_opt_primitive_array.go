@@ -58,60 +58,78 @@ func main() {
 //line generic_opt_primitive_array.kt:15:36
 		total := 0
 //line generic_opt_primitive_array.kt:15:36
-		for _, element := range ints {
+		_t5 := len(ints)
 //line generic_opt_primitive_array.kt:15:36
-			total += element
+		for i := 0; i < _t5; i++ {
+//line generic_opt_primitive_array.kt:15:36
+			total += ints[i]
 		}
 //line generic_opt_primitive_array.kt:15:23
 		fmt.Println(total)
 	}
 //line generic_opt_primitive_array.kt:16:5
 	bytes := UncheckedOrNull[[]int8](b).Value()
-	var _t5 *string
+	var _t6 *string
 //line generic_opt_primitive_array.kt:17:20
 	if bytes != nil {
 //line generic_opt_primitive_array.kt:17:20
-		_t6 := bytes
+		_t7 := bytes
 //line generic_opt_primitive_array.kt:17:20
 		joined := new(strings.Builder)
 //line generic_opt_primitive_array.kt:17:20
-		_t7 := len(_t6)
+		_t8 := len(_t7)
 //line generic_opt_primitive_array.kt:17:20
-		for i := 0; i < _t7; i++ {
+		for i := 0; i < _t8; i++ {
 //line generic_opt_primitive_array.kt:17:20
 			if i > 0 {
 //line generic_opt_primitive_array.kt:17:20
 				joined.WriteString(", ")
 			}
 //line generic_opt_primitive_array.kt:17:20
-			joined.WriteString(strconv.Itoa(int(_t6[i])))
+			joined.WriteString(strconv.Itoa(int(_t7[i])))
 		}
 //line generic_opt_primitive_array.kt:17:20
-		_t5 = rt.Ptr(joined.String())
+		_t6 = rt.Ptr(joined.String())
 	}
 //line generic_opt_primitive_array.kt:17:5
-	fmt.Println(rt.StrString(_t5))
-	_t8 := UncheckedOrNull[[]string]([]string{"x", "y"}).Value()
+	fmt.Println(rt.StrString(_t6))
+	_t9 := UncheckedOrNull[[]string]([]string{"x", "y"}).Value()
 //line generic_opt_primitive_array.kt:18:64
-	var _t9 *string
+	var _t10 *string
 //line generic_opt_primitive_array.kt:18:64
-	if _t8 != nil {
+	if _t9 != nil {
 //line generic_opt_primitive_array.kt:18:64
-		_t9 = rt.Ptr(strings.Join(_t8, "+"))
+		_t11 := _t9
+//line generic_opt_primitive_array.kt:18:64
+		joined_1 := new(strings.Builder)
+//line generic_opt_primitive_array.kt:18:64
+		_t12 := len(_t11)
+//line generic_opt_primitive_array.kt:18:64
+		for i := 0; i < _t12; i++ {
+//line generic_opt_primitive_array.kt:18:64
+			if i > 0 {
+//line generic_opt_primitive_array.kt:18:64
+				joined_1.WriteString("+")
+			}
+//line generic_opt_primitive_array.kt:18:64
+			joined_1.WriteString(_t11[i])
+		}
+//line generic_opt_primitive_array.kt:18:64
+		_t10 = rt.Ptr(joined_1.String())
 	}
 //line generic_opt_primitive_array.kt:18:5
-	fmt.Println(rt.StrString(_t9))
-	_t10 := UncheckedOrNull[[]int]([]int{7, 8}).Value()
+	fmt.Println(rt.StrString(_t10))
+	_t13 := UncheckedOrNull[[]int]([]int{7, 8}).Value()
 //line generic_opt_primitive_array.kt:19:55
-	var _t11 *int
+	var _t14 *int
 //line generic_opt_primitive_array.kt:19:55
-	if _t10 != nil {
+	if _t13 != nil {
 //line generic_opt_primitive_array.kt:19:55
-		_t11 = rt.Ptr(len(_t10))
+		_t14 = rt.Ptr(len(_t13))
 	}
 //line generic_opt_primitive_array.kt:19:5
-	fmt.Println(rt.StrInt(_t11))
-//line generic_opt_primitive_array.kt:21:5
+	fmt.Println(rt.StrInt(_t14))
+	// a `ByteArray?` into a `T?` parameter, null and not
 	var none []int8 = nil
 	fmt.Println(len(OrElse(rt.OptNil(none), []int8{9})))
 	fmt.Println(len(OrElse(rt.OptNil(bytes), []int8{9})))

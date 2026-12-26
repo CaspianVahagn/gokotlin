@@ -181,7 +181,7 @@ func main() {
 	fmt.Println(Same(xs, []int{}))
 	fmt.Println(NewBox[[]int](nil).Holds([]int{}))
 	fmt.Println(NewBox[map[string]int](nil).Holds(map[string]int{}))
-//line generic_equality_null_element.kt:59:5
+	// a null element of the instantiation
 	fmt.Println(Same(l, [][]int{[]int{}}))
 	fmt.Println(Same(l, [][]int{nil}))
 	fmt.Println(SameList(l, [][]int{[]int{}}))
@@ -227,6 +227,7 @@ func main() {
 		fmt.Println("assertEquals passed")
 //line generic_equality_null_element.kt:75:5
 	}()
+	// the empty collections the program makes are not null
 //line generic_equality_null_element.kt:82:5
 	e := []int{1, 2}
 	result := &[]int{}

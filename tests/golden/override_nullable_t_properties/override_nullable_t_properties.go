@@ -134,7 +134,7 @@ type C struct {
 //line override_nullable_t_properties.kt:5:1
 func NewC() *C {
 //line override_nullable_t_properties.kt:5:1
-	return &C{last: rt.Ptr("k"), cur: nil}
+	return &C{last: rt.Ptr("k")}
 }
 
 //line override_nullable_t_properties.kt:5:35
@@ -200,14 +200,12 @@ type L struct {
 //line override_nullable_t_properties.kt:7:1
 func NewL() *L {
 //line override_nullable_t_properties.kt:7:1
-	l := &L{}
+	l := &L{cur: rt.Ptr(1)}
 //line override_nullable_t_properties.kt:7:32
 	l.last = rt.NewLazy(func() int {
 //line override_nullable_t_properties.kt:7:58
 		return 5
 	})
-//line override_nullable_t_properties.kt:7:71
-	l.cur = rt.Ptr(1)
 //line override_nullable_t_properties.kt:7:1
 	return l
 }
@@ -453,7 +451,7 @@ type ob struct {
 //line override_nullable_t_properties.kt:12:1
 func newOb() *ob {
 //line override_nullable_t_properties.kt:12:1
-	return &ob{last: rt.Ptr(3), cur: nil}
+	return &ob{last: rt.Ptr(3)}
 }
 
 //line override_nullable_t_properties.kt:12:34

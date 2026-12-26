@@ -20,7 +20,7 @@ type NoResponse struct {
 //line go_iface_nil_result.kt:18:1
 func NewNoResponse() *NoResponse {
 //line go_iface_nil_result.kt:18:1
-	return &NoResponse{Calls: 0}
+	return &NoResponse{}
 }
 
 //line go_iface_nil_result.kt:21:14
@@ -189,6 +189,7 @@ func main() {
 	inferred := &http.Client{}
 	inferred.Transport = NewInferred()
 	fmt.Println(Send(inferred, "http://example.invalid/"))
+	// Kotlin calls: through the class the result is nullable, through the Go interface it is non-null and checked
 //line go_iface_nil_result.kt:74:5
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.invalid/ok", nil)), "http.NewRequest")
 	c := NewCanned()
@@ -248,6 +249,7 @@ func main() {
 		fmt.Println(rt.NonNil(detached.Addr(), "net.Listener.Addr").Network())
 //line go_iface_nil_result.kt:87:5
 	}()
+	// RW-16: no `!!` on io.Discard and on the address of a listener
 //line go_iface_nil_result.kt:94:5
 	fmt.Println(rt.Must(fmt.Fprintln(io.Discard, "dropped")))
 	l := rt.NonNil(rt.Must(net.Listen("tcp", "127.0.0.1:0")), "net.Listen")

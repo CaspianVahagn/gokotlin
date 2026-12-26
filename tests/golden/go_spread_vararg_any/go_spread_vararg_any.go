@@ -14,16 +14,16 @@ func main() {
 	defer rt.Uncaught()
 	ids := []int64{1, 2, 3}
 	fmt.Print(fmt.Sprintln(rt.WidenList[any](ids)...))
-//line go_spread_vararg_any.kt:12:5
+	// through the vararg of an inline function, as gokt-realword's `queryAll(ctx, sql, *ids.toTypedArray())`
 	fmt.Print(fmt.Sprintln(rt.WidenList[any](ids)...))
 	words := []any{"a", nil, 3}
 	fmt.Print(fmt.Sprintln(append([]any{}, words...)...))
 	empty := []int64{}
 	fmt.Print(fmt.Sprintln(rt.WidenList[any](empty)...))
-//line go_spread_vararg_any.kt:18:5
+	// an array is no copy: it is widened as it is
 	arr := []int{4, 5}
 	fmt.Print(fmt.Sprintln(rt.WidenList[any](arr)...))
-//line go_spread_vararg_any.kt:21:5
+	// the copy is a new list: changing the source afterwards changes nothing
 	more := []int64{7, 8}
 	text := fmt.Sprintln(rt.WidenList[any](more)...)
 	more = append(more, 9)

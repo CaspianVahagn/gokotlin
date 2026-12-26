@@ -445,6 +445,7 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:87:9
 		fmt.Println(rt.ToString(result_1))
 	}
+	// the operands are `Any` values: a cast of a value whose static type is a primitive or `String` is Q517
 //line inline_member_generic_reified_safe_cast.kt:91:5
 	var a4 any = NewPingA(4)
 	var pb any = NewPingB()

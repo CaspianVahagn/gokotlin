@@ -563,7 +563,7 @@ var ColorEntries = []Color{ColorRed, ColorGreen}
 var colorNames = [...]string{"RED", "GREEN"}
 
 //line enum_argument_effects_once.kt:90:18
-var colorRgb = [...]int{16711680, 65280}
+var colorRgb = [...]int{0xff0000, 0x00ff00}
 
 //line enum_argument_effects_once.kt:90:32
 var colorHex = [...]string{"#ff0000", "#00ff00"}

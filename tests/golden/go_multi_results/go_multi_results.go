@@ -15,7 +15,7 @@ import (
 func main() {
 //line go_multi_results.kt:4:1
 	defer rt.Uncaught()
-//line go_multi_results.kt:6:5
+	// P-19 (Q160): several results that each need a conversion (`uint32` is `UInt`, 64 bit in Kotlin) are converted one by one into the Pair
 	_t1 := func() *rt.Pair[uint, uint] {
 //line go_multi_results.kt:6:20
 		_t1, _t2 := bits.Mul32(uint32(3), uint32(4))
@@ -48,6 +48,7 @@ func main() {
 //line go_multi_results.kt:10:15
 	carry := _t2.Second
 	fmt.Println(strconv.FormatUint(uint64(sum), 10) + " " + strconv.FormatUint(uint64(carry), 10))
+	// a `[][]byte` parameter is a list of byte arrays (P-166)
 //line go_multi_results.kt:14:5
 	parts := [][]int8{[]int8{97, 98}, []int8{99}}
 	joined := rt.Int8s(bytes.Join(rt.BytesList(parts), rt.Bytes([]int8{45})))

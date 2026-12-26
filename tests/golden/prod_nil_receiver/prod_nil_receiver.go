@@ -45,6 +45,7 @@ type BaseBase struct {
 
 //line prod_nil_receiver.kt:12:1
 func initBase(b *BaseBase) {
+	// the open member runs before the subclass has initialised its properties: `g` is still null (on the JVM too)
 //line prod_nil_receiver.kt:15:9
 	func() {
 //line prod_nil_receiver.kt:15:9

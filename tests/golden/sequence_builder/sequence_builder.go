@@ -21,7 +21,7 @@ type Box[T any] struct {
 //line sequence_builder.kt:2:13
 func NewBox[T any](items []T) *Box[T] {
 //line sequence_builder.kt:2:13
-	return &Box[T]{items: items, Count: 0}
+	return &Box[T]{items: items}
 }
 
 //line sequence_builder.kt:4:13

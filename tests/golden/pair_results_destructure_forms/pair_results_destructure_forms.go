@@ -546,7 +546,7 @@ func Swap[A, B any](p *rt.Pair[A, B]) (B, A) {
 
 //line pair_results_destructure_forms.kt:164:1
 func Members(o Opener, f *FixedOpener, c bool, line string) string {
-//line pair_results_destructure_forms.kt:166:20
+	// the covariant override's niche form: its values, the niche is never nil; a literal whose first component is a subclass
 	var n Node
 //line pair_results_destructure_forms.kt:166:20
 	var len_ int
@@ -558,6 +558,8 @@ func Members(o Opener, f *FixedOpener, c bool, line string) string {
 //line pair_results_destructure_forms.kt:166:45
 		n, len_ = NewLeaf("lit"), 1
 	}
+	// the generic function: `a, b = Swap(...)`
+//line pair_results_destructure_forms.kt:168:18
 	var x string
 //line pair_results_destructure_forms.kt:168:18
 	var y int
@@ -571,7 +573,7 @@ func Members(o Opener, f *FixedOpener, c bool, line string) string {
 	}
 //line pair_results_destructure_forms.kt:169:5
 	x += "!"
-//line pair_results_destructure_forms.kt:171:25
+	// the interface method: the niche `Node`, a `null` branch, the elvis jumps
 	var node Node
 //line pair_results_destructure_forms.kt:171:25
 	var size int

@@ -355,29 +355,27 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 		}
 //line ../../../src/main/kotlin/NativeApi.kt:127:5
 	}()
-	_t6 := func() []string {
-//line ../../../src/main/kotlin/NativeApi.kt:128:61
-		return BindEnvironment(s, version)
-	}
-//line ../../../src/main/kotlin/NativeApi.kt:128:65
-	var _t7 string
+	var _t6 string
 //line ../../../src/main/kotlin/NativeApi.kt:128:65
 	if scratch == nil {
 //line ../../../src/main/kotlin/NativeApi.kt:128:76
-		_t7 = filepath.Join(rt.Deref(root), "build", "gokt")
+		_t6 = filepath.Join(rt.Deref(root), "build", "gokt")
 	} else {
 //line ../../../src/main/kotlin/NativeApi.kt:128:65
-		_t7 = *scratch
+		_t6 = *scratch
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:128:20
-	_t8 := FindGoktApi(_t6, _t7)
+	_t7 := FindGoktApi(func() []string {
+//line ../../../src/main/kotlin/NativeApi.kt:128:61
+		return BindEnvironment(s, version)
+	}, _t6)
 //line ../../../src/main/kotlin/NativeApi.kt:128:20
-	if _t8 == nil {
+	if _t7 == nil {
 //line ../../../src/main/kotlin/NativeApi.kt:128:110
 		return 1
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:128:9
-	tool := *_t8
+	tool := *_t7
 	var args []string
 //line ../../../src/main/kotlin/NativeApi.kt:129:24
 	if name == "api-dump" {
@@ -385,26 +383,26 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 		args = []string{"dump", "-dir", target, "-out", apiFile}
 	} else {
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
-		_t9 := []string{"check", "-dir", target, "-api", apiFile}
+		_t8 := []string{"check", "-dir", target, "-api", apiFile}
 //line ../../../src/main/kotlin/NativeApi.kt:130:66
-		var _t10 []string
+		var _t9 []string
 //line ../../../src/main/kotlin/NativeApi.kt:130:70
 		if p.Has("--strict") {
 //line ../../../src/main/kotlin/NativeApi.kt:130:89
-			_t10 = []string{"-strict"}
+			_t9 = []string{"-strict"}
 		} else {
 //line ../../../src/main/kotlin/NativeApi.kt:130:112
-			_t10 = []string{}
+			_t9 = []string{}
 		}
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
-		result := make([]string, 0, len(_t9)+len(_t10))
+		result := make([]string, 0, len(_t8)+len(_t9))
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
-		for _, x := range _t9 {
+		for _, x := range _t8 {
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
 			result = append(result, x)
 		}
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
-		for _, x_1 := range _t10 {
+		for _, x_1 := range _t9 {
 //line ../../../src/main/kotlin/NativeApi.kt:130:14
 			result = append(result, x_1)
 		}
@@ -429,17 +427,17 @@ func ApiCommand(s *Settings, version string, classpath string, name string, p *P
 //line ../../../src/main/kotlin/NativeApi.kt:133:13
 	if r.First == 0 && name == "api-dump" {
 		rel := RelativePath(cwd, apiFile)
-		var _t11 string
+		var _t10 string
 //line ../../../src/main/kotlin/NativeApi.kt:135:40
 		if rel == "." {
 //line ../../../src/main/kotlin/NativeApi.kt:135:52
-			_t11 = apiFile
+			_t10 = apiFile
 		} else {
 //line ../../../src/main/kotlin/NativeApi.kt:135:65
-			_t11 = rel
+			_t10 = rel
 		}
 //line ../../../src/main/kotlin/NativeApi.kt:135:13
-		fmt.Println("gokt: wrote " + _t11)
+		fmt.Println("gokt: wrote " + _t10)
 	}
 	if r.First == 0 {
 //line ../../../src/main/kotlin/NativeApi.kt:137:34

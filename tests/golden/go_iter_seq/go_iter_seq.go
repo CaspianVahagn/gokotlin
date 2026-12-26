@@ -15,7 +15,7 @@ import (
 func main() {
 //line go_iter_seq.kt:9:1
 	defer rt.Uncaught()
-//line go_iter_seq.kt:11:5
+	// Seq, Go to Kotlin: a for loop, the early end, Kotlin operators on it
 	for x := range slices.Values[[]int, int]([]int{1, 2, 3}) {
 //line go_iter_seq.kt:11:40
 		fmt.Println(x)
@@ -33,7 +33,7 @@ func main() {
 //line go_iter_seq.kt:16:60
 		return it%2 == 0
 	}))))
-//line go_iter_seq.kt:19:5
+	// Seq, Kotlin to Go: a Kotlin sequence is passed on to slices.Collect / slices.Sorted
 	fmt.Println(rt.ToString(slices.Collect[int](rt.SeqMap(slices.Values([]int{1, 2, 3}), func(it int) int {
 //line go_iter_seq.kt:19:54
 		return it * it
@@ -41,6 +41,7 @@ func main() {
 //line go_iter_seq.kt:20:5
 	fmt.Println(rt.ToString(slices.Sorted[int](slices.Values([]int{3, 1, 2}))))
 	fmt.Println(rt.ToString(slices.Collect[string](slices.Values[[]string, string]([]string{"a", "b"}))))
+	// Seq2: pairs
 //line go_iter_seq.kt:24:5
 	for _t1 := range rt.Seq2ToPairs(slices.All[[]string, string]([]string{"a", "b"})) {
 //line go_iter_seq.kt:24:11
@@ -55,6 +56,7 @@ func main() {
 	fmt.Println(len(pairs))
 	fmt.Println(pairs[2].First)
 	fmt.Println(pairs[2].Second)
+	// Seq2, Kotlin to Go: maps.Collect takes the pairs
 //line go_iter_seq.kt:31:5
 	m := maps.Collect[string, int](rt.PairsToSeq2(slices.Values([]*rt.Pair[string, int]{&rt.Pair[string, int]{First: "one", Second: 1}, &rt.Pair[string, int]{First: "two", Second: 2}})))
 	fmt.Println(rt.StrInt(rt.Lookup(m, "two")))

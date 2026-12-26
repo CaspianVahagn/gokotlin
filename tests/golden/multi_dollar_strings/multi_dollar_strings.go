@@ -58,8 +58,8 @@ func main() {
 	fmt.Println(Schema(nil, nil))
 	fmt.Println(Order(7, "cup", 4.5))
 	price := 12
-//line multi_dollar_strings.kt:22:5
+	// three dollars: `$$` stays literal, `$$$price` interpolates
 	fmt.Println(`{"$$ref": "#/price", "value": ` + strconv.Itoa(price) + "}")
-//line multi_dollar_strings.kt:24:5
+	// a single-line (not raw) multi-dollar string
 	fmt.Println("price: " + strconv.Itoa(price) + " $, template text ${literal}")
 }

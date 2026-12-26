@@ -21,7 +21,7 @@ func main() {
 //line collection_fusion_gate.kt:7:1
 	defer rt.Uncaught()
 	xs := []string{"a", "b"}
-//line collection_fusion_gate.kt:10:16
+	// effects in both stages: f a, f b, m a, m b
 	result := []string{}
 //line collection_fusion_gate.kt:10:16
 	for _, it := range xs {
@@ -41,6 +41,7 @@ func main() {
 	}
 //line collection_fusion_gate.kt:17:5
 	fmt.Println(rt.ToString(r))
+	// `!!` may throw
 //line collection_fusion_gate.kt:20:5
 	ys := []*int{rt.Ptr(1), rt.Ptr(2), rt.Ptr(3)}
 	result_2 := make([]int, 0, len(ys))
@@ -61,6 +62,7 @@ func main() {
 	}
 //line collection_fusion_gate.kt:21:5
 	fmt.Println(rt.ToString(result_3))
+	// division by a value that may be zero
 //line collection_fusion_gate.kt:24:5
 	d := 1
 	_t1 := []int{2, 4}
@@ -83,6 +85,7 @@ func main() {
 	}
 //line collection_fusion_gate.kt:25:5
 	fmt.Println(rt.ToString(result_5))
+	// a user function call
 //line collection_fusion_gate.kt:28:29
 	_t2 := []int{1, 2, 3}
 //line collection_fusion_gate.kt:28:29
@@ -104,23 +107,22 @@ func main() {
 	}
 //line collection_fusion_gate.kt:28:5
 	fmt.Println(rt.ToString(result_7))
-//line collection_fusion_gate.kt:31:29
-	_t3 := []int{1, 2, 3}
+	// return@filter
 //line collection_fusion_gate.kt:31:29
 	result_8 := []int{}
 //line collection_fusion_gate.kt:31:29
-	for _, it := range _t3 {
+	for _, it := range []int{1, 2, 3} {
 //line collection_fusion_gate.kt:31:29
-		var _t4 bool
+		var _t3 bool
 		if it > 1 {
 //line collection_fusion_gate.kt:32:35
-			_t4 = true
+			_t3 = true
 		} else {
 //line collection_fusion_gate.kt:33:9
-			_t4 = false
+			_t3 = false
 		}
 //line collection_fusion_gate.kt:31:29
-		if _t4 {
+		if _t3 {
 //line collection_fusion_gate.kt:31:29
 			result_8 = append(result_8, it)
 		}
@@ -133,13 +135,12 @@ func main() {
 	}
 //line collection_fusion_gate.kt:31:5
 	fmt.Println(rt.ToString(result_9))
+	// a write to an outer var: the map reads it after the whole filter ran
 //line collection_fusion_gate.kt:37:5
 	calls := 0
-	_t5 := []int{1, 2, 3}
-//line collection_fusion_gate.kt:38:29
 	result_10 := []int{}
 //line collection_fusion_gate.kt:38:29
-	for _, it := range _t5 {
+	for _, it := range []int{1, 2, 3} {
 		calls++
 //line collection_fusion_gate.kt:38:29
 		if it > 1 {

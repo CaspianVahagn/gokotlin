@@ -1,6 +1,9 @@
 package rt
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestOpt(t *testing.T) {
 	n := 4
@@ -225,5 +228,20 @@ func TestFindOptAllocs(t *testing.T) {
 	}
 	if findOpt(xs, 5).Value().Stop != 8 || !findOpt(xs, 9).IsNull() || findBox(xs, 5).Stop != 8 {
 		t.Fatalf("find results")
+	}
+}
+
+func TestWidenOpt(t *testing.T) {
+	if got := WidenOpt[any](None[int]()); !IsNil(got) {
+		t.Errorf("WidenOpt of None = %v", got)
+	}
+	if got := WidenOpt[any](Some(3)); IsNil(got) || got.Value() != any(3) {
+		t.Errorf("WidenOpt[any](Some(3)) = %v", got)
+	}
+	if got := WidenOpt[string](Some("a")); IsNil(got) || got.Value() != "a" {
+		t.Errorf("WidenOpt[string](Some(a)) = %v", got)
+	}
+	if got := WidenOpt[fmt.Stringer](Some(&Pair[int, int]{First: 1, Second: 2})); IsNil(got) || got.Value().String() != "(1, 2)" {
+		t.Errorf("WidenOpt[fmt.Stringer](Some(pair)) = %v", got)
 	}
 }

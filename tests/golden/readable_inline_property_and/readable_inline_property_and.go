@@ -72,7 +72,7 @@ type Ids struct {
 //line readable_inline_property_and.kt:38:1
 func NewIds() *Ids {
 //line readable_inline_property_and.kt:38:1
-	return &Ids{Values: nil}
+	return &Ids{}
 }
 
 //line readable_inline_property_and.kt:41:5

@@ -94,20 +94,18 @@ func Operators(args ...string) {
 //line list_plus_vararg.kt:24:13
 	result := make([]string, 0, len(_t1))
 //line list_plus_vararg.kt:24:13
-	for _, element := range _t1 {
+	for _, x := range _t1 {
 //line list_plus_vararg.kt:24:13
-		if !slices.Contains(args, element) {
+		if !slices.Contains(args, x) {
 //line list_plus_vararg.kt:24:13
-			result = append(result, element)
+			result = append(result, x)
 		}
 	}
 //line list_plus_vararg.kt:24:5
 	fmt.Println(rt.ToString(result))
-	_t2 := map[string]struct{}{"a": {}}
-//line list_plus_vararg.kt:25:14
 	result_1 := map[string]struct{}{}
 //line list_plus_vararg.kt:25:14
-	for x := range _t2 {
+	for x := range map[string]struct{}{"a": {}} {
 //line list_plus_vararg.kt:25:14
 		result_1[x] = struct{}{}
 	}
@@ -118,15 +116,13 @@ func Operators(args ...string) {
 	}
 //line list_plus_vararg.kt:25:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_1)))
-	_t3 := map[string]struct{}{"x": {}, "keep": {}}
-//line list_plus_vararg.kt:26:14
 	result_2 := map[string]struct{}{}
 //line list_plus_vararg.kt:26:14
-	for element := range _t3 {
+	for x := range map[string]struct{}{"x": {}, "keep": {}} {
 //line list_plus_vararg.kt:26:14
-		if !slices.Contains(args, element) {
+		if !slices.Contains(args, x) {
 //line list_plus_vararg.kt:26:14
-			result_2[element] = struct{}{}
+			result_2[x] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:26:5
@@ -162,11 +158,11 @@ func Operators(args ...string) {
 		s[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:38:7
-	for element := range s {
+	for x := range s {
 //line list_plus_vararg.kt:38:7
-		if !slices.Contains(args, element) {
+		if !slices.Contains(args, x) {
 //line list_plus_vararg.kt:38:7
-			delete(s, element)
+			delete(s, x)
 		}
 	}
 //line list_plus_vararg.kt:39:5
@@ -202,11 +198,11 @@ func Duplicates(args ...int) {
 //line list_plus_vararg.kt:53:13
 	result := make([]int, 0, len(_t2))
 //line list_plus_vararg.kt:53:13
-	for _, element_3 := range _t2 {
+	for _, x := range _t2 {
 //line list_plus_vararg.kt:53:13
-		if !slices.Contains(ones, element_3) {
+		if !slices.Contains(ones, x) {
 //line list_plus_vararg.kt:53:13
-			result = append(result, element_3)
+			result = append(result, x)
 		}
 	}
 //line list_plus_vararg.kt:53:5
@@ -217,11 +213,11 @@ func Duplicates(args ...int) {
 //line list_plus_vararg.kt:54:13
 	result_1 := make([]int, 0, len(_t3))
 //line list_plus_vararg.kt:54:13
-	for _, element_4 := range _t3 {
+	for _, x := range _t3 {
 //line list_plus_vararg.kt:54:13
-		if !slices.Contains(_t4, element_4) {
+		if !slices.Contains(_t4, x) {
 //line list_plus_vararg.kt:54:13
-			result_1 = append(result_1, element_4)
+			result_1 = append(result_1, x)
 		}
 	}
 //line list_plus_vararg.kt:54:5
@@ -250,9 +246,9 @@ func Duplicates(args ...int) {
 	fmt.Println(len(r) < _t8)
 	_t9 := len(r)
 //line list_plus_vararg.kt:59:15
-	r = slices.DeleteFunc(r, func(element int) bool {
+	r = slices.DeleteFunc(r, func(it_1 int) bool {
 //line list_plus_vararg.kt:59:15
-		return !slices.Contains(ones, element)
+		return !slices.Contains(ones, it_1)
 	})
 //line list_plus_vararg.kt:59:5
 	fmt.Println(len(r) < _t9)
@@ -281,33 +277,29 @@ func Duplicates(args ...int) {
 	}
 //line list_plus_vararg.kt:64:5
 	fmt.Println(rt.ToString(result_2))
-	_t12 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line list_plus_vararg.kt:65:14
-	_t13 := []int{1, 1}
+	_t12 := []int{1, 1}
 //line list_plus_vararg.kt:65:14
 	result_3 := map[int]struct{}{}
 //line list_plus_vararg.kt:65:14
-	for element_8 := range _t12 {
+	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line list_plus_vararg.kt:65:14
-		if !slices.Contains(_t13, element_8) {
+		if !slices.Contains(_t12, x) {
 //line list_plus_vararg.kt:65:14
-			result_3[element_8] = struct{}{}
+			result_3[x] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:65:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_3)))
-	_t14 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:66:14
-	_t15 := []int{2, 2}
+	_t13 := []int{2, 2}
 //line list_plus_vararg.kt:66:14
 	result_4 := map[int]struct{}{}
 //line list_plus_vararg.kt:66:14
-	for x := range _t14 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:66:14
 		result_4[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:66:14
-	for _, x_2 := range _t15 {
+	for _, x_2 := range _t13 {
 //line list_plus_vararg.kt:66:14
 		result_4[x_2] = struct{}{}
 	}
@@ -444,85 +436,71 @@ func Iterables() {
 	}
 //line list_plus_vararg.kt:87:5
 	fmt.Println(rt.ToString(result_7))
-	_t12 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:88:14
 	result_8 := map[int]struct{}{}
 //line list_plus_vararg.kt:88:14
-	for x := range _t12 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:88:14
 		result_8[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:88:14
-	_t13 := bag.Iterator()
+	_t12 := bag.Iterator()
 //line list_plus_vararg.kt:88:14
-	for _t13.HasNext() {
+	for _t12.HasNext() {
 //line list_plus_vararg.kt:88:14
-		x_1 := _t13.Next()
+		x_1 := _t12.Next()
 //line list_plus_vararg.kt:88:14
 		result_8[x_1] = struct{}{}
 	}
 //line list_plus_vararg.kt:88:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_8)))
-	_t14 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:89:14
-	var _t15 rt.Iterable[int] = NewBag(3, 3)
+	var _t13 rt.Iterable[int] = NewBag(3, 3)
 //line list_plus_vararg.kt:89:14
 	result_9 := map[int]struct{}{}
 //line list_plus_vararg.kt:89:14
-	for x := range _t14 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:89:14
 		result_9[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:89:14
-	_t16 := _t15.Iterator()
+	_t14 := _t13.Iterator()
 //line list_plus_vararg.kt:89:14
-	for _t16.HasNext() {
+	for _t14.HasNext() {
 //line list_plus_vararg.kt:89:14
-		x_2 := _t16.Next()
+		x_2 := _t14.Next()
 //line list_plus_vararg.kt:89:14
 		result_9[x_2] = struct{}{}
 	}
 //line list_plus_vararg.kt:89:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_9)))
-	_t17 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:90:14
-	_t18 := map[int]struct{}{4: {}}
-//line list_plus_vararg.kt:90:14
 	result_10 := map[int]struct{}{}
 //line list_plus_vararg.kt:90:14
-	for x := range _t17 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:90:14
 		result_10[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:90:14
-	for x_3 := range _t18 {
+	for x_3 := range map[int]struct{}{4: {}} {
 //line list_plus_vararg.kt:90:14
 		result_10[x_3] = struct{}{}
 	}
 //line list_plus_vararg.kt:90:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_10)))
-	_t19 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:91:14
-	_t20 := []int{5}
-//line list_plus_vararg.kt:91:14
 	result_11 := map[int]struct{}{}
 //line list_plus_vararg.kt:91:14
-	for x := range _t19 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:91:14
 		result_11[x] = struct{}{}
 	}
 //line list_plus_vararg.kt:91:14
-	for _, x_4 := range _t20 {
+	for _, x_4 := range []int{5} {
 //line list_plus_vararg.kt:91:14
 		result_11[x_4] = struct{}{}
 	}
 //line list_plus_vararg.kt:91:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_11)))
-	_t21 := map[int]struct{}{1: {}}
-//line list_plus_vararg.kt:92:14
 	result_12 := map[int]struct{}{}
 //line list_plus_vararg.kt:92:14
-	for x := range _t21 {
+	for x := range map[int]struct{}{1: {}} {
 //line list_plus_vararg.kt:92:14
 		result_12[x] = struct{}{}
 	}
@@ -530,37 +508,33 @@ func Iterables() {
 	result_12[6] = struct{}{}
 //line list_plus_vararg.kt:92:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_12)))
-	_t22 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line list_plus_vararg.kt:93:14
-	_t23 := []int{1, 1}
+	_t15 := []int{1, 1}
 //line list_plus_vararg.kt:93:14
 	result_13 := map[int]struct{}{}
 //line list_plus_vararg.kt:93:14
-	for x := range _t22 {
+	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line list_plus_vararg.kt:93:14
-		if !slices.Contains(_t23, x) {
+		if !slices.Contains(_t15, x) {
 //line list_plus_vararg.kt:93:14
 			result_13[x] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:93:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_13)))
-	_t24 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line list_plus_vararg.kt:94:14
 	other_2 := []int{}
 //line list_plus_vararg.kt:94:14
-	_t25 := bag.Iterator()
+	_t16 := bag.Iterator()
 //line list_plus_vararg.kt:94:14
-	for _t25.HasNext() {
+	for _t16.HasNext() {
 //line list_plus_vararg.kt:94:14
-		element := _t25.Next()
+		element := _t16.Next()
 //line list_plus_vararg.kt:94:14
 		other_2 = append(other_2, element)
 	}
 //line list_plus_vararg.kt:94:14
 	result_3 := map[int]struct{}{}
 //line list_plus_vararg.kt:94:14
-	for x := range _t24 {
+	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line list_plus_vararg.kt:94:14
 		if !slices.Contains(other_2, x) {
 //line list_plus_vararg.kt:94:14
@@ -569,26 +543,22 @@ func Iterables() {
 	}
 //line list_plus_vararg.kt:94:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_3)))
-	_t26 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line list_plus_vararg.kt:95:14
-	_t27 := map[int]struct{}{3: {}}
+	_t17 := map[int]struct{}{3: {}}
 //line list_plus_vararg.kt:95:14
 	result_15 := map[int]struct{}{}
 //line list_plus_vararg.kt:95:14
-	for x := range _t26 {
+	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line list_plus_vararg.kt:95:14
-		if _, ok := _t27[x]; !ok {
+		if _, ok := _t17[x]; !ok {
 //line list_plus_vararg.kt:95:14
 			result_15[x] = struct{}{}
 		}
 	}
 //line list_plus_vararg.kt:95:5
 	fmt.Println(rt.ToString(rt.SortedKeys(result_15)))
-	_t28 := map[int]struct{}{1: {}, 2: {}, 3: {}}
-//line list_plus_vararg.kt:96:14
 	result_16 := map[int]struct{}{}
 //line list_plus_vararg.kt:96:14
-	for x := range _t28 {
+	for x := range map[int]struct{}{1: {}, 2: {}, 3: {}} {
 //line list_plus_vararg.kt:96:14
 		if x != 3 {
 //line list_plus_vararg.kt:96:14
@@ -794,7 +764,7 @@ type iteratorObj1 struct {
 //line list_plus_vararg.kt:74:46
 func newIteratorObj1(outer *Bag) *iteratorObj1 {
 //line list_plus_vararg.kt:74:46
-	return &iteratorObj1{outer: outer, I: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line list_plus_vararg.kt:76:18

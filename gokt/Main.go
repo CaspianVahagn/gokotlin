@@ -267,7 +267,7 @@ func Run(argv []string) (result int) {
 				Note(_t3)
 				result = e.ExitCode
 			case *tui.TuiException:
-//line ../../../src/main/kotlin/Main.kt:80:14
+				// Ctrl+C in a prompt: no stack trace, the exit code of an interrupt
 				_t4 := e.Message()
 //line ../../../src/main/kotlin/Main.kt:80:14
 				var _t5 string
@@ -294,5 +294,7 @@ func Run(argv []string) (result int) {
 //line ../../../src/main/kotlin/Main.kt:72:28
 		rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 	}
+	// the interface draws on stderr: stdout carries the output of the commands (P-102a, ADR-0040)
+//line ../../../src/main/kotlin/Main.kt:74:9
 	return NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, os.Stderr)).Execute(flags.Rest)
 }

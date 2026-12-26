@@ -58,6 +58,7 @@ func main() {
 			Fetch(ctx, -1)
 //line suspend_main.kt:15:5
 		}()
+		// an inline lambda inlined into a suspend function may call suspend functions
 //line suspend_main.kt:21:33
 		_t2 := []int{1, 2, 3}
 //line suspend_main.kt:21:33

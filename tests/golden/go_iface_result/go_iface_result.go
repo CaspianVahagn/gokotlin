@@ -14,7 +14,8 @@ import (
 func main() {
 //line go_iface_result.kt:6:1
 	defer rt.Uncaught()
-//line go_iface_result.kt:9:5
+	// P-26 (Q157): the `fResult` twin of an interface method is an extension function of the interface (`Reader.readResult`): it works for every implementor,
+	// here a `*strings.Reader` held as an `io.Reader`
 	var reader io.Reader = strings.NewReader("hello")
 	buf := make([]int8, 8)
 	first := rt.ResultOf(rt.EOFLater(reader.Read(rt.Bytes(buf))))

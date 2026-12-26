@@ -82,7 +82,7 @@ type iteratorObj1 struct {
 //line pair_collection_components.kt:4:46
 func newIteratorObj1(outer *Bag) *iteratorObj1 {
 //line pair_collection_components.kt:4:46
-	return &iteratorObj1{outer: outer, I: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line pair_collection_components.kt:6:18

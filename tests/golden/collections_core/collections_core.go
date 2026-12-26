@@ -44,7 +44,7 @@ func Kind(x int, xs []int, s map[int]struct{}) string {
 func main() {
 //line collections_core.kt:18:1
 	defer rt.Uncaught()
-//line collections_core.kt:20:5
+	// creation and read access
 	fixed := []int{10, 20, 30}
 	none := []int{}
 	fmt.Println(len(fixed))
@@ -52,6 +52,7 @@ func main() {
 	fmt.Println(len(fixed) == 0)
 	fmt.Println(fixed[1])
 	fmt.Println(fixed[len(fixed)-1])
+	// mutation
 //line collections_core.kt:29:5
 	xs := []int{1, 2}
 	xs = append(xs, 3)
@@ -79,6 +80,7 @@ func main() {
 	}
 //line collections_core.kt:38:5
 	fmt.Println(index >= 0)
+	// membership
 //line collections_core.kt:41:5
 	fmt.Println(slices.Contains(xs, 20))
 	fmt.Println(!slices.Contains(xs, 21))
@@ -87,6 +89,7 @@ func main() {
 	if slices.Contains(xs, 3) {
 		fmt.Println("has 3")
 	}
+	// iteration
 //line collections_core.kt:50:18
 	_t1 := len(xs)
 //line collections_core.kt:50:5
@@ -101,6 +104,7 @@ func main() {
 		sum += x
 	}
 	fmt.Println(sum)
+	// strings and chars: a for loop walks the code points
 //line collections_core.kt:63:5
 	letters := ""
 	for _, c := range "h\u00e9llo" {
@@ -108,6 +112,7 @@ func main() {
 		letters += "."
 	}
 	fmt.Println(letters)
+	// builders
 //line collections_core.kt:71:17
 	built := []int{}
 	built = append(built, 1)
@@ -117,6 +122,7 @@ func main() {
 	Show("built", built)
 	xs = xs[:0]
 	fmt.Println(len(xs))
+	// arrays
 //line collections_core.kt:81:5
 	a := make([]int, 3)
 	a[1] = 7
@@ -134,6 +140,7 @@ func main() {
 	for i := 0; i < _t2; i++ {
 		fmt.Println(i)
 	}
+	// `in` as a when branch
 //line collections_core.kt:97:5
 	fmt.Println(Kind(1, []int{1}, map[int]struct{}{2: {}}))
 	fmt.Println(Kind(5, []int{1}, map[int]struct{}{2: {}}))

@@ -22,7 +22,6 @@ func NewCounter() *Counter {
 //line concurrent_sync.kt:9:1
 	c := &Counter{}
 	c.mu = &sync.Mutex{}
-	c.n = 0
 //line concurrent_sync.kt:9:1
 	return c
 }
@@ -30,27 +29,23 @@ func NewCounter() *Counter {
 //line concurrent_sync.kt:13:5
 func (c *Counter) Inc() int {
 //line concurrent_sync.kt:13:20
-	_t1 := c.mu
+	c.mu.Lock()
 //line concurrent_sync.kt:13:20
-	_t1.Lock()
-//line concurrent_sync.kt:13:20
-	defer _t1.Unlock()
+	defer c.mu.Unlock()
 //line concurrent_sync.kt:13:31
-	_t2 := c.n
+	_t1 := c.n
 //line concurrent_sync.kt:13:31
-	c.n = _t2 + 1
+	c.n = _t1 + 1
 //line concurrent_sync.kt:13:31
-	return _t2
+	return _t1
 }
 
 //line concurrent_sync.kt:15:5
 func (c *Counter) Get() int {
 //line concurrent_sync.kt:15:25
-	_t1 := c.mu
+	c.mu.Lock()
 //line concurrent_sync.kt:15:25
-	_t1.Lock()
-//line concurrent_sync.kt:15:25
-	defer _t1.Unlock()
+	defer c.mu.Unlock()
 //line concurrent_sync.kt:15:36
 	return c.n
 }
@@ -73,11 +68,9 @@ func NewRegistry() *Registry {
 //line concurrent_sync.kt:22:5
 func (r *Registry) Put(name string, v int) {
 //line concurrent_sync.kt:22:40
-	_t1 := r.mu
+	r.mu.Lock()
 //line concurrent_sync.kt:22:40
-	_t1.Lock()
-//line concurrent_sync.kt:22:40
-	defer _t1.Unlock()
+	defer r.mu.Unlock()
 //line concurrent_sync.kt:22:51
 	r.names[name] = v
 }
@@ -85,11 +78,9 @@ func (r *Registry) Put(name string, v int) {
 //line concurrent_sync.kt:24:5
 func (r *Registry) Find(name string) *int {
 //line concurrent_sync.kt:24:39
-	_t1 := r.mu
+	r.mu.RLock()
 //line concurrent_sync.kt:24:39
-	_t1.RLock()
-//line concurrent_sync.kt:24:39
-	defer _t1.RUnlock()
+	defer r.mu.RUnlock()
 //line concurrent_sync.kt:24:51
 	return rt.Lookup(r.names, name)
 }
@@ -124,6 +115,7 @@ func main() {
 	closed.Store(true)
 	fmt.Println("counter=" + strconv.Itoa(counter.Get()) + " hits=" + strconv.FormatInt(hits.Load(), 10) + " bytes=" + strconv.FormatInt(bytes.Load(), 10) + " closed=" + strconv.FormatBool(closed.Load()) + " initialised=" + strconv.Itoa(initialised))
 	fmt.Println("keys=" + strconv.FormatBool(registry.Find("k0") != nil) + " missing=" + rt.StrInt(registry.Find("zz")))
+	// the lock is released when the block throws
 //line concurrent_sync.kt:52:5
 	mu := &sync.Mutex{}
 	defer func() {

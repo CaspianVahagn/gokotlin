@@ -9,6 +9,12 @@ package gokotlin.internal
 @GoIntrinsic("\$0[\$1]")
 public fun <K, V> Map<K, V>.getOrZero(key: K): V
 
+@GoIntrinsic("\$0.GetRef(\$1)")
+public fun <K, V> LinkedHashMap<K, V>.getOrZero(key: K): V
+
+/** For the bodies over a [MapLike] (P-506): the compiler takes the `getOrZero` of the type of the argument. */
+public fun <K, V> MapLike<K, V>.getOrZero(key: K): V
+
 /** `rt.CopyInto`: the elements [startIndex, endIndex) of the array [source] go to [destination] from [destinationOffset]; the result is [destination] (`copyInto` of every array type). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CopyInto(\$0, \$1, \$2, \$3, \$4)")
 public fun <A> arrayCopyInto(source: A, destination: A, destinationOffset: Int, startIndex: Int, endIndex: Int): A

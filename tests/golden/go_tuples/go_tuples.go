@@ -16,7 +16,7 @@ import (
 func main() {
 //line go_tuples.kt:5:1
 	defer rt.Uncaught()
-//line go_tuples.kt:7:5
+	// several results without an error: a Pair / Triple, or the variables directly
 	whole, frac := math.Modf(3.25)
 	fmt.Println(rt.FormatDouble(whole) + " " + rt.FormatDouble(frac))
 	before, after, found := strings.Cut("key=value", "=")
@@ -28,6 +28,7 @@ func main() {
 	fmt.Println(rt.FormatDouble(pair.First) + " " + strconv.Itoa(pair.Second))
 	cut := rt.MakeTriple(strings.Cut("a:b", ":"))
 	fmt.Println(cut.First + strconv.FormatBool(cut.Third))
+	// an error among them: thrown, or a Result
 //line go_tuples.kt:20:5
 	host, port, _t1 := net.SplitHostPort("localhost:8080")
 //line go_tuples.kt:20:5

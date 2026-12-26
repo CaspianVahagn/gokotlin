@@ -86,10 +86,10 @@ func Describe(t rt.Throwable) string {
 func main() {
 //line go_error_into_any.kt:34:1
 	defer rt.Uncaught()
-//line go_error_into_any.kt:36:5
+	// the triage case
 	e := rt.NotNil(rt.WrapError(io.EOF))
 	rt.Must(fmt.Println(fmt.Sprintf("read: %v", rt.ErrorOf(e))))
-//line go_error_into_any.kt:39:43
+	// (the triage repro had `sprintf("read: %w", e)`, which go vet rejects: %w is for fmt.Errorf)
 	_t1 := rt.ResultErr(fmt.Errorf("read: %w", rt.ErrorOf(e)))
 //line go_error_into_any.kt:39:43
 	var _t2 rt.Throwable
@@ -111,6 +111,7 @@ func main() {
 	rt.Must(fmt.Println(fmt.Sprintf("%T", rt.ErrorOf(e))))
 	rt.Must(fmt.Println(rt.ErrorOf(e)))
 	rt.Must(fmt.Println("text:", io.EOF, 7))
+	// %w wraps the Go error: the text has no "GoError: ", errors.Is and a sentinel compare after errors.Unwrap hold
 //line go_error_into_any.kt:46:85
 	_t4 := rt.ResultErr(fmt.Errorf("truncated after %d bytes: %w", 0, io.ErrUnexpectedEOF))
 //line go_error_into_any.kt:46:85
@@ -147,6 +148,7 @@ func main() {
 //line go_error_into_any.kt:51:5
 	twice := rt.As[rt.GoError](_t9, "kotlin.GoError")
 	rt.Must(fmt.Println(twice.Err().Error(), errors.Is(rt.ErrorOf(twice), io.ErrUnexpectedEOF)))
+	// a Kotlin exception is an error of its own: its text is Kotlin's toString, %w wraps the object
 //line go_error_into_any.kt:55:5
 	boom := NewBroken("disk gone")
 	rt.Must(fmt.Println(fmt.Sprintf("%v / %s", boom, boom)))
@@ -161,6 +163,7 @@ func main() {
 //line go_error_into_any.kt:57:5
 	wrappedBoom := rt.As[rt.GoError](_t11, "kotlin.GoError")
 	rt.Must(fmt.Println(wrappedBoom.Err().Error()))
+	// a GoError typed as Exception / Throwable is unwrapped at run time; a Kotlin exception there stays itself, null is Go's nil
 //line go_error_into_any.kt:61:5
 	asException := e
 	rt.Must(fmt.Println(fmt.Sprintf("%v|%T", rt.ErrorOfThrowable(asException), rt.ErrorOfThrowable(asException))))
@@ -187,6 +190,7 @@ func main() {
 		panic(rt.NotNil(rt.WrapError(io.ErrUnexpectedEOF)))
 //line go_error_into_any.kt:66:5
 	}()
+	// a smart cast to GoError counts; an Any holding a GoError is the Kotlin object, whose Error() is the Go text (P-413)
 //line go_error_into_any.kt:73:5
 	var s any = e
 	rt.Must(fmt.Println(fmt.Sprintf("%v", s)))
@@ -196,6 +200,7 @@ func main() {
 	}
 //line go_error_into_any.kt:76:5
 	fmt.Println("kotlin: " + rt.ToString(e) + " / " + rt.ToString(s) + " / " + e.Err().Error())
+	// null and !! keep their meaning, arguments are evaluated once and in order
 //line go_error_into_any.kt:79:5
 	var none rt.GoError = nil
 	rt.Must(fmt.Println(fmt.Sprintf("%v", rt.ErrorOf(none))))

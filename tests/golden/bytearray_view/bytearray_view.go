@@ -27,6 +27,7 @@ func main() {
 //line bytearray_view.kt:14:1
 	defer rt.Uncaught()
 	buf := rt.EncodeToByteArray("station;12.3\nother;-4.5\n")
+	// decodeToString of a range: the map key is read without a copy of the range
 //line bytearray_view.kt:18:5
 	counts := map[string]int{}
 	counts["station"] = 1
@@ -36,30 +37,41 @@ func main() {
 //line bytearray_view.kt:22:5
 	fmt.Println(string(rt.ValidUTF8(rt.Bytes(buf[semi+1 : semi+5]))))
 	fmt.Println(strutil.Trim(string(rt.ValidUTF8(rt.Bytes(buf[13:])))))
+	// a view shares the memory: a write through it shows in the array, and the other way round
 //line bytearray_view.kt:26:5
 	v := buf[0:7:7]
+	// 'S'
+//line bytearray_view.kt:27:5
 	v[0] = 83
 	fmt.Println(string(rt.ValidUTF8(rt.Bytes(buf[0:7]))))
+	// 'T'
+//line bytearray_view.kt:29:5
 	buf[1] = 84
 	fmt.Println(rt.DecodeToString(v))
 	fmt.Println(len(v))
+	// Go fills a view in place: read into the rest of a buffer after the bytes it keeps
 //line bytearray_view.kt:34:5
 	block := make([]int8, 10)
+	// '>'
+//line bytearray_view.kt:35:5
 	block[0] = 62
 	n := rt.Must(rt.EOFLater(strings.NewReader("abcdefgh").Read(rt.Bytes(block[1:len(block):len(block)]))))
 	rt.CheckDecodeRange(0, n+1)
 //line bytearray_view.kt:37:5
 	fmt.Println(strconv.Itoa(n) + " " + string(rt.ValidUTF8(rt.Bytes(block[0:n+1]))))
+	// Go functions take a view: bytes.Equal on a range, a varint at an offset
 //line bytearray_view.kt:40:5
 	fmt.Println(bytes.Equal([]byte("station"), rt.Bytes(rt.EncodeToByteArray("the station")[4:11:11])))
 	_t1 := []int8{0, -84, 2}
 //line bytearray_view.kt:41:5
 	word, width := binary.Uvarint(rt.Bytes(_t1[1:len(_t1):len(_t1)]))
 	fmt.Println(strconv.FormatUint(word, 10) + " " + strconv.Itoa(width))
+	// the capacity ends at toIndex: a Go append to the view does not write into the array behind it
 //line bytearray_view.kt:45:5
 	digits := rt.EncodeToByteArray("0123456789")
 	grown := rt.Int8s(strconv.AppendInt(rt.Bytes(digits[0:2:2]), 77, 10))
 	fmt.Println(rt.DecodeToString(grown) + " " + rt.DecodeToString(digits))
+	// the receiver of view(from) is evaluated once
 //line bytearray_view.kt:50:16
 	_t2 := Next(digits)
 //line bytearray_view.kt:50:5

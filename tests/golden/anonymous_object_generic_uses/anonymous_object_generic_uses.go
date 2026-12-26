@@ -440,10 +440,9 @@ type nodeObj1[K, V any] struct {
 //line anonymous_object_generic_uses.kt:14:48
 func newNodeObj1[K, V any](outer *Tree[K, V], child Node[K, V]) *nodeObj1[K, V] {
 //line anonymous_object_generic_uses.kt:14:48
-	n := &nodeObj1[K, V]{outer: outer, child: child}
+	n := &nodeObj1[K, V]{outer: outer, child: child, left: child}
 	n.key = n.outer.K
 	n.value = n.outer.V
-	n.left = n.child
 //line anonymous_object_generic_uses.kt:14:48
 	return n
 }
@@ -535,7 +534,7 @@ type pagerObj1[T any] struct {
 //line anonymous_object_generic_uses.kt:25:55
 func newPagerObj1[T any](size int, receiver []T) *pagerObj1[T] {
 //line anonymous_object_generic_uses.kt:25:55
-	p := &pagerObj1[T]{size: size, receiver: receiver, At: 0}
+	p := &pagerObj1[T]{size: size, receiver: receiver}
 //line anonymous_object_generic_uses.kt:27:16
 	if p.size < 1 {
 //line anonymous_object_generic_uses.kt:27:26

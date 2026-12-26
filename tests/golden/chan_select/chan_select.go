@@ -42,8 +42,11 @@ func main() {
 	buffered := make(chan int, 1)
 	fmt.Println(Poll(buffered))
 	fmt.Println(TrySend(buffered, 1))
+	// the buffer is full
+//line chan_select.kt:24:5
 	fmt.Println(TrySend(buffered, 2))
 	fmt.Println(Poll(buffered))
+	// a blocking select: the producer goroutine is the only one that can make a case ready
 //line chan_select.kt:28:5
 	data := make(chan int)
 	quit := make(chan struct{})
@@ -70,6 +73,7 @@ func main() {
 		}
 	}
 	fmt.Println("total " + strconv.Itoa(total))
+	// a closed channel is always ready and yields the zero value; onReceiveOk tells it apart
 //line chan_select.kt:45:5
 	closed := make(chan string, 1)
 	closed <- "last"
@@ -81,6 +85,7 @@ func main() {
 			fmt.Println("round " + strconv.Itoa(round) + ": [" + v + "] " + strconv.FormatBool(ok))
 		}
 	}
+	// the received value is a local of its case only
 //line chan_select.kt:55:5
 	lengths := make(chan string, 1)
 	lengths <- "hello"

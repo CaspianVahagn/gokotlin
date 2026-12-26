@@ -40,6 +40,7 @@ func main() {
 	inc()
 	inc()
 	fmt.Println(c)
+	// two closures share one variable
 //line closure_capture.kt:19:5
 	total := 0
 	plus := func(n int) {
@@ -55,6 +56,7 @@ func main() {
 	plus(3)
 	plus(4)
 	show()
+	// each call of makeCounter has its own variable
 //line closure_capture.kt:27:5
 	a := MakeCounter()
 	b := MakeCounter()
@@ -62,6 +64,7 @@ func main() {
 	a()
 	fmt.Println(a())
 	fmt.Println(b())
+	// Kotlin reads `c` before the call that changes it
 //line closure_capture.kt:35:5
 	bump := func() int {
 		c++
@@ -71,6 +74,7 @@ func main() {
 //line closure_capture.kt:39:5
 	fmt.Println(Add(_t1, bump()))
 	fmt.Println(Add(bump(), c))
+	// Go 1.22 and Kotlin: every iteration has its own loop variable
 //line closure_capture.kt:43:5
 	last := func() int {
 //line closure_capture.kt:43:30

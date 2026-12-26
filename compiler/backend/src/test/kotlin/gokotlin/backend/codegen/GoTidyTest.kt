@@ -241,4 +241,75 @@ class GoTidyTest {
         )
         assertEquals(Printer.print(kept), print(kept))
     }
+
+    private fun boxed(v: GoExpr) = Call(Selector(id("rt"), "Ptr"), listOf(v))
+    private fun define(n: String, v: GoExpr) = Assign(listOf(id(n)), ":=", listOf(v))
+    private val now = Call(Selector(id("time"), "Now"))
+
+    @Test
+    fun `P-546 a boxed struct whose every mention reads through the pointer is the struct`() {
+        fun uses(read: GoExpr) = arrayOf<GoStmt>(
+            ExprStmt(Call(Selector(id("time"), "Since"), listOf(read))),
+            ExprStmt(FuncLit(Signature(), Block(listOf(ExprStmt(Call(Selector(id("b"), "Unix"))))))),
+            Assign(listOf(Selector(id("b"), "F")), "=", listOf(id("v"))),
+        )
+        assertEquals(Printer.print(fn(define("b", now), *uses(id("b")))), print(fn(define("b", boxed(now)), *uses(Star(id("b"))))))
+    }
+
+    @Test
+    fun `P-546 any other mention keeps the pointer`() {
+        val through = ExprStmt(Call(id("f"), listOf(Star(id("b")))))
+        val others = listOf(
+            ExprStmt(Call(id("g"), listOf(id("b")))),
+            If(cond = Binary("==", id("b"), nil), then = Block(listOf(Return()))),
+            assign("c", id("b")),
+            assign("b", boxed(now)),
+            define("b", id("v")),
+            Return(listOf(id("b"))),
+            ExprStmt(CompositeLit(GoType.Slice(GoType.Named(null, "T")), listOf(id("b")))),
+        )
+        for (o in others) fn(define("b", boxed(now)), through, o).let { assertEquals(Printer.print(it), print(it)) }
+        // the `rt` module under another name in this file: this `rt` is something else
+        fn(define("b", boxed(now)), through).let { assertEquals(Printer.print(it), Printer.print(GoTidy.decls(listOf(it), "rt_2").single())) }
+    }
+
+    @Test
+    fun `P-543 the temporary of a type switch is its operand unless something else reads it`() {
+        val shape = Selector(id("b"), "Shape")
+        fun switch(x: GoExpr, bind: String?, body: GoStmt) = TypeSwitch(bind = bind, x = x, cases = listOf(TypeCase(listOf(GoType.Pointer(GoType.Named(null, "Circle"))), listOf(body))))
+        val use = Return(listOf(Selector(id("_t1"), "R")))
+        assertEquals(Printer.print(fn(switch(shape, "_t1", use))), print(fn(define("_t1", shape), switch(id("_t1"), "_t1", use))))
+        val after = fn(define("_t1", shape), switch(id("_t1"), "_t1", use), ExprStmt(Call(id("f"), listOf(id("_t1")))))
+        assertEquals(Printer.print(after), print(after))
+        val inside = fn(define("_t1", shape), switch(id("_t1"), null, use))
+        assertEquals(Printer.print(inside), print(inside))
+    }
+
+    @Test
+    fun `P-543 a temporary for a local that nobody names any more is that local`() {
+        val loop = ForRange(key = id("x"), x = id("xs"), define = true, body = Block(listOf(assign("first", Unary("&", id("x"))), Break())))
+        val declared = VarStmt("first", GoType.Pointer(GoType.Named(null, "int")))
+        fun guard(n: String) = If(cond = Binary("==", id(n), nil), then = Block(listOf(Return())))
+        assertEquals(Printer.print(fn(declared, loop, guard("first"))), print(fn(declared, loop, define("_t1", id("first")), guard("_t1"))))
+        // the literal has a `_t1` of its own
+        val own = define("g", FuncLit(Signature(), Block(listOf(define("_t1", id("v")), ExprStmt(Call(id("f"), listOf(id("_t1"))))))))
+        assertEquals(Printer.print(fn(declared, loop, guard("first"), own)), print(fn(declared, loop, define("_t1", id("first")), guard("_t1"), own)))
+        val captured = define("g", FuncLit(Signature(), Block(listOf(ExprStmt(Call(id("f"), listOf(id("_t1"))))))))
+        assertEquals(true, "f(first)" in print(fn(declared, loop, define("_t1", id("first")), captured)))
+        val kept = listOf(
+            fn(declared, loop, define("_t1", id("first")), assign("first", nil), guard("_t1")),
+            fn(declared, ExprStmt(Call(id("f"), listOf(Unary("&", id("first"))))), define("_t1", id("first")), guard("_t1")),
+            fn(declared, define("g", FuncLit(Signature(), Block(listOf(assign("first", nil))))), define("_t1", id("first")), ExprStmt(Call(id("g"))), guard("_t1")),
+            fn(loop, define("_t1", id("first")), guard("_t1")),
+        )
+        for (k in kept) assertEquals(Printer.print(k), print(k))
+    }
+
+    @Test
+    fun `P-543 the copy of a new literal is the literal`() {
+        fun ints(vararg v: Long, type: String = "int") = CompositeLit(GoType.Slice(GoType.Named(null, type)), v.map { BasicLit.int(it) })
+        fun copy(to: GoExpr, from: GoExpr) = fn(define("xs", Call(id("append"), listOf(to, from), ellipsis = true)))
+        assertEquals(Printer.print(fn(define("xs", ints(2, 1)))), print(copy(ints(), ints(2, 1))))
+        for (k in listOf(copy(ints(), id("ys")), copy(ints(3), ints(2, 1)), copy(ints(type = "int64"), ints(2, 1)))) assertEquals(Printer.print(k), print(k))
+    }
 }

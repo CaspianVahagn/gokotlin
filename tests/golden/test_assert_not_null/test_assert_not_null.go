@@ -42,9 +42,9 @@ func main() {
 	}
 //line test_assert_not_null.kt:11:5
 	fmt.Println(u.Name)
-	v := rt.Ptr("text")
+	v := "text"
 //line test_assert_not_null.kt:14:5
-	fmt.Println(len(*v))
+	fmt.Println(len(v))
 	flag := len(u.Name) != 0
 	if !flag {
 //line test_assert_not_null.kt:16:5

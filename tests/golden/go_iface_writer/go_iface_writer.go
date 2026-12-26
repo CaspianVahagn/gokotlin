@@ -19,7 +19,7 @@ type Upper struct {
 //line go_iface_writer.kt:7:12
 func NewUpper(out *strings.Builder) *Upper {
 //line go_iface_writer.kt:7:12
-	return &Upper{out: out, Calls: 0}
+	return &Upper{out: out}
 }
 
 //line go_iface_writer.kt:10:14
@@ -50,6 +50,7 @@ func main() {
 	rt.Must(fmt.Fprintln(w, "second", "line"))
 	fmt.Print(out.String())
 	fmt.Println(w.Calls > 0)
+	// the Kotlin member is still a Kotlin member
 //line go_iface_writer.kt:26:5
 	fmt.Println(w.Write_(rt.EncodeToByteArray("abc")))
 	fmt.Println(out.Len())

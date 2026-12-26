@@ -484,8 +484,6 @@ func Obj() *obj {
 var Top = func(yield func(int) bool) {
 //line sequence_builder_sources.kt:26:22
 	i := 0
-//line sequence_builder_sources.kt:26:22
-	_ = i
 //line sequence_builder_sources.kt:26:33
 	for {
 //line sequence_builder_sources.kt:26:52
@@ -830,7 +828,7 @@ loop:
 //line sequence_builder_sources.kt:40:5
 	Show("arr", func(yield func(int) bool) {
 //line sequence_builder_sources.kt:40:28
-		for _, element := range append([]int{}, []int{1, 2}...) {
+		for _, element := range []int{1, 2} {
 //line sequence_builder_sources.kt:40:28
 			if !yield(element) {
 //line sequence_builder_sources.kt:40:28
@@ -1047,9 +1045,9 @@ loop:
 //line sequence_builder_sources.kt:47:125
 		_t2 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
 //line sequence_builder_sources.kt:47:110
-			_t1(ctx, func(ctx context.Context, value int) {
+			_t1(ctx, func(ctx context.Context, it int) {
 //line sequence_builder_sources.kt:47:110
-				_this1(ctx, value*2)
+				_this1(ctx, it*2)
 			})
 		})
 //line sequence_builder_sources.kt:47:125
@@ -1073,7 +1071,7 @@ type iteratorObj1 struct {
 //line sequence_builder_sources.kt:16:69
 func newIteratorObj1(outer *Count) *iteratorObj1 {
 //line sequence_builder_sources.kt:16:69
-	return &iteratorObj1{outer: outer, I: 0}
+	return &iteratorObj1{outer: outer}
 }
 
 //line sequence_builder_sources.kt:16:114

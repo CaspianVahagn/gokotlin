@@ -30,30 +30,30 @@ func Operators(ctx context.Context) {
 	_t1 := Numbers()
 	_t2 := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
 //line flow.kt:16:10
-		_t1(ctx, func(ctx context.Context, value int) {
+		_t1(ctx, func(ctx context.Context, it int) {
 //line flow.kt:16:10
-			this(ctx, value*10)
+			this(ctx, it*10)
 		})
 	})
 //line flow.kt:18:10
 	_t3 := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
 //line flow.kt:17:10
-		_t2(ctx, func(ctx context.Context, value int) {
+		_t2(ctx, func(ctx context.Context, it int) {
 //line flow.kt:17:10
-			if value != 30 {
+			if it != 30 {
 //line flow.kt:17:10
-				this(ctx, value)
+				this(ctx, it)
 			}
 		})
 	})
 //line flow.kt:15:5
 	chain := rt.FlowDrop(rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
 //line flow.kt:18:10
-		_t3(ctx, func(ctx context.Context, value int) {
+		_t3(ctx, func(ctx context.Context, it int) {
 //line flow.kt:18:19
-			fmt.Println("  onEach " + strconv.Itoa(value))
+			fmt.Println("  onEach " + strconv.Itoa(it))
 //line flow.kt:18:10
-			this(ctx, value)
+			this(ctx, it)
 		})
 	}), 1)
 //line flow.kt:20:5
@@ -122,9 +122,9 @@ func TakeStops(ctx context.Context) {
 //line flow.kt:49:54
 	_t3 := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
 //line flow.kt:49:38
-		_t2(ctx, func(ctx context.Context, value int) {
+		_t2(ctx, func(ctx context.Context, it int) {
 //line flow.kt:49:38
-			this(ctx, value*value)
+			this(ctx, it*it)
 		})
 	})
 //line flow.kt:49:54
@@ -265,11 +265,11 @@ func Launched(ctx context.Context) {
 //line flow.kt:105:60
 		_t2 := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
 //line flow.kt:105:25
-			_t1(ctx, func(ctx context.Context, value int) {
+			_t1(ctx, func(ctx context.Context, it int) {
 //line flow.kt:105:34
-				fmt.Println("launched " + strconv.Itoa(value))
+				fmt.Println("launched " + strconv.Itoa(it))
 //line flow.kt:105:25
-				_this1(ctx, value)
+				_this1(ctx, it)
 			})
 		})
 //line flow.kt:105:5

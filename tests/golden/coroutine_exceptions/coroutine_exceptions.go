@@ -64,7 +64,7 @@ func main() {
 	defer rt.Uncaught()
 //line coroutine_exceptions.kt:13:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-//line coroutine_exceptions.kt:15:5
+		// the first failure of a child is thrown by coroutineScope as the same object; the sibling that waits forever is cancelled
 		boom := NewBoom("first")
 		func() {
 //line coroutine_exceptions.kt:16:5
@@ -98,6 +98,7 @@ func main() {
 			fmt.Println("not reached")
 //line coroutine_exceptions.kt:16:5
 		}()
+		// the stack of the exception is the child's: the trace shows where it was made, not the parent's frames
 //line coroutine_exceptions.kt:27:5
 		func() {
 //line coroutine_exceptions.kt:27:5
@@ -124,6 +125,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:27:5
 		}()
+		// a failure of the scope's own block cancels its children as well
 //line coroutine_exceptions.kt:36:5
 		func() {
 //line coroutine_exceptions.kt:36:5
@@ -152,6 +154,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:36:5
 		}()
+		// a failing grandchild reaches the scope too
 //line coroutine_exceptions.kt:46:5
 		func() {
 //line coroutine_exceptions.kt:46:5
@@ -188,6 +191,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:46:5
 		}()
+		// a later failure is suppressed by the first: the second child fails while it unwinds from the cancellation
 //line coroutine_exceptions.kt:59:5
 		first := NewBoom("one")
 		ready := make(chan int)
@@ -237,6 +241,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:61:5
 		}()
+		// a Go panic in a child is an exception like any other
 //line coroutine_exceptions.kt:81:5
 		func() {
 //line coroutine_exceptions.kt:81:5
@@ -265,6 +270,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:81:5
 		}()
+		// async: the failure fails the scope (also when it is caught at await), and await throws it
 //line coroutine_exceptions.kt:93:5
 		func() {
 //line coroutine_exceptions.kt:93:5
@@ -314,6 +320,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:93:5
 		}()
+		// supervisorScope: a failing async only reaches await; a failing launch is printed as uncaught on stderr; the others go on
 //line coroutine_exceptions.kt:108:5
 		survivors := rt.SupervisorScope(ctx, func(ctx context.Context, _this1 *rt.Scope) []int {
 			bad := rt.Async(_this1, func(ctx context.Context, _this2 *rt.Scope) int {
@@ -372,6 +379,7 @@ func main() {
 			return []int{caught, _t10, _t11}
 		})
 		fmt.Println(rt.ToString(survivors))
+		// the exception of the supervisor's own block is a failure
 //line coroutine_exceptions.kt:123:5
 		func() {
 //line coroutine_exceptions.kt:123:5
@@ -400,6 +408,7 @@ func main() {
 			})
 //line coroutine_exceptions.kt:123:5
 		}()
+		// the parent goes on after a handled failure: the scopes are independent
 //line coroutine_exceptions.kt:133:5
 		fmt.Println(rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) string {
 //line coroutine_exceptions.kt:133:63

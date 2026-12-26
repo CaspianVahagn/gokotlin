@@ -107,8 +107,6 @@ func NewCounter() *Counter {
 //line debugger_tour.kt:13:42
 		return "counter"
 	})
-//line debugger_tour.kt:14:5
-	c.Total = 0
 //line debugger_tour.kt:12:1
 	return c
 }

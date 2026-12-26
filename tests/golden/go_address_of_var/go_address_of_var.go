@@ -19,14 +19,14 @@ type Settings struct {
 //line go_address_of_var.kt:3:1
 func NewSettings() *Settings {
 //line go_address_of_var.kt:3:1
-	return &Settings{Name: "unset", Verbose: false}
+	return &Settings{Name: "unset"}
 }
 
 //line go_address_of_var.kt:8:1
 func main() {
 //line go_address_of_var.kt:8:1
 	defer rt.Uncaught()
-//line go_address_of_var.kt:10:5
+	// P-107: a `var` that goes to a Go `*T` parameter is passed by address, so the Go function writes into it
 	name := "x"
 	count := 0
 	on := false
@@ -34,11 +34,13 @@ func main() {
 	flag.IntVar(&count, "c", 7, "count")
 	flag.BoolVar(&on, "b", true, "on")
 	fmt.Println(name + " " + strconv.Itoa(count) + " " + strconv.FormatBool(on))
+	// a property of a class
 //line go_address_of_var.kt:19:5
 	s := NewSettings()
 	flag.StringVar(&s.Name, "m", "field", "name")
 	flag.BoolVar(&s.Verbose, "v", true, "verbose")
 	fmt.Println(s.Name + " " + strconv.FormatBool(s.Verbose))
+	// a `var` that a closure captures is still the same variable
 //line go_address_of_var.kt:25:5
 	seen := ""
 	read := func() string {
@@ -48,6 +50,7 @@ func main() {
 //line go_address_of_var.kt:27:5
 	flag.StringVar(&seen, "s", "captured", "seen")
 	fmt.Println(read())
+	// a constant or a call is no variable: a pointer to a copy, nothing to write back
 //line go_address_of_var.kt:31:5
 	flag.IntVar(rt.Ptr(0), "z", 1, "zero")
 }

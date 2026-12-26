@@ -401,9 +401,9 @@ func Removals() {
 	fmt.Println(strconv.FormatBool(len(members) < _t2) + " " + strconv.Itoa(len(members)))
 	_t3 := len(members)
 //line stdlib_gaps_p449.kt:77:24
-	members = slices.DeleteFunc(members, func(element *Member) bool {
+	members = slices.DeleteFunc(members, func(it *Member) bool {
 //line stdlib_gaps_p449.kt:77:24
-		return element.Id != 3
+		return it.Id != 3
 	})
 //line stdlib_gaps_p449.kt:77:24
 	_t4 := len(members) < _t3
@@ -418,9 +418,9 @@ func Removals() {
 	fmt.Println(strconv.FormatBool(_t4) + " " + rt.ToString(result_1))
 	_t5 := len(members)
 //line stdlib_gaps_p449.kt:78:24
-	members = slices.DeleteFunc(members, func(element *Member) bool {
+	members = slices.DeleteFunc(members, func(it *Member) bool {
 //line stdlib_gaps_p449.kt:78:24
-		return element.Id != 3
+		return it.Id != 3
 	})
 //line stdlib_gaps_p449.kt:78:5
 	fmt.Println(strconv.FormatBool(len(members) < _t5) + " " + strconv.Itoa(len(members)))
@@ -489,20 +489,16 @@ func Sets() {
 		result_2[element] = struct{}{}
 	}
 //line stdlib_gaps_p449.kt:95:76
-	_t2 := []int{1, 1}
-//line stdlib_gaps_p449.kt:95:76
 	result_3 := map[int]struct{}{}
 //line stdlib_gaps_p449.kt:95:76
-	for _, element := range _t2 {
+	for _, element := range []int{1, 1} {
 //line stdlib_gaps_p449.kt:95:76
 		result_3[element] = struct{}{}
 	}
 //line stdlib_gaps_p449.kt:95:101
-	_t3 := []int{2, 2}
-//line stdlib_gaps_p449.kt:95:101
 	result_4 := map[int]struct{}{}
 //line stdlib_gaps_p449.kt:95:101
-	for _, element := range _t3 {
+	for _, element := range []int{2, 2} {
 //line stdlib_gaps_p449.kt:95:101
 		result_4[element] = struct{}{}
 	}
@@ -511,31 +507,31 @@ func Sets() {
 	var iterable rt.Iterable[int] = NewNumbers()
 	result_5 := map[int]struct{}{}
 //line stdlib_gaps_p449.kt:97:25
-	_t4 := iterable.Iterator()
+	_t2 := iterable.Iterator()
 //line stdlib_gaps_p449.kt:97:25
-	for _t4.HasNext() {
+	for _t2.HasNext() {
 //line stdlib_gaps_p449.kt:97:25
-		element := _t4.Next()
+		element := _t2.Next()
 //line stdlib_gaps_p449.kt:97:25
 		result_5[element] = struct{}{}
 	}
 //line stdlib_gaps_p449.kt:97:33
-	_t5 := len(result_5)
+	_t3 := len(result_5)
 //line stdlib_gaps_p449.kt:97:51
-	var _t6 rt.Iterable[int] = NewNumbers()
+	var _t4 rt.Iterable[int] = NewNumbers()
 //line stdlib_gaps_p449.kt:97:51
 	result_6 := map[int]struct{}{}
 //line stdlib_gaps_p449.kt:97:51
-	_t7 := _t6.Iterator()
+	_t5 := _t4.Iterator()
 //line stdlib_gaps_p449.kt:97:51
-	for _t7.HasNext() {
+	for _t5.HasNext() {
 //line stdlib_gaps_p449.kt:97:51
-		element := _t7.Next()
+		element := _t5.Next()
 //line stdlib_gaps_p449.kt:97:51
 		result_6[element] = struct{}{}
 	}
 //line stdlib_gaps_p449.kt:97:59
-	_t8 := len(result_6)
+	_t6 := len(result_6)
 //line stdlib_gaps_p449.kt:97:74
 	result_7 := map[int]struct{}{}
 //line stdlib_gaps_p449.kt:97:74
@@ -544,7 +540,7 @@ func Sets() {
 		result_7[element] = struct{}{}
 	}
 //line stdlib_gaps_p449.kt:97:5
-	fmt.Println(strconv.Itoa(_t5) + " " + strconv.Itoa(_t8) + " " + strconv.Itoa(len(result_7)))
+	fmt.Println(strconv.Itoa(_t3) + " " + strconv.Itoa(_t6) + " " + strconv.Itoa(len(result_7)))
 }
 
 //line stdlib_gaps_p449.kt:100:1
@@ -1082,22 +1078,18 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:127:5
 	Failure(func() {
 //line stdlib_gaps_p449.kt:127:15
-		_t1 := []int{1, 2}
-//line stdlib_gaps_p449.kt:127:15
-		_t2 := []int{1, 3}
-//line stdlib_gaps_p449.kt:127:15
 		{
 //line stdlib_gaps_p449.kt:127:15
 			e := []int{}
 //line stdlib_gaps_p449.kt:127:15
-			for _, x := range _t1 {
+			for _, x := range []int{1, 2} {
 //line stdlib_gaps_p449.kt:127:15
 				e = append(e, x)
 			}
 //line stdlib_gaps_p449.kt:127:15
 			a := []int{}
 //line stdlib_gaps_p449.kt:127:15
-			for _, x_3 := range _t2 {
+			for _, x_3 := range []int{1, 3} {
 //line stdlib_gaps_p449.kt:127:15
 				a = append(a, x_3)
 			}
@@ -1111,22 +1103,18 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:128:5
 	Failure(func() {
 //line stdlib_gaps_p449.kt:128:15
-		_t1 := []int{1, 2}
-//line stdlib_gaps_p449.kt:128:15
-		_t2 := []int{1}
-//line stdlib_gaps_p449.kt:128:15
 		{
 //line stdlib_gaps_p449.kt:128:15
 			e := []int{}
 //line stdlib_gaps_p449.kt:128:15
-			for _, x := range _t1 {
+			for _, x := range []int{1, 2} {
 //line stdlib_gaps_p449.kt:128:15
 				e = append(e, x)
 			}
 //line stdlib_gaps_p449.kt:128:15
 			a := []int{}
 //line stdlib_gaps_p449.kt:128:15
-			for _, x_4 := range _t2 {
+			for _, x_4 := range []int{1} {
 //line stdlib_gaps_p449.kt:128:15
 				a = append(a, x_4)
 			}
@@ -1139,19 +1127,17 @@ func Asserts() {
 	})
 //line stdlib_gaps_p449.kt:129:5
 	Failure(func() {
-//line stdlib_gaps_p449.kt:129:15
-		_t1 := []int{1}
 //line stdlib_gaps_p449.kt:129:46
-		_t2 := MaybeList(true)
+		_t1 := MaybeList(true)
 //line stdlib_gaps_p449.kt:129:62
-		if _t2 == nil {
+		if _t1 == nil {
 //line stdlib_gaps_p449.kt:129:62
-			_t2 = []int{}
+			_t1 = []int{}
 		}
 //line stdlib_gaps_p449.kt:129:46
-		result_7 := make([]int, 0, len(_t2)+1)
+		result_7 := make([]int, 0, len(_t1)+1)
 //line stdlib_gaps_p449.kt:129:46
-		for _, x := range _t2 {
+		for _, x := range _t1 {
 //line stdlib_gaps_p449.kt:129:46
 			result_7 = append(result_7, x)
 		}
@@ -1162,7 +1148,7 @@ func Asserts() {
 //line stdlib_gaps_p449.kt:129:15
 			e := []int{}
 //line stdlib_gaps_p449.kt:129:15
-			for _, x := range _t1 {
+			for _, x := range []int{1} {
 //line stdlib_gaps_p449.kt:129:15
 				e = append(e, x)
 			}
@@ -1304,18 +1290,18 @@ func Conditions() {
 //line stdlib_gaps_p449.kt:148:20
 	_t3 := len(xs)
 //line stdlib_gaps_p449.kt:148:20
-	xs = slices.DeleteFunc(xs, func(element int) bool {
+	xs = slices.DeleteFunc(xs, func(it int) bool {
 //line stdlib_gaps_p449.kt:148:20
-		return element <= 2
+		return it <= 2
 	})
 //line stdlib_gaps_p449.kt:148:5
 	kept := len(xs) >= _t3
 	fmt.Println(strconv.FormatBool(kept) + " " + rt.ToString(xs))
 	if len(xs) > 0 {
 //line stdlib_gaps_p449.kt:150:25
-		xs = slices.DeleteFunc(xs, func(element int) bool {
+		xs = slices.DeleteFunc(xs, func(it int) bool {
 //line stdlib_gaps_p449.kt:150:25
-			return element <= 3
+			return it <= 3
 		})
 	}
 //line stdlib_gaps_p449.kt:151:18

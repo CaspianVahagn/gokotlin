@@ -81,7 +81,7 @@ type Holder struct {
 //line nullable_assign_boxes.kt:7:1
 func NewHolder() *Holder {
 //line nullable_assign_boxes.kt:7:1
-	return &Holder{I: nil, S: nil, C: nil, Id: nil}
+	return &Holder{}
 }
 
 //line nullable_assign_boxes.kt:14:1
@@ -142,22 +142,16 @@ func main() {
 	h.S = rt.Ptr(rt.Deref(rt.Lookup(strings, "b")))
 	h.C = rt.Ptr(rt.Deref(rt.Lookup(colors, "b")))
 	h.Id = rt.Ptr(rt.Deref(rt.Lookup(ids, "b")))
-	_t5 := h.I
-//line nullable_assign_boxes.kt:43:25
-	_t6 := h.S
-//line nullable_assign_boxes.kt:43:32
-	_t7 := h.C
-//line nullable_assign_boxes.kt:43:39
-	_t8 := h.Id
+	_t5 := h.Id
 //line nullable_assign_boxes.kt:43:43
-	var _t9 *int
+	var _t6 *int
 //line nullable_assign_boxes.kt:43:43
-	if _t8 != nil {
+	if _t5 != nil {
 //line nullable_assign_boxes.kt:43:43
-		_t9 = rt.Ptr((*_t8).N())
+		_t6 = rt.Ptr((*_t5).N())
 	}
 //line nullable_assign_boxes.kt:43:5
-	fmt.Println(rt.StrInt(_t5) + " " + rt.StrString(_t6) + " " + rt.Str(_t7) + " " + rt.StrInt(_t9))
+	fmt.Println(rt.StrInt(h.I) + " " + rt.StrString(h.S) + " " + rt.Str(h.C) + " " + rt.StrInt(_t6))
 	Top = rt.Ptr(rt.Deref(rt.Lookup(ints, "b")))
 	fmt.Println(rt.StrInt(Top))
 //line nullable_assign_boxes.kt:47:5
@@ -202,34 +196,34 @@ func main() {
 		i = nil
 	}
 	fmt.Println(rt.StrInt(i))
-	_t10 := *x
+	_t7 := *x
 //line nullable_assign_boxes.kt:73:5
-	i = rt.Ptr(_t10)
+	i = rt.Ptr(_t7)
 	fmt.Println(*i)
-	var _t11 *int
+	var _t8 *int
 //line nullable_assign_boxes.kt:75:9
 	func() {
 //line nullable_assign_boxes.kt:75:9
 		defer func() {
 //line nullable_assign_boxes.kt:75:9
-			if _t12 := recover(); _t12 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line nullable_assign_boxes.kt:75:9
-				switch rt.ToThrowable(_t12).(type) {
+				switch rt.ToThrowable(_t9).(type) {
 				case rt.NullPointerException:
 //line nullable_assign_boxes.kt:78:9
-					_t11 = nil
+					_t8 = nil
 				default:
 //line nullable_assign_boxes.kt:75:9
-					panic(_t12)
+					panic(_t9)
 				}
 			}
 //line nullable_assign_boxes.kt:75:9
 		}()
-		_t11 = rt.Ptr(rt.Deref(rt.Lookup(ints, "a")))
+		_t8 = rt.Ptr(rt.Deref(rt.Lookup(ints, "a")))
 //line nullable_assign_boxes.kt:75:9
 	}()
 //line nullable_assign_boxes.kt:75:5
-	i = _t11
+	i = _t8
 //line nullable_assign_boxes.kt:80:5
 	fmt.Println(rt.StrInt(i))
 	Take(rt.Ptr(rt.Deref(rt.Lookup(ints, "b"))))

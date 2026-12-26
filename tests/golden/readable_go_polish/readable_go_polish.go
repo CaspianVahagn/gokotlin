@@ -159,7 +159,7 @@ func main() {
 //line readable_go_polish.kt:132:5
 	fmt.Println(Exists(path))
 	fmt.Println(Exists(dir + "/nope"))
-//line readable_go_polish.kt:135:5
+	// string(b), also when the value is dropped
 	fmt.Println(len(string(rt.ValidUTF8(rt.Must(os.ReadFile(path))))))
 	rt.Must(os.ReadFile(path))
 	_, _ = os.ReadFile(path)
@@ -175,6 +175,7 @@ func main() {
 	s := "/" + strconv.Itoa(Next())
 //line readable_go_polish.kt:147:5
 	fmt.Println(fmt.Sprint(n, "b") + s)
+	// raw strings: a `"`, three lines of text; quoted: a backquote, one line break, a non-ASCII or a tab character
 //line readable_go_polish.kt:150:5
 	fmt.Println(`{"id": 1}`)
 	fmt.Println(`{"n": ` + strconv.Itoa(n) + `, "s": "x"}`)

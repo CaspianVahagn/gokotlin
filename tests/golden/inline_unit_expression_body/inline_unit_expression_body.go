@@ -37,63 +37,18 @@ func NewBoxes() *Boxes {
 	return b
 }
 
-//line inline_unit_expression_body.kt:12:20
-func (b *Boxes) withBox(id string, block func(*Box)) {
-	_t1 := b.lock
-//line inline_unit_expression_body.kt:13:14
-	_t1.Lock()
-//line inline_unit_expression_body.kt:13:14
-	defer _t1.Unlock()
-//line inline_unit_expression_body.kt:13:25
-	_t2 := b.boxes[id]
-//line inline_unit_expression_body.kt:13:36
-	if _t2 != nil {
-//line inline_unit_expression_body.kt:13:36
-		block(_t2)
-	}
-}
-
-//line inline_unit_expression_body.kt:16:20
-func (b *Boxes) lastLet(id string, block func(*Box)) {
-	_t1 := b.boxes[id]
-//line inline_unit_expression_body.kt:17:20
-	if _t1 != nil {
-//line inline_unit_expression_body.kt:17:26
-		block(_t1)
-	}
-}
-
-//line inline_unit_expression_body.kt:20:20
-func (b *Boxes) lastWhen(id string, block func(*Box)) {
-	switch id {
-	case "a":
-//line inline_unit_expression_body.kt:22:20
-		_t1 := b.boxes[id]
-//line inline_unit_expression_body.kt:22:31
-		if _t1 != nil {
-//line inline_unit_expression_body.kt:22:31
-			block(_t1)
-		}
-	default:
-//line inline_unit_expression_body.kt:23:21
-		fmt.Println("other " + id)
-	}
-}
-
 //line inline_unit_expression_body.kt:27:5
 func (b *Boxes) Show(id string) {
 //line inline_unit_expression_body.kt:27:28
-	_t1 := b.lock
+	b.lock.Lock()
 //line inline_unit_expression_body.kt:27:28
-	_t1.Lock()
+	defer b.lock.Unlock()
 //line inline_unit_expression_body.kt:27:28
-	defer _t1.Unlock()
+	_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:27:28
-	_t2 := b.boxes[id]
-//line inline_unit_expression_body.kt:27:28
-	if _t2 != nil {
+	if _t1 != nil {
 //line inline_unit_expression_body.kt:27:42
-		fmt.Println("box " + strconv.Itoa(_t2.N))
+		fmt.Println("box " + strconv.Itoa(_t1.N))
 	}
 }
 
@@ -128,17 +83,15 @@ func (b *Boxes) ViaWhen(id string) {
 
 //line inline_unit_expression_body.kt:30:5
 func (b *Boxes) Returned(id string) {
-	_t1 := b.lock
+	b.lock.Lock()
 //line inline_unit_expression_body.kt:31:16
-	_t1.Lock()
+	defer b.lock.Unlock()
 //line inline_unit_expression_body.kt:31:16
-	defer _t1.Unlock()
+	_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:31:16
-	_t2 := b.boxes[id]
-//line inline_unit_expression_body.kt:31:16
-	if _t2 != nil {
+	if _t1 != nil {
 //line inline_unit_expression_body.kt:31:30
-		fmt.Println("returned " + strconv.Itoa(_t2.N))
+		fmt.Println("returned " + strconv.Itoa(_t1.N))
 	}
 }
 
@@ -147,19 +100,17 @@ func (b *Boxes) Branch(id string) {
 //line inline_unit_expression_body.kt:33:34
 	if id == "a" {
 //line inline_unit_expression_body.kt:33:45
-		_t1 := b.lock
-//line inline_unit_expression_body.kt:33:45
-		_t1.Lock()
+		b.lock.Lock()
 //line inline_unit_expression_body.kt:33:45
 		func() {
 //line inline_unit_expression_body.kt:33:45
-			defer _t1.Unlock()
+			defer b.lock.Unlock()
 //line inline_unit_expression_body.kt:33:45
-			_t2 := b.boxes[id]
+			_t1 := b.boxes[id]
 //line inline_unit_expression_body.kt:33:45
-			if _t2 != nil {
+			if _t1 != nil {
 //line inline_unit_expression_body.kt:33:59
-				fmt.Println("branch " + strconv.Itoa(_t2.N))
+				fmt.Println("branch " + strconv.Itoa(_t1.N))
 			}
 //line inline_unit_expression_body.kt:33:45
 		}()

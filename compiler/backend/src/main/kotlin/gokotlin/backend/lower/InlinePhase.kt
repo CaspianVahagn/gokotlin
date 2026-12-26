@@ -106,6 +106,8 @@ class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
                 (f.name.asString() == "addAll" || f.name.asString() == "insertAll") && f.fileOrNull?.packageFqName?.asString() == "kotlin.collections"
             }
             files.forEach { ArrayAddAll(overloads).lower(it) }
+            val like = LikeReceivers(::inlined)
+            files.forEach { like.lower(it) }
         }
         val inliner = object : FunctionInlining(lowering, resolver) {}
         files.forEach { inliner.lower(it) }

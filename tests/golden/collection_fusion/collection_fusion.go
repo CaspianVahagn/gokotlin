@@ -899,12 +899,10 @@ func NewShelf(books []string, min int) *Shelf {
 
 //line collection_fusion.kt:77:5
 func (s *Shelf) Long() []int {
-//line collection_fusion.kt:77:29
-	_t1 := s.Books
 //line collection_fusion.kt:77:35
-	result := make([]int, 0, len(_t1))
+	result := make([]int, 0, len(s.Books))
 //line collection_fusion.kt:77:35
-	for _, it := range _t1 {
+	for _, it := range s.Books {
 //line collection_fusion.kt:77:53
 		it_1 := len(it)
 //line collection_fusion.kt:77:53
@@ -1221,11 +1219,9 @@ type Library struct {
 func NewLibrary(books []*Book) *Library {
 //line collection_fusion.kt:117:14
 	l := &Library{Books: books}
-	_t1 := l.Books
+	result := make([]string, 0, len(l.Books))
 //line collection_fusion.kt:118:28
-	result := make([]string, 0, len(_t1))
-//line collection_fusion.kt:118:28
-	for _, it := range _t1 {
+	for _, it := range l.Books {
 //line collection_fusion.kt:118:28
 		if it.Pages > 300 {
 //line collection_fusion.kt:118:54
@@ -1234,7 +1230,6 @@ func NewLibrary(books []*Book) *Library {
 	}
 //line collection_fusion.kt:118:5
 	l.LongTitles = result
-	l.Recent = 0
 //line collection_fusion.kt:121:24
 	count := 0
 //line collection_fusion.kt:121:24
@@ -1468,15 +1463,13 @@ func FirstThick(books []*Book) *string {
 			break
 		}
 	}
-//line collection_fusion.kt:142:52
-	_t1 := first
 //line collection_fusion.kt:142:78
-	if _t1 == nil {
+	if first == nil {
 //line collection_fusion.kt:142:78
 		return nil
 	}
 //line collection_fusion.kt:142:78
-	return rt.Ptr(_t1.Title)
+	return rt.Ptr(first.Title)
 }
 
 //line collection_fusion.kt:143:1
@@ -1679,6 +1672,7 @@ func main() {
 		fmt.Println(a)
 //line collection_fusion.kt:195:5
 	}()
+	// a terminal with effects is not fused: the stages make their list first, as in Kotlin
 //line collection_fusion.kt:201:5
 	seen := []int{}
 	_t6 := []int{1, 1, 2}

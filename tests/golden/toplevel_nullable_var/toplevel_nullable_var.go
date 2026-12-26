@@ -55,7 +55,7 @@ type cache struct {
 //line toplevel_nullable_var.kt:15:1
 func newCache() *cache {
 //line toplevel_nullable_var.kt:15:1
-	return &cache{Hits: nil}
+	return &cache{}
 }
 
 //line toplevel_nullable_var.kt:15:1
@@ -154,7 +154,7 @@ func main() {
 	}
 //line toplevel_nullable_var.kt:55:5
 	fmt.Println(_t6)
-//line toplevel_nullable_var.kt:57:5
+	// an untyped constant keeps the property's Go type; a companion's and an object's property are stored the same way
 	big = rt.Ptr[int64](5)
 	fmt.Println(rt.StrLong(big))
 	n := 3

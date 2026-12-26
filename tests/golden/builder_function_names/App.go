@@ -26,7 +26,7 @@ type World struct {
 //line App.kt:10:1
 func NewWorld() *World {
 //line App.kt:10:1
-	return &World{Size: 0}
+	return &World{}
 }
 
 //line App.kt:14:1
@@ -37,7 +37,7 @@ type secret struct {
 //line App.kt:14:1
 func newSecret() *secret {
 //line App.kt:14:1
-	return &secret{Code: 0}
+	return &secret{}
 }
 
 //line App.kt:14:1

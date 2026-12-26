@@ -45,7 +45,7 @@ func ClosedChannel(ctx context.Context) {
 	rt.Send(ctx, ch, "a")
 	rt.Send(ctx, ch, "b")
 	fmt.Println("close: " + strconv.FormatBool(rt.CloseChannel(ch)) + ", again: " + strconv.FormatBool(rt.CloseChannel(ch)))
-//line channels.kt:22:5
+	// the buffer is still received after close, then the exception
 	fmt.Println(rt.Receive(ctx, ch))
 	_t1 := rt.ReceiveCatching(ctx, ch)
 //line channels.kt:23:34
@@ -107,6 +107,7 @@ func ClosedChannel(ctx context.Context) {
 		rt.Send(ctx, ch, "c")
 //line channels.kt:31:5
 	}()
+	// it is a NoSuchElementException and an IllegalStateException
 //line channels.kt:37:19
 	var _t6 *rt.Result[int]
 //line channels.kt:37:19
@@ -318,7 +319,7 @@ func main() {
 //line channels.kt:141:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		before := runtime.NumGoroutine()
-//line channels.kt:144:25
+		// a pipeline of two producers and consumeEach
 		_t1 := rt.NewChannelIterator(CoroutineScope_squares(this, CoroutineScope_numbers(this, 5)))
 //line channels.kt:144:25
 		for _t1.HasNext(ctx) {
@@ -334,11 +335,13 @@ func main() {
 		FailingProducer(ctx)
 		SameChannel(ctx)
 		ProducerScope(ctx)
+		// a channel of Unit is a chan struct{}; BUFFERED and RENDEZVOUS are the capacities 64 and 0
 //line channels.kt:155:5
 		signal := make(chan struct{}, 64)
 		rt.Send(ctx, signal, struct{}{})
 		rt.Receive(ctx, signal)
 		fmt.Println("capacities 0 64")
+		// many producers into one channel, the total is exact
 //line channels.kt:161:5
 		results := make(chan int)
 		rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) rt.Job {
@@ -364,6 +367,7 @@ func main() {
 				fmt.Println("sum " + strconv.Itoa(sum))
 			})
 		})
+		// the blocked receiver and sender, the failed producer and the pipeline left no goroutine behind
 //line channels.kt:172:5
 		fmt.Println("no leak: " + strconv.FormatBool(NoLeak(ctx, before)))
 	})

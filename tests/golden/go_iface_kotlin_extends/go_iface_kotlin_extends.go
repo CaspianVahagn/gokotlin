@@ -57,7 +57,7 @@ func (c *Console) IsLogger_() {}
 
 //line go_iface_kotlin_extends.kt:19:1
 func Log(l Logger, msg string) {
-//line go_iface_kotlin_extends.kt:21:5
+	// a Logger is an io.Writer for Go
 	rt.Must(fmt.Fprintf(l, "%s\n", msg))
 }
 

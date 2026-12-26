@@ -189,9 +189,7 @@ var Firsts = []int{3, 4}
 //line for_list_literal_mixed_temps.kt:26:1
 var Joined = func() string {
 	acc := ""
-	_t1 := Firsts[0]
-//line for_list_literal_mixed_temps.kt:28:5
-	for _, o := range []any{_t1, NewNote([]string{"top"})} {
+	for _, o := range []any{Firsts[0], NewNote([]string{"top"})} {
 //line for_list_literal_mixed_temps.kt:28:60
 		acc = acc + rt.ToString(o) + ";"
 	}
@@ -217,105 +215,91 @@ func Bump(ys *[]int) int {
 func main() {
 //line for_list_literal_mixed_temps.kt:43:1
 	defer rt.Uncaught()
-//line for_list_literal_mixed_temps.kt:45:5
+	// the repro of the ticket
 	xs := []int{7}
-	_t1 := xs[0]
-//line for_list_literal_mixed_temps.kt:46:5
-	for _, o := range []any{_t1, NewNote([]string{"a"})} {
+	for _, o := range []any{xs[0], NewNote([]string{"a"})} {
 //line for_list_literal_mixed_temps.kt:46:54
 		fmt.Println(rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:49:5
+	// a property of an element as the first element
 	rows := []*Row{NewRow(1, "one"), NewRow(2, "two")}
-	_t2 := rows[0].Id
-//line for_list_literal_mixed_temps.kt:50:5
-	for _, o := range []any{_t2, NewNote([]string{rows[1].Name})} {
+	for _, o := range []any{rows[0].Id, NewNote([]string{rows[1].Name})} {
 //line for_list_literal_mixed_temps.kt:50:68
 		fmt.Println(rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:53:5
+	// a nested map literal
 	for _, o := range []any{xs[0], map[string][]int{"k": []int{1, 2}}} {
 //line for_list_literal_mixed_temps.kt:53:63
 		fmt.Println(rt.ToString(o))
 	}
+	// a map literal as the collection (a Go map has no order: the lines are sorted)
+//line for_list_literal_mixed_temps.kt:55:5
 	seen := []string{}
-	_t3 := xs[0]
-//line for_list_literal_mixed_temps.kt:56:5
-	for k, v := range map[string]any{"a": _t3, "b": NewNote([]string{"b"})} {
+	for k, v := range map[string]any{"a": xs[0], "b": NewNote([]string{"b"})} {
 //line for_list_literal_mixed_temps.kt:56:80
 		seen = append(seen, k+"="+rt.ToString(v))
 	}
 //line for_list_literal_mixed_temps.kt:57:5
 	fmt.Println(rt.ToString(rt.SortedOrdered(seen)))
+	// a set literal (no order either: summed), an array literal
 //line for_list_literal_mixed_temps.kt:60:5
 	sum := 0
-	_t4 := xs[0]
-//line for_list_literal_mixed_temps.kt:61:5
-	for n := range map[int]struct{}{_t4: {}, len(NewNote([]string{"c", "c"}).Lines): {}} {
+	for n := range map[int]struct{}{xs[0]: {}, len(NewNote([]string{"c", "c"}).Lines): {}} {
 //line for_list_literal_mixed_temps.kt:61:64
 		sum += n
 	}
 //line for_list_literal_mixed_temps.kt:62:5
 	fmt.Println("set sum " + strconv.Itoa(sum))
-	_t5 := xs[0]
-//line for_list_literal_mixed_temps.kt:63:5
-	for _, o := range []any{_t5, NewNote([]string{"d"})} {
+	for _, o := range []any{xs[0], NewNote([]string{"d"})} {
 //line for_list_literal_mixed_temps.kt:63:55
 		fmt.Println(rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:66:32
-	_t6 := xs[0]
-//line for_list_literal_mixed_temps.kt:66:5
-	for i, o := range []any{_t6, NewNote([]string{"e"})} {
+	// withIndex, forEachIndexed and forEach over the literal
+	for i, o := range []any{xs[0], NewNote([]string{"e"})} {
 //line for_list_literal_mixed_temps.kt:66:71
 		fmt.Println(strconv.Itoa(i) + ": " + rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:67:17
-	_t7 := xs[0]
 //line for_list_literal_mixed_temps.kt:67:43
-	_t8 := []any{_t7, NewNote([]string{"f"})}
+	_t1 := []any{xs[0], NewNote([]string{"f"})}
 //line for_list_literal_mixed_temps.kt:67:43
-	_t9 := len(_t8)
+	_t2 := len(_t1)
 //line for_list_literal_mixed_temps.kt:67:43
-	for i := 0; i < _t9; i++ {
+	for i := 0; i < _t2; i++ {
 //line for_list_literal_mixed_temps.kt:67:68
-		fmt.Println(strconv.Itoa(i) + ". " + rt.ToString(_t8[i]))
+		fmt.Println(strconv.Itoa(i) + ". " + rt.ToString(_t1[i]))
 	}
-//line for_list_literal_mixed_temps.kt:68:17
-	_t10 := xs[0]
 //line for_list_literal_mixed_temps.kt:68:43
-	for _, it := range []any{_t10, NewNote([]string{"g"})} {
+	for _, it := range []any{xs[0], NewNote([]string{"g"})} {
 //line for_list_literal_mixed_temps.kt:68:53
 		fmt.Println(rt.ToString(it))
 	}
-//line for_list_literal_mixed_temps.kt:71:5
+	// the collection is evaluated once, in Kotlin's order, before the body
 	for _, o := range []any{Tick("a"), NewNote([]string{Tick("b")})} {
 //line for_list_literal_mixed_temps.kt:71:64
 		fmt.Println("body " + rt.ToString(o))
 	}
 //line for_list_literal_mixed_temps.kt:72:5
 	fmt.Println("ticks " + strconv.Itoa(Ticks))
+	// an element read before a later element changes it: Kotlin reads first
 //line for_list_literal_mixed_temps.kt:75:5
 	ys := &[]int{1, 2}
-	_t11 := (*ys)[0]
+	_t3 := (*ys)[0]
 //line for_list_literal_mixed_temps.kt:76:5
-	for _, o := range []any{_t11, Bump(ys)} {
+	for _, o := range []any{_t3, Bump(ys)} {
 //line for_list_literal_mixed_temps.kt:76:45
 		fmt.Println(rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:79:5
+	// a nested loop: the temporary of the inner literal reads the outer loop variable, it is made per outer iteration
 	for _, r := range rows {
 		for _, o := range []any{r.Id, NewNote([]string{r.Name})} {
 //line for_list_literal_mixed_temps.kt:80:60
 			fmt.Println(strconv.Itoa(r.Id) + " -> " + rt.ToString(o))
 		}
 	}
-//line for_list_literal_mixed_temps.kt:84:34
-	_t12 := xs[0]
-//line for_list_literal_mixed_temps.kt:84:12
+	// break and continue of a labeled loop over the literal
 outer:
 //line for_list_literal_mixed_temps.kt:84:12
-	for _, o := range []any{_t12, NewNote([]string{"h"}), "end"} {
+	for _, o := range []any{xs[0], NewNote([]string{"h"}), "end"} {
 		for n := 1; n <= 3; n++ {
 			if n == 2 {
 //line for_list_literal_mixed_temps.kt:86:25
@@ -330,14 +314,15 @@ outer:
 			fmt.Println(rt.ToString(o) + " " + strconv.Itoa(n))
 		}
 	}
+	// a while loop over a literal re-evaluates its condition every iteration
 //line for_list_literal_mixed_temps.kt:93:5
 	i := 0
 	Ticks = 0
 	for {
 //line for_list_literal_mixed_temps.kt:95:28
-		_t13 := xs[i%1]
+		_t4 := xs[i%1]
 //line for_list_literal_mixed_temps.kt:95:12
-		if i >= len([]any{_t13, NewNote([]string{Tick("w")})}) {
+		if i >= len([]any{_t4, NewNote([]string{Tick("w")})}) {
 //line for_list_literal_mixed_temps.kt:95:12
 			break
 		}
@@ -346,47 +331,36 @@ outer:
 	}
 //line for_list_literal_mixed_temps.kt:96:5
 	fmt.Println("while " + strconv.Itoa(i) + " ticks " + strconv.Itoa(Ticks))
-//line for_list_literal_mixed_temps.kt:99:31
-	_t14 := xs[0]
+	// a sequence literal
 //line for_list_literal_mixed_temps.kt:99:5
-	for o := range slices.Values([]any{_t14, NewNote([]string{"s"})}) {
+	for o := range slices.Values([]any{xs[0], NewNote([]string{"s"})}) {
 //line for_list_literal_mixed_temps.kt:99:58
 		fmt.Println(rt.ToString(o))
 	}
-//line for_list_literal_mixed_temps.kt:102:27
-	_t15 := xs[0]
-//line for_list_literal_mixed_temps.kt:102:36
-	_t16 := NewNote([]string{"p"})
-//line for_list_literal_mixed_temps.kt:102:63
-	_t17 := rows[1].Id
-//line for_list_literal_mixed_temps.kt:102:5
-	for _, _t18 := range []*rt.Pair[int, *Note]{&rt.Pair[int, *Note]{First: _t15, Second: _t16}, &rt.Pair[int, *Note]{First: _t17, Second: NewNote([]string{"q"})}} {
+	// destructured pairs, a loop in a branch, a loop in a lambda, a loop in an initializer
+	for _, _t5 := range []*rt.Pair[int, *Note]{&rt.Pair[int, *Note]{First: xs[0], Second: NewNote([]string{"p"})}, &rt.Pair[int, *Note]{First: rows[1].Id, Second: NewNote([]string{"q"})}} {
 //line for_list_literal_mixed_temps.kt:102:11
-		a := _t18.First
+		a := _t5.First
 //line for_list_literal_mixed_temps.kt:102:14
-		b := _t18.Second
+		b := _t5.Second
 //line for_list_literal_mixed_temps.kt:102:89
 		fmt.Println(strconv.Itoa(a) + "/" + b.String())
 	}
 //line for_list_literal_mixed_temps.kt:103:9
 	if len(xs) == 1 {
-		_t19 := xs[0]
-//line for_list_literal_mixed_temps.kt:104:9
-		for _, o := range []any{_t19, NewNote([]string{"if"})} {
+		for _, o := range []any{xs[0], NewNote([]string{"if"})} {
 //line for_list_literal_mixed_temps.kt:104:59
 			fmt.Println("if " + rt.ToString(o))
 		}
 	}
 //line for_list_literal_mixed_temps.kt:106:30
-	_t20 := []int{1, 2}
+	_t6 := []int{1, 2}
 //line for_list_literal_mixed_temps.kt:106:30
-	sizes := make([]int, 0, len(_t20))
+	sizes := make([]int, 0, len(_t6))
 //line for_list_literal_mixed_temps.kt:106:30
-	for _, n := range _t20 {
+	for _, n := range _t6 {
 		c := 0
-		_t21 := xs[0]
-//line for_list_literal_mixed_temps.kt:108:9
-		for range []any{_t21, NewNote([]string{"map" + strconv.Itoa(n)})} {
+		for range []any{xs[0], NewNote([]string{"map" + strconv.Itoa(n)})} {
 //line for_list_literal_mixed_temps.kt:108:62
 			c++
 		}
@@ -398,20 +372,18 @@ outer:
 	fmt.Println(Joined)
 //line for_list_literal_mixed_temps.kt:114:5
 	app := NewApp([]*Line{NewLine(NewProc(42))})
-	_t22 := NewDetail(app.Rows[0].Proc.Pid)
-//line for_list_literal_mixed_temps.kt:115:5
-	for _, o := range []Overlay{nil, Help, _t22, NewNotice("T", []string{"a"})} {
+	for _, o := range []Overlay{nil, Help, NewDetail(app.Rows[0].Proc.Pid), NewNotice("T", []string{"a"})} {
 //line for_list_literal_mixed_temps.kt:115:109
-		var _t23 any
+		var _t7 any
 //line for_list_literal_mixed_temps.kt:115:109
 		if o == nil {
 //line for_list_literal_mixed_temps.kt:115:114
-			_t23 = "none"
+			_t7 = "none"
 		} else {
 //line for_list_literal_mixed_temps.kt:115:109
-			_t23 = o
+			_t7 = o
 		}
 //line for_list_literal_mixed_temps.kt:115:101
-		fmt.Println(rt.ToString(_t23))
+		fmt.Println(rt.ToString(_t7))
 	}
 }

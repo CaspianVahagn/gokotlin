@@ -151,7 +151,7 @@ func ItemsOf[T any](xs *[]T) rt.Iterable[T] {
 func main() {
 //line mutable_list_iterable_view.kt:48:1
 	defer rt.Uncaught()
-//line mutable_list_iterable_view.kt:50:5
+	// the ticket's form
 	ml := &[]int{1, 2, 3}
 	asIt := rt.PtrIterable[int](ml)
 	*ml = append(*ml, 4)
@@ -186,7 +186,7 @@ func main() {
 	fmt.Println(rt.Equals(asIt, ml))
 	fmt.Println(rt.Equals(ml, asIt))
 	fmt.Println(rt.HashCode(asIt) == rt.HashCode(ml))
-//line mutable_list_iterable_view.kt:61:5
+	// set, remove and clear are seen too; iterating twice starts over
 	(*ml)[0] = 9
 	*ml = slices.Delete(*ml, 1, 2)
 	fmt.Println(Total(asIt))
@@ -209,6 +209,7 @@ func main() {
 	fmt.Println(asIt.Iterator().HasNext())
 	*ml = append(*ml, 7)
 	fmt.Println(rt.ToString(asIt))
+	// a later add while an iterator walks the list: the walk ends at the length it began with, so that a loop that appends ends (JVM: hasNext is true, next throws)
 //line mutable_list_iterable_view.kt:72:5
 	growing := &[]int{1}
 	view := rt.PtrIterable[int](growing)
@@ -216,12 +217,14 @@ func main() {
 	fmt.Println(it.Next())
 	*growing = append(*growing, 2)
 	fmt.Println(it.HasNext())
+	// an argument kept by the callee
 //line mutable_list_iterable_view.kt:80:5
 	args := &[]int{1}
 	Keep(rt.PtrIterable[int](args))
 	*args = append(*args, 2)
 	fmt.Println(rt.ToString(Kept))
 	fmt.Println(Total(rt.PtrIterable[int](args)))
+	// a function result, a property and a list element
 //line mutable_list_iterable_view.kt:87:5
 	fromFun := AsIterable(args)
 	*args = append(*args, 3)
@@ -236,6 +239,7 @@ func main() {
 //line mutable_list_iterable_view.kt:96:13
 	*_t4 = append(*_t4, 3)
 	fmt.Println(rt.ToString(row))
+	// the variable gets another list: the view stays on the old one, as Kotlin's reference does
 //line mutable_list_iterable_view.kt:100:5
 	swapped := &[]int{1}
 	old := rt.PtrIterable[int](swapped)
@@ -243,6 +247,7 @@ func main() {
 	*swapped = append(*swapped, 6)
 	fmt.Println(rt.ToString(old))
 	fmt.Println(rt.ToString(swapped))
+	// widened elements: Sq as Shape, Int as Int? and as Any
 //line mutable_list_iterable_view.kt:108:5
 	sqs := &[]*Sq{NewSq(1)}
 	shapes := rt.WidenIterable[Shape, *Sq](rt.PtrIterable[*Sq](sqs))
@@ -270,6 +275,7 @@ func main() {
 	}
 //line mutable_list_iterable_view.kt:122:5
 	fmt.Println(boxTotal)
+	// nullable: null stays null, a list is the view
 //line mutable_list_iterable_view.kt:125:5
 	var none *[]int
 //line mutable_list_iterable_view.kt:125:39
@@ -321,6 +327,7 @@ func main() {
 //line mutable_list_iterable_view.kt:135:5
 	fmt.Println(rt.StrInt(_t6))
 	fmt.Println(rt.ToString(someShapes))
+	// function-type adapters: result, widened result, nullable result, parameter
 //line mutable_list_iterable_view.kt:139:5
 	g := Results(func() *[]*Sq {
 //line mutable_list_iterable_view.kt:139:26
@@ -394,6 +401,7 @@ func main() {
 	})
 //line mutable_list_iterable_view.kt:152:5
 	fmt.Println(sumAll(&[]int{1, 2, 3}))
+	// a tuple component
 //line mutable_list_iterable_view.kt:155:5
 	pair := &rt.Pair[rt.Iterable[int], string]{First: rt.PtrIterable[int](ml), Second: "ml"}
 	*ml = append(*ml, 12)
@@ -411,6 +419,7 @@ func main() {
 	}
 //line mutable_list_iterable_view.kt:157:5
 	fmt.Println(total_5)
+	// a nullable MutableList of other elements, null and not null
 //line mutable_list_iterable_view.kt:160:5
 	var maybeSqs *[]*Sq
 //line mutable_list_iterable_view.kt:160:42
@@ -431,6 +440,7 @@ func main() {
 	*sqs = append(*sqs, NewSq(5))
 	fmt.Println(rt.ToString(maybeShapes))
 	fmt.Println(rt.ToString(noShapes))
+	// type parameters: a MutableList<T> as an Iterable<Shape> and as an Iterable<T>
 //line mutable_list_iterable_view.kt:169:5
 	viaT := ShapesOf(sqs)
 	viaItems := ItemsOf(ml)
@@ -451,12 +461,14 @@ func main() {
 	}
 //line mutable_list_iterable_view.kt:174:5
 	fmt.Println(total_6)
+	// fresh lists have no other holder; a List keeps rt.SliceIterable
 //line mutable_list_iterable_view.kt:177:5
 	fresh := rt.SliceIterable[int]([]int{4, 5})
 	fmt.Println(rt.ToString(fresh))
 	ro := []int{1, 2}
 	roIt := rt.SliceIterable[int](ro)
 	fmt.Println(rt.ToString(roIt))
+	// a private list read as an Iterable in a loop stays its own slice
 //line mutable_list_iterable_view.kt:184:5
 	local := []int{3}
 	local = append(local, 4)

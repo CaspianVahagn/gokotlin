@@ -47,26 +47,21 @@ func main() {
 //line concurrent_group.kt:31:43
 		w.WriteHeader(500)
 	})
+	// the slow shard holds the request until the client goes away
+//line concurrent_group.kt:33:9
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
 		<-rt.NotNil(r.Context().Done())
 		ended <- "the client went away"
 	})
 	server := rt.NotNilPtr(httptest.NewServer(mux))
-	defer func() {
-//line concurrent_group.kt:39:20
-		server.Close()
-//line concurrent_group.kt:39:11
-	}()
+	defer server.Close()
 //line concurrent_group.kt:41:38
 	_t1 := context.Background()
 //line concurrent_group.kt:41:5
 	ctx, cancel := context.WithTimeout(_t1, time.Second*10)
-	defer func() {
-//line concurrent_group.kt:42:13
-		cancel()
-//line concurrent_group.kt:42:11
-	}()
+	defer cancel()
+	// no failure: group waits for all goroutines
 //line concurrent_group.kt:45:5
 	shards := make(chan string, 3)
 	{
@@ -103,6 +98,7 @@ func main() {
 	}
 //line concurrent_group.kt:52:5
 	fmt.Println("shards: " + rt.ToString(rt.SortedOrdered(answers)))
+	// the first failure cancels the request of the sibling and is thrown by group
 //line concurrent_group.kt:55:5
 	func() {
 //line concurrent_group.kt:55:5
@@ -153,6 +149,8 @@ func main() {
 			})
 //line concurrent_group.kt:65:13
 			g_1.Go(func() {
+				// the slow request is in flight before the broken one starts
+//line concurrent_group.kt:66:25
 				<-entered
 				Fetch(gctx, server.URL+"/broken")
 			})
@@ -163,6 +161,7 @@ func main() {
 	}()
 //line concurrent_group.kt:73:5
 	fmt.Println("server: " + <-ended)
+	// a Go error that a call threw is a failure too, and group { } needs no context of its own
 //line concurrent_group.kt:76:5
 	func() {
 //line concurrent_group.kt:76:5
@@ -197,6 +196,7 @@ func main() {
 		g_2.Wait()
 //line concurrent_group.kt:76:5
 	}()
+	// the context of the group is cancelled with its parent: a goroutine waits for it in a select
 //line concurrent_group.kt:83:5
 	parent, stop := context.WithCancel(context.Background())
 	{
@@ -228,6 +228,7 @@ func main() {
 //line concurrent_group.kt:84:5
 		}()
 	}
+	// inside a group `go` is the goroutine of the group; the raw goroutine, which is not recovered and not waited for, is `kotlin.go`
 //line concurrent_group.kt:95:5
 	raw := make(chan string, 1)
 	{

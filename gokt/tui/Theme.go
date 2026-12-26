@@ -132,7 +132,9 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	_t5 := &f.TextInput
 //line ../../../src/main/kotlin/tui/Theme.kt:99:21
 	_t5.Text = f.TextInput.Text.Foreground(text)
-	b := rt.Ptr(*f)
+	// Blurred starts as a copy of Focused, as in huh's own themes
+//line ../../../src/main/kotlin/tui/Theme.kt:100:9
+	b := *f
 	_t6 := &f.Base
 //line ../../../src/main/kotlin/tui/Theme.kt:101:11
 	b.Base = _t6.BorderStyle(lipgloss.HiddenBorder())
@@ -140,7 +142,7 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	b.Title = f.Title.Foreground(subtle).Bold(false)
 	b.NextIndicator = lipgloss.NewStyle()
 	b.PrevIndicator = lipgloss.NewStyle()
-	s.Blurred = *b
+	s.Blurred = b
 	s.Group.Title = f.Title
 	s.Group.Description = f.Description
 	return s

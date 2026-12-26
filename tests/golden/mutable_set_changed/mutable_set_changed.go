@@ -35,13 +35,11 @@ func Plain(s map[int]struct{}, xs []int) {
 		delete(s, x)
 	}
 //line mutable_set_changed.kt:3:88
-	_t1 := []int{1, 2, 3}
-//line mutable_set_changed.kt:3:88
 	{
 //line mutable_set_changed.kt:3:88
 		keep := map[int]struct{}{}
 //line mutable_set_changed.kt:3:88
-		for _, x := range _t1 {
+		for _, x := range []int{1, 2, 3} {
 //line mutable_set_changed.kt:3:88
 			keep[x] = struct{}{}
 		}
@@ -106,11 +104,11 @@ func (r *Reg) Keep(n ...string) {
 //line mutable_set_changed.kt:4:189
 	_t1 := r.Names
 //line mutable_set_changed.kt:4:189
-	for element := range _t1 {
+	for x := range _t1 {
 //line mutable_set_changed.kt:4:189
-		if !slices.Contains(n, element) {
+		if !slices.Contains(n, x) {
 //line mutable_set_changed.kt:4:189
-			delete(_t1, element)
+			delete(_t1, x)
 		}
 	}
 }
@@ -139,79 +137,65 @@ func main() {
 //line mutable_set_changed.kt:8:1
 	defer rt.Uncaught()
 	s := map[int]struct{}{1: {}, 2: {}}
-	_t1 := []int{2, 3}
+	_t1 := len(s)
 //line mutable_set_changed.kt:10:15
-	_t2 := len(s)
-//line mutable_set_changed.kt:10:15
-	for _, x := range _t1 {
+	for _, x := range []int{2, 3} {
 //line mutable_set_changed.kt:10:15
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:10:5
-	r := len(s) > _t2
+	r := len(s) > _t1
 	fmt.Println(r)
 //line mutable_set_changed.kt:11:17
 	fmt.Println(rt.ToString(s))
-	_t3 := []int{1, 2, 3}
+	_t2 := len(s)
 //line mutable_set_changed.kt:12:15
-	_t4 := len(s)
-//line mutable_set_changed.kt:12:15
-	for _, x := range _t3 {
+	for _, x := range []int{1, 2, 3} {
 //line mutable_set_changed.kt:12:15
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:12:5
-	fmt.Println(len(s) > _t4)
+	fmt.Println(len(s) > _t2)
 //line mutable_set_changed.kt:12:51
-	_t5 := []int{}
+	_t3 := len(s)
 //line mutable_set_changed.kt:12:51
-	_t6 := len(s)
-//line mutable_set_changed.kt:12:51
-	for _, x := range _t5 {
+	for _, x := range []int{} {
 //line mutable_set_changed.kt:12:51
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:12:41
-	fmt.Println(len(s) > _t6)
-	_t7 := []int{3, 9}
+	fmt.Println(len(s) > _t3)
+	_t4 := len(s)
 //line mutable_set_changed.kt:13:15
-	_t8 := len(s)
-//line mutable_set_changed.kt:13:15
-	for _, x := range _t7 {
+	for _, x := range []int{3, 9} {
 //line mutable_set_changed.kt:13:15
 		delete(s, x)
 	}
 //line mutable_set_changed.kt:13:5
-	fmt.Println(len(s) < _t8)
+	fmt.Println(len(s) < _t4)
 //line mutable_set_changed.kt:13:51
-	_t9 := []int{9}
+	_t5 := len(s)
 //line mutable_set_changed.kt:13:51
-	_t10 := len(s)
-//line mutable_set_changed.kt:13:51
-	for _, x := range _t9 {
+	for _, x := range []int{9} {
 //line mutable_set_changed.kt:13:51
 		delete(s, x)
 	}
 //line mutable_set_changed.kt:13:41
-	fmt.Println(len(s) < _t10)
+	fmt.Println(len(s) < _t5)
 //line mutable_set_changed.kt:13:84
-	_t11 := []int{}
+	_t6 := len(s)
 //line mutable_set_changed.kt:13:84
-	_t12 := len(s)
-//line mutable_set_changed.kt:13:84
-	for _, x := range _t11 {
+	for _, x := range []int{} {
 //line mutable_set_changed.kt:13:84
 		delete(s, x)
 	}
 //line mutable_set_changed.kt:13:74
-	fmt.Println(len(s) < _t12)
-	_t13 := []int{1, 2, 5}
-//line mutable_set_changed.kt:14:15
-	_t14 := len(s)
+	fmt.Println(len(s) < _t6)
+	_t7 := len(s)
 //line mutable_set_changed.kt:14:15
 	keep := map[int]struct{}{}
 //line mutable_set_changed.kt:14:15
-	for _, x := range _t13 {
+	for _, x := range []int{1, 2, 5} {
 //line mutable_set_changed.kt:14:15
 		keep[x] = struct{}{}
 	}
@@ -224,15 +208,13 @@ func main() {
 		}
 	}
 //line mutable_set_changed.kt:14:5
-	fmt.Println(len(s) < _t14)
+	fmt.Println(len(s) < _t7)
 //line mutable_set_changed.kt:14:54
-	_t15 := []int{1}
-//line mutable_set_changed.kt:14:54
-	_t16 := len(s)
+	_t8 := len(s)
 //line mutable_set_changed.kt:14:54
 	keep_1 := map[int]struct{}{}
 //line mutable_set_changed.kt:14:54
-	for _, x := range _t15 {
+	for _, x := range []int{1} {
 //line mutable_set_changed.kt:14:54
 		keep_1[x] = struct{}{}
 	}
@@ -245,16 +227,14 @@ func main() {
 		}
 	}
 //line mutable_set_changed.kt:14:44
-	fmt.Println(len(s) < _t16)
+	fmt.Println(len(s) < _t8)
 //line mutable_set_changed.kt:14:77
 	fmt.Println(rt.ToString(s))
-	_t17 := []int{}
-//line mutable_set_changed.kt:15:15
-	_t18 := len(s)
+	_t9 := len(s)
 //line mutable_set_changed.kt:15:15
 	keep_2 := map[int]struct{}{}
 //line mutable_set_changed.kt:15:15
-	for _, x := range _t17 {
+	for _, x := range []int{} {
 //line mutable_set_changed.kt:15:15
 		keep_2[x] = struct{}{}
 	}
@@ -267,17 +247,15 @@ func main() {
 		}
 	}
 //line mutable_set_changed.kt:15:5
-	fmt.Println(len(s) < _t18)
+	fmt.Println(len(s) < _t9)
 //line mutable_set_changed.kt:15:40
 	fmt.Println(len(s) == 0)
 //line mutable_set_changed.kt:15:72
-	_t19 := []int{}
-//line mutable_set_changed.kt:15:72
-	_t20 := len(s)
+	_t10 := len(s)
 //line mutable_set_changed.kt:15:72
 	keep_3 := map[int]struct{}{}
 //line mutable_set_changed.kt:15:72
-	for _, x := range _t19 {
+	for _, x := range []int{} {
 //line mutable_set_changed.kt:15:72
 		keep_3[x] = struct{}{}
 	}
@@ -290,23 +268,21 @@ func main() {
 		}
 	}
 //line mutable_set_changed.kt:15:62
-	fmt.Println(len(s) < _t20)
+	fmt.Println(len(s) < _t10)
 	fmt.Println(Fill(s, []int{4, 5}))
 //line mutable_set_changed.kt:16:37
 	fmt.Println(Fill(s, []int{4}))
 	Plain(s, []int{1, 2})
 //line mutable_set_changed.kt:17:29
 	fmt.Println(rt.ToString(s))
-	_t21 := []int{7}
+	_t11 := len(s)
 //line mutable_set_changed.kt:18:11
-	_t22 := len(s)
-//line mutable_set_changed.kt:18:11
-	for _, x := range _t21 {
+	for _, x := range []int{7} {
 //line mutable_set_changed.kt:18:11
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:18:9
-	if len(s) > _t22 {
+	if len(s) > _t11 {
 //line mutable_set_changed.kt:18:30
 		fmt.Println("changed")
 	} else {
@@ -314,63 +290,55 @@ func main() {
 		fmt.Println("same")
 	}
 //line mutable_set_changed.kt:19:12
-	_t23 := []int{8}
+	_t12 := len(s)
 //line mutable_set_changed.kt:19:12
-	_t24 := len(s)
-//line mutable_set_changed.kt:19:12
-	for _, x := range _t23 {
+	for _, x := range []int{8} {
 //line mutable_set_changed.kt:19:12
 		delete(s, x)
 	}
 //line mutable_set_changed.kt:19:9
-	if len(s) >= _t24 {
+	if len(s) >= _t12 {
 //line mutable_set_changed.kt:19:34
 		fmt.Println("kept")
 	}
 //line mutable_set_changed.kt:20:5
 	f := func(t map[int]struct{}) bool {
 //line mutable_set_changed.kt:20:39
-		_t1 := []int{70}
+		_t1 := len(t)
 //line mutable_set_changed.kt:20:39
-		_t2 := len(t)
-//line mutable_set_changed.kt:20:39
-		for _, x := range _t1 {
+		for _, x := range []int{70} {
 //line mutable_set_changed.kt:20:39
 			t[x] = struct{}{}
 		}
 //line mutable_set_changed.kt:20:57
-		return len(t) > _t2
+		return len(t) > _t1
 	}
 //line mutable_set_changed.kt:21:5
 	fmt.Println(f(s))
 //line mutable_set_changed.kt:21:20
 	fmt.Println(f(s))
-	_t25 := []int{80}
+	_t13 := len(s)
 //line mutable_set_changed.kt:22:21
-	_t26 := len(s)
-//line mutable_set_changed.kt:22:21
-	for _, x := range _t25 {
+	for _, x := range []int{80} {
 //line mutable_set_changed.kt:22:21
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:22:5
-	fmt.Println(len(s) > _t26)
-	_t27 := []int{1, 2}
+	fmt.Println(len(s) > _t13)
+	_t14 := []int{1, 2}
 //line mutable_set_changed.kt:23:26
-	result_4 := make([]bool, 0, len(_t27))
+	result_4 := make([]bool, 0, len(_t14))
 //line mutable_set_changed.kt:23:26
-	for range _t27 {
+	for range _t14 {
 //line mutable_set_changed.kt:23:34
-		_t28 := []int{90}
+		_t15 := len(s)
 //line mutable_set_changed.kt:23:34
-		_t29 := len(s)
-//line mutable_set_changed.kt:23:34
-		for _, x := range _t28 {
+		for _, x := range []int{90} {
 //line mutable_set_changed.kt:23:34
 			s[x] = struct{}{}
 		}
 //line mutable_set_changed.kt:23:26
-		result_4 = append(result_4, len(s) > _t29)
+		result_4 = append(result_4, len(s) > _t15)
 	}
 //line mutable_set_changed.kt:23:5
 	fmt.Println(rt.ToString(result_4))
@@ -379,11 +347,11 @@ func main() {
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:24:36
-	_t30 := s
+	_t16 := s
 //line mutable_set_changed.kt:24:46
 	for _, x := range []int{91} {
 //line mutable_set_changed.kt:24:46
-		delete(_t30, x)
+		delete(_t16, x)
 	}
 //line mutable_set_changed.kt:25:5
 	fmt.Println(len(s))
@@ -406,95 +374,93 @@ func main() {
 	g.Keep("z")
 //line mutable_set_changed.kt:30:18
 	fmt.Println(rt.ToString(g.Names))
-	_t31 := map[string]struct{}{"a": {}, "b": {}}
+	_t17 := map[string]struct{}{"a": {}, "b": {}}
 //line mutable_set_changed.kt:31:36
-	_t32 := []string{"a"}
+	_t18 := []string{"a"}
 //line mutable_set_changed.kt:31:36
-	_t33 := len(_t31)
+	_t19 := len(_t17)
 //line mutable_set_changed.kt:31:36
-	for element := range _t31 {
+	for x := range _t17 {
 //line mutable_set_changed.kt:31:36
-		if !slices.Contains(_t32, element) {
+		if !slices.Contains(_t18, x) {
 //line mutable_set_changed.kt:31:36
-			delete(_t31, element)
+			delete(_t17, x)
 		}
 	}
 //line mutable_set_changed.kt:31:5
-	fmt.Println(len(_t31) < _t33)
+	fmt.Println(len(_t17) < _t19)
 //line mutable_set_changed.kt:31:88
-	_t34 := map[string]struct{}{"a": {}}
+	_t20 := map[string]struct{}{"a": {}}
 //line mutable_set_changed.kt:31:88
-	_t35 := []string{"a"}
+	_t21 := []string{"a"}
 //line mutable_set_changed.kt:31:88
-	_t36 := len(_t34)
+	_t22 := len(_t20)
 //line mutable_set_changed.kt:31:88
-	for element := range _t34 {
+	for x := range _t20 {
 //line mutable_set_changed.kt:31:88
-		if !slices.Contains(_t35, element) {
+		if !slices.Contains(_t21, x) {
 //line mutable_set_changed.kt:31:88
-			delete(_t34, element)
+			delete(_t20, x)
 		}
 	}
 //line mutable_set_changed.kt:31:62
-	fmt.Println(len(_t34) < _t36)
+	fmt.Println(len(_t20) < _t22)
 //line mutable_set_changed.kt:31:140
-	_t37 := map[string]struct{}{"a": {}}
+	_t23 := map[string]struct{}{"a": {}}
 //line mutable_set_changed.kt:31:140
-	_t38 := []string{"a"}
+	_t24 := []string{"a"}
 //line mutable_set_changed.kt:31:140
-	_t39 := len(_t37)
+	_t25 := len(_t23)
 //line mutable_set_changed.kt:31:140
-	for _, x := range _t38 {
+	for _, x := range _t24 {
 //line mutable_set_changed.kt:31:140
-		delete(_t37, x)
+		delete(_t23, x)
 	}
 //line mutable_set_changed.kt:31:114
-	fmt.Println(len(_t37) < _t39)
-	_t40 := Set()
+	fmt.Println(len(_t23) < _t25)
+	_t26 := Set()
 //line mutable_set_changed.kt:32:19
-	_t41 := Xs()
+	_t27 := Xs()
 //line mutable_set_changed.kt:32:19
-	_t42 := len(_t40)
+	_t28 := len(_t26)
 //line mutable_set_changed.kt:32:19
-	for _, x := range _t41 {
+	for _, x := range _t27 {
 //line mutable_set_changed.kt:32:19
-		_t40[x] = struct{}{}
+		_t26[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:32:5
-	fmt.Println(len(_t40) > _t42)
+	fmt.Println(len(_t26) > _t28)
 //line mutable_set_changed.kt:32:34
 	fmt.Println(Evals)
-	_t43 := Set()
+	_t29 := Set()
 //line mutable_set_changed.kt:33:11
 	for _, x := range Xs() {
 //line mutable_set_changed.kt:33:11
-		delete(_t43, x)
+		delete(_t29, x)
 	}
 //line mutable_set_changed.kt:33:28
 	fmt.Println(Evals)
 	n := 0
 	for {
 //line mutable_set_changed.kt:35:12
-		var _t44 bool
+		var _t30 bool
 //line mutable_set_changed.kt:35:14
-		_t45 := []int{n}
+		_t31 := len(s)
 //line mutable_set_changed.kt:35:14
-		_t46 := len(s)
-//line mutable_set_changed.kt:35:14
-		for _, x := range _t45 {
+		for _, x := range []int{n} {
 //line mutable_set_changed.kt:35:14
 			delete(s, x)
 		}
 //line mutable_set_changed.kt:35:14
-		if len(s) < _t46 {
+		if len(s) < _t31 {
 //line mutable_set_changed.kt:35:14
-			_t44 = true
+			_t30 = true
 		} else {
 //line mutable_set_changed.kt:35:38
-			_t44 = n < 3
+			_t30 = n < 3
 		}
 //line mutable_set_changed.kt:35:12
-		if !_t44 {
+		if !_t30 {
 //line mutable_set_changed.kt:35:12
 			break
 		}
@@ -509,41 +475,37 @@ func main() {
 	}
 //line mutable_set_changed.kt:38:5
 	fmt.Println("kotlin.Unit")
-	var _t47 string
+	var _t32 string
 //line mutable_set_changed.kt:39:22
-	_t48 := []int{1}
+	_t33 := len(s)
 //line mutable_set_changed.kt:39:22
-	_t49 := len(s)
-//line mutable_set_changed.kt:39:22
-	for _, x := range _t48 {
+	for _, x := range []int{1} {
 //line mutable_set_changed.kt:39:22
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:39:20
-	if len(s) > _t49 {
+	if len(s) > _t33 {
 //line mutable_set_changed.kt:39:43
-		_t47 = "x"
+		_t32 = "x"
 	} else {
 //line mutable_set_changed.kt:39:50
-		_t50 := []int{1000}
+		_t34 := len(s)
 //line mutable_set_changed.kt:39:50
-		_t51 := len(s)
-//line mutable_set_changed.kt:39:50
-		for _, x := range _t50 {
+		for _, x := range []int{1000} {
 //line mutable_set_changed.kt:39:50
 			s[x] = struct{}{}
 		}
 //line mutable_set_changed.kt:39:48
-		if len(s) > _t51 {
+		if len(s) > _t34 {
 //line mutable_set_changed.kt:39:74
-			_t47 = "y"
+			_t32 = "y"
 		} else {
 //line mutable_set_changed.kt:39:87
-			_t47 = "z"
+			_t32 = "z"
 		}
 	}
 //line mutable_set_changed.kt:39:5
-	fmt.Println(_t47)
+	fmt.Println(_t32)
 	result_5 := make([]int, 0, len(s))
 //line mutable_set_changed.kt:40:24
 	for element := range s {
@@ -551,55 +513,49 @@ func main() {
 		result_5 = append(result_5, element)
 	}
 //line mutable_set_changed.kt:40:15
-	_t52 := len(s)
+	_t35 := len(s)
 //line mutable_set_changed.kt:40:15
 	for _, x := range result_5 {
 //line mutable_set_changed.kt:40:15
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:40:5
-	fmt.Println(len(s) > _t52)
+	fmt.Println(len(s) > _t35)
 	var ms map[string]struct{} = nil
-	var _t53 *bool
+	var _t36 *bool
 //line mutable_set_changed.kt:42:17
 	if ms != nil {
 //line mutable_set_changed.kt:42:17
-		_t54 := []string{"a"}
+		_t37 := len(ms)
 //line mutable_set_changed.kt:42:17
-		_t55 := len(ms)
-//line mutable_set_changed.kt:42:17
-		for _, x := range _t54 {
+		for _, x := range []string{"a"} {
 //line mutable_set_changed.kt:42:17
 			ms[x] = struct{}{}
 		}
 //line mutable_set_changed.kt:42:17
-		_t53 = rt.Ptr(len(ms) > _t55)
+		_t36 = rt.Ptr(len(ms) > _t37)
 	}
 //line mutable_set_changed.kt:42:5
-	fmt.Println(rt.StrBool(_t53))
+	fmt.Println(rt.StrBool(_t36))
 	var both bool
 //line mutable_set_changed.kt:43:18
-	_t56 := []int{500}
+	_t38 := len(s)
 //line mutable_set_changed.kt:43:18
-	_t57 := len(s)
-//line mutable_set_changed.kt:43:18
-	for _, x := range _t56 {
+	for _, x := range []int{500} {
 //line mutable_set_changed.kt:43:18
 		s[x] = struct{}{}
 	}
 //line mutable_set_changed.kt:43:18
-	if len(s) > _t57 {
+	if len(s) > _t38 {
 //line mutable_set_changed.kt:43:43
-		_t58 := []int{500}
+		_t39 := len(s)
 //line mutable_set_changed.kt:43:43
-		_t59 := len(s)
-//line mutable_set_changed.kt:43:43
-		for _, x := range _t58 {
+		for _, x := range []int{500} {
 //line mutable_set_changed.kt:43:43
 			delete(s, x)
 		}
 //line mutable_set_changed.kt:43:43
-		both = len(s) < _t59
+		both = len(s) < _t39
 	} else {
 //line mutable_set_changed.kt:43:43
 		both = false

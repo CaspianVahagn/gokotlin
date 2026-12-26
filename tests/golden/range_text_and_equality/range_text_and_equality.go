@@ -68,23 +68,21 @@ func main() {
 	fmt.Println(3 >= 1 && 3 <= 5)
 	fmt.Println(5 >= 2 && 5 <= _t1)
 	fmt.Println(5 < 2 || 5 > _t1)
-	some := rt.Ptr(3)
+	some := 3
 	var none *int = nil
 //line range_text_and_equality.kt:43:5
 	_ = none
-	_t2 := *some
-//line range_text_and_equality.kt:44:5
-	fmt.Println(strconv.FormatBool(_t2 >= 1 && _t2 <= 5) + " false")
+	fmt.Println(strconv.FormatBool(some >= 1 && some <= 5) + " false")
 	fmt.Println(strconv.FormatBool(Has([]int{1}, 0)) + " " + strconv.FormatBool(Has([]int{1}, 1)) + " " + strconv.FormatBool(Valid("a ", 1)) + " " + strconv.FormatBool(Outside([]int{1}, 1)))
-	_t3 := len(Load())
+	_t2 := len(Load())
 //line range_text_and_equality.kt:46:13
-	_t4 := Index()
+	_t3 := Index()
 //line range_text_and_equality.kt:46:5
-	fmt.Println(_t4 >= 0 && _t4 < _t3)
-	_t5 := len(Load())
+	fmt.Println(_t3 >= 0 && _t3 < _t2)
+	_t4 := len(Load())
 //line range_text_and_equality.kt:47:37
-	_t6 := Index()
+	_t5 := Index()
 //line range_text_and_equality.kt:47:5
-	fmt.Println(_t6 >= 0 && _t6 < _t5)
+	fmt.Println(_t5 >= 0 && _t5 < _t4)
 	fmt.Println("0.." + strconv.Itoa(len(Load())-1))
 }

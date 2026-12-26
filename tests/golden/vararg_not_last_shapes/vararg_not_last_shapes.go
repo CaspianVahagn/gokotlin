@@ -253,6 +253,7 @@ func main() {
 		fmt.Println(Nullables([]*string{}, "."))
 //line vararg_not_last_shapes.kt:72:5
 		fmt.Println(Later(ctx, []int{1, 2}, 10))
+		// named arguments in another order than declared: evaluated in source order
 //line vararg_not_last_shapes.kt:75:23
 		_t1 := Trace("b")
 //line vararg_not_last_shapes.kt:75:5

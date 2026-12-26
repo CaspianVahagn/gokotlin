@@ -72,7 +72,7 @@ func Pick(c bool, a int, b int) int {
 
 //line expr_if.kt:18:1
 func Shout(msg string) {
-//line expr_if.kt:20:9
+	// statement position: no temporary
 	if msg == "hi" {
 //line expr_if.kt:20:22
 		fmt.Println("hello")

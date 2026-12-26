@@ -18,12 +18,10 @@ func Greet(name string) string {
 
 //line ../Greeting.kt:12:1
 func Loud(word string, util int) string {
-//line ../Greeting.kt:12:50
-	_t1 := strings.ToUpper(word)
 //line ../Greeting.kt:12:68
 	rt.CheckRepeatCount(util)
 //line ../Greeting.kt:12:80
-	return _t1 + strings.Repeat("!", util)
+	return strings.ToUpper(word) + strings.Repeat("!", util)
 }
 
 //line ../Greeting.kt:14:1

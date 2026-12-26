@@ -17,6 +17,6 @@ func main() {
 	util_ := 3
 	fmt.Println(greeting.Greet("Go"))
 	fmt.Println(greeting.Loud("go", util_))
-//line App.kt:14:5
+	// `util.Twice` is called in this function: the local `util` above is `util_`
 	fmt.Println(util.Twice(util_))
 }

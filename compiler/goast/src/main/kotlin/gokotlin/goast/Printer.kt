@@ -59,6 +59,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     private fun reset() {
         sb.setLength(0); indent = 0; atLineStart = true; noLit = false; lastPos = null
+        pending = ArrayList(); commentFile = null
     }
 
     // ------------------------------------------------------------ writer
@@ -117,7 +118,21 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     // ------------------------------------------------------------ file / decls
 
+    private var pending: MutableList<GoComment> = ArrayList() // P-547: the comments of the file that are not written yet
+    private var commentFile: String? = null
+    private var commentLine = 0 // the line of the declaration being written, 0 without one
+
+    /** P-547: the comments that belong to the statement at [pos], above it and its `//line`; they count as lines of the source, as every line does. */
+    private fun comments(pos: SourcePos?) {
+        if (pos == null || pending.isEmpty() || !atLineStart || pos.file != commentFile) return
+        val here = pending.filter { pos.line in it.target && commentLine in it.owner }
+        if (here.isEmpty()) return
+        here.forEach { docLines(it.text) }
+        pending.removeAll(here)
+    }
+
     private fun file(f: GoFile) {
+        pending = f.comments.toMutableList(); commentFile = f.pos?.file
         w(HEADER); nl(); nl()
         f.buildConstraint?.let { w("//go:build $it"); nl(); nl() }
         w("package ${f.pkg}"); nl()
@@ -150,6 +165,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     }
 
     private fun decl(d: GoDecl) {
+        commentLine = d.pos?.takeIf { it.file == commentFile }?.line ?: 0
         // the doc comment (P-247) comes first
         val doc = when (d) { is FuncDecl -> d.doc; is TypeDecl -> d.doc; is VarDecl -> d.doc; is ConstDecl -> d.doc; is ConstGroup -> emptyList() }
         val placed = doc.isNotEmpty() && docWithLine(d, doc)
@@ -303,6 +319,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     /** Prints [s] as a full statement (ends the line). */
     private fun stmt(s: GoStmt) {
+        comments(s.pos)
         mark(s.pos)
         when (s) {
             is Block -> { block(s); nl() }

@@ -20,7 +20,7 @@ func At(text string, word string, index int) bool {
 func main() {
 //line stdlib_string_builder_gaps.kt:4:1
 	defer rt.Uncaught()
-//line stdlib_string_builder_gaps.kt:6:5
+	// startsWith at 0, in the middle, at the end, past the end, negative
 	s := "hello world"
 	fmt.Println(strutil.HasPrefixFrom(s, "hello", 0))
 	fmt.Println(strutil.HasPrefixFrom(s, "world", 6))
@@ -31,12 +31,12 @@ func main() {
 	fmt.Println(strutil.HasPrefixFrom(s, "h", -1))
 	fmt.Println(At(s, "", -1))
 	fmt.Println(strutil.HasPrefixFrom("", "", 0))
-//line stdlib_string_builder_gaps.kt:17:5
+	// byte indices: "é" is two bytes, so "llo" starts at 3
 	u := "h\u00e9llo"
 	fmt.Println(strutil.HasPrefixFrom(u, "llo", 3))
 	fmt.Println(strutil.HasPrefixFrom(u, "llo", 2))
 	fmt.Println(strutil.HasPrefixFrom(u, "\u00e9", 1))
-//line stdlib_string_builder_gaps.kt:22:5
+	// isEmpty / isNotEmpty: new, after appends, after clear
 	sb := new(strings.Builder)
 	fmt.Println(sb.Len() == 0)
 	fmt.Println(sb.Len() != 0)
@@ -55,6 +55,7 @@ func main() {
 	sb.WriteString("x")
 	fmt.Println(sb.String())
 	strutil.NewBuilder("seed").Reset()
+	// a builder reused per item, emptied by clear()
 //line stdlib_string_builder_gaps.kt:42:5
 	items := []string{}
 	cur := new(strings.Builder)
@@ -76,6 +77,7 @@ func main() {
 	}
 //line stdlib_string_builder_gaps.kt:53:5
 	fmt.Println(rt.ToString(items))
+	// setLength: shorter keeps the first bytes, longer pads with '\u0000', negative throws
 //line stdlib_string_builder_gaps.kt:56:5
 	t := strutil.NewBuilder("abcdef")
 	strutil.SetLength(t, 3)

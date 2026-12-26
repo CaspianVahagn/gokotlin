@@ -164,6 +164,8 @@ func main() {
 //line export_suspend.kt:60:27
 			return it + 3
 		}, 1))
+		// the job signals that its body runs before it is cancelled: a job cancelled before it starts never runs its body (P-185)
+//line export_suspend.kt:62:5
 		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			defer func() {
@@ -183,7 +185,7 @@ func main() {
 //line export_suspend.kt:64:9
 			}()
 			rt.Send(ctx, started, struct{}{})
-			pause(ctx, 60000)
+			pause(ctx, 60_000)
 		})
 //line export_suspend.kt:72:13
 		rt.Receive(ctx, started)

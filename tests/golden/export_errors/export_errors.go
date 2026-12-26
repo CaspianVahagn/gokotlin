@@ -76,12 +76,10 @@ func string_loud(s string, times int) string {
 //line export_errors.kt:18:20
 		panic(NewParseException("nothing to shout", 1))
 	}
-//line export_errors.kt:19:12
-	_t1 := strings.ToUpper(s)
 //line export_errors.kt:19:24
 	rt.CheckRepeatCount(times)
 //line export_errors.kt:19:5
-	return strings.Repeat(_t1, times)
+	return strings.Repeat(strings.ToUpper(s), times)
 }
 
 //line export_errors.kt:17:1
@@ -216,7 +214,7 @@ func main() {
 	c.reset()
 	fmt.Println(c.N)
 	fmt.Println(total(1, 2, 3))
-//line export_errors.kt:62:5
+	// the same package calls the bodies: the exception passes through like in any Kotlin function
 	func() {
 //line export_errors.kt:62:5
 		defer func() {

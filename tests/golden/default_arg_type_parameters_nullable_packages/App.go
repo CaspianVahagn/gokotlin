@@ -151,78 +151,74 @@ func main() {
 	_t4 := lib.NewQ[string](rt.Some[string]("a"), rt.None[string](), "null", true)
 //line App.kt:17:56
 	fmt.Println(_t4.Copy(_t4.A, rt.Some[string]("z"), _t4.S, _t4.E).String())
-//line App.kt:17:103
-	_t5 := NewC(1)
 //line App.kt:17:109
-	_t6 := NewC(2)
+	_t5 := NewC(2)
 //line App.kt:17:101
-	_t7 := lib.NewQ[*C](rt.OptNil(_t5), rt.OptNil(_t6), _t6.String(), _t6 == nil)
+	_t6 := lib.NewQ[*C](rt.OptNil(NewC(1)), rt.OptNil(_t5), _t5.String(), _t5 == nil)
 //line App.kt:17:93
-	fmt.Println(_t7.Copy(_t7.A, _t7.B, "s", _t7.E).String())
+	fmt.Println(_t6.Copy(_t6.A, _t6.B, "s", _t6.E).String())
 //line App.kt:17:139
-	_t8 := lib.NewQ[*int](rt.None[*int](), rt.Some(rt.Ptr(3)), "3", false)
+	_t7 := lib.NewQ[*int](rt.None[*int](), rt.Some(rt.Ptr(3)), "3", false)
 //line App.kt:17:131
-	fmt.Println(_t8.Copy(_t8.A, _t8.B, _t8.S, true).String())
-	_t9 := lib.NewQ[E](rt.Some(EA), rt.None[E](), "null", true)
+	fmt.Println(_t7.Copy(_t7.A, _t7.B, _t7.S, true).String())
+	_t8 := lib.NewQ[E](rt.Some(EA), rt.None[E](), "null", true)
 //line App.kt:18:5
-	fmt.Println(_t9.Copy(rt.None[E](), _t9.B, _t9.S, _t9.E).String())
-//line App.kt:18:53
-	_t10 := NewV("v")
+	fmt.Println(_t8.Copy(rt.None[E](), _t8.B, _t8.S, _t8.E).String())
 //line App.kt:18:61
-	_t11 := NewV("w")
+	_t9 := NewV("w")
 //line App.kt:18:51
-	_t12 := lib.NewQ[V](rt.Some(_t10), rt.Some(_t11), _t11.String(), false)
+	_t10 := lib.NewQ[V](rt.Some(NewV("v")), rt.Some(_t9), _t9.String(), false)
 //line App.kt:18:43
-	fmt.Println(_t12.Copy(rt.Some(NewV("x")), _t12.B, _t12.S, _t12.E).String())
-	_t13 := lib.NewHid[int](rt.Some[int](1), rt.Some[int](2), 0)
+	fmt.Println(_t10.Copy(rt.Some(NewV("x")), _t10.B, _t10.S, _t10.E).String())
+	_t11 := lib.NewHid[int](rt.Some[int](1), rt.Some[int](2), 0)
 //line App.kt:19:5
-	fmt.Println(_t13.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t13).Ptr()), rt.Some[int](5), _t13.N).Text())
+	fmt.Println(_t11.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t11).Ptr()), rt.Some[int](5), _t11.N).Text())
 //line App.kt:19:52
-	_t14 := lib.NewHid[string](rt.None[string](), rt.Some[string]("b"), 0)
+	_t12 := lib.NewHid[string](rt.None[string](), rt.Some[string]("b"), 0)
 //line App.kt:19:44
-	fmt.Println(_t14.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t14).Ptr()), _t14.B, 5).Text())
+	fmt.Println(_t12.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t12).Ptr()), _t12.B, 5).Text())
 //line App.kt:19:96
-	_t15 := lib.NewHid[*C](rt.OptNil(NewC(1)), rt.None[*C](), 0)
+	_t13 := lib.NewHid[*C](rt.OptNil(NewC(1)), rt.None[*C](), 0)
 //line App.kt:19:88
-	fmt.Println(_t15.Copy(rt.OptNil(lib.Hid_copyDefaultA(_t15).Value()), _t15.B, 1).Text())
+	fmt.Println(_t13.Copy(rt.OptNil(lib.Hid_copyDefaultA(_t13).Value()), _t13.B, 1).Text())
 //line App.kt:19:141
-	_t16 := lib.NewHid[V](rt.Some(NewV("h")), rt.Some(NewV("i")), 0)
+	_t14 := lib.NewHid[V](rt.Some(NewV("h")), rt.Some(NewV("i")), 0)
 //line App.kt:19:133
-	fmt.Println(_t16.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t16).Ptr()), rt.None[V](), _t16.N).Text())
-	_t17 := lib.NewSrc(rt.Some[int](1), 2)
+	fmt.Println(_t14.Copy(rt.OptBox(lib.Hid_copyDefaultA(_t14).Ptr()), rt.None[V](), _t14.N).Text())
+	_t15 := lib.NewSrc(rt.Some[int](1), 2)
 //line App.kt:20:5
-	fmt.Println(_t17.Own(rt.OptBox(_t17.V().Ptr()), lib.Src_ownDefaultY(_t17), lib.Src_ownDefaultL(_t17)))
+	fmt.Println(_t15.Own(rt.OptBox(_t15.V().Ptr()), lib.Src_ownDefaultY(_t15), lib.Src_ownDefaultL(_t15)))
 //line App.kt:20:39
-	_t18 := lib.NewSrc(rt.None[string](), "d")
+	_t16 := lib.NewSrc(rt.None[string](), "d")
 //line App.kt:20:31
-	fmt.Println(_t18.Own(rt.OptBox(_t18.V().Ptr()), lib.Src_ownDefaultY(_t18), lib.Src_ownDefaultL(_t18)))
+	fmt.Println(_t16.Own(rt.OptBox(_t16.V().Ptr()), lib.Src_ownDefaultY(_t16), lib.Src_ownDefaultL(_t16)))
 //line App.kt:20:70
-	_t19 := lib.NewSrc(rt.Some(NewV("a")), NewV("b"))
+	_t17 := lib.NewSrc(rt.Some(NewV("a")), NewV("b"))
 //line App.kt:20:62
-	fmt.Println(_t19.Own(rt.None[V](), lib.Src_ownDefaultY(_t19), lib.Src_ownDefaultL(_t19)))
+	fmt.Println(_t17.Own(rt.None[V](), lib.Src_ownDefaultY(_t17), lib.Src_ownDefaultL(_t17)))
 //line App.kt:20:110
-	_t20 := lib.NewSrc(rt.Some(EA), EB)
+	_t18 := lib.NewSrc(rt.Some(EA), EB)
 //line App.kt:20:102
-	fmt.Println(lib.Src_ext(_t20, rt.OptBox(_t20.V().Ptr()), "<"+rt.Str(_t20.V().Ptr())+">"))
+	fmt.Println(lib.Src_ext(_t18, rt.OptBox(_t18.V().Ptr()), "<"+rt.Str(_t18.V().Ptr())+">"))
 //line App.kt:20:140
-	_t21 := NewSub(rt.Ptr(4))
+	_t19 := NewSub(rt.Ptr(4))
 //line App.kt:20:132
-	fmt.Println(_t21.Own(rt.OptBox(_t21.V().Ptr()), lib.Src_ownDefaultY[int](_t21), lib.Src_ownDefaultL[int](_t21)))
+	fmt.Println(_t19.Own(rt.OptBox(_t19.V().Ptr()), lib.Src_ownDefaultY[int](_t19), lib.Src_ownDefaultL[int](_t19)))
 //line App.kt:20:163
-	_t22 := NewSub(nil)
+	_t20 := NewSub(nil)
 //line App.kt:20:155
-	fmt.Println(lib.Src_ext[int](_t22, rt.OptBox(_t22.V().Ptr()), "<"+rt.StrInt(_t22.V().Ptr())+">"))
+	fmt.Println(lib.Src_ext[int](_t20, rt.OptBox(_t20.V().Ptr()), "<"+rt.StrInt(_t20.V().Ptr())+">"))
 //line App.kt:20:189
-	_t23 := NewSubG(rt.None[*C](), NewC(3))
+	_t21 := NewSubG(rt.None[*C](), NewC(3))
 //line App.kt:20:181
-	fmt.Println(_t23.Own(rt.OptNil(_t23.V().Value()), lib.Src_ownDefaultY[*C](_t23), lib.Src_ownDefaultL[*C](_t23)))
+	fmt.Println(_t21.Own(rt.OptNil(_t21.V().Value()), lib.Src_ownDefaultY[*C](_t21), lib.Src_ownDefaultL[*C](_t21)))
 	fmt.Println(lib.Fn(rt.Some[int](1), rt.Some[int](1), false, lib.NewQ[int](rt.Some[int](1), rt.Some[int](1), "1", false)))
 //line App.kt:21:21
 	fmt.Println(lib.Fn(rt.Some[string]("a"), rt.None[string](), true, lib.NewQ[string](rt.Some[string]("a"), rt.None[string](), "null", true)))
 //line App.kt:21:56
-	_t24 := NewC(1)
+	_t22 := NewC(1)
 //line App.kt:21:45
-	fmt.Println(lib.Fn(rt.OptNil(_t24), rt.OptNil(_t24), _t24 == nil, lib.NewQ[*C](rt.OptNil(_t24), rt.OptNil(_t24), _t24.String(), _t24 == nil)))
+	fmt.Println(lib.Fn(rt.OptNil(_t22), rt.OptNil(_t22), _t22 == nil, lib.NewQ[*C](rt.OptNil(_t22), rt.OptNil(_t22), _t22.String(), _t22 == nil)))
 //line App.kt:21:64
 	fmt.Println(lib.Fn(rt.None[*int](), rt.None[*int](), true, lib.NewQ[*int](rt.None[*int](), rt.None[*int](), "null", true)))
 //line App.kt:21:89

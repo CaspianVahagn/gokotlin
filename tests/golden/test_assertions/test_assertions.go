@@ -213,22 +213,18 @@ func main() {
 //line test_assertions.kt:39:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:39:23
-		_t1 := []int{1, 2}
-//line test_assertions.kt:39:23
-		_t2 := []int{1, 2}
-//line test_assertions.kt:39:23
 		{
 //line test_assertions.kt:39:23
 			e_1 := []int{}
 //line test_assertions.kt:39:23
-			for _, x := range _t1 {
+			for _, x := range []int{1, 2} {
 //line test_assertions.kt:39:23
 				e_1 = append(e_1, x)
 			}
 //line test_assertions.kt:39:23
 			a := []int{}
 //line test_assertions.kt:39:23
-			for _, x_1 := range _t2 {
+			for _, x_1 := range []int{1, 2} {
 //line test_assertions.kt:39:23
 				a = append(a, x_1)
 			}
@@ -242,22 +238,18 @@ func main() {
 //line test_assertions.kt:40:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:40:23
-		_t1 := []int{1, 2}
-//line test_assertions.kt:40:23
-		_t2 := []int{1, 3}
-//line test_assertions.kt:40:23
 		{
 //line test_assertions.kt:40:23
 			e_2 := []int{}
 //line test_assertions.kt:40:23
-			for _, x := range _t1 {
+			for _, x := range []int{1, 2} {
 //line test_assertions.kt:40:23
 				e_2 = append(e_2, x)
 			}
 //line test_assertions.kt:40:23
 			a := []int{}
 //line test_assertions.kt:40:23
-			for _, x_2 := range _t2 {
+			for _, x_2 := range []int{1, 3} {
 //line test_assertions.kt:40:23
 				a = append(a, x_2)
 			}
@@ -488,6 +480,7 @@ func main() {
 			}
 		}
 	}))
+	// an AssertionError is an Error: catch (e: Exception) does not swallow it
 //line test_assertions.kt:52:5
 	defer func() {
 //line test_assertions.kt:52:5

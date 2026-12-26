@@ -9,6 +9,9 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-503: arrays have the reading functions of a list (`intArrayOf(3, 1).map { }`, `sorted`, `sortedArray`, `sliceArray`, `+`, `flatten`); `roundToInt`, `mod`, `floorDiv`, `absoluteValue`, `sign`, `log2`, `cbrt`, the bit counts; `kotlin.random.Random` (also seeded), `random()`, `shuffled()`, `shuffle()`; ranges of `Double`, `Float`, `String` and `Comparable` (`x in 1.0..2.0`, `coerceIn(range)`). A seeded `Random` gives other numbers than Kotlin/JVM.
 - P-500 (rest): the character functions of `String` (`map`, `filter`, `getOrNull`, `firstOrNull`, `indexOfFirst`, `takeWhile`, `partition`, `zip`, `groupBy`, ...).
 - P-531: `equals` as a call on numbers, `Char` and `String`.
+- **Breaking** P-506 ([ADR-0060](docs/adr/0060-ordered-map-and-arraydeque-types.md)): `LinkedHashMap` / `linkedMapOf` and `LinkedHashSet` / `linkedSetOf` keep insertion order, with live `keys` / `values` / `entries`, any key, and JSON in that order. They are types of their own: `val m: MutableMap<K, V> = LinkedHashMap()` is an error that names the copy; write `mutableMapOf()`, or declare a `LinkedHashMap`.
+- P-506: `encoding/json` writes a map or set whose keys are compared by `equals` (`Map<Double, V>`) or returns an error (was `{}` without a message).
+- P-587: a value of a type parameter `S : T` held as an `S?` goes where a `T` or `T?` is expected: `xs += b`, `m[k] = b`, `return b` (was Go that does not compile).
 - P-580: an anonymous object may be the inferred element of an inlined call: `List(2) { i -> object : P { .. } }`, `xs.map { object { val sq = it * it } }.sumOf { it.sq }` (was a message about compiler internals).
 - P-581: an anonymous object as a default argument may read the parameters and `this` of its declaration, also for a call from another package (was a diagnostic).
 - P-584: a class delegates a Go interface with `by`: `class Twice(val r: Reader) : Reader by r` (was an error about `@GoName`). So does one that delegates a Kotlin interface with `@GoName` on a member.
@@ -42,6 +45,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-492: an override with a `vararg` of a member of a generic supertype compiles (was reported as covariant), and `I by b` passes on a `vararg`.
 - P-509: a `fun interface` whose method has a `vararg` can be made from a lambda, a function reference or a function value (was Go that does not compile).
 - P-496: these compile and give the result of Kotlin (each was Go that does not compile or a message with compiler internals): the order of `Boolean` (`a < b`, `sorted()`, `max()`, `sortedBy { it.flag }`, `compareBy { }`), an operand of type `Nothing` (`runCatching { error("x") }.recover { 7 }`, `store(key(), error("x"))`), `withIndex()` of a sequence as a value, a lambda with a destructured parameter that is not inlined (`seq.map { (i, x) -> }`, `val f: (Pair<Int, Int>) -> Int = { (a, b) -> a + b }`), and `null` alone as an element (`listOf(null, null)`, `1 to null`, `mapOf("a" to null)`).
+- P-543: fewer temporaries in the Go. The compiler looks into the functions of the program to see whether a call can change an operand beside it, `defer { cancel() }` is `defer cancel()`, `m.values.size` copies nothing, map lambdas read the loop's key and value, a type switch and an elvis test a field in place, and private inline members leave no function behind.
+- P-542: constants and literals look as in Kotlin: names of `Double` and `Float` constants (`v < SPEED * SPEED`, with Kotlin's bits), `0xD8A25E` in a function body, `for it := 0; it < STEPS; it++`, constants in the struct literal of a constructor and no `Id: 0`. `30.m` of a small `val Number.m` is `NewMeters(30.0)`. A `Double` constant that is no exact binary number has a type in Go: `const TENTH float64 = 0.1` (was untyped).
+- P-546: a Go struct in a local that is only read is a value: `begin := time.Now()` (was `rt.Ptr(time.Now())`).
+- P-547: comments between the statements of a function body stand in the generated Go.
 
 ### Fixed
 
@@ -52,6 +59,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-551: a default argument that needs a type parameter (`class Y<B>(val xs: List<B>, val z: P<B> = Z(xs))`) compiles (was Go that does not compile). An override or an inherited member takes the default of the declaration that has it (Q581, was a diagnostic).
 - P-571: `println` of a defined Go float prints `2.0`, as a template does (was `2`). `StringBuilder.append` of an enum, a `Short`, a `Byte`, an unsigned number, an exception, a map entry or a Go value compiles (was Go that does not compile).
 - P-550: an anonymous object compiles that sets a property from a captured parameter (`object { val y = x }`), that only assigns a captured `var`, or that an inline function makes from its argument (each was Go that does not compile); the object of an inline function whose every call was inlined leaves no Go type behind.
+- **Was silently wrong** P-586: `xs[xs.size - 1] = f()`, where the lambda `f` appends to the local list `xs`, stored at the end of the grown list. A `MutableList` that an object expression captures compiles in every function.
+- **Was silently wrong** P-586: `n + o.next()`, where `next` of an object expression writes the `var` `n` of the function around it, reads `n` before the call, as Kotlin does (also through a list, a parameter, a delegate, in a template, in a member of the object that only reads `n`). An object that only assigns such a `var` changes it (was `undefined: n` in the Go, or a write to the receiver when the names were equal).
 - P-505: `use { emit(x) }`, or a `catch` that throws on what it caught, around an `emit` of a `flow` that `take` or `first` stops: the program ended with `RuntimeException: &{0}`.
 - P-510: the `T?` of a library's class that uses it as `List<T?>` only in a body was Go that does not compile in the program (the library's header did not say so); an anonymous object that uses a type parameter of the function or class around it is a diagnostic (was Go that does not compile, P-550).
 - P-521 (was silently wrong): `f(*arr)` of an array that something else can write while `f` runs gives `f` a copy, as Kotlin does.
@@ -621,7 +630,7 @@ Last alpha before the beta. Beta means few bugs and a stable syntax; "stable gen
 | Question | What | Decided | Documented |
 |---|---|---|---|
 | Q162 | `===` of two reads of one Go `error` is reported (each read wraps the error) | owner 2026-12-03 (P-47) | `docs/dialect.md`, ADR-0009 |
-| Q197, Q370 | `Map` / `Set` / `LinkedHashMap` are plain Go maps: no insertion order, iteration order unspecified (D14) | owner 2026-12-02 | `docs/dialect.md` |
+| Q197, Q370 | `Map` / `Set` are plain Go maps: no insertion order, iteration order unspecified (D14). `LinkedHashMap` / `LinkedHashSet` keep it since P-506 (ADR-0060) | owner 2026-12-02, 2026-12-25 | `docs/dialect.md` |
 | P-499 | `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `removeIf`, `replaceAll` of collections: members of `java.util`, outside the dialect; the message names `getOrPut`, `removeAll { }` or an assignment | owner 2026-12-25 | `not-supported.md` (with P-499) |
 | Q191 | `init` blocks of an enum run at program start (Go `func init()`), not on first use | owner 2026-12-03 (P-21) | `docs/dialect.md` |
 | Q213 | `UInt` is the 64-bit Go `uint` and wraps at 2^64 | owner 2026-12-08 | `docs/dialect.md` |

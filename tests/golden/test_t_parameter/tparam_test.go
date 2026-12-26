@@ -65,7 +65,7 @@ type TimerTest struct {
 //line tparam_test.kt:42:1
 func NewTimerTest() *TimerTest {
 //line tparam_test.kt:42:1
-	return &TimerTest{ticks: 0}
+	return &TimerTest{}
 }
 
 //line tparam_test.kt:46:5

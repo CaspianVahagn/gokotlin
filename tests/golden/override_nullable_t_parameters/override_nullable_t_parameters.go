@@ -141,40 +141,34 @@ func (i *I) A(x rt.Opt[int]) string {
 	_t7 := AnyOf(x.Any())
 //line override_nullable_t_parameters.kt:10:273
 	_t8 := Gen(x, 9)
-//line override_nullable_t_parameters.kt:10:286
-	_t9 := Ident[int](x).Ptr()
 //line override_nullable_t_parameters.kt:10:300
-	_t10 := rt.StrInt(x.Ptr())
+	_t9 := rt.StrInt(x.Ptr())
 //line override_nullable_t_parameters.kt:10:316
-	_t11 := rt.HashPtr(x.Ptr(), rt.HashInt)
-//line override_nullable_t_parameters.kt:10:330
-	_t12 := x.Ptr()
-//line override_nullable_t_parameters.kt:10:343
-	_t13 := !x.IsNull()
+	_t10 := rt.HashPtr(x.Ptr(), rt.HashInt)
 //line override_nullable_t_parameters.kt:10:358
-	var _t14 *int64
+	var _t11 *int64
 //line override_nullable_t_parameters.kt:10:358
 	if !x.IsNull() {
 //line override_nullable_t_parameters.kt:10:358
-		_t14 = rt.Ptr(int64(x.Value()))
+		_t11 = rt.Ptr(int64(x.Value()))
 	}
 //line override_nullable_t_parameters.kt:10:373
-	var _t15 *int
+	var _t12 *int
 //line override_nullable_t_parameters.kt:10:373
 	if !x.IsNull() {
 //line override_nullable_t_parameters.kt:10:373
-		_t16 := x.Value()
+		_t13 := x.Value()
 //line override_nullable_t_parameters.kt:10:373
-		if _t16 > 2 {
+		if _t13 > 2 {
 //line override_nullable_t_parameters.kt:10:373
-			_t15 = rt.Ptr(_t16)
+			_t12 = rt.Ptr(_t13)
 		} else {
 //line override_nullable_t_parameters.kt:10:373
-			_t15 = nil
+			_t12 = nil
 		}
 	}
 //line override_nullable_t_parameters.kt:10:205
-	return strconv.Itoa(_t2) + " " + rt.StrInt(_t3) + " " + rt.ToString(_t4) + " " + rt.StrInt(s) + " " + rt.StrInt(_t5) + " " + strconv.Itoa(acc) + " " + strconv.Itoa(_t6) + " " + _t7 + " " + strconv.Itoa(_t8) + " " + rt.StrInt(_t9) + " " + _t10 + " " + strconv.Itoa(_t11) + " " + rt.StrInt(_t12) + " " + strconv.FormatBool(_t13) + " " + rt.StrLong(_t14) + " " + rt.StrInt(_t15)
+	return strconv.Itoa(_t2) + " " + rt.StrInt(_t3) + " " + rt.ToString(_t4) + " " + rt.StrInt(s) + " " + rt.StrInt(_t5) + " " + strconv.Itoa(acc) + " " + strconv.Itoa(_t6) + " " + _t7 + " " + strconv.Itoa(_t8) + " " + rt.StrInt(Ident[int](x).Ptr()) + " " + _t9 + " " + strconv.Itoa(_t10) + " " + rt.StrInt(x.Ptr()) + " " + strconv.FormatBool(!x.IsNull()) + " " + rt.StrLong(_t11) + " " + rt.StrInt(_t12)
 }
 
 //line override_nullable_t_parameters.kt:11:14
@@ -413,21 +407,15 @@ func NewL() *L {
 
 //line override_nullable_t_parameters.kt:21:33
 func (l *L) A(x rt.Opt[int64]) string {
-//line override_nullable_t_parameters.kt:21:62
-	_t1 := rt.EqVal(x.Ptr(), 3)
-//line override_nullable_t_parameters.kt:21:73
-	_t2 := !x.IsNull() && x.Value() > int64(2)
-//line override_nullable_t_parameters.kt:21:95
-	_t3 := rt.EqVal(x.Ptr(), 3)
 //line override_nullable_t_parameters.kt:21:109
-	var _t4 *int64
+	var _t1 *int64
 //line override_nullable_t_parameters.kt:21:109
 	if !x.IsNull() {
 //line override_nullable_t_parameters.kt:21:109
-		_t4 = rt.Ptr(x.Value() + 1)
+		_t1 = rt.Ptr(x.Value() + 1)
 	}
 //line override_nullable_t_parameters.kt:21:125
-	return strconv.FormatBool(_t1) + " " + strconv.FormatBool(_t2) + " " + strconv.FormatBool(_t3) + " " + strconv.FormatBool(rt.EqVal(_t4, 4))
+	return strconv.FormatBool(rt.EqVal(x.Ptr(), 3)) + " " + strconv.FormatBool(!x.IsNull() && x.Value() > int64(2)) + " " + strconv.FormatBool(rt.EqVal(x.Ptr(), 3)) + " " + strconv.FormatBool(rt.EqVal(_t1, 4))
 }
 
 //line override_nullable_t_parameters.kt:21:136

@@ -84,7 +84,7 @@ type WordIt struct {
 //line iterable_values.kt:23:13
 func NewWordIt(words []string) *WordIt {
 //line iterable_values.kt:23:13
-	return &WordIt{words: words, at: 0}
+	return &WordIt{words: words}
 }
 
 //line iterable_values.kt:25:14

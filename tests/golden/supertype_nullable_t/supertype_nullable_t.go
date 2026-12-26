@@ -75,14 +75,12 @@ func NewZ[A any](xs []A) *Z[A] {
 //line supertype_nullable_t.kt:6:48
 func (z *Z[A]) Next() A {
 //line supertype_nullable_t.kt:6:68
-	_t1 := z.Xs
-//line supertype_nullable_t.kt:6:68
-	if len(_t1) == 0 {
+	if len(z.Xs) == 0 {
 //line supertype_nullable_t.kt:6:68
 		return rt.Zero[A]()
 	}
 //line supertype_nullable_t.kt:6:68
-	return _t1[0]
+	return z.Xs[0]
 }
 
 //line supertype_nullable_t.kt:6:1
@@ -838,7 +836,7 @@ type Its[A any] struct {
 //line supertype_nullable_t.kt:28:13
 func NewIts[A any](xs []A) *Its[A] {
 //line supertype_nullable_t.kt:28:13
-	return &Its[A]{Xs: xs, I: 0}
+	return &Its[A]{Xs: xs}
 }
 
 //line supertype_nullable_t.kt:28:68
@@ -849,16 +847,14 @@ func (i *Its[A]) HasNext() bool {
 
 //line supertype_nullable_t.kt:28:107
 func (i *Its[A]) Next() A {
-//line supertype_nullable_t.kt:28:127
-	_t1 := i.Xs
 //line supertype_nullable_t.kt:28:137
-	_t2 := i.I
+	_t1 := i.I
 //line supertype_nullable_t.kt:28:137
-	i.I = _t2 + 1
+	i.I = _t1 + 1
 //line supertype_nullable_t.kt:28:127
-	if _t2 >= 0 && _t2 < len(_t1) {
+	if _t1 >= 0 && _t1 < len(i.Xs) {
 //line supertype_nullable_t.kt:28:127
-		return _t1[_t2]
+		return i.Xs[_t1]
 	}
 //line supertype_nullable_t.kt:28:127
 	return rt.Zero[A]()

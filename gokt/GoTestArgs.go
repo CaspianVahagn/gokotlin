@@ -128,6 +128,8 @@ var GO_TEST_BINARY_FLAGS = map[string]struct{}{
 // The package patterns that `go test` reads in [args] (the arguments after `gokt test --`), in their order.
 func GoTestPackages(args []string) []string {
 	packages := []string{}
+	// go test's packageNames != nil: a package list was seen and ended, or an unknown flag came
+//line ../../../src/main/kotlin/GoTestArgs.kt:40:5
 	listClosed := false
 	inList := false
 	afterUnknownWithoutValue := false
@@ -184,6 +186,8 @@ func GoTestPackages(args []string) []string {
 			}
 //line ../../../src/main/kotlin/GoTestArgs.kt:55:17
 			if known != nil && rt.HasKey(GO_TEST_VALUE_FLAGS, *known) {
+				// the next argument is the value, whatever it looks like
+//line ../../../src/main/kotlin/GoTestArgs.kt:56:21
 				if !inline {
 //line ../../../src/main/kotlin/GoTestArgs.kt:56:30
 					i++
@@ -206,10 +210,13 @@ func GoTestPackages(args []string) []string {
 			continue
 		}
 		if listClosed && !inList {
+			// the value of the unknown flag before it
+//line ../../../src/main/kotlin/GoTestArgs.kt:68:17
 			if wasAfterUnknown {
 //line ../../../src/main/kotlin/GoTestArgs.kt:68:34
 				continue
 			}
+			// an argument of the test binary, and so is everything after it
 //line ../../../src/main/kotlin/GoTestArgs.kt:69:13
 			break
 		}

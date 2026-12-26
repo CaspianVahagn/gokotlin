@@ -42,6 +42,8 @@ func main() {
 	fmt.Println(strutil.CharAt(s, 3) == 'l')
 	fmt.Println(int(strutil.CharAt(s, 0)))
 	fmt.Println(int(strutil.CharAt(s, 1)))
+	// a continuation byte is U+FFFD
+//line string_index_char.kt:18:5
 	fmt.Println(int(strutil.CharAt(s, 2)))
 	fmt.Println(string(String_getFirstChar(s)))
 	fmt.Println(Kind("abc"))

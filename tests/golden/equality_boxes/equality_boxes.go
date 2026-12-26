@@ -280,7 +280,7 @@ func main() {
 	fmt.Println(rt.EqualsRef(NewD(nil, rt.Ptr[float32](0.0)), NewD(nil, rt.Ptr(float32(math.Copysign(0, -1))))))
 	fmt.Println(rt.EqualsRef(NewD(nil, nil), NewD(nil, nil)))
 	fmt.Println(rt.EqualsRef(NewD(rt.Ptr(1.5), nil), NewD(nil, nil)))
-//line equality_boxes.kt:62:5
+	// two Double? in the program stay IEEE
 	fmt.Println(strconv.FormatBool(doubles(rt.Ptr(nan), rt.Ptr(nan))) + " " + strconv.FormatBool(doubles(rt.Ptr(0.0), rt.Ptr(-zero))))
 //line equality_boxes.kt:64:5
 	fmt.Println(NewOx(1).Get() + 1)

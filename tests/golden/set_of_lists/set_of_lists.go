@@ -116,9 +116,7 @@ func main() {
 //line set_of_lists.kt:41:24
 	for key, value := range groups.All() {
 //line set_of_lists.kt:41:24
-		_t1 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
-//line set_of_lists.kt:41:24
-		if len(_t1.Value) > 1 {
+		if len(value) > 1 {
 //line set_of_lists.kt:41:24
 			result_5.Put(key, value)
 		}
@@ -128,9 +126,7 @@ func main() {
 //line set_of_lists.kt:41:53
 	for key, value := range result_5.All() {
 //line set_of_lists.kt:41:53
-		_t2 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
-//line set_of_lists.kt:41:53
-		sizes.Put(key, len(_t2.Value))
+		sizes.Put(key, len(value))
 	}
 //line set_of_lists.kt:42:5
 	fmt.Println(rt.ToString(sizes))

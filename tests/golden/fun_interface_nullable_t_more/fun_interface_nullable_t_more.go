@@ -283,7 +283,7 @@ type Cnt struct {
 //line fun_interface_nullable_t_more.kt:15:1
 func NewCnt() *Cnt {
 //line fun_interface_nullable_t_more.kt:15:1
-	c := &Cnt{N: 0}
+	c := &Cnt{}
 //line fun_interface_nullable_t_more.kt:15:80
 	c.S = srcFunc[int](func(f func() *int) func() rt.Opt[int] {
 //line fun_interface_nullable_t_more.kt:15:102

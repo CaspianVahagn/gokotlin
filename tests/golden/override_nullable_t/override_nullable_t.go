@@ -23,7 +23,7 @@ type Ints struct {
 //line override_nullable_t.kt:3:11
 func NewInts(n int) *Ints {
 //line override_nullable_t.kt:3:11
-	return &Ints{N: n, I: 0}
+	return &Ints{N: n}
 }
 
 //line override_nullable_t.kt:3:60

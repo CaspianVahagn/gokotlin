@@ -73,7 +73,7 @@ func main() {
 //line notnull_slice_no_box.kt:25:1
 	defer rt.Uncaught()
 	fmt.Println(Total([]int8{1, 2, 3}))
-//line notnull_slice_no_box.kt:28:5
+	// a ByteArray? that is empty is no null
 	fmt.Println(Total(make([]int8, 0)))
 	fmt.Println(FirstOf([]string{"a", "b"}))
 	fmt.Println(Count(map[string]int{"k": 4}, "k"))

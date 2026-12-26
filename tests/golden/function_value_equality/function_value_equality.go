@@ -88,7 +88,6 @@ func NewEvents() *Events {
 //line function_value_equality.kt:8:1
 	e := &Events{}
 	e.listeners = &[]func(int){}
-	e.Seen = 0
 //line function_value_equality.kt:8:1
 	return e
 }
@@ -101,13 +100,11 @@ func (e *Events) Add(listener func(int)) {
 //line function_value_equality.kt:16:5
 func (e *Events) Remove(listener func(int)) bool {
 //line function_value_equality.kt:16:62
-	_t1 := e.listeners
-//line function_value_equality.kt:16:62
-	index := rt.ListIndexOf(*_t1, listener)
+	index := rt.ListIndexOf(*e.listeners, listener)
 //line function_value_equality.kt:16:62
 	if index >= 0 {
 //line function_value_equality.kt:16:62
-		*_t1 = slices.Delete(*_t1, index, index+1)
+		*e.listeners = slices.Delete(*e.listeners, index, index+1)
 	}
 //line function_value_equality.kt:16:78
 	return index >= 0
@@ -205,6 +202,7 @@ func main() {
 //line function_value_equality.kt:56:5
 	fmt.Println(index_2 >= 0)
 	fmt.Println(m[0](1))
+	// two closures of one lambda with other captures
 //line function_value_equality.kt:60:5
 	one := Adder(1)
 	two := Adder(2)

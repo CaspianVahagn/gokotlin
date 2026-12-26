@@ -1,0 +1,11 @@
+{"name":"n","limits":{"z":1,"a":2},"tags":["y","b"],"opt":null}
+q {z=1, a=5, m=3, b=1} [y, b, x] {k=1}
+{"3":{"x\u003c":[1.5]},"1":{}}
+{"b":null,"a":1}
+{}
+[]
+null
+json: error calling MarshalJSON for type *rt.HashMap[float64,int]: json: a map key of type float64 has no JSON name
+json: cannot unmarshal [1] into a LinkedHashMap: an object is needed
+json: cannot unmarshal string into Go value of type int
+1

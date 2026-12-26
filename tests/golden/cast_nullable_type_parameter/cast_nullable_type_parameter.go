@@ -269,18 +269,16 @@ func (q *QS[T_]) F() T_ {
 //line cast_nullable_type_parameter.kt:13:69
 func (q *QS[T_]) G() []T_ {
 //line cast_nullable_type_parameter.kt:13:89
-	_t1 := q.D
+	_t1 := rt.AsOrNilCast[T_](q.X, "T")
 //line cast_nullable_type_parameter.kt:13:89
-	_t2 := rt.AsOrNilCast[T_](q.X, "T")
+	result := make([]T_, 0, len(q.D)+1)
 //line cast_nullable_type_parameter.kt:13:89
-	result := make([]T_, 0, len(_t1)+1)
-//line cast_nullable_type_parameter.kt:13:89
-	for _, x := range _t1 {
+	for _, x := range q.D {
 //line cast_nullable_type_parameter.kt:13:89
 		result = append(result, x)
 	}
 //line cast_nullable_type_parameter.kt:13:89
-	result = append(result, _t2)
+	result = append(result, _t1)
 //line cast_nullable_type_parameter.kt:13:102
 	return result
 }

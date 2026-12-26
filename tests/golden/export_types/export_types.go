@@ -197,7 +197,7 @@ type registry struct {
 //line export_types.kt:41:1
 func newRegistry() *registry {
 //line export_types.kt:41:1
-	return &registry{Hits: 0}
+	return &registry{}
 }
 
 //line export_types.kt:43:5

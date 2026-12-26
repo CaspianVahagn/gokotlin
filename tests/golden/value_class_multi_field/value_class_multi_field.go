@@ -312,27 +312,25 @@ func NewChain(v int, next *Chain) Chain {
 
 //line value_class_multi_field.kt:46:5
 func (c Chain) Sum() int {
-//line value_class_multi_field.kt:46:27
-	_t1 := c.Next
 //line value_class_multi_field.kt:46:33
-	var _t2 *int
+	var _t1 *int
 //line value_class_multi_field.kt:46:33
-	if _t1 != nil {
+	if c.Next != nil {
 //line value_class_multi_field.kt:46:33
-		_t2 = rt.Ptr((*_t1).Sum())
+		_t1 = rt.Ptr((*c.Next).Sum())
 	}
 //line value_class_multi_field.kt:46:27
-	var _t3 int
+	var _t2 int
 //line value_class_multi_field.kt:46:27
-	if _t2 == nil {
+	if _t1 == nil {
 //line value_class_multi_field.kt:46:42
-		_t3 = 0
+		_t2 = 0
 	} else {
 //line value_class_multi_field.kt:46:27
-		_t3 = *_t2
+		_t2 = *_t1
 	}
 //line value_class_multi_field.kt:46:44
-	return c.V + _t3
+	return c.V + _t2
 }
 
 //line value_class_multi_field.kt:45:1
@@ -494,6 +492,7 @@ func main() {
 	fmt.Println(a.String())
 	fmt.Println("seg " + a.String() + " has " + strconv.Itoa(a.Len()))
 	fmt.Println(a.HashCode() == b.HashCode())
+	// collections hold the values
 //line value_class_multi_field.kt:88:5
 	list := []Segment{a, NewSegment(5, 8, 1)}
 	fmt.Println(Total(list))
@@ -534,6 +533,7 @@ func main() {
 	}
 //line value_class_multi_field.kt:100:5
 	fmt.Println(rt.ToString(result))
+	// map keys and set elements: a Go key when Go's `==` is `equals`, else hashed
 //line value_class_multi_field.kt:103:5
 	bySeg := map[Segment]string{a: "a", NewSegment(2, 3, 0): "b"}
 	fmt.Println(rt.StrString(rt.Lookup(bySeg, NewSegment(1, 4, 0))))
@@ -541,6 +541,7 @@ func main() {
 	byPoint := rt.HashMapOf[Point, string](rt.Entry[Point, string]{Key: NewPoint(0.0, 1.0), Value: "p"})
 	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(0.0, 1.0))))
 	fmt.Println(rt.StrString(byPoint.Lookup(NewPoint(math.Copysign(0, -1), 1.0))))
+	// Double fields: equals, not IEEE
 //line value_class_multi_field.kt:111:5
 	zero := 0.0
 	nan := zero / zero
@@ -559,16 +560,14 @@ func main() {
 //line value_class_multi_field.kt:126:5
 	chain := NewChain(1, rt.Ptr(NewChain(2, rt.Ptr(NewChain(3, nil)))))
 	fmt.Println(chain.Sum())
-	_t3 := chain.Next
+	var _t3 *int
 //line value_class_multi_field.kt:128:25
-	var _t4 *int
+	if chain.Next != nil {
 //line value_class_multi_field.kt:128:25
-	if _t3 != nil {
-//line value_class_multi_field.kt:128:25
-		_t4 = rt.Ptr((*_t3).V)
+		_t3 = rt.Ptr((*chain.Next).V)
 	}
 //line value_class_multi_field.kt:128:5
-	fmt.Println(rt.StrInt(_t4))
+	fmt.Println(rt.StrInt(_t3))
 	fmt.Println(chain.Equals(NewChain(1, rt.Ptr(NewChain(2, rt.Ptr(NewChain(3, nil)))))))
 //line value_class_multi_field.kt:131:5
 	fmt.Println(NewLoose(1, "x").Equals(NewLoose(1, "y")))
@@ -576,27 +575,29 @@ func main() {
 //line value_class_multi_field.kt:134:5
 	fmt.Println(NewSecret(7, "lucky").Check(7))
 	fmt.Println(NewSecret(7, "lucky").Hint)
+	// the interfaces it implements
 //line value_class_multi_field.kt:138:5
 	l := NewLabel("ab", 3)
 	fmt.Println(SizeOf(l))
 	var n Named = l
 	fmt.Println(n.Name())
 	fmt.Println(l.Name())
+	// init + require
 //line value_class_multi_field.kt:145:5
 	fmt.Println(NewRange(1, 3).Size())
 	func() {
 //line value_class_multi_field.kt:146:5
 		defer func() {
 //line value_class_multi_field.kt:146:5
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line value_class_multi_field.kt:146:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.IllegalArgumentException:
 //line value_class_multi_field.kt:149:9
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line value_class_multi_field.kt:146:5
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line value_class_multi_field.kt:146:5
@@ -604,72 +605,74 @@ func main() {
 		NewRange(3, 1)
 //line value_class_multi_field.kt:146:5
 	}()
+	// is / as from Any
 //line value_class_multi_field.kt:153:5
 	var any_ any = a
 	fmt.Println(rt.Is[Segment](any_))
 	fmt.Println(rt.Is[Range](any_))
-	_t6 := rt.AsOpt[Range](any_)
+	_t5 := rt.AsOpt[Range](any_)
 //line value_class_multi_field.kt:156:30
-	var _t7 *int
+	var _t6 *int
 //line value_class_multi_field.kt:156:30
-	if !_t6.IsNull() {
+	if !_t5.IsNull() {
 //line value_class_multi_field.kt:156:30
-		_t7 = rt.Ptr(_t6.Value().Size())
+		_t6 = rt.Ptr(_t5.Value().Size())
 	}
 //line value_class_multi_field.kt:156:5
-	fmt.Println(rt.StrInt(_t7))
-	_t8 := rt.AsOpt[Segment](any_)
+	fmt.Println(rt.StrInt(_t6))
+	_t7 := rt.AsOpt[Segment](any_)
 //line value_class_multi_field.kt:157:32
-	var _t9 *int
+	var _t8 *int
 //line value_class_multi_field.kt:157:32
-	if !_t8.IsNull() {
+	if !_t7.IsNull() {
 //line value_class_multi_field.kt:157:32
-		_t9 = rt.Ptr(_t8.Value().Stop)
+		_t8 = rt.Ptr(_t7.Value().Stop)
 	}
 //line value_class_multi_field.kt:157:5
-	fmt.Println(rt.StrInt(_t9))
+	fmt.Println(rt.StrInt(_t8))
 	back := rt.As[Segment](any_, "Segment")
 	fmt.Println(back.Stop)
 	fmt.Println(any_.(Segment).String())
 	var anyEq any = NewSegment(1, 4, 0)
 	fmt.Println(rt.Equals(any_, anyEq))
+	// Segment? is the box *Segment
 //line value_class_multi_field.kt:165:5
 	hit, ok_1 := Find(list, 5)
 	miss, ok_2 := Find(list, 42)
-	var _t10 *int
+	var _t9 *int
 //line value_class_multi_field.kt:167:18
 	if ok_1 {
 //line value_class_multi_field.kt:167:18
-		_t10 = rt.Ptr(hit.Len())
+		_t9 = rt.Ptr(hit.Len())
 	}
 //line value_class_multi_field.kt:167:5
-	fmt.Println(rt.StrInt(_t10))
-	var _t11 *int
+	fmt.Println(rt.StrInt(_t9))
+	var _t10 *int
 //line value_class_multi_field.kt:168:19
 	if ok_2 {
 //line value_class_multi_field.kt:168:19
-		_t11 = rt.Ptr(miss.Len())
+		_t10 = rt.Ptr(miss.Len())
 	}
 //line value_class_multi_field.kt:168:5
-	fmt.Println(rt.StrInt(_t11))
-	var _t12 *int
+	fmt.Println(rt.StrInt(_t10))
+	var _t11 *int
 //line value_class_multi_field.kt:169:19
 	if ok_2 {
 //line value_class_multi_field.kt:169:19
-		_t12 = rt.Ptr(miss.Len())
+		_t11 = rt.Ptr(miss.Len())
 	}
 //line value_class_multi_field.kt:169:13
-	var _t13 int
+	var _t12 int
 //line value_class_multi_field.kt:169:13
-	if _t12 == nil {
+	if _t11 == nil {
 //line value_class_multi_field.kt:169:28
-		_t13 = -1
+		_t12 = -1
 	} else {
 //line value_class_multi_field.kt:169:13
-		_t13 = *_t12
+		_t12 = *_t11
 	}
 //line value_class_multi_field.kt:169:5
-	fmt.Println(_t13)
+	fmt.Println(_t12)
 	if ok_1 {
 //line value_class_multi_field.kt:170:22
 		fmt.Println(hit.Padding)

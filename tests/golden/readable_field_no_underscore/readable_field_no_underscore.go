@@ -164,7 +164,7 @@ type Counter struct {
 //line readable_field_no_underscore.kt:25:1
 func NewCounter() *Counter {
 //line readable_field_no_underscore.kt:25:1
-	return &Counter{count: 0, size_: 2, type_: "k"}
+	return &Counter{size_: 2, type_: "k"}
 }
 
 //line readable_field_no_underscore.kt:27:9
