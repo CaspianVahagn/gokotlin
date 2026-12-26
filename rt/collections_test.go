@@ -250,6 +250,23 @@ func TestRangeLen(t *testing.T) {
 	}
 }
 
+func TestUntil(t *testing.T) {
+	tests := []struct{ first, end, step, wantFirst, wantLast, wantLen int }{
+		{1, 5, 1, 1, 4, 4}, {5, 5, 1, 5, 4, 0}, {0, 10, 3, 0, 9, 4}, {7, -3, 1, 7, -4, 0}, {5, math.MinInt, 1, 1, 0, 0}, {math.MinInt, math.MinInt, 2, 1, 0, 0},
+		{math.MinInt, math.MinInt + 1, 1, math.MinInt, math.MinInt, 1}, {math.MaxInt - 2, math.MaxInt, 1, math.MaxInt - 2, math.MaxInt - 1, 2},
+	}
+	for _, tc := range tests {
+		if f, l, n := UntilFirst(tc.first, tc.end), UntilLast(tc.end), UntilLen(tc.first, tc.end, tc.step); f != tc.wantFirst || l != tc.wantLast || n != tc.wantLen {
+			t.Errorf("%d until %d step %d = %d..%d, %d elements, want %d..%d, %d", tc.first, tc.end, tc.step, f, l, n, tc.wantFirst, tc.wantLast, tc.wantLen)
+		}
+	}
+	for _, tc := range []struct{ first, end, wantFirst, wantLast rune }{{'a', 'd', 'a', 'c'}, {'a', 0, 1, 0}, {0, 1, 0, 0}} {
+		if f, l := UntilFirstChar(tc.first, tc.end), UntilLastChar(tc.end); f != tc.wantFirst || l != tc.wantLast {
+			t.Errorf("%d until %d = %d..%d, want %d..%d", tc.first, tc.end, f, l, tc.wantFirst, tc.wantLast)
+		}
+	}
+}
+
 func TestProgressionLast(t *testing.T) {
 	tests := []struct{ first, last, step, want int }{
 		{1, 10, 3, 10}, {1, 9, 3, 7}, {10, 1, -4, 2}, {0, 9, 3, 9}, {0, 8, 3, 6}, {5, 1, 2, 1}, {1, 5, -2, 5}, {3, 3, 2, 3},

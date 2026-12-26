@@ -109,9 +109,8 @@ func main() {
 //line range_first_last.kt:77:5
 	fmt.Println()
 	fmt.Println(Calls)
-	// a bound that no read needs is still evaluated
-	Bound("c", 7)
-	fmt.Println(0)
+//line range_first_last.kt:81:5
+	fmt.Println(rt.UntilFirst(0, Bound("c", 7)))
 	// a var bound is the value it had at the val
 	limit := 3
 	_t4 := limit

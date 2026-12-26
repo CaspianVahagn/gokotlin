@@ -151,10 +151,14 @@ func RangeIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64](first, last T, st
 	return &rangeIterator[T]{next: first, last: last, step: step, more: step > 0 && first <= last || step < 0 && first >= last}
 }
 
-// UntilIterator is RangeIterator of `first until end`, which has no element at end (and no end - 1 when end is the least T).
+// UntilIterator is RangeIterator of `first until end`, which has no element at end (and no end - 1 when end is the least T); for step < 0 of
+// `(first until end).reversed()`, from end - 1 down to first (P-649).
 func UntilIterator[T ~int | ~int64 | ~int32 | ~uint | ~uint64](first, end T, step int) Iterator[T] {
 	if first >= end {
 		return &rangeIterator[T]{}
+	}
+	if step < 0 {
+		return RangeIterator(end-1, first, step)
 	}
 	return RangeIterator(first, end-1, step)
 }

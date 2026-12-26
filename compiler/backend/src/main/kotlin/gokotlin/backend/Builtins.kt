@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.FqName
 
@@ -155,6 +156,15 @@ object Builtins {
     }
 
     fun isComparable(fqName: String?): Boolean = fqName in COMPARABLE
+
+    /** Types whose Go type is the one that a Go function of the standard library writes in its signature (P-644): no nullable type, no interface, no list. */
+    private val GO_FUNCTION_TYPES: Set<String> = linkedSetOf("kotlin.Boolean", "kotlin.Char", "kotlin.Double", "kotlin.Int", "kotlin.String")
+
+    /** P-644: the package and name of the Go function of the same type that the stdlib function [f] is (`sqrt`: `math`, `Sqrt`), so that `::sqrt` is that function; null for any other. */
+    fun goFunction(f: IrFunction): Pair<String, String>? {
+        if (f.typeParameters.isNotEmpty() || (f.parameters.map { it.type } + f.returnType).any { it.isMarkedNullable() || it.classFqName?.asString() !in GO_FUNCTION_TYPES }) return null
+        return intrinsic(f)?.goFunction(f.parameters.size)
+    }
 
     /**
      * The `@GoIntrinsic` mapping of [f] (S2-06). A fake override (`MutableList.size` inherited from `List`) takes the mapping of the

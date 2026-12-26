@@ -32,6 +32,29 @@ public fun progressionLast(first: Long, last: Long, step: Long): Long
 public fun progressionLast(first: Char, last: Char, step: Int): Char
 
 /**
+ * P-649: `first`, `last` and `count()` of [first] `until` [end] when [end] is a variable that may hold the smallest value of its type, for which Kotlin makes the empty range `1..0`:
+ * `rt.UntilFirst`, `rt.UntilLast`, `rt.UntilLen`. RangeValueLowering calls them; a size or a constant needs none of them.
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilFirst(\$0, \$1)")
+public fun untilFirst(first: Int, end: Int): Int
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilFirst[int64](\$0, \$1)")
+public fun untilFirst(first: Long, end: Long): Long
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilFirstChar(\$0, \$1)")
+public fun untilFirst(first: Char, end: Char): Char
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLast(\$0)")
+public fun untilLast(end: Int): Int
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLast(\$0)")
+public fun untilLast(end: Long): Long
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLastChar(\$0)")
+public fun untilLast(end: Char): Char
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLen(\$0, \$1, \$2)")
+public fun untilLen(first: Int, end: Int, step: Int): Int
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLen(\$0, \$1, \$2)")
+public fun untilLen(first: Long, end: Long, step: Long): Int
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.UntilLen(\$0, \$1, \$2)")
+public fun untilLen(first: Char, end: Char, step: Int): Int
+
+/**
  * P-497: marker, the number of elements of [source] when it is known without a walk, for the room a result reserves (`result.ensureCapacity(sizeHint(this))`): `len` of a list, a set or the map
  * behind a view, `rt.RangeCap` of a range; the `ensureCapacity` of any other source is dropped (ReturnableBlocks, ForLoopsLowering).
  */

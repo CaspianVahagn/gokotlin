@@ -9,9 +9,16 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
 - P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
+- P-661: every other callable reference is the lambda it stands for: bound extensions `v::scaled`, constructors `::V`, members of a companion `V::of`, members with type parameters, `::println`, `String::uppercase`, `xs::add`, functions of Go packages, `@Throws` functions of another package, `::limit` (were diagnostics). A comparison with one is still reported.
+
+- P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 
 ### Fixed
 
+- P-649: `x is NetError` (`!is`, `as`, `as?`, `when`) of a value of a type parameter `T` looks into a caught Go error (was silently `false`).
+- P-649: `a until b` / `a..<b` with the least value of the type in the variable `b` is the empty range `1..0` in `first`, `last`, `count()`, the collection functions and `reversed()` (was silently a range that wraps). `for (i in a until b)` is the same Go as before.
+- P-649: `(a until b).reversed()` and `(a..b).reversed()` evaluate `a` before `b` (was silently the other way round).
+- P-648: `map` of a sequence with a lambda without a value is reported (was Go that does not compile).
 - P-644: a bound reference that needs an adapter (`val f: () -> String = c::show` with a default or a `vararg` left out) was Go that does not compile.
 - P-644: a function value that Go makes anew at each use (a reference to a member with a nullable value class or a `Pair` in its signature, an adapted or property reference) in `contains`, `indexOf` or `remove` is reported (P-461); it was silently never found.
 
