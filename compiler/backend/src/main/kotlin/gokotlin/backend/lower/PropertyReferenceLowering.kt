@@ -31,7 +31,8 @@ import org.jetbrains.kotlin.name.SpecialNames
 /**
  * P-422 (Q1047): `String::length`, `Person::name`, `List<Int>::size` used as a function value, an unbound reference to a property that has a getter, is the lambda
  * `{ x -> x.length }`. The stdlib declares `KProperty1<T, V>` as `(T) -> V` (as Kotlin does), so the frontend accepts it where a function is expected, and the lambda is
- * what the backend knows how to print (a getter of the standard library is an intrinsic call, a getter of the program a field read). A bound reference (`p::name`), a
+ * what the backend knows how to print (a getter of the standard library is an intrinsic call, a getter of the program a field read). Its origin
+ * `ADAPTED_FUNCTION_REFERENCE` tells a comparison that Go makes the value anew at each use (P-461). A bound reference (`p::name`) is [BoundReferenceLowering]'s; a
  * reference to a property without a getter, or one that is used as a `KProperty` (`::x.isInitialized`, delegates) is left as it is.
  */
 class PropertyReferenceLowering : GoktLowering {
@@ -73,7 +74,7 @@ class PropertyReferenceLowering : GoktLowering {
                     val call = IrCallImpl(at.startOffset, at.endOffset, to, getter.symbol, 0, null, null)
                     call.arguments[receivers[0].indexInParameters] = IrGetValueImpl(at.startOffset, at.endOffset, x.symbol)
                     fn.body = b.irFactory.createBlockBody(at.startOffset, at.endOffset).also { it.statements += IrReturnImpl(at.startOffset, at.endOffset, b.nothingType, fn.symbol, call) }
-                    return IrFunctionExpressionImpl(at.startOffset, at.endOffset, b.functionN(1).typeWith(from, to), fn, IrStatementOrigin.LAMBDA)
+                    return IrFunctionExpressionImpl(at.startOffset, at.endOffset, b.functionN(1).typeWith(from, to), fn, IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE)
                 }
             })
             parents.clear()

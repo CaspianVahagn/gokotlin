@@ -871,21 +871,19 @@ func pinInFile(file string, kind string) *string {
 				_t2 = text_1[index+len("="):]
 			}
 //line ../../../src/main/kotlin/Jdks.kt:257:56
-			_t3 := strutil.Trim(_t2)
+			text_2 := strutil.Trim(_t2)
 //line ../../../src/main/kotlin/Jdks.kt:257:56
-			text_2 := _t3
-//line ../../../src/main/kotlin/Jdks.kt:257:56
-			var _t4 string
+			var _t3 string
 //line ../../../src/main/kotlin/Jdks.kt:257:56
 			if strings.HasPrefix(text_2, "[") {
 //line ../../../src/main/kotlin/Jdks.kt:257:56
-				_t4 = text_2[len("["):]
+				_t3 = text_2[len("["):]
 			} else {
 //line ../../../src/main/kotlin/Jdks.kt:257:56
-				_t4 = text_2
+				_t3 = text_2
 			}
 //line ../../../src/main/kotlin/Jdks.kt:257:13
-			rest := strutil.Trim(_t4)
+			rest := strutil.Trim(_t3)
 			if strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, "'") {
 				quote := rest[0:1]
 				rest = rest[1:]

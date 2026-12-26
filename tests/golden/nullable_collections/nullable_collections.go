@@ -36,19 +36,12 @@ func FirstOrNull(xs []int) *int {
 //line nullable_collections.kt:9:1
 func SizeOf(xs []int) int {
 //line nullable_collections.kt:9:39
-	var _t1 *int
-//line nullable_collections.kt:9:39
-	if xs != nil {
-//line nullable_collections.kt:9:39
-		_t1 = rt.Ptr(len(xs))
-	}
-//line nullable_collections.kt:9:35
-	if _t1 == nil {
+	if xs == nil {
 //line nullable_collections.kt:9:47
 		return 0
 	}
-//line nullable_collections.kt:9:35
-	return *_t1
+//line nullable_collections.kt:9:39
+	return len(xs)
 }
 
 //line nullable_collections.kt:11:1
@@ -266,24 +259,17 @@ func main() {
 	fmt.Println(rt.ToStringNull(byKey["z"]))
 	_t13 := byKey["z"]
 //line nullable_collections.kt:99:25
-	var _t14 *int
+	var _t14 int
 //line nullable_collections.kt:99:25
-	if _t13 != nil {
-//line nullable_collections.kt:99:25
-		_t14 = rt.Ptr(len(_t13))
-	}
-//line nullable_collections.kt:99:13
-	var _t15 int
-//line nullable_collections.kt:99:13
-	if _t14 == nil {
+	if _t13 == nil {
 //line nullable_collections.kt:99:33
-		_t15 = 0
+		_t14 = 0
 	} else {
-//line nullable_collections.kt:99:13
-		_t15 = *_t14
+//line nullable_collections.kt:99:25
+		_t14 = len(_t13)
 	}
 //line nullable_collections.kt:99:5
-	fmt.Println(_t15)
+	fmt.Println(_t14)
 	lists := [][]int{[]int{1}, nil}
 	fmt.Println(rt.ToString(lists))
 	fmt.Println(len(lists))

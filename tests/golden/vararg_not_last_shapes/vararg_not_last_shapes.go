@@ -153,24 +153,17 @@ func Nullables[T any](xs []T, mark string) string {
 //line vararg_not_last_shapes.kt:33:82
 		_t2 := xs[i]
 //line vararg_not_last_shapes.kt:33:86
-		var _t3 *string
+		var _t3 string
 //line vararg_not_last_shapes.kt:33:86
-		if !rt.IsNil(_t2) {
-//line vararg_not_last_shapes.kt:33:86
-			_t3 = rt.Ptr(rt.ToStringNull(_t2))
-		}
-//line vararg_not_last_shapes.kt:33:82
-		var _t4 string
-//line vararg_not_last_shapes.kt:33:82
-		if _t3 == nil {
+		if rt.IsNil(_t2) {
 //line vararg_not_last_shapes.kt:33:100
-			_t4 = "-"
+			_t3 = "-"
 		} else {
-//line vararg_not_last_shapes.kt:33:82
-			_t4 = *_t3
+//line vararg_not_last_shapes.kt:33:86
+			_t3 = rt.ToStringNull(_t2)
 		}
 //line vararg_not_last_shapes.kt:33:61
-		joined.WriteString(_t4)
+		joined.WriteString(_t3)
 	}
 //line vararg_not_last_shapes.kt:33:105
 	return joined.String()

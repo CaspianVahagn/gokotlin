@@ -507,28 +507,21 @@ func (d *Dt) Sum(x *int) int {
 //line hoisted_args_val_reads.kt:39:69
 	d_1 := NewDt(d.A, d.B)
 //line hoisted_args_val_reads.kt:39:96
-	var _t1 *int
+	var _t1 int
 //line hoisted_args_val_reads.kt:39:96
-	if x != nil {
+	if x == nil {
+//line hoisted_args_val_reads.kt:39:121
+		_t1 = 0
+	} else {
 //line hoisted_args_val_reads.kt:39:96
 		_t2 := *x
 //line hoisted_args_val_reads.kt:39:102
 		Calls = 0
 //line hoisted_args_val_reads.kt:39:113
-		_t1 = rt.Ptr(_t2)
-	}
-//line hoisted_args_val_reads.kt:39:93
-	var _t3 int
-//line hoisted_args_val_reads.kt:39:93
-	if _t1 == nil {
-//line hoisted_args_val_reads.kt:39:121
-		_t3 = 0
-	} else {
-//line hoisted_args_val_reads.kt:39:93
-		_t3 = *_t1
+		_t1 = _t2
 	}
 //line hoisted_args_val_reads.kt:39:125
-	return d_1.A + d_1.B + _t3
+	return d_1.A + d_1.B + _t1
 }
 
 //line hoisted_args_val_reads.kt:39:1

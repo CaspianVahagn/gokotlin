@@ -103,7 +103,7 @@ func NewShelf(n int) *Shelf {
 }
 
 //line ../Lib.kt:40:5
-func (s_ *Shelf) Describe(s string) string {
+func (sh *Shelf) Describe(s string) string {
 //line ../Lib.kt:40:55
 	return "shelf " + s
 }

@@ -38,16 +38,12 @@ func NewA(x int) *A {
 func (a *A) Bump(by string) int {
 	*Log = append(*Log, by)
 	a.X++
-	_t1 := 0
+	_t1 := a.Arr[0]
 //line operand_order.kt:16:9
-	_t2 := a.Arr[_t1]
-//line operand_order.kt:16:9
-	a.Arr[_t1] = _t2 + 1
-	_t3 := 0
+	a.Arr[0] = _t1 + 1
+	_t2 := (*a.Xs)[0]
 //line operand_order.kt:17:9
-	_t4 := (*a.Xs)[_t3]
-//line operand_order.kt:17:9
-	(*a.Xs)[_t3] = _t4 + 1
+	(*a.Xs)[0] = _t2 + 1
 	*a.Xs = append(*a.Xs, a.X)
 	a.M["k"] = a.X
 	Top++

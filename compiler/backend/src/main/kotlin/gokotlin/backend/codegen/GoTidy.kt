@@ -118,6 +118,7 @@ object GoTidy {
                 unboxed(out[i], out.subList(i + 1, out.size))?.let { rest -> while (out.size > i) out.removeAt(i); out += rest }
                 switched(out[i], out[i + 1], out.subList(i + 2, out.size))?.let { out[i + 1] = it; out.removeAt(i); i--; continue }
                 if (gotoFree && renamed(out, i)) { i--; continue }
+                if (gotoFree && named(out, i)) { i--; continue }
                 val decl = out[i] as? VarStmt ?: continue
                 if (decl.init != null) continue
                 if (gotoFree) dropFrom(out, i + 1, decl.name, emptySet())
@@ -167,6 +168,63 @@ object GoTidy {
             while (list.size > i) list.removeAt(i)
             list += mapped
             return true
+        }
+
+        /**
+         * P-645 (GG-006): the temporary of `_t1, ok := f()` (or `_t1 := f()`) at [i] of [list] that a later `x := _t1` copies, with nothing but tests between
+         * (`val x = f() ?: continue`), is `x` from the start: `x, ok := f()`. The statements between neither name `x` (an outer `x` there would be the new one) nor
+         * write `_t1`, take its address or hold a function literal that names it, and `_t1` is not used after the copy. False when the statement stays.
+         */
+        private fun named(list: MutableList<GoStmt>, i: Int): Boolean {
+            val decl = list[i] as? Assign ?: return false
+            if (decl.op != ":=") return false
+            for (temp in decl.lhs.mapNotNull { (it as? Ident)?.name?.takeIf(TEMP::matches) }) {
+                var at = -1
+                var name = ""
+                for (k in i + 1 until list.size) {
+                    val s = list[k]
+                    if (s is Assign && s.op == ":=" && s.lhs.size == 1 && s.rhs.size == 1 && (s.rhs[0] as? Ident)?.name == temp) {
+                        name = (s.lhs[0] as? Ident)?.name ?: break
+                        at = k
+                        break
+                    }
+                }
+                if (at < 0 || TEMP.matches(name) || name == "_" || decl.lhs.any { (it as? Ident)?.name == name }) continue
+                fun names(s: GoStmt, n: String): Boolean { var found = false; Walk { if (it == n) found = true }.stmt(s); return found }
+                val between = list.subList(i + 1, at)
+                if (between.any { s -> names(s, name) || changes(s, temp) } || list.subList(at + 1, list.size).any { names(it, temp) }) continue
+                val renaming = Renaming(temp, name)
+                val head = renaming.rs(decl)
+                val mapped = between.map(renaming::rs)
+                if (renaming.clash) continue
+                val rest = list.subList(at + 1, list.size).toList()
+                while (list.size > i) list.removeAt(i)
+                list += head
+                list += mapped
+                list += rest
+                return true
+            }
+            return false
+        }
+
+        /** True when [s] may write the local [name]: it is assigned there, its address is taken, or a function literal or a method may get at it. */
+        private fun changes(s: GoStmt, name: String): Boolean {
+            var found = false
+            var literal = false
+            var mentioned = false
+            Walk(onSelected = { if (it == name) found = true }, onAddress = { if (it == name) found = true }, onDeclare = { if (it == name) found = true }) {
+                if (it == FUNC_LIT) literal = true
+                if (it == name) mentioned = true
+            }.stmt(s)
+            fun assigns(x: GoStmt): Boolean = when (x) {
+                is Assign -> x.lhs.any { (it as? Ident)?.name == name }
+                is IncDec -> (x.x as? Ident)?.name == name
+                is Block -> x.stmts.any(::assigns)
+                is If -> x.init?.let(::assigns) == true || assigns(x.then) || x.els?.let(::assigns) == true
+                is For, is ForRange, is Switch, is TypeSwitch, is Select, is Labeled -> mentioned
+                else -> false
+            }
+            return found || literal && mentioned || assigns(s)
         }
 
         /** The type switch [next] with the value of the temporary [decl] as its operand, when nothing else (in its cases or in [rest]) reads the temporary; null for any other two statements. */
@@ -304,7 +362,8 @@ object GoTidy {
             is TypeAssert -> e.copy(x = expr(e.x))
             is Unary -> e.copy(x = expr(e.x))
             is Binary -> e.copy(l = expr(e.l), r = expr(e.r))
-            is Paren -> expr(e.x).let { x -> if (e.x is Star && x !is Star && x.isOperand()) x else e.copy(x = x) }
+            // P-645 (GG-011): a name or `pkg.Name` needs no parentheses wherever it stands (`(math.Pi)`, the getter template of an intrinsic)
+            is Paren -> expr(e.x).let { x -> if (e.x is Star && x !is Star && x.isOperand() || x is Ident || x is Selector && x.x is Ident) x else e.copy(x = x) }
             is Star -> expr(e.x).let { x -> addressed(x) ?: e.copy(x = x) }
             is KeyValue -> e.copy(key = expr(e.key), value = expr(e.value))
             is Conversion -> e.copy(x = expr(e.x))

@@ -338,14 +338,13 @@ func GoVersionProblem(version string) *string {
 
 // `--bind-transitive=<0|1>` (`Cli.bindTransitive`); null when absent.
 func TransitiveFlagOf(p *ParsedCommand) *bool {
-	_t1, ok := p.Flags["--bind-transitive"]
+	v, ok := p.Flags["--bind-transitive"]
 //line ../../../src/main/kotlin/NativeBuild.kt:100:13
 	if !ok {
 //line ../../../src/main/kotlin/NativeBuild.kt:100:45
 		return nil
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:100:5
-	v := _t1
+//line ../../../src/main/kotlin/NativeBuild.kt:101:9
 	if v == "1" {
 //line ../../../src/main/kotlin/NativeBuild.kt:101:19
 		return rt.Ptr(true)
@@ -363,37 +362,36 @@ func TransitiveFlagOf(p *ParsedCommand) *bool {
 
 // `--tags a,b` (`Cli.tags`); null when absent.
 func TagFlagOf(p *ParsedCommand) []string {
-	_t1, ok := p.Flags["--tags"]
+	v, ok := p.Flags["--tags"]
 //line ../../../src/main/kotlin/NativeBuild.kt:108:13
 	if !ok {
 //line ../../../src/main/kotlin/NativeBuild.kt:108:34
 		return nil
 	}
-//line ../../../src/main/kotlin/NativeBuild.kt:108:5
-	v := _t1
+//line ../../../src/main/kotlin/NativeBuild.kt:109:5
 	defer func() {
 //line ../../../src/main/kotlin/NativeBuild.kt:109:5
-		if _t2 := recover(); _t2 != nil {
+		if _t1 := recover(); _t1 != nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:109:5
-			switch e := rt.ToThrowable(_t2).(type) {
+			switch e := rt.ToThrowable(_t1).(type) {
 			case *GoktException:
 //line ../../../src/main/kotlin/NativeBuild.kt:112:28
-				_t3 := e.Message()
+				_t2 := e.Message()
 //line ../../../src/main/kotlin/NativeBuild.kt:112:28
-				var _t4 string
+				var _t3 string
 //line ../../../src/main/kotlin/NativeBuild.kt:112:28
-				if _t3 == nil {
+				if _t2 == nil {
 //line ../../../src/main/kotlin/NativeBuild.kt:112:41
-					_t4 = "bad --tags"
+					_t3 = "bad --tags"
 				} else {
 //line ../../../src/main/kotlin/NativeBuild.kt:112:28
-					_t4 = *_t3
+					_t3 = *_t2
 				}
 //line ../../../src/main/kotlin/NativeBuild.kt:112:9
-				panic(NewUsageProblem(_t4))
+				panic(NewUsageProblem(_t3))
 			default:
 //line ../../../src/main/kotlin/NativeBuild.kt:109:5
-				panic(_t2)
+				panic(_t1)
 			}
 		}
 //line ../../../src/main/kotlin/NativeBuild.kt:109:5

@@ -223,39 +223,38 @@ func parseTaskLine(line string) []*ListedTask {
 			members[key.First] = value.First
 		}
 		i++
-		_t1, ok := members["name"]
+		name, ok := members["name"]
 //line ../../../src/main/kotlin/GradleTasks.kt:77:20
 		if !ok {
 //line ../../../src/main/kotlin/GradleTasks.kt:77:39
 			continue
 		}
-//line ../../../src/main/kotlin/GradleTasks.kt:77:9
-		name := _t1
-		_t2, ok_1 := members["group"]
 //line ../../../src/main/kotlin/GradleTasks.kt:78:47
-		var _t3 string
+		_t1, ok_1 := members["group"]
+//line ../../../src/main/kotlin/GradleTasks.kt:78:47
+		var _t2 string
 //line ../../../src/main/kotlin/GradleTasks.kt:78:47
 		if !ok_1 {
 //line ../../../src/main/kotlin/GradleTasks.kt:78:67
-			_t3 = "other"
+			_t2 = "other"
 		} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:78:47
-			_t3 = _t2
+			_t2 = _t1
 		}
 //line ../../../src/main/kotlin/GradleTasks.kt:78:76
-		_t4, ok_2 := members["description"]
+		_t3, ok_2 := members["description"]
 //line ../../../src/main/kotlin/GradleTasks.kt:78:76
-		var _t5 string
+		var _t4 string
 //line ../../../src/main/kotlin/GradleTasks.kt:78:76
 		if !ok_2 {
 //line ../../../src/main/kotlin/GradleTasks.kt:78:102
-			_t5 = ""
+			_t4 = ""
 		} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:78:76
-			_t5 = _t4
+			_t4 = _t3
 		}
 //line ../../../src/main/kotlin/GradleTasks.kt:78:15
-		tasks = append(tasks, NewListedTask(NewGradleTask(name, _t3, _t5), rt.Lookup(members, "project")))
+		tasks = append(tasks, NewListedTask(NewGradleTask(name, _t2, _t4), rt.Lookup(members, "project")))
 	}
 	return tasks
 }
@@ -327,31 +326,24 @@ func ParseTasksText(text string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:118:26
 			_t2 = rt.Ptr(lines[_t1])
 		}
-//line ../../../src/main/kotlin/GradleTasks.kt:118:44
-		var _t3 *string
-//line ../../../src/main/kotlin/GradleTasks.kt:118:44
-		if _t2 != nil {
-//line ../../../src/main/kotlin/GradleTasks.kt:118:44
-			_t3 = rt.Ptr(strutil.Trim(*_t2))
-		}
 //line ../../../src/main/kotlin/GradleTasks.kt:118:9
 		var next string
-//line ../../../src/main/kotlin/GradleTasks.kt:118:20
-		if _t3 == nil {
+//line ../../../src/main/kotlin/GradleTasks.kt:118:44
+		if _t2 == nil {
 //line ../../../src/main/kotlin/GradleTasks.kt:118:54
 			next = ""
 		} else {
-//line ../../../src/main/kotlin/GradleTasks.kt:118:20
-			next = *_t3
+//line ../../../src/main/kotlin/GradleTasks.kt:118:44
+			next = strutil.Trim(*_t2)
 		}
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
+		var _t3 bool
 //line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		var _t4 bool
 //line ../../../src/main/kotlin/GradleTasks.kt:119:13
-		var _t5 bool
-//line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		if len(line) != 0 && len(next) >= 3 {
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
-			var _t6 bool
+			var _t5 bool
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
 		loop:
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
@@ -361,47 +353,47 @@ func ParseTasksText(text string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
 					if it != '-' {
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
-						_t6 = false
+						_t5 = false
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
 						break loop
 					}
 				}
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
-				_t6 = true
+				_t5 = true
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
 				break
 			}
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
-			_t5 = _t6
+			_t4 = _t5
 		} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:119:59
-			_t5 = false
-		}
-//line ../../../src/main/kotlin/GradleTasks.kt:119:13
-		if _t5 {
-//line ../../../src/main/kotlin/GradleTasks.kt:119:80
-			_t4 = !strings.HasPrefix(line, " ")
-		} else {
-//line ../../../src/main/kotlin/GradleTasks.kt:119:80
 			_t4 = false
 		}
 //line ../../../src/main/kotlin/GradleTasks.kt:119:13
 		if _t4 {
+//line ../../../src/main/kotlin/GradleTasks.kt:119:80
+			_t3 = !strings.HasPrefix(line, " ")
+		} else {
+//line ../../../src/main/kotlin/GradleTasks.kt:119:80
+			_t3 = false
+		}
+//line ../../../src/main/kotlin/GradleTasks.kt:119:13
+		if _t3 {
 			if strings.HasSuffix(line, " tasks") {
 //line ../../../src/main/kotlin/GradleTasks.kt:120:55
 				text_1 := line
 //line ../../../src/main/kotlin/GradleTasks.kt:120:55
-				var _t7 string
+				var _t6 string
 //line ../../../src/main/kotlin/GradleTasks.kt:120:55
 				if strings.HasSuffix(text_1, " tasks") {
 //line ../../../src/main/kotlin/GradleTasks.kt:120:55
-					_t7 = text_1[0 : len(text_1)-len(" tasks")]
+					_t6 = text_1[0 : len(text_1)-len(" tasks")]
 				} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:120:55
-					_t7 = text_1
+					_t6 = text_1
 				}
 //line ../../../src/main/kotlin/GradleTasks.kt:120:78
-				group = strings.ToLower(_t7)
+				group = strings.ToLower(_t6)
 			} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:120:100
 				group = strings.ToLower(line)
@@ -415,17 +407,17 @@ func ParseTasksText(text string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:125:29
 			index := strings.Index(text_2, " - ")
 //line ../../../src/main/kotlin/GradleTasks.kt:125:29
-			var _t8 string
+			var _t7 string
 //line ../../../src/main/kotlin/GradleTasks.kt:125:29
 			if index < 0 {
 //line ../../../src/main/kotlin/GradleTasks.kt:125:29
-				_t8 = line
+				_t7 = line
 			} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:125:29
-				_t8 = text_2[0:index]
+				_t7 = text_2[0:index]
 			}
 //line ../../../src/main/kotlin/GradleTasks.kt:125:13
-			name := strutil.Trim(_t8)
+			name := strutil.Trim(_t7)
 			var description string
 //line ../../../src/main/kotlin/GradleTasks.kt:126:35
 			if strings.Contains(line, " - ") {
@@ -434,17 +426,17 @@ func ParseTasksText(text string) []*GradleTask {
 //line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				index_1 := strings.Index(text_3, " - ")
 //line ../../../src/main/kotlin/GradleTasks.kt:126:62
-				var _t9 string
+				var _t8 string
 //line ../../../src/main/kotlin/GradleTasks.kt:126:62
 				if index_1 < 0 {
 //line ../../../src/main/kotlin/GradleTasks.kt:126:62
-					_t9 = line
+					_t8 = line
 				} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:126:62
-					_t9 = text_3[index_1+len(" - "):]
+					_t8 = text_3[index_1+len(" - "):]
 				}
 //line ../../../src/main/kotlin/GradleTasks.kt:126:84
-				description = strutil.Trim(_t9)
+				description = strutil.Trim(_t8)
 			} else {
 //line ../../../src/main/kotlin/GradleTasks.kt:126:96
 				description = ""

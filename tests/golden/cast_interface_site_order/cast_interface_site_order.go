@@ -186,19 +186,12 @@ func Elvis(x any) int {
 //line cast_interface_site_order.kt:54:28
 	_t1, _ := x.(Inline)
 //line cast_interface_site_order.kt:54:43
-	var _t2 *int
-//line cast_interface_site_order.kt:54:43
-	if _t1 != nil {
-//line cast_interface_site_order.kt:54:43
-		_t2 = rt.Ptr(_t1.Width())
-	}
-//line cast_interface_site_order.kt:54:27
-	if _t2 == nil {
+	if _t1 == nil {
 //line cast_interface_site_order.kt:54:54
 		return -1
 	}
-//line cast_interface_site_order.kt:54:27
-	return *_t2
+//line cast_interface_site_order.kt:54:43
+	return _t1.Width()
 }
 
 //line cast_interface_site_order.kt:57:1

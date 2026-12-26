@@ -1,0 +1,19 @@
+Main.kt:5:17: error: None of the following candidates is applicable:
+
+fun times(other: Byte): Double:
+  Argument type mismatch: actual type is 'V', but 'Byte' was expected.
+
+fun times(other: Short): Double:
+  Argument type mismatch: actual type is 'V', but 'Short' was expected.
+
+fun times(other: Int): Double:
+  Argument type mismatch: actual type is 'V', but 'Int' was expected.
+
+fun times(other: Long): Double:
+  Argument type mismatch: actual type is 'V', but 'Long' was expected.
+
+fun times(other: Float): Double:
+  Argument type mismatch: actual type is 'V', but 'Float' was expected.
+
+fun times(other: Double): Double:
+  Argument type mismatch: actual type is 'V', but 'Double' was expected. (the operator for V is declared in package space: import space.times)

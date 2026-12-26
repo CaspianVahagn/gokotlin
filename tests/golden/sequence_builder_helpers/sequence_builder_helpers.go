@@ -243,65 +243,65 @@ type TreeBase[K, V any] struct {
 }
 
 //line sequence_builder_helpers.kt:10:38
-func initTree[K, V any](t_ *TreeBase[K, V], key K, value V, left Tree[K, V], right Tree[K, V]) {
+func initTree[K, V any](tr *TreeBase[K, V], key K, value V, left Tree[K, V], right Tree[K, V]) {
 //line sequence_builder_helpers.kt:10:39
-	t_.key = key
+	tr.key = key
 //line sequence_builder_helpers.kt:10:51
-	t_.value = value
+	tr.value = value
 //line sequence_builder_helpers.kt:10:65
-	t_.left = left
+	tr.left = left
 //line sequence_builder_helpers.kt:10:95
-	t_.right = right
+	tr.right = right
 }
 
 //line sequence_builder_helpers.kt:10:38
 func NewTree[K, V any](key K, value V, left Tree[K, V], right Tree[K, V]) Tree[K, V] {
 //line sequence_builder_helpers.kt:10:38
-	t_ := &TreeBase[K, V]{}
+	tr := &TreeBase[K, V]{}
 //line sequence_builder_helpers.kt:10:38
-	t_.self = t_
+	tr.self = tr
 //line sequence_builder_helpers.kt:10:38
-	initTree(t_, key, value, left, right)
+	initTree(tr, key, value, left, right)
 //line sequence_builder_helpers.kt:10:38
-	return t_
+	return tr
 }
 
 //line sequence_builder_helpers.kt:10:1
-func (t_ *TreeBase[K, V]) isTree() {}
+func (tr *TreeBase[K, V]) isTree() {}
 
 //line sequence_builder_helpers.kt:10:39
-func (t_ *TreeBase[K, V]) Key() K {
+func (tr *TreeBase[K, V]) Key() K {
 //line sequence_builder_helpers.kt:10:39
-	return t_.key
+	return tr.key
 }
 
 //line sequence_builder_helpers.kt:10:51
-func (t_ *TreeBase[K, V]) Value() V {
+func (tr *TreeBase[K, V]) Value() V {
 //line sequence_builder_helpers.kt:10:51
-	return t_.value
+	return tr.value
 }
 
 //line sequence_builder_helpers.kt:10:65
-func (t_ *TreeBase[K, V]) Left() Tree[K, V] {
+func (tr *TreeBase[K, V]) Left() Tree[K, V] {
 //line sequence_builder_helpers.kt:10:65
-	return t_.left
+	return tr.left
 }
 
 //line sequence_builder_helpers.kt:10:95
-func (t_ *TreeBase[K, V]) Right() Tree[K, V] {
+func (tr *TreeBase[K, V]) Right() Tree[K, V] {
 //line sequence_builder_helpers.kt:10:95
-	return t_.right
+	return tr.right
 }
 
 //line sequence_builder_helpers.kt:11:21
-func (t_ *TreeBase[K, V]) visit(yield func(*rt.Pair[K, V]) bool, t Tree[K, V]) bool {
+func (tr *TreeBase[K, V]) visit(yield func(*rt.Pair[K, V]) bool, t Tree[K, V]) bool {
 //line sequence_builder_helpers.kt:11:79
 	if t == nil {
 //line sequence_builder_helpers.kt:11:90
 		return true
 	}
 //line sequence_builder_helpers.kt:11:98
-	if !t_.visit(yield, t.Left()) {
+	if !tr.visit(yield, t.Left()) {
 //line sequence_builder_helpers.kt:11:98
 		return false
 	}
@@ -311,24 +311,24 @@ func (t_ *TreeBase[K, V]) visit(yield func(*rt.Pair[K, V]) bool, t Tree[K, V]) b
 		return false
 	}
 //line sequence_builder_helpers.kt:11:138
-	return t_.visit(yield, t.Right())
+	return tr.visit(yield, t.Right())
 }
 
 //line sequence_builder_helpers.kt:12:5
-func (t_ *TreeBase[K, V]) Entries() iter.Seq[*rt.Pair[K, V]] {
+func (tr *TreeBase[K, V]) Entries() iter.Seq[*rt.Pair[K, V]] {
 //line sequence_builder_helpers.kt:12:72
 	return func(yield func(*rt.Pair[K, V]) bool) {
 //line sequence_builder_helpers.kt:12:54
-		t_.visit(yield, t_.self)
+		tr.visit(yield, tr.self)
 	}
 }
 
 //line sequence_builder_helpers.kt:13:10
-func (t_ *TreeBase[K, V]) Keys() iter.Seq[K] {
+func (tr *TreeBase[K, V]) Keys() iter.Seq[K] {
 //line sequence_builder_helpers.kt:13:130
 	return func(yield func(K) bool) {
 //line sequence_builder_helpers.kt:13:47
-		_t1 := t_.left
+		_t1 := tr.left
 //line sequence_builder_helpers.kt:13:53
 		if _t1 != nil {
 //line sequence_builder_helpers.kt:13:59
@@ -341,12 +341,12 @@ func (t_ *TreeBase[K, V]) Keys() iter.Seq[K] {
 			}
 		}
 //line sequence_builder_helpers.kt:13:82
-		if !yield(t_.key) {
+		if !yield(tr.key) {
 //line sequence_builder_helpers.kt:13:82
 			return
 		}
 //line sequence_builder_helpers.kt:13:94
-		_t2 := t_.right
+		_t2 := tr.right
 //line sequence_builder_helpers.kt:13:101
 		if _t2 != nil {
 //line sequence_builder_helpers.kt:13:107

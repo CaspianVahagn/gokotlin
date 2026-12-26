@@ -737,41 +737,27 @@ func OptComponent(i int) int {
 //line pair_results_destructure_forms.kt:199:13
 	m := _t2.Second
 	m += 1
-	var _t3 *int
+	var _t3 int
 //line pair_results_destructure_forms.kt:201:16
-	if !s.IsNull() {
-//line pair_results_destructure_forms.kt:201:16
-		_t3 = rt.Ptr(s.Value().Stop)
-	}
-//line pair_results_destructure_forms.kt:201:13
-	var _t4 int
-//line pair_results_destructure_forms.kt:201:13
-	if _t3 == nil {
+	if s.IsNull() {
 //line pair_results_destructure_forms.kt:201:24
-		_t4 = -1
+		_t3 = -1
 	} else {
-//line pair_results_destructure_forms.kt:201:13
-		_t4 = *_t3
+//line pair_results_destructure_forms.kt:201:16
+		_t3 = s.Value().Stop
 	}
 //line pair_results_destructure_forms.kt:201:38
-	var _t5 *int
+	var _t4 int
 //line pair_results_destructure_forms.kt:201:38
-	if !t.IsNull() {
-//line pair_results_destructure_forms.kt:201:38
-		_t5 = rt.Ptr(t.Value().Start)
-	}
-//line pair_results_destructure_forms.kt:201:35
-	var _t6 int
-//line pair_results_destructure_forms.kt:201:35
-	if _t5 == nil {
+	if t.IsNull() {
 //line pair_results_destructure_forms.kt:201:47
-		_t6 = -5
+		_t4 = -5
 	} else {
-//line pair_results_destructure_forms.kt:201:35
-		_t6 = *_t5
+//line pair_results_destructure_forms.kt:201:38
+		_t4 = t.Value().Start
 	}
 //line pair_results_destructure_forms.kt:201:5
-	return _t4 + n + _t6 + m
+	return _t3 + n + _t4 + m
 }
 
 //line pair_results_destructure_forms.kt:205:1

@@ -1670,34 +1670,33 @@ func SumsComplete(goMod string, goSum string, modules []string) bool {
 		}
 	}
 	for _, m := range modules {
-		_t3, ok := listed[m]
+		v, ok := listed[m]
 //line ../../../src/main/kotlin/Resolve.kt:481:17
 		if !ok {
 //line ../../../src/main/kotlin/Resolve.kt:481:30
 			return false
 		}
-//line ../../../src/main/kotlin/Resolve.kt:481:9
-		v := _t3
+//line ../../../src/main/kotlin/Resolve.kt:482:13
 		if _, ok_1 := goModSums[m+" "+v]; !ok_1 {
 //line ../../../src/main/kotlin/Resolve.kt:482:43
 			return false
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		_t4 := code[m]
+		_t3 := code[m]
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		var _t5 []string
+		var _t4 []string
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-		if _t4 == nil {
+		if _t3 == nil {
 //line ../../../src/main/kotlin/Resolve.kt:483:25
-			_t5 = []string{}
+			_t4 = []string{}
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:483:14
-			_t5 = *_t4
+			_t4 = *_t3
 		}
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 		found := false
 //line ../../../src/main/kotlin/Resolve.kt:483:46
-		for _, it := range _t5 {
+		for _, it := range _t4 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
 			if CompareGoVersions(it, v) >= 0 {
 //line ../../../src/main/kotlin/Resolve.kt:483:46
@@ -1983,21 +1982,19 @@ func GoSumLacksModules(root string) bool {
 			_t1 = text_1[0:index]
 		}
 //line ../../../src/main/kotlin/Resolve.kt:564:53
-		_t2 := strutil.Trim(_t1)
+		text_2 := strutil.Trim(_t1)
 //line ../../../src/main/kotlin/Resolve.kt:564:53
-		text_2 := _t2
-//line ../../../src/main/kotlin/Resolve.kt:564:53
-		var _t3 string
+		var _t2 string
 //line ../../../src/main/kotlin/Resolve.kt:564:53
 		if strings.HasPrefix(text_2, "replace") {
 //line ../../../src/main/kotlin/Resolve.kt:564:53
-			_t3 = text_2[len("replace"):]
+			_t2 = text_2[len("replace"):]
 		} else {
 //line ../../../src/main/kotlin/Resolve.kt:564:53
-			_t3 = text_2
+			_t2 = text_2
 		}
 //line ../../../src/main/kotlin/Resolve.kt:564:9
-		line := strutil.Trim(_t3)
+		line := strutil.Trim(_t2)
 		arrow := strings.Index(line, "=>")
 		if arrow > 0 {
 //line ../../../src/main/kotlin/Resolve.kt:566:33
@@ -2005,11 +2002,11 @@ func GoSumLacksModules(root string) bool {
 		}
 	}
 //line ../../../src/main/kotlin/Resolve.kt:568:42
-	_t4 := GoModRequirements(text)
+	_t3 := GoModRequirements(text)
 //line ../../../src/main/kotlin/Resolve.kt:568:42
 	wanted := []*GoRequire{}
 //line ../../../src/main/kotlin/Resolve.kt:568:42
-	for _, it := range _t4 {
+	for _, it := range _t3 {
 //line ../../../src/main/kotlin/Resolve.kt:568:42
 		if !it.Indirect && !rt.HasKey(replaced, it.Module) {
 //line ../../../src/main/kotlin/Resolve.kt:568:42
@@ -2023,16 +2020,16 @@ func GoSumLacksModules(root string) bool {
 	}
 //line ../../../src/main/kotlin/Resolve.kt:570:5
 	have := map[string]struct{}{}
-	_t5 := readOrNull(filepath.Join(root, "go.sum"))
+	_t4 := readOrNull(filepath.Join(root, "go.sum"))
 //line ../../../src/main/kotlin/Resolve.kt:571:5
 	var sum string
 //line ../../../src/main/kotlin/Resolve.kt:571:15
-	if _t5 == nil {
+	if _t4 == nil {
 //line ../../../src/main/kotlin/Resolve.kt:571:51
 		sum = ""
 	} else {
 //line ../../../src/main/kotlin/Resolve.kt:571:15
-		sum = *_t5
+		sum = *_t4
 	}
 //line ../../../src/main/kotlin/Resolve.kt:572:5
 	for _, line := range strutil.Lines(sum) {

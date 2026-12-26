@@ -79,19 +79,12 @@ func Evens(xs []int) int {
 	}
 //line fused_result_borrows.kt:16:5
 	filtered := result
-	var _t1 *int
-//line fused_result_borrows.kt:17:22
-	if filtered != nil {
-//line fused_result_borrows.kt:17:22
-		_t1 = rt.Ptr(len(filtered))
-	}
-//line fused_result_borrows.kt:17:12
-	if _t1 == nil {
+	if filtered == nil {
 //line fused_result_borrows.kt:17:30
 		return -1
 	}
-//line fused_result_borrows.kt:17:12
-	return *_t1
+//line fused_result_borrows.kt:17:22
+	return len(filtered)
 }
 
 //line fused_result_borrows.kt:21:1

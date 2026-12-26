@@ -48,12 +48,10 @@ func (a *ABase) isA() {}
 
 //line vararg_spread_overrides.kt:3:21
 func (a *ABase) F(xs ...int) int {
-//line vararg_spread_overrides.kt:3:53
-	_t1 := 0
 //line vararg_spread_overrides.kt:3:50
-	_t2 := xs[_t1]
+	_t1 := xs[0]
 //line vararg_spread_overrides.kt:3:50
-	xs[_t1] = _t2 + 1
+	xs[0] = _t1 + 1
 //line vararg_spread_overrides.kt:3:59
 	return xs[0]
 }

@@ -1770,6 +1770,8 @@ class IrToGo(
             val adapter = b.statements.firstOrNull() as? IrSimpleFunction
             if (adapter == null || b.statements.size != 2) { unsupported(b, describe(b)); return null }
             if (adapter.isSuspend) { unsuspendedReference(b, ""); return null }
+            // a bound receiver is captured by BoundReferenceLowering, the literal here would have it as a parameter
+            if ((b.statements[1] as? IrFunctionReference)?.arguments?.any { it != null } != false) { unsupported(b, "callable reference with a bound receiver that needs an adapter (call it in a lambda)"); return null }
             return funcLit(adapter)
         }
 
@@ -1789,7 +1791,9 @@ class IrToGo(
                 CalleeKind.LocalFunction -> true
                 else -> false
             }
-            if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only references to functions and members of the program; a function of the standard library or of a Go package: write a lambda)"); return null }
+            if (target != null && !ok) goFunctionReference(e, target)?.let { return it }
+            if (target != null && !ok && target.fileOrNull in userFiles && e.arguments.any { it != null }) { unsupported(e, "callable reference to ${target.name} that has a receiver and is no method in Go: an extension with a bound receiver or a member of a companion object (write a lambda that calls it)"); return null }
+            if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only references to functions and members of the program, and to functions of the standard library that are one Go function; for any other write a lambda)"); return null }
             if (target.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
             // `::parse` of a `@Throws` function is its body in the Go package of the function; another package would get the wrapper, whose type is another one (P-39)
             names.throwsBody(target)?.let { body ->
@@ -1798,6 +1802,16 @@ class IrToGo(
                 return functionValue(e, target, QualifiedName.expr(body, pos(e)), inferred)
             }
             return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { functionValue(e, target, QualifiedName.expr(it, pos(e)), inferred) }
+        }
+
+        /** P-644 (GG-003): `::sqrt`, `Char::isLetter`: a function of the stdlib that is one Go function of the same type is that function, `math.Sqrt`. */
+        private fun goFunctionReference(e: IrFunctionReference, target: IrSimpleFunction): GoExpr? {
+            if (e.arguments.any { it != null } || target.typeParameters.isNotEmpty()) return null
+            val types = target.parameters.map { it.type } + target.returnType
+            if (types.any { it.isMarkedNullable() || it.classFqName?.asString() !in GO_FUNCTION_TYPES }) return null
+            val (path, name) = Builtins.intrinsic(target)?.goFunction(target.parameters.size) ?: return null
+            val p = pos(e)
+            return Selector(Ident(imports.use(path), p), name, p)
         }
 
         /** The value [fn] of the referenced function [target], adapted ([optAdapter]) and, when it is generic, with its type arguments (see [functionReference]). */
@@ -1825,8 +1839,23 @@ class IrToGo(
          */
         override fun optAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType?): GoExpr? = declaredAdapter(optDeclaration(target), fn, at, receiver)
 
+        /** True when the reference [r] to [target] is a func literal that adapts it ([optAdapter]), so another Go func at every place where it is written (P-644). */
+        private fun hasOptAdapter(target: IrFunction, r: IrFunctionReference): Boolean = optDeclaration(target).let { adapts(it, functionValueParameters(it), referenceSubstitution(r, it)) }
+
+        private fun functionValueParameters(target: IrFunction) = target.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+
+        /** See [declaredAdapter]: an `rt.Opt` or a pair in the Go signature of [target], or its last `vararg`, is something else in the Go type of the function type. */
+        private fun adapts(target: IrFunction, params: List<IrValueParameter>, subst: Map<IrTypeParameterSymbol, IrType>): Boolean {
+            fun leavesOpt(t: IrType): Boolean = subst.isNotEmpty() && TypeMapper.isOpt(t) && !TypeMapper.isOpt(t.substitute(subst))
+            return params.lastOrNull()?.varargElementType != null || params.any { TypeMapper.optParam(it) || leavesOpt(it.type) || TypeMapper.optOverride(it) != null } ||
+                TypeMapper.optReturn(target) || leavesOpt(target.returnType) || TypeMapper.optOverride(target) != null || pairResults(target) != null
+        }
+
+        /** P-349: a function with pair results is called by an adapter that makes the pair of the function type (`rt.MakePair(f(p0))`). */
+        private fun pairResults(target: IrFunction): PairResults.Shape? = PairResults.of(target)?.takeIf { target is IrSimpleFunction && !goCalls.handles(target) }
+
         private fun declaredAdapter(target: IrFunction, fn: GoExpr, at: IrElement, receiver: GoType?): GoExpr? {
-            val params = target.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }
+            val params = functionValueParameters(target)
             // P-462: the function type of a reference to a generic function has the types of its instantiation, where a `T?` is a box or a nil and not the `rt.Opt[T]` of the function
             // P-480 (Q1184): so has a reference to a member of a generic class, by the type arguments of its receiver (`Box(1)::opt`, `Box<Int>::opt`)
             val subst = (at as? IrFunctionReference)?.let { r -> referenceSubstitution(r, target) } ?: emptyMap()
@@ -1842,13 +1871,12 @@ class IrToGo(
                 }
                 return Call(Selector(Ident(imports.use(Templates.RT), x.pos), wrap, x.pos), listOf(x), pos = x.pos)
             }
-            // P-349: a function with pair results is called by an adapter that makes the pair of the function type (`rt.MakePair(f(p0))`)
-            val pairs = PairResults.of(target)?.takeIf { target is IrSimpleFunction && !goCalls.handles(target) }
+            val pairs = pairResults(target)
             val override = TypeMapper.optOverride(target)
             // P-509: the function type of a reference to a function with a last `vararg` takes the array (`(Array<out String>) -> Int`), the function is a Go variadic:
             // `func(p0 []string) int { return Count(p0...) }` (the array itself, as in Kotlin)
             val variadic = params.lastOrNull()?.varargElementType != null
-            if (!variadic && params.none { TypeMapper.optParam(it) || leavesOpt(it.type) || TypeMapper.optOverride(it) != null } && !TypeMapper.optReturn(target) && !leavesOpt(target.returnType) && override == null && pairs == null) return fn
+            if (!adapts(target, params, subst)) return fn
             val p = pos(at)
             val rt = imports.use(Templates.RT)
             val goParams = listOfNotNull(receiver?.let { Param("r", it) }) +
@@ -2025,6 +2053,9 @@ class IrToGo(
                 // `x.toString()` of a nullable value is the template `"$x"` (P-462)
                 is IrConstructorCall, is IrStringConcatenation -> expr(e)?.let { v -> discarded(v, pos(e))?.let { out += it } }
                 is IrConst, is IrGetValue -> { /* a value without effect: nothing to emit */ }
+                // P-644: a function value that nobody reads: making it runs nothing but the bound receiver of a reference (`make()::norm` in front of a `throw`)
+                is IrFunctionExpression -> dropped = true
+                is IrFunctionReference -> { e.arguments.forEach { a -> if (a != null) statement(a, out) }; dropped = true }
                 // P-294: `Unit` as a statement (what a store into a `Unit` local is after UnitLocalsLowering, `if (c) u = Unit`): nothing to emit
                 is IrGetObjectValue -> if (!TypeMapper.isUnit(e.type)) unsupported(e, describe(e))
                 is IrClass -> localClass(e)
@@ -8369,7 +8400,8 @@ class IrToGo(
                 wrapped = funcWidens(v.type, d.type)
             }
             val reference = ((v as? IrBlock)?.takeIf { it.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE }?.statements?.lastOrNull() ?: v) as? IrFunctionReference
-            val made = v is IrBlock && reference != null || reference?.arguments?.any { it != null } == true
+            // P-644: also the lambda that a bound reference with an adapter, or to a property, became (BoundReferenceLowering)
+            val made = v is IrBlock && reference != null || v is IrFunctionExpression && v.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE || reference?.let { r -> r.arguments.any { it != null } || hasOptAdapter(r.symbol.owner, r) } == true
             if (!wrapped && !made) return false
             unsupported(v, "comparison with a function value that is made here: " +
                 (if (wrapped) "a function value used as another function type is a new Go wrapper" else "a bound or adapted function reference (`obj::method`) is a new Go func value each time") +
@@ -8680,6 +8712,9 @@ private val COMPARISON_ORIGINS: Set<IrStatementOrigin> = setOf(IrStatementOrigin
 
 /** P-468: the key types that `cmp.Compare` orders as Kotlin does (Go orders strings by their bytes, which is the code point order of the dialect). */
 private val ORDERED_KEYS: Set<String> = linkedSetOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.String") + gokotlin.backend.codegen.Operators.UNSIGNED
+
+/** Types whose Go type is the one that a Go function of the standard library writes in its signature (P-644): no nullable type, no interface, no list. */
+private val GO_FUNCTION_TYPES: Set<String> = linkedSetOf("kotlin.Boolean", "kotlin.Char", "kotlin.Double", "kotlin.Int", "kotlin.String")
 
 /** P-461: the templates of `contains` / `indexOf` / `lastIndexOf` that compare with `rt.Equals`. */
 private val RT_LOOKUPS = Regex("`\\.(ListContains|ListIndexOf|ListLastIndexOf)\\(")

@@ -1093,7 +1093,7 @@ private class FunctionLowering(
     }
 
     /** P-496: an operand whose evaluation nobody can see: a constant, a variable, a function literal or reference, `Unit`. */
-    private fun isPureValue(e: IrExpression): Boolean = hasNoEffect(e) || e is IrFunctionExpression || e is IrFunctionReference || (e is IrGetObjectValue && e.type.isUnit())
+    private fun isPureValue(e: IrExpression): Boolean = hasNoEffect(e) || e is IrFunctionExpression || (e is IrFunctionReference && e.arguments.all { it == null || isPureValue(it) }) || (e is IrGetObjectValue && e.type.isUnit())
 
     private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {
         incrementOf(c)?.let { out += it; return }

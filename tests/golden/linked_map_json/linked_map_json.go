@@ -30,41 +30,39 @@ func main() {
 	defer rt.Uncaught()
 	c := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(c)))))
-	_t1 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
+	d := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
 //line linked_map_json.kt:11:96
-	rt.Check(json.Unmarshal([]byte(`{"name":"q","limits":{"m":3,"a":5,"b":1},"tags":["x","b","y"],"opt":{"k":1}}`), _t1))
-//line linked_map_json.kt:11:5
-	d := _t1
-	_t2 := d.Name
+	rt.Check(json.Unmarshal([]byte(`{"name":"q","limits":{"m":3,"a":5,"b":1},"tags":["x","b","y"],"opt":{"k":1}}`), d))
+	_t1 := d.Name
 //line linked_map_json.kt:12:28
-	_t3 := d.Limits
+	_t2 := d.Limits
 //line linked_map_json.kt:12:40
-	_t4 := d.Tags
+	_t3 := d.Tags
 //line linked_map_json.kt:12:5
-	fmt.Println(_t2 + " " + rt.ToString(_t3) + " " + rt.ToString(_t4) + " " + rt.ToString(d.Opt))
+	fmt.Println(_t1 + " " + rt.ToString(_t2) + " " + rt.ToString(_t3) + " " + rt.ToString(d.Opt))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.LinkedMapOf[int, *rt.LinkedMap[string, []float64]](rt.Entry[int, *rt.LinkedMap[string, []float64]]{Key: 3, Value: rt.LinkedMapOf[string, []float64](rt.Entry[string, []float64]{Key: "x<", Value: []float64{1.5}})}, rt.Entry[int, *rt.LinkedMap[string, []float64]]{Key: 1, Value: rt.LinkedMapOf[string, []float64]()}))))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.LinkedMapOf[string, *int](rt.Entry[string, *int]{Key: "b", Value: nil}, rt.Entry[string, *int]{Key: "a", Value: rt.Ptr(1)}))))))
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.LinkedMapOf[string, int]())))))
 //line linked_map_json.kt:15:51
 	fmt.Println(string(rt.ValidUTF8(rt.Must(json.Marshal(rt.LinkedSetOf[int]())))))
-	_t5 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
+	_t4 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
 //line linked_map_json.kt:16:32
-	rt.Check(json.Unmarshal([]byte(`{"opt":null}`), _t5))
+	rt.Check(json.Unmarshal([]byte(`{"opt":null}`), _t4))
 //line linked_map_json.kt:16:5
-	fmt.Println(rt.ToString(_t5.Opt))
+	fmt.Println(rt.ToString(_t4.Opt))
 	func() {
 //line linked_map_json.kt:17:5
 		defer func() {
 //line linked_map_json.kt:17:5
-			if _t6 := recover(); _t6 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line linked_map_json.kt:17:5
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.Exception:
 //line linked_map_json.kt:17:76
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line linked_map_json.kt:17:5
-					panic(_t6)
+					panic(_t5)
 				}
 			}
 //line linked_map_json.kt:17:5
@@ -77,50 +75,50 @@ func main() {
 //line linked_map_json.kt:18:5
 		defer func() {
 //line linked_map_json.kt:18:5
-			if _t7 := recover(); _t7 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line linked_map_json.kt:18:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.Exception:
 //line linked_map_json.kt:18:92
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line linked_map_json.kt:18:5
-					panic(_t7)
+					panic(_t6)
 				}
 			}
 //line linked_map_json.kt:18:5
 		}()
 //line linked_map_json.kt:18:40
-		_t8 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
+		_t7 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
 //line linked_map_json.kt:18:40
-		rt.Check(json.Unmarshal([]byte(`{"limits":[1]}`), _t8))
+		rt.Check(json.Unmarshal([]byte(`{"limits":[1]}`), _t7))
 //line linked_map_json.kt:18:11
-		fmt.Println(_t8.Limits)
+		fmt.Println(_t7.Limits)
 //line linked_map_json.kt:18:5
 	}()
 	func() {
 //line linked_map_json.kt:19:5
 		defer func() {
 //line linked_map_json.kt:19:5
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line linked_map_json.kt:19:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.Exception:
 //line linked_map_json.kt:19:98
 					fmt.Println(rt.StrString(e.Message()))
 				default:
 //line linked_map_json.kt:19:5
-					panic(_t9)
+					panic(_t8)
 				}
 			}
 //line linked_map_json.kt:19:5
 		}()
 //line linked_map_json.kt:19:46
-		_t10 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
+		_t9 := NewConf("n", rt.LinkedMapOf[string, int](rt.Entry[string, int]{Key: "z", Value: 1}, rt.Entry[string, int]{Key: "a", Value: 2}), rt.LinkedSetOf[string]("y", "b"), nil)
 //line linked_map_json.kt:19:46
-		rt.Check(json.Unmarshal([]byte(`{"limits":{"a":"x"}}`), _t10))
+		rt.Check(json.Unmarshal([]byte(`{"limits":{"a":"x"}}`), _t9))
 //line linked_map_json.kt:19:11
-		fmt.Println(_t10.Limits)
+		fmt.Println(_t9.Limits)
 //line linked_map_json.kt:19:5
 	}()
 	fmt.Println(rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{1}, Value: 2}).Len())

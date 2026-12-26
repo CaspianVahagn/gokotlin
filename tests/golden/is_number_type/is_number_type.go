@@ -140,19 +140,12 @@ func Describe(n any) string {
 //line is_number_type.kt:60:1
 func OrZero(n any) int64 {
 //line is_number_type.kt:60:35
-	var _t1 *int64
-//line is_number_type.kt:60:35
-	if n != nil {
-//line is_number_type.kt:60:35
-		_t1 = rt.Ptr(rt.NumberToLong(n))
-	}
-//line is_number_type.kt:60:32
-	if _t1 == nil {
+	if n == nil {
 //line is_number_type.kt:60:47
 		return 0
 	}
-//line is_number_type.kt:60:32
-	return *_t1
+//line is_number_type.kt:60:35
+	return rt.NumberToLong(n)
 }
 
 //line is_number_type.kt:63:1

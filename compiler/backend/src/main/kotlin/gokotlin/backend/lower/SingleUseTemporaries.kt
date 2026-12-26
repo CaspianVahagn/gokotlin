@@ -1,5 +1,7 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
+import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
@@ -21,6 +23,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -45,6 +48,8 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *
  * A temporary that is never read keeps its initializer (`f(xs[9])` of an inline `f` that ignores its argument still fails). Only the temporaries of the compiler are touched
  * (`IR_TEMPORARY_VARIABLE`, Go's `_t<n>`): a parameter of a lambda, `it` and every local of the program stay variables that a debugger shows.
+ *
+ * P-645 (GG-007): the temporaries of `g[0, 1] += x` and `a[0]++` that hold a constant are written out at every read, however many there are.
  */
 class SingleUseTemporaries : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
@@ -82,11 +87,12 @@ class SingleUseTemporaries : GoktLowering {
             var any = false
             fn.body!!.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) { if (!any) element.acceptChildren(this, null) }
-                override fun visitVariable(declaration: IrVariable) { if (candidate(declaration)) any = true else super.visitVariable(declaration) }
+                override fun visitVariable(declaration: IrVariable) { if (candidate(declaration) || isIndex(declaration)) any = true else super.visitVariable(declaration) }
             }, null)
             if (!any) return
             (fn.body as? IrBlockBody)?.let { body ->
                 body.transformChildrenVoid(blocks)
+                constants(body.statements)
                 inline(body.statements)
             } ?: fn.body!!.transformChildrenVoid(blocks)
         }
@@ -94,12 +100,14 @@ class SingleUseTemporaries : GoktLowering {
         private val blocks = object : IrElementTransformerVoid() {
             override fun visitBlockBody(body: IrBlockBody): IrBody {
                 body.transformChildrenVoid(this)
+                constants(body.statements)
                 inline(body.statements)
                 return body
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
                 expression.transformChildrenVoid(this)
+                constants(expression.statements)
                 if (expression.origin !in PLAIN) return expression // the temporary of an elvis, a `when` subject, a loop or `i++` is part of a shape that later passes read
                 if (!inline(expression.statements) || expression !is IrBlock) return expression
                 // what is left is the one expression: it is an operand where it stands
@@ -110,6 +118,30 @@ class SingleUseTemporaries : GoktLowering {
 
         private fun candidate(v: IrVariable): Boolean =
             v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && !v.isLateinit && v.initializer != null && !v.name.isSpecial && v.isMultiResult != true
+
+        /** fir2ir's `<index_0>` of `g[0, 1] += x` and `a[0]++`: a special name, so not a [candidate]. */
+        private fun isIndex(v: IrVariable): Boolean =
+            v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && !v.isLateinit && v.name.isSpecial && v.name.asString().startsWith("<index")
+
+        /** Writes the constant indices of [stmts] at their reads: a constant is the same however often and whenever it is evaluated. */
+        private fun constants(stmts: MutableList<IrStatement>) {
+            var i = 0
+            while (i < stmts.size) {
+                val v = stmts[i] as? IrVariable
+                val e = v?.takeIf(::isIndex)?.initializer
+                if (v == null || e == null || !isConstant(e) || !sameGoType(e.type, v.type)) { i++; continue }
+                val replace = object : IrElementTransformerVoid() {
+                    override fun visitGetValue(expression: IrGetValue): IrExpression = if (expression.symbol == v.symbol) e.deepCopyWithSymbols() else expression
+                }
+                stmts.removeAt(i)
+                for (j in i until stmts.size) stmts[j] = stmts[j].transform(replace, null) as IrStatement
+            }
+        }
+
+        /** A non-negative number, a text, ... or a `const val` of one: a negative index stays in its temporary (`xs[-1]` does not compile in Go). */
+        private fun isConstant(e: IrExpression): Boolean = e is IrConst && e.value.let { it != null && !(it is Number && it.toDouble() < 0) } ||
+            e is IrCall && e.arguments.all { it == null } && (Builtins.classify(e.symbol.owner, e.arguments.size) as? CalleeKind.PropertyRead)?.property
+                ?.takeIf { it.isConst }?.backingField?.initializer?.expression?.let { it is IrConst && isConstant(it) } == true
 
         /** Moves the initializers of the temporaries of [stmts] that may move, the last one first (`tmp1` into `f(tmp0, tmp1)`, then `tmp0`); true when one did. */
         private fun inline(stmts: MutableList<IrStatement>): Boolean {

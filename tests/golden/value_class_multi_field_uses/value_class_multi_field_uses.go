@@ -88,34 +88,14 @@ func (s Segment) Equals(other any) bool {
 	return ok && s.Start == o.Start && s.Stop == o.Stop
 }
 
+var SegmentEmpty = NewSegment(0, 0)
+
 //line value_class_multi_field_uses.kt:16:9
 func SegmentOf(n int) Segment {
-//line value_class_multi_field_uses.kt:16:9
-	segmentClassInit.Run(initSegmentCompanion)
 //line value_class_multi_field_uses.kt:16:43
 	return NewSegment(n, n+1)
 }
 
-//line value_class_multi_field_uses.kt:15:9
-var segmentEmptyValue Segment
-
-//line value_class_multi_field_uses.kt:14:5
-var segmentClassInit = rt.ClassInit{Name: "Segment"}
-
-//line value_class_multi_field_uses.kt:14:5
-func initSegmentCompanion() {
-	segmentEmptyValue = NewSegment(0, 0)
-}
-
-//line value_class_multi_field_uses.kt:15:9
-func SegmentEmpty() Segment {
-//line value_class_multi_field_uses.kt:15:9
-	segmentClassInit.Run(initSegmentCompanion)
-//line value_class_multi_field_uses.kt:15:9
-	return segmentEmptyValue
-}
-
-//line value_class_multi_field_uses.kt:19:1
 type Point struct {
 	X float64
 	Y float64
@@ -680,7 +660,7 @@ func main() {
 	fmt.Println(Describe(NewSegment(7, 8)))
 	fmt.Println(Describe(NewPoint(1.0, 2.0)))
 	fmt.Println(Pick(NewPoint(1.0, 2.0)))
-	fmt.Println(SegmentEmpty().String())
+	fmt.Println(SegmentEmpty.String())
 	fmt.Println(SegmentOf(3).String())
 	fmt.Println(rt.StrString(rt.Lookup(map[KKey]string{NewK(NewSegment(1, 2), 3).AsKey(): "k"}, NewK(NewSegment(1, 2), 3).AsKey())))
 	fmt.Println(rt.StrString(rt.Lookup(map[rt.PairKey[Segment, int]]string{rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}): "p"}, rt.KeyOfPair(&rt.Pair[Segment, int]{First: NewSegment(1, 2), Second: 3}))))

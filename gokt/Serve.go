@@ -761,24 +761,17 @@ func StartDaemon(s *Settings, version string, classpath string, dir string, key 
 		_ = cmd.Wait()
 		_t2 := cmd.ProcessState
 //line ../../../src/main/kotlin/Serve.kt:228:38
-		var _t3 *int
+		var _t3 int
 //line ../../../src/main/kotlin/Serve.kt:228:38
-		if _t2 != nil {
-//line ../../../src/main/kotlin/Serve.kt:228:38
-			_t3 = rt.Ptr(_t2.ExitCode())
-		}
-//line ../../../src/main/kotlin/Serve.kt:228:20
-		var _t5 int
-//line ../../../src/main/kotlin/Serve.kt:228:20
-		if _t3 == nil {
+		if _t2 == nil {
 //line ../../../src/main/kotlin/Serve.kt:228:52
-			_t5 = -1
+			_t3 = -1
 		} else {
-//line ../../../src/main/kotlin/Serve.kt:228:20
-			_t5 = *_t3
+//line ../../../src/main/kotlin/Serve.kt:228:38
+			_t3 = _t2.ExitCode()
 		}
 //line ../../../src/main/kotlin/Serve.kt:228:15
-		ended <- _t5
+		ended <- _t3
 //line ../../../src/main/kotlin/Serve.kt:226:8
 	}()
 	// the JVM listens after about 0.3 s (the compiler is loaded by the first compile); a daemon that waits for a retiring one's lock may take up to 10 s

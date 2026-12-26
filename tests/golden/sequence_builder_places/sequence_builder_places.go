@@ -988,23 +988,19 @@ func main() {
 //line sequence_builder_places.kt:53:5
 	Show("destructure", func(yield func(int) bool) {
 //line sequence_builder_places.kt:53:54
-		_t1, _t2 := SequenceScope_got(yield, 1)
+		a, _t2 := SequenceScope_got(yield, 1)
 //line sequence_builder_places.kt:53:54
 		if !_t2 {
 //line sequence_builder_places.kt:53:54
 			return
 		}
-//line sequence_builder_places.kt:53:41
-		a := _t1
 //line sequence_builder_places.kt:53:62
-		_t7, _t5 := SequenceScope_got(yield, 2)
+		b, _t5 := SequenceScope_got(yield, 2)
 //line sequence_builder_places.kt:53:62
 		if !_t5 {
 //line sequence_builder_places.kt:53:62
 			return
 		}
-//line sequence_builder_places.kt:53:44
-		b := _t7
 //line sequence_builder_places.kt:53:71
 		if !yield(a + b) {
 //line sequence_builder_places.kt:53:71

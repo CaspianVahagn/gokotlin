@@ -39,7 +39,7 @@ func NewBox(x int, y int) *Box {
 }
 
 //line failing_operand_order.kt:8:37
-func (b_ *Box) M(a int, b int) {}
+func (bo *Box) M(a int, b int) {}
 
 //line failing_operand_order.kt:9:1
 type Late struct {

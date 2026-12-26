@@ -2,6 +2,8 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -15,6 +17,8 @@ import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -24,6 +28,9 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * P-545: `x?.let { f() } ?: g()` whose value nobody uses, where `f()` is a `Unit`: the `Unit?` of the safe call has no Go form, and the statement is an `if`. The
  * right side becomes the null branch of the safe call, `if (x != null) f() else g()`. It runs before every inliner, while fir2ir's blocks are as written. A safe
  * call whose own result may be null (`?.let { it?.f() }`) is left alone.
+ *
+ * P-645 (GG-005): the same move for a value that is used, when the `Int?`, `Double?` or `String?` between the two would be a pointer in Go: `find(x)?.t ?: d` with a
+ * non-null `t` is `if (s == null) d else s.t`. The receiver, the one test and the member run as before; the second test could not be true.
  */
 class UnitElvisLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
@@ -35,6 +42,35 @@ class UnitElvisLowering : GoktLowering {
             }
 
             override fun visitBlockBody(body: IrBlockBody) = super.visitBlockBody(body).also { statements(body.statements, body.statements.size) }
+
+            override fun visitBlock(expression: IrBlock): IrExpression {
+                val block = super.visitBlock(expression) as IrBlock
+                return value(block) ?: block
+            }
+
+            /** The safe call of [e] as the whole elvis, when its result is a value that Go holds behind a pointer (or an `rt.Opt`) only because it may be null. */
+            private fun value(e: IrBlock): IrExpression? {
+                if (e.origin != IrStatementOrigin.ELVIS || e.statements.size != 2 || e.type.isMarkedNullable()) return null
+                val tmp = e.statements[0] as? IrVariable ?: return null
+                val safe = tmp.initializer as? IrBlock ?: return null
+                if (safe.origin != IrStatementOrigin.SAFE_CALL || !(TypeMapper.isBoxed(tmp.type) || TypeMapper.isOpt(tmp.type))) return null
+                val test = safe.statements.lastOrNull() as? IrWhen ?: return null
+                val elvis = e.statements[1] as? IrWhen ?: return null
+                val fallback = elvis.branches.firstOrNull()?.result ?: return null
+                if (elvis.branches.size != 2 || (elvis.branches[1].result as? IrGetValue)?.symbol != tmp.symbol) return null
+                if (test.branches.size != 2 || (test.branches[0].result as? IrConst)?.value != null || test.branches[1].result.type != e.type) return null
+                if (fallback.type != e.type && !fallback.type.isNothing()) return null
+                // still a `SAFE_CALL`: [InlinedConstantConditions] drops the receiver that a `null` argument of an inline function leaves unread
+                return whole(safe, test, fallback, e.type)
+            }
+
+            private fun whole(safe: IrBlock, test: IrWhen, fallback: IrExpression, type: IrType): IrExpression {
+                test.branches[0].result = fallback
+                test.type = type
+                test.origin = null
+                safe.type = type
+                return safe
+            }
 
             override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
                 expression.transformChildrenVoid(this)
@@ -61,12 +97,7 @@ class UnitElvisLowering : GoktLowering {
                 val fallback = (elvis.statements[1] as? IrWhen)?.branches?.firstOrNull()?.result ?: return null
                 if (test.branches.size != 2 || (test.branches[0].result as? IrConst)?.value != null || !test.branches[1].result.type.isUnit()) return null
                 if (!fallback.type.isUnit() && !fallback.type.isNothing()) return null
-                test.branches[0].result = fallback
-                test.type = ctx.irBuiltIns.unitType
-                test.origin = null
-                safe.type = ctx.irBuiltIns.unitType
-                safe.origin = null
-                return safe
+                return whole(safe, test, fallback, ctx.irBuiltIns.unitType).also { safe.origin = null }
             }
         }
         for (file in module.files) file.transformChildrenVoid(rewriter)

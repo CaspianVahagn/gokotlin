@@ -302,19 +302,12 @@ func V3(b bool) int {
 //line nothing_operand.kt:27:1
 func V4(s *string) int {
 //line nothing_operand.kt:27:38
-	var _t1 *int
-//line nothing_operand.kt:27:38
-	if s != nil {
-//line nothing_operand.kt:27:38
-		_t1 = rt.Ptr(len(*s))
-	}
-//line nothing_operand.kt:27:35
-	if _t1 == nil {
+	if s == nil {
 //line nothing_operand.kt:27:48
 		return -1
 	}
 //line nothing_operand.kt:27:27
-	n := *_t1
+	n := len(*s)
 //line nothing_operand.kt:27:59
 	return n + 1
 }

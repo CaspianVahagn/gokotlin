@@ -199,19 +199,12 @@ func Parse(s string) *Level {
 //line nullability.kt:40:1
 func LenPlus(s *string) int {
 //line nullability.kt:40:35
-	var _t1 *int
-//line nullability.kt:40:35
-	if s != nil {
-//line nullability.kt:40:41
-		_t1 = rt.Ptr(len(*s) + 1)
-	}
-//line nullability.kt:40:32
-	if _t1 == nil {
+	if s == nil {
 //line nullability.kt:40:60
 		return 0
 	}
-//line nullability.kt:40:32
-	return *_t1
+//line nullability.kt:40:41
+	return len(*s) + 1
 }
 
 //line nullability.kt:42:1

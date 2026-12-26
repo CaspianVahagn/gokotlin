@@ -363,34 +363,27 @@ func (s *S) C(x rt.Opt[string]) rt.Opt[string] {
 //line override_nullable_t_parameters.kt:19:14
 func (s *S) D(x rt.Opt[string], type_ rt.Opt[string]) int {
 //line override_nullable_t_parameters.kt:19:58
-	var _t1 *int
+	var _t1 int
 //line override_nullable_t_parameters.kt:19:58
-	if !x.IsNull() {
-//line override_nullable_t_parameters.kt:19:58
-		_t1 = rt.Ptr(len(x.Value()))
-	}
-//line override_nullable_t_parameters.kt:19:55
-	var _t2 int
-//line override_nullable_t_parameters.kt:19:55
-	if _t1 == nil {
+	if x.IsNull() {
 //line override_nullable_t_parameters.kt:19:68
-		_t2 = 0
+		_t1 = 0
 	} else {
-//line override_nullable_t_parameters.kt:19:55
-		_t2 = *_t1
+//line override_nullable_t_parameters.kt:19:58
+		_t1 = len(x.Value())
 	}
 //line override_nullable_t_parameters.kt:19:73
-	var _t3 int
+	var _t2 int
 //line override_nullable_t_parameters.kt:19:77
 	if !type_.IsNull() {
 //line override_nullable_t_parameters.kt:19:98
-		_t3 = len(type_.Value())
+		_t2 = len(type_.Value())
 	} else {
 //line override_nullable_t_parameters.kt:19:110
-		_t3 = 50
+		_t2 = 50
 	}
 //line override_nullable_t_parameters.kt:19:112
-	return _t2 + _t3
+	return _t1 + _t2
 }
 
 //line override_nullable_t_parameters.kt:15:1
@@ -453,19 +446,12 @@ func (l *L) D(x rt.Opt[int64], type_ rt.Opt[int64]) int {
 		_t1 = x.Ptr()
 	}
 //line override_nullable_t_parameters.kt:21:338
-	var _t2 *int
-//line override_nullable_t_parameters.kt:21:338
-	if _t1 != nil {
-//line override_nullable_t_parameters.kt:21:338
-		_t2 = rt.Ptr(int(*_t1))
-	}
-//line override_nullable_t_parameters.kt:21:325
-	if _t2 == nil {
+	if _t1 == nil {
 //line override_nullable_t_parameters.kt:21:349
 		return -1
 	}
-//line override_nullable_t_parameters.kt:21:325
-	return *_t2
+//line override_nullable_t_parameters.kt:21:338
+	return int(*_t1)
 }
 
 //line override_nullable_t_parameters.kt:21:1

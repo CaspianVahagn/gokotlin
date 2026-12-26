@@ -134,13 +134,13 @@ func NewParsed(text string) *Parsed {
 }
 
 //line go_twin_pair_results_kept.kt:43:14
-func (p_ *Parsed) Write_(p []int8) int {
+func (pa *Parsed) Write_(p []int8) int {
 //line go_twin_pair_results_kept.kt:43:51
 	return len(p)
 }
 
 //line go_twin_pair_results_kept.kt:44:14
-func (p_ *Parsed) Width_() (int, bool) {
+func (pa *Parsed) Width_() (int, bool) {
 	var _t1 *rt.Pair[int, bool]
 //line go_twin_pair_results_kept.kt:45:9
 	func() {
@@ -160,12 +160,12 @@ func (p_ *Parsed) Width_() (int, bool) {
 			}
 //line go_twin_pair_results_kept.kt:45:9
 		}()
-		if len(p_.text) == 0 {
+		if len(pa.text) == 0 {
 //line go_twin_pair_results_kept.kt:46:33
 			panic(rt.NewIllegalArgumentException(rt.Ptr("empty"), nil))
 		}
 //line go_twin_pair_results_kept.kt:47:13
-		_t1 = &rt.Pair[int, bool]{First: len(p_.text), Second: true}
+		_t1 = &rt.Pair[int, bool]{First: len(pa.text), Second: true}
 //line go_twin_pair_results_kept.kt:45:9
 	}()
 //line go_twin_pair_results_kept.kt:47:13
@@ -173,29 +173,29 @@ func (p_ *Parsed) Width_() (int, bool) {
 }
 
 //line go_twin_pair_results_kept.kt:52:14
-func (p_ *Parsed) Precision() (int, bool) {
+func (pa *Parsed) Precision() (int, bool) {
 //line go_twin_pair_results_kept.kt:52:66
 	return 0, false
 }
 
 //line go_twin_pair_results_kept.kt:53:14
-func (p_ *Parsed) Flag(c int) bool {
+func (pa *Parsed) Flag(c int) bool {
 //line go_twin_pair_results_kept.kt:53:47
 	return false
 }
 
 //line go_twin_pair_results_kept.kt:43:14
-func (p_ *Parsed) Write(p []byte) (_r1 int, err error) {
+func (pa *Parsed) Write(p []byte) (_r1 int, err error) {
 //line go_twin_pair_results_kept.kt:43:14
 	defer rt.CatchGo(&err)
 //line go_twin_pair_results_kept.kt:43:14
-	return p_.Write_(rt.Int8s(p)), nil
+	return pa.Write_(rt.Int8s(p)), nil
 }
 
 //line go_twin_pair_results_kept.kt:44:14
-func (p_ *Parsed) Width() (int, bool) {
+func (pa *Parsed) Width() (int, bool) {
 //line go_twin_pair_results_kept.kt:44:14
-	return p_.Width_()
+	return pa.Width_()
 }
 
 //line go_twin_pair_results_kept.kt:42:1

@@ -191,21 +191,14 @@ func PathErrorOrNull(x any) *fs.PathError {
 
 //line go_iface_to_go_class_cast.kt:88:1
 func Boxed(m *fstest.MapFS) string {
-	var _t1 *int
-//line go_iface_to_go_class_cast.kt:89:16
-	if m != nil {
-//line go_iface_to_go_class_cast.kt:89:16
-		_t1 = rt.Ptr(len(*m))
-	}
-//line go_iface_to_go_class_cast.kt:89:5
 	var n int
-//line go_iface_to_go_class_cast.kt:89:13
-	if _t1 == nil {
+//line go_iface_to_go_class_cast.kt:89:16
+	if m == nil {
 //line go_iface_to_go_class_cast.kt:89:24
 		n = -1
 	} else {
-//line go_iface_to_go_class_cast.kt:89:13
-		n = *_t1
+//line go_iface_to_go_class_cast.kt:89:16
+		n = len(*m)
 	}
 //line go_iface_to_go_class_cast.kt:90:5
 	any := rt.AnyOrNil(m)

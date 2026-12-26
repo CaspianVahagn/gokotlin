@@ -125,9 +125,28 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
         }
     }
 
+    /**
+     * P-644 (GG-003): the package and the name of the Go function that this intrinsic is, when a call of it with [argCount] arguments is `math.Sqrt($0)`: one function of
+     * [PLAIN_PACKAGES], with every argument once and in order. Null for any other form (a conversion, an operator, another target for some types).
+     */
+    fun goFunction(argCount: Int): Pair<String, String>? {
+        if (isStatement || listOfNotNull(refTarget, unorderedTarget, unitTarget, equalsTarget, scalarTarget).isNotEmpty()) return null
+        val toks = runCatching { IntrinsicLexer.lex(target) }.getOrNull()?.filter { it != Tok.Eof } ?: return null
+        fun op(i: Int, text: String) = (toks.getOrNull(i) as? Tok.Op)?.text == text
+        val path = when (val p = toks.firstOrNull()) { is Tok.Path -> p.path; is Tok.Ident -> p.text; else -> return null }
+        val name = (toks.getOrNull(2) as? Tok.Ident)?.text ?: return null
+        // `math . Sqrt (`, then `$0 , $1 )`
+        if (path !in PLAIN_PACKAGES || !op(1, ".") || !op(3, "(") || toks.size != 4 + maxOf(2 * argCount, 1) || !op(toks.size - 1, ")")) return null
+        for (i in 0 until argCount) if ((toks[4 + 2 * i] as? Tok.Hole)?.n != i || i > 0 && !op(3 + 2 * i, ",")) return null
+        return path to name
+    }
+
     override fun toString(): String = if (into == null) target else "$into = $target"
 
     private companion object {
+        /** Packages of Go whose functions have no type parameters, so that a function is a value without more. */
+        val PLAIN_PACKAGES: Set<String> = linkedSetOf("math", "strings", "unicode", "unicode/utf8")
+
         /** The operators of a template that may fail (a division by zero, a negative shift), and a receive. */
         val PARTIAL_OPS = setOf("/", "%", "<<", ">>", "<-")
 

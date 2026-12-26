@@ -136,19 +136,12 @@ func Kind(x any) string {
 //line App.kt:44:1
 func FirstLabel(b lib.BoxAny) string {
 //line App.kt:44:41
-	var _t1 *string
-//line App.kt:44:41
-	if b != nil {
-//line App.kt:44:41
-		_t1 = rt.Ptr(b.LabelAny())
-	}
-//line App.kt:44:38
-	if _t1 == nil {
+	if b == nil {
 //line App.kt:44:50
 		return "none"
 	}
-//line App.kt:44:38
-	return *_t1
+//line App.kt:44:41
+	return b.LabelAny()
 }
 
 //line App.kt:46:1

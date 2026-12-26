@@ -117,7 +117,7 @@ private val TABLE: List<Row> = listOf(
     Row("associateWith", FusionKind.ASSOCIATE_WITH, L, 1, 1), Row("groupBy", FusionKind.GROUP_BY, L, 1, 1),
 )
 
-private val IDENT = Regex("[A-Za-z][A-Za-z0-9_]*")
+private val IDENT = Regex("\\p{L}[\\p{L}\\p{Nd}_]*")
 
 private val INDEXED_ACCESSORS = setOf("<get-index>", "<get-value>", "component1", "component2")
 

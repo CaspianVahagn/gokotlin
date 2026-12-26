@@ -300,30 +300,30 @@ type Bag[T any] struct {
 //line type_parameter_bounded_value.kt:25:1
 func NewBag[T any]() *Bag[T] {
 //line type_parameter_bounded_value.kt:25:1
-	b_ := &Bag[T]{Last: rt.None[T]()}
+	ba := &Bag[T]{Last: rt.None[T]()}
 //line type_parameter_bounded_value.kt:25:22
-	b_.Xs = &[]T{}
+	ba.Xs = &[]T{}
 //line type_parameter_bounded_value.kt:25:1
-	return b_
+	return ba
 }
 
 //line type_parameter_bounded_value.kt:25:72
-func Bag_put[T, S any](b_ *Bag[T], b rt.Opt[S]) {
+func Bag_put[T, S any](ba *Bag[T], b rt.Opt[S]) {
 //line type_parameter_bounded_value.kt:25:97
-	b_.Last = rt.WidenOpt[T](b)
+	ba.Last = rt.WidenOpt[T](b)
 //line type_parameter_bounded_value.kt:25:111
 	if !rt.IsNil(b) {
 //line type_parameter_bounded_value.kt:25:122
-		*b_.Xs = append(*b_.Xs, rt.Widen[T](b.Value()))
+		*ba.Xs = append(*ba.Xs, rt.Widen[T](b.Value()))
 	}
 }
 
 //line type_parameter_bounded_value.kt:25:133
-func Bag_first[T, S any](b_ *Bag[T], b rt.Opt[S]) rt.Opt[T] {
+func Bag_first[T, S any](ba *Bag[T], b rt.Opt[S]) rt.Opt[T] {
 //line type_parameter_bounded_value.kt:25:164
 	if rt.IsNil(b) {
 //line type_parameter_bounded_value.kt:25:172
-		_t1 := *b_.Xs
+		_t1 := *ba.Xs
 //line type_parameter_bounded_value.kt:25:172
 		var _t2 rt.Opt[T]
 //line type_parameter_bounded_value.kt:25:172

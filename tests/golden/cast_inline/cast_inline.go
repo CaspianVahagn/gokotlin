@@ -104,19 +104,12 @@ func IsNode(n any) bool {
 //line cast_inline.kt:23:1
 func Bind(n any) int {
 	t, _ := n.(*Text)
-	var _t1 *int
-//line cast_inline.kt:25:15
-	if t != nil {
-//line cast_inline.kt:25:15
-		_t1 = rt.Ptr(t.V)
-	}
-//line cast_inline.kt:25:12
-	if _t1 == nil {
+	if t == nil {
 //line cast_inline.kt:25:20
 		return -1
 	}
-//line cast_inline.kt:25:12
-	return *_t1
+//line cast_inline.kt:25:15
+	return t.V
 }
 
 //line cast_inline.kt:31:1
