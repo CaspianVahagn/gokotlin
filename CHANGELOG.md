@@ -8,19 +8,33 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 - **Breaking** (the Go API of a library) P-645: a companion value that only constructs an object from constants (`companion object { val UP = Vec(0.0, 1.0) }`) is the package variable `VecUp`, not the function `VecUp()` with an initialisation check at every read ([ADR-0017](docs/adr/0017-class-model-gaps.md), amendment). A companion with an initialiser that runs code stays lazy.
 - P-645: shorter Go. `find(x)?.t ?: d` needs no pointer, `val h = f() ?: continue` no temporary, `g[0, 1] += x` and `a[2]++` write their constant indices out, `flatMap` inside `mapOf` appends to a plain slice, `PI` is `math.Pi` (was `(math.Pi)`), a receiver that a parameter displaces is two letters (`ve`, was `v_`), and a function named `×` is `U00D7` (was `__V`, with a warning for a second one such as `·`).
+- P-661: `xs.map(::User)` with a constructor or function with default values is `append(result, NewUser(p0, 3))` in the loop (was a func variable in front of it).
 
 ### New
 
 - P-672: `isNullOrEmpty` and `orEmpty` of an `Array<T>?`; `contentEquals`, `contentToString` and `contentHashCode` of an array that may be null; `contentDeepEquals`, `contentDeepToString` and `contentDeepHashCode`.
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
 - P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
+- P-660: a type of an internal Go package that a bound package exports with an alias has its members, fields and constants in Kotlin: `newImageBuf(8, 8, FormatRGBA8).width()`, `setBlendMode(BlendMultiply)` of gg (it could only be held and passed on).
 - P-642: `a zip b` (every `zip` without a transform), `then` / `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin.
 - P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
 - P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
 - P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
+- P-661: every other callable reference is the lambda it stands for: bound extensions `v::scaled`, constructors `::V`, members of a companion `V::of`, members with type parameters, `::println`, `String::uppercase`, `xs::add`, functions of Go packages, `@Throws` functions of another package, `::limit` (were diagnostics). A comparison with one is still reported.
+
+- P-648: a list of `Unit`: `xs.map { println(it) }`, `xs.zipWithNext { a, b -> check(a) }`, `awaitAll()` of jobs without a value, `List<Unit>` (was `unsupported: type kotlin.collections.MutableList`). What still has no Go type (`Unit?`, a map with `Unit` values, a list of `Nothing`) is named in the message, with what to write.
 
 ### Fixed
 
+- P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
+- P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
+- P-661: a reference to a member of an `object` or companion (`Registry::find`) initialises it where the reference is, as on the JVM (was at the first call).
+- P-681: a top-level name of a test file no longer renames receivers, type parameters or result names of the main code (`c_ *Convex` under `gokt test`): a main file is the same Go under `gokt build` and `gokt test`.
+- A compiler temporary that only copies a variable is no longer kept because a lambda next to it has a parameter of that name (`_t1 := a; slices.SortStableFunc(_t1, func(a, b string) ...)` is `slices.SortStableFunc(a, ...)`).
+- P-649: `x is NetError` (`!is`, `as`, `as?`, `when`) of a value of a type parameter `T` looks into a caught Go error (was silently `false`).
+- P-649: `a until b` / `a..<b` with the least value of the type in the variable `b` is the empty range `1..0` in `first`, `last`, `count()`, the collection functions and `reversed()` (was silently a range that wraps). `for (i in a until b)` is the same Go as before.
+- P-649: `(a until b).reversed()` and `(a..b).reversed()` evaluate `a` before `b` (was silently the other way round).
+- P-648: `map` of a sequence with a lambda without a value is reported (was Go that does not compile).
 - P-680: an unread argument of an `inline fun` that is an enum entry was `unsupported: GetEnumValue`.
 - P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
 - P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.

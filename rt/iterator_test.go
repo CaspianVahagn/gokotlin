@@ -475,6 +475,12 @@ func TestRangeIterator(t *testing.T) {
 	if got := drain(UntilIterator(0, 3, 1)); !slices.Equal(got, []int{0, 1, 2}) {
 		t.Errorf("0 until 3: got %v", got)
 	}
+	if got := drain(UntilIterator(0, 5, -2)); !slices.Equal(got, []int{4, 2, 0}) {
+		t.Errorf("(0 until 5).reversed() step 2: got %v", got)
+	}
+	if got := drain(UntilIterator(0, math.MinInt, -1)); len(got) != 0 {
+		t.Errorf("(0 until the least Int).reversed(): got %v", got)
+	}
 }
 
 func TestRangeIteratorPastTheEnd(t *testing.T) {

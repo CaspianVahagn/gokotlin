@@ -29,7 +29,7 @@ class TestSourcesIndependenceTest {
         private fun fmt(): Int = 3
     """.trimIndent() + "\n"
 
-    private fun generated(dir: Path, withTests: Boolean): Map<String, String> {
+    private fun generated(dir: Path, withTests: Boolean, main: String = this.main, test: String = this.test): Map<String, String> {
         val src = Files.createDirectories(dir.resolve("src"))
         val m = Files.writeString(src.resolve("m.kt"), main)
         val t = Files.writeString(src.resolve("t.kt"), test)
@@ -49,5 +49,40 @@ class TestSourcesIndependenceTest {
         assertFalse(Regex("""strings\d""").containsMatchIn(main), main)
         // the test's own functions yield to the packages, in the test file only
         assertTrue(test.any { (n, t) -> n.endsWith("_test.go") && "func strings_()" in t }, test.toString())
+    }
+
+    // P-681: the receiver letters and a type parameter of the main code are top-level names of the test
+    @Test
+    fun `a top-level name of a test renames no receiver or type parameter of the main code`(@TempDir dir: Path) {
+        val main = """
+            open class Convex(val n: Int) {
+                open fun hit(x: Int): Int = n + x
+                override fun toString(): String = "Convex " + n
+            }
+
+            class Box<T>(val t: T) {
+                fun get(): T = t
+            }
+
+            fun main() {
+                println(Convex(1).hit(2))
+                println(Box(3).get())
+            }
+        """.trimIndent() + "\n"
+        val test = """
+            private val c = 1
+            private val b = 2
+            private val T = 3
+
+            private class Cube : Convex(c) {
+                override fun hit(x: Int): Int = super.hit(x) + b + T
+            }
+
+            private fun cube(): Int = Cube().hit(c)
+        """.trimIndent() + "\n"
+        val build = generated(dir.resolve("build"), withTests = false, main = main, test = test)
+        val tested = generated(dir.resolve("test"), withTests = true, main = main, test = test)
+        for ((name, text) in build) assertEquals(text, tested[name], "$name differs between the two modes")
+        assertTrue(build.values.any { "func (c *ConvexBase) Hit(" in it && "func (b *Box[T]) Get()" in it }, build.toString())
     }
 }

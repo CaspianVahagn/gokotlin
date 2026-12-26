@@ -55,6 +55,7 @@ func Package(pkg *packages.Package) *model.Package {
 		}
 	}
 	addImplements(out, pkg)
+	out.Hidden = hiddenTypes(pkg)
 	return out
 }
 

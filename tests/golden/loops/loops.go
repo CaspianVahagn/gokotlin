@@ -56,9 +56,12 @@ func Backwards(n int) {
 		fmt.Println(i)
 	}
 //line loops.kt:16:5
-	for i := n - 1; i >= 0; i-- {
+	if n > 0 {
+//line loops.kt:16:5
+		for i := n - 1; i >= 0; i-- {
 //line loops.kt:16:39
-		fmt.Println(i)
+			fmt.Println(i)
+		}
 	}
 //line loops.kt:17:5
 	for i := 3; i <= 5; i++ {

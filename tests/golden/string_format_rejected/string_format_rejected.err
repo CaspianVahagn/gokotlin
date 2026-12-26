@@ -23,5 +23,5 @@ string_format_rejected.kt:28:19: error: unsupported: format: `%%` takes no flags
 string_format_rejected.kt:29:21: error: unsupported: format: there is no argument for this conversion in `%0$s`
 string_format_rejected.kt:30:20: error: unsupported: format: `%` is no conversion
 string_format_rejected.kt:31:18: error: unsupported: format takes its arguments one by one, not a spread array
-string_format_rejected.kt:32:30: error: unsupported: format: `%05d` takes an Int, Long, Short or Byte, not Any?
+string_format_rejected.kt:32:33: error: unsupported: format needs a constant format string (a literal or a const val): for a format known at run time use go.fmt.sprintf, whose syntax is Go's
 string_format_rejected.kt:36:32: error: unsupported: format: `%x` takes an Int, Long, Short or Byte that is not nullable, not Int?

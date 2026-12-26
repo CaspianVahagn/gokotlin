@@ -107,6 +107,7 @@ func TestHashCode(t *testing.T) {
 	}{
 		{"null is 0", nil, 0},
 		{"typed nil pointer is 0", nilPtr, 0},
+		{"Unit", struct{}{}, 1},
 		{"Int", 1, 1},
 		{"negative Int", -1, -1},
 		{"Long of a small value", int64(7), 7},
@@ -152,7 +153,7 @@ func TestHashCodeUnsupportedPanics(t *testing.T) {
 		name string
 		v    any
 	}{
-		{"Unit", struct{}{}},
+		{"a channel", make(chan int)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

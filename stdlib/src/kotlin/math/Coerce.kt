@@ -34,7 +34,18 @@ public inline fun Double.coerceIn(minimumValue: Double, maximumValue: Double): D
     return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
 }
 
-// The generic forms for any `Comparable` (P-10, Q84): `String`, a class of the program that implements `Comparable`. The `Int`, `Long` and `Double`
+// P-650: `Float` too: the generic forms compare by `compareTo`, Kotlin's `Float` functions as IEEE (`(-0f).coerceAtLeast(0f)` is `-0.0`)
+
+public inline fun Float.coerceAtLeast(minimumValue: Float): Float = if (this < minimumValue) minimumValue else this
+
+public inline fun Float.coerceAtMost(maximumValue: Float): Float = if (this > maximumValue) maximumValue else this
+
+public inline fun Float.coerceIn(minimumValue: Float, maximumValue: Float): Float {
+    checkRange(minimumValue, maximumValue)
+    return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
+}
+
+// The generic forms for any `Comparable` (P-10, Q84): `String`, a class of the program that implements `Comparable`. The `Int`, `Long`, `Double` and `Float`
 // functions above are the more specific overloads; the comparison of a `T : Comparable<T>` is `compareTo` (`rt.Compare` at run time, ADR-0003).
 
 public inline fun <T : Comparable<T>> T.coerceAtLeast(minimumValue: T): T = if (this < minimumValue) minimumValue else this
@@ -46,7 +57,7 @@ public inline fun <T : Comparable<T>> T.coerceIn(minimumValue: T, maximumValue: 
     return if (this < minimumValue) minimumValue else if (this > maximumValue) maximumValue else this
 }
 
-/** `rt.CheckRange`: panics when [maximumValue] is below [minimumValue] by Go's `<` (a NaN limit is no empty range, as in Kotlin). `Int`, `Long`, `Double`. */
+/** `rt.CheckRange`: panics when [maximumValue] is below [minimumValue] by Go's `<` (a NaN limit is no empty range, as in Kotlin). `Int`, `Long`, `Double`, `Float`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CheckRange(\$0, \$1)", statement = true)
 @PublishedApi
 internal fun <T : Comparable<T>> checkRange(minimumValue: T, maximumValue: T)
@@ -72,7 +83,16 @@ public inline fun Long.coerceIn(range: LongRange): Long {
     return if (this < range.first) range.first else if (this > range.last) range.last else this
 }
 
-public inline fun <T : Comparable<T>> T.coerceIn(range: ClosedFloatingPointRange<T>): T {
+/** P-650: a range of `Double` compares as `<` of two Doubles does (IEEE), not by `compareTo`: `(-0.0).coerceIn(0.0..1.0)` is `-0.0`. */
+public inline fun Double.coerceIn(range: ClosedFloatingPointRange<Double>): Double {
+    if (range.isEmpty()) {
+        throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
+    }
+    return if (this < range.start) range.start else if (this > range.endInclusive) range.endInclusive else this
+}
+
+/** As for a `Double`. */
+public inline fun Float.coerceIn(range: ClosedFloatingPointRange<Float>): Float {
     if (range.isEmpty()) {
         throw IllegalArgumentException("Cannot coerce value to an empty range: $range.")
     }

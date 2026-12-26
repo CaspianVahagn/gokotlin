@@ -384,6 +384,47 @@ func RangeLen[T ~int | ~int64 | ~int32](first, last, step T) int {
 	return int((first-last)/-step) + 1
 }
 
+// UntilFirst is the `first` of Kotlin's `first until end` for an end that is not known to be more than the least T, for which Kotlin makes the empty
+// range `1..0` (P-649): there is no end - 1.
+func UntilFirst[T ~int | ~int64](first, end T) T {
+	if end-1 > end {
+		return 1
+	}
+	return first
+}
+
+// UntilLast is the `last` of a range `until end`: end - 1, 0 for the least T, see UntilFirst.
+func UntilLast[T ~int | ~int64](end T) T {
+	if end-1 > end {
+		return 0
+	}
+	return end - 1
+}
+
+// UntilFirstChar is UntilFirst of Chars, whose least value is 0.
+func UntilFirstChar(first, end rune) rune {
+	if end == 0 {
+		return 1
+	}
+	return first
+}
+
+// UntilLastChar is UntilLast of Chars.
+func UntilLastChar(end rune) rune {
+	if end == 0 {
+		return 0
+	}
+	return end - 1
+}
+
+// UntilLen is the number of elements of `first until end step step`, step > 0: 0 for the least end too.
+func UntilLen[T ~int | ~int64 | ~int32](first, end, step T) int {
+	if first >= end {
+		return 0
+	}
+	return RangeLen(first, end-1, step)
+}
+
 // maxRangeCap is the most room that RangeCap reserves: a longer range may be left early (`(1..n).map { if (it > 3) return it }`), and a range of the
 // whole Int has more elements than an int counts.
 const maxRangeCap = 1 << 16

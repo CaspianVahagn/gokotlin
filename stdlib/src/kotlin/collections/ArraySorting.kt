@@ -160,20 +160,6 @@ public inline fun FloatArray.allEqual(): Boolean {
     return true
 }
 
-/** [allEqual] of the `Double`s of an `Array`, which Kotlin compares by `equals`: not the `==` of Go. */
-@ExperimentalStdlibApi
-public inline fun Array<Double>.allEqual(): Boolean {
-    for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
-    return true
-}
-
-/** As [allEqual] of an `Array<Double>`. */
-@ExperimentalStdlibApi
-public inline fun Array<Float>.allEqual(): Boolean {
-    for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
-    return true
-}
-
 /** 0 for null (P-672). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HashCodeNull(\$0)")
 public fun <T> ArraySource<T>?.contentHashCode(): Int

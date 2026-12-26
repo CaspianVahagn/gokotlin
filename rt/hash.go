@@ -110,6 +110,8 @@ func HashCode(v any) int {
 	switch x := v.(type) {
 	case Hasher:
 		return x.HashCode()
+	case struct{}:
+		return 1 // the object Unit: Kotlin's identity hash, one number per run (P-648)
 	case int:
 		return HashInt(x)
 	case int64:

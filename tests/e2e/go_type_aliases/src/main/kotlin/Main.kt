@@ -72,4 +72,5 @@ fun main() {
 
     println(run(Brush(shelf)))
     println(sizeOf(shelf.last))
+    canvas()
 }

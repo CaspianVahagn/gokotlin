@@ -19,3 +19,19 @@ ab AB nothing
 chief 6 7
 505
 5
+8 64 rgba 4 true true
+g c rgba true multiply
+negative size
+true
+3 3
+1
+rgba multiply 9 8
+64 true true
+5
+16
+8
+2 rgba null
+top 8 gray
+5
+5 1
+[image 8, format gray, point 9, other]

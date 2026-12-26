@@ -87,6 +87,7 @@ fun interface GoktLowering {
  *
  * Go package qualifiers (P-295, ADR-0051): [GoPackageQualifierLowering] runs first; `sha256.new()` on the stub's `package` object is the call of the top-level `new` from then on.
  * Delegated members (P-584): [DelegatedMemberLowering] next, before anything asks for the Go name of a member.
+ * Callable references (P-422, P-644, P-661): [PropertyReferenceLowering] and [BoundReferenceLowering], before every inliner: a reference that is no Go function or method value is the lambda it stands for.
  * Local classes (P-317): [LocalClassLowering] lifts a class declared in a function that captures nothing to its file, before any inliner, so a class in a lambda of an inline function stays one class (no copy per inlined body) and the types that name it stay valid.
  * [InlinedObjectLowering] (P-580) after it: an anonymous object in a lambda of an inline call whose type is inferred into the types around the lambda is one class of the file too.
  * [UnitElvisLowering] (P-545), before every inliner: a discarded `x?.let { f() } ?: g()` of a `Unit` call is an `if`.

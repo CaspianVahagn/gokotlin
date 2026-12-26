@@ -171,7 +171,7 @@ func Heaviest(s *rt.HashSet[*Reading]) *Reading {
 //line set_collection_functions.kt:11:35
 		key := it.Value
 //line set_collection_functions.kt:11:35
-		if !found || rt.Compare(key, bestKey) > 0 {
+		if !found || rt.CompareDoubles(key, bestKey) > 0 {
 //line set_collection_functions.kt:11:35
 			best = it
 //line set_collection_functions.kt:11:35
