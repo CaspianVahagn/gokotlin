@@ -71,6 +71,7 @@ More of Kotlin's standard library, text by characters, and shorter Go. Lists, ar
 ### Fixed
 
 - P-640: no warnings about parameter names in generated binding files.
+- P-641: IntelliJ shows no errors in `ArrayDeque.kt` of the stdlib and in the binding files of `net/url`, `database/sql/driver`, `log/slog` and others.
 - P-582 (was silently wrong): `x as T?`, `as? T` and `is T?` in a declaration that uses `T?` as a type argument (`class Q<T> : P<T?>`, `List<T?>`) find the value for `T = String?`, `Int?` and the like; they threw a `ClassCastException`, or gave null. `x as T` lets null pass where `T` is nullable, as on the JVM.
 - P-583: `a > b`, `a in lo..b`, `maxOf(a, b)`, `compareValues` with a `T?` that a null test narrowed compile (were Go that does not compile).
 - P-585: `q.copy(a = 1)` of a `q: Q<Int>` with a `var b: T?` compiles again (a regression of P-551, not in a release).

@@ -7,7 +7,7 @@ import gokotlin.internal.GoIntrinsic
 // `ArrayDeque` (P-499, ADR-0060): a ring buffer of rt (`*rt.ArrayDeque[E]`, rt/arraydeque.go) with O(1) at both ends. It is an `Iterable` with members of its own and
 // no `MutableList`: a `List` of it is a copy (`toList()`). The functions of `Iterable` work for it; `==`, `toString` and `hashCode` are those of its elements in order.
 
-public class ArrayDeque<E> private constructor() : Iterable<E> {
+public class ArrayDeque<E> private constructor(notCallable: Nothing) : Iterable<E> { // not `()`: the IDE reports a conflict with the function `ArrayDeque()`
     @get:GoIntrinsic("\$0.Len()")
     public val size: Int
 
