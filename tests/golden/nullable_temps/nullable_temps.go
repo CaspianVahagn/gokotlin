@@ -72,19 +72,12 @@ func OrEmpty(s *string) string {
 //line nullable_temps.kt:20:1
 func FirstChar(s *string) rune {
 	t := s
-	var _t1 *rune
-//line nullable_temps.kt:22:15
-	if t != nil {
-//line nullable_temps.kt:22:15
-		_t1 = rt.Ptr(strutil.CharAt(*t, 0))
-	}
-//line nullable_temps.kt:22:12
-	if _t1 == nil {
+	if t == nil {
 //line nullable_temps.kt:22:25
 		return '?'
 	}
-//line nullable_temps.kt:22:12
-	return *_t1
+//line nullable_temps.kt:22:15
+	return strutil.CharAt(*t, 0)
 }
 
 //line nullable_temps.kt:26:1
@@ -126,24 +119,17 @@ func ViaLambda() string {
 //line nullable_temps.kt:35:32
 		return "!"
 	}
-//line nullable_temps.kt:36:16
-	var _t1 *string
-//line nullable_temps.kt:36:16
-	if s != nil {
-//line nullable_temps.kt:36:13
-		_t2 := *s
-//line nullable_temps.kt:36:16
-		_t1 = rt.Ptr(_t2 + change())
-	}
 //line nullable_temps.kt:36:5
 	var r string
-//line nullable_temps.kt:36:13
-	if _t1 == nil {
+//line nullable_temps.kt:36:16
+	if s == nil {
 //line nullable_temps.kt:36:34
 		r = "gone"
 	} else {
 //line nullable_temps.kt:36:13
-		r = *_t1
+		_t1 := *s
+//line nullable_temps.kt:36:16
+		r = _t1 + change()
 	}
 //line nullable_temps.kt:37:5
 	return r + " " + rt.StrString(s)

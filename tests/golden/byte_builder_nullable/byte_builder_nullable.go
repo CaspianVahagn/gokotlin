@@ -39,19 +39,12 @@ func (h *Holder) Count() int {
 //line byte_builder_nullable.kt:8:24
 	_t1 := h.Buf
 //line byte_builder_nullable.kt:8:29
-	var _t2 *int
-//line byte_builder_nullable.kt:8:29
-	if _t1 != nil {
-//line byte_builder_nullable.kt:8:29
-		_t2 = rt.Ptr(_t1.Len())
-	}
-//line byte_builder_nullable.kt:8:24
-	if _t2 == nil {
+	if _t1 == nil {
 //line byte_builder_nullable.kt:8:39
 		return -1
 	}
-//line byte_builder_nullable.kt:8:24
-	return *_t2
+//line byte_builder_nullable.kt:8:29
+	return _t1.Len()
 }
 
 //line byte_builder_nullable.kt:11:1

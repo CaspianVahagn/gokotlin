@@ -414,19 +414,12 @@ func (n *N) Next() rt.Opt[Named] {
 //line override_nullable_t_null_sinks.kt:24:14
 func (n *N) Put(x rt.Opt[Named]) string {
 //line override_nullable_t_null_sinks.kt:24:46
-	var _t1 *string
-//line override_nullable_t_null_sinks.kt:24:46
-	if x.Value() != nil {
-//line override_nullable_t_null_sinks.kt:24:46
-		_t1 = rt.Ptr(x.Value().Name())
-	}
-//line override_nullable_t_null_sinks.kt:24:43
-	if _t1 == nil {
+	if x.Value() == nil {
 //line override_nullable_t_null_sinks.kt:24:56
 		return "none"
 	}
-//line override_nullable_t_null_sinks.kt:24:43
-	return *_t1
+//line override_nullable_t_null_sinks.kt:24:46
+	return x.Value().Name()
 }
 
 //line override_nullable_t_null_sinks.kt:25:14

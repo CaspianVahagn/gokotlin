@@ -290,19 +290,12 @@ func Described(fsys fs.FS) []string {
 			defer rt.Caught(&result_1)
 			text := func() string {
 //line go_func_type_error_result.kt:128:31
-				var _t2 *string
-//line go_func_type_error_result.kt:128:31
-				if err != nil {
-//line go_func_type_error_result.kt:128:31
-					_t2 = rt.Ptr(rt.WrapError(err).Err().Error())
-				}
-//line go_func_type_error_result.kt:128:26
-				if _t2 == nil {
+				if err == nil {
 //line go_func_type_error_result.kt:128:42
 					return "none"
 				}
-//line go_func_type_error_result.kt:128:26
-				return *_t2
+//line go_func_type_error_result.kt:128:31
+				return rt.WrapError(err).Err().Error()
 			}
 //line go_func_type_error_result.kt:129:24
 			_t2 := path + ": " + strconv.FormatBool(strings.Contains(text(), "no such file")) + " " + strconv.FormatBool(rt.Is[rt.GoError](rt.WrapError(err)))
@@ -401,19 +394,12 @@ func ProxyErrors() string {
 	proxy := &httputil.ReverseProxy{}
 	seen := "none"
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
-		var _t1 *string
-//line go_func_type_error_result.kt:177:21
-		if err != nil {
-//line go_func_type_error_result.kt:177:21
-			_t1 = rt.Ptr(rt.WrapError(err).Err().Error())
-		}
-//line go_func_type_error_result.kt:177:16
-		if _t1 == nil {
+		if err == nil {
 //line go_func_type_error_result.kt:177:32
 			seen = "nil"
 		} else {
-//line go_func_type_error_result.kt:177:16
-			seen = *_t1
+//line go_func_type_error_result.kt:177:21
+			seen = rt.WrapError(err).Err().Error()
 		}
 //line go_func_type_error_result.kt:178:11
 		w.WriteHeader(502)

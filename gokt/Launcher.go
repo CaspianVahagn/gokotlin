@@ -834,24 +834,17 @@ func (l *Launcher) Execute(argv []string) int {
 //line ../../../src/main/kotlin/Launcher.kt:277:29
 		_t16, ok := flags["--version"]
 //line ../../../src/main/kotlin/Launcher.kt:277:49
-		var _t17 *string
+		var _t17 string
 //line ../../../src/main/kotlin/Launcher.kt:277:49
-		if ok {
-//line ../../../src/main/kotlin/Launcher.kt:277:55
-			_t17 = rt.Ptr(MavenVersionOf(_t16))
-		}
-//line ../../../src/main/kotlin/Launcher.kt:277:29
-		var _t18 string
-//line ../../../src/main/kotlin/Launcher.kt:277:29
-		if _t17 == nil {
+		if !ok {
 //line ../../../src/main/kotlin/Launcher.kt:277:79
-			_t18 = VersionFor(l.cwd())
+			_t17 = VersionFor(l.cwd())
 		} else {
-//line ../../../src/main/kotlin/Launcher.kt:277:29
-			_t18 = *_t17
+//line ../../../src/main/kotlin/Launcher.kt:277:55
+			_t17 = MavenVersionOf(_t16)
 		}
 //line ../../../src/main/kotlin/Launcher.kt:277:13
-		return Setup(l.s, _t18, l.tui)
+		return Setup(l.s, _t17, l.tui)
 	}
 	// P-252c: a JVM front end (gokt-jvm, the Gradle plugin, the tests) started this gokt and compiles the requests itself, with its own toolchain
 	server := l.s.CompileServer
@@ -913,16 +906,16 @@ func (l *Launcher) Execute(argv []string) int {
 	if command.Name == "bind" {
 		// P-252c: the stubs are written here when the toolchain reads compile requests and is of this gokt's version; another toolchain binds itself (its command line)
 		version := VersionFor(l.cwd())
-		_t19 := CachedClasspath(l.s, version)
+		_t18 := CachedClasspath(l.s, version)
 //line ../../../src/main/kotlin/Launcher.kt:299:13
 		var classpath string
 //line ../../../src/main/kotlin/Launcher.kt:299:29
-		if _t19 == nil {
+		if _t18 == nil {
 //line ../../../src/main/kotlin/Launcher.kt:299:60
 			classpath = EnsureCompiler(l.s, version)
 		} else {
 //line ../../../src/main/kotlin/Launcher.kt:299:29
-			classpath = *_t19
+			classpath = *_t18
 		}
 //line ../../../src/main/kotlin/Launcher.kt:300:17
 		if version == GOKT_VERSION && rt.EqVal(ToolchainRequestFormat(classpath), REQUEST_FORMAT) {

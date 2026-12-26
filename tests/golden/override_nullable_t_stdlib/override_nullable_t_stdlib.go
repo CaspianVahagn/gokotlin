@@ -460,41 +460,27 @@ func (s *S4) Next() rt.Opt[Id] {
 //line override_nullable_t_stdlib.kt:18:93
 func (s *S4) Put(x rt.Opt[Id], y rt.Opt[Id]) int {
 //line override_nullable_t_stdlib.kt:18:128
-	var _t1 *int
+	var _t1 int
 //line override_nullable_t_stdlib.kt:18:128
-	if !x.IsNull() {
-//line override_nullable_t_stdlib.kt:18:128
-		_t1 = rt.Ptr(x.Value().V())
-	}
-//line override_nullable_t_stdlib.kt:18:125
-	var _t2 int
-//line override_nullable_t_stdlib.kt:18:125
-	if _t1 == nil {
+	if x.IsNull() {
 //line override_nullable_t_stdlib.kt:18:133
+		_t1 = -1
+	} else {
+//line override_nullable_t_stdlib.kt:18:128
+		_t1 = x.Value().V()
+	}
+//line override_nullable_t_stdlib.kt:18:143
+	var _t2 int
+//line override_nullable_t_stdlib.kt:18:143
+	if y.IsNull() {
+//line override_nullable_t_stdlib.kt:18:148
 		_t2 = -1
 	} else {
-//line override_nullable_t_stdlib.kt:18:125
-		_t2 = *_t1
-	}
 //line override_nullable_t_stdlib.kt:18:143
-	var _t3 *int
-//line override_nullable_t_stdlib.kt:18:143
-	if !y.IsNull() {
-//line override_nullable_t_stdlib.kt:18:143
-		_t3 = rt.Ptr(y.Value().V())
-	}
-//line override_nullable_t_stdlib.kt:18:140
-	var _t4 int
-//line override_nullable_t_stdlib.kt:18:140
-	if _t3 == nil {
-//line override_nullable_t_stdlib.kt:18:148
-		_t4 = -1
-	} else {
-//line override_nullable_t_stdlib.kt:18:140
-		_t4 = *_t3
+		_t2 = y.Value().V()
 	}
 //line override_nullable_t_stdlib.kt:18:151
-	return _t2 + _t4
+	return _t1 + _t2
 }
 
 //line override_nullable_t_stdlib.kt:18:1

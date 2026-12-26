@@ -5,9 +5,7 @@ import kotlinx.coroutines.runBlocking
 import go.errors.`is`
 import go.os.create
 import go.os.getenv
-import go.os.mkdirTemp
 import go.os.removeAll
-import go.os.rename
 import go.os.exec.lookPathResult
 import go.path.filepath.evalSymlinksResult
 import go.path.filepath.join
@@ -87,25 +85,28 @@ fun downloadJdk(s: Settings): JdkChoice {
     val url = s.jdkUrl ?: latestJdkUrl()
     val sums = fields(fetchText("$url.sha256.txt"))
     if (sums.isEmpty() || sums[0].length != 64) throw GoktException("$url.sha256.txt does not hold a SHA-256 checksum")
-    val jdkRoot = join(s.home, "jdk")
-    ensureDir(jdkRoot)
-    val work = mkdirTemp(jdkRoot, "download-")
+    val target = downloadedJdk(s)
     try {
-        val zip = url.endsWith(".zip")
-        val archive = join(work, if (zip) "jdk.zip" else "jdk.tar.gz")
-        note("downloading Temurin JDK $REQUIRED_JAVA")
-        download(url, archive, sums[0], "Temurin JDK $REQUIRED_JAVA")
-        val unpacked = join(work, "unpacked")
-        if (verboseOutput()) note("unpacking the JDK")
-        if (zip) extractZip(archive, unpacked) else extractTarGz(archive, unpacked)
-        val tops = listNames(unpacked)
-        if (tops.size != 1) throw GoktException("the JDK archive has ${tops.size} top-level entries, expected one directory")
-        val target = downloadedJdk(s)
-        removeAll(target)
-        rename(join(unpacked, tops[0]), target)
-        writeText(join(target, ".gokt-complete"), "$url\n${sums[0]}\n")
-    } finally {
-        removeAll(work)
+        val work = stagingDir(join(s.home, "jdk"), "download")
+        try {
+            val zip = url.endsWith(".zip")
+            val archive = join(work, if (zip) "jdk.zip" else "jdk.tar.gz")
+            note("downloading Temurin JDK $REQUIRED_JAVA")
+            download(url, archive, sums[0], "Temurin JDK $REQUIRED_JAVA")
+            val unpacked = join(work, "unpacked")
+            if (verboseOutput()) note("unpacking the JDK")
+            if (zip) extractZip(archive, unpacked) else extractTarGz(archive, unpacked)
+            val tops = listNames(unpacked)
+            if (tops.size != 1) throw GoktException("the JDK archive has ${tops.size} top-level entries, expected one directory")
+            val jdk = join(unpacked, tops[0])
+            // the marker goes in before the rename: a JDK in place is a complete one (P-646)
+            writeText(join(jdk, ".gokt-complete"), "$url\n${sums[0]}\n")
+            installDir(jdk, target) { downloadedJdkUrl(s) == url }
+        } finally {
+            removeAll(work)
+        }
+    } catch (e: GoError) {
+        throw GoktException("cannot install the JDK into $target: ${e.message}")
     }
     val home = jdkHomeIn(downloadedJdk(s))
     val m = javaMajor(home)
@@ -202,33 +203,43 @@ fun ensureCompiler(s: Settings, version: String): String {
         return jars.map { join(lib, it) }.joinToString(pathListSeparator())
     }
     val dir = jarsDir(s, version)
-    if (!compilerCached(s, version)) {
-        val part = dir + ".part"
-        removeAll(part)
-        ensureDir(part)
-        val entries = parseManifest(fetchManifest(s, version, part))
-        note("fetching the compiler $version: ${entries.size} jars")
-        // the jars are independent: one goroutine each (kotlinx.coroutines of the dialect); the first failure cancels the others and ends the build with its message
-        // each jar writes its own size slot, so that the summary needs no shared counter
-        val sizes = LongArray(entries.size)
-        runBlocking {
-            coroutineScope {
-                for (i in entries.indices) {
-                    val e = entries[i]
-                    launch {
-                        val url = artifactUrl(mavenBase(s, e.repo), e.group, e.artifact, e.version, ".jar")
-                        sizes[i] = download(url, join(part, e.fileName), e.sha256, e.fileName).bytes
+    if (!compilerCached(s, version)) fetchCompiler(s, version, dir)
+    return readText(join(dir, "classpath.txt")).lines().filter { it.isNotEmpty() }.map { join(dir, it) }.joinToString(pathListSeparator())
+}
+
+/** Downloads the jars of the compiler of [version] and puts them into [dir] in one step ([installDir]): several processes may do this at once (P-646). */
+private fun fetchCompiler(s: Settings, version: String, dir: String) {
+    try {
+        val work = stagingDir(join(s.home, "jars"), version)
+        try {
+            val part = join(work, version)
+            ensureDir(part)
+            val entries = parseManifest(fetchManifest(s, version, part))
+            note("fetching the compiler $version: ${entries.size} jars")
+            // the jars are independent: one goroutine each (kotlinx.coroutines of the dialect); the first failure cancels the others and ends the build with its message
+            // each jar writes its own size slot, so that the summary needs no shared counter
+            val sizes = LongArray(entries.size)
+            runBlocking {
+                coroutineScope {
+                    for (i in entries.indices) {
+                        val e = entries[i]
+                        launch {
+                            val url = artifactUrl(mavenBase(s, e.repo), e.group, e.artifact, e.version, ".jar")
+                            sizes[i] = download(url, join(part, e.fileName), e.sha256, e.fileName).bytes
+                        }
                     }
                 }
             }
+            var total = 0L
+            for (n in sizes) total += n
+            note("compiler $version ready: ${entries.size} jars, ${megabytes(total)}")
+            writeText(join(part, "classpath.txt"), entries.joinToString("") { it.fileName + "\n" })
+            writeText(join(part, ".gokt-complete"), version + "\n")
+            installDir(part, dir) { compilerCached(s, version) }
+        } finally {
+            removeAll(work)
         }
-        var total = 0L
-        for (n in sizes) total += n
-        note("compiler $version ready: ${entries.size} jars, ${megabytes(total)}")
-        writeText(join(part, "classpath.txt"), entries.joinToString("") { it.fileName + "\n" })
-        writeText(join(part, ".gokt-complete"), version + "\n")
-        removeAll(dir)
-        rename(part, dir)
+    } catch (e: GoError) {
+        throw GoktException("cannot fetch the compiler $version into $dir: ${e.message}")
     }
-    return readText(join(dir, "classpath.txt")).lines().filter { it.isNotEmpty() }.map { join(dir, it) }.joinToString(pathListSeparator())
 }

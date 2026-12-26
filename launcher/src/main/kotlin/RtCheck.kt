@@ -33,6 +33,24 @@ fun checkRtVersion(root: String, compiler: String, gowork: String): Boolean {
     return !mismatch.older
 }
 
+/** True when a `.go` file below `gen/` of the project in [root] imports `rt`. */
+private fun genImportsRt(root: String): Boolean =
+    regularFilesBelow(join(root, "gen")) { false }.any { it.endsWith(".go") && readText(it).contains("\"" + RT_MODULE) }
+
+/**
+ * P-670: `go mod tidy` before the first build removes the `require` of `rt` that `gokt init` wrote (nothing imports it yet), and the type check of the generated Go then cannot
+ * import it. After the compile, when the generated Go imports `rt` and `go.mod` does not require it, this adds the `require` of the compiler's version [compiler], as `init`
+ * writes it (a `replace` stays in force). Not where a `go.work` has `rt`. A failure is a warning.
+ */
+fun restoreRtRequire(root: String, compiler: String, gowork: String) {
+    val goMod = join(root, "go.mod")
+    if (!isRegularFile(goMod) || !isDirectory(join(root, "gen")) || readRtRequire(readText(goMod)).version != null) return
+    if (!genImportsRt(root) || goWorkHasRt(root, gowork)) return
+    val r = runGo(root, listOf("mod", "edit", "-require=$RT_MODULE@$compiler"))
+    if (r.first == 0) note("go.mod now requires $RT_MODULE $compiler (the generated Go imports it)")
+    else note("warning: go.mod does not require $RT_MODULE, which the generated Go imports, and it could not be added: run `go mod edit -require=$RT_MODULE@$compiler`")
+}
+
 /** True when the `go.work` that Go would read for [root] replaces `rt` or uses a checkout of it. */
 private fun goWorkHasRt(root: String, gowork: String): Boolean {
     if (gowork == "off") return false

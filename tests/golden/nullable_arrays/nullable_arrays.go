@@ -13,19 +13,12 @@ import (
 //line nullable_arrays.kt:8:1
 func SizeOf(b []int8) int {
 //line nullable_arrays.kt:8:37
-	var _t1 *int
-//line nullable_arrays.kt:8:37
-	if b != nil {
-//line nullable_arrays.kt:8:37
-		_t1 = rt.Ptr(len(b))
-	}
-//line nullable_arrays.kt:8:34
-	if _t1 == nil {
+	if b == nil {
 //line nullable_arrays.kt:8:45
 		return -1
 	}
-//line nullable_arrays.kt:8:34
-	return *_t1
+//line nullable_arrays.kt:8:37
+	return len(b)
 }
 
 //line nullable_arrays.kt:10:1

@@ -22,16 +22,16 @@ type Scene struct {
 //line Lib.kt:5:1
 func NewScene() *Scene {
 //line Lib.kt:5:1
-	s_ := &Scene{}
-	s_.Items = &[]string{}
+	sc := &Scene{}
+	sc.Items = &[]string{}
 //line Lib.kt:5:1
-	return s_
+	return sc
 }
 
 //line Lib.kt:7:5
-func (s_ *Scene) Add(s string) {
+func (sc *Scene) Add(s string) {
 //line Lib.kt:7:32
-	*s_.Items = append(*s_.Items, s)
+	*sc.Items = append(*sc.Items, s)
 }
 
 //line Lib.kt:10:1

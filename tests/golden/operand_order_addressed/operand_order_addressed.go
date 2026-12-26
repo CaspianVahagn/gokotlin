@@ -70,11 +70,9 @@ func Inlined(parameter int) {
 	*held = 49
 //line operand_order_addressed.kt:29:5
 	fmt.Println("held " + strconv.Itoa(_t7) + " " + strconv.Itoa(v))
-	_t8 := n
+	kept := n
 //line operand_order_addressed.kt:30:24
 	rt.Must(fmt.Sscan("50", &n))
-//line operand_order_addressed.kt:30:5
-	kept := _t8
 	fmt.Println("let " + strconv.Itoa(kept) + " " + strconv.Itoa(n))
 }
 

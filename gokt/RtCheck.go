@@ -5,6 +5,7 @@ package main
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
@@ -90,99 +91,150 @@ func CheckRtVersion(root string, compiler string, gowork string) bool {
 
 //line ../../../src/main/kotlin/RtCheck.kt:35:1
 
+// True when a `.go` file below `gen/` of the project in [root] imports `rt`.
+func genImportsRt(root string) bool {
+	_t1 := RegularFilesBelow(filepath.Join(root, "gen"), func(it string) bool {
+//line ../../../src/main/kotlin/RtCheck.kt:38:49
+		return false
+	})
+//line ../../../src/main/kotlin/RtCheck.kt:38:52
+	found := false
+//line ../../../src/main/kotlin/RtCheck.kt:38:52
+	for _, it := range _t1 {
+//line ../../../src/main/kotlin/RtCheck.kt:38:52
+		if strings.HasSuffix(it, ".go") && strings.Contains(ReadText(it), `"`+RT_MODULE) {
+//line ../../../src/main/kotlin/RtCheck.kt:38:52
+			found = true
+//line ../../../src/main/kotlin/RtCheck.kt:38:52
+			break
+		}
+	}
+//line ../../../src/main/kotlin/RtCheck.kt:38:121
+	return found
+}
+
+//line ../../../src/main/kotlin/RtCheck.kt:41:1
+
+// P-670: `go mod tidy` before the first build removes the `require` of `rt` that `gokt init` wrote (nothing imports it yet), and the type check of the generated Go then cannot
+// import it. After the compile, when the generated Go imports `rt` and `go.mod` does not require it, this adds the `require` of the compiler's version [compiler], as `init`
+// writes it (a `replace` stays in force). Not where a `go.work` has `rt`. A failure is a warning.
+func RestoreRtRequire(root string, compiler string, gowork string) {
+	goMod := filepath.Join(root, "go.mod")
+	if !IsRegularFile(goMod) || !IsDirectory(filepath.Join(root, "gen")) || ReadRtRequire(ReadText(goMod)).Version != nil {
+//line ../../../src/main/kotlin/RtCheck.kt:47:117
+		return
+	}
+//line ../../../src/main/kotlin/RtCheck.kt:48:9
+	if !genImportsRt(root) || goWorkHasRt(root, gowork) {
+//line ../../../src/main/kotlin/RtCheck.kt:48:59
+		return
+	}
+//line ../../../src/main/kotlin/RtCheck.kt:49:5
+	r := rt.MakePair[int, string](RunGo(root, []string{"mod", "edit", "-require=" + RT_MODULE + "@" + compiler}))
+	if r.First == 0 {
+//line ../../../src/main/kotlin/RtCheck.kt:50:23
+		Note("go.mod now requires " + RT_MODULE + " " + compiler + " (the generated Go imports it)")
+	} else {
+//line ../../../src/main/kotlin/RtCheck.kt:51:10
+		Note("warning: go.mod does not require " + RT_MODULE + ", which the generated Go imports, and it could not be added: run `go mod edit -require=" + RT_MODULE + "@" + compiler + "`")
+	}
+}
+
+//line ../../../src/main/kotlin/RtCheck.kt:53:1
+
 // True when the `go.work` that Go would read for [root] replaces `rt` or uses a checkout of it.
 func goWorkHasRt(root string, gowork string) (result bool) {
 	if gowork == "off" {
-//line ../../../src/main/kotlin/RtCheck.kt:38:26
+//line ../../../src/main/kotlin/RtCheck.kt:56:26
 		return false
 	}
-//line ../../../src/main/kotlin/RtCheck.kt:39:5
+//line ../../../src/main/kotlin/RtCheck.kt:57:5
 	work := ""
 	if len(gowork) != 0 && gowork != "auto" {
 		if filepath.IsAbs(gowork) && IsRegularFile(gowork) {
-//line ../../../src/main/kotlin/RtCheck.kt:41:53
+//line ../../../src/main/kotlin/RtCheck.kt:59:53
 			work = gowork
 		}
 	} else {
-//line ../../../src/main/kotlin/RtCheck.kt:43:9
+//line ../../../src/main/kotlin/RtCheck.kt:61:9
 		d := root
 		for len(work) == 0 {
 			f := filepath.Join(d, "go.work")
 			if IsRegularFile(f) {
-//line ../../../src/main/kotlin/RtCheck.kt:46:35
+//line ../../../src/main/kotlin/RtCheck.kt:64:35
 				work = f
 			}
-//line ../../../src/main/kotlin/RtCheck.kt:47:13
+//line ../../../src/main/kotlin/RtCheck.kt:65:13
 			up := ParentOf(d)
 			if up == d {
-//line ../../../src/main/kotlin/RtCheck.kt:48:26
+//line ../../../src/main/kotlin/RtCheck.kt:66:26
 				break
 			}
-//line ../../../src/main/kotlin/RtCheck.kt:49:13
+//line ../../../src/main/kotlin/RtCheck.kt:67:13
 			d = up
 		}
 	}
 	if len(work) == 0 {
-//line ../../../src/main/kotlin/RtCheck.kt:52:25
+//line ../../../src/main/kotlin/RtCheck.kt:70:25
 		return false
 	}
-//line ../../../src/main/kotlin/RtCheck.kt:53:12
+//line ../../../src/main/kotlin/RtCheck.kt:71:12
 	defer func() {
-//line ../../../src/main/kotlin/RtCheck.kt:53:12
+//line ../../../src/main/kotlin/RtCheck.kt:71:12
 		if _t1 := recover(); _t1 != nil {
-//line ../../../src/main/kotlin/RtCheck.kt:53:12
+//line ../../../src/main/kotlin/RtCheck.kt:71:12
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line ../../../src/main/kotlin/RtCheck.kt:61:9
+//line ../../../src/main/kotlin/RtCheck.kt:79:9
 				result = false
 			default:
-//line ../../../src/main/kotlin/RtCheck.kt:53:12
+//line ../../../src/main/kotlin/RtCheck.kt:71:12
 				panic(_t1)
 			}
 		}
-//line ../../../src/main/kotlin/RtCheck.kt:53:12
+//line ../../../src/main/kotlin/RtCheck.kt:71:12
 	}()
 	text := ReadText(work)
 	dir := ParentOf(filepath.Clean(work))
 	if ReadRtRequire(text).Replaced {
-//line ../../../src/main/kotlin/RtCheck.kt:56:29
+//line ../../../src/main/kotlin/RtCheck.kt:74:29
 		return true
 	} else {
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 		found_1 := false
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 		for _, use := range GoWorkUseDirs(text) {
 			mod := filepath.Join(ResolveClean(dir, use), "go.mod")
 			var _t2 bool
-//line ../../../src/main/kotlin/RtCheck.kt:58:13
+//line ../../../src/main/kotlin/RtCheck.kt:76:13
 			if IsRegularFile(mod) {
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 				found := false
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 				for _, it := range strutil.Lines(ReadText(mod)) {
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 					if slices.Equal(WhiteFields(strutil.Trim(it)), []string{"module", RT_MODULE}) {
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 						found = true
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 						break
 					}
 				}
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 				_t2 = found
 			} else {
-//line ../../../src/main/kotlin/RtCheck.kt:58:57
+//line ../../../src/main/kotlin/RtCheck.kt:76:57
 				_t2 = false
 			}
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 			if _t2 {
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 				found_1 = true
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 				break
 			}
 		}
-//line ../../../src/main/kotlin/RtCheck.kt:56:61
+//line ../../../src/main/kotlin/RtCheck.kt:74:61
 		return found_1
 	}
 }

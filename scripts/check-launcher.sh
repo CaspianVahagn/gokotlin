@@ -304,5 +304,54 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   nojdk "$gokt" doctor >"$work/doctor2.out" 2>&1 || true
   grep -q "gokotlin $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
   echo "   downloaded $first files from the mirror once; the second run: 0 downloads, started from the start-up cache"
+
+  # P-646: several gokt that fetch the JDK and the compiler at the same time, after one that was killed in the middle; an empty GOKT_HOME of its own
+  chome=$work/chome
+  cenv=(env -i HOME="$work/h" PATH="$gobin:/usr/bin:/bin" GOWORK=off GOKT_HOME="$chome" GOKT_AOT=off GOKT_MAVEN_URL="$base" GOKT_JDK_URL="$base/jdk/OpenJDK25U-fake.tar.gz" GOKT_BIND_DIR="$repo/bind" REAL_JAVA_HOME="$realjava")
+  printf 'kotlin-stdlib-' > "$mir/stall"
+  "${cenv[@]}" "$gokt" setup >"$work/killed.out" 2>&1 & killed=$!
+  for _ in $(seq 200); do [ -n "$(find "$chome/jars" -name 'kotlin-stdlib-*.jar.part' -size +0 2>/dev/null)" ] && break; sleep 0.1; done
+  [ -n "$(find "$chome/jars" -name 'kotlin-stdlib-*.jar.part' -size +0 2>/dev/null)" ] || die "the download did not stall: $(cat "$work/killed.out")"
+  kill -9 "$killed"; wait "$killed" 2>/dev/null || true
+  rm "$mir/stall"
+  [ ! -e "$chome/jars/$mfver" ] || die "a killed download left $mfver in the cache"
+  # what was killed an earlier day is removed, what may still be downloading is kept
+  mkdir -p "$chome/jars/0.0.0.part-old"; touch -d '2 days ago' "$chome/jars/0.0.0.part-old"
+  young=$(ls -d "$chome/jars/$mfver".part-*)
+  rm -rf "$chome/jdk"
+  pids=()
+  for i in 1 2 3 4 5 6; do "${cenv[@]}" "$gokt" setup >"$work/c$i.out" 2>&1 & pids+=($!); done
+  for i in 1 2 3 4 5 6; do wait "${pids[$((i - 1))]}" || die "setup $i of 6 at once failed: $(cat "$work/c$i.out")"; done
+  complete() { # <GOKT_HOME>
+    [ -f "$1/jdk/temurin-25/.gokt-complete" ] && [ -f "$1/jars/$mfver/.gokt-complete" ] || die "incomplete toolchain in $1"
+    n=0
+    while read -r jar; do
+      got=$(sha "$1/jars/$mfver/$jar"); orig=$(find "$mir" -name "$jar" | head -1)
+      [ "$got" = "$(sha "$orig")" ] || die "$1: $jar differs from the mirror's"
+      n=$((n + 1))
+    done < "$1/jars/$mfver/classpath.txt"
+    [ "$n" -gt 5 ] && [ "$(ls "$1/jars/$mfver"/*.jar | wc -l)" -eq "$n" ] || die "$1: $n jars in classpath.txt, not those in the directory"
+  }
+  complete "$chome"
+  [ ! -e "$chome/jars/0.0.0.part-old" ] || die "a staging directory of two days ago is still there"
+  [ "$(cd "$chome/jars" && ls -d -- *part* | wc -l)" -eq 1 ] && [ -d "$young" ] || die "staging directories are left in $chome/jars: $(ls "$chome/jars")"
+  [ "$(ls "$chome/jdk")" = temurin-25 ] || die "staging directories are left in $chome/jdk: $(ls "$chome/jdk")"
+  # a damaged installation (no marker) is replaced
+  rm "$chome/jars/$mfver/.gokt-complete"; rm "$chome/jdk/temurin-25/.gokt-complete"
+  "${cenv[@]}" "$gokt" setup >"$work/c7.out" 2>&1 || die "setup over an incomplete installation failed: $(cat "$work/c7.out")"
+  complete "$chome"
+  # an error of the file system is a message of gokt, not a stack trace
+  mkdir -p "$work/fhome" && : > "$work/fhome/jars"
+  if "${cenv[@]}" GOKT_HOME="$work/fhome" "$gokt" setup >"$work/fs.out" 2>&1; then die "setup into a file succeeded"; fi
+  grep -q '^gokt: cannot fetch the compiler' "$work/fs.out" && ! grep -q 'goroutine\|Exception\|panic' "$work/fs.out" || die "a file system error: $(cat "$work/fs.out")"
+  # gokt-bind: four installations at once, with a stand-in go that writes its binaries slowly
+  mkdir -p "$work/fakego"
+  printf '#!/bin/sh\nfor b in bind gokt-api; do printf half > "$GOBIN/$b"; sleep 1; printf done >> "$GOBIN/$b"; chmod +x "$GOBIN/$b"; done\n' > "$work/fakego/go"; chmod +x "$work/fakego/go"
+  pids=()
+  for i in 1 2 3 4; do env -i HOME="$work/h" PATH="$work/fakego:/usr/bin:/bin" GOKT_HOME="$chome" GOKT_AOT=off GOKT_MAVEN_URL="$base" REAL_JAVA_HOME="$realjava" "$gokt" setup >"$work/b$i.out" 2>&1 & pids+=($!); done
+  for i in 1 2 3 4; do wait "${pids[$((i - 1))]}" || die "gokt-bind, setup $i of 4 at once failed: $(cat "$work/b$i.out")"; done
+  bindir=$chome/bind/$mfver/bin
+  [ "$(cat "$bindir/bind")" = halfdone ] && [ "$(cat "$bindir/gokt-api")" = halfdone ] && [ "$(ls "$bindir" | tr '\n' ' ')" = 'bind gokt-api ' ] || die "gokt-bind: $(ls "$bindir")"
+  echo "   6 at once after a killed one: one complete JDK and compiler, nothing left over; a damaged one is replaced; 4 gokt-bind installs at once"
 fi
 echo "check-launcher: OK"

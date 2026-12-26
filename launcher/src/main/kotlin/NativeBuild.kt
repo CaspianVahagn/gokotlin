@@ -216,6 +216,8 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
     val program = response.program?.let { "./$it" }
     applyProfile(project, profile)
+    // P-670: before the completion of go.sum and the type check, which both import rt
+    restoreRtRequire(project.root, goVersionOf(version), getenv("GOWORK"))
     // P-179 (GK-041): the indirect requirements and the checksums of the libraries' Go modules, so that a plain `go build` of gen/ works; a failure is a warning and keeps the next build from being skipped
     // P-264 (GK-099): also a project without libraries, when go.sum lacks the hash of a module go.mod requires (rt after `rm go.sum`); a complete project starts no go process here
     if (project.libraries.isNotEmpty() || goSumLacksModules(project.root)) {

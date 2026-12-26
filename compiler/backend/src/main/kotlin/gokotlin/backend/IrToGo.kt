@@ -2057,7 +2057,7 @@ class IrToGo(
                 is IrFunctionExpression -> dropped = true
                 is IrFunctionReference -> { e.arguments.forEach { a -> if (a != null) statement(a, out) }; dropped = true }
                 // P-294: `Unit` as a statement (what a store into a `Unit` local is after UnitLocalsLowering, `if (c) u = Unit`): nothing to emit
-                is IrGetObjectValue -> if (!TypeMapper.isUnit(e.type)) unsupported(e, describe(e))
+                is IrGetObjectValue -> classes.objectStatement(e)?.let { out += it } ?: run { dropped = true }
                 is IrClass -> localClass(e)
                 else -> unsupported(e, describe(e))
             }
@@ -3766,6 +3766,10 @@ class IrToGo(
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
+            // P-680 (Q1241): `x?.isEmpty()` of an `Array<T>?` casts to `Array<*>` what Kotlin knows is not null: the slice itself, as a nil one is null (P-166)
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isNullableArray(arg.type) && arg.type.classFqName == e.typeOperand.classFqName) return expr(arg)
+            // P-651: the smart cast of a `Chan<T>?` to the `SendChan<T>` / `RecvChan<T>` that a receiver needs (`ch?.trySend(v)`): Go takes a `chan T` where it takes either direction
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Chan && target is GoType.Chan && from.dir == ChanDir.BOTH && from.elem == target.elem) return expr(arg)
             // P-259: the smart cast of a `MutableList<T>?` (the box `*[]T`) to the read-only `List<T>` that a receiver needs (`m[k]?.distinct()`): the slice in the box,
             // which Kotlin knows is not null there; a cast to `List<T>?` is the slice or nil (ADR-0019). Other element types fall through to the diagnostic below.
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isMutableListOrNullable(arg.type) && TypeMapper.isSliceViewOrNullable(e.typeOperand) &&
@@ -3805,7 +3809,11 @@ class IrToGo(
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) {
                 // P-218: a `T` that may hold a typed nil or a box ([erasesOperand]) is its `rt.Erase`; `t as Any` is the NullPointerException of `rt.As` for null
                 // P-392: an untyped constant keeps its Kotlin type ([typedForAny]: `3L as Any` is `int64(3)`, which the `any` holds)
-                if (!erasesOperand(arg.type)) return typedForAny(arg, expr(arg) ?: return null)
+                if (!erasesOperand(arg.type)) {
+                    val value = typedForAny(arg, expr(arg) ?: return null)
+                    // P-680: `"s" as Any?` is a value that Kotlin lets you compare with null, which Go allows of an interface only
+                    return if (e.operator == IrTypeOperator.CAST && e.typeOperand.isMarkedNullable() && !TypeMapper.isNilable(arg.type)) Conversion(GoType.Any(), value, p) else value
+                }
                 if (e.operator == IrTypeOperator.IMPLICIT_CAST) return eraseCall(expr(arg) ?: return null)
             }
             // P-447 (NG-009): the smart cast of a nullable reference to `Any` (`addr?.toString()` of a Go interface reads the not-null `addr` as the `Any` that declares toString) is the
@@ -3851,7 +3859,7 @@ class IrToGo(
             // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
             if (e.typeOperand.isMarkedNullable() && (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.operator == IrTypeOperator.CAST)) {
                 val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, e.operator, e.typeOperand.makeNotNull(), arg)
-                val goT = operatorTarget(plain) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
+                val goT = operatorTarget(plain) ?: return upcastToAny(e)
                 val rt = Ident(imports.use(Templates.RT))
                 val x = unview(arg, castOperand(arg, expr(arg) ?: return null, plain.typeOperand), plain.typeOperand)
                 // P-322: a Go struct is in an interface as a value or a pointer (P-105): `rt.IsStructOrNil[T]`, `rt.AsStructOrNilCast[T]` take both
@@ -3873,7 +3881,7 @@ class IrToGo(
                     else -> Call(Selector(rt, cast), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(targ), pos = p)
                 }
             }
-            val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
+            val goTarget = operatorTarget(e) ?: return upcastToAny(e)
             // P-212 (Q559): the smart cast of a value that may be null to a nullable target (`if (s !is Sq?) return`, then `s` is a `Sq?`) keeps null: a Go type
             // assertion panics on a nil interface, so it is the cast of `as Sq?`, nil for nil (any other value passes, Kotlin checked the type; should an unchecked
             // generic cast have let another type through, it is the ClassCastException that the JVM's checkcast throws, not a silent null)
@@ -3914,6 +3922,17 @@ class IrToGo(
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
                     else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else vetOperand(arg, e.typeOperand, x), goTarget, p)
             }
+        }
+
+        /**
+         * P-680 (Q810): a test or cast to `Any` of an operand that no run-time test takes (a collection, an array): the static types decide, so it is the value as an `any`
+         * (nil for null, as an upcast writes it). Anything else is reported.
+         */
+        private fun upcastToAny(e: IrTypeOperatorCall): GoExpr? {
+            if (!TypeMapper.isAny(e.typeOperand)) { unsupported(e, typeOperatorProblem(e)); return null }
+            val arg = e.argument
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST) return exprAs(arg, e.typeOperand.makeNullable())
+            return operandOfAny(e) { exprAs(arg, e.typeOperand.makeNullable()) }
         }
 
         /**
@@ -4133,15 +4152,23 @@ class IrToGo(
         private fun functionOperand(e: IrTypeOperatorCall): GoExpr? {
             val arg = e.argument
             val p = pos(e)
+            // P-512: the typed nil of a pointer (`Result?`) as of a func or a channel; an interface (`Job?`) is the nil interface already
+            return operandOfAny(e) { g ->
+                when {
+                    isTypedNil(arg.type) -> nilOrAny(g, arg.type)
+                    TypeMapper.map(arg.type) is GoType.Pointer -> Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = p)
+                    else -> Conversion(GoType.Any(), g, p)
+                }
+            }
+        }
+
+        /** The test or cast to `Any` of [e] whose answer the static types decide; [asAny] is the operand, its Go [GoExpr] given, as an `any` that is nil for null. */
+        private fun operandOfAny(e: IrTypeOperatorCall, asAny: (GoExpr) -> GoExpr?): GoExpr? {
+            val arg = e.argument
+            val p = pos(e)
             val g = expr(arg) ?: return null
             val rt = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             val mayBeNull = arg.type.isMarkedNullable()
-            // P-512: the typed nil of a pointer (`Result?`) as of a func or a channel; an interface (`Job?`) is the nil interface already
-            fun any(): GoExpr = when {
-                isTypedNil(arg.type) -> nilOrAny(g, arg.type)
-                TypeMapper.map(arg.type) is GoType.Pointer -> Call(rt("IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = p)
-                else -> Conversion(GoType.Any(), g, p)
-            }
             val nullable = e.typeOperand.isMarkedNullable()
             return when (e.operator) {
                 IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {
@@ -4150,8 +4177,8 @@ class IrToGo(
                 }
                 else -> when {
                     !mayBeNull -> Conversion(GoType.Any(), g, p)
-                    nullable || e.operator == IrTypeOperator.SAFE_CAST -> any()
-                    else -> Call(rt("As"), listOf(any(), BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p)
+                    nullable || e.operator == IrTypeOperator.SAFE_CAST -> asAny(g)
+                    else -> Call(rt("As"), listOf(asAny(g) ?: return null, BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p)
                 }
             }
         }

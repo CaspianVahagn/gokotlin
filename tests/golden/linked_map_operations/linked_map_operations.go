@@ -152,30 +152,23 @@ func Iter(xs rt.Iterable[int]) int {
 //line linked_map_operations.kt:8:1
 func IterN(xs rt.Iterable[int]) int {
 //line linked_map_operations.kt:8:42
-	var _t1 *int
-//line linked_map_operations.kt:8:42
-	if xs != nil {
-//line linked_map_operations.kt:8:42
-		total := 0
-//line linked_map_operations.kt:8:42
-		_t2 := xs.Iterator()
-//line linked_map_operations.kt:8:42
-		for _t2.HasNext() {
-//line linked_map_operations.kt:8:42
-			element := _t2.Next()
-//line linked_map_operations.kt:8:42
-			total += element
-		}
-//line linked_map_operations.kt:8:42
-		_t1 = rt.Ptr(total)
-	}
-//line linked_map_operations.kt:8:38
-	if _t1 == nil {
+	if xs == nil {
 //line linked_map_operations.kt:8:51
 		return -1
 	}
-//line linked_map_operations.kt:8:38
-	return *_t1
+//line linked_map_operations.kt:8:42
+	total := 0
+//line linked_map_operations.kt:8:42
+	_t1 := xs.Iterator()
+//line linked_map_operations.kt:8:42
+	for _t1.HasNext() {
+//line linked_map_operations.kt:8:42
+		element := _t1.Next()
+//line linked_map_operations.kt:8:42
+		total += element
+	}
+//line linked_map_operations.kt:8:42
+	return total
 }
 
 //line linked_map_operations.kt:10:1

@@ -707,7 +707,7 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-571 | Make a defined Go string or bool in Kotlin (`Name("a")`), print one without `String()` in a template (found by P-540) | P-540 | scout |
 | [x] | P-572 | **Silently wrong.** A constant key after a variable key in a map literal loses its value when both are equal: `mapOf(k to "x", 1 to "y")[1]` (found by P-540) | P-540 | scout |
 | [x] | P-560 | `list.addAll(set)` on a `MutableList` (0.20.0-alpha) | P-499 | scout |
-| [ ] | P-610 | Leftovers of P-503 / P-500 / P-531: in-place sorting and `isSorted` of arrays, three readability points (0.20.0-alpha) | P-503 | scout |
+| [x] | P-610 | Leftovers of P-503 / P-500 / P-531: in-place sorting and `isSorted` of arrays, three readability points (0.20.0-alpha) | P-503 | scout |
 | [x] | P-580 | An anonymous object whose type is inferred as a type argument, `List(2) { object : P { .. } }`: a message about compiler internals (found by P-550) | P-550 | major |
 | [x] | P-581 | An anonymous object in a default argument that reads a parameter or `this` (a diagnostic since P-550) | P-550, P-551 | major |
 | [x] | P-582 | **Silently wrong.** `x as T?` in a declaration that uses `T?` as a type argument throws for a `String` or an `Int` (found by P-550) | P-510 | scout |
@@ -722,18 +722,25 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [x] | P-631 | `maxBy` / `minBy` of a single element calls the selector, Kotlin does not (found by P-630): by design, documented (owner 2026-12-26) | — | drone |
 | [x] | P-640 | Warnings about parameter names in generated binding files (found by the trial build of gokt-mqqt) | P-540 | sentinel |
 | [x] | P-641 | The IDE reports errors in the stdlib and in binding files | P-499, P-540 | sentinel |
-| [ ] | P-642 | `zip` is not `infix` (found by gokt-gg) | — | drone |
+| [x] | P-642 | `zip` is not `infix` (found by gokt-gg) | — | drone |
 | [x] | P-643 | A Go function with a pointer to a type alias is left out of the binding (found by gokt-gg) | — | major |
 | [x] | P-644 | `V::dot` and `v::dot` of a value class (found by gokt-gg) | — | major |
-| [ ] | P-645 | Small findings of the math showcases ray-trace and 3d-transform | — | scout |
-| [ ] | P-646 | Two `gokt` processes that fetch the compiler at the same time break each other (found after the release of 0.20.0-alpha) | — | scout |
+| [x] | P-645 | Small findings of the math showcases ray-trace and 3d-transform | — | scout |
+| [x] | P-646 | Two `gokt` processes that fetch the compiler at the same time break each other (found after the release of 0.20.0-alpha) | — | scout |
+| [x] | P-647 | `ch.trySend(v)` / `ch.tryReceive()` as a statement: Go that does not compile (gokt-physics PH-035) | P-541 | scout |
+| [x] | P-648 | A list of `Unit` (`xs.map { println(it) }`): support or a message that names the cause (found by gokt-physics) | — | research → major |
+| [x] | P-649 | **Silently wrong.** `x is NetError` of a type parameter is false for a caught Go error; `a until b` with the smallest number in `b` is not empty (Q1055, Q1125) | P-409, P-440 | major |
+| [ ] | P-650 | **Silently wrong.** `==` of a type parameter that is a `Double` is Go's `==`: `eq(Double.NaN, Double.NaN)` is false, true in Kotlin (0.21.0-alpha) | — | major |
+| [x] | P-651 | `ch?.trySend(v)` / `n?.tryReceive()` on a nullable channel is an "unsupported: implicit cast" diagnostic (0.21.0-alpha) | — | scout |
+| [x] | P-652 | `isSorted*` and `allEqual*` of `Iterable` and `Sequence` do not exist (0.21.0-alpha) | P-610 | drone |
 | [ ] | P-660 | A type of an internal package that an alias exports has no members and no values (`FormatRGBA8`, `ImageBuf.Width` of gg; found by P-643; 0.21.0-alpha) | P-643 | major |
 | [x] | P-661 | Callable references that are still a diagnostic: bound extensions, companion members, constructors, `::limit` (found by P-644; 0.21.0-alpha) | P-644 | major |
-| [ ] | P-647 | `ch.trySend(v)` and `ch.tryReceive()` as a statement: Go that does not compile (found by gokt-physics on 0.20.0-alpha) | P-541 | scout |
-| [x] | P-648 | A list of `Unit` (`xs.map { println(it) }`): support or a message that names the cause (found by gokt-physics) | — | research → major |
 | [ ] | P-662 | `Unit?` (`getOrNull()` of a `Result<Unit>`) and a lambda without a value for a `() -> T` (found by P-648; 0.21.0-alpha) | P-648 | research and ADR → major |
-| [x] | P-649 | **Silently wrong.** `x is NetError` of a type parameter is false for a caught Go error; `a until b` with the smallest number in `b` is not empty (Q1055, Q1125) | P-409, P-440 | major |
-| [ ] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
+| [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
+| [ ] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
+| [ ] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |
+| [x] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
+| [ ] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

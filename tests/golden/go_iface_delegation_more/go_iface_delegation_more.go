@@ -264,23 +264,23 @@ func NewInts(xs *[]int) *Ints {
 }
 
 //line go_iface_delegation_more.kt:47:14
-func (i_ *Ints) Len() int {
+func (in *Ints) Len() int {
 //line go_iface_delegation_more.kt:47:38
-	return len(*i_.Xs)
+	return len(*in.Xs)
 }
 
 //line go_iface_delegation_more.kt:48:14
-func (i_ *Ints) Less(i int, j int) bool {
+func (in *Ints) Less(i int, j int) bool {
 //line go_iface_delegation_more.kt:48:63
-	return (*i_.Xs)[i] < (*i_.Xs)[j]
+	return (*in.Xs)[i] < (*in.Xs)[j]
 }
 
 //line go_iface_delegation_more.kt:49:14
-func (i_ *Ints) Swap(i int, j int) {
+func (in *Ints) Swap(i int, j int) {
 //line go_iface_delegation_more.kt:49:41
-	t := (*i_.Xs)[i]
-	(*i_.Xs)[i] = (*i_.Xs)[j]
-	(*i_.Xs)[j] = t
+	t := (*in.Xs)[i]
+	(*in.Xs)[i] = (*in.Xs)[j]
+	(*in.Xs)[j] = t
 }
 
 //line go_iface_delegation_more.kt:46:1
@@ -383,89 +383,89 @@ func NewTagged(c net.Conn, tag string) *Tagged {
 }
 
 //line go_iface_delegation_more.kt:56:67
-func (t_ *Tagged) Write_(p []int8) int {
+func (ta *Tagged) Write_(p []int8) int {
 //line go_iface_delegation_more.kt:56:166
-	return rt.Must(t_.C.Write([]byte(t_.Tag+rt.DecodeToString(p)))) - len(t_.Tag)
+	return rt.Must(ta.C.Write([]byte(ta.Tag+rt.DecodeToString(p)))) - len(ta.Tag)
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) Close_() {
+func (ta *Tagged) Close_() {
 //line go_iface_delegation_more.kt:56:1
-	rt.Check(t_.C.Close())
+	rt.Check(ta.C.Close())
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) LocalAddr() net.Addr {
+func (ta *Tagged) LocalAddr() net.Addr {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.LocalAddr()
+	return ta.C.LocalAddr()
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) Read_(p []int8) int {
+func (ta *Tagged) Read_(p []int8) int {
 //line go_iface_delegation_more.kt:56:1
-	return rt.Must(rt.EOFLater(t_.C.Read(rt.Bytes(p))))
+	return rt.Must(rt.EOFLater(ta.C.Read(rt.Bytes(p))))
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) RemoteAddr() net.Addr {
+func (ta *Tagged) RemoteAddr() net.Addr {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.RemoteAddr()
+	return ta.C.RemoteAddr()
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetDeadline_(t *time.Time) {
+func (ta *Tagged) SetDeadline_(t *time.Time) {
 //line go_iface_delegation_more.kt:56:1
-	rt.Check(t_.C.SetDeadline(*t))
+	rt.Check(ta.C.SetDeadline(*t))
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetReadDeadline_(t *time.Time) {
+func (ta *Tagged) SetReadDeadline_(t *time.Time) {
 //line go_iface_delegation_more.kt:56:1
-	rt.Check(t_.C.SetReadDeadline(*t))
+	rt.Check(ta.C.SetReadDeadline(*t))
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetWriteDeadline_(t *time.Time) {
+func (ta *Tagged) SetWriteDeadline_(t *time.Time) {
 //line go_iface_delegation_more.kt:56:1
-	rt.Check(t_.C.SetWriteDeadline(*t))
+	rt.Check(ta.C.SetWriteDeadline(*t))
 }
 
 //line go_iface_delegation_more.kt:56:67
-func (t_ *Tagged) Write(p []byte) (_r1 int, err error) {
+func (ta *Tagged) Write(p []byte) (_r1 int, err error) {
 //line go_iface_delegation_more.kt:56:67
 	defer rt.CatchGo(&err)
 //line go_iface_delegation_more.kt:56:67
-	return t_.Write_(rt.Int8s(p)), nil
+	return ta.Write_(rt.Int8s(p)), nil
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) Close() error {
+func (ta *Tagged) Close() error {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.Close()
+	return ta.C.Close()
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) Read(p []byte) (int, error) {
+func (ta *Tagged) Read(p []byte) (int, error) {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.Read(p)
+	return ta.C.Read(p)
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetDeadline(t time.Time) error {
+func (ta *Tagged) SetDeadline(t time.Time) error {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.SetDeadline(t)
+	return ta.C.SetDeadline(t)
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetReadDeadline(t time.Time) error {
+func (ta *Tagged) SetReadDeadline(t time.Time) error {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.SetReadDeadline(t)
+	return ta.C.SetReadDeadline(t)
 }
 
 //line go_iface_delegation_more.kt:56:1
-func (t_ *Tagged) SetWriteDeadline(t time.Time) error {
+func (ta *Tagged) SetWriteDeadline(t time.Time) error {
 //line go_iface_delegation_more.kt:56:1
-	return t_.C.SetWriteDeadline(t)
+	return ta.C.SetWriteDeadline(t)
 }
 
 //line go_iface_delegation_more.kt:56:1
@@ -588,23 +588,23 @@ type Wt struct {
 //line go_iface_delegation_more.kt:59:9
 func NewWt(w io.WriterTo) *Wt {
 //line go_iface_delegation_more.kt:59:9
-	w_ := &Wt{}
+	wt := &Wt{}
 //line go_iface_delegation_more.kt:59:1
-	w_.writerto_ = w
+	wt.writerto_ = w
 //line go_iface_delegation_more.kt:59:9
-	return w_
+	return wt
 }
 
 //line go_iface_delegation_more.kt:59:1
-func (w_ *Wt) WriteTo_(w io.Writer) int64 {
+func (wt *Wt) WriteTo_(w io.Writer) int64 {
 //line go_iface_delegation_more.kt:59:1
-	return rt.Must(w_.writerto_.WriteTo(w))
+	return rt.Must(wt.writerto_.WriteTo(w))
 }
 
 //line go_iface_delegation_more.kt:59:1
-func (w_ *Wt) WriteTo(w io.Writer) (int64, error) {
+func (wt *Wt) WriteTo(w io.Writer) (int64, error) {
 //line go_iface_delegation_more.kt:59:1
-	return w_.writerto_.WriteTo(w)
+	return wt.writerto_.WriteTo(w)
 }
 
 //line go_iface_delegation_more.kt:59:1

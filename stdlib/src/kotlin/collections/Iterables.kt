@@ -1224,7 +1224,7 @@ public inline fun <A, B> Iterable<Pair<A, B>>.unzip(): Pair<List<A>, List<B>> {
 }
 
 /** The pairs of the elements at the same place of the two walks; the result has the length of the shorter one, and no element is asked for beyond it. */
-public inline fun <T, R> Iterable<T>.zip(other: Iterable<R>): List<Pair<T, R>> = zip(other) { a, b -> Pair(a, b) }
+public inline infix fun <T, R> Iterable<T>.zip(other: Iterable<R>): List<Pair<T, R>> = zip(other) { a, b -> Pair(a, b) }
 
 public inline fun <T, R, V> Iterable<T>.zip(other: Iterable<R>, transform: (T, R) -> V): List<V> {
     val result = mutableListOf<V>()

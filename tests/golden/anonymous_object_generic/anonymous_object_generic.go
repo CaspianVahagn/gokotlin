@@ -130,47 +130,47 @@ type Box[A any] struct {
 //line anonymous_object_generic.kt:18:13
 func NewBox[A any](a A) *Box[A] {
 //line anonymous_object_generic.kt:18:13
-	b_ := &Box[A]{A: a}
+	bo := &Box[A]{A: a}
 //line anonymous_object_generic.kt:22:13
-	b_.o = newOObj1[A](b_)
+	bo.o = newOObj1[A](bo)
 //line anonymous_object_generic.kt:18:13
-	return b_
+	return bo
 }
 
 //line anonymous_object_generic.kt:19:5
-func Box_pair[A, B any](b_ *Box[A], b B) P[*rt.Pair[A, B]] {
+func Box_pair[A, B any](bo *Box[A], b B) P[*rt.Pair[A, B]] {
 //line anonymous_object_generic.kt:19:100
-	return newPairObj1[A, B](b_, b)
+	return newPairObj1[A, B](bo, b)
 }
 
 //line anonymous_object_generic.kt:20:5
-func (b_ *Box[A]) Self() P[*Box[A]] {
+func (bo *Box[A]) Self() P[*Box[A]] {
 //line anonymous_object_generic.kt:20:90
-	return newSelfObj1[A](b_)
+	return newSelfObj1[A](bo)
 }
 
 //line anonymous_object_generic.kt:21:5
-func Box_shadow[A, A_ any](b_ *Box[A], x A_) P[string] {
+func Box_shadow[A, A_ any](bo *Box[A], x A_) P[string] {
 //line anonymous_object_generic.kt:21:116
-	return newShadowObj1[A, A_](x, b_)
+	return newShadowObj1[A, A_](x, bo)
 }
 
 //line anonymous_object_generic.kt:23:5
-func (b_ *Box[A]) F() A {
+func (bo *Box[A]) F() A {
 //line anonymous_object_generic.kt:23:21
-	return b_.o.X
+	return bo.o.X
 }
 
 //line anonymous_object_generic.kt:24:5
-func (b_ *Box[A]) G() []A {
+func (bo *Box[A]) G() []A {
 //line anonymous_object_generic.kt:24:22
-	return b_.o.Two()
+	return bo.o.Two()
 }
 
 //line anonymous_object_generic.kt:25:5
-func (b_ *Box[A]) Size() P[int] {
+func (bo *Box[A]) Size() P[int] {
 //line anonymous_object_generic.kt:25:79
-	return newSizeObj1[A](b_)
+	return newSizeObj1[A](bo)
 }
 
 //line anonymous_object_generic.kt:28:9

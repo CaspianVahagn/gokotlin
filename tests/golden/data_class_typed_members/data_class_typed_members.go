@@ -841,35 +841,35 @@ func NewOrder(o int, ok *string, that Color) *Order {
 }
 
 //line data_class_typed_members.kt:37:1
-func (o_ *Order) Copy(o int, ok *string, that Color) *Order {
+func (or *Order) Copy(o int, ok *string, that Color) *Order {
 //line data_class_typed_members.kt:37:1
 	return NewOrder(o, ok, that)
 }
 
 //line data_class_typed_members.kt:37:1
-func (o_ *Order) String() string {
+func (or *Order) String() string {
 //line data_class_typed_members.kt:37:1
-	return "Order(o=" + strconv.Itoa(o_.O) + ", ok=" + rt.StrString(o_.Ok) + ", that=" + o_.That.String() + ")"
+	return "Order(o=" + strconv.Itoa(or.O) + ", ok=" + rt.StrString(or.Ok) + ", that=" + or.That.String() + ")"
 }
 
 //line data_class_typed_members.kt:37:1
-func (o_ *Order) HashCode() int {
+func (or *Order) HashCode() int {
 //line data_class_typed_members.kt:37:1
-	result := rt.HashInt(o_.O)
+	result := rt.HashInt(or.O)
 //line data_class_typed_members.kt:37:1
-	result = result*31 + rt.HashPtr(o_.Ok, rt.HashString)
+	result = result*31 + rt.HashPtr(or.Ok, rt.HashString)
 //line data_class_typed_members.kt:37:1
-	result = result*31 + rt.HashInt(int(o_.That))
+	result = result*31 + rt.HashInt(int(or.That))
 //line data_class_typed_members.kt:37:1
 	return result
 }
 
 //line data_class_typed_members.kt:37:1
-func (o_ *Order) Equals(other any) bool {
+func (or *Order) Equals(other any) bool {
 //line data_class_typed_members.kt:37:1
 	o, ok := other.(*Order)
 //line data_class_typed_members.kt:37:1
-	return ok && (o_ == o || o_.O == o.O && rt.EqPtr(o_.Ok, o.Ok) && o_.That == o.That)
+	return ok && (or == o || or.O == o.O && rt.EqPtr(or.Ok, o.Ok) && or.That == o.That)
 }
 
 //line data_class_typed_members.kt:38:1
@@ -1075,43 +1075,43 @@ func NewBoxes(i *int, l *int64, c *rune, b *bool, s *string, d *float64, u *uint
 }
 
 //line data_class_typed_members.kt:44:1
-func (b_ *Boxes) Copy(i *int, l *int64, c *rune, b *bool, s *string, d *float64, u *uint) *Boxes {
+func (bo *Boxes) Copy(i *int, l *int64, c *rune, b *bool, s *string, d *float64, u *uint) *Boxes {
 //line data_class_typed_members.kt:44:1
 	return NewBoxes(i, l, c, b, s, d, u)
 }
 
 //line data_class_typed_members.kt:44:1
-func (b_ *Boxes) String() string {
+func (bo *Boxes) String() string {
 //line data_class_typed_members.kt:44:1
-	return "Boxes(i=" + rt.StrInt(b_.I) + ", l=" + rt.StrLong(b_.L) + ", c=" + rt.StrChar(b_.C) + ", b=" + rt.StrBool(b_.B) + ", s=" + rt.StrString(b_.S) + ", d=" + rt.StrDouble(b_.D) + ", u=" + rt.StrUInt(b_.U) + ")"
+	return "Boxes(i=" + rt.StrInt(bo.I) + ", l=" + rt.StrLong(bo.L) + ", c=" + rt.StrChar(bo.C) + ", b=" + rt.StrBool(bo.B) + ", s=" + rt.StrString(bo.S) + ", d=" + rt.StrDouble(bo.D) + ", u=" + rt.StrUInt(bo.U) + ")"
 }
 
 //line data_class_typed_members.kt:44:1
-func (b_ *Boxes) HashCode() int {
+func (bo *Boxes) HashCode() int {
 //line data_class_typed_members.kt:44:1
-	result := rt.HashPtr(b_.I, rt.HashInt)
+	result := rt.HashPtr(bo.I, rt.HashInt)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.L, rt.HashLong)
+	result = result*31 + rt.HashPtr(bo.L, rt.HashLong)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.C, rt.HashChar)
+	result = result*31 + rt.HashPtr(bo.C, rt.HashChar)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.B, rt.HashBool)
+	result = result*31 + rt.HashPtr(bo.B, rt.HashBool)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.S, rt.HashString)
+	result = result*31 + rt.HashPtr(bo.S, rt.HashString)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.D, rt.HashDouble)
+	result = result*31 + rt.HashPtr(bo.D, rt.HashDouble)
 //line data_class_typed_members.kt:44:1
-	result = result*31 + rt.HashPtr(b_.U, rt.HashUInt)
+	result = result*31 + rt.HashPtr(bo.U, rt.HashUInt)
 //line data_class_typed_members.kt:44:1
 	return result
 }
 
 //line data_class_typed_members.kt:44:1
-func (b_ *Boxes) Equals(other any) bool {
+func (bo *Boxes) Equals(other any) bool {
 //line data_class_typed_members.kt:44:1
 	o, ok := other.(*Boxes)
 //line data_class_typed_members.kt:44:1
-	return ok && (b_ == o || rt.EqPtr(b_.I, o.I) && rt.EqPtr(b_.L, o.L) && rt.EqPtr(b_.C, o.C) && rt.EqPtr(b_.B, o.B) && rt.EqPtr(b_.S, o.S) && rt.EqPtrDouble(b_.D, o.D) && rt.EqPtr(b_.U, o.U))
+	return ok && (bo == o || rt.EqPtr(bo.I, o.I) && rt.EqPtr(bo.L, o.L) && rt.EqPtr(bo.C, o.C) && rt.EqPtr(bo.B, o.B) && rt.EqPtr(bo.S, o.S) && rt.EqPtrDouble(bo.D, o.D) && rt.EqPtr(bo.U, o.U))
 }
 
 type Dynamic struct {

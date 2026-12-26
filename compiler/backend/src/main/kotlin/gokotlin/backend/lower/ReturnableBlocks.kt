@@ -1003,10 +1003,17 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         return comparison && e.arguments.all { read(it) }
     }
 
-    private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
+    /** A constant or a read: an enum entry is read (the enum's values are made at program start), an object too unless its first use runs code (P-680, Q667). */
+    private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetEnumValue ||
+        e is IrGetObjectValue && isInertObject(e.symbol.owner)
 
     /** A value whose evaluation runs nothing: a lambda literal, a reference to a function without a bound receiver or argument, the `size` of a collection (P-496: Go's `len`). */
     private fun noEffect(e: IrExpression) = e is IrFunctionExpression || (e is org.jetbrains.kotlin.ir.expressions.IrFunctionReference && e.arguments.all { it == null }) || isSize(e)
+
+    /** P-610: `Random` as a value ([RandomDefaultLowering]) is `rt.DefaultRandom`, which no Kotlin code assigns: an argument of an inline function (`random: Random = Random`) needs no local. */
+    private fun isDefaultRandom(e: IrExpression): Boolean = e is IrCall && e.symbol.owner.let {
+        it.name.asString() == "defaultRandom" && (it.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() == "kotlin.random"
+    }
 
     private fun isSize(e: IrExpression): Boolean = e is IrCall && e.arguments.singleOrNull()?.let(::isPure) == true &&
         e.symbol.owner.let { it.name.asString() == "<get-size>" && (it.parent as? org.jetbrains.kotlin.ir.declarations.IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true }
@@ -1119,7 +1126,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             val rest = stmts.subList(i + 1, stmts.size)
             if (entryParts(v, init, rest)) { stmts.removeAt(i); continue }
             val reads = countReads(rest, v.symbol)
-            val trivial = init is IrConst || init is IrGetObjectValue || goConstant(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
+            val trivial = init is IrConst || init is IrGetObjectValue && (reads > 0 || isInertObject(init.symbol.owner)) || goConstant(init) || isDefaultRandom(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
                 (init is IrGetValue && !movesAddressed(v, init) && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
             when {
                 trivial -> {

@@ -80,26 +80,19 @@ func Greatest[C, D any](xs D) int {
 //line bounded_collection_receivers.kt:13:1
 func Sum[C any](xs C) int {
 //line bounded_collection_receivers.kt:13:44
-	var _t1 *int
-//line bounded_collection_receivers.kt:13:44
-	if !rt.IsNil(xs) {
-//line bounded_collection_receivers.kt:13:44
-		total := 0
-//line bounded_collection_receivers.kt:13:44
-		for _, it := range rt.AsList[int](rt.Erase(xs), "kotlin.collections.List") {
-//line bounded_collection_receivers.kt:13:44
-			total += it
-		}
-//line bounded_collection_receivers.kt:13:44
-		_t1 = rt.Ptr(total)
-	}
-//line bounded_collection_receivers.kt:13:40
-	if _t1 == nil {
+	if rt.IsNil(xs) {
 //line bounded_collection_receivers.kt:13:60
 		return -1
 	}
-//line bounded_collection_receivers.kt:13:40
-	return *_t1
+//line bounded_collection_receivers.kt:13:44
+	total := 0
+//line bounded_collection_receivers.kt:13:44
+	for _, it := range rt.AsList[int](rt.Erase(xs), "kotlin.collections.List") {
+//line bounded_collection_receivers.kt:13:44
+		total += it
+	}
+//line bounded_collection_receivers.kt:13:44
+	return total
 }
 
 //line bounded_collection_receivers.kt:15:1

@@ -77,19 +77,12 @@ func Id[T any](x rt.Opt[T]) rt.Opt[T] {
 //line generics_nullable_struct_argument.kt:5:1
 func Take(s rt.Opt[Seg]) int {
 //line generics_nullable_struct_argument.kt:5:29
-	var _t1 *int
-//line generics_nullable_struct_argument.kt:5:29
-	if !s.IsNull() {
-//line generics_nullable_struct_argument.kt:5:29
-		_t1 = rt.Ptr(s.Value().A)
-	}
-//line generics_nullable_struct_argument.kt:5:26
-	if _t1 == nil {
+	if s.IsNull() {
 //line generics_nullable_struct_argument.kt:5:34
 		return -1
 	}
-//line generics_nullable_struct_argument.kt:5:26
-	return *_t1
+//line generics_nullable_struct_argument.kt:5:29
+	return s.Value().A
 }
 
 //line generics_nullable_struct_argument.kt:6:1

@@ -34,9 +34,9 @@ func NewBox[A any](a A) *Box[A] {
 }
 
 //line ../Lib.kt:11:5
-func Box_pair[A, B any](b_ *Box[A], b B) P[*rt.Pair[A, B]] {
+func Box_pair[A, B any](bo *Box[A], b B) P[*rt.Pair[A, B]] {
 //line ../Lib.kt:11:100
-	return newPairObj1[A, B](b_, b)
+	return newPairObj1[A, B](bo, b)
 }
 
 //line ../Lib.kt:16:1

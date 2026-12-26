@@ -112,24 +112,17 @@ func Statement(s Shape) string {
 //line type_switch_nullable_branch.kt:33:9
 	if rt.IsOrNil[*Sq](s) {
 		q := rt.AsOrNilCast[*Sq](s, "Sq")
-		var _t1 *int
+		var _t1 int
 //line type_switch_nullable_branch.kt:35:33
-		if q != nil {
-//line type_switch_nullable_branch.kt:35:33
-			_t1 = rt.Ptr(q.Side)
-		}
-//line type_switch_nullable_branch.kt:35:30
-		var _t2 int
-//line type_switch_nullable_branch.kt:35:30
-		if _t1 == nil {
+		if q == nil {
 //line type_switch_nullable_branch.kt:35:41
-			_t2 = -1
+			_t1 = -1
 		} else {
-//line type_switch_nullable_branch.kt:35:30
-			_t2 = *_t1
+//line type_switch_nullable_branch.kt:35:33
+			_t1 = q.Side
 		}
 //line type_switch_nullable_branch.kt:35:13
-		r = "statement " + strconv.Itoa(_t2)
+		r = "statement " + strconv.Itoa(_t1)
 	} else if rt.Is[*Circle](s) {
 		r = "statement circle " + strconv.Itoa(s.(*Circle).R)
 	}

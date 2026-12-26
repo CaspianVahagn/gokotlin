@@ -1,0 +1,11 @@
+2.0
+Vec(x=0.0, y=0.0)
+Vec(x=0.0, y=-1.0)
+Vec(x=2.0, y=2.0)
+Ray(from=Vec(x=1.0, y=2.0), name=d)
+[]
+5
+1
+[counted1 counted5 ]
+1
+[noisy ]

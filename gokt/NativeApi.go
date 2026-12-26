@@ -66,31 +66,23 @@ loop:
 		break
 	}
 //line ../../../src/main/kotlin/NativeApi.kt:29:57
-	var _t3 *string
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-	if _t1 != nil {
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-		_t4 := *_t1
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-		text := _t4
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-		index := strings.Index(text, "=")
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-		if index < 0 {
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-			_t3 = rt.Ptr(_t4)
-		} else {
-//line ../../../src/main/kotlin/NativeApi.kt:29:57
-			_t3 = rt.Ptr(text[index+len("="):])
-		}
-	}
-//line ../../../src/main/kotlin/NativeApi.kt:29:12
-	if _t3 == nil {
+	if _t1 == nil {
 //line ../../../src/main/kotlin/NativeApi.kt:29:80
 		return ""
 	}
-//line ../../../src/main/kotlin/NativeApi.kt:29:12
-	return *_t3
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+	_t3 := *_t1
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+	text := _t3
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+	index := strings.Index(text, "=")
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+	if index < 0 {
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+		return _t3
+	}
+//line ../../../src/main/kotlin/NativeApi.kt:29:57
+	return text[index+len("="):]
 }
 
 //line ../../../src/main/kotlin/NativeApi.kt:33:1

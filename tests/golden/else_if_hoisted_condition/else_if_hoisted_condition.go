@@ -259,24 +259,17 @@ func WhenBranches(n int, m map[int]string) string {
 //line else_if_hoisted_condition.kt:47:15
 		_t4, ok_1 := m[n]
 //line else_if_hoisted_condition.kt:47:21
-		var _t5 *int
+		var _t5 int
 //line else_if_hoisted_condition.kt:47:21
-		if ok_1 {
-//line else_if_hoisted_condition.kt:47:21
-			_t5 = rt.Ptr(len(_t4))
-		}
-//line else_if_hoisted_condition.kt:47:15
-		var _t6 int
-//line else_if_hoisted_condition.kt:47:15
-		if _t5 == nil {
+		if !ok_1 {
 //line else_if_hoisted_condition.kt:47:31
-			_t6 = 0
+			_t5 = 0
 		} else {
-//line else_if_hoisted_condition.kt:47:15
-			_t6 = *_t5
+//line else_if_hoisted_condition.kt:47:21
+			_t5 = len(_t4)
 		}
 //line else_if_hoisted_condition.kt:47:14
-		_t3 = _t6 > 3
+		_t3 = _t5 > 3
 	} else {
 //line else_if_hoisted_condition.kt:47:14
 		_t3 = false

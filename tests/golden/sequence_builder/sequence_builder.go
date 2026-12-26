@@ -497,16 +497,14 @@ func main() {
 //line sequence_builder.kt:39:5
 	Shown("apply", func(yield func(int) bool) {
 //line sequence_builder.kt:39:56
-		_t1 := &[]int{1}
+		r := &[]int{1}
 //line sequence_builder.kt:39:64
-		*_t1 = append(*_t1, 2)
+		*r = append(*r, 2)
 //line sequence_builder.kt:39:72
-		if !yield(len(*_t1)) {
+		if !yield(len(*r)) {
 //line sequence_builder.kt:39:72
 			return
 		}
-//line sequence_builder.kt:39:31
-		r := _t1
 //line sequence_builder.kt:39:87
 		for _, element := range *r {
 //line sequence_builder.kt:39:87

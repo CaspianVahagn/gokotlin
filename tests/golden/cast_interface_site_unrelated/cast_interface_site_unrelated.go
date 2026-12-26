@@ -582,19 +582,12 @@ func ParserShape(p Parser) string {
 //line cast_interface_site_unrelated.kt:185:39
 	_t1, _ := p.(Shape)
 //line cast_interface_site_unrelated.kt:185:53
-	var _t2 *string
-//line cast_interface_site_unrelated.kt:185:53
-	if _t1 != nil {
-//line cast_interface_site_unrelated.kt:185:53
-		_t2 = rt.Ptr(_t1.Name())
-	}
-//line cast_interface_site_unrelated.kt:185:38
-	if _t2 == nil {
+	if _t1 == nil {
 //line cast_interface_site_unrelated.kt:185:61
 		return "no shape"
 	}
-//line cast_interface_site_unrelated.kt:185:38
-	return *_t2
+//line cast_interface_site_unrelated.kt:185:53
+	return _t1.Name()
 }
 
 //line cast_interface_site_unrelated.kt:187:1

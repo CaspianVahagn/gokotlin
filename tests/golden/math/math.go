@@ -29,9 +29,9 @@ func main() {
 	fmt.Println(rt.FormatDouble(math.Cos(0.0)))
 	fmt.Println(rt.FormatDouble(math.Tan(0.0)))
 	fmt.Println(rt.FormatDouble(math.Atan2(1.0, 1.0) * 4))
-	fmt.Println(rt.FormatDouble((math.Pi)))
-	fmt.Println(rt.FormatDouble((math.E)))
-	fmt.Println(rt.FormatDouble(math.Log((math.E))))
+	fmt.Println(rt.FormatDouble(math.Pi))
+	fmt.Println(rt.FormatDouble(math.E))
+	fmt.Println(rt.FormatDouble(math.Log(math.E)))
 	fmt.Println(rt.FormatDouble(math.Exp(0.0)))
 	fmt.Println(rt.FormatDouble(math.Hypot(3.0, 4.0)))
 	_t1 := -2.0

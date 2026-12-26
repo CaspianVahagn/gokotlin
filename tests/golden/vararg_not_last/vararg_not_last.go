@@ -181,24 +181,17 @@ func Describe(xs []any, sep string) string {
 //line vararg_not_last.kt:60:77
 		_t2 := xs[i]
 //line vararg_not_last.kt:60:81
-		var _t3 *string
+		var _t3 string
 //line vararg_not_last.kt:60:81
-		if _t2 != nil {
-//line vararg_not_last.kt:60:81
-			_t3 = rt.Ptr(rt.ToString(_t2))
-		}
-//line vararg_not_last.kt:60:77
-		var _t4 string
-//line vararg_not_last.kt:60:77
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_not_last.kt:60:95
-			_t4 = "null"
+			_t3 = "null"
 		} else {
-//line vararg_not_last.kt:60:77
-			_t4 = *_t3
+//line vararg_not_last.kt:60:81
+			_t3 = rt.ToString(_t2)
 		}
 //line vararg_not_last.kt:60:57
-		joined.WriteString(_t4)
+		joined.WriteString(_t3)
 	}
 //line vararg_not_last.kt:60:103
 	return joined.String()

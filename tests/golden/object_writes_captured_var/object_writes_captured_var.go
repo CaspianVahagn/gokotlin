@@ -328,24 +328,17 @@ func ViaLambda() int {
 func SmartCast() string {
 	s := rt.Ptr("a")
 	o := newSmartCastObj1(&s)
-	var _t1 *int
+	var _t1 int
 //line object_writes_captured_var.kt:54:17
-	if s != nil {
-//line object_writes_captured_var.kt:54:17
-		_t1 = rt.Ptr(len(*s))
-	}
-//line object_writes_captured_var.kt:54:14
-	var _t2 int
-//line object_writes_captured_var.kt:54:14
-	if _t1 == nil {
+	if s == nil {
 //line object_writes_captured_var.kt:54:27
-		_t2 = -1
+		_t1 = -1
 	} else {
-//line object_writes_captured_var.kt:54:14
-		_t2 = *_t1
+//line object_writes_captured_var.kt:54:17
+		_t1 = len(*s)
 	}
 //line object_writes_captured_var.kt:54:5
-	r := _t2 + o.Next()*10
+	r := _t1 + o.Next()*10
 	return strconv.Itoa(r) + " " + rt.StrString(s)
 }
 

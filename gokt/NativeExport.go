@@ -563,14 +563,13 @@ func collectVisibleDirs(dir string, out *[]string) {
 // `gokt export --out <dir> [--no-line] [--check] [--bind-transitive=0|1]` in [cwd] (`Export.run`): 0 ok, 1 project, compile or tree problems or a stale tree (`--check`).
 // The compile runs in the JVM through a request; everything else here.
 func ExportCommand(s *Settings, version string, classpath string, p *ParsedCommand, cwd string, tui_ *tui.Tui) int {
-	_t1, ok := p.Flags["--out"]
+	outArg, ok := p.Flags["--out"]
 //line ../../../src/main/kotlin/NativeExport.kt:189:18
 	if !ok {
 //line ../../../src/main/kotlin/NativeExport.kt:189:38
 		panic(NewUsageProblem("gokt export needs --out <dir>"))
 	}
-//line ../../../src/main/kotlin/NativeExport.kt:189:5
-	outArg := _t1
+//line ../../../src/main/kotlin/NativeExport.kt:190:5
 	noLine := p.Has("--no-line")
 	check := p.Has("--check")
 	transitiveFlag := TransitiveFlagOf(p)
@@ -614,17 +613,17 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		return 1
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:211:105
-	var _t2 string
+	var _t1 string
 //line ../../../src/main/kotlin/NativeExport.kt:211:109
 	if noLine {
 //line ../../../src/main/kotlin/NativeExport.kt:211:117
-		_t2 = "none"
+		_t1 = "none"
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:211:129
-		_t2 = "relative"
+		_t1 = "relative"
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:211:5
-	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t2, rt.Ptr(stage), stubs.Files, false, false), tui_))
+	compiled := rt.MakePair[int, *CompileResponse](CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t1, rt.Ptr(stage), stubs.Files, false, false), tui_))
 	IdeStubsAfterCompile(binder, project)
 	response := compiled.Second
 	if compiled.First != 0 || response == nil {
@@ -642,11 +641,11 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		rt.Check(os.RemoveAll(filepath.Join(project.Root, *response.Program)))
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:216:45
-	_t3 := FilesBelow(stage, false)
+	_t2 := FilesBelow(stage, false)
 //line ../../../src/main/kotlin/NativeExport.kt:216:45
 	result := []string{}
 //line ../../../src/main/kotlin/NativeExport.kt:216:45
-	for _, it := range _t3 {
+	for _, it := range _t2 {
 //line ../../../src/main/kotlin/NativeExport.kt:216:45
 		if strings.HasSuffix(it, ".go") {
 //line ../../../src/main/kotlin/NativeExport.kt:216:45
@@ -658,7 +657,7 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:216:75
 	for _, it := range result {
 //line ../../../src/main/kotlin/NativeExport.kt:216:81
-		var _t4 string
+		var _t3 string
 //line ../../../src/main/kotlin/NativeExport.kt:216:85
 		if strings.Contains(it, "/") {
 //line ../../../src/main/kotlin/NativeExport.kt:216:106
@@ -668,17 +667,17 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:216:106
 			if index < 0 {
 //line ../../../src/main/kotlin/NativeExport.kt:216:106
-				_t4 = it
+				_t3 = it
 			} else {
 //line ../../../src/main/kotlin/NativeExport.kt:216:106
-				_t4 = text[0:index]
+				_t3 = text[0:index]
 			}
 		} else {
 //line ../../../src/main/kotlin/NativeExport.kt:216:136
-			_t4 = "."
+			_t3 = "."
 		}
 //line ../../../src/main/kotlin/NativeExport.kt:216:75
-		result_1 = append(result_1, _t4)
+		result_1 = append(result_1, _t3)
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:216:142
 	seen := map[string]struct{}{}
@@ -702,29 +701,29 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	}
 	// the Go version: it names `rt` in go.mod and README
 //line ../../../src/main/kotlin/NativeExport.kt:221:33
-	_t5 := response.Toolchain
+	_t4 := response.Toolchain
 //line ../../../src/main/kotlin/NativeExport.kt:221:33
-	var _t6 string
+	var _t5 string
 //line ../../../src/main/kotlin/NativeExport.kt:221:33
-	if _t5 == nil {
+	if _t4 == nil {
 //line ../../../src/main/kotlin/NativeExport.kt:221:55
-		_t6 = version
+		_t5 = version
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:221:33
-		_t6 = *_t5
+		_t5 = *_t4
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:221:5
-	toolchain := GoVersionOf(_t6)
-	_t7 := response.Kotlin
+	toolchain := GoVersionOf(_t5)
+	_t6 := response.Kotlin
 //line ../../../src/main/kotlin/NativeExport.kt:222:5
 	var kotlin string
 //line ../../../src/main/kotlin/NativeExport.kt:222:18
-	if _t7 == nil {
+	if _t6 == nil {
 //line ../../../src/main/kotlin/NativeExport.kt:222:37
 		kotlin = KOTLIN_VERSION
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:222:18
-		kotlin = *_t7
+		kotlin = *_t6
 	}
 	// go.mod, go.sum
 	goMod := ParseExportGoMod(ReadText(filepath.Join(project.Root, "go.mod")))
@@ -771,30 +770,30 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 //line ../../../src/main/kotlin/NativeExport.kt:241:33
 	for _, it := range packages {
 //line ../../../src/main/kotlin/NativeExport.kt:241:39
-		var _t8 string
+		var _t7 string
 //line ../../../src/main/kotlin/NativeExport.kt:241:43
 		if it == "." {
 //line ../../../src/main/kotlin/NativeExport.kt:241:62
-			_t8 = project.Module
+			_t7 = project.Module
 		} else {
 //line ../../../src/main/kotlin/NativeExport.kt:241:74
-			_t8 = project.Module + "/" + it
+			_t7 = project.Module + "/" + it
 		}
 //line ../../../src/main/kotlin/NativeExport.kt:241:33
-		packagePaths = append(packagePaths, _t8)
+		packagePaths = append(packagePaths, _t7)
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:242:75
-	var _t9 string
+	var _t8 string
 //line ../../../src/main/kotlin/NativeExport.kt:242:75
 	if goMod.Go == nil {
 //line ../../../src/main/kotlin/NativeExport.kt:242:87
-		_t9 = EXPORT_DEFAULT_GO
+		_t8 = EXPORT_DEFAULT_GO
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:242:81
-		_t9 = *goMod.Go
+		_t8 = *goMod.Go
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:242:5
-	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(project.Module, toolchain, kotlin, _t9, packagePaths, noLine))
+	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(project.Module, toolchain, kotlin, _t8, packagePaths, noLine))
 	// what is in outDir
 	// lookups only
 	existing := map[string][]int8{}
@@ -861,16 +860,16 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		}
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:276:55
-	var _t10 string
+	var _t9 string
 //line ../../../src/main/kotlin/NativeExport.kt:276:59
 	if len(packages) == 1 {
 //line ../../../src/main/kotlin/NativeExport.kt:276:79
-		_t10 = ""
+		_t9 = ""
 	} else {
 //line ../../../src/main/kotlin/NativeExport.kt:276:87
-		_t10 = "s"
+		_t9 = "s"
 	}
 //line ../../../src/main/kotlin/NativeExport.kt:276:5
-	fmt.Println("gokt: exported " + strconv.Itoa(len(packages)) + " package" + _t10 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
+	fmt.Println("gokt: exported " + strconv.Itoa(len(packages)) + " package" + _t9 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
 	return 0
 }

@@ -17,7 +17,10 @@ import org.jetbrains.kotlin.fir.declarations.FirProperty
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
 import org.jetbrains.kotlin.fir.declarations.getStringArgument
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
+import org.jetbrains.kotlin.fir.expressions.FirExpression
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
+import org.jetbrains.kotlin.fir.types.resolvedType
+import org.jetbrains.kotlin.fir.types.ConeIntegerLiteralType
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference
 import org.jetbrains.kotlin.fir.resolve.fullyExpandedType
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
@@ -83,6 +86,8 @@ import java.util.IdentityHashMap
  */
 internal object ImportDiagnostics {
     private const val GO = "go"
+    private val INTEGERS = setOf(ClassId.fromString("kotlin/Int"), ClassId.fromString("kotlin/Long"))
+    private val ARITHMETIC = setOf("plus", "minus", "times", "div", "rem")
     private val GO_NAME = ClassId.topLevel(FqName("gokotlin.GoName"))
     private val SELECT = CallableId(FqName("kotlin"), Name.identifier("select"))
     private val SELECT_SCOPE = ClassId.topLevel(FqName("kotlin.SelectScope"))
@@ -141,6 +146,9 @@ internal object ImportDiagnostics {
         /** P-295: the source ranges of the names after a Go package qualifier (`Decoder` of `json.Decoder`) or after the whole name of a Go package, with its Kotlin package (`go.encoding.json`). */
         val afterQualifier = HashMap<Pair<Int, Int>, FqName>()
 
+        /** P-645: the receiver and argument type of each failed `plus`, `minus`, `times`, `div` or `rem` with one argument, by the source range of its operator. */
+        val operands = HashMap<Pair<Int, Int>, Pair<Set<ClassId>, ClassId>>()
+
         init {
             for (i in imports) {
                 val segments = i.importedFqName?.pathSegments() ?: continue
@@ -167,6 +175,7 @@ internal object ImportDiagnostics {
                 if (e is FirFunctionCall && ((e.calleeReference as? FirResolvedNamedReference)?.resolvedSymbol as? FirCallableSymbol<*>)?.callableId == SELECT) {
                     rangeOf(e.source)?.let { selects += it }
                 }
+                if (e is FirFunctionCall && e.calleeReference.isError()) operands(e)
                 if (e.explicitReceiver == null && e.calleeReference.isError()) {
                     val name = (e.calleeReference as? FirNamedReference)?.name?.asString()
                     val at = rangeOf(e.calleeReference.source)
@@ -193,6 +202,17 @@ internal object ImportDiagnostics {
                 val links = chain.map { rangeOf(it.calleeReference.source) ?: return }
                 goNames.putIfAbsent(links[0], GoName(render(chain.map { (it.calleeReference as FirNamedReference).name }), links))
             }
+
+            private fun operands(e: FirFunctionCall) {
+                val name = e.calleeReference.name.asString()
+                if (name !in ARITHMETIC) return
+                val at = rangeOf(e.calleeReference.source) ?: return
+                // an integer literal of a failed call has no type of its own yet: it may be an `Int` or a `Long`
+                val receiver = if (e.explicitReceiver?.resolvedType is ConeIntegerLiteralType) INTEGERS else setOfNotNull(classOf(e.explicitReceiver))
+                operands[at] = receiver to (classOf(e.argumentList.arguments.singleOrNull()) ?: return)
+            }
+
+            private fun classOf(e: FirExpression?): ClassId? = (e?.resolvedType as? ConeClassLikeType)?.lookupTag?.classId
 
             private fun userType(t: FirUserTypeRef) {
                 val parts = t.qualifier
@@ -269,7 +289,7 @@ internal object ImportDiagnostics {
     private fun hint(d: KtDiagnostic, tree: Tree?, session: FirSession?): String? {
         if (d.severity != KSeverity.ERROR) return null
         val params = parameters(d)
-        if (d.factory == FirErrors.NONE_APPLICABLE) return numberTimesGoType(params.firstOrNull())
+        if (d.factory == FirErrors.NONE_APPLICABLE) return runCatching { operatorImport(d, params.firstOrNull(), tree, session) }.getOrNull()
         val name = params.firstOrNull() as? String ?: return null
         return when (d.factory) {
             FirErrors.UNRESOLVED_REFERENCE -> {
@@ -297,16 +317,27 @@ internal object ImportDiagnostics {
     }
 
     /**
-     * P-318 (RW-08): `50 * Millisecond` with `import go.time.Millisecond` only. Every candidate of the failed call is a `times` of `Int` / `Long` (or another
-     * number): the operator `Int.times(Duration)` of a named Go integer type is an extension of the Go package, and a member import does not bring it in.
+     * P-318 (RW-08), P-645 (GG-017): `50 * Millisecond` with `import go.time.Millisecond` only, or `2.0 * v` without the import of the program's `operator fun Double.times(v: V)`.
+     * Every candidate of the failed call is an operator of a number: the one for this value is declared in the package of the value's type (a Go package brings the
+     * operators of its named number types), and a member import of the value or the type does not bring it in. No hint when that package declares none.
      */
-    private fun numberTimesGoType(candidates: Any?): String? {
+    @OptIn(SymbolInternals::class)
+    private fun operatorImport(d: KtDiagnostic, candidates: Any?, tree: Tree?, session: FirSession?): String? {
         val symbols = (candidates as? Collection<*>)?.takeIf { it.isNotEmpty() } ?: return null
-        val allTimes = symbols.all { s ->
-            val id = ((s as? Pair<*, *>)?.first as? FirCallableSymbol<*>)?.callableId ?: return@all false
-            id.callableName.asString() == "times" && id.classId?.packageFqName?.asString() == "kotlin"
-        }
-        return if (allTimes) "a number times a value of a named Go integer type (`50 * Millisecond`) needs the operator of the Go package too: `import go.time.times` (the package of the constant), or `import go.time.*`" else null
+        val name = symbols.map { s ->
+            val id = ((s as? Pair<*, *>)?.first as? FirCallableSymbol<*>)?.callableId ?: return null
+            if (id.classId?.packageFqName?.asString() != "kotlin") return null
+            id.callableName
+        }.distinct().singleOrNull() ?: return null
+        val (receiver, argument) = tree?.operands?.get(rangeOf(d)) ?: return null
+        val pkg = argument.packageFqName
+        val declared = session?.symbolProvider?.getTopLevelFunctionSymbols(pkg, name)?.any { f ->
+            receiverClass(f.fir) in receiver && (f.fir.valueParameters.singleOrNull()?.returnTypeRef?.coneType as? ConeClassLikeType)?.lookupTag?.classId == argument
+        } == true
+        if (!declared) return null
+        val import = "import ${render(pkg.pathSegments() + name)}"
+        return if (pkg.pathSegments().firstOrNull()?.asString() != GO) "the operator for ${argument.shortClassName.asString()} is declared in package ${pkg.asString()}: $import"
+        else "a number times a value of a named Go integer type (`50 * Millisecond`) needs the operator of the Go package too: `$import` (the package of the constant), or `import ${render(pkg.pathSegments())}.*`"
     }
 
     /**

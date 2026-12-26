@@ -44,3 +44,7 @@ Supersedes points 3, 4, 5 and 6 where they say "reported", and extends point 1 a
 8. **Default `toString`** (point 7, Q194): `rt.RegisterClassName(new(AnimalBase), "Animal")` in a generated `func init()` for a class without `toString` whose struct is named differently; `rt.ToString` looks the name up (a `sync.Map` keyed by the struct type) only when it prints such an instance. A generated method was rejected: it would add a method to every method set (open classes' interfaces included) and a name to every class; the registry costs nothing for a class whose Go name is its Kotlin name.
 
 Consequences: the generated `sync` import of lazy objects is gone (goldens of lazy objects and companions changed); programs that relied on the old diagnostics compile. Left over: Q216.
+
+## Amendment (P-645, 2026-12-26)
+
+A companion property that constructs an object from constants (`val UP = Vec(0.0, 1.0)`) no longer makes its companion lazy, when nobody can see the constructor run: a class of the program with no `init` block and no superclass whose constructors only store parameters and constants, with constants or such constructions as arguments, and whose own companion (if it has one) is eager by the same rule. The property is the package variable `var VecUp = NewVec(0.0, 1.0)`, not the accessor `VecUp()`. Everything else of point 3 is unchanged: any other constructor or function of the program, `println` or an `init` block keeps the whole companion lazy.

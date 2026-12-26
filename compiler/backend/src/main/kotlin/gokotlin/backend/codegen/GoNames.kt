@@ -171,6 +171,8 @@ object GoNameRules {
     /** Characters that are not allowed in a Go identifier become `_`; an empty result or a leading digit gets a `_` prefix. */
     fun sanitize(name: String): String {
         if (GoSyntax.isValidIdentifier(name)) return name
+        // P-645 (GG-009): a name without a letter or digit (`×`, `·`) is named by its code points (`U00D7`), not by underscores that meet each other
+        if (name.isNotEmpty() && name.none { it.isLetterOrDigit() || it == '_' }) return name.codePoints().toArray().joinToString("") { "U%04X".format(it) }
         val cleaned = name.map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("")
         return if (cleaned.isEmpty() || cleaned[0].isDigit()) "_$cleaned" else cleaned
     }
@@ -615,13 +617,21 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      * The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. P-410 (Q705): it avoids the parameter
      * names of the methods and accessors of [c] (of the entry bodies too, for an enum class), so that a parameter keeps its Kotlin name: the first
      * letter of the class, else its initials when they are two letters or more (`TimerTest` with `t: T` -> `tt`, as P-284 did for a `go.testing.T` parameter),
-     * else the first letter with `_` (`Tree` with `fun add(t: Int)` -> `func (t_ *Tree) Add(t int)`), never a parameter renamed `t_`.
+     * else (P-645, GG-008) its first two letters (`Tree` with `fun add(t: Int)` -> `func (tr *Tree) Add(t int)`, `Vec` with `v` -> `ve`), else the first letter with `_`,
+     * never a parameter renamed `t_`.
      */
     fun receiver(c: IrClass): String = if (c.kind == ClassKind.ENUM_ENTRY) enumOfEntry(c)?.let(::receiver) ?: "o" else receivers.getOrPut(c) {
         var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
         // Q1163: nor a type parameter (`class Ox<o>`: its receiver is no second `o`)
         val params = parameterNames(c) + generateSequence(c) { it.parent as? IrClass }.flatMap { it.typeParameters }.map { it.name.asString() }
-        if (n in params) n = c.name.asString().filter { it.isUpperCase() }.lowercase().takeIf { it.length > 1 && it !in params } ?: n
+        if (n in params) {
+            val name = c.name.asString()
+            // a two-letter name must be one that needs no `_` itself, else the `_` form of one letter is shorter
+            // nor the name of a local of a member, which would be renamed for it (`val it` next to `it *Item`)
+            val locals = localNames(c)
+            fun free(s: String) = s.length > 1 && s !in params && s !in locals && s != "it" && GoSyntax.isValidIdentifier(s) && !GoNameRules.needsEscape(s) && !isQualifier(s) && s !in packageLevelNames
+            n = listOf(name.filter { it.isUpperCase() }.lowercase(), name.take(2).lowercase()).firstOrNull(::free) ?: n
+        }
         while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in params) n += "_"
         n
     }
@@ -631,6 +641,20 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         if (!f.isFakeOverride) return f.body != null && (f.parent as? IrClass)?.kind == ClassKind.INTERFACE
         if (f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.kind == ClassKind.CLASS }) return false
         return f.overriddenSymbols.any { forwardsDefault(it.owner) }
+    }
+
+    /** The names of the locals and lambda parameters in the bodies of the members of [c] (lookups only). */
+    private fun localNames(c: IrClass): Set<String> {
+        val out = HashSet<String>()
+        c.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                if (!declaration.name.isSpecial) out += declaration.name.asString()
+                super.visitVariable(declaration)
+            }
+            override fun visitValueParameter(declaration: IrValueParameter) { if (!declaration.name.isSpecial) out += declaration.name.asString() }
+        }, null)
+        return out
     }
 
     /**
@@ -878,6 +902,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 super.visitCall(expression)
             }
             override fun visitConstructorCall(expression: IrConstructorCall) {
+                // P-645 (GG-004): `val UP = Vec(0.0, 1.0)` is an eager package variable
+                if (gokotlin.backend.lower.isInertConstruction(expression, comp)) return
                 if (expression.symbol.owner.fileOrNull in projectFileSet) impure = true
                 super.visitConstructorCall(expression)
             }

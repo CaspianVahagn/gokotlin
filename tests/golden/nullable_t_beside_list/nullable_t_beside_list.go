@@ -103,14 +103,12 @@ func (g *G[A]) I() A {
 //line nullable_t_beside_list.kt:5:162
 func (g *G[A]) J() A {
 //line nullable_t_beside_list.kt:5:184
-	_t1 := g.S.Next().Value()
+	v := g.S.Next().Value()
 //line nullable_t_beside_list.kt:5:184
-	if rt.IsNil(_t1) {
+	if rt.IsNil(v) {
 //line nullable_t_beside_list.kt:5:196
 		return rt.Zero[A]()
 	}
-//line nullable_t_beside_list.kt:5:176
-	v := _t1
 //line nullable_t_beside_list.kt:5:209
 	return v
 }

@@ -61,14 +61,12 @@ func main() {
 	}
 //line comparator_compare_by.kt:10:5
 	fmt.Println(rt.ToString(result_1))
-	_t2 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	first := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:11:33
 		return cmp.Compare(a.Size, b.Size)
 	})
-//line comparator_compare_by.kt:11:61
-	first := _t2
 //line comparator_compare_by.kt:11:22
-	_t3 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	_t2 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:11:61
 		c := first.Compare(a, b)
 //line comparator_compare_by.kt:11:61
@@ -82,7 +80,7 @@ func main() {
 //line comparator_compare_by.kt:11:22
 	both := append([]*Item{}, items...)
 //line comparator_compare_by.kt:11:22
-	slices.SortStableFunc(both, _t3.Compare)
+	slices.SortStableFunc(both, _t2.Compare)
 	result_3 := make([]string, 0, len(both))
 //line comparator_compare_by.kt:12:18
 	for _, it := range both {
@@ -91,14 +89,12 @@ func main() {
 	}
 //line comparator_compare_by.kt:12:5
 	fmt.Println(rt.ToString(result_3))
-	_t4 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	first_1 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:13:33
 		return cmp.Compare(b.Size, a.Size)
 	})
-//line comparator_compare_by.kt:13:71
-	first_1 := _t4
 //line comparator_compare_by.kt:13:22
-	_t5 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	_t3 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:13:71
 		c := first_1.Compare(a, b)
 //line comparator_compare_by.kt:13:71
@@ -112,7 +108,7 @@ func main() {
 //line comparator_compare_by.kt:13:22
 	desc := append([]*Item{}, items...)
 //line comparator_compare_by.kt:13:22
-	slices.SortStableFunc(desc, _t5.Compare)
+	slices.SortStableFunc(desc, _t3.Compare)
 	result_5 := make([]string, 0, len(desc))
 //line comparator_compare_by.kt:14:18
 	for _, it := range desc {
@@ -133,21 +129,19 @@ func main() {
 	}
 //line comparator_compare_by.kt:15:5
 	fmt.Println(rt.ToString(result_7))
-	_t6 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	first_2 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:16:30
 		return cmp.Compare(a.Size, b.Size)
 	})
-//line comparator_compare_by.kt:16:58
-	first_2 := _t6
 //line comparator_compare_by.kt:16:19
-	_t7 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	_t4 := rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:16:58
 		return first_2.Compare(b, a)
 	})
 //line comparator_compare_by.kt:16:19
 	result_8 := append([]*Item{}, items...)
 //line comparator_compare_by.kt:16:19
-	slices.SortStableFunc(result_8, _t7.Compare)
+	slices.SortStableFunc(result_8, _t4.Compare)
 //line comparator_compare_by.kt:16:70
 	result_9 := make([]string, 0, len(result_8))
 //line comparator_compare_by.kt:16:70

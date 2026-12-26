@@ -168,11 +168,9 @@ func main() {
 	})
 //line go_nil_map_write.kt:56:5
 	Attempt("apply to nullable", func(it *pem.Block) {
-		_t1 := rt.OrEmptyMap(it.Headers)
+		q := rt.OrEmptyMap(it.Headers)
 //line go_nil_map_write.kt:57:58
-		fmt.Println(len(_t1))
-//line go_nil_map_write.kt:57:9
-		q := _t1
+		fmt.Println(len(q))
 		var _t2 *int
 //line go_nil_map_write.kt:58:36
 		if q != nil {

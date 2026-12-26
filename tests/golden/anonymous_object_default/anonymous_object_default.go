@@ -47,7 +47,7 @@ func NewBox[A any](a A, n int) *Box[A] {
 }
 
 //line anonymous_object_default.kt:8:5
-func (b_ *Box[A]) Get(k int, p P[*rt.Pair[A, int]]) (A, int) {
+func (bo *Box[A]) Get(k int, p P[*rt.Pair[A, int]]) (A, int) {
 //line anonymous_object_default.kt:8:146
 	_t1 := p.Next()
 //line anonymous_object_default.kt:8:146
@@ -55,7 +55,7 @@ func (b_ *Box[A]) Get(k int, p P[*rt.Pair[A, int]]) (A, int) {
 }
 
 //line anonymous_object_default.kt:9:5
-func Box_two[A, B any](b_ *Box[A], b B, p P[*rt.Pair[A, B]]) (A, B) {
+func Box_two[A, B any](bo *Box[A], b B, p P[*rt.Pair[A, B]]) (A, B) {
 //line anonymous_object_default.kt:9:113
 	_t1 := p.Next()
 //line anonymous_object_default.kt:9:113

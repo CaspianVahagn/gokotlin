@@ -114,19 +114,12 @@ func (p *Point) Equals(other any) bool {
 //line cast_constant_operand.kt:19:1
 func Show(v any) string {
 //line cast_constant_operand.kt:19:32
-	var _t1 *string
-//line cast_constant_operand.kt:19:32
-	if v != nil {
-//line cast_constant_operand.kt:19:32
-		_t1 = rt.Ptr(rt.ToString(v))
-	}
-//line cast_constant_operand.kt:19:29
-	if _t1 == nil {
+	if v == nil {
 //line cast_constant_operand.kt:19:46
 		return "null"
 	}
-//line cast_constant_operand.kt:19:29
-	return *_t1
+//line cast_constant_operand.kt:19:32
+	return rt.ToString(v)
 }
 
 //line cast_constant_operand.kt:22:1

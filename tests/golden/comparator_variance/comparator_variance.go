@@ -500,12 +500,12 @@ func main() {
 	}).Compare)
 //line comparator_variance.kt:69:5
 	fmt.Println(rt.ToString(result_4))
-	_t13 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
+	first_1 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:70:36
 		return cmp.Compare(a.Tricks/10, b.Tricks/10)
 	})
 //line comparator_variance.kt:70:70
-	_t14 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
+	_t13 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
 //line comparator_variance.kt:70:75
 		return rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:70:75
@@ -513,8 +513,6 @@ func main() {
 		})
 //line comparator_variance.kt:70:75
 	}(ByAnimal())
-//line comparator_variance.kt:70:70
-	first_1 := _t13
 //line comparator_variance.kt:70:5
 	chained := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:70:70
@@ -525,7 +523,7 @@ func main() {
 			return c
 		}
 //line comparator_variance.kt:70:70
-		return _t14.Compare(a, b)
+		return _t13.Compare(a, b)
 	})
 //line comparator_variance.kt:71:18
 	result_5 := append([]*Dog{}, dogs...)
@@ -533,12 +531,12 @@ func main() {
 	slices.SortStableFunc(result_5, chained.Compare)
 //line comparator_variance.kt:71:5
 	fmt.Println(rt.ToString(result_5))
-	_t15 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
+	first_2 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:72:16
 		return rt.CompareValues(0, 0)
 	})
 //line comparator_variance.kt:72:37
-	_t16 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
+	_t14 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
 //line comparator_variance.kt:72:52
 		return rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:72:52
@@ -546,8 +544,6 @@ func main() {
 		})
 //line comparator_variance.kt:72:52
 	}(ByAnimal())
-//line comparator_variance.kt:72:37
-	first_2 := _t15
 //line comparator_variance.kt:72:5
 	down := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:72:37
@@ -558,7 +554,7 @@ func main() {
 			return c
 		}
 //line comparator_variance.kt:72:37
-		return _t16.Compare(b, a)
+		return _t14.Compare(b, a)
 	})
 //line comparator_variance.kt:73:18
 	result_6 := append([]*Dog{}, dogs...)
@@ -568,55 +564,53 @@ func main() {
 	fmt.Println(rt.ToString(result_6))
 //line comparator_variance.kt:75:5
 	ps := []*P{NewP("b", 2), NewP("A", 1), NewP("a", 3)}
-	_t17 := rt.CaseInsensitiveOrder
+	_t15 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:76:16
-	_t18 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t16 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:76:27
-		return _t17.Compare(a.N, b.N)
+		return _t15.Compare(a.N, b.N)
 	})
 //line comparator_variance.kt:76:16
 	result_7 := append([]*P{}, ps...)
 //line comparator_variance.kt:76:16
-	slices.SortStableFunc(result_7, _t18.Compare)
+	slices.SortStableFunc(result_7, _t16.Compare)
 //line comparator_variance.kt:76:5
 	fmt.Println(rt.ToString(result_7))
-	_t19 := rt.CaseInsensitiveOrder
+	_t17 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:77:16
-	_t20 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t18 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:77:27
-		return _t19.Compare(b.N, a.N)
+		return _t17.Compare(b.N, a.N)
 	})
 //line comparator_variance.kt:77:16
 	result_8 := append([]*P{}, ps...)
 //line comparator_variance.kt:77:16
-	slices.SortStableFunc(result_8, _t20.Compare)
+	slices.SortStableFunc(result_8, _t18.Compare)
 //line comparator_variance.kt:77:5
 	fmt.Println(rt.ToString(result_8))
-	_t21 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t19 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_variance.kt:78:45
 		return cmp.Compare(b, a)
 	})
 //line comparator_variance.kt:78:16
-	_t22 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t20 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:78:27
-		return _t21.Compare(a.Age, b.Age)
+		return _t19.Compare(a.Age, b.Age)
 	})
 //line comparator_variance.kt:78:16
 	result_9 := append([]*P{}, ps...)
 //line comparator_variance.kt:78:16
-	slices.SortStableFunc(result_9, _t22.Compare)
+	slices.SortStableFunc(result_9, _t20.Compare)
 //line comparator_variance.kt:78:5
 	fmt.Println(rt.ToString(result_9))
-	_t23 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	first_3 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:79:27
 		return rt.CompareValues(0, 0)
 	})
 //line comparator_variance.kt:79:46
-	_t24 := rt.CaseInsensitiveOrder
-//line comparator_variance.kt:79:46
-	first_3 := _t23
+	_t21 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:79:16
-	_t25 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t22 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:79:46
 		c := first_3.Compare(a, b)
 //line comparator_variance.kt:79:46
@@ -625,27 +619,25 @@ func main() {
 			return c
 		}
 //line comparator_variance.kt:79:46
-		return _t24.Compare(a.N, b.N)
+		return _t21.Compare(a.N, b.N)
 	})
 //line comparator_variance.kt:79:16
 	result_10 := append([]*P{}, ps...)
 //line comparator_variance.kt:79:16
-	slices.SortStableFunc(result_10, _t25.Compare)
+	slices.SortStableFunc(result_10, _t22.Compare)
 //line comparator_variance.kt:79:5
 	fmt.Println(rt.ToString(result_10))
-	_t26 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	first_4 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:80:27
 		return rt.CompareValues(0, 0)
 	})
 //line comparator_variance.kt:80:46
-	_t27 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t23 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_variance.kt:80:63
 		return cmp.Compare(a, b)
 	})
-//line comparator_variance.kt:80:46
-	first_4 := _t26
 //line comparator_variance.kt:80:16
-	_t28 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
+	_t24 := rt.ComparatorFunc[*P](func(a *P, b *P) int {
 //line comparator_variance.kt:80:46
 		c := first_4.Compare(a, b)
 //line comparator_variance.kt:80:46
@@ -654,133 +646,133 @@ func main() {
 			return c
 		}
 //line comparator_variance.kt:80:46
-		return _t27.Compare(b.Age, a.Age)
+		return _t23.Compare(b.Age, a.Age)
 	})
 //line comparator_variance.kt:80:16
 	result_11 := append([]*P{}, ps...)
 //line comparator_variance.kt:80:16
-	slices.SortStableFunc(result_11, _t28.Compare)
+	slices.SortStableFunc(result_11, _t24.Compare)
 //line comparator_variance.kt:80:5
 	fmt.Println(rt.ToString(result_11))
-	_t29 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t25 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_variance.kt:81:29
 		return cmp.Compare(a, b)
 	})
 //line comparator_variance.kt:81:13
-	var _t30 string
+	var _t26 string
 //line comparator_variance.kt:81:13
-	if _t29.Compare("a", "b") >= 0 {
+	if _t25.Compare("a", "b") >= 0 {
 //line comparator_variance.kt:81:13
-		_t30 = "a"
+		_t26 = "a"
 	} else {
 //line comparator_variance.kt:81:13
-		_t30 = "b"
+		_t26 = "b"
 	}
 //line comparator_variance.kt:81:5
-	fmt.Println(_t30)
-	_t31 := rt.ComparatorFunc[string](func(a string, b string) int {
+	fmt.Println(_t26)
+	_t27 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_variance.kt:82:29
 		return cmp.Compare(a, b)
 	})
 //line comparator_variance.kt:82:13
-	var _t32 string
+	var _t28 string
 //line comparator_variance.kt:82:13
-	if _t31.Compare("a", "b") <= 0 {
+	if _t27.Compare("a", "b") <= 0 {
 //line comparator_variance.kt:82:13
-		_t32 = "a"
+		_t28 = "a"
 	} else {
 //line comparator_variance.kt:82:13
-		_t32 = "b"
+		_t28 = "b"
 	}
 //line comparator_variance.kt:82:5
-	fmt.Println(_t32)
-	_t33 := rt.CaseInsensitiveOrder
+	fmt.Println(_t28)
+	_t29 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:83:13
-	var _t34 string
+	var _t30 string
 //line comparator_variance.kt:83:13
-	if _t33.Compare("B", "c") >= 0 {
+	if _t29.Compare("B", "c") >= 0 {
 //line comparator_variance.kt:83:13
-		_t34 = "B"
+		_t30 = "B"
 	} else {
 //line comparator_variance.kt:83:13
-		_t34 = "c"
+		_t30 = "c"
 	}
 //line comparator_variance.kt:83:13
-	var _t35 string
+	var _t31 string
 //line comparator_variance.kt:83:13
-	if _t33.Compare("a", _t34) >= 0 {
+	if _t29.Compare("a", _t30) >= 0 {
 //line comparator_variance.kt:83:13
-		_t35 = "a"
+		_t31 = "a"
 	} else {
 //line comparator_variance.kt:83:13
-		_t35 = _t34
+		_t31 = _t30
 	}
 //line comparator_variance.kt:83:5
-	fmt.Println(_t35)
-	_t36 := rt.CaseInsensitiveOrder
+	fmt.Println(_t31)
+	_t32 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:84:13
-	var _t37 string
+	var _t33 string
 //line comparator_variance.kt:84:13
-	if _t36.Compare("B", "c") <= 0 {
+	if _t32.Compare("B", "c") <= 0 {
 //line comparator_variance.kt:84:13
-		_t37 = "B"
+		_t33 = "B"
 	} else {
 //line comparator_variance.kt:84:13
-		_t37 = "c"
+		_t33 = "c"
 	}
 //line comparator_variance.kt:84:13
-	var _t38 string
+	var _t34 string
 //line comparator_variance.kt:84:13
-	if _t36.Compare("a", _t37) <= 0 {
+	if _t32.Compare("a", _t33) <= 0 {
 //line comparator_variance.kt:84:13
-		_t38 = "a"
+		_t34 = "a"
 	} else {
 //line comparator_variance.kt:84:13
-		_t38 = _t37
+		_t34 = _t33
 	}
 //line comparator_variance.kt:84:5
-	fmt.Println(_t38)
-	_t39 := NewCat("q")
+	fmt.Println(_t34)
+	_t35 := NewCat("q")
 //line comparator_variance.kt:85:13
-	_t40 := NewCat("r")
+	_t36 := NewCat("r")
 //line comparator_variance.kt:85:13
-	var _t41 *Cat
+	var _t37 *Cat
 //line comparator_variance.kt:85:13
-	if ByName.Compare(_t39, _t40) >= 0 {
+	if ByName.Compare(_t35, _t36) >= 0 {
 //line comparator_variance.kt:85:13
-		_t41 = _t39
+		_t37 = _t35
 	} else {
 //line comparator_variance.kt:85:13
-		_t41 = _t40
+		_t37 = _t36
 	}
 //line comparator_variance.kt:85:5
-	fmt.Println(_t41.String())
-	_t42 := rt.ComparatorFunc[int](func(a int, b int) int {
+	fmt.Println(_t37.String())
+	_t38 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_variance.kt:86:25
 		return cmp.Compare(b, a)
 	})
 //line comparator_variance.kt:86:13
-	var _t43 int
+	var _t39 int
 //line comparator_variance.kt:86:13
-	if _t42.Compare(1, 2) >= 0 {
+	if _t38.Compare(1, 2) >= 0 {
 //line comparator_variance.kt:86:13
-		_t43 = 1
+		_t39 = 1
 	} else {
 //line comparator_variance.kt:86:13
-		_t43 = 2
+		_t39 = 2
 	}
 //line comparator_variance.kt:86:5
-	fmt.Println(_t43)
+	fmt.Println(_t39)
 	fmt.Println(Mx([]int{1, 3, 2}, rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_variance.kt:87:33
 		return cmp.Compare(b, a)
 	})))
-	_t44 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t40 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line comparator_variance.kt:89:51
 		return cmp.Compare(a, b)
 	})
 //line comparator_variance.kt:89:36
-	_t45 := rt.ComparatorFunc[*string](func(a *string, b *string) int {
+	_t41 := rt.ComparatorFunc[*string](func(a *string, b *string) int {
 //line comparator_variance.kt:89:47
 		if a == nil {
 //line comparator_variance.kt:89:47
@@ -792,20 +784,20 @@ func main() {
 			return 1
 		}
 //line comparator_variance.kt:89:47
-		return _t44.Compare(*a, *b)
+		return _t40.Compare(*a, *b)
 	})
 //line comparator_variance.kt:89:36
 	result_12 := []*string{rt.Ptr("b"), nil, rt.Ptr("a")}
 //line comparator_variance.kt:89:36
-	slices.SortStableFunc(result_12, _t45.Compare)
+	slices.SortStableFunc(result_12, _t41.Compare)
 //line comparator_variance.kt:89:5
 	fmt.Println(rt.ToString(result_12))
-	_t46 := rt.ComparatorFunc[int](func(a int, b int) int {
+	_t42 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line comparator_variance.kt:90:47
 		return cmp.Compare(a, b)
 	})
 //line comparator_variance.kt:90:32
-	_t47 := rt.ComparatorFunc[*int](func(a *int, b *int) int {
+	_t43 := rt.ComparatorFunc[*int](func(a *int, b *int) int {
 //line comparator_variance.kt:90:43
 		if a == nil {
 //line comparator_variance.kt:90:43
@@ -817,17 +809,17 @@ func main() {
 			return 1
 		}
 //line comparator_variance.kt:90:43
-		return _t46.Compare(*a, *b)
+		return _t42.Compare(*a, *b)
 	})
 //line comparator_variance.kt:90:32
 	result_13 := []*int{rt.Ptr(2), nil, rt.Ptr(1)}
 //line comparator_variance.kt:90:32
-	slices.SortStableFunc(result_13, _t47.Compare)
+	slices.SortStableFunc(result_13, _t43.Compare)
 //line comparator_variance.kt:90:5
 	fmt.Println(rt.ToString(result_13))
-	_t48 := rt.CaseInsensitiveOrder
+	_t44 := rt.CaseInsensitiveOrder
 //line comparator_variance.kt:91:36
-	_t49 := rt.ComparatorFunc[*string](func(a *string, b *string) int {
+	_t45 := rt.ComparatorFunc[*string](func(a *string, b *string) int {
 //line comparator_variance.kt:91:47
 		if a == nil {
 //line comparator_variance.kt:91:47
@@ -844,12 +836,12 @@ func main() {
 			return 1
 		}
 //line comparator_variance.kt:91:47
-		return _t48.Compare(*a, *b)
+		return _t44.Compare(*a, *b)
 	})
 //line comparator_variance.kt:91:36
 	result_14 := []*string{rt.Ptr("b"), nil, rt.Ptr("a")}
 //line comparator_variance.kt:91:36
-	slices.SortStableFunc(result_14, _t49.Compare)
+	slices.SortStableFunc(result_14, _t45.Compare)
 //line comparator_variance.kt:91:5
 	fmt.Println(rt.ToString(result_14))
 	result_15 := append([]*Dog{}, dogs...)
@@ -871,9 +863,9 @@ func main() {
 //line comparator_variance.kt:93:18
 	best_3 := dogs[0]
 //line comparator_variance.kt:93:18
-	_t50 := len(dogs)
+	_t46 := len(dogs)
 //line comparator_variance.kt:93:18
-	for i := 1; i < _t50; i++ {
+	for i := 1; i < _t46; i++ {
 //line comparator_variance.kt:93:18
 		value := dogs[i]
 //line comparator_variance.kt:93:18
@@ -884,7 +876,7 @@ func main() {
 	}
 //line comparator_variance.kt:93:5
 	fmt.Println(best_3.String())
-	_t51 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
+	_t47 := func(c rt.Comparator[Animal]) rt.Comparator[*Dog] {
 //line comparator_variance.kt:94:29
 		return rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:94:29
@@ -895,7 +887,7 @@ func main() {
 //line comparator_variance.kt:94:18
 	result_16 := append([]*Dog{}, dogs...)
 //line comparator_variance.kt:94:18
-	slices.SortStableFunc(result_16, _t51.Compare)
+	slices.SortStableFunc(result_16, _t47.Compare)
 //line comparator_variance.kt:94:5
 	fmt.Println(rt.ToString(result_16))
 	fmt.Println(NewLonger[*Dog](func(c *byTag) rt.Comparator[*Dog] {
@@ -915,29 +907,27 @@ func main() {
 //line comparator_variance.kt:96:38
 	}(ByTag)
 	fmt.Println(narrow.Compare(dogs[0], dogs[1]) > 0)
-	_t52 := dogs[0]
+	_t48 := dogs[0]
 //line comparator_variance.kt:98:13
-	_t53 := dogs[1]
+	_t49 := dogs[1]
 //line comparator_variance.kt:98:13
-	var _t54 *Dog
+	var _t50 *Dog
 //line comparator_variance.kt:98:13
-	if ByTag.Compare(_t52, _t53) >= 0 {
+	if ByTag.Compare(_t48, _t49) >= 0 {
 //line comparator_variance.kt:98:13
-		_t54 = _t52
+		_t50 = _t48
 	} else {
 //line comparator_variance.kt:98:13
-		_t54 = _t53
+		_t50 = _t49
 	}
 //line comparator_variance.kt:98:5
-	fmt.Println(_t54.String())
-	_t55 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
+	fmt.Println(_t50.String())
+	first_5 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:99:29
 		return rt.CompareValues(1, 1)
 	})
-//line comparator_variance.kt:99:50
-	first_5 := _t55
 //line comparator_variance.kt:99:18
-	_t56 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
+	_t51 := rt.ComparatorFunc[*Dog](func(a *Dog, b *Dog) int {
 //line comparator_variance.kt:99:50
 		c := first_5.Compare(a, b)
 //line comparator_variance.kt:99:50
@@ -951,15 +941,15 @@ func main() {
 //line comparator_variance.kt:99:18
 	result_17 := append([]*Dog{}, dogs...)
 //line comparator_variance.kt:99:18
-	slices.SortStableFunc(result_17, _t56.Compare)
+	slices.SortStableFunc(result_17, _t51.Compare)
 //line comparator_variance.kt:99:5
 	fmt.Println(rt.ToString(result_17))
-	var _t57 Sink[string] = NewSay[string]()
+	var _t52 Sink[string] = NewSay[string]()
 //line comparator_variance.kt:100:5
-	fmt.Println(_t57.Put("x"))
-	var _t58 Sink[int] = NewSay[int]()
+	fmt.Println(_t52.Put("x"))
+	var _t53 Sink[int] = NewSay[int]()
 //line comparator_variance.kt:101:5
-	fmt.Println(_t58.Put(3))
+	fmt.Println(_t53.Put(3))
 	NewSay[int]()
 //line comparator_variance.kt:102:5
 	fmt.Println("none")

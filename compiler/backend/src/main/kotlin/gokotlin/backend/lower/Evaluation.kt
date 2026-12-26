@@ -1,5 +1,9 @@
 package gokotlin.backend.lower
 
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrSetField
+import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
+import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktOrigins
@@ -105,6 +109,55 @@ internal fun isUserEquals(c: IrCall): Boolean {
 }
 
 /**
+ * P-645 (GG-004): [e] is `Vec3(0.0, 1.0)`, a constructor call that nobody can see run: of a class of the program whose constructors only store their parameters and
+ * constants (no `init` block, no superclass), with arguments that are constants or such calls, and whose companion (if it has one other than [of]) initialises
+ * nothing that can be seen. A companion [of] with such initialisers is eager, `var VecUp = NewVec(0.0, 1.0)`: no check at every read. [seen] ends a cycle of companions.
+ */
+internal fun isInertConstruction(e: IrExpression, of: IrClass, seen: MutableSet<IrClass> = HashSet()): Boolean {
+    if (e !is IrConstructorCall) return false
+    val c = e.symbol.owner.parent as? IrClass ?: return false
+    if (c.kind != org.jetbrains.kotlin.descriptors.ClassKind.CLASS || c.isInner || inLibraryPackage(c) || gokotlin.backend.HeaderDeclarations.inHeader(c) || GoStub.isStubClass(c)) return false
+    if (c.superTypes.any { it.classOrNull?.owner?.let { s -> s.kind == org.jetbrains.kotlin.descriptors.ClassKind.CLASS && s.kotlinFqName.asString() != "kotlin.Any" } == true }) return false
+    if (!e.arguments.all { a -> a != null && (isInertValue(a) || isInertConstruction(a, of, seen)) }) return false
+    if (!storesOnly(e.symbol.owner, c)) return false
+    val companion = c.declarations.firstOrNull { it is IrClass && it.isCompanion } as IrClass?
+    return companion == null || companion == of || !seen.add(companion) || isInertCompanion(companion, seen)
+}
+
+private fun isInertValue(e: IrExpression): Boolean = e is IrConst ||
+    // `-1.0` of a constant, which fir2ir leaves as a call
+    e is IrCall && e.symbol.owner.name.asString() == "unaryMinus" && inLibraryPackage(e.symbol.owner) && e.arguments.singleOrNull() is IrConst
+
+/** P-680: a read of the object [c] runs nothing: `Unit`, an object of the library, one whose constructor stores constants, a companion that is made of constants. */
+internal fun isInertObject(c: IrClass): Boolean = inLibraryPackage(c) ||
+    if (c.isCompanion) !gokotlin.backend.HeaderDeclarations.inHeader(c) && isInertCompanion(c, hashSetOf(c)) else gokotlin.backend.codegen.objectHasConstInit(c)
+
+private fun isInertCompanion(comp: IrClass, seen: MutableSet<IrClass>): Boolean = comp.declarations.all { d ->
+    when {
+        d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer || d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK -> false
+        d is IrProperty && !d.isFakeOverride && !d.isConst -> d.backingField?.initializer?.expression.let { it == null || it is IrConst || isInertConstruction(it, comp, seen) }
+        else -> true
+    }
+}
+
+/** The body of [ctor] of [c] stores parameters and constants in the object and does nothing else, before [gokotlin.backend.lower.ClassLowering] and after it. */
+private fun storesOnly(ctor: IrConstructor, c: IrClass): Boolean {
+    fun stored(v: IrExpression?): Boolean = v != null && (v is IrConst || v is IrGetValue && v.symbol.owner.let { it is IrValueParameter && it.parent == ctor })
+    val body = ctor.body as? IrBlockBody ?: return false
+    if (!body.statements.all { s ->
+            s is IrInstanceInitializerCall || s is IrDelegatingConstructorCall && s.symbol.owner.parent.let { it is IrClass && it.kotlinFqName.asString() == "kotlin.Any" } ||
+                s is IrSetField && stored(s.value)
+        }) return false
+    return c.declarations.all { d ->
+        when (d) {
+            is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer -> false
+            is IrProperty -> d.isFakeOverride || !d.isDelegated && d.backingField?.initializer?.expression.let { it == null || stored(it) }
+            else -> true
+        }
+    }
+}
+
+/**
  * P-473: the read of [p] is a call of the getter of a lazy companion (`ConfigMade()`): an initialiser of the companion runs code of the program or prints, or it has an `init` block
  * (the rule of `GoNames.isLazyCompanion`; the companion of a library header counts as one). Narrower than [companionMayInit], for which `mutableListOf()` is enough.
  */
@@ -116,6 +169,7 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
         override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
+            if (isInertConstruction(expression, comp)) return
             val f = expression.symbol.owner
             if (!inLibraryPackage(f) || f.kotlinFqName.asString().let { it == "kotlin.io.println" || it == "kotlin.io.print" }) runs = true else super.visitFunctionAccess(expression)
         }
@@ -138,7 +192,7 @@ internal fun companionMayInit(p: IrProperty): Boolean {
     if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
     return comp.declarations.any { d ->
         (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer ||
-            (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst })
+            (d is IrProperty && !d.isConst && d.backingField?.initializer?.expression.let { it != null && it !is IrConst && !isInertConstruction(it, comp) })
     }
 }
 /**

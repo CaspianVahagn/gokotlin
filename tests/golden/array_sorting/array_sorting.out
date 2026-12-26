@@ -1,0 +1,26 @@
+[a, aa, bb, ccc]
+[bb, a, ccc, aa]
+[ccc, bb, aa, a]
+[a, bb, aa, ccc]
+[ccc, bb, aa, a]
+[Item(name=a, size=1), Item(name=b, size=2), Item(name=c, size=2)]
+[Item(name=c, size=2), Item(name=b, size=2), Item(name=a, size=1)]
+[-1.0, 2.0, NaN]
+[true, false]
+[true, false, false, true]
+[true, true, false, true]
+[true, false, true, false]
+[true, true, false, true]
+[false, true, true, true, false, true]
+[true, true, false]
+[955301, 1, 97315, 40359, 151]
+true
+-1
+215
+[ab, cd]
+[AB, BC, CD]
+3
+true
+true
+true
+1

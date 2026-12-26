@@ -62,7 +62,7 @@ class UnreadTemporaries : GoktLowering {
             }
 
             private fun isPure(e: IrExpression): Boolean = when (e) {
-                is IrConst, is IrGetValue, is IrFunctionExpression -> true
+                is IrConst, is IrGetValue, is IrGetEnumValue, is IrFunctionExpression -> true
                 is IrVararg -> e.elements.all { it is IrExpression && isPure(it) }
                 is IrContainerExpression -> e !is IrReturnableBlock && (e.statements.singleOrNull() as? IrExpression)?.let(::isPure) == true
                 is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_CAST && isPure(e.argument)

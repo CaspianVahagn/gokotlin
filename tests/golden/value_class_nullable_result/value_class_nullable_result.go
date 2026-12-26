@@ -88,19 +88,12 @@ func reg_lastId(self Reg) int {
 //line value_class_nullable_result.kt:20:25
 	_t1, ok := self.Last()
 //line value_class_nullable_result.kt:20:33
-	var _t2 *int
-//line value_class_nullable_result.kt:20:33
-	if ok {
-//line value_class_nullable_result.kt:20:33
-		_t2 = rt.Ptr(_t1.Id)
-	}
-//line value_class_nullable_result.kt:20:25
-	if _t2 == nil {
+	if !ok {
 //line value_class_nullable_result.kt:20:39
 		return -1
 	}
-//line value_class_nullable_result.kt:20:25
-	return *_t2
+//line value_class_nullable_result.kt:20:33
+	return _t1.Id
 }
 
 type Ctx interface {
@@ -277,19 +270,12 @@ func IdOrZero(r Reg) int {
 //line value_class_nullable_result.kt:79:31
 	_t1, ok := r.Last()
 //line value_class_nullable_result.kt:79:39
-	var _t2 *int
-//line value_class_nullable_result.kt:79:39
-	if ok {
-//line value_class_nullable_result.kt:79:39
-		_t2 = rt.Ptr(_t1.Id)
-	}
-//line value_class_nullable_result.kt:79:29
-	if _t2 == nil {
+	if !ok {
 //line value_class_nullable_result.kt:79:45
 		return 0
 	}
-//line value_class_nullable_result.kt:79:29
-	return *_t2
+//line value_class_nullable_result.kt:79:39
+	return _t1.Id
 }
 
 //line value_class_nullable_result.kt:81:1
@@ -471,21 +457,14 @@ func Widened(xs []Span, i int) string {
 //line value_class_nullable_result.kt:124:1
 func Uses(r Reg, other rt.Opt[Block]) string {
 	b, ok := r.Last()
-	var _t1 *int
-//line value_class_nullable_result.kt:126:21
-	if ok {
-//line value_class_nullable_result.kt:126:27
-		_t1 = rt.Ptr(b.Id * 10)
-	}
-//line value_class_nullable_result.kt:126:5
 	var viaLet int
-//line value_class_nullable_result.kt:126:18
-	if _t1 == nil {
+//line value_class_nullable_result.kt:126:21
+	if !ok {
 //line value_class_nullable_result.kt:126:43
 		viaLet = -10
 	} else {
-//line value_class_nullable_result.kt:126:18
-		viaLet = *_t1
+//line value_class_nullable_result.kt:126:27
+		viaLet = b.Id * 10
 	}
 //line value_class_nullable_result.kt:127:5
 	copy := rt.MakeOpt(b, ok)

@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
@@ -15,6 +16,7 @@ import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
@@ -187,7 +189,9 @@ class WhenLowering : GoktLowering {
             return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
         }
         // P-409: a Go interface test of a subject that may hold a GoError also tests the Go error inside it (`rt.IsGoV`), which no case of a type switch does: a chain
+        // P-680: `is Any` of a list, an array or another subject that is no Go interface has no case of a type switch either
         return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol && !InterfaceSites.unwrapsGoError(c) &&
+            (!TypeMapper.isAny(c.typeOperand.makeNotNull()) || TypeMapper.isGoAny(subject.type) || TypeMapper.isInterface(subject.type) || FuncTypes.isFunctionType(subject.type)) &&
             GoClassCast.of(c) == null // P-540: a Go class is no interface value, the test is a constant or a nil check
     }
 

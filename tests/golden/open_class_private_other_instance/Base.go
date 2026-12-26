@@ -80,9 +80,7 @@ func SetCounterSelf(c *CounterBase, self Counter) {
 //line ../Base.kt:14:5
 func (c *CounterBase) Bump() {
 	c.n += 1
-	_t1 := 0
-//line ../Base.kt:16:9
-	c.bt[_t1] = c.bt[_t1] + 1
+	c.bt[0] = c.bt[0] + 1
 }
 
 //line ../Base.kt:20:5
@@ -135,19 +133,12 @@ func (c *CounterBase) Table(other Counter) string {
 //line ../Base.kt:41:5
 func (c *CounterBase) OrMinus(other Counter) int {
 //line ../Base.kt:41:48
-	var _t1 *int
-//line ../Base.kt:41:48
-	if other != nil {
-//line ../Base.kt:41:48
-		_t1 = rt.Ptr(other.counterBase().n)
-	}
-//line ../Base.kt:41:41
-	if _t1 == nil {
+	if other == nil {
 //line ../Base.kt:41:53
 		return -1
 	}
-//line ../Base.kt:41:41
-	return *_t1
+//line ../Base.kt:41:48
+	return other.counterBase().n
 }
 
 //line ../Base.kt:43:5

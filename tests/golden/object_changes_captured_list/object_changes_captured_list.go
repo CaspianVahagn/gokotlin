@@ -66,12 +66,10 @@ func SetThenGrow() string {
 //line object_changes_captured_list.kt:8:5
 	(*xs)[_t1] = _t2
 	_t3 := xs
-//line object_changes_captured_list.kt:9:8
-	_t4 := 1
 //line object_changes_captured_list.kt:9:5
-	_t5 := (*_t3)[_t4]
+	_t4 := (*_t3)[1]
 //line object_changes_captured_list.kt:9:5
-	(*_t3)[_t4] = _t5 + o.Next()
+	(*_t3)[1] = _t4 + o.Next()
 	return rt.ToString(xs)
 }
 
@@ -93,12 +91,10 @@ func SetThenGrowLambda() string {
 //line object_changes_captured_list.kt:15:5
 	(*xs)[_t1] = _t2
 	_t3 := xs
-//line object_changes_captured_list.kt:16:8
-	_t4 := 1
 //line object_changes_captured_list.kt:16:5
-	_t5 := (*_t3)[_t4]
+	_t4 := (*_t3)[1]
 //line object_changes_captured_list.kt:16:5
-	(*_t3)[_t4] = _t5 + o()
+	(*_t3)[1] = _t4 + o()
 	return rt.ToString(xs)
 }
 

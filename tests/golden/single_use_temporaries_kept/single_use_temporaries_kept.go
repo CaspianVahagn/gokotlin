@@ -109,11 +109,9 @@ func Written() {
 //line single_use_temporaries_kept.kt:91:1
 func Parameter(n int) int {
 //line single_use_temporaries_kept.kt:93:13
-	_t1 := n
+	r := n
 //line single_use_temporaries_kept.kt:93:23
 	n = 50
-//line single_use_temporaries_kept.kt:93:5
-	r := _t1
 	return r + n
 }
 
@@ -467,15 +465,13 @@ func Deferred(c *Counter) int {
 		fmt.Println("deferred " + strconv.Itoa(c.N))
 //line single_use_temporaries_kept.kt:213:11
 	}()
-	_t1 := c.N
+	r := c.N
 	defer func() {
 //line single_use_temporaries_kept.kt:215:19
 		c.N = 100
 //line single_use_temporaries_kept.kt:215:15
 	}()
 	c.N = 7
-//line single_use_temporaries_kept.kt:214:5
-	r := _t1
 //line single_use_temporaries_kept.kt:218:5
 	return r*10 + c.N
 }

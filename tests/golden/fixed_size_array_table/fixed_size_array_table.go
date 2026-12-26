@@ -502,22 +502,20 @@ func main() {
 	}
 //line fixed_size_array_table.kt:142:5
 	_t2 := &flags
-//line fixed_size_array_table.kt:142:11
-	_t3 := 0
 //line fixed_size_array_table.kt:142:5
-	_t2[_t3] = _t2[_t3] + 2
+	_t2[0] = _t2[0] + 2
 	fmt.Println(rt.ToString(flags[:]))
 	fmt.Println(Total(flags[:]))
-	_t4 := escapes[int('<')]
+	_t3 := escapes[int('<')]
 //line fixed_size_array_table.kt:145:32
-	var _t5 *string
+	var _t4 *string
 //line fixed_size_array_table.kt:145:32
-	if _t4 != nil {
+	if _t3 != nil {
 //line fixed_size_array_table.kt:145:32
-		_t5 = rt.Ptr(rt.DecodeToString(_t4))
+		_t4 = rt.Ptr(rt.DecodeToString(_t3))
 	}
 //line fixed_size_array_table.kt:145:5
-	fmt.Println(rt.StrString(_t5))
+	fmt.Println(rt.StrString(_t4))
 	fmt.Println(escapes[int('a')] == nil)
 	fmt.Println(len(atLimit))
 	fmt.Println(len(overLimit))
@@ -525,26 +523,19 @@ func main() {
 //line fixed_size_array_table.kt:151:5
 	PublicTable[0] = 1
 	varTable = make([]int, 2)
-	_t6 := nullable
+	_t5 := nullable
 //line fixed_size_array_table.kt:153:70
-	var _t7 *int
+	var _t6 int
 //line fixed_size_array_table.kt:153:70
-	if _t6 != nil {
-//line fixed_size_array_table.kt:153:70
-		_t7 = rt.Ptr(len(_t6))
-	}
-//line fixed_size_array_table.kt:153:60
-	var _t8 int
-//line fixed_size_array_table.kt:153:60
-	if _t7 == nil {
+	if _t5 == nil {
 //line fixed_size_array_table.kt:153:78
-		_t8 = 0
+		_t6 = 0
 	} else {
-//line fixed_size_array_table.kt:153:60
-		_t8 = *_t7
+//line fixed_size_array_table.kt:153:70
+		_t6 = len(_t5)
 	}
 //line fixed_size_array_table.kt:153:5
-	fmt.Println(PublicTable[0] + len(varTable) + len(sized) + _t8)
+	fmt.Println(PublicTable[0] + len(varTable) + len(sized) + _t6)
 	saved[0] = 9
 	fmt.Println(escaping[0])
 //line fixed_size_array_table.kt:157:5

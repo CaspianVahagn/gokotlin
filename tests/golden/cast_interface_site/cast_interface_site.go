@@ -250,19 +250,12 @@ func AsValue(n Node) int {
 //line cast_interface_site.kt:74:1
 func AsOrNilValue(x any) int {
 	i, _ := x.(Inline)
-	var _t1 *int
-//line cast_interface_site.kt:76:15
-	if i != nil {
-//line cast_interface_site.kt:76:15
-		_t1 = rt.Ptr(i.Width())
-	}
-//line cast_interface_site.kt:76:12
-	if _t1 == nil {
+	if i == nil {
 //line cast_interface_site.kt:76:26
 		return -1
 	}
-//line cast_interface_site.kt:76:12
-	return *_t1
+//line cast_interface_site.kt:76:15
+	return i.Width()
 }
 
 //line cast_interface_site.kt:79:1

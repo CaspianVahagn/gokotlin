@@ -313,24 +313,17 @@ func NewChain(v int, next *Chain) Chain {
 //line value_class_multi_field.kt:46:5
 func (c Chain) Sum() int {
 //line value_class_multi_field.kt:46:33
-	var _t1 *int
+	var _t1 int
 //line value_class_multi_field.kt:46:33
-	if c.Next != nil {
-//line value_class_multi_field.kt:46:33
-		_t1 = rt.Ptr((*c.Next).Sum())
-	}
-//line value_class_multi_field.kt:46:27
-	var _t2 int
-//line value_class_multi_field.kt:46:27
-	if _t1 == nil {
+	if c.Next == nil {
 //line value_class_multi_field.kt:46:42
-		_t2 = 0
+		_t1 = 0
 	} else {
-//line value_class_multi_field.kt:46:27
-		_t2 = *_t1
+//line value_class_multi_field.kt:46:33
+		_t1 = (*c.Next).Sum()
 	}
 //line value_class_multi_field.kt:46:44
-	return c.V + _t2
+	return c.V + _t1
 }
 
 //line value_class_multi_field.kt:45:1
@@ -655,24 +648,17 @@ func main() {
 	}
 //line value_class_multi_field.kt:168:5
 	fmt.Println(rt.StrInt(_t10))
-	var _t11 *int
+	var _t11 int
 //line value_class_multi_field.kt:169:19
-	if ok_2 {
-//line value_class_multi_field.kt:169:19
-		_t11 = rt.Ptr(miss.Len())
-	}
-//line value_class_multi_field.kt:169:13
-	var _t12 int
-//line value_class_multi_field.kt:169:13
-	if _t11 == nil {
+	if !ok_2 {
 //line value_class_multi_field.kt:169:28
-		_t12 = -1
+		_t11 = -1
 	} else {
-//line value_class_multi_field.kt:169:13
-		_t12 = *_t11
+//line value_class_multi_field.kt:169:19
+		_t11 = miss.Len()
 	}
 //line value_class_multi_field.kt:169:5
-	fmt.Println(_t12)
+	fmt.Println(_t11)
 	if ok_1 {
 //line value_class_multi_field.kt:170:22
 		fmt.Println(hit.Padding)

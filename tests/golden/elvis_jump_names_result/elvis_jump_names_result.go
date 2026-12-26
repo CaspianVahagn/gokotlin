@@ -25,23 +25,23 @@ func NewNode(name string, next *Node, items *[]int) *Node {
 }
 
 //line elvis_jump_names_result.kt:6:5
-func (n_ *Node) Find(n int) *Node {
+func (no *Node) Find(n int) *Node {
 //line elvis_jump_names_result.kt:6:35
 	if n > 0 {
 //line elvis_jump_names_result.kt:6:42
-		return n_
+		return no
 	}
 //line elvis_jump_names_result.kt:6:52
 	return nil
 }
 
 //line elvis_jump_names_result.kt:9:5
-func (n_ *Node) Own(n int) int {
-	x := n_.Find(n)
+func (no *Node) Own(n int) int {
+	x := no.Find(n)
 //line elvis_jump_names_result.kt:10:17
 	if x == nil {
 //line elvis_jump_names_result.kt:10:28
-		return n_.X
+		return no.X
 	}
 //line elvis_jump_names_result.kt:11:9
 	return len(*x.Items)

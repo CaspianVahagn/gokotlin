@@ -287,7 +287,7 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 				}()
 			}
 //line ../../../src/main/kotlin/Binding.kt:78:25
-			_t8, ok := texts["index.txt"]
+			index, ok := texts["index.txt"]
 //line ../../../src/main/kotlin/Binding.kt:78:25
 			if !ok {
 //line ../../../src/main/kotlin/Binding.kt:78:47
@@ -295,8 +295,7 @@ func ExtSourcesOf(classpath string) []*ExtSource {
 //line ../../../src/main/kotlin/Binding.kt:78:47
 				return
 			}
-//line ../../../src/main/kotlin/Binding.kt:78:13
-			index := _t8
+//line ../../../src/main/kotlin/Binding.kt:79:13
 			_t5 = extSourcesFrom(index, func(p string) *string {
 //line ../../../src/main/kotlin/Binding.kt:79:57
 				return rt.Lookup(texts, p)
@@ -489,14 +488,13 @@ func RunTool(dir string, name string, args []string, env []string) *ToolRun {
 //line ../../../src/main/kotlin/Binding.kt:147:13
 		e := rt.Catch[rt.GoError](err_1)
 //line ../../../src/main/kotlin/Binding.kt:149:21
-		_t1 := cmd.ProcessState
+		state := cmd.ProcessState
 //line ../../../src/main/kotlin/Binding.kt:149:21
-		if _t1 == nil {
+		if state == nil {
 //line ../../../src/main/kotlin/Binding.kt:149:41
 			return NewToolRun(127, "", "cannot run '"+name+"': "+e.Err().Error()+". Is Go installed and on PATH?")
 		}
-//line ../../../src/main/kotlin/Binding.kt:149:9
-		state := _t1
+//line ../../../src/main/kotlin/Binding.kt:150:9
 		return NewToolRun(state.ExitCode(), out.String(), err.String())
 	}
 	return NewToolRun(0, out.String(), err.String())
@@ -3516,14 +3514,13 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 //line ../../../src/main/kotlin/Binding.kt:889:17
 		e := rt.Catch[rt.GoError](err_1)
 //line ../../../src/main/kotlin/Binding.kt:891:25
-		_t4 := cmd.ProcessState
+		state := cmd.ProcessState
 //line ../../../src/main/kotlin/Binding.kt:891:25
-		if _t4 == nil {
+		if state == nil {
 //line ../../../src/main/kotlin/Binding.kt:891:45
 			panic(NewBindProblem("cannot run " + exe + ": " + e.Err().Error()))
 		}
-//line ../../../src/main/kotlin/Binding.kt:891:13
-		state := _t4
+//line ../../../src/main/kotlin/Binding.kt:892:13
 		panic(NewBindProblem("gokt-bind exited with status " + strconv.Itoa(state.ExitCode()) + ":\n" + strutil.TrimEnd(err.String())))
 	}
 }
@@ -3626,14 +3623,13 @@ func (g *GoBinder) TypeCheck(patterns []string, tests bool, limit int) (int, str
 //line ../../../src/main/kotlin/Binding.kt:910:17
 		e := rt.Catch[rt.GoError](err_1)
 //line ../../../src/main/kotlin/Binding.kt:912:25
-		_t5 := cmd.ProcessState
+		state := cmd.ProcessState
 //line ../../../src/main/kotlin/Binding.kt:912:25
-		if _t5 == nil {
+		if state == nil {
 //line ../../../src/main/kotlin/Binding.kt:912:45
 			panic(NewBindProblem("cannot run " + exe + ": " + e.Err().Error()))
 		}
-//line ../../../src/main/kotlin/Binding.kt:912:13
-		state := _t5
+//line ../../../src/main/kotlin/Binding.kt:913:13
 		return state.ExitCode(), strutil.TrimEnd(err.String())
 	}
 	return 0, ""
