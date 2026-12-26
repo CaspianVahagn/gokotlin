@@ -17,6 +17,10 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### Fixed
 
+- P-680: an unread argument of an `inline fun` that is an enum entry was `unsupported: GetEnumValue`.
+- P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
+- P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.
+- P-680: `x?.isEmpty()` and `x?.isNotEmpty()` of an `Array<T>?` compile.
 - P-645: a `const val` with a name outside ASCII (`π`) is read by its Go constant (was the bare value, and the constant unused).
 - P-645: a missing import of an own operator (`2.0 * v` with `operator fun Double.times(v: V)` in another package) names the import; the hint about Go integer types is given only for those.
 - P-644: a bound reference that needs an adapter (`val f: () -> String = c::show` with a default or a `vararg` left out) was Go that does not compile.

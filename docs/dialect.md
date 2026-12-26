@@ -1108,6 +1108,7 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
 | `x as? Int` (primitive) | `rt.AsPtrOrNil[int](x)`: a `*int`, the box of `Int?` |
 | `x as? T`, `x as T?` (`T` a type parameter of the generic declaration) | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of the `T?` (P-177) |
 | `x as Any` of a non-null value | `x`; a constant of a type that Go does not default to keeps its Kotlin type (`3L as Any` is `int64(3)`, `2.5f as Any` `float32(2.5)`, P-392) |
+| `x is Any`, `x as Any?`, `x as? Any` of a list, set, map or array (also `when (x) { is Any -> }`; P-680) | the types decide: the value as an `any`, nil for null (`rt.SliceOrNil(xs)`), `xs != nil` for `is Any`; `as Any` of null is the `NullPointerException` |
 | a constant of such a type written into an element of type `Any`, `Any?`, `Number` or `Comparable<*>` of a mutable collection (`m["a"] = 3L`, `m.put("a", 3L)`, `ys.add(2.5f)`, `ys += 3L`, `ys[i] = 3u`; P-393) | the same conversion: `m["a"] = int64(3)`, `ys = append(ys, float32(2.5))`, so `m["a"] is Long` is true; where the template passes it to a Go generic function it is `any(...)` (`ys.add(0, 3L)` is `slices.Insert(ys, 0, any(int64(3)))`; `3L in ys` is `rt.ListContains(ys, int64(3))`, whose parameter is an `any` already, P-394). `Int`, `Double`, `String`, `Char` and `Boolean` constants stay as they are |
 | a test or cast whose operand is such an upcast of a value whose Go type is no interface (`(3 as Any) as? Circle`, `(n as Any) is Shape` of an `n: Int`, `(Point(1, 2) as Any) as? Shape`; P-392) | the assertion on `any(x)`, the `any` that `rt.Is` / `rt.As` get too: `a, _ := any(3).(*Circle)`, `any(int64(3))` for `3L` (Go asserts only on an interface value) |
 | smart cast of `x` to `T` in a branch of `if (x is T)` | `if _t1, _t2 := x.(T); _t2 { ... _t1 ... }`; without a use of the value it is `_, _t2 := x.(T)` |
@@ -1234,7 +1235,8 @@ func ColorValueOf(name string) Color { return Color(rt.EnumOrdinal(colorNames[:]
 
 An `object` is a struct like a class (its members are its methods) and one value of it. A companion object's members are package-level
 functions and variables named after the class. Kotlin's `object` is lazy: a constant initialiser is stored at package initialisation, any
-other initialiser runs the first time the object is used.
+other initialiser runs the first time the object is used. An object passed to an `inline fun` that does not read it is used all the same, so
+its initialiser runs there (P-680); where the inlined body reads it, it runs at the first read.
 
 ```kotlin
 object Counter { var n = 0; fun inc(): Int { n++; return n } }

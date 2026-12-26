@@ -128,6 +128,10 @@ private fun isInertValue(e: IrExpression): Boolean = e is IrConst ||
     // `-1.0` of a constant, which fir2ir leaves as a call
     e is IrCall && e.symbol.owner.name.asString() == "unaryMinus" && inLibraryPackage(e.symbol.owner) && e.arguments.singleOrNull() is IrConst
 
+/** P-680: a read of the object [c] runs nothing: `Unit`, an object of the library, one whose constructor stores constants, a companion that is made of constants. */
+internal fun isInertObject(c: IrClass): Boolean = inLibraryPackage(c) ||
+    if (c.isCompanion) !gokotlin.backend.HeaderDeclarations.inHeader(c) && isInertCompanion(c, hashSetOf(c)) else gokotlin.backend.codegen.objectHasConstInit(c)
+
 private fun isInertCompanion(comp: IrClass, seen: MutableSet<IrClass>): Boolean = comp.declarations.all { d ->
     when {
         d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer || d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK -> false
