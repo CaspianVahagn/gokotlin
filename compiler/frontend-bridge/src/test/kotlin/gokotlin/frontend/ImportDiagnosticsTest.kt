@@ -47,6 +47,60 @@ class ImportDiagnosticsTest {
     }
 
     @Test
+    fun `a name that the binding stub leaves out is said with its reason (P-643, GG-015)`() {
+        val stub = """
+            package go.a.b
+
+            // omitted: func Rename: pointer to an interface
+
+            @gokotlin.GoName(name = "Own", pkg = "a/b")
+            public external class Own {
+                // omitted: method Loan: 4 results (Kotlin has Pair and Triple)
+
+                @gokotlin.GoName(name = "Keep", recv = "pointer")
+                public fun keep()
+
+                // omitted: field Raw: an anonymous struct type
+            }
+
+            // omitted: methods of Header (MarshalXML): the program does not call them
+
+            @gokotlin.GoName(name = "NewOwn", pkg = "a/b", results = 1)
+            public external fun newOwn(): Own
+
+            // omitted: func Zero: unsafe.Pointer has no Kotlin type
+        """.trimIndent()
+        val got = errors(
+            """
+            import go.a.b.rename
+            import go.a.b.*
+
+            fun main() {
+                newOwn().loan()
+                println(newOwn().raw)
+                go.a.b.zero()
+                zeroResult()
+                header()
+                newOwn().nope()
+            }
+            """,
+            mapOf("b.kt" to stub),
+        )
+        assertEquals(
+            listOf(
+                "1:15 Unresolved reference 'rename'. (the binding leaves out the Go func Rename: pointer to an interface)",
+                "5:14 Unresolved reference 'loan' on receiver of type 'Own'. (the binding leaves out the Go method Loan: 4 results (Kotlin has Pair and Triple))",
+                "6:22 Unresolved reference 'raw' on receiver of type 'Own'. (the binding leaves out the Go field Raw: an anonymous struct type)",
+                "7:12 Unresolved reference 'zero'. (the binding leaves out the Go func Zero: unsafe.Pointer has no Kotlin type)",
+                "8:5 Unresolved reference 'zeroResult'. (the binding leaves out the Go func Zero: unsafe.Pointer has no Kotlin type)",
+                "9:5 Unresolved reference 'header'.",
+                "10:14 Unresolved reference 'nope' on receiver of type 'Own'.",
+            ),
+            got,
+        )
+    }
+
+    @Test
     fun `an unbound Go package in an import is named whatever the import looks like (P-60)`() {
         val got = errors(
             """

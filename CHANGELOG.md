@@ -4,6 +4,17 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ## Unreleased
 
+### New
+
+- P-643: a Go function, method or field with a pointer to a type alias (`func NewOwn() *OwnAlias`) is bound (was left out: all image functions of gg, `json.MarshalFunc` of `encoding/json/v2`). A type of an `internal` package is spelled with its exported alias in Go.
+- P-643: an unresolved name that the binding of a Go package left out says so, with the reason.
+- P-644: references to members of a value class, `V::dot` and `v::dot`; bound references to properties, `p::name`; `::sqrt`, `Char::isLetter` and other functions of the standard library that are one Go function (were diagnostics).
+
+### Fixed
+
+- P-644: a bound reference that needs an adapter (`val f: () -> String = c::show` with a default or a `vararg` left out) was Go that does not compile.
+- P-644: a function value that Go makes anew at each use (a reference to a member with a nullable value class or a `Pair` in its signature, an adapted or property reference) in `contains`, `indexOf` or `remove` is reported (P-461); it was silently never found.
+
 ## v0.20.0-alpha (2026-12-26)
 
 More of Kotlin's standard library, text by characters, and shorter Go. Lists, arrays, strings, numbers and random values have most of the functions of Kotlin; the constants, literals and comments of the source stand in the generated Go, which is 0.6 to 3.3 % shorter in seven projects.
