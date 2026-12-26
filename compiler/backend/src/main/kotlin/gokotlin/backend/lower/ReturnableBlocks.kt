@@ -1096,6 +1096,9 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         if (!taken) p.name = Name.identifier(name)
     }
 
+    /** P-671: the reads of a companion whose trigger already stands at the call ([collapse]). */
+    private val startedAtCall: MutableSet<IrExpression> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
     /** Replaces argument variables of [stmts] by their trivial argument, drops unread ones; see the class comment, point 3. */
     private fun collapse(stmts: MutableList<IrStatement>, eligible: (IrVariable) -> Boolean = { inlinedParam(it) }) {
         var i = 0
@@ -1126,7 +1129,16 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
             val rest = stmts.subList(i + 1, stmts.size)
             if (entryParts(v, init, rest)) { stmts.removeAt(i); continue }
             val reads = countReads(rest, v.symbol)
-            val trivial = init is IrConst || init is IrGetObjectValue && (reads > 0 || isInertObject(init.symbol.owner)) || goConstant(init) || isDefaultRandom(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
+            // P-671: a companion has no Go type that a temporary could have. What its first use runs stands here, at the call (`configClassInit.Run(..)`, [startedAtCall]
+            // keeps the reads that take its place from running it again), and the companion itself is at each read
+            var companion: IrExpression = init
+            while (companion is IrTypeOperatorCall && companion.operator == IrTypeOperator.IMPLICIT_CAST) companion = companion.argument
+            if (companion is IrGetObjectValue && companion.symbol.owner.isCompanion && !isInertObject(companion.symbol.owner)) {
+                if (init in startedAtCall) stmts.removeAt(i) else stmts[i++] = companion
+                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init, startedAtCall), null) as IrStatement
+                continue
+            }
+            val trivial = init is IrConst || init is IrGetObjectValue && isInertObject(init.symbol.owner) || goConstant(init) || isDefaultRandom(init) || (reads <= 1 && !movesAddressed(v, init) && goValue(init, rest)) || topLevelVal(init, rest) || (!movesAddressed(v, init) && sameGoCast(init, rest)) ||
                 (init is IrGetValue && !movesAddressed(v, init) && init.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar)) && ((goTemporary(o) && v !in lambdaParams && calleeVars.any { it.first === v } && v !in preferred) || !declares(rest, (o as org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName).name.asString())) })
             when {
                 trivial -> {
@@ -1306,7 +1318,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
      * of a `val` or a parameter whose name no declaration of [rest] hides. Its value is the same there and reading it has no effect; a spread is not.
      */
     private fun stableElement(e: IrVarargElement, rest: List<IrStatement>): Boolean = when (e) {
-        is IrConst, is IrGetObjectValue -> true
+        is IrConst -> true
+        is IrGetObjectValue -> isInertObject(e.symbol.owner)
         is IrExpression if goConstant(e) -> true
         is IrGetValue -> e.symbol.owner.let { o -> (o is IrValueParameter || (o is IrVariable && !o.isVar && !o.isLateinit)) && !o.isAddressed && !declares(rest, o.name.asString()) }
         else -> false
@@ -1438,7 +1451,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
     /** P-308: the `@GoIntrinsic` template of a new copy of its receiver (`List.toTypedArray()`, `Array.copyOf()`, `List<Byte>.toByteArray()`). */
     private val FRESH_COPY = "append(\$R{}, \$0...)"
 
-    private class Replace(val symbol: IrValueSymbol, val by: IrExpression) : IrElementTransformerVoid() {
+    private class Replace(val symbol: IrValueSymbol, val by: IrExpression, val copies: MutableSet<IrExpression>? = null) : IrElementTransformerVoid() {
         /**
          * P-448 (MQ-018): the smart cast `store as Store` of a parameter `store: Store?` that was given a value of a subtype (`val g = Gated()`): with the argument in place
          * nothing is cast. A `Gated` is the value itself, a `Gated?` is cast to `Gated` (the null check that made the smart cast has run); the place that reads it
@@ -1460,7 +1473,7 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
         override fun visitGetValue(expression: IrGetValue): IrExpression {
             if (expression.symbol != symbol) return expression
             val s = expression.startOffset; val e = expression.endOffset
-            return when (by) {
+            val copy = when (by) {
                 is IrFunctionExpression -> by
                 is IrCall -> by.deepCopyWithSymbols()
                 is IrConstructorCall -> by.deepCopyWithSymbols()
@@ -1469,6 +1482,8 @@ private class FunctionPass(private val fn: IrFunction, private val ctx: GoktCont
                 is IrTypeOperatorCall -> by.deepCopyWithSymbols()
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)
             }
+            copies?.add(copy)
+            return copy
         }
     }
 

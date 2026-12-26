@@ -11,6 +11,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 
 ### New
 
+- P-672: `isNullOrEmpty` and `orEmpty` of an `Array<T>?`; `contentEquals`, `contentToString` and `contentHashCode` of an array that may be null; `contentDeepEquals`, `contentDeepToString` and `contentDeepHashCode`.
 - P-652: `isSorted*` and `allEqual*` of `Iterable` and `Sequence`. As in Kotlin, `allEqual` and `allEqualBy` (of arrays too) need `@OptIn(ExperimentalStdlibApi::class)`.
 - P-610: `sortWith`, `sortBy`, `sortByDescending`, `sortedArrayWith` of an `Array<T>`; `isSorted*`, `allEqual*` and `contentHashCode()` of every array. No "Redundant call of conversion method" warning for `it.toString()` in the transform of `chunked` / `windowed` of a `String` (Kotlin's transform gets a `CharSequence`).
 - P-642: `a zip b` (every `zip` without a transform), `then` / `thenDescending` of a `Comparator` and `compareTo` of a `Comparable` are `infix`, as in Kotlin.
@@ -24,6 +25,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-680: an `object` or companion that is an argument of an `inline fun` that does not read it is initialised, as on the JVM (its initialiser was skipped without a word); an object on a line of its own (`Registry`) compiles.
 - P-680: `is Any`, `as Any`, `as Any?` and `as? Any` of a list, set, map or array, and `is Any` in a `when` on one, compile; `"a" as Any?` compared with `null` was Go that does not compile.
 - P-680: `x?.isEmpty()` and `x?.isNotEmpty()` of an `Array<T>?` compile.
+- P-671: an object that is an argument of an `inline fun` whose body reads it is initialised at the call, as on the JVM (was at the first read, or never after an early return).
+- P-672: `arr.iterator()` and `arr.withIndex()` as a value compile, for every array.
 - P-670: after a `go mod tidy` before the first build, `gokt` writes the `require` of `rt` again (was a warning that the generated Go was not type-checked). In a source checkout, two `gokt-jvm` commands at once no longer fail with `Exec failed, error: 2`.
 - P-651: the channel functions on a nullable channel (`ch?.trySend(v)`, `ch?.tryReceive()`, `send`, `receive`, `receiveOk`, `close`), also of a `SendChan?` / `RecvChan?`, compile.
 - P-646: several `gokt` commands started at once after an update no longer break each other's download (`rename ...: no such file or directory`); a killed download blocks nothing, and a file system error is a message of `gokt`, no stack trace. The same for `gokt-bind` and the native `gokt` that `gokt-jvm` installs.

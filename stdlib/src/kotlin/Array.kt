@@ -29,7 +29,7 @@ public class BooleanArray : ArraySource<Boolean> {
     public val size: Int
     public operator fun get(index: Int): Boolean
     public operator fun set(index: Int, value: Boolean)
-    public operator fun iterator(): BooleanIterator
+    public operator fun iterator(): Iterator<Boolean>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -38,7 +38,7 @@ public class CharArray : ArraySource<Char> {
     public val size: Int
     public operator fun get(index: Int): Char
     public operator fun set(index: Int, value: Char)
-    public operator fun iterator(): CharIterator
+    public operator fun iterator(): Iterator<Char>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -47,7 +47,7 @@ public class ByteArray : ArraySource<Byte> {
     public val size: Int
     public operator fun get(index: Int): Byte
     public operator fun set(index: Int, value: Byte)
-    public operator fun iterator(): ByteIterator
+    public operator fun iterator(): Iterator<Byte>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -56,7 +56,7 @@ public class ShortArray : ArraySource<Short> {
     public val size: Int
     public operator fun get(index: Int): Short
     public operator fun set(index: Int, value: Short)
-    public operator fun iterator(): ShortIterator
+    public operator fun iterator(): Iterator<Short>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -65,7 +65,7 @@ public class IntArray : ArraySource<Int> {
     public val size: Int
     public operator fun get(index: Int): Int
     public operator fun set(index: Int, value: Int)
-    public operator fun iterator(): IntIterator
+    public operator fun iterator(): Iterator<Int>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -74,7 +74,7 @@ public class LongArray : ArraySource<Long> {
     public val size: Int
     public operator fun get(index: Int): Long
     public operator fun set(index: Int, value: Long)
-    public operator fun iterator(): LongIterator
+    public operator fun iterator(): Iterator<Long>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -83,7 +83,7 @@ public class FloatArray : ArraySource<Float> {
     public val size: Int
     public operator fun get(index: Int): Float
     public operator fun set(index: Int, value: Float)
-    public operator fun iterator(): FloatIterator
+    public operator fun iterator(): Iterator<Float>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -92,7 +92,7 @@ public class DoubleArray : ArraySource<Double> {
     public val size: Int
     public operator fun get(index: Int): Double
     public operator fun set(index: Int, value: Double)
-    public operator fun iterator(): DoubleIterator
+    public operator fun iterator(): Iterator<Double>
     @GoIntrinsic("make(\$R, \$0)")
     public constructor(size: Int)
 }
@@ -1180,3 +1180,67 @@ public inline fun <T : Comparable<T>> Array<T>.sortedArrayDescending(): Array<T>
     result.sortDescending()
     return result
 }
+
+// ------------------------------------------------------------ a receiver that may be null (P-672), as in Kotlin
+
+/** True for null and for an array without elements. */
+public inline fun Array<*>?.isNullOrEmpty(): Boolean {
+    kotlin.contracts.contract { returns(false) implies (this@isNullOrEmpty != null) }
+    return this == null || this.isEmpty()
+}
+
+/** The array, or an empty one for null. */
+public inline fun <reified T> Array<out T>?.orEmpty(): Array<out T> = this ?: newArray<T>(0)
+
+/** Also for null: two null arrays are equal, a null one equals no other. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun <T> Array<out T>?.contentEquals(other: Array<out T>?): Boolean
+
+/** `[a, b]`, or `null`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun <T> Array<out T>?.contentToString(): String
+
+/** As [contentEquals], with arrays inside compared by their elements too. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun <T> Array<out T>?.contentDeepEquals(other: Array<out T>?): Boolean
+
+/** As [contentToString], with arrays inside written by their elements too. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun <T> Array<out T>?.contentDeepToString(): String
+
+/** As `contentHashCode`, with arrays inside hashed by their elements too. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HashCodeNull(\$0)")
+public fun <T> Array<out T>?.contentDeepHashCode(): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun BooleanArray?.contentEquals(other: BooleanArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun BooleanArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun CharArray?.contentEquals(other: CharArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun CharArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun ByteArray?.contentEquals(other: ByteArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun ByteArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun ShortArray?.contentEquals(other: ShortArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun ShortArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun IntArray?.contentEquals(other: IntArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun IntArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun LongArray?.contentEquals(other: LongArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun LongArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun FloatArray?.contentEquals(other: FloatArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun FloatArray?.contentToString(): String
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll, `github.com/CaspianVahagn/gokotlin/rt`.NullsAll)")
+public infix fun DoubleArray?.contentEquals(other: DoubleArray?): Boolean
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToStringNull(\$0)")
+public fun DoubleArray?.contentToString(): String

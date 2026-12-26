@@ -667,7 +667,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val p = host.pos(e)
         // an object of the library (`Unit` first of all) has nothing to run
         if (!c.isCompanion && !isUserClass(c)) return null
-        if (c.isCompanion) return if (names.lazyCompanion(c)) classInitTrigger(c, p) else null
+        if (c.isCompanion) return if (names.lazyCompanion(c) && !gokotlin.backend.HeaderDeclarations.inHeader(c)) classInitTrigger(c, p) else null
         if (names.objectInstance(c) == null) return null
         return objectValue(e)?.let { if (it is Call) ExprStmt(it, p) else null }
     }

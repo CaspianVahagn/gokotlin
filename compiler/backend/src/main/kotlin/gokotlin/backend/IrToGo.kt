@@ -3767,7 +3767,9 @@ class IrToGo(
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
             // P-680 (Q1241): `x?.isEmpty()` of an `Array<T>?` casts to `Array<*>` what Kotlin knows is not null: the slice itself, as a nil one is null (P-166)
-            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isNullableArray(arg.type) && arg.type.classFqName == e.typeOperand.classFqName) return expr(arg)
+            // (P-672: and of a receiver that is not nullable, `a.isNullOrEmpty()`)
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.map(arg.type.makeNotNull()) is GoType.Slice && arg.type.classFqName == e.typeOperand.classFqName &&
+                Builtins.isArrayClass(arg.type.classFqName!!.asString())) return expr(arg)
             // P-651: the smart cast of a `Chan<T>?` to the `SendChan<T>` / `RecvChan<T>` that a receiver needs (`ch?.trySend(v)`): Go takes a `chan T` where it takes either direction
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Chan && target is GoType.Chan && from.dir == ChanDir.BOTH && from.elem == target.elem) return expr(arg)
             // P-259: the smart cast of a `MutableList<T>?` (the box `*[]T`) to the read-only `List<T>` that a receiver needs (`m[k]?.distinct()`): the slice in the box,
@@ -5511,6 +5513,17 @@ class IrToGo(
                 val elem = gokotlin.backend.lower.IterableSources.elementType(recv.type) ?: return@let
                 return Call(Selector(exprAs(recv, iterable.typeWith(elem)) ?: return null, "Iterator", p), emptyList(), pos = p)
             }
+            // P-672: `arr.iterator()` and `arr.withIndex()` as a value: an array is a slice, so its views are those of a list (a `for` over either is a loop, ForLoopsLowering)
+            val arrayOp = callee.name.asString()
+            if (arrayOp == "iterator" || arrayOp == "withIndex") {
+                val of = if (arrayOp == "iterator") (callee.parent as? IrClass)?.kotlinFqName?.asString() else callee.parameters.singleOrNull()?.type?.classFqName?.asString()
+                if (of != null && Builtins.isArrayClass(of)) args.singleOrNull()?.let { recv ->
+                    val elem = (TypeMapper.map(recv.type.makeNotNull()) as? GoType.Slice)?.elem ?: return@let
+                    val view = Call(Selector(Ident(imports.use(Templates.RT)), "SliceIterable"), listOf(expr(recv) ?: return null), targs = listOf(elem), pos = p)
+                    return if (arrayOp == "iterator") Call(Selector(view, "Iterator", p), emptyList(), pos = p)
+                        else Call(Selector(Ident(imports.use(Templates.RT)), "IndexedIterable"), listOf(view), pos = p)
+                }
+            }
             // P-498: `next()` of a `ListIterator` is the one it inherits
             (StdlibMembers.libraryIteratorName(callee)
                 ?: StdlibMembers.inheritedIteratorName(callee)?.takeIf { (callee.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true })?.let { name ->
@@ -5753,7 +5766,7 @@ class IrToGo(
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             // P-176 (GK-043): `x in xs` / `indexOf` of a list or array whose elements compare with equals (a data class, an interface ...) is `rt.ListContains`, not `slices.Contains`
-            val spec3 = (if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2).let { s -> arraySpec(s, args0) ?: nullsSpec(s, args0) ?: s }
+            val spec3 = (if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2).let { s -> nullableArraysSpec(callee, s, args0) ?: arraySpec(s, args0) ?: nullsSpec(s, args0) ?: s }
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec4 = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             // P-477: `clear()` of a list of numbers has no element to let go of
@@ -5867,6 +5880,16 @@ class IrToGo(
             TypeMapper.goClass(element)?.let { return !GoStub.isInterface(it) && TypeMapper.map(element) is GoType.Pointer }
             val cls = TypeMapper.userClass(element) ?: return false
             return cls.kind == ClassKind.CLASS && cls.modality == Modality.FINAL && !cls.isValue && !cls.isInner && !classes.hasEquals(cls) && TypeMapper.map(element) is GoType.Pointer
+        }
+
+        /**
+         * P-672: `contentEquals` of two arrays of arrays that may be null ([arraySpec]'s identity, and a null array equals only null). `contentDeepEquals` has the same
+         * template and stays structural.
+         */
+        private fun nullableArraysSpec(callee: IrFunction, spec: IntrinsicSpec, args: List<IrExpression?>): IntrinsicSpec? {
+            if (callee.name.asString() != "contentEquals" || args.size != 2 || !spec.target.startsWith("`github.com/CaspianVahagn/gokotlin/rt`.EqualsNulls(")) return null
+            if (!args.all { it != null && arrayElements(it) }) return null
+            return IntrinsicSpec("(\$0 == nil) == (\$1 == nil) && slices.EqualFunc(\$0, \$1, `github.com/CaspianVahagn/gokotlin/rt`.SameArray)", null)
         }
 
         /**

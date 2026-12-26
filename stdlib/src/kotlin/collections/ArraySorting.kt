@@ -173,3 +173,7 @@ public inline fun Array<Float>.allEqual(): Boolean {
     for (i in 1..<size) if (this[0].compareTo(this[i]) != 0) return false
     return true
 }
+
+/** 0 for null (P-672). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HashCodeNull(\$0)")
+public fun <T> ArraySource<T>?.contentHashCode(): Int
