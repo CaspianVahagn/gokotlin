@@ -61,14 +61,12 @@ func main() {
 //line array_sorting.kt:8:1
 	defer rt.Uncaught()
 	a := []string{"bb", "a", "ccc", "aa"}
-	_t1 := a
-//line array_sorting.kt:10:63
 	first := rt.ComparatorFunc[string](func(a string, b string) int {
 //line array_sorting.kt:10:31
 		return cmp.Compare(len(a), len(b))
 	})
 //line array_sorting.kt:10:15
-	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line array_sorting.kt:10:63
 		c := first.Compare(a, b)
 //line array_sorting.kt:10:63
@@ -80,9 +78,9 @@ func main() {
 		return cmp.Compare(a, b)
 	})
 //line array_sorting.kt:10:15
-	result := append([]string{}, _t1...)
+	result := append([]string{}, a...)
 //line array_sorting.kt:10:15
-	slices.SortStableFunc(result, _t2.Compare)
+	slices.SortStableFunc(result, _t1.Compare)
 //line array_sorting.kt:10:5
 	fmt.Println(rt.ToString(result))
 	fmt.Println(rt.ToString(a))
@@ -92,9 +90,7 @@ func main() {
 	}).Compare)
 //line array_sorting.kt:13:5
 	fmt.Println(rt.ToString(a))
-	_t3 := a
-//line array_sorting.kt:14:7
-	slices.SortStableFunc(_t3, func(a string, b string) int {
+	slices.SortStableFunc(a, func(a string, b string) int {
 //line array_sorting.kt:14:7
 		x := len(a)
 //line array_sorting.kt:14:7
@@ -114,9 +110,7 @@ func main() {
 	})
 //line array_sorting.kt:15:5
 	fmt.Println(rt.ToString(a))
-	_t4 := a
-//line array_sorting.kt:16:7
-	slices.SortStableFunc(_t4, func(a string, b string) int {
+	slices.SortStableFunc(a, func(a string, b string) int {
 //line array_sorting.kt:16:7
 		x := len(a)
 //line array_sorting.kt:16:7
@@ -184,7 +178,7 @@ func main() {
 	})
 //line array_sorting.kt:25:5
 	fmt.Println(rt.ToString(d))
-	var _t5 bool
+	var _t2 bool
 //line array_sorting.kt:26:22
 loop:
 //line array_sorting.kt:26:22
@@ -192,24 +186,24 @@ loop:
 //line array_sorting.kt:26:22
 		list := d
 //line array_sorting.kt:26:22
-		_t6 := len(list)
+		_t3 := len(list)
 //line array_sorting.kt:26:22
-		for i := 1; i < _t6; i++ {
+		for i := 1; i < _t3; i++ {
 //line array_sorting.kt:26:22
 			if rt.CompareDoubles(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:26:22
-				_t5 = false
+				_t2 = false
 //line array_sorting.kt:26:22
 				break loop
 			}
 		}
 //line array_sorting.kt:26:22
-		_t5 = true
+		_t2 = true
 //line array_sorting.kt:26:22
 		break
 	}
 //line array_sorting.kt:26:36
-	var _t7 bool
+	var _t4 bool
 //line array_sorting.kt:26:36
 loop2:
 //line array_sorting.kt:26:36
@@ -217,26 +211,26 @@ loop2:
 //line array_sorting.kt:26:36
 		list := d
 //line array_sorting.kt:26:36
-		_t8 := len(list)
+		_t5 := len(list)
 //line array_sorting.kt:26:36
-		for i := 1; i < _t8; i++ {
+		for i := 1; i < _t5; i++ {
 //line array_sorting.kt:26:36
 			if rt.CompareDoubles(list[i-1], list[i]) < 0 {
 //line array_sorting.kt:26:36
-				_t7 = false
+				_t4 = false
 //line array_sorting.kt:26:36
 				break loop2
 			}
 		}
 //line array_sorting.kt:26:36
-		_t7 = true
+		_t4 = true
 //line array_sorting.kt:26:36
 		break
 	}
 //line array_sorting.kt:26:5
-	fmt.Println(rt.ToString([]bool{_t5, _t7}))
+	fmt.Println(rt.ToString([]bool{_t2, _t4}))
 	ints := []int{1, 2, 2, 5}
-	var _t9 bool
+	var _t6 bool
 //line array_sorting.kt:28:25
 loop3:
 //line array_sorting.kt:28:25
@@ -244,24 +238,24 @@ loop3:
 //line array_sorting.kt:28:25
 		list := ints
 //line array_sorting.kt:28:25
-		_t10 := len(list)
+		_t7 := len(list)
 //line array_sorting.kt:28:25
-		for i := 1; i < _t10; i++ {
+		for i := 1; i < _t7; i++ {
 //line array_sorting.kt:28:25
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:28:25
-				_t9 = false
+				_t6 = false
 //line array_sorting.kt:28:25
 				break loop3
 			}
 		}
 //line array_sorting.kt:28:25
-		_t9 = true
+		_t6 = true
 //line array_sorting.kt:28:25
 		break
 	}
 //line array_sorting.kt:28:42
-	var _t11 bool
+	var _t8 bool
 //line array_sorting.kt:28:42
 loop4:
 //line array_sorting.kt:28:42
@@ -269,24 +263,24 @@ loop4:
 //line array_sorting.kt:28:42
 		list := ints
 //line array_sorting.kt:28:42
-		_t12 := len(list)
+		_t9 := len(list)
 //line array_sorting.kt:28:42
-		for i := 1; i < _t12; i++ {
+		for i := 1; i < _t9; i++ {
 //line array_sorting.kt:28:42
 			if cmp.Compare(list[i-1], list[i]) < 0 {
 //line array_sorting.kt:28:42
-				_t11 = false
+				_t8 = false
 //line array_sorting.kt:28:42
 				break loop4
 			}
 		}
 //line array_sorting.kt:28:42
-		_t11 = true
+		_t8 = true
 //line array_sorting.kt:28:42
 		break
 	}
 //line array_sorting.kt:28:69
-	var _t13 bool
+	var _t10 bool
 //line array_sorting.kt:28:69
 loop5:
 //line array_sorting.kt:28:69
@@ -296,22 +290,22 @@ loop5:
 //line array_sorting.kt:28:69
 		if len(list) < 2 {
 //line array_sorting.kt:28:69
-			_t13 = true
+			_t10 = true
 //line array_sorting.kt:28:69
 			break
 		}
 //line array_sorting.kt:28:69
 		previous := rt.Ptr(-list[0])
 //line array_sorting.kt:28:69
-		_t14 := len(list)
+		_t11 := len(list)
 //line array_sorting.kt:28:69
-		for i := 1; i < _t14; i++ {
+		for i := 1; i < _t11; i++ {
 //line array_sorting.kt:28:69
 			current := rt.Ptr(-list[i])
 //line array_sorting.kt:28:69
 			if rt.ComparePtrs(previous, current) > 0 {
 //line array_sorting.kt:28:69
-				_t13 = false
+				_t10 = false
 //line array_sorting.kt:28:69
 				break loop5
 			}
@@ -319,12 +313,12 @@ loop5:
 			previous = current
 		}
 //line array_sorting.kt:28:69
-		_t13 = true
+		_t10 = true
 //line array_sorting.kt:28:69
 		break
 	}
 //line array_sorting.kt:28:94
-	var _t15 bool
+	var _t12 bool
 //line array_sorting.kt:28:94
 loop6:
 //line array_sorting.kt:28:94
@@ -334,22 +328,22 @@ loop6:
 //line array_sorting.kt:28:94
 		if len(list) < 2 {
 //line array_sorting.kt:28:94
-			_t15 = true
+			_t12 = true
 //line array_sorting.kt:28:94
 			break
 		}
 //line array_sorting.kt:28:94
 		previous := rt.Ptr(-list[0])
 //line array_sorting.kt:28:94
-		_t16 := len(list)
+		_t13 := len(list)
 //line array_sorting.kt:28:94
-		for i := 1; i < _t16; i++ {
+		for i := 1; i < _t13; i++ {
 //line array_sorting.kt:28:94
 			current := rt.Ptr(-list[i])
 //line array_sorting.kt:28:94
 			if rt.ComparePtrs(previous, current) < 0 {
 //line array_sorting.kt:28:94
-				_t15 = false
+				_t12 = false
 //line array_sorting.kt:28:94
 				break loop6
 			}
@@ -357,67 +351,67 @@ loop6:
 			previous = current
 		}
 //line array_sorting.kt:28:94
-		_t15 = true
+		_t12 = true
 //line array_sorting.kt:28:94
 		break
 	}
 //line array_sorting.kt:28:5
-	fmt.Println(rt.ToString([]bool{_t9, _t11, _t13, _t15}))
-	_t17 := []int{}
+	fmt.Println(rt.ToString([]bool{_t6, _t8, _t10, _t12}))
+	_t14 := []int{}
 //line array_sorting.kt:29:33
-	var _t18 bool
+	var _t15 bool
 //line array_sorting.kt:29:33
 loop7:
 //line array_sorting.kt:29:33
 	for {
 //line array_sorting.kt:29:33
-		list := _t17
+		list := _t14
 //line array_sorting.kt:29:33
-		_t19 := len(list)
+		_t16 := len(list)
 //line array_sorting.kt:29:33
-		for i := 1; i < _t19; i++ {
+		for i := 1; i < _t16; i++ {
 //line array_sorting.kt:29:33
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:29:33
-				_t18 = false
+				_t15 = false
 //line array_sorting.kt:29:33
 				break loop7
 			}
 		}
 //line array_sorting.kt:29:33
-		_t18 = true
+		_t15 = true
 //line array_sorting.kt:29:33
 		break
 	}
 //line array_sorting.kt:29:59
-	_t20 := []int{1}
+	_t17 := []int{1}
 //line array_sorting.kt:29:59
-	var _t21 bool
+	var _t18 bool
 //line array_sorting.kt:29:59
 loop8:
 //line array_sorting.kt:29:59
 	for {
 //line array_sorting.kt:29:59
-		list := _t20
+		list := _t17
 //line array_sorting.kt:29:59
-		_t22 := len(list)
+		_t19 := len(list)
 //line array_sorting.kt:29:59
-		for i := 1; i < _t22; i++ {
+		for i := 1; i < _t19; i++ {
 //line array_sorting.kt:29:59
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:29:59
-				_t21 = false
+				_t18 = false
 //line array_sorting.kt:29:59
 				break loop8
 			}
 		}
 //line array_sorting.kt:29:59
-		_t21 = true
+		_t18 = true
 //line array_sorting.kt:29:59
 		break
 	}
 //line array_sorting.kt:29:73
-	var _t23 bool
+	var _t20 bool
 //line array_sorting.kt:29:73
 loop9:
 //line array_sorting.kt:29:73
@@ -425,62 +419,62 @@ loop9:
 //line array_sorting.kt:29:73
 		list := a
 //line array_sorting.kt:29:73
-		_t24 := len(list)
+		_t21 := len(list)
 //line array_sorting.kt:29:73
-		for i := 1; i < _t24; i++ {
+		for i := 1; i < _t21; i++ {
 //line array_sorting.kt:29:73
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:29:73
-				_t23 = false
+				_t20 = false
 //line array_sorting.kt:29:73
 				break loop9
 			}
 		}
 //line array_sorting.kt:29:73
-		_t23 = true
+		_t20 = true
 //line array_sorting.kt:29:73
 		break
 	}
 //line array_sorting.kt:29:87
-	_t25 := a
+	_t22 := a
 //line array_sorting.kt:29:87
-	_t26 := rt.ComparatorFunc[string](func(a string, b string) int {
+	_t23 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line array_sorting.kt:29:100
 		return cmp.Compare(len(b), len(a))
 	})
 //line array_sorting.kt:29:87
-	var _t27 bool
+	var _t24 bool
 //line array_sorting.kt:29:87
 loop10:
 //line array_sorting.kt:29:87
 	for {
 //line array_sorting.kt:29:87
-		list := _t25
+		list := _t22
 //line array_sorting.kt:29:87
-		_t28 := len(list)
+		_t25 := len(list)
 //line array_sorting.kt:29:87
-		for i := 1; i < _t28; i++ {
+		for i := 1; i < _t25; i++ {
 //line array_sorting.kt:29:87
-			if _t26.Compare(list[i-1], list[i]) > 0 {
+			if _t23.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:29:87
-				_t27 = false
+				_t24 = false
 //line array_sorting.kt:29:87
 				break loop10
 			}
 		}
 //line array_sorting.kt:29:87
-		_t27 = true
+		_t24 = true
 //line array_sorting.kt:29:87
 		break
 	}
 //line array_sorting.kt:29:5
-	fmt.Println(rt.ToString([]bool{_t18, _t21, _t23, _t27}))
-	_t29 := rt.ComparatorFunc[int](func(a int, b int) int {
+	fmt.Println(rt.ToString([]bool{_t15, _t18, _t20, _t24}))
+	_t26 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line array_sorting.kt:30:38
 		return cmp.Compare(a, b)
 	})
 //line array_sorting.kt:30:25
-	var _t30 bool
+	var _t27 bool
 //line array_sorting.kt:30:25
 loop11:
 //line array_sorting.kt:30:25
@@ -488,215 +482,215 @@ loop11:
 //line array_sorting.kt:30:25
 		list := ints
 //line array_sorting.kt:30:25
-		_t31 := len(list)
+		_t28 := len(list)
 //line array_sorting.kt:30:25
-		for i := 1; i < _t31; i++ {
+		for i := 1; i < _t28; i++ {
 //line array_sorting.kt:30:25
-			if _t29.Compare(list[i-1], list[i]) > 0 {
+			if _t26.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:30:25
-				_t30 = false
+				_t27 = false
 //line array_sorting.kt:30:25
 				break loop11
 			}
 		}
 //line array_sorting.kt:30:25
-		_t30 = true
+		_t27 = true
 //line array_sorting.kt:30:25
 		break
 	}
 //line array_sorting.kt:30:80
-	_t32 := []float64{0.0, math.Copysign(0, -1)}
+	_t29 := []float64{0.0, math.Copysign(0, -1)}
 //line array_sorting.kt:30:80
-	var _t33 bool
+	var _t30 bool
 //line array_sorting.kt:30:80
 loop12:
 //line array_sorting.kt:30:80
 	for {
 //line array_sorting.kt:30:80
-		list := _t32
+		list := _t29
 //line array_sorting.kt:30:80
-		_t34 := len(list)
+		_t31 := len(list)
 //line array_sorting.kt:30:80
-		for i := 1; i < _t34; i++ {
+		for i := 1; i < _t31; i++ {
 //line array_sorting.kt:30:80
 			if rt.CompareDoubles(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:30:80
-				_t33 = false
+				_t30 = false
 //line array_sorting.kt:30:80
 				break loop12
 			}
 		}
 //line array_sorting.kt:30:80
-		_t33 = true
+		_t30 = true
 //line array_sorting.kt:30:80
 		break
 	}
 //line array_sorting.kt:30:117
-	_t35 := []float64{math.Copysign(0, -1), 0.0}
+	_t32 := []float64{math.Copysign(0, -1), 0.0}
 //line array_sorting.kt:30:117
-	var _t36 bool
+	var _t33 bool
 //line array_sorting.kt:30:117
 loop13:
 //line array_sorting.kt:30:117
 	for {
 //line array_sorting.kt:30:117
-		list := _t35
+		list := _t32
 //line array_sorting.kt:30:117
-		_t37 := len(list)
+		_t34 := len(list)
 //line array_sorting.kt:30:117
-		for i := 1; i < _t37; i++ {
+		for i := 1; i < _t34; i++ {
 //line array_sorting.kt:30:117
 			if rt.CompareDoubles(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:30:117
-				_t36 = false
+				_t33 = false
 //line array_sorting.kt:30:117
 				break loop13
 			}
 		}
 //line array_sorting.kt:30:117
-		_t36 = true
+		_t33 = true
 //line array_sorting.kt:30:117
 		break
 	}
 //line array_sorting.kt:30:160
-	_t38 := []float64{math.NaN(), 1.0}
+	_t35 := []float64{math.NaN(), 1.0}
 //line array_sorting.kt:30:160
-	var _t39 bool
+	var _t36 bool
 //line array_sorting.kt:30:160
 loop14:
 //line array_sorting.kt:30:160
 	for {
 //line array_sorting.kt:30:160
-		list := _t38
+		list := _t35
 //line array_sorting.kt:30:160
-		_t40 := len(list)
+		_t37 := len(list)
 //line array_sorting.kt:30:160
-		for i := 1; i < _t40; i++ {
+		for i := 1; i < _t37; i++ {
 //line array_sorting.kt:30:160
 			if rt.CompareDoubles(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:30:160
-				_t39 = false
+				_t36 = false
 //line array_sorting.kt:30:160
 				break loop14
 			}
 		}
 //line array_sorting.kt:30:160
-		_t39 = true
+		_t36 = true
 //line array_sorting.kt:30:160
 		break
 	}
 //line array_sorting.kt:30:5
-	fmt.Println(rt.ToString([]bool{_t30, _t33, _t36, _t39}))
-	_t41 := []rune{'a', 'b'}
+	fmt.Println(rt.ToString([]bool{_t27, _t30, _t33, _t36}))
+	_t38 := []rune{'a', 'b'}
 //line array_sorting.kt:31:42
-	var _t42 bool
+	var _t39 bool
 //line array_sorting.kt:31:42
 loop15:
 //line array_sorting.kt:31:42
 	for {
 //line array_sorting.kt:31:42
-		list := _t41
+		list := _t38
 //line array_sorting.kt:31:42
-		_t43 := len(list)
+		_t40 := len(list)
 //line array_sorting.kt:31:42
-		for i := 1; i < _t43; i++ {
+		for i := 1; i < _t40; i++ {
 //line array_sorting.kt:31:42
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:31:42
-				_t42 = false
+				_t39 = false
 //line array_sorting.kt:31:42
 				break loop15
 			}
 		}
 //line array_sorting.kt:31:42
-		_t42 = true
+		_t39 = true
 //line array_sorting.kt:31:42
 		break
 	}
 //line array_sorting.kt:31:82
-	_t44 := []bool{false, true}
+	_t41 := []bool{false, true}
 //line array_sorting.kt:31:82
-	var _t45 bool
+	var _t42 bool
 //line array_sorting.kt:31:82
 loop16:
 //line array_sorting.kt:31:82
 	for {
 //line array_sorting.kt:31:82
-		list := _t44
+		list := _t41
 //line array_sorting.kt:31:82
-		_t46 := len(list)
+		_t43 := len(list)
 //line array_sorting.kt:31:82
-		for i := 1; i < _t46; i++ {
+		for i := 1; i < _t43; i++ {
 //line array_sorting.kt:31:82
 			if rt.CompareValues(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:31:82
-				_t45 = false
+				_t42 = false
 //line array_sorting.kt:31:82
 				break loop16
 			}
 		}
 //line array_sorting.kt:31:82
-		_t45 = true
+		_t42 = true
 //line array_sorting.kt:31:82
 		break
 	}
 //line array_sorting.kt:31:114
-	_t47 := []int64{2, 1}
+	_t44 := []int64{2, 1}
 //line array_sorting.kt:31:114
-	var _t48 bool
+	var _t45 bool
 //line array_sorting.kt:31:114
 loop17:
 //line array_sorting.kt:31:114
 	for {
 //line array_sorting.kt:31:114
-		list := _t47
+		list := _t44
 //line array_sorting.kt:31:114
-		_t49 := len(list)
+		_t46 := len(list)
 //line array_sorting.kt:31:114
-		for i := 1; i < _t49; i++ {
+		for i := 1; i < _t46; i++ {
 //line array_sorting.kt:31:114
 			if cmp.Compare(list[i-1], list[i]) > 0 {
 //line array_sorting.kt:31:114
-				_t48 = false
+				_t45 = false
 //line array_sorting.kt:31:114
 				break loop17
 			}
 		}
 //line array_sorting.kt:31:114
-		_t48 = true
+		_t45 = true
 //line array_sorting.kt:31:114
 		break
 	}
 //line array_sorting.kt:31:147
-	_t50 := []float32{1.0, 2.0}
+	_t47 := []float32{1.0, 2.0}
 //line array_sorting.kt:31:147
-	var _t51 bool
+	var _t48 bool
 //line array_sorting.kt:31:147
 loop18:
 //line array_sorting.kt:31:147
 	for {
 //line array_sorting.kt:31:147
-		list := _t50
+		list := _t47
 //line array_sorting.kt:31:147
-		_t52 := len(list)
+		_t49 := len(list)
 //line array_sorting.kt:31:147
-		for i := 1; i < _t52; i++ {
+		for i := 1; i < _t49; i++ {
 //line array_sorting.kt:31:147
 			if rt.CompareDoubles(float64(list[i-1]), float64(list[i])) > 0 {
 //line array_sorting.kt:31:147
-				_t51 = false
+				_t48 = false
 //line array_sorting.kt:31:147
 				break loop18
 			}
 		}
 //line array_sorting.kt:31:147
-		_t51 = true
+		_t48 = true
 //line array_sorting.kt:31:147
 		break
 	}
 //line array_sorting.kt:31:5
-	fmt.Println(rt.ToString([]bool{_t42, _t45, _t48, _t51}))
-	var _t53 bool
+	fmt.Println(rt.ToString([]bool{_t39, _t42, _t45, _t48}))
+	var _t50 bool
 //line array_sorting.kt:32:25
 loop19:
 //line array_sorting.kt:32:25
@@ -704,105 +698,105 @@ loop19:
 //line array_sorting.kt:32:25
 		list := ints
 //line array_sorting.kt:32:25
-		_t54 := len(list)
+		_t51 := len(list)
 //line array_sorting.kt:32:25
-		for i := 1; i < _t54; i++ {
+		for i := 1; i < _t51; i++ {
 //line array_sorting.kt:32:25
 			if list[0] != list[i] {
 //line array_sorting.kt:32:25
-				_t53 = false
+				_t50 = false
 //line array_sorting.kt:32:25
 				break loop19
 			}
 		}
 //line array_sorting.kt:32:25
-		_t53 = true
+		_t50 = true
 //line array_sorting.kt:32:25
 		break
 	}
 //line array_sorting.kt:32:54
-	_t55 := []int{3, 3}
+	_t52 := []int{3, 3}
 //line array_sorting.kt:32:54
-	var _t56 bool
+	var _t53 bool
 //line array_sorting.kt:32:54
 loop20:
 //line array_sorting.kt:32:54
 	for {
 //line array_sorting.kt:32:54
-		list := _t55
+		list := _t52
 //line array_sorting.kt:32:54
-		_t57 := len(list)
+		_t54 := len(list)
 //line array_sorting.kt:32:54
-		for i := 1; i < _t57; i++ {
+		for i := 1; i < _t54; i++ {
 //line array_sorting.kt:32:54
 			if list[0] != list[i] {
 //line array_sorting.kt:32:54
-				_t56 = false
+				_t53 = false
 //line array_sorting.kt:32:54
 				break loop20
 			}
 		}
 //line array_sorting.kt:32:54
-		_t56 = true
+		_t53 = true
 //line array_sorting.kt:32:54
 		break
 	}
 //line array_sorting.kt:32:79
-	_t58 := []int{}
+	_t55 := []int{}
 //line array_sorting.kt:32:79
-	var _t59 bool
+	var _t56 bool
 //line array_sorting.kt:32:79
 loop21:
 //line array_sorting.kt:32:79
 	for {
 //line array_sorting.kt:32:79
-		list := _t58
+		list := _t55
 //line array_sorting.kt:32:79
-		_t60 := len(list)
+		_t57 := len(list)
 //line array_sorting.kt:32:79
-		for i := 1; i < _t60; i++ {
+		for i := 1; i < _t57; i++ {
 //line array_sorting.kt:32:79
 			if list[0] != list[i] {
 //line array_sorting.kt:32:79
-				_t59 = false
+				_t56 = false
 //line array_sorting.kt:32:79
 				break loop21
 			}
 		}
 //line array_sorting.kt:32:79
-		_t59 = true
+		_t56 = true
 //line array_sorting.kt:32:79
 		break
 	}
 //line array_sorting.kt:32:109
-	_t61 := []string{"x", "x"}
+	_t58 := []string{"x", "x"}
 //line array_sorting.kt:32:109
-	var _t62 bool
+	var _t59 bool
 //line array_sorting.kt:32:109
 loop22:
 //line array_sorting.kt:32:109
 	for {
 //line array_sorting.kt:32:109
-		list := _t61
+		list := _t58
 //line array_sorting.kt:32:109
-		_t63 := len(list)
+		_t60 := len(list)
 //line array_sorting.kt:32:109
-		for i := 1; i < _t63; i++ {
+		for i := 1; i < _t60; i++ {
 //line array_sorting.kt:32:109
 			if list[0] != list[i] {
 //line array_sorting.kt:32:109
-				_t62 = false
+				_t59 = false
 //line array_sorting.kt:32:109
 				break loop22
 			}
 		}
 //line array_sorting.kt:32:109
-		_t62 = true
+		_t59 = true
 //line array_sorting.kt:32:109
 		break
 	}
 //line array_sorting.kt:32:123
-	var _t64 bool
+	var _t61 bool
 //line array_sorting.kt:32:123
 loop23:
 //line array_sorting.kt:32:123
@@ -812,31 +806,31 @@ loop23:
 //line array_sorting.kt:32:123
 		if len(list) < 2 {
 //line array_sorting.kt:32:123
-			_t64 = true
+			_t61 = true
 //line array_sorting.kt:32:123
 			break
 		}
 //line array_sorting.kt:32:123
 		first := len(list[0])
 //line array_sorting.kt:32:123
-		_t65 := len(list)
+		_t62 := len(list)
 //line array_sorting.kt:32:123
-		for i := 1; i < _t65; i++ {
+		for i := 1; i < _t62; i++ {
 //line array_sorting.kt:32:123
 			if len(list[i]) != first {
 //line array_sorting.kt:32:123
-				_t64 = false
+				_t61 = false
 //line array_sorting.kt:32:123
 				break loop23
 			}
 		}
 //line array_sorting.kt:32:123
-		_t64 = true
+		_t61 = true
 //line array_sorting.kt:32:123
 		break
 	}
 //line array_sorting.kt:32:154
-	var _t66 bool
+	var _t63 bool
 //line array_sorting.kt:32:154
 loop24:
 //line array_sorting.kt:32:154
@@ -846,109 +840,109 @@ loop24:
 //line array_sorting.kt:32:154
 		if len(list) < 2 {
 //line array_sorting.kt:32:154
-			_t66 = true
+			_t63 = true
 //line array_sorting.kt:32:154
 			break
 		}
 //line array_sorting.kt:32:154
 		first := list[0] > 0
 //line array_sorting.kt:32:154
-		_t67 := len(list)
+		_t64 := len(list)
 //line array_sorting.kt:32:154
-		for i := 1; i < _t67; i++ {
+		for i := 1; i < _t64; i++ {
 //line array_sorting.kt:32:154
 			if list[i] > 0 != first {
 //line array_sorting.kt:32:154
-				_t66 = false
+				_t63 = false
 //line array_sorting.kt:32:154
 				break loop24
 			}
 		}
 //line array_sorting.kt:32:154
-		_t66 = true
+		_t63 = true
 //line array_sorting.kt:32:154
 		break
 	}
 //line array_sorting.kt:32:5
-	fmt.Println(rt.ToString([]bool{_t53, _t56, _t59, _t62, _t64, _t66}))
-	_t68 := []float64{math.NaN(), math.NaN()}
+	fmt.Println(rt.ToString([]bool{_t50, _t53, _t56, _t59, _t61, _t63}))
+	_t65 := []float64{math.NaN(), math.NaN()}
 //line array_sorting.kt:33:58
-	var _t69 bool
+	var _t66 bool
 //line array_sorting.kt:33:58
 loop25:
 //line array_sorting.kt:33:58
 	for {
 //line array_sorting.kt:33:58
-		_t70 := len(_t68)
+		_t67 := len(_t65)
 //line array_sorting.kt:33:58
-		for i := 1; i < _t70; i++ {
+		for i := 1; i < _t67; i++ {
 //line array_sorting.kt:33:58
-			if rt.CompareDoubles(_t68[0], _t68[i]) != 0 {
+			if rt.CompareDoubles(_t65[0], _t65[i]) != 0 {
 //line array_sorting.kt:33:58
-				_t69 = false
+				_t66 = false
 //line array_sorting.kt:33:58
 				break loop25
 			}
 		}
 //line array_sorting.kt:33:58
-		_t69 = true
+		_t66 = true
 //line array_sorting.kt:33:58
 		break
 	}
 //line array_sorting.kt:33:102
-	_t71 := []float64{math.NaN(), math.NaN()}
+	_t68 := []float64{math.NaN(), math.NaN()}
 //line array_sorting.kt:33:102
-	var _t72 bool
+	var _t69 bool
 //line array_sorting.kt:33:102
 loop26:
 //line array_sorting.kt:33:102
 	for {
 //line array_sorting.kt:33:102
-		list := _t71
+		list := _t68
 //line array_sorting.kt:33:102
-		_t73 := len(list)
+		_t70 := len(list)
 //line array_sorting.kt:33:102
-		for i := 1; i < _t73; i++ {
+		for i := 1; i < _t70; i++ {
 //line array_sorting.kt:33:102
 			if !rt.EqDouble(list[0], list[i]) {
 //line array_sorting.kt:33:102
-				_t72 = false
+				_t69 = false
 //line array_sorting.kt:33:102
 				break loop26
 			}
 		}
 //line array_sorting.kt:33:102
-		_t72 = true
+		_t69 = true
 //line array_sorting.kt:33:102
 		break
 	}
 //line array_sorting.kt:33:139
-	_t74 := []float64{0.0, math.Copysign(0, -1)}
+	_t71 := []float64{0.0, math.Copysign(0, -1)}
 //line array_sorting.kt:33:139
-	var _t75 bool
+	var _t72 bool
 //line array_sorting.kt:33:139
 loop27:
 //line array_sorting.kt:33:139
 	for {
 //line array_sorting.kt:33:139
-		_t76 := len(_t74)
+		_t73 := len(_t71)
 //line array_sorting.kt:33:139
-		for i := 1; i < _t76; i++ {
+		for i := 1; i < _t73; i++ {
 //line array_sorting.kt:33:139
-			if rt.CompareDoubles(_t74[0], _t74[i]) != 0 {
+			if rt.CompareDoubles(_t71[0], _t71[i]) != 0 {
 //line array_sorting.kt:33:139
-				_t75 = false
+				_t72 = false
 //line array_sorting.kt:33:139
 				break loop27
 			}
 		}
 //line array_sorting.kt:33:139
-		_t75 = true
+		_t72 = true
 //line array_sorting.kt:33:139
 		break
 	}
 //line array_sorting.kt:33:5
-	fmt.Println(rt.ToString([]bool{_t69, _t72, _t75}))
+	fmt.Println(rt.ToString([]bool{_t66, _t69, _t72}))
 	fmt.Println(rt.ToString([]int{rt.HashCode(ints), rt.HashCode([]int{}), rt.HashCode([]string{"ab", "c"}), rt.HashCode([]bool{true, false}), rt.HashCode([]rune{'x'})}))
 	fmt.Println(rt.HashCode([]*Item{NewItem("b", 2)}) == rt.HashCode([]*Item{NewItem("b", 2)}))
 	s := "hello"
@@ -964,7 +958,7 @@ loop27:
 	}
 //line array_sorting.kt:38:5
 	fmt.Println(int(strutil.LastChar(s)) - int(strutil.LastChar(t)))
-	var _t77 rune
+	var _t74 rune
 //line array_sorting.kt:39:15
 loop28:
 //line array_sorting.kt:39:15
@@ -972,7 +966,7 @@ loop28:
 //line array_sorting.kt:39:15
 		for _, c := range s {
 //line array_sorting.kt:39:15
-			_t77 = c
+			_t74 = c
 //line array_sorting.kt:39:15
 			break loop28
 		}
@@ -985,34 +979,34 @@ loop28:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
 //line array_sorting.kt:39:5
-	fmt.Println(int(_t77) + int(strutil.LastChar(s)))
-	_t78 := strutil.Chunked("abcd", 2)
+	fmt.Println(int(_t74) + int(strutil.LastChar(s)))
+	_t75 := strutil.Chunked("abcd", 2)
 //line array_sorting.kt:40:20
-	result_2 := make([]string, 0, len(_t78))
+	result_2 := make([]string, 0, len(_t75))
 //line array_sorting.kt:40:20
-	for _, it := range _t78 {
+	for _, it := range _t75 {
 //line array_sorting.kt:40:20
 		result_2 = append(result_2, it)
 	}
 //line array_sorting.kt:40:5
 	fmt.Println(rt.ToString(result_2))
-	_t79 := strutil.Windowed("abcd", 2, 1, false)
+	_t76 := strutil.Windowed("abcd", 2, 1, false)
 //line array_sorting.kt:41:20
-	result_3 := make([]string, 0, len(_t79))
+	result_3 := make([]string, 0, len(_t76))
 //line array_sorting.kt:41:20
-	for _, it := range _t79 {
+	for _, it := range _t76 {
 //line array_sorting.kt:41:20
 		result_3 = append(result_3, strings.ToUpper(it))
 	}
 //line array_sorting.kt:41:5
 	fmt.Println(rt.ToString(result_3))
-	_t80 := []int{1, 2, 3}
+	_t77 := []int{1, 2, 3}
 //line array_sorting.kt:42:29
 	result_1 := &[]int{}
 //line array_sorting.kt:42:29
-	*result_1 = slices.Grow(*result_1, len(_t80))
+	*result_1 = slices.Grow(*result_1, len(_t77))
 //line array_sorting.kt:42:29
-	for _, element := range _t80 {
+	for _, element := range _t77 {
 //line array_sorting.kt:42:29
 		*result_1 = append(*result_1, element)
 	}
@@ -1023,11 +1017,11 @@ loop28:
 //line array_sorting.kt:42:5
 	fmt.Println(len(*result_4))
 	fmt.Println(rt.RandomElement([]int{1, 2, 3}, rt.DefaultRandom) > 0)
-	_t81 := rt.RandomOfRange(rt.DefaultRandom, 1, 5)
+	_t78 := rt.RandomOfRange(rt.DefaultRandom, 1, 5)
 //line array_sorting.kt:44:5
-	fmt.Println(_t81 >= 1 && _t81 <= 5)
+	fmt.Println(_t78 >= 1 && _t78 <= 5)
 	fmt.Println(strings.ContainsRune("abc", rt.RandomRune("abc", rt.DefaultRandom)))
-	_t82 := []int{1}
+	_t79 := []int{1}
 //line array_sorting.kt:46:5
-	fmt.Println(rt.RandomElement(_t82, rt.DefaultRandom))
+	fmt.Println(rt.RandomElement(_t79, rt.DefaultRandom))
 }

@@ -28,6 +28,8 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 - P-650: `==` of a type parameter that is a `Double` or `Float` is Kotlin's `equals` in an inlined body too: NaN equals NaN, `0.0` is not `-0.0` (was silently Go's `==`; `allEqualBy` was affected). `<`, `in a..b` and `coerceIn` of a `T : Comparable<T>` order such values by `compareTo`. Two values declared `Double` compare as before.
 - P-650: `==` of a `T : Double` is a diagnostic (was silently `equals`, Kotlin compares as IEEE).
 - P-661: a reference to a member of an `object` or companion (`Registry::find`) initialises it where the reference is, as on the JVM (was at the first call).
+- P-681: a top-level name of a test file no longer renames receivers, type parameters or result names of the main code (`c_ *Convex` under `gokt test`): a main file is the same Go under `gokt build` and `gokt test`.
+- A compiler temporary that only copies a variable is no longer kept because a lambda next to it has a parameter of that name (`_t1 := a; slices.SortStableFunc(_t1, func(a, b string) ...)` is `slices.SortStableFunc(a, ...)`).
 - P-649: `x is NetError` (`!is`, `as`, `as?`, `when`) of a value of a type parameter `T` looks into a caught Go error (was silently `false`).
 - P-649: `a until b` / `a..<b` with the least value of the type in the variable `b` is the empty range `1..0` in `first`, `last`, `count()`, the collection functions and `reversed()` (was silently a range that wraps). `for (i in a until b)` is the same Go as before.
 - P-649: `(a until b).reversed()` and `(a..b).reversed()` evaluate `a` before `b` (was silently the other way round).

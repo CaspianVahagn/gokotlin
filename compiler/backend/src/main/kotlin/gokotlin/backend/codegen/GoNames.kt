@@ -325,6 +325,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     fun packageNamesFor(file: IrFile?): Set<String> = if (file == null || file in testFiles || testOnlyNames.isEmpty()) packageLevelNames else mainNames
     private val mainNames: Set<String> by lazy { packageLevelNames - testOnlyNames }
 
+    /** P-681: true when [n] is a package-level Go name or the qualifier of an import for the code of [d]'s file: a main file does not see those of the test sources ([packageNamesFor]). */
+    private fun takenFor(d: IrDeclaration, n: String): Boolean {
+        val file = d.fileOrNull
+        val qualifiers = if (file != null && file !in testFiles) mainQualifiers else goQualifiers
+        return n in packageNamesFor(file) || n in GoNameRules.IMPORT_QUALIFIERS || n in qualifiers
+    }
+
     /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
     private val packageQualifiers: Set<String> =
         if (packages != null) projectFiles.filter(ExternalTests::countsAsPackage).map { packages.of(it.packageFqName.asString()).name }.toSortedSet() else emptySet()
@@ -479,7 +486,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The constructor parameter that sets [captureField] (`k_`): a name that no package-level name of the Go package takes, nor the receiver. */
     fun captureParam(c: IrClass, d: IrDeclaration): String? = captureField(c, d)?.let { field ->
         var n = field
-        while (n in packageLevelNames || isQualifier(n) || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
+        while (takenFor(c, n) || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
         n
     }
 
@@ -629,10 +636,10 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             // a two-letter name must be one that needs no `_` itself, else the `_` form of one letter is shorter
             // nor the name of a local of a member, which would be renamed for it (`val it` next to `it *Item`)
             val locals = localNames(c)
-            fun free(s: String) = s.length > 1 && s !in params && s !in locals && s != "it" && GoSyntax.isValidIdentifier(s) && !GoNameRules.needsEscape(s) && !isQualifier(s) && s !in packageLevelNames
+            fun free(s: String) = s.length > 1 && s !in params && s !in locals && s != "it" && GoSyntax.isValidIdentifier(s) && !GoNameRules.needsEscape(s) && !takenFor(c, s)
             n = listOf(name.filter { it.isUpperCase() }.lowercase(), name.take(2).lowercase()).firstOrNull(::free) ?: n
         }
-        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames || n in params) n += "_"
+        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || takenFor(c, n) || n in params) n += "_"
         n
     }
 
@@ -688,7 +695,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     fun typeParam(tp: IrTypeParameter): String = tp.capturedFrom?.let(::typeParam) ?: typeParams.getOrPut(tp) {
         var n = GoNameRules.sanitize(tp.name.asString())
-        if (GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames) n += "_"
+        if (GoNameRules.needsEscape(n) || (tp.parent as? IrDeclaration)?.let { takenFor(it, n) } ?: (isQualifier(n) || n in packageLevelNames)) n += "_"
         val around = generateSequence(tp.parent.let { (it as? IrDeclaration)?.parent }) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrTypeParametersContainer>().flatMap { it.typeParameters }.toList()
         while (around.any { it !== tp && typeParam(it) == n }) n += "_"
         n

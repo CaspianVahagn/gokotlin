@@ -650,7 +650,7 @@ class IrToGo(
                 if (body.statements.all { shapes.safeStatement(it, f) }) return FuncLit(Signature(goParams, listOf(Param(null, value.type), Param(null, error)), sig.variadic), block, pos(f))
                 // an exception that the body throws is the error, a GoError its Go error (`defer rt.CaughtValue(&err)`); the value result stays the zero value then and is named `_`
                 val taken = ScopeNames.of(listOf(block)) + goParams.mapNotNull { it.name }
-                val name = generateSequence(0) { it + 1 }.map { if (it == 0) "err" else "err_$it" }.first { it !in taken && it !in names.packageLevelNames }
+                val name = generateSequence(0) { it + 1 }.map { if (it == 0) "err" else "err_$it" }.first { it !in taken && it !in names.packageNamesFor(file) }
                 val p = pos(f)
                 val caught = Defer(Call(Selector(Ident(imports.use(Templates.RT)), "CaughtValue", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
                 return FuncLit(Signature(goParams, listOf(Param("_", value.type), Param(name, error)), sig.variadic), block.copy(stmts = listOf(caught) + block.stmts), p)
@@ -659,7 +659,7 @@ class IrToGo(
             // an exception that the body throws is the error that Go gets (S5-08's rule): `defer rt.Caught(&result)`; a body that cannot throw needs none
             if (body.statements.all { shapes.safeStatement(it, f) }) return FuncLit(Signature(goParams, listOf(Param(null, error)), sig.variadic), block, pos(f))
             val taken = ScopeNames.of(listOf(block)) + goParams.mapNotNull { it.name }
-            val name = generateSequence(0) { it + 1 }.map { if (it == 0) "result" else "result_$it" }.first { it !in taken && it !in names.packageLevelNames }
+            val name = generateSequence(0) { it + 1 }.map { if (it == 0) "result" else "result_$it" }.first { it !in taken && it !in names.packageNamesFor(file) }
             val p = pos(f)
             val caught = Defer(Call(Selector(Ident(imports.use(Templates.RT)), "Caught", p), listOf(Unary("&", Ident(name, p), p)), pos = p), p)
             return FuncLit(Signature(goParams, listOf(Param(name, error)), sig.variadic), block.copy(stmts = listOf(caught) + block.stmts), p)
@@ -1174,7 +1174,7 @@ class IrToGo(
             val taken = (top.body?.let { localNamesOf(top, it) } ?: emptySet()) + (f.body?.let { localNamesOf(f, it) } ?: emptySet())
             var n = "result"
             var i = 0
-            while (n in taken || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = "result_" + ++i
+            while (n in taken || n in names.packageNamesFor(file) || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = "result_" + ++i
             return n
         }
 
@@ -1380,7 +1380,7 @@ class IrToGo(
         private fun freeName(base: String): String {
             var n = base
             var i = 0
-            while (n in localNames || n in madeNames || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = base + "_" + ++i
+            while (n in localNames || n in madeNames || n in names.packageNamesFor(file) || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = base + "_" + ++i
             return n
         }
 
