@@ -741,11 +741,18 @@ Priority order = table order: silently wrong first, then the blocker, then gener
 | [ ] | P-664 | **Silently wrong.** `sorted()` of an `Array<Double>` or a sequence with NaN, `min()` with NaN or two zeros (found by P-650; 0.21.0-alpha) | P-650 | scout |
 | [ ] | P-665 | Missing: `maxOf(1f, 2f, 3f)`, `maxOf { }` with a `Float`, `compareValuesBy` (found by P-650; 0.21.0-alpha) | — | drone |
 | [x] | P-670 | `go mod tidy` before the first build: the type check warns that `rt` cannot be imported (GG-013, from P-645) | — | scout |
-| [ ] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
-| [ ] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |
+| [x] | P-671 | An object argument of an `inline fun` that the body reads is initialised at the first read, not at the call (Q1420) | — | scout |
+| [x] | P-672 | Refused: `arr.iterator()`, `arr.withIndex()` as a value, `xs?.indices` of a nullable list or array (Q1421) | — | scout |
+| [ ] | P-673 | `xs?.indices` is refused: a range that may be null, ranges as Go values (Q1422) | — | major |
 | [x] | P-674 | `for (x in iterator)` and `Iterator.asSequence()` are missing (Q1423) | — | scout |
+| [ ] | P-675 | A companion used as a value (`take(H)`, `va(H)`) is not initialised: silently wrong (Q1424) | — | scout |
 | [x] | P-680 | Valid Kotlin that is refused: an enum entry for an unread inline parameter, `xs as Any?` of a `List?`, `x?.isEmpty()` of an `Array?` (Q667, Q810, Q1241) | — | scout |
 | [x] | P-681 | A top-level name of a test file renames receivers of the main code under `gokt test` (found in the review of P-645) | P-336 | scout |
+| [ ] | P-682 | `gokt bind --out <dir>` (part a of P-465; ADR-0067) | — | scout |
+| [ ] | P-683 | IntelliJ plugin: a module for a gokotlin project without Gradle (part b of P-465; ADR-0067) | P-682 | major |
+| [ ] | P-684 | IntelliJ plugin: refresh of a module without Gradle (part c of P-465; ADR-0067) | P-683, P-653 | scout |
+| [ ] | P-685 | IntelliJ plugin without Gradle: icons, documentation, owner check (part d of P-465; ADR-0067) | P-684 | scout |
+| [x] | P-690 | `goldenTest` and `goldenProdTest` over several processes (owner) | S0-06, P-401 | sentinel |
 | [x] | P-530 | `Comparator<in T>` parameters, `compareBy(comparator) { }`, `maxOf(a, b, comparator)`; a smart cast of `T?` given to `Comparator<T>.compare` is Go that does not compile (found by P-502) | P-502 | scout |
 | [x] | P-531 | Small gaps found by the text tickets: `'a'.equals(x)`, `"a".equals(any)`, `println('a'..'e')`, `CharSequence?`, an unnecessary temporary | P-497 | scout |
 | [x] | P-452 | **Silently wrong.** Writes to a Go field of type `map[K]Struct` (`s.m[k] = v`, `remove`, `clear`, `s.m[k]?.x = 1`) go to a copy of the map (found in the review of P-443) | P-443 | major |

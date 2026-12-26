@@ -74,7 +74,7 @@ The fallback (a second Gradle project) is not needed. Tests: `GoktWorkspaceModul
 
 Scope notes for the build: detection skips excluded directories itself (an exclusion does not stop the module); "trust" and the refusal are stored outside the project (not in `.idea/`); P-653 (today the plugin would start Gradle in `.genki/`); the gutter icons of `.genki/` are on today.
 
-### Proposed split (not created; after the owner accepts ADR-0067)
+### Split (accepted 2026-12-26: a = P-682, b = P-683, c = P-684, d = P-685)
 
 | Part | What | Route | Size |
 |---|---|---|---|

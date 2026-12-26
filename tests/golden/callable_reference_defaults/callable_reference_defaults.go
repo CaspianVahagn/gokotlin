@@ -490,10 +490,8 @@ func main() {
 //line callable_reference_defaults.kt:30:24
 		return Quiet.Hit(1)
 	}
-//line callable_reference_defaults.kt:31:13
-	_t1 := e()
 //line callable_reference_defaults.kt:31:5
-	fmt.Println(_t1 + func() int {
+	fmt.Println(e() + func() int {
 //line callable_reference_defaults.kt:31:20
 		return Quiet.Size()
 //line callable_reference_defaults.kt:31:20
@@ -514,69 +512,69 @@ func main() {
 	fmt.Println("made g")
 //line callable_reference_defaults.kt:35:24
 	fmt.Println(g(1).V)
-	_t2 := []string{"a", "b"}
+	_t1 := []string{"a", "b"}
 //line callable_reference_defaults.kt:36:30
-	result := make([]*U, 0, len(_t2))
+	result := make([]*U, 0, len(_t1))
 //line callable_reference_defaults.kt:36:30
-	for _, p0 := range _t2 {
+	for _, p0 := range _t1 {
 //line callable_reference_defaults.kt:36:30
 		result = append(result, NewU(p0, 3, "t"))
 	}
 //line callable_reference_defaults.kt:36:5
 	fmt.Println(rt.ToString(result))
-	_t3 := []string{"a", "b"}
+	_t2 := []string{"a", "b"}
 //line callable_reference_defaults.kt:37:30
-	result_1 := make([]*U, 0, len(_t3))
+	result_1 := make([]*U, 0, len(_t2))
 //line callable_reference_defaults.kt:37:30
-	_t4 := len(_t3)
+	_t3 := len(_t2)
 //line callable_reference_defaults.kt:37:30
-	for i := 0; i < _t4; i++ {
+	for i := 0; i < _t3; i++ {
 //line callable_reference_defaults.kt:37:30
-		result_1 = append(result_1, NewU(_t3[i], i, "t"))
+		result_1 = append(result_1, NewU(_t2[i], i, "t"))
 	}
 //line callable_reference_defaults.kt:37:5
 	fmt.Println(rt.ToString(result_1))
-	_t5 := []int{1, 2}
+	_t4 := []int{1, 2}
 //line callable_reference_defaults.kt:38:26
-	result_2 := make([]*G[int], 0, len(_t5))
+	result_2 := make([]*G[int], 0, len(_t4))
 //line callable_reference_defaults.kt:38:26
-	for _, p0 := range _t5 {
+	for _, p0 := range _t4 {
 //line callable_reference_defaults.kt:38:26
 		result_2 = append(result_2, NewG(p0, 7))
 	}
 //line callable_reference_defaults.kt:38:5
 	fmt.Println(rt.ToString(result_2))
-	_t6 := []int{1, 2}
+	_t5 := []int{1, 2}
 //line callable_reference_defaults.kt:39:26
-	result_3 := make([]int, 0, len(_t6))
+	result_3 := make([]int, 0, len(_t5))
 //line callable_reference_defaults.kt:39:26
-	for _, p0 := range _t6 {
+	for _, p0 := range _t5 {
 //line callable_reference_defaults.kt:39:26
 		result_3 = append(result_3, Plus(p0, 10))
 	}
 //line callable_reference_defaults.kt:39:5
 	fmt.Println(rt.ToString(result_3))
-	_t7 := []int{1, 2}
+	_t6 := []int{1, 2}
 //line callable_reference_defaults.kt:40:26
-	_t8 := []int{3, 4}
+	_t7 := []int{3, 4}
 //line callable_reference_defaults.kt:40:26
-	_t9 := Plus
+	_t8 := Plus
 //line callable_reference_defaults.kt:40:26
 	var n int
 //line callable_reference_defaults.kt:40:26
-	if len(_t7) < len(_t8) {
+	if len(_t6) < len(_t7) {
 //line callable_reference_defaults.kt:40:26
-		n = len(_t7)
+		n = len(_t6)
 	} else {
 //line callable_reference_defaults.kt:40:26
-		n = len(_t8)
+		n = len(_t7)
 	}
 //line callable_reference_defaults.kt:40:26
 	result_4 := make([]int, 0, n)
 //line callable_reference_defaults.kt:40:26
 	for i_1 := 0; i_1 < n; i_1++ {
 //line callable_reference_defaults.kt:40:26
-		result_4 = append(result_4, _t9(_t7[i_1], _t8[i_1]))
+		result_4 = append(result_4, _t8(_t6[i_1], _t7[i_1]))
 	}
 //line callable_reference_defaults.kt:40:5
 	fmt.Println(rt.ToString(result_4))
@@ -586,11 +584,11 @@ func main() {
 	}
 //line callable_reference_defaults.kt:42:5
 	fmt.Println(Seen)
-	_t10 := []int{1, 2}
+	_t9 := []int{1, 2}
 //line callable_reference_defaults.kt:43:26
-	result_5 := make([]*P, 0, len(_t10))
+	result_5 := make([]*P, 0, len(_t9))
 //line callable_reference_defaults.kt:43:26
-	for _, p0 := range _t10 {
+	for _, p0 := range _t9 {
 //line callable_reference_defaults.kt:43:26
 		result_5 = append(result_5, NewP(p0, Next()))
 	}
@@ -602,11 +600,11 @@ func main() {
 		return NewU(p0, 3, "t")
 	}
 //line callable_reference_defaults.kt:46:25
-	_t11 := []string{"x"}
+	_t10 := []string{"x"}
 //line callable_reference_defaults.kt:46:25
-	result_6 := make([]*U, 0, len(_t11))
+	result_6 := make([]*U, 0, len(_t10))
 //line callable_reference_defaults.kt:46:25
-	for _, element := range _t11 {
+	for _, element := range _t10 {
 //line callable_reference_defaults.kt:46:25
 		result_6 = append(result_6, mk(element))
 	}
@@ -630,11 +628,11 @@ func main() {
 		return x * y
 	}
 //line callable_reference_defaults.kt:49:26
-	_t12 := []int{1, 2}
+	_t11 := []int{1, 2}
 //line callable_reference_defaults.kt:49:26
-	result_7 := make([]int, 0, len(_t12))
+	result_7 := make([]int, 0, len(_t11))
 //line callable_reference_defaults.kt:49:26
-	for _, p0 := range _t12 {
+	for _, p0 := range _t11 {
 //line callable_reference_defaults.kt:49:26
 		result_7 = append(result_7, local(p0, Seen))
 	}
@@ -674,11 +672,11 @@ func main() {
 //line callable_reference_defaults.kt:52:26
 	for _, it := range []int{3, 1} {
 //line callable_reference_defaults.kt:52:46
-		_t13 := []int{it}
+		_t12 := []int{it}
 //line callable_reference_defaults.kt:52:46
-		result_10 := make([]int, 0, len(_t13))
+		result_10 := make([]int, 0, len(_t12))
 //line callable_reference_defaults.kt:52:46
-		for _, p0 := range _t13 {
+		for _, p0 := range _t12 {
 //line callable_reference_defaults.kt:52:46
 			result_10 = append(result_10, Plus(p0, 10))
 		}
