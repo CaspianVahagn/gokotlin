@@ -187,7 +187,11 @@ private fun storesOnly(ctor: IrConstructor, c: IrClass): Boolean {
 internal fun isLazyCompanionRead(p: IrProperty): Boolean {
     val comp = (p.parent as? IrClass)?.takeIf { it.isCompanion } ?: return false
     if (!companionMayInit(p)) return false
-    if (gokotlin.backend.HeaderDeclarations.inHeader(comp)) return true
+    return gokotlin.backend.HeaderDeclarations.inHeader(comp) || companionRunsAtFirstUse(comp)
+}
+
+/** An initialiser of the companion [comp] runs code of the program or prints, or it has an `init` block: at least what makes `GoNames` hold the companion lazy. */
+internal fun companionRunsAtFirstUse(comp: IrClass): Boolean {
     var runs = false
     val calls = object : IrVisitorVoid() {
         override fun visitElement(element: IrElement) { if (!runs) element.acceptChildren(this, null) }
@@ -202,6 +206,9 @@ internal fun isLazyCompanionRead(p: IrProperty): Boolean {
         runs || (d is IrSimpleFunction && d.origin == GoktOrigins.INIT_BLOCK) || d is org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
     }
 }
+
+/** P-671, P-675: a read of a companion in front of which its first use has already run: no trigger stands at it. */
+internal var org.jetbrains.kotlin.ir.expressions.IrGetObjectValue.startedBefore: Boolean? by irAttribute(copyByDefault = true)
 
 /**
  * P-275: the read of [p], a property of a companion object, may run the companion's initialisers: IrToGo makes a companion lazy (`HolderSize()`

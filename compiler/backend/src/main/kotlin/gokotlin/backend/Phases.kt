@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.lower.ClassLowering
+import gokotlin.backend.lower.CompanionValueLowering
 import gokotlin.backend.lower.AddressedValues
 import gokotlin.backend.lower.CollectionChainFusion
 import gokotlin.backend.lower.DataClassLowering
@@ -117,6 +118,7 @@ fun interface GoktLowering {
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * the element conversions of Go slice fields ([GoSliceFieldLowering], P-443, before the intrinsics order their arguments),
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
+ * the triggers of companions used as values ([CompanionValueLowering], P-675),
  * expression-to-statement (S1-02), which must stay last (but for the next two) because it flattens the blocks the earlier passes leave behind, then [UnitLocalsLowering] (P-294: a local of type `Unit`, also a
  * result temporary of the previous pass, is no Go variable: its initializer is a statement, a read is `Unit`), then [GoMultiResultLowering] (S5-07: `val (a, b) = f()` of a Go function with several results is `a, b := f()`).
  * `try` / `catch` / `finally` and `throw` (S4-02) have no pass of their own either: [ExpressionToStatementLowering] gives a `try` expression its result temporary, and IrToGo makes the func literal with `defer` / `recover` and the flags of `return` / `break` / `continue` that leave it (ADR-0008); `FinallyBlocksLowering` of backend.common is not used (Q132).
@@ -128,7 +130,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
+        RandomDefaultLowering(), GoPackageQualifierLowering(), DelegatedMemberLowering(), PropertyReferenceLowering(), BoundReferenceLowering(), LocalClassLowering(), InlinedObjectLowering(), UnitElvisLowering(), WiderElementLowering(), MapViewLowering(), NumberReceiverLowering(), RegexLowering(), RangeValueLowering(), InlinePhase(userOnly = true), CollectionChainFusion(), DroppedReceiveLowering(), InlinePhase(), SequenceScopeLowering(), SelectValueLowering(), NotNullTypes(), NarrowEqualityLowering(), AddressedValues(), FormatLowering(), InlinedConstantConditions(), RangeBoundTemps(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), GoOverloadsLowering(), DefaultArgsLowering(), LiveMapEntries(), ReturnableBlocks(), CharSequenceTemporaries(), ClosedRangeLowering(), RangeValueLowering(inlined = true), InlinedConstantConditions(nulls = true), RangeBoundTemps(), UnreadTemporaries(), ValueClassTemporaries(), SingleUseTemporaries(), GoSliceFieldLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), CompanionValueLowering(), ExpressionToStatementLowering(), UnitLocalsLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */
